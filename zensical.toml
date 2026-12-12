@@ -49,6 +49,7 @@ nav = [
     { "Size a data hall from a compute requirement" = "howto/planning.md" },
     { "Chart a design's numbers" = "howto/charts.md" },
     { "Put drawings on sheets as a construction set" = "howto/drawing-sets.md" },
+    { "Draw equipment for a live page" = "howto/live-equipment.md" },
   ] },
   { "Standards" = [
     "standards/index.md",
@@ -160,6 +161,7 @@ nav = [
       { "draw.route" = "reference/draw/route.md" },
       { "draw.shapes" = "reference/draw/shapes.md" },
       { "draw.sheets" = "reference/draw/sheets.md" },
+      { "draw.states" = "reference/draw/states.md" },
       { "draw.store" = "reference/draw/store.md" },
       { "draw.svg" = "reference/draw/svg.md" },
       { "draw.text" = "reference/draw/text.md" },

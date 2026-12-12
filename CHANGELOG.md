@@ -7,6 +7,20 @@ between, including new data and functions that keep the API compatible.
 
 ## Unreleased
 
+### Added
+- Parts that change state (#307): link lights, power LEDs, buttons, transceivers seated or
+  empty. `Meta` has a `state` and a `state_label`, and a style named `"<style>:<state>"`
+  gives its shapes their look in that state, in every output. `Style` has `visible` (False
+  leaves its shapes out, or writes them hidden in SVG) and `animation` (`"blink"`,
+  `"blink-fast"`, `"pulse"`). SVG writes the state as `data-state` and `data-state-label`
+  and adds its words to the part's title, so it is never told by color alone; a component
+  placed in a state is drawn in place. The new `draw.states` has `state_css`, a stylesheet
+  with every state's look and animation for a page to show another state by changing
+  `data-state` alone (served as a file, under a strict CSP, and still for reduced motion),
+  `with_states` to set parts' states by id for a still drawing, `state_styles` and
+  `animations`. A how-to guide, *Draw equipment for a live page*, and
+  `examples/live/equipment.py` show them.
+
 ## 0.5.0 (2026-12-12)
 
 The library is renamed `ictdesign`. Nothing else in the API changes, and every file saved by

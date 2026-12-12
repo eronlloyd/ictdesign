@@ -41,6 +41,10 @@ layer of its own to switch on and off. ``draw.store`` saves a drawing's model as
 standard scales, views at scale, a title block with revisions, UDS sheet numbers, a cover sheet
 and sheet index, and checks for what would print wrong.
 
+``draw.states`` gives parts states (a link light up, a transceiver seated or empty): a look
+for each in every output, ``data-state`` in SVG, and a stylesheet for a page to show another
+state without a redraw.
+
 ``draw.text`` estimates text widths to fit labels, and ``draw.layout`` places things in
 grids, stacks and rack units and wraps outlines around circles.
 

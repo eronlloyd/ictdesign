@@ -42,6 +42,9 @@ the [tutorial](../intro/tutorial01.md).
 - [Put drawings on sheets as a construction set](drawing-sets.md): paper sizes, standard
   scales, views, a title block with revisions, UDS sheet numbers, a cover sheet and index, and
   checks for what would print wrong.
+- [Draw equipment for a live page](live-equipment.md): ports and lights that change state,
+  written as data for a web app, with a stylesheet that shows each state and still drawings
+  in a chosen one.
 
 More recipes are on the way:
 

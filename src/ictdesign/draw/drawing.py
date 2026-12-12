@@ -217,6 +217,18 @@ def _resolve(own: Style, named: Style | None, themed: Style | None, line: bool) 
     return s
 
 
+STATE_SEP = ":"  # between a style's name and a state's: "led:up"
+
+
+@functools.lru_cache(maxsize=1024)
+def _over(top: Style | None, base: Style | None) -> Style | None:
+    """``top`` over ``base``, either of which may be missing; the same answer (by identity)
+    for the same styles, so ``Drawing.style``'s cache keeps working in a state."""
+    if top is None or base is None:
+        return top or base
+    return top.over(base)
+
+
 _LINES = (Line, Polyline, Arc)
 _FILLED = (attrgetter("fill", "stroke", "width", "dash"), lambda v: Style(*v))
 _OWN: dict[type, tuple] = {
@@ -257,12 +269,24 @@ class Drawing:
         self.items.extend(items)
         return self
 
-    def style(self, it, theme: dict[str, Style] | None = None) -> Style:
+    def style(self, it, theme: dict[str, Style] | None = None, state: str = "") -> Style:
         """The look of a shape: its own values, then its named style (from ``theme`` first,
-        then the drawing's), then the defaults."""
+        then the drawing's), then the defaults.
+
+        In a ``state`` (the shape's own ``meta.state``, else the one given, its part's), the
+        style ``"<name>:<state>"``, where there is one in ``theme`` or the drawing, goes over
+        the named style: ``styles={"led": Style(fill=GRAY), "led:up": Style(fill=GREEN)}``."""
         name = getattr(it, "style", "")
         named = self.styles.get(name) if name else None
         themed = theme.get(name) if name and theme else None
+        meta = getattr(it, "meta", None)
+        state = (meta.state if meta is not None and meta.state else "") or state
+        if state and name:
+            key = name + STATE_SEP + state
+            look, themed_look = self.styles.get(key), theme.get(key) if theme else None
+            if look is not None or themed_look is not None:
+                named = _over(look, _over(themed, named))
+                themed = themed_look
         kind = type(it)
         spec = _OWN.get(kind)
         if spec is None:  # a shape of some other kind: the general way

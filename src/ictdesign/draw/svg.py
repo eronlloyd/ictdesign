@@ -67,10 +67,10 @@ def to_svg(drawing: Drawing, css_class: str = "", standalone: bool = False,
         out.append("<defs>")
         for c in components:
             out.append(f'<g id="{r.component_id(c)}">')
-            r.ops(lower_items(drawing, c.items, theme), out)
+            r.ops(lower_items(drawing, c.items, theme, hidden=True), out)
             out.append("</g>")
         out.append("</defs>")
-    r.ops(lower(drawing, theme, layers, tree), out)
+    r.ops(lower(drawing, theme, layers, tree, hidden=True), out)
     out.append("</svg>")
     return "".join(out)
 
@@ -84,6 +84,7 @@ def svg_file(drawing: Drawing, theme: dict[str, Style] | None = None) -> bytes:
 _KEY = re.compile(r"[^a-z0-9-]+")
 # The bundled font first, then faces as wide or narrower, so fitted labels still fit.
 FONT_FAMILY = f"'{FONT_NAME}', Helvetica, Arial, sans-serif"
+_HIDDEN = ("", ' display="none"')  # a shape whose style isn't visible, for a state to show
 INKSCAPE = "http://www.inkscape.org/namespaces/inkscape"
 SODIPODI = "http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
 
@@ -99,9 +100,26 @@ def meta_attrs(meta: Meta) -> str:
         attrs.append(f" data-kind={quoteattr(meta.kind)}")
     for key, value in meta.data:
         name = _KEY.sub("-", key.lower()).strip("-")
-        if name and name not in ("id", "kind"):
+        if name and name not in ("id", "kind", "state", "state-label"):
             attrs.append(f" data-{name}={quoteattr(value)}")
+    if meta.state:
+        attrs.append(f" data-state={quoteattr(meta.state)}")
+        attrs.append(f" data-state-label={quoteattr(meta.state_label or meta.state)}")
     return "".join(attrs)
+
+
+def class_name(style: str, prefix: str = "d-") -> str:
+    """The CSS class ``to_svg(classes=True)`` gives shapes in a named style: ``"d-led"``."""
+    return prefix + _KEY.sub("-", style.lower()).strip("-")
+
+
+def titled(title: str, meta: Meta) -> str:
+    """A part's title with its state in words, so the state is read as text too, never by
+    color alone: ``"Port 1 (Link up)"``."""
+    if not meta.state:
+        return title
+    label = meta.state_label or meta.state
+    return f"{title} ({label})" if title else label
 
 
 def _close(tag: str, title: str) -> str:
@@ -119,7 +137,7 @@ class _Renderer:
         name = getattr(source, "style", "")
         if self.class_prefix is None or not name:
             return ""
-        return f' class="{self.class_prefix}{_KEY.sub("-", name.lower()).strip("-")}"'
+        return f' class="{class_name(name, self.class_prefix)}"'
 
     def component_id(self, c: Component) -> str:
         return f"{self.prefix}c-" + _KEY.sub("-", c.name.lower()).strip("-")
@@ -132,8 +150,9 @@ class _Renderer:
             if isinstance(op, PathOp):
                 out.append(self.path(op))
             elif isinstance(op, TextOp):
-                attrs = self.cls(op.source) + meta_attrs(getattr(op.source, "meta", NO_META))
-                out.append(_text(op, attrs, getattr(op.source, "title", "")))
+                meta = getattr(op.source, "meta", NO_META)
+                attrs = self.cls(op.source) + meta_attrs(meta) + _HIDDEN[op.hidden]
+                out.append(_text(op, attrs, titled(getattr(op.source, "title", ""), meta)))
             elif isinstance(op, GroupOp):
                 self.group(op, out)
             else:
@@ -155,14 +174,22 @@ class _Renderer:
         tr = "" if op.transform.is_identity else f' transform="{op.transform.svg()}"'
         if op.kind == "layer":
             self.layer(op, out)
+        elif op.kind == "use" and op.state:  # drawn in its state, not as the component in <defs>
+            out.append(f"<g{tr}{meta_attrs(op.meta)}>")
+            if op.title or op.meta.state:
+                out.append(f"<title>{escape(titled(op.title, op.meta))}</title>")
+            self.ops(op.items, out)
+            out.append("</g>")
         elif op.kind == "use":
             href = self.prefix + "c-" + _KEY.sub("-", op.component.lower()).strip("-")
-            out.append(f'<use href="#{href}"{tr}{meta_attrs(op.meta)}' + _close("use", op.title))
+            out.append(f'<use href="#{href}"{tr}{meta_attrs(op.meta)}'
+                       + _close("use", titled(op.title, op.meta)))  # fmt: skip
         else:  # a group, or a shape drawn in parts
             cls = self.cls(op.source) if op.kind == "shape" else ""
             out.append(f"<g{tr}{cls}{meta_attrs(op.meta)}>")
-            if op.title:
-                out.append(f"<title>{escape(op.title)}</title>")
+            title = titled(op.title, op.meta)
+            if title:
+                out.append(f"<title>{escape(title)}</title>")
             self.ops(op.items, out)
             out.append("</g>")
 
@@ -201,13 +228,15 @@ class _Renderer:
             attrs = self.stroke(op) + self.fill(op)  # strokes with no look of their own, as before
         else:
             attrs = self.fill(op) + self.stroke(op)
+        attrs += _HIDDEN[op.hidden]
         if op.hatch:
             return f"{geometry}{attrs} data-hatch={quoteattr(op.hatch)}/>"
         if op.role:
             return f"{geometry}{attrs}/>"
         it = op.source
-        attrs += self.cls(it) + meta_attrs(getattr(it, "meta", NO_META))
-        return geometry + attrs + _close(tag, getattr(it, "title", ""))
+        meta = getattr(it, "meta", NO_META)
+        attrs += self.cls(it) + meta_attrs(meta)
+        return geometry + attrs + _close(tag, titled(getattr(it, "title", ""), meta))
 
     @staticmethod
     def stroke(op: PathOp) -> str:
