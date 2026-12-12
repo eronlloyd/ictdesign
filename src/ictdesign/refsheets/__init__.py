@@ -8,7 +8,7 @@ regenerated when its data improves; nothing on it is typed by hand. ``page(fmt)`
 on a social image size or a paper size from ``FORMATS``.
 
 >>> sorted(SHEETS)
-['connector-field-guide', 'poe-at-a-glance', 'rj45-pinouts']
+['connector-field-guide', 'mpo-polarity', 'poe-at-a-glance', 'rj45-pinouts']
 >>> sheet("rj45-pinouts").formats
 ('wide', 'letter', 'a4')
 """
@@ -31,12 +31,14 @@ from .layout import (
     notice,
 )
 from .poe import poe_at_a_glance
+from .polarity import mpo_polarity
 from .rj45 import rj45_pinouts
 
 SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
     "rj45-pinouts": rj45_pinouts,
     "connector-field-guide": connector_field_guide,
     "poe-at-a-glance": poe_at_a_glance,
+    "mpo-polarity": mpo_polarity,
 }
 
 
@@ -51,5 +53,6 @@ def sheet(slug: str) -> ReferenceSheet:
 __all__ = [
     "CREDIT", "LICENSE", "LICENSE_URL", "YEAR", "credit", "notice",
     "FORMATS", "Format", "Problem", "ReferenceSheet", "ReferenceSheetError", "format_of",
-    "SHEETS", "sheet", "connector_field_guide", "poe_at_a_glance", "rj45_pinouts",
+    "SHEETS", "sheet", "connector_field_guide", "poe_at_a_glance", "mpo_polarity",
+    "rj45_pinouts",
 ]  # fmt: skip

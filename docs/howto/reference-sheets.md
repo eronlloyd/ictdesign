@@ -23,7 +23,7 @@ This recipe uses [`refsheets`](../reference/refsheets.md), which holds the sheet
 ```pycon
 >>> from ictdesign.refsheets import SHEETS, sheet
 >>> sorted(SHEETS)
-['connector-field-guide', 'poe-at-a-glance', 'rj45-pinouts']
+['connector-field-guide', 'mpo-polarity', 'poe-at-a-glance', 'rj45-pinouts']
 >>> s = sheet("rj45-pinouts")
 >>> s.title
 'RJ45 pinouts: T568A, T568B and the pins each application uses'
@@ -64,6 +64,17 @@ from [`power.poe`](../reference/power/poe.md):
 
 <!-- output: d as poe-at-a-glance-wide.svg -->
 ![PoE at a glance: a bar chart of the power allocated at the PSE and available at the device for classes 1 to 8, from 4 and 3.84 W for Class 1 to 90 and 71.3 W for Class 8, beside a table of PSE types 1 to 4 with their standard, voltage, pairs, classes, most power at a port and current per pair set](images/poe-at-a-glance-wide.svg)
+
+MPO polarity traces every fiber of methods A, B and C through its parts, with
+`polarity_drawing` from [`cabling.polarity`](../reference/cabling/polarity.md), so each
+crossing is where the model puts it. Its best format is a portrait page:
+
+```pycon
+>>> d = sheet("mpo-polarity").page("portrait")
+```
+
+<!-- output: d as mpo-polarity-portrait.svg -->
+![MPO polarity: methods A, B and C, each a channel of an A-to-B cord, a transition, an adapter, a trunk, an adapter, a transition and a cord, with twelve fibers drawn in their TIA-598 colors, crossing in the cord for method A, turned over in the trunk and KU-KU adapters for method B, and pair by pair in the trunk for method C, every transmit fiber reaching a receive lane](images/mpo-polarity-portrait.svg)
 
 ## Pick a format
 

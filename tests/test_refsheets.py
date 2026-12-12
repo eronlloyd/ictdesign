@@ -29,6 +29,7 @@ from ictdesign.refsheets import (
     connectors,
     layout,
     poe,
+    polarity,
     rj45,
     sheet,
 )
@@ -235,7 +236,7 @@ def test_connector_field_guide_shows_each_plug_and_its_cited_facts():
     assert all(label in texts and label.lower() in s.alt for label in TONE_LABELS.values())
 
 
-@pytest.mark.parametrize("module", [refsheets_package, layout, rj45, connectors, poe])
+@pytest.mark.parametrize("module", [refsheets_package, layout, rj45, connectors, poe, polarity])
 def test_module_doctests(module):
     assert doctest.testmod(module).failed == 0
 
@@ -253,3 +254,17 @@ def test_poe_sheet_shows_the_model():
         assert pse_type(n).name in texts
     assert f"{round(allocated_w(3, 'Type 1'), 1):g} W" in texts  # Type 1's port max
     assert "Class 8 90 W and 71.3 W" in s.alt
+
+
+def test_mpo_polarity_sheet_shows_each_method_as_traced():
+    from ictdesign.cabling.polarity import method
+    from ictdesign.refsheets.polarity import heading, summary
+
+    s = sheet("mpo-polarity")
+    texts = _texts(s.page("portrait"))
+    for name in ("A", "B", "C"):
+        ch = method(name)
+        assert heading(name) in texts and not ch.problems()
+        assert summary(ch) in s.alt
+    assert "Ports reach 1 → 6, 2 → 5, 3 → 4, 4 → 3, 5 → 2, 6 → 1" in summary(method("B"))
+    assert texts.count("✓") == 3 * 6
