@@ -3,6 +3,7 @@
 * ``cables``: cable types, cable lines, weights and tension limits
 * ``assemblies``: patch cords, trunks and breakouts with NetBox cable profiles
 * ``build``: assemblies from one line of text, or built element by element like a schematic
+* ``hybrids``: hybrid cables, fiber and copper units under one jacket
 * ``connectors``: connector footprints, port layouts and patch panel faces
 * ``connections``: cables between ports, with lane-by-lane traces and duplex polarity
 * ``channels``: whole channels through assemblies and the parts that join them: checks, loss

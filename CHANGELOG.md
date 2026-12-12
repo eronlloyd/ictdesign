@@ -8,6 +8,13 @@ between, including new data and functions that keep the API compatible.
 ## Unreleased
 
 ### Added
+- Hybrid cables, fiber and copper under one jacket (#315). `cabling.hybrids.Hybrid` holds a
+  unit per medium, each an ordinary `Assembly` of one length; its line joins each end's plugs
+  and the cable types with `+` (`2 × LC/UPC + RJ45 → 2 × LC/UPC + RJ45, OS2 + Cat6A, 30 m`),
+  and so does its part number (`2LCU+RJ45-2LCU+RJ45-OS2+C6A-30M-B`). `parse`, `describe`,
+  `diagnose`, `from_part_number`, `spec`, `hybrid_drawing`, one NetBox cable per unit, and a
+  `hybrid` record schema. A channel follows one unit (`unit fiber, <line>`); assembly lines
+  and TRACE send a hybrid line here with a hint.
 - Channels and racks as text (#315). `cabling.chain` reads a channel from a line per item
   (`equipment Switch, 2 × LC/UPC`, an assembly's line, part number or slug, `part
   lc-adapter, panel AD02-35`, `bulk Horizontal, Cat6A, 85 m`), writes it back with

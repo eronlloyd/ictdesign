@@ -85,6 +85,7 @@ nav = [
       { "cabling.connectors" = "reference/cabling/connectors.md" },
       { "cabling.crossconnect" = "reference/cabling/crossconnect.md" },
       { "cabling.details" = "reference/cabling/details.md" },
+      { "cabling.hybrids" = "reference/cabling/hybrids.md" },
       { "cabling.polarity" = "reference/cabling/polarity.md" },
       { "cabling.racksheet" = "reference/cabling/racksheet.md" },
       { "cabling.splices" = "reference/cabling/splices.md" },
