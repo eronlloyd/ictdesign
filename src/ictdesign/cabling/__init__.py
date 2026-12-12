@@ -7,6 +7,7 @@
 * ``connections``: cables between ports, with lane-by-lane traces and duplex polarity
 * ``channels``: whole channels through assemblies and the parts that join them: checks, loss
   budgets and drawings
+* ``chain``: channels from lines of text, one item a line, or chained item by item
 * ``polarity``: array polarity methods A, B, C, U1 and U2
 * ``crossconnect``: cross-connect drawings between racks
 * ``trace``: TRACE records of rack connections, their checks, schedule and path traces
