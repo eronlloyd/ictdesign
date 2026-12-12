@@ -5,7 +5,9 @@ loses. This guide checks installed traces against the channel you designed: each
 event found where it belongs and within its limit, nothing the design doesn't have, and a
 fiber that ends where it should. It uses [`optical.otdr`](../reference/optical/otdr.md) to
 read and compare traces, and the same check runs from the command line as `ictutils otdr`
-([command-line guide](command-line.md)).
+([command-line guide](command-line.md)). The post
+[*OTDR traces, read and checked against the design*](../blog/posts/2026-12-12-otdr-traces.md)
+introduces the package, with drawings of each check.
 
 Real traces come from your instrument as `.sor` files, which `otdr.read()` opens. Here,
 `otdr.synthetic()` makes license-clean traces of the design with faults planted in them, so
