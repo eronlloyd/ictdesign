@@ -195,6 +195,9 @@ uv run zensical serve
 - Images in the docs are drawn by the scripts in `examples/`. After a change that alters a
   drawing, run `uv run python scripts/docs_images.py` to redraw them. The tests fail while any
   image is out of date, and they also run every example script.
+- Don't let a wrapped line start with an issue number (`#132`): Markdown reads it as a
+  heading. Move the break so the number stays on the line before; `tests/test_markdown_lines.py`
+  checks every page.
 
 ## Milestone posts
 
@@ -206,6 +209,9 @@ release (a progress update is welcome while a long milestone is under way):
   its `date`, `authors` (from `docs/blog/.authors.yml`), `categories` (`Milestones`, plus
   `Progress` for an update before the release) and a `slug`. Put `<!-- more -->` after the
   opening paragraph, which is the excerpt on the blog's index.
+- Title it in sentence case: capitalize only the first word and proper names, also after a
+  colon (*0.4: connections, from port to port*), and keep code, such as `ictutils`, as
+  written. `tests/test_blog_titles.py` checks it.
 - Cover four things, each under its own heading: the milestone's **objectives**, the
   **functionality** it added, **sample code** with its output, and **graphical results**:
   drawings or charts made with the library.
@@ -239,6 +245,8 @@ Every package of the library (`pathways`, `cabling`, `optical`, `copper`, `space
 least one post on the blog. Key features, chosen by the maintainer, get a *New features* post
 of their own: what the feature is for, and enough code and output for a reader to understand
 it. Name it `<date>-<feature>.md`, with the category `New features`, and:
+
+- Title it in sentence case, as a milestone post is (*New feature: splice diagrams from code*).
 
 - Open with the feature's purpose: the problem it solves and for whom. Credit and link any
   standard, proposal or prior work it follows.

@@ -45,11 +45,25 @@ between, including new data and functions that keep the API compatible.
   the whole drawing (same transforms, classes and clip ids), for a page to swap with HTMX;
   `wrap=True` puts it in an `<svg>` so it parses as SVG. `interactive.js` sets up a part
   swapped into a drawing it already set up. Checked with HTMX 2.0.11 in Chromium.
+- Blog post titles stay in sentence case: the rule is in the contributing guide, and
+  `tests/test_blog_titles.py` checks it.
+
+### Changed
+- The documentation's address is https://www.ictdesign.dev: the site's `site_url`, the README,
+  the package's Documentation link, the examples index and docstring links. The JSON Schemas'
+  `$id`s stay at `https://ictdesign.dev/...`: they're identifiers, the bare domain redirects
+  to `www`, and schema 1 stays schema 1.
+
+### Fixed
+- The 0.4 progress post links the 3D topology milestone as 0.7, its number since the 0.5
+  renumbering (#299).
+- Two lines of the roadmap that began with an issue number (`#132),`, `#289.`) rendered as
+  headings; they're rewrapped, and `tests/test_markdown_lines.py` catches the next one.
 
 ## 0.5.0 (2026-12-12)
 
 The library is renamed `ictdesign`. Nothing else in the API changes, and every file saved by
-0.4 still reads ([post](https://ictdesign.dev/blog/2026/12/12/0-5-ictdesign/)).
+0.4 still reads ([post](https://www.ictdesign.dev/blog/2026/12/12/0-5-ictdesign/)).
 
 ### Changed
 - The library is renamed from `ictdesigntools` to `ictdesign`: `pip install ictdesign` and

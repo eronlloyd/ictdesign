@@ -1,4 +1,4 @@
-# Documentation site, built with Zensical and published at https://ictdesign.dev.
+# Documentation site, built with Zensical and published at https://www.ictdesign.dev.
 #
 #   uv sync --group docs
 #   uv run zensical serve        # preview at http://localhost:8000
@@ -10,7 +10,7 @@
 [project]
 site_name = "ictdesign"
 site_description = "Calculations, reference data and drawings for ICT design, in metric units."
-site_url = "https://ictdesign.dev/"
+site_url = "https://www.ictdesign.dev/"
 site_author = "Eron Lloyd"
 repo_url = "https://github.com/eronlloyd/ictdesign"
 repo_name = "eronlloyd/ictdesign"
