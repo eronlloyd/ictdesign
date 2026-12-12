@@ -17,6 +17,7 @@ them in the pull request::
 import io
 import math
 import os
+from dataclasses import replace
 from pathlib import Path
 
 import networkx as nx
@@ -26,6 +27,7 @@ from ictdesign.draw import (
     Arc,
     Circle,
     Component,
+    Curve,
     Dim,
     Drawing,
     Earth,
@@ -207,9 +209,40 @@ def revision_diff() -> Drawing:
     return compare(old, new).drawing()
 
 
+def states() -> Drawing:
+    """A port in each of its states, as a component placed in a state and as a group (#307)."""
+    styles = {"cage": Style(fill="#3a3936"), "cage:empty": Style(fill="#f4f3ef", stroke="#000"),
+              "module": Style(fill="#b8b6ae"), "module:empty": Style(visible=False),
+              "led": Style(fill="#7a7872"), "led:up": Style(fill="#2e9e44"),
+              "led:fault": Style(fill="#e8a33d", animation="blink")}  # fmt: skip
+    port = Component("sfp", (Rect(0, 4, 14, 10, style="cage"),
+                             Rect(1.5, 5.5, 11, 7, style="module"),
+                             Circle(7, 1.5, 1.1, style="led")))  # fmt: skip
+    d = Drawing(styles=styles)
+    for i, state in enumerate(("", "up", "fault", "empty")):
+        u, g = Meta.of(f"u{i}", state=state), Meta.of(f"g{i}", state=state)
+        d.add(
+            Use(port, translate(i * 18, 0), meta=u),
+            Group(port.items, translate(i * 18, 20), meta=g),
+        )
+    return d.fit(2)
+
+
+def cords() -> Drawing:
+    """Curves, and cords hung to their length through two points (#309)."""
+    from ictdesign.draw.cords import cord
+
+    d = Drawing().add(Curve(((0, 0), (0, 40), (60, 40), (60, 0)), stroke="#c00", width=1))
+    for i, length in enumerate((200, 300)):
+        c = cord((80 + 20 * i, 0, 270), (180 - 20 * i, 0, 270), ((80 + 20 * i, 30),
+                 (180 - 20 * i, 30)), length_mm=length, bend_radius_mm=5)  # fmt: skip
+        d.add(replace(c.curve, stroke="#1f5fd1", width=1.5))
+    return d.fit(3)
+
+
 CASES = {f.__name__: f for f in (shapes, text, components, layers, earth_rings_and_dims, hatched,
                                  line_types, themed, charts, network, sheet,
-                                 revision_diff)}  # fmt: skip
+                                 revision_diff, states, cords)}  # fmt: skip
 
 
 def draw(case: str) -> Image.Image:

@@ -132,6 +132,9 @@ def to_reportlab(drawing: Drawing, max_width: float, max_height: float,
                 for _p0, c1, c2, p1 in bez:
                     p.curveTo(*c1, *c2, *p1)
                 pen = bez[-1][3]
+            elif kind == "C":
+                p.curveTo(*seg[1:])
+                pen = (seg[5], seg[6])
             else:
                 p.closePath()
         return p

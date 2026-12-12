@@ -23,7 +23,7 @@ Coordinates are drawing units, y down, in the coordinates of the enclosing ``Gro
 import functools
 import math
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from .drawing import (
     MUTED,
@@ -31,6 +31,7 @@ from .drawing import (
     Drawing,
     LayerNode,
     arrowheads,
+    bezier,
     dash_pattern,
     dim_geometry,
     earth_strokes,
@@ -39,8 +40,10 @@ from .drawing import (
     hatch_segments,
 )
 from .shapes import (
+    Anchor,
     Arc,
     Circle,
+    Curve,
     Dim,
     Earth,
     Group,
@@ -50,6 +53,7 @@ from .shapes import (
     Polyline,
     Rect,
     Ring,
+    Slot,
     Style,
     Text,
     Use,
@@ -60,7 +64,9 @@ from .transform import IDENTITY, Transform
 # A segment of a path: ("M", x, y) moves the pen, ("L", x, y) draws a line to a point,
 # ("A", cx, cy, r, start, sweep) draws along the circle about (cx, cy) from ``start`` degrees
 # through ``sweep`` degrees (both counter-clockwise as seen on the page, 0 pointing right),
-# with a line to the arc's first point if the pen is elsewhere, and ("Z",) closes the subpath.
+# with a line to the arc's first point if the pen is elsewhere, ("C", x1, y1, x2, y2, x, y)
+# draws a cubic Bézier curve from the pen to (x, y) with control points (x1, y1) and (x2, y2),
+# and ("Z",) closes the subpath.
 Segment = tuple
 NO_META = Meta()
 CLOSE = ("Z",)
@@ -87,6 +93,7 @@ class PathOp:
     role: str = ""
     hatch: str = ""
     element: tuple = ()  # the shape as an SVG element: see above
+    hidden: bool = False  # its style isn't ``visible`` (kept only for SVG: ``lower(hidden=)``)
 
     @property
     def closed(self) -> bool:
@@ -108,6 +115,7 @@ class TextOp:
     rotate: float = 0.0
     layer: str = "0"
     source: object = None
+    hidden: bool = False  # as ``PathOp.hidden``
 
     def corners(self) -> list[tuple[float, float]]:
         """The corners of the box the text takes, as ``draw.drawing.text_box``."""
@@ -134,8 +142,12 @@ class ClipOp:
 class GroupOp:
     """Primitives drawn together. ``kind`` is ``"layer"`` (``node`` is the ``LayerNode``,
     without its sublayers, which follow as ``GroupOp`` in ``items``), ``"group"`` (a
-    ``Group``), ``"use"`` (a placed component, named by ``component``) or ``"shape"`` (a shape
-    drawn in several parts, such as a ``Ring``). ``source`` is the shape, group or ``Use``."""
+    ``Group``), ``"use"`` (a placed component, named by ``component``), ``"shape"`` (a shape
+    drawn in several parts, such as a ``Ring``), or ``"anchor"`` or ``"slot"`` (an ``Anchor``
+    or ``Slot``, with no items: data for SVG, nothing for other outputs). ``source`` is the
+    shape, group or ``Use``.
+    ``state`` is the state its contents are drawn in (``Meta.state``, its own or inherited),
+    so an output that draws a component once can tell a placement drawn in a state."""
 
     kind: str
     items: tuple = ()
@@ -146,16 +158,21 @@ class GroupOp:
     component: str = ""
     node: LayerNode | None = None
     source: object = None
+    state: str = ""
 
 
 def lower(drawing: Drawing, theme: dict[str, Style] | None = None, layers: bool = True,
-          tree: tuple[LayerNode, ...] | None = None) -> tuple:  # fmt: skip
+          tree: tuple[LayerNode, ...] | None = None, hidden: bool = False) -> tuple:  # fmt: skip
     """The drawing as primitives, in drawing order: a ``GroupOp`` for each layer, bottom to
     top (``Drawing.layer_tree``), or the content itself when ``layers`` is False or everything
     is on layer "0". Components are drawn where they are placed, in a ``GroupOp`` of kind
     ``"use"``. ``theme`` overrides named styles, as for ``to_svg``. ``tree`` is the drawing's
-    ``layer_tree()`` when the caller has it already."""
-    lowering = _Lowering(drawing, theme)
+    ``layer_tree()`` when the caller has it already.
+
+    Each shape takes the look of the state it is in (``Meta.state``, its own or its part's;
+    see ``Drawing.style``). A shape whose style isn't ``visible`` is left out, or with
+    ``hidden`` kept and marked ``hidden``, for SVG, where a state can show it."""
+    lowering = _Lowering(drawing, theme, hidden)
     if tree is None:
         tree = drawing.layer_tree() if layers else ()
     if not tree:
@@ -164,10 +181,12 @@ def lower(drawing: Drawing, theme: dict[str, Style] | None = None, layers: bool 
 
 
 def lower_items(drawing: Drawing, items, theme: dict[str, Style] | None = None,
-                layer: str = "0") -> tuple:  # fmt: skip
+                layer: str = "0", hidden: bool = False, state: str = "") -> tuple:  # fmt: skip
     """``items`` of ``drawing`` (a component's, say) as primitives, on ``layer`` unless they
-    name their own."""
-    return _Lowering(drawing, theme).items(items, layer)
+    name their own, in ``state``; ``hidden`` as for ``lower``."""
+    lowering = _Lowering(drawing, theme, hidden)
+    lowering.state = state
+    return lowering.items(items, layer)
 
 
 def leaves(ops, transform: Transform = IDENTITY) -> Iterator[tuple[object, Transform]]:
@@ -212,6 +231,10 @@ def flatten(segments, steps_per_turn: int = 72,
                 if i == 0 and pts and _near(pts[-1], p):
                     continue
                 pts.append(p)
+        elif op == "C":
+            p0, p1, p2, p3 = pts[-1], (seg[1], seg[2]), (seg[3], seg[4]), (seg[5], seg[6])
+            n = _curve_steps(p0, p1, p2, p3, steps_per_turn, tolerance)
+            pts += [bezier(p0, p1, p2, p3, i / n) for i in range(1, n + 1)]
         elif op == "Z":
             if len(pts) > 1 and _near(pts[0], pts[-1]):
                 pts.pop()
@@ -230,6 +253,18 @@ def _steps(r: float, sweep: float, steps_per_turn: int, tolerance: float) -> int
         per_step = 2 * math.acos(1 - tolerance / r)
         return max(4 if abs(sweep) >= 360 else 2, math.ceil(math.radians(abs(sweep)) / per_step))
     return max(2, math.ceil(steps_per_turn * abs(sweep) / 360))
+
+
+def _curve_steps(p0, p1, p2, p3, steps_per_turn: int, tolerance: float) -> int:
+    """The straight steps a cubic Bézier curve is drawn in: within ``tolerance`` of it when
+    given (from how far its control points stray from the chord), else ``steps_per_turn / 3``.
+    """
+    if tolerance <= 0:
+        return max(2, steps_per_turn // 3)
+    # the flatness bound: n steps stray at most 3/4 * max|p0 - 2p1 + p2|, |p1 - 2p2 + p3| / n²
+    d = max(math.hypot(p0[0] - 2 * p1[0] + p2[0], p0[1] - 2 * p1[1] + p2[1]),
+            math.hypot(p1[0] - 2 * p2[0] + p3[0], p1[1] - 2 * p2[1] + p3[1]))  # fmt: skip
+    return max(2, min(512, math.ceil(math.sqrt(0.75 * d / tolerance))))
 
 
 def as_line(segments) -> tuple[float, float, float, float] | None:
@@ -342,10 +377,12 @@ class _Lowering:
     """One pass over a drawing: the drawing, theme and line width it lowers with, and the
     components it has lowered, so each placement of one reuses its primitives."""
 
-    def __init__(self, drawing: Drawing, theme: dict[str, Style] | None):
+    def __init__(self, drawing: Drawing, theme: dict[str, Style] | None, hidden: bool = False):
         self.d, self.theme, self.sw = drawing, theme, drawing.stroke
-        self.components: dict[tuple[int, str], tuple] = {}
+        self.components: dict[tuple[int, str, str], tuple] = {}
         self.looks: dict[Style, tuple] = {}
+        self.keep_hidden = hidden
+        self.state = ""  # the state of the part being lowered (``Meta.state``)
 
     def layer(self, node: LayerNode) -> GroupOp:
         bare = LayerNode(node.name, node.layer, node.items)
@@ -366,26 +403,43 @@ class _Lowering:
                 fn = next((f for k, f in draw.items() if isinstance(it, k)), None)
                 if fn is None:
                     raise TypeError(f"Cannot draw {kind.__name__}.")
-            if known and kind is not Group and kind is not Use:
-                fn(self, it, inherited, out)
-            else:
-                fn(self, it, self.d.layer_of(it, inherited), out)
+            layer = inherited if known and kind is not Group and kind is not Use else (
+                self.d.layer_of(it, inherited))  # fmt: skip
+            if kind in _STYLED and self.d.style(it, self.theme, self.state).visible is False:
+                if self.keep_hidden:
+                    mine: list = []
+                    fn(self, it, layer, mine)
+                    out.extend(_hide(op) for op in mine)
+                continue
+            fn(self, it, layer, out)
         return tuple(out)
 
+    def inside(self, meta: Meta, fn):
+        """``fn()`` with the state of a part whose meta is ``meta``: its own, else the one
+        it is inside."""
+        outer = self.state
+        self.state = meta.state or outer
+        try:
+            return fn()
+        finally:
+            self.state = outer
+
     def group(self, it: Group, layer: str, out: list) -> None:
-        items = self.items(it.items, layer)
+        items = self.inside(it.meta, lambda: self.items(it.items, layer))
         if it.clip is not None:
             items = (ClipOp(rect(*it.clip), items),)
         out.append(GroupOp("group", items, it.transform, it.meta, it.title, layer,
-                           source=it))  # fmt: skip
+                           source=it, state=it.meta.state or self.state))  # fmt: skip
 
     def use(self, it: Use, layer: str, out: list) -> None:
         c = it.component
-        key = (id(c), layer)
+        state = it.meta.state or self.state
+        key = (id(c), layer, state)
         if key not in self.components:
-            self.components[key] = self.items(c.items, layer)
+            self.components[key] = self.inside(it.meta, lambda: self.items(c.items, layer))
         out.append(GroupOp("use", self.components[key], it.transform, it.meta,
-                           it.title or c.title, layer, c.name, source=it))  # fmt: skip
+                           it.title or c.title, layer, c.name, source=it,
+                           state=state))  # fmt: skip
 
     def earth(self, it: Earth, layer: str, out: list) -> None:
         segs = tuple(s for a, b, c, e in earth_strokes(it) for s in (("M", a, b), ("L", c, e)))
@@ -405,16 +459,23 @@ class _Lowering:
         self.closed(it, polyline(it.points, closed=True), layer, out)
 
     def polyline(self, it: Polyline, layer: str, out: list) -> None:
-        out.append(self.path(it, polyline(it.points), layer, self.d.style(it, self.theme)))
+        out.append(
+            self.path(it, polyline(it.points), layer, self.d.style(it, self.theme, self.state))
+        )
+
+    def curve(self, it: Curve, layer: str, out: list) -> None:
+        p = [(float(x), float(y)) for x, y in it.points]
+        segs = (("M", *p[0]), *(("C", *p[i], *p[i + 1], *p[i + 2]) for i in range(1, len(p), 3)))
+        out.append(self.path(it, segs, layer, self.d.style(it, self.theme, self.state)))
 
     def arc(self, it: Arc, layer: str, out: list) -> None:
         x, y = it.point(it.start)
         segs = (("M", x, y), ("A", float(it.cx), float(it.cy), float(it.r), float(it.start),
                               it.sweep))  # fmt: skip
-        out.append(self.path(it, segs, layer, self.d.style(it, self.theme)))
+        out.append(self.path(it, segs, layer, self.d.style(it, self.theme, self.state)))
 
     def line(self, it: Line, layer: str, out: list) -> None:
-        s = self.d.style(it, self.theme)
+        s = self.d.style(it, self.theme, self.state)
         segs = (("M", float(it.x1), float(it.y1)), ("L", float(it.x2), float(it.y2)))
         out.append(self.path(it, segs, layer, s, element=("line", it.x1, it.y1, it.x2, it.y2)))
         if it.arrow:
@@ -440,7 +501,7 @@ class _Lowering:
                            source=it))  # fmt: skip
 
     def label(self, it: Text, layer: str, out: list) -> None:
-        s = self.d.style(it, self.theme)
+        s = self.d.style(it, self.theme, self.state)
         out.append(self.text(it.x, it.y, it.text, it.size, s.color, it.anchor, it.rotate, layer,
                              it, it.valign, it.line_spacing))  # fmt: skip
 
@@ -488,7 +549,7 @@ class _Lowering:
 
     def closed(self, it, segments, layer: str, out: list, element: tuple = ()) -> None:
         """A closed shape and, after it, its hatch's strokes."""
-        s = self.d.style(it, self.theme)
+        s = self.d.style(it, self.theme, self.state)
         out.append(self.path(it, segments, layer, s, closed=True, element=element))
         if s.hatch is None:
             return
@@ -506,8 +567,25 @@ class _Lowering:
         return TextOp(x, y, value, rows, size, color or "#000000", anchor, rotate, layer, source)
 
 
+def _hide(op):
+    """A primitive, or a shape drawn in parts, marked hidden."""
+    if isinstance(op, GroupOp):
+        return replace(op, items=tuple(_hide(o) for o in op.items))
+    return replace(op, hidden=True)
+
+
+_STYLED = frozenset((Rect, Circle, Polygon, Polyline, Curve, Arc, Line, Text))
+
+
+def _mark(self: _Lowering, it, layer: str, out: list) -> None:
+    """An anchor or slot: a group of nothing, which SVG writes as data and other outputs skip."""
+    out.append(GroupOp("anchor" if isinstance(it, Anchor) else "slot", (), layer=layer,
+                       title=it.title, source=it))  # fmt: skip
+
+
 # How each kind of shape is lowered: the one place that knows them all.
-_DRAW = {Group: _Lowering.group, Use: _Lowering.use, Earth: _Lowering.earth,
-         Rect: _Lowering.rect, Circle: _Lowering.circle, Polygon: _Lowering.polygon,
-         Polyline: _Lowering.polyline, Arc: _Lowering.arc, Line: _Lowering.line,
+_DRAW = {Anchor: _mark, Slot: _mark, Group: _Lowering.group, Use: _Lowering.use,
+         Earth: _Lowering.earth, Rect: _Lowering.rect, Circle: _Lowering.circle,
+         Polygon: _Lowering.polygon, Polyline: _Lowering.polyline, Curve: _Lowering.curve,
+         Arc: _Lowering.arc, Line: _Lowering.line,
          Ring: _Lowering.ring, Text: _Lowering.label, Dim: _Lowering.dim}  # fmt: skip

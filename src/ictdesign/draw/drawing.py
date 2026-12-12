@@ -11,6 +11,7 @@ from .shapes import (
     Arc,
     Circle,
     Component,
+    Curve,
     Dim,
     Earth,
     Group,
@@ -217,12 +218,26 @@ def _resolve(own: Style, named: Style | None, themed: Style | None, line: bool) 
     return s
 
 
-_LINES = (Line, Polyline, Arc)
+STATE_SEP = ":"  # between a style's name and a state's: "led:up"
+
+
+@functools.lru_cache(maxsize=1024)
+def _over(top: Style | None, base: Style | None) -> Style | None:
+    """``top`` over ``base``, either of which may be missing; the same answer (by identity)
+    for the same styles, so ``Drawing.style``'s cache keeps working in a state."""
+    if top is None or base is None:
+        return top or base
+    return top.over(base)
+
+
+_LINES = (Line, Polyline, Curve, Arc)
 _FILLED = (attrgetter("fill", "stroke", "width", "dash"), lambda v: Style(*v))
 _OWN: dict[type, tuple] = {
     Rect: _FILLED, Circle: _FILLED, Polygon: _FILLED,
     Polyline: (attrgetter("stroke", "width", "dash"),
                lambda v: Style(stroke=v[0], width=v[1], dash=v[2])),
+    Curve: (attrgetter("stroke", "width", "dash"),
+            lambda v: Style(stroke=v[0], width=v[1], dash=v[2])),
     Arc: (attrgetter("stroke", "width", "dash"),
           lambda v: Style(stroke=v[0], width=v[1], dash=v[2])),
     Line: (attrgetter("stroke", "width", "dash"),
@@ -257,16 +272,28 @@ class Drawing:
         self.items.extend(items)
         return self
 
-    def style(self, it, theme: dict[str, Style] | None = None) -> Style:
+    def style(self, it, theme: dict[str, Style] | None = None, state: str = "") -> Style:
         """The look of a shape: its own values, then its named style (from ``theme`` first,
-        then the drawing's), then the defaults."""
+        then the drawing's), then the defaults.
+
+        In a ``state`` (the shape's own ``meta.state``, else the one given, its part's), the
+        style ``"<name>:<state>"``, where there is one in ``theme`` or the drawing, goes over
+        the named style: ``styles={"led": Style(fill=GRAY), "led:up": Style(fill=GREEN)}``."""
         name = getattr(it, "style", "")
         named = self.styles.get(name) if name else None
         themed = theme.get(name) if name and theme else None
+        meta = getattr(it, "meta", None)
+        state = (meta.state if meta is not None and meta.state else "") or state
+        if state and name:
+            key = name + STATE_SEP + state
+            look, themed_look = self.styles.get(key), theme.get(key) if theme else None
+            if look is not None or themed_look is not None:
+                named = _over(look, _over(themed, named))
+                themed = themed_look
         kind = type(it)
         spec = _OWN.get(kind)
         if spec is None:  # a shape of some other kind: the general way
-            return _resolve(own_style(it), named, themed, isinstance(it, (Line, Polyline, Arc)))
+            return _resolve(own_style(it), named, themed, isinstance(it, _LINES))
         key = (kind, spec[0](it), id(named), id(themed))
         found = _LOOKS.get(key)
         if found is None:
@@ -439,6 +466,28 @@ def arrowheads(it: Line, size: float) -> list[tuple[tuple[float, float], ...]]:
     return heads
 
 
+def bezier(p0, p1, p2, p3, t: float) -> tuple[float, float]:
+    """The point at ``t`` (0 to 1) along the cubic Bézier curve from ``p0`` to ``p3`` with
+    control points ``p1`` and ``p2``."""
+    u = 1 - t
+    a, b, c, d = u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t
+    return (a * p0[0] + b * p1[0] + c * p2[0] + d * p3[0],
+            a * p0[1] + b * p1[1] + c * p2[1] + d * p3[1])  # fmt: skip
+
+
+def curve_points(points, steps: int = 24) -> list[tuple[float, float]]:
+    """A ``Curve``'s points (1 + 3n) as ``steps`` straight steps a piece.
+
+    >>> curve_points(((0, 0), (0, 10), (10, 10), (10, 0)), steps=2)
+    [(0, 0), (5.0, 7.5), (10.0, 0.0)]
+    """
+    out = [points[0]]
+    for i in range(0, len(points) - 1, 3):
+        p0, p1, p2, p3 = points[i : i + 4]
+        out += [bezier(p0, p1, p2, p3, k / steps) for k in range(1, steps + 1)]
+    return out
+
+
 def arc_points(it: Arc, steps_per_turn: int = 72) -> list[tuple[float, float]]:
     n = max(2, math.ceil(steps_per_turn * it.sweep / 360))
     return [it.point(it.start + it.sweep * i / n) for i in range(n + 1)]
@@ -571,6 +620,8 @@ def outline(it, font: float) -> list[tuple[float, float]]:
         return list(it.points)
     if isinstance(it, Arc):
         return arc_points(it)
+    if isinstance(it, Curve):
+        return curve_points(it.points)
     if isinstance(it, Line):
         return [(it.x1, it.y1), (it.x2, it.y2)]
     if isinstance(it, Text):

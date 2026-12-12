@@ -56,22 +56,40 @@ def _alias(shape: str, old: str, new: str) -> property:
     return property(get, doc=f"Deprecated: the old name of ``{new}``.")
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True, slots=True, repr=False)
 class Meta:
     """What a part is, for interactive pages and cross-references: an ``id`` unique in the
     drawing, a ``kind`` (``"port"``, ``"conduit"``, …) and string ``data``. The SVG output
-    writes them as ``data-id``, ``data-kind`` and ``data-<key>`` attributes."""
+    writes them as ``data-id``, ``data-kind`` and ``data-<key>`` attributes.
+
+    ``state`` is the state the part is drawn in (``"up"``, ``"off"``, ``"pressed"``): the
+    shapes in it take their named style's look for that state, ``"<style>:<state>"`` in the
+    drawing's styles (see ``draw.states``), in every output. SVG writes it as ``data-state``,
+    so a page's stylesheet (``draw.states.state_css``) can show another state without a
+    redraw. ``state_label`` says the state in words (``"Link up"``), so it is never told by
+    color alone: SVG adds it to the part's title and writes it as ``data-state-label``; it
+    defaults to the state's name."""
 
     id: str = ""
     kind: str = ""
     data: tuple[tuple[str, str], ...] = ()
+    state: str = ""
+    state_label: str = ""
 
     @staticmethod
     def of(id: str = "", kind: str = "", **data: object) -> Meta:
-        return Meta(id, kind, tuple((k, str(v)) for k, v in data.items()))
+        """A meta with ``data`` given as keywords, each value written as a string; the
+        keywords ``state`` and ``state_label`` set those fields instead."""
+        state, label = str(data.pop("state", "")), str(data.pop("state_label", ""))
+        return Meta(id, kind, tuple((k, str(v)) for k, v in data.items()), state, label)
 
     def __bool__(self) -> bool:
-        return bool(self.id or self.kind or self.data)
+        return bool(self.id or self.kind or self.data or self.state)
+
+    def __repr__(self) -> str:  # the state only when there is one
+        state = (f", state={self.state!r}" if self.state else "") + (
+            f", state_label={self.state_label!r}" if self.state_label else "")  # fmt: skip
+        return f"Meta(id={self.id!r}, kind={self.kind!r}, data={self.data!r}{state})"
 
 
 @dataclass(frozen=True, slots=True)
@@ -103,7 +121,12 @@ class Style:
     ``"CENTER"``, ``"PHANTOM"``, …; ``draw.linetypes()`` lists them) and to ISO 128-2
     proportions: its dashes and gaps are multiples of the line's width, so a thicker line has
     longer dashes, as on a drawing to standard. It wins over ``dash``, which draws the library's
-    own short dash, scaled by the drawing's ``stroke``."""
+    own short dash, scaled by the drawing's ``stroke``.
+
+    ``visible`` False leaves the shapes out of every output, or in SVG writes them hidden, so
+    a state can show them (a seated transceiver, a pressed button's glow). ``animation`` names
+    one of ``draw.states.animations()`` (``"blink"``, ``"pulse"``): SVG pages run it from
+    ``draw.states.state_css``; PDF, DXF and PNG draw the still look."""
 
     fill: str | None = None
     stroke: str | None = None
@@ -115,6 +138,8 @@ class Style:
     opacity: float | None = None  # of the fill, 0 to 1; SVG and PDF (CAD fills stay opaque)
     layer: str | None = None  # the layer of shapes in this style that name none of their own
     linetype: str | None = None  # a named line type ("CENTER"); see ``draw.linetypes()``
+    visible: bool | None = None  # False: not drawn (SVG: written hidden, for a state to show)
+    animation: str | None = None  # a CSS animation for SVG pages: ``draw.states.animations()``
 
     def over(self, base: Style) -> Style:
         """This style with ``base`` filling what it leaves unset."""
@@ -124,7 +149,7 @@ class Style:
 
 def _fields(s: Style) -> tuple:
     return (s.fill, s.stroke, s.width, s.dash, s.color, s.hatch, s.cad_color, s.opacity, s.layer,
-            s.linetype)  # fmt: skip
+            s.linetype, s.visible, s.animation)  # fmt: skip
 
 
 @dataclass(frozen=True, slots=True)
@@ -207,6 +232,28 @@ class Polyline:
     title: str = ""
     style: str = ""
     meta: Meta = Meta()
+
+
+@dataclass(frozen=True, slots=True)
+class Curve:
+    """A smooth open path of cubic Bézier pieces: a cord, a cable's sweep into a manager.
+    ``points`` is its start, then each piece's two control points and its end, so 1 + 3n
+    points for n pieces. SVG and PDF draw the curves as they are, PNG through many short
+    lines, and DXF as a spline through the same control points."""
+
+    points: tuple[tuple[float, float], ...]
+    stroke: str | None = None
+    width: float | None = None
+    dash: bool | None = None
+    layer: str = "0"
+    title: str = ""
+    style: str = ""
+    meta: Meta = Meta()
+
+    def __post_init__(self):
+        if len(self.points) < 4 or (len(self.points) - 1) % 3:
+            raise ValueError(f"A Curve takes 1 + 3n points (a start, then two control points "
+                             f"and an end for each piece), not {len(self.points)}.")  # fmt: skip
 
 
 @dataclass(frozen=True, slots=True)
@@ -358,8 +405,55 @@ class Use:
     meta: Meta = Meta()
 
 
-SHAPES = (Rect, Circle, Ring, Polygon, Polyline, Arc, Line, Text, Dim, Earth)
-STYLED = (Rect, Circle, Polygon, Polyline, Arc, Line, Text)
+Gender = Literal["", "female", "male"]  # a port or jack is female, a plug male
+
+
+@dataclass(frozen=True, slots=True)
+class Anchor:
+    """A connection point on a part: where a plug, cord or mating part connects. It draws
+    nothing; SVG writes it as data for a page (``data-anchor`` and the rest), and
+    ``draw.anchors`` lists anchors in drawing coordinates and checks a proposed connection.
+
+    ``direction`` is the way a plug leaves it, in degrees counter-clockwise on the page with 0
+    pointing right (a port on a front panel faces the viewer; draw it 270, down the page, for
+    the cord to drop). ``connector`` is what it is, by NetBox port type (``"lc"``,
+    ``"lc-apc"``, ``"8p8c"``, ``"sfp28"``); ``accepts`` the connectors it mates with, where
+    that is more than its own; ``gender`` ``"female"`` for a port or jack and ``"male"`` for a
+    plug; ``polarity`` a duplex position, ``"A"`` or ``"B"``, which meets the other one, as
+    transmit meets receive in TIA-568."""
+
+    name: str
+    x: float
+    y: float
+    direction: float = 0.0
+    connector: str = ""
+    gender: Gender = ""
+    accepts: tuple[str, ...] = ()
+    polarity: str = ""
+    layer: str = "0"
+    title: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class Slot:
+    """A place on a part that takes another part: a rack unit, a transceiver cage, a cassette
+    bay. ``accepts`` names the kinds of part that fit (their ``Meta.kind``, or a form factor
+    such as ``"1u"`` or ``"sfp"``); empty takes any. It draws nothing; SVG writes it as an
+    unfilled rectangle with ``data-slot`` and ``data-accepts``, for a page to drop on."""
+
+    name: str
+    x: float
+    y: float
+    w: float
+    h: float
+    accepts: tuple[str, ...] = ()
+    layer: str = "0"
+    title: str = ""
+
+
+SHAPES = (Rect, Circle, Ring, Polygon, Polyline, Curve, Arc, Line, Text, Dim, Earth)
+MARKS = (Anchor, Slot)  # parts of a drawing that are data for a page, drawn by no output
+STYLED = (Rect, Circle, Polygon, Polyline, Curve, Arc, Line, Text)
 
 
 def own_style(it) -> Style:
