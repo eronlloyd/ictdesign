@@ -111,10 +111,10 @@ def test_ascii_input():
             "usb",
         ),
         (
-            "2 × LC/UPC + RJ45 → 2 × LC/UPC + RJ45, OS2 + Cat6A, 30 m, colour Blue",
+            "2 × LC/UPC + RJ45 → 2 × LC/UPC + RJ45, OS2 + Cat6A, 30 m, colr Blue",
             "not an option",
             "Did you mean color?",
-            "colour Blue",
+            "colr Blue",
         ),
     ],
 )
