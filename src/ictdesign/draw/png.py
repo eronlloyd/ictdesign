@@ -224,9 +224,9 @@ def to_image(drawing: Drawing, dpi: float = 200.0, theme: dict[str, Style] | Non
             else:
                 for pts, closed in subpaths:
                     pts = px(t, pts)
-                    if closed and op.fill:
+                    if closed and op.fill and op.fill != "none":  # "none", as in SVG
                         fill_poly(pts, op.fill, op.opacity)
-                    if op.stroke:
+                    if op.stroke and op.stroke != "none":
                         stroke_path(pts, op.stroke, line_px(t, op.width), op.dash, closed,
                                     t.scale_factor)  # fmt: skip
 

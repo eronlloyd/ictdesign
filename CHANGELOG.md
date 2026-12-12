@@ -18,6 +18,11 @@ between, including new data and functions that keep the API compatible.
   draw on its A and B feeds. `power.dc`: a `Plant` of rectifiers (N, N+1, N+2) and a battery
   string, `feed()` worst case from end of discharge against ETSI EN 300 132-2's −40.5 to
   −57 V window, and `plant_check()`. Data in `data/circuits.toml`, each row with a source.
+- Fiber color code reference sheet (#328): `fiber-color-code` shows TIA-598's twelve colors,
+  the tracer stripes for positions 13 to 48, fiber 37 of a 144-fiber cable found by its
+  tube's color and its own, and the premises jacket colors, from `cabling.splices` and
+  `data/fiber_colors.toml`, with its data (positions 1 to 48, and jackets) as JSON, CSV and
+  item data sheets.
 - A blog post, *OTDR traces, read and checked against the design*, introducing
   `optical.otdr`: reading a `.sor` file, drawing it with the design, comparing it at two
   wavelengths and from both ends, finding the events again and reading a batch, with three
@@ -262,6 +267,10 @@ between, including new data and functions that keep the API compatible.
   `tests/test_blog_titles.py` checks it.
 
 ### Changed
+- Fiber cable cross-sections are closer to the cables (#328): rollable ribbon subunits fill
+  the core with their fibers spread over them, `cabling.constructions.unit_fill_mm` gives
+  their size, flat ribbons are drawn fiber by fiber in their colors, and every tube and
+  subunit is outlined so a white one shows.
 - The optical package page and the README module table list `optical.otdr`, which they
   had left out since the module came back to main.
 - `AGENTS.md` now tells agents never to put private claude.ai links in commits, pull
@@ -286,6 +295,7 @@ between, including new data and functions that keep the API compatible.
   to `www`, and schema 1 stays schema 1.
 
 ### Fixed
+- PNG output draws nothing for a `"none"` fill or stroke, as SVG does, where it raised.
 - `otdr.synthetic()` names the instrument maker `ictdesign.dev`, not the old name `ictdesigntools`,
   so the heading of an OTDR drawing of a synthetic trace shows the current name. The 50
   committed synthetic fixtures are rewritten to match.

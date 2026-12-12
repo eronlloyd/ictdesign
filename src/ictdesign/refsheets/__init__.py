@@ -7,8 +7,8 @@ always draws a sheet the same way, byte for byte, so a sheet can be pinned in a 
 regenerated when its data improves; nothing on it is typed by hand. ``page(fmt)`` lays it out
 on a social image size or a paper size from ``FORMATS``.
 
->>> sorted(SHEETS)
-['connector-field-guide', 'fiber-cables', 'mpo-polarity', 'poe-at-a-glance', 'rj45-pinouts']
+>>> len(SHEETS), sorted(SHEETS)[:3]
+(6, ['connector-field-guide', 'fiber-cables', 'fiber-color-code'])
 >>> sheet("rj45-pinouts").formats
 ('wide', 'letter', 'a4')
 """
@@ -18,6 +18,7 @@ from collections.abc import Callable
 from .connectors import connector_field_guide
 from .data import DataSheetError, DataTable, Field
 from .fiber_cables import fiber_cables
+from .fiber_colors import fiber_color_code
 from .layout import (
     CREDIT,
     FORMATS,
@@ -42,6 +43,7 @@ SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
     "poe-at-a-glance": poe_at_a_glance,
     "mpo-polarity": mpo_polarity,
     "fiber-cables": fiber_cables,
+    "fiber-color-code": fiber_color_code,
 }
 
 
@@ -58,5 +60,6 @@ __all__ = [
     "FORMATS", "Format", "Problem", "ReferenceSheet", "ReferenceSheetError", "format_of",
     "DataTable", "Field", "DataSheetError",
     "SHEETS", "sheet", "connector_field_guide", "poe_at_a_glance", "mpo_polarity", "fiber_cables",
+    "fiber_color_code",
     "rj45_pinouts",
 ]  # fmt: skip
