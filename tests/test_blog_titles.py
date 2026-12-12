@@ -1,4 +1,4 @@
-"""Blog post titles are in title case (docs/contributing.md#milestone-posts)."""
+"""Blog post titles are in sentence case (docs/contributing.md#milestone-posts)."""
 
 import re
 from pathlib import Path
@@ -7,11 +7,8 @@ import pytest
 
 POSTS = sorted((Path(__file__).parent.parent / "docs" / "blog" / "posts").glob("*.md"))
 
-# Words left lowercase inside a title: articles, coordinating conjunctions, short prepositions.
-MINOR = {"a", "an", "and", "as", "at", "but", "by", "for", "from", "in", "nor", "of", "on"}
-MINOR |= {"or", "the", "to", "via", "vs"}
-# Names written in lowercase on purpose.
-NAMES = {"ictdesign"}
+# Proper names that keep their capital inside a title. Acronyms (PDF, GPU) need no entry.
+NAMES = {"Division", "Inkscape", "NetBox"}
 
 
 def title(path: Path) -> str:
@@ -22,36 +19,28 @@ def title(path: Path) -> str:
 
 
 def offenders(text: str) -> list[str]:
-    """Return the words of *text* that break title case."""
-    text = re.sub(r"`[^`]*`", "`code`", text)
+    """Return the words of *text* that break sentence case."""
+    words = re.sub(r"`[^`]*`", "`code`", text).split()
     bad = []
-    first = True
-    for word in text.split():
+    for i, word in enumerate(words):
         bare = word.strip(",.;:()\"'")
-        for part in bare.split("-"):
-            if not part or not part[0].isalpha() or part in NAMES or word == "`code`":
-                continue
-            if first or part.lower() not in MINOR:
-                if not part[0].isupper():
-                    bad.append(part)
-            elif part != part.lower():
-                bad.append(part)
-        first = word.endswith(":")
+        if not bare or not bare[0].isalpha() or word == "`code`":
+            continue
+        if i == 0:
+            if not bare[0].isupper():
+                bad.append(bare)
+        elif bare[0].isupper() and bare[1:].islower() and bare not in NAMES:
+            bad.append(bare)
     return bad
 
 
 def test_offenders() -> None:
-    assert offenders("0.1: Metric-Native Pathway Calculations") == []
-    assert offenders("New feature: splice diagrams from code") == [
-        "feature",
-        "splice",
-        "diagrams",
-        "code",
-    ]
-    assert offenders("Splice Diagrams From Code") == ["From"]
-    assert offenders("Introducing TRACE: a Draft") == ["a"]
+    assert offenders("0.1: metric-native pathway calculations") == []
+    assert offenders("New Feature: Splice diagrams from NetBox") == ["Feature", "Splice"]
+    assert offenders("new feature") == ["new"]
+    assert offenders("Introducing TRACE: a draft for PDF and `ictutils`") == []
 
 
 @pytest.mark.parametrize("path", POSTS, ids=[p.name for p in POSTS])
-def test_title_case(path: Path) -> None:
+def test_sentence_case(path: Path) -> None:
     assert offenders(title(path)) == [], title(path)

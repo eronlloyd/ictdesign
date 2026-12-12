@@ -9,7 +9,7 @@ tags:
   - draw
 ---
 
-# 0.3: One Drawing Engine for Every Tool
+# 0.3: one drawing engine for every tool
 
 Engineers check a design by looking at it. Version 0.3 gave the library a drawing engine of
 its own: describe a drawing once, in real units, and write it out as SVG for the web, PDF for

@@ -9,7 +9,7 @@ tags:
   - draw
 ---
 
-# New Feature: Store Each Issue of a Drawing and Compare It Later
+# New feature: store each issue of a drawing and compare it later
 
 A [visual diff](2026-12-09-visual-diff.md) needs two drawings. While a project is open, both
 can be drawn again from the design, but a drawing issued for construction last spring must

@@ -9,7 +9,7 @@ tags:
   - draw
 ---
 
-# New Feature: The Drawing Engine, and What It Draws Today
+# New feature: the drawing engine, and what it draws today
 
 An ICT design is checked by looking at it: a duct bank in section, a rack elevation, a splice
 sheet, a fabric's topology. [`ictdesign.draw`](../../reference/draw/index.md) is the one
@@ -179,7 +179,7 @@ On the [roadmap](../../roadmap.md):
 - [`draw` reference](../../reference/draw/index.md): every shape, layout and output.
 - [`draw.graph` reference](../../reference/draw/graph.md) and
   [`draw.route` reference](../../reference/draw/route.md): topologies and routing.
-- [0.3: One Drawing Engine for Every Tool](2026-12-05-0-3-drawing-engine.md): components, DXF
+- [0.3: one drawing engine for every tool](2026-12-05-0-3-drawing-engine.md): components, DXF
   blocks, fitted labels and interactive SVG.
 - [Data hall design](2026-12-07-data-hall-design.md): the engine drawing a whole data hall.
 - [Layers in every drawing](2026-12-08-drawing-layers.md): one layer model for PDF, Inkscape

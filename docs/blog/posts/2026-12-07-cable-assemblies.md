@@ -9,7 +9,7 @@ tags:
   - cabling
 ---
 
-# New Feature: Cable Assemblies, Modeled the Way NetBox Models Cables
+# New feature: cable assemblies, modeled the way NetBox models cables
 
 Patch cords, trunks and breakouts are the parts every structured cabling design is built from,
 and the parts most often specified wrong: the wrong polish on one end, pins where there should

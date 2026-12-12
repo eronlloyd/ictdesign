@@ -11,7 +11,7 @@ tags:
   - copper
 ---
 
-# 0.4 in Progress: Connections, Spaces and Copper
+# 0.4 in progress: connections, spaces and copper
 
 The [0.4 Connections](https://github.com/eronlloyd/ictdesign/milestone/1) milestone is
 where the library stops calculating parts one at a time and starts modeling a design end to

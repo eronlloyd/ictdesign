@@ -13,7 +13,7 @@ tags:
   - cabling
 ---
 
-# New Feature: Single Line Diagrams in Code
+# New feature: single line diagrams in code
 
 A single line diagram is the drawing every ICT project ends up needing and nobody wants to
 redraw: power from the utility and the generator through the UPS to each cabinet's PDUs, the
