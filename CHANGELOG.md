@@ -19,6 +19,12 @@ between, including new data and functions that keep the API compatible.
   `ictdesign-model` metadata), and files written by 0.4 and earlier, with `ictdesigntools.`,
   still read. The shipped JSON Schemas accept either `format`. Files written now can't be read
   by 0.4.
+- The NetBox round trip runs one generation on pull requests instead of ten (#303).
+  `tests/test_netbox_roundtrip.py` has a case per generation, marked `netbox` and deselected
+  unless `pytest --netbox=one` (Vera Rubin NVL72, the largest build with all three fabrics) or
+  `--netbox=all` asks for them. Pull requests that touch the data model, serialization or
+  public API run the one. Nightly runs, `release-*` pull requests and the Release workflow
+  run all ten, and a release won't publish until they pass.
 
 ## 0.4.1 (2026-12-12)
 

@@ -151,6 +151,25 @@ ICTDESIGN_UPDATE_GOLDEN=1 uv run pytest tests/test_draw_visual.py
 
 Add a case there for a new shape, output feature or look.
 
+## NetBox round trips
+
+[`tests/test_netbox_roundtrip.py`](https://github.com/eronlloyd/ictdesign/blob/main/tests/test_netbox_roundtrip.py)
+loads each GPU cluster generation into a live NetBox and reads it back. Its cases carry the
+`netbox` marker and are deselected unless you ask for them, so `uv run pytest -q` skips them.
+With a NetBox you can write to:
+
+```sh
+NETBOX_URL=http://localhost:8000 NETBOX_TOKEN=... uv run pytest --netbox=one  # the representative
+NETBOX_URL=http://localhost:8000 NETBOX_TOKEN=... uv run pytest --netbox=all  # every generation
+```
+
+The *NetBox round trip* workflow runs the representative on pull requests that touch the data
+model, serialization or public API. It runs all of them nightly, on `release-*` pull requests
+and in the *Release* workflow, which won't publish until they pass. A case skips when its site
+is already in the NetBox, so use a fresh one.
+[#303](https://github.com/eronlloyd/ictdesign/issues/303) has why one generation stands in
+for the rest, and when to revisit that.
+
 ## Documentation
 
 The documentation is built with [Zensical](https://zensical.org/) from `docs/` and the
