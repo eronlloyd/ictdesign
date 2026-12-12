@@ -49,6 +49,9 @@ style. A style can also hide its shapes (`visible=False`) or animate them:
 
 ```
 
+<!-- output: d as port-led-states.svg -->
+![The two ports drawn from the code: port 1 up, with a seated plug and a green light, and port 2 off, empty with a gray light](images/port-led-states.svg)
+
 A state with no look of its own, here `"off"`, keeps the style's. Every output draws each
 part in its state: the PDF of this drawing shows port 1's light green and port 2 empty.
 [`draw.states.animations()`](../reference/draw/states.md) lists the animations a style can
@@ -66,6 +69,8 @@ from `state_label` or else the state's name, so it is never told by color alone:
 '<g data-id="port-1" data-kind="port" data-state="up" data-state-label="Link up"><title>Link up</title>'
 
 ```
+
+<!-- output: none (the SVG of the drawing above) -->
 
 A component placed in a state is drawn in place rather than as a `<use>` of its one copy in
 `<defs>`, so its parts can take that state's look. With `interactive=True` and the
@@ -111,6 +116,9 @@ True
 
 ```
 
+<!-- output: faulty as port-faulty.svg -->
+![The faulty drawing from the code: port 1 up with a green light, and port 2 seated with an amber light for its fault](images/port-faulty.svg)
+
 ## A spec sheet with every link up
 
 For a still drawing in a chosen state, [`with_states`](../reference/draw/states.md) sets
@@ -123,6 +131,9 @@ parts by their ids, here every port up for a datasheet:
 ['up', 'up']
 
 ```
+
+<!-- output: sheet as port-with-states.svg -->
+![The ports drawn with their states set by id: both up, each with a seated plug and a green light](images/port-with-states.svg)
 
 Write it with `pdf_file`, `png_file` or `to_dxf` like any drawing. The [drawing engine
 post](../blog/posts/2026-12-07-drawing-engine.md) has the outputs, and
@@ -154,6 +165,9 @@ like shapes, so they move and turn with it, and draw nothing; SVG writes them as
 True
 
 ```
+
+<!-- output: sw as switch-anchors.svg -->
+![The switch drawn from the code: two transceiver cages, whose anchors and slots are data in the SVG and draw nothing](images/switch-anchors.svg)
 
 The server finds them in drawing coordinates with
 [`draw.anchors`](../reference/draw/anchors.md), each named by the id of its part and its own
@@ -253,6 +267,11 @@ Drawing(...)
 ((12, 12, 96, 62), ['tester-screen/trace'])
 
 ```
+
+<!-- output: trace as screen-trace.svg -->
+<!-- output: tester as tester-body.svg -->
+![The trace drawn from the code: a green OTDR trace falling left to right, and the status line RANGE 2 km PULS… cut to fit](images/screen-trace.svg)
+![The tester drawn from the code: an orange case with the trace screen placed in its window, clipped to it](images/tester-body.svg)
 
 ![A generic handheld fiber tester: a screen with a trace falling with distance, a step at a splice and a reflection at the end, three lines of readings, and four keys, Test pressed](images/instrument.svg)
 

@@ -89,6 +89,9 @@ pages = ss.pages()  # cover, sheet index and T-101, each a Drawing of the whole 
 print([p.title for p in pages])
 ```
 
+<!-- output: pages[2] as sheet-t101.svg -->
+![Sheet T-101 drawn from the code: the placeholder floor plan of data hall 1 in its view box, with the title block down the right edge](images/sheet-t101.svg)
+
 Each page is a drawing in millimeters the size of the paper, so `svg_file`, `png_file` and
 `pdf_file` write it as any other drawing, and `ss.pdf()` writes the whole set as one PDF, a
 page a sheet at its paper size, with the layers of every page switchable in the viewer.
@@ -141,6 +144,8 @@ print:
 ...     print(p.sheet, p.kind, p.message)
 T-101 scale Plan at 1:50 is 384 × 264 mm, more than its 200 × 188 mm box.
 ```
+
+<!-- output: none (the same placeholder plan, drawn on sheet T-101 above) -->
 
 ## Learn more
 

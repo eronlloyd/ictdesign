@@ -37,6 +37,7 @@ V-2). `port_patch` draws one panel's ports, all of them or `count` from port `st
 
 ```
 
+<!-- output: drawing as ../blog/images/trace-port-patch.svg -->
 ![The first 16 front ports of panel PP-A, each joined to its rear MPO position](../blog/images/trace-port-patch.svg)
 
 A panel's row joins a front port to the rear position it passes to. The cord on the front is
@@ -63,6 +64,7 @@ when it stops short:
 
 ```
 
+<!-- output: drawing as ../blog/images/trace-breakout.svg -->
 ![The MPO-8 breakout from SW-1 Eth1: six positions lit to three servers, two dark](../blog/images/trace-breakout.svg)
 
 Positions 7 and 8 reach the cassette in rack BD02, where nothing is patched yet, so they are
@@ -88,6 +90,7 @@ The incoming fiber is named by its number and TIA-598 color, as text, never as a
 
 ```
 
+<!-- output: drawing as ../blog/images/trace-cassette.svg -->
 ![Cassette CAS-1: each front adapter, its pigtail and its splice to a fiber of the cable to BD02](../blog/images/trace-cassette.svg)
 
 ## Count the loss on the path trace

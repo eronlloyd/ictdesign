@@ -210,6 +210,9 @@ swinging into them. `rack_plan`, `rack_side` and `rack_face` draw each view on i
 ['PLAN', 'LEFT SIDE', 'FRONT', 'RIGHT SIDE', 'REAR']
 ```
 
+<!-- output: sheet as rack-views.svg -->
+![The cabinet's five views drawn from the code: a plan with its front, rear and side access clearances tinted red, then the left side, front, right side and rear elevations, each with its clearance](images/rack-views.svg)
+
 ![Plan, side, front and rear views of a network cabinet with its clearances](images/cabinet-views.svg)
 
 The clearances come from `data/clearances.toml`. That file has the TIA-569 front and rear

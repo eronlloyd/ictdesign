@@ -69,6 +69,9 @@ bonding riser:
 >>> d.save("backbone-riser.svg")  # doctest: +SKIP
 ```
 
+<!-- output: d as backbone-from-model.svg -->
+![The backbone riser drawn from the building model by the code: the main cross-connect in the entrance room on floor 1 and the horizontal cross-connect in TR-2 on floor 2, joined by backbones BB-2A and BB-2B through sleeve SLV-A, with a table of the cables and a note in red that TR-2's paths share SLV-A](images/backbone-from-model.svg)
+
 The distances come from [`data/backbone.toml`](https://github.com/eronlloyd/ictdesign/blob/main/src/ictdesign/data/backbone.toml),
 which takes TIA-568's figures as published summaries give them. Each row is flagged to be
 checked against the standard ([#179](https://github.com/eronlloyd/ictdesign/issues/179)).

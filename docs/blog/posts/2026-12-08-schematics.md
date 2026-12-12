@@ -43,6 +43,9 @@ the direction it is given, so a chain of equipment reads like the path it draws:
 ((15.0, 0.0), (45.0, 0.0), (57.5, 0.0))
 ```
 
+<!-- output: d as uplink.svg -->
+![The uplink schematic drawn from the code: a box for SW-2-01, an arrow labeled 2 × 100G and a box for Core-1](../images/uplink.svg)
+
 Lengths are millimeters, with y down, as everywhere in the [drawing
 engine](2026-12-07-drawing-engine.md). A box sizes itself to its text and has an anchor on
 each side and corner; once placed, they are points on the drawing that the next element can
@@ -92,6 +95,9 @@ three cabinets. A panelboard has a `tap` anchor for each branch along its bus:
 >>> len(d.elements), pp.tap1, pp.tap3
 (9, (-20.0, 32.0), (20.0, 32.0))
 ```
+
+<!-- output: d as ups-to-pdu.svg -->
+![The UPS-to-PDU schematic drawn from the code: UPS-A at 80 kVA, a 225 A breaker down to panelboard PP-2A, and three 30 A branch breakers to PDU-A01-A, PDU-A02-A and PDU-A03-A](../images/ups-to-pdu.svg)
 
 The full diagram, with the utility, its transformer, the generator and the transfer switch
 above the UPS, a transformer down to 208Y/120 V, and a cabinet under each PDU, is in
@@ -149,6 +155,9 @@ coax dashed. `count` adds the slash and number for several cables in one run:
 >>> [n.name for n in d.drawing().layer_tree()]
 ['spaces', 'equipment', 'cabling']
 ```
+
+<!-- output: d as mda.svg -->
+![The MDA schematic drawn from the code: patch panel FP-MDA-01 with 48 ports linked by two OS2 24-fiber cables to switch Core-1, inside the main distribution area's tinted frame](../images/mda.svg)
 
 A room goes on the *spaces* layer, under everything else, so it can be placed after what it
 holds, once their size is known. In the backbone below, two carriers are spliced in the
@@ -241,6 +250,9 @@ draw fed from both, and the rack's total against its budget. This rack is planne
 >>> [e.text for e in d.elements if getattr(e, "style", "") == "check"]
 ['Planned draw 1050 W is over the power budget of 1000 W.']
 ```
+
+<!-- output: d as rack-a03-power.svg -->
+![Rack A03's power single line drawn from the code: PDU-A03-A on PP-2A and PDU-A03-B on PP-2B, each through a 30 A breaker, feeding ESX-01 at 650 W and NAS-01 at 400 W, with a note in red that the planned 1050 W is over the 1000 W budget](../images/rack-a03-power.svg)
 
 ![The power single line of rack A03: a breaker and PDU for each of feeds A and B, a bus down each side, and six devices fed from both, with the rack planned over its budget in red](../images/rack-power.svg)
 

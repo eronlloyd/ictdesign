@@ -63,6 +63,9 @@ whether it is locked, and its CAD color and linetype. Every output reads the sam
 ['Fiber', 'Labels']
 ```
 
+<!-- output: d as layers-two.svg -->
+![The two-layer drawing from the code: a rack outline on the equipment layer, and a fiber run labeled F1 on the cabling layer](../images/layers-two.svg)
+
 `layer_tree()` is what the outputs write: the layers bottom to top, each with its content in
 drawing order, with annotation sublayers over the rest of their parent. A group whose parts
 sit on several layers is written once in each, keeping its
@@ -103,6 +106,8 @@ True
 >>> 'data-layer="cabling/fiber"' in svg
 True
 ```
+
+<!-- output: none (the SVG of the drawing above) -->
 
 Here is the hall plan with every layer on, then with *Spaces*, *Grid*, *Power*, *Dimensions*
 and *Notes* hidden, as a cabling crew might print it. The space names and aisle widths go

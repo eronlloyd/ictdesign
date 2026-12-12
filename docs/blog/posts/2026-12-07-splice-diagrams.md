@@ -120,6 +120,8 @@ and splice paths all come from the plan.
 ('SC-12 splice closure', 'mm')
 ```
 
+<!-- output: sheet as splice-sheet.svg -->
+
 ![Splice diagram of closure SC-12: F1 and D1 on the left, F2 and the 1×8 splitter SP1 on the right, with 21 splices between them](../images/splice-sheet.svg)
 
 Each rule of the proposal shows up in the drawing:
@@ -152,6 +154,8 @@ comes before SC-13 downstream on F2:
 >>> [round(v, 1) for v in network.view]
 [-10.0, -10.0, 461.8, 311.4]
 ```
+
+<!-- output: network as splice-bedsheet.svg -->
 
 ![A bedsheet with the sheets for closures SC-12 and SC-13 side by side on Letter pages, under one title](../images/splice-bedsheet.svg)
 

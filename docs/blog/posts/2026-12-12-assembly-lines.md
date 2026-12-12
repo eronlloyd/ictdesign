@@ -31,7 +31,12 @@ A line names end A, an arrow, end B, the cable type and the length, then any opt
 ('breakout-1c8p-8c1p', 'MPO8AM-8LCU-OS2-5M-A-L0.5')
 >>> fanout.name
 'MPO-8/APC/pinned to 8 × LC/UPC breakout, OS2, 5 m'
+>>> from ictdesign.cabling.assemblies import assembly_drawing
+>>> d = assembly_drawing(fanout)
 ```
+
+<!-- output: d as line-fanout.svg -->
+![The MPO-8/APC pinned to eight LC/UPC breakout drawn from the line: a green MPO plug on the left, 5 m of yellow single-mode cable to a furcation, eight legs of 0.5 m each ending in a blue LC plug, both end faces enlarged and the lane map below](../images/line-fanout.svg)
 
 The result is an ordinary [`Assembly`](2026-12-07-cable-assemblies.md), so it draws, checks,
 goes into a bill of materials and exports to NetBox like any other. `describe` writes the line
@@ -100,7 +105,12 @@ end B, in the order the drawing shows them, left to right:
 'MPO-8/APC/pinned → 8 × LC/UPC, OS2, 5 m, type A, legs 0.5 m, stagger 0.1 m, color Yellow'
 >>> b.assembly().part_number
 'MPO8AM-8LCU-OS2-5M-A-L0.5S0.1'
+>>> from ictdesign.cabling.assemblies import assembly_drawing
+>>> built = assembly_drawing(b.assembly())
 ```
+
+<!-- output: built as line-builder.svg -->
+![The same breakout built piece by piece, with its legs staggered by 0.1 m: the green MPO plug, the yellow cable, the furcation and eight blue LC plugs](../images/line-builder.svg)
 
 The builder writes a line and parses it, so its checks and messages are the line's.
 
@@ -116,7 +126,12 @@ legs for another. End B lists its groups joined by `+`, and the part number does
 'MPO8AM-4LCU+4SCU-OS2-5M-A-L0.5'
 >>> [e.connector for e in mixed.ends("B")]
 ['lc', 'lc', 'lc', 'lc', 'sc', 'sc', 'sc', 'sc']
+>>> from ictdesign.cabling.assemblies import assembly_drawing
+>>> mixed_drawing = assembly_drawing(mixed)
 ```
+
+<!-- output: mixed_drawing as line-mixed.svg -->
+![A breakout with mixed legs: a green MPO-8 plug, the yellow cable and a furcation, then four legs ending in LC/UPC plugs and four ending in larger SC/UPC plugs, numbered 1 to 8](../images/line-mixed.svg)
 
 It is an ordinary fiber assembly with one more field, `b_mixed`, so it draws each leg with
 its own plug and checks each port it is cabled to against that leg's plug. In the builder,
@@ -148,7 +163,12 @@ The line names an assembly the same way wherever it goes:
 'SN/UPC → SN/UPC, OS2, 2 m, type B'
 >>> resolve(line) == cord.assembly
 True
+>>> from ictdesign.cabling.assemblies import assembly_drawing
+>>> sn = assembly_drawing(resolve(line))
 ```
+
+<!-- output: sn as line-sn-cord.svg -->
+![The SN/UPC to SN/UPC cord read back from NetBox's custom field: one blue SN plug on each end of 2 m of yellow single-mode cable, with the two-fiber end faces enlarged below](../images/line-sn-cord.svg)
 
 ## What's next
 

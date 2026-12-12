@@ -81,6 +81,9 @@ the wrong number of connectors) and every circuit that does not cross are number
 >>> d.save("cross-connect-map.svg")  # doctest: +SKIP
 ```
 
+<!-- output: d as cross-connect-from-plant.svg -->
+![The cross-connect map drawn from the plant by the code: switch SW-1 and enclosure FE-1 in the MDA, switch SW-2 and enclosure FE-2 in TR-2, the trunk between the enclosures and a cord at each end, with a cable table and the traced circuit below](images/cross-connect-from-plant.svg)
+
 The cables and devices carry NetBox's field names, so the same plant can be checked here,
 drawn, and loaded into NetBox: see the
 [connections progress post](../blog/posts/2026-12-07-0-4-progress-connections.md).
