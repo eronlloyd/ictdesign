@@ -40,6 +40,7 @@ from ..draw import (
     standard_layers,
     translate,
 )
+from ..draw.text import wrap
 from .clearances import Clearance, zones
 from .racks import Device, Rack, RackType, elevation
 
@@ -394,12 +395,16 @@ def rack_views(rack: Rack, clearance: Clearance | None = None, ports: bool = Fal
                                                   f.depth + (c.front_mm if c else 0)) + 260,
                           name, LABEL, style="view-title"))  # fmt: skip
     note = c.name or "Clearance" if c else ""
-    if c:
-        items.append(Text(0, plan_y, f"Clearance: {note}", LABEL * 0.7, anchor="start",
-                          style="note"))  # fmt: skip
+    if c:  # in the space right of the plan, above the right side and rear views
+        x_note = x_right
+        room = x_rear + f.width - x_note
+        items.append(Text(x_note, plan_y + 200, f"Clearance: {note}", LABEL, anchor="start",
+                          valign="top", style="note"))  # fmt: skip
         if c.source:
-            items.append(Text(0, plan_y + 60, f"Source: {c.source[:110]}", LABEL * 0.5,
-                              anchor="start", style="note"))  # fmt: skip
+            lines = wrap(f"Source: {c.source}", LABEL * 0.75, room)
+            items.append(Text(x_note, plan_y + 200 + LABEL * 1.8, "\n".join(lines[:4]),
+                              LABEL * 0.75, anchor="start", valign="top",
+                              style="note"))  # fmt: skip
     d = _drawing(f"Views of {rack.label}", f"Plan, side, front and rear views of "
                  f"{rack.rack_type.model}.", items)  # fmt: skip
     d.styles = {**face_styles, **d.styles}

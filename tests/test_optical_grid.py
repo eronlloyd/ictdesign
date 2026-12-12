@@ -84,3 +84,28 @@ def test_bands():
     assert band(1565) == "L"
     with pytest.raises(GridError):
         band(1700)
+
+
+def test_plan_drawing_marks_overlaps_and_slots_outside_the_band():
+    from ictdesign.draw import Rect, Text, to_svg
+    from ictdesign.optical.grid import plan_drawing, slot_at
+
+    fine = plan_drawing([slot_at(193.1, 75), slot_at(193.175, 75)], names=["east", "west"])
+    assert fine.desc == "No slots overlap."
+    assert not any(isinstance(it, Rect) and it.style == "overlap" for it in fine.items)
+    assert any(isinstance(t, Text) and t.text.startswith("east\n") for t in fine.items)
+    crowded = plan_drawing([slot_at(193.1, 75), slot_at(193.15, 75)])
+    overlap = [it for it in crowded.items if isinstance(it, Rect) and it.style == "overlap"]
+    assert len(overlap) == 1 and overlap[0].title == "Overlap: 25 GHz"
+    edge = plan_drawing([slot_at(191.55, 100)], lower_thz=191.5, upper_thz=191.58)
+    assert any(isinstance(it, Rect) and it.style == "slot:fault" for it in edge.items)
+    assert to_svg(crowded).startswith("<svg")
+
+
+def test_plan_drawing_needs_a_slot():
+    import pytest
+
+    from ictdesign.optical.grid import GridError, plan_drawing
+
+    with pytest.raises(GridError):
+        plan_drawing([])

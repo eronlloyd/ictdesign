@@ -14,6 +14,15 @@ between, including new data and functions that keep the API compatible.
   points to the MIT License text for the ezdxf hatch patterns, bundled as
   `data/LICENSE-ezdxf.txt`, and the package metadata lists it and the DejaVu font license as
   license files, with a changelog link and the *Developers* audience.
+- Channel charts for DWDM planning. `optical.grid.plan_drawing` charts a channel plan across
+  the spectrum, over the flexible grid's 6.25 GHz steps, with frequency and wavelength
+  scales, hatching the spectrum two slots share and drawing a slot past the band in red.
+  `optical.filters.passband_drawing` charts a chain of filter passes against one pass and
+  the signal, with the chain's 3 dB width marked, in red when it is too narrow.
+  `network.roadm.path_drawing` adds a distance scale and, for an amplified path, a chart of
+  the OSNR after each amplifier, with `osnr_required_db` to draw a transceiver's
+  requirement and the margin. The *Check a wavelength across a ROADM network* guide shows
+  all three, five drawings where it had none.
 - Every code block in a blog post or how-to guide that draws something now shows its
   drawing, right after the block, made by running the block. `scripts/docs_outputs.py` runs
   each page's examples as a reader would and writes the images that `<!-- output: d as
@@ -160,6 +169,13 @@ between, including new data and functions that keep the API compatible.
   `tests/test_blog_titles.py` checks it.
 
 ### Changed
+- Clearer drawings in the posts and guides. `spaces.rack_views` writes its clearance note at
+  the size of the view titles, in the space beside the plan, rather than small in a corner.
+  The planning guide's test fit outlines racks only when the fit fails, as `fit.passes`
+  says, not for the row-alignment warnings it passes with. The 0.5 post draws rack AD02
+  from its own code block, with each device's ports, and says why the unplaced server isn't
+  drawn. The data hall design post and the floor plan guide no longer show a second,
+  near-identical copy of the cabinet views under the one their code draws.
 - A `power` package, the start of #324 (PoE, DC, UPS and fault managed power). The PoE
   calculations move into `power.poe`: `port()`, `budget()`, `bundle()`, `max_bundle()`,
   `nec_ampacity_a()`, `derated_horizontal_m()`, `conductor_resistance_ohm()`,
