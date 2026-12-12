@@ -40,7 +40,7 @@ def drawings() -> dict[str, Drawing]:
     plan = compose(GB200)
     fit = fit_layout(plan)
     title = f"{GB200.name}: test fit, {fit.floor_m2:,.0f} m²"
-    return {"planning-test-fit.svg": floor_plan(fit.layout, title=title),
+    return {"planning-test-fit.svg": floor_plan(fit.layout, title=title, problems=not fit.passes),
             "planning-single-line.svg": power_single_line(plan).drawing()}  # fmt: skip
 
 

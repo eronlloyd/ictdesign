@@ -28,6 +28,7 @@ Slot(n=6, m=6)
 """
 
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass
 from itertools import combinations
 
@@ -223,3 +224,117 @@ def check_plan(slots, band_name: str | None = "C",
         if below or above:
             problems.append(f"The slot at {s.center_thz:.5f} THz falls outside {where}.")
     return problems
+
+
+# --- drawing --------------------------------------------------------------------------------
+
+
+def plan_drawing(slots, *, lower_thz: float | None = None, upper_thz: float | None = None,
+                 names: Sequence[str] = (), width_mm: float = 180.0, title: str = ""):  # fmt: skip
+    """A DWDM channel plan as a spectrum chart, in mm: each slot as a block across the
+    frequencies it takes, over the flexible grid's 6.25 GHz center steps and 12.5 GHz width
+    steps, with frequency (THz) above and wavelength (nm) below. Where two slots overlap, the
+    shared spectrum is hatched red, and a slot past the band (or the given limits) is drawn
+    red, as ``check_plan`` reports them.
+
+    ``lower_thz`` and ``upper_thz`` set the span shown, by default the plan and 25 GHz either
+    side; ``names`` labels the slots in order, by default by their center and width.
+
+    >>> d = plan_drawing([slot_at(193.1, 75), slot_at(193.15, 75)])
+    >>> d.desc
+    'Slots at 193.10000 and 193.15000 THz overlap.'
+    """
+    from ..draw import INK, MUTED, Drawing, Hatch, Line, Rect, Style, Text
+
+    slots = list(slots)
+    if not slots:
+        raise GridError("Give at least one slot to draw.")
+    pad = 0.025
+    lo = lower_thz if lower_thz is not None else min(s.lower_thz for s in slots) - pad
+    hi = upper_thz if upper_thz is not None else max(s.upper_thz for s in slots) + pad
+    step = FLEX_WIDTH_STEP_GHZ / 1000
+    lo, hi = math.floor(lo / step + _TOL) * step, math.ceil(hi / step - _TOL) * step
+    if hi <= lo:
+        raise GridError("The span to draw is empty: give an upper frequency above the lower.")
+    problems = check_plan(slots, lower_thz=lower_thz, upper_thz=upper_thz)
+    blue, red = "#257de0", "#ec4647"  # draw.chart.PALETTE's first and last hues
+    styles = {
+        "slot": Style(fill="#d9e8fa", stroke=blue, width=0.35),
+        "slot:fault": Style(fill="#fbdada", stroke=red, width=0.35),
+        "overlap": Style(fill="#fbdada", stroke=red, width=0.3,
+                         hatch=Hatch("ANSI31", 0.25, color=1)),
+        "center": Style(stroke=blue, width=0.35),
+        "fine": Style(stroke="#e6e4de", width=0.12),
+        "coarse": Style(stroke="#cfcdc6", width=0.18),
+        "axis": Style(stroke=INK, width=0.3),
+        "label": Style(color=INK),
+        "muted": Style(color=MUTED),
+        "fault": Style(color=red),
+    }  # fmt: skip
+    left, top, band_h = 14.0, 12.0, 16.0
+    bottom = top + band_h
+
+    def x_at(thz: float) -> float:
+        return left + (thz - lo) / (hi - lo) * width_mm
+
+    head = title or f"Channel plan: {len(slots)} slot{'s' if len(slots) != 1 else ''}"
+    d = Drawing(units="mm", stroke=0.3, font=2.4, title=head,
+                desc=" ".join(problems) or "No slots overlap.", styles=styles)  # fmt: skip
+    d.add(Text(left, 2.0, head, 3.0, anchor="start", style="label"))
+    # The grid: a fine line at every 6.25 GHz center step, a heavier one every 12.5 GHz, and
+    # a labeled tick wherever the span leaves room for one.
+    n_lo = math.ceil((lo - ANCHOR_THZ) * 1000 / FLEX_CENTER_STEP_GHZ - _TOL)
+    n_hi = math.floor((hi - ANCHOR_THZ) * 1000 / FLEX_CENTER_STEP_GHZ + _TOL)
+    span_ghz = (hi - lo) * 1000
+    label_every = next(g for g in (12.5, 25.0, 50.0, 100.0, 200.0, 500.0, 1000.0)
+                       if span_ghz / g <= width_mm / 22)  # fmt: skip
+    for n in range(n_lo, n_hi + 1):
+        f = ANCHOR_THZ + n * FLEX_CENTER_STEP_GHZ / 1000
+        x = x_at(f)
+        coarse = n % 2 == 0
+        d.add(Line(x, top, x, bottom, style="coarse" if coarse else "fine"))
+        ghz = round(n * FLEX_CENTER_STEP_GHZ, 6)
+        if abs(ghz / label_every - round(ghz / label_every)) < 1e-9:
+            d.add(Line(x, top - 1.2, x, top, style="axis"))
+            d.add(Line(x, bottom, x, bottom + 1.2, style="axis"))
+            d.add(Text(x, top - 2.6, f"{f:.4f}".rstrip("0").rstrip("."), 2.2, style="muted"))
+            d.add(Text(x, bottom + 2.8, f"{wavelength_nm(f):.2f}", 2.2, style="muted"))
+    d.add(Line(left, top, left + width_mm, top, style="axis"))
+    d.add(Line(left, bottom, left + width_mm, bottom, style="axis"))
+    d.add(Text(left - 1.5, top - 2.6, "THz", 2.2, anchor="end", style="muted"))
+    d.add(Text(left - 1.5, bottom + 2.8, "nm", 2.2, anchor="end", style="muted"))
+    # The slots, then what overlaps, over them.
+    ordered = sorted(range(len(slots)), key=lambda i: slots[i].lower_thz)
+    b_lo, b_hi = _band_thz("C")
+    b_lo = b_lo if lower_thz is None else lower_thz
+    b_hi = b_hi if upper_thz is None else upper_thz
+    for k, i in enumerate(ordered):
+        s = slots[i]
+        x0, x1 = x_at(max(s.lower_thz, lo)), x_at(min(s.upper_thz, hi))
+        outside = s.lower_thz < b_lo - _TOL or s.upper_thz > b_hi + _TOL
+        # Overlapping neighbors take alternate rows, so each one's edges stay visible.
+        row = k % 2 if any(s.overlaps(t) for t in slots if t is not s) else 0
+        y0 = top + 1.5 + row * (band_h - 3) / 2
+        h = band_h - 3 if not any(s.overlaps(t) for t in slots if t is not s) else (
+            band_h - 3) / 2  # fmt: skip
+        name = names[i] if i < len(names) else f"{s.center_thz:.5f}".rstrip("0") + " THz"
+        tip = f"{name}: n={s.n}, m={s.m}, {s.width_ghz:g} GHz, {s.center_nm:.2f} nm"
+        d.add(Rect(x0, y0, x1 - x0, h, style="slot:fault" if outside else "slot", title=tip))
+        if lo <= s.center_thz <= hi:  # the center, ticked at both edges of the block
+            xc = x_at(s.center_thz)
+            d.add(
+                Line(xc, y0, xc, y0 + 1.5, style="center"),
+                Line(xc, y0 + h - 1.5, xc, y0 + h, style="center"),
+            )
+        d.add(Text((x0 + x1) / 2, y0 + h / 2, f"{name}\n{s.width_ghz:g} GHz", 2.0,
+                   style="fault" if outside else "label"))  # fmt: skip
+    for a, b in combinations(slots, 2):
+        if a.overlaps(b):
+            o0, o1 = max(a.lower_thz, b.lower_thz, lo), min(a.upper_thz, b.upper_thz, hi)
+            d.add(Rect(x_at(o0), top + 0.5, x_at(o1) - x_at(o0), band_h - 1, style="overlap",
+                       title=f"Overlap: {(o1 - o0) * 1000:g} GHz"))  # fmt: skip
+    y = bottom + 7.0
+    for p in problems or ["No slots overlap, and every slot is in the band."]:
+        d.add(Text(left, y, p, 2.4, anchor="start", style="fault" if problems else "muted"))
+        y += 3.6
+    return d.fit(3)

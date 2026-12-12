@@ -213,8 +213,6 @@ swinging into them. `rack_plan`, `rack_side` and `rack_face` draw each view on i
 <!-- output: sheet as rack-views.svg -->
 ![The cabinet's five views drawn from the code: a plan with its front, rear and side access clearances tinted red, then the left side, front, right side and rear elevations, each with its clearance](images/rack-views.svg)
 
-![Plan, side, front and rear views of a network cabinet with its clearances](images/cabinet-views.svg)
-
 The clearances come from `data/clearances.toml`. That file has the TIA-569 front and rear
 clearances, a generic cold-aisle layout, and NEC 110.26 working space by voltage and condition,
 each with its source. Use `Clearance(...)` for your own values, and `union` to meet two at once.
