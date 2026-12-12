@@ -3,6 +3,13 @@
 Contributions are welcome through pull requests on
 [GitHub](https://github.com/eronlloyd/ictdesign).
 
+Everyone taking part follows the
+[Code of Conduct](https://github.com/eronlloyd/ictdesign/blob/main/CODE_OF_CONDUCT.md). Report
+a security problem privately, as the
+[security policy](https://github.com/eronlloyd/ictdesign/blob/main/SECURITY.md) explains, not
+in a public issue. For questions, see
+[getting help](https://github.com/eronlloyd/ictdesign/blob/main/SUPPORT.md).
+
 ## Set up
 
 ```sh

@@ -1,0 +1,16 @@
+name: Feature
+description: A calculation, data table, drawing or format ictdesign should have.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What you want to do
+      description: The design task, and where ictdesign falls short today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How it could work
+      description: An API sketch, the standard or source it follows, or an example drawing.

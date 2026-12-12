@@ -1,0 +1,24 @@
+name: Bug
+description: Something raises, crashes or draws wrongly.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you ran, what you expected and what you got instead.
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: Code that shows it
+      description: The smallest script or `ictutils` command that shows the problem, with its output or traceback.
+      render: python
+  - type: input
+    id: version
+    attributes:
+      label: Versions
+      description: "`python -c \"import ictdesign, sys; print(ictdesign.__version__, sys.version)\"`, and the extras installed."
+    validations:
+      required: true

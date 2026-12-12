@@ -15,6 +15,12 @@ between, including new data and functions that keep the API compatible.
   `diagnose`, `from_part_number`, `spec`, `hybrid_drawing`, one NetBox cable per unit, and a
   `hybrid` record schema. A channel follows one unit (`unit fiber, <line>`); assembly lines
   and TRACE send a hybrid line here with a hint.
+- Community and policy files: a Code of Conduct (Contributor Covenant 2.1), a security policy
+  that takes reports through GitHub private vulnerability reporting, a support page, issue
+  forms for bugs, reference data and features, and a pull request checklist. The NOTICE now
+  points to the MIT License text for the ezdxf hatch patterns, bundled as
+  `data/LICENSE-ezdxf.txt`, and the package metadata lists it and the DejaVu font license as
+  license files, with a changelog link and the *Developers* audience.
 - Channels and racks as text (#315). `cabling.chain` reads a channel from a line per item
   (`equipment Switch, 2 × LC/UPC`, an assembly's line, part number or slug, `part
   lc-adapter, panel AD02-35`, `bulk Horizontal, Cat6A, 85 m`), writes it back with
