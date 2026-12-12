@@ -32,7 +32,8 @@ def test_a_busy_set_reports_and_splits():
     ss = rack_set(doc, ["AD02", "AD03"], paper="ARCH B", scale="1:20", paths=True)
     t201 = next(s for s in ss.sheets if s.number == "T-201")
     assert any(n.startswith("G-2") for n in t201.notes)  # lanes overflow at 1:20
-    assert any("detail sheets needed" in n for n in t201.notes)
-    traces = [v for s in ss.sheets if s.number.startswith("T-5") for v in s.views]
-    assert len(traces) > 6 and len({s.number for s in ss.sheets if s.number.startswith("T-5")}) >= 2
-    assert not rack_set(doc, ["AD02"], paths=False, scale="1:10").sheets[1].views
+    assert any(n.startswith("Detail sheets (V-2, V-3): Ports of") for n in t201.notes)
+    traces = [v for s in ss.sheets if s.title == "Path traces" for v in s.views]
+    assert len(traces) > 6 and len({s.number for s in ss.sheets if s.title == "Path traces"}) >= 2
+    quiet = rack_set(doc, ["AD02"], paths=False, scale="1:10")
+    assert "Path traces" not in {s.title for s in quiet.sheets}

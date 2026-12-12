@@ -352,14 +352,15 @@ which are planned. A rule a reviewer must judge is marked *review*.
 | Rules | How they're met | Status |
 | --- | --- | --- |
 | R-2 to R-7, ID-2 to ID-5, C-5, E-7, P-2, P-4 | `cabling.trace`: `Trace.problems` checks the record, then its cabling with `Plant.problems` and every duplex channel, by port pair or by an interface's two positions | Checked |
-| ID-1, S-4, V-4, P-5 | `cabling.trace`: identifiers, `schedule` and `schedule_csv`, `path` with the connection count and `path_drawing` | Generated |
+| ID-1, S-4, V-4, P-5 | `cabling.trace`: identifiers, `schedule` and `schedule_csv`, `path` with the connection and splice counts and the loss so far, and `path_drawing` | Generated |
 | P-1, P-3 | `cabling.polarity`: descriptor, gender and polish | Checked |
 | S-1, S-2, S-3 | `draw.sheets`: standard scales, `SheetSet.check` for text size and numbering | Checked |
 | R-1 | `cabling.trace` and `cabling.racksheet`: the schedule, path trace and rack sheet are drawn from the record | Generated |
 | C-1, G-1, G-2 | `cabling.racksheet`: `RackSheet.problems` reports a line over equipment, a route over its turn budget and a stub with no free lane | Checked |
 | C-2 to C-5, G-3, G-4, E-1 to E-5, K-1 to K-6, F-1 to F-3, S-4 | `cabling.racksheet`: gutters and bus sized from their tracks, left-edge track packing, casing or broken under-lines, plane, media and strand encoding, badges, net flags and the sheet's schedule | Drawn by construction |
-| V-2 | `cabling.racksheet`: `RackSheet.details` names the devices that need a port-patch detail sheet | Checked; the detail sheet is planned (#53) |
-| V-3, B-3 | Detail sheets | Planned (#53) |
+| V-2 | `cabling.racksheet`: `RackSheet.details` names the devices that need a port-patch detail sheet; `cabling.details.port_patch` draws it, and `rack_set` adds it to the set | Checked and generated |
+| V-3 | `cabling.details`: `breakout_detail` with lit and dark positions, `cassette_detail` with splices apart from mated pairs, both added to the set by `rack_set` | Generated |
+| B-3 | Bundle members on a detail sheet | Planned with the row bedsheet (#54) |
 | B-1, B-2, E-6 | The row bedsheet | Planned (#54) |
 | V-1, G-5, K-7, S-5 | Sheet layout and style | Review |
 
