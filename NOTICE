@@ -6,7 +6,8 @@ Versions 0.3.1 and earlier were released under the MIT License.
 
 The hatch patterns (src/ictdesign/data/hatches.toml) are AutoCAD's acadiso.pat
 definitions as published in ezdxf (ezdxf.tools.pattern), Copyright Manfred Moitzi, MIT License
-(https://github.com/mozman/ezdxf).
+(https://github.com/mozman/ezdxf). The MIT License text is in
+src/ictdesign/data/LICENSE-ezdxf.txt.
 
 The OTDR field table (src/ictdesign/data/sor.toml) draws on:
 - OpenSOD, RFC 0001, Copyright 2024 BaldrAI Ltd., Apache License 2.0

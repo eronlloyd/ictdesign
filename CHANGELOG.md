@@ -18,6 +18,12 @@ between, including new data and functions that keep the API compatible.
   `voltage_drop_v` and `size_for_drop` work out a run. `copper.poe`, `power.poe` and
   `spaces.bonding` now read their sizes and resistances from it: the `[[gauge]]` rows leave
   `poe.toml` and the `[[conductor]]` rows leave `bonding.toml`.
+- Community and policy files: a Code of Conduct (Contributor Covenant 2.1), a security policy
+  that takes reports through GitHub private vulnerability reporting, a support page, issue
+  forms for bugs, reference data and features, and a pull request checklist. The NOTICE now
+  points to the MIT License text for the ezdxf hatch patterns, bundled as
+  `data/LICENSE-ezdxf.txt`, and the package metadata lists it and the DejaVu font license as
+  license files, with a changelog link and the *Developers* audience.
 - Channels and racks as text (#315). `cabling.chain` reads a channel from a line per item
   (`equipment Switch, 2 × LC/UPC`, an assembly's line, part number or slug, `part
   lc-adapter, panel AD02-35`, `bulk Horizontal, Cat6A, 85 m`), writes it back with
