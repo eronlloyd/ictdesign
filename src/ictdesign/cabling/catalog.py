@@ -6,6 +6,8 @@ type, the fiber count, the length, the polarity and, for a breakout, the legs. `
 an ``Assembly`` from each row and checks it (``check``): an APC end on multimode fiber, a polish
 on a copper plug or an MPO without pins is refused with the row it came from, never guessed.
 Channel kits (``[[kit]]``) list their items by part number or join slug and get a loss budget.
+A row whose line or part number joins its cable types with ``+`` is a hybrid cable
+(``cabling.hybrids``): fiber and copper, or fiber and power conductors, under one jacket.
 
 Part numbers encode every field and parse back (``part_number``, ``from_part_number``)::
 
@@ -21,7 +23,8 @@ an optional ``S`` stagger. A breakout with different plugs on its legs joins end
 with ``+``: ``MPO8AM-4LCU+4SCU-OS2-5M-A-L0.5``.
 
 ``spec_sheet`` draws one page per SKU: the assembly drawing, its specification and performance,
-and a title block; ``kit_sheet`` does the same for a channel kit. ``write`` puts a whole
+and a title block, and for a hybrid each unit's drawing and the power conductors' resistance;
+``kit_sheet`` does the same for a channel kit. ``write`` puts a whole
 catalog in a folder: an index (CSV and HTML), an SVG per sheet and, with reportlab installed,
 one multi-page PDF.
 
@@ -54,6 +57,7 @@ import tomllib
 from collections import Counter
 from dataclasses import dataclass, field, replace
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from ..draw import INK, MUTED, Drawing, Group, Line, Rect, Style, Text, scale, translate
 from ..draw.svg import svg_file
@@ -79,6 +83,9 @@ from .cables import CABLE_TYPES
 from .channels import Channel, Part, channel_drawing
 from .connectors import connector
 from .splices import jacket
+
+if TYPE_CHECKING:
+    from .hybrids import Hybrid
 
 # Connector codes in part numbers, longest first so that parsing tries them in order.
 CODES = {"8p8c": "RJ45", "mpo": "MPO", "mmc": "MMC", "lc": "LC", "sc": "SC", "sn": "SN",
@@ -290,6 +297,15 @@ class Catalog:
     assemblies: list[Assembly] = field(default_factory=list)
     kits: list[Kit] = field(default_factory=list)
     problems: list[Problem] = field(default_factory=list)
+    hybrids: list[Hybrid] = field(default_factory=list)  # cabling.hybrids
+
+    def sku(self, pn: str) -> Assembly | Hybrid | Kit:
+        """The assembly, hybrid or kit sold under a part number. Raises ``KeyError``."""
+        found: list[Assembly | Hybrid | Kit] = [*self.assemblies, *self.hybrids, *self.kits]
+        for x in found:
+            if x.part_number == pn:
+                return x
+        raise KeyError(pn)
 
 
 def _from_fields(r: dict) -> Assembly:
@@ -336,6 +352,20 @@ def _assembly_of(r: dict) -> Assembly:
     return replace(asm, name=extra.get("name") or _name(asm), part_number=part_number(asm))
 
 
+def _hybrid_of(r: dict) -> Hybrid | None:
+    """The hybrid a row's ``text`` or ``part_number`` names, or None when it names none."""
+    from . import hybrids  # hybrids reads part numbers from here
+
+    ref = r.get("text") or r.get("part_number") or ""
+    if not ref or not hybrids.is_hybrid(ref):
+        return None
+    extra = {k: r[k] for k in ("name", "label", "color", "cable") if r.get(k)}
+    if r.get("text"):
+        h = hybrids.parse(r["text"])
+        return replace(h, **extra) if extra else h
+    return hybrids.from_part_number(r["part_number"], **extra)
+
+
 def _rows(text: str, fmt: str) -> tuple[dict, list[dict], list[dict]]:
     if fmt == "toml":
         data = tomllib.loads(text)
@@ -355,9 +385,12 @@ def read(text: str, format: str = "toml", catalog: Catalog | None = None) -> Cat
     (a NetBox cable type), ``fibers``, ``a_count`` and ``b_count`` (multi-fiber plugs on each
     end, default 1), ``length``, ``length_unit`` (default m), ``polarity`` (default B for two
     fibers, else A), ``leg_length_m`` and ``stagger_m`` for a breakout; and ``name``, ``label``,
-    ``color``, ``cable`` in either case. A kit row has ``name``, ``part_number``, ``items`` (part
+    ``color``, ``cable`` in either case. A ``text`` or ``part_number`` that joins its cable
+    types with ``+`` (``OS2 + Cat6A``, ``OS2+C6A``) is a hybrid cable and goes to ``hybrids``,
+    each unit checked. A kit row has ``name``, ``part_number``, ``items`` (part
     numbers, assembly slugs or join slugs, in order) or ``text`` (the channel as text, as
-    ``cabling.chain`` reads it), and ``wavelengths_nm`` (default 850 and 1300 nm for
+    ``cabling.chain`` reads it; a hybrid's unit as ``unit fiber, PART NUMBER``), and
+    ``wavelengths_nm`` (default 850 and 1300 nm for
     multimode, else 1310 and 1550 nm).
 
     Rows that fail become ``problems``; the rest are kept, duplicates once."""
@@ -366,15 +399,26 @@ def read(text: str, format: str = "toml", catalog: Catalog | None = None) -> Cat
     for k in ("title", "company", "revision", "date"):
         if k in head:
             setattr(cat, k, str(head[k]))
-    seen = {a.part_number for a in cat.assemblies}
+    seen = {a.part_number for a in cat.assemblies} | {h.part_number for h in cat.hybrids}
     for i, r in enumerate(skus, 1):
         sku = r.get("part_number") or r.get("name") or f"row {i}"
         try:
-            asm = _assembly_of(r)
+            h = _hybrid_of(r)
+            asm = _assembly_of(r) if h is None else None
         except (ValueError, KeyError) as e:
             msg = f"Missing field {e}." if isinstance(e, KeyError) else str(e)
             cat.problems.append(Problem(i, sku, msg))
             continue
+        if h is not None:
+            from .hybrids import checks
+
+            found = checks(h)
+            cat.problems += [Problem(i, h.part_number, m) for m in found]
+            if not found and h.part_number not in seen:
+                seen.add(h.part_number)
+                cat.hybrids.append(h)
+            continue
+        assert asm is not None
         found = check(asm)
         cat.problems += [Problem(i, asm.part_number, m) for m in found]
         if not found and asm.part_number not in seen:
@@ -396,12 +440,28 @@ def read(text: str, format: str = "toml", catalog: Catalog | None = None) -> Cat
 
 def channel(items, name: str = "", catalog: Catalog | None = None) -> Channel:
     """A channel from its items in order, each a part number (from ``catalog`` first, else
-    parsed and checked), a generic assembly slug or a join slug (``lc-adapter``)."""
+    parsed and checked), a generic assembly slug, a join slug (``lc-adapter``) or one unit
+    of a hybrid cable, ``unit fiber, PART NUMBER`` (from ``catalog`` first, else read as
+    ``cabling.chain`` reads it)."""
     known = {a.part_number: a for a in catalog.assemblies} if catalog else {}
-    out = []
+    hybrid = {h.part_number: h for h in catalog.hybrids} if catalog else {}
+    out: list = []
     for ref in items:
         if ref in known:
             out.append(known[ref])
+        elif ref in hybrid:
+            raise ValueError(f"{ref}: a channel follows one unit of a hybrid cable; name the "
+                             f"unit: unit fiber, {ref}")  # fmt: skip
+        elif ref.lower().startswith("unit "):
+            kind, _, pn = ref[5:].partition(",")
+            if pn.strip() in hybrid:
+                from .hybrids import unit_of
+
+                out.append(unit_of(hybrid[pn.strip()], kind.strip().lower()))
+            else:
+                from .chain import parse as parse_channel  # chain reads assemblies here
+
+                out.append(parse_channel(ref).items[0])
         elif ref in assemblies():
             out.append(assemblies()[ref])
         elif ref in joins():
@@ -566,11 +626,15 @@ def _title_block(page: Drawing, w: float, h: float, cat: Catalog, title: str, pn
                   2.2, anchor="start", style="sheet-quiet"))  # fmt: skip
 
 
-def spec_sheet(asm: Assembly, catalog: Catalog | None = None, sheet: str = "1 of 1",
+def spec_sheet(asm: Assembly | Hybrid, catalog: Catalog | None = None, sheet: str = "1 of 1",
                page: str = "Letter", grade: str = "", rl_grade: str = "") -> Drawing:  # fmt: skip
     """One landscape page for an assembly: its drawing on the left, its specification and
-    performance (``spec``, ``performance``) on the right, and the title block."""
+    performance (``spec``, ``performance``) on the right, and the title block. A hybrid
+    (``cabling.hybrids``) gets ``hybrid_drawing``, a row per unit and per set of power
+    conductors, and its fiber unit's performance."""
     cat = catalog or Catalog()
+    if not isinstance(asm, Assembly):
+        return _hybrid_sheet(asm, cat, sheet, page, grade, rl_grade)
     d, w, h = _page(asm.part_number or asm.name, page)
     tx = w - MARGIN - TABLE_W
     _place(d, assembly_drawing(asm), MARGIN + 6, MARGIN + 6, tx - MARGIN - 12,
@@ -582,11 +646,75 @@ def spec_sheet(asm: Assembly, catalog: Catalog | None = None, sheet: str = "1 of
     return d
 
 
+def hybrid_rows(h: Hybrid) -> list[tuple[str, str]]:
+    """A hybrid's specification as a sheet lists it, short enough for its table: the cable
+    types and length, each unit's ends then its profile and polarity, each set of power
+    conductors then its resistance per kilometer and, for an even count, out and back over
+    the cable (``power.conductors``), and the label and color. The name and part number are
+    in the title block, the whole line across the top of the drawing.
+
+    >>> from ictdesign.cabling.hybrids import parse
+    >>> h = parse("2 × LC/UPC → 2 × LC/UPC, OS2 + 2 × 16 AWG Cu, 50 m")
+    >>> for row in hybrid_rows(h):
+    ...     print(*row, sep=": ")
+    Cable types: smf-os2
+    Length: 50 m
+    Fiber unit: 2 × LC/UPC → 2 × LC/UPC
+    Profile, polarity: trunk-2c1p, type B
+    Power conductors: 2 × 16 AWG Cu
+    Resistance: 13.17 Ω/km at 20 °C
+    Out and back: 1.32 Ω over 50 m
+    """
+    from ..power.conductors import ConductorError, loop_ohm
+    from .hybrids import _KIND_NAMES
+
+    out = [("Cable types", " + ".join(u.type for u in h.units)),
+           ("Length", f"{_num(h.length)} {h.length_unit}")]  # fmt: skip
+    for kind, u in zip(h.kinds, h.units, strict=True):
+        out.append((f"{_KIND_NAMES[kind]} unit", f"{u.end_label('A')} → {u.end_label('B')}"))
+        out.append(("Profile, polarity", f"{u.profile.slug}, type {u.polarity}"))
+    for c in h.conductors:
+        out.append(("Power conductors", c.text))
+        try:
+            ohm = c.spec.ohm_per_km_20c
+        except ConductorError:
+            out.append(("Resistance", "not published for this size"))
+            continue
+        out.append(("Resistance", f"{ohm:.4g} Ω/km at 20 °C"))
+        if c.count % 2 == 0:
+            loop = loop_ohm(c.spec, h.length_m, sets=c.count // 2)
+            out.append(("Out and back", f"{loop:.3g} Ω over {_num(h.length)} {h.length_unit}"))
+    out += [(k, v) for k, v in (("Label", h.label), ("Color", h.color)) if v]
+    return out
+
+
+def _hybrid_sheet(h: Hybrid, cat: Catalog, sheet: str, page: str, grade: str,
+                  rl_grade: str) -> Drawing:  # fmt: skip
+    from .hybrids import hybrid_drawing
+
+    d, w, h_mm = _page(h.part_number or h.name, page)
+    tx = w - MARGIN - TABLE_W
+    _place(d, hybrid_drawing(h), MARGIN + 6, MARGIN + 6, tx - MARGIN - 12,
+           h_mm - 2 * MARGIN - 12)  # fmt: skip
+    y = _table(d, tx, MARGIN + 6, TABLE_W, "Specification", hybrid_rows(h))
+    fiber = replace(h.unit("fiber"), cable=h.cable)
+    _table(d, tx, y, TABLE_W, "Performance, fiber unit", performance(fiber, grade, rl_grade))
+    _title_block(d, w, h_mm, cat, h.name, h.part_number, sheet)
+    return d
+
+
 def kit_bom(kit: Kit) -> list[tuple[str, str]]:
-    """The kit's parts and counts, as (part, quantity) rows."""
+    """The kit's parts and counts, as (part, quantity) rows. A hybrid's unit counts as the
+    hybrid cable, by its part number, once however many of its units the channel follows."""
+    from .hybrids import parse as parse_hybrid
+    from .hybrids import unit_source
+
     counts: Counter = Counter()
     for it in kit.channel.items:
-        if isinstance(it, Assembly):
+        source = unit_source(it) if isinstance(it, Assembly) else ""
+        if source:
+            counts[parse_hybrid(source.partition(", ")[2]).part_number] += 1
+        elif isinstance(it, Assembly):
             counts[it.part_number or it.name] += 1
         elif isinstance(it, Part):
             counts[it.join.name] += 1
@@ -615,10 +743,12 @@ def kit_sheet(kit: Kit, catalog: Catalog | None = None, sheet: str = "1 of 1",
 
 
 def sheets(cat: Catalog, page: str = "Letter") -> list[Drawing]:
-    """A sheet for every assembly, then every kit, numbered through the catalog."""
-    n = len(cat.assemblies) + len(cat.kits)
-    out = [spec_sheet(a, cat, f"{i} of {n}", page) for i, a in enumerate(cat.assemblies, 1)]
-    k0 = len(cat.assemblies)
+    """A sheet for every assembly, then every hybrid, then every kit, numbered through the
+    catalog."""
+    skus: list[Assembly | Hybrid] = [*cat.assemblies, *cat.hybrids]
+    n = len(skus) + len(cat.kits)
+    out = [spec_sheet(a, cat, f"{i} of {n}", page) for i, a in enumerate(skus, 1)]
+    k0 = len(skus)
     out += [kit_sheet(k, cat, f"{k0 + i} of {n}", page) for i, k in enumerate(cat.kits, 1)]
     return out
 
@@ -628,10 +758,19 @@ INDEX_HEADER = ("Part number", "Description", "Cable type", "Profile", "End A", 
 
 
 def index(cat: Catalog) -> list[tuple]:
-    """A row per assembly and kit (see ``INDEX_HEADER``)."""
+    """A row per assembly, hybrid and kit (see ``INDEX_HEADER``). A hybrid's cable types,
+    profiles and ends are its units', joined by `` + ``, its power conductors after the cable
+    types; its polarity is its fiber unit's."""
     out: list[tuple] = [(a.part_number, a.name, a.type, a.profile.slug, a.end_label("A"),
                          a.end_label("B"), f"{_num(a.length)} {a.length_unit}", a.polarity)
                         for a in cat.assemblies]  # fmt: skip
+    for h in cat.hybrids:
+        us = h.units
+        types = " + ".join([*(u.type for u in us), *(c.text for c in h.conductors)])
+        out.append((h.part_number, h.name, types, " + ".join(u.profile.slug for u in us),
+                    " + ".join(u.end_label("A") for u in us),
+                    " + ".join(u.end_label("B") for u in us),
+                    f"{_num(h.length)} {h.length_unit}", h.unit("fiber").polarity))  # fmt: skip
     out += [(k.part_number, k.name, "kit", "", "", "", f"{k.channel.length_m:g} m", "")
             for k in cat.kits]  # fmt: skip
     return out
@@ -702,7 +841,7 @@ def write(cat: Catalog, folder: str | Path, page: str = "Letter",
 
 __all__ = [
     "CODES", "HOUSING_COLORS", "INDEX_HEADER", "PAGES", "Catalog", "Kit", "Problem",
-    "channel", "check", "from_part_number", "index", "index_csv", "index_html", "kit_bom",
-    "kit_sheet", "media_code", "part_number", "performance", "read", "sheets", "spec_sheet",
-    "write",
+    "channel", "check", "from_part_number", "hybrid_rows", "index", "index_csv", "index_html",
+    "kit_bom", "kit_sheet", "media_code", "part_number", "performance", "read", "sheets",
+    "spec_sheet", "write",
 ]  # fmt: skip

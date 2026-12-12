@@ -72,8 +72,10 @@ with the code (#131).
 piece like a schematic ([post](blog/posts/2026-12-12-assembly-lines.md)), with the line kept in
 TRACE records and a NetBox custom field, and breakouts can mix plugs on their legs. Channels,
 racks and hybrid fiber, copper and power cables are text too, with one shared reader
-([post](blog/posts/2026-12-12-network-items-in-text.md), #315). Next: cross-connects and
-splice plans in the same language, and hybrid cables in catalogs and spec sheets.
+([post](blog/posts/2026-12-12-network-items-in-text.md), #315), and a catalog sells hybrid
+cables with their own spec sheets ([guide](howto/catalog.md#sell-a-hybrid-cable)).
+Cross-connects and splice plans are text as well
+([post](blog/posts/2026-12-12-cross-connects-and-splices-in-text.md)).
 
 **Building capacity plans.** One file of building numbers that every discipline works from,
 each with its owner, status and source: loads, flows, modules and checks by phase, views per
@@ -103,9 +105,11 @@ and NEC limits on top of the port and switch budgets (#74, #135).
 package (#324). Started: the PoE calculations moved into
 [`power.poe`](reference/power/poe.md), with the endpoints left in `copper.poe`, and one table
 of conductor sizes, materials and resistance with voltage drop in
-[`power.conductors`](reference/power/conductors.md). Next: rack branch circuits and PDUs aligned with NetBox, −48 V DC
-plants and batteries, rack-scale UPS and up, single-pair power over SPE, fault managed power
-(NEC Class 4, VoltServer first), and power connections on a TRACE power plane.
+[`power.conductors`](reference/power/conductors.md), branch circuits shaped as NetBox power
+feeds in [`power.circuits`](reference/power/circuits.md), and −48 V plants and their feeds in
+[`power.dc`](reference/power/dc.md). Next: ampacity, battery runtime and rack-scale UPS and
+up, single-pair power over SPE, fault managed power (NEC Class 4, VoltServer first), and
+power connections on a TRACE power plane.
 
 **Optical links.** OSNR and amplifier cascades (#68), an optical interface catalog with
 application codes and FEC thresholds (#69), and installed-link test limits and acceptance

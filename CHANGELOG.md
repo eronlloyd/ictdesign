@@ -8,6 +8,23 @@ between, including new data and functions that keep the API compatible.
 ## Unreleased
 
 ### Added
+- Branch circuits and −48 V DC (#324, step 2). `power.circuits`: a `Feed` shaped as a NetBox
+  power feed (voltage, amperage, phase, AC or DC, primary or redundant, max utilization, and
+  NetBox's available power, with `to_netbox()`), `Load`s, and a `Circuit` whose `check()`
+  gives the current, utilization, voltage drop and far-end voltage, and names a rating that
+  isn't standard in NEC 240.6(A) (2023 or 2020), a load over the available power, more drop
+  than NEC 210.19's 3 % advice, or a DC load below its lowest voltage. `protection_for` gives
+  the standard rating for a continuous load (125 %), and `rack_feeds` puts a rack's planned
+  draw on its A and B feeds. `power.dc`: a `Plant` of rectifiers (N, N+1, N+2) and a battery
+  string, `feed()` worst case from end of discharge against ETSI EN 300 132-2's −40.5 to
+  −57 V window, and `plant_check()`. Data in `data/circuits.toml`, each row with a source.
+- Hybrid cables in catalogs (#315). A SKU row whose `text` or `part_number` joins its cable
+  types with `+` becomes a hybrid (`Catalog.hybrids`), each unit checked; it gets a spec sheet
+  with each unit drawn, a row per unit and the power conductors' resistance
+  (`catalog.hybrid_rows`) and the fiber unit's performance, an index row with its units joined
+  by `+`, and its own count in `ictdesign catalog`. A kit's items take
+  `unit fiber, PART NUMBER`, and its parts list counts the hybrid by its part number.
+  `Catalog.sku` finds an assembly, hybrid or kit by part number.
 - Fiber color code reference sheet (#328): `fiber-color-code` shows TIA-598's twelve colors,
   the tracer stripes for positions 13 to 48, fiber 37 of a 144-fiber cable found by its
   tube's color and its own, and the premises jacket colors, from `cabling.splices` and
@@ -75,6 +92,13 @@ between, including new data and functions that keep the API compatible.
   and TRACE send a hybrid line here with a hint. Power conductors ride along from
   `power.conductors` (`OS2 + 2 × 16 AWG Cu`, part number `2X16AWGCU`), bare at both ends, with
   their resistance in the spec, a `power` cable for NetBox and `Hybrid.voltage_drop_v`.
+- Cross-connects and splice plans as text (#315). `cabling.patching` reads racks (as
+  `spaces.rackbuild` writes them) then a line for each cable, `FP-A1 1-2 to FP-A2 1-2,
+  lc-lc-duplex-om4-2m`, into a `connections.Plant` whose checks point at the line and end;
+  `CrossConnect.drawing` routes it with `crossconnect.cross_connect`. `cabling.splicing` reads
+  a closure's cables and splitters then a line for each run of splices, `F1 1-12 to F2 1-12`,
+  `F1 13 to SP1 in`, into a `splices.SplicePlan`. Both have `parse`, `describe` and
+  `diagnose`; a guide section each and a post.
 - Conductors (#324, step 1). `power.conductors` keeps the library's one table of conductor
   data, `data/conductors.toml`: AWG 40 to 4/0, 250 to 1000 kcmil and IEC 60228 metric sizes,
   in copper, tinned copper, aluminum, copper-clad aluminum and copper-clad steel, each row
