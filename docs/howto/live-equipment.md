@@ -109,3 +109,62 @@ parts by their ids, here every port up for a datasheet:
 Write it with `pdf_file`, `png_file` or `to_dxf` like any drawing. The [drawing engine
 post](../blog/posts/2026-12-07-drawing-engine.md) has the outputs, and
 [`draw.svg`](../reference/draw/svg.md) the SVG options.
+
+## Ports as connection points
+
+An [`Anchor`](../reference/draw/shapes.md) marks where a plug or cord connects to a part: its
+position, the direction a plug leaves it, its connector by NetBox port type, its gender and,
+for a duplex position, its polarity. A [`Slot`](../reference/draw/shapes.md) marks where a
+part goes, a transceiver cage or a rack unit, and the kinds it takes. Both go in a part's items
+like shapes, so they move and turn with it, and draw nothing; SVG writes them as data
+(`data-anchor`, `data-slot`) for a page to find:
+
+```pycon
+>>> from ictdesign.draw import Anchor, Slot
+>>> cage = Component(
+...     "sfp-cage",
+...     (
+...         Rect(0, 4, 14, 10, style="cage"),
+...         Slot("cage", 0, 4, 14, 10, accepts=("sfp", "sfp+", "sfp28")),
+...         Anchor("lc", 7, 12.5, 270, connector="lc-upc", gender="female"),
+...     ),
+... )
+>>> sw = Drawing(styles=styles).add(
+...     *(Use(cage, translate(20 * i, 0), meta=Meta.of(f"sw1-{i + 1}", "port")) for i in range(2))
+... )
+>>> '<circle cx="7" cy="12.5" r="0" fill="none" data-anchor="lc"' in to_svg(sw)
+True
+
+```
+
+The server finds them in drawing coordinates with
+[`draw.anchors`](../reference/draw/anchors.md), each named by the id of its part and its own
+name, to draw a cord from one to another:
+
+```pycon
+>>> from ictdesign.draw.anchors import anchors, find
+>>> [a.ref for a in anchors(sw)]
+['sw1-1:lc', 'sw1-2:lc']
+>>> port = find(sw, "sw1-2:lc")
+>>> port.x, port.y, port.direction
+(27.0, 12.5, 270.0)
+
+```
+
+Before it draws a cord, the server checks the connection, and each problem says what to
+change: here an APC cord end meets a UPC port, and a QSFP28 module meets an SFP cage:
+
+```pycon
+>>> from ictdesign.draw.anchors import check_connection, check_fit, slots
+>>> cord_end = Anchor("a", 0, 0, 90, connector="lc-apc", gender="male")
+>>> for p in check_connection(port, cord_end):
+...     print(p.kind, "-", p.message)
+polish - An APC end face (lc-apc) meets a UPC one (lc-upc): angled and flat polish must not be mated.
+>>> [p.message for p in check_fit(slots(sw)[0], "qsfp28")]
+['cage takes sfp, sfp+, sfp28, not qsfp28.']
+
+```
+
+Dragging a part to a slot, a cord end to a port, and the keyboard path to do the same, are
+the page's; so is keeping track of what is connected. A page that is HTMX-first can do
+without dragging: click a port, click another, and the server checks and draws the cord.

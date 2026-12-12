@@ -20,6 +20,15 @@ between, including new data and functions that keep the API compatible.
   `with_states` to set parts' states by id for a still drawing, `state_styles` and
   `animations`. A how-to guide, *Draw equipment for a live page*, and
   `examples/live/equipment.py` show them.
+- Ports as connection points (#308). An `Anchor` marks where a plug or cord connects to a
+  part (position, the direction a plug leaves it, connector by NetBox port type, gender,
+  `accepts` and duplex polarity) and a `Slot` where a part goes (a cage or rack unit, with
+  the kinds it takes). They go in a part's items like shapes and draw nothing; SVG writes
+  them as data (`data-anchor`, `data-slot`, ...) for a page. The new `draw.anchors` lists
+  them in drawing coordinates by `"<part id>:<name>"` (`anchors`, `slots`, `find`) and
+  checks a proposed connection or placement (`check_connection`: connector, APC against UPC,
+  two of one gender, polarity A meeting A; `check_fit`), with a reason for each problem.
+  Dragging, snapping and tracking what is connected stay in the apps.
 
 ## 0.5.0 (2026-12-12)
 

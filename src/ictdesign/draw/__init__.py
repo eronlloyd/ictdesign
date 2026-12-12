@@ -45,6 +45,10 @@ and sheet index, and checks for what would print wrong.
 for each in every output, ``data-state`` in SVG, and a stylesheet for a page to show another
 state without a redraw.
 
+``Anchor`` marks where a plug or cord connects to a part and ``Slot`` where a part goes;
+both draw nothing and SVG writes them as data. ``draw.anchors`` finds them in drawing
+coordinates and checks a proposed connection.
+
 ``draw.text`` estimates text widths to fit labels, and ``draw.layout`` places things in
 grids, stacks and rack units and wraps outlines around circles.
 
@@ -75,6 +79,7 @@ from .drawing import (
 )
 from .layout import RACK_UNIT_MM, RACK_WIDTH_MM, circle_hull, convex_hull, grid, rack_y, stack
 from .shapes import (
+    Anchor,
     Arc,
     Circle,
     Component,
@@ -88,6 +93,7 @@ from .shapes import (
     Polyline,
     Rect,
     Ring,
+    Slot,
     Style,
     Text,
     Use,
@@ -102,7 +108,7 @@ __all__ = [
     "standard_layers", "hatches", "linetypes", "linetype_pattern",
     "RACK_UNIT_MM", "RACK_WIDTH_MM", "circle_hull", "convex_hull", "grid", "rack_y", "stack",
     "Arc", "Circle", "Component", "Dim", "Earth", "Group", "Hatch", "Line", "Meta", "Polygon",
-    "Polyline", "Rect", "Ring", "Style", "Text", "Use",
+    "Polyline", "Rect", "Ring", "Style", "Text", "Use", "Anchor", "Slot",
     "svg_file", "to_svg", "fit_size", "text_width", "truncate", "wrap",
     "IDENTITY", "Transform", "rotate", "scale", "translate",
     "interactive_css", "interactive_script",

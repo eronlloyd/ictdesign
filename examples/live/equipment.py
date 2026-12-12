@@ -10,12 +10,14 @@ for a live page").
 from pathlib import Path
 
 from ictdesign.draw import (
+    Anchor,
     Circle,
     Component,
     Drawing,
     Group,
     Meta,
     Rect,
+    Slot,
     Style,
     Text,
     Use,
@@ -37,11 +39,14 @@ STYLES = {
     "label": Style(color="#0b0b0b"),
 }
 
-# One port: an SFP cage with a module in it and a link light above.
+# One port: an SFP cage with a module in it and a link light above. The cage is a slot that
+# takes SFP modules, and the module's LC duplex receptacle an anchor a cord plugs into.
 PORT = Component("sfp-port", (
     Rect(0, 4, 14, 10, rx=0.6, style="cage"),
     Rect(1.5, 5.5, 11, 7, rx=0.4, style="module"),
     Circle(7, 1.5, 1.1, style="led"),
+    Slot("cage", 0, 4, 14, 10, accepts=("sfp", "sfp+", "sfp28")),
+    Anchor("lc", 7, 12.5, 270, connector="lc-upc", gender="female"),
 ), title="SFP port")  # fmt: skip
 
 STATES = {  # port: (state, in words)

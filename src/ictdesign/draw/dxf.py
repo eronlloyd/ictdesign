@@ -24,6 +24,7 @@ from .drawing import (
     hex6,
 )
 from .shapes import (
+    MARKS,
     STYLED,
     Arc,
     Circle,
@@ -170,6 +171,8 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
 
         for it in items:
             if isinstance(it, STYLED) and drawing.style(it, theme, state).visible is False:
+                continue
+            if isinstance(it, MARKS):  # data for a page: nothing to draw
                 continue
             if isinstance(it, Group):
                 kids = it.items

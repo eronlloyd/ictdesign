@@ -27,7 +27,7 @@ from .lower import (
     lower,
     lower_items,
 )
-from .shapes import Component, Meta, Style
+from .shapes import Anchor, Component, Meta, Slot, Style
 from .text import FONT_NAME, LINE_SPACING, baselines
 from .transform import _f
 
@@ -108,6 +108,28 @@ def meta_attrs(meta: Meta) -> str:
     return "".join(attrs)
 
 
+def mark(it: Anchor | Slot) -> str:
+    """An ``Anchor`` as a zero-radius ``<circle>`` (drawn by no viewer, placed by the
+    transforms around it, so a page can find where it is on screen) or a ``Slot`` as an
+    unfilled ``<rect>``, with its data as ``data-`` attributes."""
+    words = " ".join(it.accepts)
+    if isinstance(it, Anchor):
+        head = (f'<circle cx="{_f(it.x)}" cy="{_f(it.y)}" r="0" fill="none"'
+                f" data-anchor={quoteattr(it.name)}"
+                f' data-direction="{_f(it.direction)}"')  # fmt: skip
+        for key in ("connector", "gender", "polarity"):
+            if getattr(it, key):
+                head += f" data-{key}={quoteattr(getattr(it, key))}"
+        tag = "circle"
+    else:
+        head = (f'<rect x="{_f(it.x)}" y="{_f(it.y)}" width="{_f(it.w)}" height="{_f(it.h)}"'
+                f' fill="none" data-slot={quoteattr(it.name)}')  # fmt: skip
+        tag = "rect"
+    if words:
+        head += f" data-accepts={quoteattr(words)}"
+    return head + _close(tag, it.title)
+
+
 def class_name(style: str, prefix: str = "d-") -> str:
     """The CSS class ``to_svg(classes=True)`` gives shapes in a named style: ``"d-led"``."""
     return prefix + _KEY.sub("-", style.lower()).strip("-")
@@ -174,6 +196,8 @@ class _Renderer:
         tr = "" if op.transform.is_identity else f' transform="{op.transform.svg()}"'
         if op.kind == "layer":
             self.layer(op, out)
+        elif isinstance(op.source, (Anchor, Slot)):
+            out.append(mark(op.source))
         elif op.kind == "use" and op.state:  # drawn in its state, not as the component in <defs>
             out.append(f"<g{tr}{meta_attrs(op.meta)}>")
             if op.title or op.meta.state:

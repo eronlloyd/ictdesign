@@ -59,6 +59,7 @@ from .drawing import (
     shape_bounds,
 )
 from .shapes import (
+    MARKS,
     Arc,
     Circle,
     Component,
@@ -469,7 +470,7 @@ def parts(drawing: Drawing) -> Iterator[Part]:
             elif isinstance(it, Use):
                 yield from visit(it.component.items, t @ it.transform,
                                  drawing.layer_of(it, layer), _owner(it, owner))  # fmt: skip
-            elif isinstance(it, Component):
+            elif isinstance(it, (Component, *MARKS)):  # anchors and slots draw nothing
                 continue
             else:
                 key, label, data = _owner(it, owner)

@@ -39,6 +39,7 @@ from .drawing import (
     hatch_segments,
 )
 from .shapes import (
+    Anchor,
     Arc,
     Circle,
     Dim,
@@ -50,6 +51,7 @@ from .shapes import (
     Polyline,
     Rect,
     Ring,
+    Slot,
     Style,
     Text,
     Use,
@@ -136,8 +138,10 @@ class ClipOp:
 class GroupOp:
     """Primitives drawn together. ``kind`` is ``"layer"`` (``node`` is the ``LayerNode``,
     without its sublayers, which follow as ``GroupOp`` in ``items``), ``"group"`` (a
-    ``Group``), ``"use"`` (a placed component, named by ``component``) or ``"shape"`` (a shape
-    drawn in several parts, such as a ``Ring``). ``source`` is the shape, group or ``Use``.
+    ``Group``), ``"use"`` (a placed component, named by ``component``), ``"shape"`` (a shape
+    drawn in several parts, such as a ``Ring``), or ``"anchor"`` or ``"slot"`` (an ``Anchor``
+    or ``Slot``, with no items: data for SVG, nothing for other outputs). ``source`` is the
+    shape, group or ``Use``.
     ``state`` is the state its contents are drawn in (``Meta.state``, its own or inherited),
     so an output that draws a component once can tell a placement drawn in a state."""
 
@@ -547,8 +551,16 @@ def _hide(op):
 
 _STYLED = frozenset((Rect, Circle, Polygon, Polyline, Arc, Line, Text))
 
+
+def _mark(self: _Lowering, it, layer: str, out: list) -> None:
+    """An anchor or slot: a group of nothing, which SVG writes as data and other outputs skip."""
+    out.append(GroupOp("anchor" if isinstance(it, Anchor) else "slot", (), layer=layer,
+                       title=it.title, source=it))  # fmt: skip
+
+
 # How each kind of shape is lowered: the one place that knows them all.
-_DRAW = {Group: _Lowering.group, Use: _Lowering.use, Earth: _Lowering.earth,
-         Rect: _Lowering.rect, Circle: _Lowering.circle, Polygon: _Lowering.polygon,
+_DRAW = {Anchor: _mark, Slot: _mark, Group: _Lowering.group, Use: _Lowering.use,
+         Earth: _Lowering.earth, Rect: _Lowering.rect, Circle: _Lowering.circle,
+         Polygon: _Lowering.polygon,
          Polyline: _Lowering.polyline, Arc: _Lowering.arc, Line: _Lowering.line,
          Ring: _Lowering.ring, Text: _Lowering.label, Dim: _Lowering.dim}  # fmt: skip

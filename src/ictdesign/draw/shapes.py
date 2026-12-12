@@ -383,7 +383,54 @@ class Use:
     meta: Meta = Meta()
 
 
+Gender = Literal["", "female", "male"]  # a port or jack is female, a plug male
+
+
+@dataclass(frozen=True, slots=True)
+class Anchor:
+    """A connection point on a part: where a plug, cord or mating part connects. It draws
+    nothing; SVG writes it as data for a page (``data-anchor`` and the rest), and
+    ``draw.anchors`` lists anchors in drawing coordinates and checks a proposed connection.
+
+    ``direction`` is the way a plug leaves it, in degrees counter-clockwise on the page with 0
+    pointing right (a port on a front panel faces the viewer; draw it 270, down the page, for
+    the cord to drop). ``connector`` is what it is, by NetBox port type (``"lc"``,
+    ``"lc-apc"``, ``"8p8c"``, ``"sfp28"``); ``accepts`` the connectors it mates with, where
+    that is more than its own; ``gender`` ``"female"`` for a port or jack and ``"male"`` for a
+    plug; ``polarity`` a duplex position, ``"A"`` or ``"B"``, which meets the other one, as
+    transmit meets receive in TIA-568."""
+
+    name: str
+    x: float
+    y: float
+    direction: float = 0.0
+    connector: str = ""
+    gender: Gender = ""
+    accepts: tuple[str, ...] = ()
+    polarity: str = ""
+    layer: str = "0"
+    title: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class Slot:
+    """A place on a part that takes another part: a rack unit, a transceiver cage, a cassette
+    bay. ``accepts`` names the kinds of part that fit (their ``Meta.kind``, or a form factor
+    such as ``"1u"`` or ``"sfp"``); empty takes any. It draws nothing; SVG writes it as an
+    unfilled rectangle with ``data-slot`` and ``data-accepts``, for a page to drop on."""
+
+    name: str
+    x: float
+    y: float
+    w: float
+    h: float
+    accepts: tuple[str, ...] = ()
+    layer: str = "0"
+    title: str = ""
+
+
 SHAPES = (Rect, Circle, Ring, Polygon, Polyline, Arc, Line, Text, Dim, Earth)
+MARKS = (Anchor, Slot)  # parts of a drawing that are data for a page, drawn by no output
 STYLED = (Rect, Circle, Polygon, Polyline, Arc, Line, Text)
 
 
