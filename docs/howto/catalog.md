@@ -215,6 +215,42 @@ slug, and the sheet adds its parts list and loss budget:
 2.71
 ```
 
+### Write a kit as text
+
+A kit's channel can also be written as text, one item a line, with
+[`cabling.chain`](../reference/cabling/chain.md): the ports at the ends, each assembly by its
+line, part number or slug, and each join by its slug. Give the row a `text` in place of
+`items`:
+
+```pycon
+>>> from ictdesign.cabling import catalog
+>>> from ictdesign.cabling.channels import channel_drawing
+>>> kits = catalog.read(
+...     '''
+... [[kit]]
+... name = "Switch to server, OM4"
+... part_number = "KIT-OM4-SRV"
+... text = """
+... equipment Switch, 2 × LC/UPC
+... 2 × LC/UPC → 2 × LC/UPC, OM4, 2 m, type B
+... part lc-adapter, panel AD02-35
+... 2 × LC/UPC → 2 × LC/UPC, OM4, 3 m, type B
+... equipment Server, 2 × LC/UPC
+... """
+... '''
+... )
+>>> kit = kits.kits[0]
+>>> kit.channel.length_m, kits.problems
+(5.022, [])
+>>> d = channel_drawing(kit.channel)
+```
+
+<!-- output: d as kit-from-text.svg -->
+![The kit's channel drawn from its text: switch, cord, adapter, cord, server](images/kit-from-text.svg)
+
+A line the library can't use is a problem on the kit's row, with the item it is about and how
+to fix it, as for an assembly's line.
+
 ## Write the catalog
 
 `write()` puts everything in a folder: an index as CSV and HTML, an SVG per sheet, and the

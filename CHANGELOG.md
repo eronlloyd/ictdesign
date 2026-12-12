@@ -8,6 +8,17 @@ between, including new data and functions that keep the API compatible.
 ## Unreleased
 
 ### Added
+- Channels and racks as text (#315). `cabling.chain` reads a channel from a line per item
+  (`equipment Switch, 2 × LC/UPC`, an assembly's line, part number or slug, `part
+  lc-adapter, panel AD02-35`, `bulk Horizontal, Cat6A, 85 m`), writes it back with
+  `describe`, and builds it item by item with `Chain`, `Port`, `Join` and `Run`.
+  `spaces.rackbuild` does the same for a rack (`rack A01, generic-cabinet-42u-600x1070`, then
+  `U40 SW-A01-1, switch-48-1u`), with `RackBuild` and `Mount`. Both refuse what
+  `Channel.problems` and `racks.check` find, and `diagnose` lists every problem with the line
+  it is about, a span and a hint, as for assembly lines. Catalog kits take a `text` field. A
+  new guide, *Write cabling and racks as text*, covers all three forms. The three forms share
+  one tokenizer and error, `ictdesign.lines` (`LineError`, of which `cabling.build.BuildError`
+  is now another name).
 - Every code block in a blog post or how-to guide that draws something now shows its
   drawing, right after the block, made by running the block. `scripts/docs_outputs.py` runs
   each page's examples as a reader would and writes the images that `<!-- output: d as
