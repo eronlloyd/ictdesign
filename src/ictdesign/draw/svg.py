@@ -16,6 +16,7 @@ import math
 import re
 from xml.sax.saxutils import escape, quoteattr
 
+from ..errors import ICTDesignError
 from .drawing import SEP, Drawing
 from .lower import (
     NO_META,
@@ -46,6 +47,53 @@ def to_svg(drawing: Drawing, css_class: str = "", standalone: bool = False,
     script (``interactive_script()``): hover, select, keyboard focus and a ``draw:select``
     event for parts that carry a ``Meta`` id. ``layers`` writes the drawing's layers as
     Inkscape layers; ``False`` keeps the content in drawing order, without them."""
+    return "".join(_write(drawing, css_class, standalone, theme, id_prefix, classes,
+                          class_prefix, interactive, layers)[0])  # fmt: skip
+
+
+def to_svg_fragment(drawing: Drawing, part: str, *, wrap: bool = False,
+                    theme: dict[str, Style] | None = None, id_prefix: str = "",
+                    classes: bool = False, class_prefix: str = "d-",
+                    layers: bool = True) -> str:  # fmt: skip
+    """One part of the drawing, the one whose ``Meta`` id is ``part``, as ``to_svg`` with the
+    same options writes it in the whole drawing: the same element, transforms, classes,
+    data and clip ids, so it drops into the page's copy of the drawing in place of the old
+    one. A server redraws the drawing with a part changed (a screen's reading, a port's
+    state, a cord) and sends only that part, for HTMX to swap
+    (``hx-swap="outerHTML"`` on ``[data-id="<part>"]``).
+
+    ``wrap`` puts it in an ``<svg>`` element, so a page parsing the response as HTML still
+    makes SVG elements of it; select the part out of it with ``hx-select``. Components a
+    part places are referred to in the page's ``<defs>``, so give the same ``id_prefix``.
+
+    Raises
+    ------
+    FragmentError
+        If no part has the id, or it is written more than once (a group whose shapes are on
+        several layers is written once a layer: keep a part you swap on one layer, or pass
+        ``layers=False`` to both).
+    """
+    out, r = _write(drawing, "", False, theme, id_prefix, classes, class_prefix, False, layers,
+                    part)  # fmt: skip
+    if len(r.spans) != 1:
+        found = "isn't in the drawing" if not r.spans else f"is written {len(r.spans)} times"
+        fix = ("give the part a Meta id" if not r.spans
+               else "keep it on one layer, or write the drawing with layers=False")  # fmt: skip
+        raise FragmentError(f"Part {part!r} {found}: {fix}.")
+    start, end = r.spans[0]
+    body = "".join(out[start:end])
+    return f'<svg xmlns="http://www.w3.org/2000/svg">{body}</svg>' if wrap else body
+
+
+class FragmentError(ICTDesignError):
+    """A part that can't be written alone: not in the drawing, or written more than once."""
+
+
+def _write(drawing: Drawing, css_class: str, standalone: bool, theme, id_prefix: str,
+           classes: bool, class_prefix: str, interactive: bool, layers: bool,
+           part: str = "") -> tuple[list[str], _Renderer]:  # fmt: skip
+    """The pieces of the drawing's SVG, and the renderer that wrote them (which knows where
+    ``part`` is among them)."""
     x, y, w, h = drawing.view
     tree = drawing.layer_tree() if layers else ()
     locked = any(n.layer.locked for top in tree for n in top.walk())
@@ -61,7 +109,7 @@ def to_svg(drawing: Drawing, css_class: str = "", standalone: bool = False,
         f"<title>{escape(drawing.title)}</title>" if drawing.title else "",
         f"<desc>{escape(drawing.desc)}</desc>" if drawing.desc else "",
     ]
-    r = _Renderer(drawing, theme, id_prefix, class_prefix if classes else None)
+    r = _Renderer(drawing, theme, id_prefix, class_prefix if classes else None, part)
     components = drawing.components()
     if components:
         out.append("<defs>")
@@ -72,7 +120,7 @@ def to_svg(drawing: Drawing, css_class: str = "", standalone: bool = False,
         out.append("</defs>")
     r.ops(lower(drawing, theme, layers, tree, hidden=True), out)
     out.append("</svg>")
-    return "".join(out)
+    return out, r
 
 
 def svg_file(drawing: Drawing, theme: dict[str, Style] | None = None) -> bytes:
@@ -149,10 +197,13 @@ def _close(tag: str, title: str) -> str:
 
 
 class _Renderer:
-    def __init__(self, drawing: Drawing, theme, prefix: str, class_prefix: str | None):
+    def __init__(self, drawing: Drawing, theme, prefix: str, class_prefix: str | None,
+                 part: str = ""):  # fmt: skip
         self.d, self.theme, self.prefix = drawing, theme, prefix
         self.class_prefix = class_prefix
         self.clips = 0
+        self.part = part  # a part's id, to note where it is written (``to_svg_fragment``)
+        self.spans: list[tuple[int, int]] = []
 
     def cls(self, source) -> str:
         """The class attribute for a shape's named style, when classes are on."""
@@ -169,6 +220,7 @@ class _Renderer:
 
     def ops(self, ops, out: list[str]) -> None:
         for op in ops:
+            start = len(out)
             if isinstance(op, PathOp):
                 out.append(self.path(op))
             elif isinstance(op, TextOp):
@@ -179,6 +231,8 @@ class _Renderer:
                 self.group(op, out)
             else:
                 self.clip(op, out)
+            if self.part and _meta_of(op).id == self.part:
+                self.spans.append((start, len(out)))
 
     def clip(self, op: ClipOp, out: list[str]) -> None:
         """What a clip holds, in a group drawn through a ``<clipPath>`` of the clip's path."""
@@ -275,6 +329,14 @@ class _Renderer:
             return ' fill="none"'
         alpha = f' fill-opacity="{_f(op.opacity)}"' if op.opacity is not None else ""
         return f' fill="{op.fill}"{alpha}'
+
+
+def _meta_of(op) -> Meta:
+    if isinstance(op, GroupOp):
+        return op.meta
+    if isinstance(op, PathOp) and op.role:
+        return NO_META
+    return getattr(getattr(op, "source", None), "meta", NO_META)
 
 
 def _d(segments) -> str:

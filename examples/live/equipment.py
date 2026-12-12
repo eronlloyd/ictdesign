@@ -1,6 +1,7 @@
-"""Equipment drawn for live pages: a generic four-port module whose ports change state.
+"""Equipment drawn for live pages: a four-port module whose ports change state, three rack
+units patched with cords, and a fiber tester with a screen.
 
-    python examples/live/equipment.py [folder]   # writes port-states.svg and .css there
+    python examples/live/equipment.py [folder]   # writes the drawings and port-states.css
 
 Generic, original artwork: no vendor's faceplate. The library draws each state and writes it
 as data; a web app decides which state each port is in (see the how-to guide "Draw equipment
@@ -133,18 +134,68 @@ def patched_rack() -> tuple[Drawing, list]:
     return d.fit(5), cords
 
 
+INSTRUMENT_STYLES = {
+    "case": Style(fill="#e8a33d", stroke="#52514e", width=0.6),
+    "bezel": Style(fill="#2b2a27"),
+    "key": Style(fill="#d9d7cf", stroke="#52514e", width=0.3),
+    "key:pressed": Style(fill="#7a7872"),
+    "key-label": Style(color="#0b0b0b"),
+}
+
+
+def trace_view(range_km: float = 2.0) -> Drawing:
+    """What the instrument's screen shows: a generic trace, falling with distance, a step
+    at a splice and a reflection at the far end, and its readings."""
+    from ictdesign.draw import Polyline
+    from ictdesign.draw.screens import screen_text
+
+    d = Drawing(view=(0, 0, 160, 100), styles={
+        "grid": Style(stroke="#2b4a2f", width=0.3),
+        "trace": Style(stroke="#7ee08a", width=0.8),
+        "reading": Style(color="#7ee08a"),
+    })  # fmt: skip
+    for i in range(1, 8):
+        d.add(Polyline(((i * 20, 0), (i * 20, 75)), style="grid"))
+    pts = [(0.0, 12.0)]
+    for x in range(1, 141):
+        pts.append((x, 14 + 0.25 * x + (4 if x > 70 else 0)))  # fiber loss, then a splice
+    pts += [(141, 20), (143, 62), (160, 70)]  # the end of the fiber: a reflection, then noise
+    d.add(Polyline(tuple(pts), style="trace"))
+    readings = [f"RANGE {range_km:g} km   PULSE 30 ns", "1550 nm   SPLICE 0.12 dB   END 1.41 km"]
+    d.add(*screen_text(readings, (4, 78, 152, 20), style="reading"))
+    return d
+
+
+def instrument(pressed: str = "") -> Drawing:
+    """A generic handheld fiber tester: a screen and four keys, one of them ``pressed``."""
+    from ictdesign.draw.screens import screen
+
+    d = Drawing(title="A generic fiber tester", styles=dict(INSTRUMENT_STYLES))
+    d.add(Rect(0, 0, 120, 110, rx=8, style="case"), Rect(8, 8, 104, 70, rx=2, style="bezel"))
+    screen(d, trace_view(), (12, 12, 96, 62), background="#0b0b0b",
+           meta=Meta.of("tester-screen", "screen"), title="Screen")  # fmt: skip
+    for i, key in enumerate(("Range", "Pulse", "Test", "Save")):
+        state = "pressed" if key == pressed else ""
+        d.add(Group((Rect(10 + 26 * i, 86, 22, 14, rx=2, style="key"),
+                     Text(21 + 26 * i, 93, key, 3.2, style="key-label")),
+                    meta=Meta.of(f"key-{key.lower()}", "key", state=state), title=key))  # fmt: skip
+    return d.fit(2)
+
+
 def drawings() -> dict[str, Drawing]:
-    return {"port-states.svg": drawing(), "patched-rack.svg": patched_rack()[0]}
+    return {"port-states.svg": drawing(), "patched-rack.svg": patched_rack()[0],
+            "instrument.svg": instrument("Test")}  # fmt: skip
 
 
 if __name__ == "__main__":
     import sys
 
-    from ictdesign.draw import svg_file, to_svg
+    from ictdesign.draw import svg_file
 
     here = Path(sys.argv[1]) if len(sys.argv) > 1 else Path.cwd()
     here.mkdir(parents=True, exist_ok=True)
-    d = drawing()
-    (here / "port-states.svg").write_bytes(svg_file(d))
-    (here / "port-states.css").write_text(state_css(d) + "\n")
-    print(len(to_svg(d, classes=True)), "bytes of SVG; port-states.css for the page")
+    for name, d in drawings().items():
+        (here / name).write_bytes(svg_file(d))
+    (here / "port-states.css").write_text(state_css(drawing()) + "\n")
+    for c in patched_rack()[1]:
+        print(c.curve.title, "-", "; ".join(p.message for p in c.problems) or "fits")

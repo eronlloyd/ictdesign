@@ -43,8 +43,8 @@ the [tutorial](../intro/tutorial01.md).
   scales, views, a title block with revisions, UDS sheet numbers, a cover sheet and index, and
   checks for what would print wrong.
 - [Draw equipment for a live page](live-equipment.md): ports and lights that change state,
-  written as data for a web app, with a stylesheet that shows each state and still drawings
-  in a chosen one.
+  ports as connection points with connections checked, cords that hang to their length,
+  device screens, and one part redrawn for a page to swap.
 
 More recipes are on the way:
 

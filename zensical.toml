@@ -161,6 +161,7 @@ nav = [
       { "draw.pdf" = "reference/draw/pdf.md" },
       { "draw.png" = "reference/draw/png.md" },
       { "draw.route" = "reference/draw/route.md" },
+      { "draw.screens" = "reference/draw/screens.md" },
       { "draw.shapes" = "reference/draw/shapes.md" },
       { "draw.sheets" = "reference/draw/sheets.md" },
       { "draw.states" = "reference/draw/states.md" },

@@ -38,6 +38,13 @@ between, including new data and functions that keep the API compatible.
   its slack until it is the cord's length, and reports a route longer than the cord or a
   bend tighter than its minimum. `examples/live/equipment.py` patches a rack with catalog
   cords.
+- Screens and partial redraws (#310). The new `draw.screens` shows a drawing of its own in a
+  box on a part (`screen`: fitted or stretched, clipped, its styles and components renamed
+  under the screen's id), and sets lines of readings to fit a display (`screen_text`).
+  `draw.to_svg_fragment` writes one part, by its `Meta` id, exactly as `to_svg` writes it in
+  the whole drawing (same transforms, classes and clip ids), for a page to swap with HTMX;
+  `wrap=True` puts it in an `<svg>` so it parses as SVG. `interactive.js` sets up a part
+  swapped into a drawing it already set up. Checked with HTMX 2.0.11 in Chromium.
 
 ## 0.5.0 (2026-12-12)
 

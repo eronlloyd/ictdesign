@@ -52,6 +52,9 @@ coordinates and checks a proposed connection.
 ``draw.cords`` routes a cord as a ``Curve`` for a front-of-rack view: out of each port, through
 a cable manager, with its slack hung to the cord's length and its bend radius checked.
 
+``draw.screens`` shows a drawing of its own in a clipped box on a part, a device's display,
+and ``to_svg_fragment`` writes one part as it is in the whole drawing, for a page to swap.
+
 ``draw.text`` estimates text widths to fit labels, and ``draw.layout`` places things in
 grids, stacks and rack units and wraps outlines around circles.
 
@@ -102,7 +105,7 @@ from .shapes import (
     Text,
     Use,
 )
-from .svg import svg_file, to_svg
+from .svg import svg_file, to_svg, to_svg_fragment
 from .text import fit_size, text_width, truncate, wrap
 from .transform import IDENTITY, Transform, rotate, scale, translate
 
@@ -113,7 +116,7 @@ __all__ = [
     "RACK_UNIT_MM", "RACK_WIDTH_MM", "circle_hull", "convex_hull", "grid", "rack_y", "stack",
     "Arc", "Circle", "Component", "Dim", "Earth", "Group", "Hatch", "Line", "Meta", "Polygon",
     "Polyline", "Rect", "Ring", "Style", "Text", "Use", "Anchor", "Slot", "Curve",
-    "svg_file", "to_svg", "fit_size", "text_width", "truncate", "wrap",
+    "svg_file", "to_svg", "to_svg_fragment", "fit_size", "text_width", "truncate", "wrap",
     "IDENTITY", "Transform", "rotate", "scale", "translate",
     "interactive_css", "interactive_script",
 ]  # fmt: skip

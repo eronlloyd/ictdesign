@@ -209,3 +209,58 @@ that is too short for its route, or that bends tighter than it may, says so:
 Add the cord's `curve` to the drawing like any shape. A cord that leaves the front of one
 panel and enters the rear of another is drawn in each view up to the panel it passes
 through; the views share its ends by anchor.
+
+## Screens
+
+A device's display shows a drawing of its own: a trace, a fiber view, a menu.
+[`draw.screens`](../reference/draw/screens.md) puts one in a box on a part, fitted and
+clipped to the box, with its styles renamed under the screen's id so they can't clash with the
+device's. `screen_text` sets lines of readings to fit a display, cutting short any that are
+too long:
+
+```pycon
+>>> from ictdesign.draw import Line, Text
+>>> from ictdesign.draw.screens import screen, screen_text
+>>> trace = Drawing(view=(0, 0, 160, 100), styles={"trace": Style(stroke="#7ee08a")})
+>>> trace.add(
+...     Line(0, 12, 140, 50, style="trace"),
+...     *screen_text(["RANGE 2 km   PULSE 30 ns"], (4, 80, 152, 16)),
+... )
+Drawing(...)
+>>> tester = Drawing().add(Rect(0, 0, 120, 110, fill="#e8a33d"))
+>>> panel = screen(
+...     tester, trace, (12, 12, 96, 62), background="#0b0b0b", meta=Meta.of("tester-screen", "screen")
+... )
+>>> panel.clip, sorted(tester.styles)
+((12, 12, 96, 62), ['tester-screen/trace'])
+
+```
+
+![A generic handheld fiber tester: a screen with a trace falling with distance, a step at a splice and a reflection at the end, three lines of readings, and four keys, Test pressed](images/instrument.svg)
+
+## Redraw one part
+
+When a reading changes, the server redraws the drawing and sends only the part that changed.
+[`to_svg_fragment`](../reference/draw/svg.md) writes one part, by its `Meta` id, exactly as
+`to_svg` with the same options writes it in the whole drawing, with the same transforms,
+classes and clip ids, so it drops in where the old one was:
+
+```pycon
+>>> from ictdesign.draw import to_svg_fragment
+>>> part = to_svg_fragment(tester, "tester-screen")
+>>> part in to_svg(tester), part[:46]
+(True, '<g data-id="tester-screen" data-kind="screen">')
+
+```
+
+With HTMX, ask for it with `wrap=True`, which puts it in an `<svg>` element so the browser
+parses it as SVG rather than HTML, and pick the part out of the response:
+
+```html
+<button hx-get="/tester/screen" hx-target='[data-id="tester-screen"]'
+        hx-select='[data-id="tester-screen"]' hx-swap="outerHTML">Test</button>
+```
+
+The [interactive script](../reference/draw/assets.md) sets up a part swapped in this way, as it
+does the drawing it is in. A part written in pieces, a group whose shapes are on several
+layers, can't be swapped as one: keep a part you redraw on one layer.
