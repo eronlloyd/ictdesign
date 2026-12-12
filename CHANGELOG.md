@@ -13,13 +13,63 @@ between, including new data and functions that keep the API compatible.
   wavelengths and from both ends, finding the events again and reading a batch, with three
   drawings made by the library. The roadmap and the OTDR guide link to it, and `optical` comes
   off the list of packages without a post.
+- Reference sheets (#328): `refsheets` draws ICT topics on one page from the library's models
+  and data, for the docs, social posts and print. `refsheets.layout.ReferenceSheet` lays a
+  drawing out with a title, lede, notes, a sources line, a mark for values still to be
+  verified and a versioned footer, on `FORMATS` (square, portrait, wide, link card, Letter and
+  A4, with social sizes exact in pixels); `check()` finds text too small to read on a format,
+  and `svg`, `png`, `pdf` and `digest` write it the same way every time. Every sheet credits
+  the library as ictdesign.dev with its version and carries a notice, by default `© <year>
+  ictdesign.dev · CC BY 4.0` with the release's year (a sheet's `notice` and `license_url`
+  override it), in the footer, the SVG's Dublin Core metadata and the PDF's document
+  information. `LICENSE-sheets.md` licenses the generated sheets under CC BY 4.0, separately
+  from the code. The first sheets: `rj45-pinouts` shows T568A and T568B with the pins
+  10/100BASE-T, 1000BASE-T and each PoE alternative use; `connector-field-guide` draws LC,
+  SC, SN, MPO, MMC, RJ45 and F at one scale with the facts their data rows cite and the
+  housing colors (`parts.plugs.TONE_LABELS`); `poe-at-a-glance` charts each class's power at
+  the PSE and at the device beside a table of the PSE types; `mpo-polarity` traces every fiber
+  of methods A, B and C through its parts; `fiber-cables` compares the sizes of loose tube,
+  flat ribbon and rollable ribbon cables by fiber count, with four drawn end on at one scale.
+  Each sheet is pinned in `tests/test_refsheets.py` by its SVG digest on every format, a
+  golden image and its values against the model. A new guide, *Make a reference sheet*,
+  covers them.
+- Data sheets for reference sheets (#328): every sheet carries the data it draws as
+  `refsheets.data.DataTable`s, one per kind of item (pins, plugs, power classes and PSE types,
+  polarity methods, cables), each item with a stable id and path (`poe-at-a-glance/class-4`),
+  its values with units and its source. `ReferenceSheet.data_json` and `data_csv` write it,
+  with the sheet's credit, notice, license and what is still to be verified, and
+  `item_sheet` draws a one-page data sheet for one item, for print and PDF.
+  `scripts/refsheet_data.py` publishes every sheet's JSON and CSV in the docs.
+- Optical cables by construction (#328): `cabling.constructions` reads
+  `data/fiber_constructions.toml`, twenty loose tube, flat ribbon and rollable ribbon cables
+  from 72 to 6912 fibers from Corning, AFL and Prysmian data sheets, each with its outside
+  diameter and, where given, its tubes or subunits. `fibers_per_mm2` gives each cable's
+  density, and `cross_section` draws its end to scale with its tubes, ribbons or subunits in
+  TIA-598 colors; `fits` finds where the worked-out layout doesn't fit the jacket.
+- `cabling.polarity.polarity_drawing` draws a channel's lanes through its parts in their fiber
+  colors, with ports, Tx and Rx at each end and a mark where each transmit lands;
+  `stages` and `part_label` give what it draws, and `cabling.splices.color_sources` the
+  sources of the fiber colors.
+- `power.poe.allocated_w` gives what a PSE type allocates at a port for a class. A Type 1 PSE
+  now allocates 15.4 W for Class 3, as 802.3af does, from Type 1 power (12.95 W at the
+  device); `power.poe.port` had worked it out from 802.3bt's 13 W, giving 15.47 W.
+- `copper.pinouts.pinout_drawing` takes several signals and PoE alternatives, a column each,
+  and `copper.pinouts.sources` gives the sources of the rows a pinout draws.
+- `ictdesign.__release_date__`, the release's date as the changelog gives it.
+- `draw.pdf.pdf_pages(..., invariant=True)` writes a PDF without a creation date or random file
+  id, so the same drawings give the same bytes, and `creator=` sets its Creator;
+  `author`, `subject` and `keywords` fill its document information; `draw.svg_file(...,
+  metadata=)` writes the file's `<metadata>`, as text or Dublin Core terms with a Creative
+  Commons license.
 - Hybrid cables, fiber and copper under one jacket (#315). `cabling.hybrids.Hybrid` holds a
   unit per medium, each an ordinary `Assembly` of one length; its line joins each end's plugs
   and the cable types with `+` (`2 × LC/UPC + RJ45 → 2 × LC/UPC + RJ45, OS2 + Cat6A, 30 m`),
   and so does its part number (`2LCU+RJ45-2LCU+RJ45-OS2+C6A-30M-B`). `parse`, `describe`,
   `diagnose`, `from_part_number`, `spec`, `hybrid_drawing`, one NetBox cable per unit, and a
   `hybrid` record schema. A channel follows one unit (`unit fiber, <line>`); assembly lines
-  and TRACE send a hybrid line here with a hint.
+  and TRACE send a hybrid line here with a hint. Power conductors ride along from
+  `power.conductors` (`OS2 + 2 × 16 AWG Cu`, part number `2X16AWGCU`), bare at both ends, with
+  their resistance in the spec, a `power` cable for NetBox and `Hybrid.voltage_drop_v`.
 - Conductors (#324, step 1). `power.conductors` keeps the library's one table of conductor
   data, `data/conductors.toml`: AWG 40 to 4/0, 250 to 1000 kcmil and IEC 60228 metric sizes,
   in copper, tinned copper, aluminum, copper-clad aluminum and copper-clad steel, each row
@@ -202,6 +252,8 @@ between, including new data and functions that keep the API compatible.
   `tests/test_blog_titles.py` checks it.
 
 ### Changed
+- The optical package page and the README module table list `optical.otdr`, which they
+  had left out since the module came back to main.
 - `AGENTS.md` now tells agents never to put private claude.ai links in commits, pull
   requests, issues or repo files.
 - Clearer drawings in the posts and guides. `spaces.rack_views` writes its clearance note at

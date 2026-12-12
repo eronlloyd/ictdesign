@@ -1,4 +1,4 @@
-"""Hybrid cables: fiber and copper units under one jacket, one length, as one assembly.
+"""Hybrid cables: fiber and copper under one jacket, one length, as one assembly.
 
 A ``Hybrid`` holds a unit for each medium: a fiber unit, and a twisted-pair or coax unit,
 each an ordinary ``Assembly`` with its own plugs, profile and polarity, all of the same
@@ -21,6 +21,14 @@ codes the same way: ``2LCU+RJ45-2LCU+RJ45-OS2+C6A-30M-B``.
 >>> from_part_number("2LCU+RJ45-2LCU+RJ45-OS2+C6A-30M-B") == h
 True
 
+Power conductors ride along as a count and a conductor from ``power.conductors``, bare at
+both ends, so the cable's resistance and voltage drop come from the same data as PoE and
+bonding:
+
+>>> feed = parse("2 × LC/UPC → 2 × LC/UPC, OS2 + 2 × 16 AWG Cu, 50 m")
+>>> feed.part_number, feed.conductors[0].conductor, feed.voltage_drop_v(1.5)
+('2LCU-2LCU-OS2+2X16AWGCU-50M-B', '16awg-cu-solid', 1.98)
+
 A unit takes its place in a channel like any assembly (``Hybrid.unit``), and NetBox, which
 has no hybrid cable type, gets one cable per unit (``Hybrid.to_netbox``). Problems point at
 the words they are about, as for any line:
@@ -32,6 +40,7 @@ Twisted-pair unit: Twisted pair is limited to a 100 m channel (TIA-568.2).
                                                       ^^^^^
 """
 
+import re
 from dataclasses import dataclass, field, replace
 from typing import Literal
 
@@ -75,14 +84,76 @@ def plug_kind(connector: str) -> Kind | None:
     return copper.get(connector)
 
 
+_CONDUCTOR_CODE = re.compile(r"^(\d+)X(.+?)(CCA|CCS|CU|TC|AL)(SOL|STR|FLX)?$")
+_STRANDING_CODES = {"solid": "SOL", "stranded": "STR", "flexible": "FLX"}
+
+
+@dataclass(frozen=True, slots=True)
+class Conductors:
+    """A hybrid's power conductors: ``count`` of one conductor, by its ``power.conductors``
+    slug (``16awg-cu-solid``), bare at both ends for terminating in the field."""
+
+    count: int
+    conductor: str
+
+    def __post_init__(self):
+        if self.count < 1:
+            raise ValueError("Power conductors come one or more at a time.")
+        self.spec  # noqa: B018 (a known conductor, or a ConductorError)
+
+    @property
+    def spec(self):
+        """The ``power.conductors.Conductor``: size, material, stranding and resistance."""
+        from ..power.conductors import conductor
+
+        return conductor(self.conductor)
+
+    @property
+    def text(self) -> str:
+        """``2 × 16 AWG Cu``, as a line writes them."""
+        t = self.spec.text
+        return f"{self.count} × {t}" if self.count > 1 else t
+
+    @property
+    def code(self) -> str:
+        """``2X16AWGCU``, as a part number writes them (``STR``, ``SOL`` or ``FLX`` after the
+        material when the stranding isn't the size's usual one)."""
+        c = self.spec
+        size = c.size.text.upper().replace(" ", "").replace("²", "2")
+        extra = "" if c.stranding == c.size.stranding else _STRANDING_CODES[c.stranding]
+        return f"{self.count}X{size}{c.material_code}{extra}"
+
+    @classmethod
+    def read(cls, text: str) -> Conductors:
+        """Conductors from a line's words (``2 × 16 AWG Cu``) or a part number's code
+        (``2X16AWGCU``). Raises ``ValueError`` (a ``ConductorError``) when they are neither."""
+        from ..power.conductors import conductor, materials
+
+        m = _CONDUCTOR_CODE.match(text.strip().upper())
+        if m:
+            count, size, code, strand = m.groups()
+            mat = next(x for x in materials() if x.code == code)
+            by_code = {v: k for k, v in _STRANDING_CODES.items()}
+            spec = conductor(size, mat, by_code[strand] if strand else None)
+            return cls(int(count), spec.slug)
+        n = _COUNT_WORDS.match(text.strip())
+        count, rest = (int(n.group(1)), n.group(2)) if n else (1, text.strip())
+        return cls(count, conductor(rest).slug)
+
+
+_COUNT_WORDS = re.compile(r"^(\d+)\s*[×xX*]\s*(.+)$", re.S)
+
+
 @dataclass(frozen=True, slots=True)
 class Hybrid:
     """A hybrid cable assembly: one unit for each medium under one jacket, in the order the
-    line names them, all of one length. ``label``, ``color`` (hex, as NetBox stores it) and
-    ``cable`` (a ``cables.CABLE_TYPES`` key) are the whole cable's."""
+    line names them, all of one length, and any power ``conductors`` beside them. ``label``,
+    ``color`` (hex, as NetBox stores it) and ``cable`` (a ``cables.CABLE_TYPES`` key) are the
+    whole cable's."""
 
     name: str
     units: tuple[Assembly, ...]
+    conductors: tuple[Conductors, ...] = ()  # power, bare at both ends
     label: str = ""
     color: str = ""
     cable: str = ""
@@ -93,8 +164,9 @@ class Hybrid:
 
     def __post_init__(self):
         who = self.name or self.part_number or "Hybrid"
-        if len(self.units) < 2:
-            raise ValueError(f"{who}: a hybrid has two units or more; one is an assembly.")
+        if len(self.units) + len(self.conductors) < 2:
+            raise ValueError(f"{who}: a hybrid has two units or more, or a unit and power "
+                             "conductors; one unit alone is an assembly.")  # fmt: skip
         kinds = [medium_kind(u.type) for u in self.units]
         if None in kinds:
             bad = self.units[kinds.index(None)].type
@@ -103,9 +175,11 @@ class Hybrid:
         if len(set(kinds)) != len(kinds):
             raise ValueError(f"{who}: one unit for each medium; join same-medium plugs in "
                              "one unit.")  # fmt: skip
-        if "fiber" not in kinds:
+        if not self.units or "fiber" not in kinds:
             raise ValueError(f"{who}: a hybrid carries fiber and copper; this one has no "
                              "fiber unit.")  # fmt: skip
+        if len({c.conductor for c in self.conductors}) != len(self.conductors):
+            raise ValueError(f"{who}: give each conductor once, with its count.")
         lengths = {(u.length, u.length_unit) for u in self.units}
         if len(lengths) > 1:
             raise ValueError(f"{who}: every unit has the cable's length.")
@@ -126,13 +200,32 @@ class Hybrid:
     def length_m(self) -> float:
         return self.length * LENGTH_UNITS[self.length_unit]
 
+    def voltage_drop_v(self, current_a: float, temperature_c: float = 20.0) -> float:
+        """What the power conductors drop over the cable's length carrying ``current_a``,
+        out on half of them and back on the other half (``power.conductors``), as for a
+        DC feed to a radio or a camera. Needs an even count of one conductor.
+
+        >>> h = parse("2 × LC/UPC → 2 × LC/UPC, OS2 + 2 × 16 AWG Cu, 50 m, type B")
+        >>> h.voltage_drop_v(1.5)
+        1.98
+        """
+        from ..power.conductors import voltage_drop_v
+
+        if len(self.conductors) != 1 or self.conductors[0].count % 2:
+            raise ValueError(f"{self.name}: a voltage drop needs one conductor size, an even "
+                             "count of it.")  # fmt: skip
+        c = self.conductors[0]
+        return voltage_drop_v(c.spec, current_a, self.length_m, temperature_c,
+                              sets=c.count // 2)  # fmt: skip
+
     def unit(self, kind: str) -> Assembly:
         """The unit of a medium, ``fiber``, ``twisted-pair`` or ``coax``, to take its place in
         a channel as any assembly does (see ``unit_of``)."""
         return unit_of(self, kind)
 
     def to_netbox(self) -> list[dict]:
-        """NetBox has no hybrid cable type, so one cable per unit: its ``type``, ``profile``,
+        """NetBox has no hybrid cable type, so one cable per unit, and one of type ``power``
+        for the power conductors: its ``type``, ``profile``,
         ``length``, ``length_unit``, the hybrid's ``label`` and ``color``, and the hybrid's line
         in the custom field ``ictdesign_assembly``, so the units read back as one cable."""
         from .build import NETBOX_FIELD
@@ -146,6 +239,10 @@ class Hybrid:
             if u.profile.netbox:
                 row["profile"] = u.profile.netbox
             out.append(row)
+        if self.conductors:
+            out.append({"type": "power", "length": self.length, "length_unit": self.length_unit,
+                        "label": f"{self.label} (power)" if self.label else "",
+                        "color": self.color, "custom_fields": {NETBOX_FIELD: line}})  # fmt: skip
         return out
 
     def to_dict(self) -> dict:
@@ -189,6 +286,7 @@ def part_number(h: Hybrid) -> str:
     the length, the fiber unit's polarity and any legs, as an assembly's part number has them."""
     tokens = [u.part_number.split("-") for u in h.units]
     out = ["+".join(t[i] for t in tokens) for i in range(3)]
+    out[2] = "+".join([out[2], *(c.code for c in h.conductors)])
     fiber = h.units[h.kinds.index("fiber")]
     out += [tokens[0][3], fiber.polarity]
     legs = next((t[5] for t in tokens if len(t) == 6), "")
@@ -204,10 +302,15 @@ def from_part_number(pn: str, **extra) -> Hybrid:
                          "2LCU+RJ45-2LCU+RJ45-OS2+C6A-30M-B.")  # fmt: skip
     from .catalog import _MEDIA
 
-    media = tokens[2].split("+")
-    for code in media:
-        if code not in _MEDIA:
-            raise ValueError(f"{pn}: “{code}” is not a cable type code (OS2, OM4, C6A, ...).")
+    media, power = [], []
+    for code in tokens[2].split("+"):
+        if code in _MEDIA:
+            media.append(code)
+        elif _CONDUCTOR_CODE.match(code):
+            power.append(Conductors.read(code))
+        else:
+            raise ValueError(f"{pn}: “{code}” is not a cable type code (OS2, OM4, C6A, ...) "
+                             "or power conductors (2X16AWGCU).")  # fmt: skip
     kinds = [medium_kind(_MEDIA[c]) for c in media]
 
     def groups(token: str) -> dict:
@@ -232,18 +335,25 @@ def from_part_number(pn: str, **extra) -> Hybrid:
         unit_pn = "-".join(["+".join(a[kind]), "+".join(b[kind]), code, tokens[3], polarity,
                             *legs])  # fmt: skip
         units.append(_assembly_from_part_number(unit_pn))
-    h = Hybrid(name=extra.get("name", ""), units=tuple(units), label=extra.get("label", ""),
-               color=extra.get("color", ""), cable=extra.get("cable", ""))  # fmt: skip
+    h = Hybrid(name=extra.get("name", ""), units=tuple(units), conductors=tuple(power),
+               label=extra.get("label", ""), color=extra.get("color", ""),
+               cable=extra.get("cable", ""))  # fmt: skip
     return replace(h, name=extra.get("name") or _name(h), part_number=part_number(h))
 
 
 def _name(h: Hybrid) -> str:
     """A description from the fields: ``Hybrid cable, OS2 + C6A, 30 m``."""
-    media = " + ".join(media_code(u.type) for u in h.units)
+    media = " + ".join([*(media_code(u.type) for u in h.units),
+                        *(c.text for c in h.conductors)])  # fmt: skip
     return f"Hybrid cable, {media}, {h.length:g} {h.length_unit}"
 
 
 # --- lines -----------------------------------------------------------------------------------
+
+
+def _looks_like_conductors(text: str) -> bool:
+    t = text.upper()
+    return any(k in t for k in ("AWG", "KCMIL", "MCM", "MM", "#"))
 
 
 def _groups(text: str, word: Word) -> list[Word]:
@@ -292,11 +402,28 @@ def _read_hybrid(text: str) -> _Parsed:
     cut = line.index(arrow, head.start)
     sides = {"A": _groups(line, strip(line, head.start, cut)),
              "B": _groups(line, strip(line, cut + len(arrow), head.end))}  # fmt: skip
-    media = _groups(line, parts[1])
+    media: list[Word] = []
+    power: list[Conductors] = []
     kinds: list[Kind] = []
     types = []
-    for w in media:
+    for w in _groups(line, parts[1]):
         t = _media().get(w.text.upper())
+        if t is None and _looks_like_conductors(w.text):
+            try:
+                found = Conductors.read(w.text)
+            except ValueError as e:
+                raise LineError(f"“{w.text}”: {e}", line, (w.start, w.end),
+                                "Write power conductors as a count and a conductor, such as "
+                                "2 × 16 AWG Cu or 2 × 2.5 mm² Cu.") from None  # fmt: skip
+            if any(c.conductor == found.conductor for c in power):
+                raise LineError(f"{found.spec.text} is given twice.", line, (w.start, w.end),
+                                "Give each conductor once, with its count.")  # fmt: skip
+            power.append(found)
+            continue
+        if t == "power":
+            raise LineError("Power conductors need their size and material.", line,
+                            (w.start, w.end), "Write them as 2 × 16 AWG Cu.")  # fmt: skip
+        media.append(w)
         if t is None:
             raise LineError(
                 f"“{w.text}” is not a cable type.",
@@ -325,8 +452,7 @@ def _read_hybrid(text: str) -> _Parsed:
     plugs: dict[str, dict[Kind, list[Word]]] = {"A": {}, "B": {}}
     for side, words in sides.items():
         for w in words:
-            e = _end(line, w)
-            kind = plug_kind(e.end.connector)
+            kind = plug_kind(_end(line, w).end.connector)
             if kind not in kinds:
                 want = {"fiber": "OS2 or OM4", "twisted-pair": "Cat6A", "coax": "RG6"}
                 raise LineError(
@@ -407,8 +533,8 @@ def _read_hybrid(text: str) -> _Parsed:
     val = {k: unquote(_option(opts[k])[1]) if k in opts else "" for k in ("label", "name",
                                                                           "cable")}  # fmt: skip
     try:
-        h = Hybrid(name="", units=tuple(units), label=val["label"], color=color,
-                   cable=val["cable"])  # fmt: skip
+        h = Hybrid(name="", units=tuple(units), conductors=tuple(power), label=val["label"],
+                   color=color, cable=val["cable"])  # fmt: skip
     except ValueError as e:
         raise LineError(str(e), line, (parts[1].start, parts[1].end)) from None
     h = replace(h, name=val["name"] or _name(h), part_number=part_number(h))
@@ -463,7 +589,7 @@ def describe(h: Hybrid) -> str:
     heads = [ln.split(", ")[0].split(" → ") for ln in lines]
     out = [
         " + ".join(a for a, _ in heads) + " → " + " + ".join(b for _, b in heads),
-        " + ".join(ln.split(", ")[1] for ln in lines),
+        " + ".join([*(ln.split(", ")[1] for ln in lines), *(c.text for c in h.conductors)]),
         f"{h.length:g} {h.length_unit}",
     ]
     fiber = h.units[h.kinds.index("fiber")]
@@ -505,10 +631,27 @@ def spec(h: Hybrid) -> list[tuple[str, str]]:
         out.append((f"{_KIND_NAMES[kind]} unit",
                     f"{u.end_label('A')} → {u.end_label('B')}, {u.type}, {u.profile.slug}, "
                     f"type {u.polarity}"))  # fmt: skip
+    for c in h.conductors:
+        out.append(("Power conductors", _power_row(c, h.length_m)))
     for name, v in (("Label", h.label), ("Color", h.color), ("Part number", h.part_number)):
         if v:
             out.append((name, v))
     return out
+
+
+def _power_row(c: Conductors, length_m: float) -> str:
+    """``2 × 16 AWG Cu, 13.17 Ω/km at 20 °C, 1.32 Ω out and back``, or where the resistance
+    is not published, the conductors and why."""
+    from ..power.conductors import ConductorError, loop_ohm
+
+    try:
+        ohm = c.spec.ohm_per_km_20c
+    except ConductorError as e:
+        return f"{c.text} ({e})"
+    row = f"{c.text}, {ohm:.4g} Ω/km at 20 °C"
+    if c.count % 2 == 0:
+        row += f", {loop_ohm(c.spec, length_m, sets=c.count // 2):.3g} Ω out and back"
+    return row
 
 
 def _restyled(items, prefix: str, local: set[str], done: dict | None = None) -> tuple:
@@ -531,6 +674,28 @@ def _restyled(items, prefix: str, local: set[str], done: dict | None = None) -> 
             it = replace(it, style=prefix + it.style)
         out.append(it)
     return tuple(out)
+
+
+POWER_COLORS = ("#c8102e", "#1a1a1a")  # out and back: red and black, as DC feeds mark them
+
+
+def _draw_power(d: Drawing, h: Hybrid, y: float, width: float) -> float:
+    """The power conductors under the units: each drawn bare-ended, red and black in turn,
+    with its row of the spec; returns the y under them."""
+    from ..draw import Line, Style, Text
+
+    d.styles = {**d.styles, **{f"power-{k}": Style(stroke=c, width=1.2)
+                               for k, c in enumerate(POWER_COLORS)}}  # fmt: skip
+    d.add(Text(0, y, "Power conductors, bare ends", 3.0, anchor="start", style="label"))
+    y += 8
+    x0, x1 = 20.0, width - 20.0
+    for c in h.conductors:
+        for k in range(c.count):
+            d.add(Line(x0, y, x1, y, style=f"power-{k % 2}"))
+            y += 3
+        d.add(Text(0, y + 3, _power_row(c, h.length_m), 2.8, anchor="start", style="quiet"))
+        y += 10
+    return y + 4
 
 
 def hybrid_drawing(h: Hybrid, detail: str = "detailed") -> Drawing:
@@ -558,6 +723,8 @@ def hybrid_drawing(h: Hybrid, detail: str = "detailed") -> Drawing:
         out.add(Text(0, y, f"{_KIND_NAMES[kind]} unit", 3.0, anchor="start", style="label"))
         out.add(Group(items, translate(-vx, y + 6 - vy), title=f"{kind} unit"))
         y += vh + 14
+    if h.conductors:
+        y = _draw_power(out, h, y, width)
     out.view = (-4, -8, width + 8, y + 4)
     return out
 
@@ -569,7 +736,7 @@ def checks(h: Hybrid) -> list[str]:
 
 
 __all__ = [
-    "KINDS", "Hybrid", "Kind", "checks", "describe", "diagnose", "from_part_number",
-    "hybrid_drawing", "is_hybrid", "medium_kind", "parse", "part_number", "plug_kind", "spec",
-    "unit_of", "unit_source",
+    "KINDS", "POWER_COLORS", "Conductors", "Hybrid", "Kind", "checks", "describe", "diagnose",
+    "from_part_number", "hybrid_drawing", "is_hybrid", "medium_kind", "parse", "part_number",
+    "plug_kind", "spec", "unit_of", "unit_source",
 ]  # fmt: skip

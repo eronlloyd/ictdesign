@@ -204,3 +204,72 @@ def test_spec_and_drawing():
 
 def test_trace_does_not_read_a_hybrid_as_one_assembly():
     assert trace._assembly(LINES[0]) is None
+
+
+POWER = [
+    "2 × LC/UPC → 2 × LC/UPC, OS2 + 2 × 16 AWG Cu, 50 m, type B",
+    "2 × LC/APC + RJ45 → 2 × LC/APC + RJ45, OS2 + Cat6A + 2 × 12 AWG Cu stranded, 30 m, type B",
+    "MPO-12/APC/pinned → 12 × LC/APC, OS2 + 2 × 2.5 mm² Cu, 80 m, type A, legs 1 m",
+]
+
+
+@pytest.mark.parametrize("line", POWER)
+def test_power_conductors_round_trip(line):
+    h = parse(line)
+    assert describe(h) == line and parse(describe(h)) == h
+    assert from_part_number(h.part_number) == h
+    assert Hybrid.from_dict(h.to_dict()) == h
+
+
+def test_power_conductors_read_power_conductors_data():
+    from ictdesign.power.conductors import conductor
+
+    h = parse(POWER[1])
+    (c,) = h.conductors
+    assert (c.count, c.conductor) == (2, "12awg-cu-stranded")
+    assert c.spec == conductor("12 AWG Cu stranded") and c.code == "2X12AWGCUSTR"
+    assert h.part_number == "2LCA+RJ45-2LCA+RJ45-OS2+C6A+2X12AWGCUSTR-30M-B"
+    assert hybrids.Conductors.read("2X12AWGCUSTR") == c
+    assert parse(POWER[0]).part_number == "2LCU-2LCU-OS2+2X16AWGCU-50M-B"
+    assert parse(POWER[2]).conductors[0].conductor == "2-5mm2-cu-stranded"
+
+
+def test_voltage_drop_over_the_cable():
+    h = parse(POWER[0])
+    assert h.voltage_drop_v(1.5) == 1.98
+    assert h.voltage_drop_v(1.5, temperature_c=60) > 1.98
+    with pytest.raises(ValueError, match="even count"):
+        parse("2 × LC/UPC → 2 × LC/UPC, OS2 + 16 AWG Cu, 50 m").voltage_drop_v(1)
+
+
+def test_power_in_spec_netbox_and_drawing():
+    h = parse(POWER[0])
+    rows = dict(spec(h))
+    assert rows["Power conductors"] == "2 × 16 AWG Cu, 13.17 Ω/km at 20 °C, 1.32 Ω out and back"
+    assert h.to_netbox()[-1]["type"] == "power"
+    assert "Power conductors, bare ends" in to_svg(hybrid_drawing(h))
+    tinned = parse("2 × LC/UPC → 2 × LC/UPC, OS2 + 2 × 16 AWG TC stranded, 50 m")
+    assert "strand diameter" in dict(spec(tinned))["Power conductors"]
+
+
+@pytest.mark.parametrize(
+    ("line", "message", "words"),
+    [
+        ("2 × LC/UPC → 2 × LC/UPC, OS2 + power, 50 m", "need their size", "power"),
+        (
+            "2 × LC/UPC → 2 × LC/UPC, OS2 + 2 × 17.5 AWG Cu, 50 m",
+            "not a conductor size",
+            "2 × 17.5 AWG Cu",
+        ),
+        (
+            "2 × LC/UPC → 2 × LC/UPC, OS2 + 2 × 16 AWG Cu + 2 × 16 AWG Cu, 50 m",
+            "given twice",
+            "2 × 16 AWG Cu",
+        ),
+        ("RJ45 → RJ45, Cat6A + 2 × 16 AWG Cu, 50 m", "no fiber unit", "Cat6A + 2 × 16 AWG Cu"),
+    ],
+)
+def test_power_errors(line, message, words):
+    (e,) = diagnose(line)
+    assert message in e.message
+    assert line[e.span[0] : e.span[1]] == words

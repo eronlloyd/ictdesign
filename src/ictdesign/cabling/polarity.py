@@ -277,6 +277,100 @@ def method(name: str, n: int = 12, polish: Polish = "upc") -> Channel:
     return Channel(parts, n, name)
 
 
+# --- drawing ----------------------------------------------------------------------------------
+
+LANE_MM = 4.2  # between lanes
+PART_MM = 36.0  # the width of each part
+END_MM = 6.0  # the straight run at each end of a part, before its lanes cross
+
+
+def part_label(part: Part) -> str:
+    """What a part is, in a few words: "Type-B trunk", "KU-KU adapter", "A-to-B cord"."""
+    if isinstance(part, Trunk):
+        return f"Type-{part.type} trunk"
+    if isinstance(part, Adapter):
+        return f"{part.keying} adapter"
+    if isinstance(part, Transition):
+        return f"Type-{part.type} transition"
+    return f"{part.type} cord"
+
+
+def stages(ch: Channel) -> list[list[int]]:
+    """Where each lane is before the first part and after each part: ``stages(ch)[i][k]`` is
+    the position of the lane that starts at ``k``, after ``i`` parts."""
+    at = list(range(ch.n))
+    out = [at[:]]
+    for part in ch.parts:
+        m = part.lanes(ch.n)
+        at = [m[p] for p in at]
+        out.append(at[:])
+    return out
+
+
+def polarity_drawing(ch: Channel, title: str = "", font_mm: float = 3.4, part_mm: float = PART_MM):
+    """Every lane of a channel traced through its parts, left to right: one line per fiber in
+    its TIA-598 color, the parts as bands named under them, ports and transmit (Tx) and
+    receive (Rx) lanes at each end, and whether each near-end transmit lands on a receive
+    lane (a check mark) or not (a cross). Fiber 1 is drawn heavier, so it can be followed.
+    Each part is ``part_mm`` wide.
+
+    >>> d = polarity_drawing(method("B"))
+    >>> d.title
+    'Method B'
+    """
+    from ..draw import INK, MUTED, Drawing, Line, Polyline, Rect, Text
+    from .splices import colors
+
+    hexes = [c[2] for c in colors()]
+    n = len(ch.parts)
+    st = stages(ch)
+    x0 = 22.0
+    top = font_mm * 2.2
+    y = [top + k * LANE_MM for k in range(ch.n)]
+    bottom = y[-1] + LANE_MM / 2
+    d = Drawing(units="mm", stroke=0.25, font=font_mm, title=title or f"Method {ch.method}",
+                desc=f"{ch.descriptor()}: lanes traced through {n} parts.")  # fmt: skip
+    for i, part in enumerate(ch.parts):
+        xa = x0 + i * part_mm
+        d.add(Rect(xa + 1, top - LANE_MM, part_mm - 2, bottom - top + LANE_MM,
+                   fill="#f1efe9" if i % 2 else "#e8e6df", stroke="#f1efe9", rx=1.2))  # fmt: skip
+        label = part_label(part)
+        d.add(Text(xa + part_mm / 2, bottom + font_mm * 1.2, label, font_mm * 0.85, color=MUTED))
+    for k in range(ch.n):
+        heavy = k == 0
+        color = hexes[k % len(hexes)]
+        for i in range(n):
+            xa, xb = x0 + i * part_mm, x0 + (i + 1) * part_mm
+            ya, yb = y[st[i][k]], y[st[i + 1][k]]
+            pts = ((xa, ya), (xa + END_MM, ya), (xb - END_MM, yb), (xb, yb))
+            d.add(Polyline(pts, stroke="#77766e", width=1.25 if heavy else 0.85))
+            d.add(Polyline(pts, stroke=color, width=0.95 if heavy else 0.55))
+    # The ends: ports and Tx/Rx, and at the far end whether a transmit lane lands on receive.
+    xr = x0 + n * part_mm
+    for p in range(ch.n):
+        role = ("Tx" if p % 2 == 0 else "Rx") if ch.duplex else ("Tx" if p < ch.n // 2 else "Rx")
+        d.add(Text(x0 - 2, y[p], role, font_mm * 0.8, anchor="end", color=MUTED))
+        d.add(Text(xr + 2, y[p], role, font_mm * 0.8, anchor="start", color=MUTED))
+        if ch.duplex and p % 2 == 0:
+            d.add(Text(x0 - 12, y[p] + LANE_MM / 2, str(p // 2 + 1), font_mm, anchor="end",
+                       color=INK))  # fmt: skip
+            d.add(Text(xr + 12, y[p] + LANE_MM / 2, str(p // 2 + 1), font_mm, anchor="start",
+                       color=INK))  # fmt: skip
+    near_tx = [k for k in range(ch.n) if (k % 2 == 0 if ch.duplex else k < ch.n // 2)]
+    for k in near_tx:
+        far = st[-1][k]
+        ok = (far % 2 == 1) if ch.duplex else far >= ch.n // 2
+        d.add(Text(xr + 7.5, y[far], "✓" if ok else "✗", font_mm * 0.9,
+                   color="#1d7a3a" if ok else "#c0392b"))  # fmt: skip
+    d.add(Text(x0 - 12, top - LANE_MM - font_mm * 0.4, "Port", font_mm * 0.8, anchor="end",
+               color=MUTED))  # fmt: skip
+    d.add(Text(xr + 12, top - LANE_MM - font_mm * 0.4, "Port", font_mm * 0.8, anchor="start",
+               color=MUTED))  # fmt: skip
+    d.add(Line(x0, top - LANE_MM, x0, bottom, stroke=INK, width=0.3))
+    d.add(Line(xr, top - LANE_MM, xr, bottom, stroke=INK, width=0.3))
+    return d.fit(2)
+
+
 def _runs(ns: list[int]) -> str:
     """1, 2, 3, 5 → '1–3, 5'."""
     out, start = [], None
@@ -291,5 +385,6 @@ def _runs(ns: list[int]) -> str:
 
 __all__ = [
     "ARRAY_TYPES", "CORDS", "KEYINGS", "METHODS", "TRANSITIONS", "Adapter", "Channel", "Cord",
-    "Method", "Problem", "Transition", "Trunk", "method",
+    "Method", "Problem", "Transition", "Trunk", "method", "part_label", "polarity_drawing",
+    "stages",
 ]  # fmt: skip

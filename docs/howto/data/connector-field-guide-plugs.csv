@@ -1,0 +1,8 @@
+id,name,ferrule,ferrules,ferrule_mm,ferrule_pitch_mm,ferrule_w_mm,ferrule_h_mm,fiber_pitch_mm,row_pitch_mm,guide_pitch_mm,pin_mm,contacts,contact_pitch_mm,thread_mm,conductor_mm,latch,source
+lc,LC,Round ferrule,1,1.25,,,,,,,,,,,,Push-down latch,"1.25 mm ferrule: IEC 61754-20 (LC family), as summarized in Wikipedia, Optical fiber connector, connector table"
+sc,SC,Round ferrule,1,2.5,,,,,,,,,,,,Push-pull grip,"2.5 mm ferrule: IEC 61754-4 (SC family), as summarized in Wikipedia, Optical fiber connector, connector table"
+sn,SN,Round ferrule,2,1.25,2.2,,,,,,,,,,,Push-down latch,"Two 1.25 mm ferrules: Senko, VSFF Innovation Brief (2023) and SN connector product pages, senko.com"
+mpo,MPO,MT ferrule,,,,6.4,2.5,0.25,0.5,4.6,0.7,,,,,"Key up, push-pull","MT ferrule 6.4 × 2.5 mm, 0.25 mm fiber pitch, 0.5 mm row pitch for 24F, 4.6 mm guide hole pitch: Furukawa Review No. 23 (2003), High-density MT ferrules; 0.7 mm guide pins: Iupizeta (MGC), What are MT ferrules and MPO connectors?"
+mmc,MMC,MT ferrule,,,,6.33,1.83,0.25,0.5,4.6,0.55,,,,,"Key up, push-pull","TMT ferrule 6.33 × 1.83 mm: Wikipedia, Optical fiber connector, connector table (MMC); 0.25 mm fiber pitch as MT: US Conec MMC brochure, usconec.com"
+8p8c,RJ45,Contacts,,,,,,,,,,8,1.02,,,Latch tab underneath,"8P plug 11.68 × 8.00 mm, contacts 1.02 mm apart: Wikipedia, Modular connector (after FCC 47 CFR 68.500)"
+f,F,Center pin,,,,,,,,,,,,9.5,1.0,Threaded nut,"3/8-32 thread (9.5 mm), 7/16 in hex (11.1 mm): ANSI/SCTE 02 (F connector)"

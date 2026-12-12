@@ -47,6 +47,9 @@ the [tutorial](../intro/tutorial01.md).
   modules into a capacity plan, with every number traced to its source.
 - [Chart a design's numbers](charts.md): bar charts (grouped, stacked or across the page)
   and line charts, layered like every other drawing and placed on a sheet beside it.
+- [Make a reference sheet](reference-sheets.md): one ICT topic on one page, drawn from the
+  library's models with its sources, the same every time, sized for the docs, social posts
+  and print.
 - [Put drawings on sheets as a construction set](drawing-sets.md): paper sizes, standard
   scales, views, a title block with revisions, UDS sheet numbers, a cover sheet and index, and
   checks for what would print wrong.

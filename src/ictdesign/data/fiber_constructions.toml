@@ -1,0 +1,279 @@
+# Optical fiber cable constructions by fiber count, for sizing and drawing. Read by
+# ictdesign.cabling.constructions.
+#
+# One row per cable, as its maker's data sheet gives it: fibers, nominal outside diameter
+# (od_mm) and weight (weight_kg_per_km), left out when the source gives none. construction is
+# loose-tube (fibers loose in buffer tubes stranded round a central member), flat-ribbon (fibers
+# bonded edge to edge in flat ribbons, stacked) or rollable-ribbon (fibers bonded intermittently,
+# so a ribbon rolls up into a bundle; makers' names: Flow Ribbon, SpiderWeb Ribbon, FlexRibbon).
+# units is the buffer tubes or subunits (positions for loose tube, including fillers), with
+# fibers_per_unit and unit_mm (the tube's outside diameter); fiber_um is the coated fiber's
+# diameter and ribbon_fibers the fibers in one ribbon. A field the source doesn't give is left
+# out. Values vary by maker: check the current data sheet.
+
+[[cable]]
+slug = "corning-altos-72"
+maker = "Corning"
+family = "ALTOS loose tube, gel-free"
+construction = "loose-tube"
+fibers = 72
+od_mm = 10.5
+weight_kg_per_km = 73
+units = 6
+fibers_per_unit = 12
+unit_mm = 2.5
+fiber_um = 250
+source = "Corning, ALTOS Loose Tube, Gel-Free Cable family spec sheet (NAFTA, rev. 2026-11-01): nominal OD, tube positions, 2.5 mm tubes, 12 fibers per tube"
+
+[[cable]]
+slug = "corning-altos-96"
+maker = "Corning"
+family = "ALTOS loose tube, gel-free"
+construction = "loose-tube"
+fibers = 96
+od_mm = 12.2
+weight_kg_per_km = 98
+units = 8
+fibers_per_unit = 12
+unit_mm = 2.5
+fiber_um = 250
+source = "Corning, ALTOS Loose Tube, Gel-Free Cable family spec sheet (NAFTA, rev. 2026-11-01): nominal OD, tube positions, 2.5 mm tubes, 12 fibers per tube"
+
+[[cable]]
+slug = "corning-altos-144"
+maker = "Corning"
+family = "ALTOS loose tube, gel-free"
+construction = "loose-tube"
+fibers = 144
+od_mm = 15.8
+weight_kg_per_km = 162
+units = 12
+fibers_per_unit = 12
+unit_mm = 2.5
+fiber_um = 250
+source = "Corning, ALTOS Loose Tube, Gel-Free Cable family spec sheet (NAFTA, rev. 2026-11-01): nominal OD, tube positions, 2.5 mm tubes, 12 fibers per tube"
+
+[[cable]]
+slug = "corning-altos-216"
+maker = "Corning"
+family = "ALTOS loose tube, gel-free"
+construction = "loose-tube"
+fibers = 216
+od_mm = 16.0
+weight_kg_per_km = 147
+units = 18
+fibers_per_unit = 12
+unit_mm = 2.5
+fiber_um = 250
+source = "Corning, ALTOS Loose Tube, Gel-Free Cable family spec sheet (NAFTA, rev. 2026-11-01): nominal OD, tube positions, 2.5 mm tubes, 12 fibers per tube"
+
+[[cable]]
+slug = "corning-altos-288"
+maker = "Corning"
+family = "ALTOS loose tube, gel-free"
+construction = "loose-tube"
+fibers = 288
+od_mm = 18.2
+weight_kg_per_km = 196
+units = 24
+fibers_per_unit = 12
+unit_mm = 2.5
+fiber_um = 250
+source = "Corning, ALTOS Loose Tube, Gel-Free Cable family spec sheet (NAFTA, rev. 2026-11-01): nominal OD, tube positions, 2.5 mm tubes, 12 fibers per tube"
+
+[[cable]]
+slug = "corning-altos-432"
+maker = "Corning"
+family = "ALTOS loose tube, gel-free"
+construction = "loose-tube"
+fibers = 432
+od_mm = 21.2
+weight_kg_per_km = 241
+units = 36
+fibers_per_unit = 12
+unit_mm = 2.5
+fiber_um = 250
+source = "Corning, ALTOS Loose Tube, Gel-Free Cable family spec sheet (NAFTA, rev. 2026-11-01): nominal OD, tube positions, 2.5 mm tubes, 12 fibers per tube"
+
+[[cable]]
+slug = "corning-sst-ultraribbon-288"
+maker = "Corning"
+family = "SST-UltraRibbon, single tube"
+construction = "flat-ribbon"
+fibers = 288
+od_mm = 20.3
+weight_kg_per_km = 265
+units = 1
+fibers_per_unit = 288
+fiber_um = 250
+ribbon_fibers = 24
+source = "Corning, SST-UltraRibbon Gel-Free Dielectric Cables, 288-864 Fibers, family spec sheet 0096 (NAFTA, rev. 2020-04-07): nominal OD; 24- and 36-fiber ribbons in one tube (18 mm for 864F, product page 864EV4-14100D53)"
+
+[[cable]]
+slug = "corning-sst-ultraribbon-432"
+maker = "Corning"
+family = "SST-UltraRibbon, single tube"
+construction = "flat-ribbon"
+fibers = 432
+od_mm = 21.1
+weight_kg_per_km = 274
+units = 1
+fibers_per_unit = 432
+fiber_um = 250
+ribbon_fibers = 24
+source = "Corning, SST-UltraRibbon Gel-Free Dielectric Cables, 288-864 Fibers, family spec sheet 0096 (NAFTA, rev. 2020-04-07): nominal OD; 24- and 36-fiber ribbons in one tube (18 mm for 864F, product page 864EV4-14100D53)"
+
+[[cable]]
+slug = "corning-sst-ultraribbon-576"
+maker = "Corning"
+family = "SST-UltraRibbon, single tube"
+construction = "flat-ribbon"
+fibers = 576
+od_mm = 23.4
+weight_kg_per_km = 330
+units = 1
+fibers_per_unit = 576
+fiber_um = 250
+ribbon_fibers = 24
+source = "Corning, SST-UltraRibbon Gel-Free Dielectric Cables, 288-864 Fibers, family spec sheet 0096 (NAFTA, rev. 2020-04-07): nominal OD; 24- and 36-fiber ribbons in one tube (18 mm for 864F, product page 864EV4-14100D53)"
+
+[[cable]]
+slug = "corning-sst-ultraribbon-864"
+maker = "Corning"
+family = "SST-UltraRibbon, single tube"
+construction = "flat-ribbon"
+fibers = 864
+od_mm = 23.4
+weight_kg_per_km = 353
+units = 1
+fibers_per_unit = 864
+unit_mm = 18.0
+fiber_um = 250
+ribbon_fibers = 24
+source = "Corning, SST-UltraRibbon Gel-Free Dielectric Cables, 288-864 Fibers, family spec sheet 0096 (NAFTA, rev. 2020-04-07): nominal OD; 24- and 36-fiber ribbons in one tube (18 mm for 864F, product page 864EV4-14100D53)"
+
+[[cable]]
+slug = "corning-rocketribbon-xd-1728"
+maker = "Corning"
+family = "RocketRibbon XD, Flow Ribbon"
+construction = "rollable-ribbon"
+fibers = 1728
+od_mm = 20.1
+weight_kg_per_km = 240
+units = 6
+fibers_per_unit = 288
+fiber_um = 190
+source = "Corning, RocketRibbon XD Cable-200 Flow family spec sheet (NAFTA, rev. 2026-10-11): nominal OD, subunits of 288 fibers, 190 um fiber, Flow Ribbon"
+
+[[cable]]
+slug = "corning-rocketribbon-xd-3456"
+maker = "Corning"
+family = "RocketRibbon XD, Flow Ribbon"
+construction = "rollable-ribbon"
+fibers = 3456
+od_mm = 26.0
+weight_kg_per_km = 428
+units = 12
+fibers_per_unit = 288
+fiber_um = 190
+source = "Corning, RocketRibbon XD Cable-200 Flow family spec sheet (NAFTA, rev. 2026-10-11): nominal OD, subunits of 288 fibers, 190 um fiber, Flow Ribbon"
+
+[[cable]]
+slug = "afl-wtc-swr-864"
+maker = "AFL"
+family = "Wrapping Tube Cable, SpiderWeb Ribbon"
+construction = "rollable-ribbon"
+fibers = 864
+od_mm = 15.0
+fiber_um = 200
+ribbon_fibers = 12
+source = "AFL, OSP Wrapping Tube Cable (WTC) with SWR, 200 um fiber/200 um pitch, PP-1-00194 rev. 3 (2023-10-27), via aflglobal.com product page: nominal OD; SpiderWeb Ribbon"
+
+[[cable]]
+slug = "afl-wtc-swr-1728"
+maker = "AFL"
+family = "Wrapping Tube Cable, SpiderWeb Ribbon"
+construction = "rollable-ribbon"
+fibers = 1728
+od_mm = 19.0
+fiber_um = 200
+ribbon_fibers = 12
+source = "AFL, OSP Wrapping Tube Cable (WTC) with SWR, 200 um fiber/200 um pitch, PP-1-00194 rev. 3 (2023-10-27), via aflglobal.com product page: nominal OD; SpiderWeb Ribbon"
+
+[[cable]]
+slug = "afl-wtc-swr-3456"
+maker = "AFL"
+family = "Wrapping Tube Cable, SpiderWeb Ribbon"
+construction = "rollable-ribbon"
+fibers = 3456
+od_mm = 25.5
+fiber_um = 200
+ribbon_fibers = 12
+source = "AFL, OSP Wrapping Tube Cable (WTC) with SWR, 200 um fiber/200 um pitch, PP-1-00194 rev. 3 (2023-10-27), via aflglobal.com product page: nominal OD; SpiderWeb Ribbon"
+
+[[cable]]
+slug = "afl-wtc-swr-6912"
+maker = "AFL"
+family = "Wrapping Tube Cable, SpiderWeb Ribbon"
+construction = "rollable-ribbon"
+fibers = 6912
+od_mm = 29.8
+fiber_um = 200
+ribbon_fibers = 12
+source = "AFL, OSP Wrapping Tube Cable (WTC) with SWR, 200 um fiber/200 um pitch, PP-1-00194 rev. 3 (2023-10-27), via aflglobal.com product page: nominal OD; SpiderWeb Ribbon"
+
+[[cable]]
+slug = "prysmian-masslink-flexribbon-864"
+maker = "Prysmian"
+family = "MassLink FlexRibbon, multi-tube"
+construction = "rollable-ribbon"
+fibers = 864
+od_mm = 17.0
+weight_kg_per_km = 199
+units = 6
+fibers_per_unit = 144
+fiber_um = 200
+ribbon_fibers = 12
+source = "Prysmian, MassLink FlexRibbon Multi-Tube, 200 um, sleeved coil design, data sheet TLS-DS-A-310-0126: nominal OD, tubes, fibers per tube, 12-fiber FlexRibbon"
+
+[[cable]]
+slug = "prysmian-masslink-flexribbon-1728"
+maker = "Prysmian"
+family = "MassLink FlexRibbon, multi-tube"
+construction = "rollable-ribbon"
+fibers = 1728
+od_mm = 22.5
+weight_kg_per_km = 312
+units = 6
+fibers_per_unit = 288
+fiber_um = 200
+ribbon_fibers = 12
+source = "Prysmian, MassLink FlexRibbon Multi-Tube, 200 um, sleeved coil design, data sheet TLS-DS-A-310-0126: nominal OD, tubes, fibers per tube, 12-fiber FlexRibbon"
+
+[[cable]]
+slug = "prysmian-masslink-flexribbon-3456"
+maker = "Prysmian"
+family = "MassLink FlexRibbon, multi-tube"
+construction = "rollable-ribbon"
+fibers = 3456
+od_mm = 30.9
+weight_kg_per_km = 628
+units = 24
+fibers_per_unit = 144
+fiber_um = 200
+ribbon_fibers = 12
+source = "Prysmian, MassLink FlexRibbon Multi-Tube, 200 um, sleeved coil design, data sheet TLS-DS-A-310-0126: nominal OD, tubes, fibers per tube, 12-fiber FlexRibbon"
+
+[[cable]]
+slug = "prysmian-masslink-flexribbon-6912"
+maker = "Prysmian"
+family = "MassLink FlexRibbon, multi-tube"
+construction = "rollable-ribbon"
+fibers = 6912
+od_mm = 38.9
+weight_kg_per_km = 943
+units = 24
+fibers_per_unit = 288
+fiber_um = 200
+ribbon_fibers = 12
+source = "Prysmian, MassLink FlexRibbon Multi-Tube, 200 um, sleeved coil design, data sheet TLS-DS-A-310-0126: nominal OD, tubes, fibers per tube, 12-fiber FlexRibbon"

@@ -70,9 +70,10 @@ with the code (#131).
 
 **Network items in text.** Cable assemblies can be written as one line and built piece by
 piece like a schematic ([post](blog/posts/2026-12-12-assembly-lines.md)), with the line kept in
-TRACE records and a NetBox custom field, and breakouts can mix plugs on their legs. Next:
-hybrid fiber and copper cables, then the same syntax for channels and racks if it proves
-itself (#315).
+TRACE records and a NetBox custom field, and breakouts can mix plugs on their legs. Channels,
+racks and hybrid fiber, copper and power cables are text too, with one shared reader
+([post](blog/posts/2026-12-12-network-items-in-text.md), #315). Next: cross-connects and
+splice plans in the same language, and hybrid cables in catalogs and spec sheets.
 
 **Building capacity plans.** One file of building numbers that every discipline works from,
 each with its owner, status and source: loads, flows, modules and checks by phase, views per
@@ -128,6 +129,8 @@ storage, management and a NetBox build to come (#190, #194).
 
 **Outside plant data.** More MicroDuct and bundle makers (#24).
 
+**Reference sheets.** ICT topics on one page, drawn from the models and data with their sources, the same every time, for the docs, social posts and print, as a test bed for drawing ICT data rigorously ([guide](howto/reference-sheets.md), #328). First: RJ45 pinouts. Next: a connector field guide, PoE classes, MPO polarity and optical cable constructions.
+
 **Documentation.** Tutorials on MPO trunks, testing and acceptance, outside plant splicing, WDM
 channels, and pathways and conduit (#98 to #102); topic guides for each area (#118); and
 versioned documentation (#119).
@@ -154,6 +157,7 @@ proposed for each package:
 | `geometry` | Cable cross-sections with `geometry.packing` |
 | `copper` | Twisted pair and coax channels against their limits, tested and certified |
 | `power` | Power over Ethernet over the real cable: bundles, heating and NEC limits |
+| `refsheets` | Reference sheets: ICT topics on one page, drawn from the models, the same every time (#328) |
 | `cabling` | Polarity through a channel of MPO trunks and cassettes |
 | `pathways` | Sizing a duct bank and a microtrench, drawn |
 | `draw` | TRACE rack and interconnect sheets to a construction-document standard (#49) |

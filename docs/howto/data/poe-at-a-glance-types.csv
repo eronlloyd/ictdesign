@@ -1,0 +1,5 @@
+id,name,standard,min_v,max_v,pairs,max_class,port_max_w,max_current_a,channel_ohm,source
+type-1,Type 1,IEEE 802.3af (Clause 33),44,57,2,3,15.4,0.35,20,"Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Tables 3 and 15 and section 8.3; current per pair set from Wikipedia, Power over Ethernet, standard implementation table; needs validation (#82)"
+type-2,Type 2,IEEE 802.3at (Clause 33),50,57,2,4,30.0,0.6,12.5,"Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Tables 3 and 15, section 2.4; current per pair set from Wikipedia, Power over Ethernet, standard implementation table; needs validation (#82)"
+type-3,Type 3,IEEE 802.3bt (Clause 145),50,57,4,6,60.0,0.6,12.5,"Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Tables 2, 3 and 15, sections 2.4 and 8.2; current per pair set from Wikipedia, Power over Ethernet, standard implementation table; needs validation (#82)"
+type-4,Type 4,IEEE 802.3bt (Clause 145),52,57,4,8,90.0,0.96,12.5,"Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Tables 2, 3 and 15, section 2.4; current per pair set from Wikipedia, Power over Ethernet, standard implementation table; needs validation (#82)"
