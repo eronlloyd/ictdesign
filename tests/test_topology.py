@@ -2,8 +2,8 @@
 
 import pytest
 
-from ictdesigntools.network.clos import fabric_report, leaf_spine
-from ictdesigntools.network.topology import (
+from ictdesign.network.clos import fabric_report, leaf_spine
+from ictdesign.network.topology import (
     Device,
     NetLink,
     Topology,
@@ -13,8 +13,8 @@ from ictdesigntools.network.topology import (
     max_ratio,
     tier_rank,
 )
-from ictdesigntools.schematic.models import from_topology
-from ictdesigntools.schematic.telecom import Link, Switch
+from ictdesign.schematic.models import from_topology
+from ictdesign.schematic.telecom import Link, Switch
 
 
 def campus(redundant=False) -> Topology:

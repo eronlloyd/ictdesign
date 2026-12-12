@@ -4,12 +4,12 @@
 
 !!! warning "Provisional"
 
-    Some values in this file are still being checked against the published standard ([#78](https://github.com/eronlloyd/ictdesigntools/issues/78)). Use them for planning and check them against the standard before relying on them.
+    Some values in this file are still being checked against the published standard ([#78](https://github.com/eronlloyd/ictdesign/issues/78)). Use them for planning and check them against the standard before relying on them.
 
 ```text
 Optical fiber categories: the limits each ITU-T Recommendation (single-mode, and multimode
 G.651.1) or ISO/IEC 11801 / TIA category (multimode OM1 to OM5) sets. Read by
-ictdesigntools.optical.media.
+ictdesign.optical.media.
 
 Values are the Recommendation's maxima and minima for cabled fiber, not typical product
 values: a product datasheet is usually better, and a design may use it instead.

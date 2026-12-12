@@ -1,4 +1,4 @@
-# ictdesigntools
+# ictdesign
 
 Calculations and reference data for ICT design: pathways, cabling, optical links and networks.
 It is the engine behind the ICT Design Tools website, and it is meant to be used directly in scripts, notebooks and computational design
@@ -9,16 +9,19 @@ Now published on PyPI. Documentation, with a tutorial and the full API reference
 
 ## Install
 
-`pip install ictdesigntools`
+`pip install ictdesign`
+
+Until 0.5 the library was called `ictdesigntools`. That name still installs, and forwards to
+`ictdesign` with a warning; see [upgrading](https://docs.ictdesign.tools/intro/install/#upgrading-from-ictdesigntools).
 
 Python 3.14 or later. No runtime dependencies. Drawings can also be written as PDF, DXF or PNG with
-the optional extras: `pip install ictdesigntools[pdf,dxf,png]` (reportlab, ezdxf and Pillow).
+the optional extras: `pip install ictdesign[pdf,dxf,png]` (reportlab, ezdxf and Pillow).
 
 ## Use
 
 ```python
-from ictdesigntools.cabling.cables import CableLine
-from ictdesigntools.pathways import conduit
+from ictdesign.cabling.cables import CableLine
+from ictdesign.pathways import conduit
 
 cables = [CableLine.of("cat6a", 12), CableLine.custom(7.1, 3)]  # outside diameter in mm
 result = conduit.calculate("emt", 53, cables)  # metric designator 53 is trade size 2
@@ -27,7 +30,7 @@ print(f"{result.fill_pct:.1f}% of {result.limit_pct:.0f}% allowed")
 
 The library is metric-native: values are in mm, mm², m, kg/m and N, and every name carries
 its unit (`od_mm`, `weight_kg_per_m`). Conduit sizes are metric designators. Imperial values
-are a translation layer: `ictdesigntools.units` has the exact conversion factors, and tables
+are a translation layer: `ictdesign.units` has the exact conversion factors, and tables
 published in imperial units are converted when they load, with the published figures kept in
 the source.
 
@@ -91,8 +94,8 @@ the loss budget beneath](https://docs.ictdesign.tools/intro/images/channel.svg)
 `cabling.channels` with the `draw` module.*
 
 ```python
-from ictdesigntools.draw import Component, Drawing, Meta, Rect, Circle, Use, to_svg, translate
-from ictdesigntools.draw.dxf import to_dxf  # needs ictdesigntools[dxf]
+from ictdesign.draw import Component, Drawing, Meta, Rect, Circle, Use, to_svg, translate
+from ictdesign.draw.dxf import to_dxf  # needs ictdesign[dxf]
 
 jack = Component("jack", (Rect(0, 0, 10, 8, stroke="#000", rx=1.5), Circle(5, 4, 2, fill="#333")))
 panel = (

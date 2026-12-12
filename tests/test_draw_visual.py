@@ -11,7 +11,7 @@ golden, red only new) next to the test's temporary folder, and names them.
 When a change is meant to change how drawings look, regenerate the golden images and review
 them in the pull request::
 
-    ICTDESIGNTOOLS_UPDATE_GOLDEN=1 uv run pytest tests/test_draw_visual.py
+    ICTDESIGN_UPDATE_GOLDEN=1 uv run pytest tests/test_draw_visual.py
 """
 
 import io
@@ -22,7 +22,7 @@ from pathlib import Path
 import networkx as nx
 import pytest
 
-from ictdesigntools.draw import (
+from ictdesign.draw import (
     Arc,
     Circle,
     Component,
@@ -46,19 +46,19 @@ from ictdesigntools.draw import (
     scale,
     translate,
 )
-from ictdesigntools.draw import png as draw_png
-from ictdesigntools.draw.chart import Axis, BarChart, LineChart, Series
-from ictdesigntools.draw.diff import compare, raster_overlay
-from ictdesigntools.draw.graph import topology
-from ictdesigntools.draw.sheets import Project, Sheet, SheetSet, View
-from ictdesigntools.draw.store import Revision
+from ictdesign.draw import png as draw_png
+from ictdesign.draw.chart import Axis, BarChart, LineChart, Series
+from ictdesign.draw.diff import compare, raster_overlay
+from ictdesign.draw.graph import topology
+from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
+from ictdesign.draw.store import Revision
 
 pytest.importorskip("PIL")
 
 from PIL import Image, ImageChops
 
 GOLDEN = Path(__file__).parent / "visual"
-UPDATE = os.environ.get("ICTDESIGNTOOLS_UPDATE_GOLDEN") == "1"
+UPDATE = os.environ.get("ICTDESIGN_UPDATE_GOLDEN") == "1"
 WIDTH_PX = 480  # small, so the golden images stay a few kilobytes each
 LEVEL = 64  # a channel difference that counts as a changed pixel
 TOLERANCE = 0.002  # the share of changed pixels allowed: antialiasing, not drawing
@@ -233,7 +233,7 @@ def test_drawings_look_as_they_did(case, tmp_path):
         img.save(golden, optimize=True)
         pytest.skip(f"Wrote {golden.name}.")
     assert golden.exists(), (f"No golden image for {case!r}; make it with "
-                             "ICTDESIGNTOOLS_UPDATE_GOLDEN=1.")  # fmt: skip
+                             "ICTDESIGN_UPDATE_GOLDEN=1.")  # fmt: skip
     want = Image.open(golden).convert("RGB")
     if want.size != img.size:
         img.save(tmp_path / f"{case}.png")

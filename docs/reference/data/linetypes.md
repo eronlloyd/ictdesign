@@ -4,7 +4,7 @@
 
 ```text
 Line types for drawings, by their AutoCAD names (acad.lin and acadiso.lin), drawn to the
-proportions of ISO 128-2. Read by ictdesigntools.draw.
+proportions of ISO 128-2. Read by ictdesign.draw.
 
 pattern lists the lengths of one repeat in multiples of the line's width d: a positive number
 is drawn, a negative one is a gap. ISO 128-2 Table 4 gives dashes of 12 d, long dashes of about

@@ -15,7 +15,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TABLE = ROOT / "src" / "ictdesigntools" / "data" / "sor.toml"
+TABLE = ROOT / "src" / "ictdesign" / "data" / "sor.toml"
 OUT = ROOT / "tests" / "data" / "otdr" / "public"
 BASE = ("https://raw.githubusercontent.com/BaldrAI/OTDRFile/"
         "2509557362942beee2365f7e705b6a1cd41fa197/BaldrAI.OpenOTDR.OTDRFileTests/TestData/"

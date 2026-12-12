@@ -1,4 +1,4 @@
-"""The data hall of data_hall.py in height, with ictdesigntools.spaces.hall: overhead
+"""The data hall of data_hall.py in height, with ictdesign.spaces.hall: overhead
 pathways in tiers (fiber under copper) over each row and a busway over the hot aisle; lights
 and sprinkler heads as overhead keepouts; cold aisle containment; ICT pathway coordination
 zones, those over the entrance room and the MDA taken from the spaces themselves; and the
@@ -8,15 +8,15 @@ height checks. A copy of the hall has a mistake for each height check.
 
 writes hall-plan.svg (the plan with its zones and section lines), row-b-front.svg,
 row-b-rear.svg, section-a.svg, section-b.svg, hall-checks.svg (the plan with the mistakes),
-section-checks.svg, hall-checks.txt and, with ictdesigntools[pdf], hall-views.pdf at 1:50.
+section-checks.svg, hall-checks.txt and, with ictdesign[pdf], hall-views.pdf at 1:50.
 """
 
 import sys
 from pathlib import Path
 
-from ictdesigntools.draw import Drawing, svg_file
-from ictdesigntools.spaces.floor import Keepout, Layout, Pathway, floor_plan, rect
-from ictdesigntools.spaces.hall import (
+from ictdesign.draw import Drawing, svg_file
+from ictdesign.spaces.floor import Keepout, Layout, Pathway, floor_plan, rect
+from ictdesign.spaces.hall import (
     Containment,
     CoordinationZone,
     ElevationMark,
@@ -123,7 +123,7 @@ def main(out: Path) -> None:
     for name, d in found.items():
         (out / name).write_bytes(svg_file(d))
     try:
-        from ictdesigntools.draw.pdf import pdf_pages
+        from ictdesign.draw.pdf import pdf_pages
     except ImportError:
         return
     pages = [data_hall._scaled(d, 50) for d in found.values()]

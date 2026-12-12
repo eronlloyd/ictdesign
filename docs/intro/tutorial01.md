@@ -24,7 +24,7 @@ The library comes with generic cable assemblies. A 3 m LC duplex OS2 patch cord 
 both equipment cords:
 
 ```pycon
->>> from ictdesigntools.cabling.assemblies import assembly
+>>> from ictdesign.cabling.assemblies import assembly
 >>> cord = assembly("lc-lc-duplex-os2-3m")
 >>> cord.name, cord.type, cord.end_label("A")
 ('LC-LC duplex OS2, 3 m', 'smf-os2', '2 × LC/UPC')
@@ -47,7 +47,7 @@ end, the cords and link, and the LC adapters in each patch panel. Each panel is 
 TIA-606 identifier:
 
 ```pycon
->>> from ictdesigntools.cabling.channels import Channel, Equipment, Part
+>>> from ictdesign.cabling.channels import Channel, Equipment, Part
 >>> channel = Channel(
 ...     (
 ...         Equipment("Switch A", "lc", ports=2),
@@ -96,7 +96,7 @@ The transceivers set how much loss the link can have. A 10GBASE-LR module launch
 own module's). `calculate_power()` works out the budget against our channel's loss:
 
 ```pycon
->>> from ictdesigntools.optical.budget import PowerInput, calculate_power
+>>> from ictdesign.optical.budget import PowerInput, calculate_power
 >>> budget = calculate_power(PowerInput.from_preset("10gbase-lr", attenuation_max_db=round(loss, 2)))
 >>> round(budget.max_attenuation_db, 2), round(budget.min_attenuation_db, 2)
 (6.2, 0.0)
@@ -144,7 +144,7 @@ When the link is installed it will be tested. The Tier 1 loss limit for a one-co
 adds the two test connections at the ends to the channel's loss:
 
 ```pycon
->>> from ictdesigntools.optical.testing import loss_limit
+>>> from ictdesign.optical.testing import loss_limit
 >>> limit = loss_limit(channel, 1310)
 >>> round(limit.limit_db, 2)
 4.21
@@ -157,8 +157,8 @@ A measured loss above 4.21 dB at 1310 nm means something was installed badly.
 `channel_drawing()` draws the channel from the side, with the loss budget under it:
 
 ```pycon
->>> from ictdesigntools.cabling.channels import channel_drawing
->>> from ictdesigntools.draw import svg_file
+>>> from ictdesign.cabling.channels import channel_drawing
+>>> from ictdesign.draw import svg_file
 >>> svg = svg_file(channel_drawing(channel, wavelength_nm=1310))
 ```
 

@@ -25,7 +25,7 @@ the finished release.
 
     Every code block in this post runs as a test each time the documentation is built, so the
     output you see is what the library returns today. Install the release with
-    `pip install ictdesigntools==0.4.0`.
+    `pip install ictdesign==0.4.0`.
 
 ## Objectives
 
@@ -67,7 +67,7 @@ A channel built to a TIA-568.3 method describes itself in one line, and a mismat
 problem rather than a surprise on site:
 
 ```pycon
->>> from ictdesigntools.cabling.polarity import method
+>>> from ictdesign.cabling.polarity import method
 >>> ch = method("U1", polish="apc")
 >>> ch.descriptor()
 'U1 / Type-B / KU-KD / M-M / APC'
@@ -84,8 +84,8 @@ ANSI/TIA-568.3:
 
 ```pycon
 >>> from dataclasses import replace
->>> from ictdesigntools.cabling.assemblies import assembly
->>> from ictdesigntools.cabling.channels import Channel, Equipment, Part
+>>> from ictdesign.cabling.assemblies import assembly
+>>> from ictdesign.cabling.channels import Channel, Equipment, Part
 >>> cord = assembly("lc-lc-duplex-os2-3m")
 >>> link = replace(cord, name="Permanent link, OS2, 1.2 km", length=1200)
 >>> channel = Channel(
@@ -122,9 +122,9 @@ Racks, device types, assemblies, cables, splice plans and topologies save as JSO
 shipped in the package. A cable gives the payload NetBox's API takes:
 
 ```pycon
->>> from ictdesigntools.cabling.assemblies import assembly
->>> from ictdesigntools.cabling.connections import Cable, Termination
->>> from ictdesigntools.spaces.racks import Device, Rack, device_type, rack_type
+>>> from ictdesign.cabling.assemblies import assembly
+>>> from ictdesign.cabling.connections import Cable, Termination
+>>> from ictdesign.spaces.racks import Device, Rack, device_type, rack_type
 >>> rack = Rack(
 ...     rack_type("generic-cabinet-42u-600x1070"),
 ...     [Device(device_type("patch-panel-24-1u"), 42, name="PP-A")],
@@ -132,7 +132,7 @@ shipped in the package. A cable gives the payload NetBox's API takes:
 ... )
 >>> data = rack.to_dict()
 >>> data["format"], data["schema"], Rack.from_dict(data) == rack
-('ictdesigntools.rack', 1, True)
+('ictdesign.rack', 1, True)
 >>> trunk = Cable(
 ...     (Termination("PP-A", "rear", "MPO 1"),),
 ...     (Termination("PP-B", "rear", "MPO 1"),),
@@ -151,7 +151,7 @@ from it (the record is [`row-a.trace.json`](../files/row-a.trace.json), from the
 [TRACE post](2026-12-10-trace.md)):
 
 ```pycon
->>> from ictdesigntools.cabling import trace
+>>> from ictdesign.cabling import trace
 >>> doc = trace.load("row-a.trace.json")
 >>> doc.problems()
 []
@@ -170,8 +170,8 @@ gutter beside each rack and a bus over the row, within their turn budget, and th
 itself (the [how-to guide](../../howto/rack-sheet.md) shows every option):
 
 ```pycon
->>> from ictdesigntools.cabling import trace
->>> from ictdesigntools.cabling.racksheet import rack_sheet
+>>> from ictdesign.cabling import trace
+>>> from ictdesign.cabling.racksheet import rack_sheet
 >>> doc = trace.load("row-a.trace.json")
 >>> sheet = rack_sheet(doc, ["AD02", "AD03"], scale="1:10")
 >>> sheet.drawing.desc
@@ -205,6 +205,6 @@ The tutorial's channel, drawn with its loss budget at 1310 nm:
 ## What's next
 
 After 0.4, the next steps are validating every value against the standard it cites, making
-the API consistent before 1.0, IFC export in [0.5](https://github.com/eronlloyd/ictdesigntools/milestone/3),
-and 3D topologies in [0.6](https://github.com/eronlloyd/ictdesigntools/milestone/2). OTDR
+the API consistent before 1.0, IFC export in [0.5](https://github.com/eronlloyd/ictdesign/milestone/3),
+and 3D topologies in [0.6](https://github.com/eronlloyd/ictdesign/milestone/2). OTDR
 trace files are coming in a later release. See the [roadmap](../../roadmap.md).

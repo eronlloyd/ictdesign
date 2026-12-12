@@ -3,7 +3,7 @@
 # `connectors.toml`
 
 ```text
-Connector footprints for drawing ports. Read by ictdesigntools.cabling.connectors.
+Connector footprints for drawing ports. Read by ictdesign.cabling.connectors.
 
 A port here is a NetBox port: one connector. One row per connector type as it is mounted in a
 panel: the cutout of one adapter (or jack), width_mm across the panel and height_mm up it

@@ -1,8 +1,8 @@
 import json
 
-from ictdesigntools.spaces.floor import Floor, Grid, Layout, RackGroup, RackRole, Space, rect
-from ictdesigntools.spaces.netbox import from_netbox, slugify, to_netbox
-from ictdesigntools.spaces.racks import Device, Rack, device_type, rack_type
+from ictdesign.spaces.floor import Floor, Grid, Layout, RackGroup, RackRole, Space, rect
+from ictdesign.spaces.netbox import from_netbox, slugify, to_netbox
+from ictdesign.spaces.racks import Device, Rack, device_type, rack_type
 
 CAB = "generic-cabinet-42u-600x1070"
 
@@ -70,8 +70,8 @@ def test_racks_without_a_place_are_left_out():
 
 
 def test_round_trip_keeps_kinds_heights_names_and_types():
-    from ictdesigntools.spaces.clearances import clearance
-    from ictdesigntools.spaces.racks import RackType
+    from ictdesign.spaces.clearances import clearance
+    from ictdesign.spaces.racks import RackType
 
     fl = Floor("Room", rect(0, 0, 6000, 6000))  # no tile grid: racks named by their model
     er = Space("entrance-room", "ER", rect(0, 0, 3000, 3000), floor_mm=-300, min_area_m2=3)

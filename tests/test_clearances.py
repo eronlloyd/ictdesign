@@ -1,6 +1,6 @@
 import pytest
 
-from ictdesigntools.spaces.clearances import (
+from ictdesign.spaces.clearances import (
     Clearance,
     clearance,
     clearances,

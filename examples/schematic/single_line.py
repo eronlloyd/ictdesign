@@ -1,4 +1,4 @@
-"""Single line diagrams drawn with ``ictdesigntools.schematic``: power to a telecom room's
+"""Single line diagrams drawn with ``ictdesign.schematic``: power to a telecom room's
 cabinets, a backbone from the carriers to the telecom rooms, and one circuit's path from the
 entrance room to a switch port.
 
@@ -6,7 +6,7 @@ entrance room to a switch port.
 
 Writes ``power-single-line.svg``, ``backbone-single-line.svg`` and ``entrance-to-rack.svg``,
 and a PDF and DXF of each
-when ``ictdesigntools[pdf]`` and ``ictdesigntools[dxf]`` are installed. The telecom diagrams
+when ``ictdesign[pdf]`` and ``ictdesign[dxf]`` are installed. The telecom diagrams
 use the symbols of ``schematic.telecom`` and the power single line those of
 ``schematic.power``.
 """
@@ -14,8 +14,8 @@ use the symbols of ``schematic.telecom`` and the power single line those of
 import sys
 from pathlib import Path
 
-from ictdesigntools.draw import Drawing
-from ictdesigntools.schematic import (
+from ictdesign.draw import Drawing
+from ictdesign.schematic import (
     UPS,
     Breaker,
     Cabinet,

@@ -1,8 +1,8 @@
 import pytest
 
-from ictdesigntools.copper import testing as ct
-from ictdesigntools.copper.testing import CertificationError, Reading, certify, wire_map
-from ictdesigntools.copper.transmission import limits
+from ictdesign.copper import testing as ct
+from ictdesign.copper.testing import CertificationError, Reading, certify, wire_map
+from ictdesign.copper.transmission import limits
 
 
 def test_accuracy_levels_follow_category_then_iso_class():

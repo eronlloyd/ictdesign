@@ -42,3 +42,15 @@ jobs:
       - uses: astral-sh/setup-uv@v7
       - run: uv build
       - run: uvx twine check dist/*
+  compat:
+    # ictdesigntools, the old name (compat/): its imports must still reach this ictdesign.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - run: uv build --out-dir ictdesign-dist
+      - run: |
+          uv run --isolated --no-project --with ictdesign-dist/*.whl --with ./compat \
+            --with pytest pytest -q compat/tests
+      - run: uv build --out-dir dist compat
+      - run: uvx twine check --strict dist/*

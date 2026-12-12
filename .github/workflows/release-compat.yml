@@ -1,0 +1,51 @@
+# Publishes ictdesigntools, the library's name before 0.5, to PyPI from compat/: a package that
+# installs ictdesign and forwards the old imports to it. Trusted publishing (OIDC) as in
+# release.yml: runs only on a compat-v* tag (compat-v0.5.0, ...), and the publish job waits for a
+# maintainer's approval in the protected "pypi" environment.
+name: Release ictdesigntools (compat)
+on:
+  push:
+    tags: ["compat-v*"]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+      - name: Check the tag matches the package version
+        working-directory: compat
+        run: |
+          version=$(uv version --short)
+          test "compat-v$version" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME != compat-v$version"; exit 1; }
+      - run: uv build --out-dir ictdesign-dist
+      - name: Test the alias against the ictdesign built from the same commit
+        run: |
+          uv run --isolated --no-project --with ictdesign-dist/*.whl --with ./compat \
+            --with pytest pytest -q compat/tests
+      - run: uv build --out-dir dist compat
+      - run: uvx twine check --strict dist/*
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/ictdesigntools/
+    permissions:
+      id-token: write  # trusted publishing; nothing else
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        # attestations (PEP 740) are on by default

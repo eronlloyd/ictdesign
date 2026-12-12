@@ -2,7 +2,7 @@
 
 import pytest
 
-from ictdesigntools.network.rail import (
+from ictdesign.network.rail import (
     by_su,
     fabric_counts,
     rail_optimized,
@@ -10,7 +10,7 @@ from ictdesigntools.network.rail import (
     superpod,
     superpods,
 )
-from ictdesigntools.network.topology import (
+from ictdesign.network.topology import (
     Device,
     FiberRun,
     NetLink,
@@ -20,8 +20,8 @@ from ictdesigntools.network.topology import (
     group,
     optic,
 )
-from ictdesigntools.schematic.models import from_fiber_runs, from_topology
-from ictdesigntools.schematic.telecom import Switch
+from ictdesign.schematic.models import from_fiber_runs, from_topology
+from ictdesign.schematic.telecom import Switch
 
 
 def b200(nodes, **kw):

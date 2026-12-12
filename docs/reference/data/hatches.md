@@ -4,7 +4,7 @@
 
 ```text
 Hatch patterns for closed shapes, by their AutoCAD names, drawn in every output. Read by
-ictdesigntools.draw (draw.Hatch).
+ictdesign.draw (draw.Hatch).
 
 Each pattern is a list of line families in the form a DXF HATCH stores them, for the metric
 (ISO) definitions: angle in degrees counter-clockwise with y up, base = [x, y] the point a line

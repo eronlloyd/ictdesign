@@ -16,8 +16,8 @@ switch, a storage server, a patch panel in each rack and an MPO trunk between th
 ## Draw the sheet
 
 ```pycon
->>> from ictdesigntools.cabling import trace
->>> from ictdesigntools.cabling.racksheet import rack_sheet, turns
+>>> from ictdesign.cabling import trace
+>>> from ictdesign.cabling.racksheet import rack_sheet, turns
 >>> doc = trace.load("row-a.trace.json")
 >>> sheet = rack_sheet(doc, ["AD02", "AD03"], scale="1:10")
 >>> sheet.drawing.desc
@@ -86,9 +86,9 @@ sheet's scale:
 ```python
 from pathlib import Path
 
-from ictdesigntools.cabling import trace
-from ictdesigntools.cabling.racksheet import rack_sheet
-from ictdesigntools.draw.sheets import Project, Sheet, SheetSet, View
+from ictdesign.cabling import trace
+from ictdesign.cabling.racksheet import rack_sheet
+from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
 
 doc = trace.load("row-a.trace.json")
 sheet = rack_sheet(doc, ["AD02", "AD03"], scale="1:10")
@@ -108,5 +108,5 @@ Path("row-a-rack-sheet.pdf").write_bytes(rack_set.pdf())
 Path("row-a-schedule.csv").write_text(sheet.schedule_csv())
 ```
 
-The PDF needs `ictdesigntools[pdf]`. For DXF, draw the sheet with `crossings="break"` and write
+The PDF needs `ictdesign[pdf]`. For DXF, draw the sheet with `crossings="break"` and write
 it with [`draw.dxf`](../reference/draw/dxf.md).

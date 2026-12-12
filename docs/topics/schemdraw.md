@@ -10,10 +10,10 @@ ideas, and [Draw a single line diagram](../howto/schematics.md) works through an
 
 Both open a drawing and add elements to it, each starting where the last ended:
 
-=== "ictdesigntools"
+=== "ictdesign"
 
     ```python
-    from ictdesigntools.schematic import Arrow, Box, Schematic
+    from ictdesign.schematic import Arrow, Box, Schematic
 
     with Schematic("Uplink") as d:
         d += Box("SW-2-01")
@@ -36,7 +36,7 @@ Both open a drawing and add elements to it, each starting where the last ended:
 
 These work the same way in both:
 
-| | ictdesigntools and schemdraw |
+| | ictdesign and schemdraw |
 | --- | --- |
 | Direction | `right()`, `left()`, `up()`, `down()`, `theta(degrees)`; the next element keeps it |
 | Where it starts | `at(point)`, `anchor(name)` |
@@ -50,7 +50,7 @@ These work the same way in both:
 
 ## The differences
 
-| | ictdesigntools | schemdraw |
+| | ictdesign | schemdraw |
 | --- | --- | --- |
 | Adding elements | `d += element` or `d.add(element)` | `d += element`, `d.add(element)`, or just creating it inside `with` |
 | Units | millimeters on the sheet, y down | drawing units, y up |
@@ -72,11 +72,11 @@ The two subclass alike, but where a schemdraw element appends segments in `__ini
 element here returns its shapes, which are the [drawing engine's](../reference/draw/shapes.md)
 own, from a method:
 
-=== "ictdesigntools"
+=== "ictdesign"
 
     ```python
-    from ictdesigntools.draw import Circle
-    from ictdesigntools.schematic import Element2Term
+    from ictdesign.draw import Circle
+    from ictdesign.schematic import Element2Term
 
 
     class Meter(Element2Term):

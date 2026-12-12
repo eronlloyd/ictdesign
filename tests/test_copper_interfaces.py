@@ -1,13 +1,13 @@
 import pytest
 
-from ictdesigntools.copper.interfaces import (
+from ictdesign.copper.interfaces import (
     InterfaceError,
     assess,
     interface,
     interfaces,
     sdi_reach_m,
 )
-from ictdesigntools.copper.transmission import Span
+from ictdesign.copper.transmission import Span
 
 
 def test_families_and_names():

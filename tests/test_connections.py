@@ -2,9 +2,9 @@ from dataclasses import replace
 
 import pytest
 
-from ictdesigntools.cabling.assemblies import assembly
-from ictdesigntools.cabling.connections import Cable, Plant, Termination
-from ictdesigntools.spaces.racks import (
+from ictdesign.cabling.assemblies import assembly
+from ictdesign.cabling.connections import Cable, Plant, Termination
+from ictdesign.spaces.racks import (
     Device,
     DeviceType,
     PortTemplate,

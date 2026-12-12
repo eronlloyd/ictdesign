@@ -11,9 +11,9 @@ passes), ``pull-tension.svg`` (0.2: tension along a duct run, pulled each way),
 import sys
 from pathlib import Path
 
-from ictdesigntools.cabling.assemblies import assembly, assembly_drawing
-from ictdesigntools.cabling.cables import CableLine
-from ictdesigntools.draw import (
+from ictdesign.cabling.assemblies import assembly, assembly_drawing
+from ictdesign.cabling.cables import CableLine
+from ictdesign.draw import (
     Circle,
     Component,
     Dim,
@@ -27,8 +27,8 @@ from ictdesigntools.draw import (
     svg_file,
     translate,
 )
-from ictdesigntools.geometry.packing import CircleContainer, pack
-from ictdesigntools.pathways import conduit, pull
+from ictdesign.geometry.packing import CircleContainer, pack
+from ictdesign.pathways import conduit, pull
 
 INK, MUTED, GRID = "#1f2933", "#616e7c", "#d9dee3"
 BLUE, ORANGE, YELLOW = "#2f6fb0", "#d9822b", "#e3b505"

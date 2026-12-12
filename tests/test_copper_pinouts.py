@@ -1,13 +1,13 @@
 import pytest
 
-from ictdesigntools.copper.pinouts import (
+from ictdesign.copper.pinouts import (
     PinoutError,
     crossover,
     pinout,
     pinout_drawing,
     schemes,
 )
-from ictdesigntools.draw import Text, to_svg
+from ictdesign.draw import Text, to_svg
 
 
 def test_schemes_put_every_pair_on_its_pins():

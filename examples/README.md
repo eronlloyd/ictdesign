@@ -17,4 +17,4 @@ as a starting point for your own work.
 | `blog/trace.py` | The path trace of one channel through two patch panels and an MPO trunk, drawn from the sample TRACE record `docs/blog/files/row-a.trace.toml` | [Introducing TRACE](https://docs.ictdesign.tools/blog/2026/12/10/trace/) |
 | `capacity/plan.py` | A building's capacity plan from `capacity/dc1-rev-a.toml` and `dc1-rev-b.toml`: each discipline's figures with the parameters behind them, the problems found, open assumptions by owner and the changes between revisions, as Markdown | [Capacity plan](https://docs.ictdesign.tools/howto/capacity-plan/) |
 
-PDF output needs `pip install ictdesigntools[pdf]` and DXF output `ictdesigntools[dxf]`; the scripts skip them without.
+PDF output needs `pip install ictdesign[pdf]` and DXF output `ictdesign[dxf]`; the scripts skip them without.

@@ -1,5 +1,5 @@
 """Single line diagrams drawn straight from the library's models with
-``ictdesigntools.schematic.models``: a rack's power, a PoE switch's budget and a fiber channel.
+``ictdesign.schematic.models``: a rack's power, a PoE switch's budget and a fiber channel.
 
     python examples/schematic/from_models.py [out_dir]
 
@@ -12,12 +12,12 @@ import sys
 from dataclasses import replace
 from pathlib import Path
 
-from ictdesigntools.cabling.assemblies import assembly
-from ictdesigntools.cabling.channels import Channel, Equipment, Part
-from ictdesigntools.copper.poe import Port, Switch, budget
-from ictdesigntools.draw import Drawing, svg_file
-from ictdesigntools.schematic.models import from_channel, from_poe, from_rack_power
-from ictdesigntools.spaces.racks import Device, Rack, device_type, rack_type
+from ictdesign.cabling.assemblies import assembly
+from ictdesign.cabling.channels import Channel, Equipment, Part
+from ictdesign.copper.poe import Port, Switch, budget
+from ictdesign.draw import Drawing, svg_file
+from ictdesign.schematic.models import from_channel, from_poe, from_rack_power
+from ictdesign.spaces.racks import Device, Rack, device_type, rack_type
 
 
 def rack() -> Rack:

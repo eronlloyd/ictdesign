@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from ictdesigntools.spaces.capacity import (
+from ictdesign.spaces.capacity import (
     CFM_PER_M3_S,
     DISCIPLINES,
     Basis,

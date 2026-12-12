@@ -1,12 +1,15 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://docs.ictdesign.tools/schemas/rack-1.schema.json",
-  "title": "ictdesigntools rack, schema 1",
+  "title": "ictdesign rack, schema 1",
   "description": "A rack of a ``RackType`` with its devices, a name and an optional power budget.",
   "type": "object",
   "properties": {
     "format": {
-      "const": "ictdesigntools.rack"
+      "enum": [
+        "ictdesign.rack",
+        "ictdesigntools.rack"
+      ]
     },
     "schema": {
       "const": 1

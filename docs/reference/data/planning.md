@@ -4,7 +4,7 @@
 
 ```text
 Reference data and planning defaults for sizing a data hall from a compute requirement.
-Read by ictdesigntools.planning.
+Read by ictdesign.planning.
 
 [[availability_class]]: the BICSI 002 availability classes, F0 to F4, and what each asks of
 the systems that serve the critical load: whether there is a UPS and a standby generator,

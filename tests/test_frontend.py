@@ -2,7 +2,7 @@
 
 import pytest
 
-from ictdesigntools.network.frontend import (
+from ictdesign.network.frontend import (
     ethernet_counts,
     ethernet_fabric,
     out_of_band,
@@ -10,8 +10,8 @@ from ictdesigntools.network.frontend import (
     superpod_ethernet,
     superpod_oob,
 )
-from ictdesigntools.network.rail import fabric_counts, superpod
-from ictdesigntools.network.topology import check
+from ictdesign.network.rail import fabric_counts, superpod
+from ictdesign.network.topology import check
 
 # DGX GB300 and Vera Rubin NVL72, Table 4: SUs, spines, compute leaves, storage leaves;
 # two management leaves and two OOB spines at every size.

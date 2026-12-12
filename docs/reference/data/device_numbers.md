@@ -4,7 +4,7 @@
 
 ```text
 Device function numbers for power single lines: the numbers of IEEE C37.2 that a data
-center's single line commonly shows. Read by ictdesigntools.schematic.power.
+center's single line commonly shows. Read by ictdesign.schematic.power.
 
 [[device]]: the function number (slug and number) and its name. A drawing writes several functions of one
 device with a slash (50/51) and adds letter suffixes for where it applies (51G, ground;

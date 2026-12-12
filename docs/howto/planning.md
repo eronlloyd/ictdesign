@@ -6,9 +6,9 @@ whether it works. Every change means doing both again. This recipe states the re
 the design rules once, as building blocks in code, with
 [`planning`](../reference/planning/index.md), and composes them into a
 [capacity plan](capacity-plan.md) that every discipline reads from. The whole script is
-[`examples/planning/size_hall.py`](https://github.com/eronlloyd/ictdesigntools/blob/main/examples/planning/size_hall.py).
+[`examples/planning/size_hall.py`](https://github.com/eronlloyd/ictdesign/blob/main/examples/planning/size_hall.py).
 The roadmap for the planning tool is
-[#197](https://github.com/eronlloyd/ictdesigntools/issues/197).
+[#197](https://github.com/eronlloyd/ictdesign/issues/197).
 
 ## State the requirement
 
@@ -18,7 +18,7 @@ scalable units), a BICSI 002 availability class, the phases it is built in, and 
 limits. The classes come from [`planning.toml`](../reference/data/planning.md):
 
 ```pycon
->>> from ictdesigntools.planning import Hall, Power, Requirement, availability_class, compose
+>>> from ictdesign.planning import Hall, Power, Requirement, availability_class, compose
 >>> c = availability_class("F3")
 >>> c.name, c.ups_redundancy, c.cooling_redundancy, c.paths, c.fuel_hours
 ('Class F3: concurrently maintainable', 'N+1', 'N+1', 2, 72)
@@ -29,7 +29,7 @@ False
 
 Every class is marked unverified: the rows follow a restatement of the standard's class
 tables, and wait to be checked against ANSI/BICSI 002 itself
-([#198](https://github.com/eronlloyd/ictdesigntools/issues/198)).
+([#198](https://github.com/eronlloyd/ictdesign/issues/198)).
 
 ## Compose a plan
 
@@ -39,7 +39,7 @@ ordinary [`CapacityPlan`](../reference/spaces/capacity.md), so its report and ch
 on a plan written by hand:
 
 ```pycon
->>> from ictdesigntools.spaces.capacity import register, report, view
+>>> from ictdesign.spaces.capacity import register, report, view
 >>> need = Requirement(
 ...     "DC-2 study", system="dgx-gb200", gpus=4608, availability="F3", utility_kw=20000, phases=2
 ... )
@@ -136,7 +136,7 @@ make smaller: the floor's area, UPS modules, power provided but not used (strand
 more in `OBJECTIVES`:
 
 ```pycon
->>> from ictdesigntools.planning import pareto, rank, search, sweep
+>>> from ictdesign.planning import pareto, rank, search, sweep
 >>> options = sweep(need, {"availability": ["F2", "F3", "F4"], "Power.block_kw": [1250, 2500]})
 >>> for o in options:
 ...     s = o.scores
@@ -201,7 +201,7 @@ layout drawn by hand:
   two paths are kept apart.
 
 ```pycon
->>> from ictdesigntools.planning import fit_layout
+>>> from ictdesign.planning import fit_layout
 >>> fit = fit_layout(plan)
 >>> len(fit.layout.racks), round(fit.floor_m2), fit.passes
 (129, 2291, True)
@@ -248,7 +248,7 @@ and the capacity stack. `review_set` returns them by file name, and `review_pdf`
 the pages of one PDF:
 
 ```pycon
->>> from ictdesigntools.planning import review_set
+>>> from ictdesign.planning import review_set
 >>> sorted(review_set(plan, fit))
 ['capacity-stack.svg', 'cooling.svg', 'elevation.svg', 'network.svg', 'plan.svg', 'power-single-line.svg', 'section.svg']
 
@@ -271,7 +271,7 @@ off, and `n_minus_1` fails each node in turn and checks the UPS capacity still c
 against the load:
 
 ```pycon
->>> from ictdesigntools.planning import n_minus_1, power_graph, single_points_of_failure
+>>> from ictdesign.planning import n_minus_1, power_graph, single_points_of_failure
 >>> g = power_graph(plan)
 >>> single_points_of_failure(g, ["utility", "gen:A", "gen:B"], ["space:DH-1"])
 []
@@ -289,7 +289,7 @@ Every space has two paths, but the report counts one N+1 set of UPS modules for 
 load, and the graph splits that set over the paths, so a whole path out leaves too little UPS.
 The F3 row reads "two distribution paths, each N+1": if that means each path carries the
 load alone, the plan needs an N+1 set on each path, or 2N as F4 has. Which reading holds waits
-on the standard itself ([#198](https://github.com/eronlloyd/ictdesigntools/issues/198)), and
+on the standard itself ([#198](https://github.com/eronlloyd/ictdesign/issues/198)), and
 the graph is how the question shows up.
 
 `cooling_graph`, `network_graph` and `space_graph` (the rooms, rows and racks of the test fit,
@@ -333,7 +333,7 @@ fit = true
 checks the chosen option for N−1:
 
 ```pycon
->>> from ictdesigntools.planning import case
+>>> from ictdesign.planning import case
 >>> study = case.run(case.load("dc2.case.toml"))
 >>> len(study.options), [o.label() for o in study.front]
 (12, ['availability=F3, Power.block_kw=1250, Hall.racks_per_row=16'])
@@ -357,5 +357,5 @@ option is feasible, so a case can run in CI each time its file changes.
 ## What's next
 
 The availability classes wait to be checked against ANSI/BICSI 002 itself
-([#198](https://github.com/eronlloyd/ictdesigntools/issues/198)), and with them the
+([#198](https://github.com/eronlloyd/ictdesign/issues/198)), and with them the
 redundancy each path carries.

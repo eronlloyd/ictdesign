@@ -59,7 +59,7 @@ carry on to the next closure in F2. Fiber 13 feeds a 1×8 splitter, and the spli
 outputs serve the distribution cable D1:
 
 ```pycon
->>> from ictdesigntools.cabling.splices import FiberCable, SplicePlan, Splitter
+>>> from ictdesign.cabling.splices import FiberCable, SplicePlan, Splitter
 >>> f1, d1 = FiberCable("F1", 24), FiberCable("D1", 12)
 >>> f2, sp1 = FiberCable("F2", 24), Splitter("SP1", 8)
 >>> sc12 = SplicePlan([f1, d1], [f2, sp1], name="SC-12 splice closure")
@@ -73,7 +73,7 @@ tray unless the plan says otherwise. A fiber knows its buffer tube and colors fr
 TIA-598 code:
 
 ```pycon
->>> from ictdesigntools.cabling.splices import strand
+>>> from ictdesign.cabling.splices import strand
 >>> s = strand(f1, 13)
 >>> s.tube, s.tube_color, s.color
 (2, 'Orange', 'Blue')
@@ -86,7 +86,7 @@ doesn't have, a tray over capacity, a splice on the wrong side. This plan is cle
 `schedule()` lists its 21 splices, one row each, ready for a table or a CSV file:
 
 ```pycon
->>> from ictdesigntools.cabling.splices import check, schedule
+>>> from ictdesign.cabling.splices import check, schedule
 >>> check(sc12)
 []
 >>> for row in schedule(sc12)[11:14]:
@@ -114,7 +114,7 @@ says so:
 and splice paths all come from the plan.
 
 ```pycon
->>> from ictdesigntools.cabling.splices import splice_diagram
+>>> from ictdesign.cabling.splices import splice_diagram
 >>> sheet = splice_diagram(sc12)
 >>> sheet.title, sheet.units
 ('SC-12 splice closure', 'mm')
@@ -143,7 +143,7 @@ from the top left, where the central unit goes first. Here SC-12, nearer the cen
 comes before SC-13 downstream on F2:
 
 ```pycon
->>> from ictdesigntools.cabling.splices import bedsheet
+>>> from ictdesign.cabling.splices import bedsheet
 >>> d2, d3 = FiberCable("D2", 12), FiberCable("D3", 12)
 >>> sc13 = SplicePlan([f2], [d2, d3], name="SC-13 splice closure")
 >>> sc13.join(f2, 1, d2, 1, count=6)
@@ -155,12 +155,12 @@ comes before SC-13 downstream on F2:
 
 ![A bedsheet with the sheets for closures SC-12 and SC-13 side by side on Letter pages, under one title](../images/splice-bedsheet.svg)
 
-The same drawing goes to PDF with the `pdf` extra (`pip install ictdesigntools[pdf]`).
+The same drawing goes to PDF with the `pdf` extra (`pip install ictdesign[pdf]`).
 `pdf_pages()` prints each drawing at 1:1 on a page of its own size, so each sheet keeps its
 Letter-size page, as vector graphics that stay sharp at any zoom:
 
 ```pycon
->>> from ictdesigntools.draw.pdf import pdf_pages
+>>> from ictdesign.draw.pdf import pdf_pages
 >>> pdf = pdf_pages([network], title="Feeder F1: splice diagrams")
 >>> pdf[:8]
 b'%PDF-1.4'
@@ -168,7 +168,7 @@ b'%PDF-1.4'
 
 Download the result: [splice-diagrams.pdf](../files/splice-diagrams.pdf). The sheets and the PDF
 in this post are drawn by
-[`examples/blog/splice_diagrams.py`](https://github.com/eronlloyd/ictdesigntools/blob/main/examples/blog/splice_diagrams.py),
+[`examples/blog/splice_diagrams.py`](https://github.com/eronlloyd/ictdesign/blob/main/examples/blog/splice_diagrams.py),
 from the same plans as the sessions above.
 
 ## Learn more

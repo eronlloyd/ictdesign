@@ -1,11 +1,11 @@
 # A capacity plan for an example AI data center building, revision A: one set of numbers for
-# every discipline. Read with ictdesigntools.spaces.capacity (see plan.py beside it).
+# every discipline. Read with ictdesign.spaces.capacity (see plan.py beside it).
 #
 # Each number is a parameter: a bare value is "assumed" and owned by the field's default
 # discipline; a table gives its owner, status (assumed, proposed, confirmed) and source.
 # The building, its documents and their numbers are examples, not a real project.
 
-schema = "ictdesigntools.capacity/1"
+schema = "ictdesign.capacity/1"
 name = "DC-1"
 revision = "A"
 

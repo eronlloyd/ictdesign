@@ -4,10 +4,10 @@
 
 !!! warning "Provisional"
 
-    Some values in this file are still being checked against the published standard ([#82](https://github.com/eronlloyd/ictdesigntools/issues/82), [#136](https://github.com/eronlloyd/ictdesigntools/issues/136)). Use them for planning and check them against the standard before relying on them.
+    Some values in this file are still being checked against the published standard ([#82](https://github.com/eronlloyd/ictdesign/issues/82), [#136](https://github.com/eronlloyd/ictdesign/issues/136)). Use them for planning and check them against the standard before relying on them.
 
 ```text
-Copper interfaces and what each needs from its link. Read by ictdesigntools.copper.interfaces.
+Copper interfaces and what each needs from its link. Read by ictdesign.copper.interfaces.
 
 family is "base-t" (Ethernet over twisted pair), "docsis" (cable modems) or "sdi" (serial
 digital video over coax).

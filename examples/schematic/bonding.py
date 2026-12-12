@@ -3,7 +3,7 @@ riser.
 
     python examples/schematic/bonding.py [out_dir]
 
-Writes ``bonding-riser.svg``, and a PDF of it when ``ictdesigntools[pdf]`` is installed.
+Writes ``bonding-riser.svg``, and a PDF of it when ``ictdesign[pdf]`` is installed.
 ``pdf()`` puts this riser and the same building's backbone riser
 (``examples/schematic/backbone.py``) on two pages of one PDF, sharing a switch per layer.
 
@@ -18,9 +18,9 @@ conductor and finds three things to fix, which the riser numbers in red.
 import sys
 from pathlib import Path
 
-from ictdesigntools.draw import Drawing
-from ictdesigntools.schematic.models import from_bonding
-from ictdesigntools.spaces.bonding import Backbone, BondedRoom, Building, check
+from ictdesign.draw import Drawing
+from ictdesign.schematic.models import from_bonding
+from ictdesign.spaces.bonding import Backbone, BondedRoom, Building, check
 
 
 def building() -> Building:
@@ -63,8 +63,8 @@ def drawings() -> dict[str, Drawing]:
 
 def pdf() -> bytes:
     """The bonding riser and the backbone riser of the same building, a page each, at full
-    size; needs ``ictdesigntools[pdf]``."""
-    from ictdesigntools.draw.pdf import pdf_pages
+    size; needs ``ictdesign[pdf]``."""
+    from ictdesign.draw.pdf import pdf_pages
 
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import backbone

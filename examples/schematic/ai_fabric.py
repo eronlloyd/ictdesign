@@ -10,7 +10,7 @@ XDR in eight), ``gb200-fabric.svg`` (two SUs of GB200 NVL72 in three tiers),
 ``vera-rubin-fabric.svg`` (four SUs of Vera Rubin NVL72 on two planes) and
 ``superpod-generations.svg`` (every generation at four SUs, side by side) and
 ``fiber-per-gpu.svg`` (the fiber and scale-out bandwidth each GPU takes, by generation, AMD
-Helios included), and PDFs of them when ``ictdesigntools[pdf]`` is installed.
+Helios included), and PDFs of them when ``ictdesign[pdf]`` is installed.
 
 The switch and cable counts match NVIDIA's published tables, which ``tests/test_rail.py``
 checks. The rack placement and the XDR optics' fibers are assumptions (see
@@ -20,13 +20,13 @@ checks. The rack placement and the XDR optics' fibers are assumptions (see
 import sys
 from pathlib import Path
 
-from ictdesigntools.draw import MUTED, Drawing, Text
-from ictdesigntools.draw.chart import Axis, BarChart, Series
-from ictdesigntools.draw.svg import svg_file
-from ictdesigntools.network.rail import by_su, fabric_counts, superpod, superpods
-from ictdesigntools.network.topology import Topology, fiber_runs, group
-from ictdesigntools.schematic import Label, Schematic
-from ictdesigntools.schematic.models import from_fiber_runs, from_topology
+from ictdesign.draw import MUTED, Drawing, Text
+from ictdesign.draw.chart import Axis, BarChart, Series
+from ictdesign.draw.svg import svg_file
+from ictdesign.network.rail import by_su, fabric_counts, superpod, superpods
+from ictdesign.network.topology import Topology, fiber_runs, group
+from ictdesign.schematic import Label, Schematic
+from ictdesign.schematic.models import from_fiber_runs, from_topology
 
 NOTES = [
     "After NVIDIA's DGX SuperPOD reference architecture: switch and cable counts as it "
@@ -148,7 +148,7 @@ if __name__ == "__main__":
     (out / "fiber-per-gpu.svg").write_bytes(svg_file(density()))
     print(f"Wrote {out / 'fiber-per-gpu.svg'}")
     try:
-        from ictdesigntools.draw.pdf import pdf_file
+        from ictdesign.draw.pdf import pdf_file
 
         (out / "fiber-per-gpu.pdf").write_bytes(pdf_file(density()))
         print(f"Wrote {out / 'fiber-per-gpu.pdf'}")

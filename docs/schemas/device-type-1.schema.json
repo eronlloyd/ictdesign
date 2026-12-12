@@ -1,12 +1,15 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://docs.ictdesign.tools/schemas/device-type-1.schema.json",
-  "title": "ictdesigntools device-type, schema 1",
+  "title": "ictdesign device-type, schema 1",
   "description": "A rack-mounted device model with NetBox DCIM field names: height in units, depth, airflow, weight, power draw, role and port templates.",
   "type": "object",
   "properties": {
     "format": {
-      "const": "ictdesigntools.device-type"
+      "enum": [
+        "ictdesign.device-type",
+        "ictdesigntools.device-type"
+      ]
     },
     "schema": {
       "const": 1

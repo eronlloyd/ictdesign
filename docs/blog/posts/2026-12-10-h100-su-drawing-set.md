@@ -41,7 +41,7 @@ that cross between racks.
 The library already drew the pieces: [floor plans](2026-12-07-data-hall-design.md), row
 elevations and sections, rack elevations, [single line diagrams](2026-12-08-schematics.md)
 and a [bonding riser](2026-12-09-bonding.md). What it lacked was the sheet they sit on, which
-[issue #55](https://github.com/eronlloyd/ictdesigntools/issues/55) asked for. The new
+[issue #55](https://github.com/eronlloyd/ictdesign/issues/55) asked for. The new
 [`draw.sheets`](../../reference/draw/sheets.md) module adds:
 
 - **Paper**: ISO A, ANSI and ARCH sizes, with an ISO 5457-style border and zone references.
@@ -62,7 +62,7 @@ and a [bonding riser](2026-12-09-bonding.md). What it lacked was the sheet they 
   order, views that don't fit at their scale, and text or lines too small to print.
 
 ```pycon
->>> from ictdesigntools.draw.sheets import fit_scale, parse_number, scale
+>>> from ictdesign.draw.sheets import fit_scale, parse_number, scale
 >>> scale("1:25").paper(4800)  # one 6-rack row of 800 mm racks, on paper
 192.0
 >>> fit_scale(42000, 30000, 600, 560).label
@@ -80,7 +80,7 @@ network racks, a management rack and a storage rack. The compute fabric comes fr
 published counts:
 
 ```pycon
->>> from ictdesigntools.network.rail import fabric_counts, superpod
+>>> from ictdesign.network.rail import fabric_counts, superpod
 >>> c = fabric_counts(superpod("dgx-h100", nodes=31))
 >>> c.leaves, c.spines, c.node_links, c.spine_links
 (8, 4, 252, 256)
@@ -186,7 +186,7 @@ the end of a row, and the PNG renderer's font is not the PDF's. The PDF is the s
 - [Put drawings on sheets as a construction set](../../howto/drawing-sets.md): the how-to
   guide.
 - [`draw.sheets`](../../reference/draw/sheets.md): the reference.
-- [`examples/sheets/h100_su.py`](https://github.com/eronlloyd/ictdesigntools/blob/main/examples/sheets/h100_su.py):
+- [`examples/sheets/h100_su.py`](https://github.com/eronlloyd/ictdesign/blob/main/examples/sheets/h100_su.py):
   the whole set, ready to copy.
 - [Plan the fiber for a GPU cluster fabric](../../howto/ai-fabric.md): every DGX SuperPOD
   generation's fabric, checked against NVIDIA's tables.

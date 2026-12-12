@@ -19,7 +19,7 @@ A single line diagram is the drawing every ICT project ends up needing and nobod
 redraw: power from the utility and the generator through the UPS to each cabinet's PDUs, the
 backbone from the carriers to every telecom room, one circuit's path from the demarc to a
 switch port. It changes whenever the design does, and in CAD each change is redrawn by hand.
-[`ictdesigntools.schematic`](../../reference/schematic/index.md) draws them in code instead,
+[`ictdesign.schematic`](../../reference/schematic/index.md) draws them in code instead,
 so the diagram lives next to the design and is redrawn when the design changes. It is
 complete now: generic elements, telecom and power symbols, diagrams drawn straight from the
 models, and a guide for each.
@@ -34,7 +34,7 @@ You open a `Schematic` and add elements. Each one starts where the last one ende
 the direction it is given, so a chain of equipment reads like the path it draws:
 
 ```pycon
->>> from ictdesigntools.schematic import Arrow, Box, Line, Schematic
+>>> from ictdesign.schematic import Arrow, Box, Line, Schematic
 >>> with Schematic(title="Uplink") as d:
 ...     d += (sw := Box("SW-2-01"))
 ...     d += Arrow().right().length(30).label("2 × 100G")
@@ -81,7 +81,7 @@ feeding a panelboard through its output breaker, and a branch breaker to the PDU
 three cabinets. A panelboard has a `tap` anchor for each branch along its bus:
 
 ```pycon
->>> from ictdesigntools.schematic import UPS, Breaker, Panelboard, RackPDU
+>>> from ictdesign.schematic import UPS, Breaker, Panelboard, RackPDU
 >>> d = Schematic("UPS to PDU")
 >>> d += (ups := UPS("UPS-A", id="ups-a", kva=80)).down()
 >>> d += Breaker().length(14).label("225 A")
@@ -95,7 +95,7 @@ three cabinets. A panelboard has a `tap` anchor for each branch along its bus:
 
 The full diagram, with the utility, its transformer, the generator and the transfer switch
 above the UPS, a transformer down to 208Y/120 V, and a cabinet under each PDU, is in
-[the example script](https://github.com/eronlloyd/ictdesigntools/blob/main/examples/schematic/single_line.py):
+[the example script](https://github.com/eronlloyd/ictdesign/blob/main/examples/schematic/single_line.py):
 
 ![A power single line from the utility and generator through a transfer switch, a UPS and a transformer to a panelboard, with a branch breaker, a rack PDU and a cabinet for each of four cabinets](../images/power-single-line.svg)
 
@@ -138,7 +138,7 @@ cable type: fiber in its TIA-598 jacket color around a dark core, copper as a pl
 coax dashed. `count` adds the slash and number for several cables in one run:
 
 ```pycon
->>> from ictdesigntools.schematic import Link, PatchPanel, Room, Switch
+>>> from ictdesign.schematic import Link, PatchPanel, Room, Switch
 >>> d = Schematic("MDA")
 >>> d += (pp := PatchPanel("FP-MDA-01", ports=48, media="fiber")).right()
 >>> d += Link("smf-os2", count=2).length(20).label("OS2 24f")
@@ -184,7 +184,7 @@ dual-homed to both leaves:
 ![A Class C3 telecom single line: two access providers on diverse pathways through the entrance room to two core switches in the MDA, backbones A and B on separate pathways to a pair of leaf switches in each HDA, and four dual-homed equipment cabinets](../images/class3-telecom.svg)
 
 Both are drawn by
-[`examples/schematic/class3.py`](https://github.com/eronlloyd/ictdesigntools/blob/main/examples/schematic/class3.py),
+[`examples/schematic/class3.py`](https://github.com/eronlloyd/ictdesign/blob/main/examples/schematic/class3.py),
 in under 200 lines.
 
 ### Download them and switch the layers
@@ -230,8 +230,8 @@ branch breaker and rack PDU for each feed, a bus down each side, every device wi
 draw fed from both, and the rack's total against its budget. This rack is planned 50 W over:
 
 ```pycon
->>> from ictdesigntools.schematic.models import from_channel, from_poe, from_rack_power
->>> from ictdesigntools.spaces.racks import Device, Rack, device_type, rack_type
+>>> from ictdesign.schematic.models import from_channel, from_poe, from_rack_power
+>>> from ictdesign.spaces.racks import Device, Rack, device_type, rack_type
 >>> rack = Rack(rack_type("generic-cabinet-42u-600x1070"), name="A03", power_budget_w=1000)
 >>> rack.devices += [
 ...     Device(device_type("server-2u"), 30, name="ESX-01"),
@@ -274,7 +274,7 @@ other.
 
 ## What's next
 
-The five milestones of [#161](https://github.com/eronlloyd/ictdesigntools/issues/161) are
+The five milestones of [#161](https://github.com/eronlloyd/ictdesign/issues/161) are
 in. A sixth brings the diagrams up to the drawing standards, and most of it is in:
 
 - `legend()` lists every symbol a schematic uses, drawn small beside what it means, and
@@ -298,7 +298,7 @@ the sheets of #55.
 
 - [Draw a single line diagram](../../howto/schematics.md), [Schematics](../../topics/schematics.md)
   and [Coming from schemdraw](../../topics/schemdraw.md): the guides.
-- [`examples/schematic/class3.py`](https://github.com/eronlloyd/ictdesigntools/blob/main/examples/schematic/class3.py):
+- [`examples/schematic/class3.py`](https://github.com/eronlloyd/ictdesign/blob/main/examples/schematic/class3.py):
   the Class 3 data hall.
 - [`schematic` reference](../../reference/schematic/index.md), with
   [`schematic.elements`](../../reference/schematic/elements.md),

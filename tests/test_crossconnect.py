@@ -2,13 +2,13 @@ import itertools
 import math
 from dataclasses import replace
 
-from ictdesigntools.cabling.assemblies import assembly
-from ictdesigntools.cabling.connections import Plant
-from ictdesigntools.cabling.crossconnect import cross_connect
-from ictdesigntools.draw import Polyline, to_svg
-from ictdesigntools.draw.dxf import to_dxf
-from ictdesigntools.draw.pdf import to_reportlab
-from ictdesigntools.spaces.racks import (
+from ictdesign.cabling.assemblies import assembly
+from ictdesign.cabling.connections import Plant
+from ictdesign.cabling.crossconnect import cross_connect
+from ictdesign.draw import Polyline, to_svg
+from ictdesign.draw.dxf import to_dxf
+from ictdesign.draw.pdf import to_reportlab
+from ictdesign.spaces.racks import (
     Device,
     DeviceType,
     PortTemplate,

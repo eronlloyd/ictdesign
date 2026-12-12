@@ -1,6 +1,6 @@
 import pytest
 
-from ictdesigntools import units
+from ictdesign import units
 
 
 def test_exact_factors():

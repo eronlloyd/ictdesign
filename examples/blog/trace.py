@@ -10,9 +10,9 @@ and ``trace-rack-sheet.svg``: the rack sheet of both racks, front and rear, at 1
 import sys
 from pathlib import Path
 
-from ictdesigntools.cabling import trace
-from ictdesigntools.cabling.racksheet import rack_sheet
-from ictdesigntools.draw import Drawing, svg_file
+from ictdesign.cabling import trace
+from ictdesign.cabling.racksheet import rack_sheet
+from ictdesign.draw import Drawing, svg_file
 
 RECORD = Path(__file__).resolve().parents[2] / "docs" / "blog" / "files" / "row-a.trace.json"
 

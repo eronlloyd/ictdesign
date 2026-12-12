@@ -13,8 +13,8 @@ import importlib.util
 import sys
 from pathlib import Path
 
-from ictdesigntools.cabling import catalog
-from ictdesigntools.draw import Drawing, svg_file
+from ictdesign.cabling import catalog
+from ictdesign.draw import Drawing, svg_file
 
 ROOT = Path(__file__).resolve().parent.parent
 EXAMPLES = ROOT / "examples"

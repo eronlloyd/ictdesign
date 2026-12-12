@@ -1,4 +1,4 @@
-"""A data hall laid out with ictdesigntools.spaces.floor: the floor and its grids, the spaces
+"""A data hall laid out with ictdesign.spaces.floor: the floor and its grids, the spaces
 and the TIA-942 cabling hierarchy, rows of cabinets in hot and cold aisles, perforated tiles,
 telecom and power pathways, cable routes to the MDA, and the checks; a capacity study of the
 empty hall with rows facing north and south and with rows facing east and west; the same hall
@@ -9,8 +9,8 @@ cabinet with its clearances.
 
 writes the drawings as SVG (data-hall, spaces, routes, dimensions, checks, capacity,
 capacity-east-west, cabinet-views), checks.txt, routes.csv, netbox.json and, with
-ictdesigntools[pdf], data-hall.pdf with every drawing at 1:50 (the plans) and 1:20 (the
-cabinet), and with ictdesigntools[dxf], data-hall.dxf.
+ictdesign[pdf], data-hall.pdf with every drawing at 1:50 (the plans) and 1:20 (the
+cabinet), and with ictdesign[dxf], data-hall.dxf.
 """
 
 import json
@@ -18,9 +18,9 @@ import sys
 from dataclasses import replace
 from pathlib import Path
 
-from ictdesigntools.draw import Drawing, Group, scale, svg_file
-from ictdesigntools.spaces.clearances import clearance, working_space
-from ictdesigntools.spaces.floor import (
+from ictdesign.draw import Drawing, Group, scale, svg_file
+from ictdesign.spaces.clearances import clearance, working_space
+from ictdesign.spaces.floor import (
     Floor,
     Grid,
     Keepout,
@@ -35,10 +35,10 @@ from ictdesigntools.spaces.floor import (
     pack,
     rect,
 )
-from ictdesigntools.spaces.netbox import to_netbox
-from ictdesigntools.spaces.rack_views import rack_views
-from ictdesigntools.spaces.racks import Device, DeviceType, Rack, device_type, rack_type
-from ictdesigntools.spaces.routes import lengths
+from ictdesign.spaces.netbox import to_netbox
+from ictdesign.spaces.rack_views import rack_views
+from ictdesign.spaces.racks import Device, DeviceType, Rack, device_type, rack_type
+from ictdesign.spaces.routes import lengths
 
 
 def column(name: str, x: float, y: float) -> Keepout:
@@ -256,13 +256,13 @@ def main(out: Path) -> None:
     for name, d in found.items():
         (out / name).write_bytes(svg_file(d))
     try:
-        from ictdesigntools.draw.dxf import to_dxf
+        from ictdesign.draw.dxf import to_dxf
 
         (out / "data-hall.dxf").write_bytes(to_dxf(found["data-hall.svg"]))
     except ImportError:
         pass
     try:
-        from ictdesigntools.draw.pdf import pdf_pages
+        from ictdesign.draw.pdf import pdf_pages
     except ImportError:
         return
     pages = [_scaled(d, 20 if name.startswith("cabinet") else 50) for name, d in found.items()]

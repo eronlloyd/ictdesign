@@ -4,11 +4,11 @@
 
 !!! warning "Provisional"
 
-    Some values in this file are still being checked against the published standard ([#83](https://github.com/eronlloyd/ictdesigntools/issues/83)). Use them for planning and check them against the standard before relying on them.
+    Some values in this file are still being checked against the published standard ([#83](https://github.com/eronlloyd/ictdesign/issues/83)). Use them for planning and check them against the standard before relying on them.
 
 ```text
 Least burial depth for a duct bank, finished grade to the top of the concrete envelope.
-Read by ictdesigntools.pathways.ductbank. NEC 300.5 measures cover to the top of the raceway,
+Read by ictdesign.pathways.ductbank. NEC 300.5 measures cover to the top of the raceway,
 which the envelope's cover makes deeper, so checking to the envelope errs safe. NEC Table
 300.5 covers power circuits; communications duct banks follow the owner's or utility's
 standard, and NEC values are a floor. Check the edition adopted locally.

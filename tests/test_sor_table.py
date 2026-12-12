@@ -8,7 +8,7 @@ import re
 
 import pytest
 
-from ictdesigntools.data import load, rows
+from ictdesign.data import load, rows
 
 TABLE = load("sor")
 STATUSES = {"confirmed", "provisional", "disputed"}

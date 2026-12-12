@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from ictdesigntools.cli import FAIL, PASS, USAGE, main
+from ictdesign.cli import FAIL, PASS, USAGE, main
 
 ROOT = Path(__file__).resolve().parent.parent
 LINK = ROOT / "examples" / "channel" / "link.toml"
@@ -103,7 +103,7 @@ def test_grid():
 
 
 def test_the_module_runs_as_a_command():
-    result = subprocess.run([sys.executable, "-m", "ictdesigntools", "grid", "cwdm", "--json"],
+    result = subprocess.run([sys.executable, "-m", "ictdesign", "grid", "cwdm", "--json"],
                             capture_output=True, text=True)  # fmt: skip
     assert result.returncode == 0 and json.loads(result.stdout)["channels"][0]["nm"] == 1271
 

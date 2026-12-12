@@ -3,8 +3,8 @@ from importlib import resources
 
 import pytest
 
-from ictdesigntools import data
-from ictdesigntools.data import DataError, required, rows, value
+from ictdesign import data
+from ictdesign.data import DataError, required, rows, value
 
 FILES = ["cables", "nema_ve1", "depth", "duraline", "microtrench_cover", "micro_cables",
          "fiber_colors", "connectors", "assemblies", "plugs", "joins", "fibers",

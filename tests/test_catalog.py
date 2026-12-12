@@ -1,7 +1,7 @@
 import pytest
 
-from ictdesigntools.cabling.assemblies import NETBOX_CABLE_TYPES, assemblies, assembly
-from ictdesigntools.cabling.catalog import (
+from ictdesign.cabling.assemblies import NETBOX_CABLE_TYPES, assemblies, assembly
+from ictdesign.cabling.catalog import (
     INDEX_HEADER,
     check,
     from_part_number,
@@ -18,7 +18,7 @@ from ictdesigntools.cabling.catalog import (
     wavelengths_for,
     write,
 )
-from ictdesigntools.draw import Group
+from ictdesign.draw import Group
 
 SKUS = """
 [catalog]

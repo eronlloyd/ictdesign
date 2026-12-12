@@ -4,11 +4,11 @@
 
 !!! warning "Provisional"
 
-    Some values in this file are still being checked against the published standard ([#77](https://github.com/eronlloyd/ictdesigntools/issues/77), [#82](https://github.com/eronlloyd/ictdesigntools/issues/82)). Use them for planning and check them against the standard before relying on them.
+    Some values in this file are still being checked against the published standard ([#77](https://github.com/eronlloyd/ictdesign/issues/77), [#82](https://github.com/eronlloyd/ictdesign/issues/82)). Use them for planning and check them against the standard before relying on them.
 
 ```text
 Generic cable assemblies: patch cords, trunks and breakouts. Read by
-ictdesigntools.cabling.assemblies.
+ictdesign.cabling.assemblies.
 
 Field names follow NetBox cables where NetBox has them: type (a NetBox cable type slug),
 profile (a NetBox 4.5 cable profile: single-1cNp, trunk-NcNp, breakout-1cNp-Nc1p), length and

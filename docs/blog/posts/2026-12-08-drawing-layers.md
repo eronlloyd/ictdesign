@@ -37,7 +37,7 @@ whether it is locked, and its CAD color and linetype. Every output reads the sam
 | DXF | CAD layers, with the label as description; sublayers flatten to `cabling-fiber` |
 
 ```pycon
->>> from ictdesigntools.draw import (
+>>> from ictdesign.draw import (
 ...     Drawing,
 ...     Layer,
 ...     Line,
@@ -75,7 +75,7 @@ behind the layer panel in Acrobat, Foxit, PDF-XChange and Bluebeam. A layer of t
 several pages is one group, so hiding *Labels* hides it on every sheet:
 
 ```pycon
->>> from ictdesigntools.draw.pdf import pdf_pages
+>>> from ictdesign.draw.pdf import pdf_pages
 >>> pdf = pdf_pages([d, d])
 >>> b"/OCProperties" in pdf, pdf.count(b"/Type /OCG")
 (True, 4)
@@ -96,7 +96,7 @@ the same order, labeled, with sublayers nested. Browsers draw the groups as usua
 carries its name as `data-layer`, so a page can show and hide layers with a line of CSS:
 
 ```pycon
->>> from ictdesigntools.draw import to_svg
+>>> from ictdesign.draw import to_svg
 >>> svg = to_svg(d)
 >>> 'inkscape:groupmode="layer" inkscape:label="Fiber"' in svg
 True
@@ -121,7 +121,7 @@ one doesn't plot, a locked one is locked, and the label becomes the layer's desc
 ```pycon
 >>> import io
 >>> import ezdxf
->>> from ictdesigntools.draw.dxf import to_dxf
+>>> from ictdesign.draw.dxf import to_dxf
 >>> doc = ezdxf.read(io.StringIO(to_dxf(d).decode()))
 >>> sorted(layer.dxf.name for layer in doc.layers if layer.dxf.name[0] != "D")
 ['0', 'cabling', 'cabling-fiber', 'cabling-labels', 'equipment']

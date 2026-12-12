@@ -1,12 +1,15 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://docs.ictdesign.tools/schemas/cable-1.schema.json",
-  "title": "ictdesigntools cable, schema 1",
+  "title": "ictdesign cable, schema 1",
   "description": "A cable between ports, with NetBox's cable field names.",
   "type": "object",
   "properties": {
     "format": {
-      "const": "ictdesigntools.cable"
+      "enum": [
+        "ictdesign.cable",
+        "ictdesigntools.cable"
+      ]
     },
     "schema": {
       "const": 1

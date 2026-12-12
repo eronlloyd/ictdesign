@@ -20,8 +20,8 @@ from pathlib import Path
 
 import pytest
 
-from ictdesigntools.optical import otdr
-from ictdesigntools.optical.otdr import _decode
+from ictdesign.optical import otdr
+from ictdesign.optical.otdr import _decode
 
 from .otdr_toy import TOY_TABLE, Toy, build
 
@@ -319,7 +319,7 @@ def test_the_unconfirmed_checksum_is_left_unknown():
 @needs_samples
 @pytest.mark.parametrize("path", SAMPLES[:3], ids=lambda p: p.name)
 def test_public_sample_truncations_and_mutations_raise_only_otdr_error(path):
-    from ictdesigntools.optical.otdr._layout import library_layout
+    from ictdesign.optical.otdr._layout import library_layout
 
     data = path.read_bytes()
     layout = library_layout()

@@ -67,7 +67,7 @@ removed, so the folder holds only what the index lists.
 A GitHub Actions job that fails a pull request when a channel or a SKU stops passing:
 
 ```yaml
-- run: pip install "ictdesigntools[pdf]"
+- run: pip install "ictdesign[pdf]"
 - run: ictutils catalog catalog/skus.toml --check
 - run: |
     for f in channels/*.toml; do ictutils channel "$f" || exit 1; done

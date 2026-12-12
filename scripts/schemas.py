@@ -1,5 +1,5 @@
-"""Write each model's JSON Schema, from ``ictdesigntools.serialize.json_schema``, into the
-package (``src/ictdesigntools/schemas``) and the docs site (``docs/schemas``), where its
+"""Write each model's JSON Schema, from ``ictdesign.serialize.json_schema``, into the
+package (``src/ictdesign/schemas``) and the docs site (``docs/schemas``), where its
 ``$id`` points.
 
     uv run python scripts/schemas.py          # write them
@@ -10,10 +10,10 @@ import json
 import sys
 from pathlib import Path
 
-from ictdesigntools.serialize import MODELS, json_schema
+from ictdesign.serialize import MODELS, json_schema
 
 ROOT = Path(__file__).resolve().parent.parent
-FOLDERS = (ROOT / "src/ictdesigntools/schemas", ROOT / "docs/schemas")
+FOLDERS = (ROOT / "src/ictdesign/schemas", ROOT / "docs/schemas")
 
 
 def texts() -> dict[str, str]:

@@ -1,12 +1,15 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://docs.ictdesign.tools/schemas/splice-plan-1.schema.json",
-  "title": "ictdesigntools splice-plan, schema 1",
+  "title": "ictdesign splice-plan, schema 1",
   "description": "Cables and equipment (splitters) in a closure or panel on the A and B sides, and the splices between them. Every splice joins an A-side fiber to a B-side fiber, so a splitter goes on the side opposite both its feeder and the cables its outputs serve.",
   "type": "object",
   "properties": {
     "format": {
-      "const": "ictdesigntools.splice-plan"
+      "enum": [
+        "ictdesign.splice-plan",
+        "ictdesigntools.splice-plan"
+      ]
     },
     "schema": {
       "const": 1

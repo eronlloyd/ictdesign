@@ -41,7 +41,7 @@ that most often damage a cable in practice: sidewall pressure and bend radius.
 
 | Area | Added in 0.2 |
 | --- | --- |
-| Data | [`ictdesigntools.data`](../../reference/data/index.md): TOML files for cables, NEMA VE 1 tray load classes, burial depths and Dura-Line products, read with `data.rows()`, which refuses a row without a source |
+| Data | [`ictdesign.data`](../../reference/data/index.md): TOML files for cables, NEMA VE 1 tray load classes, burial depths and Dura-Line products, read with `data.rows()`, which refuses a row without a source |
 | Pulling | Bends with a radius, checked for sidewall bearing pressure and the cables' least bend radius; tray rollers and sheaves |
 | Tray | Load at the support span from a NEMA VE 1 load class or a manufacturer's rating |
 | Duct banks | Burial depth requirements from NEC Table 300.5, and a list of spare conduits |
@@ -56,7 +56,7 @@ source publishes them, in inches and pounds here, and
 cites where they came from:
 
 ```pycon
->>> from ictdesigntools import data
+>>> from ictdesign import data
 >>> row = next(r for r in data.rows("cables", "cable") if r["slug"] == "cat6a")
 >>> row["od_in"], row["weight_lb_per_ft"], row["max_tension_lbf"]
 (0.3, 0.04, 25)
@@ -67,7 +67,7 @@ cites where they came from:
 The module that reads the file converts the values to metric once, when it loads:
 
 ```pycon
->>> from ictdesigntools.cabling.cables import CABLE_TYPES
+>>> from ictdesign.cabling.cables import CABLE_TYPES
 >>> cat6a = CABLE_TYPES["cat6a"]
 >>> round(cat6a.od_mm, 2), round(cat6a.weight_kg_per_m, 4), round(cat6a.max_tension_n)
 (7.62, 0.0595, 111)
@@ -80,8 +80,8 @@ duct run has two 90° sweeps of 0.3 m radius. The cable is an outside plant loos
 fiber cable in a 27 mm duct:
 
 ```pycon
->>> from ictdesigntools.cabling.cables import CableLine
->>> from ictdesigntools.pathways import pull
+>>> from ictdesign.cabling.cables import CableLine
+>>> from ictdesign.pathways import pull
 >>> run = pull.Run(
 ...     (
 ...         pull.Section.straight(120),
@@ -125,7 +125,7 @@ In [`pathways.tray`](../../reference/pathways/tray.md), a NEMA VE 1 load class
 farther apart, the tray carries less, in proportion to the square of the spans:
 
 ```pycon
->>> from ictdesigntools.pathways import tray
+>>> from ictdesign.pathways import tray
 >>> c = tray.LOAD_CLASSES["12A"]
 >>> round(c.span_m, 2), round(c.load_kg_per_m, 1)
 (3.66, 74.4)
@@ -139,7 +139,7 @@ farther apart, the tray carries less, in proportion to the square of the spans:
 [`depth.toml`](../../reference/data/depth.md):
 
 ```pycon
->>> from ictdesigntools.pathways import ductbank
+>>> from ictdesign.pathways import ductbank
 >>> for key, req in ductbank.DEPTH_REQUIREMENTS.items():
 ...     print(f"{key}: {req.min_depth_mm:.0f} mm")
 nec-rmc: 152 mm
@@ -160,7 +160,7 @@ after them.
 ![Tension along the 240 m run: fed in at A, it rises to 135 N, jumping at each sweep; fed in at B, it finishes at 95 N](../images/pull-tension.svg)
 
 The chart is drawn by `pull_tension()` in
-[`examples/blog/milestones.py`](https://github.com/eronlloyd/ictdesigntools/blob/main/examples/blog/milestones.py)
+[`examples/blog/milestones.py`](https://github.com/eronlloyd/ictdesign/blob/main/examples/blog/milestones.py)
 with the drawing engine from [0.3](2026-12-05-0-3-drawing-engine.md).
 
 ## What's next

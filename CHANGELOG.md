@@ -7,6 +7,21 @@ between, including new data and functions that keep the API compatible.
 
 ## Unreleased
 
+### Changed
+- The library is renamed from `ictdesigntools` to `ictdesign`, to match docs.ictdesign.tools:
+  `pip install ictdesign` and `from ictdesign... import ...`. The repository moves to
+  `eronlloyd/ictdesign`, and the command is still `ictutils` (or `python -m ictdesign`).
+- Records, stored drawings and capacity plans are written with the new prefix
+  (`ictdesign.rack`, `ictdesign.drawing`, `ictdesign.capacity/1`, an SVG's
+  `ictdesign-model` metadata), and files written by 0.4 and earlier, with `ictdesigntools.`,
+  still read. The shipped JSON Schemas accept either `format`. Files written now can't be read
+  by 0.4.
+
+### Added
+- `ictdesigntools` 0.5.0, the last release under the old name, from `compat/`: it installs
+  `ictdesign` and forwards every `ictdesigntools` import to the same module, with a
+  `FutureWarning`, until `ictdesign` 1.0. Released by `release-compat.yml` on a `compat-v*` tag.
+
 ## 0.4.1 (2026-12-12)
 
 The first API maintenance release after *Connections*, toward an API that agents can use

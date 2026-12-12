@@ -18,8 +18,8 @@ import traceback
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from ictdesigntools.draw import svg_file
-from ictdesigntools.planning import (
+from ictdesign.draw import svg_file
+from ictdesign.planning import (
     Hall,
     Requirement,
     compose,
@@ -31,9 +31,9 @@ from ictdesigntools.planning import (
     single_points_of_failure,
     space_graph,
 )
-from ictdesigntools.planning.graphs import cooling_graph, disjoint_paths, network_graph
-from ictdesigntools.planning.reference import availability_class
-from ictdesigntools.spaces.capacity import (
+from ictdesign.planning.graphs import cooling_graph, disjoint_paths, network_graph
+from ictdesign.planning.reference import availability_class
+from ictdesign.spaces.capacity import (
     CapacityPlan,
     Floor,
     Parameter,
@@ -64,7 +64,7 @@ def hand_plan() -> CapacityPlan:
     GPU pod, two phases, a tight floor and a hall power that the second phase overruns."""
     return CapacityPlan(
         name="Hand-written mixed hall",
-        basis=__import__("ictdesigntools.spaces.capacity", fromlist=["Basis"]).Basis(
+        basis=__import__("ictdesign.spaces.capacity", fromlist=["Basis"]).Basis(
             utility_kw=4000, pue=1.4, power_redundancy="N+1", ups_module_kw=500,
             cooling_redundancy="N+1", cdu_module_kw=800, air_delta_t_k=11, liquid_delta_t_k=10,
         ),
@@ -407,7 +407,7 @@ def run(c: Case, out: Path) -> dict:
         c.requirement = replace(c.requirement, **best.settings)
     t0 = time.perf_counter()
     if c.limit:
-        from ictdesigntools.planning import PlanningError
+        from ictdesign.planning import PlanningError
 
         try:
             compose(c.requirement, c.modules)
@@ -452,7 +452,7 @@ def run(c: Case, out: Path) -> dict:
     for name, data in files.items():
         (folder / name).write_bytes(data)
     try:
-        from ictdesigntools.draw.png import png_file
+        from ictdesign.draw.png import png_file
 
         (folder / "plan.png").write_bytes(png_file(drawings["plan.svg"], width_px=1600))
         (folder / "power-single-line.png").write_bytes(
