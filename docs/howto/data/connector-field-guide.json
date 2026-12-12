@@ -1,0 +1,260 @@
+{
+  "sheet": "connector-field-guide",
+  "title": "Connector field guide: LC, SC, SN, MPO, MMC, RJ45 and F",
+  "version": "0.5.0",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.0",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "1.25 mm ferrule: IEC 61754-20 (LC family), as summarized in Wikipedia, Optical fiber connector, connector table",
+    "2.5 mm ferrule: IEC 61754-4 (SC family), as summarized in Wikipedia, Optical fiber connector, connector table",
+    "Two 1.25 mm ferrules: Senko, VSFF Innovation Brief (2023) and SN connector product pages, senko.com",
+    "MT ferrule 6.4 × 2.5 mm, 0.25 mm fiber pitch, 0.5 mm row pitch for 24F, 4.6 mm guide hole pitch: Furukawa Review No. 23 (2003), High-density MT ferrules; 0.7 mm guide pins: Iupizeta (MGC), What are MT ferrules and MPO connectors?",
+    "TMT ferrule 6.33 × 1.83 mm: Wikipedia, Optical fiber connector, connector table (MMC); 0.25 mm fiber pitch as MT: US Conec MMC brochure, usconec.com",
+    "8P plug 11.68 × 8.00 mm, contacts 1.02 mm apart: Wikipedia, Modular connector (after FCC 47 CFR 68.500)",
+    "3/8-32 thread (9.5 mm), 7/16 in hex (11.1 mm): ANSI/SCTE 02 (F connector)",
+    "ANSI/TIA-568.3-E connector and adapter color identification (#77)"
+  ],
+  "verify": [
+    "IEC 61754 interface standards and TIA-604 FOCIS (#79)",
+    "ANSI/TIA-568.3-E colors (#77)"
+  ],
+  "tables": [
+    {
+      "name": "plugs",
+      "title": "Plugs",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Plug",
+          "unit": ""
+        },
+        {
+          "name": "ferrule",
+          "label": "Ferrule or contacts",
+          "unit": ""
+        },
+        {
+          "name": "ferrules",
+          "label": "Ferrules",
+          "unit": ""
+        },
+        {
+          "name": "ferrule_mm",
+          "label": "Ferrule diameter",
+          "unit": "mm"
+        },
+        {
+          "name": "ferrule_pitch_mm",
+          "label": "Ferrule pitch",
+          "unit": "mm"
+        },
+        {
+          "name": "ferrule_w_mm",
+          "label": "Ferrule width",
+          "unit": "mm"
+        },
+        {
+          "name": "ferrule_h_mm",
+          "label": "Ferrule height",
+          "unit": "mm"
+        },
+        {
+          "name": "fiber_pitch_mm",
+          "label": "Fiber pitch",
+          "unit": "mm"
+        },
+        {
+          "name": "row_pitch_mm",
+          "label": "Row pitch",
+          "unit": "mm"
+        },
+        {
+          "name": "guide_pitch_mm",
+          "label": "Guide pin pitch",
+          "unit": "mm"
+        },
+        {
+          "name": "pin_mm",
+          "label": "Guide pin diameter",
+          "unit": "mm"
+        },
+        {
+          "name": "contacts",
+          "label": "Contacts",
+          "unit": ""
+        },
+        {
+          "name": "contact_pitch_mm",
+          "label": "Contact pitch",
+          "unit": "mm"
+        },
+        {
+          "name": "thread_mm",
+          "label": "Thread",
+          "unit": "mm"
+        },
+        {
+          "name": "conductor_mm",
+          "label": "Center conductor",
+          "unit": "mm"
+        },
+        {
+          "name": "latch",
+          "label": "Latch",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "lc",
+          "path": "connector-field-guide/lc",
+          "name": "LC",
+          "ferrule": "Round ferrule",
+          "ferrules": 1,
+          "ferrule_mm": 1.25,
+          "ferrule_pitch_mm": null,
+          "ferrule_w_mm": null,
+          "ferrule_h_mm": null,
+          "fiber_pitch_mm": null,
+          "row_pitch_mm": null,
+          "guide_pitch_mm": null,
+          "pin_mm": null,
+          "contacts": null,
+          "contact_pitch_mm": null,
+          "thread_mm": null,
+          "conductor_mm": null,
+          "latch": "Push-down latch",
+          "source": "1.25 mm ferrule: IEC 61754-20 (LC family), as summarized in Wikipedia, Optical fiber connector, connector table"
+        },
+        {
+          "id": "sc",
+          "path": "connector-field-guide/sc",
+          "name": "SC",
+          "ferrule": "Round ferrule",
+          "ferrules": 1,
+          "ferrule_mm": 2.5,
+          "ferrule_pitch_mm": null,
+          "ferrule_w_mm": null,
+          "ferrule_h_mm": null,
+          "fiber_pitch_mm": null,
+          "row_pitch_mm": null,
+          "guide_pitch_mm": null,
+          "pin_mm": null,
+          "contacts": null,
+          "contact_pitch_mm": null,
+          "thread_mm": null,
+          "conductor_mm": null,
+          "latch": "Push-pull grip",
+          "source": "2.5 mm ferrule: IEC 61754-4 (SC family), as summarized in Wikipedia, Optical fiber connector, connector table"
+        },
+        {
+          "id": "sn",
+          "path": "connector-field-guide/sn",
+          "name": "SN",
+          "ferrule": "Round ferrule",
+          "ferrules": 2,
+          "ferrule_mm": 1.25,
+          "ferrule_pitch_mm": 2.2,
+          "ferrule_w_mm": null,
+          "ferrule_h_mm": null,
+          "fiber_pitch_mm": null,
+          "row_pitch_mm": null,
+          "guide_pitch_mm": null,
+          "pin_mm": null,
+          "contacts": null,
+          "contact_pitch_mm": null,
+          "thread_mm": null,
+          "conductor_mm": null,
+          "latch": "Push-down latch",
+          "source": "Two 1.25 mm ferrules: Senko, VSFF Innovation Brief (2023) and SN connector product pages, senko.com"
+        },
+        {
+          "id": "mpo",
+          "path": "connector-field-guide/mpo",
+          "name": "MPO",
+          "ferrule": "MT ferrule",
+          "ferrules": null,
+          "ferrule_mm": null,
+          "ferrule_pitch_mm": null,
+          "ferrule_w_mm": 6.4,
+          "ferrule_h_mm": 2.5,
+          "fiber_pitch_mm": 0.25,
+          "row_pitch_mm": 0.5,
+          "guide_pitch_mm": 4.6,
+          "pin_mm": 0.7,
+          "contacts": null,
+          "contact_pitch_mm": null,
+          "thread_mm": null,
+          "conductor_mm": null,
+          "latch": "Key up, push-pull",
+          "source": "MT ferrule 6.4 × 2.5 mm, 0.25 mm fiber pitch, 0.5 mm row pitch for 24F, 4.6 mm guide hole pitch: Furukawa Review No. 23 (2003), High-density MT ferrules; 0.7 mm guide pins: Iupizeta (MGC), What are MT ferrules and MPO connectors?"
+        },
+        {
+          "id": "mmc",
+          "path": "connector-field-guide/mmc",
+          "name": "MMC",
+          "ferrule": "MT ferrule",
+          "ferrules": null,
+          "ferrule_mm": null,
+          "ferrule_pitch_mm": null,
+          "ferrule_w_mm": 6.33,
+          "ferrule_h_mm": 1.83,
+          "fiber_pitch_mm": 0.25,
+          "row_pitch_mm": 0.5,
+          "guide_pitch_mm": 4.6,
+          "pin_mm": 0.55,
+          "contacts": null,
+          "contact_pitch_mm": null,
+          "thread_mm": null,
+          "conductor_mm": null,
+          "latch": "Key up, push-pull",
+          "source": "TMT ferrule 6.33 × 1.83 mm: Wikipedia, Optical fiber connector, connector table (MMC); 0.25 mm fiber pitch as MT: US Conec MMC brochure, usconec.com"
+        },
+        {
+          "id": "8p8c",
+          "path": "connector-field-guide/8p8c",
+          "name": "RJ45",
+          "ferrule": "Contacts",
+          "ferrules": null,
+          "ferrule_mm": null,
+          "ferrule_pitch_mm": null,
+          "ferrule_w_mm": null,
+          "ferrule_h_mm": null,
+          "fiber_pitch_mm": null,
+          "row_pitch_mm": null,
+          "guide_pitch_mm": null,
+          "pin_mm": null,
+          "contacts": 8,
+          "contact_pitch_mm": 1.02,
+          "thread_mm": null,
+          "conductor_mm": null,
+          "latch": "Latch tab underneath",
+          "source": "8P plug 11.68 × 8.00 mm, contacts 1.02 mm apart: Wikipedia, Modular connector (after FCC 47 CFR 68.500)"
+        },
+        {
+          "id": "f",
+          "path": "connector-field-guide/f",
+          "name": "F",
+          "ferrule": "Center pin",
+          "ferrules": null,
+          "ferrule_mm": null,
+          "ferrule_pitch_mm": null,
+          "ferrule_w_mm": null,
+          "ferrule_h_mm": null,
+          "fiber_pitch_mm": null,
+          "row_pitch_mm": null,
+          "guide_pitch_mm": null,
+          "pin_mm": null,
+          "contacts": null,
+          "contact_pitch_mm": null,
+          "thread_mm": 9.5,
+          "conductor_mm": 1.0,
+          "latch": "Threaded nut",
+          "source": "3/8-32 thread (9.5 mm), 7/16 in hex (11.1 mm): ANSI/SCTE 02 (F connector)"
+        }
+      ]
+    }
+  ]
+}

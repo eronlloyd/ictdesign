@@ -51,6 +51,7 @@ nav = [
     { "Keep a building's capacity plan in one file" = "howto/capacity-plan.md" },
     { "Size a data hall from a compute requirement" = "howto/planning.md" },
     { "Chart a design's numbers" = "howto/charts.md" },
+    { "Make a reference sheet" = "howto/reference-sheets.md" },
     { "Put drawings on sheets as a construction set" = "howto/drawing-sets.md" },
     { "Draw equipment for a live page" = "howto/live-equipment.md" },
   ] },
@@ -83,6 +84,7 @@ nav = [
       { "cabling.channels" = "reference/cabling/channels.md" },
       { "cabling.connections" = "reference/cabling/connections.md" },
       { "cabling.connectors" = "reference/cabling/connectors.md" },
+      { "cabling.constructions" = "reference/cabling/constructions.md" },
       { "cabling.crossconnect" = "reference/cabling/crossconnect.md" },
       { "cabling.details" = "reference/cabling/details.md" },
       { "cabling.hybrids" = "reference/cabling/hybrids.md" },
@@ -205,6 +207,7 @@ nav = [
     { "errors" = "reference/errors.md" },
     { "identifiers" = "reference/identifiers.md" },
     { "lines" = "reference/lines.md" },
+    { "refsheets" = "reference/refsheets.md" },
     { "serialize" = "reference/serialize.md" },
     { "units" = "reference/units.md" },
     { "Data files" = [
@@ -229,6 +232,7 @@ nav = [
       { "device_numbers.toml" = "reference/data/device_numbers.md" },
       { "duraline.toml" = "reference/data/duraline.md" },
       { "fiber_colors.toml" = "reference/data/fiber_colors.md" },
+      { "fiber_constructions.toml" = "reference/data/fiber_constructions.md" },
       { "fibers.toml" = "reference/data/fibers.md" },
       { "hatches.toml" = "reference/data/hatches.md" },
       { "inspection.toml" = "reference/data/inspection.md" },
@@ -344,5 +348,5 @@ categories_allowed = ["Milestones", "Progress", "New features", "Research"]
 [project.plugins.tags]
 tags_allowed = [
     "cabling", "cli", "copper", "data", "draw", "geometry", "network", "optical", "parts",
-    "pathways", "planning", "power", "schematic", "spaces",
+    "pathways", "planning", "power", "refsheets", "schematic", "spaces",
 ]

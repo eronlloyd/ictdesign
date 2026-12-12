@@ -1,0 +1,9 @@
+id,name,pse_w,pd_w,four_pair,source
+class-1,Class 1,4.0,3.84,false,"Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Table 14; needs validation (#82)"
+class-2,Class 2,6.7,6.49,false,"Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Table 14; needs validation (#82)"
+class-3,Class 3,14.0,13.0,false,"Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Table 14 (Type 1 PSEs allocate 15.4 W, worked out from their 44 V and 20 ohm); needs validation (#82)"
+class-4,Class 4,30.0,25.5,false,"Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Table 14; needs validation (#82)"
+class-5,Class 5,45.0,40.0,true,"Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Table 14 and section 2.5; needs validation (#82)"
+class-6,Class 6,60.0,51.0,true,"Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Table 14 and section 2.5; needs validation (#82)"
+class-7,Class 7,75.0,62.0,true,"Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Table 14 and section 2.5; needs validation (#82)"
+class-8,Class 8,90.0,71.3,true,"Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Table 14 and section 2.5; needs validation (#82)"

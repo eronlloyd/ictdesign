@@ -23,8 +23,10 @@ workflow is running, so no PyPI token is ever created or stored.
 
 ## Each release
 
-1. Update `version` in `pyproject.toml` and `__version__` in `src/ictdesign/__init__.py`
-   (`tests/test_version.py` fails if they differ),
+1. Update `version` in `pyproject.toml`, and `__version__` and `__release_date__` in
+   `src/ictdesign/__init__.py` (`tests/test_version.py` fails if they differ from each other
+   and from the version's heading in the changelog); the release date's year is the year in
+   the notice on reference sheets,
    and the changelog; merge to `main`.
    For a minor version, which ends a milestone, add its post to the docs blog and update the
    roadmap (see *Milestone posts* in `docs/contributing.md`).

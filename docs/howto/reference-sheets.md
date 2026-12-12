@@ -1,0 +1,263 @@
+# Make a reference sheet
+
+A reference sheet explains one ICT topic on one page, such as which pins of an RJ45 plug each
+application uses, for the docs, for print or for a post. The library draws these sheets from
+its own models and data instead of anyone drawing them by hand, so they are rigorous in ways a
+hand-made or AI-generated infographic isn't:
+
+- **The same every time.** One library version draws a sheet the same way, byte for byte, so
+  a test can pin it and a reviewer sees every change.
+- **Computed, not typed.** Every pin, color and number on a sheet comes from a model call or
+  a data row, and the sheet changes when the data does.
+- **Sourced.** Each sheet lists where its values come from, and says which standards they
+  still have to be checked against.
+
+This recipe uses [`refsheets`](../reference/refsheets.md), which holds the sheets, and
+[`refsheets.layout`](../reference/refsheets/layout.md), which puts them on a page.
+[#328](https://github.com/eronlloyd/ictdesign/issues/328) tracks the topics planned.
+
+## Draw a sheet from the library
+
+`sheet()` draws a sheet by its name, and `SHEETS` lists them all:
+
+```pycon
+>>> from ictdesign.refsheets import SHEETS, sheet
+>>> sorted(SHEETS)
+['connector-field-guide', 'fiber-cables', 'mpo-polarity', 'poe-at-a-glance', 'rj45-pinouts']
+>>> s = sheet("rj45-pinouts")
+>>> s.title
+'RJ45 pinouts: T568A, T568B and the pins each application uses'
+>>> s.formats
+('wide', 'letter', 'a4')
+>>> d = s.page("wide")
+>>> d.view
+(0.0, 0.0, 480.0, 270.0)
+```
+
+<!-- output: d as rj45-pinouts-wide.svg -->
+![The RJ45 pinouts reference sheet: T568A and T568B plug faces with their wires in pin order, and a table of each pin's wire and pair in both schemes, its 10/100BASE-T and 1000BASE-T signal and its polarity under PoE Alternative A, Alternative B and 4-pair, with notes, sources and a mark that the values are still to be verified](images/rj45-pinouts-wide.svg)
+
+`page()` lays the sheet out on a format and gives a `Drawing`. The pins come from
+[`copper.pinouts`](../reference/copper/pinouts.md) and its data file
+[`copper_pinouts.toml`](../reference/data/copper_pinouts.md), and so does the sources line
+under the drawing.
+
+The connector field guide draws every plug in
+[`parts.plugs`](../reference/parts/plugs.md) at one scale, so their sizes compare, with the
+ferrule, fiber and contact facts its data file [`plugs.toml`](../reference/data/plugs.md)
+cites:
+
+```pycon
+>>> d = sheet("connector-field-guide").page("wide")
+```
+
+<!-- output: d as connector-field-guide-wide.svg -->
+![The connector field guide: LC, SC, SN, MPO, MMC, RJ45 and F plugs, each with its face and side view at one scale and the ferrule, fiber, contact or thread facts its source cites, and a legend of the housing colors for singlemode UPC and APC, multimode OM1 and OM2, OM3 and OM4, OM5 and copper](images/connector-field-guide-wide.svg)
+
+PoE at a glance charts the power each class gets at the switch and at the device, from
+[`copper.poe`](../reference/copper/poe.md), with the most each PSE type allocates at a port
+from [`power.poe`](../reference/power/poe.md):
+
+```pycon
+>>> d = sheet("poe-at-a-glance").page("wide")
+```
+
+<!-- output: d as poe-at-a-glance-wide.svg -->
+![PoE at a glance: a bar chart of the power allocated at the PSE and available at the device for classes 1 to 8, from 4 and 3.84 W for Class 1 to 90 and 71.3 W for Class 8, beside a table of PSE types 1 to 4 with their standard, voltage, pairs, classes, most power at a port and current per pair set](images/poe-at-a-glance-wide.svg)
+
+MPO polarity traces every fiber of methods A, B and C through its parts, with
+`polarity_drawing` from [`cabling.polarity`](../reference/cabling/polarity.md), so each
+crossing is where the model puts it. Its best format is a portrait page:
+
+```pycon
+>>> d = sheet("mpo-polarity").page("portrait")
+```
+
+<!-- output: d as mpo-polarity-portrait.svg -->
+![MPO polarity: methods A, B and C, each a channel of an A-to-B cord, a transition, an adapter, a trunk, an adapter, a transition and a cord, with twelve fibers drawn in their TIA-598 colors, crossing in the cord for method A, turned over in the trunk and KU-KU adapters for method B, and pair by pair in the trunk for method C, every transmit fiber reaching a receive lane](images/mpo-polarity-portrait.svg)
+
+Optical cable sizes compares loose tube, flat ribbon and rollable ribbon cables by fiber
+count, from [`cabling.constructions`](../reference/cabling/constructions.md) and its data
+file [`fiber_constructions.toml`](../reference/data/fiber_constructions.md), where each
+cable is a row from its maker's data sheet. The cross-sections are drawn at one scale:
+
+```pycon
+>>> d = sheet("fiber-cables").page("wide")
+```
+
+<!-- output: d as fiber-cables-wide.svg -->
+![Optical cable sizes: a bar chart of the outside diameter of twenty loose tube, flat ribbon and rollable ribbon cables from 72 to 6912 fibers, labeled with fibers per square millimeter, from 0.7 for loose tube to 9.9 for a 6912-fiber rollable ribbon cable, beside four cables drawn end on at one scale: a 288-fiber loose tube, an 864-fiber flat ribbon, a 1728-fiber and a 6912-fiber rollable ribbon cable](images/fiber-cables-wide.svg)
+
+## Pick a format
+
+`FORMATS` has the sizes for sharing and for print. A social format is drawn so that its PNG
+comes out at exactly its size in pixels:
+
+```pycon
+>>> from ictdesign.refsheets import FORMATS
+>>> for f in FORMATS.values():
+...     print(f"{f.name:9} {f.width_px} × {f.height_px}  {f.use}")
+square    1080 × 1080  1080 × 1080 px: Instagram, LinkedIn, X
+portrait  1080 × 1350  1080 × 1350 px (4:5): Instagram, LinkedIn
+wide      1920 × 1080  1920 × 1080 px (16:9): docs, slides, X, LinkedIn
+card      1200 × 630  1200 × 630 px: link previews (Open Graph)
+letter    2200 × 1700  US Letter, landscape: print and PDF
+a4        2339 × 1654  ISO A4, landscape: print and PDF
+```
+
+Type is sized to the page's short side, so every format has the same proportions. A sheet
+lists the formats it's made for, best first; `check()` says when text would be too small to
+read on one, which is why the RJ45 sheet, with its wide pin table, isn't offered as a square:
+
+```pycon
+>>> s.check("wide")
+[]
+>>> s.check("square")[0].message
+"93 text item(s) under 11 px, the smallest 5.6 px ('1')."
+```
+
+## Write it out
+
+`svg()`, `png()` and `pdf()` give the file's bytes, and `digest()` the SHA-256 of its SVG.
+The PDF is written without a timestamp or random file id, so it is as repeatable as the SVG:
+
+```python
+from ictdesign.refsheets import sheet
+
+s = sheet("rj45-pinouts")
+with open("rj45-pinouts.svg", "wb") as f:
+    f.write(s.svg("wide"))
+with open("rj45-pinouts.png", "wb") as f:
+    f.write(s.png("wide"))  # 1920 × 1080, needs Pillow
+with open("rj45-pinouts.pdf", "wb") as f:
+    f.write(s.pdf("letter"))  # needs reportlab
+assert s.digest("wide") == sheet("rj45-pinouts").digest("wide")
+```
+
+Every sheet credits the library as ictdesign.dev with its version, and carries a notice,
+by default © the release's year ictdesign.dev · CC BY 4.0. Both are in the footer, in the
+SVG's `<metadata>` (Dublin Core and the Creative Commons license, which Inkscape reads) and in
+the PDF's document information:
+
+```pycon
+>>> from ictdesign.refsheets import notice
+>>> notice("2026")
+'© 2026 ictdesign.dev · CC BY 4.0'
+>>> s.metadata(version="0.5.0", year="2026")["license"]
+'https://creativecommons.org/licenses/by/4.0/'
+```
+
+The year is the library release's, not the clock's, so a sheet doesn't change when the year
+does. Give your own sheet a `notice` and `license_url` for your own terms.
+
+The sheet's alt text is the SVG's description, ready for the `alt` of an image or a post:
+
+```pycon
+>>> print(s.alt[:96])
+RJ45 plug faces and a pin table. T568A wires pins 1 to 8 white/green, green, white/orange, blue,
+```
+
+## Use the data behind a sheet
+
+Every sheet carries the data it draws, so the same facts can be looked up, linked and reused
+without the drawing. `data` holds its tables, one per kind of item (the pins, plugs, classes,
+methods or cables it shows), and each item has an id that stays the same while the item is on
+the sheet. An item's path, `<sheet>/<item>`, is the stable name to link to:
+
+```pycon
+>>> s = sheet("poe-at-a-glance")
+>>> [t.name for t in s.data]
+['classes', 'types']
+>>> s.items()[:4]
+['class-1', 'class-2', 'class-3', 'class-4']
+>>> s.item_path("class-4")
+'poe-at-a-glance/class-4'
+>>> table, row = s.item("class-4")
+>>> [(f.label, table.text(row, f)) for f in table.fields]
+[('Class', 'Class 4'), ('Allocated at the PSE', '30 W'), ('Available at the device', '25.5 W'), ('Needs four pairs', 'No')]
+```
+
+Each table's fields carry their unit in their name and say it again in `unit`, and every row
+cites its `source`. `data_csv()` writes a table as CSV, and `data_json()` writes every table
+with the sheet's credit, notice, license, sources and the standards still to be verified, as
+repeatably as the sheet itself:
+
+```pycon
+>>> print(s.data_csv("classes").decode().splitlines()[0])
+id,name,pse_w,pd_w,four_pair,source
+>>> import json
+>>> doc = json.loads(s.data_json(version="0.5.0", year="2026"))
+>>> doc["rights"], doc["verify"]
+('© 2026 ictdesign.dev · CC BY 4.0', ['IEEE 802.3 Clauses 33 and 145 (#82)'])
+>>> doc["tables"][0]["items"][3]["path"]
+'poe-at-a-glance/class-4'
+```
+
+`item_sheet()` makes a one-page data sheet for one item, for print or a PDF: every value it
+has with its unit, its source and what is still to be verified, with its path in the footer:
+
+```pycon
+>>> d = s.item_sheet("type-3").page("letter")
+```
+
+<!-- output: d as poe-at-a-glance-type-3-letter.svg -->
+![A Letter data sheet titled Type 3, with a table of its standard, IEEE 802.3bt, its voltages, pairs, highest class, the most it allocates at a port, 60 W, its current per pair set and loop resistance, over its source and the standards still to be verified](images/poe-at-a-glance-type-3-letter.svg)
+
+The data of every sheet in the library is here to download, written by
+`scripts/refsheet_data.py`:
+
+| Sheet | Data |
+| --- | --- |
+| RJ45 pinouts | [JSON](data/rj45-pinouts.json) · [pins CSV](data/rj45-pinouts-pins.csv) |
+| Connector field guide | [JSON](data/connector-field-guide.json) · [plugs CSV](data/connector-field-guide-plugs.csv) |
+| PoE at a glance | [JSON](data/poe-at-a-glance.json) · [classes CSV](data/poe-at-a-glance-classes.csv) · [types CSV](data/poe-at-a-glance-types.csv) |
+| MPO polarity | [JSON](data/mpo-polarity.json) · [methods CSV](data/mpo-polarity-methods.csv) |
+| Optical cable sizes | [JSON](data/fiber-cables.json) · [cables CSV](data/fiber-cables-cables.csv) |
+
+## Make a sheet of your own
+
+A `ReferenceSheet` takes a title, the drawing it explains, alt text and at least one source;
+a lede, notes, the standards still to be verified and its formats are optional. Draw the body
+with the library and take every value on it from a model, so the sheet stays right:
+
+```pycon
+>>> from ictdesign.copper.poe import power_class
+>>> from ictdesign.draw.chart import Axis, BarChart, Series
+>>> from ictdesign.refsheets import ReferenceSheet
+>>> classes = [power_class(n) for n in range(9)]
+>>> chart = BarChart(
+...     [f"Class {c.number}" for c in classes],
+...     [Series("Power at the device", [c.pd_w for c in classes])],
+...     value_axis=Axis("W"),
+...     value_labels=True,
+... )
+>>> mine = ReferenceSheet(
+...     "poe-classes",
+...     "PoE classes: power at the device",
+...     chart.drawing(),
+...     alt="Bar chart of the power each PoE class delivers to the device.",
+...     sources=("ictdesign data/poe.toml",),
+...     verify=("IEEE 802.3bt (#82)",),
+...     formats=("square",),
+... )
+>>> mine.check("square")
+[]
+>>> d = mine.page("square")
+```
+
+<!-- output: d as poe-classes-square.svg -->
+![A square sheet titled PoE classes: power at the device, with a bar chart of the power at the device for classes 0 to 8](images/poe-classes-square.svg)
+
+To add a sheet to the library, put its function in a module of `refsheets`, give it the
+`data` it draws (a `DataTable` per kind of item, from the same model calls as the drawing),
+list it in `SHEETS`, run `scripts/refsheet_data.py`, and pin it in `tests/test_refsheets.py`,
+which checks each sheet's text sizes, its SVG digest on every format, a golden image, its
+values against the model it draws, and its data.
+
+## License
+
+Reference sheets that the ictdesign project generates and publishes are licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): share and adapt them, crediting
+ictdesign.dev. That covers the generated sheet content only; the library's code is under the
+Apache License 2.0. The details are in
+[`LICENSE-sheets.md`](https://github.com/eronlloyd/ictdesign/blob/main/LICENSE-sheets.md).
