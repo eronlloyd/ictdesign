@@ -1,0 +1,203 @@
+{
+  "sheet": "rj45-pinouts",
+  "title": "RJ45 pinouts: T568A, T568B and the pins each application uses",
+  "version": "0.5.0",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.0",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "ANSI/TIA-568: pairs 1 to 4 are blue, orange, green and brown (Wikipedia, ANSI/TIA-568)",
+    "ANSI/TIA-568.2-D T568A pin assignments (Wikipedia, ANSI/TIA-568, wiring table)",
+    "ANSI/TIA-568.2-D T568B pin assignments (Wikipedia, ANSI/TIA-568, wiring table)",
+    "IEEE 802.3 clauses 14 and 25, MDI-X pins at the switch (Wikipedia, Power over Ethernet, pin assignments table)",
+    "IEEE 802.3 clause 40 BI_DA to BI_DD, MDI-X pins at the switch (Wikipedia, Power over Ethernet, pin assignments table)",
+    "IEEE 802.3af/at/bt Alternative A, PSE at MDI-X (Wikipedia, Power over Ethernet, pin assignments table)",
+    "IEEE 802.3af/at/bt Alternative B (Wikipedia, Power over Ethernet, pin assignments table)",
+    "IEEE 802.3bt 4-pair power, PSE at MDI-X (Wikipedia, Power over Ethernet, pin assignments table)"
+  ],
+  "verify": [
+    "ANSI/TIA-568.2-D (#136)",
+    "IEEE 802.3 clauses 14, 25, 33, 40 and 145 (#82)"
+  ],
+  "tables": [
+    {
+      "name": "pins",
+      "title": "RJ45 pins",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Pin",
+          "unit": ""
+        },
+        {
+          "name": "t568a_wire",
+          "label": "T568A wire",
+          "unit": ""
+        },
+        {
+          "name": "t568a_pair",
+          "label": "T568A pair",
+          "unit": ""
+        },
+        {
+          "name": "t568b_wire",
+          "label": "T568B wire",
+          "unit": ""
+        },
+        {
+          "name": "t568b_pair",
+          "label": "T568B pair",
+          "unit": ""
+        },
+        {
+          "name": "signal_100base_tx",
+          "label": "100BASE-TX signal",
+          "unit": ""
+        },
+        {
+          "name": "signal_1000base_t",
+          "label": "1000BASE-T signal",
+          "unit": ""
+        },
+        {
+          "name": "poe_alternative_a",
+          "label": "PoE Alternative A, DC polarity",
+          "unit": ""
+        },
+        {
+          "name": "poe_alternative_b",
+          "label": "PoE Alternative B, DC polarity",
+          "unit": ""
+        },
+        {
+          "name": "poe_4_pair",
+          "label": "4-pair PoE, DC polarity",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "pin-1",
+          "path": "rj45-pinouts/pin-1",
+          "name": "Pin 1",
+          "t568a_wire": "White/green",
+          "t568a_pair": 3,
+          "t568b_wire": "White/orange",
+          "t568b_pair": 2,
+          "signal_100base_tx": "Rx+",
+          "signal_1000base_t": "A+",
+          "poe_alternative_a": "+",
+          "poe_alternative_b": null,
+          "poe_4_pair": "+",
+          "source": "ANSI/TIA-568: pairs 1 to 4 are blue, orange, green and brown (Wikipedia, ANSI/TIA-568); ANSI/TIA-568.2-D T568A pin assignments (Wikipedia, ANSI/TIA-568, wiring table); ANSI/TIA-568.2-D T568B pin assignments (Wikipedia, ANSI/TIA-568, wiring table); IEEE 802.3 clauses 14 and 25, MDI-X pins at the switch (Wikipedia, Power over Ethernet, pin assignments table); IEEE 802.3 clause 40 BI_DA to BI_DD, MDI-X pins at the switch (Wikipedia, Power over Ethernet, pin assignments table); IEEE 802.3af/at/bt Alternative A, PSE at MDI-X (Wikipedia, Power over Ethernet, pin assignments table); IEEE 802.3af/at/bt Alternative B (Wikipedia, Power over Ethernet, pin assignments table); IEEE 802.3bt 4-pair power, PSE at MDI-X (Wikipedia, Power over Ethernet, pin assignments table)"
+        },
+        {
+          "id": "pin-2",
+          "path": "rj45-pinouts/pin-2",
+          "name": "Pin 2",
+          "t568a_wire": "Green",
+          "t568a_pair": 3,
+          "t568b_wire": "Orange",
+          "t568b_pair": 2,
+          "signal_100base_tx": "Rx−",
+          "signal_1000base_t": "A−",
+          "poe_alternative_a": "+",
+          "poe_alternative_b": null,
+          "poe_4_pair": "+",
+          "source": "ANSI/TIA-568: pairs 1 to 4 are blue, orange, green and brown (Wikipedia, ANSI/TIA-568); ANSI/TIA-568.2-D T568A pin assignments (Wikipedia, ANSI/TIA-568, wiring table); ANSI/TIA-568.2-D T568B pin assignments (Wikipedia, ANSI/TIA-568, wiring table); IEEE 802.3 clauses 14 and 25, MDI-X pins at the switch (Wikipedia, Power over Ethernet, pin assignments table); IEEE 802.3 clause 40 BI_DA to BI_DD, MDI-X pins at the switch (Wikipedia, Power over Ethernet, pin assignments table); IEEE 802.3af/at/bt Alternative A, PSE at MDI-X (Wikipedia, Power over Ethernet, pin assignments table); IEEE 802.3af/at/bt Alternative B (Wikipedia, Power over Ethernet, pin assignments table); IEEE 802.3bt 4-pair power, PSE at MDI-X (Wikipedia, Power over Ethernet, pin assignments table)"
+        },
+        {
+          "id": "pin-3",
+          "path": "rj45-pinouts/pin-3",
+          "name": "Pin 3",
+          "t568a_wire": "White/orange",
+          "t568a_pair": 2,
+          "t568b_wire": "White/green",
+          "t568b_pair": 3,
+          "signal_100base_tx": "Tx+",
+          "signal_1000base_t": "B+",
+          "poe_alternative_a": "−",
+          "poe_alternative_b": null,
+          "poe_4_pair": "−",
+          "source": "ANSI/TIA-568: pairs 1 to 4 are blue, orange, green and brown (Wikipedia, ANSI/TIA-568); ANSI/TIA-568.2-D T568A pin assignments (Wikipedia, ANSI/TIA-568, wiring table); ANSI/TIA-568.2-D T568B pin assignments (Wikipedia, ANSI/TIA-568, wiring table); IEEE 802.3 clauses 14 and 25, MDI-X pins at the switch (Wikipedia, Power over Ethernet, pin assignments table); IEEE 802.3 clause 40 BI_DA to BI_DD, MDI-X pins at the switch (Wikipedia, Power over Ethernet, pin assignments table); IEEE 802.3af/at/bt Alternative A, PSE at MDI-X (Wikipedia, Power over Ethernet, pin assignments table); IEEE 802.3af/at/bt Alternative B (Wikipedia, Power over Ethernet, pin assignments table); IEEE 802.3bt 4-pair power, PSE at MDI-X (Wikipedia, Power over Ethernet, pin assignments table)"
+        },
+        {
+          "id": "pin-4",
+          "path": "rj45-pinouts/pin-4",
+          "name": "Pin 4",
+          "t568a_wire": "Blue",
+          "t568a_pair": 1,
+          "t568b_wire": "Blue",
+          "t568b_pair": 1,
+          "signal_100base_tx": null,
+          "signal_1000base_t": "C+",
+          "poe_alternative_a": null,
+          "poe_alternative_b": "+",
+          "poe_4_pair": "+",
+          "source": "ANSI/TIA-568: pairs 1 to 4 are blue, orange, green and brown (Wikipedia, ANSI/TIA-568); ANSI/TIA-568.2-D T568A pin assignments (Wikipedia, ANSI/TIA-568, wiring table); ANSI/TIA-568.2-D T568B pin assignments (Wikipedia, ANSI/TIA-568, wiring table); IEEE 802.3 clauses 14 and 25, MDI-X pins at the switch (Wikipedia, Power over Ethernet, pin assignments table); IEEE 802.3 clause 40 BI_DA to BI_DD, MDI-X pins at the switch (Wikipedia, Power over Ethernet, pin assignments table); IEEE 802.3af/at/bt Alternative A, PSE at MDI-X (Wikipedia, Power over Ethernet, pin assignments table); IEEE 802.3af/at/bt Alternative B (Wikipedia, Power over Ethernet, pin assignments table); IEEE 802.3bt 4-pair power, PSE at MDI-X (Wikipedia, Power over Ethernet, pin assignments table)"
+        },
+        {
+          "id": "pin-5",
+          "path": "rj45-pinouts/pin-5",
+          "name": "Pin 5",
+          "t568a_wire": "White/blue",
+          "t568a_pair": 1,
+          "t568b_wire": "White/blue",
+          "t568b_pair": 1,
+          "signal_100base_tx": null,
+          "signal_1000base_t": "C−",
+          "poe_alternative_a": null,
+          "poe_alternative_b": "+",
+          "poe_4_pair": "+",
+          "source": "ANSI/TIA-568: pairs 1 to 4 are blue, orange, green and brown (Wikipedia, ANSI/TIA-568); ANSI/TIA-568.2-D T568A pin assignments (Wikipedia, ANSI/TIA-568, wiring table); ANSI/TIA-568.2-D T568B pin assignments (Wikipedia, ANSI/TIA-568, wiring table); IEEE 802.3 clauses 14 and 25, MDI-X pins at the switch (Wikipedia, Power over Ethernet, pin assignments table); IEEE 802.3 clause 40 BI_DA to BI_DD, MDI-X pins at the switch (Wikipedia, Power over Ethernet, pin assignments table); IEEE 802.3af/at/bt Alternative A, PSE at MDI-X (Wikipedia, Power over Ethernet, pin assignments table); IEEE 802.3af/at/bt Alternative B (Wikipedia, Power over Ethernet, pin assignments table); IEEE 802.3bt 4-pair power, PSE at MDI-X (Wikipedia, Power over Ethernet, pin assignments table)"
+        },
+        {
+          "id": "pin-6",
+          "path": "rj45-pinouts/pin-6",
+          "name": "Pin 6",
+          "t568a_wire": "Orange",
+          "t568a_pair": 2,
+          "t568b_wire": "Green",
+          "t568b_pair": 3,
+          "signal_100base_tx": "Tx−",
+          "signal_1000base_t": "B−",
+          "poe_alternative_a": "−",
+          "poe_alternative_b": null,
+          "poe_4_pair": "−",
+          "source": "ANSI/TIA-568: pairs 1 to 4 are blue, orange, green and brown (Wikipedia, ANSI/TIA-568); ANSI/TIA-568.2-D T568A pin assignments (Wikipedia, ANSI/TIA-568, wiring table); ANSI/TIA-568.2-D T568B pin assignments (Wikipedia, ANSI/TIA-568, wiring table); IEEE 802.3 clauses 14 and 25, MDI-X pins at the switch (Wikipedia, Power over Ethernet, pin assignments table); IEEE 802.3 clause 40 BI_DA to BI_DD, MDI-X pins at the switch (Wikipedia, Power over Ethernet, pin assignments table); IEEE 802.3af/at/bt Alternative A, PSE at MDI-X (Wikipedia, Power over Ethernet, pin assignments table); IEEE 802.3af/at/bt Alternative B (Wikipedia, Power over Ethernet, pin assignments table); IEEE 802.3bt 4-pair power, PSE at MDI-X (Wikipedia, Power over Ethernet, pin assignments table)"
+        },
+        {
+          "id": "pin-7",
+          "path": "rj45-pinouts/pin-7",
+          "name": "Pin 7",
+          "t568a_wire": "White/brown",
+          "t568a_pair": 4,
+          "t568b_wire": "White/brown",
+          "t568b_pair": 4,
+          "signal_100base_tx": null,
+          "signal_1000base_t": "D+",
+          "poe_alternative_a": null,
+          "poe_alternative_b": "−",
+          "poe_4_pair": "−",
+          "source": "ANSI/TIA-568: pairs 1 to 4 are blue, orange, green and brown (Wikipedia, ANSI/TIA-568); ANSI/TIA-568.2-D T568A pin assignments (Wikipedia, ANSI/TIA-568, wiring table); ANSI/TIA-568.2-D T568B pin assignments (Wikipedia, ANSI/TIA-568, wiring table); IEEE 802.3 clauses 14 and 25, MDI-X pins at the switch (Wikipedia, Power over Ethernet, pin assignments table); IEEE 802.3 clause 40 BI_DA to BI_DD, MDI-X pins at the switch (Wikipedia, Power over Ethernet, pin assignments table); IEEE 802.3af/at/bt Alternative A, PSE at MDI-X (Wikipedia, Power over Ethernet, pin assignments table); IEEE 802.3af/at/bt Alternative B (Wikipedia, Power over Ethernet, pin assignments table); IEEE 802.3bt 4-pair power, PSE at MDI-X (Wikipedia, Power over Ethernet, pin assignments table)"
+        },
+        {
+          "id": "pin-8",
+          "path": "rj45-pinouts/pin-8",
+          "name": "Pin 8",
+          "t568a_wire": "Brown",
+          "t568a_pair": 4,
+          "t568b_wire": "Brown",
+          "t568b_pair": 4,
+          "signal_100base_tx": null,
+          "signal_1000base_t": "D−",
+          "poe_alternative_a": null,
+          "poe_alternative_b": "−",
+          "poe_4_pair": "−",
+          "source": "ANSI/TIA-568: pairs 1 to 4 are blue, orange, green and brown (Wikipedia, ANSI/TIA-568); ANSI/TIA-568.2-D T568A pin assignments (Wikipedia, ANSI/TIA-568, wiring table); ANSI/TIA-568.2-D T568B pin assignments (Wikipedia, ANSI/TIA-568, wiring table); IEEE 802.3 clauses 14 and 25, MDI-X pins at the switch (Wikipedia, Power over Ethernet, pin assignments table); IEEE 802.3 clause 40 BI_DA to BI_DD, MDI-X pins at the switch (Wikipedia, Power over Ethernet, pin assignments table); IEEE 802.3af/at/bt Alternative A, PSE at MDI-X (Wikipedia, Power over Ethernet, pin assignments table); IEEE 802.3af/at/bt Alternative B (Wikipedia, Power over Ethernet, pin assignments table); IEEE 802.3bt 4-pair power, PSE at MDI-X (Wikipedia, Power over Ethernet, pin assignments table)"
+        }
+      ]
+    }
+  ]
+}

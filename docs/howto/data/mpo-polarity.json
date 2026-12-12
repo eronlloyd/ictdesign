@@ -1,0 +1,106 @@
+{
+  "sheet": "mpo-polarity",
+  "title": "MPO polarity: methods A, B and C, fiber by fiber",
+  "version": "0.5.0",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.0",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "ictdesign cabling.polarity: methods built from the parts ANSI/TIA-568.3-E names for each, each traced end to end",
+    "Fiber colors: TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+  ],
+  "verify": [
+    "ANSI/TIA-568.3-E polarity methods (#77)",
+    "TIA-598-D colors (#81)"
+  ],
+  "tables": [
+    {
+      "name": "methods",
+      "title": "MPO polarity methods",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Method",
+          "unit": ""
+        },
+        {
+          "name": "trunk",
+          "label": "Trunk",
+          "unit": ""
+        },
+        {
+          "name": "adapters",
+          "label": "Adapters",
+          "unit": ""
+        },
+        {
+          "name": "transitions",
+          "label": "Transitions",
+          "unit": ""
+        },
+        {
+          "name": "near_cord",
+          "label": "Near-end cord",
+          "unit": ""
+        },
+        {
+          "name": "far_cord",
+          "label": "Far-end cord",
+          "unit": ""
+        },
+        {
+          "name": "ports",
+          "label": "Near port → far port",
+          "unit": ""
+        },
+        {
+          "name": "problems",
+          "label": "Polarity problems",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "method-a",
+          "path": "mpo-polarity/method-a",
+          "name": "Method A",
+          "trunk": "Type-A",
+          "adapters": "KU-KD",
+          "transitions": "Type-A",
+          "near_cord": "A-to-B",
+          "far_cord": "A-to-A",
+          "ports": "1 → 1, 2 → 2, 3 → 3, 4 → 4, 5 → 5, 6 → 6",
+          "problems": "None",
+          "source": "ictdesign cabling.polarity: methods built from the parts ANSI/TIA-568.3-E names for each, each traced end to end"
+        },
+        {
+          "id": "method-b",
+          "path": "mpo-polarity/method-b",
+          "name": "Method B",
+          "trunk": "Type-B",
+          "adapters": "KU-KU",
+          "transitions": "Type-A",
+          "near_cord": "A-to-B",
+          "far_cord": "A-to-B",
+          "ports": "1 → 6, 2 → 5, 3 → 4, 4 → 3, 5 → 2, 6 → 1",
+          "problems": "None",
+          "source": "ictdesign cabling.polarity: methods built from the parts ANSI/TIA-568.3-E names for each, each traced end to end"
+        },
+        {
+          "id": "method-c",
+          "path": "mpo-polarity/method-c",
+          "name": "Method C",
+          "trunk": "Type-C",
+          "adapters": "KU-KD",
+          "transitions": "Type-A",
+          "near_cord": "A-to-B",
+          "far_cord": "A-to-B",
+          "ports": "1 → 1, 2 → 2, 3 → 3, 4 → 4, 5 → 5, 6 → 6",
+          "problems": "None",
+          "source": "ictdesign cabling.polarity: methods built from the parts ANSI/TIA-568.3-E names for each, each traced end to end"
+        }
+      ]
+    }
+  ]
+}

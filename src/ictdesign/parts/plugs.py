@@ -38,6 +38,18 @@ TONES = {
 }
 
 
+# What each tone marks, for legends: the TIA-568 connector color code (TONES).
+TONE_LABELS = {
+    "smf-upc": "Singlemode, UPC polish",
+    "smf-apc": "Singlemode, APC (angled) polish",
+    "mmf": "Multimode OM1 and OM2",
+    "mmf-om3": "Multimode OM3 and OM4",
+    "mmf-om5": "Multimode OM5",
+    "copper": "Copper",
+}
+TONE_SOURCE = "ANSI/TIA-568.3-E connector and adapter color identification (#77)"
+
+
 def _shade(color: str, k: float) -> str:
     """A color darkened towards black by ``k`` (1 keeps it)."""
     r, g, b = (int(color[i : i + 2], 16) for i in (1, 3, 5))
@@ -380,6 +392,6 @@ def catalog() -> object:
 
 
 __all__ = [
-    "PART_STYLES", "TONES", "Plug", "catalog", "fiber_positions", "plug", "plug_face",
-    "plug_side", "plugs", "tone_for",
+    "PART_STYLES", "TONES", "TONE_LABELS", "TONE_SOURCE", "Plug", "catalog", "fiber_positions",
+    "plug", "plug_face", "plug_side", "plugs", "tone_for",
 ]  # fmt: skip

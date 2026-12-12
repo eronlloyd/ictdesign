@@ -278,3 +278,11 @@ def test_the_module_examples_run():
 
     for module in (endpoints, calculations):
         assert doctest.testmod(module).failed == 0
+
+
+def test_allocated_w_holds_type_1_to_type_1_power():
+    from ictdesign.power.poe import allocated_w
+
+    assert allocated_w(3, "Type 1") == pytest.approx(15.4, abs=0.01)
+    assert allocated_w(3, "Type 3") == 14.0 and allocated_w(8) == 90.0
+    assert allocated_w(1, "Type 1") == pytest.approx(4.0, abs=0.01)  # as Class 1 allocates
