@@ -2,18 +2,8 @@ import math
 
 import pytest
 
-from ictdesign.copper.poe import (
-    PoEError,
-    Port,
-    Switch,
-    budget,
-    class_for,
-    conductor_resistance_ohm,
-    port,
-    power_class,
-    pse_power_w,
-    pse_type,
-)
+from ictdesign.copper.poe import PoEError, Port, Switch, class_for, power_class, pse_type
+from ictdesign.power.poe import budget, conductor_resistance_ohm, port, pse_power_w
 
 
 def test_types_and_classes():
@@ -162,7 +152,8 @@ def test_budget_inputs():
 
 # --- bundles ------------------------------------------------------------------------------------
 
-from ictdesign.copper.poe import (  # noqa: E402 (grouped with the bundle tests)
+from ictdesign.data import rows  # noqa: E402 (grouped with the bundle tests)
+from ictdesign.power.poe import (  # noqa: E402 (grouped with the bundle tests)
     bundle,
     derated_horizontal_m,
     installation,
@@ -170,7 +161,6 @@ from ictdesign.copper.poe import (  # noqa: E402 (grouped with the bundle tests)
     nec_ampacity_a,
     nec_applies,
 )
-from ictdesign.data import rows  # noqa: E402 (grouped with the bundle tests)
 
 
 def test_nec_table():
@@ -266,3 +256,24 @@ def test_derated_length():
     assert derated_horizontal_m(40, screened=True) > derated_horizontal_m(40)
     with pytest.raises(PoEError, match="up to 60"):
         derated_horizontal_m(70)
+
+
+def test_the_calculations_still_import_from_copper_poe():
+    """They moved to power.poe in #324; code written before still imports them from copper."""
+    from ictdesign.copper import poe as old
+    from ictdesign.power import poe as new
+
+    for name in old.MOVED:
+        assert getattr(old, name) is getattr(new, name)
+    with pytest.raises(AttributeError, match="no attribute 'nothing'"):
+        old.nothing  # noqa: B018 (the attribute access is the test)
+
+
+def test_the_module_examples_run():
+    import doctest
+
+    from ictdesign.copper import poe as endpoints
+    from ictdesign.power import poe as calculations
+
+    for module in (endpoints, calculations):
+        assert doctest.testmod(module).failed == 0

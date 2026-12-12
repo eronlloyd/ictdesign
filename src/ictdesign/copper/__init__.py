@@ -13,8 +13,8 @@ shape.
 * ``testing``: certification from field tester readings: accuracy levels, marginal results,
   the 3 dB return loss rule and wire map faults
 * ``pinouts``: T568A and T568B wiring, signals and PoE pins on an RJ45, and their drawing
-* ``poe``: Power over Ethernet: each port's power after cable loss, and a switch's PoE
-  budget, supply and heat
+* ``poe``: Power over Ethernet endpoints: PSE types, PD power classes, ports and switches.
+  The power calculations on them are in ``power.poe``
 
 Every quantity carries its unit in its name: ``_mhz``, ``_m``, ``_db``, ``_ns``, ``_ohm``,
 ``_w``, ``_v``, ``_a``.

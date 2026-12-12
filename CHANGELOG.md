@@ -26,6 +26,15 @@ between, including new data and functions that keep the API compatible.
   new guide, *Write cabling and racks as text*, covers all three forms. The three forms share
   one tokenizer and error, `ictdesign.lines` (`LineError`, of which `cabling.build.BuildError`
   is now another name).
+- Channel charts for DWDM planning. `optical.grid.plan_drawing` charts a channel plan across
+  the spectrum, over the flexible grid's 6.25 GHz steps, with frequency and wavelength
+  scales, hatching the spectrum two slots share and drawing a slot past the band in red.
+  `optical.filters.passband_drawing` charts a chain of filter passes against one pass and
+  the signal, with the chain's 3 dB width marked, in red when it is too narrow.
+  `network.roadm.path_drawing` adds a distance scale and, for an amplified path, a chart of
+  the OSNR after each amplifier, with `osnr_required_db` to draw a transceiver's
+  requirement and the margin. The *Check a wavelength across a ROADM network* guide shows
+  all three, five drawings where it had none.
 - Every code block in a blog post or how-to guide that draws something now shows its
   drawing, right after the block, made by running the block. `scripts/docs_outputs.py` runs
   each page's examples as a reader would and writes the images that `<!-- output: d as
@@ -172,6 +181,20 @@ between, including new data and functions that keep the API compatible.
   `tests/test_blog_titles.py` checks it.
 
 ### Changed
+- Clearer drawings in the posts and guides. `spaces.rack_views` writes its clearance note at
+  the size of the view titles, in the space beside the plan, rather than small in a corner.
+  The planning guide's test fit outlines racks only when the fit fails, as `fit.passes`
+  says, not for the row-alignment warnings it passes with. The 0.5 post draws rack AD02
+  from its own code block, with each device's ports, and says why the unplaced server isn't
+  drawn. The data hall design post and the floor plan guide no longer show a second,
+  near-identical copy of the cabinet views under the one their code draws.
+- A `power` package, the start of #324 (PoE, DC, UPS and fault managed power). The PoE
+  calculations move into `power.poe`: `port()`, `budget()`, `bundle()`, `max_bundle()`,
+  `nec_ampacity_a()`, `derated_horizontal_m()`, `conductor_resistance_ohm()`,
+  `pse_power_w()` and their results. The endpoints they work on stay in `copper.poe`: PSE
+  types, power classes, `Port` and `Switch`. Every moved name still imports from
+  `copper.poe`, so existing code keeps working; `schematic.models.from_poe` takes a
+  `power.poe.BudgetResult`, as before.
 - The documentation's address is https://www.ictdesign.dev: the site's `site_url`, the README,
   the package's Documentation link, the examples index and docstring links. The JSON Schemas'
   `$id`s stay at `https://ictdesign.dev/...`: they're identifiers, the bare domain redirects

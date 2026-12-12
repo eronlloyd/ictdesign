@@ -6,10 +6,11 @@ import pytest
 import ictdesign.schematic as sch
 from ictdesign.cabling.assemblies import assembly
 from ictdesign.cabling.channels import Channel, Equipment, Part
-from ictdesign.copper.poe import Port, budget
+from ictdesign.copper.poe import Port
 from ictdesign.copper.poe import Switch as PoeSwitch
 from ictdesign.draw import Group, Text
 from ictdesign.draw.shapes import Circle
+from ictdesign.power.poe import budget
 from ictdesign.schematic import (
     UPS,
     Arrow,

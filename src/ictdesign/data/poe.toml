@@ -1,5 +1,5 @@
 # Power over Ethernet: PSE types, PD power classes and conductor resistance by gauge. Read by
-# ictdesign.copper.poe.
+# ictdesign.copper.poe (types and classes) and ictdesign.power.poe (the calculations).
 #
 # IEEE 802.3 is free to read through the IEEE GET Program after registering. These values come
 # from the Ethernet Alliance's free overview of 802.3bt and are tracked for checking against

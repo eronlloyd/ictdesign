@@ -72,3 +72,23 @@ def test_validation():
         Filter("wss", 5, passband_ghz=0)
     with pytest.raises(FilterError):
         Filter("wss", 5, order=0.5)
+
+
+def test_passband_drawing_shows_the_chain_against_the_signal():
+    from ictdesign.draw import Polyline, Rect, to_svg
+    from ictdesign.optical.filters import Filter, passband_drawing
+
+    wss = Filter("wss", 6.0, passband_ghz=87.5, order=3)
+    d = passband_drawing([wss] * 6, signal_ghz=60)
+    assert d.desc == "6 passes: 64.9 GHz wide at 3 dB, 4.9 GHz wider than the 60 GHz signal."
+    assert d.styles["chain"].stroke == "#257de0"  # passes: blue
+    curves = [it for it in d.items if isinstance(it, Polyline)]
+    assert {c.style for c in curves} == {"one", "chain"}
+    floor = max(y for c in curves for _, y in c.points)
+    assert all(y <= floor for c in curves for _, y in c.points)
+    assert any(isinstance(it, Rect) and it.style == "signal" for it in d.items)
+    narrow = passband_drawing([Filter("wss", 6.0, passband_ghz=75, order=3)] * 6, signal_ghz=60)
+    assert narrow.styles["chain"].stroke == "#ec4647"  # too narrow: red
+    alone = passband_drawing([wss])
+    assert not any(isinstance(it, Rect) and it.style == "signal" for it in alone.items)
+    assert to_svg(narrow).startswith("<svg")

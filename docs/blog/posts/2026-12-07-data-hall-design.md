@@ -150,8 +150,6 @@ into them:
 <!-- output: sheet as rack-views.svg -->
 ![The cabinet's five views drawn from the code: a plan with its front, rear and side access clearances tinted red, then the left side, front, right side and rear elevations, each with its clearance](../images/rack-views.svg)
 
-![Plan, side, front and rear views of a network cabinet with its clearances](../../howto/images/cabinet-views.svg)
-
 ## In height: elevations and sections
 
 [`spaces.hall`](../../reference/spaces/hall.md) adds the third dimension: cable trays in tiers,
