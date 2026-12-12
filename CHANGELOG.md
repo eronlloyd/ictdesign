@@ -8,6 +8,16 @@ between, including new data and functions that keep the API compatible.
 ## Unreleased
 
 ### Added
+- Conductors (#324, step 1). `power.conductors` keeps the library's one table of conductor
+  data, `data/conductors.toml`: AWG 40 to 4/0, 250 to 1000 kcmil and IEC 60228 metric sizes,
+  in copper, tinned copper, aluminum, copper-clad aluminum and copper-clad steel, each row
+  with its source. `size()` reads sizes as drawings write them (`"#4/0"`, `"250 MCM"`,
+  `"1,5 mm2"`); `conductor()` takes a stable slug (`"16awg-cu-stranded"`) or text
+  (`"16 AWG Cu"`) and gives the area, material code and DC resistance at 20 °C (2 % more for
+  concentric stranding; the metric maxima by class). `resistance_ohm`, `loop_ohm`,
+  `voltage_drop_v` and `size_for_drop` work out a run. `copper.poe`, `power.poe` and
+  `spaces.bonding` now read their sizes and resistances from it: the `[[gauge]]` rows leave
+  `poe.toml` and the `[[conductor]]` rows leave `bonding.toml`.
 - Every code block in a blog post or how-to guide that draws something now shows its
   drawing, right after the block, made by running the block. `scripts/docs_outputs.py` runs
   each page's examples as a reader would and writes the images that `<!-- output: d as
