@@ -15,6 +15,11 @@ between, including new data and functions that keep the API compatible.
   by `+`, and its own count in `ictdesign catalog`. A kit's items take
   `unit fiber, PART NUMBER`, and its parts list counts the hybrid by its part number.
   `Catalog.sku` finds an assembly, hybrid or kit by part number.
+- A blog post, *OTDR traces, read and checked against the design*, introducing
+  `optical.otdr`: reading a `.sor` file, drawing it with the design, comparing it at two
+  wavelengths and from both ends, finding the events again and reading a batch, with three
+  drawings made by the library. The roadmap and the OTDR guide link to it, and `optical` comes
+  off the list of packages without a post.
 - Reference sheets (#328): `refsheets` draws ICT topics on one page from the library's models
   and data, for the docs, social posts and print. `refsheets.layout.ReferenceSheet` lays a
   drawing out with a title, lede, notes, a sources line, a mark for values still to be
