@@ -56,6 +56,23 @@ medium its own unit, an ordinary assembly with its own plugs and polarity:
 <!-- output: d as text-hybrid.svg -->
 ![A hybrid cable drawn unit by unit: an MPO-8 to eight LC fiber breakout above an RJ45 cord](images/text-hybrid.svg)
 
+Power conductors join the cable types as a count and a conductor, bare at both ends. Their
+size, material and resistance come from [`power.conductors`](../reference/power/conductors.md),
+the same data PoE and bonding use, so the cable knows its own voltage drop:
+
+```pycon
+>>> from ictdesign.cabling import hybrids
+>>> radio = hybrids.parse("2 × LC/APC → 2 × LC/APC, OS2 + 2 × 12 AWG Cu stranded, 60 m")
+>>> radio.part_number
+'2LCA-2LCA-OS2+2X12AWGCUSTR-60M-B'
+>>> radio.voltage_drop_v(10)
+6.38
+>>> d = hybrids.hybrid_drawing(radio)
+```
+
+<!-- output: d as text-hybrid-power.svg -->
+![A fiber and power hybrid cable: a duplex LC/APC unit above two bare 12 AWG conductors, red and black](images/text-hybrid-power.svg)
+
 `type` is the fiber unit's polarity, and `legs` go to the unit that fans out. NetBox has no
 hybrid cable type, so `to_netbox()` gives one cable per unit, each carrying the hybrid's line.
 In a channel, name the unit the channel follows: `unit fiber, <line>`.

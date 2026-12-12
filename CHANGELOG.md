@@ -14,7 +14,9 @@ between, including new data and functions that keep the API compatible.
   and so does its part number (`2LCU+RJ45-2LCU+RJ45-OS2+C6A-30M-B`). `parse`, `describe`,
   `diagnose`, `from_part_number`, `spec`, `hybrid_drawing`, one NetBox cable per unit, and a
   `hybrid` record schema. A channel follows one unit (`unit fiber, <line>`); assembly lines
-  and TRACE send a hybrid line here with a hint.
+  and TRACE send a hybrid line here with a hint. Power conductors ride along from
+  `power.conductors` (`OS2 + 2 × 16 AWG Cu`, part number `2X16AWGCU`), bare at both ends, with
+  their resistance in the spec, a `power` cable for NetBox and `Hybrid.voltage_drop_v`.
 - Conductors (#324, step 1). `power.conductors` keeps the library's one table of conductor
   data, `data/conductors.toml`: AWG 40 to 4/0, 250 to 1000 kcmil and IEC 60228 metric sizes,
   in copper, tinned copper, aluminum, copper-clad aluminum and copper-clad steel, each row
