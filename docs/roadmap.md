@@ -28,7 +28,9 @@ minor version may change the API.
 | 0.5 | 2026-12-12 | [`ictdesign`](blog/posts/2026-12-12-0-5-ictdesign.md): the library renamed from `ictdesigntools`, with every file saved by 0.4 still readable; 0.4.1 before it made the API ready for agents |
 
 **OTDR traces** ([`optical.otdr`](reference/optical/otdr.md), #153), written clean-room
-from a cited field table. Five milestones are done:
+from a cited field table, and introduced in
+[*OTDR traces, read and checked against the design*](blog/posts/2026-12-12-otdr-traces.md).
+Five milestones are done:
 
 - Reading `.sor` files, versions 1 and 2, into plain values (#157)
 - Writing them back byte for byte, and synthetic traces with planted faults (#154, PR 246)
@@ -151,7 +153,7 @@ proposed for each package:
 
 | Package | Next post, proposed |
 | --- | --- |
-| `optical` | OTDR traces: read, synthesize, draw, analyze and accept a link, clean-room |
+| `optical` | Optical link design: fiber categories, budgets, dispersion and acceptance testing |
 | `network` | PON split plans, leaf-spine fabrics and a ROADM path |
 | `parts` | Connectors and plugs, drawn in detail |
 | `geometry` | Cable cross-sections with `geometry.packing` |

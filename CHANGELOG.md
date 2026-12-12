@@ -18,6 +18,11 @@ between, including new data and functions that keep the API compatible.
   draw on its A and B feeds. `power.dc`: a `Plant` of rectifiers (N, N+1, N+2) and a battery
   string, `feed()` worst case from end of discharge against ETSI EN 300 132-2's −40.5 to
   −57 V window, and `plant_check()`. Data in `data/circuits.toml`, each row with a source.
+- A blog post, *OTDR traces, read and checked against the design*, introducing
+  `optical.otdr`: reading a `.sor` file, drawing it with the design, comparing it at two
+  wavelengths and from both ends, finding the events again and reading a batch, with three
+  drawings made by the library. The roadmap and the OTDR guide link to it, and `optical` comes
+  off the list of packages without a post.
 - Reference sheets (#328): `refsheets` draws ICT topics on one page from the library's models
   and data, for the docs, social posts and print. `refsheets.layout.ReferenceSheet` lays a
   drawing out with a title, lede, notes, a sources line, a mark for values still to be
