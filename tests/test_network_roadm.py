@@ -1,7 +1,7 @@
 import pytest
 
-from ictdesigntools.draw import Polygon, Text, to_svg
-from ictdesigntools.network.roadm import (
+from ictdesign.draw import Polygon, Text, to_svg
+from ictdesign.network.roadm import (
     GROUP_INDEX,
     Link,
     Network,
@@ -10,9 +10,9 @@ from ictdesigntools.network.roadm import (
     path_drawing,
     route_and_select,
 )
-from ictdesigntools.optical.filters import Filter
-from ictdesigntools.optical.media import fiber
-from ictdesigntools.optical.osnr import Amplifier, Stage, link_osnr
+from ictdesign.optical.filters import Filter
+from ictdesign.optical.media import fiber
+from ictdesign.optical.osnr import Amplifier, Stage, link_osnr
 
 
 def ring(**node_kwargs):

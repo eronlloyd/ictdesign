@@ -8,6 +8,17 @@ between, including new data and functions that keep the API compatible.
 ## Unreleased
 
 ### Changed
+- The library is renamed from `ictdesigntools` to `ictdesign`: `pip install ictdesign` and
+  `from ictdesign... import ...`. The repository moves to `eronlloyd/ictdesign`, and the
+  command is still `ictutils` (or `python -m ictdesign`). Nothing is published under the old
+  name any more: change `ictdesigntools` to `ictdesign` in requirements and imports.
+- The documentation moves from docs.ictdesign.tools to https://ictdesign.dev, and so do the
+  JSON Schemas' `$id`s (`https://ictdesign.dev/schemas/rack-1.schema.json`, ...).
+- Records, stored drawings and capacity plans are written with the new prefix
+  (`ictdesign.rack`, `ictdesign.drawing`, `ictdesign.capacity/1`, an SVG's
+  `ictdesign-model` metadata), and files written by 0.4 and earlier, with `ictdesigntools.`,
+  still read. The shipped JSON Schemas accept either `format`. Files written now can't be read
+  by 0.4.
 - The NetBox round trip runs one generation on pull requests instead of ten (#303).
   `tests/test_netbox_roundtrip.py` has a case per generation, marked `netbox` and deselected
   unless `pytest --netbox=one` (Vera Rubin NVL72, the largest build with all three fabrics) or

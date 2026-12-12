@@ -6,7 +6,7 @@ component or path can be taken out for maintenance without dropping the load.
 
 Writes ``class3-power.svg`` and ``class3-telecom.svg``, each with a legend of its symbols and
 general notes, and a PDF and a DXF of each (its layers by US National CAD Standard names)
-when ``ictdesigntools[pdf]`` and ``ictdesigntools[dxf]`` are installed. ``drawings()`` adds
+when ``ictdesign[pdf]`` and ``ictdesign[dxf]`` are installed. ``drawings()`` adds
 ``class3-telecom-cabling.svg``, the telecom diagram with its bonding and notes layers hidden,
 and ``pdf()`` puts both diagrams in one PDF whose layers a viewer can switch.
 
@@ -23,8 +23,8 @@ import sys
 from dataclasses import replace
 from pathlib import Path
 
-from ictdesigntools.draw import Drawing, svg_file
-from ictdesigntools.schematic import (
+from ictdesign.draw import Drawing, svg_file
+from ictdesign.schematic import (
     UPS,
     Bond,
     Breaker,
@@ -272,8 +272,8 @@ def drawings() -> dict[str, Drawing]:
 
 def pdf() -> bytes:
     """Both single lines in one PDF, a page each at full size, sharing one set of layer
-    switches; needs ``ictdesigntools[pdf]``."""
-    from ictdesigntools.draw.pdf import pdf_pages
+    switches; needs ``ictdesign[pdf]``."""
+    from ictdesign.draw.pdf import pdf_pages
 
     pages = [power().drawing(), telecom().drawing()]
     return pdf_pages(pages, title="Data hall · BICSI Class 3 single lines")

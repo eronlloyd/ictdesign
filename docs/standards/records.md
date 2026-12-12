@@ -18,7 +18,7 @@ quantity carries its unit in its name. A field left at its default is left out.
 
 ```pycon
 >>> import json
->>> from ictdesigntools.spaces.racks import Device, Rack, device_type, rack_type
+>>> from ictdesign.spaces.racks import Device, Rack, device_type, rack_type
 >>> rack = Rack(
 ...     rack_type("generic-cabinet-42u-600x1070"),
 ...     [Device(device_type("patch-panel-24-1u"), 42, name="PP-A")],
@@ -53,7 +53,7 @@ quantity carries its unit in its name. A field left at its default is left out.
  ]
 }
 >>> data["format"], data["schema"], data["name"]
-('ictdesigntools.rack', 1, 'AD02')
+('ictdesign.rack', 1, 'AD02')
 >>> Rack.from_dict(data) == rack
 True
 
@@ -61,15 +61,15 @@ True
 
 | Model | `format` | Class |
 | --- | --- | --- |
-| Rack | `ictdesigntools.rack` | [`spaces.racks.Rack`](../reference/spaces/racks.md) |
-| Rack type | `ictdesigntools.rack-type` | [`spaces.racks.RackType`](../reference/spaces/racks.md) |
-| Device type | `ictdesigntools.device-type` | [`spaces.racks.DeviceType`](../reference/spaces/racks.md) |
-| Port template | `ictdesigntools.port-template` | [`spaces.racks.PortTemplate`](../reference/spaces/racks.md) |
-| Splice plan | `ictdesigntools.splice-plan` | [`cabling.splices.SplicePlan`](../reference/cabling/splices.md) |
-| Cable assembly | `ictdesigntools.assembly` | [`cabling.assemblies.Assembly`](../reference/cabling/assemblies.md) |
-| Cable | `ictdesigntools.cable` | [`cabling.connections.Cable`](../reference/cabling/connections.md) |
-| Network topology | `ictdesigntools.topology` | [`network.topology.Topology`](../reference/network/topology.md) |
-| Planning graph | `ictdesigntools.graph` | [`planning.graphs.Graph`](../reference/planning/graphs.md) |
+| Rack | `ictdesign.rack` | [`spaces.racks.Rack`](../reference/spaces/racks.md) |
+| Rack type | `ictdesign.rack-type` | [`spaces.racks.RackType`](../reference/spaces/racks.md) |
+| Device type | `ictdesign.device-type` | [`spaces.racks.DeviceType`](../reference/spaces/racks.md) |
+| Port template | `ictdesign.port-template` | [`spaces.racks.PortTemplate`](../reference/spaces/racks.md) |
+| Splice plan | `ictdesign.splice-plan` | [`cabling.splices.SplicePlan`](../reference/cabling/splices.md) |
+| Cable assembly | `ictdesign.assembly` | [`cabling.assemblies.Assembly`](../reference/cabling/assemblies.md) |
+| Cable | `ictdesign.cable` | [`cabling.connections.Cable`](../reference/cabling/connections.md) |
+| Network topology | `ictdesign.topology` | [`network.topology.Topology`](../reference/network/topology.md) |
+| Planning graph | `ictdesign.graph` | [`planning.graphs.Graph`](../reference/planning/graphs.md) |
 
 ## Saving and loading
 
@@ -77,8 +77,8 @@ True
 `loads` work on any of them, reading the model from the record's `format`:
 
 ```python
-from ictdesigntools import serialize
-from ictdesigntools.cabling.splices import FiberCable, SplicePlan, Splitter
+from ictdesign import serialize
+from ictdesign.cabling.splices import FiberCable, SplicePlan, Splitter
 
 feeder, drop, splitter = FiberCable("F1", 48), FiberCable("D1", 12), Splitter("S1", 8)
 plan = SplicePlan([feeder, splitter], [drop], name="Closure 7")
@@ -94,7 +94,7 @@ in a diff. Data without a header reads as the current schema when you name the m
 hand-written record can start with just the fields:
 
 ```pycon
->>> from ictdesigntools.spaces.racks import RackType
+>>> from ictdesign.spaces.racks import RackType
 >>> RackType.from_dict({"model": "Open frame, 45U", "u_height": 45, "form_factor": "2-post-frame"})
 RackType(model='Open frame, 45U', u_height=45, form_factor='2-post-frame', width=19, starting_unit=1, desc_units=False, outer_width_mm=None, outer_height_mm=None, outer_depth_mm=None, mounting_depth_mm=None, weight_kg=None, max_weight_kg=None, slug='', source='')
 
@@ -106,7 +106,7 @@ Reading checks every value against its field's type and runs the model's own che
 value raises `SerializationError`, a `ValueError` whose message starts with the field's path:
 
 ```pycon
->>> from ictdesigntools.serialize import SerializationError
+>>> from ictdesign.serialize import SerializationError
 >>> bad = {**data, "devices": [{"device_type": {"model": "Server", "u_height": "2U"}, "position": 10}]}
 >>> try:
 ...     Rack.from_dict(bad)
@@ -136,7 +136,7 @@ version of the library reads:
 ...     Rack.from_dict({**data, "schema": 2})
 ... except SerializationError as exc:
 ...     print(exc)
-schema: this rack is in schema 2; this version of ictdesigntools reads up to 1.
+schema: this rack is in schema 2; this version of ictdesign reads up to 1.
 
 ```
 
@@ -161,10 +161,10 @@ schema until its `format` and `schema` are added.
 [graph](../schemas/graph-1.schema.json)
 
 ```pycon
->>> from ictdesigntools.serialize import json_schema, schema_file
+>>> from ictdesign.serialize import json_schema, schema_file
 >>> s = json_schema("cable")
 >>> s["$id"]
-'https://docs.ictdesign.tools/schemas/cable-1.schema.json'
+'https://ictdesign.dev/schemas/cable-1.schema.json'
 >>> s["$defs"]["Termination"]["properties"]["side"]
 {'type': 'string', 'enum': ['front', 'rear']}
 >>> schema_file("cable").name
@@ -181,8 +181,8 @@ the lists come. [`spaces.netbox`](../reference/spaces/netbox.md) does the same f
 layout.
 
 ```pycon
->>> from ictdesigntools.cabling.assemblies import assembly
->>> from ictdesigntools.cabling.connections import Cable, Termination
+>>> from ictdesign.cabling.assemblies import assembly
+>>> from ictdesign.cabling.connections import Cable, Termination
 >>> panel = device_type("fiber-enclosure-1u").to_netbox()
 >>> list(panel)
 ['manufacturers', 'device_types', 'rear_port_templates', 'front_port_templates']

@@ -3,7 +3,7 @@
 # `micro_cables.toml`
 
 ```text
-Typical micro cables for jetting into MicroDucts. Read by ictdesigntools.pathways.microtrench.
+Typical micro cables for jetting into MicroDucts. Read by ictdesign.pathways.microtrench.
 
 Values as published on each data sheet: fiber count, od_mm (nominal outside diameter),
 weight_kg_per_m and max_tension_n (short-term, installation). Check the current data sheet

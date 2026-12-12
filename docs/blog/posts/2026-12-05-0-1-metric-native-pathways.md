@@ -11,7 +11,7 @@ tags:
 
 # 0.1: metric-native pathway calculations
 
-`ictdesigntools` started life as the calculation engine behind the
+`ictdesign` started life as the calculation engine behind the
 [ICT Design Tools](https://ictdesign.tools) website: conduit fill, cable tray, pulling tension,
 duct banks and microtrenches. Version 0.1 is the milestone where that engine became a library
 in its own right, one you can import, test and build on, with metric units throughout and
@@ -64,7 +64,7 @@ Conversions use the exact factors from their definitions, such as 1 in = 25.4 mm
 1 lbf = 4.448 221 615 260 5 N:
 
 ```pycon
->>> from ictdesigntools import units
+>>> from ictdesign import units
 >>> units.in_to_mm(1)
 25.4
 >>> round(units.ft_to_m(328), 2), round(units.lbf_to_n(600))
@@ -75,7 +75,7 @@ Conduit sizes are metric designators, the way the NEC's own tables give them. Me
 designator 27 is trade size 1:
 
 ```pycon
->>> from ictdesigntools.pathways.sizes import TRADE_SIZES
+>>> from ictdesign.pathways.sizes import TRADE_SIZES
 >>> TRADE_SIZES[27].trade, TRADE_SIZES[53].trade
 ('1', '2')
 ```
@@ -86,8 +86,8 @@ Twelve Category 6A cables and two outside plant fiber cables need to share an EM
 Start with metric designator 41 (trade size 1-1/2):
 
 ```pycon
->>> from ictdesigntools.cabling.cables import CableLine
->>> from ictdesigntools.pathways import conduit
+>>> from ictdesign.cabling.cables import CableLine
+>>> from ictdesign.pathways import conduit
 >>> cables = [CableLine.of("cat6a", 12), CableLine.of("fiber-osp", 2)]
 >>> fill = conduit.calculate("emt", 41, cables)
 >>> fill.conduit_label, fill.trade_size, round(fill.conduit_area_mm2)
@@ -117,11 +117,11 @@ Invalid values fail when they're created, with a message that says what to fix:
 >>> CableLine.of("cat6a", 0)
 Traceback (most recent call last):
     ...
-ictdesigntools.cabling.cables.FillError: Cable count must be between 1 and 1000.
+ictdesign.cabling.cables.FillError: Cable count must be between 1 and 1000.
 >>> conduit.calculate("emt", 30, cables)
 Traceback (most recent call last):
     ...
-ictdesigntools.cabling.cables.FillError: “30” is not a supported metric designator.
+ictdesign.cabling.cables.FillError: “30” is not a supported metric designator.
 ```
 
 ## Graphical results
@@ -135,7 +135,7 @@ lines:
 ![Twelve Cat 6A and two fiber cables packed in 1-1/2 EMT, over the 40% limit at 54.8%, and in 2 EMT, which passes at 33.3%](../images/conduit-fill.svg)
 
 The image is drawn by `conduit_fill()` in
-[`examples/blog/milestones.py`](https://github.com/eronlloyd/ictdesigntools/blob/main/examples/blog/milestones.py),
+[`examples/blog/milestones.py`](https://github.com/eronlloyd/ictdesign/blob/main/examples/blog/milestones.py),
 from the same cables as the session above.
 
 ## What's next

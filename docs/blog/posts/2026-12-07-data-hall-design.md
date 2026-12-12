@@ -14,7 +14,7 @@ tags:
 
 A data hall is designed in plan and checked in height. Where do the cabinets go, how many fit,
 which ones block a column's clearance or a PDU's working space, and will the cable trays clear
-the sprinklers? [`ictdesigntools.spaces`](../../reference/spaces/index.md) answers those
+the sprinklers? [`ictdesign.spaces`](../../reference/spaces/index.md) answers those
 questions in code, then draws the answers: capacity studies, floor plans, cable routes, cabinet
 views, row elevations and sections. It's the biggest showcase of the [drawing
 engine](2026-12-07-drawing-engine.md) so far.
@@ -45,7 +45,7 @@ load rating, and grids. The first grid is the 600 mm tile grid, lettered and num
 rack's location reads as TIA-606 gives it:
 
 ```pycon
->>> from ictdesigntools.spaces.floor import Floor, Grid, Keepout, Structure, rect
+>>> from ictdesign.spaces.floor import Floor, Grid, Keepout, Structure, rect
 >>> floor = Floor(
 ...     "Data hall 1",
 ...     rect(0, 0, 19200, 13200),
@@ -63,9 +63,9 @@ Before placing a single cabinet, `pack` fills a space with rows in hot and cold 
 each row's front on a tile edge and clear of the keepouts:
 
 ```pycon
->>> from ictdesigntools.spaces.clearances import clearance
->>> from ictdesigntools.spaces.floor import Layout, Space, floor_plan, pack
->>> from ictdesigntools.spaces.racks import Rack, rack_type
+>>> from ictdesign.spaces.clearances import clearance
+>>> from ictdesign.spaces.floor import Layout, Space, floor_plan, pack
+>>> from ictdesign.spaces.racks import Rack, rack_type
 >>> eda = Space("eda", "Equipment distribution area", rect(4800, 0, 13500, 13200))
 >>> cabinet = Rack(rack_type("generic-cabinet-42u-600x1070"))
 >>> cold = clearance("generic-cold-aisle")
@@ -88,7 +88,7 @@ lines, a floor or tile overloaded, a space cabled from the wrong kind of space u
 TIA-942 hierarchy, and more. An empty list means the layout passes:
 
 ```pycon
->>> from ictdesigntools.spaces.floor import RackGroup, RackRole
+>>> from ictdesign.spaces.floor import RackGroup, RackRole
 >>> layout = Layout(floor, [eda])
 >>> row_a = layout.row(
 ...     [Rack(rack_type("generic-cabinet-42u-600x1070")) for _ in range(20)],
@@ -116,8 +116,8 @@ and finds the route between two racks with its horizontal and vertical lengths, 
 estimate of cable lengths:
 
 ```pycon
->>> from ictdesigntools.spaces.floor import Pathway
->>> from ictdesigntools.spaces.routes import route
+>>> from ictdesign.spaces.floor import Pathway
+>>> from ictdesign.spaces.routes import route
 >>> room = Layout(Floor("Room", rect(0, 0, 12000, 9600), grids=(Grid(),)))
 >>> a = room.place(cabinet, 1200, 1330)
 >>> b = room.place(cabinet, 6000, 1330)
@@ -138,7 +138,7 @@ third-angle projection, with its clearance zones tinted and dimensioned and its 
 into them:
 
 ```pycon
->>> from ictdesigntools.spaces.rack_views import rack_views
+>>> from ictdesign.spaces.rack_views import rack_views
 >>> sheet = rack_views(cabinet, clearance("tia-569-rack-access"))
 >>> [g.title for g in sheet.items if hasattr(g, "transform")]
 ['PLAN', 'LEFT SIDE', 'FRONT', 'RIGHT SIDE', 'REAR']
@@ -173,7 +173,7 @@ The layout goes to NetBox as it is. `to_netbox` shapes it as NetBox objects, and
 keeps its place on the plan in custom fields, so `from_netbox` can build the layout again:
 
 ```pycon
->>> from ictdesigntools.spaces.netbox import to_netbox
+>>> from ictdesign.spaces.netbox import to_netbox
 >>> nb = to_netbox(layout, "dc1")
 >>> sorted(nb)
 ['devices', 'locations', 'rack_groups', 'rack_roles', 'rack_types', 'racks']

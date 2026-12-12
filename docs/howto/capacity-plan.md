@@ -7,9 +7,9 @@ letter, the mechanical heat load, the structural memo, the telecom design, the r
 The copies drift. This recipe keeps them in one TOML file, read by
 [`spaces.capacity`](../reference/spaces/capacity.md), and gives each discipline its own
 figures from it, checked, with the parameters each came from. The whole script is
-[`examples/capacity/plan.py`](https://github.com/eronlloyd/ictdesigntools/blob/main/examples/capacity/plan.py),
+[`examples/capacity/plan.py`](https://github.com/eronlloyd/ictdesign/blob/main/examples/capacity/plan.py),
 with two revisions of an example plan beside it. The design is discussed in
-[#193](https://github.com/eronlloyd/ictdesigntools/issues/193).
+[#193](https://github.com/eronlloyd/ictdesign/issues/193).
 
 ## Write the plan
 
@@ -18,9 +18,9 @@ discipline; a table gives its `owner`, `status` (`assumed`, `proposed` or `confi
 `source`:
 
 ```pycon
->>> from ictdesigntools.spaces.capacity import CapacityPlan, diff, register, report, view
+>>> from ictdesign.spaces.capacity import CapacityPlan, diff, register, report, view
 >>> text = """
-... schema = "ictdesigntools.capacity/1"
+... schema = "ictdesign.capacity/1"
 ... name = "DC-1"
 ... revision = "A"
 ...
@@ -134,4 +134,4 @@ change log:
 The values here are planning values. Where a check uses a rule from a standard, the rule is
 in [`data/capacity.toml`](../reference/data/capacity.md) with its source; the telecommunications
 room rule still needs checking against TIA-569
-([#84](https://github.com/eronlloyd/ictdesigntools/issues/84)).
+([#84](https://github.com/eronlloyd/ictdesign/issues/84)).

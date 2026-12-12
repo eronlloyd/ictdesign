@@ -3,7 +3,7 @@ import math
 
 import pytest
 
-from ictdesigntools.draw.route import nudge, orthogonal, simplify
+from ictdesign.draw.route import nudge, orthogonal, simplify
 
 BOXES = [(10, 0, 10, 40), (40, 0, 10, 40)]
 
@@ -14,7 +14,7 @@ def orthogonal_only(route):
 
 
 def clear(route, boxes):
-    from ictdesigntools.draw.route import crosses
+    from ictdesign.draw.route import crosses
 
     return not any(crosses(p, q, b) for p, q in itertools.pairwise(route)
                    for b in boxes)  # fmt: skip

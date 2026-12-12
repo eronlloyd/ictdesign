@@ -11,14 +11,14 @@ import sys
 from dataclasses import replace
 from pathlib import Path
 
-from ictdesigntools.cabling.assemblies import assembly
-from ictdesigntools.cabling.connections import Plant
-from ictdesigntools.cabling.crossconnect import cross_connect
-from ictdesigntools.draw import Drawing, svg_file
-from ictdesigntools.draw.graph import Route, topology
-from ictdesigntools.network.clos import leaf_spine
-from ictdesigntools.network.pon import gpon
-from ictdesigntools.spaces.racks import Device, DeviceType, PortTemplate, Rack, rack_type
+from ictdesign.cabling.assemblies import assembly
+from ictdesign.cabling.connections import Plant
+from ictdesign.cabling.crossconnect import cross_connect
+from ictdesign.draw import Drawing, svg_file
+from ictdesign.draw.graph import Route, topology
+from ictdesign.network.clos import leaf_spine
+from ictdesign.network.pon import gpon
+from ictdesign.spaces.racks import Device, DeviceType, PortTemplate, Rack, rack_type
 
 
 def fabric() -> Drawing:

@@ -4,17 +4,17 @@ import pkgutil
 
 import pytest
 
-import ictdesigntools
-from ictdesigntools import ICTDesignError
-from ictdesigntools.errors import ICTDesignError as Base
+import ictdesign
+from ictdesign import ICTDesignError
+from ictdesign.errors import ICTDesignError as Base
 
 # The command line's own error, which it turns into exit code 2; not part of the library's API.
-NOT_LIBRARY = {"ictdesigntools.cli.InputError"}
+NOT_LIBRARY = {"ictdesign.cli.InputError"}
 
 
 def library_errors():
     found = {}
-    for info in pkgutil.walk_packages(ictdesigntools.__path__, "ictdesigntools."):
+    for info in pkgutil.walk_packages(ictdesign.__path__, "ictdesign."):
         if info.name.endswith("__main__"):  # importing it runs the command line
             continue
         module = importlib.import_module(info.name)
@@ -38,8 +38,8 @@ def test_every_library_error_shares_the_base():
 
 
 def test_one_module_or_all_of_them():
-    from ictdesigntools.copper.interfaces import InterfaceError as CopperInterfaceError
-    from ictdesigntools.optical.interfaces import InterfaceError, interface
+    from ictdesign.copper.interfaces import InterfaceError as CopperInterfaceError
+    from ictdesign.optical.interfaces import InterfaceError, interface
 
     with pytest.raises(ICTDesignError) as caught:
         interface("no-such-interface")

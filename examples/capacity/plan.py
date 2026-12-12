@@ -11,7 +11,7 @@ still open by owner, and what changed from revision A to B.
 import sys
 from pathlib import Path
 
-from ictdesigntools.spaces.capacity import DISCIPLINES, CapacityPlan, diff, register, report, view
+from ictdesign.spaces.capacity import DISCIPLINES, CapacityPlan, diff, register, report, view
 
 HERE = Path(__file__).resolve().parent
 

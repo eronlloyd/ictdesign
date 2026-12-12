@@ -4,7 +4,7 @@
 
 ```text
 Pluggable optics for network fabrics, by the fiber each port takes. Read by
-ictdesigntools.network.topology to count the strands a link lights.
+ictdesign.network.topology to count the strands a link lights.
 
 [[optic]]: one port's optics: its speed (gbps), the connector its cable plugs into
 (connector, a slug of connectors.toml, with its polish; an MPO-16 is an "mpo" with 16

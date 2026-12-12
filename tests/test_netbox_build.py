@@ -2,10 +2,10 @@
 
 import pytest
 
-from ictdesigntools.network.netbox import Cable, build, counts, superpod_build, to_netbox
-from ictdesigntools.network.rail import fabric_counts, superpod, superpods
-from ictdesigntools.network.topology import Device, NetLink, Topology
-from ictdesigntools.spaces.racks import InterfaceTemplate, device_type
+from ictdesign.network.netbox import Cable, build, counts, superpod_build, to_netbox
+from ictdesign.network.rail import fabric_counts, superpod, superpods
+from ictdesign.network.topology import Device, NetLink, Topology
+from ictdesign.spaces.racks import InterfaceTemplate, device_type
 
 
 @pytest.mark.parametrize("slug", list(superpods()))

@@ -602,8 +602,8 @@ wheels = [
 ]
 
 [[package]]
-name = "ictdesigntools"
-version = "0.4.1"
+name = "ictdesign"
+version = "0.5.0"
 source = { editable = "." }
 
 [package.optional-dependencies]

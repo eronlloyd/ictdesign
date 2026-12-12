@@ -19,8 +19,8 @@ import urllib.error
 import urllib.request
 from collections import Counter
 
-from ictdesigntools.network.netbox import counts, superpod_build, to_netbox
-from ictdesigntools.network.rail import superpods
+from ictdesign.network.netbox import counts, superpod_build, to_netbox
+from ictdesign.network.rail import superpods
 
 URL = os.environ.get("NETBOX_URL", "http://localhost:8000").rstrip("/")
 TOKEN = os.environ.get("NETBOX_TOKEN", "")

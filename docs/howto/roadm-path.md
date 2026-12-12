@@ -15,7 +15,7 @@ DWDM channels sit on the ITU-T G.694.1 grid, anchored at 193.1 THz. A 400ZR sign
 75 GHz flexible-grid slot. `slot_at()` checks that a center and width fall on the grid:
 
 ```pycon
->>> from ictdesigntools.optical import grid
+>>> from ictdesign.optical import grid
 >>> slot = grid.slot_at(193.1, 75)
 >>> slot
 Slot(n=0, m=6)
@@ -40,8 +40,8 @@ degrees and a booster on its outputs, with a 5.5 dB noise figure. Each link is G
 with 1.5 dB allowed for connections and splices:
 
 ```pycon
->>> from ictdesigntools.optical.osnr import Amplifier
->>> from ictdesigntools.network.roadm import Network, Link, route_and_select
+>>> from ictdesign.optical.osnr import Amplifier
+>>> from ictdesign.network.roadm import Network, Link, route_and_select
 >>> amp = Amplifier(nf_db=5.5)
 >>> net = Network()
 >>> for name in ["A", "B", "C", "D"]:
@@ -78,7 +78,7 @@ the noise each one contributes.
 OIF 400ZR needs 26 dB of OSNR, so there's plenty of margin:
 
 ```pycon
->>> from ictdesigntools.optical.interfaces import interface
+>>> from ictdesign.optical.interfaces import interface
 >>> zr = interface("400zr")
 >>> zr.osnr_db, round(path.osnr.osnr_db - zr.osnr_db, 1)
 (26, 6.9)
@@ -88,7 +88,7 @@ But every WSS pass narrows the passband a little, and the path crosses six of th
 signal is about 60 GHz wide:
 
 ```pycon
->>> from ictdesigntools.optical.filters import check_passband
+>>> from ictdesign.optical.filters import check_passband
 >>> fit = check_passband(path.filters, signal_ghz=60)
 >>> fit.passes, round(fit.passband_ghz, 1), round(fit.margin_ghz, 1)
 (False, 55.6, -4.4)
@@ -116,8 +116,8 @@ A wider slot fixes it. Rebuild the nodes with 87.5 GHz passbands and check again
 it, ready to write as SVG, PDF or DXF:
 
 ```pycon
->>> from ictdesigntools.network.roadm import path_drawing
->>> from ictdesigntools.draw import svg_file
+>>> from ictdesign.network.roadm import path_drawing
+>>> from ictdesign.draw import svg_file
 >>> svg = svg_file(path_drawing(wide))
 >>> svg.startswith(b"<?xml") or svg.startswith(b"<svg")
 True

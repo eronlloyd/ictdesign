@@ -10,7 +10,7 @@ fit. It takes the data hall from [Lay out a data hall](floor-plan.md) and adds:
 
 It then checks the heights and draws row elevations and sections across the hall, all with
 [`spaces.hall`](../reference/spaces/hall.md). The whole script is
-[`examples/floor/hall_views.py`](https://github.com/eronlloyd/ictdesigntools/blob/main/examples/floor/hall_views.py).
+[`examples/floor/hall_views.py`](https://github.com/eronlloyd/ictdesign/blob/main/examples/floor/hall_views.py).
 The [data hall design](../blog/posts/2026-12-07-data-hall-design.md) post gives an overview.
 
 ## Tiers, obstructions and containment
@@ -19,7 +19,7 @@ The [data hall design](../blog/posts/2026-12-07-data-hall-design.md) post gives 
 floor (AFF), a width and a depth:
 
 ```pycon
->>> from ictdesigntools.spaces.hall import tiers
+>>> from ictdesign.spaces.hall import tiers
 >>> [
 ...     w.name
 ...     for w in tiers(
@@ -50,8 +50,8 @@ A zone can take its outline from a space, such as the HDA, MDA or entrance room 
 stays linked, so when the space moves or changes shape, the zone follows:
 
 ```pycon
->>> from ictdesigntools.spaces.floor import Space, rect
->>> from ictdesigntools.spaces.hall import CoordinationZone
+>>> from ictdesign.spaces.floor import Space, rect
+>>> from ictdesign.spaces.hall import CoordinationZone
 >>> hda = Space("hda", "HDA 1", rect(1200, 1200, 3600, 2400))
 >>> zone = CoordinationZone.over(hda, 2600, 3000, offset_mm=300)
 >>> zone.name, zone.box

@@ -3,7 +3,7 @@
 # `cables.toml`
 
 ```text
-Typical cable types for fill and pulling calculations. Read by ictdesigntools.cabling.cables.
+Typical cable types for fill and pulling calculations. Read by ictdesign.cabling.cables.
 
 Values as published: od_in or od_mm, weight_lb_per_ft or weight_kg_per_m,
 max_tension_lbf or max_tension_n (one cable), and optionally min_bend_radius_in/_mm (while

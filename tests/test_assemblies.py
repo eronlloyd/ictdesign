@@ -1,6 +1,6 @@
 import pytest
 
-from ictdesigntools.cabling.assemblies import (
+from ictdesign.cabling.assemblies import (
     BOM_HEADER,
     Assembly,
     End,
@@ -12,9 +12,9 @@ from ictdesigntools.cabling.assemblies import (
     bom,
     spec,
 )  # fmt: skip
-from ictdesigntools.draw import to_svg
-from ictdesigntools.draw.dxf import to_dxf
-from ictdesigntools.draw.pdf import to_reportlab
+from ictdesign.draw import to_svg
+from ictdesign.draw.dxf import to_dxf
+from ictdesign.draw.pdf import to_reportlab
 
 
 @pytest.mark.parametrize("slug", ["single-1c12p", "trunk-2c1p", "breakout-1c8p-8c1p",

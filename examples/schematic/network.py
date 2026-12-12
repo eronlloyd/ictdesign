@@ -3,7 +3,7 @@
     python examples/schematic/network.py [out_dir]
 
 Writes ``campus-network.svg`` and ``fabric-network.svg``, and PDFs of them when
-``ictdesigntools[pdf]`` is installed.
+``ictdesign[pdf]`` is installed.
 
 The campus runs a pair of core switches, a pair of distribution switches in each of two
 buildings, and access switches under them, every access switch dual-homed
@@ -15,10 +15,10 @@ diagram numbers in red. The fabric is built by ``network.clos.leaf_spine``: six 
 import sys
 from pathlib import Path
 
-from ictdesigntools.draw import Drawing
-from ictdesigntools.network.clos import leaf_spine
-from ictdesigntools.network.topology import Device, NetLink, Topology, Vlan, check, from_graph
-from ictdesigntools.schematic.models import from_topology
+from ictdesign.draw import Drawing
+from ictdesign.network.clos import leaf_spine
+from ictdesign.network.topology import Device, NetLink, Topology, Vlan, check, from_graph
+from ictdesign.schematic.models import from_topology
 
 
 def campus() -> Topology:

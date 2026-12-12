@@ -33,8 +33,8 @@ place, size, text and resolved style, within a tolerance of 0.01 mm. Whatever is
 change, and the shape's `Meta` id or title, or that of the group around it, says what it is:
 
 ```pycon
->>> from ictdesigntools.draw import Drawing, Rect, Text
->>> from ictdesigntools.draw.diff import compare
+>>> from ictdesign.draw import Drawing, Rect, Text
+>>> from ictdesign.draw.diff import compare
 >>> rev_a = Drawing().add(
 ...     Rect(0, 0, 600, 1200, stroke="#000", title="AJ14"),
 ...     Rect(600, 0, 600, 1200, stroke="#000", title="AK14"),
@@ -97,8 +97,8 @@ keeps its original layers under *Unchanged*, so the grid or the labels can go to
 the details):
 
 ```pycon
->>> from ictdesigntools.draw import to_svg
->>> from ictdesigntools.draw.pdf import pdf_file
+>>> from ictdesign.draw import to_svg
+>>> from ictdesign.draw.pdf import pdf_file
 >>> 'inkscape:label="2 · added · AL14"' in to_svg(d)
 True
 >>> b"/OCProperties" in pdf_file(d)
@@ -118,7 +118,7 @@ the most shapes wins, with the fewest turns on a tie. If it lands them all, the 
 >>> m = diff.changes[0].motion
 >>> m.dx_mm, m.rotate_deg, m.describe()
 (300.0, 0.0, '300 mm right')
->>> from ictdesigntools.draw.diff import Motion
+>>> from ictdesign.draw.diff import Motion
 >>> Motion(9000, 2270, 180).describe()
 '9 m right, 2.27 m down; rotated 180°'
 ```
@@ -130,7 +130,7 @@ part *relocated*. Here cabinet C02 moves across the aisle to row D, where it is 
 face row D's way and renamed D02:
 
 ```pycon
->>> from ictdesigntools.draw import Group, Line, rotate, translate
+>>> from ictdesign.draw import Group, Line, rotate, translate
 >>> def cabinet(name, x, y, turn=0):
 ...     """A 600 x 1200 mm cabinet, its front edge heavy, its name on it."""
 ...     shapes = (
@@ -179,7 +179,7 @@ A part that moved *and* changed has its old shapes moved to where it is now, so 
 difference shows:
 
 ```pycon
->>> from ictdesigntools.draw import Group, Meta, translate
+>>> from ictdesign.draw import Group, Meta, translate
 >>> def switch(name, x, ratio):
 ...     body = (Rect(0, 0, 20, 8, stroke="#000"), Text(10, 4, name, 2), Text(10, 11, ratio, 1.5))
 ...     return Group(body, translate(x, 0), meta=Meta.of(name, "switch", tier="access"))

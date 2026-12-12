@@ -3,7 +3,7 @@
 # `racks.toml`
 
 ```text
-Racks, cabinets and generic rack-mounted equipment. Read by ictdesigntools.spaces.racks.
+Racks, cabinets and generic rack-mounted equipment. Read by ictdesign.spaces.racks.
 
 Field names follow NetBox DCIM so a design can move into NetBox and back: a [[rack_type]] is
 a NetBox rack type, a [[device_type]] a NetBox device type, and a [[role]] a device role.
@@ -43,7 +43,7 @@ the product you will buy.
 
 **Sources**
 
-1. ictdesigntools
+1. ictdesign
 
 ## `[[rack_type]]`
 

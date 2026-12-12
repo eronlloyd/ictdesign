@@ -4,7 +4,7 @@
 
 ```text
 Physical properties and planning rules for a building's capacity plan. Read by
-ictdesigntools.spaces.capacity.
+ictdesign.spaces.capacity.
 
 [[fluid]]: a cooling medium's density (kg/m³) and specific heat (kJ/(kg·K)) near room
 temperature, to turn heat and a temperature rise into a flow: flow = heat / (density ×

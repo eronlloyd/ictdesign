@@ -1,9 +1,9 @@
 import pytest
 
-from ictdesigntools.draw import to_svg
-from ictdesigntools.spaces.floor import Floor, Grid, Layout, Pathway, floor_plan, rect
-from ictdesigntools.spaces.racks import Rack, rack_type
-from ictdesigntools.spaces.routes import drops, lengths, route
+from ictdesign.draw import to_svg
+from ictdesign.spaces.floor import Floor, Grid, Layout, Pathway, floor_plan, rect
+from ictdesign.spaces.racks import Rack, rack_type
+from ictdesign.spaces.routes import drops, lengths, route
 
 CAB = "generic-cabinet-42u-600x1070"
 

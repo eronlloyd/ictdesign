@@ -1,7 +1,7 @@
 import pytest
 
-from ictdesigntools.cabling.cables import FillError
-from ictdesigntools.pathways.microtrench import (
+from ictdesign.cabling.cables import FillError
+from ictdesign.pathways.microtrench import (
     COVER_REQUIREMENTS,
     FLAT,
     FLEX,
@@ -14,7 +14,7 @@ from ictdesigntools.pathways.microtrench import (
     catalog,
     options_for,
 )
-from ictdesigntools.units import in_to_mm, lbf_to_n
+from ictdesign.units import in_to_mm, lbf_to_n
 
 IN = 25.4
 

@@ -4,7 +4,7 @@
 
 ```text
 Backbone cabling distance limits by media, for a building's backbone between its main
-cross-connect and its horizontal cross-connects. Read by ictdesigntools.spaces.backbone.
+cross-connect and its horizontal cross-connects. Read by ictdesign.spaces.backbone.
 
 [[limit]]: the longest backbone of a media family, in meters. ``family`` is "smf", "mmf",
 "copper" (data) or "copper-voice" (voice, to 5 MHz). An application may need less, notably

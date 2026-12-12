@@ -3,7 +3,7 @@ tables and the bisection search."""
 
 import pytest
 
-from ictdesigntools.planning import (
+from ictdesign.planning import (
     OBJECTIVES,
     Hall,
     PlanningError,
@@ -15,7 +15,7 @@ from ictdesigntools.planning import (
     sweep,
     table,
 )
-from ictdesigntools.planning.sweep import csv
+from ictdesign.planning.sweep import csv
 
 NEED = Requirement("B200", system="dgx-b200", sus=4, utility_kw=3000)
 

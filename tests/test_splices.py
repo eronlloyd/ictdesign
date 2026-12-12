@@ -3,7 +3,7 @@ import io
 
 import pytest
 
-from ictdesigntools.cabling.splices import (
+from ictdesign.cabling.splices import (
     SCHEDULE_HEADER,
     FiberCable,
     Splice,
@@ -17,8 +17,8 @@ from ictdesigntools.cabling.splices import (
     splice_diagram,
     strand,
 )
-from ictdesigntools.draw import to_svg
-from ictdesigntools.draw.dxf import to_dxf
+from ictdesign.draw import to_svg
+from ictdesign.draw.dxf import to_dxf
 
 
 class TestColorCode:
@@ -140,8 +140,8 @@ class TestDiagram:
         assert svg.count("· spare") == (144 - 48) + (72 - 36) + (72 - 12)
 
     def test_follows_the_splice_me_sheet_rules(self):
-        from ictdesigntools.cabling.splices import SPLICE_COLORS, colors
-        from ictdesigntools.draw import Group, Polyline, Rect, Text
+        from ictdesign.cabling.splices import SPLICE_COLORS, colors
+        from ictdesign.draw import Group, Polyline, Rect, Text
 
         plan = plan_144_to_two_72()
         d = splice_diagram(plan)
@@ -165,13 +165,13 @@ class TestDiagram:
         d = splice_diagram(plan_144_to_two_72())
         assert b"LINE" in to_dxf(d)
         pytest.importorskip("reportlab")
-        from ictdesigntools.draw.pdf import to_reportlab
+        from ictdesign.draw.pdf import to_reportlab
 
         assert to_reportlab(d, 500, 700) is not None
 
 
 def splitter_plan():
-    from ictdesigntools.cabling.splices import Splitter
+    from ictdesign.cabling.splices import Splitter
 
     f1, d1, sp = FiberCable("F1", 12), FiberCable("D1", 24), Splitter("SP1", 8)
     plan = SplicePlan([f1, d1], [sp], name="FDH 1")
@@ -182,7 +182,7 @@ def splitter_plan():
 
 class TestSplitters:
     def test_ports_and_colors(self):
-        from ictdesigntools.cabling.splices import Splitter
+        from ictdesign.cabling.splices import Splitter
 
         sp = Splitter("SP1", 32)
         assert (sp.fibers, sp.ratio, sp.input(), sp.output(1), sp.output(32)) == (
@@ -216,8 +216,8 @@ class TestSplitters:
 
 class TestBedsheet:
     def test_grid_reading_order_and_unique_ids(self):
-        from ictdesigntools.cabling.splices import PAGES, bedsheet
-        from ictdesigntools.draw import Group, Rect
+        from ictdesign.cabling.splices import PAGES, bedsheet
+        from ictdesign.draw import Group, Rect
 
         tall = splice_diagram(plan_144_to_two_72(), all_fibers=True)  # a drawing works too
         plans = [splitter_plan()[0], tall, splitter_plan()[0]]
@@ -235,7 +235,7 @@ class TestBedsheet:
         assert "1-splice-1-1" in svg and "3-splice-1-1" in svg
 
     def test_needs_a_sheet(self):
-        from ictdesigntools.cabling.splices import bedsheet
+        from ictdesign.cabling.splices import bedsheet
 
         with pytest.raises(ValueError):
             bedsheet([])
@@ -253,7 +253,7 @@ class TestProposalRules:
 
     @pytest.fixture(params=["splitter", "spares", "bedsheet"])
     def drawing(self, request):
-        from ictdesigntools.cabling.splices import bedsheet
+        from ictdesign.cabling.splices import bedsheet
 
         plan, _ = splitter_plan()
         if request.param == "spares":
@@ -264,7 +264,7 @@ class TestProposalRules:
 
     def test_faces_are_black_and_white(self, drawing):
         """4.7: everything but the splices is in neutral grays, text included."""
-        from ictdesigntools.draw import Polyline, Rect, Text
+        from ictdesign.draw import Polyline, Rect, Text
 
         for item, _, _ in drawing.walk():
             style = drawing.style(item)
@@ -281,7 +281,7 @@ class TestProposalRules:
         import itertools
         import math
 
-        from ictdesigntools.draw import Polyline
+        from ictdesign.draw import Polyline
 
         lines = [item for item, _, _ in drawing.walk() if isinstance(item, Polyline)]
         assert lines

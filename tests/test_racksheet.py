@@ -4,10 +4,10 @@ from pathlib import Path
 
 import pytest
 
-from ictdesigntools.cabling import racksheet, trace
-from ictdesigntools.cabling.racksheet import Flag, over_equipment, rack_sheet, turns
-from ictdesigntools.draw import Polygon, Polyline, Text, to_svg
-from ictdesigntools.draw.sheets import View
+from ictdesign.cabling import racksheet, trace
+from ictdesign.cabling.racksheet import Flag, over_equipment, rack_sheet, turns
+from ictdesign.draw import Polygon, Polyline, Text, to_svg
+from ictdesign.draw.sheets import View
 
 ROW = Path(__file__).parent / "data" / "trace-row.json"
 

@@ -2,7 +2,7 @@ import math
 
 import pytest
 
-from ictdesigntools.cabling.cables import (
+from ictdesign.cabling.cables import (
     CABLE_TYPES,
     CableLine,
     Compartment,

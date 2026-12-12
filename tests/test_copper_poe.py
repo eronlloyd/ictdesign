@@ -2,7 +2,7 @@ import math
 
 import pytest
 
-from ictdesigntools.copper.poe import (
+from ictdesign.copper.poe import (
     PoEError,
     Port,
     Switch,
@@ -162,7 +162,7 @@ def test_budget_inputs():
 
 # --- bundles ------------------------------------------------------------------------------------
 
-from ictdesigntools.copper.poe import (  # noqa: E402 (grouped with the bundle tests)
+from ictdesign.copper.poe import (  # noqa: E402 (grouped with the bundle tests)
     bundle,
     derated_horizontal_m,
     installation,
@@ -170,7 +170,7 @@ from ictdesigntools.copper.poe import (  # noqa: E402 (grouped with the bundle t
     nec_ampacity_a,
     nec_applies,
 )
-from ictdesigntools.data import rows  # noqa: E402 (grouped with the bundle tests)
+from ictdesign.data import rows  # noqa: E402 (grouped with the bundle tests)
 
 
 def test_nec_table():

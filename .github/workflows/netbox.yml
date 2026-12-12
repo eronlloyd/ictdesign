@@ -20,18 +20,18 @@ on:
         default: all
   pull_request:
     paths:
-      - src/ictdesigntools/__init__.py
-      - src/ictdesigntools/serialize.py
-      - src/ictdesigntools/schemas/**
-      - src/ictdesigntools/network/__init__.py
-      - src/ictdesigntools/network/netbox.py
-      - src/ictdesigntools/network/frontend.py
-      - src/ictdesigntools/network/rail.py
-      - src/ictdesigntools/network/topology.py
-      - src/ictdesigntools/spaces/netbox.py
-      - src/ictdesigntools/spaces/racks.py
-      - src/ictdesigntools/data/racks.toml
-      - src/ictdesigntools/data/superpods.toml
+      - src/ictdesign/__init__.py
+      - src/ictdesign/serialize.py
+      - src/ictdesign/schemas/**
+      - src/ictdesign/network/__init__.py
+      - src/ictdesign/network/netbox.py
+      - src/ictdesign/network/frontend.py
+      - src/ictdesign/network/rail.py
+      - src/ictdesign/network/topology.py
+      - src/ictdesign/spaces/netbox.py
+      - src/ictdesign/spaces/racks.py
+      - src/ictdesign/data/racks.toml
+      - src/ictdesign/data/superpods.toml
       - scripts/netbox_roundtrip.py
       - tests/conftest.py
       - tests/test_netbox_roundtrip.py

@@ -2,7 +2,7 @@
 
     python examples/schematic/crossconnect.py [out_dir]
 
-Writes ``cross-connect-map.svg``, and a PDF of it when ``ictdesigntools[pdf]`` is installed.
+Writes ``cross-connect-map.svg``, and a PDF of it when ``ictdesign[pdf]`` is installed.
 
 The main distribution area holds the core switch and a fiber enclosure. An MPO trunk runs
 from it to an enclosure in each of two telecommunications rooms, where duplex cords patch
@@ -15,12 +15,12 @@ numbers in red.
 import sys
 from pathlib import Path
 
-from ictdesigntools.cabling.assemblies import assembly
-from ictdesigntools.cabling.connections import Plant, Termination
-from ictdesigntools.draw import Drawing
-from ictdesigntools.schematic.models import from_plant
-from ictdesigntools.spaces.racks import Device, DeviceType, PortTemplate, Rack, rack_type
-from ictdesigntools.spaces.racks import device_type as catalog
+from ictdesign.cabling.assemblies import assembly
+from ictdesign.cabling.connections import Plant, Termination
+from ictdesign.draw import Drawing
+from ictdesign.schematic.models import from_plant
+from ictdesign.spaces.racks import Device, DeviceType, PortTemplate, Rack, rack_type
+from ictdesign.spaces.racks import device_type as catalog
 
 CORE = DeviceType("Core switch", front_ports=(PortTemplate("lc", 32),))
 ACCESS = DeviceType("Access switch",

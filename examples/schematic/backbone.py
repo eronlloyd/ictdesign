@@ -2,7 +2,7 @@
 
     python examples/schematic/backbone.py [out_dir]
 
-Writes ``backbone-riser.svg``, and a PDF of it when ``ictdesigntools[pdf]`` is installed.
+Writes ``backbone-riser.svg``, and a PDF of it when ``ictdesign[pdf]`` is installed.
 
 The main cross-connect is in the entrance room on the ground floor. A telecommunications room
 on each floor above takes two singlemode backbones, A and B, up separate riser sleeves, so
@@ -14,9 +14,9 @@ red.
 import sys
 from pathlib import Path
 
-from ictdesigntools.draw import Drawing
-from ictdesigntools.schematic.models import from_backbone
-from ictdesigntools.spaces.backbone import (
+from ictdesign.draw import Drawing
+from ictdesign.schematic.models import from_backbone
+from ictdesign.spaces.backbone import (
     BackboneCable,
     BackboneSpace,
     BuildingBackbone,

@@ -5,7 +5,7 @@ import math
 
 import pytest
 
-from ictdesigntools.draw import (
+from ictdesign.draw import (
     Arc,
     Circle,
     Component,
@@ -26,7 +26,7 @@ from ictdesigntools.draw import (
     Use,
     translate,
 )
-from ictdesigntools.draw.drawing import (
+from ictdesign.draw.drawing import (
     MUTED,
     SOIL,
     arc_points,
@@ -35,7 +35,7 @@ from ictdesigntools.draw.drawing import (
     shape_bounds,
     text_box,
 )
-from ictdesigntools.draw.lower import (
+from ictdesign.draw.lower import (
     ClipOp,
     GroupOp,
     PathOp,
@@ -52,7 +52,7 @@ from ictdesigntools.draw.lower import (
     polyline,
     rect,
 )
-from ictdesigntools.draw.transform import IDENTITY
+from ictdesign.draw.transform import IDENTITY
 
 from .test_draw_visual import CASES
 
@@ -217,7 +217,7 @@ def test_a_ring_is_a_group_of_bore_band_and_edges_with_its_meta():
 
 
 def test_text_is_set_on_the_baselines_every_output_uses():
-    from ictdesigntools.draw.text import baselines
+    from ictdesign.draw.text import baselines
 
     it = Text(5, 5, "Rack A\nRow 1", 3, anchor="start", rotate=30, valign="top")
     (op,) = lower(Drawing().add(it))
@@ -335,8 +335,8 @@ def test_a_layer_tree_given_to_lower_is_used_as_it_is():
 
 @pytest.mark.parametrize("theme", [None, {"wall": Style(fill="#111")}])
 def test_the_cached_look_of_a_shape_matches_working_it_out_each_time(theme):
-    from ictdesigntools.draw.drawing import _resolve
-    from ictdesigntools.draw.shapes import own_style
+    from ictdesign.draw.drawing import _resolve
+    from ictdesign.draw.shapes import own_style
 
     d = Drawing(styles={"wall": Style(fill="#d9d6cf", stroke="#000", width=0.5, dash=True)})
     shapes = (Rect(0, 0, 1, 1, style="wall"), Circle(0, 0, 1, fill="#fff", stroke="#000"),

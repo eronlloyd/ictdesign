@@ -1,17 +1,17 @@
 # Installation
 
-`ictdesigntools` needs Python 3.14 or newer.
+`ictdesign` needs Python 3.14 or newer.
 
 === "uv"
 
     ```sh
-    uv add ictdesigntools
+    uv add ictdesign
     ```
 
 === "pip"
 
     ```sh
-    python -m pip install ictdesigntools
+    python -m pip install ictdesign
     ```
 
 ## Optional extras
@@ -25,13 +25,24 @@ The core library has no dependencies. Three extras add output formats to the dra
 | `png` | [`draw.png`](../reference/draw/png.md): drawings as PNG images | Pillow |
 
 ```sh
-python -m pip install "ictdesigntools[pdf,dxf,png]"
+python -m pip install "ictdesign[pdf,dxf,png]"
 ```
 
 ## Check the installation
 
 ```pycon
->>> import ictdesigntools
->>> ictdesigntools.__version__  # doctest: +SKIP
+>>> import ictdesign
+>>> ictdesign.__version__  # doctest: +SKIP
 '0.4.1'
 ```
+
+## Upgrading from ictdesigntools
+
+Until 0.5 the library was called `ictdesigntools`. Install `ictdesign` instead, and change the
+name in your imports:
+
+```python
+from ictdesign.pathways import conduit
+```
+
+Files saved by 0.4 and earlier (records, stored drawings, capacity plans) read as they are.

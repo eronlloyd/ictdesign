@@ -3,14 +3,14 @@ import xml.etree.ElementTree as ET
 
 import pytest
 
-import ictdesigntools.schematic as sch
-from ictdesigntools.cabling.assemblies import assembly
-from ictdesigntools.cabling.channels import Channel, Equipment, Part
-from ictdesigntools.copper.poe import Port, budget
-from ictdesigntools.copper.poe import Switch as PoeSwitch
-from ictdesigntools.draw import Group, Text
-from ictdesigntools.draw.shapes import Circle
-from ictdesigntools.schematic import (
+import ictdesign.schematic as sch
+from ictdesign.cabling.assemblies import assembly
+from ictdesign.cabling.channels import Channel, Equipment, Part
+from ictdesign.copper.poe import Port, budget
+from ictdesign.copper.poe import Switch as PoeSwitch
+from ictdesign.draw import Group, Text
+from ictdesign.draw.shapes import Circle
+from ictdesign.schematic import (
     UPS,
     Arrow,
     Battery,
@@ -41,9 +41,9 @@ from ictdesigntools.schematic import (
     Transformer,
     Utility,
 )
-from ictdesigntools.schematic.models import from_channel, from_poe, from_rack_power
-from ictdesigntools.schematic.telecom import Route
-from ictdesigntools.spaces.racks import Device, Rack, device_type, rack_type
+from ictdesign.schematic.models import from_channel, from_poe, from_rack_power
+from ictdesign.schematic.telecom import Route
+from ictdesign.spaces.racks import Device, Rack, device_type, rack_type
 
 
 def close(p, q):
@@ -361,7 +361,7 @@ def test_meta_carries_id_kind_and_data():
 
 
 def test_styles_override_the_defaults():
-    from ictdesigntools.draw import Style
+    from ictdesign.draw import Style
 
     d = Schematic(styles={"box": Style(fill="#eef")})
     s = d.drawing().styles["box"]
@@ -643,7 +643,7 @@ def test_ground_hangs_below_whatever_the_direction():
 
 
 def test_a_route_goes_around_blocks_and_leaves_square_to_their_sides():
-    from ictdesigntools.draw.route import crosses
+    from ictdesign.draw.route import crosses
 
     d = Schematic()
     a = d.add(Box("A").right())
@@ -747,7 +747,7 @@ def test_a_channel_flags_its_problems():
 
 
 def _legend_schematic():
-    from ictdesigntools.schematic import Breaker, Dot, Link, Panelboard, Room, Switch
+    from ictdesign.schematic import Breaker, Dot, Link, Panelboard, Room, Switch
 
     d = Schematic()
     d += Breaker().down().length(12)
@@ -763,7 +763,7 @@ def _legend_schematic():
 
 
 def test_legend_entries_once_each_in_order():
-    from ictdesigntools.schematic.legend import legend_entries
+    from ictdesign.schematic.legend import legend_entries
 
     texts = [t for t, _ in legend_entries(_legend_schematic().elements)]
     assert texts == [
@@ -774,7 +774,7 @@ def test_legend_entries_once_each_in_order():
 
 
 def test_legend_is_framed_right_of_the_drawing_on_notes():
-    from ictdesigntools.schematic.legend import Frame
+    from ictdesign.schematic.legend import Frame
 
     d = _legend_schematic()
     right = d.bounds()[2]
@@ -838,7 +838,7 @@ def test_legend_is_written_to_every_output():
 
 
 def test_media_name():
-    from ictdesigntools.schematic.telecom import media_name
+    from ictdesign.schematic.telecom import media_name
 
     assert media_name("smf") == "Singlemode fiber"
     assert media_name("coaxial") == "Coax"
@@ -903,7 +903,7 @@ def test_device_number_goes_opposite_the_label():
 
 
 def test_device_numbers_are_checked():
-    from ictdesigntools.schematic.power import device_functions
+    from ictdesign.schematic.power import device_functions
 
     assert device_functions("52-1") == [("52-1", "AC circuit breaker")]
     assert device_functions("87G / 86") == [("87G", "Differential protective relay"),
@@ -937,7 +937,7 @@ def test_a_legend_of_device_numbers_alone():
 
 
 def test_ident_is_parsed_kept_and_shown():
-    from ictdesigntools.identifiers import Rack, Space
+    from ictdesign.identifiers import Rack, Space
 
     cab = sch.Cabinet(ident="1DC.AD02")
     assert cab.ident == Rack("AD", "02", Space("1DC")) and cab.text == "1DC.AD02"
@@ -1007,7 +1007,7 @@ def test_demarc_busbar_and_bond():
 
 
 def _styles(el):
-    from ictdesigntools.draw.drawing import walk
+    from ictdesign.draw.drawing import walk
 
     g = el.placed.group
     return [getattr(it, "style", "") for it, _, _ in walk(g.items, g.transform)]
@@ -1067,9 +1067,9 @@ def _shapes(el):
 
 
 def test_iec_symbols():
-    import ictdesigntools.schematic as sch
-    from ictdesigntools.draw.shapes import Arc, Circle
-    from ictdesigntools.draw.shapes import Line as LineShape
+    import ictdesign.schematic as sch
+    from ictdesign.draw.shapes import Arc, Circle
+    from ictdesign.draw.shapes import Line as LineShape
 
     assert sch.SYMBOL_LOOKS == ("ieee", "iec")
     with pytest.raises(sch.SchematicError, match="symbol look"):
@@ -1102,7 +1102,7 @@ def test_iec_symbols():
 
 
 def test_iec_drawout_width():
-    from ictdesigntools.schematic import Breaker, Schematic
+    from ictdesign.schematic import Breaker, Schematic
 
     for look, width in (("ieee", 8.0), ("iec", 10.0)):
         assert Breaker(drawout=True).symbol_width(Schematic(symbols=look).ctx) == width

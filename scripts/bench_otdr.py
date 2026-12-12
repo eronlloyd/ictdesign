@@ -22,7 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from ictdesigntools.optical import otdr  # noqa: E402 (after the path is set)
+from ictdesign.optical import otdr  # noqa: E402 (after the path is set)
 from tests.otdr_toy import TOY_TABLE, Toy, build  # noqa: E402 (after the path is set)
 
 

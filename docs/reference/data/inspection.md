@@ -3,7 +3,7 @@
 # `inspection.toml`
 
 ```text
-Connector end-face inspection pass/fail criteria. Read by ictdesigntools.optical.testing.
+Connector end-face inspection pass/fail criteria. Read by ictdesign.optical.testing.
 
 Each [[criteria]] row is one table of IEC 61300-3-35: the end faces it applies to, and its
 zones. A zone's outer_um is its outer diameter (inner_um the inner one; 0 for the core zone).

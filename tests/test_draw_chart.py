@@ -2,8 +2,8 @@
 
 import pytest
 
-from ictdesigntools.draw import Drawing, Rect, to_svg
-from ictdesigntools.draw.chart import (
+from ictdesign.draw import Drawing, Rect, to_svg
+from ictdesign.draw.chart import (
     PALETTE,
     Axis,
     BarChart,
@@ -12,8 +12,8 @@ from ictdesigntools.draw.chart import (
     Series,
     nice_ticks,
 )
-from ictdesigntools.draw.drawing import rect_points
-from ictdesigntools.draw.shapes import Circle, Polyline, Text
+from ictdesign.draw.drawing import rect_points
+from ictdesign.draw.shapes import Circle, Polyline, Text
 
 
 def bars(chart):

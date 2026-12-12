@@ -3,8 +3,8 @@ import json
 import networkx as nx
 import pytest
 
-from ictdesigntools.draw import svg_file, to_svg
-from ictdesigntools.draw.graph import (
+from ictdesign.draw import svg_file, to_svg
+from ictdesign.draw.graph import (
     Graph,
     Route,
     as_graph,
@@ -16,7 +16,7 @@ from ictdesigntools.draw.graph import (
     topology,
     tree,
 )
-from ictdesigntools.draw.shapes import Line, Polyline
+from ictdesign.draw.shapes import Line, Polyline
 
 
 def clos(spines=4, leaves=8):
@@ -50,7 +50,7 @@ def walk(items):
 
 class TestInput:
     def test_networkx_kinds_without_importing_it_in_the_engine(self):
-        import ictdesigntools.draw.graph as mod
+        import ictdesign.draw.graph as mod
 
         assert "networkx" not in mod.__dict__
         for kind in (nx.Graph, nx.DiGraph, nx.MultiGraph, nx.MultiDiGraph):
@@ -176,8 +176,8 @@ class TestTopology:
         assert label(lambda n, a: f"<{n}>", "x", {}) == "<x>"
 
     def test_pdf_and_dxf(self):
-        from ictdesigntools.draw.dxf import to_dxf
-        from ictdesigntools.draw.pdf import pdf_file
+        from ictdesign.draw.dxf import to_dxf
+        from ictdesign.draw.pdf import pdf_file
 
         route = Route(["olt", "s1-1", "ont5"])
         d = topology(gpon(), layout="tree", root="olt", node_style="role",

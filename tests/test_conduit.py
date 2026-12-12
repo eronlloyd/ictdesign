@@ -2,8 +2,8 @@ import math
 
 import pytest
 
-from ictdesigntools.cabling.cables import CableLine, FillError
-from ictdesigntools.pathways.conduit import (
+from ictdesign.cabling.cables import CableLine, FillError
+from ictdesign.pathways.conduit import (
     CONDUIT_SIZES,
     CONDUIT_TYPES,
     Subduct,
@@ -11,7 +11,7 @@ from ictdesigntools.pathways.conduit import (
     calculate,
     fill_limit,
 )
-from ictdesigntools.pathways.sizes import BY_TRADE_IN, TRADE_SIZES
+from ictdesign.pathways.sizes import BY_TRADE_IN, TRADE_SIZES
 
 IN2 = 25.4**2
 INSIDE_DIAMETERS = {  # inches

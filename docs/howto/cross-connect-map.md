@@ -7,7 +7,7 @@ equipment onto them. This recipe draws one from a cable plant in
 [`schematic.models.from_plant`](../reference/schematic/models.md). Each cable is numbered and
 labeled with the ports it lands on, a schedule lists them, and duplex circuits are traced end
 to end for polarity. The whole script is
-[`examples/schematic/crossconnect.py`](https://github.com/eronlloyd/ictdesigntools/blob/main/examples/schematic/crossconnect.py).
+[`examples/schematic/crossconnect.py`](https://github.com/eronlloyd/ictdesign/blob/main/examples/schematic/crossconnect.py).
 Where [`cabling.crossconnect`](../reference/cabling/crossconnect.md) draws the cords on
 rack elevations, port by port, this map shows the whole building at once.
 
@@ -21,10 +21,10 @@ built from an [assembly](../reference/cabling/assemblies.md) whose profile and p
 which lane meets which:
 
 ```pycon
->>> from ictdesigntools.cabling.assemblies import assembly
->>> from ictdesigntools.cabling.connections import Plant, Termination
->>> from ictdesigntools.spaces.racks import Device, DeviceType, PortTemplate, Rack
->>> from ictdesigntools.spaces.racks import device_type, rack_type
+>>> from ictdesign.cabling.assemblies import assembly
+>>> from ictdesign.cabling.connections import Plant, Termination
+>>> from ictdesign.spaces.racks import Device, DeviceType, PortTemplate, Rack
+>>> from ictdesign.spaces.racks import device_type, rack_type
 >>> rt, enclosure = rack_type("generic-4-post-42u"), device_type("fiber-enclosure-1u")
 >>> switch = DeviceType("Switch", front_ports=(PortTemplate("lc", 8),))
 >>> rooms = {
@@ -74,7 +74,7 @@ What `Plant.problems` finds (a port cabled twice, a plug that does not fit, an a
 the wrong number of connectors) and every circuit that does not cross are numbered in red:
 
 ```pycon
->>> from ictdesigntools.schematic.models import from_plant
+>>> from ictdesign.schematic.models import from_plant
 >>> d = from_plant(
 ...     plant, rooms, circuits=[(Termination("SW-1", "front", "1"), Termination("SW-1", "front", "2"))]
 ... )

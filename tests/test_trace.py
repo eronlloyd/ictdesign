@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from ictdesigntools.cabling import trace
-from ictdesigntools.cabling.trace import Connection, Placement, RackEntry, Trace
-from ictdesigntools.spaces.racks import PortTemplate
+from ictdesign.cabling import trace
+from ictdesign.cabling.trace import Connection, Placement, RackEntry, Trace
+from ictdesign.spaces.racks import PortTemplate
 
 ROW = Path(__file__).parent / "data" / "trace-row.json"
 
@@ -180,7 +180,7 @@ def test_schema_describes_the_json_form(doc):
 def test_the_published_schema_is_up_to_date():
     published = Path(__file__).parents[1] / "docs" / "standards" / "trace-1.0.schema.json"
     assert json.loads(published.read_text()) == trace.schema(), (
-        "Run: uv run python -c 'from ictdesigntools.cabling import trace; import json; "
+        "Run: uv run python -c 'from ictdesign.cabling import trace; import json; "
         "print(json.dumps(trace.schema(), indent=2))' > docs/standards/trace-1.0.schema.json"
     )
 

@@ -5,7 +5,7 @@ import math
 
 import pytest
 
-from ictdesigntools.draw import (
+from ictdesign.draw import (
     Arc,
     Circle,
     Component,
@@ -27,7 +27,7 @@ from ictdesigntools.draw import (
 
 pytest.importorskip("PIL")
 
-from ictdesigntools.draw.png import _dashes, png_file, png_files, to_image
+from ictdesign.draw.png import _dashes, png_file, png_files, to_image
 
 WHITE = (255, 255, 255, 255)
 
@@ -122,7 +122,7 @@ def test_an_unknown_shape_is_refused():
 
 
 def test_an_otdr_trace_draws_as_png():
-    from ictdesigntools.optical.otdr.draw import Limits, trace_drawing
+    from ictdesign.optical.otdr.draw import Limits, trace_drawing
     from tests.test_optical_otdr_draw import synthetic
 
     d = trace_drawing(synthetic(), limits=Limits(reflective_loss_db=0.5))
@@ -132,7 +132,7 @@ def test_an_otdr_trace_draws_as_png():
 
 
 def test_hidden_layers_are_left_out():
-    from ictdesigntools.draw import Layer
+    from ictdesign.draw import Layer
 
     d = Drawing(view=(0, 0, 10, 10), layers={"a": Layer(visible=False)})
     d.add(Rect(0, 0, 10, 10, fill="#ff0000", layer="a/b"),
@@ -155,7 +155,7 @@ def tall() -> Drawing:
 def test_a_drawing_too_big_to_draw_at_once_is_drawn_in_bands(monkeypatch):
     from PIL import ImageChops
 
-    from ictdesigntools.draw import png
+    from ictdesign.draw import png
 
     whole = to_image(tall(), width_px=120)
     monkeypatch.setattr(png, "MAX_PIXELS", 120 * 1000)  # the canvas, 240 × 1952, takes 5 bands
@@ -166,7 +166,7 @@ def test_a_drawing_too_big_to_draw_at_once_is_drawn_in_bands(monkeypatch):
 
 
 def test_only_the_finished_image_is_limited(monkeypatch):
-    from ictdesigntools.draw import png
+    from ictdesign.draw import png
 
     monkeypatch.setattr(png, "MAX_PIXELS", 120 * 1000)
     assert to_image(tall(), width_px=120, supersample=3).width == 120  # drawn in bands
@@ -224,8 +224,8 @@ def test_turned_labels_land_on_their_anchor_even_at_the_edge():
 
 
 def test_the_png_writer_draws_primitives_and_knows_no_kind_of_shape():
-    import ictdesigntools.draw.png as module
-    from ictdesigntools.draw import shapes
+    import ictdesign.draw.png as module
+    from ictdesign.draw import shapes
 
     kinds = {c.__name__ for c in shapes.SHAPES}
     assert not kinds & set(vars(module)), "draw.lower works out each kind of shape"
@@ -263,7 +263,7 @@ def test_a_clip_lets_see_through_fills_blend_with_what_is_under_them():
 
 
 def test_a_large_circle_stays_round_and_a_small_one_takes_few_points():
-    from ictdesigntools.draw.lower import circle, flatten
+    from ictdesign.draw.lower import circle, flatten
 
     big = flatten(circle(0, 0, 1000), tolerance=0.1)[0][0]
     small = flatten(circle(0, 0, 2), tolerance=0.1)[0][0]

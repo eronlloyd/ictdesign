@@ -5,11 +5,11 @@ from array import array
 
 import pytest
 
-from ictdesigntools.cabling.assemblies import End
-from ictdesigntools.cabling.channels import Bulk, Channel, Equipment, Part
-from ictdesigntools.draw import Circle, Line, Polygon, Polyline, Text, to_svg
-from ictdesigntools.optical.otdr import Event, Trace
-from ictdesigntools.optical.otdr.draw import (
+from ictdesign.cabling.assemblies import End
+from ictdesign.cabling.channels import Bulk, Channel, Equipment, Part
+from ictdesign.draw import Circle, Line, Polygon, Polyline, Text, to_svg
+from ictdesign.optical.otdr import Event, Trace
+from ictdesign.optical.otdr.draw import (
     FAIL,
     EventCheck,
     Limits,
@@ -215,7 +215,7 @@ def test_events_only_trace_and_empty_trace():
 
 
 def test_expected_events_from_the_design():
-    from ictdesigntools.optical.testing import Event as Expected
+    from ictdesign.optical.testing import Event as Expected
 
     expected = [Expected(2000.0, 1, "splice", "Splice 1", 0.3),
                 Expected(5000.0, 3, "connection", "Panel B", 0.75, -35.0)]  # fmt: skip
@@ -227,7 +227,7 @@ def test_expected_events_from_the_design():
 
 
 def test_expected_events_from_a_channel():
-    from ictdesigntools.optical.testing import otdr_events
+    from ictdesign.optical.testing import otdr_events
 
     ch = Channel((Equipment("ODF A", "lc"), Bulk("Pigtail", "smf-os2", 2, a=End("lc")),
                   Part("fusion-splice-40"), Bulk("Feeder", "smf-os2", 5000),
@@ -238,8 +238,8 @@ def test_expected_events_from_a_channel():
 
 
 def test_svg_pdf_and_dxf_output():
-    from ictdesigntools.draw.dxf import to_dxf
-    from ictdesigntools.draw.pdf import pdf_file
+    from ictdesign.draw.dxf import to_dxf
+    from ictdesign.draw.pdf import pdf_file
 
     d = trace_drawing(synthetic(), limits=Limits(reflective_loss_db=0.5))
     svg = to_svg(d, interactive=True)

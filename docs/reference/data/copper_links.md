@@ -4,11 +4,11 @@
 
 !!! warning "Provisional"
 
-    Some values in this file are still being checked against the published standard ([#136](https://github.com/eronlloyd/ictdesigntools/issues/136)). Use them for planning and check them against the standard before relying on them.
+    Some values in this file are still being checked against the published standard ([#136](https://github.com/eronlloyd/ictdesign/issues/136)). Use them for planning and check them against the standard before relying on them.
 
 ```text
 Twisted-pair channel and permanent link limits by category, as published in tables of values
-at fixed frequencies. Read by ictdesigntools.copper.transmission, which interpolates between
+at fixed frequencies. Read by ictdesign.copper.transmission, which interpolates between
 frequencies: on a log-log scale for insertion loss, and in dB against log frequency for the
 others (whose formulas are straight lines on that scale).
 

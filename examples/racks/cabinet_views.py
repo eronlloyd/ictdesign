@@ -4,17 +4,17 @@ and rear elevations with ports.
     python examples/racks/cabinet_views.py [output folder]
 
 writes cabinet-views.svg (all five views on one third-angle sheet, with the TIA-569
-clearances), elevation.svg (front and rear with ports) and, with ictdesigntools[pdf],
+clearances), elevation.svg (front and rear with ports) and, with ictdesign[pdf],
 cabinet.pdf with the views at 1:20.
 """
 
 import sys
 from pathlib import Path
 
-from ictdesigntools.draw import Drawing, Group, scale, svg_file
-from ictdesigntools.spaces.clearances import clearance
-from ictdesigntools.spaces.rack_views import rack_views
-from ictdesigntools.spaces.racks import Device, Rack, check, device_type, elevation, rack_type
+from ictdesign.draw import Drawing, Group, scale, svg_file
+from ictdesign.spaces.clearances import clearance
+from ictdesign.spaces.rack_views import rack_views
+from ictdesign.spaces.racks import Device, Rack, check, device_type, elevation, rack_type
 
 
 def cabinet() -> Rack:
@@ -52,7 +52,7 @@ def main(out: Path) -> None:
     (out / "cabinet-views.svg").write_bytes(svg_file(sheet))
     (out / "elevation.svg").write_bytes(svg_file(elevation(rack, ports=True)))
     try:
-        from ictdesigntools.draw.pdf import pdf_pages
+        from ictdesign.draw.pdf import pdf_pages
     except ImportError:
         return
     (out / "cabinet.pdf").write_bytes(pdf_pages([scaled(sheet, 20)], title=rack.label))

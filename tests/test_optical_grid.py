@@ -1,6 +1,6 @@
 import pytest
 
-from ictdesigntools.optical.grid import (
+from ictdesign.optical.grid import (
     BANDS,
     GridError,
     Slot,

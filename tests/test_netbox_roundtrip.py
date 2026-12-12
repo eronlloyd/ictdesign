@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from ictdesigntools.network.rail import superpods
+from ictdesign.network.rail import superpods
 
 SCRIPT = Path(__file__).parents[1] / "scripts" / "netbox_roundtrip.py"
 

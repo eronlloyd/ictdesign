@@ -6,7 +6,7 @@ which is bonded to the electrical service's ground. This recipe models a four-st
 bonding with [`spaces.bonding`](../reference/spaces/bonding.md), lets `check` size the
 conductors and find what is missing, and draws the result as a riser with
 [`schematic.models.from_bonding`](../reference/schematic/models.md). The whole script is
-[`examples/schematic/bonding.py`](https://github.com/eronlloyd/ictdesigntools/blob/main/examples/schematic/bonding.py).
+[`examples/schematic/bonding.py`](https://github.com/eronlloyd/ictdesign/blob/main/examples/schematic/bonding.py).
 
 ![A four-story bonding riser: the entrance room's PBB bonded to the main switchboard by a 3/0 AWG TBC, two TBBs rising through the telecommunications rooms on floors 2 to 4, each room's SBB bonding its panelboard, building steel and racks, a BBC on the top floor, and three problems numbered in red](images/bonding-riser.svg)
 
@@ -31,7 +31,7 @@ A `Building` holds `BondedRoom`s, each with its floor, its busbar and what is in
 `Backbone`s, each with the rooms it joins from the PBB up and its whole length:
 
 ```pycon
->>> from ictdesigntools.spaces.bonding import Backbone, BondedRoom, Building, check
+>>> from ictdesign.spaces.bonding import Backbone, BondedRoom, Building, check
 >>> b = Building("Building 1", service="Main switchboard MSB", bbc_floors=(4,))
 >>> b.rooms.append(
 ...     BondedRoom(
@@ -83,15 +83,15 @@ and the TBC down to the service. What `check` found is numbered in red at what i
 and listed below:
 
 ```pycon
->>> from ictdesigntools.schematic.models import from_bonding
+>>> from ictdesign.schematic.models import from_bonding
 >>> d = from_bonding(b)
 >>> d.legend().kind
 'frame'
 >>> d.save("bonding-riser.svg")  # doctest: +SKIP
 ```
 
-The sizes come from [`data/bonding.toml`](https://github.com/eronlloyd/ictdesigntools/blob/main/src/ictdesigntools/data/bonding.toml).
+The sizes come from [`data/bonding.toml`](https://github.com/eronlloyd/ictdesign/blob/main/src/ictdesign/data/bonding.toml).
 TIA-607 is a paid standard, so the TBB table and the minimum sizes are as published
 specifications reproduce them, and each row is flagged to be checked against the standard
-([#178](https://github.com/eronlloyd/ictdesigntools/issues/178)).
+([#178](https://github.com/eronlloyd/ictdesign/issues/178)).
 [Schematics](../topics/schematics.md#identifiers-and-bonding) covers the bonding symbols.

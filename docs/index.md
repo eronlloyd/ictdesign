@@ -1,6 +1,6 @@
 # Design ICT Infrastructure as Code
 
-Everything you need to know about `ictdesigntools`: a Python library of calculations,
+Everything you need to know about `ictdesign`: a Python library of calculations,
 reference data and drawings for information and communications technology (ICT) design. It
 covers pathways, cabling, optical links, spaces and networks, works in metric units, and cites
 a public standard or data sheet for every value it uses.
@@ -54,7 +54,7 @@ The documentation has four kinds of page, each with its own job:
 
 ## Getting help
 
-- Something unclear or missing? [Open an issue](https://github.com/eronlloyd/ictdesigntools/issues).
+- Something unclear or missing? [Open an issue](https://github.com/eronlloyd/ictdesign/issues).
 - See what changed in each version in the [release notes](releases/index.md), what each
   milestone brought on the [blog](blog/index.md), and what's planned on the
   [roadmap](roadmap.md).
