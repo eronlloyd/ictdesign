@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://ictdesign.dev/schemas/hybrid-1.schema.json",
   "title": "ictdesign hybrid, schema 1",
-  "description": "A hybrid cable assembly: one unit for each medium under one jacket, in the order the line names them, all of one length. ``label``, ``color`` (hex, as NetBox stores it) and ``cable`` (a ``cables.CABLE_TYPES`` key) are the whole cable's.",
+  "description": "A hybrid cable assembly: one unit for each medium under one jacket, in the order the line names them, all of one length, and any power ``conductors`` beside them. ``label``, ``color`` (hex, as NetBox stores it) and ``cable`` (a ``cables.CABLE_TYPES`` key) are the whole cable's.",
   "type": "object",
   "properties": {
     "format": {
@@ -21,6 +21,12 @@
       "type": "array",
       "items": {
         "$ref": "#/$defs/Assembly"
+      }
+    },
+    "conductors": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Conductors"
       }
     },
     "label": {
@@ -181,6 +187,24 @@
         "a",
         "b",
         "length"
+      ],
+      "additionalProperties": false
+    },
+    "Conductors": {
+      "type": "object",
+      "title": "Conductors",
+      "description": "A hybrid's power conductors: ``count`` of one conductor, by its ``power.conductors`` slug (``16awg-cu-solid``), bare at both ends for terminating in the field.",
+      "properties": {
+        "count": {
+          "type": "integer"
+        },
+        "conductor": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "count",
+        "conductor"
       ],
       "additionalProperties": false
     },

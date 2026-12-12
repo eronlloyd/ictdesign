@@ -186,5 +186,7 @@ and then to racks.
 - [Cable assemblies, modeled the way NetBox models cables](2026-12-07-cable-assemblies.md): the
   model a line describes.
 - [Single line diagrams in code](2026-12-08-schematics.md): the API the builder follows.
+- [Channels, racks and hybrid cables in text](2026-12-12-network-items-in-text.md): the same
+  style, grown to more network items.
 - [TRACE records](../../standards/trace-format.md) and
   [model records](../../standards/records.md#netbox-payloads): where the line is kept.
