@@ -16,6 +16,7 @@ import math
 import re
 from xml.sax.saxutils import escape, quoteattr
 
+from ..errors import ICTDesignError
 from .drawing import SEP, Drawing
 from .lower import (
     NO_META,
@@ -27,7 +28,7 @@ from .lower import (
     lower,
     lower_items,
 )
-from .shapes import Component, Meta, Style
+from .shapes import Anchor, Component, Meta, Slot, Style
 from .text import FONT_NAME, LINE_SPACING, baselines
 from .transform import _f
 
@@ -46,6 +47,53 @@ def to_svg(drawing: Drawing, css_class: str = "", standalone: bool = False,
     script (``interactive_script()``): hover, select, keyboard focus and a ``draw:select``
     event for parts that carry a ``Meta`` id. ``layers`` writes the drawing's layers as
     Inkscape layers; ``False`` keeps the content in drawing order, without them."""
+    return "".join(_write(drawing, css_class, standalone, theme, id_prefix, classes,
+                          class_prefix, interactive, layers)[0])  # fmt: skip
+
+
+def to_svg_fragment(drawing: Drawing, part: str, *, wrap: bool = False,
+                    theme: dict[str, Style] | None = None, id_prefix: str = "",
+                    classes: bool = False, class_prefix: str = "d-",
+                    layers: bool = True) -> str:  # fmt: skip
+    """One part of the drawing, the one whose ``Meta`` id is ``part``, as ``to_svg`` with the
+    same options writes it in the whole drawing: the same element, transforms, classes,
+    data and clip ids, so it drops into the page's copy of the drawing in place of the old
+    one. A server redraws the drawing with a part changed (a screen's reading, a port's
+    state, a cord) and sends only that part, for HTMX to swap
+    (``hx-swap="outerHTML"`` on ``[data-id="<part>"]``).
+
+    ``wrap`` puts it in an ``<svg>`` element, so a page parsing the response as HTML still
+    makes SVG elements of it; select the part out of it with ``hx-select``. Components a
+    part places are referred to in the page's ``<defs>``, so give the same ``id_prefix``.
+
+    Raises
+    ------
+    FragmentError
+        If no part has the id, or it is written more than once (a group whose shapes are on
+        several layers is written once a layer: keep a part you swap on one layer, or pass
+        ``layers=False`` to both).
+    """
+    out, r = _write(drawing, "", False, theme, id_prefix, classes, class_prefix, False, layers,
+                    part)  # fmt: skip
+    if len(r.spans) != 1:
+        found = "isn't in the drawing" if not r.spans else f"is written {len(r.spans)} times"
+        fix = ("give the part a Meta id" if not r.spans
+               else "keep it on one layer, or write the drawing with layers=False")  # fmt: skip
+        raise FragmentError(f"Part {part!r} {found}: {fix}.")
+    start, end = r.spans[0]
+    body = "".join(out[start:end])
+    return f'<svg xmlns="http://www.w3.org/2000/svg">{body}</svg>' if wrap else body
+
+
+class FragmentError(ICTDesignError):
+    """A part that can't be written alone: not in the drawing, or written more than once."""
+
+
+def _write(drawing: Drawing, css_class: str, standalone: bool, theme, id_prefix: str,
+           classes: bool, class_prefix: str, interactive: bool, layers: bool,
+           part: str = "") -> tuple[list[str], _Renderer]:  # fmt: skip
+    """The pieces of the drawing's SVG, and the renderer that wrote them (which knows where
+    ``part`` is among them)."""
     x, y, w, h = drawing.view
     tree = drawing.layer_tree() if layers else ()
     locked = any(n.layer.locked for top in tree for n in top.walk())
@@ -61,18 +109,18 @@ def to_svg(drawing: Drawing, css_class: str = "", standalone: bool = False,
         f"<title>{escape(drawing.title)}</title>" if drawing.title else "",
         f"<desc>{escape(drawing.desc)}</desc>" if drawing.desc else "",
     ]
-    r = _Renderer(drawing, theme, id_prefix, class_prefix if classes else None)
+    r = _Renderer(drawing, theme, id_prefix, class_prefix if classes else None, part)
     components = drawing.components()
     if components:
         out.append("<defs>")
         for c in components:
             out.append(f'<g id="{r.component_id(c)}">')
-            r.ops(lower_items(drawing, c.items, theme), out)
+            r.ops(lower_items(drawing, c.items, theme, hidden=True), out)
             out.append("</g>")
         out.append("</defs>")
-    r.ops(lower(drawing, theme, layers, tree), out)
+    r.ops(lower(drawing, theme, layers, tree, hidden=True), out)
     out.append("</svg>")
-    return "".join(out)
+    return out, r
 
 
 def svg_file(drawing: Drawing, theme: dict[str, Style] | None = None) -> bytes:
@@ -84,6 +132,7 @@ def svg_file(drawing: Drawing, theme: dict[str, Style] | None = None) -> bytes:
 _KEY = re.compile(r"[^a-z0-9-]+")
 # The bundled font first, then faces as wide or narrower, so fitted labels still fit.
 FONT_FAMILY = f"'{FONT_NAME}', Helvetica, Arial, sans-serif"
+_HIDDEN = ("", ' display="none"')  # a shape whose style isn't visible, for a state to show
 INKSCAPE = "http://www.inkscape.org/namespaces/inkscape"
 SODIPODI = "http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
 
@@ -99,9 +148,48 @@ def meta_attrs(meta: Meta) -> str:
         attrs.append(f" data-kind={quoteattr(meta.kind)}")
     for key, value in meta.data:
         name = _KEY.sub("-", key.lower()).strip("-")
-        if name and name not in ("id", "kind"):
+        if name and name not in ("id", "kind", "state", "state-label"):
             attrs.append(f" data-{name}={quoteattr(value)}")
+    if meta.state:
+        attrs.append(f" data-state={quoteattr(meta.state)}")
+        attrs.append(f" data-state-label={quoteattr(meta.state_label or meta.state)}")
     return "".join(attrs)
+
+
+def mark(it: Anchor | Slot) -> str:
+    """An ``Anchor`` as a zero-radius ``<circle>`` (drawn by no viewer, placed by the
+    transforms around it, so a page can find where it is on screen) or a ``Slot`` as an
+    unfilled ``<rect>``, with its data as ``data-`` attributes."""
+    words = " ".join(it.accepts)
+    if isinstance(it, Anchor):
+        head = (f'<circle cx="{_f(it.x)}" cy="{_f(it.y)}" r="0" fill="none"'
+                f" data-anchor={quoteattr(it.name)}"
+                f' data-direction="{_f(it.direction)}"')  # fmt: skip
+        for key in ("connector", "gender", "polarity"):
+            if getattr(it, key):
+                head += f" data-{key}={quoteattr(getattr(it, key))}"
+        tag = "circle"
+    else:
+        head = (f'<rect x="{_f(it.x)}" y="{_f(it.y)}" width="{_f(it.w)}" height="{_f(it.h)}"'
+                f' fill="none" data-slot={quoteattr(it.name)}')  # fmt: skip
+        tag = "rect"
+    if words:
+        head += f" data-accepts={quoteattr(words)}"
+    return head + _close(tag, it.title)
+
+
+def class_name(style: str, prefix: str = "d-") -> str:
+    """The CSS class ``to_svg(classes=True)`` gives shapes in a named style: ``"d-led"``."""
+    return prefix + _KEY.sub("-", style.lower()).strip("-")
+
+
+def titled(title: str, meta: Meta) -> str:
+    """A part's title with its state in words, so the state is read as text too, never by
+    color alone: ``"Port 1 (Link up)"``."""
+    if not meta.state:
+        return title
+    label = meta.state_label or meta.state
+    return f"{title} ({label})" if title else label
 
 
 def _close(tag: str, title: str) -> str:
@@ -109,17 +197,20 @@ def _close(tag: str, title: str) -> str:
 
 
 class _Renderer:
-    def __init__(self, drawing: Drawing, theme, prefix: str, class_prefix: str | None):
+    def __init__(self, drawing: Drawing, theme, prefix: str, class_prefix: str | None,
+                 part: str = ""):  # fmt: skip
         self.d, self.theme, self.prefix = drawing, theme, prefix
         self.class_prefix = class_prefix
         self.clips = 0
+        self.part = part  # a part's id, to note where it is written (``to_svg_fragment``)
+        self.spans: list[tuple[int, int]] = []
 
     def cls(self, source) -> str:
         """The class attribute for a shape's named style, when classes are on."""
         name = getattr(source, "style", "")
         if self.class_prefix is None or not name:
             return ""
-        return f' class="{self.class_prefix}{_KEY.sub("-", name.lower()).strip("-")}"'
+        return f' class="{class_name(name, self.class_prefix)}"'
 
     def component_id(self, c: Component) -> str:
         return f"{self.prefix}c-" + _KEY.sub("-", c.name.lower()).strip("-")
@@ -129,15 +220,19 @@ class _Renderer:
 
     def ops(self, ops, out: list[str]) -> None:
         for op in ops:
+            start = len(out)
             if isinstance(op, PathOp):
                 out.append(self.path(op))
             elif isinstance(op, TextOp):
-                attrs = self.cls(op.source) + meta_attrs(getattr(op.source, "meta", NO_META))
-                out.append(_text(op, attrs, getattr(op.source, "title", "")))
+                meta = getattr(op.source, "meta", NO_META)
+                attrs = self.cls(op.source) + meta_attrs(meta) + _HIDDEN[op.hidden]
+                out.append(_text(op, attrs, titled(getattr(op.source, "title", ""), meta)))
             elif isinstance(op, GroupOp):
                 self.group(op, out)
             else:
                 self.clip(op, out)
+            if self.part and _meta_of(op).id == self.part:
+                self.spans.append((start, len(out)))
 
     def clip(self, op: ClipOp, out: list[str]) -> None:
         """What a clip holds, in a group drawn through a ``<clipPath>`` of the clip's path."""
@@ -155,14 +250,24 @@ class _Renderer:
         tr = "" if op.transform.is_identity else f' transform="{op.transform.svg()}"'
         if op.kind == "layer":
             self.layer(op, out)
+        elif isinstance(op.source, (Anchor, Slot)):
+            out.append(mark(op.source))
+        elif op.kind == "use" and op.state:  # drawn in its state, not as the component in <defs>
+            out.append(f"<g{tr}{meta_attrs(op.meta)}>")
+            if op.title or op.meta.state:
+                out.append(f"<title>{escape(titled(op.title, op.meta))}</title>")
+            self.ops(op.items, out)
+            out.append("</g>")
         elif op.kind == "use":
             href = self.prefix + "c-" + _KEY.sub("-", op.component.lower()).strip("-")
-            out.append(f'<use href="#{href}"{tr}{meta_attrs(op.meta)}' + _close("use", op.title))
+            out.append(f'<use href="#{href}"{tr}{meta_attrs(op.meta)}'
+                       + _close("use", titled(op.title, op.meta)))  # fmt: skip
         else:  # a group, or a shape drawn in parts
             cls = self.cls(op.source) if op.kind == "shape" else ""
             out.append(f"<g{tr}{cls}{meta_attrs(op.meta)}>")
-            if op.title:
-                out.append(f"<title>{escape(op.title)}</title>")
+            title = titled(op.title, op.meta)
+            if title:
+                out.append(f"<title>{escape(title)}</title>")
             self.ops(op.items, out)
             out.append("</g>")
 
@@ -201,13 +306,15 @@ class _Renderer:
             attrs = self.stroke(op) + self.fill(op)  # strokes with no look of their own, as before
         else:
             attrs = self.fill(op) + self.stroke(op)
+        attrs += _HIDDEN[op.hidden]
         if op.hatch:
             return f"{geometry}{attrs} data-hatch={quoteattr(op.hatch)}/>"
         if op.role:
             return f"{geometry}{attrs}/>"
         it = op.source
-        attrs += self.cls(it) + meta_attrs(getattr(it, "meta", NO_META))
-        return geometry + attrs + _close(tag, getattr(it, "title", ""))
+        meta = getattr(it, "meta", NO_META)
+        attrs += self.cls(it) + meta_attrs(meta)
+        return geometry + attrs + _close(tag, titled(getattr(it, "title", ""), meta))
 
     @staticmethod
     def stroke(op: PathOp) -> str:
@@ -222,6 +329,14 @@ class _Renderer:
             return ' fill="none"'
         alpha = f' fill-opacity="{_f(op.opacity)}"' if op.opacity is not None else ""
         return f' fill="{op.fill}"{alpha}'
+
+
+def _meta_of(op) -> Meta:
+    if isinstance(op, GroupOp):
+        return op.meta
+    if isinstance(op, PathOp) and op.role:
+        return NO_META
+    return getattr(getattr(op, "source", None), "meta", NO_META)
 
 
 def _d(segments) -> str:
@@ -246,6 +361,9 @@ def _d(segments) -> str:
             for i in range(1, parts + 1):
                 pen = _on_circle(cx, cy, r, start + step * i)
                 out.append(f"A{_f(r)} {_f(r)} 0 {flag} {_f(pen[0])} {_f(pen[1])}")
+        elif kind == "C":
+            out.append("C" + " ".join(_f(v) for v in seg[1:]))
+            pen = (seg[5], seg[6])
         else:
             out.append("Z")
     return "".join(out)

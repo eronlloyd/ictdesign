@@ -1,12 +1,12 @@
 """Drawings described once and written out as SVG, PDF or DXF.
 
-A ``Drawing`` holds shapes (``Rect``, ``Circle``, ``Ring``, ``Polygon``, ``Polyline``, ``Arc``,
-``Line``, ``Text``, ``Dim``, ``Earth``) in real units, millimeters by default, with y down as
-in SVG. ``Group`` moves, turns or scales shapes together; a ``Component`` is a part drawn
-once and placed many times with ``Use``. Shapes take their look from named ``Style``\\s, so
-color and line weight live in one place and a ``theme`` can restyle a drawing for a dark page
-or for print. ``Meta`` marks what a part is (an id, a kind and data) so a page can make it
-interactive.
+A ``Drawing`` holds shapes (``Rect``, ``Circle``, ``Ring``, ``Polygon``, ``Polyline``,
+``Curve``, ``Arc``, ``Line``, ``Text``, ``Dim``, ``Earth``) in real units, millimeters by
+default, with y down as in SVG. ``Group`` moves, turns or scales shapes together; a
+``Component`` is a part drawn once and placed many times with ``Use``. Shapes take their
+look from named ``Style``\\s, so color and line weight live in one place and a ``theme`` can
+restyle a drawing for a dark page or for print. ``Meta`` marks what a part is (an id, a kind
+and data) so a page can make it interactive.
 
 Outputs:
 
@@ -41,6 +41,20 @@ layer of its own to switch on and off. ``draw.store`` saves a drawing's model as
 standard scales, views at scale, a title block with revisions, UDS sheet numbers, a cover sheet
 and sheet index, and checks for what would print wrong.
 
+``draw.states`` gives parts states (a link light up, a transceiver seated or empty): a look
+for each in every output, ``data-state`` in SVG, and a stylesheet for a page to show another
+state without a redraw.
+
+``Anchor`` marks where a plug or cord connects to a part and ``Slot`` where a part goes;
+both draw nothing and SVG writes them as data. ``draw.anchors`` finds them in drawing
+coordinates and checks a proposed connection.
+
+``draw.cords`` routes a cord as a ``Curve`` for a front-of-rack view: out of each port, through
+a cable manager, with its slack hung to the cord's length and its bend radius checked.
+
+``draw.screens`` shows a drawing of its own in a clipped box on a part, a device's display,
+and ``to_svg_fragment`` writes one part as it is in the whole drawing, for a page to swap.
+
 ``draw.text`` estimates text widths to fit labels, and ``draw.layout`` places things in
 grids, stacks and rack units and wraps outlines around circles.
 
@@ -71,9 +85,11 @@ from .drawing import (
 )
 from .layout import RACK_UNIT_MM, RACK_WIDTH_MM, circle_hull, convex_hull, grid, rack_y, stack
 from .shapes import (
+    Anchor,
     Arc,
     Circle,
     Component,
+    Curve,
     Dim,
     Earth,
     Group,
@@ -84,11 +100,12 @@ from .shapes import (
     Polyline,
     Rect,
     Ring,
+    Slot,
     Style,
     Text,
     Use,
 )
-from .svg import svg_file, to_svg
+from .svg import svg_file, to_svg, to_svg_fragment
 from .text import fit_size, text_width, truncate, wrap
 from .transform import IDENTITY, Transform, rotate, scale, translate
 
@@ -98,8 +115,8 @@ __all__ = [
     "standard_layers", "hatches", "linetypes", "linetype_pattern",
     "RACK_UNIT_MM", "RACK_WIDTH_MM", "circle_hull", "convex_hull", "grid", "rack_y", "stack",
     "Arc", "Circle", "Component", "Dim", "Earth", "Group", "Hatch", "Line", "Meta", "Polygon",
-    "Polyline", "Rect", "Ring", "Style", "Text", "Use",
-    "svg_file", "to_svg", "fit_size", "text_width", "truncate", "wrap",
+    "Polyline", "Rect", "Ring", "Style", "Text", "Use", "Anchor", "Slot", "Curve",
+    "svg_file", "to_svg", "to_svg_fragment", "fit_size", "text_width", "truncate", "wrap",
     "IDENTITY", "Transform", "rotate", "scale", "translate",
     "interactive_css", "interactive_script",
 ]  # fmt: skip

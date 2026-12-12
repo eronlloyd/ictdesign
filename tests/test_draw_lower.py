@@ -80,7 +80,7 @@ def _flat(points) -> list[float]:
 def test_every_shape_is_lowered_in_drawing_order_with_its_transform_and_layer(case):
     d = CASES[case]()
     walked = list(d.walk())
-    runs = _runs(lower(d, layers=False))
+    runs = _runs(lower(d, layers=False, hidden=True))  # shapes a state hides too
     assert len(runs) == len(walked)
     for (got, got_t, got_layer), (it, t, layer) in zip(runs, walked, strict=True):
         assert got is it and got_layer == layer and _same(got_t, t)

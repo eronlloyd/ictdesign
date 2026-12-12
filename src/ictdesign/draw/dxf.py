@@ -24,9 +24,12 @@ from .drawing import (
     hex6,
 )
 from .shapes import (
+    MARKS,
+    STYLED,
     Arc,
     Circle,
     Component,
+    Curve,
     Dim,
     Earth,
     Group,
@@ -119,9 +122,11 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
 
     font = drawing.font
 
-    def emit(space, items, t: Transform, inherited: str, in_block: bool):
+    def emit(space, items, t: Transform, inherited: str, in_block: bool, state: str = ""):
         """Add items to a layout or block. ``t`` maps item coordinates to the space's (y down);
-        the flip to DXF's y up is applied last."""
+        the flip to DXF's y up is applied last. ``state`` is the state of the part the items
+        are in (``Meta.state``): they take its looks, and a component placed in a state is
+        drawn in place rather than as its block, which has the looks of no state."""
         world = FLIP @ t
         k = t.scale_factor
         turn = -1.0 if world.mirrored else 1.0  # arcs run the other way once mirrored
@@ -166,13 +171,21 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
             add_path(entity)
 
         for it in items:
+            if isinstance(it, STYLED) and drawing.style(it, theme, state).visible is False:
+                continue
+            if isinstance(it, MARKS):  # data for a page: nothing to draw
+                continue
             if isinstance(it, Group):
                 kids = it.items
                 if it.clip is not None:  # CAD has no clip to use: cut the geometry
                     from .sheets import clip
 
                     kids = tuple(c for kid in kids for c in clip(kid, it.clip))
-                emit(space, kids, t @ it.transform, drawing.layer_of(it, inherited), in_block)
+                emit(space, kids, t @ it.transform, drawing.layer_of(it, inherited), in_block,
+                     it.meta.state or state)  # fmt: skip
+            elif isinstance(it, Use) and (it.meta.state or state):
+                emit(space, it.component.items, t @ it.transform, drawing.layer_of(it, inherited),
+                     in_block, it.meta.state or state)  # fmt: skip
             elif isinstance(it, Use):
                 name = block_name(it.component)
                 on = layer(drawing.layer_of(it, inherited or "0"))
@@ -189,7 +202,7 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
                     corners = [P(rx, ry), P(rx + rw, ry), P(rx + rw, ry + rh), P(rx, ry + rh)]
                     e.paths.add_polyline_path(corners, is_closed=True, flags=1)
             elif isinstance(it, (Rect, Polygon)):
-                s = drawing.style(it, theme)
+                s = drawing.style(it, theme, state)
                 local = _rect_xyb(it) if isinstance(it, Rect) else [(x, y, 0) for x, y in it.points]
                 pts = xyb(local)
                 if s.stroke or s.hatch is None or s.hatch.outline:
@@ -198,7 +211,7 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
                                          dxfattribs=attrs(it, s, color))  # fmt: skip
                 hatch(it, s, lambda e, pts=pts: e.paths.add_polyline_path(pts, is_closed=True))
             elif isinstance(it, Circle):
-                s = drawing.style(it, theme)
+                s = drawing.style(it, theme, state)
                 if s.stroke or s.hatch is None or s.hatch.outline:
                     color = (s.stroke or s.fill) if s.cad_color else None
                     space.add_circle(P(it.cx, it.cy), radius(it.r, it),
@@ -213,13 +226,20 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
                 for r in (it.r_outer, it.r_inner):
                     space.add_circle(P(it.cx, it.cy), radius(r, it),
                                      dxfattribs=attrs(it, None, color))  # fmt: skip
+            elif isinstance(it, Curve):  # a spline with the curve's own control points
+                s = drawing.style(it, theme, state)
+                color = s.stroke if s.cad_color else None
+                n = (len(it.points) - 1) // 3
+                knots = [0] * 4 + [i for i in range(1, n) for _ in range(3)] + [n] * 4
+                space.add_open_spline([P(x, y) for x, y in it.points], degree=3, knots=knots,
+                                      dxfattribs=attrs(it, s, color))  # fmt: skip
             elif isinstance(it, (Polyline, Arc)):
-                s = drawing.style(it, theme)
+                s = drawing.style(it, theme, state)
                 pts = it.points if isinstance(it, Polyline) else arc_points(it)
                 color = s.stroke if s.cad_color else None
                 space.add_lwpolyline([P(x, y) for x, y in pts], dxfattribs=attrs(it, s, color))
             elif isinstance(it, Line):
-                s = drawing.style(it, theme)
+                s = drawing.style(it, theme, state)
                 color = s.stroke if s.cad_color else None
                 space.add_line(P(it.x1, it.y1), P(it.x2, it.y2), dxfattribs=attrs(it, s, color))
                 width = s.width if s.width is not None else drawing.stroke

@@ -14,7 +14,8 @@
  * Nothing is styled here: style .is-hover, .is-selected, .is-linked and .draw-tooltip in the
  * page's CSS (interactive.css has a start); the script only sets the tooltip's position.
  * No dependencies and no inline code, so it runs under a strict Content-Security-Policy.
- * Drawings added later (e.g. by htmx) are picked up on "htmx:load", or call ictDraw.init(svg).
+ * Drawings added later (e.g. by htmx) are picked up on "htmx:load", or call ictDraw.init(svg);
+ * so is a part swapped into a drawing (draw.svg.to_svg_fragment), or call ictDraw.initAll(part).
  */
 (function () {
   "use strict";
@@ -128,21 +129,23 @@
     svg.addEventListener("dblclick", () => { view = start.slice(); apply(); });
   }
 
+  function setup(svg, part) {
+    part.setAttribute("tabindex", "0");
+    part.setAttribute("role", "button");
+    part.setAttribute("aria-pressed", "false");
+    const title = part.querySelector(":scope > title");
+    if (title) part.setAttribute("aria-label", title.textContent);
+    if (title && svg.dataset.drawTooltip !== "off") {
+      titles.set(part, title.textContent);
+      title.remove(); // the tooltip shows it instead of the browser
+    }
+  }
+
   function init(svg) {
     if (svg.dataset.drawReady) return;
     svg.dataset.drawReady = "1";
     svg.setAttribute("role", "group");
-    svg.querySelectorAll("[data-id]").forEach((part) => {
-      part.setAttribute("tabindex", "0");
-      part.setAttribute("role", "button");
-      part.setAttribute("aria-pressed", "false");
-      const title = part.querySelector(":scope > title");
-      if (title) part.setAttribute("aria-label", title.textContent);
-      if (title && svg.dataset.drawTooltip !== "off") {
-        titles.set(part, title.textContent);
-        title.remove(); // the tooltip shows it instead of the browser
-      }
-    });
+    svg.querySelectorAll("[data-id]").forEach((part) => setup(svg, part));
     const tips = svg.dataset.drawTooltip !== "off";
     const partOf = (event) => event.target.closest && event.target.closest("[data-id]");
     svg.addEventListener("pointerover", (e) => { const p = partOf(e); if (p) mark(svg, p.dataset.id, true); });
@@ -188,7 +191,15 @@
   });
 
   function initAll(root) {
-    (root || document).querySelectorAll("svg[data-draw-interactive]").forEach(init);
+    root = root || document;
+    // A part swapped into a drawing already set up (draw.svg.to_svg_fragment): set it up too.
+    const host = root.closest && root.closest("svg[data-draw-interactive]");
+    if (host && host.dataset.drawReady) {
+      if (root.matches("[data-id]")) setup(host, root);
+      root.querySelectorAll("[data-id]").forEach((part) => setup(host, part));
+      return;
+    }
+    root.querySelectorAll("svg[data-draw-interactive]").forEach(init);
   }
 
   window.ictDraw = { init, initAll };

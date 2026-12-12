@@ -7,11 +7,46 @@ between, including new data and functions that keep the API compatible.
 
 ## Unreleased
 
-### Fixed
-- The 0.4 progress post links the 3D topology milestone as 0.7, its number since the 0.5
-  renumbering (#299).
-- Two lines of the roadmap that began with an issue number (`#132),`, `#289.`) rendered as
-  headings; they're rewrapped, and `tests/test_markdown_lines.py` catches the next one.
+### Added
+- Parts that change state (#307): link lights, power LEDs, buttons, transceivers seated or
+  empty. `Meta` has a `state` and a `state_label`, and a style named `"<style>:<state>"`
+  gives its shapes their look in that state, in every output. `Style` has `visible` (False
+  leaves its shapes out, or writes them hidden in SVG) and `animation` (`"blink"`,
+  `"blink-fast"`, `"pulse"`). SVG writes the state as `data-state` and `data-state-label`
+  and adds its words to the part's title, so it is never told by color alone; a component
+  placed in a state is drawn in place. The new `draw.states` has `state_css`, a stylesheet
+  with every state's look and animation for a page to show another state by changing
+  `data-state` alone (served as a file, under a strict CSP, and still for reduced motion),
+  `with_states` to set parts' states by id for a still drawing, `state_styles` and
+  `animations`. A how-to guide, *Draw equipment for a live page*, and
+  `examples/live/equipment.py` show them.
+- Ports as connection points (#308). An `Anchor` marks where a plug or cord connects to a
+  part (position, the direction a plug leaves it, connector by NetBox port type, gender,
+  `accepts` and duplex polarity) and a `Slot` where a part goes (a cage or rack unit, with
+  the kinds it takes). They go in a part's items like shapes and draw nothing; SVG writes
+  them as data (`data-anchor`, `data-slot`, ...) for a page. The new `draw.anchors` lists
+  them in drawing coordinates by `"<part id>:<name>"` (`anchors`, `slots`, `find`) and
+  checks a proposed connection or placement (`check_connection`: connector, APC against UPC,
+  two of one gender, polarity A meeting A; `check_fit`), with a reason for each problem.
+  Dragging, snapping and tracking what is connected stay in the apps.
+- Curved cords (#309). A `Curve` shape, a smooth path of cubic Bézier pieces, in every
+  output: SVG and PDF draw it as it is, PNG through short lines within a tolerance, DXF as a
+  spline with the same control points, and a cropped view cuts it as a line. The new
+  `draw.cords` routes a cord for a front-of-rack view: `cord(a, b, via, length_mm=,
+  bend_radius_mm=)` leaves each end the way its plug does (an anchor, or a point and
+  direction), runs through the points it is dressed through with each turn rounded, hangs
+  its slack until it is the cord's length, and reports a route longer than the cord or a
+  bend tighter than its minimum. `examples/live/equipment.py` patches a rack with catalog
+  cords.
+- Screens and partial redraws (#310). The new `draw.screens` shows a drawing of its own in a
+  box on a part (`screen`: fitted or stretched, clipped, its styles and components renamed
+  under the screen's id), and sets lines of readings to fit a display (`screen_text`).
+  `draw.to_svg_fragment` writes one part, by its `Meta` id, exactly as `to_svg` writes it in
+  the whole drawing (same transforms, classes and clip ids), for a page to swap with HTMX;
+  `wrap=True` puts it in an `<svg>` so it parses as SVG. `interactive.js` sets up a part
+  swapped into a drawing it already set up. Checked with HTMX 2.0.11 in Chromium.
+- Blog post titles stay in sentence case: the rule is in the contributing guide, and
+  `tests/test_blog_titles.py` checks it.
 
 ### Changed
 - The documentation's address is https://www.ictdesign.dev: the site's `site_url`, the README,
@@ -19,9 +54,11 @@ between, including new data and functions that keep the API compatible.
   `$id`s stay at `https://ictdesign.dev/...`: they're identifiers, the bare domain redirects
   to `www`, and schema 1 stays schema 1.
 
-### Added
-- Blog post titles stay in sentence case: the rule is in the contributing guide, and
-  `tests/test_blog_titles.py` checks it.
+### Fixed
+- The 0.4 progress post links the 3D topology milestone as 0.7, its number since the 0.5
+  renumbering (#299).
+- Two lines of the roadmap that began with an issue number (`#132),`, `#289.`) rendered as
+  headings; they're rewrapped, and `tests/test_markdown_lines.py` catches the next one.
 
 ## 0.5.0 (2026-12-12)
 

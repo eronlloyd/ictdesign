@@ -97,6 +97,8 @@ def images() -> dict[Path, Drawing]:
             out[ROOT / "docs/blog/images" / name] = d
     for name, d in example("sheets/h100_su.py").drawings().items():
         out[ROOT / "docs/blog/images" / name] = d
+    for name, d in example("live/equipment.py").drawings().items():
+        out[ROOT / "docs/howto/images" / name] = d
     return out
 
 

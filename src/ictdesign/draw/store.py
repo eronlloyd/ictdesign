@@ -41,9 +41,11 @@ from typing import Any
 from ..errors import ICTDesignError
 from .drawing import Drawing, Layer
 from .shapes import (
+    Anchor,
     Arc,
     Circle,
     Component,
+    Curve,
     Dim,
     Earth,
     Group,
@@ -54,6 +56,7 @@ from .shapes import (
     Polyline,
     Rect,
     Ring,
+    Slot,
     Style,
     Text,
     Use,
@@ -68,8 +71,8 @@ DIGITS = 6  # decimal places kept: a millionth of a drawing unit
 # Every type a stored drawing holds, by the name it is written under. Renaming a class means
 # keeping its old name here (and a migration) so files written before still read.
 TYPES = {cls.__name__: cls for cls in (
-    Rect, Circle, Ring, Polygon, Polyline, Arc, Line, Text, Dim, Earth, Group, Use,
-    Meta, Hatch, Style, Layer, Transform,
+    Rect, Circle, Ring, Polygon, Polyline, Curve, Arc, Line, Text, Dim, Earth, Group, Use,
+    Meta, Hatch, Style, Layer, Transform, Anchor, Slot,
 )}  # fmt: skip
 
 
