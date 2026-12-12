@@ -23,7 +23,7 @@ This recipe uses [`refsheets`](../reference/refsheets.md), which holds the sheet
 ```pycon
 >>> from ictdesign.refsheets import SHEETS, sheet
 >>> sorted(SHEETS)
-['connector-field-guide', 'fiber-cables', 'mpo-polarity', 'poe-at-a-glance', 'rj45-pinouts']
+['connector-field-guide', 'fiber-cables', 'fiber-color-code', 'mpo-polarity', 'poe-at-a-glance', 'rj45-pinouts']
 >>> s = sheet("rj45-pinouts")
 >>> s.title
 'RJ45 pinouts: T568A, T568B and the pins each application uses'
@@ -87,6 +87,18 @@ cable is a row from its maker's data sheet. The cross-sections are drawn at one 
 
 <!-- output: d as fiber-cables-wide.svg -->
 ![Optical cable sizes: a bar chart of the outside diameter of twenty loose tube, flat ribbon and rollable ribbon cables from 72 to 6912 fibers, labeled with fibers per square millimeter, from 0.7 for loose tube to 9.9 for a 6912-fiber rollable ribbon cable, beside four cables drawn end on at one scale: a 288-fiber loose tube, an 864-fiber flat ribbon, a 1728-fiber and a 6912-fiber rollable ribbon cable](images/fiber-cables-wide.svg)
+
+Fiber color code gives the twelve TIA-598 colors that number fibers and tubes, the tracer
+stripes for positions 13 to 48, and how a fiber is found by its tube's color and its own,
+worked out for fiber 37 of a 144-fiber cable by `cabling.splices.strand`. The colors come from
+[`fiber_colors.toml`](../reference/data/fiber_colors.md), with the premises jacket colors:
+
+```pycon
+>>> d = sheet("fiber-color-code").page("wide")
+```
+
+<!-- output: d as fiber-color-code-wide.svg -->
+![Fiber color code: the twelve colors 1 blue, 2 orange, 3 green, 4 brown, 5 slate, 6 white, 7 red, 8 black, 9 yellow, 10 violet, 11 rose and 12 aqua, each repeated with a black, orange and green tracer stripe for positions 13 to 48; beside them fiber 37 of a 144-fiber cable found as the blue fiber in tube 4, brown, and the premises jacket colors yellow for OS1 and OS2, orange for OM1 and OM2, aqua for OM3 and OM4 and lime green for OM5](images/fiber-color-code-wide.svg)
 
 ## Pick a format
 
@@ -213,6 +225,7 @@ The data of every sheet in the library is here to download, written by
 | PoE at a glance | [JSON](data/poe-at-a-glance.json) · [classes CSV](data/poe-at-a-glance-classes.csv) · [types CSV](data/poe-at-a-glance-types.csv) |
 | MPO polarity | [JSON](data/mpo-polarity.json) · [methods CSV](data/mpo-polarity-methods.csv) |
 | Optical cable sizes | [JSON](data/fiber-cables.json) · [cables CSV](data/fiber-cables-cables.csv) |
+| Fiber color code | [JSON](data/fiber-color-code.json) · [positions CSV](data/fiber-color-code-positions.csv) · [jackets CSV](data/fiber-color-code-jackets.csv) |
 
 ## Make a sheet of your own
 

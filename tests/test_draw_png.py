@@ -271,3 +271,13 @@ def test_a_large_circle_stays_round_and_a_small_one_takes_few_points():
     assert all(abs(math.hypot(x, y) - 1000) < 1e-6 for x, y in big)
     mid = ((big[0][0] + big[1][0]) / 2, (big[0][1] + big[1][1]) / 2)
     assert 1000 - math.hypot(*mid) <= 0.1 + 1e-9  # a chord strays no more than the tolerance
+
+
+def test_none_fill_and_stroke_draw_nothing_as_in_svg():
+    d = Drawing(view=(0, 0, 10, 10)).add(
+        Rect(0, 0, 10, 10, fill="none", stroke="#000000", width=1),
+        Rect(3, 3, 4, 4, fill="#ff0000", stroke="none"),
+    )
+    img = to_image(d, dpi=25.4, background="#ffffff")
+    assert img.getpixel((5, 5))[:3] == (255, 0, 0)
+    assert img.getpixel((2, 2))[:3] == (255, 255, 255)

@@ -42,6 +42,7 @@ from ictdesign.refsheets.connectors import facts
 # The package re-exports the fiber_cables() function under the module's own name.
 fiber_cables = importlib.import_module("ictdesign.refsheets.fiber_cables")
 data_module = importlib.import_module("ictdesign.refsheets.data")
+fiber_colors = importlib.import_module("ictdesign.refsheets.fiber_colors")
 
 HERE = Path(__file__).parent / "visual" / "refsheets"
 DIGESTS = HERE / "digests.json"
@@ -247,7 +248,17 @@ def test_connector_field_guide_shows_each_plug_and_its_cited_facts():
 
 @pytest.mark.parametrize(
     "module",
-    [refsheets_package, layout, data_module, rj45, connectors, poe, polarity, fiber_cables],
+    [
+        refsheets_package,
+        layout,
+        data_module,
+        rj45,
+        connectors,
+        poe,
+        polarity,
+        fiber_cables,
+        fiber_colors,
+    ],
 )
 def test_module_doctests(module):
     assert doctest.testmod(module).failed == 0
@@ -429,3 +440,22 @@ def test_sheet_data_is_the_model_s():
     assert [r["t568b_wire"] for r in pins] == [p.label for p in pinout("T568B")]
     assert [r["id"] for r in pins if r["poe_alternative_b"]] == ["pin-4", "pin-5", "pin-7", "pin-8"]
     assert sheet("mpo-polarity").item("method-a")[1]["problems"] == "None"
+
+
+def test_fiber_color_code_sheet_shows_the_code_as_the_model_gives_it():
+    from ictdesign.cabling.splices import FiberCable, color_of, colors, strand
+
+    s = sheet("fiber-color-code")
+    texts = _texts(s.page("wide"))
+    for k, (name, abbr, _) in enumerate(colors()):
+        assert name in texts and abbr in texts and str(k + 1) in texts
+    assert {"13–24: black stripe", "25–36: orange stripe", "37–48: green stripe"} <= set(texts)
+    found = strand(FiberCable("x", 144), 37)
+    assert (found.tube, found.tube_color, found.color) == (4, "Brown", "Blue")
+    assert "Tube 4 (brown) opened" in texts
+    assert "in tube 4, brown, and is the blue fiber in it" in s.alt
+    rows = s.table("positions").rows
+    assert len(rows) == 48
+    assert all((r["color"], r["stripe"] or "") == color_of(int(r["position"])) for r in rows)
+    assert s.item("position-20")[1]["stripe"] == "Yellow"  # black takes a yellow stripe
+    assert s.item("jacket-mmf-om5")[1]["color"] == "Lime green"
