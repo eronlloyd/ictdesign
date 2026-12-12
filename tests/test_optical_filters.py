@@ -2,7 +2,7 @@ import math
 
 import pytest
 
-from ictdesigntools.optical.filters import (
+from ictdesign.optical.filters import (
     Filter,
     FilterError,
     cascade_loss_db,

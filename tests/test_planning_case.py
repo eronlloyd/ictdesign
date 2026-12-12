@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from ictdesigntools.cli import FAIL, PASS, USAGE, main
-from ictdesigntools.planning import Hall, PlanningError, Requirement, compose
-from ictdesigntools.planning.case import load, loads, run, summary, write
-from ictdesigntools.spaces.capacity import CapacityPlan
+from ictdesign.cli import FAIL, PASS, USAGE, main
+from ictdesign.planning import Hall, PlanningError, Requirement, compose
+from ictdesign.planning.case import load, loads, run, summary, write
+from ictdesign.spaces.capacity import CapacityPlan
 
 ROOT = Path(__file__).resolve().parent.parent
 DC2 = ROOT / "examples" / "planning" / "dc2.case.toml"

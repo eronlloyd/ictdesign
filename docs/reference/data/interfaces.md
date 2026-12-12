@@ -4,11 +4,11 @@
 
 !!! warning "Provisional"
 
-    Some values in this file are still being checked against the published standard ([#82](https://github.com/eronlloyd/ictdesigntools/issues/82), [#85](https://github.com/eronlloyd/ictdesigntools/issues/85)). Use them for planning and check them against the standard before relying on them.
+    Some values in this file are still being checked against the published standard ([#82](https://github.com/eronlloyd/ictdesign/issues/82), [#85](https://github.com/eronlloyd/ictdesign/issues/85)). Use them for planning and check them against the standard before relying on them.
 
 ```text
 Optical interfaces (transceivers) and the link they are specified to work over. Read by
-ictdesigntools.optical.interfaces.
+ictdesign.optical.interfaces.
 
 nm = [lowest, highest] wavelength the transmitter may use. Powers are mean launched power at
 the transmitter's output (launch_min_dbm, launch_max_dbm) and receiver sensitivity

@@ -8,20 +8,20 @@ from pathlib import Path
 
 import pytest
 
-from ictdesigntools import serialize
-from ictdesigntools.cabling.assemblies import (
+from ictdesign import serialize
+from ictdesign.cabling.assemblies import (
     NETBOX_CABLE_PROFILES,
     Profile,
     assemblies,
     assembly,
 )
-from ictdesigntools.cabling.connections import Cable, Termination
-from ictdesigntools.cabling.splices import FiberCable, SplicePlan, Splitter
-from ictdesigntools.network.topology import Device as Switch
-from ictdesigntools.network.topology import NetLink, Topology, Vlan
-from ictdesigntools.planning.graphs import Graph
-from ictdesigntools.serialize import SerializationError, from_dict, json_schema, to_dict
-from ictdesigntools.spaces.racks import (
+from ictdesign.cabling.connections import Cable, Termination
+from ictdesign.cabling.splices import FiberCable, SplicePlan, Splitter
+from ictdesign.network.topology import Device as Switch
+from ictdesign.network.topology import NetLink, Topology, Vlan
+from ictdesign.planning.graphs import Graph
+from ictdesign.serialize import SerializationError, from_dict, json_schema, to_dict
+from ictdesign.spaces.racks import (
     Device,
     DeviceType,
     PortTemplate,
@@ -144,7 +144,7 @@ def validate(data, schema: dict, root: dict | None = None, path: str = "") -> li
 def test_round_trip_through_json(name):
     model = EXAMPLES[name]()
     data = to_dict(model)
-    assert data["format"] == f"ictdesigntools.{name}" and data["schema"] == 1
+    assert data["format"] == f"ictdesign.{name}" and data["schema"] == 1
     assert list(data)[:2] == ["format", "schema"]
     back = from_dict(json.loads(json.dumps(data)))
     assert type(back) is type(model)
@@ -180,7 +180,7 @@ def test_every_catalog_rack_device_and_assembly_round_trips():
 
 def test_defaults_are_left_out():
     data = to_dict(PortTemplate("lc"))
-    assert data == {"format": "ictdesigntools.port-template", "schema": 1, "type": "lc"}
+    assert data == {"format": "ictdesign.port-template", "schema": 1, "type": "lc"}
     rack = to_dict(a_rack())
     assert "face" not in rack["devices"][0] and rack["devices"][1]["face"] == "rear"
     assert rack["devices"][2]["position"] is None  # a field with no default is always written
@@ -234,10 +234,10 @@ def test_errors_name_the_field(change, message):
 
 def test_format_and_schema_are_checked():
     data = to_dict(a_cable())
-    with pytest.raises(SerializationError, match=r"^format: expected ictdesigntools\.rack"):
+    with pytest.raises(SerializationError, match=r"^format: expected ictdesign\.rack"):
         Rack.from_dict(data)
     with pytest.raises(SerializationError, match=r"^format: unknown model"):
-        from_dict({**data, "format": "ictdesigntools.hall"})
+        from_dict({**data, "format": "ictdesign.hall"})
     with pytest.raises(SerializationError, match=r"^schema: this cable is in schema 2; .* up to 1"):
         from_dict({**data, "schema": 2})
     with pytest.raises(SerializationError, match=r"^schema: expected a version number"):
@@ -248,13 +248,13 @@ def test_format_and_schema_are_checked():
 
 def test_older_schemas_are_migrated(monkeypatch):
     monkeypatch.setitem(serialize.MODELS, "port-template",
-                        ("ictdesigntools.spaces.racks:PortTemplate", 2))  # fmt: skip
+                        ("ictdesign.spaces.racks:PortTemplate", 2))  # fmt: skip
 
     def rename_kind(d: dict) -> dict:
         return {("type" if k == "kind" else k): v for k, v in d.items()}
 
     monkeypatch.setitem(serialize.MIGRATIONS, ("port-template", 1), rename_kind)
-    old = {"format": "ictdesigntools.port-template", "schema": 1, "kind": "lc", "count": 2}
+    old = {"format": "ictdesign.port-template", "schema": 1, "kind": "lc", "count": 2}
     assert from_dict(old) == PortTemplate("lc", 2)
     assert to_dict(PortTemplate("lc"))["schema"] == 2
 
@@ -293,7 +293,7 @@ def test_files(tmp_path):
     path = tmp_path / "rack.json"
     serialize.save(a_rack(), path)
     text = path.read_text(encoding="utf-8")
-    assert text.endswith("}\n") and text.startswith('{\n  "format": "ictdesigntools.rack"')
+    assert text.endswith("}\n") and text.startswith('{\n  "format": "ictdesign.rack"')
     assert serialize.load(path) == a_rack() == serialize.loads(text, Rack)
     assert serialize.model_name(json.loads(text)) == "rack" == serialize.model_name(Rack)
 
@@ -388,8 +388,8 @@ def test_profiles_netbox_does_not_have_are_not_sent():
 def test_literal_fields_take_only_their_values():
     """A field typed with a Literal takes one of its values, of the same type: 19 but not 19.0
     or True for a rail width, and its schema lists them as an enum."""
-    from ictdesigntools.serialize import json_schema
-    from ictdesigntools.spaces.racks import FACES, RackType
+    from ictdesign.serialize import json_schema
+    from ictdesign.spaces.racks import FACES, RackType
 
     data = to_dict(a_rack())
     for bad in (19.0, True, "19"):

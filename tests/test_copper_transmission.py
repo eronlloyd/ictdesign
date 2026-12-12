@@ -1,6 +1,6 @@
 import pytest
 
-from ictdesigntools.copper.transmission import (
+from ictdesign.copper.transmission import (
     Span,
     TransmissionError,
     check,

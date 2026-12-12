@@ -4,7 +4,7 @@ imported only within its own package, such as ``spaces`` or ``draw``."""
 import ast
 from pathlib import Path
 
-SRC = Path(__file__).resolve().parent.parent / "src" / "ictdesigntools"
+SRC = Path(__file__).resolve().parent.parent / "src" / "ictdesign"
 
 
 def _package(module: tuple[str, ...]) -> str:
@@ -38,7 +38,7 @@ def test_no_private_name_crosses_a_package():
 
 
 def test_the_check_sees_a_private_import_across_packages(tmp_path, monkeypatch):
-    pkg = tmp_path / "ictdesigntools"
+    pkg = tmp_path / "ictdesign"
     (pkg / "draw").mkdir(parents=True)
     (pkg / "cabling").mkdir()
     (pkg / "draw" / "route.py").write_text("def _crosses(): ...\n")

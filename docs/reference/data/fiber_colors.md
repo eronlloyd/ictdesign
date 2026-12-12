@@ -4,10 +4,10 @@
 
 !!! warning "Provisional"
 
-    Some values in this file are still being checked against the published standard ([#81](https://github.com/eronlloyd/ictdesigntools/issues/81)). Use them for planning and check them against the standard before relying on them.
+    Some values in this file are still being checked against the published standard ([#81](https://github.com/eronlloyd/ictdesign/issues/81)). Use them for planning and check them against the standard before relying on them.
 
 ```text
-Fiber and buffer tube color code. Read by ictdesigntools.cabling.splices.
+Fiber and buffer tube color code. Read by ictdesign.cabling.splices.
 
 Positions 1-12 are the TIA-598 colors, in order. Positions 13-24 repeat them with a black
 stripe (tracer), except black, which takes a yellow stripe; 25-36 use an orange stripe and

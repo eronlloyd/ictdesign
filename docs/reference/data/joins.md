@@ -4,11 +4,11 @@
 
 !!! warning "Provisional"
 
-    Some values in this file are still being checked against the published standard ([#77](https://github.com/eronlloyd/ictdesigntools/issues/77)). Use them for planning and check them against the standard before relying on them.
+    Some values in this file are still being checked against the published standard ([#77](https://github.com/eronlloyd/ictdesign/issues/77)). Use them for planning and check them against the standard before relying on them.
 
 ```text
 Parts that join cable assemblies in a channel: adapters (couplers), cassettes, splitters,
-splices and copper jacks. Read by ictdesigntools.parts.joins.
+splices and copper jacks. Read by ictdesign.parts.joins.
 
 kind is adapter, cassette, splitter, fusion-splice, mechanical-splice or jack. a and b name
 what meets each side, by the slugs of connectors.toml ("fiber" for bare fiber at a splice,

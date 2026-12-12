@@ -2,9 +2,9 @@ import math
 
 import pytest
 
-from ictdesigntools.cabling.cables import CableLine, FillError
-from ictdesigntools.pathways import conduit, tray
-from ictdesigntools.pathways.pull import (
+from ictdesign.cabling.cables import CableLine, FillError
+from ictdesign.pathways import conduit, tray
+from ictdesign.pathways.pull import (
     Run,
     Section,
     correction_factor,
@@ -13,7 +13,7 @@ from ictdesigntools.pathways.pull import (
     swbp_factor,
     tensions,
 )
-from ictdesigntools.units import ft_to_m, lbf_to_n
+from ictdesign.units import ft_to_m, lbf_to_n
 
 G = 9.80665
 FT = ft_to_m(1)

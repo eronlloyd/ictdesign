@@ -5,20 +5,20 @@ sheets to the Splice.me proposal for a splice diagram standard, a bedsheet of bo
 
 Writes ``splice-sheet.svg`` (closure SC-12 on its own), ``splice-bedsheet.svg`` (both
 closures on a grid of Letter pages) and ``splice-diagrams.pdf`` (the bedsheet's pages at 1:1,
-which needs ``ictdesigntools[pdf]``).
+which needs ``ictdesign[pdf]``).
 """
 
 import sys
 from pathlib import Path
 
-from ictdesigntools.cabling.splices import (
+from ictdesign.cabling.splices import (
     FiberCable,
     SplicePlan,
     Splitter,
     bedsheet,
     splice_diagram,
 )
-from ictdesigntools.draw import Drawing, svg_file
+from ictdesign.draw import Drawing, svg_file
 
 
 def sc12() -> SplicePlan:
@@ -54,7 +54,7 @@ def drawings() -> dict[str, Drawing]:
 
 def pdf() -> bytes:
     """The bedsheet as a PDF, at 1:1."""
-    from ictdesigntools.draw.pdf import pdf_pages
+    from ictdesign.draw.pdf import pdf_pages
 
     return pdf_pages([network()], title="Feeder F1: splice diagrams")
 

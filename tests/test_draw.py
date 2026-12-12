@@ -3,7 +3,7 @@ import math
 
 import pytest
 
-from ictdesigntools.draw import (
+from ictdesign.draw import (
     ANNOTATIONS,
     RACK_UNIT_MM,
     Arc,
@@ -43,7 +43,7 @@ from ictdesigntools.draw import (
     truncate,
     wrap,
 )
-from ictdesigntools.draw.drawing import text_box
+from ictdesign.draw.drawing import text_box
 
 
 def close(a, b, tol=1e-9):
@@ -275,7 +275,7 @@ class TestLayout:
 
 class TestPdf:
     def test_pdf(self):
-        pdf = pytest.importorskip("ictdesigntools.draw.pdf")
+        pdf = pytest.importorskip("ictdesign.draw.pdf")
         pytest.importorskip("reportlab")
         body = pdf.pdf_file(panel())
         assert body.startswith(b"%PDF")
@@ -286,7 +286,7 @@ class TestPdf:
 class TestDxf:
     def doc(self, drawing):
         ezdxf = pytest.importorskip("ezdxf")
-        from ictdesigntools.draw.dxf import to_dxf
+        from ictdesign.draw.dxf import to_dxf
 
         return ezdxf.read(io.StringIO(to_dxf(drawing).decode()))
 
@@ -357,7 +357,7 @@ class TestClassesAndInteractivity:
         assert " data-draw-interactive " in to_svg(panel(), interactive=True)
 
     def test_script_and_stylesheet_ship_with_the_package(self):
-        from ictdesigntools.draw import interactive_css, interactive_script
+        from ictdesign.draw import interactive_css, interactive_script
 
         js = interactive_script()
         assert "draw:select" in js and "data-draw-ref" in js and "window.ictDraw" in js
@@ -387,13 +387,13 @@ class TestClassesAndInteractivity:
 
 
 def test_fill_opacity_in_svg_and_pdf():
-    from ictdesigntools.draw import Drawing, Polygon, Rect, Style, to_svg
+    from ictdesign.draw import Drawing, Polygon, Rect, Style, to_svg
 
     d = Drawing(styles={"zone": Style(fill="#e34948", opacity=0.15)})
     d.add(Rect(0, 0, 10, 10, style="zone"), Polygon(((0, 0), (5, 5), (0, 5)), style="zone"))
     assert to_svg(d).count('fill="#e34948" fill-opacity="0.15"') == 2
     pytest.importorskip("reportlab")
-    from ictdesigntools.draw.pdf import to_reportlab
+    from ictdesign.draw.pdf import to_reportlab
 
     rd = to_reportlab(d, 100, 100)
     fills = [s.fillColor for s in rd.contents[0].contents]
@@ -497,7 +497,7 @@ class TestLayers:
         pytest.importorskip("reportlab")
         import re
 
-        from ictdesigntools.draw.pdf import pdf_pages
+        from ictdesign.draw.pdf import pdf_pages
 
         raw = pdf_pages([layered(), layered()])
         names = re.findall(rb"/Name \(([^)]*)\) /Type /OCG", raw)
@@ -515,14 +515,14 @@ class TestLayers:
 
     def test_pdf_without_layers_has_no_optional_content(self):
         pytest.importorskip("reportlab")
-        from ictdesigntools.draw.pdf import pdf_file
+        from ictdesign.draw.pdf import pdf_file
 
         assert b"/OCProperties" not in pdf_file(layered(), layers=False)
         assert b"/OCProperties" not in pdf_file(Drawing(items=[Rect(0, 0, 1, 1)]))
 
     def test_dxf_maps_layers_and_their_settings(self):
         ezdxf = pytest.importorskip("ezdxf")
-        from ictdesigntools.draw.dxf import to_dxf
+        from ictdesign.draw.dxf import to_dxf
 
         doc = ezdxf.read(io.StringIO(to_dxf(layered()).decode()))
         fiber, notes = doc.layers.get("cabling-fiber"), doc.layers.get("notes")
@@ -557,7 +557,7 @@ class TestAnnotations:
         pytest.importorskip("reportlab")
         import re
 
-        from ictdesigntools.draw.pdf import pdf_pages
+        from ictdesign.draw.pdf import pdf_pages
 
         first = Drawing(
             items=[Line(0, 0, 1, 1, layer="equipment"), Line(0, 0, 1, 1, layer="notes")]
@@ -576,7 +576,7 @@ class TestHatches:
     SQUARE = ((0.0, 0.0), (10.0, 0.0), (10.0, 10.0), (0.0, 10.0))
 
     def test_lines_are_spaced_angled_and_cut_to_the_outline(self):
-        from ictdesigntools.draw.drawing import hatch_segments
+        from ictdesign.draw.drawing import hatch_segments
 
         segs = hatch_segments(self.SQUARE, Hatch("ANSI31"))
         assert len(segs) == 5  # 45° lines 3.175 mm apart across a 10 mm square
@@ -589,7 +589,7 @@ class TestHatches:
         assert all(math.isclose(x2 - x1, y2 - y1, abs_tol=1e-9) for x1, y1, x2, y2 in turned)
 
     def test_scale_units_and_holes_in_the_outline(self):
-        from ictdesigntools.draw.drawing import hatch_segments
+        from ictdesign.draw.drawing import hatch_segments
 
         assert len(hatch_segments(self.SQUARE, Hatch("NET"))) == 2 * 4  # 3.175 mm grid
         assert len(hatch_segments(self.SQUARE, Hatch("NET", scale=0.5))) == 2 * 7
@@ -600,16 +600,16 @@ class TestHatches:
         assert not inside  # even-odd: the inner loop is a hole
 
     def test_solid_and_unknown_patterns_draw_no_strokes(self):
-        from ictdesigntools.draw.drawing import hatch_segments
+        from ictdesign.draw.drawing import hatch_segments
 
         assert hatch_segments(self.SQUARE, Hatch("SOLID")) == []
         assert hatch_segments(self.SQUARE, Hatch("HEX")) == []  # DXF only
-        from ictdesigntools.draw import hatches
+        from ictdesign.draw import hatches
 
         assert {"SOLID", "ANSI31", "ANSI37", "EARTH", "AR-CONC"} <= set(hatches())
 
     def test_too_fine_a_pattern_for_the_shape_is_refused(self):
-        from ictdesigntools.draw.drawing import hatch_segments
+        from ictdesign.draw.drawing import hatch_segments
 
         big = [(0, 0), (1e6, 0), (1e6, 1e6), (0, 1e6)]
         with pytest.raises(ValueError, match="raise its scale"):
@@ -621,12 +621,12 @@ class TestHatches:
               Polygon(((40, 0), (50, 0), (45, 10)), style="steel"))  # fmt: skip
         assert to_svg(d).count('data-hatch="ANSI32"') == 3
         pytest.importorskip("reportlab")
-        from ictdesigntools.draw.pdf import to_reportlab
+        from ictdesign.draw.pdf import to_reportlab
 
         drawn = to_reportlab(d, 100, 100).contents[0].contents
         assert len(drawn) == 6  # each shape, then its hatch strokes
         pytest.importorskip("PIL")
-        from ictdesigntools.draw.png import to_image
+        from ictdesign.draw.png import to_image
 
         plain = to_image(Drawing(view=d.view).add(Rect(0, 0, 20, 10, fill="#eee")), dpi=200)
         hatched = to_image(d, dpi=200)
@@ -644,7 +644,7 @@ class TestLinetypes:
         return d.add(Line(0, 0, 100, 0, style="axis"), Line(0, 10, 100, 10, dash=True))
 
     def test_names_and_iso_proportions(self):
-        from ictdesigntools.draw import linetype_pattern, linetypes
+        from ictdesign.draw import linetype_pattern, linetypes
 
         assert {"CONTINUOUS", "DASHED", "HIDDEN", "CENTER", "PHANTOM", "DOT"} <= set(linetypes())
         assert linetype_pattern("dashed") == (12, -3)  # ISO 128-2 No. 02: 12 d, gap 3 d
@@ -653,7 +653,7 @@ class TestLinetypes:
             linetype_pattern("WAVY")
 
     def test_a_pattern_scales_with_the_lines_width_and_wins_over_dash(self):
-        from ictdesigntools.draw.drawing import dash_pattern
+        from ictdesign.draw.drawing import dash_pattern
 
         assert dash_pattern(Style(linetype="CENTER"), 0.5, 0.25) == (12, 1.5, 0.25, 1.5)
         assert dash_pattern(Style(linetype="DASHED", dash=True), 1, 0.25) == (12, 3)
@@ -665,7 +665,7 @@ class TestLinetypes:
         svg = to_svg(self.drawing())
         assert 'stroke-dasharray="12 1.5 0.25 1.5"' in svg and 'stroke-dasharray="1.5 1"' in svg
         pytest.importorskip("reportlab")
-        from ictdesigntools.draw.pdf import to_reportlab
+        from ictdesign.draw.pdf import to_reportlab
 
         lines = to_reportlab(self.drawing(), 100, 100).contents[0].contents
         assert [ln.strokeDashArray for ln in lines] == [[12, 1.5, 0.25, 1.5], [1.5, 1.0]]
@@ -681,7 +681,7 @@ class TestLinetypes:
 
     def test_png_draws_the_pattern(self):
         pytest.importorskip("PIL")
-        from ictdesigntools.draw.png import _pattern
+        from ictdesign.draw.png import _pattern
 
         runs = _pattern([(0.0, 0.0), (60.0, 0.0)], [24, 3, 1, 3])
         assert [round(r[-1][0] - r[0][0], 6) for r in runs] == [24, 1, 24, 1]
@@ -695,7 +695,7 @@ class TestLinetypes:
 
 def test_the_pdf_writer_skips_reportlabs_attribute_checks_but_not_everyone_elses():
     shapes = pytest.importorskip("reportlab.graphics.shapes")
-    from ictdesigntools.draw.pdf import _shapes
+    from ictdesign.draw.pdf import _shapes
 
     _circle, _group, _line, path, _string, _rect = _shapes()
     unchecked = path()
@@ -707,15 +707,15 @@ def test_the_pdf_writer_skips_reportlabs_attribute_checks_but_not_everyone_elses
 
 def test_the_pdf_writer_draws_primitives_and_knows_no_kind_of_shape():
     pytest.importorskip("reportlab")
-    import ictdesigntools.draw.pdf as module
-    from ictdesigntools.draw import shapes
+    import ictdesign.draw.pdf as module
+    from ictdesign.draw import shapes
 
     assert not {c.__name__ for c in shapes.SHAPES} & set(vars(module))
 
 
 def test_pdf_arcs_are_curves_and_rectangles_and_circles_stay_reportlabs_own():
     rl = pytest.importorskip("reportlab.graphics.shapes")
-    from ictdesigntools.draw.pdf import to_reportlab
+    from ictdesign.draw.pdf import to_reportlab
 
     d = Drawing().add(Rect(0, 0, 10, 5, rx=1, stroke="#000"), Circle(20, 2, 2, fill="#000"),
                       Arc(30, 2, 2, 0, 180, stroke="#000"), Line(0, 8, 10, 8))  # fmt: skip
@@ -728,8 +728,8 @@ def test_pdf_arcs_are_curves_and_rectangles_and_circles_stay_reportlabs_own():
 
 class TestSvgElements:
     def test_the_svg_writer_draws_primitives_and_knows_no_kind_of_shape(self):
-        import ictdesigntools.draw.svg as module
-        from ictdesigntools.draw import shapes
+        import ictdesign.draw.svg as module
+        from ictdesign.draw import shapes
 
         assert not {c.__name__ for c in shapes.SHAPES} & set(vars(module))
 

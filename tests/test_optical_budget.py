@@ -1,7 +1,7 @@
 import pytest
 
-from ictdesigntools.optical import budget
-from ictdesigntools.optical.budget import (
+from ictdesign.optical import budget
+from ictdesign.optical.budget import (
     LossInput,
     OpticalError,
     PowerInput,

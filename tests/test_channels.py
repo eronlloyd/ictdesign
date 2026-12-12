@@ -3,18 +3,18 @@ from dataclasses import replace
 
 import pytest
 
-from ictdesigntools.cabling.assemblies import End, assembly
-from ictdesigntools.cabling.channels import (
+from ictdesign.cabling.assemblies import End, assembly
+from ictdesign.cabling.channels import (
     Bulk,
     Channel,
     Equipment,
     Part,
     channel_drawing,
 )
-from ictdesigntools.draw import Dim, Line, Polyline, Text, to_svg
-from ictdesigntools.draw.dxf import to_dxf
-from ictdesigntools.optical.media import FiberError
-from ictdesigntools.parts.joins import join, join_side, joins
+from ictdesign.draw import Dim, Line, Polyline, Text, to_svg
+from ictdesign.draw.dxf import to_dxf
+from ictdesign.optical.media import FiberError
+from ictdesign.parts.joins import join, join_side, joins
 
 LC = assembly("lc-lc-duplex-om4-2m")
 TRUNK = replace(assembly("mpo12-trunk-om4-15m"), name="Trunk 45 m", length=45,
@@ -172,7 +172,7 @@ def test_a_duplex_path_crosses_one_adapter_of_each_pair():
 
 
 def test_cables_take_their_jacket_color():
-    from ictdesigntools.cabling.splices import jacket
+    from ictdesign.cabling.splices import jacket
 
     d = channel_drawing(Channel((assembly("lc-lc-duplex-os2-3m"),)))
     used = {it.style for it in d.items if isinstance(it, (Line, Polyline))}

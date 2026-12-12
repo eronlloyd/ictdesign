@@ -1,7 +1,7 @@
 # Roadmap
 
-Where `ictdesigntools` is going, and in what order. The plan is tracked in
-[issue #149](https://github.com/eronlloyd/ictdesigntools/issues/149), where the order is open
+Where `ictdesign` is going, and in what order. The plan is tracked in
+[issue #149](https://github.com/eronlloyd/ictdesign/issues/149), where the order is open
 for discussion. Each finished milestone gets a post on the [blog](blog/index.md), and every
 change is in the [release notes](releases/index.md).
 
@@ -29,16 +29,16 @@ minor version may change the API.
 ## Proposed next steps
 
 These are the areas after 0.4. Their order isn't set yet: comment on
-[the roadmap issue](https://github.com/eronlloyd/ictdesigntools/issues/149) to weigh in.
+[the roadmap issue](https://github.com/eronlloyd/ictdesign/issues/149) to weigh in.
 
 **0.4 patch releases: a few key features each.** 0.4.1 makes the API ready for agents as
 well as people: one error base class, `Literal` types for fixed choices, type checking in CI
-and public plan geometry ([milestone](https://github.com/eronlloyd/ictdesigntools/milestone/4)).
+and public plan geometry ([milestone](https://github.com/eronlloyd/ictdesign/milestone/4)).
 0.4.2 adds one `Problem` type, errors that name the field and the values allowed and
 keyword-only quantities, then the MCP server for agent-driven design (#58;
-[milestone](https://github.com/eronlloyd/ictdesigntools/milestone/5)). 0.4.3 is the OTDR package:
+[milestone](https://github.com/eronlloyd/ictdesign/milestone/5)). 0.4.3 is the OTDR package:
 SR-4731 files read and written, traces compared with the design and links accepted from
-their traces (#152 to #155; [milestone](https://github.com/eronlloyd/ictdesigntools/milestone/6)).
+their traces (#152 to #155; [milestone](https://github.com/eronlloyd/ictdesign/milestone/6)).
 Progress is tracked in #289.
 
 **Validation against the published standards.** Check every provisional value against the
@@ -101,10 +101,10 @@ storage, management and a NetBox build to come (#190, #194).
 channels, and pathways and conduit (#98 to #102); topic guides for each area (#118); and
 versioned documentation (#119).
 
-**0.5: IFC.** Export and import a layout as IFC through IfcOpenShell, as an optional extra, with the enhancements that enable BIM-style tools: one 3D description of a layout, stable element keys and a plan-to-3D coordinate frame, and the OCP data hall profile (#181, #184, #221 to #225, [milestone](https://github.com/eronlloyd/ictdesigntools/milestone/3)).
+**0.5: IFC.** Export and import a layout as IFC through IfcOpenShell, as an optional extra, with the enhancements that enable BIM-style tools: one 3D description of a layout, stable element keys and a plan-to-3D coordinate frame, and the OCP data hall profile (#181, #184, #221 to #225, [milestone](https://github.com/eronlloyd/ictdesign/milestone/3)).
 
 **0.6: 3D topologies and graphs.** TopologicPy as an optional extra, once the foundational
-models are settled (#115, [milestone](https://github.com/eronlloyd/ictdesigntools/milestone/2)).
+models are settled (#115, [milestone](https://github.com/eronlloyd/ictdesign/milestone/2)).
 
 **Later.** A project planner (#5).
 

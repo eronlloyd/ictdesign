@@ -9,8 +9,8 @@ MPO-12 OM4 trunk) and ``cord-simple.svg`` (the duplex cord with ``detail="simple
 import sys
 from pathlib import Path
 
-from ictdesigntools.cabling.assemblies import assembly, assembly_drawing
-from ictdesigntools.draw import Drawing, svg_file
+from ictdesign.cabling.assemblies import assembly, assembly_drawing
+from ictdesign.draw import Drawing, svg_file
 
 
 def drawings() -> dict[str, Drawing]:

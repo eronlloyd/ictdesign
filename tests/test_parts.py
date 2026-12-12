@@ -1,10 +1,10 @@
 import pytest
 
-from ictdesigntools.cabling.connectors import connectors
-from ictdesigntools.draw import Circle, Rect, Text, to_svg
-from ictdesigntools.draw.dxf import to_dxf
-from ictdesigntools.draw.pdf import to_reportlab
-from ictdesigntools.parts.plugs import (
+from ictdesign.cabling.connectors import connectors
+from ictdesign.draw import Circle, Rect, Text, to_svg
+from ictdesign.draw.dxf import to_dxf
+from ictdesign.draw.pdf import to_reportlab
+from ictdesign.parts.plugs import (
     TONES,
     catalog,
     fiber_positions,
@@ -82,7 +82,7 @@ def test_catalog_renders_everywhere():
 
 
 def test_faces_look_like_the_plugs():
-    from ictdesigntools.draw import Polygon
+    from ictdesign.draw import Polygon
 
     lc = plug_face("lc", tone="smf-upc")
     styles = [it.style for it in lc.items]
@@ -96,8 +96,8 @@ def test_faces_look_like_the_plugs():
 
 
 def test_breakout_legs_curve():
-    from ictdesigntools.cabling.assemblies import assembly, assembly_drawing
-    from ictdesigntools.draw import Polyline
+    from ictdesign.cabling.assemblies import assembly, assembly_drawing
+    from ictdesign.draw import Polyline
 
     d = assembly_drawing(assembly("mpo8-lc-breakout-os2-5m"))
     legs = [it for it in d.items if isinstance(it, Polyline) and it.style == "leg"]

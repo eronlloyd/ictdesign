@@ -1,6 +1,6 @@
 import pytest
 
-from ictdesigntools.copper.components import (
+from ictdesign.copper.components import (
     ComponentError,
     categories,
     category,

@@ -1,7 +1,7 @@
 import pytest
 
-from ictdesigntools.draw import Dim, Drawing, Group, Line, Polygon, Rect, Style, Text, scale
-from ictdesigntools.draw.sheets import (
+from ictdesign.draw import Dim, Drawing, Group, Line, Polygon, Rect, Style, Text, scale
+from ictdesign.draw.sheets import (
     IMPERIAL,
     METRIC,
     NTS,
@@ -23,9 +23,9 @@ from ictdesigntools.draw.sheets import (
     sheet_number,
     swatch,
 )
-from ictdesigntools.draw.sheets import scale as sheet_scale
-from ictdesigntools.draw.store import Revision
-from ictdesigntools.draw.transform import Transform
+from ictdesign.draw.sheets import scale as sheet_scale
+from ictdesign.draw.store import Revision
+from ictdesign.draw.transform import Transform
 
 
 def test_paper_sizes_and_borders():
@@ -226,7 +226,7 @@ def test_a_cropped_view_is_a_group_clipped_to_its_box_and_an_uncropped_one_is_no
 
 
 def test_svg_pdf_and_png_clip_a_cropped_view_and_dxf_cuts_it():
-    from ictdesigntools.draw import to_svg
+    from ictdesign.draw import to_svg
 
     ss = _set()
     ss.sheets = [Sheet("T-101", "Plans", [View(_plan(), (40, 40, 100, 80), "1:100",
@@ -253,7 +253,7 @@ def test_dxf_cuts_the_geometry_of_a_clipped_group_where_it_has_no_clip():
     import ezdxf
     from ezdxf import bbox
 
-    from ictdesigntools.draw.dxf import to_dxf
+    from ictdesign.draw.dxf import to_dxf
 
     group = Group((Rect(0, 0, 30, 30, stroke="#000"), Line(0, 12, 30, 12)), clip=(5, 5, 10, 10))
     doc = ezdxf.read(io.StringIO(to_dxf(Drawing().add(group)).decode("utf-8")))

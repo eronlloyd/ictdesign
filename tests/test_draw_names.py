@@ -7,7 +7,7 @@ import warnings
 
 import pytest
 
-from ictdesigntools.draw import (
+from ictdesign.draw import (
     Arc,
     Dim,
     Drawing,
@@ -20,8 +20,8 @@ from ictdesigntools.draw import (
     standard_layers,
     to_svg,
 )
-from ictdesigntools.draw.store import SCHEMA, loads
-from ictdesigntools.draw.store import _canonical as canonical
+from ictdesign.draw.store import SCHEMA, loads
+from ictdesign.draw.store import _canonical as canonical
 
 
 @pytest.mark.parametrize("make", [
@@ -92,7 +92,7 @@ def test_a_schema_1_file_reads_with_its_old_names_and_keeps_its_hash():
         ],
     }  # fmt: skip
     digest = "sha256:" + hashlib.sha256(canonical(body).encode()).hexdigest()
-    doc = {"format": "ictdesigntools.drawing", "schema": 1, "library": "0.3.2", "hash": digest,
+    doc = {"format": "ictdesign.drawing", "schema": 1, "library": "0.3.2", "hash": digest,
            "drawing": body}  # fmt: skip
     with warnings.catch_warnings():
         warnings.simplefilter("error")

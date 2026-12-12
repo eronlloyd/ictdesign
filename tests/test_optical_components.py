@@ -1,7 +1,7 @@
 import pytest
 
-from ictdesigntools.optical import components
-from ictdesigntools.optical.components import ComponentError, grade, return_loss_grade, splitter
+from ictdesign.optical import components
+from ictdesign.optical.components import ComponentError, grade, return_loss_grade, splitter
 
 
 def test_grades_order_and_modes():
@@ -42,8 +42,8 @@ def test_combined_return_loss_adds_powers():
 
 
 def test_loss_allowances_have_distinct_names_and_one_source():
-    from ictdesigntools.cabling import channels
-    from ictdesigntools.optical import budget, interfaces
+    from ictdesign.cabling import channels
+    from ictdesign.optical import budget, interfaces
 
     assert components.loss_allowance("tia-568-3-max") == (0.75, 0.3)
     assert components.loss_allowance("planning") == (0.5, 0.1)

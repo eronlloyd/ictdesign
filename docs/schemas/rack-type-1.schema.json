@@ -1,12 +1,15 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://docs.ictdesign.tools/schemas/rack-type-1.schema.json",
-  "title": "ictdesigntools rack-type, schema 1",
+  "$id": "https://ictdesign.dev/schemas/rack-type-1.schema.json",
+  "title": "ictdesign rack-type, schema 1",
   "description": "A rack or cabinet model with NetBox DCIM field names: height in units, form factor, rail width, unit numbering, outer size, mounting depth and weights.",
   "type": "object",
   "properties": {
     "format": {
-      "const": "ictdesigntools.rack-type"
+      "enum": [
+        "ictdesign.rack-type",
+        "ictdesigntools.rack-type"
+      ]
     },
     "schema": {
       "const": 1

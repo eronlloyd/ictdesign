@@ -1,11 +1,11 @@
 import networkx as nx
 import pytest
 
-from ictdesigntools.draw import to_svg
-from ictdesigntools.draw.graph import Route, topology
-from ictdesigntools.network.clos import fabric_report, leaf_spine
-from ictdesigntools.network.pon import gpon, ont_losses
-from ictdesigntools.optical.budget import OpticalError
+from ictdesign.draw import to_svg
+from ictdesign.draw.graph import Route, topology
+from ictdesign.network.clos import fabric_report, leaf_spine
+from ictdesign.network.pon import gpon, ont_losses
+from ictdesign.optical.budget import OpticalError
 
 
 class TestGpon:

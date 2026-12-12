@@ -10,8 +10,8 @@ Writes ``feeder.svg``.
 import sys
 from pathlib import Path
 
-from ictdesigntools.draw import Circle, Drawing, svg_file
-from ictdesigntools.schematic import (
+from ictdesign.draw import Circle, Drawing, svg_file
+from ictdesign.schematic import (
     Breaker,
     Context,
     Element2Term,

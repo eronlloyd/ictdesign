@@ -4,10 +4,10 @@
 
 !!! warning "Provisional"
 
-    Some values in this file are still being checked against the published standard ([#77](https://github.com/eronlloyd/ictdesigntools/issues/77), [#79](https://github.com/eronlloyd/ictdesigntools/issues/79)). Use them for planning and check them against the standard before relying on them.
+    Some values in this file are still being checked against the published standard ([#77](https://github.com/eronlloyd/ictdesign/issues/77), [#79](https://github.com/eronlloyd/ictdesign/issues/79)). Use them for planning and check them against the standard before relying on them.
 
 ```text
-Optical component performance grades and limits. Read by ictdesigntools.optical.components.
+Optical component performance grades and limits. Read by ictdesign.optical.components.
 
 [[attenuation_grade]]: connector attenuation grades for random mating (any plug with any
 other of the same grade). mean_db is the most the mean may be; max_db the most that at least

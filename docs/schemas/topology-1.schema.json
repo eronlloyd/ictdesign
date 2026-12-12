@@ -1,12 +1,15 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://docs.ictdesign.tools/schemas/topology-1.schema.json",
-  "title": "ictdesigntools topology, schema 1",
+  "$id": "https://ictdesign.dev/schemas/topology-1.schema.json",
+  "title": "ictdesign topology, schema 1",
   "description": "A logical network: its devices, links and VLANs. ``redundant=True`` asks for every switch below the top tier to have uplinks to two switches. ``max_ratios`` sets a tier's largest oversubscription, over ``data/network.toml``'s (``{\"leaf\": 1}`` for a non-blocking fabric).",
   "type": "object",
   "properties": {
     "format": {
-      "const": "ictdesigntools.topology"
+      "enum": [
+        "ictdesign.topology",
+        "ictdesigntools.topology"
+      ]
     },
     "schema": {
       "const": 1

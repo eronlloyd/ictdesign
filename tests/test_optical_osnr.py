@@ -2,7 +2,7 @@ import math
 
 import pytest
 
-from ictdesigntools.optical.osnr import (
+from ictdesign.optical.osnr import (
     Amplifier,
     OsnrError,
     Stage,

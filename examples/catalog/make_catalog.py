@@ -4,7 +4,7 @@
 
 Reads the SKUs (TOML or CSV, by extension), reports any rows that can't be built, and writes
 the catalog: index.csv, index.html, an SVG per sheet and, with reportlab installed
-(``pip install ictdesigntools[pdf]``), catalog.pdf. Defaults: the skus.toml beside this
+(``pip install ictdesign[pdf]``), catalog.pdf. Defaults: the skus.toml beside this
 script, and a ``catalog`` folder in the current directory.
 """
 
@@ -12,7 +12,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from ictdesigntools.cabling import catalog
+from ictdesign.cabling import catalog
 
 HERE = Path(__file__).resolve().parent
 

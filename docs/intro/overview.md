@@ -1,6 +1,6 @@
 # Overview
 
-`ictdesigntools` turns the rules of ICT design into code you can test. Instead of looking up
+`ictdesign` turns the rules of ICT design into code you can test. Instead of looking up
 a conduit fill table or adding up an optical loss budget by hand, you describe the design and
 the library works it out, checks it against the standard, and draws it.
 

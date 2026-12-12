@@ -1,8 +1,8 @@
 import pytest
 
-from ictdesigntools.draw import to_svg
-from ictdesigntools.spaces.clearances import Clearance, clearance
-from ictdesigntools.spaces.floor import (
+from ictdesign.draw import to_svg
+from ictdesign.spaces.clearances import Clearance, clearance
+from ictdesign.spaces.floor import (
     Floor,
     Grid,
     Keepout,
@@ -19,7 +19,7 @@ from ictdesigntools.spaces.floor import (
     polygon_area,
     rect,
 )
-from ictdesigntools.spaces.racks import Device, Rack, device_type, rack_type
+from ictdesign.spaces.racks import Device, Rack, device_type, rack_type
 
 CAB = "generic-cabinet-42u-600x1070"
 COLD = Clearance(1200, 900, name="cold aisle")
@@ -237,7 +237,7 @@ class TestCheck:
         assert p.kind == "airflow" and "is not in a cold aisle" in p.message
 
     def test_containment_and_row_ends_facing_east_and_west(self):
-        from ictdesigntools.spaces.hall import Containment
+        from ictdesign.spaces.hall import Containment
 
         lay = Layout(Floor("F", rect(0, 0, 12000, 12000), grids=(Grid(),)))
         lay.row([cab() for _ in range(4)], (1330, 1200), "east", RackGroup("a", "A"))
@@ -330,7 +330,7 @@ def test_floor_plan_draws_everything():
 
 def test_floor_plan_as_dxf():
     pytest.importorskip("ezdxf")
-    from ictdesigntools.draw.dxf import to_dxf
+    from ictdesign.draw.dxf import to_dxf
 
     lay = Layout(room(code="1DC"))
     lay.row([cab() for _ in range(2)], (1200, 1330), "south", RackGroup("a", "Row A"))

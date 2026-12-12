@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from ictdesigntools.draw import (
+from ictdesign.draw import (
     Component,
     Dim,
     Drawing,
@@ -24,8 +24,8 @@ from ictdesigntools.draw import (
     to_svg,
     translate,
 )
-from ictdesigntools.draw.diff import compare
-from ictdesigntools.draw.store import (
+from ictdesign.draw.diff import compare
+from ictdesign.draw.store import (
     SCHEMA,
     Revision,
     StoreError,
@@ -110,7 +110,7 @@ class TestFiles:
     def test_header_and_revision(self):
         rev = Revision("B", issued="2026-12-09", by="EL", note="Row D", parent="sha256:abc")
         doc = json.loads(dumps(sample(), rev))
-        assert (doc["format"], doc["schema"]) == ("ictdesigntools.drawing", SCHEMA)
+        assert (doc["format"], doc["schema"]) == ("ictdesign.drawing", SCHEMA)
         assert doc["hash"] == content_hash(sample())
         assert doc["revision"] == {"name": "B", "issued": "2026-12-09", "by": "EL",
                                    "note": "Row D", "parent": "sha256:abc"}  # fmt: skip
@@ -123,7 +123,7 @@ class TestFiles:
             stored = load(path)
             assert stored.revision.name == "A" and to_dict(stored.drawing) == to_dict(sample())
         svg = (tmp_path / "rev-a.svg").read_text()
-        assert svg.startswith("<?xml") and 'id="ictdesigntools-model"' in svg
+        assert svg.startswith("<?xml") and 'id="ictdesign-model"' in svg
 
     def test_compare_reads_stored_files(self, tmp_path):
         old = save(sample(), tmp_path / "a.json")
@@ -148,9 +148,7 @@ class TestFiles:
             loads(json.dumps(doc))
         doc = json.loads(dumps(sample()))
         doc["schema"], doc["library"] = SCHEMA + 1, "9.0"
-        with pytest.raises(
-            StoreError, match=rf"schema {SCHEMA + 1}, written by ictdesigntools 9\.0"
-        ):
+        with pytest.raises(StoreError, match=rf"schema {SCHEMA + 1}, written by ictdesign 9\.0"):
             loads(json.dumps(doc))
         doc = json.loads(dumps(Drawing().add(Line(0, 0, 1, 1))))
         doc["drawing"]["items"][0]["type"], doc["hash"] = "Hologram", ""

@@ -1,8 +1,8 @@
 import pytest
 
-from ictdesigntools.optical import interfaces as itf
-from ictdesigntools.optical.dispersion import Span
-from ictdesigntools.optical.interfaces import (
+from ictdesign.optical import interfaces as itf
+from ictdesign.optical.dispersion import Span
+from ictdesign.optical.interfaces import (
     InterfaceError,
     assess,
     dgd_exceed_probability,

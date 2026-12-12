@@ -6,16 +6,16 @@ scalable units (a parameter sweep).
 
 Writes ``fiber-per-gpu-chart.svg`` (a bar chart across the page, provisional generations
 paler), ``switches-by-tier.svg`` (stacked bars) and ``fiber-by-sus.svg`` (a line chart), and
-PDFs of them, with a layer for each series, when ``ictdesigntools[pdf]`` is installed.
+PDFs of them, with a layer for each series, when ``ictdesign[pdf]`` is installed.
 """
 
 import sys
 from pathlib import Path
 
-from ictdesigntools.draw import Drawing
-from ictdesigntools.draw.chart import Axis, BarChart, LineChart, Series
-from ictdesigntools.draw.svg import svg_file
-from ictdesigntools.network.rail import fabric_counts, superpod, superpods
+from ictdesign.draw import Drawing
+from ictdesign.draw.chart import Axis, BarChart, LineChart, Series
+from ictdesign.draw.svg import svg_file
+from ictdesign.network.rail import fabric_counts, superpod, superpods
 
 PALE = "#b9d6f6"  # the first palette hue, paler: values with no published table behind them
 NOTE = "Paler bars are provisional: no published table to check them against."
@@ -78,7 +78,7 @@ if __name__ == "__main__":
         (out / name).write_bytes(svg_file(d))
         print(f"Wrote {out / name}")
         try:
-            from ictdesigntools.draw.pdf import pdf_file
+            from ictdesign.draw.pdf import pdf_file
 
             pdf = out / name.replace(".svg", ".pdf")
             pdf.write_bytes(pdf_file(d))

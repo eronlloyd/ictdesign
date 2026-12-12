@@ -13,7 +13,7 @@ tags:
 
 # 0.4 in progress: connections, spaces and copper
 
-The [0.4 Connections](https://github.com/eronlloyd/ictdesigntools/milestone/1) milestone is
+The [0.4 Connections](https://github.com/eronlloyd/ictdesign/milestone/1) milestone is
 where the library stops calculating parts one at a time and starts modeling a design end to
 end: the cable assemblies, the channel they make from one equipment port to another, the
 racks and data halls they run through, and the copper and Power over Ethernet beside them.
@@ -25,7 +25,7 @@ It isn't released yet, but most of it is already on `main`, so here is where it 
 
     Every code block in this post runs as a test each time the documentation is built. Until
     0.4 is released, install from the repository to follow along:
-    `pip install git+https://github.com/eronlloyd/ictdesigntools`.
+    `pip install git+https://github.com/eronlloyd/ictdesign`.
 
 ## Objectives
 
@@ -67,8 +67,8 @@ goes together, and `total_loss()` budgets it to ANSI/TIA-568.3:
 
 ```pycon
 >>> from dataclasses import replace
->>> from ictdesigntools.cabling.assemblies import assembly
->>> from ictdesigntools.cabling.channels import Channel, Equipment, Part
+>>> from ictdesign.cabling.assemblies import assembly
+>>> from ictdesign.cabling.channels import Channel, Equipment, Part
 >>> cord = assembly("lc-lc-duplex-os2-3m")
 >>> link = replace(cord, name="Permanent link, OS2, 1.2 km", length=1200)
 >>> channel = Channel(
@@ -107,7 +107,7 @@ A Class 6 access point 90 m away on a Type 3 port: the switch has to send 56 W f
 device to get its 51 W, and 5 W is lost in the cable:
 
 ```pycon
->>> from ictdesigntools.copper.poe import Port, Switch, budget, port
+>>> from ictdesign.copper.poe import Port, Switch, budget, port
 >>> ap = port(Port("AP-1", pd_class=6, length_m=90, cord_m=5), "Type 3")
 >>> ap.passes, ap.pse_w, ap.cable_loss_w
 (True, 56.02, 5.02)
@@ -151,5 +151,5 @@ The same hall in height, with pathway tiers, lights, sprinklers and aisle contai
 
 Once the open 0.4 issues are done, 0.4.0 will be tagged with a post of its own summarizing the
 release. After it come validation of the data against the published standards, a 3D topology
-extra in [0.6](https://github.com/eronlloyd/ictdesigntools/milestone/2), and more. See the
+extra in [0.6](https://github.com/eronlloyd/ictdesign/milestone/2), and more. See the
 [roadmap](../../roadmap.md).

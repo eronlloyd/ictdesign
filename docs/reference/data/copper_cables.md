@@ -4,11 +4,11 @@
 
 !!! warning "Provisional"
 
-    Some values in this file are still being checked against the published standard ([#136](https://github.com/eronlloyd/ictdesigntools/issues/136)). Use them for planning and check them against the standard before relying on them.
+    Some values in this file are still being checked against the published standard ([#136](https://github.com/eronlloyd/ictdesign/issues/136)). Use them for planning and check them against the standard before relying on them.
 
 ```text
 Copper cable categories: balanced twisted pair (TIA categories and ISO/IEC classes) and
-coaxial cable. Read by ictdesigntools.copper.media.
+coaxial cable. Read by ictdesign.copper.media.
 
 --- twisted pair ---------------------------------------------------------------------------
 

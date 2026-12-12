@@ -1,6 +1,6 @@
 # Reference data and citations
 
-The library's numbers live in TOML files in `ictdesigntools/data`, one per product family or
+The library's numbers live in TOML files in `ictdesign/data`, one per product family or
 published table, read by the module that uses them. Every row names its `source`: the
 standard, clause and edition, or the data sheet, that the values came from.
 
@@ -11,7 +11,7 @@ standard, clause and edition, or the data sheet, that the values came from.
   let the module convert them. This makes each row easy to check against its source.
 - **Prefer public sources.** ITU-T Recommendations are free to read, and so are many data
   sheets. Where a value comes from a standard that isn't freely available, it is tracked in an
-  issue with the [`needs-validation`](https://github.com/eronlloyd/ictdesigntools/labels/needs-validation)
+  issue with the [`needs-validation`](https://github.com/eronlloyd/ictdesign/labels/needs-validation)
   label until it can be checked.
 - **Test every row.** The test suite loads every file and checks every row's fields, so a
   typo fails a pull request.

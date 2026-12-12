@@ -1,8 +1,8 @@
 import pytest
 
-from ictdesigntools.optical import media
-from ictdesigntools.optical.budget import LossInput, OpticalError, calculate_loss
-from ictdesigntools.optical.media import FiberError, fiber
+from ictdesign.optical import media
+from ictdesign.optical.budget import LossInput, OpticalError, calculate_loss
+from ictdesign.optical.media import FiberError, fiber
 
 
 def test_names_are_read_any_common_way():
@@ -87,7 +87,7 @@ def test_loss_budget_takes_a_fiber_category():
 
 
 def test_cabling_design_maxima():
-    from ictdesigntools.optical.media import cabling_attenuation_db_per_km
+    from ictdesign.optical.media import cabling_attenuation_db_per_km
 
     assert cabling_attenuation_db_per_km("smf", 1310) == 1.0
     assert cabling_attenuation_db_per_km("smf-osp", 1550) == 0.5

@@ -3,7 +3,7 @@
 This guide turns a list of SKUs into a catalog: a spec sheet per assembly, a sheet per
 channel kit, an index, and one PDF. It builds on the [tutorial](../intro/tutorial01.md) and
 uses [`cabling.catalog`](../reference/cabling/catalog.md). PDF output needs reportlab:
-`pip install ictdesigntools[pdf]`. The
+`pip install ictdesign[pdf]`. The
 [cable assemblies](../blog/posts/2026-12-07-cable-assemblies.md) post on the blog explains the
 assemblies a catalog is made of.
 
@@ -14,7 +14,7 @@ Each code block is run as a test, so the output shown here is what you'll see.
 Every assembly has a part number that encodes its fields, and parses back:
 
 ```pycon
->>> from ictdesigntools.cabling import catalog
+>>> from ictdesign.cabling import catalog
 >>> cord = catalog.from_part_number("2LCU-2LCU-OS2-3M-B")
 >>> cord.name
 'LC/UPC–LC/UPC duplex cord, OS2, 3 m'
@@ -165,7 +165,7 @@ Sheets are numbered through the catalog, so the PDF reads as one document. Chang
 run it again, and every sheet, the index and the PDF change with it.
 
 The whole flow, as a script you can run on your own SKU list, is
-[`examples/catalog/make_catalog.py`](https://github.com/eronlloyd/ictdesigntools/tree/main/examples/catalog),
+[`examples/catalog/make_catalog.py`](https://github.com/eronlloyd/ictdesign/tree/main/examples/catalog),
 with an example `skus.toml`:
 
 ```console

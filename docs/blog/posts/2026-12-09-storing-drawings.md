@@ -29,8 +29,8 @@ model inside it. `load` reads either back:
 ```pycon
 >>> import tempfile
 >>> from pathlib import Path
->>> from ictdesigntools.draw import Drawing, Rect
->>> from ictdesigntools.draw.store import Revision, content_hash, load, save
+>>> from ictdesign.draw import Drawing, Rect
+>>> from ictdesign.draw.store import Revision, content_hash, load, save
 >>> def hall(ak14_x_mm):
 ...     return Drawing(title="Hall", units="mm").add(
 ...         Rect(0, 0, 600, 1200, stroke="#000", title="AJ14"),
@@ -57,7 +57,7 @@ out, and a component placed many times is written once and placed by name:
     ],
     "title": "Hall", "view": [0, 0, 100, 100]
   },
-  "format": "ictdesigntools.drawing",
+  "format": "ictdesign.drawing",
   "hash": "sha256:…",
   "library": "0.3.2",
   "revision": {"by": "EL", "issued": "2026-12-01", "name": "A"},
@@ -96,7 +96,7 @@ longer matches its hash is refused when it is read.
 plain data, ready to file with a transmittal or to write as JSON next to the drawings:
 
 ```pycon
->>> from ictdesigntools.draw.diff import compare
+>>> from ictdesign.draw.diff import compare
 >>> diff = compare(a, b)
 >>> print(diff.summary())
 1 change: 0 added, 0 removed, 0 changed, 1 moved; 1 shape unchanged.
@@ -132,7 +132,7 @@ them as they are:
 ## Models inside SVGs
 
 An `.svg` written by `save` is the drawing as anyone sees it, with the model in a
-`<metadata id="ictdesigntools-model">` element that browsers and Inkscape ignore. An issued
+`<metadata id="ictdesign-model">` element that browsers and Inkscape ignore. An issued
 SVG can then be compared shape by shape years later, not only as a picture, and a reviewer
 who only has the SVG still has everything `compare` needs.
 

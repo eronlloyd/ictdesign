@@ -4,10 +4,10 @@
 
 !!! warning "Provisional"
 
-    Some values in this file are still being checked against the published standard ([#79](https://github.com/eronlloyd/ictdesigntools/issues/79)). Use them for planning and check them against the standard before relying on them.
+    Some values in this file are still being checked against the published standard ([#79](https://github.com/eronlloyd/ictdesign/issues/79)). Use them for planning and check them against the standard before relying on them.
 
 ```text
-Plug geometry for detailed connector drawings. Read by ictdesigntools.parts.plugs.
+Plug geometry for detailed connector drawings. Read by ictdesign.parts.plugs.
 
 One row per plug, keyed by the slugs of connectors.toml. Sizes are in mm, as seen at the
 plug's mating face: the ferrule (round: ferrule_mm across; mt: ferrule_w_mm × ferrule_h_mm

@@ -12,7 +12,7 @@ tags:
 # New feature: the drawing engine, and what it draws today
 
 An ICT design is checked by looking at it: a duct bank in section, a rack elevation, a splice
-sheet, a fabric's topology. [`ictdesigntools.draw`](../../reference/draw/index.md) is the one
+sheet, a fabric's topology. [`ictdesign.draw`](../../reference/draw/index.md) is the one
 engine every one of those drawings goes through. This post sets out what it's for, and tours
 what it can do now, from network topologies to cables routed between racks.
 
@@ -61,9 +61,9 @@ fabric from [`network.clos`](../../reference/network/clos.md), with a server-to-
 highlighted:
 
 ```pycon
->>> from ictdesigntools.draw import to_svg
->>> from ictdesigntools.draw.graph import Route, topology
->>> from ictdesigntools.network.clos import leaf_spine
+>>> from ictdesign.draw import to_svg
+>>> from ictdesign.draw.graph import Route, topology
+>>> from ictdesign.network.clos import leaf_spine
 >>> fabric = leaf_spine(2, 4, uplink_gbps=400, downlinks=48, downlink_gbps=100, servers=2)
 >>> fabric.nodes["spine2"]
 {'role': 'spine', 'tier': 0}
@@ -97,7 +97,7 @@ vertical runs that keeps clear of a set of boxes, with a cost for each bend so r
 little as they can:
 
 ```pycon
->>> from ictdesigntools.draw.route import orthogonal
+>>> from ictdesign.draw.route import orthogonal
 >>> rack = (10, 0, 10, 10)  # x, y, width, height
 >>> orthogonal((0, 3), (30, 3), [rack], margin=2)
 [(0, 3), (0, -2), (30, -2), (30, 3)]
@@ -113,11 +113,11 @@ to draw the patch cords between rack elevations, straight from the connections i
 from dataclasses import replace
 from pathlib import Path
 
-from ictdesigntools.cabling.assemblies import assembly
-from ictdesigntools.cabling.connections import Plant
-from ictdesigntools.cabling.crossconnect import cross_connect
-from ictdesigntools.draw import Drawing, svg_file
-from ictdesigntools.spaces.racks import Device, DeviceType, PortTemplate, Rack, rack_type
+from ictdesign.cabling.assemblies import assembly
+from ictdesign.cabling.connections import Plant
+from ictdesign.cabling.crossconnect import cross_connect
+from ictdesign.draw import Drawing, svg_file
+from ictdesign.spaces.racks import Device, DeviceType, PortTemplate, Rack, rack_type
 
 --8<-- "examples/blog/drawing_engine.py:patching"
 
@@ -133,9 +133,9 @@ The fabric above is one `Drawing`. It writes SVG with the standard library, and 
 with the `[pdf]` and `[dxf]` extras:
 
 ```pycon
->>> from ictdesigntools.draw import svg_file
->>> from ictdesigntools.draw.dxf import to_dxf
->>> from ictdesigntools.draw.pdf import pdf_file
+>>> from ictdesign.draw import svg_file
+>>> from ictdesign.draw.dxf import to_dxf
+>>> from ictdesign.draw.pdf import pdf_file
 >>> svg_file(d)[:38]
 b'<?xml version="1.0" encoding="UTF-8"?>'
 >>> pdf_file(d)[:8]

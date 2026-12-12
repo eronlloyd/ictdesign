@@ -5,7 +5,7 @@
 ```text
 Scale-out (compute) fabrics of GPU cluster reference architectures, NVIDIA's DGX SuperPOD
 generations and AMD's Helios, as network.rail builds them. Read by
-ictdesigntools.network.rail.superpod.
+ictdesign.network.rail.superpod.
 
 [[superpod]]: one generation's compute fabric: the nodes (systems, or compute trays of a
 rack-scale system) in a scalable unit (nodes_per_su) and in a rack, the GPUs and fabric

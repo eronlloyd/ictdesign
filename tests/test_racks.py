@@ -1,7 +1,7 @@
 import pytest
 
-from ictdesigntools.draw import Use, to_svg
-from ictdesigntools.spaces.racks import (
+from ictdesign.draw import Use, to_svg
+from ictdesign.spaces.racks import (
     Device,
     DeviceType,
     Rack,
@@ -32,8 +32,8 @@ class TestCatalog:
             assert dt.airflow in (None, "passive", "front-to-rear")
 
     def test_inches_and_pounds_are_converted(self, monkeypatch):
-        from ictdesigntools.data import value
-        from ictdesigntools.spaces.racks import WEIGHT_KG
+        from ictdesign.data import value
+        from ictdesign.spaces.racks import WEIGHT_KG
 
         assert value({"max_weight_lb": 1000}, "max_weight", WEIGHT_KG) == pytest.approx(453.59237)
 
@@ -162,8 +162,8 @@ class TestElevation:
         assert label.text.endswith("…") and label.size >= 4.0
 
     def test_pdf_and_dxf(self):
-        from ictdesigntools.draw.dxf import to_dxf
-        from ictdesigntools.draw.pdf import pdf_file
+        from ictdesign.draw.dxf import to_dxf
+        from ictdesign.draw.pdf import pdf_file
 
         d = elevation(rack(Device(device_type("server-2u"), 20)))
         assert pdf_file(d).startswith(b"%PDF") and b"ENTITIES" in to_dxf(d)

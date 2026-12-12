@@ -2,15 +2,15 @@ import math
 
 import pytest
 
-from ictdesigntools.cabling.cables import CableLine, FillError
-from ictdesigntools.pathways.ductbank import (
+from ictdesign.cabling.cables import CableLine, FillError
+from ictdesign.pathways.ductbank import (
     BARS,
     DEPTH_REQUIREMENTS,
     DuctBankInput,
     Rebar,
     calculate,
 )
-from ictdesigntools.units import ft_to_m, in_to_mm, lb_to_kg
+from ictdesign.units import ft_to_m, in_to_mm, lb_to_kg
 
 IN = 25.4
 FOUR = 103  # metric designator of trade size 4

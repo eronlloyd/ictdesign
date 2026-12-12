@@ -10,9 +10,9 @@ import sys
 from dataclasses import replace
 from pathlib import Path
 
-from ictdesigntools.cabling.assemblies import assembly
-from ictdesigntools.cabling.channels import Channel, Equipment, Part, channel_drawing
-from ictdesigntools.draw import Drawing, svg_file
+from ictdesign.cabling.assemblies import assembly
+from ictdesign.cabling.channels import Channel, Equipment, Part, channel_drawing
+from ictdesign.draw import Drawing, svg_file
 
 
 def channel() -> Channel:

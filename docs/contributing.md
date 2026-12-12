@@ -1,13 +1,13 @@
 # Contributing
 
 Contributions are welcome through pull requests on
-[GitHub](https://github.com/eronlloyd/ictdesigntools).
+[GitHub](https://github.com/eronlloyd/ictdesign).
 
 ## Set up
 
 ```sh
-git clone https://github.com/eronlloyd/ictdesigntools
-cd ictdesigntools
+git clone https://github.com/eronlloyd/ictdesign
+cd ictdesign
 uv sync
 uv run pytest -q
 ```
@@ -95,7 +95,7 @@ These are how the library is already written. Reviewers check them.
   raise an `ImportError` that names the extra to install (see `draw/dxf.py`).
 - **Units in every name.** `length_km`, `loss_db`, `od_mm`: see
   [units and naming](topics/units.md). Work in metric; imperial is for input and display.
-- **Cited data in TOML.** Reference values live in `ictdesigntools/data`, one file per product
+- **Cited data in TOML.** Reference values live in `ictdesign/data`, one file per product
   family or published table, with a `source` on every row. Never type a table into a `.py`
   file. See [reference data and citations](topics/data.md).
 - **Locality of concern.** A module owns its data file, its errors and its drawing helpers.
@@ -120,7 +120,7 @@ Cite every row, as described in [reference data and citations](topics/data.md).
 
 ### Clean room: OTDR files
 
-The `.sor` reader is built clean room ([#153](https://github.com/eronlloyd/ictdesigntools/issues/153)).
+The `.sor` reader is built clean room ([#153](https://github.com/eronlloyd/ictdesign/issues/153)).
 A researcher writes `data/sor.toml` from allowed inputs only; the
 implementer codes `optical/otdr/` against the merged table, never the researcher's notes.
 
@@ -146,7 +146,7 @@ When a change is meant to alter how drawings look, regenerate the golden images,
 and commit them with the change so the review shows the difference:
 
 ```sh
-ICTDESIGNTOOLS_UPDATE_GOLDEN=1 uv run pytest tests/test_draw_visual.py
+ICTDESIGN_UPDATE_GOLDEN=1 uv run pytest tests/test_draw_visual.py
 ```
 
 Add a case there for a new shape, output feature or look.
@@ -165,7 +165,7 @@ uv run zensical serve
   the API reference pages and navigation. CI checks that they're up to date.
 - Every code example in the docs must run as a reader would run it, and be correct: in a
   folder of their own with the package installed, not in a clone of the repository. Import
-  only from `ictdesigntools` and its dependencies, never from `examples/` or through
+  only from `ictdesign` and its dependencies, never from `examples/` or through
   `sys.path`, and name a file the docs offer to download by its bare name (`hall-rev-A.json`),
   as it lands in the reader's folder. A `python` block runs on its own, so give it its
   imports, including around a `--8<--` snippet. Show output exactly as Python prints it.
@@ -196,7 +196,7 @@ release (a progress update is welcome while a long milestone is under way):
   another example script) listed in `scripts/docs_images.py`, so they're redrawn when the code
   changes. Reusing an image from another page is fine.
 - Update the [roadmap](roadmap.md) and its tracking issue
-  ([#149](https://github.com/eronlloyd/ictdesigntools/issues/149)) to match.
+  ([#149](https://github.com/eronlloyd/ictdesign/issues/149)) to match.
 
 ## Cross linking
 
@@ -248,7 +248,7 @@ library's own models. Name it `<date>-<topic>.md`, with the category `Research`,
 ### Package tags
 
 Tag every post, milestone posts included, with the packages it's about, by their names under
-`src/ictdesigntools` (`cli` for the command line):
+`src/ictdesign` (`cli` for the command line):
 
 ```yaml
 tags:
@@ -285,4 +285,4 @@ Issues track many small details, and they get lost unless the checklists stay cu
 
 ## Releases
 
-See [RELEASING.md](https://github.com/eronlloyd/ictdesigntools/blob/main/RELEASING.md).
+See [RELEASING.md](https://github.com/eronlloyd/ictdesign/blob/main/RELEASING.md).

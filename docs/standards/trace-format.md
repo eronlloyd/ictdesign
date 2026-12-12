@@ -40,7 +40,7 @@ such as `PP-A rear MPO 1`.
 each problem naming its TRACE rule:
 
 ```pycon
->>> from ictdesigntools.cabling import trace
+>>> from ictdesign.cabling import trace
 >>> doc = trace.load("row-a.trace.json")
 >>> doc.problems()
 []
@@ -65,7 +65,7 @@ built by [`identifiers`](../reference/identifiers.md) from the rack, the panel's
 the port. Equipment keeps its own name and port name (rule ID-5):
 
 ```pycon
->>> from ictdesigntools.cabling import trace
+>>> from ictdesign.cabling import trace
 >>> doc = trace.load("row-a.trace.json")
 >>> doc.identifier("PP-A rear MPO 1")
 '1DC.AD02-42:MPO1'
@@ -87,7 +87,7 @@ a cord, labeled near `\` far.
 `schedule_csv` the same as CSV:
 
 ```pycon
->>> from ictdesigntools.cabling import trace
+>>> from ictdesign.cabling import trace
 >>> doc = trace.load("row-a.trace.json")
 >>> print(doc.schedule_csv())
 id,kind,a,b,assembly,media,plane,polarity,length_m,status
@@ -108,7 +108,7 @@ trunk. Each hop gives its identifier, the position it uses on a multi-fiber port
 connection count so far (rule P-5), counted where a connection lands on a panel:
 
 ```pycon
->>> from ictdesigntools.cabling import trace
+>>> from ictdesign.cabling import trace
 >>> doc = trace.load("row-a.trace.json")
 >>> for hop in doc.path("LEAF-1 front Eth1"):
 ...     print(hop)
@@ -129,7 +129,7 @@ box, grouped by device, and each connection colored by its plane, dashed unless 
 single-mode, with a badge giving its identifier, assembly, media, polarity and length:
 
 ```pycon
->>> from ictdesigntools.cabling import trace
+>>> from ictdesign.cabling import trace
 >>> doc = trace.load("row-a.trace.json")
 >>> drawing = doc.path_drawing("LEAF-1 front Eth1")
 >>> drawing.title, drawing.desc
@@ -144,7 +144,7 @@ to a file. Values left at their defaults are left out, so a record reads the sam
 was made, and saving one that was loaded gives back the same bytes:
 
 ```pycon
->>> from ictdesigntools.cabling import trace
+>>> from ictdesign.cabling import trace
 >>> doc = trace.load("row-a.trace.json")
 >>> trace.loads(trace.dumps(doc)) == doc
 True

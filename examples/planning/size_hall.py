@@ -15,8 +15,8 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from ictdesigntools.draw import Drawing, svg_file
-from ictdesigntools.planning import (
+from ictdesign.draw import Drawing, svg_file
+from ictdesign.planning import (
     Hall,
     Requirement,
     compose,
@@ -25,11 +25,11 @@ from ictdesigntools.planning import (
     search,
     sweep,
 )
-from ictdesigntools.planning.graphs import n_minus_1
-from ictdesigntools.planning.review import power_single_line
-from ictdesigntools.planning.sweep import csv
-from ictdesigntools.spaces.capacity import register, report, view
-from ictdesigntools.spaces.floor import floor_plan
+from ictdesign.planning.graphs import n_minus_1
+from ictdesign.planning.review import power_single_line
+from ictdesign.planning.sweep import csv
+from ictdesign.spaces.capacity import register, report, view
+from ictdesign.spaces.floor import floor_plan
 
 GB200 = Requirement("GB200 4,608 GPUs, F3", system="dgx-gb200", gpus=4608, availability="F3",
                     utility_kw=20000, phases=2)  # fmt: skip

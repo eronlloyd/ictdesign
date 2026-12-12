@@ -1,7 +1,7 @@
 # TRACE 1.0: documenting rack connections
 
 **Telecom Rack And Cabling Exchange** · Draft 1.0 · December 2026 ·
-[Discuss on GitHub](https://github.com/eronlloyd/ictdesigntools/issues/49)
+[Discuss on GitHub](https://github.com/eronlloyd/ictdesign/issues/49)
 
 TRACE is a way to document the connections in and between racks that people can read on a
 drawing and programs can read as data. Both come from one record of every port, cord, cable
@@ -16,7 +16,7 @@ end, from one piece of equipment to the other, through every panel, trunk and co
     This is a draft. Its rules are the library's own, written for high-density and AI-factory
     builds where rack and interconnect drawings become construction documents. It is not an
     ANSI/TIA document and claims no TIA compliance. Comments and corrections are welcome on
-    [issue #49](https://github.com/eronlloyd/ictdesigntools/issues/49).
+    [issue #49](https://github.com/eronlloyd/ictdesign/issues/49).
 
 ## 1. Scope
 

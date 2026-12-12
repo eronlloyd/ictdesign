@@ -4,11 +4,11 @@
 
 !!! warning "Provisional"
 
-    Some values in this file are still being checked against the published standard ([#82](https://github.com/eronlloyd/ictdesigntools/issues/82)). Use them for planning and check them against the standard before relying on them.
+    Some values in this file are still being checked against the published standard ([#82](https://github.com/eronlloyd/ictdesign/issues/82)). Use them for planning and check them against the standard before relying on them.
 
 ```text
 Power over Ethernet: PSE types, PD power classes and conductor resistance by gauge. Read by
-ictdesigntools.copper.poe.
+ictdesign.copper.poe.
 
 IEEE 802.3 is free to read through the IEEE GET Program after registering. These values come
 from the Ethernet Alliance's free overview of 802.3bt and are tracked for checking against

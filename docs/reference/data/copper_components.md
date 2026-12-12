@@ -4,11 +4,11 @@
 
 !!! warning "Provisional"
 
-    Some values in this file are still being checked against the published standard ([#136](https://github.com/eronlloyd/ictdesigntools/issues/136)). Use them for planning and check them against the standard before relying on them.
+    Some values in this file are still being checked against the published standard ([#136](https://github.com/eronlloyd/ictdesign/issues/136)). Use them for planning and check them against the standard before relying on them.
 
 ```text
 Copper components: twisted-pair connecting hardware by category, and coaxial splitters. Read
-by ictdesigntools.copper.components.
+by ictdesign.copper.components.
 
 --- connecting hardware ----------------------------------------------------------------------
 

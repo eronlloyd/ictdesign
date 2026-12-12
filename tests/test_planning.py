@@ -5,7 +5,7 @@ import itertools
 
 import pytest
 
-from ictdesigntools.planning import (
+from ictdesign.planning import (
     CLASSES,
     Compute,
     Hall,
@@ -19,8 +19,8 @@ from ictdesigntools.planning import (
     default,
     system,
 )
-from ictdesigntools.planning.reference import defaults, systems
-from ictdesigntools.spaces.capacity import REDUNDANCY, register, report
+from ictdesign.planning.reference import defaults, systems
+from ictdesign.spaces.capacity import REDUNDANCY, register, report
 
 GB200 = {"system": "dgx-gb200", "gpus": 4608, "utility_kw": 20000}
 
@@ -47,7 +47,7 @@ def test_class_labels_and_errors():
 
 
 def test_systems_cover_superpods_and_give_a_rack_load():
-    from ictdesigntools.network.rail import superpods
+    from ictdesign.network.rail import superpods
 
     assert set(systems()) <= set(superpods())
     for s in systems().values():

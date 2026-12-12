@@ -4,7 +4,7 @@
 
 ```text
 Network tiers, top to bottom, and how far each may oversubscribe its uplinks. Read by
-ictdesigntools.network.topology.
+ictdesign.network.topology.
 
 [[tier]]: a tier's name, its level (1 at the top: the super-spines, or core switches, of a
 three-tier fabric; 2 for a campus core or a two-tier fabric's spines), and, for a tier

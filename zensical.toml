@@ -1,4 +1,4 @@
-# Documentation site, built with Zensical and published at https://docs.ictdesign.tools.
+# Documentation site, built with Zensical and published at https://ictdesign.dev.
 #
 #   uv sync --group docs
 #   uv run zensical serve        # preview at http://localhost:8000
@@ -8,12 +8,12 @@
 # adding or removing a module (CI checks it).
 
 [project]
-site_name = "ictdesigntools"
+site_name = "ictdesign"
 site_description = "Calculations, reference data and drawings for ICT design, in metric units."
-site_url = "https://docs.ictdesign.tools/"
+site_url = "https://ictdesign.dev/"
 site_author = "Eron Lloyd"
-repo_url = "https://github.com/eronlloyd/ictdesigntools"
-repo_name = "eronlloyd/ictdesigntools"
+repo_url = "https://github.com/eronlloyd/ictdesign"
+repo_name = "eronlloyd/ictdesign"
 edit_uri = "edit/main/docs/"
 copyright = "Copyright &copy; Eron Lloyd. Code licensed under Apache 2.0."
 nav = [
@@ -314,7 +314,7 @@ post_url_format = "{date}/{slug}"
 categories_allowed = ["Milestones", "Progress", "New features", "Research"]
 
 # Each post is tagged with the packages it's about; docs/blog/tags.md lists them by package.
-# Keep tags_allowed in step with the packages in src/ictdesigntools (tests/test_docs.py checks).
+# Keep tags_allowed in step with the packages in src/ictdesign (tests/test_docs.py checks).
 [project.plugins.tags]
 tags_allowed = [
     "cabling", "cli", "copper", "data", "draw", "geometry", "network", "optical", "parts",

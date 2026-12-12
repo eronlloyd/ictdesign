@@ -1,6 +1,6 @@
 import pytest
 
-from ictdesigntools.identifiers import (
+from ictdesign.identifiers import (
     Cable,
     Panel,
     Port,
@@ -11,7 +11,7 @@ from ictdesigntools.identifiers import (
     panel_of,
     panel_unit,
 )
-from ictdesigntools.spaces.racks import Device, RackType, device_type, rack_type
+from ictdesign.spaces.racks import Device, RackType, device_type, rack_type
 
 
 @pytest.mark.parametrize("text", [

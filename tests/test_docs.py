@@ -53,7 +53,7 @@ def test_python_blocks_in_the_docs_run(page, tmp_path, monkeypatch):
     paste it; blocks of another library (schemdraw, compared on a topic page) are left out."""
     reader_folder(tmp_path, monkeypatch)
     blocks = [textwrap.dedent(m.group(2)) for m in PYTHON.finditer(page.read_text())]
-    ours = [b for b in blocks if "ictdesigntools" in b and "schemdraw" not in b]
+    ours = [b for b in blocks if "ictdesign" in b and "schemdraw" not in b]
     assert ours or blocks, "No python block found"
     for block in ours:
         code = SNIPPET.sub(snippet, block)
@@ -159,10 +159,10 @@ def _undocumented() -> set[str]:
     import inspect
     import pkgutil
 
-    import ictdesigntools as pkg
+    import ictdesign as pkg
 
     found = set()
-    for info in pkgutil.walk_packages(pkg.__path__, "ictdesigntools."):
+    for info in pkgutil.walk_packages(pkg.__path__, "ictdesign."):
         if any(p.startswith("_") for p in info.name.split(".")):
             continue
         m = importlib.import_module(info.name)
@@ -263,7 +263,7 @@ def test_commands_in_the_posts_print_what_they_show(post, monkeypatch):
     import io
     import shlex
 
-    from ictdesigntools.cli import main
+    from ictdesign.cli import main
 
     monkeypatch.chdir(ROOT)
     monkeypatch.setenv("COLUMNS", "100")
@@ -326,8 +326,7 @@ def _tags(post: Path) -> list[str]:
 
 
 PACKAGES = sorted(
-    [p.name for p in (ROOT / "src/ictdesigntools").iterdir() if (p / "__init__.py").exists()]
-    + ["cli"]
+    [p.name for p in (ROOT / "src/ictdesign").iterdir() if (p / "__init__.py").exists()] + ["cli"]
 )
 
 

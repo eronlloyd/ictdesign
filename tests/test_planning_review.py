@@ -5,9 +5,9 @@ import re
 
 import pytest
 
-from ictdesigntools.draw import to_svg
-from ictdesigntools.planning import Requirement, compose, fit_layout, sweep
-from ictdesigntools.planning.review import (
+from ictdesign.draw import to_svg
+from ictdesign.planning import Requirement, compose, fit_layout, sweep
+from ictdesign.planning.review import (
     capacity_stack,
     comparison,
     cooling_schematic,
@@ -16,7 +16,7 @@ from ictdesigntools.planning.review import (
     review_pdf,
     review_set,
 )
-from ictdesigntools.spaces.capacity import CapacityPlan, RackProfile, Row, Space
+from ictdesign.spaces.capacity import CapacityPlan, RackProfile, Row, Space
 
 F3 = Requirement("GB200", system="dgx-gb200", gpus=4608, availability="F3", utility_kw=20000)
 
@@ -91,7 +91,7 @@ def test_single_line_boards_do_not_overlap_with_many_halls():
     """Found by the stress test: with three halls and an MDA the two boards overlapped."""
     import re
 
-    from ictdesigntools.planning import Hall
+    from ictdesign.planning import Hall
 
     need = Requirement("Big", system="dgx-gb200", gpus=9216, availability="F4", phases=4)
     plan = compose(need, [Hall(racks_per_hall=48, racks_per_row=10)])

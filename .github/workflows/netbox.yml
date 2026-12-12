@@ -7,11 +7,11 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
-      - src/ictdesigntools/network/netbox.py
-      - src/ictdesigntools/network/frontend.py
-      - src/ictdesigntools/network/rail.py
-      - src/ictdesigntools/data/racks.toml
-      - src/ictdesigntools/data/superpods.toml
+      - src/ictdesign/network/netbox.py
+      - src/ictdesign/network/frontend.py
+      - src/ictdesign/network/rail.py
+      - src/ictdesign/data/racks.toml
+      - src/ictdesign/data/superpods.toml
       - scripts/netbox_roundtrip.py
       - .github/workflows/netbox.yml
 permissions:

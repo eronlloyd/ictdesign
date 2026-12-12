@@ -1,12 +1,15 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://docs.ictdesign.tools/schemas/assembly-1.schema.json",
-  "title": "ictdesigntools assembly, schema 1",
+  "$id": "https://ictdesign.dev/schemas/assembly-1.schema.json",
+  "title": "ictdesign assembly, schema 1",
   "description": "A cable assembly, with NetBox's cable field names where NetBox has them (``type``, ``length``, ``length_unit``, ``label``, ``color``, ``profile``).",
   "type": "object",
   "properties": {
     "format": {
-      "const": "ictdesigntools.assembly"
+      "enum": [
+        "ictdesign.assembly",
+        "ictdesigntools.assembly"
+      ]
     },
     "schema": {
       "const": 1
