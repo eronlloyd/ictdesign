@@ -8,6 +8,15 @@ between, including new data and functions that keep the API compatible.
 ## Unreleased
 
 ### Added
+- Docs: a new article on the blog, *ICT design as code*, on why the physical layer needs
+  infrastructure as code: how drawings and spreadsheets drift apart, what one model does to
+  the speed and scale of design, the risks of design made entirely by generative AI, and why
+  open formats (records and their JSON Schemas, TRACE, assembly lines, NetBox) matter for the
+  tools built on the library. Its examples run as tests and show their drawings: a channel,
+  a revision comparison and an OTDR trace checked against the design. *Articles* is a new
+  blog category for posts like it, described in the contributing guide.
+- Docs: the home page shows the approach and a gallery of twelve drawings made by the library,
+  each linking to the page with the code that draws it, on white so they read in dark mode.
 - Reference sheets (#328): `refsheets` draws ICT topics on one page from the library's models
   and data, for the docs, social posts and print. `refsheets.layout.ReferenceSheet` lays a
   drawing out with a title, lede, notes, a sources line, a mark for values still to be

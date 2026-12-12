@@ -295,6 +295,18 @@ library's own models. Name it `<date>-<topic>.md`, with the category `Research`,
 - Say plainly where it stops: what is invented, unverified or left to a designer.
 - End with a **Learn more** section, as a feature post does.
 
+### Articles
+
+An *Article* discusses an idea behind the library rather than a feature of it: why ICT
+design belongs in code, how a format was chosen, what a standard leaves open. Name it
+`<date>-<topic>.md`, with the category `Articles`, and:
+
+- Keep every claim about the library true of the version the docs are built from, and make
+  no promises of dates for planned work: link the [roadmap](roadmap.md) instead.
+- Back the argument with `pycon` sessions that run, and show the drawing each one makes, as
+  in any post.
+- End with a **Learn more** section, as a feature post does.
+
 ### Package tags
 
 Tag every post, milestone posts included, with the packages it's about, by their names under

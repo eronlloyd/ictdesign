@@ -5,6 +5,100 @@ reference data and drawings for information and communications technology (ICT) 
 covers pathways, cabling, optical links, spaces and networks, works in metric units, and cites
 a public standard or data sheet for every value it uses.
 
+## Infrastructure as code, for the physical layer
+
+Servers and networks have been described as code for years. The cabling, racks, pathways and
+optical links under them are still drawn by hand and counted in spreadsheets, with every
+document holding its own copy of the design. `ictdesign` makes the design a model instead,
+and everything else a function of it:
+
+- **One model, every output.** Plans, elevations, splice sheets, single lines, schedules,
+  loss budgets and NetBox objects all come from the same description, so they can't
+  disagree. Change the model and every sheet follows.
+- **Deterministic and cited.** The same input gives the same drawing, byte for byte, and
+  every limit comes from a data row that names its standard or data sheet. A revision is a
+  diff you can review, not two PDFs to compare by eye.
+- **Checked, not eyeballed.** Designs are checked by the code that calculates them, and the
+  design becomes the test plan: an OTDR trace is accepted against the channel it was built
+  from.
+- **Open formats to build on.** Versioned JSON records with published schemas,
+  [TRACE 1.0](standards/trace.md) for rack connections, one-line assembly descriptions and a
+  NetBox mapping, so tools, apps and agents can share a design without retyping it.
+
+Read why it matters, and why design made entirely by generative AI isn't the answer, in
+[ICT design as code](blog/posts/2026-12-13-infrastructure-as-code.md).
+
+## Drawn by the library
+
+Every image below was drawn by `ictdesign` from a model, by code you can read and run on the
+page it links to. None of them was drafted by hand.
+
+<div class="showcase" markdown>
+<div class="grid cards" markdown>
+
+-   [![A data hall floor plan: the entrance room and main distribution area, rows of cabinets in the equipment distribution area, aisles, pathways, clearances, a column grid, dimensions and a legend](howto/images/data-hall.svg)](howto/floor-plan.md)
+
+    **[Data hall plans](howto/floor-plan.md)**: spaces, cabinet rows, aisles and grid lines,
+    with checks for clearances and capacity.
+
+-   [![Sheet T-102 of a Division 27 drawing set for one DGX H100 scalable unit: an enlarged plan of the hall with the cabinets in rows, a key plan, general notes and a title block](blog/images/h100-su-t-102.svg)](blog/posts/2026-12-10-h100-su-drawing-set.md)
+
+    **[Drawing sets](blog/posts/2026-12-10-h100-su-drawing-set.md)**: a 23-sheet Division 27
+    set for an AI cluster, from one model, in seconds.
+
+-   [![Splice diagram of closure SC-12: cables F1 and D1 on the left, F2 and the 1×8 splitter SP1 on the right, each fiber by number and color, with 21 splices between them](blog/images/splice-sheet.svg)](blog/posts/2026-12-07-splice-diagrams.md)
+
+    **[Splice diagrams](blog/posts/2026-12-07-splice-diagrams.md)**: fibers, tubes, trays and
+    splitters, by the TIA-598 color code.
+
+-   [![Cassette CAS-1: twelve front adapters, each joined by a pigtail of its color to a splice on a fiber of the cable to BD02, with the ports patched to it](blog/images/trace-cassette.svg)](howto/detail-sheets.md)
+
+    **[Cassette and detail sheets](howto/detail-sheets.md)**: what is patched and spliced
+    behind each port, from a TRACE record.
+
+-   [![An MPO-8 to eight LC breakout: a green MPO plug, 5 m of yellow single-mode cable, a furcation and eight blue LC plugs, with both end faces enlarged and the lane map](blog/images/line-fanout.svg)](blog/posts/2026-12-12-assembly-lines.md)
+
+    **[Cable assemblies](blog/posts/2026-12-12-assembly-lines.md)**: drawn from one line of
+    text, such as `MPO-8/APC/pinned → 8 × LC/UPC, OS2, 5 m`.
+
+-   [![A power single line from the utility and generator through a transfer switch, a UPS and a transformer to a panelboard, with a branch breaker, a rack PDU and a cabinet for each of four cabinets](blog/images/power-single-line.svg)](blog/posts/2026-12-08-schematics.md)
+
+    **[Single line diagrams](blog/posts/2026-12-08-schematics.md)**: power and telecom
+    schematics, element by element.
+
+-   [![An OTDR trace at 1310 nm with its designed events marked above, an unplanned event at 600 m shown in red, and the event table with pass and fail](blog/images/iac-otdr.svg)](howto/otdr-acceptance.md)
+
+    **[OTDR traces](howto/otdr-acceptance.md)**: read, drawn and accepted against the
+    channel they were designed from.
+
+-   [![A four-port module, animated: a port's light comes on as a module is seated, a flashing amber fault turns green, and a port blinking with traffic has its module pulled; with reduced motion, each port shows its state still](blog/images/port-states-live.svg)](blog/posts/2026-12-12-live-equipment.md)
+
+    **[Live equipment](blog/posts/2026-12-12-live-equipment.md)**: lights, cords and screens
+    that change state, animated or still. Animations respect reduced motion.
+
+-   [![A bar chart of lit scale-out fibers per GPU for each modeled generation, from H100 to Rubin and AMD Helios, at four scalable units, the provisional generations paler](howto/images/fiber-per-gpu-chart.svg)](howto/charts.md)
+
+    **[Charts](howto/charts.md)**: fiber per GPU, switches by tier and capacity, computed
+    from the modeled AI clusters.
+
+-   [![Twelve Cat 6A and two fiber cables packed in 1-1/2 EMT, over the 40% limit at 54.8%, and in 2 EMT, which passes at 33.3%](blog/images/conduit-fill.svg)](blog/posts/2026-12-05-0-1-metric-native-pathways.md)
+
+    **[Conduit fill](blog/posts/2026-12-05-0-1-metric-native-pathways.md)**: cables packed
+    in the bore, checked against the fill limit.
+
+-   [![The passband of one 75 GHz WSS pass, dashed, and of all six passes on a ROADM path, in red, against a 60 GHz signal shaded behind them: the six passes are 55.6 GHz wide at 3 dB, 4.4 GHz too narrow](howto/images/roadm-passband-75.svg)](howto/roadm-path.md)
+
+    **[ROADM channel charts](howto/roadm-path.md)**: channel plans on the flexible grid,
+    passbands narrowing through cascaded filters, and OSNR along the path.
+
+-   [![A leaf and spine fabric: two spines over four leaves over eight servers, colored by role, with one east-west route from server to server highlighted in magenta](blog/images/topology-route.svg)](blog/posts/2026-12-07-drawing-engine.md)
+
+    **[Network topologies](reference/draw/graph.md)**: leaf-spine, rail-optimized and PON
+    fabrics, with routes traced through them.
+
+</div>
+</div>
+
 ## First steps
 
 New to the library? Start here.
