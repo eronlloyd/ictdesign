@@ -195,6 +195,9 @@ uv run zensical serve
 - Images in the docs are drawn by the scripts in `examples/`. After a change that alters a
   drawing, run `uv run python scripts/docs_images.py` to redraw them. The tests fail while any
   image is out of date, and they also run every example script.
+- Don't let a wrapped line start with an issue number (`#132`): Markdown reads it as a
+  heading. Move the break so the number stays on the line before; `tests/test_markdown_lines.py`
+  checks every page.
 
 ## Milestone posts
 

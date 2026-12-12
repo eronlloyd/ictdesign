@@ -10,6 +10,8 @@ between, including new data and functions that keep the API compatible.
 ### Fixed
 - The 0.4 progress post links the 3D topology milestone as 0.7, its number since the 0.5
   renumbering (#299).
+- Two lines of the roadmap that began with an issue number (`#132),`, `#289.`) rendered as
+  headings; they're rewrapped, and `tests/test_markdown_lines.py` catches the next one.
 
 ### Added
 - Blog post titles stay in sentence case: the rule is in the contributing guide, and
