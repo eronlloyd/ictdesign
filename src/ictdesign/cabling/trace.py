@@ -1,6 +1,6 @@
 """TRACE records: rack connections in a file that people and programs can both read.
 
-A ``Trace`` is the record a `TRACE <https://ictdesign.dev/standards/trace/>`_ drawing
+A ``Trace`` is the record a `TRACE <https://www.ictdesign.dev/standards/trace/>`_ drawing
 set is made from: its planes, its device types, its racks with the devices in them, and every
 connection between their ports. It is written as JSON (``dumps()``, ``save()``), one
 canonical form that people review in diffs and programs read, and ``schema()`` gives the JSON

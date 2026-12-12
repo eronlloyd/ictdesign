@@ -40,8 +40,8 @@ values allowed and keyword-only quantities, then the MCP server for agent-driven
 rename (#302). 0.5.2 is the OTDR package: SR-4731 files read and written, traces compared
 with the design and links accepted from their traces (#152 to #155;
 [milestone](https://github.com/eronlloyd/ictdesign/milestone/6)). 0.5.3 follows
-([milestone](https://github.com/eronlloyd/ictdesign/milestone/7)). Progress is tracked in
-#289.
+([milestone](https://github.com/eronlloyd/ictdesign/milestone/7)). Progress is tracked
+in #289.
 
 **Validation against the published standards.** Check every provisional value against the
 standard it cites: ANSI/TIA-568.3, multimode fiber categories, IEC connector grades, TIA-606,
@@ -70,9 +70,9 @@ in place of a sizing spreadsheet and a CAD test fit (#197). Started in
 the [post](blog/posts/2026-12-09-planning.md). Next: the classes checked against BICSI 002
 itself, and stress tests on synthetic layouts from one hall to many.
 
-**NetBox and integrations.** NetBox exports that load into NetBox 4.7 as they are (#122, #123,
-#132), and `ictutils` for data pipelines (#105, #125). The MCP server for agent-driven design
-(#58) ships in 0.5.1.
+**NetBox and integrations.** NetBox exports that load into NetBox 4.7 as they are
+(#122, #123, #132), and `ictutils` for data pipelines (#105, #125). The MCP server for
+agent-driven design (#58) ships in 0.5.1.
 
 **Copper and Power over Ethernet.** Coaxial and twisted-pair channels, and PoE bundle heating
 and NEC limits on top of the port and switch budgets (#74, #135).

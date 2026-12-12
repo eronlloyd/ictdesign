@@ -52,8 +52,20 @@ between, including new data and functions that keep the API compatible.
   still frame (`still=`, the last by default) to a viewer that prefers reduced motion.
   `examples/live/equipment.py` draws its equipment as animations too, and a post, *Live
   equipment drawings*, shows them with screen recordings of the HTMX swaps.
+- Blog post titles stay in sentence case: the rule is in the contributing guide, and
+  `tests/test_blog_titles.py` checks it.
+
+### Changed
+- The documentation's address is https://www.ictdesign.dev: the site's `site_url`, the README,
+  the package's Documentation link, the examples index and docstring links. The JSON Schemas'
+  `$id`s stay at `https://ictdesign.dev/...`: they're identifiers, the bare domain redirects
+  to `www`, and schema 1 stays schema 1.
 
 ### Fixed
+- The 0.4 progress post links the 3D topology milestone as 0.7, its number since the 0.5
+  renumbering (#299).
+- Two lines of the roadmap that began with an issue number (`#132),`, `#289.`) rendered as
+  headings; they're rewrapped, and `tests/test_markdown_lines.py` catches the next one.
 - `interactive.js` also sets up drawings and parts swapped in by htmx 4, which fires
   `htmx:after:process` where htmx 2 fired `htmx:load`; before, a part swapped in by htmx 4
   lost its tooltip title and keyboard setup.
@@ -61,7 +73,7 @@ between, including new data and functions that keep the API compatible.
 ## 0.5.0 (2026-12-12)
 
 The library is renamed `ictdesign`. Nothing else in the API changes, and every file saved by
-0.4 still reads ([post](https://ictdesign.dev/blog/2026/12/12/0-5-ictdesign/)).
+0.4 still reads ([post](https://www.ictdesign.dev/blog/2026/12/12/0-5-ictdesign/)).
 
 ### Changed
 - The library is renamed from `ictdesigntools` to `ictdesign`: `pip install ictdesign` and
