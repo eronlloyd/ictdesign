@@ -93,6 +93,24 @@ Serve it as a file (`<link rel="stylesheet" href="/static/equipment.css">`), not
 still look of each state. A state's color must have one on its style to go back to, so
 `state_css` refuses `"led:up"` setting a fill when `"led"` has none.
 
+For an image shown on its own, in docs or a slide, `svg_file(d, animate=True)` writes the
+same rules into the file, and [`svg_frames`](../reference/draw/svg.md) shows several drawings
+in turn, a module seated and then its link up, as one animated SVG that is still for reduced
+motion. The [live equipment post](../blog/posts/2026-12-12-live-equipment.md) shows them
+moving:
+
+```pycon
+>>> from ictdesign.draw import svg_file, svg_frames
+>>> from ictdesign.draw.states import with_states
+>>> faulty = with_states(d, {"port-2": "fault"})
+>>> b"@keyframes ictdraw-blink-fast" in svg_file(faulty, animate=True)
+True
+>>> anim = svg_frames([d, faulty], 1.5)
+>>> anim.count(b'class="ictdraw-frame ')
+2
+
+```
+
 ## A spec sheet with every link up
 
 For a still drawing in a chosen state, [`with_states`](../reference/draw/states.md) sets

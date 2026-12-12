@@ -119,6 +119,9 @@ def files() -> dict[Path, bytes]:
         out[ROOT / "docs/blog/files/h100-su-division-27.pdf"] = example("sheets/h100_su.py").pdf()
         for name, data in example("blog/storing_drawings.py").files().items():
             out[ROOT / "docs/blog/files" / name] = data
+        # animated SVGs of the live equipment, for the post on them
+        for name, data in example("live/equipment.py").animations().items():
+            out[ROOT / "docs/blog/images" / name] = data
         # the planning how-to's case file, offered to download beside its PDFs
         out[ROOT / "docs/blog/files/dc2.case.toml"] = (
             EXAMPLES / "planning/dc2.case.toml"

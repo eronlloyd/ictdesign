@@ -139,3 +139,10 @@ class TestFragment:
 
         js = interactive_script()
         assert 'root.closest("svg[data-draw-interactive]")' in js and "setup(host, root)" in js
+
+    def test_interactive_script_picks_up_htmx_2_and_htmx_4_swaps(self):
+        from ictdesign.draw import interactive_script
+
+        js = interactive_script()
+        # htmx 2 fires htmx:load on new content; htmx 4 fires htmx:after:process instead
+        assert '"htmx:load"' in js and '"htmx:after:process"' in js
