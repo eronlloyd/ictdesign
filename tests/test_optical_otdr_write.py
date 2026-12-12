@@ -101,7 +101,7 @@ def test_synthesize_places_events_losses_and_the_end():
     assert t.events[1].reflectance_db == -45.0
     assert t.events[0].comment == "splice"
     assert t.total_loss_db == pytest.approx(0.2 + 0.5 + 1.5 * 0.2, abs=0.001)
-    assert t.instrument.maker == "ictdesigntools"
+    assert t.instrument.maker == "ictdesign.dev"
     assert t.span_m >= 1.25 * 1500
 
 
