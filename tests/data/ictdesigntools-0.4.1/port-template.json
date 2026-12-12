@@ -1,0 +1,9 @@
+{
+  "format": "ictdesigntools.port-template",
+  "schema": 1,
+  "type": "other",
+  "count": 4,
+  "name": "MMC {n}",
+  "positions": 16,
+  "connector": "mmc"
+}

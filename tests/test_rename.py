@@ -68,3 +68,33 @@ def test_a_capacity_plan_of_the_old_schema_reads():
     assert f'schema = "{SCHEMA}"' in text
     old = text.replace(f'schema = "{SCHEMA}"', f'schema = "{OLD_SCHEMA}"')
     assert CapacityPlan.loads(old) == CapacityPlan.loads(text)
+
+
+# --- files written by the real ictdesigntools 0.4.1 ------------------------------------------
+
+OLD_FILES = Path(__file__).resolve().parent / "data" / "ictdesigntools-0.4.1"
+RECORDS = sorted(p for p in OLD_FILES.glob("*.json") if p.name != "drawing.json")
+
+
+def test_every_model_has_a_record_written_by_0_4_1():
+    assert {p.stem for p in RECORDS} == set(serialize.MODELS)
+
+
+@pytest.mark.parametrize("path", RECORDS, ids=lambda p: p.stem)
+def test_a_record_written_by_0_4_1_reads_and_writes_the_same_fields(path):
+    old = json.loads(path.read_text(encoding="utf-8"))
+    assert old["format"] == f"ictdesigntools.{path.stem}"
+    new = to_dict(serialize.load(path))
+    assert new["format"] == f"ictdesign.{path.stem}"
+    assert {**new, "format": old["format"]} == old
+
+
+@pytest.mark.parametrize("name", ["drawing.json", "drawing.svg"])
+def test_a_drawing_stored_by_0_4_1_reads(name):
+    assert loads((OLD_FILES / name).read_text(encoding="utf-8")).drawing == a_drawing()
+
+
+def test_a_capacity_plan_written_by_0_4_1_reads():
+    old = (OLD_FILES / "plan.toml").read_text(encoding="utf-8")
+    assert old.startswith(f'schema = "{OLD_SCHEMA}"')
+    assert CapacityPlan.loads(old) == CapacityPlan.loads(PLAN.read_text(encoding="utf-8"))

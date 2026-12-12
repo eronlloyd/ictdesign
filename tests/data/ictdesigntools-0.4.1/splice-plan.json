@@ -1,0 +1,113 @@
+{
+  "format": "ictdesigntools.splice-plan",
+  "schema": 1,
+  "a": [
+    {
+      "name": "F1",
+      "fibers": 48
+    },
+    {
+      "name": "S1",
+      "outputs": 8
+    }
+  ],
+  "b": [
+    {
+      "name": "D1",
+      "fibers": 12,
+      "fibers_per_tube": 6
+    },
+    {
+      "name": "S2",
+      "outputs": 4,
+      "inputs": 2
+    }
+  ],
+  "splices": [
+    {
+      "a_cable": "F1",
+      "a_fiber": 1,
+      "b_cable": "D1",
+      "b_fiber": 1,
+      "tray": 1,
+      "slot": 1
+    },
+    {
+      "a_cable": "F1",
+      "a_fiber": 2,
+      "b_cable": "D1",
+      "b_fiber": 2,
+      "tray": 1,
+      "slot": 2
+    },
+    {
+      "a_cable": "F1",
+      "a_fiber": 3,
+      "b_cable": "D1",
+      "b_fiber": 3,
+      "tray": 1,
+      "slot": 3
+    },
+    {
+      "a_cable": "F1",
+      "a_fiber": 4,
+      "b_cable": "D1",
+      "b_fiber": 4,
+      "tray": 1,
+      "slot": 4
+    },
+    {
+      "a_cable": "F1",
+      "a_fiber": 5,
+      "b_cable": "D1",
+      "b_fiber": 5,
+      "tray": 1,
+      "slot": 5
+    },
+    {
+      "a_cable": "F1",
+      "a_fiber": 6,
+      "b_cable": "D1",
+      "b_fiber": 6,
+      "tray": 1,
+      "slot": 6
+    },
+    {
+      "a_cable": "S1",
+      "a_fiber": 2,
+      "b_cable": "D1",
+      "b_fiber": 7,
+      "tray": 3,
+      "slot": 1,
+      "kind": "mechanical"
+    },
+    {
+      "a_cable": "S1",
+      "a_fiber": 3,
+      "b_cable": "D1",
+      "b_fiber": 8,
+      "tray": 3,
+      "slot": 2,
+      "kind": "mechanical"
+    },
+    {
+      "a_cable": "S1",
+      "a_fiber": 4,
+      "b_cable": "D1",
+      "b_fiber": 9,
+      "tray": 3,
+      "slot": 3,
+      "kind": "mechanical"
+    },
+    {
+      "a_cable": "S1",
+      "a_fiber": 5,
+      "b_cable": "D1",
+      "b_fiber": 10,
+      "tray": 3,
+      "slot": 4,
+      "kind": "mechanical"
+    }
+  ],
+  "name": "Closure 7"
+}
