@@ -19,7 +19,9 @@ An item is one of:
   ``fusion-splice-40``), with options ``count``, ``label``, ``panel`` and ``flip`` (yes or
   no); a join's slug alone works too;
 * ``bulk NAME, TYPE, LENGTH``: cable with bare ends for splicing or punching down, with
-  options ``a`` and ``b`` (a factory plug, for a pigtail) and ``outside plant``.
+  options ``a`` and ``b`` (a factory plug, for a pigtail) and ``outside plant``;
+* ``unit KIND, HYBRID``: one unit of a hybrid cable (``cabling.hybrids``), ``fiber``,
+  ``twisted-pair`` or ``coax``, the hybrid by its line or part number.
 
 An optional first line ``channel NAME`` names the channel. Blank lines and lines starting
 with ``#`` are skipped. ``describe`` writes the canonical text, which ``parse`` reads back to
@@ -92,7 +94,7 @@ from .build import (
 from .catalog import CODES, _is_mt
 from .channels import Bulk, Channel, Equipment, Item, Part
 
-KEYWORDS = ("channel", "equipment", "part", "bulk")
+KEYWORDS = ("channel", "equipment", "part", "bulk", "unit")
 _ASSEMBLY_WORDS = ("cord", "trunk", "breakout", "assembly")
 _ALIASES = {"port": "equipment", "join": "part", "run": "bulk"}
 PART_OPTIONS = ("count", "label", "panel", "flip")
@@ -263,7 +265,13 @@ def _bulk(text: str, rest: _Word) -> Bulk:
 
 
 def _assembly(text: str, rest: _Word) -> Assembly:
+    from .hybrids import is_hybrid
+
     ref = rest.text
+    if is_hybrid(ref):
+        raise BuildError("A channel follows one unit of a hybrid cable.", text,
+                         (rest.start, rest.end),
+                         f"Name the unit: unit fiber, {ref}")  # fmt: skip
     if any(a in ref for a in ARROWS):
         found = diagnose_assembly(ref)
         if found:
@@ -271,6 +279,36 @@ def _assembly(text: str, rest: _Word) -> Assembly:
             span = (e.span[0] + rest.start, e.span[1] + rest.start) if e.span else None
             raise BuildError(e.message, text, span, e.hint)
     return resolve(ref)
+
+
+def _unit(text: str, rest: _Word) -> Assembly:
+    from . import hybrids
+
+    kind, comma, _ = rest.text.partition(",")
+    kind = kind.strip().lower()
+    if not comma or kind not in hybrids.KINDS:
+        raise BuildError("A hybrid's unit is its kind, then the hybrid's line or part number.",
+                         text, (0, len(text)),
+                         "Write it as: unit fiber, 2 × LC/UPC + RJ45 → 2 × LC/UPC + RJ45, "
+                         "OS2 + Cat6A, 30 m")  # fmt: skip
+    start = text.index(",", rest.start) + 1
+    ref = _strip(text, start, len(text))
+    if any(a in ref.text for a in ARROWS):
+        found = hybrids.diagnose(ref.text)
+        if found:
+            e = found[0]
+            span = (e.span[0] + ref.start, e.span[1] + ref.start) if e.span else None
+            raise BuildError(e.message, text, span, e.hint)
+        h = hybrids.parse(ref.text)
+    else:
+        h = hybrids.from_part_number(ref.text)
+        problems = hybrids.checks(h)
+        if problems:
+            raise BuildError(problems[0], text, (ref.start, ref.end))
+    try:
+        return hybrids.unit_of(h, kind)
+    except ValueError as e:
+        raise BuildError(str(e), text, (rest.start, rest.start + len(kind))) from None
 
 
 def _read(n: int, text: str) -> _Item:
@@ -282,6 +320,8 @@ def _read(n: int, text: str) -> _Item:
             item = _part(text, rest)
         elif key == "bulk":
             item = _bulk(text, rest)
+        elif key == "unit":
+            item = _unit(text, rest)
         elif key in _ASSEMBLY_WORDS:
             item = _assembly(text, rest)
         elif text.lower() in joins():
@@ -375,6 +415,11 @@ def describe_item(item: Item) -> str:
         return (f"equipment {_quoted(item.name)}, "
                 f"{_plug_text(item.connector, item.ports, item.polish)}")  # fmt: skip
     if isinstance(item, Assembly):
+        from .hybrids import unit_source
+
+        source = unit_source(item)
+        if source:
+            return f"unit {source}"
         if item.slug and assemblies().get(item.slug) == item:
             return item.slug
         return describe_assembly(item)

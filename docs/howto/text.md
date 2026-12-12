@@ -1,12 +1,13 @@
 # Write cabling and racks as text
 
-Cable assemblies, channels and racks can each be written as plain text, a line for each thing
+Cable assemblies, hybrid cables, channels and racks can each be written as plain text, a line for each thing
 in the words a drawing or a spec sheet prints, and read back into the library's models. Text is
 quick to write, easy to review in a pull request, and what an agent writes naturally. Every
 form reads back to the same model, and its errors say which words are wrong and how to fix
 them.
 
 - An assembly is one line: [`cabling.build`](../reference/cabling/build.md).
+- A hybrid cable, fiber and copper in one jacket, is one line too: [`cabling.hybrids`](../reference/cabling/hybrids.md).
 - A channel is a line for each item, port to port: [`cabling.chain`](../reference/cabling/chain.md).
 - A rack is a line for the rack and one for each device: [`spaces.rackbuild`](../reference/spaces/rackbuild.md).
 
@@ -35,6 +36,29 @@ type and the legs of a breakout:
 
 The [catalog guide](catalog.md#write-an-assembly-as-a-line) covers colors, labels and
 breakouts with mixed plugs.
+
+## A hybrid cable
+
+A hybrid cable carries fiber and copper under one jacket. Write its plugs on each end and its
+cable types joined by `+`, and [`cabling.hybrids`](../reference/cabling/hybrids.md) gives each
+medium its own unit, an ordinary assembly with its own plugs and polarity:
+
+```pycon
+>>> from ictdesign.cabling import hybrids
+>>> h = hybrids.parse("MPO-8/APC/pinned + RJ45 → 8 × LC/UPC + RJ45, OS2 + Cat6A, 20 m, legs 0.5 m")
+>>> h.part_number
+'MPO8AM+RJ45-8LCU+RJ45-OS2+C6A-20M-A-L0.5'
+>>> [(u.type, u.profile.slug) for u in h.units]
+[('smf-os2', 'breakout-1c8p-8c1p'), ('cat6a', 'single-1c1p')]
+>>> d = hybrids.hybrid_drawing(h)
+```
+
+<!-- output: d as text-hybrid.svg -->
+![A hybrid cable drawn unit by unit: an MPO-8 to eight LC fiber breakout above an RJ45 cord](images/text-hybrid.svg)
+
+`type` is the fiber unit's polarity, and `legs` go to the unit that fans out. NetBox has no
+hybrid cable type, so `to_netbox()` gives one cable per unit, each carrying the hybrid's line.
+In a channel, name the unit the channel follows: `unit fiber, <line>`.
 
 ## A channel
 

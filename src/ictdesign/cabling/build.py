@@ -413,6 +413,7 @@ def diagnose(text: str) -> list[BuildError]:
     line is good. A line that does not read stops at its first problem."""
     line = text.strip()
     try:
+        _not_hybrid(line)
         parsed = _read(line)
     except BuildError as e:
         return [e]
@@ -428,11 +429,21 @@ def parse(text: str) -> Assembly:
     '2LCU-2LCU-OS2-3M-B'
     """
     line = text.strip()
+    _not_hybrid(line)
     parsed = _read(line)
     found = _checked(parsed, line)
     if found:
         raise found[0]
     return parsed.asm
+
+
+def _not_hybrid(line: str) -> None:
+    from .hybrids import is_hybrid  # hybrids reads its units through here
+
+    if is_hybrid(line):
+        raise LineError("Cable types joined by + make a hybrid cable, not one assembly.", line,
+                        hint="Read it with cabling.hybrids.parse, and take a unit from it with "
+                        "Hybrid.unit.")  # fmt: skip
 
 
 def _m(value_m: float) -> str:
@@ -496,6 +507,7 @@ def resolve(ref: str) -> Assembly:
     from .catalog import from_part_number
 
     text = ref.strip()
+    _not_hybrid(text)
     if text in assemblies():
         return assemblies()[text]
     if any(a in text for a in ARROWS):

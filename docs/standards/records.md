@@ -156,6 +156,7 @@ schema until its `format` and `schema` are added.
 [port template](../schemas/port-template-1.schema.json) ·
 [splice plan](../schemas/splice-plan-1.schema.json) ·
 [assembly](../schemas/assembly-1.schema.json) ·
+[hybrid](../schemas/hybrid-1.schema.json) ·
 [cable](../schemas/cable-1.schema.json) ·
 [topology](../schemas/topology-1.schema.json) ·
 [graph](../schemas/graph-1.schema.json)
