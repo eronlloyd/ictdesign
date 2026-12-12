@@ -101,9 +101,11 @@ and NEC limits on top of the port and switch budgets (#74, #135).
 package (#324). Started: the PoE calculations moved into
 [`power.poe`](reference/power/poe.md), with the endpoints left in `copper.poe`, and one table
 of conductor sizes, materials and resistance with voltage drop in
-[`power.conductors`](reference/power/conductors.md). Next: rack branch circuits and PDUs aligned with NetBox, −48 V DC
-plants and batteries, rack-scale UPS and up, single-pair power over SPE, fault managed power
-(NEC Class 4, VoltServer first), and power connections on a TRACE power plane.
+[`power.conductors`](reference/power/conductors.md), branch circuits shaped as NetBox power
+feeds in [`power.circuits`](reference/power/circuits.md), and −48 V plants and their feeds in
+[`power.dc`](reference/power/dc.md). Next: ampacity, battery runtime and rack-scale UPS and
+up, single-pair power over SPE, fault managed power (NEC Class 4, VoltServer first), and
+power connections on a TRACE power plane.
 
 **Optical links.** OSNR and amplifier cascades (#68), an optical interface catalog with
 application codes and FEC thresholds (#69), and installed-link test limits and acceptance

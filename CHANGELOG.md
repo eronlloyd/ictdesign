@@ -8,6 +8,16 @@ between, including new data and functions that keep the API compatible.
 ## Unreleased
 
 ### Added
+- Branch circuits and −48 V DC (#324, step 2). `power.circuits`: a `Feed` shaped as a NetBox
+  power feed (voltage, amperage, phase, AC or DC, primary or redundant, max utilization, and
+  NetBox's available power, with `to_netbox()`), `Load`s, and a `Circuit` whose `check()`
+  gives the current, utilization, voltage drop and far-end voltage, and names a rating that
+  isn't standard in NEC 240.6(A) (2023 or 2020), a load over the available power, more drop
+  than NEC 210.19's 3 % advice, or a DC load below its lowest voltage. `protection_for` gives
+  the standard rating for a continuous load (125 %), and `rack_feeds` puts a rack's planned
+  draw on its A and B feeds. `power.dc`: a `Plant` of rectifiers (N, N+1, N+2) and a battery
+  string, `feed()` worst case from end of discharge against ETSI EN 300 132-2's −40.5 to
+  −57 V window, and `plant_check()`. Data in `data/circuits.toml`, each row with a source.
 - Hybrid cables, fiber and copper under one jacket (#315). `cabling.hybrids.Hybrid` holds a
   unit per medium, each an ordinary `Assembly` of one length; its line joins each end's plugs
   and the cable types with `+` (`2 × LC/UPC + RJ45 → 2 × LC/UPC + RJ45, OS2 + Cat6A, 30 m`),
