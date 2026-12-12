@@ -1,4 +1,4 @@
-# Power over Ethernet: PSE types, PD power classes and conductor resistance by gauge. Read by
+# Power over Ethernet: PSE types, PD power classes, and bundle heating and NEC limits. Read by
 # ictdesign.copper.poe (types and classes) and ictdesign.power.poe (the calculations).
 #
 # IEEE 802.3 is free to read through the IEEE GET Program after registering. These values come
@@ -13,8 +13,7 @@
 # PSE allocates for it over a worst-case channel (pse_w). Class 0 is an alias for Class 3 at
 # Type 1 power. four_pair is true when the class needs all four pairs.
 #
-# [[gauge]]: the resistance of one solid annealed copper conductor at 20 °C, in ohms per
-# 1000 ft as the tables print it.
+# Conductor resistance by gauge is in conductors.toml, the one table of conductor data.
 
 [[pse_type]]
 slug = "type1"
@@ -126,36 +125,6 @@ pd_w = 71.3
 pse_w = 90.0
 four_pair = true
 source = "Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Table 14 and section 2.5; needs validation (#82)"
-
-[[gauge]]
-slug = "22awg"
-awg = 22
-ohm_per_kft = 16.14
-source = "NBS Handbook 100, Copper Wire Tables (1966), Table 2: annealed copper at 20 °C"
-
-[[gauge]]
-slug = "23awg"
-awg = 23
-ohm_per_kft = 20.36
-source = "NBS Handbook 100, Copper Wire Tables (1966), Table 2: annealed copper at 20 °C"
-
-[[gauge]]
-slug = "24awg"
-awg = 24
-ohm_per_kft = 25.67
-source = "NBS Handbook 100, Copper Wire Tables (1966), Table 2: annealed copper at 20 °C"
-
-[[gauge]]
-slug = "26awg"
-awg = 26
-ohm_per_kft = 40.81
-source = "NBS Handbook 100, Copper Wire Tables (1966), Table 2: annealed copper at 20 °C"
-
-[[gauge]]
-slug = "28awg"
-awg = 28
-ohm_per_kft = 64.90
-source = "NBS Handbook 100, Copper Wire Tables (1966), Table 2: annealed copper at 20 °C"
 
 # --- bundles ------------------------------------------------------------------------------------
 #

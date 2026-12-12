@@ -117,6 +117,7 @@ nav = [
     ] },
     { "Power" = [
       "reference/power/index.md",
+      { "power.conductors" = "reference/power/conductors.md" },
       { "power.poe" = "reference/power/poe.md" },
     ] },
     { "Spaces" = [
@@ -212,6 +213,7 @@ nav = [
       { "capacity.toml" = "reference/data/capacity.md" },
       { "clearances.toml" = "reference/data/clearances.md" },
       { "components.toml" = "reference/data/components.md" },
+      { "conductors.toml" = "reference/data/conductors.md" },
       { "connectors.toml" = "reference/data/connectors.md" },
       { "copper_cables.toml" = "reference/data/copper_cables.md" },
       { "copper_components.toml" = "reference/data/copper_components.md" },

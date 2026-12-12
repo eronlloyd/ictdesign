@@ -29,7 +29,6 @@ it, flagged to be checked against the standard (#178).
 """
 
 import itertools
-import re
 from dataclasses import dataclass, field
 
 from ..units import m_to_ft
@@ -161,18 +160,28 @@ def _table(name: str) -> list[dict]:
     return rows("bonding", name)
 
 
+BONDING_SIZES = ("6", "4", "3", "2", "1", "1/0", "2/0", "3/0", "4/0")  # AWG, as TIA-607 uses
+
+
 def conductor_size(size: str) -> str:
     """A conductor size in the form the tables use: ``"#3/0 AWG"``, ``"3/0"`` and
-    ``"3/0 awg"`` are all ``"3/0 AWG"``.
+    ``"3/0 awg"`` are all ``"3/0 AWG"``. Bonding conductors are 6 AWG to 4/0 AWG, from
+    ``power.conductors``.
 
     >>> conductor_size("#6")
     '6 AWG'
     """
-    key = re.sub(r"(?i)\s*awg\s*$", "", size.strip().lstrip("#")).strip()
-    known = {row["size"].removesuffix(" AWG"): row["size"] for row in _table("conductor")}
-    if key not in known:
-        raise ValueError(f"No conductor size {size!r}; use one of {', '.join(known.values())}.")
-    return known[key]
+    from ..power.conductors import ConductorError
+    from ..power.conductors import size as conductor_size_of
+
+    known = [f"{g} AWG" for g in BONDING_SIZES]
+    try:
+        found = conductor_size_of(size).text
+    except ConductorError:
+        found = None
+    if found not in known:
+        raise ValueError(f"No conductor size {size!r}; use one of {', '.join(known)}.")
+    return found
 
 
 def area_kcmil(size: str) -> float:
@@ -181,8 +190,9 @@ def area_kcmil(size: str) -> float:
     >>> area_kcmil("1/0 AWG") > area_kcmil("1 AWG")
     True
     """
-    size = conductor_size(size)
-    return next(row["area_kcmil"] for row in _table("conductor") if row["size"] == size)
+    from ..power.conductors import size as conductor_size_of
+
+    return conductor_size_of(conductor_size(size)).area_kcmil
 
 
 def tbb_size(length_m: float) -> str:
