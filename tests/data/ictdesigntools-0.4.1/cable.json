@@ -1,0 +1,44 @@
+{
+  "format": "ictdesigntools.cable",
+  "schema": 1,
+  "a_terminations": [
+    {
+      "device": "P1",
+      "side": "rear",
+      "port": "MPO 1"
+    }
+  ],
+  "b_terminations": [
+    {
+      "device": "P2",
+      "side": "rear",
+      "port": "MPO 1"
+    }
+  ],
+  "assembly": {
+    "name": "MPO-12 trunk OM4, 15 m",
+    "type": "mmf-om4",
+    "profile": {
+      "a_connectors": 1,
+      "a_positions": 12,
+      "b_connectors": 1,
+      "b_positions": 12
+    },
+    "a": {
+      "connector": "mpo",
+      "polish": "pc",
+      "pins": "unpinned"
+    },
+    "b": {
+      "connector": "mpo",
+      "polish": "pc",
+      "pins": "unpinned"
+    },
+    "length": 15,
+    "polarity": "B",
+    "slug": "mpo12-trunk-om4-15m",
+    "source": "MPO-12 trunk, key-up to key-up (type B), TIA-568.3-D §B.4; NetBox 4.5 cable profile single-1c12p"
+  },
+  "status": "planned",
+  "label": "C-0001"
+}

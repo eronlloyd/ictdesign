@@ -1,0 +1,48 @@
+{
+  "format": "ictdesigntools.topology",
+  "schema": 1,
+  "name": "Campus",
+  "devices": [
+    {
+      "name": "CORE-1",
+      "tier": "core"
+    },
+    {
+      "name": "ACC-1",
+      "tier": "access",
+      "access_ports": 48,
+      "vlans": [
+        10,
+        20
+      ],
+      "location": "IDF-1"
+    }
+  ],
+  "links": [
+    {
+      "a": "ACC-1",
+      "b": "CORE-1",
+      "gbps": 10,
+      "count": 2,
+      "vlans": [
+        10
+      ],
+      "lag": "Po1",
+      "media": "smf-os2"
+    }
+  ],
+  "vlans": [
+    {
+      "id": 10,
+      "name": "Staff",
+      "subnet": "10.0.10.0/24"
+    },
+    {
+      "id": 20
+    }
+  ],
+  "redundant": true,
+  "max_ratios": {
+    "access": 10.0
+  }
+}

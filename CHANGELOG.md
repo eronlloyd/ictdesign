@@ -18,7 +18,8 @@ between, including new data and functions that keep the API compatible.
   (`ictdesign.rack`, `ictdesign.drawing`, `ictdesign.capacity/1`, an SVG's
   `ictdesign-model` metadata), and files written by 0.4 and earlier, with `ictdesigntools.`,
   still read. The shipped JSON Schemas accept either `format`. Files written now can't be read
-  by 0.4.
+  by 0.4. `tests/data/ictdesigntools-0.4.1` holds one file of each kind written by the
+  real 0.4.1 from PyPI, and `tests/test_rename.py` reads them all (#302).
 - The NetBox round trip runs one generation on pull requests instead of ten (#303).
   `tests/test_netbox_roundtrip.py` has a case per generation, marked `netbox` and deselected
   unless `pytest --netbox=one` (Vera Rubin NVL72, the largest build with all three fabrics) or

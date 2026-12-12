@@ -1,0 +1,122 @@
+{
+  "format": "ictdesigntools.rack",
+  "schema": 1,
+  "rack_type": {
+    "model": "Cabinet, 42U, 600 × 1070 mm",
+    "u_height": 42,
+    "outer_width_mm": 600.0,
+    "outer_height_mm": 2000.0,
+    "outer_depth_mm": 1070.0,
+    "mounting_depth_mm": 750.0,
+    "max_weight_kg": 1000.0,
+    "slug": "generic-cabinet-42u-600x1070",
+    "source": "Generic: EIA/ECA-310 19 in rails; common server cabinet size and static load rating"
+  },
+  "devices": [
+    {
+      "device_type": {
+        "model": "Fiber enclosure, 1U",
+        "is_full_depth": false,
+        "airflow": "passive",
+        "depth_mm": 430.0,
+        "weight_kg": 2.5,
+        "role": {
+          "slug": "patching",
+          "name": "Patching",
+          "color": "#2a78d6"
+        },
+        "slug": "fiber-enclosure-1u",
+        "source": "Generic: typical rack-mount fiber enclosure with cassettes",
+        "front_ports": [
+          {
+            "type": "lc",
+            "count": 48
+          }
+        ],
+        "rear_ports": [
+          {
+            "type": "mpo",
+            "count": 4,
+            "name": "MPO {n}",
+            "positions": 12
+          }
+        ]
+      },
+      "position": 42,
+      "name": "PP-A"
+    },
+    {
+      "device_type": {
+        "model": "Leaf switch",
+        "airflow": "rear-to-front",
+        "weight_kg": 9.5,
+        "maximum_draw": 450,
+        "role": {
+          "slug": "leaf",
+          "name": "Leaf",
+          "color": "#2f6fb0"
+        },
+        "front_ports": [
+          {
+            "type": "qsfp28",
+            "count": 32,
+            "name": "Eth{n}"
+          }
+        ]
+      },
+      "position": 40,
+      "face": "rear",
+      "name": "LEAF-1"
+    },
+    {
+      "device_type": {
+        "model": "Server, 2U",
+        "u_height": 2,
+        "airflow": "front-to-rear",
+        "depth_mm": 750.0,
+        "weight_kg": 27.0,
+        "maximum_draw": 1400,
+        "allocated_draw": 650,
+        "role": {
+          "slug": "server",
+          "name": "Server",
+          "color": "#6250d6"
+        },
+        "slug": "server-2u",
+        "source": "Generic: typical 2U two-socket server"
+      },
+      "position": null
+    },
+    {
+      "device_type": {
+        "model": "Patch panel, 24-port copper, 1U",
+        "is_full_depth": false,
+        "airflow": "passive",
+        "depth_mm": 120.0,
+        "weight_kg": 1.2,
+        "role": {
+          "slug": "patching",
+          "name": "Patching",
+          "color": "#2a78d6"
+        },
+        "slug": "patch-panel-24-1u",
+        "source": "Generic: typical loaded weight of a 24-port Category 6A panel",
+        "front_ports": [
+          {
+            "type": "8p8c",
+            "count": 24
+          }
+        ],
+        "rear_ports": [
+          {
+            "type": "110-punch",
+            "count": 24
+          }
+        ]
+      },
+      "position": 20.5
+    }
+  ],
+  "name": "AD02",
+  "power_budget_w": 8000
+}
