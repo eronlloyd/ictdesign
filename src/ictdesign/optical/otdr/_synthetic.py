@@ -145,7 +145,7 @@ def synthesize(events: Sequence[SyntheticEvent], length_m: float, *,
     roles = {
         "language": "EN", "cable_id": cable_id, "fiber_id": fiber_id, "fiber_type": 652,
         "wavelength_nm": wavelength_nm, "build_condition": "BC", "comment": comment,
-        "maker": "ictdesigntools", "model": "synthetic", "software_version": "synthetic 1",
+        "maker": "ictdesign", "model": "synthetic", "software_version": "synthetic 1",
         "measured_at": MEASURED_AT, "distance_units": "mt",
         "actual_wavelength_nm": float(wavelength_nm), "pulse_width_ns": (pulse_width_ns,),
         "sample_spacing_ps": (spacing_raw / 100,), "point_count": points,

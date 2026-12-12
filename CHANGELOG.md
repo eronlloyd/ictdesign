@@ -194,6 +194,9 @@ between, including new data and functions that keep the API compatible.
   to `www`, and schema 1 stays schema 1.
 
 ### Fixed
+- `otdr.synthetic()` names the instrument maker `ictdesign`, not the old name `ictdesigntools`,
+  so the heading of an OTDR drawing of a synthetic trace shows the current name. The 50
+  committed synthetic fixtures are rewritten to match.
 - `optical.otdr.Event.is_reflective` follows the event's code (non-reflective, reflective)
   when the field table names it, and no longer counts the 0 dB a file writes for a
   non-reflective event as a reflection.
