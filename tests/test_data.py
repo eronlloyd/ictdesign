@@ -9,7 +9,7 @@ from ictdesign.data import DataError, required, rows, value
 FILES = ["cables", "nema_ve1", "depth", "duraline", "microtrench_cover", "micro_cables",
          "fiber_colors", "connectors", "assemblies", "plugs", "joins", "fibers",
          "components", "interfaces", "inspection", "clearances", "racks",
-         "copper_cables", "copper_links", "poe", "conductors",
+         "copper_cables", "copper_links", "poe", "conductors", "circuits",
          "copper_interfaces", "copper_components", "copper_testing",
          "copper_pinouts", "sor", "device_numbers", "bonding", "backbone", "network",
          "optics", "superpods", "capacity", "planning", "hatches", "linetypes"]  # fmt: skip
@@ -30,7 +30,8 @@ TABLES = [("cables", "cable"), ("depth", "requirement"), ("duraline", "microduct
           ("copper_pinouts", "pair"), ("copper_pinouts", "scheme"),
           ("copper_pinouts", "signal"), ("copper_pinouts", "poe"),
           ("poe", "pse_type"), ("poe", "power_class"), ("conductors", "material"),
-          ("conductors", "size"),
+          ("conductors", "size"), ("circuits", "rating_set"),
+          ("circuits", "rule"), ("circuits", "dc_window"),
           ("poe", "nec_ampacity"), ("poe", "bundle_capacity"), ("poe", "installation"),
           ("device_numbers", "device"), ("bonding", "tbb_size"),
           ("bonding", "minimum"), ("bonding", "rule"), ("backbone", "limit"),

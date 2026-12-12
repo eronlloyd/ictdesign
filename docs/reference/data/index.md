@@ -11,6 +11,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`bonding.toml`](bonding.md) | tbb_size, minimum, rule | 14 |  |
 | [`cables.toml`](cables.md) | cable | 8 |  |
 | [`capacity.toml`](capacity.md) | fluid, rule | 3 |  |
+| [`circuits.toml`](circuits.md) | rating_set, rule, dc_window | 7 | provisional |
 | [`clearances.toml`](clearances.md) | clearance, working_space, overhead | 9 |  |
 | [`components.toml`](components.md) | attenuation_grade, return_loss_grade, splitter, loss_allowance | 30 | provisional |
 | [`conductors.toml`](conductors.md) | material, size | 76 | provisional |

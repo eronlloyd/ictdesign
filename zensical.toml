@@ -120,7 +120,9 @@ nav = [
     ] },
     { "Power" = [
       "reference/power/index.md",
+      { "power.circuits" = "reference/power/circuits.md" },
       { "power.conductors" = "reference/power/conductors.md" },
+      { "power.dc" = "reference/power/dc.md" },
       { "power.poe" = "reference/power/poe.md" },
     ] },
     { "Spaces" = [
@@ -215,6 +217,7 @@ nav = [
       { "bonding.toml" = "reference/data/bonding.md" },
       { "cables.toml" = "reference/data/cables.md" },
       { "capacity.toml" = "reference/data/capacity.md" },
+      { "circuits.toml" = "reference/data/circuits.md" },
       { "clearances.toml" = "reference/data/clearances.md" },
       { "components.toml" = "reference/data/components.md" },
       { "conductors.toml" = "reference/data/conductors.md" },
