@@ -7,6 +7,13 @@ between, including new data and functions that keep the API compatible.
 
 ## Unreleased
 
+### Fixed
+- The 0.4 progress post links the 3D topology milestone as 0.7, its number since the 0.5
+  renumbering (#299).
+
+### Changed
+- Blog post titles are in title case, and `tests/test_blog_titles.py` keeps them so.
+
 ## 0.5.0 (2026-12-12)
 
 The library is renamed `ictdesign`. Nothing else in the API changes, and every file saved by

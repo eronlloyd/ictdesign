@@ -10,7 +10,7 @@ tags:
   - draw
 ---
 
-# New feature: data hall design, from an empty floor to sections
+# New Feature: Data Hall Design, from an Empty Floor to Sections
 
 A data hall is designed in plan and checked in height. Where do the cabinets go, how many fit,
 which ones block a column's clearance or a PDU's working space, and will the cable trays clear

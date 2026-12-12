@@ -10,7 +10,7 @@ tags:
   - pathways
 ---
 
-# 0.2: cited reference data and safer pulls
+# 0.2: Cited Reference Data and Safer Pulls
 
 A design tool is only as good as the numbers inside it. Version 0.2 moved every product and
 reference value out of the Python code and into data files where each row names the standard

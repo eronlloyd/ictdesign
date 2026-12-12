@@ -206,6 +206,10 @@ release (a progress update is welcome while a long milestone is under way):
   its `date`, `authors` (from `docs/blog/.authors.yml`), `categories` (`Milestones`, plus
   `Progress` for an update before the release) and a `slug`. Put `<!-- more -->` after the
   opening paragraph, which is the excerpt on the blog's index.
+- Title it in title case: capitalize every word except articles, coordinating conjunctions and
+  short prepositions (*a*, *and*, *for*, *from*, *in*, *of*, *the*, *to*, ...) unless it
+  starts the title or follows a colon, and keep code, such as `ictutils`, as written.
+  `tests/test_blog_titles.py` checks it.
 - Cover four things, each under its own heading: the milestone's **objectives**, the
   **functionality** it added, **sample code** with its output, and **graphical results**:
   drawings or charts made with the library.
@@ -239,6 +243,8 @@ Every package of the library (`pathways`, `cabling`, `optical`, `copper`, `space
 least one post on the blog. Key features, chosen by the maintainer, get a *New features* post
 of their own: what the feature is for, and enough code and output for a reader to understand
 it. Name it `<date>-<feature>.md`, with the category `New features`, and:
+
+- Title it in title case, as a milestone post is (*New Feature: Splice Diagrams from Code*).
 
 - Open with the feature's purpose: the problem it solves and for whom. Credit and link any
   standard, proposal or prior work it follows.

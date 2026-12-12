@@ -12,7 +12,7 @@ tags:
   - schematic
 ---
 
-# A Division 27 drawing set for one DGX H100 scalable unit, from one model
+# A Division 27 Drawing Set for One DGX H100 Scalable Unit, from One Model
 
 Can a library that models ICT designs produce the drawings a contractor builds from? Not a
 plan here and a diagram there, but a set: a cover sheet with a sheet index, general notes,

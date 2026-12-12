@@ -10,7 +10,7 @@ tags:
   - spaces
 ---
 
-# New feature: layers in every drawing, for PDF, Inkscape and CAD
+# New Feature: Layers in Every Drawing, for PDF, Inkscape and CAD
 
 A data hall plan carries a lot: the floor grid, spaces and keepouts, racks, pathways, power,
 cable routes, labels, dimensions and the problems a check found. Each reader wants a

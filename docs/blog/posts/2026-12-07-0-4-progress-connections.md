@@ -11,7 +11,7 @@ tags:
   - copper
 ---
 
-# 0.4 in progress: connections, spaces and copper
+# 0.4 in Progress: Connections, Spaces and Copper
 
 The [0.4 Connections](https://github.com/eronlloyd/ictdesign/milestone/1) milestone is
 where the library stops calculating parts one at a time and starts modeling a design end to
@@ -151,5 +151,6 @@ The same hall in height, with pathway tiers, lights, sprinklers and aisle contai
 
 Once the open 0.4 issues are done, 0.4.0 will be tagged with a post of its own summarizing the
 release. After it come validation of the data against the published standards, a 3D topology
-extra in [0.6](https://github.com/eronlloyd/ictdesign/milestone/2), and more. See the
+extra in [0.7](https://github.com/eronlloyd/ictdesign/milestone/2) (planned as 0.6 when
+this was written), and more. See the
 [roadmap](../../roadmap.md).

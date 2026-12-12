@@ -11,7 +11,7 @@ tags:
   - schematic
 ---
 
-# New feature: compare two revisions of a drawing, old in blue and new in red
+# New Feature: Compare Two Revisions of a Drawing, Old in Blue and New in Red
 
 Every design changes between issues, and every reviewer asks the same question: *what's
 different?* Tools such as Bluebeam Revu answer it with *Overlay Pages* and *Compare

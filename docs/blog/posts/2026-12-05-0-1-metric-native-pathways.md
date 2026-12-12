@@ -9,7 +9,7 @@ tags:
   - pathways
 ---
 
-# 0.1: metric-native pathway calculations
+# 0.1: Metric-Native Pathway Calculations
 
 `ictdesign` started life as the calculation engine behind the
 [ICT Design Tools](https://ictdesign.tools) website: conduit fill, cable tray, pulling tension,

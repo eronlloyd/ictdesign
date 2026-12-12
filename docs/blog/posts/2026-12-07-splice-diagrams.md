@@ -10,7 +10,7 @@ tags:
   - draw
 ---
 
-# New feature: splice diagrams from code
+# New Feature: Splice Diagrams from Code
 
 Every fiber network ends up documented as splice diagrams: which fiber meets which, in which
 tray of which closure. They're the drawings a splicer works from in the field and the record an

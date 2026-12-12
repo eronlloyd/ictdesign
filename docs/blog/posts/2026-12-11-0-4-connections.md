@@ -10,7 +10,7 @@ tags:
   - spaces
 ---
 
-# 0.4: connections, from port to port
+# 0.4: Connections, from Port to Port
 
 Version 0.4 is where the library stops calculating parts one at a time and starts modeling a
 design end to end. That means the cable assemblies, the channel they make from one equipment
