@@ -324,3 +324,11 @@ def test_every_fiber_join_has_a_return_loss_but_mechanical_splices():
     assert join("cat6a-jack").mated_return_loss(False) is None
     assert join("lc-adapter").return_loss_db is None
     assert join("sc-adapter").mated_return_loss(False, "pc") == 40
+
+
+def test_a_channel_refuses_a_breakout_with_mixed_legs():
+    from ictdesign.cabling.build import parse
+
+    mixed = parse("MPO-8/APC/pinned → 4 × LC/UPC + 4 × SC/UPC, OS2, 5 m, legs 0.5 m")
+    found = [p for p in Channel((mixed,)).problems() if "different plugs" in p.message]
+    assert len(found) == 1 and found[0].items == (0,)

@@ -65,6 +65,15 @@ are stored as hex, as NetBox stores them:
 'RJ45 → RJ45, Cat6A, 3 m, type A, color Blue, label "PP-A01:12"'
 ```
 
+A breakout whose legs end in different plugs lists end B's groups with `+`, in the line and
+in the part number alike:
+
+```pycon
+>>> from ictdesign.cabling.build import parse
+>>> parse("MPO-8/APC/pinned → 4 × LC/UPC + 4 × SC/UPC, OS2, 5 m, legs 0.5 m").part_number
+'MPO8AM-4LCU+4SCU-OS2-5M-A-L0.5'
+```
+
 When a line is wrong, the error points at the words it is about and says how to fix them, so
 a person or an agent can correct it in one step. `diagnose` lists every problem instead of
 raising the first:

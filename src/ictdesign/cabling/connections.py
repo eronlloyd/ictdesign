@@ -127,7 +127,10 @@ class Cable:
         cable's fields, its assembly's where it has none of its own, and the cable
         ``profile`` when NetBox has it (``Profile.netbox``). Each termination names its
         ``object_type``, ``device`` and port ``name``, which a loader swaps for the port's
-        ``object_id``, as a bulk import does. Color is hex without ``#``.
+        ``object_id``, as a bulk import does. Color is hex without ``#``. A cable with an
+        assembly keeps its line (``cabling.build``) in the custom field ``ictdesign_assembly``,
+        since NetBox has no field for a plug's polish or pins; ``build.resolve`` reads it back.
+        Create that custom field (a text field on ``dcim.cable``) before loading.
 
         >>> from ictdesign.cabling.assemblies import assembly
         >>> cord = Cable((Termination("SW1", "front", "1"),), (Termination("PP-A", "front", "1"),
@@ -137,6 +140,8 @@ class Cable:
         {'object_type': 'dcim.frontport', 'device': 'PP-A', 'name': '2'}
         >>> data["type"], data["profile"], data["length"], data["length_unit"]
         ('mmf-om4', 'trunk-2c1p', 2, 'm')
+        >>> data["custom_fields"]["ictdesign_assembly"].split(", ")[:4]
+        ['2 × LC/UPC → 2 × LC/UPC', 'OM4', '2 m', 'type B']
         """
 
         def ends(terms: tuple[Termination, ...]) -> list[dict]:
@@ -159,6 +164,10 @@ class Cable:
             out["color"] = color.lstrip("#").lower()
         if self.cable_length:
             out["length"], out["length_unit"] = self.cable_length
+        if asm:
+            from .build import NETBOX_FIELD, describe  # build reads assemblies, not cables
+
+            out["custom_fields"] = {NETBOX_FIELD: describe(asm)}
         return out
 
     def to_dict(self) -> dict:
@@ -276,16 +285,18 @@ class Plant:
                                        f"position(s), {tb} {pb.positions}.", (i,)))  # fmt: skip
             return out
         p = asm.profile
-        for side, terms, end, n, positions in (
-            ("A", cable.a_terminations, asm.a, p.a_connectors, p.a_positions),
-            ("B", cable.b_terminations, asm.b, p.b_connectors, p.b_positions),
+        for side, terms, n, positions in (
+            ("A", cable.a_terminations, p.a_connectors, p.a_positions),
+            ("B", cable.b_terminations, p.b_connectors, p.b_positions),
         ):
             flat = self._flat(terms, n, positions)
             if len(terms) != n and not flat:
                 msg = f"{asm.name} has {n} connector(s) on end {side}, cabled to {len(terms)}"
                 out.append(Problem("count", f"Cable {i + 1}: {msg} port(s).", (i,)))
-            c = connector(end.connector)
-            for t in terms:
+            plugs = asm.ends(side)  # each port meets its own plug, which mixed legs vary
+            for k, t in enumerate(terms):
+                end = plugs[min(k, len(plugs) - 1)]
+                c = connector(end.connector)
                 tpl = self.template(t)
                 if tpl is None:
                     continue

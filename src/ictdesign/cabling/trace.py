@@ -64,7 +64,8 @@ from ..spaces.racks import (
     rack_types,
     roles,
 )
-from .assemblies import NETBOX_CABLE_TYPES, Assembly, assemblies
+from .assemblies import NETBOX_CABLE_TYPES, Assembly
+from .build import BuildError, resolve
 from .connections import CABLE_STATUSES, Cable, CableStatus, Plant, Side, Termination
 
 VERSION = "1.0"
@@ -99,6 +100,15 @@ class Placement:
     face: Face = "front"
 
 
+def _assembly(ref: str) -> Assembly | None:
+    """The assembly a connection names, or None when it names none or one that is unknown
+    (``problems`` reports those)."""
+    try:
+        return resolve(ref) if ref else None
+    except BuildError:
+        return None
+
+
 @dataclass(frozen=True, slots=True)
 class RackEntry:
     """A rack by its TIA-606 identifier (``1DC.AD02`` or ``AD02``) and its rack type's slug."""
@@ -110,7 +120,9 @@ class RackEntry:
 
 @dataclass(frozen=True, slots=True)
 class Connection:
-    """A cord, cable or trunk: the ports on each end, and what it is. ``polarity`` is a
+    """A cord, cable or trunk: the ports on each end, and what it is. ``assembly`` names it as
+    a generic assembly's slug, a part number or a line (``build.resolve``), the same string
+    NetBox keeps in the cable's ``ictdesign_assembly`` custom field. ``polarity`` is a
     TIA-568.3 method (A, B, C, U1, U2) for an array channel; ``length_m`` overrides the
     assembly's length."""
 
@@ -187,10 +199,9 @@ class Trace:
     def plant(self) -> Plant:
         """The devices and connections as a ``Plant``, for checks, traces and drawings."""
         devices = {p.name: self.device_type(p.device_type) for r in self.racks for p in r.devices}
-        known = assemblies()
         cables = []
         for c in self.connections:
-            asm = known[c.assembly] if c.assembly else None
+            asm = resolve(c.assembly) if c.assembly else None
             length = {"length": c.length_m, "length_unit": "m"} if c.length_m else {}
             cables.append(Cable(tuple(port(t) for t in c.a), tuple(port(t) for t in c.b), asm,
                                 type=c.type, status=c.status, label=c.label, **length))  # fmt: skip
@@ -315,7 +326,6 @@ class Trace:
     def _connection_problems(self) -> list[Problem]:
         out = []
         planes = {p.name for p in self.planes}
-        known = assemblies()
         for i, c in enumerate(self.connections):
             who = f"Connection {i + 1}"
             for t in (*c.a, *c.b):
@@ -323,8 +333,11 @@ class Trace:
                     out.append(Problem("R-2", f"{who}: “{t}” is not “device front|rear port”."))
             if not c.a or not c.b:
                 out.append(Problem("R-2", f"{who} needs a port on each end."))
-            if c.assembly and c.assembly not in known:
-                out.append(Problem("R-2", f"{who}: no assembly “{c.assembly}”."))
+            if c.assembly:
+                try:
+                    resolve(c.assembly)
+                except BuildError as exc:
+                    out.append(Problem("R-2", f"{who}: {exc.message} {exc.hint}".strip()))
             if c.type and c.type not in NETBOX_CABLE_TYPES:
                 out.append(Problem("R-2", f"{who}: “{c.type}” is not a NetBox cable type."))
             if c.plane and c.plane not in planes:
@@ -343,10 +356,9 @@ class Trace:
 
     def schedule(self) -> list[dict]:
         """The patching schedule (rule S-4): one row per connection, in ``SCHEDULE_COLUMNS``."""
-        known = assemblies()
         rows = []
         for i, c in enumerate(self.connections):
-            asm: Assembly | None = known.get(c.assembly) if c.assembly else None
+            asm: Assembly | None = _assembly(c.assembly)
             kind = c.type or (asm.type if asm else "")
             length = c.length_m or (asm.length if asm and asm.length_unit == "m" else None)
             rows.append({

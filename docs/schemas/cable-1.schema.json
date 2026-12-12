@@ -229,6 +229,12 @@
           "items": {
             "type": "string"
           }
+        },
+        "b_mixed": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Plugs"
+          }
         }
       },
       "required": [
@@ -286,6 +292,24 @@
       },
       "required": [
         "leg_length_m"
+      ],
+      "additionalProperties": false
+    },
+    "Plugs": {
+      "type": "object",
+      "title": "Plugs",
+      "description": "``count`` plugs of one kind on an end that has more than one kind: four LC/UPC legs of a breakout whose other four are SC/UPC.",
+      "properties": {
+        "count": {
+          "type": "integer"
+        },
+        "end": {
+          "$ref": "#/$defs/End"
+        }
+      },
+      "required": [
+        "count",
+        "end"
       ],
       "additionalProperties": false
     },
