@@ -1,6 +1,7 @@
 """The values a reading gives: ``Trace``, ``Event``, ``Instrument``, ``Block`` and ``OtdrError``.
 
-Every value is frozen. Samples stay as the instrument wrote them, an ``array('H')``, and become
+Every value is frozen. Samples stay as the instrument wrote them, an ``array('H')`` (an
+``array('q')`` when a quirk unwrapped them; ``Trace.records`` keeps the bytes' values), and become
 dB and meters only when asked for, so a batch job that needs only the event table never pays
 for them.
 """

@@ -9,7 +9,10 @@ with the library's field table and read it back, so a synthetic trace is exactly
 ``read()`` gives for its bytes, and the same arguments always give the same bytes.
 
 The curve is a model for tests, not a simulation: a peak is a rectangle one pulse long, and
-the noise does not grow with depth until the end of the fiber.
+by default the noise does not grow with depth until the end of the fiber. With
+``noise_floor_db`` it does, as on a long fiber: the receiver's noise is added to the power, not
+the dB, so it widens as the backscatter falls towards it, and each step takes a pulse to fall,
+as an instrument smears it.
 """
 
 import math
@@ -49,6 +52,7 @@ def synthesize(events: Sequence[SyntheticEvent], length_m: float, *,
                end_reflectance_db: float = OPEN_END_REFLECTANCE_DB,
                launch_reflectance_db: float | None = -45.0, cable_id: str = "",
                fiber_id: str = "", comment: str = "synthetic trace",
+               noise_floor_db: float | None = None,
                layout: Layout | None = None) -> Trace:  # fmt: skip
     """A synthetic trace of a fiber ``length_m`` long with ``events`` along it.
 
@@ -70,6 +74,10 @@ def synthesize(events: Sequence[SyntheticEvent], length_m: float, *,
         The fiber's backscatter coefficient for a 1 ns pulse, which sizes the Fresnel peaks.
     launch_reflectance_db
         The front panel's reflection, drawn at 0 m but not listed as an event; None for none.
+    noise_floor_db
+        For a long fiber: the receiver's noise level, in dB below the top of the trace, added
+        to the power, so the noise widens as the curve falls towards it; steps then fall over
+        one pulse. None (the default) keeps the noise at ``noise_db`` to the end.
     layout
         The field table to write with; the library's ``data/sor.toml`` by default.
 
@@ -111,7 +119,11 @@ def synthesize(events: Sequence[SyntheticEvent], length_m: float, *,
     raw = array("H")
     end_loss_db = _loss_at(length_m, plan, sections)
     floor_db = -(top_db + end_loss_db + 25.0)
-    for i in range(points):
+    if noise_floor_db is not None:
+        levels = _long_haul(points, spacing_m, length_m, pulse_m, top_db, noise_floor_db,
+                            noise_db, peaks, plan, sections, rng)  # fmt: skip
+        raw.extend(min(65_535, max(0, round(-v * 1e6 / SCALE_FACTOR))) for v in levels)
+    for i in range(points if noise_floor_db is None else 0):
         x = i * spacing_m
         if x <= length_m:
             level = -(top_db + _loss_at(x, plan, sections)) + rng.gauss(0.0, noise_db)
@@ -194,6 +206,32 @@ def _assemble(layout: Layout, roles: dict, event_records: list[dict]) -> bytes:
             continue
         parts.append(Part(name, 2.0, values, records))
     return assemble(layout, version, parts, dir_values)
+
+
+def _long_haul(points: int, spacing_m: float, length_m: float, pulse_m: float, top_db: float,
+               noise_floor_db: float, noise_db: float, peaks, plan, sections,
+               rng: random.Random) -> list[float]:  # fmt: skip
+    """The curve of a long fiber, in dB: the backscatter averaged over the pulse behind each
+    sample (so a step falls over one pulse), the peaks, and the receiver's noise added to the
+    power (one-way dB is 5 log10 of it)."""
+    k = max(1, round(pulse_m / spacing_m))
+    power = [10 ** (-(top_db + _loss_at(i * spacing_m, plan, sections)) / 5)
+             if i * spacing_m <= length_m else 0.0 for i in range(points)]  # fmt: skip
+    sums = [0.0]
+    for v in power:
+        sums.append(sums[-1] + v)
+    noise = 10 ** (-(top_db + noise_floor_db) / 5)
+    out = []
+    for i in range(points):
+        x = i * spacing_m
+        p = (sums[i + 1] - sums[max(0, i + 1 - k)]) / min(k, i + 1)
+        for at, height in peaks:
+            if at <= x < at + pulse_m:
+                p = max(p, 10 ** ((-(top_db + _loss_at(at, plan, sections)) + height) / 5))
+        p += rng.gauss(0.0, noise)
+        level = 5 * math.log10(max(abs(p), noise / 100)) + rng.gauss(0.0, noise_db)
+        out.append(level)
+    return out
 
 
 def _peak_db(reflectance_db: float | None, peak_ref_db: float) -> float:
