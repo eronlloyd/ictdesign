@@ -314,6 +314,11 @@ def _from_fields(r: dict) -> Assembly:
 
 def _assembly_of(r: dict) -> Assembly:
     extra = {k: r[k] for k in ("name", "label", "color", "cable") if r.get(k)}
+    if r.get("text"):
+        from .build import parse  # build reads part numbers from here
+
+        asm = parse(r["text"])
+        return replace(asm, **extra) if extra else asm
     if r.get("part_number"):
         return from_part_number(r["part_number"], **extra)
     asm = _from_fields({k: v for k, v in r.items() if v not in ("", None)})
@@ -333,7 +338,8 @@ def read(text: str, format: str = "toml", catalog: Catalog | None = None) -> Cat
     """A catalog from TOML (``[catalog]`` with title, company, revision, date; ``[[sku]]``
     rows; ``[[kit]]`` rows) or CSV (SKU rows, one per line, the fields as columns).
 
-    A SKU row is a ``part_number``, or the fields: ``a`` and ``b`` (connector slugs),
+    A SKU row is a ``text`` line (``cabling.build``: ``"2 × LC/UPC → 2 × LC/UPC, OS2, 3 m"``),
+    a ``part_number``, or the fields: ``a`` and ``b`` (connector slugs),
     ``polish`` (or ``a_polish``, ``b_polish``), ``pins`` (or ``a_pins``, ``b_pins``), ``type``
     (a NetBox cable type), ``fibers``, ``a_count`` and ``b_count`` (multi-fiber plugs on each
     end, default 1), ``length``, ``length_unit`` (default m), ``polarity`` (default B for two

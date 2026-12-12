@@ -73,6 +73,7 @@ nav = [
     { "Cabling" = [
       "reference/cabling/index.md",
       { "cabling.assemblies" = "reference/cabling/assemblies.md" },
+      { "cabling.build" = "reference/cabling/build.md" },
       { "cabling.cables" = "reference/cabling/cables.md" },
       { "cabling.catalog" = "reference/cabling/catalog.md" },
       { "cabling.channels" = "reference/cabling/channels.md" },
