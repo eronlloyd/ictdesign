@@ -52,6 +52,8 @@ from typing import cast
 
 from .. import identifiers as ids
 from ..draw import INK, MUTED, Drawing, Line, Meta, Rect, Text, standard_layers
+from ..optical.components import TIA_568_3_MAX_CONNECTION_DB, TIA_568_3_MAX_SPLICE_DB
+from ..optical.media import cabling_attenuation_db_per_km
 from ..spaces.racks import (
     FACES,
     Device,
@@ -151,17 +153,24 @@ class Problem:
 @dataclass(frozen=True, slots=True)
 class Hop:
     """One point of a path trace: the port's identifier, the position on it when it has
-    several, and the connection count (mated pairs) so far."""
+    several, the connection count (mated pairs) and splices so far, and the channel's loss so
+    far in dB (None on copper), from the ANSI/TIA-568.3 maxima: cabled fiber attenuation,
+    0.75 dB a mated pair and 0.3 dB a splice."""
 
     identifier: str
     position: int
     positions: int
     connection: int | None  # the index of the connection that reached it
     mated: int
+    splices: int = 0
+    loss_db: float | None = None
 
     def __str__(self) -> str:
         where = f"{self.identifier}.{self.position}" if self.positions > 1 else self.identifier
-        return f"{where} ({self.mated}C)" if self.connection is not None and self.mated else where
+        if self.connection is None or not self.mated:
+            return where
+        return f"{where} ({self.mated}C {self.splices}S)" if self.splices else (
+            f"{where} ({self.mated}C)")  # fmt: skip
 
 
 @dataclass
@@ -385,18 +394,37 @@ class Trace:
             w.writerow({k: "" if v is None else v for k, v in row.items()})
         return out.getvalue()
 
-    def path(self, start: Termination | str, position: int = 1) -> list[Hop]:
+    def path(self, start: Termination | str, position: int = 1,
+             wavelength_nm: float | None = None) -> list[Hop]:  # fmt: skip
         """One channel from a port (rules V-4 and P-5): each hop's identifier and position, the
-        connection that reached it, and the mated pairs so far. A mated pair is counted where a
-        connection lands on a panel, which passes it on through an adapter."""
+        connection that reached it, the mated pairs and splices so far, and the loss so far. A
+        mated pair is counted where a connection lands on a panel, which passes it on through
+        an adapter, and a splice as well where the panel is a splice-to-patch cassette (its
+        rear port a ``splice``), whose pigtails are spliced inside. Fiber loss is at
+        ``wavelength_nm``: by default 1310 nm on single-mode and 850 nm on multimode, as the
+        first fiber connection on the path is."""
         start = port(start) if isinstance(start, str) else start
         plant = self.plant()
-        mated, hops = 0, []
-        for s in plant.trace(start, position):
-            if s.cable is not None and _is_panel(plant.devices[s.port.device]):
-                mated += 1
+        rows = self.schedule()
+        steps = plant.trace(start, position)
+        families = [_family(rows[s.cable]["media"]) for s in steps if s.cable is not None]
+        family = next((f for f in families if f), "")
+        nm = wavelength_nm or {"smf": 1310, "mmf": 850}.get(family, 0)
+        mated, splices, loss, hops = 0, 0, 0.0, []
+        for s in steps:
+            if s.cable is not None:
+                dt = plant.devices.get(s.port.device)
+                if dt is not None and _is_panel(dt):
+                    mated += 1
+                    loss += TIA_568_3_MAX_CONNECTION_DB
+                    if any(t.type == "splice" for t in dt.rear_ports):
+                        splices += 1
+                        loss += TIA_568_3_MAX_SPLICE_DB
+                f, length = _family(rows[s.cable]["media"]), rows[s.cable]["length_m"]
+                if f and length:
+                    loss += cabling_attenuation_db_per_km(f, nm) * length / 1000
             hops.append(Hop(self.identifier(s.port), s.position, plant.positions(s.port), s.cable,
-                            mated))  # fmt: skip
+                            mated, splices, round(loss, 3) if family else None))  # fmt: skip
         return hops
 
     def plane_colors(self) -> dict[str, str]:
@@ -462,16 +490,26 @@ class Trace:
                               layer="cabling/labels"))  # fmt: skip
             items.append(Text(box_w + 8, mid + 3.6, spec, 2.5, MUTED, anchor="start",
                               layer="cabling/labels"))  # fmt: skip
-            if hop.mated and hop.mated != (hops[k - 1].mated if k else 0):
-                pairs = f"{hop.mated} mated pair" + ("s" if hop.mated > 1 else "")
-                items.append(Text(-7, y + 1.1, pairs, 2.6, color, anchor="end",
-                                  layer="cabling/labels"))  # fmt: skip
+            before = hops[k - 1] if k else None
+            grew = before is None or (hop.mated, hop.splices) != (before.mated, before.splices)
+            if (hop.mated or hop.splices) and grew:
+                bits = [
+                    f"{n} {what}" + ("s" if n > 1 else "")
+                    for n, what in ((hop.mated, "mated pair"), (hop.splices, "splice"))
+                    if n
+                ]
+                if hop.loss_db is not None:
+                    bits.append(f"{hop.loss_db:.2f} dB")
+                items.append(Text(box_w + 8, y + 1.1, ", ".join(bits), 2.6, color,
+                                  anchor="start", layer="cabling/labels"))  # fmt: skip
         first, last = hops[0], hops[-1]
         title = f"Path trace: {first.identifier} to {last.identifier} (NTS)"
         items.insert(0, Text(-44, -14, title, 4.0, INK, anchor="start", layer="annotation"))
         height = (len(hops) - 1) * pitch
         d = Drawing(view=(-48, -22, 196, height + 34), units="mm", title=title,
-                    desc=f"{len(hops)} hops, {last.mated} mated pairs.",
+                    desc=f"{len(hops)} hops, {last.mated} mated pairs, {last.splices} splices"
+                    + (f", {last.loss_db:.2f} dB at most." if last.loss_db is not None
+                       else "."),
                     layers=standard_layers())  # fmt: skip
         d.add(*items)
         return d
@@ -636,6 +674,11 @@ def _code(name: str) -> str:
 def _short(identifier: str) -> str:
     """An identifier without its space, for a label read in that space."""
     return identifier.rpartition(".")[2] if ":" in identifier and "." in identifier else identifier
+
+
+def _family(media: str) -> str:
+    """The ANSI/TIA-568.3 cable family of a schedule row's media, or "" for copper."""
+    return {"single-mode": "smf", "multimode": "mmf", "active optical": "mmf"}.get(media, "")
 
 
 def _media(cable_type: str) -> str:

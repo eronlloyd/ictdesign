@@ -262,3 +262,13 @@ def test_plot_on_matplotlib(tmp_path):
     out = tmp_path / "trace.png"
     ax.figure.savefig(out)
     assert out.read_bytes().startswith(b"\x89PNG")
+
+
+def test_signatures_resolve_at_run_time():
+    # Every annotation names something importable, so inspect and doc tools can read them.
+    import inspect
+
+    from ictdesign.optical.otdr import draw
+
+    for fn in (draw.trace_drawing, draw.plot, draw.check):
+        inspect.signature(fn, eval_str=True)

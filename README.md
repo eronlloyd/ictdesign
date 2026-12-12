@@ -15,7 +15,8 @@ Until 0.5 the library was called `ictdesigntools`; see
 [upgrading](https://www.ictdesign.dev/intro/install/#upgrading-from-ictdesigntools).
 
 Python 3.14 or later. No runtime dependencies. Drawings can also be written as PDF, DXF or PNG with
-the optional extras: `pip install ictdesign[pdf,dxf,png]` (reportlab, ezdxf and Pillow).
+the optional extras: `pip install ictdesign[pdf,dxf,png]` (reportlab, ezdxf and Pillow). The `plot`
+extra (matplotlib) plots OTDR traces in a notebook.
 
 ## Use
 

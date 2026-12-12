@@ -27,6 +27,19 @@ minor version may change the API.
 | 0.4 | 2026-12-11 | [Connections](blog/posts/2026-12-11-0-4-connections.md): assemblies and channels port to port, polarity, TIA-606 identifiers, TRACE records and rack sheets, serialization and NetBox payloads, fiber and passive component data, racks, data halls and copper |
 | 0.5 | 2026-12-12 | [`ictdesign`](blog/posts/2026-12-12-0-5-ictdesign.md): the library renamed from `ictdesigntools`, with every file saved by 0.4 still readable; 0.4.1 before it made the API ready for agents |
 
+**OTDR traces** ([`optical.otdr`](reference/optical/otdr.md), #153), written clean-room
+from a cited field table. Five milestones are done:
+
+- Reading `.sor` files, versions 1 and 2, into plain values (#157)
+- Writing them back byte for byte, and synthetic traces with planted faults (#154, PR 246)
+- Drawing traces with their events and the design (#158)
+- Accepting a link against its design, with bends told from splices and both directions
+  averaged, from Python or `ictutils otdr` (#155, PR 248)
+- Finding the events in the samples by least squares, whoever made the file (PR 249)
+
+What's left waits on real traces: the VeEX baselines with Fiberizer readings, to confirm
+the table's fields and check the analysis against a second instrument's.
+
 ## Proposed next steps
 
 These are the areas after 0.5. Their order isn't set yet: comment on
@@ -125,7 +138,7 @@ proposed for each package:
 
 | Package | Next post, proposed |
 | --- | --- |
-| `optical` | Optical link design: fiber categories, budgets, dispersion and acceptance testing |
+| `optical` | OTDR traces: read, synthesize, draw, analyze and accept a link, clean-room |
 | `network` | PON split plans, leaf-spine fabrics and a ROADM path |
 | `parts` | Connectors and plugs, drawn in detail |
 | `geometry` | Cable cross-sections with `geometry.packing` |
