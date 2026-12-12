@@ -108,7 +108,7 @@ between, including new data and functions that keep the API compatible.
   The planning guide's test fit outlines racks only when the fit fails, as `fit.passes`
   says, not for the row-alignment warnings it passes with. The 0.5 post draws rack AD02
   from its own code block, with each device's ports, and says why the unplaced server isn't
-  drawn. *Designing a data hall in code* and the floor plan guide no longer show a second,
+  drawn. The data hall design post and the floor plan guide no longer show a second,
   near-identical copy of the cabinet views under the one their code draws.
 - The documentation's address is https://www.ictdesign.dev: the site's `site_url`, the README,
   the package's Documentation link, the examples index and docstring links. The JSON Schemas'
