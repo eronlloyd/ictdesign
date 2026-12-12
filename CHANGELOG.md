@@ -8,6 +8,13 @@ between, including new data and functions that keep the API compatible.
 ## Unreleased
 
 ### Added
+- Breakouts with different plugs on their legs (#315). `Assembly.b_mixed` lists end B's
+  groups (`Plugs(count, end)`), and `Assembly.ends(side)` gives each connector's plug. Lines
+  write them with `+` (`MPO-8/APC/pinned → 4 × LC/UPC + 4 × SC/UPC, ...`), and so do part
+  numbers (`MPO8AM-4LCU+4SCU-OS2-5M-A-L0.5`). Drawings draw each leg with its plug, catalog
+  checks and performance rows cover every plug, and a `Plant` checks each port against its
+  own leg's plug. A `Channel` refuses one, since it follows a single leg. The builder takes
+  several `Plug`s after a `Fanout`, each with its count.
 - An assembly's line goes wherever the assembly does (#315). A TRACE connection's
   `assembly` takes a line or a part number as well as a generic slug, and `build.resolve`
   reads any of the three. `Cable.to_netbox` keeps the line in the custom field

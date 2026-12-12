@@ -187,6 +187,19 @@ class Legs:
 
 
 @dataclass(frozen=True, slots=True)
+class Plugs:
+    """``count`` plugs of one kind on an end that has more than one kind: four LC/UPC legs of
+    a breakout whose other four are SC/UPC."""
+
+    count: int
+    end: End
+
+    def __post_init__(self):
+        if self.count < 1:
+            raise ValueError("A group of plugs has at least one plug.")
+
+
+@dataclass(frozen=True, slots=True)
 class Assembly:
     """A cable assembly, with NetBox's cable field names where NetBox has them (``type``,
     ``length``, ``length_unit``, ``label``, ``color``, ``profile``)."""
@@ -207,6 +220,8 @@ class Assembly:
     slug: str = ""
     source: str = ""
     problems: tuple[str, ...] = field(default=(), compare=False)
+    # End B's plugs, in order, when they differ from leg to leg; then ``b`` is the first.
+    b_mixed: tuple[Plugs, ...] = ()
 
     def __post_init__(self):
         # the name is filled in after this runs when built from a part number
@@ -222,8 +237,20 @@ class Assembly:
             raise ValueError(f"{who}: type C flips pairs, so it needs an even lane count.")
         if (self.legs is not None) != (self.profile.kind == "breakout"):
             raise ValueError(f"{who}: legs go with a breakout profile, and only there.")
+        if self.b_mixed:
+            kinds = [g.end for g in self.b_mixed]
+            if len(kinds) < 2 or len(set(kinds)) != len(kinds):
+                raise ValueError(f"{who}: mixed plugs on end B are two or more different "
+                                 "plugs; one kind is an ordinary end.")  # fmt: skip
+            if sum(g.count for g in self.b_mixed) != self.profile.b_connectors:
+                raise ValueError(f"{who}: the plugs on end B add up to "
+                                 f"{sum(g.count for g in self.b_mixed)}, not the profile's "
+                                 f"{self.profile.b_connectors}.")  # fmt: skip
+            if self.b != kinds[0]:
+                raise ValueError(f"{who}: end B is its first group of plugs.")
         for side, end, positions in (("A", self.a, self.profile.a_positions),
-                                     ("B", self.b, self.profile.b_positions)):  # fmt: skip
+                                     *(("B", e, self.profile.b_positions)
+                                       for e in dict.fromkeys(self.ends("B")))):  # fmt: skip
             c = connector(end.connector)
             # Fixed connectors carry their own positions (an LC is one fiber, an SN two);
             # multi-fiber ones (MPO, MMC) come in several counts.
@@ -231,9 +258,21 @@ class Assembly:
                 raise ValueError(f"{who}: an {c.name} on end {side} has {c.positions} "
                                  f"position(s), not the profile's {positions}.")  # fmt: skip
 
-    def end_label(self, side: str) -> str:
-        """``A`` or ``B``: how many of which plug, as ``8 × LC/UPC``."""
+    def ends(self, side: str) -> tuple[End, ...]:
+        """``A`` or ``B``: the plug on each connector of that end, in order."""
         p = self.profile
+        if side == "A":
+            return (self.a,) * p.a_connectors
+        if self.b_mixed:
+            return tuple(g.end for g in self.b_mixed for _ in range(g.count))
+        return (self.b,) * p.b_connectors
+
+    def end_label(self, side: str) -> str:
+        """``A`` or ``B``: how many of which plug, as ``8 × LC/UPC``, or
+        ``4 × LC/UPC + 4 × SC/UPC`` for mixed plugs."""
+        p = self.profile
+        if side == "B" and self.b_mixed:
+            return " + ".join(f"{g.count} × {g.end.label(p.b_positions)}" for g in self.b_mixed)
         end, n, positions = ((self.a, p.a_connectors, p.a_positions) if side == "A"
                              else (self.b, p.b_connectors, p.b_positions))  # fmt: skip
         return f"{n} × {end.label(positions)}"
@@ -354,11 +393,14 @@ def assembly_drawing(asm: Assembly, detail: str = "detailed") -> Drawing:
     from ..parts.plugs import PART_STYLES, plug, plug_face, plug_side, plugs, tone_for
 
     p = asm.profile
-    detailed = detail == "detailed" and asm.a.connector in plugs() and asm.b.connector in plugs()
+    ends_b = asm.ends("B")
+    detailed = detail == "detailed" and all(e.connector in plugs() for e in (asm.a, *ends_b))
     if detailed:
         pa, pb = plug(asm.a.connector), plug(asm.b.connector)
-        len_a, len_b = pa.body_mm + pa.boot_mm, pb.body_mm + pb.boot_mm
-        pitch = max(pa.housing_h_mm, pb.housing_h_mm) + 6.0
+        others = [plug(e.connector) for e in dict.fromkeys(ends_b)]
+        len_a = pa.body_mm + pa.boot_mm
+        len_b = max(o.body_mm + o.boot_mm for o in others)
+        pitch = max(pa.housing_h_mm, *(o.housing_h_mm for o in others)) + 6.0
         cord_a, cord_b = pa.cable_mm, pb.cable_mm  # the cable meets each boot at its size
     else:
         len_a = len_b = BODY_MM + BOOT_MM
@@ -437,9 +479,10 @@ def assembly_drawing(asm: Assembly, detail: str = "detailed") -> Drawing:
             simple(xa, y, asm.a, i, True)
     for i, y in enumerate(ys_b, 1):
         if detailed:
-            fine(xb + len_b, y, asm.b, i, False, p.b_positions)
+            own = plug(ends_b[i - 1].connector)  # each plug's boot meets its leg at xb
+            fine(xb + own.body_mm + own.boot_mm, y, ends_b[i - 1], i, False, p.b_positions)
         else:
-            simple(xb + len_b, y, asm.b, i, False)
+            simple(xb + len_b, y, ends_b[i - 1], i, False)
     # The cable, joining the boots: a trunk bundles at each end, a breakout at its furcation.
     # A multi-cord trunk (a duplex zipcord) runs its cords apart for a third of the way, then
     # joins: split = 0.3 of the cable from each end, each cord curving in over BEND_MM.
@@ -506,6 +549,7 @@ def assembly_drawing(asm: Assembly, detail: str = "detailed") -> Drawing:
 
 __all__ = [
     "BOM_HEADER", "LENGTH_UNITS", "NETBOX_CABLE_TYPES", "PINS", "POLARITIES", "POLISHES",
-    "Assembly", "End", "Lane", "Legs", "Pins", "Polarity", "Polish", "Profile", "assemblies",
+    "Assembly", "End", "Lane", "Legs", "Pins", "Plugs", "Polarity", "Polish", "Profile",
+    "assemblies",
     "assembly", "assembly_drawing", "bom", "spec",
 ]  # fmt: skip

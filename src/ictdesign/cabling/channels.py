@@ -283,6 +283,11 @@ class Channel:
 
     def problems(self) -> list[Problem]:
         out = []
+        for i, it in enumerate(self.items):
+            if isinstance(it, Assembly) and it.b_mixed:
+                out.append(Problem("connector", f"Item {i + 1}: {it.name} has different plugs "
+                                   "on its legs, and a channel follows one leg: cable its legs "
+                                   "in a Plant or a TRACE record instead.", (i,)))  # fmt: skip
         for i in range(len(self.items) - 1):
             left, right = self._side(i, "b"), self._side(i + 1, "a")
             where = (i, i + 1)

@@ -55,7 +55,7 @@ with the code (#131).
 
 **Network items in text.** Cable assemblies can be written as one line and built piece by
 piece like a schematic ([post](blog/posts/2026-12-12-assembly-lines.md)), with the line kept in
-TRACE records and a NetBox custom field. Next: breakouts with different plugs on their legs,
+TRACE records and a NetBox custom field, and breakouts can mix plugs on their legs. Next:
 hybrid fiber and copper cables, then the same syntax for channels and racks if it proves
 itself (#315).
 

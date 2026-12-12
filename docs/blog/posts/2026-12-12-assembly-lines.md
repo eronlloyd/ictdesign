@@ -104,6 +104,24 @@ end B, in the order the drawing shows them, left to right:
 
 The builder writes a line and parses it, so its checks and messages are the line's.
 
+## Different plugs on different legs
+
+A breakout can end in more than one kind of plug: four LC legs for one panel and four SC
+legs for another. End B lists its groups joined by `+`, and the part number does the same:
+
+```pycon
+>>> from ictdesign.cabling.build import parse
+>>> mixed = parse("MPO-8/APC/pinned → 4 × LC/UPC + 4 × SC/UPC, OS2, 5 m, legs 0.5 m")
+>>> mixed.part_number
+'MPO8AM-4LCU+4SCU-OS2-5M-A-L0.5'
+>>> [e.connector for e in mixed.ends("B")]
+['lc', 'lc', 'lc', 'lc', 'sc', 'sc', 'sc', 'sc']
+```
+
+It is an ordinary fiber assembly with one more field, `b_mixed`, so it draws each leg with
+its own plug and checks each port it is cabled to against that leg's plug. In the builder,
+give each `Plug` after the `Fanout` its count.
+
 ## One string everywhere
 
 The line names an assembly the same way wherever it goes:
@@ -135,8 +153,7 @@ True
 ## What's next
 
 The work is tracked in [#315](https://github.com/eronlloyd/ictdesign/issues/315). Next come
-breakouts with different plugs on their legs (`MPO-8 → 4 × LC/UPC + 4 × SC/UPC`) and hybrid
-cables, with fiber and copper in one jacket. If lines prove as pleasant as they look, the same
+hybrid cables, with fiber and copper in one jacket. If lines prove as pleasant as they look, the same
 syntax will grow to channels, a chain of cords, panels and trunks from one port to another,
 and then to racks.
 

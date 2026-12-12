@@ -338,3 +338,44 @@ def test_assembly_drawings_carry_the_line_and_part_number():
     svg = to_svg(d)
     assert 'data-kind="assembly"' in svg
     assert 'data-part-number="MPO8AM-8LCU-OS2-5M-A-L0.5"' in svg
+
+
+def test_mixed_legs_in_a_line_and_a_build():
+    line = "MPO-8/APC/pinned → 4 × LC/UPC + 4 × SC/UPC, OS2, 5 m, type A, legs 0.5 m"
+    asm = parse("MPO-8/APC/pinned -> 4 x LC/UPC + 4 x SC/UPC, OS2, 5 m, legs 0.5 m")
+    assert describe(asm) == line
+    assert asm.part_number == "MPO8AM-4LCU+4SCU-OS2-5M-A-L0.5"
+    assert from_part_number(asm.part_number) == asm
+    with Build() as b:
+        b += Plug("MPO-8").apc().pinned()
+        b += Cable("OS2").length(5)
+        b += Fanout(8).legs(0.5)
+        b += Plug("LC/UPC", 4)
+        b += Plug("SC/UPC", 4)
+    assert b.assembly() == asm and str(b) == line
+    with Build() as b:
+        b += Plug("MPO-8").apc().pinned()
+        b += Cable("OS2").length(5)
+        b += Fanout(8).legs(0.5)
+        b += Plug("LC/UPC", 4)
+        b += Plug("SC/UPC", 2)
+    with pytest.raises(BuildError, match="add up to 6"):
+        b.assembly()
+
+
+@pytest.mark.parametrize(
+    ("line", "message", "pointed"),
+    [
+        ("MPO-8/APC/pinned → 4 × LC/UPC + 4 × SN/UPC, OS2, 5 m, legs 0.5 m", "same positions",
+         "4 × LC/UPC + 4 × SN/UPC"),
+        ("MPO-8/APC/pinned → 4 × LC/UPC + 4 × LC/UPC, OS2, 5 m, legs 0.5 m", "given twice",
+         "4 × LC/UPC + 4 × LC/UPC"),
+        ("LC/UPC + SC/UPC → 2 × LC/UPC, OS2, 3 m", "Only end B", "LC/UPC + SC/UPC"),
+        ("MPO-8/APC/pinned → 4 × LC/UPC + 4 × MPO/PC, OS2, 5 m, legs 0.5 m", "fiber count",
+         "4 × MPO/PC"),
+    ],
+)  # fmt: skip
+def test_mixed_legs_errors(line, message, pointed):
+    e = diagnose(line)[0]
+    assert message in e.message
+    assert e.text[e.span[0] : e.span[1]] == pointed

@@ -285,16 +285,18 @@ class Plant:
                                        f"position(s), {tb} {pb.positions}.", (i,)))  # fmt: skip
             return out
         p = asm.profile
-        for side, terms, end, n, positions in (
-            ("A", cable.a_terminations, asm.a, p.a_connectors, p.a_positions),
-            ("B", cable.b_terminations, asm.b, p.b_connectors, p.b_positions),
+        for side, terms, n, positions in (
+            ("A", cable.a_terminations, p.a_connectors, p.a_positions),
+            ("B", cable.b_terminations, p.b_connectors, p.b_positions),
         ):
             flat = self._flat(terms, n, positions)
             if len(terms) != n and not flat:
                 msg = f"{asm.name} has {n} connector(s) on end {side}, cabled to {len(terms)}"
                 out.append(Problem("count", f"Cable {i + 1}: {msg} port(s).", (i,)))
-            c = connector(end.connector)
-            for t in terms:
+            plugs = asm.ends(side)  # each port meets its own plug, which mixed legs vary
+            for k, t in enumerate(terms):
+                end = plugs[min(k, len(plugs) - 1)]
+                c = connector(end.connector)
                 tpl = self.template(t)
                 if tpl is None:
                     continue
