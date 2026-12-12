@@ -48,12 +48,11 @@ cable, a fanout for a breakout, and end B, in the order they are drawn, left to 
 True
 """
 
-import difflib
 import re
 from dataclasses import dataclass, replace
 from functools import cache
 
-from ..errors import ICTDesignError
+from ..lines import LineError, Word, fields, strip, suggest, unquote
 from .assemblies import (
     LENGTH_UNITS,
     NETBOX_CABLE_TYPES,
@@ -79,20 +78,7 @@ _LENGTH = re.compile(r"^(\d+(?:\.\d+)?)\s*([A-Za-z]+)$")
 _HEX = re.compile(r"^#?([0-9A-Fa-f]{6})$")
 
 
-class BuildError(ICTDesignError):
-    """A line or a build the library can't use. ``text`` is the line, ``span`` the (start,
-    end) of the words it is about (None for the whole line or a build), ``hint`` the fix.
-
-    ``str()`` gives the message and hint, then the line with a caret under the span."""
-
-    def __init__(self, message: str, text: str = "", span: tuple[int, int] | None = None,
-                 hint: str = ""):  # fmt: skip
-        self.message, self.text, self.span, self.hint = message, text, span, hint
-        lines = [f"{message} {hint}".strip()]
-        if text:
-            start, end = span or (0, len(text))
-            lines += [f"  {text}", "  " + " " * start + "^" * max(end - start, 1)]
-        super().__init__("\n".join(lines))
+BuildError = LineError  # lines of text the library can't use: see ``ictdesign.lines``
 
 
 def _plug_names() -> dict[str, str]:
@@ -140,44 +126,7 @@ def color_names() -> dict[str, str]:
     return out
 
 
-def _suggest(word: str, choices) -> str:
-    found = difflib.get_close_matches(word.upper(), [c.upper() for c in choices], n=1, cutoff=0.5)
-    if not found:
-        return ""
-    return "Did you mean " + next(c for c in choices if c.upper() == found[0]) + "?"
-
-
 # --- reading a line ----------------------------------------------------------------------------
-
-
-@dataclass(frozen=True, slots=True)
-class _Word:
-    text: str
-    start: int
-    end: int
-
-
-def _strip(text: str, start: int, end: int) -> _Word:
-    """The words of text[start:end] without the spaces around them."""
-    s = text[start:end]
-    lead = len(s) - len(s.lstrip())
-    return _Word(s.strip(), start + lead, start + lead + len(s.strip()))
-
-
-def _fields(text: str) -> list[_Word]:
-    """The comma-separated fields of a line; a comma inside quotes is kept."""
-    out, start, quoted = [], 0, False
-    for i, ch in enumerate(text):
-        if ch == '"':
-            quoted = not quoted
-        elif ch == "," and not quoted:
-            out.append(_strip(text, start, i))
-            start = i + 1
-    if quoted:
-        raise BuildError("A quote is not closed.", text, (text.rfind('"'), len(text)),
-                         'Close it with another ".')  # fmt: skip
-    out.append(_strip(text, start, len(text)))
-    return out
 
 
 @dataclass(frozen=True, slots=True)
@@ -185,10 +134,10 @@ class _End:
     end: End
     count: int
     positions: int  # 0: a multi-fiber plug's count left out
-    word: _Word
+    word: Word
 
 
-def _plug(spec: str, text: str = "", word: _Word | None = None) -> tuple[End, int]:
+def _plug(spec: str, text: str = "", word: Word | None = None) -> tuple[End, int]:
     """A plug as ``LC/UPC`` or ``MPO-8/APC/pinned``: its End and positions (0 when a
     multi-fiber plug's count is left out)."""
     span = (word.start, word.end) if word else None
@@ -198,7 +147,7 @@ def _plug(spec: str, text: str = "", word: _Word | None = None) -> tuple[End, in
     if not m or m.group(1).upper() not in names:
         name = m.group(1) if m else head
         raise BuildError(f"“{name}” is not a plug.", text, span,
-                         _suggest(name, list(_SLUGS)) or
+                         suggest(name, list(_SLUGS)) or
                          "Use LC, SC, SN, MPO, MMC, RJ45 or F.")  # fmt: skip
     slug = names[m.group(1).upper()]
     c = connector(slug)
@@ -219,12 +168,12 @@ def _plug(spec: str, text: str = "", word: _Word | None = None) -> tuple[End, in
         else:
             choices = ["PC", "UPC", "APC", "pinned", "unpinned"]
             raise BuildError(f"“{a}” is not a polish or pins on {plug_name}, or is given twice.",
-                             text, span, _suggest(a, choices) or
+                             text, span, suggest(a, choices) or
                              "Use /PC, /UPC or /APC, and /pinned or /unpinned.")  # fmt: skip
     return End(slug, polish, pins), positions  # type: ignore[arg-type]
 
 
-def _end(text: str, word: _Word) -> _End:
+def _end(text: str, word: Word) -> _End:
     s = word.text
     count = 1
     m = _COUNT.match(s)
@@ -237,12 +186,12 @@ def _end(text: str, word: _Word) -> _End:
     return _End(end, count, positions, word)
 
 
-def _mixed(text: str, word: _Word) -> tuple[_End, tuple[Plugs, ...]]:
+def _mixed(text: str, word: Word) -> tuple[_End, tuple[Plugs, ...]]:
     """End B, which may join groups of different plugs with ``+``: the end as a whole (its
     first plug, all of them counted) and the groups, or () for one kind of plug."""
     words, start = [], word.start
     for k in [i for i in range(word.start, word.end) if text[i] == "+"] + [word.end]:
-        words.append(_strip(text, start, k))
+        words.append(strip(text, start, k))
         start = k + 1
     groups = [_end(text, w) for w in words]
     if len(groups) == 1:
@@ -275,17 +224,13 @@ def _mixed(text: str, word: _Word) -> tuple[_End, tuple[Plugs, ...]]:
     return whole, tuple(Plugs(g.count, g.end) for g in groups)
 
 
-def _option(field: _Word) -> tuple[str, str]:
+def _option(field: Word) -> tuple[str, str]:
     s = field.text
     for sep in ("=", " ", ":"):
         key, found, value = s.partition(sep)
         if found and key.strip().lower() in OPTIONS:
             return key.strip().lower(), value.strip()
     return s.lower(), ""
-
-
-def _unquote(value: str) -> str:
-    return value[1:-1] if len(value) >= 2 and value[0] == value[-1] == '"' else value
 
 
 def _meters(value: str, what: str, text: str, span: tuple[int, int]) -> float:
@@ -308,7 +253,7 @@ def _color(value: str, text: str, span: tuple[int, int]) -> str:
     if value.lower() in names:
         return names[value.lower()]
     raise BuildError(f"“{value}” is not a TIA-598 color or a hex color.", text, span,
-                     _suggest(value, list(color_names())) or
+                     suggest(value, list(color_names())) or
                      f"Use {', '.join(color_names())}, or hex such as 0072ce.")  # fmt: skip
 
 
@@ -320,15 +265,15 @@ class _Parsed:
 
 def _read(text: str) -> _Parsed:
     line = text.strip()
-    fields = _fields(line)
-    head = fields[0]
+    parts = fields(line)
+    head = parts[0]
     arrow = next((a for a in ARROWS if a in head.text), None)
     if arrow is None:
         raise BuildError("A line starts with end A, an arrow and end B.", line,
                          (head.start, head.end),
                          "Write it as LC/UPC → LC/UPC, OS2, 3 m (-> works too).")  # fmt: skip
     cut = line.index(arrow, head.start)
-    wa = _strip(line, head.start, cut)
+    wa = strip(line, head.start, cut)
     if "+" in wa.text:
         raise BuildError(
             "Only end B can mix plugs.",
@@ -337,11 +282,11 @@ def _read(text: str) -> _Parsed:
             "Put the single plug on end A: MPO-8 → 4 × LC + 4 × SC.",
         )
     ea = _end(line, wa)
-    eb, mixed = _mixed(line, _strip(line, cut + len(arrow), head.end))
+    eb, mixed = _mixed(line, strip(line, cut + len(arrow), head.end))
     if not ea.word.text or not eb.word.text:
         missing = ea.word if not ea.word.text else eb.word
         raise BuildError("Both ends need a plug.", line, (missing.start, missing.end + 1))
-    rest = fields[1:]
+    rest = parts[1:]
     if len(rest) < 2:
         raise BuildError("A line needs the cable type and the length after the ends.", line,
                          (len(line), len(line) + 1), "Add them: , OS2, 3 m")  # fmt: skip
@@ -350,7 +295,7 @@ def _read(text: str) -> _Parsed:
     if cable_type is None:
         raise BuildError(f"“{media.text}” is not a cable type.", line,
                          (media.start, media.end),
-                         _suggest(media.text, ["OS1", "OS2", "OM1", "OM2", "OM3", "OM4", "OM5",
+                         suggest(media.text, ["OS1", "OS2", "OM1", "OM2", "OM3", "OM4", "OM5",
                                                "SM", "MM", "Cat5e", "Cat6", "Cat6A", "Cat8"]) or
                          "Use OS2, OM4, Cat6A or a NetBox cable type.")  # fmt: skip
     lm = _LENGTH.match(length.text)
@@ -370,7 +315,7 @@ def _read(text: str) -> _Parsed:
             opts["_duplex"] = key
         if key not in OPTIONS:
             raise BuildError(f"“{f.text}” is not an option.", line, span,
-                             _suggest(key, list(OPTIONS)) or
+                             suggest(key, list(OPTIONS)) or
                              f"Options are {', '.join(OPTIONS)}.")  # fmt: skip
         if key in opts:
             raise BuildError(f"{key} is given twice.", line, span)
@@ -420,17 +365,17 @@ def _read(text: str) -> _Parsed:
         )
     elif "stagger" in opts:
         raise BuildError("A stagger goes with legs.", line, where("stagger"))
-    color = _color(_unquote(opts["color"]), line, where("color")) if "color" in opts else ""
+    color = _color(unquote(opts["color"]), line, where("color")) if "color" in opts else ""
     try:
         asm = Assembly(
             name="", type=cable_type, profile=profile, a=ea.end, b=eb.end, b_mixed=mixed,
             length=_number(lm.group(1)), length_unit=lm.group(2).lower(), polarity=polarity,
-            legs=legs, label=_unquote(opts.get("label", "")), color=color,
-            cable=_unquote(opts.get("cable", "")),
+            legs=legs, label=unquote(opts.get("label", "")), color=color,
+            cable=unquote(opts.get("cable", "")),
         )  # fmt: skip
     except ValueError as e:
         raise BuildError(str(e), line) from None
-    name = _unquote(opts.get("name", "")) or _name(asm)
+    name = unquote(opts.get("name", "")) or _name(asm)
     asm = replace(asm, name=name, part_number=part_number(asm))
     spans = {
         "A": (ea.word.start, ea.word.end),
@@ -561,7 +506,7 @@ def resolve(ref: str) -> Assembly:
         raise BuildError(f"No assembly “{text}”: name a generic assembly by slug, a part "
                          "number (2LCU-2LCU-OS2-3M-B) or a line "
                          "(2 × LC/UPC → 2 × LC/UPC, OS2, 3 m).",
-                         hint=_suggest(text, list(assemblies()))) from None  # fmt: skip
+                         hint=suggest(text, list(assemblies()))) from None  # fmt: skip
     found = check(asm)
     if found:
         raise BuildError(f"{text}: {found[0]}")
@@ -614,7 +559,7 @@ class Cable:
         found = _media().get(type.upper())
         if found is None:
             raise BuildError(f"“{type}” is not a cable type.",
-                             hint=_suggest(type, ["OS2", "OM4", "OM5", "Cat6A"]) or
+                             hint=suggest(type, ["OS2", "OM4", "OM5", "Cat6A"]) or
                              "Use OS2, OM4, Cat6A or a NetBox cable type.")  # fmt: skip
         self.type = found
         self.length_value: float = 0.0

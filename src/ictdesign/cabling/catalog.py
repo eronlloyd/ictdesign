@@ -356,8 +356,9 @@ def read(text: str, format: str = "toml", catalog: Catalog | None = None) -> Cat
     end, default 1), ``length``, ``length_unit`` (default m), ``polarity`` (default B for two
     fibers, else A), ``leg_length_m`` and ``stagger_m`` for a breakout; and ``name``, ``label``,
     ``color``, ``cable`` in either case. A kit row has ``name``, ``part_number``, ``items`` (part
-    numbers, assembly slugs or join slugs, in order) and ``wavelengths_nm`` (default 850 and
-    1300 nm for multimode, else 1310 and 1550 nm).
+    numbers, assembly slugs or join slugs, in order) or ``text`` (the channel as text, as
+    ``cabling.chain`` reads it), and ``wavelengths_nm`` (default 850 and 1300 nm for
+    multimode, else 1310 and 1550 nm).
 
     Rows that fail become ``problems``; the rest are kept, duplicates once."""
     head, skus, kits = _rows(text, format)
@@ -418,6 +419,11 @@ def _kit(r: dict, cat: Catalog) -> Kit:
     if not r.get("part_number"):
         raise ValueError("A kit needs a part number.")
     waves = tuple(int(w) for w in r.get("wavelengths_nm", ()))
+    if r.get("text"):
+        from .chain import parse as parse_channel  # chain reads assemblies through here
+
+        ch = replace(parse_channel(r["text"]), name=r["name"])
+        return Kit(r["name"], r["part_number"], ch, waves)
     return Kit(r["name"], r["part_number"], channel(r["items"], r["name"], cat), waves)
 
 

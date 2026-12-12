@@ -7,6 +7,8 @@ the [tutorial](../intro/tutorial01.md).
   checks and catalog builds from the command line, and in CI.
 - [Generate a cable assembly catalog](catalog.md): part numbers, spec sheets, channel
   kits and a PDF catalog from a list of SKUs.
+- [Write cabling and racks as text](text.md): assemblies, channels and racks as lines of
+  text that read back into models, with errors that say how to fix them.
 - [Lay out a data hall](floor-plan.md): the floor and its grids, spaces, a capacity study,
   rows of cabinets with their clearances checked, and a cabinet's plan, side and front views.
 - [Coordinate a data hall in height](hall-views.md): pathway tiers, lights and sprinklers,
