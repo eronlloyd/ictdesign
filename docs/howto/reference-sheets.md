@@ -157,6 +157,63 @@ The sheet's alt text is the SVG's description, ready for the `alt` of an image o
 RJ45 plug faces and a pin table. T568A wires pins 1 to 8 white/green, green, white/orange, blue,
 ```
 
+## Use the data behind a sheet
+
+Every sheet carries the data it draws, so the same facts can be looked up, linked and reused
+without the drawing. `data` holds its tables, one per kind of item (the pins, plugs, classes,
+methods or cables it shows), and each item has an id that stays the same while the item is on
+the sheet. An item's path, `<sheet>/<item>`, is the stable name to link to:
+
+```pycon
+>>> s = sheet("poe-at-a-glance")
+>>> [t.name for t in s.data]
+['classes', 'types']
+>>> s.items()[:4]
+['class-1', 'class-2', 'class-3', 'class-4']
+>>> s.item_path("class-4")
+'poe-at-a-glance/class-4'
+>>> table, row = s.item("class-4")
+>>> [(f.label, table.text(row, f)) for f in table.fields]
+[('Class', 'Class 4'), ('Allocated at the PSE', '30 W'), ('Available at the device', '25.5 W'), ('Needs four pairs', 'No')]
+```
+
+Each table's fields carry their unit in their name and say it again in `unit`, and every row
+cites its `source`. `data_csv()` writes a table as CSV, and `data_json()` writes every table
+with the sheet's credit, notice, license, sources and the standards still to be verified, as
+repeatably as the sheet itself:
+
+```pycon
+>>> print(s.data_csv("classes").decode().splitlines()[0])
+id,name,pse_w,pd_w,four_pair,source
+>>> import json
+>>> doc = json.loads(s.data_json(version="0.5.0", year="2026"))
+>>> doc["rights"], doc["verify"]
+('© 2026 ictdesign.dev · CC BY 4.0', ['IEEE 802.3 Clauses 33 and 145 (#82)'])
+>>> doc["tables"][0]["items"][3]["path"]
+'poe-at-a-glance/class-4'
+```
+
+`item_sheet()` makes a one-page data sheet for one item, for print or a PDF: every value it
+has with its unit, its source and what is still to be verified, with its path in the footer:
+
+```pycon
+>>> d = s.item_sheet("type-3").page("letter")
+```
+
+<!-- output: d as poe-at-a-glance-type-3-letter.svg -->
+![A Letter data sheet titled Type 3, with a table of its standard, IEEE 802.3bt, its voltages, pairs, highest class, the most it allocates at a port, 60 W, its current per pair set and loop resistance, over its source and the standards still to be verified](images/poe-at-a-glance-type-3-letter.svg)
+
+The data of every sheet in the library is here to download, written by
+`scripts/refsheet_data.py`:
+
+| Sheet | Data |
+| --- | --- |
+| RJ45 pinouts | [JSON](data/rj45-pinouts.json) · [pins CSV](data/rj45-pinouts-pins.csv) |
+| Connector field guide | [JSON](data/connector-field-guide.json) · [plugs CSV](data/connector-field-guide-plugs.csv) |
+| PoE at a glance | [JSON](data/poe-at-a-glance.json) · [classes CSV](data/poe-at-a-glance-classes.csv) · [types CSV](data/poe-at-a-glance-types.csv) |
+| MPO polarity | [JSON](data/mpo-polarity.json) · [methods CSV](data/mpo-polarity-methods.csv) |
+| Optical cable sizes | [JSON](data/fiber-cables.json) · [cables CSV](data/fiber-cables-cables.csv) |
+
 ## Make a sheet of your own
 
 A `ReferenceSheet` takes a title, the drawing it explains, alt text and at least one source;
@@ -191,9 +248,11 @@ with the library and take every value on it from a model, so the sheet stays rig
 <!-- output: d as poe-classes-square.svg -->
 ![A square sheet titled PoE classes: power at the device, with a bar chart of the power at the device for classes 0 to 8](images/poe-classes-square.svg)
 
-To add a sheet to the library, put its function in a module of `refsheets`, list it in
-`SHEETS`, and pin it in `tests/test_refsheets.py`, which checks each sheet's text sizes, its
-SVG digest on every format, a golden image, and its values against the model it draws.
+To add a sheet to the library, put its function in a module of `refsheets`, give it the
+`data` it draws (a `DataTable` per kind of item, from the same model calls as the drawing),
+list it in `SHEETS`, run `scripts/refsheet_data.py`, and pin it in `tests/test_refsheets.py`,
+which checks each sheet's text sizes, its SVG digest on every format, a golden image, its
+values against the model it draws, and its data.
 
 ## License
 

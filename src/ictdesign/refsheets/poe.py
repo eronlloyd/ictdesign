@@ -6,6 +6,7 @@ from ..draw import Drawing
 from ..draw.chart import Axis, BarChart, Series
 from ..draw.sheets import Column, Table
 from ..power.poe import allocated_w
+from .data import DataTable, Field, Row
 from .layout import ReferenceSheet
 
 CLASSES = range(1, 9)  # Class 0 is an alias of Class 3 at Type 1 power
@@ -28,6 +29,48 @@ def type_rows() -> list[tuple[str, ...]]:
         out.append((t.name, t.standard, f"{t.min_v:g}–{t.max_v:g} V", f"{t.pairs}",
                     f"1–{t.max_class}", _w(top), f"{t.max_current_a:g} A"))  # fmt: skip
     return out
+
+
+def class_table() -> DataTable:
+    """A row for each power class on the sheet: what a Type 3 or 4 PSE allocates for it,
+    what the device may draw, and whether it needs four pairs.
+
+    >>> class_table().rows[3]["pse_w"], class_table().rows[3]["pd_w"]
+    (30.0, 25.5)
+    """
+    rows: tuple[Row, ...] = tuple(
+                 {"id": f"class-{c.number}", "name": f"Class {c.number}", "pse_w": c.pse_w,
+                  "pd_w": c.pd_w, "four_pair": c.four_pair, "source": c.source}
+                 for c in (power_class(n) for n in CLASSES))  # fmt: skip
+    return DataTable("classes", "PoE power classes", "name",
+                     (Field("name", "Class"), Field("pse_w", "Allocated at the PSE", "W"),
+                      Field("pd_w", "Available at the device", "W"),
+                      Field("four_pair", "Needs four pairs")), rows)  # fmt: skip
+
+
+def type_table() -> DataTable:
+    """A row for each PSE type, the values of ``type_rows`` as numbers.
+
+    >>> type_table().rows[0]["port_max_w"]
+    15.4
+    """
+    rows: list[Row] = []
+    for n in TYPES:
+        t = pse_type(n)
+        rows.append({"id": f"type-{n}", "name": t.name, "standard": t.standard,
+                     "min_v": t.min_v, "max_v": t.max_v, "pairs": t.pairs,
+                     "max_class": t.max_class,
+                     "port_max_w": round(allocated_w(t.max_class, t), 1),
+                     "max_current_a": t.max_current_a, "channel_ohm": t.channel_ohm,
+                     "source": t.source})  # fmt: skip
+    return DataTable("types", "PSE types", "name",
+                     (Field("name", "Type"), Field("standard", "Standard"),
+                      Field("min_v", "Lowest voltage", "V"), Field("max_v", "Highest voltage", "V"),
+                      Field("pairs", "Pairs powered"), Field("max_class", "Highest class"),
+                      Field("port_max_w", "Most allocated at a port", "W"),
+                      Field("max_current_a", "Current per pair set", "A"),
+                      Field("channel_ohm", "Worst-case pair set loop resistance", "Ω")),
+                     tuple(rows))  # fmt: skip
 
 
 def poe_drawing() -> Drawing:
@@ -108,4 +151,5 @@ def poe_at_a_glance() -> ReferenceSheet:
         sources=tuple(dict.fromkeys([*(t.source for t in types), *(c.source for c in classes)])),
         verify=("IEEE 802.3 Clauses 33 and 145 (#82)",),
         formats=("wide", "letter", "a4"),
+        data=(class_table(), type_table()),
     )

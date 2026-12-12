@@ -25,6 +25,9 @@ from ictdesign.parts.plugs import TONE_LABELS, plugs
 from ictdesign.refsheets import (
     FORMATS,
     SHEETS,
+    DataSheetError,
+    DataTable,
+    Field,
     ReferenceSheet,
     ReferenceSheetError,
     connectors,
@@ -38,6 +41,7 @@ from ictdesign.refsheets.connectors import facts
 
 # The package re-exports the fiber_cables() function under the module's own name.
 fiber_cables = importlib.import_module("ictdesign.refsheets.fiber_cables")
+data_module = importlib.import_module("ictdesign.refsheets.data")
 
 HERE = Path(__file__).parent / "visual" / "refsheets"
 DIGESTS = HERE / "digests.json"
@@ -205,7 +209,8 @@ def test_every_sheet_looks_as_it_did(slug, tmp_path):
 
 def test_every_pinned_sheet_still_exists():
     pinned = json.loads(DIGESTS.read_text())
-    assert set(pinned) == set(SHEETS)
+    items = {f"{slug}/{sheet(slug).items()[0]}" for slug in SHEETS}
+    assert set(pinned) == set(SHEETS) | items
     assert {p.stem for p in HERE.glob("*.png")} == set(SHEETS)
 
 
@@ -241,7 +246,8 @@ def test_connector_field_guide_shows_each_plug_and_its_cited_facts():
 
 
 @pytest.mark.parametrize(
-    "module", [refsheets_package, layout, rj45, connectors, poe, polarity, fiber_cables]
+    "module",
+    [refsheets_package, layout, data_module, rj45, connectors, poe, polarity, fiber_cables],
 )
 def test_module_doctests(module):
     assert doctest.testmod(module).failed == 0
@@ -287,3 +293,139 @@ def test_fiber_cables_sheet_shows_every_cable_as_its_data_sheet_gives_it():
         assert f"{c.od_mm:g} mm, {c.fibers_per_mm2:.1f} fibers per square millimeter" in s.alt
     assert "6912 fibers, 29.8 mm" in texts and "9.9 fibers/mm²" in texts
     assert s.lede.startswith("Rollable ribbon packs up to 8 times")
+
+
+# --- the data behind each sheet --------------------------------------------------------------
+
+DATA = Path(__file__).parent.parent / "docs" / "howto" / "data"
+
+
+def _table(rows=({"id": "a", "name": "A", "w": 1.5, "source": "Test"},), **kw) -> DataTable:
+    fields = (Field("name", "Name"), Field("w", "Power", "W"))
+    args = {"name": "things", "title": "Things", "name_field": "name", "fields": fields,
+            "rows": rows} | kw  # fmt: skip
+    return DataTable(**args)
+
+
+def test_a_data_table_needs_ids_sources_and_known_fields():
+    with pytest.raises(DataSheetError, match="not an item id"):
+        _table(rows=({"id": "Not An Id", "source": "Test"},))
+    with pytest.raises(DataSheetError, match="no source"):
+        _table(rows=({"id": "a"},))
+    with pytest.raises(DataSheetError, match="no field color"):
+        _table(rows=({"id": "a", "color": "blue", "source": "Test"},))
+    with pytest.raises(DataSheetError, match="repeats an item id"):
+        _table(rows=({"id": "a", "source": "Test"}, {"id": "a", "source": "Test"}))
+    with pytest.raises(DataSheetError, match="no field 'title'"):
+        _table(name_field="title")
+    with pytest.raises(DataSheetError, match="across its tables"):
+        _sheet(data=(_table(), _table(name="others")))
+
+
+def test_a_data_table_writes_values_as_a_reader_and_as_csv_see_them():
+    t = _table(rows=({"id": "a", "name": "A", "w": 1.5, "source": "Test, 2026"},
+                     {"id": "b", "name": "B", "source": "Test"}))  # fmt: skip
+    assert [t.text(t.rows[0], f) for f in t.fields] == ["A", "1.5 W"]
+    assert t.text(t.rows[1], t.fields[1]) == ""
+    assert t.csv() == b'id,name,w,source\na,A,1.5,"Test, 2026"\nb,B,,Test\n'
+    flag = DataTable("f", "F", "name", (Field("name", "N"), Field("on", "On")),
+                     ({"id": "x", "name": "X", "on": True, "source": "T"},))  # fmt: skip
+    assert flag.csv().splitlines()[1] == b"x,X,true,T"
+    assert flag.text(flag.rows[0], flag.fields[1]) == "Yes"
+
+
+def test_items_are_found_by_id_and_have_a_path():
+    s = _sheet(data=(_table(),))
+    assert s.items() == ["a"] and s.item_path("a") == "demo/a"
+    assert s.table().name == "things" and s.data_csv() == s.table("things").csv()
+    with pytest.raises(DataSheetError, match="no item 'z'; use one of a"):
+        s.item("z")
+    with pytest.raises(DataSheetError, match="no table 'nope'"):
+        s.table("nope")
+
+
+@pytest.mark.parametrize("slug", list(SHEETS))
+def test_every_sheet_carries_its_data(slug):
+    s = sheet(slug)
+    ids = s.items()
+    assert s.data and ids and len(ids) == len(set(ids))
+    for t in s.data:
+        assert len({f.name for f in t.fields}) == len(t.fields)
+        assert all(r["source"] for r in t.rows)
+        assert len(t.csv().decode().splitlines()) == len(t.rows) + 1
+    raw = s.data_json(version=VERSION, year=YEAR)
+    assert raw == sheet(slug).data_json(version=VERSION, year=YEAR)
+    doc = json.loads(raw)
+    assert doc["sheet"] == slug and doc["rights"] == f"© {YEAR} ictdesign.dev · CC BY 4.0"
+    assert doc["creator"] == f"Drawn with ictdesign.dev {VERSION}"
+    assert doc["verify"] == list(s.verify) and doc["sources"] == list(s.sources)
+    paths = [i["path"] for t in doc["tables"] for i in t["items"]]
+    assert paths == [s.item_path(i) for i in ids] == [f"{slug}/{i}" for i in ids]
+
+
+@pytest.mark.parametrize("slug", list(SHEETS))
+def test_every_item_has_a_data_sheet_that_reads_on_paper(slug):
+    s = sheet(slug)
+    for i in s.items():
+        item = s.item_sheet(i)
+        _t, row = s.item(i)
+        assert item.slug == f"{slug}/{i}" and item.kind == "Data sheet"
+        assert item.sources == (row["source"],) and item.verify == s.verify
+        assert item.data[0].rows == (row,)
+        texts = _texts(item.page("letter"))
+        assert f"Data sheet: {slug}/{i}" in texts
+        for f in item.formats:
+            assert item.check(f) == [], (i, f)
+
+
+@pytest.mark.parametrize("slug", list(SHEETS))
+def test_each_sheets_first_item_sheet_is_pinned_by_its_digest(slug):
+    s = sheet(slug)
+    item = s.item_sheet(s.items()[0])
+    got = {f: item.digest(f, version=VERSION, year=YEAR) for f in item.formats}
+    pinned = json.loads(DIGESTS.read_text()) if DIGESTS.exists() else {}
+    if UPDATE:
+        pinned[item.slug] = got
+        DIGESTS.write_text(json.dumps(dict(sorted(pinned.items())), indent=2) + "\n")
+        pytest.skip(f"Pinned {item.slug}.")
+    assert pinned.get(item.slug) == got, f"{item.slug} changed; regenerate and review it."
+
+
+def test_the_docs_data_files_are_the_library_s():
+    want: set[str] = set()
+    for slug in SHEETS:
+        s = sheet(slug)
+        path = DATA / f"{slug}.json"
+        doc = json.loads(path.read_text())
+        assert path.read_bytes() == s.data_json(version=doc["version"], year=doc["year"]), (
+            f"{path.name} is stale: run scripts/refsheet_data.py"
+        )
+        want.add(path.name)
+        for t in s.data:
+            csv_path = DATA / f"{slug}-{t.name}.csv"
+            assert csv_path.read_bytes() == t.csv(), f"{csv_path.name} is stale"
+            want.add(csv_path.name)
+    assert {p.name for p in DATA.iterdir()} == want
+
+
+def test_sheet_data_is_the_model_s():
+    from ictdesign.cabling.constructions import cable
+    from ictdesign.copper.poe import power_class, pse_type
+
+    poe = sheet("poe-at-a-glance")
+    for row in poe.table("classes").rows:
+        c = power_class(int(str(row["id"]).removeprefix("class-")))
+        assert (row["pse_w"], row["pd_w"], row["four_pair"]) == (c.pse_w, c.pd_w, c.four_pair)
+    assert poe.item("type-1")[1]["port_max_w"] == 15.4
+    assert poe.item("type-4")[1]["max_class"] == pse_type(4).max_class == 8
+    for row in sheet("fiber-cables").table().rows:
+        c = cable(str(row["id"]))
+        assert row["od_mm"] == c.od_mm and row["fibers"] == c.fibers and row["name"] == c.label
+    for row in sheet("connector-field-guide").table().rows:
+        p = plugs()[str(row["id"])]
+        assert row["name"] == p.name and row["source"] == p.source
+    assert sheet("connector-field-guide").item("f")[1]["conductor_mm"] == 1.0
+    pins = sheet("rj45-pinouts").table().rows
+    assert [r["t568b_wire"] for r in pins] == [p.label for p in pinout("T568B")]
+    assert [r["id"] for r in pins if r["poe_alternative_b"]] == ["pin-4", "pin-5", "pin-7", "pin-8"]
+    assert sheet("mpo-polarity").item("method-a")[1]["problems"] == "None"

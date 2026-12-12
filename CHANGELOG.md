@@ -24,9 +24,17 @@ between, including new data and functions that keep the API compatible.
   housing colors (`parts.plugs.TONE_LABELS`); `poe-at-a-glance` charts each class's power at
   the PSE and at the device beside a table of the PSE types; `mpo-polarity` traces every fiber
   of methods A, B and C through its parts; `fiber-cables` compares the sizes of loose tube,
-  flat ribbon and rollable ribbon cables by fiber count, with four drawn end on at one scale. Each sheet is pinned in `tests/test_refsheets.py` by its SVG digest on
-  every format, a golden image and its values against the model. A new guide, *Make a
-  reference sheet*, covers them.
+  flat ribbon and rollable ribbon cables by fiber count, with four drawn end on at one scale.
+  Each sheet is pinned in `tests/test_refsheets.py` by its SVG digest on every format, a
+  golden image and its values against the model. A new guide, *Make a reference sheet*,
+  covers them.
+- Data sheets for reference sheets (#328): every sheet carries the data it draws as
+  `refsheets.data.DataTable`s, one per kind of item (pins, plugs, power classes and PSE types,
+  polarity methods, cables), each item with a stable id and path (`poe-at-a-glance/class-4`),
+  its values with units and its source. `ReferenceSheet.data_json` and `data_csv` write it,
+  with the sheet's credit, notice, license and what is still to be verified, and
+  `item_sheet` draws a one-page data sheet for one item, for print and PDF.
+  `scripts/refsheet_data.py` publishes every sheet's JSON and CSV in the docs.
 - Optical cables by construction (#328): `cabling.constructions` reads
   `data/fiber_constructions.toml`, twenty loose tube, flat ribbon and rollable ribbon cables
   from 72 to 6912 fibers from Corning, AFL and Prysmian data sheets, each with its outside

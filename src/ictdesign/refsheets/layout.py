@@ -23,6 +23,7 @@ True
 """
 
 import hashlib
+import json
 from dataclasses import dataclass, field
 
 from .. import __release_date__, __version__
@@ -30,6 +31,7 @@ from ..draw import INK, MUTED, PAPER, Drawing, Line, Rect, Style, Text, scale, t
 from ..draw.drawing import Layer
 from ..draw.sheets import fold
 from ..errors import ICTDesignError
+from .data import DataSheetError, DataTable, Row
 
 CREDIT = "ictdesign.dev"  # how the library is credited wherever a sheet goes
 LICENSE = "CC BY 4.0"  # generated sheet content; the code is Apache-2.0 (LICENSE-sheets.md)
@@ -154,6 +156,11 @@ class ReferenceSheet:
         ictdesign.dev · CC BY 4.0.
     license_url
         The license's URL, written in the SVG's and PDF's metadata.
+    data
+        The items the sheet shows, as ``DataTable``\\ s (``refsheets.data``): written by
+        ``data_json`` and ``data_csv``, and drawn one item a page by ``item_sheet``.
+    kind
+        What the footer calls the sheet: a reference sheet, or an item's data sheet.
     """
 
     slug: str
@@ -168,6 +175,8 @@ class ReferenceSheet:
     notice: str = ""
     license_url: str = LICENSE_URL
     styles: dict[str, Style] = field(default_factory=dict, compare=False)
+    data: tuple[DataTable, ...] = ()
+    kind: str = "Reference sheet"
 
     def __post_init__(self):
         if not self.alt.strip():
@@ -176,6 +185,9 @@ class ReferenceSheet:
             raise ReferenceSheetError(f"Sheet {self.slug!r} needs at least one source.")
         for f in self.formats:
             format_of(f)
+        ids = [i for t in self.data for i in t.ids()]
+        if len(set(ids)) != len(ids):
+            raise DataSheetError(f"Sheet {self.slug!r} repeats an item id across its tables.")
 
     def notice_text(self, year: str = YEAR) -> str:
         """The sheet's notice: its own, or the default for ``year``."""
@@ -224,7 +236,7 @@ class ReferenceSheet:
                    layer="frame"))  # fmt: skip
         d.add(Text(m, foot, f"{credit(version)}  ·  {self.notice_text(year)}", 3.2 * u,
                    color=MUTED, anchor="start", valign="bottom", layer="frame"))  # fmt: skip
-        d.add(Text(w - m, foot, f"Reference sheet: {self.slug}", 3.2 * u, color=MUTED,
+        d.add(Text(w - m, foot, f"{self.kind}: {self.slug}", 3.2 * u, color=MUTED,
                    anchor="end", valign="bottom", layer="frame"))  # fmt: skip
         y = foot - 9 * u
         blocks: list[tuple[str, str, float]] = []  # text, color, size, from the bottom up
@@ -312,3 +324,74 @@ class ReferenceSheet:
         a sheet's exact output (give a fixed ``version`` and ``year`` so a release doesn't
         change it)."""
         return hashlib.sha256(self.svg(fmt, version=version, year=year)).hexdigest()
+
+    # --- the data behind the sheet -----------------------------------------------------------
+
+    def items(self) -> list[str]:
+        """The ids of every item in the sheet's data, table by table."""
+        return [i for t in self.data for i in t.ids()]
+
+    def item(self, item_id: str) -> tuple[DataTable, Row]:
+        """The table an item is in, and its row."""
+        for t in self.data:
+            for row in t.rows:
+                if row["id"] == item_id:
+                    return t, row
+        raise DataSheetError(f"Sheet {self.slug!r} has no item {item_id!r}; use one of "
+                             f"{', '.join(self.items())}.")  # fmt: skip
+
+    def item_path(self, item_id: str) -> str:
+        """An item's stable path, ``<sheet>/<item>``, to link to it."""
+        self.item(item_id)
+        return f"{self.slug}/{item_id}"
+
+    def table(self, name: str = "") -> DataTable:
+        """One of the sheet's tables by name, or its first."""
+        for t in self.data:
+            if not name or t.name == name:
+                return t
+        raise DataSheetError(f"Sheet {self.slug!r} has no table {name or 'at all'!r}.")
+
+    def data_json(self, *, version: str = __version__, year: str = YEAR) -> bytes:
+        """The sheet's data as JSON: what the sheet is, who drew it with which version, its
+        notice and license, what is still to be verified, and every table with its fields
+        (name, label, unit) and items (id, path, values, source). Keys keep their order and
+        nothing depends on the clock, so the same data gives the same bytes."""
+        doc = {"sheet": self.slug, "title": self.title, "version": version, "year": year,
+               "creator": credit(version), "rights": self.notice_text(year),
+               "license": self.license_url, "sources": list(self.sources),
+               "verify": list(self.verify),
+               "tables": [t.as_dict(self.slug) for t in self.data]}  # fmt: skip
+        return (json.dumps(doc, indent=2, ensure_ascii=False) + "\n").encode()
+
+    def data_csv(self, table: str = "") -> bytes:
+        """One of the sheet's tables as CSV (its first when not named); the notice is in the
+        JSON and the sheet."""
+        return self.table(table).csv()
+
+    def item_sheet(self, item_id: str) -> ReferenceSheet:
+        """A one-page data sheet for one item: every field it has with its unit, its source,
+        and what is still to be verified, footed with its path for print and PDF."""
+        from ..draw.sheets import Column, Table
+
+        t, row = self.item(item_id)
+        name = t.text(row, next(f for f in t.fields if f.name == t.name_field))
+        rows: list[tuple[str, ...]] = [(f.label, t.text(row, f)) for f in t.fields
+                if f.name != t.name_field and row.get(f.name) is not None]  # fmt: skip
+        table = Table(t.title, [Column("Field", 70), Column("Value", 130)], rows, size=4.0)
+        body = Drawing(view=(0, 0, table.width, table.height()), units="mm", stroke=0.25,
+                       font=4.0, title=name).add(*table.draw(0, 0))  # fmt: skip
+        return ReferenceSheet(
+            slug=f"{self.slug}/{item_id}",
+            title=name,
+            lede=f"{t.title} on the reference sheet “{self.title}” ({self.slug}).",
+            body=body,
+            alt=f"Data sheet for {name}: " + "; ".join(f"{k}: {v}" for k, v in rows) + ".",
+            sources=(str(row["source"]),),
+            verify=self.verify,
+            formats=("letter", "a4"),
+            notice=self.notice,
+            license_url=self.license_url,
+            data=(DataTable(t.name, t.title, t.name_field, t.fields, (row,)),),
+            kind="Data sheet",
+        )

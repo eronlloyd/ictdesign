@@ -12,6 +12,7 @@ from ..parts.plugs import (
     plug_side,
     plugs,
 )
+from .data import DataTable, Field
 from .layout import ReferenceSheet
 
 FACE_SCALE = 3.5  # every face at this scale, so their sizes compare
@@ -49,6 +50,60 @@ def facts(p: Plug) -> list[str]:
     else:
         out = [f"{p.thread_mm:g} mm thread", f"{p.ferrule_mm:g} mm center conductor"]
     return [*out, LATCHES.get(p.latch, p.latch.capitalize())]
+
+
+FERRULES = {
+    "round": "Round ferrule",
+    "mt": "MT ferrule",
+    "contacts": "Contacts",
+    "pin": "Center pin",
+}  # what the ``ferrule`` field of data/plugs.toml names
+PLUG_FIELDS = (
+    Field("name", "Plug"),
+    Field("ferrule", "Ferrule or contacts"),
+    Field("ferrules", "Ferrules"),
+    Field("ferrule_mm", "Ferrule diameter", "mm"),
+    Field("ferrule_pitch_mm", "Ferrule pitch", "mm"),
+    Field("ferrule_w_mm", "Ferrule width", "mm"),
+    Field("ferrule_h_mm", "Ferrule height", "mm"),
+    Field("fiber_pitch_mm", "Fiber pitch", "mm"),
+    Field("row_pitch_mm", "Row pitch", "mm"),
+    Field("guide_pitch_mm", "Guide pin pitch", "mm"),
+    Field("pin_mm", "Guide pin diameter", "mm"),
+    Field("contacts", "Contacts"),
+    Field("contact_pitch_mm", "Contact pitch", "mm"),
+    Field("thread_mm", "Thread", "mm"),
+    Field("conductor_mm", "Center conductor", "mm"),
+    Field("latch", "Latch"),
+)  # the cited facts of a plug; body proportions are drawn, not sourced, so they are left out
+
+
+def plug_table() -> DataTable:
+    """A row for each plug with the facts its data row cites (a fact it doesn't have is
+    left out) and how it latches.
+
+    >>> row = plug_table().rows[3]
+    >>> row["name"], row["ferrule_w_mm"], row["fiber_pitch_mm"]
+    ('MPO', 6.4, 0.25)
+    """
+    rows = []
+    for p in plugs().values():
+        row: dict = {
+            "id": p.slug,
+            "name": p.name,
+            "ferrule": FERRULES.get(p.ferrule, p.ferrule),
+            "latch": LATCHES.get(p.latch, p.latch.capitalize()),
+            "source": p.source,
+        }
+        for f in PLUG_FIELDS:
+            if f.name not in row:
+                row[f.name] = getattr(p, f.name, 0) or None
+        if p.ferrule == "pin":  # data/plugs.toml gives a center conductor as its ferrule_mm
+            row["conductor_mm"], row["ferrule_mm"] = row["ferrule_mm"], None
+        if p.ferrule != "round":
+            row["ferrules"] = None
+        rows.append(row)
+    return DataTable("plugs", "Plugs", "name", PLUG_FIELDS, tuple(rows))
 
 
 def _cell(p: Plug, x: float, y: float) -> list:
@@ -137,4 +192,5 @@ def connector_field_guide() -> ReferenceSheet:
             "ANSI/TIA-568.3-E colors (#77)",
         ),  # fmt: skip
         formats=("wide", "letter", "a4"),
+        data=(plug_table(),),
     )

@@ -4,24 +4,44 @@
     "letter": "ae57c1caa5e1f975ddfca905f9adfca4425c6d43d547e93698d83e5a28d6c200",
     "a4": "3078d929882f0963248ede69940d3d848f0d0ab41169dc06caf545bad3d64502"
   },
+  "connector-field-guide/lc": {
+    "letter": "f2cc345eac6900e5a088cd318f75da5839ca6125f5ee9b33809bf08dc05b9e7b",
+    "a4": "1f16f1f29e701a3ed2e05d3c8beb9d3fdc1644ad3017ad2b4b89adf3cbfd7675"
+  },
   "fiber-cables": {
     "wide": "6806fd4e165af351c4fd886105e21470165747ac6a4b05fff42932ec8adaa74b",
     "letter": "f65b259096adc06859b7e1b963c39bf61a98887dd57a9f123113ee66d646c3d7",
     "a4": "d6f75cded45e6b9d34f8cb693e05f59f42e90292dda3e285cb70b39022c51d95"
+  },
+  "fiber-cables/corning-altos-72": {
+    "letter": "552ca3e412579d76b8cd030c7db82099eb8d6bc6f88a7491306e7478247dc616",
+    "a4": "1888b9e4ec150d36bd20f754adb68fa69c4a2b333976e2f1511898bfe33a08ed"
   },
   "mpo-polarity": {
     "portrait": "6e56667e5c0b57fb899d48f851ba9921d1ba002f8e4530ff5da706375b760475",
     "letter": "6955d4f5334172f2d0a862b449c0c28d5d99c85ceed906fd98e57db4e3d8bab3",
     "a4": "2125170c007730836ed8fe06f3fce24d07ab24ffaa816648eead19596289a5ec"
   },
+  "mpo-polarity/method-a": {
+    "letter": "b7d1c083bfee6a71d3a5bb929169b4d734333cfe2a8c2526b223b68912e0bf37",
+    "a4": "e68a82ec3fe568c336f2e0f5d576fea53e40a9d674a15ceeab657ddcd7282a1a"
+  },
   "poe-at-a-glance": {
     "wide": "da6d793e6a1d46ca6f45c77cb8e7c8389defcaca778e7a3cff57990e41f1b9ea",
     "letter": "a63becb4bb2882c43f66069c08732f9a93adee02e8ea8f39a9bf5329252df0df",
     "a4": "361a58708b7cf9ccda7bd5928b15640da4bb95fca5b03a7d88d25102ad20692d"
   },
+  "poe-at-a-glance/class-1": {
+    "letter": "5c43fe678346e0778e72814eb99d540c47df7c77739883d6a641a9d225109a88",
+    "a4": "093858ef421f06b16e433ccc118e58e0ba12b79d7ac036e031ae3b62ced43d72"
+  },
   "rj45-pinouts": {
     "wide": "8f1ad7416024af5b00e5c5982071d33d714826e8b01914480d6ba462e62a8fdc",
     "letter": "cd8692bc57aff3f52745fad8b23425f0236fabaa52987d99b7853f03bd9f582b",
     "a4": "84c6d06ef54d8dccc4dd6f423b56b9ca38b16debde0c6dfca05a403e1cff2464"
+  },
+  "rj45-pinouts/pin-1": {
+    "letter": "d50a7a1da27f08ffb00a607a7142554b6c1134f6354254cbd87f2756386b5496",
+    "a4": "dbeb6c6f4acf0c0e7db6a7e70d3079362100d84dcc68ddda27004b0de7cfea52"
   }
 }

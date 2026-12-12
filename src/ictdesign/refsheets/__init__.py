@@ -16,6 +16,7 @@ on a social image size or a paper size from ``FORMATS``.
 from collections.abc import Callable
 
 from .connectors import connector_field_guide
+from .data import DataSheetError, DataTable, Field
 from .fiber_cables import fiber_cables
 from .layout import (
     CREDIT,
@@ -55,6 +56,7 @@ def sheet(slug: str) -> ReferenceSheet:
 __all__ = [
     "CREDIT", "LICENSE", "LICENSE_URL", "YEAR", "credit", "notice",
     "FORMATS", "Format", "Problem", "ReferenceSheet", "ReferenceSheetError", "format_of",
+    "DataTable", "Field", "DataSheetError",
     "SHEETS", "sheet", "connector_field_guide", "poe_at_a_glance", "mpo_polarity", "fiber_cables",
     "rj45_pinouts",
 ]  # fmt: skip

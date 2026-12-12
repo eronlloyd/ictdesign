@@ -1,15 +1,49 @@
 """Reference sheet: RJ45 pinouts, T568A and T568B, and the pins each application uses."""
 
 from ..copper.pinouts import pinout, pinout_drawing, sources
+from .data import DataTable, Field
 from .layout import ReferenceSheet
 
 WIRING = ("T568A", "T568B")
 SIGNALS = ("100base-tx", "1000base-t")
 POE = ("alternative-a", "alternative-b", "4-pair")
+POE_NAMES = {"alternative-a": "PoE Alternative A", "alternative-b": "PoE Alternative B",
+             "4-pair": "4-pair PoE"}  # fmt: skip
 
 
 def _pins(pins) -> str:
     return ", ".join(str(p.pin) for p in pins)
+
+
+def pin_table() -> DataTable:
+    """A row for each pin: its wire and pair in T568A and T568B, the signal each Ethernet
+    application puts on it, and its DC polarity under each PoE alternative.
+
+    >>> t = pin_table()
+    >>> [t.text(t.rows[0], f) for f in t.fields[:5]]
+    ['Pin 1', 'White/green', '3', 'White/orange', '2']
+    """
+    wiring = {w: pinout(w) for w in WIRING}
+    signals = {s: pinout("T568B", signal=s) for s in SIGNALS}
+    powered = {a: pinout("T568B", poe=a) for a in POE}
+    source = "; ".join(sources(WIRING, SIGNALS, POE))
+    fields = [Field("name", "Pin")]
+    for w in WIRING:
+        fields += [Field(f"{w.lower()}_wire", f"{w} wire"), Field(f"{w.lower()}_pair", f"{w} pair")]
+    fields += [Field(f"signal_{s.replace('-', '_')}", f"{s.upper()} signal") for s in SIGNALS]
+    fields += [Field(f"poe_{a.replace('-', '_')}", f"{POE_NAMES[a]}, DC polarity") for a in POE]
+    rows = []
+    for k in range(8):
+        row: dict = {"id": f"pin-{k + 1}", "name": f"Pin {k + 1}"}
+        for w, pins in wiring.items():
+            row[f"{w.lower()}_wire"] = pins[k].label
+            row[f"{w.lower()}_pair"] = pins[k].pair
+        for s, pins in signals.items():
+            row[f"signal_{s.replace('-', '_')}"] = pins[k].signal or None
+        for a, pins in powered.items():
+            row[f"poe_{a.replace('-', '_')}"] = pins[k].dc or None
+        rows.append(row | {"source": source})
+    return DataTable("pins", "RJ45 pins", "name", tuple(fields), tuple(rows))
 
 
 def rj45_pinouts() -> ReferenceSheet:
@@ -57,4 +91,5 @@ def rj45_pinouts() -> ReferenceSheet:
         sources=sources(WIRING, SIGNALS, POE),
         verify=("ANSI/TIA-568.2-D (#136)", "IEEE 802.3 clauses 14, 25, 33, 40 and 145 (#82)"),
         formats=("wide", "letter", "a4"),
+        data=(pin_table(),),
     )

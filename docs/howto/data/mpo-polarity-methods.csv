@@ -1,0 +1,4 @@
+id,name,trunk,adapters,transitions,near_cord,far_cord,ports,problems,source
+method-a,Method A,Type-A,KU-KD,Type-A,A-to-B,A-to-A,"1 → 1, 2 → 2, 3 → 3, 4 → 4, 5 → 5, 6 → 6",None,"ictdesign cabling.polarity: methods built from the parts ANSI/TIA-568.3-E names for each, each traced end to end"
+method-b,Method B,Type-B,KU-KU,Type-A,A-to-B,A-to-B,"1 → 6, 2 → 5, 3 → 4, 4 → 3, 5 → 2, 6 → 1",None,"ictdesign cabling.polarity: methods built from the parts ANSI/TIA-568.3-E names for each, each traced end to end"
+method-c,Method C,Type-C,KU-KD,Type-A,A-to-B,A-to-B,"1 → 1, 2 → 2, 3 → 3, 4 → 4, 5 → 5, 6 → 6",None,"ictdesign cabling.polarity: methods built from the parts ANSI/TIA-568.3-E names for each, each traced end to end"

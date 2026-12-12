@@ -6,6 +6,7 @@ from ..cabling.constructions import sources as cable_sources
 from ..cabling.splices import color_sources
 from ..draw import INK, MUTED, Drawing, Group, Rect, Text, scale, translate
 from ..draw.chart import PALETTE, Axis, BarChart, Series
+from .data import DataTable, Field
 from .layout import ReferenceSheet
 
 SHOWN = ("corning-altos-288", "corning-sst-ultraribbon-864", "corning-rocketribbon-xd-1728",
@@ -18,6 +19,47 @@ FONT_MM = 3.6
 
 def _short(c: CableConstruction) -> str:
     return f"{c.maker} {c.family.split(',')[0]}, {c.fibers}F"
+
+
+CABLE_FIELDS = (
+    Field("name", "Cable"),
+    Field("maker", "Maker"),
+    Field("family", "Family"),
+    Field("construction", "Construction"),
+    Field("fibers", "Fibers"),
+    Field("od_mm", "Outside diameter", "mm"),
+    Field("fibers_per_mm2", "Fiber density", "fibers/mm²"),
+    Field("fiber_um", "Fiber coating", "µm"),
+    Field("weight_kg_per_km", "Weight", "kg/km"),
+    Field("units", "Tubes or subunits"),
+    Field("fibers_per_unit", "Fibers per unit"),
+    Field("unit_mm", "Tube or subunit diameter", "mm"),
+    Field("ribbon_fibers", "Fibers a ribbon"),
+)
+
+
+def cable_table() -> DataTable:
+    """A row for each cable of ``data/fiber_constructions.toml``, with only the values its data
+    sheet gives, and its fiber density.
+
+    >>> row = cable_table().rows[0]
+    >>> row["id"], row["od_mm"], row["fibers_per_mm2"]
+    ('corning-altos-72', 10.5, 0.83)
+    """
+    rows = []
+    for c in cables():
+        row: dict = {
+            "id": c.slug,
+            "name": c.label,
+            "construction": CONSTRUCTIONS[c.construction],
+            "fibers_per_mm2": round(c.fibers_per_mm2, 2),
+            "source": c.source,
+        }
+        for f in CABLE_FIELDS:
+            if f.name not in row:
+                row[f.name] = getattr(c, f.name) or None
+        rows.append(row)
+    return DataTable("cables", "Optical cables", "name", CABLE_FIELDS, tuple(rows))
 
 
 def size_chart() -> BarChart:
@@ -120,4 +162,5 @@ def fiber_cables() -> ReferenceSheet:
         sources=(*cable_sources(found), *(f"Fiber colors: {s}" for s in color_sources())),
         verify=("each maker's current data sheet", "TIA-598-D colors (#81)"),
         formats=("wide", "letter", "a4"),
+        data=(cable_table(),),
     )

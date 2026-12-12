@@ -4,6 +4,7 @@ its parts, from ``cabling.polarity``."""
 from ..cabling.polarity import METHODS, Channel, method, polarity_drawing
 from ..cabling.splices import color_sources, colors
 from ..draw import INK, MUTED, Drawing, Group, Text, translate, wrap
+from .data import DataTable, Field, Row
 from .layout import ReferenceSheet
 
 SHOWN = ("A", "B", "C")
@@ -46,6 +47,37 @@ def heading(name: str) -> str:
         else f"{m.cords[0]} and {m.cords[1]} cords"
     )
     return f"Method {name}: Type-{m.trunk} trunk, {m.keying} adapters, {cords}"
+
+
+SOURCE = (
+    "ictdesign cabling.polarity: methods built from the parts ANSI/TIA-568.3-E names for "
+    "each, each traced end to end"
+)
+
+
+def method_table(names: tuple[str, ...] = SHOWN) -> DataTable:
+    """A row for each method: its parts, and which far port each near port reaches.
+
+    >>> method_table().rows[1]["ports"]
+    '1 → 6, 2 → 5, 3 → 4, 4 → 3, 5 → 2, 6 → 1'
+    """
+    rows: list[Row] = []
+    for n in names:
+        m, ch = METHODS[n], method(n)
+        problems = ch.problems()
+        rows.append({"id": f"method-{n.lower()}", "name": f"Method {n}",
+                     "trunk": f"Type-{m.trunk}", "adapters": m.keying,
+                     "transitions": f"Type-{m.transition}", "near_cord": m.cords[0],
+                     "far_cord": m.cords[1],
+                     "ports": ", ".join(f"{a} → {b}" for a, b in ch.pairs()),
+                     "problems": "; ".join(p.message for p in problems) or "None",
+                     "source": SOURCE})  # fmt: skip
+    return DataTable("methods", "MPO polarity methods", "name",
+                     (Field("name", "Method"), Field("trunk", "Trunk"),
+                      Field("adapters", "Adapters"), Field("transitions", "Transitions"),
+                      Field("near_cord", "Near-end cord"), Field("far_cord", "Far-end cord"),
+                      Field("ports", "Near port → far port"),
+                      Field("problems", "Polarity problems")), tuple(rows))  # fmt: skip
 
 
 def methods_drawing(names: tuple[str, ...] = SHOWN) -> Drawing:
@@ -98,10 +130,10 @@ def mpo_polarity() -> ReferenceSheet:
             "pinned and transitions unpinned, one polish throughout.",
         ),
         sources=(
-            "ictdesign cabling.polarity: methods built from the parts ANSI/TIA-568.3-E names "
-            "for each, each traced end to end",
+            SOURCE,
             *(f"Fiber colors: {c}" for c in color_sources()),
         ),
         verify=("ANSI/TIA-568.3-E polarity methods (#77)", "TIA-598-D colors (#81)"),
         formats=("portrait", "letter", "a4"),
+        data=(method_table(),),
     )
