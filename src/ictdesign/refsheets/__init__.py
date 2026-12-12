@@ -19,12 +19,16 @@ from .connectors import connector_field_guide
 from .layout import (
     CREDIT,
     FORMATS,
+    LICENSE,
+    LICENSE_URL,
+    YEAR,
     Format,
     Problem,
     ReferenceSheet,
     ReferenceSheetError,
     credit,
     format_of,
+    notice,
 )
 from .poe import poe_at_a_glance
 from .rj45 import rj45_pinouts
@@ -45,6 +49,7 @@ def sheet(slug: str) -> ReferenceSheet:
 
 
 __all__ = [
-    "CREDIT", "credit", "FORMATS", "Format", "Problem", "ReferenceSheet", "ReferenceSheetError",
-    "format_of", "SHEETS", "sheet", "connector_field_guide", "poe_at_a_glance", "rj45_pinouts",
+    "CREDIT", "LICENSE", "LICENSE_URL", "YEAR", "credit", "notice",
+    "FORMATS", "Format", "Problem", "ReferenceSheet", "ReferenceSheetError", "format_of",
+    "SHEETS", "sheet", "connector_field_guide", "poe_at_a_glance", "rj45_pinouts",
 ]  # fmt: skip

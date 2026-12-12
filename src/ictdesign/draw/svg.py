@@ -129,10 +129,16 @@ def _write(drawing: Drawing, css_class: str, standalone: bool, theme, id_prefix:
 
 
 def svg_file(drawing: Drawing, theme: dict[str, Style] | None = None, *,
-             animate: bool = False, metadata: str = "") -> bytes:  # fmt: skip
+             animate: bool = False, metadata: str | dict[str, str] = "") -> bytes:  # fmt: skip
     """A standalone SVG file, at full size in the drawing's units.
 
-    ``metadata`` is written as the file's ``<metadata>``, such as what drew it.
+    ``metadata`` is written as the file's ``<metadata>``: text, or Dublin Core terms in RDF
+    from a dict of ``title``, ``creator``, ``publisher``, ``date``, ``rights`` and ``source``,
+    with ``license`` (a URL) as the Creative Commons ``cc:license`` that Inkscape reads.
+
+    >>> b"<cc:license rdf:resource=" in svg_file(Drawing(), metadata={
+    ...     "rights": "CC BY 4.0", "license": "https://creativecommons.org/licenses/by/4.0/"})
+    True
 
     ``animate`` writes the parts' states with their animations (a link light blinking, a
     fault flashing) in a ``<style>`` in the file, from ``draw.states.state_css``, so the file
@@ -159,7 +165,7 @@ def svg_file(drawing: Drawing, theme: dict[str, Style] | None = None, *,
             body = _with_style(body, css)
     if metadata:
         end = body.index(">") + 1  # the root tag's end: attribute values escape ">"
-        body = f"{body[:end]}<metadata>{escape(metadata)}</metadata>{body[end:]}"
+        body = f"{body[:end]}<metadata>{_metadata(metadata)}</metadata>{body[end:]}"
     return ('<?xml version="1.0" encoding="UTF-8"?>\n' + body + "\n").encode("utf-8")
 
 
@@ -241,6 +247,24 @@ def svg_frames(frames: list[Drawing], *, frame_s: float | list[float] = 1.5,
         "</svg>",
     ]
     return ('<?xml version="1.0" encoding="UTF-8"?>\n' + "".join(out) + "\n").encode("utf-8")
+
+
+DC_TERMS = ("title", "creator", "publisher", "date", "rights", "source")
+
+
+def _metadata(metadata: str | dict[str, str]) -> str:
+    if isinstance(metadata, str):
+        return escape(metadata)
+    unknown = set(metadata) - {*DC_TERMS, "license"}
+    if unknown:
+        raise ValueError(f"No metadata term {sorted(unknown)[0]!r}; use "
+                         f"{', '.join((*DC_TERMS, 'license'))}.")  # fmt: skip
+    terms = "".join(f"<dc:{k}>{escape(metadata[k])}</dc:{k}>" for k in DC_TERMS if k in metadata)
+    if "license" in metadata:
+        terms += f"<cc:license rdf:resource={quoteattr(metadata['license'])}/>"
+    return ('<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" '
+            'xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#">'
+            f'<cc:Work rdf:about="">{terms}</cc:Work></rdf:RDF>')  # fmt: skip
 
 
 def _with_style(svg: str, css: str) -> str:

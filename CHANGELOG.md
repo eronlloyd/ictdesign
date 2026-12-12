@@ -14,8 +14,11 @@ between, including new data and functions that keep the API compatible.
   verified and a versioned footer, on `FORMATS` (square, portrait, wide, link card, Letter and
   A4, with social sizes exact in pixels); `check()` finds text too small to read on a format,
   and `svg`, `png`, `pdf` and `digest` write it the same way every time. Every sheet credits
-  the library as ictdesign.dev with its version, in the footer, the SVG's metadata and the
-  PDF's Creator. The first sheets: `rj45-pinouts` shows T568A and T568B with the pins
+  the library as ictdesign.dev with its version and carries a notice, by default `© <year>
+  ictdesign.dev · CC BY 4.0` with the release's year (a sheet's `notice` and `license_url`
+  override it), in the footer, the SVG's Dublin Core metadata and the PDF's document
+  information. `LICENSE-sheets.md` licenses the generated sheets under CC BY 4.0, separately
+  from the code. The first sheets: `rj45-pinouts` shows T568A and T568B with the pins
   10/100BASE-T, 1000BASE-T and each PoE alternative use; `connector-field-guide` draws LC,
   SC, SN, MPO, MMC, RJ45 and F at one scale with the facts their data rows cite and the
   housing colors (`parts.plugs.TONE_LABELS`); `poe-at-a-glance` charts each class's power at
@@ -27,9 +30,12 @@ between, including new data and functions that keep the API compatible.
   device); `power.poe.port` had worked it out from 802.3bt's 13 W, giving 15.47 W.
 - `copper.pinouts.pinout_drawing` takes several signals and PoE alternatives, a column each,
   and `copper.pinouts.sources` gives the sources of the rows a pinout draws.
+- `ictdesign.__release_date__`, the release's date as the changelog gives it.
 - `draw.pdf.pdf_pages(..., invariant=True)` writes a PDF without a creation date or random file
   id, so the same drawings give the same bytes, and `creator=` sets its Creator;
-  `draw.svg_file(..., metadata=)` writes the file's `<metadata>`.
+  `author`, `subject` and `keywords` fill its document information; `draw.svg_file(...,
+  metadata=)` writes the file's `<metadata>`, as text or Dublin Core terms with a Creative
+  Commons license.
 - Community and policy files: a Code of Conduct (Contributor Covenant 2.1), a security policy
   that takes reports through GitHub private vulnerability reporting, a support page, issue
   forms for bugs, reference data and features, and a pull request checklist. The NOTICE now

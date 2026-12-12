@@ -111,8 +111,21 @@ with open("rj45-pinouts.pdf", "wb") as f:
 assert s.digest("wide") == sheet("rj45-pinouts").digest("wide")
 ```
 
-Every sheet credits the library as ictdesign.dev with its version, in the footer, in the
-SVG's `<metadata>` and as the PDF's Creator.
+Every sheet credits the library as ictdesign.dev with its version, and carries a notice,
+by default © the release's year ictdesign.dev · CC BY 4.0. Both are in the footer, in the
+SVG's `<metadata>` (Dublin Core and the Creative Commons license, which Inkscape reads) and in
+the PDF's document information:
+
+```pycon
+>>> from ictdesign.refsheets import notice
+>>> notice("2026")
+'© 2026 ictdesign.dev · CC BY 4.0'
+>>> s.metadata(version="0.5.0", year="2026")["license"]
+'https://creativecommons.org/licenses/by/4.0/'
+```
+
+The year is the library release's, not the clock's, so a sheet doesn't change when the year
+does. Give your own sheet a `notice` and `license_url` for your own terms.
 
 The sheet's alt text is the SVG's description, ready for the `alt` of an image or a post:
 
@@ -158,3 +171,11 @@ with the library and take every value on it from a model, so the sheet stays rig
 To add a sheet to the library, put its function in a module of `refsheets`, list it in
 `SHEETS`, and pin it in `tests/test_refsheets.py`, which checks each sheet's text sizes, its
 SVG digest on every format, a golden image, and its values against the model it draws.
+
+## License
+
+Reference sheets that the ictdesign project generates and publishes are licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): share and adapt them, crediting
+ictdesign.dev. That covers the generated sheet content only; the library's code is under the
+Apache License 2.0. The details are in
+[`LICENSE-sheets.md`](https://github.com/eronlloyd/ictdesign/blob/main/LICENSE-sheets.md).

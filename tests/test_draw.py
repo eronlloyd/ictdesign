@@ -763,3 +763,14 @@ def test_pdf_pages_invariant_gives_the_same_bytes():
 
     d = Drawing(view=(0, 0, 50, 30)).add(Rect(5, 5, 40, 20, fill="#257de0"))
     assert pdf_pages([d], invariant=True) == pdf_pages([d], invariant=True)
+
+
+def test_svg_file_metadata_as_text_or_dublin_core():
+    from ictdesign.draw import svg_file
+
+    assert b"<metadata>a &amp; b</metadata>" in svg_file(Drawing(), metadata="a & b")
+    rdf = svg_file(Drawing(), metadata={"creator": "me", "license": "https://x.example/l"})
+    assert b"<dc:creator>me</dc:creator>" in rdf
+    assert b'<cc:license rdf:resource="https://x.example/l"/>' in rdf
+    with pytest.raises(ValueError, match="No metadata term 'rating'"):
+        svg_file(Drawing(), metadata={"rating": "5"})

@@ -1,7 +1,8 @@
 """The page every reference sheet is drawn on: a format (a social image size or a paper size),
 the sheet's title and lede, its body drawing fitted in, notes, a sources line, a mark while its
 standards values are still to be verified, and a footer that credits ictdesign.dev and the
-library version that drew it, as the SVG's metadata and the PDF's Creator do.
+library version that drew it with the sheet's notice (by default © the release's year
+ictdesign.dev · CC BY 4.0), as the SVG's and PDF's metadata do.
 
 A ``ReferenceSheet`` holds what a sheet says; ``page(fmt)`` lays it out on one of ``FORMATS``
 and gives a ``Drawing``. The layout depends only on the sheet and the format, so the same
@@ -24,13 +25,16 @@ True
 import hashlib
 from dataclasses import dataclass, field
 
-from .. import __version__
+from .. import __release_date__, __version__
 from ..draw import INK, MUTED, PAPER, Drawing, Line, Rect, Style, Text, scale, translate, wrap
 from ..draw.drawing import Layer
 from ..draw.sheets import fold
 from ..errors import ICTDesignError
 
 CREDIT = "ictdesign.dev"  # how the library is credited wherever a sheet goes
+LICENSE = "CC BY 4.0"  # generated sheet content; the code is Apache-2.0 (LICENSE-sheets.md)
+LICENSE_URL = "https://creativecommons.org/licenses/by/4.0/"
+YEAR = __release_date__[:4]  # the release's year, so a sheet doesn't change with the clock
 ACCENT = "#257de0"  # the first hue of draw.chart.PALETTE
 WARN = "#a8551a"
 
@@ -42,6 +46,15 @@ def credit(version: str = __version__) -> str:
     'Drawn with ictdesign.dev 1.0'
     """
     return f"Drawn with {CREDIT} {version}"
+
+
+def notice(year: str = YEAR, holder: str = CREDIT, license: str = LICENSE) -> str:
+    """The copyright and license notice a sheet carries by default.
+
+    >>> notice("2026")
+    '© 2026 ictdesign.dev · CC BY 4.0'
+    """
+    return f"© {year} {holder} · {license}"
 
 
 class ReferenceSheetError(ICTDesignError, ValueError):
@@ -136,6 +149,11 @@ class ReferenceSheet:
         them (with their validation issue); while any are listed, the sheet says so.
     formats
         The formats the sheet is made for, best first.
+    notice
+        The copyright and license notice, by default ``notice()``: © the release's year
+        ictdesign.dev · CC BY 4.0.
+    license_url
+        The license's URL, written in the SVG's and PDF's metadata.
     """
 
     slug: str
@@ -147,6 +165,8 @@ class ReferenceSheet:
     sources: tuple[str, ...] = ()
     verify: tuple[str, ...] = ()
     formats: tuple[str, ...] = ("wide", "square", "letter")
+    notice: str = ""
+    license_url: str = LICENSE_URL
     styles: dict[str, Style] = field(default_factory=dict, compare=False)
 
     def __post_init__(self):
@@ -157,9 +177,21 @@ class ReferenceSheet:
         for f in self.formats:
             format_of(f)
 
-    def page(self, fmt: str | Format = "", *, version: str = __version__) -> Drawing:
+    def notice_text(self, year: str = YEAR) -> str:
+        """The sheet's notice: its own, or the default for ``year``."""
+        return self.notice or notice(year)
+
+    def metadata(self, version: str = __version__, year: str = YEAR) -> dict[str, str]:
+        """What the SVG's and PDF's metadata say of the sheet: its title, credit, notice and
+        license, and its sources."""
+        return {"title": self.title, "creator": credit(version), "publisher": CREDIT,
+                "date": year, "rights": self.notice_text(year), "license": self.license_url,
+                "source": "; ".join(self.sources)}  # fmt: skip
+
+    def page(self, fmt: str | Format = "", *, version: str = __version__,
+             year: str = YEAR) -> Drawing:  # fmt: skip
         """The sheet laid out on ``fmt`` (its first format when not given), with the library
-        ``version`` that drew it in the footer."""
+        ``version`` that drew it and the notice for ``year`` in the footer."""
         f = format_of(fmt or self.formats[0])
         u = f.unit_mm
         w, h = f.width_mm, f.height_mm
@@ -190,7 +222,7 @@ class ReferenceSheet:
         foot = h - m + 3 * u
         d.add(Line(m, foot - 5.5 * u, w - m, foot - 5.5 * u, stroke="#d6d5cf", width=0.3 * u,
                    layer="frame"))  # fmt: skip
-        d.add(Text(m, foot, credit(version), 3.2 * u,
+        d.add(Text(m, foot, f"{credit(version)}  ·  {self.notice_text(year)}", 3.2 * u,
                    color=MUTED, anchor="start", valign="bottom", layer="frame"))  # fmt: skip
         d.add(Text(w - m, foot, f"Reference sheet: {self.slug}", 3.2 * u, color=MUTED,
                    anchor="end", valign="bottom", layer="frame"))  # fmt: skip
@@ -243,35 +275,40 @@ class ReferenceSheet:
                         f"{len(small)} text item(s) under {smallest_px:g} px, the smallest "
                         f"{least.size * px_per_mm:.1f} px ({least.text!r}).")]  # fmt: skip
 
-    def svg(self, fmt: str | Format = "", *, version: str = __version__) -> bytes:
-        """The sheet on ``fmt`` as a standalone SVG file."""
+    def svg(self, fmt: str | Format = "", *, version: str = __version__,
+            year: str = YEAR) -> bytes:  # fmt: skip
+        """The sheet on ``fmt`` as a standalone SVG file, with its ``metadata()`` in RDF."""
         from ..draw import svg_file
 
-        return svg_file(self.page(fmt, version=version), metadata=credit(version))
+        return svg_file(self.page(fmt, version=version, year=year),
+                        metadata=self.metadata(version, year))  # fmt: skip
 
-    def png(self, fmt: str | Format = "", *, version: str = __version__,
+    def png(self, fmt: str | Format = "", *, version: str = __version__, year: str = YEAR,
             width_px: int | None = None) -> bytes:  # fmt: skip
         """The sheet on ``fmt`` as a PNG at the format's size in pixels, or ``width_px``
         across (needs Pillow)."""
         from ..draw.png import png_file
 
         f = format_of(fmt or self.formats[0])
-        return png_file(self.page(f, version=version), dpi=f.dpi,
+        return png_file(self.page(f, version=version, year=year), dpi=f.dpi,
                         width_px=width_px or f.width_px)  # fmt: skip
 
-    def pdf(self, fmt: str | Format = "letter", *, version: str = __version__) -> bytes:
+    def pdf(self, fmt: str | Format = "letter", *, version: str = __version__,
+            year: str = YEAR) -> bytes:  # fmt: skip
         """The sheet on ``fmt`` as a one-page PDF at full size, written without a timestamp
-        or random id, so the same sheet gives the same bytes (needs reportlab)."""
+        or random id, so the same sheet gives the same bytes, with its notice as the Subject
+        and its notice and license URL as Keywords (needs reportlab)."""
         from ..draw.pdf import pdf_pages
 
-        return pdf_pages(
-            [self.page(fmt, version=version)],
-            title=self.title,
-            invariant=True,
-            creator=credit(version),
-        )
+        meta = self.metadata(version, year)
+        return pdf_pages([self.page(fmt, version=version, year=year)], title=self.title,
+                         invariant=True, creator=meta["creator"], author=CREDIT,
+                         subject=meta["rights"],
+                         keywords=(meta["rights"], self.license_url))  # fmt: skip
 
-    def digest(self, fmt: str | Format = "", *, version: str = __version__) -> str:
+    def digest(self, fmt: str | Format = "", *, version: str = __version__,
+               year: str = YEAR) -> str:  # fmt: skip
         """The SHA-256 of the sheet's SVG on ``fmt``: equal for equal sheets, so a test can pin
-        a sheet's exact output (give a fixed ``version`` so a release doesn't change it)."""
-        return hashlib.sha256(self.svg(fmt, version=version)).hexdigest()
+        a sheet's exact output (give a fixed ``version`` and ``year`` so a release doesn't
+        change it)."""
+        return hashlib.sha256(self.svg(fmt, version=version, year=year)).hexdigest()

@@ -37,7 +37,7 @@ from ictdesign.refsheets.connectors import facts
 HERE = Path(__file__).parent / "visual" / "refsheets"
 DIGESTS = HERE / "digests.json"
 UPDATE = os.environ.get("ICTDESIGN_UPDATE_GOLDEN") == "1"
-VERSION = "test"  # in the footer, so a release doesn't change the pinned output
+VERSION, YEAR = "test", "2026"  # in the footer, so a release doesn't change the pins
 WIDTH_PX = 960
 LEVEL, TOLERANCE = 64, 0.002
 
@@ -91,7 +91,7 @@ def test_the_page_says_what_is_still_to_be_verified():
 
 
 def test_alt_text_is_the_svg_description():
-    assert b"<desc>A blue box.</desc>" in _sheet().svg("square", version=VERSION)
+    assert b"<desc>A blue box.</desc>" in _sheet().svg("square", version=VERSION, year=YEAR)
 
 
 def test_too_much_text_for_the_body_is_refused():
@@ -107,18 +107,38 @@ def test_check_finds_text_too_small_for_the_format():
 
 def test_the_same_sheet_gives_the_same_bytes():
     a, b = _sheet(), _sheet()
-    assert a.svg("wide", version=VERSION) == b.svg("wide", version=VERSION)
-    assert a.digest("wide", version=VERSION) == b.digest("wide", version=VERSION)
+    assert a.svg("wide", version=VERSION, year=YEAR) == b.svg("wide", version=VERSION, year=YEAR)
+    assert a.digest("wide", version=VERSION, year=YEAR) == b.digest(
+        "wide", version=VERSION, year=YEAR
+    )
     pytest.importorskip("reportlab")
-    assert a.pdf(version=VERSION) == b.pdf(version=VERSION)
+    assert a.pdf(version=VERSION, year=YEAR) == b.pdf(version=VERSION, year=YEAR)
 
 
-def test_the_sheet_credits_ictdesign_dev_in_its_footer_and_files():
-    svg = _sheet().svg("wide", version="9.9")
-    assert b"<metadata>Drawn with ictdesign.dev 9.9</metadata>" in svg
-    assert b">Drawn with ictdesign.dev 9.9</text>" in svg
+def test_the_sheet_credits_ictdesign_dev_and_its_license_in_its_footer_and_files():
+    svg = _sheet().svg("wide", version="9.9", year="2031")
+    footer = "Drawn with ictdesign.dev 9.9  ·  © 2031 ictdesign.dev · CC BY 4.0"
+    assert f">{footer}</text>".encode() in svg
+    assert b"<dc:creator>Drawn with ictdesign.dev 9.9</dc:creator>" in svg
+    assert b"<dc:rights>\xc2\xa9 2031 ictdesign.dev \xc2\xb7 CC BY 4.0</dc:rights>" in svg
+    assert b'<cc:license rdf:resource="https://creativecommons.org/licenses/by/4.0/"/>' in svg
     pytest.importorskip("reportlab")
-    assert b"Drawn with ictdesign.dev 9.9" in _sheet().pdf(version="9.9")
+    pdf = _sheet().pdf(version="9.9", year="2031")
+    assert b"Drawn with ictdesign.dev 9.9" in pdf
+    assert b"https://creativecommons.org/licenses/by/4.0/" in pdf
+
+
+def test_the_default_year_is_the_release_year_and_a_sheet_can_set_its_own_notice():
+    import ictdesign
+    from ictdesign.refsheets import YEAR, notice
+
+    assert YEAR == ictdesign.__release_date__[:4]
+    assert _sheet().notice_text() == notice() == f"© {YEAR} ictdesign.dev · CC BY 4.0"
+    own = _sheet(notice="© 2026 Example Corp · all rights reserved",
+                 license_url="https://example.com/terms")  # fmt: skip
+    svg = own.svg("wide")
+    assert "© 2026 Example Corp · all rights reserved".encode() in svg
+    assert b"CC BY" not in svg and b"https://example.com/terms" in svg
 
 
 def test_unknown_sheet():
@@ -142,7 +162,7 @@ def test_every_sheet_reads_on_each_of_its_formats(slug):
 @pytest.mark.parametrize("slug", list(SHEETS))
 def test_every_sheet_is_pinned_by_its_digest(slug):
     s = sheet(slug)
-    got = {f: s.digest(f, version=VERSION) for f in s.formats}
+    got = {f: s.digest(f, version=VERSION, year=YEAR) for f in s.formats}
     pinned = json.loads(DIGESTS.read_text()) if DIGESTS.exists() else {}
     if UPDATE:
         HERE.mkdir(parents=True, exist_ok=True)
@@ -161,7 +181,7 @@ def test_every_sheet_looks_as_it_did(slug, tmp_path):
     from ictdesign.draw.diff import raster_overlay
 
     s = sheet(slug)
-    img = Image.open(io.BytesIO(s.png(s.formats[0], version=VERSION, width_px=WIDTH_PX)))
+    img = Image.open(io.BytesIO(s.png(s.formats[0], version=VERSION, year=YEAR, width_px=WIDTH_PX)))
     img = img.convert("RGB")
     golden = HERE / f"{slug}.png"
     if UPDATE:
