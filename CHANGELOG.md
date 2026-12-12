@@ -17,6 +17,13 @@ between, including new data and functions that keep the API compatible.
   blog category for posts like it, described in the contributing guide.
 - Docs: the home page shows the approach and a gallery of twelve drawings made by the library,
   each linking to the page with the code that draws it, on white so they read in dark mode.
+- Hybrid cables in catalogs (#315). A SKU row whose `text` or `part_number` joins its cable
+  types with `+` becomes a hybrid (`Catalog.hybrids`), each unit checked; it gets a spec sheet
+  with each unit drawn, a row per unit and the power conductors' resistance
+  (`catalog.hybrid_rows`) and the fiber unit's performance, an index row with its units joined
+  by `+`, and its own count in `ictdesign catalog`. A kit's items take
+  `unit fiber, PART NUMBER`, and its parts list counts the hybrid by its part number.
+  `Catalog.sku` finds an assembly, hybrid or kit by part number.
 - Fiber color code reference sheet (#328): `fiber-color-code` shows TIA-598's twelve colors,
   the tracer stripes for positions 13 to 48, fiber 37 of a 144-fiber cable found by its
   tube's color and its own, and the premises jacket colors, from `cabling.splices` and

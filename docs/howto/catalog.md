@@ -192,6 +192,64 @@ Connector housing: Green / Blue
 The sheet is a drawing like any other, in millimeters: `svg_file()` writes it as SVG, and
 `draw.pdf.pdf_pages()` as a PDF page at 1:1.
 
+## Sell a hybrid cable
+
+A hybrid cable carries fiber with copper, or with power conductors, under one jacket
+([`cabling.hybrids`](../reference/cabling/hybrids.md), and
+[Write cabling and racks as text](text.md#a-hybrid-cable)). A row whose line or part number
+joins its cable types with `+` is one: it goes to `hybrids`, each unit checked as an assembly
+is, and its sheet draws each unit and lists the power conductors' resistance from
+[`power.conductors`](../reference/power/conductors.md):
+
+```pycon
+>>> from ictdesign.cabling import catalog
+>>> cables = catalog.read(
+...     """
+... [[sku]]
+... text = "2 × LC/UPC + RJ45 → 2 × LC/UPC + RJ45, OS2 + Cat6A, 30 m, type B"
+... label = "Camera 4"
+...
+... [[sku]]
+... part_number = "2LCU-2LCU-OS2+2X16AWGCU-50M-B"
+... """
+... )
+>>> [h.part_number for h in cables.hybrids]
+['2LCU+RJ45-2LCU+RJ45-OS2+C6A-30M-B', '2LCU-2LCU-OS2+2X16AWGCU-50M-B']
+>>> for row in catalog.hybrid_rows(cables.hybrids[1]):
+...     print(*row, sep=": ")
+Cable types: smf-os2
+Length: 50 m
+Fiber unit: 2 × LC/UPC → 2 × LC/UPC
+Profile, polarity: trunk-2c1p, type B
+Power conductors: 2 × 16 AWG Cu
+Resistance: 13.17 Ω/km at 20 °C
+Out and back: 1.32 Ω over 50 m
+>>> sheet = catalog.spec_sheet(cables.hybrids[0], cables, sheet="1 of 2")
+```
+
+<!-- output: sheet as hybrid-spec-sheet.svg -->
+
+![A spec sheet for a hybrid cable: the fiber and twisted-pair units drawn one over the other](images/hybrid-spec-sheet.svg)
+
+In the index a hybrid's cable types, profiles and ends are its units', joined by `+`. A kit
+follows one unit of it, written `unit fiber, PART NUMBER` among its items, and its parts list
+counts the hybrid cable by its part number:
+
+```pycon
+>>> kits = catalog.read(
+...     """
+... [[kit]]
+... name = "Camera feed"
+... part_number = "KIT-CAM-1"
+... items = ["2LCU-2LCU-OS2-3M-B", "lc-adapter",
+...          "unit fiber, 2LCU+RJ45-2LCU+RJ45-OS2+C6A-30M-B"]
+... """,
+...     catalog=cables,
+... )
+>>> catalog.kit_bom(kits.kits[0])
+[('2LCU-2LCU-OS2-3M-B', '× 1'), ('LC adapter', '× 1'), ('2LCU+RJ45-2LCU+RJ45-OS2+C6A-30M-B', '× 1')]
+```
+
 ## Add a channel kit
 
 A kit is a channel sold under one part number. List its items in order, by part number or join
