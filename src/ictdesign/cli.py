@@ -287,7 +287,8 @@ def cmd_otdr(args, out, err, stdin) -> int:
     unpaired = sorted(b_to_a.keys() - a_to_b.keys())
     if unpaired:
         raise InputError(f"the B-to-A trace at {unpaired[0]:g} nm has no A-to-B trace to pair with")
-    results, lines = [], []
+    results: list[dict] = []
+    lines: list[str] = []
     for nm, (path, t) in sorted(a_to_b.items()):
         others = [o for n, (_, o) in sorted(a_to_b.items()) if n != nm]
         b = b_to_a.get(nm)

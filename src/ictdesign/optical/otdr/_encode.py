@@ -11,8 +11,9 @@ again from the blocks that follow.
 import struct
 import sys
 from array import array
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from typing import Any, cast
 
 from ._decode import _ARRAY_CODES, _block, _skip_name, _Span, _struct, crc16
 from ._layout import Field, Layout
@@ -49,7 +50,7 @@ def write_trace(trace: Trace, layout: Layout) -> bytes:
             parts.append(Part(b.name, b.version, raw=b.data))
         else:
             parts.append(Part(b.name, b.version, values, records))
-    dir_values = trace.fields.get(directory.name, {})
+    dir_values: Mapping[str, Value] = trace.fields.get(directory.name) or {}
     dir_records = trace.records.get(directory.name, ())
     keep = all(p.raw is not None for p in parts) and _unchanged(
         directory.data, directory.name, dir_values, dir_records, layout, version
@@ -230,21 +231,21 @@ def _value(layout: Layout, f: Field, value: Value) -> bytes:
             raw = ("" if value is None else str(value)).encode("utf-8")
             return _fixed(f, raw, b" ")
         if f.type.startswith("bytes:"):
-            return _fixed(f, bytes(value or b""), b"\0")
+            return _fixed(f, bytes(cast(bytes, value or b"")), b"\0")
         code = _ARRAY_CODES[f.type.split("[")[0]]
-        items = list(value or ())
+        items: list[Any] = list(cast(Iterable[Any], value or ()))
         if f.size is not None:  # a fixed-length array
             n = f.size // array(code).itemsize
-            items = (items + [0] * n)[:n] if len(items) <= n else None
-            if items is None:
+            if len(items) > n:
                 raise OtdrError(f"{f.key} holds {n} values", block=f.block)
+            items = (items + [0] * n)[:n]
         if isinstance(value, array) and f.scale is None and f.maps_to == "samples":
             out = array(code, value)
             if (order == "<") != (sys.byteorder == "little") and out.itemsize > 1:
                 out.byteswap()
             return out.tobytes()
-        raw = [round(_unscale(v, f.scale)) for v in items]
-        return struct.pack(f"{order}{len(raw)}{code}", *raw)
+        ints = [round(_unscale(v, f.scale)) for v in items]
+        return struct.pack(f"{order}{len(ints)}{code}", *ints)
     except (struct.error, OverflowError, TypeError, ValueError) as exc:
         if isinstance(exc, OtdrError):
             raise

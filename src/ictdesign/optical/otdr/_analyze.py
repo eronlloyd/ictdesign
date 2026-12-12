@@ -141,9 +141,9 @@ def analyze(
         before = next((ln for ln in reversed(lines[: k + 1]) if ln is not None), None)
         tail = max(i, last) + gap
         stop = places[k + 1][0] - gap if k + 1 < len(places) else len(y)
-        after = sorted(y[tail : min(stop, tail + found.width)])
-        if before is not None and len(after) >= 3:
-            drop = before.at(i)[0] - after[len(after) // 2]
+        beyond = sorted(y[tail : min(stop, tail + found.width)])
+        if before is not None and len(beyond) >= 3:
+            drop = before.at(i)[0] - beyond[len(beyond) // 2]
             if drop >= end_thr:
                 places, end_drop = places[: k + 1], drop
                 break
@@ -185,8 +185,13 @@ def analyze(
         if ends and k == j:
             drop = end_drop
         elif ref is not None and (after is not None or ends):
-            level = after.at(places[j][0])[0] if not ends else ref.at(places[j][0])[0] - end_drop
-            drop = ref.at(places[k][0])[0] - level
+            level = None
+            if ends and end_drop is not None:
+                level = ref.at(places[j][0])[0] - end_drop
+            elif after is not None:
+                level = after.at(places[j][0])[0]
+            if level is not None:
+                drop = ref.at(places[k][0])[0] - level
         for m in range(k, j + 1):
             i, last = places[m]
             loss = drop if m == (j if ends else k) else None
@@ -199,7 +204,8 @@ def analyze(
                 if height > 0:
                     reflectance = peak_ref_db + 10 * math.log10(10 ** (height / 5) - 1)
             reflects = reflectance is not None and (is_end or reflectance >= refl_thr)
-            slope = lines[m].slope_db_per_km(dx) if lines[m] is not None else None
+            line = lines[m]
+            slope = line.slope_db_per_km(dx) if line is not None else None
             sections.append(Section(places[m - 1][0] * dx if m else start * dx, i * dx, slope))
             kind = REFLECTIVE if reflects else NON_REFLECTIVE
             kinds = (kind, END, FOUND) if is_end else (kind, FOUND)
@@ -216,8 +222,9 @@ def analyze(
             )
             if is_end:
                 end_m = i * dx
-                if lines[0] is not None:
-                    total = round(lines[0].at(0)[0] - ref.at(places[k][0])[0], 3)
+                head = lines[0]
+                if head is not None and ref is not None:
+                    total = round(head.at(0)[0] - ref.at(places[k][0])[0], 3)
         ref = after
         k = j + 1
     if end_m is None:
@@ -380,7 +387,8 @@ def _setting(trace: Trace, table: Layout, role: str) -> float | None:
     """A setting by its role in the field table, as the file wrote it."""
     for f in table.fields:
         if f.group is None and (f.maps_to == role or f.role == role):
-            v = trace.fields.get(f.block, {}).get(f.name)
+            block = trace.fields.get(f.block)
+            v = block.get(f.name) if block is not None else None
             if isinstance(v, tuple) and v:
                 v = v[0]
             if isinstance(v, int | float) and not isinstance(v, bool):
@@ -416,7 +424,7 @@ def _median(values: list[float]) -> float:
 class _Line:
     """A least-squares line through samples ``a`` to ``b - 1``, in sample units."""
 
-    n: int
+    n: float  # the weight of the samples in the fit
     mean_x: float
     mean_y: float
     slope: float

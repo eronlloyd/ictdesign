@@ -16,6 +16,7 @@ event's index in the design, or the measured event's index in its trace) and a `
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from .. import testing
 from ._decode import SPEED_OF_LIGHT_M_PER_S
 from ._model import Event, OtdrError, Trace
 
@@ -39,7 +40,7 @@ class Problem:
 class Match:
     """A designed event and what the trace (and the trace from the other end) shows for it."""
 
-    expected: object  # optical.testing.Event
+    expected: testing.Event
     measured: Event | None
     measured_b_to_a: Event | None = None
     loss_db: float | None = None  # the mean of both directions when both are measured
@@ -184,12 +185,13 @@ def compare(
     matches = []
     for i, e in enumerate(expected):
         a, b = a_match.get(i), b_match.get(i)
+        loss: float | None = None
         if a is not None and b is not None:
             loss = bidirectional_loss_db(a.loss_db or 0.0, b.loss_db or 0.0)
-        elif a is not None or b is not None:
-            loss = (a or b).loss_db
-        else:
-            loss = None
+        elif a is not None:
+            loss = a.loss_db
+        elif b is not None:
+            loss = b.loss_db
         matches.append(Match(e, a, b, loss))
         where = f"{e.kind} at {e.position_m:g} m ({e.name})"
         if loss is None and (a is not None or b is not None):
@@ -223,21 +225,25 @@ def compare(
             )
 
     used = {id(m) for m in a_match.values()}
-    extra = [e for x, e in a_events if id(e) not in used]
-    for e in extra:
-        problems.append(_extra(e, e.position_m, nm, other, tol, bend_margin_db))
+    extra = [ev for _, ev in a_events if id(ev) not in used]
+    for ev in extra:
+        problems.append(_extra(ev, ev.position_m or 0.0, nm, other, tol, bend_margin_db))
     used_b = {id(m) for m in b_match.values()}
-    for x, e in b_events:
-        if id(e) in used_b or any(abs(x - a.position_m) <= tol for a in extra):
+    for x, ev in b_events:
+        if id(ev) in used_b or any(
+            a.position_m is not None and abs(x - a.position_m) <= tol for a in extra
+        ):
             continue
-        problems.append(_extra(e, x, nm, None, tol, bend_margin_db, " (seen from the B end)"))
+        problems.append(_extra(ev, x, nm, None, tol, bend_margin_db, " (seen from the B end)"))
 
-    for e in trace.events:
-        limit = _design_db_per_km(sections, e.position_m)
-        if e.slope_db_per_km and limit is not None and e.slope_db_per_km > limit + 1e-9:
-            problems.append(Problem("attenuation", f"the fiber before {e.position_m:,.1f} m "
-                                    f"loses {e.slope_db_per_km:.3f} dB/km, over its "
-                                    f"{limit:.3f} dB/km", e.position_m, (e.index,)))  # fmt: skip
+    for ev in trace.events:
+        if ev.position_m is None:
+            continue
+        limit = _design_db_per_km(sections, ev.position_m)
+        if ev.slope_db_per_km and limit is not None and ev.slope_db_per_km > limit + 1e-9:
+            problems.append(Problem("attenuation", f"the fiber before {ev.position_m:,.1f} m "
+                                    f"loses {ev.slope_db_per_km:.3f} dB/km, over its "
+                                    f"{limit:.3f} dB/km", ev.position_m, (ev.index,)))  # fmt: skip
 
     problems.sort(key=lambda p: (p.position_m is None, p.position_m or 0.0))
     return Comparison(nm, tuple(matches), tuple(extra), tuple(problems), end_m, design_m)
@@ -298,9 +304,11 @@ def _extra(e: Event, x: float, nm: float, other: Trace | None, tol: float, margi
     if other is not None:
         near = [o for o in other.events
                 if o.position_m is not None and abs(o.position_m - x) <= tol]  # fmt: skip
-        twin = min(near, key=lambda o: abs(o.position_m - x), default=None)
+        twin = min(near, key=lambda o: abs((o.position_m or 0.0) - x), default=None)
         twin_db = (twin.loss_db or 0.0) if twin is not None else 0.0
-        long_db, short_db = (twin_db, loss) if other.wavelength_nm > nm else (loss, twin_db)
+        long_db, short_db = (
+            (twin_db, loss) if (other.wavelength_nm or 0.0) > nm else (loss, twin_db)
+        )
         if long_db - short_db > margin:
             return Problem(
                 "bend",
