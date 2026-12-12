@@ -1,0 +1,168 @@
+"""−48 V DC plants: rectifiers and a battery string feeding telecom equipment, and whether each
+fused feed keeps its equipment inside the voltage window ETSI EN 300 132-2 sets (#324). Data
+from ``data/circuits.toml``.
+
+**The plant.** A ``Plant`` is its rectifiers (with N+1 or N spares) and a battery string of
+``cells``. Its highest voltage is the float voltage, and its lowest is the battery's end of
+discharge, when the rectifiers are down and the battery has carried the load as long as it
+was sized for. The default cell voltages are planning values for VRLA cells: take the
+battery maker's:
+
+>>> p = Plant("PL-1", rectifiers=4, rectifier_a=50)
+>>> p.max_v, p.min_v, p.capacity_a
+(54.0, 42.0, 150)
+>>> w = window()
+>>> w.name, w.min_v, w.max_v
+('-48 V DC', 40.5, 57.0)
+
+**Feeds.** ``feed()`` checks one fused feed from the plant, worst case: from the plant's
+lowest voltage, through the fuse and the run out and back, to the equipment. The far end must
+stay at or above the window's −40.5 V (or the equipment's own lowest voltage, if higher), and
+the fuse must be a standard rating that carries the load as a continuous one:
+
+>>> from ictdesign.power.conductors import conductor
+>>> r = feed(p, "F-12", 40, conductor("2 AWG Cu"), 25, [Load("OLT-1", 1200)])
+>>> r.current_a, r.drop_v, r.end_v, r.passes
+(28.57, 0.75, 41.25, True)
+>>> far = feed(p, "F-14", 40, conductor("6 AWG Cu"), 40, [Load("OLT-2", 1200)])
+>>> for problem in far.failures:
+...     print(problem)
+OLT-2 gets 38.98 V at the far end; it needs at least 40.5 V.
+
+**The plant's load.** ``plant_check()`` adds the feeds up against the rectifiers left after
+the spares, at the plant's lowest voltage, and checks the float voltage against the window's
+top. It lists the feeds' own problems too:
+
+>>> plant_check(p, [r]).load_a, plant_check(p, [r]).passes
+(28.57, True)
+>>> plant_check(p, [r, far]).failures
+('F-14: OLT-2 gets 38.98 V at the far end; it needs at least 40.5 V.',)
+
+A drop limit in percent (NEC 210.19's advice) is not applied to DC feeds: the window is the
+test. The cell voltages are planning values, and the window comes from ETSI EN 300 132-2.
+"""
+
+from dataclasses import dataclass
+from functools import cache
+
+from ..data import rows
+from .circuits import Circuit, CircuitError, CircuitResult, Feed, Load
+from .conductors import Conductor
+
+__all__ = ["DcWindow", "window", "Plant", "feed", "PlantResult", "plant_check", "Load"]
+
+REDUNDANCY = {"N": 0, "N+1": 1, "N+2": 2}
+DEFAULT_CELLS = 24  # a -48 V string of 2 V cells
+DEFAULT_FLOAT_V_PER_CELL = 2.25  # a planning value for VRLA float: take the maker's
+DEFAULT_EOD_V_PER_CELL = 1.75  # a planning value for end of discharge: take the maker's
+
+
+@dataclass(frozen=True, slots=True)
+class DcWindow:
+    """The voltage a DC system's equipment must work over, as magnitudes."""
+
+    slug: str
+    name: str
+    nominal_v: float
+    min_v: float
+    max_v: float
+    abnormal_max_v: float
+    source: str
+
+
+@cache
+def _windows() -> dict[str, DcWindow]:
+    return {r["slug"]: DcWindow(**r) for r in rows("circuits", "dc_window")}
+
+
+def window(system: str = "-48v") -> DcWindow:
+    """The voltage window of a DC system: ``"-48v"`` (ETSI EN 300 132-2)."""
+    found = _windows().get(system.strip().lower().replace(" ", ""))
+    if found is None:
+        raise CircuitError(f"“{system}” is not a DC system (use {', '.join(_windows())}).")
+    return found
+
+
+@dataclass(frozen=True, slots=True)
+class Plant:
+    """A −48 V plant: ``rectifiers`` of ``rectifier_a`` each, ``redundancy`` spares (N, N+1,
+    N+2), and a battery string of ``cells`` with its float and end-of-discharge voltages."""
+
+    name: str
+    rectifiers: int
+    rectifier_a: float
+    redundancy: str = "N+1"
+    cells: int = DEFAULT_CELLS
+    float_v_per_cell: float = DEFAULT_FLOAT_V_PER_CELL
+    eod_v_per_cell: float = DEFAULT_EOD_V_PER_CELL
+    system: str = "-48v"
+
+    def __post_init__(self):
+        if self.redundancy not in REDUNDANCY:
+            raise CircuitError(f"{self.name}: “{self.redundancy}” is not a redundancy "
+                               f"(use {', '.join(REDUNDANCY)}).")  # fmt: skip
+        if self.rectifiers <= REDUNDANCY[self.redundancy] or self.rectifier_a <= 0:
+            raise CircuitError(f"{self.name}: give more rectifiers than spares, each above 0 A.")
+        if self.cells < 1 or not 0 < self.eod_v_per_cell < self.float_v_per_cell:
+            raise CircuitError(f"{self.name}: give cells, and an end-of-discharge voltage "
+                               "below the float voltage.")  # fmt: skip
+        window(self.system)
+
+    @property
+    def max_v(self) -> float:
+        return round(self.cells * self.float_v_per_cell, 2)
+
+    @property
+    def min_v(self) -> float:
+        return round(self.cells * self.eod_v_per_cell, 2)
+
+    @property
+    def capacity_a(self) -> float:
+        """What the rectifiers carry with the spares out."""
+        return (self.rectifiers - REDUNDANCY[self.redundancy]) * self.rectifier_a
+
+
+def feed(plant: Plant, name: str, fuse_a: float, conductor: Conductor, length_m: float,
+         loads: list[Load], sets: int = 1, edition: str = "2023") -> CircuitResult:  # fmt: skip
+    """One fused feed from ``plant``, checked from the plant's lowest voltage: the fuse a
+    standard rating that carries the loads as continuous ones, and each load left inside the
+    window (or above its own ``min_v``) at the far end."""
+    w = window(plant.system)
+    f = Feed(name, voltage_v=-w.nominal_v, amperage_a=fuse_a, supply="dc",
+             power_panel=plant.name)  # fmt: skip
+    floor = [Load(ld.name, ld.draw_w, max(w.min_v, abs(ld.min_v or 0))) for ld in loads]
+    c = Circuit(f, conductor, length_m, floor, sets=sets, source_v=plant.min_v,
+                max_drop_pct=100.0, edition=edition)  # fmt: skip
+    return c.check()
+
+
+@dataclass(frozen=True, slots=True)
+class PlantResult:
+    """A plant against the feeds it carries."""
+
+    plant: Plant
+    load_a: float  # at the plant's lowest voltage
+    problems: tuple[str, ...]
+
+    @property
+    def failures(self) -> tuple[str, ...]:
+        return self.problems
+
+    @property
+    def passes(self) -> bool:
+        return not self.problems
+
+
+def plant_check(plant: Plant, feeds: list[CircuitResult]) -> PlantResult:
+    """The plant's rectifiers, with the spares out, against every feed's current, and its
+    float voltage against the window's top."""
+    w = window(plant.system)
+    load = round(sum(r.current_a for r in feeds), 2)
+    problems = [f"{r.circuit.feed.name}: {p}" for r in feeds for p in r.problems]
+    if load > plant.capacity_a:
+        problems.append(f"{plant.name} carries {load:g} A; its rectifiers give "
+                        f"{plant.capacity_a:g} A with {plant.redundancy} spares out.")  # fmt: skip
+    if plant.max_v > w.max_v:
+        problems.append(f"{plant.name} floats at {plant.max_v:g} V, over the {w.name} window's "
+                        f"{w.max_v:g} V.")  # fmt: skip
+    return PlantResult(plant, load, tuple(problems))
