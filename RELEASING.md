@@ -17,12 +17,9 @@ workflow is running, so no PyPI token is ever created or stored.
    first upload creates the project.
 3. **GitHub environment:** repository *Settings* → *Environments* → *New environment* `pypi`:
    - *Required reviewers*: yourself, so every publish waits for your approval.
-   - *Deployment branches and tags*: *Selected*, add the tag rules `v*` and `compat-v*`.
-4. **Tag protection:** *Settings* → *Rules* → *Rulesets* → new tag ruleset for `v*` and
-   `compat-v*` that restricts creation, update and deletion to you.
-5. **The old name:** on the `ictdesigntools` PyPI project → *Publishing*, the only publisher is
-   owner `eronlloyd`, repository `ictdesign`, workflow `release-compat.yml`, environment `pypi`.
-   Remove any publisher that names repository `ictdesigntools`.
+   - *Deployment branches and tags*: *Selected*, add the tag rule `v*`.
+4. **Tag protection:** *Settings* → *Rules* → *Rulesets* → new tag ruleset for `v*` that
+   restricts creation, update and deletion to you.
 
 ## Each release
 
@@ -38,17 +35,3 @@ workflow is running, so no PyPI token is ever created or stored.
 
 A version can never be re-uploaded to PyPI, only yanked, so a bad release is fixed with a new
 version.
-
-## The old name, ictdesigntools
-
-`compat/` holds `ictdesigntools`, the library's name before 0.5: a package that installs
-`ictdesign` (`>=0.5,<1`) and forwards the old imports to it. Its dependency floats, so it needs
-no release alongside `ictdesign`. CI tests it against every build. To release it, after a change
-to `compat/`:
-
-1. Update `version` in `compat/pyproject.toml`; merge to `main`.
-2. Tag and push: `git tag compat-v0.5.0 && git push origin compat-v0.5.0`.
-3. The *Release ictdesigntools (compat)* workflow tests the alias against `ictdesign` built from
-   the same commit, builds the package, then waits for the *pypi* approval.
-4. Check https://pypi.org/project/ictdesigntools/ and run `pip install ictdesigntools` in a fresh
-   environment: it installs both, and `import ictdesigntools` warns.

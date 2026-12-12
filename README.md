@@ -11,8 +11,8 @@ Now published on PyPI. Documentation, with a tutorial and the full API reference
 
 `pip install ictdesign`
 
-Until 0.5 the library was called `ictdesigntools`. That name still installs, and forwards to
-`ictdesign` with a warning; see [upgrading](https://ictdesign.dev/intro/install/#upgrading-from-ictdesigntools).
+Until 0.5 the library was called `ictdesigntools`; see
+[upgrading](https://ictdesign.dev/intro/install/#upgrading-from-ictdesigntools).
 
 Python 3.14 or later. No runtime dependencies. Drawings can also be written as PDF, DXF or PNG with
 the optional extras: `pip install ictdesign[pdf,dxf,png]` (reportlab, ezdxf and Pillow).
