@@ -8,6 +8,15 @@ between, including new data and functions that keep the API compatible.
 ## Unreleased
 
 ### Added
+- Cable assemblies from one line of text (#315). The new `cabling.build` reads
+  `MPO-8/APC/pinned → 8 × LC/UPC, OS2, 5 m, type A, legs 0.5 m` into an `Assembly` with its
+  part number (`parse`) and writes the canonical line back (`describe`), for duplex cords,
+  trunks, breakouts, conversion cords and copper. ASCII works on input (`->`, `x`); colors take
+  TIA-598 names and are stored as hex. A line that is wrong raises `BuildError`, which points
+  at the words and gives the fix; `diagnose` lists every problem. `Build`, `Plug`, `Cable` and
+  `Fanout` make the same assembly element by element, as a `Schematic` is drawn. Catalog rows
+  take a `text` line beside a part number or fields, and the catalog guide has a section on
+  lines.
 - Parts that change state (#307): link lights, power LEDs, buttons, transceivers seated or
   empty. `Meta` has a `state` and a `state_label`, and a style named `"<style>:<state>"`
   gives its shapes their look in that state, in every output. `Style` has `visible` (False
