@@ -51,6 +51,7 @@ nav = [
     { "Keep a building's capacity plan in one file" = "howto/capacity-plan.md" },
     { "Size a data hall from a compute requirement" = "howto/planning.md" },
     { "Chart a design's numbers" = "howto/charts.md" },
+    { "Make a reference sheet" = "howto/reference-sheets.md" },
     { "Put drawings on sheets as a construction set" = "howto/drawing-sets.md" },
     { "Draw equipment for a live page" = "howto/live-equipment.md" },
   ] },
@@ -201,6 +202,7 @@ nav = [
     { "errors" = "reference/errors.md" },
     { "identifiers" = "reference/identifiers.md" },
     { "lines" = "reference/lines.md" },
+    { "refsheets" = "reference/refsheets.md" },
     { "serialize" = "reference/serialize.md" },
     { "units" = "reference/units.md" },
     { "Data files" = [
@@ -338,5 +340,5 @@ categories_allowed = ["Milestones", "Progress", "New features", "Research"]
 [project.plugins.tags]
 tags_allowed = [
     "cabling", "cli", "copper", "data", "draw", "geometry", "network", "optical", "parts",
-    "pathways", "planning", "power", "schematic", "spaces",
+    "pathways", "planning", "power", "refsheets", "schematic", "spaces",
 ]

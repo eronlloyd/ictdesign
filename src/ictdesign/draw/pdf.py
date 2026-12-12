@@ -328,10 +328,12 @@ MM_TO_PT = 72 / 25.4
 
 
 def pdf_pages(drawings: list[Drawing], title: str = "",
-              theme: dict[str, Style] | None = None, layers: bool = True) -> bytes:  # fmt: skip
+              theme: dict[str, Style] | None = None, layers: bool = True, *,
+              invariant: bool = False) -> bytes:  # fmt: skip
     """A PDF with each drawing on a page of its own size: a drawing in millimeters (or inches)
     whose ``view`` is the page prints at 1:1, as vector graphics. Layers of the same name on
-    several pages share one switch in the viewer."""
+    several pages share one switch in the viewer. ``invariant`` leaves out the creation date
+    and random file id, so the same drawings give the same bytes every time."""
     _reportlab()
     import io
 
@@ -341,7 +343,7 @@ def pdf_pages(drawings: list[Drawing], title: str = "",
     if not drawings:
         raise ValueError("A PDF needs at least one page.")
     buffer = io.BytesIO()
-    canvas = Canvas(buffer)
+    canvas = Canvas(buffer, invariant=1 if invariant else None)
     canvas.setTitle(title or drawings[0].title or "Drawings")
     canvas.setCreator("ictdesign")
     for d in drawings:

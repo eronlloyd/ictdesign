@@ -125,6 +125,8 @@ storage, management and a NetBox build to come (#190, #194).
 
 **Outside plant data.** More MicroDuct and bundle makers (#24).
 
+**Reference sheets.** ICT topics on one page, drawn from the models and data with their sources, the same every time, for the docs, social posts and print, as a test bed for drawing ICT data rigorously ([guide](howto/reference-sheets.md), #328). First: RJ45 pinouts. Next: a connector field guide, PoE classes, MPO polarity and optical cable constructions.
+
 **Documentation.** Tutorials on MPO trunks, testing and acceptance, outside plant splicing, WDM
 channels, and pathways and conduit (#98 to #102); topic guides for each area (#118); and
 versioned documentation (#119).
@@ -151,6 +153,7 @@ proposed for each package:
 | `geometry` | Cable cross-sections with `geometry.packing` |
 | `copper` | Twisted pair and coax channels against their limits, tested and certified |
 | `power` | Power over Ethernet over the real cable: bundles, heating and NEC limits |
+| `refsheets` | Reference sheets: ICT topics on one page, drawn from the models, the same every time (#328) |
 | `cabling` | Polarity through a channel of MPO trunks and cassettes |
 | `pathways` | Sizing a duct bank and a microtrench, drawn |
 | `draw` | TRACE rack and interconnect sheets to a construction-document standard (#49) |

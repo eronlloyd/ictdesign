@@ -1,0 +1,134 @@
+# Make a reference sheet
+
+A reference sheet explains one ICT topic on one page, such as which pins of an RJ45 plug each
+application uses, for the docs, for print or for a post. The library draws these sheets from
+its own models and data instead of anyone drawing them by hand, so they are rigorous in ways a
+hand-made or AI-generated infographic isn't:
+
+- **The same every time.** One library version draws a sheet the same way, byte for byte, so
+  a test can pin it and a reviewer sees every change.
+- **Computed, not typed.** Every pin, color and number on a sheet comes from a model call or
+  a data row, and the sheet changes when the data does.
+- **Sourced.** Each sheet lists where its values come from, and says which standards they
+  still have to be checked against.
+
+This recipe uses [`refsheets`](../reference/refsheets.md), which holds the sheets, and
+[`refsheets.layout`](../reference/refsheets/layout.md), which puts them on a page.
+[#328](https://github.com/eronlloyd/ictdesign/issues/328) tracks the topics planned.
+
+## Draw a sheet from the library
+
+`sheet()` draws a sheet by its name, and `SHEETS` lists them all:
+
+```pycon
+>>> from ictdesign.refsheets import SHEETS, sheet
+>>> sorted(SHEETS)
+['rj45-pinouts']
+>>> s = sheet("rj45-pinouts")
+>>> s.title
+'RJ45 pinouts: T568A, T568B and the pins each application uses'
+>>> s.formats
+('wide', 'letter', 'a4')
+>>> d = s.page("wide")
+>>> d.view
+(0.0, 0.0, 480.0, 270.0)
+```
+
+<!-- output: d as rj45-pinouts-wide.svg -->
+![The RJ45 pinouts reference sheet: T568A and T568B plug faces with their wires in pin order, and a table of each pin's wire and pair in both schemes, its 10/100BASE-T and 1000BASE-T signal and its polarity under PoE Alternative A, Alternative B and 4-pair, with notes, sources and a mark that the values are still to be verified](images/rj45-pinouts-wide.svg)
+
+`page()` lays the sheet out on a format and gives a `Drawing`. The pins come from
+[`copper.pinouts`](../reference/copper/pinouts.md) and its data file
+[`copper_pinouts.toml`](../reference/data/copper_pinouts.md), and so does the sources line
+under the drawing.
+
+## Pick a format
+
+`FORMATS` has the sizes for sharing and for print. A social format is drawn so that its PNG
+comes out at exactly its size in pixels:
+
+```pycon
+>>> from ictdesign.refsheets import FORMATS
+>>> for f in FORMATS.values():
+...     print(f"{f.name:9} {f.width_px} × {f.height_px}  {f.use}")
+square    1080 × 1080  1080 × 1080 px: Instagram, LinkedIn, X
+portrait  1080 × 1350  1080 × 1350 px (4:5): Instagram, LinkedIn
+wide      1920 × 1080  1920 × 1080 px (16:9): docs, slides, X, LinkedIn
+card      1200 × 630  1200 × 630 px: link previews (Open Graph)
+letter    2200 × 1700  US Letter, landscape: print and PDF
+a4        2339 × 1654  ISO A4, landscape: print and PDF
+```
+
+Type is sized to the page's short side, so every format has the same proportions. A sheet
+lists the formats it's made for, best first; `check()` says when text would be too small to
+read on one, which is why the RJ45 sheet, with its wide pin table, isn't offered as a square:
+
+```pycon
+>>> s.check("wide")
+[]
+>>> s.check("square")[0].message
+"93 text item(s) under 11 px, the smallest 5.6 px ('1')."
+```
+
+## Write it out
+
+`svg()`, `png()` and `pdf()` give the file's bytes, and `digest()` the SHA-256 of its SVG.
+The PDF is written without a timestamp or random file id, so it is as repeatable as the SVG:
+
+```python
+from ictdesign.refsheets import sheet
+
+s = sheet("rj45-pinouts")
+with open("rj45-pinouts.svg", "wb") as f:
+    f.write(s.svg("wide"))
+with open("rj45-pinouts.png", "wb") as f:
+    f.write(s.png("wide"))  # 1920 × 1080, needs Pillow
+with open("rj45-pinouts.pdf", "wb") as f:
+    f.write(s.pdf("letter"))  # needs reportlab
+assert s.digest("wide") == sheet("rj45-pinouts").digest("wide")
+```
+
+The sheet's alt text is the SVG's description, ready for the `alt` of an image or a post:
+
+```pycon
+>>> print(s.alt[:96])
+RJ45 plug faces and a pin table. T568A wires pins 1 to 8 white/green, green, white/orange, blue,
+```
+
+## Make a sheet of your own
+
+A `ReferenceSheet` takes a title, the drawing it explains, alt text and at least one source;
+a lede, notes, the standards still to be verified and its formats are optional. Draw the body
+with the library and take every value on it from a model, so the sheet stays right:
+
+```pycon
+>>> from ictdesign.copper.poe import power_class
+>>> from ictdesign.draw.chart import Axis, BarChart, Series
+>>> from ictdesign.refsheets import ReferenceSheet
+>>> classes = [power_class(n) for n in range(9)]
+>>> chart = BarChart(
+...     [f"Class {c.number}" for c in classes],
+...     [Series("Power at the device", [c.pd_w for c in classes])],
+...     value_axis=Axis("W"),
+...     value_labels=True,
+... )
+>>> mine = ReferenceSheet(
+...     "poe-classes",
+...     "PoE classes: power at the device",
+...     chart.drawing(),
+...     alt="Bar chart of the power each PoE class delivers to the device.",
+...     sources=("ictdesign data/poe.toml",),
+...     verify=("IEEE 802.3bt (#82)",),
+...     formats=("square",),
+... )
+>>> mine.check("square")
+[]
+>>> d = mine.page("square")
+```
+
+<!-- output: d as poe-classes-square.svg -->
+![A square sheet titled PoE classes: power at the device, with a bar chart of the power at the device for classes 0 to 8](images/poe-classes-square.svg)
+
+To add a sheet to the library, put its function in a module of `refsheets`, list it in
+`SHEETS`, and pin it in `tests/test_refsheets.py`, which checks each sheet's text sizes, its
+SVG digest on every format, a golden image, and its values against the model it draws.

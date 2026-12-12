@@ -8,6 +8,20 @@ between, including new data and functions that keep the API compatible.
 ## Unreleased
 
 ### Added
+- Reference sheets (#328): `refsheets` draws ICT topics on one page from the library's models
+  and data, for the docs, social posts and print. `refsheets.layout.ReferenceSheet` lays a
+  drawing out with a title, lede, notes, a sources line, a mark for values still to be
+  verified and a versioned footer, on `FORMATS` (square, portrait, wide, link card, Letter and
+  A4, with social sizes exact in pixels); `check()` finds text too small to read on a format,
+  and `svg`, `png`, `pdf` and `digest` write it the same way every time. The first sheet,
+  `rj45-pinouts`, shows T568A and T568B with the pins 10/100BASE-T, 1000BASE-T and each PoE
+  alternative use. Each sheet is pinned in `tests/test_refsheets.py` by its SVG digest on
+  every format, a golden image and its values against the model. A new guide, *Make a
+  reference sheet*, covers them.
+- `copper.pinouts.pinout_drawing` takes several signals and PoE alternatives, a column each,
+  and `copper.pinouts.sources` gives the sources of the rows a pinout draws.
+- `draw.pdf.pdf_pages(..., invariant=True)` writes a PDF without a creation date or random file
+  id, so the same drawings give the same bytes.
 - Community and policy files: a Code of Conduct (Contributor Covenant 2.1), a security policy
   that takes reports through GitHub private vulnerability reporting, a support page, issue
   forms for bugs, reference data and features, and a pull request checklist. The NOTICE now

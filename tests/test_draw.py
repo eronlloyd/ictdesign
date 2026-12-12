@@ -755,3 +755,11 @@ class TestSvgElements:
         d = Drawing(styles={"h": Style(fill="#fff", stroke="#000", hatch=Hatch("ANSI31"))})
         svg = to_svg(d.add(Rect(0, 0, 10, 10, style="h")))
         assert svg.index("<rect") < svg.index('data-hatch="ANSI31"')
+
+
+def test_pdf_pages_invariant_gives_the_same_bytes():
+    pytest.importorskip("reportlab")
+    from ictdesign.draw.pdf import pdf_pages
+
+    d = Drawing(view=(0, 0, 50, 30)).add(Rect(5, 5, 40, 20, fill="#257de0"))
+    assert pdf_pages([d], invariant=True) == pdf_pages([d], invariant=True)
