@@ -87,7 +87,7 @@ def test_errors_point_at_the_words(line, message, caret):
 @pytest.mark.parametrize(
     ("text", "message"),
     [
-        ("a F1, 24 fibres\nb F2, 12 fibers", "not a fiber count"),
+        ("a F1, 24 fibrs\nb F2, 12 fibers", "not a fiber count"),
         ("a F1\nb F2, 12 fibers", "Give F1 its fiber count"),
         ("a F1, 24 fibers, 6 tubes\nb F2, 12 fibers", "not an option of a cable"),
         ("a F1, 24 fibers\nb SP, splitter 1×64", "2–48 outputs"),
