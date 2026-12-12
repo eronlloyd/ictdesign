@@ -7,6 +7,8 @@ Subpackages:
   fiber splices
 * ``optical``: fiber classes and optical loss and power budgets
 * ``copper``: twisted-pair categories and coaxial cables, with their limits across frequency
+* ``power``: Power over Ethernet budgets and bundle heating, with DC, UPS and fault managed
+  power to come
 * ``network``: IPv4 and IPv6 subnets, GPON split plans, leaf-spine fabrics
 * ``spaces``: racks and cabinets, with NetBox DCIM names
 * ``geometry``: circle packing for cable cross-sections

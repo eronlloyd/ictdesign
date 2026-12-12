@@ -120,6 +120,6 @@ in the viewer, or a DXF for CAD. Every element is on a standard layer (power sym
 When the design is already in the library, don't draw it by hand.
 [`schematic.models`](../reference/schematic/models.md) draws a rack's power from
 [`spaces.racks`](../reference/spaces/racks.md), a switch's PoE budget from
-[`copper.poe`](../reference/copper/poe.md) and a channel from
+[`power.poe`](../reference/power/poe.md) and a channel from
 [`cabling.channels`](../reference/cabling/channels.md), with any problem the model found in
 red on the *checks* layer. The diagram is then redrawn whenever the design changes.

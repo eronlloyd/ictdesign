@@ -83,6 +83,13 @@ agent-driven design (#58) ships in 0.5.1.
 **Copper and Power over Ethernet.** Coaxial and twisted-pair channels, and PoE bundle heating
 and NEC limits on top of the port and switch budgets (#74, #135).
 
+**Power.** The circuits that feed ICT equipment, in a [`power`](reference/power/index.md)
+package (#324). Started: the PoE calculations moved into
+[`power.poe`](reference/power/poe.md), with the endpoints left in `copper.poe`. Next:
+conductors and voltage drop, rack branch circuits and PDUs aligned with NetBox, −48 V DC
+plants and batteries, rack-scale UPS and up, single-pair power over SPE, fault managed power
+(NEC Class 4, VoltServer first), and power connections on a TRACE power plane.
+
 **Optical links.** OSNR and amplifier cascades (#68), an optical interface catalog with
 application codes and FEC thresholds (#69), and installed-link test limits and acceptance
 reports (#70).
@@ -129,7 +136,8 @@ proposed for each package:
 | `network` | PON split plans, leaf-spine fabrics and a ROADM path |
 | `parts` | Connectors and plugs, drawn in detail |
 | `geometry` | Cable cross-sections with `geometry.packing` |
-| `copper` | Power over Ethernet over the real cable: bundles, heating and NEC limits |
+| `copper` | Twisted pair and coax channels against their limits, tested and certified |
+| `power` | Power over Ethernet over the real cable: bundles, heating and NEC limits |
 | `cabling` | Polarity through a channel of MPO trunks and cassettes |
 | `pathways` | Sizing a duct bank and a microtrench, drawn |
 | `draw` | TRACE rack and interconnect sheets to a construction-document standard (#49) |

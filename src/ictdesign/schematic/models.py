@@ -8,7 +8,7 @@ model found are written on the *checks* layer, in red, beside what they concern.
 * ``from_rack_power``: a rack's power, from ``spaces.racks``: a branch breaker and rack PDU
   for each feed, a bus down each side, and every device with its planned draw, fed from
   each bus; the rack's total against its budget from ``racks.check``.
-* ``from_poe``: a switch's PoE budget, from ``copper.poe.budget``: the switch with its
+* ``from_poe``: a switch's PoE budget, from ``power.poe.budget``: the switch with its
   budget and supply, and each powered device with its class and the power the PSE sends it
   over its cable, the cables routed around the devices in the way.
 * ``from_channel``: a cabling channel, from ``cabling.channels``: its equipment, panels,
@@ -34,7 +34,6 @@ import itertools
 
 from ..cabling.channels import Bulk, Channel, Equipment, Part
 from ..cabling.connections import Plant
-from ..copper.poe import BudgetResult
 from ..draw.text import text_width, wrap
 from ..network.topology import (
     FiberRun,
@@ -45,6 +44,7 @@ from ..network.topology import (
     tier_rank,
 )
 from ..network.topology import check as check_topology
+from ..power.poe import BudgetResult
 from ..spaces.backbone import BackboneReport, BuildingBackbone
 from ..spaces.backbone import check as check_backbone
 from ..spaces.bonding import BondingReport, Building
@@ -191,7 +191,8 @@ def from_poe(result: BudgetResult, *, media: str = "cat6a", columns: int = 6,
 
     Examples
     --------
-    >>> from ictdesign.copper.poe import Port, Switch, budget
+    >>> from ictdesign.copper.poe import Port, Switch
+    >>> from ictdesign.power.poe import budget
     >>> ports = [Port("AP-1", pd_class=4), Port("CAM-1", pd_class=3)]
     >>> r = budget(Switch("SW-1", budget_w=60), ports)
     >>> d = from_poe(r)

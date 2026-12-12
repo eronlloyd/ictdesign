@@ -14,8 +14,9 @@ from pathlib import Path
 
 from ictdesign.cabling.assemblies import assembly
 from ictdesign.cabling.channels import Channel, Equipment, Part
-from ictdesign.copper.poe import Port, Switch, budget
+from ictdesign.copper.poe import Port, Switch
 from ictdesign.draw import Drawing, svg_file
+from ictdesign.power.poe import budget
 from ictdesign.schematic.models import from_channel, from_poe, from_rack_power
 from ictdesign.spaces.racks import Device, Rack, device_type, rack_type
 
