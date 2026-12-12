@@ -8,6 +8,15 @@ between, including new data and functions that keep the API compatible.
 ## Unreleased
 
 ### Added
+- Channel charts for DWDM planning. `optical.grid.plan_drawing` charts a channel plan across
+  the spectrum, over the flexible grid's 6.25 GHz steps, with frequency and wavelength
+  scales, hatching the spectrum two slots share and drawing a slot past the band in red.
+  `optical.filters.passband_drawing` charts a chain of filter passes against one pass and
+  the signal, with the chain's 3 dB width marked, in red when it is too narrow.
+  `network.roadm.path_drawing` adds a distance scale and, for an amplified path, a chart of
+  the OSNR after each amplifier, with `osnr_required_db` to draw a transceiver's
+  requirement and the margin. The *Check a wavelength across a ROADM network* guide shows
+  all three, five drawings where it had none.
 - Every code block in a blog post or how-to guide that draws something now shows its
   drawing, right after the block, made by running the block. `scripts/docs_outputs.py` runs
   each page's examples as a reader would and writes the images that `<!-- output: d as
