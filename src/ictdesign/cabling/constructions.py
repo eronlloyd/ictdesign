@@ -27,6 +27,7 @@ CONSTRUCTIONS = {
     "flat-ribbon": "Flat ribbon",
     "rollable-ribbon": "Rollable ribbon",
 }
+OUTLINE = "#8f8e84"  # drawn round every tube and subunit, so a white one shows
 JACKET_SHARE = 0.05  # of the outside diameter, drawn as the jacket's wall (schematic)
 
 
@@ -185,7 +186,9 @@ def cross_section(c: CableConstruction, x: float = 0.0, y: float = 0.0) -> list:
                                       width=0.03))  # fmt: skip
                 else:
                     color = hexes[placed % 12]
-                    out.append(Circle(tx, ty, u / 2 - 0.05, fill="#fbfaf6", stroke=color,
+                    out.append(Circle(tx, ty, u / 2 - 0.05, fill="#fbfaf6", stroke=OUTLINE,
+                                      width=0.33))  # fmt: skip
+                    out.append(Circle(tx, ty, u / 2 - 0.05, fill="none", stroke=color,
                                       width=0.25))  # fmt: skip
                     for k, (fx, fy) in enumerate(hex_points(c.fibers_per_unit or 12, fiber)):
                         out.append(Circle(tx + fx, ty + fy, fiber / 2 * 0.9, fill=hexes[k % 12],
@@ -200,26 +203,55 @@ def cross_section(c: CableConstruction, x: float = 0.0, y: float = 0.0) -> list:
         tube = c.unit_mm or math.hypot(w, count * t) + 1.0
         out.append(Circle(x, y, tube / 2, fill="#fbfaf6", stroke="#8f8e84", width=0.15))
         top = y - count * t / 2
-        for k in range(count):
-            out.append(Rect(x - w / 2, top + k * t, w, t * 0.92, fill=hexes[k % 12],
-                            stroke=hexes[k % 12], width=0.01))  # fmt: skip
+        for k in range(count):  # each ribbon: its fibers edge to edge in their colors
+            out.append(Rect(x - w / 2, top + k * t, w, t * 0.92, fill="#e4e2da",
+                            stroke=OUTLINE, width=0.02))  # fmt: skip
+            for i in range(per):
+                fx = x - w / 2 + (i + 0.5) * fiber
+                out.append(Circle(fx, top + k * t + t * 0.46, fiber / 2 * 0.9,
+                                  fill=hexes[i % 12], stroke=hexes[i % 12],
+                                  width=0.01))  # fmt: skip
         return out
-    # Rollable ribbon: subunits of rolled-up ribbons, each a round bundle of its fibers.
+    # Rollable ribbon: subunits of rolled-up ribbons, each a round bundle of its fibers. The
+    # subunits fill the core, as they do in the cable, and each one's fibers spread over it.
     n = c.units or 1
     per_unit = c.fibers_per_unit or c.fibers
-    pts = hex_points(per_unit, fiber)
-    d = bundle_mm(per_unit, fiber) + 0.3
+    core = r - wall - 0.3
+    d = unit_fill_mm(n, core)
+    packed = bundle_mm(per_unit, fiber)
+    spread = max(1.0, (d - 0.5) / packed)
+    pts = [(fx * spread, fy * spread) for fx, fy in hex_points(per_unit, fiber)]
     for j, (radius, count) in enumerate(_unit_rings(n, d)):
         for i in range(count):
             a = 2 * math.pi * i / count - math.pi / 2
             ux, uy = x + radius * math.cos(a), y + radius * math.sin(a)
             k = sum(m for _, m in _unit_rings(n, d)[:j]) + i
             color = hexes[k % 12] if c.units else "#7d8a8d"  # no subunits given: one bundle
-            out.append(Circle(ux, uy, d / 2, fill="#fbfaf6", stroke=color, width=0.2))
+            out.append(Circle(ux, uy, d / 2, fill="#fbfaf6", stroke=OUTLINE, width=0.28))
+            out.append(Circle(ux, uy, d / 2, fill="none", stroke=color, width=0.2))
             for fx, fy in pts:
                 out.append(Circle(ux + fx, uy + fy, fiber / 2 * 0.9, fill=color, stroke=color,
                                   width=0.01))  # fmt: skip
     return out
+
+
+def unit_fill_mm(n: int, core_mm: float) -> float:
+    """The largest diameter ``n`` round units can have and still lie, in the rings ``rings``
+    gives, inside a core of radius ``core_mm``.
+
+    >>> round(unit_fill_mm(1, 5.0), 3), round(unit_fill_mm(6, 5.0), 3)
+    (10.0, 3.333)
+    """
+    if n == 1:
+        return 2 * core_mm
+    lo, hi = 0.0, core_mm
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        if rings(n, mid)[-1][0] + mid / 2 <= core_mm:
+            lo = mid
+        else:
+            hi = mid
+    return lo
 
 
 def _unit_rings(n: int, d: float) -> list[tuple[float, int]]:
@@ -247,5 +279,5 @@ def fits(c: CableConstruction) -> bool:
 
 __all__ = [
     "CONSTRUCTIONS", "JACKET_SHARE", "CableConstruction", "ConstructionError", "bundle_mm",
-    "cable", "cables", "cross_section", "fits", "hex_points", "rings", "sources",
+    "cable", "cables", "cross_section", "fits", "hex_points", "rings", "sources", "unit_fill_mm",
 ]  # fmt: skip

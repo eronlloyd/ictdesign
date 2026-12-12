@@ -1,4 +1,5 @@
 import doctest
+import math
 
 import pytest
 
@@ -61,11 +62,16 @@ def test_geometry_helpers():
 def test_cross_sections_draw_what_the_data_says():
     altos = cross_section(cable("corning-altos-288"))
     tubes = [c for c in altos if isinstance(c, Circle) and abs(c.r - 1.2) < 1e-9]
-    assert len(tubes) == 24  # positions, all lit for 288 fibers
+    assert len(tubes) == 2 * 24  # positions, all lit for 288 fibers: outline and color
+    assert {c.stroke for c in tubes[::2]} == {"#8f8e84"}  # so the white tube shows
     jacket = altos[0]
     assert isinstance(jacket, Circle) and jacket.r == pytest.approx(18.2 / 2)
     flat = cross_section(cable("corning-sst-ultraribbon-864"))
     assert len([r for r in flat if isinstance(r, Rect)]) == 864 // 24
+    assert len([c for c in flat if isinstance(c, Circle) and c.r < 0.2]) == 864
     rollable = cross_section(cable("corning-rocketribbon-xd-1728"))
-    assert len([c for c in rollable if isinstance(c, Circle)]) == 2 + 6 + 1728
+    assert len([c for c in rollable if isinstance(c, Circle)]) == 2 + 2 * 6 + 1728
+    core = 20.1 / 2 * 0.9 - 0.3
+    units = [c for c in rollable if isinstance(c, Circle) and c.fill == "#fbfaf6"]
+    assert max(math.hypot(c.cx, c.cy) + c.r for c in units) == pytest.approx(core, abs=1e-6)
     assert [c.slug for c in cables() if not fits(c)] == ["corning-altos-432"]
