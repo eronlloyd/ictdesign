@@ -24,14 +24,31 @@ Slot(n=0, m=6)
 ```
 
 A slot is `n` steps of 6.25 GHz from the anchor, and `m` steps of 12.5 GHz wide. Before you
-add a neighbor, check the plan for overlaps:
+add a neighbor, check the plan for overlaps. `plan_drawing()` charts a plan across the
+spectrum, over the flexible grid's steps, so you can see where each slot sits:
 
 ```pycon
->>> grid.check_plan([slot, grid.slot_at(193.175, 75)])
+>>> plan = [slot, grid.slot_at(193.175, 75), grid.slot_at(193.25, 75)]
+>>> grid.check_plan(plan)
 []
->>> grid.check_plan([slot, grid.slot_at(193.15, 75)])
-['Slots at 193.10000 and 193.15000 THz overlap.']
+>>> chart = grid.plan_drawing(plan, names=["A–D", "A–C", "B–D"])
 ```
+
+<!-- output: chart as roadm-plan.svg -->
+![Three 75 GHz slots side by side from 193.0625 to 193.2875 THz, each with its center ticked, on the 6.25 GHz flexible grid with frequency above and wavelength below](images/roadm-plan.svg)
+
+Move the second slot 25 GHz closer and the two overlap. The chart hatches the spectrum they
+share:
+
+```pycon
+>>> crowded = [slot, grid.slot_at(193.15, 75)]
+>>> grid.check_plan(crowded)
+['Slots at 193.10000 and 193.15000 THz overlap.']
+>>> chart = grid.plan_drawing(crowded)
+```
+
+<!-- output: chart as roadm-plan-overlap.svg -->
+![Two 75 GHz slots at 193.1 and 193.15 THz, drawn on alternate rows, with the 25 GHz they share hatched red and the overlap reported under the chart](images/roadm-plan-overlap.svg)
 
 ## Build the network
 
@@ -94,10 +111,23 @@ signal is about 60 GHz wide:
 (False, 55.6, -4.4)
 ```
 
-!!! note "Why it fails"
-    One 75 GHz WSS passes the signal easily, but six in a row leave a 55.6 GHz passband. The
-    narrowing is worked out from a planning approximation of the filter shape: confirm with
-    the WSS data sheet before you rely on it.
+`passband_drawing()` shows why. One 75 GHz WSS passes the signal easily, but each pass
+rounds the edges a little more, and six in a row leave a 55.6 GHz passband, narrower than the
+signal shaded behind it:
+
+```pycon
+>>> from ictdesign.optical.filters import passband_drawing
+>>> chart = passband_drawing(path.filters, signal_ghz=60)
+>>> chart.desc
+'6 passes: 55.6 GHz wide at 3 dB, 4.4 GHz narrower than the 60 GHz signal.'
+```
+
+<!-- output: chart as roadm-passband-75.svg -->
+![The passband of one 75 GHz WSS pass, dashed, and of all six passes on the path, in red, against a 60 GHz signal shaded behind them: the six passes are 55.6 GHz wide at 3 dB, 4.4 GHz too narrow](images/roadm-passband-75.svg)
+
+!!! note "A planning approximation"
+    The narrowing is worked out from a planning approximation of the filter shape: confirm
+    with the WSS data sheet before you rely on it.
 
 A wider slot fixes it. Rebuild the nodes with 87.5 GHz passbands and check again:
 
@@ -108,24 +138,39 @@ A wider slot fixes it. Rebuild the nodes with 87.5 GHz passbands and check again
 >>> fit = check_passband(wide.filters, signal_ghz=60)
 >>> fit.passes, round(fit.passband_ghz, 1)
 (True, 64.9)
+>>> chart = passband_drawing(wide.filters, signal_ghz=60)
 ```
+
+<!-- output: chart as roadm-passband-87.svg -->
+![The same chart for 87.5 GHz passbands: all six passes, in blue, are 64.9 GHz wide at 3 dB, 4.9 GHz wider than the 60 GHz signal](images/roadm-passband-87.svg)
 
 ## Draw it
 
 `path_drawing()` draws the path as a span diagram over a chart of the channel's power along
-it, ready to write as SVG, PDF or DXF:
+it, and, below that, its OSNR after each amplifier against what the transceiver needs. It's
+ready to write as SVG, PDF or DXF:
 
 ```pycon
 >>> from ictdesign.network.roadm import path_drawing
 >>> from ictdesign.draw import svg_file
->>> svg = svg_file(path_drawing(wide))
+>>> drawing = path_drawing(wide, osnr_required_db=zr.osnr_db)
+>>> svg = svg_file(drawing)
 >>> svg.startswith(b"<?xml") or svg.startswith(b"<svg")
 True
 ```
+
+<!-- output: drawing as roadm-path.svg -->
+![The A to D path through B and C: the four ROADMs and their amplifiers spaced by distance; under them the channel's power, falling along each span and through each node's filters and made up by each amplifier; and under that the OSNR, stepping down from 42.5 dB to 32.9 dB, above the 26 dB that 400ZR needs](images/roadm-path.svg)
+
+Each step in the power chart is one event on the path: a filter's loss, an amplifier's gain,
+or a span's loss along its length. Each amplifier adds noise, so the OSNR only falls; the
+path's margin is where the line ends above the requirement.
 
 ## What's next
 
 - Read the [`network.roadm` reference](../reference/network/roadm.md) for node and link options.
 - Try other interfaces in [`optical.interfaces`](../reference/optical/interfaces.md).
+- See the drawing functions in the [`optical.grid`](../reference/optical/grid.md) and
+  [`optical.filters`](../reference/optical/filters.md) references.
 - See how the data behind each check is cited in [reference data and citations](../topics/data.md).
 

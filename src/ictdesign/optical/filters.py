@@ -28,6 +28,7 @@ flatter with steeper edges. This is a planning approximation, not a measured sha
 -13.6
 """
 
+import itertools
 import math
 from dataclasses import dataclass
 
@@ -148,3 +149,125 @@ def wwdm(outputs: int) -> Filter:
     log2x = math.log2(outputs)
     return Filter("mux", round(1.5 * log2x, 6), pdl_db=0.1 * (1 + log2x),
                   name=f"WWDM 1x{outputs} (G.671 limits)")  # fmt: skip
+
+
+# --- drawing --------------------------------------------------------------------------------
+
+
+def passband_drawing(filters, signal_ghz: float | None = None, *, width_mm: float = 150.0,
+                     height_mm: float = 70.0, floor_db: float = 12.0, title: str = ""):  # fmt: skip
+    """The passband of a chain of filters as a chart, in mm: the extra loss across the
+    channel, from its center out, of one pass through the narrowest filter (dashed) and of
+    the whole chain, with the 3 dB line and the chain's 3 dB width marked. With
+    ``signal_ghz``, the signal's width is shaded behind them, and the chain is drawn red when
+    it is narrower than the signal (``check_passband``). Losses beyond ``floor_db`` are cut
+    off at the bottom of the chart.
+
+    >>> wss = Filter("wss", 6.0, passband_ghz=75.0, order=3)
+    >>> d = passband_drawing([wss] * 6, signal_ghz=60)
+    >>> d.desc
+    '6 passes: 55.6 GHz wide at 3 dB, 4.4 GHz narrower than the 60 GHz signal.'
+    """
+    from ..draw import INK, MUTED, Drawing, Line, Polyline, Rect, Style, Text
+    from ..draw.text import text_width
+
+    shaped = [f for f in filters if f.passband_ghz is not None]
+    width = cascade_passband_ghz(shaped)  # raises when no filter has a shape
+    narrowest = min(shaped, key=lambda f: f.passband_ghz or 0.0)
+    fit = check_passband(shaped, signal_ghz) if signal_ghz is not None else None
+    blue, red = "#257de0", "#ec4647"  # draw.chart.PALETTE's first and last hues
+    color = red if fit is not None and not fit.passes else blue
+    styles = {
+        "grid": Style(stroke="#dedcd6", width=0.15),
+        "axis": Style(stroke=INK, width=0.3),
+        "edge": Style(stroke=MUTED, width=0.2),
+        "signal": Style(fill="#efeee9", stroke=None),
+        "one": Style(stroke=MUTED, width=0.4, linetype="DASHED"),
+        "chain": Style(stroke=color, width=0.6),
+        "mark": Style(stroke=color, width=0.3),
+        "label": Style(color=INK),
+        "muted": Style(color=MUTED),
+        "verdict": Style(color=color),
+    }
+    passes = len(shaped)
+    summary = f"{passes} pass{'es' if passes != 1 else ''}: {width:.1f} GHz wide at 3 dB"
+    if fit is not None:
+        gap = abs(fit.margin_ghz)
+        side = "wider" if fit.passes else "narrower"
+        summary += f", {gap:.1f} GHz {side} than the {signal_ghz:g} GHz signal"
+    head = title or f"Passband of {passes} filter pass{'es' if passes != 1 else ''}"
+    d = Drawing(units="mm", stroke=0.3, font=2.4, title=head, desc=summary + ".",
+                styles=styles)  # fmt: skip
+    left, top = 12.0, 12.0
+    half = 0.75 * (narrowest.passband_ghz or width)  # the span either side of the center
+    if signal_ghz is not None:
+        half = max(half, 0.75 * signal_ghz)
+    half = math.ceil(half / 12.5) * 12.5
+    floor_db = math.ceil(floor_db / 3) * 3
+
+    def x_at(ghz: float) -> float:
+        return left + (ghz + half) / (2 * half) * width_mm
+
+    def y_at(db: float) -> float:
+        return top + min(db, floor_db) / floor_db * height_mm
+
+    d.add(Text(left, 2.0, head, 3.0, anchor="start", style="label"))
+    d.add(Text(left, 6.2, summary + ".", 2.4, anchor="start", style="verdict"))
+    if signal_ghz is not None:
+        s0, s1 = x_at(-signal_ghz / 2), x_at(signal_ghz / 2)
+        d.add(Rect(s0, top, s1 - s0, height_mm, style="signal",
+                   title=f"The signal, {signal_ghz:g} GHz"))  # fmt: skip
+        d.add(Text((s0 + s1) / 2, top + height_mm - 2.5, f"signal {signal_ghz:g} GHz", 2.2,
+                   style="muted"))  # fmt: skip
+    for db in range(0, int(floor_db) + 1, 3):
+        d.add(Line(left, y_at(db), left + width_mm, y_at(db), style="grid"))
+        d.add(Text(left - 1.5, y_at(db), f"{-db}" if db else "0", 2.2, anchor="end",
+                   style="muted"))  # fmt: skip
+    step = 25.0 if half > 50 else 12.5
+    for k in range(-int(half // step), int(half // step) + 1):
+        ghz = k * step
+        d.add(Line(x_at(ghz), top + height_mm, x_at(ghz), top + height_mm + 1.2, style="axis"))
+        d.add(Text(x_at(ghz), top + height_mm + 3.2, f"{ghz:+g}" if ghz else "0", 2.2,
+                   style="muted"))  # fmt: skip
+    d.add(Line(left, top + height_mm, left + width_mm, top + height_mm, style="axis"))
+    d.add(Text(left + width_mm / 2, top + height_mm + 7.0, "Offset from the channel center (GHz)",
+               2.4, style="muted"))  # fmt: skip
+    d.add(Text(left - 1.5, top - 3.0, "dB", 2.2, anchor="end", style="muted"))
+
+    samples = [-half + i * (2 * half) / 240 for i in range(241)]
+    one = _above(samples, narrowest.loss_at_db, floor_db, x_at, y_at)
+    chain = _above(samples, lambda f: sum(g.loss_at_db(f) for g in shaped), floor_db, x_at, y_at)
+    d.add(Polyline(tuple(one), style="one", title=f"One pass, {narrowest.passband_ghz:g} GHz"))
+    d.add(Polyline(tuple(chain), style="chain", title=summary))
+    # The 3 dB line, and the chain's width across it.
+    y3 = y_at(_DB_AT_EDGE)
+    d.add(Line(left, y3, left + width_mm, y3, style="edge"))
+    d.add(Text(left + width_mm + 1.0, y3, "3 dB", 2.2, anchor="start", style="muted"))
+    w0, w1 = x_at(-width / 2), x_at(width / 2)
+    d.add(Line(w0, y3, w0, top - 1.0, style="mark"), Line(w1, y3, w1, top - 1.0, style="mark"))
+    d.add(Line(w0, top + 1.0, w1, top + 1.0, style="mark", arrow="both"))
+    d.add(Text((w0 + w1) / 2, top + 3.2, f"{width:.1f} GHz", 2.4, style="verdict"))
+    # The legend, above the chart at the right, clear of the curves.
+    one_name = f"one pass, {narrowest.passband_ghz:g} GHz"
+    lx = left + width_mm - text_width(one_name, 2.2) - 10.0
+    d.add(Line(lx, 1.6, lx + 7, 1.6, style="chain"),
+          Text(lx + 9, 1.6, f"all {passes} passes", 2.2, anchor="start", style="label"),
+          Line(lx, 5.6, lx + 7, 5.6, style="one"),
+          Text(lx + 9, 5.6, one_name, 2.2, anchor="start", style="label"))  # fmt: skip
+    return d.fit(3)
+
+
+def _above(samples, loss, floor_db: float, x_at, y_at) -> tuple[tuple[float, float], ...]:
+    """A curve's points down to ``floor_db`` and no further: the samples whose loss is above
+    the floor, ended where the curve crosses it."""
+    pts = []
+    for a, b in itertools.pairwise(samples):
+        la, lb = loss(a), loss(b)
+        if la <= floor_db:
+            pts.append((x_at(a), y_at(la)))
+        if (la <= floor_db) != (lb <= floor_db):  # crossing the floor: end on it
+            t = (floor_db - la) / (lb - la)
+            pts.append((x_at(a + t * (b - a)), y_at(floor_db)))
+    if samples and loss(samples[-1]) <= floor_db:
+        pts.append((x_at(samples[-1]), y_at(loss(samples[-1]))))
+    return tuple(pts)
