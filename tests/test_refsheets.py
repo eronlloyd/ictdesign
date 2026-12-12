@@ -9,6 +9,7 @@ meant to change a sheet, regenerate both and review them in the pull request::
     ICTDESIGN_UPDATE_GOLDEN=1 uv run pytest tests/test_refsheets.py
 """
 
+import doctest
 import io
 import json
 import os
@@ -16,10 +17,21 @@ from pathlib import Path
 
 import pytest
 
+import ictdesign.refsheets as refsheets_package
 from ictdesign.copper.pinouts import pinout
 from ictdesign.draw import Drawing, Rect, Text
 from ictdesign.parts.plugs import TONE_LABELS, plugs
-from ictdesign.refsheets import FORMATS, SHEETS, ReferenceSheet, ReferenceSheetError, sheet
+from ictdesign.refsheets import (
+    FORMATS,
+    SHEETS,
+    ReferenceSheet,
+    ReferenceSheetError,
+    connectors,
+    layout,
+    poe,
+    rj45,
+    sheet,
+)
 from ictdesign.refsheets.connectors import facts
 
 HERE = Path(__file__).parent / "visual" / "refsheets"
@@ -201,3 +213,23 @@ def test_connector_field_guide_shows_each_plug_and_its_cited_facts():
     assert "One 1.25 mm ferrule" in facts(plugs()["lc"])
     assert "8 contacts, 1.02 mm apart" in facts(plugs()["8p8c"])
     assert all(label in texts and label.lower() in s.alt for label in TONE_LABELS.values())
+
+
+@pytest.mark.parametrize("module", [refsheets_package, layout, rj45, connectors, poe])
+def test_module_doctests(module):
+    assert doctest.testmod(module).failed == 0
+
+
+def test_poe_sheet_shows_the_model():
+    from ictdesign.copper.poe import power_class, pse_type
+    from ictdesign.power.poe import allocated_w
+
+    s = sheet("poe-at-a-glance")
+    texts = _texts(s.page("wide"))
+    for n in range(1, 9):
+        c = power_class(n)
+        assert f"Class {n}" in texts and f"{c.pd_w:g}" in texts and f"{c.pse_w:g}" in texts
+    for n in range(1, 5):
+        assert pse_type(n).name in texts
+    assert f"{round(allocated_w(3, 'Type 1'), 1):g} W" in texts  # Type 1's port max
+    assert "Class 8 90 W and 71.3 W" in s.alt

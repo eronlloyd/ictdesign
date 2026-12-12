@@ -18,9 +18,13 @@ between, including new data and functions that keep the API compatible.
   PDF's Creator. The first sheets: `rj45-pinouts` shows T568A and T568B with the pins
   10/100BASE-T, 1000BASE-T and each PoE alternative use; `connector-field-guide` draws LC,
   SC, SN, MPO, MMC, RJ45 and F at one scale with the facts their data rows cite and the
-  housing colors (`parts.plugs.TONE_LABELS`). Each sheet is pinned in `tests/test_refsheets.py` by its SVG digest on
+  housing colors (`parts.plugs.TONE_LABELS`); `poe-at-a-glance` charts each class's power at
+  the PSE and at the device beside a table of the PSE types. Each sheet is pinned in `tests/test_refsheets.py` by its SVG digest on
   every format, a golden image and its values against the model. A new guide, *Make a
   reference sheet*, covers them.
+- `power.poe.allocated_w` gives what a PSE type allocates at a port for a class. A Type 1 PSE
+  now allocates 15.4 W for Class 3, as 802.3af does, from Type 1 power (12.95 W at the
+  device); `power.poe.port` had worked it out from 802.3bt's 13 W, giving 15.47 W.
 - `copper.pinouts.pinout_drawing` takes several signals and PoE alternatives, a column each,
   and `copper.pinouts.sources` gives the sources of the rows a pinout draws.
 - `draw.pdf.pdf_pages(..., invariant=True)` writes a PDF without a creation date or random file

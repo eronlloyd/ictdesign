@@ -19,7 +19,7 @@ def rj45_pinouts() -> ReferenceSheet:
     >>> s = rj45_pinouts()
     >>> s.title
     'RJ45 pinouts: T568A, T568B and the pins each application uses'
-    >>> s.alt.split(". ")[1]
+    >>> s.alt.split(". ")[2]
     '10BASE-T and 100BASE-TX use pins 1, 2, 3, 6; 1000BASE-T and faster use all eight'
     """
     a, b = (pinout(s) for s in WIRING)

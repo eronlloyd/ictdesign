@@ -23,7 +23,7 @@ This recipe uses [`refsheets`](../reference/refsheets.md), which holds the sheet
 ```pycon
 >>> from ictdesign.refsheets import SHEETS, sheet
 >>> sorted(SHEETS)
-['connector-field-guide', 'rj45-pinouts']
+['connector-field-guide', 'poe-at-a-glance', 'rj45-pinouts']
 >>> s = sheet("rj45-pinouts")
 >>> s.title
 'RJ45 pinouts: T568A, T568B and the pins each application uses'
@@ -53,6 +53,17 @@ cites:
 
 <!-- output: d as connector-field-guide-wide.svg -->
 ![The connector field guide: LC, SC, SN, MPO, MMC, RJ45 and F plugs, each with its face and side view at one scale and the ferrule, fiber, contact or thread facts its source cites, and a legend of the housing colors for singlemode UPC and APC, multimode OM1 and OM2, OM3 and OM4, OM5 and copper](images/connector-field-guide-wide.svg)
+
+PoE at a glance charts the power each class gets at the switch and at the device, from
+[`copper.poe`](../reference/copper/poe.md), with the most each PSE type allocates at a port
+from [`power.poe`](../reference/power/poe.md):
+
+```pycon
+>>> d = sheet("poe-at-a-glance").page("wide")
+```
+
+<!-- output: d as poe-at-a-glance-wide.svg -->
+![PoE at a glance: a bar chart of the power allocated at the PSE and available at the device for classes 1 to 8, from 4 and 3.84 W for Class 1 to 90 and 71.3 W for Class 8, beside a table of PSE types 1 to 4 with their standard, voltage, pairs, classes, most power at a port and current per pair set](images/poe-at-a-glance-wide.svg)
 
 ## Pick a format
 
