@@ -8,6 +8,13 @@ between, including new data and functions that keep the API compatible.
 ## Unreleased
 
 ### Added
+- Hybrid cables in catalogs (#315). A SKU row whose `text` or `part_number` joins its cable
+  types with `+` becomes a hybrid (`Catalog.hybrids`), each unit checked; it gets a spec sheet
+  with each unit drawn, a row per unit and the power conductors' resistance
+  (`catalog.hybrid_rows`) and the fiber unit's performance, an index row with its units joined
+  by `+`, and its own count in `ictdesign catalog`. A kit's items take
+  `unit fiber, PART NUMBER`, and its parts list counts the hybrid by its part number.
+  `Catalog.sku` finds an assembly, hybrid or kit by part number.
 - Hybrid cables, fiber and copper under one jacket (#315). `cabling.hybrids.Hybrid` holds a
   unit per medium, each an ordinary `Assembly` of one length; its line joins each end's plugs
   and the cable types with `+` (`2 × LC/UPC + RJ45 → 2 × LC/UPC + RJ45, OS2 + Cat6A, 30 m`),

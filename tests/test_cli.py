@@ -95,6 +95,16 @@ def test_catalog_problems_fail_and_csv_reads_from_stdin():
     assert run("catalog", "-", stdin="[[sku]\n")[0] == USAGE
 
 
+def test_catalog_lists_hybrid_cables():
+    code, out, _ = run("catalog", "-", "--format", "csv", "--json",
+                       stdin="part_number\n2LCU+RJ45-2LCU+RJ45-OS2+C6A-30M-B\n")  # fmt: skip
+    data = json.loads(out)
+    assert code == PASS and data["hybrids"][0]["types"] == ["smf-os2", "cat6a"]
+    code, out, _ = run("catalog", "-", "--format", "csv",
+                       stdin="part_number\n2LCU+RJ45-2LCU+RJ45-OS2+C6A-30M-B\n")  # fmt: skip
+    assert "0 assemblies, 1 hybrid cable, 0 kits, 0 problems" in out
+
+
 def test_grid():
     code, out, _ = run("grid", "dwdm", "--spacing", "50", "--json")
     data = json.loads(out)
