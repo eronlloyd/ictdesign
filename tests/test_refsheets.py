@@ -18,7 +18,9 @@ import pytest
 
 from ictdesign.copper.pinouts import pinout
 from ictdesign.draw import Drawing, Rect, Text
+from ictdesign.parts.plugs import TONE_LABELS, plugs
 from ictdesign.refsheets import FORMATS, SHEETS, ReferenceSheet, ReferenceSheetError, sheet
+from ictdesign.refsheets.connectors import facts
 
 HERE = Path(__file__).parent / "visual" / "refsheets"
 DIGESTS = HERE / "digests.json"
@@ -99,12 +101,18 @@ def test_the_same_sheet_gives_the_same_bytes():
     assert a.pdf(version=VERSION) == b.pdf(version=VERSION)
 
 
-def test_the_footer_names_the_version():
-    assert b"Drawn by ictdesign 9.9" in _sheet().svg("wide", version="9.9")
+def test_the_sheet_credits_ictdesign_dev_in_its_footer_and_files():
+    svg = _sheet().svg("wide", version="9.9")
+    assert b"<metadata>Drawn with ictdesign.dev 9.9</metadata>" in svg
+    assert b">Drawn with ictdesign.dev 9.9</text>" in svg
+    pytest.importorskip("reportlab")
+    assert b"Drawn with ictdesign.dev 9.9" in _sheet().pdf(version="9.9")
 
 
 def test_unknown_sheet():
-    with pytest.raises(ReferenceSheetError, match="No sheet 'nope'; use one of rj45-pinouts"):
+    with pytest.raises(
+        ReferenceSheetError, match="No sheet 'nope'; use one of rj45-pinouts, connector-field-guide"
+    ):
         sheet("nope")
 
 
@@ -181,3 +189,15 @@ def test_rj45_sheet_shows_the_model():
     assert poe_b == [4, 5, 7, 8]
     assert "Alternative B puts DC + on pins 4, 5 and DC − on pins 7, 8" in s.alt
     assert any(t.startswith("To be verified against ANSI/TIA-568.2-D") for t in texts)
+
+
+def test_connector_field_guide_shows_each_plug_and_its_cited_facts():
+    s = sheet("connector-field-guide")
+    texts = _texts(s.page("wide"))
+    for p in plugs().values():
+        assert p.name in texts
+        assert all(f in texts for f in facts(p))
+        assert p.source in " ".join(s.sources)
+    assert "One 1.25 mm ferrule" in facts(plugs()["lc"])
+    assert "8 contacts, 1.02 mm apart" in facts(plugs()["8p8c"])
+    assert all(label in texts and label.lower() in s.alt for label in TONE_LABELS.values())

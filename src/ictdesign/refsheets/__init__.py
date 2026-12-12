@@ -8,18 +8,29 @@ regenerated when its data improves; nothing on it is typed by hand. ``page(fmt)`
 on a social image size or a paper size from ``FORMATS``.
 
 >>> sorted(SHEETS)
-['rj45-pinouts']
+['connector-field-guide', 'rj45-pinouts']
 >>> sheet("rj45-pinouts").formats
 ('wide', 'letter', 'a4')
 """
 
 from collections.abc import Callable
 
-from .layout import FORMATS, Format, Problem, ReferenceSheet, ReferenceSheetError, format_of
+from .connectors import connector_field_guide
+from .layout import (
+    CREDIT,
+    FORMATS,
+    Format,
+    Problem,
+    ReferenceSheet,
+    ReferenceSheetError,
+    credit,
+    format_of,
+)
 from .rj45 import rj45_pinouts
 
 SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
     "rj45-pinouts": rj45_pinouts,
+    "connector-field-guide": connector_field_guide,
 }
 
 
@@ -32,6 +43,6 @@ def sheet(slug: str) -> ReferenceSheet:
 
 
 __all__ = [
-    "FORMATS", "Format", "Problem", "ReferenceSheet", "ReferenceSheetError", "format_of",
-    "SHEETS", "sheet", "rj45_pinouts",
+    "CREDIT", "credit", "FORMATS", "Format", "Problem", "ReferenceSheet", "ReferenceSheetError",
+    "format_of", "SHEETS", "sheet", "connector_field_guide", "rj45_pinouts",
 ]  # fmt: skip

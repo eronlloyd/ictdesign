@@ -1,7 +1,7 @@
 """The page every reference sheet is drawn on: a format (a social image size or a paper size),
 the sheet's title and lede, its body drawing fitted in, notes, a sources line, a mark while its
-standards values are still to be verified, and a footer that says which library version drew
-it.
+standards values are still to be verified, and a footer that credits ictdesign.dev and the
+library version that drew it, as the SVG's metadata and the PDF's Creator do.
 
 A ``ReferenceSheet`` holds what a sheet says; ``page(fmt)`` lays it out on one of ``FORMATS``
 and gives a ``Drawing``. The layout depends only on the sheet and the format, so the same
@@ -30,9 +30,18 @@ from ..draw.drawing import Layer
 from ..draw.sheets import fold
 from ..errors import ICTDesignError
 
-SITE = "www.ictdesign.dev"
+CREDIT = "ictdesign.dev"  # how the library is credited wherever a sheet goes
 ACCENT = "#257de0"  # the first hue of draw.chart.PALETTE
 WARN = "#a8551a"
+
+
+def credit(version: str = __version__) -> str:
+    """The credit a sheet carries, in its footer and its files' metadata.
+
+    >>> credit("1.0")
+    'Drawn with ictdesign.dev 1.0'
+    """
+    return f"Drawn with {CREDIT} {version}"
 
 
 class ReferenceSheetError(ICTDesignError, ValueError):
@@ -181,7 +190,7 @@ class ReferenceSheet:
         foot = h - m + 3 * u
         d.add(Line(m, foot - 5.5 * u, w - m, foot - 5.5 * u, stroke="#d6d5cf", width=0.3 * u,
                    layer="frame"))  # fmt: skip
-        d.add(Text(m, foot, f"Drawn by ictdesign {version}  ·  {SITE}", 3.2 * u,
+        d.add(Text(m, foot, credit(version), 3.2 * u,
                    color=MUTED, anchor="start", valign="bottom", layer="frame"))  # fmt: skip
         d.add(Text(w - m, foot, f"Reference sheet: {self.slug}", 3.2 * u, color=MUTED,
                    anchor="end", valign="bottom", layer="frame"))  # fmt: skip
@@ -238,7 +247,7 @@ class ReferenceSheet:
         """The sheet on ``fmt`` as a standalone SVG file."""
         from ..draw import svg_file
 
-        return svg_file(self.page(fmt, version=version))
+        return svg_file(self.page(fmt, version=version), metadata=credit(version))
 
     def png(self, fmt: str | Format = "", *, version: str = __version__,
             width_px: int | None = None) -> bytes:  # fmt: skip
@@ -255,7 +264,12 @@ class ReferenceSheet:
         or random id, so the same sheet gives the same bytes (needs reportlab)."""
         from ..draw.pdf import pdf_pages
 
-        return pdf_pages([self.page(fmt, version=version)], title=self.title, invariant=True)
+        return pdf_pages(
+            [self.page(fmt, version=version)],
+            title=self.title,
+            invariant=True,
+            creator=credit(version),
+        )
 
     def digest(self, fmt: str | Format = "", *, version: str = __version__) -> str:
         """The SHA-256 of the sheet's SVG on ``fmt``: equal for equal sheets, so a test can pin

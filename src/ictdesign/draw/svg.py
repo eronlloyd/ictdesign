@@ -129,8 +129,10 @@ def _write(drawing: Drawing, css_class: str, standalone: bool, theme, id_prefix:
 
 
 def svg_file(drawing: Drawing, theme: dict[str, Style] | None = None, *,
-             animate: bool = False) -> bytes:  # fmt: skip
+             animate: bool = False, metadata: str = "") -> bytes:  # fmt: skip
     """A standalone SVG file, at full size in the drawing's units.
+
+    ``metadata`` is written as the file's ``<metadata>``, such as what drew it.
 
     ``animate`` writes the parts' states with their animations (a link light blinking, a
     fault flashing) in a ``<style>`` in the file, from ``draw.states.state_css``, so the file
@@ -155,6 +157,9 @@ def svg_file(drawing: Drawing, theme: dict[str, Style] | None = None, *,
         body = to_svg(drawing, standalone=True, theme=theme, classes=True)
         if css:
             body = _with_style(body, css)
+    if metadata:
+        end = body.index(">") + 1  # the root tag's end: attribute values escape ">"
+        body = f"{body[:end]}<metadata>{escape(metadata)}</metadata>{body[end:]}"
     return ('<?xml version="1.0" encoding="UTF-8"?>\n' + body + "\n").encode("utf-8")
 
 

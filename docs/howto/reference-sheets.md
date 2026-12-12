@@ -23,7 +23,7 @@ This recipe uses [`refsheets`](../reference/refsheets.md), which holds the sheet
 ```pycon
 >>> from ictdesign.refsheets import SHEETS, sheet
 >>> sorted(SHEETS)
-['rj45-pinouts']
+['connector-field-guide', 'rj45-pinouts']
 >>> s = sheet("rj45-pinouts")
 >>> s.title
 'RJ45 pinouts: T568A, T568B and the pins each application uses'
@@ -41,6 +41,18 @@ This recipe uses [`refsheets`](../reference/refsheets.md), which holds the sheet
 [`copper.pinouts`](../reference/copper/pinouts.md) and its data file
 [`copper_pinouts.toml`](../reference/data/copper_pinouts.md), and so does the sources line
 under the drawing.
+
+The connector field guide draws every plug in
+[`parts.plugs`](../reference/parts/plugs.md) at one scale, so their sizes compare, with the
+ferrule, fiber and contact facts its data file [`plugs.toml`](../reference/data/plugs.md)
+cites:
+
+```pycon
+>>> d = sheet("connector-field-guide").page("wide")
+```
+
+<!-- output: d as connector-field-guide-wide.svg -->
+![The connector field guide: LC, SC, SN, MPO, MMC, RJ45 and F plugs, each with its face and side view at one scale and the ferrule, fiber, contact or thread facts its source cites, and a legend of the housing colors for singlemode UPC and APC, multimode OM1 and OM2, OM3 and OM4, OM5 and copper](images/connector-field-guide-wide.svg)
 
 ## Pick a format
 
@@ -87,6 +99,9 @@ with open("rj45-pinouts.pdf", "wb") as f:
     f.write(s.pdf("letter"))  # needs reportlab
 assert s.digest("wide") == sheet("rj45-pinouts").digest("wide")
 ```
+
+Every sheet credits the library as ictdesign.dev with its version, in the footer, in the
+SVG's `<metadata>` and as the PDF's Creator.
 
 The sheet's alt text is the SVG's description, ready for the `alt` of an image or a post:
 
