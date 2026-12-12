@@ -117,6 +117,7 @@ def files() -> dict[Path, bytes]:
         for name, data in example("blog/visual_diff.py").pdfs().items():
             out[ROOT / "docs/blog/files" / name] = data
         out[ROOT / "docs/blog/files/h100-su-division-27.pdf"] = example("sheets/h100_su.py").pdf()
+        out[ROOT / "docs/blog/files/row-a-rack-sheet.pdf"] = example("blog/trace.py").pdf()
         for name, data in example("blog/storing_drawings.py").files().items():
             out[ROOT / "docs/blog/files" / name] = data
         # animated SVGs of the live equipment, for the post on them

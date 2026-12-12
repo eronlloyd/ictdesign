@@ -8,6 +8,13 @@ between, including new data and functions that keep the API compatible.
 ## Unreleased
 
 ### Added
+- The TRACE drawing set as one PDF. `cabling.racksheet.rack_set` puts a rack sheet into a
+  whole `SheetSet`: a cover sheet and sheet index, the rack sheet on T-201 at the largest
+  standard scale that fits the paper (from 1:5 to 1:100), with what it breaks and the devices
+  that need a detail sheet in its notes, a path trace of every channel that starts on
+  equipment on T-501 and after (NTS, six to a sheet), and the patching schedule on T-601 and
+  after. `.pdf()` writes it all as one file. The *Draw a TRACE rack sheet* guide now writes
+  the whole set, and offers the row A set to download (`row-a-rack-sheet.pdf`).
 - Cable assemblies from one line of text (#315). The new `cabling.build` reads
   `MPO-8/APC/pinned → 8 × LC/UPC, OS2, 5 m, type A, legs 0.5 m` into an `Assembly` with its
   part number (`parse`) and writes the canonical line back (`describe`), for duplex cords,

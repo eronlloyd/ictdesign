@@ -77,36 +77,37 @@ A connection from one face to the other gets a flag at each end too.
 - `crossings="break"` breaks the lower line where two cross, instead of casing the upper in
   white; use it for DXF, which has no casing (rule G-4).
 
-## Put it on a sheet with its schedule
+## Write the whole drawing set as a PDF
 
-The sheet's `table()` is its patching schedule (rule S-4), and `schedule_csv()` the same as CSV.
-Place both on a construction sheet with [`draw.sheets`](../reference/draw/sheets.md), at the
-sheet's scale:
+`rack_set` puts the rack sheet into a complete drawing set, a
+[`draw.sheets`](../reference/draw/sheets.md) `SheetSet`. The set has a cover sheet and a sheet
+index. The rack sheet goes on T-201, at the largest standard scale that fits the paper. The
+path trace of every channel that starts on equipment goes on T-501 and after, not to scale,
+and the patching schedule (rule S-4) goes on T-601 and after. The set's `pdf()` writes it all
+as one PDF, and the sheet's `schedule_csv()` gives the schedule as CSV:
 
 ```python
 from pathlib import Path
 
 from ictdesign.cabling import trace
-from ictdesign.cabling.racksheet import rack_sheet
-from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
+from ictdesign.cabling.racksheet import rack_set, rack_sheet
+from ictdesign.draw.sheets import Project
 
 doc = trace.load("row-a.trace.json")
-sheet = rack_sheet(doc, ["AD02", "AD03"], scale="1:10")
-view = View(
-    sheet.drawing, (60, 20, 640, 330), scale=sheet.scale, title="Racks AD02 and AD03", number="1"
-)
-rack_set = SheetSet(
-    Project("Row A storage"),
-    [
-        Sheet("T-201", "Rack sheet, row A", views=[view], tables=[(sheet.table(), 60, 380)]),
-    ],
-    paper="ARCH D",
-    cover=False,
-)
-assert rack_set.check() == []
-Path("row-a-rack-sheet.pdf").write_bytes(rack_set.pdf())
-Path("row-a-schedule.csv").write_text(sheet.schedule_csv())
+drawing_set = rack_set(doc, project=Project("Row A storage", number="EX-0412"))
+assert drawing_set.check() == []
+assert [s.number for s in drawing_set.ordered()] == ["T-000", "T-001", "T-201", "T-501", "T-601"]
+Path("row-a-set.pdf").write_bytes(drawing_set.pdf())
+Path("row-a-schedule.csv").write_text(rack_sheet(doc).schedule_csv())
 ```
 
-The PDF needs `ictdesign[pdf]`. For DXF, draw the sheet with `crossings="break"` and write
-it with [`draw.dxf`](../reference/draw/dxf.md).
+[Download the PDF](../blog/files/row-a-rack-sheet.pdf) to see the result: five ARCH D sheets.
+The rack sheet is at 1:5, with its graphic scale and notes, and the sheet notes list anything
+the drawing breaks and the devices that need a port-patch detail sheet. The PDF needs
+`ictdesign[pdf]`.
+
+`rack_set` takes `rack_sheet`'s options (`faces`, `bus`, `crossings`, …), plus `paper`, a
+fixed `scale`, and `paths=False` to leave out the path traces. The set is an ordinary
+`SheetSet`, so you can add sheets of your own to `drawing_set.sheets` before you write it. For
+DXF, draw the sheet with `crossings="break"` and write it with
+[`draw.dxf`](../reference/draw/dxf.md).

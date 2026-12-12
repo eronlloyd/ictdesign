@@ -81,7 +81,7 @@ from ..draw import (
     standard_layers,
 )
 from ..draw.route import crosses, simplify
-from ..draw.sheets import Column, Scale, Table, scale_bar
+from ..draw.sheets import METRIC, Column, Project, Scale, Sheet, SheetSet, Table, View, scale_bar
 from ..draw.sheets import scale as standard_scale
 from ..draw.text import text_width
 from ..draw.transform import Transform
@@ -1023,4 +1023,79 @@ def _notes(doc: Trace, s: Scale, pitch_mm: float, bus: str, details, entries, ty
     return out
 
 
-__all__ = ["Flag", "RackSheet", "over_equipment", "rack_sheet", "turns"]
+# --- the drawing set -----------------------------------------------------------------------
+
+SET_SCALES = tuple(x for x in METRIC if 5 <= x.ratio <= 100)  # the rack sheet's, largest first
+
+
+def rack_set(doc: Trace, racks: str | list[str] | None = None, *, project: Project | None = None,
+             paper: str = "ARCH D", scale: str | Scale | None = None, paths: bool = True,
+             **options) -> SheetSet:  # fmt: skip
+    """The TRACE drawing set of ``racks`` as a ``draw.sheets.SheetSet``, to write as one PDF
+    with ``.pdf()``: a cover sheet and sheet index; the rack sheet on T-201, at ``scale`` or
+    else the largest standard scale from 1:5 to 1:100 at which it fits ``paper``, with what it
+    breaks and the devices that need a detail sheet in its sheet notes; with ``paths``, the
+    path trace of every channel that starts on equipment on T-501 and after, six to a sheet
+    (NTS, rule V-1); and the patching schedule on T-601 and after, split over as many sheets
+    as it takes (rule S-4). ``options`` go to ``rack_sheet`` (``faces``, ``bus``, …)."""
+    project = project or Project(doc.title or "TRACE drawing set")
+    ss = SheetSet(project, [], paper=paper)
+    box = ss.area
+    room_w, room_h = box[2], box[3] - View.TITLE_MM
+    tries = [standard_scale(scale)] if scale is not None else list(SET_SCALES)
+    sheet = None
+    for s in tries:
+        sheet = rack_sheet(doc, racks, scale=s, **options)
+        _, _, w, h = sheet.drawing.view
+        if w / s.ratio <= room_w and h / s.ratio <= room_h:
+            break
+    assert sheet is not None
+    names = ", ".join(e.id for e in _racks(doc, racks))
+    notes = [str(p) for p in sheet.problems]
+    if sheet.details:
+        notes.append(f"Port-patch detail sheets needed (V-2): {', '.join(sheet.details)}.")
+    sheets = [Sheet("T-201", f"Rack sheet, {names}",
+                    views=[View(sheet.drawing, box, scale=sheet.scale, title=f"Racks {names}",
+                                number="1")], notes=notes)]  # fmt: skip
+    if paths:
+        traces = _channel_starts(doc, sheet)
+        cells = ss.split(cols=3, rows=2)
+        for n in range(0, len(traces), len(cells)):
+            views = [View(doc.path_drawing(t), cell, scale="NTS", title=f"Path trace from {who}",
+                          number=str(k + 1))
+                     for k, ((t, who), cell) in enumerate(zip(traces[n:n + len(cells)], cells,
+                                                              strict=False))]  # fmt: skip
+            sheets.append(Sheet(f"T-5{n // len(cells) + 1:02d}", "Path traces", views=views))
+    x, y, _, h = box
+    for k, part in enumerate(sheet.table().split(h)):
+        sheets.append(Sheet(f"T-6{k + 1:02d}", "Patching schedule", tables=[(part, x, y)]))
+    ss.sheets = sheets
+    return ss
+
+
+def _channel_starts(doc: Trace, sheet: RackSheet) -> list[tuple[str, str]]:
+    """One port for each channel on the sheet that starts on equipment (not a panel), with its
+    identifier: where its path trace begins."""
+    shown = {r["id"] for r in sheet.rows}
+    out, seen = [], set()
+    for i, c in enumerate(doc.connections):
+        if doc.label(i) not in shown and c.label not in shown:
+            continue
+        for end in (c.a, c.b):
+            t = port(end[0])
+            if _is_panel(doc.device_type(_placement(doc, t.device))):
+                continue
+            hops = doc.path(t)
+            key = frozenset((hops[0].identifier, hops[-1].identifier))
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append((end[0], hops[0].identifier))
+    return out
+
+
+def _placement(doc: Trace, device: str) -> str:
+    return next(p.device_type for r in doc.racks for p in r.devices if p.name == device)
+
+
+__all__ = ["Flag", "RackSheet", "over_equipment", "rack_set", "rack_sheet", "turns"]
