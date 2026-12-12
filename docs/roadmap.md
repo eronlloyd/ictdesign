@@ -73,8 +73,9 @@ piece like a schematic ([post](blog/posts/2026-12-12-assembly-lines.md)), with t
 TRACE records and a NetBox custom field, and breakouts can mix plugs on their legs. Channels,
 racks and hybrid fiber, copper and power cables are text too, with one shared reader
 ([post](blog/posts/2026-12-12-network-items-in-text.md), #315), and a catalog sells hybrid
-cables with their own spec sheets ([guide](howto/catalog.md#sell-a-hybrid-cable)). Next:
-cross-connects and splice plans in the same language.
+cables with their own spec sheets ([guide](howto/catalog.md#sell-a-hybrid-cable)).
+Cross-connects and splice plans are text as well
+([post](blog/posts/2026-12-12-cross-connects-and-splices-in-text.md)).
 
 **Building capacity plans.** One file of building numbers that every discipline works from,
 each with its owner, status and source: loads, flows, modules and checks by phase, views per
