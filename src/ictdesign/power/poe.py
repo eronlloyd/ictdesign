@@ -71,10 +71,9 @@ import math
 from dataclasses import dataclass
 from functools import cache
 
-from ..copper.media import COPPER_ALPHA_PER_C
 from ..copper.poe import PoEError, Port, PseType, Switch, power_class, pse_type
 from ..data import rows
-from ..units import ft_to_m
+from .conductors import ConductorError, conductor, resistance_ohm
 
 __all__ = ["conductor_resistance_ohm", "pse_power_w", "allocated_w", "PortResult", "port",
            "BudgetResult",
@@ -85,19 +84,16 @@ METHODS = ("class", "draw")
 W_TO_BTU_PER_H = 3.412142
 
 
-@cache
-def _gauges() -> dict[int, float]:
-    return {r["awg"]: r["ohm_per_kft"] for r in rows("poe", "gauge")}
-
-
 def conductor_resistance_ohm(awg: int, length_m: float, temperature_c: float = 20.0) -> float:
-    """The DC resistance of one solid copper conductor of ``awg``, ``length_m`` long."""
-    per_kft = _gauges().get(awg)
-    if per_kft is None:
-        raise PoEError(f"No resistance for {awg} AWG (use {', '.join(map(str, _gauges()))}).")
+    """The DC resistance of one solid copper conductor of ``awg``, ``length_m`` long, from
+    ``power.conductors``."""
+    try:
+        c = conductor(f"{awg} AWG", "cu", "solid")
+    except ConductorError:
+        raise PoEError(f"No resistance for {awg} AWG (use 40 to 4/0).") from None
     if length_m < 0:
         raise PoEError("A length cannot be negative.")
-    return per_kft * length_m / ft_to_m(1000) * (1 + COPPER_ALPHA_PER_C * (temperature_c - 20))
+    return resistance_ohm(c, length_m, temperature_c)
 
 
 def pse_power_w(pd_w: float, voltage_v: float, channel_ohm: float) -> float:

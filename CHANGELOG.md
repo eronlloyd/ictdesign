@@ -41,6 +41,23 @@ between, including new data and functions that keep the API compatible.
   `author`, `subject` and `keywords` fill its document information; `draw.svg_file(...,
   metadata=)` writes the file's `<metadata>`, as text or Dublin Core terms with a Creative
   Commons license.
+- Hybrid cables, fiber and copper under one jacket (#315). `cabling.hybrids.Hybrid` holds a
+  unit per medium, each an ordinary `Assembly` of one length; its line joins each end's plugs
+  and the cable types with `+` (`2 × LC/UPC + RJ45 → 2 × LC/UPC + RJ45, OS2 + Cat6A, 30 m`),
+  and so does its part number (`2LCU+RJ45-2LCU+RJ45-OS2+C6A-30M-B`). `parse`, `describe`,
+  `diagnose`, `from_part_number`, `spec`, `hybrid_drawing`, one NetBox cable per unit, and a
+  `hybrid` record schema. A channel follows one unit (`unit fiber, <line>`); assembly lines
+  and TRACE send a hybrid line here with a hint.
+- Conductors (#324, step 1). `power.conductors` keeps the library's one table of conductor
+  data, `data/conductors.toml`: AWG 40 to 4/0, 250 to 1000 kcmil and IEC 60228 metric sizes,
+  in copper, tinned copper, aluminum, copper-clad aluminum and copper-clad steel, each row
+  with its source. `size()` reads sizes as drawings write them (`"#4/0"`, `"250 MCM"`,
+  `"1,5 mm2"`); `conductor()` takes a stable slug (`"16awg-cu-stranded"`) or text
+  (`"16 AWG Cu"`) and gives the area, material code and DC resistance at 20 °C (2 % more for
+  concentric stranding; the metric maxima by class). `resistance_ohm`, `loop_ohm`,
+  `voltage_drop_v` and `size_for_drop` work out a run. `copper.poe`, `power.poe` and
+  `spaces.bonding` now read their sizes and resistances from it: the `[[gauge]]` rows leave
+  `poe.toml` and the `[[conductor]]` rows leave `bonding.toml`.
 - Community and policy files: a Code of Conduct (Contributor Covenant 2.1), a security policy
   that takes reports through GitHub private vulnerability reporting, a support page, issue
   forms for bugs, reference data and features, and a pull request checklist. The NOTICE now
