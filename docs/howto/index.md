@@ -28,6 +28,9 @@ the [tutorial](../intro/tutorial01.md).
 - [Draw a TRACE rack sheet](rack-sheet.md): racks front and rear from a TRACE record, every
   connection routed through gutters and a bus on tracks of its own, net flags, the patching
   schedule, and the rules it checks.
+- [Draw TRACE detail sheets](detail-sheets.md): port-patch maps of dense panels, breakouts
+  with their lit and dark positions, splice-to-patch cassettes, and the loss so far on a path
+  trace.
 - [Plan the fiber for a GPU cluster fabric](ai-fabric.md): a rail-optimized fabric after
   NVIDIA's DGX SuperPOD, checked against its published counts, with the fiber it lights
   between tiers and racks.

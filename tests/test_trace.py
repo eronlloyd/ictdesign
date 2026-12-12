@@ -83,6 +83,15 @@ def test_path_counts_mated_pairs_and_crosses_the_pair(doc):
     assert (back.identifier, back.position) == ("SRV-1 P1", 1)
 
 
+def test_path_adds_up_the_loss_so_far(doc):
+    hops = doc.path("LEAF-1 front Eth1")
+    # 2 m of OM4 at 3.5 dB/km, one mated pair at 0.75 dB, then 15 m and 2 m more cable.
+    assert [h.loss_db for h in hops] == [0.0, 0.757, 0.757, 1.56, 1.56, 1.567]
+    assert [h.splices for h in hops] == [0] * 6
+    # At 1300 nm multimode cable loses 1.5 dB/km.
+    assert doc.path("LEAF-1 front Eth1", wavelength_nm=1300)[-1].loss_db == 1.528
+
+
 def test_an_uncrossed_duplex_channel_breaks_p2(doc):
     # A straight trunk between two A-to-B cords: transmit lands on transmit.
     doc.connections[0] = dataclasses.replace(doc.connections[0], assembly="", type="mmf-om4")
@@ -193,11 +202,11 @@ def test_plane_colors_keep_their_own_and_fill_in_the_rest(doc):
 def test_path_drawing(doc):
     d = doc.path_drawing("LEAF-1 front Eth1")
     assert d.title == "Path trace: LEAF-1 Eth1 to SRV-1 P1 (NTS)"
-    assert d.desc == "6 hops, 2 mated pairs."
+    assert d.desc == "6 hops, 2 mated pairs, 0 splices, 1.57 dB at most."
     texts = [it.text for it in d.items if hasattr(it, "text")]
     assert "AD02-42:MPO1 / AD03-42:MPO1" in texts
     assert "mpo12-trunk-om4-15m · multimode · Method B · 15 m" in texts
-    assert "2 mated pairs" in texts
+    assert "2 mated pairs, 1.56 dB" in texts
     lines = [it for it in d.items if getattr(it, "layer", "") == "cabling" and hasattr(it, "x1")]
     assert len(lines) == 3
     assert {it.stroke for it in lines} == {"#009E73"} and all(it.dash for it in lines)

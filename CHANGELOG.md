@@ -14,6 +14,17 @@ between, including new data and functions that keep the API compatible.
   name.svg -->` markers name. A test fails when an image is stale or a block draws without
   showing it. 43 blocks across 11 posts and 11 guides now show their drawing, 39 of them
   with a new image, including the four in *Cable assemblies in one line of text*.
+- TRACE detail sheets (#53). `cabling.details` draws, on the splice diagram's two-column
+  layout and not to scale, a dense device's port-patch map (`port_patch`, rule V-2), a
+  breakout's lit and dark positions (`breakout_detail`) and a splice-to-patch cassette, a
+  panel whose rear port is a `splice`, with its splices apart from its mated front pairs
+  (`cassette_detail`, rule V-3). `rack_set` puts the details a rack sheet calls for on T-501
+  and after, ahead of the path traces. A new guide, *Draw TRACE detail sheets*, uses a second
+  sample record, `row-b.trace.json`, and offers its drawing set to download.
+- Loss so far on the TRACE path trace (#53). Each `Hop` of `Trace.path` carries the splices
+  so far and `loss_db`, from the ANSI/TIA-568.3 maxima (cabled fiber at 850 or 1310 nm, or
+  `wavelength_nm`; 0.75 dB a mated pair; 0.3 dB a splice). A cassette counts a mated pair and
+  a splice. `path_drawing` gives both where they grow, and its description the total.
 - The TRACE drawing set as one PDF. `cabling.racksheet.rack_set` puts a rack sheet into a
   whole `SheetSet`: a cover sheet and sheet index, the rack sheet on T-201 at the largest
   standard scale that fits the paper (from 1:5 to 1:100), with what it breaks and the devices

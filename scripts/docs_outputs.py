@@ -11,8 +11,9 @@ names the variable and the image file, and the image follows it::
     ![An LC duplex patch cord, 3 m](../images/duplex-line.svg)
 
 The image is written to the ``images`` folder beside the page (``docs/blog/images`` for a
-post), from the value the reader's own run of the page gives: the page's ``pycon`` blocks run
-in order in one session, as ``tests/test_docs.py`` runs them, and a ``python`` block runs on
+post), or to a path from the page when the marker gives one (``../blog/images/x.svg``),
+from the value the reader's own run of the page gives: the page's ``pycon`` blocks run in
+order in one session, as ``tests/test_docs.py`` runs them, and a ``python`` block runs on
 its own. A ``Drawing`` (or anything with a ``drawing()`` method, such as a ``Schematic`` or a
 chart) is written with ``svg_file``; SVG text as it is.
 
@@ -44,7 +45,7 @@ ROOT = Path(__file__).resolve().parent.parent
 FOLDERS = ("docs/blog/posts", "docs/howto")
 DOWNLOADS = ROOT / "docs" / "blog" / "files"
 BLOCK = re.compile(r"^( *)```(pycon|python)\n(.*?)^\1```\n", re.S | re.M)
-MARKER = re.compile(r"\s*<!-- output: (?:([\w.\[\]]+) as ([\w.-]+\.svg)|none \(([^)]+)\)) -->")
+MARKER = re.compile(r"\s*<!-- output: (?:([\w.\[\]]+) as ([\w./-]+\.svg)|none \(([^)]+)\)) -->")
 IMAGE = re.compile(r"!\[[^\]]+\]\(([^)]+)\)")
 
 
@@ -177,9 +178,11 @@ def run(page: Path) -> tuple[dict[Path, bytes], list[str]]:
                     if data is None:
                         unshown.append(f"{where}: “{name}” is not a drawing")
                         continue
-                    if file not in linked:
+                    if Path(file).name not in linked:
                         unshown.append(f"{where}: the marker names {file}, but no image shows it")
-                    images[image_folder(page) / file] = data
+                    # a bare name is in the page's images folder; a path is from the page
+                    target = (page.parent / file) if "/" in file else image_folder(page) / file
+                    images[target.resolve()] = data
         finally:
             os.chdir(here)
     return images, unshown

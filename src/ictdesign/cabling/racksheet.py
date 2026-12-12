@@ -86,6 +86,7 @@ from ..draw.sheets import scale as standard_scale
 from ..draw.text import text_width
 from ..draw.transform import Transform
 from ..spaces.racks import DeviceType, PortTemplate, rack_types
+from . import details
 from .assemblies import assemblies
 from .splices import jacket
 from .trace import SCHEDULE_COLUMNS, Problem, Trace, port
@@ -1034,10 +1035,12 @@ def rack_set(doc: Trace, racks: str | list[str] | None = None, *, project: Proje
     """The TRACE drawing set of ``racks`` as a ``draw.sheets.SheetSet``, to write as one PDF
     with ``.pdf()``: a cover sheet and sheet index; the rack sheet on T-201, at ``scale`` or
     else the largest standard scale from 1:5 to 1:100 at which it fits ``paper``, with what it
-    breaks and the devices that need a detail sheet in its sheet notes; with ``paths``, the
-    path trace of every channel that starts on equipment on T-501 and after, six to a sheet
-    (NTS, rule V-1); and the patching schedule on T-601 and after, split over as many sheets
-    as it takes (rule S-4). ``options`` go to ``rack_sheet`` (``faces``, ``bus``, …)."""
+    breaks and the detail sheets it calls for in its sheet notes; those detail sheets
+    (``cabling.details``: port-patch, cassette and breakout details, rules V-2 and V-3) three
+    to a sheet from T-501; with ``paths``, the path trace of every channel that starts on
+    equipment, six to a sheet, on the T-5xx sheets after them (NTS, rule V-1); and the
+    patching schedule on T-601 and after, split over as many sheets as it takes (rule S-4).
+    ``options`` go to ``rack_sheet`` (``faces``, ``bus``, …)."""
     project = project or Project(doc.title or "TRACE drawing set")
     ss = SheetSet(project, [], paper=paper)
     box = ss.area
@@ -1050,22 +1053,34 @@ def rack_set(doc: Trace, racks: str | list[str] | None = None, *, project: Proje
         if w / s.ratio <= room_w and h / s.ratio <= room_h:
             break
     assert sheet is not None
-    names = ", ".join(e.id for e in _racks(doc, racks))
+    entries = _racks(doc, racks)
+    names = ", ".join(e.id for e in entries)
     notes = [str(p) for p in sheet.problems]
-    if sheet.details:
-        notes.append(f"Port-patch detail sheets needed (V-2): {', '.join(sheet.details)}.")
+    on = {p.name for e in entries for p in e.devices}
+    found = details.needed(doc, sheet, on)
+    if found:
+        notes.append(f"Detail sheets (V-2, V-3): {', '.join(t for t, _ in found)}.")
     sheets = [Sheet("T-201", f"Rack sheet, {names}",
                     views=[View(sheet.drawing, box, scale=sheet.scale, title=f"Racks {names}",
                                 number="1")], notes=notes)]  # fmt: skip
+    n = 0
+    cells = ss.split(cols=3, rows=1)
+    for k in range(0, len(found), len(cells)):
+        n += 1
+        views = [View(d, cell, scale="NTS", title=t, number=str(j + 1))
+                 for j, ((t, d), cell) in enumerate(zip(found[k:k + len(cells)], cells,
+                                                        strict=False))]  # fmt: skip
+        sheets.append(Sheet(f"T-5{n:02d}", "Detail sheets", views=views))
     if paths:
         traces = _channel_starts(doc, sheet)
         cells = ss.split(cols=3, rows=2)
-        for n in range(0, len(traces), len(cells)):
+        for k in range(0, len(traces), len(cells)):
+            n += 1
             views = [View(doc.path_drawing(t), cell, scale="NTS", title=f"Path trace from {who}",
-                          number=str(k + 1))
-                     for k, ((t, who), cell) in enumerate(zip(traces[n:n + len(cells)], cells,
+                          number=str(j + 1))
+                     for j, ((t, who), cell) in enumerate(zip(traces[k:k + len(cells)], cells,
                                                               strict=False))]  # fmt: skip
-            sheets.append(Sheet(f"T-5{n // len(cells) + 1:02d}", "Path traces", views=views))
+            sheets.append(Sheet(f"T-5{n:02d}", "Path traces", views=views))
     x, y, _, h = box
     for k, part in enumerate(sheet.table().split(h)):
         sheets.append(Sheet(f"T-6{k + 1:02d}", "Patching schedule", tables=[(part, x, y)]))
