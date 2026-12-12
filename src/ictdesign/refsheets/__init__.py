@@ -8,7 +8,7 @@ regenerated when its data improves; nothing on it is typed by hand. ``page(fmt)`
 on a social image size or a paper size from ``FORMATS``.
 
 >>> sorted(SHEETS)
-['connector-field-guide', 'mpo-polarity', 'poe-at-a-glance', 'rj45-pinouts']
+['connector-field-guide', 'fiber-cables', 'mpo-polarity', 'poe-at-a-glance', 'rj45-pinouts']
 >>> sheet("rj45-pinouts").formats
 ('wide', 'letter', 'a4')
 """
@@ -16,6 +16,7 @@ on a social image size or a paper size from ``FORMATS``.
 from collections.abc import Callable
 
 from .connectors import connector_field_guide
+from .fiber_cables import fiber_cables
 from .layout import (
     CREDIT,
     FORMATS,
@@ -39,6 +40,7 @@ SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
     "connector-field-guide": connector_field_guide,
     "poe-at-a-glance": poe_at_a_glance,
     "mpo-polarity": mpo_polarity,
+    "fiber-cables": fiber_cables,
 }
 
 
@@ -53,6 +55,6 @@ def sheet(slug: str) -> ReferenceSheet:
 __all__ = [
     "CREDIT", "LICENSE", "LICENSE_URL", "YEAR", "credit", "notice",
     "FORMATS", "Format", "Problem", "ReferenceSheet", "ReferenceSheetError", "format_of",
-    "SHEETS", "sheet", "connector_field_guide", "poe_at_a_glance", "mpo_polarity",
+    "SHEETS", "sheet", "connector_field_guide", "poe_at_a_glance", "mpo_polarity", "fiber_cables",
     "rj45_pinouts",
 ]  # fmt: skip

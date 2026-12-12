@@ -23,7 +23,7 @@ This recipe uses [`refsheets`](../reference/refsheets.md), which holds the sheet
 ```pycon
 >>> from ictdesign.refsheets import SHEETS, sheet
 >>> sorted(SHEETS)
-['connector-field-guide', 'mpo-polarity', 'poe-at-a-glance', 'rj45-pinouts']
+['connector-field-guide', 'fiber-cables', 'mpo-polarity', 'poe-at-a-glance', 'rj45-pinouts']
 >>> s = sheet("rj45-pinouts")
 >>> s.title
 'RJ45 pinouts: T568A, T568B and the pins each application uses'
@@ -75,6 +75,18 @@ crossing is where the model puts it. Its best format is a portrait page:
 
 <!-- output: d as mpo-polarity-portrait.svg -->
 ![MPO polarity: methods A, B and C, each a channel of an A-to-B cord, a transition, an adapter, a trunk, an adapter, a transition and a cord, with twelve fibers drawn in their TIA-598 colors, crossing in the cord for method A, turned over in the trunk and KU-KU adapters for method B, and pair by pair in the trunk for method C, every transmit fiber reaching a receive lane](images/mpo-polarity-portrait.svg)
+
+Optical cable sizes compares loose tube, flat ribbon and rollable ribbon cables by fiber
+count, from [`cabling.constructions`](../reference/cabling/constructions.md) and its data
+file [`fiber_constructions.toml`](../reference/data/fiber_constructions.md), where each
+cable is a row from its maker's data sheet. The cross-sections are drawn at one scale:
+
+```pycon
+>>> d = sheet("fiber-cables").page("wide")
+```
+
+<!-- output: d as fiber-cables-wide.svg -->
+![Optical cable sizes: a bar chart of the outside diameter of twenty loose tube, flat ribbon and rollable ribbon cables from 72 to 6912 fibers, labeled with fibers per square millimeter, from 0.7 for loose tube to 9.9 for a 6912-fiber rollable ribbon cable, beside four cables drawn end on at one scale: a 288-fiber loose tube, an 864-fiber flat ribbon, a 1728-fiber and a 6912-fiber rollable ribbon cable](images/fiber-cables-wide.svg)
 
 ## Pick a format
 

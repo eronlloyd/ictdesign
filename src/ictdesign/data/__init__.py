@@ -10,7 +10,8 @@ Files: ``cables.toml`` (typical cable types), ``nema_ve1.toml`` (cable tray load
 jetting fill ratio) and ``microtrench_cover.toml`` (cover examples from published standards) and
 ``micro_cables.toml`` (typical micro cables for jetting into MicroDucts) and ``racks.toml``
 (generic racks, cabinets and rack-mounted equipment, with NetBox DCIM field names),
-``fiber_colors.toml`` (the TIA-598 fiber and tube color code), ``connectors.toml``
+``fiber_colors.toml`` (the TIA-598 fiber and tube color code), ``fiber_constructions.toml``
+(optical cables by fiber count: loose tube, flat ribbon and rollable ribbon), ``connectors.toml``
 (connector footprints for drawing ports, with NetBox port types) and ``assemblies.toml``
 (generic patch cords, trunks and breakouts, with NetBox cable profiles), ``plugs.toml``
 (plug geometry for detailed connector drawings) and ``joins.toml`` (adapters, cassettes,

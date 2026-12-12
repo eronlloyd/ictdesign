@@ -10,6 +10,7 @@ meant to change a sheet, regenerate both and review them in the pull request::
 """
 
 import doctest
+import importlib
 import io
 import json
 import os
@@ -34,6 +35,9 @@ from ictdesign.refsheets import (
     sheet,
 )
 from ictdesign.refsheets.connectors import facts
+
+# The package re-exports the fiber_cables() function under the module's own name.
+fiber_cables = importlib.import_module("ictdesign.refsheets.fiber_cables")
 
 HERE = Path(__file__).parent / "visual" / "refsheets"
 DIGESTS = HERE / "digests.json"
@@ -236,7 +240,9 @@ def test_connector_field_guide_shows_each_plug_and_its_cited_facts():
     assert all(label in texts and label.lower() in s.alt for label in TONE_LABELS.values())
 
 
-@pytest.mark.parametrize("module", [refsheets_package, layout, rj45, connectors, poe, polarity])
+@pytest.mark.parametrize(
+    "module", [refsheets_package, layout, rj45, connectors, poe, polarity, fiber_cables]
+)
 def test_module_doctests(module):
     assert doctest.testmod(module).failed == 0
 
@@ -268,3 +274,16 @@ def test_mpo_polarity_sheet_shows_each_method_as_traced():
         assert summary(ch) in s.alt
     assert "Ports reach 1 → 6, 2 → 5, 3 → 4, 4 → 3, 5 → 2, 6 → 1" in summary(method("B"))
     assert texts.count("✓") == 3 * 6
+
+
+def test_fiber_cables_sheet_shows_every_cable_as_its_data_sheet_gives_it():
+    from ictdesign.cabling.constructions import cables
+
+    s = sheet("fiber-cables")
+    texts = _texts(s.page("wide"))
+    for c in cables():
+        assert f"{c.od_mm:g} mm · {c.fibers_per_mm2:.1f} fibers/mm²" in texts
+        assert c.source in s.sources
+        assert f"{c.od_mm:g} mm, {c.fibers_per_mm2:.1f} fibers per square millimeter" in s.alt
+    assert "6912 fibers, 29.8 mm" in texts and "9.9 fibers/mm²" in texts
+    assert s.lede.startswith("Rollable ribbon packs up to 8 times")

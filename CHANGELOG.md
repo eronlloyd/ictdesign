@@ -23,9 +23,16 @@ between, including new data and functions that keep the API compatible.
   SC, SN, MPO, MMC, RJ45 and F at one scale with the facts their data rows cite and the
   housing colors (`parts.plugs.TONE_LABELS`); `poe-at-a-glance` charts each class's power at
   the PSE and at the device beside a table of the PSE types; `mpo-polarity` traces every fiber
-  of methods A, B and C through its parts. Each sheet is pinned in `tests/test_refsheets.py` by its SVG digest on
+  of methods A, B and C through its parts; `fiber-cables` compares the sizes of loose tube,
+  flat ribbon and rollable ribbon cables by fiber count, with four drawn end on at one scale. Each sheet is pinned in `tests/test_refsheets.py` by its SVG digest on
   every format, a golden image and its values against the model. A new guide, *Make a
   reference sheet*, covers them.
+- Optical cables by construction (#328): `cabling.constructions` reads
+  `data/fiber_constructions.toml`, twenty loose tube, flat ribbon and rollable ribbon cables
+  from 72 to 6912 fibers from Corning, AFL and Prysmian data sheets, each with its outside
+  diameter and, where given, its tubes or subunits. `fibers_per_mm2` gives each cable's
+  density, and `cross_section` draws its end to scale with its tubes, ribbons or subunits in
+  TIA-598 colors; `fits` finds where the worked-out layout doesn't fit the jacket.
 - `cabling.polarity.polarity_drawing` draws a channel's lanes through its parts in their fiber
   colors, with ports, Tx and Rx at each end and a mark where each transmit lands;
   `stages` and `part_label` give what it draws, and `cabling.splices.color_sources` the
