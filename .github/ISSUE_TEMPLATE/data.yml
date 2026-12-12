@@ -1,0 +1,26 @@
+name: Wrong or missing reference data
+description: A value in a data table or a result disagrees with its source, or a table lacks a row.
+body:
+  - type: input
+    id: where
+    attributes:
+      label: Data file or function
+      description: For example `data/cables.toml`, row `cat6a`, or `pathways.conduit.calculate`.
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What is wrong or missing
+      description: The value ictdesign gives and the value you expect.
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Source
+      description: >-
+        The document, edition and clause or table, or the data sheet and its revision. Cite it;
+        please don't paste a standard's text or tables.
+    validations:
+      required: true

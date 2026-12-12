@@ -8,6 +8,12 @@ between, including new data and functions that keep the API compatible.
 ## Unreleased
 
 ### Added
+- Community and policy files: a Code of Conduct (Contributor Covenant 2.1), a security policy
+  that takes reports through GitHub private vulnerability reporting, a support page, issue
+  forms for bugs, reference data and features, and a pull request checklist. The NOTICE now
+  points to the MIT License text for the ezdxf hatch patterns, bundled as
+  `data/LICENSE-ezdxf.txt`, and the package metadata lists it and the DejaVu font license as
+  license files, with a changelog link and the *Developers* audience.
 - Every code block in a blog post or how-to guide that draws something now shows its
   drawing, right after the block, made by running the block. `scripts/docs_outputs.py` runs
   each page's examples as a reader would and writes the images that `<!-- output: d as
