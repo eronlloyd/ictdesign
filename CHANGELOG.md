@@ -180,6 +180,8 @@ between, including new data and functions that keep the API compatible.
   `tests/test_blog_titles.py` checks it.
 
 ### Changed
+- `AGENTS.md` now tells agents never to put private claude.ai links in commits, pull
+  requests, issues or repo files.
 - Clearer drawings in the posts and guides. `spaces.rack_views` writes its clearance note at
   the size of the view titles, in the space beside the plan, rather than small in a corner.
   The planning guide's test fit outlines racks only when the fit fails, as `fit.passes`

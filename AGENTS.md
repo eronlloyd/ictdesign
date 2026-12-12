@@ -34,3 +34,7 @@ uv run pytest -q
 - Keep issues current: after each pull request, tick the boxes it completes in every issue it
   touches, and say in the issue what is still open
   ([issues and pull requests](docs/contributing.md#issues-and-pull-requests)).
+- Never put private claude.ai links (sessions, projects, threads, artifacts) in commits, pull
+  requests, issues, comments or repo files: they open only for the owner and leak IDs. Leave
+  out the `Claude-Session:` trailer and the session footer, write *Requested by* without a
+  link, and describe a private document in words instead of linking it.
