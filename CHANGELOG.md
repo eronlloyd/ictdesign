@@ -48,10 +48,12 @@ between, including new data and functions that keep the API compatible.
 - Animated SVG files. `svg_file(animate=True)` writes the parts' state looks and animations
   (`state_css`) into the file, so a link light blinks where the SVG is shown as an image.
   The new `draw.svg_frames` puts several drawings in one SVG and shows them in turn with CSS
-  alone (a module seated, then its link up), each frame for its own time, and shows one
-  still frame (`still=`, the last by default) to a viewer that prefers reduced motion.
-  `examples/live/equipment.py` draws its equipment as animations too, and a post, *Live
-  equipment drawings*, shows them with screen recordings of the HTMX swaps.
+  alone (a module seated, then its link up), each frame for its own time (`frame_s`), and
+  shows one still frame (`still=`, the last by default) to a viewer that prefers reduced
+  motion. Its options are keyword-only, and it raises `draw.svg.FrameError` (an
+  `ICTDesignError`) for frames it can't animate. `examples/live/equipment.py` draws its
+  equipment as animations too, and a post, *Live equipment drawings*, shows them with screen
+  recordings of the HTMX swaps.
 - Blog post titles stay in sentence case: the rule is in the contributing guide, and
   `tests/test_blog_titles.py` checks it.
 

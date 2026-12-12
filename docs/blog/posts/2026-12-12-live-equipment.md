@@ -92,12 +92,12 @@ PDF, PNG and DXF, draws the state still.
 Showing a change, a module seated and its link coming up, takes more than one drawing.
 [`svg_frames`](../../reference/draw/svg.md) puts several drawings in one file and shows them
 in turn, with pure SVG and CSS: no script, no GIF, and it stays sharp at any size. Give each
-frame a time, or one for all:
+frame a time in seconds, `frame_s`, or one for all:
 
 ```pycon
 >>> from ictdesign.draw import svg_frames
 >>> frames = [module(s) for s in (["up", "up", "empty"], ["up", "up", "up"], ["up", "activity", "up"])]
->>> anim = svg_frames(frames, [1.5, 1.5, 3]).decode()
+>>> anim = svg_frames(frames, frame_s=[1.5, 1.5, 3]).decode()
 >>> anim.count('class="ictdraw-frame ')
 3
 >>> print(anim.split("<style>")[1].splitlines()[1])

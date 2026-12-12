@@ -89,6 +89,11 @@ class FragmentError(ICTDesignError):
     """A part that can't be written alone: not in the drawing, or written more than once."""
 
 
+class FrameError(ICTDesignError):
+    """Frames that can't be animated: none, a time missing or not positive, or a still frame
+    that isn't one of them."""
+
+
 def _write(drawing: Drawing, css_class: str, standalone: bool, theme, id_prefix: str,
            classes: bool, class_prefix: str, interactive: bool, layers: bool,
            part: str = "") -> tuple[list[str], _Renderer]:  # fmt: skip
@@ -153,14 +158,14 @@ def svg_file(drawing: Drawing, theme: dict[str, Style] | None = None, *,
     return ('<?xml version="1.0" encoding="UTF-8"?>\n' + body + "\n").encode("utf-8")
 
 
-def svg_frames(frames: list[Drawing], seconds: float | list[float] = 1.5,
-               theme: dict[str, Style] | None = None, *, still: int = -1,
+def svg_frames(frames: list[Drawing], *, frame_s: float | list[float] = 1.5,
+               theme: dict[str, Style] | None = None, still: int = -1,
                title: str = "") -> bytes:  # fmt: skip
     """A standalone SVG file that shows the drawings one after another, as an animation that
     loops: a port's light coming on as a module is seated, cords patched one by one, a
-    screen before and after a test. Each frame is shown for ``seconds`` (one for all, or one
-    for each frame), and its parts' states keep their animations as ``svg_file(animate=True)``
-    writes them.
+    screen before and after a test. Each frame is shown for ``frame_s`` seconds (one time
+    for all, or one for each frame), and its parts' states keep their animations as
+    ``svg_file(animate=True)`` writes them. Every option is a keyword.
 
     The file is drawn at the first frame's size, and each frame fills it, so give the frames
     the same view (draw them by one function, changing only states and what is added). A
@@ -171,7 +176,7 @@ def svg_frames(frames: list[Drawing], seconds: float | list[float] = 1.5,
     >>> from ictdesign.draw import Circle, Drawing, Style
     >>> frames = [Drawing(view=(0, 0, 10, 10)).add(Circle(5, 5, r, fill="#2e9e44"))
     ...           for r in (1, 2, 3)]
-    >>> svg = svg_frames(frames, [1, 1, 2]).decode()
+    >>> svg = svg_frames(frames, frame_s=[1, 1, 2]).decode()
     >>> svg.count('class="ictdraw-frame ictdraw-frame-')
     3
     >>> print(svg.split("<style>")[1].splitlines()[1])  # doctest: +ELLIPSIS
@@ -179,21 +184,21 @@ def svg_frames(frames: list[Drawing], seconds: float | list[float] = 1.5,
 
     Raises
     ------
-    ValueError
-        If there are no frames, ``seconds`` doesn't give one time for each, a time isn't
+    FrameError
+        If there are no frames, ``frame_s`` doesn't give one time for each, a time isn't
         positive, or ``still`` isn't a frame.
     """
     if not frames:
-        raise ValueError("Give at least one frame.")
+        raise FrameError("Give at least one frame.")
     n = len(frames)
-    if isinstance(seconds, int | float):
-        times = [float(seconds)] * n
+    if isinstance(frame_s, int | float):
+        times = [float(frame_s)] * n
     else:
-        times = [float(t) for t in seconds]
+        times = [float(t) for t in frame_s]
     if len(times) != n or any(not t > 0 for t in times):
-        raise ValueError(f"Give one positive time for each of the {n} frames, or one for all.")
+        raise FrameError(f"Give one positive time for each of the {n} frames, or one for all.")
     if not -n <= still < n:
-        raise ValueError(f"still is {still}, but there are {n} frames.")
+        raise FrameError(f"still is {still}, but there are {n} frames.")
     still %= n
     from .states import state_css
 

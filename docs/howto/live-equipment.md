@@ -105,7 +105,7 @@ moving:
 >>> faulty = with_states(d, {"port-2": "fault"})
 >>> b"@keyframes ictdraw-blink-fast" in svg_file(faulty, animate=True)
 True
->>> anim = svg_frames([d, faulty], 1.5)
+>>> anim = svg_frames([d, faulty], frame_s=1.5)
 >>> anim.count(b'class="ictdraw-frame ')
 2
 

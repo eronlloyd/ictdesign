@@ -219,9 +219,9 @@ def animations() -> dict[str, bytes]:
         instrument(range_km=5.0),
     ]
     return {
-        "port-states-live.svg": svg_frames(ports, 1.6, still=0),
-        "patching-live.svg": svg_frames(racks, [1.2, 1.4, 1.4, 2.4, 2.8]),
-        "tester-live.svg": svg_frames(tester, [1.4, 0.4, 2.2, 0.4, 2.2], still=2),
+        "port-states-live.svg": svg_frames(ports, frame_s=1.6, still=0),
+        "patching-live.svg": svg_frames(racks, frame_s=[1.2, 1.4, 1.4, 2.4, 2.8]),
+        "tester-live.svg": svg_frames(tester, frame_s=[1.4, 0.4, 2.2, 0.4, 2.2], still=2),
     }
 
 

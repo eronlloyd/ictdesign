@@ -7,6 +7,8 @@ import xml.dom.minidom
 import pytest
 
 from ictdesign.draw import Circle, Drawing, Meta, Rect, Style, svg_file, svg_frames
+from ictdesign.draw.svg import FrameError
+from ictdesign.errors import ICTDesignError
 
 STYLES = {
     "led": Style(fill="#52514e"),
@@ -44,7 +46,7 @@ class TestAnimatedFile:
 
 class TestFrames:
     def test_each_frame_has_its_turn(self):
-        svg = svg_frames([led("up"), led("fault"), led("")], [1, 2, 1])
+        svg = svg_frames([led("up"), led("fault"), led("")], frame_s=[1, 2, 1])
         css = style_of(svg)
         assert "@keyframes ictdraw-frame-0 { 0% { visibility: visible; } 25% { visibility: " \
                "hidden; } }" in css  # fmt: skip
@@ -58,32 +60,37 @@ class TestFrames:
         xml.dom.minidom.parseString(svg)
 
     def test_reduced_motion_shows_the_still_frame(self):
-        css = style_of(svg_frames([led("up"), led("fault")], 1, still=0))
+        css = style_of(svg_frames([led("up"), led("fault")], frame_s=1, still=0))
         assert ".ictdraw-frame { visibility: hidden; }" in css
         assert ".ictdraw-frame-0 { visibility: visible; }" in css
         motion = css[css.index("@media (prefers-reduced-motion: no-preference)") :]
         assert "animation: ictdraw-frame-1" in motion.split("}\n")[0]
         assert ".ictdraw-frame-1 { visibility: visible; }" in style_of(
-            svg_frames([led("up"), led("fault")], 1)
+            svg_frames([led("up"), led("fault")], frame_s=1)
         )  # the last by default
 
     def test_frames_keep_their_states_and_ids_apart(self):
-        svg = svg_frames([led("up"), led("fault")], 1).decode()
+        svg = svg_frames([led("up"), led("fault")], frame_s=1).decode()
         assert 'class="f0-led"' in svg and 'class="f1-led"' in svg
         css = style_of(svg.encode())
         assert '[data-state="fault"] .f1-led' in css
         assert css.count("@keyframes ictdraw-blink-fast") == 1
 
     def test_the_file_takes_the_first_frame_s_size_and_a_title(self):
-        svg = svg_frames([led("up"), led("fault", 2)], 1, title="A light").decode()
+        svg = svg_frames([led("up"), led("fault", 2)], frame_s=1, title="A light").decode()
         assert '<svg viewBox="0 0 10 10" role="img"' in svg
         assert 'width="10mm" height="10mm"' in svg
         assert "<title>A light</title>" in svg
 
     @pytest.mark.parametrize(
-        ("frames", "seconds", "still"),
+        ("frames", "frame_s", "still"),
         [([], 1, -1), ([Drawing()], [1, 2], -1), ([Drawing()], 0, -1), ([Drawing()], 1, 1)],
     )
-    def test_bad_arguments_say_what_to_change(self, frames, seconds, still):
-        with pytest.raises(ValueError):
-            svg_frames(frames, seconds, still=still)
+    def test_bad_arguments_say_what_to_change(self, frames, frame_s, still):
+        with pytest.raises(FrameError) as raised:
+            svg_frames(frames, frame_s=frame_s, still=still)
+        assert isinstance(raised.value, ICTDesignError) and isinstance(raised.value, ValueError)
+
+    def test_times_and_options_are_keywords(self):
+        with pytest.raises(TypeError):
+            svg_frames([led("up")], 1)  # type: ignore[misc]
