@@ -1,0 +1,137 @@
+{
+  "trace": "1.0",
+  "title": "Row B, compute",
+  "admin_class": 1,
+  "planes": [
+    {
+      "name": "compute"
+    }
+  ],
+  "device_types": {
+    "spine-mpo": {
+      "model": "Switch, 4 x MPO-8",
+      "front_ports": [
+        {
+          "type": "mpo",
+          "count": 4,
+          "name": "Eth{n}",
+          "positions": 8
+        }
+      ]
+    },
+    "server-2": {
+      "model": "Server, 2 x duplex LC",
+      "front_ports": [
+        {
+          "type": "lc",
+          "count": 2,
+          "name": "P{n}",
+          "positions": 2
+        }
+      ]
+    },
+    "cassette-12": {
+      "model": "Splice cassette, 12 LC",
+      "front_ports": [
+        {
+          "type": "lc",
+          "count": 12
+        }
+      ],
+      "rear_ports": [
+        {
+          "type": "splice",
+          "name": "Splice {n}",
+          "positions": 12
+        }
+      ]
+    }
+  },
+  "racks": [
+    {
+      "id": "BD01",
+      "rack_type": "generic-cabinet-42u-600x1070",
+      "devices": [
+        {
+          "name": "CAS-1",
+          "device_type": "cassette-12",
+          "position": 42
+        },
+        {
+          "name": "SW-1",
+          "device_type": "spine-mpo",
+          "position": 40
+        },
+        {
+          "name": "SRV-1",
+          "device_type": "server-2",
+          "position": 30
+        },
+        {
+          "name": "SRV-2",
+          "device_type": "server-2",
+          "position": 29
+        },
+        {
+          "name": "SRV-3",
+          "device_type": "server-2",
+          "position": 28
+        },
+        {
+          "name": "SRV-4",
+          "device_type": "server-2",
+          "position": 27
+        }
+      ]
+    },
+    {
+      "id": "BD02",
+      "rack_type": "generic-cabinet-42u-600x1070",
+      "devices": [
+        {
+          "name": "CAS-2",
+          "device_type": "cassette-12",
+          "position": 42
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "a": [
+        "SW-1 front Eth1"
+      ],
+      "b": [
+        "SRV-1 front P1",
+        "SRV-2 front P1",
+        "SRV-3 front P1",
+        "CAS-1 front 11",
+        "CAS-1 front 12"
+      ],
+      "assembly": "mpo8-lc-breakout-os2-5m",
+      "plane": "compute"
+    },
+    {
+      "a": [
+        "CAS-1 rear Splice 1"
+      ],
+      "b": [
+        "CAS-2 rear Splice 1"
+      ],
+      "type": "smf-os2",
+      "plane": "compute",
+      "length_m": 120
+    },
+    {
+      "a": [
+        "SRV-1 front P2"
+      ],
+      "b": [
+        "CAS-1 front 1",
+        "CAS-1 front 2"
+      ],
+      "assembly": "lc-lc-duplex-os2-3m",
+      "plane": "compute"
+    }
+  ]
+}

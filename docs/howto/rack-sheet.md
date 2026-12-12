@@ -82,8 +82,9 @@ A connection from one face to the other gets a flag at each end too.
 `rack_set` puts the rack sheet into a complete drawing set, a
 [`draw.sheets`](../reference/draw/sheets.md) `SheetSet`. The set has a cover sheet and a sheet
 index. The rack sheet goes on T-201, at the largest standard scale that fits the paper. The
-path trace of every channel that starts on equipment goes on T-501 and after, not to scale,
-and the patching schedule (rule S-4) goes on T-601 and after. The set's `pdf()` writes it all
+[detail sheets](detail-sheets.md) it calls for go on T-501 and after, then the path trace of
+every channel that starts on equipment, not to scale, and the patching schedule (rule S-4)
+goes on T-601 and after. The set's `pdf()` writes it all
 as one PDF, and the sheet's `schedule_csv()` gives the schedule as CSV:
 
 ```python
@@ -103,7 +104,8 @@ Path("row-a-schedule.csv").write_text(rack_sheet(doc).schedule_csv())
 
 [Download the PDF](../blog/files/row-a-rack-sheet.pdf) to see the result: five ARCH D sheets.
 The rack sheet is at 1:5, with its graphic scale and notes, and the sheet notes list anything
-the drawing breaks and the devices that need a port-patch detail sheet. The PDF needs
+the drawing breaks and the detail sheets. At 1:5 the panels' ports have room for a track
+each, so this set needs none. The PDF needs
 `ictdesign[pdf]`.
 
 `rack_set` takes `rack_sheet`'s options (`faces`, `bus`, `crossings`, …), plus `paper`, a

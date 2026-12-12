@@ -167,7 +167,10 @@ class Hop:
 
     def __str__(self) -> str:
         where = f"{self.identifier}.{self.position}" if self.positions > 1 else self.identifier
-        return f"{where} ({self.mated}C)" if self.connection is not None and self.mated else where
+        if self.connection is None or not self.mated:
+            return where
+        return f"{where} ({self.mated}C {self.splices}S)" if self.splices else (
+            f"{where} ({self.mated}C)")  # fmt: skip
 
 
 @dataclass
@@ -396,9 +399,10 @@ class Trace:
         """One channel from a port (rules V-4 and P-5): each hop's identifier and position, the
         connection that reached it, the mated pairs and splices so far, and the loss so far. A
         mated pair is counted where a connection lands on a panel, which passes it on through
-        an adapter; a splice where it lands on a splice port (a splice-to-patch cassette's
-        rear). Fiber loss is at ``wavelength_nm``: by default 1310 nm on single-mode and 850 nm
-        on multimode, as the first fiber connection on the path is."""
+        an adapter, and a splice as well where the panel is a splice-to-patch cassette (its
+        rear port a ``splice``), whose pigtails are spliced inside. Fiber loss is at
+        ``wavelength_nm``: by default 1310 nm on single-mode and 850 nm on multimode, as the
+        first fiber connection on the path is."""
         start = port(start) if isinstance(start, str) else start
         plant = self.plant()
         rows = self.schedule()
@@ -409,13 +413,13 @@ class Trace:
         mated, splices, loss, hops = 0, 0, 0.0, []
         for s in steps:
             if s.cable is not None:
-                tpl = plant.template(s.port)
-                if tpl is not None and tpl.type == "splice":
-                    splices += 1
-                    loss += TIA_568_3_MAX_SPLICE_DB
-                elif _is_panel(plant.devices[s.port.device]):
+                dt = plant.devices.get(s.port.device)
+                if dt is not None and _is_panel(dt):
                     mated += 1
                     loss += TIA_568_3_MAX_CONNECTION_DB
+                    if any(t.type == "splice" for t in dt.rear_ports):
+                        splices += 1
+                        loss += TIA_568_3_MAX_SPLICE_DB
                 f, length = _family(rows[s.cable]["media"]), rows[s.cable]["length_m"]
                 if f and length:
                     loss += cabling_attenuation_db_per_km(f, nm) * length / 1000
@@ -489,8 +493,11 @@ class Trace:
             before = hops[k - 1] if k else None
             grew = before is None or (hop.mated, hop.splices) != (before.mated, before.splices)
             if (hop.mated or hop.splices) and grew:
-                bits = [f"{n} {what}" + ("s" if n > 1 else "")
-                        for n, what in ((hop.mated, "mated pair"), (hop.splices, "splice")) if n]
+                bits = [
+                    f"{n} {what}" + ("s" if n > 1 else "")
+                    for n, what in ((hop.mated, "mated pair"), (hop.splices, "splice"))
+                    if n
+                ]
                 if hop.loss_db is not None:
                     bits.append(f"{hop.loss_db:.2f} dB")
                 items.append(Text(box_w + 8, y + 1.1, ", ".join(bits), 2.6, color,
