@@ -27,14 +27,11 @@ import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 from statistics import median
-from typing import TYPE_CHECKING
 
 from ...draw import INK, MUTED, Circle, Drawing, Line, Meta, Polygon, Polyline, Rect, Style, Text
 from ...errors import ICTDesignError
+from .. import testing
 from ._model import Event, Trace
-
-if TYPE_CHECKING:
-    from .. import testing
 
 __all__ = ["trace_drawing", "plot", "Limits", "EventCheck", "check", "OtdrDrawError"]
 

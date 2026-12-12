@@ -14,6 +14,55 @@ between, including new data and functions that keep the API compatible.
   name.svg -->` markers name. A test fails when an image is stale or a block draws without
   showing it. 43 blocks across 11 posts and 11 guides now show their drawing, 39 of them
   with a new image, including the four in *Cable assemblies in one line of text*.
+- `optical.otdr`: a reader for OTDR trace files, built as a library for scripts and pipelines
+  (#153). `read()` takes a path, bytes or a binary file and gives a frozen `Trace` with its
+  events, instrument and samples (an `array('H')`, in dB and meters on demand);
+  `read_many()` reads a batch in one process or several and can return failures as values;
+  `to_dict()` and `to_json()` give versioned, deterministic JSON. Damaged input only ever
+  raises `OtdrError`, naming the block and byte. The reader knows no byte layout itself: it
+  walks the clean-room field table `data/sor.toml` (or a table of your own, through
+  `Layout.from_toml()`), and reads all 11 public samples the table lists, with each event's
+  comment and every kind its code matches. `scripts/fetch_otdr_samples.py` downloads those
+  samples for the tests, and `scripts/bench_otdr.py` measures the reader against the issue's
+  performance targets.
+- `optical.otdr.write()` writes a trace back to a `.sor` file (#154): byte for byte when
+  nothing changed (all 11 public samples), and re-encoded from the field table, with the
+  directory and checksum worked out again, when something did. `synthesize()` makes a
+  license-clean trace from a list of `SyntheticEvent`s (backscatter, steps, Fresnel peaks,
+  the fiber end, noise), and `synthetic()` from a designed channel through
+  `testing.otdr_events()`, with `extra`, `omit` and `length_m` to plant faults; the same seed
+  gives the same bytes. 50 synthetic fixtures, clean and with planted faults, are in
+  `tests/data/otdr/synthetic/` (`scripts/make_otdr_fixtures.py`). `Trace.fields` and the new
+  `Trace.records` now hold the values as written; vendor quirks correct only the trace's
+  attributes and events.
+- `optical.otdr.compare()` accepts an installed link from its traces (#155): each event
+  `testing.otdr_events()` designs is paired with the nearest measured one and checked against
+  its loss and reflectance limits, and extra events, missing events, sections that attenuate
+  too much and a fiber that ends short or long are reported as `Problem`s (kind, message,
+  position, refs, severity, after #128). The trace from the other end (`b_to_a`) averages
+  each event's loss over both directions; a trace at a second wavelength (`other`) tells a
+  bend from a splice. `ictutils otdr` runs it from the command line, and the new
+  [OTDR acceptance guide](docs/howto/otdr-acceptance.md) walks through it.
+- `optical.otdr.analyze()` finds a trace's events in its samples, the same way whoever made
+  the file: steps and reflections from least-squares windows either side of a gap as wide as
+  the instrument smears a step, each event's loss fitted by least squares (LSA) over the
+  whole sections either side, each section's attenuation, reflectance from the peak's
+  height over the backscatter, and the end of the fiber. Thresholds come from the file, or
+  are given. `Analysis.apply()` puts the events in a trace for `compare()` and `draw`, and
+  `ictutils otdr --analyze` uses them. On the public samples it reads the lowDR splice as
+  0.558 dB (the instrument: 0.557) and its end as 22.79 dB (22.82).
+- `optical.otdr.draw`: OTDR traces as drawings (#158). `trace_drawing()` draws the curve
+  (thinned to keep reflections), event markers, the event table, a second trace over it (the
+  other direction, mirrored to the A end, or before and after), the designed events from
+  `testing.otdr_events()`, a distance window to zoom to, and pass or fail against `Limits`,
+  as one `Drawing` for SVG, PDF and DXF. `check()` gives the same pass or fail as values.
+  `plot()` draws on a matplotlib `Axes` for notebooks and PNG, with the new `plot` extra
+  (`pip install ictdesign[plot]`).
+- Data: `sor.toml`, the byte layout of OTDR trace files (SR-4731 versions 1 and 2) read by the
+  `optical.otdr` reader (#153). Each row gives its source, the sample files that back
+  it and a status (confirmed, provisional or disputed); vendor quirks, the checksum and the
+  sample-to-distance formulas are rows too. Written clean room; the contributing guide now
+  states the rules.
 - TRACE detail sheets (#53). `cabling.details` draws, on the splice diagram's two-column
   layout and not to scale, a dense device's port-patch map (`port_patch`, rule V-2), a
   breakout's lit and dark positions (`breakout_detail`) and a splice-to-patch cassette, a
@@ -111,6 +160,12 @@ between, including new data and functions that keep the API compatible.
   to `www`, and schema 1 stays schema 1.
 
 ### Fixed
+- `optical.otdr.Event.is_reflective` follows the event's code (non-reflective, reflective)
+  when the field table names it, and no longer counts the 0 dB a file writes for a
+  non-reflective event as a reflection.
+- `optical.otdr.draw`: every annotation resolves when the code runs, so
+  `inspect.signature()` and documentation tools can read `trace_drawing()`, `plot()` and
+  `check()` (they raised `NameError` on `testing`).
 - The 0.4 progress post links the 3D topology milestone as 0.7, its number since the 0.5
   renumbering (#299).
 - Two lines of the roadmap that began with an issue number (`#132),`, `#289.`) rendered as

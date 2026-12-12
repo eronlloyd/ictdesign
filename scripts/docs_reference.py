@@ -19,9 +19,6 @@ REF = ROOT / "docs" / "reference"
 CONFIG = ROOT / "zensical.toml"
 START, END = "# reference: start", "# reference: end"
 SKIP = {"ictdesign.data"}  # data files have their own reference pages
-# Merged but not published yet: their pages come back with the otdr branch, once it is tested.
-UNPUBLISHED = ("ictdesign.optical.otdr",)
-UNPUBLISHED_DATA = {"sor.toml"}
 
 # The order the areas appear in, as the package docstring introduces them.
 AREAS = ["pathways", "cabling", "optical", "copper", "spaces", "planning", "parts", "network",
@@ -42,8 +39,6 @@ def modules() -> list[str]:
     for info in pkgutil.walk_packages(pkg.__path__, PACKAGE + "."):
         name = info.name
         if any(part.startswith("_") for part in name.split(".")) or name in SKIP:
-            continue
-        if any(name == u or name.startswith(u + ".") for u in UNPUBLISHED):
             continue
         found.append(name)
     return sorted(found)
@@ -114,7 +109,8 @@ def commands_page() -> str:
            "output, and `-` in place of a file reads standard input.", "",
            "| Exit code | Meaning |", "|---|---|", "| 0 | Everything passed |",
            "| 1 | A check failed: a SKU that can't be built, a channel over budget or that "
-           "doesn't mate |", "| 2 | Bad usage or input: an unknown option, a file that can't "
+           "doesn't mate, a trace that fails acceptance |",
+           "| 2 | Bad usage or input: an unknown option, a file that can't "
            "be read or parsed |", ""]  # fmt: skip
     for name, p in sub.choices.items():
         out += [f"## `ictutils {name}`", "", p.description, "",
@@ -230,7 +226,7 @@ def data_page(path: Path) -> str:
 
 
 def data_files() -> list[Path]:
-    return sorted(p for p in DATA.glob("*.toml") if p.name not in UNPUBLISHED_DATA)
+    return sorted(DATA.glob("*.toml"))
 
 
 def data_index() -> str:
