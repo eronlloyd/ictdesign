@@ -98,8 +98,9 @@ and NEC limits on top of the port and switch budgets (#74, #135).
 
 **Power.** The circuits that feed ICT equipment, in a [`power`](reference/power/index.md)
 package (#324). Started: the PoE calculations moved into
-[`power.poe`](reference/power/poe.md), with the endpoints left in `copper.poe`. Next:
-conductors and voltage drop, rack branch circuits and PDUs aligned with NetBox, −48 V DC
+[`power.poe`](reference/power/poe.md), with the endpoints left in `copper.poe`, and one table
+of conductor sizes, materials and resistance with voltage drop in
+[`power.conductors`](reference/power/conductors.md). Next: rack branch circuits and PDUs aligned with NetBox, −48 V DC
 plants and batteries, rack-scale UPS and up, single-pair power over SPE, fault managed power
 (NEC Class 4, VoltServer first), and power connections on a TRACE power plane.
 

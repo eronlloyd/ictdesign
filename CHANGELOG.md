@@ -15,6 +15,16 @@ between, including new data and functions that keep the API compatible.
   `diagnose`, `from_part_number`, `spec`, `hybrid_drawing`, one NetBox cable per unit, and a
   `hybrid` record schema. A channel follows one unit (`unit fiber, <line>`); assembly lines
   and TRACE send a hybrid line here with a hint.
+- Conductors (#324, step 1). `power.conductors` keeps the library's one table of conductor
+  data, `data/conductors.toml`: AWG 40 to 4/0, 250 to 1000 kcmil and IEC 60228 metric sizes,
+  in copper, tinned copper, aluminum, copper-clad aluminum and copper-clad steel, each row
+  with its source. `size()` reads sizes as drawings write them (`"#4/0"`, `"250 MCM"`,
+  `"1,5 mm2"`); `conductor()` takes a stable slug (`"16awg-cu-stranded"`) or text
+  (`"16 AWG Cu"`) and gives the area, material code and DC resistance at 20 °C (2 % more for
+  concentric stranding; the metric maxima by class). `resistance_ohm`, `loop_ohm`,
+  `voltage_drop_v` and `size_for_drop` work out a run. `copper.poe`, `power.poe` and
+  `spaces.bonding` now read their sizes and resistances from it: the `[[gauge]]` rows leave
+  `poe.toml` and the `[[conductor]]` rows leave `bonding.toml`.
 - Community and policy files: a Code of Conduct (Contributor Covenant 2.1), a security policy
   that takes reports through GitHub private vulnerability reporting, a support page, issue
   forms for bugs, reference data and features, and a pull request checklist. The NOTICE now

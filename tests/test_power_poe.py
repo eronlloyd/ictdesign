@@ -43,12 +43,13 @@ def test_eq5_gives_the_class_table_back_over_the_worst_case_channel():
 
 
 def test_conductor_resistance():
-    assert conductor_resistance_ohm(24, 304.8) == pytest.approx(25.67)
+    # NBS Handbook 100 prints 25.67 ohm per 1000 ft for 24 AWG: agree to its four figures.
+    assert conductor_resistance_ohm(24, 304.8) == pytest.approx(25.67, rel=2e-4)
     assert conductor_resistance_ohm(24, 100, 60) == pytest.approx(
-        25.67 / 3.048 * (1 + 0.00393 * 40)
+        25.67 / 3.048 * (1 + 0.00393 * 40), rel=2e-4
     )
-    with pytest.raises(PoEError, match="No resistance for 25 AWG"):
-        conductor_resistance_ohm(25, 10)
+    with pytest.raises(PoEError, match="No resistance for 41 AWG"):
+        conductor_resistance_ohm(41, 10)
     with pytest.raises(PoEError, match="negative"):
         conductor_resistance_ohm(24, -1)
 

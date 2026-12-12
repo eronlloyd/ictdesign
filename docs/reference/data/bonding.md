@@ -3,12 +3,10 @@
 # `bonding.toml`
 
 ```text
-Telecommunications bonding of ANSI/TIA-607: conductor areas, the bonding backbone's size by
-its length, the smallest conductor for each bond, and the backbone bonding conductor's
-spacing. Read by ictdesign.spaces.bonding.
+Telecommunications bonding of ANSI/TIA-607: the bonding backbone's size by its length, the
+smallest conductor for each bond, and the backbone bonding conductor's spacing. Read by
+ictdesign.spaces.bonding. Conductor sizes and their areas are in conductors.toml.
 
-[[conductor]]: a copper conductor size as drawings write it, with its area in kcmil, to
-compare sizes.
 [[tbb_size]]: the size a telecommunications bonding backbone (TBB) takes up to a length
 (max_length_ft, as published); the last row has no limit.
 [[minimum]]: the smallest conductor for a bond, by what it bonds.
@@ -18,26 +16,6 @@ ANSI/TIA-607 is a paid standard (607-E, 2024, is current). The TBB table and the
 below are as specifications reproduce them, from TIA-607-B onward, and are to be checked
 against the standard (needs validation, #178).
 ```
-
-## `[[conductor]]`
-
-9 rows.
-
-| `slug` | `size` | `area_kcmil` | Source |
-|---|---|---|---|
-| 6-awg | 6 AWG | 26.24 | [1] |
-| 4-awg | 4 AWG | 41.74 | [1] |
-| 3-awg | 3 AWG | 52.62 | [1] |
-| 2-awg | 2 AWG | 66.36 | [1] |
-| 1-awg | 1 AWG | 83.69 | [1] |
-| 1-0-awg | 1/0 AWG | 105.6 | [1] |
-| 2-0-awg | 2/0 AWG | 133.1 | [1] |
-| 3-0-awg | 3/0 AWG | 167.8 | [1] |
-| 4-0-awg | 4/0 AWG | 211.6 | [1] |
-
-**Sources**
-
-1. NFPA 70 (NEC), Chapter 9, Table 8
 
 ## `[[tbb_size]]`
 

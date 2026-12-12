@@ -45,10 +45,10 @@ from typing import Literal
 
 from ..data import rows
 from ..errors import ICTDesignError
+from ..power.conductors import COPPER_ALPHA_PER_C  # kept here for code that imports it from media
 from ..units import ft_to_m
 
 KINDS = ("twisted-pair", "coax")
-COPPER_ALPHA_PER_C = 0.00393  # resistance temperature coefficient of annealed copper at 20 °C
 _FT_PER_100M = 100 / ft_to_m(100)  # 100 m in units of 100 ft
 
 
