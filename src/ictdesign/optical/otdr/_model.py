@@ -133,7 +133,15 @@ class Event:
 
     @property
     def is_reflective(self) -> bool:
-        return self.reflectance_db is not None and not math.isinf(self.reflectance_db)
+        """Whether the event reflects: as its code says when the table names the code's kind,
+        else whether it gives a reflectance. Files write 0 dB for a non-reflective event, and
+        an instrument can code an event under its reflectance threshold non-reflective."""
+        if "non-reflective" in self.kinds:
+            return False
+        if any(k.endswith("reflective") for k in self.kinds):
+            return True
+        r = self.reflectance_db
+        return r is not None and r != 0 and not math.isinf(r)
 
 
 @dataclass(frozen=True, slots=True, eq=False)
@@ -157,6 +165,7 @@ class Trace:
     events: tuple[Event, ...] = ()
     samples: array | None = field(default=None, repr=False)
     fields: FrozenMap[FrozenMap[Value]] = field(default_factory=FrozenMap, repr=False)
+    records: FrozenMap[tuple[FrozenMap[Value], ...]] = field(default_factory=FrozenMap, repr=False)
     unconfirmed: tuple[str, ...] = field(default=(), repr=False)
     raw: tuple[Block, ...] = field(default=(), repr=False)
     checksum_ok: bool | None = None
@@ -172,10 +181,13 @@ class Trace:
     def _key(self) -> tuple:
         events = tuple((e, tuple(e.fields.items())) for e in self.events)
         fields = tuple((b, tuple(v.items())) for b, v in self.fields.items())
+        records = tuple((b, tuple(tuple(r.items()) for r in recs))
+                        for b, recs in self.records.items())  # fmt: skip
         return (self.format_version, self.wavelength_nm, self.pulse_width_ns,
                 self.sample_spacing_m, self.group_index, self.span_m, self.total_loss_db,
                 self.orl_db, self.sample_scale_db, self.instrument, events, self.samples,
-                fields, self.unconfirmed, self.raw, self.checksum_ok, self.warnings)  # fmt: skip
+                fields, records, self.unconfirmed, self.raw, self.checksum_ok,
+                self.warnings)  # fmt: skip
 
     @property
     def samples_db(self) -> array:
