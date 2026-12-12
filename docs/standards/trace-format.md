@@ -129,6 +129,21 @@ SRV-1 P1.2 (2C)
 The leaf's transmit lane (`Eth1.1`) reaches the server's receive lane (`P1.2`), so the pair
 crosses, as a duplex channel must, through two mated pairs.
 
+Each hop also carries the splices and the channel's loss so far, in dB, from the ANSI/TIA-568.3
+maxima: the cabled fiber's attenuation at the wavelength (850 nm on multimode and 1310 nm on
+single-mode, unless you pass `wavelength_nm`), 0.75 dB a mated pair and 0.3 dB a splice. It is
+a design ceiling to hold against the link budget, not a measurement:
+
+```pycon
+>>> from ictdesign.cabling import trace
+>>> doc = trace.load("row-a.trace.json")
+>>> [hop.loss_db for hop in doc.path("LEAF-1 front Eth1")]
+[0.0, 0.757, 0.757, 1.56, 1.56, 1.567]
+>>> doc.path("LEAF-1 front Eth1", wavelength_nm=1300)[-1].loss_db
+1.528
+
+```
+
 `path_drawing` draws the same channel as a path trace sheet, not to scale: each hop in a port
 box, grouped by device, and each connection colored by its plane, dashed unless it is
 single-mode, with a badge giving its identifier, assembly, media, polarity and length:
@@ -138,7 +153,7 @@ single-mode, with a badge giving its identifier, assembly, media, polarity and l
 >>> doc = trace.load("row-a.trace.json")
 >>> drawing = doc.path_drawing("LEAF-1 front Eth1")
 >>> drawing.title, drawing.desc
-('Path trace: LEAF-1 Eth1 to SRV-1 P1 (NTS)', '6 hops, 2 mated pairs.')
+('Path trace: LEAF-1 Eth1 to SRV-1 P1 (NTS)', '6 hops, 2 mated pairs, 0 splices, 1.57 dB at most.')
 
 ```
 
