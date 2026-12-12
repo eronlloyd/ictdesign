@@ -1,4 +1,4 @@
-"""The gallery of schematic elements: every element of ``ictdesigntools.schematic``, drawn on
+"""The gallery of schematic elements: every element of ``ictdesign.schematic``, drawn on
 its own with its anchors marked and named, as the schematics topic guide shows them.
 
     python examples/schematic/gallery.py [out_dir]
@@ -10,8 +10,8 @@ import math
 import sys
 from pathlib import Path
 
-from ictdesigntools import schematic as sch
-from ictdesigntools.draw import Circle, Drawing, Text, svg_file
+from ictdesign import schematic as sch
+from ictdesign.draw import Circle, Drawing, Text, svg_file
 
 CELL_W, CELL_H, COLUMNS = 56.0, 32.0, 4
 QUIET = {"center", "nw", "ne", "sw", "se"}  # marked with a dot, not named

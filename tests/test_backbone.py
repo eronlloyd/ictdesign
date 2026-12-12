@@ -2,9 +2,9 @@
 
 import pytest
 
-from ictdesigntools.schematic.models import from_backbone
-from ictdesigntools.schematic.telecom import Link
-from ictdesigntools.spaces.backbone import (
+from ictdesign.schematic.models import from_backbone
+from ictdesign.schematic.telecom import Link
+from ictdesign.spaces.backbone import (
     BackboneCable,
     BackboneSpace,
     BuildingBackbone,

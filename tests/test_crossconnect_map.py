@@ -1,11 +1,11 @@
 """The cross-connect map: rooms, cables numbered by their ports, the schedule and circuits."""
 
-from ictdesigntools.cabling.assemblies import assembly
-from ictdesigntools.cabling.connections import Plant, Termination
-from ictdesigntools.schematic.models import _ports, from_plant
-from ictdesigntools.schematic.telecom import Link, PatchPanel, Room, Switch
-from ictdesigntools.spaces.racks import Device, DeviceType, PortTemplate, Rack, rack_type
-from ictdesigntools.spaces.racks import device_type as catalog
+from ictdesign.cabling.assemblies import assembly
+from ictdesign.cabling.connections import Plant, Termination
+from ictdesign.schematic.models import _ports, from_plant
+from ictdesign.schematic.telecom import Link, PatchPanel, Room, Switch
+from ictdesign.spaces.racks import Device, DeviceType, PortTemplate, Rack, rack_type
+from ictdesign.spaces.racks import device_type as catalog
 
 SWITCH = DeviceType("Switch", front_ports=(PortTemplate("lc", 8),))
 CORD = assembly("lc-lc-duplex-om4-2m")

@@ -2,29 +2,32 @@
 
 The other draw tests check what a drawing is made of; these check what it looks like, so a
 change to line types, hatches, text or the PNG pipeline shows up as pixels. Each case is drawn
-at a small size with Pillow's built-in font (the same on every machine for one Pillow version)
-and compared with ``tests/visual/<case>.png``. A case fails when more than ``TOLERANCE`` of its
-pixels differ by more than ``LEVEL`` in any channel; the failure writes the image drawn and an
-overlay of the two (``draw.diff.raster_overlay``: gray in both, blue only golden, red only new)
-next to the test's temporary folder, and names them.
+at a small size with the bundled font (``draw.text``), the same on every machine for one
+Pillow version, and compared with ``tests/visual/<case>.png``. A case fails when more than
+``TOLERANCE`` of its pixels differ by more than ``LEVEL`` in any channel; the failure writes the
+image drawn and an overlay of the two (``draw.diff.raster_overlay``: gray in both, blue only
+golden, red only new) next to the test's temporary folder, and names them.
 
 When a change is meant to change how drawings look, regenerate the golden images and review
 them in the pull request::
 
-    ICTDESIGNTOOLS_UPDATE_GOLDEN=1 uv run pytest tests/test_draw_visual.py
+    ICTDESIGN_UPDATE_GOLDEN=1 uv run pytest tests/test_draw_visual.py
 """
 
 import io
+import math
 import os
+from dataclasses import replace
 from pathlib import Path
 
 import networkx as nx
 import pytest
 
-from ictdesigntools.draw import (
+from ictdesign.draw import (
     Arc,
     Circle,
     Component,
+    Curve,
     Dim,
     Drawing,
     Earth,
@@ -40,23 +43,24 @@ from ictdesigntools.draw import (
     Style,
     Text,
     Use,
+    linetypes,
     rotate,
     scale,
     translate,
 )
-from ictdesigntools.draw import png as draw_png
-from ictdesigntools.draw.chart import Axis, BarChart, LineChart, Series
-from ictdesigntools.draw.diff import compare, raster_overlay
-from ictdesigntools.draw.graph import topology
-from ictdesigntools.draw.sheets import Project, Sheet, SheetSet, View
-from ictdesigntools.draw.store import Revision
+from ictdesign.draw import png as draw_png
+from ictdesign.draw.chart import Axis, BarChart, LineChart, Series
+from ictdesign.draw.diff import compare, raster_overlay
+from ictdesign.draw.graph import topology
+from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
+from ictdesign.draw.store import Revision
 
 pytest.importorskip("PIL")
 
 from PIL import Image, ImageChops
 
 GOLDEN = Path(__file__).parent / "visual"
-UPDATE = os.environ.get("ICTDESIGNTOOLS_UPDATE_GOLDEN") == "1"
+UPDATE = os.environ.get("ICTDESIGN_UPDATE_GOLDEN") == "1"
 WIDTH_PX = 480  # small, so the golden images stay a few kilobytes each
 LEVEL = 64  # a channel difference that counts as a changed pixel
 TOLERANCE = 0.002  # the share of changed pixels allowed: antialiasing, not drawing
@@ -74,7 +78,7 @@ def shapes() -> Drawing:
         Polyline(((40, 40), (50, 55), (60, 40), (70, 55)), stroke="#1f5fd1", width=0.8),
         Arc(85, 50, 10, 0, 225, stroke="#0b0b0b", width=0.6),
         Line(5, 70, 45, 70, arrow="end"),
-        Line(50, 70, 95, 70, arrow="both", dash=True, color="#d7263d"),
+        Line(50, 70, 95, 70, arrow="both", dash=True, stroke="#d7263d"),
     ).fit(3)
 
 
@@ -85,7 +89,12 @@ def text() -> Drawing:
               Text(50, 8 + i * 10, f"Anchor {anchor} 12-port", 4, anchor=anchor))  # fmt: skip
     for k, angle in enumerate((0, 30, 90, -45)):
         d.add(Text(15 + k * 22, 55, f"{angle}°", 4, rotate=angle, color="#1f5fd1"))
-    d.add(Text(50, 75, "Small 2 mm · µ ± ×", 2), Text(50, 85, "Large 6 mm", 6))
+    d.add(Text(50, 75, "Small 2 mm · µ ± × ⌀ −", 2), Text(50, 85, "Large 6 mm", 6))
+    for k, valign in enumerate(("top", "middle", "bottom", "baseline")):  # each on the red line
+        x = 4 + k * 24
+        d.add(Line(x, 105, x + 18, 105, stroke="#d7263d", width=0.2),
+              Text(x, 105, f"{valign}\nline two", 3, anchor="start", valign=valign))  # fmt: skip
+    d.add(Text(50, 125, "Rotated\nthree\nlines", 3, rotate=20, line_spacing=1.5))
     return d.fit(4)
 
 
@@ -113,7 +122,7 @@ def layers() -> Drawing:
                         "notes": hidden})  # fmt: skip
     return d.add(
         Rect(0, 0, 40, 20, fill="#d9d6cf", layer="equipment"),
-        Line(0, 10, 80, 10, color="#e8710a", width=1.0, layer="cabling"),
+        Line(0, 10, 80, 10, stroke="#e8710a", width=1.0, layer="cabling"),
         Text(60, 6, "Hidden label", 4, layer="cabling/labels"),
         Text(20, 30, "Hidden note", 4, layer="notes"),
         Rect(50, 0, 30, 20, stroke="#000", layer="equipment"),
@@ -137,6 +146,18 @@ def hatched() -> Drawing:
     d.styles["turned"] = Style(stroke="#1f5fd1", hatch=Hatch("ANSI31", scale=2, angle=90, color=5))
     corners = ((128, 32), (152, 30), (150, 54), (126, 50))
     return d.add(Circle(140, 12, 12, style="turned"), Polygon(corners, style="ANSI37")).fit(3)
+
+
+def line_types() -> Drawing:
+    """Each named line type, straight, along a curve and round an arc, at two widths."""
+    d = Drawing()
+    for i, name in enumerate(linetypes()):
+        d.styles[name] = Style(stroke="#0b0b0b", width=0.5, linetype=name)
+        y = 6 + i * 6
+        d.add(Text(0, y, name, 2.5, anchor="start"), Line(26, y, 110, y, style=name))
+    d.styles["wide"] = Style(stroke="#1f5fd1", width=1.0, linetype="CENTER")
+    wave = tuple((120 + x, 20 + 12 * math.sin(x / 8)) for x in range(0, 60, 2))
+    return d.add(Polyline(wave, style="wide"), Arc(150, 45, 16, 0, 270, style="PHANTOM")).fit(3)
 
 
 def themed() -> Drawing:
@@ -188,12 +209,43 @@ def revision_diff() -> Drawing:
     return compare(old, new).drawing()
 
 
+def states() -> Drawing:
+    """A port in each of its states, as a component placed in a state and as a group (#307)."""
+    styles = {"cage": Style(fill="#3a3936"), "cage:empty": Style(fill="#f4f3ef", stroke="#000"),
+              "module": Style(fill="#b8b6ae"), "module:empty": Style(visible=False),
+              "led": Style(fill="#7a7872"), "led:up": Style(fill="#2e9e44"),
+              "led:fault": Style(fill="#e8a33d", animation="blink")}  # fmt: skip
+    port = Component("sfp", (Rect(0, 4, 14, 10, style="cage"),
+                             Rect(1.5, 5.5, 11, 7, style="module"),
+                             Circle(7, 1.5, 1.1, style="led")))  # fmt: skip
+    d = Drawing(styles=styles)
+    for i, state in enumerate(("", "up", "fault", "empty")):
+        u, g = Meta.of(f"u{i}", state=state), Meta.of(f"g{i}", state=state)
+        d.add(
+            Use(port, translate(i * 18, 0), meta=u),
+            Group(port.items, translate(i * 18, 20), meta=g),
+        )
+    return d.fit(2)
+
+
+def cords() -> Drawing:
+    """Curves, and cords hung to their length through two points (#309)."""
+    from ictdesign.draw.cords import cord
+
+    d = Drawing().add(Curve(((0, 0), (0, 40), (60, 40), (60, 0)), stroke="#c00", width=1))
+    for i, length in enumerate((200, 300)):
+        c = cord((80 + 20 * i, 0, 270), (180 - 20 * i, 0, 270), ((80 + 20 * i, 30),
+                 (180 - 20 * i, 30)), length_mm=length, bend_radius_mm=5)  # fmt: skip
+        d.add(replace(c.curve, stroke="#1f5fd1", width=1.5))
+    return d.fit(3)
+
+
 CASES = {f.__name__: f for f in (shapes, text, components, layers, earth_rings_and_dims, hatched,
-                                 themed, charts, network, sheet, revision_diff)}  # fmt: skip
+                                 line_types, themed, charts, network, sheet,
+                                 revision_diff, states, cords)}  # fmt: skip
 
 
-def draw(case: str, monkeypatch) -> Image.Image:
-    monkeypatch.setattr(draw_png, "FONTS", ())  # Pillow's built-in font on every machine
+def draw(case: str) -> Image.Image:
     data = draw_png.png_file(CASES[case](), width_px=WIDTH_PX, dpi=96)
     return Image.open(io.BytesIO(data)).convert("RGB")
 
@@ -206,15 +258,15 @@ def changed_share(a: Image.Image, b: Image.Image) -> float:
 
 
 @pytest.mark.parametrize("case", list(CASES))
-def test_drawings_look_as_they_did(case, monkeypatch, tmp_path):
-    img = draw(case, monkeypatch)
+def test_drawings_look_as_they_did(case, tmp_path):
+    img = draw(case)
     golden = GOLDEN / f"{case}.png"
     if UPDATE:
         GOLDEN.mkdir(exist_ok=True)
         img.save(golden, optimize=True)
         pytest.skip(f"Wrote {golden.name}.")
     assert golden.exists(), (f"No golden image for {case!r}; make it with "
-                             "ICTDESIGNTOOLS_UPDATE_GOLDEN=1.")  # fmt: skip
+                             "ICTDESIGN_UPDATE_GOLDEN=1.")  # fmt: skip
     want = Image.open(golden).convert("RGB")
     if want.size != img.size:
         img.save(tmp_path / f"{case}.png")
@@ -231,11 +283,11 @@ def test_drawings_look_as_they_did(case, monkeypatch, tmp_path):
 
 def test_the_comparison_notices_a_small_change(monkeypatch):
     # A guard on the guard: a 2 mm move of one shape must fail the tolerance.
-    a = draw("shapes", monkeypatch)
+    a = draw("shapes")
     moved = shapes()
     moved.items[3] = Circle(83, 15, 10, fill="#ffffff", stroke="#d7263d", width=1.0)
     monkeypatch.setitem(CASES, "moved", lambda: moved)
-    b = draw("moved", monkeypatch)
+    b = draw("moved")
     assert a.size == b.size and changed_share(a, b) > TOLERANCE
 
 

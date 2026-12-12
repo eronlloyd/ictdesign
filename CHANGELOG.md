@@ -8,6 +8,314 @@ between, including new data and functions that keep the API compatible.
 ## Unreleased
 
 ### Added
+- `optical.otdr`: a reader for OTDR trace files, built as a library for scripts and pipelines
+  (#153). `read()` takes a path, bytes or a binary file and gives a frozen `Trace` with its
+  events, instrument and samples (an `array('H')`, in dB and meters on demand);
+  `read_many()` reads a batch in one process or several and can return failures as values;
+  `to_dict()` and `to_json()` give versioned, deterministic JSON. Damaged input only ever
+  raises `OtdrError`, naming the block and byte. The reader knows no byte layout itself: it
+  walks the clean-room field table `data/sor.toml` (or a table of your own, through
+  `Layout.from_toml()`), and reads all 11 public samples the table lists, with each event's
+  comment and every kind its code matches. `scripts/fetch_otdr_samples.py` downloads those
+  samples for the tests, and `scripts/bench_otdr.py` measures the reader against the issue's
+  performance targets.
+- `optical.otdr.write()` writes a trace back to a `.sor` file (#154): byte for byte when
+  nothing changed (all 11 public samples), and re-encoded from the field table, with the
+  directory and checksum worked out again, when something did. `synthesize()` makes a
+  license-clean trace from a list of `SyntheticEvent`s (backscatter, steps, Fresnel peaks,
+  the fiber end, noise), and `synthetic()` from a designed channel through
+  `testing.otdr_events()`, with `extra`, `omit` and `length_m` to plant faults; the same seed
+  gives the same bytes. 50 synthetic fixtures, clean and with planted faults, are in
+  `tests/data/otdr/synthetic/` (`scripts/make_otdr_fixtures.py`). `Trace.fields` and the new
+  `Trace.records` now hold the values as written; vendor quirks correct only the trace's
+  attributes and events.
+- `optical.otdr.compare()` accepts an installed link from its traces (#155): each event
+  `testing.otdr_events()` designs is paired with the nearest measured one and checked against
+  its loss and reflectance limits, and extra events, missing events, sections that attenuate
+  too much and a fiber that ends short or long are reported as `Problem`s (kind, message,
+  position, refs, severity, after #128). The trace from the other end (`b_to_a`) averages
+  each event's loss over both directions; a trace at a second wavelength (`other`) tells a
+  bend from a splice. `ictutils otdr` runs it from the command line, and the new
+  [OTDR acceptance guide](docs/howto/otdr-acceptance.md) walks through it.
+- `optical.otdr.analyze()` finds a trace's events in its samples, the same way whoever made
+  the file: steps and reflections from least-squares windows either side of a gap as wide as
+  the instrument smears a step, each event's loss fitted by least squares (LSA) over the
+  whole sections either side, each section's attenuation, reflectance from the peak's
+  height over the backscatter, and the end of the fiber. Thresholds come from the file, or
+  are given. `Analysis.apply()` puts the events in a trace for `compare()` and `draw`, and
+  `ictutils otdr --analyze` uses them. On the public samples it reads the lowDR splice as
+  0.558 dB (the instrument: 0.557) and its end as 22.79 dB (22.82).
+- `optical.otdr.draw`: OTDR traces as drawings (#158). `trace_drawing()` draws the curve
+  (thinned to keep reflections), event markers, the event table, a second trace over it (the
+  other direction, mirrored to the A end, or before and after), the designed events from
+  `testing.otdr_events()`, a distance window to zoom to, and pass or fail against `Limits`,
+  as one `Drawing` for SVG, PDF and DXF. `check()` gives the same pass or fail as values.
+  `plot()` draws on a matplotlib `Axes` for notebooks and PNG, with the new `plot` extra
+  (`pip install ictdesign[plot]`).
+- Data: `sor.toml`, the byte layout of OTDR trace files (SR-4731 versions 1 and 2) read by the
+  `optical.otdr` reader (#153). Each row gives its source, the sample files that back
+  it and a status (confirmed, provisional or disputed); vendor quirks, the checksum and the
+  sample-to-distance formulas are rows too. Written clean room; the contributing guide now
+  states the rules.
+- TRACE detail sheets (#53). `cabling.details` draws, on the splice diagram's two-column
+  layout and not to scale, a dense device's port-patch map (`port_patch`, rule V-2), a
+  breakout's lit and dark positions (`breakout_detail`) and a splice-to-patch cassette, a
+  panel whose rear port is a `splice`, with its splices apart from its mated front pairs
+  (`cassette_detail`, rule V-3). `rack_set` puts the details a rack sheet calls for on T-501
+  and after, ahead of the path traces. A new guide, *Draw TRACE detail sheets*, uses a second
+  sample record, `row-b.trace.json`, and offers its drawing set to download.
+- Loss so far on the TRACE path trace (#53). Each `Hop` of `Trace.path` carries the splices
+  so far and `loss_db`, from the ANSI/TIA-568.3 maxima (cabled fiber at 850 or 1310 nm, or
+  `wavelength_nm`; 0.75 dB a mated pair; 0.3 dB a splice). A cassette counts a mated pair and
+  a splice. `path_drawing` gives both where they grow, and its description the total.
+- The TRACE drawing set as one PDF. `cabling.racksheet.rack_set` puts a rack sheet into a
+  whole `SheetSet`: a cover sheet and sheet index, the rack sheet on T-201 at the largest
+  standard scale that fits the paper (from 1:5 to 1:100), with what it breaks and the devices
+  that need a detail sheet in its notes, a path trace of every channel that starts on
+  equipment on T-501 and after (NTS, six to a sheet), and the patching schedule on T-601 and
+  after. `.pdf()` writes it all as one file. The *Draw a TRACE rack sheet* guide now writes
+  the whole set, and offers the row A set to download (`row-a-rack-sheet.pdf`).
+- Breakouts with different plugs on their legs (#315). `Assembly.b_mixed` lists end B's
+  groups (`Plugs(count, end)`), and `Assembly.ends(side)` gives each connector's plug. Lines
+  write them with `+` (`MPO-8/APC/pinned → 4 × LC/UPC + 4 × SC/UPC, ...`), and so do part
+  numbers (`MPO8AM-4LCU+4SCU-OS2-5M-A-L0.5`). Drawings draw each leg with its plug, catalog
+  checks and performance rows cover every plug, and a `Plant` checks each port against its
+  own leg's plug. A `Channel` refuses one, since it follows a single leg. The builder takes
+  several `Plug`s after a `Fanout`, each with its count.
+- An assembly's line goes wherever the assembly does (#315). A TRACE connection's
+  `assembly` takes a line or a part number as well as a generic slug, and `build.resolve`
+  reads any of the three. `Cable.to_netbox` keeps the line in the custom field
+  `ictdesign_assembly` (`build.NETBOX_FIELD`), since NetBox has no field for a plug's polish
+  or pins; create it as a text field on `dcim.cable` before loading. `assembly_drawing`
+  starts its description with the line and gives the cable a `Meta` with the line and part
+  number. A post, *Cable assemblies in one line of text*, introduces lines.
+- Cable assemblies from one line of text (#315). The new `cabling.build` reads
+  `MPO-8/APC/pinned → 8 × LC/UPC, OS2, 5 m, type A, legs 0.5 m` into an `Assembly` with its
+  part number (`parse`) and writes the canonical line back (`describe`), for duplex cords,
+  trunks, breakouts, conversion cords and copper. ASCII works on input (`->`, `x`); colors take
+  TIA-598 names and are stored as hex. A line that is wrong raises `BuildError`, which points
+  at the words and gives the fix; `diagnose` lists every problem. `Build`, `Plug`, `Cable` and
+  `Fanout` make the same assembly element by element, as a `Schematic` is drawn. Catalog rows
+  take a `text` line beside a part number or fields, and the catalog guide has a section on
+  lines.
+- Parts that change state (#307): link lights, power LEDs, buttons, transceivers seated or
+  empty. `Meta` has a `state` and a `state_label`, and a style named `"<style>:<state>"`
+  gives its shapes their look in that state, in every output. `Style` has `visible` (False
+  leaves its shapes out, or writes them hidden in SVG) and `animation` (`"blink"`,
+  `"blink-fast"`, `"pulse"`). SVG writes the state as `data-state` and `data-state-label`
+  and adds its words to the part's title, so it is never told by color alone; a component
+  placed in a state is drawn in place. The new `draw.states` has `state_css`, a stylesheet
+  with every state's look and animation for a page to show another state by changing
+  `data-state` alone (served as a file, under a strict CSP, and still for reduced motion),
+  `with_states` to set parts' states by id for a still drawing, `state_styles` and
+  `animations`. A how-to guide, *Draw equipment for a live page*, and
+  `examples/live/equipment.py` show them.
+- Ports as connection points (#308). An `Anchor` marks where a plug or cord connects to a
+  part (position, the direction a plug leaves it, connector by NetBox port type, gender,
+  `accepts` and duplex polarity) and a `Slot` where a part goes (a cage or rack unit, with
+  the kinds it takes). They go in a part's items like shapes and draw nothing; SVG writes
+  them as data (`data-anchor`, `data-slot`, ...) for a page. The new `draw.anchors` lists
+  them in drawing coordinates by `"<part id>:<name>"` (`anchors`, `slots`, `find`) and
+  checks a proposed connection or placement (`check_connection`: connector, APC against UPC,
+  two of one gender, polarity A meeting A; `check_fit`), with a reason for each problem.
+  Dragging, snapping and tracking what is connected stay in the apps.
+- Curved cords (#309). A `Curve` shape, a smooth path of cubic Bézier pieces, in every
+  output: SVG and PDF draw it as it is, PNG through short lines within a tolerance, DXF as a
+  spline with the same control points, and a cropped view cuts it as a line. The new
+  `draw.cords` routes a cord for a front-of-rack view: `cord(a, b, via, length_mm=,
+  bend_radius_mm=)` leaves each end the way its plug does (an anchor, or a point and
+  direction), runs through the points it is dressed through with each turn rounded, hangs
+  its slack until it is the cord's length, and reports a route longer than the cord or a
+  bend tighter than its minimum. `examples/live/equipment.py` patches a rack with catalog
+  cords.
+- Screens and partial redraws (#310). The new `draw.screens` shows a drawing of its own in a
+  box on a part (`screen`: fitted or stretched, clipped, its styles and components renamed
+  under the screen's id), and sets lines of readings to fit a display (`screen_text`).
+  `draw.to_svg_fragment` writes one part, by its `Meta` id, exactly as `to_svg` writes it in
+  the whole drawing (same transforms, classes and clip ids), for a page to swap with HTMX;
+  `wrap=True` puts it in an `<svg>` so it parses as SVG. `interactive.js` sets up a part
+  swapped into a drawing it already set up. Checked with HTMX 2.0.11 in Chromium.
+- Animated SVG files. `svg_file(animate=True)` writes the parts' state looks and animations
+  (`state_css`) into the file, so a link light blinks where the SVG is shown as an image.
+  The new `draw.svg_frames` puts several drawings in one SVG and shows them in turn with CSS
+  alone (a module seated, then its link up), each frame for its own time (`frame_s`), and
+  shows one still frame (`still=`, the last by default) to a viewer that prefers reduced
+  motion. Its options are keyword-only, and it raises `draw.svg.FrameError` (an
+  `ICTDesignError`) for frames it can't animate. `examples/live/equipment.py` draws its
+  equipment as animations too, and a post, *Live equipment drawings*, shows them with screen
+  recordings of the HTMX swaps.
+- Blog post titles stay in sentence case: the rule is in the contributing guide, and
+  `tests/test_blog_titles.py` checks it.
+
+### Changed
+- The documentation's address is https://www.ictdesign.dev: the site's `site_url`, the README,
+  the package's Documentation link, the examples index and docstring links. The JSON Schemas'
+  `$id`s stay at `https://ictdesign.dev/...`: they're identifiers, the bare domain redirects
+  to `www`, and schema 1 stays schema 1.
+
+### Fixed
+- `optical.otdr.Event.is_reflective` follows the event's code (non-reflective, reflective)
+  when the field table names it, and no longer counts the 0 dB a file writes for a
+  non-reflective event as a reflection.
+- `optical.otdr.draw`: every annotation resolves when the code runs, so
+  `inspect.signature()` and documentation tools can read `trace_drawing()`, `plot()` and
+  `check()` (they raised `NameError` on `testing`).
+- The 0.4 progress post links the 3D topology milestone as 0.7, its number since the 0.5
+  renumbering (#299).
+- Two lines of the roadmap that began with an issue number (`#132),`, `#289.`) rendered as
+  headings; they're rewrapped, and `tests/test_markdown_lines.py` catches the next one.
+- `interactive.js` also sets up drawings and parts swapped in by htmx 4, which fires
+  `htmx:after:process` where htmx 2 fired `htmx:load`; before, a part swapped in by htmx 4
+  lost its tooltip title and keyboard setup.
+
+## 0.5.0 (2026-12-12)
+
+The library is renamed `ictdesign`. Nothing else in the API changes, and every file saved by
+0.4 still reads ([post](https://www.ictdesign.dev/blog/2026/12/12/0-5-ictdesign/)).
+
+### Changed
+- The library is renamed from `ictdesigntools` to `ictdesign`: `pip install ictdesign` and
+  `from ictdesign... import ...`. The repository moves to `eronlloyd/ictdesign`, and the
+  command is still `ictutils` (or `python -m ictdesign`). Nothing is published under the old
+  name any more: change `ictdesigntools` to `ictdesign` in requirements and imports.
+- The documentation moves from docs.ictdesign.tools to https://ictdesign.dev, and so do the
+  JSON Schemas' `$id`s (`https://ictdesign.dev/schemas/rack-1.schema.json`, ...).
+- Records, stored drawings and capacity plans are written with the new prefix
+  (`ictdesign.rack`, `ictdesign.drawing`, `ictdesign.capacity/1`, an SVG's
+  `ictdesign-model` metadata), and files written by 0.4 and earlier, with `ictdesigntools.`,
+  still read. The shipped JSON Schemas accept either `format`. Files written now can't be read
+  by 0.4. `tests/data/ictdesigntools-0.4.1` holds one file of each kind written by the
+  real 0.4.1 from PyPI, and `tests/test_rename.py` reads them all (#302).
+- The NetBox round trip runs one generation on pull requests instead of ten (#303).
+  `tests/test_netbox_roundtrip.py` has a case per generation, marked `netbox` and deselected
+  unless `pytest --netbox=one` (Vera Rubin NVL72, the largest build with all three fabrics) or
+  `--netbox=all` asks for them. Pull requests that touch the data model, serialization or
+  public API run the one. Nightly runs, `release-*` pull requests and the Release workflow
+  run all ten, and a release won't publish until they pass.
+- The milestones after 0.5 are renumbered: 0.4.2, 0.4.3 and 0.4.4 become 0.5.1 (the MCP
+  server), 0.5.2 (OTDR files) and 0.5.3, IFC moves to 0.6 and 3D topologies to 0.7 (#299).
+
+## 0.4.1 (2026-12-12)
+
+The first API maintenance release after *Connections*, toward an API that agents can use
+as well as people (#289).
+
+### Added
+- Closed sets of values as `Literal` types (#283), so type checkers, editors, agents and the
+  JSON Schemas see the values a field takes: `spaces.racks` `Face`, `Airflow`, `FormFactor`,
+  `RailWidthIn`; `cabling.assemblies` `Polish`, `Pins`, `Polarity`; `cabling.connections`
+  `Side`, `CableStatus`; `cabling.splices` `SpliceKind`; `draw.shapes` `ArrowEnds`;
+  `pathways.conduit` `SubductKind`; `optical.testing` `EventKind`; and each `Problem`'s
+  `kind`. The tuples of values (`FACES`, `POLISHES`, …) are made from the types and stay.
+  `serialize` reads a `Literal` field's values as its schema enum and checks them when
+  reading, naming the field: `devices[0].face: expected one of 'front', 'rear', got 'top'.`
+  The shipped schemas are unchanged. A splice's `kind` read from a record is now checked too.
+- Type checking in CI (#282). mypy runs on every pull request through
+  `scripts/typecheck.py`, against `scripts/mypy_baseline.txt`: the 706 errors in code written
+  before the check, counted file by file. A new error fails CI, and so does a fixed one until
+  the baseline is lowered, so the count only shrinks. The coding standard says how.
+- `geometry.plan` (#288): `Box`, `Point`, `bounding_box`, `boxes_overlap` and `grow_box`, the
+  plan geometry that `spaces.floor`, `spaces.hall` and `spaces.routes` lay out with, public
+  instead of private to `spaces.floor`. `draw.route.crosses` (was `_crosses`) tells whether a
+  run passes through a box, for `cabling.racksheet`. A test now fails when a module imports a
+  private name from another package.
+- One base class for the library's errors (#284): `ictdesigntools.errors.ICTDesignError`, a
+  `ValueError`, also importable as `ictdesigntools.ICTDesignError`. All 31 error classes
+  (`FillError`, `FiberError`, `OtdrError`, `SerializationError` and the rest) now derive from
+  it, so `except ICTDesignError` catches everything the library rejects, and `except
+  ValueError` and each module's own error work as before.
+
+### Fixed
+- Type errors in `pathways`, `copper` and `network` (#282): a data row without the
+  quantity a calculation needs now raises `DataError` naming the row (new `data.required`)
+  instead of failing later on `None`, and the mypy baseline drops from 628 to 605.
+- `serialize` refuses `NaN`, `Infinity` and `-Infinity` when reading (#287), as it already did
+  when writing: `loads` names the token, and `from_dict` names the field that holds one
+  (`power_budget_w: expected a finite number, got nan.`).
+- `to_svg` quotes the `class` and `data-hatch` attributes with `quoteattr`, so a value with a
+  double quote can no longer end the attribute early (#286).
+
+## 0.4.0 (2026-12-11)
+
+The *Connections* milestone: see the [release post](https://docs.ictdesign.tools/blog/2026/12/11/0-4-connections/).
+
+### Added
+- GPU clusters built in NetBox, down to every port (#194). `network.netbox.superpod_build`
+  puts every link of a generation's compute, converged Ethernet and out-of-band fabrics on a
+  named interface, as NVIDIA assigns them, with a transceiver of the link's optic in each
+  cabled cage; `to_netbox` exports it in bulk-import order and `counts` gives what a round
+  trip should find. Device types now carry interface templates (`InterfaceTemplate`, with
+  transceiver cages as module bays), and `data/racks.toml` gains the DGX and HGX systems,
+  the GB200, GB300 and Vera Rubin compute trays, Quantum-2 and Quantum-X800 switches, the
+  Spectrum SN5600 and SN2201, the UFM appliance, and Helios's tray and switch (provisional).
+  `scripts/netbox_roundtrip.py` loads each generation into a live NetBox and compares; a
+  nightly workflow runs it for every generation.
+- TRACE rack sheets (#52): `cabling.racksheet.rack_sheet` draws racks front and rear from a
+  TRACE record, to scale, with a gutter beside each rack and a bus over (or under) the row,
+  stubs on lanes of their own, left-edge track packing in gutters and buses, exits ordered by
+  the far end's height, at most 2 turns within a rack and 4 between racks, white casing where
+  lines cross (or broken under-lines for DXF), color by plane, dash by media and weight by
+  strand class, badges with each connection's specification and jacket color in words, net
+  flags with TIA-606 identifiers for front-to-rear and out-of-view ends, unit numbers on both
+  rails, port banks, IC and XC panel roles, a graphic scale and notes. `RackSheet.problems`
+  checks for lines over equipment, the turn budget and track overflow; `details` names the
+  devices that need a port-patch detail sheet; `table()` and `schedule_csv()` give the
+  sheet's patching schedule. A new how-to guide, *Draw a TRACE rack sheet*, shows it.
+  A short rack identifier that matches two racks is refused; options after `racks` are
+  keyword-only. `cabling.crossconnect.cross_connect` stays for drawings from a `Plant`
+  without a record.
+- Model records (#41). Racks, rack types, device types, port templates, splice plans,
+  assemblies, cables, network topologies and planning graphs have `to_dict()` and
+  `from_dict()`, and `ictdesigntools.serialize` saves and loads any of them as JSON. Each
+  record starts with `format` and `schema`, so a reader knows the model and migrates an older
+  layout; fields keep their NetBox names and defaults are left out. Bad data raises
+  `SerializationError`, naming the field by its path (`devices[1].device_type.u_height`).
+  Each model's JSON Schema (`json_schema`, `schema_file`) ships in the package and on the docs
+  site. See [model records](https://docs.ictdesign.tools/standards/records/).
+- NetBox payloads (#41). `DeviceType.to_netbox()` gives the manufacturer, device type and its
+  rear and front port templates with NetBox 4.5 port mappings; `PortTemplate.to_netbox()` and
+  `Cable.to_netbox()` give port templates and a cable with its terminations and profile.
+- `NETBOX_CABLE_PROFILES` and `Profile.netbox` (#123): the slug when NetBox has the profile,
+  else `None`, so exports never send one NetBox refuses.
+- Storage, in-band and out-of-band fabrics for the DGX SuperPOD (#190). The new
+  `network.frontend` builds the converged Ethernet fabric (compute, storage and management
+  leaves under spines, uplinks shared by weighted ECMP) and the out-of-band network (a 1 GbE
+  switch per rack under OOB spines). `superpod_ethernet` and `superpod_oob` build them for
+  GB300 NVL72, Vera Rubin NVL72 and Rubin NVL8 from new keys in `data/superpods.toml`, which
+  the tests check against each reference architecture's Table 4. DGX Rubin NVL8's compute
+  fabric is now one plane, as its Table 4 gives it, and no longer provisional.
+- IEC names for fiber categories (#65). Every row of `data/fibers.toml` but G.651.1 gives its
+  name in IEC 60793-2-50 or IEC 60793-2-10 (`B-652.D`, `A1-OM4`) and the name the IEC used
+  before (`B1.3`, `A1a.3`), and `optical.media.fiber()` finds a category by either.
+- `Channel.loss(fiber=...)` (#65) budgets a channel's fiber with a category's own maximum
+  attenuation at the wavelength (`fiber="G.652.D"`, `"OM4"`) instead of the ANSI/TIA-568.3
+  cabled maximum, and refuses a category whose mode doesn't match the cable.
+- Return loss along a channel (#66). Each fiber part in `data/joins.toml` gives the least
+  return loss of its mated pairs (ANSI/TIA-568.3 Annex A: 20 dB multimode, 40 dB single-mode
+  UPC, 60 dB APC) and of itself (a splitter body, a fusion splice), with a source.
+  `Channel.reflections()` lists them along one fiber path, by the polish of the plugs that
+  meet each part, and `Channel.return_loss_db()` combines them.
+- API consistency (#240). `Arc`, `Line` and `Text` take a `title`; `Dim` takes `style`, `title`,
+  `meta` and `size` (its text height, the drawing's `font` when not set); `Earth` takes `style`
+  (its stroke and width), `title` and `meta`. A named style gives a `Dim` its lines' stroke,
+  width and dash and its text's color.
+- Native arcs and clip paths (#240). `Group` has a `clip` box. SVG writes a `<clipPath>`, PDF a
+  clip path and PNG a mask, so each clips the shapes as drawn; DXF cuts the geometry. SVG writes
+  arcs and circles as `A` commands, and PNG picks the number of steps for an arc from its size
+  on the page, so large circles stay round and small ones take fewer points.
+- `draw.lower` (#240), the first step of the lowering pass: `lower()` turns a drawing into
+  four primitives (`PathOp`, `TextOp`, `ClipOp` and `GroupOp`) with styles, dash patterns,
+  hatch strokes and text baselines worked out once, and paths that keep arcs as arcs. No
+  output uses it yet; the next steps move PNG, PDF and SVG onto it.
+- One drawing font (#239). Every output sets text in DejaVu Sans 2.37, which now comes with
+  the package (`draw.text.FONT_FILE`, about 740 kB): the SVG names it first, PDFs embed it (so
+  `⌀` and other symbols print instead of a box) and PNGs draw with it. `draw.text` reads its
+  widths from the font itself, so labels fitted there fit in every output; `has_glyph` says
+  whether the font draws a character.
+- Multi-line `Text` (#239): a newline starts a new line, `line_spacing` (1.2 by default) times
+  the size below, and `valign` places the lines by the top of the capitals, the middle, the
+  last baseline or the first. Every output sets text on the same baselines
+  (`draw.text.baselines`); DXF writes several lines as MTEXT.
 - Hatches in every output (#237). A `Style(hatch=Hatch("ANSI31"))` on a `Rect`, `Circle` or
   `Polygon` is drawn in SVG, PDF and PNG as strokes over the fill, lined up with the native
   HATCH that DXF writes: ANSI31 to ANSI38, AR-CONC, AR-SAND, DOTS, EARTH, GRAVEL and NET, from
@@ -308,50 +616,6 @@ between, including new data and functions that keep the API compatible.
   and hide with their racks, spaces and trays; the top-level labels, dimensions and notes
   layers keep what annotates the sheet as a whole. A blog post,
   *Layers in every drawing*, shows them with a layered PDF of the data hall.
-- `optical.otdr`: a reader for OTDR trace files, built as a library for scripts and pipelines
-  (#153). `read()` takes a path, bytes or a binary file and gives a frozen `Trace` with its
-  events, instrument and samples (an `array('H')`, in dB and meters on demand);
-  `read_many()` reads a batch in one process or several and can return failures as values;
-  `to_dict()` and `to_json()` give versioned, deterministic JSON. Damaged input only ever
-  raises `OtdrError`, naming the block and byte. The reader knows no byte layout itself: it
-  walks the clean-room field table `data/sor.toml` (or a table of your own, through
-  `Layout.from_toml()`), and reads all 11 public samples the table lists, with each event's
-  comment and every kind its code matches. `scripts/fetch_otdr_samples.py` downloads those
-  samples for the tests, and `scripts/bench_otdr.py` measures the reader against the issue's
-  performance targets.
-- `optical.otdr.write()` writes a trace back to a `.sor` file (#154): byte for byte when
-  nothing changed (all 11 public samples), and re-encoded from the field table, with the
-  directory and checksum worked out again, when something did. `synthesize()` makes a
-  license-clean trace from a list of `SyntheticEvent`s (backscatter, steps, Fresnel peaks,
-  the fiber end, noise), and `synthetic()` from a designed channel through
-  `testing.otdr_events()`, with `extra`, `omit` and `length_m` to plant faults; the same seed
-  gives the same bytes. 50 synthetic fixtures, clean and with planted faults, are in
-  `tests/data/otdr/synthetic/` (`scripts/make_otdr_fixtures.py`). `Trace.fields` and the new
-  `Trace.records` now hold the values as written; vendor quirks correct only the trace's
-  attributes and events.
-- `optical.otdr.compare()` accepts an installed link from its traces (#155): each event
-  `testing.otdr_events()` designs is paired with the nearest measured one and checked against
-  its loss and reflectance limits, and extra events, missing events, sections that attenuate
-  too much and a fiber that ends short or long are reported as `Problem`s (kind, message,
-  position, refs, severity, after #128). The trace from the other end (`b_to_a`) averages
-  each event's loss over both directions; a trace at a second wavelength (`other`) tells a
-  bend from a splice. `ictutils otdr` runs it from the command line, and the new
-  [OTDR acceptance guide](docs/howto/otdr-acceptance.md) walks through it.
-- `optical.otdr.analyze()` finds a trace's events in its samples, the same way whoever made
-  the file: steps and reflections from least-squares windows either side of a gap as wide as
-  the instrument smears a step, each event's loss fitted by least squares (LSA) over the
-  whole sections either side, each section's attenuation, reflectance from the peak's
-  height over the backscatter, and the end of the fiber. Thresholds come from the file, or
-  are given. `Analysis.apply()` puts the events in a trace for `compare()` and `draw`, and
-  `ictutils otdr --analyze` uses them. On the public samples it reads the lowDR splice as
-  0.558 dB (the instrument: 0.557) and its end as 22.79 dB (22.82).
-- `optical.otdr.draw`: OTDR traces as drawings (#158). `trace_drawing()` draws the curve
-  (thinned to keep reflections), event markers, the event table, a second trace over it (the
-  other direction, mirrored to the A end, or before and after), the designed events from
-  `testing.otdr_events()`, a distance window to zoom to, and pass or fail against `Limits`,
-  as one `Drawing` for SVG, PDF and DXF. `check()` gives the same pass or fail as values.
-  `plot()` draws on a matplotlib `Axes` for notebooks and PNG, with the new `plot` extra
-  (`pip install ictdesigntools[plot]`).
 - `draw.png`: drawings as PNG images through Pillow, the new `png` extra
   (`pip install ictdesigntools[png]`). `png_file()` and `to_image()` draw every shape the
   engine has at a resolution in dpi, or scaled to `width_px` for a floor plan drawn at full
@@ -359,6 +623,63 @@ between, including new data and functions that keep the API compatible.
   text and themes.
 
 ### Changed
+- `Dim` and `Earth` default to the standard layers `dimensions` and `spaces` instead of `DIM`
+  and `EARTH` (#240), so a drawing's layers list only standard names. Name `layer="DIM"` to
+  keep the old one. Stored drawings are schema 2: the store reads schema 1 files, keeping their
+  old layers, and their hashes still match the files as they were written.
+- A cropped sheet view is now a `Group` with a `clip` (#240). Shapes are clipped whole, text
+  that crosses the edge is cut instead of dropped or kept, and the outline that used to run
+  along the cut edge is gone. `View.place` returns the view's items unclipped, with its box.
+- SVG output draws the primitives of `draw.lower` (#240) instead of each kind of shape, so
+  `draw/svg.py` no longer knows about rectangles, rings or dimensions. The SVG is the same
+  byte for byte on every drawing in the docs. With it, all three of SVG, PDF and PNG draw
+  from one pass over the shapes.
+- Drawings resolve a shape's look faster (#240): `Drawing.style` finds a shape's resolved
+  style by its own values instead of building a `Style` to look it up, 5 times faster on
+  30,000 shapes. SVG output of the H100 set is about 10% faster.
+- PDF output draws the primitives of `draw.lower` (#240) instead of each kind of shape. An
+  `Arc` is now a true curve (Bézier curves, a quarter turn each) instead of a 72-step
+  polyline, and rectangles, circles and lines stay reportlab's own, so files draw as before
+  and take as long to write.
+- PNG output draws the primitives of `draw.lower` (#240) instead of each kind of shape, so
+  `draw/png.py` no longer knows about rectangles, rings or dimensions, and a component placed
+  many times is worked out once. Rounded corners are drawn smoother (18 steps a corner, from 8);
+  everything else draws as before, and a drawing of 30,000 shapes draws about 5% faster.
+- One port per interface on equipment (#256). A duplex interface is one port with two
+  positions (1 transmit, 2 receive), as TRACE's new rule E-7 asks, so a label names it once and
+  a path trace names the lane: `LEAF-1 Eth1.1` reaches `SRV-1 P1.2`, the server's receive,
+  instead of looking like a mispatch onto a second port. `cabling.connections.Plant` lets a
+  port with several positions take as many single-position plugs, in order (a duplex cord's
+  two LC plugs on one interface), and `Trace.problems` checks such an interface's two lanes
+  for P-2. The sample record's switch and server use duplex ports.
+- TRACE records are JSON only (#257). `.trace.json` is the one canonical form, so there is no
+  second copy to drift: `cabling.trace` drops its TOML reader and writer, `dumps` and `save`
+  take no format, and the sample record is now `row-a.trace.json`. The standard's rule R-7 asks
+  for one canonical format.
+- PDF drawings build about 20% faster (#240): the writer makes reportlab's shapes through
+  subclasses that skip its check of every attribute as it is set, so 30,000 shapes take 1.55 s
+  instead of 1.95 s. reportlab's own classes still check for any other code.
+- The TRACE post and the standard's Annex A now describe Splice.me's color rule (4.7) correctly:
+  cable faces in black and white, and splices that may be colored, but never by the fiber
+  color code.
+- PNG pages draw about twice as fast (#233): the supersampled canvas is a whole number of
+  pixels to each one and is averaged down (`Image.reduce`) instead of resampled with Lanczos,
+  the same picture at full size (under 0.01% of pixels differ on the H100 set) in about a third
+  of the time. The H100 set's 23 pages take 5.4 s instead of 12.6 s, or 2.6 s with `png_files`.
+  Turned labels are drawn once each into their own box and turned, a quarter turn exactly,
+  instead of on a square tile: 6,000 of them take 0.8 s instead of 1.7 s.
+- Text is fitted to DejaVu Sans instead of Helvetica (#239). DejaVu is about 7% wider, so
+  `fit_size`, `truncate` and `wrap` give smaller or shorter labels and boxes sized to their text
+  are a little wider. Text is centered on the height of its capitals in every output; the SVG
+  sets it on its baseline rather than with `dominant-baseline`. The splice diagram's fiber
+  column is 25 mm wide (from 24 mm), so every spare label still fits.
+- `draw.png` draws text in the bundled font by default and no longer looks for a system font:
+  `draw.png.FONTS` is gone, and `font=` still takes another file. PNG text no longer kerns, so it
+  is as wide as the PDF's and as `draw.text` says. DXF text heights are the font's capitals and
+  its `Standard` style names `DejaVuSans.ttf`.
+- PNG output draws a drawing too big to supersample at once in bands instead of refusing it, so
+  the 258-rack GB200 test fit writes 3,000 px wide (3,000 × 8,616) in 3.5 s; only the finished
+  image is limited to 40 million pixels (#233).
 - PNG files write about 2.5 times faster: `png_file` compresses at zlib level 6 instead of
   searching for the smallest file (`optimize=True`, still there), for files 1% larger.
   `compress_level` sets the level, and `palette=True` reduces a page to 256 colors, about a third
@@ -400,10 +721,13 @@ between, including new data and functions that keep the API compatible.
   `optical.budget.CONNECTOR_LOSS` and `SPLICE_LOSS`, are deprecated aliases, removed in the
   next release.
 
+### Deprecated
+- `Line(color=…)` and `Ring(color=…)` (#240) are now `stroke`, as on every other shape. The old
+  keyword and the `color` attribute still work and warn with `DeprecationWarning`; they go in
+  the next minor version. Positional calls are unchanged, and `draw.store` reads files written
+  with the old names.
+
 ### Fixed
-- `optical.otdr.Event.is_reflective` follows the event's code (non-reflective, reflective)
-  when the field table names it, and no longer counts the 0 dB a file writes for a
-  non-reflective event as a reflection.
 - `spaces.floor`: rows facing east and west get aisles (#124). `Layout.aisles()` finds the
   hot and cold aisles between them (the west row first), so `perforate()` places tiles in
   their cold aisles, a perforated tile there is no longer reported as outside one,
@@ -445,11 +769,6 @@ between, including new data and functions that keep the API compatible.
   pathway may run through several ICT pathway zones that meet.
 
 ### Added
-- Data: `sor.toml`, the byte layout of OTDR trace files (SR-4731 versions 1 and 2) for the
-  coming `optical.otdr` reader (#153). Each row gives its source, the sample files that back
-  it and a status (confirmed, provisional or disputed); vendor quirks, the checksum and the
-  sample-to-distance formulas are rows too. Written clean room; the contributing guide now
-  states the rules.
 - Docs: a blog with a post for each milestone (0.1, 0.2, 0.3 and 0.4 so far), each with its
   objectives, what it added, sample code run as tests, and drawings made with the library
   (`examples/blog/milestones.py`); a *New features* post on splice diagrams, with a PDF
@@ -868,7 +1187,7 @@ between, including new data and functions that keep the API compatible.
 - The empty `locations` and `projects` packages: `projects.management.Site` declared no field
   (`name = str`). Project planning returns as a designed module.
 
-## 0.3.2 (unreleased)
+## 0.3.2 (2026-12-06)
 
 ### Added
 - `spaces.racks`: racks and cabinets and the equipment in them, modeled on NetBox DCIM

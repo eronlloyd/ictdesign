@@ -5,7 +5,7 @@ starts with the floor, before any cabinet is placed. You set the floor's outline
 rating and grids, mark the functional spaces, and find how many cabinets fit. Then it places
 rows of cabinets in hot and cold aisles, checks the layout and draws the plan. Last, it draws
 one cabinet in plan, side, front and rear views with its clearances. The whole script is
-[`examples/floor/data_hall.py`](https://github.com/eronlloyd/ictdesigntools/blob/main/examples/floor/data_hall.py).
+[`examples/floor/data_hall.py`](https://github.com/eronlloyd/ictdesign/blob/main/examples/floor/data_hall.py).
 For an overview first, read the [data hall design](../blog/posts/2026-12-07-data-hall-design.md)
 post.
 
@@ -17,7 +17,7 @@ and grids. The first `Grid` is the 600 mm tile grid. It is lettered and numbered
 rack's location reads as TIA-606 gives it: the tile under the rack's front right corner.
 
 ```pycon
->>> from ictdesigntools.spaces.floor import Floor, Grid, Keepout, Structure, rect
+>>> from ictdesign.spaces.floor import Floor, Grid, Keepout, Structure, rect
 >>> floor = Floor(
 ...     "Data hall 1",
 ...     rect(0, 0, 19200, 13200),
@@ -35,7 +35,7 @@ Electrical gear needs its NEC 110.26 working space kept clear. `working_space` g
 voltage to ground and a condition, so you can add it to the floor as a keepout:
 
 ```pycon
->>> from ictdesigntools.spaces.clearances import clearance, working_space
+>>> from ictdesign.spaces.clearances import clearance, working_space
 >>> ws = working_space(277, condition=2)
 >>> ws.front_mm, ws.width_mm
 (1000.0, 762.0)
@@ -49,8 +49,8 @@ rows of a cabinet in hot and cold aisle pairs. Each row's front sits on a tile e
 rows avoid keepouts:
 
 ```pycon
->>> from ictdesigntools.spaces.floor import Layout, Space, pack
->>> from ictdesigntools.spaces.racks import Rack, rack_type
+>>> from ictdesign.spaces.floor import Layout, Space, pack
+>>> from ictdesign.spaces.racks import Rack, rack_type
 >>> eda = Space("eda", "Equipment distribution area", rect(4800, 0, 13500, 13200))
 >>> cabinet = Rack(rack_type("generic-cabinet-42u-600x1070"))
 >>> rows = pack(Layout(floor, [eda]), cabinet, clearance("generic-cold-aisle"), space=eda)
@@ -85,7 +85,7 @@ carry a clearance. `check` reports:
 `Problem.warning` marks advice, such as a tile seam, rather than a mistake.
 
 ```pycon
->>> from ictdesigntools.spaces.floor import RackGroup, RackRole
+>>> from ictdesign.spaces.floor import RackGroup, RackRole
 >>> layout = Layout(floor, [eda])
 >>> cold = clearance("generic-cold-aisle")
 >>> row_a = layout.row(
@@ -157,8 +157,8 @@ gives the route from every rack to one, such as the MDA's, for a first estimate 
 lengths:
 
 ```pycon
->>> from ictdesigntools.spaces.floor import Pathway
->>> from ictdesigntools.spaces.routes import route
+>>> from ictdesign.spaces.floor import Pathway
+>>> from ictdesign.spaces.routes import route
 >>> lay = Layout(Floor("Room", rect(0, 0, 12000, 9600), grids=(Grid(),)))
 >>> a = lay.place(cabinet, 1200, 1330)
 >>> b = lay.place(cabinet, 6000, 1330)
@@ -204,7 +204,7 @@ third-angle projection. The clearance zones are tinted and dimensioned, and the 
 swinging into them. `rack_plan`, `rack_side` and `rack_face` draw each view on its own.
 
 ```pycon
->>> from ictdesigntools.spaces.rack_views import rack_views
+>>> from ictdesign.spaces.rack_views import rack_views
 >>> sheet = rack_views(cabinet, clearance("tia-569-rack-access"))
 >>> [g.title for g in sheet.items if hasattr(g, "transform")]
 ['PLAN', 'LEFT SIDE', 'FRONT', 'RIGHT SIDE', 'REAR']

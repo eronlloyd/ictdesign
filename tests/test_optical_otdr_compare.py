@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from ictdesigntools.cabling.channels import Channel, Equipment
-from ictdesigntools.optical import otdr
+from ictdesign.cabling.channels import Channel, Equipment
+from ictdesign.optical import otdr
 
 from .otdr_synth import CASES, link
 

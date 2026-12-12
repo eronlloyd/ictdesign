@@ -2,8 +2,8 @@ import math
 
 import pytest
 
-from ictdesigntools.cabling.cables import CableLine, FillError
-from ictdesigntools.pathways.tray import (
+from ictdesign.cabling.cables import CableLine, FillError
+from ictdesign.pathways.tray import (
     DEPTH_CAP_MM,
     LOAD_CLASSES,
     STANDARDS,
@@ -14,7 +14,7 @@ from ictdesigntools.pathways.tray import (
     calculate_lanes,
     rating_at_span,
 )
-from ictdesigntools.units import ft_to_m, in_to_mm, lb_per_ft_to_kg_per_m
+from ictdesign.units import ft_to_m, in_to_mm, lb_per_ft_to_kg_per_m
 
 IN, IN2 = 25.4, 25.4**2
 

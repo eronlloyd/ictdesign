@@ -1,7 +1,7 @@
 import pytest
 
-from ictdesigntools.cabling.assemblies import NETBOX_CABLE_TYPES, assemblies, assembly
-from ictdesigntools.cabling.catalog import (
+from ictdesign.cabling.assemblies import NETBOX_CABLE_TYPES, assemblies, assembly
+from ictdesign.cabling.catalog import (
     INDEX_HEADER,
     check,
     from_part_number,
@@ -18,7 +18,7 @@ from ictdesigntools.cabling.catalog import (
     wavelengths_for,
     write,
 )
-from ictdesigntools.draw import Group
+from ictdesign.draw import Group
 
 SKUS = """
 [catalog]
@@ -259,3 +259,17 @@ def test_an_assemblys_error_names_its_part_number():
         from_part_number("mpo24uf-2mpo12uf-om4-1m-a")
     with pytest.raises(ValueError, match=r"^Trunk: legs go with a breakout"):
         from_part_number("MPO24UF-2MPO12UF-OM4-1M-A", name="Trunk")
+
+
+def test_mixed_legs_in_a_part_number():
+    asm = from_part_number("MPO8AM-4LCU+4SCU-OS2-5M-A-L0.5")
+    assert asm.end_label("B") == "4 × LC/UPC + 4 × SC/UPC"
+    assert asm.name == "MPO-8/APC/pinned to 4 × LC/UPC + 4 × SC/UPC breakout, OS2, 5 m"
+    assert part_number(asm) == "MPO8AM-4LCU+4SCU-OS2-5M-A-L0.5"
+    assert check(asm) == []
+    assert check(from_part_number("MPO8AM-4LCU+4SC-OS2-5M-A-L0.5")) == [
+        "End B: a fiber end needs a polish (PC, UPC or APC)."
+    ]
+    assert [r for r, _ in performance(asm)].count("Return loss, end B") == 2
+    with pytest.raises(ValueError, match="same positions"):
+        from_part_number("MPO8AM-4LCU+2SNU-OS2-5M-A-L0.5")

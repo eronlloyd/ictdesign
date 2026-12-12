@@ -42,7 +42,7 @@ moves into NetBox without translation:
 The library comes with generic assemblies for the common cases, each with its source:
 
 ```pycon
->>> from ictdesigntools.cabling.assemblies import assemblies, assembly
+>>> from ictdesign.cabling.assemblies import assemblies, assembly
 >>> for slug, a in assemblies().items():
 ...     print(f"{slug:26} {a.profile.slug:20} {a.type}")
 lc-lc-duplex-om4-2m        trunk-2c1p           mmf-om4
@@ -87,7 +87,7 @@ trunks, cassettes and cords, to show that transmit meets receive at the far end.
 of materials:
 
 ```pycon
->>> from ictdesigntools.cabling.assemblies import bom, spec
+>>> from ictdesign.cabling.assemblies import bom, spec
 >>> for field, value in spec(breakout):
 ...     print(f"{field}: {value}")
 Name: MPO-8 to 8 × LC breakout OS2, 5 m
@@ -111,7 +111,7 @@ An assembly's part number encodes every field, and parses back into the assembly
 eight LCs with a UPC polish (`8LCU`); OS2 fiber, 5 m, polarity type A, and half-meter legs:
 
 ```pycon
->>> from ictdesigntools.cabling import catalog
+>>> from ictdesign.cabling import catalog
 >>> catalog.part_number(breakout)
 'MPO8AM-8LCU-OS2-5M-A-L0.5'
 >>> made = catalog.from_part_number("MPO8AM-8LCU-OS2-5M-A-L0.5")
@@ -132,7 +132,7 @@ detail at 1:1, with each end's mating face enlarged below, and the lane map unde
 cable takes its jacket color from TIA-598: yellow for single-mode, aqua for OM4.
 
 ```pycon
->>> from ictdesigntools.cabling.assemblies import assembly_drawing
+>>> from ictdesign.cabling.assemblies import assembly_drawing
 >>> drawing = assembly_drawing(breakout)
 >>> drawing.title, drawing.units
 ('MPO-8 to 8 × LC breakout OS2, 5 m', 'mm')
@@ -152,9 +152,9 @@ schematic or a small sheet:
 ![The same LC duplex cord drawn simply, with plain plug bodies and port footprints](../images/cord-simple.svg)
 
 The drawings come from
-[`examples/blog/assemblies.py`](https://github.com/eronlloyd/ictdesigntools/blob/main/examples/blog/assemblies.py)
+[`examples/blog/assemblies.py`](https://github.com/eronlloyd/ictdesign/blob/main/examples/blog/assemblies.py)
 and
-[`examples/blog/milestones.py`](https://github.com/eronlloyd/ictdesigntools/blob/main/examples/blog/milestones.py).
+[`examples/blog/milestones.py`](https://github.com/eronlloyd/ictdesign/blob/main/examples/blog/milestones.py).
 Every drawing goes to SVG, PDF or DXF, as the [drawing engine](2026-12-05-0-3-drawing-engine.md)
 post shows.
 
@@ -181,3 +181,5 @@ their joins and scaled lengths (#62).
   [`cabling.channels`](../../reference/cabling/channels.md): what the lane maps feed.
 - [Tutorial: a point-to-point fiber link](../../intro/tutorial01.md): assemblies in a channel,
   budgeted end to end.
+- [Cable assemblies in one line of text](2026-12-12-assembly-lines.md): write an assembly as
+  `MPO-8/APC/pinned → 8 × LC/UPC, OS2, 5 m`, or build it piece by piece.

@@ -1,7 +1,7 @@
 import pytest
 
-from ictdesigntools.draw import to_svg
-from ictdesigntools.spaces.floor import (
+from ictdesign.draw import to_svg
+from ictdesign.spaces.floor import (
     Floor,
     Grid,
     Keepout,
@@ -13,7 +13,7 @@ from ictdesigntools.spaces.floor import (
     floor_plan,
     rect,
 )
-from ictdesigntools.spaces.hall import (
+from ictdesign.spaces.hall import (
     ZONE_KINDS,
     Containment,
     CoordinationZone,
@@ -26,7 +26,7 @@ from ictdesigntools.spaces.hall import (
     tiers,
     top,
 )
-from ictdesigntools.spaces.racks import Device, Rack, device_type, rack_type
+from ictdesign.spaces.racks import Device, Rack, device_type, rack_type
 
 CAB = "generic-cabinet-42u-600x1070"  # 2000 mm tall
 
@@ -246,7 +246,7 @@ def test_containment_must_close_an_aisle_of_its_kind():
 
 
 def test_markers_doors_and_drops():
-    from ictdesigntools.spaces.hall import ElevationMark
+    from ictdesign.spaces.hall import ElevationMark
 
     lay = hall()
     lay.containment = [Containment("a", "b", "cold")]

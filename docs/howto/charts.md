@@ -5,7 +5,7 @@ switches in each tier, how a quantity grows as a design is scaled. This recipe d
 line charts with [`draw.chart`](../reference/draw/chart.md), which builds them from the same
 shapes as every other drawing, so they write to SVG, PDF, PNG and DXF with their layers and
 sit beside a plan or a schematic on one sheet. The whole script is
-[`examples/charts/charts.py`](https://github.com/eronlloyd/ictdesigntools/blob/main/examples/charts/charts.py),
+[`examples/charts/charts.py`](https://github.com/eronlloyd/ictdesign/blob/main/examples/charts/charts.py),
 and its numbers come from [planning the fiber for a GPU cluster fabric](ai-fabric.md).
 
 ![Lit fibers per GPU for nine DGX SuperPOD generations at four scalable units, as bars across the page, the provisional generations paler](images/fiber-per-gpu-chart.svg)
@@ -16,7 +16,7 @@ A chart takes its categories, one or more `Series` of values, and an `Axis` for 
 whose title carries the unit. It chooses round ticks for the range unless you give them:
 
 ```pycon
->>> from ictdesigntools.draw.chart import Axis, BarChart, Series
+>>> from ictdesign.draw.chart import Axis, BarChart, Series
 >>> racks = BarChart(
 ...     ["MDA", "HDA", "EDA"],
 ...     [Series("Racks", [4, 12, 96])],
@@ -69,7 +69,7 @@ instead of in a legend. This one is a parameter sweep, the lit fiber of each NVL
 from one to sixteen scalable units:
 
 ```pycon
->>> from ictdesigntools.draw.chart import LineChart
+>>> from ictdesign.draw.chart import LineChart
 >>> sweep = LineChart(
 ...     [1, 2, 4, 8, 16],
 ...     [Series("GB200 NVL72", [13.8, 27.6, 55.3, 110.6, 221.2])],
@@ -101,7 +101,7 @@ To put a chart on a sheet of your own, next to a plan or a schematic, place it w
 `group(x, y)` and add its layers to the drawing's:
 
 ```pycon
->>> from ictdesigntools.draw import Drawing
+>>> from ictdesign.draw import Drawing
 >>> sheet = Drawing(title="Option B", layers=racks.layers())
 >>> sheet = sheet.add(racks.group(0, 0), tiers.group(170, 0))
 >>> round(sheet.bounds()[2])

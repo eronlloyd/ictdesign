@@ -8,10 +8,10 @@ splice, a high-loss connector, a bend (worse at 1550 nm than at 1310 nm) and a s
 
 from dataclasses import dataclass
 
-from ictdesigntools.cabling.assemblies import End
-from ictdesigntools.cabling.channels import Bulk, Channel, Equipment, Part
-from ictdesigntools.optical import otdr
-from ictdesigntools.optical.testing import otdr_events
+from ictdesign.cabling.assemblies import End
+from ictdesign.cabling.channels import Bulk, Channel, Equipment, Part
+from ictdesign.optical import otdr
+from ictdesign.optical.testing import otdr_events
 
 
 def link(feeder_m: float, spans: int = 1, osp: bool = True) -> Channel:

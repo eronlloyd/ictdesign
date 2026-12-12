@@ -4,11 +4,11 @@
 
 !!! warning "Provisional"
 
-    Some values in this file are still being checked against the published standard ([#136](https://github.com/eronlloyd/ictdesigntools/issues/136)). Use them for planning and check them against the standard before relying on them.
+    Some values in this file are still being checked against the published standard ([#136](https://github.com/eronlloyd/ictdesign/issues/136)). Use them for planning and check them against the standard before relying on them.
 
 ```text
 Field tester accuracy levels for twisted-pair certification. Read by
-ictdesigntools.copper.testing to say which level a tester must meet to certify a category.
+ictdesign.copper.testing to say which level a tester must meet to certify a category.
 
 Each [[accuracy_level]] row is one level of ANSI/TIA-1152-A (2016) or IEC 61935-1: the
 categories it certifies (copper_cables slugs, TIA levels) or the ISO classes (IEC levels), and

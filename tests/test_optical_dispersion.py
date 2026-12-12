@@ -1,6 +1,6 @@
 import pytest
 
-from ictdesigntools.optical.dispersion import (
+from ictdesign.optical.dispersion import (
     DispersionError,
     Span,
     check,

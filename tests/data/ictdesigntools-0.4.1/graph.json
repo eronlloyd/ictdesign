@@ -1,0 +1,28 @@
+{
+  "format": "ictdesigntools.graph",
+  "schema": 1,
+  "name": "power",
+  "directed": true,
+  "nodes": [
+    {
+      "id": "utility",
+      "kind": "source",
+      "kw": 2000.0
+    },
+    {
+      "id": "ups:A",
+      "kind": "ups",
+      "modules": [
+        1,
+        2
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "utility",
+      "target": "ups:A",
+      "path": "A"
+    }
+  ]
+}

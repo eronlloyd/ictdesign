@@ -1,6 +1,6 @@
 import pytest
 
-from ictdesigntools.copper.budget import (
+from ictdesign.copper.budget import (
     BudgetError,
     Gain,
     Loss,
@@ -10,8 +10,8 @@ from ictdesigntools.copper.budget import (
     downstream,
     upstream,
 )
-from ictdesigntools.copper.components import splitter
-from ictdesigntools.copper.media import cable
+from ictdesign.copper.components import splitter
+from ictdesign.copper.media import cable
 
 CHAIN = [Run("rg6-ccs", 30), Split(2), Run("rg6-ccs", 15), Split(4), Run("rg6-ccs", 20),
          Loss("wall plate and connectors", 1.0)]  # fmt: skip

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from ictdesigntools.optical import otdr
+from ictdesign.optical import otdr
 
 from .otdr_synth import link
 

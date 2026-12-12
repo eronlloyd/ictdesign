@@ -58,7 +58,7 @@ A `Component` is drawn in its own coordinates and placed with `Use`. SVG writes 
 `<defs>`:
 
 ```pycon
->>> from ictdesigntools.draw import Component, Drawing, Rect, Use, to_svg, translate
+>>> from ictdesign.draw import Component, Drawing, Rect, Use, to_svg, translate
 >>> jack = Component("jack", (Rect(0, 0, 11.7, 9.5, rx=0.8, fill="#1f2933"),))
 >>> row = Drawing(title="Six jacks")
 >>> row = row.add(*(Use(jack, translate(15.5 * i, 0)) for i in range(6)))
@@ -73,7 +73,7 @@ DXF output, with the `dxf` extra, makes the same component a CAD block and place
 times:
 
 ```pycon
->>> from ictdesigntools.draw.dxf import to_dxf
+>>> from ictdesign.draw.dxf import to_dxf
 >>> dxf = to_dxf(row)
 >>> dxf.count(b"\nINSERT\n"), b"\njack\n" in dxf
 (6, True)
@@ -85,11 +85,11 @@ times:
 its box without a browser to measure it:
 
 ```pycon
->>> from ictdesigntools.draw import fit_size, truncate
+>>> from ictdesign.draw import fit_size, truncate
 >>> round(fit_size("Main distribution area", 4.0, 30.0), 2)
-3.14
+2.73
 >>> truncate("Main distribution area", 4.0, 30.0)
-'Main distributi…'
+'Main distribu…'
 ```
 
 ### Parts a page can select
@@ -98,7 +98,7 @@ its box without a browser to measure it:
 attributes that the shipped script turns into hover, focus and a `draw:select` event:
 
 ```pycon
->>> from ictdesigntools.draw import Meta
+>>> from ictdesign.draw import Meta
 >>> rack = Rect(0, 0, 600, 1000, meta=Meta(id="A01", kind="rack", data=(("u_height", "42"),)))
 >>> live = to_svg(Drawing(title="Rack A01").add(rack).fit(5), interactive=True)
 >>> 'data-id="A01"' in live, 'data-kind="rack"' in live, 'data-u-height="42"' in live
@@ -116,7 +116,7 @@ the same idea as the six jacks above, with styles, labels and a dimension:
 ```python
 from pathlib import Path
 
-from ictdesigntools.draw import (Component, Dim, Drawing, Rect, Style, Text, Use, svg_file,
+from ictdesign.draw import (Component, Dim, Drawing, Rect, Style, Text, Use, svg_file,
                                 translate)
 
 --8<-- "examples/blog/milestones.py:panel"

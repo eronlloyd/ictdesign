@@ -1,7 +1,7 @@
 import pytest
 
-from ictdesigntools.cabling.assemblies import End, assembly
-from ictdesigntools.cabling.polarity import (
+from ictdesign.cabling.assemblies import End, assembly
+from ictdesign.cabling.polarity import (
     METHODS,
     Adapter,
     Channel,

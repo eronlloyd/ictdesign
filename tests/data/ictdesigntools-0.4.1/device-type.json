@@ -1,0 +1,30 @@
+{
+  "format": "ictdesigntools.device-type",
+  "schema": 1,
+  "model": "Fiber enclosure, 1U",
+  "is_full_depth": false,
+  "airflow": "passive",
+  "depth_mm": 430.0,
+  "weight_kg": 2.5,
+  "role": {
+    "slug": "patching",
+    "name": "Patching",
+    "color": "#2a78d6"
+  },
+  "slug": "fiber-enclosure-1u",
+  "source": "Generic: typical rack-mount fiber enclosure with cassettes",
+  "front_ports": [
+    {
+      "type": "lc",
+      "count": 48
+    }
+  ],
+  "rear_ports": [
+    {
+      "type": "mpo",
+      "count": 4,
+      "name": "MPO {n}",
+      "positions": 12
+    }
+  ]
+}

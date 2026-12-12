@@ -1,8 +1,8 @@
 import pytest
 
-from ictdesigntools.optical import media
-from ictdesigntools.optical.budget import LossInput, OpticalError, calculate_loss
-from ictdesigntools.optical.media import FiberError, fiber
+from ictdesign.optical import media
+from ictdesign.optical.budget import LossInput, OpticalError, calculate_loss
+from ictdesign.optical.media import FiberError, fiber
 
 
 def test_names_are_read_any_common_way():
@@ -87,10 +87,28 @@ def test_loss_budget_takes_a_fiber_category():
 
 
 def test_cabling_design_maxima():
-    from ictdesigntools.optical.media import cabling_attenuation_db_per_km
+    from ictdesign.optical.media import cabling_attenuation_db_per_km
 
     assert cabling_attenuation_db_per_km("smf", 1310) == 1.0
     assert cabling_attenuation_db_per_km("smf-osp", 1550) == 0.5
     assert cabling_attenuation_db_per_km("mmf", 1310) == 1.5  # nearest tabulated: 1300 nm
     with pytest.raises(FiberError):
         cabling_attenuation_db_per_km("coax", 1310)
+
+
+def test_iec_names_current_and_former():
+    assert fiber("B-652.D") is fiber("B1.3") is fiber("g652d")
+    assert fiber("A1-OM3") is fiber("A1a.2") is fiber("om3")
+    assert fiber("B6_b3").name == "ITU-T G.657.B3"
+    assert fiber("G.654.E").iec_former == ""
+    assert fiber("G.651.1").iec == ""
+    named = [f for f in media.fibers() if f.iec]
+    assert len(named) == len(media.fibers()) - 1
+    assert all(f.iec_source for f in named)
+    # No name of one category is also a name of another.
+    keys = [
+        k
+        for f in media.fibers()
+        for k in {media._key(n) for n in (f.slug, f.name, f.iec, f.iec_former) if n}
+    ]
+    assert len(keys) == len(set(keys))

@@ -28,6 +28,12 @@ the [tutorial](../intro/tutorial01.md).
   leaf-spine fabric, with oversubscription, redundancy and VLANs checked.
 - [Map a building's cross-connects](cross-connect-map.md): which port goes to which, room to
   room, with a cable schedule and duplex circuits traced for polarity.
+- [Draw a TRACE rack sheet](rack-sheet.md): racks front and rear from a TRACE record, every
+  connection routed through gutters and a bus on tracks of its own, net flags, the patching
+  schedule, and the rules it checks.
+- [Draw TRACE detail sheets](detail-sheets.md): port-patch maps of dense panels, breakouts
+  with their lit and dark positions, splice-to-patch cassettes, and the loss so far on a path
+  trace.
 - [Plan the fiber for a GPU cluster fabric](ai-fabric.md): a rail-optimized fabric after
   NVIDIA's DGX SuperPOD, checked against its published counts, with the fiber it lights
   between tiers and racks.
@@ -42,6 +48,9 @@ the [tutorial](../intro/tutorial01.md).
 - [Put drawings on sheets as a construction set](drawing-sets.md): paper sizes, standard
   scales, views, a title block with revisions, UDS sheet numbers, a cover sheet and index, and
   checks for what would print wrong.
+- [Draw equipment for a live page](live-equipment.md): ports and lights that change state,
+  ports as connection points with connections checked, cords that hang to their length,
+  device screens, and one part redrawn for a page to swap.
 
 More recipes are on the way:
 

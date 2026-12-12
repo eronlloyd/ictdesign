@@ -5,8 +5,8 @@ import json
 
 import pytest
 
-from ictdesigntools.planning import Requirement, compose, fit_layout
-from ictdesigntools.planning.graphs import (
+from ictdesign.planning import Requirement, compose, fit_layout
+from ictdesign.planning.graphs import (
     Graph,
     cooling_graph,
     disjoint_paths,

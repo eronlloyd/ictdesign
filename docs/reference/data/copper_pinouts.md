@@ -4,10 +4,10 @@
 
 !!! warning "Provisional"
 
-    Some values in this file are still being checked against the published standard ([#136](https://github.com/eronlloyd/ictdesigntools/issues/136)). Use them for planning and check them against the standard before relying on them.
+    Some values in this file are still being checked against the published standard ([#136](https://github.com/eronlloyd/ictdesign/issues/136)). Use them for planning and check them against the standard before relying on them.
 
 ```text
-Twisted-pair pinouts for 8P8C (RJ45) plugs and jacks. Read by ictdesigntools.copper.pinouts.
+Twisted-pair pinouts for 8P8C (RJ45) plugs and jacks. Read by ictdesign.copper.pinouts.
 
 [[pair]]: the four TIA pair colors, pair 1 to 4, each with a hex color for drawing. A
 pair's striped wire is white with a band of its color.

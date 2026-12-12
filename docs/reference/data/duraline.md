@@ -4,7 +4,7 @@
 
 ```text
 Dura-Line microduct products, as published (inches, lb/ft, lb force), except MicroDuct
-OD/ID, which are metric product names. Read by ictdesigntools.pathways.microtrench.
+OD/ID, which are metric product names. Read by ictdesign.pathways.microtrench.
 
 Sources:
 DL.FP-9.21        FuturePath data sheet (round and flat bundles)

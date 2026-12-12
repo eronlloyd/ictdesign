@@ -1,7 +1,7 @@
 # Roadmap
 
-Where `ictdesigntools` is going, and in what order. The plan is tracked in
-[issue #149](https://github.com/eronlloyd/ictdesigntools/issues/149), where the order is open
+Where `ictdesign` is going, and in what order. The plan is tracked in
+[issue #149](https://github.com/eronlloyd/ictdesign/issues/149), where the order is open
 for discussion. Each finished milestone gets a post on the [blog](blog/index.md), and every
 change is in the [release notes](releases/index.md).
 
@@ -24,24 +24,8 @@ minor version may change the API.
 | 0.1 | 2026-12-05 | [Metric-native pathway calculations](blog/posts/2026-12-05-0-1-metric-native-pathways.md): conduit, tray, pulling, duct banks, microtrenches and subnets, typed and in metric units |
 | 0.2 | 2026-12-05 | [Cited reference data](blog/posts/2026-12-05-0-2-cited-reference-data.md) in TOML; sidewall pressure and bend radius in pulls; tray load at span; burial depth and cover requirements |
 | 0.3 | 2026-12-05 | [The drawing engine](blog/posts/2026-12-05-0-3-drawing-engine.md): SVG, PDF and DXF from one description; themeable, interactive SVG in 0.3.1 |
-
-## In progress: 0.4 Connections
-
-Modeling a design end to end: assemblies, channels from port to port, the racks and data halls
-they run through, and copper beside them. Most of it is already merged; see the
-[progress update](blog/posts/2026-12-07-0-4-progress-connections.md), and the posts on
-[cable assemblies](blog/posts/2026-12-07-cable-assemblies.md),
-[splice diagrams](blog/posts/2026-12-07-splice-diagrams.md) and
-[`ictutils`](blog/posts/2026-12-07-ictutils.md). Still open in the
-[milestone](https://github.com/eronlloyd/ictdesigntools/milestone/1):
-
-- Serialization: `to_dict`/`from_dict`, JSON schemas and NetBox payloads (#41)
-- [TRACE](standards/trace.md), the rack and interconnect drawing standard (formerly REIR):
-  rack sheets to a construction-document standard (#49, #52)
-- TIA-606 identifiers for spaces, racks, ports, cables and cords (#50)
-- A polarity descriptor, adapters and mating checks (#51)
-- Channel drawings with joins, scaled lengths and coils (#62)
-- Fiber category and passive component data (#65, #66)
+| 0.4 | 2026-12-11 | [Connections](blog/posts/2026-12-11-0-4-connections.md): assemblies and channels port to port, polarity, TIA-606 identifiers, TRACE records and rack sheets, serialization and NetBox payloads, fiber and passive component data, racks, data halls and copper |
+| 0.5 | 2026-12-12 | [`ictdesign`](blog/posts/2026-12-12-0-5-ictdesign.md): the library renamed from `ictdesigntools`, with every file saved by 0.4 still readable; 0.4.1 before it made the API ready for agents |
 
 **OTDR traces** ([`optical.otdr`](reference/optical/otdr.md), #153), written clean-room
 from a cited field table. Five milestones are done:
@@ -58,8 +42,19 @@ the table's fields and check the analysis against a second instrument's.
 
 ## Proposed next steps
 
-These are the areas after 0.4. Their order isn't set yet: comment on
-[the roadmap issue](https://github.com/eronlloyd/ictdesigntools/issues/149) to weigh in.
+These are the areas after 0.5. Their order isn't set yet: comment on
+[the roadmap issue](https://github.com/eronlloyd/ictdesign/issues/149) to weigh in.
+
+**0.5 patch releases: a few key features each.** 0.4.1 made the API ready for agents as
+well as people: one error base class, `Literal` types for fixed choices, type checking in CI
+and public plan geometry. 0.5.1 adds one `Problem` type, errors that name the field and the
+values allowed and keyword-only quantities, then the MCP server for agent-driven design (#58;
+[milestone](https://github.com/eronlloyd/ictdesign/milestone/5)), after the audit of the
+rename (#302). 0.5.2 is the OTDR package: SR-4731 files read and written, traces compared
+with the design and links accepted from their traces (#152 to #155;
+[milestone](https://github.com/eronlloyd/ictdesign/milestone/6)). 0.5.3 follows
+([milestone](https://github.com/eronlloyd/ictdesign/milestone/7)). Progress is tracked
+in #289.
 
 **Validation against the published standards.** Check every provisional value against the
 standard it cites: ANSI/TIA-568.3, multimode fiber categories, IEC connector grades, TIA-606,
@@ -70,6 +65,12 @@ the copper limits (#77 to #85, #126, #136).
 constants (#127), one `Problem` type and `check()` shape (#128), units in every name (#129),
 locality of concern in `spaces` (#130), NumPy docstrings throughout (#117), and docs in step
 with the code (#131).
+
+**Network items in text.** Cable assemblies can be written as one line and built piece by
+piece like a schematic ([post](blog/posts/2026-12-12-assembly-lines.md)), with the line kept in
+TRACE records and a NetBox custom field, and breakouts can mix plugs on their legs. Next:
+hybrid fiber and copper cables, then the same syntax for channels and racks if it proves
+itself (#315).
 
 **Building capacity plans.** One file of building numbers that every discipline works from,
 each with its owner, status and source: loads, flows, modules and checks by phase, views per
@@ -88,9 +89,9 @@ in place of a sizing spreadsheet and a CAD test fit (#197). Started in
 the [post](blog/posts/2026-12-09-planning.md). Next: the classes checked against BICSI 002
 itself, and stress tests on synthetic layouts from one hall to many.
 
-**NetBox and integrations.** NetBox exports that load into NetBox 4.7 as they are (#122, #123,
-#132), `ictutils` for data pipelines (#105, #125), and an MCP server for agent-driven design
-(#58).
+**NetBox and integrations.** NetBox exports that load into NetBox 4.7 as they are
+(#122, #123, #132), and `ictutils` for data pipelines (#105, #125). The MCP server for
+agent-driven design (#58) ships in 0.5.1.
 
 **Copper and Power over Ethernet.** Coaxial and twisted-pair channels, and PoE bundle heating
 and NEC limits on top of the port and switch budgets (#74, #135).
@@ -99,7 +100,7 @@ and NEC limits on top of the port and switch budgets (#74, #135).
 application codes and FEC thresholds (#69), and installed-link test limits and acceptance
 reports (#70).
 
-**Drawings and construction documents.** TRACE detail sheets and row bedsheets (#53, #54).
+**Drawings and construction documents.** TRACE 1.0 draft 2, from an outside review of the draft (#258 to #264), then TRACE detail sheets and row bedsheets (#53, #54).
 Sheets with scales, title blocks and numbering (#55) are in: [`draw.sheets`](reference/draw/sheets.md)
 puts any drawing on ISO, ANSI or ARCH sheets at standard scales, with a UDS title block,
 revisions, sheet numbers, a cover sheet and index, and print checks, shown in a
@@ -121,8 +122,10 @@ storage, management and a NetBox build to come (#190, #194).
 channels, and pathways and conduit (#98 to #102); topic guides for each area (#118); and
 versioned documentation (#119).
 
-**0.6: 3D topologies and graphs.** TopologicPy as an optional extra, once the foundational
-models are settled (#115, [milestone](https://github.com/eronlloyd/ictdesigntools/milestone/2)).
+**0.6: IFC.** Export and import a layout as IFC through IfcOpenShell, as an optional extra, with the enhancements that enable BIM-style tools: one 3D description of a layout, stable element keys and a plan-to-3D coordinate frame, and the OCP data hall profile (#181, #184, #221 to #225, [milestone](https://github.com/eronlloyd/ictdesign/milestone/3)).
+
+**0.7: 3D topologies and graphs.** TopologicPy as an optional extra, once the foundational
+models are settled (#115, [milestone](https://github.com/eronlloyd/ictdesign/milestone/2)).
 
 **Later.** A project planner (#5).
 

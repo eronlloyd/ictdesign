@@ -1,0 +1,13 @@
+{
+  "format": "ictdesigntools.rack-type",
+  "schema": 1,
+  "model": "Cabinet, 42U, 600 × 1070 mm",
+  "u_height": 42,
+  "outer_width_mm": 600.0,
+  "outer_height_mm": 2000.0,
+  "outer_depth_mm": 1070.0,
+  "mounting_depth_mm": 750.0,
+  "max_weight_kg": 1000.0,
+  "slug": "generic-cabinet-42u-600x1070",
+  "source": "Generic: EIA/ECA-310 19 in rails; common server cabinet size and static load rating"
+}

@@ -1,6 +1,6 @@
 [project]
-name = "ictdesigntools"
-version = "0.3.2"
+name = "ictdesign"
+version = "0.5.0"
 description = "Calculations and reference data for ICT design: pathways, cabling, optical links and networks."
 readme = "README.md"
 license = "Apache-2.0"
@@ -28,13 +28,13 @@ png = ["pillow>=11"]
 plot = ["matplotlib>=3.10"]
 
 [project.scripts]
-ictutils = "ictdesigntools.cli:run"
+ictutils = "ictdesign.cli:run"
 
 [project.urls]
-Homepage = "https://github.com/eronlloyd/ictdesigntools"
-Documentation = "https://docs.ictdesign.tools"
-Repository = "https://github.com/eronlloyd/ictdesigntools"
-Issues = "https://github.com/eronlloyd/ictdesigntools/issues"
+Homepage = "https://github.com/eronlloyd/ictdesign"
+Documentation = "https://www.ictdesign.dev"
+Repository = "https://github.com/eronlloyd/ictdesign"
+Issues = "https://github.com/eronlloyd/ictdesign/issues"
 
 [build-system]
 requires = ["uv_build>=0.11,<0.14"]
@@ -54,6 +54,7 @@ dev = [
     "networkx>=3.5",
     "matplotlib>=3.11",
     "pillow>=11",
+    "mypy>=2.4.1",
 ]
 docs = [
     "mkdocstrings-python>=2.0.11",
@@ -62,9 +63,12 @@ docs = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = [
+    "netbox: needs a live NetBox (NETBOX_URL, NETBOX_TOKEN); deselected unless --netbox=one|all",
+]
 
 [tool.coverage.run]
-source = ["src/ictdesigntools"]
+source = ["src/ictdesign"]
 
 [tool.ruff]
 line-length = 100
@@ -107,7 +111,21 @@ extend-ignore-names = ["?"]
 
 [tool.ruff.lint.flake8-tidy-imports]
 # The core has no runtime dependencies. An optional one is imported inside the function that
-# needs it, never at module level, so `import ictdesigntools` works without it.
+# needs it, never at module level, so `import ictdesign` works without it.
 banned-module-level-imports = [
     "PIL", "ezdxf", "matplotlib", "networkx", "numpy", "reportlab", "sympy",
 ]
+
+[tool.mypy]
+# CI compares the errors with scripts/mypy_baseline.txt, which may only shrink: see
+# scripts/typecheck.py and the coding standard.
+python_version = "3.14"
+files = ["src/ictdesign"]
+warn_unused_ignores = true
+warn_redundant_casts = true
+show_error_codes = true
+
+[[tool.mypy.overrides]]
+# Optional dependencies without type information.
+module = ["ezdxf.*", "networkx.*", "reportlab.*", "sympy.*", "topologicpy.*"]
+ignore_missing_imports = true

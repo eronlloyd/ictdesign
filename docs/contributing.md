@@ -1,13 +1,13 @@
 # Contributing
 
 Contributions are welcome through pull requests on
-[GitHub](https://github.com/eronlloyd/ictdesigntools).
+[GitHub](https://github.com/eronlloyd/ictdesign).
 
 ## Set up
 
 ```sh
-git clone https://github.com/eronlloyd/ictdesigntools
-cd ictdesigntools
+git clone https://github.com/eronlloyd/ictdesign
+cd ictdesign
 uv sync
 uv run pytest -q
 ```
@@ -21,6 +21,7 @@ you push:
 ```sh
 uv run ruff check .
 uv run ruff format .
+uv run python scripts/typecheck.py
 uv run pytest -q
 ```
 
@@ -43,6 +44,27 @@ uv run pytest -q
 
 The rules left out, and why, are commented in `pyproject.toml`. Lines are 100 characters.
 Code blocks in Markdown are formatted too, so keep `pycon` examples formatter-clean.
+
+### Type checking
+
+The package ships `py.typed`, so its annotations are a promise to anyone who type-checks
+against it. CI runs mypy, configured in `pyproject.toml`, through `scripts/typecheck.py`, which
+compares each file's errors with `scripts/mypy_baseline.txt`. The baseline counts the errors
+in code written before the check, and it may only shrink:
+
+- A new type error fails CI. Fix it; don't add it to the baseline.
+- A fixed one fails too, until you lower the baseline in the same pull request with
+  `uv run python scripts/typecheck.py --update`.
+
+`uv run mypy` lists the errors themselves. Annotate every public function's parameters and
+return value.
+
+### Private names
+
+A name that starts with `_` is private to its package (`spaces`, `draw`, `cabling`, …). Modules
+of the same package may share it; another package may not import it, and
+`tests/test_imports.py` fails if one does. When another package needs a helper, make it public,
+with a docstring, where it belongs: plan geometry is in `geometry.plan`, for example.
 
 ### Suppressing a finding
 
@@ -73,7 +95,7 @@ These are how the library is already written. Reviewers check them.
   raise an `ImportError` that names the extra to install (see `draw/dxf.py`).
 - **Units in every name.** `length_km`, `loss_db`, `od_mm`: see
   [units and naming](topics/units.md). Work in metric; imperial is for input and display.
-- **Cited data in TOML.** Reference values live in `ictdesigntools/data`, one file per product
+- **Cited data in TOML.** Reference values live in `ictdesign/data`, one file per product
   family or published table, with a `source` on every row. Never type a table into a `.py`
   file. See [reference data and citations](topics/data.md).
 - **Locality of concern.** A module owns its data file, its errors and its drawing helpers.
@@ -98,7 +120,7 @@ Cite every row, as described in [reference data and citations](topics/data.md).
 
 ### Clean room: OTDR files
 
-The `.sor` reader is built clean room ([#153](https://github.com/eronlloyd/ictdesigntools/issues/153)).
+The `.sor` reader is built clean room ([#153](https://github.com/eronlloyd/ictdesign/issues/153)).
 A researcher writes [`data/sor.toml`](reference/data/sor.md) from allowed inputs only; the
 implementer codes `optical/otdr/` against the merged table, never the researcher's notes.
 
@@ -124,10 +146,29 @@ When a change is meant to alter how drawings look, regenerate the golden images,
 and commit them with the change so the review shows the difference:
 
 ```sh
-ICTDESIGNTOOLS_UPDATE_GOLDEN=1 uv run pytest tests/test_draw_visual.py
+ICTDESIGN_UPDATE_GOLDEN=1 uv run pytest tests/test_draw_visual.py
 ```
 
 Add a case there for a new shape, output feature or look.
+
+## NetBox round trips
+
+[`tests/test_netbox_roundtrip.py`](https://github.com/eronlloyd/ictdesign/blob/main/tests/test_netbox_roundtrip.py)
+loads each GPU cluster generation into a live NetBox and reads it back. Its cases carry the
+`netbox` marker and are deselected unless you ask for them, so `uv run pytest -q` skips them.
+With a NetBox you can write to:
+
+```sh
+NETBOX_URL=http://localhost:8000 NETBOX_TOKEN=... uv run pytest --netbox=one  # the representative
+NETBOX_URL=http://localhost:8000 NETBOX_TOKEN=... uv run pytest --netbox=all  # every generation
+```
+
+The *NetBox round trip* workflow runs the representative on pull requests that touch the data
+model, serialization or public API. It runs all of them nightly, on `release-*` pull requests
+and in the *Release* workflow, which won't publish until they pass. A case skips when its site
+is already in the NetBox, so use a fresh one.
+[#303](https://github.com/eronlloyd/ictdesign/issues/303) has why one generation stands in
+for the rest, and when to revisit that.
 
 ## Documentation
 
@@ -143,7 +184,7 @@ uv run zensical serve
   the API reference pages and navigation. CI checks that they're up to date.
 - Every code example in the docs must run as a reader would run it, and be correct: in a
   folder of their own with the package installed, not in a clone of the repository. Import
-  only from `ictdesigntools` and its dependencies, never from `examples/` or through
+  only from `ictdesign` and its dependencies, never from `examples/` or through
   `sys.path`, and name a file the docs offer to download by its bare name (`hall-rev-A.json`),
   as it lands in the reader's folder. A `python` block runs on its own, so give it its
   imports, including around a `--8<--` snippet. Show output exactly as Python prints it.
@@ -154,6 +195,9 @@ uv run zensical serve
 - Images in the docs are drawn by the scripts in `examples/`. After a change that alters a
   drawing, run `uv run python scripts/docs_images.py` to redraw them. The tests fail while any
   image is out of date, and they also run every example script.
+- Don't let a wrapped line start with an issue number (`#132`): Markdown reads it as a
+  heading. Move the break so the number stays on the line before; `tests/test_markdown_lines.py`
+  checks every page.
 
 ## Milestone posts
 
@@ -165,6 +209,9 @@ release (a progress update is welcome while a long milestone is under way):
   its `date`, `authors` (from `docs/blog/.authors.yml`), `categories` (`Milestones`, plus
   `Progress` for an update before the release) and a `slug`. Put `<!-- more -->` after the
   opening paragraph, which is the excerpt on the blog's index.
+- Title it in sentence case: capitalize only the first word and proper names, also after a
+  colon (*0.4: connections, from port to port*), and keep code, such as `ictutils`, as
+  written. `tests/test_blog_titles.py` checks it.
 - Cover four things, each under its own heading: the milestone's **objectives**, the
   **functionality** it added, **sample code** with its output, and **graphical results**:
   drawings or charts made with the library.
@@ -174,7 +221,7 @@ release (a progress update is welcome while a long milestone is under way):
   another example script) listed in `scripts/docs_images.py`, so they're redrawn when the code
   changes. Reusing an image from another page is fine.
 - Update the [roadmap](roadmap.md) and its tracking issue
-  ([#149](https://github.com/eronlloyd/ictdesigntools/issues/149)) to match.
+  ([#149](https://github.com/eronlloyd/ictdesign/issues/149)) to match.
 
 ## Cross linking
 
@@ -198,6 +245,8 @@ Every package of the library (`pathways`, `cabling`, `optical`, `copper`, `space
 least one post on the blog. Key features, chosen by the maintainer, get a *New features* post
 of their own: what the feature is for, and enough code and output for a reader to understand
 it. Name it `<date>-<feature>.md`, with the category `New features`, and:
+
+- Title it in sentence case, as a milestone post is (*New feature: splice diagrams from code*).
 
 - Open with the feature's purpose: the problem it solves and for whom. Credit and link any
   standard, proposal or prior work it follows.
@@ -226,7 +275,7 @@ library's own models. Name it `<date>-<topic>.md`, with the category `Research`,
 ### Package tags
 
 Tag every post, milestone posts included, with the packages it's about, by their names under
-`src/ictdesigntools` (`cli` for the command line):
+`src/ictdesign` (`cli` for the command line):
 
 ```yaml
 tags:
@@ -263,4 +312,4 @@ Issues track many small details, and they get lost unless the checklists stay cu
 
 ## Releases
 
-See [RELEASING.md](https://github.com/eronlloyd/ictdesigntools/blob/main/RELEASING.md).
+See [RELEASING.md](https://github.com/eronlloyd/ictdesign/blob/main/RELEASING.md).

@@ -1,5 +1,5 @@
 """A Division 27 construction drawing set for one NVIDIA DGX H100 scalable unit (SU) in a small,
-fictional colocation data center, drawn with ``ictdesigntools.draw.sheets``.
+fictional colocation data center, drawn with ``ictdesign.draw.sheets``.
 
     python examples/sheets/h100_su.py [out_dir]
 
@@ -27,8 +27,8 @@ import math
 import sys
 from pathlib import Path
 
-from ictdesigntools.draw import Drawing
-from ictdesigntools.draw.sheets import (
+from ictdesign.draw import Drawing
+from ictdesign.draw.sheets import (
     Column,
     Legend,
     Project,
@@ -39,10 +39,10 @@ from ictdesigntools.draw.sheets import (
     stroke_sample,
     swatch,
 )
-from ictdesigntools.draw.store import Revision
-from ictdesigntools.network.rail import fabric_counts, superpod
-from ictdesigntools.network.topology import fiber_runs, group
-from ictdesigntools.schematic import (
+from ictdesign.draw.store import Revision
+from ictdesign.network.rail import fabric_counts, superpod
+from ictdesign.network.topology import fiber_runs, group
+from ictdesign.schematic import (
     UPS,
     Breaker,
     Cabinet,
@@ -61,14 +61,14 @@ from ictdesigntools.schematic import (
     Transformer,
     Utility,
 )
-from ictdesigntools.schematic import (
+from ictdesign.schematic import (
     Line as SLine,
 )
-from ictdesigntools.schematic.models import from_bonding, from_fiber_runs, from_topology
-from ictdesigntools.spaces.bonding import Backbone, BondedRoom, Building
-from ictdesigntools.spaces.capacity import modules
-from ictdesigntools.spaces.clearances import clearance
-from ictdesigntools.spaces.floor import (
+from ictdesign.schematic.models import from_bonding, from_fiber_runs, from_topology
+from ictdesign.spaces.bonding import Backbone, BondedRoom, Building
+from ictdesign.spaces.capacity import modules
+from ictdesign.spaces.clearances import clearance
+from ictdesign.spaces.floor import (
     Floor,
     Grid,
     Keepout,
@@ -81,7 +81,7 @@ from ictdesigntools.spaces.floor import (
     floor_plan,
     rect,
 )
-from ictdesigntools.spaces.hall import (
+from ictdesign.spaces.hall import (
     Containment,
     ElevationMark,
     SectionLine,
@@ -89,8 +89,8 @@ from ictdesigntools.spaces.hall import (
     section,
     tiers,
 )
-from ictdesigntools.spaces.rack_views import rack_views
-from ictdesigntools.spaces.racks import (
+from ictdesign.spaces.rack_views import rack_views
+from ictdesign.spaces.racks import (
     Device,
     DeviceType,
     PortTemplate,
@@ -101,7 +101,7 @@ from ictdesigntools.spaces.racks import (
     elevation,
     roles,
 )
-from ictdesigntools.spaces.routes import route
+from ictdesign.spaces.routes import route
 
 # --- the project -------------------------------------------------------------------------------
 
@@ -118,7 +118,7 @@ PROJECT = Project(
     checked="EL",
     approved="EL",
     division="Division 27 · Communications: one DGX H100 SU",
-    notice="Example drawing set for a fictional project, generated with ictdesigntools. Not "
+    notice="Example drawing set for a fictional project, generated with ictdesign. Not "
     "for construction.",
 )
 REVISIONS = [
@@ -415,7 +415,7 @@ def layout() -> Layout:
 
 
 def device_type_rack(slug: str = "") -> RackType:
-    from ictdesigntools.spaces.racks import rack_type
+    from ictdesign.spaces.racks import rack_type
 
     return rack_type(slug) if slug else RACK_48U
 
@@ -732,7 +732,7 @@ def materials_rows(tr: list[dict], rk: dict[str, Rack]) -> list[tuple[str, ...]]
 
 GENERAL_NOTES = [
     "This is an example drawing set for a fictional project, generated from a model with "
-    "ictdesigntools. It shows how a Division 27 set for one DGX H100 SU comes together; it is "
+    "ictdesign. It shows how a Division 27 set for one DGX H100 SU comes together; it is "
     "not a design to build from.",
     "Dimensions are in millimeters and levels in millimeters above finished floor (AFF) "
     "unless noted. Do not scale from the drawings: dimensions govern.",
@@ -1191,14 +1191,9 @@ def drawings() -> dict[str, Drawing]:
 
 
 def pdf() -> bytes:
-    """The whole set as one PDF. Needs ``ictdesigntools[pdf]``."""
+    """The whole set as one PDF. Needs ``ictdesign[pdf]``."""
     ss, _, _ = build()
     return ss.pdf()
-
-
-# A face with Helvetica's widths, which the sheets' text is fitted to, for the PNGs.
-_LIBERATION = Path("/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf")
-FONT = str(_LIBERATION) if _LIBERATION.exists() else None
 
 
 def main(out: Path) -> None:
@@ -1217,13 +1212,13 @@ def main(out: Path) -> None:
         w.writeheader()
         w.writerows(tr)
     try:
-        from ictdesigntools.draw.png import png_files
+        from ictdesign.draw.png import png_files
 
-        for p, png in zip(pages, png_files(pages, width_px=3000, font=FONT), strict=True):
+        for p, png in zip(pages, png_files(pages, width_px=3000), strict=True):
             (out / f"{p.title.split(' ', 1)[0].lower()}.png").write_bytes(png)
     except ImportError:
         pass
-    with contextlib.suppress(ImportError):  # PDF output needs ictdesigntools[pdf]
+    with contextlib.suppress(ImportError):  # PDF output needs ictdesign[pdf]
         (out / "h100-su-division-27.pdf").write_bytes(ss.pdf(pages))
 
 

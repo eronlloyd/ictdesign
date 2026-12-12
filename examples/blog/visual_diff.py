@@ -7,7 +7,7 @@ the old in blue and the new in red.
 Writes ``compare-hall.svg``, ``compare-relocation.svg`` (a cabinet moved to another row and
 turned), ``compare-campus-overlay.svg`` (every moved shape a change, as
 an overlay tool shows it), ``compare-campus.svg`` (with the moves told apart) and, with
-``ictdesigntools[pdf]``, ``compare-hall.pdf`` and ``compare-campus.pdf``, whose layer panels
+``ictdesign[pdf]``, ``compare-hall.pdf`` and ``compare-campus.pdf``, whose layer panels
 switch each change on and off. Open the SVGs in Inkscape to see the same layers there.
 """
 
@@ -15,10 +15,10 @@ import sys
 from dataclasses import replace
 from pathlib import Path
 
-from ictdesigntools.draw import Drawing, svg_file
-from ictdesigntools.draw.diff import DrawingDiff, compare
-from ictdesigntools.network.topology import Device, NetLink, Topology
-from ictdesigntools.spaces.floor import floor_plan
+from ictdesign.draw import Drawing, svg_file
+from ictdesign.draw.diff import DrawingDiff, compare
+from ictdesign.network.topology import Device, NetLink, Topology
+from ictdesign.spaces.floor import floor_plan
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "floor"))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "schematic"))
@@ -80,7 +80,7 @@ def drawings() -> dict[str, Drawing]:
 
 def pdfs() -> dict[str, bytes]:
     """Each comparison as a PDF on a tabloid sheet, every change a layer to switch."""
-    from ictdesigntools.draw.pdf import pdf_file
+    from ictdesign.draw.pdf import pdf_file
 
     tabloid = (1224.0, 792.0)
     return {"compare-hall.pdf": pdf_file(hall().drawing(), page=tabloid),
@@ -100,4 +100,4 @@ if __name__ == "__main__":
             (out / name).write_bytes(data)
             print(f"Wrote {out / name}")
     except ImportError:
-        print("PDF output needs ictdesigntools[pdf]")
+        print("PDF output needs ictdesign[pdf]")

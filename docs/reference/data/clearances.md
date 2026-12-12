@@ -4,7 +4,7 @@
 
 ```text
 Clear space kept around racks, cabinets and electrical equipment. Read by
-ictdesigntools.spaces.clearances.
+ictdesign.spaces.clearances.
 
 [[clearance]]: the space kept in front of, behind and beside a rack or cabinet for access,
 service and airflow: front, rear, left and right (mm), measured from the rack's outer

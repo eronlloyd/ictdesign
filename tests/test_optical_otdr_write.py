@@ -6,10 +6,10 @@ from pathlib import Path
 
 import pytest
 
-from ictdesigntools.cabling.channels import Channel, Equipment
-from ictdesigntools.optical import otdr
-from ictdesigntools.optical.otdr._model import FrozenMap
-from ictdesigntools.optical.testing import otdr_events
+from ictdesign.cabling.channels import Channel, Equipment
+from ictdesign.optical import otdr
+from ictdesign.optical.otdr._model import FrozenMap
+from ictdesign.optical.testing import otdr_events
 
 from .otdr_synth import CASES, link
 from .otdr_toy import TOY_TABLE, Toy, build

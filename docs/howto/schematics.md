@@ -9,7 +9,7 @@ This recipe draws a small power single line with
 
 On the way it shows how to chain elements, branch from an anchor, add a symbol of your own,
 route a connection and save the result. The whole script is
-[`examples/schematic/feeder.py`](https://github.com/eronlloyd/ictdesigntools/blob/main/examples/schematic/feeder.py).
+[`examples/schematic/feeder.py`](https://github.com/eronlloyd/ictdesign/blob/main/examples/schematic/feeder.py).
 The [single line diagrams](../blog/posts/2026-12-08-schematics.md) post gives an overview, and
 [Schematics](../topics/schematics.md) explains the ideas and shows every element with its
 anchors.
@@ -22,7 +22,7 @@ Open a `Schematic` and add elements with `+=`. Each starts where the last one en
 its direction, so the direction is given once, on the first:
 
 ```pycon
->>> from ictdesigntools.schematic import Breaker, Panelboard, Schematic, Transformer, Utility
+>>> from ictdesign.schematic import Breaker, Panelboard, Schematic, Transformer, Utility
 >>> d = Schematic("Feeder to PP-1")
 >>> d += (utility := Utility("Utility")).down()
 >>> d += Breaker().length(14).label("400 A")
@@ -43,7 +43,7 @@ The panelboard has an anchor for each tap along its bus. `at()` starts an elemen
 anchor instead of where the chain is, so each branch starts at its tap:
 
 ```pycon
->>> from ictdesigntools.schematic import RackPDU
+>>> from ictdesign.schematic import RackPDU
 >>> pdus = []
 >>> for i in (1, 2):
 ...     d += Breaker().down().at(pp.anchors[f"tap{i}"]).length(12).label("20 A")
@@ -65,8 +65,8 @@ the x axis in `symbol()`, gives its width in `symbol_mm`, and the leads fill the
 length. Here is a meter:
 
 ```pycon
->>> from ictdesigntools.draw import Circle
->>> from ictdesigntools.schematic import Element2Term
+>>> from ictdesign.draw import Circle
+>>> from ictdesign.schematic import Element2Term
 >>> class Meter(Element2Term):
 ...     kind = "meter"
 ...     default_layer = "power"
@@ -109,9 +109,9 @@ in the viewer, or a DXF for CAD. Every element is on a standard layer (power sym
 ```pycon
 >>> d.save("feeder.svg").name
 'feeder.svg'
->>> d.save("feeder.pdf").name  # needs ictdesigntools[pdf]
+>>> d.save("feeder.pdf").name  # needs ictdesign[pdf]
 'feeder.pdf'
->>> d.save("feeder.dxf").name  # needs ictdesigntools[dxf]
+>>> d.save("feeder.dxf").name  # needs ictdesign[dxf]
 'feeder.dxf'
 ```
 

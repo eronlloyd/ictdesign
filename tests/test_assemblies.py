@@ -1,6 +1,6 @@
 import pytest
 
-from ictdesigntools.cabling.assemblies import (
+from ictdesign.cabling.assemblies import (
     BOM_HEADER,
     Assembly,
     End,
@@ -12,9 +12,9 @@ from ictdesigntools.cabling.assemblies import (
     bom,
     spec,
 )  # fmt: skip
-from ictdesigntools.draw import to_svg
-from ictdesigntools.draw.dxf import to_dxf
-from ictdesigntools.draw.pdf import to_reportlab
+from ictdesign.draw import to_svg
+from ictdesign.draw.dxf import to_dxf
+from ictdesign.draw.pdf import to_reportlab
 
 
 @pytest.mark.parametrize("slug", ["single-1c12p", "trunk-2c1p", "breakout-1c8p-8c1p",
@@ -123,3 +123,38 @@ def test_detailed_drawings_use_plug_parts_and_faces():
     assert "plug-side" not in simple
     with pytest.raises(ValueError):
         assembly_drawing(assembly("cat6a-8p8c-3m"), detail="photo")
+
+
+def test_mixed_plugs_on_end_b():
+    from ictdesign.cabling.assemblies import Assembly, End, Legs, Plugs, Profile, spec
+
+    lc, sc = End("lc", "upc"), End("sc", "upc")
+    fields = {"name": "Mixed", "type": "smf-os2", "profile": Profile(1, 8, 8, 1),
+              "a": End("mpo", "apc", "pinned"), "b": lc, "length": 5,
+              "legs": Legs(0.5)}  # fmt: skip
+    asm = Assembly(**fields, b_mixed=(Plugs(4, lc), Plugs(4, sc)))
+    assert asm.ends("B") == (lc,) * 4 + (sc,) * 4
+    assert asm.ends("A") == (asm.a,)
+    assert asm.end_label("B") == "4 × LC/UPC + 4 × SC/UPC"
+    assert ("End B", "4 × LC/UPC + 4 × SC/UPC") in spec(asm)
+    assert Assembly.from_dict(asm.to_dict()) == asm
+    with pytest.raises(ValueError, match="add up to 7"):
+        Assembly(**fields, b_mixed=(Plugs(4, lc), Plugs(3, sc)))
+    with pytest.raises(ValueError, match="first group"):
+        Assembly(**{**fields, "b": sc}, b_mixed=(Plugs(4, lc), Plugs(4, sc)))
+    with pytest.raises(ValueError, match="two or more different"):
+        Assembly(**fields, b_mixed=(Plugs(8, lc),))
+    with pytest.raises(ValueError, match="position"):
+        Assembly(**fields, b_mixed=(Plugs(4, lc), Plugs(4, End("sn", "upc"))))
+    with pytest.raises(ValueError, match="at least one plug"):
+        Plugs(0, lc)
+
+
+def test_a_mixed_breakout_draws_each_leg_with_its_plug():
+    from ictdesign.cabling.build import parse
+
+    asm = parse("MPO-8/APC/pinned → 4 × LC/UPC + 4 × SC/UPC, OS2, 5 m, legs 0.5 m")
+    for detail in ("detailed", "simple"):
+        svg = to_svg(assembly_drawing(asm, detail=detail))
+        assert svg.count("LC/UPC 1<") + svg.count("LC/UPC 4<") == 2
+        assert "SC/UPC 5<" in svg and "SC/UPC 8<" in svg

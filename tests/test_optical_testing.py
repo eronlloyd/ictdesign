@@ -1,9 +1,9 @@
 import pytest
 
-from ictdesigntools.cabling.assemblies import End
-from ictdesigntools.cabling.channels import Bulk, Channel, Equipment, Part
-from ictdesigntools.optical import testing
-from ictdesigntools.optical.testing import (
+from ictdesign.cabling.assemblies import End
+from ictdesign.cabling.channels import Bulk, Channel, Equipment, Part
+from ictdesign.optical import testing
+from ictdesign.optical.testing import (
     AcceptanceError,
     acceptance,
     bidirectional_loss_db,

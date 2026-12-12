@@ -6,7 +6,7 @@ between floors. This recipe models a four-story building's backbone with
 [`spaces.backbone`](../reference/spaces/backbone.md). `check` tests each cable's length, the
 fill of each riser and whether each room has diverse paths. The result is drawn as a riser
 with [`schematic.models.from_backbone`](../reference/schematic/models.md). The whole script is
-[`examples/schematic/backbone.py`](https://github.com/eronlloyd/ictdesigntools/blob/main/examples/schematic/backbone.py).
+[`examples/schematic/backbone.py`](https://github.com/eronlloyd/ictdesign/blob/main/examples/schematic/backbone.py).
 Its companion is the [bonding riser](bonding.md): the same building, bonded.
 
 ![A four-story backbone riser: the main cross-connect in the entrance room and a horizontal cross-connect on each floor above, singlemode backbones A and B up separate sleeves, Category 3 voice backbones up a third, a schedule of the cables and each sleeve's fill, and three problems numbered in red](images/backbone-riser.svg)
@@ -20,7 +20,7 @@ its length, the pathways it runs in, its outside diameter for the fill, and the 
 it is on:
 
 ```pycon
->>> from ictdesigntools.spaces.backbone import (
+>>> from ictdesign.spaces.backbone import (
 ...     BackboneCable,
 ...     BackboneSpace,
 ...     BuildingBackbone,
@@ -64,11 +64,11 @@ of the cables and each riser's fill. Problems are numbered in red where they are
 bonding riser:
 
 ```pycon
->>> from ictdesigntools.schematic.models import from_backbone
+>>> from ictdesign.schematic.models import from_backbone
 >>> d = from_backbone(b)
 >>> d.save("backbone-riser.svg")  # doctest: +SKIP
 ```
 
-The distances come from [`data/backbone.toml`](https://github.com/eronlloyd/ictdesigntools/blob/main/src/ictdesigntools/data/backbone.toml),
+The distances come from [`data/backbone.toml`](https://github.com/eronlloyd/ictdesign/blob/main/src/ictdesign/data/backbone.toml),
 which takes TIA-568's figures as published summaries give them. Each row is flagged to be
-checked against the standard ([#179](https://github.com/eronlloyd/ictdesigntools/issues/179)).
+checked against the standard ([#179](https://github.com/eronlloyd/ictdesign/issues/179)).

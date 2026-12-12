@@ -2,9 +2,9 @@ from dataclasses import replace
 
 import pytest
 
-from ictdesigntools.cabling.assemblies import assembly
-from ictdesigntools.cabling.connections import Cable, Plant, Termination
-from ictdesigntools.spaces.racks import (
+from ictdesign.cabling.assemblies import assembly
+from ictdesign.cabling.connections import Cable, Plant, Termination
+from ictdesign.spaces.racks import (
     Device,
     DeviceType,
     PortTemplate,
@@ -118,3 +118,40 @@ def test_from_racks_needs_unique_names():
     assert set(Plant.from_racks([r]).devices) == {"P1", "P2"}
     with pytest.raises(ValueError, match="named"):
         Plant.from_racks([r, r])
+
+
+def test_a_duplex_interface_takes_both_plugs_of_a_duplex_cord():
+    # One port with two positions (transmit, receive) meets a cord's two LC plugs in order.
+    switch = DeviceType("Switch", 1, front_ports=(PortTemplate("lc", 4, "Eth{n}", positions=2),))
+    p = Plant({"P1": PANEL, "S1": switch})
+    p.connect(
+        [("S1", "front", "Eth1")],
+        [("P1", "front", "1"), ("P1", "front", "2")],
+        assembly("lc-lc-duplex-om4-2m"),
+    )
+    assert p.problems() == []
+    lanes = p.lanes(0)
+    assert {lanes[(Termination("S1", "front", "Eth1"), k)][0].port for k in (1, 2)} == {"1", "2"}
+    # A plain cable joins the lanes in order; three plugs for two positions is a count problem.
+    p.connect([("S1", "front", "Eth2")], [("P1", "front", "3"), ("P1", "front", "4")])
+    assert p.problems() == []
+    p.connect([("S1", "front", "Eth3")], [("P1", "front", n) for n in ("5", "6", "7")])
+    assert [x.kind for x in p.problems()] == ["count"]
+
+
+def test_mixed_legs_each_meet_their_own_port():
+    from ictdesign.cabling.build import parse
+
+    mpo = DeviceType("Spine", front_ports=(PortTemplate("mpo", 1, "MPO {n}", positions=8),))
+    lc4 = DeviceType("LC panel", front_ports=(PortTemplate("lc", 4),))
+    sc4 = DeviceType("SC panel", front_ports=(PortTemplate("sc", 4),))
+    mixed = parse("MPO-8/PC/pinned → 4 × LC/UPC + 4 × SC/UPC, OS2, 5 m, legs 0.5 m")
+    p = Plant({"S": mpo, "L": lc4, "C": sc4})
+    legs = [("L", "front", str(n)) for n in range(1, 5)] + [("C", "front", str(n))
+                                                            for n in range(1, 5)]  # fmt: skip
+    p.connect([("S", "front", "MPO 1")], legs, mixed)
+    assert p.problems() == []
+    assert str(p.trace(Termination("S", "front", "MPO 1"), 6)[-1]) == "C front 2"
+    swapped = Plant({"S": mpo, "L": lc4, "C": sc4})
+    swapped.connect([("S", "front", "MPO 1")], legs[4:] + legs[:4], mixed)
+    assert [x.kind for x in swapped.problems()] == ["connector"] * 8

@@ -6,7 +6,7 @@ with a border, a title block, the revision it was issued at, a sheet number and 
 lists every sheet. This recipe makes such a set with
 [`draw.sheets`](../reference/draw/sheets.md). The worked example is a Division 27 set for one
 NVIDIA DGX H100 scalable unit,
-[`examples/sheets/h100_su.py`](https://github.com/eronlloyd/ictdesigntools/blob/main/examples/sheets/h100_su.py),
+[`examples/sheets/h100_su.py`](https://github.com/eronlloyd/ictdesign/blob/main/examples/sheets/h100_su.py),
 which the [blog post](../blog/posts/2026-12-10-h100-su-drawing-set.md) walks through.
 
 ## Paper, scales and sheet numbers
@@ -16,7 +16,7 @@ A view is drawn at a standard scale only: `scale` reads one, and refuses anythin
 `fit_scale` finds the largest one at which a drawing fits a box on the sheet:
 
 ```pycon
->>> from ictdesigntools.draw.sheets import PAPER, fit_scale, scale
+>>> from ictdesign.draw.sheets import PAPER, fit_scale, scale
 >>> PAPER["ARCH D"].width_mm, PAPER["ARCH D"].height_mm
 (914.4, 609.6)
 >>> scale("1:50").paper(19200)
@@ -28,7 +28,7 @@ A view is drawn at a standard scale only: `scale` reads one, and refuses anythin
 >>> scale("1:33")
 Traceback (most recent call last):
 ...
-ictdesigntools.draw.sheets.SheetError: '1:33' isn't a standard scale; use one of 1:1, 1:2, 1:5, 1:10, 1:20, 1:25, 1:50, 1:75, 1:100, 1:200, 1:250, 1:500, 1:1000, FULL SIZE, 6" = 1'-0", 3" = 1'-0", 1-1/2" = 1'-0", 1" = 1'-0", 3/4" = 1'-0", 1/2" = 1'-0", 3/8" = 1'-0", 1/4" = 1'-0", 3/16" = 1'-0", 1/8" = 1'-0", 3/32" = 1'-0", 1/16" = 1'-0", 1" = 20'-0", 1" = 30'-0", 1" = 40'-0", 1" = 50'-0", 1" = 100'-0" or NTS.
+ictdesign.draw.sheets.SheetError: '1:33' isn't a standard scale; use one of 1:1, 1:2, 1:5, 1:10, 1:20, 1:25, 1:50, 1:75, 1:100, 1:200, 1:250, 1:500, 1:1000, FULL SIZE, 6" = 1'-0", 3" = 1'-0", 1-1/2" = 1'-0", 1" = 1'-0", 3/4" = 1'-0", 1/2" = 1'-0", 3/8" = 1'-0", 1/4" = 1'-0", 3/16" = 1'-0", 1/8" = 1'-0", 3/32" = 1'-0", 1/16" = 1'-0", 1" = 20'-0", 1" = 30'-0", 1" = 40'-0", 1" = 50'-0", 1" = 100'-0" or NTS.
 ```
 
 Sheets are numbered as the National CAD Standard's Uniform Drawing System numbers them: a
@@ -36,7 +36,7 @@ discipline designator, a sheet type digit and a sequence. `parse_number` takes o
 the set is ordered by discipline, then by number:
 
 ```pycon
->>> from ictdesigntools.draw.sheets import parse_number, sheet_number
+>>> from ictdesign.draw.sheets import parse_number, sheet_number
 >>> sheet_number("T", 4, 1)
 'T-401'
 >>> parse_number("T-601").type_name
@@ -51,9 +51,9 @@ paper size with the set's revisions, adds a cover sheet with the sheet index, an
 page:
 
 ```python
-from ictdesigntools.draw import Drawing, Rect, Text
-from ictdesigntools.draw.sheets import Project, Sheet, SheetSet, View
-from ictdesigntools.draw.store import Revision
+from ictdesign.draw import Drawing, Rect, Text
+from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
+from ictdesign.draw.store import Revision
 
 plan = Drawing().add(
     Rect(0, 0, 19200, 13200, stroke="#000", width=50.0),
@@ -96,8 +96,30 @@ page a sheet at its paper size, with the layers of every page switchable in the 
 A view folds its drawing onto the sheet: every shape is moved and scaled into sheet
 millimeters and keeps the look its own drawing gave it (line widths, dimension text, named
 styles), with lines no thinner than the set's `min_line_mm`. `crop` shows part of a drawing,
-for an enlarged plan, cutting lines and outlines at the crop's edges; `min_text_mm` makes the
-view's text annotative, set at that size when it would print smaller.
+for an enlarged plan, clipped at the crop's edges: SVG, PDF and PNG clip the page's shapes
+as they are, so a shape cut by the edge keeps its title and `Meta`, and a label is cut where it
+crosses; DXF has no clip, so it cuts lines and outlines there and keeps other shapes whole when
+their anchor is inside. `min_text_mm` makes the view's text annotative, set at that size when it
+would print smaller.
+
+## Text on the sheets
+
+Every output sets text in DejaVu Sans, an open font that comes with the library: the SVG names
+it first, the PDF embeds it and the PNG draws with it, so a label fitted with
+[`draw.text`](../reference/draw/text.md) fits in each of them. A newline starts a new line,
+`line_spacing` times the size below, and `valign` places the lines from the point given: by the
+top of the capitals (`top`), the middle (`middle`, the default), the last baseline (`bottom`)
+or the first (`baseline`):
+
+```pycon
+>>> from ictdesign.draw import Text
+>>> from ictdesign.draw.text import has_glyph, text_height, text_width
+>>> note = Text(150, 20, "Fill trays to 50 %\nat most", 2.5, anchor="start", valign="top")
+>>> round(text_width(note.text, note.size), 2), round(text_height(note.text, note.size), 2)
+(21.09, 4.82)
+>>> has_glyph("⌀")
+True
+```
 
 ## Checking the set
 
@@ -106,8 +128,8 @@ or out of order, a view that doesn't fit its box at its scale, and text or lines
 print:
 
 ```pycon
->>> from ictdesigntools.draw import Drawing, Rect, Text
->>> from ictdesigntools.draw.sheets import Project, Sheet, SheetSet, View
+>>> from ictdesign.draw import Drawing, Rect, Text
+>>> from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
 >>> plan = Drawing().add(
 ...     Rect(0, 0, 19200, 13200, stroke="#000", width=50.0), Text(9600, 6600, "Data hall 1", 400)
 ... )

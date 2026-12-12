@@ -96,7 +96,7 @@ wrapped to a width. Both are framed on the *notes* layer, by default to the righ
 drawing, with the notes under the legend:
 
 ```pycon
->>> from ictdesigntools.schematic import Breaker, Panelboard, Schematic, Utility
+>>> from ictdesign.schematic import Breaker, Panelboard, Schematic, Utility
 >>> d = Schematic()
 >>> d += Utility("Utility").down()
 >>> d += Breaker().length(12)
@@ -136,8 +136,8 @@ their `Meta`, and draw them as a label in the form the drawings use:
 label, and the legend lists each number used with its name:
 
 ```pycon
->>> from ictdesigntools.schematic import Breaker
->>> from ictdesigntools.schematic.power import device_functions
+>>> from ictdesign.schematic import Breaker
+>>> from ictdesign.schematic.power import device_functions
 >>> d = Schematic()
 >>> d += (mb := Breaker("MB", trip_a=600, frame_a=800, poles=3, aic_ka=65, device="52")).down()
 >>> [t.text for t in mb.placed.labels]
@@ -147,7 +147,7 @@ label, and the legend lists each number used with its name:
 ```
 
 The names come from
-[`device_numbers.toml`](https://github.com/eronlloyd/ictdesigntools/blob/main/src/ictdesigntools/data/device_numbers.toml),
+[`device_numbers.toml`](https://github.com/eronlloyd/ictdesign/blob/main/src/ictdesign/data/device_numbers.toml),
 which holds the numbers a data center's single line commonly shows.
 
 ## Identifiers and bonding
@@ -161,7 +161,7 @@ the building or campus a space's identifier lacks; `flag=True` draws each proble
 beside its element:
 
 ```pycon
->>> from ictdesigntools.schematic import Cabinet, Link
+>>> from ictdesign.schematic import Cabinet, Link
 >>> d = Schematic()
 >>> d += Cabinet("A01", ident="1DC.AD01").right()
 >>> d += Link("cat6a").length(20)
@@ -225,7 +225,7 @@ schematic's look:
 
 The IEC forms are drawn from public descriptions of IEC 60617, whose symbol database is
 sold by subscription, not from the standard itself. They need checking against it before a
-drawing relies on them; see [#161](https://github.com/eronlloyd/ictdesigntools/issues/161).
+drawing relies on them; see [#161](https://github.com/eronlloyd/ictdesign/issues/161).
 The [gallery](#iec-look) shows them.
 
 ## The gallery
@@ -259,7 +259,7 @@ sources; needs validation).
 ![The power symbols IEC 60617 draws differently: a circuit breaker and a draw-out breaker as switches with a cross, and an open and a closed disconnector as switches with a bar, with their anchors marked](images/gallery-iec.svg)
 
 The gallery is drawn by
-[`examples/schematic/gallery.py`](https://github.com/eronlloyd/ictdesigntools/blob/main/examples/schematic/gallery.py).
+[`examples/schematic/gallery.py`](https://github.com/eronlloyd/ictdesign/blob/main/examples/schematic/gallery.py).
 
 ## Coming from schemdraw
 

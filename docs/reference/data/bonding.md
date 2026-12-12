@@ -5,7 +5,7 @@
 ```text
 Telecommunications bonding of ANSI/TIA-607: conductor areas, the bonding backbone's size by
 its length, the smallest conductor for each bond, and the backbone bonding conductor's
-spacing. Read by ictdesigntools.spaces.bonding.
+spacing. Read by ictdesign.spaces.bonding.
 
 [[conductor]]: a copper conductor size as drawings write it, with its area in kcmil, to
 compare sizes.

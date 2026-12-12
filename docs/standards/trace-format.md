@@ -1,19 +1,21 @@
 # TRACE records
 
 A TRACE record is the file every view of a [TRACE](trace.md) set is drawn from. It is the
-half of TRACE that programs read: plain text, in TOML for people to write and review, or in
-JSON for programs to exchange, with a [JSON Schema](trace-1.0.schema.json) for the JSON form.
-Both forms hold the same record and load back without loss (rule R-7).
+half of TRACE that programs read: one JSON file, `*.trace.json`, that people review in a diff
+and programs exchange, checked by a [JSON Schema](trace-1.0.schema.json). It is the only
+canonical form, so there is no second copy to drift, and it loads and saves without loss
+(rule R-7). Author records however suits you, in a spreadsheet, a script or NetBox, and
+exchange them as JSON.
 [`cabling.trace`](../reference/cabling/trace.md) reads, checks and writes it.
 
 ## A record
 
 This record describes two racks in a row. A leaf switch in rack AD02 reaches a storage server
 in rack AD03 through a patch panel at the top of each rack and a 12-fiber MPO trunk between
-them. Download it as [`row-a.trace.toml`](../blog/files/row-a.trace.toml).
+them. Download it as [`row-a.trace.json`](../blog/files/row-a.trace.json).
 
-```toml
---8<-- "docs/blog/files/row-a.trace.toml"
+```json
+--8<-- "docs/blog/files/row-a.trace.json"
 ```
 
 The record has five parts:
@@ -28,18 +30,23 @@ The record has five parts:
 | `connections` | Every cord, cable and trunk: the ports on each end, and its assembly or cable type, plane, polarity method, status, length and label | R-2, R-5, R-6 |
 
 Device and rack types not defined in the record come from the library's
-[rack data](../reference/data/racks.md), and assemblies from its
-[assemblies](../reference/data/assemblies.md). A port is written as its device, side and port,
+[rack data](../reference/data/racks.md). A connection's `assembly` is a generic assembly's
+slug from the library's [assemblies](../reference/data/assemblies.md), a part number such as
+`MPO12PF-MPO12PF-OM4-15M-B`, or a line such as
+`MPO-12/PC/unpinned → MPO-12/PC/unpinned, OM4, 15 m, type B`
+([`cabling.build`](../reference/cabling/build.md)). A line is the same string NetBox keeps in
+a cable's `ictdesign_assembly` custom field ([model records](records.md#netbox-payloads)), so a
+record and NetBox name an assembly the same way. A port is written as its device, side and port,
 such as `PP-A rear MPO 1`.
 
 ## Reading and checking
 
-`load` reads a `.toml` or `.json` file, and `problems` lists everything the record breaks,
+`load` reads a `.trace.json` file, and `problems` lists everything the record breaks,
 each problem naming its TRACE rule:
 
 ```pycon
->>> from ictdesigntools.cabling import trace
->>> doc = trace.load("row-a.trace.toml")
+>>> from ictdesign.cabling import trace
+>>> doc = trace.load("row-a.trace.json")
 >>> doc.problems()
 []
 >>> from dataclasses import replace
@@ -63,8 +70,8 @@ built by [`identifiers`](../reference/identifiers.md) from the rack, the panel's
 the port. Equipment keeps its own name and port name (rule ID-5):
 
 ```pycon
->>> from ictdesigntools.cabling import trace
->>> doc = trace.load("row-a.trace.toml")
+>>> from ictdesign.cabling import trace
+>>> doc = trace.load("row-a.trace.json")
 >>> doc.identifier("PP-A rear MPO 1")
 '1DC.AD02-42:MPO1'
 >>> doc.identifier("LEAF-1 front Eth1")
@@ -85,13 +92,13 @@ a cord, labeled near `\` far.
 `schedule_csv` the same as CSV:
 
 ```pycon
->>> from ictdesigntools.cabling import trace
->>> doc = trace.load("row-a.trace.toml")
+>>> from ictdesign.cabling import trace
+>>> doc = trace.load("row-a.trace.json")
 >>> print(doc.schedule_csv())
 id,kind,a,b,assembly,media,plane,polarity,length_m,status
 AD02-42:MPO1 / AD03-42:MPO1,cable,1DC.AD02-42:MPO1,1DC.AD03-42:MPO1,mpo12-trunk-om4-15m,multimode,storage,Method B,15,connected
-LEAF-1 Eth1 \ AD02-42:01,cord,"LEAF-1 Eth1, LEAF-1 Eth2","1DC.AD02-42:01, 1DC.AD02-42:02",lc-lc-duplex-om4-2m,multimode,storage,Type-B,2,connected
-SRV-1 P1 \ AD03-42:11,cord,"SRV-1 P1, SRV-1 P2","1DC.AD03-42:11, 1DC.AD03-42:12",lc-lc-duplex-om4-2m,multimode,storage,Type-B,2,connected
+LEAF-1 Eth1 \ AD02-42:01,cord,LEAF-1 Eth1,"1DC.AD02-42:01, 1DC.AD02-42:02",lc-lc-duplex-om4-2m,multimode,storage,Type-B,2,connected
+SRV-1 P1 \ AD03-42:11,cord,SRV-1 P1,"1DC.AD03-42:11, 1DC.AD03-42:12",lc-lc-duplex-om4-2m,multimode,storage,Type-B,2,connected
 <BLANKLINE>
 
 ```
@@ -106,47 +113,62 @@ trunk. Each hop gives its identifier, the position it uses on a multi-fiber port
 connection count so far (rule P-5), counted where a connection lands on a panel:
 
 ```pycon
->>> from ictdesigntools.cabling import trace
->>> doc = trace.load("row-a.trace.toml")
+>>> from ictdesign.cabling import trace
+>>> doc = trace.load("row-a.trace.json")
 >>> for hop in doc.path("LEAF-1 front Eth1"):
 ...     print(hop)
-LEAF-1 Eth1
+LEAF-1 Eth1.1
 1DC.AD02-42:02 (1C)
 1DC.AD02-42:MPO1.2
 1DC.AD03-42:MPO1.11 (2C)
 1DC.AD03-42:11
-SRV-1 P2 (2C)
+SRV-1 P1.2 (2C)
 
 ```
 
-The leaf's first port reaches the server's second, so the pair crosses, as a duplex channel
-must, through two mated pairs.
+The leaf's transmit lane (`Eth1.1`) reaches the server's receive lane (`P1.2`), so the pair
+crosses, as a duplex channel must, through two mated pairs.
+
+Each hop also carries the splices and the channel's loss so far, in dB, from the ANSI/TIA-568.3
+maxima: the cabled fiber's attenuation at the wavelength (850 nm on multimode and 1310 nm on
+single-mode, unless you pass `wavelength_nm`), 0.75 dB a mated pair and 0.3 dB a splice. It is
+a design ceiling to hold against the link budget, not a measurement:
+
+```pycon
+>>> from ictdesign.cabling import trace
+>>> doc = trace.load("row-a.trace.json")
+>>> [hop.loss_db for hop in doc.path("LEAF-1 front Eth1")]
+[0.0, 0.757, 0.757, 1.56, 1.56, 1.567]
+>>> doc.path("LEAF-1 front Eth1", wavelength_nm=1300)[-1].loss_db
+1.528
+
+```
 
 `path_drawing` draws the same channel as a path trace sheet, not to scale: each hop in a port
 box, grouped by device, and each connection colored by its plane, dashed unless it is
 single-mode, with a badge giving its identifier, assembly, media, polarity and length:
 
 ```pycon
->>> from ictdesigntools.cabling import trace
->>> doc = trace.load("row-a.trace.toml")
+>>> from ictdesign.cabling import trace
+>>> doc = trace.load("row-a.trace.json")
 >>> drawing = doc.path_drawing("LEAF-1 front Eth1")
 >>> drawing.title, drawing.desc
-('Path trace: LEAF-1 Eth1 to SRV-1 P2 (NTS)', '6 hops, 2 mated pairs.')
+('Path trace: LEAF-1 Eth1 to SRV-1 P1 (NTS)', '6 hops, 2 mated pairs, 0 splices, 1.57 dB at most.')
 
 ```
 
 ## Writing
 
-`dumps` writes the record as JSON (the default) or TOML, and `save` writes a file by its
-extension. Values left at their defaults are left out, so a record reads the same however it
-was made:
+`dumps` writes the record as JSON, keys in order with a two-space indent, and `save` writes it
+to a file. Values left at their defaults are left out, so a record reads the same however it
+was made, and saving one that was loaded gives back the same bytes:
 
 ```pycon
->>> from ictdesigntools.cabling import trace
->>> doc = trace.load("row-a.trace.toml")
+>>> from ictdesign.cabling import trace
+>>> doc = trace.load("row-a.trace.json")
 >>> trace.loads(trace.dumps(doc)) == doc
 True
->>> trace.dumps(doc, "toml") == open("row-a.trace.toml").read()
+>>> trace.dumps(doc) == open("row-a.trace.json").read()
 True
 >>> trace.schema()["title"]
 'TRACE 1.0 record'

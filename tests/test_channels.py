@@ -1,18 +1,20 @@
+import math
 from dataclasses import replace
 
 import pytest
 
-from ictdesigntools.cabling.assemblies import End, assembly
-from ictdesigntools.cabling.channels import (
+from ictdesign.cabling.assemblies import End, assembly
+from ictdesign.cabling.channels import (
     Bulk,
     Channel,
     Equipment,
     Part,
     channel_drawing,
 )
-from ictdesigntools.draw import Dim, Line, Polyline, Text, to_svg
-from ictdesigntools.draw.dxf import to_dxf
-from ictdesigntools.parts.joins import join, join_side, joins
+from ictdesign.draw import Dim, Line, Polyline, Text, to_svg
+from ictdesign.draw.dxf import to_dxf
+from ictdesign.optical.media import FiberError
+from ictdesign.parts.joins import join, join_side, joins
 
 LC = assembly("lc-lc-duplex-om4-2m")
 TRUNK = replace(assembly("mpo12-trunk-om4-15m"), name="Trunk 45 m", length=45,
@@ -170,7 +172,7 @@ def test_a_duplex_path_crosses_one_adapter_of_each_pair():
 
 
 def test_cables_take_their_jacket_color():
-    from ictdesigntools.cabling.splices import jacket
+    from ictdesign.cabling.splices import jacket
 
     d = channel_drawing(Channel((assembly("lc-lc-duplex-os2-3m"),)))
     used = {it.style for it in d.items if isinstance(it, (Line, Polyline))}
@@ -272,3 +274,61 @@ def test_drawing_puts_cables_under_equipment_on_layers():
     subs = [s.name for s in tree[0].sublayers]  # annotations go with what they annotate
     assert subs == ["cabling/labels", "cabling/dimensions", "cabling/notes"]
     assert [s.name for s in tree[1].sublayers] == ["equipment/labels"]
+
+
+def test_loss_by_fiber_category():
+    ch = spliced()
+    rows = ch.loss(1550, fiber="G.652.D")
+    assert rows[0].what == "Fiber, ITU-T G.652.D, 1204 m"
+    assert rows[0].db == pytest.approx(1.204 * 0.30)
+    assert ch.total_loss(1550, fiber="B1.3") == pytest.approx(sum(r.db for r in rows))
+    # Without a category, the ANSI/TIA-568.3 family maxima apply, outside plant included.
+    assert ch.loss(1550)[0].what == "Fiber, 1204 m"
+    with pytest.raises(FiberError, match="multi-mode fiber, but item 1 is single-mode"):
+        ch.loss(1310, fiber="OM4")
+
+
+def test_reflections_and_return_loss():
+    ch = structured()
+    found = ch.reflections()
+    assert [(r.item, r.return_loss_db) for r in found] == [(2, 20), (2, 20), (4, 20), (4, 20)]
+    assert ch.return_loss_db() == pytest.approx(20 - 10 * math.log10(4))
+    pon = spliced().reflections()
+    assert [r.what for r in pon] == [
+        "Fusion splice, 40 mm sleeve", "Fusion splice, 40 mm sleeve",
+        "PLC splitter 1:8, mated pair (APC)", "PLC splitter 1:8, mated pair (APC)",
+        "PLC splitter 1:8",
+    ]  # fmt: skip
+    assert spliced().return_loss_db() == pytest.approx(39.91, abs=0.01)
+    upc = Channel((
+        Equipment("A", "lc", ports=2), assembly("lc-lc-duplex-os2-3m"), Part("lc-adapter"),
+        assembly("lc-lc-duplex-os2-3m"), Equipment("B", "lc", ports=2),
+    ))  # fmt: skip
+    assert [(r.what, r.return_loss_db) for r in upc.reflections()] == [
+        ("LC adapter, mated pair (UPC)", 40)
+    ]
+    with pytest.raises(ValueError, match="no fiber parts"):
+        Channel((Equipment("A", "lc"), assembly("lc-lc-duplex-os2-3m"),
+                 Equipment("B", "lc"))).return_loss_db()  # fmt: skip
+
+
+def test_every_fiber_join_has_a_return_loss_but_mechanical_splices():
+    for j in joins().values():
+        fiber = j.kind in ("adapter", "cassette", "splitter") and j.slug != "rj45-coupler"
+        assert bool(j.mated_return_loss_db) == fiber, j.slug
+        if fiber or j.return_loss_db is not None:
+            assert j.return_loss_source, j.slug
+    assert join("fusion-splice-60").return_loss_db == 90
+    # Unknown is None, never 0 dB (which would be total reflection).
+    assert join("mechanical-splice").return_loss_db is None
+    assert join("cat6a-jack").mated_return_loss(False) is None
+    assert join("lc-adapter").return_loss_db is None
+    assert join("sc-adapter").mated_return_loss(False, "pc") == 40
+
+
+def test_a_channel_refuses_a_breakout_with_mixed_legs():
+    from ictdesign.cabling.build import parse
+
+    mixed = parse("MPO-8/APC/pinned → 4 × LC/UPC + 4 × SC/UPC, OS2, 5 m, legs 0.5 m")
+    found = [p for p in Channel((mixed,)).problems() if "different plugs" in p.message]
+    assert len(found) == 1 and found[0].items == (0,)

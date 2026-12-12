@@ -12,8 +12,8 @@ from dataclasses import FrozenInstanceError
 
 import pytest
 
-from ictdesigntools.optical import otdr
-from ictdesigntools.optical.otdr import _layout
+from ictdesign.optical import otdr
+from ictdesign.optical.otdr import _layout
 
 from .otdr_toy import TOY_TABLE, Toy, ToyEvent, build
 
@@ -189,7 +189,7 @@ def test_to_dict_is_json_safe_and_versioned():
 
 
 def test_to_dict_turns_bytes_and_infinities_into_json():
-    from ictdesigntools.optical.otdr._model import _json
+    from ictdesign.optical.otdr._model import _json
 
     assert _json(b"\x01\xab") == "01ab"
     assert _json(float("inf")) is None

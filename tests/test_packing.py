@@ -2,7 +2,7 @@ import math
 
 import pytest
 
-from ictdesigntools.geometry.packing import CircleContainer, RectContainer, pack
+from ictdesign.geometry.packing import CircleContainer, RectContainer, pack
 
 
 def _no_overlap(placed):

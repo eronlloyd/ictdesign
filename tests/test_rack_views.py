@@ -1,8 +1,8 @@
 import pytest
 
-from ictdesigntools.draw import Arc, Dim, Group, Rect, to_svg
-from ictdesigntools.spaces.clearances import clearance, working_space
-from ictdesigntools.spaces.rack_views import (
+from ictdesign.draw import Arc, Dim, Group, Rect, to_svg
+from ictdesign.spaces.clearances import clearance, working_space
+from ictdesign.spaces.rack_views import (
     device_depth,
     frame,
     rack_face,
@@ -10,7 +10,7 @@ from ictdesigntools.spaces.rack_views import (
     rack_side,
     rack_views,
 )
-from ictdesigntools.spaces.racks import Device, DeviceType, Rack, RackType, device_type, rack_type
+from ictdesign.spaces.racks import Device, DeviceType, Rack, RackType, device_type, rack_type
 
 CAB = "generic-cabinet-42u-600x1070"
 

@@ -19,8 +19,8 @@ the building 1 patch panel, 1.2 km of OS2 and the building 2 panel, with a 3 m t
 behind it so the OTDR can see the far connection:
 
 ```pycon
->>> from ictdesigntools.cabling.catalog import channel
->>> from ictdesigntools.optical import otdr
+>>> from ictdesign.cabling.catalog import channel
+>>> from ictdesign.optical import otdr
 >>> link = channel(
 ...     [
 ...         "2LCU-2LCU-OS2-3M-B",

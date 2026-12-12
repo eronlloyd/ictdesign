@@ -1,4 +1,4 @@
-# Documentation site, built with Zensical and published at https://docs.ictdesign.tools.
+# Documentation site, built with Zensical and published at https://www.ictdesign.dev.
 #
 #   uv sync --group docs
 #   uv run zensical serve        # preview at http://localhost:8000
@@ -8,12 +8,12 @@
 # adding or removing a module (CI checks it).
 
 [project]
-site_name = "ictdesigntools"
+site_name = "ictdesign"
 site_description = "Calculations, reference data and drawings for ICT design, in metric units."
-site_url = "https://docs.ictdesign.tools/"
+site_url = "https://www.ictdesign.dev/"
 site_author = "Eron Lloyd"
-repo_url = "https://github.com/eronlloyd/ictdesigntools"
-repo_name = "eronlloyd/ictdesigntools"
+repo_url = "https://github.com/eronlloyd/ictdesign"
+repo_name = "eronlloyd/ictdesign"
 edit_uri = "edit/main/docs/"
 copyright = "Copyright &copy; Eron Lloyd. Code licensed under Apache 2.0."
 nav = [
@@ -44,16 +44,20 @@ nav = [
     { "Plan a building's backbone riser" = "howto/backbone.md" },
     { "Draw a logical network diagram" = "howto/network.md" },
     { "Map a building's cross-connects" = "howto/cross-connect-map.md" },
+    { "Draw a TRACE rack sheet" = "howto/rack-sheet.md" },
+    { "Draw TRACE detail sheets" = "howto/detail-sheets.md" },
     { "Plan the fiber for a GPU cluster fabric" = "howto/ai-fabric.md" },
     { "Keep a building's capacity plan in one file" = "howto/capacity-plan.md" },
     { "Size a data hall from a compute requirement" = "howto/planning.md" },
     { "Chart a design's numbers" = "howto/charts.md" },
     { "Put drawings on sheets as a construction set" = "howto/drawing-sets.md" },
+    { "Draw equipment for a live page" = "howto/live-equipment.md" },
   ] },
   { "Standards" = [
     "standards/index.md",
     { "TRACE 1.0 (draft)" = "standards/trace.md" },
     { "TRACE records" = "standards/trace-format.md" },
+    { "Model records" = "standards/records.md" },
   ] },
   # reference: start
   { "Reference" = [
@@ -71,13 +75,16 @@ nav = [
     { "Cabling" = [
       "reference/cabling/index.md",
       { "cabling.assemblies" = "reference/cabling/assemblies.md" },
+      { "cabling.build" = "reference/cabling/build.md" },
       { "cabling.cables" = "reference/cabling/cables.md" },
       { "cabling.catalog" = "reference/cabling/catalog.md" },
       { "cabling.channels" = "reference/cabling/channels.md" },
       { "cabling.connections" = "reference/cabling/connections.md" },
       { "cabling.connectors" = "reference/cabling/connectors.md" },
       { "cabling.crossconnect" = "reference/cabling/crossconnect.md" },
+      { "cabling.details" = "reference/cabling/details.md" },
       { "cabling.polarity" = "reference/cabling/polarity.md" },
+      { "cabling.racksheet" = "reference/cabling/racksheet.md" },
       { "cabling.splices" = "reference/cabling/splices.md" },
       { "cabling.trace" = "reference/cabling/trace.md" },
     ] },
@@ -137,6 +144,8 @@ nav = [
     { "Networks" = [
       "reference/network/index.md",
       { "network.clos" = "reference/network/clos.md" },
+      { "network.frontend" = "reference/network/frontend.md" },
+      { "network.netbox" = "reference/network/netbox.md" },
       { "network.pon" = "reference/network/pon.md" },
       { "network.rail" = "reference/network/rail.md" },
       { "network.roadm" = "reference/network/roadm.md" },
@@ -145,18 +154,23 @@ nav = [
     ] },
     { "Drawings" = [
       "reference/draw/index.md",
+      { "draw.anchors" = "reference/draw/anchors.md" },
       { "draw.assets" = "reference/draw/assets.md" },
       { "draw.chart" = "reference/draw/chart.md" },
+      { "draw.cords" = "reference/draw/cords.md" },
       { "draw.diff" = "reference/draw/diff.md" },
       { "draw.drawing" = "reference/draw/drawing.md" },
       { "draw.dxf" = "reference/draw/dxf.md" },
       { "draw.graph" = "reference/draw/graph.md" },
       { "draw.layout" = "reference/draw/layout.md" },
+      { "draw.lower" = "reference/draw/lower.md" },
       { "draw.pdf" = "reference/draw/pdf.md" },
       { "draw.png" = "reference/draw/png.md" },
       { "draw.route" = "reference/draw/route.md" },
+      { "draw.screens" = "reference/draw/screens.md" },
       { "draw.shapes" = "reference/draw/shapes.md" },
       { "draw.sheets" = "reference/draw/sheets.md" },
+      { "draw.states" = "reference/draw/states.md" },
       { "draw.store" = "reference/draw/store.md" },
       { "draw.svg" = "reference/draw/svg.md" },
       { "draw.text" = "reference/draw/text.md" },
@@ -174,9 +188,12 @@ nav = [
     { "Geometry" = [
       "reference/geometry/index.md",
       { "geometry.packing" = "reference/geometry/packing.md" },
+      { "geometry.plan" = "reference/geometry/plan.md" },
     ] },
     { "cli" = "reference/cli.md" },
+    { "errors" = "reference/errors.md" },
     { "identifiers" = "reference/identifiers.md" },
+    { "serialize" = "reference/serialize.md" },
     { "units" = "reference/units.md" },
     { "Data files" = [
       "reference/data/index.md",
@@ -309,7 +326,7 @@ post_url_format = "{date}/{slug}"
 categories_allowed = ["Milestones", "Progress", "New features", "Research"]
 
 # Each post is tagged with the packages it's about; docs/blog/tags.md lists them by package.
-# Keep tags_allowed in step with the packages in src/ictdesigntools (tests/test_docs.py checks).
+# Keep tags_allowed in step with the packages in src/ictdesign (tests/test_docs.py checks).
 [project.plugins.tags]
 tags_allowed = [
     "cabling", "cli", "copper", "data", "draw", "geometry", "network", "optical", "parts",

@@ -2,10 +2,10 @@
 
 import pytest
 
-from ictdesigntools.schematic import BondingGrid, BuildingSteel, Schematic
-from ictdesigntools.schematic.models import from_bonding
-from ictdesigntools.schematic.telecom import Bond
-from ictdesigntools.spaces.bonding import (
+from ictdesign.schematic import BondingGrid, BuildingSteel, Schematic
+from ictdesign.schematic.models import from_bonding
+from ictdesign.schematic.telecom import Bond
+from ictdesign.spaces.bonding import (
     Backbone,
     BondedRoom,
     Building,

@@ -3,8 +3,8 @@ the plan."""
 
 from dataclasses import replace
 
-from ictdesigntools.planning import Hall, Requirement, compose, drift, evaluate, fit_layout, search
-from ictdesigntools.spaces.capacity import CapacityPlan, Floor, Parameter, RackProfile, Row, Space
+from ictdesign.planning import Hall, Requirement, compose, drift, evaluate, fit_layout, search
+from ictdesign.spaces.capacity import CapacityPlan, Floor, Parameter, RackProfile, Row, Space
 
 GB200 = Requirement("GB200", system="dgx-gb200", gpus=4608, availability="F3", utility_kw=20000,
                     phases=2)  # fmt: skip

@@ -3,7 +3,7 @@ import itertools
 
 import pytest
 
-from ictdesigntools.cabling.connectors import (
+from ictdesign.cabling.connectors import (
     OPENING_MM,
     connector,
     connector_component,
@@ -12,8 +12,8 @@ from ictdesigntools.cabling.connectors import (
     panel_layout,
     patch_panel,
 )
-from ictdesigntools.draw import RACK_UNIT_MM, RACK_WIDTH_MM, Use, to_svg
-from ictdesigntools.spaces.racks import Device, Rack, device_type, elevation, rack_type
+from ictdesign.draw import RACK_UNIT_MM, RACK_WIDTH_MM, Use, to_svg
+from ictdesign.spaces.racks import Device, Rack, device_type, elevation, rack_type
 
 
 class TestFootprints:
@@ -28,7 +28,7 @@ class TestFootprints:
         assert connector("mpo").positions == 12 and connector("sn").positions == 2
 
     def test_footprint_by_netbox_type(self):
-        from ictdesigntools.cabling.connectors import connector_for
+        from ictdesign.cabling.connectors import connector_for
 
         assert connector_for("lc").slug == "lc" and connector_for("110-punch") is None
         assert connector_for("other") is None  # ambiguous: name the footprint
@@ -98,7 +98,7 @@ class TestPanels:
 
     def test_dxf_blocks(self):
         ezdxf = pytest.importorskip("ezdxf")
-        from ictdesigntools.draw.dxf import to_dxf
+        from ictdesign.draw.dxf import to_dxf
 
         doc = ezdxf.read(io.StringIO(to_dxf(panel_drawing(24, "lc")).decode()))
         names = {b.name for b in doc.blocks}
@@ -121,7 +121,7 @@ class TestElevationPorts:
         assert dt.front_ports[0].names()[:2] == ["1", "2"]
 
     def test_front_ports_map_to_rear_positions_as_netbox_does(self):
-        from ictdesigntools.spaces.racks import DeviceType, PortMapping, PortTemplate
+        from ictdesign.spaces.racks import DeviceType, PortMapping, PortTemplate
 
         fe = device_type("fiber-enclosure-1u")
         maps = fe.port_mappings
@@ -139,7 +139,7 @@ class TestElevationPorts:
                        rear_ports=(PortTemplate("mpo", 1, positions=12),))  # fmt: skip
 
     def test_mmc_ports_by_footprint(self):
-        from ictdesigntools.spaces.racks import DeviceType, PortTemplate
+        from ictdesign.spaces.racks import DeviceType, PortTemplate
 
         dt = DeviceType("MMC panel", front_ports=(
             PortTemplate("other", 48, connector="mmc", positions=16),))  # fmt: skip
@@ -161,11 +161,11 @@ class TestElevationPorts:
     def test_pdf_and_dxf(self):
         d = elevation(rack_with_ports(), ports=True)
         pytest.importorskip("reportlab")
-        from ictdesigntools.draw.pdf import to_reportlab
+        from ictdesign.draw.pdf import to_reportlab
 
         assert to_reportlab(d, 500, 700) is not None
         ezdxf = pytest.importorskip("ezdxf")
-        from ictdesigntools.draw.dxf import to_dxf
+        from ictdesign.draw.dxf import to_dxf
 
         doc = ezdxf.read(io.StringIO(to_dxf(d).decode()))
         assert len(doc.modelspace().query("INSERT")) == 24 + 48 + 24  # ports and LC adapters

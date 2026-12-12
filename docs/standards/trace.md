@@ -1,7 +1,7 @@
 # TRACE 1.0: documenting rack connections
 
 **Telecom Rack And Cabling Exchange** · Draft 1.0 · December 2026 ·
-[Discuss on GitHub](https://github.com/eronlloyd/ictdesigntools/issues/49)
+[Discuss on GitHub](https://github.com/eronlloyd/ictdesign/issues/49)
 
 TRACE is a way to document the connections in and between racks that people can read on a
 drawing and programs can read as data. Both come from one record of every port, cord, cable
@@ -16,7 +16,7 @@ end, from one piece of equipment to the other, through every panel, trunk and co
     This is a draft. Its rules are the library's own, written for high-density and AI-factory
     builds where rack and interconnect drawings become construction documents. It is not an
     ANSI/TIA document and claims no TIA compliance. Comments and corrections are welcome on
-    [issue #49](https://github.com/eronlloyd/ictdesigntools/issues/49).
+    [issue #49](https://github.com/eronlloyd/ictdesign/issues/49).
 
 ## 1. Scope
 
@@ -122,10 +122,11 @@ in ink.
 them, never unitless.
 
 **R-7. Readable by people and programs.** The record shall be plain text that a person can
-read and edit, with a version key, and shall load and save without loss.
+read and edit, with a version key, in one canonical format, and shall load and save without
+loss.
 
-[TRACE records](trace-format.md) specifies the record's format: TOML for people, JSON for
-programs, and a [JSON Schema](trace-1.0.schema.json) for the JSON form.
+[TRACE records](trace-format.md) specifies the record's format: one canonical JSON file (`*.trace.json`), checked by a
+[JSON Schema](trace-1.0.schema.json).
 
 ## 5. Identifiers
 
@@ -208,6 +209,12 @@ the cabling (section 3).
 **E-6. Mirrored fields.** A patching field that mirrors its equipment port for port should be
 drawn mirrored: equipment-side panels above, the far side below, matching banks aligned, so an
 out-of-pattern cord stands out.
+
+**E-7. One port per interface.** A duplex or parallel interface on equipment shall be one port
+with a position for each lane, not a port per fiber: a duplex LC interface is one port whose
+position 1 transmits and position 2 receives. Its label names the interface once, and a path
+trace names the lane (`Eth1.1`). A panel's simplex adapters stay a port each, and a duplex
+cord's two plugs land on an interface's two positions in order.
 
 ## 8. Corridors
 
@@ -344,13 +351,16 @@ which are planned. A rule a reviewer must judge is marked *review*.
 
 | Rules | How they're met | Status |
 | --- | --- | --- |
-| R-2 to R-7, ID-2 to ID-5, C-5, P-2, P-4 | `cabling.trace`: `Trace.problems` checks the record, then its cabling with `Plant.problems` and every duplex channel | Checked |
-| ID-1, S-4, V-4, P-5 | `cabling.trace`: identifiers, `schedule` and `schedule_csv`, `path` with the connection count and `path_drawing` | Generated |
+| R-2 to R-7, ID-2 to ID-5, C-5, E-7, P-2, P-4 | `cabling.trace`: `Trace.problems` checks the record, then its cabling with `Plant.problems` and every duplex channel, by port pair or by an interface's two positions | Checked |
+| ID-1, S-4, V-4, P-5 | `cabling.trace`: identifiers, `schedule` and `schedule_csv`, `path` with the connection and splice counts and the loss so far, and `path_drawing` | Generated |
 | P-1, P-3 | `cabling.polarity`: descriptor, gender and polish | Checked |
 | S-1, S-2, S-3 | `draw.sheets`: standard scales, `SheetSet.check` for text size and numbering | Checked |
-| R-1 | Every view drawn from the record | Review, until the views are drawn from it (#52) |
-| C-1 to C-5, G-1 to G-4, E-1 to E-5, K-1 to K-6, F-1 to F-3 | The rack sheet | Planned (#52) |
-| V-2, V-3, B-3 | Detail sheets | Planned (#53) |
+| R-1 | `cabling.trace` and `cabling.racksheet`: the schedule, path trace and rack sheet are drawn from the record | Generated |
+| C-1, G-1, G-2 | `cabling.racksheet`: `RackSheet.problems` reports a line over equipment, a route over its turn budget and a stub with no free lane | Checked |
+| C-2 to C-5, G-3, G-4, E-1 to E-5, K-1 to K-6, F-1 to F-3, S-4 | `cabling.racksheet`: gutters and bus sized from their tracks, left-edge track packing, casing or broken under-lines, plane, media and strand encoding, badges, net flags and the sheet's schedule | Drawn by construction |
+| V-2 | `cabling.racksheet`: `RackSheet.details` names the devices that need a port-patch detail sheet; `cabling.details.port_patch` draws it, and `rack_set` adds it to the set | Checked and generated |
+| V-3 | `cabling.details`: `breakout_detail` with lit and dark positions, `cassette_detail` with splices apart from mated pairs, both added to the set by `rack_set` | Generated |
+| B-3 | Bundle members on a detail sheet | Planned with the row bedsheet (#54) |
 | B-1, B-2, E-6 | The row bedsheet | Planned (#54) |
 | V-1, G-5, K-7, S-5 | Sheet layout and style | Review |
 
@@ -369,7 +379,7 @@ diagrams](../blog/posts/2026-12-07-splice-diagrams.md) follow the proposal direc
 | Vertical columns with a free center corridor | No grid of right-angle crossings | Gutters and buses, nothing over equipment (section 8) |
 | At most two bends, horizontal at each face | Every path stays traceable | Stubs and the turn budget (C-4, G-1) |
 | Uniform heights and spacing | Visual rhythm, fewer bends | Unit grid, bank cells, fixed track pitch (E-2, G-2) |
-| No cable colors on lines | Contrast on paper | Color by plane, physical colors as text (K-1, K-2) |
+| Black-and-white cable faces; splices may be colored, never by the fiber color code | Contrast on paper, and color that means something | Lines colored by plane, physical colors only as text (K-1, K-2) |
 | Read left to right from the top left | No spiderwebs from a central core | Aggregation racks at the left of a row bedsheet |
 | Equally usable on screen and on paper | Field printouts | Print equality (K-6) |
 

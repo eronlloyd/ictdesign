@@ -4,7 +4,7 @@
 
 ```text
 Least cover over microducts in a microtrench, finished surface to the top of the highest
-duct. Read by ictdesigntools.pathways.microtrench. Requirements are set by the road owner's
+duct. Read by ictdesign.pathways.microtrench. Requirements are set by the road owner's
 permit and vary widely, so these are examples from published city and county standards, not
 an authority: use the permit's figure. Both US standards below forbid microtrenching in
 concrete sidewalks and parkways, so there is no sidewalk preset.

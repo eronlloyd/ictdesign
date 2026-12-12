@@ -4,10 +4,11 @@ from pathlib import Path
 
 import pytest
 
-from ictdesigntools.cabling import trace
-from ictdesigntools.cabling.trace import Connection, Placement, RackEntry, Trace
+from ictdesign.cabling import trace
+from ictdesign.cabling.trace import Connection, Placement, RackEntry, Trace
+from ictdesign.spaces.racks import PortTemplate
 
-ROW = Path(__file__).parent / "data" / "trace-row.toml"
+ROW = Path(__file__).parent / "data" / "trace-row.json"
 
 
 @pytest.fixture
@@ -25,17 +26,16 @@ def test_the_sample_record_is_clean(doc):
     assert doc.device_types["leaf-8"].front_ports[0].names()[:2] == ["Eth1", "Eth2"]
 
 
-@pytest.mark.parametrize("fmt", ["json", "toml"])
-def test_round_trip(doc, fmt, tmp_path):
-    assert trace.loads(trace.dumps(doc, fmt)) == doc
-    path = tmp_path / f"row.{fmt}"
+def test_round_trip(doc, tmp_path):
+    assert trace.loads(trace.dumps(doc)) == doc
+    path = tmp_path / "row.trace.json"
     trace.save(doc, path)
     assert trace.load(path) == doc
 
 
-def test_toml_round_trip_is_byte_stable(doc):
-    text = trace.dumps(doc, "toml")
-    assert trace.dumps(trace.loads(text), "toml") == text
+def test_json_round_trip_is_byte_stable():
+    text = ROW.read_text(encoding="utf-8")
+    assert trace.dumps(trace.loads(text)) == text
 
 
 def test_json_is_plain_data_without_defaults(doc):
@@ -43,7 +43,7 @@ def test_json_is_plain_data_without_defaults(doc):
     assert data["trace"] == "1.0"
     assert "gutters" not in data  # the default
     assert data["connections"][1] == {
-        "a": ["LEAF-1 front Eth1", "LEAF-1 front Eth2"],
+        "a": ["LEAF-1 front Eth1"],
         "b": ["PP-A front 1", "PP-A front 2"],
         "assembly": "lc-lc-duplex-om4-2m",
         "plane": "storage",
@@ -74,11 +74,22 @@ def test_schedule(doc):
 def test_path_counts_mated_pairs_and_crosses_the_pair(doc):
     hops = doc.path("LEAF-1 front Eth1")
     assert [str(h) for h in hops] == [
-        "LEAF-1 Eth1", "1DC.AD02-42:02 (1C)", "1DC.AD02-42:MPO1.2", "1DC.AD03-42:MPO1.11 (2C)",
-        "1DC.AD03-42:11", "SRV-1 P2 (2C)",
+        "LEAF-1 Eth1.1", "1DC.AD02-42:02 (1C)", "1DC.AD02-42:MPO1.2",
+        "1DC.AD03-42:MPO1.11 (2C)", "1DC.AD03-42:11", "SRV-1 P1.2 (2C)",
     ]  # fmt: skip
     assert hops[-1].mated == 2
-    assert doc.path("LEAF-1 front Eth2")[-1].identifier == "SRV-1 P1"
+    # The interface's receive lane comes back from the server's transmit lane (rule E-7).
+    back = doc.path("LEAF-1 front Eth1", 2)[-1]
+    assert (back.identifier, back.position) == ("SRV-1 P1", 1)
+
+
+def test_path_adds_up_the_loss_so_far(doc):
+    hops = doc.path("LEAF-1 front Eth1")
+    # 2 m of OM4 at 3.5 dB/km, one mated pair at 0.75 dB, then 15 m and 2 m more cable.
+    assert [h.loss_db for h in hops] == [0.0, 0.757, 0.757, 1.56, 1.56, 1.567]
+    assert [h.splices for h in hops] == [0] * 6
+    # At 1300 nm multimode cable loses 1.5 dB/km.
+    assert doc.path("LEAF-1 front Eth1", wavelength_nm=1300)[-1].loss_db == 1.528
 
 
 def test_an_uncrossed_duplex_channel_breaks_p2(doc):
@@ -86,7 +97,25 @@ def test_an_uncrossed_duplex_channel_breaks_p2(doc):
     doc.connections[0] = dataclasses.replace(doc.connections[0], assembly="", type="mmf-om4")
     doc.connections[2] = dataclasses.replace(doc.connections[2], b=("PP-B front 1", "PP-B front 2"))
     assert rules(doc) == ["P-2"]
-    assert "transmit does not meet receive" in doc.problems()[0].message
+    assert doc.problems()[0].message == (
+        "LEAF-1 Eth1.1 and LEAF-1 Eth1.2 land on SRV-1 P1.1 and SRV-1 P1.2: transmit does not "
+        "meet receive."
+    )
+
+
+def test_a_duplex_check_still_reads_two_simplex_ports(doc):
+    # Equipment modeled a port per fiber (the draft-1 way) is checked by the port pair.
+    doc.device_types["server-2"] = dataclasses.replace(
+        doc.device_types["server-2"], front_ports=(PortTemplate("lc", 2, "P{n}"),)
+    )
+    doc.connections[2] = dataclasses.replace(
+        doc.connections[2], a=("SRV-1 front P1", "SRV-1 front P2")
+    )
+    assert doc.problems() == []
+    doc.connections[2] = dataclasses.replace(
+        doc.connections[2], b=("PP-B front 12", "PP-B front 11")
+    )
+    assert rules(doc) == ["P-2"]
 
 
 def test_record_level_problems(doc):
@@ -134,11 +163,11 @@ def test_plant_problems_carry_their_rules(doc):
 
 def test_loading_refuses_what_is_not_a_record():
     with pytest.raises(ValueError, match="version"):
-        trace.loads('title = "x"')
+        trace.loads('{"title": "x"}')
     with pytest.raises(ValueError, match="Unknown keys"):
-        trace.loads('trace = "1.0"\nshade = "red"')
-    with pytest.raises(ValueError, match="json or toml"):
-        trace.dumps(Trace(), "yaml")
+        trace.loads('{"trace": "1.0", "shade": "red"}')
+    with pytest.raises(ValueError):  # TOML and other text is not a record
+        trace.loads('trace = "1.0"')
     with pytest.raises(ValueError, match="not a port"):
         trace.port("PP-A MPO 1")
 
@@ -160,7 +189,7 @@ def test_schema_describes_the_json_form(doc):
 def test_the_published_schema_is_up_to_date():
     published = Path(__file__).parents[1] / "docs" / "standards" / "trace-1.0.schema.json"
     assert json.loads(published.read_text()) == trace.schema(), (
-        "Run: uv run python -c 'from ictdesigntools.cabling import trace; import json; "
+        "Run: uv run python -c 'from ictdesign.cabling import trace; import json; "
         "print(json.dumps(trace.schema(), indent=2))' > docs/standards/trace-1.0.schema.json"
     )
 
@@ -172,12 +201,12 @@ def test_plane_colors_keep_their_own_and_fill_in_the_rest(doc):
 
 def test_path_drawing(doc):
     d = doc.path_drawing("LEAF-1 front Eth1")
-    assert d.title == "Path trace: LEAF-1 Eth1 to SRV-1 P2 (NTS)"
-    assert d.desc == "6 hops, 2 mated pairs."
+    assert d.title == "Path trace: LEAF-1 Eth1 to SRV-1 P1 (NTS)"
+    assert d.desc == "6 hops, 2 mated pairs, 0 splices, 1.57 dB at most."
     texts = [it.text for it in d.items if hasattr(it, "text")]
     assert "AD02-42:MPO1 / AD03-42:MPO1" in texts
     assert "mpo12-trunk-om4-15m · multimode · Method B · 15 m" in texts
-    assert "2 mated pairs" in texts
+    assert "2 mated pairs, 1.56 dB" in texts
     lines = [it for it in d.items if getattr(it, "layer", "") == "cabling" and hasattr(it, "x1")]
     assert len(lines) == 3
-    assert {it.color for it in lines} == {"#009E73"} and all(it.dash for it in lines)
+    assert {it.stroke for it in lines} == {"#009E73"} and all(it.dash for it in lines)

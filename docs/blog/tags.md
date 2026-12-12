@@ -10,7 +10,7 @@ here.
 
 These packages have no post yet. The next post proposed for each, and for packages that have
 one, is on the [roadmap](../roadmap.md#blog-posts) and in
-[#149](https://github.com/eronlloyd/ictdesigntools/issues/149).
+[#149](https://github.com/eronlloyd/ictdesign/issues/149).
 
 | Package | Post proposed |
 | --- | --- |

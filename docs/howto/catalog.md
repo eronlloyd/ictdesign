@@ -3,7 +3,7 @@
 This guide turns a list of SKUs into a catalog: a spec sheet per assembly, a sheet per
 channel kit, an index, and one PDF. It builds on the [tutorial](../intro/tutorial01.md) and
 uses [`cabling.catalog`](../reference/cabling/catalog.md). PDF output needs reportlab:
-`pip install ictdesigntools[pdf]`. The
+`pip install ictdesign[pdf]`. The
 [cable assemblies](../blog/posts/2026-12-07-cable-assemblies.md) post on the blog explains the
 assemblies a catalog is made of.
 
@@ -14,7 +14,7 @@ Each code block is run as a test, so the output shown here is what you'll see.
 Every assembly has a part number that encodes its fields, and parses back:
 
 ```pycon
->>> from ictdesigntools.cabling import catalog
+>>> from ictdesign.cabling import catalog
 >>> cord = catalog.from_part_number("2LCU-2LCU-OS2-3M-B")
 >>> cord.name
 'LC/UPC–LC/UPC duplex cord, OS2, 3 m'
@@ -36,10 +36,80 @@ pins, and a breakout adds its legs:
 
 `A` is APC, `M` is pinned (male) and `F` unpinned (female); `L0.5` is half-meter legs.
 
+## Write an assembly as a line
+
+A part number is a good key but hard to write from memory. [`cabling.build`](../reference/cabling/build.md)
+reads the same assembly from one line in the words a spec sheet prints: end A, an arrow, end
+B, the cable type and the length, then options such as the polarity type and the legs:
+
+```pycon
+>>> from ictdesign.cabling.build import describe, parse
+>>> fanout = parse("MPO-8/APC/pinned → 8 × LC/UPC, OS2, 5 m, type A, legs 0.5 m")
+>>> fanout.part_number, fanout.profile.slug
+('MPO8AM-8LCU-OS2-5M-A-L0.5', 'breakout-1c8p-8c1p')
+>>> describe(catalog.from_part_number("2LCU-2LCU-OS2-3M-B"))
+'2 × LC/UPC → 2 × LC/UPC, OS2, 3 m, type B'
+```
+
+`describe` writes the line back, so a line, an assembly and its part number turn into each
+other without losing anything. Plain ASCII works on input (`->` for the arrow, `x` for the
+count), and `describe` always writes the canonical form. Colors take their TIA-598 names and
+are stored as hex, as NetBox stores them:
+
+```pycon
+>>> from ictdesign.cabling.build import describe, parse
+>>> cord = parse('RJ45 -> RJ45, Cat6A, 3 m, color Blue, label "PP-A01:12"')
+>>> cord.color, cord.part_number
+('0072ce', 'RJ45-RJ45-C6A-3M-A')
+>>> describe(cord)
+'RJ45 → RJ45, Cat6A, 3 m, type A, color Blue, label "PP-A01:12"'
+```
+
+A breakout whose legs end in different plugs lists end B's groups with `+`, in the line and
+in the part number alike:
+
+```pycon
+>>> from ictdesign.cabling.build import parse
+>>> parse("MPO-8/APC/pinned → 4 × LC/UPC + 4 × SC/UPC, OS2, 5 m, legs 0.5 m").part_number
+'MPO8AM-4LCU+4SCU-OS2-5M-A-L0.5'
+```
+
+When a line is wrong, the error points at the words it is about and says how to fix them, so
+a person or an agent can correct it in one step. `diagnose` lists every problem instead of
+raising the first:
+
+```pycon
+>>> from ictdesign.cabling.build import diagnose
+>>> for problem in diagnose("MPO-12/APC → MPO-12/PC/unpinned, OM4, 15 m"):
+...     print(problem)
+End A: APC is for single-mode fiber, not mmf-om4. Use PC or UPC, or a single-mode cable (OS2).
+  MPO-12/APC → MPO-12/PC/unpinned, OM4, 15 m
+  ^^^^^^^^^^
+End A: an MPO-12 plug is pinned or unpinned. Add /pinned or /unpinned.
+  MPO-12/APC → MPO-12/PC/unpinned, OM4, 15 m
+  ^^^^^^^^^^
+```
+
+The same assembly can be built the way a [schematic](../blog/posts/2026-12-08-schematics.md)
+is drawn, adding end A, the cable, a fanout and end B in order:
+
+```pycon
+>>> from ictdesign.cabling.build import Build, Cable, Fanout, Plug
+>>> with Build() as b:
+...     b += Plug("MPO-8").apc().pinned()
+...     b += Cable("OS2").length(5).polarity("A")
+...     b += Fanout(8).legs(0.5)
+...     b += Plug("LC").upc()
+>>> str(b)
+'MPO-8/APC/pinned → 8 × LC/UPC, OS2, 5 m, type A, legs 0.5 m'
+>>> b.assembly() == fanout
+True
+```
+
 ## List the SKUs
 
-A catalog is TOML (or CSV) with a row per SKU. A row is a part number, or the fields that
-make one, and the part number is worked out for you:
+A catalog is TOML (or CSV) with a row per SKU. A row is a part number, a line (`text`), or the
+fields that make one, and the part number is worked out for you:
 
 ```pycon
 >>> skus = """
@@ -165,7 +235,7 @@ Sheets are numbered through the catalog, so the PDF reads as one document. Chang
 run it again, and every sheet, the index and the PDF change with it.
 
 The whole flow, as a script you can run on your own SKU list, is
-[`examples/catalog/make_catalog.py`](https://github.com/eronlloyd/ictdesigntools/tree/main/examples/catalog),
+[`examples/catalog/make_catalog.py`](https://github.com/eronlloyd/ictdesign/tree/main/examples/catalog),
 with an example `skus.toml`:
 
 ```console

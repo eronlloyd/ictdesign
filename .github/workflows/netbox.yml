@@ -1,0 +1,111 @@
+name: NetBox round trip
+# Loads GPU cluster generations into a live NetBox and reads them back (#194), through the
+# netbox-marked cases of tests/test_netbox_roundtrip.py. Pull requests that touch the data
+# model, serialization or public API run the representative generation; nightly runs, manual
+# runs, release-* pull requests and the Release workflow run all of them (#303).
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+    inputs:
+      scope:
+        description: "one (the representative generation) or all"
+        type: choice
+        options: [all, one]
+        default: all
+  workflow_call:
+    inputs:
+      scope:
+        type: string
+        default: all
+  pull_request:
+    paths:
+      - src/ictdesign/__init__.py
+      - src/ictdesign/serialize.py
+      - src/ictdesign/schemas/**
+      - src/ictdesign/network/__init__.py
+      - src/ictdesign/network/netbox.py
+      - src/ictdesign/network/frontend.py
+      - src/ictdesign/network/rail.py
+      - src/ictdesign/network/topology.py
+      - src/ictdesign/spaces/netbox.py
+      - src/ictdesign/spaces/racks.py
+      - src/ictdesign/data/racks.toml
+      - src/ictdesign/data/superpods.toml
+      - scripts/netbox_roundtrip.py
+      - tests/conftest.py
+      - tests/test_netbox_roundtrip.py
+      - .github/workflows/netbox.yml
+permissions:
+  contents: read
+concurrency:
+  group: netbox-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  generations:
+    runs-on: ubuntu-latest
+    outputs:
+      slugs: ${{ steps.pick.outputs.slugs }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync --locked
+      - id: pick
+        env:
+          EVENT: ${{ github.event_name }}
+          HEAD_REF: ${{ github.head_ref }}
+          SCOPE: ${{ inputs.scope }}
+        run: |
+          scope=${SCOPE:-all}
+          if [ "$EVENT" = pull_request ] && [[ "$HEAD_REF" != release-* ]]; then scope=one; fi
+          slugs=$(uv run --no-sync pytest -q --collect-only --netbox="$scope" \
+                    tests/test_netbox_roundtrip.py \
+                  | sed -n 's/.*::test_round_trip\[\(.*\)\]$/\1/p' | jq -R . | jq -sc .)
+          echo "scope $scope: $slugs"
+          echo "slugs=$slugs" >> "$GITHUB_OUTPUT"
+  roundtrip:
+    needs: generations
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        slug: ${{ fromJSON(needs.generations.outputs.slugs) }}
+    env:
+      NETBOX_URL: http://localhost:8000
+      NETBOX_TOKEN: 0123456789abcdef0123456789abcdef01234567  # a throwaway NetBox in this job
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - run: uv sync --locked
+      - name: Start NetBox
+        run: |
+          docker network create nb
+          docker run -d --name nb-pg --network nb -e POSTGRES_USER=netbox \
+            -e POSTGRES_PASSWORD=netbox -e POSTGRES_DB=netbox postgres:17-alpine
+          docker run -d --name nb-redis --network nb redis:7-alpine
+          # Listen on IPv4: the image's launcher binds "::", which some kernels refuse.
+          docker run --rm --entrypoint cat netboxcommunity/netbox:latest \
+            /opt/netbox/launch-netbox.sh | sed 's/--host "::"/--host "0.0.0.0"/' > launch.sh
+          chmod +x launch.sh
+          docker run -d --name netbox --network nb -p 8000:8080 \
+            -v "$PWD/launch.sh:/opt/netbox/launch-netbox.sh:ro" \
+            -e DB_HOST=nb-pg -e DB_USER=netbox -e DB_PASSWORD=netbox -e DB_NAME=netbox \
+            -e REDIS_HOST=nb-redis -e REDIS_CACHE_HOST=nb-redis \
+            -e SECRET_KEY=ci-secret-key-ci-secret-key-ci-secret-key-ci-secret-key-0000 \
+            -e SUPERUSER_NAME=admin -e SUPERUSER_PASSWORD=admin \
+            netboxcommunity/netbox:latest
+          for i in $(seq 1 90); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" "$NETBOX_URL/api/status/" || true)
+            if [ "$code" = "200" ] || [ "$code" = "403" ]; then break; fi
+            sleep 5
+          done
+          docker exec netbox /opt/netbox/venv/bin/python /opt/netbox/netbox/manage.py shell -c "
+          from users.models import Token, User
+          Token(user=User.objects.get(username='admin'), version=1, token='$NETBOX_TOKEN').save()
+          "
+      - run: >-
+          uv run --no-sync pytest -q -rA --netbox=all
+          "tests/test_netbox_roundtrip.py::test_round_trip[${{ matrix.slug }}]"
+      - if: failure()
+        run: docker logs netbox | tail -100

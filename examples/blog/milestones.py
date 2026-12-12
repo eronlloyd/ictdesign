@@ -4,16 +4,17 @@
 
 Writes ``conduit-fill.svg`` (0.1: a conduit too small for its cables and the size that
 passes), ``pull-tension.svg`` (0.2: tension along a duct run, pulled each way),
-``patch-panel.svg`` (0.3: a part drawn once and placed many times) and ``breakout.svg``
-(0.4: a cable assembly drawn from the catalog).
+``patch-panel.svg`` (0.3: a part drawn once and placed many times), ``breakout.svg``
+(0.4: a cable assembly drawn from the catalog) and ``rack-0-4-1.svg`` (0.5: a rack record
+written by ``ictdesigntools`` 0.4.1, read and drawn by ``ictdesign``).
 """
 
 import sys
 from pathlib import Path
 
-from ictdesigntools.cabling.assemblies import assembly, assembly_drawing
-from ictdesigntools.cabling.cables import CableLine
-from ictdesigntools.draw import (
+from ictdesign.cabling.assemblies import assembly, assembly_drawing
+from ictdesign.cabling.cables import CableLine
+from ictdesign.draw import (
     Circle,
     Component,
     Dim,
@@ -27,8 +28,10 @@ from ictdesigntools.draw import (
     svg_file,
     translate,
 )
-from ictdesigntools.geometry.packing import CircleContainer, pack
-from ictdesigntools.pathways import conduit, pull
+from ictdesign.geometry.packing import CircleContainer, pack
+from ictdesign.pathways import conduit, pull
+from ictdesign.serialize import load
+from ictdesign.spaces.racks import elevation
 
 INK, MUTED, GRID = "#1f2933", "#616e7c", "#d9dee3"
 BLUE, ORANGE, YELLOW = "#2f6fb0", "#d9822b", "#e3b505"
@@ -101,12 +104,12 @@ def pull_tension() -> Drawing:
 
     for n in range(0, int(top_n) + 1, 20):
         y = xy(0, n)[1]
-        d.add(Line(0, y, w, y, color=GRID, width=0.2))
+        d.add(Line(0, y, w, y, stroke=GRID, width=0.2))
         d.add(Text(-2, y + 1.2, f"{n}", 3.2, color=MUTED, anchor="end"))
     for m in range(0, int(length) + 1, 40):
         x = xy(m, 0)[0]
         d.add(Text(x, h + 5, f"{m}", 3.2, color=MUTED))
-    d.add(Line(0, h, w, h, color=INK, width=0.3), Line(0, 0, 0, h, color=INK, width=0.3))
+    d.add(Line(0, h, w, h, stroke=INK, width=0.3), Line(0, 0, 0, h, stroke=INK, width=0.3))
     d.add(Text(w / 2, h + 11, "Distance from end A (m)", 3.5, color=INK))
     d.add(Text(-12, h / 2, "Tension (N)", 3.5, color=INK, rotate=90))
 
@@ -126,7 +129,7 @@ def pull_tension() -> Drawing:
                    3.4, color=color, anchor="end" if forward else "start"))  # fmt: skip
     for at in (120, 200):
         x = xy(at, 0)[0]
-        d.add(Line(x, 0, x, h, color=MUTED, width=0.25, dash=True))
+        d.add(Line(x, 0, x, h, stroke=MUTED, width=0.25, dash=True))
         d.add(Text(x + 1.5, h - 3, "90° sweep", 3.0, color=MUTED, anchor="start"))
     return d.fit(8)
 
@@ -166,6 +169,16 @@ def breakout() -> Drawing:
     return assembly_drawing(assembly("mpo8-lc-breakout-os2-5m"))
 
 
+# --- 0.5: ictdesign ------------------------------------------------------------------------
+
+OLD_RACK = Path(__file__).resolve().parents[2] / "docs/blog/files/rack-0.4.1.json"
+
+
+def rack_0_4_1() -> Drawing:
+    """Rack AD02, from the record the docs offer for download, written by 0.4.1."""
+    return elevation(load(OLD_RACK))
+
+
 def drawings() -> dict[str, Drawing]:
     """Every image in the milestone posts, by file name."""
     return {
@@ -173,6 +186,7 @@ def drawings() -> dict[str, Drawing]:
         "pull-tension.svg": pull_tension(),
         "patch-panel.svg": patch_panel(),
         "breakout.svg": breakout(),
+        "rack-0-4-1.svg": rack_0_4_1(),
     }
 
 

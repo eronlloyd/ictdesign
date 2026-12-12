@@ -6,7 +6,7 @@ after NVIDIA's DGX SuperPOD reference architectures with
 [`network.rail`](../reference/network/rail.md), checks its switch and cable counts against
 NVIDIA's published tables, and adds up the fiber it lights between tiers and between racks with
 [`network.topology`](../reference/network/topology.md). The whole script is
-[`examples/schematic/ai_fabric.py`](https://github.com/eronlloyd/ictdesigntools/blob/main/examples/schematic/ai_fabric.py).
+[`examples/schematic/ai_fabric.py`](https://github.com/eronlloyd/ictdesign/blob/main/examples/schematic/ai_fabric.py).
 It builds on [drawing a logical network diagram](network.md).
 
 ![The compute fabric of 127 DGX B200 in four scalable units: sixteen spines, eight leaves per unit and the nodes under them, each link labeled with its count, speed and the fibers it lights, and the fiber between tiers below](images/b200-fabric.svg)
@@ -21,7 +21,7 @@ is how NVIDIA's tables come out. The DGX B200 SuperPOD has 32 nodes to an SU and
 400G NDR switches; the fabric manager (UFM) takes one node's place:
 
 ```pycon
->>> from ictdesigntools.network.rail import fabric_counts, rail_optimized
+>>> from ictdesign.network.rail import fabric_counts, rail_optimized
 >>> b200 = rail_optimized(
 ...     127,
 ...     nodes_per_su=32,
@@ -46,13 +46,13 @@ come out the same way: 64 leaves, 36 spines and 4,608 cables each side for eight
 ## Count the fiber
 
 Each link's `optic` is a row of
-[`data/optics.toml`](https://github.com/eronlloyd/ictdesigntools/blob/main/src/ictdesigntools/data/optics.toml):
+[`data/optics.toml`](https://github.com/eronlloyd/ictdesign/blob/main/src/ictdesign/data/optics.toml):
 its connector, the fibers the connector holds and the fibers lit. One port of NVIDIA's
 twin-port OSFP 2×SR4 takes an MPO-12/APC with four lanes, so 8 fibers lit of 12.
 `fiber_runs` adds the links up between places, by tier or by rack, with the trunks they need:
 
 ```pycon
->>> from ictdesigntools.network.topology import fiber_runs
+>>> from ictdesign.network.topology import fiber_runs
 >>> c.lit_fibers, c.strands
 (16352, 24528)
 >>> run = fiber_runs(b200)[0]
@@ -62,7 +62,7 @@ twin-port OSFP 2×SR4 takes an MPO-12/APC with four lanes, so 8 fibers lit of 12
 
 The XDR optics' fiber use is an assumption (four 200G lanes on the same MPO-12), flagged in
 the data until it can be checked
-([#189](https://github.com/eronlloyd/ictdesigntools/issues/189)). The rack placement is
+([#189](https://github.com/eronlloyd/ictdesign/issues/189)). The rack placement is
 `rail_optimized`'s: `nodes_per_rack` nodes to a rack, each SU's leaves in a network rack of
 its own and the spines in one more; place devices yourself by setting their `location`.
 
@@ -74,9 +74,9 @@ speed and fibers lit, and a table of the fiber between tiers. `from_fiber_runs` 
 schedule rack to rack:
 
 ```pycon
->>> from ictdesigntools.network.rail import by_su
->>> from ictdesigntools.network.topology import group
->>> from ictdesigntools.schematic.models import from_fiber_runs, from_topology
+>>> from ictdesign.network.rail import by_su
+>>> from ictdesign.network.topology import group
+>>> from ictdesign.schematic.models import from_fiber_runs, from_topology
 >>> d = from_topology(group(b200, by_su))
 >>> schedule = from_fiber_runs(fiber_runs(b200))
 >>> d.save("b200-fabric.svg")  # doctest: +SKIP
@@ -89,7 +89,7 @@ schedule rack to rack:
 ## Every generation
 
 `superpod` builds a generation from
-[`data/superpods.toml`](https://github.com/eronlloyd/ictdesigntools/blob/main/src/ictdesigntools/data/superpods.toml),
+[`data/superpods.toml`](https://github.com/eronlloyd/ictdesign/blob/main/src/ictdesign/data/superpods.toml),
 DGX H100 to Vera Rubin NVL72, at a number of SUs. For a rack-scale system the nodes are its
 compute trays, 18 to a rack. The builder takes the shapes the reference architectures use:
 
@@ -100,7 +100,7 @@ compute trays, 18 to a rack. The builder takes the shapes the reference architec
   as the GB200 SuperPOD does.
 
 ```pycon
->>> from ictdesigntools.network.rail import superpod
+>>> from ictdesign.network.rail import superpod
 >>> c = fabric_counts(superpod("dgx-gb200", 4))
 >>> c.leaves, c.spines, c.cores
 (128, 96, 36)
@@ -112,9 +112,9 @@ compute trays, 18 to a rack. The builder takes the shapes the reference architec
 The tests build each generation at every size its reference architecture tabulates and
 compare the counts. One size does not come out by the rule: at two SUs NVIDIA gives Vera
 Rubin NVL72 nine spines a plane where eight hold every uplink evenly, so that size is built
-with `spines=9`. DGX B300 on NDR and DGX Rubin NVL8 have no published table yet and are marked
-provisional
-([#190](https://github.com/eronlloyd/ictdesigntools/issues/190)).
+with `spines=9`. DGX B300 on NDR has no published table yet and is marked provisional
+([#190](https://github.com/eronlloyd/ictdesign/issues/190)). DGX Rubin NVL8 is a single
+plane of eight rails, as its Table 4 has it: eight leaves and four spines an SU.
 
 ![The GB200 NVL72 fabric at two SUs in three tiers: eighteen core switches over each SU's twenty-four spines and thirty-two leaves, and 144 compute trays under each](images/gb200-fabric.svg)
 
@@ -124,6 +124,75 @@ Side by side at four SUs, the generations show how the fiber has grown: 16 fiber
 on a single 400G or 800G plane, 24 with GB200's third tier, and 32 with two planes:
 
 ![Every DGX SuperPOD generation at four SUs: GPUs, leaves, spines, cores, cables, transceivers, fibers lit, strands and fibers per GPU](images/superpod-generations.svg)
+
+## Storage, in-band and out-of-band
+
+The compute fabric is one of four. [`network.frontend`](../reference/network/frontend.md)
+builds the other three as NVIDIA lays them out from DGX GB300 on:
+
+- **Converged Ethernet:** storage and in-band management share two tiers of Spectrum-4
+  switches. Each SU has four compute leaves, each compute tray with a 400G port on two of
+  them; a group of storage leaves takes the storage appliances, non-blocking; a pair of
+  management leaves takes the management nodes. Every leaf has uplinks to every spine,
+  shared by weighted ECMP, so they need not split evenly.
+- **Out-of-band:** a 1 GbE switch at the top of every rack, for the BMCs, the NVLink switch
+  trays and the switches' management ports, under a pair of OOB spines.
+
+`superpod_ethernet` and `superpod_oob` build them for the generations whose reference
+architecture tabulates them: GB300 NVL72, Vera Rubin NVL72 and Rubin NVL8. The spines and
+storage leaves come from NVIDIA's table at the smallest size that holds the SUs, as NVIDIA
+sizes them for growth rather than for the fewest that fit:
+
+```pycon
+>>> from ictdesign.network.frontend import ethernet_counts, superpod_ethernet, superpod_oob
+>>> c = ethernet_counts(superpod_ethernet("dgx-vera-rubin-nvl72", 8))
+>>> c.spines, c.compute_leaves, c.storage_leaves, c.management_leaves
+(12, 32, 4, 2)
+>>> oob = superpod_oob("dgx-vera-rubin-nvl72", 8)
+>>> sum(1 for d in oob.devices if d.tier == "leaf")
+91
+```
+
+The tests check every row of those tables, and that each compute leaf runs at NVIDIA's 1:3
+(1.5:1 on Rubin NVL8). Two columns do not reconcile: Table 4's storage bandwidth for two SUs
+(64 x 400GbE) and for sixteen (1,024) do not follow from its storage leaves, so only four and
+eight SUs are checked. The OOB ports per rack, and how many 400G links each storage leaf
+takes, are assumptions the `eth_source` of each row names. NVIDIA publishes no counts for
+these fabrics before GB300, so the earlier generations have none.
+
+## Build it in NetBox
+
+[`network.netbox`](../reference/network/netbox.md) takes the fabrics down to every port.
+`superpod_build` puts each device on a device type from
+[`data/racks.toml`](https://github.com/eronlloyd/ictdesign/blob/main/src/ictdesign/data/racks.toml),
+with its interfaces and transceiver cages, and every link on a named interface the way
+NVIDIA assigns them: a node's port on rail *r* is its `ib`*r*, a leaf's downlinks take its
+first ports in node order and its uplinks the ports after them. Storage and in-band links land
+on the nodes' `eth` ports, and the out-of-band network on each device's BMC or management
+port, through an SN2201 in its rack. Each cabled cage gets a transceiver of the link's optic.
+
+```pycon
+>>> from ictdesign.network.netbox import counts, superpod_build, to_netbox
+>>> b = superpod_build("dgx-b200")
+>>> next(str(c) for c in b.cables if c.a == ("node1", "ib3"))
+'node1:ib3 -- su1-r3-leaf1:p1'
+>>> c = counts(to_netbox(b, site="B200 lab"))
+>>> c["devices"]["nvidia-dgx-b200"], c["interfaces"], c["modules"]
+(31, 1976, {'ndr-400g-sr4': 512})
+```
+
+`to_netbox` gives the objects in the order a bulk import creates them: manufacturers, roles,
+device types with interface and module bay templates, transceiver module types, the site,
+racks, devices, modules and cables. `scripts/netbox_roundtrip.py` loads each generation into a
+live NetBox through its REST API and reads it back, comparing devices by type, interfaces,
+transceivers, cables by fabric and type, and both ends of every cable. CI runs it against a
+fresh NetBox for every generation nightly and before each release, and for Vera Rubin NVL72
+on pull requests that change the build
+([#194](https://github.com/eronlloyd/ictdesign/issues/194),
+[#303](https://github.com/eronlloyd/ictdesign/issues/303)); the
+[contributing guide](../contributing.md#netbox-round-trips) says how to run it yourself.
+Devices go in their racks unpositioned, and the NVLink switch trays and power shelves of the
+rack-scale systems are not yet devices.
 
 ## Fiber per GPU, generation to generation
 
@@ -142,7 +211,7 @@ not counted here.
 
 AMD has published no scale-out reference architecture yet, so the row is provisional and its
 network is assumed
-([#191](https://github.com/eronlloyd/ictdesigntools/issues/191)):
+([#191](https://github.com/eronlloyd/ictdesign/issues/191)):
 
 - each GPU's three 800G NICs are three rails, twelve to a tray;
 - switches have 128 ports at 800G;

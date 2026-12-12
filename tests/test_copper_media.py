@@ -2,8 +2,8 @@ import math
 
 import pytest
 
-from ictdesigntools.copper import media
-from ictdesigntools.copper.media import CableError, Coax, TwistedPair, cable, shielding
+from ictdesign.copper import media
+from ictdesign.copper.media import CableError, Coax, TwistedPair, cable, shielding
 
 # Values published in maker data sheets' "standard" columns, which cite ANSI/TIA-568.2-D:
 # (category, MHz, insertion loss dB/100 m, NEXT, PSNEXT, ACRF, PSACRF, return loss).

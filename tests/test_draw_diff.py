@@ -2,7 +2,7 @@
 
 import pytest
 
-from ictdesigntools.draw import (
+from ictdesign.draw import (
     Drawing,
     Group,
     Layer,
@@ -17,7 +17,7 @@ from ictdesigntools.draw import (
     to_svg,
     translate,
 )
-from ictdesigntools.draw.diff import (
+from ictdesign.draw.diff import (
     NEW,
     OLD,
     DiffError,
@@ -113,7 +113,7 @@ class TestCompare:
         assert c.label == "3 rects on 0" and len(c.areas) == 3
 
     def test_takes_anything_with_a_drawing_method(self):
-        from ictdesigntools.draw.chart import BarChart, Series
+        from ictdesign.draw.chart import BarChart, Series
 
         a = BarChart(("A", "B"), (Series("Fiber", (1.0, 2.0)),))
         b = BarChart(("A", "B"), (Series("Fiber", (1.0, 3.0)),))
@@ -141,7 +141,9 @@ class TestMoves:
         diff = compare(*self.layouts())
         by = {c.label: c for c in diff.changes}
         assert by["switch ACC-1"].status == "moved"
-        assert by["switch ACC-1"].motion == Motion(40, 0, x_mm=10, y_mm=5.875)
+        m = by["switch ACC-1"].motion
+        assert (m.dx_mm, m.dy_mm, m.x_mm) == (40, 0, 10)
+        assert m.y_mm == pytest.approx(5.95, abs=0.001)  # the middle of its box and label
         assert not by["switch ACC-1"].layout  # drawn in blue and red, with an arrow
         assert by["switch ACC-2"].status == "changed"  # its ratio too
         layers = [n.name for top in diff.drawing().layer_tree() for n in top.walk()]
@@ -221,7 +223,7 @@ class TestDrawing:
 
     def test_every_output_writes_it(self):
         pytest.importorskip("reportlab")
-        from ictdesigntools.draw.pdf import pdf_file
+        from ictdesign.draw.pdf import pdf_file
 
         old, new = TestMoves().layouts()
         d = compare(old, new, moves=True).drawing()
@@ -253,7 +255,7 @@ class TestRasterOverlay:
         pytest.importorskip("PIL")
         from PIL import Image
 
-        from ictdesigntools.draw.diff import raster_overlay
+        from ictdesign.draw.diff import raster_overlay
 
         a, b = Image.new("L", (3, 1), 255), Image.new("L", (3, 1), 255)
         a.putpixel((0, 0), 0)
