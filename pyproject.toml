@@ -63,6 +63,9 @@ docs = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = [
+    "netbox: needs a live NetBox (NETBOX_URL, NETBOX_TOKEN); deselected unless --netbox=one|all",
+]
 
 [tool.coverage.run]
 source = ["src/ictdesigntools"]

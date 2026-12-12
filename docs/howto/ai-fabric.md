@@ -185,9 +185,12 @@ port, through an SN2201 in its rack. Each cabled cage gets a transceiver of the 
 device types with interface and module bay templates, transceiver module types, the site,
 racks, devices, modules and cables. `scripts/netbox_roundtrip.py` loads each generation into a
 live NetBox through its REST API and reads it back, comparing devices by type, interfaces,
-transceivers, cables by fabric and type, and both ends of every cable; a nightly workflow runs
-it against a fresh NetBox for every generation
-([#194](https://github.com/eronlloyd/ictdesigntools/issues/194)). Devices go in their racks
+transceivers, cables by fabric and type, and both ends of every cable. CI runs it against a
+fresh NetBox for every generation nightly and before each release, and for Vera Rubin NVL72
+on pull requests that change the build
+([#194](https://github.com/eronlloyd/ictdesigntools/issues/194),
+[#303](https://github.com/eronlloyd/ictdesigntools/issues/303)); the
+[contributing guide](../contributing.md#netbox-round-trips) says how to run it yourself. Devices go in their racks
 unpositioned, and the NVLink switch trays and power shelves of the rack-scale systems are not
 yet devices.
 

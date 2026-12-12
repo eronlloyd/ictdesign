@@ -1,6 +1,7 @@
 # Publishes to PyPI with trusted publishing (OIDC): no API token is stored anywhere.
 # Runs only when a version tag (v0.0.1, ...) is pushed, and the publish job waits for a
-# maintainer's approval in the protected "pypi" environment.
+# maintainer's approval in the protected "pypi" environment. Every generation's NetBox round
+# trip has to pass first (#303).
 name: Release
 on:
   push:
@@ -29,8 +30,13 @@ jobs:
           path: dist/
           if-no-files-found: error
 
+  netbox:
+    uses: ./.github/workflows/netbox.yml
+    with:
+      scope: all
+
   publish:
-    needs: build
+    needs: [build, netbox]
     runs-on: ubuntu-latest
     environment:
       name: pypi
