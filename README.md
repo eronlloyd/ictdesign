@@ -5,14 +5,14 @@ It is the engine behind the ICT Design Tools website, and it is meant to be used
 tools.
 
 Now published on PyPI. Documentation, with a tutorial and the full API reference, is at
-[ictdesign.dev](https://ictdesign.dev).
+[www.ictdesign.dev](https://www.ictdesign.dev).
 
 ## Install
 
 `pip install ictdesign`
 
 Until 0.5 the library was called `ictdesigntools`; see
-[upgrading](https://ictdesign.dev/intro/install/#upgrading-from-ictdesigntools).
+[upgrading](https://www.ictdesign.dev/intro/install/#upgrading-from-ictdesigntools).
 
 Python 3.14 or later. No runtime dependencies. Drawings can also be written as PDF, DXF or PNG with
 the optional extras: `pip install ictdesign[pdf,dxf,png]` (reportlab, ezdxf and Pillow).
@@ -88,9 +88,9 @@ SVG carries as `data-` attributes for interactive pages.
 
 ![A single-mode channel between two switches, drawn by the draw module: LC duplex patch cords,
 two patch panels and a 1.2 km permanent link shown as a coil, in TIA-598 jacket colors, with
-the loss budget beneath](https://ictdesign.dev/intro/images/channel.svg)
+the loss budget beneath](https://www.ictdesign.dev/intro/images/channel.svg)
 
-*The channel from the [tutorial](https://ictdesign.dev/intro/tutorial01/), drawn by
+*The channel from the [tutorial](https://www.ictdesign.dev/intro/tutorial01/), drawn by
 `cabling.channels` with the `draw` module.*
 
 ```python
@@ -128,7 +128,7 @@ $ ictutils budget --preset 10gbase-lr --loss 2.71 --json
 $ ictutils grid dwdm --spacing 50
 ```
 
-See the [command-line reference](https://ictdesign.dev/reference/commands/).
+See the [command-line reference](https://www.ictdesign.dev/reference/commands/).
 
 ## Develop
 

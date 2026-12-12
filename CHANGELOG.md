@@ -13,6 +13,12 @@ between, including new data and functions that keep the API compatible.
 - Two lines of the roadmap that began with an issue number (`#132),`, `#289.`) rendered as
   headings; they're rewrapped, and `tests/test_markdown_lines.py` catches the next one.
 
+### Changed
+- The documentation's address is https://www.ictdesign.dev: the site's `site_url`, the README,
+  the package's Documentation link, the examples index and docstring links. The JSON Schemas'
+  `$id`s stay at `https://ictdesign.dev/...`: they're identifiers, the bare domain redirects
+  to `www`, and schema 1 stays schema 1.
+
 ### Added
 - Blog post titles stay in sentence case: the rule is in the contributing guide, and
   `tests/test_blog_titles.py` checks it.
@@ -20,7 +26,7 @@ between, including new data and functions that keep the API compatible.
 ## 0.5.0 (2026-12-12)
 
 The library is renamed `ictdesign`. Nothing else in the API changes, and every file saved by
-0.4 still reads ([post](https://ictdesign.dev/blog/2026/12/12/0-5-ictdesign/)).
+0.4 still reads ([post](https://www.ictdesign.dev/blog/2026/12/12/0-5-ictdesign/)).
 
 ### Changed
 - The library is renamed from `ictdesigntools` to `ictdesign`: `pip install ictdesign` and
