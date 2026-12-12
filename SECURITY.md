@@ -14,6 +14,8 @@ Report it privately through GitHub:
 [Report a vulnerability](https://github.com/eronlloyd/ictdesign/security/advisories/new)
 (the *Security* tab, then *Report a vulnerability*). Only the maintainer sees the report.
 
+If you can't use GitHub, email [info@ictdesign.dev](mailto:info@ictdesign.dev) instead.
+
 Include what you can of:
 
 - the version of ictdesign and of Python, and the optional extras installed;
