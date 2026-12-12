@@ -13,7 +13,8 @@ NetBox traces it.
 Ends name a connector from ``data/connectors.toml`` with its polish and, for MPO and MMC, its
 pins; breakouts carry their legs. ``spec`` gives the rows of a spec sheet and ``bom`` the lines
 of a bill of materials; ``assembly_drawing`` draws it with the same connector components the
-panels use. Generic assemblies come from ``data/assemblies.toml`` (``assemblies()``).
+panels use, and carries its line (``cabling.build``) and part number. Generic assemblies come
+from ``data/assemblies.toml`` (``assemblies()``).
 
 >>> cord = assembly("lc-lc-duplex-om4-2m")
 >>> cord.profile.slug, cord.polarity, [(l.a, l.b) for l in cord.lanes()]
@@ -32,6 +33,7 @@ from ..draw import (
     MUTED,
     Dim,
     Drawing,
+    Meta,
     Polyline,
     Rect,
     Style,
@@ -389,9 +391,12 @@ def assembly_drawing(asm: Assembly, detail: str = "detailed") -> Drawing:
     face_h = 46.0 if detailed else 0.0
     total_h = height + 34 + face_h + lane_rows * 5 + 10
     width = 2 * 22 + len_a + len_b + CABLE_MM + (LEG_MM if asm.legs else 0)
+    from .build import describe  # build reads assemblies from here
+    from .catalog import part_number
+
+    line = describe(asm)
     d = Drawing(view=(-4, -14, width + 8, total_h + 14), units="mm", stroke=0.35, font=3.0,
-                title=asm.name, desc=f"{p.slug}, type {asm.polarity}, {asm.length:g} "
-                f"{asm.length_unit}. Cable length not to scale"
+                title=asm.name, desc=f"{line} ({p.slug}). Cable length not to scale"
                 f"{'; plugs 1:1, bodies schematic' if detailed else ''}.",
                 styles=styles)  # fmt: skip
     d.add(Text(0, -8, truncate(asm.name, 4.0, width), 4.0, anchor="start", style="label"))
@@ -450,6 +455,7 @@ def assembly_drawing(asm: Assembly, detail: str = "detailed") -> Drawing:
     for y in ys_a if join_a > ea else ():
         bend = join_a - BEND_MM
         runs.append((((ea, y),) + tuple(s_curve((bend, y), (join_a, mid))), "cable"))
+    trunk = len(runs)  # the cable itself, which carries the assembly's line and part number
     runs.append((((join_a, mid), (join_b, mid)), "cable"))
     for y in ys_b if join_b < xb else ():
         if asm.legs:  # legs fan out from the furcation all the way to their plugs
@@ -457,9 +463,14 @@ def assembly_drawing(asm: Assembly, detail: str = "detailed") -> Drawing:
         else:
             bend = join_b + BEND_MM
             runs.append((tuple(s_curve((join_b, mid), (bend, y))) + ((xb, y),), leg))
+    meta = Meta(id=asm.slug or "assembly", kind="assembly",
+                data=(("line", line), ("part-number", part_number(asm))))  # fmt: skip
     for suffix in ("-edge", ""):
-        for pts, style in runs:
-            d.add(Polyline(pts, style=style + suffix))
+        for k, (pts, style) in enumerate(runs):
+            if suffix == "" and k == trunk:
+                d.add(Polyline(pts, style=style, title=line, meta=meta))
+            else:
+                d.add(Polyline(pts, style=style + suffix))
     if asm.legs:
         d.add(Rect(join_b - 7, mid - 2.6, 14, 5.2, rx=2.6, style="furcation", title="Furcation"))
         legs = f"Legs {asm.legs.leg_length_m:g} m"

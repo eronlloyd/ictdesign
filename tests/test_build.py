@@ -268,3 +268,73 @@ label = "PP-1"
     assert cat.assemblies[1].label == "PP-1"
     assert [p.row for p in cat.problems] == [2]
     assert "APC is for single-mode" in cat.problems[0].message
+
+
+def test_resolve_takes_a_slug_a_part_number_or_a_line():
+    from ictdesign.cabling.build import resolve
+
+    assert resolve("mpo12-trunk-om4-15m") == assembly("mpo12-trunk-om4-15m")
+    assert resolve("MPO8AM-8LCU-OS2-5M-A-L0.5").profile.slug == "breakout-1c8p-8c1p"
+    assert resolve("RJ45 -> RJ45, Cat6A, 3 m").part_number == "RJ45-RJ45-C6A-3M-A"
+    with pytest.raises(BuildError, match="No assembly “mpo12-trunk-om4-16m”") as e:
+        resolve("mpo12-trunk-om4-16m")
+    assert e.value.hint == "Did you mean mpo12-trunk-om4-15m?"
+    with pytest.raises(BuildError, match="APC is for single-mode"):
+        resolve("2LCA-2LCA-OM4-3M-B")
+
+
+def test_netbox_cables_keep_the_line_in_a_custom_field():
+    from ictdesign.cabling.build import NETBOX_FIELD, resolve
+    from ictdesign.cabling.connections import Cable, Termination
+
+    asm = parse("MPO-8/APC/pinned → 8 × LC/UPC, OS2, 5 m, type A, legs 0.5 m")
+    ends = (Termination("PP-A", "rear", "MPO 1"),), (Termination("PP-B", "front", "1"),)
+    data = Cable(*ends, asm).to_netbox()
+    assert NETBOX_FIELD == "ictdesign_assembly"
+    assert data["custom_fields"] == {NETBOX_FIELD: describe(asm)}
+    assert resolve(data["custom_fields"][NETBOX_FIELD]) == asm
+    assert "custom_fields" not in Cable(*ends, type="smf-os2").to_netbox()
+
+
+def test_trace_connections_name_an_assembly_by_line_or_part_number():
+    from ictdesign.cabling import trace
+
+    racks = [{"id": f"AD0{i}", "rack_type": "generic-cabinet-42u-600x1070",
+              "devices": [{"name": f"PP-{x}", "device_type": "fiber-enclosure-1u",
+                           "position": 42}]} for i, x in ((2, "A"), (3, "B"))]  # fmt: skip
+
+    def record(ref: str) -> trace.Trace:
+        return trace.Trace(
+            racks=[
+                trace.RackEntry(
+                    r["id"], r["rack_type"], tuple(trace.Placement(**p) for p in r["devices"])
+                )
+                for r in racks
+            ],
+            connections=[trace.Connection(("PP-A rear MPO 1",), ("PP-B rear MPO 1",), ref)],
+        )
+
+    by_slug = record("mpo12-trunk-om4-15m")
+    by_line = record(describe(assembly("mpo12-trunk-om4-15m")))
+    by_pn = record("MPO12PF-MPO12PF-OM4-15M-B")
+    for doc in (by_slug, by_line, by_pn):
+        assert doc.problems() == []
+        assert doc.schedule()[0]["polarity"] == "Type-B"
+        assert [str(h) for h in doc.path("PP-A front 1")][-1] == "AD03-42:12"
+    bad = record("MPO-12/APC/unpinned → MPO-12/PC/unpinned, OM4, 15 m").problems()
+    assert [p.rule for p in bad] == ["R-2"]
+    assert "End A: APC is for single-mode fiber" in bad[0].message
+    assert "Use PC or UPC" in bad[0].message
+    assert "No assembly “nope”" in record("nope").problems()[0].message
+
+
+def test_assembly_drawings_carry_the_line_and_part_number():
+    from ictdesign.cabling.assemblies import assembly_drawing
+    from ictdesign.draw import to_svg
+
+    asm = parse("MPO-8/APC/pinned → 8 × LC/UPC, OS2, 5 m, type A, legs 0.5 m")
+    d = assembly_drawing(asm)
+    assert d.desc.startswith(describe(asm) + " (breakout-1c8p-8c1p).")
+    svg = to_svg(d)
+    assert 'data-kind="assembly"' in svg
+    assert 'data-part-number="MPO8AM-8LCU-OS2-5M-A-L0.5"' in svg

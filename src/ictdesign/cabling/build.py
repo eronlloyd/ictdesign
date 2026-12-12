@@ -477,6 +477,41 @@ def describe(asm: Assembly) -> str:
     return ", ".join(out)
 
 
+NETBOX_FIELD = "ictdesign_assembly"  # the NetBox cable custom field that holds the line
+
+
+def resolve(ref: str) -> Assembly:
+    """An assembly from any of the ways a record names one: a generic assembly's slug
+    (``data/assemblies.toml``), a line, or a part number. A TRACE connection's ``assembly``
+    and the NetBox custom field ``NETBOX_FIELD`` both take these, so one string names the
+    same assembly in a record, in NetBox and in a catalog.
+
+    >>> refs = ("lc-lc-duplex-os2-3m", "2LCU-2LCU-OS2-3M-B",
+    ...         "2 × LC/UPC → 2 × LC/UPC, OS2, 3 m, type B")
+    >>> {part_number(resolve(r)) for r in refs}
+    {'2LCU-2LCU-OS2-3M-B'}
+    """
+    from .assemblies import assemblies
+    from .catalog import from_part_number
+
+    text = ref.strip()
+    if text in assemblies():
+        return assemblies()[text]
+    if any(a in text for a in ARROWS):
+        return parse(text)
+    try:
+        asm = from_part_number(text)
+    except ValueError:
+        raise BuildError(f"No assembly “{text}”: name a generic assembly by slug, a part "
+                         "number (2LCU-2LCU-OS2-3M-B) or a line "
+                         "(2 × LC/UPC → 2 × LC/UPC, OS2, 3 m).",
+                         hint=_suggest(text, list(assemblies()))) from None  # fmt: skip
+    found = check(asm)
+    if found:
+        raise BuildError(f"{text}: {found[0]}")
+    return asm
+
+
 # --- building element by element --------------------------------------------------------------
 
 
@@ -644,6 +679,6 @@ class Build:
 
 
 __all__ = [
-    "ARROWS", "OPTIONS", "TIMES", "Build", "BuildError", "Cable", "Fanout", "Plug",
-    "color_names", "describe", "diagnose", "media_name", "parse",
+    "ARROWS", "NETBOX_FIELD", "OPTIONS", "TIMES", "Build", "BuildError", "Cable", "Fanout",
+    "Plug", "color_names", "describe", "diagnose", "media_name", "parse", "resolve",
 ]  # fmt: skip

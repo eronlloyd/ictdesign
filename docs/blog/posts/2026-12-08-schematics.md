@@ -318,3 +318,5 @@ the sheets of #55.
   follows.
 - [Telecommunications bonding, modeled, sized and checked](2026-12-09-bonding.md): TIA-607
   bonding and backbone risers drawn from building models with these symbols.
+- [Cable assemblies in one line of text](2026-12-12-assembly-lines.md): cable assemblies built
+  element by element, the way a schematic is.

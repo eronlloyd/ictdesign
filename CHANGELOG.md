@@ -8,6 +8,13 @@ between, including new data and functions that keep the API compatible.
 ## Unreleased
 
 ### Added
+- An assembly's line goes wherever the assembly does (#315). A TRACE connection's
+  `assembly` takes a line or a part number as well as a generic slug, and `build.resolve`
+  reads any of the three. `Cable.to_netbox` keeps the line in the custom field
+  `ictdesign_assembly` (`build.NETBOX_FIELD`), since NetBox has no field for a plug's polish
+  or pins; create it as a text field on `dcim.cable` before loading. `assembly_drawing`
+  starts its description with the line and gives the cable a `Meta` with the line and part
+  number. A post, *Cable assemblies in one line of text*, introduces lines.
 - Cable assemblies from one line of text (#315). The new `cabling.build` reads
   `MPO-8/APC/pinned → 8 × LC/UPC, OS2, 5 m, type A, legs 0.5 m` into an `Assembly` with its
   part number (`parse`) and writes the canonical line back (`describe`), for duplex cords,
