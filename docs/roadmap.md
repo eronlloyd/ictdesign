@@ -28,7 +28,9 @@ minor version may change the API.
 | 0.5 | 2026-12-12 | [`ictdesign`](blog/posts/2026-12-12-0-5-ictdesign.md): the library renamed from `ictdesigntools`, with every file saved by 0.4 still readable; 0.4.1 before it made the API ready for agents |
 
 **OTDR traces** ([`optical.otdr`](reference/optical/otdr.md), #153), written clean-room
-from a cited field table. Five milestones are done:
+from a cited field table, and introduced in
+[*OTDR traces, read and checked against the design*](blog/posts/2026-12-12-otdr-traces.md).
+Five milestones are done:
 
 - Reading `.sor` files, versions 1 and 2, into plain values (#157)
 - Writing them back byte for byte, and synthetic traces with planted faults (#154, PR 246)
@@ -70,8 +72,9 @@ with the code (#131).
 piece like a schematic ([post](blog/posts/2026-12-12-assembly-lines.md)), with the line kept in
 TRACE records and a NetBox custom field, and breakouts can mix plugs on their legs. Channels,
 racks and hybrid fiber, copper and power cables are text too, with one shared reader
-([post](blog/posts/2026-12-12-network-items-in-text.md), #315). Next: cross-connects and
-splice plans in the same language, and hybrid cables in catalogs and spec sheets.
+([post](blog/posts/2026-12-12-network-items-in-text.md), #315), and a catalog sells hybrid
+cables with their own spec sheets ([guide](howto/catalog.md#sell-a-hybrid-cable)). Next:
+cross-connects and splice plans in the same language.
 
 **Building capacity plans.** One file of building numbers that every discipline works from,
 each with its owner, status and source: loads, flows, modules and checks by phase, views per
@@ -127,6 +130,8 @@ storage, management and a NetBox build to come (#190, #194).
 
 **Outside plant data.** More MicroDuct and bundle makers (#24).
 
+**Reference sheets.** ICT topics on one page, drawn from the models and data with their sources, the same every time, for the docs, social posts and print, as a test bed for drawing ICT data rigorously ([guide](howto/reference-sheets.md), #328). First: RJ45 pinouts. Next: a connector field guide, PoE classes, MPO polarity and optical cable constructions.
+
 **Documentation.** Tutorials on MPO trunks, testing and acceptance, outside plant splicing, WDM
 channels, and pathways and conduit (#98 to #102); topic guides for each area (#118); and
 versioned documentation (#119).
@@ -147,12 +152,13 @@ proposed for each package:
 
 | Package | Next post, proposed |
 | --- | --- |
-| `optical` | OTDR traces: read, synthesize, draw, analyze and accept a link, clean-room |
+| `optical` | Optical link design: fiber categories, budgets, dispersion and acceptance testing |
 | `network` | PON split plans, leaf-spine fabrics and a ROADM path |
 | `parts` | Connectors and plugs, drawn in detail |
 | `geometry` | Cable cross-sections with `geometry.packing` |
 | `copper` | Twisted pair and coax channels against their limits, tested and certified |
 | `power` | Power over Ethernet over the real cable: bundles, heating and NEC limits |
+| `refsheets` | Reference sheets: ICT topics on one page, drawn from the models, the same every time (#328) |
 | `cabling` | Polarity through a channel of MPO trunks and cassettes |
 | `pathways` | Sizing a duct bank and a microtrench, drawn |
 | `draw` | TRACE rack and interconnect sheets to a construction-document standard (#49) |

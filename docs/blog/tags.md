@@ -14,7 +14,7 @@ one, is on the [roadmap](../roadmap.md#blog-posts) and in
 
 | Package | Post proposed |
 | --- | --- |
-| `optical` | Optical link design: fiber categories, budgets, dispersion and acceptance testing |
 | `parts` | Connectors and plugs, drawn in detail |
 | `geometry` | Cable cross-sections with `geometry.packing` |
 | `power` | Power over Ethernet over the real cable: bundles, heating and NEC limits |
+| `refsheets` | Reference sheets: ICT topics on one page, drawn from the models, the same every time (#328) |

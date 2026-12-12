@@ -328,10 +328,15 @@ MM_TO_PT = 72 / 25.4
 
 
 def pdf_pages(drawings: list[Drawing], title: str = "",
-              theme: dict[str, Style] | None = None, layers: bool = True) -> bytes:  # fmt: skip
+              theme: dict[str, Style] | None = None, layers: bool = True, *,
+              invariant: bool = False, creator: str = "ictdesign", author: str = "",
+              subject: str = "", keywords: tuple[str, ...] = ()) -> bytes:  # fmt: skip
     """A PDF with each drawing on a page of its own size: a drawing in millimeters (or inches)
     whose ``view`` is the page prints at 1:1, as vector graphics. Layers of the same name on
-    several pages share one switch in the viewer."""
+    several pages share one switch in the viewer. ``invariant`` leaves out the creation date
+    and random file id, so the same drawings give the same bytes every time; ``creator`` is
+    the file's Creator, what made it, and ``author``, ``subject`` and ``keywords`` fill the
+    document information of those names (a notice and its license, for example)."""
     _reportlab()
     import io
 
@@ -341,9 +346,15 @@ def pdf_pages(drawings: list[Drawing], title: str = "",
     if not drawings:
         raise ValueError("A PDF needs at least one page.")
     buffer = io.BytesIO()
-    canvas = Canvas(buffer)
+    canvas = Canvas(buffer, invariant=1 if invariant else None)
     canvas.setTitle(title or drawings[0].title or "Drawings")
-    canvas.setCreator("ictdesign")
+    canvas.setCreator(creator)
+    if author:
+        canvas.setAuthor(author)
+    if subject:
+        canvas.setSubject(subject)
+    if keywords:
+        canvas.setKeywords(list(keywords))
     for d in drawings:
         k = MM_TO_PT if d.units == "mm" else 72.0
         w, h = d.view[2] * k, d.view[3] * k

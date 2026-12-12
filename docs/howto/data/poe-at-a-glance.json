@@ -1,0 +1,232 @@
+{
+  "sheet": "poe-at-a-glance",
+  "title": "PoE at a glance: PSE types and power classes",
+  "version": "0.5.0",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.0",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Tables 3 and 15 and section 8.3; current per pair set from Wikipedia, Power over Ethernet, standard implementation table; needs validation (#82)",
+    "Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Tables 3 and 15, section 2.4; current per pair set from Wikipedia, Power over Ethernet, standard implementation table; needs validation (#82)",
+    "Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Tables 2, 3 and 15, sections 2.4 and 8.2; current per pair set from Wikipedia, Power over Ethernet, standard implementation table; needs validation (#82)",
+    "Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Tables 2, 3 and 15, section 2.4; current per pair set from Wikipedia, Power over Ethernet, standard implementation table; needs validation (#82)",
+    "Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Table 14; needs validation (#82)",
+    "Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Table 14 (Type 1 PSEs allocate 15.4 W, worked out from their 44 V and 20 ohm); needs validation (#82)",
+    "Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Table 14 and section 2.5; needs validation (#82)"
+  ],
+  "verify": [
+    "IEEE 802.3 Clauses 33 and 145 (#82)"
+  ],
+  "tables": [
+    {
+      "name": "classes",
+      "title": "PoE power classes",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Class",
+          "unit": ""
+        },
+        {
+          "name": "pse_w",
+          "label": "Allocated at the PSE",
+          "unit": "W"
+        },
+        {
+          "name": "pd_w",
+          "label": "Available at the device",
+          "unit": "W"
+        },
+        {
+          "name": "four_pair",
+          "label": "Needs four pairs",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "class-1",
+          "path": "poe-at-a-glance/class-1",
+          "name": "Class 1",
+          "pse_w": 4.0,
+          "pd_w": 3.84,
+          "four_pair": false,
+          "source": "Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Table 14; needs validation (#82)"
+        },
+        {
+          "id": "class-2",
+          "path": "poe-at-a-glance/class-2",
+          "name": "Class 2",
+          "pse_w": 6.7,
+          "pd_w": 6.49,
+          "four_pair": false,
+          "source": "Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Table 14; needs validation (#82)"
+        },
+        {
+          "id": "class-3",
+          "path": "poe-at-a-glance/class-3",
+          "name": "Class 3",
+          "pse_w": 14.0,
+          "pd_w": 13.0,
+          "four_pair": false,
+          "source": "Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Table 14 (Type 1 PSEs allocate 15.4 W, worked out from their 44 V and 20 ohm); needs validation (#82)"
+        },
+        {
+          "id": "class-4",
+          "path": "poe-at-a-glance/class-4",
+          "name": "Class 4",
+          "pse_w": 30.0,
+          "pd_w": 25.5,
+          "four_pair": false,
+          "source": "Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Table 14; needs validation (#82)"
+        },
+        {
+          "id": "class-5",
+          "path": "poe-at-a-glance/class-5",
+          "name": "Class 5",
+          "pse_w": 45.0,
+          "pd_w": 40.0,
+          "four_pair": true,
+          "source": "Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Table 14 and section 2.5; needs validation (#82)"
+        },
+        {
+          "id": "class-6",
+          "path": "poe-at-a-glance/class-6",
+          "name": "Class 6",
+          "pse_w": 60.0,
+          "pd_w": 51.0,
+          "four_pair": true,
+          "source": "Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Table 14 and section 2.5; needs validation (#82)"
+        },
+        {
+          "id": "class-7",
+          "path": "poe-at-a-glance/class-7",
+          "name": "Class 7",
+          "pse_w": 75.0,
+          "pd_w": 62.0,
+          "four_pair": true,
+          "source": "Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Table 14 and section 2.5; needs validation (#82)"
+        },
+        {
+          "id": "class-8",
+          "path": "poe-at-a-glance/class-8",
+          "name": "Class 8",
+          "pse_w": 90.0,
+          "pd_w": 71.3,
+          "four_pair": true,
+          "source": "Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Table 14 and section 2.5; needs validation (#82)"
+        }
+      ]
+    },
+    {
+      "name": "types",
+      "title": "PSE types",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Type",
+          "unit": ""
+        },
+        {
+          "name": "standard",
+          "label": "Standard",
+          "unit": ""
+        },
+        {
+          "name": "min_v",
+          "label": "Lowest voltage",
+          "unit": "V"
+        },
+        {
+          "name": "max_v",
+          "label": "Highest voltage",
+          "unit": "V"
+        },
+        {
+          "name": "pairs",
+          "label": "Pairs powered",
+          "unit": ""
+        },
+        {
+          "name": "max_class",
+          "label": "Highest class",
+          "unit": ""
+        },
+        {
+          "name": "port_max_w",
+          "label": "Most allocated at a port",
+          "unit": "W"
+        },
+        {
+          "name": "max_current_a",
+          "label": "Current per pair set",
+          "unit": "A"
+        },
+        {
+          "name": "channel_ohm",
+          "label": "Worst-case pair set loop resistance",
+          "unit": "Ω"
+        }
+      ],
+      "items": [
+        {
+          "id": "type-1",
+          "path": "poe-at-a-glance/type-1",
+          "name": "Type 1",
+          "standard": "IEEE 802.3af (Clause 33)",
+          "min_v": 44,
+          "max_v": 57,
+          "pairs": 2,
+          "max_class": 3,
+          "port_max_w": 15.4,
+          "max_current_a": 0.35,
+          "channel_ohm": 20,
+          "source": "Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Tables 3 and 15 and section 8.3; current per pair set from Wikipedia, Power over Ethernet, standard implementation table; needs validation (#82)"
+        },
+        {
+          "id": "type-2",
+          "path": "poe-at-a-glance/type-2",
+          "name": "Type 2",
+          "standard": "IEEE 802.3at (Clause 33)",
+          "min_v": 50,
+          "max_v": 57,
+          "pairs": 2,
+          "max_class": 4,
+          "port_max_w": 30.0,
+          "max_current_a": 0.6,
+          "channel_ohm": 12.5,
+          "source": "Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Tables 3 and 15, section 2.4; current per pair set from Wikipedia, Power over Ethernet, standard implementation table; needs validation (#82)"
+        },
+        {
+          "id": "type-3",
+          "path": "poe-at-a-glance/type-3",
+          "name": "Type 3",
+          "standard": "IEEE 802.3bt (Clause 145)",
+          "min_v": 50,
+          "max_v": 57,
+          "pairs": 4,
+          "max_class": 6,
+          "port_max_w": 60.0,
+          "max_current_a": 0.6,
+          "channel_ohm": 12.5,
+          "source": "Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Tables 2, 3 and 15, sections 2.4 and 8.2; current per pair set from Wikipedia, Power over Ethernet, standard implementation table; needs validation (#82)"
+        },
+        {
+          "id": "type-4",
+          "path": "poe-at-a-glance/type-4",
+          "name": "Type 4",
+          "standard": "IEEE 802.3bt (Clause 145)",
+          "min_v": 52,
+          "max_v": 57,
+          "pairs": 4,
+          "max_class": 8,
+          "port_max_w": 90.0,
+          "max_current_a": 0.96,
+          "channel_ohm": 12.5,
+          "source": "Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Tables 2, 3 and 15, section 2.4; current per pair set from Wikipedia, Power over Ethernet, standard implementation table; needs validation (#82)"
+        }
+      ]
+    }
+  ]
+}

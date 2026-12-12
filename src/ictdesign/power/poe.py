@@ -71,11 +71,12 @@ import math
 from dataclasses import dataclass
 from functools import cache
 
-from ..copper.poe import PoEError, Port, PseType, Switch, pse_type
+from ..copper.poe import PoEError, Port, PseType, Switch, power_class, pse_type
 from ..data import rows
 from .conductors import ConductorError, conductor, resistance_ohm
 
-__all__ = ["conductor_resistance_ohm", "pse_power_w", "PortResult", "port", "BudgetResult",
+__all__ = ["conductor_resistance_ohm", "pse_power_w", "allocated_w", "PortResult", "port",
+           "BudgetResult",
            "budget", "Installation", "installation", "BundleResult", "nec_ampacity_a",
            "nec_applies", "bundle", "max_bundle", "derated_horizontal_m"]  # fmt: skip
 
@@ -131,6 +132,22 @@ class PortResult:
         return not self.problems
 
 
+def allocated_w(pd_class: int, pse: str | int | PseType = "Type 4") -> float:
+    """The power a ``pse`` type allocates at its port for a device of ``pd_class``: the
+    class's PSE power, except at a Type 1 PSE, which allocates what reaches the device over
+    its own worst-case channel from its lowest voltage, with the device's power held to Type 1
+    power (Class 0's 12.95 W; 802.3bt's Class 3 is 13 W).
+
+    >>> allocated_w(4), round(allocated_w(3, "Type 1"), 1), allocated_w(3, "Type 3")
+    (30.0, 15.4, 14.0)
+    """
+    t = pse if isinstance(pse, PseType) else pse_type(pse)
+    c = power_class(pd_class)
+    if t.slug != "type1":
+        return c.pse_w
+    return pse_power_w(min(c.pd_w, power_class(0).pd_w), t.min_v, t.channel_ohm)
+
+
 def port(p: Port, pse: str | int = "Type 4") -> PortResult:
     """Work out one port: the pairs it uses, its channel resistance, what the PSE sends and
     reserves, the current per pair set, and the voltage and loss along the cable. A failure
@@ -160,7 +177,7 @@ def port(p: Port, pse: str | int = "Type 4") -> PortResult:
             f"The cable's pair set loop is {r * sets:.2f} ohm; a {t.name} PSE is designed for "
             f"{t.channel_ohm:g} ohm."
         )
-    allocated = c.pse_w if t.slug != "type1" else pse_power_w(c.pd_w, t.min_v, t.channel_ohm)
+    allocated = allocated_w(c.number, t)
     try:
         sent = pse_power_w(p.pd_w, t.min_v, r)
     except PoEError as e:

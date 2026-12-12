@@ -1,0 +1,10 @@
+id,name,fiber_type,color,hex,source
+jacket-smf,SMF,smf,Yellow,#f2c500,"TIA-598-D Table 3, via The Fiber Optic Association, Fiber Optic Color Codes (thefoa.org/tech/ColCodes.htm)"
+jacket-smf-os1,SMF OS1,smf-os1,Yellow,#f2c500,"TIA-598-D Table 3, via The Fiber Optic Association, Fiber Optic Color Codes (thefoa.org/tech/ColCodes.htm)"
+jacket-smf-os2,SMF OS2,smf-os2,Yellow,#f2c500,"TIA-598-D Table 3, via The Fiber Optic Association, Fiber Optic Color Codes (thefoa.org/tech/ColCodes.htm)"
+jacket-mmf,MMF,mmf,Orange,#f28c28,"TIA-598-D Table 3, via The Fiber Optic Association, Fiber Optic Color Codes (thefoa.org/tech/ColCodes.htm)"
+jacket-mmf-om1,MMF OM1,mmf-om1,Orange,#f28c28,"TIA-598-D Table 3, via The Fiber Optic Association, Fiber Optic Color Codes (thefoa.org/tech/ColCodes.htm)"
+jacket-mmf-om2,MMF OM2,mmf-om2,Orange,#f28c28,"TIA-598-D Table 3, via The Fiber Optic Association, Fiber Optic Color Codes (thefoa.org/tech/ColCodes.htm)"
+jacket-mmf-om3,MMF OM3,mmf-om3,Aqua,#00b5ad,"TIA-598-D Table 3, via The Fiber Optic Association, Fiber Optic Color Codes (thefoa.org/tech/ColCodes.htm)"
+jacket-mmf-om4,MMF OM4,mmf-om4,Aqua,#00b5ad,"TIA-598-D Table 3, via The Fiber Optic Association, Fiber Optic Color Codes (thefoa.org/tech/ColCodes.htm)"
+jacket-mmf-om5,MMF OM5,mmf-om5,Lime green,#8dc63f,"TIA-598-D Table 3, via The Fiber Optic Association, Fiber Optic Color Codes (thefoa.org/tech/ColCodes.htm)"

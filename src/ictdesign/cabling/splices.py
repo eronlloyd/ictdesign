@@ -57,6 +57,11 @@ def _stripes() -> dict[int, tuple[str, str]]:
     return {r["group"]: (r["color"], r.get("except_black", "")) for r in found}
 
 
+def color_sources() -> tuple[str, ...]:
+    """The sources of the twelve colors' rows, each once."""
+    return tuple(dict.fromkeys(r["source"] for r in rows("fiber_colors", "color")))
+
+
 def color_of(position: int) -> tuple[str, str]:
     """(color, stripe) for a position in the sequence, from 1: 14 is ("Orange", "Black")."""
     if position < 1:
@@ -526,6 +531,6 @@ def _order(s: Splice) -> tuple[int, int]:
 __all__ = [
     "PAGES", "SCHEDULE_HEADER", "SPLICE_KINDS", "FiberCable", "Splice", "SpliceKind", "SplicePlan",
     "Splitter", "Strand",
-    "bedsheet", "check", "color_of", "colors", "jacket", "schedule", "schedule_csv",
-    "splice_diagram", "strand",
+    "bedsheet", "check", "color_of", "color_sources", "colors", "jacket", "schedule",
+    "schedule_csv", "splice_diagram", "strand",
 ]  # fmt: skip

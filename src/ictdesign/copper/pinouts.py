@@ -96,6 +96,21 @@ def pinout(scheme: str = "T568B", signal: str = "", poe: str = "") -> tuple[Pin,
     return tuple(out)
 
 
+def sources(wiring: tuple[str, ...] = ("T568A", "T568B"), signal: tuple[str, ...] = (),
+            poe: tuple[str, ...] = ()) -> tuple[str, ...]:  # fmt: skip
+    """The ``source`` of each data row behind a pinout of ``wiring``, ``signal`` and ``poe``
+    (the pair colors always), each once, in the order first used.
+
+    >>> sources(("T568B",))[0]
+    'ANSI/TIA-568: pairs 1 to 4 are blue, orange, green and brown (Wikipedia, ANSI/TIA-568)'
+    """
+    rows_used = [*_table("pair").values()]
+    rows_used += [_find("scheme", s, "wiring scheme") for s in wiring]
+    rows_used += [_find("signal", s, "signal") for s in signal]
+    rows_used += [_find("poe", p, "PoE alternative") for p in poe]
+    return tuple(dict.fromkeys(r["source"] for r in rows_used))
+
+
 def crossover(a: str, b: str) -> tuple[int, ...]:
     """The far-end pin each near-end pin 1 to 8 reaches through a cord wired ``a`` at the near
     end and ``b`` at the far end, as a tester's wire map shows it."""
@@ -130,11 +145,13 @@ def _wire(x: float, y: float, w: float, h: float, pin: Pin) -> list:
     return out
 
 
-def pinout_drawing(wiring: tuple[str, ...] = ("T568A", "T568B"), signal: str = "1000base-t",
-                   poe: str = "", title: str = ""):  # fmt: skip
+def pinout_drawing(wiring: tuple[str, ...] = ("T568A", "T568B"),
+                   signal: str | tuple[str, ...] = "1000base-t", poe: str | tuple[str, ...] = "",
+                   title: str = ""):  # fmt: skip
     """Each scheme's plug face, enlarged, with its wires in pin order below it, and a table of
-    every pin: its wire and pair in each scheme, its ``signal`` and its ``poe`` polarity."""
-    from ..draw import Drawing, Rect, Style, Text, Use, scale, translate
+    every pin: its wire and pair in each scheme, what it carries for each ``signal`` and its
+    polarity for each ``poe`` alternative (one name, or several for a column each)."""
+    from ..draw import Drawing, Rect, Style, Text, Use, scale, text_width, translate
     from ..parts.plugs import PART_STYLES, plug, plug_face
 
     if not wiring:
@@ -153,7 +170,11 @@ def pinout_drawing(wiring: tuple[str, ...] = ("T568A", "T568B"), signal: str = "
     d = Drawing(units="mm", stroke=0.2, font=2.6, styles=styles, title=title or "RJ45 pinouts",
                 desc=f"Plugs ×{FACE_SCALE:g}, contacts up, tab down, cable towards the "
                 "viewer: pin 1 on the left.")  # fmt: skip
-    pins_by = {s: pinout(s, signal, poe) for s in wiring}
+    signals = (signal,) if isinstance(signal, str) else tuple(signal)
+    signals = tuple(x for x in signals if x)
+    poes = (poe,) if isinstance(poe, str) else tuple(poe)
+    poes = tuple(x for x in poes if x)
+    pins_by = {s: pinout(s) for s in wiring}
     y_face = face_h / 2 + 8
     for i, s in enumerate(wiring):
         cx = col / 2 + i * col
@@ -166,19 +187,23 @@ def pinout_drawing(wiring: tuple[str, ...] = ("T568A", "T568B"), signal: str = "
             d.add(*_wire(x - WIRE_W_MM / 2, top, WIRE_W_MM, WIRE_H_MM, pin))
             d.add(Text(x, top + WIRE_H_MM + 4, str(pin.pin), 2.4, style="quiet"))
         d.add(Text(cx, top + WIRE_H_MM + 9, "tab down, cable towards you", 2.2, style="quiet"))
-    # The table: pin, then each scheme's wire and pair, then signal and PoE.
+    # The table: pin, then each scheme's wire and pair, then each signal and PoE alternative.
     y = y_face + face_h / 2 + WIRE_H_MM + 24
-    first = pins_by[wiring[0]]
     cols = ["Pin"] + [_find("scheme", s, "wiring scheme")["name"] for s in wiring]
-    if signal:
-        cols.append(_find("signal", signal, "signal")["name"])
-    if poe:
-        cols.append(f"PoE, {_find('poe', poe, 'PoE alternative')['name']}")
+    extra: list[list[str]] = []
+    for sig in signals:
+        cols.append(_find("signal", sig, "signal")["name"])
+        extra.append([p.signal or "–" for p in pinout(wiring[0], signal=sig)])
+    for alt in poes:
+        cols.append(f"PoE, {_find('poe', alt, 'PoE alternative')['name']}")
+        extra.append([(p.dc and f"DC {p.dc}") or "–" for p in pinout(wiring[0], poe=alt)])
     xs = [0.0] + [12.0 + 40.0 * k for k in range(len(wiring))]
-    xs += [xs[-1] + 40.0 * (n + 1) for n in range(len(cols) - len(xs))]
+    for c in cols[len(xs) - 1 : -1]:
+        xs.append(xs[-1] + max(40.0, text_width(c, 2.8) + 5.0))
+    end = xs[-1] + max(40.0, text_width(cols[-1], 2.8) + 2.0)
     for x, c in zip(xs, cols, strict=True):
         d.add(Text(x, y, c, 2.8, anchor="start", style="head"))
-    d.add(Rect(0, y + 1.5, xs[-1] + 40, 0.3, style="rule"))
+    d.add(Rect(0, y + 1.5, end, 0.3, style="rule"))
     for k in range(PINS):
         y += ROW_MM
         d.add(Text(0, y, str(k + 1), 2.6, anchor="start", style="quiet"))
@@ -188,14 +213,9 @@ def pinout_drawing(wiring: tuple[str, ...] = ("T568A", "T568B"), signal: str = "
             d.add(*_wire(x, y - 2.6, 8.0, 3.0, pin))
             d.add(Text(x + 10, y, f"{pin.label}, pair {pin.pair}", 2.6, anchor="start",
                        style="quiet"))  # fmt: skip
-        c = 1 + len(wiring)
-        if signal:
-            d.add(Text(xs[c], y, first[k].signal or "–", 2.6, anchor="start", style="quiet"))
-            c += 1
-        if poe:
-            d.add(Text(xs[c], y, (first[k].dc and f"DC {first[k].dc}") or "–", 2.6,
-                       anchor="start", style="quiet"))  # fmt: skip
-    if poe:
+        for c, values in enumerate(extra, 1 + len(wiring)):
+            d.add(Text(xs[c], y, values[k], 2.6, anchor="start", style="quiet"))
+    if poes:
         y += ROW_MM
         d.add(Text(0, y, "PoE polarity from a source at the switch (MDI-X); an MDI source "
                    "swaps Alternative A's.", 2.3, anchor="start", style="quiet"))  # fmt: skip

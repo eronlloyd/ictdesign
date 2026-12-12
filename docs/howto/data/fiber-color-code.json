@@ -1,0 +1,693 @@
+{
+  "sheet": "fiber-color-code",
+  "title": "Fiber color code: 12 colors, tracer stripes and finding a fiber",
+  "version": "0.5.0",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.0",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes",
+    "TIA-598-D Table 3, via The Fiber Optic Association, Fiber Optic Color Codes (thefoa.org/tech/ColCodes.htm)"
+  ],
+  "verify": [
+    "TIA-598-D (#81)"
+  ],
+  "tables": [
+    {
+      "name": "positions",
+      "title": "Fiber and tube colors",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Position",
+          "unit": ""
+        },
+        {
+          "name": "position",
+          "label": "Number",
+          "unit": ""
+        },
+        {
+          "name": "color",
+          "label": "Color",
+          "unit": ""
+        },
+        {
+          "name": "stripe",
+          "label": "Tracer stripe",
+          "unit": ""
+        },
+        {
+          "name": "abbr",
+          "label": "Abbreviation",
+          "unit": ""
+        },
+        {
+          "name": "hex",
+          "label": "Color shown (not part of the standard)",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "position-1",
+          "path": "fiber-color-code/position-1",
+          "name": "Position 1",
+          "position": 1,
+          "color": "Blue",
+          "stripe": null,
+          "abbr": "BL",
+          "hex": "#0072ce",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-2",
+          "path": "fiber-color-code/position-2",
+          "name": "Position 2",
+          "position": 2,
+          "color": "Orange",
+          "stripe": null,
+          "abbr": "OR",
+          "hex": "#ff8200",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-3",
+          "path": "fiber-color-code/position-3",
+          "name": "Position 3",
+          "position": 3,
+          "color": "Green",
+          "stripe": null,
+          "abbr": "GR",
+          "hex": "#00a651",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-4",
+          "path": "fiber-color-code/position-4",
+          "name": "Position 4",
+          "position": 4,
+          "color": "Brown",
+          "stripe": null,
+          "abbr": "BR",
+          "hex": "#8b5a2b",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-5",
+          "path": "fiber-color-code/position-5",
+          "name": "Position 5",
+          "position": 5,
+          "color": "Slate",
+          "stripe": null,
+          "abbr": "SL",
+          "hex": "#708090",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-6",
+          "path": "fiber-color-code/position-6",
+          "name": "Position 6",
+          "position": 6,
+          "color": "White",
+          "stripe": null,
+          "abbr": "WH",
+          "hex": "#ffffff",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-7",
+          "path": "fiber-color-code/position-7",
+          "name": "Position 7",
+          "position": 7,
+          "color": "Red",
+          "stripe": null,
+          "abbr": "RD",
+          "hex": "#e4002b",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-8",
+          "path": "fiber-color-code/position-8",
+          "name": "Position 8",
+          "position": 8,
+          "color": "Black",
+          "stripe": null,
+          "abbr": "BK",
+          "hex": "#1a1a1a",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-9",
+          "path": "fiber-color-code/position-9",
+          "name": "Position 9",
+          "position": 9,
+          "color": "Yellow",
+          "stripe": null,
+          "abbr": "YL",
+          "hex": "#ffd100",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-10",
+          "path": "fiber-color-code/position-10",
+          "name": "Position 10",
+          "position": 10,
+          "color": "Violet",
+          "stripe": null,
+          "abbr": "VI",
+          "hex": "#7f3f98",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-11",
+          "path": "fiber-color-code/position-11",
+          "name": "Position 11",
+          "position": 11,
+          "color": "Rose",
+          "stripe": null,
+          "abbr": "RS",
+          "hex": "#f4a6c8",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-12",
+          "path": "fiber-color-code/position-12",
+          "name": "Position 12",
+          "position": 12,
+          "color": "Aqua",
+          "stripe": null,
+          "abbr": "AQ",
+          "hex": "#00b5ad",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-13",
+          "path": "fiber-color-code/position-13",
+          "name": "Position 13",
+          "position": 13,
+          "color": "Blue",
+          "stripe": "Black",
+          "abbr": "BL",
+          "hex": "#0072ce",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes; stripe: TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-14",
+          "path": "fiber-color-code/position-14",
+          "name": "Position 14",
+          "position": 14,
+          "color": "Orange",
+          "stripe": "Black",
+          "abbr": "OR",
+          "hex": "#ff8200",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes; stripe: TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-15",
+          "path": "fiber-color-code/position-15",
+          "name": "Position 15",
+          "position": 15,
+          "color": "Green",
+          "stripe": "Black",
+          "abbr": "GR",
+          "hex": "#00a651",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes; stripe: TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-16",
+          "path": "fiber-color-code/position-16",
+          "name": "Position 16",
+          "position": 16,
+          "color": "Brown",
+          "stripe": "Black",
+          "abbr": "BR",
+          "hex": "#8b5a2b",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes; stripe: TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-17",
+          "path": "fiber-color-code/position-17",
+          "name": "Position 17",
+          "position": 17,
+          "color": "Slate",
+          "stripe": "Black",
+          "abbr": "SL",
+          "hex": "#708090",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes; stripe: TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-18",
+          "path": "fiber-color-code/position-18",
+          "name": "Position 18",
+          "position": 18,
+          "color": "White",
+          "stripe": "Black",
+          "abbr": "WH",
+          "hex": "#ffffff",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes; stripe: TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-19",
+          "path": "fiber-color-code/position-19",
+          "name": "Position 19",
+          "position": 19,
+          "color": "Red",
+          "stripe": "Black",
+          "abbr": "RD",
+          "hex": "#e4002b",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes; stripe: TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-20",
+          "path": "fiber-color-code/position-20",
+          "name": "Position 20",
+          "position": 20,
+          "color": "Black",
+          "stripe": "Yellow",
+          "abbr": "BK",
+          "hex": "#1a1a1a",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes; stripe: TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-21",
+          "path": "fiber-color-code/position-21",
+          "name": "Position 21",
+          "position": 21,
+          "color": "Yellow",
+          "stripe": "Black",
+          "abbr": "YL",
+          "hex": "#ffd100",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes; stripe: TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-22",
+          "path": "fiber-color-code/position-22",
+          "name": "Position 22",
+          "position": 22,
+          "color": "Violet",
+          "stripe": "Black",
+          "abbr": "VI",
+          "hex": "#7f3f98",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes; stripe: TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-23",
+          "path": "fiber-color-code/position-23",
+          "name": "Position 23",
+          "position": 23,
+          "color": "Rose",
+          "stripe": "Black",
+          "abbr": "RS",
+          "hex": "#f4a6c8",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes; stripe: TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-24",
+          "path": "fiber-color-code/position-24",
+          "name": "Position 24",
+          "position": 24,
+          "color": "Aqua",
+          "stripe": "Black",
+          "abbr": "AQ",
+          "hex": "#00b5ad",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes; stripe: TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-25",
+          "path": "fiber-color-code/position-25",
+          "name": "Position 25",
+          "position": 25,
+          "color": "Blue",
+          "stripe": "Orange",
+          "abbr": "BL",
+          "hex": "#0072ce",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes; stripe: TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-26",
+          "path": "fiber-color-code/position-26",
+          "name": "Position 26",
+          "position": 26,
+          "color": "Orange",
+          "stripe": "Orange",
+          "abbr": "OR",
+          "hex": "#ff8200",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes; stripe: TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-27",
+          "path": "fiber-color-code/position-27",
+          "name": "Position 27",
+          "position": 27,
+          "color": "Green",
+          "stripe": "Orange",
+          "abbr": "GR",
+          "hex": "#00a651",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes; stripe: TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-28",
+          "path": "fiber-color-code/position-28",
+          "name": "Position 28",
+          "position": 28,
+          "color": "Brown",
+          "stripe": "Orange",
+          "abbr": "BR",
+          "hex": "#8b5a2b",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes; stripe: TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-29",
+          "path": "fiber-color-code/position-29",
+          "name": "Position 29",
+          "position": 29,
+          "color": "Slate",
+          "stripe": "Orange",
+          "abbr": "SL",
+          "hex": "#708090",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes; stripe: TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-30",
+          "path": "fiber-color-code/position-30",
+          "name": "Position 30",
+          "position": 30,
+          "color": "White",
+          "stripe": "Orange",
+          "abbr": "WH",
+          "hex": "#ffffff",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes; stripe: TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-31",
+          "path": "fiber-color-code/position-31",
+          "name": "Position 31",
+          "position": 31,
+          "color": "Red",
+          "stripe": "Orange",
+          "abbr": "RD",
+          "hex": "#e4002b",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes; stripe: TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-32",
+          "path": "fiber-color-code/position-32",
+          "name": "Position 32",
+          "position": 32,
+          "color": "Black",
+          "stripe": "Orange",
+          "abbr": "BK",
+          "hex": "#1a1a1a",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes; stripe: TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-33",
+          "path": "fiber-color-code/position-33",
+          "name": "Position 33",
+          "position": 33,
+          "color": "Yellow",
+          "stripe": "Orange",
+          "abbr": "YL",
+          "hex": "#ffd100",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes; stripe: TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-34",
+          "path": "fiber-color-code/position-34",
+          "name": "Position 34",
+          "position": 34,
+          "color": "Violet",
+          "stripe": "Orange",
+          "abbr": "VI",
+          "hex": "#7f3f98",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes; stripe: TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-35",
+          "path": "fiber-color-code/position-35",
+          "name": "Position 35",
+          "position": 35,
+          "color": "Rose",
+          "stripe": "Orange",
+          "abbr": "RS",
+          "hex": "#f4a6c8",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes; stripe: TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-36",
+          "path": "fiber-color-code/position-36",
+          "name": "Position 36",
+          "position": 36,
+          "color": "Aqua",
+          "stripe": "Orange",
+          "abbr": "AQ",
+          "hex": "#00b5ad",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes; stripe: TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-37",
+          "path": "fiber-color-code/position-37",
+          "name": "Position 37",
+          "position": 37,
+          "color": "Blue",
+          "stripe": "Green",
+          "abbr": "BL",
+          "hex": "#0072ce",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes; stripe: TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-38",
+          "path": "fiber-color-code/position-38",
+          "name": "Position 38",
+          "position": 38,
+          "color": "Orange",
+          "stripe": "Green",
+          "abbr": "OR",
+          "hex": "#ff8200",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes; stripe: TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-39",
+          "path": "fiber-color-code/position-39",
+          "name": "Position 39",
+          "position": 39,
+          "color": "Green",
+          "stripe": "Green",
+          "abbr": "GR",
+          "hex": "#00a651",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes; stripe: TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-40",
+          "path": "fiber-color-code/position-40",
+          "name": "Position 40",
+          "position": 40,
+          "color": "Brown",
+          "stripe": "Green",
+          "abbr": "BR",
+          "hex": "#8b5a2b",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes; stripe: TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-41",
+          "path": "fiber-color-code/position-41",
+          "name": "Position 41",
+          "position": 41,
+          "color": "Slate",
+          "stripe": "Green",
+          "abbr": "SL",
+          "hex": "#708090",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes; stripe: TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-42",
+          "path": "fiber-color-code/position-42",
+          "name": "Position 42",
+          "position": 42,
+          "color": "White",
+          "stripe": "Green",
+          "abbr": "WH",
+          "hex": "#ffffff",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes; stripe: TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-43",
+          "path": "fiber-color-code/position-43",
+          "name": "Position 43",
+          "position": 43,
+          "color": "Red",
+          "stripe": "Green",
+          "abbr": "RD",
+          "hex": "#e4002b",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes; stripe: TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-44",
+          "path": "fiber-color-code/position-44",
+          "name": "Position 44",
+          "position": 44,
+          "color": "Black",
+          "stripe": "Green",
+          "abbr": "BK",
+          "hex": "#1a1a1a",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes; stripe: TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-45",
+          "path": "fiber-color-code/position-45",
+          "name": "Position 45",
+          "position": 45,
+          "color": "Yellow",
+          "stripe": "Green",
+          "abbr": "YL",
+          "hex": "#ffd100",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes; stripe: TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-46",
+          "path": "fiber-color-code/position-46",
+          "name": "Position 46",
+          "position": 46,
+          "color": "Violet",
+          "stripe": "Green",
+          "abbr": "VI",
+          "hex": "#7f3f98",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes; stripe: TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-47",
+          "path": "fiber-color-code/position-47",
+          "name": "Position 47",
+          "position": 47,
+          "color": "Rose",
+          "stripe": "Green",
+          "abbr": "RS",
+          "hex": "#f4a6c8",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes; stripe: TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        },
+        {
+          "id": "position-48",
+          "path": "fiber-color-code/position-48",
+          "name": "Position 48",
+          "position": 48,
+          "color": "Aqua",
+          "stripe": "Green",
+          "abbr": "AQ",
+          "hex": "#00b5ad",
+          "source": "TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes; stripe: TIA-598-D, via The Fiber Optic Association, Fiber Optic Color Codes"
+        }
+      ]
+    },
+    {
+      "name": "jackets",
+      "title": "Premises jacket colors",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Fiber type",
+          "unit": ""
+        },
+        {
+          "name": "fiber_type",
+          "label": "NetBox cable type",
+          "unit": ""
+        },
+        {
+          "name": "color",
+          "label": "Jacket color",
+          "unit": ""
+        },
+        {
+          "name": "hex",
+          "label": "Color shown (not part of the standard)",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "jacket-smf",
+          "path": "fiber-color-code/jacket-smf",
+          "name": "SMF",
+          "fiber_type": "smf",
+          "color": "Yellow",
+          "hex": "#f2c500",
+          "source": "TIA-598-D Table 3, via The Fiber Optic Association, Fiber Optic Color Codes (thefoa.org/tech/ColCodes.htm)"
+        },
+        {
+          "id": "jacket-smf-os1",
+          "path": "fiber-color-code/jacket-smf-os1",
+          "name": "SMF OS1",
+          "fiber_type": "smf-os1",
+          "color": "Yellow",
+          "hex": "#f2c500",
+          "source": "TIA-598-D Table 3, via The Fiber Optic Association, Fiber Optic Color Codes (thefoa.org/tech/ColCodes.htm)"
+        },
+        {
+          "id": "jacket-smf-os2",
+          "path": "fiber-color-code/jacket-smf-os2",
+          "name": "SMF OS2",
+          "fiber_type": "smf-os2",
+          "color": "Yellow",
+          "hex": "#f2c500",
+          "source": "TIA-598-D Table 3, via The Fiber Optic Association, Fiber Optic Color Codes (thefoa.org/tech/ColCodes.htm)"
+        },
+        {
+          "id": "jacket-mmf",
+          "path": "fiber-color-code/jacket-mmf",
+          "name": "MMF",
+          "fiber_type": "mmf",
+          "color": "Orange",
+          "hex": "#f28c28",
+          "source": "TIA-598-D Table 3, via The Fiber Optic Association, Fiber Optic Color Codes (thefoa.org/tech/ColCodes.htm)"
+        },
+        {
+          "id": "jacket-mmf-om1",
+          "path": "fiber-color-code/jacket-mmf-om1",
+          "name": "MMF OM1",
+          "fiber_type": "mmf-om1",
+          "color": "Orange",
+          "hex": "#f28c28",
+          "source": "TIA-598-D Table 3, via The Fiber Optic Association, Fiber Optic Color Codes (thefoa.org/tech/ColCodes.htm)"
+        },
+        {
+          "id": "jacket-mmf-om2",
+          "path": "fiber-color-code/jacket-mmf-om2",
+          "name": "MMF OM2",
+          "fiber_type": "mmf-om2",
+          "color": "Orange",
+          "hex": "#f28c28",
+          "source": "TIA-598-D Table 3, via The Fiber Optic Association, Fiber Optic Color Codes (thefoa.org/tech/ColCodes.htm)"
+        },
+        {
+          "id": "jacket-mmf-om3",
+          "path": "fiber-color-code/jacket-mmf-om3",
+          "name": "MMF OM3",
+          "fiber_type": "mmf-om3",
+          "color": "Aqua",
+          "hex": "#00b5ad",
+          "source": "TIA-598-D Table 3, via The Fiber Optic Association, Fiber Optic Color Codes (thefoa.org/tech/ColCodes.htm)"
+        },
+        {
+          "id": "jacket-mmf-om4",
+          "path": "fiber-color-code/jacket-mmf-om4",
+          "name": "MMF OM4",
+          "fiber_type": "mmf-om4",
+          "color": "Aqua",
+          "hex": "#00b5ad",
+          "source": "TIA-598-D Table 3, via The Fiber Optic Association, Fiber Optic Color Codes (thefoa.org/tech/ColCodes.htm)"
+        },
+        {
+          "id": "jacket-mmf-om5",
+          "path": "fiber-color-code/jacket-mmf-om5",
+          "name": "MMF OM5",
+          "fiber_type": "mmf-om5",
+          "color": "Lime green",
+          "hex": "#8dc63f",
+          "source": "TIA-598-D Table 3, via The Fiber Optic Association, Fiber Optic Color Codes (thefoa.org/tech/ColCodes.htm)"
+        }
+      ]
+    }
+  ]
+}
