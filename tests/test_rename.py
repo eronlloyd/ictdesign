@@ -76,8 +76,9 @@ OLD_FILES = Path(__file__).resolve().parent / "data" / "ictdesigntools-0.4.1"
 RECORDS = sorted(p for p in OLD_FILES.glob("*.json") if p.name != "drawing.json")
 
 
-def test_every_model_has_a_record_written_by_0_4_1():
-    assert {p.stem for p in RECORDS} == set(serialize.MODELS)
+def test_every_model_of_0_4_1_has_a_record_and_still_exists():
+    assert len(RECORDS) == 9  # the models 0.4.1 had; a model added later has no 0.4.1 file
+    assert {p.stem for p in RECORDS} <= set(serialize.MODELS)
 
 
 @pytest.mark.parametrize("path", RECORDS, ids=lambda p: p.stem)
