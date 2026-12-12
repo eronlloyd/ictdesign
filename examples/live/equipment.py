@@ -1,7 +1,7 @@
 """Equipment drawn for live pages: a four-port module whose ports change state, three rack
 units patched with cords, and a fiber tester with a screen.
 
-    python examples/live/equipment.py [folder]   # writes the drawings and port-states.css
+    python examples/live/equipment.py [folder]   # the drawings, their animations, port-states.css
 
 Generic, original artwork: no vendor's faceplate. The library draws each state and writes it
 as data; a web app decides which state each port is in (see the how-to guide "Draw equipment
@@ -96,11 +96,18 @@ def lc_port(style: str, direction: float) -> Component:
     ))  # fmt: skip
 
 
-def patched_rack() -> tuple[Drawing, list]:
+PATCHES = (  # panel port, switch port, catalog part number
+    ("pp1-1", "sw1-10", "2LCU-2LCU-OS2-0.5M-B"),
+    ("pp1-5", "sw1-7", "2LCU-2LCU-OS2-0.3M-B"),
+    ("pp1-12", "sw1-1", "2LCU-2LCU-OS2-0.3M-B"),
+)
+
+
+def patched_rack(patches: tuple = PATCHES) -> tuple[Drawing, list]:
     """Three units of a rack from the front: a patch panel, a switch and a horizontal cable
     manager, with OS2 cords from the catalog dropped into the manager, run along it and up
-    into the switch. The last cord is too short for its route. Returns the drawing and the
-    cords."""
+    into the switch. Of the ``patches`` drawn by default, the last cord is too short for its
+    route. Returns the drawing and the cords."""
     from ictdesign.cabling.catalog import from_part_number
     from ictdesign.draw.anchors import find
     from ictdesign.draw.cords import cord
@@ -121,9 +128,7 @@ def patched_rack() -> tuple[Drawing, list]:
     bend = fiber("g657a1").min_bend_radius_mm
     run_y = 2.5 * U_MM  # along the middle of the manager
     cords = []
-    for a, b, pn in (("pp1-1", "sw1-10", "2LCU-2LCU-OS2-0.5M-B"),
-                     ("pp1-5", "sw1-7", "2LCU-2LCU-OS2-0.3M-B"),
-                     ("pp1-12", "sw1-1", "2LCU-2LCU-OS2-0.3M-B")):  # fmt: skip
+    for a, b, pn in patches:
         pa, pb = find(d, f"{a}:lc"), find(d, f"{b}:lc")
         c = cord(pa, pb, ((pa.x, run_y), (pb.x, run_y)),
                  length_mm=from_part_number(pn).length_m * 1000, bend_radius_mm=bend,
@@ -143,9 +148,10 @@ INSTRUMENT_STYLES = {
 }
 
 
-def trace_view(range_km: float = 2.0) -> Drawing:
-    """What the instrument's screen shows: a generic trace, falling with distance, a step
-    at a splice and a reflection at the far end, and its readings."""
+def trace_view(range_km: float = 2.0, traced: bool = True) -> Drawing:
+    """What the instrument's screen shows: a generic trace of a 1.41 km fiber on a range of
+    ``range_km``, falling with distance, a step at a splice and a reflection at the far end,
+    and its readings; before a test (``traced=False``), the grid and a prompt."""
     from ictdesign.draw import Polyline
     from ictdesign.draw.screens import screen_text
 
@@ -156,23 +162,26 @@ def trace_view(range_km: float = 2.0) -> Drawing:
     })  # fmt: skip
     for i in range(1, 8):
         d.add(Polyline(((i * 20, 0), (i * 20, 75)), style="grid"))
-    pts = [(0.0, 12.0)]
-    for x in range(1, 141):
-        pts.append((x, 14 + 0.25 * x + (4 if x > 70 else 0)))  # fiber loss, then a splice
-    pts += [(141, 20), (143, 62), (160, 70)]  # the end of the fiber: a reflection, then noise
-    d.add(Polyline(tuple(pts), style="trace"))
-    readings = [f"RANGE {range_km:g} km   PULSE 30 ns", "1550 nm   SPLICE 0.12 dB   END 1.41 km"]
+    readings = [f"RANGE {range_km:g} km   PULSE 30 ns", "PRESS TEST TO MEASURE"]
+    if traced:
+        k = 2.0 / range_km  # the screen is 160 wide; on the 2 km range the end is at 141
+        pts = [(0.0, 12.0)]
+        for x in range(1, 141):
+            pts.append((x * k, 14 + 0.25 * x + (4 if x > 70 else 0)))  # fiber loss, a splice
+        pts += [(141 * k, 20), (143 * k, 62), (160, 70)]  # the end: a reflection, then noise
+        d.add(Polyline(tuple(pts), style="trace"))
+        readings[1] = "1550 nm   SPLICE 0.12 dB   END 1.41 km"
     d.add(*screen_text(readings, (4, 78, 152, 20), style="reading"))
     return d
 
 
-def instrument(pressed: str = "") -> Drawing:
+def instrument(pressed: str = "", range_km: float = 2.0, traced: bool = True) -> Drawing:
     """A generic handheld fiber tester: a screen and four keys, one of them ``pressed``."""
     from ictdesign.draw.screens import screen
 
     d = Drawing(title="A generic fiber tester", styles=dict(INSTRUMENT_STYLES))
     d.add(Rect(0, 0, 120, 110, rx=8, style="case"), Rect(8, 8, 104, 70, rx=2, style="bezel"))
-    screen(d, trace_view(), (12, 12, 96, 62), background="#0b0b0b",
+    screen(d, trace_view(range_km, traced), (12, 12, 96, 62), background="#0b0b0b",
            meta=Meta.of("tester-screen", "screen"), title="Screen")  # fmt: skip
     for i, key in enumerate(("Range", "Pulse", "Test", "Save")):
         state = "pressed" if key == pressed else ""
@@ -180,6 +189,40 @@ def instrument(pressed: str = "") -> Drawing:
                      Text(21 + 26 * i, 93, key, 3.2, style="key-label")),
                     meta=Meta.of(f"key-{key.lower()}", "key", state=state), title=key))  # fmt: skip
     return d.fit(2)
+
+
+def animations() -> dict[str, bytes]:
+    """The same drawings as animated SVG files, each a few frames that loop: ports changing
+    state, cords patched one by one, and a test run on the tester. Reduced motion shows one
+    still frame."""
+    from ictdesign.draw import svg_frames
+
+    port_steps = [{}, {4: ("off", "Seated, no link")}, {4: ("up", "Link up")},
+                  {3: ("up", "Link up")}, {2: ("empty", "No module")}]  # fmt: skip
+    states, ports = dict(STATES), []
+    for step in port_steps:
+        states.update(step)
+        ports.append(drawing(states))
+
+    good = PATCHES[:2]
+    short = (*good, PATCHES[2])
+    fixed = (*good, ("pp1-12", "sw1-1", "2LCU-2LCU-OS2-0.5M-B"))
+    racks = [patched_rack(p)[0] for p in ((), good[1:], good, short, fixed)]
+    tallest = max(racks, key=lambda d: d.view[3]).view  # one view for every frame
+    racks = [replace(d, view=tallest) for d in racks]
+
+    tester = [
+        instrument(traced=False),
+        instrument("Test"),
+        instrument(),
+        instrument("Range", 5.0),
+        instrument(range_km=5.0),
+    ]
+    return {
+        "port-states-live.svg": svg_frames(ports, frame_s=1.6, still=0),
+        "patching-live.svg": svg_frames(racks, frame_s=[1.2, 1.4, 1.4, 2.4, 2.8]),
+        "tester-live.svg": svg_frames(tester, frame_s=[1.4, 0.4, 2.2, 0.4, 2.2], still=2),
+    }
 
 
 def drawings() -> dict[str, Drawing]:
@@ -196,6 +239,8 @@ if __name__ == "__main__":
     here.mkdir(parents=True, exist_ok=True)
     for name, d in drawings().items():
         (here / name).write_bytes(svg_file(d))
+    for name, data in animations().items():
+        (here / name).write_bytes(data)
     (here / "port-states.css").write_text(state_css(drawing()) + "\n")
     for c in patched_rack()[1]:
         print(c.curve.title, "-", "; ".join(p.message for p in c.problems) or "fits")

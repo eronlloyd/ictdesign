@@ -14,7 +14,8 @@
  * Nothing is styled here: style .is-hover, .is-selected, .is-linked and .draw-tooltip in the
  * page's CSS (interactive.css has a start); the script only sets the tooltip's position.
  * No dependencies and no inline code, so it runs under a strict Content-Security-Policy.
- * Drawings added later (e.g. by htmx) are picked up on "htmx:load", or call ictDraw.init(svg);
+ * Drawings added later (e.g. by htmx) are picked up on "htmx:load" (htmx 2) or
+ * "htmx:after:process" (htmx 4), or call ictDraw.init(svg);
  * so is a part swapped into a drawing (draw.svg.to_svg_fragment), or call ictDraw.initAll(part).
  */
 (function () {
@@ -205,5 +206,6 @@
   window.ictDraw = { init, initAll };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => initAll());
   else initAll();
-  document.addEventListener("htmx:load", (e) => initAll(e.target));
+  document.addEventListener("htmx:load", (e) => initAll(e.target)); // htmx 2
+  document.addEventListener("htmx:after:process", (e) => initAll(e.target)); // htmx 4
 })();

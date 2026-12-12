@@ -10,7 +10,7 @@ and data) so a page can make it interactive.
 
 Outputs:
 
-* ``to_svg`` / ``svg_file``: the standard library only.
+* ``to_svg`` / ``svg_file`` / ``svg_frames``: the standard library only.
 * ``draw.pdf.to_reportlab`` / ``pdf_file`` / ``pdf_pages``: needs ``ictdesign[pdf]``.
 * ``draw.dxf.to_dxf``: needs ``ictdesign[dxf]``; components become blocks.
 * ``draw.png.png_file`` / ``png_files`` / ``to_image``: needs ``ictdesign[png]`` (Pillow).
@@ -105,7 +105,7 @@ from .shapes import (
     Text,
     Use,
 )
-from .svg import svg_file, to_svg, to_svg_fragment
+from .svg import svg_file, svg_frames, to_svg, to_svg_fragment
 from .text import fit_size, text_width, truncate, wrap
 from .transform import IDENTITY, Transform, rotate, scale, translate
 
@@ -116,7 +116,8 @@ __all__ = [
     "RACK_UNIT_MM", "RACK_WIDTH_MM", "circle_hull", "convex_hull", "grid", "rack_y", "stack",
     "Arc", "Circle", "Component", "Dim", "Earth", "Group", "Hatch", "Line", "Meta", "Polygon",
     "Polyline", "Rect", "Ring", "Style", "Text", "Use", "Anchor", "Slot", "Curve",
-    "svg_file", "to_svg", "to_svg_fragment", "fit_size", "text_width", "truncate", "wrap",
+    "svg_file", "svg_frames", "to_svg", "to_svg_fragment",
+    "fit_size", "text_width", "truncate", "wrap",
     "IDENTITY", "Transform", "rotate", "scale", "translate",
     "interactive_css", "interactive_script",
 ]  # fmt: skip

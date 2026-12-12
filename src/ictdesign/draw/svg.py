@@ -89,6 +89,11 @@ class FragmentError(ICTDesignError):
     """A part that can't be written alone: not in the drawing, or written more than once."""
 
 
+class FrameError(ICTDesignError):
+    """Frames that can't be animated: none, a time missing or not positive, or a still frame
+    that isn't one of them."""
+
+
 def _write(drawing: Drawing, css_class: str, standalone: bool, theme, id_prefix: str,
            classes: bool, class_prefix: str, interactive: bool, layers: bool,
            part: str = "") -> tuple[list[str], _Renderer]:  # fmt: skip
@@ -123,10 +128,120 @@ def _write(drawing: Drawing, css_class: str, standalone: bool, theme, id_prefix:
     return out, r
 
 
-def svg_file(drawing: Drawing, theme: dict[str, Style] | None = None) -> bytes:
-    """A standalone SVG file, at full size in the drawing's units."""
-    body = to_svg(drawing, standalone=True, theme=theme)
+def svg_file(drawing: Drawing, theme: dict[str, Style] | None = None, *,
+             animate: bool = False) -> bytes:  # fmt: skip
+    """A standalone SVG file, at full size in the drawing's units.
+
+    ``animate`` writes the parts' states with their animations (a link light blinking, a
+    fault flashing) in a ``<style>`` in the file, from ``draw.states.state_css``, so the file
+    moves where it is shown as an image (``<img>``, a docs page). A viewer that prefers
+    reduced motion, or one without CSS, shows each part's still look. A page that puts SVG
+    inline under a strict Content-Security-Policy serves ``state_css`` as a file instead.
+
+    >>> from ictdesign.draw import Circle, Drawing, Meta, Style
+    >>> d = Drawing(styles={"led": Style(fill="#7a7872"),
+    ...                     "led:fault": Style(fill="#e8a33d", animation="blink-fast")})
+    >>> d.add(Circle(5, 5, 1, style="led", meta=Meta.of("p1", "led", state="fault")))
+    Drawing(...)
+    >>> b"@keyframes ictdraw-blink-fast" in svg_file(d, animate=True)
+    True
+    """
+    if not animate:
+        body = to_svg(drawing, standalone=True, theme=theme)
+    else:
+        from .states import state_css
+
+        css = state_css(drawing, theme)
+        body = to_svg(drawing, standalone=True, theme=theme, classes=True)
+        if css:
+            body = _with_style(body, css)
     return ('<?xml version="1.0" encoding="UTF-8"?>\n' + body + "\n").encode("utf-8")
+
+
+def svg_frames(frames: list[Drawing], *, frame_s: float | list[float] = 1.5,
+               theme: dict[str, Style] | None = None, still: int = -1,
+               title: str = "") -> bytes:  # fmt: skip
+    """A standalone SVG file that shows the drawings one after another, as an animation that
+    loops: a port's light coming on as a module is seated, cords patched one by one, a
+    screen before and after a test. Each frame is shown for ``frame_s`` seconds (one time
+    for all, or one for each frame), and its parts' states keep their animations as
+    ``svg_file(animate=True)`` writes them. Every option is a keyword.
+
+    The file is drawn at the first frame's size, and each frame fills it, so give the frames
+    the same view (draw them by one function, changing only states and what is added). A
+    viewer that prefers reduced motion, or one without CSS animations, shows only the frame
+    ``still`` (the last, by default), so the file is a fair still image too. Pure SVG and CSS,
+    with no script: it plays where it is shown as an image.
+
+    >>> from ictdesign.draw import Circle, Drawing, Style
+    >>> frames = [Drawing(view=(0, 0, 10, 10)).add(Circle(5, 5, r, fill="#2e9e44"))
+    ...           for r in (1, 2, 3)]
+    >>> svg = svg_frames(frames, frame_s=[1, 1, 2]).decode()
+    >>> svg.count('class="ictdraw-frame ictdraw-frame-')
+    3
+    >>> print(svg.split("<style>")[1].splitlines()[1])  # doctest: +ELLIPSIS
+    @keyframes ictdraw-frame-1 { 0% { visibility: hidden; } 25% { visibility: visible; } 50% ...
+
+    Raises
+    ------
+    FrameError
+        If there are no frames, ``frame_s`` doesn't give one time for each, a time isn't
+        positive, or ``still`` isn't a frame.
+    """
+    if not frames:
+        raise FrameError("Give at least one frame.")
+    n = len(frames)
+    if isinstance(frame_s, int | float):
+        times = [float(frame_s)] * n
+    else:
+        times = [float(t) for t in frame_s]
+    if len(times) != n or any(not t > 0 for t in times):
+        raise FrameError(f"Give one positive time for each of the {n} frames, or one for all.")
+    if not -n <= still < n:
+        raise FrameError(f"still is {still}, but there are {n} frames.")
+    still %= n
+    from .states import state_css
+
+    total = sum(times)
+    x, y, w, h = frames[0].view
+    units = frames[0].units
+    keyframes, shown, states, body = [], [], [], []
+    start = 0.0
+    for i, d in enumerate(frames):
+        # Each frame's own ids and classes, so frames with different styles can't clash.
+        prefix = f"f{i}-"
+        body.append(to_svg(d, css_class=f"ictdraw-frame ictdraw-frame-{i}", theme=theme,
+                           id_prefix=prefix, classes=True, class_prefix=prefix))  # fmt: skip
+        states += state_css(d, theme, class_prefix=prefix).splitlines()
+        a, b = 100 * start / total, 100 * (start + times[i]) / total
+        steps = ["0% { visibility: hidden; }"] if a > 0 else []
+        steps.append(f"{_f(a)}% {{ visibility: visible; }}")
+        if b < 100:
+            steps.append(f"{_f(b)}% {{ visibility: hidden; }}")
+        keyframes.append(f"@keyframes ictdraw-frame-{i} {{ {' '.join(steps)} }}")
+        shown.append(f".ictdraw-frame-{i} {{ animation: ictdraw-frame-{i} {_f(total)}s "
+                     "step-end infinite; }")  # fmt: skip
+        start += times[i]
+    css = [*keyframes, ".ictdraw-frame { visibility: hidden; }",
+           f".ictdraw-frame-{still} {{ visibility: visible; }}",
+           "@media (prefers-reduced-motion: no-preference) { " + " ".join(shown) + " }",
+           *dict.fromkeys(states)]  # fmt: skip
+    label = title or frames[still].title
+    out = [
+        f'<svg viewBox="{_f(x)} {_f(y)} {_f(w)} {_f(h)}" role="img"'
+        f' xmlns="http://www.w3.org/2000/svg" width="{_f(w)}{units}" height="{_f(h)}{units}">',
+        f"<title>{escape(label)}</title>" if label else "",
+        "<style>" + escape("\n".join(css)) + "</style>",
+        *body,
+        "</svg>",
+    ]
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n' + "".join(out) + "\n").encode("utf-8")
+
+
+def _with_style(svg: str, css: str) -> str:
+    """The SVG element with a ``<style>`` holding ``css`` as its first child."""
+    at = svg.index(">") + 1
+    return svg[:at] + "<style>" + escape(css) + "</style>" + svg[at:]
 
 
 _KEY = re.compile(r"[^a-z0-9-]+")

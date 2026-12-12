@@ -45,6 +45,15 @@ between, including new data and functions that keep the API compatible.
   the whole drawing (same transforms, classes and clip ids), for a page to swap with HTMX;
   `wrap=True` puts it in an `<svg>` so it parses as SVG. `interactive.js` sets up a part
   swapped into a drawing it already set up. Checked with HTMX 2.0.11 in Chromium.
+- Animated SVG files. `svg_file(animate=True)` writes the parts' state looks and animations
+  (`state_css`) into the file, so a link light blinks where the SVG is shown as an image.
+  The new `draw.svg_frames` puts several drawings in one SVG and shows them in turn with CSS
+  alone (a module seated, then its link up), each frame for its own time (`frame_s`), and
+  shows one still frame (`still=`, the last by default) to a viewer that prefers reduced
+  motion. Its options are keyword-only, and it raises `draw.svg.FrameError` (an
+  `ICTDesignError`) for frames it can't animate. `examples/live/equipment.py` draws its
+  equipment as animations too, and a post, *Live equipment drawings*, shows them with screen
+  recordings of the HTMX swaps.
 - Blog post titles stay in sentence case: the rule is in the contributing guide, and
   `tests/test_blog_titles.py` checks it.
 
@@ -59,6 +68,9 @@ between, including new data and functions that keep the API compatible.
   renumbering (#299).
 - Two lines of the roadmap that began with an issue number (`#132),`, `#289.`) rendered as
   headings; they're rewrapped, and `tests/test_markdown_lines.py` catches the next one.
+- `interactive.js` also sets up drawings and parts swapped in by htmx 4, which fires
+  `htmx:after:process` where htmx 2 fired `htmx:load`; before, a part swapped in by htmx 4
+  lost its tooltip title and keyboard setup.
 
 ## 0.5.0 (2026-12-12)
 
