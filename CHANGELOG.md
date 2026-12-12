@@ -12,8 +12,8 @@ between, including new data and functions that keep the API compatible.
   drawing, right after the block, made by running the block. `scripts/docs_outputs.py` runs
   each page's examples as a reader would and writes the images that `<!-- output: d as
   name.svg -->` markers name. A test fails when an image is stale or a block draws without
-  showing it. 41 drawings were added across 10 posts and 11 guides, including the four in
-  *Cable assemblies in one line of text*.
+  showing it. 43 blocks across 11 posts and 11 guides now show their drawing, 39 of them
+  with a new image, including the four in *Cable assemblies in one line of text*.
 - The TRACE drawing set as one PDF. `cabling.racksheet.rack_set` puts a rack sheet into a
   whole `SheetSet`: a cover sheet and sheet index, the rack sheet on T-201 at the largest
   standard scale that fits the paper (from 1:5 to 1:100), with what it breaks and the devices
