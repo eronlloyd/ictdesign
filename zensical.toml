@@ -113,6 +113,10 @@ nav = [
       { "copper.testing" = "reference/copper/testing.md" },
       { "copper.transmission" = "reference/copper/transmission.md" },
     ] },
+    { "Power" = [
+      "reference/power/index.md",
+      { "power.poe" = "reference/power/poe.md" },
+    ] },
     { "Spaces" = [
       "reference/spaces/index.md",
       { "spaces.backbone" = "reference/spaces/backbone.md" },
@@ -330,5 +334,5 @@ categories_allowed = ["Milestones", "Progress", "New features", "Research"]
 [project.plugins.tags]
 tags_allowed = [
     "cabling", "cli", "copper", "data", "draw", "geometry", "network", "optical", "parts",
-    "pathways", "planning", "schematic", "spaces",
+    "pathways", "planning", "power", "schematic", "spaces",
 ]
