@@ -154,6 +154,13 @@ between, including new data and functions that keep the API compatible.
   `tests/test_blog_titles.py` checks it.
 
 ### Changed
+- A `power` package, the start of #324 (PoE, DC, UPS and fault managed power). The PoE
+  calculations move into `power.poe`: `port()`, `budget()`, `bundle()`, `max_bundle()`,
+  `nec_ampacity_a()`, `derated_horizontal_m()`, `conductor_resistance_ohm()`,
+  `pse_power_w()` and their results. The endpoints they work on stay in `copper.poe`: PSE
+  types, power classes, `Port` and `Switch`. Every moved name still imports from
+  `copper.poe`, so existing code keeps working; `schematic.models.from_poe` takes a
+  `power.poe.BudgetResult`, as before.
 - The documentation's address is https://www.ictdesign.dev: the site's `site_url`, the README,
   the package's Documentation link, the examples index and docstring links. The JSON Schemas'
   `$id`s stay at `https://ictdesign.dev/...`: they're identifiers, the bare domain redirects
