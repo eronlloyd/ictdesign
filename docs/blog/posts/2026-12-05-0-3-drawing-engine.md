@@ -69,6 +69,9 @@ A `Component` is drawn in its own coordinates and placed with `Use`. SVG writes 
 [0.0, 0.0, 89.2, 9.5]
 ```
 
+<!-- output: row as six-jacks.svg -->
+![The six jacks drawn from the code: one jack component placed six times in a row](../images/six-jacks.svg)
+
 DXF output, with the `dxf` extra, makes the same component a CAD block and places it six
 times:
 
@@ -104,6 +107,8 @@ attributes that the shipped script turns into hover, focus and a `draw:select` e
 >>> 'data-id="A01"' in live, 'data-kind="rack"' in live, 'data-u-height="42"' in live
 (True, True, True)
 ```
+
+<!-- output: none (an unstroked rectangle that carries data; the attributes are the output) -->
 
 ## Graphical results
 

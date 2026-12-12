@@ -32,6 +32,9 @@ its direction, so the direction is given once, on the first:
 ((0.0, 9.0), (0.0, 39.0), (0.0, 47.0))
 ```
 
+<!-- output: d as feeder-start.svg -->
+![The start of the feeder schematic drawn from the code: the utility, a 400 A breaker, a 480–208Y/120 V transformer and panelboard PP-1](images/feeder-start.svg)
+
 Lengths are millimeters on the sheet, with y down. A breaker or a transformer sits on a line
 and turns with it; the utility and the panelboard are blocks and stay upright. Going down, a
 block is entered at its `north` anchor and left from its `south`. A label goes to the right

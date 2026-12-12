@@ -56,6 +56,11 @@ change, and the shape's `Meta` id or title, or that of the group around it, says
 2. Added: AL14 (layer 0)
 ```
 
+<!-- output: rev_a as compare-small-a.svg -->
+<!-- output: rev_b as compare-small-b.svg -->
+![Revision A drawn from the code: two cabinet positions side by side, AJ14 and AK14](../images/compare-small-a.svg)
+![Revision B drawn from the code: AJ14 where it was, AK14 moved 300 mm right, and a new position AL14 shaded gray](../images/compare-small-b.svg)
+
 A label with no id of its own goes with the part it sits on, and so does a detail drawn on
 the part's layer inside it (a cabinet's front edge), so AK14's name moved with AK14 and
 AL14's came with AL14. AK14 kept its shapes, so it *moved*: one move takes every shape of it
@@ -77,6 +82,9 @@ sides as sublayers:
 >>> [(n.name, n.label) for top in d.layer_tree() for n in top.walk() if "changes" in n.name]
 [('changes', 'Changes'), ('changes/01', '1 · moved · AK14'), ('changes/01/old', 'Old (blue)'), ('changes/01/new', 'New (red)'), ('changes/01/labels', 'Markup'), ('changes/02', '2 · added · AL14'), ('changes/02/new', 'New (red)'), ('changes/02/labels', 'Markup')]
 ```
+
+<!-- output: d as compare-small.svg -->
+![The comparison drawn from the code: AJ14 unchanged in gray, AK14 in blue where it was and in red where it is now with an arrow between, AL14 added in red, each change in a revision cloud, and a legend listing the two changes](../images/compare-small.svg)
 
 Here is the data hall from [lay out a data hall](../../howto/floor-plan.md), revision A
 against revision B, the hall with one mistake for each check: a busway beside a cable ladder,
@@ -150,6 +158,11 @@ face row D's way and renamed D02:
 1. Moved and rotated: C02 to D02 (layer 0), 3 m down; rotated 180°
 ```
 
+<!-- output: rev_a as relocation-a.svg -->
+<!-- output: rev_b as relocation-b.svg -->
+![The relocation's revision A drawn from the code: cabinets C01 and C02 in row C, and D01 facing them across the aisle](../images/relocation-a.svg)
+![The relocation's revision B drawn from the code: C01 left in row C, and C02 moved to row D beside D01, turned to face the aisle](../images/relocation-b.svg)
+
 The same on the whole data hall, where cabinet AO14 of row C moves to the end of row D and
 its clearances come along (`relocation()` in `examples/blog/visual_diff.py`), reads
 *Moved and rotated: AO14 to BD17 (equipment), 9 m right, 2.27 m down; rotated 180°*:
@@ -196,6 +209,11 @@ difference shows:
 >>> [(p.shape.text, c.offset) for c in diff.changes[1:2] for p in c.old]
 [('2.4:1', (30.0, 0.0))]
 ```
+
+<!-- output: rev_a as campus-small-a.svg -->
+<!-- output: rev_b as campus-small-b.svg -->
+![The small campus's revision A drawn from the code: access switches ACC-A1 and ACC-A2, each with a 2.4:1 oversubscription ratio](../images/campus-small-a.svg)
+![The small campus's revision B drawn from the code: a new switch ACC-A3, ACC-A1 moved right, and ACC-A2 now at 1.2:1](../images/campus-small-b.svg)
 
 The campus again, with the moves told apart: the new switch and its links, the uplink ratios
 that changed because ACC-B3 now has two, the fixed VLANs, and the notes that went with the

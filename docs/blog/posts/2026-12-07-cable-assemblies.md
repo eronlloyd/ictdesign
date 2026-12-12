@@ -138,6 +138,8 @@ cable takes its jacket color from TIA-598: yellow for single-mode, aqua for OM4.
 ('MPO-8 to 8 × LC breakout OS2, 5 m', 'mm')
 ```
 
+<!-- output: drawing as breakout.svg -->
+
 ![An MPO-8 to eight LC breakout assembly, 5 m long, with detailed plugs, the furcation and its legs, and its end faces enlarged](../images/breakout.svg)
 
 An MPO-12 trunk, with the type B lane map under it:

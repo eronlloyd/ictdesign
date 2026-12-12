@@ -82,6 +82,11 @@ schedule rack to rack:
 >>> d.save("b200-fabric.svg")  # doctest: +SKIP
 ```
 
+<!-- output: d as b200-fabric-groups.svg -->
+<!-- output: schedule as b200-schedule.svg -->
+![The B200 fabric drawn from the code with its nodes grouped by scalable unit: 16 spines over the eight leaves of each of four SUs, the nodes of each SU and the UFM below, each link labeled with its count and fibers, and a table of links, connectors, fibers and trunks between tiers](images/b200-fabric-groups.svg)
+![The B200 fiber run schedule drawn from the code: one row for each run from the spines to each SU's leaves and from each leaf group to its racks, with links, connectors, fibers lit, strands and 144-fiber trunks, and the totals](images/b200-schedule.svg)
+
 ![The DGX B200 fabric's fiber rack to rack: 256 links and 22 trunks from the spines to each SU's network rack, 32 links from each node rack to its leaves, and the totals](images/b200-fiber-runs.svg)
 
 ![The compute fabric of 576 DGX B300 in eight scalable units at 800G: thirty-six spines, eight leaves per unit and 72 nodes under each](images/b300-fabric.svg)

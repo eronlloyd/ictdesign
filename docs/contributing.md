@@ -195,6 +195,22 @@ uv run zensical serve
 - Images in the docs are drawn by the scripts in `examples/`. After a change that alters a
   drawing, run `uv run python scripts/docs_images.py` to redraw them. The tests fail while any
   image is out of date, and they also run every example script.
+- In a blog post or a how-to guide, a code block whose result is a drawing shows it, right
+  after the block. Put an output marker after the block, naming the variable (or an item,
+  `pages[2]`) and the image file, then the image:
+
+  ```text
+  <!-- output: d as feeder-start.svg -->
+  ![The start of the feeder schematic: the utility, a 400 A breaker, ...](images/feeder-start.svg)
+  ```
+
+  `uv run python scripts/docs_outputs.py` runs each page's examples as a reader would and
+  writes the images the markers name, into the `images` folder beside the page
+  (`docs/blog/images` for a post). A drawing that runs outside its view is shown fitted, as
+  a viewer's zoom to fit would. The tests fail when an image is out of date, and when a block
+  leaves a new drawing (a `Drawing`, a schematic, a chart or SVG text) in a variable with no
+  marker after it. When a block's drawing is shown elsewhere, or is a step that shows nothing
+  yet, say so instead: `<!-- output: none (the SVG of the drawing above) -->`.
 - Don't let a wrapped line start with an issue number (`#132`): Markdown reads it as a
   heading. Move the break so the number stays on the line before; `tests/test_markdown_lines.py`
   checks every page.

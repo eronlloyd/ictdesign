@@ -90,6 +90,9 @@ and listed below:
 >>> d.save("bonding-riser.svg")  # doctest: +SKIP
 ```
 
+<!-- output: d as bonding-from-model.svg -->
+![The bonding riser drawn from the building model by the code: the entrance room's PBB grounded through a 3/0 AWG TBC, two TBBs rising to an SBB in each telecom room on floors 2 to 4, rack bonding conductors and building steel in each room, a legend, and the checks' notes in red](images/bonding-from-model.svg)
+
 The sizes come from [`data/bonding.toml`](https://github.com/eronlloyd/ictdesign/blob/main/src/ictdesign/data/bonding.toml).
 TIA-607 is a paid standard, so the TBB table and the minimum sizes are as published
 specifications reproduce them, and each row is flagged to be checked against the standard

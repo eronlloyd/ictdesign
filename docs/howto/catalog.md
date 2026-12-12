@@ -185,6 +185,8 @@ Connector housing: Green / Blue
 (0, 0, 279.4, 215.9)
 ```
 
+<!-- output: sheet as spec-sheet.svg -->
+
 ![A spec sheet for an MPO-8 breakout](images/spec-sheet.svg)
 
 The sheet is a drawing like any other, in millimeters: `svg_file()` writes it as SVG, and

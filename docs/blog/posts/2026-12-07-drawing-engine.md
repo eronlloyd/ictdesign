@@ -73,6 +73,9 @@ highlighted:
 'Topology: 14 nodes, 16 edges'
 ```
 
+<!-- output: d as topology-route.svg -->
+![The leaf and spine fabric drawn from the code: two spines over four leaves over eight servers, colored by role, with the east-west route from leaf1-srv1 through leaf1, spine2 and leaf4 to leaf4-srv2 highlighted in magenta](../images/topology-route.svg)
+
 `node_style="role"` colors each node by its `role` attribute and adds a legend. Every node,
 edge and route carries a `Meta`, so the interactive SVG can tell a page what was clicked:
 
@@ -81,6 +84,8 @@ edge and route carries a `Meta`, so the interactive SVG can tell a page what was
 >>> [live.count(f'data-kind="{k}"') for k in ("node", "edge", "route")]
 [14, 16, 1]
 ```
+
+<!-- output: none (the interactive SVG of the topology above) -->
 
 ![A leaf-spine fabric: two spines over four leaves, two servers under each leaf, with the path from a server under leaf 1 to a server under leaf 4 through spine 2 highlighted in magenta](../images/fabric.svg)
 

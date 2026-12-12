@@ -68,6 +68,9 @@ they are:
 >>> d.save("campus-network.svg")  # doctest: +SKIP
 ```
 
+<!-- output: d as campus-from-model.svg -->
+![The campus network drawn from the topology by the code: core switches CORE-1 and CORE-2 cross-linked at 40G to distribution switches DIST-1 and DIST-2, and access switch ACC-1 linked at 10G to both, with its VLANs and a note in red that the ACC-1 to DIST-2 link does not allow VLAN 20](images/campus-from-model.svg)
+
 ## Draw a fabric
 
 A leaf-spine fabric from [`network.clos`](../reference/network/clos.md) becomes a topology with

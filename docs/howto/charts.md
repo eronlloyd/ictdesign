@@ -28,6 +28,9 @@ whose title carries the unit. It chooses round ticks for the range unless you gi
 (-4.0, -4.0, 168.0, 98.0)
 ```
 
+<!-- output: d as racks-by-area.svg -->
+![The racks by area bar chart drawn from the code: 4 racks in the MDA, 12 in the HDA and 96 in the EDA](images/racks-by-area.svg)
+
 `drawing()` gives a drawing of exactly `width_mm` by `height_mm` (160 by 90 mm unless you set
 them) with a margin around it; write it with `svg_file`, `pdf_file` or `png_file` as any
 other. Text is `font_mm` high, 2.5 mm by default.
@@ -107,6 +110,9 @@ To put a chart on a sheet of your own, next to a plan or a schematic, place it w
 >>> round(sheet.bounds()[2])
 330
 ```
+
+<!-- output: sheet as option-b.svg -->
+![The option B sheet drawn from the code: the racks by area chart beside a stacked chart of leaf, spine and core switches for B200 and GB200 NVL72](images/option-b.svg)
 
 Every bar and point carries hover text and a `Meta` (kind `"bar"` or `"point"`, with its
 series, category and value), so `to_svg(interactive=True)` makes it selectable on a web page.

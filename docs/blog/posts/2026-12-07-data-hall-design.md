@@ -75,6 +75,9 @@ each row's front on a tile edge and clear of the keepouts:
 >>> study = floor_plan(Layout(floor, [eda]), candidates=rows)
 ```
 
+<!-- output: study as hall-study.svg -->
+![The packing study of data hall 1 drawn from the code: the equipment distribution area tinted green on its column grid, with six rows of candidate cabinet positions, 108 in all, and the hall's dimensions](../images/hall-study.svg)
+
 `floor_plan` returns a `Drawing`, so the study is ready for a web page, a PDF or CAD. The
 example script adds cooling units and a PDU with its working space:
 
@@ -143,6 +146,9 @@ into them:
 >>> [g.title for g in sheet.items if hasattr(g, "transform")]
 ['PLAN', 'LEFT SIDE', 'FRONT', 'RIGHT SIDE', 'REAR']
 ```
+
+<!-- output: sheet as rack-views.svg -->
+![The cabinet's five views drawn from the code: a plan with its front, rear and side access clearances tinted red, then the left side, front, right side and rear elevations, each with its clearance](../images/rack-views.svg)
 
 ![Plan, side, front and rear views of a network cabinet with its clearances](../../howto/images/cabinet-views.svg)
 

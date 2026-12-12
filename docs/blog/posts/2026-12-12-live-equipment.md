@@ -172,6 +172,9 @@ in the whole drawing, for HTMX to swap in place.
 
 ```
 
+<!-- output: d as module-states.svg -->
+![The module drawn from the code with its ports up, up and empty: two seated transceivers with green lights, and an empty cage with a gray light](../images/module-states.svg)
+
 These recordings are of a small test page in Chromium, each button an `hx-get` that swaps one
 port. Hovering a part shows its state in words, from the
 [interactive script](../../reference/draw/assets.md), so it's never told by color alone:

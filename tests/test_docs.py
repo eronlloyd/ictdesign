@@ -60,6 +60,15 @@ def test_python_blocks_in_the_docs_run(page, tmp_path, monkeypatch):
         exec(compile(code, f"{page.name} python block", "exec"), {"__name__": "__docs__"})
 
 
+def test_drawings_in_the_posts_and_guides_are_shown():
+    """Every code block in a post or guide that draws something shows it, from an image
+    that is what the block draws now (``python scripts/docs_outputs.py`` rewrites them)."""
+    spec = importlib.util.spec_from_file_location("docs_outputs", ROOT / "scripts/docs_outputs.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert module.main(["--check"]) == 0
+
+
 def test_api_reference_is_up_to_date():
     script = ROOT / "scripts" / "docs_reference.py"
     result = subprocess.run([sys.executable, str(script), "--check"], capture_output=True,
