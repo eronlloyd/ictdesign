@@ -1,6 +1,6 @@
 import pytest
 
-from ictdesign.draw import Polygon, Text, to_svg
+from ictdesign.draw import Polygon, Polyline, Text, to_svg
 from ictdesign.network.roadm import (
     GROUP_INDEX,
     Link,
@@ -129,3 +129,16 @@ def test_levels_and_drawing():
     assert to_svg(d).startswith("<svg")
     plain = path_drawing(ring().path("A", "B"))
     assert not any(isinstance(it, Polygon) for it in plain.items)
+
+
+def test_drawing_charts_the_osnr_against_a_requirement():
+    amp = Amplifier(5.0)
+    p = ring(passband_ghz=75, preamp=amp, booster=amp).path("A", "C")
+    d = path_drawing(p, osnr_required_db=26)
+    texts = [t.text for t in d.items if isinstance(t, Text)]
+    assert any(t.startswith("OSNR (dB in 12.5 GHz)") for t in texts)
+    assert any(t.startswith("required 26 dB · margin") for t in texts)
+    assert f"{p.osnr.osnr_db:.1f} dB" in texts
+    assert any(isinstance(it, Polyline) and it.style == "osnr" for it in d.items)
+    plain = path_drawing(ring().path("A", "B"))  # unamplified: no OSNR to chart
+    assert not any(isinstance(it, Polyline) and it.style == "osnr" for it in plain.items)

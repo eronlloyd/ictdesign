@@ -51,7 +51,7 @@ import math
 from collections.abc import Hashable, Sequence
 from dataclasses import dataclass, field
 
-from ..draw import INK, MUTED, Drawing, Line, Polygon, Polyline, Rect, Style, Text
+from ..draw import INK, MUTED, Circle, Drawing, Line, Polygon, Polyline, Rect, Style, Text
 from ..draw.graph import Graph
 from ..errors import ICTDesignError
 from ..optical.filters import Filter, cascade_loss_db, cascade_passband_ghz
@@ -296,10 +296,16 @@ def _amp_shape(x: float, y: float, title: str) -> Polygon:
     return Polygon(((x - h, y - h), (x + h, y), (x - h, y + h)), style="amp", title=title)
 
 
-def path_drawing(p: PathResult, width_mm: float = 240.0, title: str = "") -> Drawing:
+def path_drawing(p: PathResult, width_mm: float = 240.0, title: str = "",
+                 osnr_required_db: float | None = None) -> Drawing:  # fmt: skip
     """The path as a span diagram (nodes, links and amplifiers, spaced by distance) over a
     chart of the channel's power along it, in mm. Each step of the chart is an event in
-    ``p.levels``: a filter's loss, an amplifier's gain, or a link's loss along its length."""
+    ``p.levels``: a filter's loss, an amplifier's gain, or a link's loss along its length.
+
+    When the path is amplified, a second chart below follows its OSNR: the total after each
+    amplifier, falling as each adds its noise. ``osnr_required_db`` (a transceiver's, such as
+    ``interfaces.interface("400zr").osnr_db``) draws the line it must stay above, in red if
+    the path ends below it."""
     total = p.length_km or 1.0
     left, chart_top, chart_h = 18.0, 30.0, 70.0
     styles = {
@@ -309,7 +315,11 @@ def path_drawing(p: PathResult, width_mm: float = 240.0, title: str = "") -> Dra
         "label": Style(color=INK),
         "muted": Style(color=MUTED),
         "grid": Style(stroke="#d8d6cf", width=0.15),
-        "level": Style(stroke="#1f6feb", width=0.5),
+        "level": Style(stroke="#257de0", width=0.5),
+        "axis": Style(stroke=INK, width=0.3),
+        "osnr": Style(stroke="#008a17", width=0.5),
+        "need": Style(stroke="#ec4647", width=0.3, linetype="DASHED"),
+        "need-text": Style(color="#ec4647"),
     }
 
     def x_at(km: float) -> float:
@@ -367,6 +377,7 @@ def path_drawing(p: PathResult, width_mm: float = 240.0, title: str = "") -> Dra
         d.add(Line(x_at(km), chart_top, x_at(km), chart_top + chart_h, style="grid"))
     # Each node's events are stepped across its box: in at its left edge, out at its right.
     points: list[tuple[float, float]] = []
+    at_x: dict[str, float] = {}  # each event's place on the chart
     groups: dict[float, list[Level]] = {}
     for lv in p.levels:
         groups.setdefault(lv.km, []).append(lv)
@@ -377,15 +388,68 @@ def path_drawing(p: PathResult, width_mm: float = 240.0, title: str = "") -> Dra
         x0, x1 = x_at(km) - _NODE_W / 2, x_at(km) + _NODE_W / 2
         for lv in arriving:
             points.append((x0, y_at(lv.dbm)))
+            at_x[lv.event] = x0
         for j, lv in enumerate(inside):
             x = x0 + (j + 0.5) * (x1 - x0) / len(inside)
             if points:
                 points.append((x, points[-1][1]))
             points.append((x, y_at(lv.dbm)))
+            at_x[lv.event] = x
         if km != kms[-1]:
             points.append((x1, points[-1][1]))
     d.add(Polyline(tuple(points), style="level", title="Channel power"))
     end = p.levels[-1]
     d.add(Text(points[-1][0] + 1.5, y_at(end.dbm), f"{end.dbm:.1f} dBm", 2.2, anchor="start",
                style="label"))  # fmt: skip
+    # The distance along the path, under the chart.
+    base = chart_top + chart_h
+    d.add(Line(left - _NODE_W / 2, base, left + width_mm + _NODE_W / 2, base, style="axis"))
+    for km in kms:
+        d.add(Line(x_at(km), base, x_at(km), base + 1.2, style="axis"))
+        d.add(Text(x_at(km), base + 3.2, f"{km:g} km", 2.2, style="muted"))
+    if p.osnr is not None:
+        _osnr_chart(d, p, at_x, base + 14.0, left, width_mm, osnr_required_db)
     return d.fit(4)
+
+
+def _osnr_chart(d: Drawing, p: PathResult, at_x: dict[str, float], top: float, left: float,
+                width_mm: float, required_db: float | None) -> None:  # fmt: skip
+    """The path's OSNR after each amplifier, as a step chart from ``top`` down."""
+    assert p.osnr is not None
+    amps = [lv.event for lv in p.levels if lv.event.endswith((" booster", " pre-amplifier"))]
+    values = [st.cumulative_osnr_db for st in p.osnr.stages]
+    floor = [*values, required_db] if required_db is not None else values
+    lo = math.floor((min(floor) - 1) / 5) * 5
+    hi = math.ceil((max(values) + 1) / 5) * 5
+    h = 36.0
+
+    def y_at(db: float) -> float:
+        return top + (hi - db) / (hi - lo) * h
+
+    x0, x1 = left - _NODE_W / 2, left + width_mm + _NODE_W / 2
+    for tick in range(int(lo), int(hi) + 1, 5):
+        d.add(Line(x0, y_at(tick), x1, y_at(tick), style="grid"))
+        d.add(Text(x0 - 1.5, y_at(tick), f"{tick}", 2.2, anchor="end", style="muted"))
+    d.add(Text(x0, top - 4.0, f"OSNR (dB in {p.osnr.bandwidth_ghz:g} GHz) after each amplifier",
+               2.2, anchor="start", style="muted"))  # fmt: skip
+    pts: list[tuple[float, float]] = []
+    for event, v in zip(amps, values, strict=False):
+        x = at_x.get(event)
+        if x is None:
+            continue
+        if pts:
+            pts.append((x, pts[-1][1]))
+        pts.append((x, y_at(v)))
+        d.add(Circle(x, y_at(v), 0.6, fill="#008a17", stroke=None, title=f"{event}: {v:.1f} dB"))
+    if pts:
+        pts.append((x1, pts[-1][1]))
+        d.add(Polyline(tuple(pts), style="osnr", title="OSNR"))
+        d.add(Text(x1 + 1.5, pts[-1][1], f"{p.osnr.osnr_db:.1f} dB", 2.2, anchor="start",
+                   style="label"))  # fmt: skip
+    if required_db is not None:
+        short = p.osnr.osnr_db < required_db
+        d.add(Line(x0, y_at(required_db), x1, y_at(required_db), style="need"))
+        margin = p.osnr.osnr_db - required_db
+        note = f"required {required_db:g} dB · margin {margin:+.1f} dB"
+        d.add(Text(x1, y_at(required_db) - 1.8, note, 2.2, anchor="end",
+                   style="need-text" if short else "muted"))  # fmt: skip
