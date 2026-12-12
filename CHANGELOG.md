@@ -8,6 +8,13 @@ between, including new data and functions that keep the API compatible.
 ## Unreleased
 
 ### Added
+- Hybrid cables, fiber and copper under one jacket (#315). `cabling.hybrids.Hybrid` holds a
+  unit per medium, each an ordinary `Assembly` of one length; its line joins each end's plugs
+  and the cable types with `+` (`2 × LC/UPC + RJ45 → 2 × LC/UPC + RJ45, OS2 + Cat6A, 30 m`),
+  and so does its part number (`2LCU+RJ45-2LCU+RJ45-OS2+C6A-30M-B`). `parse`, `describe`,
+  `diagnose`, `from_part_number`, `spec`, `hybrid_drawing`, one NetBox cable per unit, and a
+  `hybrid` record schema. A channel follows one unit (`unit fiber, <line>`); assembly lines
+  and TRACE send a hybrid line here with a hint.
 - Conductors (#324, step 1). `power.conductors` keeps the library's one table of conductor
   data, `data/conductors.toml`: AWG 40 to 4/0, 250 to 1000 kcmil and IEC 60228 metric sizes,
   in copper, tinned copper, aluminum, copper-clad aluminum and copper-clad steel, each row
