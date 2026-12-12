@@ -86,9 +86,11 @@ nav = [
       { "cabling.crossconnect" = "reference/cabling/crossconnect.md" },
       { "cabling.details" = "reference/cabling/details.md" },
       { "cabling.hybrids" = "reference/cabling/hybrids.md" },
+      { "cabling.patching" = "reference/cabling/patching.md" },
       { "cabling.polarity" = "reference/cabling/polarity.md" },
       { "cabling.racksheet" = "reference/cabling/racksheet.md" },
       { "cabling.splices" = "reference/cabling/splices.md" },
+      { "cabling.splicing" = "reference/cabling/splicing.md" },
       { "cabling.trace" = "reference/cabling/trace.md" },
     ] },
     { "Optical links" = [

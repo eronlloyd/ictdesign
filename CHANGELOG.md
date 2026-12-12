@@ -17,6 +17,13 @@ between, including new data and functions that keep the API compatible.
   and TRACE send a hybrid line here with a hint. Power conductors ride along from
   `power.conductors` (`OS2 + 2 × 16 AWG Cu`, part number `2X16AWGCU`), bare at both ends, with
   their resistance in the spec, a `power` cable for NetBox and `Hybrid.voltage_drop_v`.
+- Cross-connects and splice plans as text (#315). `cabling.patching` reads racks (as
+  `spaces.rackbuild` writes them) then a line for each cable, `FP-A1 1-2 to FP-A2 1-2,
+  lc-lc-duplex-om4-2m`, into a `connections.Plant` whose checks point at the line and end;
+  `CrossConnect.drawing` routes it with `crossconnect.cross_connect`. `cabling.splicing` reads
+  a closure's cables and splitters then a line for each run of splices, `F1 1-12 to F2 1-12`,
+  `F1 13 to SP1 in`, into a `splices.SplicePlan`. Both have `parse`, `describe` and
+  `diagnose`; a guide section each and a post.
 - Conductors (#324, step 1). `power.conductors` keeps the library's one table of conductor
   data, `data/conductors.toml`: AWG 40 to 4/0, 250 to 1000 kcmil and IEC 60228 metric sizes,
   in copper, tinned copper, aluminum, copper-clad aluminum and copper-clad steel, each row

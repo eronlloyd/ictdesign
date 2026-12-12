@@ -1,6 +1,6 @@
 # Write cabling and racks as text
 
-Cable assemblies, hybrid cables, channels and racks can each be written as plain text, a line for each thing
+Cable assemblies, hybrid cables, channels, racks, cross-connects and splice plans can each be written as plain text, a line for each thing
 in the words a drawing or a spec sheet prints, and read back into the library's models. Text is
 quick to write, easy to review in a pull request, and what an agent writes naturally. Every
 form reads back to the same model, and its errors say which words are wrong and how to fix
@@ -10,6 +10,8 @@ them.
 - A hybrid cable, fiber and copper in one jacket, is one line too: [`cabling.hybrids`](../reference/cabling/hybrids.md).
 - A channel is a line for each item, port to port: [`cabling.chain`](../reference/cabling/chain.md).
 - A rack is a line for the rack and one for each device: [`spaces.rackbuild`](../reference/spaces/rackbuild.md).
+- A cross-connect is its racks, then a line for each cable between ports: [`cabling.patching`](../reference/cabling/patching.md).
+- A splice plan is a line for each cable in a closure, then one for each run of splices: [`cabling.splicing`](../reference/cabling/splicing.md).
 
 Each form also has a builder that adds one element at a time, in the style of the
 [schematics](schematics.md). The [one-line assemblies](../blog/posts/2026-12-12-assembly-lines.md)
@@ -238,10 +240,118 @@ U39 SW-A02-1, switch-48-poe-1u
 U37 SW-A02-2, switch-48-poe-1u
 ```
 
+## A cross-connect
+
+A cross-connect is its racks, each written as above, then a line for each cable: the ports
+on its A end, `to`, the ports on its B end, and what the cable is. An end is a device's name,
+`rear` for its rear ports, and the ports: one, a range such as `1-2`, or several joined with
+`+`. What the cable is can be an assembly (by its slug, part number or line), one unit of a
+hybrid cable (`unit fiber, ...`), or a plain cable by its NetBox type with a length and a
+label. `status planned` goes last. The cables become a
+[`connections.Plant`](../reference/cabling/connections.md), and `drawing()` routes them
+between the racks with [`cabling.crossconnect`](../reference/cabling/crossconnect.md):
+
+```pycon
+>>> from ictdesign.cabling.patching import parse
+>>> xc = parse(
+...     """
+... cross-connect "Wall cabinets A and B"
+... rack A, generic-wall-cabinet-12u
+... U11 FP-A1, fiber-enclosure-1u
+... U9 FP-A2, fiber-enclosure-1u
+... U5 PP-A1, patch-panel-24-1u
+... U3 PP-A2, patch-panel-24-1u
+... rack B, generic-wall-cabinet-12u
+... U11 FP-B1, fiber-enclosure-1u
+... U5 PP-B1, patch-panel-24-1u
+... FP-A1 1-2 to FP-A2 1-2, lc-lc-duplex-om4-2m
+... FP-A1 3-4 to FP-A2 3-4, 2 × LC/UPC → 2 × LC/UPC, OM4, 2 m, type B
+... FP-A2 5-6 to FP-B1 5-6, 2 × LC/UPC → 2 × LC/UPC, OM4, 5 m, status planned
+... PP-A1 1 to PP-A2 1, cat6a, 1 m, label "Uplink 1"
+... PP-A1 2 to PP-B1 2, cat6a, 5 m
+... """
+... )
+>>> len(xc.plant.cables), xc.plant.problems()
+(5, [])
+>>> d = xc.drawing()
+```
+
+<!-- output: d as text-cross-connect.svg -->
+![Two wall cabinets drawn from their text, with the patch cords routed between their ports](images/text-cross-connect.svg)
+
+`parse` runs the plant's checks, and each problem points at its line and the end it is
+about: a port cabled twice, a plug that does not fit the port, or a cord whose plugs do not
+match the ports it lands on:
+
+```pycon
+>>> from ictdesign.cabling.patching import diagnose
+>>> text = (
+...     "rack A, generic-wall-cabinet-12u | U11 FP-A1, fiber-enclosure-1u | U5 PP-A1, patch-panel-24-1u"
+... )
+>>> for e in diagnose(text + " | FP-A1 1 to PP-A1 1-2, lc-lc-duplex-om4-2m"):
+...     print(e)
+Line 4: The cable has 2 plugs on end A but lands on 1 port. Land it on 2 ports, as 1-2.
+  FP-A1 1 to PP-A1 1-2, lc-lc-duplex-om4-2m
+  ^^^^^^^
+Line 4: A LC/UPC plug does not fit PP-A1 front 1 (8p8c). Use plugs that fit the ports, or land it on ports that take them.
+  FP-A1 1 to PP-A1 1-2, lc-lc-duplex-om4-2m
+             ^^^^^^^^^
+```
+
+## A splice plan
+
+A splice plan is written as a closure is worked: a line for each cable or splitter on its A
+and B sides, then a line for each run of splices, A side first. A cable line is its side,
+its name and its fiber count; a splitter's is `splitter 1×8`. A splice line names a cable's
+fibers, one or a run, and a splitter's `in` or `out` ports; `mechanical` and `tray 3` are
+options, and without a tray each run fills the trays in order. The plan is a
+[`splices.SplicePlan`](../reference/cabling/splices.md), so it draws as a splice diagram:
+
+```pycon
+>>> from ictdesign.cabling.splices import schedule, splice_diagram
+>>> from ictdesign.cabling.splicing import parse
+>>> plan = parse(
+...     """
+... splice plan "SC-12 splice closure"
+... a F1, 24 fibers
+... a D1, 12 fibers
+... b F2, 24 fibers
+... b SP1, splitter 1×8
+... F1 1-12 to F2 1-12
+... F1 13 to SP1 in
+... D1 1-8 to SP1 out 1-8
+... """
+... )
+>>> len(plan.splices), schedule(plan)[12]
+(21, (2, 1, 'F1', '2 Orange', 13, 'Blue', 'SP1', '', 'IN', 'Blue', 'fusion'))
+>>> d = splice_diagram(plan)
+```
+
+<!-- output: d as text-splice-plan.svg -->
+![The SC-12 splice closure's diagram drawn from its text](images/text-splice-plan.svg)
+
+A fiber spliced twice, a run whose sides differ in length, or a cable on the wrong side is
+refused with its line:
+
+```pycon
+>>> from ictdesign.cabling.splicing import diagnose
+>>> text = "a F1, 24 fibers | b F2, 24 fibers | F1 1-12 to F2 1-12"
+>>> print(diagnose(text + " | F2 13 to F1 12")[0])
+Line 4: F2 is on the B side. Write the A side first: F1 12 to F2 13
+  F2 13 to F1 12
+  ^^^^^
+>>> print(diagnose(text + " | F1 12 to F2 13")[0])
+Line 4: F1 fiber 12 is spliced twice (line 3). Splice each fiber once.
+  F1 12 to F2 13
+  ^^^^^
+```
+
+`describe` writes either back as text, which `parse` reads to an equal plan or plant.
+
 ## Keep the text with the design
 
 The text is a readable view of a model, and the model stays the source of truth: `to_dict`
-writes the structured fields, and a rack or channel's text can always be made again with
+writes the structured fields, and a rack, channel, cross-connect or splice plan's text can always be made again with
 `describe`. An assembly's line also travels on its own: a TRACE connection's `assembly`, a
 catalog row's `text` and the NetBox cable custom field `ictdesign_assembly` all take a line
 ([`cabling.build.resolve`](../reference/cabling/build.md)).

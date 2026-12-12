@@ -11,6 +11,8 @@
 * ``chain``: channels from lines of text, one item a line, or chained item by item
 * ``polarity``: array polarity methods A, B, C, U1 and U2
 * ``crossconnect``: cross-connect drawings between racks
+* ``patching``: cross-connects from lines of text, the racks then a line for each cable
 * ``trace``: TRACE records of rack connections, their checks, schedule and path traces
 * ``splices``: fiber color code, splice plans, schedules and splice diagrams
+* ``splicing``: splice plans from lines of text, the cables then a line for each run
 """

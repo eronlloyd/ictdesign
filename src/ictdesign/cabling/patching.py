@@ -1,0 +1,522 @@
+"""Cross-connects from lines of text: the racks, then a line for each cable between ports.
+
+The racks are written as ``spaces.rackbuild`` writes one, a rack line then a line for each
+device; then each cable is a line from the ports on its A end to the ports on its B end, and
+what it is::
+
+    cross-connect "Row A"
+    rack A, generic-4-post-42u
+    U40 FP-A1, fiber-enclosure-1u
+    U38 FP-A2, fiber-enclosure-1u
+    rack B, generic-4-post-42u
+    U40 FP-B1, fiber-enclosure-1u
+    FP-A1 1-2 to FP-A2 1-2, lc-lc-duplex-om4-2m
+    FP-A1 rear MPO 1 to FP-B1 rear MPO 1, MPO12PF-MPO12PF-OM4-15M-B, status planned
+
+An end is a device's name, ``front`` (the default) or ``rear``, and its ports: one port
+(``MPO 1``), a range of numbered ports (``1-2``), or ports joined with ``+`` (``1 + 5``).
+After the comma comes what the cable is: an assembly by its slug, part number or line, as
+``cabling.build`` reads one; one unit of a hybrid cable, ``unit fiber, LINE`` (``cabling.
+hybrids``); or a plain cable by its NetBox cable type with an optional length and label
+(``cat6a, 3 m, label "Uplink"``). ``status planned`` (or ``connected``, ``decommissioning``)
+goes last. An optional first line, ``cross-connect NAME``, names the drawing; blank lines,
+lines starting with ``#`` and ``|`` between lines work as in the other text forms.
+
+>>> text = '''
+... rack A, generic-4-post-42u
+... U40 FP-A1, fiber-enclosure-1u
+... U38 FP-A2, fiber-enclosure-1u
+... FP-A1 1-2 to FP-A2 1-2, lc-lc-duplex-om4-2m
+... '''
+>>> xc = parse(text)
+>>> [str(t) for t in xc.plant.cables[0].a_terminations]
+['FP-A1 front 1', 'FP-A1 front 2']
+>>> print(describe(xc))
+rack A, generic-4-post-42u
+U40 FP-A1, fiber-enclosure-1u
+U38 FP-A2, fiber-enclosure-1u
+FP-A1 1-2 to FP-A2 1-2, lc-lc-duplex-om4-2m
+
+``parse`` builds the ``Plant`` (``cabling.connections``) and refuses what its checks find, a
+port cabled twice or a plug that does not fit, pointing at the line and the words;
+``diagnose`` lists every problem. ``CrossConnect.drawing`` draws it with
+``crossconnect.cross_connect``:
+
+>>> print(diagnose(text + "FP-A2 3 to FP-A1 3, lc-lc-duplex-om4-2m")[0])
+Line 5: The cable has 2 plugs on end A but lands on 1 port. Land it on 2 ports, as 3-4.
+  FP-A2 3 to FP-A1 3, lc-lc-duplex-om4-2m
+  ^^^^^^^
+"""
+
+import re
+from dataclasses import dataclass, field
+
+from ..draw import Drawing
+from ..lines import LineError, Word, fields, strip, suggest, unquote
+from ..spaces import rackbuild
+from ..spaces.racks import Rack
+from .assemblies import LENGTH_UNITS, NETBOX_CABLE_TYPES, Assembly
+from .connections import CABLE_STATUSES, SIDES, Cable, Plant, Termination
+
+_RANGE = re.compile(r"^(\d+)\s*-\s*(\d+)$")
+_LENGTH = re.compile(r"^(\d+(?:\.\d+)?)\s*([A-Za-z]+)$")
+_TO = re.compile(r"\s+to\s+", re.IGNORECASE)
+_BARE = re.compile(r"^[^,|\"#\s]+$")
+_ASSEMBLY_WORDS = ("cord", "trunk", "breakout", "assembly")
+
+
+@dataclass
+class CrossConnect:
+    """Racks and the cables between their devices' ports, as a ``Plant``."""
+
+    racks: list[Rack]
+    plant: Plant
+    name: str = ""
+    lines: list[str] = field(default_factory=list, compare=False, repr=False)
+
+    def drawing(self, face: str = "front") -> Drawing:
+        """The racks' ``face`` elevations with the cables routed between their ports
+        (``crossconnect.cross_connect``)."""
+        from .crossconnect import cross_connect
+
+        return cross_connect(self.plant, self.racks, face, title=self.name)
+
+
+def _pieces(text: str) -> list[tuple[int, str]]:
+    """The lines' texts with their numbers from 1; ``|`` outside quotes splits a line."""
+    out = []
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        start, quoted = 0, False
+        for i, ch in enumerate(line):
+            if ch == '"':
+                quoted = not quoted
+            elif ch == "|" and not quoted:
+                out.append(line[start:i].strip())
+                start = i + 1
+        out.append(line[start:].strip())
+    return list(enumerate((p for p in out if p), 1))
+
+
+def _error(n: int, e: LineError, text: str = "") -> LineError:
+    message = re.sub(r"^Line \d+: ", "", e.message)
+    out = LineError(f"Line {n}: {message}", e.text or text, e.span, e.hint)
+    out.line = n  # type: ignore[attr-defined]
+    return out
+
+
+def _quoted(value: str) -> str:
+    return value if _BARE.match(value) else f'"{value}"'
+
+
+# --- ends -------------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class _End:
+    terminations: tuple[Termination, ...]
+    device: Word
+    ports: Word
+
+
+def _first_word(text: str, w: Word) -> Word:
+    """The device's name at the start of ``w``: a quoted name, or the first word."""
+    if w.text.startswith('"'):
+        close = w.text.find('"', 1)
+        return Word(w.text[: close + 1], w.start, w.start + close + 1)
+    first = w.text.split(maxsplit=1)[0]
+    return Word(first, w.start, w.start + len(first))
+
+
+def _end(text: str, w: Word, plant: Plant) -> _End:
+    if not w.text:
+        raise LineError("An end is a device, its side and its ports.", text, (w.start, w.end + 1),
+                        "Write it as: FP-A1 1-2, or FP-A1 rear MPO 1")  # fmt: skip
+    dev = _first_word(text, w)
+    name = unquote(dev.text)
+    rest = strip(text, dev.end, w.end)
+    side = "front"
+    word = rest.text.split(maxsplit=1)[0].lower() if rest.text else ""
+    if word in SIDES:
+        side = word
+        rest = strip(text, rest.start + len(word), w.end)
+    if not rest.text:
+        raise LineError(
+            f"Name the ports on {name}.",
+            text,
+            (dev.start, dev.end),
+            "Write the device's ports after it: FP-A1 1-2",
+        )
+    if name not in plant.devices:
+        raise LineError(
+            f"No device “{name}” in the racks.",
+            text,
+            (dev.start, dev.end),
+            suggest(name, plant.devices) or "Name a device from a rack's lines.",
+        )
+    names: list[str] = []
+    dt = plant.devices[name]
+    known = [n for t in (dt.front_ports if side == "front" else dt.rear_ports) for n in t.names()]
+    for part in _split_plus(text, rest):
+        m = _RANGE.match(part.text)
+        if m and part.text not in known:
+            lo, hi = int(m.group(1)), int(m.group(2))
+            if hi < lo:
+                raise LineError(f"“{part.text}” runs backwards.", text, (part.start, part.end),
+                                f"Write it low to high: {hi}-{lo}")  # fmt: skip
+            got = [str(k) for k in range(lo, hi + 1)]
+        else:
+            got = [part.text]
+        for p in got:
+            if p not in known:
+                where = f"{side} port" if known else f"{side} ports"
+                hint = ("" if p.isdigit() else suggest(p, known)) or (
+                    f"Its {side} ports are {known[0]}–{known[-1]}." if known
+                    else "Use its other side.")  # fmt: skip
+                msg = (f"{name} has no {where} “{p}”." if known
+                       else f"{name} has no {where}.")  # fmt: skip
+                raise LineError(msg, text, (part.start, part.end), hint)
+        names += got
+    terms = tuple(Termination(name, side, p) for p in names)  # type: ignore[arg-type]
+    return _End(terms, Word(name, dev.start, dev.end), Word(rest.text, rest.start, rest.end))
+
+
+def _split_plus(text: str, w: Word) -> list[Word]:
+    out, start = [], w.start
+    for i in range(w.start, w.end):
+        if text[i] == "+":
+            out.append(strip(text, start, i))
+            start = i + 1
+    out.append(strip(text, start, w.end))
+    for part in out:
+        if not part.text:
+            raise LineError("A port is missing around the +.", text, (w.start, w.end),
+                            "Join ports as 1 + 5.")  # fmt: skip
+    return out
+
+
+# --- cables -----------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class _Line:
+    """A cable's line: its text, its ends and the words that say what it is."""
+
+    n: int
+    text: str
+    cable: Cable
+    a: _End
+    b: _End
+    what: Word
+
+
+def _plain(text: str, parts: list[Word]) -> dict:
+    """A cable without an assembly: its NetBox cable type, length and label."""
+    kind = parts[0]
+    out: dict = {"type": kind.text}
+    for f in parts[1:]:
+        if f.text.lower().startswith("label"):
+            out["label"] = unquote(strip(text, f.start + 5, f.end).text)
+            continue
+        m = _LENGTH.match(f.text)
+        if not m or m.group(2).lower() not in LENGTH_UNITS:
+            raise LineError(f"“{f.text}” is not a length or a label.", text, (f.start, f.end),
+                            'A plain cable takes its length and a label: cat6a, 3 m, '
+                            'label "Uplink"')  # fmt: skip
+        out["length"], out["length_unit"] = float(m.group(1)), m.group(2).lower()
+    return out
+
+
+def _assembly(text: str, w: Word) -> Assembly:
+    from .chain import _assembly as chain_assembly
+    from .chain import _unit
+
+    key = w.text.split(maxsplit=1)[0].lower()
+    if key == "unit":
+        return _unit(text, strip(text, w.start + 4, w.end))
+    if key in _ASSEMBLY_WORDS:
+        w = strip(text, w.start + len(key), w.end)
+    return chain_assembly(text, w)
+
+
+def _cable(n: int, text: str, plant: Plant) -> _Line:
+    parts = fields(text)
+    head = parts[0]
+    m = _TO.search(head.text)
+    if not m:
+        raise LineError("A cable's line is its A end, “to”, its B end, then what it is.",
+                        text, (head.start, head.end),
+                        "Write it as: FP-A1 1-2 to FP-A2 1-2, lc-lc-duplex-om4-2m")  # fmt: skip
+    a = _end(text, strip(text, head.start, head.start + m.start()), plant)
+    b = _end(text, strip(text, head.start + m.end(), head.end), plant)
+    rest = parts[1:]
+    status = "connected"
+    if rest and rest[-1].text.lower().startswith("status"):
+        w = strip(text, rest[-1].start + 6, rest[-1].end)
+        if w.text.lower() not in CABLE_STATUSES:
+            raise LineError(f"“{w.text}” is not a cable status.", text, (w.start, w.end),
+                            suggest(w.text, CABLE_STATUSES) or
+                            f"Use one of {', '.join(CABLE_STATUSES)}.")  # fmt: skip
+        status = w.text.lower()
+        rest = rest[:-1]
+    if not rest:
+        raise LineError("Say what the cable is, after a comma.", text, (head.end, head.end + 1),
+                        "Add an assembly (lc-lc-duplex-om4-2m, a part number or a line), or "
+                        "a cable type (cat6a, 3 m).")  # fmt: skip
+    what = strip(text, rest[0].start, rest[-1].end)
+    if rest[0].text in NETBOX_CABLE_TYPES:
+        cable = Cable(a.terminations, b.terminations, status=status,  # type: ignore[arg-type]
+                      **_plain(text, rest))  # fmt: skip
+    else:
+        asm = _assembly(text, what)
+        cable = Cable(a.terminations, b.terminations, asm, status=status,  # type: ignore[arg-type]
+                      label=asm.label, color=asm.color)  # fmt: skip
+    return _Line(n, text, cable, a, b, what)
+
+
+def _fit_message(line: _Line, plant: Plant) -> LineError | None:
+    """When an assembly's plugs on an end don't match the ports it lands on, which is what a
+    line most often gets wrong, say so and point at that end."""
+    asm = line.cable.assembly
+    if asm is None:
+        return None
+    pr = asm.profile
+    for side, end, count, positions in (
+        ("A", line.a, pr.a_connectors, pr.a_positions),
+        ("B", line.b, pr.b_connectors, pr.b_positions),
+    ):
+        terms = end.terminations
+        lanes = sum(plant.positions(t) for t in terms)
+        if len(terms) == count or lanes == count * positions:
+            continue
+        first = terms[0].port
+        hint = (
+            f"Land it on {count} ports, as {first}-{int(first) + count - 1}."
+            if first.isdigit() and count > 1
+            else f"Land it on {count} port{'s' * (count > 1)}."
+        )
+        ports = "port" if len(terms) == 1 else "ports"
+        plugs = "plug" if count == 1 else "plugs"
+        return LineError(f"The cable has {count} {plugs} on end {side} but lands on "
+                         f"{len(terms)} {ports}.", line.text,
+                         (end.device.start, end.ports.end), hint)  # fmt: skip
+    return None
+
+
+_PLANT_HINTS = {
+    "connector": "Use plugs that fit the ports, or land it on ports that take them.",
+    "polarity": "Use the other polarity type, or flip the cord at one end.",
+}
+
+
+def _span(line: _Line, port: str) -> tuple[int, int]:
+    """The end of a line whose terminations include ``port`` (as ``str(Termination)``)."""
+    for end in (line.a, line.b):
+        if any(str(t) == port for t in end.terminations):
+            return end.device.start, end.ports.end
+    return line.what.start, line.what.end
+
+
+def _problems(r: _Read) -> list[LineError]:
+    """What ``Plant.problems`` finds, at the line of the cable it is about, once for each
+    line and kind."""
+    assert r.plant is not None
+    out: list[LineError] = []
+    done: set[tuple[int, str]] = set()
+    for p in r.plant.problems():
+        if not p.cables:  # pragma: no cover - every plant problem names its cable
+            out.append(LineError(p.message))
+            continue
+        i = p.cables[-1]
+        line = r.lines[i]
+        if (i, p.kind) in done:
+            continue
+        done.add((i, p.kind))
+        fit = _fit_message(line, r.plant) if p.kind in ("count", "positions") else None
+        if fit is not None:
+            e = fit
+        elif p.kind == "double":
+            port = p.message.split(" is cabled twice")[0]
+            e = LineError(f"{port} is cabled twice (line {r.lines[p.cables[0]].n}).",
+                          line.text, _span(line, port), "Each port takes one cable.")  # fmt: skip
+        else:
+            message = re.sub(r"^Cable \d+: ", "", p.message)
+            message = message[:1].upper() + message[1:]
+            where = re.search(r"fit (.+?) \(", message)
+            span = _span(line, where.group(1)) if where else (line.what.start, line.what.end)
+            e = LineError(message, line.text, span, _PLANT_HINTS.get(p.kind, ""))
+        e = _error(line.n, e)
+        e.kind = p.kind  # type: ignore[attr-defined]
+        out.append(e)
+    return out
+
+
+# --- reading ---------------------------------------------------------------------------------
+
+
+@dataclass
+class _Read:
+    name: str
+    racks: list[Rack]
+    plant: Plant | None
+    lines: list[_Line]
+    texts: list[str]
+    errors: list[LineError]
+
+
+def _read(text: str) -> _Read:
+    pieces = _pieces(text)
+    out = _Read("", [], None, [], [t for _, t in pieces], [])
+    if pieces and pieces[0][1].lower().startswith("cross-connect"):
+        out.name = unquote(pieces[0][1][len("cross-connect") :].strip())
+        pieces = pieces[1:]
+    blocks: list[list[tuple[int, str]]] = []
+    cables: list[tuple[int, str]] = []
+    for n, t in pieces:
+        first = t.split(maxsplit=1)[0].lower()
+        if first == "rack":
+            if cables:
+                out.errors.append(_error(n, LineError(
+                    "Write the racks first, then the cables.", t, (0, 4),
+                    "Move this rack above the cables' lines.")))  # fmt: skip
+                continue
+            blocks.append([(n, t)])
+        elif rackbuild._UNIT.match(first):
+            if not blocks or cables:
+                out.errors.append(_error(n, LineError(
+                    "A device goes under its rack's line.", t, (0, len(first)),
+                    "Start the rack with: rack A, generic-4-post-42u")))  # fmt: skip
+                continue
+            blocks[-1].append((n, t))
+        else:
+            cables.append((n, t))
+    if not blocks:
+        out.errors.append(LineError("A cross-connect needs its racks.",
+                                    hint="Start with: rack A, generic-4-post-42u"))  # fmt: skip
+        return out
+    for block in blocks:
+        numbers = [n for n, _ in block]
+        found = [e for e in rackbuild.diagnose("\n".join(t for _, t in block))
+                 if getattr(e, "kind", "") != "airflow"]  # fmt: skip
+        for e in found:
+            k = numbers[getattr(e, "line", 1) - 1]
+            out.errors.append(_error(k, e))
+        if not found:
+            out.racks.append(rackbuild.parse("\n".join(t for _, t in block)))
+    if out.errors:
+        return out
+    seen: dict[str, int] = {}
+    for block, rack in zip(blocks, out.racks, strict=True):
+        for (n, t), dev in zip(block[1:], rack.devices, strict=True):
+            if dev.label in seen:
+                e = LineError(f"Two devices are named “{dev.label}” (line {seen[dev.label]}).",
+                              t, None, "Name them apart: a cable names its device.")  # fmt: skip
+                out.errors.append(_error(n, e))
+            seen.setdefault(dev.label, n)
+    if out.errors:
+        return out
+    plant = Plant.from_racks(out.racks)
+    out.plant = plant
+    for n, t in cables:
+        try:
+            line = _cable(n, t, plant)
+        except LineError as e:
+            out.errors.append(_error(n, e, t))
+            continue
+        except ValueError as e:
+            out.errors.append(_error(n, LineError(str(e), t)))
+            continue
+        out.lines.append(line)
+        plant.cables.append(line.cable)
+    return out
+
+
+def diagnose(text: str) -> list[LineError]:
+    """Every problem with a cross-connect's text, each a ``LineError`` with its ``line``
+    (from 1, counting the lines that hold something), its words and a hint; empty when it is
+    good. Lines that do not read are all listed; the plant's checks run when every line
+    reads."""
+    r = _read(text)
+    if r.errors:
+        return r.errors
+    return _problems(r)
+
+
+def parse(text: str) -> CrossConnect:
+    """The cross-connect the text describes (see the module docs). Raises ``LineError`` for its
+    first problem."""
+    found = diagnose(text)
+    if found:
+        raise found[0]
+    r = _read(text)
+    assert r.plant is not None
+    return CrossConnect(r.racks, r.plant, r.name, r.texts)
+
+
+# --- writing ---------------------------------------------------------------------------------
+
+
+def _ports(terms: tuple[Termination, ...]) -> str:
+    """``1-4``, ``1 + 5`` or ``MPO 1``: the ports of one end, numbered runs as ranges."""
+    names = [t.port for t in terms]
+    groups: list[list[str]] = []
+    for p in names:
+        prev = groups[-1][-1] if groups else ""
+        if p.isdigit() and prev.isdigit() and int(p) == int(prev) + 1:
+            groups[-1].append(p)
+        else:
+            groups.append([p])
+    return " + ".join(g[0] if len(g) == 1 else f"{g[0]}-{g[-1]}" for g in groups)
+
+
+def describe_end(terms: tuple[Termination, ...]) -> str:
+    """One end of a cable as a line writes it: ``FP-A1 1-2`` or ``FP-A1 rear MPO 1``.
+
+    >>> describe_end((Termination("FP-A1", "rear", "MPO 1"),))
+    'FP-A1 rear MPO 1'
+    """
+    devices = {(t.device, t.side) for t in terms}
+    if len(devices) != 1:
+        raise ValueError("A line writes one device and side for each end of a cable.")
+    device, side = devices.pop()
+    where = " rear" if side == "rear" else ""
+    return f"{_quoted(device)}{where} {_ports(terms)}"
+
+
+def describe_cable(cable: Cable) -> str:
+    """The canonical line for one cable.
+
+    >>> from ictdesign.cabling.connections import Cable, Termination
+    >>> a = (Termination("SW-1", "front", "1"),)
+    >>> b = (Termination("PP-1", "front", "1"),)
+    >>> describe_cable(Cable(a, b, type="cat6a", length=3, label="Uplink"))
+    'SW-1 1 to PP-1 1, cat6a, 3 m, label "Uplink"'
+    """
+    from .chain import describe_item
+
+    head = f"{describe_end(cable.a_terminations)} to {describe_end(cable.b_terminations)}"
+    if cable.assembly is not None:
+        out = [head, describe_item(cable.assembly)]
+    else:
+        out = [head, cable.type or "cat6a"]
+        if cable.length is not None:
+            out.append(f"{cable.length:g} {cable.length_unit}")
+        if cable.label:
+            out.append(f'label "{cable.label}"')
+    if cable.status != "connected":
+        out.append(f"status {cable.status}")
+    return ", ".join(out)
+
+
+def describe(xc: CrossConnect) -> str:
+    """The canonical text for a cross-connect: its name, each rack (``rackbuild.describe``),
+    then a line for each cable; ``parse`` reads it back to an equal one."""
+    out = [f"cross-connect {_quoted(xc.name)}"] if xc.name else []
+    out += [rackbuild.describe(r) for r in xc.racks]
+    out += [describe_cable(c) for c in xc.plant.cables]
+    return "\n".join(out)
+
+
+__all__ = ["CrossConnect", "describe", "describe_cable", "describe_end", "diagnose", "parse"]

@@ -190,6 +190,8 @@ from the same plans as the sessions above.
   they're part of.
 - [Introducing TRACE](2026-12-10-trace.md): the same discipline taken to racks and
   interconnects, with a record behind the drawings that programs can check.
+- [Cross-connects and splice plans in text](2026-12-12-cross-connects-and-splices-in-text.md):
+  the same plans written a run a line.
 - The proposal itself:
   [*You were making fiber splice diagrams wrong*](https://splice.me/blog/you-were-making-fiber-splice-diagrams-wrong/)
   on the Splice.me blog.
