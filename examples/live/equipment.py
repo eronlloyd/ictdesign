@@ -7,6 +7,7 @@ as data; a web app decides which state each port is in (see the how-to guide "Dr
 for a live page").
 """
 
+from dataclasses import replace
 from pathlib import Path
 
 from ictdesign.draw import (
@@ -71,8 +72,69 @@ def drawing(states: dict[int, tuple[str, str]] | None = None) -> Drawing:
     return d.fit(2)
 
 
+RACK_STYLES = {
+    "panel": Style(fill="#d9d7cf", stroke="#52514e", width=0.5),
+    "switch": Style(fill="#3a3936", stroke="#0b0b0b", width=0.5),
+    "manager": Style(fill="#2b2a27", stroke="#0b0b0b", width=0.5),
+    "finger": Style(fill="#52514e", stroke="#0b0b0b", width=0.3),
+    "lc": Style(fill="#1f5fd1", stroke="#0b0b0b", width=0.3),
+    "lc-dark": Style(fill="#77766e", stroke="#0b0b0b", width=0.3),
+    "cord": Style(stroke="#e8c33d", width=2.0),
+    "cord-bad": Style(stroke="#d1402f", width=2.0),
+    "label": Style(color="#0b0b0b"),
+}
+U_MM = 44.45
+WIDTH_MM = 482.6
+
+
+def lc_port(style: str, direction: float) -> Component:
+    """A duplex LC adapter seen from the front, with its anchor where the plug goes in."""
+    return Component(f"lc-{style}-{direction:g}", (
+        Rect(0, 0, 13, 10, rx=0.8, style=style),
+        Anchor("lc", 6.5, 10 if direction == 270 else 0, direction, "lc-upc", "female"),
+    ))  # fmt: skip
+
+
+def patched_rack() -> tuple[Drawing, list]:
+    """Three units of a rack from the front: a patch panel, a switch and a horizontal cable
+    manager, with OS2 cords from the catalog dropped into the manager, run along it and up
+    into the switch. The last cord is too short for its route. Returns the drawing and the
+    cords."""
+    from ictdesign.cabling.catalog import from_part_number
+    from ictdesign.draw.anchors import find
+    from ictdesign.draw.cords import cord
+    from ictdesign.optical.media import fiber
+
+    d = Drawing(title="Patch panel, switch and cable manager, patched", styles=dict(RACK_STYLES))
+    panel_port, switch_port = lc_port("lc", 270), lc_port("lc-dark", 270)
+    panel = [Use(panel_port, translate(40 + 30 * i, 17), meta=Meta.of(f"pp1-{i + 1}", "port"))
+             for i in range(12)]  # fmt: skip
+    switch = [Use(switch_port, translate(55 + 30 * i, U_MM + 17),
+                  meta=Meta.of(f"sw1-{i + 1}", "port")) for i in range(12)]  # fmt: skip
+    fingers = [Rect(25 + 37 * i, 2 * U_MM + 6, 6, 32, rx=1, style="finger") for i in range(12)]
+    d.add(
+        Rect(0, 0, WIDTH_MM, U_MM, style="panel"), *panel,
+        Rect(0, U_MM, WIDTH_MM, U_MM, style="switch"), *switch,
+        Rect(0, 2 * U_MM, WIDTH_MM, U_MM, style="manager"), *fingers,
+    )  # fmt: skip
+    bend = fiber("g657a1").min_bend_radius_mm
+    run_y = 2.5 * U_MM  # along the middle of the manager
+    cords = []
+    for a, b, pn in (("pp1-1", "sw1-10", "2LCU-2LCU-OS2-0.5M-B"),
+                     ("pp1-5", "sw1-7", "2LCU-2LCU-OS2-0.3M-B"),
+                     ("pp1-12", "sw1-1", "2LCU-2LCU-OS2-0.3M-B")):  # fmt: skip
+        pa, pb = find(d, f"{a}:lc"), find(d, f"{b}:lc")
+        c = cord(pa, pb, ((pa.x, run_y), (pb.x, run_y)),
+                 length_mm=from_part_number(pn).length_m * 1000, bend_radius_mm=bend,
+                 title=f"{pn}: {a} to {b}")  # fmt: skip
+        cords.append(c)
+    for c in cords:
+        d.add(replace(c.curve, style="cord" if c.passes else "cord-bad"))
+    return d.fit(5), cords
+
+
 def drawings() -> dict[str, Drawing]:
-    return {"port-states.svg": drawing()}
+    return {"port-states.svg": drawing(), "patched-rack.svg": patched_rack()[0]}
 
 
 if __name__ == "__main__":

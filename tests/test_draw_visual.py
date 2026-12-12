@@ -17,6 +17,7 @@ them in the pull request::
 import io
 import math
 import os
+from dataclasses import replace
 from pathlib import Path
 
 import networkx as nx
@@ -26,6 +27,7 @@ from ictdesign.draw import (
     Arc,
     Circle,
     Component,
+    Curve,
     Dim,
     Drawing,
     Earth,
@@ -226,9 +228,21 @@ def states() -> Drawing:
     return d.fit(2)
 
 
+def cords() -> Drawing:
+    """Curves, and cords hung to their length through two points (#309)."""
+    from ictdesign.draw.cords import cord
+
+    d = Drawing().add(Curve(((0, 0), (0, 40), (60, 40), (60, 0)), stroke="#c00", width=1))
+    for i, length in enumerate((200, 300)):
+        c = cord((80 + 20 * i, 0, 270), (180 - 20 * i, 0, 270), ((80 + 20 * i, 30),
+                 (180 - 20 * i, 30)), length_mm=length, bend_radius_mm=5)  # fmt: skip
+        d.add(replace(c.curve, stroke="#1f5fd1", width=1.5))
+    return d.fit(3)
+
+
 CASES = {f.__name__: f for f in (shapes, text, components, layers, earth_rings_and_dims, hatched,
                                  line_types, themed, charts, network, sheet,
-                                 revision_diff, states)}  # fmt: skip
+                                 revision_diff, states, cords)}  # fmt: skip
 
 
 def draw(case: str) -> Image.Image:

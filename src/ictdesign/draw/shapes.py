@@ -235,6 +235,28 @@ class Polyline:
 
 
 @dataclass(frozen=True, slots=True)
+class Curve:
+    """A smooth open path of cubic Bézier pieces: a cord, a cable's sweep into a manager.
+    ``points`` is its start, then each piece's two control points and its end, so 1 + 3n
+    points for n pieces. SVG and PDF draw the curves as they are, PNG through many short
+    lines, and DXF as a spline through the same control points."""
+
+    points: tuple[tuple[float, float], ...]
+    stroke: str | None = None
+    width: float | None = None
+    dash: bool | None = None
+    layer: str = "0"
+    title: str = ""
+    style: str = ""
+    meta: Meta = Meta()
+
+    def __post_init__(self):
+        if len(self.points) < 4 or (len(self.points) - 1) % 3:
+            raise ValueError(f"A Curve takes 1 + 3n points (a start, then two control points "
+                             f"and an end for each piece), not {len(self.points)}.")  # fmt: skip
+
+
+@dataclass(frozen=True, slots=True)
 class Arc:
     """Part of a circle from ``start`` to ``end`` degrees, counter-clockwise as seen on the
     page, with 0 pointing right."""
@@ -429,9 +451,9 @@ class Slot:
     title: str = ""
 
 
-SHAPES = (Rect, Circle, Ring, Polygon, Polyline, Arc, Line, Text, Dim, Earth)
+SHAPES = (Rect, Circle, Ring, Polygon, Polyline, Curve, Arc, Line, Text, Dim, Earth)
 MARKS = (Anchor, Slot)  # parts of a drawing that are data for a page, drawn by no output
-STYLED = (Rect, Circle, Polygon, Polyline, Arc, Line, Text)
+STYLED = (Rect, Circle, Polygon, Polyline, Curve, Arc, Line, Text)
 
 
 def own_style(it) -> Style:

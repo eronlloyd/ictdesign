@@ -63,6 +63,7 @@ from .shapes import (
     Arc,
     Circle,
     Component,
+    Curve,
     Dim,
     Earth,
     Group,
@@ -933,7 +934,7 @@ def _corners(p: Part) -> list[tuple[float, float]]:
     return [p.transform.apply(x, y) for x, y in pts]
 
 
-_LINES = (Line, Polyline, Arc)  # reshaped, not turned or scaled, when they don't fit a move
+_LINES = (Line, Polyline, Curve, Arc)  # reshaped, not turned or scaled, when they don't fit a move
 
 
 def _hypotheses(p: Part, q: Part) -> Iterator[Transform]:

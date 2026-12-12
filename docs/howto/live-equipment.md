@@ -168,3 +168,44 @@ polish - An APC end face (lc-apc) meets a UPC one (lc-upc): angled and flat poli
 Dragging a part to a slot, a cord end to a port, and the keyboard path to do the same, are
 the page's; so is keeping track of what is connected. A page that is HTMX-first can do
 without dragging: click a port, click another, and the server checks and draws the cord.
+
+## Cords that look like cords
+
+In a front-of-rack view a cord should hang as one does. A
+[`Curve`](../reference/draw/shapes.md) is a smooth path of cubic Bézier pieces, drawn as a
+curve in SVG and PDF, through short lines in PNG and as a spline in DXF.
+[`draw.cords`](../reference/draw/cords.md) routes a cord as one: it leaves each port the way
+its plug does, runs straight through the points it is dressed through with each turn
+rounded, and hangs its slack until it is the cord's length, here a half-meter OS2 cord from
+the [cable assembly catalog](../reference/cabling/catalog.md), checked against the bend
+radius of its fiber from [`optical.media`](../reference/optical/media.md):
+
+```pycon
+>>> from ictdesign.cabling.catalog import from_part_number
+>>> from ictdesign.draw.cords import cord
+>>> from ictdesign.optical.media import fiber
+>>> length_mm = from_part_number("2LCU-2LCU-OS2-0.5M-B").length_m * 1000
+>>> bend_mm = fiber("g657a1").min_bend_radius_mm
+>>> a, b = (46.5, 27.0, 270.0), (331.5, 71.45, 270.0)
+>>> manager = ((a[0], 111.1), (b[0], 111.1))
+>>> c = cord(a, b, manager, length_mm=length_mm, bend_radius_mm=bend_mm, style="cord")
+>>> round(c.length_mm), round(c.min_radius_mm), c.passes
+(500, 20, True)
+
+```
+
+Each end can be an anchor found with `find`, so a cord leaves the port it plugs into. A cord
+that is too short for its route, or that bends tighter than it may, says so:
+
+```pycon
+>>> short = cord(a, b, manager, length_mm=300, bend_radius_mm=bend_mm)
+>>> [p.message for p in short.problems]
+['The route takes 392 mm and the cord is 300 mm: use a longer cord, or dress it a shorter way.']
+
+```
+
+![Three units of a rack from the front, a patch panel, a switch and a cable manager, with two yellow cords dropped into the manager, run along it, hanging their slack below and rising to the switch, and a red cord that is too short for its route](images/patched-rack.svg)
+
+Add the cord's `curve` to the drawing like any shape. A cord that leaves the front of one
+panel and enters the rear of another is drawn in each view up to the panel it passes
+through; the views share its ends by anchor.

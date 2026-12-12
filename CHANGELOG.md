@@ -29,6 +29,15 @@ between, including new data and functions that keep the API compatible.
   checks a proposed connection or placement (`check_connection`: connector, APC against UPC,
   two of one gender, polarity A meeting A; `check_fit`), with a reason for each problem.
   Dragging, snapping and tracking what is connected stay in the apps.
+- Curved cords (#309). A `Curve` shape, a smooth path of cubic Bézier pieces, in every
+  output: SVG and PDF draw it as it is, PNG through short lines within a tolerance, DXF as a
+  spline with the same control points, and a cropped view cuts it as a line. The new
+  `draw.cords` routes a cord for a front-of-rack view: `cord(a, b, via, length_mm=,
+  bend_radius_mm=)` leaves each end the way its plug does (an anchor, or a point and
+  direction), runs through the points it is dressed through with each turn rounded, hangs
+  its slack until it is the cord's length, and reports a route longer than the cord or a
+  bend tighter than its minimum. `examples/live/equipment.py` patches a rack with catalog
+  cords.
 
 ## 0.5.0 (2026-12-12)
 

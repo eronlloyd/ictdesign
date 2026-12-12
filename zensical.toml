@@ -151,6 +151,7 @@ nav = [
       { "draw.anchors" = "reference/draw/anchors.md" },
       { "draw.assets" = "reference/draw/assets.md" },
       { "draw.chart" = "reference/draw/chart.md" },
+      { "draw.cords" = "reference/draw/cords.md" },
       { "draw.diff" = "reference/draw/diff.md" },
       { "draw.drawing" = "reference/draw/drawing.md" },
       { "draw.dxf" = "reference/draw/dxf.md" },

@@ -31,6 +31,7 @@ from .drawing import (
     Drawing,
     LayerNode,
     arrowheads,
+    bezier,
     dash_pattern,
     dim_geometry,
     earth_strokes,
@@ -42,6 +43,7 @@ from .shapes import (
     Anchor,
     Arc,
     Circle,
+    Curve,
     Dim,
     Earth,
     Group,
@@ -62,7 +64,9 @@ from .transform import IDENTITY, Transform
 # A segment of a path: ("M", x, y) moves the pen, ("L", x, y) draws a line to a point,
 # ("A", cx, cy, r, start, sweep) draws along the circle about (cx, cy) from ``start`` degrees
 # through ``sweep`` degrees (both counter-clockwise as seen on the page, 0 pointing right),
-# with a line to the arc's first point if the pen is elsewhere, and ("Z",) closes the subpath.
+# with a line to the arc's first point if the pen is elsewhere, ("C", x1, y1, x2, y2, x, y)
+# draws a cubic Bézier curve from the pen to (x, y) with control points (x1, y1) and (x2, y2),
+# and ("Z",) closes the subpath.
 Segment = tuple
 NO_META = Meta()
 CLOSE = ("Z",)
@@ -227,6 +231,10 @@ def flatten(segments, steps_per_turn: int = 72,
                 if i == 0 and pts and _near(pts[-1], p):
                     continue
                 pts.append(p)
+        elif op == "C":
+            p0, p1, p2, p3 = pts[-1], (seg[1], seg[2]), (seg[3], seg[4]), (seg[5], seg[6])
+            n = _curve_steps(p0, p1, p2, p3, steps_per_turn, tolerance)
+            pts += [bezier(p0, p1, p2, p3, i / n) for i in range(1, n + 1)]
         elif op == "Z":
             if len(pts) > 1 and _near(pts[0], pts[-1]):
                 pts.pop()
@@ -245,6 +253,18 @@ def _steps(r: float, sweep: float, steps_per_turn: int, tolerance: float) -> int
         per_step = 2 * math.acos(1 - tolerance / r)
         return max(4 if abs(sweep) >= 360 else 2, math.ceil(math.radians(abs(sweep)) / per_step))
     return max(2, math.ceil(steps_per_turn * abs(sweep) / 360))
+
+
+def _curve_steps(p0, p1, p2, p3, steps_per_turn: int, tolerance: float) -> int:
+    """The straight steps a cubic Bézier curve is drawn in: within ``tolerance`` of it when
+    given (from how far its control points stray from the chord), else ``steps_per_turn / 3``.
+    """
+    if tolerance <= 0:
+        return max(2, steps_per_turn // 3)
+    # the flatness bound: n steps stray at most 3/4 * max|p0 - 2p1 + p2|, |p1 - 2p2 + p3| / n²
+    d = max(math.hypot(p0[0] - 2 * p1[0] + p2[0], p0[1] - 2 * p1[1] + p2[1]),
+            math.hypot(p1[0] - 2 * p2[0] + p3[0], p1[1] - 2 * p2[1] + p3[1]))  # fmt: skip
+    return max(2, min(512, math.ceil(math.sqrt(0.75 * d / tolerance))))
 
 
 def as_line(segments) -> tuple[float, float, float, float] | None:
@@ -443,6 +463,11 @@ class _Lowering:
             self.path(it, polyline(it.points), layer, self.d.style(it, self.theme, self.state))
         )
 
+    def curve(self, it: Curve, layer: str, out: list) -> None:
+        p = [(float(x), float(y)) for x, y in it.points]
+        segs = (("M", *p[0]), *(("C", *p[i], *p[i + 1], *p[i + 2]) for i in range(1, len(p), 3)))
+        out.append(self.path(it, segs, layer, self.d.style(it, self.theme, self.state)))
+
     def arc(self, it: Arc, layer: str, out: list) -> None:
         x, y = it.point(it.start)
         segs = (("M", x, y), ("A", float(it.cx), float(it.cy), float(it.r), float(it.start),
@@ -549,7 +574,7 @@ def _hide(op):
     return replace(op, hidden=True)
 
 
-_STYLED = frozenset((Rect, Circle, Polygon, Polyline, Arc, Line, Text))
+_STYLED = frozenset((Rect, Circle, Polygon, Polyline, Curve, Arc, Line, Text))
 
 
 def _mark(self: _Lowering, it, layer: str, out: list) -> None:
@@ -561,6 +586,6 @@ def _mark(self: _Lowering, it, layer: str, out: list) -> None:
 # How each kind of shape is lowered: the one place that knows them all.
 _DRAW = {Anchor: _mark, Slot: _mark, Group: _Lowering.group, Use: _Lowering.use,
          Earth: _Lowering.earth, Rect: _Lowering.rect, Circle: _Lowering.circle,
-         Polygon: _Lowering.polygon,
-         Polyline: _Lowering.polyline, Arc: _Lowering.arc, Line: _Lowering.line,
+         Polygon: _Lowering.polygon, Polyline: _Lowering.polyline, Curve: _Lowering.curve,
+         Arc: _Lowering.arc, Line: _Lowering.line,
          Ring: _Lowering.ring, Text: _Lowering.label, Dim: _Lowering.dim}  # fmt: skip

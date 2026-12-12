@@ -29,6 +29,7 @@ from .shapes import (
     Arc,
     Circle,
     Component,
+    Curve,
     Dim,
     Earth,
     Group,
@@ -225,6 +226,13 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
                 for r in (it.r_outer, it.r_inner):
                     space.add_circle(P(it.cx, it.cy), radius(r, it),
                                      dxfattribs=attrs(it, None, color))  # fmt: skip
+            elif isinstance(it, Curve):  # a spline with the curve's own control points
+                s = drawing.style(it, theme, state)
+                color = s.stroke if s.cad_color else None
+                n = (len(it.points) - 1) // 3
+                knots = [0] * 4 + [i for i in range(1, n) for _ in range(3)] + [n] * 4
+                space.add_open_spline([P(x, y) for x, y in it.points], degree=3, knots=knots,
+                                      dxfattribs=attrs(it, s, color))  # fmt: skip
             elif isinstance(it, (Polyline, Arc)):
                 s = drawing.style(it, theme, state)
                 pts = it.points if isinstance(it, Polyline) else arc_points(it)

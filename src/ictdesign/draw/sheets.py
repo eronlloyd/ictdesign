@@ -60,6 +60,7 @@ from .drawing import (
     Layer,
     arc_points,
     arrowheads,
+    curve_points,
     dim_geometry,
     rect_points,
     standard_layers,
@@ -71,6 +72,7 @@ from .shapes import (
     Arc,
     Circle,
     Component,
+    Curve,
     Dim,
     Earth,
     Group,
@@ -667,6 +669,10 @@ def clip(it, box: Box) -> list:
             return []
         (a, b), (c, d) = seg
         return [replace(it, x1=a, y1=b, x2=c, y2=d)]
+    if isinstance(it, Curve):  # cut as the line it is drawn as
+        line = Polyline(tuple(curve_points(it.points)), it.stroke, it.width, it.dash, it.layer,
+                        it.title, it.style, it.meta)  # fmt: skip
+        return clip(line, box)
     if isinstance(it, Polyline):
         out, run = [], []
         for p, q in itertools.pairwise(it.points):

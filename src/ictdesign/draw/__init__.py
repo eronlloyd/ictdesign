@@ -1,12 +1,12 @@
 """Drawings described once and written out as SVG, PDF or DXF.
 
-A ``Drawing`` holds shapes (``Rect``, ``Circle``, ``Ring``, ``Polygon``, ``Polyline``, ``Arc``,
-``Line``, ``Text``, ``Dim``, ``Earth``) in real units, millimeters by default, with y down as
-in SVG. ``Group`` moves, turns or scales shapes together; a ``Component`` is a part drawn
-once and placed many times with ``Use``. Shapes take their look from named ``Style``\\s, so
-color and line weight live in one place and a ``theme`` can restyle a drawing for a dark page
-or for print. ``Meta`` marks what a part is (an id, a kind and data) so a page can make it
-interactive.
+A ``Drawing`` holds shapes (``Rect``, ``Circle``, ``Ring``, ``Polygon``, ``Polyline``,
+``Curve``, ``Arc``, ``Line``, ``Text``, ``Dim``, ``Earth``) in real units, millimeters by
+default, with y down as in SVG. ``Group`` moves, turns or scales shapes together; a
+``Component`` is a part drawn once and placed many times with ``Use``. Shapes take their
+look from named ``Style``\\s, so color and line weight live in one place and a ``theme`` can
+restyle a drawing for a dark page or for print. ``Meta`` marks what a part is (an id, a kind
+and data) so a page can make it interactive.
 
 Outputs:
 
@@ -49,6 +49,9 @@ state without a redraw.
 both draw nothing and SVG writes them as data. ``draw.anchors`` finds them in drawing
 coordinates and checks a proposed connection.
 
+``draw.cords`` routes a cord as a ``Curve`` for a front-of-rack view: out of each port, through
+a cable manager, with its slack hung to the cord's length and its bend radius checked.
+
 ``draw.text`` estimates text widths to fit labels, and ``draw.layout`` places things in
 grids, stacks and rack units and wraps outlines around circles.
 
@@ -83,6 +86,7 @@ from .shapes import (
     Arc,
     Circle,
     Component,
+    Curve,
     Dim,
     Earth,
     Group,
@@ -108,7 +112,7 @@ __all__ = [
     "standard_layers", "hatches", "linetypes", "linetype_pattern",
     "RACK_UNIT_MM", "RACK_WIDTH_MM", "circle_hull", "convex_hull", "grid", "rack_y", "stack",
     "Arc", "Circle", "Component", "Dim", "Earth", "Group", "Hatch", "Line", "Meta", "Polygon",
-    "Polyline", "Rect", "Ring", "Style", "Text", "Use", "Anchor", "Slot",
+    "Polyline", "Rect", "Ring", "Style", "Text", "Use", "Anchor", "Slot", "Curve",
     "svg_file", "to_svg", "fit_size", "text_width", "truncate", "wrap",
     "IDENTITY", "Transform", "rotate", "scale", "translate",
     "interactive_css", "interactive_script",

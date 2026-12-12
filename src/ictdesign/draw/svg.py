@@ -299,6 +299,9 @@ def _d(segments) -> str:
             for i in range(1, parts + 1):
                 pen = _on_circle(cx, cy, r, start + step * i)
                 out.append(f"A{_f(r)} {_f(r)} 0 {flag} {_f(pen[0])} {_f(pen[1])}")
+        elif kind == "C":
+            out.append("C" + " ".join(_f(v) for v in seg[1:]))
+            pen = (seg[5], seg[6])
         else:
             out.append("Z")
     return "".join(out)
