@@ -98,3 +98,34 @@ def test_bad_values():
                  lambda: Cord("B-to-B"), lambda: method("D"), lambda: Channel((), 3)):  # fmt: skip
         with pytest.raises(ValueError):
             make()
+
+
+def test_polarity_drawing_traces_every_lane_through_every_part():
+    import doctest
+
+    from ictdesign.cabling import polarity
+    from ictdesign.cabling.polarity import method, part_label, polarity_drawing, stages
+    from ictdesign.draw import Polyline, Text
+
+    assert doctest.testmod(polarity).failed == 0
+    ch = method("B")
+    st = stages(ch)
+    assert len(st) == len(ch.parts) + 1 and st[-1] == ch.lanes()
+    d = polarity_drawing(ch)
+    lines = [it for it in d.items if isinstance(it, Polyline)]
+    assert len(lines) == 2 * ch.n * len(ch.parts)  # an outline and a color for each run
+    texts = [t.text for t in d.items if isinstance(t, Text)]
+    assert [part_label(p) for p in ch.parts] == [t for t in texts if t.endswith(
+        ("cord", "transition", "adapter", "trunk"))]  # fmt: skip
+    assert texts.count("✓") == ch.n // 2 and "✗" not in texts
+    bad = polarity_drawing(polarity.Channel((polarity.Cord("A-to-A"),
+                                             polarity.Transition("A"),
+                                             polarity.Transition("A", far=True),
+                                             polarity.Cord("A-to-A")), 12, "X"))  # fmt: skip
+    assert [t.text for t in bad.items if isinstance(t, Text)].count("✗") == 6
+
+
+def test_color_sources():
+    from ictdesign.cabling.splices import color_sources
+
+    assert color_sources() and all("TIA-598" in s for s in color_sources())

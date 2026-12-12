@@ -6,6 +6,7 @@ from ictdesign.copper.pinouts import (
     pinout,
     pinout_drawing,
     schemes,
+    sources,
 )
 from ictdesign.draw import Text, to_svg
 
@@ -57,3 +58,22 @@ def test_drawing():
     one = pinout_drawing(("T568B",), signal="")
     assert "T568A" not in [t.text for t in one.items if isinstance(t, Text)]
     assert "<svg" in to_svg(one)
+
+
+def test_drawing_with_a_column_for_each_signal_and_poe_alternative():
+    d = pinout_drawing(signal=("100base-tx", "1000base-t"), poe=("alternative-a", "alternative-b"))
+    texts = [t.text for t in d.items if isinstance(t, Text)]
+    heads = ["10BASE-T and 100BASE-TX", "1000BASE-T and faster", "PoE, Alternative A (mode A)",
+             "PoE, Alternative B (mode B)"]  # fmt: skip
+    assert all(h in texts for h in heads)
+    xs = {t.text: t.x for t in d.items if isinstance(t, Text) and t.text in heads}
+    assert sorted(xs, key=xs.get) == heads  # in the order given, left to right
+    assert texts.count("Rx+") == 1 and texts.count("A+") == 1
+
+
+def test_sources_name_each_row_drawn_once():
+    found = sources(("T568A", "T568B"), ("1000base-t",), ("4-pair",))
+    assert len(found) == len(set(found)) == 5  # the four pair rows share one source
+    assert "4-pair" in found[-1]
+    with pytest.raises(PinoutError):
+        sources(("T568C",))
