@@ -115,3 +115,5 @@ Item 2: “lc-adaptor” is not a part. Did you mean lc-adapter?
   [`cabling.hybrids`](../../reference/cabling/hybrids.md) and
   [`spaces.rackbuild`](../../reference/spaces/rackbuild.md): the reference.
 - [Cable assemblies in one line of text](2026-12-12-assembly-lines.md): the first form.
+- [Cross-connects and splice plans in text](2026-12-12-cross-connects-and-splices-in-text.md):
+  the next two forms.
