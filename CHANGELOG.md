@@ -18,6 +18,17 @@ between, including new data and functions that keep the API compatible.
   `voltage_drop_v` and `size_for_drop` work out a run. `copper.poe`, `power.poe` and
   `spaces.bonding` now read their sizes and resistances from it: the `[[gauge]]` rows leave
   `poe.toml` and the `[[conductor]]` rows leave `bonding.toml`.
+- Channels and racks as text (#315). `cabling.chain` reads a channel from a line per item
+  (`equipment Switch, 2 × LC/UPC`, an assembly's line, part number or slug, `part
+  lc-adapter, panel AD02-35`, `bulk Horizontal, Cat6A, 85 m`), writes it back with
+  `describe`, and builds it item by item with `Chain`, `Port`, `Join` and `Run`.
+  `spaces.rackbuild` does the same for a rack (`rack A01, generic-cabinet-42u-600x1070`, then
+  `U40 SW-A01-1, switch-48-1u`), with `RackBuild` and `Mount`. Both refuse what
+  `Channel.problems` and `racks.check` find, and `diagnose` lists every problem with the line
+  it is about, a span and a hint, as for assembly lines. Catalog kits take a `text` field. A
+  new guide, *Write cabling and racks as text*, covers all three forms. The three forms share
+  one tokenizer and error, `ictdesign.lines` (`LineError`, of which `cabling.build.BuildError`
+  is now another name).
 - Channel charts for DWDM planning. `optical.grid.plan_drawing` charts a channel plan across
   the spectrum, over the flexible grid's 6.25 GHz steps, with frequency and wavelength
   scales, hatching the spectrum two slots share and drawing a slot past the band in red.
