@@ -4,8 +4,9 @@
 
 Writes ``conduit-fill.svg`` (0.1: a conduit too small for its cables and the size that
 passes), ``pull-tension.svg`` (0.2: tension along a duct run, pulled each way),
-``patch-panel.svg`` (0.3: a part drawn once and placed many times) and ``breakout.svg``
-(0.4: a cable assembly drawn from the catalog).
+``patch-panel.svg`` (0.3: a part drawn once and placed many times), ``breakout.svg``
+(0.4: a cable assembly drawn from the catalog) and ``rack-0-4-1.svg`` (0.5: a rack record
+written by ``ictdesigntools`` 0.4.1, read and drawn by ``ictdesign``).
 """
 
 import sys
@@ -29,6 +30,8 @@ from ictdesign.draw import (
 )
 from ictdesign.geometry.packing import CircleContainer, pack
 from ictdesign.pathways import conduit, pull
+from ictdesign.serialize import load
+from ictdesign.spaces.racks import elevation
 
 INK, MUTED, GRID = "#1f2933", "#616e7c", "#d9dee3"
 BLUE, ORANGE, YELLOW = "#2f6fb0", "#d9822b", "#e3b505"
@@ -166,6 +169,16 @@ def breakout() -> Drawing:
     return assembly_drawing(assembly("mpo8-lc-breakout-os2-5m"))
 
 
+# --- 0.5: ictdesign ------------------------------------------------------------------------
+
+OLD_RACK = Path(__file__).resolve().parents[2] / "docs/blog/files/rack-0.4.1.json"
+
+
+def rack_0_4_1() -> Drawing:
+    """Rack AD02, from the record the docs offer for download, written by 0.4.1."""
+    return elevation(load(OLD_RACK))
+
+
 def drawings() -> dict[str, Drawing]:
     """Every image in the milestone posts, by file name."""
     return {
@@ -173,6 +186,7 @@ def drawings() -> dict[str, Drawing]:
         "pull-tension.svg": pull_tension(),
         "patch-panel.svg": patch_panel(),
         "breakout.svg": breakout(),
+        "rack-0-4-1.svg": rack_0_4_1(),
     }
 
 

@@ -7,6 +7,11 @@ between, including new data and functions that keep the API compatible.
 
 ## Unreleased
 
+## 0.5.0 (2026-12-12)
+
+The library is renamed `ictdesign`. Nothing else in the API changes, and every file saved by
+0.4 still reads ([post](https://ictdesign.dev/blog/2026/12/12/0-5-ictdesign/)).
+
 ### Changed
 - The library is renamed from `ictdesigntools` to `ictdesign`: `pip install ictdesign` and
   `from ictdesign... import ...`. The repository moves to `eronlloyd/ictdesign`, and the
@@ -26,6 +31,8 @@ between, including new data and functions that keep the API compatible.
   `--netbox=all` asks for them. Pull requests that touch the data model, serialization or
   public API run the one. Nightly runs, `release-*` pull requests and the Release workflow
   run all ten, and a release won't publish until they pass.
+- The milestones after 0.5 are renumbered: 0.4.2, 0.4.3 and 0.4.4 become 0.5.1 (the MCP
+  server), 0.5.2 (OTDR files) and 0.5.3, IFC moves to 0.6 and 3D topologies to 0.7 (#299).
 
 ## 0.4.1 (2026-12-12)
 

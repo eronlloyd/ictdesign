@@ -25,21 +25,23 @@ minor version may change the API.
 | 0.2 | 2026-12-05 | [Cited reference data](blog/posts/2026-12-05-0-2-cited-reference-data.md) in TOML; sidewall pressure and bend radius in pulls; tray load at span; burial depth and cover requirements |
 | 0.3 | 2026-12-05 | [The drawing engine](blog/posts/2026-12-05-0-3-drawing-engine.md): SVG, PDF and DXF from one description; themeable, interactive SVG in 0.3.1 |
 | 0.4 | 2026-12-11 | [Connections](blog/posts/2026-12-11-0-4-connections.md): assemblies and channels port to port, polarity, TIA-606 identifiers, TRACE records and rack sheets, serialization and NetBox payloads, fiber and passive component data, racks, data halls and copper |
+| 0.5 | 2026-12-12 | [`ictdesign`](blog/posts/2026-12-12-0-5-ictdesign.md): the library renamed from `ictdesigntools`, with every file saved by 0.4 still readable; 0.4.1 before it made the API ready for agents |
 
 ## Proposed next steps
 
-These are the areas after 0.4. Their order isn't set yet: comment on
+These are the areas after 0.5. Their order isn't set yet: comment on
 [the roadmap issue](https://github.com/eronlloyd/ictdesign/issues/149) to weigh in.
 
-**0.4 patch releases: a few key features each.** 0.4.1 makes the API ready for agents as
+**0.5 patch releases: a few key features each.** 0.4.1 made the API ready for agents as
 well as people: one error base class, `Literal` types for fixed choices, type checking in CI
-and public plan geometry ([milestone](https://github.com/eronlloyd/ictdesign/milestone/4)).
-0.4.2 adds one `Problem` type, errors that name the field and the values allowed and
-keyword-only quantities, then the MCP server for agent-driven design (#58;
-[milestone](https://github.com/eronlloyd/ictdesign/milestone/5)). 0.4.3 is the OTDR package:
-SR-4731 files read and written, traces compared with the design and links accepted from
-their traces (#152 to #155; [milestone](https://github.com/eronlloyd/ictdesign/milestone/6)).
-Progress is tracked in #289.
+and public plan geometry. 0.5.1 adds one `Problem` type, errors that name the field and the
+values allowed and keyword-only quantities, then the MCP server for agent-driven design (#58;
+[milestone](https://github.com/eronlloyd/ictdesign/milestone/5)), after the audit of the
+rename (#302). 0.5.2 is the OTDR package: SR-4731 files read and written, traces compared
+with the design and links accepted from their traces (#152 to #155;
+[milestone](https://github.com/eronlloyd/ictdesign/milestone/6)). 0.5.3 follows
+([milestone](https://github.com/eronlloyd/ictdesign/milestone/7)). Progress is tracked in
+#289.
 
 **Validation against the published standards.** Check every provisional value against the
 standard it cites: ANSI/TIA-568.3, multimode fiber categories, IEC connector grades, TIA-606,
@@ -70,7 +72,7 @@ itself, and stress tests on synthetic layouts from one hall to many.
 
 **NetBox and integrations.** NetBox exports that load into NetBox 4.7 as they are (#122, #123,
 #132), and `ictutils` for data pipelines (#105, #125). The MCP server for agent-driven design
-(#58) ships in 0.4.2.
+(#58) ships in 0.5.1.
 
 **Copper and Power over Ethernet.** Coaxial and twisted-pair channels, and PoE bundle heating
 and NEC limits on top of the port and switch budgets (#74, #135).
@@ -101,9 +103,9 @@ storage, management and a NetBox build to come (#190, #194).
 channels, and pathways and conduit (#98 to #102); topic guides for each area (#118); and
 versioned documentation (#119).
 
-**0.5: IFC.** Export and import a layout as IFC through IfcOpenShell, as an optional extra, with the enhancements that enable BIM-style tools: one 3D description of a layout, stable element keys and a plan-to-3D coordinate frame, and the OCP data hall profile (#181, #184, #221 to #225, [milestone](https://github.com/eronlloyd/ictdesign/milestone/3)).
+**0.6: IFC.** Export and import a layout as IFC through IfcOpenShell, as an optional extra, with the enhancements that enable BIM-style tools: one 3D description of a layout, stable element keys and a plan-to-3D coordinate frame, and the OCP data hall profile (#181, #184, #221 to #225, [milestone](https://github.com/eronlloyd/ictdesign/milestone/3)).
 
-**0.6: 3D topologies and graphs.** TopologicPy as an optional extra, once the foundational
+**0.7: 3D topologies and graphs.** TopologicPy as an optional extra, once the foundational
 models are settled (#115, [milestone](https://github.com/eronlloyd/ictdesign/milestone/2)).
 
 **Later.** A project planner (#5).
