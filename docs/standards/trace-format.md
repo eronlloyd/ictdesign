@@ -30,8 +30,13 @@ The record has five parts:
 | `connections` | Every cord, cable and trunk: the ports on each end, and its assembly or cable type, plane, polarity method, status, length and label | R-2, R-5, R-6 |
 
 Device and rack types not defined in the record come from the library's
-[rack data](../reference/data/racks.md), and assemblies from its
-[assemblies](../reference/data/assemblies.md). A port is written as its device, side and port,
+[rack data](../reference/data/racks.md). A connection's `assembly` is a generic assembly's
+slug from the library's [assemblies](../reference/data/assemblies.md), a part number such as
+`MPO12PF-MPO12PF-OM4-15M-B`, or a line such as
+`MPO-12/PC/unpinned → MPO-12/PC/unpinned, OM4, 15 m, type B`
+([`cabling.build`](../reference/cabling/build.md)). A line is the same string NetBox keeps in
+a cable's `ictdesign_assembly` custom field ([model records](records.md#netbox-payloads)), so a
+record and NetBox name an assembly the same way. A port is written as its device, side and port,
 such as `PP-A rear MPO 1`.
 
 ## Reading and checking

@@ -54,7 +54,16 @@ from dataclasses import dataclass, replace
 from functools import cache
 
 from ..errors import ICTDesignError
-from .assemblies import LENGTH_UNITS, NETBOX_CABLE_TYPES, POLARITIES, Assembly, End, Legs, Profile
+from .assemblies import (
+    LENGTH_UNITS,
+    NETBOX_CABLE_TYPES,
+    POLARITIES,
+    Assembly,
+    End,
+    Legs,
+    Plugs,
+    Profile,
+)
 from .catalog import _SLUGS, CODES, _is_mt, _name, _number, check, media_code, part_number
 from .connectors import connector
 from .splices import colors, jacket
@@ -228,6 +237,44 @@ def _end(text: str, word: _Word) -> _End:
     return _End(end, count, positions, word)
 
 
+def _mixed(text: str, word: _Word) -> tuple[_End, tuple[Plugs, ...]]:
+    """End B, which may join groups of different plugs with ``+``: the end as a whole (its
+    first plug, all of them counted) and the groups, or () for one kind of plug."""
+    words, start = [], word.start
+    for k in [i for i in range(word.start, word.end) if text[i] == "+"] + [word.end]:
+        words.append(_strip(text, start, k))
+        start = k + 1
+    groups = [_end(text, w) for w in words]
+    if len(groups) == 1:
+        return groups[0], ()
+    span = (word.start, word.end)
+    for g in groups:
+        if not g.positions:
+            name = CODES[g.end.connector]
+            raise BuildError(
+                f"End B: give the {name} plug's fiber count.",
+                text,
+                (g.word.start, g.word.end),
+                f"Write {name}-8 or {name}-12.",
+            )
+    if len({g.positions for g in groups}) > 1:
+        raise BuildError(
+            "Mixed plugs on end B need the same positions each.",
+            text,
+            span,
+            "Mix plugs of one fiber each (LC, SC), or MPO and MMC of one count.",
+        )
+    if len({g.end for g in groups}) != len(groups):
+        raise BuildError(
+            "The same plug is given twice on end B.",
+            text,
+            span,
+            "Add the counts up instead: 4 × LC/UPC + 4 × LC/UPC is 8 × LC/UPC.",
+        )
+    whole = _End(groups[0].end, sum(g.count for g in groups), groups[0].positions, word)
+    return whole, tuple(Plugs(g.count, g.end) for g in groups)
+
+
 def _option(field: _Word) -> tuple[str, str]:
     s = field.text
     for sep in ("=", " ", ":"):
@@ -281,8 +328,16 @@ def _read(text: str) -> _Parsed:
                          (head.start, head.end),
                          "Write it as LC/UPC → LC/UPC, OS2, 3 m (-> works too).")  # fmt: skip
     cut = line.index(arrow, head.start)
-    ea = _end(line, _strip(line, head.start, cut))
-    eb = _end(line, _strip(line, cut + len(arrow), head.end))
+    wa = _strip(line, head.start, cut)
+    if "+" in wa.text:
+        raise BuildError(
+            "Only end B can mix plugs.",
+            line,
+            (wa.start, wa.end),
+            "Put the single plug on end A: MPO-8 → 4 × LC + 4 × SC.",
+        )
+    ea = _end(line, wa)
+    eb, mixed = _mixed(line, _strip(line, cut + len(arrow), head.end))
     if not ea.word.text or not eb.word.text:
         missing = ea.word if not ea.word.text else eb.word
         raise BuildError("Both ends need a plug.", line, (missing.start, missing.end + 1))
@@ -368,7 +423,7 @@ def _read(text: str) -> _Parsed:
     color = _color(_unquote(opts["color"]), line, where("color")) if "color" in opts else ""
     try:
         asm = Assembly(
-            name="", type=cable_type, profile=profile, a=ea.end, b=eb.end,
+            name="", type=cable_type, profile=profile, a=ea.end, b=eb.end, b_mixed=mixed,
             length=_number(lm.group(1)), length_unit=lm.group(2).lower(), polarity=polarity,
             legs=legs, label=_unquote(opts.get("label", "")), color=color,
             cable=_unquote(opts.get("cable", "")),
@@ -454,8 +509,9 @@ def describe(asm: Assembly) -> str:
         plug = e.label(positions)
         return f"{count} × {plug}" if count > 1 else plug
 
-    out = [f"{end(asm.a, p.a_connectors, p.a_positions)} → "
-           f"{end(asm.b, p.b_connectors, p.b_positions)}",
+    b = (" + ".join(end(g.end, g.count, p.b_positions) for g in asm.b_mixed) if asm.b_mixed
+         else end(asm.b, p.b_connectors, p.b_positions))  # fmt: skip
+    out = [f"{end(asm.a, p.a_connectors, p.a_positions)} → {b}",
            media_name(asm.type), f"{asm.length:g} {asm.length_unit}",
            f"type {asm.polarity}"]  # fmt: skip
     if asm.legs:
@@ -477,6 +533,41 @@ def describe(asm: Assembly) -> str:
     return ", ".join(out)
 
 
+NETBOX_FIELD = "ictdesign_assembly"  # the NetBox cable custom field that holds the line
+
+
+def resolve(ref: str) -> Assembly:
+    """An assembly from any of the ways a record names one: a generic assembly's slug
+    (``data/assemblies.toml``), a line, or a part number. A TRACE connection's ``assembly``
+    and the NetBox custom field ``NETBOX_FIELD`` both take these, so one string names the
+    same assembly in a record, in NetBox and in a catalog.
+
+    >>> refs = ("lc-lc-duplex-os2-3m", "2LCU-2LCU-OS2-3M-B",
+    ...         "2 × LC/UPC → 2 × LC/UPC, OS2, 3 m, type B")
+    >>> {part_number(resolve(r)) for r in refs}
+    {'2LCU-2LCU-OS2-3M-B'}
+    """
+    from .assemblies import assemblies
+    from .catalog import from_part_number
+
+    text = ref.strip()
+    if text in assemblies():
+        return assemblies()[text]
+    if any(a in text for a in ARROWS):
+        return parse(text)
+    try:
+        asm = from_part_number(text)
+    except ValueError:
+        raise BuildError(f"No assembly “{text}”: name a generic assembly by slug, a part "
+                         "number (2LCU-2LCU-OS2-3M-B) or a line "
+                         "(2 × LC/UPC → 2 × LC/UPC, OS2, 3 m).",
+                         hint=_suggest(text, list(assemblies()))) from None  # fmt: skip
+    found = check(asm)
+    if found:
+        raise BuildError(f"{text}: {found[0]}")
+    return asm
+
+
 # --- building element by element --------------------------------------------------------------
 
 
@@ -488,6 +579,11 @@ class Plug:
     def __init__(self, plug: str, count: int = 1):
         self.spec, self.count = plug, count
         self.end, self.positions = _plug(plug)
+
+    def _like(self, other: Plug) -> Plug:
+        """This plug with ``other``'s polish and pins."""
+        self.end = other.end
+        return self
 
     def _set(self, **kw) -> Plug:
         self.end = replace(self.end, **kw)
@@ -550,7 +646,8 @@ class Cable:
 
 class Fanout:
     """Where a breakout fans out to ``plugs`` legs on end B, with chained ``legs`` and
-    ``stagger`` in meters."""
+    ``stagger`` in meters. One ``Plug`` after it goes on every leg; several, each with its
+    count, give the legs different plugs."""
 
     def __init__(self, plugs: int):
         self.plugs, self.leg_m, self.stagger_m = plugs, 0.0, 0.0
@@ -587,9 +684,9 @@ class Build:
     def add(self, element: Plug | Cable | Fanout) -> Plug | Cable | Fanout:
         """Add the next element and return it."""
         kinds = [type(e) for e in self.elements]
-        order = {0: (Plug,), 1: (Cable,), 2: (Fanout, Plug)}.get(len(kinds), ())
-        if len(kinds) == 3 and kinds[2] is Fanout:
-            order = (Plug,)
+        order: tuple[type, ...] = {0: (Plug,), 1: (Cable,), 2: (Fanout, Plug)}.get(len(kinds), ())
+        if len(kinds) >= 3 and kinds[2] is Fanout:
+            order = (Plug,)  # after a fanout, one Plug, or several for mixed legs
         if not isinstance(element, order):
             want = " or ".join(k.__name__ for k in order) or "nothing more"
             raise BuildError(
@@ -605,12 +702,18 @@ class Build:
         plugs = [e for e in els if isinstance(e, Plug)]
         cables = [e for e in els if isinstance(e, Cable)]
         fan = next((e for e in els if isinstance(e, Fanout)), None)
-        if len(plugs) != 2 or not cables:
+        if len(plugs) < 2 or not cables:
             raise BuildError("A build needs end A's Plug, the Cable and end B's Plug.")
-        a, b, c = plugs[0], plugs[1], cables[0]
+        a, c = plugs[0], cables[0]
+        ends_b = plugs[1:]
         if not c.length_value:
             raise BuildError("The cable needs a length.", hint="Chain .length(3) on the Cable.")
-        count_b = fan.plugs if fan else b.count
+        if fan and len(ends_b) == 1:
+            ends_b[0] = Plug(ends_b[0].spec, fan.plugs)._like(ends_b[0])
+        elif fan and sum(p.count for p in ends_b) != fan.plugs:
+            raise BuildError(f"The fanout has {fan.plugs} legs, and the plugs after it add up "
+                             f"to {sum(p.count for p in ends_b)}.",
+                             hint="Give each Plug its count: Plug(\"LC/UPC\", 4).")  # fmt: skip
 
         def end(p: Plug, n: int) -> str:
             e = p.end
@@ -620,7 +723,8 @@ class Build:
                              *([e.polish.upper()] if e.polish else []),
                              *([e.pins] if e.pins else [])])  # fmt: skip
 
-        out = [f"{end(a, a.count)} → {end(b, count_b)}", media_name(c.type),
+        b = " + ".join(end(p, p.count) for p in ends_b)
+        out = [f"{end(a, a.count)} → {b}", media_name(c.type),
                f"{c.length_value:g} {c.length_unit}"]  # fmt: skip
         if c.polarity_type:
             out.append(f"type {c.polarity_type}")
@@ -644,6 +748,6 @@ class Build:
 
 
 __all__ = [
-    "ARROWS", "OPTIONS", "TIMES", "Build", "BuildError", "Cable", "Fanout", "Plug",
-    "color_names", "describe", "diagnose", "media_name", "parse",
+    "ARROWS", "NETBOX_FIELD", "OPTIONS", "TIMES", "Build", "BuildError", "Cable", "Fanout",
+    "Plug", "color_names", "describe", "diagnose", "media_name", "parse", "resolve",
 ]  # fmt: skip

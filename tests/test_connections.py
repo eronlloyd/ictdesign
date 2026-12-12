@@ -137,3 +137,21 @@ def test_a_duplex_interface_takes_both_plugs_of_a_duplex_cord():
     assert p.problems() == []
     p.connect([("S1", "front", "Eth3")], [("P1", "front", n) for n in ("5", "6", "7")])
     assert [x.kind for x in p.problems()] == ["count"]
+
+
+def test_mixed_legs_each_meet_their_own_port():
+    from ictdesign.cabling.build import parse
+
+    mpo = DeviceType("Spine", front_ports=(PortTemplate("mpo", 1, "MPO {n}", positions=8),))
+    lc4 = DeviceType("LC panel", front_ports=(PortTemplate("lc", 4),))
+    sc4 = DeviceType("SC panel", front_ports=(PortTemplate("sc", 4),))
+    mixed = parse("MPO-8/PC/pinned → 4 × LC/UPC + 4 × SC/UPC, OS2, 5 m, legs 0.5 m")
+    p = Plant({"S": mpo, "L": lc4, "C": sc4})
+    legs = [("L", "front", str(n)) for n in range(1, 5)] + [("C", "front", str(n))
+                                                            for n in range(1, 5)]  # fmt: skip
+    p.connect([("S", "front", "MPO 1")], legs, mixed)
+    assert p.problems() == []
+    assert str(p.trace(Termination("S", "front", "MPO 1"), 6)[-1]) == "C front 2"
+    swapped = Plant({"S": mpo, "L": lc4, "C": sc4})
+    swapped.connect([("S", "front", "MPO 1")], legs[4:] + legs[:4], mixed)
+    assert [x.kind for x in swapped.problems()] == ["connector"] * 8

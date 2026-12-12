@@ -195,7 +195,21 @@ layout.
 ...     status="planned",
 ... )
 >>> trunk.to_netbox()
-{'a_terminations': [{'object_type': 'dcim.rearport', 'device': 'PP-A', 'name': 'MPO 1'}], 'b_terminations': [{'object_type': 'dcim.rearport', 'device': 'PP-B', 'name': 'MPO 1'}], 'status': 'planned', 'type': 'mmf-om4', 'profile': 'single-1c12p', 'length': 15, 'length_unit': 'm'}
+{'a_terminations': [{'object_type': 'dcim.rearport', 'device': 'PP-A', 'name': 'MPO 1'}], 'b_terminations': [{'object_type': 'dcim.rearport', 'device': 'PP-B', 'name': 'MPO 1'}], 'status': 'planned', 'type': 'mmf-om4', 'profile': 'single-1c12p', 'length': 15, 'length_unit': 'm', 'custom_fields': {'ictdesign_assembly': 'MPO-12/PC/unpinned → MPO-12/PC/unpinned, OM4, 15 m, type B, name "MPO-12 trunk OM4, 15 m"'}}
+
+```
+
+NetBox's cable has no field for a plug's polish or pins, so a cable with an assembly keeps its
+line, from [`cabling.build`](../reference/cabling/build.md), in the custom field
+`ictdesign_assembly`. Create it in NetBox once, as a text field on `dcim.cable`, before you
+load cables. It is the same string a [TRACE record's](trace-format.md) connection takes for its
+`assembly`, so `build.resolve` reads the full assembly back from either:
+
+```pycon
+>>> from ictdesign.cabling.build import NETBOX_FIELD, resolve
+>>> line = trunk.to_netbox()["custom_fields"][NETBOX_FIELD]
+>>> resolve(line).part_number
+'MPO12PF-MPO12PF-OM4-15M-B'
 
 ```
 

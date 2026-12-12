@@ -17,7 +17,8 @@ An end is ``[count]CODE[positions][polish][pins]``: the count of plugs when more
 connector code; the positions of a multi-fiber (MT) plug; ``U`` UPC, ``A`` APC, ``P`` PC; ``M``
 pinned (male), ``F`` unpinned (female). Then the cable type (``OS2``, ``OM4``, ``C6A``), the
 length and unit, the TIA-568 polarity type and, for a breakout, ``L`` leg length in meters with
-an optional ``S`` stagger.
+an optional ``S`` stagger. A breakout with different plugs on its legs joins end B's groups
+with ``+``: ``MPO8AM-4LCU+4SCU-OS2-5M-A-L0.5``.
 
 ``spec_sheet`` draws one page per SKU: the assembly drawing, its specification and performance,
 and a title block; ``kit_sheet`` does the same for a channel kit. ``write`` puts a whole
@@ -67,6 +68,7 @@ from .assemblies import (
     End,
     Legs,
     Pins,
+    Plugs,
     Polish,
     Profile,
     assemblies,
@@ -134,7 +136,9 @@ def part_number(asm: Assembly) -> str:
     p = asm.profile
     parts = [
         _end_code(asm.a, p.a_connectors, p.a_positions),
-        _end_code(asm.b, p.b_connectors, p.b_positions),
+        "+".join(_end_code(g.end, g.count, p.b_positions) for g in asm.b_mixed)
+        if asm.b_mixed
+        else _end_code(asm.b, p.b_connectors, p.b_positions),
         media_code(asm.type),
         f"{_num(asm.length)}{asm.length_unit.upper()}",
         asm.polarity,
@@ -171,7 +175,7 @@ def _name(asm: Assembly) -> str:
     else:
         na = f"{p.a_connectors} × " if p.a_connectors > 1 else ""
         nb = f"{p.b_connectors} × " if p.b_connectors > 1 else ""
-        ends = f"{na}{a} to {nb}{b}"
+        ends = f"{na}{a} to " + (asm.end_label("B") if asm.b_mixed else f"{nb}{b}")
     return f"{ends} {kind}, {media_code(asm.type)}, {_num(asm.length)} {asm.length_unit}"
 
 
@@ -181,7 +185,14 @@ def from_part_number(pn: str, **extra) -> Assembly:
     tokens = pn.strip().upper().split("-")
     if len(tokens) not in (5, 6):
         raise ValueError(f"{pn}: a part number is END-END-MEDIA-LENGTH-POLARITY[-LEGS].")
-    (a, na, pa), (b, nb, pb) = _parse_end(tokens[0], pn), _parse_end(tokens[1], pn)
+    a, na, pa = _parse_end(tokens[0], pn)
+    groups = [_parse_end(t, pn) for t in tokens[1].split("+")]
+    b, nb, pb = groups[0]
+    if len(groups) > 1:
+        if len({g[2] for g in groups}) > 1:
+            raise ValueError(f"{pn}: mixed plugs on end B need the same positions each.")
+        nb = sum(g[1] for g in groups)
+    mixed = tuple(Plugs(n, e) for e, n, _ in groups) if len(groups) > 1 else ()
     if tokens[2] not in _MEDIA:
         raise ValueError(f"{pn}: “{tokens[2]}” is not a cable type code (OS2, OM4, C6A, ...).")
     m = _LENGTH.match(tokens[3])
@@ -200,7 +211,7 @@ def from_part_number(pn: str, **extra) -> Assembly:
         type=_MEDIA[tokens[2]], profile=Profile(na, pa, nb, pb), a=a, b=b,
         length=_number(m.group(1)), length_unit=m.group(2).lower(), polarity=tokens[4],
         legs=legs, label=extra.get("label", ""), color=extra.get("color", ""),
-        cable=extra.get("cable", ""),
+        cable=extra.get("cable", ""), b_mixed=mixed,
     )  # fmt: skip
     return replace(asm, name=extra.get("name") or _name(asm), part_number=part_number(asm))
 
@@ -216,7 +227,7 @@ def check(asm: Assembly) -> list[str]:
     MMC without pins (or pins on any other plug), and twisted pair past the 100 m channel."""
     out = []
     fiber = asm.type.startswith(("smf", "mmf"))
-    for side, end in (("A", asm.a), ("B", asm.b)):
+    for side, end in (("A", asm.a), *(("B", e) for e in dict.fromkeys(asm.ends("B")))):
         c = connector(end.connector)
         if fiber and not _is_fiber(end.connector):
             out.append(f"End {side}: {c.name} is not a fiber connector, for {asm.type}.")
@@ -433,7 +444,7 @@ def performance(asm: Assembly, grade: str = "", rl_grade: str = "") -> list[tupl
                 f"≤ {g.max_db:.2f} dB, mean ≤ {g.mean_db:.2f} dB (grade {g.grade})",
             )
         )
-        for side, end in (("A", asm.a), ("B", asm.b)):
+        for side, end in (("A", asm.a), *(("B", e) for e in dict.fromkeys(asm.ends("B")))):
             rg = rl_grade or ("1" if end.polish == "apc" else "2" if sm else "2m")
             out.append(
                 (
@@ -451,7 +462,7 @@ def performance(asm: Assembly, grade: str = "", rl_grade: str = "") -> list[tupl
         j = jacket(asm.type)
         if j:
             out.append(("Jacket color", j[0]))
-        tones = {tone_for(asm.type, e.polish) for e in (asm.a, asm.b)}
+        tones = {tone_for(asm.type, e.polish) for e in (asm.a, *asm.ends("B"))}
         out.append(("Connector housing", " / ".join(HOUSING_COLORS[t] for t in sorted(tones))))
     if asm.cable in CABLE_TYPES:
         c = CABLE_TYPES[asm.cable]

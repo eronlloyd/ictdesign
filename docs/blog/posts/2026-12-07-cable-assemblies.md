@@ -181,3 +181,5 @@ their joins and scaled lengths (#62).
   [`cabling.channels`](../../reference/cabling/channels.md): what the lane maps feed.
 - [Tutorial: a point-to-point fiber link](../../intro/tutorial01.md): assemblies in a channel,
   budgeted end to end.
+- [Cable assemblies in one line of text](2026-12-12-assembly-lines.md): write an assembly as
+  `MPO-8/APC/pinned → 8 × LC/UPC, OS2, 5 m`, or build it piece by piece.
