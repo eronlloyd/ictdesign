@@ -17,6 +17,11 @@ between, including new data and functions that keep the API compatible.
   blog category for posts like it, described in the contributing guide.
 - Docs: the home page shows the approach and a gallery of twelve drawings made by the library,
   each linking to the page with the code that draws it, on white so they read in dark mode.
+- A blog post, *OTDR traces, read and checked against the design*, introducing
+  `optical.otdr`: reading a `.sor` file, drawing it with the design, comparing it at two
+  wavelengths and from both ends, finding the events again and reading a batch, with three
+  drawings made by the library. The roadmap and the OTDR guide link to it, and `optical` comes
+  off the list of packages without a post.
 - Reference sheets (#328): `refsheets` draws ICT topics on one page from the library's models
   and data, for the docs, social posts and print. `refsheets.layout.ReferenceSheet` lays a
   drawing out with a title, lede, notes, a sources line, a mark for values still to be
