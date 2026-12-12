@@ -68,6 +68,7 @@ the source.
 | `optical.grid` | DWDM fixed and flexible grids, CWDM grid, spectral bands, channel plan checks | ITU-T G.694.1, G.694.2, G.Sup39 |
 | `optical.filters` | WDM filters (mux/demux, OADM, WSS): cascaded loss and passband narrowing, crosstalk | ITU-T G.671 |
 | `optical.testing` | Acceptance testing from the design: Tier 1 limits, OTDR events, end-face inspection | IEC 61300-3-35, TIA-568.3 |
+| `optical.otdr` | OTDR trace files: read and write `.sor`, synthesize test traces, find events, compare against the design | Telcordia SR-4731 (v1, v2) |
 | `units` | Exact metric and imperial conversions | |
 | `network.subnet` | IPv4 and IPv6 subnets | Python `ipaddress` |
 | `network.pon` | GPON split plans and the loss to every ONT | ITU-T G.984.2 classes, G.Sup39 |

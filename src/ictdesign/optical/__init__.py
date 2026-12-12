@@ -11,6 +11,8 @@
   ``assess()``, whether one works over a planned link
 * ``testing``: acceptance testing from the design: Tier 1 loss limits by reference method,
   expected OTDR events, IEC 61300-3-35 end-face inspection
+* ``otdr``: OTDR trace files (Telcordia SR-4731 ``.sor``, versions 1 and 2): read and write
+  them, synthesize test traces, find events and compare a trace against the design
 * ``grid``: WDM wavelength grids: ITU-T G.694.1 fixed and flexible DWDM grids, G.694.2 CWDM,
   spectral bands, and channel plan checks
 * ``filters``: WDM filters (mux/demux, OADM, WSS): cascaded loss and passband narrowing,

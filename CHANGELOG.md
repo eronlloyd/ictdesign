@@ -197,6 +197,8 @@ between, including new data and functions that keep the API compatible.
   `tests/test_blog_titles.py` checks it.
 
 ### Changed
+- The optical package page and the README module table list `optical.otdr`, which they
+  had left out since the module came back to main.
 - `AGENTS.md` now tells agents never to put private claude.ai links in commits, pull
   requests, issues or repo files.
 - Clearer drawings in the posts and guides. `spaces.rack_views` writes its clearance note at
