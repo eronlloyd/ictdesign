@@ -19,7 +19,7 @@ classifiers = [
 
 [project.urls]
 Homepage = "https://github.com/eronlloyd/ictdesign"
-Documentation = "https://docs.ictdesign.tools"
+Documentation = "https://ictdesign.dev"
 Repository = "https://github.com/eronlloyd/ictdesign"
 Issues = "https://github.com/eronlloyd/ictdesign/issues"
 

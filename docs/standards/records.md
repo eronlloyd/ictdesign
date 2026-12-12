@@ -164,7 +164,7 @@ schema until its `format` and `schema` are added.
 >>> from ictdesign.serialize import json_schema, schema_file
 >>> s = json_schema("cable")
 >>> s["$id"]
-'https://docs.ictdesign.tools/schemas/cable-1.schema.json'
+'https://ictdesign.dev/schemas/cable-1.schema.json'
 >>> s["$defs"]["Termination"]["properties"]["side"]
 {'type': 'string', 'enum': ['front', 'rear']}
 >>> schema_file("cable").name

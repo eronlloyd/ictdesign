@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://docs.ictdesign.tools/schemas/rack-1.schema.json",
+  "$id": "https://ictdesign.dev/schemas/rack-1.schema.json",
   "title": "ictdesign rack, schema 1",
   "description": "A rack of a ``RackType`` with its devices, a name and an optional power budget.",
   "type": "object",

@@ -16,4 +16,4 @@ This package, `ictdesigntools` 0.5.0, is the last under the old name. It install
 and forwards every `ictdesigntools` import to it, with a `FutureWarning`, so code written for
 0.4 keeps running while you move. It follows `ictdesign` up to 1.0.
 
-Documentation: https://docs.ictdesign.tools
+Documentation: https://ictdesign.dev

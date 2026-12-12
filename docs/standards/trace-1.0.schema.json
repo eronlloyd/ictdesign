@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://docs.ictdesign.tools/standards/trace-1.0.schema.json",
+  "$id": "https://ictdesign.dev/standards/trace-1.0.schema.json",
   "title": "TRACE 1.0 record",
   "type": "object",
   "required": [

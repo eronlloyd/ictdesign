@@ -1,6 +1,6 @@
 """TRACE records: rack connections in a file that people and programs can both read.
 
-A ``Trace`` is the record a `TRACE <https://docs.ictdesign.tools/standards/trace/>`_ drawing
+A ``Trace`` is the record a `TRACE <https://ictdesign.dev/standards/trace/>`_ drawing
 set is made from: its planes, its device types, its racks with the devices in them, and every
 connection between their ports. It is written as JSON (``dumps()``, ``save()``), one
 canonical form that people review in diffs and programs read, and ``schema()`` gives the JSON
@@ -552,7 +552,7 @@ def schema() -> dict:
                                "connector": text}}  # fmt: skip
     return {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "$id": "https://docs.ictdesign.tools/standards/trace-1.0.schema.json",
+        "$id": "https://ictdesign.dev/standards/trace-1.0.schema.json",
         "title": "TRACE 1.0 record",
         "type": "object",
         "required": ["trace", "racks", "connections"],

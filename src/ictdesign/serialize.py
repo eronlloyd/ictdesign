@@ -68,7 +68,7 @@ PREFIX = "ictdesign."
 # Records written before the library was renamed (0.4 and earlier) carry this prefix; they
 # still read.
 OLD_PREFIX = "ictdesigntools."
-SCHEMA_ID = "https://docs.ictdesign.tools/schemas/{name}-{schema}.schema.json"
+SCHEMA_ID = "https://ictdesign.dev/schemas/{name}-{schema}.schema.json"
 
 # Each model by its name in a record's "format": where it lives and the schema it writes.
 MODELS: dict[str, tuple[str, int]] = {
@@ -481,7 +481,7 @@ def json_schema(model: str | type) -> dict:
 
     >>> s = json_schema("rack")
     >>> s["$id"], s["required"]
-    ('https://docs.ictdesign.tools/schemas/rack-1.schema.json', ['format', 'schema', 'rack_type'])
+    ('https://ictdesign.dev/schemas/rack-1.schema.json', ['format', 'schema', 'rack_type'])
     >>> s["$defs"]["Device"]["properties"]["face"]["enum"]
     ['front', 'rear']
     """

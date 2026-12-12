@@ -1,5 +1,5 @@
 """TRACE rack sheets: what is cabled in a rack, and where it leaves, drawn to scale from a
-`TRACE <https://docs.ictdesign.tools/standards/trace/>`_ record (``cabling.trace``).
+`TRACE <https://ictdesign.dev/standards/trace/>`_ record (``cabling.trace``).
 
 ``rack_sheet(doc, racks)`` draws one or more racks of a record, each face's racks side by side
 (front on the left, rear on the right, with a corridor between them), and every connection with

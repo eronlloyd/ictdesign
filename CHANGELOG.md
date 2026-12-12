@@ -8,9 +8,11 @@ between, including new data and functions that keep the API compatible.
 ## Unreleased
 
 ### Changed
-- The library is renamed from `ictdesigntools` to `ictdesign`, to match docs.ictdesign.tools:
-  `pip install ictdesign` and `from ictdesign... import ...`. The repository moves to
-  `eronlloyd/ictdesign`, and the command is still `ictutils` (or `python -m ictdesign`).
+- The library is renamed from `ictdesigntools` to `ictdesign`: `pip install ictdesign` and
+  `from ictdesign... import ...`. The repository moves to `eronlloyd/ictdesign`, and the
+  command is still `ictutils` (or `python -m ictdesign`).
+- The documentation moves from docs.ictdesign.tools to https://ictdesign.dev, and so do the
+  JSON Schemas' `$id`s (`https://ictdesign.dev/schemas/rack-1.schema.json`, ...).
 - Records, stored drawings and capacity plans are written with the new prefix
   (`ictdesign.rack`, `ictdesign.drawing`, `ictdesign.capacity/1`, an SVG's
   `ictdesign-model` metadata), and files written by 0.4 and earlier, with `ictdesigntools.`,
