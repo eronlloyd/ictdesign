@@ -54,7 +54,7 @@ traces drawn, compared with the design and links accepted from their traces, #15
 the start of the `power` package (#324), reference sheets (#328) and channels, racks and
 assemblies as text (#315). 0.5.2 shipped six more connectors and a connector types sheet,
 the pluggable form factors from SFP to OSFP-XD with their own sheet, and OTDR analysis that
-stops at the noise floor ([post](blog/posts/2026-12-15-0-5-2-connectors-and-form-factors.md)).
+stops at the noise floor ([post](blog/posts/2026-12-13-0-5-2-connectors-and-form-factors.md)).
 The agent work planned for it is still open: one `Problem` type, errors that name the field
 and the values allowed, keyword-only quantities and units in names, then the MCP server for
 agent-driven design (#58), after the rest of the rename audit (#302). 0.5.3 follows, with

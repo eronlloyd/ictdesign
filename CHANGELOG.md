@@ -139,7 +139,7 @@ is released. 0.5.2's own notes are below.
   U-NII sub-bands (with DFS and 6 GHz standard power flagged), the NPSPAC and ESMR parts of 800
   MHz, and the US C-band and 3.45 GHz parts of n77.
 
-## 0.5.2 (2026-12-15)
+## 0.5.2 (2026-12-13)
 
 ### Added
 - Drawing engine: `draw.layout.open_corner` finds where a legend, key or block of notes goes:
