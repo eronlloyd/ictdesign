@@ -10,4 +10,7 @@ pieces fit together. For the details of a function, see the [reference](../refer
   layered, with a gallery of every element.
 - [Coming from schemdraw](schemdraw.md): the schematic API next to schemdraw's.
 
+For the idea behind the library as a whole, see the article
+[ICT design as code](../blog/posts/2026-12-13-infrastructure-as-code.md).
+
 More guides, one for each area of the library, are on the way.
