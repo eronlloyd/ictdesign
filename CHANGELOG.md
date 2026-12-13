@@ -11,8 +11,9 @@ between, including new data and functions that keep the API compatible.
 - Wireless and DAS, step 1 (#373): a new `wireless` package. `wireless.rf` has the RF
   arithmetic every later step uses: dBm and milliwatts, power sums, per-channel and composite
   power, dBmV at 50 or 75 Ω, dBi and dBd, EIRP and ERP, kTB thermal noise and noise floors,
-  noise temperature, a Friis noise figure `cascade()` of `Stage`s (an amplifier, a passive
-  loss, or an RF over fiber link as one stage), SINR, and field strength in dBµV/m.
+  noise temperature, a `cascade()` of `Stage`s (an amplifier, a passive loss, or an RF over
+  fiber link as one stage) giving gain, noise figure by Friis's formula, input and output
+  third-order intercepts and SFDR, SINR, and field strength in dBµV/m.
   `wireless.bands` reads `data/rf_bands.toml`: VHF, UHF, T-band, 700 and 800 MHz public safety,
   FirstNet band 14, common LTE and NR bands, CBRS and Wi-Fi, each with its edges and the FCC
   part or 3GPP table that defines it; rows from public summaries are marked

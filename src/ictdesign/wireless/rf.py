@@ -38,6 +38,14 @@ and noise figure):
 >>> c.gain_db, c.noise_figure_db
 (4.0, 6.53)
 
+Strong signals set the other end of the range. Each active stage's third-order intercept,
+referred to the chain's input, sums in milliwatts; with the noise floor it gives the
+spurious-free dynamic range, the figure an RF over fiber link is usually chosen by:
+
+>>> link = cascade([Stage("RFoF link", gain_db=0.0, noise_figure_db=30.0, iip3_dbm=25.0)])
+>>> link.oip3_dbm, link.sfdr_db(bandwidth_hz=1.0)
+(25.0, 112.65)
+
 Signal over noise and interference, with every power summed in milliwatts:
 
 >>> sinr_db(signal_dbm=-85.0, noise_dbm=-110.0, interference_dbm=[-95.0, -98.0])
@@ -76,7 +84,8 @@ __all__ = [
     "field_strength_dbuv_per_m", "received_dbm_from_field_strength",
     # noise
     "BOLTZMANN_J_PER_K", "REFERENCE_TEMPERATURE_K", "thermal_noise_dbm", "noise_floor_dbm",
-    "noise_temperature_k", "noise_figure_db", "Stage", "Cascade", "cascade", "sinr_db",
+    "noise_temperature_k", "noise_figure_db", "Stage", "Cascade", "cascade", "sfdr_db",
+    "sinr_db",
     # errors
     "RFError", "SPEED_OF_LIGHT_M_PER_S",
 ]  # fmt: skip
@@ -273,13 +282,15 @@ def noise_figure_db(noise_temperature: float) -> float:
 
 @dataclass(frozen=True, slots=True)
 class Stage:
-    """One stage of a receive chain: its gain (negative for a loss) and noise figure. A
+    """One stage of a chain: its gain (negative for a loss), noise figure and, for an active
+    stage, its input third-order intercept point (``iip3_dbm``; None for a linear part). A
     passive loss at the reference temperature has a noise figure equal to its loss; build one
     with ``Stage.loss``."""
 
     name: str
     gain_db: float
     noise_figure_db: float
+    iip3_dbm: float | None = None
 
     def __post_init__(self):
         if self.noise_figure_db < 0:
@@ -295,11 +306,28 @@ class Stage:
 
 @dataclass(frozen=True, slots=True)
 class Cascade:
-    """A chain of stages as one: its total gain and noise figure."""
+    """A chain of stages as one: its total gain, noise figure and input third-order intercept
+    (None when every stage is linear)."""
 
     stages: tuple[Stage, ...]
     gain_db: float
     noise_figure_db: float
+    iip3_dbm: float | None = None
+
+    @property
+    def oip3_dbm(self) -> float | None:
+        """The output third-order intercept: the input one plus the chain's gain."""
+        return None if self.iip3_dbm is None else _round(self.iip3_dbm + self.gain_db)
+
+    def noise_floor_dbm(self, bandwidth_hz: float) -> float:
+        """The chain's input-referred noise floor in ``bandwidth_hz``."""
+        return noise_floor_dbm(bandwidth_hz=bandwidth_hz, noise_figure_db=self.noise_figure_db)
+
+    def sfdr_db(self, bandwidth_hz: float) -> float:
+        """The chain's spurious-free dynamic range in ``bandwidth_hz`` (see ``sfdr_db``)."""
+        if self.iip3_dbm is None:
+            raise RFError("A chain of linear stages has no third-order intercept, so no SFDR.")
+        return sfdr_db(iip3_dbm=self.iip3_dbm, noise_floor_dbm=self.noise_floor_dbm(bandwidth_hz))
 
     @property
     def noise_temperature_k(self) -> float:
@@ -308,19 +336,33 @@ class Cascade:
 
 
 def cascade(stages: Iterable[Stage]) -> Cascade:
-    """The gain and noise figure of ``stages`` in order, by Friis's formula:
-    F = F1 + (F2 − 1)/G1 + (F3 − 1)/(G1·G2) + …"""
+    """The gain, noise figure and input intercept of ``stages`` in order. Noise by Friis's
+    formula, F = F1 + (F2 − 1)/G1 + (F3 − 1)/(G1·G2) + …; the intercept by summing each active
+    stage's, referred to the input, in milliwatts: 1/IIP3 = Σ G_before / IIP3_i."""
     found = tuple(stages)
     if not found:
         raise RFError("A cascade needs at least one stage.")
     total_f = 0.0
+    inverse_ip3 = 0.0  # 1/mW
     gain = 1.0  # linear gain in front of the stage
     for i, s in enumerate(found):
         f = 10 ** (s.noise_figure_db / 10)
         total_f += f if i == 0 else (f - 1) / gain
+        if s.iip3_dbm is not None:
+            inverse_ip3 += gain / dbm_to_mw(s.iip3_dbm)
         gain *= 10 ** (s.gain_db / 10)
     gain_db = sum(s.gain_db for s in found)
-    return Cascade(found, _round(gain_db), _round(10 * math.log10(total_f)))
+    iip3 = _round(-10 * math.log10(inverse_ip3)) if inverse_ip3 else None
+    return Cascade(found, _round(gain_db), _round(10 * math.log10(total_f)), iip3)
+
+
+def sfdr_db(*, iip3_dbm: float, noise_floor_dbm: float) -> float:
+    """Spurious-free dynamic range: the range of input levels from the noise floor to where
+    third-order products reach it, ⅔·(IIP3 − noise floor). Both are input-referred, in the
+    same bandwidth. An RF over fiber link is usually limited by it."""
+    if iip3_dbm <= noise_floor_dbm:
+        raise RFError("The intercept must be above the noise floor.")
+    return _round(2 / 3 * (iip3_dbm - noise_floor_dbm))
 
 
 def sinr_db(*, signal_dbm: float, noise_dbm: float,

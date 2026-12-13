@@ -164,3 +164,28 @@ def test_the_reviewers_hand_values():
     assert sinr_db(signal_dbm=-65, noise_dbm=-95) == 30
     assert sinr_db(signal_dbm=-65, noise_dbm=-95, interference_dbm=[-75]) == 9.96
     assert (dbm_to_dbmv(0), dbm_to_dbmv(0, impedance_ohm=75)) == (46.99, 48.75)
+
+
+def test_ip3_cascade_by_hand():
+    # LNA 20 dB, IIP3 -10 dBm, then an amplifier with IIP3 +10 dBm:
+    # 1/IIP3 = 1/0.1 + 100/10 = 20 /mW, IIP3 = 0.05 mW = -13.01 dBm; OIP3 = -13.01 + 30.
+    c = cascade([Stage("LNA", 20, 1, iip3_dbm=-10), Stage("amp", 10, 5, iip3_dbm=10)])
+    assert c.iip3_dbm == -13.01
+    # A 3 dB pad between them halves the gain in front of the amplifier: 10 + 5 = 15 /mW.
+    padded = cascade([c.stages[0], Stage.loss("pad", 3), c.stages[1]])
+    assert padded.iip3_dbm == -11.76
+    assert c.oip3_dbm == 16.99
+    assert cascade([Stage.loss("coax", 3)]).iip3_dbm is None
+    assert cascade([Stage.loss("coax", 3)]).oip3_dbm is None
+    with pytest.raises(RFError):
+        cascade([Stage.loss("coax", 3)]).sfdr_db(1e6)
+
+
+def test_sfdr_by_hand():
+    # IIP3 +20 dBm, NF 10 dB in 1 MHz: floor -173.975 + 60 + 10 = -103.98; SFDR ⅔·123.98 = 82.65.
+    c = cascade([Stage("link", 0, 10, iip3_dbm=20)])
+    assert c.noise_floor_dbm(1e6) == -103.98
+    assert c.sfdr_db(1e6) == 82.65
+    assert rf.sfdr_db(iip3_dbm=20, noise_floor_dbm=-103.98) == 82.65
+    with pytest.raises(RFError):
+        rf.sfdr_db(iip3_dbm=-120, noise_floor_dbm=-100)
