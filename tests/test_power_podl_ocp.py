@@ -1,0 +1,87 @@
+import pytest
+
+from ictdesign.power.circuits import Load
+from ictdesign.power.conductors import conductor
+from ictdesign.power.dc import Plant, feed, plant_check, window
+from ictdesign.power.ocp import OcpError, Rack48, bus_window, check, shelf
+from ictdesign.power.podl import PodlError, podl_class, podl_classes, port, smallest_class
+from ictdesign.schematic.models import from_dc_plant
+
+CU18 = conductor("18 AWG Cu")
+
+
+def test_podl_classes():
+    assert [c.number for c in podl_classes()] == list(range(16))
+    assert len(podl_classes("IEEE 802.3bu")) == 10 and len(podl_classes("IEEE 802.3cg")) == 6
+    for c in podl_classes():
+        assert c.pse_min_v < c.pse_max_v and c.pd_w < c.pse_w
+        assert c.pse_w == pytest.approx(c.pse_min_v * c.max_a, rel=0.03)
+    assert podl_class(podl_class(3)) is podl_class(3)
+    with pytest.raises(PodlError):
+        podl_class(16)
+    with pytest.raises(PodlError):
+        podl_classes("IEEE 802.3bt")
+
+
+def test_podl_port():
+    ok = port(15, CU18, 100)
+    assert ok.passes and ok.current_a <= 1.579
+    assert ok.current_a * ok.pd_v == pytest.approx(52, rel=0.01)
+    # at the class's own loop limit the PD gets its power at the class's current
+    edge = podl_class(15).max_loop_ohm
+    assert edge == pytest.approx((50 * 1.579 - 52) / 1.579**2, abs=0.01)
+    assert not port(15, CU18, 300).passes
+    assert "more than the class" in port(10, CU18, 10, pd_w=2).problems[0]
+    assert port(10, CU18, 1000, pd_w=1).passes
+    with pytest.raises(PodlError):
+        port(10, CU18, 0)
+    with pytest.raises(PodlError):
+        port(10, CU18, 10, pd_w=-1)
+
+
+def test_smallest_class():
+    assert smallest_class(1, CU18, 1000).number == 10
+    assert smallest_class(40, CU18, 100).number == 15
+    assert smallest_class(4, CU18, 50, "IEEE 802.3bu").number == 3
+    with pytest.raises(PodlError):
+        smallest_class(60, CU18, 100)
+
+
+def test_ocp_rack():
+    assert shelf().redundant_w == 15000 and shelf().rectifiers * shelf().rectifier_w == 18000
+    assert bus_window("orv3-54v").min_v == 52
+    rack = Rack48("A07", shelves=2, busbar_a=500)
+    r = check(rack, [Load("N1", 4200)] * 6)
+    assert r.load_w == 25200 and r.node_a["N1"] == pytest.approx(91.3, abs=0.01)
+    assert "rated 500 A" in r.problems[0]
+    assert check(Rack48("A07", shelves=2), [Load("N1", 4200)] * 6).passes
+    low = check(Rack48("B1"), [Load("N1", 1000, 48)])
+    assert "may fall to 46 V" in low.problems[0]
+    assert check(Rack48("B1", window="orv3-54v"), [Load("N1", 1000, 48)]).passes
+    with pytest.raises(OcpError):
+        Rack48("X", shelves=0)
+    with pytest.raises(OcpError):
+        Rack48("X", window="orv3-12v")
+    with pytest.raises(OcpError):
+        Rack48("X", shelf="nope")
+
+
+def test_380v_plant():
+    w = window("380 V")
+    assert (w.min_v, w.max_v) == (260.0, 400.0)
+    hv = Plant("HV-1", rectifiers=4, rectifier_a=30, system="380v")
+    assert hv.cells == 168 and Plant("PL-1", 4, 50).cells == 24
+    f = feed(hv, "H-3", 60, conductor("4 AWG Cu"), 60, [Load("Rack-3", 12000)])
+    assert f.circuit.feed.voltage_v == 380 and f.passes
+    far = feed(hv, "H-4", 60, conductor("4 AWG Cu"), 900, [Load("Rack-4", 12000)])
+    assert "260 V" in far.problems[0]
+    over = Plant("HV-2", rectifiers=4, rectifier_a=30, system="380v", cells=180)
+    assert "over the 380 V DC window" in plant_check(over, [f]).problems[0]
+    svg = from_dc_plant(hv, [f]).to_svg()
+    assert "380 V" in svg and "-48 V" not in svg
+
+
+def test_plant_problems_named_once():
+    hv = Plant("HV-1", rectifiers=4, rectifier_a=30, system="380v")
+    f = feed(hv, "H-3", 60, conductor("6 AWG Cu"), 60, [Load("Rack-3", 12000)])
+    assert all(not p.startswith("H-3: H-3:") for p in plant_check(hv, [f]).problems)
