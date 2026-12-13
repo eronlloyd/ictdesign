@@ -235,9 +235,9 @@
           "lanes": 4,
           "speeds": "4 × 100G = 400G",
           "management": "CMIS",
-          "max_power_w": null,
+          "max_power_w": 5.0,
           "netbox": "400gbase-x-qsfp112",
-          "source": "Module of SNIA SFF-8661 Rev 2.5 (2018), Figure 5-1; CMIS management and power classes: needs validation against the QSFP112 MSA"
+          "source": "QSFP112 MSA Specification Rev 2.1.2 (March 22, 2025): Figure 12, the SFF-8661 module (width 18.35, height 8.5, 52.4 REF in the cage, 20.0 MAX outside for Type 1, 19 MAX front width); Table 6 power classes 1 to 7 (1.5 to 5.0 W) and class 8 over 5.0 W, read from CMIS Page 00h Byte 200"
         },
         {
           "id": "osfp",

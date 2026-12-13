@@ -37,7 +37,7 @@ Dimensions are read from the figures and tables cited; tolerances are left out.
 | qsfp-plus | QSFP+ | qsfp | 18.35 | 8.5 | 72.4 | 52.4 | 19 | 4 | [10] | [40gbase-x-qsfpp] | SFF-8636 | [1.5, 2, 2.5, 3.5, 4, 4.5, 5] | 5 | [6] |
 | qsfp28 | QSFP28 | qsfp | 18.35 | 8.5 | 72.4 | 52.4 | 19 | 4 | [25] | [100gbase-x-qsfp28] | SFF-8636 | [1.5, 2, 2.5, 3.5, 4, 4.5, 5] | 5 | [7] |
 | qsfp56 | QSFP56 | qsfp | 18.35 | 8.5 | 72.4 | 52.4 | 19 | 4 | [50] | [200gbase-x-qsfp56] | SFF-8636 | [1.5, 2, 2.5, 3.5, 4, 4.5, 5] | 5 | [8] |
-| qsfp112 | QSFP112 | qsfp | 18.35 | 8.5 | 72.4 | 52.4 | 19 | 4 | [100] | [400gbase-x-qsfp112] | CMIS |  |  | [9] |
+| qsfp112 | QSFP112 | qsfp | 18.35 | 8.5 | 72.4 | 52.4 | 19 | 4 | [100] | [400gbase-x-qsfp112] | CMIS | [1.5, 2, 2.5, 3.5, 4, 4.5, 5] | 5 | [9] |
 | osfp | OSFP | osfp | 22.58 | 13 | 100.4 | 69.8 | 22.93 | 8 | [50, 100, 200] | [400gbase-x-osfp, 800gbase-x-osfp, 1.6tbase-x-osfp1600] | CMIS | [1.5, 3.5, 7, 8, 10, 12, 14] | 14 | [10] |
 | osfp-rhs | OSFP-RHS | osfp | 22.58 | 9.5 | 100.4 | 75.5 | 22.93 | 8 | [50, 200] | [400gbase-x-osfp-rhs, 1.6tbase-x-osfp1600-rhs] | CMIS | [1.5, 3.5, 7, 8, 10, 12, 14] | 14 | [11] |
 | osfp-xd | OSFP-XD | osfp | 22.58 | 15.5 | 108.8 | 69.8 | 22.93 | 16 | [100, 200] |  | CMIS | [1.5, 3.5, 7, 8, 10, 12, 14] | 14 | [12] |
@@ -52,7 +52,7 @@ Dimensions are read from the figures and tables cited; tolerances are left out.
 6. SNIA SFF-8661 Rev 2.5 (2018), QSFP+ 4X Module, Figure 5-1: width 18.35, height 8.50, 52.4 REF behind the cage front, 20 MAX outside the cage and 19 MAX wide there; SFF-8636 Rev 2.12, Table 6-16: Power Classes 1 to 7 (1.5 to 5.0 W) and Class 8 declared in byte 107
 7. Module of SNIA SFF-8661 Rev 2.5 (2018), Figure 5-1, as SFF-8665 (QSFP28) uses it; SFF-8636 Rev 2.12, Table 6-16 (Power Classes 1 to 8)
 8. Module of SNIA SFF-8661 Rev 2.5 (2018), Figure 5-1; SFF-8636 Rev 2.12, Table 6-16 (Power Classes 1 to 8)
-9. Module of SNIA SFF-8661 Rev 2.5 (2018), Figure 5-1; CMIS management and power classes: needs validation against the QSFP112 MSA
+9. QSFP112 MSA Specification Rev 2.1.2 (March 22, 2025): Figure 12, the SFF-8661 module (width 18.35, height 8.5, 52.4 REF in the cage, 20.0 MAX outside for Type 1, 19 MAX front width); Table 6 power classes 1 to 7 (1.5 to 5.0 W) and class 8 over 5.0 W, read from CMIS Page 00h Byte 200
 10. OSFP MSA, OSFP Module Specification Rev 5.2 (April 17, 2025): Figure 3-2 (width 22.58, height 13.00, 100.40 MAX overall for Type 1, 69.8 MIN, 22.93 MAX in the front envelope), Table 1-1 (50, 100 and 200 Gb/s lanes), Table 15-8 (power classes), Table 15-9 (33.0 W, 42.9 W for OSFP1600)
 11. OSFP MSA, OSFP Module Specification Rev 5.2 (April 17, 2025), section 12 (riding heat sink): 9.5 mm tall without a heat sink, Figure 12-4 (100.40 MAX overall for Type 1, 75.50 MIN); width as OSFP, Figure 3-2; Table 15-8 (power classes)
 12. OSFP MSA, OSFP-XD Specification Rev 1.11 (November 23, 2025): Figure 3-2 (width 22.58, height 15.50, 69.80 MIN, 22.93 MAX in the envelope), Figure 3-3 (108.80 overall for Type 1), power classes 1 to 8; NetBox has no OSFP-XD interface type

@@ -78,11 +78,12 @@ covers = ["qsfp112"]
 lanes = 4
 lane_gbps_max = 100
 revision = "2.1.2"
+date = "2025-03-22"
 url = "http://www.qsfp112.com/QSFP112_MSA_Specification_Rev2.1.2.pdf"
 portal = "http://qsfp112.com/"
 status = "active"
-note = "qsfp112.com did not resolve on 2026-12-13, so the cover (and its date) is unread."
-source = "Eron's list (2026-12-13): revision, link, lanes, 112G PAM4 lanes (100G data) and status"
+note = "qsfp112.com was down on 2026-12-13; Eron got the document from the Internet Archive."
+source = "QSFP112 MSA Specification Rev 2.1.2 (March 22, 2025), cover page; status, lanes and rate from Eron's list (2026-12-13)"
 
 [[specification]]
 slug = "sff-ta-1031"

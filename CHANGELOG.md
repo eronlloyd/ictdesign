@@ -13,7 +13,8 @@ between, including new data and functions that keep the API compatible.
   revision and date, its download link or portal and its status (active, maintenance, dormant
   or superseded, with what replaced it). `parts.specifications` loads them; a test checks that
   every form factor in `data/form_factors.toml` has a defining document and its management
-  interface.
+  interface. QSFP112 now carries its power classes (1.5 to 5.0 W, and declared above) from the
+  QSFP112 MSA Rev 2.1.2, which confirms it takes the SFF-8661 module.
 - PON systems and loss classes (#374, step 1): `network.pon` is now a subpackage, with
   `network.pon.classes` and `data/pon.toml` holding GPON classes B+ and C+ (ITU-T G.984.2
   Annex A and Appendix V) and XGS-PON classes N1, N2, E1 and E2 (ITU-T G.9807.1 Annex B), each
