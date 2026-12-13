@@ -38,6 +38,7 @@ nav = [
     { "Generate a cable assembly catalog" = "howto/catalog.md" },
     { "Write cabling and racks as text" = "howto/text.md" },
     { "Lay out a data hall" = "howto/floor-plan.md" },
+    { "Model a telecom room in IFC" = "howto/ifc.md" },
     { "Coordinate a data hall in height" = "howto/hall-views.md" },
     { "Check a wavelength across a ROADM network" = "howto/roadm-path.md" },
     { "Accept a fiber link from its OTDR traces" = "howto/otdr-acceptance.md" },
@@ -69,6 +70,7 @@ nav = [
     { "Command line (ictutils)" = "reference/commands.md" },
     { "Pathways" = [
       "reference/pathways/index.md",
+      { "pathways.components" = "reference/pathways/components.md" },
       { "pathways.conduit" = "reference/pathways/conduit.md" },
       { "pathways.ductbank" = "reference/pathways/ductbank.md" },
       { "pathways.microtrench" = "reference/pathways/microtrench.md" },
@@ -140,7 +142,9 @@ nav = [
       { "spaces.capacity" = "reference/spaces/capacity.md" },
       { "spaces.clearances" = "reference/spaces/clearances.md" },
       { "spaces.floor" = "reference/spaces/floor.md" },
+      { "spaces.frame" = "reference/spaces/frame.md" },
       { "spaces.hall" = "reference/spaces/hall.md" },
+      { "spaces.keys" = "reference/spaces/keys.md" },
       { "spaces.netbox" = "reference/spaces/netbox.md" },
       { "spaces.rack_views" = "reference/spaces/rack_views.md" },
       { "spaces.rackbuild" = "reference/spaces/rackbuild.md" },
@@ -213,6 +217,15 @@ nav = [
       { "geometry.packing" = "reference/geometry/packing.md" },
       { "geometry.plan" = "reference/geometry/plan.md" },
     ] },
+    { "IFC models" = [
+      "reference/ifc/index.md",
+      { "ifc.guid" = "reference/ifc/guid.md" },
+      { "ifc.mapping" = "reference/ifc/mapping.md" },
+      { "ifc.model" = "reference/ifc/model.md" },
+      { "ifc.read" = "reference/ifc/read.md" },
+      { "ifc.view" = "reference/ifc/view.md" },
+      { "ifc.write" = "reference/ifc/write.md" },
+    ] },
     { "cli" = "reference/cli.md" },
     { "errors" = "reference/errors.md" },
     { "identifiers" = "reference/identifiers.md" },
@@ -257,6 +270,7 @@ nav = [
       { "nema_ve1.toml" = "reference/data/nema_ve1.md" },
       { "network.toml" = "reference/data/network.md" },
       { "optics.toml" = "reference/data/optics.md" },
+      { "pathway_components.toml" = "reference/data/pathway_components.md" },
       { "planning.toml" = "reference/data/planning.md" },
       { "plugs.toml" = "reference/data/plugs.md" },
       { "poe.toml" = "reference/data/poe.md" },
@@ -361,6 +375,6 @@ categories_allowed = ["Milestones", "Progress", "New features", "Research", "Art
 # Keep tags_allowed in step with the packages in src/ictdesign (tests/test_docs.py checks).
 [project.plugins.tags]
 tags_allowed = [
-    "cabling", "cli", "copper", "data", "draw", "geometry", "network", "optical", "parts",
+    "cabling", "cli", "copper", "data", "draw", "geometry", "ifc", "network", "optical", "parts",
     "pathways", "planning", "power", "refsheets", "schematic", "spaces",
 ]

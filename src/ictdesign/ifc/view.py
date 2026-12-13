@@ -1,0 +1,118 @@
+"""A picture of an IFC model: its solids seen from above at an angle, as a ``Drawing``.
+
+``model_view(model)`` draws an ``IfcModel`` (from ``ifc.model`` or read back by ``ifc.read``)
+the way a viewer shows it, with no dependency: each solid's faces turned to the viewer, in
+the model's colors (``ifc.model.STYLES``), shaded by the way they face, far ones first. Spaces
+and keepouts are drawn as outlines so they do not hide what is in them; cables are drawn along
+their path. It is a quick look for docs and reports, not a renderer: faces are sorted by their
+middles, which is right for the boxes and runs of a telecom room.
+
+>>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+>>> from ictdesign.ifc.model import ifc_model
+>>> lay = Layout(Floor("TR 1", rect(0, 0, 4000, 3000), ceiling_mm=3000))
+>>> lay.pathways.append(Pathway("Runway", ((500, 1500), (3500, 1500)), elevation_mm=2400,
+...                             product="generic:runway-12"))
+>>> d = model_view(ifc_model(lay))
+>>> d.title, len(d.items) > 20
+('TR 1', True)
+"""
+
+from __future__ import annotations
+
+import math
+from itertools import pairwise
+
+from ..draw import Drawing, Polygon, Polyline, Text
+from .model import STYLES, Element, Geometry, IfcModel
+
+__all__ = ["model_view"]
+
+_OUTLINED = {"IfcSpace", "IfcBuildingElementProxy"}
+_LIGHT = (-0.35, -0.5, 0.8)  # from the south-west, high
+
+
+def _hex(rgb: tuple[float, float, float], k: float) -> str:
+    return "#" + "".join(f"{max(0, min(255, round(c * k * 255))):02x}" for c in rgb)
+
+
+def _world(e: Element, p) -> tuple[float, float, float]:
+    (ox, oy, oz), (ax, ay) = e.origin, e.x_axis
+    return ox + p[0] * ax - p[1] * ay, oy + p[0] * ay + p[1] * ax, oz + p[2]
+
+
+def _faces(g: Geometry) -> list[list[tuple[float, float, float]]]:
+    from .write import _mesh
+
+    if g.kind == "mesh":
+        pts, faces = list(g.points), [(list(o), [list(h) for h in hs]) for o, hs in g.faces]
+    else:
+        pts, faces = _mesh(g)
+    return [[(pts[i][0], pts[i][1], pts[i][2]) for i in outer] for outer, _ in faces]
+
+
+def model_view(model: IfcModel, *, azimuth_deg: float = 30.0, elevation_deg: float = 35.0,
+               title: str = "", labels: bool = True) -> Drawing:  # fmt: skip
+    """An axonometric view of ``model``: seen from ``azimuth_deg`` east of south and
+    ``elevation_deg`` above the floor, in millimeters at the model's scale."""
+    a, el = math.radians(azimuth_deg), math.radians(elevation_deg)
+    ca, sa, ce, se = math.cos(a), math.sin(a), math.cos(el), math.sin(el)
+    # the viewer's direction, from the model towards the eye
+    eye = (sa * ce, -ca * ce, se)
+
+    def project(p) -> tuple[float, float, float]:
+        x, y, z = p
+        u = x * ca + y * sa
+        w = -x * sa + y * ca  # into the picture
+        return u, -(z * ce + w * se), w * ce - z * se  # screen x, screen y (down), depth
+
+    types = {t.key: t for t in model.types}
+    faces: list[tuple[float, Polygon]] = []
+    lines: list[Polygon | Polyline] = []
+    for e in model.spaces + model.elements:
+        geometry = e.geometry or (types[e.type_key].geometry if e.type_key in types else ())
+        style = e.style or (types[e.type_key].style if e.type_key in types else "")
+        rgb = STYLES.get(style, (0.6, 0.6, 0.6, 0.0))[:3]
+        for g in geometry:
+            if g.kind == "disk":
+                pts = [project(_world(e, p)) for p in g.path]
+                for p0, p1 in pairwise(pts):
+                    faces.append(((p0[2] + p1[2]) / 2 - 1.0, Polyline(
+                        ((p0[0], p0[1]), (p1[0], p1[1])), stroke=_hex(rgb, 1.0),
+                        width=max(2 * g.radius, 4.0))))  # type: ignore[arg-type]  # fmt: skip
+                continue
+            all_faces = _faces(g)
+            bottom = min(p[2] for f in all_faces for p in f)
+            for face in all_faces:
+                world = [_world(e, p) for p in face]
+                if e.ifc_class in _OUTLINED:
+                    if e.ifc_class == "IfcSpace" and any(p[2] != bottom for p in face):
+                        continue  # a space: only its floor outline
+                    lines.append(Polygon(tuple(project(p)[:2] for p in world), fill=None,
+                                         stroke=_hex(rgb, 0.7), width=6.0))  # fmt: skip
+                    continue
+                (x0, y0, z0), (x1, y1, z1), (x2, y2, z2) = world[0], world[1], world[2]
+                n = ((y1 - y0) * (z2 - z0) - (z1 - z0) * (y2 - y0),
+                     (z1 - z0) * (x2 - x0) - (x1 - x0) * (z2 - z0),
+                     (x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0))  # fmt: skip
+                length = math.sqrt(sum(c * c for c in n)) or 1.0
+                n = (n[0] / length, n[1] / length, n[2] / length)
+                if sum(n[i] * eye[i] for i in range(3)) <= 0:
+                    continue  # facing away
+                light = sum(n[i] * _LIGHT[i] for i in range(3))
+                k = 0.62 + 0.38 * max(0.0, light)
+                pts2 = [project(p) for p in world]
+                depth = sum(p[2] for p in pts2) / len(pts2)
+                faces.append((depth, Polygon(tuple((p[0], p[1]) for p in pts2),
+                                             fill=_hex(rgb, k), stroke=_hex(rgb, k * 0.8),
+                                             width=1.0)))  # fmt: skip
+    d = Drawing(title=title or model.story)
+    d.add(*lines)
+    d.add(*(shape for _, shape in sorted(faces, key=lambda f: -f[0])))
+    if labels:
+        for e in model.elements:
+            if e.ifc_class == "IfcFurniture":
+                shell = types[e.type_key].geometry if e.type_key in types else ()
+                top = max((p[2] for g in shell for f in _faces(g) for p in f), default=2000.0)
+                u, v, _ = project(_world(e, (300.0, 500.0, top + 150)))
+                d.add(Text(u, v, e.name, 140.0))
+    return d.fit(200.0)
