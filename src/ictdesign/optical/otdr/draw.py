@@ -147,8 +147,8 @@ def trace_drawing(trace: Trace, *, overlay: Trace | None = None, reverse_overlay
         A second trace drawn over the first in another color: the other direction, or the
         same fiber before and after work.
     reverse_overlay
-        True for a B-to-A overlay: its distances are mirrored about its last event (the end of
-        the fiber) so both directions line up from the A end.
+        True for a B-to-A overlay: its distances are mirrored about its end of fiber (its last
+        event, if none is marked as the end) so both directions line up from the A end.
     labels
         The legend names of the trace and the overlay; ("A to B", "B to A") when the overlay is
         reversed, ("Trace", "Overlay") otherwise.
@@ -475,7 +475,9 @@ def _series(t: Trace, descending: bool | None, reverse: bool, *, second: bool) -
     positions = [e.position_m for e in t.events if e.position_m is not None
                  and math.isfinite(e.position_m)]  # fmt: skip
     length_m = dist[n - 1] if n else 0.0
-    end_m = positions[-1] if positions else length_m
+    # Mirrored about the end of the fiber, or the last event if none is marked as the end.
+    ends = [e.position_m for e in t.events if e.position_m is not None and _is_end(e)]
+    end_m = ends[0] if ends else (positions[-1] if positions else length_m)
     if n and _falls(db, n, end_m, dist, descending) is False:
         db = [-v for v in db]
     pts = [(dist[i], db[i]) for i in range(n)]

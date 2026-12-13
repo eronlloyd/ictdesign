@@ -8,6 +8,11 @@ between, including new data and functions that keep the API compatible.
 ## Unreleased
 
 ### Added
+- `optical.otdr.bidirectional()` pairs a fiber's traces from its two ends without a design:
+  it mirrors the B-to-A events about that trace's end of fiber, lines the two directions up by
+  the events they share, and gives each event (`Pair`) both readings and their mean loss, with
+  gainers flagged and events seen from one end only kept. `Bidirectional` has `lines()`,
+  `to_dict()` and the total loss; two traces whose ends disagree on the length are refused.
 - Docs: a launch announcement on the blog, *Introducing `ictdesign`: ICT design as code you
   can test*, with runnable examples, a rack drawn from code and links to the press kit
   (overview, product sheet and feature catalog PDFs in `docs/press/`). A new `Announcements`
@@ -162,6 +167,13 @@ between, including new data and functions that keep the API compatible.
   both.
 
 ### Fixed
+- `optical.otdr.analyze()` takes a reflection the curve stays far above, as it does while a
+  strong end reflection blinds the receiver, as the end of the fiber when the curve falls by
+  the end threshold just after it; it was read as a gain of 10 dB or more, with the end placed
+  where the tail fell. On a real multimode pair this puts the end within 10 m of the
+  instrument's from both directions.
+- `optical.otdr.draw` mirrors a B-to-A overlay about its end of fiber, not its last event, so
+  an event marked after the end no longer shifts the whole overlay.
 - `power.dc.plant_check` no longer names a feed twice in front of an ampacity problem.
 
 ### Changed
