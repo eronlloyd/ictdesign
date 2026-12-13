@@ -7,6 +7,21 @@ between, including new data and functions that keep the API compatible.
 
 ## Unreleased
 
+### Added
+- A *connector types* reference sheet (`refsheets.connector_types`, `connector-types`): every
+  plug the library draws, grouped by family (one round ferrule, two ferrules in one plug, MT
+  multi-fiber, copper), each fiber face in UPC blue and APC green with its side view, the
+  standard or maker that defines it and its cited facts, and a panel of the PC, UPC and APC
+  end faces in profile with the least mated return loss `data/joins.toml` gives for each. Its
+  data (connector types and polishes) is in the docs as JSON and CSV.
+- `parts.plugs`: MU, FC, ST, E2000, CS and MDC plugs in `data/plugs.toml`, with face and side
+  views: FC's threaded nut, ST's bayonet, E2000's shutter, and CS's and MDC's pull tabs. CS's
+  two ferrules sit side by side (`ferrule_layout`); every plug names its `standard` or maker.
+  `polishes()` and `polish_profile()` draw a ferrule's PC, UPC or APC (8°) end face in profile.
+
+### Changed
+- The connector field guide shows the new plugs too, five to a row.
+
 ## 0.5.1 (2026-12-13)
 
 OTDR trace files, a `power` package, reference sheets, hybrid cables, and channels, racks,

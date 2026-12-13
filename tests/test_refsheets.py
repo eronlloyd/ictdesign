@@ -37,12 +37,14 @@ from ictdesign.refsheets import (
     rj45,
     sheet,
 )
+from ictdesign.refsheets.connector_types import FAMILIES, family, return_loss_db
 from ictdesign.refsheets.connectors import facts
 
 # The package re-exports the fiber_cables() function under the module's own name.
 fiber_cables = importlib.import_module("ictdesign.refsheets.fiber_cables")
 data_module = importlib.import_module("ictdesign.refsheets.data")
 fiber_colors = importlib.import_module("ictdesign.refsheets.fiber_colors")
+connector_types = importlib.import_module("ictdesign.refsheets.connector_types")
 
 HERE = Path(__file__).parent / "visual" / "refsheets"
 DIGESTS = HERE / "digests.json"
@@ -284,6 +286,28 @@ def test_connector_field_guide_shows_each_plug_and_its_cited_facts():
     assert all(label in texts and label.lower() in s.alt for label in TONE_LABELS.values())
 
 
+def test_connector_types_sheet_shows_every_plug_both_polishes_and_the_profiles():
+    from ictdesign.parts.joins import join
+    from ictdesign.parts.plugs import polishes
+
+    s = sheet("connector-types")
+    texts = _texts(s.page("wide"))
+    for p in plugs().values():
+        assert p.name in texts and p.standard in texts and FAMILIES[family(p)] in texts
+        assert all(f in texts for f in facts(p))
+        assert p.source in s.sources
+    fiber = sum(family(p) != "copper" for p in plugs().values())
+    assert texts.count("UPC") == fiber + 1 and texts.count("APC") == fiber + 1  # + the panel
+    lc = join("lc-adapter")
+    for po in polishes().values():
+        assert return_loss_db(po) == lc.mated_return_loss(po.slug == "pc", po.slug)
+        assert f"Mated return loss ≥ {return_loss_db(po):g} dB" in texts
+    assert "8° angled face" in texts and "APC, angled physical contact, 8° angled face" in s.alt
+    assert s.item("cs")[1]["ferrule_pitch_mm"] == 3.8
+    assert s.item("apc")[1]["return_loss_db"] == 60
+    assert s.item("st")[1]["standard"] == "IEC 61754-2"
+
+
 @pytest.mark.parametrize(
     "module",
     [
@@ -292,6 +316,7 @@ def test_connector_field_guide_shows_each_plug_and_its_cited_facts():
         data_module,
         rj45,
         connectors,
+        connector_types,
         poe,
         polarity,
         fiber_cables,

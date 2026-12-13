@@ -40,7 +40,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`network.toml`](network.md) | tier | 7 |  |
 | [`optics.toml`](optics.md) | optic | 6 |  |
 | [`planning.toml`](planning.md) | availability_class, system, default | 29 |  |
-| [`plugs.toml`](plugs.md) | plug | 7 | provisional |
+| [`plugs.toml`](plugs.md) | plug, polish | 16 | provisional |
 | [`poe.toml`](poe.md) | pse_type, power_class, nec_ampacity, bundle_capacity, installation | 45 | provisional |
 | [`racks.toml`](racks.md) | role, rack_type, device_type | 43 |  |
 | [`sor.toml`](sor.md) | source, sample, check, format_version, block, field, group, event_kind, formula, quirk | 137 |  |

@@ -1,13 +1,19 @@
 # Plug geometry for detailed connector drawings. Read by ictdesign.parts.plugs.
 #
-# One row per plug, keyed by the slugs of connectors.toml. Sizes are in mm, as seen at the
-# plug's mating face: the ferrule (round: ferrule_mm across; mt: ferrule_w_mm × ferrule_h_mm
-# with fibers fiber_pitch_mm apart and guide pins guide_pitch_mm apart, pin_mm across), or for
-# copper the contacts (contacts at contact_pitch_mm). housing_w_mm × housing_h_mm is the plug
-# body's end, body_mm its length, boot_mm the boot's and cable_mm the cord it holds; latch says
-# what sits on the body (latch, key, tab, thread). Ferrule and contact sizes and pitches are
-# from the cited sources; values named in schematic are proportions for drawing, not taken from
-# a standard, and the drawings say so.
+# One row per plug, keyed by the slugs of connectors.toml where a panel footprint exists. Sizes
+# are in mm, as seen at the plug's mating face: the ferrule (round: ferrule_mm across; mt:
+# ferrule_w_mm × ferrule_h_mm with fibers fiber_pitch_mm apart and guide pins guide_pitch_mm
+# apart, pin_mm across), or for copper the contacts (contacts at contact_pitch_mm).
+# housing_w_mm × housing_h_mm is the plug body's end, body_mm its length, boot_mm the boot's and
+# cable_mm the cord it holds; latch says what sits on the body (latch, grip, key, tab, thread).
+# Ferrule and contact sizes and pitches are from the cited sources; values named in schematic
+# are proportions for drawing, not taken from a standard, and the drawings say so.
+#
+# Two round ferrules stand one over the other (``ferrule_layout = "stacked"``, SN, MDC) or side
+# by side (``"side-by-side"``, CS). latch also names a pull-tab (CS, MDC: a tab running back
+# over the boot), a bayonet (ST) or a shutter (E2000: a spring flap over the ferrule, with the
+# latch of an SC-like grip). standard names the interface standard or the maker that defines
+# the connector, as the source cites it.
 
 [[plug]]
 slug = "lc"
@@ -20,6 +26,7 @@ body_mm = 14
 boot_mm = 18
 cable_mm = 2.0
 latch = "latch"
+standard = "IEC 61754-20"
 schematic = ["housing_w_mm", "housing_h_mm", "body_mm", "boot_mm"]
 source = "1.25 mm ferrule: IEC 61754-20 (LC family), as summarized in Wikipedia, Optical fiber connector, connector table"
 
@@ -34,8 +41,70 @@ body_mm = 24
 boot_mm = 20
 cable_mm = 3.0
 latch = "grip"
+standard = "IEC 61754-4"
 schematic = ["housing_w_mm", "housing_h_mm", "body_mm", "boot_mm"]
 source = "2.5 mm ferrule: IEC 61754-4 (SC family), as summarized in Wikipedia, Optical fiber connector, connector table"
+
+[[plug]]
+slug = "mu"
+name = "MU"
+ferrule = "round"
+ferrule_mm = 1.25
+housing_w_mm = 4.6
+housing_h_mm = 5.6
+body_mm = 16
+boot_mm = 16
+cable_mm = 2.0
+latch = "grip"
+standard = "IEC 61754-6"
+schematic = ["housing_w_mm", "housing_h_mm", "body_mm", "boot_mm"]
+source = "1.25 mm ferrule, push-pull latch: IEC 61754-6 (MU family), as summarized in Wikipedia, Optical fiber connector, connector table"
+
+[[plug]]
+slug = "fc"
+name = "FC"
+ferrule = "round"
+ferrule_mm = 2.5
+thread_mm = 8.0
+housing_w_mm = 10.0
+housing_h_mm = 10.0
+body_mm = 14
+boot_mm = 22
+cable_mm = 3.0
+latch = "thread"
+standard = "IEC 61754-13"
+schematic = ["housing_w_mm", "housing_h_mm", "body_mm", "boot_mm"]
+source = "2.5 mm ferrule, M8 × 0.75 coupling thread: IEC 61754-13 (FC family), as summarized in Wikipedia, Optical fiber connector, connector table"
+
+[[plug]]
+slug = "st"
+name = "ST"
+ferrule = "round"
+ferrule_mm = 2.5
+housing_w_mm = 8.6
+housing_h_mm = 8.6
+body_mm = 16
+boot_mm = 22
+cable_mm = 3.0
+latch = "bayonet"
+standard = "IEC 61754-2"
+schematic = ["housing_w_mm", "housing_h_mm", "body_mm", "boot_mm"]
+source = "2.5 mm ferrule, bayonet coupling: IEC 61754-2 (BFOC/2.5, ST), as summarized in Wikipedia, Optical fiber connector, connector table"
+
+[[plug]]
+slug = "e2000"
+name = "E2000"
+ferrule = "round"
+ferrule_mm = 2.5
+housing_w_mm = 7.5
+housing_h_mm = 7.4
+body_mm = 22
+boot_mm = 20
+cable_mm = 2.0
+latch = "shutter"
+standard = "IEC 61754-15"
+schematic = ["housing_w_mm", "housing_h_mm", "body_mm", "boot_mm"]
+source = "2.5 mm ferrule, push-pull latch with an integral shutter: IEC 61754-15 (LSH, E-2000), as summarized in Wikipedia, Optical fiber connector, connector table"
 
 [[plug]]
 slug = "sn"
@@ -50,8 +119,44 @@ body_mm = 14
 boot_mm = 16
 cable_mm = 2.0
 latch = "latch"
+standard = "Senko"
 schematic = ["ferrule_pitch_mm", "housing_w_mm", "housing_h_mm", "body_mm", "boot_mm"]
 source = "Two 1.25 mm ferrules: Senko, VSFF Innovation Brief (2023) and SN connector product pages, senko.com"
+
+[[plug]]
+slug = "cs"
+name = "CS"
+ferrule = "round"
+ferrule_mm = 1.25
+ferrules = 2
+ferrule_pitch_mm = 3.8
+ferrule_layout = "side-by-side"
+housing_w_mm = 7.85
+housing_h_mm = 5.3
+body_mm = 16
+boot_mm = 16
+cable_mm = 2.0
+latch = "pull-tab"
+standard = "Senko"
+schematic = ["body_mm", "boot_mm"]
+source = "Two 1.25 mm ferrules 3.8 mm apart, 7.85 × 5.3 mm, push-pull tab: Fluke Networks, What you should know about VSFF connectors; Senko, CS connector product page, senko.com"
+
+[[plug]]
+slug = "mdc"
+name = "MDC"
+ferrule = "round"
+ferrule_mm = 1.25
+ferrules = 2
+ferrule_pitch_mm = 2.2
+housing_w_mm = 3.0
+housing_h_mm = 7.2
+body_mm = 14
+boot_mm = 18
+cable_mm = 2.0
+latch = "pull-tab"
+standard = "US Conec"
+schematic = ["ferrule_pitch_mm", "housing_w_mm", "housing_h_mm", "body_mm", "boot_mm"]
+source = "Two 1.25 mm ferrules, one over the other, push-pull boot: US Conec, MDC connectors product page, usconec.com; Fluke Networks, What you should know about VSFF connectors"
 
 [[plug]]
 slug = "mpo"
@@ -69,6 +174,7 @@ body_mm = 26
 boot_mm = 24
 cable_mm = 3.0
 latch = "key"
+standard = "IEC 61754-7; TIA-604-5 (FOCIS 5)"
 schematic = ["housing_w_mm", "housing_h_mm", "body_mm", "boot_mm"]
 source = "MT ferrule 6.4 × 2.5 mm, 0.25 mm fiber pitch, 0.5 mm row pitch for 24F, 4.6 mm guide hole pitch: Furukawa Review No. 23 (2003), High-density MT ferrules; 0.7 mm guide pins: Iupizeta (MGC), What are MT ferrules and MPO connectors?"
 
@@ -88,6 +194,7 @@ body_mm = 22
 boot_mm = 20
 cable_mm = 3.0
 latch = "key"
+standard = "US Conec"
 schematic = ["guide_pitch_mm", "pin_mm", "housing_w_mm", "housing_h_mm", "body_mm", "boot_mm"]
 source = "TMT ferrule 6.33 × 1.83 mm: Wikipedia, Optical fiber connector, connector table (MMC); 0.25 mm fiber pitch as MT: US Conec MMC brochure, usconec.com"
 
@@ -103,6 +210,7 @@ body_mm = 21
 boot_mm = 14
 cable_mm = 6.2
 latch = "tab"
+standard = "47 CFR 68.500"
 schematic = ["body_mm", "boot_mm", "cable_mm"]
 source = "8P plug 11.68 × 8.00 mm, contacts 1.02 mm apart: Wikipedia, Modular connector (after FCC 47 CFR 68.500)"
 
@@ -118,5 +226,37 @@ body_mm = 12
 boot_mm = 10
 cable_mm = 6.9
 latch = "thread"
+standard = "ANSI/SCTE 02"
 schematic = ["ferrule_mm", "body_mm", "boot_mm", "cable_mm"]
 source = "3/8-32 thread (9.5 mm), 7/16 in hex (11.1 mm): ANSI/SCTE 02 (F connector)"
+
+# End-face polishes, for drawing a ferrule's tip in profile. angle_deg is the end face's tilt
+# from square; the dome is drawn, not to scale. Return loss is the mated pair's, from
+# data/joins.toml (``mm`` for pc, as a multimode plug is; ``upc``, ``apc``).
+
+[[polish]]
+slug = "pc"
+name = "PC"
+title = "Physical contact"
+angle_deg = 0
+tone = "mmf-om3"
+return_loss = "mm"
+source = "Physical contact polish, multimode ends flat or domed: Wikipedia, Optical fiber connector, ferrule end-face"
+
+[[polish]]
+slug = "upc"
+name = "UPC"
+title = "Ultra physical contact"
+angle_deg = 0
+tone = "smf-upc"
+return_loss = "upc"
+source = "UPC, a finer physical contact polish with lower back reflection: Wikipedia, Optical fiber connector, ferrule end-face"
+
+[[polish]]
+slug = "apc"
+name = "APC"
+title = "Angled physical contact"
+angle_deg = 8
+tone = "smf-apc"
+return_loss = "apc"
+source = "APC angle normally 8°, green body or boot: Wikipedia, Optical fiber connector, ferrule end-face"

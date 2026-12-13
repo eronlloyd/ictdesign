@@ -1,0 +1,441 @@
+{
+  "sheet": "connector-types",
+  "title": "Connector types: 13 plugs and 3 end-face polishes",
+  "version": "0.5.1",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.1",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "1.25 mm ferrule: IEC 61754-20 (LC family), as summarized in Wikipedia, Optical fiber connector, connector table",
+    "2.5 mm ferrule: IEC 61754-4 (SC family), as summarized in Wikipedia, Optical fiber connector, connector table",
+    "1.25 mm ferrule, push-pull latch: IEC 61754-6 (MU family), as summarized in Wikipedia, Optical fiber connector, connector table",
+    "2.5 mm ferrule, M8 × 0.75 coupling thread: IEC 61754-13 (FC family), as summarized in Wikipedia, Optical fiber connector, connector table",
+    "2.5 mm ferrule, bayonet coupling: IEC 61754-2 (BFOC/2.5, ST), as summarized in Wikipedia, Optical fiber connector, connector table",
+    "2.5 mm ferrule, push-pull latch with an integral shutter: IEC 61754-15 (LSH, E-2000), as summarized in Wikipedia, Optical fiber connector, connector table",
+    "Two 1.25 mm ferrules: Senko, VSFF Innovation Brief (2023) and SN connector product pages, senko.com",
+    "Two 1.25 mm ferrules 3.8 mm apart, 7.85 × 5.3 mm, push-pull tab: Fluke Networks, What you should know about VSFF connectors; Senko, CS connector product page, senko.com",
+    "Two 1.25 mm ferrules, one over the other, push-pull boot: US Conec, MDC connectors product page, usconec.com; Fluke Networks, What you should know about VSFF connectors",
+    "MT ferrule 6.4 × 2.5 mm, 0.25 mm fiber pitch, 0.5 mm row pitch for 24F, 4.6 mm guide hole pitch: Furukawa Review No. 23 (2003), High-density MT ferrules; 0.7 mm guide pins: Iupizeta (MGC), What are MT ferrules and MPO connectors?",
+    "TMT ferrule 6.33 × 1.83 mm: Wikipedia, Optical fiber connector, connector table (MMC); 0.25 mm fiber pitch as MT: US Conec MMC brochure, usconec.com",
+    "8P plug 11.68 × 8.00 mm, contacts 1.02 mm apart: Wikipedia, Modular connector (after FCC 47 CFR 68.500)",
+    "3/8-32 thread (9.5 mm), 7/16 in hex (11.1 mm): ANSI/SCTE 02 (F connector)",
+    "Physical contact polish, multimode ends flat or domed: Wikipedia, Optical fiber connector, ferrule end-face",
+    "UPC, a finer physical contact polish with lower back reflection: Wikipedia, Optical fiber connector, ferrule end-face",
+    "APC angle normally 8°, green body or boot: Wikipedia, Optical fiber connector, ferrule end-face",
+    "Mated pairs: ANSI/TIA-568.3 Annex A minimum return loss, 20 dB multimode (TIA-568-C.3, as Corning AEN089 cites it), 40 dB single-mode UPC and 60 dB APC (TIA-568.3-D, as Corning's Optical return loss white paper tabulates it)",
+    "ANSI/TIA-568.3-E connector and adapter color identification (#77)"
+  ],
+  "verify": [
+    "IEC 61754 interface standards and TIA-604 FOCIS (#79)",
+    "ANSI/TIA-568.3-E colors and return loss (#77)"
+  ],
+  "tables": [
+    {
+      "name": "types",
+      "title": "Connector types",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Connector",
+          "unit": ""
+        },
+        {
+          "name": "family",
+          "label": "Family",
+          "unit": ""
+        },
+        {
+          "name": "standard",
+          "label": "Standard or maker",
+          "unit": ""
+        },
+        {
+          "name": "ferrule",
+          "label": "Ferrule or contacts",
+          "unit": ""
+        },
+        {
+          "name": "ferrules",
+          "label": "Ferrules",
+          "unit": ""
+        },
+        {
+          "name": "ferrule_mm",
+          "label": "Ferrule diameter",
+          "unit": "mm"
+        },
+        {
+          "name": "ferrule_pitch_mm",
+          "label": "Ferrule pitch",
+          "unit": "mm"
+        },
+        {
+          "name": "ferrule_layout",
+          "label": "Ferrules",
+          "unit": ""
+        },
+        {
+          "name": "ferrule_w_mm",
+          "label": "Ferrule width",
+          "unit": "mm"
+        },
+        {
+          "name": "ferrule_h_mm",
+          "label": "Ferrule height",
+          "unit": "mm"
+        },
+        {
+          "name": "fiber_pitch_mm",
+          "label": "Fiber pitch",
+          "unit": "mm"
+        },
+        {
+          "name": "contacts",
+          "label": "Contacts",
+          "unit": ""
+        },
+        {
+          "name": "thread_mm",
+          "label": "Thread",
+          "unit": "mm"
+        },
+        {
+          "name": "coupling",
+          "label": "Coupling",
+          "unit": ""
+        },
+        {
+          "name": "polishes",
+          "label": "Housing colors shown",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "lc",
+          "path": "connector-types/lc",
+          "name": "LC",
+          "family": "One round ferrule",
+          "standard": "IEC 61754-20",
+          "ferrule": "Round ferrule",
+          "ferrules": 1,
+          "ferrule_mm": 1.25,
+          "ferrule_pitch_mm": null,
+          "ferrule_layout": null,
+          "ferrule_w_mm": null,
+          "ferrule_h_mm": null,
+          "fiber_pitch_mm": null,
+          "contacts": null,
+          "thread_mm": null,
+          "coupling": "Push-down latch",
+          "polishes": "UPC blue, APC green",
+          "source": "1.25 mm ferrule: IEC 61754-20 (LC family), as summarized in Wikipedia, Optical fiber connector, connector table"
+        },
+        {
+          "id": "sc",
+          "path": "connector-types/sc",
+          "name": "SC",
+          "family": "One round ferrule",
+          "standard": "IEC 61754-4",
+          "ferrule": "Round ferrule",
+          "ferrules": 1,
+          "ferrule_mm": 2.5,
+          "ferrule_pitch_mm": null,
+          "ferrule_layout": null,
+          "ferrule_w_mm": null,
+          "ferrule_h_mm": null,
+          "fiber_pitch_mm": null,
+          "contacts": null,
+          "thread_mm": null,
+          "coupling": "Push-pull grip",
+          "polishes": "UPC blue, APC green",
+          "source": "2.5 mm ferrule: IEC 61754-4 (SC family), as summarized in Wikipedia, Optical fiber connector, connector table"
+        },
+        {
+          "id": "mu",
+          "path": "connector-types/mu",
+          "name": "MU",
+          "family": "One round ferrule",
+          "standard": "IEC 61754-6",
+          "ferrule": "Round ferrule",
+          "ferrules": 1,
+          "ferrule_mm": 1.25,
+          "ferrule_pitch_mm": null,
+          "ferrule_layout": null,
+          "ferrule_w_mm": null,
+          "ferrule_h_mm": null,
+          "fiber_pitch_mm": null,
+          "contacts": null,
+          "thread_mm": null,
+          "coupling": "Push-pull grip",
+          "polishes": "UPC blue, APC green",
+          "source": "1.25 mm ferrule, push-pull latch: IEC 61754-6 (MU family), as summarized in Wikipedia, Optical fiber connector, connector table"
+        },
+        {
+          "id": "fc",
+          "path": "connector-types/fc",
+          "name": "FC",
+          "family": "One round ferrule",
+          "standard": "IEC 61754-13",
+          "ferrule": "Round ferrule",
+          "ferrules": 1,
+          "ferrule_mm": 2.5,
+          "ferrule_pitch_mm": null,
+          "ferrule_layout": null,
+          "ferrule_w_mm": null,
+          "ferrule_h_mm": null,
+          "fiber_pitch_mm": null,
+          "contacts": null,
+          "thread_mm": 8.0,
+          "coupling": "Threaded nut",
+          "polishes": "UPC blue, APC green",
+          "source": "2.5 mm ferrule, M8 × 0.75 coupling thread: IEC 61754-13 (FC family), as summarized in Wikipedia, Optical fiber connector, connector table"
+        },
+        {
+          "id": "st",
+          "path": "connector-types/st",
+          "name": "ST",
+          "family": "One round ferrule",
+          "standard": "IEC 61754-2",
+          "ferrule": "Round ferrule",
+          "ferrules": 1,
+          "ferrule_mm": 2.5,
+          "ferrule_pitch_mm": null,
+          "ferrule_layout": null,
+          "ferrule_w_mm": null,
+          "ferrule_h_mm": null,
+          "fiber_pitch_mm": null,
+          "contacts": null,
+          "thread_mm": null,
+          "coupling": "Bayonet coupling",
+          "polishes": "UPC blue, APC green",
+          "source": "2.5 mm ferrule, bayonet coupling: IEC 61754-2 (BFOC/2.5, ST), as summarized in Wikipedia, Optical fiber connector, connector table"
+        },
+        {
+          "id": "e2000",
+          "path": "connector-types/e2000",
+          "name": "E2000",
+          "family": "One round ferrule",
+          "standard": "IEC 61754-15",
+          "ferrule": "Round ferrule",
+          "ferrules": 1,
+          "ferrule_mm": 2.5,
+          "ferrule_pitch_mm": null,
+          "ferrule_layout": null,
+          "ferrule_w_mm": null,
+          "ferrule_h_mm": null,
+          "fiber_pitch_mm": null,
+          "contacts": null,
+          "thread_mm": null,
+          "coupling": "Push-pull, shutter over the ferrule",
+          "polishes": "UPC blue, APC green",
+          "source": "2.5 mm ferrule, push-pull latch with an integral shutter: IEC 61754-15 (LSH, E-2000), as summarized in Wikipedia, Optical fiber connector, connector table"
+        },
+        {
+          "id": "sn",
+          "path": "connector-types/sn",
+          "name": "SN",
+          "family": "Two ferrules in one plug (VSFF)",
+          "standard": "Senko",
+          "ferrule": "Round ferrule",
+          "ferrules": 2,
+          "ferrule_mm": 1.25,
+          "ferrule_pitch_mm": 2.2,
+          "ferrule_layout": "Stacked",
+          "ferrule_w_mm": null,
+          "ferrule_h_mm": null,
+          "fiber_pitch_mm": null,
+          "contacts": null,
+          "thread_mm": null,
+          "coupling": "Push-down latch",
+          "polishes": "UPC blue, APC green",
+          "source": "Two 1.25 mm ferrules: Senko, VSFF Innovation Brief (2023) and SN connector product pages, senko.com"
+        },
+        {
+          "id": "cs",
+          "path": "connector-types/cs",
+          "name": "CS",
+          "family": "Two ferrules in one plug (VSFF)",
+          "standard": "Senko",
+          "ferrule": "Round ferrule",
+          "ferrules": 2,
+          "ferrule_mm": 1.25,
+          "ferrule_pitch_mm": 3.8,
+          "ferrule_layout": "Side by side",
+          "ferrule_w_mm": null,
+          "ferrule_h_mm": null,
+          "fiber_pitch_mm": null,
+          "contacts": null,
+          "thread_mm": null,
+          "coupling": "Push-pull tab",
+          "polishes": "UPC blue, APC green",
+          "source": "Two 1.25 mm ferrules 3.8 mm apart, 7.85 × 5.3 mm, push-pull tab: Fluke Networks, What you should know about VSFF connectors; Senko, CS connector product page, senko.com"
+        },
+        {
+          "id": "mdc",
+          "path": "connector-types/mdc",
+          "name": "MDC",
+          "family": "Two ferrules in one plug (VSFF)",
+          "standard": "US Conec",
+          "ferrule": "Round ferrule",
+          "ferrules": 2,
+          "ferrule_mm": 1.25,
+          "ferrule_pitch_mm": 2.2,
+          "ferrule_layout": "Stacked",
+          "ferrule_w_mm": null,
+          "ferrule_h_mm": null,
+          "fiber_pitch_mm": null,
+          "contacts": null,
+          "thread_mm": null,
+          "coupling": "Push-pull tab",
+          "polishes": "UPC blue, APC green",
+          "source": "Two 1.25 mm ferrules, one over the other, push-pull boot: US Conec, MDC connectors product page, usconec.com; Fluke Networks, What you should know about VSFF connectors"
+        },
+        {
+          "id": "mpo",
+          "path": "connector-types/mpo",
+          "name": "MPO",
+          "family": "Multi-fiber, MT ferrule",
+          "standard": "IEC 61754-7; TIA-604-5 (FOCIS 5)",
+          "ferrule": "MT ferrule",
+          "ferrules": null,
+          "ferrule_mm": null,
+          "ferrule_pitch_mm": null,
+          "ferrule_layout": null,
+          "ferrule_w_mm": 6.4,
+          "ferrule_h_mm": 2.5,
+          "fiber_pitch_mm": 0.25,
+          "contacts": null,
+          "thread_mm": null,
+          "coupling": "Key up, push-pull",
+          "polishes": "UPC blue, APC green",
+          "source": "MT ferrule 6.4 × 2.5 mm, 0.25 mm fiber pitch, 0.5 mm row pitch for 24F, 4.6 mm guide hole pitch: Furukawa Review No. 23 (2003), High-density MT ferrules; 0.7 mm guide pins: Iupizeta (MGC), What are MT ferrules and MPO connectors?"
+        },
+        {
+          "id": "mmc",
+          "path": "connector-types/mmc",
+          "name": "MMC",
+          "family": "Multi-fiber, MT ferrule",
+          "standard": "US Conec",
+          "ferrule": "MT ferrule",
+          "ferrules": null,
+          "ferrule_mm": null,
+          "ferrule_pitch_mm": null,
+          "ferrule_layout": null,
+          "ferrule_w_mm": 6.33,
+          "ferrule_h_mm": 1.83,
+          "fiber_pitch_mm": 0.25,
+          "contacts": null,
+          "thread_mm": null,
+          "coupling": "Key up, push-pull",
+          "polishes": "UPC blue, APC green",
+          "source": "TMT ferrule 6.33 × 1.83 mm: Wikipedia, Optical fiber connector, connector table (MMC); 0.25 mm fiber pitch as MT: US Conec MMC brochure, usconec.com"
+        },
+        {
+          "id": "8p8c",
+          "path": "connector-types/8p8c",
+          "name": "RJ45",
+          "family": "Copper",
+          "standard": "47 CFR 68.500",
+          "ferrule": "Contacts",
+          "ferrules": null,
+          "ferrule_mm": null,
+          "ferrule_pitch_mm": null,
+          "ferrule_layout": null,
+          "ferrule_w_mm": null,
+          "ferrule_h_mm": null,
+          "fiber_pitch_mm": null,
+          "contacts": 8,
+          "thread_mm": null,
+          "coupling": "Latch tab underneath",
+          "polishes": null,
+          "source": "8P plug 11.68 × 8.00 mm, contacts 1.02 mm apart: Wikipedia, Modular connector (after FCC 47 CFR 68.500)"
+        },
+        {
+          "id": "f",
+          "path": "connector-types/f",
+          "name": "F",
+          "family": "Copper",
+          "standard": "ANSI/SCTE 02",
+          "ferrule": "Center pin",
+          "ferrules": null,
+          "ferrule_mm": null,
+          "ferrule_pitch_mm": null,
+          "ferrule_layout": null,
+          "ferrule_w_mm": null,
+          "ferrule_h_mm": null,
+          "fiber_pitch_mm": null,
+          "contacts": null,
+          "thread_mm": 9.5,
+          "coupling": "Threaded nut",
+          "polishes": null,
+          "source": "3/8-32 thread (9.5 mm), 7/16 in hex (11.1 mm): ANSI/SCTE 02 (F connector)"
+        }
+      ]
+    },
+    {
+      "name": "polishes",
+      "title": "End-face polishes",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Polish",
+          "unit": ""
+        },
+        {
+          "name": "title",
+          "label": "Name",
+          "unit": ""
+        },
+        {
+          "name": "angle_deg",
+          "label": "End-face angle",
+          "unit": "°"
+        },
+        {
+          "name": "return_loss_db",
+          "label": "Mated return loss, least",
+          "unit": "dB"
+        },
+        {
+          "name": "color",
+          "label": "Housing color",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "pc",
+          "path": "connector-types/pc",
+          "name": "PC",
+          "title": "Physical contact",
+          "angle_deg": 0,
+          "return_loss_db": 20,
+          "color": "Multimode OM3 and OM4",
+          "source": "Physical contact polish, multimode ends flat or domed: Wikipedia, Optical fiber connector, ferrule end-face; Mated pairs: ANSI/TIA-568.3 Annex A minimum return loss, 20 dB multimode (TIA-568-C.3, as Corning AEN089 cites it), 40 dB single-mode UPC and 60 dB APC (TIA-568.3-D, as Corning's Optical return loss white paper tabulates it)"
+        },
+        {
+          "id": "upc",
+          "path": "connector-types/upc",
+          "name": "UPC",
+          "title": "Ultra physical contact",
+          "angle_deg": 0,
+          "return_loss_db": 40,
+          "color": "Singlemode, UPC polish",
+          "source": "UPC, a finer physical contact polish with lower back reflection: Wikipedia, Optical fiber connector, ferrule end-face; Mated pairs: ANSI/TIA-568.3 Annex A minimum return loss, 20 dB multimode (TIA-568-C.3, as Corning AEN089 cites it), 40 dB single-mode UPC and 60 dB APC (TIA-568.3-D, as Corning's Optical return loss white paper tabulates it)"
+        },
+        {
+          "id": "apc",
+          "path": "connector-types/apc",
+          "name": "APC",
+          "title": "Angled physical contact",
+          "angle_deg": 8,
+          "return_loss_db": 60,
+          "color": "Singlemode, APC (angled) polish",
+          "source": "APC angle normally 8°, green body or boot: Wikipedia, Optical fiber connector, ferrule end-face; Mated pairs: ANSI/TIA-568.3 Annex A minimum return loss, 20 dB multimode (TIA-568-C.3, as Corning AEN089 cites it), 40 dB single-mode UPC and 60 dB APC (TIA-568.3-D, as Corning's Optical return loss white paper tabulates it)"
+        }
+      ]
+    }
+  ]
+}

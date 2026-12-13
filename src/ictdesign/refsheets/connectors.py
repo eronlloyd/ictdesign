@@ -17,14 +17,17 @@ from .layout import ReferenceSheet
 
 FACE_SCALE = 3.5  # every face at this scale, so their sizes compare
 SIDE_SCALE = 1.0
-CELL_W, CELL_H = 112.0, 92.0
-COLUMNS = 4
+CELL_W, CELL_H = 118.0, 92.0
+COLUMNS = 5
 LATCHES = {
     "latch": "Push-down latch",
     "grip": "Push-pull grip",
     "key": "Key up, push-pull",
     "tab": "Latch tab underneath",
     "thread": "Threaded nut",
+    "pull-tab": "Push-pull tab",
+    "bayonet": "Bayonet coupling",
+    "shutter": "Push-pull, shutter over the ferrule",
 }  # what the ``latch`` field of data/plugs.toml names
 FIBER_TONE = "smf-upc"
 
@@ -41,6 +44,8 @@ def facts(p: Plug) -> list[str]:
         out = [f"{n} {p.ferrule_mm:g} mm ferrule{'s' if p.ferrules > 1 else ''}",
                f"{p.ferrules} fiber{'s' if p.ferrules > 1 else ''}, simplex or duplex"
                if p.ferrules == 1 else f"{p.ferrules} fibers in one plug"]  # fmt: skip
+        if p.thread_mm:  # FC: the coupling nut's metric thread
+            return [*out, f"Threaded nut, M{p.thread_mm:g}"]
     elif p.ferrule == "mt":
         out = [f"MT ferrule {p.ferrule_w_mm:g} × {p.ferrule_h_mm:g} mm",
                f"12 fibers a row, {p.fiber_pitch_mm:g} mm apart"
@@ -82,7 +87,7 @@ def plug_table() -> DataTable:
     """A row for each plug with the facts its data row cites (a fact it doesn't have is
     left out) and how it latches.
 
-    >>> row = plug_table().rows[3]
+    >>> row = {r["id"]: r for r in plug_table().rows}["mpo"]
     >>> row["name"], row["ferrule_w_mm"], row["fiber_pitch_mm"]
     ('MPO', 6.4, 0.25)
     """
@@ -114,9 +119,9 @@ def _cell(p: Plug, x: float, y: float) -> list:
     positions = 12 if p.ferrule == "mt" else 0
     out.append(Use(plug_face(p.slug, positions, "unpinned", tone, numbers=False),
                    translate(x + 27, y + 40) @ scale(FACE_SCALE)))  # fmt: skip
-    out.append(Use(plug_side(p.slug, tone), translate(x + 52, y + 40) @ scale(SIDE_SCALE)))
+    out.append(Use(plug_side(p.slug, tone), translate(x + 57, y + 40) @ scale(SIDE_SCALE)))
     for k, line in enumerate(facts(p)):
-        out.append(Text(x + 5, y + 66 + k * 6.2, line, 3.6, anchor="start", style="part-label"))
+        out.append(Text(x + 5, y + 66 + k * 6.2, line, 3.8, anchor="start", style="part-label"))
     return out
 
 
@@ -131,8 +136,8 @@ def _legend(x: float, y: float) -> list:
         seen.add(color)
         yy = y + 20 + k * 10
         out.append(Rect(x + 5, yy - 3.5, 14, 7, rx=1.2, style=f"housing-{tone}"))
-        for j, line in enumerate(wrap(label, 3.6, CELL_W - 34)):
-            out.append(Text(x + 23, yy + j * 4.4, line, 3.6, anchor="start",
+        for j, line in enumerate(wrap(label, 3.8, CELL_W - 34)):
+            out.append(Text(x + 23, yy + j * 4.4, line, 3.8, anchor="start",
                             style="part-label"))  # fmt: skip
         k += 1
     return out
@@ -154,12 +159,12 @@ def field_guide_drawing() -> Drawing:
 
 
 def connector_field_guide() -> ReferenceSheet:
-    """LC, SC, SN, MPO, MMC, RJ45 and F plugs from ``parts.plugs``, face and side at one scale,
-    with the ferrule, fiber and contact facts their data rows cite.
+    """Every plug of ``parts.plugs``, face and side at one scale, with the ferrule, fiber and
+    contact facts their data rows cite.
 
     >>> s = connector_field_guide()
     >>> s.title
-    'Connector field guide: LC, SC, SN, MPO, MMC, RJ45 and F'
+    'Connector field guide: LC, SC, MU, FC, ST, E2000, SN, CS, MDC, MPO, MMC, RJ45 and F'
     >>> facts(plugs()["mpo"])
     ['MT ferrule 6.4 × 2.5 mm', '12 fibers a row, 0.25 mm apart; rows 0.5 mm', 'Key up, push-pull']
     """
