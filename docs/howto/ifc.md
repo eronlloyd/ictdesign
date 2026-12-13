@@ -274,6 +274,9 @@ by 4 m with a column in it, in millimeters.
 ...     at_m=(3.0, 2.0, 0.0),
 ... )
 >>> _ = run("spatial.assign_container", products=[column], relating_structure=level)
+>>> import ifcopenshell.guid
+>>> for n, e in enumerate(a.by_type("IfcRoot")):  # fixed GlobalIds, as a saved file has
+...     e.GlobalId = ifcopenshell.guid.compress(f"{n + 1:032x}")
 ```
 
 `site_layout` reads it into a `Layout` with no racks. The room's kind is guessed from its
