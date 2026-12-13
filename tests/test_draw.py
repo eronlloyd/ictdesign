@@ -400,6 +400,17 @@ def test_fill_opacity_in_svg_and_pdf():
     assert all(abs(f.alpha - 0.15) < 1e-9 for f in fills)
 
 
+def test_pdf_takes_fill_none_as_svg_does():
+    # #350: an outline drawn with fill="none" stopped the fiber sheets' PDFs.
+    pytest.importorskip("reportlab")
+    from ictdesign.draw import Drawing, Rect
+    from ictdesign.draw.pdf import to_reportlab
+
+    d = Drawing(view=(0, 0, 10, 10)).add(Rect(1, 1, 8, 8, fill="none", stroke="#333333"))
+    shape = to_reportlab(d, 100, 100).contents[0].contents[0]
+    assert shape.fillColor is None and shape.strokeColor is not None
+
+
 def layered() -> Drawing:
     """Content on standard layers, a sublayer, a hidden and locked layer, and layer "0"."""
     d = Drawing(view=(0, 0, 100, 60),

@@ -345,6 +345,11 @@ quantities planned for 0.5.1 are not in it: they move to 0.5.2
   longer point to a later release, and the 0.5 post's plan is updated.
 
 ### Fixed
+- Reference sheets show their drawing again in SVG and PDF (#350). Five of six (all but
+  PoE at a glance) put their body on layer "0", which stacked under the page's background;
+  the page now declares layer "0" over it. The PDF writer also takes `fill="none"` as the SVG
+  and PNG writers do, which stopped the two fiber sheets' PDFs. The how-to's sheet images and
+  the pinned digests are redrawn.
 - `optical.otdr` on long-haul traces (#153, #155), found with two real 100 and 150 km traces:
   - `analyze()` weighs each sample by its local noise, so the quiet near end of a long fiber
     sets the lines and the noisy far end doesn't bend them; takes the surest step first, so a
