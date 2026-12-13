@@ -1,0 +1,221 @@
+# Radio bands a building's wireless systems carry: public safety land mobile radio, FirstNet,
+# common LTE and NR bands, Wi-Fi and CBRS. Read by ictdesign.wireless.bands.
+#
+# Each [[band]] row gives the band's edges in MHz as the rule or specification that defines it
+# lists them. A paired (FDD) band gives downlink_mhz (base or donor to the mobile, what a DAS
+# carries out to its antennas) and uplink_mhz (mobile to base); an unpaired band (TDD, or a
+# land mobile band where base and mobile frequencies are assigned channel by channel within it)
+# gives mhz alone.
+#
+# * service: public-safety, cellular, wifi or cbrs.
+# * duplex: fdd (paired), tdd (one range, time shared) or assigned (one range, channels and
+#   pairing assigned by license, as in VHF and UHF land mobile radio).
+# * needs_validation = true marks a row taken from a public summary of the rule, still to be
+#   checked against the rule's text (47 CFR or the 3GPP specification): tracked in #373.
+#
+# The rules are cited by part and section; nothing is quoted from them.
+
+# --- public safety ----------------------------------------------------------------------------
+
+[[band]]
+slug = "vhf-high"
+name = "VHF high band"
+aliases = ["VHF", "VHF land mobile"]
+service = "public-safety"
+duplex = "assigned"
+mhz = [150.8, 173.4]
+source = "47 CFR Part 90, subpart C (90.20 and 90.35 frequency tables), VHF 150.8-173.4 MHz"
+needs_validation = true
+
+[[band]]
+slug = "uhf"
+name = "UHF band"
+aliases = ["UHF land mobile", "UHF 450"]
+service = "public-safety"
+duplex = "assigned"
+mhz = [450, 470]
+source = "47 CFR Part 90, subpart C (90.20 and 90.35 frequency tables), UHF 450-470 MHz"
+needs_validation = true
+
+[[band]]
+slug = "uhf-t-band"
+name = "UHF T-band"
+aliases = ["T-band", "470-512 MHz"]
+service = "public-safety"
+duplex = "assigned"
+mhz = [470, 512]
+source = "47 CFR Part 90, subpart L (90.303 and 90.305), 470-512 MHz in eleven urban areas"
+needs_validation = true
+
+[[band]]
+slug = "ps-700"
+name = "700 MHz public safety narrowband"
+aliases = ["700 MHz public safety", "700 PS"]
+service = "public-safety"
+duplex = "fdd"
+downlink_mhz = [769, 775]
+uplink_mhz = [799, 805]
+source = "47 CFR Part 90, subpart R (90.531), narrowband segments 769-775 and 799-805 MHz"
+needs_validation = true
+
+[[band]]
+slug = "ps-800"
+name = "800 MHz public safety and SMR"
+aliases = ["800 MHz", "800 PS", "NPSPAC"]
+service = "public-safety"
+duplex = "fdd"
+downlink_mhz = [851, 869]
+uplink_mhz = [806, 824]
+source = "47 CFR Part 90, subpart S (90.613 and 90.617), 806-824 / 851-869 MHz after rebanding"
+needs_validation = true
+
+[[band]]
+slug = "band-14"
+name = "LTE band 14 (FirstNet)"
+aliases = ["Band 14", "B14", "FirstNet"]
+service = "public-safety"
+duplex = "fdd"
+downlink_mhz = [758, 768]
+uplink_mhz = [788, 798]
+source = "3GPP TS 36.101, table 5.5-1 (E-UTRA operating bands), band 14; 47 CFR 27.4 and 90.528"
+
+# --- cellular ---------------------------------------------------------------------------------
+
+[[band]]
+slug = "band-2"
+name = "LTE band 2 (PCS)"
+aliases = ["Band 2", "B2", "PCS", "n2"]
+service = "cellular"
+duplex = "fdd"
+downlink_mhz = [1930, 1990]
+uplink_mhz = [1850, 1910]
+source = "3GPP TS 36.101, table 5.5-1 (E-UTRA operating bands), band 2; 47 CFR Part 24"
+
+[[band]]
+slug = "band-4"
+name = "LTE band 4 (AWS-1)"
+aliases = ["Band 4", "B4", "AWS-1"]
+service = "cellular"
+duplex = "fdd"
+downlink_mhz = [2110, 2155]
+uplink_mhz = [1710, 1755]
+source = "3GPP TS 36.101, table 5.5-1 (E-UTRA operating bands), band 4; 47 CFR Part 27"
+
+[[band]]
+slug = "band-5"
+name = "LTE band 5 (850 cellular)"
+aliases = ["Band 5", "B5", "850", "Cellular", "n5"]
+service = "cellular"
+duplex = "fdd"
+downlink_mhz = [869, 894]
+uplink_mhz = [824, 849]
+source = "3GPP TS 36.101, table 5.5-1 (E-UTRA operating bands), band 5; 47 CFR Part 22"
+
+[[band]]
+slug = "band-12"
+name = "LTE band 12 (lower 700 A, B, C)"
+aliases = ["Band 12", "B12"]
+service = "cellular"
+duplex = "fdd"
+downlink_mhz = [729, 746]
+uplink_mhz = [699, 716]
+source = "3GPP TS 36.101, table 5.5-1 (E-UTRA operating bands), band 12; 47 CFR Part 27"
+
+[[band]]
+slug = "band-13"
+name = "LTE band 13 (upper 700 C)"
+aliases = ["Band 13", "B13"]
+service = "cellular"
+duplex = "fdd"
+downlink_mhz = [746, 756]
+uplink_mhz = [777, 787]
+source = "3GPP TS 36.101, table 5.5-1 (E-UTRA operating bands), band 13; 47 CFR Part 27"
+
+[[band]]
+slug = "band-25"
+name = "LTE band 25 (extended PCS)"
+aliases = ["Band 25", "B25", "n25"]
+service = "cellular"
+duplex = "fdd"
+downlink_mhz = [1930, 1995]
+uplink_mhz = [1850, 1915]
+source = "3GPP TS 36.101, table 5.5-1 (E-UTRA operating bands), band 25; 47 CFR Part 24"
+
+[[band]]
+slug = "band-66"
+name = "LTE band 66 (AWS-1 and AWS-3)"
+aliases = ["Band 66", "B66", "AWS", "n66"]
+service = "cellular"
+duplex = "fdd"
+downlink_mhz = [2110, 2200]
+uplink_mhz = [1710, 1780]
+source = "3GPP TS 36.101, table 5.5-1 (E-UTRA operating bands), band 66; 47 CFR Part 27"
+
+[[band]]
+slug = "band-71"
+name = "LTE band 71 (600 MHz)"
+aliases = ["Band 71", "B71", "600", "n71"]
+service = "cellular"
+duplex = "fdd"
+downlink_mhz = [617, 652]
+uplink_mhz = [663, 698]
+source = "3GPP TS 36.101, table 5.5-1 (E-UTRA operating bands), band 71; 47 CFR Part 27"
+
+[[band]]
+slug = "band-41"
+name = "LTE band 41 (BRS/EBS 2.5 GHz)"
+aliases = ["Band 41", "B41", "n41", "2.5 GHz"]
+service = "cellular"
+duplex = "tdd"
+mhz = [2496, 2690]
+source = "3GPP TS 36.101, table 5.5-1 (E-UTRA operating bands), band 41; 47 CFR Part 27"
+
+[[band]]
+slug = "n77"
+name = "NR band n77 (C-band)"
+aliases = ["n77", "C-band", "3.7 GHz"]
+service = "cellular"
+duplex = "tdd"
+mhz = [3300, 4200]
+source = "3GPP TS 38.101-1, table 5.2-1 (NR operating bands in FR1), band n77"
+
+# --- CBRS -------------------------------------------------------------------------------------
+
+[[band]]
+slug = "cbrs"
+name = "CBRS (NR band n48, LTE band 48)"
+aliases = ["n48", "Band 48", "B48", "3.5 GHz"]
+service = "cbrs"
+duplex = "tdd"
+mhz = [3550, 3700]
+source = "47 CFR Part 96 (96.11); 3GPP TS 38.101-1, table 5.2-1 (NR operating bands in FR1), n48"
+
+# --- Wi-Fi ------------------------------------------------------------------------------------
+
+[[band]]
+slug = "wifi-2g4"
+name = "Wi-Fi 2.4 GHz"
+aliases = ["2.4 GHz", "ISM 2.4"]
+service = "wifi"
+duplex = "tdd"
+mhz = [2400, 2483.5]
+source = "47 CFR 15.247 (2400-2483.5 MHz); IEEE 802.11-2020, clause 17 and annex E"
+
+[[band]]
+slug = "wifi-5g"
+name = "Wi-Fi 5 GHz (U-NII-1 to U-NII-4)"
+aliases = ["5 GHz", "U-NII"]
+service = "wifi"
+duplex = "tdd"
+mhz = [5150, 5895]
+source = "47 CFR Part 15, subpart E (15.403 and 15.407), U-NII-1 to U-NII-4"
+needs_validation = true
+
+[[band]]
+slug = "wifi-6g"
+name = "Wi-Fi 6 GHz (U-NII-5 to U-NII-8)"
+aliases = ["6 GHz", "6E"]
+service = "wifi"
+duplex = "tdd"
+mhz = [5925, 7125]
+source = "47 CFR Part 15, subpart E (15.403 and 15.407), U-NII-5 to U-NII-8"

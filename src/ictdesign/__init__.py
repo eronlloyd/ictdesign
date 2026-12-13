@@ -10,6 +10,7 @@ Subpackages:
 * ``power``: Power over Ethernet budgets and bundle heating, with DC, UPS and fault managed
   power to come
 * ``network``: IPv4 and IPv6 subnets, GPON split plans, leaf-spine fabrics
+* ``wireless``: RF arithmetic and radio bands, for DAS and Wi-Fi design
 * ``spaces``: racks and cabinets, with NetBox DCIM names
 * ``geometry``: circle packing for cable cross-sections
 * ``draw``: drawings described once and written as SVG, PDF or DXF, and network topologies

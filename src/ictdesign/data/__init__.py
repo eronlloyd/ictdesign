@@ -33,7 +33,8 @@ compute fabrics of NVIDIA DGX SuperPOD generations and AMD Helios) and ``capacit
 (cooling fluids and planning rules for a building's capacity plan) and ``planning.toml``
 (BICSI 002 availability classes, compute rack data and planning defaults) and
 ``hatches.toml`` (hatch patterns by their AutoCAD names, as line families) and
-``linetypes.toml`` (line types by their AutoCAD names, to ISO 128-2 proportions).
+``linetypes.toml`` (line types by their AutoCAD names, to ISO 128-2 proportions) and
+``rf_bands.toml`` (public safety, cellular, CBRS and Wi-Fi radio bands).
 """
 
 import tomllib

@@ -21,13 +21,13 @@ START, END = "# reference: start", "# reference: end"
 SKIP = {"ictdesign.data"}  # data files have their own reference pages
 
 # The order the areas appear in, as the package docstring introduces them.
-AREAS = ["pathways", "cabling", "optical", "copper", "power", "spaces", "planning", "parts",
-         "network", "draw", "schematic", "geometry"]  # fmt: skip
+AREAS = ["pathways", "cabling", "optical", "copper", "power", "wireless", "spaces", "planning",
+         "parts", "network", "draw", "schematic", "geometry"]  # fmt: skip
 TITLES = {
     "pathways": "Pathways", "cabling": "Cabling", "optical": "Optical links",
-    "copper": "Copper links", "power": "Power", "spaces": "Spaces", "planning": "Planning",
-    "parts": "Parts", "network": "Networks", "draw": "Drawings", "schematic": "Schematics",
-    "geometry": "Geometry",
+    "copper": "Copper links", "power": "Power", "wireless": "Wireless", "spaces": "Spaces",
+    "planning": "Planning", "parts": "Parts", "network": "Networks", "draw": "Drawings",
+    "schematic": "Schematics", "geometry": "Geometry",
 }  # fmt: skip
 
 
@@ -145,6 +145,7 @@ VALIDATION = {
     "ups": (324,), "ampacity": (324,),
     "copper_links": (136,), "poe": (82,), "copper_interfaces": (82, 136),
     "copper_components": (136,), "copper_testing": (136,), "copper_pinouts": (136,),
+    "rf_bands": (373,),
 }  # fmt: skip
 ISSUES = "https://github.com/eronlloyd/ictdesign/issues"
 
