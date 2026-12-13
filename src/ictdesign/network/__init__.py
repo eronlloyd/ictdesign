@@ -1,7 +1,8 @@
 """Networks built on the cabling and optical layers.
 
 * ``subnet``: IPv4 and IPv6 subnet calculations
-* ``pon``: GPON split plans as a graph, and the loss to every ONT
+* ``pon``: PON systems and loss classes (GPON, XGS-PON), split plans as a graph, and the loss
+  to every ONT
 * ``topology``: logical networks tier by tier: oversubscription, redundant uplinks and VLANs
   checked, and the fiber their links light between places, for
   ``schematic.models.from_topology`` to draw

@@ -28,7 +28,6 @@ ictdesign.draw.transform.scale
 ictdesign.draw.transform.translate
 ictdesign.geometry.packing.Container
 ictdesign.network.clos.FabricReport
-ictdesign.network.pon.OntLoss
 ictdesign.network.roadm.PathResult
 ictdesign.network.subnet.SubnetResult
 ictdesign.optical.budget.LossItem
