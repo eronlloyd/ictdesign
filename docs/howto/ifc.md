@@ -129,8 +129,11 @@ segments it is cut into where it meets a fitting (one here, the first segment ab
 
 ```pycon
 >>> from ictdesign.spaces.floor import floor_plan
->>> by_id = {s.meta.id: dict(s.meta.data) for s in floor_plan(lay).items
-...          if getattr(s, "meta", None) and s.meta.id}
+>>> by_id = {
+...     s.meta.id: dict(s.meta.data)
+...     for s in floor_plan(lay).items
+...     if getattr(s, "meta", None) and s.meta.id
+... }
 >>> by_id["rack:A01"]["ifc_guid"] == next(e.global_id for e in m.elements if e.key == "rack:A01")
 True
 >>> by_id["pathway:Runway A:1"]["ifc_guid"] == seg.global_id
