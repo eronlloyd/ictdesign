@@ -97,3 +97,20 @@ def test_bad_fragments_are_reported(tmp_path, name, text, problem):
     assert len(found) == 1 and problem in found[0]
     with pytest.raises(SystemExit):
         changelog.fragments(tmp_path / "d")
+
+
+def test_a_version_folder_waits_for_its_version(tmp_path):
+    directory = write(tmp_path / "d", {"7-now.added.md": "Now.\n"})
+    write(directory / "0.6", {"README.md": "not a fragment", "8-later.added.md": "Later.\n"})
+    assert [f.name for f in changelog.fragments(directory, "0.5.3")] == ["7-now.added.md"]
+    assert [f.name for f in changelog.fragments(directory, "v0.6.0")] == [
+        "7-now.added.md",
+        "8-later.added.md",
+    ]
+    assert len(changelog.fragments(directory)) == 2
+
+
+def test_a_folder_not_named_for_a_version_is_reported(tmp_path):
+    directory = write(tmp_path / "d", {})
+    write(directory / "later", {"8-x.added.md": "X.\n"})
+    assert "named for a version" in changelog.problems(directory)[0]

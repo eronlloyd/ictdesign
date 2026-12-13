@@ -10,7 +10,8 @@ A pull request never edits ``CHANGELOG.md``: it adds ``changelog.d/<issue>-<slug
 (``pr-<slug>`` when no issue fits), whose text is one changelog entry as it should read. Two
 pull requests never write the same file, so they never conflict. The release pull request runs
 ``build``, which writes the version's heading and its sections above the last release and
-deletes the fragments. See ``changelog.d/README.md``."""
+deletes the fragments; fragments in a version folder (``changelog.d/0.6/``) wait for that
+version. See ``changelog.d/README.md``."""
 
 import argparse
 import datetime
@@ -30,17 +31,26 @@ SECTIONS = ("summary", "added", "changed", "deprecated", "removed", "fixed", "se
 NAME_RE = re.compile(r"^(?P<ref>\d+|pr|release)-(?P<slug>[a-z0-9]+(?:-[a-z0-9]+)*)"
                      r"\.(?P<section>[a-z]+)\.md$")  # fmt: skip
 #: The only text allowed under ``## Unreleased`` once entries live in fragments.
-UNRELEASED_NOTE = (
-    "Entries for the next version are files in [`changelog.d/`](changelog.d/README.md), collected\n"
-    "here at release."
+UNRELEASED_NOTE = (  # compared with its spaces and line breaks collapsed
+    "Entries for the next version are files in "
+    "[`changelog.d/`](https://github.com/eronlloyd/ictdesign/tree/main/changelog.d), collected "
+    "here at release. Work for a later milestone that is already in the package, such as the "
+    "early IFC, PON and power work in 0.5.2, waits in that version's folder "
+    "(`changelog.d/0.6/`) and is provisional until that version."
 )
 #: Files in ``changelog.d/`` that aren't fragments.
 NOT_FRAGMENTS = {"README.md", ".gitkeep"}
 VERSION_RE = re.compile(r"^## \d+\.\d+\.\d+ \(", re.M)
 
 
+#: A folder ``changelog.d/x.y/`` holds fragments that wait for version x.y, such as work for
+#: a milestone that reached ``main`` early: a patch release before it leaves them alone.
+FOLDER_RE = re.compile(r"^\d+\.\d+$")
+
+
 @dataclass(frozen=True)
 class Fragment:
+    path: Path
     name: str
     ref: str
     slug: str
@@ -63,13 +73,25 @@ class Fragment:
         return "\n".join([f"- {lines[0]}", *rest])
 
 
+def files(directory: Path) -> list[Path]:
+    """The fragment files in ``directory`` and in its version folders."""
+    found = []
+    for path in sorted(directory.iterdir()) if directory.is_dir() else []:
+        if path.is_dir() and FOLDER_RE.match(path.name):
+            found += [p for p in sorted(path.iterdir()) if p.name not in NOT_FRAGMENTS]
+        elif path.name not in NOT_FRAGMENTS:
+            found.append(path)
+    return found
+
+
 def problems(directory: Path = FRAGMENTS) -> list[str]:
     """What is wrong with the fragments in ``directory``, one line each; empty when none."""
     found = []
-    for path in sorted(directory.iterdir()) if directory.is_dir() else []:
-        if path.name in NOT_FRAGMENTS:
+    for path in files(directory):
+        where = f"changelog.d/{path.relative_to(directory).as_posix()}"
+        if path.is_dir():
+            found.append(f"{where}: a folder in changelog.d/ is named for a version, such as 0.6")
             continue
-        where = f"changelog.d/{path.name}"
         match = NAME_RE.match(path.name)
         if not match:
             found.append(f"{where}: name it <issue>-<slug>.<section>.md, such as "
@@ -86,17 +108,21 @@ def problems(directory: Path = FRAGMENTS) -> list[str]:
     return found
 
 
-def fragments(directory: Path = FRAGMENTS) -> list[Fragment]:
-    """Every fragment in ``directory``, in the order the changelog lists them."""
+def fragments(directory: Path = FRAGMENTS, version: str | None = None) -> list[Fragment]:
+    """The fragments for the next release, in the order the changelog lists them: those at
+    the top of ``directory``, and those in its folder for ``version``'s x.y (``0.6`` for
+    0.6.0), if it has one. ``version=None`` takes every folder."""
     errors = problems(directory)
     if errors:
         raise SystemExit("\n".join(errors))
+    wanted = None if version is None else ".".join(version.removeprefix("v").split(".")[:2])
     found = []
-    for path in directory.iterdir() if directory.is_dir() else []:
-        if path.name in NOT_FRAGMENTS:
+    for path in files(directory):
+        folder = path.parent.name if path.parent != directory else None
+        if folder is not None and wanted is not None and folder != wanted:
             continue
         match = NAME_RE.match(path.name)
-        found.append(Fragment(path.name, match["ref"], match["slug"], match["section"],
+        found.append(Fragment(path, path.name, match["ref"], match["slug"], match["section"],
                               path.read_text(encoding="utf-8")))  # fmt: skip
     return sorted(found, key=lambda f: (SECTIONS.index(f.section), f.order))
 
@@ -127,7 +153,8 @@ def build(version: str, date: str, text: str, found: list[Fragment]) -> str:
     last = VERSION_RE.search(text)
     at = last.start() if last else len(text)  # the first release goes at the end
     head = text[:at]
-    unreleased = head.partition("## Unreleased")[2].replace(UNRELEASED_NOTE, "").strip()
+    unreleased = " ".join(head.partition("## Unreleased")[2].split())
+    unreleased = unreleased.replace(" ".join(UNRELEASED_NOTE.split()), "").strip()
     if unreleased:
         raise SystemExit("Entries sit under ## Unreleased in CHANGELOG.md: move each into a "
                          "fragment in changelog.d/ first.")  # fmt: skip
@@ -151,7 +178,8 @@ def added_since(base: str) -> tuple[list[str], list[str]]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("preview", help="print the next version's section")
+    preview = commands.add_parser("preview", help="print the next version's section")
+    preview.add_argument("version", nargs="?", help="only the folders for this version")
     check = commands.add_parser("check", help="check every fragment")
     check.add_argument("--base", help="also require a fragment for a change to src/")
     release = commands.add_parser("build", help="write a version's section")
@@ -160,7 +188,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.command == "preview":
-        sys.stdout.write(render(fragments()))
+        sys.stdout.write(render(fragments(version=args.version or "")))
     elif args.command == "check":
         errors = problems()
         if args.base:
@@ -172,10 +200,13 @@ def main(argv: list[str] | None = None) -> int:
             print(error)
         return 1 if errors else 0
     else:
-        found = fragments()
+        found = fragments(version=args.version)
         CHANGELOG.write_text(build(args.version, args.date, CHANGELOG.read_text(), found))
         for fragment in found:
-            (FRAGMENTS / fragment.name).unlink()
+            fragment.path.unlink()
+            folder = fragment.path.parent
+            if folder != FRAGMENTS and not any(folder.iterdir()):
+                folder.rmdir()
         print(f"Wrote {args.version} from {len(found)} fragments; deleted them.")
     return 0
 

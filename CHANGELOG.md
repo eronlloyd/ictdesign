@@ -7,97 +7,19 @@ between, including new data and functions that keep the API compatible.
 
 ## Unreleased
 
-Entries for the next version are files in [`changelog.d/`](changelog.d/README.md), collected
-here at release.
+Entries for the next version are files in
+[`changelog.d/`](https://github.com/eronlloyd/ictdesign/tree/main/changelog.d), collected here at
+release. Work for a later milestone that is already in the package, such as the early IFC, PON
+and power work in 0.5.2, waits in that version's folder (`changelog.d/0.6/`) and is provisional
+until that version.
+
+## 0.5.2 (2026-12-13)
 
 ### Added
-- PON systems and loss classes (#374, step 1): `network.pon` is now a subpackage, with
-  `network.pon.classes` and `data/pon.toml` holding GPON classes B+ and C+ (ITU-T G.984.2
-  Annex A and Appendix V) and XGS-PON classes N1, N2, E1 and E2 (ITU-T G.9807.1 Annex B), each
-  with the attenuation range, the OLT's and the ONU's launch power, sensitivity, overload and
-  path penalty in both directions, the upstream band, the longest fiber and the least ODN
-  return loss, plus the differential distance categories (DD20, DD40). `path_class()`,
-  `path_classes()`, `system()` and `differential_distances()` read them; a test checks every
-  class's budget closes over its maximum loss. `gpon()` and `ont_losses()` keep their import
-  path. The XGS-PON classes are power presets too (`xgs-pon-n1`, `xgs-pon-n1-up` …), and
-  `optical.budget` plans at 1270 nm (the G.652.D value extended to 1260 nm) and 1577 nm.
-- Single-pair power, OCP 48 V racks and 380 V DC (#324, step 7). `power.podl` and
-  `data/podl.toml`: the PoDL classes of IEEE 802.3bu (0 to 9) and 802.3cg (10 to 15, SPoE),
-  each class's loop resistance limit, `port` to check a PD over a run of one pair, and
-  `smallest_class` to pick one. `power.ocp` and `data/ocp.toml`: Open Rack V3 busbar voltage
-  options (51 V and 54 V), the 15 kW N+1 power shelf, and `check` for a rack's IT gear
-  against its shelves, each node's 100 A input connector and the busbar's rating.
-  `power.dc` takes 380 V plants (ETSI EN 300 132-3, 260 to 400 V) with 168-cell strings, and
-  `schematic.models.from_dc_plant` labels the bus with the plant's voltage.
-
-- Wireless and DAS, step 1 (#373): a new `network.wireless` package (wireless, like
-  wireline, is a network). `network.wireless.rf` has the RF arithmetic every later step uses: dBm and milliwatts, power sums, per-channel and composite
-  power, dBmV at 50 or 75 Ω, dBi and dBd, EIRP and ERP, kTB thermal noise and noise floors,
-  noise temperature, a `cascade()` of `Stage`s (an amplifier, a passive loss, or an RF over
-  fiber link as one stage) giving gain, noise figure by Friis's formula, input and output
-  third-order intercepts and SFDR, SINR, and field strength in dBµV/m.
-  `network.wireless.bands` reads `data/rf_bands.toml`: VHF, UHF, T-band, 700 and 800 MHz
-  public safety, FirstNet band 14, common LTE and NR bands, CBRS and Wi-Fi, each with its edges and the FCC
-  part or 3GPP table that defines it; rows from public summaries are marked
-  `needs_validation`. A band's `segments` mark its gaps and the parts under their own rules:
-  the U-NII sub-bands (with DFS and 6 GHz standard power flagged), the NPSPAC and ESMR parts
-  of 800 MHz, and the US C-band and 3.45 GHz parts of n77.
-- A how-to, *Model a telecom room in IFC*: a room's cabinets, runway, conduit and cords as an
-  IFC4X3 file that validates, read back to the same bytes, and a file from another tool read in
-  millimeters (#354, step 17). `ifc.view.model_view(model)` draws an IFC model as a viewer
-  shows it, with no dependency: shaded faces turned to the viewer, spaces and keepouts as
-  outlines, cables along their paths.
-- Reading IFC files (#354, step 9). `ifc.read.read_ifc(path)` and `from_ifc(file)` read one
-  story of any IFC4 or IFC4X3 file into the same plain `IfcModel` the writer uses: spaces,
-  types, elements placed in the story's frame in millimeters (whatever the file's units),
-  property sets, quantities, ports, parts, systems and port connections, keyed by their
-  GlobalIds so the model writes back with the same ones; tessellated solids come back as
-  `mesh` geometry and cables as swept disks. `layout_from_ifc(path)` and `to_layout(model)`
-  rebuild the `Layout` and `Plant` of a file the library wrote: floor, spaces, keepouts,
-  pathways, racks with their devices, and cables between device ports; writing them again
-  gives the same bytes. The writer now records what that needs: `ICT_Floor` on the story,
-  `ICT_PathwayDesign` on each pathway piece, and a device type's `Slug` and, for rack and
-  device types not in the catalog, their record as `Definition`.
-- IFC models of telecom rooms (#354, steps 6 to 8 and 13). `ifc.model.ifc_model(layout,
-  plant)` builds the whole model as plain data, and `ifc.write.to_ifc` and `write_ifc`
-  write it through IfcOpenShell (extra `ictdesign[ifc]`), as IFC4X3_ADD2 or IFC4: the building story
-  and its spaces and keepouts; pathway segments (cable ladder, tray, trunking, conduit and
-  J-hook brackets), fittings, waterfalls and trapeze supports (an assembly of rods and a
-  strut), joined port to port; cabinets (`IfcFurniture` TECHNICALCABINET) with mapped type
-  geometry, their devices aggregated in them (patch panels as `IfcCommunicationsAppliance`
-  PATCHPANEL) with a port for every front port, rear port and interface; cables from a
-  `Plant`, swept along their route and connected to the device ports, each listing the
-  segments it runs in (`ICT_Cable.Carriers`); COMMUNICATION and ELECTRICAL systems; standard and `ICT_` property
-  sets and base quantities. The same layout and `issued` time give the same bytes; the
-  header credits `ictdesign.dev` and takes an optional `notice`. `ifc.mapping` falls back to
-  `USERDEFINED` where IFC4 lacks an IFC4X3 type. Geometry is tessellated (`IfcPolygonalFaceSet`,
-  cables `IfcSweptDiskSolid`) to stay inside the IFC4.3 Reference View. Files pass
-  IfcOpenShell's schema and EXPRESS rule validation in both schemas, and buildingSMART's
-  validation rules (ifc-gherkin-rules) and IFC Lite with no errors or warnings.
-- Pathway components (#354, step 4). `Pathway` takes a `carrier` (ladder, ventilated,
-  solid, basket, channel, runway, wireway, conduit or J-hooks) or a catalog `product`
-  (`generic:ladder-12x4`, or `conduit:emt-27` from `pathways.conduit`).
-  `pathways.components.components(layout)` works out what is installed, in a fixed order
-  with stable keys: straight segments cut at fittings; bends, tees, crosses, connectors and
-  reducers where runs meet at one level; trapeze supports from the ceiling (stands under a
-  raised floor) at most one support span apart; J-hooks at their spacing and turns; and
-  waterfalls over each rack that drops out of an open tray. `fill` sizes a segment's cables
-  through `pathways.tray` or `pathways.conduit`. Products in the new
-  `data/pathway_components.toml`, one table per catalog, starting with generic standard
-  sizes, each row with a source.
-- Stable element keys and one plan-to-3D frame (#354, steps 2 and 3; #222, #223).
-  `spaces.keys`: a key for every rack (facility ID, name or TIA-606 identifier), device,
-  space, keepout, pathway and each of its straight runs, port and cable, the same on every
-  run, from which IFC GlobalIds are derived; `Layout.check` reports names that would give two
-  elements one key (kind `key`). `spaces.frame`: `world` and its inverse `plan` turn plan
-  points (y south) into the 3D frame (y north, z from the project datum), with the new
-  `Floor.elevation_mm` and `Floor.level`, and `heading` gives a facing as an angle.
-- The start of IFC support for 0.6 (#354, step 1). An `ifc` extra (`ictdesign[ifc]`,
-  IfcOpenShell 0.9, LGPL-3.0-or-later, imported only at run time and never shipped), and the
-  `ictdesign.ifc` package: `global_id(key)`, a deterministic 22-character IFC GlobalId from an
-  element's key (UUID version 5 in the library's namespace), with `from_uuid` and `to_uuid`,
-  written with no dependency and checked against `ifcopenshell.guid` (#222), and
-  `require_ifcopenshell()`, whose error names the extra.
+- Docs: a launch announcement on the blog, *Introducing `ictdesign`: ICT design as code you
+  can test*, with runnable examples, a rack drawn from code and links to the press kit
+  (overview, product sheet and feature catalog PDFs in `docs/press/`). A new `Announcements`
+  blog category for it, described in the contributing guide.
 - Drawing engine: `draw.layout.open_corner` finds where a legend, key or block of notes goes:
   the corner of an open area of the page nearest the corner asked for (bottom right by
   default), at least a gap (6 mm by default) from everything already drawn and inside the
@@ -126,31 +48,12 @@ here at release.
   two ferrules sit side by side (`ferrule_layout`); every plug names its `standard` or maker,
   and its `variants`: MTP, US Conec's MPO-compatible connector, is drawn and named with MPO.
   `polishes()` and `polish_profile()` draw a ferrule's PC, UPC or APC (8°) end face in profile.
-- Fault managed power (#324, step 6): `power.fmp` and `data/fmp.toml`, for NEC Class 4
-  (Article 726, UL 1400-1 and -2) with VoltServer's PCX500E-AC transmitter and RX54-300,
-  RX54-2K and RXDC-336-2K4-01 receivers. `link` checks a run from a transmitter to a
-  receiver: 450 V peak, the cable type (CL4P, CL4R, CL4) for the space, conductors from 24 to
-  6 AWG, the FMP-XXA rating on 18 to 24 AWG cable, other power circuits in the same cable or
-  raceway, one maker's equipment, dwelling units (kept out by NEC 2023, let in by the 2026
-  drafts), and the current and power a pair delivers with the receiver above its lowest
-  voltage. `transmitter_check` adds links up against the transmitter's channels and its power
-  with the spare module out. `planning.graphs.fmp_graph` gives the system's paths, and
-  `schematic.models.from_fmp` draws its one-line.
-- Power graphs and a voltage drop schedule (#324, step 5). `planning.graphs.ups_graph` gives
-  one UPS's paths (each module's rectifier and inverter, the battery, the static and
-  maintenance bypasses, or the line path of a standby or line-interactive UPS), and
-  `dc_graph` a −48 V plant's (rectifiers, battery, bus, BDFB, fused feeds and loads), for
-  `single_points_of_failure`. `ups_failure` and `dc_failure` check what a set of failed
-  nodes leaves, and `ups_n_minus_1` and `dc_n_minus_1` fail each node in turn. A load still
-  carried on a bypass or on the battery alone is carried, with a warning that says so.
-  `schematic.models.from_circuits` draws a voltage drop schedule from circuit checks, with
-  each circuit's ampacity and its problems. The planning and schematics how-to guides show
-  both.
-
-### Fixed
-- `power.dc.plant_check` no longer names a feed twice in front of an ampacity problem.
 
 ### Changed
+- `otdr.draw.trace_drawing()` without its event table (`table=False`) labels each event's
+  marker with its loss, a gain as a negative one, so a zoomed two-direction chart shows what
+  each direction reads at a splice. The OTDR post explains how the mirrored B-to-A trace reads:
+  a loss steps up from left to right, and a gain steps down.
 - The README is rewritten as a tour of the library: eight short examples (conduit fill, a
   fiber channel with its loss and power budgets, OTDR acceptance, cable assemblies and hybrids
   from one line, a rack from text, a branch circuit, a NetBox export and two reference sheets),
@@ -176,8 +79,17 @@ here at release.
   trace into the top of the chart. The heading gives the fiber's length (to its end event) and
   the instrument's range, and leaves out a total loss or ORL of 0, which instruments store when
   they don't work them out. The event table names an event's doubts: *(gain, low confidence)*.
+- The package also carries early 0.6 and 0.5.3 work, listed under *Unreleased* and announced
+  with those versions: `ictdesign.ifc`, `network.pon` loss classes, `network.wireless`,
+  `power.fmp`, `power.podl` and `power.ocp`, and the power failure graphs. It is provisional.
+  Of what 0.5.1 already had, it changes this much: `Layout.check` also reports names that
+  would give two elements one key (kind `key`); `Pathway` takes an optional `carrier` or
+  `product`, and `Floor` an `elevation_mm` and a `level`; `network.pon` is a subpackage, with
+  `gpon()` and `ont_losses()` imported as before; `optical.budget` plans at 1270 nm and
+  1577 nm; and `power.dc` takes 380 V plants.
 
 ### Fixed
+- `power.dc.plant_check` no longer names a feed twice in front of an ampacity problem.
 - The GPON power presets now take the ONU's own sensitivity downstream (G.984.2: -27 dBm for
   class B+, -30 dBm for C+, with FEC) and overload (-8 dBm for both), where they had the OLT's
   receiver figures, and every PON preset carries its class's maximum optical path penalty.

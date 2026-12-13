@@ -301,3 +301,14 @@ def test_signatures_resolve_at_run_time():
 
     for fn in (draw.trace_drawing, draw.plot, draw.check):
         inspect.signature(fn, eval_str=True)
+
+
+def test_markers_carry_loss_without_table():
+    t = Trace(
+        2, events=(Event(1, 1500.0, "splice", loss_db=-0.12), Event(2, 4000.0, "end", loss_db=20.0))
+    )
+    texts = {it.text for it in trace_drawing(t, table=False).items if isinstance(it, Text)}
+    assert "1 · -0.12 dB" in texts  # a gain reads as a negative loss
+    assert "2" in texts  # the end of the fiber has no loss to show
+    texts = {it.text for it in trace_drawing(t).items if isinstance(it, Text)}
+    assert "1" in texts and "1 · -0.12 dB" not in texts  # the table carries it instead

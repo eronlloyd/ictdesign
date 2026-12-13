@@ -13,6 +13,12 @@ with `python scripts/changelog.py build X.Y.Z`, which deletes them.
   inline (`(#374, step 1)`), and without the leading `- `. One file is one entry; a pull request
   can add several.
 
+- **Folder:** a fragment for a later version than the next one goes in that version's folder,
+  `changelog.d/x.y/`: work for a milestone that reached `main` before its release, such as the
+  early 0.6 work in `changelog.d/0.6/`. `build 0.5.3` leaves it; `build 0.6.0` collects it.
+  Work on a `release/x.y` branch needs no folder, since that branch reaches `main` only for
+  its own release.
+
 Entries are listed by section, then by issue number. `python scripts/changelog.py preview`
 prints the next version's section; `python scripts/changelog.py check` checks every file here,
 and CI runs it on every pull request.

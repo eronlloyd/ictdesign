@@ -314,6 +314,20 @@ design belongs in code, how a format was chosen, what a standard leaves open. Na
   in any post.
 - End with a **Learn more** section, as a feature post does.
 
+### Announcements
+
+An *Announcement* introduces the library, or a part of it, to people who haven't met it yet,
+for a launch or a press kit. Name it `<date>-<topic>.md`, with the category `Announcements`,
+and:
+
+- Open with what the library is and who it's for, in a sentence or two.
+- Show a few short `pycon` sessions that run, and the drawing each one makes, as in any post.
+- Keep every claim true of the version the docs are built from; announce only what a released
+  milestone has shipped, and link the [roadmap](roadmap.md) for what's next, without dates.
+- Keep links that change while a kit is reviewed (press kit files) as reference-style links
+  at the end of the post, so they're updated in one place.
+- End with a **Learn more** section, as a feature post does.
+
 ### Package tags
 
 Tag every post, milestone posts included, with the packages it's about, by their names under
