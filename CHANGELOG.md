@@ -68,6 +68,19 @@ between, including new data and functions that keep the API compatible.
   the corner of an open area of the page nearest the corner asked for (bottom right by
   default), at least a gap (6 mm by default) from everything already drawn and inside the
   view, with each placed part counted whole.
+- Pluggable transceiver form factors (#364): `parts.formfactors` and `data/form_factors.toml`
+  with SFP, SFP+, SFP28, SFP56, SFP112, QSFP+, QSFP28, QSFP56, QSFP112, OSFP, OSFP-RHS and
+  OSFP-XD, each with its module size read from its MSA or SFF specification (SFF-8432,
+  SFF-8661, the OSFP and OSFP-XD specifications), its electrical lanes and lane rates, its
+  management interface and power classes (SFF-8472, SFF-8636, the OSFP tables) and its NetBox
+  interface types (`by_netbox`). `module_top`, `module_side` and `module_end` draw a module to
+  its size, front to the left, with a blue pull tab or bail, an `Anchor` at the optical port
+  and the form factor as its `Meta.kind`, so `check_fit` refuses it in a cage that doesn't take
+  it. QSFP-DD, SFP-DD and CFP2 follow once their specifications are in hand (#369).
+- A *pluggable form factors* reference sheet (`refsheets.form_factors`,
+  `pluggable-form-factors`): every module size from the top, the side and the front at one
+  scale, its width, height and length dimensioned, and beside it each form factor that uses
+  it, with its lanes, speeds, management and power. Its data is in the docs as JSON and CSV.
 - A *connector types* reference sheet (`refsheets.connector_types`, `connector-types`): every
   plug the library draws, grouped by family (one round ferrule, two ferrules in one plug, MT
   multi-fiber, copper), each fiber face in UPC blue and APC green with its side view, the
