@@ -4,7 +4,9 @@
 #
 # [[rating_set]]: the standard ampere ratings of fuses and inverse time circuit breakers, NEC
 # 240.6(A), by edition (breaker_a), and the further ratings that are standard for fuses only
-# (fuse_only_a). The 2026 edition is not checked yet: until it is, a design under it says so.
+# (fuse_only_a). The 2026 edition's list is taken as the 2023 one: NFPA's Second Draft report
+# for the 2026 cycle has no revision to 240.6; its First Draft report is not yet read (needs
+# validation against the published code).
 #
 # [[rule]]: a number a circuit is checked against, with where it comes from.
 #
@@ -14,6 +16,13 @@
 #
 # NFPA 70 is free to read online at nfpa.org once registered; the values below are as
 # published summaries give them and are to be checked against the code (needs validation).
+
+[[rating_set]]
+slug = "nec-2026"
+edition = "NFPA 70 (NEC) 2026"
+breaker_a = [10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100, 110, 125, 150, 175, 200, 225, 250, 300, 350, 400, 450, 500, 600, 700, 800, 1000, 1200, 1600, 2000, 2500, 3000, 4000, 5000, 6000]
+fuse_only_a = [1, 3, 6, 601]
+source = "NFPA 70 (2026) Table 240.6(A): as the 2023 edition; NEC Code-Making Panel 10's Second Draft report for the 2026 cycle (A2025) has no second revision to 240.6 and cites it unchanged in 240.4(B) and (C); first revisions not yet read; needs validation against the published code (#324)"
 
 [[rating_set]]
 slug = "nec-2023"

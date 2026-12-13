@@ -1,6 +1,6 @@
 [project]
 name = "ictdesign"
-version = "0.5.0"
+version = "0.5.1"
 description = "Calculations and reference data for ICT design: pathways, cabling, optical links and networks."
 readme = "README.md"
 license = "Apache-2.0"
