@@ -8,6 +8,14 @@ between, including new data and functions that keep the API compatible.
 ## Unreleased
 
 ### Added
+- Power drawings (#324, step 4). New `schematic.power` symbols: `Rectifier`, `PowerBus`,
+  `BDFB` (battery distribution fuse bay), `StaticSwitch`, and `FMPTransmitter` and
+  `FMPReceiver` for fault managed power (NEC Class 4), in the power symbol gallery.
+  `schematic.models.from_dc_plant` draws a −48 V plant's single line from `power.dc`
+  (rectifiers, bus and battery, BDFB, each fused feed with its conductor, load and far-end
+  voltage), and `from_ups` a UPS one-line from `power.ups` (input, UPS and battery, static and
+  maintenance bypasses, output panel and loads, with capacity, efficiency, heat and runtime).
+  Problems the models find are drawn in red. The how-to guide on schematics shows both.
 - Conductor ampacity and the NEC 2026 edition (#324, steps 1b and 2b). `power.ampacity`:
   NEC Table 310.16 for copper (and tinned copper) and aluminum (and copper-clad aluminum),
   18 AWG to 1000 kcmil, corrected for the room by Equation 310.15(B) and for conductors
