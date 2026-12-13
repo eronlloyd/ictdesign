@@ -31,12 +31,14 @@ from statistics import median
 from ...draw import INK, MUTED, Circle, Drawing, Line, Meta, Polygon, Polyline, Rect, Style, Text
 from ...errors import ICTDesignError
 from .. import testing
+from ._analyze import noise_start_m
 from ._model import Event, Trace
 
 __all__ = ["trace_drawing", "plot", "Limits", "EventCheck", "check", "OtdrDrawError"]
 
 PRIMARY, SECONDARY, FAIL, PASS = "#1f6feb", "#c2410c", "#b91c1c", "#15803d"
 GRID = "#d8d6cf"
+PRIMARY_NOISE, SECONDARY_NOISE = "#d2e2fb", "#f3d9ce"  # each color at about 20% on white
 _CHART_H = 90.0  # mm
 _LEFT = 14.0  # room for the dB labels, mm
 _ROW = 4.2  # event table row, mm
@@ -208,6 +210,8 @@ def trace_drawing(trace: Trace, *, overlay: Trace | None = None, reverse_overlay
         "frame": Style(stroke=MUTED, width=0.25),
         "trace": Style(stroke=PRIMARY, width=0.3),
         "overlay": Style(stroke=SECONDARY, width=0.3),
+        "noise": Style(fill=PRIMARY_NOISE, stroke=PRIMARY_NOISE, width=0.05),
+        "overlay-noise": Style(fill=SECONDARY_NOISE, stroke=SECONDARY_NOISE, width=0.05),
         "marker": Style(stroke=PRIMARY, width=0.15, dash=True),
         "overlay-marker": Style(stroke=SECONDARY, width=0.15, dash=True),
         "fail-marker": Style(stroke=FAIL, width=0.25, dash=True),
@@ -247,10 +251,13 @@ def trace_drawing(trace: Trace, *, overlay: Trace | None = None, reverse_overlay
     def shown(m: float) -> bool:
         return x0_km - 1e-9 <= m / 1000.0 <= x1_km + 1e-9
 
-    # The dB scale, from the curves in the window.
-    curves = [_thin(_clip(s.points, x0_km * 1000, x1_km * 1000)) for s in series]
-    values = [y for c in curves for _, y in c]
-    lo, hi = (min(values), max(values)) if values else (-1.0, 0.0)
+    # The dB scale, from the curves in the window, short of the noise floor: the noise is
+    # drawn as a pale band, cut off at the frame, so it can't squeeze the curve.
+    curves = [_thin(_clip(s.signal, x0_km * 1000, x1_km * 1000)) for s in series]
+    bands = [_thin(_clip(s.noise, x0_km * 1000, x1_km * 1000)) for s in series]
+    values = sorted(y for c in curves for _, y in c) or sorted(y for c in bands for _, y in c)
+    # The lowest 1% left out: the few samples where the curve falls into the floor.
+    lo, hi = (values[len(values) // 100], values[-1]) if values else (-1.0, 0.0)
     if hi - lo < 1.0:
         lo, hi = lo - 0.5, hi + 0.5
     db_step = _step(hi - lo, 6)
@@ -288,9 +295,13 @@ def trace_drawing(trace: Trace, *, overlay: Trace | None = None, reverse_overlay
                          meta=Meta.of(f"expected-{i}", "otdr-expected", event_kind=e.kind,
                                       position_m=e.position_m, loss_db=e.loss_db)))  # fmt: skip
 
-    # The curves, then the event markers over them.
+    # The noise bands, the curves, then the event markers over them.
+    for s, band, style in zip(series, bands, ("noise", "overlay-noise"), strict=False):
+        outline = _envelope(band, x_at, lambda db: y_at(min(hi, max(lo, db))))
+        if len(outline) > 2:
+            d.add(Polygon(outline, style=style, title=f"{s.label(labels)} noise floor"))
     for s, curve, style in zip(series, curves, ("trace", "overlay"), strict=False):
-        pts = tuple((x_at(m), y_at(db)) for m, db in curve)
+        pts = tuple((x_at(m), y_at(min(hi, max(lo, db)))) for m, db in curve)
         if len(pts) > 1:
             d.add(Polyline(pts, style=style, title=f"{s.label(labels)} trace"))
     for k, (s, checks_k) in enumerate(zip(series, checks, strict=True)):
@@ -371,11 +382,24 @@ def plot(trace: Trace, ax=None, *, overlay: Trace | None = None, reverse_overlay
     if overlay is not None:
         series.append(_series(overlay, descending, reverse_overlay, second=True))
     lo_m, hi_m = window_m if window_m is not None else (0.0, math.inf)
+    limits_db: list[float] = []
     for k, (s, color) in enumerate(zip(series, (PRIMARY, SECONDARY), strict=False)):
-        curve = _thin(_clip(s.points, lo_m, hi_m), columns=4000)
+        curve = _thin(_clip(s.signal, lo_m, hi_m), columns=4000)
         if curve:
             ax.plot([m / 1000 for m, _ in curve], [v for _, v in curve], color=color,
                     linewidth=0.8, label=labels[k])  # fmt: skip
+            body = sorted(v for _, v in curve)
+            low, high = body[len(body) // 100], body[-1]
+            pad = max(1.0, 0.05 * (high - low))
+            limits_db.extend((low - pad, high + pad))
+        band = _thin(_clip(s.noise, lo_m, hi_m), columns=4000)
+        if band:
+            cols: dict[float, list[float]] = {}
+            for m, v in band:
+                cols.setdefault(round(m / 1000, 4), []).append(v)
+            xs = sorted(cols)
+            ax.fill_between(xs, [min(cols[x]) for x in xs], [max(cols[x]) for x in xs],
+                            color=color, alpha=0.18, linewidth=0)  # fmt: skip
         cks = check(s.trace, limits, end_event=end_event) if limits else None
         for j, e in enumerate(s.trace.events):
             pos = s.position(e)
@@ -394,6 +418,8 @@ def plot(trace: Trace, ax=None, *, overlay: Trace | None = None, reverse_overlay
                     clip_on=False)  # fmt: skip
     if window_m is not None:
         ax.set_xlim(lo_m / 1000, hi_m / 1000)
+    if limits_db:  # the curve sets the scale; the noise band runs off it
+        ax.set_ylim(min(limits_db), max(limits_db))
     ax.set_xlabel("km")
     ax.set_ylabel("dB")
     ax.set_title(_heading(trace), loc="left", fontsize=10)
@@ -418,6 +444,21 @@ class _Series:
     end_m: float  # the distance mirrored about, when reversed
     span_m: float
     second: bool
+    lost_m: float | None = None  # where the curve is drawn as the noise floor from
+
+    @property
+    def signal(self) -> list[tuple[float, float]]:
+        """The points drawn as the curve: all of them, or those short of the noise floor."""
+        if self.lost_m is None:
+            return self.points
+        return [p for p in self.points if p[0] <= self.lost_m]
+
+    @property
+    def noise(self) -> list[tuple[float, float]]:
+        """The points drawn as the noise floor's band."""
+        if self.lost_m is None:
+            return []
+        return [p for p in self.points if p[0] >= self.lost_m]
 
     def position(self, e: Event) -> float | None:
         if e.position_m is None or not math.isfinite(e.position_m):
@@ -441,7 +482,29 @@ def _series(t: Trace, descending: bool | None, reverse: bool, *, second: bool) -
     if reverse:
         pts = [(end_m - m, v) for m, v in reversed(pts) if m <= end_m]
     span_m = max([length_m if not reverse else end_m, *positions], default=0.0)
-    return _Series(t, pts, reverse, end_m, span_m, second)
+    return _Series(t, pts, reverse, end_m, span_m, second, None if reverse else _lost_m(t))
+
+
+def _lost_m(t: Trace) -> float | None:
+    """Where the curve is lost in the noise floor, as ``analyze()`` judges it. An end seen
+    through the noise is drawn in the band, where its marker shows it."""
+    return noise_start_m(t)
+
+
+def _is_end(e: Event) -> bool:
+    return "end of fiber" in e.kinds or e.kind in ("end", "end of fiber")
+
+
+def _envelope(points, x_at, y_at) -> tuple[tuple[float, float], ...]:
+    """The outline of a band through thinned points: the highest of each column's pair along
+    the top, back along the bottom by the lowest."""
+    cols: dict[float, list[float]] = {}
+    for m, db in points:
+        cols.setdefault(round(x_at(m), 2), []).append(db)
+    xs = sorted(cols)
+    top = [(x, y_at(max(cols[x]))) for x in xs]
+    bottom = [(x, y_at(min(cols[x]))) for x in reversed(xs)]
+    return tuple(top + bottom)
 
 
 def _falls(db, n: int, end_m: float, dist, descending: bool | None) -> bool:
@@ -508,11 +571,15 @@ def _heading(t: Trace) -> str:
 
 def _summary(t: Trace) -> list[str]:
     out = []
+    ends = [e.position_m for e in t.events if e.position_m is not None and _is_end(e)]
+    if ends:
+        out.append(f"fiber {max(ends) / 1000:.3f} km")
     if t.span_m is not None:
-        out.append(f"span {t.span_m / 1000:.3f} km")
-    if t.total_loss_db is not None:
+        out.append(f"range {t.span_m / 1000:.3f} km")
+    # Instruments that don't work them out store 0 for the totals: no fiber loses nothing.
+    if t.total_loss_db:
         out.append(f"total loss {t.total_loss_db:.2f} dB")
-    if t.orl_db is not None:
+    if t.orl_db:
         out.append(f"ORL {t.orl_db:.1f} dB")
     if t.group_index is not None:
         out.append(f"IOR {t.group_index:.4f}")
@@ -566,7 +633,7 @@ def _table(d: Drawing, s: _Series, cks, caption: str, y: float, width_mm: float)
         cells = [
             str(e.index),
             _DASH if pos is None else f"{pos / 1000:.3f}",
-            e.kind,
+            _kind(e),
             _fmt(e.loss_db, 2),
             _fmt(e.reflectance_db, 1),
             _fmt(e.slope_db_per_km, 3),
@@ -577,6 +644,12 @@ def _table(d: Drawing, s: _Series, cks, caption: str, y: float, width_mm: float)
         for (_, share, anchor), cell in zip(_COLUMNS, cells, strict=False):
             d.add(Text(_LEFT + share * width_mm, y, cell, 2.2, anchor=anchor, style=style))
     return y
+
+
+def _kind(e: Event) -> str:
+    """The event's kind, with what ``analyze()`` doubts about it."""
+    doubts = [k for k in ("gain", "low confidence") if k in e.kinds]
+    return f"{e.kind} ({', '.join(doubts)})" if doubts else e.kind
 
 
 def _result(ck: EventCheck | None) -> str:

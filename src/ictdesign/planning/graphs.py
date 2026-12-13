@@ -48,6 +48,8 @@ from dataclasses import dataclass, field
 
 from ..power.circuits import CircuitResult
 from ..power.dc import Plant as DcPlant
+from ..power.fmp import LinkResult
+from ..power.fmp import Transmitter as FmpTransmitter
 from ..power.ups import Ups
 from ..power.ups import mode as ups_mode
 from ..serialize import SerializationError
@@ -57,7 +59,8 @@ from ..spaces.capacity import CapacityPlan, CapacityReport, Problem, report
 from .fit import Fit
 
 __all__ = ["Graph", "space_graph", "power_graph", "cooling_graph", "network_graph",
-           "ups_graph", "dc_graph", "single_points_of_failure", "disjoint_paths", "Failure",
+           "ups_graph", "dc_graph", "fmp_graph", "single_points_of_failure", "disjoint_paths",
+           "Failure",
            "failure", "n_minus_1", "ups_failure", "ups_n_minus_1", "dc_failure",
            "dc_n_minus_1",
            "to_networkx", "topologic_cells", "to_topologic"]  # fmt: skip
@@ -396,6 +399,39 @@ def dc_graph(plant: DcPlant, feeds: list[CircuitResult]) -> Graph:
         g.link("bdfb", f)
         for ld in r.circuit.loads:
             g.link(f, g.add(f"load:{ld.name}", "load", draw_w=ld.draw_w))
+    return g
+
+
+def fmp_graph(transmitter: FmpTransmitter, links: list[LinkResult], name: str = "") -> Graph:
+    """A fault managed power (Class 4) system's paths: the ``ac`` input to the
+    ``transmitter``, each of a link's channels (``pair:<link>:<n>``, its ``capacity_w``) to
+    its receiver (``rx:<link>``), and the receiver to its load (``load:<link>``, its
+    ``draw_w``). A receiver fed over two pairs still has a path with one out, but keeps its
+    load only if the pairs left deliver what it draws.
+
+    >>> from ictdesign.power.conductors import conductor
+    >>> from ictdesign.power.fmp import link, receiver, transmitter
+    >>> tx = transmitter("voltserver-pcx500e-ac")
+    >>> r = link("IDF-3", tx, receiver("voltserver-rx54-2k"), "CL4P", conductor("16 AWG Cu"),
+    ...          300, load_w=1500, channels=2, space="plenum", rated_a=3.0)
+    >>> g = fmp_graph(tx, [r])
+    >>> single_points_of_failure(g, ["ac"], ["load:IDF-3"])
+    ['ac', 'rx:IDF-3', 'transmitter']
+    >>> g.nodes["pair:IDF-3:1"]["capacity_w"], g.nodes["load:IDF-3"]["draw_w"]
+    (936.9, 1500)
+    """
+    g = Graph(f"{name or transmitter.model}: Class 4 paths")
+    g.add("ac", "utility")
+    g.add("transmitter", "fmp-transmitter", capacity_w=transmitter.redundant_kw * 1000)
+    g.link("ac", "transmitter")
+    for r in links:
+        rx = g.add(f"rx:{r.name}", "fmp-receiver", capacity_w=r.receiver.output_w)
+        for n in range(1, r.channels + 1):
+            each_w = round(r.max_w / r.channels, 2)
+            pair = g.add(f"pair:{r.name}:{n}", "fmp-pair", capacity_w=each_w, length_m=r.length_m)
+            g.link("transmitter", pair)
+            g.link(pair, rx)
+        g.link(rx, g.add(f"load:{r.name}", "load", draw_w=r.load_w))
     return g
 
 

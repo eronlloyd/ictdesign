@@ -57,6 +57,8 @@ from ..network.topology import check as check_topology
 from ..power.circuits import CircuitResult
 from ..power.dc import Plant as DcPlant
 from ..power.dc import PlantResult, plant_check
+from ..power.fmp import LinkResult, TransmitterResult, transmitter_check
+from ..power.fmp import Transmitter as FmpTransmitter
 from ..power.poe import BudgetResult
 from ..power.ups import Ups, UpsResult, load_w
 from ..power.ups import check as check_ups
@@ -73,6 +75,8 @@ from .power import (
     Battery,
     Breaker,
     Feeder,
+    FMPReceiver,
+    FMPTransmitter,
     Fuse,
     Panelboard,
     PowerBus,
@@ -84,9 +88,9 @@ from .power import (
 from .schematic import Schematic
 from .telecom import Link, PatchPanel, Room, Route, SpliceClosure, Switch, media_name
 
-__all__ = ["from_rack_power", "from_dc_plant", "from_ups", "from_circuits", "from_poe",
-           "from_channel", "from_bonding", "from_backbone", "from_topology", "from_fiber_runs",
-           "from_plant"]  # fmt: skip
+__all__ = ["from_rack_power", "from_dc_plant", "from_fmp", "from_ups", "from_circuits",
+           "from_poe", "from_channel", "from_bonding", "from_backbone", "from_topology",
+           "from_fiber_runs", "from_plant"]  # fmt: skip
 
 CHECKS = "checks"
 
@@ -302,6 +306,94 @@ def from_dc_plant(plant: DcPlant, feeds: list[CircuitResult], *,
                f"{plant.min_v:g} V").at((0, bottom + 4))  # fmt: skip
     own = [p for p in report.problems if not any(p.endswith(q) for r in feeds
                                                   for q in r.problems)]  # fmt: skip
+    _problems_below(d, own, (0, bottom + 9))
+    return d
+
+
+# --- fault managed power ----------------------------------------------------------------------
+
+
+def from_fmp(
+    transmitter: FmpTransmitter,
+    links: list[LinkResult],
+    *,
+    name: str = "",
+    report: TransmitterResult | None = None,
+    pitch_mm: float = 44.0,
+) -> Schematic:
+    """A fault managed power (NEC Class 4) one-line: the AC input and the transmitter, and
+    each link (``power.fmp.link``) down its Class 4 cable to its receiver and load, with the
+    cable type, the run, the voltage left at the receiver and the most the link can deliver;
+    under it the transmitter's load against its power with the spare module out, and every
+    problem ``transmitter_check`` found.
+
+    Parameters
+    ----------
+    transmitter : power.fmp.Transmitter
+        The transmitter.
+    links : list of power.fmp.LinkResult
+        Its links, as ``power.fmp.link`` checks them.
+    name : str, optional
+        The transmitter's name in the drawing; by default its model.
+    report : power.fmp.TransmitterResult, optional
+        The transmitter's check, if already made; else ``transmitter_check(transmitter,
+        links)``.
+    pitch_mm : float
+        The space between links, left to right.
+
+    Returns
+    -------
+    Schematic
+
+    Examples
+    --------
+    >>> from ictdesign.power.conductors import conductor
+    >>> from ictdesign.power.fmp import link, receiver, transmitter
+    >>> tx = transmitter("voltserver-pcx500e-ac")
+    >>> r = link("AP-ROOF", tx, receiver("voltserver-rx54-300"), "CL4R",
+    ...          conductor("16 AWG Cu"), 500, load_w=250, space="riser", rated_a=3.0)
+    >>> d = from_fmp(tx, [r])
+    >>> sorted(e.id for e in d.elements if e.id)
+    ['AP-ROOF', 'rx:AP-ROOF', 'transmitter']
+    """
+    if not links:
+        raise SchematicError("A Class 4 one-line needs at least one link.")
+    report = report or transmitter_check(transmitter, links)
+    w = len(links) * pitch_mm
+    label = name or transmitter.model
+    d = Schematic(f"{label} fault managed power one-line")
+    d += Breaker().down().at((w / 2, -44)).length(12).label("AC input")
+    tx = d.add(FMPTransmitter(label, id="transmitter", w_mm=w, volts=f"{transmitter.nominal_v:g} V",
+                              kw=transmitter.redundant_kw).down())  # fmt: skip
+    top = tx.south[1]
+    bottom = 0.0
+    for i, r in enumerate(links):
+        x = (i + 0.5) * pitch_mm
+        pairs = f"{r.channels} pairs" if r.channels > 1 else "1 pair"
+        d += (
+            Feeder(id=r.name, conductors=f"{r.cable.slug} {r.conductor.text}", length_m=r.length_m)
+            .down()
+            .at((x, top))
+            .length(26)
+            .label(f"{r.name}\n{pairs}", "left")
+        )
+        rx = d.add(FMPReceiver(r.receiver.model, id=f"rx:{r.name}", w_mm=pitch_mm - 6,
+                               volts=(f"under {r.receiver.min_v:g} V in" if r.short
+                                      else f"{r.receiver_v:g} V in")).down())  # fmt: skip
+        d += Line().down().at(rx.south).length(6)
+        box = d.add(Box(f"{r.load_w:g} W at {r.receiver.output_v:g} V\n"
+                        f"{r.max_w:g} W at most", w_mm=pitch_mm - 6).down())  # fmt: skip
+        y = box.south[1] + 4
+        for p in r.problems:
+            p = p.removeprefix(f"{r.name}: ")
+            for line in wrap(p[:1].upper() + p[1:], d.ctx.font_mm, pitch_mm - 4):
+                _flag(d, line, (box.south[0] - (pitch_mm - 6) / 2, y))
+                y += 4
+        bottom = max(bottom, y)
+    spare = f"{transmitter.redundant_kw:g} kW with the spare power module out"
+    d += Label(f"{label}: {report.load_w:g} W sent of {spare}, {report.channels} of "
+               f"{transmitter.channels} channels").at((0, bottom + 4))  # fmt: skip
+    own = [p for p in report.problems if not any(p == q for r in links for q in r.problems)]
     _problems_below(d, own, (0, bottom + 9))
     return d
 

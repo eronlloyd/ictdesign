@@ -36,6 +36,16 @@ between, including new data and functions that keep the API compatible.
   two ferrules sit side by side (`ferrule_layout`); every plug names its `standard` or maker,
   and its `variants`: MTP, US Conec's MPO-compatible connector, is drawn and named with MPO.
   `polishes()` and `polish_profile()` draw a ferrule's PC, UPC or APC (8°) end face in profile.
+- Fault managed power (#324, step 6): `power.fmp` and `data/fmp.toml`, for NEC Class 4
+  (Article 726, UL 1400-1 and -2) with VoltServer's PCX500E-AC transmitter and RX54-300,
+  RX54-2K and RXDC-336-2K4-01 receivers. `link` checks a run from a transmitter to a
+  receiver: 450 V peak, the cable type (CL4P, CL4R, CL4) for the space, conductors from 24 to
+  6 AWG, the FMP-XXA rating on 18 to 24 AWG cable, other power circuits in the same cable or
+  raceway, one maker's equipment, dwelling units (kept out by NEC 2023, let in by the 2026
+  drafts), and the current and power a pair delivers with the receiver above its lowest
+  voltage. `transmitter_check` adds links up against the transmitter's channels and its power
+  with the spare module out. `planning.graphs.fmp_graph` gives the system's paths, and
+  `schematic.models.from_fmp` draws its one-line.
 - Power graphs and a voltage drop schedule (#324, step 5). `planning.graphs.ups_graph` gives
   one UPS's paths (each module's rectifier and inverter, the battery, the static and
   maintenance bypasses, or the line path of a standby or line-interactive UPS), and
@@ -59,6 +69,20 @@ between, including new data and functions that keep the API compatible.
   place each face, side view, label and line of facts from the real extent of the ones beside
   it, a clear gap apart (`refsheets.connectors.GAP`), so no plug crowds its neighbor; a test
   checks every cell.
+- `optical.otdr.analyze()` stops where the curve sinks into the receiver's noise floor: steps
+  and rises found in the noise are no longer reported, a reflection that stands clear of the
+  noise's peaks ends the fiber (its loss None), and a fiber whose end is lost in the noise has
+  no end. `Analysis.noise_m` says where the trace was lost and `Analysis.lost_in_noise` whether
+  it ended there. Found events carry `low confidence` among their kinds when the noise around
+  them could make their loss, and `gain` when they gain, as one direction can't measure it.
+  Run privately over an archive of 77 real traces from two instruments, it reported 34 events
+  past the end of the fiber where it had reported 69, and found the end of 6 of the 7 traces
+  in an averaging series from 16 averages up, where it had found 5.
+- `optical.otdr.draw` draws the noise after the trace sinks into the floor as a pale band, cut
+  off at the frame, and sets the dB scale by the curve, so the noise no longer squeezes a long
+  trace into the top of the chart. The heading gives the fiber's length (to its end event) and
+  the instrument's range, and leaves out a total loss or ORL of 0, which instruments store when
+  they don't work them out. The event table names an event's doubts: *(gain, low confidence)*.
 
 ## 0.5.1 (2026-12-13)
 
