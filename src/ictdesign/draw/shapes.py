@@ -68,28 +68,42 @@ class Meta:
     so a page's stylesheet (``draw.states.state_css``) can show another state without a
     redraw. ``state_label`` says the state in words (``"Link up"``), so it is never told by
     color alone: SVG adds it to the part's title and writes it as ``data-state-label``; it
-    defaults to the state's name."""
+    defaults to the state's name.
+
+    ``href`` links the part somewhere: a web page, an email address or another page of the
+    document (``"#T-101"``, a page's ``Drawing.anchor``). SVG wraps the part in ``<a>`` and PDF
+    puts a link annotation over it; ``draw.links.check_href`` says what is allowed, and a
+    ``LinkError`` is raised here for anything else."""
 
     id: str = ""
     kind: str = ""
     data: tuple[tuple[str, str], ...] = ()
     state: str = ""
     state_label: str = ""
+    href: str = ""
+
+    def __post_init__(self):
+        if self.href:
+            from .links import check_href
+
+            check_href(self.href)
 
     @staticmethod
     def of(id: str = "", kind: str = "", **data: object) -> Meta:
         """A meta with ``data`` given as keywords, each value written as a string; the
-        keywords ``state`` and ``state_label`` set those fields instead."""
+        keywords ``state``, ``state_label`` and ``href`` set those fields instead."""
         state, label = str(data.pop("state", "")), str(data.pop("state_label", ""))
-        return Meta(id, kind, tuple((k, str(v)) for k, v in data.items()), state, label)
+        href = str(data.pop("href", ""))
+        return Meta(id, kind, tuple((k, str(v)) for k, v in data.items()), state, label, href)
 
     def __bool__(self) -> bool:
-        return bool(self.id or self.kind or self.data or self.state)
+        return bool(self.id or self.kind or self.data or self.state or self.href)
 
-    def __repr__(self) -> str:  # the state only when there is one
+    def __repr__(self) -> str:  # the state and link only when there are some
         state = (f", state={self.state!r}" if self.state else "") + (
             f", state_label={self.state_label!r}" if self.state_label else "")  # fmt: skip
-        return f"Meta(id={self.id!r}, kind={self.kind!r}, data={self.data!r}{state})"
+        link = f", href={self.href!r}" if self.href else ""
+        return f"Meta(id={self.id!r}, kind={self.kind!r}, data={self.data!r}{state}{link})"
 
 
 @dataclass(frozen=True, slots=True)

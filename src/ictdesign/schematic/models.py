@@ -8,6 +8,12 @@ model found are written on the *checks* layer, in red, beside what they concern.
 * ``from_rack_power``: a rack's power, from ``spaces.racks``: a branch breaker and rack PDU
   for each feed, a bus down each side, and every device with its planned draw, fed from
   each bus; the rack's total against its budget from ``racks.check``.
+* ``from_dc_plant``: a −48 V plant's single line, from ``power.dc``: its rectifiers and
+  battery on the bus, the BDFB, and each fused feed with its conductor, its load and the
+  voltage left at the far end; the plant's load against its rectifiers.
+* ``from_ups``: a UPS one-line, from ``power.ups``: the input, the UPS with its battery,
+  the static and maintenance bypasses around it, and its output panel with each load; the
+  load against the usable capacity, the power drawn, heat and runtime.
 * ``from_poe``: a switch's PoE budget, from ``power.poe.budget``: the switch with its
   budget and supply, and each powered device with its class and the power the PSE sends it
   over its cable, the cables routed around the devices in the way.
@@ -44,19 +50,39 @@ from ..network.topology import (
     tier_rank,
 )
 from ..network.topology import check as check_topology
+from ..power.circuits import CircuitResult
+from ..power.dc import Plant as DcPlant
+from ..power.dc import PlantResult, plant_check
 from ..power.poe import BudgetResult
+from ..power.ups import Ups, UpsResult, load_w
+from ..power.ups import check as check_ups
+from ..power.ups import mode as ups_mode
 from ..spaces.backbone import BackboneReport, BuildingBackbone
 from ..spaces.backbone import check as check_backbone
 from ..spaces.bonding import BondingReport, Building
 from ..spaces.bonding import check as check_bonding
 from ..spaces.racks import Rack, RackReport, check
 from .elements import Box, Dot, Label, Line, SchematicError
-from .power import Breaker, RackPDU
+from .power import (
+    BDFB,
+    UPS,
+    Battery,
+    Breaker,
+    Feeder,
+    Fuse,
+    Panelboard,
+    PowerBus,
+    RackPDU,
+    Rectifier,
+    StaticSwitch,
+    Utility,
+)
 from .schematic import Schematic
 from .telecom import Link, PatchPanel, Room, Route, SpliceClosure, Switch, media_name
 
-__all__ = ["from_rack_power", "from_poe", "from_channel", "from_bonding", "from_backbone",
-           "from_topology", "from_fiber_runs", "from_plant"]  # fmt: skip
+__all__ = ["from_rack_power", "from_dc_plant", "from_ups", "from_poe", "from_channel",
+           "from_bonding", "from_backbone", "from_topology", "from_fiber_runs",
+           "from_plant"]  # fmt: skip
 
 CHECKS = "checks"
 
@@ -174,6 +200,219 @@ def from_rack_power(rack: Rack, feeds: tuple[str, ...] = ("A", "B"), *, circuit:
         if p.kind == "power":
             _flag(d, p.message, (mid, y), "middle")
             y += 4
+    return d
+
+
+# --- DC plant -----------------------------------------------------------------------------------
+
+
+def _problems_below(d: Schematic, problems, at, width_mm: float = 160.0) -> None:
+    """Problems the model found, listed in red from ``at`` down."""
+    x, y = at
+    for p in problems:
+        for line in wrap(p, d.ctx.font_mm, width_mm):
+            _flag(d, line, (x, y))
+            y += 4
+
+
+def from_dc_plant(plant: DcPlant, feeds: list[CircuitResult], *,
+                  report: PlantResult | None = None, bdfb: str = "",
+                  pitch_mm: float = 40.0) -> Schematic:  # fmt: skip
+    """A −48 V plant's single line: its AC input and rectifiers, the bus with the battery
+    string on it, the BDFB, and each fused feed (``power.dc.feed``) down to its load, with
+    the voltage left at the far end; under it the plant's load against its rectifiers, and
+    every problem ``plant_check`` found.
+
+    Parameters
+    ----------
+    plant : power.dc.Plant
+        The plant.
+    feeds : list of power.circuits.CircuitResult
+        Its feeds, as ``power.dc.feed`` checks them.
+    report : power.dc.PlantResult, optional
+        The plant's check, if already made; else ``plant_check(plant, feeds)``.
+    bdfb : str, optional
+        The BDFB's name; by default ``BDFB-<plant>``.
+    pitch_mm : float
+        The space between feeds, left to right.
+
+    Returns
+    -------
+    Schematic
+
+    Examples
+    --------
+    >>> from ictdesign.power.conductors import conductor
+    >>> from ictdesign.power.dc import Load, Plant, feed
+    >>> p = Plant("PL-1", rectifiers=4, rectifier_a=50)
+    >>> f = feed(p, "F-12", 40, conductor("2 AWG Cu"), 25, [Load("OLT-1", 1200)])
+    >>> d = from_dc_plant(p, [f])
+    >>> sorted(e.id for e in d.elements if e.id)
+    ['F-12', 'bdfb', 'rectifiers']
+    """
+    if not feeds:
+        raise SchematicError("A plant's single line needs at least one feed.")
+    report = report or plant_check(plant, feeds)
+    w = len(feeds) * pitch_mm
+    d = Schematic(f"{plant.name} DC power single line")
+    d += Breaker().down().at((w / 2, -50)).length(12).label("AC input")
+    d += Rectifier(plant.name, id="rectifiers", count=plant.rectifiers, amps_a=plant.rectifier_a,
+                   redundancy=plant.redundancy).down()  # fmt: skip
+    d += Line().length(8)
+    bus_y = d.here[1]
+    d += PowerBus(volts="-48 V").right().at((-30, bus_y)).tox(w).main()
+    d += Line().down().at((-20, bus_y)).length(4)
+    d += (
+        Battery()
+        .down()
+        .length(10)
+        .label(f"{plant.cells} cells\n{plant.max_v:g} V float\n{plant.min_v:g} V end", "left")
+    )
+    d += Dot().at((-20, bus_y))
+    d += Dot().at((w / 2, bus_y))
+    d += Line().down().at((w / 2, bus_y)).length(8)
+    panel = d.add(BDFB(bdfb or f"BDFB-{plant.name}", taps=len(feeds), id="bdfb", w_mm=w,
+                       volts="-48 V").down())  # fmt: skip
+    bottom = 0.0
+    for i, r in enumerate(feeds):
+        c = r.circuit
+        tap = panel.anchors[f"tap{i + 1}"]
+        d += (
+            Fuse(id=c.feed.name, amps_a=c.feed.amperage_a)
+            .down()
+            .at(tap)
+            .length(12)
+            .label(c.feed.name, "left")
+        )
+        d += Feeder(conductors=c.conductor.text, length_m=c.length_m).length(16)
+        names = ", ".join(ld.name for ld in c.loads)
+        box = d.add(Box(f"{names}\n{r.load_w:g} W\n{r.end_v:g} V", w_mm=pitch_mm - 6).down())
+        y = box.south[1] + 4
+        for p in r.problems:
+            for line in wrap(p, d.ctx.font_mm, pitch_mm - 4):
+                _flag(d, line, (box.south[0] - (pitch_mm - 6) / 2, y))
+                y += 4
+        bottom = max(bottom, y)
+    d += Label(f"{plant.name}: {report.load_a:g} A of {plant.capacity_a:g} A with "
+               f"{plant.redundancy} spares out, float {plant.max_v:g} V, end of discharge "
+               f"{plant.min_v:g} V").at((0, bottom + 4))  # fmt: skip
+    own = [p for p in report.problems if not any(p.endswith(q) for r in feeds
+                                                  for q in r.problems)]  # fmt: skip
+    _problems_below(d, own, (0, bottom + 9))
+    return d
+
+
+# --- UPS ------------------------------------------------------------------------------------------
+
+
+def _load_name(item, i: int) -> str:
+    from ..spaces.racks import Rack
+
+    if isinstance(item, Rack):
+        return item.label
+    if isinstance(item, BudgetResult):
+        return item.switch.name
+    if isinstance(item, CircuitResult):
+        return item.circuit.feed.name
+    return f"Load {i}"
+
+
+def from_ups(ups: Ups, loads, *, result: UpsResult | None = None, names: tuple[str, ...] = (),
+             maintenance_bypass: bool = True, panel: str = "",
+             pitch_mm: float = 34.0) -> Schematic:  # fmt: skip
+    """A UPS one-line: the utility and input breaker, the UPS with its battery, the static
+    bypass around it (in a mode that has one) and the maintenance bypass around both, the
+    output breaker and panel, and each load with its draw; under it the load against the
+    usable capacity, the power drawn, the heat and the runtime, and every problem
+    ``power.ups.check`` found.
+
+    Parameters
+    ----------
+    ups : power.ups.Ups
+        The UPS.
+    loads : list
+        Its loads, as ``power.ups.check`` takes them: watts, racks, PoE budgets or circuits.
+    result : power.ups.UpsResult, optional
+        The UPS's check, if already made; else ``check(ups, loads)``.
+    names : tuple of str, optional
+        The loads' names, in order; by default a rack's name, a switch's or a feed's, or
+        ``Load 1`` … for a number.
+    maintenance_bypass : bool
+        Draw the maintenance bypass breaker.
+    panel : str, optional
+        The output panel's name; by default ``<UPS>-OUT``.
+    pitch_mm : float
+        The space between loads, left to right.
+
+    Returns
+    -------
+    Schematic
+
+    Examples
+    --------
+    >>> u = Ups("UPS-A01", module_kw=10, module_kva=10, efficiency=((0.5, 0.945), (1.0, 0.95)))
+    >>> d = from_ups(u, [6000, 1500], names=("Row A", "Row B"))
+    >>> sorted(e.id for e in d.elements if e.id)
+    ['Row A', 'Row B', 'bypass', 'maintenance-bypass', 'out', 'ups']
+    """
+    loads = list(loads)
+    if not loads:
+        raise SchematicError("A UPS one-line needs at least one load.")
+    result = result or check_ups(ups, loads)
+    d = Schematic(f"{ups.name} UPS one-line")
+    d += Utility().right().at((0, 0))
+    d += Breaker().length(16).label("Input").main()
+    d += Line().length(6).main()
+    node_in = d.here
+    d += Dot()
+    d += Line().length(6).main()
+    u = d.add(UPS(ups.name, id="ups", battery=ups.battery is not None, kw=ups.capacity_kw,
+                  kva=ups.capacity_kva, redundancy=ups.redundancy).right())  # fmt: skip
+    d += Line().length(6).main()
+    node_out = d.here
+    d += Dot()
+    if ups.battery is not None:
+        b = ups.battery
+        x, y = u.battery
+        for k, line in enumerate((b.name, f"{b.strings} × {b.cells} cells")):
+            d += Label(line, align="start").at((x + 4, y - 1 + 3.5 * k))
+    m = ups_mode(ups.mode)
+    if m.static_bypass:
+        y = node_in[1] - 22
+        d += Line().up().at(node_in).toy(y)
+        d += StaticSwitch(id="bypass").right().tox(node_out).label("Static bypass")
+        d += Line().down().toy(node_out)
+    if maintenance_bypass:
+        y = node_in[1] - 36
+        x0, x1 = node_in[0] - 4, node_out[0] + 4
+        d += Line().up().at((x0, node_in[1])).toy(y)
+        d += Breaker(id="maintenance-bypass").right().tox(x1).label("Maintenance bypass")
+        d += Line().down().toy(node_out)
+        d += Dot().at((x0, node_in[1]))
+        d += Dot().at((x1, node_out[1]))
+        d += Line().right().at(node_out).tox(x1).main()
+        d.move_to((x1, node_out[1]))
+    d += Breaker().right().length(16).label("Output").main()
+    d += Line().length(6).main()
+    n = len(loads)
+    out = d.add(Panelboard(panel or f"{ups.name}-OUT", taps=n, id="out",
+                           w_mm=max(n * pitch_mm, 30.0)).down().anchor("west"))  # fmt: skip
+    bottom = 0.0
+    for i, item in enumerate(loads):
+        name = names[i] if i < len(names) else _load_name(item, i + 1)
+        tap = out.anchors[f"tap{i + 1}"]
+        d += Breaker().down().at(tap).length(12)
+        box = d.add(Box(f"{name}\n{load_w(item):g} W", w_mm=pitch_mm - 6, id=name).down())
+        bottom = max(bottom, box.south[1])
+    eff = f", {result.efficiency:.1%} efficient" if result.efficiency is not None else ""
+    heat = f", {result.heat_w:g} W heat" if result.heat_w is not None else ""
+    run = (f", {result.runtime_min:.1f} min battery ({result.runtime_aged_min:.1f} min at end "
+           "of life)" if result.runtime_min is not None and result.runtime_aged_min is not None
+           else "")  # fmt: skip
+    d += Label(f"{ups.name}: {result.load_w / 1000:g} kW of {ups.capacity_kw:g} kW "
+               f"({result.utilization_pct:g} %), {m.name} ({m.iec_class}){eff}{heat}{run}"
+               ).at((0, bottom + 6))  # fmt: skip
+    _problems_below(d, result.problems, (0, bottom + 11))
     return d
 
 

@@ -53,6 +53,7 @@ nav = [
     { "Chart a design's numbers" = "howto/charts.md" },
     { "Make a reference sheet" = "howto/reference-sheets.md" },
     { "Put drawings on sheets as a construction set" = "howto/drawing-sets.md" },
+    { "Put links in drawings and drawing sets" = "howto/links.md" },
     { "Draw equipment for a live page" = "howto/live-equipment.md" },
   ] },
   { "Standards" = [
@@ -181,6 +182,7 @@ nav = [
       { "draw.dxf" = "reference/draw/dxf.md" },
       { "draw.graph" = "reference/draw/graph.md" },
       { "draw.layout" = "reference/draw/layout.md" },
+      { "draw.links" = "reference/draw/links.md" },
       { "draw.lower" = "reference/draw/lower.md" },
       { "draw.pdf" = "reference/draw/pdf.md" },
       { "draw.png" = "reference/draw/png.md" },

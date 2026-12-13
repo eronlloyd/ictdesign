@@ -2,7 +2,8 @@
 the sheet's title and lede, its body drawing fitted in, notes, a sources line, a mark while its
 standards values are still to be verified, and a footer that credits ictdesign.dev and the
 library version that drew it with the sheet's notice (by default © the release's year
-ictdesign.dev · CC BY 4.0), as the SVG's and PDF's metadata do.
+ictdesign.dev · CC BY 4.0), as the SVG's and PDF's metadata do. The footer links to
+https://www.ictdesign.dev/ in the SVG and the PDF.
 
 A ``ReferenceSheet`` holds what a sheet says; ``page(fmt)`` lays it out on one of ``FORMATS``
 and gives a ``Drawing``. The layout depends only on the sheet and the format, so the same
@@ -27,13 +28,27 @@ import json
 from dataclasses import dataclass, field
 
 from .. import __release_date__, __version__
-from ..draw import INK, MUTED, PAPER, Drawing, Line, Rect, Style, Text, scale, translate, wrap
+from ..draw import (
+    INK,
+    MUTED,
+    PAPER,
+    Drawing,
+    Line,
+    Meta,
+    Rect,
+    Style,
+    Text,
+    scale,
+    translate,
+    wrap,
+)
 from ..draw.drawing import Layer
 from ..draw.sheets import fold
 from ..errors import ICTDesignError
 from .data import DataSheetError, DataTable, Row
 
 CREDIT = "ictdesign.dev"  # how the library is credited wherever a sheet goes
+CREDIT_URL = "https://www.ictdesign.dev/"  # where the footer's credit links to
 LICENSE = "CC BY 4.0"  # generated sheet content; the code is Apache-2.0 (LICENSE-sheets.md)
 LICENSE_URL = "https://creativecommons.org/licenses/by/4.0/"
 YEAR = __release_date__[:4]  # the release's year, so a sheet doesn't change with the clock
@@ -238,7 +253,9 @@ class ReferenceSheet:
         d.add(Line(m, foot - 5.5 * u, w - m, foot - 5.5 * u, stroke="#d6d5cf", width=0.3 * u,
                    layer="frame"))  # fmt: skip
         d.add(Text(m, foot, f"{credit(version)}  ·  {self.notice_text(year)}", 3.2 * u,
-                   color=MUTED, anchor="start", valign="bottom", layer="frame"))  # fmt: skip
+                   color=MUTED, anchor="start", valign="bottom", layer="frame",
+                   title=f"{CREDIT}: the library that drew this sheet",
+                   meta=Meta(href=CREDIT_URL)))  # fmt: skip
         d.add(Text(w - m, foot, f"{self.kind}: {self.slug}", 3.2 * u, color=MUTED,
                    anchor="end", valign="bottom", layer="frame"))  # fmt: skip
         y = foot - 9 * u
