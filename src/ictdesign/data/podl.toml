@@ -1,0 +1,169 @@
+# Power over Data Lines (PoDL): single-pair power for single-pair Ethernet (SPE), IEEE 802.3
+# Clause 104. Read by ictdesign.power.podl (#324).
+#
+# [[class]]: a PoDL power class (slug class-0 to class-15): the PSE's output voltage range (pse_min_v to pse_max_v),
+# the most current it sources (max_a), the least power the PSE provides at its port
+# (pse_w) and the power the PD may draw (pd_w). Classes 0 to 9 come from IEEE 802.3bu-2016
+# (100BASE-T1 and 1000BASE-T1), classes 10 to 15 from IEEE 802.3cg-2019 (10BASE-T1L, called
+# SPoE). IEEE 802.3 is free to read through IEEE GET; the values below are as TI's application
+# brief tabulates them, to be checked against Table 104-1 (needs validation).
+
+[[class]]
+slug = "class-0"
+standard = "IEEE 802.3bu"
+pse_min_v = 5.6
+pse_max_v = 18
+max_a = 0.101
+pse_w = 0.566
+pd_w = 0.5
+source = "IEEE 802.3 Clause 104 (Table 104-1), as Texas Instruments, How to Implement an IEEE 802.3cg or 802.3bu-Compliant PoDL PSE (SNLA395, November 2021), Table 1-1, from IEEE 802.3bu, gives it; needs validation (#324)"
+
+[[class]]
+slug = "class-1"
+standard = "IEEE 802.3bu"
+pse_min_v = 5.77
+pse_max_v = 18
+max_a = 0.227
+pse_w = 1.31
+pd_w = 1
+source = "IEEE 802.3 Clause 104 (Table 104-1), as Texas Instruments, How to Implement an IEEE 802.3cg or 802.3bu-Compliant PoDL PSE (SNLA395, November 2021), Table 1-1, from IEEE 802.3bu, gives it; needs validation (#324)"
+
+[[class]]
+slug = "class-2"
+standard = "IEEE 802.3bu"
+pse_min_v = 14.4
+pse_max_v = 18
+max_a = 0.249
+pse_w = 3.59
+pd_w = 3
+source = "IEEE 802.3 Clause 104 (Table 104-1), as Texas Instruments, How to Implement an IEEE 802.3cg or 802.3bu-Compliant PoDL PSE (SNLA395, November 2021), Table 1-1, from IEEE 802.3bu, gives it; needs validation (#324)"
+
+[[class]]
+slug = "class-3"
+standard = "IEEE 802.3bu"
+pse_min_v = 14.4
+pse_max_v = 18
+max_a = 0.471
+pse_w = 6.79
+pd_w = 5
+source = "IEEE 802.3 Clause 104 (Table 104-1), as Texas Instruments, How to Implement an IEEE 802.3cg or 802.3bu-Compliant PoDL PSE (SNLA395, November 2021), Table 1-1, from IEEE 802.3bu, gives it; needs validation (#324)"
+
+[[class]]
+slug = "class-4"
+standard = "IEEE 802.3bu"
+pse_min_v = 11.7
+pse_max_v = 36
+max_a = 0.097
+pse_w = 1.14
+pd_w = 1
+source = "IEEE 802.3 Clause 104 (Table 104-1), as Texas Instruments, How to Implement an IEEE 802.3cg or 802.3bu-Compliant PoDL PSE (SNLA395, November 2021), Table 1-1, from IEEE 802.3bu, gives it; needs validation (#324)"
+
+[[class]]
+slug = "class-5"
+standard = "IEEE 802.3bu"
+pse_min_v = 11.7
+pse_max_v = 36
+max_a = 0.339
+pse_w = 3.97
+pd_w = 3
+source = "IEEE 802.3 Clause 104 (Table 104-1), as Texas Instruments, How to Implement an IEEE 802.3cg or 802.3bu-Compliant PoDL PSE (SNLA395, November 2021), Table 1-1, from IEEE 802.3bu, gives it; needs validation (#324)"
+
+[[class]]
+slug = "class-6"
+standard = "IEEE 802.3bu"
+pse_min_v = 26
+pse_max_v = 36
+max_a = 0.215
+pse_w = 5.59
+pd_w = 5
+source = "IEEE 802.3 Clause 104 (Table 104-1), as Texas Instruments, How to Implement an IEEE 802.3cg or 802.3bu-Compliant PoDL PSE (SNLA395, November 2021), Table 1-1, from IEEE 802.3bu, gives it; needs validation (#324)"
+
+[[class]]
+slug = "class-7"
+standard = "IEEE 802.3bu"
+pse_min_v = 26
+pse_max_v = 36
+max_a = 0.461
+pse_w = 12
+pd_w = 10
+source = "IEEE 802.3 Clause 104 (Table 104-1), as Texas Instruments, How to Implement an IEEE 802.3cg or 802.3bu-Compliant PoDL PSE (SNLA395, November 2021), Table 1-1, from IEEE 802.3bu, gives it; needs validation (#324)"
+
+[[class]]
+slug = "class-8"
+standard = "IEEE 802.3bu"
+pse_min_v = 48
+pse_max_v = 60
+max_a = 0.735
+pse_w = 35.3
+pd_w = 30
+source = "IEEE 802.3 Clause 104 (Table 104-1), as Texas Instruments, How to Implement an IEEE 802.3cg or 802.3bu-Compliant PoDL PSE (SNLA395, November 2021), Table 1-1, from IEEE 802.3bu, gives it; needs validation (#324)"
+
+[[class]]
+slug = "class-9"
+standard = "IEEE 802.3bu"
+pse_min_v = 48
+pse_max_v = 60
+max_a = 1.36
+pse_w = 65.3
+pd_w = 50
+source = "IEEE 802.3 Clause 104 (Table 104-1), as Texas Instruments, How to Implement an IEEE 802.3cg or 802.3bu-Compliant PoDL PSE (SNLA395, November 2021), Table 1-1, from IEEE 802.3bu, gives it; needs validation (#324)"
+
+[[class]]
+slug = "class-10"
+standard = "IEEE 802.3cg"
+pse_min_v = 20
+pse_max_v = 30
+max_a = 0.092
+pse_w = 1.85
+pd_w = 1.23
+source = "IEEE 802.3 Clause 104 (Table 104-1), as Texas Instruments, How to Implement an IEEE 802.3cg or 802.3bu-Compliant PoDL PSE (SNLA395, November 2021), Table 1-2, added by IEEE 802.3cg, gives it; needs validation (#324)"
+
+[[class]]
+slug = "class-11"
+standard = "IEEE 802.3cg"
+pse_min_v = 20
+pse_max_v = 30
+max_a = 0.24
+pse_w = 4.8
+pd_w = 3.2
+source = "IEEE 802.3 Clause 104 (Table 104-1), as Texas Instruments, How to Implement an IEEE 802.3cg or 802.3bu-Compliant PoDL PSE (SNLA395, November 2021), Table 1-2, added by IEEE 802.3cg, gives it; needs validation (#324)"
+
+[[class]]
+slug = "class-12"
+standard = "IEEE 802.3cg"
+pse_min_v = 20
+pse_max_v = 30
+max_a = 0.632
+pse_w = 12.63
+pd_w = 8.4
+source = "IEEE 802.3 Clause 104 (Table 104-1), as Texas Instruments, How to Implement an IEEE 802.3cg or 802.3bu-Compliant PoDL PSE (SNLA395, November 2021), Table 1-2, added by IEEE 802.3cg, gives it; needs validation (#324)"
+
+[[class]]
+slug = "class-13"
+standard = "IEEE 802.3cg"
+pse_min_v = 50
+pse_max_v = 58
+max_a = 0.231
+pse_w = 11.54
+pd_w = 7.7
+source = "IEEE 802.3 Clause 104 (Table 104-1), as Texas Instruments, How to Implement an IEEE 802.3cg or 802.3bu-Compliant PoDL PSE (SNLA395, November 2021), Table 1-2, added by IEEE 802.3cg, gives it; needs validation (#324)"
+
+[[class]]
+slug = "class-14"
+standard = "IEEE 802.3cg"
+pse_min_v = 50
+pse_max_v = 58
+max_a = 0.6
+pse_w = 30
+pd_w = 20
+source = "IEEE 802.3 Clause 104 (Table 104-1), as Texas Instruments, How to Implement an IEEE 802.3cg or 802.3bu-Compliant PoDL PSE (SNLA395, November 2021), Table 1-2, added by IEEE 802.3cg, gives it; needs validation (#324)"
+
+[[class]]
+slug = "class-15"
+standard = "IEEE 802.3cg"
+pse_min_v = 50
+pse_max_v = 58
+max_a = 1.579
+pse_w = 79
+pd_w = 52
+source = "IEEE 802.3 Clause 104 (Table 104-1), as Texas Instruments, How to Implement an IEEE 802.3cg or 802.3bu-Compliant PoDL PSE (SNLA395, November 2021), Table 1-2, added by IEEE 802.3cg, gives it; needs validation (#324)"

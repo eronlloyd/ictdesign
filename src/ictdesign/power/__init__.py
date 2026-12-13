@@ -12,18 +12,23 @@ upstream in supply, battery and heat (#324).
 * ``circuits``: branch circuits shaped as NetBox power feeds: available power, standard
   breaker and fuse ratings by NEC edition, current, voltage drop and what fails, and a rack's
   draw on its A and B feeds; NEC 2026, 2023 and 2020, with each conductor's ampacity checked
-* ``dc``: −48 V DC plants, their rectifiers and battery string, and whether each fused feed
-  keeps its equipment inside ETSI EN 300 132-2's voltage window
+* ``dc``: −48 V and 380 V DC plants, their rectifiers and battery string, and whether each
+  fused feed keeps its equipment inside ETSI EN 300 132-2's or -3's voltage window
+* ``ocp``: OCP Open Rack V3 48 V racks: the busbar's voltage options, the power shelves with
+  a rectifier spare, and each node's current against its input connector
 * ``ups``: rack-scale UPS: operating modes and their IEC 62040-3 classes, module redundancy
   (N+1, 2N), efficiency, loading from racks, PoE budgets and circuits, and battery runtime
 * ``fmp``: fault managed power (NEC Class 4, Article 726): VoltServer's transmitters and
   receivers, and whether each link's cable, conductor, run and load are inside the code's
   limits and the equipment's, with NEC 2023 and 2026's differences
+* ``podl``: Power over Data Lines on single-pair Ethernet (IEEE 802.3bu and 802.3cg): its
+  classes, and whether a PD gets its power over a run of one pair
 * ``poe``: Power over Ethernet: each port's power after cable loss, a switch's PoE budget,
   supply and heat, and the heating of powered cable bundles. The endpoints it works on, PSE
   types, power classes, ports and switches, stay in ``copper.poe``.
 
-Still to come, as #324 scopes them: row and room UPS, and single-pair power over SPE.
+Still to come, as #324 scopes them: row and room UPS, OCP battery backup units, and power
+connections in NetBox and TRACE.
 
 Every quantity carries its unit in its name: ``_w``, ``_v``, ``_a``, ``_ohm``, ``_m``, ``_c``.
 """
