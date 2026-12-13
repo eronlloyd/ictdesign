@@ -283,6 +283,20 @@ class DeviceType:
             return []
         return port_map(self.front_ports, self.rear_ports)
 
+    @property
+    def netbox_model(self) -> str:
+        """The model as NetBox shows it beside the manufacturer: without a leading
+        manufacturer name, so a page or a cable trace reads "NVIDIA DGX B200" rather than
+        "NVIDIA NVIDIA DGX B200". ``model`` keeps the full name, for drawings.
+
+        >>> device_type("nvidia-dgx-b200").netbox_model
+        'DGX B200'
+        """
+        maker = self.manufacturer.strip()
+        if maker and self.model.lower().startswith(maker.lower() + " "):
+            return self.model[len(maker) + 1 :].strip() or self.model
+        return self.model
+
     def to_netbox(self) -> dict[str, Any]:
         """The device type as request bodies for NetBox's REST API, in the order they are
         created: ``manufacturers``, ``device_types``, ``rear_port_templates`` and
@@ -307,7 +321,7 @@ class DeviceType:
         slug = self.slug or slugify(self.model)
         maker = {"name": self.manufacturer, "slug": slugify(self.manufacturer)}
         dt: dict[str, Any] = {
-            "manufacturer": maker["slug"], "model": self.model, "slug": slug,
+            "manufacturer": maker["slug"], "model": self.netbox_model, "slug": slug,
             "u_height": self.u_height, "is_full_depth": self.is_full_depth,
             "exclude_from_utilization": self.exclude_from_utilization,
         }  # fmt: skip
