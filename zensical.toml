@@ -177,6 +177,9 @@ nav = [
       { "network.roadm" = "reference/network/roadm.md" },
       { "network.subnet" = "reference/network/subnet.md" },
       { "network.topology" = "reference/network/topology.md" },
+      { "network.wireless" = "reference/network/wireless.md" },
+      { "network.wireless.bands" = "reference/network/wireless/bands.md" },
+      { "network.wireless.rf" = "reference/network/wireless/rf.md" },
     ] },
     { "Drawings" = [
       "reference/draw/index.md",
@@ -275,6 +278,7 @@ nav = [
       { "plugs.toml" = "reference/data/plugs.md" },
       { "poe.toml" = "reference/data/poe.md" },
       { "racks.toml" = "reference/data/racks.md" },
+      { "rf_bands.toml" = "reference/data/rf_bands.md" },
       { "sor.toml" = "reference/data/sor.md" },
       { "superpods.toml" = "reference/data/superpods.md" },
       { "ups.toml" = "reference/data/ups.md" },
