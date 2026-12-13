@@ -167,3 +167,50 @@ def test_the_table_refuses_no_width():
     a, b = pair()
     with pytest.raises(OtdrDrawError):
         bidirectional_table(otdr.bidirectional(a, b), width_mm=0)
+
+# --- the average of both directions ------------------------------------------------------------
+
+
+@pytest.mark.parametrize("shift_m", [0.0, 12.0])
+def test_the_average_steps_by_each_splices_true_loss(shift_m):
+    a, b = pair(shift_m=shift_m)
+    found = otdr.analyze(otdr.average(a, b))
+    assert [round(e.position_m, -1) for e in found.events] == [3100, 5800, 6200, 7000]
+    # The mean of both directions: no gain at the change of fiber.
+    assert [e.loss_db for e in found.events[:3]] == pytest.approx([0.185, 0.43, 1.93], abs=0.03)
+
+
+def test_the_averages_events_are_the_pairs_then_the_end():
+    a, b = pair()
+    result = otdr.bidirectional(a, b)
+    both = otdr.average(a, b, result)
+    assert [e.loss_db for e in both.events[:3]] == [p.loss_db for p in result.pairs]
+    assert "end of fiber" in both.events[-1].kinds
+    assert both.events[-1].position_m == pytest.approx(LENGTH_M, abs=1)
+    assert [e.index for e in both.events] == [1, 2, 3, 4]
+    assert any("averaged" in w for w in both.warnings)
+    assert both.total_loss_db is None
+
+
+def test_the_average_keeps_a_reflection_and_the_higher_reflectance():
+    a = otdr.synthesize([E(1000.0, 0.5, reflectance_db=-50.0)], 3000.0, seed=1)
+    b = otdr.synthesize([E(2000.0, 0.5, reflectance_db=-45.0)], 3000.0, seed=2)
+    both = otdr.average(a, b)
+    assert (both.events[0].kind, both.events[0].reflectance_db) == ("reflective", -45.0)
+    found = otdr.analyze(both).events
+    assert (round(found[0].position_m), found[0].loss_db) == (1000, pytest.approx(0.5, abs=0.02))
+
+
+def test_the_average_is_as_long_as_a():
+    a, b = pair()
+    both = otdr.average(a, b)
+    assert len(both.samples) == len(a.samples)
+    assert both.samples.typecode == "H"
+    assert both.sample_spacing_m == a.sample_spacing_m
+
+
+def test_the_average_needs_samples():
+    a, b = pair()
+    bare = otdr.read(otdr.write(b), samples=False)
+    with pytest.raises(otdr.OtdrError, match="no samples"):
+        otdr.average(a, bare)

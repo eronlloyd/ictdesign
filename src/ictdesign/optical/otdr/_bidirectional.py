@@ -7,15 +7,21 @@ its counterpart. Each pair's loss is the mean of the two directions
 direction reads high and the other low, even as a gain, and only their mean is the splice's.
 Events seen from one end only are kept, with that end's reading.
 
+``average()`` combines the two traces' samples into one curve along the fiber, the mean of
+both directions at every point, on which a change of fiber no longer reads as a gain.
+
 ``compare()`` does the same against a design; this needs only the two traces, as an archive or
 a contractor's handover usually has them.
 """
 
-from dataclasses import dataclass
+import math
+from array import array
+from dataclasses import dataclass, replace
 from statistics import median
 
 from ..testing import bidirectional_loss_db
 from ._compare import _candidates, _end_m, _tolerance
+from ._decode import SPEED_OF_LIGHT_M_PER_S
 from ._model import Event, OtdrError, Trace
 
 
@@ -194,3 +200,117 @@ def _loss(e: Event | None) -> str:
     if e is None:
         return "not seen"
     return "–" if e.loss_db is None else f"{e.loss_db:.2f} dB"
+
+
+def average(a_to_b: Trace, b_to_a: Trace, result: Bidirectional | None = None) -> Trace:
+    """One trace of the fiber from both directions: at each point, half the difference between
+    the A-to-B level and the mirrored B-to-A level.
+
+    A trace's level at a point is the launch level, less the loss up to there, plus the fiber's
+    backscatter there; the mirrored trace from B has the same backscatter but the loss from the
+    far end. Half their difference cancels the backscatter and falls by exactly the loss up to
+    each point: a splice between fibers that backscatter differently steps down by its true loss,
+    with no gain, and a section's slope is its true attenuation. The curve is set to A's level
+    where the two agree best (their median difference is 0).
+
+    Parameters
+    ----------
+    a_to_b, b_to_a
+        The traces from each end at one wavelength, read with their samples and each with an
+        end of fiber among its events.
+    result
+        What ``bidirectional(a_to_b, b_to_a)`` gave, if you have it; worked out if not.
+
+    Returns
+    -------
+    Trace
+        A's settings, its samples up to its end of fiber, each the mean of both directions, and
+        as its events the pairs: each with the mean loss and the higher reflectance, then A's
+        end of fiber. ``warnings`` says it is averaged. A reflection reads up on one side of
+        its event and down on the other, as each direction's spike lands on its own side;
+        the pairs, not the curve, give the reflectances. It is for drawing, ``analyze()``
+        and ``compare()``: ``write()`` would still write A's own file.
+
+    Raises
+    ------
+    OtdrError
+        A trace has no samples or sample spacing, or ``bidirectional()`` refuses the pair.
+
+    Examples
+    --------
+    The splice that reads 0.6 dB from A and a gain of 0.2 dB from B: on the average it steps
+    down 0.2 dB, as ``analyze()`` finds.
+
+    >>> from ictdesign.optical import otdr
+    >>> a = otdr.synthesize([otdr.SyntheticEvent(700.0, 0.6)], 2000.0, seed=1)
+    >>> b = otdr.synthesize([otdr.SyntheticEvent(1300.0, -0.2)], 2000.0, seed=2)
+    >>> both = otdr.average(a, b)
+    >>> [(round(e.position_m), e.kind, e.loss_db) for e in both.events]
+    [(700, 'non-reflective', 0.2), (2000, 'reflective', 0.0)]
+    >>> [(round(e.position_m), e.loss_db) for e in otdr.analyze(both).events][:1]
+    [(700, 0.2)]
+    """
+    for name, t in (("a_to_b", a_to_b), ("b_to_a", b_to_a)):
+        if not t.samples or not t.sample_spacing_m or t.sample_scale_db is None:
+            raise OtdrError(f"{name} has no samples to average: read it with samples=True")
+    if result is None:
+        result = bidirectional(a_to_b, b_to_a)
+    ya, yb = a_to_b.samples_db, b_to_a.samples_db
+    dxa, dxb = a_to_b.sample_spacing_m or 1.0, b_to_a.sample_spacing_m or 1.0
+    # A mirrored B event sits at b_length - x + offset from A, so A's point x is B's
+    # b_length + offset - x.
+    mirror_m = result.b_length_m + result.offset_m
+    # Where either trace is still blind from its own launch, A's samples stand alone, set to
+    # meet the average: so the launch's reflection, the end's and the fall into the noise
+    # past it are A's, and analyze() finds the fiber's start and end as on A.
+    first = math.ceil(_dead_m(a_to_b) / dxa)
+    last = min(len(ya) - 1, math.floor((result.length_m - _dead_m(b_to_a)) / dxa))
+    half: dict[int, float] = {}
+    for i in range(first, last + 1):
+        at = (mirror_m - i * dxa) / dxb
+        if 0 <= at <= len(yb) - 1:
+            k = min(int(at), len(yb) - 2)
+            half[i] = (ya[i] - (yb[k] + (yb[k + 1] - yb[k]) * (at - k))) / 2
+    if len(half) < 8:
+        raise OtdrError("the two traces overlap too little along the fiber to be averaged")
+    shift = median(ya[i] - h for i, h in half.items())
+    lo, hi = min(half), max(half)
+    edge = 4  # samples each side of a join over which the two curves are matched
+    before = median(half[i] + shift - ya[i] for i in range(lo, min(hi, lo + edge) + 1))
+    after = median(half[i] + shift - ya[i] for i in range(max(lo, hi - edge), hi + 1))
+    levels = [half[i] + shift if i in half else ya[i] + (before if i < lo else after)
+              for i in range(len(ya))]  # fmt: skip
+    scale = a_to_b.sample_scale_db
+    raw = [round(v / scale) for v in levels]
+    # In the file's unsigned 16 bits if they fit, as the reader keeps an unwrapped trace if not.
+    samples = array("H" if all(0 <= r <= 65_535 for r in raw) else "q", raw)
+    events: list[Event] = []
+    for p in result.pairs:
+        reflective = any(e.is_reflective for e in (p.a_to_b, p.b_to_a) if e is not None)
+        refl = [e.reflectance_db for e in (p.a_to_b, p.b_to_a) if e is not None
+                and e.is_reflective and e.reflectance_db is not None]  # fmt: skip
+        kind = "reflective" if reflective else "non-reflective"
+        events.append(Event(len(events) + 1, p.position_m, kind, p.loss_db,
+                            max(refl) if refl else 0.0, kinds=(kind,)))  # fmt: skip
+    ends = [e for e in a_to_b.events if _end(e)]
+    if ends:
+        events.append(replace(ends[0], index=len(events) + 1))
+    note = "averaged from both directions: the events are the pairs, each loss their mean"
+    return replace(a_to_b, samples=samples, events=tuple(events), total_loss_db=None,
+                   orl_db=None, warnings=(*a_to_b.warnings, note))  # fmt: skip
+
+
+def _dead_m(t: Trace) -> float:
+    """How far from its launch a trace is blind: its front reflection's top, then three pulses,
+    as ``analyze()`` starts looking."""
+    y, dx = t.samples_db, t.sample_spacing_m or 1.0
+    pulse_m = 0.0
+    if t.pulse_width_ns and t.group_index:
+        pulse_m = SPEED_OF_LIGHT_M_PER_S * t.pulse_width_ns * 1e-9 / t.group_index / 2
+    p = max(1, math.ceil(pulse_m / dx))
+    top = max(range(min(len(y), 4 * (p + 1))), key=lambda i: y[i])
+    return (top + 3 * (p + 1)) * dx
+
+
+def _end(e: Event) -> bool:
+    return "end of fiber" in e.kinds

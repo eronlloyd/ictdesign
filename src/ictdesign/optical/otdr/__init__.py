@@ -10,7 +10,7 @@ designed channel (``synthesize()`` from a list of events), the same bytes for th
 ``compare()`` accepts an installed link: it checks a trace's events against the design and
 names what fails, with the trace from the other end and at a second wavelength if you have them.
 ``bidirectional()`` pairs a fiber's traces from its two ends without a design, each event's loss
-the mean of both directions.
+the mean of both directions, and ``average()`` makes one trace of the two.
 
 Damaged input always raises ``OtdrError``, which names the block and the byte where reading
 stopped, never another exception, a hang or a partial trace. Unknown blocks are kept as bytes
@@ -48,7 +48,7 @@ from typing import BinaryIO, Literal
 
 from . import _decode, _encode
 from ._analyze import Analysis, Section, analyze
-from ._bidirectional import Bidirectional, Pair, bidirectional
+from ._bidirectional import Bidirectional, Pair, average, bidirectional
 from ._compare import Comparison, Match, Problem, compare
 from ._layout import Layout, library_layout
 from ._model import SCHEMA, Block, Event, Instrument, OtdrError, Trace
@@ -58,7 +58,7 @@ __all__ = [
     "read", "read_many", "write", "Trace", "Event", "Instrument", "Block", "OtdrError", "Layout",
     "SCHEMA", "MAX_FILE_BYTES",
     "synthetic", "synthesize", "SyntheticEvent", "compare", "Comparison", "Match", "Problem",
-    "analyze", "Analysis", "Section", "bidirectional", "Bidirectional", "Pair",
+    "analyze", "Analysis", "Section", "bidirectional", "Bidirectional", "Pair", "average",
 ]  # fmt: skip
 
 MAX_FILE_BYTES = _decode.MAX_FILE_BYTES
