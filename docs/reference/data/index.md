@@ -47,6 +47,8 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`poe.toml`](poe.md) | pse_type, power_class, nec_ampacity, bundle_capacity, installation | 45 | provisional |
 | [`racks.toml`](racks.md) | role, rack_type, device_type | 43 |  |
 | [`rf_bands.toml`](rf_bands.md) | band | 22 | provisional |
+| [`rf_cables.toml`](rf_cables.md) | cable | 5 | provisional |
+| [`rf_passives.toml`](rf_passives.md) | splitter, coupler, hybrid | 20 | provisional |
 | [`sor.toml`](sor.md) | source, sample, check, format_version, block, field, group, event_kind, formula, quirk | 137 |  |
 | [`superpods.toml`](superpods.md) | superpod | 10 |  |
 | [`ups.toml`](ups.md) | mode, factor | 7 | provisional |

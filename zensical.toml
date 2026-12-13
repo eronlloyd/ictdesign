@@ -179,6 +179,8 @@ nav = [
       { "network.topology" = "reference/network/topology.md" },
       { "network.wireless" = "reference/network/wireless.md" },
       { "network.wireless.bands" = "reference/network/wireless/bands.md" },
+      { "network.wireless.passives" = "reference/network/wireless/passives.md" },
+      { "network.wireless.problems" = "reference/network/wireless/problems.md" },
       { "network.wireless.rf" = "reference/network/wireless/rf.md" },
     ] },
     { "Drawings" = [
@@ -279,6 +281,8 @@ nav = [
       { "poe.toml" = "reference/data/poe.md" },
       { "racks.toml" = "reference/data/racks.md" },
       { "rf_bands.toml" = "reference/data/rf_bands.md" },
+      { "rf_cables.toml" = "reference/data/rf_cables.md" },
+      { "rf_passives.toml" = "reference/data/rf_passives.md" },
       { "sor.toml" = "reference/data/sor.md" },
       { "superpods.toml" = "reference/data/superpods.md" },
       { "ups.toml" = "reference/data/ups.md" },

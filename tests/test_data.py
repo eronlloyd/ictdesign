@@ -14,7 +14,7 @@ FILES = ["cables", "nema_ve1", "depth", "duraline", "microtrench_cover", "micro_
          "copper_pinouts", "sor", "device_numbers", "bonding", "backbone", "network",
          "optics", "form_factors", "superpods", "capacity", "planning", "hatches",
          "linetypes", "pathway_components",
-         "rf_bands"]  # fmt: skip
+         "rf_bands", "rf_cables", "rf_passives"]  # fmt: skip
 TABLES = [("cables", "cable"), ("depth", "requirement"), ("duraline", "microduct"),
           ("duraline", "round"), ("duraline", "flat"), ("duraline", "flex"),
           ("microtrench_cover", "cover"), ("micro_cables", "micro_cable"),
@@ -45,7 +45,9 @@ TABLES = [("cables", "cable"), ("depth", "requirement"), ("duraline", "microduct
           ("capacity", "fluid"), ("capacity", "rule"),
           ("planning", "availability_class"), ("planning", "system"),
           ("planning", "default"), ("hatches", "hatch"), ("linetypes", "linetype"),
-          ("rf_bands", "band")]  # fmt: skip
+          ("rf_bands", "band"), ("rf_cables", "cable"),
+          ("rf_passives", "splitter"), ("rf_passives", "coupler"),
+          ("rf_passives", "hybrid")]  # fmt: skip
 
 
 @pytest.mark.parametrize("name", FILES)
@@ -67,7 +69,7 @@ def test_numbers_are_positive():
     for name, table in TABLES:
         for row in rows(name, table):
             for key, v in row.items():
-                if key.endswith("_dbm") or key.startswith("cd_min"):
+                if key.endswith(("_dbm", "_dbc")) or key.startswith("cd_min"):
                     continue  # optical power levels and dispersion limits may be negative
                 if isinstance(v, int | float) and not isinstance(v, bool):
                     assert v > 0, (name, table, key)

@@ -8,6 +8,16 @@ between, including new data and functions that keep the API compatible.
 ## Unreleased
 
 ### Added
+- Wireless and DAS, step 2 (#373): `network.wireless.passives`. `coax()` gives generic 50 Ω
+  foam coax by nominal size (3/8 to 1-5/8 in, `data/rf_cables.toml`), with attenuation at any
+  frequency from the coaxial line formulas (conductor and dielectric loss), the dielectric
+  diameter for 50 Ω, delay and the TE11 cutoff it refuses past; a maker's `[[coax]]` row of
+  `copper_cables.toml` is found too. `splitter()`, `coupler()` (tap and through loss) and
+  `hybrid()` read generic low-PIM parts for land mobile and DAS bands from
+  `data/rf_passives.toml`, with `Attenuator` and `Load` for parts you rate yourself.
+  `check()` reports a part used outside its band, fed more composite power than its rating, or
+  with PIM worse than required or unrated, as `network.wireless.problems.Problem`s (the #128
+  shape). Every generic row is marked `needs_validation`.
 - Wireless and DAS, step 1 (#373): a new `network.wireless` package (wireless, like
   wireline, is a network). `network.wireless.rf` has the RF arithmetic every later step uses: dBm and milliwatts, power sums, per-channel and composite
   power, dBmV at 50 or 75 Ω, dBi and dBd, EIRP and ERP, kTB thermal noise and noise floors,
