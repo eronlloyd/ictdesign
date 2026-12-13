@@ -218,6 +218,11 @@ uv run zensical serve
   leaves a new drawing (a `Drawing`, a schematic, a chart or SVG text) in a variable with no
   marker after it. When a block's drawing is shown elsewhere, or is a step that shows nothing
   yet, say so instead: `<!-- output: none (the SVG of the drawing above) -->`.
+- The README follows the same rules, so PyPI shows what the code draws: its examples run as
+  tests, and `scripts/docs_outputs.py` writes its images to `docs/images/readme`, on white so
+  they read in dark mode, with its gallery's copies of drawings from other pages. Link them by
+  absolute URL (`https://raw.githubusercontent.com/eronlloyd/ictdesign/main/docs/images/readme/...`)
+  so they show on PyPI, and use `<img src="..." width="...">` for one that needs a width.
 - Don't let a wrapped line start with an issue number (`#132`): Markdown reads it as a
   heading. Move the break so the number stays on the line before; `tests/test_markdown_lines.py`
   checks every page.

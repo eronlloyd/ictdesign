@@ -1,4 +1,5 @@
-"""Placing things: grids, stacks, rack units and outlines around groups of circles."""
+"""Placing things: grids, stacks, rack units, outlines around groups of circles, and a free
+corner for a legend or a note (``open_corner``)."""
 
 import math
 
@@ -66,3 +67,77 @@ def circle_hull(circles, steps: int = 72) -> tuple[tuple[float, float], ...]:
         for cx, cy, r in circles
         for a in (2 * math.pi * i / steps for i in range(steps))
     )
+
+
+CORNERS = ("bottom-right", "top-right", "bottom-left", "top-left")
+LEGEND_GAP_MM = 6.0  # the clear space a legend keeps from everything else on the page
+
+
+def open_corner(drawing, w: float, h: float, *, gap: float = LEGEND_GAP_MM,
+                corner: str = "bottom-right", margin: float | None = None,
+                ignore: tuple[str, ...] = ()) -> tuple[float, float] | None:  # fmt: skip
+    """Where to put a ``w`` × ``h`` box (a legend, a key, a block of notes) so it sits in the
+    corner of an open area of ``drawing``, at least ``gap`` from everything already drawn and
+    ``margin`` (default ``gap``) inside the view: the top-left point of the box, or None when
+    nothing that size fits.
+
+    Each top-level item is one obstacle (a placed component counts as its whole extent), so a
+    legend never lands inside a part. Of the places that fit, the one nearest the view's
+    ``corner`` wins (``"bottom-right"``, ``"top-right"``, ``"bottom-left"`` or ``"top-left"``):
+    the box is pushed against the edges of its open area, toward that corner, never left
+    floating beside the content. Items on a layer named in ``ignore`` (a page background) are
+    not obstacles.
+
+    >>> from ictdesign.draw import Drawing, Rect
+    >>> d = Drawing(view=(0, 0, 200, 100))
+    >>> _ = d.add(Rect(0, 0, 200, 40), Rect(0, 40, 60, 60))  # an L of content
+    >>> open_corner(d, 50, 20)  # in the open bottom right, 6 mm from the edges
+    (144.0, 74.0)
+    >>> open_corner(d, 50, 20, corner="top-left")  # nearest the top left of the open area
+    (66.0, 46.0)
+    >>> open_corner(d, 150, 80) is None
+    True
+    """
+    from .drawing import Drawing, shape_bounds, walk
+
+    if corner not in CORNERS:
+        raise ValueError(f"corner is one of {', '.join(CORNERS)}, not {corner!r}.")
+    if w <= 0 or h <= 0:
+        raise ValueError("w and h must be positive.")
+    margin = gap if margin is None else margin
+    if drawing.view:
+        vx, vy, vw, vh = drawing.view
+    elif (b := drawing.bounds()) is not None:
+        vx, vy, vw, vh = b[0], b[1], b[2] - b[0], b[3] - b[1]
+    else:
+        return None
+    x0, y0, x1, y1 = vx + margin, vy + margin, vx + vw - margin - w, vy + vh - margin - h
+    if x1 < x0 or y1 < y0:
+        return None
+    d = drawing if isinstance(drawing, Drawing) else Drawing()
+    boxes = []
+    for item in d.items:
+        found = [b for it, t, layer in walk((item,), drawing=d)
+                 if layer not in ignore and (b := shape_bounds(it, t, d.font))]  # fmt: skip
+        if found:
+            xs0, ys0, xs1, ys1 = zip(*found, strict=True)
+            boxes.append((min(xs0) - gap, min(ys0) - gap, max(xs1) + gap, max(ys1) + gap))
+    # A box that fits can slide until it meets an edge or an obstacle on each axis, so the
+    # candidates are the view's edges and the obstacles' sides, offset by the box's size.
+    xs = sorted({x0, x1, *(b[2] for b in boxes), *(b[0] - w for b in boxes)})
+    ys = sorted({y0, y1, *(b[3] for b in boxes), *(b[1] - h for b in boxes)})
+    right, bottom = corner.endswith("right"), corner.startswith("bottom")
+    tx, ty = (x1 if right else x0), (y1 if bottom else y0)
+    best = None
+    for x in xs:
+        if not x0 - 1e-9 <= x <= x1 + 1e-9:
+            continue
+        for y in ys:
+            if not y0 - 1e-9 <= y <= y1 + 1e-9:
+                continue
+            if any(x < b[2] and x + w > b[0] and y < b[3] and y + h > b[1] for b in boxes):
+                continue
+            key = (abs(x - tx) + abs(y - ty), abs(y - ty))
+            if best is None or key < best[0]:
+                best = (key, (round(x, 6), round(y, 6)))
+    return best[1] if best else None

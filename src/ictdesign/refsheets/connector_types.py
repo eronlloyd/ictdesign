@@ -77,8 +77,17 @@ def _side(p: Plug) -> Use:
     return Use(plug_side(p.slug, "smf-upc" if _fiber(p) else "copper"), scale(SIDE_SCALE))
 
 
+def title(p: Plug) -> str:
+    """A plug's name on the sheet, with the compatible connectors drawn the same.
+
+    >>> title(plugs()["mpo"]), title(plugs()["lc"])
+    ('MPO and MTP', 'LC')
+    """
+    return " and ".join([p.name, *(name for name, _ in p.variants)])
+
+
 def _name(p: Plug, x: float, y: float) -> Text:
-    return Text(x + PAD, y + 10, p.name, 7.5, anchor="start", style="part-label")
+    return Text(x + PAD, y + 10, title(p), 7.5, anchor="start", style="part-label")
 
 
 def _family(p: Plug, x: float, y: float) -> Text:
@@ -223,6 +232,7 @@ TYPE_FIELDS = (
     Field("thread_mm", "Thread", "mm"),
     Field("coupling", "Coupling"),
     Field("polishes", "Housing colors shown"),
+    Field("variants", "Compatible variants drawn the same"),
 )
 POLISH_FIELDS = (
     Field("name", "Polish"),
@@ -247,7 +257,9 @@ def type_table() -> DataTable:
                      "standard": p.standard or None,
                      "ferrule": FERRULES.get(p.ferrule, p.ferrule),
                      "coupling": LATCHES.get(p.latch, p.latch.capitalize()),
-                     "polishes": "UPC blue, APC green" if _fiber(p) else None}  # fmt: skip
+                     "polishes": "UPC blue, APC green" if _fiber(p) else None,
+                     "variants": "; ".join(f"{n}: {how}" for n, how in p.variants)
+                     or None}  # fmt: skip
         for f in TYPE_FIELDS:
             if f.name not in row:
                 row[f.name] = getattr(p, f.name, 0) or None
@@ -299,6 +311,7 @@ def connector_types() -> ReferenceSheet:
             + "."
             for f in FAMILIES
         )  # fmt: skip
+        + "".join(f" {name} is {how}." for p in rows for name, how in p.variants)
         + " A panel draws the end-face polishes in profile: "
         + "; ".join(
             f"{po.name}, {po.title.lower()}, "
@@ -325,10 +338,18 @@ def connector_types() -> ReferenceSheet:
         body=connector_types_drawing(),
         alt=alt,
         notes=(
-            "Ferrules, pitches and contacts follow the sources; plug bodies are drawn in "
-            "proportion, not to a standard. MPO and MMC are shown unpinned (female), "
-            "E2000 with its shutter open. Which polishes a maker offers varies by connector.",
-        ),
+            " ".join(
+                [
+                    "Plug bodies are drawn in proportion; ferrules, pitches and contacts follow "
+                    "the sources. MPO and MMC are unpinned, E2000's shutter open.",
+                    *(
+                        f"{name} is compatible with {p.name} and drawn as it."
+                        for p in rows
+                        for name, _ in p.variants
+                    ),
+                ]
+            ),
+        ),  # fmt: skip
         sources=sources,
         verify=(
             "IEC 61754 interface standards and TIA-604 FOCIS (#79)",

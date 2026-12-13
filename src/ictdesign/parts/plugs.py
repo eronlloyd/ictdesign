@@ -118,6 +118,7 @@ class Plug:
     thread_mm: float = 0.0
     ferrule_layout: str = "stacked"  # two round ferrules: stacked or side-by-side
     standard: str = ""  # the interface standard, or the maker that defines the connector
+    variants: tuple[tuple[str, str], ...] = ()  # compatible connectors drawn the same: (name, how)
     schematic: tuple[str, ...] = ()
 
     def ferrule_offsets(self) -> list[tuple[float, float]]:
@@ -136,6 +137,7 @@ def plugs() -> dict[str, Plug]:
     for r in rows("plugs", "plug"):
         r = dict(r)
         r["schematic"] = tuple(r.get("schematic", ()))
+        r["variants"] = tuple(r.get("variants", {}).items())
         out[r["slug"]] = Plug(**r)
     return out
 
