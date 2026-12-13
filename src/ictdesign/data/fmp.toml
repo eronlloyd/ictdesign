@@ -1,0 +1,121 @@
+# Fault managed power: NEC Class 4 (Article 726) limits, Class 4 cable types, and the makers'
+# transmitters and receivers. Read by ictdesign.power.fmp (#324).
+#
+# [[rule]]: a number a Class 4 circuit is checked against, with where it comes from.
+#
+# [[edition]]: what changed between NEC editions: whether Class 4 may go in a dwelling unit,
+# and the sections that keep it apart from other power circuits.
+#
+# [[cable_type]]: a Class 4 cable type (UL 1400-2), the space it is listed for (plenum,
+# riser or general) and the types it may stand in for (a plenum cable may go where a riser or
+# general one is called for).
+#
+# [[transmitter]]: a Class 4 transmitter: its maker, its output voltage (nominal_v, min_v,
+# max_v), the most current per channel, its channels and its power with and without its
+# spare power module. [[receiver]]: a receiver: its input voltage window, its channels and
+# the most current each takes, its output voltage and power. A transmitter and a receiver are
+# listed together as one system (NEC 726.170): a design pairs only one maker's.
+#
+# NFPA 70 and UL 1400-1 and -2 are paid; the code values below are as published summaries
+# and talks give them. The equipment values are the makers' datasheets; a maker's own
+# distance tables govern a design (needs validation).
+
+[[rule]]
+slug = "max-voltage-peak-v"
+value = 450
+source = "NFPA 70 (2023) Article 726: a Class 4 transmitter's output is not more than 450 V peak, as Electrical Contractor magazine (Class 4 fault-managed power systems: an overview of this new classification in the 2023 NEC) and K. McKinney, UL 1400-1 and 2023 NEC updates for fault-managed equipment (ATIS PEG, 2023) give it; needs validation (#324)"
+
+[[rule]]
+slug = "min-conductor-awg"
+value = 24
+source = "NFPA 70 (2023) Article 722: Class 4 cable conductors not smaller than 24 AWG, as A. Tassone, Introduction to Class 4 fault managed power cables (ATIS PEG, June 2023) gives it; needs validation (#324)"
+
+[[rule]]
+slug = "max-conductor-awg"
+value = 6
+source = "A. Tassone, Introduction to Class 4 fault managed power cables (ATIS PEG, June 2023): Class 4 cable conductors from 24 AWG up to 6 AWG under UL 1400-2; needs validation (#324)"
+
+[[rule]]
+slug = "rated-current-max-awg"
+value = 18
+source = "A. Tassone, Introduction to Class 4 fault managed power cables (ATIS PEG, June 2023): Class 4 cables with 18 to 24 AWG conductors pass a cable heating test and are marked with their current rating, FMP-XXA (UL 1400-2); needs validation (#324)"
+
+[[edition]]
+slug = "2023"
+dwelling_units = false
+separation = "726.136"
+source = "NFPA 70 (2023) Article 726, which introduced Class 4 and kept it out of dwelling units, as J. Sargent, Progress on New Class 4 Circuits (Electrical League newsletter) gives it; 726.136 kept Class 4 circuits from other power circuits; needs validation (#324)"
+
+[[edition]]
+slug = "2026"
+dwelling_units = true
+separation = "722.13 and 722.15"
+source = "NFPA 70 (2026): the First and Second Draft reports permit Class 4 in dwelling units, as J. Sargent, Progress on New Class 4 Circuits (Electrical League newsletter) gives it; 726.136 and 726.139 are deleted, with separation from power circuits now in 722.13 and 722.15, and Class 4 power sources moved to Article 721, as Electrical Contractor magazine, Beyond the general requirements: changes in chapters 5-8, gives it; needs validation (#324)"
+
+[[cable_type]]
+slug = "CL4P"
+space = "plenum"
+substitutes = ["CL4R", "CL4"]
+source = "UL 1400-2, as A. Tassone, Introduction to Class 4 fault managed power cables (ATIS PEG, June 2023) gives it: CL4P for ducts, plenums and other spaces for environmental air (NFPA 262); a plenum type may stand in for a riser or general one, as for other power-limited cables; needs validation (#324)"
+
+[[cable_type]]
+slug = "CL4R"
+space = "riser"
+substitutes = ["CL4"]
+source = "UL 1400-2, as A. Tassone, Introduction to Class 4 fault managed power cables (ATIS PEG, June 2023) gives it: CL4R for vertical runs in shafts (UL 1666); needs validation (#324)"
+
+[[cable_type]]
+slug = "CL4"
+space = "general"
+substitutes = []
+source = "UL 1400-2, as A. Tassone, Introduction to Class 4 fault managed power cables (ATIS PEG, June 2023) gives it: CL4 for general use (UL 2556 or UL 1685); needs validation (#324)"
+
+[[transmitter]]
+slug = "voltserver-pcx500e-ac"
+maker = "VoltServer"
+model = "PCX500E-AC"
+nominal_v = 336
+min_v = 315
+max_v = 350
+channel_max_a = 3.0
+channels = 24
+total_kw = 12
+redundant_kw = 9
+source = "VoltServer, PCX500E-AC Series Digital Electricity Transmitter, 12 kW, AC Input, technical data sheet Rev N (240306): 315 to 350 V DC output (336 V nominal), up to 3.0 A per channel, 24 line card slots of 600 W, 12 kW, 9 kW with N+1 power modules"
+
+[[receiver]]
+slug = "voltserver-rx54-300"
+maker = "VoltServer"
+model = "RX54-300"
+min_v = 310
+max_v = 350
+channels = 1
+output_v = 55
+output_w = 300
+source = "VoltServer, RX54-300 Digital Electricity Receiver datasheet Rev A: 310 to 350 V DC input (336 V nominal) from a VoltServer transmitter, 1 channel, 55 V DC, 300 W (5.55 A)"
+
+[[receiver]]
+slug = "voltserver-rx54-2k"
+maker = "VoltServer"
+model = "RX54-2K"
+min_v = 310
+max_v = 350
+channels = 8
+channel_max_a = 3.75
+total_max_a = 7.0
+output_v = 54
+output_w = 2000
+source = "VoltServer, RX54-2K Digital Electricity Receiver datasheet Rev A: 310 to 350 V DC input (336 V nominal), up to 8 channels at 3.75 A each and 7.0 A in all, 54 V DC, 2000 W"
+
+[[receiver]]
+slug = "voltserver-rxdc-336-2k4-01"
+maker = "VoltServer"
+model = "RXDC-336-2K4-01"
+min_v = 310
+max_v = 350
+channels = 4
+channel_max_a = 3.75
+total_max_a = 8.0
+output_v = 336
+output_w = 2400
+source = "VoltServer, RXDC-336-2K4-01 Digital Electricity Receiver, 2.4 kW, HVDC output, technical data sheet Rev N (240306): 310 to 350 V DC input, 4 channels at 3.75 A each and 8.0 A in all, 336 V DC out, 2400 W"
