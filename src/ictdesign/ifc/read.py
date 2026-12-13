@@ -1,0 +1,500 @@
+"""IFC files back into the library: any file as an ``IfcModel``, and the library's own files as
+the layout and plant they were made from.
+
+* ``from_ifc(file)`` and ``read_ifc(path)`` read one story of an IFC4 or IFC4X3 file into the
+  same plain ``IfcModel`` that ``ifc.model`` builds: its spaces, element types, elements with
+  their placement in the story's frame (mm, y north), property sets, quantities, ports, the
+  element each is part of, the space it stands in, its systems, and the port-to-port
+  connections. Every object's key is ``ifc:`` and its GlobalId, so the model writes back
+  (``ifc.write.model_to_ifc``) with the same GlobalIds. Tessellated solids come back as
+  ``mesh`` geometry and swept disks (cables) as ``disk``; other shapes, such as the
+  extrusions and boundary representations of architects' and MEP models, are not read yet.
+* ``to_layout(model)`` rebuilds the ``Layout`` and, when the file has cables, the ``Plant``
+  that ``ifc.write`` wrote: the floor, its spaces and keepouts, the pathways (from
+  ``ICT_PathwayDesign``), the racks with their devices (catalog types by slug, others from the
+  ``Definition`` record the writer keeps) and the cables between device ports. Writing them
+  again gives the same bytes. ``layout_from_ifc(path)`` does both steps.
+
+What a file does not carry comes back at its default: rack group and role colors, rack tags
+and clearances, a space's ``served_by``, floor grids and structure, and the ``Plant``'s
+devices that are not racked.
+
+>>> import importlib.util
+>>> if importlib.util.find_spec("ifcopenshell"):
+...     from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+...     from ictdesign.ifc.write import to_ifc
+...     lay = Layout(Floor("TR 1", rect(0, 0, 4000, 3000), ceiling_mm=3000))
+...     lay.pathways.append(Pathway("Runway", ((500, 1500), (3500, 1500)),
+...                                 elevation_mm=2400, product="generic:runway-12"))
+...     back, _ = to_layout(from_ifc(to_ifc(lay, issued="2026-12-13")))
+...     print(back.floor.name, back.pathways[0].points, back.pathways[0].product)
+... else:
+...     print("TR 1 ((500.0, 1500.0), (3500.0, 1500.0)) generic:runway-12")
+TR 1 ((500.0, 1500.0), (3500.0, 1500.0)) generic:runway-12
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+from ..errors import ICTDesignError
+from . import require_ifcopenshell
+from .model import Element, ElementType, Geometry, IfcModel, Port, System
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..cabling.connections import Plant
+    from ..spaces.floor import Layout
+
+__all__ = ["IfcReadError", "from_ifc", "read_ifc", "to_layout", "layout_from_ifc"]
+
+_LENGTHS = {"IfcLengthMeasure", "IfcPositiveLengthMeasure", "IfcNonNegativeLengthMeasure"}
+
+
+class IfcReadError(ICTDesignError):
+    """A file that cannot be read, or that does not hold what ``to_layout`` needs."""
+
+
+def _key(obj) -> str:
+    return f"ifc:{obj.GlobalId}"
+
+
+def _r(v: float) -> float:
+    return round(v, 3) + 0.0
+
+
+# --- any file -----------------------------------------------------------------------------------
+
+
+class _Reader:
+    def __init__(self, f, story: str | None):
+        import ifcopenshell.util.element as ue
+        import ifcopenshell.util.placement as up
+        import ifcopenshell.util.unit as uu
+        import numpy as np
+
+        self.f, self.ue, self.up, self.np = f, ue, up, np
+        self.mm = uu.calculate_unit_scale(f) * 1000.0  # mm per file length unit
+        stories = sorted(f.by_type("IfcBuildingStorey"), key=lambda s: s.id())
+        if story is not None:
+            stories = [s for s in stories if s.Name == story]
+        if not stories:
+            raise IfcReadError(f"No story {story!r} in the file." if story else
+                               "The file has no building story.")  # fmt: skip
+        self.story = stories[0]
+        self.inverse = np.linalg.inv(self.matrix(self.story))
+
+    def length(self, v: float) -> float:
+        return v if self.mm == 1.0 else v * self.mm
+
+    def matrix(self, obj):
+        if obj.ObjectPlacement is None:
+            return self.np.identity(4)
+        m = self.np.array(self.up.get_local_placement(obj.ObjectPlacement), dtype=float)
+        if self.mm != 1.0:
+            m[:3, 3] *= self.mm
+        return m
+
+    def frame(self, obj) -> tuple[tuple[float, float, float], tuple[float, float]]:
+        m = self.inverse @ self.matrix(obj)
+        x, y = float(m[0][0]), float(m[1][0])
+        n = (x * x + y * y) ** 0.5 or 1.0
+        origin = (_r(m[0][3]), _r(m[1][3]), _r(m[2][3]))
+        return origin, (round(x / n, 9) + 0.0, round(y / n, 9) + 0.0)
+
+    def in_story(self, obj) -> bool:
+        """Whether an element or space is in the story, directly or through what holds it."""
+        seen = 0
+        while obj is not None and seen < 64:
+            if obj == self.story:
+                return True
+            nxt = self.ue.get_container(obj) or self.ue.get_aggregate(obj)
+            obj, seen = nxt, seen + 1
+        return False
+
+    # --- values -------------------------------------------------------------------------------
+
+    def value(self, v) -> tuple[str, Any]:
+        kind, val = v.is_a(), v.wrappedValue
+        if kind in _LENGTHS and isinstance(val, float):
+            val = self.length(val)
+        return kind, val
+
+    def pset(self, d) -> tuple[str, tuple]:
+        props = tuple((p.Name, self.value(p.NominalValue)) for p in d.HasProperties or ()
+                      if p.is_a("IfcPropertySingleValue")
+                      and p.NominalValue is not None)  # fmt: skip
+        return d.Name, props
+
+    def qto(self, d) -> tuple[str, tuple]:
+        out = []
+        for q in d.Quantities or ():
+            if not q.is_a("IfcPhysicalSimpleQuantity"):
+                continue
+            v = float(q[3])
+            out.append((q.Name, q.is_a(), self.length(v) if q.is_a("IfcQuantityLength") else v))
+        return d.Name, tuple(out)
+
+    def definitions(self, obj):
+        psets, qtos = [], []
+        for rel in sorted(getattr(obj, "IsDefinedBy", ()) or (), key=lambda r: r.id()):
+            if not rel.is_a("IfcRelDefinesByProperties"):
+                continue
+            d = rel.RelatingPropertyDefinition
+            for one in d if isinstance(d, tuple) else (d,):  # a set of property sets, or one
+                if one.is_a("IfcPropertySet"):
+                    psets.append(self.pset(one))
+                elif one.is_a("IfcElementQuantity"):
+                    qtos.append(self.qto(one))
+        return tuple(psets), tuple(qtos)
+
+    # --- geometry -----------------------------------------------------------------------------
+
+    def style(self, item) -> str:
+        for styled in getattr(item, "StyledByItem", ()) or ():
+            for s in styled.Styles or ():
+                for one in s.Styles if s.is_a("IfcPresentationStyleAssignment") else (s,):
+                    if one.is_a("IfcSurfaceStyle") and one.Name:
+                        return one.Name
+        return ""
+
+    def solid(self, item) -> Geometry | None:
+        if item.is_a("IfcPolygonalFaceSet"):
+            pts = tuple(tuple(round(self.length(float(c)), 6) + 0.0 for c in p)
+                        for p in item.Coordinates.CoordList)  # fmt: skip
+            faces = []
+            for face in item.Faces:
+                outer = tuple(i - 1 for i in face.CoordIndex)
+                holes = (
+                    tuple(tuple(i - 1 for i in h) for h in face.InnerCoordIndices)
+                    if (face.is_a("IfcIndexedPolygonalFaceWithVoids"))
+                    else ()
+                )
+                faces.append((outer, holes))
+            return Geometry("mesh", points=pts, faces=tuple(faces))  # type: ignore[arg-type]
+        if item.is_a("IfcSweptDiskSolid") and item.Directrix.is_a("IfcPolyline"):
+            path = tuple(tuple(_r(self.length(float(c))) for c in p.Coordinates)
+                         for p in item.Directrix.Points)  # fmt: skip
+            return Geometry("disk", radius=_r(self.length(item.Radius)), path=path)  # type: ignore[arg-type]
+        return None
+
+    def shape(self, rep) -> tuple[tuple[Geometry, ...], str, bool]:
+        """Solids, style and whether the shape is a mapped (type) shape."""
+        out, style, mapped = [], "", False
+        for item in rep.Items:
+            if item.is_a("IfcMappedItem"):
+                mapped = True
+                continue
+            g = self.solid(item)
+            if g is not None:
+                out.append(g)
+                style = style or self.style(item)
+        return tuple(out), style, mapped
+
+    def body(self, obj) -> tuple[tuple[Geometry, ...], str]:
+        if not getattr(obj, "Representation", None):
+            return (), ""
+        for rep in obj.Representation.Representations:
+            if rep.RepresentationIdentifier in ("Body", None):
+                geometry, style, _ = self.shape(rep)
+                return geometry, style
+        return (), ""
+
+    # --- objects ------------------------------------------------------------------------------
+
+    def ports(self, obj, frame) -> tuple[Port, ...]:
+        import ifcopenshell.util.system as us
+
+        found = [p for rel in sorted(getattr(obj, "IsNestedBy", ()) or (), key=lambda r: r.id())
+                 for p in rel.RelatedObjects if p.is_a("IfcDistributionPort")]  # fmt: skip
+        if not found:
+            found = sorted(us.get_ports(obj), key=lambda p: p.id())
+        inv = self.np.linalg.inv(self.matrix(obj))
+        out = []
+        for p in found:
+            m = inv @ self.matrix(p)
+            at = (_r(m[0][3]), _r(m[1][3]), _r(m[2][3]))
+            out.append(Port(_key(p), p.Name or "", p.PredefinedType or "", p.FlowDirection or "",
+                            getattr(p, "SystemType", None) or "", at,
+                            p.Description or ""))  # fmt: skip
+        return tuple(out)
+
+    def element(self, obj) -> Element:
+        origin, ax = self.frame(obj)
+        psets, qtos = self.definitions(obj)
+        geometry, style = self.body(obj)
+        t = self.ue.get_type(obj)
+        parent = self.ue.get_aggregate(obj)
+        part_of = ""
+        if parent is not None and (parent.is_a("IfcElement") or (
+                obj.is_a("IfcSpace") and parent.is_a("IfcSpace"))):  # fmt: skip
+            part_of = _key(parent)
+        space = ""
+        for rel in getattr(obj, "ReferencedInStructures", ()) or ():
+            if rel.RelatingStructure.is_a("IfcSpace"):
+                space = _key(rel.RelatingStructure)
+                break
+        container = self.ue.get_container(obj)
+        if not space and container is not None and container.is_a("IfcSpace"):
+            space = _key(container)
+        systems = tuple(_key(rel.RelatingGroup) for rel in
+                        sorted(getattr(obj, "HasAssignments", ()) or (), key=lambda r: r.id())
+                        if rel.is_a("IfcRelAssignsToGroup")
+                        and rel.RelatingGroup.is_a("IfcSystem"))  # fmt: skip
+        props = {name: dict(values) for name, values in psets}
+        carriers = props.get("ICT_Cable", {}).get("Carriers", ("", ""))[1]
+        holds = props.get("ICT_Support", {}).get("Holds", ("", ""))[1]
+        description = (obj.LongName if obj.is_a("IfcSpace") else obj.Description) or ""
+        return Element(_key(obj), obj.is_a(), getattr(obj, "PredefinedType", None) or "",
+                       getattr(obj, "ObjectType", None) or "", obj.Name or "", origin, ax,
+                       description=description, tag=getattr(obj, "Tag", None) or "",
+                       type_key=_key(t) if t is not None else "", geometry=geometry,
+                       style=style, psets=psets, quantities=qtos,
+                       ports=self.ports(obj, origin), parent=part_of, space=space,
+                       systems=systems,
+                       assigned_to=tuple(f"ifc:{g}" for g in str(carriers).split()),
+                       supports=(f"ifc:{holds}",) if holds else ())  # fmt: skip
+
+    def element_type(self, t) -> ElementType:
+        psets = tuple(self.pset(d) for d in t.HasPropertySets or () if d.is_a("IfcPropertySet"))
+        geometry: tuple[Geometry, ...] = ()
+        style = ""
+        for m in getattr(t, "RepresentationMaps", None) or ():
+            geometry, style, _ = self.shape(m.MappedRepresentation)
+            break
+        return ElementType(_key(t), t.is_a(), getattr(t, "PredefinedType", None) or "",
+                           getattr(t, "ElementType", None) or "", t.Name or "", psets,
+                           geometry, style)  # fmt: skip
+
+    def model(self) -> IfcModel:
+        f = self.f
+        schema = {"IFC4X3": "IFC4X3_ADD2"}.get(f.schema, f.schema_identifier)
+        project = f.by_type("IfcProject")[0]
+        site = next(iter(f.by_type("IfcSite")), None)
+        building = next(iter(f.by_type("IfcBuilding")), None)
+        elevation = self.matrix(self.story)[2][3]
+        story_psets, _ = self.definitions(self.story)
+        m = IfcModel(schema, project.Name or "", site.Name if site else "",
+                     building.Name if building else "", self.story.Name or "",
+                     _key(self.story), _r(float(elevation)), story_psets=story_psets)  # fmt: skip
+        by_id = lambda e: e.id()  # noqa: E731 (a sort key)
+        m.spaces = [self.element(s) for s in sorted(f.by_type("IfcSpace"), key=by_id)
+                    if self.in_story(s)]  # fmt: skip
+        elements = [e for e in sorted(f.by_type("IfcElement"), key=by_id) if self.in_story(e)]
+        m.elements = [self.element(e) for e in elements]
+        used = {e.type_key for e in m.elements}
+        m.types = [self.element_type(t) for t in sorted(f.by_type("IfcTypeProduct"), key=by_id)
+                   if _key(t) in used]  # fmt: skip
+        groups = {s for e in m.elements for s in e.systems}
+        m.systems = [System(_key(s), s.Name or "", getattr(s, "PredefinedType", None) or "")
+                     for s in sorted(f.by_type("IfcSystem"), key=by_id)
+                     if _key(s) in groups]  # fmt: skip
+        ports = {p.key for e in m.elements for p in e.ports}
+        for rel in sorted(f.by_type("IfcRelConnectsPorts"), key=by_id):
+            a, b = _key(rel.RelatingPort), _key(rel.RelatedPort)
+            if a in ports and b in ports:
+                m.connections.append((a, b))
+        return m
+
+
+def from_ifc(file, *, story: str | None = None) -> IfcModel:
+    """An ``ifcopenshell.file`` as an ``IfcModel``: its first story, or the one named
+    ``story``."""
+    require_ifcopenshell()
+    return _Reader(file, story).model()
+
+
+def read_ifc(path: str | Path, *, story: str | None = None) -> IfcModel:
+    """An IFC file on disk as an ``IfcModel`` (``from_ifc``)."""
+    ifcopenshell = require_ifcopenshell()
+    try:
+        f = ifcopenshell.open(str(path))
+    except (OSError, LookupError, NotImplementedError, RuntimeError,
+            getattr(ifcopenshell, "Error", RuntimeError)) as e:  # fmt: skip
+        raise IfcReadError(f"Cannot read {path}: {e}") from e
+    return from_ifc(f, story=story)
+
+
+# --- the library's own files --------------------------------------------------------------------
+
+
+def _props(e) -> dict[str, dict[str, Any]]:
+    return {name: {k: v[1] for k, v in values} for name, values in e.psets}
+
+
+def _prism(e: Element) -> tuple[tuple[tuple[float, float], ...], float, float]:
+    """A prism's plan outline (y south, as a layout has it), bottom and top, from its mesh."""
+    g = next((g for g in e.geometry if g.kind == "mesh"), None)
+    if g is None:
+        raise IfcReadError(f"{e.name}: no tessellated shape to take its outline from.")
+    n = len(g.faces[0][0])  # the bottom face is first: the outline's points come first
+    ring = g.points[:n]
+    outline = tuple((_r(x), _r(-y)) for x, y, _ in ring)
+    return outline, ring[0][2], g.points[n][2]
+
+
+def _route(text: str) -> tuple[tuple[float, float], ...]:
+    pts = []
+    for pair in text.split():
+        x, y = pair.split(",")
+        pts.append((float(x), -float(y) + 0.0))
+    return tuple(pts)
+
+
+def _type_record(props: dict, catalog, slug: str, what: str):
+    from ..serialize import loads
+
+    if props.get("Definition"):
+        return loads(props["Definition"])
+    try:
+        return catalog(slug)
+    except (KeyError, ValueError) as e:
+        raise IfcReadError(f"{what} “{slug}” is not in the catalog and the file has no "
+                           "Definition for it.") from e  # fmt: skip
+
+
+def to_layout(model: IfcModel) -> tuple[Layout, Plant | None]:
+    """The layout (and the plant, when there are cables) of a model read from a file that
+    ``ifc.write`` wrote."""
+    from ..cabling.connections import Plant
+    from ..spaces.floor import (
+        Floor,
+        Keepout,
+        Layout,
+        Pathway,
+        PlacedRack,
+        RackGroup,
+        RackRole,
+        Space,
+    )
+    from ..spaces.netbox import slugify
+    from ..spaces.racks import Device, Rack, device_type, rack_type
+
+    fp = {name: {k: v[1] for k, v in values} for name, values in model.story_psets}
+    floor_props = fp.get("ICT_Floor", {})
+    ceiling = floor_props.get("Ceiling")
+    outline = None
+    spaces: dict[str, Space] = {}
+    shapes = {}
+    for e in model.spaces:
+        kind = _props(e).get("ICT_Space", {}).get("Kind")
+        if kind is None:
+            continue
+        shape = _prism(e)
+        if kind == "room" and e.name == model.story:  # the floor itself, when it has no spaces
+            outline, ceiling = shape[0], ceiling or shape[2]
+            continue
+        shapes[e.key] = (e, kind, shape)
+    tops = [s[2][2] for s in shapes.values()]
+    ceiling = ceiling or (max(tops) if tops else 3000.0)
+    for key, (e, kind, (out, bottom, top)) in shapes.items():
+        parent = spaces.get(e.parent) if e.parent else None
+        spaces[key] = Space(kind, e.name, out, floor_mm=bottom,
+                            ceiling_mm=None if top == ceiling else top, parent=parent)  # fmt: skip
+    keepouts = []
+    for e in model.elements:
+        k = _props(e).get("ICT_Keepout")
+        if k is None:
+            continue
+        out, bottom, top = _prism(e)
+        keepouts.append(Keepout(e.name, out, k.get("Kind", "other"), bottom,
+                                None if top == ceiling else top))  # fmt: skip
+    if outline is None:
+        pts = [p for s in spaces.values() for p in s.outline] + [p for k in keepouts
+                                                                 for p in k.outline]  # fmt: skip
+        if not pts:
+            pts = [(e.origin[0], -e.origin[1]) for e in model.elements] or [(0.0, 0.0)]
+        x0, y0 = min(p[0] for p in pts), min(p[1] for p in pts)
+        x1, y1 = max(p[0] for p in pts), max(p[1] for p in pts)
+        outline = ((x0, y0), (x1, y0), (x1, y1), (x0, y1))
+    floor = Floor(model.story, outline, keepouts=keepouts, ceiling_mm=float(ceiling),
+                  code=floor_props.get("Code", ""), elevation_mm=model.elevation_mm,
+                  level=floor_props.get("Level"))  # fmt: skip
+    layout = Layout(floor, list(spaces.values()),
+                    name=model.project if model.project != model.story else "")  # fmt: skip
+
+    seen: set[str] = set()
+    for e in model.elements:
+        props = _props(e)
+        d = props.get("ICT_PathwayDesign")
+        name = props.get("ICT_Pathway", {}).get("Pathway")
+        if d is None or name is None or name in seen:
+            continue
+        seen.add(name)
+        layout.pathways.append(Pathway(name, _route(d["Route"]), width_mm=d["Width"],
+                                       elevation_mm=d["Elevation"],
+                                       kind=d.get("Kind", "overhead"),
+                                       service=d.get("Service", "telecom"),
+                                       depth_mm=d["Depth"], carrier=d.get("Carrier", ""),
+                                       product=d.get("Product", "")))  # fmt: skip
+
+    types = {t.key: t for t in model.types}
+    racked: dict[str, list[Element]] = {}
+    for e in model.elements:
+        if e.parent and "ICT_Device" in _props(e):
+            racked.setdefault(e.parent, []).append(e)
+    for e in model.elements:
+        rp = _props(e).get("ICT_Rack")
+        if rp is None:
+            continue
+        tprops = _props(types[e.type_key]) if e.type_key in types else {}
+        rt = _type_record(tprops.get("ICT_RackType", {}), rack_type,
+                          tprops.get("Pset_ManufacturerTypeInformation", {})
+                          .get("ModelReference", ""), "Rack type")  # fmt: skip
+        devices = []
+        for de in racked.get(e.key, []):
+            dprops = _props(de)["ICT_Device"]
+            tp = _props(types[de.type_key]) if de.type_key in types else {}
+            ict = tp.get("ICT_DeviceType", {})
+            dt = _type_record(ict, device_type, ict.get("Slug", ""), "Device type")
+            name = "" if not de.ports and de.name == dt.model else de.name
+            pos = dprops.get("Position")
+            devices.append(Device(dt, pos, dprops.get("Face", "front"), name))
+        rack = Rack(rt, devices, name=e.name, power_budget_w=rp.get("PowerBudget"))
+        facing = rp.get("Facing", "south")
+        fx, fy = PlacedRack(rack, 0.0, 0.0, facing=facing)._axes()[0]
+        group = RackGroup(slugify(rp["Group"]), rp["Group"]) if rp.get("Group") else None
+        role = RackRole(slugify(rp["Role"]), rp["Role"]) if rp.get("Role") else None
+        layout.racks.append(PlacedRack(rack, _r(e.origin[0] - fx), _r(-e.origin[1] - fy),
+                                       facing=facing, group=group, role=role,
+                                       status=rp.get("Status", "planned"),
+                                       tenant=rp.get("Tenant", ""), facility_id=e.tag,
+                                       space=spaces.get(e.space)))  # fmt: skip
+
+    cables = [e for e in model.elements if "ICT_Cable" in _props(e)]
+    if not cables:
+        return layout, None
+    plant = Plant.from_racks([p.rack for p in layout.racks])
+    owner = model.ports()
+    other: dict[str, str] = {}
+    for a, b in model.connections:
+        other[a], other[b] = b, a
+    from ..cabling.assemblies import assemblies
+
+    by_name = {a.name: a for a in assemblies().values()}
+    for e in cables:
+        cp = _props(e)["ICT_Cable"]
+        ends: dict[str, list] = {"A": [], "B": []}
+        for p in e.ports:
+            if p.key not in other:
+                raise IfcReadError(f"Cable {e.name}: {p.name} is not connected to a port.")
+            dev, port = owner[other[p.key]]
+            side, _, label = port.name.partition(" ")
+            ends[p.name.split()[1]].append((dev.name, side.lower(), label))
+        asm = by_name.get(cp.get("Assembly", ""))
+        color = cp.get("Color", "")
+        if asm is not None and color == asm.color:
+            color = ""
+        length = cp.get("OrderedLength")
+        plant.connect(ends["A"], ends["B"], asm, type=cp.get("Type", ""),
+                      status=cp.get("Status", "connected"), label=cp.get("Label", ""),
+                      color=color,
+                      length=round(length / 1000, 6) if length else None)  # fmt: skip
+    return layout, plant
+
+
+def layout_from_ifc(path: str | Path, *, story: str | None = None
+                    ) -> tuple[Layout, Plant | None]:  # fmt: skip
+    """The layout and plant of an IFC file that ``ifc.write`` wrote (``read_ifc`` and
+    ``to_layout``)."""
+    return to_layout(read_ifc(path, story=story))

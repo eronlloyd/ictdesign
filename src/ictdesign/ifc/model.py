@@ -53,7 +53,7 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..spaces.floor import Layout, PlacedRack
 
 __all__ = ["Geometry", "Port", "Element", "ElementType", "System", "IfcModel", "IfcModelError",
-           "ifc_model", "STYLES"]  # fmt: skip
+           "ifc_model", "route_text", "STYLES"]  # fmt: skip
 
 Point3 = tuple[float, float, float]
 Value = tuple[str, Any]  # an IFC measure or value type and the value, such as ("IfcLabel", "A")
@@ -96,7 +96,9 @@ class Geometry:
     * ``profile_x``: a closed ``outline`` in the (y, z) plane, swept along x for ``dx``;
     * ``tube_x``: a hollow circle of ``radius`` and ``wall`` along x for ``dx``, its axis at
       height ``z0``;
-    * ``disk``: a circle of ``radius`` swept along the 3D ``path``.
+    * ``disk``: a circle of ``radius`` swept along the 3D ``path``;
+    * ``mesh``: ``points`` and ``faces``, each face an outer loop of point indexes and its
+      holes, as ``ifc.read`` reads a tessellated solid back.
     """
 
     kind: str
@@ -108,6 +110,8 @@ class Geometry:
     radius: float = 0.0
     wall: float = 0.0
     path: tuple[Point3, ...] = ()
+    points: tuple[Point3, ...] = ()
+    faces: tuple[tuple[tuple[int, ...], tuple[tuple[int, ...], ...]], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -210,6 +214,7 @@ class IfcModel:
     elements: list[Element] = field(default_factory=list)
     systems: list[System] = field(default_factory=list)
     connections: list[tuple[str, str]] = field(default_factory=list)  # port keys
+    story_psets: tuple[tuple[str, tuple[tuple[str, Value], ...]], ...] = ()
 
     def element(self, key: str) -> Element:
         for e in self.spaces + self.elements:
@@ -353,6 +358,7 @@ def _pathway_elements(layout: Layout, schema: str) -> tuple[list[ElementType], l
         return Port(k, f"End {n}", "CABLECARRIER", "SOURCEANDSINK", system, at)
 
     style = {"telecom": "telecom-carrier", "power": "power-carrier"}
+    design = {w.name: _design(w) for w in layout.pathways}
     for c in parts:
         system = "system:electrical" if c.service == "power" else "system:communication"
         look = "conduit" if c.carrier == "conduit" else style.get(c.service, "telecom-carrier")
@@ -369,7 +375,7 @@ def _pathway_elements(layout: Layout, schema: str) -> tuple[list[ElementType], l
                      ("Width", ("IfcPositiveLengthMeasure", c.product.width_mm)),
                      ("Depth", ("IfcPositiveLengthMeasure", c.product.depth_mm)),
                      ("Elevation", ("IfcLengthMeasure", _r(z)))]  # fmt: skip
-            psets = [_pset("ICT_Pathway", *fixed)]
+            psets = [_pset("ICT_Pathway", *fixed), design[c.pathway]]
             psets += _standard_carrier_psets(c, schema)
             run = c.key.removeprefix(f"pathway:{c.pathway}:").replace(":", ".")
             out.append(Element(c.key, "IfcCableCarrierSegment", p, o, f"{c.pathway}, run {run}",
@@ -422,7 +428,8 @@ def _pathway_elements(layout: Layout, schema: str) -> tuple[list[ElementType], l
                                geometry=shape, style="support",
                                psets=(_pset("ICT_Pathway", ("Carrier", _label("jhook")),
                                             ("Pathway", _label(c.pathway)),
-                                            ("Service", _label(c.service))),),
+                                            ("Service", _label(c.service))),
+                                      design[c.pathway]),
                                systems=(system,)))  # fmt: skip
     connections = []
     for ks in ends.values():
@@ -432,6 +439,40 @@ def _pathway_elements(layout: Layout, schema: str) -> tuple[list[ElementType], l
                 (ks[i], ks[i + 1]) for i in range(2, len(ks) - 1, 2)
             ]
     return list(types.values()), out, connections
+
+
+def _num(v: float) -> str:
+    return f"{_r(v):.3f}".rstrip("0").rstrip(".")
+
+
+def route_text(points) -> str:
+    """Plan points (y south, as a layout has them) as ``ICT_PathwayDesign.Route`` text: each
+    point's x and y in the story's frame (y north), in mm.
+
+    >>> route_text(((800, 2035), (5200, 2035.5)))
+    '800,-2035 5200,-2035.5'
+    """
+    return " ".join(f"{_num(x)},{_num(-y + 0.0)}" for x, y in points)
+
+
+def _design(w) -> tuple[str, tuple]:
+    """The pathway as the layout defines it, so ``ifc.read`` can rebuild it."""
+    return _pset("ICT_PathwayDesign", ("Route", ("IfcText", route_text(w.points))),
+                 ("Width", ("IfcPositiveLengthMeasure", float(w.width_mm))),
+                 ("Depth", ("IfcPositiveLengthMeasure", float(w.depth_mm))),
+                 ("Elevation", ("IfcLengthMeasure", float(w.elevation_mm))),
+                 ("Kind", _label(w.kind)), ("Service", _label(w.service)),
+                 ("Carrier", _label(w.carrier)), ("Product", _label(w.product)))  # fmt: skip
+
+
+def _definition(obj, catalog: dict) -> Value | None:
+    """A rack or device type's whole record (``ictdesign.serialize``), when the library's
+    catalog does not hold it under its slug, so a reader can rebuild it."""
+    if obj.slug and catalog.get(obj.slug) == obj:
+        return None
+    from ..serialize import dumps
+
+    return ("IfcText", dumps(obj, indent=None))
 
 
 def _local(ax: tuple[float, float], v: tuple[float, float]) -> tuple[float, float]:
@@ -565,6 +606,7 @@ def _rack_elements(layout: Layout, schema: str) -> tuple[list[ElementType], list
                                                          dict[str, tuple]]:  # fmt: skip
     from ..spaces.keys import device_key, rack_key
     from ..spaces.rack_views import frame
+    from ..spaces.racks import device_types, rack_types
 
     types: dict[str, ElementType] = {}
     out: list[Element] = []
@@ -595,7 +637,8 @@ def _rack_elements(layout: Layout, schema: str) -> tuple[list[ElementType], list
                                              ("FormFactor", _label(rt.form_factor)),
                                              ("RailWidth", ("IfcLabel", f"{rt.width} in")),
                                              ("MaxWeight", ("IfcMassMeasure", rt.max_weight_kg)),
-                                             ("Source", ("IfcText", rt.source)))),
+                                             ("Source", ("IfcText", rt.source)),
+                                             ("Definition", _definition(rt, rack_types())))),
                                       shell, "cabinet" if f.doors else "rack")  # fmt: skip
         fp, fo = resolve(schema, "IfcFurniture", "TECHNICALCABINET", "")
         # the rack's local frame: origin at its front-left corner, x to its right, y to its rear
@@ -638,7 +681,10 @@ def _rack_elements(layout: Layout, schema: str) -> tuple[list[ElementType], list
                                                 ("Weight", ("IfcMassMeasure", dt.weight_kg)),
                                                 ("MaximumDraw", ("IfcPowerMeasure",
                                                                  dt.maximum_draw)),
-                                                ("Source", ("IfcText", dt.source)))))  # fmt: skip
+                                                ("Source", ("IfcText", dt.source)),
+                                                ("Slug", ("IfcIdentifier", dt.slug)),
+                                                ("Definition",
+                                                 _definition(dt, device_types())))))  # fmt: skip
             x0, y0, z0, w, dd, h = box
             role = dt.role.slug if dt.role else "device"
             look = role if role in STYLES else "device"
@@ -917,6 +963,10 @@ def ifc_model(
     fl = layout.floor
     m = IfcModel(schema, project or layout.name or fl.name, site or "Site",
                  building or "Building", fl.name, f"story:{fl.name}", fl.elevation_mm)  # fmt: skip
+    m.story_psets = (_pset("ICT_Floor", ("Code", _label(fl.code)),
+                           ("Ceiling", ("IfcPositiveLengthMeasure", fl.ceiling_mm)),
+                           ("Level", ("IfcInteger", fl.level)
+                                     if fl.level is not None else None)),)  # fmt: skip
     m.spaces = _space_elements(layout, schema)
     ptypes, pelems, pconns = _pathway_elements(layout, schema)
     m.connections += pconns

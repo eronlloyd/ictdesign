@@ -311,6 +311,7 @@ class _Writer:
         story_pl = self.local(bldg_pl, (0.0, 0.0, float(m.elevation_mm)))
         story = self.e("IfcBuildingStorey", self.gid(m.story_key), None, m.story, None, None,
                         story_pl, None, None, "ELEMENT", float(m.elevation_mm))  # fmt: skip
+        self.psets(m.story_key, story, m.story_psets)
         self.e("IfcRelAggregates", self.gid("rel:aggregates:project"), None, None, None, project,
                [site])  # fmt: skip
         self.e("IfcRelAggregates", self.gid("rel:aggregates:site"), None, None, None, site,
@@ -438,6 +439,8 @@ def _mesh(g: Geometry):
     if g.kind == "profile_x":
         holes = [[(q[1], q[2]) for q in g.path]] if g.path else []
         return _extrude(list(g.outline), holes, lambda p, t: (t * g.dx, p[0], p[1]))
+    if g.kind == "mesh":
+        return list(g.points), [(list(o), [list(h) for h in hs]) for o, hs in g.faces]
     if g.kind == "tube_x":
         outer = _circle(g.radius, 0.0, g.z0)
         inner = _circle(g.radius - g.wall, 0.0, g.z0)

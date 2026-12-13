@@ -219,6 +219,7 @@ nav = [
       { "ifc.guid" = "reference/ifc/guid.md" },
       { "ifc.mapping" = "reference/ifc/mapping.md" },
       { "ifc.model" = "reference/ifc/model.md" },
+      { "ifc.read" = "reference/ifc/read.md" },
       { "ifc.write" = "reference/ifc/write.md" },
     ] },
     { "cli" = "reference/cli.md" },
