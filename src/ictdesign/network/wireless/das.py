@@ -43,6 +43,7 @@ poor PIM where the power is high, antennas outside their band, and a spread over
 ['spread']
 """
 
+import math
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass, replace
@@ -53,7 +54,7 @@ from .antennas import AntennaError, AntennaType, antenna
 from .passives import Attenuator, PassiveError, coax, coupler, couplers, splitter
 from .passives import check as check_part
 from .problems import Problem
-from .rf import Stage, cascade, per_channel_dbm
+from .rf import Stage, cascade, noise_floor_dbm, per_channel_dbm
 
 __all__ = [
     # elements
@@ -502,21 +503,30 @@ def downlink(tree: Tree, *, mhz: float) -> Downlink:
 @dataclass(frozen=True, slots=True)
 class UplinkLevel:
     """One antenna's uplink: the gain of the path from its port to the source (negative for a
-    loss), the noise figure of everything from its port on, the source included, and the
-    input IP3 of the two-ports on the way (None where none gives one)."""
+    loss), the noise figure of everything from its port on, the source included (with the
+    noise every other branch funnels into the BDA), and the input IP3 of the two-ports on the
+    way (None where none gives one)."""
 
     name: str
     path_gain_db: float
     noise_figure_db: float
     iip3_dbm: float | None = None
 
+    def noise_floor_dbm(self, bandwidth_hz: float) -> float:
+        """The uplink noise floor referred to this antenna's port: kTB raised by its noise
+        figure, the level a talk-back signal there is graded against."""
+        return noise_floor_dbm(bandwidth_hz=bandwidth_hz, noise_figure_db=self.noise_figure_db)
+
 
 @dataclass(frozen=True, slots=True)
 class Uplink:
-    """The uplink of a tree at ``mhz``: every antenna's path gain and noise figure."""
+    """The uplink of a tree at ``mhz``: every antenna's path gain and noise figure, and how far
+    the noise the tree delivers to the BDA's input rises above kTB (``funneling_db``: 0 for a
+    passive tree, which delivers kTB whatever its loss)."""
 
     mhz: float
     antennas: tuple[UplinkLevel, ...]
+    funneling_db: float = 0.0
 
     def antenna(self, name: str) -> UplinkLevel:
         for a in self.antennas:
@@ -525,10 +535,33 @@ class Uplink:
         raise DASError(f"No antenna {name!r} in the tree.")
 
 
+def _excess_noise(e: Element, mhz: float) -> float:
+    """The noise ``e`` delivers at its source-side port above kT, in units of kT. A passive
+    part at ambient passes kT on whatever its loss, so only amplified noise is excess, and
+    branches that meet at a splitter or coupler add (noise funneling)."""
+    if isinstance(e, Ant):
+        return 0.0
+    kids = _children(e)
+    if isinstance(e, Split | Tap):
+        return sum(
+            _excess_noise(k, mhz) * 10 ** (_step_gain_db(e, mhz, i) / 10)
+            for i, k in enumerate(kids)
+        )
+    below = _excess_noise(kids[0], mhz)
+    g = 10 ** (_step_gain_db(e, mhz) / 10)
+    if isinstance(e, Amp):
+        return (below + 10 ** (e.noise_figure_db / 10)) * g - 1
+    return below * g
+
+
 def uplink(tree: Tree, *, mhz: float, bda_noise_figure_db: float) -> Uplink:
-    """The uplink at ``mhz``: each antenna's path back to the source, as a cascade of its
-    losses and two-ports ahead of the source's (the BDA's) ``bda_noise_figure_db``. Passive
-    loss ahead of a receiver adds to its noise figure decibel for decibel."""
+    """The uplink at ``mhz``: each antenna's path back to the source, its losses and two-ports
+    ahead of the source's (the BDA's) ``bda_noise_figure_db``. Passive loss ahead of a receiver
+    adds to its noise figure decibel for decibel. Where amplified branches meet, their noise
+    adds at the BDA (N equal branches raise it about 10·log N), so each antenna's noise figure
+    counts the noise of the whole tree, not only its own path."""
+    excess = _excess_noise(tree.root, mhz)
+    total = excess + 10 ** (bda_noise_figure_db / 10)  # at the BDA's output, in kT·G units
     out = []
     for ant, trail in _paths_from(tree.root, []):
         stages = []
@@ -540,8 +573,9 @@ def uplink(tree: Tree, *, mhz: float, bda_noise_figure_db: float) -> Uplink:
                 stages.append(Stage.loss(ref, -g))
         stages.append(Stage(tree.source.name, 0.0, bda_noise_figure_db))
         c = cascade(stages)
-        out.append(UplinkLevel(ant.name, c.gain_db, c.noise_figure_db, c.iip3_dbm))
-    return Uplink(mhz, tuple(out))
+        nf_db = _round(10 * math.log10(total) - c.gain_db)
+        out.append(UplinkLevel(ant.name, c.gain_db, nf_db, c.iip3_dbm))
+    return Uplink(mhz, tuple(out), _round(10 * math.log10(1 + excess)))
 
 
 # --- balance ----------------------------------------------------------------------------------

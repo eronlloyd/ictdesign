@@ -245,3 +245,24 @@ def test_pad_is_checked_for_power():
     found = check(t, downlink_mhz=860)
     assert any(p.kind == "power" for p in found)
     assert isinstance(t.root, Pad)
+
+
+def test_amplified_branches_funnel_noise_into_the_bda():
+    one = parse("HE 0dBm/1 > split:2(amp:30:5 > ant:dipole:A | ant:dipole:B)")
+    two = parse("HE 0dBm/1 > split:2(amp:30:5 > ant:dipole:A | amp:30:5 > ant:dipole:B)")
+    u1 = uplink(one, mhz=800, bda_noise_figure_db=5)
+    u2 = uplink(two, mhz=800, bda_noise_figure_db=5)
+    # with one amplified branch, A is near the amplifier's own NF plus a little
+    assert 5 < u1.antenna("A").noise_figure_db < 6
+    # the second branch's amplified noise adds: about 3 dB more
+    rise = u2.antenna("A").noise_figure_db - u1.antenna("A").noise_figure_db
+    assert rise == pytest.approx(3.0, abs=0.1)
+    assert u2.funneling_db == pytest.approx(u1.funneling_db + 3.0, abs=0.1)
+    # B, unamplified in the first tree, is buried under A's branch noise
+    assert u1.antenna("B").noise_figure_db > 30
+    assert uplink(parse(TEXT), mhz=815, bda_noise_figure_db=5).funneling_db == 0
+
+
+def test_uplink_noise_floor_at_the_antenna_port():
+    a = uplink(parse(TEXT), mhz=815, bda_noise_figure_db=5).antenna("A1")
+    assert a.noise_floor_dbm(12_500) == pytest.approx(-132.99 + a.noise_figure_db, abs=0.02)
