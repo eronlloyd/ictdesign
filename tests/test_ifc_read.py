@@ -210,6 +210,7 @@ def test_a_file_from_another_tool_reads_in_millimeters():
         "Tray 1",
     )
     assert tray.origin == (1500.0, 2000.0, 2400.0)
+    assert all(type(v) is float for v in tray.origin + tray.x_axis)  # not numpy's
     assert tray.psets == (("Other_Tray", (("Width", ("IfcPositiveLengthMeasure", 300.0)),)),)
     assert tray.geometry == ()  # extrusions are not read yet
     layout, plant = read.to_layout(m)

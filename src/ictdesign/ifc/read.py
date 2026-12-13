@@ -60,7 +60,7 @@ def _key(obj) -> str:
 
 
 def _r(v: float) -> float:
-    return round(v, 3) + 0.0
+    return round(float(v), 3) + 0.0  # a plain float, also from a numpy matrix
 
 
 # --- any file -----------------------------------------------------------------------------------

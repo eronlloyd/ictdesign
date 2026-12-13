@@ -203,3 +203,15 @@ def test_ifc4x3_stays_in_the_reference_view():
             continue
         for part in rel.RelatedObjects:
             assert part.ObjectPlacement.PlacementRelTo == parent.ObjectPlacement, part.Name
+
+
+def test_the_model_view_draws_the_room():
+    from ictdesign.draw import Polygon, Polyline, to_svg
+    from ictdesign.ifc import view
+
+    assert doctest.testmod(view).failed == 0
+    d = view.model_view(ifc_model(*room()))
+    fills = {s.fill for s in d.items if isinstance(s, Polygon) and s.fill}
+    assert len(fills) > 10  # faces shaded by the way they face
+    cables = [s for s in d.items if isinstance(s, Polyline)]
+    assert cables and to_svg(d) == to_svg(view.model_view(ifc_model(*room())))
