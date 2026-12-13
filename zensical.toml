@@ -67,6 +67,7 @@ nav = [
     { "Command line (ictutils)" = "reference/commands.md" },
     { "Pathways" = [
       "reference/pathways/index.md",
+      { "pathways.components" = "reference/pathways/components.md" },
       { "pathways.conduit" = "reference/pathways/conduit.md" },
       { "pathways.ductbank" = "reference/pathways/ductbank.md" },
       { "pathways.microtrench" = "reference/pathways/microtrench.md" },
@@ -256,6 +257,7 @@ nav = [
       { "nema_ve1.toml" = "reference/data/nema_ve1.md" },
       { "network.toml" = "reference/data/network.md" },
       { "optics.toml" = "reference/data/optics.md" },
+      { "pathway_components.toml" = "reference/data/pathway_components.md" },
       { "planning.toml" = "reference/data/planning.md" },
       { "plugs.toml" = "reference/data/plugs.md" },
       { "poe.toml" = "reference/data/poe.md" },

@@ -472,7 +472,9 @@ class Pathway:
     turns), ``width_mm`` wide, its underside ``elevation_mm`` above the finished floor (negative
     under a raised floor). ``kind`` is ``overhead`` or ``underfloor``; ``service`` is
     ``telecom`` or ``power`` (a busway, a power tray), kept apart by the layout's
-    ``power_separation_mm``. ``depth_mm`` is its height, for sections."""
+    ``power_separation_mm``. ``depth_mm`` is its height, for sections. ``carrier`` (ladder,
+    basket, runway, conduit, J-hooks and others) or a catalog ``product`` say what is installed
+    (``pathways.components``)."""
 
     name: str
     points: tuple[Point, ...]
@@ -481,6 +483,8 @@ class Pathway:
     kind: str = "overhead"
     service: str = "telecom"
     depth_mm: float = 100.0
+    carrier: str = ""  # pathways.components.CARRIERS; "" for ladder
+    product: str = ""  # a pathways.components product, such as generic:ladder-12x4
 
     def boxes(self) -> list[Box]:
         h = self.width_mm / 2
