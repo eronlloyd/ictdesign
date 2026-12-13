@@ -13,6 +13,15 @@ before the milestone that announces it, and these lines move into that version's
 is released. 0.5.2's own notes are below.
 
 ### Added
+- Wireless and DAS, step 4 (#373): `network.wireless.das`. A passive DAS tree (a source, then
+  coax, fixed losses, pads, splitters, couplers and in-line two-ports out to named antennas)
+  built from elements or read from a one-line text form that reads like a riser diagram, and
+  written back to it. `downlink()` gives each antenna's composite, per-channel and EIRP levels
+  and the input level at every node; `uplink()` cascades each antenna's path ahead of the BDA's
+  noise figure (Friis); `balance()` picks coupler values for the least EIRP spread; `check()`
+  reports parts outside their band or over their power rating, PIM, amplifier overdrive, coax
+  past its cutoff, antennas outside their band, low EIRP and spread. An `Amp` node is any
+  two-port both ways, so a line amplifier or an RF over fiber link sits in the tree.
 - Wireless and DAS, step 3 (#373): `network.wireless.antennas`. Generic antenna types in
   `data/antennas.toml` (ceiling omnis for DAS and for public safety from 136 MHz, wall panel,
   65° sector, donor Yagi, half-wave dipole), each with its peak gain in dBi, band and a
