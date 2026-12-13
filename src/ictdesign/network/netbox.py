@@ -26,18 +26,32 @@ and compares.
 ['su1-r1-leaf1:p33 -- spine1:p1', 'su1-r1-leaf1:p34 -- spine1:p2']
 >>> next(str(c) for c in b.cables if c.a == ("node1", "ib3"))
 'node1:ib3 -- su1-r3-leaf1:p1'
+
+Racked devices get U positions (servers from U1 up, switches from the top down), so NetBox's
+rack elevations show them; ``Build.measure`` adds cable lengths from a floor layout's
+pathways. Device types go to NetBox without the maker repeated in the model:
+
+>>> b.positions["node1"], b.positions["su1-r01-oob"]
+((1.0, 'front'), (48.0, 'front'))
+>>> b.devices["node1"].netbox_model
+'DGX B200'
 """
 
 from collections import Counter
 from collections.abc import Callable
-from dataclasses import dataclass, field
-from typing import Any
+from dataclasses import dataclass, field, replace
+from typing import TYPE_CHECKING, Any
 
 from ..spaces.netbox import slugify
 from ..spaces.racks import DeviceType, InterfaceTemplate, device_type
 from .topology import Device, NetLink, Topology
 
+if TYPE_CHECKING:
+    from ..spaces.floor import Layout
+
 __all__ = ["Cable", "Build", "build", "to_netbox", "counts", "superpod_build"]
+
+RACK_U = 48  # the racks the export creates
 
 MGMT_TYPE = "nvidia-sn2201"
 ETH_TYPE = "nvidia-sn5600"
@@ -56,6 +70,7 @@ class Cable:
     type: str = ""
     fabric: str = ""
     optic: str = ""
+    length_m: float | None = None
 
     def __str__(self) -> str:
         return f"{self.a[0]}:{self.a[1]} -- {self.b[0]}:{self.b[1]}"
@@ -71,6 +86,49 @@ class Build:
     racks: dict[str, str] = field(default_factory=dict)  # device -> rack ("" for none)
     cables: list[Cable] = field(default_factory=list)
     modules: dict[tuple[str, str], str] = field(default_factory=dict)
+    positions: dict[str, tuple[float, str]] = field(default_factory=dict)  # (lowest U, face)
+
+    def stack(self, u_height: int = RACK_U) -> None:
+        """Give every racked device a position: in each rack, servers from U1 up and the
+        other devices (switches, appliances) from the top down, in the order they were
+        added, all on the front face. A rack whose devices don't fit in ``u_height`` units
+        (a logical rack in the reference data, such as a row's network rack) keeps none."""
+        by_rack: dict[str, list[str]] = {}
+        for d, r in self.racks.items():
+            if r and self.devices[d].u_height:
+                by_rack.setdefault(r, []).append(d)
+        for names in by_rack.values():
+            if sum(self.devices[d].u_height for d in names) > u_height:
+                continue
+            low, high = 1.0, float(u_height) + 1
+            for d in names:
+                h = self.devices[d].u_height
+                role = self.devices[d].role
+                server = role is not None and "server" in role.slug
+                if server:
+                    at, low = low, low + h
+                else:
+                    high -= h
+                    at = high
+                self.positions[d] = (at, "front")
+
+    def measure(self, layout: Layout, *, slack_m: float = 3.0, in_rack_m: float = 3.0) -> None:
+        """Give every cable a length: between racks, the route through ``layout``'s pathways
+        (``spaces.routes``) with ``slack_m`` at each end; within one rack, ``in_rack_m``. A
+        rack is the ``PlacedRack`` whose rack name (or label) is the device's rack; cables
+        with an end in no placed rack keep no length."""
+        from ..spaces.routes import route
+
+        placed = {p.rack.name: i for i, p in enumerate(layout.racks) if p.rack.name}
+        for i, c in enumerate(self.cables):
+            ra, rb = self.racks.get(c.a[0], ""), self.racks.get(c.b[0], "")
+            if ra and ra == rb:
+                length = in_rack_m
+            elif ra in placed and rb in placed:
+                length = round(route(layout, placed[ra], placed[rb], slack_m=slack_m).length_m, 1)
+            else:
+                continue
+            self.cables[i] = replace(c, length_m=length)
 
     def used(self) -> set[tuple[str, str]]:
         return {end for c in self.cables for end in (c.a, c.b)}
@@ -251,23 +309,28 @@ def to_netbox(b: Build, site: str = "AI factory") -> dict[str, list[dict[str, An
         out["interface_templates"] += rows.get("interface_templates", [])
         out["module_bay_templates"] += rows.get("module_bay_templates", [])
     racks = sorted({r for r in b.racks.values() if r})
-    out["racks"] = [{"name": r, "site": site_slug, "u_height": 48} for r in racks]
+    out["racks"] = [{"name": r, "site": site_slug, "u_height": RACK_U} for r in racks]
     for d, dt in b.devices.items():
-        row = {"name": d, "device_type": dt.slug or slugify(dt.model),
+        row: dict[str, Any] = {"name": d, "device_type": dt.slug or slugify(dt.model),
                "role": dt.role.slug if dt.role else "customer", "site": site_slug}  # fmt: skip
         if b.racks.get(d):
             row["rack"] = b.racks[d]
+            if d in b.positions:
+                row["position"], row["face"] = b.positions[d]
         out["devices"].append(row)
     out["modules"] = [{"device": d, "module_bay": bay, "module_type": optic}
                       for (d, bay), optic in sorted(b.modules.items())]  # fmt: skip
     for i, c in enumerate(b.cables, 1):
-        row = {"a_terminations": [{"object_type": "dcim.interface", "device": c.a[0],
-                                   "name": c.a[1]}],
-               "b_terminations": [{"object_type": "dcim.interface", "device": c.b[0],
-                                   "name": c.b[1]}],
-               "label": f"{c.fabric}-{i}", "status": "planned"}  # fmt: skip
+        row: dict[str, Any] = {
+            "a_terminations": [{"object_type": "dcim.interface", "device": c.a[0], "name": c.a[1]}],
+            "b_terminations": [{"object_type": "dcim.interface", "device": c.b[0], "name": c.b[1]}],
+            "label": f"{c.fabric}-{i}",
+            "status": "planned",
+        }
         if c.type:
             row["type"] = c.type
+        if c.length_m is not None:
+            row["length"], row["length_unit"] = c.length_m, "m"
         out["cables"].append(row)
     return out
 
@@ -283,6 +346,9 @@ def counts(data: dict[str, list[dict[str, Any]]]) -> dict[str, Any]:
         "modules": dict(Counter(r["module_type"] for r in data["modules"])),
         "cables": dict(Counter(r["label"].split("-")[0] for r in data["cables"])),
         "cable_types": dict(Counter(r.get("type", "") for r in data["cables"])),
+        "positions": {r["name"]: (float(r["position"]), r["face"]) for r in data["devices"]
+                      if "position" in r},
+        "lengths": {r["label"]: float(r["length"]) for r in data["cables"] if "length" in r},
         "ends": {r["label"]: (f"{r['a_terminations'][0]['device']}:"
                               f"{r['a_terminations'][0]['name']}",
                               f"{r['b_terminations'][0]['device']}:"
@@ -291,10 +357,12 @@ def counts(data: dict[str, list[dict[str, Any]]]) -> dict[str, Any]:
     }  # fmt: skip
 
 
-def superpod_build(slug: str, sus: int = 1, *, ethernet: bool = True, oob: bool = True) -> Build:
+def superpod_build(slug: str, sus: int = 1, *, ethernet: bool = True, oob: bool = True,
+                   stack: bool = True) -> Build:  # fmt: skip
     """A generation of ``data/superpods.toml`` at ``sus`` SUs: its compute fabric, its
     converged Ethernet fabric where the row has one (``ethernet``), and the OOB network
-    (``oob``), on the device types its row names (``node_type``, ``switch_type``)."""
+    (``oob``), on the device types its row names (``node_type``, ``switch_type``), with every
+    racked device given a U position (``stack``, see ``Build.stack``)."""
     from .frontend import superpod_ethernet
     from .rail import superpod, superpods
 
@@ -316,4 +384,7 @@ def superpod_build(slug: str, sus: int = 1, *, ethernet: bool = True, oob: bool 
     fabrics = [("compute", superpod(slug, sus))]
     if ethernet and "eth_sus" in row:
         fabrics.append(("ethernet", superpod_ethernet(slug, sus)))
-    return build(fabrics, types, name=row["name"], oob=oob)
+    b = build(fabrics, types, name=row["name"], oob=oob)
+    if stack:
+        b.stack()
+    return b

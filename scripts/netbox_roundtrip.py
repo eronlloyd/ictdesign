@@ -126,6 +126,10 @@ def read(site: str) -> dict:
         "modules": dict(Counter(m["module_type"]["model"] for m in modules)),
         "cables": dict(Counter(c["label"].split("-")[0] for c in cables)),
         "cable_types": dict(Counter(c.get("type") or "" for c in cables)),
+        "positions": {d["name"]: (float(d["position"]), d["face"]["value"]) for d in devices
+                      if d.get("position") is not None},
+        "lengths": {c["label"]: float(c["length"]) for c in cables
+                    if c.get("length") is not None},
         "ends": {c["label"]: (end(c["a_terminations"]), end(c["b_terminations"]))
                  for c in cables},
     }  # fmt: skip
