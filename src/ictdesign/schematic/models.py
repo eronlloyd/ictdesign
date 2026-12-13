@@ -8,7 +8,7 @@ model found are written on the *checks* layer, in red, beside what they concern.
 * ``from_rack_power``: a rack's power, from ``spaces.racks``: a branch breaker and rack PDU
   for each feed, a bus down each side, and every device with its planned draw, fed from
   each bus; the rack's total against its budget from ``racks.check``.
-* ``from_dc_plant``: a −48 V plant's single line, from ``power.dc``: its rectifiers and
+* ``from_dc_plant``: a −48 V or 380 V plant's single line, from ``power.dc``: its rectifiers and
   battery on the bus, the BDFB, and each fused feed with its conductor, its load and the
   voltage left at the far end; the plant's load against its rectifiers.
 * ``from_ups``: a UPS one-line, from ``power.ups``: the input, the UPS with its battery,
@@ -57,6 +57,7 @@ from ..network.topology import check as check_topology
 from ..power.circuits import CircuitResult
 from ..power.dc import Plant as DcPlant
 from ..power.dc import PlantResult, plant_check
+from ..power.dc import window as dc_window
 from ..power.fmp import LinkResult, TransmitterResult, transmitter_check
 from ..power.fmp import Transmitter as FmpTransmitter
 from ..power.poe import BudgetResult
@@ -226,7 +227,7 @@ def _problems_below(d: Schematic, problems, at, width_mm: float = 160.0) -> None
 def from_dc_plant(plant: DcPlant, feeds: list[CircuitResult], *,
                   report: PlantResult | None = None, bdfb: str = "",
                   pitch_mm: float = 40.0) -> Schematic:  # fmt: skip
-    """A −48 V plant's single line: its AC input and rectifiers, the bus with the battery
+    """A −48 V or 380 V plant's single line: its AC input and rectifiers, the bus with the battery
     string on it, the BDFB, and each fused feed (``power.dc.feed``) down to its load, with
     the voltage left at the far end; under it the plant's load against its rectifiers, and
     every problem ``plant_check`` found.
@@ -268,7 +269,8 @@ def from_dc_plant(plant: DcPlant, feeds: list[CircuitResult], *,
                    redundancy=plant.redundancy).down()  # fmt: skip
     d += Line().length(8)
     bus_y = d.here[1]
-    d += PowerBus(volts="-48 V").right().at((-30, bus_y)).tox(w).main()
+    volts = dc_window(plant.system).name.removesuffix(" DC")
+    d += PowerBus(volts=volts).right().at((-30, bus_y)).tox(w).main()
     d += Line().down().at((-20, bus_y)).length(4)
     d += (
         Battery()
@@ -280,7 +282,7 @@ def from_dc_plant(plant: DcPlant, feeds: list[CircuitResult], *,
     d += Dot().at((w / 2, bus_y))
     d += Line().down().at((w / 2, bus_y)).length(8)
     panel = d.add(BDFB(bdfb or f"BDFB-{plant.name}", taps=len(feeds), id="bdfb", w_mm=w,
-                       volts="-48 V").down())  # fmt: skip
+                       volts=volts).down())  # fmt: skip
     bottom = 0.0
     for i, r in enumerate(feeds):
         c = r.circuit
