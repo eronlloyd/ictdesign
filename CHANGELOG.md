@@ -318,6 +318,13 @@ between, including new data and functions that keep the API compatible.
   to `www`, and schema 1 stays schema 1.
 
 ### Fixed
+- Hybrid cable drawings show one jacket (#352). `hybrids.hybrid_drawing` drew each unit as
+  its own cable; it now draws the shared jacket, with the line and part number, breaking out
+  at each end into a leg for each unit: fiber and twisted-pair legs to their plugs, a breakout
+  unit's own furcation, and each power conductor ending bare. Each unit's faces and lane map
+  follow under it. Face views in assembly, hybrid and plug catalog drawings are labeled
+  "End A face view, 3× zoom" instead of "End A face ×3", which read like a count.
+  `assemblies.draw_faces`, `draw_lane_map` and `zoom_label` draw them for both.
 - `optical.otdr` on long-haul traces (#153, #155), found with two real 100 and 150 km traces:
   - `analyze()` weighs each sample by its local noise, so the quiet near end of a long fiber
     sets the lines and the noisy far end doesn't bend them; takes the surest step first, so a

@@ -202,6 +202,32 @@ def test_spec_and_drawing():
     assert d.styles["fiber-cable"] != d.styles["twisted-pair-cable"]
 
 
+def test_drawing_shows_one_jacket_breaking_out_into_legs():
+    from ictdesign.draw import Polyline, Rect, Text, Use
+
+    h = parse(POWER[1])  # fiber, twisted pair and power under one jacket
+    d = hybrid_drawing(h)
+    runs = [it for it in d.items if isinstance(it, Polyline)]
+    # one jacket, carrying the line and part number, and no other cable between the breakouts
+    (jacket,) = [r for r in runs if r.style == "jacket"]
+    assert jacket.meta is not None and jacket.meta.kind == "hybrid"
+    assert dict(jacket.meta.data)["part-number"] == h.part_number
+    breakouts = [it for it in d.items if isinstance(it, Rect) and it.title.endswith("breakout")]
+    assert [b.title for b in breakouts] == ["End A breakout", "End B breakout"]
+    (x0, y), (x1, _) = jacket.points
+    starts = {r.points[0] for r in runs if r.style != "jacket" and not r.style.endswith("edge")}
+    assert (x0, y) in starts and (x1, y) in starts  # legs leave from each breakout
+    # each end: two LC plugs and an RJ45 on their legs, and two bare conductors
+    plugs = [it for it in d.items if isinstance(it, Use) and "unit," in it.title]
+    assert len(plugs) == 6
+    assert len([r for r in runs if r.style == "bare"]) == 4
+    texts = [it.text for it in d.items if isinstance(it, Text)]
+    assert "End A face view, 3× zoom" in texts and not any("face ×" in t for t in texts)
+    assert hybrid_drawing(h, "simple").view[3] < d.view[3]  # no faces in simple detail
+    with pytest.raises(ValueError, match="detailed or simple"):
+        hybrid_drawing(h, "rough")
+
+
 def test_trace_does_not_read_a_hybrid_as_one_assembly():
     assert trace._assembly(LINES[0]) is None
 

@@ -48,7 +48,7 @@ from ..draw import Drawing
 from ..lines import LineError, Word, fields, strip, suggest, unquote
 from ..serialize import from_dict as _from_dict
 from ..serialize import to_dict as _to_dict
-from .assemblies import LENGTH_UNITS, Assembly
+from .assemblies import LENGTH_UNITS, Assembly, End
 from .build import ARROWS, OPTIONS, _checked, _color, _end, _media, _option, _read, color_names
 from .build import describe as _describe_assembly
 from .catalog import _END, _SLUGS, _is_fiber, _parse_end, check, media_code
@@ -654,77 +654,227 @@ def _power_row(c: Conductors, length_m: float) -> str:
     return row
 
 
-def _restyled(items, prefix: str, local: set[str], done: dict | None = None) -> tuple:
-    """``items`` with the styles named in ``local``, and the components that use them,
-    renamed under ``prefix``."""
-    from ..draw import Component, Group, Use
-
-    done = {} if done is None else done
-    out = []
-    for it in items:
-        if isinstance(it, Group):
-            it = replace(it, items=_restyled(it.items, prefix, local, done))
-        elif isinstance(it, Use):
-            c = it.component
-            if c.name not in done:
-                done[c.name] = Component(prefix + c.name, _restyled(c.items, prefix, local, done),
-                                         c.title)  # fmt: skip
-            it = replace(it, component=done[c.name])
-        elif getattr(it, "style", "") in local:
-            it = replace(it, style=prefix + it.style)
-        out.append(it)
-    return tuple(out)
-
-
 POWER_COLORS = ("#c8102e", "#1a1a1a")  # out and back: red and black, as DC feeds mark them
+JACKET_COLOR = "#2b2a27"  # the shared outer jacket, black as hybrid cables mostly come
+BARE_COLOR = "#b87333"  # a stripped copper end
+JACKET_MM = 110.0  # drawn length of the shared jacket, not to scale
+UNIT_LEG_MM = 34.0  # from a furcation to where a unit splits into its cords
+CORD_MM = 26.0  # from that split to the plugs' boots
+GROUP_GAP_MM = 5.0  # between one unit's legs and the next
 
 
-def _draw_power(d: Drawing, h: Hybrid, y: float, width: float) -> float:
-    """The power conductors under the units: each drawn bare-ended, red and black in turn,
-    with its row of the spec; returns the y under them."""
-    from ..draw import Line, Style, Text
+@dataclass(frozen=True)
+class _Leg:
+    """One plug's or conductor's row at one end of the side view."""
 
-    d.styles = {**d.styles, **{f"power-{k}": Style(stroke=c, width=1.2)
-                               for k, c in enumerate(POWER_COLORS)}}  # fmt: skip
-    d.add(Text(0, y, "Power conductors, bare ends", 3.0, anchor="start", style="label"))
-    y += 8
-    x0, x1 = 20.0, width - 20.0
-    for c in h.conductors:
-        for k in range(c.count):
-            d.add(Line(x0, y, x1, y, style=f"power-{k % 2}"))
-            y += 3
-        d.add(Text(0, y + 3, _power_row(c, h.length_m), 2.8, anchor="start", style="quiet"))
-        y += 10
-    return y + 4
+    kind: str  # a Kind, or "power"
+    k: int  # its number within its unit, from 1
+    end: End | None = None  # the assembly End for a plug; None for a bare conductor
+    style: str = ""  # for a conductor, its color's style
+
+
+def _legs(h: Hybrid, side: str) -> list[list[_Leg]]:
+    """Each unit's rows at ``side``, then the power conductors' as one more group."""
+    groups = [[_Leg(kind, k, e) for k, e in enumerate(u.ends(side), 1)]
+              for kind, u in zip(h.kinds, h.units, strict=True)]  # fmt: skip
+    power = [_Leg("power", k + 1, None, f"power-{k % 2}")
+             for c in h.conductors for k in range(c.count)]  # fmt: skip
+    return groups + ([power] if power else [])
 
 
 def hybrid_drawing(h: Hybrid, detail: str = "detailed") -> Drawing:
-    """The hybrid from the side: each unit drawn as ``assemblies.assembly_drawing`` draws an
-    assembly, one under the other, each under its own heading, with the whole cable's line,
-    length and part number at the top."""
-    from ..draw import Group, Text, translate
-    from .assemblies import assembly_drawing
+    """The hybrid from the side, cable length not to scale: one shared jacket, its line and
+    part number on it, breaking out at each end into a leg for each unit, each unit's leg
+    splitting into its cords and plugs (drawn as ``assemblies.assembly_drawing`` draws them),
+    and the power conductors' legs ending bare, red and black in turn; the length
+    dimensioned. Under it each unit's end faces, with their zoom, and lane map, then the power
+    conductors' sizes and resistance.
 
-    parts = [assembly_drawing(u, detail) for u in h.units]
-    width = max(d.view[2] for d in parts)
+    ``detail="simple"`` draws plain plug bodies and no faces, as for an assembly."""
+    if detail not in ("detailed", "simple"):
+        raise ValueError("detail is detailed or simple.")
+    from ..draw import INK, MUTED, Dim, Meta, Polyline, Rect, Style, Text, Transform, Use, translate
+    from ..draw.route import s_curve
+    from ..parts.plugs import PART_STYLES, plug, plug_side, plugs, tone_for
+    from .assemblies import BODY_MM, BOOT_MM, draw_faces, draw_lane_map
+    from .splices import jacket
+
+    units: dict[str, Assembly] = dict(zip(h.kinds, h.units, strict=True))
+    # A unit's plugs are drawn in detail where every one of them has a detailed part.
+    fine: dict[str, bool] = {
+        kind: detail == "detailed"
+        and all(e.connector in plugs() for e in (*u.ends("A"), *u.ends("B")))
+        for kind, u in units.items()
+    }
+
+    def plug_len(leg: _Leg) -> float:
+        if leg.end is None:
+            return 8.0  # the stripped end
+        if fine[leg.kind]:
+            pl = plug(leg.end.connector)
+            return pl.body_mm + pl.boot_mm
+        return BODY_MM + BOOT_MM
+
+    def pitch(leg: _Leg) -> float:
+        if leg.end is None:
+            return 3.0
+        return plug(leg.end.connector).housing_h_mm + 6.0 if fine[leg.kind] else 16.0
+
+    def cord_w(kind: str) -> float:
+        if kind == "power":
+            return 1.4
+        u = units[kind]
+        return plug(u.a.connector).cable_mm if fine[kind] else 2.2
+
+    def color(kind: str) -> str:
+        u = units[kind]
+        return (jacket(u.type) or ("", f"#{u.color}" if u.color else "#5f5e58"))[1]
+
+    sides = {side: _legs(h, side) for side in "AB"}
+    stack = {side: sum(pitch(leg) for g in gs for leg in g) + GROUP_GAP_MM * (len(gs) - 1)
+             for side, gs in sides.items()}  # fmt: skip
+    height = max(stack.values())
+    mid = height / 2
+    len_a = max(plug_len(leg) for g in sides["A"] for leg in g)
+    len_b = max(plug_len(leg) for g in sides["B"] for leg in g)
+    xa = 22.0  # end A's mating faces
+    ea = xa + len_a  # its boots
+    fa = ea + CORD_MM + UNIT_LEG_MM  # end A's furcation
+    fb = fa + JACKET_MM
+    eb = fb + UNIT_LEG_MM + CORD_MM  # end B's boots
+    xb = eb + len_b  # its mating faces
+    width = xb + 22.0
+    jacket_w = max(7.0, *(cord_w(k) + 4 for k in units))
+
     out = Drawing(units="mm", stroke=0.35, font=3.0, title=h.name,
-                  desc=f"{describe(h)} ({h.part_number})")  # fmt: skip
+                  desc=f"{describe(h)} ({h.part_number}). One jacket, broken out at each end "
+                  "into a leg for each unit. Cable length not to scale.")  # fmt: skip
+    styles = {
+        "label": Style(color=INK), "quiet": Style(color=MUTED),
+        "jacket-edge": Style(stroke="#5f5e58", width=jacket_w),
+        "jacket": Style(stroke=JACKET_COLOR, width=jacket_w - 0.8),
+        "furcation": Style(fill="#3c3b37", stroke=INK, width=0.35),
+        "boot": Style(fill="#d6d5cf", stroke=MUTED, width=0.35),
+        "body": Style(fill="#f1f0ec", stroke=INK, width=0.35),
+        "bare": Style(stroke=BARE_COLOR, width=0.8),
+        **{f"power-{k}": Style(stroke=c, width=1.4) for k, c in enumerate(POWER_COLORS)},
+        "power-edge": Style(stroke="#5f5e58", width=1.8),
+        **PART_STYLES,
+    }  # fmt: skip
+    for kind in units:  # each unit's legs in its own color: TIA-598 for fiber, else its own
+        w = cord_w(kind)
+        styles[f"{kind}-cable-edge"] = Style(stroke="#5f5e58", width=w)
+        styles[f"{kind}-cable"] = Style(stroke=color(kind), width=max(w - 0.5, w * 0.6))
+    out.styles = styles
+    top = 18.0  # where the side view starts
     out.add(Text(0, 0, describe(h), 3.2, anchor="start", style="label"))
     out.add(Text(0, 6, f"{h.part_number} · one jacket, {h.length:g} {h.length_unit} · "
                  "cable length not to scale", 2.6, anchor="start", style="quiet"))  # fmt: skip
-    y = 16.0
-    for kind, d in zip(h.kinds, parts, strict=True):
-        vx, vy, _, vh = d.view
-        # Each unit's own styles (its cable's color among them) under its kind's name, so
-        # one unit's do not stand in for another's.
-        prefix = f"{kind}-"
-        out.styles = {**{prefix + k: v for k, v in d.styles.items()}, **out.styles}
-        items = _restyled(d.items, prefix, set(d.styles))
-        out.add(Text(0, y, f"{_KIND_NAMES[kind]} unit", 3.0, anchor="start", style="label"))
-        out.add(Group(items, translate(-vx, y + 6 - vy), title=f"{kind} unit"))
-        y += vh + 14
+
+    runs: list[tuple[tuple, str]] = []  # (points, style), each drawn outline first
+    meta = Meta(id=h.part_number, kind="hybrid",
+                data=(("line", describe(h)), ("part-number", h.part_number)))  # fmt: skip
+    runs.append((((fa, top + mid), (fb, top + mid)), "jacket"))
+
+    def side_view(side: str) -> None:
+        left = side == "A"
+        boots, furc = (ea, fa) if left else (eb, fb)
+        out_dir = -1 if left else 1  # outwards, towards the plugs
+        split = boots - out_dir * CORD_MM  # where a unit's leg splits into its cords
+        y = top + mid - stack[side] / 2
+        for group in sides[side]:
+            ys = []
+            for leg in group:
+                ys.append(y + pitch(leg) / 2)
+                y += pitch(leg)
+            y += GROUP_GAP_MM
+            yu = (ys[0] + ys[-1]) / 2
+            kind = group[0].kind
+            if kind == "power":  # each conductor its own leg, straight from the furcation
+                for leg, yc in zip(group, ys, strict=True):
+                    runs.append(((*s_curve((furc, top + mid), (split, yc)), (boots, yc)),
+                                 leg.style))  # fmt: skip
+                    tip = boots + out_dir * 8.0
+                    out.add(Polyline(((boots, yc), (tip, yc)), style="bare"))
+            else:
+                runs.append((tuple(s_curve((furc, top + mid), (split, yu))), f"{kind}-cable"))
+                for yc in ys:  # the unit's cords, gathering into its leg
+                    pts = ((split, yu), (boots, yc)) if len(ys) == 1 else (
+                        *s_curve((split, yu), (split + out_dir * CORD_MM * 0.6, yc)),
+                        (boots, yc))  # fmt: skip
+                    runs.append((pts, f"{kind}-cable"))
+                if len(ys) > 1 and units[kind].legs:  # a breakout unit's own furcation
+                    out.add(Rect(split - 4, yu - 2, 8, 4, rx=2, style="furcation",
+                                 title=f"{_KIND_NAMES[kind]} unit furcation"))  # fmt: skip
+                for leg, yc in zip(group, ys, strict=True):
+                    draw_plug(leg, boots, yc, left)
+            # The unit's name over its first cord, where the cords run straight to the boots.
+            name = "Power" if kind == "power" else f"{_KIND_NAMES[kind]} unit"
+            out.add(Text(boots - out_dir * CORD_MM * 0.25, ys[0] - cord_w(kind) / 2 - 1.2,
+                         name, 2.4, style="quiet"))  # fmt: skip
+        out.add(Rect(furc - 7, top + mid - jacket_w / 2 - 0.8, 14, jacket_w + 1.6, rx=2,
+                     style="furcation", title=f"End {side} breakout"))  # fmt: skip
+
+    def draw_plug(leg: _Leg, boots: float, y: float, left: bool) -> None:
+        """A plug, its boot at ``boots``, pointing outwards, numbered within its unit."""
+        end = leg.end
+        assert end is not None  # conductors have no plug
+        n = plug_len(leg)
+        face = boots - n if left else boots + n
+        u = units[leg.kind]
+        side = "A" if left else "B"
+        positions = u.profile.a_positions if left else u.profile.b_positions
+        title = f"{_KIND_NAMES[leg.kind]} unit, {end.label(positions)} {leg.k} (end {side})"
+        if fine[leg.kind]:
+            part = plug_side(end.connector, tone_for(u.type, end.polish))
+            t = translate(face, y) if left else translate(face, y) @ Transform.mirror_x()
+            out.add(Use(part, t, title=title))
+            ph = plug(end.connector).housing_h_mm
+        else:
+            ph = min(9.0, 16.0 - 4)
+            body = face if left else face - BODY_MM
+            boot = face + BODY_MM if left else boots
+            out.add(Rect(body, y - ph / 2, BODY_MM, ph, rx=1, style="body", title=title))
+            out.add(Rect(boot, y - ph / 3, BOOT_MM, ph * 2 / 3, rx=2, style="boot"))
+        lx = face - 4 if left else face + 4
+        out.add(Text(lx, y + 1, str(leg.k), 2.4, anchor="end" if left else "start",
+                     style="quiet"))  # fmt: skip
+
+    side_view("A")
+    side_view("B")
+    for suffix in ("-edge", ""):
+        for k, (pts, style) in enumerate(runs):
+            if style.startswith("power-"):
+                style = "power" if suffix else style
+            if suffix == "" and k == 0:
+                out.add(Polyline(pts, style=style, title=describe(h), meta=meta))
+            else:
+                out.add(Polyline(pts, style=style + suffix))
+    # The furcations over the runs they join.
+    furcs = [it for it in out.items if isinstance(it, Rect) and it.style == "furcation"]
+    out.items = [it for it in out.items if it not in furcs] + furcs
+    out.add(Text((fa + fb) / 2, top + mid - jacket_w / 2 - 2.5, "One jacket", 2.6,
+                 style="quiet"))  # fmt: skip
+    for kind, u in units.items():
+        if u.legs:
+            text = f"{_KIND_NAMES[kind]} legs {u.legs.leg_length_m:g} m"
+            if u.legs.stagger_m:
+                text += f", staggered {u.legs.stagger_m:g} m"
+            out.add(Text((eb + fb) / 2 + UNIT_LEG_MM / 2, top - 3, text, 2.6, style="quiet"))
+    out.add(Dim(xa, top + height + 6, xb, top + height + 6,
+                f"{h.length:g} {h.length_unit}", -4))  # fmt: skip
+
+    y = top + height + 22
+    for kind, u in units.items():
+        if fine[kind]:
+            y = draw_faces(out, u, xa + 10, xb - 10, y)
+        y = draw_lane_map(out, u, 0, y, width, f"{_KIND_NAMES[kind]} unit · ") + 8
     if h.conductors:
-        y = _draw_power(out, h, y, width)
+        out.add(Text(0, y, "Power conductors, bare ends", 3.0, anchor="start", style="label"))
+        y += 6
+        for c in h.conductors:
+            out.add(Text(0, y, _power_row(c, h.length_m), 2.8, anchor="start", style="quiet"))
+            y += 5
     out.view = (-4, -8, width + 8, y + 4)
     return out
 
@@ -736,7 +886,7 @@ def checks(h: Hybrid) -> list[str]:
 
 
 __all__ = [
-    "KINDS", "POWER_COLORS", "Conductors", "Hybrid", "Kind", "checks", "describe", "diagnose",
-    "from_part_number", "hybrid_drawing", "is_hybrid", "medium_kind", "parse", "part_number",
-    "plug_kind", "spec", "unit_of", "unit_source",
+    "JACKET_COLOR", "KINDS", "POWER_COLORS", "Conductors", "Hybrid", "Kind", "checks",
+    "describe", "diagnose", "from_part_number", "hybrid_drawing", "is_hybrid", "medium_kind",
+    "parse", "part_number", "plug_kind", "spec", "unit_of", "unit_source",
 ]  # fmt: skip
