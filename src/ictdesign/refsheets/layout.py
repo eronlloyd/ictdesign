@@ -213,8 +213,11 @@ class ReferenceSheet:
         styles: dict[str, Style] = {}
         d = Drawing(view=(0.0, 0.0, w, h), units="mm", stroke=0.3 * u, font=3 * u,
                     title=self.title, desc=self.alt, styles=styles,
-                    layers={"frame": Layer(7, label="Page"), "labels": Layer(7, label="Title"),
+                    layers={"frame": Layer(7, label="Page"), "0": Layer(7, label="Drawing"),
+                            "labels": Layer(7, label="Title"),
                             "notes": Layer(7, label="Notes and sources")})  # fmt: skip
+        # Layer "0" is declared so the body's shapes on it stack over the page's background:
+        # undeclared, it would stack first, under the frame (#350).
         d.add(Rect(0, 0, w, h, fill=PAPER, stroke=PAPER, layer="frame"))
         d.add(Rect(0, 0, w, 2.2 * u, fill=ACCENT, stroke=ACCENT, layer="frame"))
         # Header: the title and lede, wrapped.
