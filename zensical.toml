@@ -188,6 +188,7 @@ nav = [
       { "network.wireless" = "reference/network/wireless.md" },
       { "network.wireless.antennas" = "reference/network/wireless/antennas.md" },
       { "network.wireless.bands" = "reference/network/wireless/bands.md" },
+      { "network.wireless.das" = "reference/network/wireless/das.md" },
       { "network.wireless.passives" = "reference/network/wireless/passives.md" },
       { "network.wireless.problems" = "reference/network/wireless/problems.md" },
       { "network.wireless.rf" = "reference/network/wireless/rf.md" },
