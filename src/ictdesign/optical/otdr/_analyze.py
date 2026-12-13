@@ -195,6 +195,16 @@ def analyze(
             if drop >= end_thr:
                 places, end_drop = places[: k + 1], drop
                 break
+            if last >= 0 and drop <= -end_thr and k + 1 < len(places):
+                # A reflection the curve stays far above, as it does in the long tail of a
+                # receiver the end's reflection saturates: the end is here if the curve falls
+                # by the threshold beyond the next place.
+                nxt = max(places[k + 1]) + gap
+                fall = sorted(y[nxt : nxt + found.width])
+                if len(fall) >= 3 and before.at(i)[0] - fall[len(fall) // 2] >= end_thr:
+                    places = places[: k + 1]
+                    end_drop = before.at(i)[0] - fall[len(fall) // 2]
+                    break
     through_noise = end_drop is None and forced_end is not None
     if through_noise and forced_end is not None:
         # The reflection seen through the noise: the fiber's end, its fall not measurable.
