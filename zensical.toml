@@ -16,6 +16,7 @@ repo_url = "https://github.com/eronlloyd/ictdesign"
 repo_name = "eronlloyd/ictdesign"
 edit_uri = "edit/main/docs/"
 copyright = "Copyright &copy; Eron Lloyd. Code licensed under Apache 2.0."
+extra_css = ["stylesheets/extra.css"]
 nav = [
   { "Home" = "index.md" },
   { "Getting started" = [
@@ -350,7 +351,7 @@ heading_level = 2
 [project.plugins.blog]
 blog_dir = "blog"
 post_url_format = "{date}/{slug}"
-categories_allowed = ["Milestones", "Progress", "New features", "Research"]
+categories_allowed = ["Milestones", "Progress", "New features", "Research", "Articles"]
 
 # Each post is tagged with the packages it's about; docs/blog/tags.md lists them by package.
 # Keep tags_allowed in step with the packages in src/ictdesign (tests/test_docs.py checks).
