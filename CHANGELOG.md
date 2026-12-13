@@ -30,6 +30,13 @@ between, including new data and functions that keep the API compatible.
   both.
 
 ### Changed
+- The README is rewritten as a tour of the library: eight short examples (conduit fill, a
+  fiber channel with its loss and power budgets, OTDR acceptance, cable assemblies and hybrids
+  from one line, a rack from text, a branch circuit, a NetBox export and two reference sheets),
+  each followed by the drawing it makes, a gallery of drawings from the docs, and the module
+  table folded away. Its images are in `docs/images/readme`, on white so they read in dark
+  mode, and linked by absolute URL so they show on PyPI. `tests/test_docs.py` runs the
+  README's examples, and `scripts/docs_outputs.py` draws and checks its images.
 - The connector field guide shows the new plugs too, five to a row, and both connector sheets
   place each face, side view, label and line of facts from the real extent of the ones beside
   it, a clear gap apart (`refsheets.connectors.GAP`), so no plug crowds its neighbor; a test
