@@ -1,0 +1,109 @@
+"""optical.otdr.bidirectional(): a fiber's traces from both ends paired without a design.
+
+The traces are synthetic, modeled on a real pair from a 7 km multimode link (#152): a splice
+between fibers that backscatter differently, which reads as a loss from one end and a gain from
+the other, and the two ends placing the same events a few meters apart.
+"""
+
+import json
+
+import pytest
+
+from ictdesign.optical import otdr
+
+E = otdr.SyntheticEvent
+LENGTH_M = 7000.0
+# (position from A, loss from A, loss from B): the first splice changes fiber.
+SPLICES = [(3100.0, 0.86, -0.49), (5800.0, 0.64, 0.22), (6200.0, 1.82, 2.04)]
+
+
+def pair(shift_m: float = 0.0, seed: int = 1) -> tuple[otdr.Trace, otdr.Trace]:
+    """The A-to-B and B-to-A traces; ``shift_m`` moves every B event that far along B."""
+    a = otdr.synthesize([E(x, la) for x, la, _ in SPLICES], LENGTH_M, seed=seed)
+    b = otdr.synthesize([E(LENGTH_M - x + shift_m, lb) for x, _, lb in SPLICES], LENGTH_M,
+                        seed=seed + 1)  # fmt: skip
+    return a, b
+
+
+def test_each_splice_is_the_mean_of_both_directions():
+    a, b = pair()
+    result = otdr.bidirectional(a, b)
+    assert [round(p.position_m) for p in result.pairs] == [3100, 5800, 6200]
+    assert [p.loss_db for p in result.pairs] == pytest.approx([0.185, 0.43, 1.93], abs=0.01)
+    assert [p.gainer for p in result.pairs] == [True, False, False]
+    assert all(p.both for p in result.pairs)
+    assert result.total_loss_db == pytest.approx(2.545, abs=0.02)
+
+
+def test_the_two_ends_are_lined_up_by_their_events():
+    a, b = pair(shift_m=12.0)  # B places every event 12 m further along than A does
+    result = otdr.bidirectional(a, b)
+    assert result.offset_m == pytest.approx(12.0, abs=1.0)
+    assert all(p.both for p in result.pairs)
+
+
+def test_an_event_seen_from_one_end_is_kept_with_its_reading():
+    a, b = pair()
+    a = otdr.synthesize([E(x, la) for x, la, _ in SPLICES] + [E(1000.0, 0.3)], LENGTH_M, seed=1)
+    result = otdr.bidirectional(a, b)
+    (alone,) = [p for p in result.pairs if not p.both]
+    assert round(alone.position_m) == 1000 and alone.b_to_a is None and alone.loss_db == 0.3
+    assert "one end only" in "\n".join(result.lines())
+
+
+def test_traces_that_disagree_on_the_length_are_not_paired():
+    a, _ = pair()
+    other = otdr.synthesize([], 5000.0, seed=3)
+    with pytest.raises(otdr.OtdrError, match="disagree on the fiber's length"):
+        otdr.bidirectional(a, other)
+
+
+def test_traces_at_two_wavelengths_are_not_paired():
+    a, _ = pair()
+    b = otdr.synthesize([], LENGTH_M, wavelength_nm=1550, seed=3)
+    with pytest.raises(otdr.OtdrError, match="one wavelength"):
+        otdr.bidirectional(a, b)
+
+
+def test_a_trace_with_no_end_is_refused():
+    from dataclasses import replace
+
+    a, b = pair()
+    with pytest.raises(otdr.OtdrError, match="b_to_a shows no end"):
+        otdr.bidirectional(a, replace(b, events=b.events[:-1]))
+
+
+def test_found_events_pair_as_the_instrument_s_do():
+    a, b = pair()
+    found = otdr.bidirectional(otdr.analyze(a).apply(a), otdr.analyze(b).apply(b))
+    assert [round(p.position_m, -1) for p in found.pairs] == [3100, 5800, 6200]
+    assert [p.loss_db for p in found.pairs] == pytest.approx([0.185, 0.43, 1.93], abs=0.03)
+
+
+def test_to_dict_is_json_safe():
+    a, b = pair()
+    data = otdr.bidirectional(a, b).to_dict()
+    assert json.loads(json.dumps(data)) == data
+    assert data["pairs"][0]["gainer"] is True
+
+
+def test_an_end_whose_reflection_saturates_the_receiver_is_the_end():
+    # A strong end reflection blinds the receiver: the curve stays far above the backscatter for
+    # 80 m before it falls to the noise, as on the real multimode pair.
+    from array import array
+    from dataclasses import replace
+
+    t = otdr.synthesize([E(1000.0, 0.3)], 3000.0, pulse_width_ns=30, seed=1)
+    y = list(t.samples_db)
+    dx = t.sample_spacing_m
+    end = round(3000.0 / dx)
+    level = y[end - 5] + 10.0  # 10 dB above the backscatter at the end
+    for i in range(end, end + round(80.0 / dx)):
+        y[i] = level
+    scale = t.sample_scale_db
+    blinded = replace(t, samples=array("H", [round(v / scale) for v in y]))
+    found = otdr.analyze(blinded)
+    *_, last = found.events
+    assert found.end_m == pytest.approx(3000.0, abs=5.0)
+    assert last.kinds[:2] == ("reflective", "end of fiber")
+    assert not any("gain" in e.kinds for e in found.events)

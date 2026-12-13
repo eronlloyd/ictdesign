@@ -103,6 +103,22 @@ are mirrored to the A end, and each event's loss is the mean of the two directio
 [(3.0, 0.375), (1203.0, 0.375)]
 ```
 
+Without a design, `bidirectional()` pairs the two directions by themselves: it mirrors the
+B-to-A events about that trace's own end of fiber, lines them up with A's by the events they
+share, and gives each its mean loss. Here a splice joins fibers that backscatter differently,
+so it reads 0.6 dB from A and a gain of 0.2 dB from B:
+
+```pycon
+>>> a = otdr.synthesize([otdr.SyntheticEvent(700.0, 0.6)], 2000.0, seed=1)
+>>> b = otdr.synthesize([otdr.SyntheticEvent(1300.0, -0.2)], 2000.0, seed=2)
+>>> print("\n".join(otdr.bidirectional(a, b).lines()))
+Bidirectional at 1310 nm: fiber 2,000.0 m from A, 2,000.0 m from B
+  700.0 m: A 0.60 dB, B -0.20 dB, mean 0.20 dB (gainer)
+```
+
+An event seen from one end only keeps that end's reading, and two traces whose ends disagree
+on the fiber's length aren't paired, as they can't be the same fiber.
+
 ## Find the events yourself
 
 The events in a `.sor` file are the instrument's reading of its own samples, made with its
