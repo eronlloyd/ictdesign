@@ -8,6 +8,14 @@ between, including new data and functions that keep the API compatible.
 ## Unreleased
 
 ### Added
+- Wireless and DAS, step 3 (#373): `network.wireless.antennas`. Generic antenna types in
+  `data/antennas.toml` (ceiling omnis for DAS and for public safety from 136 MHz, wall panel,
+  65° sector, donor Yagi, half-wave dipole), each with its peak gain in dBi, band and a
+  pattern built from its beamwidths, downtilt and floor (the parabolic main lobe of 3GPP TR
+  38.901 and ITU-R F.1336). `gain_toward_dbi()` adds the two cuts toward any direction;
+  `gain_at_dbi()` takes a point's offset and the way the antenna faces. `read_msi()` reads a
+  maker's MSI (Planet) pattern file, gain in dBd by default and kept in dBi, and
+  `write_msi()` writes one. Generic rows are marked `needs_validation`.
 - Wireless and DAS, step 2 (#373): `network.wireless.passives`. `coax()` gives generic 50 Ω foam
   coax by nominal size (3/8 to 1-5/8 in) and 1/4 and 3/8 in superflexible jumpers
   (`data/rf_cables.toml`), with attenuation at any frequency from the coaxial line formulas

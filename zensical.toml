@@ -182,6 +182,7 @@ nav = [
       { "network.subnet" = "reference/network/subnet.md" },
       { "network.topology" = "reference/network/topology.md" },
       { "network.wireless" = "reference/network/wireless.md" },
+      { "network.wireless.antennas" = "reference/network/wireless/antennas.md" },
       { "network.wireless.bands" = "reference/network/wireless/bands.md" },
       { "network.wireless.passives" = "reference/network/wireless/passives.md" },
       { "network.wireless.problems" = "reference/network/wireless/problems.md" },
@@ -245,6 +246,7 @@ nav = [
     { "Data files" = [
       "reference/data/index.md",
       { "ampacity.toml" = "reference/data/ampacity.md" },
+      { "antennas.toml" = "reference/data/antennas.md" },
       { "assemblies.toml" = "reference/data/assemblies.md" },
       { "backbone.toml" = "reference/data/backbone.md" },
       { "bonding.toml" = "reference/data/bonding.md" },

@@ -1,0 +1,87 @@
+# Generic indoor and donor antennas for DAS and radio systems. Read by
+# ictdesign.network.wireless.antennas.
+#
+# Each [[antenna]] row is a type, not a product, described by the parameters of a simple
+# pattern model: peak gain_dbi (always in dBi; a figure in dBd is 2.15 dB lower), the
+# horizontal and vertical half-power beamwidths (h_beamwidth_deg empty for an omni), the
+# electrical downtilt of the vertical peak below the horizon (downtilt_deg; a ceiling omni's
+# peak sits well below the horizon), and the most attenuation off the main beam
+# (front_to_back_db, the pattern's floor). The module builds each cut as
+# −min(12·(θ/θ3dB)², floor), the parabolic main lobe of 3GPP TR 38.901 table 7.3-1 and of
+# ITU-R F.1336, and adds the two cuts, capped at the floor, toward any direction.
+#
+# Real antennas have sidelobes, nulls and frequency-dependent gain that this model leaves out:
+# for a design, read the maker's pattern file (MSI or Planet format) with read_msi(). The
+# rows' values are typical for the type and every row is marked needs_validation.
+#
+# kind: omni, ceiling-omni, panel, sector, yagi or dipole. mhz: the range the type covers.
+
+[[antenna]]
+slug = "ceiling-omni"
+name = "Ceiling omni, DAS (generic)"
+kind = "ceiling-omni"
+gain_dbi = 3.0
+v_beamwidth_deg = 70
+downtilt_deg = 40
+front_to_back_db = 15
+mhz = [698, 2700]
+source = "Parabolic main lobe, 3GPP TR 38.901 table 7.3-1 and ITU-R F.1336; gain and beamwidths typical of the type"
+needs_validation = true
+
+[[antenna]]
+slug = "ceiling-omni-ps"
+name = "Ceiling omni, public safety 136-960 MHz (generic)"
+kind = "ceiling-omni"
+gain_dbi = 0.0
+v_beamwidth_deg = 80
+downtilt_deg = 30
+front_to_back_db = 12
+mhz = [136, 960]
+source = "Parabolic main lobe, 3GPP TR 38.901 table 7.3-1 and ITU-R F.1336; gain and beamwidths typical of the type"
+needs_validation = true
+
+[[antenna]]
+slug = "wall-panel"
+name = "Wall panel, DAS (generic)"
+kind = "panel"
+gain_dbi = 7.0
+h_beamwidth_deg = 70
+v_beamwidth_deg = 60
+front_to_back_db = 25
+mhz = [698, 2700]
+source = "Parabolic main lobe, 3GPP TR 38.901 table 7.3-1; gain and beamwidths typical of the type"
+needs_validation = true
+
+[[antenna]]
+slug = "sector-panel"
+name = "Sector panel, 65° (generic)"
+kind = "sector"
+gain_dbi = 15.0
+h_beamwidth_deg = 65
+v_beamwidth_deg = 10
+front_to_back_db = 30
+mhz = [698, 2700]
+source = "Parabolic main lobe, 3GPP TR 38.901 table 7.3-1 (65° horizontal, 30 dB floor); gain typical"
+needs_validation = true
+
+[[antenna]]
+slug = "donor-yagi"
+name = "Donor Yagi, 700-900 MHz (generic)"
+kind = "yagi"
+gain_dbi = 12.0
+h_beamwidth_deg = 40
+v_beamwidth_deg = 40
+front_to_back_db = 20
+mhz = [698, 960]
+source = "Parabolic main lobe, 3GPP TR 38.901 table 7.3-1; gain and beamwidths typical of the type"
+needs_validation = true
+
+[[antenna]]
+slug = "dipole"
+name = "Half-wave dipole"
+kind = "dipole"
+gain_dbi = 2.15
+v_beamwidth_deg = 78
+front_to_back_db = 20
+mhz = [136, 6000]
+source = "Half-wave dipole: 2.15 dBi peak, 78° E-plane half-power beamwidth (antenna theory, e.g. Balanis, Antenna Theory, 4th ed., 4.6)"

@@ -38,7 +38,7 @@ and ``planning.toml`` (BICSI 002 availability classes, compute rack data and pla
 ``linetypes.toml`` (line types by their AutoCAD names, to ISO 128-2 proportions) and
 ``rf_bands.toml`` (public safety, cellular, CBRS and Wi-Fi radio bands), ``rf_cables.toml``
 (generic 50 Ω coax by nominal size) and ``rf_passives.toml`` (generic splitters, couplers and
-hybrid combiners) and
+hybrid combiners), ``antennas.toml`` (generic indoor and donor antenna types) and
 ``pathway_components.toml`` (cable tray, runway, wireway and J-hook products, one table per
 catalog, starting with generic standard sizes).
 """

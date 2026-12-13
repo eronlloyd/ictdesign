@@ -7,6 +7,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | File | Tables | Rows | |
 |---|---|---|---|
 | [`ampacity.toml`](ampacity.md) | ampacity, adjustment, small_conductor, rule | 79 | provisional |
+| [`antennas.toml`](antennas.md) | antenna | 6 | provisional |
 | [`assemblies.toml`](assemblies.md) | assembly | 6 | provisional |
 | [`backbone.toml`](backbone.md) | limit | 4 |  |
 | [`bonding.toml`](bonding.md) | tbb_size, minimum, rule | 14 |  |
