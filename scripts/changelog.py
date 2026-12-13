@@ -125,15 +125,15 @@ def build(version: str, date: str, text: str, found: list[Fragment]) -> str:
     if re.search(rf"^## {re.escape(version)} \(", text, re.M):
         raise SystemExit(f"CHANGELOG.md already has a section for {version}.")
     last = VERSION_RE.search(text)
-    if last is None:
-        raise SystemExit("CHANGELOG.md has no released version to write above.")
-    head = text[: last.start()]
+    at = last.start() if last else len(text)  # the first release goes at the end
+    head = text[:at]
     unreleased = head.partition("## Unreleased")[2].replace(UNRELEASED_NOTE, "").strip()
     if unreleased:
         raise SystemExit("Entries sit under ## Unreleased in CHANGELOG.md: move each into a "
                          "fragment in changelog.d/ first.")  # fmt: skip
-    section = f"## {version} ({date})\n\n{render(found)}\n"
-    return head + section + text[last.start() :]
+    section = f"## {version} ({date})\n\n{render(found)}"
+    head = head.rstrip("\n") + "\n\n"
+    return head + section + ("\n" + text[at:] if last else "")
 
 
 def added_since(base: str) -> tuple[list[str], list[str]]:

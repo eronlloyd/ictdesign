@@ -65,6 +65,14 @@ def test_build_writes_the_version_above_the_last_release(tmp_path):
         changelog.build("0.2.0", "2026-02-02", text, found)
 
 
+def test_the_first_release_goes_at_the_end(tmp_path):
+    found = changelog.fragments(write(tmp_path / "d", {"7-x.added.md": "X (#7).\n"}))
+    first = CHANGELOG.partition("## 0.1.0")[0]
+    assert changelog.build("0.1.0", "2026-01-01", first, found) == (
+        first + "## 0.1.0 (2026-01-01)\n\n### Added\n- X (#7).\n"
+    )
+
+
 def test_build_refuses_entries_left_under_unreleased(tmp_path):
     found = changelog.fragments(write(tmp_path / "d", {"7-x.added.md": "X.\n"}))
     stale = CHANGELOG.replace("## 0.1.0", "### Added\n- Old line.\n\n## 0.1.0")
