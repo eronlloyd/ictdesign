@@ -119,6 +119,36 @@ Bidirectional at 1310 nm: fiber 2,000.0 m from A, 2,000.0 m from B
 An event seen from one end only keeps that end's reading, and two traces whose ends disagree
 on the fiber's length aren't paired, as they can't be the same fiber.
 
+For a test report, [`otdr.draw.bidirectional_table()`](../reference/optical/otdr/draw.md)
+lists the pairs with both readings and their mean side by side. Given limits, it checks the
+mean, as `check_pairs()` does, never either direction alone, and takes the higher of the two
+reflectances. The splice would fail 0.3 dB from A alone, and the connector at 1.2 km fails
+its reflectance:
+
+```pycon
+>>> from ictdesign.optical.otdr.draw import Limits, bidirectional_table
+>>> a = otdr.synthesize(
+...     [
+...         otdr.SyntheticEvent(300.0, 0.2),
+...         otdr.SyntheticEvent(700.0, 0.6),
+...         otdr.SyntheticEvent(1200.0, 0.4, reflectance_db=-50.0),
+...     ],
+...     2000.0,
+...     seed=1,
+... )
+>>> b = otdr.synthesize(
+...     [otdr.SyntheticEvent(800.0, 0.6, reflectance_db=-45.0), otdr.SyntheticEvent(1300.0, -0.2)],
+...     2000.0,
+...     seed=2,
+... )
+>>> limits = Limits(event_loss_db=0.3, reflective_loss_db=0.75, reflectance_db=-48.0)
+>>> d = bidirectional_table(otdr.bidirectional(a, b), limits=limits)
+
+```
+
+<!-- output: d as otdr-bidirectional-table.svg -->
+![A table of three events from both ends at 1310 nm: a 0.2 dB splice at 0.3 km seen from A only, a splice at 0.7 km reading 0.60 dB from A and -0.20 dB from B, a gainer whose mean of 0.20 dB passes, and a connector at 1.2 km whose mean loss of 0.50 dB passes but whose -45.0 dB reflectance fails, in red](images/otdr-bidirectional-table.svg)
+
 ## Find the events yourself
 
 The events in a `.sor` file are the instrument's reading of its own samples, made with its
