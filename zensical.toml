@@ -168,6 +168,7 @@ nav = [
       { "parts.formfactors" = "reference/parts/formfactors.md" },
       { "parts.joins" = "reference/parts/joins.md" },
       { "parts.plugs" = "reference/parts/plugs.md" },
+      { "parts.specifications" = "reference/parts/specifications.md" },
     ] },
     { "Networks" = [
       "reference/network/index.md",
@@ -185,6 +186,7 @@ nav = [
       { "network.subnet" = "reference/network/subnet.md" },
       { "network.topology" = "reference/network/topology.md" },
       { "network.wireless" = "reference/network/wireless.md" },
+      { "network.wireless.antennas" = "reference/network/wireless/antennas.md" },
       { "network.wireless.bands" = "reference/network/wireless/bands.md" },
       { "network.wireless.passives" = "reference/network/wireless/passives.md" },
       { "network.wireless.problems" = "reference/network/wireless/problems.md" },
@@ -248,6 +250,7 @@ nav = [
     { "Data files" = [
       "reference/data/index.md",
       { "ampacity.toml" = "reference/data/ampacity.md" },
+      { "antennas.toml" = "reference/data/antennas.md" },
       { "assemblies.toml" = "reference/data/assemblies.md" },
       { "backbone.toml" = "reference/data/backbone.md" },
       { "bonding.toml" = "reference/data/bonding.md" },
@@ -294,6 +297,7 @@ nav = [
       { "rf_cables.toml" = "reference/data/rf_cables.md" },
       { "rf_passives.toml" = "reference/data/rf_passives.md" },
       { "sor.toml" = "reference/data/sor.md" },
+      { "specifications.toml" = "reference/data/specifications.md" },
       { "superpods.toml" = "reference/data/superpods.md" },
       { "ups.toml" = "reference/data/ups.md" },
     ] },

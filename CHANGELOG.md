@@ -22,6 +22,20 @@ is released. 0.5.2's own notes are below.
   or broadcast address, subnets too small or nearly full, a VLAN with two subnets of one
   family at a site, and IPv6 host subnets that are not /64, as `Problem`s in the #128 shape.
   `network.subnet` is unchanged.
+- Wireless and DAS, step 3 (#373): `network.wireless.antennas`. Generic antenna types in
+  `data/antennas.toml` (ceiling omnis for DAS and for public safety from 136 MHz, wall panel,
+  65° sector, donor Yagi, half-wave dipole), each with its peak gain in dBi, band and a
+  pattern built from its beamwidths, downtilt and floor (the parabolic main lobe of 3GPP TR
+  38.901 and ITU-R F.1336). `gain_toward_dbi()` adds the two cuts toward any direction;
+  `gain_at_dbi()` takes a point's offset and the way the antenna faces, with mechanical tilt;
+  a wideband type gives its gain per band (`peak_gain_dbi(mhz)`), so the public safety omni
+  has less gain at VHF. `read_msi()` reads a maker's MSI (Planet) pattern file, gain in dBd by
+  default and kept in dBi, with the horizontal cut's direction a parameter, and `write_msi()`
+  writes one. Generic rows are marked `needs_validation`.
+- Docs: a launch announcement on the blog, *Introducing `ictdesign`: ICT design as code you
+  can test*, with runnable examples, a rack drawn from code and links to the press kit
+  (overview, product sheet and feature catalog PDFs in `docs/press/`). A new `Announcements`
+  blog category for it, described in the contributing guide.
 
 ### Toward 0.6 (provisional, in the 0.5.2 package)
 
@@ -124,6 +138,17 @@ is released. 0.5.2's own notes are below.
 ### Toward 0.5.3 (provisional, in the 0.5.2 package)
 
 #### Added
+- Transceiver specifications (#369): `data/specifications.toml` tracks 35 MSA and SFF documents
+  in three layers (form factor, management interface, optical PMD), each with its latest
+  revision and date, its download link or portal and its status (active, maintenance, dormant
+  or superseded, with what replaced it). `parts.specifications` loads them; a test checks that
+  every form factor in `data/form_factors.toml` has a defining document and its management
+  interface. QSFP112 now carries its power classes (1.5 to 5.0 W, and declared above) from the
+  QSFP112 MSA Rev 2.1.2, which confirms it takes the SFF-8661 module.
+- More pluggable form factors (#369): SFP224, SFP-DD and SFP-DD112, and QSFP-DD, QSFP-DD800
+  and QSFP-DD1600 in `data/form_factors.toml` and on the pluggable form factors sheet, from
+  SFF-TA-1031, the SFP-DD Hardware Rev 5.2 and the QSFP-DD Hardware Rev 7.1. SFP112 now cites
+  SFF-TA-1031 (SFP2) and carries its power levels.
 - Wireless and DAS, step 2 (#373): `network.wireless.passives`. `coax()` gives generic 50 Ω foam
   coax by nominal size (3/8 to 1-5/8 in) and 1/4 and 3/8 in superflexible jumpers
   (`data/rf_cables.toml`), with attenuation at any frequency from the coaxial line formulas

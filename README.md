@@ -347,10 +347,7 @@ See the [command-line reference](https://www.ictdesign.dev/reference/commands/).
 
 ## What's next
 
-0.5.2 brings one `Problem` type across the library's checks and an MCP server, so an agent can
-design with the library and correct itself from the problems it returns. 0.6 starts IFC, so a
-telecom room model can move in and out of BIM tools. See the
-[roadmap](https://www.ictdesign.dev/roadmap/).
+See the [roadmap](https://www.ictdesign.dev/roadmap/).
 
 ## Develop
 

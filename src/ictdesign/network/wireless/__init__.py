@@ -7,9 +7,12 @@ fiber, as a chain of parts with losses, checked against cited limits.
   the rule that defines each
 * ``passives``: generic 50 Ω coax by nominal size, splitters, couplers and hybrid combiners,
   with their loss at a frequency and the power and PIM ratings a design is checked against
+* ``antennas``: generic ceiling omni, panel, sector, Yagi and dipole types with a simple
+  pattern model, gain toward any direction or point, and MSI (Planet) pattern files read
+  and written
 * ``problems``: the ``Problem`` every wireless check reports
 
-Antennas, DAS trees, propagation, coverage and ERRCS grading follow in 0.5.3
+DAS trees, propagation, coverage and ERRCS grading follow in 0.5.3
 (issue #373). Every quantity carries its unit in its name: ``_dbm``, ``_dbi``, ``_db``,
 ``_mhz``, ``_hz``, ``_m``, ``_k``.
 """

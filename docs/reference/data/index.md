@@ -7,6 +7,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | File | Tables | Rows | |
 |---|---|---|---|
 | [`ampacity.toml`](ampacity.md) | ampacity, adjustment, small_conductor, rule | 79 | provisional |
+| [`antennas.toml`](antennas.md) | antenna | 6 | provisional |
 | [`assemblies.toml`](assemblies.md) | assembly | 6 | provisional |
 | [`backbone.toml`](backbone.md) | limit | 4 |  |
 | [`bonding.toml`](bonding.md) | tbb_size, minimum, rule | 14 |  |
@@ -30,7 +31,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`fiber_constructions.toml`](fiber_constructions.md) | cable | 20 |  |
 | [`fibers.toml`](fibers.md) | fiber, cabling | 28 | provisional |
 | [`fmp.toml`](fmp.md) | rule, edition, cable_type, transmitter, receiver | 13 | provisional |
-| [`form_factors.toml`](form_factors.md) | form_factor | 12 |  |
+| [`form_factors.toml`](form_factors.md) | form_factor | 18 |  |
 | [`hatches.toml`](hatches.md) | hatch | 14 |  |
 | [`inspection.toml`](inspection.md) | criteria | 3 |  |
 | [`interfaces.toml`](interfaces.md) | interface | 6 | provisional |
@@ -53,5 +54,6 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`rf_cables.toml`](rf_cables.md) | cable | 7 | provisional |
 | [`rf_passives.toml`](rf_passives.md) | splitter, coupler, hybrid | 52 | provisional |
 | [`sor.toml`](sor.md) | source, sample, check, format_version, block, field, group, event_kind, formula, quirk | 137 |  |
+| [`specifications.toml`](specifications.md) | specification | 35 |  |
 | [`superpods.toml`](superpods.md) | superpod | 10 |  |
 | [`ups.toml`](ups.md) | mode, factor | 7 | provisional |

@@ -1,7 +1,8 @@
-"""Pluggable transceiver form factors (SFP to SFP112, QSFP+ to QSFP112, OSFP, OSFP-RHS and
-OSFP-XD) from ``data/form_factors.toml``: each module's size from its MSA or SFF
-specification, its electrical lanes and their rates, its management interface and power
-classes, and the NetBox interface type a port of it takes, drawn as engine components.
+"""Pluggable transceiver form factors (SFP to SFP224, SFP-DD, QSFP+ to QSFP112, QSFP-DD to
+QSFP-DD1600, OSFP, OSFP-RHS and OSFP-XD) from ``data/form_factors.toml``: each module's size
+from its MSA or SFF specification, its electrical lanes and their rates, its management
+interface and power classes, and the NetBox interface type a port of it takes, drawn as engine
+components.
 
 A module is drawn with its front, the end a cable plugs into, to the left (pointing -x) and its
 card edge to the right, as the MSA figures draw it: ``module_top`` and ``module_side`` at full
