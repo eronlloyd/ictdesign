@@ -53,6 +53,8 @@ the [tutorial](../intro/tutorial01.md).
 - [Put drawings on sheets as a construction set](drawing-sets.md): paper sizes, standard
   scales, views, a title block with revisions, UDS sheet numbers, a cover sheet and index, and
   checks for what would print wrong.
+- [Put links in drawings and drawing sets](links.md): web, email and sheet-to-sheet links
+  in SVG and PDF, a sheet index that jumps to its sheets, and bubbles that jump to their views.
 - [Draw equipment for a live page](live-equipment.md): ports and lights that change state,
   ports as connection points with connections checked, cords that hang to their length,
   device screens, and one part redrawn for a page to swap.

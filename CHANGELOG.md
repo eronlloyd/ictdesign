@@ -7,6 +7,20 @@ between, including new data and functions that keep the API compatible.
 
 ## Unreleased
 
+### Added
+- Hyperlinks in drawings (#358). `Meta.href` links any shape, group or placed component to
+  a web page, an email address or another page of the document (`#T-101`, named by the new
+  `Drawing.anchor`); `draw.links` allows only `http`, `https`, `mailto` and `#anchor` links
+  and raises `LinkError` for anything else. SVG wraps a linked part in `<a href>`; PDF puts a
+  link annotation over it, with its title as the annotation's text, makes each page's anchor a
+  named destination, leaves out links to anchors it doesn't have, and adds an outline of the
+  pages with `pdf_pages(outline=True)`. Construction sets name each page by its sheet number,
+  link every sheet index row to its sheet and open with an outline; `Project.url` links the
+  designer in the title block; floor-plan section and elevation bubbles link to their sheets
+  and keep the link through `fold`; reference sheet footers link to ictdesign.dev. Drawings
+  with no links write the same bytes as before. New guide: *Put links in drawings and drawing
+  sets*.
+
 ### Fixed
 - Hybrid cables are fiber with DC power pairs (#352). A hybrid cable, as the wireless and
   DAS trade builds it (power and fiber trunks and jumpers to remote radios and small cells),
