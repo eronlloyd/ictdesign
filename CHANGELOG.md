@@ -19,6 +19,10 @@ between, including new data and functions that keep the API compatible.
   and QSFP-DD1600 in `data/form_factors.toml` and on the pluggable form factors sheet, from
   SFF-TA-1031, the SFP-DD Hardware Rev 5.2 and the QSFP-DD Hardware Rev 7.1. SFP112 now cites
   SFF-TA-1031 (SFP2) and carries its power levels.
+- Docs: a launch announcement on the blog, *Introducing `ictdesign`: ICT design as code you
+  can test*, with runnable examples, a rack drawn from code and links to the press kit
+  (overview, product sheet and feature catalog PDFs in `docs/press/`). A new `Announcements`
+  blog category for it, described in the contributing guide.
 - Wireless and DAS, step 2 (#373): `network.wireless.passives`. `coax()` gives generic 50 Ω foam
   coax by nominal size (3/8 to 1-5/8 in) and 1/4 and 3/8 in superflexible jumpers
   (`data/rf_cables.toml`), with attenuation at any frequency from the coaxial line formulas
