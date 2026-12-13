@@ -26,6 +26,7 @@ from dataclasses import dataclass, field, replace
 from functools import cache
 from typing import Any, Literal, get_args
 
+from .._compat import renamed
 from ..data import LENGTH_MM, rows, value
 from ..draw import (
     INK,
@@ -45,6 +46,7 @@ from ..draw import (
     truncate,
 )
 from ..errors import ICTDesignError
+from ..problems import Problem as BaseProblem
 from ..serialize import from_dict as _from_dict
 from ..serialize import to_dict as _to_dict
 
@@ -416,13 +418,18 @@ class Rack:
 # --- checks ------------------------------------------------------------------------------------
 
 
+@renamed(devices="refs")
 @dataclass(frozen=True, slots=True)
-class Problem:
-    """Something wrong in a rack: its ``kind``, a ``message`` and the devices concerned."""
+class Problem(BaseProblem):
+    """Something wrong in a rack: its ``kind``, a ``message`` and the indexes into
+    ``rack.devices`` of the devices concerned (``refs``). Airflow problems are warnings."""
 
     kind: RackProblemKind
-    message: str
-    devices: tuple[int, ...] = ()  # indexes into rack.devices
+    refs: tuple[int, ...] = ()
+
+    def __post_init__(self):
+        if self.kind == "airflow" and self.severity == "error":
+            object.__setattr__(self, "severity", "warning")
 
 
 @dataclass(frozen=True, slots=True)
@@ -477,7 +484,7 @@ def check(rack: Rack) -> RackReport:
                 j = owner[face][s]
                 if j is None:
                     owner[face][s] = i
-                elif not any(p.kind in ("overlap", "depth") and p.devices == (j, i)
+                elif not any(p.kind in ("overlap", "depth") and p.refs == (j, i)
                              for p in problems):  # fmt: skip
                     other = rack.devices[j]
                     kind = "overlap" if d.face == other.face else "depth"
@@ -662,7 +669,7 @@ def elevation(rack: Rack, faces: tuple[str, ...] = FACES, report: RackReport | N
     ``problem``, ``role-<slug>``) for ``to_svg(classes=True)``."""
     rt = rack.rack_type
     report = report or check(rack)
-    flagged = {i for p in report.problems if p.kind != "airflow" for i in p.devices}
+    flagged = {i for p in report.problems if p.kind != "airflow" for i in p.refs}
     height = rt.u_height * RACK_UNIT_MM
     title_h = 24.0
     pitch = RACK_WIDTH_MM + GAP_MM

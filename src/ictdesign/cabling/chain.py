@@ -346,12 +346,12 @@ def _problems(name: str, items: list[_Item]) -> list[BuildError]:
     out = []
     for p in ch.problems():
         hint = _HINTS.get(p.kind, "")
-        if not p.items:  # the whole channel's, such as its polarity
+        if not p.refs:  # the whole channel's, such as its polarity
             e = BuildError(f"Channel: {p.message}", hint=hint)
             e.item = 0  # type: ignore[attr-defined]
             out.append(e)
             continue
-        n = p.items[-1] + 1
+        n = p.refs[-1] + 1
         text = items[n - 1].text
         msg = re.sub(r"^Item \d+: ", "", p.message)
         out.append(_error(n, BuildError(msg, text, None, hint), text))

@@ -58,6 +58,7 @@ from collections import Counter
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
+from .._compat import alias
 from ..draw import INK, MUTED, Drawing, Group, Line, Rect, Style, Text, scale, translate
 from ..draw.svg import svg_file
 from ..draw.text import truncate, wrap
@@ -65,6 +66,7 @@ from ..errors import ICTDesignError
 from ..optical import components, media
 from ..parts.joins import joins
 from ..parts.plugs import plugs, tone_for
+from ..problems import Problem as BaseProblem
 from .assemblies import (
     NETBOX_CABLE_TYPES,
     POLARITIES,
@@ -269,13 +271,15 @@ def check(asm: Assembly) -> list[str]:
 
 
 @dataclass(frozen=True, slots=True)
-class Problem:
-    """A row that could not become a catalog entry, and why."""
+class Problem(BaseProblem):
+    """A row that could not become a catalog entry, and why: its ``kind`` is the table the row
+    is in (``"sku"`` or ``"kit"``), and its ``refs`` are the row's number (from 1, in its
+    table) and its part number or what identifies it. ``table``, ``row`` and ``sku`` are the
+    deprecated names of those."""
 
-    row: int  # from 1, in its table
-    sku: str  # its part number or what identifies it
-    message: str
-    table: str = "sku"  # the table the row is in: ``sku`` or ``kit``
+    table = alias("Problem", "table", "kind")
+    row = alias("Problem", "row", "refs", lambda p: p.refs[0])
+    sku = alias("Problem", "sku", "refs", lambda p: p.refs[1])
 
 
 @dataclass(frozen=True, slots=True)
@@ -414,10 +418,10 @@ def read(text: str, format: str = "toml", catalog: Catalog | None = None) -> Cat
             asm = _assembly_of(r)
         except (ValueError, KeyError) as e:
             msg = f"Missing field {e}." if isinstance(e, KeyError) else str(e)
-            cat.problems.append(Problem(i, sku, msg))
+            cat.problems.append(Problem("sku", msg, (i, sku)))
             continue
         found = check(asm)
-        cat.problems += [Problem(i, asm.part_number, m) for m in found]
+        cat.problems += [Problem("sku", m, (i, asm.part_number)) for m in found]
         if not found and asm.part_number not in seen:
             seen.add(asm.part_number)
             cat.assemblies.append(asm)
@@ -426,10 +430,10 @@ def read(text: str, format: str = "toml", catalog: Catalog | None = None) -> Cat
             kit = _kit(r, cat)
         except (ValueError, KeyError) as e:
             msg = f"Missing field {e}." if isinstance(e, KeyError) else str(e)
-            cat.problems.append(Problem(i, r.get("part_number", f"kit {i}"), msg, "kit"))
+            cat.problems.append(Problem("kit", msg, (i, r.get("part_number", f"kit {i}"))))
             continue
         found = [p.message for p in kit.channel.problems()]
-        cat.problems += [Problem(i, kit.part_number, m, "kit") for m in found]
+        cat.problems += [Problem("kit", m, (i, kit.part_number)) for m in found]
         if not found:
             cat.kits.append(kit)
     return cat

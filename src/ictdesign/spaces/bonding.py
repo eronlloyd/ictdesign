@@ -31,7 +31,9 @@ it, flagged to be checked against the standard (#178).
 import itertools
 from dataclasses import dataclass, field
 
+from .._compat import alias
 from ..errors import ICTDesignError
+from ..problems import Problem as BaseProblem
 from ..units import m_to_ft
 
 __all__ = [
@@ -127,13 +129,16 @@ class Building:
 
 
 @dataclass(frozen=True, slots=True)
-class Problem:
+class Problem(BaseProblem):
     """Something missing or undersized: its ``kind`` ("busbar", "tbb", "tbc", "bbc",
-    "bond" or "rack"), a ``message``, and the room or conductor it ``concerns``."""
+    "bond" or "rack"), a ``message``, and the room or conductor it concerns (``refs``, its name).
+    ``concerns`` is the deprecated name of that name."""
 
-    kind: str
-    message: str
-    concerns: str = ""
+    concerns = alias("Problem", "concerns", "refs", lambda p: p.refs[0] if p.refs else "")
+
+
+def _problem(kind: str, message: str, concerns: str = "") -> Problem:
+    return Problem(kind, message, (concerns,) if concerns else ())
 
 
 @dataclass(frozen=True, slots=True)
@@ -149,7 +154,7 @@ class BondingReport:
 
     def about(self, name: str) -> list[Problem]:
         """The problems that concern a room or conductor."""
-        return [p for p in self.problems if p.concerns == name]
+        return [p for p in self.problems if name in p.refs]
 
 
 # --- sizes ------------------------------------------------------------------------------------
@@ -243,9 +248,9 @@ def check(building: Building) -> BondingReport:
     names = {r.name for r in building.rooms}
     pbbs = [r for r in building.rooms if r.busbar == "PBB"]
     if not pbbs:
-        problems.append(Problem("busbar", f"{building.name} has no PBB.", building.name))
+        problems.append(_problem("busbar", f"{building.name} has no PBB.", building.name))
     elif len(pbbs) > 1:
-        problems.append(Problem("busbar", f"{building.name} has {len(pbbs)} PBBs ("
+        problems.append(_problem("busbar", f"{building.name} has {len(pbbs)} PBBs ("
                                 f"{', '.join(r.name for r in pbbs)}); TIA-607 has one.",
                                 building.name))  # fmt: skip
     pbb = building.pbb_room
@@ -261,30 +266,30 @@ def check(building: Building) -> BondingReport:
         need = _largest(tbb_size(tbb.length_m), minimum_size("tbb"))
         sizes[tbb.name] = need
         if pbb and tbb.rooms[0] != pbb.name:
-            problems.append(Problem("tbb", f"{tbb.name} starts at {tbb.rooms[0]}, not at the "
+            problems.append(_problem("tbb", f"{tbb.name} starts at {tbb.rooms[0]}, not at the "
                                     f"PBB in {pbb.name}.", tbb.name))  # fmt: skip
         if tbb.size and area_kcmil(tbb.size) < area_kcmil(need):
-            problems.append(Problem("tbb", f"{tbb.name} is {conductor_size(tbb.size)}; "
+            problems.append(_problem("tbb", f"{tbb.name} is {conductor_size(tbb.size)}; "
                                     f"{tbb.length_m:g} m needs {need}.", tbb.name))  # fmt: skip
 
     for r in building.rooms:
         if not r.busbar:
-            problems.append(Problem("busbar", f"{r.name} has no busbar.", r.name))
+            problems.append(_problem("busbar", f"{r.name} has no busbar.", r.name))
         elif r.busbar == "SBB" and r.name not in on_tbb:
-            problems.append(Problem("tbb", f"{r.name}'s SBB is on no TBB.", r.name))
+            problems.append(_problem("tbb", f"{r.name}'s SBB is on no TBB.", r.name))
         if r.panel and not r.panel_bonded:
-            problems.append(Problem("bond", f"{r.name}: bond the panelboard's ACEG bus to the "
+            problems.append(_problem("bond", f"{r.name}: bond the panelboard's ACEG bus to the "
                                     f"busbar ({minimum_size('panel')} min).", r.name))  # fmt: skip
         if r.steel and not r.steel_bonded:
-            problems.append(Problem("bond", f"{r.name}: bond the building steel to the busbar "
+            problems.append(_problem("bond", f"{r.name}: bond the building steel to the busbar "
                                     f"({minimum_size('steel')} min).", r.name))  # fmt: skip
         if not r.pathways_bonded:
-            problems.append(Problem("bond", f"{r.name}: bond the cable trays and conduits to "
+            problems.append(_problem("bond", f"{r.name}: bond the cable trays and conduits to "
                                     f"the busbar ({minimum_size('pathway')} min).",
                                     r.name))  # fmt: skip
         bonded = r.racks if r.racks_bonded is None else r.racks_bonded
         if bonded < r.racks:
-            problems.append(Problem("rack", f"{r.name}: {r.racks - bonded} of {r.racks} racks "
+            problems.append(_problem("rack", f"{r.name}: {r.racks - bonded} of {r.racks} racks "
                                     f"have no RBC ({minimum_size('rbc')} min).",
                                     r.name))  # fmt: skip
 
@@ -292,7 +297,7 @@ def check(building: Building) -> BondingReport:
                                           for t in building.backbones))  # fmt: skip
     tbc = largest or minimum_size("tbb")
     if building.tbc_size and area_kcmil(building.tbc_size) < area_kcmil(tbc):
-        problems.append(Problem("tbc", f"The TBC is {conductor_size(building.tbc_size)}; it must "
+        problems.append(_problem("tbc", f"The TBC is {conductor_size(building.tbc_size)}; it must "
                                 f"be no smaller than the largest TBB, {tbc}.", "TBC"))  # fmt: skip
 
     floors: tuple[int, ...] = ()
@@ -307,12 +312,12 @@ def check(building: Building) -> BondingReport:
             have = sorted(f for f in building.bbc_floors if pbb.floor < f <= top)
             stops = [pbb.floor, *have]
             if top not in have or any(b - a > every for a, b in itertools.pairwise(stops)):
-                problems.append(Problem("bbc", f"{len(building.backbones)} TBBs need a BBC on "
+                problems.append(_problem("bbc", f"{len(building.backbones)} TBBs need a BBC on "
                                         f"the top floor and at least every {every} floors: "
                                         f"floors {', '.join(map(str, floors))}.",
                                         "BBC"))  # fmt: skip
             if building.bbc_size and area_kcmil(building.bbc_size) < area_kcmil(tbc):
-                problems.append(Problem("bbc", f"The BBC is {conductor_size(building.bbc_size)}"
+                problems.append(_problem("bbc", f"The BBC is {conductor_size(building.bbc_size)}"
                                         f"; it must be the size of the largest TBB, {tbc}.",
                                         "BBC"))  # fmt: skip
     return BondingReport(sizes, tbc, tbc if floors else "", floors, tuple(problems))

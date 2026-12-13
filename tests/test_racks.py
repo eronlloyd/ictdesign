@@ -60,7 +60,7 @@ class TestCheck:
     def test_overlap_on_one_face(self):
         r = rack(Device(device_type("server-2u"), 10), Device(device_type("switch-48-1u"), 11))
         (p,) = check(r).problems
-        assert p.kind == "overlap" and p.devices == (0, 1)
+        assert p.kind == "overlap" and p.refs == (0, 1)
         assert not check(r).passes
 
     def test_full_depth_blocks_the_rear(self):
@@ -115,7 +115,7 @@ class TestCheck:
         )
         report = check(r)
         (p,) = report.problems
-        assert p.kind == "airflow" and p.devices == (2,)
+        assert p.kind == "airflow" and p.refs == (2,)
         assert report.passes  # a warning, not a failure
 
     def test_rack_type_validation(self):

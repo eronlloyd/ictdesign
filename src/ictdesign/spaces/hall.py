@@ -617,7 +617,7 @@ def _flagged(layout: Layout) -> tuple[set[int], set[str]]:
     names = sorted({w.name for w in layout.pathways}, key=len, reverse=True)
     for p in layout.check():
         if p.kind in ("height", "zone", "separation"):
-            racks.update(p.racks)
+            racks.update(p.refs)
             hit = next((n for n in names if p.message.startswith(n + " ")), None)
             if hit:  # the longest name it starts with, so "Route" is not "Route · tier 1"
                 ways.add(hit)

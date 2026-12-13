@@ -66,7 +66,7 @@ def test_apc_meets_upc():
 def test_gender():
     ch = Channel((Trunk("B", M, M), Adapter("KU-KU"), Trunk("B", M, M)), 12)
     p = ch.problems()
-    assert [x.kind for x in p] == ["gender"] and p[0].parts == (0, 1, 2)
+    assert [x.kind for x in p] == ["gender"] and p[0].refs == (0, 1, 2)
     ch = Channel((Trunk("B", F, F), Adapter("KU-KU"), Trunk("B", F, F)), 12)
     assert [x.kind for x in ch.problems()] == ["gender"]
 
