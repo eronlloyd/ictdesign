@@ -132,6 +132,7 @@ nav = [
       { "power.conductors" = "reference/power/conductors.md" },
       { "power.dc" = "reference/power/dc.md" },
       { "power.fmp" = "reference/power/fmp.md" },
+      { "power.netbox" = "reference/power/netbox.md" },
       { "power.ocp" = "reference/power/ocp.md" },
       { "power.podl" = "reference/power/podl.md" },
       { "power.poe" = "reference/power/poe.md" },

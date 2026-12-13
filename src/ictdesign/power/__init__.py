@@ -14,6 +14,9 @@ upstream in supply, battery and heat (#324).
   draw on its A and B feeds; NEC 2026, 2023 and 2020, with each conductor's ampacity checked
 * ``dc``: −48 V and 380 V DC plants, their rectifiers and battery string, and whether each
   fused feed keeps its equipment inside ETSI EN 300 132-2's or -3's voltage window
+* ``netbox``: power as NetBox keeps it: power panels, feeds and power cables from a feed to a
+  PDU and from its outlets to each power supply, with each feed's allocated draw and a check
+  that a device's supplies reach two feeds; the TRACE power plane reads into it
 * ``ocp``: OCP Open Rack V3 48 V racks: the busbar's voltage options, the power shelves with
   a rectifier spare, and each node's current against its input connector
 * ``ups``: rack-scale UPS: operating modes and their IEC 62040-3 classes, module redundancy
@@ -27,8 +30,7 @@ upstream in supply, battery and heat (#324).
   supply and heat, and the heating of powered cable bundles. The endpoints it works on, PSE
   types, power classes, ports and switches, stay in ``copper.poe``.
 
-Still to come, as #324 scopes them: row and room UPS, OCP battery backup units, and power
-connections in NetBox and TRACE.
+Still to come, as #324 scopes them: row and room UPS, and OCP battery backup units.
 
 Every quantity carries its unit in its name: ``_w``, ``_v``, ``_a``, ``_ohm``, ``_m``, ``_c``.
 """
