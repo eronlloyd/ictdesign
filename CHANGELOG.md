@@ -48,6 +48,40 @@ between, including new data and functions that keep the API compatible.
   element's key (UUID version 5 in the library's namespace), with `from_uuid` and `to_uuid`,
   written with no dependency and checked against `ifcopenshell.guid` (#222), and
   `require_ifcopenshell()`, whose error names the extra.
+- Hyperlinks in drawings (#358). `Meta.href` links any shape, group or placed component to
+  a web page, an email address or another page of the document (`#T-101`, named by the new
+  `Drawing.anchor`); `draw.links` allows only `http`, `https`, `mailto` and `#anchor` links
+  and raises `LinkError` for anything else. SVG wraps a linked part in `<a href>`; PDF puts a
+  link annotation over it, with its title as the annotation's text, makes each page's anchor a
+  named destination, leaves out links to anchors it doesn't have, and adds an outline of the
+  pages with `pdf_pages(outline=True)`. Construction sets name each page by its sheet number,
+  link every sheet index row to its sheet and open with an outline; `Project.url` links the
+  designer in the title block; floor-plan section and elevation bubbles link to their sheets
+  and keep the link through `fold`; reference sheet footers link to ictdesign.dev. Drawings
+  with no links write the same bytes as before. New guide: *Put links in drawings and drawing
+  sets*.
+
+## 0.5.1 (2026-12-13)
+
+OTDR trace files, a `power` package, reference sheets, hybrid cables, and channels, racks,
+assemblies, cross-connects and splice plans as text. Every change keeps the 0.5.0 API: names
+that moved, such as the PoE calculations, still import from where they were. The power data
+(`data/conductors.toml`, `data/ampacity.toml`, `data/circuits.toml`, `data/ups.toml`) is cited
+from published summaries and makers' papers and marked *needs validation* against the codes and
+standards themselves (#324), as are the PoE and bonding tables (#82, #178); the OTDR quirks for
+the long-haul traces are provisional. The MCP server, the `Problem` type and keyword-only
+quantities planned for 0.5.1 are not in it: they move to 0.5.2
+([post](https://www.ictdesign.dev/blog/2026/12/13/0-5-1-traces-power-sheets/)).
+
+### Added
+- Power drawings (#324, step 4). New `schematic.power` symbols: `Rectifier`, `PowerBus`,
+  `BDFB` (battery distribution fuse bay), `StaticSwitch`, and `FMPTransmitter` and
+  `FMPReceiver` for fault managed power (NEC Class 4), in the power symbol gallery.
+  `schematic.models.from_dc_plant` draws a −48 V plant's single line from `power.dc`
+  (rectifiers, bus and battery, BDFB, each fused feed with its conductor, load and far-end
+  voltage), and `from_ups` a UPS one-line from `power.ups` (input, UPS and battery, static and
+  maintenance bypasses, output panel and loads, with capacity, efficiency, heat and runtime).
+  Problems the models find are drawn in red. The how-to guide on schematics shows both.
 - Conductor ampacity and the NEC 2026 edition (#324, steps 1b and 2b). `power.ampacity`:
   NEC Table 310.16 for copper (and tinned copper) and aluminum (and copper-clad aluminum),
   18 AWG to 1000 kcmil, corrected for the room by Equation 310.15(B) and for conductors
@@ -141,15 +175,17 @@ between, including new data and functions that keep the API compatible.
   `author`, `subject` and `keywords` fill its document information; `draw.svg_file(...,
   metadata=)` writes the file's `<metadata>`, as text or Dublin Core terms with a Creative
   Commons license.
-- Hybrid cables, fiber and copper under one jacket (#315). `cabling.hybrids.Hybrid` holds a
-  unit per medium, each an ordinary `Assembly` of one length; its line joins each end's plugs
-  and the cable types with `+` (`2 × LC/UPC + RJ45 → 2 × LC/UPC + RJ45, OS2 + Cat6A, 30 m`),
-  and so does its part number (`2LCU+RJ45-2LCU+RJ45-OS2+C6A-30M-B`). `parse`, `describe`,
-  `diagnose`, `from_part_number`, `spec`, `hybrid_drawing`, one NetBox cable per unit, and a
-  `hybrid` record schema. A channel follows one unit (`unit fiber, <line>`); assembly lines
-  and TRACE send a hybrid line here with a hint. Power conductors ride along from
-  `power.conductors` (`OS2 + 2 × 16 AWG Cu`, part number `2X16AWGCU`), bare at both ends, with
-  their resistance in the spec, a `power` cable for NetBox and `Hybrid.voltage_drop_v`.
+- Hybrid cables, fiber and DC power pairs under one jacket (#315, #352), as feeds to remote
+  radios, DAS remotes and small cells are built. `cabling.hybrids.Hybrid` holds the fiber as
+  an ordinary `Assembly` and the power as conductors from `power.conductors`, an even count of
+  each, bare at both ends; its line joins them with `+` (`2 × LC/UPC → 2 × LC/UPC, OS2 + 2 ×
+  12 AWG Cu stranded, 30 m`), and so does its part number (`2LCU-2LCU-OS2+2X12AWGCUSTR-30M-B`).
+  A twisted-pair or coax cable is its own assembly, and the error says so. `parse`,
+  `describe`, `diagnose`, `from_part_number`, `spec`, `Hybrid.voltage_drop_v`, a fiber and a
+  `power` cable for NetBox, and a `hybrid` record schema. `hybrid_drawing` draws one jacket
+  breaking out at each end into the fiber's leg and its plugs and a leg for each power
+  conductor, red and black for each pair. A channel follows the fiber (`unit fiber, <line>`);
+  assembly lines and TRACE send a hybrid line here with a hint.
 - Cross-connects and splice plans as text (#315). `cabling.patching` reads racks (as
   `spaces.rackbuild` writes them) then a line for each cable, `FP-A1 1-2 to FP-A2 1-2,
   lc-lc-duplex-om4-2m`, into a `connections.Plant` whose checks point at the line and end;
@@ -365,8 +401,22 @@ between, including new data and functions that keep the API compatible.
   the package's Documentation link, the examples index and docstring links. The JSON Schemas'
   `$id`s stay at `https://ictdesign.dev/...`: they're identifiers, the bare domain redirects
   to `www`, and schema 1 stays schema 1.
+- The roadmap is renumbered after the work that landed (#299): 0.5.1 carries the OTDR
+  package, power, reference sheets and text formats, and the `Problem` type, keyword-only
+  quantities, units in names and the MCP server (#128, #285, #129, #58) move to 0.5.2.
+
+- The posts and roadmap say what came in 0.5.1: the OTDR, live equipment and 0.4 posts no
+  longer point to a later release, and the 0.5 post's plan is updated.
 
 ### Fixed
+- Face views in assembly and plug catalog drawings are labeled "End A face view, 3× zoom"
+  instead of "End A face ×3", which read like a count (#352). `assemblies.draw_faces`,
+  `draw_lane_map` and `zoom_label` draw them for assemblies and hybrids alike.
+- Reference sheets show their drawing again in SVG and PDF (#350). Five of six (all but
+  PoE at a glance) put their body on layer "0", which stacked under the page's background;
+  the page now declares layer "0" over it. The PDF writer also takes `fill="none"` as the SVG
+  and PNG writers do, which stopped the two fiber sheets' PDFs. The how-to's sheet images and
+  the pinned digests are redrawn.
 - `optical.otdr` on long-haul traces (#153, #155), found with two real 100 and 150 km traces:
   - `analyze()` weighs each sample by its local noise, so the quiet near end of a long fiber
     sets the lines and the noisy far end doesn't bend them; takes the surest step first, so a

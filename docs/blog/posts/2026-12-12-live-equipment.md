@@ -11,7 +11,7 @@ tags:
 
 # Live equipment drawings: lights that blink, cords that hang and screens that change
 
-A drawing of a switch usually shows it switched off. The next release in the 0.5 series
+A drawing of a switch usually shows it switched off. Version 0.5.1
 teaches [the drawing engine](2026-12-07-drawing-engine.md) to draw equipment as it is: link
 lights that come on when a module is seated, cords that hang to their length and say when
 they're too short, and a tester's screen that shows its trace. The same drawing writes a live
@@ -23,8 +23,8 @@ like this one.
 !!! note "About the examples"
 
     Every code block in this post runs as a test each time the documentation is built, so the
-    output you see is what the library returns today. The features are on `main` and come
-    with the next 0.5 release.
+    output you see is what the library returns today. The features came in 0.5.1:
+    `pip install ictdesign==0.5.1`.
 
 ## Who it's for
 

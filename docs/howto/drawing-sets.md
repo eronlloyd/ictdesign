@@ -150,6 +150,8 @@ T-101 scale Plan at 1:50 is 384 × 264 mm, more than its 200 × 188 mm box.
 ## Learn more
 
 - [`draw.sheets`](../reference/draw/sheets.md): every class and function.
+- [Put links in drawings and drawing sets](links.md): the set's PDF jumps from its index and
+  its bubbles to each sheet, and opens with an outline of them.
 - [Lay out a data hall](floor-plan.md) and [coordinate it in height](hall-views.md): the
   plans, elevations and sections the example set places.
 - [Draw a single line diagram](schematics.md): the diagrams on its T-600 sheets.

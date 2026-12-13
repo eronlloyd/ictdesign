@@ -77,6 +77,7 @@ from .shapes import (
     Earth,
     Group,
     Line,
+    Meta,
     Polygon,
     Polyline,
     Rect,
@@ -87,7 +88,7 @@ from .shapes import (
 )
 from .store import Revision
 from .text import text_width, wrap
-from .transform import Transform
+from .transform import IDENTITY, Transform
 
 Box = tuple[float, float, float, float]  # x, y, width, height on the sheet, mm
 
@@ -336,9 +337,30 @@ def fold(src: Drawing, t: Transform, styles: dict[str, Style], min_width: float 
         return names[name]
 
     out: list = []
-    for it, inner, layer in src.walk():
-        out.extend(_fold_one(src, it, t @ inner, layer, style_name, min_width))
+    run: list = []  # the shapes of the linked group being folded
+    linked: Group | Use | None = None  # that group (or placed component)
+    for it, inner, layer, link in _walk_links(src, src.items, IDENTITY, "0", None):
+        if link is not linked:
+            if run and linked is not None:
+                out.append(Group(tuple(run), title=linked.title, meta=linked.meta))
+            run, linked = [], link
+        shapes = _fold_one(src, it, t @ inner, layer, style_name, min_width)
+        (run if link is not None else out).extend(shapes)
+    if run and linked is not None:
+        out.append(Group(tuple(run), title=linked.title, meta=linked.meta))
     return out
+
+
+def _walk_links(src: Drawing, items, t: Transform, layer: str, link):
+    """``src.walk()`` with the innermost group or placed component that links somewhere
+    (``Meta.href``) above each shape, so ``fold`` keeps the link round what it folds."""
+    for it in items:
+        if isinstance(it, (Group, Use)):
+            inner = it.items if isinstance(it, Group) else it.component.items
+            here = it if it.meta.href else link
+            yield from _walk_links(src, inner, t @ it.transform, src.layer_of(it, layer), here)
+        else:
+            yield it, t, src.layer_of(it, layer), link
 
 
 def _fold_one(
@@ -445,13 +467,16 @@ class Column:
 class Table:
     """A schedule or index: columns, rows of text (wrapped to the column width) and a title.
     ``draw`` gives its shapes with the top-left at (x, y); ``height`` how tall it draws;
-    ``split`` cuts it into tables that each fit a height, for a schedule over several sheets."""
+    ``split`` cuts it into tables that each fit a height, for a schedule over several sheets.
+    ``links`` gives a link for each row (``Meta.href``; ``""`` for none), so a row of a sheet
+    index jumps to its sheet."""
 
     title: str
     columns: list[Column]
     rows: list[tuple[str, ...]] = field(default_factory=list)
     size: float = 2.0  # text height, mm
     notes: list[str] = field(default_factory=list)
+    links: list[str] = field(default_factory=list)
 
     @property
     def width(self) -> float:
@@ -481,17 +506,20 @@ class Table:
         out: list[Table] = []
         room = height - self.size * 2.4 - self._head_h()
         rows: list = []
+        links: list[str] = []
         used = 0.0
-        for r in self.rows:
+        for i, r in enumerate(self.rows):
             h = self._row_h(r)
             if rows and used + h > room:
                 out.append(Table(self.title if not out else f"{self.title} (continued)",
-                                 self.columns, rows, self.size))  # fmt: skip
-                rows, used = [], 0.0
+                                 self.columns, rows, self.size, links=links))  # fmt: skip
+                rows, links, used = [], [], 0.0
             rows.append(r)
+            if self.links:
+                links.append(self.links[i] if i < len(self.links) else "")
             used += h
         title = self.title if not out else f"{self.title} (continued)"
-        out.append(Table(title, self.columns, rows, self.size, self.notes))
+        out.append(Table(title, self.columns, rows, self.size, self.notes, links))
         return out
 
     def draw(self, x: float, y: float) -> list:
@@ -505,15 +533,22 @@ class Table:
             if i == 0:
                 out.append(Rect(x, y, self.width, h, fill="#e9e8e3", stroke=INK, width=0.25,
                                 layer="notes"))  # fmt: skip
+            href = self.links[i - 1] if 0 < i <= len(self.links) else ""
+            cells: list = [Rect(x, y, self.width, h, layer="notes")] if href else []
             cx = x
             for lines, col in zip(self._lines(row), self.columns, strict=True):
                 tx = {"start": cx + 1.0, "middle": cx + col.width_mm / 2,
                       "end": cx + col.width_mm - 1.0}[col.align]  # fmt: skip
                 for j, line in enumerate(lines):
-                    out.append(Text(tx, y + sz * 0.45 + sz * 0.7 + j * sz * 1.35,
-                                    line.upper() if i == 0 else line, sz, color=INK,
-                                    anchor=col.align, layer="notes"))  # fmt: skip
+                    cells.append(Text(tx, y + sz * 0.45 + sz * 0.7 + j * sz * 1.35,
+                                      line.upper() if i == 0 else line, sz, color=INK,
+                                      anchor=col.align, layer="notes"))  # fmt: skip
                 cx += col.width_mm
+            if href:  # the whole row, under an unpainted box, so a click anywhere on it works
+                out.append(Group(tuple(cells), title=", ".join(str(c) for c in row[:2] if c),
+                                 meta=Meta(href=href)))  # fmt: skip
+            else:
+                out += cells
             y += h
             out.append(Line(x, y, x + self.width, y, stroke=INK,
                             width=0.25 if i == 0 else 0.13, layer="notes"))  # fmt: skip
@@ -790,6 +825,17 @@ def notes_block(title: str, notes: list[str], x: float, y: float, width: float,
 # --- the project, the sheet and the set ------------------------------------------------------
 
 
+def _anchor(number: str) -> str:
+    """A sheet number as the page's anchor (``Drawing.anchor``), or ``""`` when a page can't
+    be named by it."""
+    from .links import LinkError, check_anchor
+
+    try:
+        return check_anchor(number)
+    except LinkError:
+        return ""
+
+
 @dataclass
 class Project:
     """What every title block says of the project and who drew it."""
@@ -808,6 +854,7 @@ class Project:
     stamps: tuple[str, ...] = ("RCDD", "PE")
     division: str = "Division 27 · Communications"
     notice: str = ""
+    url: str = ""  # the designer's web page: the firm's name in the title block links to it
 
 
 @dataclass
@@ -923,8 +970,12 @@ class SheetSet:
         return rows
 
     def index_table(self, size: float = 2.2) -> Table:
+        """The sheet index, each row linked to its sheet (``#<number>``) where the number is
+        one a page can be named by."""
         cols = [Column("Sheet", 22), Column("Sheet title", 86), Column("Rev", 12, "middle")]
-        return Table("Sheet index", cols, self.index_rows(), size)
+        rows = self.index_rows()
+        links = [f"#{r[0]}" if _anchor(r[0]) else "" for r in rows]
+        return Table("Sheet index", cols, rows, size, links=links)
 
     def pages(self) -> list[Drawing]:
         """Every sheet as a page, in set order, numbered n of N."""
@@ -936,7 +987,7 @@ class SheetSet:
         styles: dict[str, Style] = {}
         d = Drawing(view=(0, 0, p.width_mm, p.height_mm), units="mm", stroke=0.25, font=2.5,
                     title=f"{sheet.number} {sheet.title}", styles=styles,
-                    layers=standard_layers(),
+                    layers=standard_layers(), anchor=_anchor(sheet.number),
                     desc=f"{self.project.name}: sheet {n} of {total}.")  # fmt: skip
         d.layers["frame"] = Layer(7, label="Frame and title block", locked=True)
         d.add(*self._border())
@@ -1030,7 +1081,11 @@ class SheetSet:
 
         # designer identification
         label("Designer", y + 3.5)
+        start = len(out)
         y = lines(pr.firm, y + 7.5, 3.2)
+        if pr.url and len(out) > start:
+            out[start:] = [Group(tuple(out[start:]), title=pr.firm or pr.url,
+                                 meta=Meta(href=pr.url))]  # fmt: skip
         y = lines(pr.firm_address, y + 0.5, 1.9) + 1.5
         rule(y)
         # professional stamps, side by side
@@ -1224,9 +1279,12 @@ class SheetSet:
         return out
 
     def pdf(self, pages: list[Drawing] | None = None) -> bytes:
-        """The set as one PDF, a page a sheet at its paper size, layers switchable across it.
-        Needs ``ictdesign[pdf]``."""
+        """The set as one PDF, a page a sheet at its paper size, layers switchable across it,
+        that opens with an outline of its sheets. Each page is a destination named by its
+        sheet number, so the sheet index rows, and any part linked to ``#<number>`` (a
+        section bubble, a detail reference), jump to it. Needs ``ictdesign[pdf]``."""
         from .pdf import pdf_pages
 
         return pdf_pages(pages if pages is not None else self.pages(),
-                         title=f"{self.project.name} · {self.project.division}")  # fmt: skip
+                         title=f"{self.project.name} · {self.project.division}",
+                         outline=True)  # fmt: skip

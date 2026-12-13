@@ -37,7 +37,7 @@ python -m pip install "ictdesign[pdf,dxf,png]"
 ```pycon
 >>> import ictdesign
 >>> ictdesign.__version__  # doctest: +SKIP
-'0.5.0'
+'0.5.1'
 ```
 
 ## Upgrading from ictdesigntools
