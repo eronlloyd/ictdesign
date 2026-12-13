@@ -8,6 +8,15 @@ between, including new data and functions that keep the API compatible.
 ## Unreleased
 
 ### Added
+- Battery runtime and rack-scale UPS (#324, step 3). `power.batteries`: a maker's
+  constant-power `DischargeTable` read on log-log axes, a `Battery` of strings and cells,
+  `runtime_min` through the inverter's efficiency with temperature and end-of-life aging,
+  `strings_for` a runtime with the 1.25 aging factor and a 10 % design margin, and a rough
+  `energy_runtime_min`. `power.ups`: operating modes (standby, line-interactive, double
+  conversion, eco) with their IEC 62040-3 classes, a modular `Ups` with N, N+1 or 2N
+  redundancy and an efficiency curve, and `check()` of its load from watts, racks, PoE
+  budgets or circuits: capacity in kW and kVA, utilization, input and heat, and battery
+  runtime against a target. Data in `data/ups.toml`, each row with a source.
 - Branch circuits and −48 V DC (#324, step 2). `power.circuits`: a `Feed` shaped as a NetBox
   power feed (voltage, amperage, phase, AC or DC, primary or redundant, max utilization, and
   NetBox's available power, with `to_netbox()`), `Load`s, and a `Circuit` whose `check()`

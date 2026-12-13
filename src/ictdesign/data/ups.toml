@@ -1,0 +1,61 @@
+# UPS and battery sizing: the UPS operating modes and their IEC 62040-3 input dependency
+# classes, and the factors a battery is sized with. Read by ictdesign.power.ups and
+# ictdesign.power.batteries (#324).
+#
+# [[mode]]: a UPS design, the IEC 62040-3 class of its normal mode (iec_class: VFD, VI or
+# VFI, voltage and frequency dependent, voltage independent, voltage and frequency
+# independent), and whether it has a static bypass. eco is a double-conversion UPS run in its
+# bypass normal mode. Efficiency is not given here: it differs by product and load, so it is
+# the maker's curve, given on the UPS.
+#
+# [[factor]]: a battery sizing factor. temperature is a table of electrolyte temperature (°C)
+# against the correction for vented lead-acid cells at 1.215 specific gravity; VRLA and
+# nickel-cadmium cells need the maker's own factors.
+#
+# The IEEE battery sizing practices (IEEE 485 for vented lead-acid, IEEE 1188 and 1189 for
+# VRLA, IEEE 1184 for UPS batteries) are paid; these values are as public documents restate
+# them and are to be checked against the standards (needs validation).
+
+[[mode]]
+slug = "standby"
+name = "passive standby"
+iec_class = "VFD"
+static_bypass = false
+source = "Schneider Electric White Paper 1, The Different Types of UPS Systems, rev. 10: standby is classed VFD; IEC 62040 names passive standby, line interactive and double conversion (Schneider Electric, Electrical Installation Guide, Types of static UPSs); needs validation against IEC 62040-3 (#324)"
+
+[[mode]]
+slug = "line-interactive"
+name = "line interactive"
+iec_class = "VI"
+static_bypass = true
+source = "Schneider Electric White Paper 1, The Different Types of UPS Systems, rev. 10: line interactive is classed VI; it may have a bypass (Electrical Installation Guide, Types of static UPSs); needs validation against IEC 62040-3 (#324)"
+
+[[mode]]
+slug = "double-conversion"
+name = "double conversion"
+iec_class = "VFI"
+static_bypass = true
+source = "Schneider Electric White Paper 1, The Different Types of UPS Systems, rev. 10: double conversion on-line is classed VFI in on-line normal mode; it is generally fitted with a static bypass (Electrical Installation Guide, Types of static UPSs); needs validation against IEC 62040-3 (#324)"
+
+[[mode]]
+slug = "eco"
+name = "double conversion in bypass normal mode (eco)"
+iec_class = "VFD"
+static_bypass = true
+source = "Schneider Electric White Paper 1, The Different Types of UPS Systems, rev. 10: a double conversion UPS in bypass normal mode is classed VFD; needs validation against IEC 62040-3 (#324)"
+
+[[factor]]
+slug = "aging"
+value = 1.25
+source = "1/0.8 = 1.25, so the battery still carries its load at end of life (80 % of rated capacity): DoD Telecommunications and Electronic Equipment Working Group, Technical Paper 4, Battery sizing (WBDG), page 3; the IEEE 485 practice; needs validation (#324)"
+
+[[factor]]
+slug = "design-margin"
+value = 1.10
+source = "A design margin of 10 to 15 % is typical: DoD TWEWG Technical Paper 4, Battery sizing (WBDG), page 4; the lower end is used here; needs validation (#324)"
+
+[[factor]]
+slug = "temperature"
+temperature_c = [10.0, 15.6, 18.3, 21.1, 25.0]
+value = [1.190, 1.110, 1.080, 1.040, 1.000]
+source = "DoD TWEWG Technical Paper 4, Battery sizing (WBDG), page 3, Table 1: vented lead-acid cells at 1.215 specific gravity, 50 to 77 °F; no credit is taken above 25 °C here (the table's 0.94 at 90 °F is not used), so a hot room never shrinks a battery; needs validation (#324)"

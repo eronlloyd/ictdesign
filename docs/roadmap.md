@@ -106,9 +106,10 @@ package (#324). Started: the PoE calculations moved into
 [`power.poe`](reference/power/poe.md), with the endpoints left in `copper.poe`, and one table
 of conductor sizes, materials and resistance with voltage drop in
 [`power.conductors`](reference/power/conductors.md), branch circuits shaped as NetBox power
-feeds in [`power.circuits`](reference/power/circuits.md), and −48 V plants and their feeds in
-[`power.dc`](reference/power/dc.md). Next: ampacity, battery runtime and rack-scale UPS and
-up, single-pair power over SPE, fault managed power (NEC Class 4, VoltServer first), and
+feeds in [`power.circuits`](reference/power/circuits.md), −48 V plants and their feeds in
+[`power.dc`](reference/power/dc.md), battery runtime in
+[`power.batteries`](reference/power/batteries.md), and rack-scale UPS in
+[`power.ups`](reference/power/ups.md). Next: ampacity, row and room UPS, single-pair power over SPE, fault managed power (NEC Class 4, VoltServer first), and
 power connections on a TRACE power plane.
 
 **Optical links.** OSNR and amplifier cascades (#68), an optical interface catalog with
