@@ -7,7 +7,14 @@ between, including new data and functions that keep the API compatible.
 
 ## Unreleased
 
-### Added
+Early work for 0.6 and 0.5.3 merged to `main` before the `release/0.6` branch existed, so its
+code is in the 0.5.2 package and can be imported. It is provisional: its API may still change
+before the milestone that announces it, and these lines move into that version's notes when it
+is released. 0.5.2's own notes are below.
+
+### Toward 0.6 (provisional, in the 0.5.2 package)
+
+#### Added
 - PON systems and loss classes (#374, step 1): `network.pon` is now a subpackage, with
   `network.pon.classes` and `data/pon.toml` holding GPON classes B+ and C+ (ITU-T G.984.2
   Annex A and Appendix V) and XGS-PON classes N1, N2, E1 and E2 (ITU-T G.9807.1 Annex B), each
@@ -26,19 +33,6 @@ between, including new data and functions that keep the API compatible.
   against its shelves, each node's 100 A input connector and the busbar's rating.
   `power.dc` takes 380 V plants (ETSI EN 300 132-3, 260 to 400 V) with 168-cell strings, and
   `schematic.models.from_dc_plant` labels the bus with the plant's voltage.
-
-- Wireless and DAS, step 1 (#373): a new `network.wireless` package (wireless, like
-  wireline, is a network). `network.wireless.rf` has the RF arithmetic every later step uses: dBm and milliwatts, power sums, per-channel and composite
-  power, dBmV at 50 or 75 Ω, dBi and dBd, EIRP and ERP, kTB thermal noise and noise floors,
-  noise temperature, a `cascade()` of `Stage`s (an amplifier, a passive loss, or an RF over
-  fiber link as one stage) giving gain, noise figure by Friis's formula, input and output
-  third-order intercepts and SFDR, SINR, and field strength in dBµV/m.
-  `network.wireless.bands` reads `data/rf_bands.toml`: VHF, UHF, T-band, 700 and 800 MHz
-  public safety, FirstNet band 14, common LTE and NR bands, CBRS and Wi-Fi, each with its edges and the FCC
-  part or 3GPP table that defines it; rows from public summaries are marked
-  `needs_validation`. A band's `segments` mark its gaps and the parts under their own rules:
-  the U-NII sub-bands (with DFS and 6 GHz standard power flagged), the NPSPAC and ESMR parts
-  of 800 MHz, and the US C-band and 3.45 GHz parts of n77.
 - A how-to, *Model a telecom room in IFC*: a room's cabinets, runway, conduit and cords as an
   IFC4X3 file that validates, read back to the same bytes, and a file from another tool read in
   millimeters (#354, step 17). `ifc.view.model_view(model)` draws an IFC model as a viewer
@@ -95,6 +89,46 @@ between, including new data and functions that keep the API compatible.
   element's key (UUID version 5 in the library's namespace), with `from_uuid` and `to_uuid`,
   written with no dependency and checked against `ifcopenshell.guid` (#222), and
   `require_ifcopenshell()`, whose error names the extra.
+- Fault managed power (#324, step 6): `power.fmp` and `data/fmp.toml`, for NEC Class 4
+  (Article 726, UL 1400-1 and -2) with VoltServer's PCX500E-AC transmitter and RX54-300,
+  RX54-2K and RXDC-336-2K4-01 receivers. `link` checks a run from a transmitter to a
+  receiver: 450 V peak, the cable type (CL4P, CL4R, CL4) for the space, conductors from 24 to
+  6 AWG, the FMP-XXA rating on 18 to 24 AWG cable, other power circuits in the same cable or
+  raceway, one maker's equipment, dwelling units (kept out by NEC 2023, let in by the 2026
+  drafts), and the current and power a pair delivers with the receiver above its lowest
+  voltage. `transmitter_check` adds links up against the transmitter's channels and its power
+  with the spare module out. `planning.graphs.fmp_graph` gives the system's paths, and
+  `schematic.models.from_fmp` draws its one-line.
+- Power graphs and a voltage drop schedule (#324, step 5). `planning.graphs.ups_graph` gives
+  one UPS's paths (each module's rectifier and inverter, the battery, the static and
+  maintenance bypasses, or the line path of a standby or line-interactive UPS), and
+  `dc_graph` a −48 V plant's (rectifiers, battery, bus, BDFB, fused feeds and loads), for
+  `single_points_of_failure`. `ups_failure` and `dc_failure` check what a set of failed
+  nodes leaves, and `ups_n_minus_1` and `dc_n_minus_1` fail each node in turn. A load still
+  carried on a bypass or on the battery alone is carried, with a warning that says so.
+  `schematic.models.from_circuits` draws a voltage drop schedule from circuit checks, with
+  each circuit's ampacity and its problems. The planning and schematics how-to guides show
+  both.
+
+### Toward 0.5.3 (provisional, in the 0.5.2 package)
+
+#### Added
+- Wireless and DAS, step 1 (#373): a new `network.wireless` package (wireless, like
+  wireline, is a network). `network.wireless.rf` has the RF arithmetic every later step uses: dBm and milliwatts, power sums, per-channel and composite
+  power, dBmV at 50 or 75 Ω, dBi and dBd, EIRP and ERP, kTB thermal noise and noise floors,
+  noise temperature, a `cascade()` of `Stage`s (an amplifier, a passive loss, or an RF over
+  fiber link as one stage) giving gain, noise figure by Friis's formula, input and output
+  third-order intercepts and SFDR, SINR, and field strength in dBµV/m.
+  `network.wireless.bands` reads `data/rf_bands.toml`: VHF, UHF, T-band, 700 and 800 MHz
+  public safety, FirstNet band 14, common LTE and NR bands, CBRS and Wi-Fi, each with its edges and the FCC
+  part or 3GPP table that defines it; rows from public summaries are marked
+  `needs_validation`. A band's `segments` mark its gaps and the parts under their own rules:
+  the U-NII sub-bands (with DFS and 6 GHz standard power flagged), the NPSPAC and ESMR parts
+  of 800 MHz, and the US C-band and 3.45 GHz parts of n77.
+
+## 0.5.2 (2026-12-15)
+
+### Added
 - Drawing engine: `draw.layout.open_corner` finds where a legend, key or block of notes goes:
   the corner of an open area of the page nearest the corner asked for (bottom right by
   default), at least a gap (6 mm by default) from everything already drawn and inside the
@@ -123,29 +157,6 @@ between, including new data and functions that keep the API compatible.
   two ferrules sit side by side (`ferrule_layout`); every plug names its `standard` or maker,
   and its `variants`: MTP, US Conec's MPO-compatible connector, is drawn and named with MPO.
   `polishes()` and `polish_profile()` draw a ferrule's PC, UPC or APC (8°) end face in profile.
-- Fault managed power (#324, step 6): `power.fmp` and `data/fmp.toml`, for NEC Class 4
-  (Article 726, UL 1400-1 and -2) with VoltServer's PCX500E-AC transmitter and RX54-300,
-  RX54-2K and RXDC-336-2K4-01 receivers. `link` checks a run from a transmitter to a
-  receiver: 450 V peak, the cable type (CL4P, CL4R, CL4) for the space, conductors from 24 to
-  6 AWG, the FMP-XXA rating on 18 to 24 AWG cable, other power circuits in the same cable or
-  raceway, one maker's equipment, dwelling units (kept out by NEC 2023, let in by the 2026
-  drafts), and the current and power a pair delivers with the receiver above its lowest
-  voltage. `transmitter_check` adds links up against the transmitter's channels and its power
-  with the spare module out. `planning.graphs.fmp_graph` gives the system's paths, and
-  `schematic.models.from_fmp` draws its one-line.
-- Power graphs and a voltage drop schedule (#324, step 5). `planning.graphs.ups_graph` gives
-  one UPS's paths (each module's rectifier and inverter, the battery, the static and
-  maintenance bypasses, or the line path of a standby or line-interactive UPS), and
-  `dc_graph` a −48 V plant's (rectifiers, battery, bus, BDFB, fused feeds and loads), for
-  `single_points_of_failure`. `ups_failure` and `dc_failure` check what a set of failed
-  nodes leaves, and `ups_n_minus_1` and `dc_n_minus_1` fail each node in turn. A load still
-  carried on a bypass or on the battery alone is carried, with a warning that says so.
-  `schematic.models.from_circuits` draws a voltage drop schedule from circuit checks, with
-  each circuit's ampacity and its problems. The planning and schematics how-to guides show
-  both.
-
-### Fixed
-- `power.dc.plant_check` no longer names a feed twice in front of an ampacity problem.
 
 ### Changed
 - The README is rewritten as a tour of the library: eight short examples (conduit fill, a
@@ -173,8 +184,17 @@ between, including new data and functions that keep the API compatible.
   trace into the top of the chart. The heading gives the fiber's length (to its end event) and
   the instrument's range, and leaves out a total loss or ORL of 0, which instruments store when
   they don't work them out. The event table names an event's doubts: *(gain, low confidence)*.
+- The package also carries early 0.6 and 0.5.3 work, listed under *Unreleased* and announced
+  with those versions: `ictdesign.ifc`, `network.pon` loss classes, `network.wireless`,
+  `power.fmp`, `power.podl` and `power.ocp`, and the power failure graphs. It is provisional.
+  Of what 0.5.1 already had, it changes this much: `Layout.check` also reports names that
+  would give two elements one key (kind `key`); `Pathway` takes an optional `carrier` or
+  `product`, and `Floor` an `elevation_mm` and a `level`; `network.pon` is a subpackage, with
+  `gpon()` and `ont_losses()` imported as before; `optical.budget` plans at 1270 nm and
+  1577 nm; and `power.dc` takes 380 V plants.
 
 ### Fixed
+- `power.dc.plant_check` no longer names a feed twice in front of an ampacity problem.
 - The GPON power presets now take the ONU's own sensitivity downstream (G.984.2: -27 dBm for
   class B+, -30 dBm for C+, with FEC) and overload (-8 dBm for both), where they had the OLT's
   receiver figures, and every PON preset carries its class's maximum optical path penalty.

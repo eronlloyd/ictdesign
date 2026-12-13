@@ -52,11 +52,21 @@ well as people: one error base class, `Literal` types for fixed choices, type ch
 and public plan geometry. 0.5.1 shipped the OTDR package (SR-4731 files read and written,
 traces drawn, compared with the design and links accepted from their traces, #152 to #155),
 the start of the `power` package (#324), reference sheets (#328) and channels, racks and
-assemblies as text (#315). 0.5.2 adds one `Problem` type, errors that name the field and the
-values allowed, keyword-only quantities and units in names, then the MCP server for
-agent-driven design (#58), after the rest of the rename audit (#302). 0.5.3 follows
+assemblies as text (#315). 0.5.2 shipped six more connectors and a connector types sheet,
+the pluggable form factors from SFP to OSFP-XD with their own sheet, and OTDR analysis that
+stops at the noise floor ([post](blog/posts/2026-12-15-0-5-2-connectors-and-form-factors.md)).
+The agent work planned for it is still open: one `Problem` type, errors that name the field
+and the values allowed, keyword-only quantities and units in names, then the MCP server for
+agent-driven design (#58), after the rest of the rename audit (#302). 0.5.3 follows, with
+wireless and DAS (#373) and changelog fragments (#380)
 ([milestone](https://github.com/eronlloyd/ictdesign/milestone/7)). Progress is tracked
 in #289.
+
+Some 0.6 and 0.5.3 work merged to `main` before 0.6 had its own branch, so it is in the 0.5.2
+package: `ictdesign.ifc`, the PON loss classes in `network.pon`, `network.wireless`, and the
+power package's failure graphs, fault managed power, PoDL, OCP racks and 380 V DC. It is
+provisional, and is announced with the milestone it belongs to; the
+[release notes](releases/index.md) list it under *Unreleased*.
 
 **Validation against the published standards.** Check every provisional value against the
 standard it cites: ANSI/TIA-568.3, multimode fiber categories, IEC connector grades, TIA-606,
@@ -96,7 +106,7 @@ itself, and stress tests on synthetic layouts from one hall to many.
 
 **NetBox and integrations.** NetBox exports that load into NetBox 4.7 as they are
 (#122, #123, #132), and `ictutils` for data pipelines (#105, #125). The MCP server for
-agent-driven design (#58) ships in 0.5.2.
+agent-driven design (#58) follows 0.5.2.
 
 **Copper and Power over Ethernet.** Coaxial and twisted-pair channels, and PoE bundle heating
 and NEC limits on top of the port and switch budgets (#74, #135).
@@ -115,7 +125,8 @@ them by [`schematic.models`](reference/schematic/models.md), and a UPS's and a p
 failure paths checked by [`planning.graphs`](reference/planning/graphs.md), and fault managed
 power (NEC Class 4, VoltServer first) in [`power.fmp`](reference/power/fmp.md), single-pair
 power over SPE in [`power.podl`](reference/power/podl.md), OCP Open Rack V3 48 V racks in
-[`power.ocp`](reference/power/ocp.md), and 380 V DC plants. Next: row and room UPS, OCP
+[`power.ocp`](reference/power/ocp.md), and 380 V DC plants (from the failure graphs on, these
+are in the 0.5.2 package but provisional, and announced with 0.6). Next: row and room UPS, OCP
 battery backup units, and power feeds and cables in NetBox and on a TRACE power plane.
 
 **Optical links.** OSNR and amplifier cascades (#68), an optical interface catalog with
@@ -146,7 +157,7 @@ storage, management and a NetBox build to come (#190, #194).
 channels, and pathways and conduit (#98 to #102); topic guides for each area (#118); and
 versioned documentation (#119).
 
-**0.6: IFC.** Export and import a layout as IFC through IfcOpenShell, as an optional extra, with the enhancements that enable BIM-style tools: one 3D description of a layout, stable element keys and a plan-to-3D coordinate frame, and the OCP data hall profile (#181, #184, #221 to #225, [milestone](https://github.com/eronlloyd/ictdesign/milestone/3)).
+**0.6: IFC.** Export and import a layout as IFC through IfcOpenShell, as an optional extra, with the enhancements that enable BIM-style tools: one 3D description of a layout, stable element keys and a plan-to-3D coordinate frame, and the OCP data hall profile (#181, #184, #221 to #225, [milestone](https://github.com/eronlloyd/ictdesign/milestone/3)). Stable element keys, the plan-to-3D frame, pathway components and reading and writing IFC files are already on `main`, provisional, in [`ifc`](reference/ifc/index.md); PON design (#374) and the rest of the power package (#324) are part of 0.6 too.
 
 **0.7: 3D topologies and graphs.** TopologicPy as an optional extra, once the foundational
 models are settled (#115, [milestone](https://github.com/eronlloyd/ictdesign/milestone/2)).
@@ -164,7 +175,7 @@ proposed for each package:
 | --- | --- |
 | `optical` | Optical link design: fiber categories, budgets, dispersion and acceptance testing |
 | `network` | PON split plans, leaf-spine fabrics and a ROADM path |
-| `parts` | Connectors and plugs, drawn in detail |
+| `parts` | Transceivers, direct-attach cables and passive parts in the catalog (#364) |
 | `geometry` | Cable cross-sections with `geometry.packing` |
 | `copper` | Twisted pair and coax channels against their limits, tested and certified |
 | `power` | Power over Ethernet over the real cable: bundles, heating and NEC limits |
