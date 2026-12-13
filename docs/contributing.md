@@ -340,13 +340,49 @@ in its front matter, say near the top that it's kept up to date, and end it with
 **Updates** list, newest first, noting what was added and when. Bump `updated` with each
 change.
 
+## Branches and merging
+
+`main` is the trunk: every patch release is tagged on it, and the docs site deploys from it.
+
+- **Feature branches.** Work happens on a short-lived branch (`claude/…` for Claude threads)
+  and reaches `main` through a pull request. One branch has one open pull request; after it
+  merges, the branch starts again from the latest base for the next one.
+- **Integration branches.** A milestone that changes the API, or won't be ready for the next
+  patch release, gets a `release/x.y` branch cut from `main` (now `release/0.6`, for IFC, PON
+  and power). Pull requests for that milestone target it, as its umbrella issue says. Fixes go
+  to `main` first; `main` is merged into `release/x.y` after every patch release, through a
+  pull request from a feature branch. When the milestone is done, one pull request merges
+  `release/x.y` into `main`, the release follows, and the branch is deleted after the tag.
+- **Depending on another pull request.** Branch from its branch, open yours as a draft
+  against the same base with `Depends on #N` at the top, and once #N merges, merge the base
+  into yours and mark it ready. Never target another feature branch.
+- **Work across repositories** lands in `ictdesign` first; the app's pull request then pins
+  the new version or a git revision, and says so.
+- **Merging.** Eron merges every pull request. Feature pull requests are squash merged, so
+  each is one commit on its base; the two branch-to-branch merges (`main` into `release/x.y`
+  and back) use a merge commit. A ruleset on `main` and `release/*` requires a pull request
+  and green checks.
+- **Checks.** *CI* (lint, types, tests on every supported Python, which run the doctests and
+  check the docs images and reference sheets, and the build), *Docs* (strict build, API
+  reference), *Changelog* (fragments) and *Hygiene* (no private claude.ai links in commits or
+  the description) run on every pull request and on pushes to `main` and `release/**`.
+- **No private links.** claude.ai session, project, chat and artifact links open only for
+  their owner and leak IDs: never put them in files, commit messages, pull requests, issues or
+  comments, and leave out session trailers. Describe a private document in words.
+
 ## Issues and pull requests
+
+Milestones are the release plan: an issue belongs to the milestone of the version that will
+ship it, and a version is ready when its milestone has no open issues. Each piece of
+milestone work has an umbrella issue with a checkbox per step, the branch its pull requests
+target, and links to its step issues. The release pull request moves what is unfinished to
+the next milestone, and the milestone closes after the tag.
 
 Issues track many small details, and they get lost unless the checklists stay current:
 
 - A pull request names the issues it works on (`for #41`, or `closes #51` when it finishes one).
 - When it merges, tick the boxes it completes in each of those issues. Tick an item only when
-  it is on `main`, not when it is planned.
+  it is on `main` or the milestone's `release/x.y` branch, not when it is planned.
 - Where a pull request finishes most of an issue, say in the issue what is still open, as a
   short checklist, rather than leaving the reader to work it out.
 - Close an issue once every box is ticked, or move what is left to a new issue or a later
