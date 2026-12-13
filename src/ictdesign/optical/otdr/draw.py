@@ -6,6 +6,8 @@ pass or fail against limits.
 the same pass or fail as values, for a script that needs the answer without the picture.
 ``bidirectional_table()`` lists a fiber's events as ``bidirectional()`` paired them, both
 readings and their mean side by side, and ``check_pairs()`` gives its pass or fail as values.
+``bidirectional_sheet()`` puts the two directions' chart over that table, for a fiber's
+acceptance report.
 ``plot()`` draws the same curves, events and results on a matplotlib ``Axes``, for pan and
 zoom in a notebook or a PNG; it needs ``ictdesign[plot]``.
 
@@ -30,7 +32,21 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from statistics import median
 
-from ...draw import INK, MUTED, Circle, Drawing, Line, Meta, Polygon, Polyline, Rect, Style, Text
+from ...draw import (
+    INK,
+    MUTED,
+    Circle,
+    Drawing,
+    Group,
+    Line,
+    Meta,
+    Polygon,
+    Polyline,
+    Rect,
+    Style,
+    Text,
+    translate,
+)  # fmt: skip
 from ...errors import ICTDesignError
 from .. import testing
 from ._analyze import noise_start_m
@@ -39,7 +55,7 @@ from ._model import Event, Trace
 
 __all__ = [
     "trace_drawing", "plot", "Limits", "EventCheck", "check", "OtdrDrawError",
-    "PairCheck", "check_pairs", "bidirectional_table",
+    "PairCheck", "check_pairs", "bidirectional_table", "bidirectional_sheet",
 ]  # fmt: skip
 
 PRIMARY, SECONDARY, FAIL, PASS = "#1f6feb", "#c2410c", "#b91c1c", "#15803d"
@@ -297,6 +313,73 @@ def bidirectional_table(result: Bidirectional, *, limits: Limits | None = None,
                 d.add(Text(x, y, cell, 2.2, anchor=anchor, style=style, meta=meta))
             else:
                 d.add(Text(x, y, cell, 2.2, anchor=anchor, style=style))
+    return d.fit(4)
+
+
+def bidirectional_sheet(a_to_b: Trace, b_to_a: Trace, *, limits: Limits | None = None,
+                        result: Bidirectional | None = None,
+                        labels: tuple[str, str] = ("A to B", "B to A"), title: str = "",
+                        window_m: tuple[float, float] | None = None,
+                        width_mm: float = 240.0) -> Drawing:  # fmt: skip
+    """A fiber's acceptance from both ends on one sheet: the two traces on one chart, the
+    B-to-A trace mirrored to the A end, over ``bidirectional_table()``'s table of the pairs,
+    with the pass or fail on the mean of both directions.
+
+    The chart's markers carry each direction's own reading, a gain as a negative loss, so the
+    chart shows why the table's mean is what's judged. ``draw.pdf.pdf_file`` makes it a page.
+
+    Parameters
+    ----------
+    a_to_b, b_to_a
+        The traces from each end at one wavelength, each with an end of fiber among its
+        events: as the instrument wrote them, or ``analyze(t).apply(t)``.
+    limits
+        Pass or fail limits for the pairs, as ``check_pairs()`` checks them. The chart is not
+        judged one direction at a time.
+    result
+        What ``bidirectional(a_to_b, b_to_a)`` gave, if you have it; worked out if not.
+    labels
+        The names of the two directions.
+    title
+        The heading; by default the wavelength and pulse width.
+    window_m
+        The stretch of fiber the chart shows, (from, to) in meters; the table lists every pair.
+    width_mm
+        The chart's and the table's width.
+
+    Raises
+    ------
+    OtdrError
+        ``bidirectional()`` refuses the pair.
+    OtdrDrawError
+        ``width_mm`` is not positive, or ``window_m`` is empty.
+
+    Examples
+    --------
+    >>> from ictdesign.draw import to_svg
+    >>> from ictdesign.optical import otdr
+    >>> a = otdr.synthesize([otdr.SyntheticEvent(700.0, 0.6)], 2000.0, seed=1)
+    >>> b = otdr.synthesize([otdr.SyntheticEvent(1300.0, -0.2)], 2000.0, seed=2)
+    >>> d = bidirectional_sheet(a, b, limits=Limits(event_loss_db=0.3))
+    >>> d.title
+    'Bidirectional OTDR, 1310 nm, 30 ns pulse'
+    >>> to_svg(d).count("PASS: 1 events pass")
+    1
+    """
+    from ._bidirectional import bidirectional
+
+    if result is None:
+        result = bidirectional(a_to_b, b_to_a)
+    head = title or _heading(a_to_b).replace("OTDR trace", "Bidirectional OTDR", 1)
+    d = trace_drawing(a_to_b, overlay=b_to_a, reverse_overlay=True, labels=labels, table=False,
+                      window_m=window_m, width_mm=width_mm, title=head)  # fmt: skip
+    table = bidirectional_table(result, limits=limits, labels=labels, width_mm=width_mm)
+    for name, style in table.styles.items():
+        d.styles.setdefault(name, style)
+    bounds = d.bounds()
+    below = (bounds[3] if bounds else 0.0) + 8.0
+    d.add(Group(tuple(table.items), translate(0.0, below), title=table.title))
+    d.desc = ". ".join(p for p in (d.desc.rstrip("."), table.desc.rstrip(".")) if p) + "."
     return d.fit(4)
 
 

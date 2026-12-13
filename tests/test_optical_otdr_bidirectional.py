@@ -168,6 +168,7 @@ def test_the_table_refuses_no_width():
     with pytest.raises(OtdrDrawError):
         bidirectional_table(otdr.bidirectional(a, b), width_mm=0)
 
+
 # --- the average of both directions ------------------------------------------------------------
 
 
@@ -214,3 +215,39 @@ def test_the_average_needs_samples():
     bare = otdr.read(otdr.write(b), samples=False)
     with pytest.raises(otdr.OtdrError, match="no samples"):
         otdr.average(a, bare)
+
+
+# --- the acceptance sheet ----------------------------------------------------------------------
+
+
+def test_the_sheet_puts_both_traces_over_the_table():
+    from ictdesign.draw import Group, Polyline, Text, to_svg
+    from ictdesign.draw.pdf import pdf_file
+    from ictdesign.optical.otdr.draw import Limits, bidirectional_sheet
+
+    a, b = pair()
+    d = bidirectional_sheet(a, b, limits=Limits(event_loss_db=0.75))
+    assert d.title == "Bidirectional OTDR, 1310 nm, 30 ns pulse"
+    curves = [i for i in d.items if isinstance(i, Polyline)]
+    assert [c.title for c in curves] == ["A to B trace", "B to A trace"]
+    (table,) = [i for i in d.items if isinstance(i, Group)]
+    texts = [i.text for i in table.items if isinstance(i, Text)]
+    assert any(t.startswith("FAIL: 1 of 3 events fail on the mean") for t in texts)
+    # The table sits below the chart.
+    chart_bottom = max(y for c in curves for _, y in c.points)
+    assert table.transform.f > chart_bottom
+    # The chart isn't judged one direction at a time: no verdict but the table's.
+    assert sum(1 for t in [*texts, *(i.text for i in d.items if isinstance(i, Text))]
+               if t.startswith(("PASS", "FAIL"))) == 1  # fmt: skip
+    assert to_svg(d).startswith("<svg")
+    pytest.importorskip("reportlab")
+    assert pdf_file(d).startswith(b"%PDF")
+
+
+def test_the_sheet_takes_a_result_and_a_window():
+    from ictdesign.optical.otdr.draw import bidirectional_sheet
+
+    a, b = pair()
+    result = otdr.bidirectional(a, b)
+    d = bidirectional_sheet(a, b, result=result, window_m=(3000.0, 3300.0), title="Fiber 7")
+    assert d.title == "Fiber 7"

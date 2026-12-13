@@ -168,6 +168,20 @@ its reflectance:
 <!-- output: d as otdr-bidirectional-table.svg -->
 ![A table of three events from both ends at 1310 nm: a 0.2 dB splice at 0.3 km seen from A only, a splice at 0.7 km reading 0.60 dB from A and -0.20 dB from B, a gainer whose mean of 0.20 dB passes, and a connector at 1.2 km whose mean loss of 0.50 dB passes but whose -45.0 dB reflectance fails, in red](images/otdr-bidirectional-table.svg)
 
+For the fiber's acceptance report, `bidirectional_sheet()` puts the two traces on one chart over
+that table, the B-to-A trace mirrored to the A end. Each marker carries its own direction's
+reading, so the sheet shows the gain from B that the mean takes in. `draw.pdf.pdf_file()` makes
+it a page:
+
+```pycon
+>>> from ictdesign.optical.otdr.draw import bidirectional_sheet
+>>> d = bidirectional_sheet(a, b, limits=limits)
+
+```
+
+<!-- output: d as otdr-bidirectional-sheet.svg -->
+![A bidirectional OTDR sheet at 1310 nm: a chart of the blue A to B and orange B to A traces over 2 km, the B to A trace mirrored, with each direction's markers and readings, the splice at 0.7 km reading 0.60 dB from A and -0.20 dB from B; below it the table of the three events from both ends, failing on the connector's -45.0 dB reflectance at 1.2 km](images/otdr-bidirectional-sheet.svg)
+
 ## Find the events yourself
 
 The events in a `.sor` file are the instrument's reading of its own samples, made with its
