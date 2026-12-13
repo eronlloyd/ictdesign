@@ -6,7 +6,8 @@ default, with y down as in SVG. ``Group`` moves, turns or scales shapes together
 ``Component`` is a part drawn once and placed many times with ``Use``. Shapes take their
 look from named ``Style``\\s, so color and line weight live in one place and a ``theme`` can
 restyle a drawing for a dark page or for print. ``Meta`` marks what a part is (an id, a kind
-and data) so a page can make it interactive.
+and data) so a page can make it interactive, and its ``href`` links it to a web page or another
+page of the document (``draw.links``): ``<a>`` in SVG, a link annotation in PDF.
 
 Outputs:
 

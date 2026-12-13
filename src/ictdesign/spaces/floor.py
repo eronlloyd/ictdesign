@@ -38,7 +38,9 @@ from ..draw import (
     Circle,
     Dim,
     Drawing,
+    Group,
     Line,
+    Meta,
     Polygon,
     Polyline,
     Rect,
@@ -1173,18 +1175,34 @@ def _coordination(d: Drawing, layout: Layout, sections, elevations=()) -> None:
 
 def _bubble(d: Drawing, cx: float, cy: float, name: str, sheet: str, look: Point) -> None:
     """A view marker: a bubble with the view's name (over its sheet, split by a line) and an
-    arrow the way it looks."""
+    arrow the way it looks. A bubble that names its sheet links to it (``#A-301``), so it
+    jumps there in a set's PDF."""
     lx, ly = look
-    d.add(Circle(cx, cy, 260, style="section-bubble"))
+    parts: list = [Circle(cx, cy, 260, style="section-bubble")]
     if sheet:
-        d.add(Line(cx - 260, cy, cx + 260, cy, style="section-bubble"))
-        d.add(Text(cx, cy - 115, name, 170, style="title"))
-        d.add(Text(cx, cy + 120, sheet, 110, style="title"))
+        parts += [Line(cx - 260, cy, cx + 260, cy, style="section-bubble"),
+                  Text(cx, cy - 115, name, 170, style="title"),
+                  Text(cx, cy + 120, sheet, 110, style="title")]  # fmt: skip
     else:
-        d.add(Text(cx, cy, name, 220, style="title"))
+        parts.append(Text(cx, cy, name, 220, style="title"))
     tx, ty = cx + lx * 430, cy + ly * 430
-    d.add(Polygon(((tx + lx * 200, ty + ly * 200), (tx - ly * 170, ty + lx * 170),
-                   (tx + ly * 170, ty - lx * 170)), style="section-arrow"))  # fmt: skip
+    parts.append(Polygon(((tx + lx * 200, ty + ly * 200), (tx - ly * 170, ty + lx * 170),
+                          (tx + ly * 170, ty - lx * 170)), style="section-arrow"))  # fmt: skip
+    href = _sheet_href(sheet)
+    if href:
+        d.add(Group(tuple(parts), title=f"View {name} on sheet {sheet}", meta=Meta(href=href)))
+    else:
+        d.add(*parts)
+
+
+def _sheet_href(sheet: str) -> str:
+    """The link to sheet ``sheet`` of a set, or ``""`` when it can't name a page."""
+    from ..draw.links import LinkError, sheet_link
+
+    try:
+        return sheet_link(sheet) if sheet else ""
+    except LinkError:
+        return ""
 
 
 def floor_plan(

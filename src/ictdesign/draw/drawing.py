@@ -252,7 +252,9 @@ _LOOKS: dict[tuple, tuple] = {}
 @dataclass
 class Drawing:
     """A drawing in ``units`` (``"mm"``, the default, or ``"in"``), framed by ``view``
-    (x, y, width, height; ``fit()`` sets it from the content)."""
+    (x, y, width, height; ``fit()`` sets it from the content). ``anchor`` names the drawing
+    as a page that links can go to (``Meta(href="#T-101")``): the SVG's ``id``, and a named
+    destination in a PDF of several pages (``draw.links``)."""
 
     view: tuple[float, float, float, float] = (0.0, 0.0, 100.0, 100.0)
     items: list = field(default_factory=list)
@@ -263,10 +265,15 @@ class Drawing:
     font: float = 2.5  # dimension text size
     layers: dict[str, Layer] = field(default_factory=dict)
     styles: dict[str, Style] = field(default_factory=dict)
+    anchor: str = ""
 
     def __post_init__(self):
         if self.units not in UNITS:
             raise ValueError(f"units must be one of {', '.join(UNITS)}")
+        if self.anchor:
+            from .links import check_anchor
+
+            check_anchor(self.anchor)
 
     def add(self, *items) -> Drawing:
         self.items.extend(items)
