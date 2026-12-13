@@ -36,6 +36,8 @@ Python 3.14 or later. Drawings are written as SVG with the standard library alon
 `pdf`, `dxf` and `png` extras add PDF, DXF and PNG (`pip install "ictdesign[pdf,dxf,png]"`),
 and `plot` plots OTDR traces in a notebook. Until 0.5 the library was called `ictdesigntools`;
 see [upgrading](https://www.ictdesign.dev/intro/install/#upgrading-from-ictdesigntools).
+The `ifc` extra, being built for 0.6 (#354), adds IfcOpenShell, which is LGPL-3.0-or-later:
+the library imports it only when you call for IFC, and does not include or ship it.
 
 ## A tour in eight examples
 

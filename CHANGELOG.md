@@ -18,6 +18,62 @@ between, including new data and functions that keep the API compatible.
   class's budget closes over its maximum loss. `gpon()` and `ont_losses()` keep their import
   path. The XGS-PON classes are power presets too (`xgs-pon-n1`, `xgs-pon-n1-up` …), and
   `optical.budget` plans at 1270 nm (the G.652.D value extended to 1260 nm) and 1577 nm.
+- A how-to, *Model a telecom room in IFC*: a room's cabinets, runway, conduit and cords as an
+  IFC4X3 file that validates, read back to the same bytes, and a file from another tool read in
+  millimeters (#354, step 17). `ifc.view.model_view(model)` draws an IFC model as a viewer
+  shows it, with no dependency: shaded faces turned to the viewer, spaces and keepouts as
+  outlines, cables along their paths.
+- Reading IFC files (#354, step 9). `ifc.read.read_ifc(path)` and `from_ifc(file)` read one
+  story of any IFC4 or IFC4X3 file into the same plain `IfcModel` the writer uses: spaces,
+  types, elements placed in the story's frame in millimeters (whatever the file's units),
+  property sets, quantities, ports, parts, systems and port connections, keyed by their
+  GlobalIds so the model writes back with the same ones; tessellated solids come back as
+  `mesh` geometry and cables as swept disks. `layout_from_ifc(path)` and `to_layout(model)`
+  rebuild the `Layout` and `Plant` of a file the library wrote: floor, spaces, keepouts,
+  pathways, racks with their devices, and cables between device ports; writing them again
+  gives the same bytes. The writer now records what that needs: `ICT_Floor` on the story,
+  `ICT_PathwayDesign` on each pathway piece, and a device type's `Slug` and, for rack and
+  device types not in the catalog, their record as `Definition`.
+- IFC models of telecom rooms (#354, steps 6 to 8 and 13). `ifc.model.ifc_model(layout,
+  plant)` builds the whole model as plain data, and `ifc.write.to_ifc` and `write_ifc`
+  write it through IfcOpenShell (extra `ictdesign[ifc]`), as IFC4X3_ADD2 or IFC4: the building story
+  and its spaces and keepouts; pathway segments (cable ladder, tray, trunking, conduit and
+  J-hook brackets), fittings, waterfalls and trapeze supports (an assembly of rods and a
+  strut), joined port to port; cabinets (`IfcFurniture` TECHNICALCABINET) with mapped type
+  geometry, their devices aggregated in them (patch panels as `IfcCommunicationsAppliance`
+  PATCHPANEL) with a port for every front port, rear port and interface; cables from a
+  `Plant`, swept along their route and connected to the device ports, each listing the
+  segments it runs in (`ICT_Cable.Carriers`); COMMUNICATION and ELECTRICAL systems; standard and `ICT_` property
+  sets and base quantities. The same layout and `issued` time give the same bytes; the
+  header credits `ictdesign.dev` and takes an optional `notice`. `ifc.mapping` falls back to
+  `USERDEFINED` where IFC4 lacks an IFC4X3 type. Geometry is tessellated (`IfcPolygonalFaceSet`,
+  cables `IfcSweptDiskSolid`) to stay inside the IFC4.3 Reference View. Files pass
+  IfcOpenShell's schema and EXPRESS rule validation in both schemas, and buildingSMART's
+  validation rules (ifc-gherkin-rules) and IFC Lite with no errors or warnings.
+- Pathway components (#354, step 4). `Pathway` takes a `carrier` (ladder, ventilated,
+  solid, basket, channel, runway, wireway, conduit or J-hooks) or a catalog `product`
+  (`generic:ladder-12x4`, or `conduit:emt-27` from `pathways.conduit`).
+  `pathways.components.components(layout)` works out what is installed, in a fixed order
+  with stable keys: straight segments cut at fittings; bends, tees, crosses, connectors and
+  reducers where runs meet at one level; trapeze supports from the ceiling (stands under a
+  raised floor) at most one support span apart; J-hooks at their spacing and turns; and
+  waterfalls over each rack that drops out of an open tray. `fill` sizes a segment's cables
+  through `pathways.tray` or `pathways.conduit`. Products in the new
+  `data/pathway_components.toml`, one table per catalog, starting with generic standard
+  sizes, each row with a source.
+- Stable element keys and one plan-to-3D frame (#354, steps 2 and 3; #222, #223).
+  `spaces.keys`: a key for every rack (facility ID, name or TIA-606 identifier), device,
+  space, keepout, pathway and each of its straight runs, port and cable, the same on every
+  run, from which IFC GlobalIds are derived; `Layout.check` reports names that would give two
+  elements one key (kind `key`). `spaces.frame`: `world` and its inverse `plan` turn plan
+  points (y south) into the 3D frame (y north, z from the project datum), with the new
+  `Floor.elevation_mm` and `Floor.level`, and `heading` gives a facing as an angle.
+- The start of IFC support for 0.6 (#354, step 1). An `ifc` extra (`ictdesign[ifc]`,
+  IfcOpenShell 0.9, LGPL-3.0-or-later, imported only at run time and never shipped), and the
+  `ictdesign.ifc` package: `global_id(key)`, a deterministic 22-character IFC GlobalId from an
+  element's key (UUID version 5 in the library's namespace), with `from_uuid` and `to_uuid`,
+  written with no dependency and checked against `ifcopenshell.guid` (#222), and
+  `require_ifcopenshell()`, whose error names the extra.
 - Drawing engine: `draw.layout.open_corner` finds where a legend, key or block of notes goes:
   the corner of an open area of the page nearest the corner asked for (bottom right by
   default), at least a gap (6 mm by default) from everything already drawn and inside the

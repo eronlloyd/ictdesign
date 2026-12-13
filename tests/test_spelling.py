@@ -211,6 +211,13 @@ ALLOWED = [
     ("docs/contributing.md", "(not *fibre*)", "the policy names the spelling it rules out"),
     ("docs/contributing.md", "`FibreError`", "the policy shows how identifiers are split"),
     ("docs/contributing.md", "both give *fibre*", "the policy shows how identifiers are split"),
+    ("src/ictdesign/ifc/mapping.py", '"MOTORCONTROLCENTRE"', "an IFC enumeration value"),
+    ("src/ictdesign/ifc/write.py", 'METRE")', "an IFC schema name"),
+    ("src/ictdesign/ifc/write.py", '"IfcColourRgb"', "an IFC schema name"),
+    ("src/ictdesign/ifc/write.py", '"IfcBuildingStorey"', "an IFC schema name"),
+    ("src/ictdesign/ifc/read.py", '"IfcBuildingStorey"', "an IFC schema name"),
+    ("tests/test_ifc_read.py", '"IfcBuildingStorey"', "an IFC schema name"),
+    ("tests/test_ifc_read.py", 'METRE")', "an IFC schema name"),
 ]
 
 SKIP_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".pdf", ".dxf", ".ico", ".woff", ".woff2"}

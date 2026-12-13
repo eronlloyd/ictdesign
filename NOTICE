@@ -22,3 +22,8 @@ The drawing font (src/ictdesign/draw/fonts/DejaVuSans.ttf) is DejaVu Sans 2.37, 
 - DejaVu fonts, changes in the public domain; Bitstream Vera Fonts, Copyright 2003 Bitstream,
   Inc.; Arev Fonts, Copyright 2006 Tavmjong Bah. Under the license in
   src/ictdesign/draw/fonts/LICENSE-DejaVu.txt (https://dejavu-fonts.github.io/)
+
+The optional ifc extra installs IfcOpenShell (https://ifcopenshell.org/), LGPL-3.0-or-later, as
+a separate package. ictdesign does not include, modify or distribute it, and imports it only at
+run time. Whoever redistributes IfcOpenShell (in an image, an installer or a frozen app) takes on
+the LGPL's terms for it and for the native libraries its wheels bundle.
