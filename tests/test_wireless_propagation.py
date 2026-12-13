@@ -6,9 +6,12 @@ import pytest
 from ictdesign.network.wireless import propagation as mod
 from ictdesign.network.wireless.materials import Wall, crossed
 from ictdesign.network.wireless.propagation import (
+    PLANNING_SIGMA_DB,
     PathModel,
     PropagationError,
+    default_model,
     free_space_db,
+    inh_db,
     log_distance_db,
     multi_wall_db,
     p1238_db,
@@ -112,3 +115,46 @@ def test_path_model_kinds():
         PathModel("ray-tracing")  # type: ignore[arg-type]
     with pytest.raises(PropagationError):
         PathModel("p1238", environment="cave")
+
+
+def test_inh_by_hand_and_nlos_floor_at_los():
+    d, mhz = 40, 770
+    f = mhz / 1000
+    los = 32.4 + 17.3 * math.log10(d) + 20 * math.log10(f)
+    nlos = 17.3 + 38.3 * math.log10(d) + 24.9 * math.log10(f)
+    assert inh_db(d, mhz, los=True).loss_db == pytest.approx(los, abs=0.01)
+    assert inh_db(d, mhz).loss_db == pytest.approx(max(los, nlos), abs=0.01)
+    assert inh_db(d, mhz).sigma_db == 8.03
+    assert inh_db(d, mhz, los=True).sigma_db == 3.0
+    # very close in, the LoS formula is the larger
+    assert inh_db(1, 3500).loss_db == inh_db(1, 3500, los=True).loss_db
+    assert not inh_db(10, 450).valid
+    assert not inh_db(200, 1900).valid
+
+
+def test_p1238_below_1_ghz_carries_a_warning_note():
+    p = p1238_db(15, 770)
+    assert p.valid and "1 GHz" in p.notes[0]
+    assert p1238_db(15, 1900).notes == ()
+    # it is the most optimistic of the indoor models at 770 MHz, 40 m
+    others = [inh_db(40, 770).loss_db, log_distance_db(40, 770, exponent=3.0)]
+    assert p1238_db(40, 770).loss_db < min(others) - 10
+
+
+def test_every_path_loss_carries_its_spread():
+    assert PathModel("free-space").loss(distance_m=5, mhz=800).sigma_db == 0
+    assert PathModel("log-distance").loss(distance_m=5, mhz=800).sigma_db == PLANNING_SIGMA_DB
+    assert PathModel("multi-wall").loss(distance_m=5, mhz=800).sigma_db == PLANNING_SIGMA_DB
+    assert PathModel("p1238").loss(distance_m=5, mhz=1900).sigma_db == 5.01
+    assert PathModel("inh", sigma_db=6).loss(distance_m=5, mhz=1900).sigma_db == 6
+
+
+def test_default_model():
+    assert default_model(770, walls=True).kind == "multi-wall"
+    assert default_model(1900, walls=True).kind == "multi-wall"
+    m = default_model(770, walls=False)
+    assert (m.kind, m.exponent) == ("log-distance", 3.0)
+    assert default_model(155, walls=False).kind == "log-distance"
+    assert default_model(1900, walls=False).kind == "inh"
+    with pytest.raises(PropagationError):
+        default_model(0, walls=False)

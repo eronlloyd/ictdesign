@@ -1,4 +1,5 @@
-# Indoor propagation coefficients. Read by ictdesign.network.wireless.propagation.
+# Indoor propagation coefficients (ITU-R P.1238 and 3GPP TR 38.901). Read by
+# ictdesign.network.wireless.propagation.
 #
 # [[site_general]] rows are Recommendation ITU-R P.1238-13 (09/2025), section 3.1, table 2: the
 # median basic transmission loss between two stations on the same floor is
@@ -140,3 +141,30 @@ ghz = [1.8, 2.0]
 first_db = 6
 each_more_db = 3
 source = "ITU-R P.1238-13 (09/2025), table 5 (1.8-2 GHz)"
+
+# [[inh]] rows are the indoor hotspot (InH) office path loss of 3GPP TR 38.901 V17.0.0,
+# table 7.4.1-1, in the same form as P.1238 equation (1): 10·alpha·log10(d) + beta +
+# 10·gamma·log10(f), d the 3D distance in meters, f in GHz. The NLoS loss is the larger of the
+# NLoS formula and the LoS one. Valid from 0.5 to 100 GHz, so it covers the 700 and 800 MHz bands.
+
+[[inh]]
+slug = "inh-office-los"
+los = true
+ghz = [0.5, 100.0]
+distance_m = [1, 150]
+alpha = 1.73
+beta = 32.4
+gamma = 2.0
+sigma_db = 3.0
+source = "3GPP TR 38.901 V17.0.0, table 7.4.1-1 (InH-Office LOS)"
+
+[[inh]]
+slug = "inh-office-nlos"
+los = false
+ghz = [0.5, 100.0]
+distance_m = [1, 150]
+alpha = 3.83
+beta = 17.3
+gamma = 2.49
+sigma_db = 8.03
+source = "3GPP TR 38.901 V17.0.0, table 7.4.1-1 (InH-Office NLOS)"

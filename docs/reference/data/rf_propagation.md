@@ -7,7 +7,8 @@
     Some values in this file are still being checked against the published standard ([#373](https://github.com/eronlloyd/ictdesign/issues/373)). Use them for planning and check them against the standard before relying on them.
 
 ```text
-Indoor propagation coefficients. Read by ictdesign.network.wireless.propagation.
+Indoor propagation coefficients (ITU-R P.1238 and 3GPP TR 38.901). Read by
+ictdesign.network.wireless.propagation.
 
 [[site_general]] rows are Recommendation ITU-R P.1238-13 (09/2025), section 3.1, table 2: the
 median basic transmission loss between two stations on the same floor is
@@ -57,3 +58,17 @@ library reads that, so those rows are marked needs_validation.
 
 1. ITU-R P.1238-13 (09/2025), table 5 (0.9 GHz)
 2. ITU-R P.1238-13 (09/2025), table 5 (1.8-2 GHz)
+
+## `[[inh]]`
+
+2 rows.
+
+| `slug` | `los` | `ghz` | `distance_m` | `alpha` | `beta` | `gamma` | `sigma_db` | Source |
+|---|---|---|---|---|---|---|---|---|
+| inh-office-los | true | [0.5, 100] | [1, 150] | 1.73 | 32.4 | 2 | 3 | [1] |
+| inh-office-nlos | false | [0.5, 100] | [1, 150] | 3.83 | 17.3 | 2.49 | 8.03 | [2] |
+
+**Sources**
+
+1. 3GPP TR 38.901 V17.0.0, table 7.4.1-1 (InH-Office LOS)
+2. 3GPP TR 38.901 V17.0.0, table 7.4.1-1 (InH-Office NLOS)

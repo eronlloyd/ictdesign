@@ -12,13 +12,25 @@ outside them is still worked out, flagged, so a coverage grid can mark the cells
 for:
 
 >>> p1238_db(15, 770, environment="office")
-PathLoss(loss_db=55.51, model='ITU-R P.1238 site-general, office NLoS', valid=True, notes=())
+PathLoss(loss_db=55.51, model='ITU-R P.1238 site-general, office NLoS', valid=True, \
+notes=('ITU-R P.1238 table 2 is fitted mostly above 1 GHz and predicts little more than free \
+space here; prefer log-distance or multi-wall.',), sigma_db=5.01)
 >>> p1238_db(2, 770).notes
 ('ITU-R P.1238 table 2 fits office NLoS from 4 to 30 m, not 2 m.',)
 >>> p1238_floors_db(2, 860, environment="office")
 19.0
 
-Its distance coefficients already include the walls on the floor, so P.1238 and explicit walls
+Fitted mostly above 1 GHz, though, P.1238 predicts little more than free space at 770 MHz, and
+too little loss is the unsafe error for public safety coverage. 3GPP TR 38.901's indoor office
+model and a log-distance exponent of 3 give more:
+
+>>> inh_db(15, 770).loss_db, log_distance_db(15, 770, exponent=3.0)
+(59.52, 65.46)
+>>> default_model(770, walls=False)
+PathModel(kind='log-distance', environment='office', los=False, exponent=3.0, floors_db=0.0, \
+sigma_db=None)
+
+P.1238's distance coefficients already include the walls on the floor, so P.1238 and explicit walls
 never stack. A ``PathModel`` is one or the other, and refuses walls where they would count
 twice:
 
@@ -44,7 +56,8 @@ from .materials import MaterialError, Wall
 
 __all__ = [
     "PathLoss", "PathModel", "SiteGeneral", "free_space_db", "p1238_db", "p1238_floors_db",
-    "log_distance_db", "multi_wall_db", "site_general", "PropagationError",
+    "inh_db", "log_distance_db", "multi_wall_db", "site_general", "default_model",
+    "PLANNING_SIGMA_DB", "PropagationError",
 ]  # fmt: skip
 
 _SPEED_OF_LIGHT_M_S = 299_792_458.0
@@ -78,13 +91,16 @@ def free_space_db(distance_m: float, mhz: float) -> float:
 
 @dataclass(frozen=True, slots=True)
 class PathLoss:
-    """A predicted loss, the model behind it, and whether it lies inside the model's fitted
-    range (``valid``); ``notes`` say why not."""
+    """A predicted median loss, the model behind it, whether it lies inside the model's fitted
+    range (``valid``; ``notes`` say why not, or what to bear in mind), and the log-normal spread
+    about the median (``sigma_db``), from which a fade margin for a location reliability
+    follows."""
 
     loss_db: float
     model: str
     valid: bool = True
     notes: tuple[str, ...] = ()
+    sigma_db: float = 0.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -106,15 +122,35 @@ class SiteGeneral:
         return f"{self.environment} {'LoS' if self.los else 'NLoS'}"
 
 
+def _fit(r: dict, environment: str) -> SiteGeneral:
+    (f_lo, f_hi), (d_lo, d_hi) = r["ghz"], r["distance_m"]
+    return SiteGeneral(environment, bool(r["los"]), (float(f_lo), float(f_hi)),
+                       (float(d_lo), float(d_hi)), float(r["alpha"]), float(r["beta"]),
+                       float(r["gamma"]), float(r["sigma_db"]), r["source"])  # fmt: skip
+
+
+def _fitted_db(row: SiteGeneral, distance_m: float, mhz: float) -> float:
+    return (10 * row.alpha * math.log10(distance_m) + row.beta
+            + 10 * row.gamma * math.log10(mhz / 1000))  # fmt: skip
+
+
+def _range_notes(row: SiteGeneral, name: str, distance_m: float, mhz: float) -> list[str]:
+    notes = []
+    lo, hi = row.ghz
+    if not lo <= mhz / 1000 <= hi:
+        notes.append(f"{name} fits {row.label} from {lo * 1000:g} MHz to {hi:g} GHz, "
+                     f"not {mhz:g} MHz.")  # fmt: skip
+    lo, hi = row.distance_m
+    if not lo <= distance_m <= hi:
+        notes.append(f"{name} fits {row.label} from {lo:g} to {hi:g} m, not {distance_m:g} m.")
+    return notes
+
+
 @cache
 def _site_general() -> dict[tuple[str, bool], SiteGeneral]:
     found = {}
     for r in rows("rf_propagation", "site_general"):
-        (f_lo, f_hi), (d_lo, d_hi) = r["ghz"], r["distance_m"]
-        row = SiteGeneral(r["environment"], bool(r["los"]), (float(f_lo), float(f_hi)),
-                          (float(d_lo), float(d_hi)), float(r["alpha"]),
-                          float(r["beta"]), float(r["gamma"]), float(r["sigma_db"]),
-                          r["source"])  # fmt: skip
+        row = _fit(r, r["environment"])
         found[(row.environment, row.los)] = row
     return found
 
@@ -137,19 +173,34 @@ def p1238_db(distance_m: float, mhz: float, *, environment: str = "office",
     equation (1)), flagged where ``distance_m`` or ``mhz`` falls outside the fitted range."""
     _check(distance_m, mhz)
     row = site_general(environment, los=los)
-    ghz = mhz / 1000
-    loss = 10 * row.alpha * math.log10(distance_m) + row.beta + 10 * row.gamma * math.log10(ghz)
-    notes = []
-    lo, hi = row.ghz
-    if not lo <= ghz <= hi:
-        notes.append(f"ITU-R P.1238 table 2 fits {row.label} from {lo * 1000:g} MHz to "
-                     f"{hi:g} GHz, not {mhz:g} MHz.")  # fmt: skip
-    lo, hi = row.distance_m
-    if not lo <= distance_m <= hi:
-        notes.append(f"ITU-R P.1238 table 2 fits {row.label} from {lo:g} to {hi:g} m, "
-                     f"not {distance_m:g} m.")  # fmt: skip
+    notes = _range_notes(row, "ITU-R P.1238 table 2", distance_m, mhz)
+    valid = not notes
+    if valid and mhz < 1000:
+        notes.append("ITU-R P.1238 table 2 is fitted mostly above 1 GHz and predicts little "
+                     "more than free space here; prefer log-distance or multi-wall.")  # fmt: skip
     model = f"ITU-R P.1238 site-general, {row.label}"
-    return PathLoss(_round(loss), model, not notes, tuple(notes))
+    return PathLoss(_round(_fitted_db(row, distance_m, mhz)), model, valid, tuple(notes),
+                    row.sigma_db)  # fmt: skip
+
+
+@cache
+def _inh() -> dict[bool, SiteGeneral]:
+    return {bool(r["los"]): _fit(r, "InH office") for r in rows("rf_propagation", "inh")}
+
+
+def inh_db(distance_m: float, mhz: float, *, los: bool = False) -> PathLoss:
+    """The indoor hotspot (office) path loss of 3GPP TR 38.901, table 7.4.1-1, over the 3D
+    distance ``distance_m``; NLoS is the larger of the NLoS and LoS formulas. Flagged outside
+    0.5 to 100 GHz and 1 to 150 m."""
+    _check(distance_m, mhz)
+    rows_ = _inh()
+    row = rows_[los]
+    loss = _fitted_db(row, distance_m, mhz)
+    if not los:
+        loss = max(loss, _fitted_db(rows_[True], distance_m, mhz))
+    notes = _range_notes(row, "3GPP TR 38.901", distance_m, mhz)
+    model = f"3GPP TR 38.901 InH, office {'LoS' if los else 'NLoS'}"
+    return PathLoss(_round(loss), model, not notes, tuple(notes), row.sigma_db)
 
 
 def p1238_floors_db(floors: int, mhz: float, *, environment: str = "office") -> float:
@@ -196,25 +247,33 @@ def multi_wall_db(distance_m: float, mhz: float, *, walls_db=(), floors_db: floa
     return _round(_free_space(distance_m, mhz) + sum(walls_db) + floors_db)
 
 
-Kind = Literal["free-space", "p1238", "log-distance", "multi-wall"]
+Kind = Literal["free-space", "p1238", "inh", "log-distance", "multi-wall"]
+_KINDS = ("free-space", "p1238", "inh", "log-distance", "multi-wall")
+
+#: The log-normal spread assumed for log-distance and multi-wall predictions, in dB: a planning
+#: allowance in the range in-building measurements report (about 7 to 8 dB), to be validated.
+PLANNING_SIGMA_DB = 8.0
 
 
 @dataclass(frozen=True, slots=True)
 class PathModel:
     """One way of predicting a path's loss, chosen once for a floor: ``free-space``, ``p1238``
-    (with an ``environment`` and ``los``), ``log-distance`` (with an ``exponent``) or
-    ``multi-wall``. Only multi-wall takes walls; the others count them in their coefficients.
-    ``floors_db`` is added to every path, for coverage from the floor above or below."""
+    (with an ``environment`` and ``los``), ``inh`` (3GPP TR 38.901 indoor office, with ``los``),
+    ``log-distance`` (with an ``exponent``) or ``multi-wall``. Only multi-wall takes walls; the
+    others count them in their coefficients. ``floors_db`` is added to every path, for coverage
+    from the floor above or below. ``sigma_db`` overrides the model's own spread (a fitted
+    model's, or ``PLANNING_SIGMA_DB`` for log-distance and multi-wall)."""
 
     kind: Kind
     environment: str = "office"
     los: bool = False
     exponent: float = 3.0
     floors_db: float = 0.0
+    sigma_db: float | None = None
 
     def __post_init__(self):
-        if self.kind not in ("free-space", "p1238", "log-distance", "multi-wall"):
-            raise PropagationError(f"No path model {self.kind!r}.")
+        if self.kind not in _KINDS:
+            raise PropagationError(f"No path model {self.kind!r}; there are {', '.join(_KINDS)}.")
         if self.kind == "p1238":
             site_general(self.environment, los=self.los)
 
@@ -227,14 +286,20 @@ class PathModel:
                 f"The {self.kind} model already counts the walls on the floor in its distance "
                 "coefficient; use 'multi-wall' to count walls one by one."
             )
-        if self.kind == "p1238":
-            p = p1238_db(distance_m, mhz, environment=self.environment, los=self.los)
-            return PathLoss(_round(p.loss_db + self.floors_db), p.model, p.valid, p.notes)
+        if self.kind in ("p1238", "inh"):
+            if self.kind == "p1238":
+                p = p1238_db(distance_m, mhz, environment=self.environment, los=self.los)
+            else:
+                p = inh_db(distance_m, mhz, los=self.los)
+            sigma = p.sigma_db if self.sigma_db is None else self.sigma_db
+            return PathLoss(_round(p.loss_db + self.floors_db), p.model, p.valid, p.notes, sigma)
+        sigma = PLANNING_SIGMA_DB if self.sigma_db is None else self.sigma_db
         if self.kind == "log-distance":
             loss = log_distance_db(distance_m, mhz, exponent=self.exponent)
             model = f"log-distance, n = {self.exponent:g}"
         elif self.kind == "free-space":
             loss, model = free_space_db(distance_m, mhz), "ITU-R P.525 free space"
+            sigma = 0.0 if self.sigma_db is None else self.sigma_db
         else:
             each = []
             for w in walls:
@@ -247,4 +312,20 @@ class PathModel:
                     raise PropagationError(str(e)) from None
             loss = multi_wall_db(distance_m, mhz, walls_db=each)
             model = "multi-wall (ITU-R P.525 plus ITU-R P.2040 walls)"
-        return PathLoss(_round(loss + self.floors_db), model)
+        return PathLoss(_round(loss + self.floors_db), model, sigma_db=sigma)
+
+
+def default_model(mhz: float, *, walls: bool) -> PathModel:
+    """The model the library starts a floor with at ``mhz``: multi-wall where the plan's walls
+    are drawn (below 1 GHz they need measured losses); otherwise, below 1 GHz, log-distance
+    with n = 3.0 from a 1 m free-space reference (offices measure about 2.8 to 3.3 at 900 MHz;
+    use up to 3.5 for dense or concrete floors), and from 1 GHz, 3GPP TR 38.901 InH office NLoS.
+    P.1238 site-general is never the default: below 1 GHz it predicts little more than free
+    space, and an optimistic loss is the unsafe error for public safety coverage."""
+    if mhz <= 0:
+        raise PropagationError("A frequency must be positive.")
+    if walls:
+        return PathModel("multi-wall")
+    if mhz < 1000:
+        return PathModel("log-distance", exponent=3.0)
+    return PathModel("inh")
