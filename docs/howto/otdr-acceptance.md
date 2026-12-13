@@ -129,6 +129,32 @@ than three pulses can't be found at all, which is what a launch cord is for: thi
 [('missing', 3), ('extra-event', 600)]
 ```
 
+A trace can also run out before the fiber does: far enough along, the backscatter sinks into
+the receiver's noise, and what the curve does from there is noise, not events. `analyze()`
+reports nothing past that point but a reflection that stands clear of the noise, which ends the
+fiber. Here a 100 km fiber is shot with too little dynamic range, and its end doesn't reflect:
+
+```pycon
+>>> far = otdr.synthesize(
+...     [otdr.SyntheticEvent(25_000, 0.3)],
+...     100_000,
+...     pulse_width_ns=20_000,
+...     sample_spacing_m=18.3,
+...     noise_db=0.0005,
+...     noise_floor_db=22.0,
+...     end_reflectance_db=-70.0,
+...     seed=3,
+... )
+>>> lost = otdr.analyze(far)
+>>> lost.end_m, round(lost.noise_m / 1000, 1), lost.lost_in_noise
+(None, 62.0, True)
+```
+
+The trace is lost in the noise at 62 km, so the end of the fiber is unknown: shoot again with
+a longer pulse, more averaging or from the other end. An event found where the noise is already
+growing carries `low confidence` among its kinds, and one that gains carries `gain`, as only
+both directions measure it.
+
 ## Hand the result on
 
 `to_dict()` gives JSON-safe values for a pipeline or a test report:

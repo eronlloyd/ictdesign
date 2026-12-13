@@ -297,7 +297,7 @@ with the rooms that share a wall) work the same way. Every graph exports as JSON
 (`to_json`), to NetworkX (`to_networkx`) or as cells for Topologic (`topologic_cells`, and
 `to_topologic` where TopologicPy is installed; it is not a dependency).
 
-### One UPS or one DC plant
+### One UPS, one DC plant or one Class 4 system
 
 The same checks run inside a single UPS from [`power.ups`](../reference/power/ups.md) and a
 −48 V plant from [`power.dc`](../reference/power/dc.md). `ups_graph` draws each module's
@@ -332,6 +332,35 @@ its load on the battery, for the battery's runtime only:
 ['bdfb', 'bus', 'feed:F-12']
 >>> [f.failed for f in dc_n_minus_1(plant, feeds) if not f.carried]
 [('bus',), ('bdfb',), ('feed:F-12',)]
+
+```
+
+`fmp_graph` draws a fault managed power system from
+[`power.fmp`](../reference/power/fmp.md): the transmitter, each pair, each receiver and its
+load. A receiver fed over two pairs has a path with either pair out. Each pair's
+`capacity_w` says whether the pair left can carry the load alone:
+
+```pycon
+>>> from ictdesign.planning.graphs import fmp_graph
+>>> from ictdesign.power.fmp import link, receiver, transmitter
+>>> tx = transmitter("voltserver-pcx500e-ac")
+>>> idf = link(
+...     "IDF-3",
+...     tx,
+...     receiver("voltserver-rx54-2k"),
+...     "CL4P",
+...     conductor("16 AWG Cu"),
+...     300,
+...     load_w=1500,
+...     channels=2,
+...     space="plenum",
+...     rated_a=3.0,
+... )
+>>> g = fmp_graph(tx, [idf])
+>>> single_points_of_failure(g, ["ac"], ["load:IDF-3"])
+['ac', 'rx:IDF-3', 'transmitter']
+>>> g.nodes["pair:IDF-3:1"]["capacity_w"] >= idf.load_w
+False
 
 ```
 
