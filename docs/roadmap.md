@@ -55,8 +55,8 @@ the start of the `power` package (#324), reference sheets (#328) and channels, r
 assemblies as text (#315). 0.5.2 adds one `Problem` type, errors that name the field and the
 values allowed, keyword-only quantities and units in names, then the MCP server for
 agent-driven design (#58), after the rest of the rename audit (#302). 0.5.3 follows
-([milestone](https://github.com/eronlloyd/ictdesign/milestone/7)). Progress is tracked
-in #289.
+([milestone](https://github.com/eronlloyd/ictdesign/milestone/7)), with wireless and DAS
+(#373) and an IP address planner in `network.ipam` (#391). Progress is tracked in #289.
 
 **Validation against the published standards.** Check every provisional value against the
 standard it cites: ANSI/TIA-568.3, multimode fiber categories, IEC connector grades, TIA-606,
