@@ -14,6 +14,9 @@ model found are written on the *checks* layer, in red, beside what they concern.
 * ``from_ups``: a UPS one-line, from ``power.ups``: the input, the UPS with its battery,
   the static and maintenance bypasses around it, and its output panel with each load; the
   load against the usable capacity, the power drawn, heat and runtime.
+* ``from_circuits``: a voltage drop schedule, from ``power.circuits``: each circuit's
+  conductor, length, load, current, drop, far-end voltage and ampacity, with its problems
+  numbered beside it and listed below.
 * ``from_poe``: a switch's PoE budget, from ``power.poe.budget``: the switch with its
   budget and supply, and each powered device with its class and the power the PSE sends it
   over its cable, the cables routed around the devices in the way.
@@ -37,6 +40,7 @@ model found are written on the *checks* layer, in red, beside what they concern.
 """
 
 import itertools
+from dataclasses import dataclass
 
 from ..cabling.channels import Bulk, Channel, Equipment, Part
 from ..cabling.connections import Plant
@@ -80,8 +84,8 @@ from .power import (
 from .schematic import Schematic
 from .telecom import Link, PatchPanel, Room, Route, SpliceClosure, Switch, media_name
 
-__all__ = ["from_rack_power", "from_dc_plant", "from_ups", "from_poe", "from_channel",
-           "from_bonding", "from_backbone", "from_topology", "from_fiber_runs",
+__all__ = ["from_rack_power", "from_dc_plant", "from_ups", "from_circuits", "from_poe",
+           "from_channel", "from_bonding", "from_backbone", "from_topology", "from_fiber_runs",
            "from_plant"]  # fmt: skip
 
 CHECKS = "checks"
@@ -413,6 +417,53 @@ def from_ups(ups: Ups, loads, *, result: UpsResult | None = None, names: tuple[s
                f"({result.utilization_pct:g} %), {m.name} ({m.iec_class}){eff}{heat}{run}"
                ).at((0, bottom + 6))  # fmt: skip
     _problems_below(d, result.problems, (0, bottom + 11))
+    return d
+
+
+# --- voltage drop schedule ------------------------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class _Text:
+    message: str
+
+
+def from_circuits(results: list[CircuitResult], name: str = "Voltage drop schedule"
+                  ) -> Schematic:  # fmt: skip
+    """A voltage drop schedule, from ``power.circuits.Circuit.check`` (or ``power.dc.feed``):
+    a row for each circuit with its protection, conductor, length, load, current, voltage
+    drop, far-end voltage and the conductor's ampacity, its problems numbered in red at the
+    row's end and listed in full below the table.
+
+    >>> from ictdesign.power.circuits import Circuit, Feed, Load
+    >>> from ictdesign.power.conductors import conductor
+    >>> r = Circuit(Feed("PP-1A-12", 208, 30), conductor("10 AWG Cu"), 30,
+    ...             [Load("A01", 4200)]).check()
+    >>> d = from_circuits([r])
+    >>> "1.91 %" in [getattr(e, "text", "") for e in d.elements]
+    True
+    """
+    if not results:
+        raise SchematicError("A voltage drop schedule needs at least one circuit.")
+    d = Schematic(name)
+    heads = ("Circuit", "Protection", "Conductor", "Length", "Load", "Current", "Drop",
+             "Drop %", "Far end", "Ampacity")  # fmt: skip
+    xs = (0, 24, 44, 70, 86, 104, 122, 138, 154, 172)
+    for cx, text in zip(xs, heads, strict=True):
+        d += Label(text, align="start", size_mm=2.2).at((cx, 0))
+    marks = _Marks(d)
+    y = 4.5
+    for r in results:
+        c = r.circuit
+        amp = f"{r.ampacity.allowable_a:g} A" if r.ampacity is not None else "—"
+        cols = (c.feed.name, f"{c.feed.amperage_a:g} A", c.conductor.text, f"{c.length_m:g} m",
+                f"{r.load_w:g} W", f"{r.current_a:g} A", f"{r.drop_v:g} V",
+                f"{r.drop_pct:g} %", f"{r.end_v:g} V", amp)  # fmt: skip
+        for cx, text in zip(xs, cols, strict=True):
+            d += Label(text, align="start", size_mm=2.0).at((cx, y))
+        marks.add((190, y), [_Text(p) for p in r.problems], align="start")
+        y += 3.6
+    marks.list((0, y + 4))
     return d
 
 

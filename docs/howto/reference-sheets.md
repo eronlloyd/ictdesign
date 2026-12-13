@@ -23,7 +23,7 @@ This recipe uses [`refsheets`](../reference/refsheets.md), which holds the sheet
 ```pycon
 >>> from ictdesign.refsheets import SHEETS, sheet
 >>> sorted(SHEETS)
-['connector-field-guide', 'fiber-cables', 'fiber-color-code', 'mpo-polarity', 'poe-at-a-glance', 'rj45-pinouts']
+['connector-field-guide', 'connector-types', 'fiber-cables', 'fiber-color-code', 'mpo-polarity', 'poe-at-a-glance', 'rj45-pinouts']
 >>> s = sheet("rj45-pinouts")
 >>> s.title
 'RJ45 pinouts: T568A, T568B and the pins each application uses'
@@ -52,7 +52,25 @@ cites:
 ```
 
 <!-- output: d as connector-field-guide-wide.svg -->
-![The connector field guide: LC, SC, SN, MPO, MMC, RJ45 and F plugs, each with its face and side view at one scale and the ferrule, fiber, contact or thread facts its source cites, and a legend of the housing colors for singlemode UPC and APC, multimode OM1 and OM2, OM3 and OM4, OM5 and copper](images/connector-field-guide-wide.svg)
+![The connector field guide: LC, SC, MU, FC, ST, E2000, SN, CS, MDC, MPO, MMC, RJ45 and F plugs, each with its face and side view at one scale and the ferrule, fiber, contact or thread facts its source cites, and a legend of the housing colors for singlemode UPC and APC, multimode OM1 and OM2, OM3 and OM4, OM5 and copper](images/connector-field-guide-wide.svg)
+
+Connector types groups the same plugs by family (one round ferrule, two ferrules in one plug,
+MT multi-fiber, copper) and draws each fiber plug's face in both singlemode housing colors, UPC
+blue and APC green, with the standard or maker that defines it. A panel draws the end-face
+polishes in profile, PC, UPC and APC with its 8° angle, each with the least mated return loss
+that [`parts.joins`](../reference/parts/joins.md) gives for an adapter:
+
+```pycon
+>>> types = sheet("connector-types")
+>>> types.title
+'Connector types: 13 plugs and 3 end-face polishes'
+>>> types.item("apc")[1]["return_loss_db"]
+60
+>>> d = types.page("wide")
+```
+
+<!-- output: d as connector-types-wide.svg -->
+![Connector types: LC, SC, MU, FC, ST and E2000 with one round ferrule, SN, CS and MDC with two ferrules in one plug, MPO and MMC with an MT ferrule, and RJ45 and F copper plugs, each with its standard or maker, its face in UPC blue and APC green, its side view and its facts, beside a panel of the PC, UPC and APC end faces in profile with their least mated return loss of 20, 40 and 60 dB](images/connector-types-wide.svg)
 
 PoE at a glance charts the power each class gets at the switch and at the device, from
 [`copper.poe`](../reference/copper/poe.md), with the most each PSE type allocates at a port
@@ -223,6 +241,7 @@ The data of every sheet in the library is here to download, written by
 | --- | --- |
 | RJ45 pinouts | [JSON](data/rj45-pinouts.json) · [pins CSV](data/rj45-pinouts-pins.csv) |
 | Connector field guide | [JSON](data/connector-field-guide.json) · [plugs CSV](data/connector-field-guide-plugs.csv) |
+| Connector types | [JSON](data/connector-types.json) · [types CSV](data/connector-types-types.csv) · [polishes CSV](data/connector-types-polishes.csv) |
 | PoE at a glance | [JSON](data/poe-at-a-glance.json) · [classes CSV](data/poe-at-a-glance-classes.csv) · [types CSV](data/poe-at-a-glance-types.csv) |
 | MPO polarity | [JSON](data/mpo-polarity.json) · [methods CSV](data/mpo-polarity-methods.csv) |
 | Optical cable sizes | [JSON](data/fiber-cables.json) · [cables CSV](data/fiber-cables-cables.csv) |
