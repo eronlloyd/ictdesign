@@ -21,6 +21,22 @@ between, including new data and functions that keep the API compatible.
   with no links write the same bytes as before. New guide: *Put links in drawings and drawing
   sets*.
 
+### Fixed
+- Hybrid cables are fiber with DC power pairs (#352). A hybrid cable, as the wireless and
+  DAS trade builds it (power and fiber trunks and jumpers to remote radios and small cells),
+  carries fiber and DC power pairs under one jacket; `cabling.hybrids` had also taken fiber
+  with twisted pair or coax. Now a hybrid is one fiber unit and at least one pair of power
+  conductors, an even count of each conductor; a twisted-pair or coax cable gets an error
+  that says to write it as its own assembly. `hybrids.KINDS` is `("fiber",)`.
+- Hybrid cable drawings show one jacket (#352). `hybrids.hybrid_drawing` drew each unit as
+  its own cable; it now draws the shared jacket, with the line and part number, breaking out
+  at each end into the fiber's leg, splitting into its plugs (with a breakout's own
+  furcation), and a leg for each power conductor, red and black for each pair, ending bare.
+  The fiber's faces and lane map and the power pairs' resistance follow under it. Face views
+  in assembly, hybrid and plug catalog drawings are labeled "End A face view, 3× zoom"
+  instead of "End A face ×3", which read like a count. `assemblies.draw_faces`,
+  `draw_lane_map` and `zoom_label` draw them for both.
+
 ## 0.5.1 (2026-12-13)
 
 OTDR trace files, a `power` package, reference sheets, hybrid cables, and channels, racks,
@@ -34,6 +50,14 @@ quantities planned for 0.5.1 are not in it: they move to 0.5.2
 ([post](https://www.ictdesign.dev/blog/2026/12/13/0-5-1-traces-power-sheets/)).
 
 ### Added
+- Power drawings (#324, step 4). New `schematic.power` symbols: `Rectifier`, `PowerBus`,
+  `BDFB` (battery distribution fuse bay), `StaticSwitch`, and `FMPTransmitter` and
+  `FMPReceiver` for fault managed power (NEC Class 4), in the power symbol gallery.
+  `schematic.models.from_dc_plant` draws a −48 V plant's single line from `power.dc`
+  (rectifiers, bus and battery, BDFB, each fused feed with its conductor, load and far-end
+  voltage), and `from_ups` a UPS one-line from `power.ups` (input, UPS and battery, static and
+  maintenance bypasses, output panel and loads, with capacity, efficiency, heat and runtime).
+  Problems the models find are drawn in red. The how-to guide on schematics shows both.
 - Conductor ampacity and the NEC 2026 edition (#324, steps 1b and 2b). `power.ampacity`:
   NEC Table 310.16 for copper (and tinned copper) and aluminum (and copper-clad aluminum),
   18 AWG to 1000 kcmil, corrected for the room by Equation 310.15(B) and for conductors

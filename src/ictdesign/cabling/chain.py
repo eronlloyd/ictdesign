@@ -289,8 +289,8 @@ def _unit(text: str, rest: _Word) -> Assembly:
     if not comma or kind not in hybrids.KINDS:
         raise BuildError("A hybrid's unit is its kind, then the hybrid's line or part number.",
                          text, (0, len(text)),
-                         "Write it as: unit fiber, 2 × LC/UPC + RJ45 → 2 × LC/UPC + RJ45, "
-                         "OS2 + Cat6A, 30 m")  # fmt: skip
+                         "Write it as: unit fiber, 2 × LC/UPC → 2 × LC/UPC, "
+                         "OS2 + 2 × 12 AWG Cu stranded, 30 m")  # fmt: skip
     start = text.index(",", rest.start) + 1
     ref = _strip(text, start, len(text))
     if any(a in ref.text for a in ARROWS):

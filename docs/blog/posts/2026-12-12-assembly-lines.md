@@ -173,8 +173,8 @@ True
 ## What's next
 
 The work is tracked in [#315](https://github.com/eronlloyd/ictdesign/issues/315). Next come
-hybrid cables, with fiber and copper in one jacket. If lines prove as pleasant as they look, the same
-syntax will grow to channels, a chain of cords, panels and trunks from one port to another,
+hybrid cables, with fiber and DC power in one jacket. If lines prove as pleasant as they look,
+the same syntax will grow to channels, a chain of cords, panels and trunks from one port to another,
 and then to racks.
 
 ## Learn more

@@ -382,7 +382,7 @@ def catalog() -> object:
         d.add(Use(plug_side(p.slug, "copper" if copper else "smf-upc"), translate(8, y)))
         tone = "copper" if copper else "smf-upc"
         d.add(Use(plug_face(p.slug, multi, "unpinned", tone), translate(120, y) @ scale(mag)))
-        d.add(Text(120, y + pitch / 2 - 1, f"face ×{mag:.3g}", 2.4, style="part-label"))
+        d.add(Text(120, y + pitch / 2 - 1, f"face view, {mag:.3g}× zoom", 2.4, style="part-label"))
         if p.ferrule == "mt":
             d.add(Use(plug_face(p.slug, 8, "pinned", "smf-apc", False),
                       translate(180, y) @ scale(mag)))  # fmt: skip

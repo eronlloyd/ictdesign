@@ -71,7 +71,7 @@ with the code (#131).
 **Network items in text.** Cable assemblies can be written as one line and built piece by
 piece like a schematic ([post](blog/posts/2026-12-12-assembly-lines.md)), with the line kept in
 TRACE records and a NetBox custom field, and breakouts can mix plugs on their legs. Channels,
-racks and hybrid fiber, copper and power cables are text too, with one shared reader
+racks and hybrid fiber and power cables are text too, with one shared reader
 ([post](blog/posts/2026-12-12-network-items-in-text.md), #315), and a catalog sells hybrid
 cables with their own spec sheets ([guide](howto/catalog.md#sell-a-hybrid-cable)).
 Cross-connects and splice plans are text as well
@@ -110,8 +110,10 @@ feeds in [`power.circuits`](reference/power/circuits.md), −48 V plants and the
 [`power.dc`](reference/power/dc.md), conductor ampacity in
 [`power.ampacity`](reference/power/ampacity.md), battery runtime in
 [`power.batteries`](reference/power/batteries.md), and rack-scale UPS in
-[`power.ups`](reference/power/ups.md). Next: row and room UPS, single-pair power over SPE, fault managed power (NEC Class 4, VoltServer first), and
-power connections on a TRACE power plane.
+[`power.ups`](reference/power/ups.md), with DC plant single lines and UPS one-lines drawn from
+them by [`schematic.models`](reference/schematic/models.md). Next: row and room UPS,
+single-pair power over SPE, fault managed power (NEC Class 4, VoltServer first), and power
+connections on a TRACE power plane.
 
 **Optical links.** OSNR and amplifier cascades (#68), an optical interface catalog with
 application codes and FEC thresholds (#69), and installed-link test limits and acceptance

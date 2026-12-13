@@ -390,7 +390,7 @@ def assembly_drawing(asm: Assembly, detail: str = "detailed") -> Drawing:
     ``color``, or gray."""
     if detail not in ("detailed", "simple"):
         raise ValueError("detail is detailed or simple.")
-    from ..parts.plugs import PART_STYLES, plug, plug_face, plug_side, plugs, tone_for
+    from ..parts.plugs import PART_STYLES, plug, plug_side, plugs, tone_for
 
     p = asm.profile
     ends_b = asm.ends("B")
@@ -524,32 +524,58 @@ def assembly_drawing(asm: Assembly, detail: str = "detailed") -> Drawing:
               f"{asm.length:g} {asm.length_unit}", -4))  # fmt: skip
     y = height + 18
     if detailed:
-        # Each end's mating face, enlarged, key up, as seen looking into the plug.
-        ends = ((xa + 10, asm.a, p.a_positions, "A", pa),
-                (xb + len_b - 10, asm.b, p.b_positions, "B", pb))  # fmt: skip
-        for x, end, positions, name, pl in ends:
-            mag = min(3.0, (face_h - 8) / max(pl.housing_w_mm, pl.housing_h_mm + 1.6))
-            face = plug_face(end.connector, positions if pl.ferrule == "mt" else 0,
-                             end.pins, tone_for(asm.type, end.polish))  # fmt: skip
-            d.add(Use(face, translate(x, y + face_h / 2 - 4) @ scale(mag),
-                      title=f"End {name} face"))  # fmt: skip
-            d.add(Text(x, y + face_h - 6, f"End {name} face ×{mag:.3g}", 2.4, style="quiet"))
-        y += face_h
-    d.add(Text(0, y, f"A: {asm.end_label('A')} · B: {asm.end_label('B')} · {p.slug} · "
-               f"type {asm.polarity} · {asm.type}", 2.8,
+        y = draw_faces(d, asm, xa + 10, xb + len_b - 10, y, face_h)
+    draw_lane_map(d, asm, 0, y, width)
+    return d
+
+
+def zoom_label(name: str, mag: float) -> str:
+    """``End A face view, 3× zoom``: how much a face view is enlarged, worded so that it
+    does not read as a count of faces."""
+    return f"End {name} face view, {mag:.3g}× zoom"
+
+
+def draw_faces(d: Drawing, asm: Assembly, xa: float, xb: float, y: float,
+               face_h: float = 46.0) -> float:  # fmt: skip
+    """Each end's mating face, enlarged, key up, as seen looking into the plug, centered on
+    ``xa`` and ``xb`` from ``y`` down, each labeled with its zoom; returns the y under them.
+    ``d`` needs ``parts.plugs.PART_STYLES`` and a ``quiet`` style."""
+    from ..parts.plugs import plug, plug_face, tone_for
+
+    p = asm.profile
+    ends = ((xa, asm.a, p.a_positions, "A"), (xb, asm.b, p.b_positions, "B"))
+    for x, end, positions, name in ends:
+        pl = plug(end.connector)
+        mag = min(3.0, (face_h - 8) / max(pl.housing_w_mm, pl.housing_h_mm + 1.6))
+        face = plug_face(end.connector, positions if pl.ferrule == "mt" else 0,
+                         end.pins, tone_for(asm.type, end.polish))  # fmt: skip
+        d.add(Use(face, translate(x, y + face_h / 2 - 4) @ scale(mag),
+                  title=f"End {name} face"))  # fmt: skip
+        d.add(Text(x, y + face_h - 6, zoom_label(name, mag), 2.4, style="quiet"))
+    return y + face_h
+
+
+def draw_lane_map(d: Drawing, asm: Assembly, x: float, y: float, width: float,
+                  heading: str = "") -> float:  # fmt: skip
+    """The assembly's ends, profile, polarity and type on one line at ``y``, ``heading``
+    before them, and its lane map under it, four to a row: A connector.position →
+    B connector.position; returns the y under them. ``d`` needs ``label`` and ``quiet``."""
+    p = asm.profile
+    d.add(Text(x, y, f"{heading}A: {asm.end_label('A')} · B: {asm.end_label('B')} · "
+               f"{p.slug} · type {asm.polarity} · {asm.type}", 2.8,
                anchor="start", style="label"))  # fmt: skip
-    # The lane map, four to a row: A connector.position → B connector.position.
+    lanes = asm.lanes()
     for k, lane in enumerate(lanes):
         r, c = divmod(k, 4)
         text = f"A{lane.a[0]}.{lane.a[1]} → B{lane.b[0]}.{lane.b[1]}"
-        d.add(Text(c * (width / 4), y + 8 + r * 5, text, 2.6, anchor="start",
+        d.add(Text(x + c * (width / 4), y + 8 + r * 5, text, 2.6, anchor="start",
                    style="quiet"))  # fmt: skip
-    return d
+    return y + 8 + ((len(lanes) + 3) // 4) * 5
 
 
 __all__ = [
     "BOM_HEADER", "LENGTH_UNITS", "NETBOX_CABLE_TYPES", "PINS", "POLARITIES", "POLISHES",
     "Assembly", "End", "Lane", "Legs", "Pins", "Plugs", "Polarity", "Polish", "Profile",
     "assemblies",
-    "assembly", "assembly_drawing", "bom", "spec",
+    "assembly", "assembly_drawing", "bom", "draw_faces", "draw_lane_map", "spec", "zoom_label",
 ]  # fmt: skip
