@@ -50,10 +50,16 @@ from ..draw import (
     standard_layers,
     text_width,
 )
+from ..errors import ICTDesignError
 from ..geometry.plan import Box, Point, bounding_box, boxes_overlap, grow_box
 from .clearances import Clearance, zones
 from .rack_views import frame
 from .racks import Rack, check
+
+
+class LayoutError(ICTDesignError):
+    """A floor, grid, space or placed rack the library can't use."""
+
 
 FACINGS = {"north": (0.0, -1.0), "south": (0.0, 1.0), "east": (1.0, 0.0), "west": (-1.0, 0.0)}
 STATUSES = ("planned", "reserved", "available", "active", "deprecated")  # NetBox rack status
@@ -120,7 +126,7 @@ def _cut(poly, v: float, vertical: bool) -> list[tuple[float, float]]:
 def _letters(n: int) -> str:
     """0 -> AA, 1 -> AB, 25 -> AZ, 26 -> BA: two letters, as TIA-606 grids are lettered."""
     if not 0 <= n < 26 * 26:
-        raise ValueError("A grid has at most 676 lettered lines.")
+        raise LayoutError("A grid has at most 676 lettered lines.")
     return chr(65 + n // 26) + chr(65 + n % 26)
 
 
@@ -141,9 +147,9 @@ class Grid:
 
     def __post_init__(self):
         if self.pitch <= 0 or (self.pitch_y is not None and self.pitch_y <= 0):
-            raise ValueError("A grid's pitch must be positive.")
+            raise LayoutError("A grid's pitch must be positive.")
         if self.kind not in ("tiles", "columns"):
-            raise ValueError("A grid's kind is tiles or columns.")
+            raise LayoutError("A grid's kind is tiles or columns.")
 
     @property
     def py(self) -> float:
@@ -173,7 +179,7 @@ class Grid:
     def point(self, location: str) -> Point:
         """The north-west corner of a tile, from its location (``AB03``)."""
         if self.kind != "tiles" or len(location) < 3 or not location[:2].isalpha():
-            raise ValueError(f"“{location}” is not a tile location such as AB03.")
+            raise LayoutError(f"“{location}” is not a tile location such as AB03.")
         a, b = (ord(c) - 65 for c in location[:2].upper())
         i = a * 26 + b - self.first
         j = int(location[2:]) - 1
@@ -314,7 +320,7 @@ class Space:
 
     def __post_init__(self):
         if self.kind not in SPACE_KINDS:
-            raise ValueError(f"Unknown space kind “{self.kind}”; one of {', '.join(SPACE_KINDS)}.")
+            raise LayoutError(f"Unknown space kind “{self.kind}”; one of {', '.join(SPACE_KINDS)}.")
 
     @property
     def abbreviation(self) -> str:
@@ -397,9 +403,9 @@ class PlacedRack:
 
     def __post_init__(self):
         if self.facing not in FACINGS:
-            raise ValueError(f"Facing must be one of {', '.join(FACINGS)}, not “{self.facing}”.")
+            raise LayoutError(f"Facing must be one of {', '.join(FACINGS)}, not “{self.facing}”.")
         if self.status not in STATUSES:
-            raise ValueError(f"Status must be one of {', '.join(STATUSES)}.")
+            raise LayoutError(f"Status must be one of {', '.join(STATUSES)}.")
 
     @property
     def size(self) -> tuple[float, float]:
@@ -605,7 +611,7 @@ class Layout:
         rows deep, added to ``perforated`` and returned. Rows facing east or west get theirs
         too."""
         if not self.floor.tiles:
-            raise ValueError("Perforated tiles need a tile grid.")
+            raise LayoutError("Perforated tiles need a tile grid.")
         found = _perforations(self, per_rack)
         if any(p.facing in ("east", "west") for p in self.racks):
             found += [pt for pt in _swap(_perforations(_transposed(self), per_rack))
@@ -949,7 +955,7 @@ def _swapped(space: Space | None, memo: dict) -> Space | None:
 
 def _check_facing(facing: str):
     if facing not in FACINGS:
-        raise ValueError(f"Facing must be one of {', '.join(FACINGS)}.")
+        raise LayoutError(f"Facing must be one of {', '.join(FACINGS)}.")
 
 
 def capacity(
@@ -1003,7 +1009,7 @@ def pack(
         found = pack(t, rack, clearance, step, _swapped(space, memo))
         return [replace(c, facing=_SWAP[c.facing], axis="y") for c in found]
     if axis != "x":
-        raise ValueError("axis is x or y.")
+        raise LayoutError("axis is x or y.")
     fl = layout.floor
     c = clearance or Clearance()
     f = frame(rack.rack_type)
@@ -1170,7 +1176,7 @@ def _coordination(d: Drawing, layout: Layout, sections, elevations=()) -> None:
     for em in elevations:
         racks = [p for p in layout.racks if p.group and p.group.slug == em.group]
         if not racks:
-            raise ValueError(f"No racks in group “{em.group}”.")
+            raise LayoutError(f"No racks in group “{em.group}”.")
         b = (min(p.box[0] for p in racks), min(p.box[1] for p in racks),
              max(p.box[2] for p in racks), max(p.box[3] for p in racks))  # fmt: skip
         fx, fy = FACINGS[racks[0].facing]
@@ -1548,7 +1554,7 @@ def floor_plan(
     return d.fit(300)
 
 
-__all__ = [
+__all__ = ["LayoutError",
     "FACINGS", "SPACE_KINDS", "STATUSES", "Candidate", "Floor", "Grid", "Keepout", "Layout",
     "Pathway", "PlacedRack", "Problem", "RackGroup", "RackRole", "Space", "Structure",
     "capacity", "floor_plan", "pack", "polygon_area", "rect",

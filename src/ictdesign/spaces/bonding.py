@@ -31,6 +31,7 @@ it, flagged to be checked against the standard (#178).
 import itertools
 from dataclasses import dataclass, field
 
+from ..errors import ICTDesignError
 from ..units import m_to_ft
 
 __all__ = [
@@ -82,7 +83,7 @@ class BondedRoom:
 
     def __post_init__(self):
         if self.busbar not in BUSBAR_ROLES:
-            raise ValueError(f"busbar is PBB, SBB or empty, not {self.busbar!r}.")
+            raise ICTDesignError(f"busbar is PBB, SBB or empty, not {self.busbar!r}.")
 
 
 @dataclass
@@ -180,7 +181,7 @@ def conductor_size(size: str) -> str:
     except ConductorError:
         found = None
     if found not in known:
-        raise ValueError(f"No conductor size {size!r}; use one of {', '.join(known)}.")
+        raise ICTDesignError(f"No conductor size {size!r}; use one of {', '.join(known)}.")
     return found
 
 
@@ -214,7 +215,7 @@ def minimum_size(bond: str) -> str:
     for row in _table("minimum"):
         if row["slug"] == bond:
             return row["size"]
-    raise ValueError(f"No minimum for {bond!r}.")
+    raise ICTDesignError(f"No minimum for {bond!r}.")
 
 
 def _largest(*sizes: str) -> str:

@@ -13,6 +13,8 @@ import functools
 import struct
 from pathlib import Path
 
+from ..errors import ICTDesignError
+
 FONT_NAME = "DejaVu Sans"
 FONT_FILE = str(Path(__file__).parent / "fonts" / "DejaVuSans.ttf")
 # The height of the capitals and the line spacing, in multiples of the em: text is centered
@@ -114,7 +116,7 @@ def baselines(text: str, size: float, valign: str = "middle",
     [('A', 7.29), ('B', 19.29)]
     """
     if valign not in VALIGNS:
-        raise ValueError(f"valign is one of {', '.join(VALIGNS)}, not {valign!r}.")
+        raise ICTDesignError(f"valign is one of {', '.join(VALIGNS)}, not {valign!r}.")
     rows = lines(text)
     step = size * line_spacing
     if valign == "baseline":

@@ -41,6 +41,7 @@ from ..draw import (
     translate,
 )
 from ..draw.text import wrap
+from ..errors import ICTDesignError
 from .clearances import Clearance, zones
 from .racks import Device, Rack, RackType, elevation
 
@@ -260,7 +261,7 @@ def _side_items(rack: Rack, side: str, c: Clearance | None) -> list:
     it is on the left. x 0 is the left edge of the view's outline, y 0 the top, floor at y =
     height."""
     if side not in ("left", "right"):
-        raise ValueError(f"Side must be left or right, not “{side}”.")
+        raise ICTDesignError(f"Side must be left or right, not “{side}”.")
     rt = rack.rack_type
     f = frame(rt)
 
