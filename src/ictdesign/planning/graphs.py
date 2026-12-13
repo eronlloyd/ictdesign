@@ -11,7 +11,12 @@ no dependency and exports as JSON, to NetworkX (``to_networkx``) or, with Topolo
 * ``power_graph(plan)``: utility and switchgear, then each path's transfer switch and
   generator, its UPS modules and distribution board, to each space with racks;
 * ``cooling_graph(plan)``: heat rejection, the CDUs and the air handling, to each space;
-* ``network_graph(plan)``: the entrance rooms, the MDA and each hall, with fibers.
+* ``network_graph(plan)``: the entrance rooms, the MDA and each hall, with fibers;
+* ``ups_graph(ups)``: one UPS's paths, from ``power.ups``: each module's rectifier and
+  inverter, the battery, and the static and maintenance bypasses, from its input to its
+  output;
+* ``dc_graph(plant, feeds)``: a −48 V plant, from ``power.dc``: the rectifiers and battery on
+  the bus, the BDFB, and each fused feed to its loads.
 
 Analyses:
 
@@ -20,7 +25,10 @@ Analyses:
 * ``disjoint_paths(g, source, sink)``: how many paths share no node between them;
 * ``failure(plan, failed)``: the UPS and distribution capacity left for each space when the
   named power nodes fail, and whether it still carries the load; ``n_minus_1(plan)`` fails
-  each power node in turn. Results are ``spaces.capacity.Problem``\\s where load is lost.
+  each power node in turn. Results are ``spaces.capacity.Problem``\\s where load is lost;
+* ``ups_failure`` and ``ups_n_minus_1``, ``dc_failure`` and ``dc_n_minus_1``: the same for one
+  UPS and one DC plant. A load still carried on a bypass or on the battery alone is carried,
+  with a warning that says so.
 
 >>> from ictdesign.planning import Requirement, compose
 >>> f3 = compose(Requirement("B200", system="dgx-b200", sus=4, availability="F3"))
@@ -38,6 +46,10 @@ from collections import deque
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 
+from ..power.circuits import CircuitResult
+from ..power.dc import Plant as DcPlant
+from ..power.ups import Ups
+from ..power.ups import mode as ups_mode
 from ..serialize import SerializationError
 from ..serialize import from_dict as _from_dict
 from ..serialize import to_dict as _to_dict
@@ -45,7 +57,9 @@ from ..spaces.capacity import CapacityPlan, CapacityReport, Problem, report
 from .fit import Fit
 
 __all__ = ["Graph", "space_graph", "power_graph", "cooling_graph", "network_graph",
-           "single_points_of_failure", "disjoint_paths", "Failure", "failure", "n_minus_1",
+           "ups_graph", "dc_graph", "single_points_of_failure", "disjoint_paths", "Failure",
+           "failure", "n_minus_1", "ups_failure", "ups_n_minus_1", "dc_failure",
+           "dc_n_minus_1",
            "to_networkx", "topologic_cells", "to_topologic"]  # fmt: skip
 
 
@@ -305,6 +319,86 @@ def network_graph(plan: CapacityPlan, r: CapacityReport | None = None) -> Graph:
     return g
 
 
+def ups_graph(u: Ups, maintenance_bypass: bool = True) -> Graph:
+    """One UPS's power paths, from its ``input`` to its ``output``. A double-conversion or eco
+    UPS feeds each module's inverter (``capacity_kw``) from its rectifier and from the
+    battery; a standby or line-interactive one passes the input to the output on its ``line``
+    path and runs its inverters from the battery alone. A mode with a static bypass adds it,
+    and ``maintenance_bypass`` the wrap-around breaker. Edges into the output that are not
+    conditioned carry ``conditioned=False``.
+
+    >>> from ictdesign.power.ups import Ups
+    >>> u = Ups("UPS-1", module_kw=50, module_kva=50, modules=2, redundancy="N+1")
+    >>> g = ups_graph(u)
+    >>> sorted(a["kind"] for a in g.nodes.values())  # doctest: +NORMALIZE_WHITESPACE
+    ['inverter', 'inverter', 'load-bus', 'maintenance-bypass', 'rectifier', 'rectifier',
+     'static-bypass', 'utility']
+    >>> single_points_of_failure(g, ["input"], ["output"])
+    ['input']
+    """
+    g = Graph(f"{u.name}: UPS paths")
+    g.add("input", "utility")
+    g.add("output", "load-bus")
+    if u.battery is not None:
+        g.add("battery", "battery", strings=u.battery.strings)
+    double = u.mode in ("double-conversion", "eco")
+    if not double:
+        g.add("line", "line-path")
+        g.link("input", "line")
+        g.link("line", "output", conditioned=False)
+    for m in range(1, u.modules + 1):
+        inv = g.add(f"inverter:{m}", "inverter", capacity_kw=u.module_kw)
+        if double:
+            rect = g.add(f"rectifier:{m}", "rectifier")
+            g.link("input", rect)
+            g.link(rect, inv)
+        if u.battery is not None:
+            g.link("battery", inv)
+        g.link(inv, "output", conditioned=True)
+    if ups_mode(u.mode).static_bypass:
+        g.add("static-bypass", "static-bypass")
+        g.link("input", "static-bypass")
+        g.link("static-bypass", "output", conditioned=False)
+    if maintenance_bypass:
+        g.add("maintenance-bypass", "maintenance-bypass")
+        g.link("input", "maintenance-bypass")
+        g.link("maintenance-bypass", "output", conditioned=False)
+    return g
+
+
+def dc_graph(plant: DcPlant, feeds: list[CircuitResult]) -> Graph:
+    """A −48 V plant's power paths: its ``ac`` input to each rectifier (``capacity_a``), the
+    rectifiers and the ``battery`` to the ``bus``, the bus to the ``bdfb``, and each fused
+    feed (``feed:<name>``, its ``load_a``) to its loads (``load:<name>``).
+
+    >>> from ictdesign.power.conductors import conductor
+    >>> from ictdesign.power.dc import Load, Plant, feed
+    >>> p = Plant("PL-1", rectifiers=4, rectifier_a=50)
+    >>> f = feed(p, "F-12", 40, conductor("2 AWG Cu"), 25, [Load("OLT-1", 1200)])
+    >>> g = dc_graph(p, [f])
+    >>> single_points_of_failure(g, ["ac", "battery"], ["load:OLT-1"])
+    ['bdfb', 'bus', 'feed:F-12']
+    """
+    g = Graph(f"{plant.name}: DC paths")
+    g.add("ac", "utility")
+    g.add("battery", "battery", cells=plant.cells)
+    g.add("bus", "dc-bus")
+    g.add("bdfb", "bdfb")
+    for i in range(1, plant.rectifiers + 1):
+        rect = g.add(f"rectifier:{i}", "rectifier", capacity_a=plant.rectifier_a)
+        g.link("ac", rect)
+        g.link(rect, "bus")
+    g.link("battery", "bus")
+    g.link("bus", "bdfb")
+    for r in feeds:
+        f = g.add(f"feed:{r.circuit.feed.name}", "fuse", amperage_a=r.circuit.feed.amperage_a,
+                  load_a=r.current_a)  # fmt: skip
+        g.link("bdfb", f)
+        for ld in r.circuit.loads:
+            g.link(f, g.add(f"load:{ld.name}", "load", draw_w=ld.draw_w))
+    return g
+
+
 def single_points_of_failure(g: Graph, sources: list[str], sinks: list[str]) -> list[str]:
     """The nodes (sources and sinks included, sinks themselves excepted) whose loss alone cuts
     some sink off from every source, sorted."""
@@ -414,6 +508,138 @@ def n_minus_1(plan: CapacityPlan, kinds: Iterable[str] = ("utility", "transforme
     r = report(plan)
     g = power_graph(plan, r)
     return [failure(plan, [n], g, r) for n, a in g.nodes.items() if a["kind"] in set(kinds)]
+
+
+def _gone(g: Graph, failed: Iterable[str]) -> frozenset:
+    gone = frozenset(failed)
+    unknown = gone - set(g.nodes)
+    if unknown:
+        raise KeyError(f"No node {', '.join(sorted(unknown))}; use one of "
+                       f"{', '.join(g.nodes)}.")  # fmt: skip
+    return gone
+
+
+def ups_failure(u: Ups, failed: Iterable[str], load_w: float, g: Graph | None = None) -> Failure:
+    """``u`` carrying ``load_w`` with the ``failed`` nodes of ``ups_graph`` out of service. The
+    inverters still fed (from the input or the battery) and still feeding the output must
+    carry the load; if they can't, a bypass still connected carries it unconditioned, with a
+    warning; with neither, the output is lost. On the battery alone the load is carried for
+    the battery's runtime only, with a warning.
+
+    >>> from ictdesign.power.ups import Ups
+    >>> u = Ups("UPS-1", module_kw=50, module_kva=50, modules=3, redundancy="N+1")
+    >>> ups_failure(u, ["inverter:1"], 90_000).carried
+    True
+    >>> f = ups_failure(u, ["inverter:1", "inverter:2"], 90_000)
+    >>> f.carried, f.available_kw, f.problems[0].warning
+    (True, 50, True)
+    >>> import textwrap
+    >>> print(textwrap.fill(f.problems[0].message, 80))
+    inverter:1, inverter:2 out: 50 kW of inverters left for 90 kW; UPS-1 is on
+    static bypass, unprotected.
+    """
+    g = g or ups_graph(u)
+    gone = _gone(g, failed)
+    out = ", ".join(sorted(gone))
+    load_kw = load_w / 1000
+    failed_t = tuple(sorted(gone))
+    if "output" in gone:
+        return Failure(
+            failed_t,
+            0.0,
+            load_kw,
+            False,
+            ("output",),
+            (Problem("failure", f"{out} out: {u.name}'s output is lost.", ("ups",)),),
+        )
+    sources = [n for n in ("input", "battery") if n in g.nodes]
+    inverters = [n for n, a in g.nodes.items() if a["kind"] == "inverter"]
+    live = [n for n in inverters if n not in gone and g.reaches(sources, n, gone)]
+    available = sum(g.nodes[n]["capacity_kw"] for n in live)
+    without_inverters = gone | set(inverters)
+    if "line" in g.nodes and "line" not in gone and g.reaches(["input"], "line", gone):
+        return Failure(failed_t, available, load_kw, True, (), ())  # on its line path
+    if live and available + 1e-9 >= load_kw:
+        if not any(g.reaches(["input"], n, gone) for n in live):
+            return Failure(failed_t, available, load_kw, True, (), (
+                Problem("failure", f"{out} out: {u.name} is on battery, for its runtime "
+                        "only.", ("ups.battery",), "warning"),))  # fmt: skip
+        return Failure(failed_t, available, load_kw, True, (), ())
+    short = f"{out} out: {available:g} kW of inverters left for {load_kw:g} kW"
+    for bypass, name in (("static-bypass", "static bypass"),
+                         ("maintenance-bypass", "maintenance bypass")):  # fmt: skip
+        if (
+            bypass in g.nodes
+            and bypass not in gone
+            and g.reaches(["input"], bypass, without_inverters)
+        ):
+            return Failure(failed_t, available, load_kw, True, (), (
+                Problem("failure", f"{short}; {u.name} is on {name}, unprotected.",
+                        ("ups.modules", "ups.redundancy"), "warning"),))  # fmt: skip
+    return Failure(failed_t, available, load_kw, False, ("output",), (
+        Problem("failure", f"{short}, and no bypass is fed: the output is lost.",
+                ("ups.modules", "ups.redundancy")),))  # fmt: skip
+
+
+def ups_n_minus_1(u: Ups, load_w: float) -> list[Failure]:
+    """``ups_failure`` for each node of ``ups_graph`` but the output failed alone."""
+    g = ups_graph(u)
+    return [ups_failure(u, [n], load_w, g) for n in g.nodes if n != "output"]
+
+
+def dc_failure(plant: DcPlant, feeds: list[CircuitResult], failed: Iterable[str],
+               g: Graph | None = None) -> Failure:  # fmt: skip
+    """The plant with the ``failed`` nodes of ``dc_graph`` out of service. Every load must
+    still reach the AC input or the battery; the rectifiers still fed must carry the feeds'
+    current, or the battery carries it for its runtime only, with a warning. Power is in kW at
+    the plant's lowest voltage.
+
+    >>> from ictdesign.power.conductors import conductor
+    >>> from ictdesign.power.dc import Load, Plant, feed
+    >>> p = Plant("PL-1", rectifiers=3, rectifier_a=50)
+    >>> f = feed(p, "F-12", 100, conductor("1/0 AWG Cu"), 10, [Load("OLT-1", 3000)])
+    >>> dc_failure(p, [f], ["rectifier:1"]).carried
+    True
+    >>> r = dc_failure(p, [f], ["rectifier:1", "rectifier:2"])
+    >>> r.carried, r.available_kw, r.load_kw
+    (True, 2.1, 3.0)
+    >>> import textwrap
+    >>> print(textwrap.fill(r.problems[0].message, 80))
+    rectifier:1, rectifier:2 out: 50 A of rectifiers left for 71.43 A; PL-1 is on
+    battery, for its runtime only.
+    """
+    g = g or dc_graph(plant, feeds)
+    gone = _gone(g, failed)
+    out = ", ".join(sorted(gone))
+    sources = ["ac", "battery"]
+    loads = [n for n, a in g.nodes.items() if a["kind"] == "load"]
+    lost = tuple(n.split(":", 1)[1] for n in loads if not g.reaches(sources, n, gone))
+    load_a = sum(a["load_a"] for n, a in g.nodes.items() if a["kind"] == "fuse"
+                 and n not in gone and g.reaches(sources, n, gone))  # fmt: skip
+    rects = [n for n, a in g.nodes.items() if a["kind"] == "rectifier"]
+    live = [n for n in rects if n not in gone and g.reaches(["ac"], "bus", gone)
+            and g.reaches(["ac"], n, gone)]  # fmt: skip
+    available_a = sum(g.nodes[n]["capacity_a"] for n in live)
+    kw = plant.min_v / 1000
+    problems = [Problem("failure", f"{out} out: {name} has no power path.", (f"loads.{name}",))
+                for name in lost]  # fmt: skip
+    if available_a + 1e-9 < load_a:
+        short = f"{out} out: {available_a:g} A of rectifiers left for {round(load_a, 2):g} A"
+        if g.reaches(["battery"], "bus", gone):
+            problems.append(Problem("failure", f"{short}; {plant.name} is on battery, for its "
+                                    "runtime only.", ("plant.rectifiers",), "warning"))  # fmt: skip
+        else:
+            problems.append(Problem("failure", f"{short}, and no battery.",
+                                    ("plant.rectifiers",)))  # fmt: skip
+    carried = not any(not p.warning for p in problems)
+    return Failure(tuple(sorted(gone)), round(available_a * kw, 2), round(load_a * kw, 2),
+                   carried, lost, tuple(problems))  # fmt: skip
+
+
+def dc_n_minus_1(plant: DcPlant, feeds: list[CircuitResult]) -> list[Failure]:
+    """``dc_failure`` for each node of ``dc_graph`` but the loads failed alone."""
+    g = dc_graph(plant, feeds)
+    return [dc_failure(plant, feeds, [n], g) for n, a in g.nodes.items() if a["kind"] != "load"]
 
 
 def to_networkx(g: Graph):
