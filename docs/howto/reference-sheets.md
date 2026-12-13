@@ -89,7 +89,7 @@ with its lanes, speeds, management interface and power:
 ```
 
 <!-- output: d as pluggable-form-factors-wide.svg -->
-![Pluggable form factors: the SFP, QSFP, OSFP, OSFP-RHS and OSFP-XD modules drawn from the top, the side and the front at one scale with their width, height and overall length dimensioned, and beside each the form factors that use it with their lanes, speeds, management interface and power](images/pluggable-form-factors-wide.svg)
+![Pluggable form factors: the SFP, SFP-DD, QSFP, QSFP-DD, OSFP, OSFP-RHS and OSFP-XD modules drawn from the top, the side and the front at one scale with their width, height and overall length dimensioned, and beside each the form factors that use it with their lanes, speeds, management interface and power](images/pluggable-form-factors-wide.svg)
 
 PoE at a glance charts the power each class gets at the switch and at the device, from
 [`copper.poe`](../reference/copper/poe.md), with the most each PSE type allocates at a port

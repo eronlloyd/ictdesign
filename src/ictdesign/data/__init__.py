@@ -31,6 +31,7 @@ and their optical path loss classes, ITU-T G.984.2 and G.9807.1) and ``clearance
 distances by media), ``network.toml`` (network tiers and their oversubscription limits),
 ``optics.toml`` (fabric optics and the fibers each port lights), ``form_factors.toml``
 (pluggable transceiver form factors: module sizes, lanes, management and power),
+``specifications.toml`` (the MSA and SFF documents behind them, with revision and status),
 ``superpods.toml`` (the compute fabrics of NVIDIA DGX SuperPOD generations and AMD Helios)
 and ``capacity.toml`` (cooling fluids and planning rules for a building's capacity plan)
 and ``planning.toml`` (BICSI 002 availability classes, compute rack data and planning defaults) and
