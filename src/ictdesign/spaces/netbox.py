@@ -42,6 +42,7 @@ pynetbox or the REST API, in order.
 
 from typing import Any
 
+from .._compat import keywords
 from .floor import Floor, Layout, PlacedRack, RackGroup, RackRole, Space
 from .racks import Device, DeviceType, Rack, RackType, device_types, rack_types
 
@@ -79,7 +80,8 @@ def _from_rack_type(t: dict[str, Any]) -> RackType:
                     slug=t["slug"])  # fmt: skip
 
 
-def to_netbox(layout: Layout, site: str, status: str | None = None) -> dict[str, list]:
+@keywords("status")
+def to_netbox(layout: Layout, site: str, *, status: str | None = None) -> dict[str, list]:
     """The layout as NetBox objects for ``site`` (a slug). ``status`` overrides every rack's
     status (``planned`` for a design not yet built)."""
     fl = layout.floor
@@ -148,8 +150,9 @@ def to_netbox(layout: Layout, site: str, status: str | None = None) -> dict[str,
             "racks": racks, "devices": devices}  # fmt: skip
 
 
+@keywords("rack_types_", "device_types_")
 def from_netbox(data: dict[str, list], floor: Floor,
-                rack_types_: dict[str, RackType] | None = None,
+                *, rack_types_: dict[str, RackType] | None = None,
                 device_types_: dict[str, DeviceType] | None = None) -> Layout:  # fmt: skip
     """A layout on ``floor`` from ``to_netbox`` data (or the same lists read from NetBox):
     its spaces from the locations under the floor, and its racks placed by their custom

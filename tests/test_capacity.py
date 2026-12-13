@@ -63,11 +63,17 @@ def test_bare_values_become_assumed_parameters_owned_by_their_discipline():
 
 
 def test_modules_by_redundancy():
-    assert [modules(2600, 1250, r) for r in ("N", "N+1", "N+2", "2N", "2N+1")] == [3, 4, 5, 6, 7]
+    assert [modules(2600, 1250, redundancy=r) for r in ("N", "N+1", "N+2", "2N", "2N+1")] == [
+        3,
+        4,
+        5,
+        6,
+        7,
+    ]
     assert modules(2500, 1250) == 2
-    assert modules(0, 1250, "N+1") == 1
+    assert modules(0, 1250, redundancy="N+1") == 1
     with pytest.raises(ValueError):
-        modules(1, 1, "3N")
+        modules(1, 1, redundancy="3N")
 
 
 def test_loads_by_row_space_and_building_and_by_phase():

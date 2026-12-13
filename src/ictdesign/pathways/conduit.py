@@ -10,6 +10,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal
 
+from .._compat import keywords
 from ..cabling.cables import CableLine, Compartment, FillError, merge_lines
 from ..units import in2_to_mm2, in_to_mm
 from . import pull as pulling
@@ -123,8 +124,9 @@ class SubductSpec:
             )
 
     @classmethod
+    @keywords("name")
     def preset(cls, slug: str, limit_pct: float = DEFAULT_SUBDUCT_LIMIT,
-               name: str = "") -> SubductSpec:  # fmt: skip
+               *, name: str = "") -> SubductSpec:  # fmt: skip
         sub = HDPE_SUBDUCTS.get(slug)
         if sub is None:
             raise FillError(
@@ -134,7 +136,8 @@ class SubductSpec:
         return cls(slug, SOLID, sub.label, sub.inner_mm, sub.outer_mm, limit_pct, name)
 
     @classmethod
-    def custom(cls, kind: SubductKind, inner_mm: float, outer_mm: float | None = None,
+    @keywords("outer_mm", "limit_pct", "name")
+    def custom(cls, kind: SubductKind, inner_mm: float, *, outer_mm: float | None = None,
                limit_pct: float = DEFAULT_SUBDUCT_LIMIT,
                name: str = "") -> SubductSpec:  # fmt: skip
         if kind not in CUSTOM_SUBDUCTS:
@@ -249,10 +252,12 @@ def fill_limit(cable_count: int) -> float:
     return 0.40
 
 
+@keywords("subducts", "run")
 def calculate(
     conduit_slug: str,
     size: int,
     lines: Sequence[CableLine],
+    *,
     subducts: Sequence[Subduct] = (),
     run: pulling.Run | None = None,
 ) -> ConduitFillResult:

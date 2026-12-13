@@ -26,7 +26,7 @@ from dataclasses import dataclass, field, replace
 from functools import cache
 from typing import Any, Literal, get_args
 
-from .._compat import renamed
+from .._compat import keywords, renamed
 from ..data import LENGTH_MM, rows, value
 from ..draw import (
     INK,
@@ -642,8 +642,10 @@ def _port_shapes(i: int, dev: Device, face: str, x0: float, y: float, side: str)
         slug = c.slug
         label_mm = PORT_LABEL_MM + k * share
         right = RACK_WIDTH_MM - 2 * RAIL_MM - label_mm - share
-        places = panel_layout(t.count, slug, dt.u_height, label_mm=label_mm, right_mm=right)
-        out += [replace(u, layer=PORTS) for u in adapters(places, slug, x0, y)]
+        places = panel_layout(
+            t.count, slug, u_height=dt.u_height, label_mm=label_mm, right_mm=right
+        )
+        out += [replace(u, layer=PORTS) for u in adapters(places, slug, dx=x0, dy=y)]
         for place, name in zip(places, t.names(), strict=True):
             meta = Meta.of(id=f"device-{i}-{side}-port-{_key(name)}", kind="port",
                            device=dev.label, port=name, type=t.type, side=side,
@@ -657,7 +659,8 @@ def _port_shapes(i: int, dev: Device, face: str, x0: float, y: float, side: str)
 PORTS = "equipment/ports"  # the layer of ports placed on devices
 
 
-def elevation(rack: Rack, faces: tuple[str, ...] = FACES, report: RackReport | None = None,
+@keywords("report", "ports")
+def elevation(rack: Rack, faces: tuple[str, ...] = FACES, *, report: RackReport | None = None,
               ports: bool = False) -> Drawing:  # fmt: skip
     """Front and rear elevations side by side, in mm, with unit numbers on the rails, each device
     labeled to fit, full-depth devices shown from behind on the other face, and devices with a

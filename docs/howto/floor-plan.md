@@ -53,7 +53,7 @@ rows avoid keepouts:
 >>> from ictdesign.spaces.racks import Rack, rack_type
 >>> eda = Space("eda", "Equipment distribution area", rect(4800, 0, 13500, 13200))
 >>> cabinet = Rack(rack_type("generic-cabinet-42u-600x1070"))
->>> rows = pack(Layout(floor, [eda]), cabinet, clearance("generic-cold-aisle"), space=eda)
+>>> rows = pack(Layout(floor, [eda]), cabinet, clearance=clearance("generic-cold-aisle"), space=eda)
 >>> [r.facing for r in rows[:2]], sum(r.count for r in rows)
 (['south', 'north'], 108)
 ```
@@ -91,8 +91,8 @@ carry a clearance. `check` reports:
 >>> row_a = layout.row(
 ...     [Rack(rack_type("generic-cabinet-42u-600x1070")) for _ in range(20)],
 ...     (5400, 2530),
-...     "south",
-...     RackGroup("row-a", "Row A"),
+...     facing="south",
+...     group=RackGroup("row-a", "Row A"),
 ...     role=RackRole("server", "Server", "#6250d6"),
 ...     clearance=cold,
 ... )

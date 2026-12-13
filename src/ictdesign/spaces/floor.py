@@ -32,7 +32,7 @@ from dataclasses import dataclass, field, replace
 from math import floor as _floor
 from math import isclose
 
-from .._compat import renamed
+from .._compat import keywords, renamed
 from ..draw import (
     INK,
     MUTED,
@@ -192,7 +192,8 @@ class Grid:
         o, p = (self.origin[0], self.pitch) if axis == 0 else (self.origin[1], self.py)
         return o + round((v - o) / p) * p
 
-    def on_line(self, v: float, axis: int = 0, tol: float = 1.0) -> bool:
+    @keywords("tol")
+    def on_line(self, v: float, axis: int = 0, *, tol: float = 1.0) -> bool:
         return abs(self.snap(v, axis) - v) <= tol
 
     def lines(self, box: Box) -> tuple[list[tuple[int, float]], list[tuple[int, float]]]:
@@ -545,10 +546,12 @@ class Layout:
         self.racks.append(p)
         return p
 
+    @keywords("facing", "group", "gap")
     def row(
         self,
         racks: list[Rack],
         start: Point,
+        *,
         facing: str = "south",
         group: RackGroup | None = None,
         gap: float = 0.0,
@@ -569,10 +572,12 @@ class Layout:
             out.append(p)
         return out
 
+    @keywords("status", "tag", "space")
     def select(
         self,
         group: str | None = None,
         role: str | None = None,
+        *,
         status: str | None = None,
         tag: str | None = None,
         space: str | None = None,
@@ -964,9 +969,11 @@ def _check_facing(facing: str):
         raise LayoutError(f"Facing must be one of {', '.join(FACINGS)}.")
 
 
+@keywords("clearance", "facing", "step", "space")
 def capacity(
     layout: Layout,
     rack: Rack,
+    *,
     clearance: Clearance | None = None,
     facing: str = "south",
     step: float = 50.0,
@@ -981,7 +988,14 @@ def capacity(
     if facing in ("east", "west"):
         memo: dict = {}
         t = _transposed(layout, memo)
-        found = capacity(t, rack, clearance, _SWAP[facing], step, _swapped(space, memo))
+        found = capacity(
+            t,
+            rack,
+            clearance=clearance,
+            facing=_SWAP[facing],
+            step=step,
+            space=_swapped(space, memo),
+        )
         return [replace(c, facing=facing, axis="y") for c in found]
     fl = layout.floor
     g = fl.tiles
@@ -995,9 +1009,11 @@ def capacity(
     return out
 
 
+@keywords("clearance", "step", "space", "axis")
 def pack(
     layout: Layout,
     rack: Rack,
+    *,
     clearance: Clearance | None = None,
     step: float = 50.0,
     space: Space | None = None,
@@ -1012,7 +1028,7 @@ def pack(
     if axis == "y":
         memo: dict = {}
         t = _transposed(layout, memo)
-        found = pack(t, rack, clearance, step, _swapped(space, memo))
+        found = pack(t, rack, clearance=clearance, step=step, space=_swapped(space, memo))
         return [replace(c, facing=_SWAP[c.facing], axis="y") for c in found]
     if axis != "x":
         raise LayoutError("axis is x or y.")
@@ -1228,9 +1244,24 @@ def _sheet_href(sheet: str) -> str:
         return ""
 
 
+@keywords(
+    "clearances",
+    "candidates",
+    "show",
+    "problems",
+    "routes",
+    "drops",
+    "dimensions",
+    "hierarchy",
+    "labels",
+    "title",
+    "sections",
+    "elevations",
+)
 def floor_plan(
     layout: Layout,
     color_by: str = "role",
+    *,
     clearances: bool = True,
     candidates: list[Candidate] | None = None,
     show: list[PlacedRack] | None = None,

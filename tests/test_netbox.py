@@ -15,8 +15,15 @@ def layout():
     srv = RackRole("server", "Server", "#6250d6")
     racks = [Rack(rack_type(CAB), [Device(device_type("server-2u"), 10, name="web-1")])
              for _ in range(3)]  # fmt: skip
-    lay.row(racks, (3600, 1330), "south", RackGroup("row-a", "Row A"), role=srv, space=eda,
-            tags=("pod-1",))  # fmt: skip
+    lay.row(
+        racks,
+        (3600, 1330),
+        facing="south",
+        group=RackGroup("row-a", "Row A"),
+        role=srv,
+        space=eda,
+        tags=("pod-1",),
+    )
     lay.place(Rack(rack_type(CAB), name="MDA-01"), 1200, 1330, facing="east", space=mda)
     return lay
 

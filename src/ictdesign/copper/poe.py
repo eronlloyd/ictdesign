@@ -176,8 +176,8 @@ class Port:
         from ..power.poe import conductor_resistance_ohm
 
         return conductor_resistance_ohm(
-            self.awg, self.length_m, self.temperature_c
-        ) + conductor_resistance_ohm(self.cord_awg, self.cord_m, self.temperature_c)
+            self.awg, self.length_m, temperature_c=self.temperature_c
+        ) + conductor_resistance_ohm(self.cord_awg, self.cord_m, temperature_c=self.temperature_c)
 
 
 @dataclass(frozen=True, slots=True)

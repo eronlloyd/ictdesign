@@ -38,6 +38,7 @@ import math
 from dataclasses import dataclass, field
 from functools import cache
 
+from .._compat import keywords
 from ..data import LENGTH_MM, rows, value
 from ..draw import (
     INK,
@@ -113,7 +114,8 @@ class CoordinationZone:
             raise HallError(f"{self.name}: give an outline or a parent space.")
 
     @classmethod
-    def over(cls, space: Space, z_min_mm: float, z_max_mm: float, kind: str = "ict-pathway",
+    @keywords("kind", "offset_mm", "name")
+    def over(cls, space: Space, z_min_mm: float, z_max_mm: float, *, kind: str = "ict-pathway",
              offset_mm: float = 0.0, name: str = "") -> CoordinationZone:  # fmt: skip
         """A zone over ``space``, linked to it."""
         label = ZONE_KINDS[kind].label if kind in ZONE_KINDS else kind
@@ -649,7 +651,8 @@ def _drops(d: Drawing, layout: Layout, v: _View, racks: list[PlacedRack]) -> Non
         d.add(Line(u, -z_tray + r, u, -z_top, style="drop-line"))
 
 
-def row_elevation(layout: Layout, group: str, face: str = "front", problems: bool = True,
+@keywords("face", "problems", "title", "drops")
+def row_elevation(layout: Layout, group: str, *, face: str = "front", problems: bool = True,
                   title: str | None = None, drops: bool = True) -> Drawing:  # fmt: skip
     """The racks of rack group ``group`` side by side, seen from the ``front`` or ``rear``,
     with their devices, labels and heights; the raised floor, the ceiling, and the pathways,
@@ -727,7 +730,8 @@ def row_elevation(layout: Layout, group: str, face: str = "front", problems: boo
     return _sheet(d, lo, hi, layout, d.title)
 
 
-def section(layout: Layout, line: SectionLine, problems: bool = True,
+@keywords("problems", "title")
+def section(layout: Layout, line: SectionLine, *, problems: bool = True,
             title: str | None = None) -> Drawing:  # fmt: skip
     """The hall cut along ``line``: every rack the line crosses (in side view when the cut
     runs front to back, else front or rear as it faces the viewer), the aisles and their

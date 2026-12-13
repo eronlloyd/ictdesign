@@ -43,7 +43,7 @@ each method end to end.
 from dataclasses import dataclass, field
 from typing import Literal
 
-from .._compat import renamed
+from .._compat import keywords, renamed
 from ..errors import ICTDesignError
 from ..problems import Problem as BaseProblem
 from .assemblies import Assembly, End, Polish
@@ -268,7 +268,8 @@ class Channel:
         return " / ".join(out)
 
 
-def method(name: str, n: int = 12, polish: Polish = "upc") -> Channel:
+@keywords("polish")
+def method(name: str, n: int = 12, *, polish: Polish = "upc") -> Channel:
     """A duplex channel built by a TIA-568.3-E method, with a pinned trunk and unpinned
     transitions (as recommended for array cabling) of one ``polish``."""
     if name not in METHODS:
@@ -318,7 +319,10 @@ def stages(ch: Channel) -> list[list[int]]:
     return out
 
 
-def polarity_drawing(ch: Channel, title: str = "", font_mm: float = 3.4, part_mm: float = PART_MM):
+@keywords("font_mm", "part_mm")
+def polarity_drawing(
+    ch: Channel, title: str = "", *, font_mm: float = 3.4, part_mm: float = PART_MM
+):
     """Every lane of a channel traced through its parts, left to right: one line per fiber in
     its TIA-598 color, the parts as bands named under them, ports and transmit (Tx) and
     receive (Rx) lanes at each end, and whether each near-end transmit lands on a receive

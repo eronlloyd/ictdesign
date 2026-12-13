@@ -99,7 +99,7 @@ requirement's own numbers are *proposed*. The plan's register is then the list e
 discipline has to confirm:
 
 ```pycon
->>> [path for path, p in register(plan, "electrical", "assumed")][:4]
+>>> [path for path, p in register(plan, "electrical", status="assumed")][:4]
 ['basis.power_redundancy', 'basis.ups_module_kw', 'profiles.dgx-gb200.feeds', 'profiles.network.feeds']
 >>> plan.basis.utility_kw.status
 'proposed'

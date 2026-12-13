@@ -69,7 +69,7 @@ each row's front on a tile edge and clear of the keepouts:
 >>> eda = Space("eda", "Equipment distribution area", rect(4800, 0, 13500, 13200))
 >>> cabinet = Rack(rack_type("generic-cabinet-42u-600x1070"))
 >>> cold = clearance("generic-cold-aisle")
->>> rows = pack(Layout(floor, [eda]), cabinet, cold, space=eda)
+>>> rows = pack(Layout(floor, [eda]), cabinet, clearance=cold, space=eda)
 >>> len(rows), sum(r.count for r in rows)
 (6, 108)
 >>> study = floor_plan(Layout(floor, [eda]), candidates=rows)
@@ -96,8 +96,8 @@ TIA-942 hierarchy, and more. An empty list means the layout passes:
 >>> row_a = layout.row(
 ...     [Rack(rack_type("generic-cabinet-42u-600x1070")) for _ in range(20)],
 ...     (5400, 2530),
-...     "south",
-...     RackGroup("row-a", "Row A"),
+...     facing="south",
+...     group=RackGroup("row-a", "Row A"),
 ...     role=RackRole("server", "Server", "#6250d6"),
 ...     clearance=cold,
 ... )

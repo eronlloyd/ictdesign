@@ -33,7 +33,7 @@ says whether they cross, as a TIA-568 duplex channel must (transmit meets receiv
 from dataclasses import dataclass, field
 from typing import Literal, get_args
 
-from .._compat import renamed
+from .._compat import keywords, renamed
 from ..errors import ICTDesignError
 from ..problems import Problem as BaseProblem
 from ..serialize import from_dict as _from_dict
@@ -219,8 +219,9 @@ class Plant:
                 devices[dev.label] = dev.device_type
         return cls(devices)
 
+    @keywords("assembly")
     def connect(self, a: list[tuple[str, Side, str]], b: list[tuple[str, Side, str]],
-                assembly: Assembly | None = None, **fields) -> Cable:  # fmt: skip
+                *, assembly: Assembly | None = None, **fields) -> Cable:  # fmt: skip
         """Add a cable from (device, side, port) triples on each end; returns it."""
         cable = Cable(tuple(Termination(*t) for t in a), tuple(Termination(*t) for t in b),
                       assembly, **fields)  # fmt: skip
@@ -397,7 +398,8 @@ class Plant:
     def _step(self, t: Termination, position: int, cable: int | None) -> Step:
         return Step(t, position, cable, self.positions(t) > 1)
 
-    def duplex(self, tx: Termination, rx: Termination, tx_position: int = 1,
+    @keywords("tx_position", "rx_position")
+    def duplex(self, tx: Termination, rx: Termination, *, tx_position: int = 1,
                rx_position: int = 1) -> tuple[Step, Step, bool]:  # fmt: skip
         """Trace a duplex pair: where each lane ends, and whether they cross (the pair's first
         lane ending on the far pair's second, as TIA-568 needs so transmit meets receive).

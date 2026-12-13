@@ -23,6 +23,7 @@ leaves out, so a 2-post frame with no data sheet still draws.
 
 from dataclasses import dataclass
 
+from .._compat import keywords
 from ..draw import (
     INK,
     MUTED,
@@ -330,7 +331,8 @@ def _side_items(rack: Rack, side: str, c: Clearance | None) -> list:
     return out
 
 
-def rack_side(rack: Rack, side: str = "left", clearance: Clearance | None = None) -> Drawing:
+@keywords("clearance")
+def rack_side(rack: Rack, side: str = "left", *, clearance: Clearance | None = None) -> Drawing:
     """The ``left`` or ``right`` side view, with the front and rear ``clearance``."""
     return _drawing(f"{side.capitalize()} side of {rack.label}",
                     f"{side.capitalize()} side view of {rack.rack_type.model}.",
@@ -359,7 +361,8 @@ def _face_items(rack: Rack, face: str, ports: bool = False) -> tuple[list, dict]
     return out, el.styles
 
 
-def rack_face(rack: Rack, face: str = "front", ports: bool = False) -> Drawing:
+@keywords("ports")
+def rack_face(rack: Rack, face: str = "front", *, ports: bool = False) -> Drawing:
     """The ``front`` or ``rear`` elevation drawn inside the rack's outline."""
     items, styles = _face_items(rack, face, ports)
     d = _drawing(f"{face.capitalize()} of {rack.label}",
@@ -368,7 +371,8 @@ def rack_face(rack: Rack, face: str = "front", ports: bool = False) -> Drawing:
     return d
 
 
-def rack_views(rack: Rack, clearance: Clearance | None = None, ports: bool = False) -> Drawing:
+@keywords("ports")
+def rack_views(rack: Rack, clearance: Clearance | None = None, *, ports: bool = False) -> Drawing:
     """Plan, front, left, right and rear views on one sheet in third-angle projection, the
     clearance zones on the plan and side views."""
     f = frame(rack.rack_type)
