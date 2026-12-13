@@ -119,6 +119,25 @@ Bidirectional at 1310 nm: fiber 2,000.0 m from A, 2,000.0 m from B
 An event seen from one end only keeps that end's reading, and two traces whose ends disagree
 on the fiber's length aren't paired, as they can't be the same fiber.
 
+`otdr.average()` makes one trace of the two. At each point, it takes half the difference between
+the A-to-B level and the mirrored B-to-A level. That cancels the fiber's backscatter, so the
+curve falls by exactly the loss up to each point: the splice steps down by its mean loss with no
+gain, and each section's slope is its true attenuation. Its events are the pairs, so it draws,
+analyzes and compares like any trace. Drawn with the A-to-B trace, the A trace steps 0.6 dB at
+the splice and the average 0.2 dB:
+
+```pycon
+>>> from ictdesign.optical.otdr.draw import trace_drawing
+>>> both = otdr.average(a, b)
+>>> [(round(e.position_m), e.loss_db) for e in otdr.analyze(both).events][:1]
+[(700, 0.2)]
+>>> d = trace_drawing(both, overlay=a, labels=("Average", "A to B"), window_m=(400, 1000), table=False)
+
+```
+
+<!-- output: d as otdr-average.svg -->
+![A 600 m stretch of two traces around the splice at 700 m: the orange A to B trace steps down 0.6 dB at the splice, and the blue average of both directions steps down 0.2 dB there, its markers reading 0.20 dB on the average and 0.60 dB from A](images/otdr-average.svg)
+
 ## Find the events yourself
 
 The events in a `.sor` file are the instrument's reading of its own samples, made with its
