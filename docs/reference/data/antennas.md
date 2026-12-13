@@ -24,20 +24,22 @@ for a design, read the maker's pattern file (MSI or Planet format) with read_msi
 rows' values are typical for the type and every row is marked needs_validation.
 
 kind: omni, ceiling-omni, panel, sector, yagi or dipole. mhz: the range the type covers.
+band_gains: where a wideband antenna's gain differs across its range, the gain in each part
+({ mhz = [low, high], gain_dbi }); gain_dbi is then its highest.
 ```
 
 ## `[[antenna]]`
 
 6 rows.
 
-| `slug` | `name` | `kind` | `gain_dbi` | `v_beamwidth_deg` | `downtilt_deg` | `front_to_back_db` | `mhz` | `needs_validation` | `h_beamwidth_deg` | Source |
-|---|---|---|---|---|---|---|---|---|---|---|
-| ceiling-omni | Ceiling omni, DAS (generic) | ceiling-omni | 3 | 70 | 40 | 15 | [698, 2700] | true |  | [1] |
-| ceiling-omni-ps | Ceiling omni, public safety 136-960 MHz (generic) | ceiling-omni | 0 | 80 | 30 | 12 | [136, 960] | true |  | [1] |
-| wall-panel | Wall panel, DAS (generic) | panel | 7 | 60 |  | 25 | [698, 2700] | true | 70 | [2] |
-| sector-panel | Sector panel, 65° (generic) | sector | 15 | 10 |  | 30 | [698, 2700] | true | 65 | [3] |
-| donor-yagi | Donor Yagi, 700-900 MHz (generic) | yagi | 12 | 40 |  | 20 | [698, 960] | true | 40 | [2] |
-| dipole | Half-wave dipole | dipole | 2.15 | 78 |  | 20 | [136, 6000] |  |  | [4] |
+| `slug` | `name` | `kind` | `gain_dbi` | `v_beamwidth_deg` | `downtilt_deg` | `front_to_back_db` | `mhz` | `needs_validation` | `band_gains` | `h_beamwidth_deg` | Source |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| ceiling-omni | Ceiling omni, DAS (generic) | ceiling-omni | 3 | 70 | 40 | 15 | [698, 2700] | true |  |  | [1] |
+| ceiling-omni-ps | Ceiling omni, public safety 136-960 MHz (generic) | ceiling-omni | 1 | 80 | 30 | 12 | [136, 960] | true | [{mhz = [136, 174], gain_dbi = -4}, {mhz = [380, 520], gain_dbi = -1}, {mhz =… |  | [1] |
+| wall-panel | Wall panel, DAS (generic) | panel | 7 | 60 |  | 25 | [698, 2700] | true |  | 70 | [2] |
+| sector-panel | Sector panel, 65° (generic) | sector | 15 | 10 |  | 30 | [698, 2700] | true |  | 65 | [3] |
+| donor-yagi | Donor Yagi, 700-900 MHz (generic) | yagi | 12 | 40 |  | 18 | [698, 960] | true |  | 40 | [2] |
+| dipole | Half-wave dipole | dipole | 2.15 | 78 |  | 20 | [136, 6000] |  |  |  | [4] |
 
 **Sources**
 
