@@ -68,10 +68,16 @@ def global_id(key: str) -> str:
 
     >>> global_id("ifc:1UDCtQ03jLNfxWLWWK5dJF")
     '1UDCtQ03jLNfxWLWWK5dJF'
+
+    A key made from one, such as a support of a segment read from a file, is a key like any
+    other:
+
+    >>> global_id("ifc:1UDCtQ03jLNfxWLWWK5dJF:support:1") != "1UDCtQ03jLNfxWLWWK5dJF"
+    True
     """
     if not key:
         raise GlobalIdError("a GlobalId needs a non-empty key")
-    if key.startswith("ifc:"):  # a GlobalId as read from a file (``ifc.read``): kept as it is
+    if key.startswith("ifc:") and ":" not in key[4:]:  # a GlobalId as read: kept as it is
         to_uuid(key[4:])
         return key[4:]
     return from_uuid(uuid.uuid5(NAMESPACE, key))

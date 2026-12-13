@@ -129,3 +129,31 @@ def test_a_site_writes_to_ifc_and_draws(site):
 
     assert to_ifc(site, issued="2026-12-13").by_type("IfcCableCarrierSegment")
     assert floor_plan(site).items
+
+
+def test_the_architects_global_ids_are_kept_through_a_rename_and_an_export():
+    from ictdesign.ifc.read import from_ifc
+    from ictdesign.ifc.site import site_layout
+    from ictdesign.ifc.write import to_ifc
+    from ictdesign.spaces.floor import floor_plan
+
+    from .ifc_architect import architect
+
+    f = architect()
+    room = next(s for s in f.by_type("IfcSpace") if s.Name == "101")
+    tray = f.by_type("IfcCableCarrierSegment")[0]
+    site = site_layout(from_ifc(f))
+    assert site.spaces[0].source_id == f"ifc:{room.GlobalId}"
+    assert site.pathways[0].source_id == f"ifc:{tray.GlobalId}"
+    out = to_ifc(site, issued="2026-12-13")
+    assert out.by_guid(room.GlobalId).is_a("IfcSpace")
+    assert out.by_guid(tray.GlobalId).is_a("IfcCableCarrierSegment")
+    room.Name = "1.01"  # the next issue of the model renumbers the room
+    renamed = site_layout(from_ifc(f))
+
+    def ids(lay):
+        return {s.meta.id for s in floor_plan(lay).items
+                if getattr(s, "meta", None) and s.meta.kind == "space"}  # fmt: skip
+
+    rooms = {f"ifc:{s.GlobalId}" for s in f.by_type("IfcSpace") if s.Name != "S1"}
+    assert ids(renamed) == ids(site) == rooms

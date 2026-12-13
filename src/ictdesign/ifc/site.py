@@ -19,6 +19,10 @@ the rooms with a capacity plan:
   width, depth, underside elevation, carrier (from its predefined and object type) and service
   (power when it is in an electrical system).
 
+Every space, keepout and pathway keeps its GlobalId as ``source_id`` (``spaces.keys``), so
+its floor-plan ``Meta`` id and its GlobalId in an export are the architect's, and a room
+renamed in the next issue of the model is still the same room.
+
 Footprints come from the shapes ``ifc.read`` reads: an extrusion keeps its profile's outline
 (an L-shaped room stays L-shaped); any other shape, or an extrusion that is not vertical,
 gives the hull of its points. An element whose shape is its type's (a mapped item, as most
@@ -178,9 +182,11 @@ def site_layout(model: IfcModel, *, kinds: dict[str, str] | None = None,
     for e, s in room_shapes:
         spaces.append(Space(_kind(e, kinds), e.name or e.description, s.outline,
                             floor_mm=s.bottom if s.bottom > 0 else 0.0,
-                            ceiling_mm=None if s.top == ceiling else s.top))  # fmt: skip
+                            ceiling_mm=None if s.top == ceiling else s.top,
+                            source_id=e.key))  # fmt: skip
     for e, s in shafts:
-        keepouts.append(Keepout(e.name or e.description or "Shaft", s.outline, "shaft"))
+        keepouts.append(Keepout(e.name or e.description or "Shaft", s.outline, "shaft",
+                                source_id=e.key))  # fmt: skip
     slabs = []
     pathways: list[Pathway] = []
     used: set[str] = set()
@@ -194,7 +200,7 @@ def site_layout(model: IfcModel, *, kinds: dict[str, str] | None = None,
         if cls == "IfcOpeningElement" and "shaft" in f"{e.name} {e.object_type}".lower():
             s = shape(e)
             if s:
-                keepouts.append(Keepout(e.name or "Shaft", s.outline, "shaft"))
+                keepouts.append(Keepout(e.name or "Shaft", s.outline, "shaft", source_id=e.key))
             continue
         if cls == "IfcCableCarrierSegment":
             w = _pathway(e, shape(e), model, used)
@@ -209,7 +215,8 @@ def site_layout(model: IfcModel, *, kinds: dict[str, str] | None = None,
             continue
         bottom = s.bottom if s.bottom > 1.0 else 0.0
         top = None if s.top >= ceiling - 1.0 else s.top
-        keepouts.append(Keepout(e.name or kind.capitalize(), s.outline, kind, bottom, top))
+        keepouts.append(Keepout(e.name or kind.capitalize(), s.outline, kind, bottom, top,
+                                source_id=e.key))  # fmt: skip
     if slabs:
         outline = max(slabs, key=lambda s: abs(_area(s.outline))).outline
     else:
@@ -257,7 +264,8 @@ def _pathway(e: Element, s: _Shape, model: IfcModel, used: set[str]):
     used.add(name)
     return Pathway(name, (start, end), width_mm=_r(c1 - c0), elevation_mm=s.bottom,
                    kind="overhead" if s.bottom > 0 else "underfloor", service=service,
-                   depth_mm=_r(s.top - s.bottom), carrier=_carrier(e))  # fmt: skip
+                   depth_mm=_r(s.top - s.bottom), carrier=_carrier(e),
+                   source_id=e.key)  # fmt: skip
 
 
 def site_from_ifc(path: str | Path, *, story: str | None = None,

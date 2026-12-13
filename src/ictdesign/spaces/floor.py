@@ -212,6 +212,7 @@ class Keepout:
     kind: str = "other"
     z_min_mm: float = 0.0
     z_max_mm: float | None = None  # None: up to the ceiling
+    source_id: str = ""  # its id in the model it came from (spaces.keys)
 
     @property
     def on_floor(self) -> bool:
@@ -311,6 +312,7 @@ class Space:
     parent: Space | None = None
     served_by: Space | None = None  # the space its cabling comes from (an HDA's MDA)
     min_area_m2: float | None = None  # a size the design or a standard sets for it
+    source_id: str = ""  # its id in the model it came from (spaces.keys)
 
     def __post_init__(self):
         if self.kind not in SPACE_KINDS:
@@ -394,6 +396,7 @@ class PlacedRack:
     facility_id: str = ""
     space: Space | None = None
     clearance: Clearance | None = None
+    source_id: str = ""  # its id in the model it came from (spaces.keys)
 
     def __post_init__(self):
         if self.facing not in FACINGS:
@@ -487,6 +490,7 @@ class Pathway:
     depth_mm: float = 100.0
     carrier: str = ""  # pathways.components.CARRIERS; "" for ladder
     product: str = ""  # a pathways.components product, such as generic:ladder-12x4
+    source_id: str = ""  # its id in the model it came from (spaces.keys)
 
     def boxes(self) -> list[Box]:
         h = self.width_mm / 2
@@ -1426,7 +1430,8 @@ def floor_plan(
         d.add(Rect(b[0], b[1], b[2] - b[0], b[3] - b[1], style=key,
                    title=f"{label} · {p.rack.rack_type.model} · {p.status}",
                    meta=ids.meta(rack_key(layout, p), "rack",
-                                 named=bool(p.facility_id or p.rack.name))))  # fmt: skip
+                                 named=bool(p.facility_id or p.rack.name
+                                            or p.source_id.startswith("ifc:")))))  # fmt: skip
         (ax, ay), (bx_, by_) = p.front_edge
         d.add(Line(ax, ay, bx_, by_, style="rack-front"))
         if i in flagged:
