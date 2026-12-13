@@ -150,6 +150,7 @@ nav = [
       { "spaces.rackbuild" = "reference/spaces/rackbuild.md" },
       { "spaces.racks" = "reference/spaces/racks.md" },
       { "spaces.routes" = "reference/spaces/routes.md" },
+      { "spaces.solids" = "reference/spaces/solids.md" },
     ] },
     { "Planning" = [
       "reference/planning/index.md",
