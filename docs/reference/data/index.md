@@ -42,6 +42,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`network.toml`](network.md) | tier | 7 |  |
 | [`ocp.toml`](ocp.md) | bus_window, shelf, rule | 4 |  |
 | [`optics.toml`](optics.md) | optic | 6 |  |
+| [`pathway_components.toml`](pathway_components.md) |  | 0 | provisional |
 | [`planning.toml`](planning.md) | availability_class, system, default | 29 |  |
 | [`plugs.toml`](plugs.md) | plug, polish | 16 | provisional |
 | [`podl.toml`](podl.md) | class | 16 | provisional |

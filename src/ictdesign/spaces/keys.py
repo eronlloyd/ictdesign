@@ -1,0 +1,108 @@
+"""Stable keys for the elements of a layout, the same on every run.
+
+A key names one element of a layout for as long as the element is the same thing: a rack by its
+TIA-606 identifier, a space, keepout or pathway by its name, a straight run of a pathway by its
+number, a device by its name, a port by its device, side and name, and a cable by its label or
+its first terminations. IFC GlobalIds (``ifc.guid.global_id``), drawing ``Meta`` ids and NetBox
+names are derived from them, so a re-issued model or drawing shows what changed instead of
+deleting and adding everything.
+
+>>> from ictdesign.spaces.floor import Floor, Layout, Pathway, Space, rect
+>>> layout = Layout(Floor("TR 1", rect(0, 0, 4000, 3000), code="1TR"))
+>>> layout.spaces.append(Space("telecommunications-room", "TR-1", rect(0, 0, 4000, 3000)))
+>>> layout.pathways.append(Pathway("Ladder A", ((500, 500), (3500, 500), (3500, 2500))))
+>>> space_key(layout.spaces[0]), pathway_key(layout.pathways[0]), run_key(layout.pathways[0], 2)
+('space:TR-1', 'pathway:Ladder A', 'pathway:Ladder A:2')
+>>> port_key("PP-A01-1", "front", "12")
+'port:PP-A01-1:front:12'
+
+Unnamed elements fall back to their place in the layout (``rack:#3``), which holds only while
+the layout's lists keep their order; ``duplicates`` reports names that would give two elements
+the same key, and ``Layout.check`` includes it.
+"""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from .floor import Keepout, Layout, Pathway, PlacedRack, Problem, Space
+    from .racks import Device
+
+__all__ = ["rack_key", "space_key", "keepout_key", "pathway_key", "run_key", "device_key",
+           "port_key", "cable_key", "keys", "duplicates"]  # fmt: skip
+
+
+def rack_key(layout: Layout, p: PlacedRack) -> str:
+    """A placed rack: its facility ID, else its name, else its TIA-606 identifier, else its
+    place in the layout."""
+    name = p.facility_id or p.rack.name or layout.identifier(p)
+    return f"rack:{name}" if name else f"rack:#{layout.racks.index(p) + 1}"
+
+
+def space_key(s: Space) -> str:
+    """A space, by its name."""
+    return f"space:{s.name}"
+
+
+def keepout_key(k: Keepout) -> str:
+    """A keepout, by its name."""
+    return f"keepout:{k.name}"
+
+
+def pathway_key(w: Pathway) -> str:
+    """A pathway, by its name."""
+    return f"pathway:{w.name}"
+
+
+def run_key(w: Pathway, n: int) -> str:
+    """The ``n``-th straight run of a pathway, counted from 1 at its first point."""
+    return f"{pathway_key(w)}:{n}"
+
+
+def device_key(rack: str, d: Device) -> str:
+    """A device: its name, which a ``Plant`` needs unique, else its rack key, unit and face."""
+    if d.name:
+        return f"device:{d.name}"
+    where = "0U" if d.position is None else f"U{d.position:g}"
+    return f"device:{rack.removeprefix('rack:')}:{where}:{d.face}:{d.device_type.slug}"
+
+
+def port_key(device: str, side: str, port: str) -> str:
+    """A port: its device's name, its side (front or rear) and its name."""
+    return f"port:{device}:{side}:{port}"
+
+
+def cable_key(cable) -> str:
+    """A ``cabling.connections.Cable``: its label, else its first termination at each end."""
+    if cable.label:
+        return f"cable:{cable.label}"
+    a, b = cable.a_terminations[0], cable.b_terminations[0]
+    return f"cable:{a.device}:{a.side}:{a.port}>{b.device}:{b.side}:{b.port}"
+
+
+def keys(layout: Layout) -> list[tuple[str, str]]:
+    """Every element's (key, what it is), in the layout's order: racks, devices, spaces,
+    keepouts and pathways with their runs."""
+    out = []
+    for p in layout.racks:
+        rk = rack_key(layout, p)
+        out.append((rk, layout.label(p)))
+        out += [(device_key(rk, d), d.label) for d in p.rack.devices]
+    out += [(space_key(s), s.name) for s in layout.spaces]
+    out += [(keepout_key(k), k.name) for k in layout.floor.keepouts]
+    for w in layout.pathways:
+        out.append((pathway_key(w), w.name))
+        out += [(run_key(w, n), f"{w.name}, run {n}") for n in range(1, len(w.points))]
+    return out
+
+
+def duplicates(layout: Layout) -> list[Problem]:
+    """A problem for each key that two elements share: name them apart."""
+    from .floor import Problem
+
+    seen: dict[str, int] = {}
+    for k, _ in keys(layout):
+        seen[k] = seen.get(k, 0) + 1
+    return [Problem("key", f"{n} elements share the key “{k}”: name them apart.")
+            for k, n in seen.items() if n > 1]  # fmt: skip

@@ -237,7 +237,10 @@ class Structure:
 @dataclass
 class Floor:
     """A floor (a NetBox location): its ``outline``, ``keepouts``, ``structure``, the clear
-    ``ceiling_mm`` above the finished floor, and its ``grids`` (the first is the tile grid)."""
+    ``ceiling_mm`` above the finished floor, and its ``grids`` (the first is the tile grid).
+    ``elevation_mm`` puts the finished floor above the project datum and ``level`` numbers it
+    (1 for the ground floor, as ``spaces.capacity.Floor.level``), for 3D models such as IFC
+    (``spaces.frame``)."""
 
     name: str
     outline: tuple[Point, ...]
@@ -246,6 +249,8 @@ class Floor:
     ceiling_mm: float = 3000.0
     grids: tuple[Grid, ...] = ()
     code: str = ""  # TIA-606 floor and space, such as 1DC: racks are named 1DC.AJ06
+    elevation_mm: float = 0.0  # finished floor above the project datum
+    level: int | None = None
 
     @property
     def area_m2(self) -> float:
@@ -469,7 +474,9 @@ class Pathway:
     turns), ``width_mm`` wide, its underside ``elevation_mm`` above the finished floor (negative
     under a raised floor). ``kind`` is ``overhead`` or ``underfloor``; ``service`` is
     ``telecom`` or ``power`` (a busway, a power tray), kept apart by the layout's
-    ``power_separation_mm``. ``depth_mm`` is its height, for sections."""
+    ``power_separation_mm``. ``depth_mm`` is its height, for sections. ``carrier`` (ladder,
+    basket, runway, conduit, J-hooks and others) or a catalog ``product`` say what is installed
+    (``pathways.components``)."""
 
     name: str
     points: tuple[Point, ...]
@@ -478,6 +485,8 @@ class Pathway:
     kind: str = "overhead"
     service: str = "telecom"
     depth_mm: float = 100.0
+    carrier: str = ""  # pathways.components.CARRIERS; "" for ladder
+    product: str = ""  # a pathways.components product, such as generic:ladder-12x4
 
     def boxes(self) -> list[Box]:
         h = self.width_mm / 2
@@ -493,7 +502,7 @@ class Problem:
     indexes of the ``racks`` concerned. ``warning`` marks advice rather than a mistake."""
 
     kind: str  # floor, keepout, overlap, clearance, grid, alignment, space, hierarchy, load,
-    # pathway, separation, airflow
+    # pathway, separation, airflow, key
     message: str
     racks: tuple[int, ...] = ()
 
@@ -665,7 +674,9 @@ class Layout:
             if len(fronts) > 1 or len(facings) > 1:
                 out.append(Problem("alignment", f"Row {slug}: fronts are not in one line.",
                                    tuple(idx)))  # fmt: skip
-        return out
+        from .keys import duplicates
+
+        return out + duplicates(self)
 
     def _check_more(self, names: list[str]) -> list[Problem]:
         """Point and rolling loads, tile seams, spaces, perforated tiles and separation."""

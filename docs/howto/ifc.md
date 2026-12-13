@@ -1,0 +1,198 @@
+# Model a telecom room in IFC
+
+This recipe turns a telecom room into an IFC model that BIM tools open: the cabinets with their
+patch panels, the cable runway and its supports, a power conduit, and patch cords connected
+port to port. It writes the model as an IFC4X3 file and checks it. Then it reads the file back
+into the library and reads a file from another tool. The writer and reader are in
+[`ifc`](../reference/ifc/index.md); the plan they follow is
+[issue #354](https://github.com/eronlloyd/ictdesign/issues/354).
+
+IFC needs the `ifc` extra, which installs [IfcOpenShell](https://ifcopenshell.org/):
+
+```sh
+pip install "ictdesign[ifc]"
+```
+
+IfcOpenShell is LGPL-3.0-or-later. The library imports it only when it reads or writes a file
+and does not ship it.
+
+## The room
+
+The room is a [`Layout`](../reference/spaces/floor.md) like the one in
+[Lay out a data hall](floor-plan.md): a floor with a column, one telecommunications room, two
+cabinets in a row and two pathways. A pathway's `product` says what is installed: here a
+12 in cable runway and a 1 in EMT conduit from
+[`data/pathway_components.toml`](../reference/data/index.md). The cords go in a `Plant`, from
+[`cabling.connections`](../reference/cabling/connections.md).
+
+```pycon
+>>> from ictdesign.cabling.connections import Plant
+>>> from ictdesign.spaces.floor import Floor, Keepout, Layout, Pathway, Space, rect
+>>> from ictdesign.spaces.rackbuild import parse
+>>> lay = Layout(
+...     Floor(
+...         "TR 1.01",
+...         rect(0, 0, 6000, 4500),
+...         ceiling_mm=3200,
+...         code="1TR",
+...         keepouts=[Keepout("Column C3", rect(5500, 0, 500, 500), "column")],
+...     ),
+...     name="Telecom room",
+... )
+>>> tr = Space("telecommunications-room", "TR-1", rect(0, 0, 6000, 4500))
+>>> lay.spaces.append(tr)
+>>> a = parse(
+...     "rack A01, generic-cabinet-42u-600x1070\n"
+...     "U42 PP-A01-1, patch-panel-24-1u\nU41 CM-A01-1, cable-manager-1u"
+... )
+>>> b = parse("rack A02, generic-cabinet-42u-600x1070\nU42 PP-A02-1, patch-panel-24-1u")
+>>> placed = lay.row([a, b], (1500, 1500), facing="south", space=tr)
+>>> lay.pathways += [
+...     Pathway(
+...         "Runway A", ((800, 2035), (4500, 2035)), product="generic:runway-12", elevation_mm=2450
+...     ),
+...     Pathway(
+...         "Feed",
+...         ((200, 300), (200, 4200)),
+...         product="conduit:emt-27",
+...         elevation_mm=2900,
+...         service="power",
+...     ),
+... ]
+>>> plant = Plant.from_racks([p.rack for p in lay.racks])
+>>> for i in range(1, 5):
+...     cord = plant.connect(
+...         [("PP-A01-1", "front", str(i))],
+...         [("PP-A02-1", "front", str(i))],
+...         type="cat6a",
+...         label=f"PC-{i:02d}",
+...     )
+```
+
+## What is installed
+
+A pathway on a plan is a line. [`pathways.components`](../reference/pathways/components.md)
+works out the parts that go up: straight segments cut at fittings, trapeze supports at most
+one support span apart, and a waterfall where cables drop out of the runway into each
+cabinet.
+
+```pycon
+>>> from collections import Counter
+>>> from ictdesign.pathways.components import components
+>>> sorted(Counter(c.kind for c in components(lay)).items())
+[('segment', 2), ('support', 5), ('waterfall', 2)]
+```
+
+## The IFC model
+
+[`ifc_model`](../reference/ifc/model.md) makes every decision of the export as plain data,
+with no dependency. Each element has an IFC class and predefined type, a placement, a shape,
+property sets and ports. Its GlobalId comes from a stable key
+([`spaces.keys`](../reference/spaces/keys.md)), so the same room gets the same GlobalIds on
+every run.
+
+```pycon
+>>> from ictdesign.ifc.model import ifc_model
+>>> m = ifc_model(lay, plant)
+>>> sorted(Counter(e.ifc_class for e in m.elements).items())
+[('IfcBuildingElementProxy', 1), ('IfcCableCarrierFitting', 2), ('IfcCableCarrierSegment', 3), ('IfcCableSegment', 4), ('IfcCommunicationsAppliance', 2), ('IfcElementAssembly', 5), ('IfcFurniture', 2), ('IfcMember', 15)]
+>>> seg = m.elements[0]
+>>> seg.name, seg.predefined, seg.object_type, seg.global_id
+('Runway A, run 1', 'CABLELADDERSEGMENT', 'RUNWAY', '3SA2S1EsTKnP2qa6MBNyv0')
+>>> [s.name for s in m.systems], len(m.connections)
+(['Telecommunications', 'Electrical'], 8)
+```
+
+The cabinets are `IfcFurniture` (TECHNICALCABINET) with their panels as parts, and patch panels
+are `IfcCommunicationsAppliance`. The cable manager is a USERDEFINED `IfcCableCarrierSegment`
+and the runway an `IfcCableCarrierSegment` (CABLELADDERSEGMENT). The supports are assemblies of
+rods and a strut. Each cord is an `IfcCableSegment` swept along its route, with a port at each
+end connected to a panel's port. The 8 connections are those 8 cord ends.
+
+[`ifc.view`](../reference/ifc/view.md) draws the model as a viewer shows it:
+
+```pycon
+>>> from ictdesign.ifc.view import model_view
+>>> d = model_view(m)
+```
+
+<!-- output: d as ifc-room.svg -->
+![The telecom room in IFC: two cabinets, the runway on trapeze supports, the conduit and the cords](images/ifc-room.svg)
+
+## Write the file
+
+[`to_ifc`](../reference/ifc/write.md) writes the model through IfcOpenShell as IFC4X3 (or
+IFC4 with `schema="IFC4"`). Give it the date the design is issued and the file is the same,
+byte for byte, every time. The header credits ictdesign.dev, and `notice` adds your own line.
+
+```pycon
+>>> from ictdesign.ifc.write import to_ifc
+>>> f = to_ifc(lay, plant, issued="2026-12-13", notice="© 2026 Example Co.")
+>>> f.schema_identifier
+'IFC4X3_ADD2'
+>>> view, credit, notice = f.header.file_description.description
+>>> view, credit.rsplit(" ", 1)[0], notice
+('ViewDefinition [ReferenceView]', 'Generated by ictdesign.dev', '© 2026 Example Co.')
+>>> f.to_string() == to_ifc(lay, plant, issued="2026-12-13", notice="© 2026 Example Co.").to_string()
+True
+```
+
+`write_ifc(lay, "room.ifc", plant, issued=...)` writes it to a file.
+
+The shapes are triangle meshes and swept disks, which the IFC4.3 Reference View allows, so the
+file is for coordination rather than for editing shapes. IfcOpenShell's validator checks it
+against the schema and its rules:
+
+```pycon
+>>> import ifcopenshell.validate
+>>> log = ifcopenshell.validate.json_logger()
+>>> ifcopenshell.validate.validate(f, log, express_rules=True)
+>>> log.statements
+[]
+```
+
+The library's own tests write a larger room and check it the same way in both schemas.
+buildingSMART's validation rules and IFC Lite also pass on that room's file.
+
+## Read it back
+
+[`ifc.read`](../reference/ifc/read.md) reads the file back. `to_layout` rebuilds the layout and
+the plant from what the writer recorded, and writing them again gives the same file:
+
+```pycon
+>>> from ictdesign.ifc.read import from_ifc, to_layout
+>>> back, back_plant = to_layout(from_ifc(f))
+>>> [p.rack.name for p in back.racks], [w.name for w in back.pathways]
+(['A01', 'A02'], ['Runway A', 'Feed'])
+>>> [c.label for c in back_plant.cables]
+['PC-01', 'PC-02', 'PC-03', 'PC-04']
+>>> to_ifc(
+...     back, back_plant, issued="2026-12-13", notice="© 2026 Example Co."
+... ).to_string() == f.to_string()
+True
+```
+
+`layout_from_ifc("room.ifc")` does the same from a file on disk.
+
+## Read a file from another tool
+
+`from_ifc` (or `read_ifc` for a path) reads any IFC4 or IFC4X3 file into the same plain
+model. It reads one story, in millimeters whatever units the file uses. It keeps each object's
+GlobalId as its key, so writing the model again keeps those GlobalIds. Here is the read model of
+the file just written, as another tool would see it:
+
+```pycon
+>>> r = from_ifc(f)
+>>> r.story, r.elevation_mm, len(r.elements)
+('TR 1.01', 0.0, 34)
+>>> runway = next(e for e in r.elements if e.name == "Runway A, run 1")
+>>> runway.key, runway.origin
+('ifc:3SA2S1EsTKnP2qa6MBNyv0', (800.0, -2035.0, 2450.0))
+>>> dict(runway.psets)["ICT_Pathway"][0]
+('Carrier', ('IfcLabel', 'runway'))
+```
+
+The story's frame has y running north, so a plan point 2035 mm south of the origin is at
+y = −2035. Shapes come back as meshes and swept disks. The extrusions and boundary
+representations of architects' and MEP models are not read yet: that is a later step of the
+plan, which feeds their spaces and keepouts to [`planning.fit`](../reference/planning/fit.md).
