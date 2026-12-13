@@ -59,7 +59,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from .._compat import alias
+from .._compat import alias, keywords
 from ..draw import INK, MUTED, Drawing, Group, Line, Rect, Style, Text, scale, translate
 from ..draw.svg import svg_file
 from ..draw.text import truncate, wrap
@@ -379,7 +379,8 @@ def _rows(text: str, fmt: str) -> tuple[dict, list[dict], list[dict]]:
     raise ValueError("format is toml or csv.")
 
 
-def read(text: str, format: str = "toml", catalog: Catalog | None = None) -> Catalog:
+@keywords("catalog")
+def read(text: str, format: str = "toml", *, catalog: Catalog | None = None) -> Catalog:
     """A catalog from TOML (``[catalog]`` with title, company, revision, date; ``[[sku]]``
     rows; ``[[kit]]`` rows) or CSV (SKU rows, one per line, the fields as columns).
 
@@ -442,7 +443,8 @@ def read(text: str, format: str = "toml", catalog: Catalog | None = None) -> Cat
     return cat
 
 
-def channel(items, name: str = "", catalog: Catalog | None = None) -> Channel:
+@keywords("catalog")
+def channel(items, name: str = "", *, catalog: Catalog | None = None) -> Channel:
     """A channel from its items in order, each a part number (from ``catalog`` first, else
     parsed and checked), a generic assembly slug, a join slug (``lc-adapter``) or one unit
     of a hybrid cable, ``unit fiber, PART NUMBER`` (from ``catalog`` first, else read as
@@ -488,7 +490,7 @@ def _kit(r: dict, cat: Catalog) -> Kit:
 
         ch = replace(parse_channel(r["text"]), name=r["name"])
         return Kit(r["name"], r["part_number"], ch, waves)
-    return Kit(r["name"], r["part_number"], channel(r["items"], r["name"], cat), waves)
+    return Kit(r["name"], r["part_number"], channel(r["items"], r["name"], catalog=cat), waves)
 
 
 # --- performance -------------------------------------------------------------------------------
@@ -498,7 +500,8 @@ def _family(cable_type: str) -> str:
     return "smf" if cable_type.startswith("smf") else "mmf"
 
 
-def performance(asm: Assembly, grade: str = "", rl_grade: str = "") -> list[tuple[str, str]]:
+@keywords("rl_grade")
+def performance(asm: Assembly, grade: str = "", *, rl_grade: str = "") -> list[tuple[str, str]]:
     """Performance and identification rows for a spec sheet: insertion and return loss by
     connector grade (IEC 61753-1; by default C for single-mode, Cm for multimode, and return
     loss grade 1 for APC, 2 for single-mode PC and UPC, 2m for multimode), the cabled fiber
@@ -630,7 +633,8 @@ def _title_block(page: Drawing, w: float, h: float, cat: Catalog, title: str, pn
                   2.2, anchor="start", style="sheet-quiet"))  # fmt: skip
 
 
-def spec_sheet(asm: Assembly | Hybrid, catalog: Catalog | None = None, sheet: str = "1 of 1",
+@keywords("sheet", "page", "grade", "rl_grade")
+def spec_sheet(asm: Assembly | Hybrid, catalog: Catalog | None = None, *, sheet: str = "1 of 1",
                page: str = "Letter", grade: str = "", rl_grade: str = "") -> Drawing:  # fmt: skip
     """One landscape page for an assembly: its drawing on the left, its specification and
     performance (``spec``, ``performance``) on the right, and the title block. A hybrid
@@ -645,7 +649,7 @@ def spec_sheet(asm: Assembly | Hybrid, catalog: Catalog | None = None, sheet: st
            h - 2 * MARGIN - 12)  # fmt: skip
     rows = [r for r in spec(asm) if r[0] not in ("Name", "Part number")]  # in the title block
     y = _table(d, tx, MARGIN + 6, TABLE_W, "Specification", rows)
-    _table(d, tx, y, TABLE_W, "Performance", performance(asm, grade, rl_grade))
+    _table(d, tx, y, TABLE_W, "Performance", performance(asm, grade, rl_grade=rl_grade))
     _title_block(d, w, h, cat, asm.name, asm.part_number, sheet)
     return d
 
@@ -702,7 +706,9 @@ def _hybrid_sheet(h: Hybrid, cat: Catalog, sheet: str, page: str, grade: str,
            h_mm - 2 * MARGIN - 12)  # fmt: skip
     y = _table(d, tx, MARGIN + 6, TABLE_W, "Specification", hybrid_rows(h))
     fiber = replace(h.unit("fiber"), cable=h.cable)
-    _table(d, tx, y, TABLE_W, "Performance, fiber unit", performance(fiber, grade, rl_grade))
+    _table(
+        d, tx, y, TABLE_W, "Performance, fiber unit", performance(fiber, grade, rl_grade=rl_grade)
+    )
     _title_block(d, w, h_mm, cat, h.name, h.part_number, sheet)
     return d
 
@@ -725,7 +731,8 @@ def kit_bom(kit: Kit) -> list[tuple[str, str]]:
     return [(k, f"× {n}") for k, n in counts.items()]
 
 
-def kit_sheet(kit: Kit, catalog: Catalog | None = None, sheet: str = "1 of 1",
+@keywords("sheet", "page")
+def kit_sheet(kit: Kit, catalog: Catalog | None = None, *, sheet: str = "1 of 1",
               page: str = "Letter") -> Drawing:  # fmt: skip
     """One landscape page for a channel kit: the channel drawing, its parts, its length and
     its loss budget at each wavelength (TIA-568.3 maxima), and the title block."""
@@ -751,9 +758,11 @@ def sheets(cat: Catalog, page: str = "Letter") -> list[Drawing]:
     catalog."""
     skus: list[Assembly | Hybrid] = [*cat.assemblies, *cat.hybrids]
     n = len(skus) + len(cat.kits)
-    out = [spec_sheet(a, cat, f"{i} of {n}", page) for i, a in enumerate(skus, 1)]
+    out = [spec_sheet(a, cat, sheet=f"{i} of {n}", page=page) for i, a in enumerate(skus, 1)]
     k0 = len(skus)
-    out += [kit_sheet(k, cat, f"{k0 + i} of {n}", page) for i, k in enumerate(cat.kits, 1)]
+    out += [
+        kit_sheet(k, cat, sheet=f"{k0 + i} of {n}", page=page) for i, k in enumerate(cat.kits, 1)
+    ]
     return out
 
 
@@ -811,7 +820,8 @@ text-align:left}}th{{background:#eceae4}}</style></head>
 """
 
 
-def write(cat: Catalog, folder: str | Path, page: str = "Letter",
+@keywords("page", "pdf")
+def write(cat: Catalog, folder: str | Path, *, page: str = "Letter",
           pdf: bool | None = None) -> list[Path]:  # fmt: skip
     """Write the catalog to ``folder``: ``index.csv``, ``index.html``, ``sheets/<part
     number>.svg`` and ``catalog.pdf`` (with reportlab; ``pdf=None`` writes it when reportlab

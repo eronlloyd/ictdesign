@@ -14,11 +14,13 @@ fabric is sized by.
 
 from dataclasses import dataclass
 
+from .._compat import keywords
 from ..draw.graph import Graph
 
 
+@keywords("uplinks", "servers", "server_links")
 def leaf_spine(spines: int, leaves: int, uplink_gbps: float, downlinks: int,
-               downlink_gbps: float, uplinks: int = 1, servers: int = 0,
+               downlink_gbps: float, *, uplinks: int = 1, servers: int = 0,
                server_links: int = 1) -> Graph:  # fmt: skip
     """A two-tier fabric: ``spines`` × ``leaves``, each leaf with ``uplinks`` links of
     ``uplink_gbps`` to every spine and ``downlinks`` ports of ``downlink_gbps`` towards servers.

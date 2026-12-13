@@ -34,6 +34,7 @@ on the T-5xx sheets ahead of the path traces.
 
 from dataclasses import dataclass, field
 
+from .._compat import keywords
 from ..draw import INK, MUTED, Circle, Drawing, Line, Meta, Rect, Text, standard_layers
 from ..draw.text import truncate
 from .connections import Plant, Termination
@@ -348,7 +349,8 @@ def cassette_detail(doc: Trace, device: str) -> Drawing:
 # --- what a rack sheet needs ----------------------------------------------------------------
 
 
-def needed(doc: Trace, sheet, devices: set[str] | None = None) -> list[tuple[str, Drawing]]:
+@keywords("devices")
+def needed(doc: Trace, sheet, *, devices: set[str] | None = None) -> list[tuple[str, Drawing]]:
     """The detail drawings a rack sheet (``racksheet.RackSheet``) calls for, each with its view
     title: a port-patch detail for each device in ``sheet.details``, ``ROWS`` ports a view; a
     cassette detail for each cassette among ``devices`` (the devices on the sheet; all of them

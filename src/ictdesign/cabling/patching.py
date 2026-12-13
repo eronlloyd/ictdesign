@@ -79,7 +79,7 @@ class CrossConnect:
         (``crossconnect.cross_connect``)."""
         from .crossconnect import cross_connect
 
-        return cross_connect(self.plant, self.racks, face, title=self.name)
+        return cross_connect(self.plant, self.racks, face=face, title=self.name)
 
 
 def _pieces(text: str) -> list[tuple[int, str]]:

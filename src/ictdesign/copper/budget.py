@@ -33,6 +33,7 @@ through the same chain backwards:
 
 from dataclasses import dataclass
 
+from .._compat import keywords
 from ..errors import ICTDesignError
 from .components import ComponentError, splitter
 from .interfaces import Interface, InterfaceError, interface
@@ -139,7 +140,8 @@ class Level:
         return round(self.source_dbmv - self.loss_db, 2)
 
 
-def chain_loss(chain, mhz: float, source_dbmv: float = 0.0) -> Level:
+@keywords("source_dbmv")
+def chain_loss(chain, mhz: float, *, source_dbmv: float = 0.0) -> Level:
     """Each part's loss at ``mhz``, and the level ``source_dbmv`` leaves after them all."""
     return Level(mhz, source_dbmv,
                  tuple((p.label, round(p.loss_db(mhz), 2)) for p in chain))  # fmt: skip
@@ -182,7 +184,8 @@ class Downstream:
         return not self.failures
 
 
-def downstream(source_dbmv: float, chain, mhz=(54, 1000), device: str = "docsis-3.0",
+@keywords("mhz", "device", "source_tilt_db")
+def downstream(source_dbmv: float, chain, *, mhz=(54, 1000), device: str = "docsis-3.0",
                source_tilt_db: float = 0.0) -> Downstream:  # fmt: skip
     """The level at the outlet at each frequency in ``mhz`` (by default the band's ends, as far
     as the drop cables' data sheets go: 54 and 1000 MHz), from
@@ -198,7 +201,7 @@ def downstream(source_dbmv: float, chain, mhz=(54, 1000), device: str = "docsis-
     def source(f):
         return source_dbmv + (0 if hi == lo else source_tilt_db * (f - lo) / (hi - lo))
 
-    return Downstream(i, tuple(chain_loss(chain, f, source(f)) for f in freqs))
+    return Downstream(i, tuple(chain_loss(chain, f, source_dbmv=source(f)) for f in freqs))
 
 
 @dataclass(frozen=True, slots=True)
@@ -230,7 +233,8 @@ class Upstream:
         return not self.failures
 
 
-def upstream(target_dbmv: float, chain, mhz: float = 40, device: str = "docsis-3.0") -> Upstream:
+@keywords("mhz", "device")
+def upstream(target_dbmv: float, chain, *, mhz: float = 40, device: str = "docsis-3.0") -> Upstream:
     """What the modem must transmit at ``mhz`` for its signal to reach the head of ``chain`` at
     ``target_dbmv``: the target plus the chain's loss there (gains are taken as passive
     upstream only if the amplifier passes the return band; give them as ``Loss`` otherwise)."""

@@ -32,6 +32,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from itertools import combinations
 
+from .._compat import keywords
 from ..errors import ICTDesignError
 
 LIGHT = 299_792_458.0  # m/s
@@ -118,8 +119,9 @@ def band(wavelength_nm_: float) -> str:
     raise GridError(f"{wavelength_nm_:g} nm is outside the O to U bands (1260 to 1675 nm).")
 
 
+@keywords("lower_thz", "upper_thz")
 def fixed_grid(spacing_ghz: float = 100.0, band_name: str = "C",
-               lower_thz: float | None = None,
+               *, lower_thz: float | None = None,
                upper_thz: float | None = None) -> tuple[float, ...]:  # fmt: skip
     """Every channel frequency of a fixed grid whose whole width, ``spacing_ghz``, fits in a
     band (or between ``lower_thz`` and ``upper_thz``), lowest frequency first."""
@@ -201,8 +203,9 @@ def cwdm_channel(wavelength_nm_: float) -> int:
     raise GridError(f"{wavelength_nm_:g} nm is outside the CWDM grid (1261 to 1621 nm).")
 
 
+@keywords("lower_thz", "upper_thz")
 def check_plan(slots, band_name: str | None = "C",
-               lower_thz: float | None = None,
+               *, lower_thz: float | None = None,
                upper_thz: float | None = None) -> list[str]:  # fmt: skip
     """Problems with a DWDM channel plan: slots that overlap, or that fall outside the band
     (or the ``lower_thz``/``upper_thz`` limits). An empty list means the plan fits."""

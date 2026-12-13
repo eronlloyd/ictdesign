@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from functools import cache
 from typing import Literal
 
+from .._compat import keywords
 from ..data import rows
 from ..draw import (
     INK,
@@ -154,7 +155,8 @@ class PortPlace:
     ay: float = 0.0
 
 
-def panel_layout(ports: int, slug: str, u_height: float = 1.0, rows_: int | None = None,
+@keywords("u_height", "rows_", "group", "label_mm", "right_mm")
+def panel_layout(ports: int, slug: str, *, u_height: float = 1.0, rows_: int | None = None,
                  group: int = 6, label_mm: float = 0.0, right_mm: float = 0.0
                  ) -> list[PortPlace]:  # fmt: skip
     """Where ``ports`` connectors of type ``slug`` go on a panel ``u_height`` units high, in
@@ -203,7 +205,8 @@ def panel_layout(ports: int, slug: str, u_height: float = 1.0, rows_: int | None
     return out
 
 
-def adapters(places: list[PortPlace], slug: str, dx: float = 0.0, dy: float = 0.0) -> list:
+@keywords("dx", "dy")
+def adapters(places: list[PortPlace], slug: str, *, dx: float = 0.0, dy: float = 0.0) -> list:
     """The adapter bodies for ``places`` (none when each port is its own cutout)."""
     if connector(slug).per_adapter == 1:
         return []
@@ -221,7 +224,8 @@ PORT_STYLES = {
 
 
 @cache
-def patch_panel(ports: int, slug: str, u_height: float = 1.0, rows_: int | None = None,
+@keywords("u_height", "rows_", "numbers")
+def patch_panel(ports: int, slug: str, *, u_height: float = 1.0, rows_: int | None = None,
                 numbers: bool = True) -> Component:  # fmt: skip
     """A panel face built from its parameters: the faceplate, and each port as a placement of
     the connector's component, with port numbers above. Calls with the same parameters return
@@ -229,7 +233,7 @@ def patch_panel(ports: int, slug: str, u_height: float = 1.0, rows_: int | None 
     c = connector(slug)
     height = u_height * RACK_UNIT_MM
     items: list = [Rect(0, 0, RACK_WIDTH_MM, height, rx=1.0, style="panel")]
-    places = panel_layout(ports, slug, u_height, rows_)
+    places = panel_layout(ports, slug, u_height=u_height, rows_=rows_)
     items += adapters(places, slug)
     comp = connector_component(slug)
     for p in places:
@@ -243,7 +247,8 @@ def patch_panel(ports: int, slug: str, u_height: float = 1.0, rows_: int | None 
                      tuple(items), title=f"{ports}-port {c.name} panel, {u_height:g}U")  # fmt: skip
 
 
-def panel_drawing(ports: int, slug: str, u_height: float = 1.0, rows_: int | None = None
+@keywords("u_height", "rows_")
+def panel_drawing(ports: int, slug: str, *, u_height: float = 1.0, rows_: int | None = None
                   ) -> Drawing:  # fmt: skip
     """A panel on its own, for a data sheet or a check of the layout."""
     height = u_height * RACK_UNIT_MM
@@ -254,7 +259,7 @@ def panel_drawing(ports: int, slug: str, u_height: float = 1.0, rows_: int | Non
         title=f"{ports}-port {connector(slug).name} panel",
         styles=dict(PORT_STYLES),
     )
-    d.add(Use(patch_panel(ports, slug, u_height, rows_)))
+    d.add(Use(patch_panel(ports, slug, u_height=u_height, rows_=rows_)))
     return d
 
 

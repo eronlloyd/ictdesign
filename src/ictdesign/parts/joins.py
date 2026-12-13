@@ -19,6 +19,7 @@ from the rear ports to the front.
 from dataclasses import dataclass
 from functools import cache
 
+from .._compat import keywords
 from ..data import rows
 from ..draw import Component, Polyline, Rect, Style
 from ..draw.route import s_curve
@@ -106,8 +107,9 @@ def join(slug: str) -> Join:
 
 
 @cache
+@keywords("tone")
 def join_side(slug: str, a_rows: tuple[float, ...], b_rows: tuple[float, ...],
-              tone: str = "") -> Component:  # fmt: skip
+              *, tone: str = "") -> Component:  # fmt: skip
     """A join from the side, A face at x = 0 and B face at ``length_mm``, with a port at each
     height in ``a_rows`` and ``b_rows`` (one row each for an adapter or a splice)."""
     j = join(slug)

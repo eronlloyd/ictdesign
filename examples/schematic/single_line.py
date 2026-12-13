@@ -77,7 +77,7 @@ def backbone() -> Schematic:
     ``schematic.telecom``."""
     d = Schematic("Backbone single line")
     d += (ca := Carrier("Carrier A", id="carrier-a")).right()
-    d += (cb := Carrier("Carrier B", id="carrier-b").at(ca.sw, 0, 8).anchor("nw"))
+    d += (cb := Carrier("Carrier B", id="carrier-b").at(ca.sw, 0, dy_mm=8).anchor("nw"))
     x = ca.east[0] + 30
     d += Link("smf-os2").at(ca.east).tox(x).label("OSP 24f")
     d += (sa := SpliceClosure("SC-01"))
@@ -156,7 +156,7 @@ def entrance_to_rack() -> Schematic:
         .anchor("nw")
         .at((cab.west[0] - 4, cab.north[1] - 12))
     )
-    d += Label("10G LR, 1310 nm").at(sw.south, 0, 4)
+    d += Label("10G LR, 1310 nm").at(sw.south, 0, dy_mm=4)
     return d
 
 

@@ -80,7 +80,7 @@ class TestViews:
     @pytest.mark.parametrize("side", ["left", "right"])
     def test_side_puts_front_on_the_correct_side(self, side):
         rack = cabinet(Device(device_type("switch-48-1u"), 40))
-        d = rack_side(rack, side, clearance("tia-569-equipment-room"))
+        d = rack_side(rack, side, clearance=clearance("tia-569-equipment-room"))
         (dev,) = styled(d, "device-side")
         front_x = frame(rack.rack_type).depth - 160 if side == "left" else 160
         # the switch reaches back 450 mm from the front rail

@@ -29,6 +29,7 @@ import heapq
 import itertools
 from dataclasses import dataclass
 
+from .._compat import keywords
 from ..geometry.plan import boxes_overlap, grow_box
 from .floor import Layout, Pathway, PlacedRack, Point
 from .rack_views import frame
@@ -250,7 +251,8 @@ def route(layout: Layout, a: PlacedRack | int, b: PlacedRack | int, slack_m: flo
                  round(vertical / 1000, 3), round(2 * slack_m, 3))  # fmt: skip
 
 
-def lengths(layout: Layout, to: PlacedRack | int, slack_m: float = 0.0) -> list[Route]:
+@keywords("slack_m")
+def lengths(layout: Layout, to: PlacedRack | int, *, slack_m: float = 0.0) -> list[Route]:
     """The route from every other rack with a pathway to rack ``to``; racks with no route are
     left out."""
     cache = _graph(layout)

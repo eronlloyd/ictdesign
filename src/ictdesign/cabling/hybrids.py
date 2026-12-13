@@ -132,7 +132,7 @@ class Conductors:
             count, size, code, strand = m.groups()
             mat = next(x for x in materials() if x.code == code)
             by_code = {v: k for k, v in _STRANDING_CODES.items()}
-            spec = conductor(size, mat, by_code[strand] if strand else None)
+            spec = conductor(size, mat, stranding=by_code[strand] if strand else None)
             return cls(int(count), spec.slug)
         n = _COUNT_WORDS.match(text.strip())
         count, rest = (int(n.group(1)), n.group(2)) if n else (1, text.strip())
@@ -206,7 +206,7 @@ class Hybrid:
             raise ValueError(f"{self.name}: a voltage drop needs one conductor size, an even "
                              "count of it.")  # fmt: skip
         c = self.conductors[0]
-        return voltage_drop_v(c.spec, current_a, self.length_m, temperature_c,
+        return voltage_drop_v(c.spec, current_a, self.length_m, temperature_c=temperature_c,
                               sets=c.count // 2)  # fmt: skip
 
     def unit(self, kind: str) -> Assembly:
@@ -878,7 +878,7 @@ def hybrid_drawing(h: Hybrid, detail: str = "detailed") -> Drawing:
     for kind, u in units.items():
         if fine[kind]:
             y = draw_faces(out, u, xa + 10, xb - 10, y)
-        y = draw_lane_map(out, u, 0, y, width, f"{_KIND_NAMES[kind]} unit · ") + 8
+        y = draw_lane_map(out, u, 0, y, width, heading=f"{_KIND_NAMES[kind]} unit · ") + 8
     if h.conductors:
         out.add(Text(0, y, "DC power pairs, bare ends", 3.0, anchor="start", style="label"))
         y += 6

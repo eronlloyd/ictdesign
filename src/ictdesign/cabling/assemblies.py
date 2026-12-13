@@ -27,6 +27,7 @@ from dataclasses import dataclass, field
 from functools import cache
 from typing import Literal, get_args
 
+from .._compat import keywords
 from ..data import rows
 from ..draw import (
     INK,
@@ -524,7 +525,7 @@ def assembly_drawing(asm: Assembly, detail: str = "detailed") -> Drawing:
               f"{asm.length:g} {asm.length_unit}", -4))  # fmt: skip
     y = height + 18
     if detailed:
-        y = draw_faces(d, asm, xa + 10, xb + len_b - 10, y, face_h)
+        y = draw_faces(d, asm, xa + 10, xb + len_b - 10, y, face_h=face_h)
     draw_lane_map(d, asm, 0, y, width)
     return d
 
@@ -535,8 +536,9 @@ def zoom_label(name: str, mag: float) -> str:
     return f"End {name} face view, {mag:.3g}× zoom"
 
 
+@keywords("face_h")
 def draw_faces(d: Drawing, asm: Assembly, xa: float, xb: float, y: float,
-               face_h: float = 46.0) -> float:  # fmt: skip
+               *, face_h: float = 46.0) -> float:  # fmt: skip
     """Each end's mating face, enlarged, key up, as seen looking into the plug, centered on
     ``xa`` and ``xb`` from ``y`` down, each labeled with its zoom; returns the y under them.
     ``d`` needs ``parts.plugs.PART_STYLES`` and a ``quiet`` style."""
@@ -548,15 +550,16 @@ def draw_faces(d: Drawing, asm: Assembly, xa: float, xb: float, y: float,
         pl = plug(end.connector)
         mag = min(3.0, (face_h - 8) / max(pl.housing_w_mm, pl.housing_h_mm + 1.6))
         face = plug_face(end.connector, positions if pl.ferrule == "mt" else 0,
-                         end.pins, tone_for(asm.type, end.polish))  # fmt: skip
+                         pins=end.pins, tone=tone_for(asm.type, end.polish))  # fmt: skip
         d.add(Use(face, translate(x, y + face_h / 2 - 4) @ scale(mag),
                   title=f"End {name} face"))  # fmt: skip
         d.add(Text(x, y + face_h - 6, zoom_label(name, mag), 2.4, style="quiet"))
     return y + face_h
 
 
+@keywords("heading")
 def draw_lane_map(d: Drawing, asm: Assembly, x: float, y: float, width: float,
-                  heading: str = "") -> float:  # fmt: skip
+                  *, heading: str = "") -> float:  # fmt: skip
     """The assembly's ends, profile, polarity and type on one line at ``y``, ``heading``
     before them, and its lane map under it, four to a row: A connector.position →
     B connector.position; returns the y under them. ``d`` needs ``label`` and ``quiet``."""

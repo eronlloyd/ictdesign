@@ -486,7 +486,7 @@ def to_layout(model: IfcModel) -> tuple[Layout, Plant | None]:
         if asm is not None and color == asm.color:
             color = ""
         length = cp.get("OrderedLength")
-        plant.connect(ends["A"], ends["B"], asm, type=cp.get("Type", ""),
+        plant.connect(ends["A"], ends["B"], assembly=asm, type=cp.get("Type", ""),
                       status=cp.get("Status", "connected"), label=cp.get("Label", ""),
                       color=color,
                       length=round(length / 1000, 6) if length else None)  # fmt: skip

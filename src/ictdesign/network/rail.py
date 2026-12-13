@@ -28,6 +28,7 @@ the UFM, which takes one node's place):
 from dataclasses import dataclass
 from math import ceil
 
+from .._compat import keywords
 from .topology import Device, NetLink, Topology, fiber_runs
 
 __all__ = ["rail_optimized", "spine_count", "superpod", "superpods", "FabricCounts",
@@ -190,8 +191,9 @@ class FabricCounts:
     strands: int
 
 
+@keywords("node_ports_per_module")
 def fabric_counts(t: Topology, ports_per_module: int = 2,
-                  node_ports_per_module: int | None = None) -> FabricCounts:  # fmt: skip
+                  *, node_ports_per_module: int | None = None) -> FabricCounts:  # fmt: skip
     """Switches, cables, transceivers and fiber of a fabric from ``rail_optimized`` (or any
     topology of ``server``, ``leaf``, ``spine`` and ``super-spine`` devices). Transceivers
     are counted per device, ``ports_per_module`` ports to each (two for a twin-port OSFP),

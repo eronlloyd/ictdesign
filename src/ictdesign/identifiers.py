@@ -36,6 +36,8 @@ import math
 import re
 from dataclasses import dataclass, replace
 
+from ._compat import keywords
+
 ADMINISTRATION_CLASSES = {
     1: "a single equipment room",
     2: "a single building",
@@ -201,9 +203,11 @@ class Cable:
         return cls(Port.parse(near), Port.parse(far), cord)
 
 
+@keywords("starting_unit", "desc_units", "digits")
 def panel_unit(
     position: float,
     u_height: float,
+    *,
     starting_unit: int = 1,
     desc_units: bool = False,
     digits: int = 2,
@@ -223,7 +227,8 @@ def panel_unit(
     return f"{n:0{digits}d}"
 
 
-def panel_of(rack: Rack, device, rack_type, digits: int = 2) -> Panel:
+@keywords("digits")
+def panel_of(rack: Rack, device, rack_type, *, digits: int = 2) -> Panel:
     """The identifier of a panel mounted in a rack: ``device`` is a ``spaces.racks.Device``
     with a position and ``rack_type`` the ``RackType`` it is in.
 
@@ -234,12 +239,18 @@ def panel_of(rack: Rack, device, rack_type, digits: int = 2) -> Panel:
     """
     if device.position is None:
         raise ValueError(f"{device.label} is not racked, so it has no panel unit.")
-    unit = panel_unit(device.position, device.device_type.u_height, rack_type.starting_unit,
-                      rack_type.desc_units, digits)  # fmt: skip
+    unit = panel_unit(
+        device.position,
+        device.device_type.u_height,
+        starting_unit=rack_type.starting_unit,
+        desc_units=rack_type.desc_units,
+        digits=digits,
+    )
     return Panel(rack, unit)
 
 
-def grid_rack(x: str, y: int, space: Space | None = None, digits: int = 2) -> Rack:
+@keywords("space", "digits")
+def grid_rack(x: str, y: int, *, space: Space | None = None, digits: int = 2) -> Rack:
     """A rack on a floor grid from a column of letters and a row number, the row padded to
     ``digits`` so the names sort (``grid_rack("AD", 2)`` is ``AD02``)."""
     return Rack(x, f"{y:0{digits}d}", space)
