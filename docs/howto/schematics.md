@@ -175,3 +175,22 @@ efficiency, the heat and the battery runtime, new and at end of life:
 ![A UPS one-line: input, UPS with battery, static and maintenance bypasses, output panel and three racks](images/ups-one-line.svg)
 
 The discharge table above has example numbers only. Use the battery maker's own table.
+
+A voltage drop schedule comes from [`power.circuits`](../reference/power/circuits.md). It
+lists each circuit's protection, conductor, length, load, current, drop, far-end voltage and
+the conductor's ampacity from [`power.ampacity`](../reference/power/ampacity.md). A
+circuit's problems are numbered at the end of its row and listed below the table:
+
+```pycon
+>>> from ictdesign.power.circuits import Circuit, Feed, Load
+>>> from ictdesign.schematic.models import from_circuits
+>>> circuits = [
+...     Circuit(Feed("PP-1A-12", 208, 30), conductor("10 AWG Cu"), 30, [Load("A01", 4200)]),
+...     Circuit(Feed("PP-1A-14", 208, 30), conductor("12 AWG Cu"), 45, [Load("A02", 5200)]),
+...     Circuit(Feed("PP-1B-12", 208, 30), conductor("8 AWG Cu"), 60, [Load("A03", 4000)]),
+... ]
+>>> d = from_circuits([c.check() for c in circuits])
+```
+
+<!-- output: d as voltage-drop.svg -->
+![A voltage drop schedule of three circuits, one with four problems listed in red](images/voltage-drop.svg)

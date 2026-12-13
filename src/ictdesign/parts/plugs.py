@@ -19,6 +19,7 @@ gray; ``tone_for`` picks one from a NetBox cable type and a polish.
 [1, 2, 3, 4, 9, 10, 11, 12]
 """
 
+import math
 from dataclasses import dataclass
 from functools import cache
 
@@ -71,6 +72,8 @@ PART_STYLES = {
     "latch": Style(stroke="#2b2a27", width=0.35),
     "key": Style(fill="#2b2a27"),
     "fiber": Style(fill="#eef4f8"),
+    "fiber-line": Style(stroke="#2f6db5", width=0.12),
+    "guide": Style(stroke="#8f8e84", width=0.06, dash=True),
     "fiber-dark": Style(fill="#34332f", stroke="#77766e", width=0.025),
     "pin": Style(fill="#b9bcbf", stroke="#55534d", width=0.05),
     "pin-shine": Style(fill="#eef0f2"),
@@ -113,7 +116,18 @@ class Plug:
     contacts: int = 0
     contact_pitch_mm: float = 0.0
     thread_mm: float = 0.0
+    ferrule_layout: str = "stacked"  # two round ferrules: stacked or side-by-side
+    standard: str = ""  # the interface standard, or the maker that defines the connector
+    variants: tuple[tuple[str, str], ...] = ()  # compatible connectors drawn the same: (name, how)
     schematic: tuple[str, ...] = ()
+
+    def ferrule_offsets(self) -> list[tuple[float, float]]:
+        """Where each round ferrule's center sits on the mating face, x across and y down."""
+        n = self.ferrules
+        steps = [(k - (n - 1) / 2) * self.ferrule_pitch_mm for k in range(n)]
+        if self.ferrule_layout == "side-by-side":
+            return [(s, 0.0) for s in steps]
+        return [(0.0, s) for s in steps]
 
 
 @cache
@@ -123,6 +137,7 @@ def plugs() -> dict[str, Plug]:
     for r in rows("plugs", "plug"):
         r = dict(r)
         r["schematic"] = tuple(r.get("schematic", ()))
+        r["variants"] = tuple(r.get("variants", {}).items())
         out[r["slug"]] = Plug(**r)
     return out
 
@@ -171,9 +186,8 @@ def plug_side(slug: str, tone: str = "") -> Component:
     # What stands out of the mating face.
     if p.ferrule == "round":
         d = p.ferrule_mm
-        n = p.ferrules
-        offsets = [(k - (n - 1) / 2) * p.ferrule_pitch_mm for k in range(n)]
-        for y in offsets:
+        # Seen from the side, ferrules side by side hide one another.
+        for y in sorted({y for _, y in p.ferrule_offsets()}):
             items.append(Rect(-2.2, y - d / 2, 3.2, d, rx=d * 0.2, style="ferrule"))
     elif p.ferrule == "mt":
         items.append(Rect(-1.0, -p.ferrule_h_mm / 2, 2.0, p.ferrule_h_mm, style="ferrule"))
@@ -244,6 +258,30 @@ def plug_side(slug: str, tone: str = "") -> Component:
         for k in range(4):
             x = body * (0.45 + 0.1 * k)
             items.append(Polyline(((x, -h / 2), (x, h / 2)), style="thread"))
+    elif p.latch == "pull-tab":  # CS, MDC: a tab along the top, running back over the boot
+        top = -h / 2
+        x0, x1 = body * 0.25, body + boot * 0.55
+        items.append(Polygon(((x0, top), (x0, top - 0.5), (x1, top - 0.9), (x1, top - 0.3)),
+                             style=housing))  # fmt: skip
+        items.append(Rect(x1 - 0.2, top - 1.8, 1.6, 1.8, rx=0.4, style=housing))  # the grip
+    elif p.latch == "shutter":  # E2000: the grip's ribs, the latch lever and the shutter
+        items.append(Rect(0.2, -h / 2 - 0.5, 1.2, 0.5, style="key"))  # the shutter's hinge
+        x0, x1 = body * 0.3, body * 0.82
+        items.append(Polygon(((x0, -h / 2), (x0 + 1.0, -h / 2 - 0.8), (x1, -h / 2 - 1.2),
+                              (x1, -h / 2 - 0.5), (x0 + 2.0, -h / 2)), style=housing))  # fmt: skip
+        for k in range(3):
+            x = body * (0.6 + 0.1 * k)
+            items.append(Polyline(((x, -h / 2), (x, h / 2)), style="thread"))
+    elif p.latch in ("thread", "bayonet") and p.ferrule == "round":  # FC, ST: a coupling nut
+        nut = body * 0.55
+        items.append(Rect(0, -h / 2, nut, h, rx=0.4, style="nut"))
+        if p.latch == "thread":  # knurled
+            for k in range(1, 9):
+                x = nut * k / 9
+                items.append(Polyline(((x, -h / 2), (x, h / 2)), style="thread"))
+        else:  # the bayonet's slot, turning back from the front of the nut
+            items.append(Polyline(((0.4, -h * 0.12), (nut * 0.45, -h * 0.12),
+                                   (nut * 0.62, h * 0.12)), style="latch"))  # fmt: skip
     elif p.latch == "thread":  # F: the hex nut and its thread
         t = p.thread_mm
         for k in range(6):
@@ -279,23 +317,39 @@ def plug_face(slug: str, positions: int = 0, pins: str = "", tone: str = "",
     small = 0.45
     if p.ferrule == "round":
         d = p.ferrule_mm
-        items.append(Rect(-w / 2, -h / 2, w, h, rx=min(0.9, w * 0.14), style=housing))
-        if p.latch == "grip":  # SC: the inner housing inside the outer grip, keyed on top
-            iw, ih = w - 2.2, h - 1.8
+        if p.latch in ("thread", "bayonet"):  # FC, ST: the round nut, the plug body inside
+            items.append(Circle(0, 0, w / 2, style="nut"))
+            if p.latch == "thread":
+                items.append(Circle(0, 0, w / 2 * 0.86, style="thread-ring"))
+            else:  # the bayonet's two lugs, either side
+                for x in (-w / 2, w / 2):
+                    items.append(Rect(x - 0.5, -0.6, 1.0, 1.2, rx=0.2, style="nut"))
+            items.append(Circle(0, 0, w / 2 * 0.62, style=housing))
+            items.append(Rect(-0.6, -w / 2 * 0.62 - 0.6, 1.2, 0.9, rx=0.15, style=housing))
+        else:
+            items.append(Rect(-w / 2, -h / 2, w, h, rx=min(0.9, w * 0.14), style=housing))
+        if p.latch in ("grip", "shutter"):  # SC, MU, E2000: the inner housing in the grip
+            inset = min(2.2, w * 0.24)
+            iw, ih = w - inset, h - inset * 0.8
             items.append(Rect(-iw / 2, -ih / 2, iw, ih, rx=0.4, style=recess))
             items.append(Rect(-iw / 2 + 0.5, -ih / 2 + 0.5, iw - 1.0, ih - 1.0, rx=0.3,
                               style=housing))  # fmt: skip
             items.append(Rect(-1.0, -h / 2 - 0.5, 2.0, 0.5, style=housing))
-        else:  # LC, SN: the latch arm seen end on, above the housing
+            if p.latch == "shutter":  # the shutter, swung up and open, above the ferrule
+                items.append(Rect(-iw / 2 + 0.7, -ih / 2 + 0.6, iw - 1.4, 0.7, rx=0.2,
+                                  style="key"))  # fmt: skip
+        elif p.latch == "pull-tab":  # CS, MDC: the pull tab seen end on, above the housing
+            lw = min(w * 0.7, 3.0)
+            items.append(Rect(-lw / 2, -h / 2 - 1.8, lw, 1.8, rx=0.4, style=housing))
+        elif p.latch == "latch":  # LC, SN: the latch arm seen end on, above the housing
             lw = min(w * 0.55, 2.2)
             items.append(Rect(-lw / 2, -h / 2 - 1.1, lw, 1.1, rx=0.2, style=housing))
-        for k in range(p.ferrules):
-            y = (k - (p.ferrules - 1) / 2) * p.ferrule_pitch_mm
-            items.append(Circle(0, y, d * 0.72, style=recess))  # the bore round the ferrule
-            items.append(Circle(0, y, d / 2, style="ferrule"))
-            items.append(Circle(0, y, d / 2 * 0.82, style="ferrule-face"))  # past the chamfer
-            items.append(Circle(0, y, 0.0625, style="cladding"))  # 125 µm
-            items.append(Circle(0, y, 0.02, style="core"))
+        for x, y in p.ferrule_offsets():
+            items.append(Circle(x, y, d * 0.72, style=recess))  # the bore round the ferrule
+            items.append(Circle(x, y, d / 2, style="ferrule"))
+            items.append(Circle(x, y, d / 2 * 0.82, style="ferrule-face"))  # past the chamfer
+            items.append(Circle(x, y, 0.0625, style="cladding"))  # 125 µm
+            items.append(Circle(x, y, 0.02, style="core"))
     elif p.ferrule == "mt":
         fw, fh = p.ferrule_w_mm, p.ferrule_h_mm
         items.append(Rect(-w / 2, -h / 2, w, h, rx=min(0.8, h * 0.12), style=housing))
@@ -363,6 +417,56 @@ def plug_face(slug: str, positions: int = 0, pins: str = "", tone: str = "",
     return Component(name, tuple(items), title=f"{p.name} plug face")
 
 
+@dataclass(frozen=True, slots=True)
+class Polish:
+    """A ferrule end-face polish: its ``angle_deg`` from square, the TIA-568 ``tone`` its
+    plugs take, and which mated return loss of ``data/joins.toml`` applies (``mm``, ``upc``
+    or ``apc``)."""
+
+    slug: str
+    name: str
+    title: str
+    angle_deg: float
+    tone: str
+    return_loss: str
+    source: str
+
+
+@cache
+def polishes() -> dict[str, Polish]:
+    """The end-face polishes in ``data/plugs.toml``, by slug.
+
+    >>> [(p.name, p.angle_deg) for p in polishes().values()]
+    [('PC', 0), ('UPC', 0), ('APC', 8)]
+    """
+    return {r["slug"]: Polish(**r) for r in rows("plugs", "polish")}
+
+
+@cache
+def polish_profile(slug: str, length_mm: float = 4.5, ferrule_mm: float = 2.5) -> Component:
+    """A ferrule's tip in profile, end face at x = 0 to the left, the fiber along y = 0: square
+    with a dome for PC and UPC (UPC's drawn rounder, as it is polished finer), tilted by the
+    polish's angle for APC. The dome is exaggerated to show; the angle is to scale."""
+    po = polishes()[slug]
+    r = ferrule_mm / 2
+    tilt = math.tan(math.radians(po.angle_deg))
+    dome = {"pc": 0.25, "upc": 0.5}.get(slug, 0.2)
+    n = 16
+    face = []
+    for k in range(n + 1):  # the end face from top to bottom: a dome on a tilted line
+        y = -r + 2 * r * k / n
+        bulge = dome * (1 - (y / r) ** 2)
+        face.append((y * tilt - bulge, y))
+    outline = ((length_mm, -r), *face, (length_mm, r))
+    items: list = [
+        Polygon(outline, style="ferrule"),
+        Polyline(((face[n // 2][0], 0.0), (length_mm, 0.0)), style="fiber-line"),
+    ]
+    if po.angle_deg:
+        items.append(Polyline(((0.0, -r * 1.25), (0.0, r * 1.25)), style="guide"))
+    return Component(f"polish-profile-{slug}", tuple(items), title=f"{po.name} end face")
+
+
 def catalog() -> object:
     """Every plug from the side and from its face, with its tone, for review."""
     from ..draw import Drawing, Use, scale, translate
@@ -392,6 +496,7 @@ def catalog() -> object:
 
 
 __all__ = [
-    "PART_STYLES", "TONES", "TONE_LABELS", "TONE_SOURCE", "Plug", "catalog", "fiber_positions",
-    "plug", "plug_face", "plug_side", "plugs", "tone_for",
+    "PART_STYLES", "TONES", "TONE_LABELS", "TONE_SOURCE", "Plug", "Polish", "catalog",
+    "fiber_positions", "plug", "plug_face", "plug_side", "plugs", "polish_profile", "polishes",
+    "tone_for",
 ]  # fmt: skip

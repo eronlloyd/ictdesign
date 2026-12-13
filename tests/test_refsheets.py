@@ -37,12 +37,14 @@ from ictdesign.refsheets import (
     rj45,
     sheet,
 )
+from ictdesign.refsheets.connector_types import FAMILIES, family, return_loss_db, title
 from ictdesign.refsheets.connectors import facts
 
 # The package re-exports the fiber_cables() function under the module's own name.
 fiber_cables = importlib.import_module("ictdesign.refsheets.fiber_cables")
 data_module = importlib.import_module("ictdesign.refsheets.data")
 fiber_colors = importlib.import_module("ictdesign.refsheets.fiber_colors")
+connector_types = importlib.import_module("ictdesign.refsheets.connector_types")
 
 HERE = Path(__file__).parent / "visual" / "refsheets"
 DIGESTS = HERE / "digests.json"
@@ -284,6 +286,31 @@ def test_connector_field_guide_shows_each_plug_and_its_cited_facts():
     assert all(label in texts and label.lower() in s.alt for label in TONE_LABELS.values())
 
 
+def test_connector_types_sheet_shows_every_plug_both_polishes_and_the_profiles():
+    from ictdesign.parts.joins import join
+    from ictdesign.parts.plugs import polishes
+
+    s = sheet("connector-types")
+    texts = _texts(s.page("wide"))
+    for p in plugs().values():
+        assert title(p) in texts and p.standard in texts and FAMILIES[family(p)] in texts
+        assert all(f in texts for f in facts(p))
+        assert p.source in s.sources
+    fiber = sum(family(p) != "copper" for p in plugs().values())
+    assert texts.count("UPC") == fiber + 1 and texts.count("APC") == fiber + 1  # + the panel
+    lc = join("lc-adapter")
+    for po in polishes().values():
+        assert return_loss_db(po) == lc.mated_return_loss(po.slug == "pc", po.slug)
+        assert f"Mated return loss ≥ {return_loss_db(po):g} dB" in texts
+    assert "8° angled face" in texts and "APC, angled physical contact, 8° angled face" in s.alt
+    assert s.item("cs")[1]["ferrule_pitch_mm"] == 3.8
+    assert s.item("apc")[1]["return_loss_db"] == 60
+    assert s.item("st")[1]["standard"] == "IEC 61754-2"
+    # MTP is an MPO-compatible connector, drawn as MPO and named with it (#365)
+    assert "MPO and MTP" in texts and "MTP is compatible with MPO" in " ".join(s.notes)
+    assert "removable housing" in s.alt and "removable housing" in str(s.item("mpo")[1]["variants"])
+
+
 @pytest.mark.parametrize(
     "module",
     [
@@ -292,6 +319,7 @@ def test_connector_field_guide_shows_each_plug_and_its_cited_facts():
         data_module,
         rj45,
         connectors,
+        connector_types,
         poe,
         polarity,
         fiber_cables,
@@ -497,3 +525,37 @@ def test_fiber_color_code_sheet_shows_the_code_as_the_model_gives_it():
     assert all((r["color"], r["stripe"] or "") == color_of(int(r["position"])) for r in rows)
     assert s.item("position-20")[1]["stripe"] == "Yellow"  # black takes a yellow stripe
     assert s.item("jacket-mmf-om5")[1]["color"] == "Lime green"
+
+
+# --- spacing ---------------------------------------------------------------------------------
+
+TEXT_GAP = 1.5  # between two separate pieces of text, as between lines
+
+
+def _apart(parts, inner_w, inner_h, where, x=13.0, y=7.0):
+    """Every part's box is inside the cell by its margin, and clear of every other part's by
+    GAP (graphics) or TEXT_GAP (two pieces of text)."""
+    from ictdesign.refsheets.connectors import GAP, PAD, extent
+
+    boxes = [(extent(*p), all(isinstance(i, Text) for i in p)) for p in parts]
+    eps = 1e-6
+    for (x0, y0, x1, y1), _ in boxes:  # the cell's corner is at (x, y)
+        assert x0 >= x + PAD - eps and x1 <= x + inner_w - PAD + eps, where
+        assert y0 >= y + PAD - eps and y1 <= y + inner_h - GAP + eps, where
+    for i, (a, text_a) in enumerate(boxes):
+        for b, text_b in boxes[i + 1 :]:
+            gap = max(b[0] - a[2], a[0] - b[2], b[1] - a[3], a[1] - b[3])
+            want = TEXT_GAP if text_a and text_b else GAP
+            assert gap >= want - eps, f"{where}: {a} and {b} are {gap:.2f} apart"
+
+
+@pytest.mark.parametrize("module", ["connectors", "connector_types"])
+def test_connector_sheets_keep_a_clear_gap_between_everything_in_a_cell(module):
+    m = importlib.import_module(f"ictdesign.refsheets.{module}")
+    for p in plugs().values():
+        _apart(m.cell_parts(p, 13, 7), m.CELL_W - 6, m.CELL_H - 6, f"{module}: {p.slug}")
+
+
+def test_the_polish_panel_keeps_a_clear_gap_too():
+    w = 2 * connector_types.CELL_W - 6
+    _apart(connector_types.polish_parts(13, 7, w), w, connector_types.CELL_H - 6, "polishes")

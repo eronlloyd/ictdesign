@@ -8,13 +8,14 @@ regenerated when its data improves; nothing on it is typed by hand. ``page(fmt)`
 on a social image size or a paper size from ``FORMATS``.
 
 >>> len(SHEETS), sorted(SHEETS)[:3]
-(6, ['connector-field-guide', 'fiber-cables', 'fiber-color-code'])
+(7, ['connector-field-guide', 'connector-types', 'fiber-cables'])
 >>> sheet("rj45-pinouts").formats
 ('wide', 'letter', 'a4')
 """
 
 from collections.abc import Callable
 
+from .connector_types import connector_types
 from .connectors import connector_field_guide
 from .data import DataSheetError, DataTable, Field
 from .fiber_cables import fiber_cables
@@ -40,6 +41,7 @@ from .rj45 import rj45_pinouts
 SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
     "rj45-pinouts": rj45_pinouts,
     "connector-field-guide": connector_field_guide,
+    "connector-types": connector_types,
     "poe-at-a-glance": poe_at_a_glance,
     "mpo-polarity": mpo_polarity,
     "fiber-cables": fiber_cables,
@@ -59,7 +61,7 @@ __all__ = [
     "CREDIT", "LICENSE", "LICENSE_URL", "YEAR", "credit", "notice",
     "FORMATS", "Format", "Problem", "ReferenceSheet", "ReferenceSheetError", "format_of",
     "DataTable", "Field", "DataSheetError",
-    "SHEETS", "sheet", "connector_field_guide", "poe_at_a_glance", "mpo_polarity", "fiber_cables",
-    "fiber_color_code",
+    "SHEETS", "sheet", "connector_field_guide", "connector_types", "poe_at_a_glance",
+    "mpo_polarity", "fiber_cables", "fiber_color_code",
     "rj45_pinouts",
 ]  # fmt: skip

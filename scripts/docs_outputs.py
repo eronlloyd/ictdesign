@@ -39,14 +39,15 @@ import textwrap
 from dataclasses import dataclass
 from pathlib import Path
 
-from ictdesign.draw import Drawing, svg_file
+from ictdesign.draw import Drawing, Rect, svg_file
 
 ROOT = Path(__file__).resolve().parent.parent
 FOLDERS = ("docs/blog/posts", "docs/howto")
 DOWNLOADS = ROOT / "docs" / "blog" / "files"
+README = ROOT / "README.md"
 BLOCK = re.compile(r"^( *)```(pycon|python)\n(.*?)^\1```\n", re.S | re.M)
 MARKER = re.compile(r"\s*<!-- output: (?:([\w.\[\]]+) as ([\w./-]+\.svg)|none \(([^)]+)\)) -->")
-IMAGE = re.compile(r"!\[[^\]]+\]\(([^)]+)\)")
+IMAGE = re.compile(r'!\[[^\]]+\]\(([^)]+)\)|<img src="([^"]+)"')  # HTML to set a width
 
 
 @dataclass
@@ -80,7 +81,9 @@ def blocks(page: Path) -> list[Block]:
 
 
 def pages() -> list[Path]:
-    return sorted(p for folder in FOLDERS for p in (ROOT / folder).glob("*.md"))
+    """The blog posts and how-to guides, and the README (its images, in
+    ``docs/images/readme``, are linked by absolute URL so they show on PyPI too)."""
+    return sorted(p for folder in FOLDERS for p in (ROOT / folder).glob("*.md")) + [README]
 
 
 def image_folder(page: Path) -> Path:
@@ -99,17 +102,27 @@ def framed(d: Drawing) -> Drawing:
     return shown.fit(0.05 * max(b[2] - b[0], b[3] - b[1], 1.0))
 
 
-def graphic(value) -> bytes | None:
-    """The SVG of a value that is a drawing, draws one, or is SVG text; else None."""
+def on_white(d: Drawing) -> Drawing:
+    """The drawing on a white sheet the size of its view, so that it reads where the page
+    around it is dark (GitHub and PyPI in dark mode), as the docs' gallery shows it."""
+    shown = copy.copy(d)
+    shown.items = [Rect(*d.view, fill="#ffffff"), *d.items]
+    return shown
+
+
+def graphic(value, white: bool = False) -> bytes | None:
+    """The SVG of a value that is a drawing, draws one, or is SVG text; else None. With
+    ``white``, a drawing is shown on a white sheet."""
+    sheet = on_white if white else (lambda d: d)
     if isinstance(value, Drawing):
-        return svg_file(framed(value))
+        return svg_file(sheet(framed(value)))
     draw = getattr(value, "drawing", None)
     if callable(draw) and type(value).__module__.startswith("ictdesign."):
         try:
             d = draw()
         except TypeError:
             return None
-        return svg_file(framed(d)) if isinstance(d, Drawing) else None
+        return svg_file(sheet(framed(d))) if isinstance(d, Drawing) else None
     if isinstance(value, str) and value.lstrip().startswith(("<svg", "<?xml")):
         return value.encode()
     if isinstance(value, bytes) and value.lstrip().startswith((b"<svg", b"<?xml")):
@@ -164,7 +177,7 @@ def run(page: Path) -> tuple[dict[Path, bytes], list[str]]:
                     if drawn:
                         unshown.append(f"{where}: draws {', '.join(drawn)} and shows nothing")
                     continue
-                linked = [Path(m.group(1)).name for m in IMAGE.finditer(b.after)]
+                linked = [Path(m.group(1) or m.group(2)).name for m in IMAGE.finditer(b.after)]
                 for marker in b.markers:
                     name, file, _reason = marker.groups()
                     if name is None:
@@ -174,7 +187,7 @@ def run(page: Path) -> tuple[dict[Path, bytes], list[str]]:
                     except NameError, LookupError:
                         unshown.append(f"{where}: no “{name}” to show")
                         continue
-                    data = graphic(value)
+                    data = graphic(value, white=page == README)
                     if data is None:
                         unshown.append(f"{where}: “{name}” is not a drawing")
                         continue
@@ -188,9 +201,38 @@ def run(page: Path) -> tuple[dict[Path, bytes], list[str]]:
     return images, unshown
 
 
+# Drawings the README shows from other pages, copied onto white (as ``on_white`` does) so
+# they read in dark mode: the README's name for each, and the image it copies.
+README_GALLERY = {
+    "data-hall.svg": "docs/howto/images/data-hall.svg",
+    "trace-cassette.svg": "docs/blog/images/trace-cassette.svg",
+    "h100-su-t-102.svg": "docs/blog/images/h100-su-t-102.svg",
+    "splice-sheet.svg": "docs/blog/images/splice-sheet.svg",
+    "power-single-line.svg": "docs/blog/images/power-single-line.svg",
+    "roadm-passband-75.svg": "docs/howto/images/roadm-passband-75.svg",
+    "topology-route.svg": "docs/blog/images/topology-route.svg",
+}
+SVG_OPEN = re.compile(
+    rb'<svg viewBox="([-\d. ]+)"[^>]*>(?:<title>.*?</title>)?(?:<desc>.*?</desc>)?', re.S
+)
+
+
+def svg_on_white(svg: bytes) -> bytes:
+    """An SVG file with a white sheet under its view, after its title and description."""
+    m = SVG_OPEN.search(svg)
+    x, y, w, h = m.group(1).decode().split()
+    sheet = f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="#ffffff"/>'.encode()
+    return svg[: m.end()] + sheet + svg[m.end() :]
+
+
 def outputs() -> tuple[dict[Path, bytes], list[str]]:
     images: dict[Path, bytes] = {}
     unshown: list[str] = []
+    readme = README.read_text()
+    for name, source in README_GALLERY.items():
+        images[ROOT / "docs/images/readme" / name] = svg_on_white((ROOT / source).read_bytes())
+        if f"docs/images/readme/{name}" not in readme:
+            unshown.append(f"README.md: shows no docs/images/readme/{name}")
     for page in pages():
         found, missing = run(page)
         images |= found

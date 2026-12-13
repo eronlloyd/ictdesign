@@ -297,6 +297,44 @@ with the rooms that share a wall) work the same way. Every graph exports as JSON
 (`to_json`), to NetworkX (`to_networkx`) or as cells for Topologic (`topologic_cells`, and
 `to_topologic` where TopologicPy is installed; it is not a dependency).
 
+### One UPS or one DC plant
+
+The same checks run inside a single UPS from [`power.ups`](../reference/power/ups.md) and a
+−48 V plant from [`power.dc`](../reference/power/dc.md). `ups_graph` draws each module's
+rectifier and inverter, the battery, and the static and maintenance bypasses. `ups_n_minus_1`
+fails each node in turn. A load that a bypass or the battery still carries is carried, with
+a warning that says how:
+
+```pycon
+>>> from ictdesign.planning.graphs import ups_failure, ups_n_minus_1
+>>> from ictdesign.power.ups import Ups
+>>> ups = Ups("UPS-1", module_kw=50, module_kva=50, modules=3, redundancy="N+1")
+>>> [f.failed for f in ups_n_minus_1(ups, 90_000) if f.problems]
+[('input',)]
+>>> two_out = ups_failure(ups, ["inverter:1", "inverter:2"], 90_000)
+>>> two_out.carried, [p.severity for p in two_out.problems]
+(True, ['warning'])
+
+```
+
+With no battery, losing the input leaves only the bypasses, which share that input, so the
+output is lost. `dc_graph`, `dc_failure` and `dc_n_minus_1` do the same for a plant's
+rectifiers, battery, bus, BDFB and fused feeds. A plant whose rectifiers are short carries
+its load on the battery, for the battery's runtime only:
+
+```pycon
+>>> from ictdesign.planning.graphs import dc_graph, dc_n_minus_1
+>>> from ictdesign.power.conductors import conductor
+>>> from ictdesign.power.dc import Load, Plant, feed
+>>> plant = Plant("PL-1", rectifiers=3, rectifier_a=50)
+>>> feeds = [feed(plant, "F-12", 100, conductor("1/0 AWG Cu"), 10, [Load("OLT-1", 3000)])]
+>>> single_points_of_failure(dc_graph(plant, feeds), ["ac", "battery"], ["load:OLT-1"])
+['bdfb', 'bus', 'feed:F-12']
+>>> [f.failed for f in dc_n_minus_1(plant, feeds) if not f.carried]
+[('bus',), ('bdfb',), ('feed:F-12',)]
+
+```
+
 ## Run a study from a case file
 
 A study is easier to review, repeat and hand on as a file than as code.

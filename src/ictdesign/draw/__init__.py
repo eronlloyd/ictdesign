@@ -57,7 +57,8 @@ a cable manager, with its slack hung to the cord's length and its bend radius ch
 and ``to_svg_fragment`` writes one part as it is in the whole drawing, for a page to swap.
 
 ``draw.text`` estimates text widths to fit labels, and ``draw.layout`` places things in
-grids, stacks and rack units and wraps outlines around circles.
+grids, stacks and rack units, wraps outlines around circles, and finds an open corner for a
+legend (``open_corner``), clear of everything else on the page.
 
 >>> from ictdesign.draw import Drawing, Rect, Text, to_svg
 >>> d = Drawing(title="Panel").add(Rect(0, 0, 482.6, 44.45, stroke="#000"),
@@ -84,7 +85,16 @@ from .drawing import (
     linetypes,
     standard_layers,
 )
-from .layout import RACK_UNIT_MM, RACK_WIDTH_MM, circle_hull, convex_hull, grid, rack_y, stack
+from .layout import (
+    RACK_UNIT_MM,
+    RACK_WIDTH_MM,
+    circle_hull,
+    convex_hull,
+    grid,
+    open_corner,
+    rack_y,
+    stack,
+)
 from .shapes import (
     Anchor,
     Arc,
@@ -114,7 +124,8 @@ __all__ = [
     "INK", "MUTED", "PAPER", "SOIL", "Drawing",
     "ANNOTATIONS", "STANDARD_LAYERS", "Layer", "LayerError", "LayerNode", "annotation",
     "standard_layers", "hatches", "linetypes", "linetype_pattern",
-    "RACK_UNIT_MM", "RACK_WIDTH_MM", "circle_hull", "convex_hull", "grid", "rack_y", "stack",
+    "RACK_UNIT_MM", "RACK_WIDTH_MM", "circle_hull", "convex_hull", "grid", "open_corner",
+    "rack_y", "stack",
     "Arc", "Circle", "Component", "Dim", "Earth", "Group", "Hatch", "Line", "Meta", "Polygon",
     "Polyline", "Rect", "Ring", "Style", "Text", "Use", "Anchor", "Slot", "Curve",
     "svg_file", "svg_frames", "to_svg", "to_svg_fragment",
