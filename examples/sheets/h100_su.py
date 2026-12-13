@@ -304,8 +304,8 @@ def floor() -> Floor:
         ),  # fmt: skip
         ceiling_mm=4500,
         grids=(
-            Grid("Planning grid", pitch=600),
-            Grid("Columns", pitch=12000, pitch_y=9000, kind="columns"),
+            Grid("Planning grid", pitch_mm=600),
+            Grid("Columns", pitch_mm=12000, pitch_y_mm=9000, kind="columns"),
         ),  # fmt: skip
         code="1H2",
     )
@@ -391,7 +391,7 @@ def layout() -> Layout:
         (1200, 20620),
         facing="south",
         group=RackGroup("mmr", "MMR racks"),
-        gap=300,
+        gap_mm=300,
         role=colo,
         space=sp["mmr"],
         status="active",

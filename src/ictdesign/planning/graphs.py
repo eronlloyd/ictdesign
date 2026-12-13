@@ -710,7 +710,7 @@ def topologic_cells(fit: Fit) -> list[dict]:
                     "length": (y1 - y0) / 1000, "height": ceiling,
                     "dictionary": {"name": name, "kind": sp.kind}})  # fmt: skip
     for p in fit.layout.racks:
-        x0, y0, x1, y1 = p.box
+        x0, y0, x1, y1 = p.box_mm
         h = (p.rack.rack_type.outer_height_mm or 2000) / 1000
         out.append({"origin": (x0 / 1000, y0 / 1000, 0.0), "width": (x1 - x0) / 1000,
                     "length": (y1 - y0) / 1000, "height": h,

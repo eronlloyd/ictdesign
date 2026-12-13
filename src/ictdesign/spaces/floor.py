@@ -32,7 +32,7 @@ from dataclasses import dataclass, field, replace
 from math import floor as _floor
 from math import isclose
 
-from .._compat import keywords, renamed
+from .._compat import alias, keywords, renamed, renamed_args
 from ..draw import (
     INK,
     MUTED,
@@ -132,35 +132,36 @@ def _letters(n: int) -> str:
     return chr(65 + n // 26) + chr(65 + n % 26)
 
 
+@renamed(origin="origin_mm", pitch="pitch_mm", pitch_y="pitch_y_mm")
 @dataclass(frozen=True, slots=True)
 class Grid:
-    """A rectangular grid on the floor from ``origin``, ``pitch`` apart (``pitch_y`` across,
-    if different). ``kind`` ``"tiles"`` is a raised-floor or planning grid, lettered along x
+    """A rectangular grid on the floor from ``origin_mm``, ``pitch_mm`` apart (``pitch_y_mm``
+    across, if different). ``kind`` ``"tiles"`` is a raised-floor or planning grid, lettered along x
     from ``first`` (``AA``) and numbered along y from 1, as TIA-606 locates a rack by the tile
     under its front right corner; ``"columns"`` is a building column grid, numbered along x and
     lettered A, B, C … along y."""
 
     name: str = "Floor tiles"
-    origin: Point = (0.0, 0.0)
-    pitch: float = 600.0
-    pitch_y: float | None = None
+    origin_mm: Point = (0.0, 0.0)
+    pitch_mm: float = 600.0
+    pitch_y_mm: float | None = None
     kind: str = "tiles"
     first: int = 0  # index of the first lettered line: 0 is AA
 
     def __post_init__(self):
-        if self.pitch <= 0 or (self.pitch_y is not None and self.pitch_y <= 0):
+        if self.pitch_mm <= 0 or (self.pitch_y_mm is not None and self.pitch_y_mm <= 0):
             raise LayoutError("A grid's pitch must be positive.")
         if self.kind not in ("tiles", "columns"):
             raise LayoutError("A grid's kind is tiles or columns.")
 
     @property
     def py(self) -> float:
-        return self.pitch_y or self.pitch
+        return self.pitch_y_mm or self.pitch_mm
 
     def cell(self, x: float, y: float) -> tuple[int, int]:
         """The cell (column, row) holding a point, from 0."""
-        return (_floor((x - self.origin[0]) / self.pitch + 1e-9),
-                _floor((y - self.origin[1]) / self.py + 1e-9))  # fmt: skip
+        return (_floor((x - self.origin_mm[0]) / self.pitch_mm + 1e-9),
+                _floor((y - self.origin_mm[1]) / self.py + 1e-9))  # fmt: skip
 
     def x_label(self, i: int) -> str:
         return _letters(self.first + i) if self.kind == "tiles" else str(i + 1)
@@ -185,11 +186,11 @@ class Grid:
         a, b = (ord(c) - 65 for c in location[:2].upper())
         i = a * 26 + b - self.first
         j = int(location[2:]) - 1
-        return self.origin[0] + i * self.pitch, self.origin[1] + j * self.py
+        return self.origin_mm[0] + i * self.pitch_mm, self.origin_mm[1] + j * self.py
 
     def snap(self, v: float, axis: int = 0) -> float:
         """The nearest grid line to ``v`` along x (``axis`` 0) or y (1)."""
-        o, p = (self.origin[0], self.pitch) if axis == 0 else (self.origin[1], self.py)
+        o, p = (self.origin_mm[0], self.pitch_mm) if axis == 0 else (self.origin_mm[1], self.py)
         return o + round((v - o) / p) * p
 
     @keywords("tol")
@@ -201,8 +202,8 @@ class Grid:
         x0, y0, x1, y1 = box
         i0, j0 = self.cell(x0, y0)
         i1, j1 = self.cell(x1, y1)
-        xs = [(i, self.origin[0] + i * self.pitch) for i in range(i0, i1 + 2)]
-        ys = [(j, self.origin[1] + j * self.py) for j in range(j0, j1 + 2)]
+        xs = [(i, self.origin_mm[0] + i * self.pitch_mm) for i in range(i0, i1 + 2)]
+        ys = [(j, self.origin_mm[1] + j * self.py) for j in range(j0, j1 + 2)]
         return ([(i, x) for i, x in xs if x0 - 1e-6 <= x <= x1 + 1e-6],
                 [(j, y) for j, y in ys if y0 - 1e-6 <= y <= y1 + 1e-6])  # fmt: skip
 
@@ -386,14 +387,15 @@ class RackRole:
     color: str = "#898781"
 
 
+@renamed(x="x_mm", y="y_mm")
 @dataclass
 class PlacedRack:
-    """A rack on the floor: the north-west corner of its footprint at (``x``, ``y``), its
-    front to ``facing``, and the NetBox fields that organize it."""
+    """A rack on the floor: the north-west corner of its footprint at (``x_mm``, ``y_mm``),
+    its front to ``facing``, and the NetBox fields that organize it."""
 
     rack: Rack
-    x: float
-    y: float
+    x_mm: float
+    y_mm: float
     facing: str = "south"
     group: RackGroup | None = None
     role: RackRole | None = None
@@ -411,15 +413,20 @@ class PlacedRack:
             raise LayoutError(f"Status must be one of {', '.join(STATUSES)}.")
 
     @property
-    def size(self) -> tuple[float, float]:
+    def size_mm(self) -> tuple[float, float]:
         """The footprint's extent along x and y."""
         f = frame(self.rack.rack_type)
-        return (f.width, f.depth) if self.facing in ("north", "south") else (f.depth, f.width)
+        return (f.width_mm, f.depth_mm) if self.facing in ("north", "south") else (
+            f.depth_mm, f.width_mm)  # fmt: skip
 
     @property
-    def box(self) -> Box:
-        w, h = self.size
-        return self.x, self.y, self.x + w, self.y + h
+    def box_mm(self) -> Box:
+        """The footprint, (x0, y0, x1, y1) in mm."""
+        w, h = self.size_mm
+        return self.x_mm, self.y_mm, self.x_mm + w, self.y_mm + h
+
+    size = alias("PlacedRack", "size", "size_mm")
+    box = alias("PlacedRack", "box", "box_mm")
 
     def _axes(self) -> tuple[Point, Point, Point]:
         """Front-left corner, the direction to the rack's right and to its rear, as seen
@@ -431,7 +438,7 @@ class PlacedRack:
             "east": (0.0, -1.0),
             "west": (0.0, 1.0),
         }[self.facing]  # viewer's right, looking at the front
-        x0, y0, x1, y1 = self.box
+        x0, y0, x1, y1 = self.box_mm
         corners = ((x0, y0), (x1, y0), (x1, y1), (x0, y1))
         fl = max(
             corners,
@@ -447,12 +454,12 @@ class PlacedRack:
     @property
     def front_right(self) -> Point:
         f = frame(self.rack.rack_type)
-        return self.local(f.width, 0.0)
+        return self.local(f.width_mm, 0.0)
 
     @property
     def front_edge(self) -> tuple[Point, Point]:
         f = frame(self.rack.rack_type)
-        return self.local(0.0, 0.0), self.local(f.width, 0.0)
+        return self.local(0.0, 0.0), self.local(f.width_mm, 0.0)
 
     def zones(self) -> list[tuple[str, Box]]:
         """The clearance zones in plan, by side."""
@@ -460,7 +467,7 @@ class PlacedRack:
             return []
         f = frame(self.rack.rack_type)
         out = []
-        for z in zones(f.width, f.depth, self.clearance):
+        for z in zones(f.width_mm, f.depth_mm, self.clearance):
             a, b = self.local(z.x, z.y), self.local(z.x + z.w, z.y + z.h)
             out.append((z.side, (min(a[0], b[0]), min(a[1], b[1]),
                                  max(a[0], b[0]), max(a[1], b[1]))))  # fmt: skip
@@ -473,7 +480,7 @@ class PlacedRack:
     @property
     def load_kn_m2(self) -> float:
         """The rack's weight spread over its footprint."""
-        w, h = self.size
+        w, h = self.size_mm
         return self.weight_kg * G / 1000 / (w * h / 1e6)
 
 
@@ -546,7 +553,8 @@ class Layout:
         self.racks.append(p)
         return p
 
-    @keywords("facing", "group", "gap")
+    @renamed_args(gap="gap_mm")
+    @keywords("facing", "group", "gap_mm")
     def row(
         self,
         racks: list[Rack],
@@ -554,21 +562,21 @@ class Layout:
         *,
         facing: str = "south",
         group: RackGroup | None = None,
-        gap: float = 0.0,
+        gap_mm: float = 0.0,
         **kw,
     ) -> list[PlacedRack]:
         """Racks side by side from ``start`` (the north-west corner of the row's footprint),
         eastward for a row facing north or south and southward for one facing east or west,
-        ``gap`` mm apart; each takes ``group`` and the other ``PlacedRack`` fields in ``kw``."""
+        ``gap_mm`` apart; each takes ``group`` and the other ``PlacedRack`` fields in ``kw``."""
         x, y = start
         out = []
         for rack in racks:
             p = self.place(rack, x, y, facing=facing, group=group, **kw)
-            w, h = p.size
+            w, h = p.size_mm
             if facing in ("north", "south"):
-                x += w + gap
+                x += w + gap_mm
             else:
-                y += h + gap
+                y += h + gap_mm
             out.append(p)
         return out
 
@@ -599,7 +607,7 @@ class Layout:
         if not g:
             return ""
         # the tile the corner rests on: a hair inside the footprint from the corner
-        x, y = p.local(frame(p.rack.rack_type).width - 1, 1)
+        x, y = p.local(frame(p.rack.rack_type).width_mm - 1, 1)
         return g.location(x, y)
 
     def identifier(self, p: PlacedRack) -> str:
@@ -636,18 +644,18 @@ class Layout:
         out: list[Problem] = []
         names = [self.label(p) for p in self.racks]
         for i, p in enumerate(self.racks):
-            b = p.box
+            b = p.box_mm
             if not _box_in(b, fl.outline):
                 out.append(Problem("floor", f"{names[i]} is not wholly on the floor.", (i,)))
             for k in fl.keepouts:
                 if k.on_floor and boxes_overlap(b, bounding_box(k.outline)):
                     out.append(Problem("keepout", f"{names[i]} stands on {k.name}.", (i,)))
             for j in range(i + 1, len(self.racks)):
-                if boxes_overlap(b, self.racks[j].box):
+                if boxes_overlap(b, self.racks[j].box_mm):
                     out.append(Problem("overlap", f"{names[i]} overlaps {names[j]}.", (i, j)))
             for side, z in p.zones():
                 hits = [names[j] for j, q in enumerate(self.racks) if j != i
-                        and boxes_overlap(z, q.box)]  # fmt: skip
+                        and boxes_overlap(z, q.box_mm)]  # fmt: skip
                 hits += [k.name for k in fl.keepouts
                          if k.on_floor and boxes_overlap(z, bounding_box(k.outline))]  # fmt: skip
                 if hits:
@@ -717,9 +725,9 @@ class Layout:
                                    f"than the {st.rolling_kn:g} kN rolling load; roll it in "
                                    "empty or over plates.", (i,)))  # fmt: skip
             if g:
-                w = p.size[0] if p.facing in ("north", "south") else p.size[1]
-                pitch = g.pitch if p.facing in ("north", "south") else g.py
-                edge = p.box[0] if p.facing in ("north", "south") else p.box[1]
+                w = p.size_mm[0] if p.facing in ("north", "south") else p.size_mm[1]
+                pitch = g.pitch_mm if p.facing in ("north", "south") else g.py
+                edge = p.box_mm[0] if p.facing in ("north", "south") else p.box_mm[1]
                 axis = 0 if p.facing in ("north", "south") else 1
                 if abs(w / pitch - round(w / pitch)) < 1e-6 and not g.on_line(edge, axis):
                     out.append(Problem("grid", f"{names[i]} straddles a tile seam: its sides "
@@ -766,8 +774,8 @@ class Layout:
             ra = [p for p in self.racks if p.group and p.group.slug == a]
             rb = [p for p in self.racks if p.group and p.group.slug == b]
             k = 0 if ra[0].facing in ("north", "south") else 1  # the axis the rows run along
-            ends_a = (min(p.box[k] for p in ra), max(p.box[k + 2] for p in ra))
-            ends_b = (min(p.box[k] for p in rb), max(p.box[k + 2] for p in rb))
+            ends_a = (min(p.box_mm[k] for p in ra), max(p.box_mm[k + 2] for p in ra))
+            ends_b = (min(p.box_mm[k] for p in rb), max(p.box_mm[k + 2] for p in rb))
             if any(abs(u - v) > 1 for u, v in zip(ends_a, ends_b, strict=True)):
                 out.append(Problem("alignment", f"Rows {a} and {b} across the {kind} aisle do "
                                    "not start and end together.",
@@ -798,13 +806,13 @@ def _aisles(layout: Layout) -> list[tuple[str, str, str, float, Box]]:
             kind = kinds.get((ra[0].facing, rb[0].facing))
             if not kind:
                 continue
-            ya = max(p.box[3] for p in ra)
-            yb = min(p.box[1] for p in rb)
-            x0 = max(min(p.box[0] for p in ra), min(p.box[0] for p in rb))
-            x1 = min(max(p.box[2] for p in ra), max(p.box[2] for p in rb))
+            ya = max(p.box_mm[3] for p in ra)
+            yb = min(p.box_mm[1] for p in rb)
+            x0 = max(min(p.box_mm[0] for p in ra), min(p.box_mm[0] for p in rb))
+            x1 = min(max(p.box_mm[2] for p in ra), max(p.box_mm[2] for p in rb))
             if yb <= ya or x1 <= x0:
                 continue
-            if not any(boxes_overlap(p.box, (x0, ya, x1, yb)) for p in layout.racks):
+            if not any(boxes_overlap(p.box_mm, (x0, ya, x1, yb)) for p in layout.racks):
                 out.append((a, b, kind, yb - ya, (x0, ya, x1, yb)))
     return out
 
@@ -818,20 +826,20 @@ def _perforations(layout: Layout, per_rack: int) -> list[Point]:
         if kind != "cold":
             continue
         for p in layout.racks:
-            if p.facing not in ("north", "south") or p.box[2] <= box[0] or p.box[0] >= box[2]:
+            if p.facing not in ("north", "south") or p.box_mm[2] <= box[0] or p.box_mm[0] >= box[2]:
                 continue
-            front_y = p.box[3] if p.facing == "south" else p.box[1]
+            front_y = p.box_mm[3] if p.facing == "south" else p.box_mm[1]
             if not (box[1] - 1 <= front_y <= box[3] + 1):
                 continue
             step = g.py if p.facing == "south" else -g.py
-            x = p.box[0] + 1
-            while x < p.box[2] - 1:
+            x = p.box_mm[0] + 1
+            while x < p.box_mm[2] - 1:
                 for k in range(per_rack):
-                    pt = (g.snap(x - g.pitch / 2, 0) + g.pitch / 2,
+                    pt = (g.snap(x - g.pitch_mm / 2, 0) + g.pitch_mm / 2,
                           front_y + step * (k + 0.5))  # fmt: skip
                     if box[1] <= pt[1] <= box[3] and pt not in found:
                         found.append(pt)
-                x += g.pitch
+                x += g.pitch_mm
     return found
 
 
@@ -854,33 +862,41 @@ def _pathway_gap(a: Pathway, b: Pathway) -> float:
 # --- analysis before placing ------------------------------------------------------------------
 
 
+@renamed(y="y_mm", x0="x0_mm", x1="x1_mm", width="width_mm", depth="depth_mm")
 @dataclass(frozen=True, slots=True)
 class Candidate:
-    """A row a rack type fits in: its front edge at ``y`` (facing ``facing``), from ``x0`` to
-    ``x1``, holding ``count`` racks ``width`` × ``depth`` mm. A row facing east or west runs
-    north to south (``axis`` ``"y"``): its front is at x = ``y`` and it spans y ``x0`` to
-    ``x1``."""
+    """A row a rack type fits in: its front edge at ``y_mm`` (facing ``facing``), from
+    ``x0_mm`` to ``x1_mm``, holding ``count`` racks ``width_mm`` × ``depth_mm``. A row facing
+    east or west runs north to south (``axis`` ``"y"``): its front is at x = ``y_mm`` and it
+    spans y ``x0_mm`` to ``x1_mm``."""
 
     facing: str
-    y: float
-    x0: float
-    x1: float
+    y_mm: float
+    x0_mm: float
+    x1_mm: float
     count: int
-    width: float = 600.0
-    depth: float = 1070.0
+    width_mm: float = 600.0
+    depth_mm: float = 1070.0
     axis: str = "x"
 
     def boxes(self) -> list[Box]:
         """The rack footprints the row holds."""
         back = self.facing in ("south", "east")
-        y0 = self.y - self.depth if back else self.y
-        out = [(self.x0 + k * self.width, y0, self.x0 + (k + 1) * self.width, y0 + self.depth)
-               for k in range(self.count)]  # fmt: skip
+        y0 = self.y_mm - self.depth_mm if back else self.y_mm
+        out = [
+            (
+                self.x0_mm + k * self.width_mm,
+                y0,
+                self.x0_mm + (k + 1) * self.width_mm,
+                y0 + self.depth_mm,
+            )
+            for k in range(self.count)
+        ]
         return out if self.axis == "x" else [(b[1], b[0], b[3], b[2]) for b in out]
 
     @property
     def front(self) -> tuple[Point, Point]:
-        a, b = (self.x0, self.y), (self.x1, self.y)
+        a, b = (self.x0_mm, self.y_mm), (self.x1_mm, self.y_mm)
         return (a, b) if self.axis == "x" else ((a[1], a[0]), (b[1], b[0]))
 
 
@@ -898,13 +914,13 @@ def _runs(
     f = frame(rack.rack_type)
     x0b, y0b, x1b, y1b = fl.bounds
     if facing == "south":
-        band, foot = (y - f.depth - c.rear_mm, y + c.front_mm), (y - f.depth, y)
+        band, foot = (y - f.depth_mm - c.rear_mm, y + c.front_mm), (y - f.depth_mm, y)
     else:
-        band, foot = (y - c.front_mm, y + f.depth + c.rear_mm), (y, y + f.depth)
+        band, foot = (y - c.front_mm, y + f.depth_mm + c.rear_mm), (y, y + f.depth_mm)
     if band[0] < y0b - 1e-6 or band[1] > y1b + 1e-6:
         return []
     g = fl.tiles
-    taken = [p.box for p in layout.racks]
+    taken = [p.box_mm for p in layout.racks]
     cells = []
     x = x0b
     while x + step <= x1b + 1e-6:
@@ -924,10 +940,12 @@ def _runs(
             start = run
             if g:  # the first rack on a tile edge
                 start = g.snap(run, 0)
-                start = start if start >= run - 1e-6 else start + g.pitch
-            n = int((x - start + 1e-6) // f.width)
+                start = start if start >= run - 1e-6 else start + g.pitch_mm
+            n = int((x - start + 1e-6) // f.width_mm)
             if n:
-                out.append(Candidate(facing, y, start, start + n * f.width, n, f.width, f.depth))
+                out.append(
+                    Candidate(facing, y, start, start + n * f.width_mm, n, f.width_mm, f.depth_mm)
+                )
             run = None
     return out
 
@@ -943,8 +961,10 @@ def _transposed(layout: Layout, spaces: dict | None = None) -> Layout:
     """The layout mirrored across the line x = y, so rows facing east or west become rows
     facing south or north: the row searches only run along x."""
     fl = layout.floor
-    grids = tuple(replace(g, origin=(g.origin[1], g.origin[0]), pitch=g.py, pitch_y=g.pitch)
-                  for g in fl.grids)  # fmt: skip
+    grids = tuple(
+        replace(g, origin_mm=(g.origin_mm[1], g.origin_mm[0]), pitch_mm=g.py, pitch_y_mm=g.pitch_mm)
+        for g in fl.grids
+    )
     floor = replace(
         fl,
         outline=_swap(fl.outline),
@@ -954,7 +974,7 @@ def _transposed(layout: Layout, spaces: dict | None = None) -> Layout:
     memo = spaces if spaces is not None else {}
     for sp in layout.spaces:
         memo[id(sp)] = replace(sp, outline=_swap(sp.outline))
-    racks = [replace(p, x=p.y, y=p.x, facing=_SWAP[p.facing]) for p in layout.racks]
+    racks = [replace(p, x_mm=p.y_mm, y_mm=p.x_mm, facing=_SWAP[p.facing]) for p in layout.racks]
     return Layout(floor, list(memo.values()), racks)
 
 
@@ -969,17 +989,18 @@ def _check_facing(facing: str):
         raise LayoutError(f"Facing must be one of {', '.join(FACINGS)}.")
 
 
-@keywords("clearance", "facing", "step", "space")
+@renamed_args(step="step_mm")
+@keywords("clearance", "facing", "step_mm", "space")
 def capacity(
     layout: Layout,
     rack: Rack,
     *,
     clearance: Clearance | None = None,
     facing: str = "south",
-    step: float = 50.0,
+    step_mm: float = 50.0,
     space: Space | None = None,
 ) -> list[Candidate]:
-    """Every row a rack fits in with its front on a tile edge (or every ``step`` mm without a
+    """Every row a rack fits in with its front on a tile edge (or every ``step_mm`` without a
     tile grid), its footprint and front and rear clearance on the floor and clear of keepouts
     and racks already placed: the runs at each, and how many racks each holds, the first on a
     tile edge. With ``space``, only racks inside it. Rows facing east or west run north to
@@ -993,29 +1014,30 @@ def capacity(
             rack,
             clearance=clearance,
             facing=_SWAP[facing],
-            step=step,
+            step_mm=step_mm,
             space=_swapped(space, memo),
         )
         return [replace(c, facing=facing, axis="y") for c in found]
     fl = layout.floor
     g = fl.tiles
-    pitch = g.py if g else step
+    pitch = g.py if g else step_mm
     y0b, y1b = fl.bounds[1], fl.bounds[3]
     y = g.snap(y0b, 1) if g else y0b
     out = []
     while y <= y1b + 1e-6:
-        out += _runs(layout, rack, clearance or Clearance(), facing, y, step, space)
+        out += _runs(layout, rack, clearance or Clearance(), facing, y, step_mm, space)
         y += pitch
     return out
 
 
-@keywords("clearance", "step", "space", "axis")
+@renamed_args(step="step_mm")
+@keywords("clearance", "step_mm", "space", "axis")
 def pack(
     layout: Layout,
     rack: Rack,
     *,
     clearance: Clearance | None = None,
-    step: float = 50.0,
+    step_mm: float = 50.0,
     space: Space | None = None,
     axis: str = "x",
 ) -> list[Candidate]:
@@ -1028,7 +1050,7 @@ def pack(
     if axis == "y":
         memo: dict = {}
         t = _transposed(layout, memo)
-        found = pack(t, rack, clearance=clearance, step=step, space=_swapped(space, memo))
+        found = pack(t, rack, clearance=clearance, step_mm=step_mm, space=_swapped(space, memo))
         return [replace(c, facing=_SWAP[c.facing], axis="y") for c in found]
     if axis != "x":
         raise LayoutError("axis is x or y.")
@@ -1036,7 +1058,7 @@ def pack(
     c = clearance or Clearance()
     f = frame(rack.rack_type)
     g = fl.tiles
-    pitch = g.py if g else step
+    pitch = g.py if g else step_mm
 
     def up(v: float) -> float:
         if not g:
@@ -1045,11 +1067,11 @@ def pack(
         return s if s >= v - 1e-6 else s + g.py
 
     y0b, y1b = fl.bounds[1], fl.bounds[3]
-    y = up(y0b + c.rear_mm + f.depth)  # first row's front, facing south
+    y = up(y0b + c.rear_mm + f.depth_mm)  # first row's front, facing south
     facing = "south"
     out: list[Candidate] = []
     while y <= y1b + 1e-6:
-        runs = _runs(layout, rack, c, facing, y, step, space)
+        runs = _runs(layout, rack, c, facing, y, step_mm, space)
         if not runs:
             y += pitch
             continue
@@ -1057,7 +1079,7 @@ def pack(
         if facing == "south":  # across the cold aisle, a row facing north
             y, facing = up(y + c.front_mm), "north"
         else:  # across the hot aisle, a row facing south
-            y, facing = up(y + 2 * f.depth + c.rear_mm), "south"
+            y, facing = up(y + 2 * f.depth_mm + c.rear_mm), "south"
     return out
 
 
@@ -1199,8 +1221,8 @@ def _coordination(d: Drawing, layout: Layout, sections, elevations=()) -> None:
         racks = [p for p in layout.racks if p.group and p.group.slug == em.group]
         if not racks:
             raise LayoutError(f"No racks in group “{em.group}”.")
-        b = (min(p.box[0] for p in racks), min(p.box[1] for p in racks),
-             max(p.box[2] for p in racks), max(p.box[3] for p in racks))  # fmt: skip
+        b = (min(p.box_mm[0] for p in racks), min(p.box_mm[1] for p in racks),
+             max(p.box_mm[2] for p in racks), max(p.box_mm[3] for p in racks))  # fmt: skip
         fx, fy = FACINGS[racks[0].facing]
         if em.face == "rear":
             fx, fy = -fx, -fy
@@ -1313,7 +1335,7 @@ def floor_plan(
                 for a, b in _cut(fl.outline, y, False):
                     d.add(Line(a, y, b, y, style="tile"))
             for i, x in xs[:-1]:
-                d.add(Text(x + g.pitch / 2, y0 - 250, g.x_label(i), 140, style="tile-label"))
+                d.add(Text(x + g.pitch_mm / 2, y0 - 250, g.x_label(i), 140, style="tile-label"))
             for j, y in ys[:-1]:
                 d.add(Text(x0 - 250, y + g.py / 2, g.y_label(j), 140, style="tile-label"))
     for s in layout.spaces:
@@ -1330,12 +1352,12 @@ def floor_plan(
     g0 = fl.tiles
     if g0:
         for px, py in layout.perforated:
-            tx, ty = g0.snap(px - g0.pitch / 2, 0), g0.snap(py - g0.py / 2, 1)
-            d.add(Rect(tx + 15, ty + 15, g0.pitch - 30, g0.py - 30, style="perforated",
+            tx, ty = g0.snap(px - g0.pitch_mm / 2, 0), g0.snap(py - g0.py / 2, 1)
+            d.add(Rect(tx + 15, ty + 15, g0.pitch_mm - 30, g0.py - 30, style="perforated",
                        title=f"Perforated tile {g0.location(px, py)}"))  # fmt: skip
             for u in (0.25, 0.5, 0.75):
                 for v in (0.25, 0.5, 0.75):
-                    d.add(Circle(tx + u * g0.pitch, ty + v * g0.py, 28, style="perforation"))
+                    d.add(Circle(tx + u * g0.pitch_mm, ty + v * g0.py, 28, style="perforation"))
     for w in layout.pathways:
         if w.kind == "underfloor":
             style = "power" if w.service == "power" else w.kind
@@ -1371,18 +1393,18 @@ def floor_plan(
             d.add(Rect(b[0], b[1], b[2] - b[0], b[3] - b[1], style="candidate"))
         (ax, ay), (bx_, by_) = c.front
         d.add(Line(ax, ay, bx_, by_, style="candidate-front"))
-        mid = c.y - c.depth / 2 if c.facing in ("south", "east") else c.y + c.depth / 2
+        mid = c.y_mm - c.depth_mm / 2 if c.facing in ("south", "east") else c.y_mm + c.depth_mm / 2
         if c.axis == "x":
-            d.add(Text(c.x1 + 150, mid, f"{c.count} × {c.facing}", 150, anchor="start",
+            d.add(Text(c.x1_mm + 150, mid, f"{c.count} × {c.facing}", 150, anchor="start",
                        style="candidate-label"))  # fmt: skip
         else:
-            d.add(Text(mid, c.x1 + 220, f"{c.count} × {c.facing}", 150,
+            d.add(Text(mid, c.x1_mm + 220, f"{c.count} × {c.facing}", 150,
                        style="candidate-label"))  # fmt: skip
     flagged = {i for pr in layout.check() if not pr.warning for i in pr.refs} if problems else set()
     for i, p in enumerate(layout.racks):
         if show is not None and p not in show:
             continue
-        b = p.box
+        b = p.box_mm
         color = None
         tag = {"role": p.role, "group": p.group}.get(color_by)
         if tag:
@@ -1437,7 +1459,7 @@ def floor_plan(
         d.add(Polyline(r.points, style=key,
                        title=f"{layout.label(layout.racks[r.a])} to "
                              f"{layout.label(layout.racks[r.b])}: {r.length_m:g} m"))  # fmt: skip
-        b = layout.racks[r.a].box
+        b = layout.racks[r.a].box_mm
         text = f"{r.length_m:.1f} m"
         tw = text_width(text, 130) + 80
         cx, ty = (b[0] + b[2]) / 2, b[1] - 170  # a tag just north of the rack
@@ -1476,8 +1498,8 @@ def floor_plan(
             if p.group and p.facing in ("north", "south"):
                 rows_.setdefault(p.group.name, []).append(p)
         for ps in rows_.values():
-            bx = (min(p.box[0] for p in ps), min(p.box[1] for p in ps),
-                  max(p.box[2] for p in ps), max(p.box[3] for p in ps))  # fmt: skip
+            bx = (min(p.box_mm[0] for p in ps), min(p.box_mm[1] for p in ps),
+                  max(p.box_mm[2] for p in ps), max(p.box_mm[3] for p in ps))  # fmt: skip
             front = bx[3] if ps[0].facing == "south" else bx[1]
             yy = bx[1] + 250
             if bx[0] > x0:
@@ -1517,8 +1539,8 @@ def floor_plan(
         if p.group:
             groups.setdefault(p.group.name, []).append(p)
     for name, ps in groups.items():
-        bx = (min(p.box[0] for p in ps), min(p.box[1] for p in ps),
-              max(p.box[2] for p in ps), max(p.box[3] for p in ps))  # fmt: skip
+        bx = (min(p.box_mm[0] for p in ps), min(p.box_mm[1] for p in ps),
+              max(p.box_mm[2] for p in ps), max(p.box_mm[3] for p in ps))  # fmt: skip
         if bx[2] - bx[0] >= bx[3] - bx[1]:
             d.add(Text(bx[0] - 120, (bx[1] + bx[3]) / 2, name, 170, anchor="end",
                        style="row-label"))  # fmt: skip

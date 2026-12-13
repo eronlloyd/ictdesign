@@ -43,21 +43,21 @@ class TestGrid:
         assert g.point("AB03") == (600, 1200)
 
     def test_column_grid(self):
-        g = Grid("Columns", pitch=7200, pitch_y=6600, kind="columns")
+        g = Grid("Columns", pitch_mm=7200, pitch_y_mm=6600, kind="columns")
         assert g.location(8000, 7000) == "B-2"
         assert (g.x_label(0), g.y_label(2)) == ("1", "C")
         # past Z the lines go on as AA, AB …, never back to A
         assert [g.y_label(j) for j in (25, 26, 27)] == ["Z", "AA", "AB"]
 
     def test_snap_and_lines(self):
-        g = Grid(origin=(100, 0))
+        g = Grid(origin_mm=(100, 0))
         assert g.snap(1000) == 1300 and g.on_line(700) and not g.on_line(750)
         xs, ys = g.lines((0, 0, 1300, 600))
         assert [x for _, x in xs] == [100, 700, 1300] and [y for _, y in ys] == [0, 600]
 
     def test_bad_grids(self):
         with pytest.raises(ValueError):
-            Grid(pitch=0)
+            Grid(pitch_mm=0)
         with pytest.raises(ValueError):
             Grid(kind="hex")
         with pytest.raises(ValueError):
@@ -93,7 +93,7 @@ class TestPlacement:
     ])  # fmt: skip
     def test_footprint_and_front_right_corner(self, facing, size, front_right):
         p = PlacedRack(cab(), 0, 0, facing=facing)
-        assert p.size == size
+        assert p.size_mm == size
         assert p.front_right == pytest.approx(front_right)
 
     def test_clearance_zones_follow_the_facing(self):
@@ -107,7 +107,7 @@ class TestPlacement:
         row = lay.row(
             [cab() for _ in range(3)], (1200, 1330), facing="south", group=RackGroup("a", "Row A")
         )
-        assert [p.x for p in row] == [1200, 1800, 2400]
+        assert [p.x_mm for p in row] == [1200, 1800, 2400]
         assert [lay.location(p) for p in row] == ["AC04", "AD04", "AE04"]
         assert lay.label(row[0]) == "AC04"
 
@@ -267,7 +267,7 @@ class TestCapacity:
         lay = Layout(room())
         found = capacity(lay, cab(), clearance=COLD)
         assert found and all(c.count == 20 for c in found)
-        assert all(c.y % 600 == 0 for c in found)
+        assert all(c.y_mm % 600 == 0 for c in found)
 
     def test_keepouts_split_rows(self):
         fl = room(keepouts=[Keepout("Column", rect(5700, 0, 600, 9600), "column")])
@@ -277,7 +277,7 @@ class TestCapacity:
     def test_pack_alternates_facings(self):
         rows = pack(Layout(room()), cab(), clearance=COLD)
         assert [r.facing for r in rows][:3] == ["south", "north", "south"]
-        assert rows[1].y - rows[0].y == 1200  # the cold aisle
+        assert rows[1].y_mm - rows[0].y_mm == 1200  # the cold aisle
         footprints = [b for r in rows for b in r.boxes()]
         assert len(footprints) == sum(r.count for r in rows)
 
@@ -285,7 +285,7 @@ class TestCapacity:
         lay = Layout(room())
         eda = Space("eda", "EDA", rect(6000, 0, 6000, 9600))
         rows = pack(lay, cab(), clearance=COLD, space=eda)
-        assert rows and all(r.x0 >= 6000 for r in rows)
+        assert rows and all(r.x0_mm >= 6000 for r in rows)
 
     def test_rows_facing_east_and_west(self):
         lay = Layout(room())
@@ -303,7 +303,7 @@ class TestCapacity:
 
 def test_floor_plan_draws_everything():
     fl = room(keepouts=[Keepout("PDU", rect(10800, 8400, 1200, 1200), "electrical")],
-              grids=(Grid(), Grid("Columns", pitch=6000, kind="columns")))  # fmt: skip
+              grids=(Grid(), Grid("Columns", pitch_mm=6000, kind="columns")))  # fmt: skip
     lay = Layout(fl, [Space("eda", "EDA", rect(0, 0, 12000, 9600))], name="Plan")
     lay.row([cab() for _ in range(4)], (1200, 1330), facing="south", group=RackGroup("a", "Row A"),
             role=RackRole("server", "Server", "#6250d6"), clearance=COLD)  # fmt: skip
@@ -344,9 +344,9 @@ def test_capacity_keeps_clearances_off_placed_racks():
     lay = Layout(room())
     lay.place(cab(), 0, 3600)
     for c in capacity(lay, cab(), clearance=COLD):
-        front = (c.x0, c.y, c.x1, c.y + COLD.front_mm)
-        assert not any(front[0] < p.box[2] and p.box[0] < front[2] and front[1] < p.box[3]
-                       and p.box[1] < front[3] for p in lay.racks)  # fmt: skip
+        front = (c.x0_mm, c.y_mm, c.x1_mm, c.y_mm + COLD.front_mm)
+        assert not any(front[0] < p.box_mm[2] and p.box_mm[0] < front[2] and front[1] < p.box_mm[3]
+                       and p.box_mm[1] < front[3] for p in lay.racks)  # fmt: skip
 
 
 def test_a_busway_is_not_a_cable_pathway():

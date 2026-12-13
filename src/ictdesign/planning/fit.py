@@ -220,7 +220,7 @@ def fit_layout(plan: CapacityPlan, clearance_slug: str = "generic-cold-aisle",
             layout.pathways.append(
                 Pathway(
                     f"{group.name} tray",
-                    ((out[0].box[0], ys), (out[-1].box[2], ys)),
+                    ((out[0].box_mm[0], ys), (out[-1].box_mm[2], ys)),
                     elevation_mm=RACK_HEIGHT_MM + TRAY_ABOVE_RACK_MM,
                 )
             )

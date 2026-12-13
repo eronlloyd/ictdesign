@@ -51,7 +51,7 @@ rack's location reads as TIA-606 gives it:
 ...     rect(0, 0, 19200, 13200),
 ...     keepouts=[Keepout("Column B-2", rect(6900, 6300, 600, 600), "column")],
 ...     structure=Structure(12.0, raised_floor_mm=600, tile_mm=600),
-...     grids=(Grid(), Grid("Columns", pitch=7200, pitch_y=6600, kind="columns")),
+...     grids=(Grid(), Grid("Columns", pitch_mm=7200, pitch_y_mm=6600, kind="columns")),
 ... )
 >>> floor.area_m2
 253.44

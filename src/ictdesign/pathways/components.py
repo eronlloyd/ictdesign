@@ -488,7 +488,7 @@ def components(layout: Layout) -> list[Component]:
             continue
         served.add(d.rack)
         p = layout.racks[d.rack]
-        x0, y0, x1, y1 = p.box
+        x0, y0, x1, y1 = p.box_mm
         cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
         run = next(((a, b) for a, b in pairwise(w.points)
                     if along(a, b, d.point) is not None), (w.points[0], w.points[1]))  # fmt: skip
