@@ -111,7 +111,8 @@ feeds in [`power.circuits`](reference/power/circuits.md), −48 V plants and the
 [`power.ampacity`](reference/power/ampacity.md), battery runtime in
 [`power.batteries`](reference/power/batteries.md), and rack-scale UPS in
 [`power.ups`](reference/power/ups.md), with DC plant single lines and UPS one-lines drawn from
-them by [`schematic.models`](reference/schematic/models.md). Next: row and room UPS,
+them by [`schematic.models`](reference/schematic/models.md), and a UPS's and a plant's
+failure paths checked by [`planning.graphs`](reference/planning/graphs.md). Next: row and room UPS,
 single-pair power over SPE, fault managed power (NEC Class 4, VoltServer first), and power
 connections on a TRACE power plane.
 
