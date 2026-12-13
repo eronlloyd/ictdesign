@@ -1,39 +1,276 @@
 # ictdesign
 
-Calculations and reference data for ICT design: pathways, cabling, optical links and networks.
-It is the engine behind the ICT Design Tools website, and it is meant to be used directly in scripts, notebooks and computational design
-tools.
+**Design ICT infrastructure as code.** `ictdesign` is a Python library of calculations,
+reference data and drawings for the physical layer: pathways, cabling, optical links, racks,
+data halls, power and networks. Describe the design once, as a model, and get the loss
+budget, the checks, the drawings, the cable schedule and the NetBox objects from it, so they
+can never disagree.
 
-Now published on PyPI. Documentation, with a tutorial and the full API reference, is at
-[www.ictdesign.dev](https://www.ictdesign.dev).
+[![PyPI](https://img.shields.io/pypi/v/ictdesign)](https://pypi.org/project/ictdesign/)
+[![Python](https://img.shields.io/pypi/pyversions/ictdesign)](https://pypi.org/project/ictdesign/)
+[![License](https://img.shields.io/pypi/l/ictdesign)](https://github.com/eronlloyd/ictdesign/blob/main/LICENSE)
+[![Docs](https://img.shields.io/badge/docs-ictdesign.dev-2f6fb0)](https://www.ictdesign.dev)
+
+[![A data hall floor plan drawn by ictdesign: the entrance room and main distribution area, rows of cabinets, aisles, pathways, clearances, a column grid, dimensions and a legend](https://raw.githubusercontent.com/eronlloyd/ictdesign/main/docs/images/readme/data-hall.svg)](https://www.ictdesign.dev/howto/floor-plan/)
+
+- **One model, every output.** Plans, elevations, splice sheets, single lines, schedules,
+  loss budgets and NetBox objects all come from the same description.
+- **Deterministic and cited.** The same input gives the same drawing, byte for byte, and
+  every limit comes from a data row that names its standard or data sheet.
+- **Checked, not eyeballed.** Checks say what is wrong and where, and the design becomes the
+  test plan: an OTDR trace is accepted against the channel it was built from.
+- **Metric-native, no runtime dependencies.** Every name carries its unit (`length_m`,
+  `loss_db`); imperial values are a translation layer.
+
+Documentation, with a tutorial, how-to guides and the full API reference, is at
+[www.ictdesign.dev](https://www.ictdesign.dev). Read why it matters in
+[ICT design as code](https://www.ictdesign.dev/blog/2026/12/13/infrastructure-as-code/).
 
 ## Install
 
-`pip install ictdesign`
-
-Until 0.5 the library was called `ictdesigntools`; see
-[upgrading](https://www.ictdesign.dev/intro/install/#upgrading-from-ictdesigntools).
-
-Python 3.14 or later. No runtime dependencies. Drawings can also be written as PDF, DXF or PNG with
-the optional extras: `pip install ictdesign[pdf,dxf,png]` (reportlab, ezdxf and Pillow). The `plot`
-extra (matplotlib) plots OTDR traces in a notebook.
-
-## Use
-
-```python
-from ictdesign.cabling.cables import CableLine
-from ictdesign.pathways import conduit
-
-cables = [CableLine.of("cat6a", 12), CableLine.custom(7.1, 3)]  # outside diameter in mm
-result = conduit.calculate("emt", 53, cables)  # metric designator 53 is trade size 2
-print(f"{result.fill_pct:.1f}% of {result.limit_pct:.0f}% allowed")
+```sh
+pip install ictdesign
 ```
 
-The library is metric-native: values are in mm, mm², m, kg/m and N, and every name carries
-its unit (`od_mm`, `weight_kg_per_m`). Conduit sizes are metric designators. Imperial values
-are a translation layer: `ictdesign.units` has the exact conversion factors, and tables
-published in imperial units are converted when they load, with the published figures kept in
-the source.
+Python 3.14 or later. Drawings are written as SVG with the standard library alone; the
+`pdf`, `dxf` and `png` extras add PDF, DXF and PNG (`pip install "ictdesign[pdf,dxf,png]"`),
+and `plot` plots OTDR traces in a notebook. Until 0.5 the library was called `ictdesigntools`;
+see [upgrading](https://www.ictdesign.dev/intro/install/#upgrading-from-ictdesigntools).
+
+## A tour in eight examples
+
+Every example below runs as a test on each change to the library, and every image is the
+output of the code above it.
+
+### Size a conduit
+
+Twelve Cat 6A and two outside plant fiber cables, in two sizes of EMT, against the NEC
+Chapter 9 fill limit:
+
+```pycon
+>>> from ictdesign.cabling.cables import CableLine
+>>> from ictdesign.pathways import conduit
+>>> cables = [CableLine.of("cat6a", 12), CableLine.of("fiber-osp", 2)]
+>>> for size in (41, 53):  # metric designators: trade sizes 1-1/2 and 2
+...     r = conduit.calculate("emt", size, cables)
+...     print(f"{r.trade_size} {r.conduit_label}: {r.fill_pct:.1f}% of {r.limit_pct:.0f}%")
+1-1/2 EMT: 54.8% of 40%
+2 EMT: 33.3% of 40%
+```
+
+### Build a fiber channel, budget it and draw it
+
+A channel from catalog part numbers: two 3 m LC duplex cords and a 1.2 km single-mode
+backbone, joined by two adapters. The loss comes from cited limits, and the drawing comes from
+the same object:
+
+```pycon
+>>> from ictdesign.cabling.catalog import channel
+>>> from ictdesign.cabling.channels import channel_drawing
+>>> link = channel(
+...     [
+...         "2LCU-2LCU-OS2-3M-B",
+...         "lc-adapter",
+...         "2LCU-2LCU-OS2-1.2KM-B",
+...         "lc-adapter",
+...         "2LCU-2LCU-OS2-3M-B",
+...     ],
+...     "Building 1 to building 2",
+... )
+>>> for row in link.loss(1310):
+...     print(f"{row.what}: {row.db:.2f} dB")
+Fiber, 1206 m: 1.21 dB
+Mated pairs, 2 × 0.75 dB: 1.50 dB
+>>> d = channel_drawing(link)
+```
+
+<!-- output: d as docs/images/readme/channel.svg -->
+![The channel drawn from its model: a 3 m LC duplex cord, an LC adapter, 1.2 km of yellow OS2 cable shown coiled, a second adapter and a 3 m cord, with a dimension for each part and the channel's overall length](https://raw.githubusercontent.com/eronlloyd/ictdesign/main/docs/images/readme/channel.svg)
+
+Then the power budget for a pair of 10GBASE-LR transceivers over it:
+
+```pycon
+>>> from ictdesign.optical.budget import PowerInput, calculate_power
+>>> loss = round(link.total_loss(1310), 2)
+>>> budget = calculate_power(PowerInput.from_preset("10gbase-lr", attenuation_max_db=loss))
+>>> budget.passes, round(budget.sensitivity_margin_db, 2)
+(True, 3.49)
+```
+
+### Accept the link with an OTDR trace
+
+The design says what an OTDR should see, so it becomes the acceptance test. A trace is read
+from an SR-4731 `.sor` file, or synthesized, as here, with a 0.4 dB splice the design doesn't
+have, 600 m in:
+
+```pycon
+>>> from ictdesign.optical import otdr
+>>> from ictdesign.optical.otdr.draw import Limits, trace_drawing
+>>> from ictdesign.optical.testing import otdr_events
+>>> shot = otdr.synthetic(link, 1310, 10, seed=4, extra=[otdr.SyntheticEvent(600.0, 0.4)])
+>>> print(otdr.compare(shot, link).lines()[-1])
+  error: a non-reflective event at 600.0 m the design does not have (0.40 dB): a splice, or a bend if it loses more at 1550 nm
+>>> trace = trace_drawing(
+...     shot,
+...     expected=otdr_events(link, 1310),
+...     limits=Limits(event_loss_db=0.3, reflective_loss_db=0.75),
+... )
+```
+
+<!-- output: trace as docs/images/readme/otdr.svg -->
+![An OTDR trace at 1310 nm: the backscatter falls slowly along 1.2 km, with reflective events at 3 m and 1203 m marked as designed, a red dashed marker at 600 m for the unplanned 0.40 dB event, and an event table below in which it fails against its 0.30 dB limit](https://raw.githubusercontent.com/eronlloyd/ictdesign/main/docs/images/readme/otdr.svg)
+
+### Draw a cable assembly from one line of text
+
+Assemblies are written the way people say them, and get a part number, a NetBox cable
+profile, a TIA-568 lane map and a drawing:
+
+```pycon
+>>> from ictdesign.cabling.assemblies import assembly_drawing
+>>> from ictdesign.cabling.build import parse
+>>> fanout = parse("MPO-8/APC/pinned → 8 × LC/UPC, OS2, 5 m, type A, legs 0.5 m")
+>>> fanout.part_number, fanout.profile.slug
+('MPO8AM-8LCU-OS2-5M-A-L0.5', 'breakout-1c8p-8c1p')
+>>> d = assembly_drawing(fanout)
+```
+
+<!-- output: d as docs/images/readme/breakout.svg -->
+![An MPO-8 to eight LC breakout drawn from one line of text: a green MPO plug, 5 m of yellow single-mode cable to a furcation, eight blue LC plugs, both end faces enlarged and the lane map below](https://raw.githubusercontent.com/eronlloyd/ictdesign/main/docs/images/readme/breakout.svg)
+
+A typo gets an error that says how to fix it, which an agent can act on in one step:
+
+```pycon
+>>> from ictdesign.cabling.build import BuildError
+>>> try:
+...     parse("2 x LC/UPC -> 2 x LC/UPC, OM6, 3 m")
+... except BuildError as e:
+...     print(e)
+“OM6” is not a cable type. Did you mean OM5?
+  2 x LC/UPC -> 2 x LC/UPC, OM6, 3 m
+                            ^^^
+```
+
+Hybrid cables carry fiber and DC power pairs under one jacket, with their voltage drop:
+
+```pycon
+>>> from ictdesign.cabling import hybrids
+>>> radio = hybrids.parse("2 × LC/APC → 2 × LC/APC, OS2 + 2 × 12 AWG Cu stranded, 60 m")
+>>> radio.voltage_drop_v(10)
+6.38
+>>> d = hybrids.hybrid_drawing(radio)
+```
+
+<!-- output: d as docs/images/readme/hybrid.svg -->
+![A fiber and power hybrid cable as one jacket: duplex LC/APC legs and one pair of bare 12 AWG conductors, red and black, at each end](https://raw.githubusercontent.com/eronlloyd/ictdesign/main/docs/images/readme/hybrid.svg)
+
+### Lay out a rack
+
+A rack as text, one line a device, checked for space, weight and power, and drawn front and
+rear:
+
+```pycon
+>>> from ictdesign.spaces.rackbuild import parse
+>>> from ictdesign.spaces.racks import check, elevation
+>>> rack = parse(
+...     """
+... rack A01, generic-cabinet-42u-600x1070, power 5 kW
+... U42 PP-A01-1, patch-panel-24-1u
+... U41 cable-manager-1u
+... U40 SW-A01-1, switch-48-1u
+... U20 Web-1, server-2u
+... U18 Web-2, server-2u
+... U10 rear UPS-A01, ups-2u
+... 0U PDU-A01-L, pdu-1u
+... """
+... )
+>>> check(rack).passes
+True
+>>> d = elevation(rack)
+```
+
+<!-- output: d as docs/images/readme/rack.svg -->
+<img src="https://raw.githubusercontent.com/eronlloyd/ictdesign/main/docs/images/readme/rack.svg" width="300" alt="The front and rear elevations of cabinet A01: a patch panel, a cable manager and a switch at the top, two 2U servers in the middle and a UPS mounted from the rear, with the rack units numbered">
+
+### Check a branch circuit
+
+Power feeds are shaped as NetBox keeps them, and checked against the NEC (2020, 2023 or
+2026), down to why a circuit fails:
+
+```pycon
+>>> from ictdesign.power.circuits import Circuit, Feed, Load
+>>> from ictdesign.power.conductors import conductor
+>>> feed = Feed("PP-1A-12", voltage_v=208, amperage_a=30, power_panel="PP-1A")
+>>> big = Circuit(feed, conductor("12 AWG Cu"), 45, loads=[Load("A02", 5200)]).check()
+>>> print(big.failures[1])
+PP-1A-12 drops 5.64 % over 45 m of 12 AWG Cu; NEC 210.19 advises at most 3 %.
+```
+
+### Export to NetBox, at scale
+
+A whole NVIDIA DGX H100 cluster at one, two and four scalable units, as the NetBox devices,
+interfaces and cables a contractor would pull:
+
+```pycon
+>>> from ictdesign.network import netbox
+>>> for sus in (1, 2, 4):
+...     n = netbox.counts(netbox.to_netbox(netbox.superpod_build("dgx-h100", sus)))
+...     print(sus, sum(n["devices"].values()), n["interfaces"], sum(n["cables"].values()))
+1 56 1976 572
+2 109 3649 1146
+4 215 6995 2294
+```
+
+### Print a reference sheet
+
+Six one-page sheets (RJ45 pinouts, connectors, PoE, MPO polarity, fiber cables and the fiber
+color code), each with its data as JSON and CSV, licensed CC BY 4.0:
+
+```pycon
+>>> from ictdesign.refsheets import sheet
+>>> d = sheet("fiber-color-code").page("wide")
+```
+
+<!-- output: d as docs/images/readme/fiber-color-code.svg -->
+![The fiber color code sheet: the twelve TIA-598 fiber and tube colors in order, positions 13 to 48 repeating them with a stripe, a worked example finding fiber 37 of a 144-fiber cable, and the premises jacket colors](https://raw.githubusercontent.com/eronlloyd/ictdesign/main/docs/images/readme/fiber-color-code.svg)
+
+## More from the library
+
+Each of these was drawn by `ictdesign` from a model, by code on the page it links to.
+
+| | | |
+| :---: | :---: | :---: |
+| [![Cassette CAS-1: twelve front adapters, each joined by a pigtail to a splice on the cable behind it](https://raw.githubusercontent.com/eronlloyd/ictdesign/main/docs/images/readme/trace-cassette.svg)](https://www.ictdesign.dev/howto/detail-sheets/) | [![Sheet T-102 of a Division 27 drawing set for an AI cluster](https://raw.githubusercontent.com/eronlloyd/ictdesign/main/docs/images/readme/h100-su-t-102.svg)](https://www.ictdesign.dev/blog/2026/12/10/h100-su-drawing-set/) | [![A splice diagram with each fiber by number and color, and a splitter](https://raw.githubusercontent.com/eronlloyd/ictdesign/main/docs/images/readme/splice-sheet.svg)](https://www.ictdesign.dev/blog/2026/12/07/splice-diagrams/) |
+| **Cassette detail sheets** | **Drawing sets** | **Splice diagrams** |
+| [![A power single line from the utility to the rack PDUs](https://raw.githubusercontent.com/eronlloyd/ictdesign/main/docs/images/readme/power-single-line.svg)](https://www.ictdesign.dev/blog/2026/12/08/schematics/) | [![ROADM passbands narrowing through six WSS passes](https://raw.githubusercontent.com/eronlloyd/ictdesign/main/docs/images/readme/roadm-passband-75.svg)](https://www.ictdesign.dev/howto/roadm-path/) | [![A leaf and spine fabric with one route highlighted](https://raw.githubusercontent.com/eronlloyd/ictdesign/main/docs/images/readme/topology-route.svg)](https://www.ictdesign.dev/reference/draw/graph/) |
+| **Single line diagrams** | **ROADM channel charts** | **Network topologies** |
+
+## Drawings, in any format
+
+`draw` describes a drawing once, in millimeters, and writes it as SVG, PDF or DXF. A
+component is drawn once and placed many times (SVG `<use>`, DXF blocks), and `Meta` gives a
+part an id, a kind, data and a link, which the SVG carries as `data-` attributes and
+`<a href>` for interactive pages, and the PDF as link annotations:
+
+```python
+from ictdesign.draw import Circle, Component, Drawing, Meta, Rect, Use, to_svg, translate
+
+jack = Component("jack", (Rect(0, 0, 10, 8, stroke="#000", rx=1.5), Circle(5, 4, 2, fill="#333")))
+ports = [
+    Use(jack, translate(4 + 12.5 * i, 5), meta=Meta.of(id=f"P{i + 1}", kind="port"))
+    for i in range(6)
+]
+panel = Drawing(title="6-port panel").add(Rect(0, 0, 80, 18, stroke="#000"), *ports).fit(2)
+panel.add(Rect(0, 0, 80, 18, meta=Meta.of(href="https://www.ictdesign.dev")))
+svg = to_svg(panel)  # <use href="#c-jack" … data-id="P1" data-kind="port"/>, and an <a href>
+```
+
+<!-- output: panel as docs/images/readme/panel.svg -->
+<img src="https://raw.githubusercontent.com/eronlloyd/ictdesign/main/docs/images/readme/panel.svg" width="360" alt="A six-port patch panel: one jack component placed six times in a rectangle">
+
+## What it covers
+
+<details>
+<summary>Every module, what it does and the sources it cites</summary>
 
 | Module | What it does | Sources |
 | --- | --- | --- |
@@ -42,86 +279,55 @@ the source.
 | `pathways.tray` | Cable tray fill and load | NEC 392.22(A), TIA-569 / BICSI practice |
 | `pathways.ductbank` | Concrete-encased duct bank layout | ASTM F512, NEMA TC 2, TC 6/8 |
 | `pathways.microtrench` | Microduct and FuturePath layout in a microtrench | Dura-Line data sheets |
-| `cabling.polarity` | Array polarity methods A, B, C, U1 and U2; adapter keying, pin gender and APC mating checks | ANSI/TIA-568.3-E |
-| `spaces.racks` | Racks and cabinets: placement, space, weight, power and airflow checks, front and rear elevations with ports; NetBox DCIM field names | EIA/ECA-310 |
-| `spaces.rack_views` | A rack or cabinet in plan, side, front and rear views on one third-angle sheet, with door swings and clearance zones | |
-| `spaces.clearances` | Clearances around racks and electrical working space, as zones to draw and check | ANSI/TIA-569-E, NFPA 70 (NEC) 110.26 |
-| `spaces.floor` | Floor plans: floors with keepouts, load ratings and tile and column grids, functional spaces and their cabling hierarchy, rows of racks with NetBox groups and roles, perforated tiles, layout checks, capacity studies and plan drawings | ANSI/TIA-942, ANSI/TIA-606 |
-| `spaces.hall` | The data hall in height: coordination zones linked to their spaces, aisle containment, pathway tiers, overhead obstructions, height checks, row elevations and sections | NFPA 13 |
-| `spaces.routes` | Cable routes through a layout's pathways: drop-outs, shortest routes and their lengths | |
-| `spaces.netbox` | A layout as NetBox locations, rack groups, roles, types, racks and devices, and back | |
-| `identifiers` | Names for spaces, racks, panels, ports, cables and cords, parsed and formatted | ANSI/TIA-606-B |
 | `cabling.cables` | Cable types, cable lines, weights and tension limits | Manufacturer typicals |
-| `cabling.assemblies` | Patch cords, trunks and breakouts with NetBox cable profiles, TIA-568 polarity lane maps, spec sheets, BOMs and drawings | NetBox cable profiles, TIA-568.3-D |
-| `cabling.connections` | Cables between ports with NetBox terminations, cabling checks, lane-by-lane traces through port mappings, duplex polarity | NetBox cable model, TIA-568.3-D |
-| `cabling.channels` | Whole channels through assemblies, adapters, cassettes, splitters and splices: checks, loss budgets, and drawings with scaled and coiled lengths | ANSI/TIA-568.3 |
-| `cabling.catalog` | Part numbers that encode an assembly, SKU lists in TOML or CSV, spec sheets, channel kits, and whole catalogs as SVG, HTML and PDF | IEC 61753-1, TIA-568.3, TIA-598 |
-| `cabling.crossconnect` | Cross-connect drawings: rack rows with cables routed orthogonally between ports | |
-| `cabling.connectors` | Connector footprints, port layouts and patch panel faces as drawing components; NetBox port types | Manufacturer cutouts |
-| `cabling.splices` | Fiber color code, splice plans with splitters, schedules, splice diagram sheets and bedsheets | TIA-598, Splice.me splice diagram proposal |
+| `cabling.assemblies` | Patch cords, trunks and breakouts with NetBox cable profiles, polarity lane maps, spec sheets, BOMs and drawings | NetBox cable profiles, TIA-568.3-D |
+| `cabling.build` | Cable assemblies from one line of text, with errors that say how to fix them | |
+| `cabling.hybrids` | Hybrid cables: fiber and DC power pairs under one jacket, with voltage drop | |
+| `cabling.connections` | Cables between ports with NetBox terminations, cabling checks, lane-by-lane traces | NetBox cable model, TIA-568.3-D |
+| `cabling.channels` | Whole channels through assemblies, adapters, cassettes, splitters and splices: checks, loss budgets and drawings | ANSI/TIA-568.3 |
+| `cabling.catalog` | Part numbers that encode an assembly, SKU lists, spec sheets, channel kits and catalogs as SVG, HTML and PDF | IEC 61753-1, TIA-568.3, TIA-598 |
+| `cabling.polarity` | Array polarity methods A, B, C, U1 and U2; keying, pin gender and APC mating checks | ANSI/TIA-568.3-E |
+| `cabling.crossconnect` | Cross-connect drawings: rack rows with cables routed between ports | |
+| `cabling.connectors` | Connector footprints, port layouts and patch panel faces; NetBox port types | Manufacturer cutouts |
+| `cabling.splices` | Fiber color code, splice plans with splitters, schedules, splice diagrams and bedsheets | TIA-598 |
 | `optical.budget` | Optical loss and power budgets | ITU-T G.957, G.959.1, G.984.2, G.Sup39 |
-| `optical.media` | Fiber categories and their limits: attenuation by wavelength, dispersion, PMD, macrobending | ITU-T G.651.1 to G.657, ISO/IEC 11801 OM1 to OM5 |
+| `optical.media` | Fiber categories and their limits: attenuation, dispersion, PMD, macrobending | ITU-T G.651.1 to G.657, ISO/IEC 11801 |
 | `optical.components` | Connector attenuation and return loss grades, splitter limits | IEC 61753-1, ITU-T G.671 |
-| `optical.dispersion` | Chromatic dispersion and PMD along a link, against a receiver's tolerances | ITU-T G.65x |
+| `optical.dispersion` | Chromatic dispersion and PMD along a link | ITU-T G.65x |
 | `optical.interfaces` | Transceiver interfaces and whether one works over a planned link | ITU-T G.959.1, OIF 400ZR |
 | `optical.osnr` | OSNR along a chain of amplified spans | ITU-T G.Sup39 |
-| `optical.grid` | DWDM fixed and flexible grids, CWDM grid, spectral bands, channel plan checks | ITU-T G.694.1, G.694.2, G.Sup39 |
-| `optical.filters` | WDM filters (mux/demux, OADM, WSS): cascaded loss and passband narrowing, crosstalk | ITU-T G.671 |
+| `optical.grid` | DWDM fixed and flexible grids, CWDM grid, channel plan checks | ITU-T G.694.1, G.694.2 |
+| `optical.filters` | WDM filters: cascaded loss, passband narrowing, crosstalk | ITU-T G.671 |
 | `optical.testing` | Acceptance testing from the design: Tier 1 limits, OTDR events, end-face inspection | IEC 61300-3-35, TIA-568.3 |
-| `optical.otdr` | OTDR trace files: read and write `.sor`, synthesize test traces, find events, compare against the design | Telcordia SR-4731 (v1, v2) |
-| `units` | Exact metric and imperial conversions | |
+| `optical.otdr` | OTDR trace files: read and write `.sor`, synthesize, find events, draw, compare against the design | Telcordia SR-4731 |
+| `spaces.racks` | Racks and cabinets: placement, space, weight, power and airflow checks, elevations with ports | EIA/ECA-310 |
+| `spaces.rack_views` | A rack in plan, side, front and rear views on one sheet, with door swings and clearances | |
+| `spaces.clearances` | Clearances around racks and electrical working space | ANSI/TIA-569-E, NFPA 70 110.26 |
+| `spaces.floor` | Floor plans: spaces, rows, tiles, layout checks, capacity studies and plan drawings | ANSI/TIA-942, ANSI/TIA-606 |
+| `spaces.hall` | The data hall in height: zones, containment, pathway tiers, sections | NFPA 13 |
+| `spaces.routes` | Cable routes through a layout's pathways, and their lengths | |
+| `spaces.netbox` | A layout as NetBox locations, rack groups, racks and devices, and back | |
+| `power` | Conductors and ampacity, branch circuits, −48 V plants, UPS and battery runtime, PoE | NEC 310.16, 210.19, 240.4 (needs validation) |
+| `refsheets` | One-page reference sheets with their data as JSON and CSV | |
+| `identifiers` | Names for spaces, racks, panels, ports, cables and cords | ANSI/TIA-606-B |
 | `network.subnet` | IPv4 and IPv6 subnets | Python `ipaddress` |
-| `network.pon` | GPON split plans and the loss to every ONT | ITU-T G.984.2 classes, G.Sup39 |
+| `network.pon` | GPON split plans and the loss to every ONT | ITU-T G.984.2, G.Sup39 |
 | `network.clos` | Leaf-spine fabrics: oversubscription and ECMP paths | |
-| `network.roadm` | ROADM networks: routes, filter chains, OSNR, latency, span diagrams with power-level charts | ITU-T G.672 |
+| `network.roadm` | ROADM networks: routes, filter chains, OSNR, latency, span diagrams | ITU-T G.672 |
+| `network.netbox` | AI clusters and fabrics as NetBox devices, interfaces and cables | |
+| `parts.plugs` | Detailed connector plugs with fiber positions, pins and colors | IEC 61754, FCC 68.500, SCTE 02 |
+| `schematic` | Power and telecom single line diagrams, element by element | |
+| `draw` | Drawings described once and written as SVG, PDF or DXF, with layers, links and diffs | EIA/ECA-310 rack units |
+| `draw.graph` | Network topologies from networkx or node-link JSON | |
 | `geometry.packing` | Circle packing for cable cross-sections | |
-| `parts.plugs` | Detailed connector plugs (side and mating face) with fiber positions, pins and TIA-568 colors | IEC 61754 ferrules, MT ferrule pitch, FCC 68.500 (RJ45), SCTE 02 (F) |
-| `draw` | Drawings described once and written as SVG, PDF (extra) or DXF (extra) | EIA/ECA-310 rack units |
-| `draw.graph` | Network topologies from networkx or node-link JSON: layered and tree layouts, attribute styles, routes | |
-| `draw.route` | Orthogonal connector routing around boxes, with nudging so parallel runs do not overlap | |
+| `units` | Exact metric and imperial conversions | |
 
-### Drawings
+</details>
 
-`draw` describes a drawing once, in millimeters with y down as in SVG, and writes it out as SVG
-(standard library only), PDF or DXF. Groups move, turn or scale shapes together; a component is
-drawn once and placed many times (SVG `<use>`, DXF blocks); named styles and themes keep
-colors and line weights in one place; `Meta` marks parts with an id, a kind and data, which the
-SVG carries as `data-` attributes for interactive pages.
+## Command line
 
-![A single-mode channel between two switches, drawn by the draw module: LC duplex patch cords,
-two patch panels and a 1.2 km permanent link shown as a coil, in TIA-598 jacket colors, with
-the loss budget beneath](https://www.ictdesign.dev/intro/images/channel.svg)
-
-*The channel from the [tutorial](https://www.ictdesign.dev/intro/tutorial01/), drawn by
-`cabling.channels` with the `draw` module.*
-
-```python
-from ictdesign.draw import Component, Drawing, Meta, Rect, Circle, Use, to_svg, translate
-from ictdesign.draw.dxf import to_dxf  # needs ictdesign[dxf]
-
-jack = Component("jack", (Rect(0, 0, 10, 8, stroke="#000", rx=1.5), Circle(5, 4, 2, fill="#333")))
-panel = (
-    Drawing(title="6-port panel")
-    .add(
-        Rect(0, 0, 80, 18, stroke="#000"),
-        *[
-            Use(jack, translate(4 + 12.5 * i, 5), meta=Meta.of(id=f"P{i + 1}", kind="port"))
-            for i in range(6)
-        ],
-    )
-    .fit(2)
-)
-svg = to_svg(panel)  # <use href="#c-jack" … data-id="P1" data-kind="port"/>
-dxf = to_dxf(panel)  # a "jack" block inserted six times
-```
-
-The notebooks in `notebooks/` derive the formulas with SymPy and are the start of the reference
-material for each tool.
-
-### Command line
-
-`ictutils` runs the library from a shell, a pipeline or CI, with `--json` output and exit codes
-that fail a job when a check fails:
+`ictutils` runs the library from a shell, a pipeline or CI, with `--json` output and exit
+codes that fail a job when a check fails:
 
 ```console
 $ ictutils channel link.toml --preset 10gbase-lr
@@ -131,6 +337,13 @@ $ ictutils grid dwdm --spacing 50
 ```
 
 See the [command-line reference](https://www.ictdesign.dev/reference/commands/).
+
+## What's next
+
+0.5.2 brings one `Problem` type across the library's checks and an MCP server, so an agent can
+design with the library and correct itself from the problems it returns. 0.6 starts IFC, so a
+telecom room model can move in and out of BIM tools. See the
+[roadmap](https://www.ictdesign.dev/roadmap/).
 
 ## Develop
 
@@ -143,5 +356,6 @@ uv build && uv run twine check dist/*   # builds only; nothing is uploaded
 
 ## License
 
-Apache License 2.0; see [LICENSE](LICENSE) and [NOTICE](NOTICE). Versions 0.3.1 and earlier were
-released under the MIT License.
+The code is under the Apache License 2.0; see [LICENSE](https://github.com/eronlloyd/ictdesign/blob/main/LICENSE) and [NOTICE](https://github.com/eronlloyd/ictdesign/blob/main/NOTICE).
+Versions 0.3.1 and earlier were released under the MIT License. Reference sheets and their
+data are under CC BY 4.0, credited to ictdesign.dev; see [LICENSE-sheets.md](https://github.com/eronlloyd/ictdesign/blob/main/LICENSE-sheets.md).

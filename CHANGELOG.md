@@ -7,6 +7,15 @@ between, including new data and functions that keep the API compatible.
 
 ## Unreleased
 
+### Changed
+- The README is rewritten as a tour of the library: eight short examples (conduit fill, a
+  fiber channel with its loss and power budgets, OTDR acceptance, cable assemblies and hybrids
+  from one line, a rack from text, a branch circuit, a NetBox export and a reference sheet),
+  each followed by the drawing it makes, a gallery of drawings from the docs, and the module
+  table folded away. Its images are in `docs/images/readme`, on white so they read in dark
+  mode, and linked by absolute URL so they show on PyPI. `tests/test_docs.py` runs the
+  README's examples, and `scripts/docs_outputs.py` draws and checks its images.
+
 ## 0.5.1 (2026-12-13)
 
 OTDR trace files, a `power` package, reference sheets, hybrid cables, and channels, racks,
