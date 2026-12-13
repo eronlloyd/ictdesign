@@ -51,5 +51,6 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`racks.toml`](racks.md) | role, rack_type, device_type | 43 |  |
 | [`rf_bands.toml`](rf_bands.md) | band | 22 | provisional |
 | [`sor.toml`](sor.md) | source, sample, check, format_version, block, field, group, event_kind, formula, quirk | 137 |  |
+| [`specifications.toml`](specifications.md) | specification | 35 |  |
 | [`superpods.toml`](superpods.md) | superpod | 10 |  |
 | [`ups.toml`](ups.md) | mode, factor | 7 | provisional |

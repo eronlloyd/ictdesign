@@ -229,3 +229,49 @@ def test_a_module_is_drawn_to_its_sizes_with_its_port_and_kind():
     assert [p.message for p in check_fit(cage, meta.kind)] == [
         "cage-1 takes sfp, sfp28, not qsfp28."
     ]
+
+
+def test_specifications_module_examples_run():
+    import doctest
+
+    from ictdesign.parts import specifications
+
+    assert doctest.testmod(specifications).failed == 0
+
+
+def test_every_specification_has_a_known_layer_status_and_a_dated_or_explained_revision():
+    from ictdesign.parts.specifications import LAYERS, STATUSES, specifications
+
+    specs = specifications()
+    for s in specs.values():
+        assert s.layer in LAYERS and s.status in STATUSES, s.slug
+        assert s.covers and s.title and s.body, s.slug
+        assert s.url or s.portal or s.note, s.slug  # somewhere to get it, or why not
+        if not (s.revision and s.date):
+            assert s.note or "Eron" in s.source, s.slug  # say why it is unread
+        if s.date:
+            y, m, d = (int(p) for p in s.date.split("-"))
+            assert 1990 < y < 2100 and 1 <= m <= 12 and 1 <= d <= 31, s.slug
+        assert bool(s.replaced_by) == (s.status == "superseded"), s.slug
+        if s.replaced_by:
+            assert specs[s.replaced_by].status != "superseded", s.slug
+    assert len({s.name for s in specs.values()}) == len(specs)
+
+
+def test_every_form_factor_has_a_defining_spec_and_its_management_spec():
+    from ictdesign.parts.formfactors import form_factors
+    from ictdesign.parts.specifications import by_name, defining
+
+    for f in form_factors().values():
+        layers = {s.layer for s in defining(f.slug)}
+        assert "form-factor" in layers, f.slug
+        assert f.slug in by_name(f.management).covers, f.slug
+
+
+def test_dormant_specs_match_erons_list():
+    from ictdesign.parts.specifications import by_status, specification
+
+    dormant = {s.slug for s in by_status("dormant")}
+    assert {"sfp-dd-hw", "dsfp"} <= dormant
+    assert specification("cfp2-hw").status == "maintenance"
+    assert specification("osfp-xd").max_gbps == 3200  # 16 lanes × 200G

@@ -1,0 +1,526 @@
+# Transceiver specifications: the MSA and SFF documents that define pluggable modules, in
+# three layers, each with its latest revision, where to get it and whether it is still being
+# developed. Read by ictdesign.parts.specifications.
+#
+# [[specification]]: layer is form-factor (mechanical, electrical pinout and thermal envelope),
+# management (register maps, telemetry and module state) or pmd (optical lane grids,
+# modulation and reach outside IEEE 802.3). name is the document's short name, as the
+# management field of form_factors.toml gives it; covers lists the form factors or optical
+# interfaces it defines, by form_factors.toml slug where that file has the form factor.
+# lanes and lane_gbps_max are a form factor's electrical lanes and the fastest lane rate the
+# document defines. revision and date are the latest the body has published (date as
+# YYYY-MM-DD, left out when the cover is unclear); draft = true marks a revision in public
+# review. url is a direct download where the body publishes one, portal its index page.
+#
+# status: active (new revisions in progress; new designs use it), maintenance (stable, only
+# errata and small revisions), dormant (no revision for years and no new designs), superseded
+# (replaced by replaced_by). Form-factor statuses are from Eron's list (2026-12-13); the rest
+# are inferred from the latest revision and say so in their source.
+
+# --- Form-factor MSAs: 100G to 3.2T ---
+
+[[specification]]
+slug = "qsfp-dd-hw"
+name = "QSFP-DD Hardware"
+title = "QSFP-DD/QSFP-DD800/QSFP-DD1600 Hardware Specification for QSFP Double Density 8X Pluggable Transceivers"
+body = "QSFP-DD MSA"
+layer = "form-factor"
+covers = ["qsfp-dd", "qsfp-dd800", "qsfp-dd1600"]
+lanes = 8
+lane_gbps_max = 200
+revision = "7.1"
+date = "2024-06-25"
+url = "http://www.qsfp-dd.com/wp-content/uploads/2024/07/QSFP-DD-Hardware-Rev7.1.pdf"
+portal = "http://www.qsfp-dd.com/specification/"
+status = "active"
+source = "QSFP-DD MSA Hardware Specification Rev 7.1 (June 25, 2024), cover page; status, lanes and rate from Eron's list (2026-12-13)"
+
+[[specification]]
+slug = "osfp-module"
+name = "OSFP Module"
+title = "Specification for OSFP Octal Small Form Factor Pluggable Modules"
+body = "OSFP MSA"
+layer = "form-factor"
+covers = ["osfp", "osfp-rhs", "osfp1600"]
+lanes = 8
+lane_gbps_max = 200
+revision = "5.22"
+date = "2025-08-09"
+url = "https://osfpmsa.org/assets/pdf/OSFP_Module_Specification_Rev5_22.pdf"
+portal = "https://osfpmsa.org/specification.html"
+status = "active"
+source = "OSFP MSA Module Specification Rev 5.22 (August 9, 2025), cover page, the latest on the OSFP MSA specification page (read 2026-12-13); status, lanes and rate from Eron's list (2026-12-13)"
+
+[[specification]]
+slug = "osfp-xd"
+name = "OSFP-XD"
+title = "Specification for OSFP-XD, Octal Small Form Factor eXtra Dense Pluggable Module"
+body = "OSFP MSA"
+layer = "form-factor"
+covers = ["osfp-xd"]
+lanes = 16
+lane_gbps_max = 200
+revision = "1.11"
+date = "2025-11-23"
+url = "https://osfpmsa.org/assets/pdf/OSFP-XD_Specification_Rev1.11.pdf"
+portal = "https://osfpmsa.org/specification.html"
+status = "active"
+note = "Eron's list links Rev 1.1 (September 12, 2024); the MSA has since published Rev 1.11."
+source = "OSFP MSA OSFP-XD Specification Rev 1.11 (November 23, 2025), cover page, the latest on the OSFP MSA specification page (read 2026-12-13); status, lanes and rate from Eron's list (2026-12-13)"
+
+[[specification]]
+slug = "qsfp112"
+name = "QSFP112"
+title = "QSFP112 MSA Specification"
+body = "QSFP112 MSA"
+layer = "form-factor"
+covers = ["qsfp112"]
+lanes = 4
+lane_gbps_max = 100
+revision = "2.1.2"
+url = "http://www.qsfp112.com/QSFP112_MSA_Specification_Rev2.1.2.pdf"
+portal = "http://qsfp112.com/"
+status = "active"
+note = "qsfp112.com did not resolve on 2026-12-13, so the cover (and its date) is unread."
+source = "Eron's list (2026-12-13): revision, link, lanes, 112G PAM4 lanes (100G data) and status"
+
+[[specification]]
+slug = "sff-ta-1031"
+name = "SFF-TA-1031"
+title = "SFP2 Cage, Connector, & Module Specification"
+body = "SNIA SFF TA TWG"
+layer = "form-factor"
+covers = ["sfp112", "sfp2", "sfp224"]
+lanes = 1
+lane_gbps_max = 200
+revision = "1.0"
+date = "2023-06-11"
+url = "https://members.snia.org/document/dl/37227"
+portal = "https://www.snia.org/sff/specifications"
+status = "active"
+note = "Rev 1.0.1 is in public review as a draft (dated July 31, 2026 on the SNIA index); the download link serves the draft."
+source = "SNIA SFF specifications index (read 2026-12-13): SFF-TA-1031 Published 1.0, 2023-06-11, Draft 1.0.1; status, lanes and rate from Eron's list (2026-12-13)"
+
+[[specification]]
+slug = "sfp-dd-hw"
+name = "SFP-DD Hardware"
+title = "SFP-DD/SFP-DD112 Hardware Specification for SFP Double Density Pluggable Transceiver"
+body = "SFP-DD MSA"
+layer = "form-factor"
+covers = ["sfp-dd", "sfp-dd112"]
+lanes = 2
+lane_gbps_max = 100
+revision = "5.2"
+date = "2023-10-27"
+url = "http://sfp-dd.com/wp-content/uploads/2023/10/SFP-DDrev5.2.pdf"
+portal = "http://sfp-dd.com/"
+status = "dormant"
+source = "SFP-DD MSA Hardware Specification Rev 5.2 (October 27, 2023), cover page; status, lanes and rate from Eron's list (2026-12-13)"
+
+[[specification]]
+slug = "dsfp"
+name = "DSFP"
+title = "Dual Small Form-factor Pluggable"
+body = "DSFP MSA"
+layer = "form-factor"
+covers = ["dsfp"]
+lanes = 2
+lane_gbps_max = 100
+portal = "http://dsfpmsa.org/"
+status = "dormant"
+note = "dsfpmsa.org did not resolve on 2026-12-13; SFF-8024 lists DSFP among its identifiers."
+source = "Eron's list (2026-12-13): portal, lanes, 56G or 112G PAM4 lanes, and status"
+
+[[specification]]
+slug = "cfp-hw"
+name = "CFP Hardware"
+title = "CFP MSA Hardware Specification"
+body = "CFP MSA"
+layer = "form-factor"
+covers = ["cfp"]
+revision = "1.4"
+date = "2010-06-07"
+portal = "http://www.cfp-msa.org/"
+status = "maintenance"
+source = "CFP2 Hardware Specification Rev 1.0, cover page: given as a delta to CFP MSA Hardware Specification Rev 1.4, June 7, 2010; status from Eron's list (2026-12-13)"
+
+[[specification]]
+slug = "cfp2-hw"
+name = "CFP2 Hardware"
+title = "CFP2 Hardware Specification"
+body = "CFP MSA"
+layer = "form-factor"
+covers = ["cfp2"]
+revision = "1.0"
+date = "2013-07-31"
+url = "https://www.gigalight.com/downloads/standards/CFP2-MSA.pdf"
+portal = "http://www.cfp-msa.org/"
+status = "maintenance"
+note = "Coherent CFP2-DCO modules are still in active use (Eron, 2026-12-13)."
+source = "CFP MSA CFP2 Hardware Specification Revision 1.0 (31 July 2013), cover page; status from Eron's list (2026-12-13)"
+
+[[specification]]
+slug = "cfp4-hw"
+name = "CFP4 Hardware"
+title = "CFP4 Hardware Specification"
+body = "CFP MSA"
+layer = "form-factor"
+covers = ["cfp4"]
+portal = "http://www.cfp-msa.org/"
+status = "maintenance"
+note = "Revision not read yet."
+source = "Eron's list (2026-12-13): CFP family and status"
+
+[[specification]]
+slug = "cfp8-hw"
+name = "CFP8 Hardware"
+title = "CFP8 Hardware Specification"
+body = "CFP MSA"
+layer = "form-factor"
+covers = ["cfp8"]
+portal = "http://www.cfp-msa.org/"
+status = "maintenance"
+note = "Revision not read yet."
+source = "Eron's list (2026-12-13): CFP family and status"
+
+# --- Form-factor specifications maintained by the SNIA SFF TWG ---
+
+[[specification]]
+slug = "sff-8402"
+name = "SFF-8402"
+title = "SFP+ 1X Pluggable Transceiver Solutions"
+body = "SNIA SFF TA TWG"
+layer = "form-factor"
+covers = ["sfp", "sfp-plus", "sfp28", "sfp56"]
+lanes = 1
+lane_gbps_max = 50
+revision = "1.2"
+date = "2022-12-21"
+url = "https://members.snia.org/document/dl/25869"
+portal = "https://www.snia.org/sff/specifications"
+status = "maintenance"
+note = "The umbrella specification for 1X modules: it points to the mechanical (SFF-8432), electrical and management documents."
+source = "SNIA SFF-8402 Rev 1.2 (December 21, 2022), cover page; status inferred: no revision since 2022"
+
+[[specification]]
+slug = "sff-8432"
+name = "SFF-8432"
+title = "SFP+ Module and Cage"
+body = "SNIA SFF TA TWG"
+layer = "form-factor"
+covers = ["sfp", "sfp-plus", "sfp28", "sfp56", "sfp112"]
+revision = "5.2a"
+date = "2018-11-30"
+portal = "https://www.snia.org/sff/specifications"
+status = "maintenance"
+note = "The module and cage drawing that form_factors.toml takes the SFP family's sizes from."
+source = "SNIA SFF-8432 Rev 5.2a (November 30, 2018), cover page; status inferred: no revision since 2018"
+
+[[specification]]
+slug = "sff-8419"
+name = "SFF-8419"
+title = "SFP+ Power and Low Speed Interface"
+body = "SNIA SFF TA TWG"
+layer = "form-factor"
+covers = ["sfp-plus", "sfp28", "sfp56"]
+revision = "2.0a"
+date = "2026-07-10"
+portal = "https://www.snia.org/sff/specifications"
+status = "active"
+source = "SNIA SFF specifications index (read 2026-12-13): SFF-8419 Published 2.0a, 2026-07-10; status inferred from the 2026 revision"
+
+[[specification]]
+slug = "sff-8431"
+name = "SFF-8431"
+title = "SFP+ 10 Gb/s and Low Speed Electrical Interface"
+body = "SNIA SFF TA TWG"
+layer = "form-factor"
+covers = ["sfp-plus"]
+revision = "4.1A"
+date = "2013-02-26"
+portal = "https://www.snia.org/sff/specifications"
+status = "superseded"
+replaced_by = "sff-8402"
+source = "SNIA SFF specifications index (read 2026-12-13): SFF-8431 Published 4.1A, 2013-02-26; replaced by SFF-8402 and the documents it points to (Eron's list, 2026-12-13)"
+
+[[specification]]
+slug = "inf-8074"
+name = "INF-8074i"
+title = "SFP (Small Formfactor Pluggable) Transceiver"
+body = "SNIA SFF TA TWG"
+layer = "form-factor"
+covers = ["sfp"]
+revision = "1.0"
+date = "2000-10-10"
+portal = "https://www.snia.org/sff/specifications"
+status = "superseded"
+replaced_by = "sff-8402"
+source = "SNIA SFF specifications index (read 2026-12-13): INF-8074 Published 1, 2000-10-10; replaced by SFF-8402 (Eron's list, 2026-12-13)"
+
+[[specification]]
+slug = "sff-8661"
+name = "SFF-8661"
+title = "QSFP+ 4X Module"
+body = "SNIA SFF TA TWG"
+layer = "form-factor"
+covers = ["qsfp-plus", "qsfp28", "qsfp56", "qsfp112"]
+revision = "2.5"
+date = "2018-06-22"
+portal = "https://www.snia.org/sff/specifications"
+status = "maintenance"
+note = "The module drawing that form_factors.toml takes the QSFP family's sizes from."
+source = "SNIA SFF-8661 Rev 2.5 (June 22, 2018), cover page; status inferred: no revision since 2018"
+
+[[specification]]
+slug = "sff-8665"
+name = "SFF-8665"
+title = "QSFP+ 4X Pluggable Transceiver Solutions"
+body = "SNIA SFF TA TWG"
+layer = "form-factor"
+covers = ["qsfp-plus", "qsfp28", "qsfp56"]
+lanes = 4
+lane_gbps_max = 50
+revision = "2.0"
+date = "2025-11-24"
+portal = "https://www.snia.org/sff/specifications"
+status = "active"
+note = "The umbrella specification for QSFP modules (QSFP28 and up), pointing to SFF-8661 and SFF-8679."
+source = "SNIA SFF specifications index (read 2026-12-13): SFF-8665 Published 2.0, 2025-11-24; status inferred from the 2025 revision"
+
+[[specification]]
+slug = "sff-8679"
+name = "SFF-8679"
+title = "QSFP+ 4X Hardware and Electrical Specification"
+body = "SNIA SFF TA TWG"
+layer = "form-factor"
+covers = ["qsfp-plus", "qsfp28", "qsfp56"]
+revision = "1.9"
+date = "2025-04-21"
+portal = "https://www.snia.org/sff/specifications"
+status = "active"
+source = "SNIA SFF specifications index (read 2026-12-13): SFF-8679 Published 1.9, 2025-04-21; status inferred from the 2025 revision"
+
+[[specification]]
+slug = "sff-8436"
+name = "SFF-8436"
+title = "QSFP+ 4X 10 Gb/s Pluggable Transceiver"
+body = "SNIA SFF TA TWG"
+layer = "form-factor"
+covers = ["qsfp-plus"]
+revision = "4.9"
+date = "2018-08-31"
+portal = "https://www.snia.org/sff/specifications"
+status = "superseded"
+replaced_by = "sff-8665"
+note = "Split into SFF-8661 (module), SFF-8679 (electrical) and SFF-8636 (management)."
+source = "SNIA SFF specifications index (read 2026-12-13): SFF-8436 Published 4.9, 2018-08-31; SFF-8661 Rev 2.5 abstract: compatible with QSFP+ cages built to SFF-8436"
+
+[[specification]]
+slug = "inf-8077"
+name = "INF-8077i"
+title = "10 Gigabit Small Form Factor Pluggable Module"
+body = "SNIA SFF TA TWG"
+layer = "form-factor"
+covers = ["xfp"]
+lanes = 1
+lane_gbps_max = 10
+revision = "4.5"
+date = "2005-07-29"
+portal = "https://www.snia.org/sff/specifications"
+status = "dormant"
+source = "SNIA SFF specifications index (read 2026-12-13): INF-8077 Published 4.5, 2005-07-29; status inferred: no revision since 2005, XFP is legacy (Eron's list, 2026-12-13)"
+
+[[specification]]
+slug = "sff-8477"
+name = "SFF-8477"
+title = "Tunable XFP for ITU Frequency Grid Applications"
+body = "SNIA SFF TA TWG"
+layer = "management"
+covers = ["xfp"]
+revision = "1.4"
+date = "2009-09-10"
+portal = "https://www.snia.org/sff/specifications"
+status = "dormant"
+source = "SNIA SFF specifications index (read 2026-12-13): SFF-8477 Published 1.4, 2009-09-10; status inferred: no revision since 2009"
+
+# --- Management interfaces and register maps ---
+
+[[specification]]
+slug = "cmis"
+name = "CMIS"
+title = "Common Management Interface Specification"
+body = "OIF"
+layer = "management"
+covers = ["sfp112", "qsfp112", "osfp", "osfp-rhs", "osfp-xd", "qsfp-dd", "qsfp-dd800", "qsfp-dd1600", "sfp-dd", "sfp-dd112", "osfp1600"]
+revision = "5.4"
+date = "2026-05-21"
+url = "https://www.oiforum.com/wp-content/uploads/OIF-CMIS-05.4.pdf"
+portal = "https://www.oiforum.com/technical-work/implementation-agreements-ias/"
+status = "active"
+source = "OIF-CMIS-05.4 (May 21, 2026), cover page, the latest on the OIF implementation agreements page (read 2026-12-13); status inferred from the 2026 revision"
+
+[[specification]]
+slug = "c-cmis"
+name = "C-CMIS"
+title = "Implementation Agreement for Coherent CMIS"
+body = "OIF"
+layer = "management"
+covers = ["400zr", "800zr", "openzr+"]
+revision = "1.5"
+date = "2026-09-01"
+url = "https://www.oiforum.com/wp-content/uploads/OIF-C-CMIS-01.5.pdf"
+portal = "https://www.oiforum.com/technical-work/implementation-agreements-ias/"
+status = "active"
+note = "Extends CMIS for coherent modules (Eron's list names it under CMIS)."
+source = "OIF-C-CMIS-01.5 (September 1, 2026), cover page, the latest on the OIF implementation agreements page (read 2026-12-13); status inferred from the 2026 revision"
+
+[[specification]]
+slug = "sff-8636"
+name = "SFF-8636"
+title = "Management Interface for 4-lane Modules and Cables"
+body = "SNIA SFF TWG"
+layer = "management"
+covers = ["qsfp-plus", "qsfp28", "qsfp56"]
+revision = "2.12"
+date = "2026-04-29"
+url = "https://members.snia.org/document/dl/26418"
+portal = "https://www.snia.org/sff/specifications"
+status = "active"
+source = "SNIA SFF-8636 Rev 2.12 (April 29, 2026), cover page; status inferred from the 2026 revision"
+
+[[specification]]
+slug = "sff-8472"
+name = "SFF-8472"
+title = "Management Interface for SFP+"
+body = "SNIA SFF TWG"
+layer = "management"
+covers = ["sfp", "sfp-plus", "sfp28", "sfp56", "sfp112"]
+revision = "12.5a"
+date = "2026-01-16"
+url = "https://members.snia.org/document/dl/25916"
+portal = "https://www.snia.org/sff/specifications"
+status = "active"
+source = "SNIA SFF-8472 Rev 12.5a (January 16, 2026), cover page; status inferred from the 2026 revision"
+
+[[specification]]
+slug = "sff-8690"
+name = "SFF-8690"
+title = "Tunable SFP+ Memory Map for ITU Frequencies"
+body = "SNIA SFF TWG"
+layer = "management"
+covers = ["sfp-plus"]
+revision = "1.5"
+date = "2024-05-20"
+portal = "https://www.snia.org/sff/specifications"
+status = "maintenance"
+source = "SNIA SFF specifications index (read 2026-12-13): SFF-8690 Published 1.5, 2024-05-20; status inferred"
+
+[[specification]]
+slug = "sff-8024"
+name = "SFF-8024"
+title = "SFF Module Management Reference Code Tables"
+body = "SNIA SFF TWG"
+layer = "management"
+covers = ["identifiers", "connector codes", "compliance codes"]
+revision = "4.14"
+date = "2026-06-04"
+portal = "https://www.snia.org/sff/specifications"
+status = "active"
+note = "The identifier, connector and compliance code tables every management interface above refers to. Eron's link (document 26714) serves Rev 4.13.2, an earlier draft."
+source = "SNIA SFF specifications index (read 2026-12-13): SFF-8024 Published 4.14, 2026-06-04; status inferred from the 2026 revision"
+
+# --- Optical PMD, wavelength and coherent MSAs ---
+
+[[specification]]
+slug = "openzr-plus"
+name = "OpenZR+"
+title = "Open ZR+ MSA Technical Specification"
+body = "OpenZR+ MSA"
+layer = "pmd"
+covers = ["openzr+"]
+revision = "3.0"
+date = "2023-07-28"
+url = "https://openzrplus.org/wp-content/uploads/2024/04/openzrplus_rev3p0_final2.pdf"
+portal = "https://openzrplus.org/resources/openzr-specifications-v-3-0/"
+status = "active"
+source = "Open ZR+ MSA Technical Specification, change history: Rev 3.0, 28-July-2023; status inferred"
+
+[[specification]]
+slug = "oif-400zr"
+name = "OIF-400ZR"
+title = "Implementation Agreement 400ZR"
+body = "OIF"
+layer = "pmd"
+covers = ["400zr"]
+revision = "3.0"
+date = "2024-10-08"
+url = "https://www.oiforum.com/wp-content/uploads/OIF-400ZR-03.0.1.pdf"
+portal = "https://www.oiforum.com/technical-work/implementation-agreements-ias/"
+status = "active"
+note = "Eron's list names 400ZR-02.0; the OIF has since published 03.0 (file 03.0.1)."
+source = "OIF-400ZR-03.0 (October 08, 2024), cover page, the latest on the OIF implementation agreements page (read 2026-12-13); status inferred"
+
+[[specification]]
+slug = "oif-800zr"
+name = "OIF-800ZR"
+title = "Implementation Agreement for 800ZR Coherent Interfaces"
+body = "OIF"
+layer = "pmd"
+covers = ["800zr"]
+revision = "1.0"
+date = "2024-10-08"
+url = "https://www.oiforum.com/wp-content/uploads/OIF-800ZR-01.0.pdf"
+portal = "https://www.oiforum.com/technical-work/implementation-agreements-ias/"
+status = "active"
+source = "OIF-800ZR-01.0 (October 8, 2024), cover page; status inferred"
+
+[[specification]]
+slug = "100g-lambda"
+name = "100G Lambda"
+title = "100G Lambda MSA specifications"
+body = "100G Lambda MSA"
+layer = "pmd"
+covers = ["100g-fr", "100g-lr", "400g-fr4", "400g-lr4-6"]
+status = "active"
+note = "No link yet: the one in Eron's list was removed as suspicious, so find the MSA's own site before adding one."
+source = "Eron's list (2026-12-13): the interfaces it covers; status inferred"
+
+[[specification]]
+slug = "cwdm4"
+name = "100G CWDM4"
+title = "100G CWDM4 MSA Technical Specifications"
+body = "CWDM4 MSA"
+layer = "pmd"
+covers = ["100g-cwdm4"]
+revision = "1.1"
+date = "2015-11-23"
+url = "http://www.cwdm4-msa.org/wp-content/uploads/2015/12/CWDM4-MSA-Technical-Spec-1p1-1.pdf"
+status = "dormant"
+note = "cwdm4-msa.org did not resolve on 2026-12-13, so the cover is unread and the date is from the link's upload folder (December 2015) only approximately."
+source = "Eron's list (2026-12-13): revision and link; status inferred: no revision since 2015"
+
+[[specification]]
+slug = "4wdm"
+name = "100G 4WDM-20/40"
+title = "100G 4WDM-20 & 4WDM-40 MSA Technical Specifications"
+body = "4WDM MSA"
+layer = "pmd"
+covers = ["100g-4wdm-10", "100g-4wdm-20", "100g-4wdm-40"]
+revision = "1.0"
+date = "2017-07-28"
+url = "https://www.gigalight.com/downloads/standards/100G-4WDM-20-4WDM-40-MSA.pdf"
+status = "dormant"
+source = "4WDM-20 & 4WDM-40 MSA Technical Specifications Release 1.0 (July 28, 2017), cover and revision history; status inferred: no revision since 2017"
+
+[[specification]]
+slug = "open-eye-200g-fr4"
+name = "Open Eye 200G-FR4"
+title = "200G-FR4-Open Eye Technical Specification"
+body = "Open Eye MSA"
+layer = "pmd"
+covers = ["200g-fr4"]
+revision = "4.0"
+date = "2021-04-30"
+url = "https://www.openeye-msa.org/files/live/sites/msa/files/files/200G-FR-Open-Eye-rev%204p0%205-26-21.pdf"
+status = "dormant"
+source = "Open Eye MSA 200G-FR4 Technical Specification Rev 4.0 (April 30, 2021), cover and revision table; status inferred: no revision since 2021"

@@ -8,6 +8,12 @@ between, including new data and functions that keep the API compatible.
 ## Unreleased
 
 ### Added
+- Transceiver specifications (#369): `data/specifications.toml` tracks 35 MSA and SFF documents
+  in three layers (form factor, management interface, optical PMD), each with its latest
+  revision and date, its download link or portal and its status (active, maintenance, dormant
+  or superseded, with what replaced it). `parts.specifications` loads them; a test checks that
+  every form factor in `data/form_factors.toml` has a defining document and its management
+  interface.
 - PON systems and loss classes (#374, step 1): `network.pon` is now a subpackage, with
   `network.pon.classes` and `data/pon.toml` holding GPON classes B+ and C+ (ITU-T G.984.2
   Annex A and Appendix V) and XGS-PON classes N1, N2, E1 and E2 (ITU-T G.9807.1 Annex B), each

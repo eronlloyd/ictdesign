@@ -168,6 +168,7 @@ nav = [
       { "parts.formfactors" = "reference/parts/formfactors.md" },
       { "parts.joins" = "reference/parts/joins.md" },
       { "parts.plugs" = "reference/parts/plugs.md" },
+      { "parts.specifications" = "reference/parts/specifications.md" },
     ] },
     { "Networks" = [
       "reference/network/index.md",
@@ -287,6 +288,7 @@ nav = [
       { "racks.toml" = "reference/data/racks.md" },
       { "rf_bands.toml" = "reference/data/rf_bands.md" },
       { "sor.toml" = "reference/data/sor.md" },
+      { "specifications.toml" = "reference/data/specifications.md" },
       { "superpods.toml" = "reference/data/superpods.md" },
       { "ups.toml" = "reference/data/ups.md" },
     ] },

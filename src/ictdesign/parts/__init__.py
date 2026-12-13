@@ -8,4 +8,8 @@ and ferrule end-face polishes (PC, UPC, APC) in profile.
 ``formfactors``: pluggable transceiver form factors (SFP to SFP112, QSFP+ to QSFP112, OSFP,
 OSFP-RHS, OSFP-XD) with their sizes from the MSA and SFF specifications, lanes, management and
 power, drawn from the top, the side and the front.
+
+``specifications``: the MSA and SFF documents behind them (form factor, management and
+optical PMD), with each one's latest revision, link and status (active, maintenance, dormant
+or superseded).
 """
