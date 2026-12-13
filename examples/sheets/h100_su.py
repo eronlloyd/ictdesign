@@ -391,7 +391,7 @@ def layout() -> Layout:
         (1200, 20620),
         facing="south",
         group=RackGroup("mmr", "MMR racks"),
-        gap=300,
+        gap_mm=300,
         role=colo,
         space=sp["mmr"],
         status="active",

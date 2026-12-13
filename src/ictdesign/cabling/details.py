@@ -37,6 +37,7 @@ from dataclasses import dataclass, field
 from .._compat import keywords
 from ..draw import INK, MUTED, Circle, Drawing, Line, Meta, Rect, Text, standard_layers
 from ..draw.text import truncate
+from ..errors import ICTDesignError
 from .connections import Plant, Termination
 from .splices import color_of
 from .trace import Trace, _is_panel
@@ -253,7 +254,9 @@ def breakout_detail(doc: Trace, connection: int) -> Drawing:
     c = ix.plant.cables[connection]
     asm = c.assembly
     if asm is None or asm.profile.kind != "breakout":
-        raise ValueError(f"Connection {connection} ({doc.label(connection)}) is not a breakout.")
+        raise ICTDesignError(
+            f"Connection {connection} ({doc.label(connection)}) is not a breakout."
+        )
     p = asm.profile
     trunk_a = p.a_connectors <= p.b_connectors
     trunk = (c.a_terminations if trunk_a else c.b_terminations)[0]
@@ -319,7 +322,7 @@ def cassette_detail(doc: Trace, device: str) -> Drawing:
     ix = _Index(doc)
     dt = _device(doc, device)
     if not _is_cassette(dt):
-        raise ValueError(f"{device} is not a splice-to-patch cassette: no rear splice port.")
+        raise ICTDesignError(f"{device} is not a splice-to-patch cassette: no rear splice port.")
     rows, spliced = [], 0
     for m in dt.port_mappings:
         front = Termination(device, "front", m.front_port)

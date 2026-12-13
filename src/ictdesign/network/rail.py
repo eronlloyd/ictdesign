@@ -29,9 +29,15 @@ from dataclasses import dataclass
 from math import ceil
 
 from .._compat import keywords
+from ..errors import ICTDesignError
 from .topology import Device, NetLink, Topology, fiber_runs
 
-__all__ = ["rail_optimized", "spine_count", "superpod", "superpods", "FabricCounts",
+
+class RailError(ICTDesignError):
+    """A rail-optimized fabric the library can't build."""
+
+
+__all__ = ["RailError", "rail_optimized", "spine_count", "superpod", "superpods", "FabricCounts",
            "fabric_counts", "by_su"]  # fmt: skip
 
 
@@ -46,9 +52,9 @@ def spine_count(leaves: int, uplinks: int, spine_ports: int) -> int:
     while uplinks % s:
         s += 1
         if s > uplinks:
-            raise ValueError(f"No spine count spreads {uplinks} uplinks evenly.")
+            raise RailError(f"No spine count spreads {uplinks} uplinks evenly.")
     if leaves * uplinks / s > spine_ports:
-        raise ValueError(f"{s} spines of {spine_ports} ports cannot take every uplink.")
+        raise RailError(f"{s} spines of {spine_ports} ports cannot take every uplink.")
     return s
 
 
@@ -74,21 +80,21 @@ def rail_optimized(nodes: int, *, nodes_per_su: int, rails: int = 8, gbps: float
     free port.
     """
     if nodes < 1 or nodes_per_su < 1 or rails < 1 or planes < 1 or leaves_per_rail < 1:
-        raise ValueError("A fabric needs nodes, an SU size, rails, planes and leaves.")
+        raise RailError("A fabric needs nodes, an SU size, rails, planes and leaves.")
     if nodes_per_su % leaves_per_rail:
-        raise ValueError(f"{nodes_per_su} nodes do not split evenly over {leaves_per_rail} "
+        raise RailError(f"{nodes_per_su} nodes do not split evenly over {leaves_per_rail} "
                          "leaves per rail.")  # fmt: skip
     if tiers not in (2, 3):
-        raise ValueError("A rail-optimized fabric has two tiers or three.")
+        raise RailError("A rail-optimized fabric has two tiers or three.")
     per_leaf = nodes_per_su // leaves_per_rail
     if 2 * per_leaf > leaf_ports:
-        raise ValueError(f"A non-blocking leaf of {leaf_ports} ports takes at most "
+        raise RailError(f"A non-blocking leaf of {leaf_ports} ports takes at most "
                          f"{leaf_ports // 2} nodes, not {per_leaf}.")  # fmt: skip
     spine_ports = spine_ports or leaf_ports
     sus = ceil(nodes / nodes_per_su)
     if management_links and (nodes - (sus - 1) * nodes_per_su > nodes_per_su - 1
                              or management_links > rails):  # fmt: skip
-        raise ValueError("The last SU's leaves have no port free for the fabric manager: "
+        raise RailError("The last SU's leaves have no port free for the fabric manager: "
                          "leave a node out, as NVIDIA's designs do.")  # fmt: skip
     t = Topology(name)
 
@@ -105,7 +111,7 @@ def rail_optimized(nodes: int, *, nodes_per_su: int, rails: int = 8, gbps: float
         if tiers == 2:
             s = spines or spine_count(len(leaves), per_leaf, spine_ports)
             if per_leaf % s:
-                raise ValueError(f"{s} spines do not spread {per_leaf} uplinks evenly.")
+                raise RailError(f"{s} spines do not spread {per_leaf} uplinks evenly.")
             names = [f"{pre}spine{i}" for i in range(1, s + 1)]
             t.devices += [Device(n, "spine", location=f"SPINE{tag}") for n in names]
             t.links += [link(leaf, sp, per_leaf // s) for leaf in leaves.values() for sp in names]

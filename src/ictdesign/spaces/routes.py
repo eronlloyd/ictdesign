@@ -30,6 +30,7 @@ import itertools
 from dataclasses import dataclass
 
 from .._compat import keywords
+from ..errors import ICTDesignError
 from ..geometry.plan import boxes_overlap, grow_box
 from .floor import Layout, Pathway, PlacedRack, Point
 from .rack_views import frame
@@ -195,7 +196,7 @@ def route(layout: Layout, a: PlacedRack | int, b: PlacedRack | int, slack_m: flo
     for r, ds in ((ia, starts), (ib, ends)):
         if not ds:
             label = layout.label(layout.racks[r])
-            raise ValueError(f"{label} has no pathway over or under it.")
+            raise ICTDesignError(f"{label} has no pathway over or under it.")
     targets = {node(d): d for d in ends}
     sink = ("sink", -1)  # reached from each target with its drop added, so the end drop counts
     heap: list = []
@@ -222,7 +223,7 @@ def route(layout: Layout, a: PlacedRack | int, b: PlacedRack | int, slack_m: flo
                 heapq.heappush(heap, (c, nxt))
     if goal is None:
         la, lb = layout.label(layout.racks[ia]), layout.label(layout.racks[ib])
-        raise ValueError(f"No pathway route joins {la} and {lb}.")
+        raise ICTDesignError(f"No pathway route joins {la} and {lb}.")
     path = [goal]
     while path[-1] in prev:
         path.append(prev[path[-1]])

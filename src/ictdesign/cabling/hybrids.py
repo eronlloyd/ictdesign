@@ -43,6 +43,7 @@ from dataclasses import dataclass, field, replace
 from typing import Literal
 
 from ..draw import Drawing
+from ..errors import ICTDesignError
 from ..lines import LineError, Word, fields, strip, suggest, unquote
 from ..serialize import from_dict as _from_dict
 from ..serialize import to_dict as _to_dict
@@ -51,6 +52,11 @@ from .build import ARROWS, OPTIONS, _checked, _color, _end, _media, _option, _re
 from .build import describe as _describe_assembly
 from .catalog import _END, _SLUGS, _is_fiber, _parse_end, check, media_code
 from .catalog import from_part_number as _assembly_from_part_number
+
+
+class HybridError(ICTDesignError):
+    """A hybrid cable the library can't use."""
+
 
 Kind = Literal["fiber", "twisted-pair", "coax"]
 KINDS: tuple[Kind, ...] = ("fiber",)  # the units a hybrid holds: its fiber alone
@@ -96,7 +102,7 @@ class Conductors:
 
     def __post_init__(self):
         if self.count < 1:
-            raise ValueError("Power conductors come one or more at a time.")
+            raise HybridError("Power conductors come one or more at a time.")
         self.spec  # noqa: B018 (a known conductor, or a ConductorError)
 
     @property
@@ -164,16 +170,16 @@ class Hybrid:
         who = self.name or self.part_number or "Hybrid"
         kinds = [medium_kind(u.type) for u in self.units]
         if len(self.units) != 1 or kinds != ["fiber"]:
-            raise ValueError(f"{who}: a hybrid cable is one fiber unit with DC power pairs; "
+            raise HybridError(f"{who}: a hybrid cable is one fiber unit with DC power pairs; "
                              "a twisted-pair or coax cable is its own assembly.")  # fmt: skip
         if not self.conductors:
-            raise ValueError(f"{who}: a hybrid cable carries DC power pairs with its fiber; "
+            raise HybridError(f"{who}: a hybrid cable carries DC power pairs with its fiber; "
                              "without them it is an assembly.")  # fmt: skip
         if len({c.conductor for c in self.conductors}) != len(self.conductors):
-            raise ValueError(f"{who}: give each conductor once, with its count.")
+            raise HybridError(f"{who}: give each conductor once, with its count.")
         for c in self.conductors:
             if c.count % 2:
-                raise ValueError(f"{who}: {_ODD.format(c.text)}")
+                raise HybridError(f"{who}: {_ODD.format(c.text)}")
 
     @property
     def kinds(self) -> tuple[Kind, ...]:
@@ -203,7 +209,7 @@ class Hybrid:
         from ..power.conductors import voltage_drop_v
 
         if len(self.conductors) != 1 or self.conductors[0].count % 2:
-            raise ValueError(f"{self.name}: a voltage drop needs one conductor size, an even "
+            raise HybridError(f"{self.name}: a voltage drop needs one conductor size, an even "
                              "count of it.")  # fmt: skip
         c = self.conductors[0]
         return voltage_drop_v(c.spec, current_a, self.length_m, temperature_c=temperature_c,
@@ -259,7 +265,7 @@ def unit_of(h: Hybrid, kind: str) -> Assembly:
     ('Hybrid cable, OS2 + 2 × 12 AWG Cu stranded, 30 m, fiber unit', '2LCU-2LCU-OS2-30M-B')
     """
     if kind not in h.kinds:
-        raise ValueError(f"{h.name} has no {kind} unit; it has {' and '.join(h.kinds)}.")
+        raise HybridError(f"{h.name} has no {kind} unit; it has {' and '.join(h.kinds)}.")
     u = h.units[list(h.kinds).index(kind)]
     return replace(u, name=f"{h.name}, {kind} unit", label=h.label,
                    source=f"{_SOURCE}{kind}, {describe(h)}")  # fmt: skip
@@ -290,7 +296,7 @@ def from_part_number(pn: str, **extra) -> Hybrid:
     ``cable``."""
     tokens = pn.strip().upper().split("-")
     if len(tokens) not in (5, 6) or "+" not in tokens[2]:
-        raise ValueError(f"{pn}: a hybrid's part number joins its media with +, as "
+        raise HybridError(f"{pn}: a hybrid's part number joins its media with +, as "
                          "2LCU-2LCU-OS2+2X12AWGCUSTR-30M-B.")  # fmt: skip
     from .catalog import _MEDIA
 
@@ -301,7 +307,7 @@ def from_part_number(pn: str, **extra) -> Hybrid:
         elif _CONDUCTOR_CODE.match(code):
             power.append(Conductors.read(code))
         else:
-            raise ValueError(f"{pn}: “{code}” is not a fiber cable type code (OS2, OM4, ...) "
+            raise HybridError(f"{pn}: “{code}” is not a fiber cable type code (OS2, OM4, ...) "
                              "or power conductors (2X16AWGCU).")  # fmt: skip
     kinds = [medium_kind(_MEDIA[c]) for c in media]
 
@@ -309,17 +315,17 @@ def from_part_number(pn: str, **extra) -> Hybrid:
         out: dict = {}
         for g in token.split("+"):
             if not _END.match(g):
-                raise ValueError(f"{pn}: “{g}” is not an end ([count]CODE[positions]...).")
+                raise HybridError(f"{pn}: “{g}” is not an end ([count]CODE[positions]...).")
             out.setdefault(plug_kind(_SLUGS[_END.match(g).group(2)]), []).append(g)  # type: ignore[union-attr]
         return out
 
     a, b = groups(tokens[0]), groups(tokens[1])
     for kind in sorted({*a, *b} - set(kinds), key=str):
-        raise ValueError(f"{pn}: a {kind} plug needs a {kind} cable type.")
+        raise HybridError(f"{pn}: a {kind} plug needs a {kind} cable type.")
     units = []
     for code, kind in zip(media, kinds, strict=True):
         if kind not in a or kind not in b:
-            raise ValueError(f"{pn}: the {code} unit needs its plugs on both ends.")
+            raise HybridError(f"{pn}: the {code} unit needs its plugs on both ends.")
         ea, eb = _parse_end(a[kind][0], pn), [_parse_end(g, pn) for g in b[kind]]
         fans = (ea[1], ea[2]) != (sum(e[1] for e in eb), eb[0][2])
         polarity = tokens[4] if kind == "fiber" else "A"
@@ -702,7 +708,7 @@ def hybrid_drawing(h: Hybrid, detail: str = "detailed") -> Drawing:
 
     ``detail="simple"`` draws plain plug bodies and no faces, as for an assembly."""
     if detail not in ("detailed", "simple"):
-        raise ValueError("detail is detailed or simple.")
+        raise HybridError("detail is detailed or simple.")
     from ..draw import INK, MUTED, Dim, Meta, Polyline, Rect, Style, Text, Transform, Use, translate
     from ..draw.route import s_curve
     from ..parts.plugs import PART_STYLES, plug, plug_side, plugs, tone_for
@@ -895,7 +901,7 @@ def checks(h: Hybrid) -> list[str]:
             for m in check(u)]  # fmt: skip
 
 
-__all__ = [
+__all__ = ["HybridError",
     "JACKET_COLOR", "KINDS", "POWER_COLORS", "Conductors", "Hybrid", "Kind", "checks",
     "describe", "diagnose", "from_part_number", "hybrid_drawing", "is_hybrid", "medium_kind",
     "parse", "part_number", "plug_kind", "spec", "unit_of", "unit_source",

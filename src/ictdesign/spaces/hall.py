@@ -54,10 +54,16 @@ from ..draw import (
     standard_layers,
     translate,
 )
+from ..errors import ICTDesignError
 from ..geometry.plan import bounding_box, boxes_overlap
 from .floor import Box, Keepout, Layout, Pathway, PlacedRack, Point, Space
 from .rack_views import STYLES as VIEW_STYLES
 from .rack_views import _face_items, _side_items, frame
+
+
+class HallError(ICTDesignError):
+    """A hall, containment or coordination zone the library can't use."""
+
 
 # --- the model --------------------------------------------------------------------------------
 
@@ -101,11 +107,11 @@ class CoordinationZone:
 
     def __post_init__(self):
         if self.kind not in ZONE_KINDS:
-            raise ValueError(f"Unknown zone kind “{self.kind}”; one of {', '.join(ZONE_KINDS)}.")
+            raise HallError(f"Unknown zone kind “{self.kind}”; one of {', '.join(ZONE_KINDS)}.")
         if self.z_max_mm <= self.z_min_mm:
-            raise ValueError(f"{self.name}: the top must be above the bottom.")
+            raise HallError(f"{self.name}: the top must be above the bottom.")
         if not self.outline and self.parent is None:
-            raise ValueError(f"{self.name}: give an outline or a parent space.")
+            raise HallError(f"{self.name}: give an outline or a parent space.")
 
     @classmethod
     @keywords("kind", "offset_mm", "name")
@@ -470,7 +476,7 @@ class SectionLine:
     def __post_init__(self):
         (x0, y0), (x1, y1) = self.start, self.end
         if (x0 != x1) == (y0 != y1):
-            raise ValueError("A section line runs along x or along y, and has a length.")
+            raise HallError("A section line runs along x or along y, and has a length.")
 
     @property
     def direction(self) -> Point:
@@ -496,7 +502,7 @@ class ElevationMark:
 
     def __post_init__(self):
         if self.face not in ("front", "rear"):
-            raise ValueError(f"Face must be front or rear, not “{self.face}”.")
+            raise HallError(f"Face must be front or rear, not “{self.face}”.")
 
 
 class _View:
@@ -674,10 +680,10 @@ def row_elevation(layout: Layout, group: str, *, face: str = "front", problems: 
     waterfall; containment doors stand at the row's ends. Problems from ``check_heights`` are
     outlined when ``problems``."""
     if face not in ("front", "rear"):
-        raise ValueError(f"Face must be front or rear, not “{face}”.")
+        raise HallError(f"Face must be front or rear, not “{face}”.")
     racks = [p for p in layout.racks if p.group and p.group.slug == group]
     if not racks:
-        raise ValueError(f"No racks in group “{group}”.")
+        raise HallError(f"No racks in group “{group}”.")
     facing = racks[0].facing
     fx, fy = _FRONT[facing]
     # left to right as seen by someone facing the row's front: the viewer's right hand, the
@@ -801,6 +807,7 @@ def section(layout: Layout, line: SectionLine, *, problems: bool = True,
 
 
 __all__ = [
+    "HallError",
     "ZONE_KINDS",
     "Containment",
     "CoordinationZone",
