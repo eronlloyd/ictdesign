@@ -28,10 +28,11 @@ and splitter limits), ``interfaces.toml`` (optical transceiver interfaces) and
 (IEEE C37.2 device function numbers for power single lines) and ``bonding.toml``
 (TIA-607 bonding conductor sizes and minimums) and ``backbone.toml`` (TIA-568 backbone
 distances by media), ``network.toml`` (network tiers and their oversubscription limits),
-``optics.toml`` (fabric optics and the fibers each port lights), ``superpods.toml`` (the
-compute fabrics of NVIDIA DGX SuperPOD generations and AMD Helios) and ``capacity.toml``
-(cooling fluids and planning rules for a building's capacity plan) and ``planning.toml``
-(BICSI 002 availability classes, compute rack data and planning defaults) and
+``optics.toml`` (fabric optics and the fibers each port lights), ``form_factors.toml``
+(pluggable transceiver form factors: module sizes, lanes, management and power),
+``superpods.toml`` (the compute fabrics of NVIDIA DGX SuperPOD generations and AMD Helios)
+and ``capacity.toml`` (cooling fluids and planning rules for a building's capacity plan)
+and ``planning.toml`` (BICSI 002 availability classes, compute rack data and planning defaults) and
 ``hatches.toml`` (hatch patterns by their AutoCAD names, as line families) and
 ``linetypes.toml`` (line types by their AutoCAD names, to ISO 128-2 proportions) and
 ``rf_bands.toml`` (public safety, cellular, CBRS and Wi-Fi radio bands).

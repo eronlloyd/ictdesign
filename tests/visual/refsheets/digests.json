@@ -44,6 +44,15 @@
     "letter": "7a5012dd390b12dad0fd1a8f0043f9ac7ac8939d84a38acdca4815e122803638",
     "a4": "a49b9a32dc70893c48887884860ee3909926cc07a122e3072f76b68c7a8bf4b3"
   },
+  "pluggable-form-factors": {
+    "wide": "8b6be16b200a5a2f8d6eff04c1d2b6522299fd67073e630075aec30023884e05",
+    "letter": "b7a07d9c57290517c29bbcbda48cb243a45b0688ee55b4f7e60dfc04d1771abe",
+    "a4": "0144c9a7f72c2e3f3ae40f0ca5639e96659aeecb1ee5595a3c58ed107ed90abe"
+  },
+  "pluggable-form-factors/sfp": {
+    "letter": "56df7eee51f6eab9b55da4ba71ca52b99c33a0810638c41c587d52c278a561c9",
+    "a4": "a8691908b811b99435546e2bd73cfca48cd1786b82f2c6f156f0e46b81518dd5"
+  },
   "poe-at-a-glance": {
     "wide": "60c8ff6ac5a9ee7d7a41c86f9c06306d9963c59630d55ad4ecd27e5a69af8e42",
     "letter": "f20492ead4e64b442da99d41f4252c367fa0a972e8cc39b694c05f0d42c268c9",

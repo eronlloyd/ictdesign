@@ -146,3 +146,86 @@ def test_polishes_and_their_profiles():
 
     assert tilt("upc") == pytest.approx(0, abs=1e-9)
     assert tilt("apc") == pytest.approx(8)
+
+
+# --- form factors ------------------------------------------------------------------------------
+
+
+def test_every_form_factor_has_its_sizes_lanes_and_a_netbox_type_where_netbox_has_one():
+    from ictdesign.parts.formfactors import form_factors
+
+    ffs = form_factors()
+    assert len(ffs) == 12
+    for f in ffs.values():
+        assert 0 < f.height_mm < f.width_mm < f.in_cage_mm < f.length_mm, f.slug
+        assert f.front_w_mm >= f.width_mm
+        assert f.lanes in (1, 4, 8, 16) and f.lane_gbps
+        assert f.netbox == () or len(f.netbox) == len(f.lane_gbps), f.slug
+    assert ffs["osfp-xd"].netbox == ()  # NetBox has no OSFP-XD interface type
+
+
+def test_form_factors_of_one_family_share_a_module_and_differ_in_speed():
+    from ictdesign.parts.formfactors import form_factors
+
+    for family in ("sfp", "qsfp"):
+        members = [f for f in form_factors().values() if f.family == family]
+        assert len({(f.width_mm, f.height_mm, f.length_mm) for f in members}) == 1
+        assert len({f.gbps for f in members}) == len(members)
+
+
+def test_a_module_matches_a_hand_reading_of_its_specification():
+    from ictdesign.parts.formfactors import form_factor
+
+    # SFF-8432 Table 4-3: T 47.50 behind the positive stop and A 10.00 in front of it.
+    sfp = form_factor("sfp-plus")
+    assert (sfp.in_cage_mm, sfp.front_mm, sfp.width_mm) == (47.5, 10.0, 13.55)
+    # OSFP Rev 5.2 Figure 3-2: 100.40 overall, 69.8 in the cage.
+    assert form_factor("osfp").front_mm == 30.6
+    assert form_factor("qsfp28").speeds() == ["4 × 25G = 100G"]
+    assert form_factor("osfp").speeds()[-1] == "8 × 200G = 1.6T"
+    assert form_factor("qsfp28").max_power_w == 5.0 and form_factor("sfp112").max_power_w is None
+
+
+def test_netbox_interface_types_find_their_form_factor_and_unknown_ones_are_refused():
+    import pytest
+
+    from ictdesign.parts.formfactors import by_netbox, form_factor
+
+    assert by_netbox("400gbase-x-osfp-rhs").slug == "osfp-rhs"
+    assert by_netbox("25gbase-x-sfp28").slug == "sfp28"
+    with pytest.raises(ValueError, match="No form factor takes"):
+        by_netbox("10gbase-t")
+    with pytest.raises(ValueError, match="there are sfp, sfp-plus"):
+        form_factor("xfp")
+
+
+def test_a_module_is_drawn_to_its_sizes_with_its_port_and_kind():
+    from ictdesign.draw import Anchor, Drawing, Slot, Use
+    from ictdesign.draw.anchors import check_fit
+    from ictdesign.parts.formfactors import (
+        MODULE_STYLES,
+        form_factor,
+        module_end,
+        module_meta,
+        module_side,
+        module_top,
+    )
+
+    f = form_factor("qsfp28")
+    top = Drawing(styles=dict(MODULE_STYLES)).add(Use(module_top("qsfp28")))
+    x0, y0, _, y1 = top.bounds()
+    assert x0 == -f.front_mm  # the pull tab reaches the front of the module
+    assert y1 - y0 == f.front_w_mm  # the front is the widest part
+    port = next(a for a in module_top("qsfp28").items if isinstance(a, Anchor))
+    assert port.direction == 180
+    assert not any(isinstance(a, Anchor) for a in module_top("qsfp28", port=False).items)
+    side = Drawing().add(Use(module_side("qsfp28"))).bounds()
+    assert side[3] - side[1] == f.height_mm
+    end = Drawing().add(Use(module_end("osfp"))).bounds()
+    assert round(end[2] - end[0], 6) == form_factor("osfp").front_w_mm
+    meta = module_meta("qsfp28")
+    assert meta.kind == "qsfp28"
+    cage = Slot("cage-1", 0, 0, 14, 9, ("sfp", "sfp28"))
+    assert [p.message for p in check_fit(cage, meta.kind)] == [
+        "cage-1 takes sfp, sfp28, not qsfp28."
+    ]

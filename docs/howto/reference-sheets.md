@@ -23,7 +23,7 @@ This recipe uses [`refsheets`](../reference/refsheets.md), which holds the sheet
 ```pycon
 >>> from ictdesign.refsheets import SHEETS, sheet
 >>> sorted(SHEETS)
-['connector-field-guide', 'connector-types', 'fiber-cables', 'fiber-color-code', 'mpo-polarity', 'poe-at-a-glance', 'rj45-pinouts']
+['connector-field-guide', 'connector-types', 'fiber-cables', 'fiber-color-code', 'mpo-polarity', 'pluggable-form-factors', 'poe-at-a-glance', 'rj45-pinouts']
 >>> s = sheet("rj45-pinouts")
 >>> s.title
 'RJ45 pinouts: T568A, T568B and the pins each application uses'
@@ -71,6 +71,25 @@ that [`parts.joins`](../reference/parts/joins.md) gives for an adapter:
 
 <!-- output: d as connector-types-wide.svg -->
 ![Connector types: LC, SC, MU, FC, ST and E2000 with one round ferrule, SN, CS and MDC with two ferrules in one plug, MPO and MMC with an MT ferrule, and RJ45 and F copper plugs, each with its standard or maker, its face in UPC blue and APC green, its side view and its facts, beside a panel of the PC, UPC and APC end faces in profile with their least mated return loss of 20, 40 and 60 dB](images/connector-types-wide.svg)
+
+Pluggable form factors draws every transceiver module size in
+[`parts.formfactors`](../reference/parts/formfactors.md), from the top, the side and the
+front, to one scale, with the sizes its data file
+[`form_factors.toml`](../reference/data/form_factors.md) cites from the MSA and SFF
+specifications. Form factors that share a module, such as SFP28 and SFP56, share a row, each
+with its lanes, speeds, management interface and power:
+
+```pycon
+>>> ff = sheet("pluggable-form-factors")
+>>> ff.title
+'Pluggable form factors: SFP, QSFP and OSFP families'
+>>> ff.item("osfp")[1]["speeds"]
+'8 × 50G = 400G, 8 × 100G = 800G, 8 × 200G = 1.6T'
+>>> d = ff.page("wide")
+```
+
+<!-- output: d as pluggable-form-factors-wide.svg -->
+![Pluggable form factors: the SFP, QSFP, OSFP, OSFP-RHS and OSFP-XD modules drawn from the top, the side and the front at one scale with their width, height and overall length dimensioned, and beside each the form factors that use it with their lanes, speeds, management interface and power](images/pluggable-form-factors-wide.svg)
 
 PoE at a glance charts the power each class gets at the switch and at the device, from
 [`copper.poe`](../reference/copper/poe.md), with the most each PSE type allocates at a port
@@ -242,6 +261,7 @@ The data of every sheet in the library is here to download, written by
 | RJ45 pinouts | [JSON](data/rj45-pinouts.json) · [pins CSV](data/rj45-pinouts-pins.csv) |
 | Connector field guide | [JSON](data/connector-field-guide.json) · [plugs CSV](data/connector-field-guide-plugs.csv) |
 | Connector types | [JSON](data/connector-types.json) · [types CSV](data/connector-types-types.csv) · [polishes CSV](data/connector-types-polishes.csv) |
+| Pluggable form factors | [JSON](data/pluggable-form-factors.json) · [form factors CSV](data/pluggable-form-factors-form-factors.csv) |
 | PoE at a glance | [JSON](data/poe-at-a-glance.json) · [classes CSV](data/poe-at-a-glance-classes.csv) · [types CSV](data/poe-at-a-glance-types.csv) |
 | MPO polarity | [JSON](data/mpo-polarity.json) · [methods CSV](data/mpo-polarity-methods.csv) |
 | Optical cable sizes | [JSON](data/fiber-cables.json) · [cables CSV](data/fiber-cables-cables.csv) |
