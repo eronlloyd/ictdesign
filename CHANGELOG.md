@@ -176,6 +176,10 @@ is released. 0.5.2's own notes are below.
   `polishes()` and `polish_profile()` draw a ferrule's PC, UPC or APC (8°) end face in profile.
 
 ### Changed
+- `otdr.draw.trace_drawing()` without its event table (`table=False`) labels each event's
+  marker with its loss, a gain as a negative one, so a zoomed two-direction chart shows what
+  each direction reads at a splice. The OTDR post explains how the mirrored B-to-A trace reads:
+  a loss steps up from left to right, and a gain steps down.
 - The README is rewritten as a tour of the library: eight short examples (conduit fill, a
   fiber channel with its loss and power budgets, OTDR acceptance, cable assemblies and hybrids
   from one line, a rack from text, a branch circuit, a NetBox export and two reference sheets),
