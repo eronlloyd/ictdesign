@@ -159,6 +159,7 @@ nav = [
     ] },
     { "Parts" = [
       "reference/parts/index.md",
+      { "parts.formfactors" = "reference/parts/formfactors.md" },
       { "parts.joins" = "reference/parts/joins.md" },
       { "parts.plugs" = "reference/parts/plugs.md" },
     ] },
@@ -245,6 +246,7 @@ nav = [
       { "fiber_constructions.toml" = "reference/data/fiber_constructions.md" },
       { "fibers.toml" = "reference/data/fibers.md" },
       { "fmp.toml" = "reference/data/fmp.md" },
+      { "form_factors.toml" = "reference/data/form_factors.md" },
       { "hatches.toml" = "reference/data/hatches.md" },
       { "inspection.toml" = "reference/data/inspection.md" },
       { "interfaces.toml" = "reference/data/interfaces.md" },

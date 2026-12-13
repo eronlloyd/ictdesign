@@ -30,6 +30,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`fiber_constructions.toml`](fiber_constructions.md) | cable | 20 |  |
 | [`fibers.toml`](fibers.md) | fiber, cabling | 28 | provisional |
 | [`fmp.toml`](fmp.md) | rule, edition, cable_type, transmitter, receiver | 13 | provisional |
+| [`form_factors.toml`](form_factors.md) | form_factor | 12 |  |
 | [`hatches.toml`](hatches.md) | hatch | 14 |  |
 | [`inspection.toml`](inspection.md) | criteria | 3 |  |
 | [`interfaces.toml`](interfaces.md) | interface | 6 | provisional |

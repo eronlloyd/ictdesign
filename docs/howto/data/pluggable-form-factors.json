@@ -1,0 +1,296 @@
+{
+  "sheet": "pluggable-form-factors",
+  "title": "Pluggable form factors: SFP, QSFP and OSFP families",
+  "version": "0.5.1",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.1",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "SNIA SFF-8432 Rev 5.2a (2018), SFP+ Module and Cage, Table 4-3 (SFP family sizes)",
+    "SNIA SFF-8472 Rev 12.5a, Table 10-1 (SFP Power Levels)",
+    "SNIA SFF-8661 Rev 2.5 (2018), QSFP+ 4X Module, Figure 5-1 (QSFP family sizes)",
+    "SNIA SFF-8636 Rev 2.12, Table 6-16 (QSFP Power Classes)",
+    "OSFP MSA, OSFP Module Specification Rev 5.2 (2025), Figures 3-2 and 12-4, Tables 1-1 and 15-8 (OSFP and OSFP-RHS)",
+    "OSFP MSA, OSFP-XD Specification Rev 1.11 (2025), Figures 3-2 and 3-3 (OSFP-XD)",
+    "NetBox dcim.choices.InterfaceTypeChoices (interface types)"
+  ],
+  "verify": [
+    "QSFP-DD, SFP-DD and CFP2 from their MSA hardware specifications (#369)",
+    "SFP112 and QSFP112 power classes against their MSAs (#369)"
+  ],
+  "tables": [
+    {
+      "name": "form-factors",
+      "title": "Form factors",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Form factor",
+          "unit": ""
+        },
+        {
+          "name": "family",
+          "label": "Family",
+          "unit": ""
+        },
+        {
+          "name": "width_mm",
+          "label": "Module width",
+          "unit": "mm"
+        },
+        {
+          "name": "height_mm",
+          "label": "Module height",
+          "unit": "mm"
+        },
+        {
+          "name": "length_mm",
+          "label": "Overall length",
+          "unit": "mm"
+        },
+        {
+          "name": "in_cage_mm",
+          "label": "Length in the cage",
+          "unit": "mm"
+        },
+        {
+          "name": "front_w_mm",
+          "label": "Widest outside the cage",
+          "unit": "mm"
+        },
+        {
+          "name": "lanes",
+          "label": "Electrical lanes",
+          "unit": ""
+        },
+        {
+          "name": "speeds",
+          "label": "Speeds",
+          "unit": ""
+        },
+        {
+          "name": "management",
+          "label": "Management",
+          "unit": ""
+        },
+        {
+          "name": "max_power_w",
+          "label": "Highest fixed power class",
+          "unit": "W"
+        },
+        {
+          "name": "netbox",
+          "label": "NetBox interface types",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "sfp",
+          "path": "pluggable-form-factors/sfp",
+          "name": "SFP",
+          "family": "SFP",
+          "width_mm": 13.55,
+          "height_mm": 8.55,
+          "length_mm": 57.5,
+          "in_cage_mm": 47.5,
+          "front_w_mm": 14.0,
+          "lanes": 1,
+          "speeds": "1G",
+          "management": "SFF-8472",
+          "max_power_w": 2.0,
+          "netbox": "1000base-x-sfp",
+          "source": "SNIA SFF-8432 Rev 5.2a (2018), Table 4-3: E module width 13.55, S height 8.55, T positive stop to rear 47.50, A length outside the cage 10.00 (recommended maximum), D width outside the cage 14.00 maximum; SFF-8472 Rev 12.5a, Table 10-1: Power Levels 1 to 4 (1.0, 1.5, 2.0 and over 2.0 W)"
+        },
+        {
+          "id": "sfp-plus",
+          "path": "pluggable-form-factors/sfp-plus",
+          "name": "SFP+",
+          "family": "SFP",
+          "width_mm": 13.55,
+          "height_mm": 8.55,
+          "length_mm": 57.5,
+          "in_cage_mm": 47.5,
+          "front_w_mm": 14.0,
+          "lanes": 1,
+          "speeds": "10G",
+          "management": "SFF-8472",
+          "max_power_w": 2.0,
+          "netbox": "10gbase-x-sfpp",
+          "source": "SNIA SFF-8432 Rev 5.2a (2018), SFP+ Module and Cage, Table 4-3 (E 13.55, S 8.55, T 47.50, A 10.00, D 14.00); SFF-8472 Rev 12.5a, Table 10-1 (Power Levels 1 to 4)"
+        },
+        {
+          "id": "sfp28",
+          "path": "pluggable-form-factors/sfp28",
+          "name": "SFP28",
+          "family": "SFP",
+          "width_mm": 13.55,
+          "height_mm": 8.55,
+          "length_mm": 57.5,
+          "in_cage_mm": 47.5,
+          "front_w_mm": 14.0,
+          "lanes": 1,
+          "speeds": "25G",
+          "management": "SFF-8472",
+          "max_power_w": 2.0,
+          "netbox": "25gbase-x-sfp28",
+          "source": "Module and cage of SNIA SFF-8432 Rev 5.2a (2018), Table 4-3, as SFF-8402 (SFP28) uses them; SFF-8472 Rev 12.5a, Table 10-1 (Power Levels 1 to 4)"
+        },
+        {
+          "id": "sfp56",
+          "path": "pluggable-form-factors/sfp56",
+          "name": "SFP56",
+          "family": "SFP",
+          "width_mm": 13.55,
+          "height_mm": 8.55,
+          "length_mm": 57.5,
+          "in_cage_mm": 47.5,
+          "front_w_mm": 14.0,
+          "lanes": 1,
+          "speeds": "50G",
+          "management": "SFF-8472",
+          "max_power_w": 2.0,
+          "netbox": "50gbase-x-sfp56",
+          "source": "Module and cage of SNIA SFF-8432 Rev 5.2a (2018), Table 4-3; SFF-8472 Rev 12.5a, Table 10-1 (Power Levels 1 to 4)"
+        },
+        {
+          "id": "sfp112",
+          "path": "pluggable-form-factors/sfp112",
+          "name": "SFP112",
+          "family": "SFP",
+          "width_mm": 13.55,
+          "height_mm": 8.55,
+          "length_mm": 57.5,
+          "in_cage_mm": 47.5,
+          "front_w_mm": 14.0,
+          "lanes": 1,
+          "speeds": "100G",
+          "management": "CMIS",
+          "max_power_w": null,
+          "netbox": "100gbase-x-sfp112",
+          "source": "Module and cage of SNIA SFF-8432 Rev 5.2a (2018), Table 4-3; CMIS management and power classes: needs validation against the SFP112 MSA"
+        },
+        {
+          "id": "qsfp-plus",
+          "path": "pluggable-form-factors/qsfp-plus",
+          "name": "QSFP+",
+          "family": "QSFP",
+          "width_mm": 18.35,
+          "height_mm": 8.5,
+          "length_mm": 72.4,
+          "in_cage_mm": 52.4,
+          "front_w_mm": 19.0,
+          "lanes": 4,
+          "speeds": "4 × 10G = 40G",
+          "management": "SFF-8636",
+          "max_power_w": 5.0,
+          "netbox": "40gbase-x-qsfpp",
+          "source": "SNIA SFF-8661 Rev 2.5 (2018), QSFP+ 4X Module, Figure 5-1: width 18.35, height 8.50, 52.4 REF behind the cage front, 20 MAX outside the cage and 19 MAX wide there; SFF-8636 Rev 2.12, Table 6-16: Power Classes 1 to 7 (1.5 to 5.0 W) and Class 8 declared in byte 107"
+        },
+        {
+          "id": "qsfp28",
+          "path": "pluggable-form-factors/qsfp28",
+          "name": "QSFP28",
+          "family": "QSFP",
+          "width_mm": 18.35,
+          "height_mm": 8.5,
+          "length_mm": 72.4,
+          "in_cage_mm": 52.4,
+          "front_w_mm": 19.0,
+          "lanes": 4,
+          "speeds": "4 × 25G = 100G",
+          "management": "SFF-8636",
+          "max_power_w": 5.0,
+          "netbox": "100gbase-x-qsfp28",
+          "source": "Module of SNIA SFF-8661 Rev 2.5 (2018), Figure 5-1, as SFF-8665 (QSFP28) uses it; SFF-8636 Rev 2.12, Table 6-16 (Power Classes 1 to 8)"
+        },
+        {
+          "id": "qsfp56",
+          "path": "pluggable-form-factors/qsfp56",
+          "name": "QSFP56",
+          "family": "QSFP",
+          "width_mm": 18.35,
+          "height_mm": 8.5,
+          "length_mm": 72.4,
+          "in_cage_mm": 52.4,
+          "front_w_mm": 19.0,
+          "lanes": 4,
+          "speeds": "4 × 50G = 200G",
+          "management": "SFF-8636",
+          "max_power_w": 5.0,
+          "netbox": "200gbase-x-qsfp56",
+          "source": "Module of SNIA SFF-8661 Rev 2.5 (2018), Figure 5-1; SFF-8636 Rev 2.12, Table 6-16 (Power Classes 1 to 8)"
+        },
+        {
+          "id": "qsfp112",
+          "path": "pluggable-form-factors/qsfp112",
+          "name": "QSFP112",
+          "family": "QSFP",
+          "width_mm": 18.35,
+          "height_mm": 8.5,
+          "length_mm": 72.4,
+          "in_cage_mm": 52.4,
+          "front_w_mm": 19.0,
+          "lanes": 4,
+          "speeds": "4 × 100G = 400G",
+          "management": "CMIS",
+          "max_power_w": null,
+          "netbox": "400gbase-x-qsfp112",
+          "source": "Module of SNIA SFF-8661 Rev 2.5 (2018), Figure 5-1; CMIS management and power classes: needs validation against the QSFP112 MSA"
+        },
+        {
+          "id": "osfp",
+          "path": "pluggable-form-factors/osfp",
+          "name": "OSFP",
+          "family": "OSFP",
+          "width_mm": 22.58,
+          "height_mm": 13.0,
+          "length_mm": 100.4,
+          "in_cage_mm": 69.8,
+          "front_w_mm": 22.93,
+          "lanes": 8,
+          "speeds": "8 × 50G = 400G, 8 × 100G = 800G, 8 × 200G = 1.6T",
+          "management": "CMIS",
+          "max_power_w": 14.0,
+          "netbox": "400gbase-x-osfp, 800gbase-x-osfp, 1.6tbase-x-osfp1600",
+          "source": "OSFP MSA, OSFP Module Specification Rev 5.2 (April 17, 2025): Figure 3-2 (width 22.58, height 13.00, 100.40 MAX overall for Type 1, 69.8 MIN, 22.93 MAX in the front envelope), Table 1-1 (50, 100 and 200 Gb/s lanes), Table 15-8 (power classes), Table 15-9 (33.0 W, 42.9 W for OSFP1600)"
+        },
+        {
+          "id": "osfp-rhs",
+          "path": "pluggable-form-factors/osfp-rhs",
+          "name": "OSFP-RHS",
+          "family": "OSFP",
+          "width_mm": 22.58,
+          "height_mm": 9.5,
+          "length_mm": 100.4,
+          "in_cage_mm": 75.5,
+          "front_w_mm": 22.93,
+          "lanes": 8,
+          "speeds": "8 × 50G = 400G, 8 × 200G = 1.6T",
+          "management": "CMIS",
+          "max_power_w": 14.0,
+          "netbox": "400gbase-x-osfp-rhs, 1.6tbase-x-osfp1600-rhs",
+          "source": "OSFP MSA, OSFP Module Specification Rev 5.2 (April 17, 2025), section 12 (riding heat sink): 9.5 mm tall without a heat sink, Figure 12-4 (100.40 MAX overall for Type 1, 75.50 MIN); width as OSFP, Figure 3-2; Table 15-8 (power classes)"
+        },
+        {
+          "id": "osfp-xd",
+          "path": "pluggable-form-factors/osfp-xd",
+          "name": "OSFP-XD",
+          "family": "OSFP",
+          "width_mm": 22.58,
+          "height_mm": 15.5,
+          "length_mm": 108.8,
+          "in_cage_mm": 69.8,
+          "front_w_mm": 22.93,
+          "lanes": 16,
+          "speeds": "16 × 100G = 1.6T, 16 × 200G = 3.2T",
+          "management": "CMIS",
+          "max_power_w": 14.0,
+          "netbox": null,
+          "source": "OSFP MSA, OSFP-XD Specification Rev 1.11 (November 23, 2025): Figure 3-2 (width 22.58, height 15.50, 69.80 MIN, 22.93 MAX in the envelope), Figure 3-3 (108.80 overall for Type 1), power classes 1 to 8; NetBox has no OSFP-XD interface type"
+        }
+      ]
+    }
+  ]
+}
