@@ -135,7 +135,7 @@ drawn from Python, title blocks and revisions included.
 - **Networks:** subnets, GPON split plans, leaf-spine and rail-optimized GPU fabrics.
 - **Drawings and documents:** sheets with title blocks, schematics, reference sheets and
   charts; 0.5.2 adds every common fiber connector and the pluggable form factors from SFP to
-  OSFP-XD ([release notes](../../releases/index.md)).
+  OSFP-XD ([0.5.2](2026-12-13-0-5-2-connectors-and-form-factors.md)).
 
 ## Press kit
 

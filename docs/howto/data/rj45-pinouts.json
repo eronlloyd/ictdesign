@@ -1,9 +1,9 @@
 {
   "sheet": "rj45-pinouts",
   "title": "RJ45 pinouts: T568A, T568B and the pins each application uses",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "year": "2026",
-  "creator": "Drawn with ictdesign.dev 0.5.1",
+  "creator": "Drawn with ictdesign.dev 0.5.2",
   "rights": "© 2026 ictdesign.dev · CC BY 4.0",
   "license": "https://creativecommons.org/licenses/by/4.0/",
   "sources": [
