@@ -133,11 +133,6 @@ nav = [
       { "power.poe" = "reference/power/poe.md" },
       { "power.ups" = "reference/power/ups.md" },
     ] },
-    { "Wireless" = [
-      "reference/wireless/index.md",
-      { "wireless.bands" = "reference/wireless/bands.md" },
-      { "wireless.rf" = "reference/wireless/rf.md" },
-    ] },
     { "Spaces" = [
       "reference/spaces/index.md",
       { "spaces.backbone" = "reference/spaces/backbone.md" },
@@ -178,6 +173,9 @@ nav = [
       { "network.roadm" = "reference/network/roadm.md" },
       { "network.subnet" = "reference/network/subnet.md" },
       { "network.topology" = "reference/network/topology.md" },
+      { "network.wireless" = "reference/network/wireless.md" },
+      { "network.wireless.bands" = "reference/network/wireless/bands.md" },
+      { "network.wireless.rf" = "reference/network/wireless/rf.md" },
     ] },
     { "Drawings" = [
       "reference/draw/index.md",
@@ -368,5 +366,5 @@ categories_allowed = ["Milestones", "Progress", "New features", "Research", "Art
 [project.plugins.tags]
 tags_allowed = [
     "cabling", "cli", "copper", "data", "draw", "geometry", "network", "optical", "parts",
-    "pathways", "planning", "power", "refsheets", "schematic", "spaces", "wireless",
+    "pathways", "planning", "power", "refsheets", "schematic", "spaces",
 ]

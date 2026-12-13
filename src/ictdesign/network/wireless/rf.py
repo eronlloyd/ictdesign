@@ -71,9 +71,9 @@ import math
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from ..errors import ICTDesignError
-from ..optical.osnr import OsnrError
-from ..optical.osnr import per_channel_dbm as _per_channel_dbm
+from ...errors import ICTDesignError
+from ...optical.osnr import OsnrError
+from ...optical.osnr import per_channel_dbm as _per_channel_dbm
 
 __all__ = [
     # power

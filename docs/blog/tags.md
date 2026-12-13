@@ -16,4 +16,3 @@ one, is on the [roadmap](../roadmap.md#blog-posts) and in
 | --- | --- |
 | `parts` | Connectors and plugs, drawn in detail |
 | `geometry` | Cable cross-sections with `geometry.packing` |
-| `wireless` | A public safety DAS on one floor, from BDA to heat map (step 8 of [#373](https://github.com/eronlloyd/ictdesign/issues/373)) |

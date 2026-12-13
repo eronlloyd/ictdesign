@@ -3,8 +3,8 @@ import doctest
 import pytest
 
 from ictdesign.errors import ICTDesignError
-from ictdesign.wireless import bands as mod
-from ictdesign.wireless.bands import SERVICES, Band, BandError, band, bands, bands_at
+from ictdesign.network.wireless import bands as mod
+from ictdesign.network.wireless.bands import SERVICES, Band, BandError, band, bands, bands_at
 
 
 def test_module_doctests():
@@ -91,7 +91,7 @@ def test_nothing_assumes_uplink_below_downlink():
 
 
 def test_segments_that_dont_fit_are_refused():
-    from ictdesign.wireless.bands import Segment
+    from ictdesign.network.wireless.bands import Segment
 
     base = {"slug": "x", "name": "X", "source": "s", "service": "wifi", "duplex": "tdd"}
     with pytest.raises(BandError, match="outside"):

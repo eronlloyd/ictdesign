@@ -1,5 +1,5 @@
 # Radio bands a building's wireless systems carry: public safety land mobile radio, FirstNet,
-# common LTE and NR bands, Wi-Fi and CBRS. Read by ictdesign.wireless.bands.
+# common LTE and NR bands, Wi-Fi and CBRS. Read by ictdesign.network.wireless.bands.
 #
 # Each [[band]] row gives the band's edges in MHz as the rule or specification that defines it
 # lists them. A paired (FDD) band gives downlink_mhz (base or donor to the mobile, what a DAS

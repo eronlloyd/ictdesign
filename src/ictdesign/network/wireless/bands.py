@@ -41,8 +41,8 @@ import re
 from dataclasses import dataclass
 from functools import cache
 
-from ..data import DataError, rows
-from ..errors import ICTDesignError
+from ...data import DataError, rows
+from ...errors import ICTDesignError
 
 __all__ = ["SERVICES", "DUPLEX", "Segment", "Band", "BandError", "band", "bands", "bands_at"]
 

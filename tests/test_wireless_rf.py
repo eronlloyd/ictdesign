@@ -4,8 +4,8 @@ import math
 import pytest
 
 from ictdesign.errors import ICTDesignError
-from ictdesign.wireless import rf
-from ictdesign.wireless.rf import (
+from ictdesign.network.wireless import rf
+from ictdesign.network.wireless.rf import (
     RFError,
     Stage,
     cascade,
