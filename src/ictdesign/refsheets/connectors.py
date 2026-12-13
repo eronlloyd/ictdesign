@@ -4,6 +4,7 @@ with the facts its data row cites, and the TIA-568 housing colors."""
 from functools import cache
 
 from ..draw import Drawing, Rect, Text, Use, scale, translate, wrap
+from ..errors import ICTDesignError
 from ..parts.plugs import (
     PART_STYLES,
     TONE_LABELS,
@@ -121,7 +122,7 @@ def extent(*items) -> tuple[float, float, float, float]:
     """The box (x0, y0, x1, y1) that ``items`` take, components and text included."""
     b = Drawing().add(*items).bounds()
     if b is None:
-        raise ValueError("Nothing to measure.")
+        raise ICTDesignError("Nothing to measure.")
     return b
 
 

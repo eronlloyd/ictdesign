@@ -34,12 +34,18 @@ from dataclasses import dataclass, field
 from typing import Literal, get_args
 
 from .._compat import keywords, renamed
+from ..errors import ICTDesignError
 from ..problems import Problem as BaseProblem
 from ..serialize import from_dict as _from_dict
 from ..serialize import to_dict as _to_dict
 from ..spaces.racks import DeviceType, PortTemplate, Rack
 from .assemblies import LENGTH_UNITS, NETBOX_CABLE_TYPES, Assembly
 from .connectors import connector
+
+
+class PlantError(ICTDesignError):
+    """A plant, cable or termination the library can't use."""
+
 
 CableStatus = Literal["connected", "planned", "decommissioning"]  # NetBox LinkStatusChoices
 Side = Literal["front", "rear"]
@@ -61,7 +67,7 @@ class Termination:
 
     def __post_init__(self):
         if self.side not in SIDES:
-            raise ValueError(f"A port is on the front or the rear, not “{self.side}”.")
+            raise PlantError(f"A port is on the front or the rear, not “{self.side}”.")
 
     @property
     def object_type(self) -> str:
@@ -101,15 +107,15 @@ class Cable:
 
     def __post_init__(self):
         if not self.a_terminations or not self.b_terminations:
-            raise ValueError("A cable needs at least one termination on each end.")
+            raise PlantError("A cable needs at least one termination on each end.")
         if set(self.a_terminations) & set(self.b_terminations):
-            raise ValueError("A cable cannot end on the same port at both ends.")
+            raise PlantError("A cable cannot end on the same port at both ends.")
         if self.status not in CABLE_STATUSES:
-            raise ValueError(f"Cable status is one of {', '.join(CABLE_STATUSES)}.")
+            raise PlantError(f"Cable status is one of {', '.join(CABLE_STATUSES)}.")
         if self.cable_type and self.cable_type not in NETBOX_CABLE_TYPES:
-            raise ValueError(f"“{self.cable_type}” is not a NetBox cable type.")
+            raise PlantError(f"“{self.cable_type}” is not a NetBox cable type.")
         if self.length is not None and (self.length <= 0 or self.length_unit not in LENGTH_UNITS):
-            raise ValueError(f"Length must be positive, in {', '.join(LENGTH_UNITS)}.")
+            raise PlantError(f"Length must be positive, in {', '.join(LENGTH_UNITS)}.")
 
     @property
     def cable_type(self) -> str:
@@ -209,7 +215,7 @@ class Plant:
         for rack in racks:
             for dev in rack.devices:
                 if dev.label in devices:
-                    raise ValueError(f"Two devices are named “{dev.label}”: name them apart.")
+                    raise PlantError(f"Two devices are named “{dev.label}”: name them apart.")
                 devices[dev.label] = dev.device_type
         return cls(devices)
 
@@ -381,7 +387,7 @@ class Plant:
                 if nxt is None:
                     break
             if nxt in seen:
-                raise ValueError(f"The trace from {start} loops at {nxt[0]}.")
+                raise PlantError(f"The trace from {start} loops at {nxt[0]}.")
             seen.add(nxt)
             steps.append(self._step(*nxt, cable))
             here = nxt
@@ -420,7 +426,7 @@ def _fits(tpl: PortTemplate, netbox_type: str, slug: str, polish: str) -> bool:
     return base == netbox_type and (not polish or finish == polish)
 
 
-__all__ = [
+__all__ = ["PlantError",
     "CABLE_STATUSES", "SIDES", "Cable", "CableStatus", "ConnectionProblemKind", "Plant", "Problem",
     "Side", "Step", "Termination",
 ]  # fmt: skip

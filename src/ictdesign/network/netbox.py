@@ -34,6 +34,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from .._compat import keywords
+from ..errors import ICTDesignError
 from ..spaces.netbox import slugify
 from ..spaces.racks import DeviceType, InterfaceTemplate, device_type
 from .topology import Device, NetLink, Topology
@@ -121,7 +122,7 @@ class _Ports:
             self.down_used[device] += n
         got = self.pool[device][start : start + n]
         if len(got) < n:
-            raise ValueError(f"{device} ({self.types[device].model}) has no free interface "
+            raise ICTDesignError(f"{device} ({self.types[device].model}) has no free interface "
                              f"for {n} more links.")  # fmt: skip
         return got
 
@@ -218,7 +219,7 @@ def _oob(b: Build, ports: int = 48, spines: int = 2) -> None:
                 b.cables.append(Cable((sw, uplinks[i]), (sp, f"p{used[sp]}"), "smf", "oob"))
     for sp in names:
         if used[sp] > spine.interfaces[0].count:
-            raise ValueError(f"{sp} has {used[sp]} OOB switches under it, more than its ports.")
+            raise ICTDesignError(f"{sp} has {used[sp]} OOB switches under it, more than its ports.")
 
 
 def _types(b: Build) -> dict[str, DeviceType]:

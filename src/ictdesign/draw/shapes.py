@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from .._compat import renamed as _renamed
+from ..errors import ICTDesignError
 from .transform import IDENTITY, Transform
 
 ArrowEnds = Literal["", "start", "end", "both"]  # which ends of a line take an arrowhead
@@ -225,7 +226,7 @@ class Curve:
 
     def __post_init__(self):
         if len(self.points) < 4 or (len(self.points) - 1) % 3:
-            raise ValueError(f"A Curve takes 1 + 3n points (a start, then two control points "
+            raise ICTDesignError(f"A Curve takes 1 + 3n points (a start, then two control points "
                              f"and an end for each piece), not {len(self.points)}.")  # fmt: skip
 
 
