@@ -3,7 +3,7 @@ dependency.
 
 ``ifc_model(layout, plant)`` turns a ``spaces.floor.Layout`` (and, optionally, the
 ``cabling.connections.Plant`` of its devices and cables) into an ``IfcModel``: the spatial
-structure (project, site, building, storey, spaces), element types, elements with their
+structure (project, site, building, story, spaces), element types, elements with their
 placement, geometry, property sets and ports, the distribution systems, and the port-to-port
 connections. ``ifc.write`` hands it to IfcOpenShell; tests read it directly.
 
@@ -19,7 +19,7 @@ its GlobalId comes (``ifc.guid``), so the same layout always gives the same mode
   (``spaces.routes``), each with a port at each end connected to the device's port, and
   the GlobalIds of the segments it runs in (``ICT_Cable.Carriers``).
 
-Coordinates are in millimeters in the storey's frame (``spaces.frame``: x east, y north, z up
+Coordinates are in millimeters in the story's frame (``spaces.frame``: x east, y north, z up
 from the finished floor). A placement is an origin and the direction of its local x axis in
 plan; geometry is in the element's local frame.
 
@@ -202,8 +202,8 @@ class IfcModel:
     project: str
     site: str
     building: str
-    storey: str
-    storey_key: str
+    story: str
+    story_key: str
     elevation_mm: float
     spaces: list[Element] = field(default_factory=list)
     types: list[ElementType] = field(default_factory=list)
@@ -662,7 +662,7 @@ def _rack_elements(layout: Layout, schema: str) -> tuple[list[ElementType], list
 
 def _to_world(origin: Point3, ax: tuple[float, float], v: Point3) -> Point3:
     """A point in an element's local frame (x along ``ax``, y to its left, z up) in the
-    storey's frame. A rack's local y runs to its rear."""
+    story's frame. A rack's local y runs to its rear."""
     x, y, z = v
     return (_r(origin[0] + x * ax[0] - y * ax[1]), _r(origin[1] + x * ax[1] + y * ax[0]),
             _r(origin[2] + z))  # fmt: skip
@@ -916,7 +916,7 @@ def ifc_model(
         raise IfcModelError(clash[0].message)
     fl = layout.floor
     m = IfcModel(schema, project or layout.name or fl.name, site or "Site",
-                 building or "Building", fl.name, f"storey:{fl.name}", fl.elevation_mm)  # fmt: skip
+                 building or "Building", fl.name, f"story:{fl.name}", fl.elevation_mm)  # fmt: skip
     m.spaces = _space_elements(layout, schema)
     ptypes, pelems, pconns = _pathway_elements(layout, schema)
     m.connections += pconns

@@ -15,7 +15,7 @@ and conduit sections swept straight), swept disks for cables, and mapped items f
 device types. Relationships too: which segments a cable runs in and which segment a support
 holds are properties (``ICT_Cable.Carriers``, ``ICT_Support.Holds``), not relationships the
 view leaves out. Placements
-nest site, building, storey and element; a port's placement is relative to its element.
+nest site, building, story and element; a port's placement is relative to its element.
 """
 
 from __future__ import annotations
@@ -129,8 +129,8 @@ class _Writer:
             return None
         if name not in self.styles:
             r, g, b, t = STYLES[name]
-            colour = self.e("IfcColourRgb", None, r, g, b)
-            shading = self.e("IfcSurfaceStyleShading", colour, t or None)
+            rgb = self.e("IfcColourRgb", None, r, g, b)
+            shading = self.e("IfcSurfaceStyleShading", rgb, t or None)
             self.styles[name] = self.e("IfcSurfaceStyle", name, "BOTH", [shading])
         return self.styles[name]
 
@@ -308,35 +308,35 @@ class _Writer:
         bldg_pl = self.local(site_pl)
         building = self.e("IfcBuilding", self.gid(f"building:{m.building}"), None, m.building,
                           None, None, bldg_pl, None, None, "ELEMENT")  # fmt: skip
-        storey_pl = self.local(bldg_pl, (0.0, 0.0, float(m.elevation_mm)))
-        storey = self.e("IfcBuildingStorey", self.gid(m.storey_key), None, m.storey, None, None,
-                        storey_pl, None, None, "ELEMENT", float(m.elevation_mm))  # fmt: skip
+        story_pl = self.local(bldg_pl, (0.0, 0.0, float(m.elevation_mm)))
+        story = self.e("IfcBuildingStorey", self.gid(m.story_key), None, m.story, None, None,
+                        story_pl, None, None, "ELEMENT", float(m.elevation_mm))  # fmt: skip
         self.e("IfcRelAggregates", self.gid("rel:aggregates:project"), None, None, None, project,
                [site])  # fmt: skip
         self.e("IfcRelAggregates", self.gid("rel:aggregates:site"), None, None, None, site,
                [building])  # fmt: skip
         self.e("IfcRelAggregates", self.gid("rel:aggregates:building"), None, None, None,
-               building, [storey])  # fmt: skip
+               building, [story])  # fmt: skip
         types = {t.key: t for t in m.types}
         for t in m.types:
             self.type_object(t)
-        # spaces: top-level ones in the storey, nested ones in their parent space
+        # spaces: top-level ones in the story, nested ones in their parent space
         for el in m.spaces:
-            self.element(el, storey_pl, types)
+            self.element(el, story_pl, types)
         children: dict[str, list] = {}
         for el in m.spaces:
-            children.setdefault(el.parent or m.storey_key, []).append(self.objects[el.key])
+            children.setdefault(el.parent or m.story_key, []).append(self.objects[el.key])
         for parent, objs in children.items():
-            host = storey if parent == m.storey_key else self.objects[parent]
+            host = story if parent == m.story_key else self.objects[parent]
             self.e("IfcRelAggregates", self.gid(f"rel:aggregates:{parent}"), None, None, None,
                    host, objs)  # fmt: skip
-        # elements, each placed in the storey's frame
+        # elements, each placed in the story's frame
         for el in m.elements:
-            self.element(el, storey_pl, types)
+            self.element(el, story_pl, types)
         contained = [self.objects[e.key] for e in m.elements if not e.parent]
         if contained:
-            self.e("IfcRelContainedInSpatialStructure", self.gid("rel:contains:storey"), None,
-                   None, None, contained, storey)  # fmt: skip
+            self.e("IfcRelContainedInSpatialStructure", self.gid("rel:contains:story"), None,
+                   None, None, contained, story)  # fmt: skip
         parts: dict[str, list] = {}
         for el in m.elements:
             if el.parent:
