@@ -15,6 +15,13 @@ set the lines. The noise on each window comes from its own residuals, so a quiet
 small splices and a noisy one doesn't report its noise as events, and a rise counts as a
 reflection only when it lasts half a pulse. Events closer to the start than the pulse
 and one window (the dead zone) can't be found: that is what a launch cord is for.
+
+Where the curve sinks into the receiver's noise (each sample's noise 1 dB or more from there
+on), nothing more is reported but a reflection that rises clear of the noise's peaks, which
+ends the fiber. A fiber whose end is lost in the noise has no end: ``Analysis.noise_m`` says
+where the trace was lost. An event whose loss the noise around it could make is marked
+``low confidence`` among its kinds, and one that gains is marked ``gain``, as one direction
+can't measure it.
 """
 
 import math
@@ -33,6 +40,10 @@ DEFAULT_BACKSCATTER_DB = -80.0  # a typical single-mode coefficient for a 1 ns p
 SIGMAS = 5.0  # how far above its noise a step or a peak must stand
 PEAK_MIN_DB = 0.3  # the least rise taken for a reflection, so a gainer is not one
 NOISE_FLOOR_DB = 0.001  # the least noise a sample is weighed by
+NOISE_LIMIT_DB = 1.0  # a sample's noise from which on the curve is lost in the noise floor
+CLEAR_DB = 3.0  # how far a reflection in the noise must rise above the noise's peaks
+DOUBT_NOISE_DB = 0.1  # the noise around an event from which its loss is in doubt
+LOW_CONFIDENCE, GAIN = "low confidence", "gain"
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,6 +69,12 @@ class Analysis:
     end_m: float | None
     noise_db: float  # the samples' standard deviation about the fitted line, median of windows
     total_loss_db: float | None  # from 0 m to the last group of events, the end's
+    noise_m: float | None = None  # where the curve sinks into the noise floor, if it does
+
+    @property
+    def lost_in_noise(self) -> bool:
+        """Whether the trace sank into the noise before any end of fiber could be found."""
+        return self.end_m is None and self.noise_m is not None
 
     def apply(self, trace: Trace) -> Trace:
         """``trace`` with these events in place of the instrument's, for ``compare()`` and
@@ -137,6 +154,32 @@ def analyze(
     places = found.places()
     lines = found.lines(places)
     places = found.refine(y, places, lines)
+    # Where the curve sinks into the noise floor, only a reflection clear of the noise's peaks
+    # is real, and it ends the fiber; a step or a rise in the noise is the noise.
+    lost = noise_start(noise, p + 1)
+    forced_end = None
+    if lost is not None:
+        slack = lost + max(64, p + 1) + gap
+        places = [(i, last) for i, last in places if i < slack]
+        # Not one of the places found, whose test the noise there swamps: a run of samples at
+        # least half a pulse long, clear of the noise's usual peaks (its 95th percentile, with
+        # the longest run well above the noise's median left out, as it may be the end).
+        least = max(2, p // 2)
+        noise_y = y[lost:]
+        middle = _median(list(noise_y))
+        over = [j for j, v in enumerate(noise_y) if v > middle + CLEAR_DB]
+        high = [r for r in _runs(over) if len(r) >= least]
+        longest: set[int] = set()
+        if high:
+            biggest: list[int] = max(high, key=len)
+            longest.update(biggest)
+        ceiling = _percentile([v for j, v in enumerate(noise_y) if j not in longest], 0.95)
+        above = [j for j in range(lost, len(y)) if y[j] > ceiling + CLEAR_DB]
+        runs = [r for r in _runs(above) if len(r) >= least]
+        if runs:
+            forced_end = (runs[0][0], runs[0][-1])
+            places = [(i, last) for i, last in places if i < forced_end[0] - gap]
+            places.append(forced_end)
     lines = found.lines(places)
     # The end of the fiber: the first event after which the curve stays the end-of-fiber
     # threshold or more below the line before it (a median, as the fall into the noise can
@@ -152,6 +195,11 @@ def analyze(
             if drop >= end_thr:
                 places, end_drop = places[: k + 1], drop
                 break
+    through_noise = end_drop is None and forced_end is not None
+    if through_noise and forced_end is not None:
+        # The reflection seen through the noise: the fiber's end, its fall not measurable.
+        places = places[: places.index(forced_end) + 1]
+        end_drop = end_thr
     # Steps whose loss, fitted over whole sections, is under the threshold aren't events.
     lines = found.lines(places)
     for _ in range(3):
@@ -200,6 +248,8 @@ def analyze(
         for m in range(k, j + 1):
             i, last = places[m]
             loss = drop if m == (j if ends else k) else None
+            if through_noise and ends and m == j:
+                loss = None
             before = lines[m] or (ref if m == k else None)
             is_end = ends and m == j
             reflectance = None
@@ -213,7 +263,13 @@ def analyze(
             slope = line.slope_db_per_km(dx) if line is not None else None
             sections.append(Section(places[m - 1][0] * dx if m else start * dx, i * dx, slope))
             kind = REFLECTIVE if reflects else NON_REFLECTIVE
-            kinds = (kind, END, FOUND) if is_end else (kind, FOUND)
+            kinds: tuple[str, ...] = (kind, END, FOUND) if is_end else (kind, FOUND)
+            if loss is not None and not is_end:
+                local = max(noise[max(0, i - gap - 1)], noise[min(len(noise) - 1, i + gap)])
+                if loss < -loss_thr:
+                    kinds += (GAIN,)
+                if abs(loss) < 3 * local or local >= DOUBT_NOISE_DB:
+                    kinds += (LOW_CONFIDENCE,)
             events.append(
                 Event(
                     len(events) + 1,
@@ -235,12 +291,48 @@ def analyze(
     if end_m is None:
         last_line = lines[-1]
         sections.append(Section(places[-1][0] * dx if places else start * dx,
-                                (len(y) - 1) * dx,
+                                ((len(y) if lost is None else lost) - 1) * dx,
                                 last_line.slope_db_per_km(dx) if last_line else None))  # fmt: skip
     stop = round(end_m / dx) if end_m is not None else len(y)
     sigmas = [s for i, s in found.sigmas if i < stop]
     noise_db = _median(sigmas) if sigmas else 0.0
-    return Analysis(tuple(events), tuple(sections), end_m, round(noise_db, 4), total)
+    noise_m = None if lost is None else lost * dx
+    return Analysis(tuple(events), tuple(sections), end_m, round(noise_db, 4), total, noise_m)
+
+
+def noise_start(noise: Sequence[float], block: int = 64) -> int | None:
+    """The first sample from which the curve is lost in the noise floor: its noise is
+    ``NOISE_LIMIT_DB`` or more, and stays so for most of the rest (the median of the rest's
+    noise is over the limit too). None when the curve stays above the noise."""
+    n = len(noise)
+    block = max(64, block)
+    for a in range(0, n, block):
+        if noise[a] >= NOISE_LIMIT_DB and _median(list(noise[a::block])) >= NOISE_LIMIT_DB:
+            return a
+    return None
+
+
+def noise_start_m(trace: Trace) -> float | None:
+    """Where ``trace``'s curve sinks into the noise floor, in meters, as ``analyze()`` judges
+    it; None when it doesn't, or the trace has no samples or spacing."""
+    y, dx = trace.samples_db, trace.sample_spacing_m
+    if not y or not dx:
+        return None
+    pulse_m = (
+        SPEED_OF_LIGHT_M_PER_S
+        * (trace.pulse_width_ns or 0.0)
+        * 1e-9
+        / (trace.group_index or 1.4682)
+        / 2
+    )
+    block = max(1, math.ceil(pulse_m / dx)) + 1
+    i = noise_start(_local_noise(y, block), block)
+    return None if i is None else i * dx
+
+
+def _percentile(values: Sequence[float], q: float) -> float:
+    s = sorted(values)
+    return s[min(len(s) - 1, int(q * len(s)))] if s else 0.0
 
 
 class _Pass:

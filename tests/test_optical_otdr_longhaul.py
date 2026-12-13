@@ -150,6 +150,7 @@ def test_finds_every_splice_on_a_150_km_fiber(seed):
     assert end.kinds[:2] == ("reflective", "end of fiber")
     assert found.end_m == pytest.approx(150_000, abs=50)
     assert [s.db_per_km for s in found.sections] == pytest.approx([0.195] * 6, abs=0.01)
+    assert not any("low confidence" in e.kinds for e in found.events)
 
 
 @pytest.mark.parametrize("seed", range(1, 4))
@@ -170,3 +171,41 @@ def test_short_traces_are_found_as_before():
         t = otdr.synthesize(plan, 5000.0, pulse_width_ns=pulse_width_ns, seed=pulse_width_ns)
         found = otdr.analyze(t)
         assert [round(e.position_m, -1) for e in found.events] == [500, 1500, 2500, 3500, 5000]
+
+
+# --- where the curve sinks into the noise floor ---------------------------------------------------
+
+
+def test_a_fiber_whose_end_is_lost_in_the_noise_has_no_end():
+    # A floor 22 dB down: the curve meets it near 62 km, well before the 100 km end, and the
+    # end reflects too little to show through it.
+    t = long_haul([E(25_000, 0.3)], 100_000, seed=3, noise_floor_db=22.0,
+                  end_reflectance_db=-70.0)  # fmt: skip
+    found = otdr.analyze(t)
+    assert found.end_m is None and found.lost_in_noise
+    assert found.noise_m == pytest.approx(62_000, abs=2_000)
+    assert all(e.position_m < found.noise_m for e in found.events)
+    assert found.sections[-1].stop_m < found.noise_m
+
+
+def test_an_end_that_reflects_is_seen_through_the_noise():
+    t = long_haul([E(25_000, 0.3)], 70_000, seed=3, noise_floor_db=22.0)
+    found = otdr.analyze(t)
+    *_, end = found.events
+    assert found.noise_m < 70_000 < found.end_m < 70_100
+    assert end.kinds[:2] == ("reflective", "end of fiber")
+    assert end.loss_db is None  # its fall is lost in the noise
+
+
+def test_an_event_where_the_noise_grows_is_in_doubt():
+    t = long_haul([E(25_000, 0.3), E(50_000, 0.4)], 100_000, seed=3, noise_floor_db=22.0)
+    near, far = otdr.analyze(t).events
+    assert "low confidence" not in near.kinds
+    assert "low confidence" in far.kinds
+
+
+def test_a_gain_is_marked():
+    t = otdr.synthesize([E(1000.0, -0.3), E(1500.0, 0.2)], 2000.0, seed=1)
+    gain, loss, _ = otdr.analyze(t).events
+    assert gain.loss_db == pytest.approx(-0.3, abs=0.02)
+    assert "gain" in gain.kinds and "gain" not in loss.kinds
