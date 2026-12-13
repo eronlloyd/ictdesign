@@ -64,6 +64,27 @@ between, including new data and functions that keep the API compatible.
   height, its own or the floor's: rack heights are checked against the space they stand in,
   and Topologic cells and IFC spaces take their heights from it. `Layout.check` warns
   (kind `derived-height`) once per rack type whose height a 3D export would derive.
+- Single-pair power, OCP 48 V racks and 380 V DC (#324, step 7). `power.podl` and
+  `data/podl.toml`: the PoDL classes of IEEE 802.3bu (0 to 9) and 802.3cg (10 to 15, SPoE),
+  each class's loop resistance limit, `port` to check a PD over a run of one pair, and
+  `smallest_class` to pick one. `power.ocp` and `data/ocp.toml`: Open Rack V3 busbar voltage
+  options (51 V and 54 V), the 15 kW N+1 power shelf, and `check` for a rack's IT gear
+  against its shelves, each node's 100 A input connector and the busbar's rating.
+  `power.dc` takes 380 V plants (ETSI EN 300 132-3, 260 to 400 V) with 168-cell strings, and
+  `schematic.models.from_dc_plant` labels the bus with the plant's voltage.
+
+- Wireless and DAS, step 1 (#373): a new `network.wireless` package (wireless, like
+  wireline, is a network). `network.wireless.rf` has the RF arithmetic every later step uses: dBm and milliwatts, power sums, per-channel and composite
+  power, dBmV at 50 or 75 Ω, dBi and dBd, EIRP and ERP, kTB thermal noise and noise floors,
+  noise temperature, a `cascade()` of `Stage`s (an amplifier, a passive loss, or an RF over
+  fiber link as one stage) giving gain, noise figure by Friis's formula, input and output
+  third-order intercepts and SFDR, SINR, and field strength in dBµV/m.
+  `network.wireless.bands` reads `data/rf_bands.toml`: VHF, UHF, T-band, 700 and 800 MHz
+  public safety, FirstNet band 14, common LTE and NR bands, CBRS and Wi-Fi, each with its edges and the FCC
+  part or 3GPP table that defines it; rows from public summaries are marked
+  `needs_validation`. A band's `segments` mark its gaps and the parts under their own rules:
+  the U-NII sub-bands (with DFS and 6 GHz standard power flagged), the NPSPAC and ESMR parts
+  of 800 MHz, and the US C-band and 3.45 GHz parts of n77.
 - A how-to, *Model a telecom room in IFC*: a room's cabinets, runway, conduit and cords as an
   IFC4X3 file that validates, read back to the same bytes, and a file from another tool read in
   millimeters (#354, step 17). `ifc.view.model_view(model)` draws an IFC model as a viewer
@@ -168,6 +189,9 @@ between, including new data and functions that keep the API compatible.
   `schematic.models.from_circuits` draws a voltage drop schedule from circuit checks, with
   each circuit's ampacity and its problems. The planning and schematics how-to guides show
   both.
+
+### Fixed
+- `power.dc.plant_check` no longer names a feed twice in front of an ampacity problem.
 
 ### Changed
 - The README is rewritten as a tour of the library: eight short examples (conduit fill, a

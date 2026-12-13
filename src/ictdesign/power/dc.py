@@ -1,6 +1,6 @@
-"""−48 V DC plants: rectifiers and a battery string feeding telecom equipment, and whether each
-fused feed keeps its equipment inside the voltage window ETSI EN 300 132-2 sets (#324). Data
-from ``data/circuits.toml``.
+"""DC plants: rectifiers and a battery string feeding telecom and IT equipment at −48 V or
+380 V, and whether each fused feed keeps its equipment inside the voltage window ETSI EN
+300 132-2 or -3 sets (#324). Data from ``data/circuits.toml``.
 
 **The plant.** A ``Plant`` is its rectifiers (with N+1 or N spares) and a battery string of
 ``cells``. Its highest voltage is the float voltage, and its lowest is the battery's end of
@@ -38,6 +38,16 @@ top. It lists the feeds' own problems too:
 >>> plant_check(p, [r, far]).failures
 ('F-14: OLT-2 gets 38.98 V at the far end; it needs at least 40.5 V.',)
 
+**380 V DC.** The same plant at 380 V (``system="380v"``) takes a string of 168 cells, and
+its feeds must leave their equipment above ETSI EN 300 132-3's 260 V:
+
+>>> hv = Plant("HV-1", rectifiers=4, rectifier_a=30, system="380v")
+>>> hv.cells, hv.max_v, hv.min_v, window("380v").min_v
+(168, 378.0, 294.0, 260.0)
+>>> rack = feed(hv, "H-3", 60, conductor("4 AWG Cu"), 60, [Load("Rack-3", 12000)])
+>>> rack.current_a, rack.end_v, rack.passes
+(40.82, 289.93, True)
+
 A drop limit in percent (NEC 210.19's advice) is not applied to DC feeds: the window is the
 test. The cell voltages are planning values, and the window comes from ETSI EN 300 132-2.
 """
@@ -52,7 +62,7 @@ from .conductors import Conductor
 __all__ = ["DcWindow", "window", "Plant", "feed", "PlantResult", "plant_check", "Load"]
 
 REDUNDANCY = {"N": 0, "N+1": 1, "N+2": 2}
-DEFAULT_CELLS = 24  # a -48 V string of 2 V cells
+DEFAULT_CELLS = {"-48v": 24, "380v": 168}  # strings of 2 V cells
 DEFAULT_FLOAT_V_PER_CELL = 2.25  # a planning value for VRLA float: take the maker's
 DEFAULT_EOD_V_PER_CELL = 1.75  # a planning value for end of discharge: take the maker's
 
@@ -76,7 +86,8 @@ def _windows() -> dict[str, DcWindow]:
 
 
 def window(system: str = "-48v") -> DcWindow:
-    """The voltage window of a DC system: ``"-48v"`` (ETSI EN 300 132-2)."""
+    """The voltage window of a DC system: ``"-48v"`` (ETSI EN 300 132-2) or ``"380v"`` (ETSI
+    EN 300 132-3)."""
     found = _windows().get(system.strip().lower().replace(" ", ""))
     if found is None:
         raise CircuitError(f"“{system}” is not a DC system (use {', '.join(_windows())}).")
@@ -85,25 +96,31 @@ def window(system: str = "-48v") -> DcWindow:
 
 @dataclass(frozen=True, slots=True)
 class Plant:
-    """A −48 V plant: ``rectifiers`` of ``rectifier_a`` each, ``redundancy`` spares (N, N+1,
+    """A DC plant: ``rectifiers`` of ``rectifier_a`` each, ``redundancy`` spares (N, N+1,
     N+2), and a battery string of ``cells`` with its float and end-of-discharge voltages."""
 
     name: str
     rectifiers: int
     rectifier_a: float
     redundancy: str = "N+1"
-    cells: int = DEFAULT_CELLS
+    cells: int = 0  # 0 for the system's usual string: 24 cells at -48 V, 168 at 380 V
     float_v_per_cell: float = DEFAULT_FLOAT_V_PER_CELL
     eod_v_per_cell: float = DEFAULT_EOD_V_PER_CELL
     system: str = "-48v"
 
     def __post_init__(self):
+        if self.cells == 0:
+            object.__setattr__(self, "cells", DEFAULT_CELLS.get(window(self.system).slug, 24))
         if self.redundancy not in REDUNDANCY:
             raise CircuitError(f"{self.name}: “{self.redundancy}” is not a redundancy "
                                f"(use {', '.join(REDUNDANCY)}).")  # fmt: skip
         if self.rectifiers <= REDUNDANCY[self.redundancy] or self.rectifier_a <= 0:
             raise CircuitError(f"{self.name}: give more rectifiers than spares, each above 0 A.")
-        if self.cells < 1 or not 0 < self.eod_v_per_cell < self.float_v_per_cell:
+        if (
+            self.cells is None
+            or self.cells < 1
+            or not 0 < self.eod_v_per_cell < self.float_v_per_cell
+        ):
             raise CircuitError(f"{self.name}: give cells, and an end-of-discharge voltage "
                                "below the float voltage.")  # fmt: skip
         window(self.system)
@@ -128,7 +145,8 @@ def feed(plant: Plant, name: str, fuse_a: float, conductor: Conductor, length_m:
     standard rating that carries the loads as continuous ones, and each load left inside the
     window (or above its own ``min_v``) at the far end."""
     w = window(plant.system)
-    f = Feed(name, voltage_v=-w.nominal_v, amperage_a=fuse_a, supply="dc",
+    v = -w.nominal_v if w.slug.startswith("-") else w.nominal_v
+    f = Feed(name, voltage_v=v, amperage_a=fuse_a, supply="dc",
              power_panel=plant.name)  # fmt: skip
     floor = [Load(ld.name, ld.draw_w, max(w.min_v, abs(ld.min_v or 0))) for ld in loads]
     c = Circuit(f, conductor, length_m, floor, sets=sets, source_v=plant.min_v,
@@ -158,7 +176,8 @@ def plant_check(plant: Plant, feeds: list[CircuitResult]) -> PlantResult:
     float voltage against the window's top."""
     w = window(plant.system)
     load = round(sum(r.current_a for r in feeds), 2)
-    problems = [f"{r.circuit.feed.name}: {p}" for r in feeds for p in r.problems]
+    problems = [p if p.startswith(f"{r.circuit.feed.name}: ") else f"{r.circuit.feed.name}: {p}"
+                for r in feeds for p in r.problems]  # fmt: skip
     if load > plant.capacity_a:
         problems.append(f"{plant.name} carries {load:g} A; its rectifiers give "
                         f"{plant.capacity_a:g} A with {plant.redundancy} spares out.")  # fmt: skip

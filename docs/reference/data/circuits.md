@@ -63,12 +63,14 @@ published summaries give them and are to be checked against the code (needs vali
 
 ## `[[dc_window]]`
 
-1 row.
+2 rows.
 
 | `slug` | `name` | `nominal_v` | `min_v` | `max_v` | `abnormal_max_v` | Source |
 |---|---|---|---|---|---|---|
 | -48v | -48 V DC | 48 | 40.5 | 57 | 60 | [1] |
+| 380v | 380 V DC | 380 | 260 | 400 | 410 | [2] |
 
 **Sources**
 
 1. ETSI EN 300 132-2 V2.6.1 (2019-04), clauses 4.1 to 4.3, Tables 1 and 2: nominal -48 V at interface A, normal service range -40.5 to -57.0 V, abnormal steady state up to -60.0 V
+2. ETSI EN 300 132-3 V2.3.1 (2023-01), Power supply interface at the input of ICT equipment, Part 3: up to 400 V DC, clauses 5.2 and 5.5, at interface A3: normal service range 260 to 400 V, over-voltage 400 to 410 V for 1 s (and up to 420 V for 10 ms); the standard fixes no single nominal (it gives 336 V for 168 lead-acid cells as an example), so 380 V is the name these systems go by

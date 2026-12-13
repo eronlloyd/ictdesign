@@ -10,10 +10,12 @@ FILES = ["cables", "nema_ve1", "depth", "duraline", "microtrench_cover", "micro_
          "fiber_colors", "connectors", "assemblies", "plugs", "joins", "fibers",
          "components", "interfaces", "inspection", "clearances", "racks",
          "copper_cables", "copper_links", "poe", "conductors", "circuits", "ups", "ampacity", "fmp",
+         "podl", "ocp",
          "copper_interfaces", "copper_components", "copper_testing",
          "copper_pinouts", "sor", "device_numbers", "bonding", "backbone", "network",
          "optics", "form_factors", "superpods", "capacity", "planning", "hatches",
-         "linetypes", "pathway_components"]  # fmt: skip
+         "linetypes", "pathway_components",
+         "rf_bands"]  # fmt: skip
 TABLES = [("cables", "cable"), ("depth", "requirement"), ("duraline", "microduct"),
           ("duraline", "round"), ("duraline", "flat"), ("duraline", "flex"),
           ("microtrench_cover", "cover"), ("micro_cables", "micro_cable"),
@@ -36,6 +38,7 @@ TABLES = [("cables", "cable"), ("depth", "requirement"), ("duraline", "microduct
           ("ups", "factor"), ("ampacity", "ampacity"), ("ampacity", "adjustment"),
           ("ampacity", "small_conductor"), ("ampacity", "rule"), ("fmp", "rule"),
           ("fmp", "edition"), ("fmp", "cable_type"), ("fmp", "transmitter"), ("fmp", "receiver"),
+          ("podl", "class"), ("ocp", "bus_window"), ("ocp", "shelf"), ("ocp", "rule"),
           ("poe", "nec_ampacity"), ("poe", "bundle_capacity"), ("poe", "installation"),
           ("device_numbers", "device"), ("bonding", "tbb_size"),
           ("bonding", "minimum"), ("bonding", "rule"), ("backbone", "limit"),
@@ -43,7 +46,8 @@ TABLES = [("cables", "cable"), ("depth", "requirement"), ("duraline", "microduct
           ("superpods", "superpod"),
           ("capacity", "fluid"), ("capacity", "rule"),
           ("planning", "availability_class"), ("planning", "system"),
-          ("planning", "default"), ("hatches", "hatch"), ("linetypes", "linetype")]  # fmt: skip
+          ("planning", "default"), ("hatches", "hatch"), ("linetypes", "linetype"),
+          ("rf_bands", "band")]  # fmt: skip
 
 
 @pytest.mark.parametrize("name", FILES)
