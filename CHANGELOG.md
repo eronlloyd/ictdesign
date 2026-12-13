@@ -8,6 +8,16 @@ between, including new data and functions that keep the API compatible.
 ## Unreleased
 
 ### Added
+- A *connector types* reference sheet (`refsheets.connector_types`, `connector-types`): every
+  plug the library draws, grouped by family (one round ferrule, two ferrules in one plug, MT
+  multi-fiber, copper), each fiber face in UPC blue and APC green with its side view, the
+  standard or maker that defines it and its cited facts, and a panel of the PC, UPC and APC
+  end faces in profile with the least mated return loss `data/joins.toml` gives for each. Its
+  data (connector types and polishes) is in the docs as JSON and CSV.
+- `parts.plugs`: MU, FC, ST, E2000, CS and MDC plugs in `data/plugs.toml`, with face and side
+  views: FC's threaded nut, ST's bayonet, E2000's shutter, and CS's and MDC's pull tabs. CS's
+  two ferrules sit side by side (`ferrule_layout`); every plug names its `standard` or maker.
+  `polishes()` and `polish_profile()` draw a ferrule's PC, UPC or APC (8°) end face in profile.
 - Power graphs and a voltage drop schedule (#324, step 5). `planning.graphs.ups_graph` gives
   one UPS's paths (each module's rectifier and inverter, the battery, the static and
   maintenance bypasses, or the line path of a standby or line-interactive UPS), and
@@ -18,6 +28,12 @@ between, including new data and functions that keep the API compatible.
   `schematic.models.from_circuits` draws a voltage drop schedule from circuit checks, with
   each circuit's ampacity and its problems. The planning and schematics how-to guides show
   both.
+
+### Changed
+- The connector field guide shows the new plugs too, five to a row, and both connector sheets
+  place each face, side view, label and line of facts from the real extent of the ones beside
+  it, a clear gap apart (`refsheets.connectors.GAP`), so no plug crowds its neighbor; a test
+  checks every cell.
 
 ## 0.5.1 (2026-12-13)
 

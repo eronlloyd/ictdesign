@@ -1,6 +1,8 @@
 """Reference sheet: a field guide to connectors, each plug's face and side drawn to one scale,
 with the facts its data row cites, and the TIA-568 housing colors."""
 
+from functools import cache
+
 from ..draw import Drawing, Rect, Text, Use, scale, translate, wrap
 from ..parts.plugs import (
     PART_STYLES,
@@ -17,14 +19,17 @@ from .layout import ReferenceSheet
 
 FACE_SCALE = 3.5  # every face at this scale, so their sizes compare
 SIDE_SCALE = 1.0
-CELL_W, CELL_H = 112.0, 92.0
-COLUMNS = 4
+CELL_W, CELL_H = 118.0, 94.0
+COLUMNS = 5
 LATCHES = {
     "latch": "Push-down latch",
     "grip": "Push-pull grip",
     "key": "Key up, push-pull",
     "tab": "Latch tab underneath",
     "thread": "Threaded nut",
+    "pull-tab": "Push-pull tab",
+    "bayonet": "Bayonet coupling",
+    "shutter": "Push-pull, shutter over the ferrule",
 }  # what the ``latch`` field of data/plugs.toml names
 FIBER_TONE = "smf-upc"
 
@@ -41,6 +46,8 @@ def facts(p: Plug) -> list[str]:
         out = [f"{n} {p.ferrule_mm:g} mm ferrule{'s' if p.ferrules > 1 else ''}",
                f"{p.ferrules} fiber{'s' if p.ferrules > 1 else ''}, simplex or duplex"
                if p.ferrules == 1 else f"{p.ferrules} fibers in one plug"]  # fmt: skip
+        if p.thread_mm:  # FC: the coupling nut's metric thread
+            return [*out, f"Threaded nut, M{p.thread_mm:g}"]
     elif p.ferrule == "mt":
         out = [f"MT ferrule {p.ferrule_w_mm:g} × {p.ferrule_h_mm:g} mm",
                f"12 fibers a row, {p.fiber_pitch_mm:g} mm apart"
@@ -82,7 +89,7 @@ def plug_table() -> DataTable:
     """A row for each plug with the facts its data row cites (a fact it doesn't have is
     left out) and how it latches.
 
-    >>> row = plug_table().rows[3]
+    >>> row = {r["id"]: r for r in plug_table().rows}["mpo"]
     >>> row["name"], row["ferrule_w_mm"], row["fiber_pitch_mm"]
     ('MPO', 6.4, 0.25)
     """
@@ -106,18 +113,63 @@ def plug_table() -> DataTable:
     return DataTable("plugs", "Plugs", "name", PLUG_FIELDS, tuple(rows))
 
 
-def _cell(p: Plug, x: float, y: float) -> list:
-    tone = _tone(p)
-    out: list = [Rect(x, y, CELL_W - 6, CELL_H - 6, rx=2.5, fill="#f3f2ee", stroke="#e2e0d9",
-                      width=0.3),
-                 Text(x + 5, y + 10, p.name, 7.5, anchor="start", style="part-label")]  # fmt: skip
+GAP = 4.0  # the least clear space between any two things in a cell, and to its edge
+PAD = 5.0  # a cell's inner margin
+
+
+def extent(*items) -> tuple[float, float, float, float]:
+    """The box (x0, y0, x1, y1) that ``items`` take, components and text included."""
+    b = Drawing().add(*items).bounds()
+    if b is None:
+        raise ValueError("Nothing to measure.")
+    return b
+
+
+def _face(p: Plug) -> Use:
     positions = 12 if p.ferrule == "mt" else 0
-    out.append(Use(plug_face(p.slug, positions, "unpinned", tone, numbers=False),
-                   translate(x + 27, y + 40) @ scale(FACE_SCALE)))  # fmt: skip
-    out.append(Use(plug_side(p.slug, tone), translate(x + 52, y + 40) @ scale(SIDE_SCALE)))
-    for k, line in enumerate(facts(p)):
-        out.append(Text(x + 5, y + 66 + k * 6.2, line, 3.6, anchor="start", style="part-label"))
-    return out
+    face = plug_face(p.slug, positions, "unpinned", _tone(p), numbers=False)
+    return Use(face, scale(FACE_SCALE))
+
+
+def _side(p: Plug) -> Use:
+    return Use(plug_side(p.slug, _tone(p)), scale(SIDE_SCALE))
+
+
+@cache
+def _rows_y() -> tuple[float, float]:
+    """Where every cell's drawings center and its facts start, below the name: the same in
+    every cell, so they line up, and clear of the tallest face or side by ``GAP``."""
+    name_bottom = extent(Text(0, 10, "Ag", 7.5, anchor="start"))[3]
+    tops = [min(extent(_face(p))[1], extent(_side(p))[1]) for p in plugs().values()]
+    bottoms = [max(extent(_face(p))[3], extent(_side(p))[3]) for p in plugs().values()]
+    center = name_bottom + GAP - min(tops)
+    first = Text(0, 0, "Ag", 3.8, anchor="start")
+    facts_y = center + max(bottoms) + GAP - extent(first)[1]
+    return center, facts_y
+
+
+def cell_parts(p: Plug, x: float, y: float) -> list[list]:
+    """What a plug's cell shows, one list per thing a reader tells apart (its name, face,
+    side and facts), each placed from the real extent of the ones before it, ``GAP`` apart."""
+    center, facts_y = _rows_y()
+    face, side = _face(p), _side(p)
+    fx0, _, fx1, _ = extent(face)
+    sx0 = extent(side)[0]
+    face_x = x + PAD - fx0
+    side_x = face_x + fx1 + GAP - sx0
+    return [
+        [Text(x + PAD, y + 10, p.name, 7.5, anchor="start", style="part-label")],
+        [Use(face.component, translate(face_x, y + center) @ face.transform)],
+        [Use(side.component, translate(side_x, y + center) @ side.transform)],
+        [Text(x + PAD, y + facts_y + k * 6.2, line, 3.8, anchor="start", style="part-label")
+         for k, line in enumerate(facts(p))],
+    ]  # fmt: skip
+
+
+def _cell(p: Plug, x: float, y: float) -> list:
+    out: list = [Rect(x, y, CELL_W - 6, CELL_H - 6, rx=2.5, fill="#f3f2ee", stroke="#e2e0d9",
+                      width=0.3)]  # fmt: skip
+    return out + [it for part in cell_parts(p, x, y) for it in part]
 
 
 def _legend(x: float, y: float) -> list:
@@ -131,8 +183,8 @@ def _legend(x: float, y: float) -> list:
         seen.add(color)
         yy = y + 20 + k * 10
         out.append(Rect(x + 5, yy - 3.5, 14, 7, rx=1.2, style=f"housing-{tone}"))
-        for j, line in enumerate(wrap(label, 3.6, CELL_W - 34)):
-            out.append(Text(x + 23, yy + j * 4.4, line, 3.6, anchor="start",
+        for j, line in enumerate(wrap(label, 3.8, CELL_W - 34)):
+            out.append(Text(x + 23, yy + j * 4.4, line, 3.8, anchor="start",
                             style="part-label"))  # fmt: skip
         k += 1
     return out
@@ -154,12 +206,12 @@ def field_guide_drawing() -> Drawing:
 
 
 def connector_field_guide() -> ReferenceSheet:
-    """LC, SC, SN, MPO, MMC, RJ45 and F plugs from ``parts.plugs``, face and side at one scale,
-    with the ferrule, fiber and contact facts their data rows cite.
+    """Every plug of ``parts.plugs``, face and side at one scale, with the ferrule, fiber and
+    contact facts their data rows cite.
 
     >>> s = connector_field_guide()
     >>> s.title
-    'Connector field guide: LC, SC, SN, MPO, MMC, RJ45 and F'
+    'Connector field guide: LC, SC, MU, FC, ST, E2000, SN, CS, MDC, MPO, MMC, RJ45 and F'
     >>> facts(plugs()["mpo"])
     ['MT ferrule 6.4 × 2.5 mm', '12 fibers a row, 0.25 mm apart; rows 0.5 mm', 'Key up, push-pull']
     """
