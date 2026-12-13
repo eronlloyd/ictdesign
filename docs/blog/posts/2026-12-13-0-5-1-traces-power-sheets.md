@@ -50,8 +50,10 @@ Everything [0.5](2026-12-12-0-5-ictdesign.md) offered works as it did.
   shaped the analysis; the field table's quirks for that instrument are provisional until
   more files from it are read.
 - **Power.** [`power.conductors`](../../reference/power/conductors.md) has one table of
-  conductor sizes and resistance, [`power.circuits`](../../reference/power/circuits.md)
-  checks branch circuits fed as NetBox power feeds, [`power.dc`](../../reference/power/dc.md)
+  conductor sizes and resistance, [`power.ampacity`](../../reference/power/ampacity.md)
+  gives their ampacity by NEC Table 310.16 with its corrections,
+  [`power.circuits`](../../reference/power/circuits.md) checks branch circuits fed as NetBox
+  power feeds against the 2020, 2023 or 2026 NEC, [`power.dc`](../../reference/power/dc.md)
   sizes −48 V plants, and [`power.batteries`](../../reference/power/batteries.md) and
   [`power.ups`](../../reference/power/ups.md) give UPS load and battery runtime. The PoE
   calculations moved to [`power.poe`](../../reference/power/poe.md), and still import from
@@ -75,8 +77,9 @@ The full list is in the [release notes](../../releases/index.md).
 
 The power data is cited row by row, but from published summaries and makers' papers rather
 than from the NEC, IEC 62040-3 or ETSI EN 300 132-2 themselves: every row of
-[`circuits.toml`](../../reference/data/circuits.md), [`ups.toml`](../../reference/data/ups.md)
-and [`conductors.toml`](../../reference/data/conductors.md) says *needs validation* until it
+[`circuits.toml`](../../reference/data/circuits.md),
+[`ampacity.toml`](../../reference/data/ampacity.md), [`ups.toml`](../../reference/data/ups.md) and
+[`conductors.toml`](../../reference/data/conductors.md) says *needs validation* until it
 is checked against the code (#324). Use the checks to find problems early, and have an
 electrical engineer sign off the design.
 
@@ -96,7 +99,8 @@ A 30 A, 208 V branch circuit, shaped as NetBox keeps a power feed, with a 4.2 kW
 (20.19, 67.3, 1.91, True)
 ```
 
-A heavier rack on a thinner, longer run fails, and the check says why:
+A heavier rack on a thinner, longer run fails, and the check says why, down to the
+conductor's ampacity against its breaker:
 
 ```pycon
 >>> big = Circuit(a, conductor("12 AWG Cu"), 45, loads=[Load("A02", 5200)]).check()
@@ -104,6 +108,8 @@ A heavier rack on a thinner, longer run fails, and the check says why:
 ...     print(problem)
 PP-1A-12 carries 5200 W, over its 4992 W available (80 % of 30 A at 208 V).
 PP-1A-12 drops 5.64 % over 45 m of 12 AWG Cu; NEC 210.19 advises at most 3 %.
+PP-1A-12: 12 AWG Cu may have at most 20 A protection (NEC 240.4(D)), not 30 A.
+PP-1A-12 needs 31.25 A (125 % of continuous); 12 AWG Cu carries 20 A (NEC 210.19(A)).
 ```
 
 A modular UPS with N+1 redundancy, checked with one module failed:
