@@ -16,6 +16,8 @@ Subpackages:
 * ``draw``: drawings described once and written as SVG, PDF or DXF, and network topologies
 * ``schematic``: single line diagrams and schematics, drawn by adding elements one after
   another
+* ``ifc``: IFC models of a layout through IfcOpenShell (optional extra ``ictdesign[ifc]``, in
+  progress for 0.6)
 
 The package has no runtime dependencies. ``draw`` writes SVG with the standard library; its PDF
 and DXF outputs need the optional extras ``ictdesign[pdf]`` (reportlab) and

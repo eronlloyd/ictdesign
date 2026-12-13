@@ -11,6 +11,8 @@ the [tutorial](../intro/tutorial01.md).
   text that read back into models, with errors that say how to fix them.
 - [Lay out a data hall](floor-plan.md): the floor and its grids, spaces, a capacity study,
   rows of cabinets with their clearances checked, and a cabinet's plan, side and front views.
+- [Model a telecom room in IFC](ifc.md): cabinets, panels, a cable runway with its supports
+  and cords connected port to port, written as an IFC4X3 file that validates, and read back.
 - [Coordinate a data hall in height](hall-views.md): pathway tiers, lights and sprinklers,
   aisle containment, coordination zones that follow their spaces, height checks, row
   elevations and sections.

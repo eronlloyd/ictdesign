@@ -1,0 +1,185 @@
+# Pathway products for spaces.floor.Pathway and pathways.components: one table per catalog.
+# Read by ictdesign.pathways.components. Each catalog is a table ([generic], and later one
+# for each maker's line) with its products under [[<catalog>.products]]; a product is named
+# "catalog:slug". Sizes are nominal, in inches as they are published; the module converts them.
+# Every row has a source. "Typical" marks a size or span that makers commonly publish and a
+# project should confirm against the product it buys.
+#
+# Fields: carrier (ladder, ventilated, solid, basket, channel, runway, wireway, jhook),
+# width_in and depth_in (inside), span_ft (the support span the sizes are rated or installed
+# at), and for J-hooks the hook's diameter_in and spacing_ft.
+
+[generic]
+name = "Generic standard sizes"
+
+[[generic.products]]
+slug = "ladder-6x4"
+carrier = "ladder"
+width_in = 6
+depth_in = 4
+span_ft = 12
+source = "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths; 12 ft span of class 12A (pathways.tray)"
+
+[[generic.products]]
+slug = "ladder-12x4"
+carrier = "ladder"
+width_in = 12
+depth_in = 4
+span_ft = 12
+source = "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths; 12 ft span of class 12A (pathways.tray)"
+
+[[generic.products]]
+slug = "ladder-18x4"
+carrier = "ladder"
+width_in = 18
+depth_in = 4
+span_ft = 12
+source = "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths; 12 ft span of class 12A (pathways.tray)"
+
+[[generic.products]]
+slug = "ladder-24x4"
+carrier = "ladder"
+width_in = 24
+depth_in = 4
+span_ft = 12
+source = "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths; 12 ft span of class 12A (pathways.tray)"
+
+[[generic.products]]
+slug = "ladder-36x6"
+carrier = "ladder"
+width_in = 36
+depth_in = 6
+span_ft = 12
+source = "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths; 12 ft span of class 12A (pathways.tray)"
+
+[[generic.products]]
+slug = "ventilated-12x4"
+carrier = "ventilated"
+width_in = 12
+depth_in = 4
+span_ft = 12
+source = "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths; 12 ft span of class 12A (pathways.tray)"
+
+[[generic.products]]
+slug = "ventilated-24x4"
+carrier = "ventilated"
+width_in = 24
+depth_in = 4
+span_ft = 12
+source = "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths; 12 ft span of class 12A (pathways.tray)"
+
+[[generic.products]]
+slug = "solid-12x4"
+carrier = "solid"
+width_in = 12
+depth_in = 4
+span_ft = 12
+source = "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths; 12 ft span of class 12A (pathways.tray)"
+
+[[generic.products]]
+slug = "solid-24x4"
+carrier = "solid"
+width_in = 24
+depth_in = 4
+span_ft = 12
+source = "NEMA VE 1, Metal Cable Tray Systems: standard inside widths and loading depths; 12 ft span of class 12A (pathways.tray)"
+
+[[generic.products]]
+slug = "channel-4x2"
+carrier = "channel"
+width_in = 4
+depth_in = 2
+span_ft = 8
+source = "NEMA VE 1, Metal Cable Tray Systems: channel cable tray, 3 to 6 in wide; typical 8 ft span"
+
+[[generic.products]]
+slug = "basket-12x4"
+carrier = "basket"
+width_in = 12
+depth_in = 4
+span_ft = 5
+source = "Typical wire mesh (basket) tray size as makers publish it; 5 ft span as pathways.tray takes for small baskets"
+
+[[generic.products]]
+slug = "basket-18x4"
+carrier = "basket"
+width_in = 18
+depth_in = 4
+span_ft = 5
+source = "Typical wire mesh (basket) tray size as makers publish it; 5 ft span as pathways.tray takes for small baskets"
+
+[[generic.products]]
+slug = "basket-24x4"
+carrier = "basket"
+width_in = 24
+depth_in = 4
+span_ft = 5
+source = "Typical wire mesh (basket) tray size as makers publish it; 5 ft span as pathways.tray takes for small baskets"
+
+[[generic.products]]
+slug = "runway-12"
+carrier = "runway"
+width_in = 12
+depth_in = 1.5
+span_ft = 5
+source = "Typical telecommunications cable runway (ladder rack): 1.5 in stringers, 12 to 24 in wide, supported about every 5 ft"
+
+[[generic.products]]
+slug = "runway-18"
+carrier = "runway"
+width_in = 18
+depth_in = 1.5
+span_ft = 5
+source = "Typical telecommunications cable runway (ladder rack): 1.5 in stringers, 12 to 24 in wide, supported about every 5 ft"
+
+[[generic.products]]
+slug = "runway-24"
+carrier = "runway"
+width_in = 24
+depth_in = 1.5
+span_ft = 5
+source = "Typical telecommunications cable runway (ladder rack): 1.5 in stringers, 12 to 24 in wide, supported about every 5 ft"
+
+[[generic.products]]
+slug = "wireway-4x4"
+carrier = "wireway"
+width_in = 4
+depth_in = 4
+span_ft = 5
+source = "UL 870 wireway, 4 in square; NEC 376.30(A), supports at intervals of at most 1.5 m (5 ft)"
+
+[[generic.products]]
+slug = "wireway-6x6"
+carrier = "wireway"
+width_in = 6
+depth_in = 6
+span_ft = 5
+source = "UL 870 wireway, 6 in square; NEC 376.30(A), supports at intervals of at most 1.5 m (5 ft)"
+
+[[generic.products]]
+slug = "wireway-8x8"
+carrier = "wireway"
+width_in = 8
+depth_in = 8
+span_ft = 5
+source = "UL 870 wireway, 8 in square; NEC 376.30(A), supports at intervals of at most 1.5 m (5 ft)"
+
+[[generic.products]]
+slug = "jhook-2"
+carrier = "jhook"
+width_in = 2
+depth_in = 2
+diameter_in = 2
+spacing_ft = 4
+span_ft = 4
+source = "Typical 2 in J-hook as makers publish it; spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway"
+
+[[generic.products]]
+slug = "jhook-4"
+carrier = "jhook"
+width_in = 4
+depth_in = 4
+diameter_in = 4
+spacing_ft = 4
+span_ft = 4
+source = "Typical 4 in J-hook as makers publish it; spaced 4 ft apart, inside the 1.5 m (5 ft) most that ANSI/TIA-569-E allows between supports of an open cable pathway"
