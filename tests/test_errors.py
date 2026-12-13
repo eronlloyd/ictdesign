@@ -45,3 +45,30 @@ def test_one_module_or_all_of_them():
         interface("no-such-interface")
     assert isinstance(caught.value, InterfaceError)
     assert not isinstance(caught.value, CopperInterfaceError)
+
+
+def test_no_bare_value_error_is_raised():
+    """Every rejected value raises the module's own error or ``ICTDesignError`` (#284)."""
+    import ast
+    from pathlib import Path
+
+    src = Path(ictdesign.__file__).parent
+    bare = []
+    for path in sorted(src.rglob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Raise) and node.exc is not None:
+                exc = node.exc.func if isinstance(node.exc, ast.Call) else node.exc
+                if isinstance(exc, ast.Name) and exc.id == "ValueError":
+                    bare.append(f"{path.relative_to(src)}:{node.lineno}")
+    assert bare == []
+
+
+def test_a_module_error_is_caught_as_its_own_and_as_the_base():
+    from ictdesign.cabling.connectors import ConnectorError, connector
+    from ictdesign.spaces.racks import RackError, rack_type
+
+    with pytest.raises(ConnectorError, match="Unknown connector"):
+        connector("no-such-plug")
+    with pytest.raises(RackError):
+        rack_type("no-such-rack")
+    assert issubclass(RackError, ICTDesignError) and issubclass(RackError, ValueError)

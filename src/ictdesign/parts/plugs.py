@@ -25,6 +25,7 @@ from functools import cache
 
 from ..data import rows
 from ..draw import Circle, Component, Polygon, Polyline, Rect, Style, Text
+from ..errors import ICTDesignError
 
 TONES = {
     "smf-upc": "#2f6db5",
@@ -146,7 +147,7 @@ def plug(slug: str) -> Plug:
     try:
         return plugs()[slug]
     except KeyError:
-        raise ValueError(f"No detailed plug for “{slug}”.") from None
+        raise ICTDesignError(f"No detailed plug for “{slug}”.") from None
 
 
 def tone_for(cable_type: str, polish: str = "") -> str:

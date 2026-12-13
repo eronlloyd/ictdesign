@@ -28,6 +28,11 @@ from .shapes import (
 )
 from .transform import IDENTITY, Transform
 
+
+class DrawingError(ICTDesignError):
+    """A drawing, line type or component the library can't use."""
+
+
 INK, MUTED, SOIL, PAPER = "#0b0b0b", "#52514e", "#9a9890", "#fcfcfb"
 UNITS = ("mm", "in")
 
@@ -184,7 +189,9 @@ def linetype_pattern(name: str) -> tuple[float, ...]:
     try:
         return _linetypes()[name.upper()]
     except KeyError:
-        raise ValueError(f"No line type {name!r}; use one of {', '.join(_linetypes())}.") from None
+        raise DrawingError(
+            f"No line type {name!r}; use one of {', '.join(_linetypes())}."
+        ) from None
 
 
 def dash_pattern(s: Style, width: float, stroke: float) -> tuple[float, ...]:
@@ -269,7 +276,7 @@ class Drawing:
 
     def __post_init__(self):
         if self.units not in UNITS:
-            raise ValueError(f"units must be one of {', '.join(UNITS)}")
+            raise DrawingError(f"units must be one of {', '.join(UNITS)}")
         if self.anchor:
             from .links import check_anchor
 
@@ -322,7 +329,7 @@ class Drawing:
                     c = it.component
                     if c.name in found:
                         if found[c.name] is not c and found[c.name] != c:
-                            raise ValueError(f"Two different components are named {c.name!r}.")
+                            raise DrawingError(f"Two different components are named {c.name!r}.")
                         continue
                     visit(c.items)
                     found[c.name] = c
@@ -751,7 +758,7 @@ def hatch_segments(points, h: Hatch, units: str = "mm",
                 for p, q in _dashed(t0, t1, dashes, lengths, period, dot):
                     out.append((qx + p * ux, qy + p * uy, qx + q * ux, qy + q * uy))
             if len(out) > MAX_HATCH_STROKES:
-                raise ValueError(f"Hatch {h.pattern} at scale {h.scale:g} takes over "
+                raise DrawingError(f"Hatch {h.pattern} at scale {h.scale:g} takes over "
                                  f"{MAX_HATCH_STROKES:,} strokes in one shape; raise its "
                                  "scale.")  # fmt: skip
     return out

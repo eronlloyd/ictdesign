@@ -153,7 +153,7 @@ def read_many(sources: Iterable[Source], *, processes: int | None = None,
         One per source, in the order given.
     """
     if errors not in ("raise", "return"):
-        raise ValueError('errors must be "raise" or "return".')
+        raise OtdrError('errors must be "raise" or "return".')
     one = partial(_read_one, samples=samples, strict=strict, quirks=quirks, layout=layout)
     if not processes or processes <= 1:
         results: Iterator[Trace | OtdrError] = map(one, sources)
