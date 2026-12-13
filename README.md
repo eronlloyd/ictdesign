@@ -222,16 +222,21 @@ interfaces and cables a contractor would pull:
 
 ### Print a reference sheet
 
-Six one-page sheets (RJ45 pinouts, connectors, PoE, MPO polarity, fiber cables and the fiber
-color code), each with its data as JSON and CSV, licensed CC BY 4.0:
+Seven one-page sheets (RJ45 pinouts, a connector field guide, connector types, PoE, MPO
+polarity, fiber cables and the fiber color code), each with its data as JSON and CSV, licensed
+CC BY 4.0:
 
 ```pycon
 >>> from ictdesign.refsheets import sheet
 >>> d = sheet("fiber-color-code").page("wide")
+>>> types = sheet("connector-types").page("wide")
 ```
 
 <!-- output: d as docs/images/readme/fiber-color-code.svg -->
+<!-- output: types as docs/images/readme/connector-types.svg -->
 ![The fiber color code sheet: the twelve TIA-598 fiber and tube colors in order, positions 13 to 48 repeating them with a stripe, a worked example finding fiber 37 of a 144-fiber cable, and the premises jacket colors](https://raw.githubusercontent.com/eronlloyd/ictdesign/main/docs/images/readme/fiber-color-code.svg)
+
+![The connector types sheet: thirteen plugs the library draws, from LC, SC and MPO to RJ45 and F, each with its end face in UPC blue and APC green, its side view, the standard or maker that defines it and its cited facts, and the three end-face polishes](https://raw.githubusercontent.com/eronlloyd/ictdesign/main/docs/images/readme/connector-types.svg)
 
 ## More from the library
 
@@ -308,7 +313,7 @@ svg = to_svg(panel)  # <use href="#c-jack" … data-id="P1" data-kind="port"/>, 
 | `spaces.routes` | Cable routes through a layout's pathways, and their lengths | |
 | `spaces.netbox` | A layout as NetBox locations, rack groups, racks and devices, and back | |
 | `power` | Conductors and ampacity, branch circuits, −48 V plants, UPS and battery runtime, PoE | NEC 310.16, 210.19, 240.4 (needs validation) |
-| `refsheets` | One-page reference sheets with their data as JSON and CSV | |
+| `refsheets` | Seven one-page reference sheets, connector types among them, with their data as JSON and CSV | |
 | `identifiers` | Names for spaces, racks, panels, ports, cables and cords | ANSI/TIA-606-B |
 | `network.subnet` | IPv4 and IPv6 subnets | Python `ipaddress` |
 | `network.pon` | GPON split plans and the loss to every ONT | ITU-T G.984.2, G.Sup39 |
