@@ -16,11 +16,11 @@ what it is::
 An end is a device's name, ``front`` (the default) or ``rear``, and its ports: one port
 (``MPO 1``), a range of numbered ports (``1-2``), or ports joined with ``+`` (``1 + 5``).
 After the comma comes what the cable is: an assembly by its slug, part number or line, as
-``cabling.build`` reads one; one unit of a hybrid cable, ``unit fiber, LINE`` (``cabling.
-hybrids``); or a plain cable by its NetBox cable type with an optional length and label
-(``cat6a, 3 m, label "Uplink"``). ``status planned`` (or ``connected``, ``decommissioning``)
-goes last. An optional first line, ``cross-connect NAME``, names the drawing; blank lines,
-lines starting with ``#`` and ``|`` between lines work as in the other text forms.
+``cabling.build`` reads one, a hybrid cable with its power pairs included; or a plain cable
+by its NetBox cable type with an optional length and label (``cat6a, 3 m, label "Uplink"``).
+``status planned`` (or ``connected``, ``decommissioning``) goes last. An optional first
+line, ``cross-connect NAME``, names the drawing; blank lines, lines starting with ``#`` and
+``|`` between lines work as in the other text forms.
 
 >>> text = '''
 ... rack A, generic-4-post-42u

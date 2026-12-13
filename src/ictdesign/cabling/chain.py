@@ -20,8 +20,8 @@ An item is one of:
   no); a join's slug alone works too;
 * ``bulk NAME, TYPE, LENGTH``: cable with bare ends for splicing or punching down, with
   options ``a`` and ``b`` (a factory plug, for a pigtail) and ``outside plant``;
-* ``unit KIND, HYBRID``: one unit of a hybrid cable (``cabling.hybrids``), ``fiber``,
-  ``twisted-pair`` or ``coax``, the hybrid by its line or part number.
+* a hybrid cable is an assembly too, by its line or part number: fiber with power pairs
+  (``OS2 + 2 × 12 AWG Cu stranded``). ``unit fiber, HYBRID`` still reads, deprecated.
 
 An optional first line ``channel NAME`` names the channel. Blank lines and lines starting
 with ``#`` are skipped. ``describe`` writes the canonical text, which ``parse`` reads back to
@@ -265,13 +265,7 @@ def _bulk(text: str, rest: _Word) -> Bulk:
 
 
 def _assembly(text: str, rest: _Word) -> Assembly:
-    from .hybrids import is_hybrid
-
     ref = rest.text
-    if is_hybrid(ref):
-        raise BuildError("A channel follows one unit of a hybrid cable.", text,
-                         (rest.start, rest.end),
-                         f"Name the unit: unit fiber, {ref}")  # fmt: skip
     if any(a in ref for a in ARROWS):
         found = diagnose_assembly(ref)
         if found:
@@ -281,34 +275,24 @@ def _assembly(text: str, rest: _Word) -> Assembly:
     return resolve(ref)
 
 
-def _unit(text: str, rest: _Word) -> Assembly:
-    from . import hybrids
+def _unit_ref(ref: str) -> str:
+    """The hybrid cable in a deprecated ``unit fiber, HYBRID``: the line or part number."""
+    import warnings
 
-    kind, comma, _ = rest.text.partition(",")
-    kind = kind.strip().lower()
-    if not comma or kind not in hybrids.KINDS:
-        raise BuildError("A hybrid's unit is its kind, then the hybrid's line or part number.",
-                         text, (0, len(text)),
-                         "Write it as: unit fiber, 2 × LC/UPC → 2 × LC/UPC, "
-                         "OS2 + 2 × 12 AWG Cu stranded, 30 m")  # fmt: skip
+    warnings.warn("'unit fiber, HYBRID' is deprecated: a hybrid cable is an assembly, so name "
+                  "it by its line or part number; 'unit' goes in the next minor version.",
+                  DeprecationWarning, stacklevel=3)  # fmt: skip
+    kind, comma, rest = ref.strip()[len("unit") :].partition(",")
+    if not comma or kind.strip().lower() != "fiber":
+        raise BuildError("A hybrid cable is one fiber assembly with power pairs: name it by its "
+                         "line or part number.", ref, (0, len(ref)))  # fmt: skip
+    return rest.strip()
+
+
+def _unit(text: str, rest: _Word) -> Assembly:
+    _unit_ref(f"unit {rest.text}")
     start = text.index(",", rest.start) + 1
-    ref = _strip(text, start, len(text))
-    if any(a in ref.text for a in ARROWS):
-        found = hybrids.diagnose(ref.text)
-        if found:
-            e = found[0]
-            span = (e.span[0] + ref.start, e.span[1] + ref.start) if e.span else None
-            raise BuildError(e.message, text, span, e.hint)
-        h = hybrids.parse(ref.text)
-    else:
-        h = hybrids.from_part_number(ref.text)
-        problems = hybrids.checks(h)
-        if problems:
-            raise BuildError(problems[0], text, (ref.start, ref.end))
-    try:
-        return hybrids.unit_of(h, kind)
-    except ValueError as e:
-        raise BuildError(str(e), text, (rest.start, rest.start + len(kind))) from None
+    return _assembly(text, _strip(text, start, rest.end))
 
 
 def _read(n: int, text: str) -> _Item:
@@ -415,11 +399,6 @@ def describe_item(item: Item) -> str:
         return (f"equipment {_quoted(item.name)}, "
                 f"{_plug_text(item.connector, item.ports, item.polish)}")  # fmt: skip
     if isinstance(item, Assembly):
-        from .hybrids import unit_source
-
-        source = unit_source(item)
-        if source:
-            return f"unit {source}"
         if item.slug and assemblies().get(item.slug) == item:
             return item.slug
         return describe_assembly(item)
