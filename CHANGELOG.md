@@ -7,6 +7,9 @@ between, including new data and functions that keep the API compatible.
 
 ## Unreleased
 
+Entries for the next version are files in [`changelog.d/`](changelog.d/README.md), collected
+here at release.
+
 ### Added
 - PON systems and loss classes (#374, step 1): `network.pon` is now a subpackage, with
   `network.pon.classes` and `data/pon.toml` holding GPON classes B+ and C+ (ITU-T G.984.2

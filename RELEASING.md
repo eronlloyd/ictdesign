@@ -23,11 +23,16 @@ workflow is running, so no PyPI token is ever created or stored.
 
 ## Each release
 
-1. Update `version` in `pyproject.toml`, and `__version__` and `__release_date__` in
+1. Collect the changelog: `python scripts/changelog.py build 0.0.1 --date YYYY-MM-DD` writes
+   the version's section in `CHANGELOG.md` from the fragments in `changelog.d/` and deletes
+   them (`preview` shows it first). Add `changelog.d/release-0-0-1.summary.md` first for the
+   paragraph that opens the section.
+   Update `version` in `pyproject.toml`, and `__version__` and `__release_date__` in
    `src/ictdesign/__init__.py` (`tests/test_version.py` fails if they differ from each other
    and from the version's heading in the changelog); the release date's year is the year in
-   the notice on reference sheets,
-   and the changelog; merge to `main`.
+   the notice on reference sheets. Merge to `main`, then check that the merge commit's
+   `changelog.d/` holds only its README: a pull request merged after the release pull request
+   leaves its fragment there, and it belongs in this version's section.
    For a minor version, which ends a milestone, add its post to the docs blog and update the
    roadmap (see *Milestone posts* in `docs/contributing.md`).
 2. Tag the merge commit and push the tag: `git tag v0.0.1 && git push origin v0.0.1`.

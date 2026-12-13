@@ -118,8 +118,10 @@ These are how the library is already written. Reviewers check them.
   docstring. Where a module has `__all__`, keep it grouped by topic.
 - **NumPy docstrings.** A one-line summary, then `Parameters`, `Returns`, `Raises` and
   `Examples` as they apply. Examples are `>>>` doctests, run in CI, so their output is exact.
-- **Tests and changelog.** Every change adds tests and a line under *Unreleased* in
-  `CHANGELOG.md`.
+- **Tests and changelog.** Every change adds tests and a changelog fragment: a file in
+  [`changelog.d/`](https://github.com/eronlloyd/ictdesign/blob/main/changelog.d/README.md),
+  never an edit to `CHANGELOG.md`, so pull requests don't conflict. A change with nothing for
+  users to read (a test or CI fix) carries the `no changelog` label instead.
 
 ## Data
 
