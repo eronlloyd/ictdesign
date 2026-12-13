@@ -13,7 +13,9 @@ ictdesign.power.circuits and ictdesign.power.dc (#324).
 
 [[rating_set]]: the standard ampere ratings of fuses and inverse time circuit breakers, NEC
 240.6(A), by edition (breaker_a), and the further ratings that are standard for fuses only
-(fuse_only_a). The 2026 edition is not checked yet: until it is, a design under it says so.
+(fuse_only_a). The 2026 edition's list is taken as the 2023 one: NFPA's Second Draft report
+for the 2026 cycle has no revision to 240.6; its First Draft report is not yet read (needs
+validation against the published code).
 
 [[rule]]: a number a circuit is checked against, with where it comes from.
 
@@ -27,17 +29,19 @@ published summaries give them and are to be checked against the code (needs vali
 
 ## `[[rating_set]]`
 
-2 rows.
+3 rows.
 
 | `slug` | `edition` | `breaker_a` | `fuse_only_a` | Source |
 |---|---|---|---|---|
-| nec-2023 | NFPA 70 (NEC) 2023 | [10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100, 110, 125, 150, 175,… | [1, 3, 6, 601] | [1] |
-| nec-2020 | NFPA 70 (NEC) 2020 | [15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100, 110, 125, 150, 175, 200… | [1, 3, 6, 10, 601] | [2] |
+| nec-2026 | NFPA 70 (NEC) 2026 | [10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100, 110, 125, 150, 175,… | [1, 3, 6, 601] | [1] |
+| nec-2023 | NFPA 70 (NEC) 2023 | [10, 15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100, 110, 125, 150, 175,… | [1, 3, 6, 601] | [2] |
+| nec-2020 | NFPA 70 (NEC) 2020 | [15, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100, 110, 125, 150, 175, 200… | [1, 3, 6, 10, 601] | [3] |
 
 **Sources**
 
-1. NFPA 70 (2023) Table 240.6(A), as Eaton, 2023 NEC code changes (Bussmann series, BUS-ELE-BR-11318) gives it: 10 A added for inverse time breakers; 1, 3, 6, 10 and 601 A standard for fuses; needs validation (#324)
-2. NFPA 70 (2020) 240.6(A): as the 2023 list less the 10 A breaker rating, which the 2023 edition added (Eaton, 2023 NEC code changes, BUS-ELE-BR-11318); needs validation (#324)
+1. NFPA 70 (2026) Table 240.6(A): as the 2023 edition; NEC Code-Making Panel 10's Second Draft report for the 2026 cycle (A2025) has no second revision to 240.6 and cites it unchanged in 240.4(B) and (C); first revisions not yet read; needs validation against the published code (#324)
+2. NFPA 70 (2023) Table 240.6(A), as Eaton, 2023 NEC code changes (Bussmann series, BUS-ELE-BR-11318) gives it: 10 A added for inverse time breakers; 1, 3, 6, 10 and 601 A standard for fuses; needs validation (#324)
+3. NFPA 70 (2020) 240.6(A): as the 2023 list less the 10 A breaker rating, which the 2023 edition added (Eaton, 2023 NEC code changes, BUS-ELE-BR-11318); needs validation (#324)
 
 ## `[[rule]]`
 

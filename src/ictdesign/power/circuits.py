@@ -18,19 +18,24 @@ available power is worked out as NetBox works it out:
 **Circuits.** A ``Circuit`` is the feed, its conductor (from ``power.conductors``) and length,
 and its loads. ``check()`` works out the current, the share of the rating used and the
 voltage the run drops, and names what fails: a rating that isn't standard in the NEC
-edition, a load over the feed's available power, more drop than the NEC's advice of 3 %, or a
-DC load left below its lowest voltage:
+edition, a load over the feed's available power, a conductor whose ampacity
+(``power.ampacity``) is under its protection or its load, more drop than the NEC's advice of
+3 %, or a DC load left below its lowest voltage:
 
 >>> from ictdesign.power.conductors import conductor
 >>> c = Circuit(a, conductor("10 AWG Cu"), length_m=30, loads=[Load("A01", 4200)])
 >>> r = c.check()
 >>> r.current_a, r.utilization_pct, r.drop_v, r.drop_pct, r.passes
 (20.19, 67.3, 3.97, 1.91, True)
+>>> r.ampacity.termination_c, r.ampacity.allowable_a
+(60, 30)
 >>> big = Circuit(a, conductor("12 AWG Cu"), 45, loads=[Load("A02", 5200)]).check()
 >>> for problem in big.failures:
 ...     print(problem)
 PP-1A-12 carries 5200 W, over its 4992 W available (80 % of 30 A at 208 V).
 PP-1A-12 drops 5.64 % over 45 m of 12 AWG Cu; NEC 210.19 advises at most 3 %.
+PP-1A-12: 12 AWG Cu may have at most 20 A protection (NEC 240.4(D)), not 30 A.
+PP-1A-12 needs 31.25 A (125 % of continuous); 12 AWG Cu carries 20 A (NEC 210.19(A)).
 
 **Racks.** ``rack_feeds()`` puts a rack's planned draw (``spaces.racks.check``) on its feeds:
 with redundant A and B feeds each must carry the whole rack when the other fails, as rack
@@ -44,9 +49,11 @@ PDUs are fed; without redundancy the feeds share it.
 [('PP-1A-12', 800, 12.8), ('PP-1B-12', 800, 12.8)]
 
 Voltage drop uses the conductor's DC resistance, which is close for branch circuits of 10 AWG
-and smaller; a larger AC run's reactance adds to it. The conductor's ampacity is not checked
-yet (it needs NEC 310.16, #324). The ratings, rules and the 2023 edition's values are from
-published summaries and are to be checked against the code (needs validation).
+and smaller; a larger AC run's reactance adds to it. A conductor NEC 310.16 doesn't cover (a
+metric size, or copper-clad steel) has no ampacity check; ``CircuitResult.ampacity`` is then
+None. NEC 240.4(B)'s next size up is not applied. The ratings, rules and the 2023 edition's
+values are from published summaries and are to be checked against the code (needs
+validation).
 """
 
 import math
@@ -55,6 +62,7 @@ from functools import cache
 
 from ..data import rows
 from ..errors import ICTDesignError
+from .ampacity import Ampacity, AmpacityError, ampacity
 from .conductors import Conductor, loop_ohm
 
 __all__ = ["CircuitError", "PHASES", "SUPPLIES", "EDITIONS", "standard_ratings",
@@ -65,7 +73,7 @@ PHASES = ("single-phase", "three-phase")
 SUPPLIES = ("ac", "dc")
 KINDS = ("primary", "redundant")
 STATUSES = ("offline", "active", "planned", "failed")
-EDITIONS = ("2023", "2020")
+EDITIONS = ("2026", "2023", "2020")
 SQRT3_NETBOX = 1.732  # NetBox's factor for three-phase available power (dcim/models/power.py)
 
 
@@ -89,7 +97,7 @@ def standard_ratings(edition: str = "2023", fuse: bool = False) -> tuple[int, ..
     found = _ratings().get(f"nec-{edition}")
     if found is None:
         raise CircuitError(f"No ratings for the NEC {edition} edition (use "
-                           f"{', '.join(EDITIONS)}; 2026 is not checked yet).")  # fmt: skip
+                           f"{', '.join(EDITIONS)}).")  # fmt: skip
     out = set(found["breaker_a"]) | (set(found["fuse_only_a"]) if fuse else set())
     return tuple(sorted(out))
 
@@ -201,6 +209,7 @@ class CircuitResult:
     drop_pct: float
     end_v: float  # at the far end, from the feed's voltage (the source's lowest, for DC)
     problems: tuple[str, ...]
+    ampacity: Ampacity | None = None  # None where NEC 310.16 doesn't cover the conductor
 
     @property
     def failures(self) -> tuple[str, ...]:
@@ -215,7 +224,13 @@ class CircuitResult:
 class Circuit:
     """A feed, the conductor its run uses (``sets`` in parallel each way) and its loads.
     ``source_v`` is the voltage the run starts at when it isn't the feed's: a DC plant's
-    lowest, for the worst case."""
+    lowest, for the worst case.
+
+    The conductor's ampacity is checked as ``power.ampacity`` works it out, from its
+    insulation (``insulation_c``, 90 °C as THHN by default), the room (``ambient_c``) and the
+    current-carrying conductors with it (``current_carrying``), held to 60 °C terminations
+    unless the equipment is ``marked_75``. Its loads are ``continuous`` (three hours or more,
+    as ICT loads are) by default."""
 
     feed: Feed
     conductor: Conductor
@@ -226,6 +241,35 @@ class Circuit:
     source_v: float | None = None
     max_drop_pct: float | None = None  # NEC 210.19's advice of 3 % by default
     edition: str = "2023"
+    insulation_c: int = 90
+    ambient_c: float = 30.0
+    current_carrying: int = 2
+    marked_75: bool = False
+    continuous: bool = True
+
+    def _ampacity(self, current: float) -> tuple[Ampacity | None, list[str]]:
+        """The conductor's ampacity, and what fails against it: NEC 240.4 (the protection
+        within the ampacity, and 240.4(D)'s small-conductor limits) and 210.19(A)(1) (the
+        load, at 125 % when continuous, within the ampacity)."""
+        f, c = self.feed, self.conductor
+        try:
+            a = ampacity(c, self.insulation_c, self.ambient_c, self.current_carrying,
+                         f.amperage_a, self.marked_75, self.edition)  # fmt: skip
+        except AmpacityError:
+            return None, []
+        out = []
+        if a.protection_max_a is not None and f.amperage_a > a.protection_max_a:
+            out.append(f"{f.name}: {c.text} may have at most {a.protection_max_a} A "
+                       f"protection (NEC 240.4(D)), not {f.amperage_a:g} A.")  # fmt: skip
+        elif f.amperage_a > a.allowable_a + 1e-9:
+            out.append(f"{f.name}: {c.text} carries {a.allowable_a:g} A here, under its "
+                       f"{f.amperage_a:g} A protection (NEC 240.4).")  # fmt: skip
+        need = current * (_rules()["continuous-load-factor"] if self.continuous else 1)
+        if need > a.allowable_a + 1e-9:
+            share = " (125 % of continuous)" if self.continuous else ""
+            out.append(f"{f.name} needs {need:.2f} A{share}; {c.text} carries "
+                       f"{a.allowable_a:g} A (NEC 210.19(A)).")  # fmt: skip
+        return a, out
 
     def check(self) -> CircuitResult:
         f = self.feed
@@ -251,6 +295,8 @@ class Circuit:
             advice = "NEC 210.19 advises" if self.max_drop_pct is None else "the design allows"
             problems.append(f"{f.name} drops {drop_pct:.2f} % over {self.length_m:g} m of "
                             f"{self.conductor.text}; {advice} at most {limit:g} %.")  # fmt: skip
+        found, failing = self._ampacity(current)
+        problems += failing
         end = v - drop
         for ld in self.loads:
             if ld.min_v is not None and end < abs(ld.min_v) - 1e-9:
@@ -258,7 +304,8 @@ class Circuit:
                                 f"{abs(ld.min_v):g} V.")  # fmt: skip
         used_pct = round(100 * current / f.amperage_a, 1)
         return CircuitResult(self, load, round(current, 2), used_pct, round(drop, 2),
-                             round(drop_pct, 2), round(end, 2), tuple(problems))  # fmt: skip
+                             round(drop_pct, 2), round(end, 2), tuple(problems),
+                             found)  # fmt: skip
 
 
 @dataclass(frozen=True, slots=True)
