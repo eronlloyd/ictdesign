@@ -8,6 +8,13 @@ between, including new data and functions that keep the API compatible.
 ## Unreleased
 
 ### Added
+- Stable element keys and one plan-to-3D frame (#354, steps 2 and 3; #222, #223).
+  `spaces.keys`: a key for every rack (facility ID, name or TIA-606 identifier), device,
+  space, keepout, pathway and each of its straight runs, port and cable, the same on every
+  run, from which IFC GlobalIds are derived; `Layout.check` reports names that would give two
+  elements one key (kind `key`). `spaces.frame`: `world` and its inverse `plan` turn plan
+  points (y south) into the 3D frame (y north, z from the project datum), with the new
+  `Floor.elevation_mm` and `Floor.level`, and `heading` gives a facing as an angle.
 - The start of IFC support for 0.6 (#354, step 1). An `ifc` extra (`ictdesign[ifc]`,
   IfcOpenShell 0.9, LGPL-3.0-or-later, imported only at run time and never shipped), and the
   `ictdesign.ifc` package: `global_id(key)`, a deterministic 22-character IFC GlobalId from an
