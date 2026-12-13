@@ -28,8 +28,9 @@ def test_standard_ratings_by_edition():
     assert standard_ratings("2023", fuse=True)[:4] == (1, 3, 6, 10)
     assert 601 in standard_ratings("2020", fuse=True) and 10 in standard_ratings("2020", True)
     assert standard_ratings()[-1] == 6000
-    with pytest.raises(CircuitError, match="2026 is not checked"):
-        standard_ratings("2026")
+    assert standard_ratings("2026") == standard_ratings("2023")
+    with pytest.raises(CircuitError, match="No ratings"):
+        standard_ratings("2017")
 
 
 def test_protection_is_125_percent_of_a_continuous_load_rounded_up():
@@ -94,6 +95,26 @@ def test_a_circuits_drop_and_its_problems():
     assert "the design allows at most 0.1 %" in tight.failures[0]
     with pytest.raises(CircuitError, match="negative"):
         Load("X", -1)
+
+
+def test_a_circuit_checks_its_conductors_ampacity():
+    f = Feed("PP-1A-12", voltage_v=208, amperage_a=30)
+    ok = Circuit(f, conductor("10 AWG Cu"), 10, [Load("A01", 4000)]).check()
+    assert ok.passes and ok.ampacity is not None and ok.ampacity.allowable_a == 30
+    hot = Circuit(f, conductor("10 AWG Cu"), 10, [Load("A01", 4000)], ambient_c=50,
+                  current_carrying=9).check()  # fmt: skip
+    assert any("NEC 240.4)" in p for p in hot.failures)
+    small = Circuit(Feed("S", 120, 20), conductor("14 AWG Cu"), 10, [Load("X", 100)]).check()
+    assert any("240.4(D)" in p for p in small.failures)
+    full = Circuit(
+        Feed("F", 120, 20, max_utilization_pct=100), conductor("12 AWG Cu"), 5, [Load("X", 2000)]
+    ).check()
+    assert any("210.19(A)" in p for p in full.failures)
+    assert Circuit(Feed("F", 120, 20, max_utilization_pct=100), conductor("12 AWG Cu"), 5,
+                   [Load("X", 2000)],
+                   continuous=False).check().passes  # fmt: skip
+    metric = Circuit(f, conductor("4 mm² Cu"), 10, [Load("A01", 4000)]).check()
+    assert metric.ampacity is None
 
 
 def test_rack_feeds_carry_the_whole_rack_when_redundant():

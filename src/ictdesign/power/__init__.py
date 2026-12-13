@@ -4,11 +4,14 @@ upstream in supply, battery and heat (#324).
 * ``conductors``: conductor sizes (AWG, kcmil, mm²) and materials (copper, tinned copper,
   aluminum, copper-clad aluminum and steel), their DC resistance, and a run's voltage drop:
   the one table of conductor data, which PoE, bonding and cable assemblies read too
+* ``ampacity``: what an insulated conductor may carry (NEC 310.16), corrected for the room
+  and for conductors together, held to its terminations, with NEC 240.4(D)'s limits on
+  small conductors' protection, and the smallest conductor for a load
 * ``batteries``: battery strings and their discharge tables: runtime at a load, corrected
   for temperature and aging (IEEE 485 practice), and the strings a runtime needs
 * ``circuits``: branch circuits shaped as NetBox power feeds: available power, standard
   breaker and fuse ratings by NEC edition, current, voltage drop and what fails, and a rack's
-  draw on its A and B feeds
+  draw on its A and B feeds; NEC 2026, 2023 and 2020, with each conductor's ampacity checked
 * ``dc``: −48 V DC plants, their rectifiers and battery string, and whether each fused feed
   keeps its equipment inside ETSI EN 300 132-2's voltage window
 * ``ups``: rack-scale UPS: operating modes and their IEC 62040-3 classes, module redundancy
@@ -17,7 +20,7 @@ upstream in supply, battery and heat (#324).
   supply and heat, and the heating of powered cable bundles. The endpoints it works on, PSE
   types, power classes, ports and switches, stay in ``copper.poe``.
 
-Still to come, as #324 scopes them: ampacity, row and room UPS, single-pair power over SPE,
+Still to come, as #324 scopes them: row and room UPS, single-pair power over SPE,
 and fault managed power (NEC Class 4).
 
 Every quantity carries its unit in its name: ``_w``, ``_v``, ``_a``, ``_ohm``, ``_m``, ``_c``.
