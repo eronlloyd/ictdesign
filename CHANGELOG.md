@@ -17,6 +17,15 @@ between, including new data and functions that keep the API compatible.
   blog category for posts like it, described in the contributing guide.
 - Docs: the home page shows the approach and a gallery of twelve drawings made by the library,
   each linking to the page with the code that draws it, on white so they read in dark mode.
+- Battery runtime and rack-scale UPS (#324, step 3). `power.batteries`: a maker's
+  constant-power `DischargeTable` read on log-log axes, a `Battery` of strings and cells,
+  `runtime_min` through the inverter's efficiency with temperature and end-of-life aging,
+  `strings_for` a runtime with the 1.25 aging factor and a 10 % design margin, and a rough
+  `energy_runtime_min`. `power.ups`: operating modes (standby, line-interactive, double
+  conversion, eco) with their IEC 62040-3 classes, a modular `Ups` with N, N+1 or 2N
+  redundancy and an efficiency curve, and `check()` of its load from watts, racks, PoE
+  budgets or circuits: capacity in kW and kVA, utilization, input and heat, and battery
+  runtime against a target. Data in `data/ups.toml`, each row with a source.
 - Branch circuits and −48 V DC (#324, step 2). `power.circuits`: a `Feed` shaped as a NetBox
   power feed (voltage, amperage, phase, AC or DC, primary or redundant, max utilization, and
   NetBox's available power, with `to_netbox()`), `Load`s, and a `Circuit` whose `check()`
@@ -318,6 +327,22 @@ between, including new data and functions that keep the API compatible.
   to `www`, and schema 1 stays schema 1.
 
 ### Fixed
+- `optical.otdr` on long-haul traces (#153, #155), found with two real 100 and 150 km traces:
+  - `analyze()` weighs each sample by its local noise, so the quiet near end of a long fiber
+    sets the lines and the noisy far end doesn't bend them; takes the surest step first, so a
+    window that takes in a neighbor's step isn't reported as an event of its own; measures
+    how far the pulse smears a step with lines that stop short of the neighboring events; and
+    takes a rise as a reflection only when it lasts half a pulse, so noise spikes near the
+    noise floor aren't reported as reflective events. On a 150 km trace with a 20 us pulse it
+    now finds every splice, where it found one 4 dB event.
+  - `data/sor.toml` has two provisional quirks for the instrument that wrote those traces
+    (mainframe `OR-*`, no supplier): `or-samples-wrap` unwraps samples stored modulo 65536,
+    which drew as dips to -65 dB near the start, and `or-end-not-coded` makes the last event
+    the end of the fiber when no event is coded so and its loss passes the file's
+    end-of-fiber threshold, as VeEX Fiberizer reads it. A `[[quirk]]` can now `unwrap` a
+    sample array or give the `last_event` a kind; `quirks=False` reads the file as stored.
+  - `synthesize(noise_floor_db=...)` draws a long fiber: the receiver's noise is added to the
+    power, so it widens as the curve falls towards it, and each step falls over one pulse.
 - PNG output draws nothing for a `"none"` fill or stroke, as SVG does, where it raised.
 - `otdr.synthetic()` names the instrument maker `ictdesign.dev`, not the old name `ictdesigntools`,
   so the heading of an OTDR drawing of a synthetic trace shows the current name. The 50

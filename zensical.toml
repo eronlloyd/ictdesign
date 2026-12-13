@@ -123,10 +123,12 @@ nav = [
     ] },
     { "Power" = [
       "reference/power/index.md",
+      { "power.batteries" = "reference/power/batteries.md" },
       { "power.circuits" = "reference/power/circuits.md" },
       { "power.conductors" = "reference/power/conductors.md" },
       { "power.dc" = "reference/power/dc.md" },
       { "power.poe" = "reference/power/poe.md" },
+      { "power.ups" = "reference/power/ups.md" },
     ] },
     { "Spaces" = [
       "reference/spaces/index.md",
@@ -253,6 +255,7 @@ nav = [
       { "racks.toml" = "reference/data/racks.md" },
       { "sor.toml" = "reference/data/sor.md" },
       { "superpods.toml" = "reference/data/superpods.md" },
+      { "ups.toml" = "reference/data/ups.md" },
     ] },
   ] },
   # reference: end

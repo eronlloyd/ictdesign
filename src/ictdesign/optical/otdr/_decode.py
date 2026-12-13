@@ -12,6 +12,7 @@ import binascii
 import struct
 import sys
 from array import array
+from dataclasses import replace
 from fnmatch import fnmatchcase
 from typing import Any
 
@@ -107,11 +108,13 @@ def decode(data: bytes, layout: Layout, *, samples: bool, strict: bool,
         FrozenMap({b: FrozenMap(v) for b, v in values.items()}),
         FrozenMap({b: tuple(FrozenMap(r) for r in recs) for b, recs in records.items()}),
     )
+    ends: list[str] = []
     if quirks:
         values = {b: dict(v) for b, v in values.items()}
         records = {b: [dict(r) for r in recs] for b, recs in records.items()}
-        _quirks(data, layout, version, values, records, positions, warnings)
-    return _trace(layout, version, values, records, blocks, checksum_ok, warnings, written)
+        ends = _quirks(data, layout, version, values, records, positions, warnings)
+    trace = _trace(layout, version, values, records, blocks, checksum_ok, warnings, written)
+    return _last_event_ends(trace, layout, ends) if ends else trace
 
 
 def _version(data: bytes, layout: Layout) -> int:
@@ -407,9 +410,12 @@ def _checksum(data: bytes, layout: Layout, values: dict, positions: dict, strict
 
 
 def _quirks(data: bytes, layout: Layout, version: int, values: dict, records: dict,
-            positions: dict[str, int], warnings: list[str]) -> None:  # fmt: skip
+            positions: dict[str, int], warnings: list[str]) -> list[str]:  # fmt: skip
     """Replace a field's reading for the makers and models a quirk names: the field's bytes,
-    read as the quirk's type if it has one, times its scale (else the field's) plus its add."""
+    read as the quirk's type if it has one, times its scale (else the field's) plus its add;
+    or a sample array unwrapped. Returns the kinds that quirks give the last event when it
+    ends the fiber, which wait for the events to be read."""
+    ends: list[str] = []
     maker = str(_mapped(layout, version, values, "instrument.maker") or "")
     model = str(_mapped(layout, version, values, "instrument.model") or "")
     by_key = {f.key: f for f in layout.fields if version in f.versions}
@@ -423,6 +429,21 @@ def _quirks(data: bytes, layout: Layout, version: int, values: dict, records: di
         who = f"{maker} {model}".strip()
         if q.informational:
             warnings.append(f"quirk {q.name} noted for {q.field} ({who})")
+            continue
+        if q.last_event is not None:
+            ends.append(q.last_event)
+            warnings.append(f"quirk {q.name} noted for {q.field} ({who})")
+            continue
+        if q.unwrap is not None:
+            scopes = [values[f.block]] if f.group is None else records.get(f.block, [])
+            changed = False
+            for scope in scopes:
+                got = scope.get(f.name)
+                if isinstance(got, array):
+                    scope[f.name], n = _unwrap(got, q.unwrap)
+                    changed = changed or n > 0
+            if changed:
+                warnings.append(f"quirk {q.name} applied to {q.field} ({who})")
             continue
         fmt = SCALARS[q.type] if q.type else f.fmt
         if fmt is None:
@@ -444,6 +465,55 @@ def _quirks(data: bytes, layout: Layout, version: int, values: dict, records: di
             changed = True
         if changed:
             warnings.append(f"quirk {q.name} applied to {q.field} ({who})")
+    return ends
+
+
+def _unwrap(raw: array, modulus: int) -> tuple[array, int]:
+    """``raw`` read back from storage modulo ``modulus``. A value in the top eighth of the
+    range is read as itself less the modulus (a level a little above 0 dB) when that is nearer
+    its neighbor's value, since a curve can't jump by most of the range between samples. The
+    walk starts from the first value below the top eighth and goes both ways from it. Returns
+    the values and how many were moved."""
+    band = modulus - modulus // 8
+    anchor = next((i for i, v in enumerate(raw) if v < band), None)
+    if anchor is None:
+        return raw, 0
+    out = [int(v) for v in raw]
+    moved = 0
+    for order in (range(anchor + 1, len(out)), range(anchor - 1, -1, -1)):
+        for i in order:
+            v = out[i]
+            ref = out[i - 1] if i > anchor else out[i + 1]
+            if v >= band and abs(v - modulus - ref) < abs(v - ref):
+                out[i] = v - modulus
+                moved += 1
+    return (array("q", out), moved) if moved else (raw, 0)
+
+
+def _last_event_ends(trace: Trace, layout: Layout, kinds: list[str]) -> Trace:
+    """Give the last event ``kinds`` when no event is coded as the end of the fiber and the
+    last one's loss reaches the file's end-of-fiber threshold: an instrument that doesn't code
+    the end, read as its own software reads it."""
+    if not trace.events:
+        return trace
+    if any(k in e.kinds for e in trace.events for k in kinds):
+        return trace
+    threshold = None
+    for f in layout.fields:
+        if f.role == "end_of_fiber_threshold_db" or f.maps_to == "end_of_fiber_threshold_db":
+            block = trace.fields.get(f.block)
+            v = block.get(f.name) if block is not None else None
+            if isinstance(v, int | float) and not isinstance(v, bool) and v > 0:
+                threshold = float(v)
+                break
+    last = trace.events[-1]
+    if threshold is None or last.loss_db is None or last.loss_db < threshold:
+        return trace
+    # After the reflective kind, which stays first, as in a code such as '0E9999'.
+    head, rest = last.kinds[:1], last.kinds[1:]
+    added = tuple(k for k in kinds if k not in last.kinds)
+    ended = replace(last, kinds=head + added + rest, kind=(head + added + rest)[0])
+    return replace(trace, events=(*trace.events[:-1], ended))
 
 
 def _mapped(layout: Layout, version: int, values: dict, attr: str) -> Value:

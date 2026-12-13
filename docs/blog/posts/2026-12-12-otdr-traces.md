@@ -243,10 +243,10 @@ noise:
 >>> for e in found.events:
 ...     print(round(e.position_m), e.kind, e.loss_db)
 150 reflective 0.375
-900 non-reflective 0.6
+900 non-reflective 0.601
 1350 non-reflective 0.15
 2550 reflective 1.101
-2700 reflective 25.003
+2700 reflective 25.005
 >>> [round(s.db_per_km, 2) for s in found.sections]
 [0.4, 0.4, 0.4, 0.4, 0.4]
 
