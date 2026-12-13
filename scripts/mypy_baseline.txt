@@ -23,7 +23,7 @@
 5 src/ictdesign/draw/svg.py
 1 src/ictdesign/draw/text.py
 3 src/ictdesign/network/netbox.py
-2 src/ictdesign/network/pon.py
+2 src/ictdesign/network/pon/tree.py
 2 src/ictdesign/network/subnet.py
 3 src/ictdesign/optical/budget.py
 4 src/ictdesign/optical/media.py

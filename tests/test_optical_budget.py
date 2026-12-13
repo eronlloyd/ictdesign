@@ -57,18 +57,20 @@ class TestLossBudget:
 
 class TestPowerBudget:
     def test_gpon_b_plus_budget(self):
+        # G.984.2 Annex A: OLT launches +1.5 to +5 dBm, the ONU receives down to -27 dBm, with a
+        # 0.5 dB path penalty: the budget closes over exactly the class's 28 dB.
         r = calculate_power(PowerInput.from_preset("gpon-b-plus", attenuation_max_db=20))
-        assert r.max_attenuation_db == pytest.approx(1.5 + 28)
+        assert r.max_attenuation_db == pytest.approx(1.5 + 27 - 0.5)
         assert r.min_attenuation_db == pytest.approx(5 + 8)
         assert r.rx_power_min_dbm == pytest.approx(-18.5)
         assert r.rx_power_max_dbm == pytest.approx(-15)
-        assert r.sensitivity_margin_db == pytest.approx(9.5)
+        assert r.sensitivity_margin_db == pytest.approx(8)
         assert r.overload_headroom_db == pytest.approx(7)
         assert r.passes
 
     def test_penalty_and_margin_reduce_the_budget(self):
         r = calculate_power(PowerInput.from_preset("gpon-c-plus", path_penalty_db=1, margin_db=3))
-        assert r.max_attenuation_db == pytest.approx(3 + 32 - 1 - 3)
+        assert r.max_attenuation_db == pytest.approx(3 + 30 - 1 - 3)
         assert r.preset.attenuation_range_db == (17, 32)
 
     def test_too_much_attenuation_fails(self):
@@ -80,8 +82,8 @@ class TestPowerBudget:
         assert r.overloaded and (not r.passes) and ("overloaded" in r.problem)
 
     def test_margin_is_required_above_sensitivity(self):
-        ok = PowerInput.from_preset("gpon-b-plus", margin_db=3, attenuation_max_db=26)
-        bad = PowerInput.from_preset("gpon-b-plus", margin_db=3, attenuation_max_db=27)
+        ok = PowerInput.from_preset("gpon-b-plus", margin_db=3, attenuation_max_db=25)
+        bad = PowerInput.from_preset("gpon-b-plus", margin_db=3, attenuation_max_db=26)
         assert calculate_power(ok).passes and not calculate_power(bad).passes
 
     def test_best_case_attenuation_drives_overload(self):
@@ -120,4 +122,4 @@ class TestPowerBudget:
             inp = PowerInput.from_preset(slug)
             assert inp.launch_power_min_dbm <= inp.launch_power_max_dbm
             assert inp.rx_sensitivity_dbm < inp.rx_overload_dbm
-        assert len({p.family for p in budget.POWER_PRESETS.values()}) == 3
+        assert len({p.family for p in budget.POWER_PRESETS.values()}) == 4
