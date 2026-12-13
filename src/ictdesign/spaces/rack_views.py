@@ -42,7 +42,7 @@ from ..draw import (
 )
 from ..draw.text import wrap
 from .clearances import Clearance, zones
-from .racks import Device, Rack, RackType, elevation
+from .racks import Device, Rack, RackType, elevation, rack_height
 
 POST_MM = 45.0  # a frame's upright, in plan
 SHELL_MM = 20.0  # a cabinet's side panel and door, in plan
@@ -101,7 +101,7 @@ def frame(rt: RackType) -> Frame:
     """The size of ``rt`` as drawn, with typical values for what it leaves out: a 2-post frame
     520 mm wide on a 380 mm base with the rails at its middle; a 4-post frame 600 mm wide and
     100 mm deeper than its mounting depth; a cabinet 600 mm wide and 300 mm deeper; the height
-    the units plus 100 mm (plinth and top)."""
+    from ``racks.rack_height``: published, or the units plus 100 mm (plinth and top)."""
     units = rt.u_height * RACK_UNIT_MM
     two = rt.form_factor in ("2-post-frame", "wall-frame")
     width = rt.outer_width_mm or (520.0 if two else 600.0)
@@ -115,7 +115,7 @@ def frame(rt: RackType) -> Frame:
         depth = rt.outer_depth_mm or mount + extra
         front = (depth - mount) / 2
         rear = front + mount
-    height = rt.outer_height_mm or units + 100.0
+    height = rack_height(rt).mm
     base = max((height - units) * 0.6, 0.0)
     return Frame(float(width), float(depth), float(height), float(front), float(rear),
                  float(base), rt.form_factor.endswith("cabinet"), 2 if two else 4)  # fmt: skip

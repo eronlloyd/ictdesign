@@ -268,6 +268,10 @@ class _Writer:
             kw["Tag"] = el.tag
         if el.predefined:
             kw["PredefinedType"] = el.predefined
+        if el.ifc_class == "IfcSpatialZone":
+            kw["LongName"] = el.description or None
+            kw.pop("Description", None)
+            kw.pop("Tag", None)
         if el.ifc_class == "IfcSpace":
             kw["CompositionType"] = "ELEMENT"
             kw["LongName"] = el.description or None
@@ -338,6 +342,11 @@ class _Writer:
         if contained:
             self.e("IfcRelContainedInSpatialStructure", self.gid("rel:contains:story"), None,
                    None, None, contained, story)  # fmt: skip
+        for el in m.zones:  # coordination zones: placed in the story and referenced by it
+            self.element(el, story_pl, types)
+        if m.zones:
+            self.e("IfcRelReferencedInSpatialStructure", self.gid("rel:references:zones"), None,
+                   None, None, [self.objects[z.key] for z in m.zones], story)  # fmt: skip
         parts: dict[str, list] = {}
         for el in m.elements:
             if el.parent:

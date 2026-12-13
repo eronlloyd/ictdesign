@@ -8,6 +8,65 @@ between, including new data and functions that keep the API compatible.
 ## Unreleased
 
 ### Added
+- A *New features* post on the blog, *Telecom rooms as IFC models* (#354, step 19): a room
+  written, validated, re-issued with the same GlobalIds and read back, with its floor plan's
+  ids; the roadmap's 0.6 entry says what is in place.
+- Fill and load in IFC, and golden files (#354, step 7). Each carrier segment cables run in
+  carries `ICT_PathwayFill`: the cable count, the fill and its limit with their basis
+  (`pathways.components.fill`) and whether it passes, and for a tray the cables' load per
+  meter against its working load at its support span. `scripts/ifc_goldens.py` writes a small
+  pathway layout in both schemas to `tests/data/ifc/`, and the tests compare the writer with
+  them, versions in the header left out, and validate them.
+- `source_id` on `Space`, `PlacedRack`, `Keepout` and `Pathway` (#222; #354, step 2): an
+  element's id in the model it came from. An IFC one (`ifc:` and its GlobalId) is the
+  element's key (`spaces.keys`), so the IFC export writes the same GlobalId and the floor
+  plan's `Meta` id follows it through a rename; `ifc.site` sets it on everything it reads.
+  `spaces.netbox.to_netbox` keeps it in custom field `source_id` and `from_netbox` reads it
+  back, or keeps an object's NetBox id as `netbox:<id>`. The floor's location now carries its
+  `elevation_mm` and `level` (#223), which `from_netbox` gives a floor passed in without them.
+  A key built on a GlobalId (`ifc:…:support:1`) is hashed like any other key.
+- Architects' and MEP models as the site a layout is planned on (#354, step 15).
+  `ifc.site.site_layout(model)` (and `site_from_ifc(path)`) makes a `Layout` of a model from
+  another tool: the floor from its largest slab, each `IfcSpace` as a `Space` (an L-shaped
+  room stays L-shaped; its kind from `kinds=` or guessed from its names), columns, walls,
+  doors, beams, ducts, pipes, lights, sprinklers and electrical and cooling equipment as
+  keepouts with their height range, shafts as `shaft` keepouts, and each existing
+  `IfcCableCarrierSegment` as a `Pathway` with its width, depth, elevation, carrier and
+  service. `spaces.floor.pack` then places rows in the real rooms and `planning.fit.drift`
+  compares them with a plan. `ifc.read` now reads extrusions (rectangle, circle and polyline
+  profiles, at any angle) as meshes and boolean cuts as the solid they cut, and
+  `read_ifc(kernel=True)` reads any other shape through IfcOpenShell's geometry kernel. Tests
+  build the architect's model with plain IfcOpenShell; the IFC how-to plans on one.
+- Floor plans name their parts as IFC does (#354, step 16). `spaces.floor.floor_plan` gives
+  each rack, space, keepout and pathway run a `Meta` with its `spaces.keys` key as the id and
+  `ifc_guid` data: the GlobalId `ifc.ifc_model` writes for it (a run lists its segments, split
+  where it meets a fitting, or its J-hooks). The SVG carries them as `data-id` and
+  `data-ifc-guid`, `draw.store` keeps them and `draw.diff` groups changes by them. A rack with
+  no facility ID or name is keyed by its grid location, so it gets the GlobalId but no id, and
+  a move is still found as one.
+- IFC: aisle containment and coordination zones (#354, step 12). `ifc_model` writes a
+  layout's containment as an `IfcBuildingElementProxy` (USERDEFINED `AISLECONTAINMENT`, with
+  `ICT_Containment`) over the aisle it closes, and its coordination zones as `IfcSpatialZone`
+  (RESERVATION; USERDEFINED in IFC4) referenced by the story, with `ICT_CoordinationZone`; a
+  zone over a space keeps its link. `ifc.read` reads both back, and racks keep their group and
+  role slugs (`ICT_Rack.GroupSlug`, `RoleSlug`), so a hall with containment and zones writes
+  again to the same bytes. The files pass buildingSMART's validation rules in both schemas.
+- A layout as solids (#225; #354, step 11). `spaces.solids.solids(layout)` describes a
+  layout's 3D geometry once, as plain data with no dependency: each space, keepout and aisle
+  containment as an extrusion, each rack as a box turned to its facing, each straight pathway
+  run as a sweep, with the stable key, kind, name and attributes of what it stands for, in the
+  3D frame of `spaces.frame`. `planning.graphs.topologic_cells` is built on it, so its boxes
+  now sit in that frame: y runs north (it was mirrored, with plan y south) and z starts at the
+  floor's elevation.
+- Rack and space heights (#224; #354, step 10). `spaces.racks.rack_height(rack_type)` gives a
+  rack's outer height and where it comes from: `published` (its `outer_height_mm`) or
+  `derived` (its units of 44.45 mm plus a 100 mm allowance, `FRAME_ALLOWANCE_MM`). The rack
+  views, `spaces.hall` checks, `planning.graphs.topologic_cells` and the IFC export all take
+  it from there, and `topologic_cells` no longer assumes 2000 mm for a rack with no published
+  height (a 45U frame is now 2100.25 mm). `Layout.ceiling(space)` gives a space's clear
+  height, its own or the floor's: rack heights are checked against the space they stand in,
+  and Topologic cells and IFC spaces take their heights from it. `Layout.check` warns
+  (kind `derived-height`) once per rack type whose height a 3D export would derive.
 - PON systems and loss classes (#374, step 1): `network.pon` is now a subpackage, with
   `network.pon.classes` and `data/pon.toml` holding GPON classes B+ and C+ (ITU-T G.984.2
   Annex A and Appendix V) and XGS-PON classes N1, N2, E1 and E2 (ITU-T G.9807.1 Annex B), each

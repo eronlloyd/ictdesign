@@ -693,22 +693,28 @@ def to_networkx(g: Graph):
 def topologic_cells(fit: Fit) -> list[dict]:
     """Each room and rack of the test fit as a box for a Topologic cell, in meters: its
     ``origin`` (the lower corner), ``width`` (x), ``length`` (y) and ``height`` (z), and the
-    ``dictionary`` it carries (name, kind, and for a rack its row and phase)."""
-    ceiling = fit.layout.floor.ceiling_mm / 1000
+    ``dictionary`` it carries (name, kind, and for a rack its row and phase). The boxes are
+    those around the layout's solids (``spaces.solids``), in the 3D frame: y north, z up."""
+    from ..spaces.keys import space_key
+    from ..spaces.solids import solids
+
+    every = solids(fit.layout)
+    by_key = {s.key: s for s in every}
+
+    def cell(solid, dictionary: dict) -> dict:
+        (x0, y0, z0), (x1, y1, z1) = solid.bounds
+        return {"origin": (x0 / 1000, y0 / 1000, z0 / 1000), "width": (x1 - x0) / 1000,
+                "length": (y1 - y0) / 1000, "height": (z1 - z0) / 1000,
+                "dictionary": dictionary}  # fmt: skip
+
     out = []
     for name, sp in fit.rooms.items():
-        x0, y0, x1, y1 = _box(sp.outline)
-        out.append({"origin": (x0 / 1000, y0 / 1000, 0.0), "width": (x1 - x0) / 1000,
-                    "length": (y1 - y0) / 1000, "height": ceiling,
-                    "dictionary": {"name": name, "kind": sp.kind}})  # fmt: skip
-    for p in fit.layout.racks:
-        x0, y0, x1, y1 = p.box
-        h = (p.rack.rack_type.outer_height_mm or 2000) / 1000
-        out.append({"origin": (x0 / 1000, y0 / 1000, 0.0), "width": (x1 - x0) / 1000,
-                    "length": (y1 - y0) / 1000, "height": h,
-                    "dictionary": {"name": p.facility_id, "kind": "rack",
-                                   "row": p.group.name if p.group else "",
-                                   "phase": p.tags[0] if p.tags else ""}})  # fmt: skip
+        out.append(cell(by_key[space_key(sp)], {"name": name, "kind": sp.kind}))
+    racks = [s for s in every if s.kind == "rack"]
+    for p, solid in zip(fit.layout.racks, racks, strict=True):
+        out.append(cell(solid, {"name": p.facility_id, "kind": "rack",
+                                "row": p.group.name if p.group else "",
+                                "phase": p.tags[0] if p.tags else ""}))  # fmt: skip
     return out
 
 

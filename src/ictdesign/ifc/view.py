@@ -27,7 +27,7 @@ from .model import STYLES, Element, Geometry, IfcModel
 
 __all__ = ["model_view"]
 
-_OUTLINED = {"IfcSpace", "IfcBuildingElementProxy"}
+_OUTLINED = {"IfcSpace", "IfcBuildingElementProxy", "IfcSpatialZone"}
 _LIGHT = (-0.35, -0.5, 0.8)  # from the south-west, high
 
 
@@ -68,7 +68,7 @@ def model_view(model: IfcModel, *, azimuth_deg: float = 30.0, elevation_deg: flo
     types = {t.key: t for t in model.types}
     faces: list[tuple[float, Polygon]] = []
     lines: list[Polygon | Polyline] = []
-    for e in model.spaces + model.elements:
+    for e in model.spaces + model.zones + model.elements:
         geometry = e.geometry or (types[e.type_key].geometry if e.type_key in types else ())
         style = e.style or (types[e.type_key].style if e.type_key in types else "")
         rgb = STYLES.get(style, (0.6, 0.6, 0.6, 0.0))[:3]

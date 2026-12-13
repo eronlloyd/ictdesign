@@ -146,7 +146,7 @@ storage, management and a NetBox build to come (#190, #194).
 channels, and pathways and conduit (#98 to #102); topic guides for each area (#118); and
 versioned documentation (#119).
 
-**0.6: IFC.** Export and import a layout as IFC through IfcOpenShell, as an optional extra, with the enhancements that enable BIM-style tools: one 3D description of a layout, stable element keys and a plan-to-3D coordinate frame, and the OCP data hall profile (#181, #184, #221 to #225, [milestone](https://github.com/eronlloyd/ictdesign/milestone/3)).
+**0.6: IFC.** Export and import a layout as IFC through IfcOpenShell, as an optional extra, with the enhancements that enable BIM-style tools: one 3D description of a layout, stable element keys and a plan-to-3D coordinate frame, and the OCP data hall profile (#181, #184, #221 to #225, [milestone](https://github.com/eronlloyd/ictdesign/milestone/3)). In progress (#354): telecom rooms with their cabinets, runway, tray, conduit, J-hooks, supports and connected cords write as IFC4X3 or IFC4 that validates, with fill and load on each segment and the same GlobalIds on every issue; files read back, architects' and MEP models read as the site a layout is planned on, and floor plans carry each part's GlobalId ([post](blog/posts/2026-12-13-ifc-telecom-rooms.md), [how-to](howto/ifc.md)). Still to come: the OCP data hall profile (#181, #184).
 
 **0.7: 3D topologies and graphs.** TopologicPy as an optional extra, once the foundational
 models are settled (#115, [milestone](https://github.com/eronlloyd/ictdesign/milestone/2)).
@@ -175,6 +175,7 @@ proposed for each package:
 | `spaces` | Rack elevations and cross-connects, from a NetBox site |
 | `data` | How a reference table is sourced, checked and extended |
 | `schematic` | Schematics drawn to the standards: symbols, a legend and identifiers (#161) |
+| `ifc` | An architect's model in, a coordinated ICT model out: clashes and re-issues (#354) |
 | `cli` | Kept up to date in the [`ictutils` post](blog/posts/2026-12-07-ictutils.md) |
 
 ## Toward 1.0

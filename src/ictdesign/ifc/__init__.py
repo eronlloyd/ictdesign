@@ -15,6 +15,9 @@ thin adapters that hand the result to `IfcOpenShell <https://ifcopenshell.org/>`
 * ``ifc.read``: ``read_ifc`` and ``from_ifc``, any IFC4 or IFC4X3 file back as that plain model,
   and ``layout_from_ifc`` and ``to_layout``, the layout and plant a file of the library's own
   came from, which write again to the same bytes.
+* ``ifc.site``: ``site_layout`` and ``site_from_ifc``, an architect's or MEP model (rooms,
+  columns, walls, shafts, ducts and the cable trays already there) as the site ``Layout`` a
+  design is planned on.
 
 >>> from ictdesign.spaces.floor import Floor, Layout, rect
 >>> m = ifc_model(Layout(Floor("TR", rect(0, 0, 3000, 3000))))
@@ -29,7 +32,8 @@ library does not include or ship it, and imports it only inside the functions th
 from .guid import ALPHABET, NAMESPACE, from_uuid, global_id, to_uuid
 
 __all__ = ["ALPHABET", "NAMESPACE", "from_uuid", "global_id", "require_ifcopenshell", "to_uuid",
-           "ifc_model", "to_ifc", "write_ifc", "read_ifc", "layout_from_ifc"]  # fmt: skip
+           "ifc_model", "to_ifc", "write_ifc", "read_ifc", "layout_from_ifc",
+           "site_layout", "site_from_ifc"]  # fmt: skip
 
 
 def require_ifcopenshell():
@@ -49,4 +53,5 @@ def require_ifcopenshell():
 
 from .model import ifc_model  # noqa: E402 (after require_ifcopenshell, which write imports)
 from .read import layout_from_ifc, read_ifc  # noqa: E402 (as above)
+from .site import site_from_ifc, site_layout  # noqa: E402 (as above)
 from .write import to_ifc, write_ifc  # noqa: E402 (as above)

@@ -26,6 +26,17 @@
     "type": "Polygon"
    },
    {
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "2XEWvzLcLSk9Aoq6CHF$9C"
+      ]
+     ],
+     "id": "space:Entrance room",
+     "kind": "space",
+     "type": "Meta"
+    },
     "points": [
      [
       0,
@@ -49,6 +60,17 @@
     "type": "Polygon"
    },
    {
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "1klG_OB45JIhHfcgk5OSoN"
+      ]
+     ],
+     "id": "space:Main distribution area",
+     "kind": "space",
+     "type": "Meta"
+    },
     "points": [
      [
       0,
@@ -72,6 +94,17 @@
     "type": "Polygon"
    },
    {
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "3EnvQ4s7THsgwZR93ODjty"
+      ]
+     ],
+     "id": "space:Equipment distribution area",
+     "kind": "space",
+     "type": "Meta"
+    },
     "points": [
      [
       4800,
@@ -8166,6 +8199,17 @@
    },
    {
     "h": 300,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "2iw1PRQH9V_uun25t2dVqN"
+      ]
+     ],
+     "id": "pathway:Power, under the hot aisle:1",
+     "kind": "pathway",
+     "type": "Meta"
+    },
     "style": "power",
     "title": "Power, under the hot aisle",
     "type": "Rect",
@@ -8174,6 +8218,17 @@
     "y": 6450
    },
    {
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "2ImRVSAUrJrBrTEHvXWB1d"
+      ]
+     ],
+     "id": "keepout:Column B-2",
+     "kind": "keepout",
+     "type": "Meta"
+    },
     "points": [
      [
       6900,
@@ -8205,6 +8260,17 @@
     "y": 6600
    },
    {
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "3NZaz2YbzHSvvTfQfEUywH"
+      ]
+     ],
+     "id": "keepout:Column B-3",
+     "kind": "keepout",
+     "type": "Meta"
+    },
     "points": [
      [
       14100,
@@ -8236,6 +8302,17 @@
     "y": 6600
    },
    {
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "35Q30L21zVsha7vkXay$p6"
+      ]
+     ],
+     "id": "keepout:CRAH-1",
+     "kind": "keepout",
+     "type": "Meta"
+    },
     "points": [
      [
       18300,
@@ -8268,6 +8345,17 @@
     "y": 2400
    },
    {
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "20oziJhSXNz8pgkjKcaHLR"
+      ]
+     ],
+     "id": "keepout:CRAH-2",
+     "kind": "keepout",
+     "type": "Meta"
+    },
     "points": [
      [
       18300,
@@ -8300,6 +8388,17 @@
     "y": 6600
    },
    {
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "3689JS5_PRqP3hdTnLMPCU"
+      ]
+     ],
+     "id": "keepout:PDU-1",
+     "kind": "keepout",
+     "type": "Meta"
+    },
     "points": [
      [
       15600,
@@ -8331,6 +8430,17 @@
     "y": 12750
    },
    {
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "2Y27TizkLPnOz5wJkyUsU3"
+      ]
+     ],
+     "id": "keepout:PDU-1 working space (NEC 110.26)",
+     "kind": "keepout",
+     "type": "Meta"
+    },
     "points": [
      [
       15600,
@@ -8507,6 +8617,16 @@
    },
    {
     "h": 380,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "1aX7IFg45GOuxXBgKgMAxm"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-eda100",
     "title": "AC03 · 2-post rack, 45U · planned",
     "type": "Rect",
@@ -8532,6 +8652,16 @@
    },
    {
     "h": 380,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "3QfblUvSjRnQqP3_opmF4X"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-eda100",
     "title": "AD03 · 2-post rack, 45U · planned",
     "type": "Rect",
@@ -8557,6 +8687,17 @@
    },
    {
     "h": 800,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "2ZNaSxrvXVeg5RaZeYoZAk"
+      ]
+     ],
+     "id": "rack:MDA-01",
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-1baf7a",
     "title": "MDA-01 · Cabinet, 45U, 800 × 1200 mm · active",
     "type": "Rect",
@@ -8582,6 +8723,16 @@
    },
    {
     "h": 800,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "33W4WHo49LT849faqC5D5l"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-1baf7a",
     "title": "AD09 · Cabinet, 45U, 800 × 1200 mm · active",
     "type": "Rect",
@@ -8607,6 +8758,16 @@
    },
    {
     "h": 800,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "3bNF5i5pzILAnHlx_7s9XS"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-1baf7a",
     "title": "AD10 · Cabinet, 45U, 800 × 1200 mm · active",
     "type": "Rect",
@@ -8632,6 +8793,16 @@
    },
    {
     "h": 800,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "3EKIfnt7rTcvGtkqZN5qt$"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-1baf7a",
     "title": "AD12 · Cabinet, 45U, 800 × 1200 mm · active",
     "type": "Rect",
@@ -8657,6 +8828,16 @@
    },
    {
     "h": 800,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "04Psv0T2HIUQ4Yey5DlREO"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-1baf7a",
     "title": "AD13 · Cabinet, 45U, 800 × 1200 mm · active",
     "type": "Rect",
@@ -8682,6 +8863,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "0Z5mEMKirSxAolfpq75bm3"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AJ06 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -8708,6 +8899,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "2oT09ASF9RCfMewtL9h_xj"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AK06 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -8734,6 +8935,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "2607B06RrPhO0m09HHm$Jh"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AL06 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -8760,6 +8971,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "1Smus$SynHmOCT3zl7VVDg"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AM06 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -8786,6 +9007,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "2v6KuNRcvQZ89h92bomRP0"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AN06 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -8812,6 +9043,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "1c7Jz8ZDbRHxjzQ08u7_Qz"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AO06 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -8838,6 +9079,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "1xaAJCc9TS9h9JKiKBLO88"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AP06 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -8864,6 +9115,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "0YHNPTABPS6Qw605JogLmD"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AQ06 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -8890,6 +9151,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "2PCV$NMubKrvfwobd_GKJR"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AR06 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -8916,6 +9187,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "1mQfTYLerOmvA1XU_ThMt0"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AS06 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -8942,6 +9223,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "0_pTEdFH9NRQwBSf9KkwBb"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AT06 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -8968,6 +9259,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "0EETNbrePH3wWf0ZG7yAkh"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AU06 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -8994,6 +9295,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "2R7pVxFkzQoeTNFHu7OnMI"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AV06 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -9020,6 +9331,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "3CyrZSu1bTPPWUYJcZBOkm"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AW06 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -9046,6 +9367,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "3eRdioXEvNcAJDHJijNwF5"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AX06 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -9072,6 +9403,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "37NENM_pbI3RRaH$3v$PMK"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AY06 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -9098,6 +9439,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "3tNj4iQDDNA8Won3RICY7b"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AZ06 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -9124,6 +9475,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "1vsg1WiEzI0R5VaJCpYwz3"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "BA06 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -9150,6 +9511,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "1nuJQCQxfJpABpj0c7YWhM"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "BB06 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -9176,6 +9547,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "0fqj_ImxvILvHzymKCVTMD"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "BC06 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -9202,6 +9583,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "37PkHY0_vI09PRbqwt$7GQ"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AJ09 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -9228,6 +9619,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "0AUHXkSxXHp958bVPdQEuc"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AK09 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -9254,6 +9655,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "0zVHR1dXjHzuSQvoa50oDm"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AL09 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -9280,6 +9691,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "0GF20kg1LVFhyTCnbCl5dp"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AM09 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -9306,6 +9727,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "3QocVOGCrPBR1kc3OlE6RV"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AN09 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -9332,6 +9763,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "2iFJ92z9XHZO5_WhHFXVZR"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AO09 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -9358,6 +9799,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "3fWS5JLLDHtQEE4RbfQ39z"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AP09 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -9384,6 +9835,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "3vYvUoXwPKiRrsI4oPM3Dv"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AQ09 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -9410,6 +9871,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "2$Dv96AJzMmQjSnovNIzjG"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AR09 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -9436,6 +9907,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "2nhWTZV9LII98jmoVURwLi"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AS09 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -9462,6 +9943,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "1rYDReJuLQ0hbOHtcUTJPq"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AT09 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -9488,6 +9979,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "1ba4KygCLMngIVxLgx7bx1"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AU09 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -9514,6 +10015,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "1cALg72ibQ5OEYJphQSVoj"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AV09 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -9540,6 +10051,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "0FC54FI0PSGum87Q2sjmcB"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AW09 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -9566,6 +10087,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "3K4PQYNwnGcxjghwySOpss"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AX09 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -9592,6 +10123,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "2b4urJKRXHrBwNmfTb38vw"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AY09 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -9618,6 +10159,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "34B5kIlVnKjRpaalyFCXJ9"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AZ09 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -9644,6 +10195,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "01V9VlGy5T8eAab9FgctG3"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "BA09 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -9670,6 +10231,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "1ULoLBIhDPRgPZMmT4oJ5E"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "BB09 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -9696,6 +10267,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "3lj9q1Cz9Hr8C2Kp1yImHN"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "BC09 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -9722,6 +10303,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "33UTZVrXjUO9KhH2xXzvEh"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AJ14 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -9748,6 +10339,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "3Og7vXIW1TogSl2K4KW9jQ"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AK14 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -9774,6 +10375,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "0iUE$jJF1QXOEyHDXaAUG$"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AL14 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -9800,6 +10411,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "04wm16NIjIaA3r5asDCZTv"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AM14 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -9826,6 +10447,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "0$TnYDk8bQe9HLXEBHCmSt"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AN14 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -9852,6 +10483,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "0lXhvuKsjO0PVX$FrokiaM"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AO14 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -9878,6 +10519,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "18zKBTMNHT4QOpTBvRcPHF"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AP14 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -9904,6 +10555,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "1T8_giC8XLKQmco9D9UGx_"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AQ14 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -9930,6 +10591,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "19688Mjh1QkRvBrVocYxcb"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AR14 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -9956,6 +10627,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "2o$rLucQPMt9yTaoOC3R_A"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AS14 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -9982,6 +10663,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "34u04K4iTNuRCLYnaENi5X"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AT14 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -10008,6 +10699,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "21Et6SxL1PzAfa7na$93H_"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AU14 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -10034,6 +10735,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "1TQmZeNg9IswYWJMGJ2mLX"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AV14 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -10060,6 +10771,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "3ioYq4oeDVshbBoMXAZc3P"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AW14 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -10086,6 +10807,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "2yMdpoK5jPL8a69g1CAI5P"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AX14 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -10112,6 +10843,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "3xWBzAVTnGbR6ay1L0puni"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AY14 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -10138,6 +10879,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "1TNiZYfsnMn8kjQVMEbfTN"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AZ14 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -10164,6 +10915,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "0lmPI5IiTHPvCY1ScQkBam"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "BA14 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -10190,6 +10951,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "2KtEDj5vLNmPqJhorc6tz6"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "BB14 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -10216,6 +10987,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "3f6XE92SvJ3BqK25nDvcAS"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "BC14 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -10242,6 +11023,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "2$ca6SrM5StgzoWBmc1xQM"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AJ17 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -10268,6 +11059,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "35lN8tB8HMf8KD7IXus_9$"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AK17 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -10294,6 +11095,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "2dbxkUddPHx8lSm1rtga0Q"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AL17 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -10320,6 +11131,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "3mobAFIPvLS9uVSp0l73dy"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AM17 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -10346,6 +11167,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "3vNa0Ln6rGigcVoJRi_pJw"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AN17 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -10372,6 +11203,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "3W9wqAfUXMawQdfoS0IWE8"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AO17 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -10398,6 +11239,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "1KXMxsBeXHXhEGSt0lj7b4"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AP17 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -10424,6 +11275,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "2YNefNOvXQOPmTRYTvXq95"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AQ17 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -10450,6 +11311,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "3WHbpIpl5JL8FV20TG7782"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AR17 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -10476,6 +11347,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "1ctlLDknfU7hS3$u4Xtf2v"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AS17 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -10502,6 +11383,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "20C5cFJZDQT8$UAj$N$Xoq"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AT17 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -10528,6 +11419,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "3NYqG_UlDHxPrGU5RiwzMB"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AU17 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -10554,6 +11455,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "3ln374cKfRkwYrXzaC$$6I"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AV17 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -10580,6 +11491,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "1qDH1x29zS18bC_u2rsQ7D"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AW17 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -10606,6 +11527,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "3L8$GXRmHNoh3P5DzGQMU_"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AX17 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -10632,6 +11563,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "0Dyvk5mJ1TC9eMbXS2B0LE"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AY17 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -10658,6 +11599,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "36lr2bS19Ryg07h2jrQzV6"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "AZ17 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -10684,6 +11635,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "0MQafKUePJBPnNsRQ$Z1NS"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "BA17 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -10710,6 +11671,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "2HlcSua5nJ_hO70f3wdQXC"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "BB17 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -10736,6 +11707,16 @@
    },
    {
     "h": 1070,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "3$vAlbnQDQqvekCqxQ5LJO"
+      ]
+     ],
+     "kind": "rack",
+     "type": "Meta"
+    },
     "style": "rack-6250d6",
     "title": "BC17 · Cabinet, 42U, 600 × 1070 mm · planned",
     "type": "Rect",
@@ -10762,6 +11743,17 @@
    },
    {
     "h": 9200,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "2mTuIPjKbOU8L89kSc8BTZ"
+      ]
+     ],
+     "id": "pathway:Spine tray:1",
+     "kind": "pathway",
+     "type": "Meta"
+    },
     "style": "overhead",
     "title": "Spine tray",
     "type": "Rect",
@@ -10790,6 +11782,17 @@
    },
    {
     "h": 450,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "0k662CHhnPIv1IF6jdBsvG"
+      ]
+     ],
+     "id": "pathway:Entrance tray:1",
+     "kind": "pathway",
+     "type": "Meta"
+    },
     "style": "overhead",
     "title": "Entrance tray",
     "type": "Rect",
@@ -10817,6 +11820,17 @@
    },
    {
     "h": 450,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "0bSNTkP8zJyBgfgJS$6Z$I"
+      ]
+     ],
+     "id": "pathway:MDA tray:1",
+     "kind": "pathway",
+     "type": "Meta"
+    },
     "style": "overhead",
     "title": "MDA tray",
     "type": "Rect",
@@ -10826,6 +11840,17 @@
    },
    {
     "h": 5450,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "35M78VNkzObAdy9D0WOPK4"
+      ]
+     ],
+     "id": "pathway:MDA tray:2",
+     "kind": "pathway",
+     "type": "Meta"
+    },
     "style": "overhead",
     "title": "MDA tray",
     "type": "Rect",
@@ -10854,6 +11879,17 @@
    },
    {
     "h": 450,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "1E_Y5PNoTJNuq$S9dotifw"
+      ]
+     ],
+     "id": "pathway:Row A ladder:1",
+     "kind": "pathway",
+     "type": "Meta"
+    },
     "style": "overhead",
     "title": "Row A ladder",
     "type": "Rect",
@@ -10881,6 +11917,17 @@
    },
    {
     "h": 450,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "0R$abgF0jIDve7ynQNEcEg"
+      ]
+     ],
+     "id": "pathway:Row B ladder:1",
+     "kind": "pathway",
+     "type": "Meta"
+    },
     "style": "overhead",
     "title": "Row B ladder",
     "type": "Rect",
@@ -10908,6 +11955,17 @@
    },
    {
     "h": 450,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "3Y2DlDZe9PZxnLlBp7cZHW"
+      ]
+     ],
+     "id": "pathway:Row C ladder:1",
+     "kind": "pathway",
+     "type": "Meta"
+    },
     "style": "overhead",
     "title": "Row C ladder",
     "type": "Rect",
@@ -10935,6 +11993,17 @@
    },
    {
     "h": 450,
+    "meta": {
+     "data": [
+      [
+       "ifc_guid",
+       "1EOt2zcbzUIRfFlG32n2$1"
+      ]
+     ],
+     "id": "pathway:Row D ladder:1",
+     "kind": "pathway",
+     "type": "Meta"
+    },
     "style": "overhead",
     "title": "Row D ladder",
     "type": "Rect",
@@ -11840,7 +12909,7 @@
   ]
  },
  "format": "ictdesign.drawing",
- "hash": "sha256:1b24b73bdbb87b22924e26fa36f4afd6852baff67134c7ac1591ae8901f65855",
+ "hash": "sha256:f35dc9ed73d2c7f6965991083f90048d663c81566059a628a0f025e84a362568",
  "library": "0.5.1",
  "revision": {
   "by": "EL",

@@ -39,7 +39,7 @@ IfcElementAssembly SUPPORTINGASSEMBLY pathway:Runway:1:support:1
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from itertools import pairwise
 from typing import TYPE_CHECKING, Any
 
@@ -80,6 +80,8 @@ STYLES: dict[str, tuple[float, float, float, float]] = {
     "singlemode": (0.95, 0.82, 0.10, 0.0),
     "copper": (0.18, 0.40, 0.85, 0.0),
     "power-cable": (0.10, 0.10, 0.10, 0.0),
+    "zone": (0.76, 0.49, 0.00, 0.85),
+    "containment": (0.55, 0.70, 0.85, 0.7),
 }
 
 
@@ -214,6 +216,7 @@ class IfcModel:
     elements: list[Element] = field(default_factory=list)
     systems: list[System] = field(default_factory=list)
     connections: list[tuple[str, str]] = field(default_factory=list)  # port keys
+    zones: list[Element] = field(default_factory=list)  # IfcSpatialZone, coordination zones
     story_psets: tuple[tuple[str, tuple[tuple[str, Value], ...]], ...] = ()
 
     def element(self, key: str) -> Element:
@@ -653,7 +656,11 @@ def _rack_elements(layout: Layout, schema: str) -> tuple[list[ElementType], list
                            or layout.identifier(p), type_key=tkey,
                            psets=(_pset("ICT_Rack", ("Status", _label(p.status)),
                                         ("Role", _label(p.role.name if p.role else "")),
+                                        ("RoleSlug", ("IfcIdentifier",
+                                                      p.role.slug if p.role else "")),
                                         ("Group", _label(p.group.name if p.group else "")),
+                                        ("GroupSlug", ("IfcIdentifier",
+                                                       p.group.slug if p.group else "")),
                                         ("Tenant", _label(p.tenant)),
                                         ("Facing", _label(p.facing)),
                                         ("PowerBudget", ("IfcPowerMeasure",
@@ -859,6 +866,51 @@ def _dedupe(pts) -> tuple[Point3, ...]:
     return tuple(out)
 
 
+def _fill_psets(layout: Layout, cables: list[Element]) -> dict[str, tuple[str, tuple]]:
+    """``ICT_PathwayFill`` for each segment cables run in: how many, the fill against its limit
+    and basis (``pathways.components.fill``: NEC 392.22 or TIA-569 for open trays, NEC chapter 9
+    for conduit) and, for a tray, the cables' load per meter against its working load at its
+    support span. A wireway or J-hooks get the count alone."""
+    from ..cabling.cables import CABLE_TYPES, CableLine
+    from ..pathways.components import components, fill
+
+    by_segment: dict[str, list[Element]] = {}
+    for c in cables:
+        for k in c.assigned_to:
+            by_segment.setdefault(k, []).append(c)
+    out = {}
+    for comp in components(layout):
+        through = by_segment.get(comp.key)
+        if comp.kind != "segment" or not through:
+            continue
+        kinds: dict[tuple, int] = {}
+        for c in through:
+            kind = next((v[1] for n, props in c.psets if n == "ICT_Cable"
+                         for k, v in props if k == "Type"), "")  # fmt: skip
+            od = round(c.geometry[0].radius * 2, 3)
+            ct = CABLE_TYPES.get(kind)
+            key = (kind or c.style, od, ct.weight_kg_per_m if ct else None)
+            kinds[key] = kinds.get(key, 0) + 1
+        lines = [CableLine.custom(od, n, weight_kg_per_m=w, label=label)
+                 for (label, od, w), n in sorted(kinds.items(), key=str)]  # fmt: skip
+        r = fill(comp, lines)
+        props: list[tuple[str, Value | None]] = [("CableCount", ("IfcInteger", len(through)))]
+        if r is not None:
+            basis = getattr(r, "standard_label", "") or r.reference
+            props += [("Fill", ("IfcRatioMeasure", round(r.fill_pct / 100, 4))),
+                      ("FillLimit", ("IfcRatioMeasure", round(r.limit_pct / 100, 4))),
+                      ("Basis", _label(basis)), ("Passes", ("IfcBoolean", r.passes))]  # fmt: skip
+            if hasattr(r, "load_rating_kg_per_m"):
+                props += [("CableLoad", ("IfcMassPerLengthMeasure",
+                                         round(r.cable_weight_kg_per_m, 3))),
+                          ("WorkingLoad", ("IfcMassPerLengthMeasure",
+                                           round(r.load_rating_kg_per_m, 3))),
+                          ("SupportSpan", ("IfcPositiveLengthMeasure",
+                                           round(r.span_m * 1000, 1)))]  # fmt: skip
+        out[comp.key] = _pset("ICT_PathwayFill", *props)
+    return out
+
+
 def _segments_used(path, segments: list[Element]) -> tuple[str, ...]:
     """Carrier segments that a level stretch of the cable's path runs along."""
     used = []
@@ -910,7 +962,7 @@ def _space_elements(layout: Layout, schema: str) -> list[Element]:
                            quantities=_space_qto(polygon_area(fl.outline),
                                                  fl.ceiling_mm)))  # fmt: skip
     for s in spaces:
-        top = s.ceiling_mm or fl.ceiling_mm
+        top = layout.ceiling(s)
         code, long, _ = SPACE_KINDS.get(s.kind, ("", s.kind, ""))
         out.append(Element(space_key(s), "IfcSpace", p, o, s.name, (0.0, 0.0, 0.0),
                            description=long, tag=code,
@@ -926,6 +978,50 @@ def _space_elements(layout: Layout, schema: str) -> list[Element]:
                            geometry=(prism(k.outline, k.z_min_mm, top),), style="keepout",
                            psets=(_pset("ICT_Keepout", ("Kind", _label(k.kind))),)))  # fmt: skip
     return out
+
+
+def _zone_elements(layout: Layout, schema: str) -> tuple[list[Element], list[Element]]:
+    """Aisle containment (a proxy over the aisle it closes) and coordination zones
+    (``IfcSpatialZone`` RESERVATION, USERDEFINED in IFC4), from ``spaces.solids`` and
+    ``spaces.hall``."""
+    from ..spaces.solids import solids
+
+    out = []
+    by_key = {s.key: s for s in solids(layout) if s.kind == "containment"}
+    cp, co = resolve(schema, "IfcBuildingElementProxy", "USERDEFINED", "AISLECONTAINMENT")
+    for c in layout.containment:
+        s = by_key.get(f"containment:{c.label}")
+        if s is None:
+            continue
+        out.append(Element(s.key, "IfcBuildingElementProxy", cp, co, c.label, (0.0, 0.0, 0.0),
+                           description=f"{c.kind.title()} aisle containment",
+                           geometry=(Geometry("prism", outline=s.outline, z0=0.0,
+                                              dz=_r(s.z1 - s.z0)),),
+                           style="containment",
+                           psets=(_pset("ICT_Containment", ("Kind", _label(c.kind)),
+                                        ("RowA", _label(c.a)), ("RowB", _label(c.b)),
+                                        ("Name", _label(c.name)),
+                                        ("Height", ("IfcPositiveLengthMeasure", c.height_mm)
+                                         if c.height_mm is not None else None),
+                                        ("Roof", ("IfcBoolean", c.roof)),
+                                        ("Doors", ("IfcBoolean", c.doors))),)))  # fmt: skip
+    zp, zo = resolve(schema, "IfcSpatialZone", "RESERVATION", "")
+    for z in layout.zones:
+        shape = tuple((_r(x), _r(-y)) for x, y in z.shape)
+        props = [("Kind", _label(z.kind)),
+                 ("Parent", _label(z.parent.name if z.parent else "")),
+                 ("Offset", ("IfcLengthMeasure", float(z.offset_mm)) if z.offset_mm else None),
+                 ("Bottom", ("IfcLengthMeasure", float(z.z_min_mm))),
+                 ("Top", ("IfcLengthMeasure", float(z.z_max_mm)))]  # fmt: skip
+        out.append(Element(f"zone:{z.name}", "IfcSpatialZone", zp, zo,
+                           z.name, (0.0, 0.0, 0.0), description=z.kind,
+                           geometry=(Geometry("prism", outline=shape, z0=_r(z.z_min_mm),
+                                              dz=_r(z.z_max_mm - z.z_min_mm)),),
+                           style="zone",
+                           psets=(_pset("ICT_CoordinationZone", *props),)))  # fmt: skip
+    return [e for e in out if e.ifc_class != "IfcSpatialZone"], [
+        e for e in out if e.ifc_class == "IfcSpatialZone"
+    ]
 
 
 def _space_psets(name: str, kind: str, code: str = ""):
@@ -974,9 +1070,14 @@ def ifc_model(
     m.types = ptypes + rtypes
     m.elements = pelems + [e for e in m.spaces if e.ifc_class != "IfcSpace"] + relems
     m.spaces = [e for e in m.spaces if e.ifc_class == "IfcSpace"]
+    contained, m.zones = _zone_elements(layout, schema)
+    m.elements += contained
     if plant is not None:
         ports = {p.key: (e, p) for e in relems for p in e.ports}
         celems, conns = _cable_elements(layout, plant, schema, ports, where, pelems)
+        fills = _fill_psets(layout, celems)
+        m.elements = [replace(e, psets=(*e.psets, fills[e.key])) if e.key in fills else e
+                      for e in m.elements]  # fmt: skip
         m.elements += celems
         m.connections += conns
     used = {s for e in m.elements for s in e.systems}
