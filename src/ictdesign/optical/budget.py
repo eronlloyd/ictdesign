@@ -16,8 +16,9 @@ Terms follow ITU-T G.957 / G.959.1 / G.984.2 and the system-design guidance in G
 
 The defaults below are planning values, not figures from a Recommendation: take the numbers
 that apply to your fiber, components and equipment from their datasheets. The equipment-class
-presets are typical figures for GPON classes B+ and C+ (ITU-T G.984.2) and for common Ethernet
-optics (vendor datasheets); check each against the module actually used.
+presets for PON classes (GPON B+ and C+, ITU-T G.984.2; XGS-PON N1 to E2, ITU-T G.9807.1) are
+read from ``data/pon.toml``, as the Recommendations tabulate them; the Ethernet presets are
+typical figures for common optics (vendor datasheets): check each against the module used.
 """
 
 import math
@@ -48,10 +49,15 @@ def g(value: float) -> str:
 
 # Planning attenuation coefficients for single-mode fiber (ITU-T G.652.D class), dB/km. Cable
 # maxima in vendor datasheets run about 0.36-0.40 at 1310 nm and 0.22-0.28 at 1550 nm.
+# 1270 nm (the XGS-PON upstream) takes the G.652.D maximum from 1310 to 1625 nm plus the
+# 0.07 dB/km G.652 adds to extend that range down to 1260 nm (G.652 (08/2024), Table 2,
+# Note 2); 1577 nm (the XG-PON and XGS-PON downstream) takes the 1490 nm planning value.
 WAVELENGTHS = {
+    1270: ("1270 nm (O-band, XGS-PON upstream)", 0.47),
     1310: ("1310 nm (O-band)", 0.40),
     1490: ("1490 nm", 0.30),
     1550: ("1550 nm (C-band)", 0.28),
+    1577: ("1577 nm (XGS-PON downstream)", 0.30),
     1625: ("1625 nm (L-band)", 0.30),
 }
 # Deprecated aliases of optical.components.PLANNING_CONNECTION_DB and PLANNING_SPLICE_DB, kept
@@ -257,53 +263,12 @@ class PowerPreset:
     wavelength_nm: int | None = None  # the transmitter's nominal wavelength
 
 
-ITU = "ITU-T G.984.2 GPON"
 ETHERNET = "Ethernet optics (typical module datasheet values)"
 OTHER = "Other"
 # The IEEE 802.3 / module values below are typical figures from vendor datasheets (average
 # launched power, sensitivity, overload); products vary, so confirm them against the module's
 # datasheet and the clause it is built to.
 POWER_PRESETS = {
-    "gpon-b-plus": PowerPreset(
-        "GPON Class B+ downstream, 1490 nm",
-        1.5,
-        5,
-        -28,
-        -8,
-        attenuation_range_db=(13, 28),
-        family=ITU,
-        wavelength_nm=1490,
-    ),
-    "gpon-b-plus-up": PowerPreset(
-        "GPON Class B+ upstream, 1310 nm (check launch power)",
-        0.5,
-        5,
-        -28,
-        -8,
-        attenuation_range_db=(13, 28),
-        family=ITU,
-        wavelength_nm=1310,
-    ),  # fmt: skip
-    "gpon-c-plus": PowerPreset(
-        "GPON Class C+ downstream, 1490 nm",
-        3,
-        7,
-        -32,
-        -12,
-        attenuation_range_db=(17, 32),
-        family=ITU,
-        wavelength_nm=1490,
-    ),
-    "gpon-c-plus-up": PowerPreset(
-        "GPON Class C+ upstream, 1310 nm (check launch power)",
-        0.5,
-        5,
-        -32,
-        -12,
-        attenuation_range_db=(17, 32),
-        family=ITU,
-        wavelength_nm=1310,
-    ),  # fmt: skip
     "1000base-lx": PowerPreset(
         "1000BASE-LX, 1310 nm, 10 km", -9.5, -3, -19, -3, family=ETHERNET, wavelength_nm=1310
     ),
@@ -339,6 +304,46 @@ POWER_PRESETS = {
     ),
     "custom": PowerPreset("Custom equipment", 0, 3, -20, -3, family=OTHER),
 }
+
+
+def _pon_presets() -> dict[str, PowerPreset]:
+    """A preset for each direction of every PON class in ``data/pon.toml``: ``<class>`` is the
+    downstream (OLT to ONU), ``<class>-up`` the upstream (ONU to OLT)."""
+    from ..data import rows
+
+    systems = {r["slug"]: r for r in rows("pon", "system")}
+    out = {}
+    for r in rows("pon", "class"):
+        s = systems[r["system"]]
+        family = f"{s['recommendation']} {s['name']}"
+        rng = (r["min_loss_db"], r["max_loss_db"])
+        down_nm, up_nm = s["downstream_nm"], r.get("upstream_nm", s["upstream_nm"])
+        name = f"{s['name']} class {r['name']}"
+        out[r["slug"]] = PowerPreset(
+            f"{name} downstream, {_nominal_nm(down_nm)} nm",
+            r["olt_launch_min_dbm"], r["olt_launch_max_dbm"], r["onu_sensitivity_dbm"],
+            r["onu_overload_dbm"], path_penalty_db=r["downstream_penalty_db"],
+            attenuation_range_db=rng, family=family, wavelength_nm=_nominal_nm(down_nm),
+        )  # fmt: skip
+        out[f"{r['slug']}-up"] = PowerPreset(
+            f"{name} upstream, {_nominal_nm(up_nm)} nm",
+            r["onu_launch_min_dbm"], r["onu_launch_max_dbm"], r["olt_sensitivity_dbm"],
+            r["olt_overload_dbm"], path_penalty_db=r["upstream_penalty_db"],
+            attenuation_range_db=rng, family=family, wavelength_nm=_nominal_nm(up_nm),
+        )  # fmt: skip
+    return out
+
+
+def _nominal_nm(band) -> int:
+    """The nominal wavelength of a band: the one of ``WAVELENGTHS`` inside it nearest its
+    middle, else its middle."""
+    low, high = band
+    middle = (low + high) / 2
+    inside = [nm for nm in WAVELENGTHS if low <= nm <= high]
+    return min(inside, key=lambda nm: abs(nm - middle)) if inside else round(middle)
+
+
+POWER_PRESETS = {**_pon_presets(), **POWER_PRESETS}
 
 
 @dataclass(frozen=True, slots=True)
@@ -517,9 +522,9 @@ class PowerResult:
             "Terms follow ITU-T G.957/G.959.1/G.984.2: mean launched power at reference point S, "
             "receiver sensitivity and overload at R, maximum optical path penalty, and the "
             "attenuation range between them. Enter the figures for your equipment's optics class "
-            "from its datasheet or the Recommendation. The GPON presets are the values tabulated "
-            "in G.984.2; the upstream launch power in particular should be checked against the "
-            "Recommendation. The Ethernet presets are typical module datasheet figures. "
+            "from its datasheet or the Recommendation. The PON presets are the values tabulated "
+            "in G.984.2 (GPON) and G.9807.1 (XGS-PON), path penalty included. The Ethernet "
+            "presets are typical module datasheet figures. "
             "Put any cable margin on the loss budget, not here, so it is not counted twice."
         )
 

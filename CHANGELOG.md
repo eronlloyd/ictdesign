@@ -8,6 +8,16 @@ between, including new data and functions that keep the API compatible.
 ## Unreleased
 
 ### Added
+- PON systems and loss classes (#374, step 1): `network.pon` is now a subpackage, with
+  `network.pon.classes` and `data/pon.toml` holding GPON classes B+ and C+ (ITU-T G.984.2
+  Annex A and Appendix V) and XGS-PON classes N1, N2, E1 and E2 (ITU-T G.9807.1 Annex B), each
+  with the attenuation range, the OLT's and the ONU's launch power, sensitivity, overload and
+  path penalty in both directions, the upstream band, the longest fiber and the least ODN
+  return loss, plus the differential distance categories (DD20, DD40). `path_class()`,
+  `path_classes()`, `system()` and `differential_distances()` read them; a test checks every
+  class's budget closes over its maximum loss. `gpon()` and `ont_losses()` keep their import
+  path. The XGS-PON classes are power presets too (`xgs-pon-n1`, `xgs-pon-n1-up` …), and
+  `optical.budget` plans at 1270 nm (the G.652.D value extended to 1260 nm) and 1577 nm.
 - Single-pair power, OCP 48 V racks and 380 V DC (#324, step 7). `power.podl` and
   `data/podl.toml`: the PoDL classes of IEEE 802.3bu (0 to 9) and 802.3cg (10 to 15, SPoE),
   each class's loop resistance limit, `port` to check a PD over a run of one pair, and
@@ -163,6 +173,12 @@ between, including new data and functions that keep the API compatible.
   trace into the top of the chart. The heading gives the fiber's length (to its end event) and
   the instrument's range, and leaves out a total loss or ORL of 0, which instruments store when
   they don't work them out. The event table names an event's doubts: *(gain, low confidence)*.
+
+### Fixed
+- The GPON power presets now take the ONU's own sensitivity downstream (G.984.2: -27 dBm for
+  class B+, -30 dBm for C+, with FEC) and overload (-8 dBm for both), where they had the OLT's
+  receiver figures, and every PON preset carries its class's maximum optical path penalty.
+  The B+ downstream budget closes over 28 dB, as the class sets, where it had shown 29.5.
 
 ## 0.5.1 (2026-12-13)
 

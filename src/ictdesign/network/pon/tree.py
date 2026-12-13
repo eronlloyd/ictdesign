@@ -1,4 +1,4 @@
-"""Passive optical networks: a split plan as a graph, and the loss to every ONT.
+"""A PON split plan as a graph, and the loss to every ONT.
 
 ``gpon`` builds the tree from the OLT port through splitter stages to the ONTs, with the fiber
 length of each run on its edge, as a ``draw.graph.Graph`` (``to_networkx()`` hands it to
@@ -14,14 +14,17 @@ its loss and margin. The losses are written back on the ONT nodes (``loss_db``, 
 >>> losses = ont_losses(plan)
 >>> round(losses["ont-1"].loss.total_db, 2), losses["ont-1"].passes
 (25.44, True)
+>>> xgs = ont_losses(plan, pon_class="xgs-pon-n1-up", write=False)
+>>> round(xgs["ont-1"].loss.total_db, 2), round(xgs["ont-1"].margin_db, 2)
+(25.86, 3.14)
 """
 
 import itertools
 from collections.abc import Hashable, Sequence
 from dataclasses import dataclass
 
-from ..draw.graph import Graph
-from ..optical.budget import (
+from ...draw.graph import Graph
+from ...optical.budget import (
     DEFAULT_MARGIN,
     POWER_PRESETS,
     SPLITTERS,
@@ -81,6 +84,8 @@ def gpon(splits: Sequence[int], feeder_m: float, distribution_m: Sequence[float]
 
 @dataclass(frozen=True, slots=True)
 class OntLoss:
+    """The path from the OLT to one ONT, its link attenuation, and the class's range."""
+
     ont: Hashable
     path: tuple[Hashable, ...]
     loss: LossResult
@@ -97,7 +102,7 @@ class OntLoss:
 
 
 def ont_losses(g: Graph, root: Hashable = "olt", pon_class: str = "gpon-b-plus",
-               wavelength_nm: int = 1490, connectors_per_splitter: int = 2,
+               wavelength_nm: int | None = None, connectors_per_splitter: int = 2,
                end_connectors: int = 2, splices_per_run: int = 2,
                margin_db: float = DEFAULT_MARGIN,
                write: bool = True) -> dict[Hashable, OntLoss]:  # fmt: skip
@@ -105,11 +110,15 @@ def ont_losses(g: Graph, root: Hashable = "olt", pon_class: str = "gpon-b-plus",
     ``length_m``, ``splices_per_run`` on each run, a connector pair at each end and
     ``connectors_per_splitter`` at each splitter, the splitters' insertion loss (``split``
     ``"1:n"``, or ``insertion_loss_db``), plus the cable margin; checked against the attenuation
-    range of ``pon_class`` (``gpon-b-plus``, ``gpon-c-plus`` …). With ``write`` the results go on
-    the ONT nodes as ``loss_db``, ``margin_db`` and ``passes``."""
+    range of ``pon_class`` (``gpon-b-plus``, ``gpon-c-plus``, ``xgs-pon-n1`` …; ``-up`` for the
+    upstream), at ``wavelength_nm`` (the class's own by default: 1490 nm for GPON downstream,
+    1577 nm for XGS-PON, 1270 nm for its upstream). With ``write`` the results go on the ONT
+    nodes as ``loss_db``, ``margin_db`` and ``passes``."""
     if pon_class not in PON_CLASSES:
         raise OpticalError(f"Unknown PON class “{pon_class}” (use {', '.join(PON_CLASSES)}).")
     low, high = PON_CLASSES[pon_class].attenuation_range_db
+    if wavelength_nm is None:
+        wavelength_nm = PON_CLASSES[pon_class].wavelength_nm or 1490
     nbrs = g.neighbors()
     length = {}
     for e in g.edges:

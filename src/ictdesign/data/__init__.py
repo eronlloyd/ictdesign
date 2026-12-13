@@ -18,7 +18,8 @@ jetting fill ratio) and ``microtrench_cover.toml`` (cover examples from publishe
 splitters and splices that join assemblies in a channel), ``fibers.toml`` (optical fiber
 categories and their ITU-T, ISO/IEC and TIA limits), ``components.toml`` (connector grades
 and splitter limits), ``interfaces.toml`` (optical transceiver interfaces) and
-``inspection.toml`` (connector end-face inspection criteria) and ``clearances.toml``
+``inspection.toml`` (connector end-face inspection criteria) and ``pon.toml`` (PON systems
+and their optical path loss classes, ITU-T G.984.2 and G.9807.1) and ``clearances.toml``
 (clearances around racks and NEC 110.26 working space) and ``copper_cables.toml``
 (twisted-pair categories with their limits across frequency, and coaxial cables) and
 ``copper_links.toml`` (twisted-pair channel and permanent link limits),
