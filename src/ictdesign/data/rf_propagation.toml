@@ -1,0 +1,142 @@
+# Indoor propagation coefficients. Read by ictdesign.network.wireless.propagation.
+#
+# [[site_general]] rows are Recommendation ITU-R P.1238-13 (09/2025), section 3.1, table 2: the
+# median basic transmission loss between two stations on the same floor is
+# 10·alpha·log10(d) + beta + 10·gamma·log10(f), d in meters, f in GHz, with a log-normal spread
+# of sigma_db, over the ranges of the measurements behind it (ghz, distance_m). The distance
+# coefficients include walls and other obstacles on the floor, so this model is never used with
+# explicit walls.
+#
+# [[floor_loss]] rows are table 5 of the same Recommendation: the floor penetration loss factor
+# L_f for n floors between the stations. A row lists the loss for 1, 2, 3 … floors (losses_db),
+# or gives the loss for one floor and for each floor after it (first_db, each_more_db). Table 5
+# names its rows by one frequency (0.9 GHz) or a narrow range (1.8-2 GHz); ghz here is how the
+# library reads that, so those rows are marked needs_validation.
+
+[[site_general]]
+slug = "office-los"
+environment = "office"
+los = true
+ghz = [0.3, 294.0]
+distance_m = [2, 27]
+alpha = 1.47
+beta = 34.17
+gamma = 2.08
+sigma_db = 3.68
+source = "ITU-R P.1238-13 (09/2025), table 2"
+
+[[site_general]]
+slug = "office-nlos"
+environment = "office"
+los = false
+ghz = [0.3, 255.0]
+distance_m = [4, 30]
+alpha = 2.39
+beta = 30.13
+gamma = 2.40
+sigma_db = 5.01
+source = "ITU-R P.1238-13 (09/2025), table 2"
+
+[[site_general]]
+slug = "corridor-los"
+environment = "corridor"
+los = true
+ghz = [0.3, 300.0]
+distance_m = [2, 160]
+alpha = 1.57
+beta = 29.46
+gamma = 2.24
+sigma_db = 3.77
+source = "ITU-R P.1238-13 (09/2025), table 2"
+
+[[site_general]]
+slug = "corridor-nlos"
+environment = "corridor"
+los = false
+ghz = [0.625, 159.0]
+distance_m = [3, 94]
+alpha = 2.78
+beta = 28.62
+gamma = 2.54
+sigma_db = 7.58
+source = "ITU-R P.1238-13 (09/2025), table 2"
+
+[[site_general]]
+slug = "industrial-los"
+environment = "industrial"
+los = true
+ghz = [0.625, 294.0]
+distance_m = [2, 102]
+alpha = 2.27
+beta = 24.79
+gamma = 2.10
+sigma_db = 2.62
+source = "ITU-R P.1238-13 (09/2025), table 2"
+
+[[site_general]]
+slug = "industrial-nlos"
+environment = "industrial"
+los = false
+ghz = [0.625, 255.0]
+distance_m = [3, 110]
+alpha = 2.80
+beta = 23.55
+gamma = 2.16
+sigma_db = 5.70
+source = "ITU-R P.1238-13 (09/2025), table 2"
+
+[[site_general]]
+slug = "conference-los"
+environment = "conference"
+los = true
+ghz = [0.45, 300.0]
+distance_m = [2, 21]
+alpha = 1.56
+beta = 30.47
+gamma = 2.23
+sigma_db = 2.92
+source = "ITU-R P.1238-13 (09/2025), table 2"
+
+[[site_general]]
+slug = "conference-nlos"
+environment = "conference"
+los = false
+ghz = [0.45, 159.0]
+distance_m = [4, 25]
+alpha = 1.40
+beta = 39.53
+gamma = 2.37
+sigma_db = 3.33
+source = "ITU-R P.1238-13 (09/2025), table 2"
+
+[[floor_loss]]
+slug = "office-900"
+environment = "office"
+ghz = [0.8, 1.0]
+losses_db = [9, 19, 24]
+needs_validation = true
+source = "ITU-R P.1238-13 (09/2025), table 5 (0.9 GHz)"
+
+[[floor_loss]]
+slug = "residential-1900"
+environment = "residential"
+ghz = [1.8, 2.0]
+first_db = 4
+each_more_db = 4
+source = "ITU-R P.1238-13 (09/2025), table 5 (1.8-2 GHz)"
+
+[[floor_loss]]
+slug = "office-1900"
+environment = "office"
+ghz = [1.8, 2.0]
+first_db = 15
+each_more_db = 4
+source = "ITU-R P.1238-13 (09/2025), table 5 (1.8-2 GHz)"
+
+[[floor_loss]]
+slug = "commercial-1900"
+environment = "commercial"
+ghz = [1.8, 2.0]
+first_db = 6
+each_more_db = 3
+source = "ITU-R P.1238-13 (09/2025), table 5 (1.8-2 GHz)"
