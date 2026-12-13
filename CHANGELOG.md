@@ -18,6 +18,10 @@ between, including new data and functions that keep the API compatible.
   has less gain at VHF. `read_msi()` reads a maker's MSI (Planet) pattern file, gain in dBd by
   default and kept in dBi, with the horizontal cut's direction a parameter, and `write_msi()`
   writes one. Generic rows are marked `needs_validation`.
+- Docs: a launch announcement on the blog, *Introducing `ictdesign`: ICT design as code you
+  can test*, with runnable examples, a rack drawn from code and links to the press kit
+  (overview, product sheet and feature catalog PDFs in `docs/press/`). A new `Announcements`
+  blog category for it, described in the contributing guide.
 - Wireless and DAS, step 2 (#373): `network.wireless.passives`. `coax()` gives generic 50 Ω foam
   coax by nominal size (3/8 to 1-5/8 in) and 1/4 and 3/8 in superflexible jumpers
   (`data/rf_cables.toml`), with attenuation at any frequency from the coaxial line formulas
