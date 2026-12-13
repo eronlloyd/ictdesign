@@ -26,6 +26,7 @@ from dataclasses import dataclass, field, replace
 from functools import cache
 from typing import Any, Literal, get_args
 
+from .._compat import renamed
 from ..data import LENGTH_MM, rows, value
 from ..draw import (
     INK,
@@ -44,8 +45,15 @@ from ..draw import (
     translate,
     truncate,
 )
+from ..errors import ICTDesignError
+from ..problems import Problem as BaseProblem
 from ..serialize import from_dict as _from_dict
 from ..serialize import to_dict as _to_dict
+
+
+class RackError(ICTDesignError):
+    """A rack, device type or placement the library can't use."""
+
 
 # The closed sets of values a field takes, as types (for type checkers, editors, agents and the
 # JSON Schemas) and as tuples of their values (for checks at run time).
@@ -98,11 +106,11 @@ class RackType:
 
     def __post_init__(self):
         if self.u_height < 1:
-            raise ValueError(f"{self.model}: a rack is at least 1U high.")
+            raise RackError(f"{self.model}: a rack is at least 1U high.")
         if self.form_factor not in FORM_FACTORS:
-            raise ValueError(f"{self.model}: unknown form factor “{self.form_factor}”.")
+            raise RackError(f"{self.model}: unknown form factor “{self.form_factor}”.")
         if self.width not in WIDTHS_IN:
-            raise ValueError(f"{self.model}: rail width must be one of {WIDTHS_IN} in.")
+            raise RackError(f"{self.model}: rail width must be one of {WIDTHS_IN} in.")
 
     @property
     def top_unit(self) -> int:
@@ -137,7 +145,7 @@ class PortTemplate:
 
     def __post_init__(self):
         if self.count < 1 or self.positions < 1:
-            raise ValueError(
+            raise RackError(
                 f"A {self.type} port template needs a count and positions of 1 or more."
             )
 
@@ -193,7 +201,7 @@ class InterfaceTemplate:
 
     def __post_init__(self):
         if self.count < 1 or self.per_cage < 1 or self.count % self.per_cage:
-            raise ValueError(f"A {self.type} interface template needs a count of 1 or more "
+            raise RackError(f"A {self.type} interface template needs a count of 1 or more "
                              "that fills its cages.")  # fmt: skip
 
     def names(self) -> list[str]:
@@ -230,7 +238,7 @@ def port_map(front: tuple[PortTemplate, ...], rear: tuple[PortTemplate, ...]) ->
     fronts = [(n, k) for t in front for n in t.names() for k in range(1, t.positions + 1)]
     rears = [(n, k) for t in rear for n in t.names() for k in range(1, t.positions + 1)]
     if len(fronts) != len(rears):
-        raise ValueError(f"{len(fronts)} front port positions do not match {len(rears)} rear ones.")
+        raise RackError(f"{len(fronts)} front port positions do not match {len(rears)} rear ones.")
     return [PortMapping(f, fk, r, rk) for (f, fk), (r, rk) in zip(fronts, rears, strict=True)]
 
 
@@ -259,14 +267,14 @@ class DeviceType:
 
     def __post_init__(self):
         if self.u_height < 0 or (self.u_height * 2) % 1:
-            raise ValueError(f"{self.model}: height must be a whole or half number of units.")
+            raise RackError(f"{self.model}: height must be a whole or half number of units.")
         if self.airflow is not None and self.airflow not in AIRFLOWS:
-            raise ValueError(f"{self.model}: unknown airflow “{self.airflow}”.")
+            raise RackError(f"{self.model}: unknown airflow “{self.airflow}”.")
         if self.front_ports and self.rear_ports:
             try:
                 port_map(self.front_ports, self.rear_ports)
             except ValueError as exc:
-                raise ValueError(f"{self.model}: {exc}") from None
+                raise RackError(f"{self.model}: {exc}") from None
 
     @property
     def port_mappings(self) -> list[PortMapping]:
@@ -358,9 +366,9 @@ class Device:
 
     def __post_init__(self):
         if self.face not in FACES:
-            raise ValueError(f"Face must be front or rear, not “{self.face}”.")
+            raise RackError(f"Face must be front or rear, not “{self.face}”.")
         if self.position is not None and (self.position * 2) % 1:
-            raise ValueError(f"{self.label}: position must be a whole or half unit.")
+            raise RackError(f"{self.label}: position must be a whole or half unit.")
 
     @property
     def label(self) -> str:
@@ -410,13 +418,18 @@ class Rack:
 # --- checks ------------------------------------------------------------------------------------
 
 
+@renamed(devices="refs")
 @dataclass(frozen=True, slots=True)
-class Problem:
-    """Something wrong in a rack: its ``kind``, a ``message`` and the devices concerned."""
+class Problem(BaseProblem):
+    """Something wrong in a rack: its ``kind``, a ``message`` and the indexes into
+    ``rack.devices`` of the devices concerned (``refs``). Airflow problems are warnings."""
 
     kind: RackProblemKind
-    message: str
-    devices: tuple[int, ...] = ()  # indexes into rack.devices
+    refs: tuple[int, ...] = ()
+
+    def __post_init__(self):
+        if self.kind == "airflow" and self.severity == "error":
+            object.__setattr__(self, "severity", "warning")
 
 
 @dataclass(frozen=True, slots=True)
@@ -471,7 +484,7 @@ def check(rack: Rack) -> RackReport:
                 j = owner[face][s]
                 if j is None:
                     owner[face][s] = i
-                elif not any(p.kind in ("overlap", "depth") and p.devices == (j, i)
+                elif not any(p.kind in ("overlap", "depth") and p.refs == (j, i)
                              for p in problems):  # fmt: skip
                     other = rack.devices[j]
                     kind = "overlap" if d.face == other.face else "depth"
@@ -579,7 +592,7 @@ def rack_type(slug: str) -> RackType:
     try:
         return rack_types()[slug]
     except KeyError:
-        raise ValueError(f"Unknown rack type “{slug}”.") from None
+        raise RackError(f"Unknown rack type “{slug}”.") from None
 
 
 def device_type(slug: str) -> DeviceType:
@@ -587,7 +600,7 @@ def device_type(slug: str) -> DeviceType:
     try:
         return device_types()[slug]
     except KeyError:
-        raise ValueError(f"Unknown device type “{slug}”.") from None
+        raise RackError(f"Unknown device type “{slug}”.") from None
 
 
 # --- elevation ---------------------------------------------------------------------------------
@@ -656,7 +669,7 @@ def elevation(rack: Rack, faces: tuple[str, ...] = FACES, report: RackReport | N
     ``problem``, ``role-<slug>``) for ``to_svg(classes=True)``."""
     rt = rack.rack_type
     report = report or check(rack)
-    flagged = {i for p in report.problems if p.kind != "airflow" for i in p.devices}
+    flagged = {i for p in report.problems if p.kind != "airflow" for i in p.refs}
     height = rt.u_height * RACK_UNIT_MM
     title_h = 24.0
     pitch = RACK_WIDTH_MM + GAP_MM
@@ -751,7 +764,7 @@ def elevation(rack: Rack, faces: tuple[str, ...] = FACES, report: RackReport | N
     return d
 
 
-__all__ = [
+__all__ = ["RackError",
     "AIRFLOWS", "FACES", "FORM_FACTORS", "WIDTHS_IN", "Airflow", "Face", "FormFactor",
     "RackProblemKind", "RailWidthIn", "Device", "DeviceType", "InterfaceTemplate",
     "PortMapping", "PortTemplate",

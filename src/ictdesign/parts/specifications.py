@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from functools import cache
 
 from ..data import rows
+from ..errors import ICTDesignError
 
 LAYERS = ("form-factor", "management", "pmd")
 STATUSES = ("active", "maintenance", "dormant", "superseded")
@@ -72,7 +73,7 @@ def specification(slug: str) -> Specification:
         return specifications()[slug]
     except KeyError:
         known = ", ".join(specifications())
-        raise ValueError(f"No specification “{slug}”; there are {known}.") from None
+        raise ICTDesignError(f"No specification “{slug}”; there are {known}.") from None
 
 
 def by_name(name: str) -> Specification:
@@ -80,7 +81,7 @@ def by_name(name: str) -> Specification:
     for s in specifications().values():
         if s.name == name:
             return s
-    raise ValueError(f"No specification named “{name}”.")
+    raise ICTDesignError(f"No specification named “{name}”.")
 
 
 def defining(covered: str) -> list[Specification]:
@@ -92,7 +93,7 @@ def defining(covered: str) -> list[Specification]:
 def by_status(status: str) -> list[Specification]:
     """The specifications with one status, such as ``dormant``."""
     if status not in STATUSES:
-        raise ValueError(f"Status is one of {', '.join(STATUSES)}, not “{status}”.")
+        raise ICTDesignError(f"Status is one of {', '.join(STATUSES)}, not “{status}”.")
     return [s for s in specifications().values() if s.status == status]
 
 

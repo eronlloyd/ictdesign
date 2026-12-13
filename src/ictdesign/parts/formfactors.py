@@ -29,6 +29,7 @@ from functools import cache
 
 from ..data import rows
 from ..draw import Anchor, Component, Line, Meta, Polygon, Rect, Style
+from ..errors import ICTDesignError
 
 TAB = "#2f6db5"  # pull tabs and bails: blue (Eron, 2026-12-13); no standard sets the color
 SCHEMATIC = (
@@ -114,7 +115,7 @@ def form_factor(slug: str) -> FormFactor:
         return form_factors()[slug]
     except KeyError:
         known = ", ".join(form_factors())
-        raise ValueError(f"No form factor “{slug}”; there are {known}.") from None
+        raise ICTDesignError(f"No form factor “{slug}”; there are {known}.") from None
 
 
 def by_netbox(interface_type: str) -> FormFactor:
@@ -122,7 +123,7 @@ def by_netbox(interface_type: str) -> FormFactor:
     for f in form_factors().values():
         if interface_type in f.netbox:
             return f
-    raise ValueError(f"No form factor takes NetBox interface type “{interface_type}”.")
+    raise ICTDesignError(f"No form factor takes NetBox interface type “{interface_type}”.")
 
 
 def _front_x(f: FormFactor) -> float:

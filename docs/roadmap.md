@@ -58,7 +58,8 @@ stops at the noise floor ([post](blog/posts/2026-12-13-0-5-2-connectors-and-form
 The agent work planned for it is still open: one `Problem` type, errors that name the field
 and the values allowed, keyword-only quantities and units in names, then the MCP server for
 agent-driven design (#58), after the rest of the rename audit (#302). 0.5.3 follows, with
-wireless and DAS (#373) and changelog fragments (#380)
+wireless and DAS (#373), an IP address planner in `network.ipam` (#391) and changelog
+fragments (#380)
 ([milestone](https://github.com/eronlloyd/ictdesign/milestone/7)). Progress is tracked
 in #289.
 
