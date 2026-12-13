@@ -51,9 +51,11 @@ from pathlib import Path
 from typing import cast
 
 from .. import identifiers as ids
+from .._compat import alias
 from ..draw import INK, MUTED, Drawing, Line, Meta, Rect, Text, standard_layers
 from ..optical.components import TIA_568_3_MAX_CONNECTION_DB, TIA_568_3_MAX_SPLICE_DB
 from ..optical.media import cabling_attenuation_db_per_km
+from ..problems import Problem as BaseProblem
 from ..spaces.racks import (
     FACES,
     Device,
@@ -140,14 +142,14 @@ class Connection:
 
 
 @dataclass(frozen=True, slots=True)
-class Problem:
-    """Something the record breaks: the TRACE ``rule`` and what is wrong."""
+class Problem(BaseProblem):
+    """Something the record breaks: the TRACE rule (its ``kind``, such as ``"R-2"``) and what
+    is wrong. ``rule`` is the deprecated name of ``kind``."""
 
-    rule: str
-    message: str
+    rule = alias("Problem", "rule", "kind")
 
     def __str__(self) -> str:
-        return f"{self.rule}: {self.message}"
+        return f"{self.kind}: {self.message}"
 
 
 @dataclass(frozen=True, slots=True)

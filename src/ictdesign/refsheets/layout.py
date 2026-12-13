@@ -28,6 +28,7 @@ import json
 from dataclasses import dataclass, field
 
 from .. import __release_date__, __version__
+from .._compat import alias
 from ..draw import (
     INK,
     MUTED,
@@ -45,6 +46,7 @@ from ..draw import (
 from ..draw.drawing import Layer
 from ..draw.sheets import fold
 from ..errors import ICTDesignError
+from ..problems import Problem as BaseProblem
 from .data import DataSheetError, DataTable, Row
 
 CREDIT = "ictdesign.dev"  # how the library is credited wherever a sheet goes
@@ -133,12 +135,13 @@ def format_of(fmt: str | Format) -> Format:
 
 
 @dataclass(frozen=True, slots=True)
-class Problem:
-    """Something that would be wrong with a sheet on its page: text too small to read."""
+class Problem(BaseProblem):
+    """Something that would be wrong with a sheet on its page (``kind`` ``"text"``: text too
+    small to read), with the sheet's slug and the format (``refs``). ``sheet`` and ``format``
+    are the deprecated names of those two."""
 
-    sheet: str
-    format: str
-    message: str
+    sheet = alias("Problem", "sheet", "refs", lambda p: p.refs[0])
+    format = alias("Problem", "format", "refs", lambda p: p.refs[1])
 
 
 @dataclass(frozen=True, slots=True)
@@ -303,9 +306,9 @@ class ReferenceSheet:
         if not small:
             return []
         least = min(small, key=lambda t: t.size)
-        return [Problem(self.slug, f.name,
-                        f"{len(small)} text item(s) under {smallest_px:g} px, the smallest "
-                        f"{least.size * px_per_mm:.1f} px ({least.text!r}).")]  # fmt: skip
+        msg = (f"{len(small)} text item(s) under {smallest_px:g} px, the smallest "
+               f"{least.size * px_per_mm:.1f} px ({least.text!r}).")  # fmt: skip
+        return [Problem("text", msg, (self.slug, f.name))]
 
     def svg(self, fmt: str | Format = "", *, version: str = __version__,
             year: str = YEAR) -> bytes:  # fmt: skip

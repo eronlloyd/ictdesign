@@ -32,6 +32,7 @@ from dataclasses import dataclass, field, replace
 from math import floor as _floor
 from math import isclose
 
+from .._compat import renamed
 from ..draw import (
     INK,
     MUTED,
@@ -51,6 +52,7 @@ from ..draw import (
     text_width,
 )
 from ..geometry.plan import Box, Point, bounding_box, boxes_overlap, grow_box
+from ..problems import Problem as BaseProblem
 from .clearances import Clearance, zones
 from .rack_views import frame
 from .racks import Rack, check
@@ -496,19 +498,23 @@ class Pathway:
         return out
 
 
+@renamed(racks="refs")
 @dataclass(frozen=True, slots=True)
-class Problem:
+class Problem(BaseProblem):
     """Something in a layout that does not fit or line up: its ``kind``, a ``message`` and the
-    indexes of the ``racks`` concerned. ``warning`` marks advice rather than a mistake."""
+    indexes of the racks concerned (``refs``). Grid, pathway and airflow problems are
+    warnings: advice rather than a mistake."""
 
     kind: str  # floor, keepout, overlap, clearance, grid, alignment, space, hierarchy, load,
     # pathway, separation, airflow, key
-    message: str
-    racks: tuple[int, ...] = ()
+    refs: tuple[int, ...] = ()
 
-    @property
-    def warning(self) -> bool:
-        return self.kind in ("grid", "pathway", "airflow")
+    def __post_init__(self):
+        if self.kind in _WARNINGS and self.severity == "error":
+            object.__setattr__(self, "severity", "warning")
+
+
+_WARNINGS = ("grid", "pathway", "airflow")
 
 
 @dataclass
@@ -1335,9 +1341,7 @@ def floor_plan(
         else:
             d.add(Text(mid, c.x1 + 220, f"{c.count} × {c.facing}", 150,
                        style="candidate-label"))  # fmt: skip
-    flagged = (
-        {i for pr in layout.check() if not pr.warning for i in pr.racks} if problems else set()
-    )
+    flagged = {i for pr in layout.check() if not pr.warning for i in pr.refs} if problems else set()
     for i, p in enumerate(layout.racks):
         if show is not None and p not in show:
             continue
