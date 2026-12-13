@@ -272,7 +272,7 @@ label = "PP-1"
 """)
     assert [a.part_number for a in cat.assemblies] == ["2LCU-2LCU-OS2-3M-B", "RJ45-RJ45-C6A-2M-A"]
     assert cat.assemblies[1].label == "PP-1"
-    assert [p.row for p in cat.problems] == [2]
+    assert [p.refs[0] for p in cat.problems] == [2]
     assert "APC is for single-mode" in cat.problems[0].message
 
 
@@ -328,7 +328,7 @@ def test_trace_connections_name_an_assembly_by_line_or_part_number():
         assert doc.schedule()[0]["polarity"] == "Type-B"
         assert [str(h) for h in doc.path("PP-A front 1")][-1] == "AD03-42:12"
     bad = record("MPO-12/APC/unpinned → MPO-12/PC/unpinned, OM4, 15 m").problems()
-    assert [p.rule for p in bad] == ["R-2"]
+    assert [p.kind for p in bad] == ["R-2"]
     assert "End A: APC is for single-mode fiber" in bad[0].message
     assert "Use PC or UPC" in bad[0].message
     assert "No assembly “nope”" in record("nope").problems()[0].message

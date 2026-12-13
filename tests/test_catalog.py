@@ -163,12 +163,12 @@ part_number = "KIT-2"
 items = ["2LCU-2LCU-OS2-3M-B", "sc-adapter"]
 """)
     assert len(cat.assemblies) == 1  # the duplicate is kept once
-    rows = [(p.row, p.sku) for p in cat.problems]
+    rows = [p.refs for p in cat.problems]
     assert rows[:3] == [(3, "nonsense"), (4, "row 4"), (5, "row 5")]
     assert "do not divide" in cat.problems[1].message
     assert "Missing field" in cat.problems[2].message
-    assert any(p.sku == "No number" or p.sku == "kit 1" for p in cat.problems)
-    assert any(p.sku == "KIT-2" for p in cat.problems)
+    assert any(p.refs[1] in ("No number", "kit 1") for p in cat.problems)
+    assert any(p.refs[1] == "KIT-2" for p in cat.problems)
     assert cat.kits == []
 
 
@@ -313,7 +313,7 @@ def test_hybrid_rows_become_hybrids():
     assert cat.hybrids[0].label == "Camera 4"
     assert [a.part_number for a in cat.assemblies] == ["2LCU-2LCU-OS2-3M-B"]
     (p,) = cat.problems
-    assert p.row == 5 and p.message.startswith("Fiber unit: End A: APC is for single-mode")
+    assert p.refs[0] == 5 and p.message.startswith("Fiber unit: End A: APC is for single-mode")
     assert cat.sku("KIT-CAM-1").name == "Camera feed"
     assert cat.sku("2LCU-2LCU-OS2+2X16AWGCU-50M-B") is cat.hybrids[1]
     with pytest.raises(KeyError):

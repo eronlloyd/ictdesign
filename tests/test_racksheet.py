@@ -148,7 +148,7 @@ def test_text_prints_at_least_2_5_mm(busy):
 
 def test_lane_overflow_is_reported(busy):
     sheet = rack_sheet(busy, ["AD02", "AD03"], scale="1:10")
-    assert {p.rule for p in sheet.problems} == {"G-2"}
+    assert {p.kind for p in sheet.problems} == {"G-2"}
     assert any("MGMT-1" in p.message for p in sheet.problems)
     assert "MGMT-1" in sheet.details  # 24 ports across 1U at 1:10 (V-2)
 

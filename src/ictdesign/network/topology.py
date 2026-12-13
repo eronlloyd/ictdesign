@@ -28,7 +28,9 @@ tier under it) and sends it up its uplinks. ``check`` finds:
 from dataclasses import dataclass, field
 from functools import cache
 
+from .._compat import alias
 from ..draw.graph import Graph
+from ..problems import Problem as BaseProblem
 from ..serialize import from_dict as _from_dict
 from ..serialize import to_dict as _to_dict
 
@@ -218,13 +220,16 @@ class Capacity:
 
 
 @dataclass(frozen=True, slots=True)
-class Problem:
+class Problem(BaseProblem):
     """Something wrong: its ``kind`` ("oversubscription", "connect", "redundancy" or
-    "vlan"), a ``message``, and the device or link it ``concerns``."""
+    "vlan"), a ``message``, and the device or link it concerns (``refs``, its name).
+    ``concerns`` is the deprecated name of that name."""
 
-    kind: str
-    message: str
-    concerns: str = ""
+    concerns = alias("Problem", "concerns", "refs", lambda p: p.refs[0] if p.refs else "")
+
+
+def _problem(kind: str, message: str, concerns: str = "") -> Problem:
+    return Problem(kind, message, (concerns,) if concerns else ())
 
 
 @dataclass(frozen=True, slots=True)
@@ -237,7 +242,7 @@ class TopologyReport:
 
     def about(self, name: str) -> list[Problem]:
         """The problems that concern a device or link."""
-        return [p for p in self.problems if p.concerns == name]
+        return [p for p in self.problems if name in p.refs]
 
 
 def _a(word: str) -> str:
@@ -274,19 +279,19 @@ def check(topology: Topology) -> TopologyReport:
         if cap.up_gbps and limit is not None and cap.ratio > limit:
             message = (f"{d.name} is oversubscribed {cap.ratio:g}:1; {_a(d.tier)} {d.tier} "
                        f"switch should be at most {limit:g}:1.")  # fmt: skip
-            problems.append(Problem("oversubscription", message, d.name))
+            problems.append(_problem("oversubscription", message, d.name))
         if tier_rank(d.tier) > top and not ups[d.name]:
-            problems.append(Problem("connect", f"{d.name} has no uplink.", d.name))
+            problems.append(_problem("connect", f"{d.name} has no uplink.", d.name))
         elif t.redundant and ups[d.name] and sum(
                 t.device(u).quantity for u in {t.upper(k) for k in ups[d.name]}) < 2:  # fmt: skip
             message = f"{d.name}'s uplinks all go to {t.upper(ups[d.name][0])}; it needs two."
-            problems.append(Problem("redundancy", message, d.name))
+            problems.append(_problem("redundancy", message, d.name))
 
     # VLANs, from the access tier up: a switch carries its own and what its downlinks bring.
     named = {v.id for v in t.vlans}
     used = {v for d in t.devices for v in d.vlans} | {v for k in t.links for v in k.vlans or ()}
     for v in sorted(used - named):
-        problems.append(Problem("vlan", f"VLAN {v} is used but not named.", t.name))
+        problems.append(_problem("vlan", f"VLAN {v} is used but not named.", t.name))
     carried: dict[str, set[int]] = {}
     for d in sorted(t.devices, key=lambda d: -tier_rank(d.tier)):
         here = set(d.vlans)
@@ -298,7 +303,7 @@ def check(topology: Topology) -> TopologyReport:
             if k.vlans is None:
                 continue
             for v in sorted(here - set(k.vlans)):
-                problems.append(Problem("vlan", f"{k.name} does not allow VLAN {v}, which "
+                problems.append(_problem("vlan", f"{k.name} does not allow VLAN {v}, which "
                                         f"{d.name} carries.", k.name))  # fmt: skip
     return TopologyReport(capacity, {n: tuple(sorted(v)) for n, v in carried.items()},
                           tuple(problems))  # fmt: skip

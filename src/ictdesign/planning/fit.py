@@ -38,6 +38,7 @@ plan's (``sweep(..., fit=True)``).
 import math
 from dataclasses import dataclass
 
+from ..problems import Severity
 from ..spaces.capacity import CapacityPlan, Problem
 from ..spaces.capacity import Space as PlanSpace
 from ..spaces.clearances import Clearance, clearance
@@ -111,6 +112,10 @@ def _row_room(plan: CapacityPlan, s: PlanSpace, c: Clearance) -> tuple[float, fl
     width = _up(longest) + 2 * edge
     depth = _up(y + (edge if len(s.rows) % 2 == 0 else 0.0))
     return width, depth, placed
+
+
+def _severity(p) -> Severity:
+    return "warning" if p.warning or _partial(p) else "error"
 
 
 def _partial(p) -> bool:
@@ -218,8 +223,8 @@ def fit_layout(plan: CapacityPlan, clearance_slug: str = "generic-cold-aisle",
                 )
             )
     found = [Problem(f"fit-{p.kind}", p.message, tuple(layout.label(layout.racks[i])
-                                                        for i in p.racks),
-                     "warning" if p.warning or _partial(p) else "error")
+                                                        for i in p.refs),
+                     _severity(p))
              for p in layout.check()]  # fmt: skip
     return Fit(plan, layout, rooms, tuple(found + drift(plan, layout, rooms)))
 
@@ -262,7 +267,7 @@ def drift(plan: CapacityPlan, layout: Layout, rooms: dict[str, Space] | None = N
             continue
         fitted = layout.floor.area_m2
         if fitted > f.area_m2.value * (1 + 1e-9):
-            sev = "warning" if f.area_m2.status == "assumed" else "error"
+            sev: Severity = "warning" if f.area_m2.status == "assumed" else "error"
             out.append(Problem("area", f"The test fit takes {fitted:,.0f} m² of floor, more than "
                                f"the {f.area_m2.value:,.0f} m² of floor {f.level}.",
                                (f"floors.{f.level}.area_m2",), sev))  # fmt: skip

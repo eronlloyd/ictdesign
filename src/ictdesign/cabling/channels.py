@@ -72,6 +72,7 @@ Connections, 2 × 0.32 dB: 0.63 dB
 from dataclasses import dataclass, replace
 from typing import Literal
 
+from .._compat import renamed
 from ..copper import media as copper_media
 from ..copper import transmission as tx
 from ..draw import (
@@ -93,6 +94,7 @@ from ..draw.route import s_curve
 from ..optical import components, media
 from ..parts.joins import JOIN_STYLES, Join, join, join_side
 from ..parts.plugs import PART_STYLES, plug, plug_side, plugs, tone_for
+from ..problems import Problem as BaseProblem
 from . import polarity as pol
 from .assemblies import Assembly, End
 from .splices import _jackets
@@ -162,12 +164,15 @@ class Part:
 Item = Equipment | Assembly | Bulk | Part
 
 
+@renamed(items="refs")
 @dataclass(frozen=True, slots=True)
-class Problem:
+class Problem(BaseProblem):
+    """What is wrong with a channel: its ``kind``, a ``message`` and the indexes of the items
+    concerned (``refs``)."""
+
     kind: Literal["mating", "connector", "count", "polish", "splice", "media", "copper", "polarity",
                   "gender"]  # fmt: skip
-    message: str
-    items: tuple[int, ...] = ()
+    refs: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

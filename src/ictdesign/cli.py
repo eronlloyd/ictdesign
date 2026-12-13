@@ -103,7 +103,7 @@ def cmd_catalog(args, out, err, stdin) -> int:
     except tomllib.TOMLDecodeError as e:
         raise InputError(f"{args.skus} is not valid TOML: {e}") from None
     for p in cat.problems:
-        err.write(f"{args.skus}, {p.table} row {p.row} ({p.sku}): {p.message}\n")
+        err.write(f"{args.skus}, {p.kind} row {p.refs[0]} ({p.refs[1]}): {p.message}\n")
     files = []
     if args.out and not args.check:
         pdf = False if args.no_pdf else None
@@ -119,7 +119,7 @@ def cmd_catalog(args, out, err, stdin) -> int:
                      "length_m": h.length_m} for h in cat.hybrids],
         "kits": [{"part_number": k.part_number, "name": k.name,
                   "length_m": round(k.channel.length_m, 3)} for k in cat.kits],
-        "problems": [{"table": p.table, "row": p.row, "sku": p.sku, "message": p.message}
+        "problems": [{"table": p.kind, "row": p.refs[0], "sku": p.refs[1], "message": p.message}
                      for p in cat.problems],
         "files": files,
     }  # fmt: skip

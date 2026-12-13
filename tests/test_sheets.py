@@ -190,13 +190,13 @@ def test_check_finds_what_would_be_wrong_on_paper():
                   Sheet("T-102", "Too big", [View(_plan(), (40, 40, 100, 100), "1:50", "Big")]),
 
                   Sheet("T-104", "Tiny", items=[Text(100, 100, "tiny", 1.0)])]  # fmt: skip
-    kinds = {(p.sheet, p.kind) for p in ss.check()}
+    kinds = {(p.refs[0], p.kind) for p in ss.check()}
     assert ("T-101", "numbering") in kinds and ("T101X", "numbering") in kinds
     assert ("T-102", "scale") in kinds
     assert ("T-104", "text") in kinds
     odd = _set()
     odd.sheets.append(Sheet("T-103", "Odd", [View(_plan(), (40, 40, 100, 100), "1:33")]))
-    assert ("T-103", "scale") in {(p.sheet, p.kind) for p in odd.check()}
+    assert ("T-103", "scale") in {(p.refs[0], p.kind) for p in odd.check()}
     ok = _set()
     assert not [p for p in ok.check() if p.kind in ("numbering", "scale")]
 
