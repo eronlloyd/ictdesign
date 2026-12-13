@@ -19,6 +19,31 @@ between, including new data and functions that keep the API compatible.
   and QSFP-DD1600 in `data/form_factors.toml` and on the pluggable form factors sheet, from
   SFF-TA-1031, the SFP-DD Hardware Rev 5.2 and the QSFP-DD Hardware Rev 7.1. SFP112 now cites
   SFF-TA-1031 (SFP2) and carries its power levels.
+- Wireless and DAS, step 2 (#373): `network.wireless.passives`. `coax()` gives generic 50 Ω foam
+  coax by nominal size (3/8 to 1-5/8 in) and 1/4 and 3/8 in superflexible jumpers
+  (`data/rf_cables.toml`), with attenuation at any frequency from the coaxial line formulas
+  (conductor and dielectric loss), the dielectric diameter for 50 Ω, delay and the TE11 cutoff,
+  used up to 90 % of it; a maker's `[[coax]]` row of `copper_cables.toml` is found too.
+  `splitter()`, `coupler()` (tap and through loss) and `hybrid()` read generic low-PIM parts
+  from `data/rf_passives.toml` in four families (land mobile, public safety from VHF to 960 MHz
+  on one coax, DAS to 2700 MHz, wideband to 4000 MHz), couplers from 6 to 30 dB with their
+  tolerance, with `Attenuator` and `Load` for parts you rate yourself. `pim_dbm()` scales a PIM
+  rating to the design's tone power. `check()` reports a part used outside its band, fed more
+  composite power than its rating, or with PIM worse than required or unrated, and the load on a
+  hybrid used as a combiner, as `network.wireless.problems.Problem`s (the #128 shape). Every
+  generic row is marked `needs_validation`.
+- Wireless and DAS, step 1 (#373): a new `network.wireless` package (wireless, like wireline, is
+  a network). `network.wireless.rf` has the RF arithmetic every later step uses: dBm and
+  milliwatts, power sums, per-channel and composite power, dBmV at 50 or 75 Ω, dBi and dBd, EIRP
+  and ERP, kTB thermal noise and noise floors, noise temperature, a `cascade()` of `Stage`s (an
+  amplifier, a passive loss, or an RF over fiber link as one stage) giving gain, noise figure by
+  Friis's formula, input and output third-order intercepts and SFDR, SINR, and field strength in
+  dBµV/m. `network.wireless.bands` reads `data/rf_bands.toml`: VHF, UHF, T-band, 700 and 800 MHz
+  public safety, FirstNet band 14, common LTE and NR bands, CBRS and Wi-Fi, each with its edges
+  and the FCC part or 3GPP table that defines it; rows from public summaries are marked
+  `needs_validation`. A band's `segments` mark its gaps and the parts under their own rules: the
+  U-NII sub-bands (with DFS and 6 GHz standard power flagged), the NPSPAC and ESMR parts of 800
+  MHz, and the US C-band and 3.45 GHz parts of n77.
 - PON systems and loss classes (#374, step 1): `network.pon` is now a subpackage, with
   `network.pon.classes` and `data/pon.toml` holding GPON classes B+ and C+ (ITU-T G.984.2
   Annex A and Appendix V) and XGS-PON classes N1, N2, E1 and E2 (ITU-T G.9807.1 Annex B), each
@@ -38,18 +63,6 @@ between, including new data and functions that keep the API compatible.
   `power.dc` takes 380 V plants (ETSI EN 300 132-3, 260 to 400 V) with 168-cell strings, and
   `schematic.models.from_dc_plant` labels the bus with the plant's voltage.
 
-- Wireless and DAS, step 1 (#373): a new `network.wireless` package (wireless, like
-  wireline, is a network). `network.wireless.rf` has the RF arithmetic every later step uses: dBm and milliwatts, power sums, per-channel and composite
-  power, dBmV at 50 or 75 Ω, dBi and dBd, EIRP and ERP, kTB thermal noise and noise floors,
-  noise temperature, a `cascade()` of `Stage`s (an amplifier, a passive loss, or an RF over
-  fiber link as one stage) giving gain, noise figure by Friis's formula, input and output
-  third-order intercepts and SFDR, SINR, and field strength in dBµV/m.
-  `network.wireless.bands` reads `data/rf_bands.toml`: VHF, UHF, T-band, 700 and 800 MHz
-  public safety, FirstNet band 14, common LTE and NR bands, CBRS and Wi-Fi, each with its edges and the FCC
-  part or 3GPP table that defines it; rows from public summaries are marked
-  `needs_validation`. A band's `segments` mark its gaps and the parts under their own rules:
-  the U-NII sub-bands (with DFS and 6 GHz standard power flagged), the NPSPAC and ESMR parts
-  of 800 MHz, and the US C-band and 3.45 GHz parts of n77.
 - A how-to, *Model a telecom room in IFC*: a room's cabinets, runway, conduit and cords as an
   IFC4X3 file that validates, read back to the same bytes, and a file from another tool read in
   millimeters (#354, step 17). `ifc.view.model_view(model)` draws an IFC model as a viewer
