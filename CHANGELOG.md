@@ -12,6 +12,22 @@ code is in the 0.5.2 package and can be imported. It is provisional: its API may
 before the milestone that announces it, and these lines move into that version's notes when it
 is released. 0.5.2's own notes are below.
 
+### Added
+- Wireless and DAS, step 3 (#373): `network.wireless.antennas`. Generic antenna types in
+  `data/antennas.toml` (ceiling omnis for DAS and for public safety from 136 MHz, wall panel,
+  65° sector, donor Yagi, half-wave dipole), each with its peak gain in dBi, band and a
+  pattern built from its beamwidths, downtilt and floor (the parabolic main lobe of 3GPP TR
+  38.901 and ITU-R F.1336). `gain_toward_dbi()` adds the two cuts toward any direction;
+  `gain_at_dbi()` takes a point's offset and the way the antenna faces, with mechanical tilt;
+  a wideband type gives its gain per band (`peak_gain_dbi(mhz)`), so the public safety omni
+  has less gain at VHF. `read_msi()` reads a maker's MSI (Planet) pattern file, gain in dBd by
+  default and kept in dBi, with the horizontal cut's direction a parameter, and `write_msi()`
+  writes one. Generic rows are marked `needs_validation`.
+- Docs: a launch announcement on the blog, *Introducing `ictdesign`: ICT design as code you
+  can test*, with runnable examples, a rack drawn from code and links to the press kit
+  (overview, product sheet and feature catalog PDFs in `docs/press/`). A new `Announcements`
+  blog category for it, described in the contributing guide.
+
 ### Toward 0.6 (provisional, in the 0.5.2 package)
 
 #### Added
