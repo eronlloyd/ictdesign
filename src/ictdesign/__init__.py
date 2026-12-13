@@ -12,6 +12,8 @@ Subpackages:
 * ``network``: IPv4 and IPv6 subnets, GPON split plans, leaf-spine fabrics, and wireless
   (RF arithmetic and radio bands, for DAS and Wi-Fi design)
 * ``spaces``: racks and cabinets, with NetBox DCIM names
+* ``av``: audiovisual rooms, with their surfaces, occupant loads and divisible room states
+  (in progress for 0.6)
 * ``geometry``: circle packing for cable cross-sections
 * ``draw``: drawings described once and written as SVG, PDF or DXF, and network topologies
 * ``schematic``: single line diagrams and schematics, drawn by adding elements one after

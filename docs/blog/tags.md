@@ -16,3 +16,4 @@ one, is on the [roadmap](../roadmap.md#blog-posts) and in
 | --- | --- |
 | `parts` | Connectors and plugs, drawn in detail |
 | `geometry` | Cable cross-sections with `geometry.packing` |
+| `av` | A/V rooms, displays and seating (held until 0.6 ships, #411) |

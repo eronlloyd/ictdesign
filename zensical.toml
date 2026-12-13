@@ -187,6 +187,11 @@ nav = [
       { "network.wireless.bands" = "reference/network/wireless/bands.md" },
       { "network.wireless.rf" = "reference/network/wireless/rf.md" },
     ] },
+    { "Audiovisual" = [
+      "reference/av/index.md",
+      { "av.problems" = "reference/av/problems.md" },
+      { "av.rooms" = "reference/av/rooms.md" },
+    ] },
     { "Drawings" = [
       "reference/draw/index.md",
       { "draw.anchors" = "reference/draw/anchors.md" },
@@ -247,6 +252,7 @@ nav = [
       "reference/data/index.md",
       { "ampacity.toml" = "reference/data/ampacity.md" },
       { "assemblies.toml" = "reference/data/assemblies.md" },
+      { "av_rooms.toml" = "reference/data/av_rooms.md" },
       { "backbone.toml" = "reference/data/backbone.md" },
       { "bonding.toml" = "reference/data/bonding.md" },
       { "cables.toml" = "reference/data/cables.md" },
@@ -389,6 +395,6 @@ categories_allowed = ["Milestones", "Progress", "New features", "Research", "Art
 # Keep tags_allowed in step with the packages in src/ictdesign (tests/test_docs.py checks).
 [project.plugins.tags]
 tags_allowed = [
-    "cabling", "cli", "copper", "data", "draw", "geometry", "ifc", "network", "optical", "parts",
-    "pathways", "planning", "power", "refsheets", "schematic", "spaces",
+    "av", "cabling", "cli", "copper", "data", "draw", "geometry", "ifc", "network", "optical",
+    "parts", "pathways", "planning", "power", "refsheets", "schematic", "spaces",
 ]
