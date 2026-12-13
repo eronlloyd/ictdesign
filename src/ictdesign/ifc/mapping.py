@@ -61,6 +61,9 @@ ENUMERATIONS: dict[str, dict[str, tuple[str, ...]]] = {
         "IfcBuildingElementProxy": ("COMPLEX", "ELEMENT", "PARTIAL", "PROVISIONFORSPACE",
                                     "PROVISIONFORVOID"),
         "IfcSpace": ("BERTH", "EXTERNAL", "GFA", "INTERNAL", "PARKING", "SPACE"),
+        "IfcSpatialZone": ("CONSTRUCTION", "FIRESAFETY", "INTERFERENCE", "LIGHTING",
+                           "OCCUPANCY", "RESERVATION", "SECURITY", "THERMAL", "TRANSPORT",
+                           "VENTILATION"),
     },
     "IFC4": {
         "IfcFurniture": ("CHAIR", "TABLE", "DESK", "BED", "FILECABINET", "SHELF", "SOFA"),
@@ -83,6 +86,8 @@ ENUMERATIONS: dict[str, dict[str, tuple[str, ...]]] = {
         "IfcBuildingElementProxy": ("COMPLEX", "ELEMENT", "PARTIAL", "PROVISIONFORVOID",
                                     "PROVISIONFORSPACE"),
         "IfcSpace": ("SPACE", "PARKING", "GFA", "INTERNAL", "EXTERNAL"),
+        "IfcSpatialZone": ("CONSTRUCTION", "FIRESAFETY", "LIGHTING", "OCCUPANCY", "SECURITY",
+                           "THERMAL", "TRANSPORT", "VENTILATION"),
     },
 }  # fmt: skip
 

@@ -16,6 +16,16 @@ deleting and adding everything.
 >>> port_key("PP-A01-1", "front", "12")
 'port:PP-A01-1:front:12'
 
+An element read from another model keeps its id there as ``source_id``. An IFC one (``ifc:``
+and its GlobalId, as ``ifc.site`` and ``ifc.read`` give it) is its key, so the IFC export
+writes the same GlobalId and a drawing's ``Meta`` id follows it through a rename; any other
+(``netbox:12``) is kept with the element but does not change its key:
+
+>>> tr2 = Space("telecommunications-room", "TR 2", rect(0, 0, 3000, 3000),
+...              source_id="ifc:1UDCtQ03jLNfxWLWWK5dJF")
+>>> space_key(tr2), space_key(Space("other", "Store", rect(0, 0, 1, 1), source_id="netbox:7"))
+('ifc:1UDCtQ03jLNfxWLWWK5dJF', 'space:Store')
+
 Unnamed elements fall back to their place in the layout (``rack:#3``), which holds only while
 the layout's lists keep their order; ``duplicates`` reports names that would give two elements
 the same key, and ``Layout.check`` includes it.
@@ -33,21 +43,28 @@ __all__ = ["rack_key", "space_key", "keepout_key", "pathway_key", "run_key", "de
            "port_key", "cable_key", "keys", "duplicates"]  # fmt: skip
 
 
+def _source(element) -> str:
+    sid = getattr(element, "source_id", "")
+    return sid if sid.startswith("ifc:") else ""
+
+
 def rack_key(layout: Layout, p: PlacedRack) -> str:
-    """A placed rack: its facility ID, else its name, else its TIA-606 identifier, else its
-    place in the layout."""
+    """A placed rack: its IFC ``source_id``, else its facility ID, else its name, else its
+    TIA-606 identifier, else its place in the layout."""
+    if _source(p):
+        return _source(p)
     name = p.facility_id or p.rack.name or layout.identifier(p)
     return f"rack:{name}" if name else f"rack:#{layout.racks.index(p) + 1}"
 
 
 def space_key(s: Space) -> str:
-    """A space, by its name."""
-    return f"space:{s.name}"
+    """A space, by its IFC ``source_id``, else its name."""
+    return _source(s) or f"space:{s.name}"
 
 
 def keepout_key(k: Keepout) -> str:
-    """A keepout, by its name."""
-    return f"keepout:{k.name}"
+    """A keepout, by its IFC ``source_id``, else its name."""
+    return _source(k) or f"keepout:{k.name}"
 
 
 def pathway_key(w: Pathway) -> str:
@@ -56,7 +73,10 @@ def pathway_key(w: Pathway) -> str:
 
 
 def run_key(w: Pathway, n: int) -> str:
-    """The ``n``-th straight run of a pathway, counted from 1 at its first point."""
+    """The ``n``-th straight run of a pathway, counted from 1 at its first point; the run of a
+    straight pathway read from IFC (an existing segment) keeps its ``source_id``."""
+    if _source(w) and len(w.points) == 2:
+        return _source(w)
     return f"{pathway_key(w)}:{n}"
 
 

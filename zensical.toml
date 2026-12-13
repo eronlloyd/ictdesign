@@ -153,6 +153,7 @@ nav = [
       { "spaces.rackbuild" = "reference/spaces/rackbuild.md" },
       { "spaces.racks" = "reference/spaces/racks.md" },
       { "spaces.routes" = "reference/spaces/routes.md" },
+      { "spaces.solids" = "reference/spaces/solids.md" },
     ] },
     { "Planning" = [
       "reference/planning/index.md",
@@ -231,6 +232,7 @@ nav = [
       { "ifc.mapping" = "reference/ifc/mapping.md" },
       { "ifc.model" = "reference/ifc/model.md" },
       { "ifc.read" = "reference/ifc/read.md" },
+      { "ifc.site" = "reference/ifc/site.md" },
       { "ifc.view" = "reference/ifc/view.md" },
       { "ifc.write" = "reference/ifc/write.md" },
     ] },

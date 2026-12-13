@@ -269,9 +269,10 @@ def check_heights(layout: Layout, names: list[str] | None = None) -> list:
     over = [w for w in layout.pathways if w.kind == "overhead"]
     for i, p in enumerate(layout.racks):
         t = top(p)
-        if t > fl.ceiling_mm:
+        clear = layout.ceiling(p.space)
+        if t > clear:
             out.append(Problem("height", f"{names[i]} is {t:g} mm tall, over the "
-                               f"{fl.ceiling_mm:g} mm clear height.", (i,)))  # fmt: skip
+                               f"{clear:g} mm clear height.", (i,)))  # fmt: skip
         for w in over:
             if not _plan_hits(w, p.box):
                 continue

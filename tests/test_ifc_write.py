@@ -215,3 +215,42 @@ def test_the_model_view_draws_the_room():
     assert len(fills) > 10  # faces shaded by the way they face
     cables = [s for s in d.items if isinstance(s, Polyline)]
     assert cables and to_svg(d) == to_svg(view.model_view(ifc_model(*room())))
+
+
+def _goldens():
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).parents[1] / "scripts" / "ifc_goldens.py"
+    spec = importlib.util.spec_from_file_location("ifc_goldens", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_segments_carry_their_fill_and_load():
+    g = _goldens()
+    m = ifc_model(*g.layout())
+    fills = {e.name: dict(ps) for e in m.elements for n, ps in e.psets if n == "ICT_PathwayFill"}
+    assert fills == {"Runway, run 1.1": {
+        "CableCount": ("IfcInteger", 2), "Fill": ("IfcRatioMeasure", 0.0079),
+        "FillLimit": ("IfcRatioMeasure", 0.5), "Basis": ("IfcLabel", "TIA-569 / BICSI practice"),
+        "Passes": ("IfcBoolean", True), "CableLoad": ("IfcMassPerLengthMeasure", 0.119),
+        "WorkingLoad": ("IfcMassPerLengthMeasure", 74.408),
+        "SupportSpan": ("IfcPositiveLengthMeasure", 1524.0)}}  # fmt: skip
+
+
+@needs_ifc
+@pytest.mark.parametrize("name", ["pathways-ifc4x3.ifc", "pathways-ifc4.ifc"])
+def test_the_writer_matches_its_golden_files(name):
+    """``python scripts/ifc_goldens.py`` rewrites them; review the change like code."""
+    g = _goldens()
+    golden = (g.FOLDER / name).read_text(encoding="utf-8")
+    assert g.masked(g.text(g.SCHEMAS[name])) == g.masked(golden)
+    assert "ictdesign.dev <version>" in g.masked(golden)
+    import ifcopenshell
+    import ifcopenshell.validate
+
+    log = ifcopenshell.validate.json_logger()
+    ifcopenshell.validate.validate(ifcopenshell.file.from_string(golden), log, express_rules=True)
+    assert log.statements == []

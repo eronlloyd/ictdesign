@@ -98,3 +98,39 @@ def test_entrance_and_equipment_rooms_keep_their_kind():
     eq = Space("equipment-room", "Equipment room", rect(3000, 0, 3000, 3000), served_by=er)
     back = from_netbox(to_netbox(Layout(fl, [er, eq]), "hq"), fl)
     assert [s.kind for s in back.spaces] == ["entrance-room", "equipment-room"]
+
+
+def test_source_ids_and_the_floors_elevation_and_level_go_round():
+    from dataclasses import replace
+
+    lay = layout()
+    lay.floor = replace(lay.floor, elevation_mm=3500.0, level=2)
+    lay.spaces[0].source_id = "ifc:1UDCtQ03jLNfxWLWWK5dJF"
+    lay.racks[0].source_id = "ifc:2HrmoW3uDKdRRfH4kXvWbH"
+    data = to_netbox(lay, "hq")
+    assert data["locations"][0]["custom_fields"] == {"elevation_mm": 3500.0, "level": 2}
+    assert data["locations"][1]["custom_fields"]["source_id"] == "ifc:1UDCtQ03jLNfxWLWWK5dJF"
+    assert "source_id" not in data["locations"][2]["custom_fields"]
+    bare = replace(lay.floor, elevation_mm=0.0, level=None)
+    back = from_netbox(data, bare)
+    assert (back.floor.elevation_mm, back.floor.level) == (3500.0, 2)
+    assert [s.source_id for s in back.spaces] == ["ifc:1UDCtQ03jLNfxWLWWK5dJF", ""]
+    assert back.racks[0].source_id == "ifc:2HrmoW3uDKdRRfH4kXvWbH"
+    assert from_netbox(data, replace(bare, level=5)).floor.level == 5  # the floor given wins
+    from ictdesign.spaces.keys import rack_key, space_key
+
+    assert (space_key(back.spaces[0]), rack_key(back, back.racks[0])) == (
+        "ifc:1UDCtQ03jLNfxWLWWK5dJF", "ifc:2HrmoW3uDKdRRfH4kXvWbH")  # fmt: skip
+
+
+def test_objects_read_from_netbox_keep_their_ids():
+    lay = layout()
+    data = to_netbox(lay, "hq")
+    for n, obj in enumerate(data["locations"] + data["racks"], 1):
+        obj["id"] = n
+    back = from_netbox(data, lay.floor)
+    assert [s.source_id for s in back.spaces] == ["netbox:2", "netbox:3"]
+    assert back.racks[0].source_id == "netbox:4"
+    from ictdesign.spaces.keys import space_key
+
+    assert space_key(back.spaces[0]) == f"space:{back.spaces[0].name}"  # not an IFC id
