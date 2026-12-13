@@ -20,7 +20,6 @@
     "NetBox dcim.choices.InterfaceTypeChoices (interface types)"
   ],
   "verify": [
-    "CFP2 from the CFP MSA's CFP2 baseline drawing, which holds its sizes (#369)",
     "SFP224 against SFF-TA-1031 once Rev 1.0.1 is published (#369)"
   ],
   "tables": [

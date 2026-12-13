@@ -211,10 +211,7 @@ def pluggable_form_factors() -> ReferenceSheet:
             "maximum; a module may declare more in a higher class.",
         ),
         sources=SOURCES,
-        verify=(
-            "CFP2 from the CFP MSA's CFP2 baseline drawing, which holds its sizes (#369)",
-            "SFP224 against SFF-TA-1031 once Rev 1.0.1 is published (#369)",
-        ),
+        verify=("SFP224 against SFF-TA-1031 once Rev 1.0.1 is published (#369)",),
         formats=("wide", "letter", "a4"),
         data=(form_factor_table(),),
     )
