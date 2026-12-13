@@ -8,6 +8,10 @@ between, including new data and functions that keep the API compatible.
 ## Unreleased
 
 ### Added
+- Drawing engine: `draw.layout.open_corner` finds where a legend, key or block of notes goes:
+  the corner of an open area of the page nearest the corner asked for (bottom right by
+  default), at least a gap (6 mm by default) from everything already drawn and inside the
+  view, with each placed part counted whole.
 - A *connector types* reference sheet (`refsheets.connector_types`, `connector-types`): every
   plug the library draws, grouped by family (one round ferrule, two ferrules in one plug, MT
   multi-fiber, copper), each fiber face in UPC blue and APC green with its side view, the
