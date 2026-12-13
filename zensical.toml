@@ -187,6 +187,10 @@ nav = [
       { "network.wireless.bands" = "reference/network/wireless/bands.md" },
       { "network.wireless.rf" = "reference/network/wireless/rf.md" },
     ] },
+    { "Security" = [
+      "reference/security/index.md",
+      { "security.doors" = "reference/security/doors.md" },
+    ] },
     { "Drawings" = [
       "reference/draw/index.md",
       { "draw.anchors" = "reference/draw/anchors.md" },
@@ -289,6 +293,7 @@ nav = [
       { "pon.toml" = "reference/data/pon.md" },
       { "racks.toml" = "reference/data/racks.md" },
       { "rf_bands.toml" = "reference/data/rf_bands.md" },
+      { "security_hardware.toml" = "reference/data/security_hardware.md" },
       { "sor.toml" = "reference/data/sor.md" },
       { "superpods.toml" = "reference/data/superpods.md" },
       { "ups.toml" = "reference/data/ups.md" },
@@ -390,5 +395,5 @@ categories_allowed = ["Milestones", "Progress", "New features", "Research", "Art
 [project.plugins.tags]
 tags_allowed = [
     "cabling", "cli", "copper", "data", "draw", "geometry", "ifc", "network", "optical", "parts",
-    "pathways", "planning", "power", "refsheets", "schematic", "spaces",
+    "pathways", "planning", "power", "refsheets", "schematic", "security", "spaces",
 ]
