@@ -16,7 +16,7 @@ ladder rack, ``wireway``, ``conduit`` or ``jhook``) or a ``product`` from a cata
 * ``support`` under each segment, at most one support span apart (a trapeze hung from the
   ceiling over the floor, a stand on the slab under a raised floor);
 * ``jhook`` along a J-hook pathway, at its spacing and at each turn, instead of segments;
-* ``waterfall`` on an open tray's edge over each rack that drops out of it
+* ``waterfall`` on an open tray's edge over each rack that drops out of it, one a rack
   (``spaces.routes.drops``).
 
 Each component has a stable ``key`` (``spaces.keys``): ``pathway:Ladder A:2`` for the second
@@ -59,7 +59,7 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..cabling.cables import CableLine
     from ..spaces.floor import Layout, Pathway
 
-__all__ = ["CARRIERS", "OPEN_TRAYS", "Product", "Component", "ComponentError", "products",
+__all__ = ["CARRIERS", "OPEN_TRAYS", "Product", "Component", "ComponentError", "along", "products",
            "product", "carrier_of", "components", "fill"]  # fmt: skip
 
 Point3 = tuple[float, float, float]
@@ -220,8 +220,16 @@ def _unit(a, b) -> tuple[float, float]:
     return ((b[0] - a[0]) / d, (b[1] - a[1]) / d) if d else (0.0, 0.0)
 
 
-def _along(a, b, p) -> float | None:
-    """How far ``p`` lies along a→b, when it is on the run (within _EPS), else None."""
+def along(a, b, p) -> float | None:
+    """How far, in mm, plan point ``p`` lies along the straight run ``a`` to ``b``.
+
+    None when ``p`` is off the run (more than 1 mm from it, or past either end).
+
+    >>> along((0, 0), (1000, 0), (250, 0))
+    250.0
+    >>> along((0, 0), (1000, 0), (250, 40)) is None
+    True
+    """
     ux, uy = _unit(a, b)
     t = (p[0] - a[0]) * ux + (p[1] - a[1]) * uy
     off = abs(-(p[0] - a[0]) * uy + (p[1] - a[1]) * ux)
@@ -332,7 +340,7 @@ def _nodes(layout: Layout, carriers) -> dict[tuple, _Node]:
                 if o is w or o.service != w.service or abs(o.elevation_mm - w.elevation_mm) > _EPS:
                     continue
                 for r, (a, b) in enumerate(pairwise(o.points), 1):
-                    t = _along(a, b, end)
+                    t = along(a, b, end)
                     if t is None:
                         continue
                     n = node(end, w)
@@ -441,7 +449,7 @@ def components(layout: Layout) -> list[Component]:
             for n in nodes.values():
                 if n.service != w.service or abs(n.z - w.elevation_mm) > _EPS:
                     continue
-                t = _along(a, b, n.point)
+                t = along(a, b, n.point)
                 if t is not None:
                     cuts.append((min(max(t, 0.0), length), n))
             cuts.sort(key=lambda c: (c[0], c[1] is None))
@@ -471,16 +479,18 @@ def components(layout: Layout) -> list[Component]:
                              carrier, prod, (_pt(n.point[0], n.point[1], n.z),), max(n.widths),
                              max(n.depths), n.service, tuple(_distinct(n.arms)), angle,
                              pathways=tuple(sorted(n.pathways))))  # fmt: skip
-    for d in drops(layout):
+    served: set[int] = set()
+    for d in drops(layout):  # one waterfall a rack, on the first open tray over it
         w = layout.pathways[d.index]
         carrier, prod = carriers[w.name]
-        if carrier not in OPEN_TRAYS or w.kind != "overhead":
+        if carrier not in OPEN_TRAYS or w.kind != "overhead" or d.rack in served:
             continue
+        served.add(d.rack)
         p = layout.racks[d.rack]
         x0, y0, x1, y1 = p.box
         cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
         run = next(((a, b) for a, b in pairwise(w.points)
-                    if _along(a, b, d.point) is not None), (w.points[0], w.points[1]))  # fmt: skip
+                    if along(a, b, d.point) is not None), (w.points[0], w.points[1]))  # fmt: skip
         ux, uy = _unit(*run)
         nx, ny = -uy, ux  # a normal; point it at the rack, or its front when right over it
         side = (cx - d.point[0]) * nx + (cy - d.point[1]) * ny
@@ -497,7 +507,7 @@ def components(layout: Layout) -> list[Component]:
                              w.name, carrier, prod,
                              (_pt(d.point[0] + nx * h, d.point[1] + ny * h, w.elevation_mm),),
                              min(prod.outer_mm, 300.0), prod.depth_mm, w.service,
-                             arms=((nx, ny),), mount=rk))  # fmt: skip
+                             arms=((nx + 0.0, ny + 0.0),), mount=rk))  # fmt: skip
     return out
 
 

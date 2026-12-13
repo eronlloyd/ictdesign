@@ -2,8 +2,21 @@
 
 The plan is in `#354 <https://github.com/eronlloyd/ictdesign/issues/354>`_. A layout becomes an
 IFC model in two steps: a pure part, with no dependency, that makes every mapping decision, and
-thin adapters that hand the result to `IfcOpenShell <https://ifcopenshell.org/>`_. So far the
-package holds the pure GlobalId encoder, ``ifc.guid``, and the guard the adapters will use.
+thin adapters that hand the result to `IfcOpenShell <https://ifcopenshell.org/>`_:
+
+* ``ifc.guid``: deterministic GlobalIds from element keys (``spaces.keys``);
+* ``ifc.mapping``: the IFC class and predefined type of each part, per schema (IFC4X3_ADD2,
+  with an IFC4 fallback to ``USERDEFINED``);
+* ``ifc.model``: ``ifc_model(layout, plant)``, the whole model as plain data: spaces,
+  pathways (segments, fittings, supports, J-hooks, waterfalls), cabinets with their devices
+  and ports, and cables connected port to port and assigned to the segments they run in;
+* ``ifc.write``: ``to_ifc`` and ``write_ifc``, the model as an IFC file, the same bytes for
+  the same layout and ``issued`` time, crediting ictdesign.dev in its header.
+
+>>> from ictdesign.spaces.floor import Floor, Layout, rect
+>>> m = ifc_model(Layout(Floor("TR", rect(0, 0, 3000, 3000))))
+>>> [(e.ifc_class, e.name) for e in m.spaces]
+[('IfcSpace', 'TR')]
 
 The adapters need the optional extra ``ictdesign[ifc]``. IfcOpenShell is LGPL-3.0-or-later; the
 library does not include or ship it, and imports it only inside the functions that need it, so
@@ -12,7 +25,8 @@ library does not include or ship it, and imports it only inside the functions th
 
 from .guid import ALPHABET, NAMESPACE, from_uuid, global_id, to_uuid
 
-__all__ = ["ALPHABET", "NAMESPACE", "from_uuid", "global_id", "require_ifcopenshell", "to_uuid"]
+__all__ = ["ALPHABET", "NAMESPACE", "from_uuid", "global_id", "require_ifcopenshell", "to_uuid",
+           "ifc_model", "to_ifc", "write_ifc"]  # fmt: skip
 
 
 def require_ifcopenshell():
@@ -28,3 +42,7 @@ def require_ifcopenshell():
     except ImportError as e:
         raise ImportError("IFC needs ifcopenshell: pip install ictdesign[ifc]") from e
     return ifcopenshell
+
+
+from .model import ifc_model  # noqa: E402 (after require_ifcopenshell, which write imports)
+from .write import to_ifc, write_ifc  # noqa: E402 (as above)

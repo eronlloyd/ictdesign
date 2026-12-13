@@ -1,0 +1,936 @@
+"""A layout as an IFC model, as plain data: every decision of the IFC export, with no
+dependency.
+
+``ifc_model(layout, plant)`` turns a ``spaces.floor.Layout`` (and, optionally, the
+``cabling.connections.Plant`` of its devices and cables) into an ``IfcModel``: the spatial
+structure (project, site, building, storey, spaces), element types, elements with their
+placement, geometry, property sets and ports, the distribution systems, and the port-to-port
+connections. ``ifc.write`` hands it to IfcOpenShell; tests read it directly.
+
+Everything is in a fixed order and every object has a stable key (``spaces.keys``), from which
+its GlobalId comes (``ifc.guid``), so the same layout always gives the same model:
+
+* pathways first, through ``pathways.components``: carrier segments, fittings, waterfalls,
+  supports (an assembly of rods and a strut) and J-hooks, each with ports at its ends where
+  it joins the next piece;
+* cabinets and racks (``IfcFurniture`` TECHNICALCABINET), with the devices racked in them
+  aggregated under each one and a port for every front port, rear port and interface;
+* cables between device ports, swept along their route through the pathways
+  (``spaces.routes``), each with a port at each end connected to the device's port, and
+  the GlobalIds of the segments it runs in (``ICT_Cable.Carriers``).
+
+Coordinates are in millimeters in the storey's frame (``spaces.frame``: x east, y north, z up
+from the finished floor). A placement is an origin and the direction of its local x axis in
+plan; geometry is in the element's local frame.
+
+>>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+>>> lay = Layout(Floor("TR 1", rect(0, 0, 4000, 3000), ceiling_mm=3000))
+>>> lay.pathways.append(Pathway("Runway", ((500, 1500), (3500, 1500)), elevation_mm=2400,
+...                             product="generic:runway-12"))
+>>> m = ifc_model(lay)
+>>> for e in m.elements[:2]:
+...     print(e.ifc_class, e.predefined, e.key)
+IfcCableCarrierSegment CABLELADDERSEGMENT pathway:Runway:1
+IfcElementAssembly SUPPORTINGASSEMBLY pathway:Runway:1:support:1
+>>> m.elements[0].object_type, m.elements[0].global_id
+('RUNWAY', '1bZzuaa6PN8BJpRZsGqHnb')
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+from itertools import pairwise
+from typing import TYPE_CHECKING, Any
+
+from ..errors import ICTDesignError
+from .guid import global_id
+from .mapping import resolve
+
+if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..cabling.connections import Cable, Plant
+    from ..pathways.components import Component
+    from ..spaces.floor import Layout, PlacedRack
+
+__all__ = ["Geometry", "Port", "Element", "ElementType", "System", "IfcModel", "IfcModelError",
+           "ifc_model", "STYLES"]  # fmt: skip
+
+Point3 = tuple[float, float, float]
+Value = tuple[str, Any]  # an IFC measure or value type and the value, such as ("IfcLabel", "A")
+
+RACK_UNIT_MM = 44.45
+# Surface colors (red, green, blue, transparency), by what they show.
+STYLES: dict[str, tuple[float, float, float, float]] = {
+    "space": (0.82, 0.86, 0.90, 0.85),
+    "keepout": (0.85, 0.35, 0.30, 0.6),
+    "cabinet": (0.18, 0.19, 0.21, 0.0),
+    "rack": (0.30, 0.31, 0.33, 0.0),
+    "patching": (0.62, 0.63, 0.65, 0.0),
+    "network": (0.12, 0.33, 0.58, 0.0),
+    "server": (0.27, 0.28, 0.30, 0.0),
+    "power": (0.55, 0.16, 0.12, 0.0),
+    "cable-management": (0.08, 0.08, 0.09, 0.0),
+    "blank": (0.10, 0.10, 0.11, 0.0),
+    "device": (0.40, 0.41, 0.43, 0.0),
+    "telecom-carrier": (0.78, 0.64, 0.22, 0.0),
+    "power-carrier": (0.70, 0.26, 0.20, 0.0),
+    "conduit": (0.66, 0.67, 0.69, 0.0),
+    "support": (0.45, 0.46, 0.48, 0.0),
+    "fiber": (0.00, 0.72, 0.78, 0.0),
+    "singlemode": (0.95, 0.82, 0.10, 0.0),
+    "copper": (0.18, 0.40, 0.85, 0.0),
+    "power-cable": (0.10, 0.10, 0.10, 0.0),
+}
+
+
+class IfcModelError(ICTDesignError):
+    """A layout or plant that cannot be written as IFC as it stands."""
+
+
+@dataclass(frozen=True, slots=True)
+class Geometry:
+    """One solid in an element's local frame (mm):
+
+    * ``box``: ``(x0, y0, z0, dx, dy, dz)``, a rectangle extruded up;
+    * ``prism``: a plan ``outline`` extruded from ``z0`` by ``dz``;
+    * ``profile_x``: a closed ``outline`` in the (y, z) plane, swept along x for ``dx``;
+    * ``tube_x``: a hollow circle of ``radius`` and ``wall`` along x for ``dx``, its axis at
+      height ``z0``;
+    * ``disk``: a circle of ``radius`` swept along the 3D ``path``.
+    """
+
+    kind: str
+    box: tuple[float, ...] = ()
+    outline: tuple[tuple[float, float], ...] = ()
+    z0: float = 0.0
+    dz: float = 0.0
+    dx: float = 0.0
+    radius: float = 0.0
+    wall: float = 0.0
+    path: tuple[Point3, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class Port:
+    """A port on an element: its key, name, kind (``CABLE`` or ``CABLECARRIER``), flow
+    direction, system and its point in the element's local frame."""
+
+    key: str
+    name: str
+    kind: str = "CABLE"
+    flow: str = "SOURCEANDSINK"
+    system: str = "COMMUNICATION"
+    at: Point3 = (0.0, 0.0, 0.0)
+    description: str = ""
+
+    @property
+    def global_id(self) -> str:
+        return global_id(self.key)
+
+
+@dataclass(frozen=True, slots=True)
+class ElementType:
+    """A product type: its key, IFC class and predefined type, name, property sets and, when
+    its occurrences share one shape, that shape (a representation map)."""
+
+    key: str
+    ifc_class: str
+    predefined: str
+    object_type: str
+    name: str
+    psets: tuple[tuple[str, tuple[tuple[str, Value], ...]], ...] = ()
+    geometry: tuple[Geometry, ...] = ()
+    style: str = ""
+
+    @property
+    def global_id(self) -> str:
+        return global_id(self.key)
+
+
+@dataclass(frozen=True, slots=True)
+class Element:
+    """An element: IFC class and predefined type (resolved for the schema), its name, tag,
+    placement (``origin`` and the plan direction of its x axis), geometry (its own, or its
+    type's shape when ``geometry`` is empty and ``type_key`` names a type with one), property
+    sets, quantities, ports, the element it is part of (``parent``) or else the space it is
+    in, and the systems it belongs to."""
+
+    key: str
+    ifc_class: str
+    predefined: str
+    object_type: str
+    name: str
+    origin: Point3
+    x_axis: tuple[float, float] = (1.0, 0.0)
+    description: str = ""
+    tag: str = ""
+    type_key: str = ""
+    geometry: tuple[Geometry, ...] = ()
+    style: str = ""
+    psets: tuple[tuple[str, tuple[tuple[str, Value], ...]], ...] = ()
+    quantities: tuple[tuple[str, tuple[tuple[str, str, float], ...]], ...] = ()
+    ports: tuple[Port, ...] = ()
+    parent: str = ""  # the element this one is part of (IfcRelAggregates)
+    space: str = ""  # the space it stands in (IfcRelReferencedInSpatialStructure)
+    systems: tuple[str, ...] = ()
+    assigned_to: tuple[str, ...] = ()  # carrier segments a cable runs in (ICT_Cable.Carriers)
+    supports: tuple[str, ...] = ()  # segments a support holds (ICT_Support.Holds)
+
+    @property
+    def global_id(self) -> str:
+        return global_id(self.key)
+
+
+@dataclass(frozen=True, slots=True)
+class System:
+    """A distribution system (``IfcDistributionSystem``) that groups elements by key."""
+
+    key: str
+    name: str
+    predefined: str
+
+    @property
+    def global_id(self) -> str:
+        return global_id(self.key)
+
+
+@dataclass
+class IfcModel:
+    """The whole model, in the order it is written."""
+
+    schema: str
+    project: str
+    site: str
+    building: str
+    storey: str
+    storey_key: str
+    elevation_mm: float
+    spaces: list[Element] = field(default_factory=list)
+    types: list[ElementType] = field(default_factory=list)
+    elements: list[Element] = field(default_factory=list)
+    systems: list[System] = field(default_factory=list)
+    connections: list[tuple[str, str]] = field(default_factory=list)  # port keys
+
+    def element(self, key: str) -> Element:
+        for e in self.spaces + self.elements:
+            if e.key == key:
+                return e
+        raise KeyError(key)
+
+    def ports(self) -> dict[str, tuple[Element, Port]]:
+        return {p.key: (e, p) for e in self.elements for p in e.ports}
+
+
+# --- helpers ------------------------------------------------------------------------------------
+
+
+def _r(v: float) -> float:
+    """Rounded to 0.001 mm, so float noise never reaches the file."""
+    return round(v, 3) + 0.0
+
+
+def _xyz(x: float, y: float, z: float) -> Point3:
+    return _r(x), _r(-y), _r(z)  # plan y runs south; the model's runs north
+
+
+def _dir(dx: float, dy: float) -> tuple[float, float]:
+    d = math.hypot(dx, dy)
+    return (round(dx / d, 9) + 0.0, round(-dy / d, 9) + 0.0) if d else (1.0, 0.0)
+
+
+def _label(v: str) -> Value:
+    return ("IfcLabel", v)
+
+
+def _pset(name: str, *props: tuple[str, Value | None]) -> tuple[str, tuple]:
+    return name, tuple((k, v) for k, v in props if v is not None and v[1] not in ("", None))
+
+
+# --- pathways -----------------------------------------------------------------------------------
+
+_SEGMENT = {"ladder": ("CABLELADDERSEGMENT", ""), "runway": ("CABLELADDERSEGMENT", "RUNWAY"),
+            "ventilated": ("CABLETRAYSEGMENT", "VENTILATED"),
+            "solid": ("CABLETRAYSEGMENT", "SOLID"),
+            "basket": ("CABLETRAYSEGMENT", "BASKET"), "channel": ("CABLETRAYSEGMENT", "CHANNEL"),
+            "wireway": ("CABLETRUNKINGSEGMENT", "WIREWAY"), "conduit": ("CONDUITSEGMENT", ""),
+            "jhook": ("CABLEBRACKET", "JHOOK")}  # fmt: skip
+_FITTING = {"bend": ("BEND", ""), "tee": ("TEE", ""), "cross": ("CROSS", ""),
+            "connector": ("CONNECTOR", ""), "reducer": ("REDUCER", ""),
+            "waterfall": ("TRANSITION", "WATERFALL")}  # fmt: skip
+SHEET_MM = 2.0  # tray sheet steel, for drawing
+RAIL_MM = (38.0, 9.5)  # runway stringer, 1.5 by 3/8 in, for drawing
+RUNG_MM = 25.0
+
+
+def _carrier_shape(c: Component, length: float) -> tuple[Geometry, ...]:
+    """A carrier's cross-section swept along its local x."""
+    w, d = c.product.width_mm, c.product.depth_mm
+    if c.carrier == "conduit":
+        r = c.product.outer_mm / 2
+        return (Geometry("tube_x", radius=_r(r), wall=_r(r - c.product.width_mm / 2), z0=_r(r),
+                         dx=_r(length)),)  # fmt: skip
+    if c.carrier in ("ladder", "runway"):
+        rh, rt = RAIL_MM if c.carrier == "runway" else (d, SHEET_MM * 1.5)
+        out = [
+            Geometry("box", (0.0, _r(-w / 2 - rt), 0.0, _r(length), _r(rt), _r(rh))),
+            Geometry("box", (0.0, _r(w / 2), 0.0, _r(length), _r(rt), _r(rh))),
+        ]
+        pitch = 228.6 if c.carrier == "runway" else 304.8  # 9 and 12 in rung spacing
+        n = max(1, int(length // pitch))
+        for i in range(n):
+            x = (length - (n - 1) * pitch) / 2 + i * pitch - RUNG_MM / 2
+            out.append(Geometry("box", (_r(x), _r(-w / 2), 0.0, RUNG_MM, _r(w), _r(min(rh, 25.0)))))
+        return tuple(out)
+    t = SHEET_MM
+    if c.carrier == "wireway":
+        ring = (
+            (-w / 2 - t, 0.0),
+            (w / 2 + t, 0.0),
+            (w / 2 + t, d + 2 * t),
+            (-w / 2 - t, d + 2 * t),
+        )
+        inner = ((-w / 2, t), (w / 2, t), (w / 2, d + t), (-w / 2, d + t))
+        hole = tuple((0.0, _r(a), _r(b)) for a, b in inner)
+        return (Geometry("profile_x", outline=tuple((_r(a), _r(b)) for a, b in ring),
+                         dx=_r(length), path=hole),)  # fmt: skip
+    u = ((-w / 2 - t, 0.0), (w / 2 + t, 0.0), (w / 2 + t, d), (w / 2, d), (w / 2, t),
+         (-w / 2, t), (-w / 2, d), (-w / 2 - t, d))  # fmt: skip
+    return (Geometry("profile_x", outline=tuple((_r(a), _r(b)) for a, b in u), dx=_r(length)),)
+
+
+def _fitting_shape(c: Component) -> tuple[Geometry, ...]:
+    h = c.width_mm / 2
+    d = min(c.depth_mm, 25.0) if c.carrier in ("runway", "ladder") else c.depth_mm
+    if c.kind == "waterfall":
+        return (Geometry("box", (-60.0, _r(-c.width_mm / 2), _r(-80.0), 120.0, _r(c.width_mm),
+                                 80.0)),)  # fmt: skip
+    if c.carrier == "conduit":
+        r = c.product.outer_mm / 2
+        return (Geometry("box", (_r(-r), _r(-r), 0.0, _r(2 * r), _r(2 * r), _r(2 * r))),)
+    return (Geometry("box", (_r(-h), _r(-h), 0.0, _r(2 * h), _r(2 * h), _r(SHEET_MM * 3))),
+            Geometry("prism", outline=_frame_outline(h), z0=0.0, dz=_r(d)))  # fmt: skip
+
+
+def _frame_outline(h: float) -> tuple[tuple[float, float], ...]:
+    """A thin square ring at a fitting's edge, so it reads as a fitting and not a plate."""
+    t = SHEET_MM * 2
+    return ((-h, -h), (h, -h), (h, -h + t), (-h + t, -h + t), (-h + t, h), (-h, h))
+
+
+def _pathway_elements(layout: Layout, schema: str) -> tuple[list[ElementType], list[Element],
+                                                           list[tuple[str, str]]]:  # fmt: skip
+    from ..pathways.components import components
+
+    parts = components(layout)
+    types: dict[str, ElementType] = {}
+    out: list[Element] = []
+    ends: dict[tuple, list[str]] = {}  # rounded point -> ports there, to connect pieces
+
+    def ctype(c: Component, ifc_class: str, pre: str, obj: str) -> str:
+        key = f"type:{ifc_class}:{c.product.name}:{pre}:{obj}"
+        if key not in types:
+            p, o = resolve(schema, ifc_class, pre, obj)
+            psets = [_pset("Pset_ManufacturerTypeInformation",
+                           ("Manufacturer", _label("Generic" if c.product.catalog in
+                                                   ("generic", "conduit", "pathway")
+                                                   else c.product.catalog)),
+                           ("ModelLabel", _label(c.product.name)))]  # fmt: skip
+            psets.append(_pset("ICT_PathwayProduct", ("Carrier", _label(c.carrier)),
+                               ("Width", ("IfcPositiveLengthMeasure", c.product.width_mm)),
+                               ("Depth", ("IfcPositiveLengthMeasure", c.product.depth_mm)),
+                               ("SupportSpan", ("IfcPositiveLengthMeasure",
+                                                _r(c.product.span_m * 1000))),
+                               ("Source", ("IfcText", c.product.source))))  # fmt: skip
+            types[key] = ElementType(key, ifc_class + "Type", p, o,
+                                     f"{c.product.name} {(obj or pre).lower()}",
+                                     tuple(psets))  # fmt: skip
+        return key
+
+    def port(host: str, n: int, at: Point3, world: Point3, c: Component) -> Port:
+        k = f"{host}:port:{n}"
+        ends.setdefault((round(world[0]), round(world[1]), round(world[2])), []).append(k)
+        system = "ELECTRICAL" if c.service == "power" else "COMMUNICATION"
+        return Port(k, f"End {n}", "CABLECARRIER", "SOURCEANDSINK", system, at)
+
+    style = {"telecom": "telecom-carrier", "power": "power-carrier"}
+    for c in parts:
+        system = "system:electrical" if c.service == "power" else "system:communication"
+        look = "conduit" if c.carrier == "conduit" else style.get(c.service, "telecom-carrier")
+        if c.kind == "segment":
+            (x0, y0, z), (x1, y1, _) = c.points
+            pre, obj = _SEGMENT[c.carrier]
+            p, o = resolve(schema, "IfcCableCarrierSegment", pre, obj)
+            length = c.length_mm
+            ax = _dir(x1 - x0, y1 - y0)
+            pports = (port(c.key, 1, (0.0, 0.0, 0.0), _xyz(x0, y0, z), c),
+                      port(c.key, 2, (_r(length), 0.0, 0.0), _xyz(x1, y1, z), c))  # fmt: skip
+            fixed = [("Carrier", _label(c.carrier)), ("Pathway", _label(c.pathway)),
+                     ("Service", _label(c.service)),
+                     ("Width", ("IfcPositiveLengthMeasure", c.product.width_mm)),
+                     ("Depth", ("IfcPositiveLengthMeasure", c.product.depth_mm)),
+                     ("Elevation", ("IfcLengthMeasure", _r(z)))]  # fmt: skip
+            psets = [_pset("ICT_Pathway", *fixed)]
+            psets += _standard_carrier_psets(c, schema)
+            run = c.key.removeprefix(f"pathway:{c.pathway}:").replace(":", ".")
+            out.append(Element(c.key, "IfcCableCarrierSegment", p, o, f"{c.pathway}, run {run}",
+                               _xyz(x0, y0, z), ax,
+                               type_key=ctype(c, "IfcCableCarrierSegment", pre, obj),
+                               geometry=_carrier_shape(c, length), style=look,
+                               psets=tuple(psets),
+                               quantities=(("Qto_CableCarrierSegmentBaseQuantities",
+                                            (("Length", "IfcQuantityLength", _r(length)),)),),
+                               ports=pports, systems=(system,)))  # fmt: skip
+        elif c.kind in _FITTING:
+            (x, y, z) = c.points[0]
+            pre, obj = _FITTING[c.kind]
+            p, o = resolve(schema, "IfcCableCarrierFitting", pre, obj)
+            ax = _dir(*c.arms[0]) if c.arms else (1.0, 0.0)
+            fports = []
+            if c.kind != "waterfall":
+                h = c.width_mm / 2
+                for n, (ux, uy) in enumerate(c.arms, 1):
+                    wx, wy = x + ux * h, y + uy * h
+                    lx, ly = _local(ax, (ux * h, -uy * h))
+                    fports.append(port(c.key, n, (_r(lx), _r(ly), 0.0), _xyz(wx, wy, z), c))
+            name = {"waterfall": f"Waterfall over {c.mount.removeprefix('rack:')}"}.get(
+                c.kind, f"{c.kind.title()}, {' and '.join(c.pathways or (c.pathway,))}"
+            )
+            props = [("Carrier", _label(c.carrier)), ("Pathway", _label(c.pathway)),
+                     ("Service", _label(c.service)),
+                     ("Width", ("IfcPositiveLengthMeasure", _r(c.width_mm)))]  # fmt: skip
+            if c.angle_deg is not None:
+                props.append(("Angle", ("IfcPlaneAngleMeasure", c.angle_deg)))
+            out.append(Element(c.key, "IfcCableCarrierFitting", p, o, name, _xyz(x, y, z), ax,
+                               type_key=ctype(c, "IfcCableCarrierFitting", pre, obj),
+                               geometry=_fitting_shape(c), style=look,
+                               psets=(_pset("ICT_PathwayFitting", *props),),
+                               ports=tuple(fports), systems=(system,)))  # fmt: skip
+        elif c.kind == "support":
+            out += _support(c, schema)
+        elif c.kind == "jhook":
+            (x, y, z), (_, _, top) = c.points
+            pre, obj = _SEGMENT["jhook"]
+            p, o = resolve(schema, "IfcCableCarrierSegment", pre, obj)
+            r = c.product.width_mm / 2
+            shape = (Geometry("box", (-6.0, _r(-r - 4), 0.0, 12.0, _r(2 * r + 8), 4.0)),
+                     Geometry("box", (-6.0, _r(-r - 4), 0.0, 12.0, 4.0, _r(2 * r))),
+                     Geometry("box", (-3.0, _r(r), 0.0, 6.0, 6.0, _r(top - z))))  # fmt: skip
+            out.append(Element(c.key, "IfcCableCarrierSegment", p, o,
+                               f"J-hook {c.key.rsplit(':', 1)[1]}, {c.pathway}", _xyz(x, y, z),
+                               _dir(*c.arms[0]),
+                               type_key=ctype(c, "IfcCableCarrierSegment", pre, obj),
+                               geometry=shape, style="support",
+                               psets=(_pset("ICT_Pathway", ("Carrier", _label("jhook")),
+                                            ("Pathway", _label(c.pathway)),
+                                            ("Service", _label(c.service))),),
+                               systems=(system,)))  # fmt: skip
+    connections = []
+    for ks in ends.values():
+        ks = sorted(ks)
+        if len(ks) >= 2:  # pieces that meet: join them in pairs, in a fixed order
+            connections += [(ks[0], k) for k in ks[1:2]] + [
+                (ks[i], ks[i + 1]) for i in range(2, len(ks) - 1, 2)
+            ]
+    return list(types.values()), out, connections
+
+
+def _local(ax: tuple[float, float], v: tuple[float, float]) -> tuple[float, float]:
+    """A model-frame plan vector in an element's local frame whose x axis is ``ax``."""
+    return v[0] * ax[0] + v[1] * ax[1], -v[0] * ax[1] + v[1] * ax[0]
+
+
+def _standard_carrier_psets(c: Component, schema: str) -> list:
+    old = schema == "IFC4"
+    w, d = c.product.width_mm, c.product.depth_mm
+    if c.carrier == "conduit":
+        props = [("IsRigid", ("IfcBoolean", c.product.conduit in ("rmc", "emt"))),
+                 ("ConduitShapeType", ("IfcLabel", "CIRCULAR"))]  # fmt: skip
+        if old:
+            props += [("NominalWidth", ("IfcPositiveLengthMeasure", w)),
+                      ("NominalHeight", ("IfcPositiveLengthMeasure", d))]  # fmt: skip
+        else:
+            props.append(("NominalDiameter", ("IfcPositiveLengthMeasure", w)))
+        return [_pset("Pset_CableCarrierSegmentTypeConduitSegment", *props)]
+    sizes = [("NominalWidth", ("IfcPositiveLengthMeasure", w)),
+             ("NominalHeight", ("IfcPositiveLengthMeasure", d))] if old else []  # fmt: skip
+    if c.carrier in ("ladder", "runway"):
+        return [_pset("Pset_CableCarrierSegmentTypeCableLadderSegment", *sizes,
+                      ("LadderConfiguration", ("IfcText", "straight run, rungs "
+                       + ("9 in" if c.carrier == "runway" else "12 in") + " apart")))]  # fmt: skip
+    if c.carrier == "wireway":
+        return [_pset("Pset_CableCarrierSegmentTypeCableTrunkingSegment", *sizes,
+                      ("NumberOfCompartments", ("IfcInteger", 1)))]  # fmt: skip
+    return [_pset("Pset_CableCarrierSegmentTypeCableTraySegment", *sizes,
+                  ("HasCover", ("IfcBoolean", False)))]  # fmt: skip
+
+
+def _support(c: Component, schema: str) -> list[Element]:
+    (x, y, top), (_, _, bottom) = c.points
+    seg = c.key.rsplit(":support:", 1)[0]
+    ax = _dir(*c.arms[0])
+    p, o = resolve(schema, "IfcElementAssembly", "SUPPORTINGASSEMBLY", "")
+    w = c.width_mm
+    if c.mount == "trapeze":
+        name, drop = "Trapeze support", top - bottom
+        strut = Geometry("box", (-20.0, _r(-w / 2 - 80), -42.0, 40.0, _r(w + 160), 42.0))
+        rods = [Geometry("box", (-5.0, _r(s * (w / 2 + 50) - 5), 0.0, 10.0, 10.0, _r(drop)))
+                for s in (-1, 1)]  # fmt: skip
+        parts = [("strut", "Strut channel", strut), ("rod:1", "Threaded rod", rods[0]),
+                 ("rod:2", "Threaded rod", rods[1])]  # fmt: skip
+        origin = _xyz(x, y, bottom)
+    else:
+        name, rise = "Pedestal stand", top - bottom
+        parts = [("post", "Stand", Geometry("box", (-20.0, -20.0, 0.0, 40.0, 40.0, _r(rise))))]
+        origin = _xyz(x, y, bottom)
+    out = [Element(c.key, "IfcElementAssembly", p, o, f"{name}, {c.pathway}", origin, ax,
+                   psets=(_pset("ICT_Support", ("Mount", _label(c.mount)),
+                                ("Pathway", _label(c.pathway)),
+                                ("Holds", ("IfcIdentifier", global_id(seg))),
+                                ("SupportSpan", ("IfcPositiveLengthMeasure",
+                                                 _r(c.product.span_m * 1000)))),),
+                   supports=(seg,))]  # fmt: skip
+    mp, mo = resolve(schema, "IfcMember", "MEMBER", "")
+    for k, label, g in parts:
+        out.append(Element(f"{c.key}:{k}", "IfcMember", mp, mo, label, origin, ax,
+                           geometry=(g,), style="support", parent=c.key))  # fmt: skip
+    return out
+
+
+# --- racks and devices --------------------------------------------------------------------------
+
+_DEVICE = {"patching": ("IfcCommunicationsAppliance", "USERDEFINED", "PATCHPANEL"),
+           "network": ("IfcCommunicationsAppliance", "NETWORKAPPLIANCE", ""),
+           "server": ("IfcCommunicationsAppliance", "COMPUTER", ""),
+           "power": ("IfcElectricDistributionBoard", "USERDEFINED", "PDU"),
+           "cable-management": ("IfcCableCarrierSegment", "USERDEFINED", "CABLEMANAGER"),
+           "blank": ("IfcBuildingElementProxy", "USERDEFINED", "BLANKPANEL"),
+           "shelf": ("IfcFurniture", "SHELF", "")}  # fmt: skip
+
+
+def _device_class(dt) -> tuple[str, str, str]:
+    role = dt.role.slug if dt.role else ""
+    if role == "power" and "ups" in (dt.slug or dt.model.lower()):
+        return "IfcElectricFlowStorageDevice", "UPS", ""
+    return _DEVICE.get(role, ("IfcCommunicationsAppliance", "USERDEFINED", "DEVICE"))
+
+
+def _panel_width(p: PlacedRack) -> float:
+    return 584.2 if p.rack.rack_type.width == 23 else 482.6  # 23 and 19 in panels
+
+
+def _device_box(p: PlacedRack, d, f) -> tuple[float, float, float, float, float, float]:
+    """A racked device's box in the rack's local frame: x to the right seen from the front, y
+    back from the front, z up from the floor."""
+    from ..spaces.rack_views import device_depth
+
+    rt = p.rack.rack_type
+    w = _panel_width(p)
+    depth = device_depth(d, f)
+    z = f.base + ((d.position or rt.starting_unit) - rt.starting_unit) * RACK_UNIT_MM
+    h = d.device_type.u_height * RACK_UNIT_MM if d.position is not None else 1800.0
+    if d.position is None:  # a 0U device on the rear posts, such as a vertical PDU
+        return (f.width - 70.0, f.rear_rail - 60.0, f.base, 50.0, 60.0, min(h, f.height - f.base))
+    y0 = f.front_rail if d.face == "front" else f.rear_rail - depth
+    return ((f.width - w) / 2, y0, z, w, depth, h)
+
+
+def _device_ports(dt, box, key: str, label: str) -> tuple[Port, ...]:
+    """A port for each front port, rear port and interface, spread over its face."""
+    from ..spaces.keys import port_key
+
+    x0, y0, z0, w, d, h = box
+    out = []
+    faces = [("front", [n for t in dt.front_ports for n in t.names()]),
+             ("rear", [n for t in dt.rear_ports for n in t.names()]),
+             ("front", [n for t in dt.interfaces for n in t.names()])]  # fmt: skip
+    seen: set[str] = set()
+    for side, names in faces:
+        rows = max(1, math.ceil(len(names) / 24))
+        per = math.ceil(len(names) / rows) if names else 1
+        for i, n in enumerate(names):
+            k = port_key(label, side, n)
+            if k in seen:
+                continue
+            seen.add(k)
+            row, col = divmod(i, per)
+            x = x0 + 30 + (w - 60) * (col + 0.5) / per
+            z = z0 + h * (row + 0.5) / rows
+            y = y0 if side == "front" else y0 + d
+            out.append(Port(k, f"{side.title()} {n}", "CABLE", "SOURCEANDSINK", "COMMUNICATION",
+                            (_r(x), _r(y), _r(z)), side))  # fmt: skip
+    return tuple(out)
+
+
+def _rack_elements(layout: Layout, schema: str) -> tuple[list[ElementType], list[Element],
+                                                         dict[str, tuple]]:  # fmt: skip
+    from ..spaces.keys import device_key, rack_key
+    from ..spaces.rack_views import frame
+
+    types: dict[str, ElementType] = {}
+    out: list[Element] = []
+    where: dict[str, tuple] = {}  # device label -> (rack element, rack frame, local xform)
+    for p in layout.racks:
+        rt = p.rack.rack_type
+        f = frame(rt)
+        rk = rack_key(layout, p)
+        tkey = f"type:rack:{rt.slug or rt.model}"
+        if tkey not in types:
+            pre = "TECHNICALCABINET"
+            tp, to = resolve(schema, "IfcFurniture", pre, "")
+            t = 30.0
+            top = f.base + rt.u_height * RACK_UNIT_MM  # the top of the highest unit
+            cap = max(f.height - top, 20.0)
+            shell = (Geometry("box", (0.0, 0.0, 0.0, f.width, f.depth, _r(f.base))),
+                     Geometry("box", (0.0, 0.0, _r(top), f.width, f.depth, _r(cap))),
+                     Geometry("box", (0.0, 0.0, _r(f.base), t, f.depth, _r(top - f.base))),
+                     Geometry("box", (_r(f.width - t), 0.0, _r(f.base), t, f.depth,
+                                      _r(top - f.base))))  # fmt: skip
+            types[tkey] = ElementType(tkey, "IfcFurnitureType", tp, to, rt.model,
+                                      (_pset("Pset_ManufacturerTypeInformation",
+                                             ("Manufacturer", _label("Generic")),
+                                             ("ModelLabel", _label(rt.model)),
+                                             ("ModelReference", _label(rt.slug))),
+                                       _pset("ICT_RackType",
+                                             ("UHeight", ("IfcInteger", rt.u_height)),
+                                             ("FormFactor", _label(rt.form_factor)),
+                                             ("RailWidth", ("IfcLabel", f"{rt.width} in")),
+                                             ("MaxWeight", ("IfcMassMeasure", rt.max_weight_kg)),
+                                             ("Source", ("IfcText", rt.source)))),
+                                      shell, "cabinet" if f.doors else "rack")  # fmt: skip
+        fp, fo = resolve(schema, "IfcFurniture", "TECHNICALCABINET", "")
+        # the rack's local frame: origin at its front-left corner, x to its right, y to its rear
+        (ox, oy), right, _back = p._axes()  # its rear is to the left of its right, in the model
+        ax = (float(right[0]) + 0.0, -float(right[1]) + 0.0)
+        origin = _xyz(ox, oy, 0.0)
+        name = layout.label(p)
+        space = ""
+        if p.space is not None:
+            space = f"space:{p.space.name}"
+        out.append(Element(rk, "IfcFurniture", fp, fo, name, origin, ax, tag=p.facility_id
+                           or layout.identifier(p), type_key=tkey,
+                           psets=(_pset("ICT_Rack", ("Status", _label(p.status)),
+                                        ("Role", _label(p.role.name if p.role else "")),
+                                        ("Group", _label(p.group.name if p.group else "")),
+                                        ("Tenant", _label(p.tenant)),
+                                        ("Facing", _label(p.facing)),
+                                        ("PowerBudget", ("IfcPowerMeasure",
+                                                         p.rack.power_budget_w)),
+                                        ("Weight", ("IfcMassMeasure", _r(p.weight_kg)))),),
+                           space=space,
+                           systems=("system:communication",)))  # fmt: skip
+        where[rk] = (p, f, origin, ax)
+        for d in p.rack.devices:
+            dt = d.device_type
+            cls, pre, obj = _device_class(dt)
+            dp, do = resolve(schema, cls, pre, obj)
+            dkey = device_key(rk, d)
+            box = _device_box(p, d, f)
+            dtk = f"type:device:{dt.slug or dt.model}:{cls}"
+            if dtk not in types:
+                types[dtk] = ElementType(dtk, cls + "Type", dp, do, dt.model,
+                                         (_pset("Pset_ManufacturerTypeInformation",
+                                                ("Manufacturer", _label(dt.manufacturer)),
+                                                ("ModelLabel", _label(dt.model)),
+                                                ("ModelReference", _label(dt.part_number))),
+                                          _pset("ICT_DeviceType",
+                                                ("UHeight", ("IfcReal", float(dt.u_height))),
+                                                ("Role", _label(dt.role.name if dt.role else "")),
+                                                ("Weight", ("IfcMassMeasure", dt.weight_kg)),
+                                                ("MaximumDraw", ("IfcPowerMeasure",
+                                                                 dt.maximum_draw)),
+                                                ("Source", ("IfcText", dt.source)))))  # fmt: skip
+            x0, y0, z0, w, dd, h = box
+            role = dt.role.slug if dt.role else "device"
+            look = role if role in STYLES else "device"
+            ports = _device_ports(dt, box, d.label, d.label) if d.name else ()
+            out.append(Element(dkey, cls, dp, do, d.label, origin, ax,
+                               description=(f"U{d.position:g} {d.face}" if d.position is not None
+                                            else "0U"),
+                               type_key=dtk,
+                               geometry=(Geometry("box", (_r(x0), _r(y0), _r(z0), _r(w), _r(dd),
+                                                          _r(h))),),
+                               style=look, ports=ports, parent=rk,
+                               psets=(_pset("ICT_Device", ("Position",
+                                                           ("IfcReal", d.position)
+                                                           if d.position is not None else None),
+                                            ("Face", _label(d.face))),),
+                               systems=("system:electrical",) if role == "power"
+                               else ("system:communication",)))  # fmt: skip
+            where[f"device:{d.label}"] = (p, f, origin, ax)
+    return list(types.values()), out, where
+
+
+def _to_world(origin: Point3, ax: tuple[float, float], v: Point3) -> Point3:
+    """A point in an element's local frame (x along ``ax``, y to its left, z up) in the
+    storey's frame. A rack's local y runs to its rear."""
+    x, y, z = v
+    return (_r(origin[0] + x * ax[0] - y * ax[1]), _r(origin[1] + x * ax[1] + y * ax[0]),
+            _r(origin[2] + z))  # fmt: skip
+
+
+# --- cables -------------------------------------------------------------------------------------
+
+
+def _media(cable: Cable) -> tuple[str, str, str, float]:
+    """IFC predefined type, object type, style and radius (mm) of a cable by its type."""
+    t = cable.cable_type
+    asm = cable.assembly
+    od = None
+    if asm and asm.cable:
+        from ..cabling.cables import CABLE_TYPES
+
+        ct = CABLE_TYPES.get(asm.cable)
+        od = ct.od_mm if ct else None
+    if t.startswith(("smf", "mmf", "aoc")) or "fiber" in t:
+        lanes = asm.profile.lanes if asm else 2
+        od = od or (3.0 if lanes <= 2 else 6.0 if lanes <= 24 else 12.0)
+        look = "singlemode" if t.startswith("smf") else "fiber"
+        return "OPTICALCABLESEGMENT", "", look, od / 2
+    if t == "power":
+        return "CABLESEGMENT", "POWERCORD", "power-cable", (od or 9.0) / 2
+    if not od and t:
+        from ..cabling.cables import CABLE_TYPES
+
+        ct = CABLE_TYPES.get(t)
+        od = ct.od_mm if ct else None
+    return "CABLESEGMENT", "", "copper", (od or 7.0) / 2
+
+
+def _cable_elements(layout: Layout, plant: Plant, schema: str, ports: dict, where: dict,
+                    segments: list[Element]
+                    ) -> tuple[list[Element], list[tuple[str, str]]]:  # fmt: skip
+    from ..spaces.keys import cable_key, port_key
+    from ..spaces.routes import route
+
+    out: list[Element] = []
+    conns: list[tuple[str, str]] = []
+    rack_index = {id(p): i for i, p in enumerate(layout.racks)}
+
+    def end_point(t) -> tuple[Point3, Any]:
+        k = port_key(t.device, t.side, t.port)
+        if k not in ports:
+            raise IfcModelError(f"Cable end {t} is not a port of a racked, named device.")
+        host, port = ports[k]
+        return _to_world(host.origin, host.x_axis, port.at), where[f"device:{t.device}"] + (
+            port.description,
+        )
+
+    for cable in plant.cables:
+        ck = cable_key(cable)
+        (pa, ra), (pb, rb) = end_point(cable.a_terminations[0]), end_point(cable.b_terminations[0])
+        pre, obj, look, radius = _media(cable)
+        cp, co = resolve(schema, "IfcCableSegment", pre, obj)
+        path = _cable_path(layout, pa, pb, ra, rb, rack_index, route, radius)
+        used = _segments_used(path, segments)
+        cports = []
+        for side, terms in (("a", cable.a_terminations), ("b", cable.b_terminations)):
+            for i, t in enumerate(terms, 1):
+                k = f"{ck}:port:{side}{i}"
+                at = path[0] if side == "a" else path[-1]
+                cports.append(Port(k, f"End {side.upper()} {i}", "CABLE", "SOURCEANDSINK",
+                                   "COMMUNICATION", at))  # fmt: skip
+                conns.append((port_key(t.device, t.side, t.port), k))
+        length = cable.cable_length
+        modeled = sum(math.dist(a, b) for a, b in pairwise(path))
+        psets = [_pset("ICT_Cable", ("Type", _label(cable.cable_type)),
+                       ("Status", _label(cable.status)), ("Label", _label(cable.label)),
+                       ("Color", _label(cable.color or (cable.assembly.color if cable.assembly
+                                                        else ""))),
+                       ("Assembly", _label(cable.assembly.name if cable.assembly else "")),
+                       ("Carriers", ("IfcText", " ".join(global_id(k) for k in used))),
+                       ("OrderedLength", ("IfcPositiveLengthMeasure",
+                                          _r(length[0] * 1000) if length and length[1] == "m"
+                                          else None)))]  # fmt: skip
+        name = cable.label or f"{cable.a_terminations[0]} to {cable.b_terminations[0]}"
+        out.append(Element(ck, "IfcCableSegment", cp, co, name, (0.0, 0.0, 0.0),
+                           geometry=(Geometry("disk", radius=_r(radius), path=path),),
+                           style=look, psets=tuple(psets),
+                           quantities=(("Qto_CableSegmentBaseQuantities",
+                                        (("Length", "IfcQuantityLength", _r(modeled)),)),),
+                           ports=tuple(cports), systems=("system:communication",),
+                           assigned_to=used))  # fmt: skip
+    return out, conns
+
+
+def _cable_path(layout, pa, pb, ra, rb, rack_index, route, radius) -> tuple[Point3, ...]:
+    """A cable's path from port to port: out of the face its port is on, up the rack to its
+    top, along the route's pathways from one rack's drop-out to the other's, and down the
+    other rack; within one rack, around its side."""
+    from ..spaces.routes import drops
+
+    (prack_a, fa, oa, axa, side_a), (prack_b, fb, ob, axb, side_b) = ra, rb
+    lift = 60.0
+
+    def out(o, ax, f, p, side) -> tuple[Point3, float]:
+        x, _y, z = _from_world(o, ax, p)
+        y = f.depth + lift if side == "rear" else -lift
+        return _to_world(o, ax, (x, y, z)), y
+
+    out_a, ya = out(oa, axa, fa, pa, side_a)
+    out_b, yb = out(ob, axb, fb, pb, side_b)
+    if prack_a is prack_b:
+        x = fa.width - 40.0
+        return _dedupe([pa, out_a, _to_world(oa, axa, (x, ya, pa[2] - oa[2])),
+                        _to_world(oa, axa, (x, yb, pb[2] - oa[2])), out_b, pb])  # fmt: skip
+    ia, ib = rack_index[id(prack_a)], rack_index[id(prack_b)]
+    try:
+        r = route(layout, ia, ib)
+    except ValueError as e:
+        raise IfcModelError(str(e)) from None
+    found = [d for d in drops(layout) if d.pathway in r.pathways]
+    da = next(d for d in found if d.rack == ia and d.pathway == r.pathways[0])
+    db = next(d for d in found if d.rack == ib and d.pathway == r.pathways[-1])
+    plan = [da.point] + [q for q in r.points[1:-1] if math.dist(q, da.point) > 1
+                         and math.dist(q, db.point) > 1] + [db.point]  # fmt: skip
+    mid = [_xyz(x, y, _z_at(layout, r.pathways, (x, y), radius)) for x, y in plan]
+    top_a = _to_world(oa, axa, (0.0, ya, fa.height + 40.0))[2]
+    top_b = _to_world(ob, axb, (0.0, yb, fb.height + 40.0))[2]
+    pts = [pa, out_a, (out_a[0], out_a[1], top_a), (mid[0][0], mid[0][1], top_a), *mid,
+           (mid[-1][0], mid[-1][1], top_b), (out_b[0], out_b[1], top_b), out_b, pb]  # fmt: skip
+    return _dedupe(pts)
+
+
+def _z_at(layout, names, pt, radius) -> float:
+    from ..pathways.components import along
+
+    for w in layout.pathways:
+        if w.name in names and any(along(a, b, pt) is not None for a, b in pairwise(w.points)):
+            return w.elevation_mm + radius + 25.0
+    return max(w.elevation_mm for w in layout.pathways if w.name in names) + radius + 25.0
+
+
+def _from_world(origin: Point3, ax: tuple[float, float], p: Point3) -> Point3:
+    dx, dy = p[0] - origin[0], p[1] - origin[1]
+    return _r(dx * ax[0] + dy * ax[1]), _r(-dx * ax[1] + dy * ax[0]), _r(p[2] - origin[2])
+
+
+def _dedupe(pts) -> tuple[Point3, ...]:
+    out: list[Point3] = []
+    for p in pts:
+        p = (_r(p[0]), _r(p[1]), _r(p[2]))
+        if not out or math.dist(out[-1], p) > 0.5:
+            out.append(p)
+    return tuple(out)
+
+
+def _segments_used(path, segments: list[Element]) -> tuple[str, ...]:
+    """Carrier segments that a level stretch of the cable's path runs along."""
+    used = []
+    for s in segments:
+        if s.ifc_class != "IfcCableCarrierSegment" or not s.quantities:
+            continue
+        length = s.quantities[0][1][0][2]
+        (x0, y0, z0), (ux, uy) = s.origin, s.x_axis
+        reach = 50.0 + next((v[1] for n, props in s.psets if n == "ICT_Pathway"
+                             for k, v in props if k == "Width"), 300.0) / 2  # fmt: skip
+        for a, b in pairwise(path):
+            if abs(a[2] - b[2]) > 1 or not 0 <= a[2] - z0 <= 300:
+                continue
+            ta = (a[0] - x0) * ux + (a[1] - y0) * uy
+            tb = (b[0] - x0) * ux + (b[1] - y0) * uy
+            oa = -(a[0] - x0) * uy + (a[1] - y0) * ux
+            ob = -(b[0] - x0) * uy + (b[1] - y0) * ux
+            if (
+                abs(oa) <= reach
+                and abs(ob) <= reach
+                and min(ta, tb) < length - 1
+                and max(ta, tb) > 1
+            ):
+                used.append(s.key)
+                break
+    return tuple(used)
+
+
+# --- spaces ---------------------------------------------------------------------------------------
+
+
+def _space_elements(layout: Layout, schema: str) -> list[Element]:
+    from ..spaces.floor import SPACE_KINDS, polygon_area
+    from ..spaces.keys import keepout_key, space_key
+
+    fl = layout.floor
+    out = []
+    spaces = list(layout.spaces)
+    p, o = resolve(schema, "IfcSpace", "INTERNAL", "")
+
+    def prism(outline, z0, top) -> Geometry:
+        return Geometry("prism", outline=tuple((_r(x), _r(-y)) for x, y in outline), z0=_r(z0),
+                        dz=_r(top - z0))  # fmt: skip
+
+    if not spaces:
+        out.append(Element(f"space:{fl.name}", "IfcSpace", p, o, fl.name, (0.0, 0.0, 0.0),
+                           description="Room", geometry=(prism(fl.outline, 0.0, fl.ceiling_mm),),
+                           style="space", psets=_space_psets(fl.name, ""),
+                           quantities=_space_qto(polygon_area(fl.outline),
+                                                 fl.ceiling_mm)))  # fmt: skip
+    for s in spaces:
+        top = s.ceiling_mm or fl.ceiling_mm
+        code, long, _ = SPACE_KINDS.get(s.kind, ("", s.kind, ""))
+        out.append(Element(space_key(s), "IfcSpace", p, o, s.name, (0.0, 0.0, 0.0),
+                           description=long, tag=code,
+                           geometry=(prism(s.outline, s.floor_mm, top),), style="space",
+                           psets=_space_psets(s.name, s.kind, code),
+                           quantities=_space_qto(polygon_area(s.outline), top - s.floor_mm),
+                           parent=space_key(s.parent) if s.parent else ""))  # fmt: skip
+    kp, ko = resolve(schema, "IfcBuildingElementProxy", "PROVISIONFORSPACE", "")
+    for k in fl.keepouts:
+        top = k.z_max_mm if k.z_max_mm is not None else fl.ceiling_mm
+        out.append(Element(keepout_key(k), "IfcBuildingElementProxy", kp, ko or "KEEPOUT",
+                           k.name, (0.0, 0.0, 0.0), description=f"Keepout: {k.kind}",
+                           geometry=(prism(k.outline, k.z_min_mm, top),), style="keepout",
+                           psets=(_pset("ICT_Keepout", ("Kind", _label(k.kind))),)))  # fmt: skip
+    return out
+
+
+def _space_psets(name: str, kind: str, code: str = ""):
+    return (_pset("ICT_Space", ("Kind", _label(kind or "room")), ("Code", _label(code))),)
+
+
+def _space_qto(area_mm2: float, height: float):
+    return (("Qto_SpaceBaseQuantities", (("Height", "IfcQuantityLength", _r(height)),
+                                         ("NetFloorArea", "IfcQuantityArea",
+                                          round(area_mm2 / 1e6, 4)))),)  # fmt: skip
+
+
+# --- the model ------------------------------------------------------------------------------------
+
+
+def ifc_model(
+    layout: Layout,
+    plant: Plant | None = None,
+    *,
+    schema: str = "IFC4X3_ADD2",
+    project: str = "",
+    site: str = "",
+    building: str = "",
+) -> IfcModel:
+    """The IFC model of a layout and, when given, the plant of its devices and cables."""
+    from .mapping import SCHEMAS
+
+    if schema not in SCHEMAS:
+        raise IfcModelError(f"Schema is one of {', '.join(SCHEMAS)}, not “{schema}”.")
+    from ..spaces.keys import duplicates
+
+    clash = duplicates(layout)
+    if clash:
+        raise IfcModelError(clash[0].message)
+    fl = layout.floor
+    m = IfcModel(schema, project or layout.name or fl.name, site or "Site",
+                 building or "Building", fl.name, f"storey:{fl.name}", fl.elevation_mm)  # fmt: skip
+    m.spaces = _space_elements(layout, schema)
+    ptypes, pelems, pconns = _pathway_elements(layout, schema)
+    m.connections += pconns
+    rtypes, relems, where = _rack_elements(layout, schema)
+    m.types = ptypes + rtypes
+    m.elements = pelems + [e for e in m.spaces if e.ifc_class != "IfcSpace"] + relems
+    m.spaces = [e for e in m.spaces if e.ifc_class == "IfcSpace"]
+    if plant is not None:
+        ports = {p.key: (e, p) for e in relems for p in e.ports}
+        celems, conns = _cable_elements(layout, plant, schema, ports, where, pelems)
+        m.elements += celems
+        m.connections += conns
+    used = {s for e in m.elements for s in e.systems}
+    m.systems = [System(k, n, p) for k, n, p in (
+        ("system:communication", "Telecommunications", "COMMUNICATION"),
+        ("system:electrical", "Electrical", "ELECTRICAL")) if k in used]  # fmt: skip
+    return m
