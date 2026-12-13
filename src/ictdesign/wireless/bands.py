@@ -20,6 +20,17 @@ Bands are found by slug, name or alias, and listed by service:
 >>> [b.slug for b in bands_at(770)]
 ['ps-700']
 
+A band with gaps, or with parts under different rules, has segments. 5 GHz Wi-Fi has no channels
+from 5350 to 5470 MHz, and two of its sub-bands need radar detection (DFS):
+
+>>> w = band("5 GHz")
+>>> [seg.name for seg in w.segments if seg.dfs]
+['U-NII-2A', 'U-NII-2C']
+>>> w.contains(5400), w.segment_at(5500).name
+(False, 'U-NII-2C')
+>>> band("800 MHz").segment_at(865).name
+'ESMR (commercial)'
+
 Rows taken from a public summary of a rule, still to be checked against its text, say so:
 
 >>> band("ps-800").needs_validation, band("band-14").needs_validation
@@ -33,7 +44,7 @@ from functools import cache
 from ..data import DataError, rows
 from ..errors import ICTDesignError
 
-__all__ = ["SERVICES", "DUPLEX", "Band", "BandError", "band", "bands", "bands_at"]
+__all__ = ["SERVICES", "DUPLEX", "Segment", "Band", "BandError", "band", "bands", "bands_at"]
 
 SERVICES = ("public-safety", "cellular", "cbrs", "wifi")
 DUPLEX = ("fdd", "tdd", "assigned")
@@ -41,6 +52,35 @@ DUPLEX = ("fdd", "tdd", "assigned")
 
 class BandError(ICTDesignError):
     """A band the library doesn't have, or a band row that doesn't make sense."""
+
+
+def _check_range(owner: str, r: tuple[float, float]) -> None:
+    lo, hi = r
+    if not 0 < lo < hi:
+        raise BandError(f"{owner}: a range must run from low to high, above 0 MHz.")
+
+
+@dataclass(frozen=True, slots=True)
+class Segment:
+    """A part of a band with rules of its own (a U-NII sub-band, the NPSPAC channels), or one
+    side of a gap. ``dfs`` where radar detection is required; ``standard_power`` where
+    AFC-controlled standard power is allowed."""
+
+    name: str
+    mhz: tuple[float, float] | None = None
+    downlink_mhz: tuple[float, float] | None = None
+    uplink_mhz: tuple[float, float] | None = None
+    dfs: bool = False
+    standard_power: bool = False
+
+    @property
+    def ranges_mhz(self) -> tuple[tuple[float, float], ...]:
+        if self.mhz is not None:
+            return (self.mhz,)
+        return tuple(r for r in (self.downlink_mhz, self.uplink_mhz) if r is not None)
+
+    def contains(self, mhz: float) -> bool:
+        return any(lo <= mhz <= hi for lo, hi in self.ranges_mhz)
 
 
 @dataclass(frozen=True, slots=True)
@@ -57,6 +97,7 @@ class Band:
     downlink_mhz: tuple[float, float] | None = None
     uplink_mhz: tuple[float, float] | None = None
     aliases: tuple[str, ...] = ()
+    segments: tuple[Segment, ...] = ()
     needs_validation: bool = False
 
     def __post_init__(self):
@@ -70,9 +111,18 @@ class Band:
                 raise BandError(f"{self.slug}: a paired band gives downlink_mhz and uplink_mhz.")
         elif paired or self.mhz is None:
             raise BandError(f"{self.slug}: an unpaired band gives mhz alone.")
-        for lo, hi in self.ranges_mhz:
-            if not 0 < lo < hi:
-                raise BandError(f"{self.slug}: a range must run from low to high, above 0 MHz.")
+        for r in self.ranges_mhz:
+            _check_range(self.slug, r)
+        for seg in self.segments:
+            if (seg.mhz is None) != self.paired or not seg.ranges_mhz:
+                raise BandError(
+                    f"{self.slug}: segment {seg.name!r} must give its ranges the way the band "
+                    "does (mhz alone, or downlink_mhz and uplink_mhz)."
+                )
+            for r, edge in zip(seg.ranges_mhz, self.ranges_mhz, strict=True):
+                _check_range(f"{self.slug} {seg.name}", r)
+                if not edge[0] <= r[0] < r[1] <= edge[1]:
+                    raise BandError(f"{self.slug}: segment {seg.name!r} falls outside the band.")
 
     @property
     def ranges_mhz(self) -> tuple[tuple[float, float], ...]:
@@ -102,8 +152,15 @@ class Band:
         return round(hi - lo, 3)
 
     def contains(self, mhz: float) -> bool:
-        """Whether ``mhz`` falls in the band, either direction."""
+        """Whether ``mhz`` falls in the band, either direction; in a band with segments, in
+        one of them (so not in a gap)."""
+        if self.segments:
+            return self.segment_at(mhz) is not None
         return any(lo <= mhz <= hi for lo, hi in self.ranges_mhz)
+
+    def segment_at(self, mhz: float) -> Segment | None:
+        """The segment ``mhz`` falls in, or None (in a gap, or a band without segments)."""
+        return next((seg for seg in self.segments if seg.contains(mhz)), None)
 
 
 def _key(name: str) -> str:
@@ -119,6 +176,18 @@ def _range(row: dict, key: str) -> tuple[float, float] | None:
     return float(raw[0]), float(raw[1])
 
 
+def _segment(row: dict, slug: str) -> Segment:
+    known = {"name", "mhz", "downlink_mhz", "uplink_mhz", "dfs", "standard_power"}
+    extra = set(row) - known
+    if extra or "name" not in row:
+        raise DataError(f"rf_bands.toml: {slug}: a segment gives a name and {', '.join(known)}.")
+    return Segment(
+        name=row["name"], mhz=_range(row, "mhz"), downlink_mhz=_range(row, "downlink_mhz"),
+        uplink_mhz=_range(row, "uplink_mhz"), dfs=bool(row.get("dfs", False)),
+        standard_power=bool(row.get("standard_power", False)),
+    )  # fmt: skip
+
+
 @cache
 def _bands() -> dict[str, Band]:
     out: dict[str, Band] = {}
@@ -128,6 +197,7 @@ def _bands() -> dict[str, Band]:
             slug=r["slug"], name=r["name"], service=r["service"], duplex=r["duplex"],
             source=r["source"], mhz=_range(r, "mhz"), downlink_mhz=_range(r, "downlink_mhz"),
             uplink_mhz=_range(r, "uplink_mhz"), aliases=tuple(r.get("aliases", ())),
+            segments=tuple(_segment(seg, r["slug"]) for seg in r.get("segments", ())),
             needs_validation=bool(r.get("needs_validation", False)),
         )  # fmt: skip
         out[b.slug] = b

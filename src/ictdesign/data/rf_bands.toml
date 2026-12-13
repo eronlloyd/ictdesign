@@ -10,6 +10,10 @@
 # * service: public-safety, cellular, wifi or cbrs.
 # * duplex: fdd (paired), tdd (one range, time shared) or assigned (one range, channels and
 #   pairing assigned by license, as in VHF and UHF land mobile radio).
+# * segments: the parts of a band that differ, each with its own mhz (or downlink_mhz and
+#   uplink_mhz), where the band has a gap or its parts follow different rules: dfs = true where
+#   radar detection is required, standard_power = true where AFC-controlled standard power is
+#   allowed (6 GHz). A band with segments contains only the frequencies in them.
 # * needs_validation = true marks a row taken from a public summary of the rule, still to be
 #   checked against the rule's text (47 CFR or the 3GPP specification): tracked in #373.
 #
@@ -24,6 +28,7 @@ aliases = ["VHF", "VHF land mobile"]
 service = "public-safety"
 duplex = "assigned"
 mhz = [150.8, 173.4]
+# Follows the 90.20 table's ends; ERRCS specifications from AHJs often round this to 150-174 MHz.
 source = "47 CFR Part 90, subpart C (90.20 and 90.35 frequency tables), VHF 150.8-173.4 MHz"
 needs_validation = true
 
@@ -66,6 +71,13 @@ service = "public-safety"
 duplex = "fdd"
 downlink_mhz = [851, 869]
 uplink_mhz = [806, 824]
+# The whole 800 MHz band, as many AHJ specifications cite it. After rebanding its upper part is
+# ESMR, now commercial LTE, so a DAS filter plan uses the segments.
+segments = [
+  { name = "NPSPAC", downlink_mhz = [851, 854], uplink_mhz = [806, 809] },
+  { name = "public safety and SMR", downlink_mhz = [854, 862], uplink_mhz = [809, 817] },
+  { name = "ESMR (commercial)", downlink_mhz = [862, 869], uplink_mhz = [817, 824] },
+]
 source = "47 CFR Part 90, subpart S (90.613 and 90.617), 806-824 / 851-869 MHz after rebanding"
 needs_validation = true
 
@@ -104,12 +116,32 @@ source = "3GPP TS 36.101, table 5.5-1 (E-UTRA operating bands), band 4; 47 CFR P
 [[band]]
 slug = "band-5"
 name = "LTE band 5 (850 cellular)"
-aliases = ["Band 5", "B5", "850", "Cellular", "n5"]
+aliases = ["Band 5", "B5", "850", "850 cellular", "n5"]
 service = "cellular"
 duplex = "fdd"
 downlink_mhz = [869, 894]
 uplink_mhz = [824, 849]
 source = "3GPP TS 36.101, table 5.5-1 (E-UTRA operating bands), band 5; 47 CFR Part 22"
+
+[[band]]
+slug = "band-26"
+name = "LTE band 26 (extended 850)"
+aliases = ["Band 26", "B26", "n26"]
+service = "cellular"
+duplex = "fdd"
+downlink_mhz = [859, 894]
+uplink_mhz = [814, 849]
+source = "3GPP TS 36.101, table 5.5-1 (E-UTRA operating bands), band 26; 47 CFR Parts 22 and 90"
+
+[[band]]
+slug = "band-30"
+name = "LTE band 30 (WCS)"
+aliases = ["Band 30", "B30", "WCS"]
+service = "cellular"
+duplex = "fdd"
+downlink_mhz = [2350, 2360]
+uplink_mhz = [2305, 2315]
+source = "3GPP TS 36.101, table 5.5-1 (E-UTRA operating bands), band 30; 47 CFR Part 27"
 
 [[band]]
 slug = "band-12"
@@ -177,7 +209,13 @@ aliases = ["n77", "C-band", "3.7 GHz"]
 service = "cellular"
 duplex = "tdd"
 mhz = [3300, 4200]
-source = "3GPP TS 38.101-1, table 5.2-1 (NR operating bands in FR1), band n77"
+# The 3GPP range. In the US only the segments are licensed, so a DAS filter is sized to them.
+segments = [
+  { name = "US 3.45 GHz service", mhz = [3450, 3550] },
+  { name = "US C-band", mhz = [3700, 3980] },
+]
+source = "3GPP TS 38.101-1, table 5.2-1 (FR1 bands), n77; 47 CFR Part 27, subparts O and Q"
+needs_validation = true
 
 # --- CBRS -------------------------------------------------------------------------------------
 
@@ -208,6 +246,13 @@ aliases = ["5 GHz", "U-NII"]
 service = "wifi"
 duplex = "tdd"
 mhz = [5150, 5895]
+segments = [
+  { name = "U-NII-1", mhz = [5150, 5250] },
+  { name = "U-NII-2A", mhz = [5250, 5350], dfs = true },
+  { name = "U-NII-2C", mhz = [5470, 5725], dfs = true },
+  { name = "U-NII-3", mhz = [5725, 5850] },
+  { name = "U-NII-4", mhz = [5850, 5895] },
+]
 source = "47 CFR Part 15, subpart E (15.403 and 15.407), U-NII-1 to U-NII-4"
 needs_validation = true
 
@@ -218,4 +263,10 @@ aliases = ["6 GHz", "6E"]
 service = "wifi"
 duplex = "tdd"
 mhz = [5925, 7125]
+segments = [
+  { name = "U-NII-5", mhz = [5925, 6425], standard_power = true },
+  { name = "U-NII-6", mhz = [6425, 6525] },
+  { name = "U-NII-7", mhz = [6525, 6875], standard_power = true },
+  { name = "U-NII-8", mhz = [6875, 7125] },
+]
 source = "47 CFR Part 15, subpart E (15.403 and 15.407), U-NII-5 to U-NII-8"

@@ -19,6 +19,10 @@ gives mhz alone.
 * service: public-safety, cellular, wifi or cbrs.
 * duplex: fdd (paired), tdd (one range, time shared) or assigned (one range, channels and
 pairing assigned by license, as in VHF and UHF land mobile radio).
+* segments: the parts of a band that differ, each with its own mhz (or downlink_mhz and
+uplink_mhz), where the band has a gap or its parts follow different rules: dfs = true where
+radar detection is required, standard_power = true where AFC-controlled standard power is
+allowed (6 GHz). A band with segments contains only the frequencies in them.
 * needs_validation = true marks a row taken from a public summary of the rule, still to be
 checked against the rule's text (47 CFR or the 3GPP specification): tracked in #373.
 
@@ -27,30 +31,32 @@ The rules are cited by part and section; nothing is quoted from them.
 
 ## `[[band]]`
 
-20 rows.
+22 rows.
 
-| `slug` | `name` | `aliases` | `service` | `duplex` | `mhz` | `needs_validation` | `downlink_mhz` | `uplink_mhz` | Source |
-|---|---|---|---|---|---|---|---|---|---|
-| vhf-high | VHF high band | [VHF, VHF land mobile] | public-safety | assigned | [150.8, 173.4] | true |  |  | [1] |
-| uhf | UHF band | [UHF land mobile, UHF 450] | public-safety | assigned | [450, 470] | true |  |  | [2] |
-| uhf-t-band | UHF T-band | [T-band, 470-512 MHz] | public-safety | assigned | [470, 512] | true |  |  | [3] |
-| ps-700 | 700 MHz public safety narrowband | [700 MHz public safety, 700 PS] | public-safety | fdd |  | true | [769, 775] | [799, 805] | [4] |
-| ps-800 | 800 MHz public safety and SMR | [800 MHz, 800 PS, NPSPAC] | public-safety | fdd |  | true | [851, 869] | [806, 824] | [5] |
-| band-14 | LTE band 14 (FirstNet) | [Band 14, B14, FirstNet] | public-safety | fdd |  |  | [758, 768] | [788, 798] | [6] |
-| band-2 | LTE band 2 (PCS) | [Band 2, B2, PCS, n2] | cellular | fdd |  |  | [1930, 1990] | [1850, 1910] | [7] |
-| band-4 | LTE band 4 (AWS-1) | [Band 4, B4, AWS-1] | cellular | fdd |  |  | [2110, 2155] | [1710, 1755] | [8] |
-| band-5 | LTE band 5 (850 cellular) | [Band 5, B5, 850, Cellular, n5] | cellular | fdd |  |  | [869, 894] | [824, 849] | [9] |
-| band-12 | LTE band 12 (lower 700 A, B, C) | [Band 12, B12] | cellular | fdd |  |  | [729, 746] | [699, 716] | [10] |
-| band-13 | LTE band 13 (upper 700 C) | [Band 13, B13] | cellular | fdd |  |  | [746, 756] | [777, 787] | [11] |
-| band-25 | LTE band 25 (extended PCS) | [Band 25, B25, n25] | cellular | fdd |  |  | [1930, 1995] | [1850, 1915] | [12] |
-| band-66 | LTE band 66 (AWS-1 and AWS-3) | [Band 66, B66, AWS, n66] | cellular | fdd |  |  | [2110, 2200] | [1710, 1780] | [13] |
-| band-71 | LTE band 71 (600 MHz) | [Band 71, B71, 600, n71] | cellular | fdd |  |  | [617, 652] | [663, 698] | [14] |
-| band-41 | LTE band 41 (BRS/EBS 2.5 GHz) | [Band 41, B41, n41, 2.5 GHz] | cellular | tdd | [2496, 2690] |  |  |  | [15] |
-| n77 | NR band n77 (C-band) | [n77, C-band, 3.7 GHz] | cellular | tdd | [3300, 4200] |  |  |  | [16] |
-| cbrs | CBRS (NR band n48, LTE band 48) | [n48, Band 48, B48, 3.5 GHz] | cbrs | tdd | [3550, 3700] |  |  |  | [17] |
-| wifi-2g4 | Wi-Fi 2.4 GHz | [2.4 GHz, ISM 2.4] | wifi | tdd | [2400, 2483.5] |  |  |  | [18] |
-| wifi-5g | Wi-Fi 5 GHz (U-NII-1 to U-NII-4) | [5 GHz, U-NII] | wifi | tdd | [5150, 5895] | true |  |  | [19] |
-| wifi-6g | Wi-Fi 6 GHz (U-NII-5 to U-NII-8) | [6 GHz, 6E] | wifi | tdd | [5925, 7125] |  |  |  | [20] |
+| `slug` | `name` | `aliases` | `service` | `duplex` | `mhz` | `needs_validation` | `downlink_mhz` | `uplink_mhz` | `segments` | Source |
+|---|---|---|---|---|---|---|---|---|---|---|
+| vhf-high | VHF high band | [VHF, VHF land mobile] | public-safety | assigned | [150.8, 173.4] | true |  |  |  | [1] |
+| uhf | UHF band | [UHF land mobile, UHF 450] | public-safety | assigned | [450, 470] | true |  |  |  | [2] |
+| uhf-t-band | UHF T-band | [T-band, 470-512 MHz] | public-safety | assigned | [470, 512] | true |  |  |  | [3] |
+| ps-700 | 700 MHz public safety narrowband | [700 MHz public safety, 700 PS] | public-safety | fdd |  | true | [769, 775] | [799, 805] |  | [4] |
+| ps-800 | 800 MHz public safety and SMR | [800 MHz, 800 PS, NPSPAC] | public-safety | fdd |  | true | [851, 869] | [806, 824] | [{name = NPSPAC, downlink_mhz = [851, 854], uplink_mhz = [806, 809]}, {name =… | [5] |
+| band-14 | LTE band 14 (FirstNet) | [Band 14, B14, FirstNet] | public-safety | fdd |  |  | [758, 768] | [788, 798] |  | [6] |
+| band-2 | LTE band 2 (PCS) | [Band 2, B2, PCS, n2] | cellular | fdd |  |  | [1930, 1990] | [1850, 1910] |  | [7] |
+| band-4 | LTE band 4 (AWS-1) | [Band 4, B4, AWS-1] | cellular | fdd |  |  | [2110, 2155] | [1710, 1755] |  | [8] |
+| band-5 | LTE band 5 (850 cellular) | [Band 5, B5, 850, 850 cellular, n5] | cellular | fdd |  |  | [869, 894] | [824, 849] |  | [9] |
+| band-26 | LTE band 26 (extended 850) | [Band 26, B26, n26] | cellular | fdd |  |  | [859, 894] | [814, 849] |  | [10] |
+| band-30 | LTE band 30 (WCS) | [Band 30, B30, WCS] | cellular | fdd |  |  | [2350, 2360] | [2305, 2315] |  | [11] |
+| band-12 | LTE band 12 (lower 700 A, B, C) | [Band 12, B12] | cellular | fdd |  |  | [729, 746] | [699, 716] |  | [12] |
+| band-13 | LTE band 13 (upper 700 C) | [Band 13, B13] | cellular | fdd |  |  | [746, 756] | [777, 787] |  | [13] |
+| band-25 | LTE band 25 (extended PCS) | [Band 25, B25, n25] | cellular | fdd |  |  | [1930, 1995] | [1850, 1915] |  | [14] |
+| band-66 | LTE band 66 (AWS-1 and AWS-3) | [Band 66, B66, AWS, n66] | cellular | fdd |  |  | [2110, 2200] | [1710, 1780] |  | [15] |
+| band-71 | LTE band 71 (600 MHz) | [Band 71, B71, 600, n71] | cellular | fdd |  |  | [617, 652] | [663, 698] |  | [16] |
+| band-41 | LTE band 41 (BRS/EBS 2.5 GHz) | [Band 41, B41, n41, 2.5 GHz] | cellular | tdd | [2496, 2690] |  |  |  |  | [17] |
+| n77 | NR band n77 (C-band) | [n77, C-band, 3.7 GHz] | cellular | tdd | [3300, 4200] | true |  |  | [{name = US 3.45 GHz service, mhz = [3450, 3550]}, {name = US C-band, mhz = [… | [18] |
+| cbrs | CBRS (NR band n48, LTE band 48) | [n48, Band 48, B48, 3.5 GHz] | cbrs | tdd | [3550, 3700] |  |  |  |  | [19] |
+| wifi-2g4 | Wi-Fi 2.4 GHz | [2.4 GHz, ISM 2.4] | wifi | tdd | [2400, 2483.5] |  |  |  |  | [20] |
+| wifi-5g | Wi-Fi 5 GHz (U-NII-1 to U-NII-4) | [5 GHz, U-NII] | wifi | tdd | [5150, 5895] | true |  |  | [{name = U-NII-1, mhz = [5150, 5250]}, {name = U-NII-2A, mhz = [5250, 5350], … | [21] |
+| wifi-6g | Wi-Fi 6 GHz (U-NII-5 to U-NII-8) | [6 GHz, 6E] | wifi | tdd | [5925, 7125] |  |  |  | [{name = U-NII-5, mhz = [5925, 6425], standard_power = true}, {name = U-NII-6… | [22] |
 
 **Sources**
 
@@ -63,14 +69,16 @@ The rules are cited by part and section; nothing is quoted from them.
 7. 3GPP TS 36.101, table 5.5-1 (E-UTRA operating bands), band 2; 47 CFR Part 24
 8. 3GPP TS 36.101, table 5.5-1 (E-UTRA operating bands), band 4; 47 CFR Part 27
 9. 3GPP TS 36.101, table 5.5-1 (E-UTRA operating bands), band 5; 47 CFR Part 22
-10. 3GPP TS 36.101, table 5.5-1 (E-UTRA operating bands), band 12; 47 CFR Part 27
-11. 3GPP TS 36.101, table 5.5-1 (E-UTRA operating bands), band 13; 47 CFR Part 27
-12. 3GPP TS 36.101, table 5.5-1 (E-UTRA operating bands), band 25; 47 CFR Part 24
-13. 3GPP TS 36.101, table 5.5-1 (E-UTRA operating bands), band 66; 47 CFR Part 27
-14. 3GPP TS 36.101, table 5.5-1 (E-UTRA operating bands), band 71; 47 CFR Part 27
-15. 3GPP TS 36.101, table 5.5-1 (E-UTRA operating bands), band 41; 47 CFR Part 27
-16. 3GPP TS 38.101-1, table 5.2-1 (NR operating bands in FR1), band n77
-17. 47 CFR Part 96 (96.11); 3GPP TS 38.101-1, table 5.2-1 (NR operating bands in FR1), n48
-18. 47 CFR 15.247 (2400-2483.5 MHz); IEEE 802.11-2020, clause 17 and annex E
-19. 47 CFR Part 15, subpart E (15.403 and 15.407), U-NII-1 to U-NII-4
-20. 47 CFR Part 15, subpart E (15.403 and 15.407), U-NII-5 to U-NII-8
+10. 3GPP TS 36.101, table 5.5-1 (E-UTRA operating bands), band 26; 47 CFR Parts 22 and 90
+11. 3GPP TS 36.101, table 5.5-1 (E-UTRA operating bands), band 30; 47 CFR Part 27
+12. 3GPP TS 36.101, table 5.5-1 (E-UTRA operating bands), band 12; 47 CFR Part 27
+13. 3GPP TS 36.101, table 5.5-1 (E-UTRA operating bands), band 13; 47 CFR Part 27
+14. 3GPP TS 36.101, table 5.5-1 (E-UTRA operating bands), band 25; 47 CFR Part 24
+15. 3GPP TS 36.101, table 5.5-1 (E-UTRA operating bands), band 66; 47 CFR Part 27
+16. 3GPP TS 36.101, table 5.5-1 (E-UTRA operating bands), band 71; 47 CFR Part 27
+17. 3GPP TS 36.101, table 5.5-1 (E-UTRA operating bands), band 41; 47 CFR Part 27
+18. 3GPP TS 38.101-1, table 5.2-1 (FR1 bands), n77; 47 CFR Part 27, subparts O and Q
+19. 47 CFR Part 96 (96.11); 3GPP TS 38.101-1, table 5.2-1 (NR operating bands in FR1), n48
+20. 47 CFR 15.247 (2400-2483.5 MHz); IEEE 802.11-2020, clause 17 and annex E
+21. 47 CFR Part 15, subpart E (15.403 and 15.407), U-NII-1 to U-NII-4
+22. 47 CFR Part 15, subpart E (15.403 and 15.407), U-NII-5 to U-NII-8

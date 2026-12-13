@@ -17,7 +17,9 @@ between, including new data and functions that keep the API compatible.
   `wireless.bands` reads `data/rf_bands.toml`: VHF, UHF, T-band, 700 and 800 MHz public safety,
   FirstNet band 14, common LTE and NR bands, CBRS and Wi-Fi, each with its edges and the FCC
   part or 3GPP table that defines it; rows from public summaries are marked
-  `needs_validation`.
+  `needs_validation`. A band's `segments` mark its gaps and the parts under their own rules:
+  the U-NII sub-bands (with DFS and 6 GHz standard power flagged), the NPSPAC and ESMR parts
+  of 800 MHz, and the US C-band and 3.45 GHz parts of n77.
 - Drawing engine: `draw.layout.open_corner` finds where a legend, key or block of notes goes:
   the corner of an open area of the page nearest the corner asked for (bottom right by
   default), at least a gap (6 mm by default) from everything already drawn and inside the
