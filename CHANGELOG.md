@@ -142,6 +142,10 @@ is released. 0.5.2's own notes are below.
 ## 0.5.2 (2026-12-13)
 
 ### Added
+- Docs: a launch announcement on the blog, *Introducing `ictdesign`: ICT design as code you
+  can test*, with runnable examples, a rack drawn from code and links to the press kit
+  (overview, product sheet and feature catalog PDFs in `docs/press/`). A new `Announcements`
+  blog category for it, described in the contributing guide.
 - Drawing engine: `draw.layout.open_corner` finds where a legend, key or block of notes goes:
   the corner of an open area of the page nearest the corner asked for (bottom right by
   default), at least a gap (6 mm by default) from everything already drawn and inside the

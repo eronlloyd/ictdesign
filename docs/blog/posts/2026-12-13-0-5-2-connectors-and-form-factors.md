@@ -122,3 +122,4 @@ See the [roadmap](../../roadmap.md).
 - [*Make a reference sheet*](../../howto/reference-sheets.md)
 - [*OTDR traces, read and checked against the design*](2026-12-12-otdr-traces.md)
 - [0.5.1: OTDR traces, power and reference sheets](2026-12-13-0-5-1-traces-power-sheets.md)
+- [*Introducing `ictdesign`: ICT design as code you can test*](2026-12-13-introducing-ictdesign.md)
