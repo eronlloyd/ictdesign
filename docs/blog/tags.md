@@ -14,6 +14,5 @@ one, is on the [roadmap](../roadmap.md#blog-posts) and in
 
 | Package | Post proposed |
 | --- | --- |
-| `parts` | Connectors and plugs, drawn in detail |
 | `geometry` | Cable cross-sections with `geometry.packing` |
 | `ifc` | IFC models of a hall: export, re-export and read back (#354) |
