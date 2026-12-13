@@ -120,7 +120,7 @@ def test_containment():
     lay.containment = [Containment("a", "b", "cold", height_mm=1800)]
     (p,) = check_heights(lay)
     assert p.message == ("8 racks in Row A and Row B are taller than the cold aisle containment "
-                         "(1800 mm).") and len(p.racks) == 8  # fmt: skip
+                         "(1800 mm).") and len(p.refs) == 8  # fmt: skip
     assert Containment("a", "x").box(lay) is None
 
 

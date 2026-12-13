@@ -16,6 +16,8 @@ event's index in the design, or the measured event's index in its trace) and a `
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from ...problems import Problem as BaseProblem
+from ...problems import Severity
 from .. import testing
 from ._decode import SPEED_OF_LIGHT_M_PER_S
 from ._model import Event, OtdrError, Trace
@@ -24,16 +26,20 @@ END_KIND = "end of fiber"
 
 
 @dataclass(frozen=True, slots=True)
-class Problem:
+class Problem(BaseProblem):
     """Something an acceptance found: ``kind`` is one of ``loss``, ``reflectance``,
     ``extra-splice``, ``bend``, ``extra-event``, ``extra-reflection``, ``missing``,
-    ``attenuation``, ``short-fiber``, ``long-fiber``, ``no-end`` or ``wavelength``."""
+    ``attenuation``, ``short-fiber``, ``long-fiber``, ``no-end`` or ``wavelength``; ``refs``
+    are the designed events' indexes; ``position_m`` is where it is along the fiber. A
+    warning does not fail the link."""
 
-    kind: str
-    message: str
-    position_m: float | None = None
     refs: tuple[int, ...] = ()
-    severity: str = "error"  # or "warning", which does not fail the link
+    position_m: float | None = None
+
+
+def _problem(kind: str, message: str, position_m: float | None = None,
+             refs: tuple[int, ...] = (), severity: Severity = "error") -> Problem:  # fmt: skip
+    return Problem(kind, message, refs, severity, position_m=position_m)
 
 
 @dataclass(frozen=True, slots=True)
@@ -160,13 +166,13 @@ def compare(
 
     end_m = _end_m(trace)
     if end_m is None:
-        problems.append(Problem("no-end", "the trace shows no end of fiber", severity="warning"))
+        problems.append(_problem("no-end", "the trace shows no end of fiber", severity="warning"))
     elif end_m < design_m - length_tol:
-        problems.append(Problem("short-fiber", f"the fiber ends at {end_m:,.1f} m, "
+        problems.append(_problem("short-fiber", f"the fiber ends at {end_m:,.1f} m, "
                                 f"{design_m - end_m:,.1f} m short of the design's "
                                 f"{design_m:,.1f} m: a break or a short cable", end_m))  # fmt: skip
     elif end_m > design_m + length_tol:
-        problems.append(Problem("long-fiber", f"the fiber ends at {end_m:,.1f} m, "
+        problems.append(_problem("long-fiber", f"the fiber ends at {end_m:,.1f} m, "
                                 f"{end_m - design_m:,.1f} m past the design's "
                                 f"{design_m:,.1f} m", end_m))  # fmt: skip
     seen_to = end_m if end_m is not None else float("inf")
@@ -199,12 +205,12 @@ def compare(
         if loss is None:
             if e.position_m < seen_to - tol:
                 # A splice can be too good to show; a connection always reflects.
-                sev = "warning" if e.kind == "splice" else "error"
-                problems.append(Problem("missing", f"{where}: not in the trace", e.position_m,
+                sev: Severity = "warning" if e.kind == "splice" else "error"
+                problems.append(_problem("missing", f"{where}: not in the trace", e.position_m,
                                         (i,), sev))  # fmt: skip
             continue
         if loss > e.loss_db + 1e-9:
-            problems.append(Problem("loss", f"{where}: loses {loss:.2f} dB, over its "
+            problems.append(_problem("loss", f"{where}: loses {loss:.2f} dB, over its "
                                     f"{e.loss_db:.2f} dB limit", e.position_m, (i,)))  # fmt: skip
         refl = max(
             (
@@ -216,7 +222,7 @@ def compare(
         )
         if e.reflectance_db is not None and refl is not None and refl > e.reflectance_db:
             problems.append(
-                Problem(
+                _problem(
                     "reflectance",
                     f"{where}: reflects {refl:.1f} dB, over its {e.reflectance_db:g} dB limit",
                     e.position_m,
@@ -241,7 +247,7 @@ def compare(
             continue
         limit = _design_db_per_km(sections, ev.position_m)
         if ev.slope_db_per_km and limit is not None and ev.slope_db_per_km > limit + 1e-9:
-            problems.append(Problem("attenuation", f"the fiber before {ev.position_m:,.1f} m "
+            problems.append(_problem("attenuation", f"the fiber before {ev.position_m:,.1f} m "
                                     f"loses {ev.slope_db_per_km:.3f} dB/km, over its "
                                     f"{limit:.3f} dB/km", ev.position_m, (ev.index,)))  # fmt: skip
 
@@ -299,7 +305,7 @@ def _extra(e: Event, x: float, nm: float, other: Trace | None, tol: float, margi
     the longer of two wavelengths), a splice (it doesn't), or, at one wavelength, either."""
     loss = e.loss_db or 0.0
     if e.is_reflective:
-        return Problem("extra-reflection", f"a reflective event at {x:,.1f} m the design does "
+        return _problem("extra-reflection", f"a reflective event at {x:,.1f} m the design does "
                        f"not have ({loss:.2f} dB){note}", x, (e.index,))  # fmt: skip
     if other is not None:
         near = [o for o in other.events
@@ -310,16 +316,16 @@ def _extra(e: Event, x: float, nm: float, other: Trace | None, tol: float, margi
             (twin_db, loss) if (other.wavelength_nm or 0.0) > nm else (loss, twin_db)
         )
         if long_db - short_db > margin:
-            return Problem(
+            return _problem(
                 "bend",
                 f"a bend at {x:,.1f} m: {long_db:.2f} dB at the longer "
                 f"wavelength against {short_db:.2f} dB{note}",
                 x,
                 (e.index,),
             )
-        return Problem("extra-splice", f"a splice at {x:,.1f} m the design does not have "
+        return _problem("extra-splice", f"a splice at {x:,.1f} m the design does not have "
                        f"({loss:.2f} dB){note}", x, (e.index,))  # fmt: skip
-    return Problem("extra-event", f"a non-reflective event at {x:,.1f} m the design does not "
+    return _problem("extra-event", f"a non-reflective event at {x:,.1f} m the design does not "
                    f"have ({loss:.2f} dB): a splice, or a bend if it loses more at 1550 nm"
                    f"{note}", x, (e.index,))  # fmt: skip
 

@@ -245,6 +245,7 @@ nav = [
     { "errors" = "reference/errors.md" },
     { "identifiers" = "reference/identifiers.md" },
     { "lines" = "reference/lines.md" },
+    { "problems" = "reference/problems.md" },
     { "refsheets" = "reference/refsheets.md" },
     { "serialize" = "reference/serialize.md" },
     { "units" = "reference/units.md" },
