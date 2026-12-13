@@ -5,6 +5,7 @@ authors:
 categories:
   - New features
 slug: drawing-layers
+draft: false
 tags:
   - draw
   - spaces

@@ -259,6 +259,27 @@ release (a progress update is welcome while a long milestone is under way):
 - Update the [roadmap](roadmap.md) and its tracking issue
   ([#149](https://github.com/eronlloyd/ictdesign/issues/149)) to match.
 
+## Publish a post
+
+A new post starts as a draft: put `draft: true` in its front matter, after the `slug`, and
+merge it like any other page. Zensical leaves drafts out of the site, and
+`tests/test_docs.py` fails on a post that doesn't say `draft: true` or `draft: false`.
+
+- Preview drafts with `uv run zensical serve`, which shows them.
+- Publish by a pull request that sets `draft: false`. The site updates when it merges.
+- To schedule instead, give the post a future `date` in the same pull request. A post dated in
+  the future stays off the site (`draft_if_future_date` in `zensical.toml`) until the daily
+  docs build at 09:15 UTC after its date. Times are UTC, since the build compares them with
+  its own clock. To publish sooner, run the Docs workflow by hand (**Actions → Docs → Run
+  workflow**).
+- Link to a draft only from other drafts: a link from a published page breaks the strict
+  build, and `tests/test_docs.py` checks it. Publish the linked post first, or in the same
+  pull request. A scheduled post can link to one scheduled at or before it.
+- Drafts don't count as posts for the "Still to write" table on the tags page or for
+  milestone posts. A scheduled post does count, from the pull request that schedules it.
+- GitHub turns off scheduled workflows after 60 days with no activity in the repository, so a
+  post scheduled further out needs a push, or a manual run, before then.
+
 ## Cross linking
 
 Link generously, as Django's documentation does, so a reader can always go one step deeper or

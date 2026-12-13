@@ -5,6 +5,7 @@ authors:
 categories:
   - New features
 slug: data-hall-design
+draft: false
 tags:
   - spaces
   - draw

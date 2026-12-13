@@ -5,6 +5,7 @@ authors:
 categories:
   - New features
 slug: network-items-in-text
+draft: false
 tags:
   - cabling
   - spaces
