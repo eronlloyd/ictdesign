@@ -9,20 +9,30 @@ from ictdesign.network import subnet
 from ictdesign.network.ipam import (
     IpamError,
     Need,
+    Plan,
     Subnet,
     allocate,
+    allocate_sites,
+    assign,
     check,
+    check_topology,
     checks,
     errors,
+    needs,
     plan,
     prefix_for,
+    site_needs,
+    site_size,
+    sites,
+    topology,
     usable_hosts,
     warnings,
 )
+from ictdesign.network.topology import Device, Topology, Vlan
 
 
 def test_module_doctests():
-    for module in (ipam_pkg, plan, checks):
+    for module in (ipam_pkg, plan, checks, sites, topology):
         assert doctest.testmod(module).failed == 0
 
 
@@ -242,3 +252,113 @@ def test_check_overlap_vlan_and_ipv6_prefix():
 
 def test_check_bad_parent():
     assert _kinds(check([], parent="nope")) == [("network", (), "error")]
+
+
+# --- sites ---------------------------------------------------------------------------------
+
+
+def test_site_size_by_hand():
+    # 400 hosts -> 501 addresses -> /23 (512); 200 -> 251 -> /24 (256); 768 -> a /22.
+    assert site_size([Need("Staff", hosts=400), Need("Voice", hosts=200)]) == 22
+    assert site_size([Need("A", hosts=10, prefixlen=64), Need("B", hosts=10)], 6) == 63
+    with pytest.raises(IpamError):
+        site_size([])
+
+
+def test_allocate_sites_nested_and_summarized():
+    sp = allocate_sites("10.20.0.0/16", {
+        "HQ": [Need("Staff", hosts=400, vlan=10), Need("Voice", hosts=200, vlan=20)],
+        "Annex": [Need("Staff", hosts=60, vlan=10), Need("Voice", hosts=20, vlan=20)],
+    })  # fmt: skip
+    assert [(b.name, b.network) for b in sp.blocks.subnets] == [
+        ("HQ", "10.20.0.0/22"), ("Annex", "10.20.4.0/24"),
+    ]  # fmt: skip
+    for site, site_plan in sp.plans.items():
+        block = ipaddress.ip_network(sp.blocks.subnet(site).network)
+        for s in site_plan.subnets:
+            assert s.site == site
+            assert ipaddress.ip_network(s.network).subnet_of(block)
+    assert len(sp.subnets) == 4
+    assert errors(check(list(sp.subnets), parent="10.20.0.0/16")) == []
+    # The same name at two sites is two subnets, and messages say which site.
+    clash = [Subnet("Staff", "10.0.0.0/24", site="HQ"), Subnet("Staff", "10.0.0.0/25", site="B")]
+    assert "HQ Staff's" in check(clash)[0].message
+    assert sp.site("Annex").subnet("Voice").network == "10.20.4.128/27"
+    with pytest.raises(KeyError):
+        sp.site("Nowhere")
+
+
+def test_allocate_sites_fixed_size():
+    sp = allocate_sites("10.0.0.0/16", {
+        "A": [Need("Staff", hosts=10)], "B": [Need("Staff", hosts=10)],
+    }, site_prefixlen=20)  # fmt: skip
+    assert [b.network for b in sp.blocks.subnets] == ["10.0.0.0/20", "10.0.16.0/20"]
+    with pytest.raises(IpamError, match="larger site_prefixlen"):
+        allocate_sites("10.0.0.0/16", {"A": [Need("Big", hosts=300)]}, site_prefixlen=24)
+
+
+# --- topology ------------------------------------------------------------------------------
+
+
+def _campus():
+    t = Topology("Campus", vlans=[Vlan(10, "Staff"), Vlan(20, "Voice"), Vlan(99, "Mgmt")])
+    t.devices += [
+        Device("CORE-1", "core", location="HQ"),
+        Device("ACC-1", "access", access_ports=48, vlans=(10, 20), location="HQ"),
+        Device("ACC-2", "access", access_ports=24, vlans=(10,), location="HQ", quantity=2),
+        Device("ACC-3", "access", access_ports=24, vlans=(10, 20), location="Annex"),
+    ]
+    return t
+
+
+def test_needs_count_ports_per_vlan():
+    found = needs(_campus())
+    # Staff: 48 + 2 x 24 + 24 = 120 ports; Voice: 48 + 24 = 72.
+    assert [(n.name, n.vlan, n.hosts) for n in found] == [("Staff", 10, 120), ("Voice", 20, 72)]
+    found = needs(_campus(), hosts={20: 30, 99: 10})
+    assert [(n.name, n.hosts) for n in found] == [("Staff", 120), ("Voice", 30), ("Mgmt", 10)]
+    assert needs(Topology("Empty")) == []
+
+
+def test_site_needs_and_unnamed_vlans():
+    by_site = site_needs(_campus(), lambda d: d.location)
+    assert {s: [(n.name, n.hosts) for n in ns] for s, ns in by_site.items()} == {
+        "Annex": [("Staff", 24), ("Voice", 24)],
+        "HQ": [("Staff", 96), ("Voice", 48)],
+    }
+    t = Topology("T", devices=[Device("A", "access", access_ports=8, vlans=(42,))])
+    assert needs(t)[0].name == "VLAN 42"
+
+
+def test_assign_writes_subnets_and_keeps_the_original():
+    t = _campus()
+    plan = allocate("10.20.0.0/22", needs(t))
+    out = assign(t, plan)
+    assert [(v.id, v.subnet) for v in out.vlans] == [
+        (10, "10.20.0.0/24"), (20, "10.20.1.0/25"), (99, ""),
+    ]  # fmt: skip
+    assert all(v.subnet == "" for v in t.vlans)
+    assert check_topology(out) == []
+    # A planned VLAN the topology doesn't name is added.
+    extra = allocate("10.30.0.0/24", [Need("Cams", hosts=10, vlan=30)])
+    assert assign(Topology("T"), extra).vlans == [Vlan(30, "", "10.30.0.0/28")]
+
+
+def test_assign_refuses_two_subnets_for_one_vlan():
+    sp = allocate_sites("10.20.0.0/16", site_needs(_campus(), lambda d: d.location))
+    with pytest.raises(IpamError, match="two subnets"):
+        assign(_campus(), Plan(sp.parent, sp.subnets, ()))
+    assert assign(_campus(), sp.site("HQ")).vlans[0].subnet == "10.20.0.0/25"
+
+
+def test_check_topology_against_ports():
+    t = Topology("T", vlans=[Vlan(10, "Staff", "10.0.0.0/25"), Vlan(20, "Voice", "10.0.1.0/24"),
+                             Vlan(30, "Cams"), Vlan(40, "Spare")],
+                 devices=[Device("A", "access", access_ports=120, vlans=(10, 20, 30))])  # fmt: skip
+    found = check_topology(t, parent="10.0.0.0/22")
+    assert [(p.kind, p.refs, p.severity) for p in found] == [
+        ("full", ("Staff",), "warning"),
+        ("missing", ("Cams",), "error"),
+    ]
+    found = check_topology(t, hosts={10: 200})
+    assert ("size", ("Staff",)) in [(p.kind, p.refs) for p in found]

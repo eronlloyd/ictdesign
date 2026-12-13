@@ -104,6 +104,19 @@ class Need:
         growth = self.growth_pct if self.growth_pct is not None else growth_pct
         return math.ceil(self.hosts * (1 + growth / 100) - 1e-9) + self.reserved
 
+    def size(self, version: int = 4, growth_pct: float = 25) -> int:
+        """The prefix length the subnet gets: its own ``prefixlen``, a /64 in IPv6, or the
+        smallest IPv4 subnet that holds its ``addresses``.
+
+        >>> Need("Staff", hosts=180).size(), Need("Staff", hosts=180).size(6)
+        (24, 64)
+        """
+        if self.prefixlen is not None:
+            return self.prefixlen
+        if version == 6:
+            return 64
+        return prefix_for(self.addresses(growth_pct))
+
 
 @dataclass(frozen=True, slots=True)
 class Subnet:
@@ -246,17 +259,12 @@ def allocate(
     for i, need in enumerate(needs):
         if need.network:
             continue
-        if need.prefixlen is not None:
-            prefixlen = need.prefixlen
-            if not root.prefixlen <= prefixlen <= root.max_prefixlen:
-                raise IpamError(
-                    f"{need.name}'s /{prefixlen} can't fit in {root}; give a prefix from "
-                    f"/{root.prefixlen} to /{root.max_prefixlen}."
-                )
-        elif root.version == 6:
-            prefixlen = 64
-        else:
-            prefixlen = prefix_for(need.addresses(growth_pct))
+        prefixlen = need.size(root.version, growth_pct)
+        if not root.prefixlen <= prefixlen <= root.max_prefixlen:
+            raise IpamError(
+                f"{need.name}'s /{prefixlen} can't fit in {root}; give a prefix from "
+                f"/{root.prefixlen} to /{root.max_prefixlen}."
+            )
         sized.append((prefixlen, i, need))
 
     for prefixlen, _, need in sorted(sized, key=lambda t: (t[0], t[1])):
