@@ -157,7 +157,7 @@ def to_dict(drawing: Drawing) -> dict:
     """
     out: dict = {"view": _value(drawing.view), "items": [_value(it) for it in drawing.items]}
     defaults = Drawing()
-    for name in ("title", "desc", "units", "stroke", "font"):
+    for name in ("title", "desc", "units", "stroke", "font", "anchor"):
         v = getattr(drawing, name)
         if v != getattr(defaults, name):
             out[name] = _value(v)
@@ -269,7 +269,7 @@ def from_dict(data: dict) -> Drawing:
                                                             for x in c["items"]),
                                           c.get("title", ""))  # fmt: skip
     d = Drawing(view=tuple(data.get("view", (0, 0, 100, 100))))
-    for name in ("title", "desc", "units", "stroke", "font"):
+    for name in ("title", "desc", "units", "stroke", "font", "anchor"):
         if name in data:
             setattr(d, name, data[name])
     d.layers = {lay["name"]: _build({k: v for k, v in lay.items() if k != "name"})

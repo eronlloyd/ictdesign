@@ -159,7 +159,8 @@ the PDF's document information:
 'https://creativecommons.org/licenses/by/4.0/'
 ```
 
-The year is the library release's, not the clock's, so a sheet doesn't change when the year
+The footer's credit links to [ictdesign.dev](https://www.ictdesign.dev/) in the SVG and the
+PDF ([links in drawings](links.md)). The year is the library release's, not the clock's, so a sheet doesn't change when the year
 does. Give your own sheet a `notice` and `license_url` for your own terms.
 
 The sheet's alt text is the SVG's description, ready for the `alt` of an image or a post:

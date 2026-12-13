@@ -11,12 +11,33 @@ viewer's layer panel, on or off as the layer is visible, printed or not as it is
 locked as it is locked. A layer of the same name on several pages is one group, so one switch
 shows or hides it on every page. The groups are made by whichever reportlab canvas draws the
 drawing, so a ``to_reportlab`` drawing placed in a document of your own keeps its layers too.
+
+A part with a link (``Meta.href``, see ``draw.links``) gets a link annotation over it: a URI
+action for a web page or an email address, or a jump to a named destination for ``#anchor``,
+with the part's title as the annotation's ``Contents``. ``pdf_pages`` makes each page's
+``Drawing.anchor`` a named destination of that name and, with ``outline``, adds an outline
+(bookmarks) of the pages. A link to an anchor the document doesn't have is left out, so a
+plan drawn on its own, with bubbles that name sheets of a set, still writes. Drawings with
+no links give the same bytes as before.
 """
 
 import functools
 
 from .drawing import SEP, Drawing, Layer, hex6
-from .lower import GroupOp, PathOp, TextOp, arc_curves, as_circle, as_line, as_rect, lower
+from .links import LinkError, anchor_of
+from .lower import (
+    ClipOp,
+    GroupOp,
+    PathOp,
+    TextOp,
+    arc_curves,
+    as_circle,
+    as_line,
+    as_rect,
+    flatten,
+    leaves,
+    lower,
+)
 from .shapes import Style
 from .text import FONT_FILE
 from .transform import Transform
@@ -63,10 +84,15 @@ def _t(t: Transform) -> tuple[float, ...]:
 
 
 def to_reportlab(drawing: Drawing, max_width: float, max_height: float,
-                 theme: dict[str, Style] | None = None, layers: bool = True):  # fmt: skip
+                 theme: dict[str, Style] | None = None, layers: bool = True,
+                 anchors: frozenset[str] | set[str] = frozenset()):  # fmt: skip
     """A reportlab ``Drawing`` of ``drawing``, scaled to fit ``max_width`` × ``max_height``
     points. ``layers`` writes the drawing's layers as optional content when it is drawn on a
-    PDF canvas; ``False`` draws everything, in drawing order, without them."""
+    PDF canvas; ``False`` draws everything, in drawing order, without them.
+
+    Linked parts get link annotations when it is drawn on a PDF canvas: every web and email
+    link, and the ``#anchor`` links whose anchor is in ``anchors``, which the document must
+    then hold as bookmarks of those names (``canvas.bookmarkPage(name)``)."""
     _reportlab()
     from reportlab.graphics.shapes import Drawing as RDrawing
     from reportlab.lib import colors
@@ -149,6 +175,9 @@ def to_reportlab(drawing: Drawing, max_width: float, max_height: float,
 
     def build(ops, group):
         for op in ops:
+            link = _link(op, anchors)
+            if link is not None:
+                group.add(link)
             if isinstance(op, PathOp):
                 group.add(path(op))
             elif isinstance(op, TextOp):
@@ -171,6 +200,70 @@ def to_reportlab(drawing: Drawing, max_width: float, max_height: float,
 
     build(lower(drawing, theme, layers), root)
     return out
+
+
+def _meta(op):
+    if isinstance(op, GroupOp):
+        return op.meta
+    if isinstance(op, PathOp) and op.role:  # a hatch or arrowhead: its shape carries the link
+        return None
+    return getattr(getattr(op, "source", None), "meta", None)
+
+
+def _extent(op) -> tuple[float, float, float, float] | None:
+    """The box (x0, y0, x1, y1) a primitive takes in its group's coordinates, a path's with
+    half its line width round it."""
+    pts: list[tuple[float, float]] = []
+    pad = 0.0
+    if isinstance(op, (GroupOp, ClipOp)):
+        inner = op.transform if isinstance(op, GroupOp) else Transform()
+        for leaf, t in leaves(op.items, inner):
+            box = _extent(leaf)
+            if box is not None:
+                x0, y0, x1, y1 = box
+                pts += [t.apply(x, y) for x in (x0, x1) for y in (y0, y1)]
+    elif isinstance(op, PathOp):
+        pts = [p for sub, _ in flatten(op.segments) for p in sub]
+        pad = op.width / 2 if op.stroke else 0.0
+    elif isinstance(op, TextOp):
+        pts = op.corners()
+    if not pts:
+        return None
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    return min(xs) - pad, min(ys) - pad, max(xs) + pad, max(ys) + pad
+
+
+def _link(op, anchors):
+    """A link annotation over ``op`` when it carries a link (``Meta.href``) that the
+    document can follow, drawn where ``op`` is: on a PDF canvas, an annotation of the box it
+    takes on the page; on any other canvas, nothing."""
+    meta = _meta(op)
+    href = meta.href if meta is not None else ""
+    if not href:
+        return None
+    anchor = anchor_of(href)
+    if anchor and anchor not in anchors:
+        return None
+    box = _extent(op)
+    if box is None:
+        return None
+    title = op.title if isinstance(op, GroupOp) else getattr(op.source, "title", "")
+    from reportlab.graphics.shapes import DirectDraw
+    from reportlab.pdfbase.pdfdoc import PDFString
+    from reportlab.pdfgen.canvas import Canvas
+
+    class Link(DirectDraw):
+        def drawDirectly(self, renderer):  # noqa: N802 (reportlab's name)
+            canvas = getattr(renderer, "_canvas", None)
+            if not isinstance(canvas, Canvas):
+                return
+            if anchor:
+                canvas.linkRect(title or anchor, anchor, box, relative=1, thickness=0)
+            else:
+                extra = {"Contents": PDFString(title)} if title else {}
+                canvas.linkURL(href, box, relative=1, thickness=0, **extra)
+
+    return Link()
 
 
 def _marked(name: str, label: str, settings: Layer, group):
@@ -317,7 +410,11 @@ def pdf_file(drawing: Drawing, page: tuple[float, float] = (612.0, 792.0), margi
     buffer = io.BytesIO()
     canvas = Canvas(buffer, pagesize=page)
     canvas.setTitle(drawing.title or "Drawing")
-    rd = to_reportlab(drawing, page[0] - 2 * margin, page[1] - 2 * margin, theme, layers)
+    anchors = {drawing.anchor} if drawing.anchor else set()
+    if anchors:
+        canvas.bookmarkPage(drawing.anchor)
+    rd = to_reportlab(drawing, page[0] - 2 * margin, page[1] - 2 * margin, theme, layers,
+                      anchors)  # fmt: skip
     renderPDF.draw(rd, canvas, (page[0] - rd.width) / 2, page[1] - margin - rd.height)
     canvas.showPage()
     canvas.save()
@@ -330,13 +427,24 @@ MM_TO_PT = 72 / 25.4
 def pdf_pages(drawings: list[Drawing], title: str = "",
               theme: dict[str, Style] | None = None, layers: bool = True, *,
               invariant: bool = False, creator: str = "ictdesign", author: str = "",
-              subject: str = "", keywords: tuple[str, ...] = ()) -> bytes:  # fmt: skip
+              subject: str = "", keywords: tuple[str, ...] = (),
+              outline: bool = False) -> bytes:  # fmt: skip
     """A PDF with each drawing on a page of its own size: a drawing in millimeters (or inches)
     whose ``view`` is the page prints at 1:1, as vector graphics. Layers of the same name on
     several pages share one switch in the viewer. ``invariant`` leaves out the creation date
     and random file id, so the same drawings give the same bytes every time; ``creator`` is
     the file's Creator, what made it, and ``author``, ``subject`` and ``keywords`` fill the
-    document information of those names (a notice and its license, for example)."""
+    document information of those names (a notice and its license, for example).
+
+    A drawing's ``anchor`` names its page, so a part on any page that links to ``#anchor``
+    jumps to it. ``outline`` adds an outline of the pages by their titles, which the viewer
+    shows when the file opens.
+
+    Raises
+    ------
+    LinkError
+        If two pages have the same anchor.
+    """
     _reportlab()
     import io
 
@@ -355,11 +463,24 @@ def pdf_pages(drawings: list[Drawing], title: str = "",
         canvas.setSubject(subject)
     if keywords:
         canvas.setKeywords(list(keywords))
+    anchors: set[str] = set()
     for d in drawings:
+        if d.anchor in anchors:
+            raise LinkError(f"Two pages have the anchor {d.anchor!r}; give each its own.")
+        if d.anchor:
+            anchors.add(d.anchor)
+    for i, d in enumerate(drawings, 1):
         k = MM_TO_PT if d.units == "mm" else 72.0
         w, h = d.view[2] * k, d.view[3] * k
         canvas.setPageSize((w, h))
-        renderPDF.draw(to_reportlab(d, w, h, theme, layers), canvas, 0, 0)
+        key = d.anchor or (f"_page{i}" if outline else "")  # "_" never starts an anchor
+        if key:
+            canvas.bookmarkPage(key)
+        if outline:
+            canvas.addOutlineEntry(d.title or f"Page {i}", key, 0)
+        renderPDF.draw(to_reportlab(d, w, h, theme, layers, anchors), canvas, 0, 0)
         canvas.showPage()
+    if outline:
+        canvas.showOutline()
     canvas.save()
     return buffer.getvalue()

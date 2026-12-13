@@ -6,6 +6,9 @@ interactive with a small script and no framework. Components are written once in
 and placed with ``<use>``. Nothing is styled inline, so the SVG works under a strict
 Content-Security-Policy.
 
+A part with a link (``Meta.href``, see ``draw.links``) is wrapped in ``<a href="…">``, and a
+drawing with an ``anchor`` takes it as the root's ``id``.
+
 A drawing with layers (see ``Drawing.layer_tree``) is written as Inkscape layers: a group for
 each, bottom to top, with ``inkscape:groupmode="layer"``, its label as ``inkscape:label``, its
 name as ``data-layer`` (for a page's script or stylesheet) and an id from its name, sublayers
@@ -104,6 +107,7 @@ def _write(drawing: Drawing, css_class: str, standalone: bool, theme, id_prefix:
     locked = any(n.layer.locked for top in tree for n in top.walk())
     out = [
         f'<svg viewBox="{_f(x)} {_f(y)} {_f(w)} {_f(h)}" role="img"',
+        f" id={quoteattr(drawing.anchor)}" if drawing.anchor else "",
         f" class={quoteattr(css_class)}" if css_class else "",
         " data-draw-interactive" if interactive else "",
         ' xmlns="http://www.w3.org/2000/svg"' if standalone else "",
@@ -365,6 +369,9 @@ class _Renderer:
     def ops(self, ops, out: list[str]) -> None:
         for op in ops:
             start = len(out)
+            href = _meta_of(op).href
+            if href:  # checked when the meta was made: an allowed scheme or an anchor
+                out.append(f"<a href={quoteattr(href)}>")
             if isinstance(op, PathOp):
                 out.append(self.path(op))
             elif isinstance(op, TextOp):
@@ -375,6 +382,8 @@ class _Renderer:
                 self.group(op, out)
             else:
                 self.clip(op, out)
+            if href:
+                out.append("</a>")
             if self.part and _meta_of(op).id == self.part:
                 self.spans.append((start, len(out)))
 
