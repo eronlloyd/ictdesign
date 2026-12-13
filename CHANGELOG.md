@@ -7,6 +7,12 @@ between, including new data and functions that keep the API compatible.
 
 ## Unreleased
 
+### Added
+- Drawing engine: `draw.layout.open_corner` finds where a legend, key or block of notes goes:
+  the corner of an open area of the page nearest the corner asked for (bottom right by
+  default), at least a gap (6 mm by default) from everything already drawn and inside the
+  view, with each placed part counted whole.
+
 ## 0.5.1 (2026-12-13)
 
 OTDR trace files, a `power` package, reference sheets, hybrid cables, and channels, racks,
