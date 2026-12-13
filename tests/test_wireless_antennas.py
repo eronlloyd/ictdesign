@@ -134,3 +134,55 @@ def test_pattern_interpolates_between_degrees():
     p = antenna("wall-panel").pattern
     mid = p.attenuation_db(az_deg=10.5, el_deg=0)
     assert p.horizontal[10] < mid < p.horizontal[11] or math.isclose(mid, p.horizontal[10])
+
+
+def test_band_gains_keep_vhf_from_being_overpredicted():
+    ps = antenna("ceiling-omni-ps")
+    assert ps.peak_gain_dbi() == 1.0
+    assert (ps.peak_gain_dbi(155), ps.peak_gain_dbi(460), ps.peak_gain_dbi(851)) == (-4, -1, 1)
+    peak = ps.gain_toward_dbi(az_deg=0, el_deg=-30, mhz=155)
+    assert peak == -4
+    with pytest.raises(AntennaError, match="no gain at 300"):
+        ps.peak_gain_dbi(300)
+    base = {"slug": "x", "name": "X", "kind": "omni", "gain_dbi": 2.0, "mhz": (100.0, 900.0),
+            "source": "s", "v_beamwidth_deg": 60}  # fmt: skip
+    with pytest.raises(AntennaError):
+        AntennaType(**base, band_gains=((50.0, 200.0, 0.0),))
+    with pytest.raises(AntennaError):
+        AntennaType(**base, band_gains=((100.0, 200.0, 3.0),))
+
+
+def test_yagi_front_to_back_is_not_overstated():
+    # Donor isolation depends on it, so the generic Yagi errs low.
+    y = antenna("donor-yagi")
+    assert y.front_to_back_db == 18
+    assert y.gain_toward_dbi(az_deg=180, el_deg=0) == 12 - 18
+
+
+def test_mechanical_tilt_rotates_the_vertical_cut():
+    s = antenna("sector-panel")
+    # Tipped down 6°, the peak moves 6° below the horizon.
+    assert s.gain_toward_dbi(az_deg=0, el_deg=-6, mechanical_tilt_deg=6) == 15
+    assert s.gain_toward_dbi(az_deg=0, el_deg=0, mechanical_tilt_deg=6) == s.gain_toward_dbi(
+        az_deg=0, el_deg=6
+    )
+    at = s.gain_at_dbi(dx_m=10, dy_m=0, dz_m=-1.051, mechanical_tilt_deg=6)
+    assert at == pytest.approx(15, abs=0.05)
+
+
+def test_msi_horizontal_direction_on_an_asymmetric_cut():
+    # A lobe 3 dB down at 30° on one side and 20 dB down on the other.
+    h = [0.0] * 360
+    h[30], h[330] = 3.0, 20.0
+    lines = ["NAME Lopsided", "FREQUENCY 850", "GAIN 10 dBi", "HORIZONTAL 360"]
+    lines += [f"{a} {h[a]:g}" for a in range(360)]
+    lines += ["VERTICAL 360"] + [f"{a} 0" for a in range(360)]
+    text = "\n".join(lines)
+    cw = read_msi(text)
+    ccw = read_msi(text, horizontal="counterclockwise")
+    # Clockwise: 30° in the file is 30° clockwise; counterclockwise reads it as 30° the other way.
+    assert cw.gain_toward_dbi(az_deg=30, el_deg=0) == 7
+    assert ccw.gain_toward_dbi(az_deg=30, el_deg=0) == -10
+    assert ccw.gain_toward_dbi(az_deg=330, el_deg=0) == 7
+    with pytest.raises(AntennaError):
+        read_msi(text, horizontal="up")

@@ -15,6 +15,8 @@
 # rows' values are typical for the type and every row is marked needs_validation.
 #
 # kind: omni, ceiling-omni, panel, sector, yagi or dipole. mhz: the range the type covers.
+# band_gains: where a wideband antenna's gain differs across its range, the gain in each part
+# ({ mhz = [low, high], gain_dbi }); gain_dbi is then its highest.
 
 [[antenna]]
 slug = "ceiling-omni"
@@ -32,7 +34,12 @@ needs_validation = true
 slug = "ceiling-omni-ps"
 name = "Ceiling omni, public safety 136-960 MHz (generic)"
 kind = "ceiling-omni"
-gain_dbi = 0.0
+gain_dbi = 1.0
+band_gains = [
+  { mhz = [136, 174], gain_dbi = -4.0 },
+  { mhz = [380, 520], gain_dbi = -1.0 },
+  { mhz = [698, 960], gain_dbi = 1.0 },
+]
 v_beamwidth_deg = 80
 downtilt_deg = 30
 front_to_back_db = 12
@@ -71,7 +78,7 @@ kind = "yagi"
 gain_dbi = 12.0
 h_beamwidth_deg = 40
 v_beamwidth_deg = 40
-front_to_back_db = 20
+front_to_back_db = 18
 mhz = [698, 960]
 source = "Parabolic main lobe, 3GPP TR 38.901 table 7.3-1; gain and beamwidths typical of the type"
 needs_validation = true

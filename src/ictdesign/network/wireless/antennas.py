@@ -19,6 +19,13 @@ A ceiling omni radiates the same all around, with its peak below the horizon:
 >>> omni.gain_toward_dbi(az_deg=0, el_deg=0)
 -0.92
 
+A wideband antenna's gain can differ across its range. The public safety omni has less gain at
+VHF than at 800 MHz:
+
+>>> ps = antenna("ceiling-omni-ps")
+>>> ps.peak_gain_dbi(155), ps.peak_gain_dbi(851)
+(-4.0, 1.0)
+
 For a point in a room, give its offset from the antenna and which way the antenna faces:
 
 >>> round(panel.gain_at_dbi(dx_m=10, dy_m=0, dz_m=0, facing_deg=0), 2)
@@ -118,6 +125,7 @@ class AntennaType:
     h_beamwidth_deg: float | None = None
     downtilt_deg: float = 0.0
     front_to_back_db: float = 25.0
+    band_gains: tuple[tuple[float, float, float], ...] = ()
     needs_validation: bool = False
     measured: Pattern | None = field(default=None, compare=False, repr=False)
 
@@ -127,6 +135,10 @@ class AntennaType:
         lo, hi = self.mhz
         if not 0 < lo < hi:
             raise AntennaError(f"{self.slug}: mhz must run from low to high, above 0.")
+        for blo, bhi, gain in self.band_gains:
+            if not lo <= blo < bhi <= hi or gain > self.gain_dbi:
+                raise AntennaError(f"{self.slug}: band gains fall inside its mhz, none above "
+                                   "gain_dbi (its peak).")  # fmt: skip
         if self.measured is None:
             if self.v_beamwidth_deg <= 0 or self.front_to_back_db <= 0:
                 raise AntennaError(f"{self.slug}: give v_beamwidth_deg and front_to_back_db.")
@@ -134,6 +146,16 @@ class AntennaType:
             if directional != (self.h_beamwidth_deg is not None):
                 raise AntennaError(f"{self.slug}: a directional antenna gives h_beamwidth_deg "
                                    "and an omni doesn't.")  # fmt: skip
+
+    def peak_gain_dbi(self, mhz: float | None = None) -> float:
+        """The peak gain at ``mhz``: from ``band_gains`` where the type gives them, otherwise
+        (or with no frequency) ``gain_dbi``. Outside every band gain's range it refuses."""
+        if mhz is None or not self.band_gains:
+            return self.gain_dbi
+        for lo, hi, gain in self.band_gains:
+            if lo <= mhz <= hi:
+                return gain
+        raise AntennaError(f"{self.name} has no gain at {mhz:g} MHz.")
 
     @property
     def gain_dbd(self) -> float:
@@ -152,12 +174,18 @@ class AntennaType:
         return _model(self.h_beamwidth_deg, self.v_beamwidth_deg, self.downtilt_deg,
                       self.front_to_back_db)  # fmt: skip
 
-    def gain_toward_dbi(self, *, az_deg: float, el_deg: float) -> float:
-        """The gain toward ``az_deg`` off the boresight and ``el_deg`` above the horizon."""
-        return _round(self.gain_dbi - self.pattern.attenuation_db(az_deg=az_deg, el_deg=el_deg))
+    def gain_toward_dbi(self, *, az_deg: float, el_deg: float, mhz: float | None = None,
+                        mechanical_tilt_deg: float = 0.0) -> float:  # fmt: skip
+        """The gain toward ``az_deg`` off the boresight and ``el_deg`` above the horizon, at
+        ``mhz`` where the type's gain varies with frequency. ``mechanical_tilt_deg`` tips the
+        antenna down by that much; electrical tilt is already in the pattern (a pattern file
+        includes it), so it is never added again."""
+        att = self.pattern.attenuation_db(az_deg=az_deg, el_deg=el_deg + mechanical_tilt_deg)
+        return _round(self.peak_gain_dbi(mhz) - att)
 
-    def gain_at_dbi(self, *, dx_m: float, dy_m: float, dz_m: float,
-                    facing_deg: float = 0.0) -> float:  # fmt: skip
+    def gain_at_dbi(self, *, dx_m: float, dy_m: float, dz_m: float, facing_deg: float = 0.0,
+                    mhz: float | None = None,
+                    mechanical_tilt_deg: float = 0.0) -> float:  # fmt: skip
         """The gain toward a point ``dx_m`` east, ``dy_m`` north and ``dz_m`` above the
         antenna, when it faces ``facing_deg`` (counterclockwise from east, as plan angles
         run)."""
@@ -167,7 +195,8 @@ class AntennaType:
         el = math.degrees(math.atan2(dz_m, horizontal_m))
         bearing = math.degrees(math.atan2(dy_m, dx_m)) if horizontal_m else facing_deg
         az = facing_deg - bearing  # plan angles run counterclockwise; the pattern's clockwise
-        return self.gain_toward_dbi(az_deg=az, el_deg=el)
+        return self.gain_toward_dbi(az_deg=az, el_deg=el, mhz=mhz,
+                                    mechanical_tilt_deg=mechanical_tilt_deg)  # fmt: skip
 
     def covers(self, mhz: float) -> bool:
         lo, hi = self.mhz
@@ -187,6 +216,8 @@ def _antennas() -> dict[str, AntennaType]:
     for row in rows("antennas", "antenna"):
         r = dict(row)
         r["mhz"] = tuple(float(x) for x in r["mhz"])
+        r["band_gains"] = tuple((float(g["mhz"][0]), float(g["mhz"][1]), float(g["gain_dbi"]))
+                                for g in r.get("band_gains", ()))  # fmt: skip
         a = AntennaType(**r)
         out[a.slug] = a
     return out
@@ -243,11 +274,20 @@ def _cut(lines: list[str], start: int, count: int, name: str) -> tuple[list[floa
     return out, start + count
 
 
-def read_msi(source: str | Path, *, mhz: tuple[float, float] | None = None) -> AntennaType:
+def read_msi(source: str | Path, *, mhz: tuple[float, float] | None = None,
+             horizontal: str = "clockwise") -> AntennaType:  # fmt: skip
     """An antenna type from a pattern file in the MSI (Planet) format, as text or a path. Its
     ``GAIN`` is read as dBd unless the line says dBi, and kept in dBi. The band defaults to
     ±5 % around its ``FREQUENCY``; give ``mhz`` to set it. The file is yours: the library
-    holds no maker's patterns."""
+    holds no maker's patterns.
+
+    The vertical cut runs downward from the horizon (90° straight down). Tools and makers
+    differ on which way the horizontal cut runs, ``clockwise`` (the default) or
+    ``counterclockwise`` seen from above; a symmetric pattern hides the difference, so check
+    the first file of a maker against a known asymmetric lobe. The file's electrical tilt is
+    already in its vertical cut: only mechanical tilt is added when the antenna is placed."""
+    if horizontal not in ("clockwise", "counterclockwise"):
+        raise AntennaError("horizontal is clockwise or counterclockwise.")
     text = (
         source.read_text(encoding="utf-8", errors="replace") if isinstance(source, Path) else source
     )
@@ -274,7 +314,10 @@ def read_msi(source: str | Path, *, mhz: tuple[float, float] | None = None) -> A
             raise AntennaError("The file gives no FREQUENCY; give mhz.")
         mhz = (round(freq * 0.95, 1), round(freq * 1.05, 1))
     name = header.get("NAME", "MSI antenna") or "MSI antenna"
-    pattern = Pattern(tuple(cuts["HORIZONTAL"]), tuple(cuts["VERTICAL"]),
+    h = cuts["HORIZONTAL"]
+    if horizontal == "counterclockwise":
+        h = [h[-a % 360] for a in range(360)]
+    pattern = Pattern(tuple(h), tuple(cuts["VERTICAL"]),
                       max(max(cuts["HORIZONTAL"]), max(cuts["VERTICAL"])))  # fmt: skip
     return AntennaType(
         slug=re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "msi",
