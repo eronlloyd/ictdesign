@@ -76,8 +76,9 @@ device off the rails, such as a vertical PDU, is `0U`:
 
 ## Hybrid cables, with power from the power package
 
-A hybrid cable joins its plugs and its cable types with `+`. Each medium becomes its own unit,
-an ordinary assembly, and power conductors come from
+A hybrid cable carries fiber and DC power pairs under one jacket, to a remote radio or a small
+cell. Its line joins the power conductors to the fiber's cable type with `+`. The fiber is an
+ordinary assembly, and the power conductors come from
 [`power.conductors`](../../reference/power/conductors.md), the same data PoE and bonding use,
 so the cable knows its own voltage drop:
 
@@ -90,7 +91,7 @@ so the cable knows its own voltage drop:
 ```
 
 <!-- output: d as text-hybrid-post.svg -->
-![A fiber and power hybrid cable: a duplex LC/APC unit above two bare 12 AWG conductors](../images/text-hybrid-post.svg)
+![A fiber and power hybrid cable as one jacket: duplex LC/APC legs and one pair of bare 12 AWG conductors at each end](../images/text-hybrid-post.svg)
 
 ## Errors that say what to change
 
