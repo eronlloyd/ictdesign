@@ -122,6 +122,7 @@ nav = [
     ] },
     { "Power" = [
       "reference/power/index.md",
+      { "power.ampacity" = "reference/power/ampacity.md" },
       { "power.batteries" = "reference/power/batteries.md" },
       { "power.circuits" = "reference/power/circuits.md" },
       { "power.conductors" = "reference/power/conductors.md" },
@@ -216,6 +217,7 @@ nav = [
     { "units" = "reference/units.md" },
     { "Data files" = [
       "reference/data/index.md",
+      { "ampacity.toml" = "reference/data/ampacity.md" },
       { "assemblies.toml" = "reference/data/assemblies.md" },
       { "backbone.toml" = "reference/data/backbone.md" },
       { "bonding.toml" = "reference/data/bonding.md" },

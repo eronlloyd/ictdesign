@@ -8,6 +8,15 @@ between, including new data and functions that keep the API compatible.
 ## Unreleased
 
 ### Added
+- Conductor ampacity and the NEC 2026 edition (#324, steps 1b and 2b). `power.ampacity`:
+  NEC Table 310.16 for copper (and tinned copper) and aluminum (and copper-clad aluminum),
+  18 AWG to 1000 kcmil, corrected for the room by Equation 310.15(B) and for conductors
+  together by Table 310.15(C)(1), held to the terminations' column (110.14(C)), with 240.4(D)'s
+  limits on small conductors' protection by edition, and `size_for` a load. `Circuit.check()`
+  now names a conductor whose ampacity is under its protection or its load (NEC 240.4 and
+  210.19(A)), and takes the NEC 2026 edition: 240.6(A)'s ratings as in 2023, and 14 AWG
+  copper-clad aluminum added to 240.4(D). Data in `data/ampacity.toml`, each row with a
+  source.
 - Battery runtime and rack-scale UPS (#324, step 3). `power.batteries`: a maker's
   constant-power `DischargeTable` read on log-log axes, a `Battery` of strings and cells,
   `runtime_min` through the inverter's efficiency with temperature and end-of-life aging,
