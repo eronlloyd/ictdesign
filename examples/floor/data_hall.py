@@ -77,7 +77,7 @@ def hall() -> Floor:
             "access floor's data sheet",
         ),
         ceiling_mm=3600,
-        grids=(Grid(), Grid("Columns", pitch=7200, pitch_y=6600, kind="columns")),
+        grids=(Grid(), Grid("Columns", pitch_mm=7200, pitch_y_mm=6600, kind="columns")),
         code="1DC",
     )
 
@@ -183,7 +183,7 @@ def mistakes() -> Layout:
     last = lay.racks[mda[-1]]
     lay.racks[mda[-1]] = replace(last, rack=battery_cabinet())
     d = [i for i, p in enumerate(lay.racks) if p.group and p.group.slug == "row-d"]
-    lay.racks[d[-1]] = replace(lay.racks[d[-1]], x=lay.racks[d[-1]].x + 300)
+    lay.racks[d[-1]] = replace(lay.racks[d[-1]], x_mm=lay.racks[d[-1]].x_mm + 300)
     return lay
 
 

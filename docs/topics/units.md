@@ -34,3 +34,18 @@ Every quantity carries its unit in its name, so a value can't be read in the wro
 
 Data files keep the units they were published in (`od_in`, `weight_lb_per_ft`), and the module
 that reads a file converts them when it loads.
+
+Two documented exceptions:
+
+- **Plan coordinates.** A point or box on a floor plan (`Point`, `Box` in
+  [`spaces.floor`](../reference/spaces/floor.md)) is in millimeters, as the module says once,
+  rather than in every tuple's name. Fields that hold one say so: `PlacedRack.x_mm`,
+  `Grid.origin_mm`, `PlacedRack.box_mm`.
+- **Cable lengths.** `Assembly.length` and `Cable.length` carry their unit in a separate
+  `length_unit` field, as NetBox does, so a record round-trips through NetBox unchanged.
+
+Renamed quantities keep their old name for one minor release with a `DeprecationWarning`: in
+0.5.3, `PlacedRack.x`, `.y`, `.size` and `.box`, `Grid.origin`, `.pitch` and `.pitch_y`,
+`Candidate.y`, `.x0`, `.x1`, `.width` and `.depth`, the `Frame` sizes from
+`spaces.rack_views.frame`, `Layout.row(gap=)`, `capacity(step=)`, `pack(step=)` and
+`spaces.hall.top()` gained `_mm`.

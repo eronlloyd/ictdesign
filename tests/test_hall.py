@@ -24,7 +24,7 @@ from ictdesign.spaces.hall import (
     row_elevation,
     section,
     tiers,
-    top,
+    top_mm,
 )
 from ictdesign.spaces.racks import Device, Rack, device_type, rack_type
 
@@ -67,7 +67,7 @@ def test_tiers():
 def test_a_good_hall_passes():
     lay = hall()
     assert check_heights(lay) == []
-    assert top(lay.racks[0]) == 2000
+    assert top_mm(lay.racks[0]) == 2000
 
 
 def test_racks_and_ceiling():
@@ -115,7 +115,7 @@ def test_containment():
     lay = hall()
     lay.containment = [Containment("a", "b", "cold")]
     c = lay.containment[0]
-    assert c.box(lay) == (1200, 2400, 3600, 3600) and c.top(lay) == 2000
+    assert c.box(lay) == (1200, 2400, 3600, 3600) and c.top_mm(lay) == 2000
     assert check_heights(lay) == []
     lay.containment = [Containment("a", "b", "cold", height_mm=1800)]
     (p,) = check_heights(lay)

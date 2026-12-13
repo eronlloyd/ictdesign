@@ -36,7 +36,7 @@ pynetbox or the REST API, in order.
 >>> rack["name"], rack["group"], rack["custom_fields"]["grid_location"]
 ('1DC.AC04', 'row-a', 'AC04')
 >>> back = from_netbox(data, lay.floor)
->>> (back.racks[0].x, back.racks[0].y, back.racks[0].facing)
+>>> (back.racks[0].x_mm, back.racks[0].y_mm, back.racks[0].facing)
 (1200.0, 1330.0, 'south')
 """
 
@@ -132,7 +132,7 @@ def to_netbox(layout: Layout, site: str, *, status: str | None = None) -> dict[s
             "facility_id": p.facility_id or None, "tags": list(p.tags),
             "rack_type": t["slug"], "u_height": rt.u_height, "width": rt.width,
             "form_factor": rt.form_factor,
-            "custom_fields": {"plan_x_mm": p.x, "plan_y_mm": p.y, "facing": p.facing,
+            "custom_fields": {"plan_x_mm": p.x_mm, "plan_y_mm": p.y_mm, "facing": p.facing,
                               "grid_location": layout.location(p),
                               "clearance": (p.clearance.slug or None) if p.clearance else None},
         })  # fmt: skip

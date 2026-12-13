@@ -12,7 +12,7 @@ from typing import Any, TypeVar
 
 F = TypeVar("F", bound=Callable[..., Any])
 
-__all__ = ["alias", "keywords", "renamed"]
+__all__ = ["alias", "keywords", "renamed", "renamed_args"]
 
 
 def renamed(**old_to_new: str):
@@ -83,6 +83,29 @@ def keywords(*names: str) -> Callable[[F], F]:
                               f"({moved[0]}=...); passing them by position goes in the next "
                               "minor version.", DeprecationWarning, stacklevel=2)  # fmt: skip
                 args = args[:n]
+            return fn(*args, **kw)
+
+        return call  # type: ignore[return-value]  # it takes what fn takes
+
+    return wrap
+
+
+def renamed_args(**old_to_new: str) -> Callable[[F], F]:
+    """A decorator that keeps old keyword argument names working: ``fn(old=…)`` is
+    ``fn(new=…)``, with a ``DeprecationWarning``, until the next minor version."""
+
+    def wrap(fn: F) -> F:
+        @functools.wraps(fn)
+        def call(*args, **kw):
+            for old, new in old_to_new.items():
+                if old in kw:
+                    if new in kw:
+                        raise TypeError(f"{fn.__qualname__}() got both {old!r} and {new!r}; "
+                                        f"{old!r} is the old name of {new!r}.")  # fmt: skip
+                    warnings.warn(f"{fn.__qualname__}({old}=...) is now "
+                                  f"{fn.__qualname__}({new}=...); {old!r} goes in the next "
+                                  "minor version.", DeprecationWarning, stacklevel=2)  # fmt: skip
+                    kw[new] = kw.pop(old)
             return fn(*args, **kw)
 
         return call  # type: ignore[return-value]  # it takes what fn takes

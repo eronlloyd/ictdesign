@@ -50,8 +50,8 @@ def test_what_comes_back():
         ("telecommunications-room", "TR-1", None)
     ]
     assert back.pathways == lay.pathways
-    assert [(p.rack.name, p.x, p.y, p.facing, p.space.name) for p in back.racks] == [
-        (p.rack.name, p.x, p.y, p.facing, p.space.name) for p in lay.racks
+    assert [(p.rack.name, p.x_mm, p.y_mm, p.facing, p.space.name) for p in back.racks] == [
+        (p.rack.name, p.x_mm, p.y_mm, p.facing, p.space.name) for p in lay.racks
     ]
     assert [d.device_type for p in back.racks for d in p.rack.devices] == [
         d.device_type for p in lay.racks for d in p.rack.devices

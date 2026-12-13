@@ -58,7 +58,9 @@ def test_to_netbox():
 def test_round_trip():
     lay = layout()
     back = from_netbox(to_netbox(lay, "hq"), lay.floor)
-    assert [(p.x, p.y, p.facing) for p in back.racks] == [(p.x, p.y, p.facing) for p in lay.racks]
+    assert [(p.x_mm, p.y_mm, p.facing) for p in back.racks] == [
+        (p.x_mm, p.y_mm, p.facing) for p in lay.racks
+    ]
     assert [p.rack.name for p in back.racks] == ["", "", "", "MDA-01"]
     assert [len(p.rack.devices) for p in back.racks] == [1, 1, 1, 0]
     assert back.racks[0].group.slug == "row-a" and back.racks[0].role.color == "#6250d6"
