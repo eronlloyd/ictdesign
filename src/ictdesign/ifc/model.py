@@ -80,6 +80,8 @@ STYLES: dict[str, tuple[float, float, float, float]] = {
     "singlemode": (0.95, 0.82, 0.10, 0.0),
     "copper": (0.18, 0.40, 0.85, 0.0),
     "power-cable": (0.10, 0.10, 0.10, 0.0),
+    "zone": (0.76, 0.49, 0.00, 0.85),
+    "containment": (0.55, 0.70, 0.85, 0.7),
 }
 
 
@@ -214,6 +216,7 @@ class IfcModel:
     elements: list[Element] = field(default_factory=list)
     systems: list[System] = field(default_factory=list)
     connections: list[tuple[str, str]] = field(default_factory=list)  # port keys
+    zones: list[Element] = field(default_factory=list)  # IfcSpatialZone, coordination zones
     story_psets: tuple[tuple[str, tuple[tuple[str, Value], ...]], ...] = ()
 
     def element(self, key: str) -> Element:
@@ -653,7 +656,11 @@ def _rack_elements(layout: Layout, schema: str) -> tuple[list[ElementType], list
                            or layout.identifier(p), type_key=tkey,
                            psets=(_pset("ICT_Rack", ("Status", _label(p.status)),
                                         ("Role", _label(p.role.name if p.role else "")),
+                                        ("RoleSlug", ("IfcIdentifier",
+                                                      p.role.slug if p.role else "")),
                                         ("Group", _label(p.group.name if p.group else "")),
+                                        ("GroupSlug", ("IfcIdentifier",
+                                                       p.group.slug if p.group else "")),
                                         ("Tenant", _label(p.tenant)),
                                         ("Facing", _label(p.facing)),
                                         ("PowerBudget", ("IfcPowerMeasure",
@@ -928,6 +935,50 @@ def _space_elements(layout: Layout, schema: str) -> list[Element]:
     return out
 
 
+def _zone_elements(layout: Layout, schema: str) -> tuple[list[Element], list[Element]]:
+    """Aisle containment (a proxy over the aisle it closes) and coordination zones
+    (``IfcSpatialZone`` RESERVATION, USERDEFINED in IFC4), from ``spaces.solids`` and
+    ``spaces.hall``."""
+    from ..spaces.solids import solids
+
+    out = []
+    by_key = {s.key: s for s in solids(layout) if s.kind == "containment"}
+    cp, co = resolve(schema, "IfcBuildingElementProxy", "USERDEFINED", "AISLECONTAINMENT")
+    for c in layout.containment:
+        s = by_key.get(f"containment:{c.label}")
+        if s is None:
+            continue
+        out.append(Element(s.key, "IfcBuildingElementProxy", cp, co, c.label, (0.0, 0.0, 0.0),
+                           description=f"{c.kind.title()} aisle containment",
+                           geometry=(Geometry("prism", outline=s.outline, z0=0.0,
+                                              dz=_r(s.z1 - s.z0)),),
+                           style="containment",
+                           psets=(_pset("ICT_Containment", ("Kind", _label(c.kind)),
+                                        ("RowA", _label(c.a)), ("RowB", _label(c.b)),
+                                        ("Name", _label(c.name)),
+                                        ("Height", ("IfcPositiveLengthMeasure", c.height_mm)
+                                         if c.height_mm is not None else None),
+                                        ("Roof", ("IfcBoolean", c.roof)),
+                                        ("Doors", ("IfcBoolean", c.doors))),)))  # fmt: skip
+    zp, zo = resolve(schema, "IfcSpatialZone", "RESERVATION", "")
+    for z in layout.zones:
+        shape = tuple((_r(x), _r(-y)) for x, y in z.shape)
+        props = [("Kind", _label(z.kind)),
+                 ("Parent", _label(z.parent.name if z.parent else "")),
+                 ("Offset", ("IfcLengthMeasure", float(z.offset_mm)) if z.offset_mm else None),
+                 ("Bottom", ("IfcLengthMeasure", float(z.z_min_mm))),
+                 ("Top", ("IfcLengthMeasure", float(z.z_max_mm)))]  # fmt: skip
+        out.append(Element(f"zone:{z.name}", "IfcSpatialZone", zp, zo,
+                           z.name, (0.0, 0.0, 0.0), description=z.kind,
+                           geometry=(Geometry("prism", outline=shape, z0=_r(z.z_min_mm),
+                                              dz=_r(z.z_max_mm - z.z_min_mm)),),
+                           style="zone",
+                           psets=(_pset("ICT_CoordinationZone", *props),)))  # fmt: skip
+    return [e for e in out if e.ifc_class != "IfcSpatialZone"], [
+        e for e in out if e.ifc_class == "IfcSpatialZone"
+    ]
+
+
 def _space_psets(name: str, kind: str, code: str = ""):
     return (_pset("ICT_Space", ("Kind", _label(kind or "room")), ("Code", _label(code))),)
 
@@ -974,6 +1025,8 @@ def ifc_model(
     m.types = ptypes + rtypes
     m.elements = pelems + [e for e in m.spaces if e.ifc_class != "IfcSpace"] + relems
     m.spaces = [e for e in m.spaces if e.ifc_class == "IfcSpace"]
+    contained, m.zones = _zone_elements(layout, schema)
+    m.elements += contained
     if plant is not None:
         ports = {p.key: (e, p) for e in relems for p in e.ports}
         celems, conns = _cable_elements(layout, plant, schema, ports, where, pelems)

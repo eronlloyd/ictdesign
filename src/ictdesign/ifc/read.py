@@ -82,6 +82,9 @@ class _Reader:
             raise IfcReadError(f"No story {story!r} in the file." if story else
                                "The file has no building story.")  # fmt: skip
         self.story = stories[0]
+        self.referenced = {e.id(): rel.RelatingStructure  # IFC4 has no inverse on a zone
+                           for rel in f.by_type("IfcRelReferencedInSpatialStructure")
+                           for e in rel.RelatedElements}  # fmt: skip
         self.inverse = np.linalg.inv(self.matrix(self.story))
 
     def length(self, v: float) -> float:
@@ -109,6 +112,8 @@ class _Reader:
             if obj == self.story:
                 return True
             nxt = self.ue.get_container(obj) or self.ue.get_aggregate(obj)
+            if nxt is None and obj.is_a("IfcSpatialZone"):  # referenced by its story
+                nxt = self.referenced.get(obj.id())
             obj, seen = nxt, seen + 1
         return False
 
@@ -282,6 +287,8 @@ class _Reader:
                     if self.in_story(s)]  # fmt: skip
         elements = [e for e in sorted(f.by_type("IfcElement"), key=by_id) if self.in_story(e)]
         m.elements = [self.element(e) for e in elements]
+        m.zones = [self.element(z) for z in sorted(f.by_type("IfcSpatialZone"), key=by_id)
+                   if self.in_story(z)]  # fmt: skip
         used = {e.type_key for e in m.elements}
         m.types = [self.element_type(t) for t in sorted(f.by_type("IfcTypeProduct"), key=by_id)
                    if _key(t) in used]  # fmt: skip
@@ -453,13 +460,34 @@ def to_layout(model: IfcModel) -> tuple[Layout, Plant | None]:
         rack = Rack(rt, devices, name=e.name, power_budget_w=rp.get("PowerBudget"))
         facing = rp.get("Facing", "south")
         fx, fy = PlacedRack(rack, 0.0, 0.0, facing=facing)._axes()[0]
-        group = RackGroup(slugify(rp["Group"]), rp["Group"]) if rp.get("Group") else None
-        role = RackRole(slugify(rp["Role"]), rp["Role"]) if rp.get("Role") else None
+        group = RackGroup(rp.get("GroupSlug") or slugify(rp["Group"]),
+                          rp["Group"]) if rp.get("Group") else None  # fmt: skip
+        role = RackRole(rp.get("RoleSlug") or slugify(rp["Role"]),
+                        rp["Role"]) if rp.get("Role") else None  # fmt: skip
         layout.racks.append(PlacedRack(rack, _r(e.origin[0] - fx), _r(-e.origin[1] - fy),
                                        facing=facing, group=group, role=role,
                                        status=rp.get("Status", "planned"),
                                        tenant=rp.get("Tenant", ""), facility_id=e.tag,
                                        space=spaces.get(e.space)))  # fmt: skip
+
+    from ..spaces.hall import Containment, CoordinationZone
+
+    for e in model.elements:
+        c = _props(e).get("ICT_Containment")
+        if c is not None:
+            layout.containment.append(Containment(c["RowA"], c["RowB"], c.get("Kind", "cold"),
+                                                  c.get("Height"), c.get("Roof", True),
+                                                  c.get("Doors", True),
+                                                  c.get("Name", "")))  # fmt: skip
+    space_named = {s.name: s for s in layout.spaces}
+    for e in model.zones:
+        z = _props(e).get("ICT_CoordinationZone")
+        if z is None:
+            continue
+        parent = space_named.get(z.get("Parent", ""))
+        out = () if parent is not None else _prism(e)[0]
+        layout.zones.append(CoordinationZone(e.name, z["Kind"], z["Bottom"], z["Top"], out,
+                                             parent, z.get("Offset", 0.0)))  # fmt: skip
 
     cables = [e for e in model.elements if "ICT_Cable" in _props(e)]
     if not cables:
