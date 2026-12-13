@@ -570,7 +570,7 @@ def test_form_factor_sheet_draws_every_module_once_and_lists_every_form_factor()
     s = sheet("pluggable-form-factors")
     texts = _texts(s.body)
     groups = form_factors_sheet.groups()
-    assert [len(g) for g in groups] == [5, 4, 1, 1, 1]
+    assert [len(g) for g in groups] == [6, 2, 4, 3, 1, 1, 1]
     uses = [it.component.name for it in s.body.items if isinstance(it, Use)]
     assert len(uses) == 3 * len(groups)  # top, side and front of each module, once
     for f in form_factors().values():

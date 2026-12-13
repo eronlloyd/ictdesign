@@ -13,7 +13,7 @@ FILES = ["cables", "nema_ve1", "depth", "duraline", "microtrench_cover", "micro_
          "podl", "ocp",
          "copper_interfaces", "copper_components", "copper_testing",
          "copper_pinouts", "sor", "device_numbers", "bonding", "backbone", "network",
-         "optics", "form_factors", "superpods", "capacity", "planning", "hatches",
+         "optics", "form_factors", "specifications", "superpods", "capacity", "planning", "hatches",
          "linetypes", "pathway_components",
          "rf_bands", "rf_cables", "rf_passives"]  # fmt: skip
 TABLES = [("cables", "cable"), ("depth", "requirement"), ("duraline", "microduct"),
@@ -43,6 +43,7 @@ TABLES = [("cables", "cable"), ("depth", "requirement"), ("duraline", "microduct
           ("device_numbers", "device"), ("bonding", "tbb_size"),
           ("bonding", "minimum"), ("bonding", "rule"), ("backbone", "limit"),
           ("network", "tier"), ("optics", "optic"), ("form_factors", "form_factor"),
+          ("specifications", "specification"),
           ("superpods", "superpod"),
           ("capacity", "fluid"), ("capacity", "rule"),
           ("planning", "availability_class"), ("planning", "system"),

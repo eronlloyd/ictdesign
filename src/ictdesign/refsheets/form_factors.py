@@ -3,6 +3,7 @@ to one scale from its MSA or SFF specification, with the lanes, speeds, manageme
 and power of every form factor that shares that module."""
 
 from ..draw import Dim, Drawing, Text, Use, translate, wrap
+from ..draw.text import text_width
 from ..parts.formfactors import (
     MODULE_STYLES,
     SCHEMATIC,
@@ -91,6 +92,20 @@ def _columns() -> tuple[float, float, float, float]:
     return top_x, side_x, end_x, end_x + widest / 2 + GAP
 
 
+def _names(group: list[FormFactor]) -> list[str]:
+    """The names of a row's form factors, "SFP / SFP+ / ...", wrapped to the name column with
+    each slash kept on the line of the name before it."""
+    words = [f"{g.name} /" for g in group[:-1]] + [group[-1].name]
+    lines: list[str] = []
+    for word in words:
+        trial = f"{lines[-1]} {word}" if lines else word
+        if lines and text_width(trial, 4.6) <= NAME_W - 4:
+            lines[-1] = trial
+        else:
+            lines.append(word)
+    return lines
+
+
 def _row(group: list[FormFactor], y: float) -> tuple[list, float]:
     """One module's row from its top edge ``y``: the names, the top, side and front views to
     scale with their sizes dimensioned, and a line of facts for each form factor."""
@@ -100,7 +115,7 @@ def _row(group: list[FormFactor], y: float) -> tuple[list, float]:
     cy = y + 7 + tall / 2  # room above for the length dimension
     top_x, side_x, end_x, facts_x = _columns()
     out: list = []
-    for k, line in enumerate(wrap(" / ".join(g.name for g in group), 4.6, NAME_W - 4)):
+    for k, line in enumerate(_names(group)):
         out.append(Text(0, y + 10 + k * 5.6, line, 4.6, anchor="start", style="part-label"))
     out += [
         Use(module_top(f.slug, port=False), translate(top_x, cy)),
@@ -151,13 +166,18 @@ SOURCES = (
     "OSFP MSA, OSFP Module Specification Rev 5.2 (2025), Figures 3-2 and 12-4, Tables 1-1 and "
     "15-8 (OSFP and OSFP-RHS)",
     "OSFP MSA, OSFP-XD Specification Rev 1.11 (2025), Figures 3-2 and 3-3 (OSFP-XD)",
+    "SNIA SFF-TA-1031 Rev 1.0 and draft 1.0.1, Figure 7-1 and Table 7-1 (SFP112 and SFP224)",
+    "SFP-DD MSA Hardware Rev 5.2 (2023), Figure 27 and Table 11 (SFP-DD and SFP-DD112)",
+    "QSFP112 MSA Rev 2.1.2 (2025), Figure 12 and Table 6 (QSFP112)",
+    "QSFP-DD MSA Hardware Rev 7.1 (2024), Figures 42 and 63, Table 12 (QSFP-DD to QSFP-DD1600)",
     "NetBox dcim.choices.InterfaceTypeChoices (interface types)",
 )  # every row's own source, by clause, is in the sheet's data
 
 
 def pluggable_form_factors() -> ReferenceSheet:
-    """SFP to OSFP-XD from ``parts.formfactors``: each module's top, side and front at one
-    scale, with the lanes, speeds, management and power of every form factor that uses it.
+    """SFP to OSFP-XD, with SFP-DD and QSFP-DD, from ``parts.formfactors``: each module's top,
+    side and front at one scale, with the lanes, speeds, management and power of every form
+    factor that uses it.
 
     >>> s = pluggable_form_factors()
     >>> s.title
@@ -191,10 +211,7 @@ def pluggable_form_factors() -> ReferenceSheet:
             "maximum; a module may declare more in a higher class.",
         ),
         sources=SOURCES,
-        verify=(
-            "QSFP-DD, SFP-DD and CFP2 from their MSA hardware specifications (#369)",
-            "SFP112 and QSFP112 power classes against their MSAs (#369)",
-        ),
+        verify=("SFP224 against SFF-TA-1031 once Rev 1.0.1 is published (#369)",),
         formats=("wide", "letter", "a4"),
         data=(form_factor_table(),),
     )
