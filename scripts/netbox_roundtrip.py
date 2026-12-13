@@ -88,7 +88,8 @@ def load(data: dict) -> None:
     roles = {r["slug"]: r["id"] for r in every("dcim/device-roles/")}
     devices = {d["name"]: d["id"] for d in create("dcim/devices/", [
         {"name": d["name"], "device_type": types[d["device_type"]], "role": roles[d["role"]],
-         "site": site["id"], **({"rack": racks[d["rack"]]} if "rack" in d else {})}
+         "site": site["id"], **({"rack": racks[d["rack"]]} if "rack" in d else {}),
+         **{k: d[k] for k in ("position", "face") if k in d}}
         for d in data["devices"]])}  # fmt: skip
     bays = {(b["device"]["name"], b["name"]): b["id"]
             for b in every(f"dcim/module-bays/?site_id={site['id']}")}  # fmt: skip
