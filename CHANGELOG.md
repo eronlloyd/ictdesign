@@ -12,10 +12,10 @@ between, including new data and functions that keep the API compatible.
 OTDR trace files, a `power` package, reference sheets, hybrid cables, and channels, racks,
 assemblies, cross-connects and splice plans as text. Every change keeps the 0.5.0 API: names
 that moved, such as the PoE calculations, still import from where they were. The power data
-(`data/conductors.toml`, `data/circuits.toml`, `data/ups.toml`) is cited from published
-summaries and makers' papers and marked *needs validation* against the codes and standards
-themselves (#324), as are the PoE and bonding tables (#82, #178); the OTDR quirks for the
-long-haul traces are provisional. The MCP server, the `Problem` type and keyword-only
+(`data/conductors.toml`, `data/ampacity.toml`, `data/circuits.toml`, `data/ups.toml`) is cited
+from published summaries and makers' papers and marked *needs validation* against the codes and
+standards themselves (#324), as are the PoE and bonding tables (#82, #178); the OTDR quirks for
+the long-haul traces are provisional. The MCP server, the `Problem` type and keyword-only
 quantities planned for 0.5.1 are not in it: they move to 0.5.2
 ([post](https://www.ictdesign.dev/blog/2026/12/13/0-5-1-traces-power-sheets/)).
 
