@@ -168,6 +168,7 @@ def test_the_table_refuses_no_width():
     with pytest.raises(OtdrDrawError):
         bidirectional_table(otdr.bidirectional(a, b), width_mm=0)
 
+
 # --- the average of both directions ------------------------------------------------------------
 
 
