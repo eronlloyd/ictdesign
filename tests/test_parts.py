@@ -12,6 +12,8 @@ from ictdesign.parts.plugs import (
     plug_face,
     plug_side,
     plugs,
+    polish_profile,
+    polishes,
     tone_for,
 )  # fmt: skip
 
@@ -102,3 +104,45 @@ def test_breakout_legs_curve():
     d = assembly_drawing(assembly("mpo8-lc-breakout-os2-5m"))
     legs = [it for it in d.items if isinstance(it, Polyline) and it.style == "leg"]
     assert len(legs) == 8 and all(len(it.points) > 10 for it in legs)
+
+
+def test_every_plug_names_its_standard_or_maker():
+    assert plug("fc").standard == "IEC 61754-13" and plug("cs").standard == "Senko"
+    assert all(p.standard for p in plugs().values())
+
+
+def test_cs_ferrules_sit_side_by_side_and_sn_mdc_stacked():
+    def ferrules(slug):
+        face = plug_face(slug, 0, "", "smf-upc")
+        return [(c.cx, c.cy) for c in face.items if isinstance(c, Circle) and c.style == "core"]
+
+    assert ferrules("cs") == [(-1.9, 0.0), (1.9, 0.0)]  # 3.8 mm apart, across
+    assert ferrules("mdc") == [(0.0, -1.1), (0.0, 1.1)]
+    assert [x for x, _ in ferrules("sn")] == [0.0, 0.0]
+    assert len(ferrules("fc")) == len(ferrules("st")) == len(ferrules("e2000")) == 1
+
+
+def test_new_plugs_draw_their_coupling():
+    fc, st = plug_face("fc", tone="smf-upc"), plug_face("st", tone="smf-upc")
+    assert any(isinstance(i, Circle) and i.style == "nut" for i in fc.items)
+    assert sum(isinstance(i, Rect) and i.style == "nut" for i in st.items) == 2  # bayonet lugs
+    assert any(isinstance(i, Rect) and i.style == "key" for i in plug_face("e2000").items)
+    from ictdesign.draw import Drawing, Use
+
+    for slug in ("mu", "fc", "st", "e2000", "cs", "mdc"):
+        d = Drawing(view=(-10, -10, 80, 20)).add(Use(plug_side(slug, "smf-apc")))
+        assert f"plug-side-{slug}-smf-apc" in to_svg(d)
+
+
+def test_polishes_and_their_profiles():
+    assert [(p.name, p.angle_deg, p.tone) for p in polishes().values()] == [
+        ("PC", 0, "mmf-om3"), ("UPC", 0, "smf-upc"), ("APC", 8, "smf-apc")]  # fmt: skip
+    import math
+
+    def tilt(slug):
+        face = polish_profile(slug).items[0].points[1:-1]
+        (x0, y0), (x1, y1) = face[0], face[-1]
+        return math.degrees(math.atan2(x1 - x0, y1 - y0))
+
+    assert tilt("upc") == pytest.approx(0, abs=1e-9)
+    assert tilt("apc") == pytest.approx(8)
