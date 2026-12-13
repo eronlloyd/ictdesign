@@ -9,12 +9,15 @@ validation (#161):
 
 * Two-terminal symbols, which turn to face their direction and stretch their leads to the
   element's length: ``Breaker`` (an arc over a gap), ``Fuse``, ``Disconnect`` (an open
-  blade), ``Transformer`` (two overlapping windings) and ``Battery``, and ``Feeder``, a
-  plain line labeled with its conductors, raceway and length.
+  blade), ``Transformer`` (two overlapping windings), ``Battery``, ``StaticSwitch`` (two
+  thyristors back to back, a UPS's static bypass), ``Feeder``, a plain line labeled with its
+  conductors, raceway and length, and ``PowerBus``, a heavy line.
 * Sources, drawn as circles: ``Utility`` (a sine wave) and ``Generator`` ("G").
 * Equipment, drawn as blocks that keep their text upright: ``TransferSwitch``, ``UPS`` (a
-  rectifier and an inverter), ``Panelboard`` (a bus with ``tap1`` … ``tapN`` anchors along its
-  bottom) and ``RackPDU``. Cabinets are ``schematic.telecom.Cabinet``.
+  rectifier and an inverter), ``Rectifier`` (a DC plant's rectifiers), ``Panelboard`` (a bus
+  with ``tap1`` … ``tapN`` anchors along its bottom), ``BDFB`` (a DC plant's fuse bay, drawn
+  as a panelboard), ``RackPDU``, and ``FMPTransmitter`` and ``FMPReceiver``, the two ends of a
+  fault managed power (NEC Class 4) circuit. Cabinets are ``schematic.telecom.Cabinet``.
 * ``Ground``: the earth symbol, hung below a point.
 
 Power symbols go on the *power* layer. Each takes the ratings a single line shows as keywords
@@ -43,11 +46,13 @@ from .elements import Box, Context, Element, Element2Term, Point, SchematicError
 
 __all__ = [
     # two-terminal symbols
-    "Breaker", "Fuse", "Disconnect", "Transformer", "Battery", "Feeder",
+    "Breaker", "Fuse", "Disconnect", "Transformer", "Battery", "StaticSwitch", "Feeder",
+    "PowerBus",
     # sources
     "Utility", "Generator",
     # equipment
-    "TransferSwitch", "UPS", "Panelboard", "RackPDU",
+    "TransferSwitch", "UPS", "Rectifier", "Panelboard", "BDFB", "RackPDU", "FMPTransmitter",
+    "FMPReceiver",
     # earth
     "Ground",
     # device function numbers
@@ -244,14 +249,45 @@ class Battery(Element2Term):
         return f"{_num(d['minutes'])} min" if "minutes" in d else ""
 
 
+class StaticSwitch(Element2Term):
+    """A static switch: two thyristors back to back, as a UPS's static bypass is drawn. Each
+    thyristor is a triangle with a bar, one pointing each way."""
+
+    kind = "static-switch"
+    legend_text = "Static switch"
+    default_layer = "power"
+    symbol_mm = 5.0
+
+    def symbol(self, ctx: Context) -> list:
+        h = 1.5
+        shapes: list = [_w(-2.5, 0, -h, 0), _w(h, 0, 2.5, 0)]
+        for side in (-1, 1):  # side -1 points right, above the line; +1 points left, below
+            y = side * 1.2
+            tip, base = (h, -h) if side < 0 else (-h, h)
+            shapes += [
+                Polyline(
+                    ((base, y - 1.0), (base, y + 1.0), (tip, y), (base, y - 1.0)), style="wire"
+                ),
+                _w(tip, y - 1.0, tip, y + 1.0),
+                _w(base, 0, base, y),
+                _w(tip, 0, tip, y),
+            ]
+        return shapes
+
+    def rating_text(self) -> str:
+        d = self.data
+        return f"{_num(d['amps_a'])} A" if "amps_a" in d else ""
+
+
 class Feeder(Element2Term):
     """A feeder: a plain line on the *power* layer, labeled with its conductors (``conductors``,
     as the drawings write them: ``"4#500 kcmil, 1#1/0 G"``), its raceway (``conduit``) and its
     length (``length_m``).
 
     >>> f = Feeder(conductors="4#4/0, 1#4 G", conduit='2" C', length_m=45)
-    >>> f.rating_text()
-    '4#4/0, 1#4 G\n2" C, 45 m'
+    >>> print(f.rating_text())
+    4#4/0, 1#4 G
+    2" C, 45 m
     """
 
     kind = "feeder"
@@ -262,6 +298,23 @@ class Feeder(Element2Term):
         run = _join(str(d.get("conduit", "")), f"{_num(d['length_m'])} m" if "length_m" in d
                     else "")  # fmt: skip
         return _lines(str(d.get("conductors", "")), run)
+
+
+class PowerBus(Element2Term):
+    """A busbar: a heavy line the circuits it feeds tap off, such as a DC plant's charge and
+    discharge bus. Its ratings: ``volts`` and ``amps_a``."""
+
+    kind = "busbar"
+    legend_text = "Power bus"
+    default_layer = "power"
+
+    def local(self, ctx: Context, length_mm: float) -> tuple[list, dict[str, Point]]:
+        anchors = {"start": (0.0, 0.0), "end": (length_mm, 0.0), "center": (length_mm / 2, 0.0)}
+        return [_w(0, 0, length_mm, 0, width=1.0)], anchors
+
+    def rating_text(self) -> str:
+        d = self.data
+        return _join(str(d.get("volts", "")), f"{_num(d['amps_a'])} A" if "amps_a" in d else "")
 
 
 # --- sources --------------------------------------------------------------------------------------
@@ -398,6 +451,43 @@ class UPS(Box):
         return _join(size, str(d.get("redundancy", "")))
 
 
+class Rectifier(Box):
+    """A rectifier, or a DC plant's shelf of them: a square with a diagonal, AC (~) above it
+    and DC (=) below. Its name goes beside it, as a label. Anchors ``input`` (west) and
+    ``output`` (east) as well as a box's. Its ratings: ``count`` rectifiers of ``amps_a``
+    each, ``redundancy`` and ``volts``.
+
+    >>> Rectifier(count=4, amps_a=50, redundancy="N+1", volts="-48 V").rating_text()
+    '4 × 50 A, N+1, -48 V'
+    """
+
+    kind = "rectifier"
+    legend_text = "Rectifier"
+    default_layer = "power"
+
+    def __init__(self, label: str = "", **kw):
+        super().__init__("", label=label, **kw)
+
+    def size(self, ctx: Context) -> tuple[float, float]:
+        s = _r(self.h_mm or ctx.unit_mm)
+        return s, s
+
+    def local(self, ctx: Context, length_mm: float) -> tuple[list, dict[str, Point]]:
+        shapes, anchors = super().local(ctx, length_mm)
+        s, _ = self.size(ctx)
+        g = ctx.font_mm * 1.1
+        shapes += [_w(0, s, s, 0), Text(_r(s * 0.28), _r(s * 0.3), "~", g, style="text"),
+                   Text(_r(s * 0.72), _r(s * 0.72), "=", g, style="text")]  # fmt: skip
+        anchors |= {"input": anchors["west"], "output": anchors["east"]}
+        return shapes, anchors
+
+    def rating_text(self) -> str:
+        d = self.data
+        each = f"{_num(d['amps_a'])} A" if "amps_a" in d else ""
+        count = f"{_num(d['count'])} × {each}" if "count" in d and each else each
+        return _join(count, str(d.get("redundancy", "")), str(d.get("volts", "")))
+
+
 class Panelboard(Box):
     """A panelboard or switchboard: its name over a bus bar, with ``taps`` anchors along the
     bottom (``tap1`` … ``tapN``, left to right) for its branch circuits. By default it is wide
@@ -445,6 +535,22 @@ class Panelboard(Box):
         return _join(str(d.get("volts", "")), bus, sccr)
 
 
+class BDFB(Panelboard):
+    """A battery distribution fuse bay: a DC plant's distribution, drawn as a panelboard with
+    a tap for each fused feed. Its ratings: ``volts`` and ``bus_a``.
+
+    >>> print(BDFB("BDFB-1A", taps=4, volts="-48 V", bus_a=400).text)
+    BDFB-1A
+    -48 V, 400 A bus
+    """
+
+    kind = "bdfb"
+    legend_text = "Battery distribution fuse bay (BDFB)"
+
+    def legend(self) -> tuple[str, Element] | None:
+        return self.legend_text, BDFB("BDFB", w_mm=14.0)
+
+
 class RackPDU(Box):
     """A rack PDU: a box with its name and a row of ``outlets`` (drawn, not counted)."""
 
@@ -479,6 +585,47 @@ class RackPDU(Box):
         """Its ratings in words, drawn inside it under its name, clear of its neighbors."""
         d = self.data
         return _join(str(d.get("volts", "")), f"{_num(d['amps_a'])} A" if "amps_a" in d else "")
+
+
+class _FMP(Box):
+    """An end of a fault managed power circuit (NEC Class 4, Article 726): a box with its
+    name over its role. Its ratings: ``volts`` and ``kw`` (``watts`` for a receiver)."""
+
+    kind = "fmp"
+    default_layer = "power"
+    role = ""
+
+    def __init__(self, text: str = "", **kw):
+        super().__init__(text, **kw)
+        self.text = _lines(text, self.role, self.ratings())
+
+    def legend(self) -> tuple[str, Element] | None:
+        return self.legend_text, type(self)()
+
+    def ratings(self) -> str:
+        """Its ratings in words, drawn inside it under its role."""
+        d = self.data
+        power = (f"{_num(d['kw'])} kW" if "kw" in d
+                 else f"{_num(d['watts'])} W" if "watts" in d else "")  # fmt: skip
+        return _join(str(d.get("volts", "")), power)
+
+
+class FMPTransmitter(_FMP):
+    """A fault managed power transmitter: it takes AC or DC in and sends Class 4 power out
+    over its cables, checking each line for a fault between packets."""
+
+    kind = "fmp-transmitter"
+    legend_text = "Fault managed power transmitter (Class 4)"
+    role = "Class 4 TX"
+
+
+class FMPReceiver(_FMP):
+    """A fault managed power receiver: it turns Class 4 power back into DC (or AC) for the
+    equipment it feeds."""
+
+    kind = "fmp-receiver"
+    legend_text = "Fault managed power receiver (Class 4)"
+    role = "Class 4 RX"
 
 
 # --- earth ----------------------------------------------------------------------------------------

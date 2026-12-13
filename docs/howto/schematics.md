@@ -126,3 +126,52 @@ When the design is already in the library, don't draw it by hand.
 [`power.poe`](../reference/power/poe.md) and a channel from
 [`cabling.channels`](../reference/cabling/channels.md), with any problem the model found in
 red on the *checks* layer. The diagram is then redrawn whenever the design changes.
+
+## Draw a DC plant or a UPS
+
+[`schematic.models`](../reference/schematic/models.md) draws a −48 V plant from
+[`power.dc`](../reference/power/dc.md): the rectifiers and battery on the bus, the battery
+distribution fuse bay (BDFB), and each fused feed down to its load, with the voltage left
+at the far end of each feed. A feed that leaves its load below the −40.5 V window is shown in
+red:
+
+```pycon
+>>> from ictdesign.power.conductors import conductor
+>>> from ictdesign.power.dc import Load, Plant, feed
+>>> from ictdesign.schematic.models import from_dc_plant
+>>> plant = Plant("PL-1", rectifiers=4, rectifier_a=50)
+>>> feeds = [
+...     feed(plant, "F-12", 40, conductor("2 AWG Cu"), 25, [Load("OLT-1", 1200)]),
+...     feed(plant, "F-14", 40, conductor("6 AWG Cu"), 40, [Load("OLT-2", 1200)]),
+...     feed(plant, "F-16", 20, conductor("10 AWG Cu"), 15, [Load("Router-1", 400)]),
+... ]
+>>> d = from_dc_plant(plant, feeds)
+```
+
+<!-- output: d as dc-plant.svg -->
+![A -48 V plant's single line: rectifiers, bus and battery, BDFB and three fused feeds](images/dc-plant.svg)
+
+A UPS one-line comes from [`power.ups`](../reference/power/ups.md). It shows the input, the
+UPS with its battery, the static bypass (in a mode that has one), the maintenance bypass, and
+the output panel with each load. Under it are the load against the usable capacity, the
+efficiency, the heat and the battery runtime, new and at end of life:
+
+```pycon
+>>> from ictdesign.power.batteries import Battery, DischargeTable
+>>> from ictdesign.power.ups import Ups
+>>> from ictdesign.schematic.models import from_ups
+>>> table = DischargeTable((5, 10, 15, 30, 60), (420, 290, 225, 140, 80), end_v_per_cell=1.75)
+>>> ups = Ups(
+...     "UPS-A01",
+...     module_kw=10,
+...     module_kva=10,
+...     battery=Battery("BAT-A01", cells=40, table=table, strings=2),
+...     efficiency=((0.5, 0.945), (1.0, 0.95)),
+... )
+>>> d = from_ups(ups, [3000, 2500, 2000], names=("Rack A01", "Rack A02", "Rack A03"))
+```
+
+<!-- output: d as ups-one-line.svg -->
+![A UPS one-line: input, UPS with battery, static and maintenance bypasses, output panel and three racks](images/ups-one-line.svg)
+
+The discharge table above has example numbers only. Use the battery maker's own table.
