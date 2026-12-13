@@ -8,6 +8,12 @@ between, including new data and functions that keep the API compatible.
 ## Unreleased
 
 ### Added
+- The start of IFC support for 0.6 (#354, step 1). An `ifc` extra (`ictdesign[ifc]`,
+  IfcOpenShell 0.9, LGPL-3.0-or-later, imported only at run time and never shipped), and the
+  `ictdesign.ifc` package: `global_id(key)`, a deterministic 22-character IFC GlobalId from an
+  element's key (UUID version 5 in the library's namespace), with `from_uuid` and `to_uuid`,
+  written with no dependency and checked against `ifcopenshell.guid` (#222), and
+  `require_ifcopenshell()`, whose error names the extra.
 - Conductor ampacity and the NEC 2026 edition (#324, steps 1b and 2b). `power.ampacity`:
   NEC Table 310.16 for copper (and tinned copper) and aluminum (and copper-clad aluminum),
   18 AWG to 1000 kcmil, corrected for the room by Equation 310.15(B) and for conductors

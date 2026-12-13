@@ -16,7 +16,9 @@ Until 0.5 the library was called `ictdesigntools`; see
 
 Python 3.14 or later. No runtime dependencies. Drawings can also be written as PDF, DXF or PNG with
 the optional extras: `pip install ictdesign[pdf,dxf,png]` (reportlab, ezdxf and Pillow). The `plot`
-extra (matplotlib) plots OTDR traces in a notebook.
+extra (matplotlib) plots OTDR traces in a notebook. The `ifc` extra, being built for 0.6 (#354),
+adds IfcOpenShell, which is LGPL-3.0-or-later: the library imports it only when you call for IFC,
+and does not include or ship it.
 
 ## Use
 

@@ -208,6 +208,10 @@ nav = [
       { "geometry.packing" = "reference/geometry/packing.md" },
       { "geometry.plan" = "reference/geometry/plan.md" },
     ] },
+    { "IFC models" = [
+      "reference/ifc/index.md",
+      { "ifc.guid" = "reference/ifc/guid.md" },
+    ] },
     { "cli" = "reference/cli.md" },
     { "errors" = "reference/errors.md" },
     { "identifiers" = "reference/identifiers.md" },
@@ -354,6 +358,6 @@ categories_allowed = ["Milestones", "Progress", "New features", "Research"]
 # Keep tags_allowed in step with the packages in src/ictdesign (tests/test_docs.py checks).
 [project.plugins.tags]
 tags_allowed = [
-    "cabling", "cli", "copper", "data", "draw", "geometry", "network", "optical", "parts",
+    "cabling", "cli", "copper", "data", "draw", "geometry", "ifc", "network", "optical", "parts",
     "pathways", "planning", "power", "refsheets", "schematic", "spaces",
 ]

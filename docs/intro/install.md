@@ -17,7 +17,8 @@
 ## Optional extras
 
 The core library has no dependencies. Three extras add output formats to the drawing engine,
-and a fourth plots OTDR traces with matplotlib:
+a fourth plots OTDR traces with matplotlib, and a fifth, still being built, writes and reads
+IFC models through IfcOpenShell:
 
 | Extra | Adds | Installs |
 | --- | --- | --- |
@@ -25,6 +26,7 @@ and a fourth plots OTDR traces with matplotlib:
 | `dxf` | [`draw.dxf`](../reference/draw/dxf.md): drawings as DXF for CAD | ezdxf |
 | `png` | [`draw.png`](../reference/draw/png.md): drawings as PNG images | Pillow |
 | `plot` | [`optical.otdr.draw.plot()`](../reference/optical/otdr/draw.md): OTDR traces in notebooks and as PNG | matplotlib |
+| `ifc` | [`ifc`](../reference/ifc/index.md): IFC models (in progress for 0.6, [#354](https://github.com/eronlloyd/ictdesign/issues/354)) | IfcOpenShell (LGPL-3.0-or-later, about 260 MB with its dependencies) |
 
 ```sh
 python -m pip install "ictdesign[pdf,dxf,png]"
