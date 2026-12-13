@@ -30,7 +30,11 @@ The table's shape (``schema = 1``):
   code) and ``kind``.
 * ``[[quirk]]``: ``name``, ``maker`` and ``model`` (shell-style patterns), ``field``
   (``Block.name``), and any of ``type`` (re-read the field's bytes as this), ``scale`` (in place
-  of the field's) and ``add``. A quirk with none of them is only noted in the warnings.
+  of the field's) and ``add``; or ``unwrap``, a modulus a sample array was stored by (each
+  sample is read as itself or itself less the modulus, whichever is nearer the one before it);
+  or ``last_event``, a kind the last event takes when the instrument doesn't code the end of
+  the fiber and that event's loss reaches the file's end-of-fiber threshold. A quirk with none
+  of them is only noted in the warnings.
 * ``[checksum]``: ``algorithm = "crc-16"`` with ``poly``, ``init``, ``refin``, ``refout`` and
   ``xorout``, and the ``block`` and ``field`` that hold it. It covers the file up to that field.
 
@@ -179,11 +183,14 @@ class Quirk:
     type: str | None  # read the field's bytes as this type instead
     scale: float | None  # replaces the field's own scale
     add: float | None
+    unwrap: int | None = None  # a sample array stored modulo this: read it back as a curve
+    last_event: str | None = None  # a kind the last event takes when it ends the fiber
 
     @property
     def informational(self) -> bool:
         """Names a known behavior without changing the reading."""
-        return self.type is None and self.scale is None and self.add is None
+        return (self.type is None and self.scale is None and self.add is None
+                and self.unwrap is None and self.last_event is None)  # fmt: skip
 
 
 @dataclass(frozen=True, slots=True)
@@ -321,7 +328,11 @@ def _build(data: dict[str, Any], name: str) -> Layout:
             raise fail(f"{where}: type must be one of {', '.join(SCALARS)}.")
         q = Quirk(_str(r, "name", fail, where), str(r.get("maker", "*")),
                   str(r.get("model", "*")), _str(r, "field", fail, where), qtype,
-                  _number(r, "scale", fail, where), _number(r, "add", fail, where))  # fmt: skip
+                  _number(r, "scale", fail, where), _number(r, "add", fail, where),
+                  _int(r, "unwrap", fail) if "unwrap" in r else None,
+                  str(r["last_event"]) if "last_event" in r else None)  # fmt: skip
+        if q.unwrap is not None and q.unwrap <= 0:
+            raise fail(f"{where}: unwrap must be a positive modulus.")
         if q.field not in keys:
             raise fail(f"{where}: field {q.field} has no [[field]] row.")
         quirks.append(q)

@@ -188,7 +188,41 @@ model = "MTS 5100"
 version = 2
 source = "otdrfile test data at 2509557"
 
+# Two long-haul traces Eron supplied from a third-party site, with the reports VeEX Fiberizer
+# prints for them. They stay out of the repository; sha256 pins the bytes.
+[[sample]]
+id = "longhaul-1310"
+file = "(not in the repository)"
+sha256 = "97f14ffec8df0dc398496110fe59096d52b92feb91e88c2e076bbe2d866ddcdb"
+maker = ""
+model = "OR-   0"
+version = 2
+notes = "1310 nm, a 20 us pulse, about 100 km of fiber."
+source = "Eron"
+
+[[sample]]
+id = "longhaul-1550"
+file = "(not in the repository)"
+sha256 = "fba7dd6a3f85feb07dfa236017be75ff15c62a995c58f049a3c7d5d707be1b02"
+maker = ""
+model = "OR-   0"
+version = 2
+notes = "1550 nm, a 20 us pulse, about 150 km of fiber with several splices."
+source = "Eron"
+
 # Byte checks. Each one fails if the rows it backs are wrong, so it counts as evidence.
+
+[[check]]
+id = "continuity"
+test = "Samples read back modulo 65536 make a curve with no jump between neighbors larger than the instrument's own rise."
+result = "longhaul-*: the first sample and a run within the first 2 km, read as stored, are dips of about 65 dB between neighbors; less 65536 they sit a little above 0 dB and the largest jump outside the front panel's reflection is under 1 dB."
+source = "researcher's byte analysis"
+
+[[check]]
+id = "fiberizer"
+test = "The values the reader gives match what VeEX Fiberizer prints for the same file."
+result = "longhaul-*: every event position, loss and slope agree to the printed precision once Fiberizer's zero is allowed for (it puts 0 km at the first event, which it calls BeginOfFiber). Fiberizer lists the last event as EndOfFiber although its code says added by the user, and draws the wrapped samples as dips to -65.5 dB."
+source = "Fiberizer reports from Eron, 2026-12-12"
 
 [[check]]
 id = "map-sum"
@@ -1160,7 +1194,7 @@ notes = "Character 1 reflective kind, 2 origin, 3 to 6 landmark number ('9999' f
 source = "sor-format §6; opensod Event (R, E, LndMkNo); otdrfile KeyEventData.cs"
 status = "confirmed"
 evidence = ["*: consumption ('0F9999', '1E9999', lowercase in vanguard-ab)"]
-quirks = ["vanguard-lowercase-event-code"]
+quirks = ["vanguard-lowercase-event-code", "or-end-not-coded"]
 
 [[field]]
 block = "KeyEvents"
@@ -1420,6 +1454,7 @@ maps_to = "samples.raw"
 source = "sor-format §8; opensod Trace Array; otdrfile TraceData.cs"
 status = "confirmed"
 evidence = ["*: consumption", "*: slope"]
+quirks = ["or-samples-wrap"]
 
 # ---------------------------------------------------------------------------------------------
 # Cksum
@@ -1545,6 +1580,36 @@ notes = "Two NUL bytes. Read as an empty string."
 source = "bytes: wavetek-*"
 status = "provisional"
 evidence = ["wavetek-*: consumption"]
+
+[[quirk]]
+name = "or-samples-wrap"
+maker = ""
+model = "OR-*"
+field = "DataPts.data"
+unwrap = 65536
+notes = """Levels above the 0 dB reference are stored modulo 65536: the front panel's reflection
+and a run within the first 2 km read just under 65536, beside samples of a few hundred to a few
+thousand. Read as stored they are dips to about -65 dB that the curve can't make between
+neighboring samples; less 65536 they sit a little above 0 dB and the curve is smooth. Not
+read as i16 instead: the noise after the end of the fiber legitimately reaches -53 dB.
+Fiberizer reads them as stored and draws the dips; quirks=False gives that reading."""
+source = "bytes: longhaul-*; Fiberizer reports for both (draw the dips)"
+status = "provisional"
+evidence = ["longhaul-*: continuity"]
+
+[[quirk]]
+name = "or-end-not-coded"
+maker = ""
+model = "OR-*"
+field = "KeyEvents.code"
+last_event = "end of fiber"
+notes = """Every event is coded as added by the user ('0A9999') and numbered 1; none is coded as
+the end of the fiber. The last event's loss is the fall into the noise, past the file's
+end-of-fiber threshold, and Fiberizer lists that event as EndOfFiber. The code is kept as
+written; the last event takes the kind 'end of fiber' too."""
+source = "bytes: longhaul-*; Fiberizer reports for both"
+status = "provisional"
+evidence = ["longhaul-*: fiberizer"]
 
 [[quirk]]
 name = "zero-size-block"
