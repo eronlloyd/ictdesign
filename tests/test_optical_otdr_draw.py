@@ -2,12 +2,13 @@
 
 import random
 from array import array
+from dataclasses import replace
 
 import pytest
 
 from ictdesign.cabling.assemblies import End
 from ictdesign.cabling.channels import Bulk, Channel, Equipment, Part
-from ictdesign.draw import Circle, Line, Polygon, Polyline, Text, to_svg
+from ictdesign.draw import Circle, Line, Polygon, Polyline, Rect, Text, to_svg
 from ictdesign.optical.otdr import Event, Trace
 from ictdesign.optical.otdr.draw import (
     FAIL,
@@ -76,7 +77,7 @@ def test_drawing_has_the_curve_markers_header_and_table():
     t = synthetic()
     d = trace_drawing(t)
     assert d.title == "OTDR trace, 1310 nm, 30 ns pulse"
-    assert "span 8.000 km" in d.desc and "ORL 38.5 dB" in d.desc
+    assert "fiber 8.000 km, range 8.000 km" in d.desc and "ORL 38.5 dB" in d.desc
     (curve,) = curves(d)
     assert len(curve.points) <= 2 * 1200  # thinned from 10,000 samples
     assert set(metas(d)) == {"event-1", "event-2", "event-3"}
@@ -85,8 +86,36 @@ def test_drawing_has_the_curve_markers_header_and_table():
     assert {"Events", "Loss dB", "Refl. dB", "dB/km", "5.000", "0.60", "-40.0"} <= set(words)
     assert "Result" not in words  # no limits, no result column
     # Reflective events are triangles; non-reflective ones circles.
-    assert sum(isinstance(it, Polygon) for it in d.items) == 2
+    assert sum(isinstance(it, Polygon) and it.style != "noise" for it in d.items) == 2
     assert to_svg(d).startswith("<svg")
+
+
+def noise_band(d):
+    return [it for it in d.items if isinstance(it, Polygon) and it.style == "noise"]
+
+
+def test_the_noise_after_the_end_is_a_band_off_the_scale():
+    t = synthetic()  # the noise floor 25 dB under the curve, spread 1 dB, after 8 km
+    d = trace_drawing(t)
+    (band,) = noise_band(d)
+    (curve,) = curves(d)
+    assert band.title == "Trace noise floor"
+    # The curve ends where the band starts, just after the end of the fiber.
+    assert max(x for x, _ in curve.points) < min(x for x, _ in band.points)
+    # The dB scale is the curve's: the band, 25 dB down, is cut off at the frame's foot.
+    frame = next(it for it in d.items if isinstance(it, Rect) and it.style == "frame")
+    assert max(y for _, y in band.points) == pytest.approx(frame.y + frame.h)
+    assert "-30" not in texts(d)
+
+
+def test_a_quiet_trace_has_no_noise_band():
+    assert noise_band(trace_drawing(synthetic(tail_m=0.0))) == []
+
+
+def test_zero_totals_are_not_shown_as_measured():
+    t = replace(synthetic(), total_loss_db=0.0, orl_db=0.0)
+    desc = trace_drawing(t).desc
+    assert "total loss" not in desc and "ORL" not in desc
 
 
 def test_thinning_keeps_a_one_sample_reflection():

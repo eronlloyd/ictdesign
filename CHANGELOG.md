@@ -56,6 +56,20 @@ between, including new data and functions that keep the API compatible.
   place each face, side view, label and line of facts from the real extent of the ones beside
   it, a clear gap apart (`refsheets.connectors.GAP`), so no plug crowds its neighbor; a test
   checks every cell.
+- `optical.otdr.analyze()` stops where the curve sinks into the receiver's noise floor: steps
+  and rises found in the noise are no longer reported, a reflection that stands clear of the
+  noise's peaks ends the fiber (its loss None), and a fiber whose end is lost in the noise has
+  no end. `Analysis.noise_m` says where the trace was lost and `Analysis.lost_in_noise` whether
+  it ended there. Found events carry `low confidence` among their kinds when the noise around
+  them could make their loss, and `gain` when they gain, as one direction can't measure it.
+  Run privately over an archive of 77 real traces from two instruments, it reported 34 events
+  past the end of the fiber where it had reported 69, and found the end of 6 of the 7 traces
+  in an averaging series from 16 averages up, where it had found 5.
+- `optical.otdr.draw` draws the noise after the trace sinks into the floor as a pale band, cut
+  off at the frame, and sets the dB scale by the curve, so the noise no longer squeezes a long
+  trace into the top of the chart. The heading gives the fiber's length (to its end event) and
+  the instrument's range, and leaves out a total loss or ORL of 0, which instruments store when
+  they don't work them out. The event table names an event's doubts: *(gain, low confidence)*.
 
 ## 0.5.1 (2026-12-13)
 
