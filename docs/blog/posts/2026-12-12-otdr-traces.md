@@ -216,9 +216,12 @@ the two. Here the splice reads 0.42 dB from building 1, over its 0.3 dB limit, a
 ```
 
 The B-to-A events are mirrored to the A end, each event's loss is the mean of the two
-readings, and each `Match` keeps both. Zoomed in on the splice, the A-to-B trace steps down
-about 0.4 dB. The B-to-A trace is mirrored, so it rises toward building 2 and a loss would
-show as a step up; it drops a little instead, which is the gain:
+readings, and each `Match` keeps both. The chart mirrors the B-to-A trace the same way, so
+both directions share the A end's distances. That changes how it reads: the light runs from
+right to left, so the B-to-A trace rises toward building 2, and a loss shows as a step *up*
+from left to right. Zoomed in on the splice, the A-to-B trace steps down 0.42 dB; the B-to-A
+trace steps down about 0.1 dB instead, which, read from its own end, is the gain. With the
+event table left out, each marker carries its event's loss, a gain as a negative one:
 
 ```pycon
 >>> d = trace_drawing(a_to_b, overlay=b_to_a, reverse_overlay=True, window_m=(1000, 1700), table=False)
@@ -226,7 +229,7 @@ show as a step up; it drops a little instead, which is the gain:
 ```
 
 <!-- output: d as otdr-both-ends.svg -->
-![A 700 m stretch of the two traces around the splice at 1.35 km: the blue A to B trace steps down about 0.4 dB at the splice, while the orange B to A trace, mirrored so it rises toward B, drops slightly there, a gain](../images/otdr-both-ends.svg)
+![A 700 m stretch of the two traces around the splice at 1.35 km: the blue A to B trace steps down about 0.4 dB at the splice, while the orange B to A trace, mirrored so it rises toward B, steps down slightly there, a gain; the splice's markers read 0.42 dB from A and -0.12 dB from B](../images/otdr-both-ends.svg)
 
 ## Find the events yourself
 
