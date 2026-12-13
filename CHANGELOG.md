@@ -118,6 +118,17 @@ is released. 0.5.2's own notes are below.
   the events they share, and gives each event (`Pair`) both readings and their mean loss, with
   gainers flagged and events seen from one end only kept. `Bidirectional` has `lines()`,
   `to_dict()` and the total loss; two traces whose ends disagree on the length are refused.
+- Transceiver specifications (#369): `data/specifications.toml` tracks 35 MSA and SFF documents
+  in three layers (form factor, management interface, optical PMD), each with its latest
+  revision and date, its download link or portal and its status (active, maintenance, dormant
+  or superseded, with what replaced it). `parts.specifications` loads them; a test checks that
+  every form factor in `data/form_factors.toml` has a defining document and its management
+  interface. QSFP112 now carries its power classes (1.5 to 5.0 W, and declared above) from the
+  QSFP112 MSA Rev 2.1.2, which confirms it takes the SFF-8661 module.
+- More pluggable form factors (#369): SFP224, SFP-DD and SFP-DD112, and QSFP-DD, QSFP-DD800
+  and QSFP-DD1600 in `data/form_factors.toml` and on the pluggable form factors sheet, from
+  SFF-TA-1031, the SFP-DD Hardware Rev 5.2 and the QSFP-DD Hardware Rev 7.1. SFP112 now cites
+  SFF-TA-1031 (SFP2) and carries its power levels.
 - Wireless and DAS, step 2 (#373): `network.wireless.passives`. `coax()` gives generic 50 Ω foam
   coax by nominal size (3/8 to 1-5/8 in) and 1/4 and 3/8 in superflexible jumpers
   (`data/rf_cables.toml`), with attenuation at any frequency from the coaxial line formulas
