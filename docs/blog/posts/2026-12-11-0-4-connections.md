@@ -207,5 +207,5 @@ The tutorial's channel, drawn with its loss budget at 1310 nm:
 After 0.4, the next steps are validating every value against the standard it cites, making
 the API consistent before 1.0, IFC export in [0.6](https://github.com/eronlloyd/ictdesign/milestone/3),
 and 3D topologies in [0.7](https://github.com/eronlloyd/ictdesign/milestone/2). OTDR
-trace files are coming in a later release. Version 0.5 renamed the library `ictdesign`: see
+trace files came in 0.5.1 ([post](2026-12-12-otdr-traces.md)). Version 0.5 renamed the library `ictdesign`: see
 [its post](2026-12-12-0-5-ictdesign.md). See the [roadmap](../../roadmap.md).

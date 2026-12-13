@@ -49,12 +49,12 @@ These are the areas after 0.5. Their order isn't set yet: comment on
 
 **0.5 patch releases: a few key features each.** 0.4.1 made the API ready for agents as
 well as people: one error base class, `Literal` types for fixed choices, type checking in CI
-and public plan geometry. 0.5.1 adds one `Problem` type, errors that name the field and the
-values allowed and keyword-only quantities, then the MCP server for agent-driven design (#58;
-[milestone](https://github.com/eronlloyd/ictdesign/milestone/5)), after the audit of the
-rename (#302). 0.5.2 is the OTDR package: SR-4731 files read and written, traces compared
-with the design and links accepted from their traces (#152 to #155;
-[milestone](https://github.com/eronlloyd/ictdesign/milestone/6)). 0.5.3 follows
+and public plan geometry. 0.5.1 shipped the OTDR package (SR-4731 files read and written,
+traces drawn, compared with the design and links accepted from their traces, #152 to #155),
+the start of the `power` package (#324), reference sheets (#328) and channels, racks and
+assemblies as text (#315). 0.5.2 adds one `Problem` type, errors that name the field and the
+values allowed, keyword-only quantities and units in names, then the MCP server for
+agent-driven design (#58), after the rest of the rename audit (#302). 0.5.3 follows
 ([milestone](https://github.com/eronlloyd/ictdesign/milestone/7)). Progress is tracked
 in #289.
 
@@ -96,7 +96,7 @@ itself, and stress tests on synthetic layouts from one hall to many.
 
 **NetBox and integrations.** NetBox exports that load into NetBox 4.7 as they are
 (#122, #123, #132), and `ictutils` for data pipelines (#105, #125). The MCP server for
-agent-driven design (#58) ships in 0.5.1.
+agent-driven design (#58) ships in 0.5.2.
 
 **Copper and Power over Ethernet.** Coaxial and twisted-pair channels, and PoE bundle heating
 and NEC limits on top of the port and switch budgets (#74, #135).
@@ -107,9 +107,10 @@ package (#324). Started: the PoE calculations moved into
 of conductor sizes, materials and resistance with voltage drop in
 [`power.conductors`](reference/power/conductors.md), branch circuits shaped as NetBox power
 feeds in [`power.circuits`](reference/power/circuits.md), −48 V plants and their feeds in
-[`power.dc`](reference/power/dc.md), battery runtime in
+[`power.dc`](reference/power/dc.md), conductor ampacity in
+[`power.ampacity`](reference/power/ampacity.md), battery runtime in
 [`power.batteries`](reference/power/batteries.md), and rack-scale UPS in
-[`power.ups`](reference/power/ups.md). Next: ampacity, row and room UPS, single-pair power over SPE, fault managed power (NEC Class 4, VoltServer first), and
+[`power.ups`](reference/power/ups.md). Next: row and room UPS, single-pair power over SPE, fault managed power (NEC Class 4, VoltServer first), and
 power connections on a TRACE power plane.
 
 **Optical links.** OSNR and amplifier cascades (#68), an optical interface catalog with
