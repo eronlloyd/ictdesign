@@ -23,8 +23,9 @@ class TestGpon:
     def test_loss_matches_the_budget_formula(self):
         g = gpon([8, 4], feeder_m=2000, distribution_m=[400], drop_m=60)
         loss = ont_losses(g)["ont-1"]
-        # 2.46 km × 0.30 dB/km + 6 connectors × 0.5 + 6 splices × 0.1 + (10.7 + 7.4) + 3 margin
-        assert loss.loss.total_db == pytest.approx(2.46 * 0.30 + 3.0 + 0.6 + 18.1 + 3.0)
+        # 2.46 km × 0.30 dB/km + 6 connectors × 0.5 + 6 splices × 0.1 + (10.6 + 7.4) + 3 margin;
+        # the splitters at their G.671 clause 6.6 maximum
+        assert loss.loss.total_db == pytest.approx(2.46 * 0.30 + 3.0 + 0.6 + 18.0 + 3.0)
         assert loss.path == ("olt", "s1-1", "s2-1", "ont-1")
         assert loss.margin_db == pytest.approx(28 - loss.loss.total_db)
         assert g.nodes["ont-1"]["passes"] is True

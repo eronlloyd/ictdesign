@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from ..errors import ICTDesignError
-from .components import PLANNING_CONNECTION_DB, PLANNING_SPLICE_DB
+from .components import PLANNING_CONNECTION_DB, PLANNING_SPLICE_DB, pon_splitters
 from .media import FiberError, fiber
 
 
@@ -65,15 +65,11 @@ WAVELENGTHS = {
 CONNECTOR_LOSS = PLANNING_CONNECTION_DB
 SPLICE_LOSS = PLANNING_SPLICE_DB
 DEFAULT_MARGIN = 3.0  # dB cable margin M_c
-# Typical maximum insertion loss of planar (PLC) splitters, dB.
-SPLITTERS = {
-    "none": 0.0,
-    "1x2": 4.0,
-    "1x4": 7.4,
-    "1x8": 10.7,
-    "1x16": 14.0,
-    "1x32": 17.4,
-    "1x64": 21.0,
+# The most a PON splitter may lose per path, dB: ITU-T G.671 clause 6.6, WR1 (1260 to 1625 nm),
+# normal reach, from data/components.toml. optical.components.pon_splitter() gives the minimum,
+# the extended reach and WR2 (to 1660 nm) too.
+SPLITTERS = {"none": 0.0} | {
+    s.slug: s.il_db(1490)[1] for s in sorted(pon_splitters(), key=lambda s: (s.inputs, s.outputs))
 }
 
 

@@ -22,6 +22,15 @@ with power shared equally: min_il_db and max_il_db per path. Every row shares th
 the header of that clause: reflectance at most -40 dB, directivity at least 50 dB and
 uniformity at most 1.0 x log2(outputs) dB, which optical.components applies.
 
+[[pon_splitter]]: wavelength non-selective branching components for PONs (G.671 clause 6.6),
+1 or 2 inputs and 2 to 64 outputs. il_db gives the [minimum, maximum] insertion loss per path
+for normal and extended reach, in wavelength range WR1 (1260 to 1360 nm and 1480 to 1625 nm)
+and WR2 (the same, with the upper window to 1660 nm for a maintenance wavelength);
+uniformity_db the most the loss may differ between outputs in the same four cases. Every row
+shares the limits in the header of that clause: reflectance at most -55 dB and directivity at
+least 55 dB. Clause 6.3 lists tap couplers (99/1 to 80/20) but leaves their losses for
+further study, so a tap takes its losses from the maker's data sheet.
+
 [[loss_allowance]]: the loss a budget allows for each mated pair (connection_db) and each
 splice (splice_db). "tia-568-3-max" is the standard's maximum, which structured-cabling
 channels budget with; "planning" is the library's own planning value, which link and
@@ -90,6 +99,29 @@ transceiver budgets use. optical.components reads both under distinct names.
 **Sources**
 
 1. Recommendation ITU-T G.671 (11/2025), clause 6.5 (optical branching components)
+
+## `[[pon_splitter]]`
+
+12 rows.
+
+| `slug` | `inputs` | `outputs` | `il_db` | `uniformity_db` | `pdl_max_db` | Source |
+|---|---|---|---|---|---|---|
+| 1x2 | 1 | 2 | {normal = {wr1 = [2.8, 3.9], wr2 = [2.7, 4]}, extended = {wr1 = [2.8, 3.8], w… | {normal = {wr1 = 0.5, wr2 = 0.6}, extended = {wr1 = 0.4, wr2 = 0.5}} | 0.2 | [1] |
+| 1x4 | 1 | 4 | {normal = {wr1 = [5.4, 7.4], wr2 = [5.3, 7.6]}, extended = {wr1 = [5.6, 7.1],… | {normal = {wr1 = 0.8, wr2 = 1}, extended = {wr1 = 0.6, wr2 = 0.8}} | 0.2 | [1] |
+| 1x8 | 1 | 8 | {normal = {wr1 = [8.2, 10.6], wr2 = [7.9, 10.9]}, extended = {wr1 = [8.2, 10.… | {normal = {wr1 = 1, wr2 = 1.3}, extended = {wr1 = 1, wr2 = 1.3}} | 0.25 | [1] |
+| 1x16 | 1 | 16 | {normal = {wr1 = [10.8, 14.1], wr2 = [10.5, 14.5]}, extended = {wr1 = [10.8, … | {normal = {wr1 = 1.3, wr2 = 1.7}, extended = {wr1 = 1.3, wr2 = 1.7}} | 0.3 | [1] |
+| 1x32 | 1 | 32 | {normal = {wr1 = [13.3, 17.5], wr2 = [12.8, 18.1]}, extended = {wr1 = [13.6, … | {normal = {wr1 = 1.8, wr2 = 2.4}, extended = {wr1 = 1.5, wr2 = 2.1}} | 0.4 | [1] |
+| 1x64 | 1 | 64 | {normal = {wr1 = [16.1, 20.9], wr2 = [15.5, 21.5]}, extended = {wr1 = [16.2, … | {normal = {wr1 = 2, wr2 = 2.6}, extended = {wr1 = 1.9, wr2 = 2.5}} | 0.4 | [1] |
+| 2x2 | 2 | 2 | {normal = {wr1 = [2.6, 4.2], wr2 = [2.5, 4.3]}, extended = {wr1 = [2.6, 4.1],… | {normal = {wr1 = 0.9, wr2 = 1}, extended = {wr1 = 0.8, wr2 = 0.9}} | 0.3 | [1] |
+| 2x4 | 2 | 4 | {normal = {wr1 = [5.1, 7.7], wr2 = [4.9, 7.9]}, extended = {wr1 = [5.2, 7.5],… | {normal = {wr1 = 1.3, wr2 = 1.5}, extended = {wr1 = 1.2, wr2 = 1.4}} | 0.3 | [1] |
+| 2x8 | 2 | 8 | {normal = {wr1 = [7.6, 11.2], wr2 = [7.3, 11.5]}, extended = {wr1 = [7.7, 10.… | {normal = {wr1 = 1.7, wr2 = 2}, extended = {wr1 = 1.6, wr2 = 1.9}} | 0.4 | [1] |
+| 2x16 | 2 | 16 | {normal = {wr1 = [10.1, 14.7], wr2 = [9.7, 15.1]}, extended = {wr1 = [10.2, 1… | {normal = {wr1 = 2.1, wr2 = 2.5}, extended = {wr1 = 2, wr2 = 2.4}} | 0.4 | [1] |
+| 2x32 | 2 | 32 | {normal = {wr1 = [12.7, 18.2], wr2 = [12.2, 18.7]}, extended = {wr1 = [12.8, … | {normal = {wr1 = 2.5, wr2 = 3}, extended = {wr1 = 2.4, wr2 = 2.9}} | 0.5 | [1] |
+| 2x64 | 2 | 64 | {normal = {wr1 = [15.2, 21.7], wr2 = [14.6, 22.3]}, extended = {wr1 = [15.3, … | {normal = {wr1 = 2.9, wr2 = 3.5}, extended = {wr1 = 2.8, wr2 = 3.4}} | 0.5 | [1] |
+
+**Sources**
+
+1. Recommendation ITU-T G.671 (11/2025), clause 6.6 (optical branching components for PONs): insertion loss, polarization-dependent loss and uniformity tables
 
 ## `[[loss_allowance]]`
 

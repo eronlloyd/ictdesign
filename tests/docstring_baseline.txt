@@ -41,7 +41,6 @@ ictdesign.optical.components.AttenuationGrade
 ictdesign.optical.components.ReturnLossGrade
 ictdesign.optical.components.Splitter
 ictdesign.optical.components.grades
-ictdesign.optical.components.splitters
 ictdesign.optical.dispersion.Check
 ictdesign.optical.filters.PassbandCheck
 ictdesign.optical.interfaces.Assessment
