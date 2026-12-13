@@ -20,6 +20,20 @@ between, including new data and functions that keep the API compatible.
   and keep the link through `fold`; reference sheet footers link to ictdesign.dev. Drawings
   with no links write the same bytes as before. New guide: *Put links in drawings and drawing
   sets*.
+
+## 0.5.1 (2026-12-13)
+
+OTDR trace files, a `power` package, reference sheets, hybrid cables, and channels, racks,
+assemblies, cross-connects and splice plans as text. Every change keeps the 0.5.0 API: names
+that moved, such as the PoE calculations, still import from where they were. The power data
+(`data/conductors.toml`, `data/ampacity.toml`, `data/circuits.toml`, `data/ups.toml`) is cited
+from published summaries and makers' papers and marked *needs validation* against the codes and
+standards themselves (#324), as are the PoE and bonding tables (#82, #178); the OTDR quirks for
+the long-haul traces are provisional. The MCP server, the `Problem` type and keyword-only
+quantities planned for 0.5.1 are not in it: they move to 0.5.2
+([post](https://www.ictdesign.dev/blog/2026/12/13/0-5-1-traces-power-sheets/)).
+
+### Added
 - Conductor ampacity and the NEC 2026 edition (#324, steps 1b and 2b). `power.ampacity`:
   NEC Table 310.16 for copper (and tinned copper) and aluminum (and copper-clad aluminum),
   18 AWG to 1000 kcmil, corrected for the room by Equation 310.15(B) and for conductors
@@ -337,8 +351,19 @@ between, including new data and functions that keep the API compatible.
   the package's Documentation link, the examples index and docstring links. The JSON Schemas'
   `$id`s stay at `https://ictdesign.dev/...`: they're identifiers, the bare domain redirects
   to `www`, and schema 1 stays schema 1.
+- The roadmap is renumbered after the work that landed (#299): 0.5.1 carries the OTDR
+  package, power, reference sheets and text formats, and the `Problem` type, keyword-only
+  quantities, units in names and the MCP server (#128, #285, #129, #58) move to 0.5.2.
+
+- The posts and roadmap say what came in 0.5.1: the OTDR, live equipment and 0.4 posts no
+  longer point to a later release, and the 0.5 post's plan is updated.
 
 ### Fixed
+- Reference sheets show their drawing again in SVG and PDF (#350). Five of six (all but
+  PoE at a glance) put their body on layer "0", which stacked under the page's background;
+  the page now declares layer "0" over it. The PDF writer also takes `fill="none"` as the SVG
+  and PNG writers do, which stopped the two fiber sheets' PDFs. The how-to's sheet images and
+  the pinned digests are redrawn.
 - `optical.otdr` on long-haul traces (#153, #155), found with two real 100 and 150 km traces:
   - `analyze()` weighs each sample by its local noise, so the quiet near end of a long fiber
     sets the lines and the noisy far end doesn't bend them; takes the surest step first, so a

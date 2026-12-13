@@ -107,7 +107,7 @@ def to_reportlab(drawing: Drawing, max_width: float, max_height: float,
     out.add(root)
 
     def col(c):
-        return colors.HexColor(hex6(c)) if c else None
+        return colors.HexColor(hex6(c)) if c and c != "none" else None  # "none", as in SVG
 
     def fill(op: PathOp):
         """The fill color, with its opacity as alpha."""
