@@ -17,7 +17,7 @@ def doc() -> Trace:
 
 
 def rules(doc: Trace) -> list[str]:
-    return [p.rule for p in doc.problems()]
+    return [p.kind for p in doc.problems()]
 
 
 def test_the_sample_record_is_clean(doc):

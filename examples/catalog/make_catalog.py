@@ -27,7 +27,7 @@ def main(argv: list[str] | None = None) -> int:
     fmt = "csv" if args.skus.suffix.lower() == ".csv" else "toml"
     cat = catalog.read(args.skus.read_text(encoding="utf-8"), format=fmt)
     for p in cat.problems:
-        print(f"{args.skus.name}, row {p.row} ({p.sku}): {p.message}", file=sys.stderr)
+        print(f"{args.skus.name}, row {p.refs[0]} ({p.refs[1]}): {p.message}", file=sys.stderr)
     files = catalog.write(cat, args.out, page=args.page)
     print(f"Assemblies: {len(cat.assemblies)}, kits: {len(cat.kits)}, problems: "
           f"{len(cat.problems)}. {len(files)} files written to {args.out}/")  # fmt: skip

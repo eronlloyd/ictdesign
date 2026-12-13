@@ -36,6 +36,13 @@ import math
 import re
 from dataclasses import dataclass, replace
 
+from .errors import ICTDesignError
+
+
+class IdentifierError(ICTDesignError):
+    """An identifier or administration class the library can't use."""
+
+
 ADMINISTRATION_CLASSES = {
     1: "a single equipment room",
     2: "a single building",
@@ -52,7 +59,7 @@ def _code(what: str, value: str, optional: bool = False) -> str:
     if optional and value == "":
         return value
     if not _CODE.fullmatch(value):
-        raise ValueError(f"{what} “{value}” must be capital letters A–Z and digits only.")
+        raise IdentifierError(f"{what} “{value}” must be capital letters A–Z and digits only.")
     return value
 
 
@@ -70,7 +77,7 @@ class Space:
         _code("A building", self.building, optional=True)
         _code("A campus", self.campus, optional=True)
         if self.campus and not self.building:
-            raise ValueError(f"Space {self.code}: a campus needs a building too.")
+            raise IdentifierError(f"Space {self.code}: a campus needs a building too.")
 
     def __str__(self) -> str:
         return "-".join(p for p in (self.campus, self.building, self.code) if p)
@@ -79,7 +86,7 @@ class Space:
     def parse(cls, text: str) -> Space:
         parts = text.split("-")
         if len(parts) > 3:
-            raise ValueError(f"“{text}” is not a space: at most campus-building-space.")
+            raise IdentifierError(f"“{text}” is not a space: at most campus-building-space.")
         *prefix, code = parts
         building = prefix[-1] if prefix else ""
         campus = prefix[0] if len(prefix) == 2 else ""
@@ -97,7 +104,7 @@ class Rack:
 
     def __post_init__(self):
         if not re.fullmatch(r"[A-Z]*", self.x) or not re.fullmatch(r"[0-9]+", self.y):
-            raise ValueError(f"Rack “{self.x}{self.y}”: the grid is letters then digits.")
+            raise IdentifierError(f"Rack “{self.x}{self.y}”: the grid is letters then digits.")
 
     @property
     def tile(self) -> str:
@@ -111,7 +118,7 @@ class Rack:
         space, _, tile = text.rpartition(".")
         m = _GRID.fullmatch(tile)
         if not m:
-            raise ValueError(f"“{text}” is not a rack: the grid tile is letters then digits.")
+            raise IdentifierError(f"“{text}” is not a rack: the grid tile is letters then digits.")
         return cls(m[1], m[2], Space.parse(space) if space else None)
 
 
@@ -128,7 +135,9 @@ class Panel:
         for what, v, optional in (("A panel", self.unit, False), ("A sub-panel", self.sub, True)):
             _code(what, v, optional)
             if re.search(r"[0-9]", v) and re.search(r"[IOQ]", v):
-                raise ValueError(f"{what} “{v}” mixes letters and digits: leave out I, O and Q.")
+                raise IdentifierError(
+                    f"{what} “{v}” mixes letters and digits: leave out I, O and Q."
+                )
 
     def __str__(self) -> str:
         return f"{self.rack}-{self.unit}" + (f"_{self.sub}" if self.sub else "")
@@ -141,7 +150,7 @@ class Panel:
     def parse(cls, text: str) -> Panel:
         rack, sep, rest = text.rpartition("-")
         if not sep or "." in rest:
-            raise ValueError(f"“{text}” is not a panel: rack-unit, such as AD02-35.")
+            raise IdentifierError(f"“{text}” is not a panel: rack-unit, such as AD02-35.")
         unit, _, sub = rest.partition("_")
         return cls(Rack.parse(rack), unit, sub)
 
@@ -168,7 +177,7 @@ class Port:
     def parse(cls, text: str) -> Port:
         panel, sep, rest = text.strip().rpartition(":")
         if not sep:
-            raise ValueError(f"“{text}” is not a port: panel:port, such as AD02-35:01.")
+            raise IdentifierError(f"“{text}” is not a port: panel:port, such as AD02-35:01.")
         port, _, last = rest.partition("-")
         return cls(Panel.parse(panel), port, last)
 
@@ -196,7 +205,7 @@ class Cable:
         cord = "\\" in text
         sep = "\\" if cord else "/"
         if text.count(sep) != 1 or ("/" in text and "\\" in text):
-            raise ValueError(f"“{text}” is not a cable (near / far) or a cord (near \\ far).")
+            raise IdentifierError(f"“{text}” is not a cable (near / far) or a cord (near \\ far).")
         near, far = text.split(sep)
         return cls(Port.parse(near), Port.parse(far), cord)
 
@@ -219,7 +228,7 @@ def panel_unit(
     top = math.floor(position) if desc_units else math.ceil(position + u_height) - 1
     n = top - starting_unit + 1
     if n < 1:
-        raise ValueError(f"A panel at U{position} is below the rack's first unit.")
+        raise IdentifierError(f"A panel at U{position} is below the rack's first unit.")
     return f"{n:0{digits}d}"
 
 
@@ -233,7 +242,7 @@ def panel_of(rack: Rack, device, rack_type, digits: int = 2) -> Panel:
     'AD02-42'
     """
     if device.position is None:
-        raise ValueError(f"{device.label} is not racked, so it has no panel unit.")
+        raise IdentifierError(f"{device.label} is not racked, so it has no panel unit.")
     unit = panel_unit(device.position, device.device_type.u_height, rack_type.starting_unit,
                       rack_type.desc_units, digits)  # fmt: skip
     return Panel(rack, unit)
@@ -249,7 +258,7 @@ def check_class(admin_class: int, space: Space) -> list[str]:
     """What a space's identifier lacks for an administration class: a building from class 3,
     a campus from class 4. An empty list when it is complete."""
     if admin_class not in ADMINISTRATION_CLASSES:
-        raise ValueError(f"Administration classes are 1 to 4, not {admin_class}.")
+        raise IdentifierError(f"Administration classes are 1 to 4, not {admin_class}.")
     out = []
     if admin_class >= 3 and not space.building:
         out.append(f"Class {admin_class} names the building: {space.code} has none.")

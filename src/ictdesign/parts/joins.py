@@ -22,6 +22,7 @@ from functools import cache
 from ..data import rows
 from ..draw import Component, Polyline, Rect, Style
 from ..draw.route import s_curve
+from ..errors import ICTDesignError
 from .plugs import TONES, _shade
 
 KINDS = ("adapter", "cassette", "splitter", "fusion-splice", "mechanical-splice", "jack")
@@ -71,9 +72,9 @@ class Join:
 
     def __post_init__(self):
         if self.kind not in KINDS:
-            raise ValueError(f"{self.slug}: a join is one of {', '.join(KINDS)}.")
+            raise ICTDesignError(f"{self.slug}: a join is one of {', '.join(KINDS)}.")
         if self.a_ports < 1 or self.b_ports < 1:
-            raise ValueError(f"{self.slug}: a join has at least one port on each side.")
+            raise ICTDesignError(f"{self.slug}: a join has at least one port on each side.")
 
     @property
     def splice(self) -> bool:
@@ -102,7 +103,7 @@ def join(slug: str) -> Join:
     try:
         return joins()[slug]
     except KeyError:
-        raise ValueError(f"No join part “{slug}”.") from None
+        raise ICTDesignError(f"No join part “{slug}”.") from None
 
 
 @cache

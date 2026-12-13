@@ -51,9 +51,12 @@ from pathlib import Path
 from typing import cast
 
 from .. import identifiers as ids
+from .._compat import alias
 from ..draw import INK, MUTED, Drawing, Line, Meta, Rect, Text, standard_layers
+from ..errors import ICTDesignError
 from ..optical.components import TIA_568_3_MAX_CONNECTION_DB, TIA_568_3_MAX_SPLICE_DB
 from ..optical.media import cabling_attenuation_db_per_km
+from ..problems import Problem as BaseProblem
 from ..spaces.racks import (
     FACES,
     Device,
@@ -140,14 +143,14 @@ class Connection:
 
 
 @dataclass(frozen=True, slots=True)
-class Problem:
-    """Something the record breaks: the TRACE ``rule`` and what is wrong."""
+class Problem(BaseProblem):
+    """Something the record breaks: the TRACE rule (its ``kind``, such as ``"R-2"``) and what
+    is wrong. ``rule`` is the deprecated name of ``kind``."""
 
-    rule: str
-    message: str
+    rule = alias("Problem", "rule", "kind")
 
     def __str__(self) -> str:
-        return f"{self.rule}: {self.message}"
+        return f"{self.kind}: {self.message}"
 
 
 @dataclass(frozen=True, slots=True)
@@ -540,11 +543,11 @@ class Trace:
     def from_dict(cls, d: dict) -> Trace:
         """A record from plain data, as ``loads`` reads it."""
         if "trace" not in d:
-            raise ValueError('A TRACE record starts with its version: trace = "1.0".')
+            raise ICTDesignError('A TRACE record starts with its version: trace = "1.0".')
         unknown = set(d) - {"trace", "title", "admin_class", "gutters", "planes", "device_types",
                             "racks", "connections"}  # fmt: skip
         if unknown:
-            raise ValueError(f"Unknown keys in a TRACE record: {', '.join(sorted(unknown))}.")
+            raise ICTDesignError(f"Unknown keys in a TRACE record: {', '.join(sorted(unknown))}.")
         return cls(
             title=d.get("title", ""),
             admin_class=d.get("admin_class", 1),
@@ -567,7 +570,7 @@ def port(text: str) -> Termination:
     """A port written as ``"device front|rear port"``: ``port("PP-A rear MPO 1")``."""
     m = _PORT.match(text)
     if not m:
-        raise ValueError(f"“{text}” is not a port: write “device front|rear port”.")
+        raise ICTDesignError(f"“{text}” is not a port: write “device front|rear port”.")
     return Termination(m[1], cast(Side, m[2]), m[3])  # the pattern takes front or rear only
 
 

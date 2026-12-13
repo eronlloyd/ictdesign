@@ -72,6 +72,7 @@ Connections, 2 × 0.32 dB: 0.63 dB
 from dataclasses import dataclass, replace
 from typing import Literal
 
+from .._compat import renamed
 from ..copper import media as copper_media
 from ..copper import transmission as tx
 from ..draw import (
@@ -90,9 +91,11 @@ from ..draw import (
     translate,
 )
 from ..draw.route import s_curve
+from ..errors import ICTDesignError
 from ..optical import components, media
 from ..parts.joins import JOIN_STYLES, Join, join, join_side
 from ..parts.plugs import PART_STYLES, plug, plug_side, plugs, tone_for
+from ..problems import Problem as BaseProblem
 from . import polarity as pol
 from .assemblies import Assembly, End
 from .splices import _jackets
@@ -139,7 +142,7 @@ class Bulk:
 
     def __post_init__(self):
         if self.length_m <= 0:
-            raise ValueError(f"{self.name}: a cable has a positive length.")
+            raise ICTDesignError(f"{self.name}: a cable has a positive length.")
 
 
 @dataclass(frozen=True, slots=True)
@@ -162,12 +165,15 @@ class Part:
 Item = Equipment | Assembly | Bulk | Part
 
 
+@renamed(items="refs")
 @dataclass(frozen=True, slots=True)
-class Problem:
+class Problem(BaseProblem):
+    """What is wrong with a channel: its ``kind``, a ``message`` and the indexes of the items
+    concerned (``refs``)."""
+
     kind: Literal["mating", "connector", "count", "polish", "splice", "media", "copper", "polarity",
                   "gender"]  # fmt: skip
-    message: str
-    items: tuple[int, ...] = ()
+    refs: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -230,7 +236,7 @@ class Channel:
 
     def __post_init__(self):
         if not self.items:
-            raise ValueError("A channel has at least one item.")
+            raise ICTDesignError("A channel has at least one item.")
 
     def count(self, i: int) -> int:
         """How many of a part sit side by side (its own count, or the plugs entering it)."""
@@ -579,7 +585,7 @@ class Channel:
         ignoring the loss between them (the worst case, ``optical.components``)."""
         found = self.reflections()
         if not found:
-            raise ValueError("The channel has no fiber parts with a known return loss.")
+            raise ICTDesignError("The channel has no fiber parts with a known return loss.")
         return components.combined_return_loss_db(r.return_loss_db for r in found)
 
     def total_loss(self, wavelength_nm: int = 1310, grade: str = "",
