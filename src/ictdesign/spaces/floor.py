@@ -1239,6 +1239,48 @@ def _sheet_href(sheet: str) -> str:
         return ""
 
 
+class _IfcIds:
+    """The IFC GlobalIds a floor plan's parts carry as ``Meta`` data (``ifc_guid``), the ones
+    ``ifc.ifc_model`` gives the same parts: a rack, space or keepout has one; a pathway run
+    lists its segments (or J-hooks), as a run splits where it meets a fitting."""
+
+    def __init__(self, layout: Layout) -> None:
+        self.layout = layout
+        self._runs: dict[str, list[str]] | None = None
+
+    def runs(self) -> dict[str, list[str]]:
+        if self._runs is None:
+            from ..ifc.guid import global_id
+            from ..pathways.components import ComponentError, components
+            from .keys import run_key
+
+            self._runs = {}
+            try:
+                parts = components(self.layout) if self.layout.pathways else []
+            except ComponentError:  # the plan still draws; ifc_model reports the problem
+                parts = []
+            for w in self.layout.pathways:
+                for n, b in enumerate(w.boxes(), 1):
+                    k = run_key(w, n)
+                    self._runs[k] = [
+                        global_id(c.key) for c in parts if c.pathway == w.name and (
+                            c.key == k or c.key.startswith(f"{k}:") if c.kind == "segment"
+                            else c.kind == "jhook" and b[0] <= c.points[0][0] <= b[2]
+                            and b[1] <= c.points[0][1] <= b[3])]  # fmt: skip
+        return self._runs
+
+    def meta(self, key: str, kind: str, named: bool = True) -> Meta:
+        """The part's ``Meta``: its key as the id, unless the key is only where the part is (a
+        rack with no facility ID or name, keyed by its grid location), which ``draw.diff``
+        must not take for who it is, so that a move is still found as one."""
+        from ..ifc.guid import global_id
+
+        runs = self.runs() if kind == "pathway" else {}
+        guids = " ".join(runs.get(key, [])) if kind == "pathway" else global_id(key)
+        data = {"ifc_guid": guids} if guids else {}
+        return Meta.of(key if named else "", kind, **data)
+
+
 def floor_plan(
     layout: Layout,
     color_by: str = "role",
@@ -1278,11 +1320,15 @@ def floor_plan(
                 layers=standard_layers(), title=title or layout.name or fl.name,
                 desc=f"Floor plan of {fl.name}: {len(layout.racks)} racks.")  # fmt: skip
     d.add(Polygon(fl.outline, style="floor"))
+    from .keys import keepout_key, rack_key, run_key, space_key
+
+    ids = _IfcIds(layout)
     for s in layout.spaces:
         key = f"space-{s.kind}"
         d.styles[key] = Style(fill=SPACE_KINDS[s.kind][2], stroke="#9b9a93", width=10.0,
                               dash=True, layer="spaces")  # fmt: skip
-        d.add(Polygon(s.outline, style=key, title=f"{s.abbreviation} {s.name}"))
+        d.add(Polygon(s.outline, style=key, title=f"{s.abbreviation} {s.name}",
+                      meta=ids.meta(space_key(s), "space")))  # fmt: skip
     for g in fl.grids:
         xs, ys = g.lines(fl.bounds)
         if g.kind == "tiles":
@@ -1319,13 +1365,15 @@ def floor_plan(
     for w in layout.pathways:
         if w.kind == "underfloor":
             style = "power" if w.service == "power" else w.kind
-            for b in w.boxes():
-                d.add(Rect(b[0], b[1], b[2] - b[0], b[3] - b[1], style=style, title=w.name))
+            for n, b in enumerate(w.boxes(), 1):
+                d.add(Rect(b[0], b[1], b[2] - b[0], b[3] - b[1], style=style, title=w.name,
+                           meta=ids.meta(run_key(w, n), "pathway")))  # fmt: skip
     for k in fl.keepouts:
         style = f"keepout-{k.kind}" if f"keepout-{k.kind}" in d.styles else "keepout"
         if not k.on_floor:
             style = "keepout-overhead"
-        d.add(Polygon(k.outline, style=style, title=k.name))
+        d.add(Polygon(k.outline, style=style, title=k.name,
+                      meta=ids.meta(keepout_key(k), "keepout")))  # fmt: skip
         if not k.on_floor:
             continue
         bx = bounding_box(k.outline)
@@ -1376,7 +1424,9 @@ def floor_plan(
             d.styles[key] = Style(fill=color, stroke=INK, width=10.0, layer="equipment")
         label = (p.rack.name or layout.identifier(p)) if labels == "identifier" else layout.label(p)
         d.add(Rect(b[0], b[1], b[2] - b[0], b[3] - b[1], style=key,
-                   title=f"{label} · {p.rack.rack_type.model} · {p.status}"))  # fmt: skip
+                   title=f"{label} · {p.rack.rack_type.model} · {p.status}",
+                   meta=ids.meta(rack_key(layout, p), "rack",
+                                 named=bool(p.facility_id or p.rack.name))))  # fmt: skip
         (ax, ay), (bx_, by_) = p.front_edge
         d.add(Line(ax, ay, bx_, by_, style="rack-front"))
         if i in flagged:
@@ -1390,8 +1440,9 @@ def floor_plan(
     for w in layout.pathways:  # overhead ones over the racks, outlined; every one labeled
         if w.kind == "overhead":
             style = "power" if w.service == "power" else "overhead"
-            for b in w.boxes():
-                d.add(Rect(b[0], b[1], b[2] - b[0], b[3] - b[1], style=style, title=w.name))
+            for n, b in enumerate(w.boxes(), 1):
+                d.add(Rect(b[0], b[1], b[2] - b[0], b[3] - b[1], style=style, title=w.name,
+                           meta=ids.meta(run_key(w, n), "pathway")))  # fmt: skip
         (ax, ay), (bx_, by_) = w.points[-2], w.points[-1]
         text = f"{w.name} · {w.width_mm:g} wide · {w.elevation_mm:g} AFF"
         tw, th = text_width(text, 120) + 120, 220

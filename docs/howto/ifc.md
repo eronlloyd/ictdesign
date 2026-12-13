@@ -119,6 +119,27 @@ end connected to a panel's port. The 8 connections are those 8 cord ends.
 <!-- output: d as ifc-room.svg -->
 ![The telecom room in IFC: two cabinets, the runway on trapeze supports, the conduit and the cords](images/ifc-room.svg)
 
+## The same ids on the floor plan
+
+The [floor plan](floor-plan.md) names each rack, space, keepout and pathway run by the same key,
+and carries its GlobalId as `ifc_guid` data. In the SVG they are `data-id` and `data-ifc-guid`,
+so a click on a cabinet in the plan can select it in a BIM viewer, and
+[`draw.diff`](../reference/draw/diff.md) groups a revision's changes by them. A run lists the
+segments it is cut into where it meets a fitting (one here, the first segment above):
+
+```pycon
+>>> from ictdesign.spaces.floor import floor_plan
+>>> by_id = {s.meta.id: dict(s.meta.data) for s in floor_plan(lay).items
+...          if getattr(s, "meta", None) and s.meta.id}
+>>> by_id["rack:A01"]["ifc_guid"] == next(e.global_id for e in m.elements if e.key == "rack:A01")
+True
+>>> by_id["pathway:Runway A:1"]["ifc_guid"] == seg.global_id
+True
+```
+
+A rack with no facility ID or name is keyed by its grid location, so it gets a new GlobalId
+when it moves; give it a facility ID to keep one.
+
 ## Write the file
 
 [`to_ifc`](../reference/ifc/write.md) writes the model through IfcOpenShell as IFC4X3 (or
