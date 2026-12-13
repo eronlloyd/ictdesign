@@ -109,6 +109,16 @@ and the runway an `IfcCableCarrierSegment` (CABLELADDERSEGMENT). The supports ar
 rods and a strut. Each cord is an `IfcCableSegment` swept along its route, with a port at each
 end connected to a panel's port. The 8 connections are those 8 cord ends.
 
+Each segment the cords run in carries `ICT_PathwayFill`: how many cables, the fill against its
+limit and the basis for it, and the cables' load per meter against the tray's working load at
+its support span (from [`pathways.components.fill`](../reference/pathways/components.md)):
+
+```pycon
+>>> fill = dict(dict(seg.psets)["ICT_PathwayFill"])
+>>> fill["CableCount"], fill["Fill"], fill["FillLimit"], fill["Basis"]
+(('IfcInteger', 4), ('IfcRatioMeasure', 0.0157), ('IfcRatioMeasure', 0.5), ('IfcLabel', 'TIA-569 / BICSI practice'))
+```
+
 [`ifc.view`](../reference/ifc/view.md) draws the model as a viewer shows it:
 
 ```pycon

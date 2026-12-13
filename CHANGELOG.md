@@ -8,6 +8,12 @@ between, including new data and functions that keep the API compatible.
 ## Unreleased
 
 ### Added
+- Fill and load in IFC, and golden files (#354, step 7). Each carrier segment cables run in
+  carries `ICT_PathwayFill`: the cable count, the fill and its limit with their basis
+  (`pathways.components.fill`) and whether it passes, and for a tray the cables' load per
+  meter against its working load at its support span. `scripts/ifc_goldens.py` writes a small
+  pathway layout in both schemas to `tests/data/ifc/`, and the tests compare the writer with
+  them, versions in the header left out, and validate them.
 - `source_id` on `Space`, `PlacedRack`, `Keepout` and `Pathway` (#222; #354, step 2): an
   element's id in the model it came from. An IFC one (`ifc:` and its GlobalId) is the
   element's key (`spaces.keys`), so the IFC export writes the same GlobalId and the floor

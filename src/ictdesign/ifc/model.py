@@ -39,7 +39,7 @@ IfcElementAssembly SUPPORTINGASSEMBLY pathway:Runway:1:support:1
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from itertools import pairwise
 from typing import TYPE_CHECKING, Any
 
@@ -866,6 +866,51 @@ def _dedupe(pts) -> tuple[Point3, ...]:
     return tuple(out)
 
 
+def _fill_psets(layout: Layout, cables: list[Element]) -> dict[str, tuple[str, tuple]]:
+    """``ICT_PathwayFill`` for each segment cables run in: how many, the fill against its limit
+    and basis (``pathways.components.fill``: NEC 392.22 or TIA-569 for open trays, NEC chapter 9
+    for conduit) and, for a tray, the cables' load per meter against its working load at its
+    support span. A wireway or J-hooks get the count alone."""
+    from ..cabling.cables import CABLE_TYPES, CableLine
+    from ..pathways.components import components, fill
+
+    by_segment: dict[str, list[Element]] = {}
+    for c in cables:
+        for k in c.assigned_to:
+            by_segment.setdefault(k, []).append(c)
+    out = {}
+    for comp in components(layout):
+        through = by_segment.get(comp.key)
+        if comp.kind != "segment" or not through:
+            continue
+        kinds: dict[tuple, int] = {}
+        for c in through:
+            kind = next((v[1] for n, props in c.psets if n == "ICT_Cable"
+                         for k, v in props if k == "Type"), "")  # fmt: skip
+            od = round(c.geometry[0].radius * 2, 3)
+            ct = CABLE_TYPES.get(kind)
+            key = (kind or c.style, od, ct.weight_kg_per_m if ct else None)
+            kinds[key] = kinds.get(key, 0) + 1
+        lines = [CableLine.custom(od, n, weight_kg_per_m=w, label=label)
+                 for (label, od, w), n in sorted(kinds.items(), key=str)]  # fmt: skip
+        r = fill(comp, lines)
+        props: list[tuple[str, Value | None]] = [("CableCount", ("IfcInteger", len(through)))]
+        if r is not None:
+            basis = getattr(r, "standard_label", "") or r.reference
+            props += [("Fill", ("IfcRatioMeasure", round(r.fill_pct / 100, 4))),
+                      ("FillLimit", ("IfcRatioMeasure", round(r.limit_pct / 100, 4))),
+                      ("Basis", _label(basis)), ("Passes", ("IfcBoolean", r.passes))]  # fmt: skip
+            if hasattr(r, "load_rating_kg_per_m"):
+                props += [("CableLoad", ("IfcMassPerLengthMeasure",
+                                         round(r.cable_weight_kg_per_m, 3))),
+                          ("WorkingLoad", ("IfcMassPerLengthMeasure",
+                                           round(r.load_rating_kg_per_m, 3))),
+                          ("SupportSpan", ("IfcPositiveLengthMeasure",
+                                           round(r.span_m * 1000, 1)))]  # fmt: skip
+        out[comp.key] = _pset("ICT_PathwayFill", *props)
+    return out
+
+
 def _segments_used(path, segments: list[Element]) -> tuple[str, ...]:
     """Carrier segments that a level stretch of the cable's path runs along."""
     used = []
@@ -1030,6 +1075,9 @@ def ifc_model(
     if plant is not None:
         ports = {p.key: (e, p) for e in relems for p in e.ports}
         celems, conns = _cable_elements(layout, plant, schema, ports, where, pelems)
+        fills = _fill_psets(layout, celems)
+        m.elements = [replace(e, psets=(*e.psets, fills[e.key])) if e.key in fills else e
+                      for e in m.elements]  # fmt: skip
         m.elements += celems
         m.connections += conns
     used = {s for e in m.elements for s in e.systems}
