@@ -161,16 +161,21 @@ class Pad:
 @dataclass(frozen=True, slots=True)
 class Amp:
     """An in-line two-port, both ways (a line amplifier, a fiber-fed remote, an RF over fiber
-    link): its gain, noise figure (uplink) and the most composite power it puts out."""
+    link): its gain, noise figure and input IP3 (uplink), and the most composite power it puts
+    out (downlink). In the text form, ``amp:gain:nf[:max_output[:iip3]]``, with ``-`` for a
+    maximum output not given."""
 
     gain_db: float
     noise_figure_db: float
     next: Element
     max_output_dbm: float | None = None
+    iip3_dbm: float | None = None
 
     def token(self) -> str:
         out = f"amp:{_num(self.gain_db)}:{_num(self.noise_figure_db)}"
-        return out + (f":{_num(self.max_output_dbm)}" if self.max_output_dbm is not None else "")
+        if self.max_output_dbm is not None or self.iip3_dbm is not None:
+            out += ":" + ("-" if self.max_output_dbm is None else _num(self.max_output_dbm))
+        return out + (f":{_num(self.iip3_dbm)}" if self.iip3_dbm is not None else "")
 
 
 @dataclass(frozen=True, slots=True)
@@ -386,8 +391,13 @@ class _Reader:
             db, w = _floats(fields, tok, (2, 2))
             return Pad(db, w, nxt)
         if kind == "amp":
-            v = _floats(fields, tok, (2, 3))
-            return Amp(v[0], v[1], nxt, v[2] if len(v) == 3 else None)
+            if not 2 <= len(fields) <= 4:
+                raise DASError(f"An amplifier is amp:gain:nf[:max_output[:iip3]], not {tok!r}.")
+            gain, nf = _floats(fields[:2], tok, (2, 2))
+            extra: list[float | None] = [
+                None if f == "-" else _floats([f], tok, (1, 1))[0] for f in fields[2:]
+            ]
+            return Amp(gain, nf, nxt, *extra)
         raise DASError(f"Unknown element {tok!r}.")
 
 
@@ -492,11 +502,13 @@ def downlink(tree: Tree, *, mhz: float) -> Downlink:
 @dataclass(frozen=True, slots=True)
 class UplinkLevel:
     """One antenna's uplink: the gain of the path from its port to the source (negative for a
-    loss), and the noise figure of everything from its port on, the source included."""
+    loss), the noise figure of everything from its port on, the source included, and the
+    input IP3 of the two-ports on the way (None where none gives one)."""
 
     name: str
     path_gain_db: float
     noise_figure_db: float
+    iip3_dbm: float | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -523,12 +535,12 @@ def uplink(tree: Tree, *, mhz: float, bda_noise_figure_db: float) -> Uplink:
         for el, branch, ref in reversed(trail):
             g = _step_gain_db(el, mhz, branch)
             if isinstance(el, Amp):
-                stages.append(Stage(ref, g, el.noise_figure_db))
+                stages.append(Stage(ref, g, el.noise_figure_db, el.iip3_dbm))
             else:
                 stages.append(Stage.loss(ref, -g))
         stages.append(Stage(tree.source.name, 0.0, bda_noise_figure_db))
         c = cascade(stages)
-        out.append(UplinkLevel(ant.name, c.gain_db, c.noise_figure_db))
+        out.append(UplinkLevel(ant.name, c.gain_db, c.noise_figure_db, c.iip3_dbm))
     return Uplink(mhz, tuple(out))
 
 

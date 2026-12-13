@@ -65,8 +65,10 @@ in #289.
 Some 0.6 and 0.5.3 work merged to `main` before 0.6 had its own branch, so it is in the 0.5.2
 package: `ictdesign.ifc`, the PON loss classes in `network.pon`, `network.wireless`, and the
 power package's failure graphs, fault managed power, PoDL, OCP racks and 380 V DC. It is
-provisional, and is announced with the milestone it belongs to; the
-[release notes](releases/index.md) list it under *Unreleased*.
+provisional, and is announced with the milestone it belongs to: its changelog entries wait in
+[`changelog.d/0.6/`](https://github.com/eronlloyd/ictdesign/tree/main/changelog.d/0.6) (the
+wireless ones at the top of `changelog.d/`, for 0.5.3) until that version's
+[release notes](releases/index.md).
 
 **Validation against the published standards.** Check every provisional value against the
 standard it cites: ANSI/TIA-568.3, multimode fiber categories, IEC connector grades, TIA-606,

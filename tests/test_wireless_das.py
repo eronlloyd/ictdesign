@@ -5,6 +5,7 @@ import pytest
 from ictdesign.network.wireless import das as mod
 from ictdesign.network.wireless.antennas import antenna
 from ictdesign.network.wireless.das import (
+    Amp,
     Ant,
     Cable,
     DASError,
@@ -154,6 +155,26 @@ def test_amp_is_a_two_port_in_both_directions():
     )
     assert u.path_gain_db == pytest.approx(c.gain_db, abs=0.01)
     assert u.noise_figure_db == pytest.approx(c.noise_figure_db, abs=0.01)
+    assert u.iip3_dbm is None
+
+
+def test_rfof_link_node_carries_ip3():
+    for text in (
+        "HE 0dBm/1 > coax:1/2:10 > amp:0:30:-:25 > ant:dipole:A",
+        "HE 0dBm/1 > amp:0:30:20:25 > ant:dipole:A",
+        "HE 0dBm/1 > amp:0:30:20 > ant:dipole:A",
+    ):
+        assert str(parse(text)) == text
+    t = parse("HE 0dBm/1 > coax:1/2:10 > amp:0:30:-:25 > ant:dipole:A")
+    amp = t.root.next
+    assert isinstance(amp, Amp) and amp.max_output_dbm is None and amp.iip3_dbm == 25
+    loss = coax("1/2").insertion_loss_db(800, 10)
+    c = cascade([Stage("rfof", 0, 30, 25), Stage.loss("c", loss), Stage("HE", 0, 6)])
+    u = uplink(t, mhz=800, bda_noise_figure_db=6).antenna("A")
+    assert u.iip3_dbm == c.iip3_dbm == 25
+    assert u.noise_figure_db == pytest.approx(c.noise_figure_db, abs=0.01)
+    with pytest.raises(DASError):
+        parse("HE 0dBm/1 > amp:0:30:-:25:1 > ant:dipole:A")
     with pytest.raises(DASError):
         uplink(t, mhz=800, bda_noise_figure_db=6).antenna("B")
 
