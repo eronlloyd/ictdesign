@@ -785,3 +785,39 @@ def test_svg_file_metadata_as_text_or_dublin_core():
     assert b'<cc:license rdf:resource="https://x.example/l"/>' in rdf
     with pytest.raises(ValueError, match="No metadata term 'rating'"):
         svg_file(Drawing(), metadata={"rating": "5"})
+
+
+def test_open_corner_keeps_a_gap_from_every_item_and_prefers_the_named_corner():
+    from ictdesign.draw import Drawing, Rect, open_corner
+
+    d = Drawing(view=(0, 0, 300, 200))
+    d.add(Rect(0, 0, 300, 120), Rect(0, 120, 80, 80))  # content across the top, down the left
+    x, y = open_corner(d, 60, 30, gap=5)
+    assert (x, y) == (235.0, 165.0)  # the bottom right, 5 from the view's edges
+    for corner in ("bottom-right", "top-right", "bottom-left", "top-left"):
+        x, y = open_corner(d, 60, 30, gap=5, corner=corner)
+        assert x >= 85 or y >= 125  # never inside the content or its gap
+        assert y >= 125  # only the bottom band is open
+    assert open_corner(d, 60, 30, gap=5, corner="bottom-left") == (85.0, 165.0)
+
+
+def test_open_corner_treats_a_placed_component_as_one_obstacle_and_can_ignore_a_layer():
+    from ictdesign.draw import Component, Drawing, Rect, Use, open_corner, translate
+
+    part = Component("part", (Rect(0, 0, 10, 10), Rect(40, 40, 10, 10)))
+    d = Drawing(view=(0, 0, 100, 100)).add(Use(part, translate(45, 45)))
+    # the gap between the part's two rects is not open: the part spans (45, 45) to (95, 95)
+    assert open_corner(d, 20, 20, gap=2) == (23.0, 78.0)  # a tie goes to the corner's edge
+    bg = Drawing(view=(0, 0, 100, 100), layers={"background": {}})
+    bg.add(Rect(0, 0, 100, 100, layer="background"))
+    assert open_corner(bg, 20, 20, gap=2) is None
+    assert open_corner(bg, 20, 20, gap=2, ignore=("background",)) == (78.0, 78.0)
+
+
+def test_open_corner_refuses_an_unknown_corner():
+    import pytest
+
+    from ictdesign.draw import Drawing, open_corner
+
+    with pytest.raises(ValueError, match="corner is one of"):
+        open_corner(Drawing(view=(0, 0, 10, 10)), 1, 1, corner="middle")
