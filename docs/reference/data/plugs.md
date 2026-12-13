@@ -40,7 +40,7 @@ the connector, as the source cites it.
 | sn | SN | round | 1.25 | 3.1 | 7.6 | 14 | 16 | 2 | latch | Senko | [ferrule_pitch_mm, housing_w_mm, housing_h_mm, body_mm, boot_mm] |  | 2 | 2.2 |  |  |  |  |  |  |  |  |  | [7] |
 | cs | CS | round | 1.25 | 7.85 | 5.3 | 16 | 16 | 2 | pull-tab | Senko | [body_mm, boot_mm] |  | 2 | 3.8 | side-by-side |  |  |  |  |  |  |  |  | [8] |
 | mdc | MDC | round | 1.25 | 3 | 7.2 | 14 | 18 | 2 | pull-tab | US Conec | [ferrule_pitch_mm, housing_w_mm, housing_h_mm, body_mm, boot_mm] |  | 2 | 2.2 |  |  |  |  |  |  |  |  |  | [9] |
-| mpo | MPO | mt |  | 12.4 | 8 | 26 | 24 | 3 | key | IEC 61754-7; TIA-604-5 (FOCIS 5) | [housing_w_mm, housing_h_mm, body_mm, boot_mm] |  |  |  |  | 6.4 | 2.5 | 0.25 | 0.5 | 4.6 | 0.7 |  |  | [10] |
+| mpo | MPO | mt |  | 12.4 | 8 | 26 | 24 | 3 | key | IEC 61754-7, TIA-604-5 | [housing_w_mm, housing_h_mm, body_mm, boot_mm] |  |  |  |  | 6.4 | 2.5 | 0.25 | 0.5 | 4.6 | 0.7 |  |  | [10] |
 | mmc | MMC | mt |  | 8.6 | 3.6 | 22 | 20 | 3 | key | US Conec | [guide_pitch_mm, pin_mm, housing_w_mm, housing_h_mm, body_mm, boot_mm] |  |  |  |  | 6.33 | 1.83 | 0.25 | 0.5 | 4.6 | 0.55 |  |  | [11] |
 | 8p8c | RJ45 | contacts |  | 11.68 | 8 | 21 | 14 | 6.2 | tab | 47 CFR 68.500 | [body_mm, boot_mm, cable_mm] |  |  |  |  |  |  |  |  |  |  | 8 | 1.02 | [12] |
 | f | F | pin | 1 | 11.1 | 11.1 | 12 | 10 | 6.9 | thread | ANSI/SCTE 02 | [ferrule_mm, body_mm, boot_mm, cable_mm] | 9.5 |  |  |  |  |  |  |  |  |  |  |  | [13] |

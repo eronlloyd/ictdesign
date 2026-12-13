@@ -297,7 +297,7 @@
           "path": "connector-types/mpo",
           "name": "MPO",
           "family": "Multi-fiber, MT ferrule",
-          "standard": "IEC 61754-7; TIA-604-5 (FOCIS 5)",
+          "standard": "IEC 61754-7, TIA-604-5",
           "ferrule": "MT ferrule",
           "ferrules": null,
           "ferrule_mm": null,

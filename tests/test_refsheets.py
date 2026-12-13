@@ -522,3 +522,37 @@ def test_fiber_color_code_sheet_shows_the_code_as_the_model_gives_it():
     assert all((r["color"], r["stripe"] or "") == color_of(int(r["position"])) for r in rows)
     assert s.item("position-20")[1]["stripe"] == "Yellow"  # black takes a yellow stripe
     assert s.item("jacket-mmf-om5")[1]["color"] == "Lime green"
+
+
+# --- spacing ---------------------------------------------------------------------------------
+
+TEXT_GAP = 1.5  # between two separate pieces of text, as between lines
+
+
+def _apart(parts, inner_w, inner_h, where, x=13.0, y=7.0):
+    """Every part's box is inside the cell by its margin, and clear of every other part's by
+    GAP (graphics) or TEXT_GAP (two pieces of text)."""
+    from ictdesign.refsheets.connectors import GAP, PAD, extent
+
+    boxes = [(extent(*p), all(isinstance(i, Text) for i in p)) for p in parts]
+    eps = 1e-6
+    for (x0, y0, x1, y1), _ in boxes:  # the cell's corner is at (x, y)
+        assert x0 >= x + PAD - eps and x1 <= x + inner_w - PAD + eps, where
+        assert y0 >= y + PAD - eps and y1 <= y + inner_h - GAP + eps, where
+    for i, (a, text_a) in enumerate(boxes):
+        for b, text_b in boxes[i + 1 :]:
+            gap = max(b[0] - a[2], a[0] - b[2], b[1] - a[3], a[1] - b[3])
+            want = TEXT_GAP if text_a and text_b else GAP
+            assert gap >= want - eps, f"{where}: {a} and {b} are {gap:.2f} apart"
+
+
+@pytest.mark.parametrize("module", ["connectors", "connector_types"])
+def test_connector_sheets_keep_a_clear_gap_between_everything_in_a_cell(module):
+    m = importlib.import_module(f"ictdesign.refsheets.{module}")
+    for p in plugs().values():
+        _apart(m.cell_parts(p, 13, 7), m.CELL_W - 6, m.CELL_H - 6, f"{module}: {p.slug}")
+
+
+def test_the_polish_panel_keeps_a_clear_gap_too():
+    w = 2 * connector_types.CELL_W - 6
+    _apart(connector_types.polish_parts(13, 7, w), w, connector_types.CELL_H - 6, "polishes")

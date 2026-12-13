@@ -20,7 +20,10 @@ between, including new data and functions that keep the API compatible.
   `polishes()` and `polish_profile()` draw a ferrule's PC, UPC or APC (8°) end face in profile.
 
 ### Changed
-- The connector field guide shows the new plugs too, five to a row.
+- The connector field guide shows the new plugs too, five to a row, and both connector sheets
+  place each face, side view, label and line of facts from the real extent of the ones beside
+  it, a clear gap apart (`refsheets.connectors.GAP`), so no plug crowds its neighbor; a test
+  checks every cell.
 
 ## 0.5.1 (2026-12-13)
 

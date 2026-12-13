@@ -174,7 +174,7 @@ body_mm = 26
 boot_mm = 24
 cable_mm = 3.0
 latch = "key"
-standard = "IEC 61754-7; TIA-604-5 (FOCIS 5)"
+standard = "IEC 61754-7, TIA-604-5"
 schematic = ["housing_w_mm", "housing_h_mm", "body_mm", "boot_mm"]
 source = "MT ferrule 6.4 × 2.5 mm, 0.25 mm fiber pitch, 0.5 mm row pitch for 24F, 4.6 mm guide hole pitch: Furukawa Review No. 23 (2003), High-density MT ferrules; 0.7 mm guide pins: Iupizeta (MGC), What are MT ferrules and MPO connectors?"
 

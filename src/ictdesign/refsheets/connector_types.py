@@ -3,7 +3,9 @@ in both singlemode housing colors (UPC blue, APC green), its side, the standard 
 defines it and the facts its data row cites, with the end-face polishes drawn in profile and
 the least return loss TIA-568.3 sets for each."""
 
-from ..draw import Drawing, Rect, Text, Use, scale, translate
+from functools import cache
+
+from ..draw import Drawing, Rect, Text, Use, scale, translate, wrap
 from ..parts.joins import join
 from ..parts.plugs import (
     PART_STYLES,
@@ -17,15 +19,16 @@ from ..parts.plugs import (
     polish_profile,
     polishes,
 )
-from .connectors import FERRULES, LATCHES, facts
+from .connectors import FERRULES, GAP, LATCHES, PAD, extent, facts
 from .data import DataTable, Field
 from .layout import ReferenceSheet
 
 FACE_SCALE = 2.6  # every face at this scale, so their sizes compare
 SIDE_SCALE = 1.3
 PROFILE_SCALE = 6.0  # the polish profiles
-CELL_W, CELL_H = 118.0, 96.0
-SMALL = 4.4  # the size of every fact on the sheet
+CELL_W, CELL_H = 130.0, 116.0
+SMALL = 5.0  # the size of every fact on the sheet
+LINE = 5.7  # from one line of facts to the next
 COLUMNS = 5
 RETURN_LOSS_JOIN = "lc-adapter"  # whose mated return loss the polish panel quotes
 FAMILIES = {
@@ -60,30 +63,79 @@ def _fiber(p: Plug) -> bool:
     return family(p) != "copper"
 
 
+def _faces(p: Plug) -> list[tuple[str, Use]]:
+    """Each face a plug's cell shows, with its label: UPC and APC for fiber, one for copper."""
+    positions = 12 if p.ferrule == "mt" else 0
+    if not _fiber(p):
+        return [("", Use(plug_face(p.slug, 0, "", "copper", numbers=False), scale(FACE_SCALE)))]
+    return [(label, Use(plug_face(p.slug, positions, "unpinned", tone, numbers=False),
+                        scale(FACE_SCALE)))
+            for label, tone in (("UPC", "smf-upc"), ("APC", "smf-apc"))]  # fmt: skip
+
+
+def _side(p: Plug) -> Use:
+    return Use(plug_side(p.slug, "smf-upc" if _fiber(p) else "copper"), scale(SIDE_SCALE))
+
+
+def _name(p: Plug, x: float, y: float) -> Text:
+    return Text(x + PAD, y + 10, p.name, 7.5, anchor="start", style="part-label")
+
+
+def _family(p: Plug, x: float, y: float) -> Text:
+    return Text(x + PAD, y + 18, FAMILIES[family(p)], SMALL, anchor="start", style="part-label")
+
+
+@cache
+def _grid() -> dict[str, float]:
+    """Where things sit in every cell, the same in each so they line up, each clear of the
+    one above by ``GAP`` at its tallest: the face columns' centers, the faces' center line,
+    the labels' baseline, the side views' center line and the first fact's baseline."""
+    rows = list(plugs().values())
+    faces = [extent(f) for p in rows for _, f in _faces(p)]
+    sides = [extent(_side(p)) for p in rows]
+    width = max(b[2] - b[0] for b in faces)
+    small = extent(Text(0, 0, "Ag", SMALL))  # a line of small text about its baseline
+    g: dict[str, float] = {"left": PAD + width / 2, "right": CELL_W - 6 - PAD - width / 2}
+    g["faces"] = extent(_family(rows[0], 0, 0))[3] + GAP - min(b[1] for b in faces)
+    g["labels"] = g["faces"] + max(b[3] for b in faces) + GAP - small[1]
+    g["sides"] = g["labels"] + small[3] + GAP - min(b[1] for b in sides)
+    g["facts"] = g["sides"] + max(b[3] for b in sides) + GAP - small[1]
+    return g
+
+
+def _fact_lines(p: Plug) -> list[str]:
+    """A plug's facts, each wrapped to the cell's width."""
+    return [part for line in facts(p) for part in wrap(line, SMALL, CELL_W - 6 - 2 * PAD)]
+
+
+def cell_parts(p: Plug, x: float, y: float) -> list[list]:
+    """What a plug's cell shows, one list per thing a reader tells apart (its name and family,
+    standard, each face and its label, its side and its facts), ``GAP`` apart at least."""
+    g = _grid()
+    out: list[list] = [
+        [_name(p, x, y)],
+        [_family(p, x, y)],
+        [Text(x + CELL_W - 6 - PAD, y + 10, p.standard, SMALL, anchor="end",
+              style="part-label")],
+    ]  # fmt: skip
+    faces = _faces(p)
+    columns = (g["left"], g["right"]) if len(faces) > 1 else ((g["left"] + g["right"]) / 2,)
+    for cx, (label, face) in zip(columns, faces, strict=True):
+        out.append([Use(face.component, translate(x + cx, y + g["faces"]) @ face.transform)])
+        if label:
+            out.append([Text(x + cx, y + g["labels"], label, SMALL, style="part-label")])
+    side = _side(p)
+    out.append([Use(side.component, translate(x + PAD - extent(side)[0], y + g["sides"])
+                    @ side.transform)])  # fmt: skip
+    out.append([Text(x + PAD, y + g["facts"] + k * LINE, line, SMALL, anchor="start",
+                     style="part-label") for k, line in enumerate(_fact_lines(p))])  # fmt: skip
+    return out
+
+
 def _cell(p: Plug, x: float, y: float) -> list:
     out: list = [Rect(x, y, CELL_W - 6, CELL_H - 6, rx=2.5, fill="#f3f2ee", stroke="#e2e0d9",
-                      width=0.3),
-                 Text(x + 5, y + 10, p.name, 7.5, anchor="start", style="part-label"),
-                 Text(x + CELL_W - 11, y + 10, p.standard, SMALL, anchor="end",
-                      style="part-label")]  # fmt: skip
-    out.append(Text(x + 5, y + 17, FAMILIES[family(p)], SMALL, anchor="start",
-                    style="part-label"))  # fmt: skip
-    positions = 12 if p.ferrule == "mt" else 0
-    cy = y + 37
-    if _fiber(p):
-        for cx, tone, label in ((x + 32, "smf-upc", "UPC"), (x + 80, "smf-apc", "APC")):
-            out.append(Use(plug_face(p.slug, positions, "unpinned", tone, numbers=False),
-                           translate(cx, cy) @ scale(FACE_SCALE)))  # fmt: skip
-            out.append(Text(cx, y + 55, label, SMALL, style="part-label"))
-    else:
-        out.append(Use(plug_face(p.slug, 0, "", "copper", numbers=False),
-                       translate(x + 56, cy) @ scale(FACE_SCALE)))  # fmt: skip
-    out.append(Use(plug_side(p.slug, "smf-upc" if _fiber(p) else "copper"),
-                   translate(x + 12, y + 66) @ scale(SIDE_SCALE)))  # fmt: skip
-    for k, line in enumerate(facts(p)):
-        out.append(Text(x + 5, y + 77 + k * 5.4, line, SMALL, anchor="start",
-                        style="part-label"))  # fmt: skip
-    return out
+                      width=0.3)]  # fmt: skip
+    return out + [it for part in cell_parts(p, x, y) for it in part]
 
 
 def return_loss_db(po: Polish) -> float | None:
@@ -100,28 +152,42 @@ def _fiber_kind(po: Polish) -> str:
     return "Multimode" if po.tone.startswith("mmf") else "Singlemode"
 
 
-def _polish_panel(x: float, y: float, w: float) -> list:
-    out: list = [Rect(x, y, w, CELL_H - 6, rx=2.5, fill="#f3f2ee", stroke="#e2e0d9", width=0.3),
-                 Text(x + 5, y + 10, "End-face polish", 7.5, anchor="start", style="part-label"),
-                 Text(x + 5, y + 16, f"Ferrule tips in profile, ×{PROFILE_SCALE:g}; domes "
-                      "exaggerated, angles to scale", SMALL, anchor="start",
-                      style="part-label")]  # fmt: skip
+def polish_parts(x: float, y: float, w: float) -> list[list]:
+    """What the polish panel shows, one list per thing a reader tells apart (its heading, and
+    for each polish its profile, its facts and its color), ``GAP`` apart at least."""
+    out: list[list] = [[
+        Text(x + PAD, y + 10, "End-face polish", 7.5, anchor="start", style="part-label"),
+        Text(x + PAD, y + 17, f"Ferrule tips in profile, ×{PROFILE_SCALE:g}; domes "
+             "exaggerated, angles to scale", SMALL, anchor="start", style="part-label"),
+    ]]  # fmt: skip
+    small = extent(Text(0, 0, "Ag", SMALL))
     rows = list(polishes().values())
+    profiles = [Use(polish_profile(po.slug), scale(PROFILE_SCALE)) for po in rows]
+    boxes = [extent(u) for u in profiles]
+    top = extent(*out[0])[3] + GAP
+    mid = top - min(b[1] for b in boxes)
+    name_y = mid + max(b[3] for b in boxes) + GAP - extent(Text(0, 0, "Ag", 6))[1]
     col = w / len(rows)
-    for k, po in enumerate(rows):
+    for k, (po, u, b) in enumerate(zip(rows, profiles, boxes, strict=True)):
         cx = x + col * k + col / 2
-        out.append(Use(polish_profile(po.slug), translate(cx - 14, y + 38) @ scale(PROFILE_SCALE)))
-        out.append(Text(cx, y + 60, po.name, 6, style="part-label"))
-        out.append(Text(cx, y + 66, po.title, SMALL, style="part-label"))
+        out.append([Use(u.component, translate(cx - (b[0] + b[2]) / 2, mid) @ u.transform)])
         angle = f"{po.angle_deg:g}° angled face" if po.angle_deg else "Square face, domed"
-        out.append(Text(cx, y + 71.5, angle, SMALL, style="part-label"))
-        rl = return_loss_db(po)
-        out.append(Text(cx, y + 77, f"Mated return loss ≥ {rl:g} dB", SMALL,
-                        style="part-label"))  # fmt: skip
-        out.append(Rect(cx - 20, y + 80.5, 6, 4, rx=0.8, style=f"housing-{po.tone}"))
-        out.append(Text(cx - 12, y + 84, _fiber_kind(po), SMALL,
-                        anchor="start", style="part-label"))  # fmt: skip
+        lines = [po.title, angle, f"Mated return loss ≥ {return_loss_db(po):g} dB"]
+        block = [Text(cx, name_y, po.name, 6, style="part-label")]
+        block += [Text(cx, name_y + 6 + k * LINE, line, SMALL, style="part-label")
+                  for k, line in enumerate(lines)]  # fmt: skip
+        out.append(block)
+        swatch_y = extent(*block)[3] + GAP
+        kind = Text(cx - 6, swatch_y - small[1], _fiber_kind(po), SMALL, anchor="start",
+                    style="part-label")  # fmt: skip
+        out.append([Rect(cx - 14, swatch_y, 6, small[3] - small[1], rx=0.8,
+                         style=f"housing-{po.tone}"), kind])  # fmt: skip
     return out
+
+
+def _polish_panel(x: float, y: float, w: float) -> list:
+    out: list = [Rect(x, y, w, CELL_H - 6, rx=2.5, fill="#f3f2ee", stroke="#e2e0d9", width=0.3)]
+    return out + [it for part in polish_parts(x, y, w) for it in part]
 
 
 def connector_types_drawing() -> Drawing:
