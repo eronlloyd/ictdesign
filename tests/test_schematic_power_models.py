@@ -88,3 +88,20 @@ def test_ups_one_line_draws_bypasses_by_mode_and_its_loads():
     assert any("1.5 kW" in t for t in _flags(over))
     with pytest.raises(SchematicError, match="at least one load"):
         from_ups(standby, [])
+
+
+def test_voltage_drop_schedule_lists_each_circuit_and_its_problems():
+    from ictdesign.power.circuits import Circuit, Feed
+    from ictdesign.power.circuits import Load as AcLoad
+    from ictdesign.schematic.models import from_circuits
+
+    good = Circuit(Feed("PP-1A-12", 208, 30), conductor("10 AWG Cu"), 30, [AcLoad("A", 4200)])
+    bad = Circuit(Feed("PP-1A-14", 208, 30), conductor("12 AWG Cu"), 45, [AcLoad("B", 5200)])
+    metric = Circuit(Feed("PP-1A-16", 230, 16), conductor("4 mm² Cu"), 20, [AcLoad("C", 2000)])
+    d = from_circuits([good.check(), bad.check(), metric.check()])
+    texts = [e.text for e in d.elements if isinstance(e, Label)]
+    assert "PP-1A-14" in texts and "1.91 %" in texts and "—" in texts
+    assert "(1, 2, 3, 4)" in _flags(d)
+    assert any(t.startswith("4. PP-1A-14 needs") for t in _flags(d))
+    with pytest.raises(SchematicError, match="at least one circuit"):
+        from_circuits([])
