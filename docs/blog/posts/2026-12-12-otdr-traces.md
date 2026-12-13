@@ -5,6 +5,7 @@ authors:
 categories:
   - New features
 slug: otdr-traces
+description: "optical.otdr reads .sor files in plain Python and checks each trace against the designed channel: every event found, where it is and what it loses."
 tags:
   - optical
   - cabling

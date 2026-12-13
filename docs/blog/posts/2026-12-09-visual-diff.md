@@ -5,6 +5,8 @@ authors:
 categories:
   - New features
 slug: visual-diff
+description: "Compare two revisions of a drawing, old in blue and new in red, with every change clouded and listed by what changed, not just by pixels."
+card: ../images/compare-hall.svg
 tags:
   - draw
   - spaces

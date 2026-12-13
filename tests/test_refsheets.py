@@ -581,3 +581,42 @@ def test_form_factor_sheet_draws_every_module_once_and_lists_every_form_factor()
         assert f"{g[0].length_mm:g}" in dims and f"{g[0].height_mm:g}" in dims
     assert "QSFP28: 4 × 25G = 100G · SFF-8636 · to 5 W and declared above" in texts
     assert "blue" in s.notes[0]
+
+
+def test_link_card_is_1200_by_630_with_the_notice_in_its_footer_and_metadata():
+    from PIL import Image
+
+    from ictdesign.draw import Drawing, Rect, Text
+    from ictdesign.refsheets import LinkCard
+
+    body = Drawing(view=(0, 0, 100, 50)).add(Rect(0, 0, 100, 50, fill="#257de0"))
+    card = LinkCard("A blue box", body, kicker="ictdesign blog · Milestones", year="2025")
+    d = card.page()
+    assert d.view == (0.0, 0.0, 300.0, 157.5)
+    texts = [it.text for it, _, _ in d.walk() if isinstance(it, Text)]
+    assert "© 2025 ictdesign.dev · CC BY 4.0" in texts
+    assert {"ictdesign blog · Milestones", "A blue box", "www.ictdesign.dev"} <= set(texts)
+    # the body is fitted to the right of the title, inside the card
+    blue = [
+        it for it, _, _ in d.walk() if isinstance(it, Rect) and it.fill == "#257de0" and it.y > 5
+    ]
+    assert len(blue) == 1 and blue[0].x > 100 and blue[0].x + blue[0].w <= 288 + 1e-6
+    img = Image.open(io.BytesIO(card.png()))
+    assert img.size == (1200, 630)
+    assert img.text["Copyright"] == "© 2025 ictdesign.dev · CC BY 4.0"
+    assert img.text["Title"] == "A blue box"
+    assert card.png() == card.png()  # the same card gives the same bytes
+    assert b"CC BY 4.0" in card.svg()
+
+
+def test_link_card_without_a_drawing_shows_its_lede_and_rejects_an_empty_title():
+    from ictdesign.draw import Text
+    from ictdesign.refsheets import LinkCard, ReferenceSheetError
+
+    d = LinkCard("Only words", lede="A lede under the title.").page()
+    texts = [it.text for it, _, _ in d.walk() if isinstance(it, Text)]
+    assert "A lede under the title." in texts
+    with pytest.raises(ReferenceSheetError):
+        LinkCard("  ")
+    with pytest.raises(ReferenceSheetError, match="too long"):
+        LinkCard("word " * 200).page()

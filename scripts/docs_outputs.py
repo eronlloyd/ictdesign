@@ -130,6 +130,21 @@ def graphic(value, white: bool = False) -> bytes | None:
     return None
 
 
+def as_drawing(value) -> Drawing | None:
+    """The drawing a value is or draws, framed as ``graphic`` frames it; else None (SVG text
+    too)."""
+    if isinstance(value, Drawing):
+        return framed(value)
+    draw = getattr(value, "drawing", None)
+    if callable(draw) and type(value).__module__.startswith("ictdesign."):
+        try:
+            d = draw()
+        except TypeError:
+            return None
+        return framed(d) if isinstance(d, Drawing) else None
+    return None
+
+
 def _drawn(before: dict[str, int], globs: dict) -> list[str]:
     """Names the block set to a drawing (new, or a new value)."""
     return [n for n, v in globs.items() if not n.startswith("_") and before.get(n) != id(v)
@@ -138,9 +153,11 @@ def _drawn(before: dict[str, int], globs: dict) -> list[str]:
                  (isinstance(v, str) and v.lstrip().startswith("<svg")))]  # fmt: skip
 
 
-def run(page: Path) -> tuple[dict[Path, bytes], list[str]]:
+def run(page: Path, drawings: dict[Path, Drawing] | None = None
+        ) -> tuple[dict[Path, bytes], list[str]]:  # fmt: skip
     """Run a page's examples as a reader would: the images its markers name, and the blocks
-    that draw without showing it."""
+    that draw without showing it. ``drawings``, when given, gets the drawing behind each
+    image (``docs_cards.py`` puts a post's first on its link card)."""
     images: dict[Path, bytes] = {}
     unshown: list[str] = []
     globs: dict = {"__name__": "__docs__"}
@@ -196,6 +213,8 @@ def run(page: Path) -> tuple[dict[Path, bytes], list[str]]:
                     # a bare name is in the page's images folder; a path is from the page
                     target = (page.parent / file) if "/" in file else image_folder(page) / file
                     images[target.resolve()] = data
+                    if drawings is not None and (shown := as_drawing(value)) is not None:
+                        drawings[target.resolve()] = shown
         finally:
             os.chdir(here)
     return images, unshown

@@ -5,6 +5,8 @@ authors:
 categories:
   - Milestones
 slug: 0-3-drawing-engine
+description: "Version 0.3 gave the library one drawing engine: describe a drawing once in real units and write it as SVG, PDF or DXF, themeable and interactive."
+card: ../images/patch-panel.svg
 tags:
   - draw
 ---

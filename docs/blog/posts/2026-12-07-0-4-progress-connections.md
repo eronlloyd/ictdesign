@@ -6,6 +6,7 @@ categories:
   - Milestones
   - Progress
 slug: 0-4-progress-connections
+description: "The 0.4 milestone models a design end to end: cable assemblies, channels from port to port, racks and data halls, and the copper and PoE beside them."
 tags:
   - cabling
   - copper
