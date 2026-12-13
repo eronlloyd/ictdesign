@@ -206,12 +206,12 @@ def _problems(rack: Rack, texts: list[str]) -> list[BuildError]:
     out = []
     for p in check(rack).problems:
         hint = _HINTS.get(p.kind, "")
-        if not p.devices:
+        if not p.refs:
             e = BuildError(f"Rack: {p.message}", texts[0], None, hint)
             e.line, e.kind = 1, p.kind  # type: ignore[attr-defined]
             out.append(e)
             continue
-        n = p.devices[-1] + 2  # the rack line is line 1
+        n = p.refs[-1] + 2  # the rack line is line 1
         text = texts[n - 1]
         span = (0, len(text.split()[0]))
         e = _error(n, BuildError(p.message, text, span, hint))

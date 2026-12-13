@@ -327,10 +327,10 @@ def _problems(r: _Read) -> list[LineError]:
     out: list[LineError] = []
     done: set[tuple[int, str]] = set()
     for p in r.plant.problems():
-        if not p.cables:  # pragma: no cover - every plant problem names its cable
+        if not p.refs:  # pragma: no cover - every plant problem names its cable
             out.append(LineError(p.message))
             continue
-        i = p.cables[-1]
+        i = p.refs[-1]
         line = r.lines[i]
         if (i, p.kind) in done:
             continue
@@ -340,7 +340,7 @@ def _problems(r: _Read) -> list[LineError]:
             e = fit
         elif p.kind == "double":
             port = p.message.split(" is cabled twice")[0]
-            e = LineError(f"{port} is cabled twice (line {r.lines[p.cables[0]].n}).",
+            e = LineError(f"{port} is cabled twice (line {r.lines[p.refs[0]].n}).",
                           line.text, _span(line, port), "Each port takes one cable.")  # fmt: skip
         else:
             message = re.sub(r"^Cable \d+: ", "", p.message)

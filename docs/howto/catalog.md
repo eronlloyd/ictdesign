@@ -157,7 +157,7 @@ end on multimode fiber, or an MPO without pins:
 ... part_number = "MPO12P-MPO12PF-OM4-15M-B"
 ... """)
 >>> for p in bad.problems:
-...     print(p.table, p.row, p.sku, p.message)
+...     print(p.kind, *p.refs, p.message)
 sku 1 2LCA-2LCU-OM4-2M-B End A: APC is for single-mode fiber, not mmf-om4.
 sku 2 MPO12P-MPO12PF-OM4-15M-B End A: an MPO-12 plug is pinned or unpinned.
 >>> bad.assemblies

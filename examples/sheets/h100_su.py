@@ -1203,7 +1203,7 @@ def main(out: Path) -> None:
     text = ["# Layout checks"]
     text += [f"{'warning' if p.warning else 'problem'} ({p.kind}): {p.message}"
              for p in lay.check()]  # fmt: skip
-    text += ["", "# Sheet checks"] + [f"{p.sheet} ({p.kind}): {p.message}"
+    text += ["", "# Sheet checks"] + [f"{p.refs[0]} ({p.kind}): {p.message}"
                                       for p in ss.check(pages)]  # fmt: skip
     (out / "checks.txt").write_text("\n".join(text) + "\n")
     print("\n".join(text))
