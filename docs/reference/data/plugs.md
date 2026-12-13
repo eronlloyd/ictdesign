@@ -22,28 +22,29 @@ Two round ferrules stand one over the other (``ferrule_layout = "stacked"``, SN,
 by side (``"side-by-side"``, CS). latch also names a pull-tab (CS, MDC: a tab running back
 over the boot), a bayonet (ST) or a shutter (E2000: a spring flap over the ferrule, with the
 latch of an SC-like grip). standard names the interface standard or the maker that defines
-the connector, as the source cites it.
+the connector, as the source cites it. variants names connectors drawn the same as the plug,
+such as a maker's compatible version, each with how it differs.
 ```
 
 ## `[[plug]]`
 
 13 rows.
 
-| `slug` | `name` | `ferrule` | `ferrule_mm` | `housing_w_mm` | `housing_h_mm` | `body_mm` | `boot_mm` | `cable_mm` | `latch` | `standard` | `schematic` | `thread_mm` | `ferrules` | `ferrule_pitch_mm` | `ferrule_layout` | `ferrule_w_mm` | `ferrule_h_mm` | `fiber_pitch_mm` | `row_pitch_mm` | `guide_pitch_mm` | `pin_mm` | `contacts` | `contact_pitch_mm` | Source |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| lc | LC | round | 1.25 | 4.5 | 4.5 | 14 | 18 | 2 | latch | IEC 61754-20 | [housing_w_mm, housing_h_mm, body_mm, boot_mm] |  |  |  |  |  |  |  |  |  |  |  |  | [1] |
-| sc | SC | round | 2.5 | 9 | 7.4 | 24 | 20 | 3 | grip | IEC 61754-4 | [housing_w_mm, housing_h_mm, body_mm, boot_mm] |  |  |  |  |  |  |  |  |  |  |  |  | [2] |
-| mu | MU | round | 1.25 | 4.6 | 5.6 | 16 | 16 | 2 | grip | IEC 61754-6 | [housing_w_mm, housing_h_mm, body_mm, boot_mm] |  |  |  |  |  |  |  |  |  |  |  |  | [3] |
-| fc | FC | round | 2.5 | 10 | 10 | 14 | 22 | 3 | thread | IEC 61754-13 | [housing_w_mm, housing_h_mm, body_mm, boot_mm] | 8 |  |  |  |  |  |  |  |  |  |  |  | [4] |
-| st | ST | round | 2.5 | 8.6 | 8.6 | 16 | 22 | 3 | bayonet | IEC 61754-2 | [housing_w_mm, housing_h_mm, body_mm, boot_mm] |  |  |  |  |  |  |  |  |  |  |  |  | [5] |
-| e2000 | E2000 | round | 2.5 | 7.5 | 7.4 | 22 | 20 | 2 | shutter | IEC 61754-15 | [housing_w_mm, housing_h_mm, body_mm, boot_mm] |  |  |  |  |  |  |  |  |  |  |  |  | [6] |
-| sn | SN | round | 1.25 | 3.1 | 7.6 | 14 | 16 | 2 | latch | Senko | [ferrule_pitch_mm, housing_w_mm, housing_h_mm, body_mm, boot_mm] |  | 2 | 2.2 |  |  |  |  |  |  |  |  |  | [7] |
-| cs | CS | round | 1.25 | 7.85 | 5.3 | 16 | 16 | 2 | pull-tab | Senko | [body_mm, boot_mm] |  | 2 | 3.8 | side-by-side |  |  |  |  |  |  |  |  | [8] |
-| mdc | MDC | round | 1.25 | 3 | 7.2 | 14 | 18 | 2 | pull-tab | US Conec | [ferrule_pitch_mm, housing_w_mm, housing_h_mm, body_mm, boot_mm] |  | 2 | 2.2 |  |  |  |  |  |  |  |  |  | [9] |
-| mpo | MPO | mt |  | 12.4 | 8 | 26 | 24 | 3 | key | IEC 61754-7, TIA-604-5 | [housing_w_mm, housing_h_mm, body_mm, boot_mm] |  |  |  |  | 6.4 | 2.5 | 0.25 | 0.5 | 4.6 | 0.7 |  |  | [10] |
-| mmc | MMC | mt |  | 8.6 | 3.6 | 22 | 20 | 3 | key | US Conec | [guide_pitch_mm, pin_mm, housing_w_mm, housing_h_mm, body_mm, boot_mm] |  |  |  |  | 6.33 | 1.83 | 0.25 | 0.5 | 4.6 | 0.55 |  |  | [11] |
-| 8p8c | RJ45 | contacts |  | 11.68 | 8 | 21 | 14 | 6.2 | tab | 47 CFR 68.500 | [body_mm, boot_mm, cable_mm] |  |  |  |  |  |  |  |  |  |  | 8 | 1.02 | [12] |
-| f | F | pin | 1 | 11.1 | 11.1 | 12 | 10 | 6.9 | thread | ANSI/SCTE 02 | [ferrule_mm, body_mm, boot_mm, cable_mm] | 9.5 |  |  |  |  |  |  |  |  |  |  |  | [13] |
+| `slug` | `name` | `ferrule` | `ferrule_mm` | `housing_w_mm` | `housing_h_mm` | `body_mm` | `boot_mm` | `cable_mm` | `latch` | `standard` | `schematic` | `thread_mm` | `ferrules` | `ferrule_pitch_mm` | `ferrule_layout` | `ferrule_w_mm` | `ferrule_h_mm` | `fiber_pitch_mm` | `row_pitch_mm` | `guide_pitch_mm` | `pin_mm` | `variants` | `contacts` | `contact_pitch_mm` | Source |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| lc | LC | round | 1.25 | 4.5 | 4.5 | 14 | 18 | 2 | latch | IEC 61754-20 | [housing_w_mm, housing_h_mm, body_mm, boot_mm] |  |  |  |  |  |  |  |  |  |  |  |  |  | [1] |
+| sc | SC | round | 2.5 | 9 | 7.4 | 24 | 20 | 3 | grip | IEC 61754-4 | [housing_w_mm, housing_h_mm, body_mm, boot_mm] |  |  |  |  |  |  |  |  |  |  |  |  |  | [2] |
+| mu | MU | round | 1.25 | 4.6 | 5.6 | 16 | 16 | 2 | grip | IEC 61754-6 | [housing_w_mm, housing_h_mm, body_mm, boot_mm] |  |  |  |  |  |  |  |  |  |  |  |  |  | [3] |
+| fc | FC | round | 2.5 | 10 | 10 | 14 | 22 | 3 | thread | IEC 61754-13 | [housing_w_mm, housing_h_mm, body_mm, boot_mm] | 8 |  |  |  |  |  |  |  |  |  |  |  |  | [4] |
+| st | ST | round | 2.5 | 8.6 | 8.6 | 16 | 22 | 3 | bayonet | IEC 61754-2 | [housing_w_mm, housing_h_mm, body_mm, boot_mm] |  |  |  |  |  |  |  |  |  |  |  |  |  | [5] |
+| e2000 | E2000 | round | 2.5 | 7.5 | 7.4 | 22 | 20 | 2 | shutter | IEC 61754-15 | [housing_w_mm, housing_h_mm, body_mm, boot_mm] |  |  |  |  |  |  |  |  |  |  |  |  |  | [6] |
+| sn | SN | round | 1.25 | 3.1 | 7.6 | 14 | 16 | 2 | latch | Senko | [ferrule_pitch_mm, housing_w_mm, housing_h_mm, body_mm, boot_mm] |  | 2 | 2.2 |  |  |  |  |  |  |  |  |  |  | [7] |
+| cs | CS | round | 1.25 | 7.85 | 5.3 | 16 | 16 | 2 | pull-tab | Senko | [body_mm, boot_mm] |  | 2 | 3.8 | side-by-side |  |  |  |  |  |  |  |  |  | [8] |
+| mdc | MDC | round | 1.25 | 3 | 7.2 | 14 | 18 | 2 | pull-tab | US Conec | [ferrule_pitch_mm, housing_w_mm, housing_h_mm, body_mm, boot_mm] |  | 2 | 2.2 |  |  |  |  |  |  |  |  |  |  | [9] |
+| mpo | MPO | mt |  | 12.4 | 8 | 26 | 24 | 3 | key | IEC 61754-7, TIA-604-5 | [housing_w_mm, housing_h_mm, body_mm, boot_mm] |  |  |  |  | 6.4 | 2.5 | 0.25 | 0.5 | 4.6 | 0.7 | {MTP = US Conec's MPO connector, intermateable with any compliant MPO, with a… |  |  | [10] |
+| mmc | MMC | mt |  | 8.6 | 3.6 | 22 | 20 | 3 | key | US Conec | [guide_pitch_mm, pin_mm, housing_w_mm, housing_h_mm, body_mm, boot_mm] |  |  |  |  | 6.33 | 1.83 | 0.25 | 0.5 | 4.6 | 0.55 |  |  |  | [11] |
+| 8p8c | RJ45 | contacts |  | 11.68 | 8 | 21 | 14 | 6.2 | tab | 47 CFR 68.500 | [body_mm, boot_mm, cable_mm] |  |  |  |  |  |  |  |  |  |  |  | 8 | 1.02 | [12] |
+| f | F | pin | 1 | 11.1 | 11.1 | 12 | 10 | 6.9 | thread | ANSI/SCTE 02 | [ferrule_mm, body_mm, boot_mm, cable_mm] | 9.5 |  |  |  |  |  |  |  |  |  |  |  |  | [13] |
 
 **Sources**
 
@@ -56,7 +57,7 @@ the connector, as the source cites it.
 7. Two 1.25 mm ferrules: Senko, VSFF Innovation Brief (2023) and SN connector product pages, senko.com
 8. Two 1.25 mm ferrules 3.8 mm apart, 7.85 × 5.3 mm, push-pull tab: Fluke Networks, What you should know about VSFF connectors; Senko, CS connector product page, senko.com
 9. Two 1.25 mm ferrules, one over the other, push-pull boot: US Conec, MDC connectors product page, usconec.com; Fluke Networks, What you should know about VSFF connectors
-10. MT ferrule 6.4 × 2.5 mm, 0.25 mm fiber pitch, 0.5 mm row pitch for 24F, 4.6 mm guide hole pitch: Furukawa Review No. 23 (2003), High-density MT ferrules; 0.7 mm guide pins: Iupizeta (MGC), What are MT ferrules and MPO connectors?
+10. MT ferrule 6.4 × 2.5 mm, 0.25 mm fiber pitch, 0.5 mm row pitch for 24F, 4.6 mm guide hole pitch: Furukawa Review No. 23 (2003), High-density MT ferrules; 0.7 mm guide pins: Iupizeta (MGC), What are MT ferrules and MPO connectors?; MTP compliant with TIA-604-5 and IEC 61754-7, removable housing, ferrule float, elliptical guide pin tips: US Conec, Frequently asked questions, usconec.com
 11. TMT ferrule 6.33 × 1.83 mm: Wikipedia, Optical fiber connector, connector table (MMC); 0.25 mm fiber pitch as MT: US Conec MMC brochure, usconec.com
 12. 8P plug 11.68 × 8.00 mm, contacts 1.02 mm apart: Wikipedia, Modular connector (after FCC 47 CFR 68.500)
 13. 3/8-32 thread (9.5 mm), 7/16 in hex (11.1 mm): ANSI/SCTE 02 (F connector)

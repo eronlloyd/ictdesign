@@ -16,7 +16,8 @@ between, including new data and functions that keep the API compatible.
   data (connector types and polishes) is in the docs as JSON and CSV.
 - `parts.plugs`: MU, FC, ST, E2000, CS and MDC plugs in `data/plugs.toml`, with face and side
   views: FC's threaded nut, ST's bayonet, E2000's shutter, and CS's and MDC's pull tabs. CS's
-  two ferrules sit side by side (`ferrule_layout`); every plug names its `standard` or maker.
+  two ferrules sit side by side (`ferrule_layout`); every plug names its `standard` or maker,
+  and its `variants`: MTP, US Conec's MPO-compatible connector, is drawn and named with MPO.
   `polishes()` and `polish_profile()` draw a ferrule's PC, UPC or APC (8°) end face in profile.
 - Power graphs and a voltage drop schedule (#324, step 5). `planning.graphs.ups_graph` gives
   one UPS's paths (each module's rectifier and inverter, the battery, the static and
