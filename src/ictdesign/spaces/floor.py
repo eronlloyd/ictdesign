@@ -502,13 +502,13 @@ class Problem:
     indexes of the ``racks`` concerned. ``warning`` marks advice rather than a mistake."""
 
     kind: str  # floor, keepout, overlap, clearance, grid, alignment, space, hierarchy, load,
-    # pathway, separation, airflow, key
+    # pathway, separation, airflow, key, derived-height
     message: str
     racks: tuple[int, ...] = ()
 
     @property
     def warning(self) -> bool:
-        return self.kind in ("grid", "pathway", "airflow")
+        return self.kind in ("grid", "pathway", "airflow", "derived-height")
 
 
 @dataclass
@@ -527,6 +527,13 @@ class Layout:
     containment: list = field(default_factory=list)  # spaces.hall.Containment
     zones: list = field(default_factory=list)  # spaces.hall.CoordinationZone
     heights: object = None  # spaces.hall.Heights; None: its defaults
+
+    def ceiling(self, space: Space | None = None) -> float:
+        """The clear height of ``space`` above the finished floor: its own ``ceiling_mm``, else
+        the floor's, as every view, check and 3D export takes it."""
+        if space is not None and space.ceiling_mm is not None:
+            return space.ceiling_mm
+        return self.floor.ceiling_mm
 
     def place(self, rack: Rack, x: float, y: float, **kw) -> PlacedRack:
         p = PlacedRack(rack, x, y, **kw)
@@ -675,7 +682,15 @@ class Layout:
                 out.append(Problem("alignment", f"Row {slug}: fronts are not in one line.",
                                    tuple(idx)))  # fmt: skip
         from .keys import duplicates
+        from .racks import rack_height
 
+        for slug, idx in _by_type(self.racks).items():
+            h = rack_height(self.racks[idx[0]].rack.rack_type)
+            if h.basis != "published":
+                which = names[idx[0]] if len(idx) == 1 else f"{len(idx)} racks"
+                out.append(Problem("derived-height", f"{which} ({slug}): height {h.mm:g} mm is "
+                                   f"derived from {h.source}; give the rack type's "
+                                   "outer_height_mm for 3D export.", tuple(idx)))  # fmt: skip
         return out + duplicates(self)
 
     def _check_more(self, names: list[str]) -> list[Problem]:
@@ -766,6 +781,14 @@ class Layout:
             out += [(a, b, kind, w, (box[1], box[0], box[3], box[2]))
                     for a, b, kind, w, box in _aisles(_transposed(self))]  # fmt: skip
         return out
+
+
+def _by_type(racks: list[PlacedRack]) -> dict[str, list[int]]:
+    """Rack indexes by rack type (its slug, else its model), in order."""
+    out: dict[str, list[int]] = {}
+    for i, p in enumerate(racks):
+        out.setdefault(p.rack.rack_type.slug or p.rack.rack_type.model, []).append(i)
+    return out
 
 
 def _aisles(layout: Layout) -> list[tuple[str, str, str, float, Box]]:

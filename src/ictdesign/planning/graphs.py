@@ -694,16 +694,17 @@ def topologic_cells(fit: Fit) -> list[dict]:
     """Each room and rack of the test fit as a box for a Topologic cell, in meters: its
     ``origin`` (the lower corner), ``width`` (x), ``length`` (y) and ``height`` (z), and the
     ``dictionary`` it carries (name, kind, and for a rack its row and phase)."""
-    ceiling = fit.layout.floor.ceiling_mm / 1000
+    from ..spaces.racks import rack_height
+
     out = []
     for name, sp in fit.rooms.items():
         x0, y0, x1, y1 = _box(sp.outline)
         out.append({"origin": (x0 / 1000, y0 / 1000, 0.0), "width": (x1 - x0) / 1000,
-                    "length": (y1 - y0) / 1000, "height": ceiling,
+                    "length": (y1 - y0) / 1000, "height": fit.layout.ceiling(sp) / 1000,
                     "dictionary": {"name": name, "kind": sp.kind}})  # fmt: skip
     for p in fit.layout.racks:
         x0, y0, x1, y1 = p.box
-        h = (p.rack.rack_type.outer_height_mm or 2000) / 1000
+        h = rack_height(p.rack.rack_type).mm / 1000
         out.append({"origin": (x0 / 1000, y0 / 1000, 0.0), "width": (x1 - x0) / 1000,
                     "length": (y1 - y0) / 1000, "height": h,
                     "dictionary": {"name": p.facility_id, "kind": "rack",

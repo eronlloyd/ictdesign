@@ -20,6 +20,12 @@
 # The generic entries stand for a class of product, not a model: their sizes are the common
 # ones and their weights and power typical, for planning. Replace them with the data sheet of
 # the product you will buy.
+#
+# Heights (#224): a rack type with outer_height has a published height. The generic open
+# frames leave it out on purpose: frames of the same units differ by maker in base and top
+# angle, so spaces.racks.rack_height derives theirs (units × 44.45 mm plus 100 mm) and
+# Layout.check warns that a 3D export uses a derived height. Give outer_height for the
+# product you buy.
 
 [[role]]
 slug = "patching"

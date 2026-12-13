@@ -910,7 +910,7 @@ def _space_elements(layout: Layout, schema: str) -> list[Element]:
                            quantities=_space_qto(polygon_area(fl.outline),
                                                  fl.ceiling_mm)))  # fmt: skip
     for s in spaces:
-        top = s.ceiling_mm or fl.ceiling_mm
+        top = layout.ceiling(s)
         code, long, _ = SPACE_KINDS.get(s.kind, ("", s.kind, ""))
         out.append(Element(space_key(s), "IfcSpace", p, o, s.name, (0.0, 0.0, 0.0),
                            description=long, tag=code,

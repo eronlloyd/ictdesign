@@ -553,6 +553,39 @@ def rack_types() -> dict[str, RackType]:
     return out
 
 
+FRAME_ALLOWANCE_MM = 100.0  # base (plinth) and top of a rack over its units, when not published
+
+
+@dataclass(frozen=True, slots=True)
+class RackHeight:
+    """A rack's outer height in mm and where it comes from: ``published`` (the rack type's
+    ``outer_height_mm``, from its ``source``) or ``derived`` (its units and an allowance)."""
+
+    mm: float
+    basis: str  # published or derived
+    source: str
+
+
+def rack_height(rt: RackType) -> RackHeight:
+    """The outer height of a rack type: its published ``outer_height_mm``, else its units of
+    44.45 mm (EIA/ECA-310) plus ``FRAME_ALLOWANCE_MM`` for its base and top. Every view, check
+    and 3D export takes a rack's height from here.
+
+    >>> rack_height(rack_type("generic-cabinet-42u-600x1070")).mm
+    2000.0
+    >>> h = rack_height(rack_type("generic-2-post-45u"))
+    >>> h.mm, h.basis
+    (2100.25, 'derived')
+    """
+    if rt.outer_height_mm:
+        return RackHeight(float(rt.outer_height_mm), "published", rt.source)
+    units = rt.u_height * RACK_UNIT_MM
+    return RackHeight(round(units + FRAME_ALLOWANCE_MM, 3), "derived",
+                      f"{rt.u_height} U of {RACK_UNIT_MM} mm (EIA/ECA-310) and "
+                      f"{FRAME_ALLOWANCE_MM:g} mm for the base and top (ictdesign's "
+                      "allowance)")  # fmt: skip
+
+
 @cache
 def device_types() -> dict[str, DeviceType]:
     known = roles()
@@ -757,6 +790,7 @@ __all__ = [
     "PortMapping", "PortTemplate",
     "Problem",
     "Rack", "RackReport",
+    "RackHeight", "FRAME_ALLOWANCE_MM", "rack_height",
     "RackType", "Role", "check", "device_type", "device_types", "elevation",
     "port_map", "rack_type", "rack_types", "roles",
 ]  # fmt: skip
