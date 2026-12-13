@@ -8,8 +8,11 @@ fields of a dataclass, ``alias`` for one attribute.
 import functools
 import warnings
 from collections.abc import Callable
+from typing import Any, TypeVar
 
-__all__ = ["alias", "renamed"]
+F = TypeVar("F", bound=Callable[..., Any])
+
+__all__ = ["alias", "keywords", "renamed", "renamed_args"]
 
 
 def renamed(**old_to_new: str):
@@ -53,3 +56,58 @@ def alias(owner: str, old: str, new: str, get: Callable | None = None) -> proper
         return get(self) if get else getattr(self, new)
 
     return property(getter, doc=f"Deprecated: the old name of ``{new}``.")
+
+
+def keywords(*names: str) -> Callable[[F], F]:
+    """A decorator for a function whose quantities and options became keyword-only: the
+    signature has ``*`` before them, and ``names`` are those parameters in their old positional
+    order. A call that still passes them by position works, with a ``DeprecationWarning``,
+    until the next minor version."""
+
+    def wrap(fn: F) -> F:
+        n = fn.__code__.co_argcount  # the parameters still taken by position
+
+        @functools.wraps(fn)
+        def call(*args, **kw):
+            if len(args) > n:
+                extra = args[n:]
+                if len(extra) > len(names):
+                    raise TypeError(f"{fn.__qualname__}() takes at most {n + len(names)} "
+                                    f"arguments by position ({len(args)} given).")  # fmt: skip
+                moved = names[: len(extra)]
+                for name, value in zip(moved, extra, strict=True):
+                    if name in kw:
+                        raise TypeError(f"{fn.__qualname__}() got {name!r} twice.")
+                    kw[name] = value
+                warnings.warn(f"Pass {', '.join(moved)} to {fn.__qualname__}() by keyword "
+                              f"({moved[0]}=...); passing them by position goes in the next "
+                              "minor version.", DeprecationWarning, stacklevel=2)  # fmt: skip
+                args = args[:n]
+            return fn(*args, **kw)
+
+        return call  # type: ignore[return-value]  # it takes what fn takes
+
+    return wrap
+
+
+def renamed_args(**old_to_new: str) -> Callable[[F], F]:
+    """A decorator that keeps old keyword argument names working: ``fn(old=…)`` is
+    ``fn(new=…)``, with a ``DeprecationWarning``, until the next minor version."""
+
+    def wrap(fn: F) -> F:
+        @functools.wraps(fn)
+        def call(*args, **kw):
+            for old, new in old_to_new.items():
+                if old in kw:
+                    if new in kw:
+                        raise TypeError(f"{fn.__qualname__}() got both {old!r} and {new!r}; "
+                                        f"{old!r} is the old name of {new!r}.")  # fmt: skip
+                    warnings.warn(f"{fn.__qualname__}({old}=...) is now "
+                                  f"{fn.__qualname__}({new}=...); {old!r} goes in the next "
+                                  "minor version.", DeprecationWarning, stacklevel=2)  # fmt: skip
+                    kw[new] = kw.pop(old)
+            return fn(*args, **kw)
+
+        return call  # type: ignore[return-value]  # it takes what fn takes
+
+    return wrap

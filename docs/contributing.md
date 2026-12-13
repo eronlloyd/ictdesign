@@ -100,6 +100,10 @@ These are how the library is already written. Reviewers check them.
 - **No runtime dependencies.** The core uses only the standard library. PDF and DXF output,
   and anything else optional, import their dependency inside the function that needs it, and
   raise an `ImportError` that names the extra to install (see `draw/dxf.py`).
+- **Keyword-only quantities.** After the first one or two subject arguments (the channel, the
+  conductor and its current), quantities and options are keyword-only: put `*` before them, as
+  in `loop_ohm(c, length_m, *, temperature_c=20.0, sets=1)`. A call then names its units
+  (`temperature_c=75`), so a person or an agent can't swap two numbers by position.
 - **Units in every name.** `length_km`, `loss_db`, `od_mm`: see
   [units and naming](topics/units.md). Work in metric; imperial is for input and display.
 - **Cited data in TOML.** Reference values live in `ictdesign/data`, one file per product

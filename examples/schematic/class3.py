@@ -112,7 +112,7 @@ def power() -> Schematic:
                 f"UPS-{side}", kw=750, redundancy="4 × 250 kW, N+1", id=f"ups-{side.lower()}"
             )
         )
-        d += Label(f"Path {side}", align="end").at(ups.west, -6, 1)
+        d += Label(f"Path {side}", align="end").at(ups.west, -6, dy_mm=1)
         d += Breaker(trip_a=800, frame_a=800, poles=3, device="52").length(14).main()
         d += (
             Transformer(f"PDU-{side}", kva=300, primary=480, secondary="208Y/120").length(16).main()
@@ -173,7 +173,9 @@ def telecom() -> Schematic:
         d += Link("smf-os2").length(12)
         d += (core := Switch(f"Core-{n}", ports=32, id=f"core-{n}"))
         rows[n] = (c, sc, dm, fp, core)
-    d += Label("Pathways 1 and 2 are at least 20 m apart", align="start").at(rows[2][0].sw, 0, 10)
+    d += Label("Pathways 1 and 2 are at least 20 m apart", align="start").at(
+        rows[2][0].sw, 0, dy_mm=10
+    )
     c1, c2 = rows[1][4], rows[2][4]
     d += Link("smf-os2", count=2).down().at(c1.south).toy(c2.north).label("ISL 2 × 400G")
     sc1, sc2, dm1 = rows[1][1], rows[2][1], rows[1][2]

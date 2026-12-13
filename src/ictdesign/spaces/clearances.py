@@ -19,6 +19,12 @@ from dataclasses import dataclass
 from functools import cache
 
 from ..data import LENGTH_MM, rows, value
+from ..errors import ICTDesignError
+
+
+class ClearanceError(ICTDesignError):
+    """A clearance the library can't work out."""
+
 
 SIDES = ("front", "rear", "left", "right")
 
@@ -41,11 +47,11 @@ class Clearance:
 
     def __post_init__(self):
         if min(self.front_mm, self.rear_mm, self.left_mm, self.right_mm) < 0:
-            raise ValueError("A clearance cannot be negative.")
+            raise ClearanceError("A clearance cannot be negative.")
 
     def side(self, name: str) -> float:
         if name not in SIDES:
-            raise ValueError(f"Side must be one of {', '.join(SIDES)}, not “{name}”.")
+            raise ClearanceError(f"Side must be one of {', '.join(SIDES)}, not “{name}”.")
         return getattr(self, f"{name}_mm")
 
     def union(self, other: Clearance) -> Clearance:
@@ -108,22 +114,31 @@ def clearance(slug: str) -> Clearance:
     try:
         return clearances()[slug]
     except KeyError:
-        raise ValueError(f"Unknown clearance “{slug}”.") from None
+        raise ClearanceError(f"Unknown clearance “{slug}”.") from None
 
 
 def working_space(volts_to_ground: float, condition: int = 1) -> Clearance:
     """NEC 110.26(A) working space in front of electrical equipment at ``volts_to_ground``
     (nominal; 120 for 208Y/120 V, 277 for 480Y/277 V) under ``condition`` 1, 2 or 3."""
     if condition not in (1, 2, 3):
-        raise ValueError("The NEC condition is 1, 2 or 3.")
+        raise ClearanceError("The NEC condition is 1, 2 or 3.")
     if volts_to_ground <= 0:
-        raise ValueError("The voltage to ground must be positive.")
+        raise ClearanceError("The voltage to ground must be positive.")
     for r in sorted(rows("clearances", "working_space"), key=lambda r: r["volts_max"]):
         if volts_to_ground <= r["volts_max"]:
             return Clearance(front_mm=_mm(r, f"condition{condition}"), name=r["name"],
                              slug=r["slug"], source=r["source"], width_mm=_mm(r, "width"),
                              height_mm=_mm(r, "height"))  # fmt: skip
-    raise ValueError(f"No NEC 110.26 working space row covers {volts_to_ground:g} V to ground.")
+    raise ClearanceError(f"No NEC 110.26 working space row covers {volts_to_ground:g} V to ground.")
 
 
-__all__ = ["SIDES", "Clearance", "Zone", "clearance", "clearances", "working_space", "zones"]
+__all__ = [
+    "ClearanceError",
+    "SIDES",
+    "Clearance",
+    "Zone",
+    "clearance",
+    "clearances",
+    "working_space",
+    "zones",
+]

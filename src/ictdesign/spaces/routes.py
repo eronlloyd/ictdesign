@@ -29,6 +29,8 @@ import heapq
 import itertools
 from dataclasses import dataclass
 
+from .._compat import keywords
+from ..errors import ICTDesignError
 from ..geometry.plan import boxes_overlap, grow_box
 from .floor import Layout, Pathway, PlacedRack, Point
 from .rack_views import frame
@@ -94,20 +96,20 @@ def _cross(a: Point, b: Point, c: Point, d: Point) -> Point | None:
 
 
 def _height(p: PlacedRack) -> float:
-    return frame(p.rack.rack_type).height
+    return frame(p.rack.rack_type).height_mm
 
 
 def drops(layout: Layout) -> list[Drop]:
     """Where each rack meets each telecom pathway that passes over or under it."""
     out = []
     for i, p in enumerate(layout.racks):
-        x0, y0, x1, y1 = p.box
+        x0, y0, x1, y1 = p.box_mm
         c = ((x0 + x1) / 2, (y0 + y1) / 2)
         for n, w in enumerate(layout.pathways):
             if w.service == "power":
                 continue
             for (a, b), box in zip(_segments(w), w.boxes(), strict=True):
-                if not boxes_overlap(grow_box(p.box, 50), box):
+                if not boxes_overlap(grow_box(p.box_mm, 50), box):
                     continue
                 q = _project(c, a, b)
                 vertical = (w.elevation_mm - _height(p) if w.kind == "overhead"
@@ -194,7 +196,7 @@ def route(layout: Layout, a: PlacedRack | int, b: PlacedRack | int, slack_m: flo
     for r, ds in ((ia, starts), (ib, ends)):
         if not ds:
             label = layout.label(layout.racks[r])
-            raise ValueError(f"{label} has no pathway over or under it.")
+            raise ICTDesignError(f"{label} has no pathway over or under it.")
     targets = {node(d): d for d in ends}
     sink = ("sink", -1)  # reached from each target with its drop added, so the end drop counts
     heap: list = []
@@ -221,7 +223,7 @@ def route(layout: Layout, a: PlacedRack | int, b: PlacedRack | int, slack_m: flo
                 heapq.heappush(heap, (c, nxt))
     if goal is None:
         la, lb = layout.label(layout.racks[ia]), layout.label(layout.racks[ib])
-        raise ValueError(f"No pathway route joins {la} and {lb}.")
+        raise ICTDesignError(f"No pathway route joins {la} and {lb}.")
     path = [goal]
     while path[-1] in prev:
         path.append(prev[path[-1]])
@@ -237,7 +239,7 @@ def route(layout: Layout, a: PlacedRack | int, b: PlacedRack | int, slack_m: flo
                      for u, v in itertools.pairwise(path))  # fmt: skip
 
     def center(p: PlacedRack) -> Point:
-        x0, y0, x1, y1 = p.box
+        x0, y0, x1, y1 = p.box_mm
         return (x0 + x1) / 2, (y0 + y1) / 2
 
     pts = [center(layout.racks[ia])]
@@ -250,7 +252,8 @@ def route(layout: Layout, a: PlacedRack | int, b: PlacedRack | int, slack_m: flo
                  round(vertical / 1000, 3), round(2 * slack_m, 3))  # fmt: skip
 
 
-def lengths(layout: Layout, to: PlacedRack | int, slack_m: float = 0.0) -> list[Route]:
+@keywords("slack_m")
+def lengths(layout: Layout, to: PlacedRack | int, *, slack_m: float = 0.0) -> list[Route]:
     """The route from every other rack with a pathway to rack ``to``; racks with no route are
     left out."""
     cache = _graph(layout)

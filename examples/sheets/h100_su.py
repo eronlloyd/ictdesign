@@ -304,8 +304,8 @@ def floor() -> Floor:
         ),  # fmt: skip
         ceiling_mm=4500,
         grids=(
-            Grid("Planning grid", pitch=600),
-            Grid("Columns", pitch=12000, pitch_y=9000, kind="columns"),
+            Grid("Planning grid", pitch_mm=600),
+            Grid("Columns", pitch_mm=12000, pitch_y_mm=9000, kind="columns"),
         ),  # fmt: skip
         code="1H2",
     )
@@ -386,11 +386,26 @@ def layout() -> Layout:
     )
     colo = RackRole("colo", "Colocation", "#898781")
     two_post = device_type_rack("generic-2-post-45u")
-    lay.row([Rack(two_post, name=f"MMR-{i:02d}") for i in range(1, 5)], (1200, 20620), "south",
-             RackGroup("mmr", "MMR racks"), gap=300, role=colo, space=sp["mmr"],
-             status="active", clearance=clearance("tia-569-equipment-room"))  # fmt: skip
-    lay.row([Rack(two_post, name="TR-01")], (1200, 26620), "south", RackGroup("tr", "TR racks"),
-            role=colo, space=sp["tr"], status="active")  # fmt: skip
+    lay.row(
+        [Rack(two_post, name=f"MMR-{i:02d}") for i in range(1, 5)],
+        (1200, 20620),
+        facing="south",
+        group=RackGroup("mmr", "MMR racks"),
+        gap_mm=300,
+        role=colo,
+        space=sp["mmr"],
+        status="active",
+        clearance=clearance("tia-569-equipment-room"),
+    )
+    lay.row(
+        [Rack(two_post, name="TR-01")],
+        (1200, 26620),
+        facing="south",
+        group=RackGroup("tr", "TR racks"),
+        role=colo,
+        space=sp["tr"],
+        status="active",
+    )
     x0, x1 = ROW_X - 600, ROW_X + 6 * 800 + 600
     a_mid, b_mid = a_y + 600, b_y + 600
     lay.pathways += [
@@ -568,7 +583,7 @@ def power_single_line(rk: dict[str, Rack]) -> Schematic:
 def backbone_single_line() -> Schematic:
     d = Schematic("Telecommunications backbone single line")
     d += (ca := Carrier("Carrier A", id="carrier-a")).right()
-    d += (cb := Carrier("Carrier B", id="carrier-b").at(ca.sw, 0, 8).anchor("nw"))
+    d += (cb := Carrier("Carrier B", id="carrier-b").at(ca.sw, 0, dy_mm=8).anchor("nw"))
     x = ca.east[0] + 30
     d += Link("smf-os2").at(ca.east).tox(x).label("OSP 144f")
     d += (sa := SpliceClosure("SC-1"))
@@ -1034,7 +1049,7 @@ def build() -> tuple[SheetSet, Layout, list[dict]]:
     # elevations, sections and enlarged views
     for i, (row, num) in enumerate((("row-a", "T-201"), ("row-b", "T-202"))):
         name = row[-1].upper()
-        front, rear = row_elevation(lay, row, "front"), row_elevation(lay, row, "rear")
+        front, rear = row_elevation(lay, row, face="front"), row_elevation(lay, row, face="rear")
         sheets.append(Sheet(num, f"Row {name} elevations", [
             V(front, ss.split(rows=2, notes=True)[0], "1:25", f"Row {name}, front (cold aisle)",
               "1", crop=heights(front)),
@@ -1151,7 +1166,7 @@ def build() -> tuple[SheetSet, Layout, list[dict]]:
 
     # MEP coordination
     fwu_kw = 120.0
-    n_fwu = modules(it_kw, fwu_kw, "N+1")
+    n_fwu = modules(it_kw, fwu_kw, redundancy="N+1")
     mech_t = table("Cooling basis (for coordination)", [("Item", 48, "start"),
                    ("Value", 46, "start")], [
         ("IT heat load, SU-1", f"{it_kw:.0f} kW"),

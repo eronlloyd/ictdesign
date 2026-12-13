@@ -28,8 +28,9 @@ tier under it) and sends it up its uplinks. ``check`` finds:
 from dataclasses import dataclass, field
 from functools import cache
 
-from .._compat import alias
+from .._compat import alias, keywords
 from ..draw.graph import Graph
+from ..errors import ICTDesignError
 from ..problems import Problem as BaseProblem
 from ..serialize import from_dict as _from_dict
 from ..serialize import to_dict as _to_dict
@@ -258,7 +259,7 @@ def check(topology: Topology) -> TopologyReport:
         if missing:
             raise KeyError(f"{k.name} ends at devices not in {t.name}: {', '.join(missing)}.")
         if k.count < 1 or k.gbps <= 0:
-            raise ValueError(f"{k.name} needs at least one link of some speed.")
+            raise ICTDesignError(f"{k.name} needs at least one link of some speed.")
     problems: list[Problem] = []
     top = min((tier_rank(d.tier) for d in t.devices), default=0)
     ups: dict[str, list] = {d.name: [] for d in t.devices}
@@ -345,7 +346,8 @@ def from_graph(g: Graph, name: str = "Fabric", *, media: str = "") -> Topology:
     return t
 
 
-def group(topology: Topology, key=None, name: str = "") -> Topology:
+@keywords("name")
+def group(topology: Topology, key=None, *, name: str = "") -> Topology:
     """The topology with like devices gathered into one: ``key(device)`` names the group a
     device goes in (by default its tier and location). Each group is a ``Device`` with the
     ``quantity`` it holds; the links between two groups become one ``NetLink`` with their

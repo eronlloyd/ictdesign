@@ -45,6 +45,7 @@ import math
 from dataclasses import dataclass, field
 from functools import cache
 
+from .._compat import keywords
 from ..data import rows
 from ..errors import ICTDesignError
 from .media import CableError, TwistedPair, cable
@@ -229,7 +230,11 @@ class Span:
     def insertion_loss_db(self, mhz: float) -> float:
         try:
             return self.category.insertion_loss_db(
-                mhz, self.length_m, self.temperature_c, self.screened, self.cord_awg
+                mhz,
+                self.length_m,
+                temperature_c=self.temperature_c,
+                screened=self.screened,
+                cord_awg=self.cord_awg,
             )
         except CableError as e:
             raise TransmissionError(str(e)) from None
@@ -316,7 +321,8 @@ def _ordered() -> tuple[TwistedPair, ...]:
     return tuple(c for c in cables("twisted-pair") if isinstance(c, TwistedPair))
 
 
-def check(spans, link: str = "channel", connections: int | None = None,
+@keywords("connections", "target")
+def check(spans, link: str = "channel", *, connections: int | None = None,
           target: str = "") -> Check:  # fmt: skip
     """A planned ``link`` of ``spans`` against its category's limits. ``connections`` defaults
     to the most the link allows (four for a channel, three for a permanent link). ``target``

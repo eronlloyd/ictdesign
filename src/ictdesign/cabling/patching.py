@@ -52,6 +52,7 @@ import re
 from dataclasses import dataclass, field
 
 from ..draw import Drawing
+from ..errors import ICTDesignError
 from ..lines import LineError, Word, fields, strip, suggest, unquote
 from ..spaces import rackbuild
 from ..spaces.racks import Rack
@@ -79,7 +80,7 @@ class CrossConnect:
         (``crossconnect.cross_connect``)."""
         from .crossconnect import cross_connect
 
-        return cross_connect(self.plant, self.racks, face, title=self.name)
+        return cross_connect(self.plant, self.racks, face=face, title=self.name)
 
 
 def _pieces(text: str) -> list[tuple[int, str]]:
@@ -479,7 +480,7 @@ def describe_end(terms: tuple[Termination, ...]) -> str:
     """
     devices = {(t.device, t.side) for t in terms}
     if len(devices) != 1:
-        raise ValueError("A line writes one device and side for each end of a cable.")
+        raise ICTDesignError("A line writes one device and side for each end of a cable.")
     device, side = devices.pop()
     where = " rear" if side == "rear" else ""
     return f"{_quoted(device)}{where} {_ports(terms)}"

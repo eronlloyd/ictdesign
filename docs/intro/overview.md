@@ -11,9 +11,11 @@ the library works it out, checks it against the standard, and draws it.
 | Pathways | `pathways` | Conduit and tray fill, pulling tension, duct banks, microtrenches |
 | Cabling | `cabling`, `parts` | Channels, patch cords and trunks, polarity, splices, connectors |
 | Optical links | `optical` | Fiber categories, loss and power budgets, dispersion, OSNR, WDM grids and filters, acceptance testing |
-| Spaces | `spaces`, `identifiers` | Rack elevations and checks, TIA-606 identifiers |
-| Networks | `network` | Subnets, PON split plans, leaf-spine fabrics, ROADM networks |
-| Drawings | `draw`, `geometry` | SVG, PDF and DXF output; network topologies; cable cross-sections |
+| Spaces | `spaces`, `identifiers` | Rack elevations and checks, floor and data hall layouts, cable routes, bonding, backbones, capacity plans, TIA-606 identifiers |
+| Power | `power` | PoE budgets and bundle heating, conductors and ampacity, branch circuits, DC plants, UPS, fault managed power |
+| Planning | `planning` | Data halls from a compute requirement, test fits, failure graphs |
+| Networks | `network` | Subnets, PON split plans, leaf-spine and rail-optimized fabrics, ROADM networks, GPU cluster builds for NetBox, wireless |
+| Drawings | `draw`, `geometry`, `schematic`, `refsheets` | SVG, PDF, PNG and DXF output; network topologies; schematics; reference sheets; cable cross-sections |
 
 ## Principles
 

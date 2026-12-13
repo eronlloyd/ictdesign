@@ -27,6 +27,7 @@ from dataclasses import dataclass, field
 from functools import cache
 from typing import Literal, get_args
 
+from .._compat import keywords
 from ..data import rows
 from ..draw import (
     INK,
@@ -45,9 +46,15 @@ from ..draw import (
     truncate,
 )  # fmt: skip
 from ..draw.route import s_curve
+from ..errors import ICTDesignError
 from ..serialize import from_dict as _from_dict
 from ..serialize import to_dict as _to_dict
 from .connectors import connector, connector_component
+
+
+class AssemblyError(ICTDesignError):
+    """An assembly, end or part number the library can't use."""
+
 
 # NetBox's cable types (dcim CableTypeChoices), the values a NetBox cable's ``type`` takes.
 NETBOX_CABLE_TYPES = (
@@ -89,11 +96,11 @@ class Profile:
 
     def __post_init__(self):
         if min(self.a_connectors, self.a_positions, self.b_connectors, self.b_positions) < 1:
-            raise ValueError("A cable profile needs at least one connector and position a side.")
+            raise AssemblyError("A cable profile needs at least one connector and position a side.")
         if self.lanes != self.b_connectors * self.b_positions:
             a = f"{self.a_connectors}C{self.a_positions}P"
             b = f"{self.b_connectors}C{self.b_positions}P"
-            raise ValueError(f"{a} cannot meet {b}: the lanes differ.")
+            raise AssemblyError(f"{a} cannot meet {b}: the lanes differ.")
 
     @property
     def lanes(self) -> int:
@@ -128,16 +135,16 @@ class Profile:
         their positions by its own tables, so they are refused rather than guessed."""
         m = _PROFILE.match(slug)
         if not m:
-            raise ValueError(f"“{slug}” is not a NetBox cable profile (single-1c12p, "
+            raise AssemblyError(f"“{slug}” is not a NetBox cable profile (single-1c12p, "
                              "trunk-2c1p, breakout-1c8p-8c1p).")  # fmt: skip
         kind, ac, ap, bc, bp, shuffle = m.groups()
         if shuffle:
-            raise ValueError(f"Shuffle profiles such as “{slug}” are not modeled yet.")
+            raise AssemblyError(f"Shuffle profiles such as “{slug}” are not modeled yet.")
         if (kind == "breakout") != (bc is not None):
-            raise ValueError(f"“{slug}”: a breakout names both ends, a single or trunk one.")
+            raise AssemblyError(f"“{slug}”: a breakout names both ends, a single or trunk one.")
         p = cls(int(ac), int(ap), int(bc or ac), int(bp or ap))
         if p.kind != kind:
-            raise ValueError(f"“{slug}” is a {p.kind} profile by its counts.")
+            raise AssemblyError(f"“{slug}” is a {p.kind} profile by its counts.")
         return p
 
 
@@ -158,9 +165,9 @@ class End:
     def __post_init__(self):
         connector(self.connector)  # known
         if self.polish not in POLISHES:
-            raise ValueError(f"Polish must be one of {', '.join(p for p in POLISHES if p)}.")
+            raise AssemblyError(f"Polish must be one of {', '.join(p for p in POLISHES if p)}.")
         if self.pins not in PINS:
-            raise ValueError("Pins must be pinned or unpinned.")
+            raise AssemblyError("Pins must be pinned or unpinned.")
 
     def label(self, positions: int = 0) -> str:
         """The plug, its polish and pins: ``LC/UPC``, ``MPO-8/APC/pinned`` (a multi-fiber
@@ -183,7 +190,7 @@ class Legs:
 
     def __post_init__(self):
         if self.leg_length_m <= 0 or self.stagger_m < 0:
-            raise ValueError("Legs need a positive length and a stagger of 0 or more.")
+            raise AssemblyError("Legs need a positive length and a stagger of 0 or more.")
 
 
 @dataclass(frozen=True, slots=True)
@@ -196,7 +203,7 @@ class Plugs:
 
     def __post_init__(self):
         if self.count < 1:
-            raise ValueError("A group of plugs has at least one plug.")
+            raise AssemblyError("A group of plugs has at least one plug.")
 
 
 @dataclass(frozen=True, slots=True)
@@ -227,27 +234,27 @@ class Assembly:
         # the name is filled in after this runs when built from a part number
         who = self.name or self.part_number or "Assembly"
         if self.type not in NETBOX_CABLE_TYPES:
-            raise ValueError(f"{who}: “{self.type}” is not a NetBox cable type.")
+            raise AssemblyError(f"{who}: “{self.type}” is not a NetBox cable type.")
         if self.length <= 0 or self.length_unit not in LENGTH_UNITS:
-            raise ValueError(f"{who}: length must be positive, in "
+            raise AssemblyError(f"{who}: length must be positive, in "
                              f"{', '.join(LENGTH_UNITS)}.")  # fmt: skip
         if self.polarity not in POLARITIES:
-            raise ValueError(f"{who}: polarity is type A, B or C (TIA-568).")
+            raise AssemblyError(f"{who}: polarity is type A, B or C (TIA-568).")
         if self.polarity == "C" and self.profile.lanes % 2:
-            raise ValueError(f"{who}: type C flips pairs, so it needs an even lane count.")
+            raise AssemblyError(f"{who}: type C flips pairs, so it needs an even lane count.")
         if (self.legs is not None) != (self.profile.kind == "breakout"):
-            raise ValueError(f"{who}: legs go with a breakout profile, and only there.")
+            raise AssemblyError(f"{who}: legs go with a breakout profile, and only there.")
         if self.b_mixed:
             kinds = [g.end for g in self.b_mixed]
             if len(kinds) < 2 or len(set(kinds)) != len(kinds):
-                raise ValueError(f"{who}: mixed plugs on end B are two or more different "
+                raise AssemblyError(f"{who}: mixed plugs on end B are two or more different "
                                  "plugs; one kind is an ordinary end.")  # fmt: skip
             if sum(g.count for g in self.b_mixed) != self.profile.b_connectors:
-                raise ValueError(f"{who}: the plugs on end B add up to "
+                raise AssemblyError(f"{who}: the plugs on end B add up to "
                                  f"{sum(g.count for g in self.b_mixed)}, not the profile's "
                                  f"{self.profile.b_connectors}.")  # fmt: skip
             if self.b != kinds[0]:
-                raise ValueError(f"{who}: end B is its first group of plugs.")
+                raise AssemblyError(f"{who}: end B is its first group of plugs.")
         for side, end, positions in (("A", self.a, self.profile.a_positions),
                                      *(("B", e, self.profile.b_positions)
                                        for e in dict.fromkeys(self.ends("B")))):  # fmt: skip
@@ -255,7 +262,7 @@ class Assembly:
             # Fixed connectors carry their own positions (an LC is one fiber, an SN two);
             # multi-fiber ones (MPO, MMC) come in several counts.
             if c.positions <= 2 and c.positions != positions:
-                raise ValueError(f"{who}: an {c.name} on end {side} has {c.positions} "
+                raise AssemblyError(f"{who}: an {c.name} on end {side} has {c.positions} "
                                  f"position(s), not the profile's {positions}.")  # fmt: skip
 
     def ends(self, side: str) -> tuple[End, ...]:
@@ -331,7 +338,7 @@ def assembly(slug: str) -> Assembly:
     try:
         return assemblies()[slug]
     except KeyError:
-        raise ValueError(f"Unknown assembly “{slug}”.") from None
+        raise AssemblyError(f"Unknown assembly “{slug}”.") from None
 
 
 def spec(asm: Assembly) -> list[tuple[str, str]]:
@@ -389,7 +396,7 @@ def assembly_drawing(asm: Assembly, detail: str = "detailed") -> Drawing:
     cable takes its TIA-598 jacket color (``splices.jacket``); copper takes the assembly's
     ``color``, or gray."""
     if detail not in ("detailed", "simple"):
-        raise ValueError("detail is detailed or simple.")
+        raise AssemblyError("detail is detailed or simple.")
     from ..parts.plugs import PART_STYLES, plug, plug_side, plugs, tone_for
 
     p = asm.profile
@@ -524,7 +531,7 @@ def assembly_drawing(asm: Assembly, detail: str = "detailed") -> Drawing:
               f"{asm.length:g} {asm.length_unit}", -4))  # fmt: skip
     y = height + 18
     if detailed:
-        y = draw_faces(d, asm, xa + 10, xb + len_b - 10, y, face_h)
+        y = draw_faces(d, asm, xa + 10, xb + len_b - 10, y, face_h=face_h)
     draw_lane_map(d, asm, 0, y, width)
     return d
 
@@ -535,8 +542,9 @@ def zoom_label(name: str, mag: float) -> str:
     return f"End {name} face view, {mag:.3g}× zoom"
 
 
+@keywords("face_h")
 def draw_faces(d: Drawing, asm: Assembly, xa: float, xb: float, y: float,
-               face_h: float = 46.0) -> float:  # fmt: skip
+               *, face_h: float = 46.0) -> float:  # fmt: skip
     """Each end's mating face, enlarged, key up, as seen looking into the plug, centered on
     ``xa`` and ``xb`` from ``y`` down, each labeled with its zoom; returns the y under them.
     ``d`` needs ``parts.plugs.PART_STYLES`` and a ``quiet`` style."""
@@ -548,15 +556,16 @@ def draw_faces(d: Drawing, asm: Assembly, xa: float, xb: float, y: float,
         pl = plug(end.connector)
         mag = min(3.0, (face_h - 8) / max(pl.housing_w_mm, pl.housing_h_mm + 1.6))
         face = plug_face(end.connector, positions if pl.ferrule == "mt" else 0,
-                         end.pins, tone_for(asm.type, end.polish))  # fmt: skip
+                         pins=end.pins, tone=tone_for(asm.type, end.polish))  # fmt: skip
         d.add(Use(face, translate(x, y + face_h / 2 - 4) @ scale(mag),
                   title=f"End {name} face"))  # fmt: skip
         d.add(Text(x, y + face_h - 6, zoom_label(name, mag), 2.4, style="quiet"))
     return y + face_h
 
 
+@keywords("heading")
 def draw_lane_map(d: Drawing, asm: Assembly, x: float, y: float, width: float,
-                  heading: str = "") -> float:  # fmt: skip
+                  *, heading: str = "") -> float:  # fmt: skip
     """The assembly's ends, profile, polarity and type on one line at ``y``, ``heading``
     before them, and its lane map under it, four to a row: A connector.position →
     B connector.position; returns the y under them. ``d`` needs ``label`` and ``quiet``."""
@@ -573,7 +582,7 @@ def draw_lane_map(d: Drawing, asm: Assembly, x: float, y: float, width: float,
     return y + 8 + ((len(lanes) + 3) // 4) * 5
 
 
-__all__ = [
+__all__ = ["AssemblyError",
     "BOM_HEADER", "LENGTH_UNITS", "NETBOX_CABLE_TYPES", "PINS", "POLARITIES", "POLISHES",
     "Assembly", "End", "Lane", "Legs", "Pins", "Plugs", "Polarity", "Polish", "Profile",
     "assemblies",

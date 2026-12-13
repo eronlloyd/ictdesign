@@ -45,6 +45,7 @@ that fails by less than the accuracy is ``FAIL*``, and fails the link.
 from dataclasses import dataclass, field
 from functools import cache
 
+from .._compat import keywords
 from ..data import rows
 from ..errors import ICTDesignError
 from .media import CableError, TwistedPair, cable
@@ -192,7 +193,8 @@ def _verdict(margin: float, accuracy: float) -> str:
     return "FAIL*" if -margin < accuracy else "FAIL"
 
 
-def grade(reading: Reading, lim: LinkLimits, accuracy: float = 0.0) -> Grade:
+@keywords("accuracy")
+def grade(reading: Reading, lim: LinkLimits, *, accuracy: float = 0.0) -> Grade:
     """``reading`` against the link limits ``lim``, marginal within ``accuracy`` of the limit
     (the tester's stated accuracy for that parameter, in its unit)."""
     label, method, kind, unit = PARAMETERS[reading.parameter]
@@ -323,7 +325,8 @@ class Certification:
         return out
 
 
-def certify(link_id: str, category: str, readings, link: str = "channel", wiremap=None,
+@keywords("link", "wiremap", "accuracy_db", "length_m", "tester_level")
+def certify(link_id: str, category: str, readings, *, link: str = "channel", wiremap=None,
             accuracy_db=None, length_m: float | None = None,
             tester_level: str = "") -> Certification:  # fmt: skip
     """Certify one link of ``category`` (a ``channel`` or ``permanent-link``) from a tester's
@@ -344,7 +347,7 @@ def certify(link_id: str, category: str, readings, link: str = "channel", wirema
         acc = {k: float(accuracy_db.get(k, 0.0)) for k in PARAMETERS}
     else:
         acc = dict.fromkeys(PARAMETERS, float(accuracy_db or 0.0))
-    grades = tuple(grade(r, lim, acc[r.parameter]) for r in readings)
+    grades = tuple(grade(r, lim, accuracy=acc[r.parameter]) for r in readings)
     notes = []
     if length_m is not None and length_m > lim.max_length_m:
         notes.append(f"Length is {length_m:g} m; a {link.replace('-', ' ')} is at most "

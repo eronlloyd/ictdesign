@@ -14,11 +14,14 @@ fabric is sized by.
 
 from dataclasses import dataclass
 
+from .._compat import keywords
 from ..draw.graph import Graph
+from ..errors import ICTDesignError
 
 
+@keywords("uplinks", "servers", "server_links")
 def leaf_spine(spines: int, leaves: int, uplink_gbps: float, downlinks: int,
-               downlink_gbps: float, uplinks: int = 1, servers: int = 0,
+               downlink_gbps: float, *, uplinks: int = 1, servers: int = 0,
                server_links: int = 1) -> Graph:  # fmt: skip
     """A two-tier fabric: ``spines`` × ``leaves``, each leaf with ``uplinks`` links of
     ``uplink_gbps`` to every spine and ``downlinks`` ports of ``downlink_gbps`` towards servers.
@@ -26,7 +29,7 @@ def leaf_spine(spines: int, leaves: int, uplink_gbps: float, downlinks: int,
     ``downlinks``). Node attributes: ``role``, ``tier``; leaves also ``downlinks`` and
     ``downlink_gbps``. Edge attributes: ``speed`` (e.g. ``"400G"``), ``gbps``."""
     if spines < 1 or leaves < 1 or uplinks < 1:
-        raise ValueError("A fabric needs at least one spine, one leaf and one uplink.")
+        raise ICTDesignError("A fabric needs at least one spine, one leaf and one uplink.")
     g = Graph(multigraph=uplinks > 1)
     for s in range(1, spines + 1):
         g.add_node(f"spine{s}", role="spine", tier=0)
@@ -73,7 +76,7 @@ def fabric_report(g: Graph) -> FabricReport:
     spines = [n for n, a in g.nodes.items() if a.get("role") == "spine"]
     leaves = [n for n, a in g.nodes.items() if a.get("role") == "leaf"]
     if not spines or not leaves:
-        raise ValueError("The graph has no spine or no leaf nodes.")
+        raise ICTDesignError("The graph has no spine or no leaf nodes.")
     spine_set = set(spines)
     leaf = leaves[0]
     up = [e for e in g.edges if leaf in (e.u, e.v) and ({e.u, e.v} & spine_set)]

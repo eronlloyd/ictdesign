@@ -59,10 +59,11 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from .._compat import alias
+from .._compat import alias, keywords
 from ..draw import INK, MUTED, Drawing, Group, Line, Rect, Style, Text, scale, translate
 from ..draw.svg import svg_file
 from ..draw.text import truncate, wrap
+from ..errors import ICTDesignError
 from ..optical import components, media
 from ..parts.joins import joins
 from ..parts.plugs import plugs, tone_for
@@ -85,6 +86,11 @@ from .cables import CABLE_TYPES
 from .channels import Channel, Part, channel_drawing
 from .connectors import connector
 from .splices import jacket
+
+
+class CatalogError(ICTDesignError):
+    """A catalog table or row the library can't use."""
+
 
 if TYPE_CHECKING:
     from .hybrids import Hybrid
@@ -134,7 +140,7 @@ def _num(v: float) -> str:
 def _end_code(end: End, count: int, positions: int) -> str:
     code = CODES.get(end.connector)
     if code is None:
-        raise ValueError(f"“{end.connector}” has no part-number code.")
+        raise CatalogError(f"“{end.connector}” has no part-number code.")
     n = str(count) if count > 1 else ""
     pos = str(positions) if _is_mt(end.connector) else ""
     return f"{n}{code}{pos}{_POLISH[end.polish]}{_PINS[end.pins]}"
@@ -161,11 +167,11 @@ def part_number(asm: Assembly) -> str:
 def _parse_end(token: str, pn: str) -> tuple[End, int, int]:
     m = _END.match(token)
     if not m:
-        raise ValueError(f"{pn}: “{token}” is not an end ([count]CODE[positions][U|A|P][M|F]).")
+        raise CatalogError(f"{pn}: “{token}” is not an end ([count]CODE[positions][U|A|P][M|F]).")
     count, code, positions, polish, pins = m.groups()
     slug = _SLUGS[code]
     if positions and not _is_mt(slug):
-        raise ValueError(f"{pn}: only a multi-fiber plug takes a position count, not {code}.")
+        raise CatalogError(f"{pn}: only a multi-fiber plug takes a position count, not {code}.")
     rev_polish = {v: k for k, v in _POLISH.items()}
     rev_pins = {v: k for k, v in _PINS.items()}
     end = End(slug, rev_polish[polish or ""], rev_pins[pins or ""])
@@ -193,27 +199,27 @@ def from_part_number(pn: str, **extra) -> Assembly:
     carry: ``name`` (generated when left out), ``label``, ``color``, ``cable``."""
     tokens = pn.strip().upper().split("-")
     if len(tokens) not in (5, 6):
-        raise ValueError(f"{pn}: a part number is END-END-MEDIA-LENGTH-POLARITY[-LEGS].")
+        raise CatalogError(f"{pn}: a part number is END-END-MEDIA-LENGTH-POLARITY[-LEGS].")
     a, na, pa = _parse_end(tokens[0], pn)
     groups = [_parse_end(t, pn) for t in tokens[1].split("+")]
     b, nb, pb = groups[0]
     if len(groups) > 1:
         if len({g[2] for g in groups}) > 1:
-            raise ValueError(f"{pn}: mixed plugs on end B need the same positions each.")
+            raise CatalogError(f"{pn}: mixed plugs on end B need the same positions each.")
         nb = sum(g[1] for g in groups)
     mixed = tuple(Plugs(n, e) for e, n, _ in groups) if len(groups) > 1 else ()
     if tokens[2] not in _MEDIA:
-        raise ValueError(f"{pn}: “{tokens[2]}” is not a cable type code (OS2, OM4, C6A, ...).")
+        raise CatalogError(f"{pn}: “{tokens[2]}” is not a cable type code (OS2, OM4, C6A, ...).")
     m = _LENGTH.match(tokens[3])
     if not m:
-        raise ValueError(f"{pn}: “{tokens[3]}” is not a length (3M, 1.5M, 10FT).")
+        raise CatalogError(f"{pn}: “{tokens[3]}” is not a length (3M, 1.5M, 10FT).")
     if tokens[4] not in POLARITIES:
-        raise ValueError(f"{pn}: polarity is A, B or C.")
+        raise CatalogError(f"{pn}: polarity is A, B or C.")
     legs = None
     if len(tokens) == 6:
         lm = _LEGS.match(tokens[5])
         if not lm:
-            raise ValueError(f"{pn}: “{tokens[5]}” is not legs (L0.5, L0.5S0.1).")
+            raise CatalogError(f"{pn}: “{tokens[5]}” is not legs (L0.5, L0.5S0.1).")
         legs = Legs(float(lm.group(1)), float(lm.group(2) or 0))
     asm = Assembly(
         name=extra.get("name", ""), part_number=pn.strip().upper(),  # for any error's subject
@@ -323,11 +329,11 @@ def _from_fields(r: dict) -> Assembly:
         c = connector(end.connector)
         if not _is_mt(end.connector):
             if lanes % c.positions:
-                raise ValueError(f"{lanes} fibers do not divide into {c.name} plugs.")
+                raise CatalogError(f"{lanes} fibers do not divide into {c.name} plugs.")
             return lanes // c.positions, c.positions
         n = int(count or 1)
         if lanes % n:
-            raise ValueError(f"{lanes} fibers do not divide into {n} plugs.")
+            raise CatalogError(f"{lanes} fibers do not divide into {n} plugs.")
         return n, lanes // n
 
     na, pa = side(a, r.get("a_count"))
@@ -376,10 +382,11 @@ def _rows(text: str, fmt: str) -> tuple[dict, list[dict], list[dict]]:
         return data.get("catalog", {}), data.get("sku", []), data.get("kit", [])
     if fmt == "csv":
         return {}, list(csv.DictReader(io.StringIO(text.strip()))), []
-    raise ValueError("format is toml or csv.")
+    raise CatalogError("format is toml or csv.")
 
 
-def read(text: str, format: str = "toml", catalog: Catalog | None = None) -> Catalog:
+@keywords("catalog")
+def read(text: str, format: str = "toml", *, catalog: Catalog | None = None) -> Catalog:
     """A catalog from TOML (``[catalog]`` with title, company, revision, date; ``[[sku]]``
     rows; ``[[kit]]`` rows) or CSV (SKU rows, one per line, the fields as columns).
 
@@ -442,7 +449,8 @@ def read(text: str, format: str = "toml", catalog: Catalog | None = None) -> Cat
     return cat
 
 
-def channel(items, name: str = "", catalog: Catalog | None = None) -> Channel:
+@keywords("catalog")
+def channel(items, name: str = "", *, catalog: Catalog | None = None) -> Channel:
     """A channel from its items in order, each a part number (from ``catalog`` first, else
     parsed and checked), a generic assembly slug, a join slug (``lc-adapter``) or one unit
     of a hybrid cable, ``unit fiber, PART NUMBER`` (from ``catalog`` first, else read as
@@ -454,7 +462,7 @@ def channel(items, name: str = "", catalog: Catalog | None = None) -> Channel:
         if ref in known:
             out.append(known[ref])
         elif ref in hybrid:
-            raise ValueError(f"{ref}: a channel follows one unit of a hybrid cable; name the "
+            raise CatalogError(f"{ref}: a channel follows one unit of a hybrid cable; name the "
                              f"unit: unit fiber, {ref}")  # fmt: skip
         elif ref.lower().startswith("unit "):
             kind, _, pn = ref[5:].partition(",")
@@ -474,21 +482,21 @@ def channel(items, name: str = "", catalog: Catalog | None = None) -> Channel:
             asm = from_part_number(ref)  # raises ValueError when it is none of these
             found = check(asm)
             if found:
-                raise ValueError(f"{ref}: {found[0]}")
+                raise CatalogError(f"{ref}: {found[0]}")
             out.append(asm)
     return Channel(tuple(out), name=name)
 
 
 def _kit(r: dict, cat: Catalog) -> Kit:
     if not r.get("part_number"):
-        raise ValueError("A kit needs a part number.")
+        raise CatalogError("A kit needs a part number.")
     waves = tuple(int(w) for w in r.get("wavelengths_nm", ()))
     if r.get("text"):
         from .chain import parse as parse_channel  # chain reads assemblies through here
 
         ch = replace(parse_channel(r["text"]), name=r["name"])
         return Kit(r["name"], r["part_number"], ch, waves)
-    return Kit(r["name"], r["part_number"], channel(r["items"], r["name"], cat), waves)
+    return Kit(r["name"], r["part_number"], channel(r["items"], r["name"], catalog=cat), waves)
 
 
 # --- performance -------------------------------------------------------------------------------
@@ -498,7 +506,8 @@ def _family(cable_type: str) -> str:
     return "smf" if cable_type.startswith("smf") else "mmf"
 
 
-def performance(asm: Assembly, grade: str = "", rl_grade: str = "") -> list[tuple[str, str]]:
+@keywords("rl_grade")
+def performance(asm: Assembly, grade: str = "", *, rl_grade: str = "") -> list[tuple[str, str]]:
     """Performance and identification rows for a spec sheet: insertion and return loss by
     connector grade (IEC 61753-1; by default C for single-mode, Cm for multimode, and return
     loss grade 1 for APC, 2 for single-mode PC and UPC, 2m for multimode), the cabled fiber
@@ -630,7 +639,8 @@ def _title_block(page: Drawing, w: float, h: float, cat: Catalog, title: str, pn
                   2.2, anchor="start", style="sheet-quiet"))  # fmt: skip
 
 
-def spec_sheet(asm: Assembly | Hybrid, catalog: Catalog | None = None, sheet: str = "1 of 1",
+@keywords("sheet", "page", "grade", "rl_grade")
+def spec_sheet(asm: Assembly | Hybrid, catalog: Catalog | None = None, *, sheet: str = "1 of 1",
                page: str = "Letter", grade: str = "", rl_grade: str = "") -> Drawing:  # fmt: skip
     """One landscape page for an assembly: its drawing on the left, its specification and
     performance (``spec``, ``performance``) on the right, and the title block. A hybrid
@@ -645,7 +655,7 @@ def spec_sheet(asm: Assembly | Hybrid, catalog: Catalog | None = None, sheet: st
            h - 2 * MARGIN - 12)  # fmt: skip
     rows = [r for r in spec(asm) if r[0] not in ("Name", "Part number")]  # in the title block
     y = _table(d, tx, MARGIN + 6, TABLE_W, "Specification", rows)
-    _table(d, tx, y, TABLE_W, "Performance", performance(asm, grade, rl_grade))
+    _table(d, tx, y, TABLE_W, "Performance", performance(asm, grade, rl_grade=rl_grade))
     _title_block(d, w, h, cat, asm.name, asm.part_number, sheet)
     return d
 
@@ -702,7 +712,9 @@ def _hybrid_sheet(h: Hybrid, cat: Catalog, sheet: str, page: str, grade: str,
            h_mm - 2 * MARGIN - 12)  # fmt: skip
     y = _table(d, tx, MARGIN + 6, TABLE_W, "Specification", hybrid_rows(h))
     fiber = replace(h.unit("fiber"), cable=h.cable)
-    _table(d, tx, y, TABLE_W, "Performance, fiber unit", performance(fiber, grade, rl_grade))
+    _table(
+        d, tx, y, TABLE_W, "Performance, fiber unit", performance(fiber, grade, rl_grade=rl_grade)
+    )
     _title_block(d, w, h_mm, cat, h.name, h.part_number, sheet)
     return d
 
@@ -725,7 +737,8 @@ def kit_bom(kit: Kit) -> list[tuple[str, str]]:
     return [(k, f"× {n}") for k, n in counts.items()]
 
 
-def kit_sheet(kit: Kit, catalog: Catalog | None = None, sheet: str = "1 of 1",
+@keywords("sheet", "page")
+def kit_sheet(kit: Kit, catalog: Catalog | None = None, *, sheet: str = "1 of 1",
               page: str = "Letter") -> Drawing:  # fmt: skip
     """One landscape page for a channel kit: the channel drawing, its parts, its length and
     its loss budget at each wavelength (TIA-568.3 maxima), and the title block."""
@@ -751,9 +764,11 @@ def sheets(cat: Catalog, page: str = "Letter") -> list[Drawing]:
     catalog."""
     skus: list[Assembly | Hybrid] = [*cat.assemblies, *cat.hybrids]
     n = len(skus) + len(cat.kits)
-    out = [spec_sheet(a, cat, f"{i} of {n}", page) for i, a in enumerate(skus, 1)]
+    out = [spec_sheet(a, cat, sheet=f"{i} of {n}", page=page) for i, a in enumerate(skus, 1)]
     k0 = len(skus)
-    out += [kit_sheet(k, cat, f"{k0 + i} of {n}", page) for i, k in enumerate(cat.kits, 1)]
+    out += [
+        kit_sheet(k, cat, sheet=f"{k0 + i} of {n}", page=page) for i, k in enumerate(cat.kits, 1)
+    ]
     return out
 
 
@@ -811,7 +826,8 @@ text-align:left}}th{{background:#eceae4}}</style></head>
 """
 
 
-def write(cat: Catalog, folder: str | Path, page: str = "Letter",
+@keywords("page", "pdf")
+def write(cat: Catalog, folder: str | Path, *, page: str = "Letter",
           pdf: bool | None = None) -> list[Path]:  # fmt: skip
     """Write the catalog to ``folder``: ``index.csv``, ``index.html``, ``sheets/<part
     number>.svg`` and ``catalog.pdf`` (with reportlab; ``pdf=None`` writes it when reportlab
@@ -843,7 +859,7 @@ def write(cat: Catalog, folder: str | Path, page: str = "Letter",
     return out
 
 
-__all__ = [
+__all__ = ["CatalogError",
     "CODES", "HOUSING_COLORS", "INDEX_HEADER", "PAGES", "Catalog", "Kit", "Problem",
     "channel", "check", "from_part_number", "hybrid_rows", "index", "index_csv", "index_html",
     "kit_bom", "kit_sheet", "media_code", "part_number", "performance", "read", "sheets",

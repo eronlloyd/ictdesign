@@ -88,7 +88,8 @@ def load(data: dict) -> None:
     roles = {r["slug"]: r["id"] for r in every("dcim/device-roles/")}
     devices = {d["name"]: d["id"] for d in create("dcim/devices/", [
         {"name": d["name"], "device_type": types[d["device_type"]], "role": roles[d["role"]],
-         "site": site["id"], **({"rack": racks[d["rack"]]} if "rack" in d else {})}
+         "site": site["id"], **({"rack": racks[d["rack"]]} if "rack" in d else {}),
+         **{k: d[k] for k in ("position", "face") if k in d}}
         for d in data["devices"]])}  # fmt: skip
     bays = {(b["device"]["name"], b["name"]): b["id"]
             for b in every(f"dcim/module-bays/?site_id={site['id']}")}  # fmt: skip
@@ -126,6 +127,10 @@ def read(site: str) -> dict:
         "modules": dict(Counter(m["module_type"]["model"] for m in modules)),
         "cables": dict(Counter(c["label"].split("-")[0] for c in cables)),
         "cable_types": dict(Counter(c.get("type") or "" for c in cables)),
+        "positions": {d["name"]: (float(d["position"]), d["face"]["value"]) for d in devices
+                      if d.get("position") is not None},
+        "lengths": {c["label"]: float(c["length"]) for c in cables
+                    if c.get("length") is not None},
         "ends": {c["label"]: (end(c["a_terminations"]), end(c["b_terminations"]))
                  for c in cables},
     }  # fmt: skip

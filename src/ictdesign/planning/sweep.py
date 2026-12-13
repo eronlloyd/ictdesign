@@ -35,6 +35,7 @@ import itertools
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field, fields, replace
 
+from .._compat import keywords
 from ..spaces.capacity import CapacityPlan, CapacityReport, Problem, report
 from .fit import Fit, fit_layout
 from .modules import DEFAULT_MODULES, Module, Requirement, compose
@@ -130,8 +131,9 @@ def _split(settings: dict, modules: Sequence[Module]) -> tuple[dict, list[Module
     return req, out
 
 
+@keywords("modules", "phase", "objectives", "fit")
 def evaluate(requirement: Requirement, settings: dict | None = None,
-             modules: Sequence[Module] = (), phase: int | None = None,
+             *, modules: Sequence[Module] = (), phase: int | None = None,
              objectives: Iterable[str] | None = None, fit: bool = False) -> Option:  # fmt: skip
     """One option: the requirement and modules with ``settings`` applied, composed,
     reported at ``phase`` and scored on ``objectives`` (every one of ``OBJECTIVES`` by
@@ -153,8 +155,9 @@ def evaluate(requirement: Requirement, settings: dict | None = None,
     return o
 
 
+@keywords("modules", "phase", "objectives", "fit")
 def sweep(requirement: Requirement, ranges: dict[str, Iterable],
-          modules: Sequence[Module] = (), phase: int | None = None,
+          *, modules: Sequence[Module] = (), phase: int | None = None,
           objectives: Iterable[str] | None = None, fit: bool = False) -> list[Option]:  # fmt: skip
     """Every combination of the values in ``ranges``, in order, each an ``Option``
     composed, checked at ``phase`` and scored. ``modules`` are the modules to start from;
@@ -164,9 +167,17 @@ def sweep(requirement: Requirement, ranges: dict[str, Iterable],
     if unknown:
         raise PlanningError(f"Unknown objective {', '.join(sorted(unknown))}; use "
                             f"{', '.join(OBJECTIVES)}.")  # fmt: skip
-    return [evaluate(requirement, dict(zip(keys, values, strict=True)), modules, phase,
-                     objectives, fit)
-            for values in itertools.product(*(list(ranges[k]) for k in keys))]  # fmt: skip
+    return [
+        evaluate(
+            requirement,
+            dict(zip(keys, values, strict=True)),
+            modules=modules,
+            phase=phase,
+            objectives=objectives,
+            fit=fit,
+        )
+        for values in itertools.product(*(list(ranges[k]) for k in keys))
+    ]
 
 
 def pareto(options: Iterable[Option], objectives: Sequence[str]) -> list[Option]:
@@ -226,10 +237,12 @@ def csv(options: Iterable[Option], objectives: Sequence[str] | None = None) -> s
     return out.getvalue()
 
 
+@keywords("modules", "phase", "largest", "fit")
 def search(
     requirement: Requirement,
     key: str,
     values: Sequence,
+    *,
     modules: Sequence[Module] = (),
     phase: int | None = None,
     largest: bool = False,
@@ -245,7 +258,7 @@ def search(
         return None
 
     def at(i: int) -> Option:
-        return evaluate(requirement, {key: values[i]}, modules, phase, fit=fit)
+        return evaluate(requirement, {key: values[i]}, modules=modules, phase=phase, fit=fit)
 
     ok = (lambda o: o.feasible) if not largest else (lambda o: not o.feasible)
     lo, hi = 0, len(values)  # the first index where ok() holds is in [lo, hi]

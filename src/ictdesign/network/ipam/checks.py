@@ -1,6 +1,6 @@
 """Address plan checks: any list of subnets, designed by ``allocate`` or brought from elsewhere.
 
-``check`` reports each problem in the one shape issue #128 proposes for the library: a
+``check`` reports each problem in the library's one shape (``ictdesign.problems``): a
 ``kind``, a ``message`` that says what is wrong and what would fix it, ``refs`` naming the
 subnets it concerns, and a ``severity``:
 
@@ -32,35 +32,20 @@ import ipaddress
 from collections.abc import Iterable
 from dataclasses import dataclass
 from itertools import combinations
-from typing import Literal
 
+from ...problems import Problem as BaseProblem
+from ...problems import errors, warnings
 from .plan import Plan, Subnet, prefix_for, usable_hosts
 
 __all__ = ["Problem", "check", "errors", "warnings"]
 
 
 @dataclass(frozen=True, slots=True)
-class Problem:
-    """One thing a check found wrong (``severity="error"``) or worth a look (``"warning"``)."""
+class Problem(BaseProblem):
+    """One thing a check found wrong (``severity="error"``) or worth a look (``"warning"``):
+    the library's ``ictdesign.problems.Problem``, its ``refs`` the subnets' names."""
 
-    kind: str
-    message: str
     refs: tuple[str, ...] = ()
-    severity: Literal["error", "warning"] = "error"
-
-    @property
-    def is_error(self) -> bool:
-        return self.severity == "error"
-
-
-def errors(problems: Iterable[Problem]) -> list[Problem]:
-    """The problems that are errors."""
-    return [p for p in problems if p.is_error]
-
-
-def warnings(problems: Iterable[Problem]) -> list[Problem]:
-    """The problems that are warnings."""
-    return [p for p in problems if not p.is_error]
 
 
 def check(

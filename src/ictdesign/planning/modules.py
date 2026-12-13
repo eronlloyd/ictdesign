@@ -40,6 +40,7 @@ plan's register is then the list of what to confirm.
 import math
 from dataclasses import dataclass, field
 
+from .._compat import keywords
 from ..data import rows as data_rows
 from ..network.rail import fabric_counts, superpod, superpods
 from ..network.topology import fiber_runs
@@ -396,8 +397,10 @@ class Power(Module):
                                       "50 kW")  # fmt: skip
 
         rate, rate_src = _pick(self.room_m2_per_mw, "electrical-room-m2-per-mw")
-        n = count_modules(total, module, "N")
-        scale = count_modules(total, module, k.ups_redundancy) / n if k.ups and n else 1.0
+        n = count_modules(total, module, redundancy="N")
+        scale = (
+            count_modules(total, module, redundancy=k.ups_redundancy) / n if k.ups and n else 1.0
+        )
         area = rate * total / 1000 * scale / k.paths
         for path in "AB"[: k.paths]:
             plan.spaces.append(Space(
@@ -459,8 +462,8 @@ class Cooling(Module):
         cdu, cdu_src = _pick(self.cdu_module_kw, "cdu-module-kw")
         if liquid_total > 0:
             b.cdu_module_kw = _assumed(cdu, "mechanical", f"Cooling: {cdu_src}")
-        n = count_modules(heat, block, "N")
-        scale = count_modules(heat, block, k.cooling_redundancy) / n if n else 1.0
+        n = count_modules(heat, block, redundancy="N")
+        scale = count_modules(heat, block, redundancy=k.cooling_redundancy) / n if n else 1.0
         rate, rate_src = _pick(self.room_m2_per_mw, "mechanical-room-m2-per-mw")
         area = rate * heat / 1000 * scale / k.paths
         for path in "AB"[: k.paths]:
@@ -549,7 +552,8 @@ class Support(Module):
 DEFAULT_MODULES = (Compute, Network, Hall, Power, Cooling, Support)
 
 
-def compose(requirement: Requirement, modules=None, revision: str = "") -> CapacityPlan:
+@keywords("revision")
+def compose(requirement: Requirement, modules=None, *, revision: str = "") -> CapacityPlan:
     """The capacity plan the ``modules`` build for a ``requirement``, run in stage order.
     Without ``modules``, one of each with its defaults; give a module to change its
     settings, such as ``[Hall(racks_per_row=12)]``, and the others are added with theirs."""

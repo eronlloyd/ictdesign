@@ -51,12 +51,20 @@ import tomllib
 from dataclasses import dataclass, field, fields
 from pathlib import Path
 
+from .._compat import keywords
 from ..data import rows as data_rows
+from ..errors import ICTDesignError
 from ..problems import Problem as BaseProblem
 from ..units import ft_to_m
 from .floor import SPACE_KINDS, G
 
-__all__ = ["DISCIPLINES", "STATUSES", "REDUNDANCY", "OWNERS", "SCHEMA", "Parameter", "Basis",
+
+class CapacityError(ICTDesignError):
+    """A capacity plan or parameter the library can't use."""
+
+
+__all__ = ["CapacityError",
+           "DISCIPLINES", "STATUSES", "REDUNDANCY", "OWNERS", "SCHEMA", "Parameter", "Basis",
            "RackProfile", "Row", "Floor", "Space", "CapacityPlan", "Problem", "RowLoad",
            "SpaceLoad", "CapacityReport", "Line", "Change", "fluid", "modules", "report",
            "view", "register", "diff"]  # fmt: skip
@@ -99,9 +107,13 @@ class Parameter:
 
     def __post_init__(self):
         if self.owner and self.owner not in DISCIPLINES:
-            raise ValueError(f"Owner must be one of {', '.join(DISCIPLINES)}, not “{self.owner}”.")
+            raise CapacityError(
+                f"Owner must be one of {', '.join(DISCIPLINES)}, not “{self.owner}”."
+            )
         if self.status not in STATUSES:
-            raise ValueError(f"Status must be one of {', '.join(STATUSES)}, not “{self.status}”.")
+            raise CapacityError(
+                f"Status must be one of {', '.join(STATUSES)}, not “{self.status}”."
+            )
 
     def __str__(self) -> str:
         return f"{self.value:g}" if isinstance(self.value, int | float) else str(self.value)
@@ -119,7 +131,7 @@ def _param(value, name: str) -> Parameter | None:
         unknown = set(value) - {"value", "owner", "status", "source", "note"}
         if unknown or "value" not in value:
             extra = f"; not {', '.join(sorted(unknown))}" if unknown else ""
-            raise ValueError(f"{name}: a parameter takes value, owner, status, source and "
+            raise CapacityError(f"{name}: a parameter takes value, owner, status, source and "
                              f"note{extra}.")  # fmt: skip
         return Parameter(**{"owner": owner, **value})
     return Parameter(value, owner)
@@ -173,7 +185,7 @@ class Basis(_Params):
         super().__post_init__()
         for name in ("power_redundancy", "cooling_redundancy"):
             if getattr(self, name).value not in REDUNDANCY:
-                raise ValueError(f"{name} must be one of {', '.join(REDUNDANCY)}.")
+                raise CapacityError(f"{name} must be one of {', '.join(REDUNDANCY)}.")
 
 
 @dataclass
@@ -196,7 +208,7 @@ class RackProfile(_Params):
     def __post_init__(self):
         super().__post_init__()
         if not 0 <= self.liquid_fraction.value <= 1:
-            raise ValueError(f"{self.slug}: liquid_fraction is between 0 and 1.")
+            raise CapacityError(f"{self.slug}: liquid_fraction is between 0 and 1.")
 
 
 @dataclass
@@ -244,7 +256,7 @@ class Space(_Params):
     def __post_init__(self):
         super().__post_init__()
         if self.kind not in SPACE_KINDS and self.kind not in PLAN_KINDS:
-            raise ValueError(f"{self.name}: unknown space kind “{self.kind}”.")
+            raise CapacityError(f"{self.name}: unknown space kind “{self.kind}”.")
 
 
 def _build(cls, data: dict, where: str):
@@ -252,12 +264,12 @@ def _build(cls, data: dict, where: str):
     known = {f.name for f in fields(cls)}
     unknown = set(data) - known
     if unknown:
-        raise ValueError(f"{where}: unknown key{'s' * (len(unknown) > 1)} "
+        raise CapacityError(f"{where}: unknown key{'s' * (len(unknown) > 1)} "
                          f"{', '.join(sorted(unknown))}.")  # fmt: skip
     try:
         return cls(**data)
     except TypeError as exc:
-        raise ValueError(f"{where}: {exc}") from None
+        raise CapacityError(f"{where}: {exc}") from None
 
 
 @dataclass
@@ -278,10 +290,10 @@ class CapacityPlan:
         ``[[profiles]]``, ``[[floors]]`` and ``[[spaces]]`` with their ``[[spaces.rows]]``."""
         data = dict(data)
         if (schema := data.pop("schema", SCHEMA)) not in (SCHEMA, OLD_SCHEMA):
-            raise ValueError(f"This reads plans of schema {SCHEMA}, not {schema}.")
+            raise CapacityError(f"This reads plans of schema {SCHEMA}, not {schema}.")
         unknown = set(data) - {"name", "revision", "basis", "profiles", "floors", "spaces"}
         if unknown:
-            raise ValueError(f"Unknown plan keys: {', '.join(sorted(unknown))}.")
+            raise CapacityError(f"Unknown plan keys: {', '.join(sorted(unknown))}.")
         spaces = []
         for i, s in enumerate(data.get("spaces", []), 1):
             s = dict(s)
@@ -420,7 +432,8 @@ def _flow_m3_s(heat_kw: float, medium: str, delta_t_k: float | None) -> float | 
     return heat_kw / (density * cp * delta_t_k)
 
 
-def modules(load_kw: float, module_kw: float, redundancy: str = "N") -> int:
+@keywords("redundancy")
+def modules(load_kw: float, module_kw: float, *, redundancy: str = "N") -> int:
     """The modules of ``module_kw`` (UPS modules, CDUs) a load needs under a redundancy
     scheme: N carries the load, N+1 and N+2 add spares, 2N doubles it, 2N+1 doubles it and
     adds one.
@@ -429,7 +442,7 @@ def modules(load_kw: float, module_kw: float, redundancy: str = "N") -> int:
     (3, 4, 6)
     """
     if redundancy not in REDUNDANCY:
-        raise ValueError(f"Redundancy must be one of {', '.join(REDUNDANCY)}.")
+        raise CapacityError(f"Redundancy must be one of {', '.join(REDUNDANCY)}.")
     n = math.ceil(load_kw / module_kw - 1e-9) if load_kw > 0 else 0
     return {"N": n, "N+1": n + 1, "N+2": n + 2, "2N": 2 * n, "2N+1": 2 * n + 1}[redundancy]
 
@@ -631,9 +644,9 @@ def report(plan: CapacityPlan, phase: int | None = None) -> CapacityReport:
     if facility is not None:
         problems += _over("power", facility, _v(b.utility_kw), f"Facility load at PUE {b.pue}",
                           ("basis.utility_kw", "basis.pue"))  # fmt: skip
-    ups = (modules(it, b.ups_module_kw.value, b.power_redundancy.value)
+    ups = (modules(it, b.ups_module_kw.value, redundancy=b.power_redundancy.value)
            if b.ups_module_kw else None)  # fmt: skip
-    cdus = (modules(liquid, b.cdu_module_kw.value, b.cooling_redundancy.value)
+    cdus = (modules(liquid, b.cdu_module_kw.value, redundancy=b.cooling_redundancy.value)
             if b.cdu_module_kw else None)  # fmt: skip
     air_flow = _flow_m3_s(air, "air", _v(b.air_delta_t_k))
     liq_flow = _flow_m3_s(liquid, b.liquid_fluid.value, _v(b.liquid_delta_t_k))
@@ -712,7 +725,7 @@ def view(r: CapacityReport, discipline: str) -> list[Line]:
     * owner: racks by profile and density by row.
     """
     if discipline not in DISCIPLINES:
-        raise ValueError(f"Discipline must be one of {', '.join(DISCIPLINES)}.")
+        raise CapacityError(f"Discipline must be one of {', '.join(DISCIPLINES)}.")
     plan, b = r.plan, r.plan.basis
     loads = ("profiles.*.it_kw", "spaces.*.rows.*.racks")
     split = (*loads, "profiles.*.liquid_fraction")
@@ -812,8 +825,9 @@ def view(r: CapacityReport, discipline: str) -> list[Line]:
     return out
 
 
+@keywords("status")
 def register(plan: CapacityPlan, owner: str | None = None,
-             status: str | None = None) -> list[tuple[str, Parameter]]:  # fmt: skip
+             *, status: str | None = None) -> list[tuple[str, Parameter]]:  # fmt: skip
     """The plan's parameters by path, optionally only one discipline's or one status: the
     assumptions still open for the mechanical engineer are ``register(plan, "mechanical",
     "assumed")``."""
