@@ -166,7 +166,8 @@ def trace_drawing(trace: Trace, *, overlay: Trace | None = None, reverse_overlay
     width_mm
         The chart's width; the drawing is a little wider for its labels.
     table
-        False to leave out the event table.
+        False to leave out the event table: each event's marker then carries its loss, a
+        gain as a negative loss.
     end_event
         True takes each trace's last event as the end of the fiber, which is not checked.
     title
@@ -327,7 +328,11 @@ def trace_drawing(trace: Trace, *, overlay: Trace | None = None, reverse_overlay
             else:
                 d.add(Circle(x, mark_y, 0.9, fill="#ffffff", stroke=color, width=0.3, title=tip))
             label_y = mark_y + 3.0 if k == 0 else mark_y - 3.0
-            d.add(Text(x + 1.0, label_y, str(e.index), 2.0, anchor="start",
+            # Without the table, the marker carries the event's loss: a gain reads negative.
+            text = str(e.index)
+            if not table and e.loss_db is not None and not (end_event and e is s.trace.events[-1]):
+                text += f" · {e.loss_db:.2f} dB"
+            d.add(Text(x + 1.0, label_y, text, 2.0, anchor="start",
                        style="fail" if failed else "label"))  # fmt: skip
 
     y = bottom + 10.0
