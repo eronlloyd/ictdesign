@@ -1,6 +1,8 @@
 """Networks built on the cabling and optical layers.
 
 * ``subnet``: IPv4 and IPv6 subnet calculations
+* ``ipam``: IP address plans: subnets sized from the hosts they serve and carved from a parent
+  block, and any plan checked for overlaps, misplaced gateways and subnets too small (#391)
 * ``pon``: PON systems and loss classes (GPON, XGS-PON), split plans as a graph, and the loss
   to every ONT
 * ``topology``: logical networks tier by tier: oversubscription, redundant uplinks and VLANs
