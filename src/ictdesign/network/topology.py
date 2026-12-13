@@ -30,6 +30,7 @@ from functools import cache
 
 from .._compat import alias
 from ..draw.graph import Graph
+from ..errors import ICTDesignError
 from ..problems import Problem as BaseProblem
 from ..serialize import from_dict as _from_dict
 from ..serialize import to_dict as _to_dict
@@ -258,7 +259,7 @@ def check(topology: Topology) -> TopologyReport:
         if missing:
             raise KeyError(f"{k.name} ends at devices not in {t.name}: {', '.join(missing)}.")
         if k.count < 1 or k.gbps <= 0:
-            raise ValueError(f"{k.name} needs at least one link of some speed.")
+            raise ICTDesignError(f"{k.name} needs at least one link of some speed.")
     problems: list[Problem] = []
     top = min((tier_rank(d.tier) for d in t.devices), default=0)
     ups: dict[str, list] = {d.name: [] for d in t.devices}

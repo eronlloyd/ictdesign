@@ -40,8 +40,13 @@ from ..draw import (
     standard_layers,
     truncate,
 )
+from ..errors import ICTDesignError
 from ..serialize import from_dict as _from_dict
 from ..serialize import to_dict as _to_dict
+
+
+class SpliceError(ICTDesignError):
+    """A splice plan the library can't use."""
 
 
 @cache
@@ -65,14 +70,14 @@ def color_sources() -> tuple[str, ...]:
 def color_of(position: int) -> tuple[str, str]:
     """(color, stripe) for a position in the sequence, from 1: 14 is ("Orange", "Black")."""
     if position < 1:
-        raise ValueError("Positions count from 1.")
+        raise SpliceError("Positions count from 1.")
     names = [c[0] for c in colors()]
     base = names[(position - 1) % 12]
     group = (position - 1) // 12 + 1
     if group == 1:
         return base, ""
     if group not in _stripes():
-        raise ValueError(f"Position {position} is past the color code (48).")
+        raise SpliceError(f"Position {position} is past the color code (48).")
     stripe, except_black = _stripes()[group]
     if base == stripe:
         stripe = except_black or stripe
@@ -111,9 +116,9 @@ class FiberCable:
 
     def __post_init__(self):
         if self.fibers < 1 or self.fibers_per_tube < 1:
-            raise ValueError(f"{self.name}: a cable needs at least one fiber in a tube.")
+            raise SpliceError(f"{self.name}: a cable needs at least one fiber in a tube.")
         if self.tubes > 48 or self.fibers_per_tube > 48:
-            raise ValueError(f"{self.name}: more tubes or fibers per tube than the color code.")
+            raise SpliceError(f"{self.name}: more tubes or fibers per tube than the color code.")
 
     @property
     def tubes(self) -> int:
@@ -136,7 +141,7 @@ class Splitter:
 
     def __post_init__(self):
         if not 1 <= self.inputs <= 2 or not 2 <= self.outputs <= 48:
-            raise ValueError(f"{self.name}: a splitter has 1 or 2 inputs and 2–48 outputs.")
+            raise SpliceError(f"{self.name}: a splitter has 1 or 2 inputs and 2–48 outputs.")
 
     @property
     def fibers(self) -> int:
@@ -159,12 +164,12 @@ class Splitter:
 
     def input(self, k: int = 1) -> int:
         if not 1 <= k <= self.inputs:
-            raise ValueError(f"{self.name} has inputs 1–{self.inputs}, not {k}.")
+            raise SpliceError(f"{self.name} has inputs 1–{self.inputs}, not {k}.")
         return k
 
     def output(self, k: int) -> int:
         if not 1 <= k <= self.outputs:
-            raise ValueError(f"{self.name} has outputs 1–{self.outputs}, not {k}.")
+            raise SpliceError(f"{self.name} has outputs 1–{self.outputs}, not {k}.")
         return self.inputs + k
 
 
@@ -190,7 +195,7 @@ def strand(cable: Item, fiber: int) -> Strand:
     """Fiber ``fiber`` of ``cable``: its tube and colors (for a splitter, its port: tube 1
     holds the inputs and tube 2 the outputs)."""
     if not 1 <= fiber <= cable.fibers:
-        raise ValueError(f"{cable.name} has fibers 1–{cable.fibers}, not {fiber}.")
+        raise SpliceError(f"{cable.name} has fibers 1–{cable.fibers}, not {fiber}.")
     if isinstance(cable, Splitter):
         if fiber <= cable.inputs:
             port = "IN" if cable.inputs == 1 else f"IN {fiber}"
@@ -232,7 +237,7 @@ class SplicePlan:
         for c in (*self.a, *self.b):
             if c.name == name:
                 return c
-        raise ValueError(f"No cable “{name}” in the plan.")
+        raise SpliceError(f"No cable “{name}” in the plan.")
 
     def _next_slot(self, tray: int | None) -> tuple[int, int]:
         used: dict[int, int] = {}
@@ -488,7 +493,7 @@ def bedsheet(sheets: list[SplicePlan | Drawing], columns: int | None = None, pag
     central unit goes first, with ``gap`` between pages for room to breathe. Plans are drawn
     with ``splice_diagram`` and their splice ids prefixed with the sheet number."""
     if not sheets:
-        raise ValueError("A bedsheet needs at least one sheet.")
+        raise SpliceError("A bedsheet needs at least one sheet.")
     drawings = [splice_diagram(x, id_prefix=f"{i}-") if isinstance(x, SplicePlan) else x
                 for i, x in enumerate(sheets, 1)]  # fmt: skip
     pw, ph = PAGES[page]
@@ -528,7 +533,7 @@ def _order(s: Splice) -> tuple[int, int]:
     return s.tray, s.slot
 
 
-__all__ = [
+__all__ = ["SpliceError",
     "PAGES", "SCHEDULE_HEADER", "SPLICE_KINDS", "FiberCable", "Splice", "SpliceKind", "SplicePlan",
     "Splitter", "Strand",
     "bedsheet", "check", "color_of", "color_sources", "colors", "jacket", "schedule",

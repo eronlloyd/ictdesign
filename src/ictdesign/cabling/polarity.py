@@ -44,8 +44,14 @@ from dataclasses import dataclass, field
 from typing import Literal
 
 from .._compat import renamed
+from ..errors import ICTDesignError
 from ..problems import Problem as BaseProblem
 from .assemblies import Assembly, End, Polish
+
+
+class PolarityError(ICTDesignError):
+    """A polarity channel or part the library can't use."""
+
 
 ARRAY_TYPES = ("A", "B", "C")
 KEYINGS = {"KU-KD": "Type-A", "KU-KU": "Type-B"}
@@ -82,7 +88,7 @@ class Trunk:
 
     def __post_init__(self):
         if self.type not in ARRAY_TYPES:
-            raise ValueError(f"An array cable is Type-A, B or C, not “{self.type}”.")
+            raise PolarityError(f"An array cable is Type-A, B or C, not “{self.type}”.")
 
     @classmethod
     def of(cls, asm: Assembly) -> Trunk:
@@ -105,7 +111,7 @@ class Adapter:
 
     def __post_init__(self):
         if self.keying not in KEYINGS:
-            raise ValueError(f"An array adapter is KU-KD or KU-KU, not “{self.keying}”.")
+            raise PolarityError(f"An array adapter is KU-KD or KU-KU, not “{self.keying}”.")
 
     def lanes(self, n: int) -> list[int]:
         return list(range(n)) if self.keying == "KU-KD" else [n - 1 - k for k in range(n)]
@@ -126,7 +132,7 @@ class Transition:
 
     def __post_init__(self):
         if self.type not in TRANSITIONS:
-            raise ValueError(f"A fiber transition is Type-A, U1 or U2, not “{self.type}”.")
+            raise PolarityError(f"A fiber transition is Type-A, U1 or U2, not “{self.type}”.")
 
     def lanes(self, n: int) -> list[int]:
         """Duplex lane to array position (to duplex lane when ``far``)."""
@@ -154,7 +160,7 @@ class Cord:
 
     def __post_init__(self):
         if self.type not in CORDS:
-            raise ValueError(f"A duplex patch cord is A-to-B or A-to-A, not “{self.type}”.")
+            raise PolarityError(f"A duplex patch cord is A-to-B or A-to-A, not “{self.type}”.")
 
     def lanes(self, n: int) -> list[int]:
         return [k ^ 1 for k in range(n)] if self.type == "A-to-B" else list(range(n))
@@ -190,7 +196,7 @@ class Channel:
 
     def __post_init__(self):
         if self.n < 2 or self.n % 2:
-            raise ValueError("A channel carries an even number of lanes, two or more.")
+            raise PolarityError("A channel carries an even number of lanes, two or more.")
         object.__setattr__(self, "duplex", any(isinstance(p, Transition) for p in self.parts))
 
     def trace(self, lane: int) -> int:
@@ -266,7 +272,7 @@ def method(name: str, n: int = 12, polish: Polish = "upc") -> Channel:
     """A duplex channel built by a TIA-568.3-E method, with a pinned trunk and unpinned
     transitions (as recommended for array cabling) of one ``polish``."""
     if name not in METHODS:
-        raise ValueError(f"Polarity methods are {', '.join(METHODS)}, not “{name}”.")
+        raise PolarityError(f"Polarity methods are {', '.join(METHODS)}, not “{name}”.")
     m = METHODS[name]
     trunk_end = End("mpo", polish, "pinned")
     plug = End("mpo", polish, "unpinned")
@@ -388,7 +394,7 @@ def _runs(ns: list[int]) -> str:
     return ", ".join(out)
 
 
-__all__ = [
+__all__ = ["PolarityError",
     "ARRAY_TYPES", "CORDS", "KEYINGS", "METHODS", "TRANSITIONS", "Adapter", "Channel", "Cord",
     "Method", "Problem", "Transition", "Trunk", "method", "part_label", "polarity_drawing",
     "stages",

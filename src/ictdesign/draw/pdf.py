@@ -23,6 +23,7 @@ no links give the same bytes as before.
 
 import functools
 
+from ..errors import ICTDesignError
 from .drawing import SEP, Drawing, Layer, hex6
 from .links import LinkError, anchor_of
 from .lower import (
@@ -452,7 +453,7 @@ def pdf_pages(drawings: list[Drawing], title: str = "",
     from reportlab.pdfgen.canvas import Canvas
 
     if not drawings:
-        raise ValueError("A PDF needs at least one page.")
+        raise ICTDesignError("A PDF needs at least one page.")
     buffer = io.BytesIO()
     canvas = Canvas(buffer, invariant=1 if invariant else None)
     canvas.setTitle(title or drawings[0].title or "Drawings")
