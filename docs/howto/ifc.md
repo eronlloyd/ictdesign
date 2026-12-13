@@ -3,8 +3,8 @@
 This recipe turns a telecom room into an IFC model that BIM tools open: the cabinets with their
 patch panels, the cable runway and its supports, a power conduit, and patch cords connected
 port to port. It writes the model as an IFC4X3 file and checks it. Then it reads the file back
-into the library and reads a file from another tool. The writer and reader are in
-[`ifc`](../reference/ifc/index.md); the plan they follow is
+into the library, reads a file from another tool and plans on an architect's model. The writer
+and reader are in [`ifc`](../reference/ifc/index.md); the plan they follow is
 [issue #354](https://github.com/eronlloyd/ictdesign/issues/354).
 
 IFC needs the `ifc` extra, which installs [IfcOpenShell](https://ifcopenshell.org/):
@@ -217,6 +217,96 @@ the file just written, as another tool would see it:
 ```
 
 The story's frame has y running north, so a plan point 2035 mm south of the origin is at
-y = −2035. Shapes come back as meshes and swept disks. The extrusions and boundary
-representations of architects' and MEP models are not read yet: that is a later step of the
-plan, which feeds their spaces and keepouts to [`planning.fit`](../reference/planning/fit.md).
+y = −2035. Shapes come back as meshes and swept disks, and extrusions (the spaces, walls and
+columns of architects' models, the trays and ducts of MEP ones) as meshes whose first face is
+the profile. `read_ifc(path, kernel=True)` reads every other shape too, through IfcOpenShell's
+geometry kernel.
+
+## Plan on an architect's model
+
+An architect's model has the rooms and the columns, and an MEP model the ducts and the trays
+already there, but none of the library's own property sets.
+[`ifc.site`](../reference/ifc/site.md) turns one into the site a layout is planned on. Here is a
+small one, written with plain IfcOpenShell as another tool would write it: a telecom room 6 m
+by 4 m with a column in it, in millimeters.
+
+```pycon
+>>> import ifcopenshell
+>>> import ifcopenshell.api
+>>> import numpy as np
+>>> a = ifcopenshell.file(schema="IFC4X3_ADD2")
+>>> def run(command, **kw):
+...     return ifcopenshell.api.run(command, a, **kw)
+>>> project = run("root.create_entity", ifc_class="IfcProject", name="Office")
+>>> _ = run("unit.assign_unit")
+>>> model = run("context.add_context", context_type="Model")
+>>> body = run(
+...     "context.add_context",
+...     context_type="Model",
+...     context_identifier="Body",
+...     target_view="MODEL_VIEW",
+...     parent=model,
+... )
+>>> level = run("root.create_entity", ifc_class="IfcBuildingStorey", name="Level 2")
+>>> _ = run("aggregate.assign_object", products=[level], relating_object=project)
+>>> def add(ifc_class, name, outline, height, at_m=(0.0, 0.0, 0.0)):
+...     e = run("root.create_entity", ifc_class=ifc_class, name=name)
+...     m = np.identity(4)
+...     m[:3, 3] = at_m
+...     run("geometry.edit_object_placement", product=e, matrix=m)
+...     pts = [a.create_entity("IfcCartesianPoint", p) for p in outline]
+...     profile = a.create_entity(
+...         "IfcArbitraryClosedProfileDef", "AREA", None, a.create_entity("IfcPolyline", pts + pts[:1])
+...     )
+...     rep = run(
+...         "geometry.add_profile_representation", context=body, profile=profile, depth=height / 1000
+...     )
+...     run("geometry.assign_representation", product=e, representation=rep)
+...     return e
+>>> room = add("IfcSpace", "101", [(0.0, 0.0), (6000.0, 0.0), (6000.0, 4000.0), (0.0, 4000.0)], 3000)
+>>> room.LongName = "Telecom Room"
+>>> _ = run("aggregate.assign_object", products=[room], relating_object=level)
+>>> column = add(
+...     "IfcColumn",
+...     "C2",
+...     [(-200.0, -200.0), (200.0, -200.0), (200.0, 200.0), (-200.0, 200.0)],
+...     3000,
+...     at_m=(3.0, 2.0, 0.0),
+... )
+>>> _ = run("spatial.assign_container", products=[column], relating_structure=level)
+```
+
+`site_layout` reads it into a `Layout` with no racks. The room's kind is guessed from its
+names (pass `kinds={"Telecom Room": "mda"}` to say it), and the column is a keepout:
+
+```pycon
+>>> from ictdesign.ifc.site import site_layout
+>>> site = site_layout(from_ifc(a))
+>>> [(s.kind, s.name, s.area_m2) for s in site.spaces]
+[('telecommunications-room', '101', 24.0)]
+>>> [(k.kind, k.name, k.outline[0]) for k in site.floor.keepouts]
+[('column', 'C2', (2800.0, -1800.0))]
+```
+
+The site works with the rest of the library. [`pack`](floor-plan.md) finds the rows that fit
+in the real room, two runs of four cabinets either side of its column, and `planning.fit.drift` compares its rooms with a
+capacity plan (`drift(plan, site, rooms={"MDA-1": site.spaces[0]})`):
+
+```pycon
+>>> from ictdesign.spaces.clearances import clearance
+>>> from ictdesign.spaces.floor import pack
+>>> from ictdesign.spaces.racks import Rack, rack_type
+>>> cabinet = Rack(rack_type("generic-cabinet-42u-600x1070"))
+>>> rows = pack(site, cabinet, clearance("generic-cold-aisle"), space=site.spaces[0])
+>>> [(r.facing, r.x0, r.count) for r in rows]
+[('south', 0.0, 4), ('south', 3200.0, 4)]
+>>> d = floor_plan(site, candidates=rows, title="Level 2, telecom room 101")
+```
+
+<!-- output: d as ifc-site.svg -->
+![The architect's telecom room as a site: two runs of four cabinet positions either side of the column](images/ifc-site.svg)
+
+`site_from_ifc("office.ifc")` reads a file on disk with the geometry kernel on. An existing
+`IfcCableCarrierSegment` comes back as a `Pathway` along its long side, with its width, depth,
+underside elevation, carrier and service, so new routes can join it. Furniture and existing
+racks are not read: the layout plans its own.

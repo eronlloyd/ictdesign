@@ -212,7 +212,11 @@ def test_a_file_from_another_tool_reads_in_millimeters():
     assert tray.origin == (1500.0, 2000.0, 2400.0)
     assert all(type(v) is float for v in tray.origin + tray.x_axis)  # not numpy's
     assert tray.psets == (("Other_Tray", (("Width", ("IfcPositiveLengthMeasure", 300.0)),)),)
-    assert tray.geometry == ()  # extrusions are not read yet
+    (g,) = tray.geometry  # the extrusion, in mm: its profile first, then the far end
+    assert g.kind == "mesh" and len(g.points) == 8 and len(g.faces) == 6
+    assert g.points[:4] == ((-150.0, -50.0, 0.0), (150.0, -50.0, 0.0), (150.0, 50.0, 0.0),
+                            (-150.0, 50.0, 0.0))  # fmt: skip
+    assert g.points[4] == (-150.0, -50.0, 2000.0)
     layout, plant = read.to_layout(m)
     assert (layout.pathways, layout.racks, plant) == ([], [], None)
 

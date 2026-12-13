@@ -7,8 +7,10 @@ the layout and plant they were made from.
   element each is part of, the space it stands in, its systems, and the port-to-port
   connections. Every object's key is ``ifc:`` and its GlobalId, so the model writes back
   (``ifc.write.model_to_ifc``) with the same GlobalIds. Tessellated solids come back as
-  ``mesh`` geometry and swept disks (cables) as ``disk``; other shapes, such as the
-  extrusions and boundary representations of architects' and MEP models, are not read yet.
+  ``mesh`` geometry, swept disks (cables) as ``disk`` and extrusions (the spaces, walls and
+  columns of architects' models; trays and ducts of MEP ones) as a ``mesh`` whose first face is
+  the profile; boolean cuts keep the solid they cut. Other shapes, such as boundary
+  representations, are read with ``kernel=True``, through IfcOpenShell's geometry kernel.
 * ``to_layout(model)`` rebuilds the ``Layout`` and, when the file has cables, the ``Plant``
   that ``ifc.write`` wrote: the floor, its spaces and keepouts, the pathways (from
   ``ICT_PathwayDesign``), the racks with their devices (catalog types by slug, others from the
@@ -35,8 +37,9 @@ TR 1 ((500.0, 1500.0), (3500.0, 1500.0)) generic:runway-12
 
 from __future__ import annotations
 
+import math
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 from ..errors import ICTDesignError
 from . import require_ifcopenshell
@@ -67,13 +70,14 @@ def _r(v: float) -> float:
 
 
 class _Reader:
-    def __init__(self, f, story: str | None):
+    def __init__(self, f, story: str | None, kernel: bool = False):
         import ifcopenshell.util.element as ue
         import ifcopenshell.util.placement as up
         import ifcopenshell.util.unit as uu
         import numpy as np
 
         self.f, self.ue, self.up, self.np = f, ue, up, np
+        self.use_kernel, self._settings = kernel, cast(Any, None)
         self.mm = uu.calculate_unit_scale(f) * 1000.0  # mm per file length unit
         stories = sorted(f.by_type("IfcBuildingStorey"), key=lambda s: s.id())
         if story is not None:
@@ -181,7 +185,95 @@ class _Reader:
             path = tuple(tuple(_r(self.length(float(c))) for c in p.Coordinates)
                          for p in item.Directrix.Points)  # fmt: skip
             return Geometry("disk", radius=_r(self.length(item.Radius)), path=path)  # type: ignore[arg-type]
+        if item.is_a("IfcExtrudedAreaSolid"):
+            return self.extrusion(item)
+        if item.is_a("IfcBooleanResult") and item.FirstOperand.is_a("IfcRepresentationItem"):
+            return self.solid(item.FirstOperand)  # what is cut away is left out
         return None
+
+    def profile(self, p) -> list[tuple[float, float]] | None:
+        """A profile's outer ring (mm, counterclockwise) in the frame its ``Position`` gives."""
+        if p.is_a("IfcRectangleProfileDef"):
+            hx, hy = self.length(p.XDim) / 2, self.length(p.YDim) / 2
+            ring = [(-hx, -hy), (hx, -hy), (hx, hy), (-hx, hy)]
+        elif p.is_a("IfcCircleProfileDef"):
+            r = self.length(p.Radius)
+            ring = [(r * math.cos(math.tau * k / 24), r * math.sin(math.tau * k / 24))
+                    for k in range(24)]  # fmt: skip
+        elif p.is_a("IfcArbitraryClosedProfileDef"):
+            outer = self.curve(p.OuterCurve)
+            if outer is None:
+                return None
+            ring = outer
+        else:
+            return None
+        if getattr(p, "Position", None) is not None:
+            m = self.np.array(self.up.get_axis2placement(p.Position), dtype=float)
+            tx, ty = self.length(m[0][3]), self.length(m[1][3])
+            ring = [(float(m[0][0] * x + m[0][1] * y + tx), float(m[1][0] * x + m[1][1] * y + ty))
+                    for x, y in ring]  # fmt: skip
+        area = sum(a[0] * b[1] - b[0] * a[1]
+                   for a, b in zip(ring, ring[1:] + ring[:1], strict=True))  # fmt: skip
+        return ring if area >= 0 else ring[::-1]
+
+    def curve(self, c) -> list[tuple[float, float]] | None:
+        """A closed curve's points, the closing point once: a polyline, an indexed polycurve
+        (its arcs by their points) or a composite of those."""
+        if c.is_a("IfcPolyline"):
+            pts = [tuple(p.Coordinates[:2]) for p in c.Points]
+        elif c.is_a("IfcIndexedPolyCurve"):
+            pts = [tuple(p[:2]) for p in c.Points.CoordList]
+        elif c.is_a("IfcCompositeCurve"):
+            pts = []
+            for seg in c.Segments:
+                part = self.curve(seg.ParentCurve)
+                if part is None:
+                    return None
+                pts += [q for q in part if not pts or q != pts[-1]]
+        else:
+            return None
+        ring = [(self.length(float(x)), self.length(float(y))) for x, y in pts]
+        while len(ring) > 1 and ring[0] == ring[-1]:
+            ring.pop()
+        return ring if len(ring) >= 3 else None
+
+    def extrusion(self, item) -> Geometry | None:
+        """An extruded area as a ``mesh``: the profile's ring first, then the same ring at the
+        far end, then the sides, so the first face is the outline."""
+        ring = self.profile(item.SweptArea)
+        if ring is None:
+            return None
+        m = self.np.identity(4)
+        if item.Position is not None:
+            m = self.np.array(self.up.get_axis2placement(item.Position), dtype=float)
+            m[:3, 3] = [self.length(v) for v in m[:3, 3]]
+        d = self.np.array(item.ExtrudedDirection.DirectionRatios, dtype=float)
+        d = m[:3, :3] @ (d / self.np.linalg.norm(d)) * self.length(item.Depth)
+        near = [m @ (x, y, 0.0, 1.0) for x, y in ring]
+        pts = [tuple(round(float(v), 6) + 0.0 for v in q[:3]) for q in near]
+        pts += [tuple(round(float(q[i] + d[i]), 6) + 0.0 for i in range(3)) for q in near]
+        n = len(ring)
+        faces = [(tuple(range(n - 1, -1, -1)), ()), (tuple(range(n, 2 * n)), ())]
+        faces += [((i, (i + 1) % n, n + (i + 1) % n, n + i), ()) for i in range(n)]
+        return Geometry("mesh", points=tuple(pts), faces=tuple(faces))  # type: ignore[arg-type]
+
+    def kernel(self, obj) -> tuple[Geometry, ...]:
+        """The body as IfcOpenShell's geometry kernel triangulates it, in the element's frame
+        (mm): for shapes ``solid`` does not read, when ``from_ifc(kernel=True)`` asks."""
+        import ifcopenshell.geom
+
+        if self._settings is None:
+            self._settings = ifcopenshell.geom.settings()
+        try:
+            shape = ifcopenshell.geom.create_shape(self._settings, obj)
+        except RuntimeError:
+            return ()
+        geometry = cast(Any, shape).geometry
+        v, f = geometry.verts, geometry.faces
+        pts = tuple((round(v[i] * 1000, 6) + 0.0, round(v[i + 1] * 1000, 6) + 0.0,
+                     round(v[i + 2] * 1000, 6) + 0.0) for i in range(0, len(v), 3))  # fmt: skip
+        faces = tuple(((f[i], f[i + 1], f[i + 2]), ()) for i in range(0, len(f), 3))
+        return (Geometry("mesh", points=pts, faces=faces),) if pts else ()
 
     def shape(self, rep) -> tuple[tuple[Geometry, ...], str, bool]:
         """Solids, style and whether the shape is a mapped (type) shape."""
@@ -201,7 +293,9 @@ class _Reader:
             return (), ""
         for rep in obj.Representation.Representations:
             if rep.RepresentationIdentifier in ("Body", None):
-                geometry, style, _ = self.shape(rep)
+                geometry, style, mapped = self.shape(rep)
+                if not geometry and not mapped and self.use_kernel:
+                    geometry = self.kernel(obj)
                 return geometry, style
         return (), ""
 
@@ -304,14 +398,15 @@ class _Reader:
         return m
 
 
-def from_ifc(file, *, story: str | None = None) -> IfcModel:
+def from_ifc(file, *, story: str | None = None, kernel: bool = False) -> IfcModel:
     """An ``ifcopenshell.file`` as an ``IfcModel``: its first story, or the one named
-    ``story``."""
+    ``story``. With ``kernel``, a body ``ifc.read`` does not read itself (a boundary
+    representation, a swept curve) is triangulated by IfcOpenShell's geometry kernel."""
     require_ifcopenshell()
-    return _Reader(file, story).model()
+    return _Reader(file, story, kernel).model()
 
 
-def read_ifc(path: str | Path, *, story: str | None = None) -> IfcModel:
+def read_ifc(path: str | Path, *, story: str | None = None, kernel: bool = False) -> IfcModel:
     """An IFC file on disk as an ``IfcModel`` (``from_ifc``)."""
     ifcopenshell = require_ifcopenshell()
     try:
@@ -319,7 +414,7 @@ def read_ifc(path: str | Path, *, story: str | None = None) -> IfcModel:
     except (OSError, LookupError, NotImplementedError, RuntimeError,
             getattr(ifcopenshell, "Error", RuntimeError)) as e:  # fmt: skip
         raise IfcReadError(f"Cannot read {path}: {e}") from e
-    return from_ifc(f, story=story)
+    return from_ifc(f, story=story, kernel=kernel)
 
 
 # --- the library's own files --------------------------------------------------------------------

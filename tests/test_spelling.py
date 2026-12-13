@@ -218,6 +218,9 @@ ALLOWED = [
     ("src/ictdesign/ifc/read.py", '"IfcBuildingStorey"', "an IFC schema name"),
     ("tests/test_ifc_read.py", '"IfcBuildingStorey"', "an IFC schema name"),
     ("tests/test_ifc_read.py", 'METRE")', "an IFC schema name"),
+    ("tests/ifc_architect.py", 'METRE")', "an IFC schema name"),
+    ("tests/ifc_architect.py", '"IfcBuildingStorey"', "an IFC schema name"),
+    ("docs/howto/ifc.md", '"IfcBuildingStorey"', "an IFC schema name"),
 ]
 
 SKIP_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".pdf", ".dxf", ".ico", ".woff", ".woff2"}
