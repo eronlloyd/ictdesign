@@ -7,6 +7,18 @@ between, including new data and functions that keep the API compatible.
 
 ## Unreleased
 
+## 0.5.1 (2026-12-13)
+
+OTDR trace files, a `power` package, reference sheets, hybrid cables, and channels, racks,
+assemblies, cross-connects and splice plans as text, and links in drawings and PDF sets. Every
+change keeps the 0.5.0 API: names that moved, such as the PoE calculations, still import from
+where they were. The power data (`data/conductors.toml`, `data/ampacity.toml`,
+`data/circuits.toml`, `data/ups.toml`) is cited from published summaries and makers' papers and
+marked *needs validation* against the codes and standards themselves (#324), as are the PoE and
+bonding tables (#82, #178); the OTDR quirks for the long-haul traces are provisional. The MCP
+server, the `Problem` type and keyword-only quantities planned for 0.5.1 are not in it: they
+move to 0.5.2 ([post](https://www.ictdesign.dev/blog/2026/12/13/0-5-1-traces-power-sheets/)).
+
 ### Added
 - Hyperlinks in drawings (#358). `Meta.href` links any shape, group or placed component to
   a web page, an email address or another page of the document (`#T-101`, named by the new
@@ -20,20 +32,6 @@ between, including new data and functions that keep the API compatible.
   and keep the link through `fold`; reference sheet footers link to ictdesign.dev. Drawings
   with no links write the same bytes as before. New guide: *Put links in drawings and drawing
   sets*.
-
-## 0.5.1 (2026-12-13)
-
-OTDR trace files, a `power` package, reference sheets, hybrid cables, and channels, racks,
-assemblies, cross-connects and splice plans as text. Every change keeps the 0.5.0 API: names
-that moved, such as the PoE calculations, still import from where they were. The power data
-(`data/conductors.toml`, `data/ampacity.toml`, `data/circuits.toml`, `data/ups.toml`) is cited
-from published summaries and makers' papers and marked *needs validation* against the codes and
-standards themselves (#324), as are the PoE and bonding tables (#82, #178); the OTDR quirks for
-the long-haul traces are provisional. The MCP server, the `Problem` type and keyword-only
-quantities planned for 0.5.1 are not in it: they move to 0.5.2
-([post](https://www.ictdesign.dev/blog/2026/12/13/0-5-1-traces-power-sheets/)).
-
-### Added
 - Power drawings (#324, step 4). New `schematic.power` symbols: `Rectifier`, `PowerBus`,
   `BDFB` (battery distribution fuse bay), `StaticSwitch`, and `FMPTransmitter` and
   `FMPReceiver` for fault managed power (NEC Class 4), in the power symbol gallery.
