@@ -155,11 +155,11 @@ def test_every_form_factor_has_its_sizes_lanes_and_a_netbox_type_where_netbox_ha
     from ictdesign.parts.formfactors import form_factors
 
     ffs = form_factors()
-    assert len(ffs) == 12
+    assert len(ffs) == 18
     for f in ffs.values():
         assert 0 < f.height_mm < f.width_mm < f.in_cage_mm < f.length_mm, f.slug
         assert f.front_w_mm >= f.width_mm
-        assert f.lanes in (1, 4, 8, 16) and f.lane_gbps
+        assert f.lanes in (1, 2, 4, 8, 16) and f.lane_gbps
         assert f.netbox == () or len(f.netbox) == len(f.lane_gbps), f.slug
     assert ffs["osfp-xd"].netbox == ()  # NetBox has no OSFP-XD interface type
 
@@ -167,7 +167,7 @@ def test_every_form_factor_has_its_sizes_lanes_and_a_netbox_type_where_netbox_ha
 def test_form_factors_of_one_family_share_a_module_and_differ_in_speed():
     from ictdesign.parts.formfactors import form_factors
 
-    for family in ("sfp", "qsfp"):
+    for family in ("sfp", "sfp-dd", "qsfp", "qsfp-dd"):
         members = [f for f in form_factors().values() if f.family == family]
         assert len({(f.width_mm, f.height_mm, f.length_mm) for f in members}) == 1
         assert len({f.gbps for f in members}) == len(members)
@@ -183,7 +183,15 @@ def test_a_module_matches_a_hand_reading_of_its_specification():
     assert form_factor("osfp").front_mm == 30.6
     assert form_factor("qsfp28").speeds() == ["4 × 25G = 100G"]
     assert form_factor("osfp").speeds()[-1] == "8 × 200G = 1.6T"
-    assert form_factor("qsfp28").max_power_w == 5.0 and form_factor("sfp112").max_power_w is None
+    assert form_factor("qsfp28").max_power_w == 5.0 and form_factor("sfp112").max_power_w == 5.0
+    # QSFP-DD Rev 7.1 Figure 42: 58.26 REF body and 20 MAX outside the cage; Table 12 to 14 W.
+    qdd = form_factor("qsfp-dd800")
+    assert (qdd.in_cage_mm, qdd.front_mm, qdd.max_power_w) == (58.26, 20.0, 14.0)
+    assert qdd.speeds() == ["8 × 100G = 800G"]
+    # SFP-DD Rev 5.2 Figure 27: 54.15 behind datum D and 10 MAX outside the cage, two lanes.
+    assert form_factor("sfp-dd").front_mm == 10.0 and form_factor("sfp-dd").speeds() == [
+        "2 × 50G = 100G"
+    ]
 
 
 def test_netbox_interface_types_find_their_form_factor_and_unknown_ones_are_refused():

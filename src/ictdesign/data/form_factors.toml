@@ -13,8 +13,9 @@
 # power_classes_w is the most power of each class in the management specification, and
 # power_above_w the class above it whose power the module declares itself.
 #
-# Form factors that share a module and cage (SFP to SFP112; QSFP+ to QSFP112) carry the same
-# sizes from the same mechanical specification and differ in lane rate and management.
+# Form factors that share a module and cage (SFP to SFP224; SFP-DD and SFP-DD112; QSFP+ to
+# QSFP112; QSFP-DD to QSFP-DD1600) carry the same sizes from the same mechanical
+# specification and differ in lane rate and management.
 # Dimensions are read from the figures and tables cited; tolerances are left out.
 
 [[form_factor]]
@@ -98,7 +99,58 @@ lanes = 1
 lane_gbps = [100]
 netbox = ["100gbase-x-sfp112"]
 management = "CMIS"
-source = "Module and cage of SNIA SFF-8432 Rev 5.2a (2018), Table 4-3; CMIS management and power classes: needs validation against the SFP112 MSA"
+power_classes_w = [1.0, 1.5, 2.0, 3.5, 5.0]
+power_above_w = 5.0
+source = "SNIA SFF-TA-1031 Rev 1.0 (2023), SFP2, the 112 Gb/s single-lane module sold as SFP112: Figure 7-1 (width 13.55, height 8.55, 47.50 behind datum P, 14 MAX outside the cage), Table 7-1 Power Levels 1 to 5 (1.0 to 5.0 W) and level 8 over 5 W; CMIS recommended for management (section 5); 10.00 outside the cage as SFF-8432 Rev 5.2a Table 4-3 recommends"
+
+[[form_factor]]
+slug = "sfp224"
+name = "SFP224"
+family = "sfp"
+width_mm = 13.55
+height_mm = 8.55
+length_mm = 57.5
+in_cage_mm = 47.5
+front_w_mm = 14.0
+lanes = 1
+lane_gbps = [200]
+management = "CMIS"
+power_classes_w = [1.0, 1.5, 2.0, 3.5, 5.0]
+power_above_w = 5.0
+source = "SNIA SFF-TA-1031 Rev 1.0.1 (draft, 2026), SFP2 and SFP224: Figure 7-1 (the same module as SFP2: width 13.55, height 8.55, 47.50 behind datum P, 14 MAX outside the cage), Table 7-1 Power Levels; 10.00 outside the cage as SFF-8432 Rev 5.2a Table 4-3 recommends; NetBox has no SFP224 interface type"
+
+[[form_factor]]
+slug = "sfp-dd"
+name = "SFP-DD"
+family = "sfp-dd"
+width_mm = 13.55
+height_mm = 8.55
+length_mm = 64.15
+in_cage_mm = 54.15
+front_w_mm = 14.0
+lanes = 2
+lane_gbps = [50]
+netbox = ["100gbase-x-sfpdd"]
+management = "CMIS"
+power_classes_w = [1.0, 1.5, 2.0, 3.5, 5.0]
+power_above_w = 5.0
+source = "SFP-DD MSA, SFP-DD/SFP-DD112 Hardware Specification Rev 5.2 (October 27, 2023): Figure 27 (width 13.55, height 8.55, 54.15 behind datum D, 10 MAX outside the cage for Type 1, recommended, 14 MAX wide outside it), Table 11 Power Classes 1 to 5 (1.0 to 5.0 W) and class 8 from the management registers"
+
+[[form_factor]]
+slug = "sfp-dd112"
+name = "SFP-DD112"
+family = "sfp-dd"
+width_mm = 13.55
+height_mm = 8.55
+length_mm = 64.15
+in_cage_mm = 54.15
+front_w_mm = 14.0
+lanes = 2
+lane_gbps = [100]
+management = "CMIS"
+power_classes_w = [1.0, 1.5, 2.0, 3.5, 5.0]
+power_above_w = 5.0
+source = "SFP-DD MSA, SFP-DD/SFP-DD112 Hardware Specification Rev 5.2 (October 27, 2023): the SFP-DD module of Figure 27 at 100 Gb/s a lane, Table 11 Power Classes; NetBox has no SFP-DD112 interface type"
 
 [[form_factor]]
 slug = "qsfp-plus"
@@ -167,6 +219,57 @@ management = "CMIS"
 power_classes_w = [1.5, 2.0, 2.5, 3.5, 4.0, 4.5, 5.0]
 power_above_w = 5.0
 source = "QSFP112 MSA Specification Rev 2.1.2 (March 22, 2025): Figure 12, the SFF-8661 module (width 18.35, height 8.5, 52.4 REF in the cage, 20.0 MAX outside for Type 1, 19 MAX front width); Table 6 power classes 1 to 7 (1.5 to 5.0 W) and class 8 over 5.0 W, read from CMIS Page 00h Byte 200"
+
+[[form_factor]]
+slug = "qsfp-dd"
+name = "QSFP-DD"
+family = "qsfp-dd"
+width_mm = 18.35
+height_mm = 8.5
+length_mm = 78.26
+in_cage_mm = 58.26
+front_w_mm = 19.0
+lanes = 8
+lane_gbps = [25, 50]
+netbox = ["200gbase-x-qsfpdd", "400gbase-x-qsfpdd"]
+management = "CMIS"
+power_classes_w = [1.5, 3.5, 7.0, 8.0, 10.0, 12.0, 14.0]
+power_above_w = 14.0
+source = "QSFP-DD MSA, QSFP-DD/QSFP-DD800/QSFP-DD1600 Hardware Specification Rev 7.1 (June 25, 2024): Figure 42 (width 18.35, height 8.5, 58.26 REF body, 20 MAX outside the cage for Type 1, 19 MAX wide outside it), Table 12 Power Classes 1 to 7 (1.5 to 14 W) and class 8 over 14 W"
+
+[[form_factor]]
+slug = "qsfp-dd800"
+name = "QSFP-DD800"
+family = "qsfp-dd"
+width_mm = 18.35
+height_mm = 8.5
+length_mm = 78.26
+in_cage_mm = 58.26
+front_w_mm = 19.0
+lanes = 8
+lane_gbps = [100]
+netbox = ["800gbase-x-qsfpdd"]
+management = "CMIS"
+power_classes_w = [1.5, 3.5, 7.0, 8.0, 10.0, 12.0, 14.0]
+power_above_w = 14.0
+source = "QSFP-DD MSA, QSFP-DD/QSFP-DD800/QSFP-DD1600 Hardware Specification Rev 7.1 (June 25, 2024): Figure 63 (width 18.35, height 8.5, 58.26 REF body, 20 MAX outside the cage for Type 1, 19 MAX wide outside it), Table 12 Power Classes 1 to 7 (1.5 to 14 W) and class 8 over 14 W"
+
+[[form_factor]]
+slug = "qsfp-dd1600"
+name = "QSFP-DD1600"
+family = "qsfp-dd"
+width_mm = 18.35
+height_mm = 8.5
+length_mm = 78.26
+in_cage_mm = 58.26
+front_w_mm = 19.0
+lanes = 8
+lane_gbps = [200]
+netbox = ["1.6tbase-x-qsfpdd1600"]
+management = "CMIS"
+power_classes_w = [1.5, 3.5, 7.0, 8.0, 10.0, 12.0, 14.0]
+power_above_w = 14.0
+source = "QSFP-DD MSA, QSFP-DD/QSFP-DD800/QSFP-DD1600 Hardware Specification Rev 7.1 (June 25, 2024): section 8.2, the QSFP-DD800 module of Figure 63 (width 18.35, height 8.5, 58.26 REF body, 20 MAX outside the cage for Type 1, 19 MAX wide outside it), Table 12 Power Classes 1 to 7 (1.5 to 14 W) and class 8 over 14 W"
 
 [[form_factor]]
 slug = "osfp"

@@ -15,6 +15,10 @@ between, including new data and functions that keep the API compatible.
   every form factor in `data/form_factors.toml` has a defining document and its management
   interface. QSFP112 now carries its power classes (1.5 to 5.0 W, and declared above) from the
   QSFP112 MSA Rev 2.1.2, which confirms it takes the SFF-8661 module.
+- More pluggable form factors (#369): SFP224, SFP-DD and SFP-DD112, and QSFP-DD, QSFP-DD800
+  and QSFP-DD1600 in `data/form_factors.toml` and on the pluggable form factors sheet, from
+  SFF-TA-1031, the SFP-DD Hardware Rev 5.2 and the QSFP-DD Hardware Rev 7.1. SFP112 now cites
+  SFF-TA-1031 (SFP2) and carries its power levels.
 - PON systems and loss classes (#374, step 1): `network.pon` is now a subpackage, with
   `network.pon.classes` and `data/pon.toml` holding GPON classes B+ and C+ (ITU-T G.984.2
   Annex A and Appendix V) and XGS-PON classes N1, N2, E1 and E2 (ITU-T G.9807.1 Annex B), each
