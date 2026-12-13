@@ -14,8 +14,8 @@ These are generic rows, not any maker's cable: a foam-dielectric, corrugated-out
 each nominal size, described by its inner conductor diameter (inner_mm), nominal velocity of
 propagation (velocity_pct) and dielectric loss tangent (tan_delta). The module computes the
 rest from the coaxial line formulas: the dielectric diameter that gives 50 Ω, the attenuation
-at any frequency (conductor loss growing as √f, dielectric loss as f), and the TE11 cutoff
-above which the cable is not used. Inner diameters and loss tangents are typical of the
+at any frequency (conductor loss growing as √f, dielectric loss as f), and the TE11 cutoff;
+the cable is used up to 90 % of the cutoff, as makers rate large sizes below it. Inner diameters and loss tangents are typical of the
 size, chosen so the computed attenuation at 900 and 2000 MHz comes close to what makers
 typically publish for it. Every row is marked needs_validation; for a design, use the maker's
 own data (a row of your catalog, or a [[coax]] row of copper_cables.toml).
@@ -26,15 +26,17 @@ to a product, not a size, so these rows carry none.
 
 ## `[[cable]]`
 
-5 rows.
+7 rows.
 
-| `slug` | `name` | `aliases` | `nominal_size` | `inner_mm` | `velocity_pct` | `tan_delta` | `conductor` | `needs_validation` | Source |
-|---|---|---|---|---|---|---|---|---|---|
-| coax-3/8 | 3/8 in foam coax, 50 Ω (generic) | [3/8, 3/8 in] | 3/8 in | 2.6 | 88 | 5e-05 | copper-clad aluminum | true | [1] |
-| coax-1/2 | 1/2 in foam coax, 50 Ω (generic) | [1/2, 1/2 in, half inch] | 1/2 in | 4.8 | 88 | 5e-05 | copper-clad aluminum | true | [1] |
-| coax-7/8 | 7/8 in foam coax, 50 Ω (generic) | [7/8, 7/8 in] | 7/8 in | 9 | 89 | 5e-05 | copper tube | true | [1] |
-| coax-1-1/4 | 1-1/4 in foam coax, 50 Ω (generic) | [1-1/4, 1-1/4 in] | 1-1/4 in | 13.1 | 89 | 5e-05 | copper tube | true | [1] |
-| coax-1-5/8 | 1-5/8 in foam coax, 50 Ω (generic) | [1-5/8, 1-5/8 in] | 1-5/8 in | 17.3 | 89 | 5e-05 | copper tube | true | [1] |
+| `slug` | `name` | `aliases` | `nominal_size` | `inner_mm` | `velocity_pct` | `tan_delta` | `conductor` | `needs_validation` | `conductor_factor` | Source |
+|---|---|---|---|---|---|---|---|---|---|---|
+| coax-3/8 | 3/8 in foam coax, 50 Ω (generic) | [3/8, 3/8 in] | 3/8 in | 2.6 | 88 | 5e-05 | copper-clad aluminum | true |  | [1] |
+| coax-1/2 | 1/2 in foam coax, 50 Ω (generic) | [1/2, 1/2 in, half inch] | 1/2 in | 4.8 | 88 | 5e-05 | copper-clad aluminum | true |  | [1] |
+| coax-7/8 | 7/8 in foam coax, 50 Ω (generic) | [7/8, 7/8 in] | 7/8 in | 9 | 89 | 5e-05 | copper tube | true |  | [1] |
+| coax-1-1/4 | 1-1/4 in foam coax, 50 Ω (generic) | [1-1/4, 1-1/4 in] | 1-1/4 in | 13.1 | 89 | 5e-05 | copper tube | true |  | [1] |
+| coax-1-5/8 | 1-5/8 in foam coax, 50 Ω (generic) | [1-5/8, 1-5/8 in] | 1-5/8 in | 17.3 | 89 | 5e-05 | copper tube | true |  | [1] |
+| superflex-1/4 | 1/4 in superflexible coax, 50 Ω (generic) | [1/4 superflex, 1/4 in superflex] | 1/4 in superflex | 1.9 | 84 | 5e-05 | copper-clad aluminum | true | 1.3 | [1] |
+| superflex-3/8 | 3/8 in superflexible coax, 50 Ω (generic) | [3/8 superflex, 3/8 in superflex] | 3/8 in superflex | 2.8 | 83 | 5e-05 | copper-clad aluminum | true | 1.3 | [1] |
 
 **Sources**
 

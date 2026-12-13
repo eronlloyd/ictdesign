@@ -18,6 +18,11 @@ Above its first higher mode (TE11) a cable is not used, so it refuses frequencie
 >>> c.cutoff_mhz
 9776.0
 
+It is used up to 90 % of that, as makers rate their largest sizes below cutoff:
+
+>>> coax("1-5/8").max_mhz, coax("1/4 superflex").attenuation_db_per_100m(900)
+(2488.0, 20.77)
+
 A ``[[coax]]`` row of ``copper_cables.toml``, a maker's data, is found by its slug too, and
 answers the same ``insertion_loss_db``.
 
@@ -29,8 +34,16 @@ and each adds its excess loss on every path:
 >>> t = coupler(10)
 >>> t.tap_loss_db, t.through_loss_db
 (10.1, 0.56)
+>>> t.tap_loss_range_db
+(9.6, 10.6)
 >>> hybrid().loss_db()
 3.21
+
+One family of parts covers public safety from VHF to 900 MHz on one coax, another reaches
+4000 MHz for CBRS and C-band:
+
+>>> splitter(2, family="ps").mhz, coupler(7, family="wide").mhz
+((136.0, 960.0), (617.0, 4000.0))
 
 Every part carries the ratings a design is checked against: the band it is specified over, the
 average composite power it takes, and its PIM:
@@ -39,6 +52,17 @@ average composite power it takes, and its PIM:
 ['power', 'pim']
 >>> check(coupler(10), mhz=170)[0].message
 '10 dB coupler, DAS (350 to 2700 MHz) is specified from 350 to 2700 MHz, not at 170 MHz.'
+
+A hybrid used as a 2 × 1 combiner sends half its input into the load on its unused output:
+
+>>> check(hybrid(), mhz=851, composite_dbm=50.0, load=Load("25 W load", 25))[0].message
+'25 W load takes 25 W; the hybrid sends it half its input, 50 W. Use a load rated higher.'
+
+What PIM matters is in dBm, at the uplink receiver against its noise floor. A rating of
+−153 dBc at two 43 dBm tones is −110 dBm there, and falls 3 dB for each dB the tones drop:
+
+>>> pim_dbm(-153, 43.0), pim_dbm(-153, 33.0)
+(-110.0, -140.0)
 
 The generic rows stand in for a maker's: every one says so.
 
@@ -64,10 +88,13 @@ __all__ = [
     "Splitter", "Coupler", "Hybrid", "Attenuator", "Load", "Part", "splitter", "coupler",
     "hybrid", "splitters", "couplers", "FAMILIES",
     # checks
-    "check", "PassiveError",
+    "check", "pim_dbm", "PassiveError",
 ]  # fmt: skip
 
-FAMILIES = ("lmr", "das")
+FAMILIES = ("lmr", "ps", "das", "wide")
+USABLE_CUTOFF_FRACTION = 0.9  # coax is used up to this share of its TE11 cutoff
+PIM_TONE_DBM = 43.0  # IEC 62037-1 test tones, two at this power
+PIM_SLOPE_DB_PER_DB = 3.0  # third-order products rise 3 dB per dB of tone power, ideally
 COPPER_S_PER_M = 5.8e7  # annealed copper, IACS 100 %: the conductors' surface at RF
 MU0_H_PER_M = 4e-7 * math.pi
 ETA0_OHM = MU0_H_PER_M * SPEED_OF_LIGHT_M_PER_S
@@ -103,10 +130,13 @@ class RFCable:
     conductor: str
     source: str
     impedance_ohm: float = 50.0
+    conductor_factor: float = 1.0
     aliases: tuple[str, ...] = ()
     needs_validation: bool = False
 
     def __post_init__(self):
+        if self.conductor_factor < 1:
+            raise PassiveError(f"{self.slug}: conductor_factor is 1 or more (a smooth line is 1).")
         if self.inner_mm <= 0 or not 50 <= self.velocity_pct < 100:
             raise PassiveError(f"{self.slug}: give inner_mm above 0 and velocity_pct 50 to 99.")
         if not 0 <= self.tan_delta < 0.01 or self.impedance_ohm <= 0:
@@ -136,19 +166,31 @@ class RFCable:
         )
         return round(fc / 1e6, 0)
 
+    @property
+    def max_mhz(self) -> float:
+        """The highest frequency the cable is used at: 90 % of its TE11 cutoff."""
+        return round(self.cutoff_mhz * USABLE_CUTOFF_FRACTION, 0)
+
     def attenuation_db_per_100m(self, mhz: float) -> float:
-        """Conductor loss, Rs/(2η)·(1/a + 1/b)/ln(b/a), plus dielectric loss, π·f·√εr·tanδ/c,
-        in dB per 100 m at ``mhz``."""
-        if not 0 < mhz < self.cutoff_mhz:
+        """Conductor loss, Rs/(2η)·(1/a + 1/b)/ln(b/a) times ``conductor_factor``, plus
+        dielectric loss, π·f·√εr·tanδ/c, in dB per 100 m at ``mhz``."""
+        if not 0 < mhz <= self.max_mhz:
             raise PassiveError(
-                f"{self.name} is used from above 0 to {self.cutoff_mhz:g} MHz (its TE11 cutoff)."
+                f"{self.name} is used up to {self.max_mhz:g} MHz, 90 % of its TE11 cutoff "
+                f"({self.cutoff_mhz:g} MHz)."
             )
         f = mhz * 1e6
         er = self.dielectric_constant
         a = self.inner_mm / 2000
         b = self.dielectric_mm / 2000
         rs = math.sqrt(math.pi * f * MU0_H_PER_M / COPPER_S_PER_M)
-        conductor = rs / (2 * ETA0_OHM / math.sqrt(er)) * (1 / a + 1 / b) / math.log(b / a)
+        conductor = (
+            self.conductor_factor
+            * rs
+            / (2 * ETA0_OHM / math.sqrt(er))
+            * (1 / a + 1 / b)
+            / math.log(b / a)
+        )
         dielectric = math.pi * f * math.sqrt(er) * self.tan_delta / SPEED_OF_LIGHT_M_PER_S
         return _round((conductor + dielectric) * NP_TO_DB * 100)
 
@@ -263,11 +305,22 @@ class Coupler(_Ratings):
     through port the rest."""
 
     coupling_db: float = 10.0
+    tolerance_db: float = 0.0
 
     def __post_init__(self):
         self._check_ratings()
         if self.coupling_db <= 3:
             raise PassiveError(f"{self.slug}: a coupler couples more than 3 dB; use a splitter.")
+        if not 0 <= self.tolerance_db < self.coupling_db - 3:
+            raise PassiveError(
+                f"{self.slug}: tolerance_db must be 0 or more, and keep it a coupler."
+            )
+
+    @property
+    def tap_loss_range_db(self) -> tuple[float, float]:
+        """The least and most tap loss within the coupling tolerance."""
+        return (_round(self.tap_loss_db - self.tolerance_db),
+                _round(self.tap_loss_db + self.tolerance_db))  # fmt: skip
 
     @property
     def tap_loss_db(self) -> float:
@@ -421,12 +474,29 @@ def hybrid(family: str = "das") -> Hybrid:
 # --- checks -----------------------------------------------------------------------------------
 
 
+def pim_dbm(pim_dbc: float, tone_dbm: float, *, rated_tone_dbm: float = PIM_TONE_DBM,
+            slope_db_per_db: float = PIM_SLOPE_DB_PER_DB) -> float:  # fmt: skip
+    """The third-order PIM product, in dBm, of a part rated ``pim_dbc`` (with two tones of
+    ``rated_tone_dbm``) when its tones are ``tone_dbm`` each. At the rated tones it is the
+    tone plus the rating (−153 dBc at 43 dBm is −110 dBm); it falls ``slope_db_per_db`` for
+    every dB the tones drop (3 in theory; measured parts often show 2.5 to 3). Compare it,
+    referred to the uplink receiver, with that receiver's noise floor."""
+    if pim_dbc >= 0:
+        raise PassiveError("A PIM rating is below the carriers, so negative.")
+    if not 1 <= slope_db_per_db <= 3:
+        raise PassiveError("A PIM slope is between 1 and 3 dB per dB.")
+    rated = rated_tone_dbm + pim_dbc
+    return _round(rated + slope_db_per_db * (tone_dbm - rated_tone_dbm))
+
+
 def check(part: Part, *, mhz: float, composite_dbm: float | None = None,
-          pim_required_dbc: float | None = None) -> list[Problem]:  # fmt: skip
+          pim_required_dbc: float | None = None,
+          load: Load | None = None) -> list[Problem]:  # fmt: skip
     """What is wrong with using ``part`` at ``mhz``, fed ``composite_dbm`` (the sum of every
     carrier at its input), where the design needs PIM of ``pim_required_dbc`` or better:
     a frequency outside its range, more power than its rating, PIM worse than required or not
-    rated at all."""
+    rated at all. A hybrid used as a 2 × 1 combiner sends half of what it is fed into the
+    ``load`` on its unused output, so that load's rating is checked against the half."""
     found = []
     ref = (part.slug,)
     lo, hi = part.mhz
@@ -438,6 +508,14 @@ def check(part: Part, *, mhz: float, composite_dbm: float | None = None,
         msg = (f"{part.name} takes {part.power_w:g} W; {fed_w:.3g} W ({composite_dbm:g} dBm) "
                "is fed to it. Use a part rated higher or feed it less.")  # fmt: skip
         found.append(Problem("power", msg, ref))
+    if load is not None:
+        if not isinstance(part, Hybrid):
+            raise PassiveError("Only a hybrid's unused output ends in a load.")
+        if composite_dbm is not None and dbm_to_w(composite_dbm) / 2 > load.power_w:
+            half_w = dbm_to_w(composite_dbm) / 2
+            msg = (f"{load.name} takes {load.power_w:g} W; the hybrid sends it half its input, "
+                   f"{half_w:.3g} W. Use a load rated higher.")  # fmt: skip
+            found.append(Problem("power", msg, (part.slug, load.slug)))
     if pim_required_dbc is not None:
         if part.pim_dbc is None:
             msg = f"{part.name} has no PIM rating; the design needs {pim_required_dbc:g} dBc."

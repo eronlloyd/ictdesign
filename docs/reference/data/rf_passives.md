@@ -21,12 +21,16 @@ Excess loss, power and PIM are typical planning allowances, not a maker's values
 row is marked needs_validation. Use the maker's data sheet values for a design (as rows of
 your catalog).
 
-family: lmr (VHF and UHF land mobile, 136-520 MHz) or das (350-2700 MHz).
+A coupler's coupling_db is nominal, within ± tolerance_db.
+
+family: lmr (VHF and UHF land mobile, 136-520 MHz), ps (public safety, VHF to 900 MHz, for an
+ERRCS carrying VHF or UHF with 700 and 800 MHz on one coax, 136-960 MHz), das (350-2700 MHz)
+or wide (617-4000 MHz, for CBRS and C-band as well). A wider part loses a little more.
 ```
 
 ## `[[splitter]]`
 
-8 rows.
+16 rows.
 
 | `slug` | `name` | `family` | `ways` | `excess_db` | `mhz` | `power_w` | `pim_dbc` | `needs_validation` | Source |
 |---|---|---|---|---|---|---|---|---|---|
@@ -34,10 +38,18 @@ family: lmr (VHF and UHF land mobile, 136-520 MHz) or das (350-2700 MHz).
 | lmr-splitter-3 | 3-way splitter, land mobile (VHF and UHF) | lmr | 3 | 0.3 | [136, 520] | 500 | -153 | true | [1] |
 | lmr-splitter-4 | 4-way splitter, land mobile (VHF and UHF) | lmr | 4 | 0.3 | [136, 520] | 500 | -153 | true | [1] |
 | lmr-splitter-8 | 8-way splitter, land mobile (VHF and UHF) | lmr | 8 | 0.5 | [136, 520] | 500 | -153 | true | [1] |
+| ps-splitter-2 | 2-way splitter, public safety (VHF to 900 MHz) | ps | 2 | 0.3 | [136, 960] | 300 | -153 | true | [1] |
+| ps-splitter-3 | 3-way splitter, public safety (VHF to 900 MHz) | ps | 3 | 0.4 | [136, 960] | 300 | -153 | true | [1] |
+| ps-splitter-4 | 4-way splitter, public safety (VHF to 900 MHz) | ps | 4 | 0.4 | [136, 960] | 300 | -153 | true | [1] |
+| ps-splitter-8 | 8-way splitter, public safety (VHF to 900 MHz) | ps | 8 | 0.6 | [136, 960] | 300 | -153 | true | [1] |
 | das-splitter-2 | 2-way splitter, DAS (350 to 2700 MHz) | das | 2 | 0.2 | [350, 2700] | 300 | -153 | true | [1] |
 | das-splitter-3 | 3-way splitter, DAS (350 to 2700 MHz) | das | 3 | 0.3 | [350, 2700] | 300 | -153 | true | [1] |
 | das-splitter-4 | 4-way splitter, DAS (350 to 2700 MHz) | das | 4 | 0.3 | [350, 2700] | 300 | -153 | true | [1] |
 | das-splitter-8 | 8-way splitter, DAS (350 to 2700 MHz) | das | 8 | 0.5 | [350, 2700] | 300 | -153 | true | [1] |
+| wide-splitter-2 | 2-way splitter, wideband (617 to 4000 MHz) | wide | 2 | 0.3 | [617, 4000] | 300 | -153 | true | [1] |
+| wide-splitter-3 | 3-way splitter, wideband (617 to 4000 MHz) | wide | 3 | 0.4 | [617, 4000] | 300 | -153 | true | [1] |
+| wide-splitter-4 | 4-way splitter, wideband (617 to 4000 MHz) | wide | 4 | 0.4 | [617, 4000] | 300 | -153 | true | [1] |
+| wide-splitter-8 | 8-way splitter, wideband (617 to 4000 MHz) | wide | 8 | 0.6 | [617, 4000] | 300 | -153 | true | [1] |
 
 **Sources**
 
@@ -45,33 +57,57 @@ family: lmr (VHF and UHF land mobile, 136-520 MHz) or das (350-2700 MHz).
 
 ## `[[coupler]]`
 
-10 rows.
+32 rows.
 
-| `slug` | `name` | `family` | `coupling_db` | `excess_db` | `mhz` | `power_w` | `pim_dbc` | `needs_validation` | Source |
-|---|---|---|---|---|---|---|---|---|---|
-| lmr-coupler-6 | 6 dB coupler, land mobile (VHF and UHF) | lmr | 6 | 0.1 | [136, 520] | 500 | -153 | true | [1] |
-| lmr-coupler-10 | 10 dB coupler, land mobile (VHF and UHF) | lmr | 10 | 0.1 | [136, 520] | 500 | -153 | true | [1] |
-| lmr-coupler-15 | 15 dB coupler, land mobile (VHF and UHF) | lmr | 15 | 0.1 | [136, 520] | 500 | -153 | true | [1] |
-| lmr-coupler-20 | 20 dB coupler, land mobile (VHF and UHF) | lmr | 20 | 0.1 | [136, 520] | 500 | -153 | true | [1] |
-| lmr-coupler-30 | 30 dB coupler, land mobile (VHF and UHF) | lmr | 30 | 0.1 | [136, 520] | 500 | -153 | true | [1] |
-| das-coupler-6 | 6 dB coupler, DAS (350 to 2700 MHz) | das | 6 | 0.1 | [350, 2700] | 300 | -153 | true | [1] |
-| das-coupler-10 | 10 dB coupler, DAS (350 to 2700 MHz) | das | 10 | 0.1 | [350, 2700] | 300 | -153 | true | [1] |
-| das-coupler-15 | 15 dB coupler, DAS (350 to 2700 MHz) | das | 15 | 0.1 | [350, 2700] | 300 | -153 | true | [1] |
-| das-coupler-20 | 20 dB coupler, DAS (350 to 2700 MHz) | das | 20 | 0.1 | [350, 2700] | 300 | -153 | true | [1] |
-| das-coupler-30 | 30 dB coupler, DAS (350 to 2700 MHz) | das | 30 | 0.1 | [350, 2700] | 300 | -153 | true | [1] |
+| `slug` | `name` | `family` | `coupling_db` | `tolerance_db` | `excess_db` | `mhz` | `power_w` | `pim_dbc` | `needs_validation` | Source |
+|---|---|---|---|---|---|---|---|---|---|---|
+| lmr-coupler-6 | 6 dB coupler, land mobile (VHF and UHF) | lmr | 6 | 0.5 | 0.1 | [136, 520] | 500 | -153 | true | [1] |
+| lmr-coupler-7 | 7 dB coupler, land mobile (VHF and UHF) | lmr | 7 | 0.5 | 0.1 | [136, 520] | 500 | -153 | true | [1] |
+| lmr-coupler-8 | 8 dB coupler, land mobile (VHF and UHF) | lmr | 8 | 0.5 | 0.1 | [136, 520] | 500 | -153 | true | [1] |
+| lmr-coupler-10 | 10 dB coupler, land mobile (VHF and UHF) | lmr | 10 | 0.5 | 0.1 | [136, 520] | 500 | -153 | true | [1] |
+| lmr-coupler-13 | 13 dB coupler, land mobile (VHF and UHF) | lmr | 13 | 1 | 0.1 | [136, 520] | 500 | -153 | true | [1] |
+| lmr-coupler-15 | 15 dB coupler, land mobile (VHF and UHF) | lmr | 15 | 1 | 0.1 | [136, 520] | 500 | -153 | true | [1] |
+| lmr-coupler-20 | 20 dB coupler, land mobile (VHF and UHF) | lmr | 20 | 1 | 0.1 | [136, 520] | 500 | -153 | true | [1] |
+| lmr-coupler-30 | 30 dB coupler, land mobile (VHF and UHF) | lmr | 30 | 1 | 0.1 | [136, 520] | 500 | -153 | true | [1] |
+| ps-coupler-6 | 6 dB coupler, public safety (VHF to 900 MHz) | ps | 6 | 0.5 | 0.2 | [136, 960] | 300 | -153 | true | [1] |
+| ps-coupler-7 | 7 dB coupler, public safety (VHF to 900 MHz) | ps | 7 | 0.5 | 0.2 | [136, 960] | 300 | -153 | true | [1] |
+| ps-coupler-8 | 8 dB coupler, public safety (VHF to 900 MHz) | ps | 8 | 0.5 | 0.2 | [136, 960] | 300 | -153 | true | [1] |
+| ps-coupler-10 | 10 dB coupler, public safety (VHF to 900 MHz) | ps | 10 | 0.5 | 0.2 | [136, 960] | 300 | -153 | true | [1] |
+| ps-coupler-13 | 13 dB coupler, public safety (VHF to 900 MHz) | ps | 13 | 1 | 0.2 | [136, 960] | 300 | -153 | true | [1] |
+| ps-coupler-15 | 15 dB coupler, public safety (VHF to 900 MHz) | ps | 15 | 1 | 0.2 | [136, 960] | 300 | -153 | true | [1] |
+| ps-coupler-20 | 20 dB coupler, public safety (VHF to 900 MHz) | ps | 20 | 1 | 0.2 | [136, 960] | 300 | -153 | true | [1] |
+| ps-coupler-30 | 30 dB coupler, public safety (VHF to 900 MHz) | ps | 30 | 1 | 0.2 | [136, 960] | 300 | -153 | true | [1] |
+| das-coupler-6 | 6 dB coupler, DAS (350 to 2700 MHz) | das | 6 | 0.5 | 0.1 | [350, 2700] | 300 | -153 | true | [1] |
+| das-coupler-7 | 7 dB coupler, DAS (350 to 2700 MHz) | das | 7 | 0.5 | 0.1 | [350, 2700] | 300 | -153 | true | [1] |
+| das-coupler-8 | 8 dB coupler, DAS (350 to 2700 MHz) | das | 8 | 0.5 | 0.1 | [350, 2700] | 300 | -153 | true | [1] |
+| das-coupler-10 | 10 dB coupler, DAS (350 to 2700 MHz) | das | 10 | 0.5 | 0.1 | [350, 2700] | 300 | -153 | true | [1] |
+| das-coupler-13 | 13 dB coupler, DAS (350 to 2700 MHz) | das | 13 | 1 | 0.1 | [350, 2700] | 300 | -153 | true | [1] |
+| das-coupler-15 | 15 dB coupler, DAS (350 to 2700 MHz) | das | 15 | 1 | 0.1 | [350, 2700] | 300 | -153 | true | [1] |
+| das-coupler-20 | 20 dB coupler, DAS (350 to 2700 MHz) | das | 20 | 1 | 0.1 | [350, 2700] | 300 | -153 | true | [1] |
+| das-coupler-30 | 30 dB coupler, DAS (350 to 2700 MHz) | das | 30 | 1 | 0.1 | [350, 2700] | 300 | -153 | true | [1] |
+| wide-coupler-6 | 6 dB coupler, wideband (617 to 4000 MHz) | wide | 6 | 0.5 | 0.2 | [617, 4000] | 300 | -153 | true | [1] |
+| wide-coupler-7 | 7 dB coupler, wideband (617 to 4000 MHz) | wide | 7 | 0.5 | 0.2 | [617, 4000] | 300 | -153 | true | [1] |
+| wide-coupler-8 | 8 dB coupler, wideband (617 to 4000 MHz) | wide | 8 | 0.5 | 0.2 | [617, 4000] | 300 | -153 | true | [1] |
+| wide-coupler-10 | 10 dB coupler, wideband (617 to 4000 MHz) | wide | 10 | 0.5 | 0.2 | [617, 4000] | 300 | -153 | true | [1] |
+| wide-coupler-13 | 13 dB coupler, wideband (617 to 4000 MHz) | wide | 13 | 1 | 0.2 | [617, 4000] | 300 | -153 | true | [1] |
+| wide-coupler-15 | 15 dB coupler, wideband (617 to 4000 MHz) | wide | 15 | 1 | 0.2 | [617, 4000] | 300 | -153 | true | [1] |
+| wide-coupler-20 | 20 dB coupler, wideband (617 to 4000 MHz) | wide | 20 | 1 | 0.2 | [617, 4000] | 300 | -153 | true | [1] |
+| wide-coupler-30 | 30 dB coupler, wideband (617 to 4000 MHz) | wide | 30 | 1 | 0.2 | [617, 4000] | 300 | -153 | true | [1] |
 
 **Sources**
 
-1. Ideal directional coupler, through loss −10·log10(1 − 10^(−C/10)); excess loss, power and PIM ratings are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)
+1. Ideal directional coupler, through loss −10·log10(1 − 10^(−C/10)); excess loss, tolerance, power and PIM are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)
 
 ## `[[hybrid]]`
 
-2 rows.
+4 rows.
 
 | `slug` | `name` | `family` | `inputs` | `outputs` | `excess_db` | `isolation_db` | `mhz` | `power_w` | `pim_dbc` | `needs_validation` | Source |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | lmr-hybrid-2x2 | 3 dB hybrid combiner 2 × 2, land mobile (VHF and UHF) | lmr | 2 | 2 | 0.2 | 25 | [136, 520] | 250 | -153 | true | [1] |
+| ps-hybrid-2x2 | 3 dB hybrid combiner 2 × 2, public safety (VHF to 900 MHz) | ps | 2 | 2 | 0.3 | 25 | [136, 960] | 200 | -153 | true | [1] |
 | das-hybrid-2x2 | 3 dB hybrid combiner 2 × 2, DAS (350 to 2700 MHz) | das | 2 | 2 | 0.2 | 25 | [350, 2700] | 200 | -153 | true | [1] |
+| wide-hybrid-2x2 | 3 dB hybrid combiner 2 × 2, wideband (617 to 4000 MHz) | wide | 2 | 2 | 0.3 | 25 | [617, 4000] | 200 | -153 | true | [1] |
 
 **Sources**
 
