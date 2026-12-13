@@ -71,7 +71,7 @@ with the code (#131).
 **Network items in text.** Cable assemblies can be written as one line and built piece by
 piece like a schematic ([post](blog/posts/2026-12-12-assembly-lines.md)), with the line kept in
 TRACE records and a NetBox custom field, and breakouts can mix plugs on their legs. Channels,
-racks and hybrid fiber, copper and power cables are text too, with one shared reader
+racks and hybrid fiber and power cables are text too, with one shared reader
 ([post](blog/posts/2026-12-12-network-items-in-text.md), #315), and a catalog sells hybrid
 cables with their own spec sheets ([guide](howto/catalog.md#sell-a-hybrid-cable)).
 Cross-connects and splice plans are text as well

@@ -7,7 +7,7 @@ an ``Assembly`` from each row and checks it (``check``): an APC end on multimode
 on a copper plug or an MPO without pins is refused with the row it came from, never guessed.
 Channel kits (``[[kit]]``) list their items by part number or join slug and get a loss budget.
 A row whose line or part number joins its cable types with ``+`` is a hybrid cable
-(``cabling.hybrids``): fiber and copper, or fiber and power conductors, under one jacket.
+(``cabling.hybrids``): fiber and DC power pairs under one jacket.
 
 Part numbers encode every field and parse back (``part_number``, ``from_part_number``)::
 
@@ -385,12 +385,12 @@ def read(text: str, format: str = "toml", catalog: Catalog | None = None) -> Cat
     (a NetBox cable type), ``fibers``, ``a_count`` and ``b_count`` (multi-fiber plugs on each
     end, default 1), ``length``, ``length_unit`` (default m), ``polarity`` (default B for two
     fibers, else A), ``leg_length_m`` and ``stagger_m`` for a breakout; and ``name``, ``label``,
-    ``color``, ``cable`` in either case. A ``text`` or ``part_number`` that joins its cable
-    types with ``+`` (``OS2 + Cat6A``, ``OS2+C6A``) is a hybrid cable and goes to ``hybrids``,
-    each unit checked. A kit row has ``name``, ``part_number``, ``items`` (part
-    numbers, assembly slugs or join slugs, in order) or ``text`` (the channel as text, as
-    ``cabling.chain`` reads it; a hybrid's unit as ``unit fiber, PART NUMBER``), and
-    ``wavelengths_nm`` (default 850 and 1300 nm for
+    ``color``, ``cable`` in either case. A ``text`` or ``part_number`` that joins DC power
+    pairs to its fiber with ``+`` (``OS2 + 2 × 12 AWG Cu stranded``, ``OS2+2X12AWGCUSTR``) is a
+    hybrid cable and goes to ``hybrids``, its fiber checked. A kit row has ``name``,
+    ``part_number``, ``items`` (part numbers, assembly slugs or join slugs, in order) or
+    ``text`` (the channel as text, as ``cabling.chain`` reads it; a hybrid's unit as
+    ``unit fiber, PART NUMBER``), and ``wavelengths_nm`` (default 850 and 1300 nm for
     multimode, else 1310 and 1550 nm).
 
     Rows that fail become ``problems``; the rest are kept, duplicates once."""
