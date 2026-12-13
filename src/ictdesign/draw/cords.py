@@ -22,6 +22,7 @@ import math
 from dataclasses import dataclass
 from typing import Literal
 
+from ..problems import Problem as BaseProblem
 from .anchors import PlacedAnchor
 from .drawing import bezier, curve_points
 from .shapes import Curve, Meta
@@ -35,12 +36,11 @@ NO_META = Meta()
 
 
 @dataclass(frozen=True, slots=True)
-class Problem:
+class Problem(BaseProblem):
     """What is wrong with a cord as drawn: its ``kind`` and a ``message`` saying what to
     change."""
 
     kind: ProblemKind
-    message: str
 
 
 @dataclass(frozen=True, slots=True)

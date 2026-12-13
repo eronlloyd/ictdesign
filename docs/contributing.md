@@ -113,6 +113,12 @@ These are how the library is already written. Reviewers check them.
   `@dataclass` is for a model you build up step by step (`Drawing`, `Layout`, `Rack`).
 - **Clear errors.** A module that validates input raises its own subclass of `ValueError`
   (`FiberError`, `GridError`), with a message that says what is wrong and how to fix it.
+- **One problem shape.** A check reports what it finds as
+  [`ictdesign.problems.Problem`](reference/problems.md)s (or a module's subclass naming its
+  kinds): a `kind`, a `message` that says what to change, `refs` to what was checked, a
+  `severity` (`error` or `warning`) and the `source` of the rule.
+- **Deprecations.** A public rename keeps the old name for one minor release, warning with
+  `DeprecationWarning` (`ictdesign._compat.renamed` and `alias`), and removes it in the next.
 - **NetBox names.** Racks, ports, cables and their fields follow the NetBox DCIM model.
 - **Public API.** A name without a leading underscore is public: give it type hints and a
   docstring. Where a module has `__all__`, keep it grouped by topic.

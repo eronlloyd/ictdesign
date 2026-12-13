@@ -43,6 +43,8 @@ each method end to end.
 from dataclasses import dataclass, field
 from typing import Literal
 
+from .._compat import renamed
+from ..problems import Problem as BaseProblem
 from .assemblies import Assembly, End, Polish
 
 ARRAY_TYPES = ("A", "B", "C")
@@ -164,11 +166,14 @@ class Cord:
 Part = Trunk | Adapter | Transition | Cord
 
 
+@renamed(parts="refs")
 @dataclass(frozen=True, slots=True)
-class Problem:
+class Problem(BaseProblem):
+    """What is wrong with a channel's polarity: its ``kind``, a ``message`` and the indexes
+    into the channel's parts (``refs``)."""
+
     kind: Literal["polarity", "gender", "polish"]
-    message: str
-    parts: tuple[int, ...] = ()  # indexes into the channel's parts
+    refs: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

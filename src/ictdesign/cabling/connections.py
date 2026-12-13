@@ -33,6 +33,8 @@ says whether they cross, as a TIA-568 duplex channel must (transmit meets receiv
 from dataclasses import dataclass, field
 from typing import Literal, get_args
 
+from .._compat import renamed
+from ..problems import Problem as BaseProblem
 from ..serialize import from_dict as _from_dict
 from ..serialize import to_dict as _to_dict
 from ..spaces.racks import DeviceType, PortTemplate, Rack
@@ -182,11 +184,14 @@ class Cable:
         return _from_dict(data, cls)
 
 
+@renamed(cables="refs")
 @dataclass(frozen=True, slots=True)
-class Problem:
+class Problem(BaseProblem):
+    """What is wrong with a plant: its ``kind``, a ``message`` and the indexes into
+    ``plant.cables`` of the cables concerned (``refs``)."""
+
     kind: ConnectionProblemKind
-    message: str
-    cables: tuple[int, ...] = ()  # indexes into plant.cables
+    refs: tuple[int, ...] = ()
 
 
 class Plant:

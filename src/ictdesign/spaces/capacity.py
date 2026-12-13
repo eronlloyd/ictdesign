@@ -52,6 +52,7 @@ from dataclasses import dataclass, field, fields
 from pathlib import Path
 
 from ..data import rows as data_rows
+from ..problems import Problem as BaseProblem
 from ..units import ft_to_m
 from .floor import SPACE_KINDS, G
 
@@ -437,18 +438,11 @@ def modules(load_kw: float, module_kw: float, redundancy: str = "N") -> int:
 
 
 @dataclass(frozen=True, slots=True)
-class Problem:
+class Problem(BaseProblem):
     """Something the plan does not close: its ``kind``, a ``message``, the parameter paths
     or names it concerns (``refs``) and its ``severity`` (``error`` or ``warning``)."""
 
     kind: str  # reference, power, cooling, density, structure, area, telecom or unsourced
-    message: str
-    refs: tuple[str, ...] = ()
-    severity: str = "error"
-
-    @property
-    def warning(self) -> bool:
-        return self.severity == "warning"
 
 
 @dataclass(frozen=True, slots=True)
