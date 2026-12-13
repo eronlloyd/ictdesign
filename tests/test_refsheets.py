@@ -45,6 +45,7 @@ fiber_cables = importlib.import_module("ictdesign.refsheets.fiber_cables")
 data_module = importlib.import_module("ictdesign.refsheets.data")
 fiber_colors = importlib.import_module("ictdesign.refsheets.fiber_colors")
 connector_types = importlib.import_module("ictdesign.refsheets.connector_types")
+form_factors_sheet = importlib.import_module("ictdesign.refsheets.form_factors")
 
 HERE = Path(__file__).parent / "visual" / "refsheets"
 DIGESTS = HERE / "digests.json"
@@ -324,6 +325,7 @@ def test_connector_types_sheet_shows_every_plug_both_polishes_and_the_profiles()
         polarity,
         fiber_cables,
         fiber_colors,
+        form_factors_sheet,
     ],
 )
 def test_module_doctests(module):
@@ -559,3 +561,23 @@ def test_connector_sheets_keep_a_clear_gap_between_everything_in_a_cell(module):
 def test_the_polish_panel_keeps_a_clear_gap_too():
     w = 2 * connector_types.CELL_W - 6
     _apart(connector_types.polish_parts(13, 7, w), w, connector_types.CELL_H - 6, "polishes")
+
+
+def test_form_factor_sheet_draws_every_module_once_and_lists_every_form_factor():
+    from ictdesign.draw import Dim, Use
+    from ictdesign.parts.formfactors import form_factors
+
+    s = sheet("pluggable-form-factors")
+    texts = _texts(s.body)
+    groups = form_factors_sheet.groups()
+    assert [len(g) for g in groups] == [5, 4, 1, 1, 1]
+    uses = [it.component.name for it in s.body.items if isinstance(it, Use)]
+    assert len(uses) == 3 * len(groups)  # top, side and front of each module, once
+    for f in form_factors().values():
+        assert any(t.startswith(f"{f.name}: ") for t in texts), f.name
+        assert s.item(f.slug)[1]["width_mm"] == f.width_mm
+    dims = [it.text for it in s.body.items if isinstance(it, Dim)]
+    for g in groups:
+        assert f"{g[0].length_mm:g}" in dims and f"{g[0].height_mm:g}" in dims
+    assert "QSFP28: 4 × 25G = 100G · SFF-8636 · to 5 W and declared above" in texts
+    assert "blue" in s.notes[0]
