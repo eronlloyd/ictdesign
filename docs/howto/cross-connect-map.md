@@ -36,13 +36,13 @@ which lane meets which:
 >>> _ = plant.connect(
 ...     [("SW-1", "front", "1"), ("SW-1", "front", "2")],
 ...     [("FE-1", "front", "1"), ("FE-1", "front", "2")],
-...     cord,
+...     assembly=cord,
 ... )
->>> _ = plant.connect([("FE-1", "rear", "MPO 1")], [("FE-2", "rear", "MPO 1")], trunk)
+>>> _ = plant.connect([("FE-1", "rear", "MPO 1")], [("FE-2", "rear", "MPO 1")], assembly=trunk)
 >>> _ = plant.connect(
 ...     [("FE-2", "front", "11"), ("FE-2", "front", "12")],
 ...     [("SW-2", "front", "1"), ("SW-2", "front", "2")],
-...     cord,
+...     assembly=cord,
 ... )
 >>> plant.problems()
 []

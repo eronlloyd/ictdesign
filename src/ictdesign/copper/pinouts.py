@@ -21,6 +21,7 @@ wires in pin order below it, and a table of pins, colors, pairs, signals and PoE
 from dataclasses import dataclass
 from functools import cache
 
+from .._compat import keywords
 from ..data import rows
 from ..errors import ICTDesignError
 
@@ -77,7 +78,8 @@ def schemes() -> tuple[str, ...]:
     return tuple(r["name"] for r in _table("scheme").values())
 
 
-def pinout(scheme: str = "T568B", signal: str = "", poe: str = "") -> tuple[Pin, ...]:
+@keywords("poe")
+def pinout(scheme: str = "T568B", signal: str = "", *, poe: str = "") -> tuple[Pin, ...]:
     """Pins 1 to 8 under ``scheme`` (T568A or T568B), with what they carry for a ``signal``
     (``100base-tx`` or ``1000base-t``) and for a ``poe`` alternative (``alternative-a``,
     ``alternative-b`` or ``4-pair``), when given."""
@@ -96,8 +98,9 @@ def pinout(scheme: str = "T568B", signal: str = "", poe: str = "") -> tuple[Pin,
     return tuple(out)
 
 
+@keywords("poe")
 def sources(wiring: tuple[str, ...] = ("T568A", "T568B"), signal: tuple[str, ...] = (),
-            poe: tuple[str, ...] = ()) -> tuple[str, ...]:  # fmt: skip
+            *, poe: tuple[str, ...] = ()) -> tuple[str, ...]:  # fmt: skip
     """The ``source`` of each data row behind a pinout of ``wiring``, ``signal`` and ``poe``
     (the pair colors always), each once, in the order first used.
 
@@ -145,8 +148,9 @@ def _wire(x: float, y: float, w: float, h: float, pin: Pin) -> list:
     return out
 
 
+@keywords("poe", "title")
 def pinout_drawing(wiring: tuple[str, ...] = ("T568A", "T568B"),
-                   signal: str | tuple[str, ...] = "1000base-t", poe: str | tuple[str, ...] = "",
+                   signal: str | tuple[str, ...] = "1000base-t", *, poe: str | tuple[str, ...] = "",
                    title: str = ""):  # fmt: skip
     """Each scheme's plug face, enlarged, with its wires in pin order below it, and a table of
     every pin: its wire and pair in each scheme, what it carries for each ``signal`` and its

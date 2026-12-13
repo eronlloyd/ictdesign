@@ -51,11 +51,11 @@ def patching() -> Drawing:
     for k in range(1, 6, 2):
         pair = [str(k), str(k + 1)]
         plant.connect([("SW-A1", "front", n) for n in pair],
-                      [("FP-A1", "front", n) for n in pair], cord)  # fmt: skip
+                      [("FP-A1", "front", n) for n in pair], assembly=cord)  # fmt: skip
         plant.connect([("FP-B1", "front", n) for n in pair],
-                      [("SW-B1", "front", n) for n in pair], cord)  # fmt: skip
+                      [("SW-B1", "front", n) for n in pair], assembly=cord)  # fmt: skip
     plant.connect([("FP-A1", "front", "20"), ("FP-A1", "front", "21")],
-                  [("FP-B1", "front", "20"), ("FP-B1", "front", "21")], cord)  # fmt: skip
+                  [("FP-B1", "front", "20"), ("FP-B1", "front", "21")], assembly=cord)  # fmt: skip
     return cross_connect(plant, [a, b], title="Cross-connect, racks A and B")
 
 

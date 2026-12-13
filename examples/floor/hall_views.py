@@ -100,8 +100,8 @@ def drawings() -> dict[str, Drawing]:
         "hall-plan.svg": floor_plan(
             lay, clearances=False, sections=[A, B], elevations=ELEVATIONS, labels="identifier"
         ),
-        "row-b-front.svg": row_elevation(lay, "row-b", "front"),
-        "row-b-rear.svg": row_elevation(lay, "row-b", "rear"),
+        "row-b-front.svg": row_elevation(lay, "row-b", face="front"),
+        "row-b-rear.svg": row_elevation(lay, "row-b", face="rear"),
         "section-a.svg": section(lay, A),
         "section-b.svg": section(lay, B),
         "hall-checks.svg": floor_plan(bad, clearances=False, sections=[A]),

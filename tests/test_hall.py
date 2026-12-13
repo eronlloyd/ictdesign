@@ -24,7 +24,7 @@ from ictdesign.spaces.hall import (
     row_elevation,
     section,
     tiers,
-    top,
+    top_mm,
 )
 from ictdesign.spaces.racks import Device, Rack, device_type, rack_type
 
@@ -37,9 +37,9 @@ def hall(**kw):
                structure=Structure(12, raised_floor_mm=600, tile_mm=600), **kw)  # fmt: skip
     lay = Layout(fl)
     srv = [Rack(rack_type(CAB), [Device(device_type("server-2u"), 10)]) for _ in range(4)]
-    lay.row(srv, (1200, 1330), "south", RackGroup("a", "Row A"))
-    lay.row([Rack(rack_type(CAB)) for _ in range(4)], (1200, 3600), "north",
-            RackGroup("b", "Row B"))  # fmt: skip
+    lay.row(srv, (1200, 1330), facing="south", group=RackGroup("a", "Row A"))
+    lay.row([Rack(rack_type(CAB)) for _ in range(4)], (1200, 3600), facing="north",
+            group=RackGroup("b", "Row B"))  # fmt: skip
     lay.pathways += tiers("Row A", ((600, 1865), (4200, 1865)), ("fiber", 2700, 300, 100),
                           ("copper", 2900, 450, 100))  # fmt: skip
     return lay
@@ -67,7 +67,7 @@ def test_tiers():
 def test_a_good_hall_passes():
     lay = hall()
     assert check_heights(lay) == []
-    assert top(lay.racks[0]) == 2000
+    assert top_mm(lay.racks[0]) == 2000
 
 
 def test_racks_and_ceiling():
@@ -115,7 +115,7 @@ def test_containment():
     lay = hall()
     lay.containment = [Containment("a", "b", "cold")]
     c = lay.containment[0]
-    assert c.box(lay) == (1200, 2400, 3600, 3600) and c.top(lay) == 2000
+    assert c.box(lay) == (1200, 2400, 3600, 3600) and c.top_mm(lay) == 2000
     assert check_heights(lay) == []
     lay.containment = [Containment("a", "b", "cold", height_mm=1800)]
     (p,) = check_heights(lay)
@@ -190,7 +190,7 @@ def test_views():
     lay.zones = [CoordinationZone("Row A zone", "ict-pathway", 2650, 3050,
                                   rect(600, 1500, 3600, 700))]  # fmt: skip
     for face in ("front", "rear"):
-        svg = to_svg(row_elevation(lay, "a", face))
+        svg = to_svg(row_elevation(lay, "a", face=face))
         for text in ("Row A · front" if face == "front" else "Row A · rear", "AC04", "FFL ±0",
                      "Ceiling +3600", "Slab −600", "Row A · tier 1 fiber", "Cold aisle containment",
                      "Row A zone"):  # fmt: skip
@@ -208,7 +208,7 @@ def test_views():
     with pytest.raises(ValueError):
         row_elevation(lay, "zz")
     with pytest.raises(ValueError):
-        row_elevation(lay, "a", "top")
+        row_elevation(lay, "a", face="top")
 
 
 def test_elevation_reads_left_to_right_as_seen():
@@ -217,7 +217,7 @@ def test_elevation_reads_left_to_right_as_seen():
         lay.place(Rack(rack_type(CAB), name=name), x, 1330, group=RackGroup("a", "A"))
 
     def order(face):
-        svg = to_svg(row_elevation(lay, "a", face))
+        svg = to_svg(row_elevation(lay, "a", face=face))
         return "WE" if svg.index(">WEST<") < svg.index(">EAST<") else "EW"
 
     # south-facing: from the front (standing south, looking north) west is on the left
@@ -271,7 +271,7 @@ def test_views_are_on_standard_layers():
     lay.perforate()
     lay.containment = [Containment("a", "b", "cold")]
     cut = SectionLine("A", (1500, 0), (1500, 9600))
-    for d in (row_elevation(lay, "a", "front"), section(lay, cut)):
+    for d in (row_elevation(lay, "a", face="front"), section(lay, cut)):
         names = [n.name for n in d.layer_tree()]
         assert names[0] == "spaces" and "equipment" in names and names[-1] == "notes", names
         assert "0" not in names  # everything is on a named layer

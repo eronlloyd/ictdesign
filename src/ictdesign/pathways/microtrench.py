@@ -15,6 +15,7 @@ import math
 from dataclasses import dataclass, field
 
 from .. import data
+from .._compat import keywords
 from ..cabling.cables import FillError
 from ..units import in_to_mm, lb_per_ft_to_kg_per_m, lbf_to_n, mm_to_in
 
@@ -107,7 +108,8 @@ class Product:
     on_edge: bool = False  # flat and Flex bundles stood on their long side
 
     @classmethod
-    def make(cls, kind: str, ways: int = 1, microduct: str = "", count: int = 1,
+    @keywords("microduct", "count", "on_edge")
+    def make(cls, kind: str, ways: int = 1, *, microduct: str = "", count: int = 1,
              on_edge: bool = False) -> Product:  # fmt: skip
         if kind not in KINDS:
             raise FillError(f"“{kind}” is not a product; use {', '.join(KINDS)}.")

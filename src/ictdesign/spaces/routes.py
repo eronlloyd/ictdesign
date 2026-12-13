@@ -29,6 +29,7 @@ import heapq
 import itertools
 from dataclasses import dataclass
 
+from .._compat import keywords
 from ..errors import ICTDesignError
 from ..geometry.plan import boxes_overlap, grow_box
 from .floor import Layout, Pathway, PlacedRack, Point
@@ -95,20 +96,20 @@ def _cross(a: Point, b: Point, c: Point, d: Point) -> Point | None:
 
 
 def _height(p: PlacedRack) -> float:
-    return frame(p.rack.rack_type).height
+    return frame(p.rack.rack_type).height_mm
 
 
 def drops(layout: Layout) -> list[Drop]:
     """Where each rack meets each telecom pathway that passes over or under it."""
     out = []
     for i, p in enumerate(layout.racks):
-        x0, y0, x1, y1 = p.box
+        x0, y0, x1, y1 = p.box_mm
         c = ((x0 + x1) / 2, (y0 + y1) / 2)
         for n, w in enumerate(layout.pathways):
             if w.service == "power":
                 continue
             for (a, b), box in zip(_segments(w), w.boxes(), strict=True):
-                if not boxes_overlap(grow_box(p.box, 50), box):
+                if not boxes_overlap(grow_box(p.box_mm, 50), box):
                     continue
                 q = _project(c, a, b)
                 vertical = (w.elevation_mm - _height(p) if w.kind == "overhead"
@@ -238,7 +239,7 @@ def route(layout: Layout, a: PlacedRack | int, b: PlacedRack | int, slack_m: flo
                      for u, v in itertools.pairwise(path))  # fmt: skip
 
     def center(p: PlacedRack) -> Point:
-        x0, y0, x1, y1 = p.box
+        x0, y0, x1, y1 = p.box_mm
         return (x0 + x1) / 2, (y0 + y1) / 2
 
     pts = [center(layout.racks[ia])]
@@ -251,7 +252,8 @@ def route(layout: Layout, a: PlacedRack | int, b: PlacedRack | int, slack_m: flo
                  round(vertical / 1000, 3), round(2 * slack_m, 3))  # fmt: skip
 
 
-def lengths(layout: Layout, to: PlacedRack | int, slack_m: float = 0.0) -> list[Route]:
+@keywords("slack_m")
+def lengths(layout: Layout, to: PlacedRack | int, *, slack_m: float = 0.0) -> list[Route]:
     """The route from every other rack with a pathway to rack ``to``; racks with no route are
     left out."""
     cache = _graph(layout)

@@ -99,3 +99,53 @@ def test_device_type_payload_carries_interfaces():
     assert len(data["interface_templates"]) == 65  # 64 ports and management
     assert data["module_bay_templates"][-1] == {"device_type": "nvidia-qm9700", "name": "osfp32"}
     assert "interface_templates" not in device_type("fiber-enclosure-1u").to_netbox()
+
+
+def test_racked_devices_get_positions():
+    b = superpod_build("dgx-b200")
+    rack = [d for d in b.racks if b.racks[d] == "SU1-R01"]
+    nodes = [d for d in rack if d.startswith("node")]
+    assert [b.positions[d] for d in nodes] == [(1.0, "front"), (11.0, "front"), (21.0, "front"),
+                                               (31.0, "front")]  # fmt: skip
+    assert b.positions["su1-r01-oob"] == (48.0, "front")
+    data = to_netbox(b)
+    row = next(r for r in data["devices"] if r["name"] == "node2")
+    assert (row["position"], row["face"]) == (11.0, "front")
+    assert counts(data)["positions"]["node2"] == (11.0, "front")
+    assert "position" not in next(r for r in to_netbox(superpod_build("dgx-b200", stack=False))
+                                  ["devices"] if r["name"] == "node2")  # fmt: skip
+
+
+def test_a_logical_rack_too_full_to_stack_keeps_no_positions():
+    b = superpod_build("amd-helios")
+    assert not any(b.racks[d] == "SU1-NET" for d in b.positions)
+    assert any(b.racks[d] == "SU1-R01" for d in b.positions)
+
+
+def test_cable_lengths_from_a_layout():
+    from ictdesign.network.netbox import Build, Cable
+    from ictdesign.spaces.floor import Floor, Grid, Layout, Pathway, rect
+    from ictdesign.spaces.racks import Rack, device_type, rack_type
+
+    lay = Layout(Floor("Room", rect(0, 0, 12000, 9600), grids=(Grid(),)))
+    for name, x in (("R1", 1200), ("R2", 6000)):
+        lay.place(Rack(rack_type("generic-cabinet-42u-600x1070"), name=name), x, 1330)
+    lay.pathways.append(Pathway("Row 1", ((600, 1865), (9000, 1865)), 300, 2700))
+    sw = device_type("nvidia-sn2201")
+    b = Build("t", {"a": sw, "b": sw, "c": sw, "x": sw}, {"a": "R1", "b": "R2", "c": "R1"},
+              [Cable(("a", "p1"), ("b", "p1"), fabric="f"),
+               Cable(("a", "p2"), ("c", "p1"), fabric="f"),
+               Cable(("a", "p3"), ("x", "p1"), fabric="f")])  # fmt: skip
+    b.measure(lay)
+    assert [c.length_m for c in b.cables] == [12.2, 3.0, None]
+    data = to_netbox(b)
+    assert [(c.get("length"), c.get("length_unit")) for c in data["cables"]] == [
+        (12.2, "m"), (3.0, "m"), (None, None)]  # fmt: skip
+    assert counts(data)["lengths"] == {"f-1": 12.2, "f-2": 3.0}
+
+
+def test_models_do_not_repeat_the_maker_in_netbox():
+    data = to_netbox(superpod_build("dgx-b200"))
+    models = {r["slug"]: r["model"] for r in data["device_types"]}
+    assert models["nvidia-dgx-b200"] == "DGX B200"
+    assert device_type("nvidia-dgx-b200").model == "NVIDIA DGX B200"  # drawings keep it

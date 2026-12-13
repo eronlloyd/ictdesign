@@ -72,7 +72,7 @@ def test_drawing_with_a_column_for_each_signal_and_poe_alternative():
 
 
 def test_sources_name_each_row_drawn_once():
-    found = sources(("T568A", "T568B"), ("1000base-t",), ("4-pair",))
+    found = sources(("T568A", "T568B"), ("1000base-t",), poe=("4-pair",))
     assert len(found) == len(set(found)) == 5  # the four pair rows share one source
     assert "4-pair" in found[-1]
     with pytest.raises(PinoutError):

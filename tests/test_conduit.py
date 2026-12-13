@@ -78,7 +78,7 @@ class TestCalculate:
 class TestSubducts:
     def test_subducts_count_as_cables_of_their_outside_diameter(self):
         spec = SubductSpec.preset("hdpe-1", limit_pct=50, name="North")
-        r = calculate("pvc40", 103, [], [Subduct(spec, [CableLine.of("cat6", 10)])] * 3)
+        r = calculate("pvc40", 103, [], subducts=[Subduct(spec, [CableLine.of("cat6", 10)])] * 3)
         assert spec.inner_mm == pytest.approx(1.101 * 25.4)
         assert r.occupied_area_mm2 == pytest.approx(3 * math.pi / 4 * (1.315 * 25.4) ** 2)
         assert [c.label for c in r.subducts] == ["North"] * 3
@@ -87,7 +87,7 @@ class TestSubducts:
     def test_custom(self):
         mesh = SubductSpec.custom("mesh", 50)
         assert mesh.outer_mm == 50 and mesh.kind == "mesh" and not mesh.is_preset
-        solid = SubductSpec.custom("solid", 25, 30)
+        solid = SubductSpec.custom("solid", 25, outer_mm=30)
         assert solid.area_mm2 == pytest.approx(math.pi / 4 * 625)
 
     @pytest.mark.parametrize(
@@ -96,8 +96,10 @@ class TestSubducts:
          ("foam", 25, 30), ("mesh", 50, None, 0)],
     )  # fmt: skip
     def test_invalid_custom(self, args):
+        kind, inner_mm, *rest = args
+        options = dict(zip(("outer_mm", "limit_pct"), rest, strict=False))
         with pytest.raises(FillError):
-            SubductSpec.custom(*args)
+            SubductSpec.custom(kind, inner_mm, **options)
 
     def test_unknown_preset(self):
         with pytest.raises(FillError):

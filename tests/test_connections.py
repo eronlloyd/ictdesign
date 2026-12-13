@@ -21,7 +21,7 @@ TRUNK = assembly("mpo12-trunk-om4-15m")  # type B
 
 def plant():
     p = Plant({"P1": PANEL, "P2": PANEL, "S1": SWITCH, "S2": SWITCH})
-    p.connect([("P1", "rear", "MPO 1")], [("P2", "rear", "MPO 1")], TRUNK)
+    p.connect([("P1", "rear", "MPO 1")], [("P2", "rear", "MPO 1")], assembly=TRUNK)
     return p
 
 
@@ -41,12 +41,12 @@ def test_trace_crosses_the_trunk_by_its_polarity():
 def test_duplex_channel_needs_an_odd_number_of_flips():
     p = plant()
     p.connect([("S1", "front", "1"), ("S1", "front", "2")],
-              [("P1", "front", "1"), ("P1", "front", "2")], CORD)  # fmt: skip
+              [("P1", "front", "1"), ("P1", "front", "2")], assembly=CORD)  # fmt: skip
     tx, rx, crossed = p.duplex(Termination("S1", "front", "1"), Termination("S1", "front", "2"))
     assert (str(tx), str(rx)) == ("P2 front 11", "P2 front 12")
     assert not crossed  # a B cord and a B trunk: straight through
     p.connect([("P2", "front", "11"), ("P2", "front", "12")],
-              [("S2", "front", "1"), ("S2", "front", "2")], CORD)  # fmt: skip
+              [("S2", "front", "1"), ("S2", "front", "2")], assembly=CORD)  # fmt: skip
     tx, rx, crossed = p.duplex(Termination("S1", "front", "1"), Termination("S1", "front", "2"))
     assert (str(tx), str(rx)) == ("S2 front 2", "S2 front 1")
     assert crossed  # three flips: transmit meets receive
@@ -55,7 +55,11 @@ def test_duplex_channel_needs_an_odd_number_of_flips():
 def test_a_type_a_trunk_keeps_lanes():
     p = Plant({"P1": PANEL, "P2": PANEL})
     straight = assembly("mpo12-trunk-om4-15m")
-    p.connect([("P1", "rear", "MPO 1")], [("P2", "rear", "MPO 1")], replace(straight, polarity="A"))
+    p.connect(
+        [("P1", "rear", "MPO 1")],
+        [("P2", "rear", "MPO 1")],
+        assembly=replace(straight, polarity="A"),
+    )
     assert ends(p, "P1", "5") == "P2 front 5"
 
 
@@ -64,16 +68,16 @@ def test_a_breakout_lands_each_lane_on_its_leg():
     mpo = DeviceType("Spine", front_ports=(PortTemplate("mpo", 1, "MPO {n}", positions=8),))
     p = Plant({"S": mpo, "L": lc8})
     p.connect([("S", "front", "MPO 1")], [("L", "front", str(n)) for n in range(1, 9)],
-              assembly("mpo8-lc-breakout-os2-5m"))  # fmt: skip
+              assembly=assembly("mpo8-lc-breakout-os2-5m"))  # fmt: skip
     assert p.problems() == [], p.problems()
     assert str(p.trace(Termination("S", "front", "MPO 1"), 3)[-1]) == "L front 3"
 
 
 def test_problems():
     p = plant()
-    p.connect([("P1", "rear", "MPO 1")], [("P2", "rear", "MPO 2")], TRUNK)  # MPO 1 again
+    p.connect([("P1", "rear", "MPO 1")], [("P2", "rear", "MPO 2")], assembly=TRUNK)  # MPO 1 again
     p.connect([("P1", "front", "1"), ("P1", "front", "2")],
-              [("P1", "rear", "MPO 3")], CORD)  # LC plugs on an MPO port  # fmt: skip
+              [("P1", "rear", "MPO 3")], assembly=CORD)  # LC plugs on an MPO port  # fmt: skip
     p.connect([("P9", "front", "1")], [("P1", "front", "99")])
     p.connect([("P1", "front", "40")], [("P1", "rear", "MPO 4")])  # 1 position against 12
     p.connect([("S1", "front", "3"), ("S1", "front", "4")], [("S2", "front", "3")])
@@ -89,7 +93,7 @@ def test_polished_port_types_must_match():
     upc = DeviceType("UPC panel", front_ports=(PortTemplate("lc-upc", 2),))
     p = Plant({"A": apc, "U": upc})
     p.connect([("U", "front", "1"), ("U", "front", "2")],
-              [("A", "front", "1"), ("A", "front", "2")], CORD)  # UPC plugs  # fmt: skip
+              [("A", "front", "1"), ("A", "front", "2")], assembly=CORD)  # UPC plugs  # fmt: skip
     found = p.problems()
     assert [x.kind for x in found] == ["connector", "connector"]
     assert all("A front" in x.message for x in found)
@@ -127,7 +131,7 @@ def test_a_duplex_interface_takes_both_plugs_of_a_duplex_cord():
     p.connect(
         [("S1", "front", "Eth1")],
         [("P1", "front", "1"), ("P1", "front", "2")],
-        assembly("lc-lc-duplex-om4-2m"),
+        assembly=assembly("lc-lc-duplex-om4-2m"),
     )
     assert p.problems() == []
     lanes = p.lanes(0)
@@ -149,9 +153,9 @@ def test_mixed_legs_each_meet_their_own_port():
     p = Plant({"S": mpo, "L": lc4, "C": sc4})
     legs = [("L", "front", str(n)) for n in range(1, 5)] + [("C", "front", str(n))
                                                             for n in range(1, 5)]  # fmt: skip
-    p.connect([("S", "front", "MPO 1")], legs, mixed)
+    p.connect([("S", "front", "MPO 1")], legs, assembly=mixed)
     assert p.problems() == []
     assert str(p.trace(Termination("S", "front", "MPO 1"), 6)[-1]) == "C front 2"
     swapped = Plant({"S": mpo, "L": lc4, "C": sc4})
-    swapped.connect([("S", "front", "MPO 1")], legs[4:] + legs[:4], mixed)
+    swapped.connect([("S", "front", "MPO 1")], legs[4:] + legs[:4], assembly=mixed)
     assert [x.kind for x in swapped.problems()] == ["connector"] * 8

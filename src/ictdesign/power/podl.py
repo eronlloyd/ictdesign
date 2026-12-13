@@ -37,6 +37,7 @@ from dataclasses import dataclass
 from functools import cache
 from math import sqrt
 
+from .._compat import keywords
 from ..data import rows
 from ..errors import ICTDesignError
 from .conductors import Conductor, loop_ohm
@@ -124,8 +125,9 @@ class PortResult:
         return not self.problems
 
 
+@keywords("pd_w", "temperature_c")
 def port(cls: int | PodlClass, conductor: Conductor, length_m: float,
-         pd_w: float | None = None, temperature_c: float = 20.0) -> PortResult:  # fmt: skip
+         *, pd_w: float | None = None, temperature_c: float = 20.0) -> PortResult:  # fmt: skip
     """A PD of class ``cls`` drawing ``pd_w`` (the class's PD power by default) at the end of
     one pair of ``conductor``, ``length_m`` long, from the PSE's lowest voltage."""
     c = podl_class(cls)
@@ -134,7 +136,7 @@ def port(cls: int | PodlClass, conductor: Conductor, length_m: float,
     pd_w = c.pd_w if pd_w is None else pd_w
     if pd_w < 0:
         raise PodlError("A PD's power cannot be negative.")
-    r = round(loop_ohm(conductor, length_m, temperature_c), 2)
+    r = round(loop_ohm(conductor, length_m, temperature_c=temperature_c), 2)
     v = c.pse_min_v
     problems: list[str] = []
     where = f"Class {c.number} over {length_m:g} m of {conductor.text}"
@@ -149,12 +151,13 @@ def port(cls: int | PodlClass, conductor: Conductor, length_m: float,
                       round(v - current * r, 2), tuple(problems))  # fmt: skip
 
 
+@keywords("standard")
 def smallest_class(pd_w: float, conductor: Conductor, length_m: float,
-                   standard: str = "IEEE 802.3cg") -> PodlClass:  # fmt: skip
+                   *, standard: str = "IEEE 802.3cg") -> PodlClass:  # fmt: skip
     """The lowest class of ``standard`` whose PD power covers ``pd_w`` and that powers it
     over the run."""
     for c in podl_classes(standard):
-        if c.pd_w >= pd_w and port(c, conductor, length_m, pd_w).passes:
+        if c.pd_w >= pd_w and port(c, conductor, length_m, pd_w=pd_w).passes:
             return c
     raise PodlError(f"No {standard} class powers {pd_w:g} W over {length_m:g} m of "
                     f"{conductor.text}.")  # fmt: skip
