@@ -14,6 +14,8 @@
 * ``netbox``: a GPU cluster's fabrics as NetBox objects, down to every device, interface,
   transceiver and cable, with ports assigned as NVIDIA's reference architectures assign them
 * ``clos``: leaf-spine (two-tier Clos) fabrics: oversubscription and equal-cost paths
+* ``wireless``: wireless networks and distributed antenna systems: RF arithmetic and radio
+  bands, with passives, antennas, DAS trees, propagation and coverage to come (#373)
 * ``roadm``: ROADM networks: routes, filter chains, OSNR, latency, and span diagrams with
   power-level charts
 """

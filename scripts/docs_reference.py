@@ -145,6 +145,7 @@ VALIDATION = {
     "ups": (324,), "ampacity": (324,), "fmp": (324,), "pathway_components": (354,),
     "copper_links": (136,), "poe": (82,), "copper_interfaces": (82, 136),
     "copper_components": (136,), "copper_testing": (136,), "copper_pinouts": (136,),
+    "rf_bands": (373,),
 }  # fmt: skip
 ISSUES = "https://github.com/eronlloyd/ictdesign/issues"
 
