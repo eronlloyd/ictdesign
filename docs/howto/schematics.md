@@ -127,7 +127,7 @@ When the design is already in the library, don't draw it by hand.
 [`cabling.channels`](../reference/cabling/channels.md), with any problem the model found in
 red on the *checks* layer. The diagram is then redrawn whenever the design changes.
 
-## Draw a DC plant or a UPS
+## Draw a DC plant, a UPS or fault managed power
 
 [`schematic.models`](../reference/schematic/models.md) draws a −48 V plant from
 [`power.dc`](../reference/power/dc.md): the rectifiers and battery on the bus, the battery
@@ -175,6 +175,61 @@ efficiency, the heat and the battery runtime, new and at end of life:
 ![A UPS one-line: input, UPS with battery, static and maintenance bypasses, output panel and three racks](images/ups-one-line.svg)
 
 The discharge table above has example numbers only. Use the battery maker's own table.
+
+A fault managed power one-line comes from [`power.fmp`](../reference/power/fmp.md): NEC
+Class 4, with VoltServer's equipment. `link` checks each run from the transmitter to a
+receiver: the cable type for the space it runs through, the conductor size, the cable's
+current rating, other power circuits in the same cable or raceway, and the voltage left at
+the receiver. `from_fmp` draws the transmitter, each link's cable, receiver and load, and the
+most each link can deliver. A link that fails a check is shown in red:
+
+```pycon
+>>> from ictdesign.power.fmp import link, receiver, transmitter
+>>> from ictdesign.schematic.models import from_fmp
+>>> tx = transmitter("voltserver-pcx500e-ac")
+>>> links = [
+...     link(
+...         "AP-ROOF",
+...         tx,
+...         receiver("voltserver-rx54-300"),
+...         "CL4R",
+...         conductor("16 AWG Cu"),
+...         500,
+...         load_w=250,
+...         space="riser",
+...         rated_a=3.0,
+...     ),
+...     link(
+...         "IDF-3",
+...         tx,
+...         receiver("voltserver-rx54-2k"),
+...         "CL4P",
+...         conductor("16 AWG Cu"),
+...         300,
+...         load_w=1500,
+...         channels=2,
+...         space="plenum",
+...         rated_a=3.0,
+...     ),
+...     link(
+...         "CAM-9",
+...         tx,
+...         receiver("voltserver-rx54-300"),
+...         "CL4",
+...         conductor("22 AWG Cu"),
+...         900,
+...         load_w=280,
+...         space="plenum",
+...     ),
+... ]
+>>> d = from_fmp(tx, links, name="TX-1")
+```
+
+<!-- output: d as fmp-one-line.svg -->
+![A Class 4 one-line: a transmitter feeding three receivers over Class 4 cable, one link failing in red](images/fmp-one-line.svg)
+
+The code limits come from published summaries of NFPA 70 and UL 1400, and the equipment
+values from VoltServer's datasheets. VoltServer's own distance tables govern a design.
 
 A voltage drop schedule comes from [`power.circuits`](../reference/power/circuits.md). It
 lists each circuit's protection, conductor, length, load, current, drop, far-end voltage and
