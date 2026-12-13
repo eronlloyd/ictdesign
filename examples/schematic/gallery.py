@@ -59,6 +59,12 @@ POWER = [
     ("Panelboard(taps=3)", lambda: sch.Panelboard("PP-1", taps=3, w_mm=40).right()),
     ("RackPDU", lambda: sch.RackPDU("PDU-A").right()),
     ("Ground", lambda: sch.Ground()),
+    ("StaticSwitch", lambda: sch.StaticSwitch().right().length(20)),
+    ("PowerBus", lambda: sch.PowerBus().right().length(20)),
+    ("Rectifier", lambda: sch.Rectifier().right()),
+    ("BDFB(taps=3)", lambda: sch.BDFB("BDFB-1", taps=3, w_mm=40).right()),
+    ("FMPTransmitter", lambda: sch.FMPTransmitter("TX-1").right()),
+    ("FMPReceiver", lambda: sch.FMPReceiver("RX-1").right()),
 ]
 
 # The symbols IEC 60617 draws differently, in Schematic(symbols="iec").

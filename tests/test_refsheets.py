@@ -208,6 +208,44 @@ def test_every_sheet_looks_as_it_did(slug, tmp_path):
         pytest.fail(f"{slug}: {share:.2%} of pixels changed; drawn in {tmp_path}")
 
 
+def _sheets_and_item_sheets():
+    for slug in SHEETS:
+        s = sheet(slug)
+        yield s
+        yield s.item_sheet(s.items()[0])
+
+
+@pytest.mark.parametrize("s", list(_sheets_and_item_sheets()), ids=lambda s: s.slug)
+def test_every_sheets_body_stacks_over_the_page_background(s):
+    # #350: a body on layer "0" went under the background on every sheet but PoE's.
+    for f in s.formats:
+        tree = s.page(f).layer_tree()
+        assert tree[0].name == "frame", f
+
+
+@pytest.mark.parametrize("slug", list(SHEETS))
+def test_every_sheets_pdf_shows_its_body(slug, tmp_path):
+    # The PNG writer draws in drawing order, so only the layered outputs (SVG, PDF) hid it.
+    pytest.importorskip("reportlab")
+    pytest.importorskip("PIL")
+    import shutil
+    import subprocess
+
+    from PIL import Image
+
+    if not shutil.which("pdftoppm"):
+        pytest.skip("needs pdftoppm (poppler) to rasterize the PDF")
+    s = sheet(slug)
+    (tmp_path / "s.pdf").write_bytes(s.pdf("letter", version=VERSION, year=YEAR))
+    subprocess.run(["pdftoppm", "-png", "-r", "40", "-singlefile", str(tmp_path / "s.pdf"),
+                    str(tmp_path / "s")], check=True)  # fmt: skip
+    img = Image.open(tmp_path / "s.png").convert("L")
+    w, h = img.size
+    body = img.crop((w // 10, int(h * 0.4), w - w // 10, int(h * 0.6)))
+    lo, hi = body.getextrema()
+    assert hi - lo > 64, f"{slug}: the middle of the PDF page is blank"
+
+
 def test_every_pinned_sheet_still_exists():
     pinned = json.loads(DIGESTS.read_text())
     items = {f"{slug}/{sheet(slug).items()[0]}" for slug in SHEETS}

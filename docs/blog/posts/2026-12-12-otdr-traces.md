@@ -27,8 +27,8 @@ web page.
 
     Every code block in this post runs as a test each time the documentation is built, so the
     output you see is what the library returns today. The traces are synthetic ones, made by
-    the library from the design, so they are free to publish. The features are on `main` and
-    come with the 0.5.2 release.
+    the library from the design, so they are free to publish. The features came in 0.5.1:
+    `pip install ictdesign==0.5.1`.
 
 ## Who it's for
 
@@ -308,3 +308,5 @@ are the library's own files, not an instrument's. What comes next:
 - [`optical.testing`](../../reference/optical/testing.md): the expected events and their limits
 - [`ictutils`, the command line](2026-12-07-ictutils.md) and
   [0.5: the library is now ictdesign](2026-12-12-0-5-ictdesign.md)
+- [0.4: connections, from port to port](2026-12-11-0-4-connections.md), the design an OTDR
+  trace is checked against

@@ -7,7 +7,7 @@ form reads back to the same model, and its errors say which words are wrong and 
 them.
 
 - An assembly is one line: [`cabling.build`](../reference/cabling/build.md).
-- A hybrid cable, fiber and copper in one jacket, is one line too: [`cabling.hybrids`](../reference/cabling/hybrids.md).
+- A hybrid cable, fiber and DC power pairs in one jacket, is one line too: [`cabling.hybrids`](../reference/cabling/hybrids.md).
 - A channel is a line for each item, port to port: [`cabling.chain`](../reference/cabling/chain.md).
 - A rack is a line for the rack and one for each device: [`spaces.rackbuild`](../reference/spaces/rackbuild.md).
 - A cross-connect is its racks, then a line for each cable between ports: [`cabling.patching`](../reference/cabling/patching.md).
@@ -41,26 +41,30 @@ breakouts with mixed plugs.
 
 ## A hybrid cable
 
-A hybrid cable carries fiber and copper under one jacket. Write its plugs on each end and its
-cable types joined by `+`, and [`cabling.hybrids`](../reference/cabling/hybrids.md) gives each
-medium its own unit, an ordinary assembly with its own plugs and polarity:
+A hybrid cable carries fiber and DC power pairs under one jacket, to power a remote radio, a
+DAS remote, a small cell or a camera over the same run that carries its signal. Write the fiber
+plugs on each end, then the fiber cable type with the power conductors joined to it by `+`: a
+count of one conductor, two for each pair, out and back. [`cabling.hybrids`](../reference/cabling/hybrids.md)
+reads the fiber as an ordinary assembly with its own plugs and polarity, and the conductors'
+size, material and resistance from [`power.conductors`](../reference/power/conductors.md), the
+same data PoE and bonding use, so the cable knows its own voltage drop:
 
 ```pycon
 >>> from ictdesign.cabling import hybrids
->>> h = hybrids.parse("MPO-8/APC/pinned + RJ45 → 8 × LC/UPC + RJ45, OS2 + Cat6A, 20 m, legs 0.5 m")
+>>> h = hybrids.parse("MPO-8/APC/pinned → 8 × LC/UPC, OS2 + 4 × 12 AWG Cu stranded, 20 m, legs 0.5 m")
 >>> h.part_number
-'MPO8AM+RJ45-8LCU+RJ45-OS2+C6A-20M-A-L0.5'
->>> [(u.type, u.profile.slug) for u in h.units]
-[('smf-os2', 'breakout-1c8p-8c1p'), ('cat6a', 'single-1c1p')]
+'MPO8AM-8LCU-OS2+4X12AWGCUSTR-20M-A-L0.5'
+>>> h.unit("fiber").profile.slug, h.conductors[0].text
+('breakout-1c8p-8c1p', '4 × 12 AWG Cu stranded')
 >>> d = hybrids.hybrid_drawing(h)
 ```
 
 <!-- output: d as text-hybrid.svg -->
-![A hybrid cable drawn unit by unit: an MPO-8 to eight LC fiber breakout above an RJ45 cord](images/text-hybrid.svg)
+![A hybrid cable as one jacket: at each end it breaks out into an MPO-8 or eight LC fiber legs and two power pairs ending bare, red and black](images/text-hybrid.svg)
 
-Power conductors join the cable types as a count and a conductor, bare at both ends. Their
-size, material and resistance come from [`power.conductors`](../reference/power/conductors.md),
-the same data PoE and bonding use, so the cable knows its own voltage drop:
+The drawing shows the one jacket breaking out at each end into the fiber's leg and a leg for
+each power conductor, red and black for each pair, ending bare where it lands on a terminal
+block or a surge protector. A duplex feed to one radio, and its voltage drop at 10 A:
 
 ```pycon
 >>> from ictdesign.cabling import hybrids
@@ -73,11 +77,12 @@ the same data PoE and bonding use, so the cable knows its own voltage drop:
 ```
 
 <!-- output: d as text-hybrid-power.svg -->
-![A fiber and power hybrid cable: a duplex LC/APC unit above two bare 12 AWG conductors, red and black](images/text-hybrid-power.svg)
+![A fiber and power hybrid cable as one jacket: duplex LC/APC legs and one pair of bare 12 AWG conductors, red and black, at each end](images/text-hybrid-power.svg)
 
-`type` is the fiber unit's polarity, and `legs` go to the unit that fans out. NetBox has no
-hybrid cable type, so `to_netbox()` gives one cable per unit, each carrying the hybrid's line.
-In a channel, name the unit the channel follows: `unit fiber, <line>`.
+`type`, `legs` and `stagger` are the fiber's. A copper data cable, twisted pair or coax, is not
+part of a hybrid: write it as its own assembly. NetBox has no hybrid cable type, so
+`to_netbox()` gives a fiber cable and a power cable, each carrying the hybrid's line. In a
+channel, name the fiber the channel follows: `unit fiber, <line>`.
 
 ## A channel
 

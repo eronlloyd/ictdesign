@@ -1,43 +1,41 @@
-"""Hybrid cables: fiber and copper under one jacket, one length, as one assembly.
+"""Hybrid cables: fiber and DC power pairs under one jacket, one length, as one assembly.
 
-A ``Hybrid`` holds a unit for each medium: a fiber unit, and a twisted-pair or coax unit,
-each an ordinary ``Assembly`` with its own plugs, profile and polarity, all of the same
-length. It is written as one line, as ``cabling.build`` writes an assembly, with each end's
-plugs and the cable types joined by ``+``::
+A hybrid cable feeds a remote radio, a DAS remote, a small cell or a camera: its fibers carry
+the signal and its copper pairs carry the DC that powers the far end, often −48 V, out on one
+conductor of each pair and back on the other. It is not a data cable: a twisted-pair or coax
+cable under the same jacket as fiber is written as its own assembly. A ``Hybrid`` holds the
+fiber as an ordinary ``Assembly`` (its ``unit``, with its own plugs, profile and polarity) and
+the power as ``Conductors``, a count of one conductor from ``power.conductors``, two for each
+pair, bare at both ends where they land on a terminal block or a surge protector. It is
+written as one line, as ``cabling.build`` writes an assembly, with the power conductors
+joined to the cable type by ``+``::
 
-    2 × LC/UPC + RJ45 → 2 × LC/UPC + RJ45, OS2 + Cat6A, 30 m, type B
+    2 × LC/UPC → 2 × LC/UPC, OS2 + 2 × 12 AWG Cu stranded, 30 m, type B
 
-Each plug goes to the unit of its medium: LC, SC, SN, MPO and MMC to the fiber, RJ45 to the
-twisted pair, F to the coax. ``type`` is the fiber unit's polarity (copper is straight
-through, type A); ``legs`` and ``stagger`` go to the units that fan out; ``color``,
-``label``, ``name`` and ``cable`` are the hybrid's own. The part number joins the units'
-codes the same way: ``2LCU+RJ45-2LCU+RJ45-OS2+C6A-30M-B``.
+``type``, ``legs`` and ``stagger`` are the fiber's; ``color``, ``label``, ``name`` and
+``cable`` are the hybrid's own. The part number adds the conductors' code to the fiber's:
+``2LCU-2LCU-OS2+2X12AWGCUSTR-30M-B``. The power comes from the same data as PoE and bonding,
+so the cable knows its resistance and voltage drop:
 
->>> h = parse("2 × LC/UPC + RJ45 → 2 × LC/UPC + RJ45, OS2 + Cat6A, 30 m, type B")
->>> h.part_number, [u.part_number for u in h.units]
-('2LCU+RJ45-2LCU+RJ45-OS2+C6A-30M-B', ['2LCU-2LCU-OS2-30M-B', 'RJ45-RJ45-C6A-30M-A'])
+>>> h = parse("2 × LC/UPC → 2 × LC/UPC, OS2 + 2 × 12 AWG Cu stranded, 30 m, type B")
+>>> h.part_number, h.unit("fiber").part_number
+('2LCU-2LCU-OS2+2X12AWGCUSTR-30M-B', '2LCU-2LCU-OS2-30M-B')
 >>> describe(h)
-'2 × LC/UPC + RJ45 → 2 × LC/UPC + RJ45, OS2 + Cat6A, 30 m, type B'
->>> from_part_number("2LCU+RJ45-2LCU+RJ45-OS2+C6A-30M-B") == h
+'2 × LC/UPC → 2 × LC/UPC, OS2 + 2 × 12 AWG Cu stranded, 30 m, type B'
+>>> from_part_number("2LCU-2LCU-OS2+2X12AWGCUSTR-30M-B") == h
 True
+>>> h.conductors[0].conductor, h.voltage_drop_v(10)
+('12awg-cu-stranded', 3.19)
 
-Power conductors ride along as a count and a conductor from ``power.conductors``, bare at
-both ends, so the cable's resistance and voltage drop come from the same data as PoE and
-bonding:
+The fiber takes its place in a channel like any assembly (``Hybrid.unit``), and NetBox, which
+has no hybrid cable type, gets a fiber cable and a power cable (``Hybrid.to_netbox``).
+Problems point at the words they are about, as for any line:
 
->>> feed = parse("2 × LC/UPC → 2 × LC/UPC, OS2 + 2 × 16 AWG Cu, 50 m")
->>> feed.part_number, feed.conductors[0].conductor, feed.voltage_drop_v(1.5)
-('2LCU-2LCU-OS2+2X16AWGCU-50M-B', '16awg-cu-solid', 1.98)
-
-A unit takes its place in a channel like any assembly (``Hybrid.unit``), and NetBox, which
-has no hybrid cable type, gets one cable per unit (``Hybrid.to_netbox``). Problems point at
-the words they are about, as for any line:
-
->>> e = diagnose("2 × LC/UPC + RJ45 → 2 × LC/UPC + RJ45, OS2 + Cat6A, 120 m")[0]
+>>> e = diagnose("2 × LC/UPC → 2 × LC/UPC, OS2 + 3 × 12 AWG Cu stranded, 30 m")[0]
 >>> print(e.message)
-Twisted-pair unit: Twisted pair is limited to a 100 m channel (TIA-568.2).
+Power conductors come in pairs, out and back; 3 × 12 AWG Cu stranded is an odd count.
 >>> print(str(e).splitlines()[-1])
-                                                      ^^^^^
+                                 ^^^^^^^^^^^^^^^^^^^^^^
 """
 
 import re
@@ -48,14 +46,14 @@ from ..draw import Drawing
 from ..lines import LineError, Word, fields, strip, suggest, unquote
 from ..serialize import from_dict as _from_dict
 from ..serialize import to_dict as _to_dict
-from .assemblies import LENGTH_UNITS, Assembly
+from .assemblies import LENGTH_UNITS, Assembly, End
 from .build import ARROWS, OPTIONS, _checked, _color, _end, _media, _option, _read, color_names
 from .build import describe as _describe_assembly
 from .catalog import _END, _SLUGS, _is_fiber, _parse_end, check, media_code
 from .catalog import from_part_number as _assembly_from_part_number
 
 Kind = Literal["fiber", "twisted-pair", "coax"]
-KINDS: tuple[Kind, ...] = ("fiber", "twisted-pair", "coax")
+KINDS: tuple[Kind, ...] = ("fiber",)  # the units a hybrid holds: its fiber alone
 _KIND_NAMES = {"fiber": "Fiber", "twisted-pair": "Twisted-pair", "coax": "Coax"}
 _COAX = ("coaxial", "rg-", "lmr-")
 
@@ -146,14 +144,14 @@ _COUNT_WORDS = re.compile(r"^(\d+)\s*[×xX*]\s*(.+)$", re.S)
 
 @dataclass(frozen=True, slots=True)
 class Hybrid:
-    """A hybrid cable assembly: one unit for each medium under one jacket, in the order the
-    line names them, all of one length, and any power ``conductors`` beside them. ``label``,
+    """A hybrid cable assembly: one fiber unit and DC power ``conductors`` under one jacket,
+    each conductor counted, two for each pair. ``units`` holds the fiber unit alone. ``label``,
     ``color`` (hex, as NetBox stores it) and ``cable`` (a ``cables.CABLE_TYPES`` key) are the
     whole cable's."""
 
     name: str
     units: tuple[Assembly, ...]
-    conductors: tuple[Conductors, ...] = ()  # power, bare at both ends
+    conductors: tuple[Conductors, ...] = ()  # DC power pairs, bare at both ends
     label: str = ""
     color: str = ""
     cable: str = ""
@@ -164,25 +162,18 @@ class Hybrid:
 
     def __post_init__(self):
         who = self.name or self.part_number or "Hybrid"
-        if len(self.units) + len(self.conductors) < 2:
-            raise ValueError(f"{who}: a hybrid has two units or more, or a unit and power "
-                             "conductors; one unit alone is an assembly.")  # fmt: skip
         kinds = [medium_kind(u.type) for u in self.units]
-        if None in kinds:
-            bad = self.units[kinds.index(None)].type
-            raise ValueError(f"{who}: {bad} can't be a hybrid's unit (fiber, twisted pair or "
-                             "coax).")  # fmt: skip
-        if len(set(kinds)) != len(kinds):
-            raise ValueError(f"{who}: one unit for each medium; join same-medium plugs in "
-                             "one unit.")  # fmt: skip
-        if not self.units or "fiber" not in kinds:
-            raise ValueError(f"{who}: a hybrid carries fiber and copper; this one has no "
-                             "fiber unit.")  # fmt: skip
+        if len(self.units) != 1 or kinds != ["fiber"]:
+            raise ValueError(f"{who}: a hybrid cable is one fiber unit with DC power pairs; "
+                             "a twisted-pair or coax cable is its own assembly.")  # fmt: skip
+        if not self.conductors:
+            raise ValueError(f"{who}: a hybrid cable carries DC power pairs with its fiber; "
+                             "without them it is an assembly.")  # fmt: skip
         if len({c.conductor for c in self.conductors}) != len(self.conductors):
             raise ValueError(f"{who}: give each conductor once, with its count.")
-        lengths = {(u.length, u.length_unit) for u in self.units}
-        if len(lengths) > 1:
-            raise ValueError(f"{who}: every unit has the cable's length.")
+        for c in self.conductors:
+            if c.count % 2:
+                raise ValueError(f"{who}: {_ODD.format(c.text)}")
 
     @property
     def kinds(self) -> tuple[Kind, ...]:
@@ -219,15 +210,15 @@ class Hybrid:
                               sets=c.count // 2)  # fmt: skip
 
     def unit(self, kind: str) -> Assembly:
-        """The unit of a medium, ``fiber``, ``twisted-pair`` or ``coax``, to take its place in
+        """The fiber unit (``kind="fiber"``), to take its place in
         a channel as any assembly does (see ``unit_of``)."""
         return unit_of(self, kind)
 
     def to_netbox(self) -> list[dict]:
-        """NetBox has no hybrid cable type, so one cable per unit, and one of type ``power``
-        for the power conductors: its ``type``, ``profile``,
-        ``length``, ``length_unit``, the hybrid's ``label`` and ``color``, and the hybrid's line
-        in the custom field ``ictdesign_assembly``, so the units read back as one cable."""
+        """NetBox has no hybrid cable type, so a fiber cable and one of type ``power`` for the
+        power pairs: each with its ``type``, ``profile``, ``length``, ``length_unit``, the
+        hybrid's ``label`` and ``color``, and the hybrid's line in the custom field
+        ``ictdesign_assembly``, so the two read back as one cable."""
         from .build import NETBOX_FIELD
 
         line = describe(self)
@@ -254,6 +245,7 @@ class Hybrid:
         return _from_dict(data, cls)
 
 
+_ODD = "Power conductors come in pairs, out and back; {} is an odd count."
 _SOURCE = "hybrid unit: "
 
 
@@ -261,10 +253,10 @@ def unit_of(h: Hybrid, kind: str) -> Assembly:
     """The unit of a medium, named for the cable it is in and with the cable's label. Its
     ``source`` names the hybrid, so a channel writes it back as ``unit KIND, LINE``.
 
-    >>> h = parse("2 × LC/UPC + RJ45 → 2 × LC/UPC + RJ45, OS2 + Cat6A, 30 m")
+    >>> h = parse("2 × LC/UPC → 2 × LC/UPC, OS2 + 2 × 12 AWG Cu stranded, 30 m")
     >>> fiber = unit_of(h, "fiber")
     >>> fiber.name, fiber.part_number
-    ('Hybrid cable, OS2 + C6A, 30 m, fiber unit', '2LCU-2LCU-OS2-30M-B')
+    ('Hybrid cable, OS2 + 2 × 12 AWG Cu stranded, 30 m, fiber unit', '2LCU-2LCU-OS2-30M-B')
     """
     if kind not in h.kinds:
         raise ValueError(f"{h.name} has no {kind} unit; it has {' and '.join(h.kinds)}.")
@@ -299,7 +291,7 @@ def from_part_number(pn: str, **extra) -> Hybrid:
     tokens = pn.strip().upper().split("-")
     if len(tokens) not in (5, 6) or "+" not in tokens[2]:
         raise ValueError(f"{pn}: a hybrid's part number joins its media with +, as "
-                         "2LCU+RJ45-2LCU+RJ45-OS2+C6A-30M-B.")  # fmt: skip
+                         "2LCU-2LCU-OS2+2X12AWGCUSTR-30M-B.")  # fmt: skip
     from .catalog import _MEDIA
 
     media, power = [], []
@@ -309,7 +301,7 @@ def from_part_number(pn: str, **extra) -> Hybrid:
         elif _CONDUCTOR_CODE.match(code):
             power.append(Conductors.read(code))
         else:
-            raise ValueError(f"{pn}: “{code}” is not a cable type code (OS2, OM4, C6A, ...) "
+            raise ValueError(f"{pn}: “{code}” is not a fiber cable type code (OS2, OM4, ...) "
                              "or power conductors (2X16AWGCU).")  # fmt: skip
     kinds = [medium_kind(_MEDIA[c]) for c in media]
 
@@ -342,7 +334,7 @@ def from_part_number(pn: str, **extra) -> Hybrid:
 
 
 def _name(h: Hybrid) -> str:
-    """A description from the fields: ``Hybrid cable, OS2 + C6A, 30 m``."""
+    """A description from the fields: ``Hybrid cable, OS2 + 2 × 12 AWG Cu stranded, 30 m``."""
     media = " + ".join([*(media_code(u.type) for u in h.units),
                         *(c.text for c in h.conductors)])  # fmt: skip
     return f"Hybrid cable, {media}, {h.length:g} {h.length_unit}"
@@ -390,14 +382,14 @@ def _read_hybrid(text: str) -> _Parsed:
             "A line starts with end A, an arrow and end B.",
             line,
             (head.start, head.end),
-            "Write it as 2 × LC/UPC + RJ45 → 2 × LC/UPC + RJ45, OS2 + Cat6A, 30 m.",
+            "Write it as 2 × LC/UPC → 2 × LC/UPC, OS2 + 2 × 12 AWG Cu stranded, 30 m.",
         )
     if len(parts) < 3:
         raise LineError(
             "A line needs the cable types and the length after the ends.",
             line,
             (len(line), len(line) + 1),
-            "Add them: , OS2 + Cat6A, 30 m",
+            "Add them: , OS2 + 2 × 12 AWG Cu stranded, 30 m",
         )
     cut = line.index(arrow, head.start)
     sides = {"A": _groups(line, strip(line, head.start, cut)),
@@ -418,6 +410,10 @@ def _read_hybrid(text: str) -> _Parsed:
             if any(c.conductor == found.conductor for c in power):
                 raise LineError(f"{found.spec.text} is given twice.", line, (w.start, w.end),
                                 "Give each conductor once, with its count.")  # fmt: skip
+            if found.count % 2:
+                raise LineError(_ODD.format(found.text), line, (w.start, w.end),
+                                f"Write {found.count + 1} × or {found.count - 1} × "
+                                f"{found.spec.text}, two for each pair.")  # fmt: skip
             power.append(found)
             continue
         if t == "power":
@@ -429,16 +425,16 @@ def _read_hybrid(text: str) -> _Parsed:
                 f"“{w.text}” is not a cable type.",
                 line,
                 (w.start, w.end),
-                suggest(w.text, ["OS2", "OM4", "OM5", "Cat6A", "Cat6", "RG6"])
-                or "Use OS2, OM4, Cat6A, RG6 or a NetBox cable type.",
+                suggest(w.text, ["OS2", "OM3", "OM4", "OM5"])
+                or "Use OS2, OM4 or a NetBox fiber cable type.",
             )
         kind = medium_kind(t)
-        if kind is None:
+        if kind != "fiber":
             raise LineError(
-                f"{w.text} can't be a hybrid's unit.",
+                f"{w.text} can't go in a hybrid cable: a hybrid is fiber with DC power pairs.",
                 line,
                 (w.start, w.end),
-                "Use a fiber, twisted-pair or coax cable type.",
+                f"Write the {w.text} cable as its own assembly, and its plugs with it.",
             )
         if kind in kinds:
             raise LineError(
@@ -453,13 +449,19 @@ def _read_hybrid(text: str) -> _Parsed:
     for side, words in sides.items():
         for w in words:
             kind = plug_kind(_end(line, w).end.connector)
-            if kind not in kinds:
-                want = {"fiber": "OS2 or OM4", "twisted-pair": "Cat6A", "coax": "RG6"}
+            if kind != "fiber":
                 raise LineError(
-                    f"End {side}: {w.text} has no {kind} cable type to go with.",
+                    f"End {side}: {w.text} is not a fiber plug; a hybrid's power pairs end bare.",
                     line,
                     (w.start, w.end),
-                    f"Add + {want.get(str(kind), '')} to the cable types, or drop the plug.",
+                    "Drop it, and write a copper data cable as its own assembly.",
+                )
+            if kind not in kinds:
+                raise LineError(
+                    f"End {side}: {w.text} has no fiber cable type to go with.",
+                    line,
+                    (w.start, w.end),
+                    "Add OS2 or OM4 to the cable types.",
                 )
             plugs[side].setdefault(kind, []).append(w)
     for w, kind in zip(media, kinds, strict=True):
@@ -471,6 +473,14 @@ def _read_hybrid(text: str) -> _Parsed:
                     (w.start, w.end),
                     f"Add its plug on end {side}, or drop {w.text}.",
                 )
+    if not power:
+        w = parts[1]
+        raise LineError(
+            "A hybrid cable carries DC power pairs with its fiber.",
+            line,
+            (w.start, w.end),
+            f"Add them, as {w.text} + 2 × 12 AWG Cu stranded, or write it as an assembly.",
+        )
     opts: dict[str, Word] = {}
     for f in parts[3:]:
         key = _option(f)[0]
@@ -654,77 +664,227 @@ def _power_row(c: Conductors, length_m: float) -> str:
     return row
 
 
-def _restyled(items, prefix: str, local: set[str], done: dict | None = None) -> tuple:
-    """``items`` with the styles named in ``local``, and the components that use them,
-    renamed under ``prefix``."""
-    from ..draw import Component, Group, Use
-
-    done = {} if done is None else done
-    out = []
-    for it in items:
-        if isinstance(it, Group):
-            it = replace(it, items=_restyled(it.items, prefix, local, done))
-        elif isinstance(it, Use):
-            c = it.component
-            if c.name not in done:
-                done[c.name] = Component(prefix + c.name, _restyled(c.items, prefix, local, done),
-                                         c.title)  # fmt: skip
-            it = replace(it, component=done[c.name])
-        elif getattr(it, "style", "") in local:
-            it = replace(it, style=prefix + it.style)
-        out.append(it)
-    return tuple(out)
-
-
 POWER_COLORS = ("#c8102e", "#1a1a1a")  # out and back: red and black, as DC feeds mark them
+JACKET_COLOR = "#2b2a27"  # the shared outer jacket, black as hybrid cables mostly come
+BARE_COLOR = "#b87333"  # a stripped copper end
+JACKET_MM = 110.0  # drawn length of the shared jacket, not to scale
+UNIT_LEG_MM = 34.0  # from a furcation to where a unit splits into its cords
+CORD_MM = 26.0  # from that split to the plugs' boots
+GROUP_GAP_MM = 5.0  # between one unit's legs and the next
 
 
-def _draw_power(d: Drawing, h: Hybrid, y: float, width: float) -> float:
-    """The power conductors under the units: each drawn bare-ended, red and black in turn,
-    with its row of the spec; returns the y under them."""
-    from ..draw import Line, Style, Text
+@dataclass(frozen=True)
+class _Leg:
+    """One plug's or conductor's row at one end of the side view."""
 
-    d.styles = {**d.styles, **{f"power-{k}": Style(stroke=c, width=1.2)
-                               for k, c in enumerate(POWER_COLORS)}}  # fmt: skip
-    d.add(Text(0, y, "Power conductors, bare ends", 3.0, anchor="start", style="label"))
-    y += 8
-    x0, x1 = 20.0, width - 20.0
-    for c in h.conductors:
-        for k in range(c.count):
-            d.add(Line(x0, y, x1, y, style=f"power-{k % 2}"))
-            y += 3
-        d.add(Text(0, y + 3, _power_row(c, h.length_m), 2.8, anchor="start", style="quiet"))
-        y += 10
-    return y + 4
+    kind: str  # a Kind, or "power"
+    k: int  # its number within its unit, from 1
+    end: End | None = None  # the assembly End for a plug; None for a bare conductor
+    style: str = ""  # for a conductor, its color's style
+
+
+def _legs(h: Hybrid, side: str) -> list[list[_Leg]]:
+    """Each unit's rows at ``side``, then the power conductors' as one more group."""
+    groups = [[_Leg(kind, k, e) for k, e in enumerate(u.ends(side), 1)]
+              for kind, u in zip(h.kinds, h.units, strict=True)]  # fmt: skip
+    power = [_Leg("power", k + 1, None, f"power-{k % 2}")
+             for c in h.conductors for k in range(c.count)]  # fmt: skip
+    return groups + ([power] if power else [])
 
 
 def hybrid_drawing(h: Hybrid, detail: str = "detailed") -> Drawing:
-    """The hybrid from the side: each unit drawn as ``assemblies.assembly_drawing`` draws an
-    assembly, one under the other, each under its own heading, with the whole cable's line,
-    length and part number at the top."""
-    from ..draw import Group, Text, translate
-    from .assemblies import assembly_drawing
+    """The hybrid from the side, cable length not to scale: one shared jacket, its line and
+    part number on it, breaking out at each end into the fiber unit's leg, splitting into its
+    cords and plugs (drawn as ``assemblies.assembly_drawing`` draws them), and a leg for each
+    power conductor, ending bare, red and black for each pair; the length dimensioned. Under
+    it the fiber's end faces, with their zoom, and lane map, then the power pairs' size and
+    resistance.
 
-    parts = [assembly_drawing(u, detail) for u in h.units]
-    width = max(d.view[2] for d in parts)
+    ``detail="simple"`` draws plain plug bodies and no faces, as for an assembly."""
+    if detail not in ("detailed", "simple"):
+        raise ValueError("detail is detailed or simple.")
+    from ..draw import INK, MUTED, Dim, Meta, Polyline, Rect, Style, Text, Transform, Use, translate
+    from ..draw.route import s_curve
+    from ..parts.plugs import PART_STYLES, plug, plug_side, plugs, tone_for
+    from .assemblies import BODY_MM, BOOT_MM, draw_faces, draw_lane_map
+    from .splices import jacket
+
+    units: dict[str, Assembly] = dict(zip(h.kinds, h.units, strict=True))
+    # A unit's plugs are drawn in detail where every one of them has a detailed part.
+    fine: dict[str, bool] = {
+        kind: detail == "detailed"
+        and all(e.connector in plugs() for e in (*u.ends("A"), *u.ends("B")))
+        for kind, u in units.items()
+    }
+
+    def plug_len(leg: _Leg) -> float:
+        if leg.end is None:
+            return 8.0  # the stripped end
+        if fine[leg.kind]:
+            pl = plug(leg.end.connector)
+            return pl.body_mm + pl.boot_mm
+        return BODY_MM + BOOT_MM
+
+    def pitch(leg: _Leg) -> float:
+        if leg.end is None:
+            return 3.0
+        return plug(leg.end.connector).housing_h_mm + 6.0 if fine[leg.kind] else 16.0
+
+    def cord_w(kind: str) -> float:
+        if kind == "power":
+            return 1.4
+        u = units[kind]
+        return plug(u.a.connector).cable_mm if fine[kind] else 2.2
+
+    def color(kind: str) -> str:
+        u = units[kind]
+        return (jacket(u.type) or ("", f"#{u.color}" if u.color else "#5f5e58"))[1]
+
+    sides = {side: _legs(h, side) for side in "AB"}
+    stack = {side: sum(pitch(leg) for g in gs for leg in g) + GROUP_GAP_MM * (len(gs) - 1)
+             for side, gs in sides.items()}  # fmt: skip
+    height = max(stack.values())
+    mid = height / 2
+    len_a = max(plug_len(leg) for g in sides["A"] for leg in g)
+    len_b = max(plug_len(leg) for g in sides["B"] for leg in g)
+    xa = 22.0  # end A's mating faces
+    ea = xa + len_a  # its boots
+    fa = ea + CORD_MM + UNIT_LEG_MM  # end A's furcation
+    fb = fa + JACKET_MM
+    eb = fb + UNIT_LEG_MM + CORD_MM  # end B's boots
+    xb = eb + len_b  # its mating faces
+    width = xb + 22.0
+    jacket_w = max(7.0, *(cord_w(k) + 4 for k in units))
+
     out = Drawing(units="mm", stroke=0.35, font=3.0, title=h.name,
-                  desc=f"{describe(h)} ({h.part_number})")  # fmt: skip
+                  desc=f"{describe(h)} ({h.part_number}). One jacket, broken out at each end "
+                  "into a leg for each unit. Cable length not to scale.")  # fmt: skip
+    styles = {
+        "label": Style(color=INK), "quiet": Style(color=MUTED),
+        "jacket-edge": Style(stroke="#5f5e58", width=jacket_w),
+        "jacket": Style(stroke=JACKET_COLOR, width=jacket_w - 0.8),
+        "furcation": Style(fill="#3c3b37", stroke=INK, width=0.35),
+        "boot": Style(fill="#d6d5cf", stroke=MUTED, width=0.35),
+        "body": Style(fill="#f1f0ec", stroke=INK, width=0.35),
+        "bare": Style(stroke=BARE_COLOR, width=0.8),
+        **{f"power-{k}": Style(stroke=c, width=1.4) for k, c in enumerate(POWER_COLORS)},
+        "power-edge": Style(stroke="#5f5e58", width=1.8),
+        **PART_STYLES,
+    }  # fmt: skip
+    for kind in units:  # each unit's legs in its own color: TIA-598 for fiber, else its own
+        w = cord_w(kind)
+        styles[f"{kind}-cable-edge"] = Style(stroke="#5f5e58", width=w)
+        styles[f"{kind}-cable"] = Style(stroke=color(kind), width=max(w - 0.5, w * 0.6))
+    out.styles = styles
+    top = 18.0  # where the side view starts
     out.add(Text(0, 0, describe(h), 3.2, anchor="start", style="label"))
     out.add(Text(0, 6, f"{h.part_number} · one jacket, {h.length:g} {h.length_unit} · "
                  "cable length not to scale", 2.6, anchor="start", style="quiet"))  # fmt: skip
-    y = 16.0
-    for kind, d in zip(h.kinds, parts, strict=True):
-        vx, vy, _, vh = d.view
-        # Each unit's own styles (its cable's color among them) under its kind's name, so
-        # one unit's do not stand in for another's.
-        prefix = f"{kind}-"
-        out.styles = {**{prefix + k: v for k, v in d.styles.items()}, **out.styles}
-        items = _restyled(d.items, prefix, set(d.styles))
-        out.add(Text(0, y, f"{_KIND_NAMES[kind]} unit", 3.0, anchor="start", style="label"))
-        out.add(Group(items, translate(-vx, y + 6 - vy), title=f"{kind} unit"))
-        y += vh + 14
+
+    runs: list[tuple[tuple, str]] = []  # (points, style), each drawn outline first
+    meta = Meta(id=h.part_number, kind="hybrid",
+                data=(("line", describe(h)), ("part-number", h.part_number)))  # fmt: skip
+    runs.append((((fa, top + mid), (fb, top + mid)), "jacket"))
+
+    def side_view(side: str) -> None:
+        left = side == "A"
+        boots, furc = (ea, fa) if left else (eb, fb)
+        out_dir = -1 if left else 1  # outwards, towards the plugs
+        split = boots - out_dir * CORD_MM  # where a unit's leg splits into its cords
+        y = top + mid - stack[side] / 2
+        for group in sides[side]:
+            ys = []
+            for leg in group:
+                ys.append(y + pitch(leg) / 2)
+                y += pitch(leg)
+            y += GROUP_GAP_MM
+            yu = (ys[0] + ys[-1]) / 2
+            kind = group[0].kind
+            if kind == "power":  # each conductor its own leg, straight from the furcation
+                for leg, yc in zip(group, ys, strict=True):
+                    runs.append(((*s_curve((furc, top + mid), (split, yc)), (boots, yc)),
+                                 leg.style))  # fmt: skip
+                    tip = boots + out_dir * 8.0
+                    out.add(Polyline(((boots, yc), (tip, yc)), style="bare"))
+            else:
+                runs.append((tuple(s_curve((furc, top + mid), (split, yu))), f"{kind}-cable"))
+                for yc in ys:  # the unit's cords, gathering into its leg
+                    pts = ((split, yu), (boots, yc)) if len(ys) == 1 else (
+                        *s_curve((split, yu), (split + out_dir * CORD_MM * 0.6, yc)),
+                        (boots, yc))  # fmt: skip
+                    runs.append((pts, f"{kind}-cable"))
+                if len(ys) > 1 and units[kind].legs:  # a breakout unit's own furcation
+                    out.add(Rect(split - 4, yu - 2, 8, 4, rx=2, style="furcation",
+                                 title=f"{_KIND_NAMES[kind]} unit furcation"))  # fmt: skip
+                for leg, yc in zip(group, ys, strict=True):
+                    draw_plug(leg, boots, yc, left)
+            # The unit's name over its first cord, where the cords run straight to the boots.
+            name = "DC power" if kind == "power" else f"{_KIND_NAMES[kind]} unit"
+            out.add(Text(boots - out_dir * CORD_MM * 0.25, ys[0] - cord_w(kind) / 2 - 1.2,
+                         name, 2.4, style="quiet"))  # fmt: skip
+        out.add(Rect(furc - 7, top + mid - jacket_w / 2 - 0.8, 14, jacket_w + 1.6, rx=2,
+                     style="furcation", title=f"End {side} breakout"))  # fmt: skip
+
+    def draw_plug(leg: _Leg, boots: float, y: float, left: bool) -> None:
+        """A plug, its boot at ``boots``, pointing outwards, numbered within its unit."""
+        end = leg.end
+        assert end is not None  # conductors have no plug
+        n = plug_len(leg)
+        face = boots - n if left else boots + n
+        u = units[leg.kind]
+        side = "A" if left else "B"
+        positions = u.profile.a_positions if left else u.profile.b_positions
+        title = f"{_KIND_NAMES[leg.kind]} unit, {end.label(positions)} {leg.k} (end {side})"
+        if fine[leg.kind]:
+            part = plug_side(end.connector, tone_for(u.type, end.polish))
+            t = translate(face, y) if left else translate(face, y) @ Transform.mirror_x()
+            out.add(Use(part, t, title=title))
+            ph = plug(end.connector).housing_h_mm
+        else:
+            ph = min(9.0, 16.0 - 4)
+            body = face if left else face - BODY_MM
+            boot = face + BODY_MM if left else boots
+            out.add(Rect(body, y - ph / 2, BODY_MM, ph, rx=1, style="body", title=title))
+            out.add(Rect(boot, y - ph / 3, BOOT_MM, ph * 2 / 3, rx=2, style="boot"))
+        lx = face - 4 if left else face + 4
+        out.add(Text(lx, y + 1, str(leg.k), 2.4, anchor="end" if left else "start",
+                     style="quiet"))  # fmt: skip
+
+    side_view("A")
+    side_view("B")
+    for suffix in ("-edge", ""):
+        for k, (pts, style) in enumerate(runs):
+            if style.startswith("power-"):
+                style = "power" if suffix else style
+            if suffix == "" and k == 0:
+                out.add(Polyline(pts, style=style, title=describe(h), meta=meta))
+            else:
+                out.add(Polyline(pts, style=style + suffix))
+    # The furcations over the runs they join.
+    furcs = [it for it in out.items if isinstance(it, Rect) and it.style == "furcation"]
+    out.items = [it for it in out.items if it not in furcs] + furcs
+    out.add(Text((fa + fb) / 2, top + mid - jacket_w / 2 - 2.5, "One jacket", 2.6,
+                 style="quiet"))  # fmt: skip
+    for kind, u in units.items():
+        if u.legs:
+            text = f"{_KIND_NAMES[kind]} legs {u.legs.leg_length_m:g} m"
+            if u.legs.stagger_m:
+                text += f", staggered {u.legs.stagger_m:g} m"
+            out.add(Text((eb + fb) / 2 + UNIT_LEG_MM / 2, top - 3, text, 2.6, style="quiet"))
+    out.add(Dim(xa, top + height + 6, xb, top + height + 6,
+                f"{h.length:g} {h.length_unit}", -4))  # fmt: skip
+
+    y = top + height + 22
+    for kind, u in units.items():
+        if fine[kind]:
+            y = draw_faces(out, u, xa + 10, xb - 10, y)
+        y = draw_lane_map(out, u, 0, y, width, f"{_KIND_NAMES[kind]} unit · ") + 8
     if h.conductors:
-        y = _draw_power(out, h, y, width)
+        out.add(Text(0, y, "DC power pairs, bare ends", 3.0, anchor="start", style="label"))
+        y += 6
+        for c in h.conductors:
+            out.add(Text(0, y, _power_row(c, h.length_m), 2.8, anchor="start", style="quiet"))
+            y += 5
     out.view = (-4, -8, width + 8, y + 4)
     return out
 
@@ -736,7 +896,7 @@ def checks(h: Hybrid) -> list[str]:
 
 
 __all__ = [
-    "KINDS", "POWER_COLORS", "Conductors", "Hybrid", "Kind", "checks", "describe", "diagnose",
-    "from_part_number", "hybrid_drawing", "is_hybrid", "medium_kind", "parse", "part_number",
-    "plug_kind", "spec", "unit_of", "unit_source",
+    "JACKET_COLOR", "KINDS", "POWER_COLORS", "Conductors", "Hybrid", "Kind", "checks",
+    "describe", "diagnose", "from_part_number", "hybrid_drawing", "is_hybrid", "medium_kind",
+    "parse", "part_number", "plug_kind", "spec", "unit_of", "unit_source",
 ]  # fmt: skip
