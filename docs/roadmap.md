@@ -115,8 +115,10 @@ them by [`schematic.models`](reference/schematic/models.md), and a UPS's and a p
 failure paths checked by [`planning.graphs`](reference/planning/graphs.md), and fault managed
 power (NEC Class 4, VoltServer first) in [`power.fmp`](reference/power/fmp.md), single-pair
 power over SPE in [`power.podl`](reference/power/podl.md), OCP Open Rack V3 48 V racks in
-[`power.ocp`](reference/power/ocp.md), and 380 V DC plants. Next: row and room UPS, OCP
-battery backup units, and power feeds and cables in NetBox and on a TRACE power plane.
+[`power.ocp`](reference/power/ocp.md), 380 V DC plants, and power panels, feeds and cables
+for NetBox in [`power.netbox`](reference/power/netbox.md), with an optional power plane in
+[TRACE](standards/trace.md#annex-c-normative-optional-the-power-plane). Next: row and room UPS,
+and OCP battery backup units.
 
 **Optical links.** OSNR and amplifier cascades (#68), an optical interface catalog with
 application codes and FEC thresholds (#69), and installed-link test limits and acceptance

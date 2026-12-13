@@ -30,9 +30,10 @@ TRACE covers:
 - how those views are laid out, routed, encoded and put on sheets;
 - the checks a tool makes on the record and on the drawings.
 
-TRACE doesn't cover the physical construction of the rack (blanking, power distribution,
-bonding and grounding, cabinet zones), the pathways between rooms, or the logical network.
-Other parts of the library draw those; a TRACE set refers to them.
+TRACE doesn't cover the physical construction of the rack (blanking, bonding and grounding,
+cabinet zones), the pathways between rooms, or the logical network. Other parts of the library
+draw those; a TRACE set refers to them. A record may also hold the rack's power cables, on an
+optional power plane ([Annex C](#annex-c-normative-optional-the-power-plane)).
 
 ## 2. Conformance
 
@@ -363,6 +364,7 @@ which are planned. A rule a reviewer must judge is marked *review*.
 | B-3 | Bundle members on a detail sheet | Planned with the row bedsheet (#54) |
 | B-1, B-2, E-6 | The row bedsheet | Planned (#54) |
 | V-1, G-5, K-7, S-5 | Sheet layout and style | Review |
+| PW-1 to PW-5 | `cabling.trace`: `Trace.problems` checks the power plane, with `Trace.power_plan` (a `power.netbox.PowerPlan`) for feed loading and redundancy | Checked |
 
 ## Annex A (informative): where the rules come from
 
@@ -421,5 +423,37 @@ version changes it as follows.
 - **Polarity** as a full descriptor with mating checks (section 12).
 - **Scaled and schematic** views kept apart, with standard scales and minimum text (V-1, S-1,
   S-2).
-- **Out of scope:** bonding and grounding, rack power, blanking and cabinet zones belong to the
-  rack's construction detail, not to its connections (section 1).
+- **Out of scope:** bonding and grounding, blanking and cabinet zones belong to the rack's
+  construction detail, not to its connections (section 1). Rack power came back as an optional
+  plane (Annex C).
+
+## Annex C (normative, optional): the power plane
+
+A record may hold a rack's power cables as well as its data connections: from a power feed to
+a PDU's inlet, and from the PDU's outlets to each device's power supplies. They are
+connections on a plane named `power`, recorded the way NetBox records power cables, so one
+record carries a rack's data and power and maps one to one onto NetBox. A record without a
+power plane is unchanged by this annex. A record that has one conforms when it meets PW-1 to
+PW-5 as well.
+
+**PW-1. Power ends.** A power connection shall join a feed (`feed <name>`) or a power outlet
+(`<device> outlet <name>`) to a power port (`<device> power <name>`), one end each side, and
+shall be on the `power` plane. It shall name no assembly or polarity; it may give a NetBox
+cable type (`power` by default), a length, a status and a label. The data rules (P-1 to P-5,
+section 12) and the path trace don't apply to it.
+
+**PW-2. Ports from the device types.** Each power port and outlet shall be one its device's
+type lists (NetBox's power port and power outlet templates, an outlet naming the inlet that
+feeds it), and each feed one the record declares under `feeds`, with its panel, voltage and
+rating. Each feed, outlet and power port shall be connected once at most.
+
+**PW-3. Drawn apart.** Power connections should be drawn on their own sheets or layers, not
+among the data connections, and shall appear in the patching schedule with kind `power`.
+
+**PW-4. Feed loading.** The allocated draw of the power ports a feed supplies, through the
+PDU it feeds, shall not exceed the feed's available power (its voltage times its rating
+times its maximum utilization, three-phase times 1.732), as NetBox works it out.
+
+**PW-5. Two feeds.** A device whose power supplies are all connected should take them from
+two feeds or more, so the loss of one feed leaves it running.
+

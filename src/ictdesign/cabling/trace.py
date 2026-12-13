@@ -15,10 +15,14 @@ From the record come the library's other models and the TRACE views that are tex
 * ``schedule()`` and ``schedule_csv()``: the patching schedule (rule S-4);
 * ``path()``: one channel's hops, with the connection count so far (rules V-4 and P-5), and
   ``path_drawing()`` the path trace sheet of it, not to scale;
-* ``problems()``: what the record breaks, each problem naming its TRACE rule.
+* ``problems()``: what the record breaks, each problem naming its TRACE rule;
+* ``power_plan()``: the power plane (Annex C) as a ``power.netbox.PowerPlan``: the feeds, and
+  the power cables from a feed to a PDU's inlet and from its outlets to each device's power
+  supplies, which ``problems()`` checks too (rules PW-1 to PW-5).
 
 A port is written as its device, side and port, as ``Termination`` prints it:
-``"PP-A front 1"``, ``"PP-A rear MPO 1"``.
+``"PP-A front 1"``, ``"PP-A rear MPO 1"``. On the power plane an end is a feed, a power port
+or a power outlet: ``"feed PP-1A-12"``, ``"SRV-1 power PSU1"``, ``"PDU-A outlet 3"``.
 
 >>> doc = loads('''{
 ...   "trace": "1.0", "title": "Row A", "admin_class": 1,
@@ -46,7 +50,7 @@ import csv
 import io
 import json
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import cast
 
@@ -54,12 +58,17 @@ from .. import identifiers as ids
 from ..draw import INK, MUTED, Drawing, Line, Meta, Rect, Text, standard_layers
 from ..optical.components import TIA_568_3_MAX_CONNECTION_DB, TIA_568_3_MAX_SPLICE_DB
 from ..optical.media import cabling_attenuation_db_per_km
+from ..power.circuits import Feed
+from ..power.netbox import PowerConnection, PowerPlan
+from ..power.netbox import end as power_end
 from ..spaces.racks import (
     FACES,
     Device,
     DeviceType,
     Face,
     PortTemplate,
+    PowerOutletTemplate,
+    PowerPortTemplate,
     Rack,
     check,
     device_types,
@@ -80,6 +89,8 @@ SCHEDULE_COLUMNS = ("id", "kind", "a", "b", "assembly", "media", "plane", "polar
 # Okabe and Ito's color-blind-safe palette, without its yellow, which doesn't show on paper.
 PLANE_COLORS = ("#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9")
 _PORT = re.compile(r"^(.+?) (front|rear) (.+)$")
+_POWER = re.compile(r"^(?:feed .+|.+? (?:power|outlet) .+)$")
+POWER_PLANE = "power"
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,6 +100,31 @@ class Plane:
     name: str
     color: str = ""  # hex, such as "#0072B2"; empty: assigned when drawn
     description: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class TraceFeed:
+    """A power feed on the power plane (Annex C): its panel, voltage, rating and the rest of
+    NetBox's power feed fields, as ``power.circuits.Feed`` has them."""
+
+    name: str
+    power_panel: str
+    voltage_v: float
+    amperage_a: float
+    phase: str = "single-phase"
+    supply: str = "ac"
+    max_utilization_pct: float = 80
+    kind: str = "primary"
+
+    def feed(self) -> Feed:
+        return Feed(self.name, self.voltage_v, self.amperage_a, self.phase, self.supply,
+                    self.max_utilization_pct, self.power_panel, self.kind)  # fmt: skip
+
+
+def is_power(c: Connection) -> bool:
+    """Whether a connection is a power cable: every end a feed, power port or outlet."""
+    ends = (*c.a, *c.b)
+    return bool(ends) and all(_POWER.match(t) and not _PORT.match(t) for t in ends)
 
 
 @dataclass(frozen=True, slots=True)
@@ -184,6 +220,7 @@ class Trace:
     device_types: dict[str, DeviceType] = field(default_factory=dict)
     racks: list[RackEntry] = field(default_factory=list)
     connections: list[Connection] = field(default_factory=list)
+    feeds: list[TraceFeed] = field(default_factory=list)
     version: str = VERSION
 
     # --- building -----------------------------------------------------------------------------
@@ -209,12 +246,38 @@ class Trace:
         """The devices and connections as a ``Plant``, for checks, traces and drawings."""
         devices = {p.name: self.device_type(p.device_type) for r in self.racks for p in r.devices}
         cables = []
-        for c in self.connections:
+        for c in self._data():
             asm = resolve(c.assembly) if c.assembly else None
             length = {"length": c.length_m, "length_unit": "m"} if c.length_m else {}
             cables.append(Cable(tuple(port(t) for t in c.a), tuple(port(t) for t in c.b), asm,
                                 type=c.type, status=c.status, label=c.label, **length))  # fmt: skip
         return Plant(devices, cables)
+
+    def _data(self) -> list[Connection]:
+        """The connections that carry data: all but the power plane's."""
+        return [c for c in self.connections if not is_power(c)]
+
+    def _data_index(self) -> list[int]:
+        """Each data connection's index among all the connections, in ``plant()`` order."""
+        return [i for i, c in enumerate(self.connections) if not is_power(c)]
+
+    def power_plan(self) -> PowerPlan:
+        """The power plane as a ``power.netbox.PowerPlan``: the record's feeds and their
+        panels, its devices, and its power connections."""
+        feeds = [f.feed() for f in self.feeds]
+        panels = sorted({f.power_panel for f in self.feeds})
+        from ..power.netbox import PowerPanel
+
+        devices = {}
+        for _, p in self._where().values():
+            try:
+                devices[p.name] = self.device_type(p.device_type)
+            except KeyError:
+                continue
+        conns = [PowerConnection(c.a[0], c.b[0], c.label, c.type or "power", c.length_m,
+                                 c.status) for c in self.connections if is_power(c)]  # fmt: skip
+        racks = {p.name: r.id for r, p in self._where().values()}
+        return PowerPlan([PowerPanel(n) for n in panels], feeds, devices, conns, racks)
 
     # --- identifiers --------------------------------------------------------------------------
 
@@ -222,6 +285,8 @@ class Trace:
         return {p.name: (r, p) for r in self.racks for p in r.devices}
 
     def identifier(self, t: Termination | str) -> str:
+        if isinstance(t, str) and _POWER.match(t) and not _PORT.match(t):
+            return t  # a power end is its own identifier
         """A port's identifier: TIA-606 ``fs.xy-r:p`` for a port on a racked panel, else the
         device's name and the port's (rule ID-5). Port names are written without spaces, in
         capitals (``MPO 1`` is ``MPO1``), as TIA-606 identifiers allow."""
@@ -241,12 +306,17 @@ class Trace:
         """Connection ``i``'s identifier: near ``/`` far for a cable, near ``\\`` far for a
         cord, from the first port on each end."""
         c = self.connections[i]
+        if is_power(c):
+            return f"{c.a[0]} / {c.b[0]}"
         sep = ids.CORD_SEPARATOR if self.kind(i) == "cord" else ids.CABLE_SEPARATOR
         return f"{_short(self.identifier(c.a[0]))}{sep}{_short(self.identifier(c.b[0]))}"
 
     def kind(self, i: int) -> str:
-        """``cable`` when every end is on a panel's rear, else ``cord``."""
+        """``cable`` when every end is on a panel's rear, ``power`` on the power plane, else
+        ``cord``."""
         c = self.connections[i]
+        if is_power(c):
+            return "power"
         rear = all(port(t).side == "rear" for t in (*c.a, *c.b))
         return "cable" if rear else "cord"
 
@@ -266,16 +336,28 @@ class Trace:
         out += self._connection_problems()
         if out:
             return out
+        out += self._power_problems()
         plant = self.plant()
         for p in plant.problems():
             rule = "P-4" if p.kind in ("connector", "positions", "count") else "R-2"
             out.append(Problem(rule, p.message))
         return out or self._duplex_problems(plant)
 
+    def _power_problems(self) -> list[Problem]:
+        """Annex C: the power plane's connections, feeds and redundancy (PW-2 to PW-5)."""
+        if not any(is_power(c) for c in self.connections) and not self.feeds:
+            return []
+        out = []
+        for p in self.power_plan().problems():
+            rule = ("PW-4" if " W allocated" in p else "PW-5" if "all take power" in p
+                    else "PW-2")  # fmt: skip
+            out.append(Problem(rule, p))
+        return out
+
     def _duplex_problems(self, plant: Plant) -> list[Problem]:
         """Rule P-2: a duplex pair leaving equipment must land crossed on equipment."""
         out, seen = [], set()
-        for c in self.connections:
+        for c in self._data():
             for end in (c.a, c.b):
                 pair = _duplex_pair(plant, end)
                 if pair is None or _is_panel(plant.devices[pair[0][0].device]):
@@ -337,6 +419,9 @@ class Trace:
         planes = {p.name for p in self.planes}
         for i, c in enumerate(self.connections):
             who = f"Connection {i + 1}"
+            if is_power(c) or c.plane == POWER_PLANE:
+                out += self._power_connection_problems(who, c, planes)
+                continue
             for t in (*c.a, *c.b):
                 if not _PORT.match(t):
                     out.append(Problem("R-2", f"{who}: “{t}” is not “device front|rear port”."))
@@ -361,14 +446,45 @@ class Trace:
                 out.append(Problem("R-6", f"{who}: length must be positive."))
         return out
 
+    def _power_connection_problems(self, who: str, c: Connection,
+                                   planes: set[str]) -> list[Problem]:  # fmt: skip
+        """Rule PW-1: a power cable has one feed or outlet and one power port, is on the
+        power plane, and names no assembly or polarity."""
+        out = []
+        if not is_power(c):
+            out.append(Problem("PW-1", f"{who} is on the power plane but joins "
+                                       f"{', '.join((*c.a, *c.b))}: give a feed, an outlet or "
+                                       "a power port at each end."))  # fmt: skip
+            return out
+        if len(c.a) != 1 or len(c.b) != 1:
+            out.append(Problem("PW-1", f"{who}: a power cable has one end each side."))
+        if c.plane != POWER_PLANE:
+            out.append(Problem("PW-1", f"{who}: a power cable is on the “{POWER_PLANE}” plane."))
+        elif POWER_PLANE not in planes:
+            out.append(Problem("R-4", f"{who}: plane “{POWER_PLANE}” is not declared."))
+        if c.assembly or c.polarity:
+            out.append(Problem("PW-1", f"{who}: a power cable names no assembly or polarity."))
+        if c.type and c.type not in NETBOX_CABLE_TYPES:
+            out.append(Problem("R-2", f"{who}: “{c.type}” is not a NetBox cable type."))
+        if c.status not in CABLE_STATUSES:
+            out.append(Problem("R-5", f"{who}: status is one of {', '.join(CABLE_STATUSES)}."))
+        if c.length_m is not None and c.length_m <= 0:
+            out.append(Problem("R-6", f"{who}: length must be positive."))
+        if not out:
+            ends = [power_end(t) for t in (*c.a, *c.b)]
+            if sorted(e.kind == "power" for e in ends) != [False, True]:
+                why = "a power cable joins a feed or an outlet to a power port."
+                out.append(Problem("PW-1", f"{who} joins {c.a[0]} and {c.b[0]}: {why}"))
+        return out
+
     # --- views --------------------------------------------------------------------------------
 
     def schedule(self) -> list[dict]:
         """The patching schedule (rule S-4): one row per connection, in ``SCHEDULE_COLUMNS``."""
         rows = []
         for i, c in enumerate(self.connections):
-            asm: Assembly | None = _assembly(c.assembly)
-            kind = c.type or (asm.type if asm else "")
+            asm: Assembly | None = None if is_power(c) else _assembly(c.assembly)
+            kind = c.type or (asm.type if asm else "power" if is_power(c) else "")
             length = c.length_m or (asm.length if asm and asm.length_unit == "m" else None)
             rows.append({
                 "id": c.label or self.label(i),
@@ -406,7 +522,9 @@ class Trace:
         start = port(start) if isinstance(start, str) else start
         plant = self.plant()
         rows = self.schedule()
-        steps = plant.trace(start, position)
+        index = self._data_index()
+        steps = [replace(s, cable=index[s.cable]) if s.cable is not None else s
+                 for s in plant.trace(start, position)]  # fmt: skip
         families = [_family(rows[s.cable]["media"]) for s in steps if s.cable is not None]
         family = next((f for f in families if f), "")
         nm = wavelength_nm or {"smf": 1310, "mmf": 850}.get(family, 0)
@@ -534,6 +652,8 @@ class Trace:
                       for r in self.racks]  # fmt: skip
         d["connections"] = [{**_drop(c, Connection), "a": list(c.a), "b": list(c.b)}
                             for c in self.connections]  # fmt: skip
+        if self.feeds:
+            d["feeds"] = [_drop(f, TraceFeed) for f in self.feeds]
         return d
 
     @classmethod
@@ -542,7 +662,7 @@ class Trace:
         if "trace" not in d:
             raise ValueError('A TRACE record starts with its version: trace = "1.0".')
         unknown = set(d) - {"trace", "title", "admin_class", "gutters", "planes", "device_types",
-                            "racks", "connections"}  # fmt: skip
+                            "racks", "connections", "feeds"}  # fmt: skip
         if unknown:
             raise ValueError(f"Unknown keys in a TRACE record: {', '.join(sorted(unknown))}.")
         return cls(
@@ -556,6 +676,7 @@ class Trace:
                    for r in d.get("racks", [])],
             connections=[Connection(**{**c, "a": tuple(c["a"]), "b": tuple(c["b"])})
                          for c in d.get("connections", [])],
+            feeds=[TraceFeed(**f) for f in d.get("feeds", [])],
             version=str(d["trace"]),
         )  # fmt: skip
 
@@ -594,8 +715,24 @@ def save(doc: Trace, path: str | Path) -> None:
 def schema() -> dict:
     """The JSON Schema (draft 2020-12) of a TRACE 1.0 record in its JSON form."""
     text = {"type": "string"}
-    ports = {"type": "array", "items": {"type": "string", "pattern": _PORT.pattern},
-             "minItems": 1}  # fmt: skip
+    ports = {"type": "array", "items": {"type": "string", "anyOf": [
+        {"pattern": _PORT.pattern}, {"pattern": _POWER.pattern}]}, "minItems": 1}  # fmt: skip
+    power_port = {
+        "type": "object",
+        "required": ["type"],
+        "additionalProperties": False,
+        "properties": {
+            "type": text,
+            "count": {"type": "integer", "minimum": 1},
+            "name": text,
+            "maximum_draw": {"type": "number", "minimum": 0},
+            "allocated_draw": {"type": "number", "minimum": 0},
+        },
+    }
+    outlet = {"type": "object", "required": ["type"], "additionalProperties": False,
+              "properties": {"type": text, "count": {"type": "integer", "minimum": 1},
+                             "name": text, "power_port": text,
+                             "feed_leg": {"enum": ["A", "B", "C"]}}}  # fmt: skip
     template = {"type": "object", "required": ["type"], "additionalProperties": False,
                 "properties": {"type": text, "count": {"type": "integer", "minimum": 1},
                                "name": text, "positions": {"type": "integer", "minimum": 1},
@@ -623,7 +760,9 @@ def schema() -> dict:
                                "is_full_depth": {"type": "boolean"}, "role": text,
                                "manufacturer": text, "part_number": text,
                                "front_ports": {"type": "array", "items": template},
-                               "rear_ports": {"type": "array", "items": template}}}},
+                               "rear_ports": {"type": "array", "items": template},
+                               "power_ports": {"type": "array", "items": power_port},
+                               "power_outlets": {"type": "array", "items": outlet}}}},
             "racks": {"type": "array", "items": {
                 "type": "object", "required": ["id", "rack_type"], "additionalProperties": False,
                 "properties": {"id": text, "rack_type": text, "devices": {
@@ -641,6 +780,16 @@ def schema() -> dict:
                                "status": {"enum": list(CABLE_STATUSES)},
                                "length_m": {"type": "number", "exclusiveMinimum": 0},
                                "label": text}}},
+            "feeds": {"type": "array", "items": {
+                "type": "object", "additionalProperties": False,
+                "required": ["name", "power_panel", "voltage_v", "amperage_a"],
+                "properties": {"name": text, "power_panel": text, "voltage_v": {"type": "number"},
+                               "amperage_a": {"type": "number", "exclusiveMinimum": 0},
+                               "phase": {"enum": ["single-phase", "three-phase"]},
+                               "supply": {"enum": ["ac", "dc"]},
+                               "max_utilization_pct": {"type": "number", "exclusiveMinimum": 0,
+                                                       "maximum": 100},
+                               "kind": {"enum": ["primary", "redundant"]}}}},
         },
     }  # fmt: skip
 
@@ -706,7 +855,10 @@ def _device_type(slug: str, d: dict) -> DeviceType:
     role = d.pop("role", None)
     return DeviceType(slug=slug, role=roles()[role] if role else None,
                       front_ports=_templates(d.pop("front_ports", [])),
-                      rear_ports=_templates(d.pop("rear_ports", [])), **d)  # fmt: skip
+                      rear_ports=_templates(d.pop("rear_ports", [])),
+                      power_ports=tuple(PowerPortTemplate(**r) for r in d.pop("power_ports", [])),
+                      power_outlets=tuple(PowerOutletTemplate(**r)
+                                          for r in d.pop("power_outlets", [])), **d)  # fmt: skip
 
 
 def _device_type_dict(dt: DeviceType) -> dict:
@@ -724,11 +876,15 @@ def _device_type_dict(dt: DeviceType) -> dict:
     for side in ("front_ports", "rear_ports"):
         if getattr(dt, side):
             d[side] = [_drop(t, PortTemplate) for t in getattr(dt, side)]
+    if dt.power_ports:
+        d["power_ports"] = [_drop(t, PowerPortTemplate) for t in dt.power_ports]
+    if dt.power_outlets:
+        d["power_outlets"] = [_drop(t, PowerOutletTemplate) for t in dt.power_outlets]
     return d
 
 
 __all__ = [
     "GUTTER_RULES", "MEDIA", "METHODS", "PLANE_COLORS", "SCHEDULE_COLUMNS", "VERSION",
     "Connection", "Hop", "Placement", "Plane", "Problem", "RackEntry", "Trace", "dumps", "load",
-    "loads", "port", "save", "schema",
+    "loads", "port", "save", "schema", "POWER_PLANE", "TraceFeed", "is_power",
 ]  # fmt: skip

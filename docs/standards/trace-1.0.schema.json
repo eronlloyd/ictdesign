@@ -134,6 +134,68 @@
                 }
               }
             }
+          },
+          "power_ports": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "type"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "type": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "name": {
+                  "type": "string"
+                },
+                "maximum_draw": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "allocated_draw": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "power_outlets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "type"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "type": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "name": {
+                  "type": "string"
+                },
+                "power_port": {
+                  "type": "string"
+                },
+                "feed_leg": {
+                  "enum": [
+                    "A",
+                    "B",
+                    "C"
+                  ]
+                }
+              }
+            }
           }
         }
       }
@@ -199,7 +261,14 @@
             "type": "array",
             "items": {
               "type": "string",
-              "pattern": "^(.+?) (front|rear) (.+)$"
+              "anyOf": [
+                {
+                  "pattern": "^(.+?) (front|rear) (.+)$"
+                },
+                {
+                  "pattern": "^(?:feed .+|.+? (?:power|outlet) .+)$"
+                }
+              ]
             },
             "minItems": 1
           },
@@ -207,7 +276,14 @@
             "type": "array",
             "items": {
               "type": "string",
-              "pattern": "^(.+?) (front|rear) (.+)$"
+              "anyOf": [
+                {
+                  "pattern": "^(.+?) (front|rear) (.+)$"
+                },
+                {
+                  "pattern": "^(?:feed .+|.+? (?:power|outlet) .+)$"
+                }
+              ]
             },
             "minItems": 1
           },
@@ -276,6 +352,57 @@
           },
           "label": {
             "type": "string"
+          }
+        }
+      }
+    },
+    "feeds": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "power_panel",
+          "voltage_v",
+          "amperage_a"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "power_panel": {
+            "type": "string"
+          },
+          "voltage_v": {
+            "type": "number"
+          },
+          "amperage_a": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "phase": {
+            "enum": [
+              "single-phase",
+              "three-phase"
+            ]
+          },
+          "supply": {
+            "enum": [
+              "ac",
+              "dc"
+            ]
+          },
+          "max_utilization_pct": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 100
+          },
+          "kind": {
+            "enum": [
+              "primary",
+              "redundant"
+            ]
           }
         }
       }

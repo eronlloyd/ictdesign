@@ -212,6 +212,89 @@ class InterfaceTemplate:
         return self.cage.format(n=self.names().index(name) // self.per_cage + 1)
 
 
+FEED_LEGS = ("", "A", "B", "C")
+
+
+@dataclass(frozen=True, slots=True)
+class PowerPortTemplate:
+    """A NetBox power port template: ``count`` power inlets of a NetBox power port ``type``
+    (such as ``iec-60320-c14``, ``iec-60320-c20`` or ``nema-l6-30p``), named by ``name`` with
+    ``{n}`` for the number, each with its ``maximum_draw`` and ``allocated_draw`` in watts.
+
+    >>> PowerPortTemplate("iec-60320-c14", 2, maximum_draw=400).to_netbox("server-1u")[1]
+    {'device_type': 'server-1u', 'name': 'PSU2', 'type': 'iec-60320-c14', 'maximum_draw': 400}
+    """
+
+    type: str
+    count: int = 1
+    name: str = "PSU{n}"
+    maximum_draw: float | None = None
+    allocated_draw: float | None = None
+
+    def __post_init__(self):
+        if self.count < 1 or not self.type:
+            raise ValueError("A power port template needs a type and a count of 1 or more.")
+        for w in (self.maximum_draw, self.allocated_draw):
+            if w is not None and w < 0:
+                raise ValueError(f"A {self.type} power port's draw cannot be negative.")
+
+    def names(self) -> list[str]:
+        return [self.name.format(n=n) for n in range(1, self.count + 1)]
+
+    def to_netbox(self, device_type: str) -> list[dict]:
+        """The request bodies for NetBox's power port templates
+        (``dcim/power-port-templates``), one per port."""
+        out = []
+        for name in self.names():
+            row: dict[str, Any] = {"device_type": device_type, "name": name, "type": self.type}
+            if self.maximum_draw is not None:
+                row["maximum_draw"] = round(self.maximum_draw)
+            if self.allocated_draw is not None:
+                row["allocated_draw"] = round(self.allocated_draw)
+            out.append(row)
+        return out
+
+
+@dataclass(frozen=True, slots=True)
+class PowerOutletTemplate:
+    """A NetBox power outlet template: ``count`` outlets of a NetBox power outlet ``type``
+    (such as ``iec-60320-c13`` or ``iec-60320-c19``), named by ``name`` with ``{n}``, fed
+    from the device's power port ``power_port`` and, on a three-phase PDU, its ``feed_leg``
+    (A, B or C).
+
+    >>> PowerOutletTemplate("iec-60320-c13", 8, power_port="Input").to_netbox("pdu")[0]
+    {'device_type': 'pdu', 'name': '1', 'type': 'iec-60320-c13', 'power_port': 'Input'}
+    """
+
+    type: str
+    count: int = 1
+    name: str = "{n}"
+    power_port: str = ""
+    feed_leg: str = ""
+
+    def __post_init__(self):
+        if self.count < 1 or not self.type:
+            raise ValueError("A power outlet template needs a type and a count of 1 or more.")
+        if self.feed_leg not in FEED_LEGS:
+            raise ValueError(f"A feed leg is A, B or C, not “{self.feed_leg}”.")
+
+    def names(self) -> list[str]:
+        return [self.name.format(n=n) for n in range(1, self.count + 1)]
+
+    def to_netbox(self, device_type: str) -> list[dict]:
+        """The request bodies for NetBox's power outlet templates
+        (``dcim/power-outlet-templates``), one per outlet, the power port by name."""
+        out = []
+        for name in self.names():
+            row = {"device_type": device_type, "name": name, "type": self.type}
+            if self.power_port:
+                row["power_port"] = self.power_port
+            if self.feed_leg:
+                row["feed_leg"] = self.feed_leg
+            out.append(row)
+        return out
+
+
 @dataclass(frozen=True, slots=True)
 class PortMapping:
     """One front port position passing through to one rear port position (NetBox 4.5's port
@@ -256,8 +339,15 @@ class DeviceType:
     front_ports: tuple[PortTemplate, ...] = ()
     rear_ports: tuple[PortTemplate, ...] = ()
     interfaces: tuple[InterfaceTemplate, ...] = ()
+    power_ports: tuple[PowerPortTemplate, ...] = ()
+    power_outlets: tuple[PowerOutletTemplate, ...] = ()
 
     def __post_init__(self):
+        inlets = {n for t in self.power_ports for n in t.names()}
+        for t in self.power_outlets:
+            if t.power_port and t.power_port not in inlets:
+                raise ValueError(f"{self.model}: outlets fed from “{t.power_port}”, which is not "
+                                 "one of its power ports.")  # fmt: skip
         if self.u_height < 0 or (self.u_height * 2) % 1:
             raise ValueError(f"{self.model}: height must be a whole or half number of units.")
         if self.airflow is not None and self.airflow not in AIRFLOWS:
@@ -279,14 +369,17 @@ class DeviceType:
         """The device type as request bodies for NetBox's REST API, in the order they are
         created: ``manufacturers``, ``device_types``, ``rear_port_templates`` and
         ``front_port_templates``, and for a device with network interfaces
-        ``interface_templates`` and ``module_bay_templates`` (one per transceiver cage).
+        ``interface_templates`` and ``module_bay_templates`` (one per transceiver cage), and
+        for a device with power ports ``power_port_templates`` and ``power_outlet_templates``
+        (an outlet's ``power_port`` by name).
         Each front port template carries its ``rear_ports``
         mappings (NetBox 4.5's ``position``, ``rear_port`` and ``rear_port_position``).
 
         Objects refer to each other by slug or name, as a bulk import does: the manufacturer
         and device type by slug, a mapping's ``rear_port`` by the rear port's name, which a
-        loader swaps for its id once the rear ports exist. Weights are in kg; the power draw
-        is not sent, as NetBox keeps it on power port templates.
+        loader swaps for its id once the rear ports exist. Weights are in kg; the device's own
+        draw is not sent, as NetBox keeps it on power port templates: give ``power_ports``
+        with their draws to send it.
 
         >>> data = device_type("fiber-enclosure-1u").to_netbox()
         >>> data["device_types"][0]["slug"], len(data["front_port_templates"])
@@ -327,6 +420,11 @@ class DeviceType:
                 for t in self.interfaces for n in t.names()]  # fmt: skip
             out["module_bay_templates"] = [{"device_type": slug, "name": c}
                                            for t in self.interfaces for c in t.cages()]  # fmt: skip
+        if self.power_ports:
+            out["power_port_templates"] = [r for t in self.power_ports for r in t.to_netbox(slug)]
+        if self.power_outlets:
+            out["power_outlet_templates"] = [r for t in self.power_outlets
+                                             for r in t.to_netbox(slug)]  # fmt: skip
         return out
 
     @property
@@ -570,6 +668,8 @@ def device_types() -> dict[str, DeviceType]:
             front_ports=tuple(PortTemplate(**p) for p in r.get("front_ports", ())),
             rear_ports=tuple(PortTemplate(**p) for p in r.get("rear_ports", ())),
             interfaces=tuple(InterfaceTemplate(**p) for p in r.get("interfaces", ())),
+            power_ports=tuple(PowerPortTemplate(**p) for p in r.get("power_ports", ())),
+            power_outlets=tuple(PowerOutletTemplate(**p) for p in r.get("power_outlets", ())),
         )  # fmt: skip
     return out
 
@@ -754,7 +854,7 @@ def elevation(rack: Rack, faces: tuple[str, ...] = FACES, report: RackReport | N
 __all__ = [
     "AIRFLOWS", "FACES", "FORM_FACTORS", "WIDTHS_IN", "Airflow", "Face", "FormFactor",
     "RackProblemKind", "RailWidthIn", "Device", "DeviceType", "InterfaceTemplate",
-    "PortMapping", "PortTemplate",
+    "PortMapping", "PortTemplate", "PowerPortTemplate", "PowerOutletTemplate", "FEED_LEGS",
     "Problem",
     "Rack", "RackReport",
     "RackType", "Role", "check", "device_type", "device_types", "elevation",

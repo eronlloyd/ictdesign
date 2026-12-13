@@ -250,6 +250,9 @@ def to_netbox(b: Build, site: str = "AI factory") -> dict[str, list[dict[str, An
         out["device_types"] += [{**r, "slug": slug} for r in rows["device_types"]]
         out["interface_templates"] += rows.get("interface_templates", [])
         out["module_bay_templates"] += rows.get("module_bay_templates", [])
+        for key in ("power_port_templates", "power_outlet_templates"):
+            if rows.get(key):
+                out.setdefault(key, []).extend(rows[key])
     racks = sorted({r for r in b.racks.values() if r})
     out["racks"] = [{"name": r, "site": site_slug, "u_height": 48} for r in racks]
     for d, dt in b.devices.items():

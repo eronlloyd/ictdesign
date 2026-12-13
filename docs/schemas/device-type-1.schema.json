@@ -127,6 +127,18 @@
       "items": {
         "$ref": "#/$defs/InterfaceTemplate"
       }
+    },
+    "power_ports": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/PowerPortTemplate"
+      }
+    },
+    "power_outlets": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/PowerOutletTemplate"
+      }
     }
   },
   "required": [
@@ -184,6 +196,72 @@
         },
         "connector": {
           "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "PowerOutletTemplate": {
+      "type": "object",
+      "title": "PowerOutletTemplate",
+      "description": "A NetBox power outlet template: ``count`` outlets of a NetBox power outlet ``type`` (such as ``iec-60320-c13`` or ``iec-60320-c19``), named by ``name`` with ``{n}``, fed from the device's power port ``power_port`` and, on a three-phase PDU, its ``feed_leg`` (A, B or C).",
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "power_port": {
+          "type": "string"
+        },
+        "feed_leg": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "PowerPortTemplate": {
+      "type": "object",
+      "title": "PowerPortTemplate",
+      "description": "A NetBox power port template: ``count`` power inlets of a NetBox power port ``type`` (such as ``iec-60320-c14``, ``iec-60320-c20`` or ``nema-l6-30p``), named by ``name`` with ``{n}`` for the number, each with its ``maximum_draw`` and ``allocated_draw`` in watts.",
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "maximum_draw": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "allocated_draw": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [

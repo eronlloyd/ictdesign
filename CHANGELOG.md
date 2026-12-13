@@ -8,6 +8,16 @@ between, including new data and functions that keep the API compatible.
 ## Unreleased
 
 ### Added
+- Power in NetBox and on a TRACE power plane (#324, step 8). `spaces.racks` gains NetBox power
+  port and power outlet templates (`PowerPortTemplate`, `PowerOutletTemplate`) on a
+  `DeviceType`, sent by `to_netbox` and read from `data/racks.toml` (the generic PDU and 1U
+  server have them). `power.netbox.PowerPlan` holds power panels, feeds and power cables
+  (`feed PP-1A-12`, `PDU-A outlet 3`, `SRV-1 power PSU1`), exports them as NetBox objects,
+  works out each feed's allocated draw as NetBox does, and traces each power supply to its
+  feed through the PDUs, so a device whose supplies all reach one feed is flagged. TRACE gains
+  an optional power plane (Annex C, rules PW-1 to PW-5): a record's `feeds`, power
+  connections checked by `Trace.problems`, kept out of data paths, shown in the schedule as
+  `power`, and read into a `PowerPlan` by `Trace.power_plan`.
 - PON systems and loss classes (#374, step 1): `network.pon` is now a subpackage, with
   `network.pon.classes` and `data/pon.toml` holding GPON classes B+ and C+ (ITU-T G.984.2
   Annex A and Appendix V) and XGS-PON classes N1, N2, E1 and E2 (ITU-T G.9807.1 Annex B), each
