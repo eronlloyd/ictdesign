@@ -221,7 +221,7 @@ def test_posts_have_an_author_an_excerpt_code_and_a_category(post):
     assert all(f"\n  {n}:" in authors for n in names), "Add the author to docs/blog/.authors.yml"
     assert "<!-- more -->" in text, "Mark the end of the excerpt with <!-- more -->"
     assert "```pycon" in text or "```console\n$ ictutils" in text, "Show sample code that runs"
-    assert re.search(r"^  - (Milestones|New features|Research)$", front, re.M), (
+    assert re.search(r"^  - (Milestones|New features|Research|Articles)$", front, re.M), (
         "Categorize the post"
     )
 

@@ -20,6 +20,15 @@ server, the `Problem` type and keyword-only quantities planned for 0.5.1 are not
 move to 0.5.2 ([post](https://www.ictdesign.dev/blog/2026/12/13/0-5-1-traces-power-sheets/)).
 
 ### Added
+- Docs: a new article on the blog, *ICT design as code*, on why the physical layer needs
+  infrastructure as code: how drawings and spreadsheets drift apart, what one model does to
+  the speed and scale of design, the risks of design made entirely by generative AI, and why
+  open formats (records and their JSON Schemas, TRACE, assembly lines, NetBox) matter for the
+  tools built on the library. Its examples run as tests and show their drawings: a channel,
+  a revision comparison and an OTDR trace checked against the design. *Articles* is a new
+  blog category for posts like it, described in the contributing guide.
+- Docs: the home page shows the approach and a gallery of twelve drawings made by the library,
+  each linking to the page with the code that draws it, on white so they read in dark mode.
 - Hyperlinks in drawings (#358). `Meta.href` links any shape, group or placed component to
   a web page, an email address or another page of the document (`#T-101`, named by the new
   `Drawing.anchor`); `draw.links` allows only `http`, `https`, `mailto` and `#anchor` links
