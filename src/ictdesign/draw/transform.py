@@ -105,6 +105,13 @@ IDENTITY = Transform()
 def translate(dx: float, dy: float = 0.0) -> Transform:
     """A move by ``dx`` across and ``dy`` down.
 
+    Parameters
+    ----------
+    dx
+        The move across.
+    dy
+        The move down.
+
     Returns
     -------
     Transform
@@ -116,6 +123,15 @@ def rotate(degrees: float, cx: float = 0.0, cy: float = 0.0) -> Transform:
     """A rotation of ``degrees``, counter-clockwise as seen on the page (y down), about
     (``cx``, ``cy``).
 
+    Parameters
+    ----------
+    degrees
+        The angle.
+    cx
+        The center's x.
+    cy
+        The center's y.
+
     Returns
     -------
     Transform
@@ -125,6 +141,13 @@ def rotate(degrees: float, cx: float = 0.0, cy: float = 0.0) -> Transform:
 
 def scale(sx: float, sy: float | None = None) -> Transform:
     """A scale by ``sx`` across and ``sy`` down (``sx`` both ways when ``sy`` is None).
+
+    Parameters
+    ----------
+    sx
+        The scale across.
+    sy
+        The scale down; ``sx`` by default.
 
     Returns
     -------
