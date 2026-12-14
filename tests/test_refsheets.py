@@ -749,3 +749,24 @@ def test_link_card_without_a_drawing_shows_its_lede_and_rejects_an_empty_title()
         LinkCard("  ")
     with pytest.raises(ReferenceSheetError, match="too long"):
         LinkCard("word " * 200).page()
+
+
+def test_otdr_sheet_reads_every_value_from_the_traces():
+    from ictdesign.refsheets.otdr import BEND_M, picks, traces
+
+    s = sheet("reading-an-otdr-trace")
+    ts = traces()
+    for nm, t in ts.items():
+        for e in t.events:
+            row = s.item(f"{nm}-{e.index}")[1]
+            assert (row["position_m"], row["loss_db"]) == (round(e.position_m, 1), e.loss_db)
+    bend = {nm: next(e.loss_db for e in t.events if abs(e.position_m - BEND_M) < 1)
+            for nm, t in ts.items()}  # fmt: skip
+    assert bend[1550] > bend[1310]
+    texts = _texts(s.page("wide"))
+    assert f"{bend[1550]:.2f} dB at 1550 nm" in s.alt and f"{bend[1310]:.2f} dB at 1310" in s.alt
+    assert [t for t in texts if t[:3] in ("1. ", "2. ", "3. ", "4. ")] == [
+        "1. Connection at 150 m", "2. Splice at 1,350 m", "3. Bend at 1,950 m",
+        "4. End of the fiber at 2,700 m"]  # fmt: skip
+    assert len(picks(ts[1310])) == 4
+    assert f"{ts[1310].events[0].slope_db_per_km:g} dB/km" in s.lede

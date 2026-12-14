@@ -24,7 +24,7 @@ sheet in the library is on the [Resources](../resources/index.md) page, to print
 ```pycon
 >>> from ictdesign.refsheets import SHEETS, sheet
 >>> sorted(SHEETS)
-['connector-field-guide', 'connector-types', 'fiber-cables', 'fiber-color-code', 'mpo-polarity', 'pluggable-form-factors', 'poe-at-a-glance', 'rj45-pinouts']
+['connector-field-guide', 'connector-types', 'fiber-cables', 'fiber-color-code', 'mpo-polarity', 'pluggable-form-factors', 'poe-at-a-glance', 'reading-an-otdr-trace', 'rj45-pinouts']
 >>> s = sheet("rj45-pinouts")
 >>> s.title
 'RJ45 pinouts: T568A, T568B and the pins each application uses'
@@ -137,6 +137,22 @@ worked out for fiber 37 of a 144-fiber cable by `cabling.splices.strand`. The co
 
 <!-- output: d as fiber-color-code-wide.svg -->
 ![Fiber color code: the twelve colors 1 blue, 2 orange, 3 green, 4 brown, 5 slate, 6 white, 7 red, 8 black, 9 yellow, 10 violet, 11 rose and 12 aqua, each repeated with a black, orange and green tracer stripe for positions 13 to 48; beside them fiber 37 of a 144-fiber cable found as the blue fiber in tube 4, brown, and the premises jacket colors yellow for OS1 and OS2, orange for OM1 and OM2, aqua for OM3 and OM4 and lime green for OM5](images/fiber-color-code-wide.svg)
+
+Reading an OTDR trace draws a synthetic trace of a designed campus link with
+[`optical.otdr`](../reference/optical/otdr.md), the designed events from
+[`optical.testing`](../reference/optical/testing.md) above it, then zooms in on each kind of
+event: a connection's spike and step, a splice's step, a bend shot at 1310 and 1550 nm, and
+the end of the fiber. Every loss and reflectance on it is read from the traces:
+
+```pycon
+>>> otdr = sheet("reading-an-otdr-trace")
+>>> otdr.item("1550-3")[1]["what"], otdr.item("1550-3")[1]["loss_db"]
+('Bend', 0.6)
+>>> d = otdr.page("wide")
+```
+
+<!-- output: d as reading-an-otdr-trace-wide.svg -->
+![Reading an OTDR trace: the whole 1310 nm trace of a 2.7 km campus link with its event table, beside four zoomed panels: a connection at 150 m with a spike and a 0.38 dB step, a splice at 1,350 m with a 0.15 dB step, a bend at 1,950 m losing 0.10 dB at 1310 nm and 0.60 dB at 1550 nm, and the end of the fiber at 2,700 m](images/reading-an-otdr-trace-wide.svg)
 
 ## Pick a format
 

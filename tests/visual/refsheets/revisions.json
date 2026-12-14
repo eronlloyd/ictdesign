@@ -27,6 +27,10 @@
     "revision": 1,
     "digest": "e6ec4da84a98dd84dd6333f9c605fb7abb8d90469171915ca0db5b861eb94a10"
   },
+  "reading-an-otdr-trace": {
+    "revision": 1,
+    "digest": "65094d08e9e0fd729828ab2c553a0786394bded983a9d7aa7a8e26b12fa3c020"
+  },
   "rj45-pinouts": {
     "revision": 1,
     "digest": "8ec8d81c29d475363757181baaa02050a487c35289cc371c3d7e1a618c152acb"

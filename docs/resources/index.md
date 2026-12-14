@@ -14,7 +14,7 @@ adapt them under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), cred
 
 ## Reference sheets
 
-[Fiber and optical](#fiber-and-optical) · [Connectors and pluggables](#connectors-and-pluggables) · [Copper](#copper)
+[Fiber and optical](#fiber-and-optical) · [Testing and OTDR](#testing-and-otdr) · [Connectors and pluggables](#connectors-and-pluggables) · [Copper](#copper)
 
 ### Fiber and optical
 
@@ -56,6 +56,21 @@ Rollable ribbon packs up to 8 times the fibers of loose tube into the same cross
 - **Share:** [PNG, 1920 × 1080](sheets/fiber-cables.png) · [SVG](sheets/fiber-cables.svg)
 - **Data:** [JSON](../howto/data/fiber-cables.json) · [Optical cables CSV](../howto/data/fiber-cables-cables.csv)
 - **To be verified:** each maker's current data sheet; TIA-598-D colors (#81)
+
+### Testing and OTDR
+
+#### Reading an OTDR trace: what each event looks like
+
+r1 · 1 page
+
+[![An OTDR trace of a 2.70 km campus link at 1310 nm: the backscatter falls slowly along the fiber, with markers at each event and the designed events above. Four panels zoom in: Connection at 150 m: A spike, its reflection at -55 dB, then a step down of 0.38 dB. For about 3 m after the spike the trace can't resolve another event: the dead zone.; Splice at 1,350 m: A step down of 0.15 dB with no spike: a fusion splice doesn't reflect.; Bend at 1,950 m: A step with no spike, like a splice, but 0.60 dB at 1550 nm against 0.10 dB at 1310 nm: a bend loses more at the longer wavelength. Shoot both to tell them apart.; End of the fiber at 2,700 m: A tall spike, the glass-to-air reflection at -14.7 dB, then the trace drops into the noise floor..](sheets/reading-an-otdr-trace.png){ loading=lazy }](sheets/reading-an-otdr-trace-letter.pdf)
+
+An OTDR sends pulses into the fiber and plots the light scattered back against distance. The line slopes down with the fiber's attenuation, 0.4 dB/km here; each event changes it in its own way.
+
+- **Print:** [PDF, US Letter](sheets/reading-an-otdr-trace-letter.pdf) · [PDF, ISO A4](sheets/reading-an-otdr-trace-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/reading-an-otdr-trace.png) · [SVG](sheets/reading-an-otdr-trace.svg)
+- **Data:** [JSON](../howto/data/reading-an-otdr-trace.json) · [Trace events CSV](../howto/data/reading-an-otdr-trace-events.csv)
+- **To be verified:** Telcordia SR-4731 event terms and IEC 61746 (#152, #153); ANSI/TIA-568.3-E loss allowances (#77)
 
 ### Connectors and pluggables
 
