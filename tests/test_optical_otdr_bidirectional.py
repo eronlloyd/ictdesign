@@ -107,3 +107,63 @@ def test_an_end_whose_reflection_saturates_the_receiver_is_the_end():
     assert found.end_m == pytest.approx(3000.0, abs=5.0)
     assert last.kinds[:2] == ("reflective", "end of fiber")
     assert not any("gain" in e.kinds for e in found.events)
+
+
+# --- the table and its checks ----------------------------------------------------------------
+
+
+def test_check_pairs_judges_the_mean_not_either_direction():
+    from ictdesign.optical.otdr.draw import Limits, check_pairs
+
+    a, b = pair()
+    checks = check_pairs(otdr.bidirectional(a, b), Limits(event_loss_db=0.75))
+    # 0.86 dB from A alone would fail the first splice; the mean, 0.18 dB, passes it.
+    assert [c.passed for c in checks] == [True, True, False]
+    assert checks[2].reasons == ("mean loss 1.93 dB is over 0.75 dB",)
+
+
+def test_check_pairs_takes_the_higher_reflectance():
+    from ictdesign.optical.otdr.draw import Limits, check_pairs
+
+    a = otdr.synthesize([E(1000.0, 0.3, reflectance_db=-55.0)], 2000.0, seed=1)
+    b = otdr.synthesize([E(1000.0, 0.3, reflectance_db=-42.0)], 2000.0, seed=2)
+    (ck,) = check_pairs(otdr.bidirectional(a, b), Limits(reflectance_db=-45.0))
+    assert ck.passed is False
+    assert ck.reasons == ("reflectance -42.00 dB is over -45.00 dB",)
+
+
+def test_the_table_lists_both_readings_and_marks_fails():
+    from ictdesign.draw import Text, to_svg
+    from ictdesign.optical.otdr.draw import Limits, bidirectional_table
+
+    a, b = pair()
+    d = bidirectional_table(otdr.bidirectional(a, b), limits=Limits(event_loss_db=0.75))
+    texts = [i.text for i in d.items if isinstance(i, Text)]
+    assert "Events from both ends, 1310 nm" in texts
+    assert texts.count("gainer") == 1
+    assert {"0.86", "-0.49", "0.18"} <= set(texts)
+    assert any(t.startswith("FAIL: 1 of 3 events fail on the mean of A to B and B to A")
+               for t in texts)  # fmt: skip
+    assert sum(1 for i in d.items if isinstance(i, Text) and i.style == "fail") > 1
+    svg = to_svg(d, interactive=True)
+    assert all(f'data-id="pair-{n}"' in svg for n in (1, 2, 3))
+
+
+def test_the_table_names_an_event_seen_from_one_end():
+    from ictdesign.draw import Text
+    from ictdesign.optical.otdr.draw import bidirectional_table
+
+    a = otdr.synthesize([E(500.0, 0.2), E(1000.0, 0.3)], 2000.0, seed=1)
+    b = otdr.synthesize([E(1000.0, 0.3)], 2000.0, seed=2)
+    texts = [i.text for i in bidirectional_table(otdr.bidirectional(a, b)).items
+             if isinstance(i, Text)]  # fmt: skip
+    assert "A to B only" in texts and "not seen" in texts
+    assert "Result" not in texts  # no limits, no result column
+
+
+def test_the_table_refuses_no_width():
+    from ictdesign.optical.otdr.draw import OtdrDrawError, bidirectional_table
+
+    a, b = pair()
+    with pytest.raises(OtdrDrawError):
+        bidirectional_table(otdr.bidirectional(a, b), width_mm=0)
