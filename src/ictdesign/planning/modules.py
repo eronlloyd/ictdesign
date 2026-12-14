@@ -89,7 +89,7 @@ def _blocks(load: float, block: float) -> float:
 
 
 def _row_names(n: int) -> str:
-    """Row names A, B, …, Z, AA, AB, …"""
+    """Row names A, B, …, Z, AA, AB, and so on."""
     s = ""
     n += 1
     while n:

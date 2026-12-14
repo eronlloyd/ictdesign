@@ -148,7 +148,7 @@ def join_side(slug: str, a_rows: tuple[float, ...], b_rows: tuple[float, ...],
         port = 7.0
         for ya in a_rows:  # the fibers inside, fanning from the rear ports to the front
             for yb in b_rows:
-                items.append(Polyline(tuple(s_curve((port, ya), (L - port, yb), 16)),
+                items.append(Polyline(tuple(s_curve((port, ya), (L - port, yb), steps=16)),
                                       style="inner-fiber"))  # fmt: skip
         for y in a_rows:
             items.append(Rect(-1.0, y - h / 2, port + 1.0, h, rx=0.4, style=adapter))

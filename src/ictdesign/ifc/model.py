@@ -92,7 +92,9 @@ class IfcModelError(ICTDesignError):
 
 @dataclass(frozen=True, slots=True)
 class Geometry:
-    """One solid in an element's local frame (mm):
+    """One solid in an element's local frame, in mm.
+
+    Its ``kind`` is one of:
 
     * ``box``: ``(x0, y0, z0, dx, dy, dz)``, a rectangle extruded up;
     * ``prism``: a plan ``outline`` extruded from ``z0`` by ``dz``;
@@ -338,7 +340,7 @@ def _pathway_elements(layout: Layout, schema: str) -> tuple[list[ElementType], l
     def ctype(c: Component, ifc_class: str, pre: str, obj: str) -> str:
         key = f"type:{ifc_class}:{c.product.name}:{pre}:{obj}"
         if key not in types:
-            p, o = resolve(schema, ifc_class, pre, obj)
+            p, o = resolve(schema, ifc_class, pre, object_type=obj)
             psets = [_pset("Pset_ManufacturerTypeInformation",
                            ("Manufacturer", _label("Generic" if c.product.catalog in
                                                    ("generic", "conduit", "pathway")
@@ -369,7 +371,7 @@ def _pathway_elements(layout: Layout, schema: str) -> tuple[list[ElementType], l
         if c.kind == "segment":
             (x0, y0, z), (x1, y1, _) = c.points
             pre, obj = _SEGMENT[c.carrier]
-            p, o = resolve(schema, "IfcCableCarrierSegment", pre, obj)
+            p, o = resolve(schema, "IfcCableCarrierSegment", pre, object_type=obj)
             length = c.length_mm
             ax = _dir(x1 - x0, y1 - y0)
             pports = (port(c.key, 1, (0.0, 0.0, 0.0), _xyz(x0, y0, z), c),
@@ -393,7 +395,7 @@ def _pathway_elements(layout: Layout, schema: str) -> tuple[list[ElementType], l
         elif c.kind in _FITTING:
             (x, y, z) = c.points[0]
             pre, obj = _FITTING[c.kind]
-            p, o = resolve(schema, "IfcCableCarrierFitting", pre, obj)
+            p, o = resolve(schema, "IfcCableCarrierFitting", pre, object_type=obj)
             ax = _dir(*c.arms[0]) if c.arms else (1.0, 0.0)
             fports = []
             if c.kind != "waterfall":
@@ -420,7 +422,7 @@ def _pathway_elements(layout: Layout, schema: str) -> tuple[list[ElementType], l
         elif c.kind == "jhook":
             (x, y, z), (_, _, top) = c.points
             pre, obj = _SEGMENT["jhook"]
-            p, o = resolve(schema, "IfcCableCarrierSegment", pre, obj)
+            p, o = resolve(schema, "IfcCableCarrierSegment", pre, object_type=obj)
             r = c.product.width_mm / 2
             shape = (Geometry("box", (-6.0, _r(-r - 4), 0.0, 12.0, _r(2 * r + 8), 4.0)),
                      Geometry("box", (-6.0, _r(-r - 4), 0.0, 12.0, 4.0, _r(2 * r))),
@@ -525,7 +527,7 @@ def _support(c: Component, schema: str) -> list[Element]:
     (x, y, top), (_, _, bottom) = c.points
     seg = c.key.rsplit(":support:", 1)[0]
     ax = _dir(*c.arms[0])
-    p, o = resolve(schema, "IfcElementAssembly", "SUPPORTINGASSEMBLY", "")
+    p, o = resolve(schema, "IfcElementAssembly", "SUPPORTINGASSEMBLY", object_type="")
     w = c.width_mm
     if c.mount == "trapeze":
         name, drop = "Trapeze support", top - bottom
@@ -546,7 +548,7 @@ def _support(c: Component, schema: str) -> list[Element]:
                                 ("SupportSpan", ("IfcPositiveLengthMeasure",
                                                  _r(c.product.span_m * 1000)))),),
                    supports=(seg,))]  # fmt: skip
-    mp, mo = resolve(schema, "IfcMember", "MEMBER", "")
+    mp, mo = resolve(schema, "IfcMember", "MEMBER", object_type="")
     for k, label, g in parts:
         out.append(Element(f"{c.key}:{k}", "IfcMember", mp, mo, label, origin, ax,
                            geometry=(g,), style="support", parent=c.key))  # fmt: skip
@@ -641,7 +643,7 @@ def _rack_elements(layout: Layout, schema: str) -> tuple[list[ElementType], list
         tkey = f"type:rack:{rt.slug or rt.model}"
         if tkey not in types:
             pre = "TECHNICALCABINET"
-            tp, to = resolve(schema, "IfcFurniture", pre, "")
+            tp, to = resolve(schema, "IfcFurniture", pre, object_type="")
             t = 30.0
             top = f.base_mm + rt.u_height * RACK_UNIT_MM  # the top of the highest unit
             cap = max(f.height_mm - top, 20.0)
@@ -663,7 +665,7 @@ def _rack_elements(layout: Layout, schema: str) -> tuple[list[ElementType], list
                                              ("Source", ("IfcText", rt.source)),
                                              ("Definition", _definition(rt, rack_types())))),
                                       shell, "cabinet" if f.doors else "rack")  # fmt: skip
-        fp, fo = resolve(schema, "IfcFurniture", "TECHNICALCABINET", "")
+        fp, fo = resolve(schema, "IfcFurniture", "TECHNICALCABINET", object_type="")
         # the rack's local frame: origin at its front-left corner, x to its right, y to its rear
         (ox, oy), right, _back = p._axes()  # its rear is to the left of its right, in the model
         ax = (float(right[0]) + 0.0, -float(right[1]) + 0.0)
@@ -692,7 +694,7 @@ def _rack_elements(layout: Layout, schema: str) -> tuple[list[ElementType], list
         for d in p.rack.devices:
             dt = d.device_type
             cls, pre, obj = _device_class(dt)
-            dp, do = resolve(schema, cls, pre, obj)
+            dp, do = resolve(schema, cls, pre, object_type=obj)
             dkey = device_key(rk, d)
             box = _device_box(p, d, f)
             dtk = f"type:device:{dt.slug or dt.model}:{cls}"
@@ -792,7 +794,7 @@ def _cable_elements(layout: Layout, plant: Plant, schema: str, ports: dict, wher
         ck = cable_key(cable)
         (pa, ra), (pb, rb) = end_point(cable.a_terminations[0]), end_point(cable.b_terminations[0])
         pre, obj, look, radius = _media(cable)
-        cp, co = resolve(schema, "IfcCableSegment", pre, obj)
+        cp, co = resolve(schema, "IfcCableSegment", pre, object_type=obj)
         path = _cable_path(layout, pa, pb, ra, rb, rack_index, route, radius)
         used = _segments_used(path, segments)
         cports = []
@@ -969,7 +971,7 @@ def _space_elements(layout: Layout, schema: str) -> list[Element]:
     fl = layout.floor
     out = []
     spaces = list(layout.spaces)
-    p, o = resolve(schema, "IfcSpace", "INTERNAL", "")
+    p, o = resolve(schema, "IfcSpace", "INTERNAL", object_type="")
 
     def prism(outline, z0, top) -> Geometry:
         return Geometry("prism", outline=tuple((_r(x), _r(-y)) for x, y in outline), z0=_r(z0),
@@ -990,7 +992,7 @@ def _space_elements(layout: Layout, schema: str) -> list[Element]:
                            psets=_space_psets(s.name, s.kind, code),
                            quantities=_space_qto(polygon_area(s.outline), top - s.floor_mm),
                            parent=space_key(s.parent) if s.parent else ""))  # fmt: skip
-    kp, ko = resolve(schema, "IfcBuildingElementProxy", "PROVISIONFORSPACE", "")
+    kp, ko = resolve(schema, "IfcBuildingElementProxy", "PROVISIONFORSPACE", object_type="")
     for k in fl.keepouts:
         top = k.z_max_mm if k.z_max_mm is not None else fl.ceiling_mm
         out.append(Element(keepout_key(k), "IfcBuildingElementProxy", kp, ko or "KEEPOUT",
@@ -1008,7 +1010,9 @@ def _zone_elements(layout: Layout, schema: str) -> tuple[list[Element], list[Ele
 
     out = []
     by_key = {s.key: s for s in solids(layout) if s.kind == "containment"}
-    cp, co = resolve(schema, "IfcBuildingElementProxy", "USERDEFINED", "AISLECONTAINMENT")
+    cp, co = resolve(
+        schema, "IfcBuildingElementProxy", "USERDEFINED", object_type="AISLECONTAINMENT"
+    )
     for c in layout.containment:
         s = by_key.get(f"containment:{c.label}")
         if s is None:
@@ -1025,7 +1029,7 @@ def _zone_elements(layout: Layout, schema: str) -> tuple[list[Element], list[Ele
                                          if c.height_mm is not None else None),
                                         ("Roof", ("IfcBoolean", c.roof)),
                                         ("Doors", ("IfcBoolean", c.doors))),)))  # fmt: skip
-    zp, zo = resolve(schema, "IfcSpatialZone", "RESERVATION", "")
+    zp, zo = resolve(schema, "IfcSpatialZone", "RESERVATION", object_type="")
     for z in layout.zones:
         shape = tuple((_r(x), _r(-y)) for x, y in z.shape)
         props = [("Kind", _label(z.kind)),

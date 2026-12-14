@@ -16,6 +16,7 @@ b'\\x89PNG\\r\\n\\x1a\\n'
 import itertools
 import math
 
+from .._compat import keywords
 from ..errors import ICTDesignError
 from .drawing import SEP, Drawing, hex6
 from .lower import ClipOp, GroupOp, PathOp, TextOp, flatten, lower
@@ -39,7 +40,8 @@ def _pillow():
         raise ImportError("PNG output needs Pillow: pip install ictdesign[png]") from e
 
 
-def to_image(drawing: Drawing, dpi: float = 200.0, theme: dict[str, Style] | None = None,
+@keywords("theme", "background", "supersample", "font", "width_px")
+def to_image(drawing: Drawing, dpi: float = 200.0, *, theme: dict[str, Style] | None = None,
              background: str | None = "#ffffff", supersample: int = 2, font: str | None = None,
              width_px: int | None = None):  # fmt: skip
     """The drawing as a Pillow ``Image`` (RGBA), at its real size and ``dpi``, or scaled to
@@ -293,7 +295,15 @@ def png_file(drawing: Drawing, dpi: float = 200.0, theme: dict[str, Style] | Non
 
     if not 0 <= compress_level <= 9:
         raise PngError(f"compress_level must be 0 to 9, not {compress_level}.")
-    img = to_image(drawing, dpi, theme, background, supersample, font, width_px)
+    img = to_image(
+        drawing,
+        dpi,
+        theme=theme,
+        background=background,
+        supersample=supersample,
+        font=font,
+        width_px=width_px,
+    )
     if palette:
         from PIL import Image
 

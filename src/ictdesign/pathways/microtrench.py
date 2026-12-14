@@ -428,7 +428,7 @@ class JettingCheck:
 
     @property
     def status(self) -> str:
-        """ "low", "ok" or "high" against the jetting fill ratio range."""
+        """The fill against the jetting ratio range: ``"low"``, ``"ok"`` or ``"high"``."""
         low, high = JETTING_RATIO
         if self.ratio < low - 1e-9:
             return "low"
@@ -458,7 +458,7 @@ class MicroDuctFill:
 
     @property
     def status(self) -> str:
-        """ "spare", or the jetting check's "low", "ok" or "high"."""
+        """``"spare"``, or the jetting check's ``"low"``, ``"ok"`` or ``"high"``."""
         return self.check.status if self.check else "spare"
 
 

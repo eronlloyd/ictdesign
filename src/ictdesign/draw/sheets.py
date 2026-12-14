@@ -53,7 +53,7 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 
-from .._compat import alias
+from .._compat import alias, keywords
 from ..errors import ICTDesignError
 from ..problems import Problem as BaseProblem
 from .drawing import (
@@ -228,8 +228,9 @@ def scale(text: str | Scale) -> Scale:
                      f"{', '.join(s.label for s in (*METRIC, *IMPERIAL))} or NTS.")  # fmt: skip
 
 
+@keywords("system", "largest")
 def fit_scale(width: float, height: float, box_w: float, box_h: float,
-              system: str = "metric", largest: float = 1.0) -> Scale:  # fmt: skip
+              *, system: str = "metric", largest: float = 1.0) -> Scale:  # fmt: skip
     """The largest standard scale of ``system`` (``"metric"`` or ``"imperial"``), no larger
     than 1:``largest``, at which a model ``width`` × ``height`` fits a ``box_w`` × ``box_h``
     box (the model in the units of the box, mm on a sheet).
@@ -268,7 +269,8 @@ def _nice(target: float) -> float:
     return max(m * p for m in (1, 2, 5) if m * p <= target)
 
 
-def scale_bar(s: Scale, x: float, y: float, units: str = "mm", length_mm: float = 50.0,
+@keywords("units", "length_mm", "size")
+def scale_bar(s: Scale, x: float, y: float, *, units: str = "mm", length_mm: float = 50.0,
               size: float = 1.8) -> list:  # fmt: skip
     """A graphic scale for ``s`` at (x, y), its left end, about ``length_mm`` long on paper:
     four alternating blocks in meters (feet when ``units`` is ``"in"``), labeled at each
@@ -352,7 +354,8 @@ class SheetNumber:
                 self.sequence)  # fmt: skip
 
 
-def sheet_number(discipline: str, type: int, sequence: int, modifier: str = "") -> str:
+@keywords("modifier")
+def sheet_number(discipline: str, type: int, sequence: int, *, modifier: str = "") -> str:
     """A UDS sheet number: discipline designator, an optional modifier letter, a hyphen, the
     sheet type digit and a two-digit sequence.
 
@@ -413,7 +416,8 @@ def _look(src: Drawing, it) -> Style:
     return s
 
 
-def fold(src: Drawing, t: Transform, styles: dict[str, Style], min_width: float = 0.0) -> list:
+@keywords("min_width")
+def fold(src: Drawing, t: Transform, styles: dict[str, Style], *, min_width: float = 0.0) -> list:
     """The shapes of ``src`` placed on a sheet by ``t`` (a similarity: move, scale, turn),
     each with its coordinates, sizes and line widths in sheet units and the look ``src``
     gives it set on the shape. Dimensions become their lines and text at ``src``'s dimension
@@ -841,19 +845,20 @@ class View:
         room = h - (self.TITLE_MM if self.title else 0)
         _, _, fw, fh = self.frame()
         if self.scale == "fit":
-            return fit_scale(fw, fh, w, room, system)
+            return fit_scale(fw, fh, w, room, system=system)
         if isinstance(self.scale, str) and self.scale.upper() == "NTS":
             return NTS
         return scale(self.scale)
 
+    @keywords("min_width")
     def place(
-        self, system: str, styles: dict[str, Style], min_width: float = 0.0
+        self, system: str, styles: dict[str, Style], *, min_width: float = 0.0
     ) -> tuple[list, Scale, Box]:
         """The view's shapes on the sheet, its scale, and the box the drawing takes. A cropped
         view's shapes reach past its box: draw them in a ``Group`` with ``clip=box`` (``clip``
         cuts them to it where there is no clip)."""
         t, s, placed = self.transform(system)
-        items = fold(self.drawing, t, styles, min_width)
+        items = fold(self.drawing, t, styles, min_width=min_width)
         if self.min_text_mm:
             items = [replace(it, size=self.min_text_mm)
                      if isinstance(it, Text) and it.size < self.min_text_mm else it
@@ -992,8 +997,9 @@ def clip(it, box: Box) -> list:
     return [it]
 
 
+@keywords("graphic")
 def view_title(x: float, y: float, title: str, number: str, sheet: str, s: Scale,
-               units: str, graphic: bool = True) -> list:  # fmt: skip
+               units: str, *, graphic: bool = True) -> list:  # fmt: skip
     """A view title at (x, y), its top-left: the view bubble (number over sheet number), the
     title underlined, and the scale under it with a graphic scale.
 
@@ -1036,7 +1042,7 @@ def view_title(x: float, y: float, title: str, number: str, sheet: str, s: Scale
             Text(tx, y + 8.2, f"SCALE: {s.label}", 2.2, color=INK, anchor="start",
                  layer="notes")]  # fmt: skip
     if graphic and not s.nts:
-        out += scale_bar(s, tx + max(w, 40) + 6, y + 2.0, units, length_mm=40.0)
+        out += scale_bar(s, tx + max(w, 40) + 6, y + 2.0, units=units, length_mm=40.0)
     return out
 
 
@@ -1071,7 +1077,8 @@ def _moved(it, t: Transform):
     return folded[0] if len(folded) == 1 else Group(tuple(folded))
 
 
-def swatch(fill: str, stroke: str = INK, dash: bool = False) -> list:
+@keywords("dash")
+def swatch(fill: str, stroke: str = INK, *, dash: bool = False) -> list:
     """A legend sample: a filled box.
 
     Parameters
@@ -1091,7 +1098,8 @@ def swatch(fill: str, stroke: str = INK, dash: bool = False) -> list:
     return [Rect(0, 0.5, 12, 4, fill=fill, stroke=stroke, width=0.25, dash=dash)]
 
 
-def stroke_sample(color: str, width: float = 0.5, dash: bool = False) -> list:
+@keywords("dash")
+def stroke_sample(color: str, width: float = 0.5, *, dash: bool = False) -> list:
     """A legend sample: a line.
 
     Parameters
@@ -1111,8 +1119,9 @@ def stroke_sample(color: str, width: float = 0.5, dash: bool = False) -> list:
     return [Line(0, 2.5, 12, 2.5, stroke=color, width=width, dash=dash)]
 
 
+@keywords("size", "numbered")
 def notes_block(title: str, notes: list[str], x: float, y: float, width: float,
-                size: float = 2.0, numbered: bool = True) -> tuple[list, float]:  # fmt: skip
+                *, size: float = 2.0, numbered: bool = True) -> tuple[list, float]:  # fmt: skip
     """Numbered notes wrapped to ``width``, under a title; with the height they take.
 
     Parameters
@@ -1255,7 +1264,8 @@ class SheetSet:
         x, y, w, h = self.paper.border
         return (x + 6, y + 6, w - self._tb - 12, h - 12)
 
-    def split(self, box: Box | None = None, cols: int = 1, rows: int = 1, gap: float = 10.0,
+    @keywords("rows", "gap", "notes")
+    def split(self, box: Box | None = None, cols: int = 1, *, rows: int = 1, gap: float = 10.0,
               notes: bool = False) -> list[Box]:  # fmt: skip
         """``box`` (the drawing area when None, less the sheet notes column with ``notes``)
         cut into ``cols`` × ``rows`` boxes, left to right, top to bottom."""
@@ -1347,7 +1357,7 @@ class SheetSet:
         for v in sheet.views:
             for name, lay in v.drawing.layers.items():  # the view's layers, as it declared them
                 d.layers.setdefault(name, lay)
-            items, s, box = v.place(self.system, styles, self.min_line_mm)
+            items, s, box = v.place(self.system, styles, min_width=self.min_line_mm)
             d.add(Group(tuple(items), title=v.title, clip=box if v.crop else None))
             if v.marks:
                 vt, _, _ = v.transform(self.system)
@@ -1362,7 +1372,8 @@ class SheetSet:
             if v.title:
                 bx, by, _, bh = v.box
                 d.add(*view_title(bx, by + bh - View.TITLE_MM + 2, v.title, v.number,
-                                  sheet.number, s, v.drawing.units, v.graphic_scale))  # fmt: skip
+                                  sheet.number, s, v.drawing.units,
+                                  graphic=v.graphic_scale))  # fmt: skip
         nx, ny, nw, _ = self.notes_box()
         if sheet.notes:
             shapes, h = notes_block(sheet.notes_title, sheet.notes, nx, ny, nw - 4)
@@ -1550,12 +1561,13 @@ class SheetSet:
             Text(x + 10, y + 95, pr.firm, 3.2, color=INK, anchor="start"),
         ]  # fmt: skip
         for v in sheet.views:  # a rendering, a location map or a key plan
-            items, s, box = v.place(self.system, styles, self.min_line_mm)
+            items, s, box = v.place(self.system, styles, min_width=self.min_line_mm)
             out.append(Group(tuple(items), title=v.title, clip=box if v.crop else None))
             if v.title:
                 bx, by, _, bh = v.box
                 out += view_title(bx, by + bh - View.TITLE_MM + 2, v.title, v.number,
-                                  sheet.number, s, v.drawing.units, v.graphic_scale)  # fmt: skip
+                                  sheet.number, s, v.drawing.units,
+                                  graphic=v.graphic_scale)  # fmt: skip
         t = self.index_table(2.4)
         tx = x + w - t.width - 4
         out += t.draw(tx, y + 110)

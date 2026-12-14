@@ -682,6 +682,13 @@ def check(rack: Rack) -> RackReport:
 
 @cache
 def roles() -> dict[str, Role]:
+    """The device roles in ``data/racks.toml``, by slug.
+
+    Returns
+    -------
+    dict[str, Role]
+        The roles.
+    """
     return {r["slug"]: Role(r["slug"], r["name"], r["color"]) for r in rows("racks", "role")}
 
 
@@ -691,6 +698,13 @@ def _length(row, key):
 
 @cache
 def rack_types() -> dict[str, RackType]:
+    """The rack types in ``data/racks.toml``, by slug.
+
+    Returns
+    -------
+    dict[str, RackType]
+        The rack types.
+    """
     out = {}
     for r in rows("racks", "rack_type"):
         out[r["slug"]] = RackType(
@@ -742,6 +756,13 @@ def rack_height(rt: RackType) -> RackHeight:
 
 @cache
 def device_types() -> dict[str, DeviceType]:
+    """The device types in ``data/racks.toml``, by slug.
+
+    Returns
+    -------
+    dict[str, DeviceType]
+        The device types.
+    """
     known = roles()
     out = {}
     for r in rows("racks", "device_type"):

@@ -19,6 +19,8 @@ False
 
 from collections.abc import Iterable, Sequence
 
+from .._compat import keywords
+
 __all__ = [
     "Box", "Point", "area_and_centroid", "bounding_box", "boxes_overlap", "clip_to_box",
     "grow_box", "inside",
@@ -46,7 +48,8 @@ def bounding_box(points: Iterable[Point]) -> Box:
     return min(xs), min(ys), max(xs), max(ys)
 
 
-def boxes_overlap(a: Box, b: Box, tol: float = 1e-6) -> bool:
+@keywords("tol")
+def boxes_overlap(a: Box, b: Box, *, tol: float = 1e-6) -> bool:
     """Whether two boxes share some area: boxes that only touch, or overlap by no more than
     ``tol`` (mm), don't.
 

@@ -6,6 +6,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field, replace
 from operator import attrgetter
 
+from .._compat import keywords
 from ..errors import ICTDesignError
 from .shapes import (
     Arc,
@@ -368,7 +369,8 @@ class Drawing:
         self.items.extend(items)
         return self
 
-    def style(self, it, theme: dict[str, Style] | None = None, state: str = "") -> Style:
+    @keywords("state")
+    def style(self, it, theme: dict[str, Style] | None = None, *, state: str = "") -> Style:
         """The look of a shape: its own values, then its named style (from ``theme`` first,
         then the drawing's), then the defaults.
 
@@ -512,7 +514,10 @@ class Drawing:
         return self
 
 
-def walk(items, transform: Transform = IDENTITY, layer: str = "0", drawing: Drawing | None = None):
+@keywords("layer", "drawing")
+def walk(
+    items, transform: Transform = IDENTITY, *, layer: str = "0", drawing: Drawing | None = None
+):
     """Every shape in ``items`` with its transform and layer (by ``drawing.layer_of`` when a
     drawing is given, which knows its styles' layers).
 
@@ -535,10 +540,14 @@ def walk(items, transform: Transform = IDENTITY, layer: str = "0", drawing: Draw
     d = drawing or Drawing()
     for it in items:
         if isinstance(it, Group):
-            yield from walk(it.items, transform @ it.transform, d.layer_of(it, layer), drawing)
+            yield from walk(
+                it.items, transform @ it.transform, layer=d.layer_of(it, layer), drawing=drawing
+            )
         elif isinstance(it, Use):
             inner = it.component.items
-            yield from walk(inner, transform @ it.transform, d.layer_of(it, layer), drawing)
+            yield from walk(
+                inner, transform @ it.transform, layer=d.layer_of(it, layer), drawing=drawing
+            )
         else:
             yield it, transform, d.layer_of(it, layer)
 
@@ -832,7 +841,7 @@ def text_box(it: Text) -> list[tuple[float, float]]:
 
     w = text_width(it.text, it.size)
     x0 = {"start": 0.0, "middle": -w / 2, "end": -w}[it.anchor]
-    rows = baselines(it.text, it.size, it.valign, it.line_spacing)
+    rows = baselines(it.text, it.size, valign=it.valign, line_spacing=it.line_spacing)
     top, bottom = rows[0][1] - it.size * CAP_HEIGHT, rows[-1][1] + it.size * DESCENT
     rot = Transform.rotate(it.rotate)
     return [
@@ -956,7 +965,8 @@ def hatch_outline(it) -> list[tuple[float, float]]:
     return []
 
 
-def hatch_segments(points, h: Hatch, units: str = "mm",
+@keywords("units", "dot")
+def hatch_segments(points, h: Hatch, *, units: str = "mm",
                    dot: float = 0.1) -> list[tuple[float, float, float, float]]:  # fmt: skip
     """The strokes of hatch ``h`` across the closed outline ``points`` (drawing coordinates,
     y down), cut to it: each (x1, y1, x2, y2). Inside is by the even-odd rule. A pattern's dots

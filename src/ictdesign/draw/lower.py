@@ -25,6 +25,7 @@ import math
 from collections.abc import Iterator
 from dataclasses import dataclass, replace
 
+from .._compat import keywords
 from .drawing import (
     MUTED,
     SOIL,
@@ -161,7 +162,8 @@ class GroupOp:
     state: str = ""
 
 
-def lower(drawing: Drawing, theme: dict[str, Style] | None = None, layers: bool = True,
+@keywords("layers", "tree", "hidden")
+def lower(drawing: Drawing, theme: dict[str, Style] | None = None, *, layers: bool = True,
           tree: tuple[LayerNode, ...] | None = None, hidden: bool = False) -> tuple:  # fmt: skip
     """The drawing as primitives, in drawing order: a ``GroupOp`` for each layer, bottom to
     top (``Drawing.layer_tree``), or the content itself when ``layers`` is False or everything
@@ -199,7 +201,8 @@ def lower(drawing: Drawing, theme: dict[str, Style] | None = None, layers: bool 
     return tuple(lowering.layer(node) for node in tree)
 
 
-def lower_items(drawing: Drawing, items, theme: dict[str, Style] | None = None,
+@keywords("theme", "layer", "hidden", "state")
+def lower_items(drawing: Drawing, items, *, theme: dict[str, Style] | None = None,
                 layer: str = "0", hidden: bool = False, state: str = "") -> tuple:  # fmt: skip
     """``items`` of ``drawing`` (a component's, say) as primitives, on ``layer`` unless they
     name their own, in ``state``; ``hidden`` as for ``lower``.
@@ -255,8 +258,9 @@ def leaves(ops, transform: Transform = IDENTITY) -> Iterator[tuple[object, Trans
             yield op, transform
 
 
+@keywords("tolerance")
 def flatten(segments, steps_per_turn: int = 72,
-            tolerance: float = 0.0) -> list[tuple[list[tuple[float, float]], bool]]:  # fmt: skip
+            *, tolerance: float = 0.0) -> list[tuple[list[tuple[float, float]], bool]]:  # fmt: skip
     """A path's subpaths as points, each with whether it is closed. An arc takes
     ``steps_per_turn`` straight steps a full turn (at least two), as ``arc_points``; given a
     ``tolerance`` (in drawing units) it takes as few as keep its segments within that of the
@@ -507,7 +511,8 @@ def circle(cx: float, cy: float, r: float) -> tuple[Segment, ...]:
     return (("M", cx + r, cy), ("A", cx, cy, r, 0.0, -360.0), CLOSE)
 
 
-def rect(x: float, y: float, w: float, h: float, rx: float = 0.0) -> tuple[Segment, ...]:
+@keywords("rx")
+def rect(x: float, y: float, w: float, h: float, *, rx: float = 0.0) -> tuple[Segment, ...]:
     """A rectangle, its corners rounded to ``rx`` (at most half its width or height), drawn
     from the top right counter-clockwise as seen on the page, as ``rect_points``.
 
@@ -575,7 +580,7 @@ class _Lowering:
                     raise TypeError(f"Cannot draw {kind.__name__}.")
             layer = inherited if known and kind is not Group and kind is not Use else (
                 self.d.layer_of(it, inherited))  # fmt: skip
-            if kind in _STYLED and self.d.style(it, self.theme, self.state).visible is False:
+            if kind in _STYLED and self.d.style(it, self.theme, state=self.state).visible is False:
                 if self.keep_hidden:
                     mine: list = []
                     fn(self, it, layer, mine)
@@ -619,7 +624,7 @@ class _Lowering:
         out.append(PathOp(segs, layer, stroke=stroke, width=width, source=it))
 
     def rect(self, it: Rect, layer: str, out: list) -> None:
-        self.closed(it, rect(it.x, it.y, it.w, it.h, it.rx), layer, out,
+        self.closed(it, rect(it.x, it.y, it.w, it.h, rx=it.rx), layer, out,
                     ("rect", it.x, it.y, it.w, it.h, it.rx))  # fmt: skip
 
     def circle(self, it: Circle, layer: str, out: list) -> None:
@@ -630,22 +635,24 @@ class _Lowering:
 
     def polyline(self, it: Polyline, layer: str, out: list) -> None:
         out.append(
-            self.path(it, polyline(it.points), layer, self.d.style(it, self.theme, self.state))
+            self.path(
+                it, polyline(it.points), layer, self.d.style(it, self.theme, state=self.state)
+            )
         )
 
     def curve(self, it: Curve, layer: str, out: list) -> None:
         p = [(float(x), float(y)) for x, y in it.points]
         segs = (("M", *p[0]), *(("C", *p[i], *p[i + 1], *p[i + 2]) for i in range(1, len(p), 3)))
-        out.append(self.path(it, segs, layer, self.d.style(it, self.theme, self.state)))
+        out.append(self.path(it, segs, layer, self.d.style(it, self.theme, state=self.state)))
 
     def arc(self, it: Arc, layer: str, out: list) -> None:
         x, y = it.point(it.start)
         segs = (("M", x, y), ("A", float(it.cx), float(it.cy), float(it.r), float(it.start),
                               it.sweep))  # fmt: skip
-        out.append(self.path(it, segs, layer, self.d.style(it, self.theme, self.state)))
+        out.append(self.path(it, segs, layer, self.d.style(it, self.theme, state=self.state)))
 
     def line(self, it: Line, layer: str, out: list) -> None:
-        s = self.d.style(it, self.theme, self.state)
+        s = self.d.style(it, self.theme, state=self.state)
         segs = (("M", float(it.x1), float(it.y1)), ("L", float(it.x2), float(it.y2)))
         out.append(self.path(it, segs, layer, s, element=("line", it.x1, it.y1, it.x2, it.y2)))
         if it.arrow:
@@ -671,7 +678,7 @@ class _Lowering:
                            source=it))  # fmt: skip
 
     def label(self, it: Text, layer: str, out: list) -> None:
-        s = self.d.style(it, self.theme, self.state)
+        s = self.d.style(it, self.theme, state=self.state)
         out.append(self.text(it.x, it.y, it.text, it.size, s.color, it.anchor, it.rotate, layer,
                              it, it.valign, it.line_spacing))  # fmt: skip
 
@@ -719,11 +726,11 @@ class _Lowering:
 
     def closed(self, it, segments, layer: str, out: list, element: tuple = ()) -> None:
         """A closed shape and, after it, its hatch's strokes."""
-        s = self.d.style(it, self.theme, self.state)
+        s = self.d.style(it, self.theme, state=self.state)
         out.append(self.path(it, segments, layer, s, closed=True, element=element))
         if s.hatch is None:
             return
-        segs = hatch_segments(hatch_outline(it), s.hatch, self.d.units, self.sw * 0.5)
+        segs = hatch_segments(hatch_outline(it), s.hatch, units=self.d.units, dot=self.sw * 0.5)
         if segs:
             color, width = hatch_look(self.d, s)
             strokes = tuple(p for a, b, c, e in segs for p in (("M", a, b), ("L", c, e)))
@@ -733,7 +740,7 @@ class _Lowering:
     @staticmethod
     def text(x, y, value, size, color, anchor, rotate, layer, source, valign="middle",
              line_spacing=LINE_SPACING) -> TextOp:  # fmt: skip
-        rows = tuple(baselines(value, size, valign, line_spacing))
+        rows = tuple(baselines(value, size, valign=valign, line_spacing=line_spacing))
         return TextOp(x, y, value, rows, size, color or "#000000", anchor, rotate, layer, source)
 
 

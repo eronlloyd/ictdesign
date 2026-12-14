@@ -636,13 +636,27 @@ def rods(c: Component) -> list[tuple[float, float]]:
 
 
 def check_supports(layout: Layout, parts: Sequence[Component] | None = None) -> list:
-    """Supports that clash or are missing, as ``ictdesign.problems.Problem`` warnings:
+    """Supports that clash or are missing, as ``ictdesign.problems.Problem`` warnings.
+
+    Two kinds:
 
     * ``support-clash``: a trapeze's hanger rod that runs through an overhead keepout (a light,
       a sprinkler head, a duct, a beam) or through another pathway above the tray it holds,
       between the tray and the ceiling;
     * ``support-fitting``: an overhead bend, tee or cross with no support within
       ``FITTING_SUPPORT_MM`` of the fitting on one of its runs.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+    parts
+        Its pathway components; ``components(layout)`` by default.
+
+    Returns
+    -------
+    list[Problem]
+        The problems found.
     """
     from ..geometry.plan import inside
     from ..problems import Problem
