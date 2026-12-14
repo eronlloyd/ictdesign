@@ -11,6 +11,7 @@ Subpackages:
   power to come
 * ``network``: IPv4 and IPv6 subnets, GPON split plans, leaf-spine fabrics, and wireless
   (RF arithmetic and radio bands, for DAS and Wi-Fi design)
+* ``security``: electronic security design, starting with door openings and hardware sets
 * ``spaces``: racks and cabinets, with NetBox DCIM names
 * ``av``: audiovisual rooms, with their surfaces, occupant loads and divisible room states
   (in progress for 0.6)

@@ -15,7 +15,7 @@ FILES = ["cables", "nema_ve1", "depth", "duraline", "microtrench_cover", "micro_
          "copper_pinouts", "sor", "device_numbers", "bonding", "backbone", "network",
          "optics", "form_factors", "superpods", "capacity", "planning", "hatches",
          "linetypes", "pathway_components",
-         "rf_bands"]  # fmt: skip
+         "rf_bands", "security_hardware"]  # fmt: skip
 TABLES = [("cables", "cable"), ("depth", "requirement"), ("duraline", "microduct"),
           ("duraline", "round"), ("duraline", "flat"), ("duraline", "flex"),
           ("microtrench_cover", "cover"), ("micro_cables", "micro_cable"),
@@ -47,7 +47,8 @@ TABLES = [("cables", "cable"), ("depth", "requirement"), ("duraline", "microduct
           ("capacity", "fluid"), ("capacity", "rule"),
           ("planning", "availability_class"), ("planning", "system"),
           ("planning", "default"), ("hatches", "hatch"), ("linetypes", "linetype"),
-          ("rf_bands", "band")]  # fmt: skip
+          ("rf_bands", "band"), ("security_hardware", "category"),
+          ("security_hardware", "function"), ("security_hardware", "finish")]  # fmt: skip
 
 
 @pytest.mark.parametrize("name", FILES)

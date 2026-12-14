@@ -1,0 +1,10 @@
+"""Electronic security systems (ES&S) design: door openings and their hardware first, then
+video, access control, intrusion and perimeter detection (#412).
+
+* ``doors``: openings (size, rating, handing), hardware items by BHMA category and grade, lock
+  functions and finishes, and hardware sets in schedule order
+
+Code values the package rests on are planning values: every data row carries
+``needs_validation`` until it has been checked against the edition it cites (IBC 2021 for
+egress).
+"""

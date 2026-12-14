@@ -22,12 +22,12 @@ SKIP = {"ictdesign.data"}  # data files have their own reference pages
 
 # The order the areas appear in, as the package docstring introduces them.
 AREAS = ["pathways", "cabling", "optical", "copper", "power", "spaces", "planning", "parts",
-         "network", "av", "draw", "schematic", "geometry", "ifc"]  # fmt: skip
+         "network", "security", "av", "draw", "schematic", "geometry", "ifc"]  # fmt: skip
 TITLES = {
     "pathways": "Pathways", "cabling": "Cabling", "optical": "Optical links",
     "copper": "Copper links", "power": "Power", "spaces": "Spaces", "planning": "Planning",
-    "parts": "Parts", "network": "Networks", "av": "Audiovisual", "draw": "Drawings",
-    "schematic": "Schematics", "geometry": "Geometry", "ifc": "IFC models",
+    "parts": "Parts", "network": "Networks", "security": "Security", "av": "Audiovisual",
+    "draw": "Drawings", "schematic": "Schematics", "geometry": "Geometry", "ifc": "IFC models",
 }  # fmt: skip
 
 

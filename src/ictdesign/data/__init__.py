@@ -39,7 +39,8 @@ and ``planning.toml`` (BICSI 002 availability classes, compute rack data and pla
 ``rf_bands.toml`` (public safety, cellular, CBRS and Wi-Fi radio bands) and
 ``av_rooms.toml`` (A/V room types and IBC 2021 occupant load factors) and
 ``pathway_components.toml`` (cable tray, runway, wireway and J-hook products, one table per
-catalog, starting with generic standard sizes).
+catalog, starting with generic standard sizes) and ``security_hardware.toml`` (door hardware
+categories by BHMA standard, lock functions and finishes).
 """
 
 import tomllib
