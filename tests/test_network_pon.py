@@ -266,3 +266,22 @@ def test_reach_past_the_fiber_limit():
     o = r.onts["ont-1"]
     assert o.limit == "fiber distance" and not o.passes and not r.passes
     assert r.problems[0].startswith("ont-1 at 21.05 km is 1.05 km past its fiber distance")
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda: pon.gpon([3], feeder_m=100),
+        lambda: pon.gpon([64, 4], feeder_m=100),
+        lambda: pon.ont_losses(pon.gpon([4], feeder_m=100), pon_class="nope"),
+        lambda: pon.ont_budgets(pon.gpon([4], feeder_m=100), min_fiber_db_per_km=9),
+        lambda: pon.ont_budgets(pon.gpon([4], feeder_m=600_000)),
+        lambda: pon.odn_return_loss(pon.gpon([4], feeder_m=100), backscatter_db=-5),
+        lambda: pon.port_reach(pon.gpon([4], feeder_m=100), differential="dd40"),
+    ],
+)
+def test_pon_raises_its_own_error(call):
+    # PonError is an OpticalError, so code that caught that still works.
+    assert issubclass(PonError, OpticalError)
+    with pytest.raises(PonError):
+        call()
