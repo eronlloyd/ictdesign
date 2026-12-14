@@ -45,7 +45,7 @@ def test_profiles_cite_sections_and_need_validation():
     with pytest.raises(ERRCSError):
         profile("ifc-1999")
     with pytest.raises(ERRCSError):
-        IFC.override(colour="red")
+        IFC.override(paint="red")
 
 
 def test_grid_shape_count_and_centers():
