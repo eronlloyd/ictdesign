@@ -276,6 +276,7 @@ nav = [
       { "draw.states" = "reference/draw/states.md" },
       { "draw.store" = "reference/draw/store.md" },
       { "draw.svg" = "reference/draw/svg.md" },
+      { "draw.symbols" = "reference/draw/symbols.md" },
       { "draw.tags" = "reference/draw/tags.md" },
       { "draw.text" = "reference/draw/text.md" },
       { "draw.transform" = "reference/draw/transform.md" },

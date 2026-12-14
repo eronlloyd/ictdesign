@@ -112,6 +112,7 @@ from .shapes import (
     Use,
 )
 from .store import Revision
+from .symbols import scale_symbol
 from .text import text_width, wrap
 from .transform import IDENTITY, Transform
 
@@ -471,6 +472,11 @@ def fold(src: Drawing, t: Transform, styles: dict[str, Style], *, min_width: flo
             return ""
         if name not in names:
             mine = src.styles.get(name, Style())
+            k = t.scale_factor
+            if k != 1 and (mine.symbol or mine.pattern):  # drawn to the view's scale
+                pattern = mine.pattern and tuple(v * k for v in mine.pattern)
+                symbol = mine.symbol and scale_symbol(mine.symbol, k)
+                mine = replace(mine, symbol=symbol, pattern=pattern)
             new, i = name, 1
             while new in styles and styles[new] != mine:
                 i += 1
