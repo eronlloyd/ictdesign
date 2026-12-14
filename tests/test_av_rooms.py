@@ -19,6 +19,7 @@ from ictdesign.av.rooms import (
     room_types,
 )
 from ictdesign.spaces.floor import Floor, Space, rect
+from ictdesign.spaces.walls import WallError
 
 
 def test_module_doctests():
@@ -140,9 +141,9 @@ def test_bad_rooms_are_refused(kwargs):
 
 
 def test_bad_openings_are_refused():
-    with pytest.raises(RoomError):
+    with pytest.raises(WallError):
         Opening(1, 900, 2100, kind="hatch")
-    with pytest.raises(RoomError):
+    with pytest.raises(WallError):
         Opening(1, 0, 2100)
 
 

@@ -61,14 +61,17 @@ Every value from the building code is pending validation (#411).
 from dataclasses import dataclass, field
 from functools import cache
 from itertools import combinations
-from math import ceil, hypot
+from math import ceil
 
 from .. import data
 from ..errors import ICTDesignError
 from ..geometry.plan import Point
 from ..spaces.floor import Floor, Space, polygon_area
+from ..spaces.walls import Wall, WallOpening, shared_run_mm, walls
 from ..units import M_PER_FT
 from .problems import Problem
+
+Opening = WallOpening  # the shared wall opening (spaces.walls), by its A/V name
 
 __all__ = [
     "CombinedRoom",
@@ -91,7 +94,6 @@ __all__ = [
 ]
 
 M2_PER_FT2 = M_PER_FT**2
-OPENING_KINDS = ("door", "window", "glazing", "opening")
 
 
 class RoomError(ICTDesignError):
@@ -204,71 +206,7 @@ def room_type(slug: str) -> RoomType:
         raise RoomError(f"Unknown room type “{slug}”; one of {known}.") from None
 
 
-# --- walls, openings and surfaces -------------------------------------------------------------
-
-
-def _signed_area(points) -> float:
-    s = 0.0
-    for (x1, y1), (x2, y2) in zip(points, points[1:] + points[:1], strict=True):
-        s += x1 * y2 - x2 * y1
-    return s / 2
-
-
-def _side(nx: float, ny: float) -> str:
-    """The compass side a wall is on, from its outward normal (y to the south)."""
-    if abs(nx) >= abs(ny):
-        return "east" if nx > 0 else "west"
-    return "south" if ny > 0 else "north"
-
-
-@dataclass(frozen=True, slots=True)
-class Wall:
-    """One wall of a room: its ``number`` (from 1, one per edge of the outline), its ends in
-    plan, and the ``side`` of the room it is on (north, east, south or west, by the direction
-    it faces out of the room)."""
-
-    number: int
-    start: Point
-    end: Point
-    side: str
-
-    @property
-    def name(self) -> str:
-        return f"wall {self.number}"
-
-    @property
-    def length_mm(self) -> float:
-        return round(hypot(self.end[0] - self.start[0], self.end[1] - self.start[1]), 3)
-
-
-@dataclass(frozen=True, slots=True)
-class Opening:
-    """A door, window or other opening in a wall: the ``wall`` number it is in, its
-    ``width_mm`` and ``height_mm``, its ``sill_mm`` above the floor and, for drawing, its
-    ``offset_mm`` along the wall from the wall's start (None: centered)."""
-
-    wall: int
-    width_mm: float
-    height_mm: float
-    kind: str = "door"
-    name: str = ""
-    sill_mm: float = 0.0
-    offset_mm: float | None = None
-
-    def __post_init__(self):
-        if self.kind not in OPENING_KINDS:
-            kinds = ", ".join(OPENING_KINDS)
-            raise RoomError(f"Unknown opening kind “{self.kind}”; one of {kinds}.")
-        if self.width_mm <= 0 or self.height_mm <= 0:
-            raise RoomError(f"Opening “{self.label}”: give a width and height above zero.")
-
-    @property
-    def label(self) -> str:
-        return self.name or f"{self.kind} in wall {self.wall}"
-
-    @property
-    def area_m2(self) -> float:
-        return round(self.width_mm * self.height_mm / 1e6, 3)
+# --- surfaces -------------------------------------------------------------------------------
 
 
 @dataclass(frozen=True, slots=True)
@@ -373,14 +311,8 @@ class Room:
 
     @property
     def walls(self) -> tuple[Wall, ...]:
-        pts = self.outline
-        sign = 1.0 if _signed_area(list(pts)) > 0 else -1.0
-        out = []
-        for i, a in enumerate(pts):
-            b = pts[(i + 1) % len(pts)]
-            dx, dy = b[0] - a[0], b[1] - a[1]
-            out.append(Wall(i + 1, a, b, _side(sign * dy, -sign * dx)))
-        return tuple(out)
+        """Its walls, one per edge of the outline, numbered from 1 (``spaces.walls``)."""
+        return walls(self.outline)
 
     @property
     def front(self) -> Wall:
@@ -430,7 +362,7 @@ def check(room: Room) -> list[Problem]:
         ))  # fmt: skip
     for o in room.openings:
         w = room.wall(o.wall)
-        if o.width_mm > w.length_mm or o.sill_mm + o.height_mm > room.ceiling_mm:
+        if not o.fits(w, room.ceiling_mm):
             out.append(Problem(
                 "opening",
                 f"{room.name}: {o.label} ({o.width_mm:g} × {o.height_mm:g} mm) does not fit "
@@ -507,23 +439,6 @@ class Configuration:
         return " | ".join(r.name for r in self.rooms)
 
 
-def _overlap_mm(a: Wall, b: Wall, tol_mm: float = 1.0) -> float:
-    """How far two walls run along each other, in mm (0 when they are not on one line)."""
-    (x1, y1), (x2, y2) = a.start, a.end
-    length = hypot(x2 - x1, y2 - y1)
-    if length == 0:
-        return 0.0
-    ux, uy = (x2 - x1) / length, (y2 - y1) / length
-    ts = []
-    for qx, qy in (b.start, b.end):
-        rx, ry = qx - x1, qy - y1
-        if abs(ux * ry - uy * rx) > tol_mm:
-            return 0.0
-        ts.append(ux * rx + uy * ry)
-    lo, hi = max(0.0, min(ts)), min(length, max(ts))
-    return round(hi - lo, 3) if hi - lo > tol_mm else 0.0
-
-
 @dataclass
 class DivisibleRoom:
     """A room made of ``parts`` joined by operable ``partitions``, such as a ballroom or a
@@ -562,7 +477,7 @@ class DivisibleRoom:
         best = None
         for wa in a.walls:
             for wb in b.walls:
-                run = _overlap_mm(wa, wb)
+                run = shared_run_mm(wa, wb)
                 if run and (best is None or run > best[2]):
                     best = (wa, wb, run)
         return best
