@@ -556,7 +556,22 @@ DEFAULT_MODULES = (Compute, Network, Hall, Power, Cooling, Support)
 def compose(requirement: Requirement, modules=None, *, revision: str = "") -> CapacityPlan:
     """The capacity plan the ``modules`` build for a ``requirement``, run in stage order.
     Without ``modules``, one of each with its defaults; give a module to change its
-    settings, such as ``[Hall(racks_per_row=12)]``, and the others are added with theirs."""
+    settings, such as ``[Hall(racks_per_row=12)]``, and the others are added with theirs.
+
+    Parameters
+    ----------
+    requirement
+        The requirement.
+    modules
+        The modules; one of each with its defaults by default.
+    revision
+        The plan's revision.
+
+    Returns
+    -------
+    CapacityPlan
+        The plan.
+    """
     given = list(modules or [])
     kinds = {type(m) for m in given}
     given += [cls() for cls in DEFAULT_MODULES if cls not in kinds]
