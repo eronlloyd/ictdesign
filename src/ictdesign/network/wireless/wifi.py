@@ -30,11 +30,12 @@ from ...cabling.devices import Device, DeviceError, DeviceType, services
 from ...data import rows
 from ...draw.sheets import Column, Table
 from ...spaces.floor import Layout
+from .antennas import AntennaType
 from .bands import Band, band
 
 __all__ = ["GENERATIONS", "ENVIRONMENTS", "Radio", "AccessPointType", "access_point_types",
-           "access_point_type", "AccessPoint", "access_points", "SCHEDULE_HEADER", "schedule",
-           "schedule_csv", "schedule_table"]  # fmt: skip
+           "access_point_type", "AccessPoint", "access_points", "coverage", "SCHEDULE_HEADER",
+           "schedule", "schedule_csv", "schedule_table"]  # fmt: skip
 
 GENERATIONS = {"wifi5": "IEEE 802.11ac", "wifi6": "IEEE 802.11ax", "wifi6e": "IEEE 802.11ax",
                "wifi7": "IEEE 802.11be"}  # fmt: skip
@@ -69,11 +70,35 @@ class Radio:
         """Its EIRP per chain: conducted power plus antenna gain, in dBm."""
         return round(self.tx_dbm + self.gain_dbi, 2)
 
+    def antenna(self, mounting: str = "ceiling") -> AntennaType:
+        """Its integrated antenna as an ``antennas.AntennaType`` over its band, for coverage:
+        a ceiling omni (pointing down, 70° vertical beamwidth, 40° tilt) on a ceiling, or an
+        upright omni (40°) on a wall or pole, each at the radio's ``gain_dbi``. Generic
+        patterns, typical of integrated access point antennas; a maker's pattern file
+        (``antennas.read_msi``) replaces it."""
+        return _antenna(self.band, self.gain_dbi, mounting == "ceiling")
+
     @property
     def ghz(self) -> str:
         """Its band in GHz, as a name reads it: ``2.4``, ``5``, ``6``."""
         lo = self.band_info.low_mhz / 1000
         return f"{lo:.1f}" if lo < 3 else f"{round(lo)}"
+
+
+@cache
+def _antenna(band_slug: str, gain_dbi: float, ceiling: bool) -> AntennaType:
+    b = band(band_slug)
+    if ceiling:
+        return AntennaType(f"ap-{band_slug}-ceiling", f"Access point antenna, {b.name}",
+                           "ceiling-omni", gain_dbi, (b.low_mhz, b.high_mhz), _PATTERN,
+                           v_beamwidth_deg=70, downtilt_deg=40, front_to_back_db=15)  # fmt: skip
+    return AntennaType(f"ap-{band_slug}-omni", f"Access point antenna, {b.name}", "omni",
+                       gain_dbi, (b.low_mhz, b.high_mhz), _PATTERN, v_beamwidth_deg=40,
+                       front_to_back_db=25)  # fmt: skip
+
+
+_PATTERN = ("Parabolic main lobe, 3GPP TR 38.901 table 7.3-1 and ITU-R F.1336; beamwidths "
+            "typical of integrated access point antennas; needs validation")  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -321,3 +346,82 @@ def schedule_table(
             "replace them. Heights are above the finished floor; classes are IEEE 802.3 PoE "
             "classes.")  # fmt: skip
     return Table(title, cols, rows_, text_mm, notes=[note])
+
+
+def coverage(layout: Layout, band_name: str = "5 GHz", *, mhz: float | None = None, walls=(),
+             model=None, cell_mm: float = 1000.0, rx_height_m: float = 1.0,
+             rx_gain_dbi: float = 0.0, critical=()):  # fmt: skip
+    """The predicted coverage of the layout's access points in one band: every access point
+    with a radio in ``band_name`` radiates its planned ``tx_dbm`` (per chain) through its
+    integrated antenna (``Radio.antenna``) from where it stands on the plan, at its height (the
+    ceiling's unless it gives one), and each cell of the floor gets its best server, as
+    ``coverage.coverage`` works it out for a DAS. ``walls`` and ``model`` are as there; ``mhz``
+    defaults to the middle of the band. The result is a ``coverage.Coverage``, so its shares,
+    margins, calibration and heat map (``heatmap.heat_layer``) work as they do for a DAS.
+
+    Parameters
+    ----------
+    layout
+        The floor layout, with its access points in ``layout.devices``.
+    band_name
+        A Wi-Fi band, by slug, name or alias (``"2.4 GHz"``, ``"5 GHz"``, ``"6 GHz"``).
+    mhz
+        The frequency to predict at; the middle of the band by default.
+    walls
+        The ``materials.Wall`` objects on the plan.
+    model
+        The path loss model; ``propagation.default_model`` by default.
+    cell_mm
+        The side of each cell.
+    rx_height_m
+        The height of the client's antenna above the floor.
+    rx_gain_dbi
+        The gain of the client's antenna.
+    critical
+        Areas that must be covered, as polygons in plan mm.
+
+    Returns
+    -------
+    coverage.Coverage
+        The level in every cell, with the access point's tag as its server.
+
+    Raises
+    ------
+    DeviceError
+        No access point has a radio in the band.
+
+    >>> from ictdesign.spaces.floor import Floor, Layout, rect
+    >>> lay = Layout(Floor("Level 2", rect(0, 0, 30000, 15000)))
+    >>> lay.devices += [AccessPoint("AP-1", 7500, 7500), AccessPoint("AP-2", 22500, 7500)]
+    >>> c = coverage(lay, "5 GHz", cell_mm=2500)
+    >>> len(c.cells), c.servers(), c.at(7500, 7500).dbm
+    (72, {'AP-1': 36, 'AP-2': 36}, -29.8)
+    >>> c.share(-67.0)
+    1.0
+    """
+    from .coverage import Coverage, Source, predict
+    from .placement import PlacedAntenna
+    from .propagation import default_model
+
+    b = band(band_name)
+    lo, hi = b.low_mhz, b.high_mhz
+    f = (lo + hi) / 2 if mhz is None else mhz
+    if not lo <= f <= hi:
+        raise DeviceError(f"{f:g} MHz is outside {b.name}.")
+    sources = []
+    for ap in access_points(layout):
+        for r in ap.radios:
+            if r.band != b.slug:
+                continue
+            h_m = _height_mm(layout, ap) / 1000
+            mount = ap.ap_type.mounting
+            sources.append(Source(ap.tag, r.antenna(mount), PlacedAntenna(ap.tag, ap.x_mm,
+                                  ap.y_mm, height_m=h_m), r.tx_dbm))  # fmt: skip
+    if not sources:
+        raise DeviceError(f"No access point on {layout.floor.name} has a {b.name} radio.")
+    walls = tuple(walls)
+    model = model or default_model(f, walls=bool(walls))
+    cells = predict(sources, mhz=f, outline=layout.floor.outline, walls=walls, model=model,
+                    cell_mm=cell_mm, rx_height_m=rx_height_m, rx_gain_dbi=rx_gain_dbi,
+                    critical=critical)  # fmt: skip
+    return Coverage(f, cell_mm, model.loss(distance_m=1, mhz=f).model, tuple(cells))

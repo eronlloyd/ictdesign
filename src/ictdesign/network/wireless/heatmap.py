@@ -262,8 +262,8 @@ def _legend(cov: Coverage, outline, table, font: float) -> list:
         if not any(inside(p, outline) for p in pts):
             spot = (cx, cy)
             break
-    if spot is None:  # beside the plan, to the east
-        spot = (x1 + font * 2, y0)
+    if spot is None:  # beside the plan, to the east, clear of a plan's dimension and north arrow
+        spot = (x1 + max(font * 5, 2400.0), y0)  # the plan's arrow is 1.6 m out
     lx, ly = spot
     out: list = [Rect(lx, ly, w, h, fill="#ffffff", stroke=INK, width=font / 12, layer="notes")]
     out.append(Text(lx + font * 0.6, ly + font * 1.2, head, font, anchor="start",
