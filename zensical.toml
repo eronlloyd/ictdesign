@@ -98,6 +98,7 @@ nav = [
       { "cabling.constructions" = "reference/cabling/constructions.md" },
       { "cabling.crossconnect" = "reference/cabling/crossconnect.md" },
       { "cabling.details" = "reference/cabling/details.md" },
+      { "cabling.devices" = "reference/cabling/devices.md" },
       { "cabling.horizontal" = "reference/cabling/horizontal.md" },
       { "cabling.hybrids" = "reference/cabling/hybrids.md" },
       { "cabling.patching" = "reference/cabling/patching.md" },
@@ -212,6 +213,7 @@ nav = [
       { "network.wireless.problems" = "reference/network/wireless/problems.md" },
       { "network.wireless.propagation" = "reference/network/wireless/propagation.md" },
       { "network.wireless.rf" = "reference/network/wireless/rf.md" },
+      { "network.wireless.wifi" = "reference/network/wireless/wifi.md" },
     ] },
     { "Drawings" = [
       "reference/draw/index.md",
@@ -277,6 +279,7 @@ nav = [
     { "units" = "reference/units.md" },
     { "Data files" = [
       "reference/data/index.md",
+      { "access_points.toml" = "reference/data/access_points.md" },
       { "ampacity.toml" = "reference/data/ampacity.md" },
       { "antennas.toml" = "reference/data/antennas.md" },
       { "assemblies.toml" = "reference/data/assemblies.md" },
@@ -297,6 +300,7 @@ nav = [
       { "copper_testing.toml" = "reference/data/copper_testing.md" },
       { "depth.toml" = "reference/data/depth.md" },
       { "device_numbers.toml" = "reference/data/device_numbers.md" },
+      { "devices.toml" = "reference/data/devices.md" },
       { "duraline.toml" = "reference/data/duraline.md" },
       { "erces.toml" = "reference/data/erces.md" },
       { "ethernet_pmds.toml" = "reference/data/ethernet_pmds.md" },

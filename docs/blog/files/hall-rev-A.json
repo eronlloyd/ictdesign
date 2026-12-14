@@ -11569,6 +11569,32 @@
     "type": "Style",
     "width": 24
    },
+   "device": {
+    "fill": "#ffffff",
+    "layer": "cabling/devices",
+    "stroke": "#5b3c88",
+    "type": "Style",
+    "width": 14
+   },
+   "device-ap": {
+    "fill": "#efe7fa",
+    "layer": "cabling/devices",
+    "stroke": "#5b3c88",
+    "type": "Style",
+    "width": 18
+   },
+   "device-label": {
+    "color": "#5b3c88",
+    "layer": "cabling/devices/labels",
+    "type": "Style"
+   },
+   "device-tether": {
+    "dash": true,
+    "layer": "cabling/devices",
+    "stroke": "#5b3c88",
+    "type": "Style",
+    "width": 10
+   },
    "drop": {
     "fill": "#ffffff",
     "layer": "pathways",
@@ -11871,7 +11897,7 @@
   ]
  },
  "format": "ictdesign.drawing",
- "hash": "sha256:b67d05c76e790ed95b91fbaa6585db9438c9fe757c4eaab00e06e613ea0fd30b",
+ "hash": "sha256:634ab746dfa5bf11a6e8d39930340a270430cce1e9fc8858c1d7f77d24ed0eb4",
  "library": "0.5.2",
  "revision": {
   "by": "EL",

@@ -47,17 +47,35 @@ furniture outlet each take their mounting height from the faceplate's row:
 >>> lay.consolidation_points.append(ConsolidationPoint("CP-1", 12000, 7000, served_from="TR-2"))
 >>> for i, x in enumerate((3000, 8000, 16000, 21000)):
 ...     lay.outlets.append(
-...         Outlet(f"2-10{i}", x, 4500, faceplate="4-port-furniture", served_from="TR-2",
-...                jacks=(jack(cp="CP-1"), jack(cp="CP-1")))
+...         Outlet(
+...             f"2-10{i}",
+...             x,
+...             4500,
+...             faceplate="4-port-furniture",
+...             served_from="TR-2",
+...             jacks=(jack(cp="CP-1"), jack(cp="CP-1")),
+...         )
 ...     )
 >>> lay.outlets += [
-...     Outlet("2-AP1", 6000, 7000, faceplate="2-port-ceiling", use="wireless",
-...            served_from="TR-2", jacks=(jack(), jack())),
+...     Outlet(
+...         "2-AP1",
+...         6000,
+...         7000,
+...         faceplate="2-port-ceiling",
+...         use="wireless",
+...         served_from="TR-2",
+...         jacks=(jack(), jack()),
+...     ),
 ...     Outlet("2-201", 24200, 3500, served_from="TR-2", jacks=(jack(), jack())),
-...     Outlet("2-202", 35800, 3500, faceplate="1-port-wall", served_from="TR-2",
-...            jacks=(jack(),)),
-...     Outlet("2-301", 7000, 15500, faceplate="4-port-floor", served_from="TR-2",
-...            jacks=(jack(), jack(), jack("os2"))),
+...     Outlet("2-202", 35800, 3500, faceplate="1-port-wall", served_from="TR-2", jacks=(jack(),)),
+...     Outlet(
+...         "2-301",
+...         7000,
+...         15500,
+...         faceplate="4-port-floor",
+...         served_from="TR-2",
+...         jacks=(jack(), jack(), jack("os2")),
+...     ),
 ... ]
 >>> lay.outlets[4].mounting, lay.outlets[4].center_height_mm
 ('ceiling', None)
@@ -126,11 +144,100 @@ Cable,Outlet,Jack,Media,CP,Horizontal (m),Vertical (m),Slack (m),Length (m),Basi
 >>> from ictdesign.cabling.horizontal import cable_schedule_table, schedule_table
 >>> from ictdesign.draw import Drawing
 >>> outlets, cables = schedule_table(lay), cable_schedule_table(lay)
->>> sheet = Drawing(view=(-5, -5, max(outlets.width, cables.width) + 10,
-...                       outlets.height() + cables.height() + 18))
+>>> sheet = Drawing(
+...     view=(-5, -5, max(outlets.width, cables.width) + 10, outlets.height() + cables.height() + 18)
+... )
 >>> _ = sheet.add(*outlets.draw(0, 0), *cables.draw(0, outlets.height() + 8))
 
 ```
 
 <!-- output: sheet as horizontal-cabling-schedules.svg -->
 ![The outlet schedule, one row per outlet with its space, faceplate, height, jacks and panel port labels, and the horizontal cable schedule, one row per cable with its outlet, jack, CP and estimated lengths](images/horizontal-cabling-schedules.svg)
+
+## Place access points and devices
+
+The devices the outlets serve come from [`cabling.devices`](../reference/cabling/devices.md).
+A `Device` stands at a point of the plan, plugged into jacks of an outlet. Its type, from
+[`devices.toml`](../reference/data/devices.md) or a `DeviceType` of your own, gives how many
+cables it takes, its PoE class and where it mounts. An `AccessPoint`, from
+[`network.wireless.wifi`](../reference/network/wireless/wifi.md), is a device whose type also
+lists its radios ([`access_points.toml`](../reference/data/access_points.md)). An
+`AccessSwitch` is a PoE switch in a rack of the floor:
+
+```pycon
+>>> from ictdesign.cabling.devices import AccessSwitch, Device
+>>> from ictdesign.network.wireless.wifi import AccessPoint, access_point_type
+>>> t = access_point_type("wifi6e-tri-band")
+>>> t.standard, [(r.ghz, r.streams, r.eirp_dbm) for r in t.radios], t.pd_class
+('IEEE 802.11ax', [('2.4', 2, 24.0), ('5', 4, 25.0), ('6', 2, 23.0)], 5)
+>>> lay.switches.append(AccessSwitch("SW1", rack="A01", budget_w=120, pse="Type 3"))
+>>> lay.devices += [
+...     AccessPoint("AP-1", 6000, 7600, type="wifi6e-tri-band", outlet="2-AP1"),
+...     Device("PH-1", 3700, 5900, type="ip-phone", outlet="2-100", jacks=(2,)),
+...     Device("WS-1", 2300, 5900, type="workstation", outlet="2-100"),
+...     Device("RDR-1", 24600, 6500, type="card-reader", outlet="2-201", jacks=(2,)),
+...     Device("DSP-1", 7000, 19400, type="display-poe", outlet="2-301"),
+... ]
+
+```
+
+Every type here is a generic planning row. Take a maker's figures, radios and antenna patterns
+from its data sheet, as a type of your own.
+
+## Patch them and budget the PoE
+
+`services` follows each device's jack to its panel port and patches it to the next free port of
+a switch in that rack, unless the device names its own switch and port. `poe_budget` then works
+out each switch's budget with [`power.poe.budget`](../reference/power/poe.md), each cable as long
+as its estimated link:
+
+```pycon
+>>> from ictdesign.cabling.devices import check as check_devices, poe_budget, services
+>>> [(s.device, s.panel_port, s.switch_port) for s in services(lay)][:2]
+[('AP-1', '2TR.A01-40:09', 1), ('PH-1', '2TR.A01-40:02', 2)]
+>>> b = poe_budget(lay)["SW1"]
+>>> b.demand_w, b.denied
+(171.7, ('DSP-1 (SW1:5)',))
+>>> for p in check_devices(lay):
+...     print(p)
+error (pse): Device DSP-1 asks for class 8; SW1's Type 3 ports give up to class 6.
+error (budget): Switch SW1: PoE demand is 171.7 W against a 120 W budget; it would deny DSP-1 (SW1:5).
+
+```
+
+The display asks for Class 8, which only a Type 4 port gives, and it would push the switch over
+its budget. A Type 4 switch with a larger budget clears both:
+
+```pycon
+>>> lay.switches[0] = AccessSwitch("SW1", rack="A01", budget_w=370, pse="Type 4")
+>>> check_devices(lay)
+[]
+
+```
+
+## Draw and schedule them
+
+`floor_plan` draws an access point as a ring marked AP and any other device as a square marked
+with its kind's letter, tethered to its outlet by a dashed line. The access point schedule, the
+device schedule and the PoE budget are tables to place on a sheet, and each has a CSV form:
+
+```pycon
+>>> from ictdesign.cabling.devices import poe_table, schedule_table as device_table
+>>> from ictdesign.network.wireless.wifi import schedule_table as ap_table
+>>> plan = floor_plan(lay, title="Level 2 devices")
+>>> tables = [ap_table(lay), device_table(lay), poe_table(lay)]
+>>> sheet = Drawing(
+...     view=(-5, -5, max(t.width for t in tables) + 10, sum(t.height() + 8 for t in tables) + 10)
+... )
+>>> y = 0.0
+>>> for table in tables:
+...     _ = sheet.add(*table.draw(0, y))
+...     y += table.height() + 8
+
+```
+
+<!-- output: plan as horizontal-devices-plan.svg -->
+![The Level 2 plan with an access point under ceiling outlet 2-AP1, a phone and a workstation at furniture outlet 2-100, a card reader in Office 201 and a display at the conference room floor box, each tethered to its outlet](images/horizontal-devices-plan.svg)
+
+<!-- output: sheet as horizontal-devices-schedules.svg -->
+![The access point schedule with bands, streams, height, cables and switch port; the device schedule with each device's outlet, cables, switch ports, PoE class and draw; and the PoE budget of switch SW1](images/horizontal-devices-schedules.svg)
