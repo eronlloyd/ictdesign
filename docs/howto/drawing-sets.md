@@ -166,6 +166,36 @@ Level 3,3.110,Training,30,45,3
 <!-- output: table as room-schedule-table.svg -->
 ![A room schedule grouped by level, with units in its headings](images/room-schedule-table.svg)
 
+## Tags on plans
+
+A door number, a hardware set or a device tag is a [`draw.tags.Tag`](../reference/draw/tags.md):
+the point it names, its text and a frame (`circle`, `hexagon`, `box`, `diamond` or `none`).
+`place` sets each tag on its point when there is room, otherwise steps around it until it
+clears the tags before it and any obstacle boxes you pass, and draws a leader back to the point
+when it had to move. Each tag goes on the `labels` sublayer of the layer it annotates:
+
+```pycon
+>>> from ictdesign.draw import Drawing, Line
+>>> from ictdesign.draw.tags import Tag, place
+>>> wall = Line(0, 20, 60, 20, stroke="#000", width=1.0)
+>>> placed = place(
+...     [
+...         Tag((15, 20), "101"),
+...         Tag((15, 20), "S1", shape="hexagon"),
+...         Tag((45, 20), "102"),
+...         Tag((45, 20), "S2", shape="hexagon"),
+...     ],
+...     size=3,
+...     obstacles=((0, 19.5, 60, 20.5),),
+... )
+>>> [(p.tag.text, p.leader) for p in placed]
+[('101', True), ('S1', True), ('102', True), ('S2', True)]
+>>> doors = Drawing(title="Door tags").add(wall, *(s for p in placed for s in p.shapes())).fit(4)
+```
+
+<!-- output: doors as door-tags.svg -->
+![Door and hardware set tags placed clear of a wall, with leaders](images/door-tags.svg)
+
 ## Checking the set
 
 `check` finds what would be wrong on paper: a sheet number that isn't a UDS number, repeated
