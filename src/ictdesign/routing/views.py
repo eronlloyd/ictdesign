@@ -388,4 +388,76 @@ def fills(layout: Layout, graph: Graph, assignment, *, title: str | None = None)
     return d
 
 
-__all__ = ["fills", "iso", "plan"]
+def horizontal_plan(layout: Layout, result, *, title: str | None = None) -> Drawing:
+    """The floor plan with a horizontal routing result (``routing.horizontal.route``): each
+    ceiling zone outlined (hard-lid zones shaded), each J-hook run as laid out with its hooks
+    (the designer's solid, the branches the engine added dashed), each outlet tagged with its
+    room and link length, and the problems listed at the top left.
+
+    Parameters
+    ----------
+    layout
+        The floor layout routed.
+    result
+        The ``routing.horizontal.Horizontal`` result.
+    title
+        The drawing's title, in place of the layout's name.
+
+    Returns
+    -------
+    Drawing
+        The drawing.
+    """
+    d = floor_plan(layout, clearances=False, problems=False, title=title)
+    d.styles.update({
+        "zone": Style(stroke="#1971c2", width=20.0, dash=True, layer="routing/zones"),
+        "zone-hard": Style(fill="#ced4da", stroke="#495057", width=20.0, opacity=0.5,
+                           layer="routing/zones"),
+        "zone-label": Style(color="#1971c2", layer="routing/zones"),
+        "hook-run": Style(stroke="#e8590c", width=50.0, layer="routing/hooks"),
+        "hook-branch": Style(stroke="#e8590c", width=30.0, dash=True, layer="routing/hooks"),
+        "hook": Style(fill="#ffffff", stroke="#e8590c", width=12.0, layer="routing/hooks"),
+        "hook-label": Style(color="#e8590c", layer="routing/labels"),
+        "link-label": Style(color="#343a40", layer="routing/labels"),
+        "problem-label": Style(color="#c92a2a", layer="routing/labels"),
+        "problem-ring": Style(stroke="#c92a2a", width=40.0, layer="routing/labels"),
+    })  # fmt: skip
+    _zones(d, result.zones)
+    for r in result.runs:
+        d.add(Polyline(tuple(r.points), style="hook-branch" if r.generated else "hook-run",
+                       title=f"{r.name}: {r.length_mm / 1000:g} m, {len(r.hooks)} hooks, "
+                       f"{r.cables} of {r.capacity} cables"))  # fmt: skip
+        for h in r.hooks:
+            d.add(Circle(h.x_mm, h.y_mm, 70, style="hook", title=f"{r.name} hook {h.number}"))
+        if not r.generated:
+            (xa, ya), (xb, yb) = r.points[0], r.points[1]
+            d.add(Text((xa + xb) / 2, (ya + yb) / 2 - 220,
+                       f"{r.name} · {len(r.hooks)} hooks · {r.cables} cables", 150,
+                       style="hook-label"))  # fmt: skip
+    flagged = {ref for p in result.problems for ref in p.refs}
+    for lk in result.links:
+        x, y = lk.points[-1][:2]
+        style = "problem-label" if lk.outlet in flagged else "link-label"
+        d.add(Text(x, y + 520, f"{lk.served_from} · {lk.length_m:.1f} m", 130, style=style))
+    x0 = min(p[0] for p in layout.floor.outline)
+    y0 = min(p[1] for p in layout.floor.outline)
+    lines = [str(p) for p in result.problems] or ["No problems."]
+    for n, text in enumerate(reversed(lines)):
+        d.add(Text(x0, y0 - 200 - 230 * n, text, 150, anchor="start",
+                   style="problem-label" if result.problems else "link-label"))  # fmt: skip
+    return d
+
+
+def _zones(d: Drawing, zones) -> None:
+    """Outline ceiling zones: hard-lid ones shaded, each named with its access."""
+    for z in zones:
+        access = z.assumption("access").value
+        d.add(Polygon(tuple(z.outline), style="zone-hard" if access == "hard-lid" else "zone",
+                      title=z.name))  # fmt: skip
+        xs = [p[0] for p in z.outline]
+        ys = [p[1] for p in z.outline]
+        d.add(Text(min(xs) + 200, max(ys) - 200, f"{z.name} ({access})", 150, anchor="start",
+                   style="zone-label"))  # fmt: skip
+
+
+__all__ = ["fills", "horizontal_plan", "iso", "plan"]

@@ -11,6 +11,9 @@ Phase 1 is the physical graph and a deterministic route search:
 * ``bends(route)`` lists the bends along a route as vertices (``routing.bends``): where each
   is, its radius, the margin it leaves the cable, its damage risk and, for fiber, the most
   loss it can add;
+* ``horizontal.route(layout, zones, runs)`` routes each outlet's cables from its room
+  through tray, J-hook runs given by their ends and open ceiling, under the ceiling zones'
+  stated assumptions (``routing.horizontal``);
 * ``plan`` and ``iso`` draw the graph and its routes, each bend marked by risk
   (``routing.views``).
 
@@ -41,11 +44,13 @@ from .assign import Assignment, Fill, Placed, Request, assign
 from .bends import BendPoint, bends, loss_db
 from .explain import Alternative, Narrative, explain
 from .graph import ALGORITHM_VERSION, Edge, Graph, Node, RoutingError, build
+from .horizontal import CeilingZone, HookRun, Horizontal
 from .rules import Barrier, Finding, Plenum, Rules
 from .search import Cost, Route, shortest
-from .views import fills, iso, plan
+from .views import fills, horizontal_plan, iso, plan
 
-__all__ = ["ALGORITHM_VERSION", "Alternative", "Assignment", "Barrier", "BendPoint", "Cost",
-           "Edge", "Fill", "Finding", "Graph", "Narrative", "Node", "Placed", "Plenum",
-           "Request", "Route", "Rules", "RoutingError", "assign", "bends", "build", "explain",
-           "fills", "iso", "loss_db", "plan", "shortest"]  # fmt: skip
+__all__ = ["ALGORITHM_VERSION", "Alternative", "Assignment", "Barrier", "BendPoint",
+           "CeilingZone", "Cost", "Edge", "Fill", "Finding", "Graph", "HookRun", "Horizontal",
+           "Narrative", "Node", "Placed", "Plenum", "Request", "Route", "Rules", "RoutingError",
+           "assign", "bends", "build", "explain", "fills", "horizontal_plan", "iso", "loss_db",
+           "plan", "shortest"]  # fmt: skip

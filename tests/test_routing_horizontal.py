@@ -1,0 +1,153 @@
+"""Horizontal routing (routing.horizontal, #534 phase 3h): catalog fixtures H1 to H13."""
+
+import itertools
+import math
+
+import pytest
+
+from ictdesign.routing.catalog import _h8, fixture
+from ictdesign.routing.graph import RoutingError
+from ictdesign.routing.horizontal import CeilingZone, assumption_rows
+from ictdesign.spaces.floor import rect
+
+
+def test_h1_tray_hooks_and_a_drop_add_up_by_hand():
+    h = fixture("H1").horizontal()
+    run = h.run("JH-1")
+    assert run.points == ((1500, 6000), (20000, 6000))
+    # 4 ft hooks inside the 1.5 m support limit: 18.5 m in 16 spans of at most 1219 mm.
+    gaps = [math.dist((a.x_mm, a.y_mm), (b.x_mm, b.y_mm)) for a, b in itertools.pairwise(run.hooks)]
+    assert len(run.hooks) == 17 and max(gaps) <= 1219.2
+    branch = h.run("branch:201-A")
+    assert branch.generated and branch.points == ((20000, 6000), (20000, 11900))
+    assert branch.hooks[0].why == "end"
+    lk = h.link("201-A")
+    assert lk.via == ("Tray", "JH-1")
+    # Across: 4.5 m tray + 18.5 m hooks + 5.9 m branch. Up and down: 0.1 m from the room's
+    # ceiling to the tray, 0.081 m to hook height (2743 + 76), 2.362 m to the wall outlet
+    # (457). Sag 1 % of 24.4 m on hooks. Slack 3 + 0.3 m.
+    assert (lk.horizontal_mm, lk.vertical_mm, lk.sag_mm, lk.slack_mm) == (28900, 2543, 244, 3300)
+    assert lk.length_m == 34.987 and lk.assumed
+    assert not h.problems
+
+
+def test_h1_every_turn_has_a_hook():
+    h = fixture("H2").horizontal()
+    run = h.run("JH-1")
+    at = {(hk.x_mm, hk.y_mm) for hk in run.hooks}
+    assert set(run.points) <= at
+    assert [hk.why for hk in run.hooks].count("turn") == len(run.points) - 2
+
+
+def test_h2_goes_round_the_duct_and_states_the_detour():
+    plain = fixture("H1").horizontal().run("JH-1")
+    run = fixture("H2").horizontal().run("JH-1")
+    assert run.detour_mm == run.length_mm - plain.length_mm > 0
+    assert len(run.hooks) > len(plain.hooks)
+    # Clear of the duct, rect(9000, 4500, 1500, 3000), on the grid.
+    for (xa, ya), (xb, yb) in itertools.pairwise(run.points):
+        assert xa == xb or ya == yb
+        if ya == yb and min(xa, xb) < 10500 and max(xa, xb) > 9000:
+            assert not 4500 <= ya <= 7500
+
+
+def test_h3_hard_lid_with_no_other_way_is_refused_and_named():
+    f = fixture("H3")
+    h = f.horizontal()
+    [p] = h.problems
+    assert p.kind == "no-route" and "Lobby" in p.refs
+    assert "Ceiling access hard-lid (given)" in p.message
+
+
+def test_h3_hard_lid_with_a_way_round_is_routed_round():
+    f = fixture("H3")
+    lobby = CeilingZone("Lobby", rect(10000, 0, 2000, 9000), {"access": "hard-lid"})
+    gap = CeilingZone("Gap", rect(10000, 9000, 2000, 3000))
+    zones = (f.zones[0], lobby, gap, f.zones[2])
+    h = f.horizontal(zones=zones)
+    assert not h.problems
+    pts = h.link("201-A").points
+    for a, b in itertools.pairwise(pts):
+        if a[1] == b[1] and min(a[0], b[0]) < 12000 and max(a[0], b[0]) > 10000:
+            assert a[1] >= 9000
+
+
+def test_h4_link_over_the_limit_names_the_nearest_room():
+    h = fixture("H4").horizontal()
+    lk = h.link("201-A")
+    assert lk.served_from == "TR-2" and 94.9 < lk.length_m < 95.0
+    [p] = h.problems
+    assert p.kind == "link-length" and "4.98 m over the 90 m" in p.message
+    assert p.message.endswith("the nearest room by route is TR-3.")
+
+
+def test_h5_each_outlet_takes_the_room_with_the_shorter_link():
+    h = fixture("H5").horizontal()
+    assert len(h.links) == 48
+    for lk in h.links:
+        alt = lk.alternatives
+        assert lk.served_from == min(alt, key=lambda n: (alt[n], n))
+    west = {lk.outlet for lk in h.links if lk.served_from == "TR-W"}
+    assert west == {f"2-{c}{r}" for c in range(4) for r in range(6)}
+
+
+def test_h7_too_many_cables_for_the_hooks_is_a_problem():
+    h = fixture("H7").horizontal()
+    run = h.run("JH-1")
+    assert run.cables == 32 and 0 < run.capacity < 32
+    [p] = h.problems
+    assert p.kind == "hook-capacity" and "32 cables" in p.message
+    assert f"about {run.capacity}" in p.message
+    # Generated branches take the smallest hook that holds their cables.
+    assert all(r.cables <= r.capacity for r in h.runs if r.generated)
+
+
+def test_h8_run_moves_to_keep_the_lighting_clearance():
+    h = fixture("H8").horizontal()
+    run = h.run("JH-1")
+    assert run.detour_mm > 0 and not h.problems
+    for (xa, ya), (xb, yb) in itertools.pairwise(run.points):
+        if ya == yb and min(xa, xb) < 10200 + 127 and max(xa, xb) > 9000 - 127:
+            assert not 5700 - 127 < ya < 6300 + 127
+
+
+def test_h8_with_no_clear_way_reports_a_row():
+    h = _h8(True).horizontal()
+    [p] = h.problems
+    assert p.kind == "lighting-clearance" and p.severity == "warning"
+
+
+def test_h11_assumptions_listed_and_stamped():
+    f = fixture("H11")
+    h = f.horizontal()
+    assert {a.slug for a in h.assumptions} == set(assumption_rows())
+    assert all(a.status == "assumed" for a in h.assumptions)
+    assert "Assumes Office ceiling: Space above the ceiling is a plenum yes (assumed)." in h.text()
+    given = CeilingZone(f.zones[0].name, f.zones[0].outline, {"ceiling-height": 3048})
+    h2 = f.horizontal(zones=(given,))
+    assert h2.stamp != h.stamp
+    assert next(a for a in h2.assumptions if a.slug == "ceiling-height").status == "given"
+
+
+def test_h13_shuffled_input_gives_the_same_result():
+    a = fixture("H5").horizontal()
+    b = fixture("H13").horizontal()
+    assert a == b and a.stamp == b.stamp
+
+
+def test_a_zone_refuses_unknown_assumptions():
+    with pytest.raises(RoutingError, match="not an assumption"):
+        CeilingZone("Z", rect(0, 0, 10, 10), {"ceiling": 1})
+    with pytest.raises(RoutingError, match="access must be one of"):
+        CeilingZone("Z", rect(0, 0, 10, 10), {"access": "drop"})
+
+
+def test_horizontal_drawing_shows_runs_hooks_and_problems():
+    from ictdesign.routing.views import horizontal_plan
+
+    f = fixture("H7")
+    h = f.horizontal()
+    d = horizontal_plan(f.layout, h)
+    styles = [getattr(it, "style", "") for it in d.items]
+    assert styles.count("hook") == sum(len(r.hooks) for r in h.runs)
+    assert "hook-run" in styles and "hook-branch" in styles and "problem-label" in styles
