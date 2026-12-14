@@ -1,0 +1,7 @@
+id,band,low_mhz,high_mhz,downlink,uplink,source
+vhf-high,VHF high band,150.8,173.4,,,"47 CFR Part 90, subpart C (90.20 and 90.35 frequency tables), VHF 150.8-173.4 MHz"
+uhf,UHF band,450.0,470.0,,,"47 CFR Part 90, subpart C (90.20 and 90.35 frequency tables), UHF 450-470 MHz"
+uhf-t-band,UHF T-band,470.0,512.0,,,"47 CFR Part 90, subpart L (90.303 and 90.305), 470-512 MHz in eleven urban areas"
+ps-700,700 MHz public safety narrowband,769.0,805.0,769–775,799–805,"47 CFR Part 90, subpart R (90.531), narrowband segments 769-775 and 799-805 MHz"
+ps-800,800 MHz public safety and SMR,806.0,869.0,851–869,806–824,"47 CFR Part 90, subpart S (90.613 and 90.617), 806-824 / 851-869 MHz after rebanding"
+band-14,LTE band 14 (FirstNet),758.0,798.0,758–768,788–798,"3GPP TS 36.101, table 5.5-1 (E-UTRA operating bands), band 14; 47 CFR 27.4 and 90.528"

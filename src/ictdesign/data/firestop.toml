@@ -1,0 +1,60 @@
+# Firestop: the constructions a rated barrier is built of and the penetrants that pass through
+# it, each with the part of a UL through-penetration firestop system number it sets. Read by
+# ictdesign.pathways.firestop.
+#
+# A UL system number reads like W-L-3456: the first letter is where it applies (F floors,
+# W walls, C both), the next letters the construction (J or K concrete and masonry, L framed
+# gypsum walls), and the four digits the penetrant by series (1000 metallic pipe and conduit,
+# 2000 nonmetallic pipe and conduit, 3000 cables, 4000 cable trays). The library names the
+# category a penetration needs (W-L-3xxx); the designer picks a listed system of that category
+# from the UL Product iQ directory, with an F rating at least the barrier's hourly rating.
+#
+# [[construction]]: a barrier's construction, the letters for a wall and for a floor (none
+# where it can't be a floor).
+# [[penetrant]]: what passes through, and its series.
+#
+# The numbering is as UL publishes it in its free guide to through-penetration firestop
+# systems (XHEZ); a project checks each system it picks (needs validation).
+
+[[construction]]
+slug = "gypsum"
+name = "Framed gypsum board wall"
+wall = "W-L"
+source = "UL guide information for through-penetration firestop systems (XHEZ): W-L, walls of gypsum board on framing; needs validation"
+
+[[construction]]
+slug = "concrete"
+name = "Concrete wall or floor"
+wall = "C-AJ"
+floor = "C-AJ"
+source = "UL guide information for through-penetration firestop systems (XHEZ): C-AJ, concrete or masonry floors and walls; needs validation"
+
+[[construction]]
+slug = "masonry"
+name = "Concrete block (CMU) wall"
+wall = "W-J"
+source = "UL guide information for through-penetration firestop systems (XHEZ): W-J, concrete or masonry walls; needs validation"
+
+[[penetrant]]
+slug = "metallic-conduit"
+name = "Metallic conduit or sleeve"
+series = 1000
+source = "UL guide information for through-penetration firestop systems (XHEZ): 1000 series, metallic pipe, conduit or tubing; needs validation"
+
+[[penetrant]]
+slug = "nonmetallic-conduit"
+name = "Nonmetallic conduit"
+series = 2000
+source = "UL guide information for through-penetration firestop systems (XHEZ): 2000 series, nonmetallic pipe, conduit or tubing; needs validation"
+
+[[penetrant]]
+slug = "cables"
+name = "Cables"
+series = 3000
+source = "UL guide information for through-penetration firestop systems (XHEZ): 3000 series, electrical and communications cables; needs validation"
+
+[[penetrant]]
+slug = "cable-tray"
+name = "Cable tray"
+series = 4000
+source = "UL guide information for through-penetration firestop systems (XHEZ): 4000 series, cable trays with cables; needs validation"

@@ -26,6 +26,8 @@ fiber, as a chain of parts with losses, checked against cited limits.
   predicted or measured readings, and the plan review's checks
 * ``heatmap``: the coverage grid drawn on its floor in bands from the threshold up, with walls,
   antennas, critical areas and a legend, on its own or as a layer of ``spaces.floor``'s plan
+* ``wifi``: Wi-Fi access point types with their radios, placed on the plan as devices at
+  outlets (``cabling.devices``), patched and powered from the model, and their schedule
 * ``problems``: the ``Problem`` every wireless check reports
 
 A tree's block diagram is ``schematic.rf.block_diagram``. Every quantity carries its unit in

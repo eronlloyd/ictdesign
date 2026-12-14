@@ -1,0 +1,9 @@
+id,what,form,example,source
+form-1,Telecommunications space,fs,2TR,"ANSI/TIA-606-B table 1 and annex A, as ictdesign.identifiers cites them; needs validation against the edition a project names"
+form-2,Cabinet or rack,fs.xy,2TR.AD02,"ANSI/TIA-606-B table 1 and annex A, as ictdesign.identifiers cites them; needs validation against the edition a project names"
+form-3,Patch panel,fs.xy-r,2TR.AD02-35,"ANSI/TIA-606-B table 1 and annex A, as ictdesign.identifiers cites them; needs validation against the edition a project names"
+form-4,Port,fs.xy-r:p,2TR.AD02-35:01,"ANSI/TIA-606-B table 1 and annex A, as ictdesign.identifiers cites them; needs validation against the edition a project names"
+form-5,"Backbone cable, near / far",near / far,AD02-35:01 / AG13-07:A1,"ANSI/TIA-606-B table 1 and annex A, as ictdesign.identifiers cites them; needs validation against the edition a project names"
+form-6,"Patch cord, near \ far",near \ far,AD02-35:01 \ AD02-37:01,"ANSI/TIA-606-B table 1 and annex A, as ictdesign.identifiers cites them; needs validation against the edition a project names"
+form-7,Range of ports,fs.xy-r:p-p2,2TR.AD02-35:01-24,"ANSI/TIA-606-B table 1 and annex A, as ictdesign.identifiers cites them; needs validation against the edition a project names"
+form-8,"Campus and building (class 3, 4)",c-b-fs,C1-B1-2TR,"ANSI/TIA-606-B table 1 and annex A, as ictdesign.identifiers cites them; needs validation against the edition a project names"

@@ -44,6 +44,8 @@ NOISE_LIMIT_DB = 1.0  # a sample's noise from which on the curve is lost in the 
 CLEAR_DB = 3.0  # how far a reflection in the noise must rise above the noise's peaks
 DOUBT_NOISE_DB = 0.1  # the noise around an event from which its loss is in doubt
 LOW_CONFIDENCE, GAIN = "low confidence", "gain"
+RAMP_MIN_SAMPLES = 4.0  # the pulse length, in samples, from which a step is fitted as a ramp
+RAMP_LINE_PULSES = 6  # how many pulses of curve either side of a step its ramp is fitted between
 
 
 @dataclass(frozen=True, slots=True)
@@ -153,7 +155,7 @@ def analyze(
     found = first if gap == p + 1 else _Pass(y, plain, start, gap, loss_thr, p, noise)
     places = found.places()
     lines = found.lines(places)
-    places = found.refine(y, places, lines)
+    places = found.refine(y, places, lines, pulse_m / dx)
     # Where the curve sinks into the noise floor, only a reflection clear of the noise's peaks
     # is real, and it ends the fiber; a step or a rise in the noise is the noise.
     lost = noise_start(noise, p + 1)
@@ -356,13 +358,18 @@ class _Pass:
         self.width = width = max(20, 4 * gap)
         # Reflections: samples that rise above the line through the samples before them.
         rising = []
+        weights, sqrt = plain.weights, math.sqrt
         for i in range(start + 3 + gap, n):
-            left = plain.line(max(start, i - gap - width), i - gap)
+            left = plain.fit(max(start, i - gap - width), i - gap)
             if left is None:
                 continue
-            base, var = left.at(i)
-            spread = math.sqrt(var + plain.noise_at(left, i) ** 2)
-            if y[i] - base > max(PEAK_MIN_DB, SIGMAS * spread):
+            # _Line.at() and _Fit.noise_at(), written out: this loop runs once a sample.
+            m, weight, mean_x, mean_y, slope, sxx, scale = left
+            dx = i - mean_x
+            var = scale**2 * (1 / weight + (dx * dx / sxx if sxx else 0.0))
+            w = weights[i]
+            own = scale / sqrt(w) if w else scale * sqrt(m / weight)
+            if y[i] - (mean_y + slope * dx) > max(PEAK_MIN_DB, SIGMAS * sqrt(var + own**2)):
                 rising.append(i)
         # A reflection lasts as long as the pulse; a shorter rise is a spike of noise, which
         # far down a long trace, where the curve nears the noise floor, comes often.
@@ -378,16 +385,28 @@ class _Pass:
         z = [0.0] * n
         marked = []
         self.sigmas: list[tuple[int, float]] = []
+        # The window right of sample i is the one left of sample i + 2 gap + width: each is
+        # fitted once and kept for its second use.
+        kept: dict[int, tuple | None] = {}
         for i in range(start + 3, n - 3):
-            left = fit.line(i - gap - width, i - gap)
-            right = fit.line(i + gap, i + gap + width)
+            a = i - gap - width
+            left = kept.pop(a) if a in kept else fit.fit(a, i - gap)
+            right = fit.fit(i + gap, i + gap + width)
+            if i + gap + width <= n:
+                kept[i + gap] = right
             if left is None or right is None:
                 continue
-            at_l, var_l = left.at(i)
-            at_r, var_r = right.at(i)
+            m, weight, mean_x, mean_y, slope, sxx, scale = left
+            dx = i - mean_x
+            at_l = mean_y + slope * dx
+            var_l = scale**2 * (1 / weight + (dx * dx / sxx if sxx else 0.0))
+            self.sigmas.append((i, scale * sqrt(m / weight)))
+            m, weight, mean_x, mean_y, slope, sxx, scale = right
+            dx = i - mean_x
+            at_r = mean_y + slope * dx
+            var_r = scale**2 * (1 / weight + (dx * dx / sxx if sxx else 0.0))
             d[i] = at_l - at_r
-            self.sigmas.append((i, left.sigma))
-            spread = math.sqrt(var_l + var_r)
+            spread = sqrt(var_l + var_r)
             if abs(d[i]) > max(loss_thr, SIGMAS * spread):
                 marked.append(i)
                 z[i] = abs(d[i]) / spread if spread else math.inf
@@ -404,12 +423,12 @@ class _Pass:
                 continue
             floor_ = max([hi + 1 for lo, hi in taken if hi < i], default=start)
             ceiling = min([lo for lo, hi in taken if lo > i], default=n)
-            left = fit.line(max(floor_, i - gap - width), i - gap)
-            right = fit.line(i + gap, min(ceiling, i + gap + width))
-            if left is None or right is None or min(left.n, right.n) < width // 2:
+            before = fit.line(max(floor_, i - gap - width), i - gap)
+            after = fit.line(i + gap, min(ceiling, i + gap + width))
+            if before is None or after is None or min(before.n, after.n) < width // 2:
                 continue
-            at_l, var_l = left.at(i)
-            at_r, var_r = right.at(i)
+            at_l, var_l = before.at(i)
+            at_r, var_r = after.at(i)
             if abs(at_l - at_r) <= max(loss_thr, SIGMAS * math.sqrt(var_l + var_r)):
                 continue
             lo = hi = i
@@ -441,14 +460,34 @@ class _Pass:
             out.append(self.fit.line(tails[k] + self.gap, stop))
         return out
 
-    def refine(self, y: array, places, lines) -> list[tuple[int, int]]:
-        """Move each step to where the curve leaves the line before it, as an instrument
-        places an event, rather than the middle of the smeared step."""
+    def refine(self, y: array, places, lines, pulse: float = 0.0) -> list[tuple[int, int]]:
+        """Move each step to where the event is, as an instrument places it, rather than the
+        middle of the smeared step: where a pulse ``pulse`` samples long starts to cross it
+        (``_ramp_start()``) when the pulse spans ``RAMP_MIN_SAMPLES`` or more, else where the
+        curve leaves the line before it."""
         out = []
         for k, (i, last) in enumerate(places):
             before, after = lines[k], lines[k + 1]
             if last >= 0 or before is None or after is None:
                 out.append((i, last))
+                continue
+            if pulse >= RAMP_MIN_SAMPLES:
+                # The step was marked somewhere on its ramp or within a gap of it.
+                lo = max(self.start, i - self.gap - math.ceil(pulse),
+                         max(places[k - 1]) + 1 if k else 0)  # fmt: skip
+                hi = min(i + self.gap, len(y) - 2)
+                # Lines through the few pulses either side, which follow the curve by the
+                # step more closely than the lines through the whole sections do.
+                reach = RAMP_LINE_PULSES * math.ceil(pulse)
+                floor_ = max(places[k - 1]) + self.gap if k else self.start
+                ceiling = places[k + 1][0] - self.gap if k + 1 < len(places) else len(y)
+                near = self.fit.line(max(floor_, lo - reach), lo)
+                far = self.fit.line(hi + 1, min(ceiling, hi + 1 + reach))
+                enough = reach // 2
+                if near is not None and far is not None and min(near.n, far.n) >= enough:
+                    before, after = near, far
+                at = _ramp_start(y, before, after, lo, hi, pulse)
+                out.append((max(self.start, at), -1))
                 continue
             loss = before.at(i)[0] - after.at(i)[0]
             limit = max(0.05 * abs(loss), 3 * self.fit.noise_at(before, i)) * math.copysign(1, loss)
@@ -519,6 +558,50 @@ def _setting(trace: Trace, table: Layout, role: str) -> float | None:
     return None
 
 
+def _ramp_start(y: array, before: _Line, after: _Line, lo: int, hi: int, pulse: float) -> int:
+    """The sample between ``lo`` and ``hi`` where a step from the line ``before`` to the line
+    ``after`` starts, fitted by least squares.
+
+    The backscatter at a sample comes from the fiber one pulse long behind it, so a step in
+    the fiber shows as a ramp one pulse long: it starts at the event, where the front of the
+    pulse reaches it, and ends a pulse later, when all of the pulse is past. On the ramp the
+    power is the two lines' powers mixed in proportion to how much of the pulse has crossed
+    (one-way dB is 5 log10 of power). A threshold on how far the curve has left the first
+    line finds the ramp late, by more the smaller the step and the noisier the trace; a fit of
+    the whole ramp does not.
+    """
+    first, stop = max(0, lo - 1), min(len(y), hi + math.ceil(pulse) + 2)
+    span = range(first, stop)
+    y1 = [before.at(j)[0] for j in span]
+    y2 = [after.at(j)[0] for j in span]
+    p1 = [10 ** (v / 5) for v in y1]
+    p2 = [10 ** (v / 5) for v in y2]
+    # The squared misfit of the samples left on the first line, and of those on the second.
+    on_first = [0.0, *accumulate((y[j] - y1[j - first]) ** 2 for j in span)]
+    on_second = [0.0, *accumulate((y[j] - y2[j - first]) ** 2 for j in span)]
+    log10 = math.log10
+
+    def misfit(x0: int) -> float:
+        a, b = x0 + 1 - first, min(stop, math.ceil(x0 + pulse)) - first
+        total = on_first[a] + (on_second[-1] - on_second[b])
+        for j in range(a, b):
+            f = (j + first - x0) / pulse
+            total += (5 * log10((1 - f) * p1[j] + f * p2[j]) - y[j + first]) ** 2
+        return total
+
+    step = max(1, int(pulse) // 8)
+    coarse = min(range(lo, hi + 1, step), key=misfit)
+    ramp = min(range(max(lo, coarse - step + 1), min(hi, coarse + step - 1) + 1), key=misfit)
+
+    # A step that falls at once (a trace an instrument's pulse did not smear, such as a
+    # synthetic one) fits a ramp badly: take the sharp step where it fits better.
+    def sharp_misfit(x0: int) -> float:
+        return on_first[x0 + 1 - first] + (on_second[-1] - on_second[x0 + 1 - first])
+
+    sharp = min(range(lo, hi + 1), key=sharp_misfit)
+    return sharp if sharp_misfit(sharp) < misfit(ramp) else ramp
+
+
 def _off(line: _Line, y: array, j: int, limit: float) -> bool:
     """Whether sample ``j`` has left ``line`` by more than ``limit`` (signed: below it for a
     loss, above it for a gain)."""
@@ -543,7 +626,7 @@ def _median(values: list[float]) -> float:
     return s[m] if len(s) % 2 else (s[m - 1] + s[m]) / 2
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(slots=True)  # not frozen: a hundred thousand are made for one trace
 class _Line:
     """A weighted least-squares line through samples ``a`` to ``b - 1``, in sample units."""
 
@@ -582,36 +665,54 @@ class _Fit:
              for i in range(len(y))]  # fmt: skip
         self.y, self.weights = y, w
         self.c = [0, *accumulate(1 if v else 0 for v in w)]
-        self.w = [0.0, *accumulate(w)]
-        self.sx = [0.0, *accumulate(i * w[i] for i in range(len(y)))]
-        self.sxx = [0.0, *accumulate(i * i * w[i] for i in range(len(y)))]
-        self.sy = [0.0, *accumulate(w[i] * v for i, v in enumerate(y))]
-        self.syy = [0.0, *accumulate(w[i] * v * v for i, v in enumerate(y))]
-        self.sxy = [0.0, *accumulate(i * w[i] * v for i, v in enumerate(y))]
+        # steps[i]: how many samples before i differ from the one before them, so a window
+        # a to b - 1 holds one value throughout when steps[b] == steps[a + 1].
+        self.steps = [0, 0, *accumulate(1 if y[i] != y[i - 1] else 0 for i in range(1, len(y)))]
+        n = range(len(y))
+        self.w, self.w_ = _running(w)
+        self.sx, self.sx_ = _running([i * w[i] for i in n])
+        self.sxx, self.sxx_ = _running([i * i * w[i] for i in n])
+        self.sy, self.sy_ = _running([w[i] * y[i] for i in n])
+        self.syy, self.syy_ = _running([w[i] * y[i] * y[i] for i in n])
+        self.sxy, self.sxy_ = _running([i * w[i] * y[i] for i in n])
 
     def line(self, a: int, b: int) -> _Line | None:
         """The line through the unmasked samples ``a`` to ``b - 1``; None under 3 of them."""
+        found = self.fit(a, b)
+        return None if found is None else _Line(*found)
+
+    def fit(self, a: int, b: int) -> tuple[int, float, float, float, float, float, float] | None:
+        """``line()`` as the bare values of a ``_Line``, in its order, for the loops that fit
+        a line at every sample and would spend their time making objects."""
         a, b = max(0, a), min(len(self.w) - 1, b)
         if b - a < 3:
             return None
         m = self.c[b] - self.c[a]
-        n = self.w[b] - self.w[a]
+        n = (self.w[b] - self.w[a]) + (self.w_[b] - self.w_[a])
         if m < 3 or n <= 0:
             return None
-        sx, sy = self.sx[b] - self.sx[a], self.sy[b] - self.sy[a]
+        sx = (self.sx[b] - self.sx[a]) + (self.sx_[b] - self.sx_[a])
+        sy = (self.sy[b] - self.sy[a]) + (self.sy_[b] - self.sy_[a])
+        raw_xx = (self.sxx[b] - self.sxx[a]) + (self.sxx_[b] - self.sxx_[a])
+        raw_yy = (self.syy[b] - self.syy[a]) + (self.syy_[b] - self.syy_[a])
+        raw_xy = (self.sxy[b] - self.sxy[a]) + (self.sxy_[b] - self.sxy_[a])
         mx, my = sx / n, sy / n
-        sxx = self.sxx[b] - self.sxx[a] - n * mx * mx
-        sxy_c = self.sxy[b] - self.sxy[a] - n * mx * my
+        sxx = raw_xx - n * mx * mx
+        sxy_c = raw_xy - n * mx * my
         slope = sxy_c / sxx if sxx > 0 else 0.0
-        ss = self.syy[b] - self.syy[a] - n * my * my - slope * sxy_c
-        # Running sums are differences of large numbers: where a window's own sums are too
-        # small beside them to trust (light, noisy samples far down a long trace), sum it
-        # directly.
-        if sxx <= 1e-12 * self.sxx[b] or ss <= 1e-12 * (self.syy[b] + 1.0):
+        ss = raw_yy - n * my * my - slope * sxy_c
+        # Taking the means out of a window's own sums cancels most of their digits when the
+        # window is narrow and far from the start, or its samples sit on their line to a part
+        # in a million: where too few digits are left to trust, sum the window directly.
+        if sxx <= 1e-10 * raw_xx or ss <= 1e-10 * raw_yy:
+            if sxx > 1e-10 * raw_xx and self.steps[b] == self.steps[a + 1]:
+                # One value throughout (a clipped floor past the end): the line is that value
+                # exactly, and summing the window again would only find the same.
+                return m, n, mx, float(self.y[a]), 0.0, sxx, 0.0
             return self._direct(a, b, m)
-        return _Line(m, n, mx, my, slope, sxx, math.sqrt(ss / (m - 2)))
+        return m, n, mx, my, slope, sxx, math.sqrt(ss / (m - 2))
 
-    def _direct(self, a: int, b: int, m: int) -> _Line | None:
+    def _direct(self, a: int, b: int, m: int):
         w, y = self.weights, self.y
         n = math.fsum(w[a:b])
         mx = math.fsum(w[i] * i for i in range(a, b)) / n
@@ -622,12 +723,26 @@ class _Fit:
         ss = math.fsum(w[i] * (y[i] - my - slope * (i - mx)) ** 2 for i in range(a, b))
         if sxx <= 0:
             return None
-        return _Line(m, n, mx, my, slope, sxx, math.sqrt(ss / (m - 2)))
+        return m, n, mx, my, slope, sxx, math.sqrt(ss / (m - 2))
 
     def noise_at(self, line: _Line, i: int) -> float:
         """The noise of sample ``i`` by ``line``'s scale (the window's, if it is masked)."""
         w = self.weights[i] if 0 <= i < len(self.weights) else 0.0
         return line.scale / math.sqrt(w) if w else line.sigma
+
+
+def _running(values: Sequence[float]) -> tuple[list[float], list[float]]:
+    """Running sums of ``values`` from 0, each as a sum and the rounding error it left out
+    (compensated summation), so that the sum of any run of them, however small
+    beside the total before it, is ``(s[b] - s[a]) + (e[b] - e[a])`` to the last digit or two.
+    A plain running sum loses a far window's weight when the samples near the start weigh a
+    million times more."""
+    sums = [0.0, *accumulate(values)]
+    # Each step's rounding error, exactly (Knuth's two-sum), from the sums either side of it.
+    steps = zip(sums, sums[1:], values, strict=False)
+    errors = [0.0, *accumulate((before - (after - (step := after - before))) + (v - step)
+                               for before, after, v in steps)]  # fmt: skip
+    return sums, errors
 
 
 def _local_noise(y: array, block: int) -> list[float]:

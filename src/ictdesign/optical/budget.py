@@ -125,11 +125,24 @@ WAVELENGTHS = {
     1577: ("1577 nm (XGS-PON downstream)", 0.30),
     1625: ("1625 nm (L-band)", 0.30),
 }
-# Deprecated aliases of optical.components.PLANNING_CONNECTION_DB and PLANNING_SPLICE_DB, kept
-# for one release.
-CONNECTOR_LOSS = PLANNING_CONNECTION_DB
-SPLICE_LOSS = PLANNING_SPLICE_DB
-DEFAULT_MARGIN = 3.0  # dB cable margin M_c
+DEFAULT_MARGIN_DB = 3.0  # cable margin M_c
+# Old names, deprecated: they warn and go in the next minor version.
+_RENAMED = {"CONNECTOR_LOSS": "PLANNING_CONNECTION_DB", "SPLICE_LOSS": "PLANNING_SPLICE_DB",
+            "DEFAULT_MARGIN": "DEFAULT_MARGIN_DB"}  # fmt: skip
+
+
+def __getattr__(name: str):
+    if name in _RENAMED:
+        import warnings
+
+        new = _RENAMED[name]
+        where = "optical.components" if new.startswith("PLANNING") else "optical.budget"
+        warnings.warn(f"optical.budget.{name} is now {where}.{new}; {name!r} goes in the next "
+                      "minor version.", DeprecationWarning, stacklevel=2)  # fmt: skip
+        return globals()[new]
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
 # The most a PON splitter may lose per path, dB: ITU-T G.671 clause 6.6, WR1 (1260 to 1625 nm),
 # normal reach, from data/components.toml. optical.components.pon_splitter() gives the minimum,
 # the extended reach and WR2 (to 1660 nm) too.
@@ -151,7 +164,7 @@ class LossInput:
     splice_loss_db: float | None = None
     splitter: str = "none"
     other_loss_db: float = 0.0
-    margin_db: float = DEFAULT_MARGIN
+    margin_db: float = DEFAULT_MARGIN_DB
     budget_db: float | None = None  # attenuation available from the power budget, if known
     fiber: str = ""  # an optical.media category; its maximum coefficient replaces the default
 
