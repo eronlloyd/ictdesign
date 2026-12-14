@@ -27,7 +27,8 @@ and their optical path loss classes, ITU-T G.984.2 and G.9807.1) and ``clearance
 ``copper_interfaces.toml`` (BASE-T, DOCSIS and SDI) and ``poe.toml``
 (Power over Ethernet types, classes and conductor resistance) and ``device_numbers.toml``
 (IEEE C37.2 device function numbers for power single lines) and ``bonding.toml``
-(TIA-607 bonding conductor sizes and minimums) and ``backbone.toml`` (TIA-568 backbone
+(TIA-607 bonding conductor sizes and minimums) and ``outlets.toml`` (telecommunications
+outlet faceplates, mountings and work area minimums) and ``backbone.toml`` (TIA-568 backbone
 distances by media), ``network.toml`` (network tiers and their oversubscription limits),
 ``optics.toml`` (fabric optics and the fibers each port lights), ``ethernet_pmds.toml``
 (Ethernet optical PMDs and their reach on each fiber category), ``ipv4_special.toml`` (IPv4
