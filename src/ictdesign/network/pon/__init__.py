@@ -5,10 +5,12 @@
   ``data/pon.toml``
 * ``budget``: the power budget of every ONT in both directions, the lowest and highest power
   each receiver sees against its sensitivity and overload (``ont_budgets``)
+* ``orl``: the ODN's optical return loss from the OLT and from each ONU against the class
+  floor (``odn_return_loss``)
 * ``tree``: a split plan as a graph (``gpon``) and the link attenuation to every ONT against
   a class (``ont_losses``)
 
-The names of all three are importable from here, as ``network.pon.gpon`` always was.
+The names of all four are importable from here, as ``network.pon.gpon`` always was.
 """
 
 from .budget import LinkBudget, OntBudget, ont_budgets
@@ -25,6 +27,7 @@ from .classes import (
     system,
     systems,
 )
+from .orl import OdnReturnLoss, odn_return_loss
 from .tree import PON_CLASSES, OntLoss, gpon, ont_losses
 
 __all__ = [
@@ -33,6 +36,7 @@ __all__ = [
     "Direction",
     "Link",
     "LinkBudget",
+    "OdnReturnLoss",
     "OntBudget",
     "OntLoss",
     "PathClass",
@@ -40,6 +44,7 @@ __all__ = [
     "System",
     "differential_distances",
     "gpon",
+    "odn_return_loss",
     "ont_budgets",
     "ont_losses",
     "path_class",
