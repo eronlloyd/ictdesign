@@ -55,7 +55,9 @@ from dataclasses import dataclass, field, replace
 
 from .._compat import alias, keywords
 from ..errors import ICTDesignError
+from ..precision import COINCIDENT_MM
 from ..problems import Problem as BaseProblem
+from .diff import cloud
 from .drawing import (
     INK,
     MUTED,
@@ -636,7 +638,9 @@ class Table:
     ``links`` gives a link for each row (``Meta.href``; ``""`` for none), so a row of a sheet
     index jumps to its sheet. A ``Heading`` among the rows groups those after it. ``from_records``
     builds one from records (dicts) by each column's ``key`` and ``format``, and ``csv`` writes
-    it as CSV, with each column's unit in its heading."""
+    it as CSV, with each column's unit in its heading. ``marks`` gives a revision for each row
+    (``""`` for none): a marked row is drawn in a revision cloud with a delta holding the
+    revision, as ``compare_tables`` marks the rows that changed since the last issue."""
 
     title: str
     columns: list[Column]
@@ -644,6 +648,7 @@ class Table:
     size: float = 2.0  # text height, mm
     notes: list[str] = field(default_factory=list)
     links: list[str] = field(default_factory=list)
+    marks: list[str] = field(default_factory=list)  # a revision per row, "" for none
 
     @classmethod
     def from_records(
@@ -710,6 +715,7 @@ class Table:
         room = height - self.size * 2.4 - self._head_h()
         rows: list = []
         links: list[str] = []
+        marks: list[str] = []
         used = 0.0
         group: Heading | None = None
         for i, r in enumerate(self.rows):
@@ -719,27 +725,36 @@ class Table:
                 carry = [rows.pop()] if last_is_heading else []  # no heading left alone
                 if carry and self.links:
                     links.pop()
+                if carry and self.marks:
+                    marks.pop()
                 out.append(Table(self.title if not out else f"{self.title} (continued)",
-                                 self.columns, rows, self.size, links=links))  # fmt: skip
-                rows, links, used = [], [], 0.0
+                                 self.columns, rows, self.size, links=links,
+                                 marks=marks))  # fmt: skip
+                rows, links, marks, used = [], [], [], 0.0
                 if carry:
                     rows, used = carry, self._row_h(carry[0])
                     if self.links:
                         links.append("")
+                    if self.marks:
+                        marks.append("")
                 elif group is not None and not isinstance(r, Heading):
                     cont = Heading(f"{group.text} (continued)")
                     rows, used = [cont], self._row_h(cont)
                     if self.links:
                         links.append("")
+                    if self.marks:
+                        marks.append("")
                 h = self._row_h(r)
             if isinstance(r, Heading):
                 group = r
             rows.append(r)
             if self.links:
                 links.append(self.links[i] if i < len(self.links) else "")
+            if self.marks:
+                marks.append(self.marks[i] if i < len(self.marks) else "")
             used += h
         title = self.title if not out else f"{self.title} (continued)"
-        out.append(Table(title, self.columns, rows, self.size, self.notes, links))
+        out.append(Table(title, self.columns, rows, self.size, self.notes, links, marks))
         return out
 
     def draw(self, x: float, y: float) -> list:
@@ -749,8 +764,15 @@ class Table:
         y += sz * 2.4
         top = y
         spans: list[tuple[float, float]] = []  # rows the column rules cross (not headings)
+        marked: list[tuple[str, float, float]] = []  # revision, top and bottom of marked rows
         for i, row in enumerate([tuple(c.label.upper() for c in self.columns), *self.rows]):
             h = self._row_h(row)
+            mark = self.marks[i - 1] if 0 < i <= len(self.marks) else ""
+            if mark:
+                if marked and marked[-1][0] == mark and abs(marked[-1][2] - y) < COINCIDENT_MM:
+                    marked[-1] = (mark, marked[-1][1], y + h)
+                else:
+                    marked.append((mark, y, y + h))
             if i == 0:
                 out.append(Rect(x, y, self.width, h, fill="#e9e8e3", stroke=INK, width=0.25,
                                 layer="notes"))  # fmt: skip
@@ -795,6 +817,11 @@ class Table:
                 out.append(Line(cx, a, cx, b, stroke=INK, width=0.13, layer="notes"))
             cx += col.width_mm
         out.append(Rect(x, top, self.width, y - top, stroke=INK, width=0.35, layer="notes"))
+        for rev, y0, y1 in marked:
+            pad, inset = sz * 0.5, sz * 0.12  # scallops bulge out: keep them off the next rows
+            c = cloud((x - pad, y0 + inset, x + self.width + pad, y1 - inset), sz * 1.0)
+            out.append(replace(c, stroke=INK, width=0.35, layer="notes"))
+            out += revision_delta(x - pad - sz * 2.2, (y0 + y1) / 2 + sz * 0.9, sz * 2.6, rev)
         y += sz
         for n in self.notes:
             for line in wrap(n, sz * 0.9, self.width):
@@ -802,6 +829,94 @@ class Table:
                                 layer="notes"))  # fmt: skip
                 y += sz * 1.3
         return out
+
+
+def revision_delta(x: float, y: float, size: float, revision: str) -> list:
+    """A revision delta: a triangle ``size`` wide holding ``revision``, its base centered
+    under (x, y)."""
+    h = size * math.sqrt(3) / 2
+    tri = ((x - size / 2, y), (x + size / 2, y), (x, y - h))
+    return [Polygon(tri, fill=PAPER_COLOR, stroke=INK, width=0.35, layer="notes"),
+            Text(x, y - h * 0.36, revision, size * 0.42, color=INK, layer="notes")]  # fmt: skip
+
+
+@dataclass(frozen=True, slots=True)
+class RowChange:
+    """One row that changed between two issues of a table: ``kind`` (``"added"``,
+    ``"changed"`` or ``"removed"``), its ``key`` (the cells of the key columns) and, for a
+    changed row, the headings of the columns that changed."""
+
+    kind: str
+    key: tuple[str, ...]
+    columns: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class TableDiff:
+    """The new issue of a table with its changed rows marked (``table``), and the
+    ``changes``, in the new table's order, then the removed rows in the old one's."""
+
+    table: Table
+    changes: tuple[RowChange, ...]
+
+    def counts(self) -> dict[str, int]:
+        """How many rows were added, changed and removed."""
+        out = {"added": 0, "changed": 0, "removed": 0}
+        for c in self.changes:
+            out[c.kind] += 1
+        return out
+
+
+def compare_tables(old: Table, new: Table, revision: str, keys: Sequence[int | str] = (0,),
+                   removed_note: bool = True) -> TableDiff:  # fmt: skip
+    """What changed in a schedule since its last issue: ``new`` with every added or changed
+    row marked with ``revision`` (a revision cloud and a delta when drawn), the changes, and,
+    with ``removed_note``, a note under the table naming the rows removed. Rows are matched by
+    their ``keys`` columns (indexes or headings), so a row that moved keeps its identity;
+    ``Heading`` rows are not compared. Both tables must have the same columns."""
+    if [c.label for c in old.columns] != [c.label for c in new.columns]:
+        raise SheetError("compare_tables needs both tables to have the same columns.")
+    names = [c.heading for c in new.columns]
+    idx = [k if isinstance(k, int) else names.index(k) for k in keys]
+
+    def key(row) -> tuple[str, ...]:
+        return tuple(row[i] for i in idx)
+
+    before: dict[tuple[str, ...], tuple] = {}
+    for r in old.rows:
+        if not isinstance(r, Heading):
+            if key(r) in before:
+                raise SheetError(f"Two rows of the old {old.title!r} share the key {key(r)}.")
+            before[key(r)] = r
+    marks: list[str] = []
+    changes: list[RowChange] = []
+    seen: set[tuple[str, ...]] = set()
+    for r in new.rows:
+        if isinstance(r, Heading):
+            marks.append("")
+            continue
+        k = key(r)
+        if k in seen:
+            raise SheetError(f"Two rows of the new {new.title!r} share the key {k}.")
+        seen.add(k)
+        was = before.get(k)
+        if was is None:
+            changes.append(RowChange("added", k))
+            marks.append(revision)
+        elif tuple(was) != tuple(r):
+            cols = tuple(n for n, a, b in zip(names, was, r, strict=True) if a != b)
+            changes.append(RowChange("changed", k, cols))
+            marks.append(revision)
+        else:
+            marks.append("")
+    gone = [k for k in before if k not in seen]
+    changes += [RowChange("removed", k) for k in gone]
+    notes = list(new.notes)
+    if removed_note and gone:
+        listed = ", ".join(" ".join(k) for k in gone)
+        notes.append(f"Removed in revision {revision}: {listed}.")
+    table = replace(new, notes=notes, marks=marks)
+    return TableDiff(table, tuple(changes))
 
 
 # --- views, legends and notes ---------------------------------------------------------------

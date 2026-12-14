@@ -212,6 +212,37 @@ Level 3,3.110,Training,30,45,3
 <!-- output: table as room-schedule-table.svg -->
 ![A room schedule grouped by level, with units in its headings](images/room-schedule-table.svg)
 
+When a schedule is issued again, `compare_tables` marks what changed since the last issue: rows
+are matched by their key columns, so a row that only moved is left alone, and every added or
+changed row of the new issue is drawn in a revision cloud with a delta holding the revision.
+Rows that are gone are named in a note under the table, and `changes` lists every change, for a
+revision narrative or a transmittal:
+
+```pycon
+>>> from ictdesign.draw.sheets import compare_tables
+>>> revised = Table.from_records(
+...     "Room schedule",
+...     cols,
+...     [
+...         Heading("Level 2"),
+...         {"room": "2.101", "type": "Huddle", "seats": 6, "load": 6, "displays": 1},
+...         {"room": "2.102", "type": "Boardroom", "seats": 16, "load": 22, "displays": 2},
+...         Heading("Level 3"),
+...         {"room": "3.112", "type": "Training", "seats": 24, "load": 36, "displays": 2},
+...     ],
+... )
+>>> diff = compare_tables(rooms, revised, "B", keys=("Room",))
+>>> for c in diff.changes:
+...     print(c.kind, c.key[0], *c.columns)
+changed 2.101 Seats
+added 3.112
+removed 3.110
+>>> clouded = Drawing(title="Room schedule, revision B").add(*diff.table.draw(8, 0)).fit(4)
+```
+
+<!-- output: clouded as room-schedule-revision.svg -->
+![The room schedule's revision B: the changed and added rows clouded with a B delta, and the removed room named under the table](images/room-schedule-revision.svg)
+
 ## Sections, details and the north arrow
 
 A section cut, a detail callout or an elevation marker on a plan points to the view it refers
