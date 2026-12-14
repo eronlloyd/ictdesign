@@ -11,11 +11,14 @@ smaller modules), stamped on a floor as many times as the design needs, turned a
 * ``rollup``: what a module supplies (``Supply``: power on each path, cooling, uplinks, floor
   rating) against what its racks need, for each copy and in total, through
   ``spaces.capacity``.
+* ``checks``: a module type's own problems, copies that overlap, leave the floor, stand on a
+  keepout or blow exhaust into each other's intakes, supply shortfalls, and ``fit``: how many
+  copies a floor takes and which check stops the next one.
 
-The checks that run on copies together, a module's interfaces, its sheets and its IFC mapping
-come in the next phases of #548.
+A module's interfaces, its sheets and its IFC mapping come in the next phases of #548.
 """
 
+from .checks import KINDS, ModuleFit, Problem, check, check_module, fit
 from .rollup import (
     SERVICES,
     Balance,
@@ -43,4 +46,5 @@ from .stamps import (
 
 __all__ = ["Module", "ModuleError", "ModuleRack", "Override", "SubModule", "array", "flatten",
            "footprint", "grid", "name_of", "row", "stamp", "SERVICES", "Supply", "Balance",
-           "CopyRollup", "Rollup", "capacity_plan", "rollup", "rollup_rows"]  # fmt: skip
+           "CopyRollup", "Rollup", "capacity_plan", "rollup", "rollup_rows", "KINDS", "Problem",
+           "ModuleFit", "check", "check_module", "fit"]  # fmt: skip
