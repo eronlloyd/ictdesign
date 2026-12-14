@@ -22,13 +22,20 @@ from functools import cache
 from typing import Literal
 
 from ...data import rows
-from ...errors import ICTDesignError
+from ...optical.budget import OpticalError
 
 Direction = Literal["downstream", "upstream"]
 
 
-class PonError(ICTDesignError):
-    """A PON system, class or category that the data does not define."""
+# Float noise in a check against a limit: a computed value this close to the limit is at it.
+# Shared by budget, orl and reach; becomes ictdesign.precision.EPS once that module lands (#497).
+EPS = 1e-9
+
+
+class PonError(OpticalError):
+    """Anything ``network.pon`` refuses: a system, class or category the data does not define,
+    a split plan it cannot build, or a value out of range. It is an ``OpticalError``, so code
+    that caught that still catches it."""
 
 
 @dataclass(frozen=True, slots=True)

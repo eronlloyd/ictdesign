@@ -41,12 +41,11 @@ from ...optical.components import (
     ComponentError,
     return_loss_grade,
 )
-from .classes import PathClass, path_class
+from .classes import EPS, PathClass, PonError, path_class
 from .tree import _paths, _splitter_loss
 
 FRESNEL_RETURN_LOSS_DB = 14.7  # a flat, clean glass end in air
 DEFAULT_BACKSCATTER_DB = -32.0  # long single-mode fiber, typical; needs validation
-TOLERANCE_DB = 1e-9
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,11 +71,11 @@ class OdnReturnLoss:
     def problems(self) -> tuple[str, ...]:
         floor = self.min_orl_db
         out = []
-        if self.from_olt_db < floor - TOLERANCE_DB:
+        if self.from_olt_db < floor - EPS:
             out.append(f"From the OLT the ODN returns {self.from_olt_db:.1f} dB, under the class "
                        f"minimum of {floor:g} dB.")  # fmt: skip
         for n, rl in self.from_onu_db.items():
-            if rl < floor - TOLERANCE_DB:
+            if rl < floor - EPS:
                 out.append(f"From {n} the ODN returns {rl:.1f} dB, under the class minimum of "
                            f"{floor:g} dB.")  # fmt: skip
         return tuple(out)
@@ -110,9 +109,12 @@ def odn_return_loss(g: Graph, root: Hashable = "olt", *, pon_class: str = "gpon-
     try:
         grade = return_loss_grade(rl_grade)
     except ComponentError as e:
-        raise OpticalError(str(e)) from None
+        raise PonError(str(e)) from None
     if backscatter_db is not None:
-        check(backscatter_db, "fiber backscatter (dB)", -60, -20)
+        try:
+            check(backscatter_db, "fiber backscatter (dB)", -60, -20)
+        except OpticalError as e:
+            raise PonError(str(e)) from None
     down_nm = POWER_PRESETS[cls.slug].wavelength_nm or 1490
     up_nm = POWER_PRESETS[f"{cls.slug}-up"].wavelength_nm or 1310
     mated = 10 ** (-grade.min_db / 10)

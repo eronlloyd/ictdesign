@@ -37,10 +37,8 @@ from dataclasses import dataclass
 from ..._compat import keywords
 from ...draw.graph import Graph
 from ...optical.budget import DEFAULT_MARGIN, POWER_PRESETS, LossResult, OpticalError, check
-from .classes import Direction, Link, PathClass, PonError, path_class
+from .classes import EPS, Direction, Link, PathClass, PonError, path_class
 from .tree import _path_loss, _paths, _splitter_loss
-
-TOLERANCE_DB = 1e-9
 
 
 @dataclass(frozen=True, slots=True)
@@ -82,12 +80,12 @@ class LinkBudget:
     def problems(self) -> tuple[str, ...]:
         out = []
         receiver = "ONU" if self.direction == "downstream" else "OLT"
-        if self.sensitivity_margin_db < -TOLERANCE_DB:
+        if self.sensitivity_margin_db < -EPS:
             out.append(f"{self.direction.capitalize()} at {self.wavelength_nm} nm: the {receiver} "
                        f"may see {self.rx_min_dbm:.1f} dBm, "
                        f"{-self.sensitivity_margin_db:.1f} dB short of its sensitivity "
                        "with the path penalty.")  # fmt: skip
-        if self.overload_headroom_db < -TOLERANCE_DB:
+        if self.overload_headroom_db < -EPS:
             out.append(f"{self.direction.capitalize()} at {self.wavelength_nm} nm: the {receiver} "
                        f"may see {self.rx_max_dbm:.1f} dBm, "
                        f"{-self.overload_headroom_db:.1f} dB over its overload.")  # fmt: skip
@@ -130,10 +128,10 @@ class OntBudget:
         sensitivity and overload."""
         low, high = self.pon_class.range_db
         out = []
-        if self.max_loss_db > high + TOLERANCE_DB:
+        if self.max_loss_db > high + EPS:
             out.append(f"The path can lose {self.max_loss_db:.1f} dB, over the class maximum "
                        f"of {high:g} dB.")  # fmt: skip
-        if self.min_loss_db < low - TOLERANCE_DB:
+        if self.min_loss_db < low - EPS:
             out.append(f"The path can lose as little as {self.min_loss_db:.1f} dB, under the "
                        f"class minimum of {low:g} dB: add an attenuator.")  # fmt: skip
         return (*out, *self.downstream.problems, *self.upstream.problems)
@@ -166,14 +164,17 @@ def ont_budgets(g: Graph, root: Hashable = "olt", *, pon_class: str = "gpon-b-pl
     overload check errs safe. With ``write`` the ONT nodes get ``rx_downstream_dbm`` and
     ``rx_upstream_dbm`` (the lowest power each receiver sees) and ``budget_passes``."""
     cls = path_class(pon_class)
-    check(min_fiber_db_per_km, "least fiber attenuation (dB/km)", 0, 5)
+    try:
+        check(min_fiber_db_per_km, "least fiber attenuation (dB/km)", 0, 5)
+    except OpticalError as e:
+        raise PonError(str(e)) from None
     waves: dict[Direction, int] = {}
     sides: tuple[tuple[Direction, str], ...] = (("downstream", cls.slug),
                                                 ("upstream", f"{cls.slug}-up"))  # fmt: skip
     for direction, slug in sides:
         nm = POWER_PRESETS[slug].wavelength_nm
         if nm is None:  # pragma: no cover (every PON preset has a nominal wavelength)
-            raise OpticalError(f"The {slug} preset has no wavelength.")
+            raise PonError(f"The {slug} preset has no wavelength.")
         waves[direction] = nm
     out = {}
     for ont, (path, meters) in _paths(g, root).items():
