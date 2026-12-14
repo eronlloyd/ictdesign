@@ -123,7 +123,7 @@ kind = "nut"
 level = "hardware"
 unit = "each"
 carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway"]
-source = "Typical trapeze: a nut and washer above and below the strut on each rod, four a rod (needs validation, pending)"
+source = "Typical trapeze: a nut and washer above and below the strut on each rod, two a rod (needs validation, pending)"
 
 [[part]]
 slug = "hold-down-clip"

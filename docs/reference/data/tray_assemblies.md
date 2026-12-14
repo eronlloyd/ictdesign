@@ -65,7 +65,7 @@ and installation guides and a project should confirm them against the product it
 8. NEMA VE 2, Cable Tray Installation Guidelines: trapeze supports of strut channel hung on threaded rods (needs validation, pending)
 9. NEMA VE 2, Cable Tray Installation Guidelines: trapeze hung on two threaded rods; 3/8 in (M10) typical for light tray, larger for heavy loads (needs validation, pending)
 10. NEMA VE 2, Cable Tray Installation Guidelines: each hanger rod fixed to the structure above (needs validation, pending)
-11. Typical trapeze: a nut and washer above and below the strut on each rod, four a rod (needs validation, pending)
+11. Typical trapeze: a nut and washer above and below the strut on each rod, two a rod (needs validation, pending)
 12. NEMA VE 2, Cable Tray Installation Guidelines: tray fastened to each support with a hold-down clamp on each side (needs validation, pending)
 13. Underfloor tray carried on pedestal stands fixed to the slab: typical of makers' catalogs (needs validation, pending)
 14. A floor stand's base plate anchored to the slab, typically with two anchors (needs validation, pending)

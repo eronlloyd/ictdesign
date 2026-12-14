@@ -582,7 +582,72 @@ def _pathway_elements(layout: Layout, schema: str) -> tuple[list[ElementType], l
             connections += [(ks[0], k) for k in ks[1:2]] + [
                 (ks[i], ks[i + 1]) for i in range(2, len(ks) - 1, 2)
             ]
-    return list(types.values()), out, connections
+    return list(types.values()), _with_parts(layout, parts, out, schema), connections
+
+
+# Accessories the export already writes as parts with their own shape (a trapeze's strut and
+# rods, ``_support``): not written again from the assembly.
+_DRAWN_PARTS = {"support": ("strut", "rod")}
+
+
+def _with_parts(layout: Layout, parts: list[Component], out: list[Element],
+                schema: str) -> list[Element]:  # fmt: skip
+    """Each pathway piece with what it is made of (``pathways.assemblies``, #519): its
+    assembly type in ``ICT_Assembly``, its accessories (splice kits, hold-down clips) as
+    ``IfcDiscreteAccessory`` parts aggregated under it at its placement, and its hardware
+    (bolts, nuts, anchors) counted in ``ICT_Hardware``, never as elements."""
+    from ..parts.assembly import Composite, explode
+    from ..pathways.assemblies import occurrences
+
+    occ = {o.key: o for o in occurrences(layout, parts)}
+    kinds = {c.key: c.kind for c in parts}
+    result: list[Element] = []
+    for e in out:
+        o = occ.get(e.key) if not e.parent else None
+        if o is None:
+            result.append(e)
+            continue
+        skip = _DRAWN_PARTS.get(kinds[e.key], ())
+        hardware: dict[str, float] = {}
+        accessories = []
+        for p in explode(o)[1:]:
+            if isinstance(p.type, Composite):
+                continue
+            level = p.type.level
+            if level == "hardware":
+                hardware[p.type.slug] = hardware.get(p.type.slug, 0) + p.quantity
+            elif level == "accessory" and p.type.kind not in skip:
+                accessories.append(p)
+        psets = [_pset("ICT_Assembly", ("AssemblyType", ("IfcIdentifier", o.type.slug)),
+                       ("AssemblyName", _label(o.type.name)))]  # fmt: skip
+        if hardware:
+            psets.append(
+                _pset(
+                    "ICT_Hardware",
+                    *(
+                        (
+                            slug,
+                            ("IfcInteger", int(n))
+                            if float(n).is_integer()
+                            else ("IfcReal", float(n)),
+                        )
+                        for slug, n in hardware.items()
+                    ),
+                )
+            )
+        result.append(replace(e, psets=e.psets + tuple(psets)))
+        for p in accessories:
+            obj = p.type.kind.upper().replace("-", "")
+            pre, ot = resolve(schema, "IfcDiscreteAccessory", "USERDEFINED", object_type=obj)
+            props = [("Part", ("IfcIdentifier", p.type.slug)), ("Level", _label(p.type.level))]
+            if p.type.unit != "each" or p.quantity != 1:
+                props.append(("Quantity", ("IfcReal", float(_r(p.quantity)))))
+                props.append(("Unit", _label(p.type.unit)))
+            props.append(("Source", ("IfcText", p.type.source)))
+            result.append(Element(p.key, "IfcDiscreteAccessory", pre, ot, p.type.name, e.origin,
+                                  e.x_axis, parent=e.key,
+                                  psets=(_pset("ICT_Part", *props),)))  # fmt: skip
+    return result
 
 
 def _num(v: float) -> str:
