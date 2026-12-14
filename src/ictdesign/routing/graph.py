@@ -15,11 +15,13 @@ them into a graph:
   the fitting's inside radius, so a turn is a property of the move a cable makes and not of
   the place (turn expansion);
 * a **riser** edge between the two vertical fittings of a change of level;
-* a **drop** edge from a pathway down to each rack it passes over (``spaces.routes.drops``),
-  ending at the rack's node, named by its key (``rack:A01``): across the tray to its
-  waterfall, over the waterfall's curve (its inside radius from ``data/bend_radius.toml``) and
-  down. A drop with no waterfall bends over the tray's square side (radius 0), which no cable
-  may take; one up from under a raised floor bends in free air (radius None).
+* **drop** edges from a pathway down to each rack it passes over (``spaces.routes.drops``),
+  ending at the rack's node, named by its key (``rack:A01``), one for each way a cable can
+  come along the pathway: a sweep off the run and across the tray in plan to a ``lip`` node at
+  the waterfall's edge, then over the waterfall's curve (its inside radius from
+  ``data/bend_radius.toml``) and down. A drop with no waterfall bends over the tray's square
+  side (radius 0), which no cable may take; one up from under a raised floor sweeps up in
+  free air (radius None).
 
 Every turn a cable makes, through a fitting or over a waterfall, carries the inside radius it
 bends round, rounded down to the whole millimeter so a check never passes on rounding.
@@ -252,8 +254,8 @@ def _through(c: Component, di, dj) -> tuple[float, int, int | None, str, list]:
     r = inside + (c.depth_mm if vertical else c.width_mm) / 2  # centerline radius
     t = min(r * math.tan(turn / 2), reach)
     length = 2 * (reach - t) + r * turn
-    ti = (x + di[0] * t, y + di[1] * t, z + di[2] * t)
-    tj = (x + dj[0] * t, y + dj[1] * t, z + dj[2] * t)
+    ti = (x + di[0] * t, y + di[1] * t, z + di[2] * t + (lift if di[2] else 0.0))
+    tj = (x + dj[0] * t, y + dj[1] * t, z + dj[2] * t + (lift if dj[2] else 0.0))
     arc = []
     for k in range(1, 8):  # a quadratic curve from tangent to tangent, for drawing
         s = k / 8
@@ -357,7 +359,7 @@ def build(layout: Layout) -> Graph:
 
 def _drops(layout: Layout, b: _Builder, parts: list[Component]) -> None:
     """Add each rack's node and its drop edges from the pathways over (or under) it, each over
-    its waterfall where it has one."""
+    its waterfall where it has one, one for each way a cable can come along the pathway."""
     falls = {(c.mount, c.pathway): c for c in parts if c.kind == "waterfall"}
     fall_radius = fitting_radius("waterfall")[0] or 0.0
     found = sorted(((rack_key(layout, layout.racks[d.rack]), d) for d in drops(layout)),
@@ -367,53 +369,129 @@ def _drops(layout: Layout, b: _Builder, parts: list[Component]) -> None:
         p = layout.racks[d.rack]
         x0, y0, x1, y1 = p.box_mm
         top = frame(p.rack.rack_type).height_mm
-        overhead = w.kind == "overhead"
-        here = None
-        for e in sorted(b.edges, key=lambda e: (e.key, e.a, e.b)):
-            if e.kind != "run" or e.pathway != w.name:
-                continue
-            pa, pb = b.nodes[e.a].at, b.nodes[e.b].at
-            t = _on(d.point, pa, pb)
-            if t is not None:
-                z = pa[2] + t * (pb[2] - pa[2])
-                here = _split(b, e, (d.point[0], d.point[1], z), f"{key}@{w.name}", w.name)
-                break
+        here = _run_node(b, w.name, d.point, f"{key}@{w.name}")
         if here is None:  # over a fitting, or at its end: the nearest node of the pathway
             near = sorted((math.dist(d.point, n.at[:2]), n.id) for n in b.nodes.values()
                           if n.pathway == w.name and n.kind != "rack")  # fmt: skip
             if not near:
                 continue
             here = near[0][1]
-        at = b.nodes[here].at
         rack = b.node(((x0 + x1) / 2, (y0 + y1) / 2, top), key, "rack")  # at its top
         b.nodes[rack] = Node(rack, "rack", b.nodes[rack].at)
         fall = falls.get((key, w.name))
-        length, radius, pts = _drop_way(at, d.vertical_mm, overhead, fall, fall_radius)
-        b.edge(here, rack, "drop", key, length, pathway=w.name, turn_deg=90, radius_mm=radius,
-               plane="vertical", points=pts, rise_mm=round(d.vertical_mm))  # fmt: skip
+        for heading, run in _headings(b, here, w.name):
+            _approach(b, here, rack, key, w.name, heading, run, d.vertical_mm,
+                      w.kind == "overhead", fall, fall_radius)  # fmt: skip
 
 
-def _drop_way(at: Point3i, vertical: float, overhead: bool, fall: Component | None,
-              radius: float) -> tuple[float, int | None, list]:  # fmt: skip
-    """The way a cable leaves a pathway for a rack: across the tray to its waterfall's edge,
-    over the waterfall's curve and down to the top of the rack (its length, the inside radius
-    it bends round and points along it). With no waterfall it bends over the tray's side, a
-    square edge (radius 0). From under a raised floor it rises in free air into the rack, its
-    bend its own (radius None)."""
-    x, y, z = at
-    if not overhead:
-        return vertical, None, [at, (x, y, z + vertical)]
-    if fall is None:
-        return vertical, 0, [at, (x, y, z - vertical)]
+def _run_node(b: _Builder, pathway: str, point, id_: str) -> str | None:
+    """The node at plan ``point`` on a run of ``pathway``, splitting the run there; None when
+    no run of it passes there."""
+    for e in sorted(b.edges, key=lambda e: (e.key, e.a, e.b)):
+        if e.kind != "run" or e.pathway != pathway:
+            continue
+        pa, pb = b.nodes[e.a].at, b.nodes[e.b].at
+        t = _on(point, pa, pb)
+        if t is not None:
+            z = pa[2] + t * (pb[2] - pa[2])
+            return _split(b, e, (point[0], point[1], z), id_, pathway)
+    return None
+
+
+def _headings(b: _Builder, here: str, pathway: str) -> list[tuple[tuple[float, float], float]]:
+    """The plan ways a cable can come along ``pathway``'s runs into node ``here``, as unit
+    vectors, each with the length of the run it comes along, in order."""
+    out: dict[tuple[float, float], float] = {}
+    for e in b.edges:
+        if e.kind != "run" or e.pathway != pathway or here not in (e.a, e.b):
+            continue
+        far, at = b.nodes[e.other(here)].at, b.nodes[here].at
+        n = math.dist(far[:2], at[:2])
+        if n > 0:
+            way = (round((at[0] - far[0]) / n, 6), round((at[1] - far[1]) / n, 6))
+            out[way] = max(out.get(way, 0.0), n)
+    return sorted(out.items())
+
+
+def _bearing(v) -> str:
+    deg = round(math.degrees(math.atan2(v[1], v[0]))) % 360
+    return _BEARINGS.get(deg, f"{deg}deg")
+
+
+def _approach(b: _Builder, here: str, rack: str, key: str, pathway: str,
+              heading: tuple[float, float], run: float, vertical: float, overhead: bool,
+              fall: Component | None, radius: float) -> None:  # fmt: skip
+    """The way a cable coming along the pathway (``heading``) leaves it at node ``here`` for
+    ``rack``: it sweeps off the run as it goes, never round a square corner.
+
+    Over a waterfall it sweeps across the tray in plan, round the largest radius the room
+    allows (the waterfall edge's distance from the run, or the length of ``run`` it comes along
+    when that is shorter, then straight on to the edge), onto the waterfall and down over its
+    curve: two bends, joined at a ``lip`` node of its own. Coming straight on to a
+    waterfall at the pathway's end it only bends over the curve. With no waterfall it bends
+    over the tray's square side (radius 0), which no cable may take. From under a raised floor
+    it sweeps up in free air (radius None), drawn round the room between the pathway and the
+    floor."""
+    hx, hy = heading
+    name = f"{key}@{pathway}/{_bearing(heading)}"
+    x, y, z = b.nodes[here].at
+    if not overhead:  # up from under the floor, in free air
+        r = min(max(-z, 0.0), vertical, run)
+        start = _run_node(b, pathway, (x - hx * r, y - hy * r), name) if r else None
+        if start is None:
+            start, r = here, 0.0
+        sx, sy, sz = b.nodes[start].at
+        arc = [(sx + hx * r * math.sin(t), sy + hy * r * math.sin(t), sz + r - r * math.cos(t))
+               for t in _quarter()]  # fmt: skip
+        up = (sx + hx * r, sy + hy * r, sz + vertical)
+        b.edge(start, rack, "drop", key, r * math.pi / 2 + vertical - r, pathway=pathway,
+               turn_deg=90, radius_mm=None, plane="vertical", points=[*arc, up],
+               rise_mm=round(vertical))  # fmt: skip
+        return
+    if fall is None:  # over the tray's square side
+        b.edge(here, rack, "drop", key, vertical, pathway=pathway, turn_deg=90, radius_mm=0,
+               plane="vertical", points=[(x, y, z), (x, y, z - vertical)],
+               rise_mm=round(vertical))  # fmt: skip
+        return
     ex, ey, _ = fall.points[0]
     ux, uy = fall.arms[0]
-    across = math.dist((x, y), (ex, ey))
+    dot = hx * ux + hy * uy
+    if dot < -0.5:  # the waterfall is behind it: it comes the other way
+        return
+    start, sweep = here, 0.0
+    lead: list[tuple[float, float, float]] = [(x, y, z)]
+    if dot < 0.5:  # across the tray: sweep from the run onto the waterfall
+        side = max((ex - x) * ux + (ey - y) * uy, 0.0)  # how far the edge is from the run
+        along = (ex - x) * hx + (ey - y) * hy
+        r = min(side, run + along)
+        found = _run_node(b, pathway, (x + hx * (along - r), y + hy * (along - r)), name)
+        if found is not None and r > 0:
+            start = found
+            sx, sy, sz = b.nodes[start].at
+            lead = [(sx + hx * r * math.sin(t) + ux * r * (1 - math.cos(t)),
+                     sy + hy * r * math.sin(t) + uy * r * (1 - math.cos(t)), sz)
+                    for t in _quarter()]  # fmt: skip
+            sweep = r
+        lip = f"{name}/lip"
+        b.nodes[lip] = Node(lip, "drop", _i((ex, ey, z)), pathway)  # its own: never joined
+        straight = math.dist(lead[-1][:2], (ex, ey))
+        b.edge(start, lip, "drop", key, sweep * math.pi / 2 + straight, pathway=pathway,
+               turn_deg=90, radius_mm=math.floor(sweep), plane="plan",
+               points=[*lead, (ex, ey, z)], rise_mm=0)  # fmt: skip
+        start, lead = lip, [(ex, ey, z)]
     arc = [(ex + ux * radius * math.sin(t), ey + uy * radius * math.sin(t),
-            z - radius + radius * math.cos(t))
-           for t in (math.radians(k * 15) for k in range(7))]  # fmt: skip
+            z - radius + radius * math.cos(t)) for t in _quarter()]  # fmt: skip
     down = max(vertical - radius, 0.0)
     end = (ex + ux * radius, ey + uy * radius, z - radius - down)
-    return across + radius * math.pi / 2 + down, math.floor(radius), [at, *arc, end]
+    across = math.dist(lead[0][:2], (ex, ey))
+    b.edge(start, rack, "drop", key, across + radius * math.pi / 2 + down, pathway=pathway,
+           turn_deg=90, radius_mm=math.floor(radius), plane="vertical",
+           points=[*lead, *arc, end], rise_mm=round(vertical))  # fmt: skip
+
+
+def _quarter():
+    """The angles of a quarter turn, every 15 degrees, for drawing."""
+    return (math.radians(k * 15) for k in range(7))
 
 
 __all__ = [

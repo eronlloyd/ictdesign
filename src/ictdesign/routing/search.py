@@ -8,7 +8,9 @@ happen. Dijkstra's search on these labels is exact: every part is never negative
 always adds one, so a cheaper label stays cheaper however it is extended.
 
 A cable never turns back inside a fitting (in through one arm and out through it again), and
-never passes through a rack on its way: racks are only where routes start and end.
+never passes through a rack on its way: racks are only where routes start and end. Nor does
+it double back where two edges meet: it leaves every node within 90 degrees of the way it came
+in, so it cannot come off a drop's sweep and go back the way the sweep came from.
 
 **Bends.** Every turn a route takes carries the inside radius it bends round, and a turn
 tighter than the cable allows is not taken: ``bend_radius_mm``, or the least bend radius of
@@ -19,6 +21,7 @@ the radius, the error names the turns that are too tight.
 """
 
 import heapq
+import math
 from dataclasses import dataclass, fields
 
 from .graph import ALGORITHM_VERSION, Edge, Graph, RoutingError, digest
@@ -154,24 +157,36 @@ def shortest(graph: Graph, a: str, b: str, *, slack_mm: int = 0, cable=None,
     return Route(a, b, path, taken, cost, slack_mm, stamp, need)
 
 
+def _way(p, rest) -> tuple[int, int, int]:
+    """The way from point ``p`` to the first of ``rest`` that differs from it, scaled to a
+    whole-number vector of length about 1000 (0 when there is none)."""
+    for q in rest:
+        d = (q[0] - p[0], q[1] - p[1], q[2] - p[2])
+        n = math.sqrt(d[0] ** 2 + d[1] ** 2 + d[2] ** 2)
+        if n > 0:
+            return round(1000 * d[0] / n), round(1000 * d[1] / n), round(1000 * d[2] / n)
+    return 0, 0, 0
+
+
 def _search(graph: Graph, a: str, b: str, need: float):
     """Dijkstra on labels from rack ``a`` to rack ``b``, taking only the turns a cable needing
     ``need`` mm of radius may take (any, when ``need`` is negative)."""
     for r in (a, b):
         if r not in graph.nodes or graph.nodes[r].kind != "rack":
             raise RoutingError(f"{r} has no pathway over or under it.")
-    # a label: (cost, node ids from a); a state: (node, the fitting the cable is inside)
-    start = (a, "")
-    best: dict[tuple[str, str], tuple[Cost, tuple[str, ...]]] = {start: (Cost(), (a,))}
+    # a label: (cost, node ids from a); a state: (node, the fitting the cable is inside, the
+    # way it came in)
+    start = (a, "", (0, 0, 0))
+    best: dict[tuple, tuple[Cost, tuple[str, ...]]] = {start: (Cost(), (a,))}
     heap: list = [(Cost(), (a,), start, ())]
-    done: set[tuple[str, str]] = set()
+    done: set[tuple] = set()
     found = None
     while heap:
         cost, path, state, taken = heapq.heappop(heap)
         if state in done:
             continue
         done.add(state)
-        here, inside = state
+        here, inside, came = state
         if here == b:
             found = (cost, path, taken)
             break
@@ -185,7 +200,11 @@ def _search(graph: Graph, a: str, b: str, need: float):
             nxt = e.other(here)
             if graph.nodes[nxt].kind == "rack" and nxt != b:
                 continue
-            state2 = (nxt, e.key if e.kind == "fitting" else "")
+            pts = e.points if e.a == here else e.points[::-1]
+            if sum(p * q for p, q in zip(came, _way(pts[0], pts[1:]), strict=True)) < 0:
+                continue  # it would double back
+            back = _way(pts[-1], pts[-2::-1])  # from where it arrives back along the edge
+            state2 = (nxt, e.key if e.kind == "fitting" else "", (-back[0], -back[1], -back[2]))
             label = (cost + edge_cost(e), (*path, nxt))
             if state2 in done or (state2 in best and best[state2] <= label):
                 continue

@@ -20,14 +20,17 @@ Phase 1 is the physical graph and a deterministic route search:
 ...                             product="generic:ladder-12x4", elevation_mm=2400))
 >>> r = shortest(build(lay), "rack:A01", "rack:A02", slack_mm=3000)
 >>> r.length_mm, r.rise_mm, r.keys
-(12220, 800, ('rack:A01', 'pathway:Tray:1:s1', 'pathway:Tray:1:s2', 'rack:A02'))
+(12092, 800, ('rack:A01', 'pathway:Tray:1:s1', 'pathway:Tray:1:s2', 'rack:A02'))
 >>> r.turns
-(('rack:A01', 90, 101), ('rack:A02', 90, 101))
+(('rack:A01', 90, 101), ('rack:A01', 90, 152), ('rack:A02', 90, 152), ('rack:A02', 90, 101))
 
-The cable runs 5 m along the tray and has 3 m of slack at each end. At each rack it crosses
-to the tray's edge, bends over the waterfall's 4 in (101.6 mm) curve and drops to the top of
-the cabinet, 400 mm below the tray: 610 mm. Every turn keeps its radius: a cable whose least
-bend radius is more than 101 mm finds no route here (``shortest(..., cable=...)``).
+The cable runs along the tray and has 3 m of slack at each end. At each rack it never turns a
+square corner: it leaves the centerline 152.4 mm before the rack's center and sweeps across
+to the tray's edge round that radius (239 mm), bends over the waterfall's 4 in (101.6 mm)
+curve (160 mm) and drops to the top of the cabinet, 400 mm below the tray (298 mm more). The
+run between the sweeps is 5 m less two of them: 4695 mm, so 12090 mm in all, give or take a
+millimeter at each edge's rounding. Every turn keeps its radius: a cable whose least bend
+radius is more than 101 mm finds no route here (``shortest(..., cable=...)``).
 """
 
 from .graph import ALGORITHM_VERSION, Edge, Graph, Node, RoutingError, build

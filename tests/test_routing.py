@@ -25,8 +25,11 @@ WATERFALL_MM = 101.6  # a waterfall's inside radius, data/bend_radius.toml
 
 
 def _drop(vertical_mm: float, across_mm: float = 304.8 / 2) -> float:
-    """A drop's length by hand: across the tray to its edge, over the waterfall, then down."""
-    return across_mm + WATERFALL_MM * math.pi / 2 + vertical_mm - WATERFALL_MM
+    """What a drop adds to the run by hand, center to center: a quarter sweep across the tray to
+    its edge (round a radius of the edge's distance from the centerline, leaving the run that
+    far before the rack's center), over the waterfall, then down."""
+    sweep = across_mm * math.pi / 2 - across_mm
+    return sweep + WATERFALL_MM * math.pi / 2 + vertical_mm - WATERFALL_MM
 
 
 def _rounding(r) -> float:
@@ -39,7 +42,12 @@ def test_g1_one_straight_tray():
     run, drop = 6300 - 1300, 2400 - 2000  # center to center; tray underside to cabinet top
     assert abs(r.length_mm - (run + 2 * _drop(drop) + 2 * 3000)) <= _rounding(r)
     assert r.rise_mm == 2 * drop
-    assert r.turns == (("rack:A01", 90, 101), ("rack:A02", 90, 101))  # over the waterfalls
+    assert r.turns == (
+        ("rack:A01", 90, 101),
+        ("rack:A01", 90, 152),  # over the waterfall,
+        ("rack:A02", 90, 152),
+        ("rack:A02", 90, 101),
+    )  # sweeps across the tray
     assert r.keys == ("rack:A01", "pathway:Tray:1:s1", "pathway:Tray:1:s2", "rack:A02")
 
 
@@ -99,7 +107,9 @@ def test_g7_the_cheaper_of_raised_floor_and_overhead_wins():
     f.layout.pathways[:] = [w for w in f.layout.pathways if w.name == "Overhead"]
     over = _route(f)
     assert {e.pathway for e in over.edges} == {"Overhead"}
-    assert r.cost < over.cost and r.length_mm == 7600
+    rise = 300  # free air from the basket, swept up round the 300 mm to the floor
+    assert r.cost < over.cost
+    assert abs(r.length_mm - (7000 + 2 * (rise * math.pi / 2 - rise))) <= _rounding(r)
 
 
 def test_b1_a_bend_tighter_than_the_cable_is_not_taken():
@@ -165,11 +175,13 @@ def test_x3_equal_cost_paths_break_ties_by_node_ids():
     r = _route(f)
     north = [w for w in f.layout.pathways if w.name != "South"]
     south = [w for w in f.layout.pathways if w.name != "North"]
+    f.layout.pathways[:] = north
+    by_north = _route(f)
     f.layout.pathways[:] = south
-    other = _route(f)
-    assert r.cost == other.cost  # a true tie
-    assert r.nodes < other.nodes  # broken by the node ids, the last part of the order
-    assert {e.pathway for e in r.edges} >= {"North"}
+    by_south = _route(f)
+    assert by_north.cost == by_south.cost  # a true tie
+    assert r.nodes == min(by_north.nodes, by_south.nodes)  # broken by the node ids, the last
+    assert by_north.nodes != by_south.nodes  # part of the order
     f.layout.pathways[:] = north[::-1] + [w for w in south if w.name == "South"]
     assert _route(f).nodes == r.nodes  # and the same however the pathways are ordered
 
