@@ -99,7 +99,7 @@ cabinet the runway passes over:
 >>> from ictdesign.ifc.model import ifc_model
 >>> m = ifc_model(lay, plant)
 >>> sorted(Counter(e.ifc_class for e in m.elements).items())
-[('IfcBuildingElementProxy', 1), ('IfcCableCarrierFitting', 4), ('IfcCableCarrierSegment', 4), ('IfcCableSegment', 6), ('IfcCommunicationsAppliance', 3), ('IfcElementAssembly', 8), ('IfcFurniture', 3), ('IfcMember', 24)]
+[('IfcBuildingElementProxy', 1), ('IfcCableCarrierFitting', 4), ('IfcCableCarrierSegment', 4), ('IfcCableSegment', 6), ('IfcCommunicationsAppliance', 3), ('IfcDiscreteAccessory', 3), ('IfcElementAssembly', 8), ('IfcFurniture', 3), ('IfcMember', 24)]
 >>> from ictdesign.ifc.view import model_view
 >>> d = model_view(m, title="TR 1.01 as an IFC model")
 ```

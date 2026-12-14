@@ -1,0 +1,66 @@
+"""Pathway assemblies in IFC (#519, phase 3): accessories aggregated under each piece,
+hardware counted in a property set, the assembly type named on every piece."""
+
+from ictdesign.ifc.model import ifc_model
+from ictdesign.parts.assembly import parent_key
+from ictdesign.pathways.assemblies import bom
+
+from .ifc_room import needs_ifc, room
+
+
+def _psets(e) -> dict:
+    return {name: dict(props) for name, props in e.psets}
+
+
+def test_every_piece_names_its_assembly_type():
+    m = ifc_model(*room())
+    pieces = [e for e in m.elements if e.key.startswith(("pathway:", "fitting:", "riser:"))
+              and not e.parent]  # fmt: skip
+    assert pieces
+    for e in pieces:
+        assert "ICT_Assembly" in _psets(e), e.key
+
+
+def test_accessories_are_parts_and_hardware_is_counted():
+    lay, plant = room()
+    m = ifc_model(lay, plant)
+    acc = [e for e in m.elements if e.ifc_class == "IfcDiscreteAccessory"]
+    assert acc
+    for e in acc:
+        assert e.parent == parent_key(e.key) and not e.geometry
+        assert e.origin == m.element(e.parent).origin
+    # Every accessory of the bill of materials is written once, except a trapeze's strut and
+    # rods, which the export already writes as members with their own shape.
+    counts = {slug: q for q, unit, slug, _, level in bom(lay) if level == "accessory"
+              and unit == "each" and slug not in ("generic:strut-41",)}  # fmt: skip
+    written: dict[str, int] = {}
+    for e in acc:
+        slug = _psets(e)["ICT_Part"]["Part"][1]
+        written[slug] = written.get(slug, 0) + 1
+    assert written == counts
+    support = next(e for e in m.elements if e.predefined == "SUPPORTINGASSEMBLY")
+    hardware = _psets(support)["ICT_Hardware"]
+    assert hardware["generic:rod-nut-washer"] == ("IfcInteger", 4)  # two rods, two each
+    assert not any(e.key.startswith(f"{support.key}/strut") for e in acc)
+
+
+def test_ifc4_writes_accessories_as_userdefined():
+    m = ifc_model(*room(), schema="IFC4")
+    kinds = {(e.predefined, e.object_type) for e in m.elements
+             if e.ifc_class == "IfcDiscreteAccessory"}  # fmt: skip
+    assert kinds == {("USERDEFINED", "JUNCTIONKIT")}  # the runway tee's junction kits
+
+
+@needs_ifc
+def test_accessories_aggregate_under_their_piece_in_the_file():
+    from ictdesign.ifc.write import to_ifc
+
+    f = to_ifc(*room(), issued="2026-12-13")
+    acc = f.by_type("IfcDiscreteAccessory")
+    assert acc
+    for a in acc:
+        parent = a.Decomposes[0].RelatingObject
+        assert parent.is_a("IfcCableCarrierSegment") or parent.is_a("IfcCableCarrierFitting") \
+            or parent.is_a("IfcElementAssembly")  # fmt: skip
+        assert a.ObjectPlacement.PlacementRelTo == parent.ObjectPlacement
+        assert a.Representation is None
