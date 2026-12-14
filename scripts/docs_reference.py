@@ -148,6 +148,7 @@ VALIDATION = {
     "copper_components": (136,), "copper_testing": (136,), "copper_pinouts": (136,),
     "rf_bands": (373,), "rf_cables": (373,), "rf_passives": (373,),
     "antennas": (373,), "rf_materials": (373,), "rf_propagation": (373,),
+    "erces": (373,),
 }  # fmt: skip
 ISSUES = "https://github.com/eronlloyd/ictdesign/issues"
 

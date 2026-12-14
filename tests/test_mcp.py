@@ -1,0 +1,200 @@
+"""The MCP server (#58): every tool, resource and prompt, through the SDK's own client."""
+
+import json
+import sys
+
+import anyio
+import pytest
+
+pytest.importorskip("mcp")
+
+from mcp import Client, StdioServerParameters
+
+from ictdesign import api, mcp, serialize
+
+XC = """rack A, generic-4-post-42u
+U40 FP-A1, fiber-enclosure-1u
+U38 FP-A2, fiber-enclosure-1u
+FP-A1 1-2 to FP-A2 1-2, lc-lc-duplex-om4-2m"""
+
+
+def run(fn):
+    """Run ``fn(client)`` against the server, in-process."""
+
+    async def go():
+        async with Client(mcp.server()) as client:
+            return await fn(client)
+
+    return anyio.run(go)
+
+
+def test_every_tool_is_listed_read_only_with_its_schema():
+    tools = run(lambda c: c.list_tools()).tools
+    assert [t.name for t in tools] == list(mcp.TOOLS)
+    for t in tools:
+        a = t.annotations
+        assert a.read_only_hint and a.idempotent_hint and a.open_world_hint is False
+        assert t.description and t.input_schema["type"] == "object"
+        assert t.output_schema["type"] == "object"
+    edit = next(t for t in tools if t.name == "design_edit")
+    assert edit.input_schema["required"] == ["design", "edits"]
+
+
+def test_tools_return_what_the_api_returns():
+    async def calls(c):
+        return [
+            await c.call_tool("check_assembly", {"line": "2 x LC/UPC -> 2 x LC/UPC, OS2, 3 m"}),
+            await c.call_tool("check_cross_connect", {"text": XC}),
+            await c.call_tool("power_budget", {"preset": "10gbase-lr", "loss_db": 4.5}),
+            await c.call_tool("plan_ip", {"parent": "10.20.0.0/22",
+                                          "needs": [{"name": "Staff", "hosts": 180}]}),
+        ]  # fmt: skip
+
+    a, xc, budget, ip = run(calls)
+    assert not a.is_error and a.structured_content == api.assembly(
+        "2 x LC/UPC -> 2 x LC/UPC, OS2, 3 m"
+    )
+    assert xc.structured_content == api.cross_connect(XC)
+    assert budget.structured_content["ok"] and ip.structured_content["ok"]
+    assert json.loads(a.content[0].text) == a.structured_content
+
+
+def test_a_problem_comes_back_as_data_and_a_refusal_as_a_tool_error():
+    async def calls(c):
+        bad = await c.call_tool("check_rack", {"text": "rack generic-4-post-42u\nU50 server-2u"})
+        refused = await c.call_tool("lookup", {"table": "nope"})
+        big = await c.call_tool("check_rack", {"text": "x" * (api.MAX_TEXT_CHARS + 1)})
+        return bad, refused, big
+
+    bad, refused, big = run(calls)
+    assert not bad.is_error and not bad.structured_content["ok"]
+    assert bad.structured_content["problems"][0]["line"] == 2
+    assert refused.is_error and "the tables are" in refused.content[0].text
+    assert big.is_error and "limit" in big.content[0].text
+
+
+def test_a_design_round_trips_through_the_tools():
+    edits = [
+        {"op": "add-space", "name": "TR-1"},
+        {"op": "add-rack", "name": "A", "rack_type": "generic-4-post-42u", "space": "TR-1"},
+        {"op": "place", "rack": "A", "device_type": "fiber-enclosure-1u", "position": 40,
+         "name": "FP-A1"},
+        {"op": "place", "rack": "A", "device_type": "fiber-enclosure-1u", "position": 38,
+         "name": "FP-A2"},
+        {"op": "connect", "line": "FP-A1 1-2 to FP-A2 1-2, lc-lc-duplex-om4-2m"},
+    ]  # fmt: skip
+
+    async def calls(c):
+        made = await c.call_tool("design_edit", {"design": None, "edits": edits})
+        d = made.structured_content["design"]
+        checked = await c.call_tool("design_check", {"design": d})
+        drawn = await c.call_tool("render", {"kind": "cross-connect",
+                                             "text": made.structured_content["text"]})  # fmt: skip
+        return made, checked, drawn
+
+    made, checked, drawn = run(calls)
+    assert made.structured_content["ok"] and made.structured_content["applied"] == 5
+    assert serialize.from_dict(made.structured_content["design"]).revision == 6
+    assert checked.structured_content["ok"]
+    assert drawn.structured_content["svg"].startswith("<svg")
+
+
+def test_resources():
+    async def calls(c):
+        templates = (await c.list_resource_templates()).resource_templates
+        statics = (await c.list_resources()).resources
+        table = await c.read_resource("ictdesign://tables/rack-types")
+        schema = await c.read_resource("ictdesign://schemas/design")
+        guide = await c.read_resource("ictdesign://guide")
+        return templates, statics, table, schema, guide
+
+    templates, statics, table, schema, guide = run(calls)
+    assert {t.uri_template for t in templates} == {"ictdesign://tables/{table}",
+                                                   "ictdesign://schemas/{model}",
+                                                   "ictdesign://rules/{topic}"}  # fmt: skip
+    assert [str(r.uri) for r in statics] == ["ictdesign://guide"]
+    rows = json.loads(table.contents[0].text)["rows"]
+    assert any(r["slug"] == "generic-4-post-42u" for r in rows)
+    assert json.loads(schema.contents[0].text) == serialize.json_schema("design")
+    assert guide.contents[0].text == mcp.GUIDE
+
+
+def test_the_guide_examples_read():
+    assert api.assembly("2 x LC/UPC -> 2 x LC/UPC, OS2, 3 m")["ok"]
+    assert api.channel("equipment Switch, 2 x LC/UPC | lc-lc-duplex-os2-3m | "
+                       "equipment AP, 2 x LC/UPC")["ok"]  # fmt: skip
+    rack = mcp.GUIDE.split("Rack (check_rack")[1].split("\n\n")[0].split("\n", 1)[1]
+    assert api.rack(rack)["ok"], api.rack(rack)["problems"]
+    xc = mcp.GUIDE.split("Cross-connect (")[1].split("\n\n")[0].split("\n", 1)[1]
+    assert api.cross_connect(xc)["ok"]
+
+
+def test_prompts():
+    async def calls(c):
+        names = [p.name for p in (await c.list_prompts()).prompts]
+        plan = await c.get_prompt("plan_channel", {"a": "Switch", "b": "AP", "reach_m": "80",
+                                                   "preset": "10gbase-sr"})  # fmt: skip
+        review = await c.get_prompt("review_rack", {"text": "rack generic-4-post-42u"})
+        return names, plan, review
+
+    names, plan, review = run(calls)
+    assert names == ["plan_channel", "review_rack"]
+    text = plan.messages[0].content.text
+    assert "Switch to AP about 80 m apart for 10gbase-sr" in text and 'preset="10gbase-sr"' in text
+    assert "rack generic-4-post-42u" in review.messages[0].content.text
+
+
+def test_it_serves_over_stdio():
+    params = StdioServerParameters(command=sys.executable, args=["-m", "ictdesign.mcp"])
+
+    async def go():
+        async with Client(params) as c:
+            r = await c.call_tool("lookup", {"table": "device-types", "query": "switch 48"})
+            return r
+
+    r = anyio.run(go)
+    assert r.structured_content["rows"][0]["slug"] == "switch-48-1u"
+
+
+def _eval():
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parent.parent / "scripts/mcp_eval.py"
+    spec = importlib.util.spec_from_file_location("mcp_eval", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_every_evaluation_task_passes_with_its_solution():
+    ev = _eval()
+    tasks = ev.tasks()
+    assert len(tasks) >= 5 and len({t["id"] for t in tasks}) == len(tasks)
+    for task in tasks:
+        assert ev.grade(task, ev.replay(task)) == [], task["id"]
+
+
+def test_the_grader_fails_a_wrong_answer():
+    ev = _eval()
+    row = next(t for t in ev.tasks() if t["id"] == "row-of-racks")
+    two = api.design_edit(None, row["solution"][1]["arguments"]["edits"][:3])
+    assert ev.grade(row, [("design_edit", two)]) == [
+        "2 racks, not 3", "0 devices, not 3", "0 cables, not 2"]  # fmt: skip
+    fault = next(t for t in ev.tasks() if t["id"] == "plug-count-fault")
+    assert ev.grade(fault, [("check_cross_connect", api.cross_connect(XC))])
+    assert ev.grade(fault, []) == ["no call to check_cross_connect"]
+
+
+def test_the_rules_resources():
+    async def calls(c):
+        ids = await c.read_resource("ictdesign://rules/identifiers")
+        pol = await c.read_resource("ictdesign://rules/polarity")
+        return json.loads(ids.contents[0].text), json.loads(pol.contents[0].text)
+
+    ids, pol = run(calls)
+    assert ids == api.rules("identifiers") and ids["forms"]["rack"]["example"] == "1DC.AD02"
+    assert set(pol["methods"]) == {"A", "B", "C", "U1", "U2"}
+    assert pol["methods"]["B"]["descriptor"].startswith("B / Type-B / KU-KU")
+    with pytest.raises(api.ApiError, match="the topics are"):
+        api.rules("nope")

@@ -182,10 +182,11 @@ NETBOX_URL=http://localhost:8000 NETBOX_TOKEN=... uv run pytest --netbox=one  # 
 NETBOX_URL=http://localhost:8000 NETBOX_TOKEN=... uv run pytest --netbox=all  # every generation
 ```
 
-The *NetBox round trip* workflow runs the representative on pull requests that touch the data
-model, serialization or public API. It runs all of them nightly, on `release-*` pull requests
-and in the *Release* workflow, which won't publish until they pass. A case skips when its site
-is already in the NetBox, so use a fresh one.
+The *NetBox round trip* workflow doesn't run on pull requests. It runs every generation
+nightly on `main` and on each `release/*` branch, in the *Release* workflow, which won't
+publish until they pass, and on demand: run it from the Actions tab on any branch (scope `one`
+or `all`) before merging a change to the data model, serialization or the NetBox export. A
+case skips when its site is already in the NetBox, so use a fresh one.
 [#303](https://github.com/eronlloyd/ictdesign/issues/303) has why one generation stands in
 for the rest, and when to revisit that.
 

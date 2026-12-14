@@ -43,6 +43,7 @@ from dataclasses import dataclass, replace
 from statistics import NormalDist, fmean
 
 from ...errors import ICTDesignError
+from ...geometry.plan import area_and_centroid, clip_to_box
 from .das import Tree, downlink, uplink
 from .materials import Wall, crossed
 from .placement import Placement
@@ -187,52 +188,6 @@ class Coverage:
         return replace(moved, cells=cells, sigma_from="calibration")
 
 
-def _clip(poly, box) -> list[Point]:
-    """``poly`` clipped to the rectangle ``box`` (Sutherland-Hodgman; the rectangle is convex,
-    so any polygon can be clipped to it)."""
-    x0, y0, x1, y1 = box
-
-    def at_x(x: float):
-        return lambda a, b: (x, a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]))
-
-    def at_y(y: float):
-        return lambda a, b: (a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]), y)
-
-    edges = (
-        (lambda p: p[0] >= x0, at_x(x0)),
-        (lambda p: p[0] <= x1, at_x(x1)),
-        (lambda p: p[1] >= y0, at_y(y0)),
-        (lambda p: p[1] <= y1, at_y(y1)),
-    )
-    out = list(poly)
-    for keep, cut in edges:
-        if not out:
-            break
-        src, out = out, []
-        for i, b in enumerate(src):
-            a = src[i - 1]
-            if keep(b):
-                if not keep(a):
-                    out.append(cut(a, b))
-                out.append(b)
-            elif keep(a):
-                out.append(cut(a, b))
-    return out
-
-
-def _area_and_centroid(poly) -> tuple[float, Point]:
-    a = cx = cy = 0.0
-    for i, (x2, y2) in enumerate(poly):
-        x1, y1 = poly[i - 1]
-        k = x1 * y2 - x2 * y1
-        a += k
-        cx += (x1 + x2) * k
-        cy += (y1 + y2) * k
-    if abs(a) < 1e-9:
-        return 0.0, (0.0, 0.0)
-    return abs(a) / 2, (cx / (3 * a), cy / (3 * a))
-
-
 def _grid(outline, cell_mm: float) -> list[tuple[Point, float, tuple[float, float, float, float]]]:
     """Each cell the outline touches: the point to work it out at, its area on the floor
     (mm²) and its box."""
@@ -246,7 +201,7 @@ def _grid(outline, cell_mm: float) -> list[tuple[Point, float, tuple[float, floa
             box = (x0 + i * cell_mm, y0 + j * cell_mm, x0 + (i + 1) * cell_mm,
                    y0 + (j + 1) * cell_mm)  # fmt: skip
             center = (box[0] + cell_mm / 2, box[1] + cell_mm / 2)
-            area, centroid = _area_and_centroid(_clip(outline, box))
+            area, centroid = area_and_centroid(clip_to_box(outline, box))
             if area < full * 1e-6:
                 continue
             found.append((center if area > full * (1 - 1e-9) else centroid, area, box))
@@ -270,7 +225,7 @@ def coverage(tree: Tree, placement: Placement, *, mhz: float, outline, walls=(),
     """The coverage of ``tree``, placed by ``placement``, on the floor ``outline`` (a polygon in
     plan mm) at ``mhz``, in cells ``cell_mm`` on a side, received ``rx_height_m`` above the
     floor (1.2 m, the height AHJ test procedures commonly use; to be validated, and a field of
-    the ERRCS profile) by an antenna of ``rx_gain_dbi`` (0 dBi, the reference antenna the
+    the ERCES profile) by an antenna of ``rx_gain_dbi`` (0 dBi, the reference antenna the
     downlink thresholds are read with). ``walls``
     are ``Wall``\\s on the plan (with ``multi-wall``, the default where any are given);
     ``critical`` is a list of polygons, the critical areas. With ``portable_dbm`` and
@@ -303,7 +258,7 @@ def coverage(tree: Tree, placement: Placement, *, mhz: float, outline, walls=(),
     for area in critical:
         if len(area) < 3:
             raise CoverageError("A critical area's outline has at least three points.")
-        on_floor = sum(_area_and_centroid(_clip(area, box))[0] for _, _, box in grid)
+        on_floor = sum(area_and_centroid(clip_to_box(area, box))[0] for _, _, box in grid)
         if on_floor < MIN_CRITICAL_CELLS * cell_mm * cell_mm:
             finer = math.floor(math.sqrt(max(on_floor, 1.0) / MIN_CRITICAL_CELLS))
             raise CoverageError(
@@ -338,7 +293,7 @@ def coverage(tree: Tree, placement: Placement, *, mhz: float, outline, walls=(),
                 ul = portable_dbm + rx_gain_dbi + gain(uplink_mhz) - ul_loss.loss_db + path_gain
                 best_up = ul if best_up is None else max(best_up, ul)
         assert best is not None
-        crit_mm2 = min(area_mm2, sum(_area_and_centroid(_clip(a, box))[0] for a in critical))
+        crit_mm2 = min(area_mm2, sum(area_and_centroid(clip_to_box(a, box))[0] for a in critical))
         cells.append(Cell(_round(pt[0]), _round(pt[1]), _round(best[0]), best[1], valid, sigma,
                           area_mm2 / 1e6, crit_mm2 / 1e6,
                           None if best_up is None else _round(best_up)))  # fmt: skip

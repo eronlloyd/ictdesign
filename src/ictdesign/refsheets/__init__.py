@@ -9,7 +9,7 @@ on a social image size or a paper size from ``FORMATS``. A ``LinkCard`` (``refsh
 is the 1200 × 630 px picture a page shows when it is shared, as each blog post's is.
 
 >>> len(SHEETS), sorted(SHEETS)[:3]
-(8, ['connector-field-guide', 'connector-types', 'fiber-cables'])
+(14, ['connector-field-guide', 'connector-types', 'copper-channel'])
 >>> sheet("rj45-pinouts").formats
 ('wide', 'letter', 'a4')
 """
@@ -19,9 +19,11 @@ from collections.abc import Callable
 from .cards import LinkCard
 from .connector_types import connector_types
 from .connectors import connector_field_guide
+from .copper_channel import copper_channel
 from .data import DataSheetError, DataTable, Field
 from .fiber_cables import fiber_cables
 from .fiber_colors import fiber_color_code
+from .fiber_reach import fiber_reach
 from .form_factors import pluggable_form_factors
 from .layout import (
     CREDIT,
@@ -37,9 +39,13 @@ from .layout import (
     format_of,
     notice,
 )
+from .loss_budget import optical_loss_budget
+from .otdr import reading_an_otdr_trace
 from .poe import poe_at_a_glance
 from .polarity import mpo_polarity
+from .pon import pon_at_a_glance
 from .rj45 import rj45_pinouts
+from .subnetting import ipv4_subnetting
 
 SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
     "rj45-pinouts": rj45_pinouts,
@@ -50,6 +56,12 @@ SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
     "mpo-polarity": mpo_polarity,
     "fiber-cables": fiber_cables,
     "fiber-color-code": fiber_color_code,
+    "reading-an-otdr-trace": reading_an_otdr_trace,
+    "fiber-reach": fiber_reach,
+    "ipv4-subnetting": ipv4_subnetting,
+    "optical-loss-budget": optical_loss_budget,
+    "copper-channel": copper_channel,
+    "pon-at-a-glance": pon_at_a_glance,
 }
 
 
@@ -68,5 +80,7 @@ __all__ = [
     "DataTable", "Field", "DataSheetError",
     "SHEETS", "sheet", "connector_field_guide", "connector_types", "poe_at_a_glance",
     "mpo_polarity", "fiber_cables", "fiber_color_code", "pluggable_form_factors",
-    "rj45_pinouts",
+    "rj45_pinouts", "reading_an_otdr_trace", "fiber_reach",
+    "ipv4_subnetting", "optical_loss_budget", "copper_channel",
+    "pon_at_a_glance",
 ]  # fmt: skip

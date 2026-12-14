@@ -1,0 +1,1 @@
+Reference sheet *Anatomy of a copper channel: from the switch to the device* (`copper-channel`): the parts of a twisted-pair channel with its connections numbered, the permanent link and channel spans, channel insertion loss across frequency for Categories 5e, 6 and 6A, and the length, cord and skew rules.

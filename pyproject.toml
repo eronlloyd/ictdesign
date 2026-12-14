@@ -34,9 +34,11 @@ png = ["pillow>=11"]
 plot = ["matplotlib>=3.10"]
 ifc = ["ifcopenshell>=0.9,<0.10"]  # LGPL-3.0-or-later: imported at run time, never shipped
 markups = ["pypdf>=6", "pypdfium2>=4", "pillow>=11"]
+mcp = ["mcp>=2.3,<3"]  # the MCP server, ictdesign-mcp
 
 [project.scripts]
 ictutils = "ictdesign.cli:run"
+ictdesign-mcp = "ictdesign.mcp:main"
 
 [project.urls]
 Homepage = "https://github.com/eronlloyd/ictdesign"
@@ -67,6 +69,7 @@ dev = [
     "ifcopenshell>=0.9,<0.10",
     "pypdf>=6",
     "pypdfium2>=4",
+    "mcp>=2.3,<3",
 ]
 docs = [
     "mkdocstrings-python>=2.0.11",

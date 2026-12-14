@@ -5,6 +5,9 @@ the [tutorial](../intro/tutorial01.md).
 
 - [Check designs in a pipeline with `ictutils`](command-line.md): channel budgets, SKU
   checks and catalog builds from the command line, and in CI.
+- [Design with an agent through MCP](mcp-server.md): the `ictdesign-mcp` server connected
+  to a client, a design built and checked step by step, the evaluation set and the
+  security notes.
 - [Generate a cable assembly catalog](catalog.md): part numbers, spec sheets, channel
   kits and a PDF catalog from a list of SKUs.
 - [Write cabling and racks as text](text.md): assemblies, channels and racks as lines of
@@ -34,6 +37,9 @@ the [tutorial](../intro/tutorial01.md).
   checked, and drawn as a riser.
 - [Draw a logical network diagram](network.md): core, distribution and access switches or a
   leaf-spine fabric, with oversubscription, redundancy and VLANs checked.
+- [Plan a building's IP addresses](ip-address-plan.md): subnets sized from their hosts, site
+  by site or from a logical network's access ports, a plan from a spreadsheet checked, the
+  block drawn to scale with its address table, and the plan exported to NetBox.
 - [Map a building's cross-connects](cross-connect-map.md): which port goes to which, room to
   room, with a cable schedule and duplex circuits traced for polarity.
 - [Draw a TRACE rack sheet](rack-sheet.md): racks front and rear from a TRACE record, every
