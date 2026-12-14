@@ -16,6 +16,9 @@ the [tutorial](../intro/tutorial01.md).
 - [Coordinate a data hall in height](hall-views.md): pathway tiers, lights and sprinklers,
   aisle containment, coordination zones that follow their spaces, height checks, row
   elevations and sections.
+- [Route cables through a data hall's trays](tray-routing.md): each cable's route through the
+  trays, the fill of every stretch, dense and overfilled trays found, the plan shaded by fill
+  and a cable schedule.
 - [Check a wavelength across a ROADM network](roadm-path.md): DWDM slots, filter narrowing,
   OSNR and latency (advanced).
 - [Accept a fiber link from its OTDR traces](otdr-acceptance.md): installed traces checked

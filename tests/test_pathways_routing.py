@@ -1,0 +1,161 @@
+import doctest
+import math
+
+import pytest
+
+from ictdesign.cabling.cables import CableLine
+from ictdesign.draw import to_svg
+from ictdesign.pathways import routing
+from ictdesign.pathways.routing import Cable, RoutingError, fill_plan, route_cables
+from ictdesign.pathways.tray import calculate
+from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+from ictdesign.spaces.racks import Rack, rack_type
+from ictdesign.spaces.routes import route
+
+CAB = "generic-cabinet-42u-600x1070"
+LADDER_12 = 304.8
+
+
+def hall(row_tray="generic:ladder-12x4", row_width=LADDER_12):
+    """Two rows of six cabinets, each under a row tray, joined by a spine to the MDA."""
+    lay = Layout(Floor("Hall 1", rect(0, 0, 12000, 8000), ceiling_mm=3600))
+    cab = rack_type(CAB)
+    for row, y in (("A", 1330), ("B", 5330)):
+        for i in range(6):
+            lay.place(Rack(cab, name=f"{row}{i + 1}"), 1800 + i * 600, y)
+    lay.place(Rack(cab, name="MDA"), 10700, 3330)
+    lay.pathways += [
+        Pathway("Row A", ((1200, 1865), (10500, 1865)), row_width, product=row_tray),
+        Pathway("Row B", ((1200, 5865), (10500, 5865)), row_width, product=row_tray),
+        Pathway("Spine", ((10500, 1865), (10500, 5865)), 457.2,
+                product="generic:ladder-18x4"),
+    ]  # fmt: skip
+    return lay
+
+
+def trunks(lay, count=48):
+    return [Cable(f"{p.rack.name}-MDA", p.rack.name, "MDA", CableLine.of("cat6a", count),
+                  slack_m=3) for p in lay.racks if p.rack.name != "MDA"]  # fmt: skip
+
+
+def test_doctests():
+    assert doctest.testmod(routing).failed == 0
+
+
+def test_route_matches_spaces_routes():
+    lay = hall()
+    plan = route_cables(lay, trunks(lay))
+    a1 = plan.cable("A1-MDA")
+    r = route(lay, 0, 12, slack_m=3)
+    assert a1.route == r
+    assert a1.length_m == r.length_m == 17.8
+    assert a1.segments == ("pathway:Row A:1", "pathway:Spine:1")
+    assert a1.fittings == ("fitting:Row A:v1+Spine:v0",)
+    assert a1.waterfalls == ("waterfall:A1:Row A", "waterfall:MDA:Spine")
+
+
+def test_fill_by_stretch():
+    lay = hall()
+    plan = route_cables(lay, trunks(lay))
+    row = plan.segment("pathway:Row A:1")
+    # the fullest stretch carries all six trunks, past the last cabinet
+    assert row.count == 288 and row.status == "dense"
+    assert len(row.cables) == 6
+    counts = [t.count for t in row.stretches]
+    assert counts == [0, 48, 96, 144, 192, 240, 288]
+    assert row.stretches[0].cables == () and row.stretches[-1].end_mm == pytest.approx(
+        row.component.length_mm, abs=1e-3
+    )
+    # by hand: 288 cables of Cat 6A over a 12 in by 4 in ladder's cross-section
+    od = CableLine.of("cat6a", 1).od_mm
+    area = 288 * math.pi * od**2 / 4
+    assert row.fill_pct == pytest.approx(area / (LADDER_12 * 101.6) * 100)
+    same = calculate("tia", "ladder", LADDER_12, 101.6, [CableLine.of("cat6a", 288)])
+    assert row.fill_pct == pytest.approx(same.fill_pct)
+    # the spine carries each row's trunks only as far as the MDA's drop-out
+    spine = plan.segment("pathway:Spine:1")
+    assert [t.count for t in spine.stretches] == [288, 288]
+    assert spine.count == 288
+
+
+def test_problems():
+    lay = hall()
+    plan = route_cables(lay, trunks(lay))
+    assert [(p.kind, p.severity, p.refs[0]) for p in plan.problems] == [
+        ("dense-fill", "warning", "pathway:Row A:1"),
+        ("dense-fill", "warning", "pathway:Row B:1"),
+        ("dense-fill", "warning", "pathway:Spine:1"),
+    ]
+    assert "42.4% full from 3.9 to 9.1 m along it" in plan.problems[0].message
+    over = route_cables(lay, trunks(lay, 72))
+    assert [p.kind for p in over.problems] == ["fill", "fill", "dense-fill"]
+    assert over.problems[0].is_error
+    assert "over its 50% limit (TIA-569 / BICSI practice)" in over.problems[0].message
+    nec = route_cables(lay, trunks(lay), standard="nec")
+    assert nec.problems == ()  # NEC has no target for the initial installation
+    tight = route_cables(lay, trunks(lay), standard="nec", dense_pct=40)
+    assert [p.refs[0] for p in tight.problems] == ["pathway:Row A:1", "pathway:Row B:1"]
+    assert "a designer's limit" in tight.problems[0].message
+
+
+def test_wider_trays_clear_the_warnings():
+    lay = hall("generic:ladder-24x4", 609.6)
+    plan = route_cables(lay, trunks(lay))
+    assert {s.status for s in plan.segments if s.pathway != "Spine"} == {"ok"}
+
+
+def test_schedule():
+    lay = hall()
+    rows = route_cables(lay, trunks(lay)).schedule()
+    assert len(rows) == 12
+    assert rows[0] == {"cable": "A1-MDA", "from": "A1", "to": "MDA", "count": 48,
+                       "pathways": "Row A, Spine", "length_m": 17.8,
+                       "fullest_segment": "pathway:Row A:1", "fullest_pct": 42.4}  # fmt: skip
+
+
+def test_rack_references():
+    lay = hall()
+    line = CableLine.of("cat6a", 1)
+    by_index = route_cables(lay, [Cable("x", 0, 12, line)])
+    by_rack = route_cables(lay, [Cable("x", lay.racks[0], lay.racks[12], line)])
+    by_name = route_cables(lay, [Cable("x", "A1", "MDA", line)])
+    assert by_index.segments == by_rack.segments == by_name.segments
+    assert by_index.cables[0].route == by_name.cables[0].route
+    for bad in ("Z9", 99, True):
+        with pytest.raises(RoutingError):
+            route_cables(lay, [Cable("x", bad, "MDA", line)])
+    with pytest.raises(RoutingError, match="same rack"):
+        route_cables(lay, [Cable("x", "A1", "A1", line)])
+    with pytest.raises(RoutingError, match="Two cables"):
+        route_cables(lay, [Cable("x", "A1", "MDA", line), Cable("x", "A2", "MDA", line)])
+    with pytest.raises(RoutingError, match="dense_pct"):
+        route_cables(lay, [Cable("x", "A1", "MDA", line)], dense_pct=0)
+    with pytest.raises(RoutingError, match="slack_m"):
+        Cable("x", "A1", "MDA", line, slack_m=-1)
+    with pytest.raises(RoutingError, match="No cable"):
+        by_name.cable("y")
+    with pytest.raises(RoutingError, match="No cable runs"):
+        by_name.segment("pathway:Nowhere:1")
+
+
+def test_unrouted_rack():
+    lay = hall()
+    lay.place(Rack(rack_type(CAB), name="Lone"), 6000, 3330)
+    with pytest.raises(RoutingError, match="Lone-MDA: Lone has no pathway"):
+        route_cables(lay, [Cable("Lone-MDA", "Lone", "MDA", CableLine.of("cat6a", 1))])
+
+
+def test_fill_plan_draws_every_stretch():
+    lay = hall()
+    plan = route_cables(lay, trunks(lay))
+    d = fill_plan(lay, plan)
+    svg = to_svg(d)
+    shaded = sum(1 for s in plan.segments for t in s.stretches if t.cables)
+    bands = [it for it, _, _ in d.walk()
+             if getattr(it, "style", "") in ("fill-ok", "fill-dense", "fill-over")]  # fmt: skip
+    assert len(bands) == shaded + len(routing.STATUSES) - 1  # and the legend's swatches
+    assert "42%" in svg and "28%" in svg and "Tray fill" in svg
+    assert d.title == "Hall 1: tray fill"
+    assert "Over the limit" in svg  # the legend always lists every status
+    bare = fill_plan(lay, plan, routes=False, title="Fill")
+    assert bare.title == "Fill" and "17.8 m" not in to_svg(bare)

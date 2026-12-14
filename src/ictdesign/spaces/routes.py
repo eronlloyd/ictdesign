@@ -11,7 +11,8 @@ its drop-out, and the cable rises or drops between it and the top of the rack (o
 horizontal and vertical, with ``slack_m`` added at each end for the service loop and the
 run inside the rack. ``lengths(layout, to)`` gives the route from every rack to one rack,
 such as the MDA's, for a first estimate of cable lengths. ``floor_plan(routes=...)`` draws
-the routes.
+the routes. ``pathways.routing`` routes named cables this way and works out the fill of every
+tray they pass through.
 
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
 >>> from ictdesign.spaces.racks import Rack, rack_type
@@ -180,13 +181,11 @@ def _graph(layout: Layout):
     return ways, found, adj, at
 
 
-def route(layout: Layout, a: PlacedRack | int, b: PlacedRack | int, slack_m: float = 0.0,
-          _cache=None) -> Route:  # fmt: skip
-    """The shortest route between racks ``a`` and ``b`` through the pathways, with ``slack_m``
-    at each end. Raises ValueError when a rack has no pathway or no route joins them."""
-    ia = a if isinstance(a, int) else layout.racks.index(a)
-    ib = b if isinstance(b, int) else layout.racks.index(b)
-    ways, found, adj, at = _cache or _graph(layout)
+def _search(layout: Layout, ia: int, ib: int, cache=None, cost_of=None):
+    """The cheapest path of graph nodes from rack ``ia`` to rack ``ib``: the pathways, the
+    nodes ((point, pathway), in order), and the drop-outs at the start and the end.
+    ``cost_of(u, v, step)`` may change the cost of each step between two nodes."""
+    ways, found, adj, at = cache or _graph(layout)
 
     def node(d: Drop):
         return (round(d.point[0], 3), round(d.point[1], 3)), at[d.index]
@@ -217,6 +216,8 @@ def route(layout: Layout, a: PlacedRack | int, b: PlacedRack | int, slack_m: flo
         if here in targets:
             steps.append((sink, targets[here].vertical_mm))
         for nxt, step in steps:
+            if cost_of is not None and nxt != sink:
+                step = cost_of(here, nxt, step)
             c = cost + step
             if c < best.get(nxt, float("inf")):
                 best[nxt], prev[nxt] = c, here
@@ -228,13 +229,28 @@ def route(layout: Layout, a: PlacedRack | int, b: PlacedRack | int, slack_m: flo
     while path[-1] in prev:
         path.append(prev[path[-1]])
     path.reverse()
+    start = next(d for d in starts if node(d) == path[0])
+    return ways, path, start, targets[goal]
+
+
+def route(layout: Layout, a: PlacedRack | int, b: PlacedRack | int, slack_m: float = 0.0,
+          _cache=None) -> Route:  # fmt: skip
+    """The shortest route between racks ``a`` and ``b`` through the pathways, with ``slack_m``
+    at each end. Raises ValueError when a rack has no pathway or no route joins them."""
+    ia = a if isinstance(a, int) else layout.racks.index(a)
+    ib = b if isinstance(b, int) else layout.racks.index(b)
+    return _route(layout, ia, ib, slack_m, *_search(layout, ia, ib, _cache))
+
+
+def _route(layout: Layout, ia: int, ib: int, slack_m: float, ways, path, start: Drop,
+           end: Drop) -> Route:  # fmt: skip
+    """The ``Route`` along a path from ``_search``."""
     path_v = sum(
         abs(ways[u[1]].elevation_mm - ways[v[1]].elevation_mm)
         for u, v in itertools.pairwise(path)
         if u[0] == v[0]
     )
-    start = next(d for d in starts if node(d) == path[0])
-    vertical = path_v + start.vertical_mm + targets[goal].vertical_mm
+    vertical = path_v + start.vertical_mm + end.vertical_mm
     horizontal = sum(abs(u[0][0] - v[0][0]) + abs(u[0][1] - v[0][1])
                      for u, v in itertools.pairwise(path))  # fmt: skip
 
@@ -250,6 +266,53 @@ def route(layout: Layout, a: PlacedRack | int, b: PlacedRack | int, slack_m: flo
     used = tuple(dict.fromkeys(ways[i].name for _, i in path))
     return Route(ia, ib, tuple(pts), used, round(horizontal / 1000, 3),
                  round(vertical / 1000, 3), round(2 * slack_m, 3))  # fmt: skip
+
+
+@dataclass(frozen=True, slots=True)
+class Leg:
+    """One straight run of a route along one pathway, from ``start`` to ``end`` (plan
+    points)."""
+
+    pathway: str
+    start: Point
+    end: Point
+
+
+def network(layout: Layout):
+    """The layout's pathway network, worked out once, for ``legs`` to reuse over many routes
+    in a layout that does not change."""
+    return _graph(layout)
+
+
+@keywords("slack_m", "net")
+def legs(layout: Layout, a: PlacedRack | int, b: PlacedRack | int, *, slack_m: float = 0.0,
+         net=None) -> tuple[Route, tuple[Leg, ...]]:  # fmt: skip
+    """The shortest route between racks ``a`` and ``b``, as ``route`` gives it, and its straight
+    runs along the pathways in order, one a pathway's run from turn to turn (rises and drops
+    between tiers left out). ``net`` is the
+    layout's ``network``, when one has been worked out."""
+    ia = a if isinstance(a, int) else layout.racks.index(a)
+    ib = b if isinstance(b, int) else layout.racks.index(b)
+    ways, path, start, end = _search(layout, ia, ib, net)
+    out: list[Leg] = []
+    for u, v in itertools.pairwise(path):
+        if u[1] != v[1] or u[0] == v[0]:
+            continue
+        leg = Leg(ways[u[1]].name, u[0], v[0])
+        if out and _straight_on(out[-1], leg):
+            leg = Leg(leg.pathway, out.pop().start, leg.end)
+        out.append(leg)
+    return _route(layout, ia, ib, slack_m, ways, path, start, end), tuple(out)
+
+
+def _straight_on(a: Leg, b: Leg) -> bool:
+    """Whether leg ``b`` carries straight on from leg ``a`` along the same pathway."""
+    if a.pathway != b.pathway or a.end != b.start:
+        return False
+    (x0, y0), (x1, y1), (x2, y2) = a.start, a.end, b.end
+    return abs((x1 - x0) * (y2 - y1) - (y1 - y0) * (x2 - x1)) < _EPS and (
+        (x1 - x0) * (x2 - x1) + (y1 - y0) * (y2 - y1) > 0
+    )
 
 
 @keywords("slack_m")
@@ -269,4 +332,4 @@ def lengths(layout: Layout, to: PlacedRack | int, *, slack_m: float = 0.0) -> li
     return out
 
 
-__all__ = ["Drop", "Route", "drops", "lengths", "route"]
+__all__ = ["Drop", "Leg", "Route", "drops", "legs", "lengths", "network", "route"]

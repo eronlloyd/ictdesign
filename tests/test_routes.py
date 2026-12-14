@@ -96,3 +96,16 @@ def test_pathways_with_the_same_name():
     lay.pathways += [Pathway("Tray", ((600, 1865), (9000, 1865)), 300, 2700),
                      Pathway("Tray", ((600, 6000), (9000, 6000)), 300, 2700)]  # fmt: skip
     assert route(lay, a, b).pathways == ("Tray",)
+
+
+def test_legs():
+    from ictdesign.spaces.routes import Leg, legs, network
+
+    lay, a, _b, c = hall()
+    r, runs = legs(lay, a, c, slack_m=1, net=network(lay))
+    assert r == route(lay, a, c, slack_m=1)
+    assert [leg.pathway for leg in runs] == ["Row 1", "Spine", "Row 2"]
+    assert runs[0] == Leg("Row 1", (1500.0, 1865.0), (9000, 1865))
+    assert sum(abs(g.end[0] - g.start[0]) + abs(g.end[1] - g.start[1]) for g in runs) == (
+        r.horizontal_m * 1000
+    )
