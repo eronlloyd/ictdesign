@@ -30,6 +30,7 @@ from the same plan:
 
 from collections.abc import Iterable, Sequence
 
+from .._compat import keywords
 from ..draw import Drawing
 from ..draw.chart import Axis, BarChart, Series
 from ..schematic import (
@@ -75,7 +76,7 @@ def _marks(fit: Fit) -> tuple[SectionLine | None, ElevationMark | None]:
     xs = [x for x, _ in room.outline]
     ys = [y for _, y in room.outline]
     racks = [p for p in fit.layout.racks if p.space is room]
-    x = (racks[0].box[0] + racks[0].box[2]) / 2 if racks else (min(xs) + max(xs)) / 2
+    x = (racks[0].box_mm[0] + racks[0].box_mm[2]) / 2 if racks else (min(xs) + max(xs)) / 2
     line = SectionLine("A", (x, min(ys)), (x, max(ys)), sheet="R-301")
     group = f"{hall.name}-{hall.rows[0].name}".lower()
     return line, ElevationMark("1", group, sheet="R-401")
@@ -267,7 +268,8 @@ def review_set(plan: CapacityPlan, fit: Fit | None = None) -> dict[str, Drawing]
 TABLOID_PT = (1224.0, 792.0)  # 17 × 11 in, landscape
 
 
-def review_pdf(plan: CapacityPlan, fit: Fit | None = None,
+@keywords("page", "margin")
+def review_pdf(plan: CapacityPlan, fit: Fit | None = None, *,
                page: tuple[float, float] = TABLOID_PT, margin: float = 36.0) -> bytes:  # fmt: skip
     """The review set as one PDF, each drawing fitted to a ``page`` (in points; tabloid by
     default, turned to portrait for a drawing taller than it is wide) inside ``margin``, as

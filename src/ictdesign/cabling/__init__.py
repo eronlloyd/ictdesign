@@ -1,9 +1,11 @@
 """Cabling: what joins one equipment port to another.
 
 * ``cables``: cable types, cable lines, weights and tension limits
-* ``assemblies``: patch cords, trunks and breakouts with NetBox cable profiles
+* ``assemblies``: patch cords, trunks, breakouts and hybrid cables with NetBox cable profiles
 * ``build``: assemblies from one line of text, or built element by element like a schematic
-* ``hybrids``: hybrid cables, fiber and copper units under one jacket
+* ``hybrids``: deprecated; a hybrid cable is an assembly with ``power`` now
+* ``catalog``: catalogs of assemblies and channel kits, with spec sheets and part numbers
+* ``constructions``: fiber cables by construction and fiber count, with cross-sections
 * ``connectors``: connector footprints, port layouts and patch panel faces
 * ``connections``: cables between ports, with lane-by-lane traces and duplex polarity
 * ``channels``: whole channels through assemblies and the parts that join them: checks, loss
@@ -13,6 +15,8 @@
 * ``crossconnect``: cross-connect drawings between racks
 * ``patching``: cross-connects from lines of text, the racks then a line for each cable
 * ``trace``: TRACE records of rack connections, their checks, schedule and path traces
+* ``racksheet``: TRACE rack sheets, drawn to scale from a record
+* ``details``: TRACE detail sheets, port by port where a rack sheet is too small
 * ``splices``: fiber color code, splice plans, schedules and splice diagrams
 * ``splicing``: splice plans from lines of text, the cables then a line for each run
 """

@@ -5,55 +5,15 @@ and y down from the top-left, as in SVG. Each shape's look comes from its named 
 drawing, overridden by any of ``fill``, ``stroke``, ``width`` and ``dash`` set on the shape.
 """
 
-import functools
 import math
-import warnings
 from dataclasses import dataclass
 from typing import Literal
 
+from .._compat import renamed as _renamed
+from ..errors import ICTDesignError
 from .transform import IDENTITY, Transform
 
 ArrowEnds = Literal["", "start", "end", "both"]  # which ends of a line take an arrowhead
-
-
-def _renamed(**old_to_new: str):
-    """Keeps an old field name working on a shape: ``Shape(old=…)`` and ``shape.old`` still
-    work, and warn with ``DeprecationWarning``. The field itself has the new name, at the same
-    position, so positional calls and stored drawings (``draw.store`` migrates them) are
-    unaffected. The old names go one minor version after the one that deprecates them."""
-
-    def wrap(cls):
-        init = cls.__init__
-
-        @functools.wraps(init)
-        def renamed_init(self, *args, **kw):
-            for old, new in old_to_new.items():
-                if old in kw:
-                    if new in kw:
-                        raise TypeError(f"{cls.__name__}() got both {old!r} and {new!r}; "
-                                        f"{old!r} is the old name of {new!r}.")  # fmt: skip
-                    warnings.warn(f"{cls.__name__}({old}=...) is now {cls.__name__}({new}=...); "
-                                  f"{old!r} goes in the next minor version.",
-                                  DeprecationWarning, stacklevel=2)  # fmt: skip
-                    kw[new] = kw.pop(old)
-            init(self, *args, **kw)
-
-        cls.__init__ = renamed_init
-        for old, new in old_to_new.items():
-            cls.__renamed__ = {**getattr(cls, "__renamed__", {}), old: new}
-            setattr(cls, old, _alias(cls.__name__, old, new))
-        return cls
-
-    return wrap
-
-
-def _alias(shape: str, old: str, new: str) -> property:
-    def get(self):
-        warnings.warn(f"{shape}.{old} is now {shape}.{new}; {old!r} goes in the next minor "
-                      "version.", DeprecationWarning, stacklevel=2)  # fmt: skip
-        return getattr(self, new)
-
-    return property(get, doc=f"Deprecated: the old name of ``{new}``.")
 
 
 @dataclass(frozen=True, slots=True, repr=False)
@@ -266,7 +226,7 @@ class Curve:
 
     def __post_init__(self):
         if len(self.points) < 4 or (len(self.points) - 1) % 3:
-            raise ValueError(f"A Curve takes 1 + 3n points (a start, then two control points "
+            raise ICTDesignError(f"A Curve takes 1 + 3n points (a start, then two control points "
                              f"and an end for each piece), not {len(self.points)}.")  # fmt: skip
 
 

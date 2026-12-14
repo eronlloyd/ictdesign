@@ -13,6 +13,7 @@ import io
 from pathlib import Path
 
 from ..data import rows
+from ..errors import ICTDesignError
 from .drawing import (
     SEP,
     Drawing,
@@ -142,7 +143,7 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
 
         def radius(r, it):
             if not t.is_similarity:
-                raise ValueError(f"{type(it).__name__} cannot be scaled unevenly in DXF.")
+                raise ICTDesignError(f"{type(it).__name__} cannot be scaled unevenly in DXF.")
             return r * k
 
         def attrs(it, s: Style | None = None, color: str | None = None):

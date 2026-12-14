@@ -310,8 +310,8 @@ capacity plan (`drift(plan, site, rooms={"MDA-1": site.spaces[0]})`):
 >>> from ictdesign.spaces.floor import pack
 >>> from ictdesign.spaces.racks import Rack, rack_type
 >>> cabinet = Rack(rack_type("generic-cabinet-42u-600x1070"))
->>> rows = pack(site, cabinet, clearance("generic-cold-aisle"), space=site.spaces[0])
->>> [(r.facing, r.x0, r.count) for r in rows]
+>>> rows = pack(site, cabinet, clearance=clearance("generic-cold-aisle"), space=site.spaces[0])
+>>> [(r.facing, r.x0_mm, r.count) for r in rows]
 [('south', 0.0, 4), ('south', 3200.0, 4)]
 >>> d = floor_plan(site, candidates=rows, title="Level 2, telecom room 101")
 ```

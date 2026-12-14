@@ -103,7 +103,7 @@ def _rack(layout: Layout, p: PlacedRack) -> Solid:
     ox, oy, oz = world(layout.floor, fx, fy)
     rotation = math.degrees(math.atan2(-right[1], right[0])) % 360.0
     return Solid(rack_key(layout, p), "rack", layout.label(p), "box", (_r(ox), _r(oy), _r(oz)),
-                 (f.width, f.depth, f.height), _r(rotation) % 360.0,
+                 (f.width_mm, f.depth_mm, f.height_mm), _r(rotation) % 360.0,
                  attributes=(("facility_id", p.facility_id), ("facing", p.facing),
                              ("status", p.status), ("row", p.group.name if p.group else ""),
                              ("phase", p.tags[0] if p.tags else ""),
@@ -153,7 +153,7 @@ def solids(layout: Layout) -> list[Solid]:
         x0, y0, x1, y1 = box
         out.append(Solid(f"containment:{c.label}", "containment", c.label, "extrusion",
                          outline=outline(((x0, y0), (x1, y0), (x1, y1), (x0, y1))),
-                         z0=_r(fl.elevation_mm), z1=_r(fl.elevation_mm + c.top(layout)),
+                         z0=_r(fl.elevation_mm), z1=_r(fl.elevation_mm + c.top_mm(layout)),
                          attributes=(("kind", c.kind), ("roof", c.roof),
                                      ("doors", c.doors))))  # fmt: skip
     return out

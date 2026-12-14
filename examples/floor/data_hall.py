@@ -77,7 +77,7 @@ def hall() -> Floor:
             "access floor's data sheet",
         ),
         ceiling_mm=3600,
-        grids=(Grid(), Grid("Columns", pitch=7200, pitch_y=6600, kind="columns")),
+        grids=(Grid(), Grid("Columns", pitch_mm=7200, pitch_y_mm=6600, kind="columns")),
         code="1DC",
     )
 
@@ -121,8 +121,8 @@ def layout() -> Layout:
     lay.row(
         [Rack(ent_rack), Rack(ent_rack)],
         (1200, 1420),
-        "south",
-        RackGroup("er", "Entrance racks"),
+        facing="south",
+        group=RackGroup("er", "Entrance racks"),
         role=ent,
         space=sp["er"],
         clearance=clearance("tia-569-equipment-room"),
@@ -130,12 +130,20 @@ def layout() -> Layout:
     )
     mda = [network_cabinet()] + [Rack(rack_type("generic-cabinet-45u-800x1200"))
                                  for _ in range(4)]  # fmt: skip
-    lay.row(mda, (1200, 4200), "east", RackGroup("mda", "MDA row"), role=net, space=sp["mda"],
-            clearance=cold, status="active")  # fmt: skip
+    lay.row(
+        mda,
+        (1200, 4200),
+        facing="east",
+        group=RackGroup("mda", "MDA row"),
+        role=net,
+        space=sp["mda"],
+        clearance=cold,
+        status="active",
+    )
     rows = [("A", "south", 2530), ("B", "north", 4800), ("C", "south", 7330), ("D", "north", 9600)]
     for name, facing, y in rows:
-        lay.row([server_cabinet() for _ in range(20)], (5400, y), facing,
-                RackGroup(f"row-{name.lower()}", f"Row {name}"), role=srv, space=sp["eda"],
+        lay.row([server_cabinet() for _ in range(20)], (5400, y), facing=facing,
+                group=RackGroup(f"row-{name.lower()}", f"Row {name}"), role=srv, space=sp["eda"],
                 clearance=cold)  # fmt: skip
     lay.pathways += [
         Pathway("Spine tray", ((4500, 1600), (4500, 10200)), 600, 2900),
@@ -175,7 +183,7 @@ def mistakes() -> Layout:
     last = lay.racks[mda[-1]]
     lay.racks[mda[-1]] = replace(last, rack=battery_cabinet())
     d = [i for i, p in enumerate(lay.racks) if p.group and p.group.slug == "row-d"]
-    lay.racks[d[-1]] = replace(lay.racks[d[-1]], x=lay.racks[d[-1]].x + 300)
+    lay.racks[d[-1]] = replace(lay.racks[d[-1]], x_mm=lay.racks[d[-1]].x_mm + 300)
     return lay
 
 
@@ -197,8 +205,13 @@ def capacity_study(axis: str = "x") -> tuple[Layout, list]:
     sp = spaces()
     way = "facing east and west" if axis == "y" else "facing north and south"
     empty = Layout(hall(), list(sp.values()), name=f"Data hall 1 · capacity of the EDA, {way}")
-    return empty, pack(empty, server_cabinet(), clearance("generic-cold-aisle"), space=sp["eda"],
-                       axis=axis)  # fmt: skip
+    return empty, pack(
+        empty,
+        server_cabinet(),
+        clearance=clearance("generic-cold-aisle"),
+        space=sp["eda"],
+        axis=axis,
+    )
 
 
 def drawings() -> dict[str, Drawing]:
@@ -238,7 +251,7 @@ def main(out: Path) -> None:
     text = [f"# {lay.name}", report(lay), "", "# Data hall 1 · checks", report(mistakes())]
     empty, rows = capacity_study()
     _, rows_y = capacity_study("y")
-    south = capacity(empty, server_cabinet(), clearance("generic-cold-aisle"),
+    south = capacity(empty, server_cabinet(), clearance=clearance("generic-cold-aisle"),
                      space=empty.spaces[-1])  # fmt: skip
     n, n_y = sum(r.count for r in rows), sum(r.count for r in rows_y)
     text += ["", f"capacity: {n} cabinets 600 × 1070 mm in {len(rows)} runs facing north and "

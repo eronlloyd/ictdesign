@@ -5,6 +5,9 @@ authors:
 categories:
   - New features
 slug: schematics
+draft: false
+description: "Single line diagrams for power, backbones and circuits, built from the design in code, so they are redrawn whenever the design changes."
+card: ../images/power-single-line.svg
 tags:
   - schematic
   - draw

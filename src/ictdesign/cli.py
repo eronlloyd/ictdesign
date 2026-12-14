@@ -103,7 +103,7 @@ def cmd_catalog(args, out, err, stdin) -> int:
     except tomllib.TOMLDecodeError as e:
         raise InputError(f"{args.skus} is not valid TOML: {e}") from None
     for p in cat.problems:
-        err.write(f"{args.skus}, {p.table} row {p.row} ({p.sku}): {p.message}\n")
+        err.write(f"{args.skus}, {p.kind} row {p.refs[0]} ({p.refs[1]}): {p.message}\n")
     files = []
     if args.out and not args.check:
         pdf = False if args.no_pdf else None
@@ -112,22 +112,20 @@ def cmd_catalog(args, out, err, stdin) -> int:
         "title": cat.title,
         "assemblies": [{"part_number": a.part_number, "name": a.name, "type": a.type,
                         "profile": a.profile.slug, "length_m": a.length_m,
-                        "polarity": a.polarity} for a in cat.assemblies],
-        "hybrids": [{"part_number": h.part_number, "name": h.name,
-                     "types": [u.type for u in h.units],
-                     "conductors": [c.text for c in h.conductors],
-                     "length_m": h.length_m} for h in cat.hybrids],
+                        "polarity": a.polarity, "power": [c.text for c in a.power]}
+                       for a in cat.assemblies],
         "kits": [{"part_number": k.part_number, "name": k.name,
                   "length_m": round(k.channel.length_m, 3)} for k in cat.kits],
-        "problems": [{"table": p.table, "row": p.row, "sku": p.sku, "message": p.message}
+        "problems": [{"table": p.kind, "row": p.refs[0], "sku": p.refs[1], "message": p.message}
                      for p in cat.problems],
         "files": files,
     }  # fmt: skip
     rows = [r[:3] + r[6:7] for r in catalog.index(cat)]
+    hybrids = sum(1 for a in cat.assemblies if a.power)
     text = _table(rows, ("Part number", "Description", "Type", "Length"))
     text += (
         f"\n\n{_count(len(cat.assemblies), 'assembly', 'assemblies')}, "
-        + (f"{_count(len(cat.hybrids), 'hybrid cable')}, " if cat.hybrids else "")
+        + (f"{_count(hybrids, 'hybrid cable')} among them, " if hybrids else "")
         + f"{_count(len(cat.kits), 'kit')}, {_count(len(cat.problems), 'problem')}"
     )
     if files:

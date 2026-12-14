@@ -73,7 +73,7 @@ def test_vlans_pruned_and_unnamed():
     t = campus()
     t.links[2].vlans = (10,)
     r = check(t)
-    assert [(p.kind, p.concerns) for p in r.problems] == [("vlan", "A1-D1")]
+    assert [(p.kind, p.refs) for p in r.problems] == [("vlan", ("A1-D1",))]
     assert r.carried["D1"] == (10,)
     t = campus()
     t.devices[3].vlans = (10, 30)

@@ -23,7 +23,7 @@ def test_rack_boxes_cover_their_footprint_for_every_facing(facing):
     lay = Layout(Floor("TR", rect(0, 0, 6000, 6000), elevation_mm=3000))
     p = lay.place(Rack(rack_type(CABINET), name="A01"), 1000, 2000, facing=facing)
     (s,) = solids(lay)
-    x0, y0, x1, y1 = p.box
+    x0, y0, x1, y1 = p.box_mm
     lo, hi = s.bounds
     assert (lo, hi) == ((x0, -y1, 3000.0), (x1, -y0, 5000.0))  # y north, z from the datum
     assert s.size == (600.0, 1070.0, rack_height(p.rack.rack_type).mm)
@@ -43,8 +43,8 @@ def test_every_kind_of_solid():
     sp = Space("computer-room", "CR", rect(0, 0, 12000, 9000), ceiling_mm=3800)
     lay.spaces.append(sp)
     a, b = RackGroup("a", "Row A"), RackGroup("b", "Row B")
-    lay.row([Rack(rack_type(CABINET)) for _ in range(3)], (2000, 2000), "south", a)
-    lay.row([Rack(rack_type(CABINET)) for _ in range(3)], (2000, 4270), "north", b)
+    lay.row([Rack(rack_type(CABINET)) for _ in range(3)], (2000, 2000), facing="south", group=a)
+    lay.row([Rack(rack_type(CABINET)) for _ in range(3)], (2000, 4270), facing="north", group=b)
     lay.pathways.append(Pathway("Tray", ((1000, 3170), (5000, 3170), (5000, 8000)),
                                 elevation_mm=2700, width_mm=600))  # fmt: skip
     lay.containment.append(Containment("a", "b", "cold"))
@@ -72,4 +72,4 @@ def test_topologic_cells_sit_in_the_3d_frame():
     cells = topologic_cells(f)
     rack = next(c for c in cells if c["dictionary"]["kind"] == "rack")
     p = f.layout.racks[0]
-    assert rack["origin"][1] == pytest.approx(-p.box[3] / 1000)  # no longer mirrored
+    assert rack["origin"][1] == pytest.approx(-p.box_mm[3] / 1000)  # no longer mirrored

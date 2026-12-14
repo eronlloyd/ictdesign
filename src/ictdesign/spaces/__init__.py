@@ -1,7 +1,9 @@
 """Telecommunications spaces: racks and cabinets and what is mounted in them (``racks``),
 written as text, one device a line (``rackbuild``), their plan, side, front and rear views
 (``rack_views``), the clear space kept around them (``clearances``), and floors laid out with
-spaces, grids, rows of racks and pathways (``floor``), a building's TIA-607
-telecommunications bonding, checked and sized (``bonding``), its backbone cabling and riser
-pathways, checked (``backbone``), and its capacity plan, one set of numbers every discipline
-works from (``capacity``)."""
+spaces, grids, rows of racks and pathways (``floor``), in height with coordination zones and
+aisle containment (``hall``), with cable routes through their pathways (``routes``), one
+coordinate frame from plan to 3D (``frame``), stable keys for every element (``keys``) and
+NetBox objects and back (``netbox``); a building's TIA-607 telecommunications bonding, checked
+and sized (``bonding``), its backbone cabling and riser pathways, checked (``backbone``), and
+its capacity plan, one set of numbers every discipline works from (``capacity``)."""

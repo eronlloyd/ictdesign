@@ -50,8 +50,8 @@ def test_what_comes_back():
         ("telecommunications-room", "TR-1", None)
     ]
     assert back.pathways == lay.pathways
-    assert [(p.rack.name, p.x, p.y, p.facing, p.space.name) for p in back.racks] == [
-        (p.rack.name, p.x, p.y, p.facing, p.space.name) for p in lay.racks
+    assert [(p.rack.name, p.x_mm, p.y_mm, p.facing, p.space.name) for p in back.racks] == [
+        (p.rack.name, p.x_mm, p.y_mm, p.facing, p.space.name) for p in lay.racks
     ]
     assert [d.device_type for p in back.racks for d in p.rack.devices] == [
         d.device_type for p in lay.racks for d in p.rack.devices
@@ -251,9 +251,9 @@ def hall():
     lay.spaces.append(cr)
     a, b = RackGroup("a", "Row A"), RackGroup("b", "Row B")
     lay.row([Rack(rack_type(cab), name=f"A{i:02d}") for i in range(1, 4)], (2000, 1500),
-            "south", a, space=cr)  # fmt: skip
+            facing="south", group=a, space=cr)  # fmt: skip
     lay.row([Rack(rack_type(cab), name=f"B{i:02d}") for i in range(1, 4)], (2000, 3770),
-            "north", b, space=cr)  # fmt: skip
+            facing="north", group=b, space=cr)  # fmt: skip
     lay.pathways.append(Pathway("Tray", ((1500, 3170), (5000, 3170)), elevation_mm=2700,
                                 product="generic:ladder-12x4"))  # fmt: skip
     lay.containment.append(Containment("a", "b", "cold", height_mm=2200))

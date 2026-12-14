@@ -16,6 +16,8 @@ import heapq
 import math
 from bisect import bisect_left, bisect_right
 
+from ..errors import ICTDesignError
+
 Point = tuple[float, float]
 Box = tuple[float, float, float, float]  # x, y, width, height
 _EPS = 1e-6
@@ -64,7 +66,7 @@ def orthogonal(start: Point, end: Point, boxes: list[Box], margin: float = 4.0,
     The ends must lie outside the boxes. Raises ValueError when no route exists."""
     for p in (start, end):
         if any(_inside(*p, b) for b in boxes):
-            raise ValueError(f"{p} is inside a box: route from outside it.")
+            raise ICTDesignError(f"{p} is inside a box: route from outside it.")
     bend = 2 * margin + 10 if bend is None else bend
     xs = {start[0], end[0], *lines[0]}
     ys = {start[1], end[1], *lines[1]}
@@ -124,7 +126,7 @@ def orthogonal(start: Point, end: Point, boxes: list[Box], margin: float = 4.0,
                     came[(q, nd)] = (p, d)
                     heapq.heappush(heap, (c + h(q), c, tie, q, nd))
                     tie += 1
-    raise ValueError(f"No route from {start} to {end} around the boxes.")
+    raise ICTDesignError(f"No route from {start} to {end} around the boxes.")
 
 
 def nudge(routes: list[list[Point]], spacing: float) -> list[list[Point]]:

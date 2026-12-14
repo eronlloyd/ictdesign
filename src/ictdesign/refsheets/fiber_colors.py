@@ -248,4 +248,5 @@ def fiber_color_code() -> ReferenceSheet:
         verify=("TIA-598-D (#81)",),
         formats=("wide", "letter", "a4"),
         data=(position_table(), jacket_table()),
+        category="Fiber and optical",
     )

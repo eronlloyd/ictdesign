@@ -1,0 +1,34 @@
+{#-
+  Open Graph and Twitter tags, so a page shared on LinkedIn, X, Slack or Mastodon shows a
+  preview card. A blog post shows its own card, docs/blog/images/cards/<slug>.png, drawn by
+  scripts/docs_cards.py; every other page shows the site's, docs/images/card.png. Image URLs
+  are absolute, from site_url, as LinkedIn requires.
+-#}
+{% extends "base.html" %}
+{% block extrahead %}
+  {% set meta = page.meta if page and page.meta else {} %}
+  {% set post = page and page.url and page.url[:5] == "blog/" and meta.slug %}
+  {% if post %}
+    {% set image = config.site_url ~ "blog/images/cards/" ~ meta.slug ~ ".png" %}
+  {% else %}
+    {% set image = config.site_url ~ "images/card.png" %}
+  {% endif %}
+  {% set title = page.title if page and page.title else config.site_name %}
+  {% set description = meta.description if meta.description else config.site_description %}
+  <meta property="og:type" content="{{ 'article' if post else 'website' }}">
+  <meta property="og:site_name" content="{{ config.site_name | e }}">
+  <meta property="og:title" content="{{ title | striptags | e }}">
+  <meta property="og:description" content="{{ description | e }}">
+  {% if page and page.canonical_url %}
+    <meta property="og:url" content="{{ page.canonical_url }}">
+  {% endif %}
+  <meta property="og:image" content="{{ image }}">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="{{ title | striptags | e }}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ title | striptags | e }}">
+  <meta name="twitter:description" content="{{ description | e }}">
+  <meta name="twitter:image" content="{{ image }}">
+{% endblock %}

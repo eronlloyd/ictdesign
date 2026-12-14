@@ -7,7 +7,7 @@ form reads back to the same model, and its errors say which words are wrong and 
 them.
 
 - An assembly is one line: [`cabling.build`](../reference/cabling/build.md).
-- A hybrid cable, fiber and DC power pairs in one jacket, is one line too: [`cabling.hybrids`](../reference/cabling/hybrids.md).
+- A hybrid cable, fiber and DC power pairs in one jacket, is one assembly line too: [`cabling.build`](../reference/cabling/build.md).
 - A channel is a line for each item, port to port: [`cabling.chain`](../reference/cabling/chain.md).
 - A rack is a line for the rack and one for each device: [`spaces.rackbuild`](../reference/spaces/rackbuild.md).
 - A cross-connect is its racks, then a line for each cable between ports: [`cabling.patching`](../reference/cabling/patching.md).
@@ -44,19 +44,19 @@ breakouts with mixed plugs.
 A hybrid cable carries fiber and DC power pairs under one jacket, to power a remote radio, a
 DAS remote, a small cell or a camera over the same run that carries its signal. Write the fiber
 plugs on each end, then the fiber cable type with the power conductors joined to it by `+`: a
-count of one conductor, two for each pair, out and back. [`cabling.hybrids`](../reference/cabling/hybrids.md)
-reads the fiber as an ordinary assembly with its own plugs and polarity, and the conductors'
-size, material and resistance from [`power.conductors`](../reference/power/conductors.md), the
+count of one conductor, two for each pair, out and back. [`cabling.build`](../reference/cabling/build.md)
+reads it as an ordinary assembly with its own plugs and polarity and the conductors as its
+`power`, with their size, material and resistance from [`power.conductors`](../reference/power/conductors.md), the
 same data PoE and bonding use, so the cable knows its own voltage drop:
 
 ```pycon
->>> from ictdesign.cabling import hybrids
->>> h = hybrids.parse("MPO-8/APC/pinned → 8 × LC/UPC, OS2 + 4 × 12 AWG Cu stranded, 20 m, legs 0.5 m")
+>>> from ictdesign.cabling import assemblies, build
+>>> h = build.parse("MPO-8/APC/pinned → 8 × LC/UPC, OS2 + 4 × 12 AWG Cu stranded, 20 m, legs 0.5 m")
 >>> h.part_number
 'MPO8AM-8LCU-OS2+4X12AWGCUSTR-20M-A-L0.5'
->>> h.unit("fiber").profile.slug, h.conductors[0].text
-('breakout-1c8p-8c1p', '4 × 12 AWG Cu stranded')
->>> d = hybrids.hybrid_drawing(h)
+>>> h.profile.slug, h.power[0].text, h.fiber.part_number
+('breakout-1c8p-8c1p', '4 × 12 AWG Cu stranded', 'MPO8AM-8LCU-OS2-20M-A-L0.5')
+>>> d = assemblies.assembly_drawing(h)
 ```
 
 <!-- output: d as text-hybrid.svg -->
@@ -67,13 +67,13 @@ each power conductor, red and black for each pair, ending bare where it lands on
 block or a surge protector. A duplex feed to one radio, and its voltage drop at 10 A:
 
 ```pycon
->>> from ictdesign.cabling import hybrids
->>> radio = hybrids.parse("2 × LC/APC → 2 × LC/APC, OS2 + 2 × 12 AWG Cu stranded, 60 m")
+>>> from ictdesign.cabling import assemblies, build
+>>> radio = build.parse("2 × LC/APC → 2 × LC/APC, OS2 + 2 × 12 AWG Cu stranded, 60 m")
 >>> radio.part_number
 '2LCA-2LCA-OS2+2X12AWGCUSTR-60M-B'
 >>> radio.voltage_drop_v(10)
 6.38
->>> d = hybrids.hybrid_drawing(radio)
+>>> d = assemblies.assembly_drawing(radio)
 ```
 
 <!-- output: d as text-hybrid-power.svg -->
@@ -82,7 +82,8 @@ block or a surge protector. A duplex feed to one radio, and its voltage drop at 
 `type`, `legs` and `stagger` are the fiber's. A copper data cable, twisted pair or coax, is not
 part of a hybrid: write it as its own assembly. NetBox has no hybrid cable type, so
 `to_netbox()` gives a fiber cable and a power cable, each carrying the hybrid's line. In a
-channel, name the fiber the channel follows: `unit fiber, <line>`.
+channel it goes in by its line or part number like any assembly, and the light goes through its
+fiber. (`cabling.hybrids` and `unit fiber, <line>` still work in 0.5.3, deprecated.)
 
 ## A channel
 
@@ -250,8 +251,8 @@ U37 SW-A02-2, switch-48-poe-1u
 A cross-connect is its racks, each written as above, then a line for each cable: the ports
 on its A end, `to`, the ports on its B end, and what the cable is. An end is a device's name,
 `rear` for its rear ports, and the ports: one, a range such as `1-2`, or several joined with
-`+`. What the cable is can be an assembly (by its slug, part number or line), one unit of a
-hybrid cable (`unit fiber, ...`), or a plain cable by its NetBox type with a length and a
+`+`. What the cable is can be an assembly (by its slug, part number or line, a hybrid cable
+among them), or a plain cable by its NetBox type with a length and a
 label. `status planned` goes last. The cables become a
 [`connections.Plant`](../reference/cabling/connections.md), and `drawing()` routes them
 between the racks with [`cabling.crossconnect`](../reference/cabling/crossconnect.md):

@@ -16,11 +16,11 @@ what it is::
 An end is a device's name, ``front`` (the default) or ``rear``, and its ports: one port
 (``MPO 1``), a range of numbered ports (``1-2``), or ports joined with ``+`` (``1 + 5``).
 After the comma comes what the cable is: an assembly by its slug, part number or line, as
-``cabling.build`` reads one; one unit of a hybrid cable, ``unit fiber, LINE`` (``cabling.
-hybrids``); or a plain cable by its NetBox cable type with an optional length and label
-(``cat6a, 3 m, label "Uplink"``). ``status planned`` (or ``connected``, ``decommissioning``)
-goes last. An optional first line, ``cross-connect NAME``, names the drawing; blank lines,
-lines starting with ``#`` and ``|`` between lines work as in the other text forms.
+``cabling.build`` reads one, a hybrid cable with its power pairs included; or a plain cable
+by its NetBox cable type with an optional length and label (``cat6a, 3 m, label "Uplink"``).
+``status planned`` (or ``connected``, ``decommissioning``) goes last. An optional first
+line, ``cross-connect NAME``, names the drawing; blank lines, lines starting with ``#`` and
+``|`` between lines work as in the other text forms.
 
 >>> text = '''
 ... rack A, generic-4-post-42u
@@ -52,6 +52,7 @@ import re
 from dataclasses import dataclass, field
 
 from ..draw import Drawing
+from ..errors import ICTDesignError
 from ..lines import LineError, Word, fields, strip, suggest, unquote
 from ..spaces import rackbuild
 from ..spaces.racks import Rack
@@ -79,7 +80,7 @@ class CrossConnect:
         (``crossconnect.cross_connect``)."""
         from .crossconnect import cross_connect
 
-        return cross_connect(self.plant, self.racks, face, title=self.name)
+        return cross_connect(self.plant, self.racks, face=face, title=self.name)
 
 
 def _pieces(text: str) -> list[tuple[int, str]]:
@@ -326,10 +327,10 @@ def _problems(r: _Read) -> list[LineError]:
     out: list[LineError] = []
     done: set[tuple[int, str]] = set()
     for p in r.plant.problems():
-        if not p.cables:  # pragma: no cover - every plant problem names its cable
+        if not p.refs:  # pragma: no cover - every plant problem names its cable
             out.append(LineError(p.message))
             continue
-        i = p.cables[-1]
+        i = p.refs[-1]
         line = r.lines[i]
         if (i, p.kind) in done:
             continue
@@ -339,7 +340,7 @@ def _problems(r: _Read) -> list[LineError]:
             e = fit
         elif p.kind == "double":
             port = p.message.split(" is cabled twice")[0]
-            e = LineError(f"{port} is cabled twice (line {r.lines[p.cables[0]].n}).",
+            e = LineError(f"{port} is cabled twice (line {r.lines[p.refs[0]].n}).",
                           line.text, _span(line, port), "Each port takes one cable.")  # fmt: skip
         else:
             message = re.sub(r"^Cable \d+: ", "", p.message)
@@ -479,7 +480,7 @@ def describe_end(terms: tuple[Termination, ...]) -> str:
     """
     devices = {(t.device, t.side) for t in terms}
     if len(devices) != 1:
-        raise ValueError("A line writes one device and side for each end of a cable.")
+        raise ICTDesignError("A line writes one device and side for each end of a cable.")
     device, side = devices.pop()
     where = " rear" if side == "rear" else ""
     return f"{_quoted(device)}{where} {_ports(terms)}"
