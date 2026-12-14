@@ -10,7 +10,8 @@ Every tool is a function of ``ictdesign.api``: it takes text, numbers and plain 
 plain data with ``ok`` and ``problems``, and reads nothing but the library's own data. No tool
 writes a file, opens a connection or keeps state between calls, so every tool is marked
 read-only and idempotent: a design goes in and the checked (or edited) design comes back, and
-the agent keeps it. Inputs are capped as ``ictdesign.api`` caps them.
+the agent keeps it. Inputs are capped as ``ictdesign.api`` caps them, and a call that runs
+longer than ``api.MAX_SECONDS`` comes back as a tool error.
 
 - Tools: ``lookup``; ``check_assembly``, ``check_channel``, ``check_rack``,
   ``check_cross_connect``; ``power_budget``; ``plan_ip`` and ``check_ip``; ``render``; and
@@ -125,15 +126,27 @@ render("rack", text) to show the elevation."""
 
 
 def _refusing(fn, error: type[Exception]):
-    """``fn`` with an ``ApiError`` (an input past a limit, an unknown table) raised as the MCP
-    tool error, so the agent reads its message."""
+    """``fn`` as an MCP tool: run in a worker thread for at most ``api.MAX_SECONDS``, with an
+    ``ApiError`` (an input past a limit, an unknown table) or a call that runs past the limit
+    raised as the MCP tool error, so the agent reads its message.
+
+    A call past the limit is abandoned, not stopped: its thread finishes in the background and
+    its result is dropped. The input caps keep that work bounded."""
+    import anyio
+    import anyio.to_thread
 
     @functools.wraps(fn)
-    def call(*args, **kwargs):
+    async def call(*args, **kwargs):
         try:
-            return fn(*args, **kwargs)
+            with anyio.fail_after(api.MAX_SECONDS):
+                return await anyio.to_thread.run_sync(
+                    functools.partial(fn, *args, **kwargs), abandon_on_cancel=True
+                )
         except api.ApiError as e:
             raise error(str(e)) from None
+        except TimeoutError:
+            raise error(f"The call took longer than {api.MAX_SECONDS:g} s and was stopped; "
+                        "send a smaller input.") from None  # fmt: skip
 
     # Plain JSON objects, so the tool returns structured content as well as text.
     call.__signature__ = inspect.signature(fn).replace(  # type: ignore[attr-defined]

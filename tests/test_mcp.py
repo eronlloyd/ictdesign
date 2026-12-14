@@ -73,6 +73,19 @@ def test_a_problem_comes_back_as_data_and_a_refusal_as_a_tool_error():
     assert big.is_error and "limit" in big.content[0].text
 
 
+def test_a_call_past_the_time_limit_is_a_tool_error(monkeypatch):
+    import time
+
+    def slow(table, query="", limit=50):
+        time.sleep(1)
+        return {"ok": True, "problems": [], "rows": []}
+
+    monkeypatch.setattr(api, "MAX_SECONDS", 0.05)
+    monkeypatch.setitem(mcp.TOOLS, "lookup", (slow, mcp.TOOLS["lookup"][1]))
+    r = run(lambda c: c.call_tool("lookup", {"table": "racks"}))
+    assert r.is_error and "longer than 0.05 s" in r.content[0].text
+
+
 def test_a_design_round_trips_through_the_tools():
     edits = [
         {"op": "add-space", "name": "TR-1"},
