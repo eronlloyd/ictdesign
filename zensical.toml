@@ -48,6 +48,7 @@ nav = [
     { "Turn a marked-up PDF into a punch list" = "howto/markups.md" },
     { "Draw a single line diagram" = "howto/schematics.md" },
     { "Design a building's telecom bonding" = "howto/bonding.md" },
+    { "Place outlets and link them to the telecom room" = "howto/horizontal-cabling.md" },
     { "Plan a building's backbone riser" = "howto/backbone.md" },
     { "Draw a logical network diagram" = "howto/network.md" },
     { "Plan a building's IP addresses" = "howto/ip-address-plan.md" },
