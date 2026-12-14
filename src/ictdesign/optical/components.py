@@ -137,12 +137,12 @@ class PonSplitter:
         """The loss of an even split with no excess loss: 10·log10(outputs)."""
         return 10 * math.log10(self.outputs)
 
-    def il_db(self, wavelength_nm: float, reach: Reach = "normal") -> tuple[float, float]:
+    def il_db(self, wavelength_nm: float, *, reach: Reach = "normal") -> tuple[float, float]:
         """The (minimum, maximum) insertion loss per path at ``wavelength_nm``: WR1's limits
         inside WR1, WR2's above 1625 nm."""
         return self.il[_reach(reach)][_range(wavelength_nm)]
 
-    def uniformity_db(self, wavelength_nm: float, reach: Reach = "normal") -> float:
+    def uniformity_db(self, wavelength_nm: float, *, reach: Reach = "normal") -> float:
         """The most the loss may differ between output paths at ``wavelength_nm``."""
         return self.uniformity[_reach(reach)][_range(wavelength_nm)]
 
@@ -233,7 +233,7 @@ def _pon_splitters() -> dict[tuple[int, int], PonSplitter]:
     return out
 
 
-def pon_splitter(outputs: int, inputs: int = 1) -> PonSplitter:
+def pon_splitter(outputs: int, *, inputs: int = 1) -> PonSplitter:
     """The G.671 clause 6.6 limits for an ``inputs`` × ``outputs`` PON splitter."""
     found = _pon_splitters().get((inputs, outputs))
     if found is None:

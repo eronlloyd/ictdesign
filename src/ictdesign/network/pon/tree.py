@@ -177,8 +177,8 @@ def _splitter_loss(attrs, wavelength_nm: float) -> float:
     split = str(attrs.get("split", ""))
     try:
         inputs, outputs = (int(x) for x in split.split(":"))
-        limits = pon_splitter(outputs, inputs)
-        return limits.il_db(wavelength_nm, attrs.get("reach", "normal"))[1]
+        limits = pon_splitter(outputs, inputs=inputs)
+        return limits.il_db(wavelength_nm, reach=attrs.get("reach", "normal"))[1]
     except ValueError:
         raise OpticalError(f"Splitter {split!r} is not a ratio such as 1:32; set "
                            "insertion_loss_db.") from None  # fmt: skip
