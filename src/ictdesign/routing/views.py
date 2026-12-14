@@ -416,6 +416,7 @@ def horizontal_plan(layout: Layout, result, *, title: str | None = None) -> Draw
         "zone-label": Style(color="#1971c2", layer="routing/zones"),
         "hook-run": Style(stroke="#e8590c", width=50.0, layer="routing/hooks"),
         "hook-branch": Style(stroke="#e8590c", width=30.0, dash=True, layer="routing/hooks"),
+        "hook-sweep": Style(stroke="#e8590c", width=30.0, layer="routing/hooks"),
         "hook": Style(fill="#ffffff", stroke="#e8590c", width=12.0, layer="routing/hooks"),
         "hook-label": Style(color="#e8590c", layer="routing/labels"),
         "link-label": Style(color="#343a40", layer="routing/labels"),
@@ -423,17 +424,26 @@ def horizontal_plan(layout: Layout, result, *, title: str | None = None) -> Draw
         "problem-ring": Style(stroke="#c92a2a", width=40.0, layer="routing/labels"),
     })  # fmt: skip
     _zones(d, result.zones)
-    for r in result.runs:
-        d.add(Polyline(tuple(r.points), style="hook-branch" if r.generated else "hook-run",
-                       title=f"{r.name}: {r.length_mm / 1000:g} m, {len(r.hooks)} hooks, "
-                       f"{r.cables} of {r.capacity} cables"))  # fmt: skip
+    for r in result.runs:  # hooks under the cables, so each sweep shows through its hook
         for h in r.hooks:
             d.add(Circle(h.x_mm, h.y_mm, 70, style="hook", title=f"{r.name} hook {h.number}"))
+    for r in result.runs:
+        d.add(Polyline(swept(r.points, r.radius_mm),
+                       style="hook-branch" if r.generated else "hook-run",
+                       title=f"{r.name}: {r.length_mm / 1000:g} m, {len(r.hooks)} hooks, "
+                       f"{r.cables} of {r.capacity} cables, sweeps of {r.radius_mm} mm "
+                       "radius at its turns"))  # fmt: skip
+        for p, q, s in zip(r.points, r.points[1:], r.points[2:], strict=False):
+            if _turns(p, q, s):
+                d.add(Text(q[0] + 160, q[1] - 160, f"R{r.radius_mm}", 90, anchor="start",
+                           style="hook-label", title=f"{r.name}: cables sweep round "
+                           f"{r.radius_mm} mm here"))  # fmt: skip
         if not r.generated:
             (xa, ya), (xb, yb) = r.points[0], r.points[1]
             d.add(Text((xa + xb) / 2, (ya + yb) / 2 - 220,
                        f"{r.name} · {len(r.hooks)} hooks · {r.cables} cables", 150,
                        style="hook-label"))  # fmt: skip
+    _junction_sweeps(d, result)
     flagged = {ref for p in result.problems for ref in p.refs}
     for lk in result.links:
         x, y = lk.points[-1][:2]
@@ -448,6 +458,77 @@ def horizontal_plan(layout: Layout, result, *, title: str | None = None) -> Draw
     return d
 
 
+def _turns(p, q, s) -> bool:
+    return (q[0] - p[0]) * (s[1] - q[1]) - (q[1] - p[1]) * (s[0] - q[0]) != 0
+
+
+def swept(points, radius_mm: float, steps: int = 8) -> tuple[tuple[float, float], ...]:
+    """A plan polyline with each corner replaced by a circular sweep of ``radius_mm`` (less
+    where a leg is too short for it: at most half of either leg), so no corner is square.
+
+    >>> swept(((0, 0), (1000, 0), (1000, 1000)), 100, steps=2)[1:4]
+    ((900.0, 0.0), (970.7107, 29.2893), (1000.0, 100.0))
+    """
+    pts: list[tuple[float, float]] = [(float(p[0]), float(p[1])) for p in points]
+    if len(pts) < 3 or radius_mm <= 0:
+        return tuple(pts)
+    out = [pts[0]]
+    for p, q, s in zip(pts, pts[1:], pts[2:], strict=False):
+        la, lb = math.dist(p, q), math.dist(q, s)
+        if not la or not lb or not _turns(p, q, s):
+            out.append(q)
+            continue
+        u = ((q[0] - p[0]) / la, (q[1] - p[1]) / la)
+        v = ((s[0] - q[0]) / lb, (s[1] - q[1]) / lb)
+        cos = max(-1.0, min(1.0, u[0] * v[0] + u[1] * v[1]))
+        turn = math.acos(cos)
+        t = min(radius_mm * math.tan(turn / 2), la / 2, lb / 2)
+        r = t / math.tan(turn / 2)
+        a = (q[0] - u[0] * t, q[1] - u[1] * t)
+        side = 1 if u[0] * v[1] - u[1] * v[0] > 0 else -1
+        c = (a[0] - u[1] * r * side, a[1] + u[0] * r * side)
+        a0 = math.atan2(a[1] - c[1], a[0] - c[0])
+        for k in range(steps + 1):
+            ang = a0 + side * turn * k / steps
+            out.append((round(c[0] + r * math.cos(ang), 4), round(c[1] + r * math.sin(ang), 4)))
+    out.append(pts[-1])
+    return tuple(out)
+
+
+def _step(p, q) -> tuple[int, int]:
+    return (q[0] > p[0]) - (q[0] < p[0]), (q[1] > p[1]) - (q[1] < p[1])
+
+
+def _junction_sweeps(d: Drawing, result) -> None:
+    """Where a link turns from one support onto another (off a run onto its branch, off tray
+    onto hooks), draw its cables' sweep, once for each place and way."""
+    seen = {
+        (q, _step(p, q), _step(q, s))
+        for r in result.runs  # drawn with their runs
+        for p, q, s in zip(r.points, r.points[1:], r.points[2:], strict=False)
+    }
+    for lk in result.links:
+        plan: list[tuple[int, int]] = []
+        for p in lk.points:
+            if not plan or plan[-1] != p[:2]:
+                plan.append(p[:2])
+        for p, q, s in zip(plan, plan[1:], plan[2:], strict=False):
+            if not _turns(p, q, s):
+                continue
+            u, v = _step(p, q), _step(q, s)
+            if (q, u, v) in seen:
+                continue
+            seen.add((q, u, v))
+            r = lk.radius_mm
+            near = (
+                (q[0] - u[0] * r * 2, q[1] - u[1] * r * 2),
+                q,
+                (q[0] + v[0] * r * 2, q[1] + v[1] * r * 2),
+            )
+            d.add(Polyline(swept(near, r), style="hook-sweep",
+                           title=f"{lk.outlet}: cables sweep round {r} mm here"))  # fmt: skip
+
+
 def _zones(d: Drawing, zones) -> None:
     """Outline ceiling zones: hard-lid ones shaded, each named with its access."""
     for z in zones:
@@ -460,4 +541,4 @@ def _zones(d: Drawing, zones) -> None:
                    style="zone-label"))  # fmt: skip
 
 
-__all__ = ["fills", "horizontal_plan", "iso", "plan"]
+__all__ = ["fills", "horizontal_plan", "iso", "plan", "swept"]

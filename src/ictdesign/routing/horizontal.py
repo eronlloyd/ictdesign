@@ -23,7 +23,10 @@ A **J-hook run** (``HookRun``) is given by its two ends. The engine lays it on t
 the cheapest way between them (length, plus ``turn-cost`` for each turn, so it turns as
 little as it can), then hangs hooks: one at each end, one at each turn and as many between
 as keep every span within the hook's spacing and the ``tia-569`` support limit of
-``data/drops.toml``. Each outlet's cables then take the cheapest way from the room: along
+``data/drops.toml``. No cable turns a square corner: at each turn, and where a link leaves
+one support for another, its cables sweep round their least bend radius (``radius_mm``, the
+largest among the cables there), which the drawing shows; lengths are measured to the corner,
+a little longer than the sweep. Each outlet's cables then take the cheapest way from the room: along
 tray and J-hook runs at their length, across ceiling with no support yet at
 ``open-ceiling-factor`` times its length, which becomes a generated branch run (hooks and
 all) from the supports to the outlet's drop. An outlet with no ``served_from`` is served by
@@ -47,6 +50,7 @@ longest permanent link.
 ('TR-2', 28900, 34.987, True)
 """
 
+import dataclasses
 import heapq
 import itertools
 import math
@@ -192,14 +196,17 @@ class PlacedRun:
     cables: int = 0
     capacity: int = 0
     zones: tuple[str, ...] = ()
+    radius_mm: int = 0  # the least radius its cables sweep round at each turn
 
 
 @dataclass(frozen=True, slots=True)
 class HorizontalLink:
     """One outlet's cables routed from its room: the space that serves it, the way taken in
     plan (``points``, at the heights in ``z_mm``), the parts of its length, and the supports
-    it uses (``via``: tray and J-hook run names). ``alternatives`` gives the link's length from
-    every serving space that reaches it, by name. ``assumed`` is true when the route relies on
+    it uses (``via``: tray and J-hook run names). ``radius_mm`` is the least radius its
+    cables sweep round at every corner (the largest least bend radius among them).
+    ``alternatives`` gives the link's length from every serving space that reaches it, by
+    name. ``assumed`` is true when the route relies on
     a ceiling assumption no one has confirmed."""
 
     outlet: str
@@ -213,6 +220,7 @@ class HorizontalLink:
     slack_mm: int
     alternatives: Mapping[str, int]
     assumed: bool
+    radius_mm: int = 0
 
     @property
     def length_mm(self) -> int:
@@ -678,6 +686,7 @@ def route(layout: Layout, zones: Sequence[CeilingZone], runs: Sequence[HookRun] 
             prev = searched[src[:2]][1]
         steps = _path(prev, src[:2], t)
         link, branch, zs = _link(grid, layout, o, choice, src, steps, lr, lengths)
+        link = dataclasses.replace(link, radius_mm=_radius_mm(cables_of(layout, [o.tag])))
         used_zones |= zs
         links.append(link)
         for name in link.via:
@@ -711,8 +720,8 @@ def route(layout: Layout, zones: Sequence[CeilingZone], runs: Sequence[HookRun] 
         zs = tuple(sorted({z.name for p in pr.points if (z := grid.zone_at(*p))}))
         used_zones |= set(zs)
         runs_out.append(PlacedRun(pr.name, pr.product, pr.points, pr.z_mm, pr.hooks,
-                                  pr.length_mm, pr.detour_mm, pr.generated, n, cap,
-                                  zs))  # fmt: skip
+                                  pr.length_mm, pr.detour_mm, pr.generated, n, cap, zs,
+                                  _radius_mm(lines)))  # fmt: skip
         if cap and n > cap:
             problems.append(Problem("hook-capacity",
                                     f"J-hook run {pr.name} carries {n} cables; its hooks hold "
@@ -724,13 +733,25 @@ def route(layout: Layout, zones: Sequence[CeilingZone], runs: Sequence[HookRun] 
         "zones": [[z.name, [list(p) for p in z.outline], sorted(z.values.items())]
                   for z in grid.zones],
         "rows": sorted([k, str(v)] for k, v in _rows_data().items()),
-        "runs": [[r.name, list(r.points), [[h.x_mm, h.y_mm] for h in r.hooks], r.cables]
+        "runs": [[r.name, list(r.points), [[h.x_mm, h.y_mm] for h in r.hooks], r.cables,
+                  r.radius_mm]
                  for r in runs_out],
         "links": [[lk.outlet, lk.served_from, lk.length_mm, list(lk.via)] for lk in links],
         "problems": [[p.kind, p.message] for p in problems],
     })  # fmt: skip
     return Horizontal(tuple(runs_out), tuple(links), tuple(problems), assumed, stamp,
                       tuple(grid.zones))  # fmt: skip
+
+
+def _radius_mm(lines) -> int:
+    """The least radius a bundle of ``lines`` may sweep round: the largest least bend radius
+    among them (``pathways.routing.bend_radius``), a Category 6A cable's when none is known,
+    rounded up to the whole millimeter so a drawn sweep is never tighter."""
+    from ..cabling.cables import CableLine
+    from ..pathways.routing import bend_radius
+
+    found = [r for ln in lines if (r := bend_radius(ln)[0]) is not None]
+    return math.ceil(max(found or [bend_radius(CableLine.of("cat6a", 1))[0] or 0.0]))
 
 
 def _rows_data() -> dict:

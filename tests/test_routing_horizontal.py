@@ -151,3 +151,27 @@ def test_horizontal_drawing_shows_runs_hooks_and_problems():
     styles = [getattr(it, "style", "") for it in d.items]
     assert styles.count("hook") == sum(len(r.hooks) for r in h.runs)
     assert "hook-run" in styles and "hook-branch" in styles and "problem-label" in styles
+
+
+def test_no_square_corners_cables_sweep_round_their_bend_radius():
+    from ictdesign.draw import Polyline
+    from ictdesign.routing.views import horizontal_plan
+
+    f = fixture("H2")
+    h = f.horizontal()
+    # Category 6A: four times its diameter (data/bend_radius.toml), rounded up.
+    assert {r.radius_mm for r in h.runs} == {h.link("201-A").radius_mm} == {31}
+    d = horizontal_plan(f.layout, h)
+    lines = [
+        it
+        for it in d.items
+        if isinstance(it, Polyline)
+        and getattr(it, "style", "") in ("hook-run", "hook-branch", "hook-sweep")
+    ]
+    assert any(it.style == "hook-sweep" for it in lines)  # off JH-1 onto the branch
+    for it in lines:
+        for (a, b), (_, c) in itertools.pairwise(itertools.pairwise(it.points)):
+            ux, uy = b[0] - a[0], b[1] - a[1]
+            vx, vy = c[0] - b[0], c[1] - b[1]
+            turn = math.degrees(math.atan2(ux * vy - uy * vx, ux * vx + uy * vy))
+            assert abs(turn) < 60, (it.style, a, b, c)  # swept in small steps, never square
