@@ -224,14 +224,14 @@ class TestText:
         assert text_width("short\nmuch longer", 10) == text_width("much longer", 10)
         cap, step = 10 * text.CAP_HEIGHT, 12.0
         assert text.text_height("A\nB\nC", 10) == pytest.approx(cap + 2 * step)
-        rows = {v: [b for _, b in text.baselines("A\nB", 10, v)] for v in text.VALIGNS}
+        rows = {v: [b for _, b in text.baselines("A\nB", 10, valign=v)] for v in text.VALIGNS}
         assert rows["baseline"] == [0, step]
         assert rows["top"] == pytest.approx([cap, cap + step])
         assert rows["bottom"] == pytest.approx([-step, 0])
         assert rows["middle"] == pytest.approx([(cap - step) / 2, (cap + step) / 2])
         assert text.baselines("A", 10)[0][1] == pytest.approx(cap / 2)  # centered on capitals
         with pytest.raises(ValueError, match="valign"):
-            text.baselines("A", 10, "center")
+            text.baselines("A", 10, valign="center")
 
     def test_a_text_box_covers_its_lines(self):
         one, two = Text(0, 0, "Rack", 10), Text(0, 0, "Rack\nRow A", 10, valign="top")

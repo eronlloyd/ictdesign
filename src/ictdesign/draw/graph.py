@@ -29,6 +29,7 @@ from dataclasses import dataclass, field
 from string import Formatter
 from typing import Any
 
+from .._compat import keywords
 from ..errors import ICTDesignError
 from .drawing import INK, MUTED, Drawing
 from .shapes import Circle, Group, Line, Meta, Polyline, Rect, Style, Text
@@ -67,7 +68,8 @@ class Graph:
     def add_node(self, n: Hashable, **attrs) -> None:
         self.nodes.setdefault(n, {}).update(attrs)
 
-    def add_edge(self, u: Hashable, v: Hashable, key: Hashable = None, **attrs) -> None:
+    @keywords("key")
+    def add_edge(self, u: Hashable, v: Hashable, *, key: Hashable = None, **attrs) -> None:
         self.add_node(u)
         self.add_node(v)
         self.edges.append(Edge(u, v, key, dict(attrs)))
@@ -122,7 +124,8 @@ def from_networkx(G) -> Graph:
     return g
 
 
-def from_node_link(data: Mapping[str, Any], source: str = "source", target: str = "target",
+@keywords("source", "target", "name", "key", "edges")
+def from_node_link(data: Mapping[str, Any], *, source: str = "source", target: str = "target",
                    name: str = "id", key: str = "key",
                    edges: str | None = None) -> Graph:  # fmt: skip
     """A ``Graph`` from node-link data, as ``networkx.node_link_data`` writes it (edges under
@@ -234,7 +237,8 @@ def _sort_layers(values: Iterable[Any], order: Sequence[Any] | None) -> list[Any
         return seen
 
 
-def layered(g: Graph, key="tier", order: Sequence[Any] | None = None,
+@keywords("order", "sweeps")
+def layered(g: Graph, key="tier", *, order: Sequence[Any] | None = None,
             sweeps: int = 8) -> dict[Hashable, tuple[float, float]]:  # fmt: skip
     """Rows by the attribute ``key`` (or a dict of layer → nodes, or a function of node and
     attributes), in ``order`` or sorted; each row ordered to reduce crossings by alternating
@@ -592,7 +596,7 @@ def topology(graph, pos: Mapping[Hashable, tuple[float, float]] | None = None, *
                 raise ICTDesignError("A tree layout needs a root.")
             grid = tree(g, root)
         else:
-            grid = layered(g, layer_key, layer_order)
+            grid = layered(g, layer_key, order=layer_order)
         center = {n: (c * (across + gx), r * (along + gy)) for n, (c, r) in grid.items()}
 
     def frame(x, y):

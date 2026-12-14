@@ -24,6 +24,7 @@ import datetime as _dt
 import os
 from typing import TYPE_CHECKING, Any
 
+from .._compat import keywords
 from ..errors import ICTDesignError
 from . import require_ifcopenshell
 from .guid import global_id
@@ -528,7 +529,8 @@ def to_ifc(layout: Layout, plant: Plant | None = None, *, schema: str = "IFC4X3_
                         notice=notice)  # fmt: skip
 
 
-def write_ifc(layout: Layout, path: str | Path, plant: Plant | None = None, **kw) -> None:
+@keywords("plant")
+def write_ifc(layout: Layout, path: str | Path, *, plant: Plant | None = None, **kw) -> None:
     """Write the IFC model of a layout and its plant to ``path`` (an ``.ifc`` file); the
     keywords are ``to_ifc``'s. The header names the file.
 

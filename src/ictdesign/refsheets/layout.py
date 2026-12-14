@@ -28,7 +28,7 @@ import json
 from dataclasses import dataclass, field
 
 from .. import __release_date__, __version__
-from .._compat import alias
+from .._compat import alias, keywords
 from ..draw import (
     INK,
     MUTED,
@@ -79,7 +79,8 @@ def credit(version: str = __version__) -> str:
     return f"Drawn with {CREDIT} {version}"
 
 
-def notice(year: str = YEAR, holder: str = CREDIT, license: str = LICENSE) -> str:
+@keywords("license")
+def notice(year: str = YEAR, holder: str = CREDIT, *, license: str = LICENSE) -> str:
     """The copyright and license notice a sheet carries by default.
 
     Parameters

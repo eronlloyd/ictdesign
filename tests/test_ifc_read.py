@@ -26,11 +26,11 @@ def test_the_library_s_own_file_writes_back_to_the_same_bytes(schema, tmp_path):
     from ictdesign.ifc.write import write_ifc
 
     first = tmp_path / "room.ifc"
-    write_ifc(*room()[:1], first, room()[1], schema=schema, issued=ISSUED)
+    write_ifc(*room()[:1], first, plant=room()[1], schema=schema, issued=ISSUED)
     layout, plant = read.layout_from_ifc(first)
     again = tmp_path / "again" / "room.ifc"
     again.parent.mkdir()
-    write_ifc(layout, again, plant, schema=schema, issued=ISSUED)
+    write_ifc(layout, again, plant=plant, schema=schema, issued=ISSUED)
     assert again.read_bytes() == first.read_bytes()
 
 

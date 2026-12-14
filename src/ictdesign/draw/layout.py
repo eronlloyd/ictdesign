@@ -3,6 +3,7 @@ corner for a legend or a note (``open_corner``)."""
 
 import math
 
+from .._compat import keywords
 from ..errors import ICTDesignError
 
 
@@ -14,7 +15,8 @@ RACK_UNIT_MM = 44.45  # one rack unit (U), EIA/ECA-310
 RACK_WIDTH_MM = 482.6  # 19 in panel width, EIA/ECA-310
 
 
-def grid(count: int, columns: int, pitch_x: float, pitch_y: float, x: float = 0.0,
+@keywords("x", "y")
+def grid(count: int, columns: int, pitch_x: float, pitch_y: float, *, x: float = 0.0,
          y: float = 0.0) -> list[tuple[float, float]]:  # fmt: skip
     """``count`` positions filling rows of ``columns`` left to right, then top to bottom.
 
@@ -43,7 +45,8 @@ def grid(count: int, columns: int, pitch_x: float, pitch_y: float, x: float = 0.
     return [(x + (i % columns) * pitch_x, y + (i // columns) * pitch_y) for i in range(count)]
 
 
-def stack(sizes: list[float], gap: float = 0.0, start: float = 0.0) -> list[float]:
+@keywords("start")
+def stack(sizes: list[float], gap: float = 0.0, *, start: float = 0.0) -> list[float]:
     """Where each of a run of sizes starts when laid end to end with ``gap`` between them.
 
     Parameters
@@ -67,7 +70,8 @@ def stack(sizes: list[float], gap: float = 0.0, start: float = 0.0) -> list[floa
     return out
 
 
-def centered(sizes: list[float], gap: float, span: float, start: float = 0.0) -> list[float]:
+@keywords("start")
+def centered(sizes: list[float], gap: float, span: float, *, start: float = 0.0) -> list[float]:
     """Like ``stack``, with the run centered in ``span``.
 
     Parameters
@@ -87,10 +91,11 @@ def centered(sizes: list[float], gap: float, span: float, start: float = 0.0) ->
         Where each starts.
     """
     used = sum(sizes) + gap * max(len(sizes) - 1, 0)
-    return stack(sizes, gap, start + (span - used) / 2)
+    return stack(sizes, gap, start=start + (span - used) / 2)
 
 
-def rack_y(u: float, height_u: float, rack_u: int, top: float = 0.0) -> float:
+@keywords("top")
+def rack_y(u: float, height_u: float, rack_u: int, *, top: float = 0.0) -> float:
     """The top edge of equipment ``height_u`` high whose lowest unit is ``u`` (numbered 1 from
     the bottom, as on the rails) in a rack ``rack_u`` high drawn from ``top`` down.
 
