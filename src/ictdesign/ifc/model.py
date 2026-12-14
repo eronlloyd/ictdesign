@@ -44,6 +44,7 @@ from itertools import pairwise
 from typing import TYPE_CHECKING, Any
 
 from ..errors import ICTDesignError
+from ..precision import IFC_DIGITS
 from .guid import global_id
 from .mapping import resolve
 
@@ -234,7 +235,7 @@ class IfcModel:
 
 def _r(v: float) -> float:
     """Rounded to 0.001 mm, so float noise never reaches the file."""
-    return round(v, 3) + 0.0
+    return round(v, IFC_DIGITS) + 0.0
 
 
 def _xyz(x: float, y: float, z: float) -> Point3:

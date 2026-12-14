@@ -4,6 +4,8 @@ mapped as ``(a*x + c*y + e, b*x + d*y + f)``."""
 import math
 from dataclasses import dataclass
 
+from ..precision import SVG_DIGITS
+
 
 @dataclass(frozen=True, slots=True)
 class Transform:
@@ -112,6 +114,7 @@ def scale(sx: float, sy: float | None = None) -> Transform:
 
 
 def _f(v: float) -> str:
-    """A number for SVG and paths: up to four decimals, no trailing zeros."""
-    text = f"{v:.4f}".rstrip("0").rstrip(".")
+    """A number for SVG and paths: up to ``precision.SVG_DIGITS`` decimals, no trailing
+    zeros."""
+    text = f"{v:.{SVG_DIGITS}f}".rstrip("0").rstrip(".")
     return "0" if text in ("-0", "") else text
