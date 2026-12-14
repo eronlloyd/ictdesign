@@ -15,7 +15,8 @@ opposite hand, reversed:
 
 An opening is measured in mm, as the door's nominal size (width × height × thickness):
 
->>> o = Opening("101A", 915, 2134, fire_rating_min=90, handing="RHR", hardware_set="03")
+>>> o = Opening("101A", width_mm=915, height_mm=2134, fire_rating_min=90, handing="RHR",
+...             hardware_set="03")
 >>> o.size, o.fire_rated, o.swings
 ('915 × 2134 × 44.5 mm', True, 'toward')
 
@@ -43,7 +44,7 @@ Every row is a planning value, still to be checked against the standard it cites
 ('ANSI/BHMA A156.3', True)
 """
 
-from dataclasses import dataclass, field
+from dataclasses import KW_ONLY, dataclass, field
 from functools import cache
 from typing import Literal
 
@@ -240,6 +241,7 @@ class Opening:
     outside) and to, and the hardware set it takes."""
 
     tag: str
+    _: KW_ONLY
     width_mm: float
     height_mm: float
     thickness_mm: float = 44.5  # 1-3/4 in, the common commercial door
@@ -296,6 +298,7 @@ class Hardware:
     ``finish`` code, and the user's own ``product`` (maker and model) when one is chosen."""
 
     category: str
+    _: KW_ONLY
     quantity: int = 1
     function: str = ""
     grade: int | None = None
