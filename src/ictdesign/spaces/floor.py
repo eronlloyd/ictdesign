@@ -575,6 +575,7 @@ class Layout:
     containment: list = field(default_factory=list)  # spaces.hall.Containment
     zones: list = field(default_factory=list)  # spaces.hall.CoordinationZone
     heights: object = None  # spaces.hall.Heights; None: its defaults
+    outlets: list = field(default_factory=list)  # cabling.horizontal.Outlet
 
     def place(self, rack: Rack, x: float, y: float, **kw) -> PlacedRack:
         p = PlacedRack(rack, x, y, **kw)
