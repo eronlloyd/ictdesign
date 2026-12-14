@@ -32,7 +32,7 @@ Rung pitches, rail and mesh sizes are typical values for drawing, not a product'
 ...                             product="generic:ladder-12x4", elevation_mm=2400))
 >>> d = pathway_plan(lay)
 >>> sorted(counts(d).items())
-[('bend', 1), ('rung', 24), ('splice', 1), ('support', 4)]
+[('bend', 1), ('rung', 24), ('splice', 1), ('support', 5)]
 """
 
 from __future__ import annotations

@@ -316,8 +316,11 @@ def _fitting_shape(c: Component) -> tuple[Geometry, ...]:
     h = c.width_mm / 2
     d = min(c.depth_mm, 25.0) if c.carrier in ("runway", "ladder") else c.depth_mm
     if c.kind == "waterfall":
-        return (Geometry("box", (-60.0, _r(-c.width_mm / 2), _r(-80.0), 120.0, _r(c.width_mm),
-                                 80.0)),)  # fmt: skip
+        from ..pathways.components import WATERFALL_LIP_MM
+
+        lip = WATERFALL_LIP_MM
+        return (Geometry("box", (-lip, _r(-c.width_mm / 2), _r(-80.0), 2 * lip,
+                                 _r(c.width_mm), 80.0)),)  # fmt: skip
     if c.carrier == "conduit":
         r = c.product.outer_mm / 2
         return (Geometry("box", (_r(-r), _r(-r), 0.0, _r(2 * r), _r(2 * r), _r(2 * r))),)
