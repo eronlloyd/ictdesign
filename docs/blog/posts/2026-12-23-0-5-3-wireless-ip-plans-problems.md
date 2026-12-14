@@ -6,7 +6,7 @@ categories:
   - Milestones
 slug: 0-5-3-wireless-ip-plans-problems
 draft: true
-description: "Version 0.5.3 adds passive DAS trees, IP address plans, one shape for every check's problems and one error type, hybrid cables as assemblies, and pairs OTDR traces from both ends."
+description: "Version 0.5.3 serves the library to AI agents over MCP, and adds DAS design and coverage, IP address plans, one shape for every check's problems, hybrid cables as assemblies and OTDR acceptance from both ends."
 tags:
   - cabling
   - network
@@ -14,24 +14,20 @@ tags:
   - parts
 ---
 
-# 0.5.3: wireless, IP address plans and one way to report a problem
+# 0.5.3: an MCP server, wireless, IP address plans and one way to report a problem
 
-Version 0.5.3 takes the library past the cable. It designs passive DAS trees for in-building
-public safety and cellular coverage, and IP address plans sized from the hosts they serve.
-Every check in the library now reports what it finds in one shape, and everything the library
-rejects is one kind of error. OTDR traces from a fiber's two ends are paired event by event,
-and the transceiver specifications behind each pluggable are tracked with their status.
+Version 0.5.3 takes the library past the cable. An MCP server lets AI agents propose a design
+and have the library check it. It designs passive DAS trees for in-building public safety and
+cellular coverage, grades their coverage floor by floor, and plans IP addresses from the hosts
+they serve. Every check in the library now reports what it finds in one shape, and everything
+the library rejects is one kind of error. OTDR traces from a fiber's two ends are paired,
+averaged and put on one acceptance sheet.
 
 <!-- more -->
 
 <!--
 Draft: publish it with the release by setting `draft: false` (see "Publish a post" in the
-contributing guide), with or after the DAS and IP address plan posts it links to.
-Before the release, add what merges to main for 0.5.3 after this draft: wireless step 5
-(propagation, #409), IPAM sites and topology (#408), the OTDR mean trace, two-direction table
-and acceptance sheet (#403, #404, #406), hybrid cables as assemblies (#405), the NetBox export
-fixes (#401), keyword-only quantities (#399), `_mm` names in spaces (#400) and link preview
-cards (#410). Leave out 0.6 work.
+contributing guide), with or after the posts it links to.
 -->
 
 !!! note "About the examples"
@@ -48,10 +44,20 @@ cards (#410). Leave out 0.6 work.
   a reviewer looks for.
 - Give every check one problem shape and every rejection one error base, so a script, a web
   form or an agent handles them all the same way.
+- Let an AI agent use the library's checks, so what it proposes is verified before a person
+  reviews it.
 - Read a fiber's OTDR traces from both ends together, as acceptance testing does.
 
 ## What's new
 
+- **An MCP server for agents.** `ictdesign-mcp` serves the library over the
+  [Model Context Protocol](https://modelcontextprotocol.io), with the `mcp` extra
+  (`pip install "ictdesign[mcp]"`). Its twelve read-only tools look up the data, check
+  assemblies, channels, racks, cross-connects, power budgets and IP plans written as text,
+  and return drawings as SVG, every result with its problems in the shared shape. The same
+  functions are plain Python in [`ictdesign.api`](../../reference/api.md), for web APIs and
+  scripts. See [*Design with an agent*](2026-12-17-mcp-server.md) and the
+  [how-to](../../howto/mcp-server.md), with its security notes.
 - **Wireless and DAS.** A new [`network.wireless`](../../reference/network/wireless.md)
   package: RF arithmetic (dBm, EIRP and ERP, noise floors, Friis cascades, SINR, field
   strength), public safety, FirstNet, cellular, CBRS and Wi-Fi bands with the rule that
@@ -67,7 +73,11 @@ cards (#410). Leave out 0.6 work.
   subnets sized from their hosts with growth headroom, in IPv4 and IPv6, around any subnets
   already in service, and checks any list of subnets for overlaps, misplaced gateways,
   subnets too small or nearly full, a VLAN given two subnets and IPv6 LANs that aren't /64.
-  See the [IP address plans post](2026-12-18-ip-address-plans.md).
+  Sites are planned as nested blocks, so each site's routes summarize to one prefix; a network
+  topology's access ports size its subnets and get the plan written back; a plan is drawn as
+  a block bar to scale with its address table, and goes to NetBox as prefixes, VLAN groups and
+  gateways. See the [IP address plans post](2026-12-18-ip-address-plans.md) and
+  [*Plan a building's IP addresses*](../../howto/ip-address-plan.md).
 - **One `Problem` type.** [`ictdesign.problems`](../../reference/problems.md) gives every check
   one shape: a `kind`, a `message` that says what to change, `refs` naming what it concerns,
   a `severity` and a `source`. Each module's problems are that type or a subclass of it, and
@@ -78,8 +88,12 @@ cards (#410). Leave out 0.6 work.
   `ValueError`, so existing code keeps working.
 - **OTDR from both ends.** [`optical.otdr`](../../reference/optical/otdr.md)`.bidirectional()`
   pairs a fiber's traces from its two ends, lines them up by the events they share, and gives
-  each event both readings and their mean, with gainers flagged. A strong end reflection is
-  no longer read as a gain.
+  each event both readings and their mean, with gainers flagged. `average()` makes one trace
+  of the two, whose every step is the true loss and every slope the true attenuation;
+  `draw.bidirectional_table()` checks each event's mean against the limits; and
+  `draw.bidirectional_sheet()` puts both traces and that table on one acceptance sheet. A
+  strong end reflection is no longer read as a gain. See the
+  [OTDR from both ends post](2026-12-20-otdr-both-ends.md).
 - **Transceiver specifications.**
   [`parts.specifications`](../../reference/parts/specifications.md) tracks 35 MSA and SFF
   documents in three layers (form factor, management interface, optical PMD), with each
@@ -92,8 +106,15 @@ cards (#410). Leave out 0.6 work.
   cable's breakouts, how far the fiber and the power legs run past the jacket at each end, go
   in the line and the part number. `cabling.hybrids` still works, with a warning, until 0.6.
   See [*Write cabling and racks as text*](../../howto/text.md#a-hybrid-cable).
+- **NetBox exports that fill NetBox's pages.** Device type models no longer repeat the maker,
+  racked devices get their U position and face, and cables get their length when they are
+  routed through a floor layout's pathways.
+- **Clearer calls.** Quantities and options are keyword-only on the public calculations and
+  drawings, so units can't be swapped by position, and plan quantities in `spaces` carry
+  `_mm` in their names. The old forms still work, with a `DeprecationWarning`, until 0.6.
 - **How the project works.** Changes now carry a changelog fragment, and the development
-  workflow is written down in the [contributing guide](../../contributing.md).
+  workflow is written down in the [contributing guide](../../contributing.md). Blog posts
+  start as drafts and carry link preview cards when shared.
 
 ## Sample code
 
@@ -179,9 +200,9 @@ An address plan for a building's /22, from the
 
 ## What's next
 
-The MCP server for agent-driven design (#58) builds on the one `Problem` type this release
-brings: see [*New feature: design with an agent, checked by the library*](2026-12-17-mcp-server.md).
-0.6 comes next, with IFC, PON and the rest of wireless. See the [roadmap](../../roadmap.md).
+0.6 comes next, with IFC, PON and the power package, and a series of 0.6 releases refines
+wireless design further: RF over fiber and active DAS, Wi-Fi, surveys and RF catalogs. See
+the [roadmap](../../roadmap.md).
 
 ## Learn more
 
@@ -189,6 +210,7 @@ brings: see [*New feature: design with an agent, checked by the library*](2026-1
 - [*New feature: DAS coverage, graded and drawn*](2026-12-17-das-coverage.md)
 - [*New feature: IP address plans, sized from the hosts and checked*](2026-12-18-ip-address-plans.md)
 - [*New feature: design with an agent, checked by the library*](2026-12-17-mcp-server.md)
+- [*New feature: OTDR acceptance from both ends, on one sheet*](2026-12-20-otdr-both-ends.md)
 - [0.5.2: connectors, pluggable form factors and a cleaner OTDR](2026-12-13-0-5-2-connectors-and-form-factors.md)
 - [*OTDR traces, read and checked against the design*](2026-12-12-otdr-traces.md)
 
