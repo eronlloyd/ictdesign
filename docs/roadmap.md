@@ -189,6 +189,7 @@ proposed for each package:
 | `spaces` | Rack elevations and cross-connects, from a NetBox site |
 | `data` | How a reference table is sourced, checked and extended |
 | `schematic` | Schematics drawn to the standards: symbols, a legend and identifiers (#161) |
+| `markups` | Comments that know what they point at: markups tied to sheets and parts (#445) |
 | `cli` | Kept up to date in the [`ictutils` post](blog/posts/2026-12-07-ictutils.md) |
 
 ## Toward 1.0
