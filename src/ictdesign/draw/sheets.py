@@ -50,6 +50,7 @@ sheet was issued at can be the one ``draw.store`` saved and ``draw.diff`` compar
 import itertools
 import math
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 
 from .._compat import alias
@@ -458,11 +459,44 @@ def _fold_one(
 
 @dataclass(frozen=True, slots=True)
 class Column:
-    """A table column: its heading, width on paper (mm) and alignment (start, middle, end)."""
+    """A table column: its heading, width on paper (mm) and alignment (start, middle, end).
+    ``unit`` is printed with the heading (``Width (mm)``) and kept out of every cell; ``key``
+    names the record field the column reads in ``Table.from_records``, and ``format`` the format
+    spec its numbers take there (``".0f"``, ``",d"``)."""
 
     heading: str
     width_mm: float
     align: str = "start"
+    unit: str = ""
+    key: str = ""
+    format: str = ""
+
+    @property
+    def label(self) -> str:
+        """The heading with its unit."""
+        return f"{self.heading} ({self.unit})" if self.unit else self.heading
+
+    def cell(self, value) -> str:
+        """A record's value as this column prints it: blank for None, numbers in ``format``,
+        booleans as yes or blank."""
+        if value is None:
+            return ""
+        if isinstance(value, bool):
+            return "yes" if value else ""
+        if self.format and isinstance(value, int | float):
+            return format(value, self.format)
+        if isinstance(value, float):
+            return f"{value:g}"
+        return str(value)
+
+
+@dataclass(frozen=True, slots=True)
+class Heading:
+    """A heading row across a whole table, which groups the rows under it (a hardware set's
+    items under the set's name). A split repeats it, continued, over rows it carries to the
+    next table."""
+
+    text: str
 
 
 @dataclass
@@ -471,20 +505,58 @@ class Table:
     ``draw`` gives its shapes with the top-left at (x, y); ``height`` how tall it draws;
     ``split`` cuts it into tables that each fit a height, for a schedule over several sheets.
     ``links`` gives a link for each row (``Meta.href``; ``""`` for none), so a row of a sheet
-    index jumps to its sheet."""
+    index jumps to its sheet. A ``Heading`` among the rows groups those after it. ``from_records``
+    builds one from records (dicts) by each column's ``key`` and ``format``, and ``csv`` writes
+    it as CSV, with each column's unit in its heading."""
 
     title: str
     columns: list[Column]
-    rows: list[tuple[str, ...]] = field(default_factory=list)
+    rows: Sequence[tuple[str, ...] | Heading] = field(default_factory=list)
     size: float = 2.0  # text height, mm
     notes: list[str] = field(default_factory=list)
     links: list[str] = field(default_factory=list)
+
+    @classmethod
+    def from_records(
+        cls, title: str, columns: list[Column], records, *, size: float = 2.0, notes=()
+    ) -> Table:
+        """A table of ``records``: dicts read by each column's ``key``, and ``Heading`` rows."""
+        for c in columns:
+            if not c.key:
+                raise SheetError(f"Column {c.heading!r} needs a key to read records by.")
+        rows: list[tuple[str, ...] | Heading] = []
+        for r in records:
+            if isinstance(r, Heading):
+                rows.append(r)
+            else:
+                rows.append(tuple(c.cell(r.get(c.key)) for c in columns))
+        return cls(title, list(columns), rows, size, list(notes))
+
+    def csv(self) -> str:
+        """The table as CSV: a heading row with units, then its rows; a ``Heading`` fills the
+        first cell of a leading ``Group`` column for the rows under it."""
+        import csv as _csv
+        import io
+
+        grouped = any(isinstance(r, Heading) for r in self.rows)
+        buf = io.StringIO()
+        out = _csv.writer(buf, lineterminator="\n")
+        out.writerow((["Group"] if grouped else []) + [c.label for c in self.columns])
+        group = ""
+        for r in self.rows:
+            if isinstance(r, Heading):
+                group = r.text
+                continue
+            out.writerow(([group] if grouped else []) + list(r))
+        return buf.getvalue()
 
     @property
     def width(self) -> float:
         return sum(c.width_mm for c in self.columns)
 
     def _lines(self, row) -> list[list[str]]:
+        if isinstance(row, Heading):
+            return [wrap(row.text, self.size, self.width - 2.0) or [""]]
         return [wrap(str(cell), self.size, c.width_mm - 2.0) or [""]
                 for cell, c in zip(row, self.columns, strict=True)]  # fmt: skip
 
@@ -492,7 +564,7 @@ class Table:
         return max(len(c) for c in self._lines(row)) * self.size * 1.35 + self.size * 0.9
 
     def _head_h(self) -> float:
-        return self._row_h(tuple(c.heading for c in self.columns))
+        return self._row_h(tuple(c.label.upper() for c in self.columns))  # set in capitals
 
     def _notes_h(self) -> float:
         lines = sum(len(wrap(n, self.size * 0.9, self.width)) for n in self.notes)
@@ -510,12 +582,29 @@ class Table:
         rows: list = []
         links: list[str] = []
         used = 0.0
+        group: Heading | None = None
         for i, r in enumerate(self.rows):
             h = self._row_h(r)
-            if rows and used + h > room:
+            if rows and used + h > room and not all(isinstance(x, Heading) for x in rows):
+                last_is_heading = isinstance(rows[-1], Heading)
+                carry = [rows.pop()] if last_is_heading else []  # no heading left alone
+                if carry and self.links:
+                    links.pop()
                 out.append(Table(self.title if not out else f"{self.title} (continued)",
                                  self.columns, rows, self.size, links=links))  # fmt: skip
                 rows, links, used = [], [], 0.0
+                if carry:
+                    rows, used = carry, self._row_h(carry[0])
+                    if self.links:
+                        links.append("")
+                elif group is not None and not isinstance(r, Heading):
+                    cont = Heading(f"{group.text} (continued)")
+                    rows, used = [cont], self._row_h(cont)
+                    if self.links:
+                        links.append("")
+                h = self._row_h(r)
+            if isinstance(r, Heading):
+                group = r
             rows.append(r)
             if self.links:
                 links.append(self.links[i] if i < len(self.links) else "")
@@ -530,11 +619,22 @@ class Table:
                           anchor="start", layer="notes")]  # fmt: skip
         y += sz * 2.4
         top = y
-        for i, row in enumerate([tuple(c.heading for c in self.columns), *self.rows]):
+        spans: list[tuple[float, float]] = []  # rows the column rules cross (not headings)
+        for i, row in enumerate([tuple(c.label.upper() for c in self.columns), *self.rows]):
             h = self._row_h(row)
             if i == 0:
                 out.append(Rect(x, y, self.width, h, fill="#e9e8e3", stroke=INK, width=0.25,
                                 layer="notes"))  # fmt: skip
+            if not isinstance(row, Heading):
+                spans.append((y, y + h))
+            if isinstance(row, Heading):
+                out.append(Rect(x, y, self.width, h, fill="#f3f2ee", layer="notes"))
+                for j, line in enumerate(self._lines(row)[0]):
+                    out.append(Text(x + 1.0, y + sz * 0.45 + sz * 0.7 + j * sz * 1.35, line, sz,
+                                    color=INK, anchor="start", layer="notes"))  # fmt: skip
+                y += h
+                out.append(Line(x, y, x + self.width, y, stroke=INK, width=0.13, layer="notes"))
+                continue
             href = self.links[i - 1] if 0 < i <= len(self.links) else ""
             cells: list = [Rect(x, y, self.width, h, layer="notes")] if href else []
             cx = x
@@ -543,7 +643,7 @@ class Table:
                       "end": cx + col.width_mm - 1.0}[col.align]  # fmt: skip
                 for j, line in enumerate(lines):
                     cells.append(Text(tx, y + sz * 0.45 + sz * 0.7 + j * sz * 1.35,
-                                      line.upper() if i == 0 else line, sz, color=INK,
+                                      line, sz, color=INK,
                                       anchor=col.align, layer="notes"))  # fmt: skip
                 cx += col.width_mm
             if href:  # the whole row, under an unpainted box, so a click anywhere on it works
@@ -554,9 +654,16 @@ class Table:
             y += h
             out.append(Line(x, y, x + self.width, y, stroke=INK,
                             width=0.25 if i == 0 else 0.13, layer="notes"))  # fmt: skip
+        merged: list[list[float]] = []
+        for a, b in spans:
+            if merged and abs(merged[-1][1] - a) < 1e-9:
+                merged[-1][1] = b
+            else:
+                merged.append([a, b])
         cx = x
         for col in self.columns:
-            out.append(Line(cx, top, cx, y, stroke=INK, width=0.13, layer="notes"))
+            for a, b in merged:
+                out.append(Line(cx, a, cx, b, stroke=INK, width=0.13, layer="notes"))
             cx += col.width_mm
         out.append(Rect(x, top, self.width, y - top, stroke=INK, width=0.35, layer="notes"))
         y += sz
