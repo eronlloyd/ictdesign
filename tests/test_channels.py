@@ -331,4 +331,4 @@ def test_a_channel_refuses_a_breakout_with_mixed_legs():
 
     mixed = parse("MPO-8/APC/pinned → 4 × LC/UPC + 4 × SC/UPC, OS2, 5 m, legs 0.5 m")
     found = [p for p in Channel((mixed,)).problems() if "different plugs" in p.message]
-    assert len(found) == 1 and found[0].items == (0,)
+    assert len(found) == 1 and found[0].refs == (0,)

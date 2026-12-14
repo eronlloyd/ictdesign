@@ -31,12 +31,17 @@ and their optical path loss classes, ITU-T G.984.2 and G.9807.1) and ``clearance
 distances by media), ``network.toml`` (network tiers and their oversubscription limits),
 ``optics.toml`` (fabric optics and the fibers each port lights), ``form_factors.toml``
 (pluggable transceiver form factors: module sizes, lanes, management and power),
+``specifications.toml`` (the MSA and SFF documents behind them, with revision and status),
 ``superpods.toml`` (the compute fabrics of NVIDIA DGX SuperPOD generations and AMD Helios)
 and ``capacity.toml`` (cooling fluids and planning rules for a building's capacity plan)
 and ``planning.toml`` (BICSI 002 availability classes, compute rack data and planning defaults) and
 ``hatches.toml`` (hatch patterns by their AutoCAD names, as line families) and
 ``linetypes.toml`` (line types by their AutoCAD names, to ISO 128-2 proportions) and
-``rf_bands.toml`` (public safety, cellular, CBRS and Wi-Fi radio bands) and
+``rf_bands.toml`` (public safety, cellular, CBRS and Wi-Fi radio bands), ``rf_cables.toml``
+(generic 50 Ω coax by nominal size) and ``rf_passives.toml`` (generic splitters, couplers and
+hybrid combiners), ``antennas.toml`` (generic indoor and donor antenna types),
+``rf_materials.toml`` (ITU-R P.2040 building materials), ``rf_propagation.toml`` (ITU-R P.1238
+indoor path loss coefficients) and
 ``pathway_components.toml`` (cable tray, runway, wireway and J-hook products, one table per
 catalog, starting with generic standard sizes).
 """

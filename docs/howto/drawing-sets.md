@@ -141,7 +141,7 @@ print:
 ...     [Sheet("T-101", "Plan", [View(plan, (50, 50, 200, 200), "1:50", "Plan", "1")])],
 ... )
 >>> for p in ss.check():
-...     print(p.sheet, p.kind, p.message)
+...     print(p.refs[0], p.kind, p.message)
 T-101 scale Plan at 1:50 is 384 × 264 mm, more than its 200 × 188 mm box.
 ```
 

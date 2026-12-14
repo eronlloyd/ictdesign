@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from functools import cache
 from typing import Literal
 
+from .._compat import keywords
 from ..data import rows
 from ..draw import (
     INK,
@@ -35,6 +36,12 @@ from ..draw import (
     Use,
     translate,
 )
+from ..errors import ICTDesignError
+
+
+class ConnectorError(ICTDesignError):
+    """A connector the library doesn't know."""
+
 
 # The opening between the rails of a 19 in rack (EIA/ECA-310: 17.75 in), centered on the panel.
 OPENING_MM = 450.85
@@ -56,9 +63,9 @@ class Connector:
 
     def __post_init__(self):
         if self.shape not in ("rect", "round"):
-            raise ValueError(f"{self.slug}: shape must be rect or round.")
+            raise ConnectorError(f"{self.slug}: shape must be rect or round.")
         if min(self.width_mm, self.height_mm) <= 0 or min(self.positions, self.per_adapter) < 1:
-            raise ValueError(
+            raise ConnectorError(
                 f"{self.slug}: sizes, positions and ports per adapter must be positive."
             )
 
@@ -86,7 +93,9 @@ def connector(slug: str) -> Connector:
     try:
         return connectors()[slug]
     except KeyError:
-        raise ValueError(f"Unknown connector “{slug}” (use {', '.join(connectors())}).") from None
+        raise ConnectorError(
+            f"Unknown connector “{slug}” (use {', '.join(connectors())})."
+        ) from None
 
 
 def connector_for(netbox_type: str, slug: str = "") -> Connector | None:
@@ -154,7 +163,8 @@ class PortPlace:
     ay: float = 0.0
 
 
-def panel_layout(ports: int, slug: str, u_height: float = 1.0, rows_: int | None = None,
+@keywords("u_height", "rows_", "group", "label_mm", "right_mm")
+def panel_layout(ports: int, slug: str, *, u_height: float = 1.0, rows_: int | None = None,
                  group: int = 6, label_mm: float = 0.0, right_mm: float = 0.0
                  ) -> list[PortPlace]:  # fmt: skip
     """Where ``ports`` connectors of type ``slug`` go on a panel ``u_height`` units high, in
@@ -164,7 +174,7 @@ def panel_layout(ports: int, slug: str, u_height: float = 1.0, rows_: int | None
     ``label_mm`` kept free on its left and ``right_mm`` on its right. Raises ValueError when
     they do not fit."""
     if ports < 1:
-        raise ValueError("A panel needs at least one port.")
+        raise ConnectorError("A panel needs at least one port.")
     c = connector(slug)
     ports_in = ports
     ports = math.ceil(ports / c.per_adapter)  # adapters, laid out below
@@ -185,7 +195,7 @@ def panel_layout(ports: int, slug: str, u_height: float = 1.0, rows_: int | None
         rows_ = (whole or fits or [most_rows + 1])[0]
     per_row = math.ceil(ports / rows_)
     if rows_ > most_rows or width(per_row, MIN_GAP_MM) > room:
-        raise ValueError(f"{ports_in} {c.name} ports do not fit a {u_height:g}U panel face.")
+        raise ConnectorError(f"{ports_in} {c.name} ports do not fit a {u_height:g}U panel face.")
     # Spread a row up to twice the minimum gap, then center it.
     spare = room - width(per_row, MIN_GAP_MM)
     gap = MIN_GAP_MM + (min(spare / max(per_row - 1, 1), MIN_GAP_MM) if per_row > 1 else 0)
@@ -203,7 +213,8 @@ def panel_layout(ports: int, slug: str, u_height: float = 1.0, rows_: int | None
     return out
 
 
-def adapters(places: list[PortPlace], slug: str, dx: float = 0.0, dy: float = 0.0) -> list:
+@keywords("dx", "dy")
+def adapters(places: list[PortPlace], slug: str, *, dx: float = 0.0, dy: float = 0.0) -> list:
     """The adapter bodies for ``places`` (none when each port is its own cutout)."""
     if connector(slug).per_adapter == 1:
         return []
@@ -221,7 +232,8 @@ PORT_STYLES = {
 
 
 @cache
-def patch_panel(ports: int, slug: str, u_height: float = 1.0, rows_: int | None = None,
+@keywords("u_height", "rows_", "numbers")
+def patch_panel(ports: int, slug: str, *, u_height: float = 1.0, rows_: int | None = None,
                 numbers: bool = True) -> Component:  # fmt: skip
     """A panel face built from its parameters: the faceplate, and each port as a placement of
     the connector's component, with port numbers above. Calls with the same parameters return
@@ -229,7 +241,7 @@ def patch_panel(ports: int, slug: str, u_height: float = 1.0, rows_: int | None 
     c = connector(slug)
     height = u_height * RACK_UNIT_MM
     items: list = [Rect(0, 0, RACK_WIDTH_MM, height, rx=1.0, style="panel")]
-    places = panel_layout(ports, slug, u_height, rows_)
+    places = panel_layout(ports, slug, u_height=u_height, rows_=rows_)
     items += adapters(places, slug)
     comp = connector_component(slug)
     for p in places:
@@ -243,7 +255,8 @@ def patch_panel(ports: int, slug: str, u_height: float = 1.0, rows_: int | None 
                      tuple(items), title=f"{ports}-port {c.name} panel, {u_height:g}U")  # fmt: skip
 
 
-def panel_drawing(ports: int, slug: str, u_height: float = 1.0, rows_: int | None = None
+@keywords("u_height", "rows_")
+def panel_drawing(ports: int, slug: str, *, u_height: float = 1.0, rows_: int | None = None
                   ) -> Drawing:  # fmt: skip
     """A panel on its own, for a data sheet or a check of the layout."""
     height = u_height * RACK_UNIT_MM
@@ -254,11 +267,11 @@ def panel_drawing(ports: int, slug: str, u_height: float = 1.0, rows_: int | Non
         title=f"{ports}-port {connector(slug).name} panel",
         styles=dict(PORT_STYLES),
     )
-    d.add(Use(patch_panel(ports, slug, u_height, rows_)))
+    d.add(Use(patch_panel(ports, slug, u_height=u_height, rows_=rows_)))
     return d
 
 
-__all__ = [
+__all__ = ["ConnectorError",
     "Connector", "PortPlace", "PORT_STYLES", "adapter_component", "adapters", "connector",
     "connector_component", "connector_for", "connectors", "panel_drawing", "panel_layout",
     "patch_panel",

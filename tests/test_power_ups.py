@@ -55,14 +55,17 @@ def test_factors_come_from_the_data():
 
 def test_runtime_and_strings():
     b = Battery("B", cells=40, table=TABLE)
-    new, aged = runtime_min(b, 8000, 0.94), runtime_min(b, 8000, 0.94, aged=True)
+    new, aged = (
+        runtime_min(b, 8000, efficiency=0.94),
+        runtime_min(b, 8000, efficiency=0.94, aged=True),
+    )
     assert aged < new
     two = Battery("B2", cells=40, table=TABLE, strings=2)
-    assert runtime_min(two, 8000, 0.94) > new
+    assert runtime_min(two, 8000, efficiency=0.94) > new
     n = strings_for(8000, 15, cells=40, table=TABLE, efficiency=0.94, temperature_c=18.3)
     sized = Battery("S", cells=40, table=TABLE, strings=n)
-    assert runtime_min(sized, 8000, 0.94, temperature_c=18.3, aged=True) >= 15
-    assert strings_for(8000, 15, 40, TABLE, 0.94, aging=False, margin=False) == 1
+    assert runtime_min(sized, 8000, efficiency=0.94, temperature_c=18.3, aged=True) >= 15
+    assert strings_for(8000, 15, 40, TABLE, efficiency=0.94, aging=False, margin=False) == 1
     with pytest.raises(BatteryError, match="more than 0 W"):
         runtime_min(b, 0)
     with pytest.raises(BatteryError, match="between 0 and 1"):

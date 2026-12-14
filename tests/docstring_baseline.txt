@@ -5,13 +5,10 @@ ictdesign.cabling.catalog.Catalog
 ictdesign.cabling.catalog.index_csv
 ictdesign.cabling.channels.Channel
 ictdesign.cabling.channels.LossRow
-ictdesign.cabling.channels.Problem
-ictdesign.cabling.connections.Problem
 ictdesign.cabling.connectors.Connector
 ictdesign.cabling.connectors.PortPlace
 ictdesign.cabling.connectors.connector
 ictdesign.cabling.polarity.Method
-ictdesign.cabling.polarity.Problem
 ictdesign.cabling.splices.FiberCable
 ictdesign.cabling.splices.Splice
 ictdesign.cabling.splices.Strand

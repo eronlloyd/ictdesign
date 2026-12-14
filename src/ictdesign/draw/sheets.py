@@ -52,7 +52,9 @@ import math
 import re
 from dataclasses import dataclass, field, replace
 
+from .._compat import alias
 from ..errors import ICTDesignError
+from ..problems import Problem as BaseProblem
 from .drawing import (
     INK,
     MUTED,
@@ -876,12 +878,15 @@ class Sheet:
 
 
 @dataclass(frozen=True, slots=True)
-class Problem:
-    """Something wrong on a sheet: its number, the kind of problem and what is wrong."""
+class Problem(BaseProblem):
+    """Something wrong on a sheet: the kind of problem, what is wrong and the sheet's number
+    (``refs``). ``sheet`` is the deprecated name of that number."""
 
-    sheet: str
-    kind: str
-    message: str
+    sheet = alias("Problem", "sheet", "refs", lambda p: p.refs[0])
+
+
+def _on(number: str, kind: str, message: str) -> Problem:
+    return Problem(kind, message, (number,))
 
 
 TITLE_BLOCK_MM = 95.0  # the title block strip on ARCH D and larger; scaled down on smaller paper
@@ -1222,18 +1227,18 @@ class SheetSet:
         seen: set[str] = set()
         for s in self.sheets:
             if s.number in seen:
-                out.append(Problem(s.number, "numbering", f"Sheet {s.number} is in the set "
+                out.append(_on(s.number, "numbering", f"Sheet {s.number} is in the set "
                                    "twice."))  # fmt: skip
             seen.add(s.number)
             try:
                 parse_number(s.number)
             except SheetError as e:
-                out.append(Problem(s.number, "numbering", str(e)))
+                out.append(_on(s.number, "numbering", str(e)))
             for v in s.views:
                 try:
                     sc = v.resolved(self.system)
                 except SheetError as e:
-                    out.append(Problem(s.number, "scale", f"{v.title or 'A view'}: {e}"))
+                    out.append(_on(s.number, "scale", f"{v.title or 'A view'}: {e}"))
                     continue
                 if sc.nts:
                     continue
@@ -1241,7 +1246,7 @@ class SheetSet:
                 _, _, w, h = v.box
                 room = h - (View.TITLE_MM if v.title else 0)
                 if sc.paper(fw) > w + 0.5 or sc.paper(fh) > room + 0.5:
-                    out.append(Problem(s.number, "scale", f"{v.title or 'A view'} at {sc.label} "
+                    out.append(_on(s.number, "scale", f"{v.title or 'A view'} at {sc.label} "
                                        f"is {sc.paper(fw):.0f} × {sc.paper(fh):.0f} mm, more "
                                        f"than its {w:.0f} × {room:.0f} mm box."))  # fmt: skip
         if pages is None:
@@ -1269,11 +1274,11 @@ class SheetSet:
                         thin += 1
                         thinnest = min(thinnest, wdt)
             if small:
-                out.append(Problem(number, "text", f"{small} texts smaller than "
+                out.append(_on(number, "text", f"{small} texts smaller than "
                                    f"{self.min_text_mm:g} mm at print size, the smallest "
                                    f"{smallest:.2f} mm."))  # fmt: skip
             if thin:
-                out.append(Problem(number, "lines", f"{thin} lines thinner than "
+                out.append(_on(number, "lines", f"{thin} lines thinner than "
                                    f"{self.min_line_mm:g} mm at print size, the thinnest "
                                    f"{thinnest:.3f} mm."))  # fmt: skip
         return out

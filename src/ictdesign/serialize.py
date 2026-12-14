@@ -78,7 +78,7 @@ MODELS: dict[str, tuple[str, int]] = {
     "port-template": ("ictdesign.spaces.racks:PortTemplate", 1),
     "splice-plan": ("ictdesign.cabling.splices:SplicePlan", 1),
     "assembly": ("ictdesign.cabling.assemblies:Assembly", 1),
-    "hybrid": ("ictdesign.cabling.hybrids:Hybrid", 1),
+    "hybrid": ("ictdesign.cabling._hybrid:Hybrid", 1),  # deprecated: an assembly with power
     "cable": ("ictdesign.cabling.connections:Cable", 1),
     "topology": ("ictdesign.network.topology:Topology", 1),
     "graph": ("ictdesign.planning.graphs:Graph", 1),

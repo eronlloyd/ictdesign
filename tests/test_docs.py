@@ -210,10 +210,43 @@ def _milestone(post: Path) -> bool:
     return "  - Milestones" in _front(post)
 
 
+def _draft(post: Path) -> bool:
+    return re.search(r"^draft: true$", _front(post), re.M) is not None
+
+
+PUBLISHED = [p for p in POSTS if not _draft(p)]
+
+
+@pytest.mark.parametrize("post", POSTS, ids=lambda p: p.name)
+def test_posts_say_whether_they_are_drafts(post):
+    """A new post starts as `draft: true` and is published by the pull request that sets
+    `draft: false`, so every post says which it is."""
+    assert re.search(r"^draft: (true|false)$", _front(post), re.M), (
+        "Add `draft: true` to the front matter (set it to false to publish the post)"
+    )
+
+
+@pytest.mark.parametrize("page", PAGES, ids=lambda p: str(p.relative_to(ROOT)))
+def test_published_pages_dont_link_to_drafts(page):
+    """A draft is left out of the site, so a link to it from a published page breaks the
+    strict build: publish the draft first, or in the same pull request."""
+    if page in POSTS and _draft(page):
+        return
+    text = re.sub(r"```.*?```", "", page.read_text(), flags=re.S)
+    unpublished = {p.resolve() for p in POSTS if _draft(p)}
+    drafts = [
+        target
+        for target in LINK.findall(text)
+        if (page.parent / target.split("#")[0]).resolve() in unpublished
+    ]
+    assert not drafts, f"Links to draft posts: {', '.join(drafts)}"
+
+
 @pytest.mark.parametrize("post", POSTS, ids=lambda p: p.name)
 def test_posts_have_an_author_an_excerpt_code_and_a_category(post):
     """Every post names its authors, marks its excerpt, shows code that runs (checked above)
-    and is a milestone, new feature or research post (see the contributing guide)."""
+    and is a milestone, new feature, research, article or announcement post (see the contributing
+    guide)."""
     text, front = post.read_text(), _front(post)
     authors = (ROOT / "docs/blog/.authors.yml").read_text()
     names = re.findall(r"^\s+- (\S+)$", front.split("authors:")[1].split("categories:")[0], re.M)
@@ -221,9 +254,8 @@ def test_posts_have_an_author_an_excerpt_code_and_a_category(post):
     assert all(f"\n  {n}:" in authors for n in names), "Add the author to docs/blog/.authors.yml"
     assert "<!-- more -->" in text, "Mark the end of the excerpt with <!-- more -->"
     assert "```pycon" in text or "```console\n$ ictutils" in text, "Show sample code that runs"
-    assert re.search(r"^  - (Milestones|New features|Research|Articles)$", front, re.M), (
-        "Categorize the post"
-    )
+    kinds = "Milestones|New features|Research|Articles|Announcements"
+    assert re.search(rf"^  - ({kinds})$", front, re.M), "Categorize the post"
 
 
 def test_post_categories_are_allowed():
@@ -303,7 +335,9 @@ def test_every_milestone_has_a_post():
         r"^## (\d+)\.(\d+)\.0 \(\d{4}-", (ROOT / "CHANGELOG.md").read_text(), re.M
     )
     slugs = {
-        re.search(r"^slug: (\S+)$", p.read_text(), re.M).group(1) for p in POSTS if _milestone(p)
+        re.search(r"^slug: (\S+)$", p.read_text(), re.M).group(1)
+        for p in PUBLISHED
+        if _milestone(p)
     }
     missing = [f"{a}.{b}" for a, b in released if not any(s.startswith(f"{a}-{b}-") for s in slugs)]
     assert not missing, f"Write a milestone post for {', '.join(missing)} in docs/blog/posts/"
@@ -351,7 +385,7 @@ def test_posts_are_tagged_with_their_packages(post):
 def test_every_package_has_a_post_or_is_on_the_list():
     """docs/blog/tags.md lists the packages without a post; a package leaves that list with its
     first post, and zensical.toml allows exactly the packages as tags."""
-    tagged = {t for p in POSTS for t in _tags(p)}
+    tagged = {t for p in PUBLISHED for t in _tags(p)}
     page = (ROOT / "docs/blog/tags.md").read_text()
     listed = set(re.findall(r"^\| `(\w+)` \|", page.split("## Still to write")[1], re.M))
     assert not listed & tagged, f"Has a post now; take off the list: {sorted(listed & tagged)}"
@@ -365,3 +399,36 @@ def test_every_package_has_a_post_or_is_on_the_list():
 def test_snippets_are_intact(page):
     """A formatter can split `--8<--` in a python block; keep such blocks in fmt:off/on."""
     assert "--8 <" not in page.read_text(), "Restore '--8<--' and wrap the block in fmt:off/on"
+
+
+@pytest.mark.parametrize("post", POSTS, ids=lambda p: p.name)
+def test_posts_have_a_description_and_a_link_card(post):
+    """Every post has a description and a 1200 × 630 px link preview card that credits
+    ictdesign.dev, drawn by ``python scripts/docs_cards.py`` (see the contributing guide)."""
+    from PIL import Image
+
+    front = _front(post)
+    description = re.search(r'^description: "(.+)"$', front, re.M)
+    assert description, 'Give the post a one-line description: "..." in its front matter'
+    assert 40 <= len(description.group(1)) <= 220, "Keep the description to a sentence or two"
+    slug = re.search(r"^slug: (\S+)$", front, re.M).group(1)
+    card = ROOT / "docs/blog/images/cards" / f"{slug}.png"
+    assert card.exists(), "Draw the post's card: uv run python scripts/docs_cards.py"
+    with Image.open(card) as img:
+        assert img.size == (1200, 630)
+        assert img.text["Author"] == "ictdesign.dev"
+        assert img.text["Copyright"].endswith("ictdesign.dev · CC BY 4.0")
+        assert img.text["Title"] in post.read_text().replace("`", "")
+
+
+def test_pages_have_open_graph_tags():
+    """The theme override gives every page Open Graph and Twitter tags, with an absolute image
+    URL: a post's own card, else the site's."""
+    template = (ROOT / "overrides/main.html").read_text()
+    config = (ROOT / "zensical.toml").read_text()
+    assert 'custom_dir = "overrides"' in config
+    assert 'site_url = "https://' in config
+    for tag in ("og:title", "og:description", "og:image", "og:url", "twitter:card"):
+        assert f'"{tag}"' in template
+    assert '"blog/images/cards/" ~ meta.slug ~ ".png"' in template
+    assert (ROOT / "docs/images/card.png").exists()

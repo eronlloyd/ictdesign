@@ -50,6 +50,7 @@ import math
 from dataclasses import dataclass
 from functools import cache
 
+from .._compat import keywords
 from ..data import rows
 from ..errors import ICTDesignError
 from .conductors import Conductor, conductor, sizes
@@ -127,7 +128,8 @@ def adjustment_factor(current_carrying: int) -> float:
     return 1.0
 
 
-def termination_c(c: Conductor, rating_a: float | None = None, marked_75: bool = False) -> int:
+@keywords("marked_75")
+def termination_c(c: Conductor, rating_a: float | None = None, *, marked_75: bool = False) -> int:
     """The column a circuit's terminations hold its conductor to (NEC 110.14(C)(1)): 60 °C
     for a circuit of 100 A or less or a conductor of 14 to 1 AWG, unless ``marked_75``; 75 °C
     above."""
@@ -170,7 +172,8 @@ class Ampacity:
         return min(self.corrected_a, self.termination_a)
 
 
-def ampacity(c: Conductor | str, insulation_c: int = 90, ambient_c: float = 30.0,
+@keywords("ambient_c", "current_carrying", "rating_a", "marked_75", "edition")
+def ampacity(c: Conductor | str, insulation_c: int = 90, *, ambient_c: float = 30.0,
              current_carrying: int = 3, rating_a: float | None = None,
              marked_75: bool = False, edition: str = "2023") -> Ampacity:  # fmt: skip
     """What ``c`` may carry with ``insulation_c`` insulation (90 °C, THHN, by default) at
@@ -181,14 +184,17 @@ def ampacity(c: Conductor | str, insulation_c: int = 90, ambient_c: float = 30.0
     _edition(edition)
     base = table_a(c, insulation_c)
     corrected = base * ambient_factor(insulation_c, ambient_c) * adjustment_factor(current_carrying)
-    term = min(termination_c(c, rating_a, marked_75), insulation_c)
+    term = min(termination_c(c, rating_a, marked_75=marked_75), insulation_c)
     row = _row(c)
     term_a = row.get(f"c{term}_a") or row[f"c{insulation_c}_a"]  # 18 and 16 AWG: 90 °C only
     return Ampacity(c, insulation_c, ambient_c, current_carrying, base, round(corrected, 2),
                     term, int(term_a), protection_max_a(c, edition), edition)  # fmt: skip
 
 
-def size_for(load_a: float, continuous: bool = False, material: str = "cu",
+@keywords(
+    "material", "insulation_c", "ambient_c", "current_carrying", "rating_a", "marked_75", "edition"
+)
+def size_for(load_a: float, continuous: bool = False, *, material: str = "cu",
              insulation_c: int = 90, ambient_c: float = 30.0, current_carrying: int = 3,
              rating_a: float | None = None, marked_75: bool = False,
              edition: str = "2023") -> Conductor:  # fmt: skip
@@ -200,8 +206,15 @@ def size_for(load_a: float, continuous: bool = False, material: str = "cu",
     for s in sorted(sizes("awg") + sizes("kcmil"), key=lambda s: s.area_mm2):
         c = conductor(s, material)
         try:
-            a = ampacity(c, insulation_c, ambient_c, current_carrying, rating_a, marked_75,
-                         edition)  # fmt: skip
+            a = ampacity(
+                c,
+                insulation_c,
+                ambient_c=ambient_c,
+                current_carrying=current_carrying,
+                rating_a=rating_a,
+                marked_75=marked_75,
+                edition=edition,
+            )
         except AmpacityError:
             continue
         if a.allowable_a + 1e-9 < need:

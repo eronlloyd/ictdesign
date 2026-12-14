@@ -5,6 +5,8 @@ authors:
 categories:
   - New features
 slug: splice-diagrams
+draft: false
+description: "Splice diagrams built from code: which fiber meets which, in which tray of which closure, drawn after a proposed standard for splice diagrams."
 tags:
   - cabling
   - draw

@@ -23,7 +23,7 @@ def trench(width_in, depth_in, *products, **kwargs):
     return calculate(TrenchInput(in_to_mm(width_in), in_to_mm(depth_in), products, **kwargs))
 
 
-FP7 = Product.make("fp", 7, "12.7-10")
+FP7 = Product.make("fp", 7, microduct="12.7-10")
 
 
 class TestProducts:
@@ -42,8 +42,10 @@ class TestProducts:
          ("fp", 7, "12.7-10", 1, True)],
     )  # fmt: skip
     def test_invalid(self, args):
+        kind, *rest = args
+        options = dict(zip(("ways", "microduct", "count", "on_edge"), rest, strict=False))
         with pytest.raises(FillError):
-            Product.make(*args)
+            Product.make(kind, **options)
 
     def test_flex_comes_in_two_to_eight_ways(self):
         assert options_for("flex") == {
@@ -58,8 +60,8 @@ class TestProducts:
 
     @pytest.mark.parametrize("key", sorted(FLEX))
     def test_every_flex_size_lays_flat_and_on_edge(self, key):
-        flat = Product.make("flex", *key)
-        edge = Product.make("flex", *key, on_edge=True)
+        flat = Product.make("flex", key[0], microduct=key[1])
+        edge = Product.make("flex", key[0], microduct=key[1], on_edge=True)
         assert flat.microducts == key[0] and flat.weight_kg_per_m > 0
         assert edge.size_mm == flat.size_mm[::-1]
         r = trench(2, 18, edge)  # stood on edge, every size fits a 2 in trench
@@ -80,12 +82,12 @@ class TestTrench:
         assert r.cap_l(1) == pytest.approx(2 * 2 * IN**2 / 1e3)
 
     def test_too_wide_suggests_standing_on_edge(self):
-        r = trench(1, 12, Product.make("flat", 3, "10-8"))
+        r = trench(1, 12, Product.make("flat", 3, microduct="10-8"))
         assert not r.passes and "on edge" in r.issues[0]
-        assert trench(1, 12, Product.make("flat", 3, "10-8", on_edge=True)).passes
+        assert trench(1, 12, Product.make("flat", 3, microduct="10-8", on_edge=True)).passes
 
     def test_cover(self):
-        r = trench(2, 8, Product.make("fp", 7, "12.7-10", 2))
+        r = trench(2, 8, Product.make("fp", 7, microduct="12.7-10", count=2))
         assert r.cover_short and "minimum cover" in r.issues[0]
 
     def test_typical_ranges(self):
@@ -136,7 +138,7 @@ class TestJetting:
         assert "smaller" in r.issues[1]
 
     def test_ways_count_across_stacked_copies_and_skip_the_hybrids_conduits(self):
-        two = Product.make("fp", 2, "12.7-10", count=3)
+        two = Product.make("fp", 2, microduct="12.7-10", count=3)
         hybrid = Product.make("hybrid")
         assert (two.microducts, hybrid.microducts) == (6, 8)
         r = trench(2, 16, two, hybrid, cables=(MicroCable(1, 6, 6), MicroCable(2, 8, 9)))
@@ -184,7 +186,7 @@ class TestMicroCables:
             MicroCable.of(1, 3, afl),
             MicroCable(1, 2, 7.5, fibers=192),
         )
-        r = trench(2, 12, FP7, Product.make("md", 1, "10-8"), cables=cables)
+        r = trench(2, 12, FP7, Product.make("md", 1, microduct="10-8"), cables=cables)
         fills = r.microduct_fills
         assert [(f.product, f.way, f.status) for f in fills] == [
             (1, 1, "ok"), (1, 2, "ok"), (1, 3, "ok"), (1, 4, "spare"), (1, 5, "spare"),

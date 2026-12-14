@@ -1,6 +1,8 @@
 """Networks built on the cabling and optical layers.
 
 * ``subnet``: IPv4 and IPv6 subnet calculations
+* ``ipam``: IP address plans: subnets sized from the hosts they serve and carved from a parent
+  block, and any plan checked for overlaps, misplaced gateways and subnets too small (#391)
 * ``pon``: PON systems and loss classes (GPON, XGS-PON), split plans as a graph, and the loss
   to every ONT
 * ``topology``: logical networks tier by tier: oversubscription, redundant uplinks and VLANs
@@ -14,8 +16,9 @@
 * ``netbox``: a GPU cluster's fabrics as NetBox objects, down to every device, interface,
   transceiver and cable, with ports assigned as NVIDIA's reference architectures assign them
 * ``clos``: leaf-spine (two-tier Clos) fabrics: oversubscription and equal-cost paths
-* ``wireless``: wireless networks and distributed antenna systems: RF arithmetic and radio
-  bands, with passives, antennas, DAS trees, propagation and coverage to come (#373)
+* ``wireless``: wireless networks and distributed antenna systems: RF arithmetic, radio
+  bands, coax, passive parts, antennas, passive DAS trees, indoor propagation, walls
+  and predicted coverage, with ERRCS grading to come (#373)
 * ``roadm``: ROADM networks: routes, filter chains, OSNR, latency, and span diagrams with
   power-level charts
 """

@@ -570,12 +570,19 @@ def _device_box(p: PlacedRack, d, f) -> tuple[float, float, float, float, float,
     rt = p.rack.rack_type
     w = _panel_width(p)
     depth = device_depth(d, f)
-    z = f.base + ((d.position or rt.starting_unit) - rt.starting_unit) * RACK_UNIT_MM
+    z = f.base_mm + ((d.position or rt.starting_unit) - rt.starting_unit) * RACK_UNIT_MM
     h = d.device_type.u_height * RACK_UNIT_MM if d.position is not None else 1800.0
     if d.position is None:  # a 0U device on the rear posts, such as a vertical PDU
-        return (f.width - 70.0, f.rear_rail - 60.0, f.base, 50.0, 60.0, min(h, f.height - f.base))
-    y0 = f.front_rail if d.face == "front" else f.rear_rail - depth
-    return ((f.width - w) / 2, y0, z, w, depth, h)
+        return (
+            f.width_mm - 70.0,
+            f.rear_rail_mm - 60.0,
+            f.base_mm,
+            50.0,
+            60.0,
+            min(h, f.height_mm - f.base_mm),
+        )
+    y0 = f.front_rail_mm if d.face == "front" else f.rear_rail_mm - depth
+    return ((f.width_mm - w) / 2, y0, z, w, depth, h)
 
 
 def _device_ports(dt, box, key: str, label: str) -> tuple[Port, ...]:
@@ -623,13 +630,13 @@ def _rack_elements(layout: Layout, schema: str) -> tuple[list[ElementType], list
             pre = "TECHNICALCABINET"
             tp, to = resolve(schema, "IfcFurniture", pre, "")
             t = 30.0
-            top = f.base + rt.u_height * RACK_UNIT_MM  # the top of the highest unit
-            cap = max(f.height - top, 20.0)
-            shell = (Geometry("box", (0.0, 0.0, 0.0, f.width, f.depth, _r(f.base))),
-                     Geometry("box", (0.0, 0.0, _r(top), f.width, f.depth, _r(cap))),
-                     Geometry("box", (0.0, 0.0, _r(f.base), t, f.depth, _r(top - f.base))),
-                     Geometry("box", (_r(f.width - t), 0.0, _r(f.base), t, f.depth,
-                                      _r(top - f.base))))  # fmt: skip
+            top = f.base_mm + rt.u_height * RACK_UNIT_MM  # the top of the highest unit
+            cap = max(f.height_mm - top, 20.0)
+            shell = (Geometry("box", (0.0, 0.0, 0.0, f.width_mm, f.depth_mm, _r(f.base_mm))),
+                     Geometry("box", (0.0, 0.0, _r(top), f.width_mm, f.depth_mm, _r(cap))),
+                     Geometry("box", (0.0, 0.0, _r(f.base_mm), t, f.depth_mm, _r(top - f.base_mm))),
+                     Geometry("box", (_r(f.width_mm - t), 0.0, _r(f.base_mm), t, f.depth_mm,
+                                      _r(top - f.base_mm))))  # fmt: skip
             types[tkey] = ElementType(tkey, "IfcFurnitureType", tp, to, rt.model,
                                       (_pset("Pset_ManufacturerTypeInformation",
                                              ("Manufacturer", _label("Generic")),
@@ -816,13 +823,13 @@ def _cable_path(layout, pa, pb, ra, rb, rack_index, route, radius) -> tuple[Poin
 
     def out(o, ax, f, p, side) -> tuple[Point3, float]:
         x, _y, z = _from_world(o, ax, p)
-        y = f.depth + lift if side == "rear" else -lift
+        y = f.depth_mm + lift if side == "rear" else -lift
         return _to_world(o, ax, (x, y, z)), y
 
     out_a, ya = out(oa, axa, fa, pa, side_a)
     out_b, yb = out(ob, axb, fb, pb, side_b)
     if prack_a is prack_b:
-        x = fa.width - 40.0
+        x = fa.width_mm - 40.0
         return _dedupe([pa, out_a, _to_world(oa, axa, (x, ya, pa[2] - oa[2])),
                         _to_world(oa, axa, (x, yb, pb[2] - oa[2])), out_b, pb])  # fmt: skip
     ia, ib = rack_index[id(prack_a)], rack_index[id(prack_b)]
@@ -836,8 +843,8 @@ def _cable_path(layout, pa, pb, ra, rb, rack_index, route, radius) -> tuple[Poin
     plan = [da.point] + [q for q in r.points[1:-1] if math.dist(q, da.point) > 1
                          and math.dist(q, db.point) > 1] + [db.point]  # fmt: skip
     mid = [_xyz(x, y, _z_at(layout, r.pathways, (x, y), radius)) for x, y in plan]
-    top_a = _to_world(oa, axa, (0.0, ya, fa.height + 40.0))[2]
-    top_b = _to_world(ob, axb, (0.0, yb, fb.height + 40.0))[2]
+    top_a = _to_world(oa, axa, (0.0, ya, fa.height_mm + 40.0))[2]
+    top_b = _to_world(ob, axb, (0.0, yb, fb.height_mm + 40.0))[2]
     pts = [pa, out_a, (out_a[0], out_a[1], top_a), (mid[0][0], mid[0][1], top_a), *mid,
            (mid[-1][0], mid[-1][1], top_b), (out_b[0], out_b[1], top_b), out_b, pb]  # fmt: skip
     return _dedupe(pts)

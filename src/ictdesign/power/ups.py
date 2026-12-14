@@ -51,6 +51,7 @@ from dataclasses import dataclass
 from functools import cache
 from itertools import pairwise
 
+from .._compat import keywords
 from ..copper.poe import DEFAULT_POWER_FACTOR
 from ..data import rows
 from ..errors import ICTDesignError
@@ -219,9 +220,11 @@ class UpsResult:
         return not self.problems
 
 
+@keywords("power_factor", "runtime_target_min", "temperature_c")
 def check(
     u: Ups,
     loads,
+    *,
     power_factor: float = DEFAULT_POWER_FACTOR,
     runtime_target_min: float | None = None,
     temperature_c: float = 25.0,
@@ -258,8 +261,10 @@ def check(
     rt = rt_aged = None
     if u.battery is not None and total > 0:
         e = eff or 1.0
-        rt = runtime_min(u.battery, total, e, temperature_c)
-        rt_aged = runtime_min(u.battery, total, e, temperature_c, aged=True)
+        rt = runtime_min(u.battery, total, efficiency=e, temperature_c=temperature_c)
+        rt_aged = runtime_min(
+            u.battery, total, efficiency=e, temperature_c=temperature_c, aged=True
+        )
         if runtime_target_min is not None and rt_aged < runtime_target_min - 1e-9:
             problems.append(f"{u.battery.name} holds {rt_aged:.1f} min at end of life; the "
                             f"design needs {runtime_target_min:g} min.")  # fmt: skip

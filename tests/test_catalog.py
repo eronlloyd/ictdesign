@@ -163,12 +163,12 @@ part_number = "KIT-2"
 items = ["2LCU-2LCU-OS2-3M-B", "sc-adapter"]
 """)
     assert len(cat.assemblies) == 1  # the duplicate is kept once
-    rows = [(p.row, p.sku) for p in cat.problems]
+    rows = [p.refs for p in cat.problems]
     assert rows[:3] == [(3, "nonsense"), (4, "row 4"), (5, "row 5")]
     assert "do not divide" in cat.problems[1].message
     assert "Missing field" in cat.problems[2].message
-    assert any(p.sku == "No number" or p.sku == "kit 1" for p in cat.problems)
-    assert any(p.sku == "KIT-2" for p in cat.problems)
+    assert any(p.refs[1] in ("No number", "kit 1") for p in cat.problems)
+    assert any(p.refs[1] == "KIT-2" for p in cat.problems)
     assert cat.kits == []
 
 
@@ -301,31 +301,35 @@ text = "2 × LC/APC → 2 × LC/APC, OM4 + 2 × 16 AWG Cu, 30 m"
 [[kit]]
 name = "Camera feed"
 part_number = "KIT-CAM-1"
-items = ["2LCU-2LCU-OS2-3M-B", "lc-adapter", "unit fiber, 2LCU-2LCU-OS2+2X12AWGCUSTR-30M-B",
+items = ["2LCU-2LCU-OS2-3M-B", "lc-adapter", "2LCU-2LCU-OS2+2X12AWGCUSTR-30M-B",
          "lc-adapter", "2LCU-2LCU-OS2-3M-B"]
 """
 
 
-def test_hybrid_rows_become_hybrids():
+def test_hybrid_rows_become_assemblies_with_power():
     cat = read(HYBRIDS)
-    assert [h.part_number for h in cat.hybrids] == [
-        "2LCU-2LCU-OS2+2X12AWGCUSTR-30M-B", "2LCU-2LCU-OS2+2X16AWGCU-50M-B"]  # fmt: skip
-    assert cat.hybrids[0].label == "Camera 4"
-    assert [a.part_number for a in cat.assemblies] == ["2LCU-2LCU-OS2-3M-B"]
+    assert [a.part_number for a in cat.assemblies] == [
+        "2LCU-2LCU-OS2+2X12AWGCUSTR-30M-B", "2LCU-2LCU-OS2+2X16AWGCU-50M-B",
+        "2LCU-2LCU-OS2-3M-B"]  # fmt: skip
+    assert [bool(a.power) for a in cat.assemblies] == [True, True, False]
+    assert cat.assemblies[0].label == "Camera 4"
     (p,) = cat.problems
-    assert p.row == 5 and p.message.startswith("Fiber unit: End A: APC is for single-mode")
+    assert p.refs[0] == 5 and p.message.startswith("Fiber unit: End A: APC is for single-mode")
     assert cat.sku("KIT-CAM-1").name == "Camera feed"
-    assert cat.sku("2LCU-2LCU-OS2+2X16AWGCU-50M-B") is cat.hybrids[1]
+    assert cat.sku("2LCU-2LCU-OS2+2X16AWGCU-50M-B") is cat.assemblies[1]
+    with pytest.warns(DeprecationWarning, match="Catalog.hybrids"):
+        old = cat.hybrids
+    assert [h.part_number for h in old] == [a.part_number for a in cat.assemblies[:2]]
     with pytest.raises(KeyError):
         cat.sku("NOPE")
 
 
 def test_a_bad_hybrid_part_number_is_a_problem():
     cat = read('[[sku]]\npart_number = "2LCU-2LCU-OS2+3X12AWGCUSTR-30M-B"\n')
-    assert not cat.hybrids
+    assert not cat.assemblies
     assert "come in pairs" in cat.problems[0].message
     cat = read('[[sku]]\npart_number = "2LCU+RJ45-2LCU+RJ45-OS2+C6A-30M-B"\n')
-    assert not cat.hybrids
+    assert not cat.assemblies
     assert "twisted-pair or coax cable is its own assembly" in cat.problems[0].message
 
 
@@ -338,32 +342,29 @@ def test_hybrids_in_the_index_and_sheets():
         "B")  # fmt: skip
     assert rows["2LCU-2LCU-OS2+2X16AWGCU-50M-B"][2] == "smf-os2 + 2 × 16 AWG Cu"
     pages = sheets(cat)
-    assert [d.title for d in pages] == ["2LCU-2LCU-OS2-3M-B", "2LCU-2LCU-OS2+2X12AWGCUSTR-30M-B",
-                                        "2LCU-2LCU-OS2+2X16AWGCU-50M-B", "KIT-CAM-1"]  # fmt: skip
-    svg = svg_text(pages[1])
-    for text in ("Power conductors", "Performance, fiber unit", "2 of 4", "Camera 4"):
+    assert [d.title for d in pages] == ["2LCU-2LCU-OS2+2X12AWGCUSTR-30M-B",
+                                        "2LCU-2LCU-OS2+2X16AWGCU-50M-B", "2LCU-2LCU-OS2-3M-B",
+                                        "KIT-CAM-1"]  # fmt: skip
+    svg = svg_text(pages[0])
+    for text in ("Power conductors", "Performance, fiber", "1 of 4", "Camera 4"):
         assert text in svg
-    assert "1.32 Ω over 50 m" in svg_text(pages[2])
+    assert "1.32 Ω over 50 m" in svg_text(pages[1])
 
 
 def test_a_kit_counts_a_hybrid_by_its_part_number():
     cat = read(HYBRIDS)
     assert kit_bom(cat.kits[0]) == [("2LCU-2LCU-OS2-3M-B", "× 2"), ("LC adapter", "× 2"),
                                     ("2LCU-2LCU-OS2+2X12AWGCUSTR-30M-B", "× 1")]  # fmt: skip
-    unit = cat.kits[0].channel.items[2]
-    assert unit.label == "Camera 4"  # from the catalog's row, not parsed again
+    hybrid = cat.kits[0].channel.items[2]
+    assert hybrid.label == "Camera 4"  # from the catalog's row, not parsed again
 
 
-def test_a_kit_names_the_unit_of_a_hybrid():
-    bad = HYBRIDS.replace(
-        '"unit fiber, 2LCU-2LCU-OS2+2X12AWGCUSTR-30M-B', '"2LCU-2LCU-OS2+2X12AWGCUSTR-30M-B'
-    )
-    cat = read(bad)
-    assert not cat.kits
-    assert "name the unit: unit fiber" in cat.problems[-1].message
-    other = HYBRIDS.replace("unit fiber, 2LCU-2LCU-OS2+2X12AWGCUSTR-30M-B",
-                            "unit fiber, 2LCU-2LCU-OS2+2X16AWGCU-50M-B")  # fmt: skip
-    cat = read(other)
+def test_a_kit_naming_a_unit_of_a_hybrid_is_deprecated():
+    old = HYBRIDS.replace('"2LCU-2LCU-OS2+2X12AWGCUSTR-30M-B",\n',
+                          '"unit fiber, 2LCU-2LCU-OS2+2X16AWGCU-50M-B",\n')  # fmt: skip
+    assert old != HYBRIDS
+    with pytest.warns(DeprecationWarning, match="unit fiber"):
+        cat = read(old)
     assert kit_bom(cat.kits[0])[-1] == ("2LCU-2LCU-OS2+2X16AWGCU-50M-B", "× 1")
 
 

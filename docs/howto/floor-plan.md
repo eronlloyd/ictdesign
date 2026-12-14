@@ -23,7 +23,7 @@ rack's location reads as TIA-606 gives it: the tile under the rack's front right
 ...     rect(0, 0, 19200, 13200),
 ...     keepouts=[Keepout("Column B-2", rect(6900, 6300, 600, 600), "column")],
 ...     structure=Structure(12.0, raised_floor_mm=600, tile_mm=600),
-...     grids=(Grid(), Grid("Columns", pitch=7200, pitch_y=6600, kind="columns")),
+...     grids=(Grid(), Grid("Columns", pitch_mm=7200, pitch_y_mm=6600, kind="columns")),
 ... )
 >>> floor.area_m2, floor.net_area_m2
 (253.44, 253.08)
@@ -53,7 +53,7 @@ rows avoid keepouts:
 >>> from ictdesign.spaces.racks import Rack, rack_type
 >>> eda = Space("eda", "Equipment distribution area", rect(4800, 0, 13500, 13200))
 >>> cabinet = Rack(rack_type("generic-cabinet-42u-600x1070"))
->>> rows = pack(Layout(floor, [eda]), cabinet, clearance("generic-cold-aisle"), space=eda)
+>>> rows = pack(Layout(floor, [eda]), cabinet, clearance=clearance("generic-cold-aisle"), space=eda)
 >>> [r.facing for r in rows[:2]], sum(r.count for r in rows)
 (['south', 'north'], 108)
 ```
@@ -91,8 +91,8 @@ carry a clearance. `check` reports:
 >>> row_a = layout.row(
 ...     [Rack(rack_type("generic-cabinet-42u-600x1070")) for _ in range(20)],
 ...     (5400, 2530),
-...     "south",
-...     RackGroup("row-a", "Row A"),
+...     facing="south",
+...     group=RackGroup("row-a", "Row A"),
 ...     role=RackRole("server", "Server", "#6250d6"),
 ...     clearance=cold,
 ... )

@@ -290,7 +290,7 @@ def _splice(text: str, plan: SplicePlan, used: dict[tuple[str, int], int], n: in
     for sd in (a, b):
         for fiber in sd.fibers:
             used[sd.item.name, fiber] = n
-    plan.join(a.item, a.fibers[0], b.item, b.fibers[0], len(a.fibers), tray, kind)  # type: ignore[arg-type]
+    plan.join(a.item, a.fibers[0], b.item, b.fibers[0], count=len(a.fibers), tray=tray, kind=kind)  # type: ignore[arg-type]
 
 
 # --- reading ---------------------------------------------------------------------------------
@@ -434,7 +434,7 @@ def describe(plan: SplicePlan) -> str:
         for n in range(_chain(plan, i, False), 0, -1):
             trial = SplicePlan(list(plan.a), list(plan.b), list(done.splices),
                                plan.tray_capacity)  # fmt: skip
-            trial.join(s.a_cable, s.a_fiber, s.b_cable, s.b_fiber, n, None, s.kind)
+            trial.join(s.a_cable, s.a_fiber, s.b_cable, s.b_fiber, count=n, tray=None, kind=s.kind)
             if trial.splices[i:] == plan.splices[i : i + n]:
                 break
         else:
@@ -446,7 +446,7 @@ def describe(plan: SplicePlan) -> str:
             line += f", {s.kind}"
         if tray is not None:
             line += f", tray {tray}"
-        done.join(s.a_cable, s.a_fiber, s.b_cable, s.b_fiber, n, tray, s.kind)
+        done.join(s.a_cable, s.a_fiber, s.b_cable, s.b_fiber, count=n, tray=tray, kind=s.kind)
         out.append(line)
         i += n
     return "\n".join(out)

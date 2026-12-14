@@ -46,7 +46,7 @@ def main(argv: list[str]) -> None:
     text += section(b, None)
     text += ["## Open assumptions, revision B", ""]
     for owner in DISCIPLINES:
-        open_ = register(b, owner, "assumed")
+        open_ = register(b, owner, status="assumed")
         if open_:
             text.append(f"- **{owner}**: " + ", ".join(f"`{path}` = {p}" for path, p in open_))
     text += ["", "## Changes from revision A to B", ""]

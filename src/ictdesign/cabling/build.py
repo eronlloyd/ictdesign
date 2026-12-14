@@ -412,8 +412,11 @@ def diagnose(text: str) -> list[BuildError]:
     """Every problem with a line, each a ``BuildError`` with its span and hint; empty when the
     line is good. A line that does not read stops at its first problem."""
     line = text.strip()
+    if _has_power(line):
+        from ._hybrid import diagnose as hybrid  # it reads the fiber through here
+
+        return hybrid(line)
     try:
-        _not_hybrid(line)
         parsed = _read(line)
     except BuildError as e:
         return [e]
@@ -429,7 +432,11 @@ def parse(text: str) -> Assembly:
     '2LCU-2LCU-OS2-3M-B'
     """
     line = text.strip()
-    _not_hybrid(line)
+    if _has_power(line):
+        from ._hybrid import as_assembly
+        from ._hybrid import parse as hybrid
+
+        return as_assembly(hybrid(line))
     parsed = _read(line)
     found = _checked(parsed, line)
     if found:
@@ -437,13 +444,15 @@ def parse(text: str) -> Assembly:
     return parsed.asm
 
 
-def _not_hybrid(line: str) -> None:
-    from .hybrids import is_hybrid  # hybrids reads its units through here
-
-    if is_hybrid(line):
-        raise LineError("Cable types joined by + make a hybrid cable, not one assembly.", line,
-                        hint="Read it with cabling.hybrids.parse, and take a unit from it with "
-                        "Hybrid.unit.")  # fmt: skip
+def _has_power(line: str) -> bool:
+    """Whether a line's cable types are joined by ``+``: fiber with power pairs."""
+    if not any(a in line for a in ARROWS):
+        return False
+    try:
+        parts = fields(line)
+    except LineError:  # _read says what is wrong with it
+        return False
+    return len(parts) > 1 and "+" in parts[1].text
 
 
 def _m(value_m: float) -> str:
@@ -468,7 +477,8 @@ def describe(asm: Assembly) -> str:
     b = (" + ".join(end(g.end, g.count, p.b_positions) for g in asm.b_mixed) if asm.b_mixed
          else end(asm.b, p.b_connectors, p.b_positions))  # fmt: skip
     out = [f"{end(asm.a, p.a_connectors, p.a_positions)} → {b}",
-           media_name(asm.type), f"{asm.length:g} {asm.length_unit}",
+           " + ".join([media_name(asm.type), *(c.text for c in asm.power)]),
+           f"{asm.length:g} {asm.length_unit}",
            f"type {asm.polarity}"]  # fmt: skip
     if asm.legs:
         out.append(f"legs {_m(asm.legs.leg_length_m)}")
@@ -507,7 +517,6 @@ def resolve(ref: str) -> Assembly:
     from .catalog import from_part_number
 
     text = ref.strip()
-    _not_hybrid(text)
     if text in assemblies():
         return assemblies()[text]
     if any(a in text for a in ARROWS):

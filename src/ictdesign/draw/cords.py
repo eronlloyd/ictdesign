@@ -22,6 +22,8 @@ import math
 from dataclasses import dataclass
 from typing import Literal
 
+from ..errors import ICTDesignError
+from ..problems import Problem as BaseProblem
 from .anchors import PlacedAnchor
 from .drawing import bezier, curve_points
 from .shapes import Curve, Meta
@@ -35,12 +37,11 @@ NO_META = Meta()
 
 
 @dataclass(frozen=True, slots=True)
-class Problem:
+class Problem(BaseProblem):
     """What is wrong with a cord as drawn: its ``kind`` and a ``message`` saying what to
     change."""
 
     kind: ProblemKind
-    message: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,7 +81,7 @@ def cord(a: End, b: End, via: tuple[Point, ...] = (), *, length_mm: float | None
         If ``length_mm`` or ``bend_radius_mm`` is negative.
     """
     if (length_mm is not None and length_mm < 0) or bend_radius_mm < 0:
-        raise ValueError("A cord's length and bend radius can't be negative.")
+        raise ICTDesignError("A cord's length and bend radius can't be negative.")
     (ax, ay, ad), (bx, by, bd) = _end(a), _end(b)
     lead = lead_mm if lead_mm is not None else max(2 * bend_radius_mm, 10.0)
     (ux, uy), (vx, vy) = _unit(ad), _unit(bd)

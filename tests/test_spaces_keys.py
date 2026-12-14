@@ -42,7 +42,7 @@ def test_facility_id_wins_over_the_name():
     lay = _room()
     p = lay.racks[0]
     assert rack_key(lay, p) == "rack:A01"
-    lay.racks[0] = type(p)(p.rack, p.x, p.y, facility_id="1TR.AB02")
+    lay.racks[0] = type(p)(p.rack, p.x_mm, p.y_mm, facility_id="1TR.AB02")
     assert rack_key(lay, lay.racks[0]) == "rack:1TR.AB02"
     assert device_key("rack:1TR.AB02", p.rack.devices[1]).startswith("device:1TR.AB02:U20")
 
