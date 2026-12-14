@@ -70,7 +70,7 @@ def _round(x: float) -> float:
     return round(x, 2) + 0.0
 
 
-def parabolic_cut_db(angle_deg: float, beamwidth_deg: float, floor_db: float) -> float:
+def parabolic_cut_db(angle_deg: float, *, beamwidth_deg: float, floor_db: float) -> float:
     """The attenuation of a parabolic main lobe ``angle_deg`` off its peak:
     min(12·(θ/θ3dB)², floor), 3 dB at half the beamwidth (3GPP TR 38.901 table 7.3-1).
 
@@ -87,6 +87,16 @@ def parabolic_cut_db(angle_deg: float, beamwidth_deg: float, floor_db: float) ->
     -------
     float
         The attenuation, in dB.
+
+    Raises
+    ------
+    AntennaError
+        If the beamwidth or the floor is not above 0.
+
+    Examples
+    --------
+    >>> parabolic_cut_db(32.5, beamwidth_deg=65, floor_db=30)
+    3.0
     """
     if beamwidth_deg <= 0 or floor_db <= 0:
         raise AntennaError("A beamwidth and a pattern floor must be above 0.")
@@ -220,8 +230,13 @@ class AntennaType:
 
 @cache
 def _model(h_bw: float | None, v_bw: float, tilt: float, floor: float) -> Pattern:
-    h = tuple(0.0 if h_bw is None else _round(parabolic_cut_db(a, h_bw, floor)) for a in range(360))
-    v = tuple(_round(parabolic_cut_db(a - tilt, v_bw, floor)) for a in range(360))
+    h = tuple(
+        0.0 if h_bw is None else _round(parabolic_cut_db(a, beamwidth_deg=h_bw, floor_db=floor))
+        for a in range(360)
+    )
+    v = tuple(
+        _round(parabolic_cut_db(a - tilt, beamwidth_deg=v_bw, floor_db=floor)) for a in range(360)
+    )
     return Pattern(h, v, floor)
 
 

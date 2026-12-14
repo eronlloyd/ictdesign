@@ -531,6 +531,17 @@ class TestLayers:
         assert b"/OCProperties" not in pdf_file(layered(), layers=False)
         assert b"/OCProperties" not in pdf_file(Drawing(items=[Rect(0, 0, 1, 1)]))
 
+    def test_pdfs_credit_ictdesign_dev(self):
+        pytest.importorskip("reportlab")
+        pypdf = pytest.importorskip("pypdf")
+        from ictdesign.draw.pdf import pdf_file, pdf_pages
+
+        for raw in (pdf_file(layered()), pdf_pages([layered()])):
+            meta = pypdf.PdfReader(io.BytesIO(raw)).metadata
+            assert (meta.creator, meta.producer) == ("ictdesign.dev", "ictdesign.dev")
+        meta = pypdf.PdfReader(io.BytesIO(pdf_pages([layered()], producer=""))).metadata
+        assert "ReportLab" in meta.producer
+
     def test_dxf_maps_layers_and_their_settings(self):
         ezdxf = pytest.importorskip("ezdxf")
         from ictdesign.draw.dxf import to_dxf

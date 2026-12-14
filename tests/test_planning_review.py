@@ -81,6 +81,7 @@ def test_a_plan_written_by_hand_without_halls_still_draws():
 def test_the_review_set_as_one_pdf():
     pdf = review_pdf(compose(Requirement("x", system="dgx-b200", sus=1)))
     assert pdf.startswith(b"%PDF") and pdf.count(b"/Type /Page") >= 7
+    assert b"(ictdesign.dev)" in pdf  # its Creator and Producer
     # Found by the stress test: every page is a sheet, not the floor plan at 1:1 (a 59 × 139 m
     # page in I8, past the size a PDF viewer opens).
     sizes = set(re.findall(rb"/MediaBox \[ ?0 0 ([\d.]+) ([\d.]+)", pdf))

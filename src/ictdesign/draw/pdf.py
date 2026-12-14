@@ -43,6 +43,8 @@ from .shapes import Style
 from .text import FONT_FILE
 from .transform import Transform
 
+CREDIT = "ictdesign.dev"  # how a PDF's Creator and Producer credit the library
+
 
 def _reportlab():
     try:
@@ -451,6 +453,8 @@ def pdf_file(drawing: Drawing, page: tuple[float, float] = (612.0, 792.0), margi
     buffer = io.BytesIO()
     canvas = Canvas(buffer, pagesize=page)
     canvas.setTitle(drawing.title or "Drawing")
+    canvas.setCreator(CREDIT)
+    canvas.setProducer(CREDIT)
     anchors = {drawing.anchor} if drawing.anchor else set()
     if anchors:
         canvas.bookmarkPage(drawing.anchor)
@@ -467,8 +471,8 @@ MM_TO_PT = 72 / 25.4
 
 def pdf_pages(drawings: list[Drawing], title: str = "",
               theme: dict[str, Style] | None = None, layers: bool = True, *,
-              invariant: bool = False, creator: str = "ictdesign", author: str = "",
-              producer: str = "", subject: str = "", keywords: tuple[str, ...] = (),
+              invariant: bool = False, creator: str = CREDIT, author: str = "",
+              producer: str = CREDIT, subject: str = "", keywords: tuple[str, ...] = (),
               outline: bool = False) -> bytes:  # fmt: skip
     """A PDF with each drawing on a page of its own size: a drawing in millimeters (or inches)
     whose ``view`` is the page prints at 1:1, as vector graphics. Layers of the same name on
@@ -476,7 +480,7 @@ def pdf_pages(drawings: list[Drawing], title: str = "",
     and random file id, so the same drawings give the same bytes every time; ``creator`` is
     the file's Creator, what made it, and ``author``, ``producer``, ``subject`` and
     ``keywords`` fill the document information of those names (a notice and its license, for
-    example); without ``producer`` the Producer is ReportLab's own.
+    example). Creator and Producer credit ictdesign.dev unless given.
 
     A drawing's ``anchor`` names its page, so a part on any page that links to ``#anchor``
     jumps to it. ``outline`` adds an outline of the pages by their titles, which the viewer
@@ -495,11 +499,11 @@ def pdf_pages(drawings: list[Drawing], title: str = "",
     invariant
         Whether to leave out the creation date and file id, for the same bytes every time.
     creator
-        The file's Creator.
+        The file's Creator, ictdesign.dev by default.
     author
         The document's Author.
     producer
-        The document's Producer; ReportLab's own when empty.
+        The document's Producer, ictdesign.dev by default; ReportLab's own when empty.
     subject
         The document's Subject.
     keywords
