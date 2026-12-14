@@ -19,12 +19,20 @@ shape's own geometry, moved sideways by its ``offset``:
 >>> [(op.stroke, op.width, op.dash) for op in lower(d)[0].items]
 [('#6b5a17', 4.2, ()), ('#f3d36b', 3.4, ()), ('#6b5a17', 0.25, (3, 1, 0.5, 1))]
 
+Lines take more kinds of layer, drawn along them (round a closed shape's outline too):
+
+* ``MarkerLine``: a marker (``markers()``: a circle, square, diamond, triangle, chevron,
+  cross, bar) at an interval, on each vertex, at the first or last point or at the middle,
+  turned to the line's direction: direction chevrons along a cable route, a dot on every bend;
+* ``HashLine``: short strokes across the line at an interval or on each vertex, both sides or
+  one: the rungs of a ladder rack, the ticks of a fence or a wall;
+* ``ArrowLine``: the line drawn as a filled arrow of its own width, with a head at its end.
+
 Every output draws them: SVG, PDF and PNG from the lowering pass, DXF as one entity per layer
 (a polyline of the layer's width and color, a solid hatch for a fill), with a ``pattern`` as
 a line type of its own. A symbol replaces the shape's fill and stroke; the shape's hatch, an
 arrowhead and its meta and title stay. Text, dimensions, rings and earth don't take symbols.
-Later steps of #540 add marker, hash and arrow lines, pattern fills and geometry generators
-as more layer kinds.
+Later steps of #540 add pattern fills and geometry generators as more layer kinds.
 """
 
 import functools
@@ -32,11 +40,12 @@ import math
 from dataclasses import dataclass
 
 from ..errors import ICTDesignError
-from ..geometry.plan import offset_curve
+from ..geometry.plan import line_length, line_substring, offset_curve, point_along
 from .drawing import arc_points, curve_points, rect_points
 from .shapes import Arc, Circle, Curve, Line, Polygon, Polyline, Rect, Style
 
-__all__ = ["SimpleFill", "SimpleLine", "SymbolError", "layer_style", "scale_symbol",
+__all__ = ["ArrowLine", "HashLine", "MarkerLine", "Pieces", "SimpleFill", "SimpleLine",
+           "SymbolError", "layer_style", "marker_outline", "markers", "scale_symbol",
            "shape_points", "symbol_parts"]  # fmt: skip
 
 
@@ -96,8 +105,182 @@ class SimpleFill:
         _check_opacity(self.opacity)
 
 
-SymbolLayer = SimpleLine | SimpleFill
+# Markers, each an outline in a unit square about the origin, pointing right (0 degrees);
+# "open" ones (a cross, a bar) are strokes, not filled.
+_UNIT_MARKERS: dict[str, tuple[tuple[tuple[float, float], ...], bool]] = {
+    "circle": (
+        tuple(
+            (0.5 * math.cos(math.radians(a)), 0.5 * math.sin(math.radians(a)))
+            for a in range(0, 360, 15)
+        ),
+        True,
+    ),  # fmt: skip
+    "square": (((-0.5, -0.5), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5)), True),
+    "diamond": (((0.0, -0.5), (0.5, 0.0), (0.0, 0.5), (-0.5, 0.0)), True),
+    "triangle": (((0.5, 0.0), (-0.5, -0.5), (-0.5, 0.5)), True),
+    "chevron": (((0.5, 0.0), (-0.5, -0.5), (-0.2, 0.0), (-0.5, 0.5)), True),
+    "cross": (((-0.5, -0.5), (0.5, 0.5), (0.0, 0.0), (-0.5, 0.5), (0.5, -0.5)), False),
+    "bar": (((0.0, -0.5), (0.0, 0.5)), False),
+}
+MARKER_FILLED = {name: closed for name, (_, closed) in _UNIT_MARKERS.items()}
+PLACEMENTS = ("interval", "vertices", "first", "last", "center")
+
+
+def markers() -> tuple[str, ...]:
+    """The names of the markers a ``MarkerLine`` can draw.
+
+    Returns
+    -------
+    tuple[str, ...]
+        The names.
+
+    Examples
+    --------
+    >>> markers()
+    ('circle', 'square', 'diamond', 'triangle', 'chevron', 'cross', 'bar')
+    """
+    return tuple(_UNIT_MARKERS)
+
+
+def marker_outline(name: str, x: float, y: float, size: float,
+                   angle: float = 0.0) -> tuple[list[tuple[float, float]], bool]:  # fmt: skip
+    """A marker's outline, ``size`` across, centered on (``x``, ``y``) and turned ``angle``
+    degrees as drawn (90 points it down the page), and whether it is a closed, filled shape.
+
+    Parameters
+    ----------
+    name
+        One of ``markers()``.
+    x, y
+        Its center.
+    size
+        Its size across, in drawing units.
+    angle
+        Its direction, degrees as drawn.
+
+    Returns
+    -------
+    tuple[list[tuple[float, float]], bool]
+        The points, and whether they close a filled shape.
+
+    Examples
+    --------
+    >>> marker_outline("square", 10, 10, 2)
+    ([(9.0, 9.0), (11.0, 9.0), (11.0, 11.0), (9.0, 11.0)], True)
+    """
+    if name not in _UNIT_MARKERS:
+        raise SymbolError(f"No marker {name!r}; use one of {', '.join(_UNIT_MARKERS)}.")
+    unit, closed = _UNIT_MARKERS[name]
+    c, s = math.cos(math.radians(angle)), math.sin(math.radians(angle))
+    pts = [(round(x + size * (u * c - v * s), 9) + 0.0, round(y + size * (u * s + v * c), 9) + 0.0)
+           for u, v in unit]  # fmt: skip
+    return pts, closed
+
+
+def _check_placement(placement: str, interval: float) -> None:
+    if placement not in PLACEMENTS:
+        raise SymbolError(f"placement is one of {', '.join(PLACEMENTS)}, not {placement!r}.")
+    if placement == "interval" and not interval > 0:
+        raise SymbolError(f"An interval must be more than 0, not {interval!r}.")
+
+
+@dataclass(frozen=True, slots=True)
+class MarkerLine:
+    """Markers along a line: ``marker`` (one of ``markers()``), ``size`` across, in ``fill``
+    with a ``stroke`` of ``width`` round it (a cross or a bar is drawn in ``stroke`` alone).
+
+    ``placement`` says where: every ``interval`` along the line starting ``start`` from its
+    beginning (half an interval when None), on each ``vertices``, at the ``first`` or ``last``
+    point, or at the ``center`` of its length. ``rotate`` turns each marker to the line's
+    direction there (a chevron points the way the line runs); ``angle`` turns it further.
+    ``offset`` moves the line they are placed on sideways first, as ``SimpleLine``'s does.
+    """
+
+    marker: str = "chevron"
+    size: float = 2.0
+    fill: str | None = "#0b0b0b"
+    stroke: str | None = None
+    width: float | None = None
+    placement: str = "interval"
+    interval: float = 10.0
+    start: float | None = None
+    rotate: bool = True
+    angle: float = 0.0
+    offset: float = 0.0
+
+    def __post_init__(self):
+        if self.marker not in _UNIT_MARKERS:
+            raise SymbolError(f"No marker {self.marker!r}; use one of "
+                              f"{', '.join(_UNIT_MARKERS)}.")  # fmt: skip
+        if not self.size > 0:
+            raise SymbolError(f"A marker's size must be more than 0, not {self.size!r}.")
+        _check_placement(self.placement, self.interval)
+
+
+@dataclass(frozen=True, slots=True)
+class HashLine:
+    """Short strokes across a line: ``length`` long, in ``stroke`` of ``width``, at
+    ``angle`` degrees to the line (90 is square across it), on ``side`` ``"both"``,
+    ``"left"`` or ``"right"`` of it (as its direction runs), placed as a ``MarkerLine``'s
+    markers are (``placement``, ``interval``, ``start``), after an ``offset``.
+    """
+
+    length: float = 2.0
+    stroke: str = "#0b0b0b"
+    width: float | None = None
+    angle: float = 90.0
+    side: str = "both"
+    placement: str = "interval"
+    interval: float = 3.0
+    start: float | None = None
+    offset: float = 0.0
+
+    def __post_init__(self):
+        if not self.length > 0:
+            raise SymbolError(f"A hash's length must be more than 0, not {self.length!r}.")
+        if self.side not in ("both", "left", "right"):
+            raise SymbolError(f"side is both, left or right, not {self.side!r}.")
+        _check_placement(self.placement, self.interval)
+
+
+@dataclass(frozen=True, slots=True)
+class ArrowLine:
+    """The line drawn as a filled arrow: a band ``width`` across, in ``fill`` with a
+    ``stroke`` of ``stroke_width`` round it, ending in a head ``head_length`` long and
+    ``head_width`` across at the line's last point (and at its first too when ``double``).
+    A line shorter than its head (or two) is drawn as a head alone.
+    """
+
+    width: float = 1.5
+    head_length: float = 4.0
+    head_width: float = 4.5
+    fill: str | None = "#0b0b0b"
+    stroke: str | None = None
+    stroke_width: float | None = None
+    double: bool = False
+    offset: float = 0.0
+
+    def __post_init__(self):
+        if not (self.width > 0 and self.head_length > 0 and self.head_width > 0):
+            raise SymbolError("An arrow's width, head length and head width must be more than 0.")
+
+
+SymbolLayer = SimpleLine | SimpleFill | MarkerLine | HashLine | ArrowLine
+_LAYERS = (SimpleLine, SimpleFill, MarkerLine, HashLine, ArrowLine)
 SAME = None  # a part drawn on the shape's own geometry, unmoved
+
+
+@dataclass(frozen=True, slots=True)
+class Pieces:
+    """What a layer that draws apart from the line draws: ``runs`` of points, each with
+    whether it is closed (a marker, an arrow) or open (a hash, a cross)."""
+
+    runs: tuple[tuple[tuple[tuple[float, float], ...], bool], ...]
+
+    @property
+    def closed(self) -> bool:
+        """Whether every run is closed, so a fill fills them."""
+        return all(c for _, c in self.runs)
 
 
 Points = list[tuple[float, float]]
@@ -132,17 +315,104 @@ def symbol_parts(symbol: tuple, points: Points, closed: bool,
     """
     out: list = []
     for layer in symbol:
-        if not isinstance(layer, SimpleLine | SimpleFill):
-            raise SymbolError(f"A symbol is made of symbol layers (SimpleLine, SimpleFill), not "
+        if not isinstance(layer, _LAYERS):
+            raise SymbolError(f"A symbol is made of symbol layers "
+                              f"({', '.join(k.__name__ for k in _LAYERS)}), not "
                               f"{type(layer).__name__}.")  # fmt: skip
         if isinstance(layer, SimpleFill) and not closed:
             raise SymbolError(f"A SimpleFill can't fill a {kind}, which is open; draw it with "
-                              "SimpleLine layers, or close it as a Polygon.")  # fmt: skip
+                              "line layers, or close it as a Polygon.")  # fmt: skip
+        moved = points
         if layer.offset and not math.isclose(layer.offset, 0.0):
-            out.append((layer, offset_curve(points, layer.offset, closed=closed)))
+            moved = offset_curve(points, layer.offset, closed=closed)
+        if isinstance(layer, SimpleLine | SimpleFill):
+            out.append((layer, SAME if moved is points else moved))
+            continue
+        path = [*moved, moved[0]] if closed and len(moved) > 1 else list(moved)
+        if len(path) < 2 or line_length(path) <= 0:
+            out.append((layer, Pieces(())))
+        elif isinstance(layer, MarkerLine):
+            out.append((layer, _markers(layer, path)))
+        elif isinstance(layer, HashLine):
+            out.append((layer, _hashes(layer, path)))
         else:
-            out.append((layer, SAME))
+            out.append((layer, _arrow(layer, path)))
     return out
+
+
+def _places(placement: str, interval: float, start: float | None,
+            path: Points) -> list[tuple[tuple[float, float], float]]:  # fmt: skip
+    """Points along ``path`` and the direction there, by a layer's placement."""
+    total = line_length(path)
+    if placement == "interval":
+        first = interval / 2 if start is None else start
+        n = math.floor((total - first) / interval + 1e-9) + 1 if total >= first else 0
+        return [point_along(path, first + i * interval) for i in range(n)]
+    if placement == "first":
+        return [point_along(path, 0.0)]
+    if placement == "last":
+        (p, _), (_, a) = point_along(path, total), point_along(path, total - 1e-9 * total)
+        return [(p, a)]
+    if placement == "center":
+        return [point_along(path, total / 2)]
+    out: list[tuple[tuple[float, float], float]] = []
+    run = 0.0  # vertices: each, turned as the segment that leaves it (the last, ends)
+    for i, p in enumerate(path):
+        if i:
+            run += math.dist(path[i - 1], p)
+        if i < len(path) - 1 or not out or math.dist(out[-1][0], p) > 1e-9:
+            angle = point_along(path, min(run, total - 1e-9 * total))[1]
+            out.append(((float(p[0]), float(p[1])), angle))
+    return out
+
+
+def _markers(layer: MarkerLine, path: Points) -> Pieces:
+    runs = []
+    for (x, y), direction in _places(layer.placement, layer.interval, layer.start, path):
+        angle = (direction if layer.rotate else 0.0) + layer.angle
+        pts, closed = marker_outline(layer.marker, x, y, layer.size, angle)
+        runs.append((tuple(pts), closed))
+    return Pieces(tuple(runs))
+
+
+def _hashes(layer: HashLine, path: Points) -> Pieces:
+    a = {"both": -layer.length / 2, "left": -layer.length, "right": 0.0}[layer.side]
+    runs = []
+    for (x, y), direction in _places(layer.placement, layer.interval, layer.start, path):
+        t = math.radians(direction + layer.angle)  # 90 more than the line's: to its right
+        c, s = math.cos(t), math.sin(t)
+        b = a + layer.length
+        runs.append((((round(x + a * c, 9) + 0.0, round(y + a * s, 9) + 0.0),
+                      (round(x + b * c, 9) + 0.0, round(y + b * s, 9) + 0.0)), False))  # fmt: skip
+    return Pieces(tuple(runs))
+
+
+def _arrow(layer: ArrowLine, path: Points) -> Pieces:
+    total = line_length(path)
+    heads = 2 if layer.double else 1
+    head = min(layer.head_length, total / heads)
+    body = line_substring(path, head if layer.double else 0.0, total - head)
+    hw, bw = layer.head_width / 2, layer.width / 2
+
+    def head_at(tip_d: float, base_d: float) -> list[tuple[float, float]]:
+        (tx, ty), _ = point_along(path, tip_d)
+        (bx, by), d = point_along(path, base_d)
+        t = math.radians(d)
+        nx, ny = math.sin(t), -math.cos(t)  # left of the line's direction
+        return [(bx + nx * hw, by + ny * hw), (tx, ty), (bx - nx * hw, by - ny * hw)]
+
+    end = head_at(total, total - head)
+    if len(body) >= 2:
+        left, right = offset_curve(body, bw), offset_curve(body, -bw)
+        tip = end[1]
+        ring = [*right, (end[2][0], end[2][1]), tip, (end[0][0], end[0][1]), *left[::-1]]
+        if layer.double:
+            start = head_at(0.0, head)
+            ring += [start[0], start[1], start[2]]  # the start head, round the back
+        pts = ring
+    else:
+        pts = end
+    return Pieces(((tuple((round(x, 9) + 0.0, round(y, 9) + 0.0) for x, y in pts), True),))
 
 
 def shape_points(it) -> list[tuple[float, float]]:
@@ -204,11 +474,15 @@ def scale_symbol(symbol: tuple, k: float) -> tuple:
     """
     from dataclasses import replace
 
+    lengths = {MarkerLine: ("size", "interval", "start"), HashLine: ("length", "interval",
+               "start"), ArrowLine: ("head_length", "head_width", "stroke_width")}  # fmt: skip
     out = []
     for layer in symbol:
         kw: dict = {"offset": layer.offset * k}
-        if layer.width is not None:
-            kw["width"] = layer.width * k
+        for name in ("width", *lengths.get(type(layer), ())):
+            v = getattr(layer, name)
+            if v is not None:
+                kw[name] = v * k
         if isinstance(layer, SimpleLine) and layer.pattern:
             kw["pattern"] = tuple(v * k for v in layer.pattern)
         out.append(replace(layer, **kw))
@@ -236,6 +510,13 @@ def layer_style(layer: SymbolLayer) -> Style:
 cad_color=None, opacity=None, layer=None, linetype=None, visible=None, animation=None, \
 pattern=(4, 1), symbol=None)
     """
+    if isinstance(layer, MarkerLine):
+        return Style(fill=layer.fill, stroke=layer.stroke if MARKER_FILLED[layer.marker]
+                     else layer.stroke or layer.fill, width=layer.width)  # fmt: skip
+    if isinstance(layer, HashLine):
+        return Style(stroke=layer.stroke, width=layer.width)
+    if isinstance(layer, ArrowLine):
+        return Style(fill=layer.fill, stroke=layer.stroke, width=layer.stroke_width)
     if isinstance(layer, SimpleFill):
         return Style(fill=layer.fill, stroke=layer.stroke, width=layer.width,
                      opacity=layer.opacity)  # fmt: skip
