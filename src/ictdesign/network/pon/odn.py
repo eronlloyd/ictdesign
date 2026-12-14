@@ -1,0 +1,257 @@
+"""An optical distribution network (ODN) as it is built: sites, splitters of every kind, the
+length of each leg, and the outputs left spare.
+
+``Odn`` builds the same graph ``gpon`` does (``role``, ``tier``, ``split`` on the nodes,
+``length_m`` on the edges), so ``ont_losses``, ``ont_budgets``, ``odn_return_loss`` and
+``port_reach`` all read it, and adds what a plan names:
+
+* **Sites.** Each node has a ``kind`` (``co``, ``fdh``, ``cabinet``, ``closure``, ``terminal``,
+  ``telecom-room``, ``premises``) and the ``site`` it stands in, so a split plan can be listed by
+  where its parts go.
+* **Splitters.** A balanced splitter takes a ``split`` of ``"1:n"`` or ``"2:n"`` and loses what
+  ITU-T G.671 clause 6.6 allows. An unbalanced splitter or a tap takes ``ratios``, the
+  percentage of the power each output gets (``(10, 90)`` for a 10/90 tap). G.671 leaves the
+  losses of those for further study (clause 6.3), so each output loses its ideal share,
+  ``-10·log10(ratio)``, plus the ``excess_loss_db`` from the part's data sheet, or the
+  ``port_loss_db`` given for each output. A leg leaving an unbalanced splitter names its
+  output with ``port``.
+* **Spare legs.** Outputs with nothing on them, by splitter (``spare_legs``).
+
+``centralized``, ``cascaded`` and ``tapped`` build the three usual shapes.
+
+>>> from ictdesign.network.pon import Odn, ont_budgets
+>>> odn = Odn(site="CO 1")
+>>> odn.splitter("fdh-1", "olt", split="1:32", length_m=3000, kind="fdh", site="FDH 1")
+'fdh-1'
+>>> odn.ont("ont-1", "fdh-1", length_m=450)
+'ont-1'
+>>> odn.spare_legs()
+{'fdh-1': 31}
+>>> b = ont_budgets(odn.graph, pon_class="gpon-b-plus")["ont-1"]
+>>> round(b.downstream.max_loss_db, 2), b.passes
+(23.93, True)
+
+A 10/90 tap whose data sheet gives 0.5 dB of excess loss:
+
+>>> t = Odn()
+>>> t.splitter("tap-1", "olt", ratios=(10, 90), excess_loss_db=0.5, length_m=1000, kind="closure")
+'tap-1'
+>>> [round(x, 2) for x in t.graph.nodes["tap-1"]["port_loss_db"]]
+[10.5, 0.96]
+
+Four taps along one fiber, each feeding a 1:4 terminal, and a fifth terminal at the end. The
+far terminals see so little loss that they fall under the XGS-PON N1 floor of 14 dB:
+
+>>> from ictdesign.network.pon import tapped
+>>> chain = tapped([10, 15, 25, 50], 4, feeder_m=2000, spacing_m=500, excess_loss_db=0.5)
+>>> b = ont_budgets(chain.graph, pon_class="xgs-pon-n1")
+>>> [(n, round(b[n].min_loss_db, 1), b[n].passes) for n in ("ont-1", "ont-9", "ont-17")]
+[('ont-1', 15.9, True), ('ont-9', 14.1, True), ('ont-17', 12.8, False)]
+"""
+
+import math
+from collections.abc import Hashable, Sequence
+
+from ...draw.graph import Graph
+from ...optical.components import ComponentError, pon_splitter
+from .classes import PonError
+
+SITE_KINDS = ("co", "fdh", "cabinet", "closure", "terminal", "telecom-room", "premises")
+
+
+class Odn:
+    """An ODN under construction from one OLT port. ``graph`` is the plan, ready for the
+    analyses of ``network.pon``."""
+
+    def __init__(self, olt: str = "olt", *, site: str = "", kind: str = "co") -> None:
+        _kind(kind)
+        self.olt = olt
+        self.graph = Graph()
+        self.graph.add_node(olt, role="olt", tier=0, kind=kind, site=site, label=olt.upper())
+        self._outputs: dict[Hashable, int] = {olt: 1}
+        self._used: dict[Hashable, set[int]] = {olt: set()}
+
+    def splitter(self, name: str, parent: Hashable, *, length_m: float, split: str = "",
+                 ratios: Sequence[float] = (), excess_loss_db: float | None = None,
+                 port_loss_db: Sequence[float] = (), port: int | None = None,
+                 reach: str = "normal", kind: str = "fdh", site: str = "") -> str:  # fmt: skip
+        """Add a splitter ``length_m`` of fiber from ``parent`` (on its output ``port``, which
+        an unbalanced parent needs). Give a balanced ``split`` (``"1:32"``, ``"2:16"``) or the
+        ``ratios`` of an unbalanced splitter or tap, in percent, with its data sheet's
+        ``excess_loss_db`` or the ``port_loss_db`` of each output."""
+        _kind(kind)
+        if bool(split) == bool(ratios):
+            raise PonError(f"Give splitter {name!r} a split such as 1:32 or the ratios of an "
+                           "unbalanced splitter, not both.")  # fmt: skip
+        attrs: dict = {"role": "splitter", "kind": kind, "site": site}
+        if split:
+            try:
+                inputs, outputs = (int(x) for x in split.split(":"))
+                pon_splitter(outputs, inputs=inputs)
+            except ComponentError as e:
+                raise PonError(f"Splitter {name!r}: {e}") from None
+            except ValueError:
+                raise PonError(
+                    f"Splitter {name!r}: {split!r} is not a ratio such as 1:32."
+                ) from None
+            if reach not in ("normal", "extended"):
+                raise PonError(f"“{reach}” is not a reach (use normal or extended).")
+            attrs |= {"split": split, "reach": reach, "label": split}
+        else:
+            outputs = len(ratios)
+            attrs |= {"ratios": tuple(float(r) for r in ratios),
+                      "port_loss_db": _port_losses(name, ratios, excess_loss_db, port_loss_db),
+                      "label": "/".join(f"{r:g}" for r in ratios)}  # fmt: skip
+        self._attach(name, parent, length_m, port)
+        self.graph.nodes[name].update(attrs)
+        self._outputs[name] = outputs
+        self._used[name] = set()
+        return name
+
+    def ont(self, name: str, parent: Hashable, *, length_m: float, port: int | None = None,
+            kind: str = "premises", site: str = "") -> str:  # fmt: skip
+        """Add an ONT ``length_m`` of fiber from ``parent``, on its output ``port``."""
+        _kind(kind)
+        self._attach(name, parent, length_m, port)
+        self.graph.nodes[name].update(role="ont", kind=kind, site=site, label=name.upper())
+        return name
+
+    def spare_legs(self) -> dict[Hashable, int]:
+        """The outputs with nothing on them, by splitter."""
+        return {n: self._outputs[n] - len(self._used[n]) for n in self._outputs
+                if n != self.olt and self._outputs[n] > len(self._used[n])}  # fmt: skip
+
+    def _attach(self, name: str, parent: Hashable, length_m: float, port: int | None) -> None:
+        if name in self.graph.nodes:
+            raise PonError(f"There is already a node named {name!r}.")
+        if parent not in self._outputs:
+            raise PonError(f"{parent!r} is not the OLT or a splitter of this ODN.")
+        if not 0 <= length_m <= 100_000:
+            raise PonError(f"A leg of {length_m:g} m is out of range (0 to 100 km).")
+        used, outputs = self._used[parent], self._outputs[parent]
+        unbalanced = "port_loss_db" in self.graph.nodes[parent]
+        if port is None:
+            if unbalanced:
+                raise PonError(f"Name the output of unbalanced splitter {parent!r} that "
+                               f"{name!r} hangs on (port 0 to {outputs - 1}).")  # fmt: skip
+            port = min((p for p in range(outputs) if p not in used), default=outputs)
+        if not 0 <= port < outputs:
+            raise PonError(f"{parent!r} has no output {port} for {name!r}; it has {outputs}.")
+        if port in used:
+            raise PonError(f"Output {port} of {parent!r} is already in use.")
+        used.add(port)
+        tier = int(self.graph.nodes[parent].get("tier", 0)) + 1
+        self.graph.add_node(name, tier=tier)
+        self.graph.add_edge(parent, name, length_m=float(length_m), port=port)
+
+
+def _kind(kind: str) -> None:
+    if kind not in SITE_KINDS:
+        raise PonError(f"“{kind}” is not a kind of site (use {', '.join(SITE_KINDS)}).")
+
+
+def _port_losses(name, ratios, excess_loss_db, port_loss_db) -> list[float]:
+    if len(ratios) < 2 or any(r <= 0 for r in ratios) or abs(sum(ratios) - 100) > 0.5:
+        raise PonError(f"Splitter {name!r}: give two or more positive ratios that add up to "
+                       "100 %.")  # fmt: skip
+    if port_loss_db:
+        if len(port_loss_db) != len(ratios):
+            raise PonError(f"Splitter {name!r}: give one port_loss_db per output.")
+        return [float(x) for x in port_loss_db]
+    if excess_loss_db is None:
+        raise PonError(f"Splitter {name!r}: G.671 sets no losses for an unbalanced splitter or "
+                       "tap; give its data sheet's excess_loss_db or port_loss_db.")  # fmt: skip
+    if not 0 <= excess_loss_db <= 5:
+        raise PonError(f"Splitter {name!r}: an excess loss of {excess_loss_db:g} dB is out of "
+                       "range (0 to 5 dB).")  # fmt: skip
+    return [-10 * math.log10(r / 100) + excess_loss_db for r in ratios]
+
+
+def centralized(outputs: int, feeder_m: float, *, distribution_m: float = 0.0,
+                drop_m: float = 50.0, onts: int | None = None,
+                olt: str = "olt") -> Odn:  # fmt: skip
+    """One 1:``outputs`` splitter in a fiber distribution hub ``feeder_m`` from the OLT, and
+    ``onts`` ONTs (all its outputs by default) each ``distribution_m`` plus ``drop_m`` away.
+    The rest of the outputs are spare."""
+    odn = Odn(olt, site="CO")
+    odn.splitter("fdh-1", olt, split=f"1:{outputs}", length_m=feeder_m, kind="fdh",
+                 site="FDH 1")  # fmt: skip
+    count = outputs if onts is None else onts
+    if not 0 < count <= outputs:
+        raise PonError(f"A 1:{outputs} serves 1 to {outputs} ONTs, not {count}.")
+    for i in range(1, count + 1):
+        odn.ont(f"ont-{i}", "fdh-1", length_m=distribution_m + drop_m)
+    return odn
+
+
+def cascaded(splits: Sequence[int], feeder_m: float, *, distribution_m: Sequence[float] = (),
+             drop_m: float = 50.0, onts: int | None = None, olt: str = "olt") -> Odn:  # fmt: skip
+    """Splitters in stages, as ``gpon`` builds them: the first in a cabinet ``feeder_m`` from
+    the OLT, each later stage on every output of the one before, ``distribution_m`` apart (one
+    length per gap), the last in terminals; then ``onts`` ONTs (every output by default),
+    ``drop_m`` from the terminals, filling one terminal before the next."""
+    if not splits:
+        raise PonError("Give at least one splitter stage.")
+    if len(distribution_m) not in (0, len(splits) - 1):
+        raise PonError("Give one distribution length per gap between splitter stages.")
+    gaps = list(distribution_m) or [0.0] * (len(splits) - 1)
+    odn = Odn(olt, site="CO")
+    level: list[str] = [olt]
+    for stage, ratio in enumerate(splits):
+        last = stage == len(splits) - 1
+        kind = "terminal" if last and len(splits) > 1 else ("cabinet" if stage == 0 else "closure")
+        nxt: list[str] = []
+        for parent in level:
+            fan = 1 if parent == olt else splits[stage - 1]
+            for _ in range(fan):
+                name = f"s{stage + 1}-{len(nxt) + 1}"
+                odn.splitter(name, parent, split=f"1:{ratio}",
+                             length_m=feeder_m if stage == 0 else gaps[stage - 1], kind=kind,
+                             site=name.upper())  # fmt: skip
+                nxt.append(name)
+        level = nxt
+    capacity = len(level) * splits[-1]
+    count = capacity if onts is None else onts
+    if not 0 < count <= capacity:
+        raise PonError(f"These stages serve 1 to {capacity} ONTs, not {count}.")
+    for i in range(count):
+        odn.ont(f"ont-{i + 1}", level[i // splits[-1]], length_m=drop_m)
+    return odn
+
+
+def tapped(taps: Sequence[float], terminal_split: int, *, feeder_m: float, spacing_m: float,
+           excess_loss_db: float, drop_m: float = 50.0, olt: str = "olt") -> Odn:  # fmt: skip
+    """A chain of taps along one fiber: the first ``feeder_m`` from the OLT, the rest
+    ``spacing_m`` apart. Tap ``i`` sends ``taps[i]`` percent of its power (output 0) to a
+    1:``terminal_split`` terminal beside it and the rest (output 1) on down the chain, whose
+    end feeds one more terminal. Every terminal serves ``terminal_split`` ONTs ``drop_m``
+    away. ``excess_loss_db`` is each tap's excess loss, from its data sheet."""
+    if not taps:
+        raise PonError("Give at least one tap ratio.")
+    odn = Odn(olt, site="CO")
+    parent, port = olt, None
+    terminals = []
+    for i, pct in enumerate(taps, 1):
+        if not 0 < pct < 100:
+            raise PonError(f"A tap sends 0 to 100 % of its power to its drop, not {pct:g} %.")
+        tap = odn.splitter(f"tap-{i}", parent, ratios=(pct, 100 - pct),
+                           excess_loss_db=excess_loss_db, port=port,
+                           length_m=feeder_m if i == 1 else spacing_m, kind="closure",
+                           site=f"CLOSURE {i}")  # fmt: skip
+        terminals.append(odn.splitter(f"t{i}", tap, split=f"1:{terminal_split}", port=0,
+                                      length_m=0.0, kind="terminal",
+                                      site=f"CLOSURE {i}"))  # fmt: skip
+        parent, port = tap, 1
+    end = len(taps) + 1
+    terminals.append(odn.splitter(f"t{end}", parent, split=f"1:{terminal_split}", port=port,
+                                  length_m=spacing_m, kind="terminal",
+                                  site=f"TERMINAL {end}"))  # fmt: skip
+    n = 0
+    for t in terminals:
+        for _ in range(terminal_split):
+            n += 1
+            odn.ont(f"ont-{n}", t, length_m=drop_m)
+    return odn
+
+
+__all__ = ["SITE_KINDS", "Odn", "cascaded", "centralized", "tapped"]
