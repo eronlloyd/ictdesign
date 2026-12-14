@@ -132,6 +132,11 @@ class Level:
 
 @dataclass(frozen=True, slots=True)
 class PathResult:
+    """A wavelength's path across a ROADM network: its route and the filters it passes, their
+    loss and combined passband, the fiber's loss and length, latency, the power received per
+    channel, its OSNR (None when a node on the way has no pre-amplifier), the power after each
+    event, and the links it takes."""
+
     route: tuple[Hashable, ...]
     filters: tuple[Filter, ...]  # add, every express, drop, in order
     filter_loss_db: float

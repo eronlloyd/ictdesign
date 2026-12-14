@@ -163,6 +163,10 @@ class Lane:
 
 @dataclass(frozen=True, slots=True)
 class End:
+    """One end of an assembly: its connector (a slug of ``data/connectors.toml``), the
+    ferrule polish (``pc``, ``upc``, ``apc``; empty for copper and coax) and, for MPO and
+    MMC, whether it is ``pinned`` (male) or ``unpinned`` (female)."""
+
     connector: str  # a slug of data/connectors.toml
     polish: Polish = ""  # pc, upc, apc ("" for copper and coax)
     pins: Pins = ""  # MPO and MMC: pinned (male) or unpinned (female)
@@ -472,6 +476,22 @@ def assemblies() -> dict[str, Assembly]:
 
 
 def assembly(slug: str) -> Assembly:
+    """A generic assembly from ``data/assemblies.toml`` by its slug.
+
+    Parameters
+    ----------
+    slug
+        Its slug, such as ``lc-lc-duplex-om4-2m``.
+
+    Returns
+    -------
+    Assembly
+
+    Raises
+    ------
+    AssemblyError
+        For a slug the table doesn't have.
+    """
     try:
         return assemblies()[slug]
     except KeyError:

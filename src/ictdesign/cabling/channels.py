@@ -178,6 +178,9 @@ class Problem(BaseProblem):
 
 @dataclass(frozen=True, slots=True)
 class LossRow:
+    """One row of a channel's loss table: what it is, its loss in dB and the indexes of the
+    items it counts."""
+
     what: str
     db: float
     items: tuple[int, ...] = ()
@@ -231,6 +234,9 @@ def _length_m(item: Item) -> float:
 
 @dataclass(frozen=True, slots=True)
 class Channel:
+    """A channel: its items in order from end A to end B (equipment, cords, panels, trunks,
+    joins), and an optional name. ``chain.parse`` reads one from text."""
+
     items: tuple[Item, ...]
     name: str = ""
 

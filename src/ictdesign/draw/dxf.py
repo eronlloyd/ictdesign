@@ -70,6 +70,18 @@ def layer_name(name: str) -> str:
 
 
 def block_name(c: Component) -> str:
+    """A component's name as a DXF block name: letters, digits, ``-`` and ``_`` kept, anything
+    else replaced by ``_``.
+
+    Parameters
+    ----------
+    c
+        The component.
+
+    Returns
+    -------
+    str
+    """
     return "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in c.name)
 
 

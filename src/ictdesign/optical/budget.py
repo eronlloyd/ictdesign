@@ -42,6 +42,11 @@ def check(value: float, what: str, low: float, high: float) -> float:
 
 
 def g(value: float) -> str:
+    """A number as a budget prints it: rounded to four places, with no trailing zeros.
+
+    >>> g(0.75), g(3.0), g(1.23456)
+    ('0.75', '3', '1.2346')
+    """
     return f"{round(value, 4):g}"
 
 
@@ -126,6 +131,9 @@ class LossInput:
 
 @dataclass(frozen=True, slots=True)
 class LossItem:
+    """One row of a loss budget: what it is (fiber, connectors, splices, splitter or other),
+    its label, quantity and unit, and its loss in dB."""
+
     key: Literal["fiber", "connectors", "splices", "splitter", "other"]
     label: str
     quantity: str
@@ -135,6 +143,9 @@ class LossItem:
 
 @dataclass(frozen=True, slots=True)
 class LossResult:
+    """A link's loss budget: the input, a row for each kind of loss, and the fiber's
+    attenuation used, with the nominal and maximum loss as properties."""
+
     inp: LossInput
     items: tuple[LossItem, ...]
     attenuation_db_per_km: float
@@ -202,6 +213,18 @@ class LossResult:
 
 
 def calculate_loss(inp: LossInput) -> LossResult:
+    """The loss budget of a link.
+
+    Parameters
+    ----------
+    inp
+        The link: length, wavelength, fiber, connections, splices and any splitter or other
+        loss. Attenuation, connection and splice losses not given take the planning values.
+
+    Returns
+    -------
+    LossResult
+    """
     if inp.attenuation_db_per_km is not None:
         alpha = inp.attenuation_db_per_km
     elif inp.fiber:
@@ -251,6 +274,10 @@ def calculate_loss(inp: LossInput) -> LossResult:
 
 @dataclass(frozen=True, slots=True)
 class PowerPreset:
+    """An equipment class for a power budget, from the standard that defines it: launch power
+    range, receiver sensitivity and overload, path penalty, margin, the attenuation range it
+    specifies, its family and its transmitter's wavelength. ``POWER_PRESETS`` holds them."""
+
     label: str
     launch_power_min_dbm: float  # mean launched power at S
     launch_power_max_dbm: float
@@ -409,6 +436,9 @@ class PowerInput:
 
 @dataclass(frozen=True, slots=True)
 class PowerResult:
+    """A power budget: the input and its preset, with the power at the receiver, the margin
+    and whether the link works as properties."""
+
     inp: PowerInput
 
     tool_name = "Optical power budget calculator"
@@ -530,4 +560,15 @@ class PowerResult:
 
 
 def calculate_power(inp: PowerInput) -> PowerResult:
+    """The power budget of a link for an equipment preset.
+
+    Parameters
+    ----------
+    inp
+        The preset, the link's loss and any margin or penalty given.
+
+    Returns
+    -------
+    PowerResult
+    """
     return PowerResult(inp)

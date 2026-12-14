@@ -19,6 +19,10 @@ Placed = tuple[float, float, float, int]  # x, y, radius, line index
 
 
 class Container(Protocol):
+    """What the circle packer needs from a container shape: a seed point for the first circle,
+    anchor points, candidate places touching the wall next to a placed circle, and whether a
+    circle of radius ``r`` fits at a point."""
+
     def seed(self, r: float) -> tuple[float, float] | None: ...
     def anchors(self, r: float) -> list[tuple[float, float]]: ...
     def wall_candidates(self, x: float, y: float, rj: float, r: float): ...

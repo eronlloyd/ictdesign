@@ -146,6 +146,8 @@ class Section:
 
 @dataclass(frozen=True, slots=True)
 class Run:
+    """A conduit run: its sections in order from end A, and the coefficient of friction."""
+
     sections: tuple[Section, ...]
     friction: float = DEFAULT_FRICTION
 
@@ -172,6 +174,8 @@ class Run:
 
 @dataclass(frozen=True, slots=True)
 class Step:
+    """The tension after one section of a pull."""
+
     section: Section
     tension_n: float  # after this section
 
@@ -343,6 +347,23 @@ def correction_factor(lines: Sequence[CableLine], inner_mm: float) -> tuple[floa
 
 def tensions(sections: Sequence[Section], weight_kg_per_m: float, friction: float,
              w: float) -> list[Step]:  # fmt: skip
+    """The tension after each section, pulled from the first section to the last.
+
+    Parameters
+    ----------
+    sections
+        The run's sections in the order pulled.
+    weight_kg_per_m
+        The weight of everything pulled.
+    friction
+        The coefficient of friction, unless a straight section gives its own.
+    w
+        The weight correction factor (1, or more for three cables in a conduit).
+
+    Returns
+    -------
+    list of Step
+    """
     weight = weight_kg_per_m * STANDARD_GRAVITY  # N/m
     t = 0.0
     steps = []
@@ -390,6 +411,8 @@ def pull(label: str, lines: Sequence[CableLine], inner_mm: float | None,
 
 @dataclass(frozen=True, slots=True)
 class PullSummary:
+    """A run's pulls: one for each cable pulled, with whether every one is within its limits."""
+
     run: Run
     pulls: list[PullResult]
 

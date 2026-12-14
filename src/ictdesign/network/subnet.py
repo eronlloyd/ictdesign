@@ -16,6 +16,10 @@ class SubnetError(ICTDesignError):
 
 @dataclass(frozen=True, slots=True)
 class SubnetResult:
+    """What the subnet calculator gives for one address or prefix: the network, prefix length,
+    netmask and host mask, broadcast address (None for IPv6), first and last usable hosts,
+    and the address counts."""
+
     query: str
     version: int
     address: str

@@ -128,6 +128,10 @@ def _fields(s: Style) -> tuple:
 
 @dataclass(frozen=True, slots=True)
 class Rect:
+    """A rectangle from its top-left corner (``x``, ``y``), width ``w`` and height ``h``, with
+    rounded corners of radius ``rx``, its fill, stroke and stroke width (None takes the
+    theme's), layer, title (a tooltip in SVG), style class, dash and metadata."""
+
     x: float
     y: float
     w: float
@@ -145,6 +149,10 @@ class Rect:
 
 @dataclass(frozen=True, slots=True)
 class Circle:
+    """A circle centered at (``cx``, ``cy``) with radius ``r``, with its fill, stroke and stroke
+    width (None takes the theme's), layer, title (a tooltip in SVG), style class, dash and
+    metadata."""
+
     cx: float
     cy: float
     r: float

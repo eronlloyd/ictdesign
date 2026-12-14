@@ -42,6 +42,9 @@ class ComponentError(ICTDesignError):
 
 @dataclass(frozen=True, slots=True)
 class AttenuationGrade:
+    """An IEC 61753-1 connector attenuation grade: its letter, single-mode or multimode, the most
+    the mean may be and the most at least 97 % of connections may lose, and its source."""
+
     grade: str
     mode: Literal["single", "multi"]
     mean_db: float  # the most the mean may be
@@ -51,6 +54,9 @@ class AttenuationGrade:
 
 @dataclass(frozen=True, slots=True)
 class ReturnLossGrade:
+    """An IEC 61753-1 return loss grade: its number, mode, the least return loss mated (and
+    unmated), and its source."""
+
     grade: str
     mode: str
     min_db: float
@@ -65,6 +71,9 @@ class ReturnLossGrade:
 
 @dataclass(frozen=True, slots=True)
 class Splitter:
+    """A passive optical splitter: its inputs and outputs, the least and most insertion loss of
+    a path, and its source."""
+
     inputs: int
     outputs: int
     min_il_db: float
@@ -126,6 +135,17 @@ def grade(name: str) -> AttenuationGrade:
 
 
 def grades(mode: str = "") -> tuple[AttenuationGrade, ...]:
+    """The connector attenuation grades.
+
+    Parameters
+    ----------
+    mode
+        ``single`` or ``multi`` for one mode's grades; empty for all.
+
+    Returns
+    -------
+    tuple of AttenuationGrade
+    """
     return tuple(g for g in _grades().values() if not mode or g.mode == mode)
 
 
@@ -149,6 +169,12 @@ def splitter(outputs: int, inputs: int = 1) -> Splitter:
 
 
 def splitters() -> tuple[Splitter, ...]:
+    """Every splitter in ``data/components.toml``.
+
+    Returns
+    -------
+    tuple of Splitter
+    """
     return tuple(_splitters().values())
 
 

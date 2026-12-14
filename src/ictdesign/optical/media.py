@@ -79,6 +79,10 @@ class Bend:
 
 @dataclass(frozen=True, slots=True)
 class Fiber:
+    """A fiber category (ITU-T G.65x or IEC 60793-2 and ISO/IEC 11801 OM and OS): its slug and
+    name, mode, attenuation by wavelength band, macrobend loss, mode field diameter, cutoff,
+    core size, zero-dispersion wavelength and the rest of its data, with its source."""
+
     slug: str
     name: str
     mode: str

@@ -45,6 +45,9 @@ JOIN_STYLES = {
 
 @dataclass(frozen=True, slots=True)
 class Join:
+    """A part that joins two things, from ``data/joins.toml``: an adapter, a splice, a jack or a
+    converter, with what each side takes, its size, port and position counts, and its source."""
+
     slug: str
     name: str
     kind: str
@@ -101,6 +104,22 @@ def joins() -> dict[str, Join]:
 
 
 def join(slug: str) -> Join:
+    """A join part by its slug.
+
+    Parameters
+    ----------
+    slug
+        Its slug in ``data/joins.toml``.
+
+    Returns
+    -------
+    Join
+
+    Raises
+    ------
+    ICTDesignError
+        For a slug the table doesn't have.
+    """
     try:
         return joins()[slug]
     except KeyError:

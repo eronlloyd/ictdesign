@@ -111,6 +111,9 @@ SPLICE_KINDS: tuple[SpliceKind, ...] = get_args(SpliceKind)
 
 @dataclass(frozen=True, slots=True)
 class FiberCable:
+    """A fiber cable in a splice plan: its name, fiber count and fibers per buffer tube, from
+    which the tubes and the TIA-598 colors of each strand follow."""
+
     name: str
     fibers: int
     fibers_per_tube: int = 12
@@ -176,6 +179,9 @@ class Splitter:
 
 @dataclass(frozen=True, slots=True)
 class Strand:
+    """One fiber of a cable, with its number across the cable, its tube, and the TIA-598 colors
+    of the tube and the fiber (and stripe); ``port`` names a splitter's ``IN`` or ``OUT n``."""
+
     fiber: int  # 1.. across the cable
     tube: int
     tube_color: str
@@ -213,6 +219,9 @@ def strand(cable: Item, fiber: int) -> Strand:
 
 @dataclass(frozen=True, slots=True)
 class Splice:
+    """One splice: fiber ``a_fiber`` of cable ``a_cable`` to fiber ``b_fiber`` of ``b_cable``,
+    in a tray and slot, fusion or mechanical."""
+
     a_cable: str
     a_fiber: int
     b_cable: str
@@ -329,6 +338,19 @@ def _color(s: Strand) -> str:
 
 
 def schedule_csv(plan: SplicePlan) -> str:
+    """A splice plan's schedule as CSV text: a header row, then a row for each splice
+    (``schedule``).
+
+    Parameters
+    ----------
+    plan
+        The splice plan.
+
+    Returns
+    -------
+    str
+        CSV text, one line a row.
+    """
     buffer = io.StringIO()
     writer = csv.writer(buffer)
     writer.writerow(SCHEDULE_HEADER)

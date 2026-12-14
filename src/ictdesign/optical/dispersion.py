@@ -74,6 +74,10 @@ class Dispersion:
 
 @dataclass(frozen=True, slots=True)
 class Check:
+    """A link's dispersion against a receiver's tolerances: its chromatic dispersion and PMD,
+    and the tolerances (None when not given); ``cd_passes`` and ``pmd_passes`` give the
+    verdicts, None where there is no tolerance."""
+
     dispersion: Dispersion
     pmd_ps: float
     cd_tolerance_ps_per_nm: tuple[float, float] | None

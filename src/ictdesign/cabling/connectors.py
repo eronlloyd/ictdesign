@@ -51,6 +51,10 @@ MIN_GAP_MM = 1.2  # between neighboring ports
 
 @dataclass(frozen=True, slots=True)
 class Connector:
+    """A connector type from ``data/connectors.toml``: its slug and name, its NetBox port type,
+    the shape and size of the cutout one adapter (or jack) takes in a panel, the fibers or
+    circuits behind one port, the ports that share a cutout, and its source."""
+
     slug: str
     name: str
     netbox_type: str
@@ -90,6 +94,22 @@ def connectors() -> dict[str, Connector]:
 
 
 def connector(slug: str) -> Connector:
+    """A connector type from ``data/connectors.toml`` by its slug.
+
+    Parameters
+    ----------
+    slug
+        Its slug, such as ``lc`` or ``mpo``.
+
+    Returns
+    -------
+    Connector
+
+    Raises
+    ------
+    ConnectorError
+        For a slug the table doesn't have; the message lists those it has.
+    """
     try:
         return connectors()[slug]
     except KeyError:
@@ -155,6 +175,9 @@ def connector_component(slug: str) -> Component:
 
 @dataclass(frozen=True, slots=True)
 class PortPlace:
+    """Where one port sits on a panel face: its number, its center in mm from the panel's left
+    and top edges, and the adapter (cutout) it is in with that adapter's center."""
+
     n: int  # port number, 1.. adapter by adapter, left to right, then the next row
     x: float  # the port's center, mm from the panel's left edge
     y: float  # the port's center, mm from the panel's top edge
