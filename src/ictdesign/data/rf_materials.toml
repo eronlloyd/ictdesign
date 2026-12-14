@@ -1,0 +1,153 @@
+# Building materials for radio: the electrical properties ITU-R P.2040 gives for each class, from
+# which the loss through a wall of a given thickness follows. Read by
+# ictdesign.network.wireless.materials.
+#
+# Each [[material]] row gives the coefficients of Recommendation ITU-R P.2040-4 (09/2025),
+# section 3, table 3: the real part of the relative permittivity is a·f^b and the conductivity
+# (S/m) is c·f^d, with f in GHz, over ghz, the frequency range of the measurements the values come
+# from. Only the rows for 1 to 100 GHz (and the wider wood and glass rows) are here; the table's
+# rows above 100 GHz are left out.
+#
+# Most ranges start at 1 GHz, so concrete, brick and plasterboard have no values for the VHF,
+# UHF, 700 and 800 MHz public safety bands. The library refuses to extrapolate below a row's
+# range: give a wall a measured loss_db there.
+
+[[material]]
+slug = "concrete"
+name = "Concrete"
+a = 5.24
+b = 0
+c = 0.0462
+d = 0.7822
+ghz = [1, 100]
+source = "ITU-R P.2040-4 (09/2025), table 3"
+
+[[material]]
+slug = "brick"
+name = "Brick"
+a = 3.91
+b = 0
+c = 0.0238
+d = 0.16
+ghz = [1, 40]
+source = "ITU-R P.2040-4 (09/2025), table 3"
+
+[[material]]
+slug = "plasterboard"
+name = "Plasterboard (drywall)"
+a = 2.73
+b = 0
+c = 0.0085
+d = 0.9395
+ghz = [1, 100]
+source = "ITU-R P.2040-4 (09/2025), table 3"
+
+[[material]]
+slug = "wood"
+name = "Wood"
+a = 1.99
+b = 0
+c = 0.0047
+d = 1.0718
+ghz = [0.001, 100]
+source = "ITU-R P.2040-4 (09/2025), table 3"
+
+[[material]]
+slug = "glass"
+name = "Glass"
+a = 6.31
+b = 0
+c = 0.0036
+d = 1.3394
+ghz = [0.1, 100]
+source = "ITU-R P.2040-4 (09/2025), table 3"
+
+[[material]]
+slug = "ceiling-board"
+name = "Ceiling board"
+a = 1.48
+b = 0
+c = 0.0011
+d = 1.075
+ghz = [1, 100]
+source = "ITU-R P.2040-4 (09/2025), table 3"
+
+[[material]]
+slug = "chipboard"
+name = "Chipboard"
+a = 2.58
+b = 0
+c = 0.0217
+d = 0.78
+ghz = [1, 100]
+source = "ITU-R P.2040-4 (09/2025), table 3"
+
+[[material]]
+slug = "plywood"
+name = "Plywood"
+a = 2.71
+b = 0
+c = 0.33
+d = 0
+ghz = [1, 40]
+source = "ITU-R P.2040-4 (09/2025), table 3"
+
+[[material]]
+slug = "marble"
+name = "Marble"
+a = 7.074
+b = 0
+c = 0.0055
+d = 0.9262
+ghz = [1, 60]
+source = "ITU-R P.2040-4 (09/2025), table 3"
+
+[[material]]
+slug = "floorboard"
+name = "Floorboard"
+a = 3.66
+b = 0
+c = 0.0044
+d = 1.3515
+ghz = [50, 100]
+source = "ITU-R P.2040-4 (09/2025), table 3"
+
+[[material]]
+slug = "vinyl-tile"
+name = "Vinyl tile"
+a = 3.62
+b = 0
+c = 0.0051
+d = 0.8422
+ghz = [1, 40]
+source = "ITU-R P.2040-4 (09/2025), table 3"
+
+[[material]]
+slug = "carpet-tile"
+name = "Carpet tile"
+a = 2.08
+b = 0
+c = 0.0009
+d = 0.82
+ghz = [1, 40]
+source = "ITU-R P.2040-4 (09/2025), table 3"
+
+[[material]]
+slug = "asphalt-concrete"
+name = "Asphalt concrete"
+a = 4.83
+b = 0
+c = 0.0108
+d = 1.3969
+ghz = [1, 40]
+source = "ITU-R P.2040-4 (09/2025), table 3"
+
+[[material]]
+slug = "metal"
+name = "Metal"
+a = 1
+b = 0
+c = 1e7
+d = 0
+ghz = [1, 100]
+source = "ITU-R P.2040-4 (09/2025), table 3"

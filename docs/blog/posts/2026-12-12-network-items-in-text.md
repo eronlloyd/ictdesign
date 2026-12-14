@@ -82,14 +82,15 @@ A hybrid cable carries fiber and DC power pairs under one jacket, to a remote ra
 cell. Its line joins the power conductors to the fiber's cable type with `+`. The fiber is an
 ordinary assembly, and the power conductors come from
 [`power.conductors`](../../reference/power/conductors.md), the same data PoE and bonding use,
-so the cable knows its own voltage drop:
+so the cable knows its own voltage drop. (Since 0.5.3 a hybrid cable is an assembly with
+`power`, read by `cabling.build` and drawn by `assembly_drawing`; this example uses that.)
 
 ```pycon
->>> from ictdesign.cabling import hybrids
->>> radio = hybrids.parse("2 × LC/APC → 2 × LC/APC, OS2 + 2 × 12 AWG Cu stranded, 60 m")
+>>> from ictdesign.cabling import assemblies, build
+>>> radio = build.parse("2 × LC/APC → 2 × LC/APC, OS2 + 2 × 12 AWG Cu stranded, 60 m")
 >>> radio.part_number, radio.voltage_drop_v(10)
 ('2LCA-2LCA-OS2+2X12AWGCUSTR-60M-B', 6.38)
->>> d = hybrids.hybrid_drawing(radio)
+>>> d = assemblies.assembly_drawing(radio)
 ```
 
 <!-- output: d as text-hybrid-post.svg -->
@@ -115,7 +116,7 @@ Item 2: “lc-adaptor” is not a part. Did you mean lc-adapter?
 - [Write cabling and racks as text](../../howto/text.md): each form, its builder and its
   options.
 - [`cabling.chain`](../../reference/cabling/chain.md),
-  [`cabling.hybrids`](../../reference/cabling/hybrids.md) and
+  [`cabling.assemblies`](../../reference/cabling/assemblies.md) and
   [`spaces.rackbuild`](../../reference/spaces/rackbuild.md): the reference.
 - [Cable assemblies in one line of text](2026-12-12-assembly-lines.md): the first form.
 - [Cross-connects and splice plans in text](2026-12-12-cross-connects-and-splices-in-text.md):

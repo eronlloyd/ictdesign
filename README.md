@@ -152,14 +152,15 @@ A typo gets an error that says how to fix it, which an agent can act on in one s
                             ^^^
 ```
 
-Hybrid cables carry fiber and DC power pairs under one jacket, with their voltage drop:
+A hybrid cable is an assembly with fiber and DC power pairs under one jacket, with their
+voltage drop:
 
 ```pycon
->>> from ictdesign.cabling import hybrids
->>> radio = hybrids.parse("2 × LC/APC → 2 × LC/APC, OS2 + 2 × 12 AWG Cu stranded, 60 m")
+>>> from ictdesign.cabling import assemblies, build
+>>> radio = build.parse("2 × LC/APC → 2 × LC/APC, OS2 + 2 × 12 AWG Cu stranded, 60 m")
 >>> radio.voltage_drop_v(10)
 6.38
->>> d = hybrids.hybrid_drawing(radio)
+>>> d = assemblies.assembly_drawing(radio)
 ```
 
 <!-- output: d as docs/images/readme/hybrid.svg -->
@@ -287,9 +288,8 @@ svg = to_svg(panel)  # <use href="#c-jack" … data-id="P1" data-kind="port"/>, 
 | `pathways.ductbank` | Concrete-encased duct bank layout | ASTM F512, NEMA TC 2, TC 6/8 |
 | `pathways.microtrench` | Microduct and FuturePath layout in a microtrench | Dura-Line data sheets |
 | `cabling.cables` | Cable types, cable lines, weights and tension limits | Manufacturer typicals |
-| `cabling.assemblies` | Patch cords, trunks and breakouts with NetBox cable profiles, polarity lane maps, spec sheets, BOMs and drawings | NetBox cable profiles, TIA-568.3-D |
+| `cabling.assemblies` | Patch cords, trunks, breakouts and hybrid cables (fiber with DC power pairs, and their voltage drop) with NetBox cable profiles, polarity lane maps, spec sheets, BOMs and drawings | NetBox cable profiles, TIA-568.3-D |
 | `cabling.build` | Cable assemblies from one line of text, with errors that say how to fix them | |
-| `cabling.hybrids` | Hybrid cables: fiber and DC power pairs under one jacket, with voltage drop | |
 | `cabling.connections` | Cables between ports with NetBox terminations, cabling checks, lane-by-lane traces | NetBox cable model, TIA-568.3-D |
 | `cabling.channels` | Whole channels through assemblies, adapters, cassettes, splitters and splices: checks, loss budgets and drawings | ANSI/TIA-568.3 |
 | `cabling.catalog` | Part numbers that encode an assembly, SKU lists, spec sheets, channel kits and catalogs as SVG, HTML and PDF | IEC 61753-1, TIA-568.3, TIA-598 |
