@@ -305,6 +305,7 @@ nav = [
     ] },
   ] },
   # reference: end
+  { "Resources" = ["resources/index.md"] },
   { "Roadmap" = "roadmap.md" },
   { "Blog" = ["blog/index.md", "blog/tags.md"] },
   { "Release notes" = "releases/index.md" },

@@ -11,6 +11,7 @@ meant to change a sheet, regenerate both and review them in the pull request::
 
 import doctest
 import importlib
+import importlib.util
 import io
 import json
 import os
@@ -485,6 +486,65 @@ def test_the_docs_data_files_are_the_library_s():
             assert csv_path.read_bytes() == t.csv(), f"{csv_path.name} is stale"
             want.add(csv_path.name)
     assert {p.name for p in DATA.iterdir()} == want
+
+
+def _refsheet_data():
+    root = Path(__file__).resolve().parent.parent
+    spec = importlib.util.spec_from_file_location(
+        "refsheet_data", root / "scripts/refsheet_data.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_every_sheet_has_a_category():
+    for slug in SHEETS:
+        s = sheet(slug)
+        assert s.category, f"{slug} needs a category for the Resources page"
+        assert s.item_sheet(s.items()[0]).category == s.category
+
+
+def test_the_resources_page_and_files_are_the_library_s():
+    """docs/resources/index.md lists every sheet, and its PDF and SVG files are the sheet's own
+    at the version the page names (``scripts/refsheet_data.py`` rewrites them)."""
+    from PIL import Image
+
+    rd = _refsheet_data()
+    index = rd.RESOURCES / "index.md"
+    version, year, date = rd.stamp(index.read_text())
+    assert index.read_text() == rd.page(version, year, date), (
+        "docs/resources/index.md is stale: run scripts/refsheet_data.py"
+    )
+    want: set[str] = set()
+    for slug in SHEETS:
+        s = sheet(slug)
+        assert f"#### {s.title}\n" in index.read_text()
+        for f in rd.PAPER:
+            if f in s.formats:
+                name = f"{slug}-{f}.pdf"
+                path = rd.FILES / name
+                assert path.read_bytes() == s.pdf(f, version=version, year=year), f"{name} is stale"
+                want.add(name)
+        path = rd.FILES / f"{slug}.svg"
+        assert path.read_bytes() == s.svg(s.formats[0], version=version, year=year), (
+            f"{path.name} is stale: run scripts/refsheet_data.py"
+        )
+        best = refsheets_package.FORMATS[s.formats[0]]
+        with Image.open(rd.FILES / f"{slug}.png") as img:
+            assert img.size == (best.width_px, best.height_px)
+        want |= {f"{slug}.svg", f"{slug}.png"}
+    assert {p.name for p in rd.FILES.iterdir()} == want
+
+
+def test_the_resources_page_carries_the_notice_for_its_year():
+    rd = _refsheet_data()
+    text = rd.page("1.2.3", "2031", "2031-01-02")
+    assert "© 2031 ictdesign.dev · CC BY 4.0" in text
+    assert "drawn by ictdesign 1.2.3 (2031-01-02)" in text
+    assert rd.stamp(text) == ("1.2.3", "2031", "2031-01-02")
+    with pytest.raises(ValueError):
+        rd.stamp("# Resources\n")
 
 
 def test_sheet_data_is_the_model_s():

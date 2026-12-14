@@ -92,4 +92,5 @@ def rj45_pinouts() -> ReferenceSheet:
         verify=("ANSI/TIA-568.2-D (#136)", "IEEE 802.3 clauses 14, 25, 33, 40 and 145 (#82)"),
         formats=("wide", "letter", "a4"),
         data=(pin_table(),),
+        category="Copper",
     )

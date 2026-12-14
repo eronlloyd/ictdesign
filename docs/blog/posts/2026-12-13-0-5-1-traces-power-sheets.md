@@ -60,7 +60,8 @@ Everything [0.5](2026-12-12-0-5-ictdesign.md) offered works as it did.
   `copper.poe`.
 - **Reference sheets.** [`refsheets`](../../reference/refsheets.md) draws six sheets (RJ45
   pinouts, connectors, PoE, MPO polarity, fiber cables and the fiber color code), each with
-  its data as JSON and CSV, as the [guide](../../howto/reference-sheets.md) shows.
+  its data as JSON and CSV, as the [guide](../../howto/reference-sheets.md) shows. The
+  [Resources](../../resources/index.md) page has every sheet to print or download.
 - **Text formats.** Channels, racks, cable assemblies, cross-connects and splice plans each
   read from and write to a line of text per item, as in the
   [guide](../../howto/text.md) and the posts on
@@ -154,6 +155,7 @@ correct itself from the problems it returns. See the [roadmap](../../roadmap.md)
 ## Learn more
 
 - [*OTDR traces, read and checked against the design*](2026-12-12-otdr-traces.md)
+- [Resources](../../resources/index.md): every reference sheet, to print or download
 - [*Make a reference sheet*](../../howto/reference-sheets.md)
 - [*Write cabling and racks as text*](../../howto/text.md)
 - [0.5: the library is now ictdesign](2026-12-12-0-5-ictdesign.md)

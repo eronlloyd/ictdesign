@@ -214,6 +214,7 @@ def pluggable_form_factors() -> ReferenceSheet:
         verify=("SFP224 against SFF-TA-1031 once Rev 1.0.1 is published (#369)",),
         formats=("wide", "letter", "a4"),
         data=(form_factor_table(),),
+        category="Connectors and pluggables",
     )
 
 

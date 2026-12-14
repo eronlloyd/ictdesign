@@ -179,6 +179,10 @@ class ReferenceSheet:
         ``data_json`` and ``data_csv``, and drawn one item a page by ``item_sheet``.
     kind
         What the footer calls the sheet: a reference sheet, or an item's data sheet.
+    category
+        The topic the sheet is listed under in the docs' Resources section, such as
+        ``Fiber and optical`` (``scripts/refsheet_data.py`` lists the categories in order).
+        It is not drawn on the sheet.
     """
 
     slug: str
@@ -195,6 +199,7 @@ class ReferenceSheet:
     styles: dict[str, Style] = field(default_factory=dict, compare=False)
     data: tuple[DataTable, ...] = ()
     kind: str = "Reference sheet"
+    category: str = ""
 
     def __post_init__(self):
         if not self.alt.strip():
@@ -417,4 +422,5 @@ class ReferenceSheet:
             license_url=self.license_url,
             data=(DataTable(t.name, t.title, t.name_field, t.fields, (row,)),),
             kind="Data sheet",
+            category=self.category,
         )
