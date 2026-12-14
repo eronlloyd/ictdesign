@@ -124,6 +124,52 @@ or the first (`baseline`):
 True
 ```
 
+## Pens and line weights
+
+A set prints its lines in the widths of a pen table when given one. A
+[`draw.pens.PenTable`](../reference/draw/pens.md) names pens by their widths on paper and the
+pen each layer takes; `PenTable.standard()` is [`pens.toml`](../reference/data/pens.md): the
+ISO 128-2 series from 0.13 to 2 mm, with walls and rooms wide, equipment and pathways medium,
+cabling thin and every label, dimension and note fine. With `pens` set, each view's lines print
+in their layer's pen, a sublayer taking its parent's (`cabling/fiber`) or its annotation's
+(`cabling/labels`); lines on no layer of the table, and the frame, title block and notes, move
+to the nearest pen at or above their width. `pen_table` prints the table on a sheet:
+
+```python
+from ictdesign.draw import Drawing, Line, Rect, Text, standard_layers
+from ictdesign.draw.pens import PenTable
+from ictdesign.draw.sheets import Project, Sheet, SheetSet, View, pen_table
+
+plan = Drawing(layers=standard_layers()).add(
+    Rect(0, 0, 19200, 13200, stroke="#000", width=50.0, layer="spaces"),
+    Rect(2000, 2000, 600, 1200, stroke="#000", width=10.0, layer="equipment"),
+    Line(2300, 3200, 9000, 3200, stroke="#000", width=5.0, layer="cabling"),
+    Text(9600, 6600, "Data hall 1", 400, layer="labels"),
+)
+pens = PenTable.standard()
+ss = SheetSet(Project("Example data center"), [], cover=False, index_number="", pens=pens)
+plan_box, notes_box = ss.split(notes=True)[0], ss.notes_box()
+ss.sheets.append(
+    Sheet(
+        "T-101",
+        "Floor plan",
+        [View(plan, plan_box, "1:50", "Floor plan", "1")],
+        tables=[(pen_table(pens), notes_box[0], notes_box[1])],
+    )
+)
+pens_page = ss.pages()[0]
+print(pens.for_layer("cabling/labels"), pens.snap(0.3))
+print(ss.check())
+```
+
+<!-- output: pens_page as sheet-pens.svg -->
+![Sheet T-101 with the data hall's walls printed wide, the rack medium and the cable thin, and the pen table in the notes column listing each pen, its width and its layers](images/sheet-pens.svg)
+
+`check` reports lines that print at a width on no pen of the table, as a set's own extra shapes
+can. The layer pens are this library's convention for now, to be checked against the US
+National CAD Standard's plotting guidelines; make your own table with `PenTable` for an office
+standard.
+
 ## Schedules as tables
 
 Every schedule on a sheet is a [`draw.sheets.Table`](../reference/draw/sheets.md): an equipment

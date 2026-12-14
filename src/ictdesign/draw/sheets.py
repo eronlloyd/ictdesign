@@ -92,6 +92,7 @@ from .marks import (
     match_style,
     north_arrow,
 )
+from .pens import PenTable, repen
 from .shapes import (
     Arc,
     Circle,
@@ -1354,6 +1355,17 @@ def _symbols_block(entries: list[tuple[list, str]], x: float, y: float, width: f
     return out
 
 
+def pen_table(pens: PenTable, size: float = 2.0) -> Table:
+    """``pens`` as a table to print on a sheet: each pen, its width and the layers that take
+    it."""
+    rows = []
+    for name, w in sorted(pens.pens.items(), key=lambda p: p[1]):
+        on = ", ".join(lay for lay, pen in pens.layers.items() if pen == name)
+        rows.append((name, f"{w:g}", on))
+    cols = [Column("Pen", 26), Column("Width", 16, "end", "mm"), Column("Layers", 64)]
+    return Table("Pen table", cols, rows, size, notes=[pens.name] if pens.name else [])
+
+
 KEY_SHADE = "#b9b8b2"  # the part of the key plan a sheet shows
 
 
@@ -1474,6 +1486,7 @@ class SheetSet:
     system: str = ""  # the scales views pick from; the paper's when empty
     order: str = ""  # disciplines first, in this order (``"TEM"``); then the UDS order
     keynotes: KeynoteRegister | None = None  # the set's keynotes (draw.keynotes)
+    pens: PenTable | None = None  # the pens lines print in (draw.pens); widths as drawn if None
     general_number: str = ""  # the general notes, symbols and abbreviations sheet; none if ""
     general_notes: list[str] = field(default_factory=list)  # notes that hold on every sheet
     abbreviations: dict[str, str] = field(default_factory=dict)  # the project's, all of them
@@ -1712,7 +1725,7 @@ class SheetSet:
         d.add(*self._title_block(sheet, n, total))
         if n == 1 and self.cover:
             d.add(*self._cover(sheet, styles))
-            return d
+            return self._snapped(d)
         if sheet.number == self.index_number:
             x, y, _, h = self.area
             t = self.index_table()
@@ -1725,6 +1738,8 @@ class SheetSet:
             for name, lay in v.drawing.layers.items():  # the view's layers, as it declared them
                 d.layers.setdefault(name, lay)
             items, s, box = v.place(self.system, styles, min_width=self.min_line_mm)
+            if self.pens is not None:
+                items = repen(items, d, self.pens)
             d.add(Group(tuple(items), title=v.title, clip=box if v.crop else None))
             refs = v.keynote_refs()
             if refs:
@@ -1768,6 +1783,13 @@ class SheetSet:
         for table, tx, ty in sheet.tables:
             d.add(*table.draw(tx, ty))
         d.add(*sheet.items)
+        return self._snapped(d)
+
+    def _snapped(self, d: Drawing) -> Drawing:
+        """``d`` with every line at the nearest pen at or above its width, when the set has a
+        pen table; views were already put in their layers' pens."""
+        if self.pens is not None:
+            d.items = repen(d.items, d, self.pens, by_layer=False)
         return d
 
     def _border(self) -> list:
@@ -1973,7 +1995,8 @@ class SheetSet:
         given out of order; views whose drawing doesn't fit their box at their scale; text
         smaller than ``min_text_mm`` and lines thinner than ``min_line_mm`` at print size;
         and reference marks (``View.marks``) whose target view isn't in the set, two views
-        with one ``ref``, or a target with no view number for its bubble to read."""
+        with one ``ref``, or a target with no view number for its bubble to read; and, with a
+        pen table (``pens``), lines that print at a width on no pen."""
         out: list[Problem] = self._check_references() + self._check_keynotes()
         for s in self.sheets:
             if s.key_areas and self.keyplan is None:
@@ -2016,7 +2039,7 @@ class SheetSet:
                 pages = []
         for page in pages:
             number = page.title.split(" ", 1)[0]
-            small, thin = 0, 0
+            small, thin, off = 0, 0, 0
             smallest, thinnest = math.inf, math.inf
             for it, t, _ in page.walk():
                 k = t.scale_factor
@@ -2033,10 +2056,16 @@ class SheetSet:
                     if 0 < wdt < self.min_line_mm - 1e-6:
                         thin += 1
                         thinnest = min(thinnest, wdt)
+                    if self.pens is not None and wdt > 0 and not self.pens.on_table(wdt):
+                        off += 1
             if small:
                 out.append(_on(number, "text", f"{small} texts smaller than "
                                    f"{self.min_text_mm:g} mm at print size, the smallest "
                                    f"{smallest:.2f} mm."))  # fmt: skip
+            if off and self.pens is not None:
+                out.append(_on(number, "pens", f"{off} lines print at widths on no pen of "
+                                   f"the pen table ({', '.join(f'{w:g}' for w in self.pens.widths)}"
+                                   " mm)."))  # fmt: skip
             if thin:
                 out.append(_on(number, "lines", f"{thin} lines thinner than "
                                    f"{self.min_line_mm:g} mm at print size, the thinnest "
