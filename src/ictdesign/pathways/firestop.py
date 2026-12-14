@@ -36,6 +36,7 @@ from functools import cache
 from ..data import rows
 from ..draw.sheets import Column, Table
 from ..errors import ICTDesignError
+from ..precision import EPS
 from ..problems import Problem as BaseProblem
 from ..spaces.floor import Layout
 
@@ -232,11 +233,11 @@ def _cross(a, b, c, d) -> tuple[float, float] | None:
     r = (b[0] - a[0], b[1] - a[1])
     s = (d[0] - c[0], d[1] - c[1])
     den = r[0] * s[1] - r[1] * s[0]
-    if abs(den) < 1e-9:
+    if abs(den) < EPS:
         return None
     t = ((c[0] - a[0]) * s[1] - (c[1] - a[1]) * s[0]) / den
     u = ((c[0] - a[0]) * r[1] - (c[1] - a[1]) * r[0]) / den
-    if -1e-9 <= t <= 1 + 1e-9 and -1e-9 <= u <= 1 + 1e-9:
+    if -EPS <= t <= 1 + EPS and -EPS <= u <= 1 + EPS:
         return (round(a[0] + t * r[0], 3), round(a[1] + t * r[1], 3))
     return None
 
