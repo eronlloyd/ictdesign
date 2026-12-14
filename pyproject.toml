@@ -33,9 +33,11 @@ dxf = ["ezdxf>=1.4"]
 png = ["pillow>=11"]
 plot = ["matplotlib>=3.10"]
 ifc = ["ifcopenshell>=0.9,<0.10"]  # LGPL-3.0-or-later: imported at run time, never shipped
+mcp = ["mcp>=2.3,<3"]  # the MCP server, ictdesign-mcp
 
 [project.scripts]
 ictutils = "ictdesign.cli:run"
+ictdesign-mcp = "ictdesign.mcp:main"
 
 [project.urls]
 Homepage = "https://github.com/eronlloyd/ictdesign"
@@ -64,6 +66,7 @@ dev = [
     "pillow>=11",
     "mypy>=2.4.1",
     "ifcopenshell>=0.9,<0.10",
+    "mcp>=2.3,<3",
 ]
 docs = [
     "mkdocstrings-python>=2.0.11",
