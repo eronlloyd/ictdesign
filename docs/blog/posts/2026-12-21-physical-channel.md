@@ -65,8 +65,15 @@ to a PoE switch in the cabinet ([`cabling.devices`](../../reference/cabling/devi
 >>> lay.outlets += [
 ...     Outlet("2-101", 3000, 300, served_from="TR-2", jacks=jacks(2)),
 ...     Outlet("2-102", 9000, 300, served_from="TR-2", jacks=jacks(2)),
-...     Outlet("2-AP1", 7000, 6000, faceplate="2-port-ceiling", use="wireless",
-...            served_from="TR-2", jacks=jacks(2)),
+...     Outlet(
+...         "2-AP1",
+...         7000,
+...         6000,
+...         faceplate="2-port-ceiling",
+...         use="wireless",
+...         served_from="TR-2",
+...         jacks=jacks(2),
+...     ),
 ...     Outlet("2-201", 14200, 4000, served_from="TR-2", jacks=jacks(2)),
 ... ]
 >>> lay.switches.append(AccessSwitch("SW1", rack="A01"))
@@ -87,8 +94,15 @@ check finds what is still missing:
 >>> from ictdesign.pathways import drops, firestop
 >>> from ictdesign.spaces import bonding
 >>> from ictdesign.spaces.floor import Pathway
->>> lay.pathways.append(Pathway("C-1", ((16500, 9000), (16500, 4000), (15500, 4000)),
-...                             width_mm=35, carrier="conduit", product="conduit:emt-35"))
+>>> lay.pathways.append(
+...     Pathway(
+...         "C-1",
+...         ((16500, 9000), (16500, 4000), (15500, 4000)),
+...         width_mm=35,
+...         carrier="conduit",
+...         product="conduit:emt-35",
+...     )
+... )
 >>> lay.barriers.append(firestop.RatedBarrier("TR-2 wall", ((14000, 8000), (20000, 8000)), 1))
 >>> lay.pathway_items.append(drops.Drop("D-201", 14300, 4000, outlets=("2-201",)))
 >>> lay.bonding += [
@@ -132,8 +146,7 @@ and each also comes as CSV:
 []
 >>> sum(lb.copies for lb in labels.labels(lay))
 41
->>> tables = [horizontal.schedule_table(lay), firestop.schedule_table(lay),
-...           bonding.schedule_table(lay)]
+>>> tables = [horizontal.schedule_table(lay), firestop.schedule_table(lay), bonding.schedule_table(lay)]
 >>> sheet = Drawing()
 >>> y = 0.0
 >>> for t in tables:
