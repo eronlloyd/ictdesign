@@ -97,6 +97,7 @@ from .shapes import (
 from .symbols import (
     ArrowLine,
     CrossOut,
+    Generator,
     GradientFill,
     HashLine,
     LinePatternFill,
@@ -105,6 +106,7 @@ from .symbols import (
     ShapeburstFill,
     SimpleFill,
     SimpleLine,
+    SimpleMarker,
     scale_symbol,
 )
 
@@ -637,7 +639,8 @@ _STYLE_KEYS = {f.name for f in fields(Style)}
 _LAYER_TYPES = {"line": SimpleLine, "fill": SimpleFill, "marker-line": MarkerLine,
                 "hash-line": HashLine, "arrow-line": ArrowLine, "cross-out": CrossOut,
                 "line-pattern-fill": LinePatternFill, "point-pattern-fill": PointPatternFill,
-                "gradient-fill": GradientFill, "shapeburst-fill": ShapeburstFill}  # fmt: skip
+                "gradient-fill": GradientFill, "shapeburst-fill": ShapeburstFill,
+                "marker": SimpleMarker, "generator": Generator}  # fmt: skip
 _TYPE_NAMES = {kind: name for name, kind in _LAYER_TYPES.items()}
 
 
@@ -660,6 +663,9 @@ def _layer(table: Mapping, where: str):
     _check_keys(args, {f.name for f in fields(kind)}, where)
     if "pattern" in args:
         args["pattern"] = tuple(args["pattern"])
+    if kind is Generator and "symbol" in args:
+        args["symbol"] = tuple(_layer(t, f"{where}.symbol[{i}]")
+                               for i, t in enumerate(args["symbol"]))  # fmt: skip
     try:
         return kind(**args)
     except (TypeError, ICTDesignError) as e:

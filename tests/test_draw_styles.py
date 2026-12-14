@@ -225,8 +225,8 @@ def test_every_renderer_kind_round_trips():
         ("[style]\nname = 'x'\ncolor = 'red'", "\\[style\\]: unknown key 'color'"),
         ("[style]\nname = 'x'\n[styles.a]\nfil = '#fff'", "\\[styles.a\\]: unknown key 'fil'"),
         (
-            "[style]\nname = 'x'\n[styles.a]\nsymbol = [{ type = 'marker' }]",
-            "no symbol layer type 'marker'",
+            "[style]\nname = 'x'\n[styles.a]\nsymbol = [{ type = 'star' }]",
+            "no symbol layer type 'star'",
         ),
         (
             "[style]\nname = 'x'\n[styles.a]\nsymbol = [{ type = 'line', pattern = [1] }]",
