@@ -2,7 +2,7 @@ import pytest
 
 from ictdesign.network import pon
 from ictdesign.network.pon import PonError, path_class, path_classes
-from ictdesign.optical.budget import POWER_PRESETS, PowerInput, calculate_power
+from ictdesign.optical.budget import POWER_PRESETS, OpticalError, PowerInput, calculate_power
 
 
 @pytest.mark.parametrize("c", path_classes(), ids=lambda c: c.slug)
@@ -159,3 +159,56 @@ def test_budget_least_loss_uses_fiber_and_splitter_overrides():
     assert "rx_upstream_dbm" not in g.nodes["ont-1"]
     with pytest.raises(PonError):
         pon.ont_budgets(g, pon_class="nope")
+
+
+def test_return_loss_by_hand():
+    # A 1:2 at 1 km, 50 m drops, grade 2 (45 dB) connectors, no backscatter. From the OLT at
+    # 1490 nm: its own connector, the splitter's near connector and its -55 dB reflectance
+    # behind 0.3 dB of fiber, the far connector behind the splitter's G.671 minimum too, and
+    # each ONT's connector past its drop, all seen through their loss twice.
+    import math
+
+    from ictdesign.optical.components import pon_splitter
+
+    g = pon.gpon([2], feeder_m=1000, drop_m=50)
+    r = pon.odn_return_loss(g, rl_grade="2", backscatter_db=None)
+    il = pon_splitter(2).il_db(1490)[0]
+    mated, refl = 10**-4.5, 10**-5.5
+
+    def seen(x, loss):
+        return x * 10 ** (-2 * loss / 10)
+
+    total = (
+        mated + seen(mated + refl, 0.3) + seen(mated, 0.3 + il) + 2 * seen(mated, 0.3 + il + 0.015)
+    )
+    assert r.from_olt_db == pytest.approx(-10 * math.log10(total))
+    # From an ONU at 1310 nm: its connector, the far connector past its drop, then the splitter
+    # and its near connector, and the OLT's connector, each also behind the splitter's loss.
+    il_up = pon_splitter(2).il_db(1310)[0]
+    drop = 0.40 * 0.05
+    up = mated + seen(mated, drop) + seen(refl + mated, drop + il_up)
+    up += seen(mated, drop + il_up + 0.40)
+    assert r.from_onu_db["ont-1"] == pytest.approx(-10 * math.log10(up))
+    assert (r.downstream_nm, r.upstream_nm, r.min_orl_db) == (1490, 1310, 32)
+    assert g.nodes["olt"]["orl_db"] == round(r.from_olt_db, 1)
+    assert g.nodes["ont-2"]["orl_db"] == round(r.from_onu_db["ont-2"], 1)
+
+
+def test_return_loss_open_ports_backscatter_and_errors():
+    g = pon.gpon([8], feeder_m=5000, drop_m=50)
+    base = pon.odn_return_loss(g, write=False)
+    assert base.passes and base.worst_onu is not None
+    g.nodes["s1-1"]["open_ports"] = 4  # four unused outputs, angled plugs left open (55 dB)
+    opened = pon.odn_return_loss(g, write=False)
+    assert opened.from_olt_db < base.from_olt_db
+    assert opened.from_onu_db == base.from_onu_db  # the splitter keeps them from the ONUs
+    bare = pon.odn_return_loss(g, rl_grade="2", write=False)
+    assert bare.from_olt_db < opened.from_olt_db  # a flat end reflects at Fresnel
+    none = pon.odn_return_loss(pon.gpon([8], feeder_m=5000), backscatter_db=None, write=False)
+    assert none.from_olt_db > base.from_olt_db
+    with pytest.raises(OpticalError):
+        pon.odn_return_loss(g, rl_grade="9")
+    with pytest.raises(OpticalError):
+        pon.odn_return_loss(g, backscatter_db=-5)
+    with pytest.raises(PonError):
+        pon.odn_return_loss(g, pon_class="nope")
