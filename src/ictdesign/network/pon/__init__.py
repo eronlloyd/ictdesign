@@ -15,10 +15,12 @@
   logical reach or power budget), and the port's differential distance (``port_reach``)
 * ``text``: an ODN as lines of text and back (``parse_odn``, ``diagnose_odn``,
   ``describe_odn``)
+* ``wavelengths``: wavelength plans for a shared fiber: each service's bands, clashes, the
+  coexistence elements that fit and their loss (``wavelength_plan``)
 * ``tree``: a split plan as a graph (``gpon``) and the link attenuation to every ONT against
   a class (``ont_losses``)
 
-The names of all eight are importable from here, as ``network.pon.gpon`` always was.
+The names of all nine are importable from here, as ``network.pon.gpon`` always was.
 """
 
 from .budget import LinkBudget, OntBudget, ont_budgets
@@ -43,9 +45,19 @@ from .text import describe as describe_odn
 from .text import diagnose as diagnose_odn
 from .text import parse as parse_odn
 from .tree import PON_CLASSES, OntLoss, gpon, ont_losses
+from .wavelengths import (
+    Band,
+    CoexistenceElement,
+    WavelengthPlan,
+    coexistence_element,
+    coexistence_elements,
+    wavelength_plan,
+)
 
 __all__ = [
     "AreaPlan",
+    "Band",
+    "CoexistenceElement",
     "PON_CLASSES",
     "SITE_KINDS",
     "DifferentialDistance",
@@ -63,8 +75,11 @@ __all__ = [
     "PortReach",
     "SplitOption",
     "System",
+    "WavelengthPlan",
     "cascaded",
     "centralized",
+    "coexistence_element",
+    "coexistence_elements",
     "describe_odn",
     "diagnose_odn",
     "differential_distances",
@@ -81,4 +96,5 @@ __all__ = [
     "system",
     "systems",
     "tapped",
+    "wavelength_plan",
 ]
