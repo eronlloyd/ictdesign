@@ -715,7 +715,7 @@ class _Lowering:
             elem: tuple
             segs, elem = (own, element) if moved is None else (polyline(moved, closed=closed), ())
             if moved is not None and isinstance(it, Circle):  # a circle moved is a circle
-                r = max(it.r + sym.offset, 0.0)
+                r = max(it.r + getattr(sym, "offset", 0.0), 0.0)
                 segs, elem = circle(it.cx, it.cy, r), ("circle", it.cx, it.cy, r)
             parts.append(PathOp(segs, layer, fill if closed else None, opacity if closed else None,
                                 stroke, width, dash, it, "symbol", "", elem))  # fmt: skip

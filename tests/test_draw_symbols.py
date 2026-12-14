@@ -127,10 +127,11 @@ def test_hatch_meta_title_and_arrow_stay():
     assert lead.items[-1].fill == "#c53030"
 
 
-def test_a_fill_cannot_fill_a_line():
-    d = drawing(Polyline(((0, 0), (10, 0)), style="bad"), bad=Style(symbol=(SimpleFill(),)))
-    with pytest.raises(SymbolError, match="can't fill a Polyline"):
-        lower(d)
+def test_a_fill_skips_a_line():
+    # One symbol can serve lines and areas alike: its fill layers draw nothing on a line.
+    look = Style(symbol=(SimpleFill("#eee"), SimpleLine("#111", 0.5)))
+    d = drawing(Polyline(((0, 0), (10, 0)), style="s"), s=look)
+    assert [op.stroke for op in parts(d)] == ["#111"]
 
 
 def test_bad_layers():
