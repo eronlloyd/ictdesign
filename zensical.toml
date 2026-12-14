@@ -29,6 +29,7 @@ nav = [
     "topics/index.md",
     { "Units and naming" = "topics/units.md" },
     { "Reference data and citations" = "topics/data.md" },
+    { "The .sor trace file format" = "topics/sor-format.md" },
     { "Schematics" = "topics/schematics.md" },
     { "Coming from schemdraw" = "topics/schemdraw.md" },
   ] },
