@@ -25,10 +25,10 @@ from .modules import (
     Cooling,
     Draft,
     Hall,
-    Module,
     Network,
     Power,
     Requirement,
+    Step,
     Support,
     compose,
 )
@@ -44,10 +44,18 @@ from .reference import (
 from .review import review_pdf, review_set
 from .sweep import OBJECTIVES, Option, evaluate, pareto, rank, search, sweep, table
 
-__all__ = ["Requirement", "Draft", "Module", "Compute", "Network", "Hall", "Power", "Cooling",
+__all__ = ["Requirement", "Draft", "Step", "Compute", "Network", "Hall", "Power", "Cooling",
            "Support", "DEFAULT_MODULES", "compose", "CLASSES", "AvailabilityClass",
            "PlanningError", "availability_class", "availability_classes", "system",
            "default", "OBJECTIVES", "Option", "sweep", "evaluate", "pareto", "rank", "table",
            "search", "Fit", "fit_layout", "drift", "review", "review_set", "review_pdf",
            "case", "graphs", "power_graph", "space_graph", "single_points_of_failure", "Failure",
            "n_minus_1"]  # fmt: skip
+
+
+def __getattr__(name: str):
+    if name == "Module":  # renamed Step in 0.7 (#548); warns, and goes in the next minor version
+        from . import modules
+
+        return modules.Module
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

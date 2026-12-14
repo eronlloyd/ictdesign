@@ -88,27 +88,53 @@ class AssemblyError(ICTDesignError):
 @dataclass(frozen=True, slots=True)
 class Placement:
     """Where a part sits: a point in mm (in plan, x east and y south, with ``z_mm`` up) and a
-    turn about the vertical, counterclockwise in plan from east."""
+    turn about the vertical, counterclockwise in plan from east. With ``mirror`` the part is
+    first reflected across its own x axis (north and south swap), then turned: a mirrored copy
+    of a module or a left-hand fitting."""
 
     x_mm: float = 0.0
     y_mm: float = 0.0
     z_mm: float = 0.0
     rotation_deg: float = 0.0
+    mirror: bool = False
 
     def then(self, child: Placement) -> Placement:
         """``child``, given in this placement's own coordinates, in the coordinates this
         placement is given in.
 
         >>> Placement(1000, 0, 0, 90).then(Placement(100, 0))
-        Placement(x_mm=1000, y_mm=-100, z_mm=0, rotation_deg=90)
+        Placement(x_mm=1000, y_mm=-100, z_mm=0, rotation_deg=90, mirror=False)
+
+        A mirror turns its children the other way, and two mirrors cancel:
+
+        >>> Placement(0, 0, mirror=True).then(Placement(100, 200, rotation_deg=90))
+        Placement(x_mm=100, y_mm=-200, z_mm=0, rotation_deg=270, mirror=True)
         """
+        x, y = self.point(child.x_mm, child.y_mm)
+        turn = -child.rotation_deg if self.mirror else child.rotation_deg
+        turn = (self.rotation_deg + turn) % 360
+        return Placement(x, y, _round(self.z_mm + child.z_mm), _round(turn),
+                         self.mirror != child.mirror)  # fmt: skip
+
+    def point(self, x_mm: float, y_mm: float) -> tuple[float, float]:
+        """A plan point given in this placement's own coordinates, in the coordinates this
+        placement is given in.
+
+        >>> Placement(1000, 0, rotation_deg=90).point(100, 0)
+        (1000, -100)
+        """
+        dx, dy = self.direction(x_mm, y_mm)
+        return _round(self.x_mm + dx), _round(self.y_mm + dy)
+
+    def direction(self, dx: float, dy: float) -> tuple[float, float]:
+        """A plan direction (or offset) turned, and mirrored, as this placement turns its
+        children; no move."""
+        if self.mirror:
+            dy = -dy
         # Plan y runs south, so a counterclockwise turn takes east (+x) to north (-y).
         a = math.radians(self.rotation_deg)
         c, s = math.cos(a), math.sin(a)
-        x = self.x_mm + c * child.x_mm + s * child.y_mm
-        y = self.y_mm - s * child.x_mm + c * child.y_mm
-        turn = (self.rotation_deg + child.rotation_deg) % 360
-        return Placement(_round(x), _round(y), _round(self.z_mm + child.z_mm), _round(turn))
+        return _round(c * dx + s * dy), _round(-s * dx + c * dy)
 
 
 def _round(v: float) -> float:

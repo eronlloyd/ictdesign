@@ -38,7 +38,7 @@ from dataclasses import dataclass, field, fields, replace
 from .._compat import keywords
 from ..spaces.capacity import CapacityPlan, CapacityReport, Problem, report
 from .fit import Fit, fit_layout
-from .modules import DEFAULT_MODULES, Module, Requirement, compose
+from .modules import DEFAULT_MODULES, Requirement, Step, compose
 from .reference import PlanningError
 
 __all__ = ["OBJECTIVES", "Option", "sweep", "evaluate", "pareto", "rank", "table", "csv",
@@ -105,7 +105,7 @@ class Option:
         return ", ".join(f"{k}={v}" for k, v in self.settings.items())
 
 
-def _split(settings: dict, modules: Sequence[Module]) -> tuple[dict, list[Module]]:
+def _split(settings: dict, modules: Sequence[Step]) -> tuple[dict, list[Step]]:
     """The settings for the requirement, and the modules with theirs applied."""
     names = {cls.__name__: cls for cls in DEFAULT_MODULES}
     names.update({type(m).__name__: type(m) for m in modules})
@@ -133,7 +133,7 @@ def _split(settings: dict, modules: Sequence[Module]) -> tuple[dict, list[Module
 
 @keywords("modules", "phase", "objectives", "fit")
 def evaluate(requirement: Requirement, settings: dict | None = None,
-             *, modules: Sequence[Module] = (), phase: int | None = None,
+             *, modules: Sequence[Step] = (), phase: int | None = None,
              objectives: Iterable[str] | None = None, fit: bool = False) -> Option:  # fmt: skip
     """One option: the requirement and modules with ``settings`` applied, composed,
     reported at ``phase`` and scored on ``objectives`` (every one of ``OBJECTIVES`` by
@@ -183,7 +183,7 @@ def evaluate(requirement: Requirement, settings: dict | None = None,
 
 @keywords("modules", "phase", "objectives", "fit")
 def sweep(requirement: Requirement, ranges: dict[str, Iterable],
-          *, modules: Sequence[Module] = (), phase: int | None = None,
+          *, modules: Sequence[Step] = (), phase: int | None = None,
           objectives: Iterable[str] | None = None, fit: bool = False) -> list[Option]:  # fmt: skip
     """Every combination of the values in ``ranges``, in order, each an ``Option``
     composed, checked at ``phase`` and scored. ``modules`` are the modules to start from;
@@ -342,7 +342,7 @@ def search(
     key: str,
     values: Sequence,
     *,
-    modules: Sequence[Module] = (),
+    modules: Sequence[Step] = (),
     phase: int | None = None,
     largest: bool = False,
     fit: bool = False,

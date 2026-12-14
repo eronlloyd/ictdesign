@@ -58,10 +58,22 @@ from ..spaces.capacity import modules as count_modules
 from ..spaces.clearances import clearance
 from .reference import AvailabilityClass, PlanningError, availability_class, default, system
 
-__all__ = ["Requirement", "Draft", "Module", "Compute", "Network", "Hall", "Power", "Cooling",
+__all__ = ["Requirement", "Draft", "Step", "Compute", "Network", "Hall", "Power", "Cooling",
            "Support", "DEFAULT_MODULES", "compose"]  # fmt: skip
 
 DATA = "data/planning.toml"
+
+
+def __getattr__(name: str):
+    # ``Module`` was renamed ``Step`` in 0.7, so that ``ictdesign.modules.Module`` (#548) has
+    # the name to itself; the old name goes in 0.8.
+    if name == "Module":
+        import warnings
+
+        warnings.warn("planning.modules.Module is now planning.modules.Step; 'Module' goes in "
+                      "the next minor version.", DeprecationWarning, stacklevel=2)  # fmt: skip
+        return Step
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 def _assumed(value, owner: str, source: str) -> Parameter:
@@ -164,10 +176,11 @@ class Draft:
         return it, liquid
 
 
-class Module:
-    """A building block: ``apply(draft)`` adds its part of the design to the draft's plan.
-    ``STAGE`` orders the modules in ``compose``: compute 10, network 20, hall 30, power 40,
-    cooling 50, support 60."""
+class Step:
+    """A building block of ``compose`` (named ``Module`` before 0.7; modules of placed
+    infrastructure are ``ictdesign.modules``): ``apply(draft)`` adds its part of the design to
+    the draft's plan. ``STAGE`` orders the modules in ``compose``: compute 10, network 20,
+    hall 30, power 40, cooling 50, support 60."""
 
     STAGE = 100
 
@@ -176,7 +189,7 @@ class Module:
 
 
 @dataclass
-class Compute(Module):
+class Compute(Step):
     """The compute racks: the requirement's nodes, ``nodes_per_rack`` of
     ``data/superpods.toml`` to a rack, as one rack profile. The rack's load, weight, liquid
     share and footprint come from ``data/planning.toml``, or from ``it_kw``,
@@ -226,7 +239,7 @@ class Compute(Module):
 
 
 @dataclass
-class Network(Module):
+class Network(Step):
     """The compute fabric: ``network.rail.superpod`` for the requirement's nodes, its leaf,
     spine and core switches ``switches_per_rack`` to a network rack of ``switch_kw`` each,
     in rows in a main distribution area built in phase 1; and each compute rack's fibers,
@@ -288,7 +301,7 @@ class Network(Module):
 
 
 @dataclass
-class Hall(Module):
+class Hall(Step):
     """Computer rooms: the compute racks in rows of up to ``racks_per_row``, phase by
     phase, a new hall when one holds ``racks_per_hall``. A space's area is its rows at a
     pitch of the rack's depth and the ``clearance``'s front and rear aisles shared between
@@ -353,7 +366,7 @@ class Hall(Module):
 
 
 @dataclass
-class Power(Module):
+class Power(Step):
     """Electrical: UPS modules of ``ups_module_kw`` at the class's redundancy (none for a
     class without a UPS), power provided to each computer room in blocks of ``block_kw``
     and to other spaces to the next 50 kW, the utility and PUE from the requirement, and an
@@ -413,7 +426,7 @@ class Power(Module):
 
 
 @dataclass
-class Cooling(Module):
+class Cooling(Step):
     """Mechanical: cooling redundancy from the class, CDUs of ``cdu_module_kw`` where any
     heat goes to liquid, the liquid ``fluid`` (a row of ``data/capacity.toml``), the air
     and liquid temperature rises, air and liquid cooling
@@ -477,7 +490,7 @@ class Cooling(Module):
 
 
 @dataclass
-class Support(Module):
+class Support(Step):
     """Support spaces and the floor: the class's entrance rooms of ``entrance_room_m2``
     each, ``support_m2`` of staging, storage and operations, telecommunications rooms of
     ``telecom_room_m2`` for the floor outside the computer rooms (one per 1,000 m², the MDA
