@@ -250,7 +250,8 @@ mistake, for reasons that have nothing to do with how capable the models are:
 
 The [principle behind our reference sheets](https://github.com/eronlloyd/ictdesign/issues/328)
 puts it plainly: the same inputs always give the same sheet, every value on it traces to a
-calculation or a sourced data row, and when the data is corrected the sheet follows.
+calculation or a sourced data row, and when the data is corrected the sheet follows. The
+sheets it has drawn so far are on the [Resources](../../resources/index.md) page.
 
 None of that means leaving AI out. It means putting it in the right place: an agent should
 write the design, in a form the library can check, and let deterministic code do the

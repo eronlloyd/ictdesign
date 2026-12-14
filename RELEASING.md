@@ -41,8 +41,9 @@ list into the release pull request's description:
    in `src/ictdesign/__init__.py` (`tests/test_version.py` fails if they differ from each other
    and from the version's heading in the changelog). The release date's year is the year in
    the notice on reference sheets (© year ictdesign.dev · CC BY 4.0).
-5. **Outputs that carry the version.** Run `scripts/refsheet_data.py`, `scripts/docs_outputs.py`
-   (the README's images too) and `scripts/docs_images.py`.
+5. **Outputs that carry the version.** Run `scripts/refsheet_data.py` (the sheets on the
+   Resources page and their data), `scripts/docs_outputs.py` (the README's images too) and
+   `scripts/docs_images.py`.
 6. **Lock file.** If a local uv rewrote the `revision` in `uv.lock`, put it back.
 7. **Checks.** `uv run pytest -q` (the docs doctests included) and CI are green.
 8. **Merge** to `main`. On the merge commit, check the version, its changelog section, and that
