@@ -63,30 +63,19 @@ Point3 = tuple[float, float, float]
 Value = tuple[str, Any]  # an IFC measure or value type and the value, such as ("IfcLabel", "A")
 
 RACK_UNIT_MM = 44.45
-# Surface colors (red, green, blue, transparency), by what they show.
-STYLES: dict[str, tuple[float, float, float, float]] = {
-    "space": (0.82, 0.86, 0.90, 0.85),
-    "keepout": (0.85, 0.35, 0.30, 0.6),
-    "cabinet": (0.18, 0.19, 0.21, 0.0),
-    "rack": (0.30, 0.31, 0.33, 0.0),
-    "patching": (0.62, 0.63, 0.65, 0.0),
-    "network": (0.12, 0.33, 0.58, 0.0),
-    "server": (0.27, 0.28, 0.30, 0.0),
-    "power": (0.55, 0.16, 0.12, 0.0),
-    "cable-management": (0.08, 0.08, 0.09, 0.0),
-    "blank": (0.10, 0.10, 0.11, 0.0),
-    "device": (0.40, 0.41, 0.43, 0.0),
-    "telecom-carrier": (0.78, 0.64, 0.22, 0.0),
-    "power-carrier": (0.70, 0.26, 0.20, 0.0),
-    "conduit": (0.66, 0.67, 0.69, 0.0),
-    "support": (0.45, 0.46, 0.48, 0.0),
-    "fiber": (0.00, 0.72, 0.78, 0.0),
-    "singlemode": (0.95, 0.82, 0.10, 0.0),
-    "copper": (0.18, 0.40, 0.85, 0.0),
-    "power-cable": (0.10, 0.10, 0.10, 0.0),
-    "zone": (0.76, 0.49, 0.00, 0.85),
-    "containment": (0.55, 0.70, 0.85, 0.7),
-}
+
+
+def _library_colors() -> dict[str, tuple[float, float, float, float]]:
+    from ..draw.styles import builtin_style
+
+    sheet = builtin_style("ifc")
+    return {name: (*s.material.rgb(), s.material.transparency)
+            for name, s in sheet.styles.items() if s.material is not None}  # fmt: skip
+
+
+# Surface colors (red, green, blue, transparency), by what they show: the built-in style file
+# "ifc" (data/styles/ifc.toml), which a style sheet of your own can be laid over.
+STYLES: dict[str, tuple[float, float, float, float]] = _library_colors()
 
 
 class IfcModelError(ICTDesignError):

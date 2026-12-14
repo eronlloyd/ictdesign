@@ -1,0 +1,10 @@
+# Built-in style: every color of a drawing as the gray of its lightness, for a monochrome
+# print or a black-and-white submittal set. Applies to any drawing: its styles and its parts'
+# own colors alike.
+
+[style]
+name = "Monochrome"
+schema = 1
+source = "ictdesign.dev"
+description = "Every color as the gray of its lightness, for monochrome prints"
+colors = "grayscale"

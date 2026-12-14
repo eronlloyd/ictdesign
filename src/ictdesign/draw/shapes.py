@@ -123,12 +123,13 @@ class TextShadow:
 
 @dataclass(frozen=True, slots=True)
 class Material:
-    """How a style's parts look in 3D: their surface ``color`` (CSS hex), ``transparency``
+    """How a style's parts look in 3D: their surface ``color`` (CSS hex, or red, green and blue
+    from 0 to 1 as IFC writes them: ``(0.82, 0.86, 0.9)``), ``transparency``
     (0 opaque to 1 clear) and the color of their ``edges`` in a model view (None: the surface
     color, darkened). One style file then colors the 2D drawings, ``ifc.view.model_view`` and
     the IFC writer's ``IfcSurfaceStyle``."""
 
-    color: str = "#999999"
+    color: str | tuple[float, float, float] = "#999999"
     transparency: float = 0.0
     edges: str | None = None
 
@@ -136,9 +137,15 @@ class Material:
         if not 0 <= self.transparency <= 1:
             raise ICTDesignError(f"A material's transparency is from 0 to 1, not "
                                  f"{self.transparency!r}.")  # fmt: skip
-        if not (isinstance(self.color, str) and self.color.startswith("#")
-                and len(self.color) in (4, 7)):  # fmt: skip
-            raise ICTDesignError(f"A material's color is a CSS hex color, not {self.color!r}.")
+        c = self.color
+        if isinstance(c, list | tuple):
+            if not (len(c) == 3 and all(isinstance(v, int | float) and 0 <= v <= 1 for v in c)):
+                raise ICTDesignError(f"A material's color as numbers is red, green and blue "
+                                     f"from 0 to 1, not {c!r}.")  # fmt: skip
+            object.__setattr__(self, "color", tuple(float(v) for v in c))
+        elif not (isinstance(c, str) and c.startswith("#") and len(c) in (4, 7)):
+            raise ICTDesignError(f"A material's color is a CSS hex color, or red, green and "
+                                 f"blue from 0 to 1, not {c!r}.")  # fmt: skip
 
     def rgb(self) -> tuple[float, float, float]:
         """The color as red, green and blue from 0 to 1, as IFC takes them.
@@ -153,6 +160,9 @@ class Material:
         >>> Material("#ff8000").rgb()
         (1.0, 0.502, 0.0)
         """
+        if isinstance(self.color, tuple):
+            r, g, b = self.color
+            return r, g, b
         h = self.color.lstrip("#")
         if len(h) == 3:
             h = "".join(c * 2 for c in h)
