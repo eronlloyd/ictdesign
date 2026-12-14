@@ -88,7 +88,7 @@ def test_problems():
     ]
     assert "42.4% full from 3.9 to 9.1 m along it" in plan.problems[0].message
     over = route_cables(lay, trunks(lay, 72))
-    assert [p.kind for p in over.problems] == ["fill", "fill", "dense-fill"]
+    assert [p.kind for p in over.problems if "fill" in p.kind] == ["fill", "fill", "dense-fill"]
     assert over.problems[0].is_error
     assert "over its 50% limit (TIA-569 / BICSI practice)" in over.problems[0].message
     nec = route_cables(lay, trunks(lay), standard="nec")
@@ -287,3 +287,40 @@ def test_a_drop_with_no_waterfall(monkeypatch):
     drops = [p for p in plan.problems if p.kind == "drop"]
     assert [p.refs for p in drops] == [("Row A", "x"), ("Spine", "x")]
     assert drops[0].warning and "to A1 with no waterfall" in drops[0].message
+
+
+def test_cable_dams():
+    lay = hall()
+    assert not [p for p in route_cables(lay, trunks(lay)).problems if p.kind == "cable-dam"]
+    plan = route_cables(lay, trunks(lay, 72))
+    dams = [p for p in plan.problems if p.kind == "cable-dam"]
+    assert [p.refs for p in dams] == [("pathway:Row A:1", "A6-MDA"),
+                                      ("pathway:Row B:1", "B6-MDA")]  # fmt: skip
+    # by hand: 5 x 72 Cat 6A cables over a 12 in tray, against half its 4 in depth
+    od = CableLine.of("cat6a", 1).od_mm
+    depth = 360 * math.pi * od**2 / 4 / LADDER_12
+    assert depth > 101.6 / 2
+    assert f"a bundle about {depth:.0f} mm deep, over 50% of the 102 mm tray" in dams[0].message
+    assert dams[0].warning and "72 cables drop out of Row A" in dams[0].message
+    assert not [p for p in route_cables(lay, trunks(lay, 72), dam_pct=60).problems
+                if p.kind == "cable-dam"]  # fmt: skip
+    with pytest.raises(RoutingError, match="dam_pct"):
+        route_cables(lay, trunks(lay), dam_pct=0)
+
+
+def test_cable_dams_across_lanes():
+    lay = hall("generic:ladder-24x4", 609.6)
+    fiber = [Cable(f"{p.rack.name}-F", p.rack.name, "MDA", CableLine.of("fiber-osp", 2))
+             for p in lay.racks if p.rack.name != "MDA"]  # fmt: skip
+    lanes = {n: (routing.Lane("fiber", 150, FIBER), routing.Lane("copper"))
+             for n in ("Row A", "Row B")}  # fmt: skip
+    # the waterfalls are on the tray's right (south), so fiber on the left crosses copper
+    plan = route_cables(lay, trunks(lay, 120) + fiber, lanes=lanes)
+    dams = [p for p in plan.problems if p.kind == "cable-dam"]
+    assert [p.refs for p in dams] == [("pathway:Row A:1", "A6-F"), ("pathway:Row B:1", "B6-F")]
+    assert "in the lanes between theirs and the drop" in dams[0].message
+    # with the fiber lane on the drop's side, nothing is crossed
+    near = {n: (routing.Lane("copper"), routing.Lane("fiber", 150, FIBER))
+            for n in ("Row A", "Row B")}  # fmt: skip
+    plan = route_cables(lay, trunks(lay, 120) + fiber, lanes=near)
+    assert not [p for p in plan.problems if p.kind == "cable-dam"]
