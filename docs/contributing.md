@@ -238,6 +238,13 @@ uv run zensical serve
 - Don't let a wrapped line start with an issue number (`#132`): Markdown reads it as a
   heading. Move the break so the number stays on the line before; `tests/test_markdown_lines.py`
   checks every page.
+- A blog post marked `draft: true`, or dated in the future, is left out of the live site until
+  it's published. To read one before then, put `/preview/` after the domain in its address:
+  `https://www.ictdesign.dev/preview/blog/<date>/<slug>/`. The Docs workflow rebuilds that
+  copy with drafts on every deploy from `main` (`scripts/docs_preview.py`), so a draft shows
+  there once it's merged; before that, `uv run zensical serve` shows it on your machine. The
+  preview is marked `noindex`, has no sitemap and isn't linked from the live site, but anyone
+  with the address can read it, so keep anything private out of a draft.
 
 ## Milestone posts
 
@@ -262,6 +269,27 @@ release (a progress update is welcome while a long milestone is under way):
   changes. Reusing an image from another page is fine.
 - Update the [roadmap](roadmap.md) and its tracking issue
   ([#149](https://github.com/eronlloyd/ictdesign/issues/149)) to match.
+
+### Link preview cards
+
+A post shared on LinkedIn, X, Slack or Mastodon shows a preview card: a 1200 × 630 px picture
+with the post's title and its lead drawing, and under it the post's title and description.
+`overrides/main.html` writes the Open Graph and Twitter tags for every page, with absolute
+URLs from `site_url`.
+
+- Give every post a `description` in its front matter: one or two sentences, under about 200
+  characters, that say what a reader gets from it. It's the card's text and the page's meta
+  description.
+- Run `uv run python scripts/docs_cards.py` after adding a post or changing its title or lead
+  drawing. It draws the card with [`refsheets.cards`](reference/refsheets/cards.md) into
+  `docs/blog/images/cards/<slug>.png`: the post's title, its category, its first image that
+  the library draws (from its examples or `scripts/docs_images.py`) and the footer
+  "© <year> ictdesign.dev · CC BY 4.0", with the year the post was written. A post with no
+  such image gets a card of its title and description. To lead with another drawing, name it
+  in the front matter as the post links it: `card: ../images/compare-hall.svg`.
+- `tests/test_docs.py` fails while a post has no description or no card.
+- LinkedIn keeps a card for days after a page is first shared. After changing a published
+  post's card, refresh it in LinkedIn's [Post Inspector](https://www.linkedin.com/post-inspector/).
 
 ## Publish a post
 

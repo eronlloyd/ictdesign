@@ -263,7 +263,7 @@ def to_image(drawing: Drawing, dpi: float = 200.0, theme: dict[str, Style] | Non
 def png_file(drawing: Drawing, dpi: float = 200.0, theme: dict[str, Style] | None = None,
              background: str | None = "#ffffff", supersample: int = 2, font: str | None = None,
              width_px: int | None = None, *, compress_level: int = 6, optimize: bool = False,
-             palette: bool = False) -> bytes:  # fmt: skip
+             palette: bool = False, text: dict[str, str] | None = None) -> bytes:  # fmt: skip
     """The drawing as the bytes of a PNG file. The first parameters are those of
     ``to_image``; the rest say how the file is compressed.
 
@@ -279,6 +279,10 @@ def png_file(drawing: Drawing, dpi: float = 200.0, theme: dict[str, Style] | Non
         in about a third of the bytes (its page color is kept exactly); translucent fills and
         gradients may band, and a transparent page (``background=None``) is approximated more
         coarsely, so look before using it for those.
+    text
+        Text fields to write in the file, by keyword: ``Title``, ``Author``, ``Copyright``,
+        ``Description``, ``Software`` and the rest of the PNG standard's (as ``iTXt``, so any
+        character is kept).
 
     Raises
     ------
@@ -298,8 +302,16 @@ def png_file(drawing: Drawing, dpi: float = 200.0, theme: dict[str, Style] | Non
                                               dither=Image.Dither.NONE)  # fmt: skip
         else:  # the only method Pillow has for transparency
             img = img.quantize(256, method=Image.Quantize.FASTOCTREE)
+    info = None
+    if text:
+        from PIL.PngImagePlugin import PngInfo
+
+        info = PngInfo()
+        for key, value in text.items():
+            info.add_itxt(key, value)
     buffer = io.BytesIO()
-    img.save(buffer, "PNG", dpi=(dpi, dpi), compress_level=compress_level, optimize=optimize)
+    img.save(buffer, "PNG", dpi=(dpi, dpi), compress_level=compress_level, optimize=optimize,
+             pnginfo=info)  # fmt: skip
     return buffer.getvalue()
 
 

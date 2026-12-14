@@ -281,3 +281,12 @@ def test_none_fill_and_stroke_draw_nothing_as_in_svg():
     img = to_image(d, dpi=25.4, background="#ffffff")
     assert img.getpixel((5, 5))[:3] == (255, 0, 0)
     assert img.getpixel((2, 2))[:3] == (255, 255, 255)
+
+
+def test_png_file_writes_text_fields():
+    from PIL import Image
+
+    d = Drawing(view=(0, 0, 10, 10)).add(Rect(0, 0, 10, 10, fill="#000"))
+    data = png_file(d, dpi=96, text={"Title": "A square", "Copyright": "© 2026 ictdesign.dev"})
+    img = Image.open(io.BytesIO(data))
+    assert img.text == {"Title": "A square", "Copyright": "© 2026 ictdesign.dev"}

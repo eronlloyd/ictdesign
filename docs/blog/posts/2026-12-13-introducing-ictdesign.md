@@ -6,6 +6,8 @@ categories:
   - Announcements
 slug: introducing-ictdesign
 draft: false
+description: "An open-source Python library for ICT design: describe pathways, cabling, optical links and data halls once, then calculate, check, draw and send them to NetBox."
+card: ../../howto/images/data-hall.svg
 tags:
   - pathways
   - cabling
@@ -134,8 +136,8 @@ drawn from Python, title blocks and revisions included.
 - **Racks, rooms and data halls:** space, weight, power and airflow checks, clearances, floor
   plans and halls in height, cable routes and a round trip to NetBox.
 - **Networks:** subnets, GPON split plans, leaf-spine and rail-optimized GPU fabrics.
-- **Drawings and documents:** sheets with title blocks, schematics, reference sheets and
-  charts; 0.5.2 adds every common fiber connector and the pluggable form factors from SFP to
+- **Drawings and documents:** sheets with title blocks, schematics,
+  [reference sheets](../../resources/index.md) and charts; 0.5.2 adds every common fiber connector and the pluggable form factors from SFP to
   OSFP-XD ([0.5.2](2026-12-13-0-5-2-connectors-and-form-factors.md)).
 
 ## Press kit

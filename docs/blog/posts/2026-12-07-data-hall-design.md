@@ -6,6 +6,7 @@ categories:
   - New features
 slug: data-hall-design
 draft: false
+description: "Data hall design in code: capacity studies, floor plans, clearances, cable routes, cabinet views, row elevations and sections, checked and drawn."
 tags:
   - spaces
   - draw

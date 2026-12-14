@@ -246,4 +246,5 @@ def connector_field_guide() -> ReferenceSheet:
         ),  # fmt: skip
         formats=("wide", "letter", "a4"),
         data=(plug_table(),),
+        category="Connectors and pluggables",
     )

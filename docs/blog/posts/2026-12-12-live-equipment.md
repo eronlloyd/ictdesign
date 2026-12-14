@@ -6,6 +6,8 @@ categories:
   - New features
 slug: live-equipment
 draft: false
+description: "Equipment drawn as it is: link lights that come on when a module is seated, cords that hang to their length and tester screens that show a trace."
+card: ../images/module-states.svg
 tags:
   - draw
 ---

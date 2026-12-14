@@ -6,6 +6,8 @@ categories:
   - New features
 slug: drawing-layers
 draft: false
+description: "Every ictdesign drawing now has layers, so each reader can see their own slice of a plan in a PDF viewer, Inkscape or CAD."
+card: ../images/layers-cabling.svg
 tags:
   - draw
   - spaces

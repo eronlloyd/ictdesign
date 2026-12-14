@@ -399,3 +399,36 @@ def test_every_package_has_a_post_or_is_on_the_list():
 def test_snippets_are_intact(page):
     """A formatter can split `--8<--` in a python block; keep such blocks in fmt:off/on."""
     assert "--8 <" not in page.read_text(), "Restore '--8<--' and wrap the block in fmt:off/on"
+
+
+@pytest.mark.parametrize("post", POSTS, ids=lambda p: p.name)
+def test_posts_have_a_description_and_a_link_card(post):
+    """Every post has a description and a 1200 × 630 px link preview card that credits
+    ictdesign.dev, drawn by ``python scripts/docs_cards.py`` (see the contributing guide)."""
+    from PIL import Image
+
+    front = _front(post)
+    description = re.search(r'^description: "(.+)"$', front, re.M)
+    assert description, 'Give the post a one-line description: "..." in its front matter'
+    assert 40 <= len(description.group(1)) <= 220, "Keep the description to a sentence or two"
+    slug = re.search(r"^slug: (\S+)$", front, re.M).group(1)
+    card = ROOT / "docs/blog/images/cards" / f"{slug}.png"
+    assert card.exists(), "Draw the post's card: uv run python scripts/docs_cards.py"
+    with Image.open(card) as img:
+        assert img.size == (1200, 630)
+        assert img.text["Author"] == "ictdesign.dev"
+        assert img.text["Copyright"].endswith("ictdesign.dev · CC BY 4.0")
+        assert img.text["Title"] in post.read_text().replace("`", "")
+
+
+def test_pages_have_open_graph_tags():
+    """The theme override gives every page Open Graph and Twitter tags, with an absolute image
+    URL: a post's own card, else the site's."""
+    template = (ROOT / "overrides/main.html").read_text()
+    config = (ROOT / "zensical.toml").read_text()
+    assert 'custom_dir = "overrides"' in config
+    assert 'site_url = "https://' in config
+    for tag in ("og:title", "og:description", "og:image", "og:url", "twitter:card"):
+        assert f'"{tag}"' in template
+    assert '"blog/images/cards/" ~ meta.slug ~ ".png"' in template
+    assert (ROOT / "docs/images/card.png").exists()

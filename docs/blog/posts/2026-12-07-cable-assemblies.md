@@ -6,6 +6,7 @@ categories:
   - New features
 slug: cable-assemblies
 draft: false
+description: "Patch cords, trunks and breakouts described completely, from the connectors on each end to which fiber meets which, then checked, drawn and handed to NetBox."
 tags:
   - cabling
 ---

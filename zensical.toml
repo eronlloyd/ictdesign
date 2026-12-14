@@ -313,6 +313,7 @@ nav = [
     ] },
   ] },
   # reference: end
+  { "Resources" = ["resources/index.md"] },
   { "Roadmap" = "roadmap.md" },
   { "Blog" = ["blog/index.md", "blog/tags.md"] },
   { "Release notes" = "releases/index.md" },
@@ -320,6 +321,7 @@ nav = [
 ]
 
 [project.theme]
+custom_dir = "overrides"
 language = "en"
 features = [
   "content.action.edit",
