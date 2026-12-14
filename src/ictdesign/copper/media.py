@@ -99,7 +99,23 @@ _SCREENS = {"U": "", "F": "foil", "S": "braid", "SF": "braid and foil"}
 
 def shielding(code: str) -> Shielding:
     """Read a shielding code, ``U/UTP``, ``F/UTP``, ``U/FTP``, ``S/FTP`` or ``SF/UTP``; a bare
-    ``UTP`` is read as ``U/UTP``."""
+    ``UTP`` is read as ``U/UTP``.
+
+    Parameters
+    ----------
+    code
+        The shielding code.
+
+    Returns
+    -------
+    Shielding
+        The shielding.
+
+    Raises
+    ------
+    CableError
+        The code is not one of those.
+    """
     text = code.strip().upper().replace(" ", "")
     if text == "UTP":
         text = "U/UTP"
@@ -300,7 +316,20 @@ def _temperature() -> tuple[tuple[bool, float, float, float], ...]:
 
 def temperature_factor(temperature_c: float, screened: bool = False) -> float:
     """How much more insertion loss twisted pair has at ``temperature_c`` than at 20 °C, as a
-    factor: each degree adds its range's percentage. Below 20 °C the factor is 1."""
+    factor: each degree adds its range's percentage. Below 20 °C the factor is 1.
+
+    Parameters
+    ----------
+    temperature_c
+        The cable's temperature.
+    screened
+        Whether the cable is screened.
+
+    Returns
+    -------
+    float
+        The factor.
+    """
     ranges = sorted((r for r in _temperature() if r[0] == screened), key=lambda r: r[1])
     top = ranges[-1][2]
     if temperature_c > top:
@@ -315,7 +344,18 @@ def _cords() -> dict[int, float]:
 
 
 def cord_factor(awg: int) -> float:
-    """The insertion loss derating factor for stranded cord of ``awg``."""
+    """The insertion loss derating factor for stranded cord of ``awg``.
+
+    Parameters
+    ----------
+    awg
+        The cord's AWG.
+
+    Returns
+    -------
+    float
+        The factor.
+    """
     found = _cords().get(awg)
     if found is None:
         raise CableError(f"No cord derating for {awg} AWG (use {', '.join(map(str, _cords()))}).")
@@ -378,7 +418,18 @@ def _index() -> dict[str, tuple[str, ...]]:
 
 
 def cables(kind: str = "") -> tuple[Cable, ...]:
-    """Every cable, or only one ``kind`` ("twisted-pair" or "coax")."""
+    """Every cable, or only one ``kind`` ("twisted-pair" or "coax").
+
+    Parameters
+    ----------
+    kind
+        ``twisted-pair`` or ``coax``; every kind by default.
+
+    Returns
+    -------
+    tuple[TwistedPair | Coax, ...]
+        The cables.
+    """
     if kind and kind not in KINDS:
         raise CableError(f"“{kind}” is not a kind of copper cable (use {', '.join(KINDS)}).")
     return tuple(c for c in _all().values() if not kind or c.kind == kind)
@@ -387,7 +438,18 @@ def cables(kind: str = "") -> tuple[Cable, ...]:
 def cable(name: str) -> Cable:
     """A cable by slug, name or alias, written any common way: ``Cat 6A``, ``cat6a``,
     ``Category 6A``, ``Class EA``, ``rg6-ccs``. A coax family with several cables (``RG-6``)
-    is refused with their slugs, since their losses differ."""
+    is refused with their slugs, since their losses differ.
+
+    Parameters
+    ----------
+    name
+        The cable's slug, name or alias.
+
+    Returns
+    -------
+    TwistedPair or Coax
+        The cable.
+    """
     slugs = _index().get(_key(name), ())
     if len(slugs) > 1:
         raise CableError(f"“{name}” could be {', '.join(slugs)}; name one.")

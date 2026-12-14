@@ -42,7 +42,18 @@ class IpamError(ICTDesignError):
 
 
 def parse(text: str) -> Network:
-    """``text`` as a network, strict: ``10.0.0.0/24``, not ``10.0.0.5/24``."""
+    """``text`` as a network, strict: ``10.0.0.0/24``, not ``10.0.0.5/24``.
+
+    Parameters
+    ----------
+    text
+        A network such as ``10.0.0.0/24``.
+
+    Returns
+    -------
+    Network
+        The network.
+    """
     try:
         return ipaddress.ip_network(text)
     except ValueError as exc:
@@ -55,6 +66,18 @@ def usable_hosts(prefix: str | Network) -> int:
     """The addresses hosts and routers can take in ``prefix``: all of them in IPv6 and in an
     IPv4 /31 or /32 (RFC 3021); the rest less the network and broadcast addresses.
 
+    Parameters
+    ----------
+    prefix
+        The network, as text or parsed.
+
+    Returns
+    -------
+    int
+        The usable addresses.
+
+    Examples
+    --------
     >>> usable_hosts("10.0.0.0/24"), usable_hosts("10.0.0.0/31"), usable_hosts("2001:db8::/127")
     (254, 2, 2)
     """
@@ -67,6 +90,20 @@ def usable_hosts(prefix: str | Network) -> int:
 def prefix_for(addresses: int, version: int = 4) -> int:
     """The longest prefix (the smallest subnet) with ``addresses`` usable addresses.
 
+    Parameters
+    ----------
+    addresses
+        The usable addresses needed.
+    version
+        The IP version, 4 or 6.
+
+    Returns
+    -------
+    int
+        The prefix length.
+
+    Examples
+    --------
     >>> prefix_for(254), prefix_for(255), prefix_for(2), prefix_for(1)
     (24, 23, 31, 32)
     """

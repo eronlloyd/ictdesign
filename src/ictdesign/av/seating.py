@@ -57,6 +57,7 @@ from typing import Any
 from .. import data
 from ..errors import ICTDesignError
 from ..geometry.plan import Point
+from ..precision import EPS
 from ..units import M_PER_FT, MM_PER_IN
 from .problems import Problem
 from .rooms import Room
@@ -341,7 +342,7 @@ def _rows(f: _Frame, lay: SeatLayout, aisles: int, tables: bool):
     if width <= 0 or unit <= 0:
         return []
     block_w = width / (aisles + 1)
-    units = floor(block_w / unit + 1e-9)
+    units = floor(block_w / unit + EPS)
     depth = lay.table_depth_mm + lay.chair_depth_mm if tables else lay.chair_depth_mm
     out: list[tuple[str, list[list[tuple[float, float]]], list[Table]]] = []
     k = 0
@@ -376,7 +377,7 @@ def _rows(f: _Frame, lay: SeatLayout, aisles: int, tables: bool):
 
 def _wheelchairs(rows, lay: SeatLayout, needed, f: _Frame):
     """Turn aisle-end seats of the rear rows into wheelchair spaces with companions."""
-    take = max(ceil(WHEELCHAIR_WIDTH_MM / lay.seat_width_mm - 1e-9), 1)
+    take = max(ceil(WHEELCHAIR_WIDTH_MM / lay.seat_width_mm - EPS), 1)
     marks: dict[tuple[int, int, int], str] = {}
     removed: set[tuple[int, int, int]] = set()
     placed = 0
@@ -399,7 +400,7 @@ def _wheelchairs(rows, lay: SeatLayout, needed, f: _Frame):
 
 def _arrange_rows(room, f, lay, aisles, tables, fixed, target):
     rows = _rows(f, lay, aisles, tables)
-    take = max(ceil(WHEELCHAIR_WIDTH_MM / lay.seat_width_mm - 1e-9), 1)
+    take = max(ceil(WHEELCHAIR_WIDTH_MM / lay.seat_width_mm - EPS), 1)
     if target is not None:
         keep = target + (take - 1) * wheelchair_spaces_required(target) if fixed else target
         trimmed, left = [], keep
@@ -451,7 +452,7 @@ def _boardroom(f: _Frame, lay: SeatLayout, target):
         return [], []
     d0 = lay.first_row_mm
     d1 = f.d1 - lay.back_clearance_mm - cd
-    per_side = floor((d1 - d0) / sw + 1e-9)
+    per_side = floor((d1 - d0) / sw + EPS)
     if target is not None:
         per_side = min(per_side, ceil(max(target - 1, 0) / 2))
     if per_side <= 0:
@@ -486,8 +487,8 @@ def _u_shape(f: _Frame, lay: SeatLayout, target):
     d0 = lay.first_row_mm
     if s_right - s_left < 2 * td + sw or d_base - td - d0 < sw:
         return [], []
-    leg = floor((d_base - td - d0) / sw + 1e-9)
-    base = floor((s_right - s_left - 2 * td) / sw + 1e-9)
+    leg = floor((d_base - td - d0) / sw + EPS)
+    base = floor((s_right - s_left - 2 * td) / sw + EPS)
     seats = []
     for i in range(leg):
         d = d0 + (i + 0.5) * sw
@@ -518,7 +519,7 @@ def _cabaret(f: _Frame, lay: SeatLayout, target):
     width = f.s1 - f.s0 - 2 * lay.side_clearance_mm
     if width < 2 * reach or pitch <= 0:
         return [], []
-    cols = floor((width - 2 * reach) / pitch + 1e-9) + 1
+    cols = floor((width - 2 * reach) / pitch + EPS) + 1
     left = f.s0 + lay.side_clearance_mm + (width - (cols - 1) * pitch) / 2
     seats, tables, number = [], [], 0
     r = tw / 2 + cd / 2

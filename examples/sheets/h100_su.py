@@ -800,8 +800,8 @@ def legend() -> Legend:
         (swatch("#2a78d6"), "Management rack"),
         (swatch("#eda100"), "Storage rack"),
         (swatch("#898781"), "Colocation rack (by others)"),
-        (stroke_sample("#c27c00", 0.5, True), "Overhead fiber runway or tray"),
-        (stroke_sample("#a61e4d", 0.5, True), "Overhead busway (by others)"),
+        (stroke_sample("#c27c00", 0.5, dash=True), "Overhead fiber runway or tray"),
+        (stroke_sample("#a61e4d", 0.5, dash=True), "Overhead busway (by others)"),
         (swatch("#ffffff", "#1c5aa3"), "Aisle containment"),
         (stroke_sample("#b42318", 0.7), "Problem found by the checks"),
     ])  # fmt: skip

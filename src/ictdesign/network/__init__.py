@@ -17,8 +17,8 @@
   transceiver and cable, with ports assigned as NVIDIA's reference architectures assign them
 * ``clos``: leaf-spine (two-tier Clos) fabrics: oversubscription and equal-cost paths
 * ``wireless``: wireless networks and distributed antenna systems: RF arithmetic, radio
-  bands, coax, passive parts, antennas, passive DAS trees, indoor propagation, walls
-  and predicted coverage, with ERRCS grading to come (#373)
+  bands, coax, passive parts, antennas, passive DAS trees, indoor propagation, walls,
+  predicted coverage and ERCES grading (#373)
 * ``roadm``: ROADM networks: routes, filter chains, OSNR, latency, and span diagrams with
   power-level charts
 """

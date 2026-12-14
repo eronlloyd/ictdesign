@@ -61,18 +61,51 @@ class Problem:
 
 
 def errors(problems: Iterable[Problem]) -> list[Problem]:
-    """The problems that are errors."""
+    """The problems that are errors.
+
+    Parameters
+    ----------
+    problems
+        The problems.
+
+    Returns
+    -------
+    list[Problem]
+        The errors.
+    """
     return [p for p in problems if p.is_error]
 
 
 def warnings(problems: Iterable[Problem]) -> list[Problem]:
-    """The problems that are warnings."""
+    """The problems that are warnings.
+
+    Parameters
+    ----------
+    problems
+        The problems.
+
+    Returns
+    -------
+    list[Problem]
+        The warnings.
+    """
     return [p for p in problems if not p.is_error]
 
 
 def as_dict(problem: Problem) -> dict:
     """A problem as plain JSON data, the same keys for every check: ``kind``, ``message``,
-    ``refs`` (a list), ``severity`` and ``source``, plus a subclass's own fields."""
+    ``refs`` (a list), ``severity`` and ``source``, plus a subclass's own fields.
+
+    Parameters
+    ----------
+    problem
+        The problem.
+
+    Returns
+    -------
+    dict
+        The problem's data.
+    """
     from dataclasses import fields
 
     out: dict = {}

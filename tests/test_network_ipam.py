@@ -262,7 +262,9 @@ def test_check_bad_parent():
 def test_site_size_by_hand():
     # 400 hosts -> 501 addresses -> /23 (512); 200 -> 251 -> /24 (256); 768 -> a /22.
     assert site_size([Need("Staff", hosts=400), Need("Voice", hosts=200)]) == 22
-    assert site_size([Need("A", hosts=10, prefixlen=64), Need("B", hosts=10)], 6) == 63
+    assert site_size([Need("A", hosts=10, prefixlen=64), Need("B", hosts=10)], version=6) == 63
+    with pytest.raises(TypeError):
+        site_size([Need("A", hosts=10)], 6)  # type: ignore[misc]
     with pytest.raises(IpamError):
         site_size([])
 

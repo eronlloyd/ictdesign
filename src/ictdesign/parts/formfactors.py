@@ -110,7 +110,23 @@ def form_factors() -> dict[str, FormFactor]:
 
 
 def form_factor(slug: str) -> FormFactor:
-    """A form factor by slug; raises ``ValueError`` naming the ones there are."""
+    """A form factor by slug; raises ``ValueError`` naming the ones there are.
+
+    Parameters
+    ----------
+    slug
+        The form factor's slug.
+
+    Returns
+    -------
+    FormFactor
+        The form factor.
+
+    Raises
+    ------
+    ICTDesignError
+        No form factor has that slug.
+    """
     try:
         return form_factors()[slug]
     except KeyError:
@@ -119,15 +135,27 @@ def form_factor(slug: str) -> FormFactor:
 
 
 def by_netbox(interface_type: str) -> FormFactor:
-    """The form factor of a NetBox interface type, such as ``400gbase-x-osfp``."""
+    """The form factor of a NetBox interface type, such as ``400gbase-x-osfp``.
+
+    Parameters
+    ----------
+    interface_type
+        The NetBox interface type.
+
+    Returns
+    -------
+    FormFactor
+        The form factor.
+
+    Raises
+    ------
+    ICTDesignError
+        No form factor takes that type.
+    """
     for f in form_factors().values():
         if interface_type in f.netbox:
             return f
     raise ICTDesignError(f"No form factor takes NetBox interface type “{interface_type}”.")
-
-
-def _front_x(f: FormFactor) -> float:
-    return -f.front_mm
 
 
 @cache
@@ -210,6 +238,17 @@ def module_end(slug: str) -> Component:
 
 
 def module_meta(slug: str) -> Meta:
-    """What a placed module is, for pages and ``check_fit``: its kind is the form factor."""
+    """What a placed module is, for pages and ``check_fit``: its kind is the form factor.
+
+    Parameters
+    ----------
+    slug
+        The form factor's slug.
+
+    Returns
+    -------
+    Meta
+        The module's ``Meta``.
+    """
     f = form_factor(slug)
     return Meta(id="", kind=f.slug, data=(("family", f.family), ("lanes", str(f.lanes))))

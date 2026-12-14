@@ -84,7 +84,24 @@ def cross_connect(plant: Plant, racks: list[Rack], *, face: str = "front",
                   title: str = "") -> Drawing:  # fmt: skip
     """The racks' ``face`` elevations side by side with every cable whose two ends are both
     drawn on that face routed between them. Cables with an end not shown (a rear port, a rack
-    not in the row) are listed in the drawing's description instead."""
+    not in the row) are listed in the drawing's description instead.
+
+    Parameters
+    ----------
+    plant
+        The cables.
+    racks
+        The racks, in row order.
+    face
+        ``front`` or ``rear``.
+    title
+        The title.
+
+    Returns
+    -------
+    Drawing
+        The elevations with the cables routed.
+    """
     pitch = RACK_WIDTH_MM + GAP_MM
     elevations = [elevation(r, faces=(face,), ports=True) for r in racks]
     styles: dict[str, Style] = {}

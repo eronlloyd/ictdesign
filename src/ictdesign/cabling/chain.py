@@ -363,7 +363,18 @@ def diagnose(text: str) -> list[BuildError]:
     from 1, or 0 for the whole channel, such as its polarity) with the item's text, a span in
     it and a hint; empty when the channel is good.
     Items that do not read are all listed; the channel's own checks run when every item
-    reads."""
+    reads.
+
+    Parameters
+    ----------
+    text
+        The channel's text.
+
+    Returns
+    -------
+    list[LineError]
+        Every problem found.
+    """
     name, items = _items(text)
     errors = [it.error for it in items if it.error]
     return errors or _problems(name, items)
@@ -371,7 +382,23 @@ def diagnose(text: str) -> list[BuildError]:
 
 def parse(text: str) -> Channel:
     """The channel the text describes (see the module docs). Raises ``BuildError`` for its
-    first problem, an item that does not read or one ``Channel.problems`` finds."""
+    first problem, an item that does not read or one ``Channel.problems`` finds.
+
+    Parameters
+    ----------
+    text
+        The channel's text.
+
+    Returns
+    -------
+    Channel
+        The channel.
+
+    Raises
+    ------
+    BuildError
+        An item does not read, or the channel has a problem.
+    """
     found = diagnose(text)
     if found:
         raise found[0]
@@ -392,6 +419,18 @@ def _plug_text(connector: str, count: int, polish: str) -> str:
 def describe_item(item: Item) -> str:
     """The canonical line for one item of a channel.
 
+    Parameters
+    ----------
+    item
+        The item.
+
+    Returns
+    -------
+    str
+        The line.
+
+    Examples
+    --------
     >>> describe_item(Part("cassette-mpo12-lc12", panel="AD02-35", flip=True))
     'part cassette-mpo12-lc12, panel AD02-35, flip yes'
     """
@@ -428,7 +467,18 @@ def describe_item(item: Item) -> str:
 
 
 def describe(ch: Channel) -> str:
-    """The canonical text for a channel, one item a line, which ``parse`` reads back."""
+    """The canonical text for a channel, one item a line, which ``parse`` reads back.
+
+    Parameters
+    ----------
+    ch
+        The channel.
+
+    Returns
+    -------
+    str
+        The text.
+    """
     head = [f"channel {_quoted(ch.name)}"] if ch.name else []
     return "\n".join([*head, *(describe_item(it) for it in ch.items)])
 

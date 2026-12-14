@@ -16,8 +16,11 @@ joined to the cable type by ``+``::
 
     2 × LC/UPC → 2 × LC/UPC, OS2 + 2 × 12 AWG Cu stranded, 30 m, type B
 
-``type``, ``legs`` and ``stagger`` are the fiber's; ``color``, ``label``, ``name`` and
-``cable`` are the hybrid's own. The part number adds the conductors' code to the fiber's:
+``type``, ``legs`` and ``stagger`` are the fiber's; ``breakout``, ``color``, ``label``,
+``name`` and ``cable`` are the hybrid's own. ``breakout fiber 1 m power 3 m`` gives how far
+the fiber unit and the power pairs run past the jacket at both ends, as a factory breakout has
+them (``breakout A ...`` and ``breakout B ...`` when the ends differ); the length stays end to
+end. The part number adds the conductors' code to the fiber's:
 ``2LCU-2LCU-OS2+2X12AWGCUSTR-30M-B``. The power comes from the same data as PoE and bonding,
 so the cable knows its resistance and voltage drop:
 
@@ -42,6 +45,7 @@ Power conductors come in pairs, out and back; 3 × 12 AWG Cu stranded is an odd 
                                  ^^^^^^^^^^^^^^^^^^^^^^
 """
 
+import re
 from dataclasses import dataclass, field, replace
 from typing import Literal
 
@@ -50,10 +54,40 @@ from ..errors import ICTDesignError
 from ..lines import LineError, Word, fields, strip, suggest, unquote
 from ..serialize import from_dict as _from_dict
 from ..serialize import to_dict as _to_dict
-from .assemblies import _CONDUCTOR_CODE, LENGTH_UNITS, Assembly, Conductors, End, power_row
-from .build import ARROWS, OPTIONS, _checked, _color, _end, _media, _option, _read, color_names
+from .assemblies import (
+    _CONDUCTOR_CODE,
+    LENGTH_UNITS,
+    Assembly,
+    AssemblyError,
+    Breakout,
+    Conductors,
+    End,
+    breakout_rows,
+    power_row,
+)
+from .build import (
+    ARROWS,
+    OPTIONS,
+    _checked,
+    _color,
+    _end,
+    _media,
+    _meters,
+    _option,
+    _read,
+    color_names,
+)
 from .build import describe as _describe_assembly
-from .catalog import _END, _SLUGS, _is_fiber, _parse_end, check, media_code
+from .catalog import (
+    _END,
+    _SLUGS,
+    _is_fiber,
+    _parse_end,
+    _read_breakouts,
+    breakout_code,
+    check,
+    media_code,
+)
 from .catalog import from_part_number as _assembly_from_part_number
 
 
@@ -101,6 +135,7 @@ class Hybrid:
     name: str
     units: tuple[Assembly, ...]
     conductors: tuple[Conductors, ...] = ()  # DC power pairs, bare at both ends
+    breakouts: tuple[Breakout, ...] = ()  # end A's and end B's fiber and power legs
     label: str = ""
     color: str = ""
     cable: str = ""
@@ -123,6 +158,11 @@ class Hybrid:
         for c in self.conductors:
             if c.count % 2:
                 raise HybridError(f"{who}: {_ODD.format(c.text)}")
+        if self.breakouts and len(self.breakouts) != 2:
+            raise HybridError(f"{who}: give a breakout for end A and one for end B.")
+        if sum(max(b.fiber_m, b.power_m) for b in self.breakouts) >= self.length_m:
+            raise HybridError(f"{who}: the breakouts' legs leave no shared jacket; the length "
+                              "is end to end, legs included.")  # fmt: skip
 
     @property
     def kinds(self) -> tuple[Kind, ...]:
@@ -201,12 +241,14 @@ def as_assembly(h: Hybrid) -> Assembly:
     color, cable, part number and conductors."""
     return replace(h.units[0], name=h.name, label=h.label, color=h.color, cable=h.cable,
                    part_number=h.part_number or part_number(h), slug=h.slug, source=h.source,
-                   problems=h.problems, power=h.conductors)  # fmt: skip
+                   problems=h.problems, power=h.conductors,
+                   breakouts=h.breakouts)  # fmt: skip
 
 
 def from_assembly(asm: Assembly) -> Hybrid:
     """The hybrid an assembly with ``power`` makes, its fiber as the one unit."""
-    h = Hybrid(name=asm.name, units=(asm.fiber,), conductors=asm.power, label=asm.label,
+    h = Hybrid(name=asm.name, units=(asm.fiber,), conductors=asm.power,
+               breakouts=asm.breakouts, label=asm.label,
                color=asm.color, cable=asm.cable, slug=asm.slug, source=asm.source,
                problems=asm.problems)  # fmt: skip
     return replace(h, name=asm.name or _name(h), part_number=asm.part_number or part_number(h))
@@ -229,13 +271,17 @@ def part_number(h: Hybrid) -> str:
     fiber = h.units[h.kinds.index("fiber")]
     out += [tokens[0][3], fiber.polarity]
     legs = next((t[5] for t in tokens if len(t) == 6), "")
-    return "-".join(out + ([legs] if legs else []))
+    breakouts = breakout_code(h.breakouts)
+    return "-".join(out + [t for t in (legs, breakouts) if t])
 
 
 def from_part_number(pn: str, **extra) -> Hybrid:
     """The hybrid a part number describes; ``extra`` sets ``name``, ``label``, ``color`` and
     ``cable``."""
     tokens = pn.strip().upper().split("-")
+    breakouts = _read_breakouts(tokens[-1]) if len(tokens) > 5 else None
+    if breakouts:
+        tokens = tokens[:-1]
     if len(tokens) not in (5, 6) or "+" not in tokens[2]:
         raise HybridError(f"{pn}: a hybrid's part number joins its media with +, as "
                          "2LCU-2LCU-OS2+2X12AWGCUSTR-30M-B.")  # fmt: skip
@@ -275,8 +321,8 @@ def from_part_number(pn: str, **extra) -> Hybrid:
                             *legs])  # fmt: skip
         units.append(_assembly_from_part_number(unit_pn))
     h = Hybrid(name=extra.get("name", ""), units=tuple(units), conductors=tuple(power),
-               label=extra.get("label", ""), color=extra.get("color", ""),
-               cable=extra.get("cable", ""))  # fmt: skip
+               breakouts=breakouts or (), label=extra.get("label", ""),
+               color=extra.get("color", ""), cable=extra.get("cable", ""))  # fmt: skip
     return replace(h, name=extra.get("name") or _name(h), part_number=part_number(h))
 
 
@@ -317,6 +363,28 @@ class _Unit:
 class _Parsed:
     hybrid: Hybrid
     units: tuple[_Unit, ...]
+
+
+_BREAKOUT_WORDS = re.compile(
+    r"^breakout(?:\s+([AB]))?\s+fiber\s+(\S+\s*\S*?)\s+power\s+(\S+\s*\S*)$", re.I
+)
+
+
+def _breakout(f: Word, line: str) -> dict[str, Breakout]:
+    """``breakout [A|B] fiber 1 m power 3 m``: the breakout at one end, or at both."""
+    m = _BREAKOUT_WORDS.match(f.text.strip())
+    hint = (
+        "Write breakout fiber 1 m power 3 m, or one for each end: breakout A fiber 1 m power 3 m."
+    )
+    if not m:
+        raise LineError(f"“{f.text}” is not a breakout.", line, (f.start, f.end), hint)
+    side, fiber, power = m.groups()
+    try:
+        b = Breakout(_meters(fiber, "fiber leg", line, (f.start, f.end)),
+                     _meters(power, "power leg", line, (f.start, f.end)))  # fmt: skip
+    except AssemblyError as e:
+        raise LineError(str(e), line, (f.start, f.end), hint) from None
+    return dict.fromkeys(side.upper() if side else "AB", b)
 
 
 def _read_hybrid(text: str) -> _Parsed:
@@ -429,9 +497,17 @@ def _read_hybrid(text: str) -> _Parsed:
             f"Add them, as {w.text} + 2 × 12 AWG Cu stranded, or write it as an assembly.",
         )
     opts: dict[str, Word] = {}
+    breakouts: dict[str, Breakout] = {}
     for f in parts[3:]:
         key = _option(f)[0]
         key = {"a-to-b": "type", "a-to-a": "type"}.get(key, key)
+        if key == "breakout":
+            for side, at in _breakout(f, line).items():
+                if side in breakouts:
+                    raise LineError(f"End {side}'s breakout is given twice.", line,
+                                    (f.start, f.end))  # fmt: skip
+                breakouts[side] = at
+            continue
         if key not in OPTIONS:
             raise LineError(
                 f"“{f.text}” is not an option.",
@@ -489,9 +565,21 @@ def _read_hybrid(text: str) -> _Parsed:
         color = _color(unquote(_option(f)[1]), line, (f.start, f.end))
     val = {k: unquote(_option(opts[k])[1]) if k in opts else "" for k in ("label", "name",
                                                                           "cable")}  # fmt: skip
+    if len(breakouts) == 1:
+        (side,) = breakouts
+        raise LineError(f"Only end {side}'s breakout is given.", line, (len(line), len(line) + 1),
+                        f"Add end {'B' if side == 'A' else 'A'}'s, or write breakout without "
+                        "an end for both.")  # fmt: skip
+    ends = [breakouts[k] for k in "AB" if k in breakouts]
+    if ends and sum(max(b.fiber_m, b.power_m) for b in ends) >= units[0].length_m:
+        w = parts[2]
+        raise LineError("The breakouts' legs leave no shared jacket.", line, (w.start, w.end),
+                        "The length is end to end, legs included: make it longer, or the "
+                        "legs shorter.")  # fmt: skip
     try:
-        h = Hybrid(name="", units=tuple(units), conductors=tuple(power), label=val["label"],
-                   color=color, cable=val["cable"])  # fmt: skip
+        h = Hybrid(name="", units=tuple(units), conductors=tuple(power),
+                   breakouts=tuple(breakouts[k] for k in "AB" if k in breakouts),
+                   label=val["label"], color=color, cable=val["cable"])  # fmt: skip
     except ValueError as e:
         raise LineError(str(e), line, (parts[1].start, parts[1].end)) from None
     h = replace(h, name=val["name"] or _name(h), part_number=part_number(h))
@@ -556,6 +644,10 @@ def describe(h: Hybrid) -> str:
         out.append(f"legs {legs.leg_length_m:g} m")
         if legs.stagger_m:
             out.append(f"stagger {legs.stagger_m:g} m")
+    if h.breakouts:
+        at_a, at_b = h.breakouts
+        out += ([f"breakout {at_a.text}"] if at_a == at_b else
+                [f"breakout A {at_a.text}", f"breakout B {at_b.text}"])  # fmt: skip
     if h.color:
         by_hex = {hx: n for n, hx in color_names().items()}
         out.append(f"color {by_hex.get(h.color.lower(), h.color.lower())}")
@@ -575,7 +667,7 @@ def is_hybrid(text: str) -> bool:
         parts = fields(s)
         return len(parts) > 1 and "+" in parts[1].text
     tokens = s.split("-")
-    return len(tokens) in (5, 6) and "+" in tokens[2]
+    return len(tokens) in (5, 6, 7) and "+" in tokens[2]
 
 
 def spec(h: Hybrid) -> list[tuple[str, str]]:
@@ -590,6 +682,7 @@ def spec(h: Hybrid) -> list[tuple[str, str]]:
                     f"type {u.polarity}"))  # fmt: skip
     for c in h.conductors:
         out.append(("Power conductors", power_row(c, h.length_m)))
+    out += breakout_rows(h.breakouts)
     for name, v in (("Label", h.label), ("Color", h.color), ("Part number", h.part_number)):
         if v:
             out.append((name, v))
@@ -805,6 +898,9 @@ def hybrid_drawing(h: Hybrid, detail: str = "detailed") -> Drawing:
             out.add(Text((eb + fb) / 2 + UNIT_LEG_MM / 2, top - 3, text, 2.6, style="quiet"))
     out.add(Dim(xa, top + height + 6, xb, top + height + 6,
                 f"{h.length:g} {h.length_unit}", -4))  # fmt: skip
+    for side, x, b, anchor in zip("AB", (fa, fb), h.breakouts, ("end", "start"), strict=False):
+        out.add(Text(x, top + height + 13, f"End {side} breakout: fiber leg {b.fiber_m:g} m, "
+                     f"power leg {b.power_m:g} m", 2.6, anchor=anchor, style="quiet"))  # fmt: skip
 
     y = top + height + 22
     for kind, u in units.items():
@@ -823,8 +919,8 @@ def hybrid_drawing(h: Hybrid, detail: str = "detailed") -> Drawing:
 
 def checks(h: Hybrid) -> list[str]:
     """What ``catalog.check`` finds in each unit, prefixed with the unit."""
-    return [f"{_KIND_NAMES[k]} unit: {m}" for k, u in zip(h.kinds, h.units, strict=True)
-            for m in check(u)]  # fmt: skip
+    return [f"{_KIND_NAMES[k]} unit: {p.message}"
+            for k, u in zip(h.kinds, h.units, strict=True) for p in check(u)]  # fmt: skip
 
 
 __all__ = [
