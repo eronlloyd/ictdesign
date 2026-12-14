@@ -385,7 +385,7 @@ def _drops(layout: Layout, b: _Builder, parts: list[Component]) -> None:
                 continue
             here = near[0][1]
         at = b.nodes[here].at
-        rack = b.node(((x0 + x1) / 2, (y0 + y1) / 2, top if overhead else 0), key, "rack")
+        rack = b.node(((x0 + x1) / 2, (y0 + y1) / 2, top), key, "rack")  # at its top
         b.nodes[rack] = Node(rack, "rack", b.nodes[rack].at)
         fall = falls.get((key, w.name))
         length, radius, pts = _drop_way(at, d.vertical_mm, overhead, fall, fall_radius)

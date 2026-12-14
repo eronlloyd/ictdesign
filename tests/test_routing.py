@@ -128,7 +128,7 @@ def test_no_route_takes_a_square_turn():
     g = build(lay)
     corner = next(e for e in g.edges if e.kind == "fitting")
     assert corner.radius_mm == 0  # cable runway's junctions are square
-    with pytest.raises(RoutingError, match="keeps its cables from square turns.*fitting:Tray:v1"):
+    with pytest.raises(RoutingError, match=r"keeps its cables from square turns.*fitting:Tray:v1"):
         shortest(g, "rack:A01", "rack:B01")
 
 
