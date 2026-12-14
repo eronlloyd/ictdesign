@@ -1,6 +1,8 @@
 # Built-in style: project phases. Parts carry their phase in their Meta data ("phase"):
 # new work keeps its own look, existing work to remain is drawn light and thin, and work to be
-# removed is drawn dashed and crossed out, as construction drawings tell the phases apart.
+# removed is drawn dashed and crossed out, as construction drawings tell the phases apart. In
+# 3D (ifc.view.model_view, the IFC writer) existing work is light gray and work to be removed
+# a see-through dark gray.
 # The look follows common drafting practice; no standard's table is reproduced here.
 
 [style]
@@ -28,7 +30,7 @@ label = "Existing to remain"
 style = { color = "#8c8a84", symbol = [
   { type = "fill", fill = "#efeeea" },
   { type = "line", stroke = "#8c8a84", width = 0.5 },
-] }
+], material = { color = "#c9c7c1", edges = "#8c8a84" } }
 
 [[renderers.rules]]
 name = "demolition"
@@ -38,4 +40,4 @@ style = { color = "#52514e", symbol = [
   { type = "line", stroke = "#52514e", width = 0.7, pattern = [7, 3.5] },
   { type = "marker-line", marker = "cross", size = 3.5, fill = "#52514e", width = 0.5, interval = 24 },
   { type = "cross-out", stroke = "#52514e", width = 0.5 },
-] }
+], material = { color = "#8c8a84", transparency = 0.6, edges = "#52514e" } }

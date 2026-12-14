@@ -9,7 +9,8 @@ read and compare traces, and the same check runs from the command line as `ictut
 [*OTDR traces, read and checked against the design*](../blog/posts/2026-12-12-otdr-traces.md)
 introduces the package, with drawings of each check.
 
-Real traces come from your instrument as `.sor` files, which `otdr.read()` opens. Here,
+Real traces come from your instrument as `.sor` files
+([the format, explained](../topics/sor-format.md)), which `otdr.read()` opens. Here,
 `otdr.synthetic()` makes license-clean traces of the design with faults planted in them, so
 every block runs as written. Each code block is run as a test, so the output shown here is
 what you'll see.
@@ -69,6 +70,33 @@ reflectance 1203.0 | connection at 1203 m (LC adapter): reflects -35.0 dB, over 
 
 Each problem has a `kind`, a `message`, a `position_m`, the event it `refs` and a
 `severity`. A warning, such as a designed splice too good to show, doesn't fail the link.
+
+## Allow for fiber longer than its cable
+
+An OTDR measures fiber, and a design counts cable. In a stranded loose-tube cable the tubes
+wind around the center, so the fiber is a percent or two longer than the cable it lies in.
+Over an outside-plant route that is more than the length tolerance, and the trace of a sound
+link fails on its length and on every event past the first few hundred meters:
+
+```pycon
+>>> from ictdesign.cabling.channels import Bulk, Channel, End, Equipment
+>>> feeder = Bulk("Feeder", "smf-os2", 4000.0, a=End("lc"), b=End("lc"), outside_plant=True)
+>>> route = Channel((Equipment("Hut A", "lc"), feeder, Equipment("Hut B", "lc")))
+>>> osp = otdr.synthesize([], 4080.0, pulse_width_ns=100, seed=5)
+>>> [p.message for p in otdr.compare(osp, route).problems]
+["the fiber ends at 4,080.0 m, 80.0 m past the design's 4,000.0 m"]
+```
+
+Give `compare()` the cable's meters of fiber per meter of cable as `fiber_length_factor`
+(the datasheet states the excess, or the helix factor the instrument is set to), and it
+scales every designed position and the designed length before it compares:
+
+```pycon
+>>> print("\n".join(otdr.compare(osp, route, fiber_length_factor=1.02).lines()))
+OTDR acceptance at 1310 nm: PASS (fiber 4,080.0 m, design 4,080.0 m)
+```
+
+Leave it at 1 for patch cords and tight-buffered cable, where the two lengths are the same.
 
 ## Tell a bend from a splice
 
@@ -234,6 +262,23 @@ a longer pulse, more averaging or from the other end. An event found where the n
 growing carries `low confidence` among its kinds, and one that gains carries `gain`, as only
 both directions measure it.
 
+Such a trace can't accept a link, whatever its events read: the far part of the fiber was
+never measured. `compare()` reports it as an error, so the link fails until it is shot again:
+
+```pycon
+>>> from ictdesign.cabling.channels import Bulk, Channel, End, Equipment
+>>> trunk = Bulk("Trunk", "smf-os2", 100_000.0, a=End("lc"), b=End("lc"), outside_plant=True)
+>>> haul = Channel((Equipment("A", "lc"), trunk, Equipment("B", "lc")))
+>>> result = otdr.compare(lost.apply(far), haul)
+>>> result.passes, [(p.kind, p.severity) for p in result.problems if p.kind == "no-end"]
+(False, [('no-end', 'error')])
+```
+
+On a long pulse a splice isn't a sharp step: the curve takes one pulse length to move from one
+level to the other. `analyze()` fits that ramp and reports where it starts, which is where the
+splice is and where an instrument puts its marker, so a 20 µs shot and a 1 µs shot of the same
+fiber place the same splice far closer to each other than a threshold on the curve would.
+
 ## Hand the result on
 
 `to_dict()` gives JSON-safe values for a pipeline or a test report:
@@ -252,5 +297,6 @@ $ ictutils otdr a-1310.sor a-1550.sor --channel link.toml --b-to-a b-1310.sor b-
 ```
 
 It exits 0 when every trace passes, 1 when one fails, and 2 when a file can't be read; add
-`--json` for the values above, and `--analyze` to find the events in the samples. To see a trace, its events and the designed ones together,
+`--json` for the values above, `--analyze` to find the events in the samples, and
+`--fiber-length-factor 1.02` for a cable whose fiber is that much longer than it is. To see a trace, its events and the designed ones together,
 draw it with [`optical.otdr.draw`](../reference/optical/otdr/draw.md).

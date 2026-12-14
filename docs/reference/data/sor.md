@@ -76,7 +76,7 @@ provisional or disputed are the ones those files should settle first.
 
 ## `[[sample]]`
 
-13 rows.
+14 rows.
 
 | `id` | `file` | `sha256` | `maker` | `model` | `software` | `version` | `notes` | Source |
 |---|---|---|---|---|---|---|---|---|
@@ -93,6 +93,7 @@ provisional or disputed are the ones those files should settle first.
 | wavetek-dem025jo | Dem025jo.sor | 81c469c231f78cbe8768b6f986407ef51cdd2ca742044c2046ae65492f032e12 | Wavetek | MTS 5100 |  | 2 |  | [1] |
 | longhaul-1310 | (not in the repository) | 97f14ffec8df0dc398496110fe59096d52b92feb91e88c2e076bbe2d866ddcdb |  | OR-   0 |  | 2 | 1310 nm, a 20 us pulse, about 100 km of fiber. | [2] |
 | longhaul-1550 | (not in the repository) | fba7dd6a3f85feb07dfa236017be75ff15c62a995c58f049a3c7d5d707be1b02 |  | OR-   0 |  | 2 | 1550 nm, a 20 us pulse, about 150 km of fiber with several splices. | [2] |
+| archive | (not in the repository) | 967921947189651b9262cf9ba0fd4cd65a14c35958aef88e50c81dc07cec4979 |  | OP-2-1 and OR-   0 |  | 2 | 77 traces, 850 to 1550 nm, 30 ns to 20 us pulses, 2 to 240 km ranges, multimo… | [2] |
 
 **Sources**
 
@@ -107,7 +108,7 @@ provisional or disputed are the ones those files should settle first.
 |---|---|---|---|
 | continuity | Samples read back modulo 65536 make a curve with no jump between neighbors la… | longhaul-*: the first sample and a run within the first 2 km, read as stored,… | [1] |
 | fiberizer | The values the reader gives match what VeEX Fiberizer prints for the same file. | longhaul-*: every event position, loss and slope agree to the printed precisi… | [2] |
-| map-sum | Map size plus the sum of the directory's block sizes equals the file length. | Holds for all 11 samples. | [1] |
+| map-sum | Map size plus the sum of the directory's block sizes equals the file length. | Holds for all 11 samples and all 77 archive files. | [1] |
 | consumption | Decoding a block's fields in table order uses exactly the block size the Map … | Holds for GenParams, SupParams, FxdParams, KeyEvents and DataPts in all 11 sa… | [1] |
 | span | Data points times the sample spacing, turned into meters, matches the acquisi… | vanguard-ab: 50,000.1 m against 49,999.998 m (file name says 50 km); optixs-l… | [1] |
 | slope | Least-squares slope of the samples between events, as dB/km, equals the next … | Wavetek (scale factor 1470): 0.178 to 0.199 dB/km against fields 0.180 to 0.1… | [1] |
@@ -115,7 +116,7 @@ provisional or disputed are the ones those files should settle first.
 | summary-loss | The end-to-end loss in the KeyEvents summary equals the slopes times section … | optixs-lowdr: 6.390 dB stored; 0.557 + 0.334 * 2.020 + 0.343 * 15.045 = 6.392… | [1] |
 | strings | Strings decoded in table order land in fields whose meaning matches their text. | vanguard-ab: cable 'Lesson-VGD201', fiber 'Practical-01', operator 'OTDR Oper… | [1] |
 | markers | Event marker positions sit around their own event and the neighbors. | optixs-lowdr: marker 2 equals the event time, marker 4 the next event, marker… | [1] |
-| checksum | The Cksum value matches a CRC-16 over the bytes before it. | No match in any sample with CRC-16/CCITT-FALSE, nor with 48 common CRC-16 set… | [1] |
+| checksum | The Cksum value matches a CRC-16 over the bytes before it, or over the whole … | CRC-16/CCITT-FALSE over the bytes before the value: all 77 archive files (lon… | [1] |
 
 **Sources**
 
@@ -140,19 +141,19 @@ provisional or disputed are the ones those files should settle first.
 
 11 rows.
 
-| `name` | `versions` | `required` | `status` | `evidence` | `decode` | Source |
-|---|---|---|---|---|---|---|
-| Map | [1, 2] | true | confirmed | [*: map-sum] |  | [1] |
-| GenParams | [1, 2] | true | confirmed | [*: consumption] |  | [2] |
-| SupParams | [1, 2] | true | confirmed | [*: consumption] |  | [3] |
-| FxdParams | [1, 2] | true | confirmed | [*: consumption] |  | [4] |
-| KeyEvents | [1, 2] | false | confirmed | [*: consumption] |  | [5] |
-| DataPts | [1, 2] | false | confirmed | [*: consumption] |  | [6] |
-| LnkParams | [1, 2] | false | provisional | [wavetek-*: map-sum (present with size 0)] | false | [7] |
-| Cksum | [1, 2] | false | confirmed | [*: consumption (8 bytes: 'Cksum' prefix and a u16)] |  | [8] |
-| VgDataTraceHead | [2] | false | confirmed | [vanguard-ab: map-sum] | false | [9] |
-| WaveMTSParams | [2] | false | confirmed | [wavetek-*: map-sum] | false | [10] |
-| IITEvents | [2] | false | confirmed | [optixs-lowdr: map-sum] | false | [11] |
+| `name` | `versions` | `required` | `status` | `evidence` | `decode` | `notes` | Source |
+|---|---|---|---|---|---|---|---|
+| Map | [1, 2] | true | confirmed | [*: map-sum] |  |  | [1] |
+| GenParams | [1, 2] | true | confirmed | [*: consumption] |  |  | [2] |
+| SupParams | [1, 2] | true | confirmed | [*: consumption] |  |  | [3] |
+| FxdParams | [1, 2] | true | confirmed | [*: consumption] |  |  | [4] |
+| KeyEvents | [1, 2] | false | confirmed | [*: consumption] |  |  | [5] |
+| DataPts | [1, 2] | false | confirmed | [*: consumption] |  |  | [6] |
+| LnkParams | [1, 2] | false | provisional | [wavetek-*: map-sum (present with size 0)] | false |  | [7] |
+| Cksum | [1, 2] | false | confirmed | [*: consumption (8 bytes: 'Cksum' prefix and a u16)] |  |  | [8] |
+| VgDataTraceHead | [2] | false | confirmed | [vanguard-ab: map-sum] | false |  | [9] |
+| WaveMTSParams | [2] | false | confirmed | [wavetek-*: map-sum] | false |  | [10] |
+| IITEvents | [2] | false | confirmed | [optixs-lowdr: map-sum, archive: map-sum] | false | Only the presence and size of these blocks is confirmed. What the bytes look … | [11] |
 
 **Sources**
 
@@ -166,7 +167,7 @@ provisional or disputed are the ones those files should settle first.
 8. sor-format §9; opensod does not describe it
 9. bytes: vanguard-ab
 10. bytes: wavetek-*. Also WavetekTwoMTS, WavetekThreeMTS, WavetekFour4MTS, JDSUEvenementsMTS, BlocOtdrPrivate (revision 250) and ViaviExtraInfoSignatureBlock in the same files.
-11. bytes: optixs-lowdr (revision 201). Also IITParams (revision 210) and EmbData in the same file.
+11. bytes: optixs-lowdr (revision 201) and archive (revisions 201 and 207). Also IITParams (revision 210 or 207) and EmbData in the same files.
 
 ## `[[field]]`
 
@@ -212,11 +213,11 @@ provisional or disputed are the ones those files should settle first.
 | FxdParams | point_counts | [1, 2] | [2] | u32[] | point_count |  | confirmed | [*: consumption (equals DataPts in all 11)] |  |  | Sum equals DataPts.total_points. |  |  |  |  | pulse_width_count | [17] |
 | FxdParams | group_index | [1, 2] | [2] | u32 | group_index |  | confirmed | [*: span (147000, 147500, 146500)] | 1e-05 |  |  |  |  |  |  |  | [13] |
 | FxdParams | backscatter | [1, 2] | [2] | u16 | backscatter_db | [opensod: no scale or sign] | confirmed | [optixs-lowdr: consumption (800 at 1310 nm), wavetek-*: consumption (790 at 1… | -0.1 | dB | Stored as the magnitude of a negative value: 800 is -80.0 dB. |  |  | [vanguard-signed-backscatter] |  |  | [20] |
-| FxdParams | averages | [1, 2] | [2] | u32 | averages |  | confirmed | [*: consumption (3750, 16380, 42480)] |  |  |  |  |  |  |  |  | [17] |
-| FxdParams | averaging_time | [2] | [2] | u16 | averaging_time_s | [opensod: no unit] | provisional | [*: consumption (layout only)] | 0.1 | s | Values seen: 25, 150 and 20. The scale needs a file whose averaging time is k… |  |  |  |  |  | [21] |
-| FxdParams | acquisition_range | [1, 2] | [2] | u32 | acquisition_range_ps |  | confirmed | [vanguard-ab: span, optixs-lowdr: span, wavetek-*: span] | 100 | ps |  |  |  |  |  |  | [22] |
-| FxdParams | acquisition_range_distance | [2] | [2] | i32 | acquisition_range_distance | [sor-format: 0.1 distance unit, opensod: 10^1 fixed point, otdrfile and opens… | disputed | [vanguard-ab: span] | 1 | distance_units | vanguard-ab stores 50000 with units 'mt' beside a 49,999.998 m range: scale 1… |  |  |  | FxdParams.distance_units |  | [23] |
-| FxdParams | front_panel_offset | [1, 2] | [2] | i32 | front_panel_offset_ps |  | provisional | [*: consumption (layout only)] | 100 | ps | Zero in every sample. |  |  |  |  |  | [24] |
+| FxdParams | averages | [1, 2] | [2] | u32 | averages |  | confirmed | [*: consumption (3750, 16380, 42480)] |  |  | The OP- and OR- instruments of the archive store a multiple of 4096 here (409… |  |  |  |  |  | [21] |
+| FxdParams | averaging_time | [2] | [2] | u16 | averaging_time_s | [opensod: no unit] | provisional | [*: consumption (layout only)] | 0.1 | s | Values seen: 25, 150 and 20. The scale needs a file whose averaging time is k… |  |  |  |  |  | [22] |
+| FxdParams | acquisition_range | [1, 2] | [2] | u32 | acquisition_range_ps |  | confirmed | [vanguard-ab: span, optixs-lowdr: span, wavetek-*: span] | 100 | ps |  |  |  |  |  |  | [23] |
+| FxdParams | acquisition_range_distance | [2] | [2] | i32 | acquisition_range_distance | [sor-format: 0.1 distance unit, opensod: 10^1 fixed point, otdrfile and opens… | disputed | [vanguard-ab: span] | 1 | distance_units | vanguard-ab stores 50000 with units 'mt' beside a 49,999.998 m range: scale 1… |  |  |  | FxdParams.distance_units |  | [24] |
+| FxdParams | front_panel_offset | [1, 2] | [2] | i32 | front_panel_offset_ps |  | provisional | [*: consumption (layout only)] | 100 | ps | Zero in every sample. |  |  |  |  |  | [25] |
 | FxdParams | noise_floor | [1, 2] | [2] | u16 | noise_floor_db | [opensod: no scale] | disputed | [*: consumption (layout only)] | -0.001 | dB | Meaning unclear. Pairs seen (level, scale factor): (18, 1000), (2340, 100), (… |  |  |  |  |  | [20] |
 | FxdParams | noise_floor_scale | [1, 2] | [2] | i16 | noise_floor_scale |  | provisional | [*: consumption (layout only)] |  |  |  |  |  |  |  |  | [17] |
 | FxdParams | power_offset | [1, 2] | [2] | u16 | power_offset_db | [opensod: no unit] | provisional | [*: consumption (layout only)] | 0.001 | dB | Wavetek stores 35522. |  |  |  |  |  | [20] |
@@ -225,28 +226,28 @@ provisional or disputed are the ones those files should settle first.
 | FxdParams | end_of_fiber_threshold | [1, 2] | [2] | u16 | end_of_fiber_threshold_db |  | provisional | [vanguard-ab: consumption (3000), optixs-lowdr: consumption (3000)] | 0.001 | dB | No byte check could tell the scale. |  |  |  |  |  | [18] |
 | FxdParams | trace_type | [2] | [2] | str:2 | trace_type |  | confirmed | [*: consumption ('ST')] |  |  |  |  | {ST = standard, RT = reverse, DT = difference, RF = reference} |  |  |  | [17] |
 | FxdParams | window | [2] | [2] | i32[4] | display_window |  | confirmed | [*: consumption (all zero)] |  |  | Display window (x1, y1, x2, y2). Not needed to read the trace. |  |  |  |  |  | [17] |
-| KeyEvents | event_count | [1, 2] | [2] | u16 | event_count |  | confirmed | [*: consumption] |  |  |  |  |  |  |  |  | [25] |
-| KeyEvents | number | [1, 2] | [2] | u16 | event.number |  | confirmed | [*: consumption, wavetek-dem013je: consumption (gaps)] |  |  | Not always contiguous: Wavetek files skip numbers (1, 2, 3, 4, 6, 8). | event |  |  |  |  | [26] |
-| KeyEvents | time | [1, 2] | [2] | u32 | event.time_ps |  | confirmed | [wavetek-*: step, optixs-lowdr: step] | 100 | ps | One-way time from the front panel to the event; see [[formula]] time-to-dista… | event |  |  |  |  | [27] |
-| KeyEvents | slope | [1, 2] | [2] | i16 | event.slope_db_per_km | [opensod: u16, dB per FxdParams distance unit (vanguard-ab uses 'mt' and store…] | confirmed | [wavetek-*: slope, optixs-lowdr: slope, vanguard-ab: slope] | 0.001 | dB/km | Lead-in section before the event. Always per kilometer, whatever distance_uni… | event |  |  |  |  | [28] |
-| KeyEvents | loss | [1, 2] | [2] | i16 | event.loss_db | [opensod: u16] | confirmed | [wavetek-*: step (gains included), optixs-lowdr: step] | 0.001 | dB | Negative is a gain. | event |  | [vanguard-loss-not-stored] |  |  | [29] |
-| KeyEvents | reflectance | [1, 2] | [2] | i32 | event.reflectance_db | [opensod: u32] | confirmed | [optixs-lowdr: consumption (-44177, -40574, -38395), wavetek-dem013je: consum… | 0.001 | dB | Normally negative; 0 for non-reflective events in these samples. | event |  | [vanguard-positive-reflectance] |  |  | [30] |
-| KeyEvents | code | [1, 2] | [2] | str:6 | event.code |  | confirmed | [*: consumption ('0F9999', '1E9999', lowercase in vanguard-ab)] |  |  | Character 1 reflective kind, 2 origin, 3 to 6 landmark number ('9999' for non… | event |  | [vanguard-lowercase-event-code, or-end-not-coded] |  |  | [31] |
-| KeyEvents | loss_technique | [1, 2] | [2] | str:2 | event.loss_technique |  | confirmed | [wavetek-*: consumption ('2P', 'LS'), optixs-lowdr: consumption ('LS')] |  |  |  | event | {2P = two-point, LS = least squares, OT = other} |  |  |  | [32] |
-| KeyEvents | markers | [2] | [2] | u32[5] | event.markers_ps |  | confirmed | [*: consumption, optixs-lowdr: markers] | 100 | ps | Layout confirmed; meaning provisional. sor-format: 1 near side, 2 near side (… | event |  |  |  |  | [33] |
-| KeyEvents | comment | [1, 2] | [2] | str | event.comment |  | confirmed | [vanguard-ab: strings ('Typical Splice' ... 'B End')] |  |  |  | event |  |  |  |  | [26] |
-| KeyEvents | end_to_end_loss | [1, 2] | [2] | i32 | summary.loss_db |  | confirmed | [optixs-lowdr: summary-loss] | 0.001 | dB |  |  |  |  |  |  | [34] |
-| KeyEvents | end_to_end_start | [1, 2] | [2] | i32 | summary.loss_start_ps | [sor-format: u32, opensod: u32] | confirmed | [optixs-lowdr: markers (stores -367 as 0xFFFFFE91)] | 100 | ps | Signed: equals a negative acquisition offset. |  |  |  |  |  | [35] |
-| KeyEvents | end_to_end_finish | [1, 2] | [2] | i32 | summary.loss_finish_ps |  | confirmed | [optixs-lowdr: summary-loss (839632, the end event's time)] | 100 | ps |  |  |  |  |  |  | [36] |
-| KeyEvents | orl | [1, 2] | [2] | u16 | summary.orl_db | [opensod: i32, which would make the summary 24 bytes] | confirmed | [*: consumption (22-byte summary), optixs-lowdr: consumption (32392)] | 0.001 | dB |  |  |  |  |  |  | [37] |
-| KeyEvents | orl_start | [1, 2] | [2] | i32 | summary.orl_start_ps | [sor-format: u32, opensod: u32] | confirmed | [optixs-lowdr: markers (-367)] | 100 | ps |  |  |  |  |  |  | [35] |
-| KeyEvents | orl_finish | [1, 2] | [2] | i32 | summary.orl_finish_ps |  | confirmed | [optixs-lowdr: consumption (839632)] | 100 | ps |  |  |  |  |  |  | [36] |
-| DataPts | total_points | [1, 2] | [2] | u32 | point_count |  | confirmed | [*: consumption (equals FxdParams point_counts)] |  |  |  |  |  |  |  |  | [38] |
-| DataPts | group_count | [1, 2] | [2] | u16 | sample_group_count | [sor-format: i16] | confirmed | [*: consumption (1)] |  |  | 1 in every sample. sor-format says i16; either reading gives 1. |  |  |  |  |  | [39] |
-| DataPts | points | [1, 2] | [2] | u32 | samples.count |  | confirmed | [*: consumption] |  |  |  | samples |  |  |  |  | [40] |
-| DataPts | scale_factor | [1, 2] | [2] | u16 | samples.scale_factor |  | confirmed | [wavetek-*: slope, optixs-lowdr: slope] |  |  | 1000 usually; Wavetek stores 1470. See [[formula]] sample-level. | samples |  |  |  |  | [40] |
-| DataPts | data | [1, 2] | [2] | u16[] | samples.raw |  | confirmed | [*: consumption, *: slope] |  |  |  | samples |  | [or-samples-wrap] |  | points | [40] |
-| Cksum | value | [1, 2] | [2] | u16 | checksum |  | confirmed | [*: consumption (8-byte block)] |  |  |  |  |  |  |  |  | [41] |
+| KeyEvents | event_count | [1, 2] | [2] | u16 | event_count |  | confirmed | [*: consumption] |  |  |  |  |  |  |  |  | [26] |
+| KeyEvents | number | [1, 2] | [2] | u16 | event.number |  | confirmed | [*: consumption, wavetek-dem013je: consumption (gaps)] |  |  | Not always contiguous: Wavetek files skip numbers (1, 2, 3, 4, 6, 8). | event |  |  |  |  | [27] |
+| KeyEvents | time | [1, 2] | [2] | u32 | event.time_ps |  | confirmed | [wavetek-*: step, optixs-lowdr: step] | 100 | ps | One-way time from the front panel to the event; see [[formula]] time-to-dista… | event |  |  |  |  | [28] |
+| KeyEvents | slope | [1, 2] | [2] | i16 | event.slope_db_per_km | [opensod: u16, dB per FxdParams distance unit (vanguard-ab uses 'mt' and store…] | confirmed | [wavetek-*: slope, optixs-lowdr: slope, vanguard-ab: slope] | 0.001 | dB/km | Lead-in section before the event. Always per kilometer, whatever distance_uni… | event |  |  |  |  | [29] |
+| KeyEvents | loss | [1, 2] | [2] | i16 | event.loss_db | [opensod: u16] | confirmed | [wavetek-*: step (gains included), optixs-lowdr: step] | 0.001 | dB | Negative is a gain. | event |  | [vanguard-loss-not-stored] |  |  | [30] |
+| KeyEvents | reflectance | [1, 2] | [2] | i32 | event.reflectance_db | [opensod: u32] | confirmed | [optixs-lowdr: consumption (-44177, -40574, -38395), wavetek-dem013je: consum… | 0.001 | dB | Normally negative; 0 for non-reflective events in these samples. | event |  | [vanguard-positive-reflectance] |  |  | [31] |
+| KeyEvents | code | [1, 2] | [2] | str:6 | event.code |  | confirmed | [*: consumption ('0F9999', '1E9999', lowercase in vanguard-ab)] |  |  | Character 1 reflective kind, 2 origin, 3 to 6 landmark number ('9999' for non… | event |  | [vanguard-lowercase-event-code, or-end-not-coded] |  |  | [32] |
+| KeyEvents | loss_technique | [1, 2] | [2] | str:2 | event.loss_technique |  | confirmed | [wavetek-*: consumption ('2P', 'LS'), optixs-lowdr: consumption ('LS')] |  |  |  | event | {2P = two-point, LS = least squares, OT = other} |  |  |  | [33] |
+| KeyEvents | markers | [2] | [2] | u32[5] | event.markers_ps |  | confirmed | [*: consumption, optixs-lowdr: markers] | 100 | ps | Layout confirmed; meaning provisional. sor-format: 1 near side, 2 near side (… | event |  |  |  |  | [34] |
+| KeyEvents | comment | [1, 2] | [2] | str | event.comment |  | confirmed | [vanguard-ab: strings ('Typical Splice' ... 'B End')] |  |  |  | event |  |  |  |  | [27] |
+| KeyEvents | end_to_end_loss | [1, 2] | [2] | i32 | summary.loss_db |  | confirmed | [optixs-lowdr: summary-loss] | 0.001 | dB |  |  |  |  |  |  | [35] |
+| KeyEvents | end_to_end_start | [1, 2] | [2] | i32 | summary.loss_start_ps | [sor-format: u32, opensod: u32] | confirmed | [optixs-lowdr: markers (stores -367 as 0xFFFFFE91)] | 100 | ps | Signed: equals a negative acquisition offset. |  |  |  |  |  | [36] |
+| KeyEvents | end_to_end_finish | [1, 2] | [2] | i32 | summary.loss_finish_ps |  | confirmed | [optixs-lowdr: summary-loss (839632, the end event's time)] | 100 | ps |  |  |  |  |  |  | [37] |
+| KeyEvents | orl | [1, 2] | [2] | u16 | summary.orl_db | [opensod: i32, which would make the summary 24 bytes] | confirmed | [*: consumption (22-byte summary), optixs-lowdr: consumption (32392)] | 0.001 | dB |  |  |  |  |  |  | [38] |
+| KeyEvents | orl_start | [1, 2] | [2] | i32 | summary.orl_start_ps | [sor-format: u32, opensod: u32] | confirmed | [optixs-lowdr: markers (-367)] | 100 | ps |  |  |  |  |  |  | [36] |
+| KeyEvents | orl_finish | [1, 2] | [2] | i32 | summary.orl_finish_ps |  | confirmed | [optixs-lowdr: consumption (839632)] | 100 | ps |  |  |  |  |  |  | [37] |
+| DataPts | total_points | [1, 2] | [2] | u32 | point_count |  | confirmed | [*: consumption (equals FxdParams point_counts)] |  |  |  |  |  |  |  |  | [39] |
+| DataPts | group_count | [1, 2] | [2] | u16 | sample_group_count | [sor-format: i16] | confirmed | [*: consumption (1)] |  |  | 1 in every sample. sor-format says i16; either reading gives 1. |  |  |  |  |  | [40] |
+| DataPts | points | [1, 2] | [2] | u32 | samples.count |  | confirmed | [*: consumption] |  |  |  | samples |  |  |  |  | [41] |
+| DataPts | scale_factor | [1, 2] | [2] | u16 | samples.scale_factor |  | confirmed | [wavetek-*: slope, optixs-lowdr: slope] |  |  | 1000 usually; Wavetek stores 1470. See [[formula]] sample-level. | samples |  |  |  |  | [41] |
+| DataPts | data | [1, 2] | [2] | u16[] | samples.raw |  | confirmed | [*: consumption, *: slope] |  |  |  | samples |  | [or-samples-wrap] |  | points | [41] |
+| Cksum | value | [1, 2] | [2] | u16 | checksum |  | confirmed | [*: consumption (8-byte block)] |  |  |  |  |  |  |  |  | [42] |
 
 **Sources**
 
@@ -270,27 +271,28 @@ provisional or disputed are the ones those files should settle first.
 18. sor-format §5; opensod Fixed Parameters
 19. sor-format §5 (10 fs)
 20. sor-format §5
-21. sor-format §5 (0.1 s)
-22. sor-format §5; opensod Fixed Parameters (us times 10^4); otdrfile Constants.cs
-23. otdrfile FxdParams.cs (unscaled); bytes: vanguard-ab
-24. sor-format §5; opensod Fixed Parameters (no unit)
-25. sor-format §6; opensod Key Events; otdrfile KeyEventsData.cs
-26. sor-format §6; opensod Event; otdrfile KeyEventData.cs
-27. sor-format §6; opensod Event (us times 10^4); otdrfile Constants.cs (TimeOfTravelSF)
-28. sor-format §6; otdrfile KeyEvent.cs (i16, DecibelsSF)
-29. sor-format §6; otdrfile KeyEventData.cs (i16)
-30. sor-format §6; otdrfile KeyEventData.cs (i32)
-31. sor-format §6; opensod Event (R, E, LndMkNo); otdrfile KeyEventData.cs
-32. sor-format §6; opensod Event; otdrfile KeyEvent.cs
-33. sor-format §6; opensod Event (Loc1 to Loc5); otdrfile KeyEventData.cs
-34. sor-format §6; opensod Key Events; otdrfile KeyEvents.cs
-35. otdrfile KeyEventsData.cs (i32); bytes: optixs-lowdr
-36. otdrfile KeyEventsData.cs (i32); sor-format §6 (u32)
-37. sor-format §6; otdrfile KeyEventsData.cs (u16)
-38. sor-format §8; opensod Data Points; otdrfile DataPtsData.cs
-39. opensod Data Points; otdrfile DataPtsData.cs (u16)
-40. sor-format §8; opensod Trace Array; otdrfile TraceData.cs
-41. sor-format §9
+21. sor-format §5; opensod Fixed Parameters; otdrfile FxdParamsData.cs; bytes: archive
+22. sor-format §5 (0.1 s)
+23. sor-format §5; opensod Fixed Parameters (us times 10^4); otdrfile Constants.cs
+24. otdrfile FxdParams.cs (unscaled); bytes: vanguard-ab
+25. sor-format §5; opensod Fixed Parameters (no unit)
+26. sor-format §6; opensod Key Events; otdrfile KeyEventsData.cs
+27. sor-format §6; opensod Event; otdrfile KeyEventData.cs
+28. sor-format §6; opensod Event (us times 10^4); otdrfile Constants.cs (TimeOfTravelSF)
+29. sor-format §6; otdrfile KeyEvent.cs (i16, DecibelsSF)
+30. sor-format §6; otdrfile KeyEventData.cs (i16)
+31. sor-format §6; otdrfile KeyEventData.cs (i32)
+32. sor-format §6; opensod Event (R, E, LndMkNo); otdrfile KeyEventData.cs
+33. sor-format §6; opensod Event; otdrfile KeyEvent.cs
+34. sor-format §6; opensod Event (Loc1 to Loc5); otdrfile KeyEventData.cs
+35. sor-format §6; opensod Key Events; otdrfile KeyEvents.cs
+36. otdrfile KeyEventsData.cs (i32); bytes: optixs-lowdr
+37. otdrfile KeyEventsData.cs (i32); sor-format §6 (u32)
+38. sor-format §6; otdrfile KeyEventsData.cs (u16)
+39. sor-format §8; opensod Data Points; otdrfile DataPtsData.cs
+40. opensod Data Points; otdrfile DataPtsData.cs (u16)
+41. sor-format §8; opensod Trace Array; otdrfile TraceData.cs
+42. sor-format §9
 
 ## `[[group]]`
 
@@ -341,11 +343,13 @@ provisional or disputed are the ones those files should settle first.
 | `xorout` | 0 |
 | `block` | Cksum |
 | `field` | value |
-| `covers` | every byte of the file before the stored value, the Cksum prefix included |
-| `notes` | No sample verifies with this, nor with any common CRC-16. Treat a mismatch as… |
-| `source` | sor-format §9 (CRC-16/CCITT-FALSE) |
-| `status` | disputed |
-| `evidence` | [*: checksum] |
+| `zeroed` | true |
+| `covers` | every byte of the file before the stored value, the Cksum prefix included; or… |
+| `notes` | The algorithm is settled: CRC-16/CCITT-FALSE. What it covers depends on the m… |
+| `source` | sor-format §9 (CRC-16/CCITT-FALSE); bytes: longhaul-*, archive, wavetek-* |
+| `conflicts` | [bytes: optixs-lowdr matches neither rule, nor any of 8 polynomials, 4 initial…] |
+| `status` | provisional |
+| `evidence` | [longhaul-*: checksum, archive: checksum, wavetek-*: checksum] |
 
 ## `[[formula]]`
 
