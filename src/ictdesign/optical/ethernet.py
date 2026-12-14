@@ -70,14 +70,46 @@ def _all() -> dict[str, Pmd]:
 
 
 def pmds(mode: str = "") -> tuple[Pmd, ...]:
-    """Every PMD in the data, or those of one fiber ``mode`` ("multi" or "single")."""
+    """Every PMD in the data, or those of one fiber ``mode`` ("multi" or "single").
+
+    Parameters
+    ----------
+    mode
+        ``multi`` or ``single``; both by default.
+
+    Returns
+    -------
+    tuple[Pmd, ...]
+        The PMDs.
+
+    Raises
+    ------
+    PmdError
+        The mode is not one of those.
+    """
     if mode and mode not in MODES:
         raise PmdError(f"No fiber mode {mode!r}; use multi or single.")
     return tuple(p for p in _all().values() if not mode or p.mode == mode)
 
 
 def pmd(name: str) -> Pmd:
-    """A PMD by its slug or its IEEE name, in any case (``10GBASE-SR``)."""
+    """A PMD by its slug or its IEEE name, in any case (``10GBASE-SR``).
+
+    Parameters
+    ----------
+    name
+        The PMD's slug or IEEE name.
+
+    Returns
+    -------
+    Pmd
+        The PMD.
+
+    Raises
+    ------
+    PmdError
+        No PMD has that name.
+    """
     key = name.lower().replace(".", "-")
     found = _all().get(key) or next((p for p in _all().values() if p.name.lower() == name.lower()),
                                     None)  # fmt: skip

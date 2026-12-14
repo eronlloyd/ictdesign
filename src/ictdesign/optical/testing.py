@@ -78,7 +78,24 @@ def loss_limit(ch: chn.Channel, wavelength_nm: int, *, method: str = "one-cord",
                grade: str = "") -> LossLimit:  # fmt: skip
     """The Tier 1 loss limit for ``ch`` at ``wavelength_nm``, with the test cords referenced by
     ``method`` (``one-cord``, ``two-cord`` or ``three-cord``) and mated pairs at the ANSI/TIA-568.3
-    maximum or an attenuation ``grade``."""
+    maximum or an attenuation ``grade``.
+
+    Parameters
+    ----------
+    ch
+        The channel.
+    wavelength_nm
+        The wavelength.
+    method
+        ``one-cord``, ``two-cord`` or ``three-cord``.
+    grade
+        An attenuation grade; the TIA-568.3 maximum by default.
+
+    Returns
+    -------
+    LossLimit
+        The limit.
+    """
     if method not in REFERENCE_METHODS:
         raise AcceptanceError(f"“{method}” is not a reference method (use "
                            f"{', '.join(REFERENCE_METHODS)}).")  # fmt: skip
@@ -109,7 +126,24 @@ def otdr_events(ch: chn.Channel, wavelength_nm: int, *, grade: str = "",
                 rl_grade: str = "") -> list[Event]:  # fmt: skip
     """The events an OTDR trace of ``ch`` should show, A end to B end: each part's position,
     the loss it may add, and, given a return loss ``rl_grade``, the reflectance it may show at
-    its connections. Parts at one place (a cassette's rear and front) are one event."""
+    its connections. Parts at one place (a cassette's rear and front) are one event.
+
+    Parameters
+    ----------
+    ch
+        The channel.
+    wavelength_nm
+        The wavelength.
+    grade
+        An attenuation grade; the TIA-568.3 maximum by default.
+    rl_grade
+        A return loss grade, for the reflectances.
+
+    Returns
+    -------
+    list[Event]
+        The events, A end to B end.
+    """
     conn_db = components.grade(grade).max_db if grade else components.TIA_568_3_MAX_CONNECTION_DB
     reflect = components.return_loss_grade(rl_grade).reflectance_db if rl_grade else None
     out = []
@@ -131,7 +165,20 @@ def otdr_events(ch: chn.Channel, wavelength_nm: int, *, grade: str = "",
 
 def bidirectional_loss_db(a_to_b_db: float, b_to_a_db: float) -> float:
     """An event's true loss from the readings in each direction: their mean. One direction
-    can read a gain when the fiber after the event backscatters more than the fiber before."""
+    can read a gain when the fiber after the event backscatters more than the fiber before.
+
+    Parameters
+    ----------
+    a_to_b_db
+        The reading from A.
+    b_to_a_db
+        The reading from B.
+
+    Returns
+    -------
+    float
+        The loss, in dB.
+    """
     return (a_to_b_db + b_to_a_db) / 2
 
 
@@ -236,7 +283,18 @@ def _criteria() -> dict[str, Criteria]:
 
 
 def criteria(slug: str = "") -> Criteria | tuple[Criteria, ...]:
-    """One inspection criteria table by slug, or every table."""
+    """One inspection criteria table by slug, or every table.
+
+    Parameters
+    ----------
+    slug
+        The table's slug; every table by default.
+
+    Returns
+    -------
+    Criteria or tuple
+        The table, or every table.
+    """
     if not slug:
         return tuple(_criteria().values())
     found = _criteria().get(slug)
@@ -250,7 +308,22 @@ def criteria(slug: str = "") -> Criteria | tuple[Criteria, ...]:
 @keywords("scratches")
 def inspect(slug: str, defects=(), *, scratches=()) -> Inspection:
     """An end face against criteria table ``slug``. ``defects`` and ``scratches`` are
-    (zone, size in µm) pairs, as an inspection probe reports them."""
+    (zone, size in µm) pairs, as an inspection probe reports them.
+
+    Parameters
+    ----------
+    slug
+        The criteria table's slug.
+    defects
+        (zone, size in µm) for each defect.
+    scratches
+        (zone, size in µm) for each scratch.
+
+    Returns
+    -------
+    Inspection
+        The result.
+    """
     c = criteria(slug)
     failures = []
     for what, found, attr in (("defects", defects, "defects"),
@@ -300,7 +373,28 @@ def acceptance(ch: chn.Channel, wavelengths=(1310, 1550), *, method: str = "one-
                inspection: str = "") -> Acceptance:  # fmt: skip
     """Everything a channel must meet when it is tested: a loss limit per wavelength, the
     OTDR events at the first wavelength, and the end-face criteria (``inspection``, by default
-    multimode or single-mode PC at 35 dB as the channel's fiber suggests)."""
+    multimode or single-mode PC at 35 dB as the channel's fiber suggests).
+
+    Parameters
+    ----------
+    ch
+        The channel.
+    wavelengths
+        The wavelengths, in nm.
+    method
+        ``one-cord``, ``two-cord`` or ``three-cord``.
+    grade
+        An attenuation grade; the TIA-568.3 maximum by default.
+    rl_grade
+        A return loss grade, for the reflectances.
+    inspection
+        The end-face criteria table; by the channel's fiber by default.
+
+    Returns
+    -------
+    Acceptance
+        Everything the channel must meet.
+    """
     wavelengths = tuple(wavelengths)
     if not wavelengths:
         raise AcceptanceError("Give at least one wavelength.")

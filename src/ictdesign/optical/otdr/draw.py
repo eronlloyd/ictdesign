@@ -171,6 +171,18 @@ def check_pairs(result: Bidirectional, limits: Limits) -> tuple[PairCheck, ...]:
     the other; only the mean of the two is the splice's, so the mean is what's checked. The
     end of the fiber isn't checked.
 
+    Parameters
+    ----------
+    result
+        The paired events.
+    limits
+        The limits.
+
+    Returns
+    -------
+    tuple[PairCheck, ...]
+        Each pair's check.
+
     Examples
     --------
     >>> from ictdesign.optical import otdr

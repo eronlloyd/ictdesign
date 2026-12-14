@@ -62,21 +62,56 @@ class GridError(ICTDesignError):
 
 
 def wavelength_nm(frequency_thz: float) -> float:
-    """The vacuum wavelength of ``frequency_thz``."""
+    """The vacuum wavelength of ``frequency_thz``.
+
+    Parameters
+    ----------
+    frequency_thz
+        The frequency.
+
+    Returns
+    -------
+    float
+        The wavelength, in nm.
+    """
     if frequency_thz <= 0:
         raise GridError("A frequency must be positive.")
     return LIGHT / (frequency_thz * 1e12) * 1e9
 
 
 def frequency_thz_at(wavelength_nm_: float) -> float:
-    """The frequency of a vacuum wavelength in nm."""
+    """The frequency of a vacuum wavelength in nm.
+
+    Parameters
+    ----------
+    wavelength_nm_
+        The wavelength.
+
+    Returns
+    -------
+    float
+        The frequency, in THz.
+    """
     if wavelength_nm_ <= 0:
         raise GridError("A wavelength must be positive.")
     return LIGHT / (wavelength_nm_ * 1e-9) / 1e12
 
 
 def spacing_nm(spacing_ghz: float, at_nm: float = 1550.0) -> float:
-    """A frequency spacing expressed in nm near ``at_nm`` (Δλ ≈ λ²·Δf / c)."""
+    """A frequency spacing expressed in nm near ``at_nm`` (Δλ ≈ λ²·Δf / c).
+
+    Parameters
+    ----------
+    spacing_ghz
+        The spacing.
+    at_nm
+        The wavelength it is near.
+
+    Returns
+    -------
+    float
+        The spacing, in nm.
+    """
     return at_nm**2 * 1e-9 * spacing_ghz * 1e9 / LIGHT
 
 
@@ -89,13 +124,44 @@ def _check_spacing(spacing_ghz: float) -> None:
 
 
 def frequency_thz(n: int, spacing_ghz: float = 100.0) -> float:
-    """Channel ``n`` of a G.694.1 fixed grid: ``193.1 + n × spacing``."""
+    """Channel ``n`` of a G.694.1 fixed grid: ``193.1 + n × spacing``.
+
+    Parameters
+    ----------
+    n
+        The channel number.
+    spacing_ghz
+        The grid's spacing.
+
+    Returns
+    -------
+    float
+        The frequency, in THz.
+    """
     _check_spacing(spacing_ghz)
     return ANCHOR_THZ + n * spacing_ghz / 1000
 
 
 def channel_number(frequency_thz_: float, spacing_ghz: float = 100.0) -> int:
-    """The n of a frequency on a fixed grid; raises GridError when it is off the grid."""
+    """The n of a frequency on a fixed grid; raises GridError when it is off the grid.
+
+    Parameters
+    ----------
+    frequency_thz_
+        The frequency.
+    spacing_ghz
+        The grid's spacing.
+
+    Returns
+    -------
+    int
+        The channel number.
+
+    Raises
+    ------
+    GridError
+        The frequency is off the grid.
+    """
     _check_spacing(spacing_ghz)
     n = round((frequency_thz_ - ANCHOR_THZ) * 1000 / spacing_ghz)
     if abs(frequency_thz(n, spacing_ghz) - frequency_thz_) > _TOL:
@@ -112,7 +178,18 @@ def _band_thz(band_name: str) -> tuple[float, float]:
 
 
 def band(wavelength_nm_: float) -> str:
-    """The spectral band holding a wavelength; a band edge belongs to the band above it."""
+    """The spectral band holding a wavelength; a band edge belongs to the band above it.
+
+    Parameters
+    ----------
+    wavelength_nm_
+        The wavelength.
+
+    Returns
+    -------
+    str
+        The band's name.
+    """
     for name, (lo, hi) in BANDS.items():
         if lo <= wavelength_nm_ < hi:
             return name
@@ -124,7 +201,24 @@ def fixed_grid(spacing_ghz: float = 100.0, band_name: str = "C",
                *, lower_thz: float | None = None,
                upper_thz: float | None = None) -> tuple[float, ...]:  # fmt: skip
     """Every channel frequency of a fixed grid whose whole width, ``spacing_ghz``, fits in a
-    band (or between ``lower_thz`` and ``upper_thz``), lowest frequency first."""
+    band (or between ``lower_thz`` and ``upper_thz``), lowest frequency first.
+
+    Parameters
+    ----------
+    spacing_ghz
+        The grid's spacing.
+    band_name
+        The band.
+    lower_thz
+        The lowest frequency, instead of the band's.
+    upper_thz
+        The highest frequency, instead of the band's.
+
+    Returns
+    -------
+    tuple[float, ...]
+        The channel frequencies, in THz, lowest first.
+    """
     _check_spacing(spacing_ghz)
     lo, hi = _band_thz(band_name)
     lo = lo if lower_thz is None else lower_thz
@@ -174,7 +268,25 @@ class Slot:
 
 def slot_at(center_thz: float, width_ghz: float) -> Slot:
     """The flexible-grid slot with this center and width; raises GridError when either is not
-    a whole number of grid steps."""
+    a whole number of grid steps.
+
+    Parameters
+    ----------
+    center_thz
+        The slot's center.
+    width_ghz
+        Its width.
+
+    Returns
+    -------
+    Slot
+        The slot.
+
+    Raises
+    ------
+    GridError
+        The center or width is not a whole number of grid steps.
+    """
     n = round((center_thz - ANCHOR_THZ) * 1000 / FLEX_CENTER_STEP_GHZ)
     m = round(width_ghz / FLEX_WIDTH_STEP_GHZ)
     if abs(n * FLEX_CENTER_STEP_GHZ / 1000 + ANCHOR_THZ - center_thz) > _TOL:
@@ -185,7 +297,20 @@ def slot_at(center_thz: float, width_ghz: float) -> Slot:
 
 
 def fixed_slot(n: int, spacing_ghz: float = 100.0) -> Slot:
-    """Channel ``n`` of a fixed grid as the flexible-grid slot it occupies."""
+    """Channel ``n`` of a fixed grid as the flexible-grid slot it occupies.
+
+    Parameters
+    ----------
+    n
+        The channel number.
+    spacing_ghz
+        The grid's spacing.
+
+    Returns
+    -------
+    Slot
+        The slot.
+    """
     return slot_at(frequency_thz(n, spacing_ghz), spacing_ghz)
 
 
@@ -196,7 +321,23 @@ def cwdm_channels() -> tuple[int, ...]:
 
 def cwdm_channel(wavelength_nm_: float) -> int:
     """The G.694.2 nominal center a wavelength belongs to, when it lies within half a spacing;
-    raises GridError otherwise."""
+    raises GridError otherwise.
+
+    Parameters
+    ----------
+    wavelength_nm_
+        The wavelength.
+
+    Returns
+    -------
+    int
+        The nominal center, in nm.
+
+    Raises
+    ------
+    GridError
+        The wavelength is not within half a spacing of a center.
+    """
     for c in cwdm_channels():
         if abs(wavelength_nm_ - c) < CWDM_SPACING_NM / 2:
             return c
@@ -208,7 +349,24 @@ def check_plan(slots, band_name: str | None = "C",
                *, lower_thz: float | None = None,
                upper_thz: float | None = None) -> list[str]:  # fmt: skip
     """Problems with a DWDM channel plan: slots that overlap, or that fall outside the band
-    (or the ``lower_thz``/``upper_thz`` limits). An empty list means the plan fits."""
+    (or the ``lower_thz``/``upper_thz`` limits). An empty list means the plan fits.
+
+    Parameters
+    ----------
+    slots
+        The plan's slots.
+    band_name
+        The band the plan must fit; None for no band.
+    lower_thz
+        The lowest frequency, instead of the band's.
+    upper_thz
+        The highest frequency, instead of the band's.
+
+    Returns
+    -------
+    list[str]
+        The problems, as sentences; empty when the plan fits.
+    """
     slots = list(slots)
     lo = hi = None
     if band_name:
@@ -243,6 +401,28 @@ def plan_drawing(slots, *, lower_thz: float | None = None, upper_thz: float | No
     ``lower_thz`` and ``upper_thz`` set the span shown, by default the plan and 25 GHz either
     side; ``names`` labels the slots in order, by default by their center and width.
 
+    Parameters
+    ----------
+    slots
+        The plan's slots.
+    lower_thz
+        The lowest frequency shown.
+    upper_thz
+        The highest frequency shown.
+    names
+        A label for each slot, in order.
+    width_mm
+        The chart's width.
+    title
+        The title.
+
+    Returns
+    -------
+    Drawing
+        The chart.
+
+    Examples
+    --------
     >>> d = plan_drawing([slot_at(193.1, 75), slot_at(193.15, 75)])
     >>> d.desc
     'Slots at 193.10000 and 193.15000 THz overlap.'

@@ -110,16 +110,6 @@ def anchors(drawing: Drawing) -> list[PlacedAnchor]:
     list[PlacedAnchor]
         Each anchor where it is in the drawing.
 
-    Parameters
-    ----------
-    drawing
-        The drawing to search, placed components included.
-
-    Returns
-    -------
-    list[PlacedAnchor]
-        Each anchor where it is in the drawing.
-
     Raises
     ------
     AnchorError

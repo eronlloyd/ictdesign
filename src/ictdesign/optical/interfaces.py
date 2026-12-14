@@ -183,7 +183,20 @@ def interface(slug: str) -> Interface:
 
 def dgd_exceed_probability(dgd_ps: float, mean_dgd_ps: float) -> float:
     """The chance that a Maxwellian-distributed DGD of mean ``mean_dgd_ps`` exceeds
-    ``dgd_ps``."""
+    ``dgd_ps``.
+
+    Parameters
+    ----------
+    dgd_ps
+        The DGD.
+    mean_dgd_ps
+        The mean DGD.
+
+    Returns
+    -------
+    float
+        The probability.
+    """
     if mean_dgd_ps <= 0:
         return 0.0
     a = mean_dgd_ps / (2 * math.sqrt(2 / math.pi))  # the distribution's scale
@@ -210,7 +223,34 @@ def assess(iface: str | Interface, spans, *, connections: int = 0, splices: int 
            splice_loss_db: float = PLANNING_SPLICE_DB,
            outage_probability: float = OUTAGE_PROBABILITY) -> Assessment:  # fmt: skip
     """Whether ``iface`` works over a link of ``spans`` with ``connections`` mated pairs,
-    ``splices``, ``other_loss_db`` (splitters, filters) and ``margin_db``."""
+    ``splices``, ``other_loss_db`` (splitters, filters) and ``margin_db``.
+
+    Parameters
+    ----------
+    iface
+        The interface, or its slug.
+    spans
+        The link's spans.
+    connections
+        The mated pairs.
+    splices
+        The splices.
+    other_loss_db
+        Other loss, such as splitters and filters.
+    margin_db
+        The margin to keep.
+    connection_loss_db
+        The loss of each mated pair.
+    splice_loss_db
+        The loss of each splice.
+    outage_probability
+        The PMD outage probability allowed.
+
+    Returns
+    -------
+    Assessment
+        The result.
+    """
     i = iface if isinstance(iface, Interface) else interface(iface)
     spans = list(spans)
     if not spans:
