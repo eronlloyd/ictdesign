@@ -26,10 +26,16 @@ spines, eight compute leaves, two storage leaves and two management leaves (NVID
 from dataclasses import dataclass
 from math import ceil
 
+from ..errors import ICTDesignError
 from .rail import superpod, superpods
 from .topology import Device, NetLink, Topology
 
-__all__ = ["ethernet_fabric", "out_of_band", "superpod_ethernet", "superpod_oob",
+
+class FrontendError(ICTDesignError):
+    """A front-end network the library can't build."""
+
+
+__all__ = ["FrontendError", "ethernet_fabric", "out_of_band", "superpod_ethernet", "superpod_oob",
            "EthernetCounts", "ethernet_counts", "spread"]  # fmt: skip
 
 
@@ -41,7 +47,7 @@ def spread(links: int, over: int) -> list[int]:
     ([6, 6, 6, 6], [6, 6, 6, 6, 5, 5, 5, 5, 5, 5, 5, 5])
     """
     if over < 1:
-        raise ValueError("Links need at least one switch to go to.")
+        raise FrontendError("Links need at least one switch to go to.")
     q, r = divmod(links, over)
     return [q + (1 if i < r else 0) for i in range(over)]
 
@@ -66,16 +72,16 @@ def ethernet_fabric(nodes: int, *, nodes_per_su: int, node_ports: int = 2, gbps:
     ValueError when a leaf or the spines run out of ports.
     """
     if nodes < 1 or nodes_per_su < 1 or node_ports < 1 or leaves_per_su < 1:
-        raise ValueError("A fabric needs nodes, an SU size, node ports and leaves.")
+        raise FrontendError("A fabric needs nodes, an SU size, node ports and leaves.")
     if leaves_per_su % node_ports:
-        raise ValueError(f"{leaves_per_su} leaves do not take {node_ports} ports a node evenly.")
+        raise FrontendError(f"{leaves_per_su} leaves do not take {node_ports} ports a node evenly.")
     groups = leaves_per_su // node_ports  # each node's ports go to one group's leaves
     down = ceil(nodes_per_su / groups)
     if down + leaf_uplinks > switch_ports:
-        raise ValueError(f"A compute leaf of {switch_ports} ports cannot take {down} nodes "
+        raise FrontendError(f"A compute leaf of {switch_ports} ports cannot take {down} nodes "
                          f"and {leaf_uplinks} uplinks.")  # fmt: skip
     if 2 * storage_links > switch_ports:
-        raise ValueError(f"A storage leaf of {switch_ports} ports cannot take {storage_links} "
+        raise FrontendError(f"A storage leaf of {switch_ports} ports cannot take {storage_links} "
                          "links each way.")  # fmt: skip
     sus = ceil(nodes / nodes_per_su)
     leaves = [f"eth-su{su}-leaf{k}" for su in range(1, sus + 1)
@@ -88,7 +94,7 @@ def ethernet_fabric(nodes: int, *, nodes_per_su: int, node_ports: int = 2, gbps:
     mgmt = management_uplinks or s
     total = fixed + len(management) * mgmt
     if total > s * switch_ports:
-        raise ValueError(f"{s} spines of {switch_ports} ports cannot take {total} uplinks.")
+        raise FrontendError(f"{s} spines of {switch_ports} ports cannot take {total} uplinks.")
     t = Topology(name, redundant=True)
 
     def link(a: str, b: str, count: int) -> NetLink:
@@ -163,7 +169,7 @@ def _size(row: dict, sus: int) -> int:
     sizes = row["eth_sus"]
     fits = [i for i, n in enumerate(sizes) if n >= sus]
     if not fits:
-        raise ValueError(f"{row['name']} tabulates its Ethernet fabric to {sizes[-1]} SUs, "
+        raise FrontendError(f"{row['name']} tabulates its Ethernet fabric to {sizes[-1]} SUs, "
                          f"not {sus}.")  # fmt: skip
     return fits[0]
 

@@ -100,6 +100,10 @@ These are how the library is already written. Reviewers check them.
 - **No runtime dependencies.** The core uses only the standard library. PDF and DXF output,
   and anything else optional, import their dependency inside the function that needs it, and
   raise an `ImportError` that names the extra to install (see `draw/dxf.py`).
+- **Keyword-only quantities.** After the first one or two subject arguments (the channel, the
+  conductor and its current), quantities and options are keyword-only: put `*` before them, as
+  in `loop_ohm(c, length_m, *, temperature_c=20.0, sets=1)`. A call then names its units
+  (`temperature_c=75`), so a person or an agent can't swap two numbers by position.
 - **Units in every name.** `length_km`, `loss_db`, `od_mm`: see
   [units and naming](topics/units.md). Work in metric; imperial is for input and display.
 - **Cited data in TOML.** Reference values live in `ictdesign/data`, one file per product
@@ -113,13 +117,21 @@ These are how the library is already written. Reviewers check them.
   `@dataclass` is for a model you build up step by step (`Drawing`, `Layout`, `Rack`).
 - **Clear errors.** A module that validates input raises its own subclass of `ValueError`
   (`FiberError`, `GridError`), with a message that says what is wrong and how to fix it.
+- **One problem shape.** A check reports what it finds as
+  [`ictdesign.problems.Problem`](reference/problems.md)s (or a module's subclass naming its
+  kinds): a `kind`, a `message` that says what to change, `refs` to what was checked, a
+  `severity` (`error` or `warning`) and the `source` of the rule.
+- **Deprecations.** A public rename keeps the old name for one minor release, warning with
+  `DeprecationWarning` (`ictdesign._compat.renamed` and `alias`), and removes it in the next.
 - **NetBox names.** Racks, ports, cables and their fields follow the NetBox DCIM model.
 - **Public API.** A name without a leading underscore is public: give it type hints and a
   docstring. Where a module has `__all__`, keep it grouped by topic.
 - **NumPy docstrings.** A one-line summary, then `Parameters`, `Returns`, `Raises` and
   `Examples` as they apply. Examples are `>>>` doctests, run in CI, so their output is exact.
-- **Tests and changelog.** Every change adds tests and a line under *Unreleased* in
-  `CHANGELOG.md`.
+- **Tests and changelog.** Every change adds tests and a changelog fragment: a file in
+  [`changelog.d/`](https://github.com/eronlloyd/ictdesign/blob/main/changelog.d/README.md),
+  never an edit to `CHANGELOG.md`, so pull requests don't conflict. A change with nothing for
+  users to read (a test or CI fix) carries the `no changelog` label instead.
 
 ## Data
 
@@ -170,10 +182,11 @@ NETBOX_URL=http://localhost:8000 NETBOX_TOKEN=... uv run pytest --netbox=one  # 
 NETBOX_URL=http://localhost:8000 NETBOX_TOKEN=... uv run pytest --netbox=all  # every generation
 ```
 
-The *NetBox round trip* workflow runs the representative on pull requests that touch the data
-model, serialization or public API. It runs all of them nightly, on `release-*` pull requests
-and in the *Release* workflow, which won't publish until they pass. A case skips when its site
-is already in the NetBox, so use a fresh one.
+The *NetBox round trip* workflow doesn't run on pull requests. It runs every generation
+nightly on `main` and on each `release/*` branch, in the *Release* workflow, which won't
+publish until they pass, and on demand: run it from the Actions tab on any branch (scope `one`
+or `all`) before merging a change to the data model, serialization or the NetBox export. A
+case skips when its site is already in the NetBox, so use a fresh one.
 [#303](https://github.com/eronlloyd/ictdesign/issues/303) has why one generation stands in
 for the rest, and when to revisit that.
 
@@ -226,6 +239,13 @@ uv run zensical serve
 - Don't let a wrapped line start with an issue number (`#132`): Markdown reads it as a
   heading. Move the break so the number stays on the line before; `tests/test_markdown_lines.py`
   checks every page.
+- A blog post marked `draft: true`, or dated in the future, is left out of the live site until
+  it's published. To read one before then, put `/preview/` after the domain in its address:
+  `https://www.ictdesign.dev/preview/blog/<date>/<slug>/`. The Docs workflow rebuilds that
+  copy with drafts on every deploy from `main` (`scripts/docs_preview.py`), so a draft shows
+  there once it's merged; before that, `uv run zensical serve` shows it on your machine. The
+  preview is marked `noindex`, has no sitemap and isn't linked from the live site, but anyone
+  with the address can read it, so keep anything private out of a draft.
 
 ## Milestone posts
 
@@ -250,6 +270,48 @@ release (a progress update is welcome while a long milestone is under way):
   changes. Reusing an image from another page is fine.
 - Update the [roadmap](roadmap.md) and its tracking issue
   ([#149](https://github.com/eronlloyd/ictdesign/issues/149)) to match.
+
+### Link preview cards
+
+A post shared on LinkedIn, X, Slack or Mastodon shows a preview card: a 1200 × 630 px picture
+with the post's title and its lead drawing, and under it the post's title and description.
+`overrides/main.html` writes the Open Graph and Twitter tags for every page, with absolute
+URLs from `site_url`.
+
+- Give every post a `description` in its front matter: one or two sentences, under about 200
+  characters, that say what a reader gets from it. It's the card's text and the page's meta
+  description.
+- Run `uv run python scripts/docs_cards.py` after adding a post or changing its title or lead
+  drawing. It draws the card with [`refsheets.cards`](reference/refsheets/cards.md) into
+  `docs/blog/images/cards/<slug>.png`: the post's title, its category, its first image that
+  the library draws (from its examples or `scripts/docs_images.py`) and the footer
+  "© <year> ictdesign.dev · CC BY 4.0", with the year the post was written. A post with no
+  such image gets a card of its title and description. To lead with another drawing, name it
+  in the front matter as the post links it: `card: ../images/compare-hall.svg`.
+- `tests/test_docs.py` fails while a post has no description or no card.
+- LinkedIn keeps a card for days after a page is first shared. After changing a published
+  post's card, refresh it in LinkedIn's [Post Inspector](https://www.linkedin.com/post-inspector/).
+
+## Publish a post
+
+A new post starts as a draft: put `draft: true` in its front matter, after the `slug`, and
+merge it like any other page. Zensical leaves drafts out of the site, and
+`tests/test_docs.py` fails on a post that doesn't say `draft: true` or `draft: false`.
+
+- Preview drafts with `uv run zensical serve`, which shows them.
+- Publish by a pull request that sets `draft: false`. The site updates when it merges.
+- To schedule instead, give the post a future `date` in the same pull request. A post dated in
+  the future stays off the site (`draft_if_future_date` in `zensical.toml`) until the daily
+  docs build at 09:15 UTC after its date. Times are UTC, since the build compares them with
+  its own clock. To publish sooner, run the Docs workflow by hand (**Actions → Docs → Run
+  workflow**).
+- Link to a draft only from other drafts: a link from a published page breaks the strict
+  build, and `tests/test_docs.py` checks it. Publish the linked post first, or in the same
+  pull request. A scheduled post can link to one scheduled at or before it.
+- Drafts don't count as posts for the "Still to write" table on the tags page or for
+  milestone posts. A scheduled post does count, from the pull request that schedules it.
+- GitHub turns off scheduled workflows after 60 days with no activity in the repository, so a
+  post scheduled further out needs a push, or a manual run, before then.
 
 ## Cross linking
 
@@ -312,6 +374,20 @@ design belongs in code, how a format was chosen, what a standard leaves open. Na
   in any post.
 - End with a **Learn more** section, as a feature post does.
 
+### Announcements
+
+An *Announcement* introduces the library, or a part of it, to people who haven't met it yet,
+for a launch or a press kit. Name it `<date>-<topic>.md`, with the category `Announcements`,
+and:
+
+- Open with what the library is and who it's for, in a sentence or two.
+- Show a few short `pycon` sessions that run, and the drawing each one makes, as in any post.
+- Keep every claim true of the version the docs are built from; announce only what a released
+  milestone has shipped, and link the [roadmap](roadmap.md) for what's next, without dates.
+- Keep links that change while a kit is reviewed (press kit files) as reference-style links
+  at the end of the post, so they're updated in one place.
+- End with a **Learn more** section, as a feature post does.
+
 ### Package tags
 
 Tag every post, milestone posts included, with the packages it's about, by their names under
@@ -338,13 +414,49 @@ in its front matter, say near the top that it's kept up to date, and end it with
 **Updates** list, newest first, noting what was added and when. Bump `updated` with each
 change.
 
+## Branches and merging
+
+`main` is the trunk: every patch release is tagged on it, and the docs site deploys from it.
+
+- **Feature branches.** Work happens on a short-lived branch (`claude/…` for Claude threads)
+  and reaches `main` through a pull request. One branch has one open pull request; after it
+  merges, the branch starts again from the latest base for the next one.
+- **Integration branches.** A milestone that changes the API, or won't be ready for the next
+  patch release, gets a `release/x.y` branch cut from `main` (now `release/0.6`, for IFC, PON
+  and power). Pull requests for that milestone target it, as its umbrella issue says. Fixes go
+  to `main` first; `main` is merged into `release/x.y` after every patch release, through a
+  pull request from a feature branch. When the milestone is done, one pull request merges
+  `release/x.y` into `main`, the release follows, and the branch is deleted after the tag.
+- **Depending on another pull request.** Branch from its branch, open yours as a draft
+  against the same base with `Depends on #N` at the top, and once #N merges, merge the base
+  into yours and mark it ready. Never target another feature branch.
+- **Work across repositories** lands in `ictdesign` first; the app's pull request then pins
+  the new version or a git revision, and says so.
+- **Merging.** Eron merges every pull request. Feature pull requests are squash merged, so
+  each is one commit on its base; the two branch-to-branch merges (`main` into `release/x.y`
+  and back) use a merge commit. A ruleset on `main` and `release/*` requires a pull request
+  and green checks.
+- **Checks.** *CI* (lint, types, tests on every supported Python, which run the doctests and
+  check the docs images and reference sheets, and the build), *Docs* (strict build, API
+  reference), *Changelog* (fragments) and *Hygiene* (no private claude.ai links in commits or
+  the description) run on every pull request and on pushes to `main` and `release/**`.
+- **No private links.** claude.ai session, project, chat and artifact links open only for
+  their owner and leak IDs: never put them in files, commit messages, pull requests, issues or
+  comments, and leave out session trailers. Describe a private document in words.
+
 ## Issues and pull requests
+
+Milestones are the release plan: an issue belongs to the milestone of the version that will
+ship it, and a version is ready when its milestone has no open issues. Each piece of
+milestone work has an umbrella issue with a checkbox per step, the branch its pull requests
+target, and links to its step issues. The release pull request moves what is unfinished to
+the next milestone, and the milestone closes after the tag.
 
 Issues track many small details, and they get lost unless the checklists stay current:
 
 - A pull request names the issues it works on (`for #41`, or `closes #51` when it finishes one).
 - When it merges, tick the boxes it completes in each of those issues. Tick an item only when
-  it is on `main`, not when it is planned.
+  it is on `main` or the milestone's `release/x.y` branch, not when it is planned.
 - Where a pull request finishes most of an issue, say in the issue what is still open, as a
   short checklist, rather than leaving the reader to work it out.
 - Close an issue once every box is ticked, or move what is left to a new issue or a later

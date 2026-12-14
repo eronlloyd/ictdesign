@@ -51,7 +51,7 @@ def test_lengths():
     b.cables.append(BackboneCable("V", "ER", "TR-3", "cat3", 100, 850, voice=True))
     b.cables.append(BackboneCable("D", "ER", "TR-3", "cat6a", 4, 91))
     b.cables.append(BackboneCable("C", "ER", "TR-3", "rg-6", 1, 5000))
-    assert [p.concerns for p in check(b).problems] == ["V", "D"]
+    assert [p.refs for p in check(b).problems] == [("V",), ("D",)]
 
 
 def test_fill_and_pathways():
@@ -61,7 +61,7 @@ def test_fill_and_pathways():
                  for i in range(3)]  # fmt: skip
     b.cables.append(BackboneCable("X", "ER", "TR-2", "smf-os2", 12, 10, ("nowhere",)))
     r = check(b)
-    assert {p.concerns: p.kind for p in r.problems} == {"X": "pathway", "S": "fill"}
+    assert {p.refs[0]: p.kind for p in r.problems} == {"X": "pathway", "S": "fill"}
     assert r.fills["S"].fill_pct > r.fills["S"].limit_pct
     b.cables.append(BackboneCable("Y", "ER", "TR-9", "smf-os2", 12, 10))
     with pytest.raises(KeyError, match="TR-9"):

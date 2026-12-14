@@ -1,7 +1,8 @@
-"""Pluggable transceiver form factors (SFP to SFP112, QSFP+ to QSFP112, OSFP, OSFP-RHS and
-OSFP-XD) from ``data/form_factors.toml``: each module's size from its MSA or SFF
-specification, its electrical lanes and their rates, its management interface and power
-classes, and the NetBox interface type a port of it takes, drawn as engine components.
+"""Pluggable transceiver form factors (SFP to SFP224, SFP-DD, QSFP+ to QSFP112, QSFP-DD to
+QSFP-DD1600, OSFP, OSFP-RHS and OSFP-XD) from ``data/form_factors.toml``: each module's size
+from its MSA or SFF specification, its electrical lanes and their rates, its management
+interface and power classes, and the NetBox interface type a port of it takes, drawn as engine
+components.
 
 A module is drawn with its front, the end a cable plugs into, to the left (pointing -x) and its
 card edge to the right, as the MSA figures draw it: ``module_top`` and ``module_side`` at full
@@ -28,6 +29,7 @@ from functools import cache
 
 from ..data import rows
 from ..draw import Anchor, Component, Line, Meta, Polygon, Rect, Style
+from ..errors import ICTDesignError
 
 TAB = "#2f6db5"  # pull tabs and bails: blue (Eron, 2026-12-13); no standard sets the color
 SCHEMATIC = (
@@ -113,7 +115,7 @@ def form_factor(slug: str) -> FormFactor:
         return form_factors()[slug]
     except KeyError:
         known = ", ".join(form_factors())
-        raise ValueError(f"No form factor “{slug}”; there are {known}.") from None
+        raise ICTDesignError(f"No form factor “{slug}”; there are {known}.") from None
 
 
 def by_netbox(interface_type: str) -> FormFactor:
@@ -121,7 +123,7 @@ def by_netbox(interface_type: str) -> FormFactor:
     for f in form_factors().values():
         if interface_type in f.netbox:
             return f
-    raise ValueError(f"No form factor takes NetBox interface type “{interface_type}”.")
+    raise ICTDesignError(f"No form factor takes NetBox interface type “{interface_type}”.")
 
 
 def _front_x(f: FormFactor) -> float:

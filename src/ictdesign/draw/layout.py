@@ -3,6 +3,13 @@ corner for a legend or a note (``open_corner``)."""
 
 import math
 
+from ..errors import ICTDesignError
+
+
+class PlacementError(ICTDesignError):
+    """A placement on a sheet or in a rack the library can't make."""
+
+
 RACK_UNIT_MM = 44.45  # one rack unit (U), EIA/ECA-310
 RACK_WIDTH_MM = 482.6  # 19 in panel width, EIA/ECA-310
 
@@ -11,7 +18,7 @@ def grid(count: int, columns: int, pitch_x: float, pitch_y: float, x: float = 0.
          y: float = 0.0) -> list[tuple[float, float]]:  # fmt: skip
     """``count`` positions filling rows of ``columns`` left to right, then top to bottom."""
     if columns < 1:
-        raise ValueError("columns must be at least 1")
+        raise PlacementError("columns must be at least 1")
     return [(x + (i % columns) * pitch_x, y + (i // columns) * pitch_y) for i in range(count)]
 
 
@@ -34,7 +41,7 @@ def rack_y(u: float, height_u: float, rack_u: int, top: float = 0.0) -> float:
     """The top edge of equipment ``height_u`` high whose lowest unit is ``u`` (numbered 1 from
     the bottom, as on the rails) in a rack ``rack_u`` high drawn from ``top`` down."""
     if not (1 <= u and u + height_u - 1 <= rack_u):
-        raise ValueError(f"U{u:g} to U{u + height_u - 1:g} is outside a {rack_u}U rack.")
+        raise PlacementError(f"U{u:g} to U{u + height_u - 1:g} is outside a {rack_u}U rack.")
     return top + (rack_u - (u + height_u - 1)) * RACK_UNIT_MM
 
 
@@ -101,9 +108,9 @@ def open_corner(drawing, w: float, h: float, *, gap: float = LEGEND_GAP_MM,
     from .drawing import Drawing, shape_bounds, walk
 
     if corner not in CORNERS:
-        raise ValueError(f"corner is one of {', '.join(CORNERS)}, not {corner!r}.")
+        raise PlacementError(f"corner is one of {', '.join(CORNERS)}, not {corner!r}.")
     if w <= 0 or h <= 0:
-        raise ValueError("w and h must be positive.")
+        raise PlacementError("w and h must be positive.")
     margin = gap if margin is None else margin
     if drawing.view:
         vx, vy, vw, vh = drawing.view

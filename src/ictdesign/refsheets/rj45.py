@@ -26,7 +26,7 @@ def pin_table() -> DataTable:
     wiring = {w: pinout(w) for w in WIRING}
     signals = {s: pinout("T568B", signal=s) for s in SIGNALS}
     powered = {a: pinout("T568B", poe=a) for a in POE}
-    source = "; ".join(sources(WIRING, SIGNALS, POE))
+    source = "; ".join(sources(WIRING, SIGNALS, poe=POE))
     fields = [Field("name", "Pin")]
     for w in WIRING:
         fields += [Field(f"{w.lower()}_wire", f"{w} wire"), Field(f"{w.lower()}_pair", f"{w} pair")]
@@ -88,8 +88,9 @@ def rj45_pinouts() -> ReferenceSheet:
             "Plugs are drawn contacts up, tab down, with the cable towards you: pin 1 is on "
             "the left. Signals and PoE polarity are named at the switch (MDI-X).",
         ),
-        sources=sources(WIRING, SIGNALS, POE),
+        sources=sources(WIRING, SIGNALS, poe=POE),
         verify=("ANSI/TIA-568.2-D (#136)", "IEEE 802.3 clauses 14, 25, 33, 40 and 145 (#82)"),
         formats=("wide", "letter", "a4"),
         data=(pin_table(),),
+        category="Copper",
     )

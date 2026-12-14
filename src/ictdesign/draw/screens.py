@@ -19,6 +19,7 @@ Drawing(...)
 
 from dataclasses import replace
 
+from ..errors import ICTDesignError
 from .drawing import Drawing
 from .shapes import Component, Group, Meta, Rect, Text, Use
 from .text import LINE_SPACING, truncate
@@ -50,11 +51,11 @@ def screen(host: Drawing, content: Drawing, box: tuple[float, float, float, floa
         If ``fit`` isn't one of ``FITS``, or the box or the content's view is empty.
     """
     if fit not in FITS:
-        raise ValueError(f"fit must be one of {', '.join(FITS)}, not {fit!r}.")
+        raise ICTDesignError(f"fit must be one of {', '.join(FITS)}, not {fit!r}.")
     x, y, w, h = box
     vx, vy, vw, vh = content.view
     if w <= 0 or h <= 0 or vw <= 0 or vh <= 0:
-        raise ValueError("A screen's box and its content's view need a width and a height.")
+        raise ICTDesignError("A screen's box and its content's view need a width and a height.")
     sx, sy = w / vw, h / vh
     ox = oy = 0.0
     if fit == "contain":

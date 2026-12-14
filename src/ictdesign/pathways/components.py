@@ -50,6 +50,7 @@ from itertools import pairwise
 from typing import TYPE_CHECKING
 
 from .. import data
+from .._compat import keywords
 from ..errors import ICTDesignError
 from ..units import ft_to_m, in_to_mm
 
@@ -487,7 +488,7 @@ def components(layout: Layout) -> list[Component]:
             continue
         served.add(d.rack)
         p = layout.racks[d.rack]
-        x0, y0, x1, y1 = p.box
+        x0, y0, x1, y1 = p.box_mm
         cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
         run = next(((a, b) for a, b in pairwise(w.points)
                     if along(a, b, d.point) is not None), (w.points[0], w.points[1]))  # fmt: skip
@@ -511,7 +512,8 @@ def components(layout: Layout) -> list[Component]:
     return out
 
 
-def fill(c: Component, lines: Sequence[CableLine], standard: str = "tia"):
+@keywords("standard")
+def fill(c: Component, lines: Sequence[CableLine], *, standard: str = "tia"):
     """A segment's fill and load for the cables through it: a ``pathways.tray``
     ``TrayFillResult`` for open trays and runway, a ``pathways.conduit`` result for conduit,
     and None for a wireway or J-hooks, which these modules do not size."""

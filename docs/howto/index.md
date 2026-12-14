@@ -30,6 +30,9 @@ the [tutorial](../intro/tutorial01.md).
   checked, and drawn as a riser.
 - [Draw a logical network diagram](network.md): core, distribution and access switches or a
   leaf-spine fabric, with oversubscription, redundancy and VLANs checked.
+- [Plan a building's IP addresses](ip-address-plan.md): subnets sized from their hosts, site
+  by site or from a logical network's access ports, a plan from a spreadsheet checked, the
+  block drawn to scale with its address table, and the plan exported to NetBox.
 - [Map a building's cross-connects](cross-connect-map.md): which port goes to which, room to
   room, with a cable schedule and duplex circuits traced for polarity.
 - [Draw a TRACE rack sheet](rack-sheet.md): racks front and rear from a TRACE record, every
@@ -49,6 +52,9 @@ the [tutorial](../intro/tutorial01.md).
   modules into a capacity plan, with every number traced to its source.
 - [Chart a design's numbers](charts.md): bar charts (grouped, stacked or across the page)
   and line charts, layered like every other drawing and placed on a sheet beside it.
+- [Set equations on a drawing](equations.md): fractions, subscripts, powers, roots and
+  units set from the drawing's own text and lines, worked calculations lined up on their
+  equals signs, and SymPy expressions, with alt text.
 - [Make a reference sheet](reference-sheets.md): one ICT topic on one page, drawn from the
   library's models with its sources, the same every time, sized for the docs, social posts
   and print.

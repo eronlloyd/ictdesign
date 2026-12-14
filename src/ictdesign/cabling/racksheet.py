@@ -85,11 +85,17 @@ from ..draw.sheets import METRIC, Column, Project, Scale, Sheet, SheetSet, Table
 from ..draw.sheets import scale as standard_scale
 from ..draw.text import text_width
 from ..draw.transform import Transform
+from ..errors import ICTDesignError
 from ..spaces.racks import DeviceType, PortTemplate, rack_types
 from . import details
 from .assemblies import assemblies
 from .splices import jacket
 from .trace import SCHEDULE_COLUMNS, Problem, Trace, port
+
+
+class RackSheetError(ICTDesignError):
+    """A rack sheet option the library can't use."""
+
 
 Point = tuple[float, float]
 
@@ -299,14 +305,14 @@ def rack_sheet(doc: Trace, racks: str | list[str] | None = None, *,
     ``"case"`` (a white casing under the upper line, for SVG, PDF and PNG) or ``"break"`` (a
     gap in the lower line, for DXF)."""
     if bus not in ("top", "bottom"):
-        raise ValueError('bus is "top" or "bottom".')
+        raise RackSheetError('bus is "top" or "bottom".')
     if crossings not in ("case", "break"):
-        raise ValueError('crossings is "case" or "break".')
+        raise RackSheetError('crossings is "case" or "break".')
     if not faces or any(f not in ("front", "rear") for f in faces):
-        raise ValueError("faces are front, rear or both.")
+        raise RackSheetError("faces are front, rear or both.")
     s = standard_scale(scale)
     if s.nts:
-        raise ValueError("A rack sheet is drawn to scale (rule S-1), not NTS.")
+        raise RackSheetError("A rack sheet is drawn to scale (rule S-1), not NTS.")
     k = s.ratio
     pitch, text = pitch_mm * k, text_mm * k
     entries = _racks(doc, racks)
@@ -1057,7 +1063,7 @@ def rack_set(doc: Trace, racks: str | list[str] | None = None, *, project: Proje
     names = ", ".join(e.id for e in entries)
     notes = [str(p) for p in sheet.problems]
     on = {p.name for e in entries for p in e.devices}
-    found = details.needed(doc, sheet, on)
+    found = details.needed(doc, sheet, devices=on)
     if found:
         notes.append(f"Detail sheets (V-2, V-3): {', '.join(t for t, _ in found)}.")
     sheets = [Sheet("T-201", f"Rack sheet, {names}",
@@ -1113,4 +1119,12 @@ def _placement(doc: Trace, device: str) -> str:
     return next(p.device_type for r in doc.racks for p in r.devices if p.name == device)
 
 
-__all__ = ["Flag", "RackSheet", "over_equipment", "rack_set", "rack_sheet", "turns"]
+__all__ = [
+    "RackSheetError",
+    "Flag",
+    "RackSheet",
+    "over_equipment",
+    "rack_set",
+    "rack_sheet",
+    "turns",
+]

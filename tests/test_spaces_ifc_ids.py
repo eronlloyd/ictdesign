@@ -50,7 +50,7 @@ def test_ids_reach_the_svg_and_survive_store_and_diff():
     back = store.loads(store.dumps(d)).drawing
     assert _ids(back) == _ids(d)
     moved = replace(
-        layout, racks=[replace(layout.racks[0], x=layout.racks[0].x + 600), *layout.racks[1:]]
+        layout, racks=[replace(layout.racks[0], x_mm=layout.racks[0].x_mm + 600), *layout.racks[1:]]
     )
     changes = diff.compare(d, floor_plan(moved), moves=True).changes
     assert any(p.owner == "id:rack:A01" for c in changes for p in c.old + c.new + c.moved_from)
