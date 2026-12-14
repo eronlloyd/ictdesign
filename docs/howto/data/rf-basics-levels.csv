@@ -1,0 +1,15 @@
+id,dbm,mw,note,source
+level-46,46,39810.71705534969,a high-power BDA's composite output,network.wireless.rf.dbm_to_mw
+level-43,43,19952.62314968879,,network.wireless.rf.dbm_to_mw
+level-40,40,10000.0,,network.wireless.rf.dbm_to_mw
+level-33,33,1995.2623149688789,,network.wireless.rf.dbm_to_mw
+level-30,30,1000.0,a portable radio,network.wireless.rf.dbm_to_mw
+level-20,20,100.0,"a Wi-Fi AP radio, typical",network.wireless.rf.dbm_to_mw
+level-10,10,10.0,,network.wireless.rf.dbm_to_mw
+level-0,0,1.0,"1 mW, the reference",network.wireless.rf.dbm_to_mw
+level-m10,-10,0.1,,network.wireless.rf.dbm_to_mw
+level-m30,-30,0.001,,network.wireless.rf.dbm_to_mw
+level-m60,-60,1e-06,,network.wireless.rf.dbm_to_mw
+level-m90,-90,1e-09,,network.wireless.rf.dbm_to_mw
+level-m95,-95,3.1622776601683795e-10,IFC 2021 510 minimum inside the building (needs validation),network.wireless.rf.dbm_to_mw
+level-m100,-100,1e-10,,network.wireless.rf.dbm_to_mw

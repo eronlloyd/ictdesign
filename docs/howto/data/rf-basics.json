@@ -1,0 +1,299 @@
+{
+  "sheet": "rf-basics",
+  "title": "RF basics: decibels, EIRP, path loss and the noise floor",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.2",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.2",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "ITU-R P.525-4 (free-space attenuation)",
+    "Thermal noise kTB at 290 K (CODATA Boltzmann constant)",
+    "IFC 2021 section 510.4.1.1 (minimum signal strength)"
+  ],
+  "verify": [
+    "IFC 2021 section 510 signal levels, per AHJ (#373)"
+  ],
+  "tables": [
+    {
+      "name": "levels",
+      "title": "Power levels",
+      "fields": [
+        {
+          "name": "dbm",
+          "label": "Level",
+          "unit": "dBm"
+        },
+        {
+          "name": "mw",
+          "label": "Power",
+          "unit": "mW"
+        },
+        {
+          "name": "note",
+          "label": "Where it is found",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "level-46",
+          "path": "rf-basics/level-46",
+          "dbm": 46,
+          "mw": 39810.71705534969,
+          "note": "a high-power BDA's composite output",
+          "source": "network.wireless.rf.dbm_to_mw"
+        },
+        {
+          "id": "level-43",
+          "path": "rf-basics/level-43",
+          "dbm": 43,
+          "mw": 19952.62314968879,
+          "note": "",
+          "source": "network.wireless.rf.dbm_to_mw"
+        },
+        {
+          "id": "level-40",
+          "path": "rf-basics/level-40",
+          "dbm": 40,
+          "mw": 10000.0,
+          "note": "",
+          "source": "network.wireless.rf.dbm_to_mw"
+        },
+        {
+          "id": "level-33",
+          "path": "rf-basics/level-33",
+          "dbm": 33,
+          "mw": 1995.2623149688789,
+          "note": "",
+          "source": "network.wireless.rf.dbm_to_mw"
+        },
+        {
+          "id": "level-30",
+          "path": "rf-basics/level-30",
+          "dbm": 30,
+          "mw": 1000.0,
+          "note": "a portable radio",
+          "source": "network.wireless.rf.dbm_to_mw"
+        },
+        {
+          "id": "level-20",
+          "path": "rf-basics/level-20",
+          "dbm": 20,
+          "mw": 100.0,
+          "note": "a Wi-Fi AP radio, typical",
+          "source": "network.wireless.rf.dbm_to_mw"
+        },
+        {
+          "id": "level-10",
+          "path": "rf-basics/level-10",
+          "dbm": 10,
+          "mw": 10.0,
+          "note": "",
+          "source": "network.wireless.rf.dbm_to_mw"
+        },
+        {
+          "id": "level-0",
+          "path": "rf-basics/level-0",
+          "dbm": 0,
+          "mw": 1.0,
+          "note": "1 mW, the reference",
+          "source": "network.wireless.rf.dbm_to_mw"
+        },
+        {
+          "id": "level-m10",
+          "path": "rf-basics/level-m10",
+          "dbm": -10,
+          "mw": 0.1,
+          "note": "",
+          "source": "network.wireless.rf.dbm_to_mw"
+        },
+        {
+          "id": "level-m30",
+          "path": "rf-basics/level-m30",
+          "dbm": -30,
+          "mw": 0.001,
+          "note": "",
+          "source": "network.wireless.rf.dbm_to_mw"
+        },
+        {
+          "id": "level-m60",
+          "path": "rf-basics/level-m60",
+          "dbm": -60,
+          "mw": 1e-06,
+          "note": "",
+          "source": "network.wireless.rf.dbm_to_mw"
+        },
+        {
+          "id": "level-m90",
+          "path": "rf-basics/level-m90",
+          "dbm": -90,
+          "mw": 1e-09,
+          "note": "",
+          "source": "network.wireless.rf.dbm_to_mw"
+        },
+        {
+          "id": "level-m95",
+          "path": "rf-basics/level-m95",
+          "dbm": -95,
+          "mw": 3.1622776601683795e-10,
+          "note": "IFC 2021 510 minimum inside the building (needs validation)",
+          "source": "network.wireless.rf.dbm_to_mw"
+        },
+        {
+          "id": "level-m100",
+          "path": "rf-basics/level-m100",
+          "dbm": -100,
+          "mw": 1e-10,
+          "note": "",
+          "source": "network.wireless.rf.dbm_to_mw"
+        }
+      ]
+    },
+    {
+      "name": "free-space",
+      "title": "Free-space path loss",
+      "fields": [
+        {
+          "name": "band",
+          "label": "Band",
+          "unit": ""
+        },
+        {
+          "name": "mhz",
+          "label": "Frequency",
+          "unit": "MHz"
+        },
+        {
+          "name": "loss_1m_db",
+          "label": "Loss at 1 m",
+          "unit": "dB"
+        },
+        {
+          "name": "loss_2m_db",
+          "label": "Loss at 2 m",
+          "unit": "dB"
+        },
+        {
+          "name": "loss_5m_db",
+          "label": "Loss at 5 m",
+          "unit": "dB"
+        },
+        {
+          "name": "loss_10m_db",
+          "label": "Loss at 10 m",
+          "unit": "dB"
+        },
+        {
+          "name": "loss_15m_db",
+          "label": "Loss at 15 m",
+          "unit": "dB"
+        },
+        {
+          "name": "loss_20m_db",
+          "label": "Loss at 20 m",
+          "unit": "dB"
+        },
+        {
+          "name": "loss_30m_db",
+          "label": "Loss at 30 m",
+          "unit": "dB"
+        },
+        {
+          "name": "loss_40m_db",
+          "label": "Loss at 40 m",
+          "unit": "dB"
+        },
+        {
+          "name": "loss_50m_db",
+          "label": "Loss at 50 m",
+          "unit": "dB"
+        }
+      ],
+      "items": [
+        {
+          "id": "fspl-173",
+          "path": "rf-basics/fspl-173",
+          "band": "VHF, 174 MHz",
+          "mhz": 173.4,
+          "loss_1m_db": 17.23,
+          "loss_2m_db": 23.25,
+          "loss_5m_db": 31.21,
+          "loss_10m_db": 37.23,
+          "loss_15m_db": 40.75,
+          "loss_20m_db": 43.25,
+          "loss_30m_db": 46.77,
+          "loss_40m_db": 49.27,
+          "loss_50m_db": 51.21,
+          "source": "ITU-R P.525 (network.wireless.propagation.free_space_db)"
+        },
+        {
+          "id": "fspl-805",
+          "path": "rf-basics/fspl-805",
+          "band": "700 MHz public safety",
+          "mhz": 805.0,
+          "loss_1m_db": 30.56,
+          "loss_2m_db": 36.58,
+          "loss_5m_db": 44.54,
+          "loss_10m_db": 50.56,
+          "loss_15m_db": 54.09,
+          "loss_20m_db": 56.58,
+          "loss_30m_db": 60.11,
+          "loss_40m_db": 62.6,
+          "loss_50m_db": 64.54,
+          "source": "ITU-R P.525 (network.wireless.propagation.free_space_db)"
+        },
+        {
+          "id": "fspl-2442",
+          "path": "rf-basics/fspl-2442",
+          "band": "Wi-Fi 2.4 GHz",
+          "mhz": 2442.0,
+          "loss_1m_db": 40.2,
+          "loss_2m_db": 46.22,
+          "loss_5m_db": 54.18,
+          "loss_10m_db": 60.2,
+          "loss_15m_db": 63.72,
+          "loss_20m_db": 66.22,
+          "loss_30m_db": 69.75,
+          "loss_40m_db": 72.24,
+          "loss_50m_db": 74.18,
+          "source": "ITU-R P.525 (network.wireless.propagation.free_space_db)"
+        },
+        {
+          "id": "fspl-5500",
+          "path": "rf-basics/fspl-5500",
+          "band": "Wi-Fi 5 GHz",
+          "mhz": 5500.0,
+          "loss_1m_db": 47.26,
+          "loss_2m_db": 53.28,
+          "loss_5m_db": 61.23,
+          "loss_10m_db": 67.26,
+          "loss_15m_db": 70.78,
+          "loss_20m_db": 73.28,
+          "loss_30m_db": 76.8,
+          "loss_40m_db": 79.3,
+          "loss_50m_db": 81.23,
+          "source": "ITU-R P.525 (network.wireless.propagation.free_space_db)"
+        },
+        {
+          "id": "fspl-6525",
+          "path": "rf-basics/fspl-6525",
+          "band": "Wi-Fi 6 GHz",
+          "mhz": 6525.0,
+          "loss_1m_db": 48.74,
+          "loss_2m_db": 54.76,
+          "loss_5m_db": 62.72,
+          "loss_10m_db": 68.74,
+          "loss_15m_db": 72.26,
+          "loss_20m_db": 74.76,
+          "loss_30m_db": 78.28,
+          "loss_40m_db": 80.78,
+          "loss_50m_db": 82.72,
+          "source": "ITU-R P.525 (network.wireless.propagation.free_space_db)"
+        }
+      ]
+    }
+  ]
+}
