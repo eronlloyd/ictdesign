@@ -214,7 +214,18 @@ def _index() -> dict[str, str]:
 
 
 def band(name: str) -> Band:
-    """A band by slug, name or alias: ``band-14``, ``Band 14``, ``FirstNet``, ``800 MHz``."""
+    """A band by slug, name or alias: ``band-14``, ``Band 14``, ``FirstNet``, ``800 MHz``.
+
+    Parameters
+    ----------
+    name
+        The band's slug, name or alias.
+
+    Returns
+    -------
+    Band
+        The band.
+    """
     found = _index().get(_key(name))
     if found is None:
         known = ", ".join(_bands())
@@ -223,12 +234,34 @@ def band(name: str) -> Band:
 
 
 def bands(service: str | None = None) -> tuple[Band, ...]:
-    """Every band, in the data file's order, or those of one ``service``."""
+    """Every band, in the data file's order, or those of one ``service``.
+
+    Parameters
+    ----------
+    service
+        A service; every band by default.
+
+    Returns
+    -------
+    tuple[Band, ...]
+        The bands.
+    """
     if service is not None and service not in SERVICES:
         raise BandError(f"No service {service!r}; use one of {', '.join(SERVICES)}.")
     return tuple(b for b in _bands().values() if service in (None, b.service))
 
 
 def bands_at(mhz: float) -> tuple[Band, ...]:
-    """Every band that ``mhz`` falls in."""
+    """Every band that ``mhz`` falls in.
+
+    Parameters
+    ----------
+    mhz
+        The frequency, in MHz.
+
+    Returns
+    -------
+    tuple[Band, ...]
+        The bands.
+    """
     return tuple(b for b in _bands().values() if b.contains(mhz))

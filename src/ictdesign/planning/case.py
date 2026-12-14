@@ -84,7 +84,23 @@ class Case:
 
 
 def case(data: dict) -> Case:
-    """A case from parsed TOML, each unknown key named in a ``PlanningError``."""
+    """A case from parsed TOML, each unknown key named in a ``PlanningError``.
+
+    Parameters
+    ----------
+    data
+        The case's parsed TOML.
+
+    Returns
+    -------
+    Case
+        The case.
+
+    Raises
+    ------
+    PlanningError
+        A table, key, module, setting or objective is unknown, or the requirement is missing.
+    """
     unknown = set(data) - _TOP
     if unknown:
         raise PlanningError(f"Unknown case tables: {', '.join(sorted(unknown))}; a case has "
@@ -124,12 +140,34 @@ def case(data: dict) -> Case:
 
 
 def loads(text: str) -> Case:
-    """A case from TOML text."""
+    """A case from TOML text.
+
+    Parameters
+    ----------
+    text
+        The TOML text.
+
+    Returns
+    -------
+    Case
+        The case.
+    """
     return case(tomllib.loads(text))
 
 
 def load(path: str | Path) -> Case:
-    """A case from a TOML file."""
+    """A case from a TOML file.
+
+    Parameters
+    ----------
+    path
+        The TOML file.
+
+    Returns
+    -------
+    Case
+        The case.
+    """
     return loads(Path(path).read_text(encoding="utf-8"))
 
 
@@ -149,7 +187,18 @@ class Study:
 def run(c: Case) -> Study:
     """Sweep the case (or evaluate it once), keep the Pareto front on its objectives, rank
     the front by its weights (equal weights on the objectives by default) and check the
-    chosen option for N−1."""
+    chosen option for N−1.
+
+    Parameters
+    ----------
+    c
+        The case.
+
+    Returns
+    -------
+    Study
+        The study.
+    """
     objectives = list(c.objectives or OBJECTIVES)
     if c.ranges:
         options = sweep(c.requirement, c.ranges, modules=c.modules, phase=c.phase, fit=c.fit)
@@ -164,7 +213,18 @@ def run(c: Case) -> Study:
 
 def summary(study: Study) -> str:
     """The study as Markdown: the case, the options and front, the chosen plan's numbers,
-    problems, N−1 failures and open assumptions."""
+    problems, N−1 failures and open assumptions.
+
+    Parameters
+    ----------
+    study
+        The study.
+
+    Returns
+    -------
+    str
+        The Markdown text.
+    """
     c = study.case
     req = c.requirement
     lines = [f"# {req.name}", "",
@@ -203,7 +263,22 @@ def summary(study: Study) -> str:
 def write(study: Study, folder: str | Path, *, pdf: bool = False) -> list[Path]:
     """Write the study to ``folder``: ``options.csv``, ``summary.md`` and, for the chosen
     option, ``plan.toml``, ``power-graph.json``, the review set's SVGs and with ``pdf``
-    ``review.pdf``. Returns the files written."""
+    ``review.pdf``. Returns the files written.
+
+    Parameters
+    ----------
+    study
+        The study.
+    folder
+        The folder to write to.
+    pdf
+        Whether to write the review PDF too.
+
+    Returns
+    -------
+    list[Path]
+        The files written.
+    """
     from ..draw import svg_file
     from .fit import fit_layout
     from .review import review_pdf, review_set

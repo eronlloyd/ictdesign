@@ -47,7 +47,18 @@ class Frame(Box):
 
 def legend_entries(elements) -> list[tuple[str, Element]]:
     """Each distinct ``(description, sample)`` among ``elements``, in the order they first
-    appear. Elements on the *notes* layer (a legend's own samples) are left out."""
+    appear. Elements on the *notes* layer (a legend's own samples) are left out.
+
+    Parameters
+    ----------
+    elements
+        The schematic's elements.
+
+    Returns
+    -------
+    list[tuple[str, Element]]
+        (description, sample) for each.
+    """
     seen: dict[str, Element] = {}
     for e in elements:
         if e.layer_name.split("/")[0] == LAYER:
@@ -61,6 +72,18 @@ def legend_entries(elements) -> list[tuple[str, Element]]:
 def device_entries(elements) -> list[tuple[str, str]]:
     """Each IEEE C37.2 device function among ``elements``, by number, with its name.
 
+    Parameters
+    ----------
+    elements
+        The schematic's elements.
+
+    Returns
+    -------
+    list[tuple[str, str]]
+        (number, name) for each.
+
+    Examples
+    --------
     >>> from ictdesign.schematic import Breaker, Disconnect
     >>> device_entries([Breaker(device="52"), Disconnect(device="89"), Breaker(device="52")])
     [('52', 'AC circuit breaker'), ('89', 'Line switch')]
@@ -114,6 +137,20 @@ def legend(d: Schematic, at: Point | None = None, *, title: str = "Legend") -> F
     framed, with its top left at ``at`` (by default 10 mm right of the drawing, at its top).
     Return the frame, whose anchors place what comes next.
 
+    Parameters
+    ----------
+    d
+        The schematic.
+    at
+        The legend's top left; 10 mm right of the drawing by default.
+    title
+        The legend's title.
+
+    Returns
+    -------
+    Frame
+        The legend's frame.
+
     Raises
     ------
     SchematicError
@@ -165,7 +202,26 @@ def notes(d: Schematic, texts, at: Point | None = None, *, title: str = "General
           width_mm: float = 90.0) -> Frame:  # fmt: skip
     """Add numbered general notes, framed and wrapped to ``width_mm``, with their top left at
     ``at`` (by default under the legend if there is one, else 10 mm right of the drawing).
-    Return the frame."""
+    Return the frame.
+
+    Parameters
+    ----------
+    d
+        The schematic.
+    texts
+        The notes.
+    at
+        The notes' top left; under the legend, else right of the drawing, by default.
+    title
+        The title.
+    width_mm
+        The width to wrap to.
+
+    Returns
+    -------
+    Frame
+        The notes' frame.
+    """
     from .elements import SchematicError
 
     texts = list(texts)

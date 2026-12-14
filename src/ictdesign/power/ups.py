@@ -91,7 +91,18 @@ def modes() -> list[Mode]:
 
 def mode(name: str) -> Mode:
     """A mode by slug: ``"standby"``, ``"line-interactive"``, ``"double-conversion"``,
-    ``"eco"``."""
+    ``"eco"``.
+
+    Parameters
+    ----------
+    name
+        The mode's slug.
+
+    Returns
+    -------
+    Mode
+        The mode.
+    """
     found = _modes().get(name.strip().lower())
     if found is None:
         raise UpsError(f"“{name}” is not a UPS mode (use {', '.join(_modes())}).")
@@ -168,7 +179,18 @@ class Ups:
 
 def load_w(item) -> float:
     """The watts a load stands for: a number, or a rack's planned draw, a PoE budget's AC
-    input, or a circuit's load."""
+    input, or a circuit's load.
+
+    Parameters
+    ----------
+    item
+        A number, a rack report, a PoE budget or a circuit load.
+
+    Returns
+    -------
+    float
+        The watts.
+    """
     from ..spaces.racks import Rack
     from ..spaces.racks import check as rack_check
     from .circuits import CircuitResult
@@ -232,7 +254,26 @@ def check(
     """``u`` against ``loads`` at the loads' ``power_factor`` (a planning value: take the
     equipment's own): capacity in kW and kVA with the spares out, each module's share, the
     power drawn and heat left, and the battery's runtime new and at end of life against
-    ``runtime_target_min``."""
+    ``runtime_target_min``.
+
+    Parameters
+    ----------
+    u
+        The UPS.
+    loads
+        The loads.
+    power_factor
+        The loads' power factor.
+    runtime_target_min
+        The runtime needed.
+    temperature_c
+        The battery's temperature.
+
+    Returns
+    -------
+    UpsResult
+        The UPS's result.
+    """
     if not 0 < power_factor <= 1:
         raise UpsError("A power factor is between 0 and 1.")
     total = round(sum(load_w(x) for x in loads), 2)

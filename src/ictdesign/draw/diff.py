@@ -48,6 +48,7 @@ from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, fields, replace
 from pathlib import PurePath
 
+from .._compat import keywords
 from ..errors import ICTDesignError
 from ..precision import DIFF_TOLERANCE
 from .drawing import (
@@ -390,14 +391,14 @@ def compare(old, new, *, tolerance: float = DIFF_TOLERANCE, gap: float | None = 
     keyed_old = defaultdict(list)
     for p in old_parts:
         if not skip(p):
-            keyed_old[(p.owner, signature(p, old, tolerance))].append(p)
+            keyed_old[(p.owner, signature(p, old, tolerance=tolerance))].append(p)
     same: list[Part] = []
     added: list[Part] = []
     for p in new_parts:
         if skip(p):
             same.append(p)
             continue
-        bucket = keyed_old.get((p.owner, signature(p, new, tolerance)))
+        bucket = keyed_old.get((p.owner, signature(p, new, tolerance=tolerance)))
         if bucket:
             bucket.pop(0)
             same.append(p)
@@ -414,6 +415,22 @@ def overlay(old, new, **kw) -> Drawing:
     """The comparison of ``old`` and ``new`` drawn at once: ``compare(old, new).drawing()``.
     Keywords go to ``compare``.
 
+    Parameters
+    ----------
+    old
+        The earlier drawing.
+    new
+        The later drawing.
+    **kw
+        Options for ``compare``.
+
+    Returns
+    -------
+    Drawing
+        The changes drawn over one another.
+
+    Examples
+    --------
     >>> from ictdesign.draw import Drawing, Rect
     >>> d = overlay(Drawing().add(Rect(0, 0, 5, 5)), Drawing().add(Rect(1, 0, 5, 5)))
     >>> [n.name for n in d.layer_tree()]
@@ -462,7 +479,18 @@ def _owner(node, inherited: tuple[str, str, tuple]) -> tuple[str, str, tuple]:
 
 
 def parts(drawing: Drawing) -> Iterator[Part]:
-    """Every shape of ``drawing`` as drawn, with its transform, layer, owner and bounds."""
+    """Every shape of ``drawing`` as drawn, with its transform, layer, owner and bounds.
+
+    Parameters
+    ----------
+    drawing
+        The drawing.
+
+    Returns
+    -------
+    Iterator[Part]
+        Each shape as drawn.
+    """
 
     def visit(items, t: Transform, layer: str, owner: tuple[str, str, tuple]):
         for it in items:
@@ -518,9 +546,25 @@ def _round(value, tol: float):
     return value
 
 
-def signature(p: Part, drawing: Drawing, tolerance: float = 0.01) -> tuple:
+@keywords("tolerance")
+def signature(p: Part, drawing: Drawing, *, tolerance: float = 0.01) -> tuple:
     """What a part looks like, to ``tolerance``: its kind, geometry, text and resolved style.
-    Two parts with the same signature draw the same; ids, titles and layers don't count."""
+    Two parts with the same signature draw the same; ids, titles and layers don't count.
+
+    Parameters
+    ----------
+    p
+        The part.
+    drawing
+        The drawing it is in, for its styles.
+    tolerance
+        How close two coordinates must be to count as the same.
+
+    Returns
+    -------
+    tuple
+        A value equal for parts that draw the same.
+    """
     shape, t = _placed(p.shape, p.transform)
     geometry = tuple((f.name, _round(getattr(shape, f.name), tolerance)) for f in fields(shape)
                      if f.name not in _SKIP)  # fmt: skip
@@ -628,7 +672,11 @@ def _look(p: Part, drawing: Drawing, tolerance: float) -> tuple:
     it = p.shape
     if isinstance(it, Ring):
         return ("Ring", it.stroke, it.bore, it.edge)
-    return (type(it).__name__, getattr(it, "text", ""), signature(p, drawing, tolerance)[3])
+    return (
+        type(it).__name__,
+        getattr(it, "text", ""),
+        signature(p, drawing, tolerance=tolerance)[3],
+    )
 
 
 def _offset(a: Part, b: Part) -> tuple[float, float]:
@@ -662,11 +710,11 @@ def _align(old: list[Part], new: list[Part], d_old: Drawing, d_new: Drawing, tol
         there = Transform.translate(dx, dy)
         waiting: dict[tuple, list[Part]] = defaultdict(list)
         for q in left_new:
-            waiting[signature(q, d_new, tolerance)].append(q)
+            waiting[signature(q, d_new, tolerance=tolerance)].append(q)
         kept = []
         for p in left_old:
             bucket = waiting.get(signature(replace(p, transform=there @ p.transform), d_old,
-                                           tolerance))  # fmt: skip
+                                           tolerance=tolerance))  # fmt: skip
             if bucket:
                 q = bucket.pop(0)
                 pairs.append((p, q, (dx, dy)))
@@ -1148,11 +1196,29 @@ _STYLES = {
 }  # fmt: skip
 
 
-def recolor(p: Part, drawing: Drawing, role: str, fill: bool = True) -> list:
+@keywords("fill")
+def recolor(p: Part, drawing: Drawing, role: str, *, fill: bool = True) -> list:
     """The part's shape drawn in one color, for ``role`` (``same``, ``old`` or ``new``): its
     outline in the color and its fill a tint of it (or none, without ``fill``), its line width
     and dashes kept. Dimensions
-    and earth become plain lines and text."""
+    and earth become plain lines and text.
+
+    Parameters
+    ----------
+    p
+        The part.
+    drawing
+        The drawing it is in, for its styles.
+    role
+        ``same``, ``old`` or ``new``: which color it takes.
+    fill
+        Whether to fill it with a tint of the color.
+
+    Returns
+    -------
+    list
+        The shapes that draw it in that color.
+    """
     color = {"same": SAME, "old": OLD, "new": NEW}[role]
     it = p.shape
     if isinstance(it, Dim):
@@ -1196,7 +1262,7 @@ def _placed_items(ps, drawing: Drawing, role: str, fill: bool = True) -> list:
     for p in ps:
         if not runs or runs[-1][0] != p.transform:
             runs.append((p.transform, []))
-        runs[-1][1].extend(recolor(p, drawing, role, fill))
+        runs[-1][1].extend(recolor(p, drawing, role, fill=fill))
     out: list = []
     for t, shapes in runs:
         out.extend(shapes if t.is_identity else [Group(tuple(shapes), t)])
@@ -1204,7 +1270,20 @@ def _placed_items(ps, drawing: Drawing, role: str, fill: bool = True) -> list:
 
 
 def cloud(box: Box, arc: float) -> Polyline:
-    """A revision cloud around ``box``: scallops of about ``arc`` across, bulging outward."""
+    """A revision cloud around ``box``: scallops of about ``arc`` across, bulging outward.
+
+    Parameters
+    ----------
+    box
+        The box to go around, (x0, y0, x1, y1).
+    arc
+        About how wide each scallop is.
+
+    Returns
+    -------
+    Polyline
+        The cloud as a closed polyline.
+    """
     x0, y0, x1, y1 = box
     corners = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
     pts: list[tuple[float, float]] = []
@@ -1225,7 +1304,26 @@ def cloud(box: Box, arc: float) -> Polyline:
 
 
 def delta(x: float, y: float, size: float, number: int, color: str) -> list:
-    """A revision delta: a triangle with ``number`` in it, its base centered under (x, y)."""
+    """A revision delta: a triangle with ``number`` in it, its base centered under (x, y).
+
+    Parameters
+    ----------
+    x
+        Where the triangle's base is centered, across.
+    y
+        Where its base is, down.
+    size
+        The triangle's height.
+    number
+        The revision number written in it.
+    color
+        Its color.
+
+    Returns
+    -------
+    list
+        The triangle and its number.
+    """
     h = size * math.sqrt(3) / 2
     tri = ((x - size / 2, y), (x + size / 2, y), (x, y - h))
     return [Polygon(tri, fill="#ffffff", stroke=color, width=size * 0.06),

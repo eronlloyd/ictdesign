@@ -54,7 +54,24 @@ def site_needs(
 ) -> dict[str, list[Need]]:
     """The ``Need``s of each site, ``by(device)`` naming a device's site (its ``location``,
     say), for ``allocate_sites``: one per VLAN the site's switches carry, with the access
-    ports that carry it as its hosts (or ``hosts[vlan]``, the same at every site)."""
+    ports that carry it as its hosts (or ``hosts[vlan]``, the same at every site).
+
+    Parameters
+    ----------
+    topology
+        The network.
+    by
+        A function naming each device's site.
+    hosts
+        The hosts of a VLAN, by VLAN id, instead of its access ports.
+    reserved
+        The addresses reserved in each subnet.
+
+    Returns
+    -------
+    dict[str, list[Need]]
+        Each site's needs, by site name.
+    """
     out: dict[str, list[Need]] = {}
     for (site, vlan), count in sorted(_hosts(topology, by).items()):
         n = (hosts or {}).get(vlan, count)
@@ -69,7 +86,22 @@ def needs(
 ) -> list[Need]:
     """One ``Need`` per VLAN the topology's switches carry, named as its ``Vlan`` is, with
     the access ports that carry it as its hosts, or ``hosts[vlan]`` where given. VLANs that
-    no switch carries get a ``Need`` only from ``hosts``."""
+    no switch carries get a ``Need`` only from ``hosts``.
+
+    Parameters
+    ----------
+    topology
+        The network.
+    hosts
+        The hosts of a VLAN, by VLAN id, instead of its access ports.
+    reserved
+        The addresses reserved in each subnet.
+
+    Returns
+    -------
+    list[Need]
+        One need per VLAN.
+    """
     counts = {v: n for (_, v), n in _hosts(topology, None).items()}
     counts |= hosts or {}
     return [
@@ -82,7 +114,20 @@ def assign(topology: Topology, plan: Plan) -> Topology:
     """A copy of ``topology`` with each VLAN's ``subnet`` set from ``plan``, by VLAN id.
 
     Raises ``IpamError`` when the plan gives one VLAN two subnets (one per site, say): a
-    ``Vlan`` holds one, so give each site its own topology."""
+    ``Vlan`` holds one, so give each site its own topology.
+
+    Parameters
+    ----------
+    topology
+        The network.
+    plan
+        The address plan.
+
+    Returns
+    -------
+    Topology
+        The copy, with the VLANs' subnets set.
+    """
     found: dict[int, str] = {}
     for s in plan.subnets:
         if s.vlan is None:
@@ -114,6 +159,26 @@ def check_topology(
     them), and a ``"missing"`` error for a VLAN whose switches serve ports but that has no
     subnet.
 
+    Parameters
+    ----------
+    topology
+        The network, with subnets on its VLANs.
+    parent
+        The block every subnet should fall in; any block by default.
+    hosts
+        The hosts of a VLAN, by VLAN id, instead of its access ports.
+    reserved
+        The addresses reserved in each subnet.
+    full_pct
+        The share of a subnet past which it is reported as full, in percent.
+
+    Returns
+    -------
+    list[Problem]
+        The problems found.
+
+    Examples
+    --------
     >>> from ictdesign.network.topology import Device, Topology, Vlan
     >>> t = Topology("Campus", vlans=[Vlan(10, "Staff", "10.20.0.0/26"), Vlan(20, "Voice")],
     ...              devices=[Device("ACC-1", "access", access_ports=96, vlans=(10, 20))])

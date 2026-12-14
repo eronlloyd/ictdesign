@@ -83,7 +83,18 @@ def _marks(fit: Fit) -> tuple[SectionLine | None, ElevationMark | None]:
 
 
 def plan_view(fit: Fit) -> Drawing:
-    """The test fit's floor plan, marked with the section and elevation of the review set."""
+    """The test fit's floor plan, marked with the section and elevation of the review set.
+
+    Parameters
+    ----------
+    fit
+        The test fit.
+
+    Returns
+    -------
+    Drawing
+        The floor plan.
+    """
     line, mark = _marks(fit)
     return floor_plan(fit.layout, title=f"{fit.plan.name}: plan, {fit.floor_m2:,.0f} m²",
                       sections=[line] if line else None,
@@ -91,13 +102,35 @@ def plan_view(fit: Fit) -> Drawing:
 
 
 def hall_section(fit: Fit) -> Drawing | None:
-    """Section A–A across the first hall's rows, or None without one."""
+    """Section A–A across the first hall's rows, or None without one.
+
+    Parameters
+    ----------
+    fit
+        The test fit.
+
+    Returns
+    -------
+    Drawing | None
+        The section, or None.
+    """
     line, _ = _marks(fit)
     return section(fit.layout, line, title=f"{fit.plan.name}: section A–A") if line else None
 
 
 def hall_elevation(fit: Fit) -> Drawing | None:
-    """The front elevation of the first hall's first row, or None without one."""
+    """The front elevation of the first hall's first row, or None without one.
+
+    Parameters
+    ----------
+    fit
+        The test fit.
+
+    Returns
+    -------
+    Drawing | None
+        The elevation, or None.
+    """
     _, mark = _marks(fit)
     if mark is None:
         return None
@@ -110,7 +143,20 @@ def power_single_line(plan: CapacityPlan, r: CapacityReport | None = None) -> Sc
     """The plan's power single line, one block per space: utility, transformer and switchgear;
     for each path a transfer switch with its generator, the UPS (its modules and redundancy
     from the basis) and a distribution board with a feeder to each space with racks, labeled
-    with the space's IT load and the power provided to it (each path sized for all of it)."""
+    with the space's IT load and the power provided to it (each path sized for all of it).
+
+    Parameters
+    ----------
+    plan
+        The capacity plan.
+    r
+        The plan's report; worked out by default.
+
+    Returns
+    -------
+    Schematic
+        The single line.
+    """
     r = r or report(plan)
     b = plan.basis
     paths = _paths(plan)
@@ -156,7 +202,20 @@ def power_single_line(plan: CapacityPlan, r: CapacityReport | None = None) -> Sc
 
 def cooling_schematic(plan: CapacityPlan, r: CapacityReport | None = None) -> Schematic:
     """The plan's cooling in blocks: heat rejection to CDUs (their count and redundancy) and to
-    air handling, each feeding the spaces with racks, labeled with heat and flow."""
+    air handling, each feeding the spaces with racks, labeled with heat and flow.
+
+    Parameters
+    ----------
+    plan
+        The capacity plan.
+    r
+        The plan's report; worked out by default.
+
+    Returns
+    -------
+    Schematic
+        The cooling schematic.
+    """
     r = r or report(plan)
     b = plan.basis
     d = Schematic(f"{plan.name}: cooling")
@@ -185,7 +244,20 @@ def cooling_schematic(plan: CapacityPlan, r: CapacityReport | None = None) -> Sc
 
 def network_schematic(plan: CapacityPlan, r: CapacityReport | None = None) -> Schematic:
     """The plan's network in blocks: the entrance rooms to the MDA's fabric racks, and the
-    MDA to each hall's compute racks, labeled with their racks and fibers."""
+    MDA to each hall's compute racks, labeled with their racks and fibers.
+
+    Parameters
+    ----------
+    plan
+        The capacity plan.
+    r
+        The plan's report; worked out by default.
+
+    Returns
+    -------
+    Schematic
+        The network schematic.
+    """
     r = r or report(plan)
     d = Schematic(f"{plan.name}: network")
     loads = {s.name: s for s in r.spaces}
@@ -215,7 +287,20 @@ def network_schematic(plan: CapacityPlan, r: CapacityReport | None = None) -> Sc
 
 def capacity_stack(plan: CapacityPlan, r: CapacityReport | None = None) -> Drawing:
     """Each space with racks: its IT load against the power provided, and its heat to air and
-    liquid against the cooling provided, as grouped bars."""
+    liquid against the cooling provided, as grouped bars.
+
+    Parameters
+    ----------
+    plan
+        The capacity plan.
+    r
+        The plan's report; worked out by default.
+
+    Returns
+    -------
+    Drawing
+        The bar charts.
+    """
     r = r or report(plan)
     spaces = [s for s in plan.spaces if s.rows]
     loads = {s.name: s for s in r.spaces}
@@ -238,7 +323,20 @@ def capacity_stack(plan: CapacityPlan, r: CapacityReport | None = None) -> Drawi
 
 def comparison(options: Sequence, objectives: Iterable[str]) -> list[Drawing]:
     """Options from ``planning.sweep`` side by side: one bar chart for each objective, the
-    feasible options only, labeled by their settings."""
+    feasible options only, labeled by their settings.
+
+    Parameters
+    ----------
+    options
+        The options.
+    objectives
+        The objectives to chart.
+
+    Returns
+    -------
+    list[Drawing]
+        One chart per objective.
+    """
     feasible = [o for o in options if o.feasible]
     labels = tuple(o.label() or f"Option {i + 1}" for i, o in enumerate(feasible))
     return [BarChart(labels, (Series(k, tuple(o.scores[k] for o in feasible)),), across=True,
@@ -250,7 +348,20 @@ def comparison(options: Sequence, objectives: Iterable[str]) -> list[Drawing]:
 def review_set(plan: CapacityPlan, fit: Fit | None = None) -> dict[str, Drawing]:
     """Every drawing of the review set, by file name: the plan, section and elevation from the
     test fit (``fit``, or a new one), the power single line, cooling and network schematics,
-    and the capacity stack."""
+    and the capacity stack.
+
+    Parameters
+    ----------
+    plan
+        The capacity plan.
+    fit
+        The test fit; made by default.
+
+    Returns
+    -------
+    dict[str, Drawing]
+        The drawings, by file name.
+    """
     fit = fit or fit_layout(plan)
     r = report(plan)
     out = {"plan.svg": plan_view(fit)}
@@ -274,18 +385,36 @@ def review_pdf(plan: CapacityPlan, fit: Fit | None = None, *,
     """The review set as one PDF, each drawing fitted to a ``page`` (in points; tabloid by
     default, turned to portrait for a drawing taller than it is wide) inside ``margin``, as
     vector graphics with its layers (needs ``ictdesign[pdf]``). A floor plan is drawn in
-    millimeters at full size, so it is scaled down to the sheet, not printed 1:1."""
+    millimeters at full size, so it is scaled down to the sheet, not printed 1:1.
+
+    Parameters
+    ----------
+    plan
+        The capacity plan.
+    fit
+        The test fit; made by default.
+    page
+        The page size, in points.
+    margin
+        The margin, in points.
+
+    Returns
+    -------
+    bytes
+        The PDF.
+    """
     import io
 
     from reportlab.graphics import renderPDF
     from reportlab.pdfgen.canvas import Canvas
 
-    from ..draw.pdf import to_reportlab
+    from ..draw.pdf import CREDIT, to_reportlab
 
     buffer = io.BytesIO()
     canvas = Canvas(buffer, pagesize=page)
     canvas.setTitle(f"{plan.name}: review set")
-    canvas.setCreator("ictdesign")
+    canvas.setCreator(CREDIT)
+    canvas.setProducer(CREDIT)
     long, short = max(page), min(page)
     for d in review_set(plan, fit).values():
         w, h = (short, long) if d.view[3] > d.view[2] else (long, short)

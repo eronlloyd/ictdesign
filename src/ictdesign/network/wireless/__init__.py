@@ -21,9 +21,13 @@ fiber, as a chain of parts with losses, checked against cited limits.
 * ``coverage``: the predicted coverage grid on a floor, best server, downlink and uplink per
   cell, the share above a threshold (of the floor or its critical areas, with a fade margin),
   and calibration from measured points
+* ``erces``: emergency responder communication enhancement system (ERCES, formerly ERRCS)
+  profiles (IFC 2021 section 510, NFPA 1225 chapter 18), the acceptance test grid, grading of
+  predicted or measured readings, and the plan review's checks
+* ``heatmap``: the coverage grid drawn on its floor in bands from the threshold up, with walls,
+  antennas, critical areas and a legend, on its own or as a layer of ``spaces.floor``'s plan
 * ``problems``: the ``Problem`` every wireless check reports
 
-ERRCS grading and drawings follow in 0.5.3
-(issue #373). Every quantity carries its unit in its name: ``_dbm``, ``_dbi``, ``_db``,
-``_mhz``, ``_hz``, ``_m``, ``_k``.
+A tree's block diagram is ``schematic.rf.block_diagram``. Every quantity carries its unit in
+its name: ``_dbm``, ``_dbi``, ``_db``, ``_mhz``, ``_hz``, ``_m``, ``_k``.
 """

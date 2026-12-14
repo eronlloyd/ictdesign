@@ -182,6 +182,18 @@ def _optics() -> dict[str, dict]:
 def optic(slug: str) -> dict:
     """A row of ``data/optics.toml``: a port's connector, connectors, fibers lit and held.
 
+    Parameters
+    ----------
+    slug
+        The optic's slug.
+
+    Returns
+    -------
+    dict
+        The row.
+
+    Examples
+    --------
     >>> o = optic("ndr-400g-sr4")
     >>> o["connector"], o["lit_fibers"], o["fibers_per_connector"]
     ('mpo', 8, 12)
@@ -194,7 +206,18 @@ def optic(slug: str) -> dict:
 
 def tier_rank(tier: str) -> int:
     """A tier's rank: 0 for the core or spines, 1 for distribution or leaves, 2 for access
-    and servers, and -1 for the super-spines (core switches) of a three-tier fabric."""
+    and servers, and -1 for the super-spines (core switches) of a three-tier fabric.
+
+    Parameters
+    ----------
+    tier
+        The tier's name.
+
+    Returns
+    -------
+    int
+        The rank.
+    """
     found = _tiers().get(tier)
     if found is None:
         raise KeyError(f"No tier {tier!r}; use one of {', '.join(sorted(_tiers()))}.")
@@ -202,7 +225,18 @@ def tier_rank(tier: str) -> int:
 
 
 def max_ratio(tier: str) -> float | None:
-    """The most a tier may oversubscribe its uplinks (20.0 for 20:1), or None for the top."""
+    """The most a tier may oversubscribe its uplinks (20.0 for 20:1), or None for the top.
+
+    Parameters
+    ----------
+    tier
+        The tier's name.
+
+    Returns
+    -------
+    float | None
+        The ratio, or None.
+    """
     found = _tiers().get(tier, {})
     return float(found["max_ratio"]) if "max_ratio" in found else None
 
@@ -251,7 +285,18 @@ def _a(word: str) -> str:
 
 
 def check(topology: Topology) -> TopologyReport:
-    """Each switch's capacity and oversubscription, its uplinks, and the VLANs on them."""
+    """Each switch's capacity and oversubscription, its uplinks, and the VLANs on them.
+
+    Parameters
+    ----------
+    topology
+        The network.
+
+    Returns
+    -------
+    TopologyReport
+        The report.
+    """
     t = topology
     names = {d.name for d in t.devices}
     for k in t.links:
@@ -317,6 +362,22 @@ def from_graph(g: Graph, name: str = "Fabric", *, media: str = "") -> Topology:
     ``downlink_gbps`` become their access ports; nodes of other roles (servers) are left
     out.
 
+    Parameters
+    ----------
+    g
+        The graph.
+    name
+        The topology's name.
+    media
+        The fiber each link runs on.
+
+    Returns
+    -------
+    Topology
+        The topology.
+
+    Examples
+    --------
     >>> from ictdesign.network.clos import leaf_spine
     >>> t = from_graph(leaf_spine(spines=2, leaves=4, uplink_gbps=100, downlinks=48,
     ...                           downlink_gbps=25, uplinks=2))
@@ -353,6 +414,22 @@ def group(topology: Topology, key=None, *, name: str = "") -> Topology:
     ``quantity`` it holds; the links between two groups become one ``NetLink`` with their
     count, so a fabric of hundreds of nodes draws as a few blocks.
 
+    Parameters
+    ----------
+    topology
+        The network.
+    key
+        A function naming each device's group; tier and location by default.
+    name
+        The new topology's name; the old one's by default.
+
+    Returns
+    -------
+    Topology
+        The grouped topology.
+
+    Examples
+    --------
     >>> t = Topology("F", devices=[Device(f"n{i}", "server", location="R1") for i in (1, 2)]
     ...                  + [Device("leaf1", "leaf", location="R9")],
     ...              links=[NetLink(f"n{i}", "leaf1", 400, optic="ndr-400g-sr4") for i in (1, 2)])
@@ -407,6 +484,20 @@ def fiber_runs(topology: Topology, by=None) -> list[FiberRun]:
     ``location`` by default; its ``tier`` for the fiber between tiers). Links without an
     ``optic`` are left out. Runs come largest first.
 
+    Parameters
+    ----------
+    topology
+        The network.
+    by
+        A function naming each device's place; its location by default.
+
+    Returns
+    -------
+    list[FiberRun]
+        The runs, largest first.
+
+    Examples
+    --------
     >>> t = Topology("F", devices=[Device("n1", "server", location="R1"),
     ...                            Device("leaf1", "leaf", location="R9")],
     ...              links=[NetLink("n1", "leaf1", 400, count=8, optic="ndr-400g-sr4")])

@@ -33,15 +33,60 @@ HEADINGS = {"east": 0.0, "north": 90.0, "west": 180.0, "south": 270.0}
 
 
 def world(floor: Floor, x: float, y: float, z: float = 0.0) -> tuple[float, float, float]:
-    """A plan point ``(x, y)`` at ``z`` above the finished floor, in the 3D frame."""
+    """A plan point ``(x, y)`` at ``z`` above the finished floor, in the 3D frame.
+
+    Parameters
+    ----------
+    floor
+        The floor.
+    x
+        The plan x, in mm.
+    y
+        The plan y, in mm.
+    z
+        The height above the finished floor, in mm.
+
+    Returns
+    -------
+    tuple[float, float, float]
+        The 3D point.
+    """
     return float(x), -float(y) + 0.0, float(z) + floor.elevation_mm
 
 
 def plan(floor: Floor, x: float, y: float, z: float = 0.0) -> tuple[float, float, float]:
-    """The inverse of ``world``: a 3D point as a plan point and a height above the floor."""
+    """The inverse of ``world``: a 3D point as a plan point and a height above the floor.
+
+    Parameters
+    ----------
+    floor
+        The floor.
+    x
+        The 3D x.
+    y
+        The 3D y.
+    z
+        The 3D z.
+
+    Returns
+    -------
+    tuple[float, float, float]
+        (x, y, height above the floor).
+    """
     return float(x), -float(y) + 0.0, float(z) - floor.elevation_mm
 
 
 def heading(facing: str) -> float:
-    """The direction a facing looks, in degrees counterclockwise from east, in the 3D frame."""
+    """The direction a facing looks, in degrees counterclockwise from east, in the 3D frame.
+
+    Parameters
+    ----------
+    facing
+        ``north``, ``south``, ``east`` or ``west``.
+
+    Returns
+    -------
+    float
+        The heading, in degrees.
+    """
     return HEADINGS[facing]
