@@ -9,6 +9,9 @@ its own (device types and the rest are shared, and made only once), then reads t
 and compares devices by type, interfaces, transceiver modules by type, cables by fabric and
 type, and every cable's two ends with ``network.netbox.counts``. Exits 1 on any difference.
 Uses the standard library only.
+
+The slug ``ipam-campus`` instead loads a two-site address plan (``network.ipam``): its VLAN
+groups, VLANs, prefixes and gateway addresses, compared with ``network.ipam.netbox.counts``.
 """
 
 import json
@@ -19,8 +22,12 @@ import urllib.error
 import urllib.request
 from collections import Counter
 
+from ictdesign.network import ipam
+from ictdesign.network.ipam import netbox as ipam_netbox
 from ictdesign.network.netbox import counts, superpod_build, to_netbox
 from ictdesign.network.rail import superpods
+
+IPAM = "ipam-campus"  # the address plan's round trip, beside the generations
 
 URL = os.environ.get("NETBOX_URL", "http://localhost:8000").rstrip("/")
 TOKEN = os.environ.get("NETBOX_TOKEN", "")
@@ -136,15 +143,96 @@ def read(site: str) -> dict:
     }  # fmt: skip
 
 
+def ipam_plan() -> ipam.SitePlan:
+    """A two-site campus plan: IPv4 subnets per VLAN, links and a VLAN ID used at both sites."""
+    return ipam.allocate_sites("10.250.0.0/16", {
+        "IPAM campus HQ": [ipam.Need("Staff", hosts=400, vlan=10),
+                           ipam.Need("Voice", hosts=200, vlan=20),
+                           ipam.Need("Uplink", hosts=2, reserved=0, growth_pct=0)],
+        "IPAM campus annex": [ipam.Need("Staff", hosts=60, vlan=10),
+                              ipam.Need("Cameras", hosts=20, vlan=30)],
+    })  # fmt: skip
+
+
+def load_ipam(data: dict) -> None:
+    sites = {s["slug"]: s["id"] for s in create("dcim/sites/", data["sites"])}
+
+    def scoped(row: dict) -> dict:
+        if "scope" not in row:
+            return row
+        out = {k: v for k, v in row.items() if k != "scope"}
+        return {**out, "scope_id": sites[row["scope"]]}
+
+    groups = {g["slug"]: g["id"] for g in create(
+        "ipam/vlan-groups/", [scoped(g) for g in data["vlan_groups"]])}  # fmt: skip
+    vlans = {(v["group"], v["vid"]): made["id"] for v, made in zip(data["vlans"], create(
+        "ipam/vlans/", [{**v, "group": groups[v["group"]]} for v in data["vlans"]]),
+        strict=True)}  # fmt: skip
+    rows = []
+    for p in data["prefixes"]:
+        row = scoped(p)
+        if "vlan" in p:
+            row["vlan"] = vlans[(p["vlan"]["group"], p["vlan"]["vid"])]
+        rows.append(row)
+    create("ipam/prefixes/", rows)
+    create("ipam/ip-addresses/", data["ip_addresses"])
+
+
+def read_ipam(data: dict) -> dict:
+    parent = data["prefixes"][0]["prefix"]
+    groups = {g["slug"] for g in data["vlan_groups"]}
+    group_of = {g["id"]: g["slug"] for g in every("ipam/vlan-groups/") if g["slug"] in groups}
+    vlans = [v for v in every("ipam/vlans/") if v["group"] and v["group"]["id"] in group_of]
+    by_id = {v["id"]: (group_of[v["group"]["id"]], v["vid"]) for v in vlans}
+    prefixes = every(f"ipam/prefixes/?within_include={parent}")
+    addresses = every(f"ipam/ip-addresses/?parent={parent}")
+    return {
+        "prefixes": sorted(
+            (
+                p["prefix"],
+                p["status"]["value"],
+                (p.get("scope") or {}).get("slug", ""),
+                by_id[p["vlan"]["id"]] if p.get("vlan") else None,
+            )
+            for p in prefixes
+        ),  # fmt: skip
+        "vlans": sorted((by_id[v["id"]][0], v["vid"], v["name"]) for v in vlans),
+        "ip_addresses": sorted((a["address"], a["description"]) for a in addresses),
+    }
+
+
+def ipam_round_trip() -> int:
+    t0 = time.time()
+    data = ipam_netbox.to_netbox(ipam_plan())
+    if call("GET", f"dcim/sites/?slug={data['sites'][0]['slug']}")["count"]:
+        print(f"{IPAM}: site {data['sites'][0]['slug']} exists; skipped", flush=True)
+        return 0
+    load_ipam(data)
+    want, got = ipam_netbox.counts(data), read_ipam(data)
+    diff = [k for k in want if want[k] != got[k]]
+    print(
+        f"{IPAM}: {len(want['prefixes'])} prefixes, {len(want['vlans'])} VLANs, "
+        f"{len(want['ip_addresses'])} addresses in {time.time() - t0:.0f} s: "
+        f"{'differs in ' + ', '.join(diff) if diff else 'same'}",
+        flush=True,
+    )
+    for k in diff:
+        print(f"  {k}: want {want[k]}, got {got[k]}")
+    return 1 if diff else 0
+
+
 def main(argv: list[str]) -> int:
     sus = 1
     if "--sus" in argv:
         i = argv.index("--sus")
         sus = int(argv[i + 1])
         argv = argv[:i] + argv[i + 2 :]
-    slugs = argv or list(superpods())
+    slugs = argv or [*superpods(), IPAM]
     failed = 0
     for slug in slugs:
+        if slug == IPAM:
+            failed += ipam_round_trip()
+            continue
         t0 = time.time()
         data = to_netbox(superpod_build(slug, sus), site=f"{slug} {sus} SU")
         site = data["sites"][0]["slug"]
