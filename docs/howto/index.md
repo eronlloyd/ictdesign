@@ -30,6 +30,9 @@ the [tutorial](../intro/tutorial01.md).
   checked, and drawn as a riser.
 - [Draw a logical network diagram](network.md): core, distribution and access switches or a
   leaf-spine fabric, with oversubscription, redundancy and VLANs checked.
+- [Plan a building's IP addresses](ip-address-plan.md): subnets sized from their hosts, site
+  by site or from a logical network's access ports, a plan from a spreadsheet checked, the
+  block drawn to scale with its address table, and the plan exported to NetBox.
 - [Map a building's cross-connects](cross-connect-map.md): which port goes to which, room to
   room, with a cable schedule and duplex circuits traced for polarity.
 - [Draw a TRACE rack sheet](rack-sheet.md): racks front and rear from a TRACE record, every

@@ -46,6 +46,7 @@ nav = [
     { "Design a building's telecom bonding" = "howto/bonding.md" },
     { "Plan a building's backbone riser" = "howto/backbone.md" },
     { "Draw a logical network diagram" = "howto/network.md" },
+    { "Plan a building's IP addresses" = "howto/ip-address-plan.md" },
     { "Map a building's cross-connects" = "howto/cross-connect-map.md" },
     { "Draw a TRACE rack sheet" = "howto/rack-sheet.md" },
     { "Draw TRACE detail sheets" = "howto/detail-sheets.md" },
