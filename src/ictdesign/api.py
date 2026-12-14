@@ -32,8 +32,9 @@ from .lines import LineError
 from .problems import Problem, as_dict
 
 __all__ = [
-    "MAX_ITEMS", "MAX_TEXT_CHARS", "RENDERS", "TABLES", "ApiError", "assembly", "channel",
-    "cross_connect", "ip_check", "ip_plan", "lookup", "power_budget", "rack", "render",
+    "EDITS", "MAX_ITEMS", "MAX_TEXT_CHARS", "RENDERS", "TABLES", "ApiError", "assembly",
+    "channel", "cross_connect", "design_check", "design_edit", "design_from_text", "ip_check",
+    "ip_plan", "lookup", "power_budget", "rack", "render",
 ]  # fmt: skip
 
 MAX_TEXT_CHARS = 64_000  # a design's text: a few thousand lines
@@ -275,6 +276,118 @@ def rack(text: str) -> dict:
                    power_budget_w=rep.power_budget_w,
                    devices=[{"position": d.position, "face": d.face, "name": d.label,
                              "device_type": d.device_type.slug} for d in r.devices])  # fmt: skip
+
+
+# --- designs -----------------------------------------------------------------------------------
+
+EDITS = ("add-space", "add-rack", "place", "move", "connect", "disconnect", "remove-space",
+         "remove-rack", "remove-device")  # fmt: skip
+
+
+def _design(data: dict | None):
+    """A ``design.Design`` from its record (the header may be left out), or an empty one."""
+    from . import serialize
+    from .design import Design
+
+    if data is None:
+        return Design()
+    if not isinstance(data, dict):
+        raise ApiError("A design is an object, as design_edit returns it.")
+    size = sum(len(r.get("devices", ())) for r in data.get("racks", ()) if isinstance(r, dict))
+    size += len(data.get("spaces", ())) + len(data.get("racks", ())) + len(data.get("cables", ()))
+    if size > MAX_ITEMS:
+        raise ApiError(f"The design has {size:,} spaces, racks, devices and cables; the limit "
+                       f"is {MAX_ITEMS:,}.")  # fmt: skip
+    return serialize.from_dict(data, "design")
+
+
+def _design_result(d, problems: list | None = None, **data: Any) -> dict:
+    from . import serialize
+    from .design import check, to_text
+
+    found = check(d) if problems is None else problems
+    return _result(found, design=serialize.to_dict(d), text=to_text(d), **data)
+
+
+def design_check(design: dict) -> dict:
+    """Check a design document (``ictdesign.design``): every problem at its ``path`` in the
+    document (``racks[0].devices[2]``, ``cables[1]``), and the design's cross-connect ``text``,
+    which ``render("cross-connect", text)`` draws."""
+    try:
+        d = _design(design)
+    except ApiError:
+        raise
+    except ValueError as e:
+        return _failed(e)
+    return _design_result(d)
+
+
+def _edit(d, edit: dict):
+    from inspect import signature
+
+    from . import design as D
+
+    if not isinstance(edit, dict) or edit.get("op") not in EDITS:
+        raise D.DesignError(f"An edit is an object with an op, one of {', '.join(EDITS)}.")
+    fn = getattr(D, edit["op"].replace("-", "_"))
+    args = {k: v for k, v in edit.items() if k != "op"}
+    sig = list(signature(fn).parameters.values())[1:]
+    params = [p.name for p in sig]
+    if missing := [p.name for p in sig if p.default is p.empty and p.name not in args]:
+        raise D.DesignError(f"{edit['op']} needs {', '.join(missing)}.")
+    if unknown := set(args) - set(params):
+        raise D.DesignError(f"{edit['op']} takes {', '.join(params)}, not "
+                            f"{', '.join(sorted(unknown))}.")  # fmt: skip
+    try:
+        return fn(d, **args)
+    except TypeError as e:
+        raise D.DesignError(f"{edit['op']}: {e}.") from None
+
+
+def design_edit(design: dict | None, edits: list[dict]) -> dict:
+    """Apply edits to a design document and check the result. ``design`` is a design as this
+    returns it, or None to start one; each edit is an object with an ``op`` (one of ``EDITS``)
+    and the arguments of the ``ictdesign.design`` function of that name, such as ``{"op":
+    "place", "rack": "A", "device_type": "switch-48-1u", "position": 40}``. The edits apply
+    all or none: one that can't apply returns the design unchanged with a problem of kind
+    ``edit`` at its index (``edits[2]``). Otherwise the changed design comes back, one
+    ``revision`` on for each edit, with its problems and its cross-connect ``text``.
+
+    >>> r = design_edit(None, [
+    ...     {"op": "add-rack", "name": "A", "rack_type": "generic-4-post-42u"},
+    ...     {"op": "place", "rack": "A", "device_type": "switch-48-1u", "position": 40}])
+    >>> r["ok"], r["design"]["revision"], r["text"]
+    (True, 3, 'rack A, generic-4-post-42u\\nU40 switch-48-1u')
+    """
+    edits = _items(edits, "edits")
+    try:
+        start = _design(design)
+    except ApiError:
+        raise
+    except ValueError as e:
+        return _failed(e)
+    from .design import Problem
+
+    d = start
+    for i, edit in enumerate(edits):
+        try:
+            d = _edit(d, edit)
+        except ValueError as e:
+            p = Problem("edit", str(e), (f"edits[{i}]",), path=f"edits[{i}]")
+            return _design_result(start, [p], applied=0)
+    return _design_result(d, applied=len(edits))
+
+
+def design_from_text(text: str, name: str = "") -> dict:
+    """A design document from a cross-connect's text (``cabling.patching``), checked."""
+    from .design import from_text
+
+    text = _text(text, "text")
+    try:
+        d = from_text(text, name=name)
+    except ValueError as e:
+        return _failed(e)
+    return _design_result(d)
 
 
 # --- optical -----------------------------------------------------------------------------------
