@@ -50,6 +50,7 @@ form_factors_sheet = importlib.import_module("ictdesign.refsheets.form_factors")
 
 HERE = Path(__file__).parent / "visual" / "refsheets"
 DIGESTS = HERE / "digests.json"
+REVISIONS = HERE / "revisions.json"
 UPDATE = os.environ.get("ICTDESIGN_UPDATE_GOLDEN") == "1"
 VERSION, YEAR = "test", "2026"  # in the footer, so a release doesn't change the pins
 WIDTH_PX = 960
@@ -142,6 +143,53 @@ def test_the_sheet_credits_ictdesign_dev_and_its_license_in_its_footer_and_files
     assert b"https://creativecommons.org/licenses/by/4.0/" in pdf
 
 
+def test_the_pdf_names_ictdesign_dev_as_its_producer_and_author():
+    pytest.importorskip("reportlab")
+    pdf = _sheet().pdf(version="9.9", year="2031")
+    assert b"/Producer (ictdesign.dev)" in pdf and b"/Author (ictdesign.dev)" in pdf
+
+
+def test_the_footer_and_data_carry_the_revision():
+    s = _sheet(revision=3)
+    assert b"Reference sheet: demo \xc2\xb7 r3</text>" in s.svg("wide")
+    doc = json.loads(_sheet(revision=3, data=()).data_json())
+    assert (doc["revision"], doc["pages"]) == (3, 1)
+    with pytest.raises(ReferenceSheetError, match="count from 1"):
+        _sheet(revision=0)
+
+
+def test_a_sheet_of_several_pages_prints_them_all():
+    two = _sheet(more=(_body(),), lede="Only on the first page.")
+    assert two.pages == 2
+    first, second = two.page("wide"), two.page("wide", number=2)
+    assert "Reference sheet: demo · r1 · page 1 of 2" in _texts(first)
+    assert "Reference sheet: demo · r1 · page 2 of 2" in _texts(second)
+    assert "Only on the first page." in _texts(first)
+    assert "Only on the first page." not in _texts(second)
+    assert two.digest("wide") != _sheet(lede="Only on the first page.").digest("wide")
+    with pytest.raises(ReferenceSheetError, match="has 2 page"):
+        two.page("wide", number=3)
+    pytest.importorskip("reportlab")
+    assert two.pdf().count(b"/Type /Page\n") + two.pdf().count(b"/Type /Page ") >= 2
+
+
+def test_portrait_paper_formats():
+    from ictdesign.refsheets import FORMATS
+
+    assert (FORMATS["letter-portrait"].width_mm, FORMATS["letter-portrait"].height_mm) == (
+        215.9,
+        279.4,
+    )
+    assert [f for f, v in FORMATS.items() if v.paper] == [
+        "letter",
+        "a4",
+        "letter-portrait",
+        "a4-portrait",
+    ]
+    d = _sheet(formats=("letter-portrait",)).page()
+    assert d.view == (0.0, 0.0, 215.9, 279.4)
+
+
 def test_the_default_year_is_the_release_year_and_a_sheet_can_set_its_own_notice():
     import ictdesign
     from ictdesign.refsheets import YEAR, notice
@@ -185,6 +233,27 @@ def test_every_sheet_is_pinned_by_its_digest(slug):
         pytest.skip(f"Pinned {slug}.")
     assert pinned.get(slug) == got, (f"{slug} changed; if that is meant, regenerate with "
                                      "ICTDESIGN_UPDATE_GOLDEN=1 and review it.")  # fmt: skip
+
+
+@pytest.mark.parametrize("slug", list(SHEETS))
+def test_a_changed_sheet_has_a_new_revision(slug):
+    """``revisions.json`` keeps each sheet's revision and the digest it had: a sheet whose
+    drawing changes must raise its ``revision``, so a printed copy can be told from the new."""
+    s = sheet(slug)
+    got = s.digest(s.formats[0], version=VERSION, year=YEAR)
+    known = json.loads(REVISIONS.read_text()) if REVISIONS.exists() else {}
+    was = known.get(slug)
+    if was and was["digest"] != got:
+        assert s.revision > was["revision"], (
+            f"{slug} changed: raise its revision above r{was['revision']} (then regenerate with "
+            "ICTDESIGN_UPDATE_GOLDEN=1)")  # fmt: skip
+    elif was:
+        assert s.revision == was["revision"], f"{slug}: revision changed but the sheet didn't"
+    if UPDATE:
+        known[slug] = {"revision": s.revision, "digest": got}
+        REVISIONS.write_text(json.dumps(dict(sorted(known.items())), indent=2) + "\n")
+        pytest.skip(f"Recorded r{s.revision} of {slug}.")
+    assert was, f"{slug} has no recorded revision: regenerate with ICTDESIGN_UPDATE_GOLDEN=1"
 
 
 @pytest.mark.parametrize("slug", list(SHEETS))
@@ -453,7 +522,7 @@ def test_every_item_has_a_data_sheet_that_reads_on_paper(slug):
         assert item.sources == (row["source"],) and item.verify == s.verify
         assert item.data[0].rows == (row,)
         texts = _texts(item.page("letter"))
-        assert f"Data sheet: {slug}/{i}" in texts
+        assert f"Data sheet: {slug}/{i} · r{s.revision}" in texts
         for f in item.formats:
             assert item.check(f) == [], (i, f)
 
@@ -520,12 +589,12 @@ def test_the_resources_page_and_files_are_the_library_s():
     for slug in SHEETS:
         s = sheet(slug)
         assert f"#### {s.title}\n" in index.read_text()
-        for f in rd.PAPER:
-            if f in s.formats:
-                name = f"{slug}-{f}.pdf"
-                path = rd.FILES / name
-                assert path.read_bytes() == s.pdf(f, version=version, year=year), f"{name} is stale"
-                want.add(name)
+        assert f"#### {s.title}\n\nr{s.revision} · {s.pages} page" in index.read_text()
+        for f in rd.paper(s):
+            name = f"{slug}-{f}.pdf"
+            path = rd.FILES / name
+            assert path.read_bytes() == s.pdf(f, version=version, year=year), f"{name} is stale"
+            want.add(name)
         path = rd.FILES / f"{slug}.svg"
         assert path.read_bytes() == s.svg(s.formats[0], version=version, year=year), (
             f"{path.name} is stale: run scripts/refsheet_data.py"

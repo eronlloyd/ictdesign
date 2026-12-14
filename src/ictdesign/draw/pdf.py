@@ -428,14 +428,15 @@ MM_TO_PT = 72 / 25.4
 def pdf_pages(drawings: list[Drawing], title: str = "",
               theme: dict[str, Style] | None = None, layers: bool = True, *,
               invariant: bool = False, creator: str = "ictdesign", author: str = "",
-              subject: str = "", keywords: tuple[str, ...] = (),
+              producer: str = "", subject: str = "", keywords: tuple[str, ...] = (),
               outline: bool = False) -> bytes:  # fmt: skip
     """A PDF with each drawing on a page of its own size: a drawing in millimeters (or inches)
     whose ``view`` is the page prints at 1:1, as vector graphics. Layers of the same name on
     several pages share one switch in the viewer. ``invariant`` leaves out the creation date
     and random file id, so the same drawings give the same bytes every time; ``creator`` is
-    the file's Creator, what made it, and ``author``, ``subject`` and ``keywords`` fill the
-    document information of those names (a notice and its license, for example).
+    the file's Creator, what made it, and ``author``, ``producer``, ``subject`` and
+    ``keywords`` fill the document information of those names (a notice and its license, for
+    example); without ``producer`` the Producer is ReportLab's own.
 
     A drawing's ``anchor`` names its page, so a part on any page that links to ``#anchor``
     jumps to it. ``outline`` adds an outline of the pages by their titles, which the viewer
@@ -460,6 +461,8 @@ def pdf_pages(drawings: list[Drawing], title: str = "",
     canvas.setCreator(creator)
     if author:
         canvas.setAuthor(author)
+    if producer:
+        canvas.setProducer(producer)
     if subject:
         canvas.setSubject(subject)
     if keywords:

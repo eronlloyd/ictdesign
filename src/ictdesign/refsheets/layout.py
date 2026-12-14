@@ -83,8 +83,9 @@ class ReferenceSheetError(ICTDesignError, ValueError):
 @dataclass(frozen=True, slots=True)
 class Format:
     """A page a sheet is drawn on: ``width_mm`` by ``height_mm``, written to PNG at ``dpi``
-    (so a social format comes out at exactly its size in pixels), what it is for, and the
-    smallest text it allows, in pixels at that dpi (``ReferenceSheet.check``)."""
+    (so a social format comes out at exactly its size in pixels), what it is for, the
+    smallest text it allows, in pixels at that dpi (``ReferenceSheet.check``), and whether it
+    is a paper size, printed from a PDF."""
 
     name: str
     width_mm: float
@@ -92,6 +93,7 @@ class Format:
     dpi: float
     use: str
     min_text_px: float = 11.0
+    paper: bool = False
 
     @property
     def width_px(self) -> int:
@@ -117,8 +119,13 @@ FORMATS: dict[str, Format] = {
     "wide": Format("wide", 480.0, 270.0, _PX, "1920 × 1080 px (16:9): docs, slides, X, LinkedIn",
                    9.0),
     "card": Format("card", 300.0, 157.5, _PX, "1200 × 630 px: link previews (Open Graph)"),
-    "letter": Format("letter", 279.4, 215.9, 200.0, "US Letter, landscape: print and PDF"),
-    "a4": Format("a4", 297.0, 210.0, 200.0, "ISO A4, landscape: print and PDF"),
+    "letter": Format("letter", 279.4, 215.9, 200.0, "US Letter, landscape: print and PDF",
+                     paper=True),
+    "a4": Format("a4", 297.0, 210.0, 200.0, "ISO A4, landscape: print and PDF", paper=True),
+    "letter-portrait": Format("letter-portrait", 215.9, 279.4, 200.0,
+                              "US Letter, portrait: print and PDF", paper=True),
+    "a4-portrait": Format("a4-portrait", 210.0, 297.0, 200.0, "ISO A4, portrait: print and PDF",
+                          paper=True),
 }  # fmt: skip
 
 
@@ -183,6 +190,15 @@ class ReferenceSheet:
         The topic the sheet is listed under in the docs' Resources section, such as
         ``Fiber and optical`` (``scripts/refsheet_data.py`` lists the categories in order).
         It is not drawn on the sheet.
+    revision
+        The sheet's own revision, from 1, raised whenever what it shows changes (a new
+        value, a fix, a new layout), so a printed copy can be dated: the footer reads
+        ``r<revision>``. ``tests/test_refsheets.py`` fails when a sheet's drawing changes and
+        its revision doesn't.
+    more
+        The bodies of the sheet's further pages, for a topic that needs more than one: each is
+        drawn on a page of its own under the same title, notes and sources, and the PDF holds
+        them all (``pages``).
     """
 
     slug: str
@@ -200,17 +216,33 @@ class ReferenceSheet:
     data: tuple[DataTable, ...] = ()
     kind: str = "Reference sheet"
     category: str = ""
+    revision: int = 1
+    more: tuple[Drawing, ...] = ()
 
     def __post_init__(self):
         if not self.alt.strip():
             raise ReferenceSheetError(f"Sheet {self.slug!r} needs alt text.")
         if not self.sources:
             raise ReferenceSheetError(f"Sheet {self.slug!r} needs at least one source.")
+        if self.revision < 1:
+            raise ReferenceSheetError(f"Sheet {self.slug!r}: revisions count from 1.")
         for f in self.formats:
             format_of(f)
         ids = [i for t in self.data for i in t.ids()]
         if len(set(ids)) != len(ids):
             raise DataSheetError(f"Sheet {self.slug!r} repeats an item id across its tables.")
+
+    @property
+    def pages(self) -> int:
+        """How many pages the sheet has: its body's, and one for each of ``more``."""
+        return 1 + len(self.more)
+
+    def _number(self, number: int) -> int:
+        if not 1 <= number <= self.pages:
+            raise ReferenceSheetError(
+                f"Sheet {self.slug!r} has {self.pages} page(s); there is no page {number}."
+            )
+        return number
 
     def notice_text(self, year: str = YEAR) -> str:
         """The sheet's notice: its own, or the default for ``year``."""
@@ -223,10 +255,13 @@ class ReferenceSheet:
                 "date": year, "rights": self.notice_text(year), "license": self.license_url,
                 "source": "; ".join(self.sources)}  # fmt: skip
 
-    def page(self, fmt: str | Format = "", *, version: str = __version__,
-             year: str = YEAR) -> Drawing:  # fmt: skip
-        """The sheet laid out on ``fmt`` (its first format when not given), with the library
-        ``version`` that drew it and the notice for ``year`` in the footer."""
+    def page(self, fmt: str | Format = "", *, version: str = __version__, year: str = YEAR,
+             number: int = 1) -> Drawing:  # fmt: skip
+        """Page ``number`` of the sheet laid out on ``fmt`` (its first format when not given),
+        with the library ``version`` that drew it and the notice for ``year`` in the footer,
+        beside the sheet's slug, its revision and, on a sheet of several pages, the page."""
+        number = self._number(number)
+        body = self.body if number == 1 else self.more[number - 2]
         f = format_of(fmt or self.formats[0])
         u = f.unit_mm
         w, h = f.width_mm, f.height_mm
@@ -249,7 +284,7 @@ class ReferenceSheet:
             d.add(Text(m, y, line, 10 * u, color=INK, anchor="start", valign="top",
                        layer="labels"))  # fmt: skip
             y += 12 * u
-        if self.lede:
+        if self.lede and number == 1:
             y += 1 * u
             for line in wrap(self.lede, 4.6 * u, text_w):
                 d.add(Text(m, y, line, 4.6 * u, color=MUTED, anchor="start", valign="top",
@@ -264,8 +299,11 @@ class ReferenceSheet:
                    color=MUTED, anchor="start", valign="bottom", layer="frame",
                    title=f"{CREDIT}: the library that drew this sheet",
                    meta=Meta(href=CREDIT_URL)))  # fmt: skip
-        d.add(Text(w - m, foot, f"{self.kind}: {self.slug}", 3.2 * u, color=MUTED,
-                   anchor="end", valign="bottom", layer="frame"))  # fmt: skip
+        label = f"{self.kind}: {self.slug} · r{self.revision}"
+        if self.pages > 1:
+            label += f" · page {number} of {self.pages}"
+        d.add(Text(w - m, foot, label, 3.2 * u, color=MUTED, anchor="end", valign="bottom",
+                   layer="frame"))  # fmt: skip
         y = foot - 9 * u
         blocks: list[tuple[str, str, float]] = []  # text, color, size, from the bottom up
         blocks.append(("Sources: " + "; ".join(self.sources), MUTED, 3.2 * u))
@@ -285,17 +323,18 @@ class ReferenceSheet:
                 f"Sheet {self.slug!r} leaves too little room for its drawing on {f.name}: "
                 "shorten its title, lede, notes or sources, or use a taller format."
             )
-        d.add(*self._fitted(m, top, inner, bottom - top, styles, d))
+        d.add(*self._fitted(body, m, top, inner, bottom - top, styles, d))
         return d
 
-    def _fitted(self, x: float, y: float, bw: float, bh: float, styles, page: Drawing) -> list:
-        vx, vy, vw, vh = self.body.view
+    def _fitted(self, body: Drawing, x: float, y: float, bw: float, bh: float, styles,
+                page: Drawing) -> list:  # fmt: skip
+        vx, vy, vw, vh = body.view
         k = min(bw / vw, bh / vh)
         ox = x + (bw - vw * k) / 2
         oy = y + (bh - vh * k) / 2
-        for name, lay in self.body.layers.items():
+        for name, lay in body.layers.items():
             page.layers.setdefault(name, lay)
-        return fold(self.body, translate(ox, oy) @ scale(k) @ translate(-vx, -vy), styles)
+        return fold(body, translate(ox, oy) @ scale(k) @ translate(-vx, -vy), styles)
 
     def check(self, fmt: str | Format = "", smallest_px: float | None = None) -> list[Problem]:
         """Text on the page smaller than ``smallest_px`` pixels, by default the format's
@@ -304,10 +343,9 @@ class ReferenceSheet:
         f = format_of(fmt or self.formats[0])
         if smallest_px is None:
             smallest_px = f.min_text_px
-        d = self.page(f)
         px_per_mm = f.dpi / 25.4
-        small = [it for it, _, _ in d.walk() if isinstance(it, Text)
-                 and it.size * px_per_mm < smallest_px - 1e-9]  # fmt: skip
+        small = [it for n in range(1, self.pages + 1) for it, _, _ in self.page(f, number=n).walk()
+                 if isinstance(it, Text) and it.size * px_per_mm < smallest_px - 1e-9]  # fmt: skip
         if not small:
             return []
         least = min(small, key=lambda t: t.size)
@@ -315,43 +353,49 @@ class ReferenceSheet:
                f"{least.size * px_per_mm:.1f} px ({least.text!r}).")  # fmt: skip
         return [Problem("text", msg, (self.slug, f.name))]
 
-    def svg(self, fmt: str | Format = "", *, version: str = __version__,
-            year: str = YEAR) -> bytes:  # fmt: skip
-        """The sheet on ``fmt`` as a standalone SVG file, with its ``metadata()`` in RDF."""
+    def svg(self, fmt: str | Format = "", *, version: str = __version__, year: str = YEAR,
+            number: int = 1) -> bytes:  # fmt: skip
+        """Page ``number`` of the sheet on ``fmt`` as a standalone SVG file, with its
+        ``metadata()`` in RDF."""
         from ..draw import svg_file
 
-        return svg_file(self.page(fmt, version=version, year=year),
+        return svg_file(self.page(fmt, version=version, year=year, number=number),
                         metadata=self.metadata(version, year))  # fmt: skip
 
     def png(self, fmt: str | Format = "", *, version: str = __version__, year: str = YEAR,
-            width_px: int | None = None) -> bytes:  # fmt: skip
-        """The sheet on ``fmt`` as a PNG at the format's size in pixels, or ``width_px``
-        across (needs Pillow)."""
+            width_px: int | None = None, number: int = 1) -> bytes:  # fmt: skip
+        """Page ``number`` of the sheet on ``fmt`` as a PNG at the format's size in pixels, or
+        ``width_px`` across (needs Pillow)."""
         from ..draw.png import png_file
 
         f = format_of(fmt or self.formats[0])
-        return png_file(self.page(f, version=version, year=year), dpi=f.dpi,
+        return png_file(self.page(f, version=version, year=year, number=number), dpi=f.dpi,
                         width_px=width_px or f.width_px)  # fmt: skip
 
     def pdf(self, fmt: str | Format = "letter", *, version: str = __version__,
             year: str = YEAR) -> bytes:  # fmt: skip
-        """The sheet on ``fmt`` as a one-page PDF at full size, written without a timestamp
-        or random id, so the same sheet gives the same bytes, with its notice as the Subject
-        and its notice and license URL as Keywords (needs reportlab)."""
+        """The sheet on ``fmt`` as a PDF at full size, a page for each of its ``pages``,
+        written without a timestamp or random id, so the same sheet gives the same bytes, with
+        ictdesign.dev as its Producer and Author, its notice as the Subject and its notice and
+        license URL as Keywords (needs reportlab)."""
         from ..draw.pdf import pdf_pages
 
         meta = self.metadata(version, year)
-        return pdf_pages([self.page(fmt, version=version, year=year)], title=self.title,
-                         invariant=True, creator=meta["creator"], author=CREDIT,
-                         subject=meta["rights"],
+        pages = [self.page(fmt, version=version, year=year, number=n)
+                 for n in range(1, self.pages + 1)]  # fmt: skip
+        return pdf_pages(pages, title=self.title, invariant=True, creator=meta["creator"],
+                         author=CREDIT, producer=CREDIT, subject=meta["rights"],
                          keywords=(meta["rights"], self.license_url))  # fmt: skip
 
     def digest(self, fmt: str | Format = "", *, version: str = __version__,
                year: str = YEAR) -> str:  # fmt: skip
-        """The SHA-256 of the sheet's SVG on ``fmt``: equal for equal sheets, so a test can pin
-        a sheet's exact output (give a fixed ``version`` and ``year`` so a release doesn't
-        change it)."""
-        return hashlib.sha256(self.svg(fmt, version=version, year=year)).hexdigest()
+        """The SHA-256 of the sheet's SVG on ``fmt``, every page of it: equal for equal
+        sheets, so a test can pin a sheet's exact output (give a fixed ``version`` and
+        ``year`` so a release doesn't change it)."""
+        h = hashlib.sha256(self.svg(fmt, version=version, year=year))
+        for n in range(2, self.pages + 1):
+            h.update(self.svg(fmt, version=version, year=year, number=n))
+        return h.hexdigest()
 
     # --- the data behind the sheet -----------------------------------------------------------
 
@@ -385,7 +429,8 @@ class ReferenceSheet:
         notice and license, what is still to be verified, and every table with its fields
         (name, label, unit) and items (id, path, values, source). Keys keep their order and
         nothing depends on the clock, so the same data gives the same bytes."""
-        doc = {"sheet": self.slug, "title": self.title, "version": version, "year": year,
+        doc = {"sheet": self.slug, "title": self.title, "revision": self.revision,
+               "pages": self.pages, "version": version, "year": year,
                "creator": credit(version), "rights": self.notice_text(year),
                "license": self.license_url, "sources": list(self.sources),
                "verify": list(self.verify),
@@ -423,4 +468,5 @@ class ReferenceSheet:
             data=(DataTable(t.name, t.title, t.name_field, t.fields, (row,)),),
             kind="Data sheet",
             category=self.category,
+            revision=self.revision,
         )
