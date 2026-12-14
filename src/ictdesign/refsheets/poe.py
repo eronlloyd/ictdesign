@@ -152,4 +152,5 @@ def poe_at_a_glance() -> ReferenceSheet:
         verify=("IEEE 802.3 Clauses 33 and 145 (#82)",),
         formats=("wide", "letter", "a4"),
         data=(class_table(), type_table()),
+        category="Copper",
     )

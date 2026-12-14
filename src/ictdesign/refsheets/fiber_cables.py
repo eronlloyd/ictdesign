@@ -163,4 +163,5 @@ def fiber_cables() -> ReferenceSheet:
         verify=("each maker's current data sheet", "TIA-598-D colors (#81)"),
         formats=("wide", "letter", "a4"),
         data=(cable_table(),),
+        category="Fiber and optical",
     )

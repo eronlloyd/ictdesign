@@ -27,7 +27,7 @@ FP-A1 1-2 to FP-A2 1-2, lc-lc-duplex-om4-2m
 FP-A1 3 + 4 to FP-A2 3-4, cord 2 × LC/UPC → 2 × LC/UPC, OM4, 2 m, type B
 FP-A1 rear MPO 1 to FP-B1 rear MPO 1, MPO12PF-MPO12PF-OM4-15M-B, status planned
 PP-A1 2 to PP-B1 2, cat6a, 5 m, label "Uplink"
-FP-A2 5-6 to FP-B1 5-6, unit fiber, 2 × LC/UPC → 2 × LC/UPC, OM4 + 2 × 16 AWG Cu, 30 m
+FP-A2 5-6 to FP-B1 5-6, 2 × LC/UPC → 2 × LC/UPC, OM4 + 2 × 16 AWG Cu, 30 m
 """
 
 
@@ -47,7 +47,14 @@ def test_parse_builds_the_plant():
                                         Termination("FP-A2", "front", "4"))  # fmt: skip
     assert cables[2].status == "planned" and cables[2].a_terminations[0].side == "rear"
     assert (cables[3].type, cables[3].length, cables[3].label) == ("cat6a", 5.0, "Uplink")
-    assert cables[4].assembly.source.startswith("hybrid unit: fiber")
+    assert cables[4].assembly.power[0].text == "2 × 16 AWG Cu"  # a hybrid cable
+
+
+def test_unit_fiber_is_deprecated():
+    old = CABLES.replace("5-6, 2 × LC/UPC", "5-6, unit fiber, 2 × LC/UPC")
+    with pytest.warns(DeprecationWarning, match="unit fiber"):
+        xc = parse(RACKS + old)
+    assert xc.plant.cables == parse(RACKS + CABLES).plant.cables
 
 
 def test_describe_reads_back():
@@ -93,8 +100,6 @@ def test_the_drawing_routes_the_cables():
         ("PP-A1 1 to PP-B1 1, cat6a, 5 parsecs", "not a length or a label", "5 parsecs"),
         ("FP-A1 1-2 to FP-A2 1-2, 2 × LC/APC → 2 × LC/UPC, OM4, 2 m", "APC is for single-mode",
          "2 × LC/APC"),
-        ("FP-A1 1-2 to FP-A2 1-2, 2LCU-2LCU-OS2+2X12AWGCUSTR-30M-B", "one unit of a hybrid",
-         "2LCU-2LCU-OS2+2X12AWGCUSTR-30M-B"),
         ("FP-A1 1 to FP-A2 1, lc-lc-duplex-om4-2m", "has 2 plugs on end A", "FP-A1 1"),
         ("FP-A1 1-2 to PP-A1 1-2, lc-lc-duplex-om4-2m", "does not fit PP-A1 front 1",
          "PP-A1 1-2"),

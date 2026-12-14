@@ -362,4 +362,5 @@ def connector_types() -> ReferenceSheet:
         ),  # fmt: skip
         formats=("wide", "letter", "a4"),
         data=(type_table(), polish_table()),
+        category="Connectors and pluggables",
     )
