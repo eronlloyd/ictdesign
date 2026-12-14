@@ -1,0 +1,42 @@
+# Least bend radius of cables installed in pathways, and the inside radius of the fittings and
+# waterfalls they bend over. Read by ictdesign.pathways.routing.
+#
+# [[cable]] rules: cable_types (keys of cables.toml) that the rule covers, od_multiple (the
+# least inside bend radius as a multiple of the cable's outside diameter, installed with no
+# pulling load), and optionally min_mm (a floor, for small cables). The values are cited, not
+# quoted, and all need validation against the current editions (pending).
+#
+# [[fitting]] defaults: the inside radius (radius_in) a carrier's bends and tees are taken to
+# have when the product gives none, and of a waterfall. square = true marks a square junction
+# with no radius, as on cable runway until a bend radius kit is fitted. Typical values that a
+# project should confirm against the product it buys.
+
+[[cable]]
+slug = "balanced-twisted-pair"
+cable_types = ["cat5e", "cat6", "cat6a", "cat6a-s"]
+od_multiple = 4
+source = "ANSI/TIA-568.2-D, installation requirements for 4-pair balanced twisted-pair cable, bend radius under no load (needs validation, pending)"
+
+[[cable]]
+slug = "optical-fiber-osp"
+cable_types = ["fiber-osp"]
+od_multiple = 10
+source = "ANSI/TIA-568.3-D, outside plant optical fiber cable bend radius, not under tensile load (needs validation, pending)"
+
+[[fitting]]
+slug = "tray"
+carriers = ["ladder", "ventilated", "solid", "channel"]
+radius_in = 12
+source = "NEMA VE 1, Metal Cable Tray Systems: fittings are made in standard radii (12, 24 and 36 in); 12 in taken as typical (needs validation, pending)"
+
+[[fitting]]
+slug = "runway"
+carriers = ["runway"]
+square = true
+source = "Cable runway (ladder rack) junctions are square unless a radius kit is fitted: typical of makers' runway systems"
+
+[[fitting]]
+slug = "waterfall"
+carriers = ["waterfall"]
+radius_in = 4
+source = "Typical inside radius of a tray or runway waterfall (radius drop-out) as makers publish it (needs validation, pending)"

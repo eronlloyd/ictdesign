@@ -232,3 +232,58 @@ def test_fill_plan_draws_lanes():
     assert sum(getattr(it, "style", "") == "lane-divider" for it in items) == 2
     assert sum(getattr(it, "style", "") == "lane-label" for it in items) == 4
     assert "copper 28%" in to_svg(d)
+
+
+def test_bend_radius_rules():
+    from ictdesign.pathways.routing import bend_radius
+
+    r, src = bend_radius(CableLine.of("cat6a", 1))
+    assert r == pytest.approx(4 * CableLine.of("cat6a", 1).od_mm) and "TIA-568.2-D" in src
+    r, src = bend_radius(CableLine.of("fiber-osp", 1))
+    assert r == pytest.approx(10 * CableLine.of("fiber-osp", 1).od_mm) and "568.3-D" in src
+    assert bend_radius(CableLine.custom(10, 1, min_bend_radius_mm=150))[0] == 150
+    assert bend_radius(CableLine.of("rg6", 1)) == (None, "")
+
+
+def test_bends_and_radius_kits():
+    lay = hall()
+    big = Cable("BIG", "A1", "MDA", CableLine.custom(40, 1, min_bend_radius_mm=600))
+    plan = route_cables(lay, trunks(lay) + [big])
+    assert plan.cable("A1-MDA").bends == ("fitting:Row A:v1+Spine:v0",)
+    assert plan.cable("A1-MDA").drops == ("Row A", "Spine")
+    [p] = [p for p in plan.problems if p.kind == "bend-radius"]
+    assert p.is_error and p.refs == ("fitting:Row A:v1+Spine:v0", "BIG")
+    assert "over a 305 mm inside radius (usual for ladder)" in p.message
+    assert "the 600 mm BIG needs" in p.message
+    assert "NEMA VE 1" in p.source
+    kit = route_cables(lay, [big], radius_kits={"fitting:Row A:v1+Spine:v0": 610})
+    assert [p.kind for p in kit.problems] == []
+    small = route_cables(lay, [big], radius_kits={"Row A": 400})
+    assert "over a 400 mm inside radius (a bend radius kit)" in small.problems[0].message
+
+
+def test_square_runway_junction_needs_a_kit():
+    from dataclasses import replace
+
+    lay = hall("generic:runway-12", LADDER_12)
+    lay.pathways[2] = replace(lay.pathways[2], product="generic:runway-18")
+    plan = route_cables(lay, [Cable("x", "A1", "MDA", CableLine.of("cat6a", 1))])
+    [p] = [p for p in plan.problems if p.kind == "bend-radius"]
+    assert "over a square junction (usual for runway)" in p.message
+    fixed = route_cables(lay, [Cable("x", "A1", "MDA", CableLine.of("cat6a", 1))],
+                         radius_kits={"Row A": 300})  # fmt: skip
+    assert not [p for p in fixed.problems if p.kind == "bend-radius"]
+
+
+def test_a_drop_with_no_waterfall(monkeypatch):
+    from ictdesign.pathways import components as comp
+
+    lay = hall()
+    real = comp.components
+    monkeypatch.setattr(
+        routing, "components", lambda layout: [c for c in real(layout) if c.kind != "waterfall"]
+    )
+    plan = route_cables(lay, [Cable("x", "A1", "MDA", CableLine.of("cat6a", 1))])
+    drops = [p for p in plan.problems if p.kind == "drop"]
+    assert [p.refs for p in drops] == [("Row A", "x"), ("Spine", "x")]
+    assert drops[0].warning and "to A1 with no waterfall" in drops[0].message

@@ -59,7 +59,7 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..spaces.routes import Route
 
 __all__ = ["Cable", "CablePlan", "Lane", "LaneFill", "RoutedCable", "RoutingError",
-           "SegmentFill", "Stretch", "fill_plan", "route_cables"]  # fmt: skip
+           "SegmentFill", "Stretch", "bend_radius", "fill_plan", "route_cables"]  # fmt: skip
 
 _EPS = 1.0  # mm: as pathways.components, points this close are the same point
 STATUSES = ("ok", "dense", "over", "unsized")
@@ -128,13 +128,16 @@ class LaneFill:
 @dataclass(frozen=True, slots=True)
 class RoutedCable:
     """A cable and its route (a ``spaces.routes.Route``), with the keys of the tray
-    ``segments``, ``fittings`` and ``waterfalls`` it passes through, in order from end ``a``."""
+    ``segments``, ``fittings`` and ``waterfalls`` it passes through, in order from end ``a``,
+    the ``bends`` (fittings where it turns) and the pathways it ``drops`` out of at each end."""
 
     cable: Cable
     route: Route
     segments: tuple[str, ...]
     fittings: tuple[str, ...]
     waterfalls: tuple[str, ...]
+    bends: tuple[str, ...] = ()  # the fittings where it turns, in order
+    drops: tuple[str, ...] = ()  # the pathways it drops out of at end a and end b
 
     @property
     def name(self) -> str:
@@ -314,10 +317,11 @@ def _passes(legs, segs, fits):
     return seg_keys, fit_keys, spans
 
 
-@keywords("standard", "dense_pct", "lanes")
+@keywords("standard", "dense_pct", "lanes", "radius_kits")
 def route_cables(layout, cables: Sequence[Cable], *, standard: str = "tia",
                  dense_pct: float | None = None,
-                 lanes: Mapping[str, Sequence[Lane]] | None = None) -> CablePlan:  # fmt: skip
+                 lanes: Mapping[str, Sequence[Lane]] | None = None,
+                 radius_kits: Mapping[str, float] | None = None) -> CablePlan:  # fmt: skip
     """Route every cable through the layout's pathways by the shortest route
     (``spaces.routes``) and work out the fill of every tray segment it passes through.
 
@@ -329,7 +333,14 @@ def route_cables(layout, cables: Sequence[Cable], *, standard: str = "tia",
 
     ``lanes`` divides trays into lanes, by pathway name: each cable takes the lane it names,
     else the lane for its cable type, else the lane that takes any cable, and each lane's fill
-    is worked out and checked on its own, as ``pathways.tray.calculate_lanes`` does."""
+    is worked out and checked on its own, as ``pathways.tray.calculate_lanes`` does.
+
+    Every turn a cable takes at a fitting, and every drop-out, is checked against the cable's
+    least bend radius (``bend_radius``): a fitting's inside radius is its product's, else the
+    carrier's usual one (``components.fitting_radius``), or the radius of a bend radius kit
+    fitted there (``radius_kits``, by fitting key or pathway name, in mm). A bend too tight
+    is a ``bend-radius`` error; a drop-out from an open overhead tray with no waterfall is a
+    ``drop`` warning."""
     from ..spaces.keys import rack_key
     from ..spaces.routes import legs, network
 
@@ -373,7 +384,9 @@ def route_cables(layout, cables: Sequence[Cable], *, standard: str = "tia",
               if k in falls]  # fmt: skip
         for i in (ia, ib):
             labels[i] = layout.label(layout.racks[i])
-        routed.append(RoutedCable(cable, r, tuple(seg_keys), tuple(fit_keys), tuple(wf)))
+        turns = _turns(runs, fits)
+        routed.append(RoutedCable(cable, r, tuple(seg_keys), tuple(fit_keys), tuple(wf),
+                                  turns, (first, last)))  # fmt: skip
         for k, span in spans.items():
             along_[(cable.name, k)] = span
     fills: list[SegmentFill] = []
@@ -390,6 +403,7 @@ def route_cables(layout, cables: Sequence[Cable], *, standard: str = "tia",
                                  worst.count, worst.result, worst.fill_pct, worst.limit_pct,
                                  worst.dense_pct, worst.status, stretches))  # fmt: skip
         problems += _problems(c, stretches, standard, dense_pct)
+    problems += _bend_problems(routed, parts, layout, radius_kits or {})
     return CablePlan(tuple(routed), tuple(fills), tuple(problems), standard, labels)
 
 
@@ -449,6 +463,105 @@ def _lane_of(cable: Cable, lanes: Sequence[Lane], pathway: str) -> Lane:
                            f"{', '.join(ln.name for ln in general)}: name its lane.")  # fmt: skip
     raise RoutingError(f"No lane of {pathway} takes {cable.name} ({cable.line.label}): name "
                        "its lane, or add a lane with no cable_types.")  # fmt: skip
+
+
+def bend_radius(line: CableLine) -> tuple[float | None, str]:
+    """A cable's least bend radius installed in a pathway (no pulling load), in mm, and its
+    source: a multiple of its diameter for its type (``data/bend_radius.toml``), else its
+    published radius while pulled, which is larger, else None when nothing is known."""
+    from .. import data
+
+    for row in data.rows("bend_radius", "cable"):
+        if line.cable_type in row["cable_types"]:
+            r = row["od_multiple"] * line.od_mm
+            return max(r, row.get("min_mm", 0.0)), row["source"]
+    if line.min_bend_radius_mm is not None:
+        return line.min_bend_radius_mm, "the cable's least bend radius while pulled"
+    return None, ""
+
+
+def _turns(runs, fits) -> tuple[str, ...]:
+    """The fittings where a route turns from one straight leg to the next."""
+    out = []
+    for a, b in itertools.pairwise(runs):
+        ua, ub = _unit2(a.start, a.end), _unit2(b.start, b.end)
+        if abs(ua[0] * ub[0] + ua[1] * ub[1] - 1) < 1e-6:
+            continue  # straight on, or a change of pathway in line
+        for c in fits:
+            q = c.points[0][:2]
+            if (math.hypot(q[0] - a.end[0], q[1] - a.end[1]) <= _EPS
+                    and {a.pathway, b.pathway} & set(c.pathways)):  # fmt: skip
+                out.append(c.key)
+                break
+    return tuple(out)
+
+
+def _unit2(a, b) -> tuple[float, float]:
+    d = math.hypot(b[0] - a[0], b[1] - a[1])
+    return ((b[0] - a[0]) / d, (b[1] - a[1]) / d) if d else (0.0, 0.0)
+
+
+def _bend_problems(routed: list[RoutedCable], parts: list[Component], layout,
+                   kits: Mapping[str, float]) -> list[Problem]:  # fmt: skip
+    """Bends tighter than the cables turning in them need, and drop-outs with no waterfall."""
+    from .components import OPEN_TRAYS, fitting_radius
+
+    by_key = {c.key: c for c in parts}
+    out: list[Problem] = []
+    at: dict[str, list[RoutedCable]] = {}
+    for rc in routed:
+        for k in rc.bends:
+            at.setdefault(k, []).append(rc)
+    for key, rcs in at.items():
+        c = by_key[key]
+        kit = kits.get(key, kits.get(c.pathway))
+        radius: float | None
+        if kit is not None:
+            radius, basis, source = kit, "a bend radius kit", ""
+        else:
+            radius, source = fitting_radius(c.carrier, c.product)
+            basis = ("its product" if c.product.radius_mm is not None
+                     else f"usual for {c.carrier}")  # fmt: skip
+        if radius is None:
+            continue
+        need = [(rc, *bend_radius(rc.cable.line)) for rc in rcs]
+        tight = [(rc, r, src) for rc, r, src in need if r is not None and r > radius + 1e-6]
+        if not tight:
+            continue
+        worst = max(tight, key=lambda t: t[1])
+        what = f"a square junction ({basis})" if radius == 0 else (
+            f"a {radius:.0f} mm inside radius ({basis})")  # fmt: skip
+        names = ", ".join(rc.cable.name for rc, _, _ in tight)
+        verb = "turns" if len(tight) == 1 else "turn"
+        out.append(Problem("bend-radius", f"{names} {verb} at {key} over {what}, tighter than "
+                           f"the {worst[1]:.0f} mm {worst[0].cable.name} needs: fit a bend "
+                           "radius kit or a fitting of a larger radius.",
+                           (key, *(rc.cable.name for rc, _, _ in tight)), "error",
+                           "; ".join(x for x in (worst[2], source) if x)))  # fmt: skip
+    ways = {w.name: w for w in layout.pathways}
+    falls = {(c.mount, c.pathway) for c in parts if c.kind == "waterfall"}
+    from ..spaces.keys import rack_key
+
+    bare: dict[tuple[str, str], list[str]] = {}
+    for rc in routed:
+        for rack, pathway in ((rc.route.a, rc.drops[0]), (rc.route.b, rc.drops[1])):
+            w = ways.get(pathway)
+            if w is None or w.kind != "overhead":
+                continue
+            carrier = _carrier_of(parts, pathway)
+            rk = rack_key(layout, layout.racks[rack])
+            if carrier in OPEN_TRAYS and (rk, pathway) not in falls:
+                bare.setdefault((rk, pathway), []).append(rc.cable.name)
+    for (rk, pathway), dropping in bare.items():
+        out.append(Problem("drop", f"{', '.join(dropping)} drop out of {pathway} to "
+                           f"{rk.removeprefix('rack:')} with no waterfall: fit one so the "
+                           "cables do not bend over the tray's edge.", (pathway, *dropping),
+                           "warning"))  # fmt: skip
+    return out
+
+
+def _carrier_of(parts: list[Component], pathway: str) -> str:
+    return next((c.carrier for c in parts if c.pathway == pathway and c.kind == "segment"), "")
 
 
 def _covers(span: tuple[float, float], at: float) -> bool:

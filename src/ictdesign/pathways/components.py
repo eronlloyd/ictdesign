@@ -62,7 +62,7 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
 
 __all__ = ["CARRIERS", "MATERIALS", "OPEN_TRAYS", "Product", "Component", "ComponentError",
            "Material", "along", "products", "product", "carrier_of", "components", "fill",
-           "material_of"]  # fmt: skip
+           "material_of", "fitting_radius"]  # fmt: skip
 
 Point3 = tuple[float, float, float]
 
@@ -97,6 +97,7 @@ class Product:
     size: int = 0
     spacing_m: float | None = None  # J-hooks: the distance between hooks
     material: str = ""  # a key of MATERIALS; "" for the carrier's usual one
+    radius_mm: float | None = None  # its fittings' inside radius; None for the carrier's usual
 
     @property
     def name(self) -> str:
@@ -138,6 +139,26 @@ def material_of(prod: Product) -> Material:
 
 
 @cache
+def _fitting_rows() -> dict[str, dict]:
+    return {c: r for r in data.rows("bend_radius", "fitting") for c in r["carriers"]}
+
+
+def fitting_radius(carrier: str, prod: Product | None = None) -> tuple[float | None, str]:
+    """The inside radius in mm of a carrier's bends and tees, or of a waterfall
+    (``"waterfall"``), with its source: the product's own, else the usual one in
+    ``data/bend_radius.toml`` (0 for a square junction, as on cable runway), else None when
+    nothing is known (wire basket, bent in the field)."""
+    if prod is not None and prod.radius_mm is not None:
+        return prod.radius_mm, f"the product {prod.name}"
+    row = _fitting_rows().get(carrier)
+    if row is None:
+        return None, ""
+    if row.get("square"):
+        return 0.0, row["source"]
+    return data.value(row, "radius", data.LENGTH_MM), row["source"]
+
+
+@cache
 def products() -> dict[str, Product]:
     """Every product of every catalog in ``data/pathway_components.toml``, by name."""
     out: dict[str, Product] = {}
@@ -154,7 +175,8 @@ def products() -> dict[str, Product]:
                         round(in_to_mm(r["depth_in"]), 3), round(ft_to_m(r["span_ft"]), 4),
                         r["source"],
                         spacing_m=round(ft_to_m(spacing), 4) if spacing else None,
-                        material=r.get("material", ""))  # fmt: skip
+                        material=r.get("material", ""),
+                        radius_mm=data.value(r, "radius", data.LENGTH_MM))  # fmt: skip
             out[p.name] = p
     return out
 
