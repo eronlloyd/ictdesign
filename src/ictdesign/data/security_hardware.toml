@@ -493,3 +493,50 @@ clause = "chapter 6"
 summary = "A fire door closes and positively latches: it takes a closer and an active latch, so a fail-safe strike or a magnetic lock alone does not hold it closed."
 source = "NFPA 80 (2022), swinging fire doors, by reference"
 needs_validation = true
+
+# [[fit_rule]]: limits security.fit checks an opening's hardware against: the least door
+# thickness a mortise lock fits, the height band for operable hardware, the height band for the
+# manual release of a sensor-released door, the least clear width, and the allowance between a
+# leaf's nominal width and its clear width at 90 degrees open (stops and hinge knuckle).
+
+[[fit_rule]]
+slug = "mortise-min-thickness"
+value_in = 1.75
+source = "Door hardware practice (DHI guidance, by reference): mortise locks are made for doors 1-3/4 in thick and over"
+needs_validation = true
+
+[[fit_rule]]
+slug = "operable-min-height"
+value_in = 34
+source = "2010 ADA Standards 404.2.7, by reference: operable parts of door hardware 34 in minimum above the finished floor"
+needs_validation = true
+
+[[fit_rule]]
+slug = "operable-max-height"
+value_in = 48
+source = "2010 ADA Standards 404.2.7, by reference: operable parts of door hardware 48 in maximum above the finished floor"
+needs_validation = true
+
+[[fit_rule]]
+slug = "manual-release-min-height"
+value_in = 40
+source = "ICC IBC 2021, section 1010.2.11, by reference: the manual unlocking device 40 in minimum above the floor"
+needs_validation = true
+
+[[fit_rule]]
+slug = "manual-release-max-height"
+value_in = 48
+source = "ICC IBC 2021, section 1010.2.11, by reference: the manual unlocking device 48 in maximum above the floor"
+needs_validation = true
+
+[[fit_rule]]
+slug = "min-clear-width"
+value_in = 32
+source = "2010 ADA Standards 404.2.3, by reference: 32 in minimum clear width with the door open 90 degrees"
+needs_validation = true
+
+[[fit_rule]]
+slug = "clear-width-allowance"
+value_in = 2.25
+source = "Planning allowance (our own estimate, not from a standard): a leaf's clear width is about its nominal width less 2-1/4 in for the stop and hinge"
+needs_validation = true
