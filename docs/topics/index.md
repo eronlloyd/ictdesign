@@ -5,6 +5,7 @@ pieces fit together. For the details of a function, see the [reference](../refer
 
 - [Units and naming](units.md): metric first, imperial as a translation layer, and units in
   every name.
+- [Precision](precision.md): how numbers are held, compared, written and reported.
 - [Reference data and citations](data.md): where the numbers come from, and how to add more.
 - [Schematics](schematics.md): how single line diagrams are placed, anchored, labeled and
   layered, with a gallery of every element.

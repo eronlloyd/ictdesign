@@ -28,6 +28,7 @@ nav = [
   { "Topic guides" = [
     "topics/index.md",
     { "Units and naming" = "topics/units.md" },
+    { "Precision" = "topics/precision.md" },
     { "Reference data and citations" = "topics/data.md" },
     { "Schematics" = "topics/schematics.md" },
     { "Power in ICT designs" = "topics/power.md" },
@@ -284,6 +285,7 @@ nav = [
     { "errors" = "reference/errors.md" },
     { "identifiers" = "reference/identifiers.md" },
     { "lines" = "reference/lines.md" },
+    { "precision" = "reference/precision.md" },
     { "problems" = "reference/problems.md" },
     { "refsheets" = "reference/refsheets.md" },
     { "serialize" = "reference/serialize.md" },
