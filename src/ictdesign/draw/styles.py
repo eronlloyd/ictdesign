@@ -21,6 +21,13 @@ with ``fill_pct``, a cable with its ``service``); a ``StyleSheet`` says *how* it
   A rule, category or range may also compute style values from the part's data, ``data``:
   ``{"width": "0.4 + cables / 14"}``.
 
+A style's name may be a pattern (``"rail-*"``, ``"*"``: ``fnmatch`` patterns): a drawing style
+that no style names exactly takes the first pattern that matches its name, so one entry
+restyles a family of styles a drawing makes for each material (put the narrower patterns
+first). ``merge = "replace"`` puts the sheet's styles in place of the drawing's instead of
+laying them over. A sheet's ``colors`` filter,
+``"grayscale"``, turns every color of the restyled drawing gray, its parts' own colors too.
+
 ``apply_style(drawing, sheet)`` gives the drawing restyled: the sheet's styles laid over its
 own, and each part a renderer applies to given the style it chooses, under a name of the
 renderer's (``"fill.Over 50 %"``). A part with no ``Meta`` of its own takes the one of the
@@ -66,6 +73,7 @@ a ``schema`` version so a newer file is refused rather than misread::
 ('service.fiber', '#00b8c7')
 """
 
+import fnmatch
 import itertools
 import math
 import re
@@ -115,13 +123,16 @@ from .symbols import (
 
 __all__ = [
     "SCHEMA", "Categorized", "Graduated", "Range", "Rule", "RuleBased", "Single",
-    "builtin_style", "builtin_styles", "material_of",
+    "builtin_style", "builtin_styles", "gray", "material_of",
     "StyleFileError", "StyleSheet", "apply_style", "dumps_style", "legend", "legend_entries",
     "load_style", "loads_style", "ramp", "save_style",
 ]  # fmt: skip
 
 SCHEMA = 1  # the style file format this library writes and reads
 UNITS = ("drawing", "stroke")  # what a style's lengths are in: see StyleSheet
+COLORS = ("", "grayscale")  # color filters a sheet can apply: see StyleSheet
+MERGES = ("over", "replace")  # how a sheet's styles meet the drawing's: see StyleSheet
+_PATTERN = re.compile(r"[*?\[]")
 SEP = "."  # between a renderer's name and its rule's, in the style names it adds
 _NO_STYLE = Style()
 _SHAPES = (Rect, Circle, Polygon, Polyline, Curve, Arc, Line, Text)
@@ -365,7 +376,12 @@ class StyleSheet:
     ``units`` says what its lengths (widths, dash patterns, offsets, marker sizes and
     intervals) are in: ``"drawing"``, the drawing's own units, or ``"stroke"``, multiples of
     the drawing's line width (``Drawing.stroke``), so one style suits a detail drawn at 0.35
-    and a floor plan drawn full size at 6: a width of 0.5 is half the drawing's line."""
+    and a floor plan drawn full size at 6: a width of 0.5 is half the drawing's line.
+
+    ``colors`` filters every color of the restyled drawing: ``""`` keeps them,
+    ``"grayscale"`` turns each to the gray of its lightness, for a monochrome print.
+    ``merge`` is how the sheet's styles meet the drawing's of the same name: ``"over"`` lays
+    them over (what they leave unset stays), ``"replace"`` puts them in their place."""
 
     name: str
     styles: Mapping[str, Style] = field(default_factory=dict)
@@ -374,10 +390,16 @@ class StyleSheet:
     description: str = ""
     schema: int = SCHEMA
     units: str = "drawing"
+    colors: str = ""
+    merge: str = "over"
 
     def __post_init__(self):
+        if self.merge not in MERGES:
+            raise StyleFileError(f"merge is over or replace, not {self.merge!r}.")
         if self.units not in UNITS:
             raise StyleFileError(f"units is one of {', '.join(UNITS)}, not {self.units!r}.")
+        if self.colors not in COLORS:
+            raise StyleFileError(f'colors is "grayscale" or empty, not {self.colors!r}.')
         names = [r.name for r in self.renderers]
         if len(set(names)) != len(names):
             raise StyleFileError(f"Two renderers share a name in {self.name!r}.")
@@ -470,8 +492,20 @@ def apply_style(drawing: Drawing, sheet: StyleSheet) -> Drawing:
     sheet = replace(sheet, styles=sized, renderers=tuple(_sized_renderer(r, k)
                                                          for r in sheet.renderers))  # fmt: skip
     styles = dict(drawing.styles)
+    over = sheet.merge == "over"
+    patterns = []
     for name, s in sheet.styles.items():
-        styles[name] = s.over(drawing.styles[name]) if name in drawing.styles else s
+        if _PATTERN.search(name):
+            patterns.append((name, s))
+            continue
+        styles[name] = s.over(drawing.styles[name]) if over and name in drawing.styles else s
+    for name in drawing.styles:
+        if name in sheet.styles:
+            continue
+        for pattern, s in patterns:
+            if fnmatch.fnmatchcase(name, pattern):
+                styles[name] = s.over(styles[name]) if over else s
+                break
     plans = []  # (renderer, applies, [(rule, test, style name, style)])
     for r in sheet.renderers:
         entries = []
@@ -519,7 +553,60 @@ def apply_style(drawing: Drawing, sheet: StyleSheet) -> Drawing:
                 out.append(it)
         return out
 
-    return replace(drawing, items=walk(drawing.items, None), styles=styles)
+    out = replace(drawing, items=walk(drawing.items, None), styles=styles)
+    return _grayscale(out) if sheet.colors == "grayscale" else out
+
+
+_COLOR_FIELDS = frozenset({"fill", "stroke", "color", "halo", "start", "end", "edges"})
+
+
+def gray(color: str) -> str:
+    """A CSS hex color as the gray of its lightness (Rec. 709 luma), as a monochrome print
+    shows it.
+
+    Parameters
+    ----------
+    color
+        The color.
+
+    Returns
+    -------
+    str
+        The gray.
+
+    Examples
+    --------
+    >>> gray("#c53030"), gray("#ffffff"), gray("#00b8c7")
+    ('#505050', '#ffffff', '#929292')
+    """
+    r, g, b = _rgb(color)
+    v = round(0.2126 * r + 0.7152 * g + 0.0722 * b)
+    return f"#{v:02x}{v:02x}{v:02x}"
+
+
+def _grayed(obj):
+    if isinstance(obj, tuple):
+        return tuple(_grayed(v) for v in obj)
+    if isinstance(obj, list):
+        return [_grayed(v) for v in obj]
+    if not hasattr(obj, "__dataclass_fields__") or isinstance(obj, Meta):
+        return obj
+    changes = {}
+    for f in fields(obj):
+        v = getattr(obj, f.name)
+        if f.name in _COLOR_FIELDS and isinstance(v, str) and re.fullmatch(
+                r"#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6}", v):  # fmt: skip
+            changes[f.name] = gray(v)
+        elif isinstance(v, tuple | list) or hasattr(v, "__dataclass_fields__"):
+            new = _grayed(v)
+            if new is not v and new != v:
+                changes[f.name] = new
+    return replace(obj, **changes) if changes else obj
+
+
+def _grayscale(drawing: Drawing) -> Drawing:
+    return replace(drawing, items=[_grayed(it) for it in drawing.items],
+                   styles={n: _grayed(s) for n, s in drawing.styles.items()})  # fmt: skip
 
 
 def material_of(sheet: StyleSheet, record: Mapping[str, str]) -> Material | None:
@@ -859,7 +946,8 @@ def loads_style(text: str) -> StyleSheet:
     head = data.get("style")
     if not isinstance(head, Mapping) or "name" not in head:
         raise StyleFileError("A style file starts with a [style] table that has a name.")
-    _check_keys(head, {"name", "schema", "source", "description", "units"}, "[style]")
+    _check_keys(head, {"name", "schema", "source", "description", "units", "colors", "merge"},
+                "[style]")  # fmt: skip
     schema = head.get("schema", SCHEMA)
     if not isinstance(schema, int) or schema > SCHEMA or schema < 1:
         raise StyleFileError(f"This style file is schema {schema!r}; this library reads "
@@ -871,7 +959,8 @@ def loads_style(text: str) -> StyleSheet:
     renderers = tuple(_renderer(r, i) for i, r in enumerate(data.get("renderers", ())))
     units = head.get("units", "drawing")
     return StyleSheet(head["name"], styles, renderers, head.get("source", ""),  # type: ignore[arg-type]
-                      head.get("description", ""), schema, units)  # fmt: skip
+                      head.get("description", ""), schema, units,
+                      head.get("colors", ""), head.get("merge", "over"))  # fmt: skip
 
 
 def builtin_styles() -> tuple[str, ...]:
@@ -901,7 +990,17 @@ def builtin_style(name: str) -> StyleSheet:
       tell them apart: ``new`` (or ``proposed``) keeps its own look; ``existing`` (to remain)
       is drawn light gray and thin, with a pale fill; ``demolition`` (``demolish``,
       ``remove``, ``existing-remove``, ``existing to be removed``) is dashed, with crosses
-      along lines and an X across areas. A part without a phase is left as it is.
+      along lines and an X across areas. A part without a phase is left as it is. In 3D,
+      existing work is light gray and work to be removed see-through.
+    * ``"tray-fill"``: trays (``kind = 'tray'``) shaded by their ``fill_pct``: under 40 %,
+      40 to 50 %, 50 % and over.
+    * ``"colorblind"``: the tray fill plan's status colors (``pathways.routing.fill_plan``)
+      in blue, orange and vermilion, which colorblind readers tell apart.
+    * ``"monochrome"``: every color as the gray of its lightness, for monochrome prints.
+    * ``"revit"``: cable trays as Revit's default types draw them in plan at fine detail,
+      by style name patterns (``pathways.detail.pathway_plan(look="revit")`` uses it).
+    * ``"ifc"``: the surface colors of IFC models and model views, by element style
+      (``ifc.model.STYLES`` is read from it).
 
     Parameters
     ----------
@@ -1021,6 +1120,10 @@ def dumps_style(sheet: StyleSheet) -> str:
         lines.append(f"description = {_toml(sheet.description)}")
     if sheet.units != "drawing":
         lines.append(f"units = {_toml(sheet.units)}")
+    if sheet.colors:
+        lines.append(f"colors = {_toml(sheet.colors)}")
+    if sheet.merge != "over":
+        lines.append(f"merge = {_toml(sheet.merge)}")
     for name, s in sheet.styles.items():
         lines += ["", f"[styles.{_key(name)}]"]
         lines += [f"{k} = {_toml(v)}" for k, v in _table(s).items()]
