@@ -290,7 +290,9 @@ class Text:
     times ``size`` below. ``anchor`` places the lines across from ``x``; ``valign`` places
     them up and down from ``y``: by the top of the capitals on the first line (``top``), the
     middle of the text from there to the last baseline (``middle``), the last baseline
-    (``bottom``) or the first baseline (``baseline``)."""
+    (``bottom``) or the first baseline (``baseline``). A ``halo`` color draws a band round
+    the letters, under them, ``halo_width`` wide (an eighth of ``size`` when 0), so a label
+    reads over a busy drawing, as a text buffer does in QGIS."""
 
     x: float
     y: float
@@ -305,6 +307,8 @@ class Text:
     valign: str = "middle"  # top, middle, bottom, baseline
     line_spacing: float = 1.2  # baseline to baseline, in multiples of size
     title: str = ""
+    halo: str | None = None  # a color round the letters, e.g. "#ffffff"
+    halo_width: float = 0.0  # drawing units past the letters; 0 for an eighth of size
 
 
 @dataclass(frozen=True, slots=True)
