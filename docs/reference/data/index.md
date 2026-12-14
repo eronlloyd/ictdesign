@@ -56,7 +56,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`rf_materials.toml`](rf_materials.md) | material | 14 | provisional |
 | [`rf_passives.toml`](rf_passives.md) | splitter, coupler, hybrid | 52 | provisional |
 | [`rf_propagation.toml`](rf_propagation.md) | site_general, floor_loss, inh | 14 | provisional |
-| [`security_hardware.toml`](security_hardware.md) | category, function, finish | 41 |  |
+| [`security_hardware.toml`](security_hardware.md) | category, function, finish, hinge_rule | 44 |  |
 | [`sor.toml`](sor.md) | source, sample, check, format_version, block, field, group, event_kind, formula, quirk | 137 |  |
 | [`specifications.toml`](specifications.md) | specification | 35 |  |
 | [`superpods.toml`](superpods.md) | superpod | 10 |  |

@@ -127,3 +127,17 @@ still to be checked against its text.
 **Sources**
 
 1. ANSI/BHMA A156.18, Materials and Finishes
+
+## `[[hinge_rule]]`
+
+3 rows.
+
+| `slug` | `max_height_in` | `hinges` | `needs_validation` | Source |
+|---|---|---|---|---|
+| up-to-60-in | 60 | 2 | true | [1] |
+| up-to-90-in | 90 | 3 | true | [1] |
+| up-to-120-in | 120 | 4 | true | [1] |
+
+**Sources**
+
+1. Door hardware practice (DHI guidance, by reference): one hinge for each 30 in of door height or part of it
