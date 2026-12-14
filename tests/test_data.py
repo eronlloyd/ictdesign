@@ -13,9 +13,10 @@ FILES = ["cables", "nema_ve1", "depth", "duraline", "microtrench_cover", "micro_
          "podl", "ocp",
          "copper_interfaces", "copper_components", "copper_testing",
          "copper_pinouts", "sor", "device_numbers", "bonding", "backbone", "network",
-         "optics", "form_factors", "superpods", "capacity", "planning", "hatches",
+         "optics", "form_factors", "specifications", "superpods", "capacity", "planning", "hatches",
          "linetypes", "pathway_components",
-         "rf_bands", "security_hardware"]  # fmt: skip
+         "rf_bands", "rf_cables", "rf_passives",
+         "antennas", "rf_materials", "rf_propagation", "security_hardware"]  # fmt: skip
 TABLES = [("cables", "cable"), ("depth", "requirement"), ("duraline", "microduct"),
           ("duraline", "round"), ("duraline", "flat"), ("duraline", "flex"),
           ("microtrench_cover", "cover"), ("micro_cables", "micro_cable"),
@@ -43,12 +44,18 @@ TABLES = [("cables", "cable"), ("depth", "requirement"), ("duraline", "microduct
           ("device_numbers", "device"), ("bonding", "tbb_size"),
           ("bonding", "minimum"), ("bonding", "rule"), ("backbone", "limit"),
           ("network", "tier"), ("optics", "optic"), ("form_factors", "form_factor"),
+          ("specifications", "specification"),
           ("superpods", "superpod"),
           ("capacity", "fluid"), ("capacity", "rule"),
           ("planning", "availability_class"), ("planning", "system"),
           ("planning", "default"), ("hatches", "hatch"), ("linetypes", "linetype"),
-          ("rf_bands", "band"), ("security_hardware", "category"),
-          ("security_hardware", "function"), ("security_hardware", "finish")]  # fmt: skip
+          ("rf_bands", "band"), ("rf_cables", "cable"),
+          ("rf_passives", "splitter"), ("rf_passives", "coupler"),
+          ("rf_passives", "hybrid"), ("antennas", "antenna"),
+          ("rf_materials", "material"), ("rf_propagation", "site_general"),
+          ("rf_propagation", "floor_loss"), ("rf_propagation", "inh"),
+          ("security_hardware", "category"), ("security_hardware", "function"),
+          ("security_hardware", "finish")]  # fmt: skip
 
 
 @pytest.mark.parametrize("name", FILES)
@@ -70,8 +77,10 @@ def test_numbers_are_positive():
     for name, table in TABLES:
         for row in rows(name, table):
             for key, v in row.items():
-                if key.endswith("_dbm") or key.startswith("cd_min"):
-                    continue  # optical power levels and dispersion limits may be negative
+                if key.endswith(("_dbm", "_dbc", "_dbi")) or key.startswith("cd_min"):
+                    continue  # powers, PIM, gains and dispersion limits may be negative
+                if name == "rf_materials" and key in ("b", "d"):
+                    continue  # ITU-R P.2040 frequency exponents, zero where constant
                 if isinstance(v, int | float) and not isinstance(v, bool):
                     assert v > 0, (name, table, key)
 

@@ -12910,7 +12910,7 @@
  },
  "format": "ictdesign.drawing",
  "hash": "sha256:f35dc9ed73d2c7f6965991083f90048d663c81566059a628a0f025e84a362568",
- "library": "0.5.1",
+ "library": "0.5.2",
  "revision": {
   "by": "EL",
   "issued": "2026-12-01",

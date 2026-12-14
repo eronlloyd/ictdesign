@@ -7,18 +7,31 @@ Subpackages:
   fiber splices
 * ``optical``: fiber classes and optical loss and power budgets
 * ``copper``: twisted-pair categories and coaxial cables, with their limits across frequency
-* ``power``: Power over Ethernet budgets and bundle heating, with DC, UPS and fault managed
-  power to come
-* ``network``: IPv4 and IPv6 subnets, GPON split plans, leaf-spine fabrics, and wireless
-  (RF arithmetic and radio bands, for DAS and Wi-Fi design)
+* ``power``: Power over Ethernet budgets and bundle heating, conductors and ampacity, branch
+  circuits and overcurrent protection, DC plants, batteries and UPS, PoDL and fault managed
+  power
+* ``network``: IPv4 and IPv6 subnets, PON split plans, leaf-spine and rail-optimized fabrics,
+  ROADM paths, GPU cluster builds for NetBox, and wireless (RF arithmetic, radio bands,
+  passives and antennas, for DAS and Wi-Fi design)
 * ``security``: electronic security design, starting with door openings and hardware sets
-* ``spaces``: racks and cabinets, with NetBox DCIM names
+* ``spaces``: racks and cabinets and their views, floors and data halls laid out with spaces,
+  grids, rows and pathways, cable routes, bonding, backbones and capacity plans, with NetBox
+  DCIM names
+* ``planning``: data halls planned from a compute requirement, test fits, failure graphs and
+  sweeps
+* ``parts``: detailed plugs, joins and transceiver form factors for drawings
 * ``geometry``: circle packing for cable cross-sections
-* ``draw``: drawings described once and written as SVG, PDF or DXF, and network topologies
+* ``draw``: drawings described once and written as SVG, PDF, PNG or DXF, and network
+  topologies
 * ``schematic``: single line diagrams and schematics, drawn by adding elements one after
   another
+* ``refsheets``: one-page reference sheets drawn from the library's models and data
 * ``ifc``: IFC models of a layout through IfcOpenShell (optional extra ``ictdesign[ifc]``, in
   progress for 0.6)
+
+Top-level modules: ``identifiers`` (TIA-606 identifiers), ``lines`` (the one-line text
+formats' words and errors), ``serialize`` (records as JSON, with schemas), ``units``
+(conversions) and ``errors``. ``ictutils`` (``python -m ictdesign``) is the command line.
 
 The package has no runtime dependencies. ``draw`` writes SVG with the standard library; its PDF
 and DXF outputs need the optional extras ``ictdesign[pdf]`` (reportlab) and
@@ -30,6 +43,6 @@ Every error the library raises for a value it rejects is an ``ICTDesignError`` (
 
 from .errors import ICTDesignError
 
-__version__ = "0.5.1"
+__version__ = "0.5.2"
 __release_date__ = "2026-12-13"  # this version's date in CHANGELOG.md, set with the version
 __all__ = ["ICTDesignError", "__version__", "__release_date__"]

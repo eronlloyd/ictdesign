@@ -18,7 +18,7 @@ CHAIN = [Run("rg6-ccs", 30), Split(2), Run("rg6-ccs", 15), Split(4), Run("rg6-cc
 
 
 def test_chain_loss_adds_each_part():
-    lvl = chain_loss(CHAIN, 1000, 20)
+    lvl = chain_loss(CHAIN, 1000, source_dbmv=20)
     expected = (cable("rg6-ccs").insertion_loss_db(1000, 65) + splitter(2).insertion_loss_db(1000)
                 + splitter(4).insertion_loss_db(1000) + 1.0)  # fmt: skip
     assert lvl.loss_db == pytest.approx(expected, abs=0.02)

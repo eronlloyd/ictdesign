@@ -72,6 +72,7 @@ Connections, 2 × 0.32 dB: 0.63 dB
 from dataclasses import dataclass, replace
 from typing import Literal
 
+from .._compat import keywords, renamed
 from ..copper import media as copper_media
 from ..copper import transmission as tx
 from ..draw import (
@@ -90,9 +91,11 @@ from ..draw import (
     translate,
 )
 from ..draw.route import s_curve
+from ..errors import ICTDesignError
 from ..optical import components, media
 from ..parts.joins import JOIN_STYLES, Join, join, join_side
 from ..parts.plugs import PART_STYLES, plug, plug_side, plugs, tone_for
+from ..problems import Problem as BaseProblem
 from . import polarity as pol
 from .assemblies import Assembly, End
 from .splices import _jackets
@@ -139,7 +142,7 @@ class Bulk:
 
     def __post_init__(self):
         if self.length_m <= 0:
-            raise ValueError(f"{self.name}: a cable has a positive length.")
+            raise ICTDesignError(f"{self.name}: a cable has a positive length.")
 
 
 @dataclass(frozen=True, slots=True)
@@ -162,12 +165,15 @@ class Part:
 Item = Equipment | Assembly | Bulk | Part
 
 
+@renamed(items="refs")
 @dataclass(frozen=True, slots=True)
-class Problem:
+class Problem(BaseProblem):
+    """What is wrong with a channel: its ``kind``, a ``message`` and the indexes of the items
+    concerned (``refs``)."""
+
     kind: Literal["mating", "connector", "count", "polish", "splice", "media", "copper", "polarity",
                   "gender"]  # fmt: skip
-    message: str
-    items: tuple[int, ...] = ()
+    refs: tuple[int, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -230,7 +236,7 @@ class Channel:
 
     def __post_init__(self):
         if not self.items:
-            raise ValueError("A channel has at least one item.")
+            raise ICTDesignError("A channel has at least one item.")
 
     def count(self, i: int) -> int:
         """How many of a part sit side by side (its own count, or the plugs entering it)."""
@@ -383,7 +389,7 @@ class Channel:
         if not spans:
             raise tx.TransmissionError("The channel has no twisted-pair cable.")
         link = link or ("channel" if any(s.is_cord for s in spans) else "permanent-link")
-        return tx.check(spans, link, self.copper_connections, target)
+        return tx.check(spans, link, connections=self.copper_connections, target=target)
 
     def polarity(self) -> pol.Channel | None:
         """The channel as ``cabling.polarity`` parts, to trace lanes and check transmit meets
@@ -447,8 +453,9 @@ class Channel:
                      if isinstance(it, Part) and not it.join.splice)  # fmt: skip
         return round(total, 6)
 
+    @keywords("mhz", "fiber")
     def loss(self, wavelength_nm: int = 1310, grade: str = "",
-             mhz: float | None = None, fiber: str = "") -> list[LossRow]:  # fmt: skip
+             *, mhz: float | None = None, fiber: str = "") -> list[LossRow]:  # fmt: skip
         """The loss along one fiber path of the channel, row by row: fiber by type and
         length, the mated pairs inside the channel (not the equipment's own ports), splices,
         and splitters. Parts side by side (the two adapters of a duplex port) are crossed once.
@@ -579,12 +586,13 @@ class Channel:
         ignoring the loss between them (the worst case, ``optical.components``)."""
         found = self.reflections()
         if not found:
-            raise ValueError("The channel has no fiber parts with a known return loss.")
+            raise ICTDesignError("The channel has no fiber parts with a known return loss.")
         return components.combined_return_loss_db(r.return_loss_db for r in found)
 
+    @keywords("mhz", "fiber")
     def total_loss(self, wavelength_nm: int = 1310, grade: str = "",
-                   mhz: float | None = None, fiber: str = "") -> float:  # fmt: skip
-        return sum(r.db for r in self.loss(wavelength_nm, grade, mhz, fiber))
+                   *, mhz: float | None = None, fiber: str = "") -> float:  # fmt: skip
+        return sum(r.db for r in self.loss(wavelength_nm, grade, mhz=mhz, fiber=fiber))
 
 
 # --- drawing ------------------------------------------------------------------------------------
@@ -607,7 +615,8 @@ def _fmt_m(m: float) -> str:
     return f"{m:.4g} m" if m >= 1 else f"{m * 1000:g} mm"
 
 
-def channel_drawing(ch: Channel, scale: float = 20.0, coil_over_m: float = 5.0,
+@keywords("coil_over_m", "dims", "wavelength_nm", "title", "mhz")
+def channel_drawing(ch: Channel, scale: float = 20.0, *, coil_over_m: float = 5.0,
                     dims: str | set[int] = "cables", wavelength_nm: int | None = None,
                     title: str = "", mhz: float | None = None) -> Drawing:  # fmt: skip
     """The channel from the side, left to right.
@@ -741,7 +750,7 @@ def channel_drawing(ch: Channel, scale: float = 20.0, coil_over_m: float = 5.0,
                     back.append(Line(x, y, x + j.length_mm, y, style="leg"))
             t = (translate(x + j.length_mm, 0) @ Transform.mirror_x() if turned
                  else translate(x, 0))  # fmt: skip
-            front.append(Use(join_side(it.slug, comp_a, comp_b, tone), t))
+            front.append(Use(join_side(it.slug, comp_a, comp_b, tone=tone), t))
             top = min(a_ys + b_ys) - j.height_mm / 2
             if it.panel:
                 # An adapter mounts at its flange; a cassette or splitter at its front (B) face.

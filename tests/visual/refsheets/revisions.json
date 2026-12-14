@@ -1,0 +1,34 @@
+{
+  "connector-field-guide": {
+    "revision": 1,
+    "digest": "05e2a99abb3dc7eb76ff90cf44bd5bcba31b645e26aebcec754abd6004200a2e"
+  },
+  "connector-types": {
+    "revision": 1,
+    "digest": "58ec3211be8cfed472f39dd98ee78bcafea5294c26341ae16a70823d7bfd5209"
+  },
+  "fiber-cables": {
+    "revision": 1,
+    "digest": "def1a7b75b150b8f9141e45627ec1135bd1f80a96df02ea4ab3ccb4e29658d86"
+  },
+  "fiber-color-code": {
+    "revision": 1,
+    "digest": "9636d288ddef8e19257cee93ef28ef4461208216b6710d0d950321b6014dd688"
+  },
+  "mpo-polarity": {
+    "revision": 1,
+    "digest": "550da24412f2574672293a3c9ff91e89fb9b938eb0138089d1a50343fb984ac4"
+  },
+  "pluggable-form-factors": {
+    "revision": 1,
+    "digest": "1fb30f2289f54804839075a4c4b378e41a37c1dad4bc1ce62cbf3a4dd76ec754"
+  },
+  "poe-at-a-glance": {
+    "revision": 1,
+    "digest": "e6ec4da84a98dd84dd6333f9c605fb7abb8d90469171915ca0db5b861eb94a10"
+  },
+  "rj45-pinouts": {
+    "revision": 1,
+    "digest": "8ec8d81c29d475363757181baaa02050a487c35289cc371c3d7e1a618c152acb"
+  }
+}

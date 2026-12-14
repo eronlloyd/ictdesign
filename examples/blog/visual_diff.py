@@ -43,7 +43,7 @@ def relocation() -> DrawingDiff:
     row_c = [i for i, p in enumerate(rev_c.racks) if p.group and p.group.slug == "row-c"]
     cabinet = rev_c.racks.pop(row_c[5])
     end = [p for p in rev_c.racks if p.group and p.group.slug == "row-d"][-1]
-    rev_c.racks.append(replace(cabinet, x=end.x + 600, y=end.y, facing=end.facing,
+    rev_c.racks.append(replace(cabinet, x_mm=end.x_mm + 600, y_mm=end.y_mm, facing=end.facing,
                                group=end.group))  # fmt: skip
     return compare(floor_plan(rev_a, problems=False), floor_plan(rev_c, problems=False))
 

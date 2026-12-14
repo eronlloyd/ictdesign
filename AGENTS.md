@@ -15,7 +15,8 @@ uv run pytest -q
 - Keep the core free of runtime dependencies; import optional ones inside the function.
 - Put the unit in every quantity's name (`length_km`, `loss_db`).
 - Put reference data in `src/ictdesign/data/*.toml`, with a `source` on every row.
-- Add tests and a changelog line under *Unreleased* with every change.
+- Add tests and a changelog fragment in `changelog.d/` with every change; never edit
+  `CHANGELOG.md` itself ([changelog.d/README.md](changelog.d/README.md)).
 - Every code example in the docs must be runnable and correct as a reader would run it: no
   imports from `examples/` or `sys.path` tricks, imports in every `python` block, exact output
   ([documentation](docs/contributing.md#documentation)). `tests/test_docs.py` runs them all.

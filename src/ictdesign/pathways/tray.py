@@ -35,6 +35,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from .. import data
+from .._compat import keywords
 from ..cabling.cables import CableLine, Compartment, FillError, merge_lines
 from ..units import ft_to_m, in_to_mm, lb_per_ft_to_kg_per_m
 from . import pull as pulling
@@ -306,12 +307,14 @@ def _area(width_mm: float, depth_mm: float) -> float:
     return width_mm * min(depth_mm, DEPTH_CAP_MM)
 
 
+@keywords("load_kg_per_m", "run", "load")
 def calculate_lanes(
     standard_slug: str,
     tray_slug: str,
     width_mm: float,
     depth_mm: float,
     lanes: Sequence[LaneInput],
+    *,
     load_kg_per_m: float | None = None,
     run: pulling.Run | None = None,
     load: LoadInput | None = None,
@@ -413,16 +416,26 @@ def calculate_lanes(
     )
 
 
+@keywords("load_kg_per_m", "run", "load")
 def calculate(
     standard_slug: str,
     tray_slug: str,
     width_mm: float,
     depth_mm: float,
     lines: Sequence[CableLine],
+    *,
     load_kg_per_m: float | None = None,
     run: pulling.Run | None = None,
     load: LoadInput | None = None,
 ) -> TrayFillResult:
     """Fill for the whole tray as a single lane."""
-    return calculate_lanes(standard_slug, tray_slug, width_mm, depth_mm,
-                           [LaneInput(None, list(lines))], load_kg_per_m, run, load)  # fmt: skip
+    return calculate_lanes(
+        standard_slug,
+        tray_slug,
+        width_mm,
+        depth_mm,
+        [LaneInput(None, list(lines))],
+        load_kg_per_m=load_kg_per_m,
+        run=run,
+        load=load,
+    )

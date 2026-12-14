@@ -23,17 +23,39 @@ workflow is running, so no PyPI token is ever created or stored.
 
 ## Each release
 
-1. Update `version` in `pyproject.toml`, and `__version__` and `__release_date__` in
-   `src/ictdesign/__init__.py` (`tests/test_version.py` fails if they differ from each other
-   and from the version's heading in the changelog); the release date's year is the year in
-   the notice on reference sheets,
-   and the changelog; merge to `main`.
-   For a minor version, which ends a milestone, add its post to the docs blog and update the
-   roadmap (see *Milestone posts* in `docs/contributing.md`).
-2. Tag the merge commit and push the tag: `git tag v0.0.1 && git push origin v0.0.1`.
-3. The *Release* workflow builds, tests and checks the package, then waits.
-4. Approve the *pypi* deployment in the run's page. The package is uploaded with attestations.
-5. Check https://pypi.org/project/ictdesign/ and install it in a fresh environment.
+A release is one pull request, merged by Eron; then a tag, pushed only once Eron has said in
+words to release that version; then the upload to PyPI, which only Eron approves. Copy this
+list into the release pull request's description:
+
+1. **Milestone.** Move what is unfinished to the next milestone; every other issue in it is
+   closed or has its boxes ticked.
+2. **A minor version** (the end of a milestone): first merge `release/x.y` into `main` with a
+   merge commit, then add the milestone's post to the docs blog and update the roadmap (see
+   *Milestone posts* in `docs/contributing.md`). A post tagged with a package removes it from
+   *Still to write* in `docs/blog/tags.md`.
+3. **Changelog.** Add `changelog.d/release-0-0-1.summary.md` for the paragraph that opens the
+   section, check it with `python scripts/changelog.py preview`, then run
+   `python scripts/changelog.py build 0.0.1 --date YYYY-MM-DD`: it writes the version's
+   section in `CHANGELOG.md` and deletes the fragments.
+4. **Version.** Update `version` in `pyproject.toml`, and `__version__` and `__release_date__`
+   in `src/ictdesign/__init__.py` (`tests/test_version.py` fails if they differ from each other
+   and from the version's heading in the changelog). The release date's year is the year in
+   the notice on reference sheets (© year ictdesign.dev · CC BY 4.0).
+5. **Outputs that carry the version.** Run `scripts/refsheet_data.py` (the sheets on the
+   Resources page and their data), `scripts/docs_outputs.py` (the README's images too) and
+   `scripts/docs_images.py`.
+6. **Lock file.** If a local uv rewrote the `revision` in `uv.lock`, put it back.
+7. **Checks.** `uv run pytest -q` (the docs doctests included) and CI are green.
+8. **Merge** to `main`. On the merge commit, check the version, its changelog section, and that
+   `changelog.d/` holds only its README: a pull request merged after the release pull request
+   leaves its fragment there, and it belongs in this version's section.
+9. **Tag** the merge commit right away, since the docs site has already deployed it:
+   `git tag -a v0.0.1 -m "ictdesign 0.0.1" && git push origin v0.0.1`.
+10. The *Release* workflow builds, tests and checks the package, then waits. Approve the *pypi*
+    deployment in the run's page; the package is uploaded with attestations, and the *GitHub
+    release* workflow publishes the version's changelog section as its notes.
+11. Check https://pypi.org/project/ictdesign/ and install it in a fresh environment.
+12. **Close** the milestone, and merge `main` into every open `release/*` branch.
 
 A version can never be re-uploaded to PyPI, only yanked, so a bad release is fixed with a new
 version.

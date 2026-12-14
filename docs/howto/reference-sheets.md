@@ -14,7 +14,8 @@ hand-made or AI-generated infographic isn't:
 
 This recipe uses [`refsheets`](../reference/refsheets.md), which holds the sheets, and
 [`refsheets.layout`](../reference/refsheets/layout.md), which puts them on a page.
-[#328](https://github.com/eronlloyd/ictdesign/issues/328) tracks the topics planned.
+[#328](https://github.com/eronlloyd/ictdesign/issues/328) tracks the topics planned. Every
+sheet in the library is on the [Resources](../resources/index.md) page, to print or download.
 
 ## Draw a sheet from the library
 
@@ -89,7 +90,7 @@ with its lanes, speeds, management interface and power:
 ```
 
 <!-- output: d as pluggable-form-factors-wide.svg -->
-![Pluggable form factors: the SFP, QSFP, OSFP, OSFP-RHS and OSFP-XD modules drawn from the top, the side and the front at one scale with their width, height and overall length dimensioned, and beside each the form factors that use it with their lanes, speeds, management interface and power](images/pluggable-form-factors-wide.svg)
+![Pluggable form factors: the SFP, SFP-DD, QSFP, QSFP-DD, OSFP, OSFP-RHS and OSFP-XD modules drawn from the top, the side and the front at one scale with their width, height and overall length dimensioned, and beside each the form factors that use it with their lanes, speeds, management interface and power](images/pluggable-form-factors-wide.svg)
 
 PoE at a glance charts the power each class gets at the switch and at the device, from
 [`copper.poe`](../reference/copper/poe.md), with the most each PSE type allocates at a port
@@ -152,7 +153,12 @@ wide      1920 × 1080  1920 × 1080 px (16:9): docs, slides, X, LinkedIn
 card      1200 × 630  1200 × 630 px: link previews (Open Graph)
 letter    2200 × 1700  US Letter, landscape: print and PDF
 a4        2339 × 1654  ISO A4, landscape: print and PDF
+letter-portrait 1700 × 2200  US Letter, portrait: print and PDF
+a4-portrait 1654 × 2339  ISO A4, portrait: print and PDF
 ```
+
+The paper formats (`paper` is true) are the ones printed from a PDF, and the Resources page
+offers a PDF of each one a sheet is made for.
 
 Type is sized to the page's short side, so every format has the same proportions. A sheet
 lists the formats it's made for, best first; `check()` says when text would be too small to
@@ -199,6 +205,18 @@ the PDF's document information:
 The footer's credit links to [ictdesign.dev](https://www.ictdesign.dev/) in the SVG and the
 PDF ([links in drawings](links.md)). The year is the library release's, not the clock's, so a sheet doesn't change when the year
 does. Give your own sheet a `notice` and `license_url` for your own terms.
+
+Each sheet has its own revision, which the footer shows after its name (`r1`) and its data
+names. It goes up whenever what the sheet shows changes, so a printed copy can be told from
+a newer one; the tests fail when a sheet's drawing changes and its revision doesn't. A topic
+that needs more than one page gives the bodies of its further pages as `more`: each is drawn
+under the same title, notes and sources, the footer numbers the pages, and the PDF holds them
+all. Its Producer and Author are ictdesign.dev.
+
+```pycon
+>>> s.revision, s.pages
+(1, 1)
+```
 
 The sheet's alt text is the SVG's description, ready for the `alt` of an image or a post:
 
@@ -254,7 +272,8 @@ has with its unit, its source and what is still to be verified, with its path in
 ![A Letter data sheet titled Type 3, with a table of its standard, IEEE 802.3bt, its voltages, pairs, highest class, the most it allocates at a port, 60 W, its current per pair set and loop resistance, over its source and the standards still to be verified](images/poe-at-a-glance-type-3-letter.svg)
 
 The data of every sheet in the library is here to download, written by
-`scripts/refsheet_data.py`:
+`scripts/refsheet_data.py`, which also writes the sheets' PDF, PNG and SVG files and the
+[Resources](../resources/index.md) page that lists them:
 
 | Sheet | Data |
 | --- | --- |
@@ -303,8 +322,9 @@ with the library and take every value on it from a model, so the sheet stays rig
 
 To add a sheet to the library, put its function in a module of `refsheets`, give it the
 `data` it draws (a `DataTable` per kind of item, from the same model calls as the drawing),
-list it in `SHEETS`, run `scripts/refsheet_data.py`, and pin it in `tests/test_refsheets.py`,
-which checks each sheet's text sizes, its SVG digest on every format, a golden image, its
+give it a `category` for the Resources page, list it in `SHEETS`, run
+`scripts/refsheet_data.py` (which lists it on that page), and pin it in
+`tests/test_refsheets.py`, which checks each sheet's text sizes, its SVG digest on every format, a golden image, its
 values against the model it draws, and its data.
 
 ## License

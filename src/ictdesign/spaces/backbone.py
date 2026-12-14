@@ -24,8 +24,10 @@ between floors. ``check`` finds:
 import itertools
 from dataclasses import dataclass, field
 
+from .._compat import alias
 from ..cabling.cables import CableLine
 from ..pathways import conduit
+from ..problems import Problem as BaseProblem
 
 __all__ = ["BackboneSpace", "RiserPathway", "BackboneCable", "BuildingBackbone", "Problem",
            "BackboneReport", "media_family", "max_length_m", "check"]  # fmt: skip
@@ -108,13 +110,16 @@ class BuildingBackbone:
 
 
 @dataclass(frozen=True, slots=True)
-class Problem:
+class Problem(BaseProblem):
     """Something wrong: its ``kind`` ("length", "fill", "pathway", "connect" or
-    "diversity"), a ``message``, and the cable, pathway or space it ``concerns``."""
+    "diversity"), a ``message``, and the cable, pathway or space it concerns (``refs``, its name).
+    ``concerns`` is the deprecated name of that name."""
 
-    kind: str
-    message: str
-    concerns: str = ""
+    concerns = alias("Problem", "concerns", "refs", lambda p: p.refs[0] if p.refs else "")
+
+
+def _problem(kind: str, message: str, concerns: str = "") -> Problem:
+    return Problem(kind, message, (concerns,) if concerns else ())
 
 
 @dataclass(frozen=True, slots=True)
@@ -126,7 +131,7 @@ class BackboneReport:
 
     def about(self, name: str) -> list[Problem]:
         """The problems that concern a cable, pathway or space."""
-        return [p for p in self.problems if p.concerns == name]
+        return [p for p in self.problems if name in p.refs]
 
 
 def media_family(media: str, *, voice: bool = False) -> str:
@@ -165,11 +170,11 @@ def check(building: BuildingBackbone) -> BackboneReport:
             raise KeyError(f"{c.name} ends at spaces not in the building: {', '.join(missing)}.")
         limit = max_length_m(c.family)
         if limit is not None and c.length_m > limit:
-            problems.append(Problem("length", f"{c.name} is {c.length_m:g} m; a {c.family} "
+            problems.append(_problem("length", f"{c.name} is {c.length_m:g} m; a {c.family} "
                                     f"backbone runs at most {limit:g} m.", c.name))  # fmt: skip
         unknown = [p for p in c.pathways if p not in pathways]
         if unknown:
-            problems.append(Problem("pathway", f"{c.name} runs in pathways not in the "
+            problems.append(_problem("pathway", f"{c.name} runs in pathways not in the "
                                     f"building: {', '.join(unknown)}.", c.name))  # fmt: skip
 
     fills = {}
@@ -183,24 +188,24 @@ def check(building: BuildingBackbone) -> BackboneReport:
         if not fill.passes:
             message = (f"{p.name} is {fill.fill_pct:.0f}% full; NEC Chapter 9 allows "
                        f"{fill.limit_pct:.0f}%.")  # fmt: skip
-            problems.append(Problem("fill", message, p.name))
+            problems.append(_problem("fill", message, p.name))
 
     main = building.main_space
     if main is None:
-        problems.append(Problem("connect", f"{building.name} has no main cross-connect space.",
+        problems.append(_problem("connect", f"{building.name} has no main cross-connect space.",
                                 building.name))  # fmt: skip
     for s in building.spaces:
         if s is main:
             continue
         reaching = [c for c in building.cables if s.name in (c.a, c.b)]
         if not reaching:
-            problems.append(Problem("connect", f"{s.name} has no backbone.", s.name))
+            problems.append(_problem("connect", f"{s.name} has no backbone.", s.name))
             continue
         if not building.diverse:
             continue
         paths = {c.path for c in reaching if c.path}
         if len(paths) < 2:
-            problems.append(Problem("diversity", f"{s.name} is reached on one path; diverse "
+            problems.append(_problem("diversity", f"{s.name} is reached on one path; diverse "
                                     "backbones need two.", s.name))  # fmt: skip
             continue
         by_path: dict[str, set[str]] = {}
@@ -209,6 +214,6 @@ def check(building: BuildingBackbone) -> BackboneReport:
         groups = [v for k, v in by_path.items() if k]
         shared = {p for a, b in itertools.combinations(groups, 2) for p in a & b}
         if shared:
-            problems.append(Problem("diversity", f"{s.name}'s paths share "
+            problems.append(_problem("diversity", f"{s.name}'s paths share "
                                     f"{', '.join(sorted(shared))}.", s.name))  # fmt: skip
     return BackboneReport(fills, tuple(problems))

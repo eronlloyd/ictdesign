@@ -157,7 +157,7 @@ end on multimode fiber, or an MPO without pins:
 ... part_number = "MPO12P-MPO12PF-OM4-15M-B"
 ... """)
 >>> for p in bad.problems:
-...     print(p.table, p.row, p.sku, p.message)
+...     print(p.kind, *p.refs, p.message)
 sku 1 2LCA-2LCU-OM4-2M-B End A: APC is for single-mode fiber, not mmf-om4.
 sku 2 MPO12P-MPO12PF-OM4-15M-B End A: an MPO-12 plug is pinned or unpinned.
 >>> bad.assemblies
@@ -194,11 +194,11 @@ The sheet is a drawing like any other, in millimeters: `svg_file()` writes it as
 
 ## Sell a hybrid cable
 
-A hybrid cable carries fiber and DC power pairs under one jacket
-([`cabling.hybrids`](../reference/cabling/hybrids.md), and
+A hybrid cable carries fiber and DC power pairs under one jacket: an assembly with `power`
+([`cabling.assemblies`](../reference/cabling/assemblies.md), and
 [Write cabling and racks as text](text.md#a-hybrid-cable)). A row whose line or part number
-joins power conductors to its fiber with `+` is one: it goes to `hybrids`, its fiber checked as
-an assembly is, and its sheet draws the one jacket breaking out into the fiber and the power
+joins power conductors to its fiber with `+` is one: it goes to `assemblies` with the rest,
+checked as any assembly is, and its sheet draws the one jacket breaking out into the fiber and the power
 pairs, and lists the power conductors' resistance from
 [`power.conductors`](../reference/power/conductors.md):
 
@@ -214,27 +214,27 @@ pairs, and lists the power conductors' resistance from
 ... part_number = "2LCU-2LCU-OS2+2X16AWGCU-50M-B"
 ... """
 ... )
->>> [h.part_number for h in cables.hybrids]
-['2LCU-2LCU-OS2+2X12AWGCUSTR-30M-B', '2LCU-2LCU-OS2+2X16AWGCU-50M-B']
->>> for row in catalog.hybrid_rows(cables.hybrids[1]):
+>>> [(a.part_number, a.power[0].text) for a in cables.assemblies]
+[('2LCU-2LCU-OS2+2X12AWGCUSTR-30M-B', '2 × 12 AWG Cu stranded'), ('2LCU-2LCU-OS2+2X16AWGCU-50M-B', '2 × 16 AWG Cu')]
+>>> for row in catalog.hybrid_rows(cables.assemblies[1]):
 ...     print(*row, sep=": ")
 Cable types: smf-os2
 Length: 50 m
-Fiber unit: 2 × LC/UPC → 2 × LC/UPC
+Fiber: 2 × LC/UPC → 2 × LC/UPC
 Profile, polarity: trunk-2c1p, type B
 Power conductors: 2 × 16 AWG Cu
 Resistance: 13.17 Ω/km at 20 °C
 Out and back: 1.32 Ω over 50 m
->>> sheet = catalog.spec_sheet(cables.hybrids[0], cables, sheet="1 of 2")
+>>> sheet = catalog.spec_sheet(cables.assemblies[0], cables, sheet="1 of 2")
 ```
 
 <!-- output: sheet as hybrid-spec-sheet.svg -->
 
 ![A spec sheet for a hybrid cable: one jacket breaking out into duplex LC legs and a pair of bare power conductors at each end](images/hybrid-spec-sheet.svg)
 
-In the index a hybrid's cable types are its fiber's and its power conductors', joined by `+`.
-A kit follows the fiber of it, written `unit fiber, PART NUMBER` among its items, and its parts
-list counts the hybrid cable by its part number:
+In the index a hybrid's cable type is its fiber's and its power conductors', joined by `+`.
+A kit lists it by its part number like any assembly; the channel's loss is the fiber's, and
+its parts list counts the hybrid cable once:
 
 ```pycon
 >>> kits = catalog.read(
@@ -243,7 +243,7 @@ list counts the hybrid cable by its part number:
 ... name = "Camera feed"
 ... part_number = "KIT-CAM-1"
 ... items = ["2LCU-2LCU-OS2-3M-B", "lc-adapter",
-...          "unit fiber, 2LCU-2LCU-OS2+2X12AWGCUSTR-30M-B"]
+...          "2LCU-2LCU-OS2+2X12AWGCUSTR-30M-B"]
 ... """,
 ...     catalog=cables,
 ... )
