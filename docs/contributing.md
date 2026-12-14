@@ -238,6 +238,13 @@ uv run zensical serve
 - Don't let a wrapped line start with an issue number (`#132`): Markdown reads it as a
   heading. Move the break so the number stays on the line before; `tests/test_markdown_lines.py`
   checks every page.
+- A blog post marked `draft: true`, or dated in the future, is left out of the live site until
+  it's published. To read one before then, put `/preview/` after the domain in its address:
+  `https://www.ictdesign.dev/preview/blog/<date>/<slug>/`. The Docs workflow rebuilds that
+  copy with drafts on every deploy from `main` (`scripts/docs_preview.py`), so a draft shows
+  there once it's merged; before that, `uv run zensical serve` shows it on your machine. The
+  preview is marked `noindex`, has no sitemap and isn't linked from the live site, but anyone
+  with the address can read it, so keep anything private out of a draft.
 
 ## Milestone posts
 
