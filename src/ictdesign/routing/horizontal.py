@@ -145,8 +145,9 @@ class CeilingZone:
         """The height the cables run at: the ceiling plus the clearance above it."""
         return round(self.number("ceiling-height") + self.number("cable-above-ceiling"))
 
-    def holds(self, x: float, y: float) -> bool:
-        return inside((x, y), self.outline)
+    def holds(self, x_mm: float, y_mm: float) -> bool:
+        """Whether plan point (``x_mm``, ``y_mm``) is in the zone (its edge counts)."""
+        return inside((x_mm, y_mm), self.outline)
 
 
 @dataclass(frozen=True, slots=True)
@@ -528,12 +529,20 @@ def _serving(layout: Layout) -> list[Space]:
 def _room_end(layout: Layout, space: Space, outlet) -> tuple[int, int, int]:
     """Where a link ends in its room: the top of the rack its first jack's panel is in, else
     the middle of the room at its ceiling."""
-    from ..cabling.horizontal import _rack_end
+    from ..identifiers import IdentifierError
+    from ..identifiers import Port as PortId
+    from ..spaces.rack_views import frame
 
     link = next((j.link for j in outlet.jacks if j.link), "")
-    end = _rack_end(layout, link, space.name) if link else None
-    if end is not None and space.holds((end[0], end[1], end[0], end[1])):
-        return round(end[0]), round(end[1]), round(end[2])
+    try:
+        tile = PortId.parse(link).panel.rack.tile if link else ""
+    except IdentifierError:
+        tile = ""
+    for p in layout.racks if tile else ():
+        x0, y0, x1, y1 = p.box_mm
+        x, y = (x0 + x1) / 2, (y0 + y1) / 2
+        if tile in (layout.location(p), p.rack.name) and space.holds((x, y, x, y)):
+            return round(x), round(y), round(frame(p.rack.rack_type).height_mm)
     xs = [p[0] for p in space.outline]
     ys = [p[1] for p in space.outline]
     ceiling = space.ceiling_mm if space.ceiling_mm is not None else layout.floor.ceiling_mm
