@@ -14,7 +14,7 @@ adapt them under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), cred
 
 ## Reference sheets
 
-[Fiber and optical](#fiber-and-optical) · [Testing and OTDR](#testing-and-otdr) · [Connectors and pluggables](#connectors-and-pluggables) · [Copper](#copper) · [Networking](#networking)
+[Fiber and optical](#fiber-and-optical) · [Testing and OTDR](#testing-and-otdr) · [Connectors and pluggables](#connectors-and-pluggables) · [Copper](#copper) · [PON and FTTx](#pon-and-fttx) · [Networking](#networking)
 
 ### Fiber and optical
 
@@ -179,6 +179,21 @@ The two schemes differ only on pins 1, 2, 3, 6: the orange and green pairs trade
 - **Share:** [PNG, 1920 × 1080](sheets/rj45-pinouts.png) · [SVG](sheets/rj45-pinouts.svg)
 - **Data:** [JSON](../howto/data/rj45-pinouts.json) · [RJ45 pins CSV](../howto/data/rj45-pinouts-pins.csv)
 - **To be verified:** ANSI/TIA-568.2-D (#136); IEEE 802.3 clauses 14, 25, 33, 40 and 145 (#82)
+
+### PON and FTTx
+
+#### PON at a glance: wavelengths, loss classes and a split worked
+
+r1 · 1 page
+
+[![Wavelength bands on one scale from 1250 to 1600 nm: GPON B+ downstream 1480–1500 nm, upstream 1260–1360 nm; GPON C+ downstream 1480–1500 nm, upstream 1290–1330 nm; XGS-PON N1, N2, E1, E2 downstream 1575–1580 nm, upstream 1260–1280 nm. Attenuation range of each path loss class: GPON B+ 13 to 28 dB; GPON C+ 17 to 32 dB; XGS-PON N1 14 to 29 dB; XGS-PON N2 16 to 31 dB; XGS-PON E1 18 to 33 dB; XGS-PON E2 20 to 35 dB. Systems: GPON (ITU-T G.984.2) 2.49 Gb/s down, 1.24 Gb/s up; XGS-PON (ITU-T G.9807.1) 9.95 Gb/s down, 9.95 Gb/s up. A 1:32 split worked: Fiber 0.74 dB; Connectors (mated pairs) 3 dB; Splices 0.6 dB; Splitters 1:8 and 1:4 18.1 dB; Cable margin 3 dB; Total, against class B+ 13 to 28 dB 25.44 dB.](sheets/pon-at-a-glance.png){ loading=lazy }](sheets/pon-at-a-glance-letter.pdf)
+
+GPON and XGS-PON can share one fiber once GPON's upstream keeps to the narrow 1290–1330 nm band, clear of XGS-PON's 1260–1280 nm. The class sets the loss the ODN must fall within: a 1:32 split over 2.46 km loses 25.44 dB, inside class B+ with 2.56 dB to spare.
+
+- **Print:** [PDF, US Letter](sheets/pon-at-a-glance-letter.pdf) · [PDF, ISO A4](sheets/pon-at-a-glance-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/pon-at-a-glance.png) · [SVG](sheets/pon-at-a-glance.svg)
+- **Data:** [JSON](../howto/data/pon-at-a-glance.json) · [Optical path loss classes CSV](../howto/data/pon-at-a-glance-classes.csv)
+- **To be verified:** ITU-T G.984.2 and G.9807.1 class tables (#374)
 
 ### Networking
 

@@ -43,6 +43,10 @@
     "revision": 1,
     "digest": "e6ec4da84a98dd84dd6333f9c605fb7abb8d90469171915ca0db5b861eb94a10"
   },
+  "pon-at-a-glance": {
+    "revision": 1,
+    "digest": "5a1dea96643ba933b4f0dd3850bf9daf841eb86196b3202fb60710b23b1e855d"
+  },
   "reading-an-otdr-trace": {
     "revision": 1,
     "digest": "65094d08e9e0fd729828ab2c553a0786394bded983a9d7aa7a8e26b12fa3c020"

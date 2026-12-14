@@ -24,7 +24,7 @@ sheet in the library is on the [Resources](../resources/index.md) page, to print
 ```pycon
 >>> from ictdesign.refsheets import SHEETS, sheet
 >>> sorted(SHEETS)
-['connector-field-guide', 'connector-types', 'copper-channel', 'fiber-cables', 'fiber-color-code', 'fiber-reach', 'ipv4-subnetting', 'mpo-polarity', 'optical-loss-budget', 'pluggable-form-factors', 'poe-at-a-glance', 'reading-an-otdr-trace', 'rj45-pinouts']
+['connector-field-guide', 'connector-types', 'copper-channel', 'fiber-cables', 'fiber-color-code', 'fiber-reach', 'ipv4-subnetting', 'mpo-polarity', 'optical-loss-budget', 'pluggable-form-factors', 'poe-at-a-glance', 'pon-at-a-glance', 'reading-an-otdr-trace', 'rj45-pinouts']
 >>> s = sheet("rj45-pinouts")
 >>> s.title
 'RJ45 pinouts: T568A, T568B and the pins each application uses'
@@ -216,6 +216,21 @@ holds each to:
 
 <!-- output: d as copper-channel-wide.svg -->
 ![Anatomy of a copper channel: switch, equipment cord, patch panel 1, patch cord, patch panel 2, horizontal cable, an optional consolidation point 3, cable, outlet 4, work area cord and device; the permanent link from patch panel 2 to the outlet, at most 90 m with 3 connections, and the channel from cord end to cord end, at most 100 m with 4; a chart of channel insertion loss across frequency for Categories 5e, 6 and 6A, and a table of the length, connection, cord and skew rules](images/copper-channel-wide.svg)
+
+PON at a glance puts the wavelengths of GPON and XGS-PON on one scale, the attenuation
+range of every class from [`network.pon`](../reference/network/pon.md), and a 1:32
+split worked to the loss at one ONT with `ont_losses`:
+
+```pycon
+>>> from ictdesign.refsheets.pon import worked
+>>> ont = worked()
+>>> round(ont.loss.total_db, 2), ont.range_db, ont.passes
+(25.44, (13, 28), True)
+>>> d = sheet("pon-at-a-glance").page("wide")
+```
+
+<!-- output: d as pon-at-a-glance-wide.svg -->
+![PON at a glance: downstream and upstream bands on a 1250 to 1600 nm scale for GPON B+ (1480 to 1500 and 1260 to 1360 nm), GPON C+ (1480 to 1500 and 1290 to 1330 nm) and XGS-PON (1575 to 1580 and 1260 to 1280 nm); the attenuation ranges of classes B+ 13 to 28 dB, C+ 17 to 32, N1 14 to 29, N2 16 to 31, E1 18 to 33 and E2 20 to 35 dB with the worked split's 25.44 dB marked; a table of the systems' rates and bands; and the 1:32 split's loss item by item](images/pon-at-a-glance-wide.svg)
 
 ## Pick a format
 

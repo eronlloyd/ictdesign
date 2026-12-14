@@ -855,3 +855,22 @@ def test_copper_channel_sheet_states_the_transmission_limits():
     assert "Permanent link: at most 90 m, 3 connections" in texts
     for f in s.formats:
         assert s.check(f) == []
+
+
+def test_pon_sheet_shows_every_class_and_the_worked_split():
+    from ictdesign.network.pon.classes import path_classes
+    from ictdesign.refsheets.pon import worked
+
+    s = sheet("pon-at-a-glance")
+    for c in path_classes():
+        row = s.item(c.slug)[1]
+        assert (row["min_loss_db"], row["max_loss_db"]) == c.range_db
+    w = worked()
+    # hand check: 1:8 (10.7 dB) and 1:4 (7.4 dB) splitters, 2.46 km at 0.3 dB/km, six
+    # connections at 0.5 dB, six splices at 0.1 dB and a 3 dB margin
+    assert round(w.loss.total_db, 2) == round(10.7 + 7.4 + 2.46 * 0.3 + 6 * 0.5 + 6 * 0.1 + 3, 2)
+    assert w.passes and "25.44 dB" in s.lede
+    texts = _texts(s.page("wide"))
+    assert "13 to 28 dB" in texts and "20 to 35 dB" in texts
+    for f in s.formats:
+        assert s.check(f) == []

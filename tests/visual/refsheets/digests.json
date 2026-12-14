@@ -97,6 +97,15 @@
     "letter": "8c5e14a4b6f5342bc1f9f9d9c22e00d9be4f244ac4539f060391012827022741",
     "a4": "76c95e268692f0ea754822cc035c6fe7b57d6a73469c84be184f7e3f67c2efeb"
   },
+  "pon-at-a-glance": {
+    "wide": "5a1dea96643ba933b4f0dd3850bf9daf841eb86196b3202fb60710b23b1e855d",
+    "letter": "0ff7e60f18a8c121293095e90eb16fd4aee6502b9c6af51f67a945dd1c70a1d9",
+    "a4": "495b29b9d7fe0ee691abb94c20445c147227c3e6e17989708c88fd9cfc77bb1e"
+  },
+  "pon-at-a-glance/gpon-b-plus": {
+    "letter": "93a02b7d0a303c35188153450655f0e13e0f87b8f87524cf157f34996f77a189",
+    "a4": "677a63e7be8e32b039bb70bbd6035b991f3e1dad393c6c6f3ff4e5571eeed811"
+  },
   "reading-an-otdr-trace": {
     "wide": "65094d08e9e0fd729828ab2c553a0786394bded983a9d7aa7a8e26b12fa3c020",
     "letter": "c5791dd55f4b786191d67ea7955ff3ee8173a45fbec4600e443e7e9a0b39403a",
