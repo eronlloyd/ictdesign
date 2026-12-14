@@ -19,6 +19,9 @@ the [tutorial](../intro/tutorial01.md).
 - [Coordinate a data hall in height](hall-views.md): pathway tiers, lights and sprinklers,
   aisle containment, coordination zones that follow their spaces, height checks, row
   elevations and sections.
+- [Style drawings and models with style files](style-files.md): symbols of lines, fills,
+  markers, generated geometry and effects, labels placed clear of each other, and style files
+  that restyle any drawing by its data and color 3D model views and IFC files.
 - [Route cables through a data hall's trays](tray-routing.md): each cable's route through the
   trays, the fill of every stretch, dense and overfilled trays found, the plan shaded by fill
   and a cable schedule.
