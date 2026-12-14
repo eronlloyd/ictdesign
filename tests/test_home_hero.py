@@ -2,6 +2,7 @@
 draw over a 3D view: ``ifc.view.projection`` and the text color of ``draw.styles.legend``."""
 
 import importlib.util
+import math
 from pathlib import Path
 
 import pytest
@@ -83,3 +84,36 @@ def test_hero_files_carry_the_credit_and_are_the_same_each_run(hero):
         svg = data.decode()
         assert "ictdesign.dev" in svg and "CC BY 4.0" in svg
         assert "creativecommons.org/licenses/by/4.0/" in svg
+
+
+def test_fillet_sweeps_each_corner_round_an_arc_that_fits():
+    from ictdesign.geometry.plan import PlanError, fillet
+
+    swept = fillet([(0, 0), (100, 0), (100, 100), (200, 100)], [50, 30])
+    # the first corner round (50, 50) at 50, the second round (130, 70) at 30
+    first = [p for p in swept if p[0] <= 100 and 0 < p[1] < 50]
+    assert first and all(abs(math.dist((50, 50), p) - 50) < 1e-6 for p in first)
+    second = [p for p in swept if 100 < p[0] < 130 and 70 <= p[1] < 100]
+    assert second and all(abs(math.dist((130, 70), p) - 30) < 1e-6 for p in second)
+    # a radius too big for its segments shrinks to fit, sharing the middle one
+    tight = fillet([(0, 0), (100, 0), (100, 40), (200, 40)], 500)
+    assert max(p[1] for p in tight) == 40 and min(p[1] for p in tight) == 0
+    # straight on and radius 0 keep the corner; the count of radii is checked
+    assert fillet([(0, 0), (50, 0), (100, 0)], 20) == [(0.0, 0.0), (50.0, 0.0), (100.0, 0.0)]
+    assert fillet([(0, 0), (50, 0), (50, 50)], 0) == [(0.0, 0.0), (50.0, 0.0), (50.0, 50.0)]
+    with pytest.raises(PlanError):
+        fillet([(0, 0), (50, 0), (50, 50)], [10, 20])
+
+
+def test_hero_bundles_have_no_sharp_corners(hero):
+    """Every bundle turns through arcs: no two of its segments meet at more than 15 degrees
+    in the view, so no corner reads as sharp."""
+    d = hero.hero("light")
+    for it in d.items:
+        if getattr(it, "meta", None) and it.meta.kind == "bundle":
+            pts = [p for i, p in enumerate(it.points) if i == 0 or p != it.points[i - 1]]
+            for a, b, c in zip(pts, pts[1:], pts[2:], strict=False):
+                t1 = math.atan2(b[1] - a[1], b[0] - a[0])
+                t2 = math.atan2(c[1] - b[1], c[0] - b[0])
+                turn = abs((t2 - t1 + math.pi) % (2 * math.pi) - math.pi)
+                assert math.degrees(turn) < 15, (it.meta.id, a, b, c)

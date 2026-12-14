@@ -36,6 +36,7 @@ from ictdesign.draw.labels import Label, place_labels
 from ictdesign.draw.layout import open_corner
 from ictdesign.draw.styles import apply_style, legend, load_style
 from ictdesign.draw.text import text_width
+from ictdesign.geometry.plan import fillet, line_length, line_substring, offset_curve, point_along
 from ictdesign.ifc.model import ifc_model
 from ictdesign.ifc.view import model_view, projection
 from ictdesign.pathways.components import components
@@ -61,8 +62,8 @@ LAYERS = {"ground": "Floor", "0": "Model", "analysis": "Tray fill", "cables": "C
 GROUND_MM = (700.0, 500.0, 9700.0, 3400.0)  # the floor drawn under the equipment
 
 
-def hall():
-    """The layout and its routed cables."""
+def hall(cabinets: int = 8):
+    """The layout and its routed cables, from the first ``cabinets`` of the row to the MDA."""
     lay = Layout(Floor("Hall 1", rect(600, 600, 9700, 3400), ceiling_mm=CEILING_MM))
     cabinet = rack_type("generic-cabinet-42u-600x1070")
     for i in range(8):
@@ -81,67 +82,33 @@ def hall():
     cables = []
     for p in lay.racks:
         name = p.rack.name
-        if name != "MDA":
+        if name != "MDA" and int(name[1:]) <= cabinets:
             cables.append(Cable(f"{name}-F", name, "MDA", CableLine.of("fiber-osp", 2), slack_m=3))
             cables.append(Cable(f"{name}-C", name, "MDA", CableLine.of("cat6a", 24), slack_m=3))
     return lay, route_cables(lay, cables)
 
 
-def _offset(points, d):
-    """``points`` moved ``d`` to their left (plan y runs south), corners mitered."""
+def _bezier(p0, p1, p2, p3, steps: int = 16) -> list:
+    """A cubic Bézier curve from ``p0`` to ``p3`` in 3D, pulled by ``p1`` and ``p2``."""
     out = []
-    for i, (x, y) in enumerate(points):
-        normals = []
-        pairs = []
-        if i:
-            pairs.append((points[i - 1], points[i]))
-        if i + 1 < len(points):
-            pairs.append((points[i], points[i + 1]))
-        for a, b in pairs:
-            if a != b:
-                n = math.dist(a, b)
-                normals.append(((b[1] - a[1]) / n, -(b[0] - a[0]) / n))
-        nx, ny = sum(n[0] for n in normals), sum(n[1] for n in normals)
-        k = math.hypot(nx, ny) or 1.0
-        nx, ny = nx / k, ny / k
-        cos = normals[0][0] * nx + normals[0][1] * ny
-        out.append((x + nx * d / cos, y + ny * d / cos))
+    for k in range(steps + 1):
+        t = k / steps
+        w = ((1 - t) ** 3, 3 * (1 - t) ** 2 * t, 3 * (1 - t) * t * t, t**3)
+        out.append(tuple(sum(wi * p[i] for wi, p in zip(w, (p0, p1, p2, p3), strict=True))
+                         for i in range(3)))  # fmt: skip
     return out
 
 
-def _sweep(points, radii):
-    """``points`` with each inside corner swept round at its radius from ``radii`` (a
-    function of the corner's index and its turn, +1 left and -1 right)."""
-    out = [points[0]]
-    for i in range(1, len(points) - 1):
-        a, b, c = points[i - 1], points[i], points[i + 1]
-        v1, v2 = (a[0] - b[0], a[1] - b[1]), (c[0] - b[0], c[1] - b[1])
-        l1, l2 = math.hypot(*v1), math.hypot(*v2)
-        turn = v1[0] * v2[1] - v1[1] * v2[0]
-        if not l1 or not l2 or abs(turn) < 1e-6 * l1 * l2:
-            out.append(b)
-            continue
-        angle = math.pi - math.acos(
-            max(-1.0, min(1.0, (v1[0] * v2[0] + v1[1] * v2[1]) / (l1 * l2)))
-        )
-        r = radii(i, 1 if turn > 0 else -1)
-        t = min(r * math.tan(angle / 2), l1, l2)
-        p1 = (b[0] + v1[0] / l1 * t, b[1] + v1[1] / l1 * t)
-        p2 = (b[0] + v2[0] / l2 * t, b[1] + v2[1] / l2 * t)
-        # the arc's center, r from both tangent points, inside the turn
-        bis = ((v1[0] / l1 + v2[0] / l2), (v1[1] / l1 + v2[1] / l2))
-        bl = math.hypot(*bis)
-        dc = math.hypot(t, r)
-        cx, cy = b[0] + bis[0] / bl * dc, b[1] + bis[1] / bl * dc
-        a0 = math.atan2(p1[1] - cy, p1[0] - cx)
-        a1 = math.atan2(p2[1] - cy, p2[0] - cx)
-        sweep = (a1 - a0 + math.pi) % (2 * math.pi) - math.pi
-        steps = 12
-        for k in range(steps + 1):
-            a = a0 + sweep * k / steps
-            out.append((cx + r * math.cos(a), cy + r * math.sin(a)))
-    out.append(points[-1])
-    return out
+def _drop(top, lane, heading, z: float, roof_z: float = 2000.0) -> list:
+    """A bundle's drop over a waterfall: from the cabinet's roof straight up to ``top``, then
+    swept round in one smooth curve into the tray at ``lane``, running ``heading`` (a plan
+    unit vector), at height ``z``."""
+    x, y, z_top = top
+    reach = max(math.dist((x, y), lane), z - z_top) * 0.6
+    curve = _bezier((x, y, z_top), (x, y, z_top + reach),
+                    (lane[0] - heading[0] * reach, lane[1] - heading[1] * reach, z),
+                    (lane[0], lane[1], z))  # fmt: skip
+    return [(x, y, roof_z), *curve]
 
 
 def _bundle_od(line: CableLine) -> float:
@@ -150,12 +117,16 @@ def _bundle_od(line: CableLine) -> float:
 
 
 def hero(
-    theme: str = "light", *, azimuth_deg: float = AZIMUTH_DEG, elevation_deg: float = ELEVATION_DEG
+    theme: str = "light",
+    *,
+    azimuth_deg: float = AZIMUTH_DEG,
+    elevation_deg: float = ELEVATION_DEG,
+    cabinets: int = 8,
 ) -> Drawing:
     """The drawing, in the look of ``hero-<theme>.toml``, seen from ``azimuth_deg`` east of
-    south and ``elevation_deg`` above the floor."""
+    south and ``elevation_deg`` above the floor, with cables from the first ``cabinets``."""
     sheet = load_style(HERE / f"hero-{theme}.toml")
-    lay, plan = hall()
+    lay, plan = hall(cabinets)
     parts = components(lay)
     to_view = projection(azimuth_deg, elevation_deg, plan=True)
 
@@ -198,42 +169,63 @@ def hero(
                           layer="analysis",
                           meta=Meta.of(f"{s.key}:{i}", "fill", fill_pct=round(t.fill_pct, 1),
                                        cables=t.count)))  # fmt: skip
-    # the target, as a dashed guide along the run's far rail at its height
-    ways = {w.name: w.points for w in lay.pathways}
-    run = [*ways["Row A"], ways["Spine"][-1], ways["MDA feed"][-1]]
+    # the target, as a dashed guide over the panels: along the far rail of each tray, swept
+    # round the bends as the rails are (inside the first turn, outside the second)
+    (row0, row1), (_, spine1), (_, feed1) = (w.points for w in lay.pathways)
+    wr, ws = widths["Row A"] / 2, widths["Spine"] / 2
+    rail = [(row0[0], row0[1] - wr), (row1[0] - ws, row1[1] - wr),
+            (spine1[0] - ws, spine1[1] - ws), (feed1[0], feed1[1] - ws)]  # fmt: skip
+    turns = [bends[tuple(row1)], bends[tuple(spine1)]]
+    rail = fillet(rail, [turns[0].radius_mm, turns[1].radius_mm + 2 * ws])
     z = TRAY_Z_MM + 120 + TARGET_PCT * FILL_MM_PER_PCT
-    guide = tuple(view(x, y, z) for x, y in _offset(run, -ROW_WIDTH_MM / 2))
+    guide = tuple(view(x, y, z) for x, y in rail)
     d.add(Polyline(guide, style="guide", layer="analysis"))
 
-    # the bundles: fiber in the tray's far side, copper in the near, two layers deep
-    routed = sorted(plan.cables, key=lambda c: (c.cable.line.cable_type, c.route.points[0][0]))
-    fiber = [c for c in routed if c.cable.line.cable_type == "fiber-osp"]
-    copper = [c for c in routed if c.cable.line.cable_type != "fiber-osp"]
-    for group, start, step in ((fiber, -120.0, 30.0), (copper, -20.0, 48.0)):
-        for i, rc in enumerate(group):
+    # the bundles, in two layers: copper on the rungs, fiber over its back. Across each they
+    # lie in the order they leave the tray, the cabinet nearest the MDA at the front, so each
+    # drops over its waterfall without crossing another
+    names = racks_in(lay)
+    mda = racks["MDA"].box_mm
+    margin = 15.0
+    for service, cable_type in (("copper", "cat6a"), ("fiber", "fiber-osp")):
+        group = [rc for rc in plan.cables if rc.cable.line.cable_type == cable_type]
+        group.sort(key=lambda rc: names.index(rc.cable.a))  # back to front, drawn so
+        od_copper = _bundle_od(CableLine.of("cat6a", 24))
+        for rc in group:
             line = rc.cable.line
             od = _bundle_od(line)
-            across = start + step * (i % 4)
-            layer = i // 4
-            _, drop_a, *middle, drop_b, _ = rc.route.points  # rack, drop-out, …, drop-out, rack
-            path = _offset([drop_a, *middle, drop_b], -across)
-
-            def radius(k, turn, middle=middle, across=across):
-                bend = bends.get(tuple(middle[k - 1])) if 0 < k <= len(middle) else None
-                r = bend.reach_mm if bend is not None else 450.0
-                return r - turn * across
-
-            path = _sweep(path, radius)
-            z = TRAY_Z_MM + 25 + od / 2 + layer * 40
-            face = racks[rc.cable.a].box_mm[3]  # its front face, under the waterfall's lip
-            x_drop = path[0][0] + (60.0 if line.cable_type == "fiber-osp" else -40.0)
-            mda = racks["MDA"].box_mm
-            pts3 = [(x_drop, face - 40, 2000.0), (x_drop, face - 40, z - 260),
-                    (x_drop, face - 70, z - 60), (path[0][0], path[0][1] + 40, z),
-                    *((x, y, z) for x, y in path[1:]),
-                    (mda[0] - 30, path[-1][1], z - 60), (mda[0] + 40, path[-1][1], z - 260),
-                    (mda[0] + 40, path[-1][1], 2000.0)]  # fmt: skip
-            service = "fiber" if line.cable_type == "fiber-osp" else "copper"
+            # copper across the tray; fiber over its back half, where the copper is deepest
+            band = ROW_WIDTH_MM - 2 * margin if service == "copper" else ROW_WIDTH_MM * 0.45
+            pitch = (band - od) / (len(names) - 1)
+            front = len(names) - 1 - names.index(rc.cable.a)  # 0 for the front lane
+            across = ROW_WIDTH_MM / 2 - margin - band + od / 2 + front * pitch  # + is the back
+            z = TRAY_Z_MM + 25 + (od / 2 if service == "copper" else od_copper + od / 2)
+            _, drop_a, *middle, drop_b, _ = rc.route.points  # rack, drop-out, …, rack
+            middle = [p for p in middle if tuple(p) in bends]  # the turns, not the drop-outs
+            lane = offset_curve([drop_a, *middle, drop_b], across)
+            assert len(lane) == len(middle) + 2
+            radii = []
+            for k, corner in enumerate(middle, 1):
+                (ax, ay), (bx, by), (cx, cy) = lane[k - 1], lane[k], lane[k + 1]
+                left = (bx - ax) * (cy - by) - (by - ay) * (cx - bx) < 0  # on the page
+                bend = bends[tuple(corner)]
+                radii.append(bend.reach_mm - across if left else bend.reach_mm + across)
+            lane = fillet(lane, radii)
+            length = line_length(lane)
+            lead = 320.0  # the curve over each waterfall takes this much of the tray
+            start, heading = point_along(lane, lead)
+            end, heading_end = point_along(lane, length - lead)
+            ux, uy = math.cos(math.radians(heading)), math.sin(math.radians(heading))
+            vx, vy = math.cos(math.radians(heading_end)), math.sin(math.radians(heading_end))
+            face = racks[rc.cable.a].box_mm[3]  # its front face, past the waterfall's lip
+            x_drop = drop_a[0] + (70.0 if service == "fiber" else -50.0)
+            near = _drop((x_drop, face - LIP_MM / 2, z - 240), start, (ux, uy), z)
+            far = _drop((mda[0] + LIP_MM / 2, end[1], z - 240), end, (-vx, -vy), z)
+            pts3 = []  # the drop, the run in the tray and the drop at the MDA, joined
+            for p in (*near, *((x, y, z) for x, y in line_substring(lane, lead, length - lead)),
+                      *reversed(far)):  # fmt: skip
+                if not pts3 or math.dist(pts3[-1], p) > 1.0:
+                    pts3.append(p)
             d.add(Polyline(tuple(view(*p) for p in pts3), layer="cables",
                            meta=Meta.of(rc.name, "bundle", service=service,
                                         od_mm=round(od, 1), count=line.count,
@@ -282,9 +274,15 @@ def _callouts(lay, plan, parts, view, guide) -> tuple[list[Label], list[Text]]:
     least, _source = bend_radius(fiber)
     for c in parts:
         if c.kind == "bend":
+            # the middle of its centerline arc: on the bisector of its arms, inside the corner
             x, y, _ = c.points[0]
-            labels.append(Label(f"Sweep R {c.radius_mm:.0f} ≥ {least:.0f} mm", TEXT_MM,
-                                view(x - 160, y - 160, TRAY_Z_MM), priority=8,
+            (ax, ay), (bx, by) = c.arms
+            bis = math.hypot(ax + bx, ay + by)
+            half = math.radians(180.0 - c.angle_deg) / 2  # half the angle between the arms
+            gap = c.reach_mm / math.sin(half) - c.reach_mm  # from the corner to the arc
+            mid = (x + (ax + bx) / bis * gap, y + (ay + by) / bis * gap)
+            labels.append(Label(f"Sweep R{c.radius_mm:.0f} ≥ fiber R{least:.0f}", TEXT_MM,
+                                view(*mid, TRAY_Z_MM + 100), priority=8,
                                 style="callout"))  # fmt: skip
             break
     # the supports on the row: their spacing against the tray's span
@@ -327,7 +325,7 @@ def _key(d: Drawing, sheet, lay, plan, parts) -> None:
     warnings = sum(p.severity == "warning" for p in plan.problems)
     errors = sum(p.severity == "error" for p in plan.problems)
     facts = [
-        f"{len(racks_in(lay))} cabinets, {total} cables",
+        f"{_count(len({rc.cable.a for rc in plan.cables}), 'cabinet')}, {total} cables",
         f"{sum(c.kind == 'bend' for c in parts)} sweeps, "
         f"{sum(c.kind == 'support' for c in parts)} supports",
         f"Longest route {longest:.1f} m",
