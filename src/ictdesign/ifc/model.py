@@ -54,7 +54,7 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..spaces.floor import Layout, PlacedRack
 
 __all__ = ["Geometry", "Port", "Element", "ElementType", "System", "IfcModel", "IfcModelError",
-           "ifc_model", "route_text", "STYLES"]  # fmt: skip
+           "ifc_model", "route_text", "STYLES", "PHASES"]  # fmt: skip
 
 Point3 = tuple[float, float, float]
 Value = tuple[str, Any]  # an IFC measure or value type and the value, such as ("IfcLabel", "A")
@@ -841,6 +841,22 @@ def _device_ports(dt, box, key: str, label: str) -> tuple[Port, ...]:
     return tuple(out)
 
 
+PHASES = {
+    # NetBox rack status (spaces.floor.STATUSES)
+    "planned": "NEW", "reserved": "NEW", "available": "EXISTING", "active": "EXISTING",
+    "deprecated": "DEMOLISH",
+    # NetBox cable status (cabling.connections.CABLE_STATUSES)
+    "connected": "EXISTING", "decommissioning": "DEMOLISH",
+}  # fmt: skip
+"""The IFC phase (``PEnum_ElementStatus``: NEW, EXISTING, DEMOLISH, TEMPORARY) that a rack's
+or a cable's status is written as, in the ``Status`` of its ``Pset_*Common`` set; the
+library's own status stays in ``ICT_Rack`` and ``ICT_Cable``."""
+
+
+def _phase(pset: str, status: str) -> tuple[str, tuple]:
+    return _pset(pset, ("Status", ("PEnum_ElementStatus", PHASES.get(status, "NOTKNOWN"))))
+
+
 def _rack_elements(layout: Layout, schema: str) -> tuple[list[ElementType], list[Element],
                                                          dict[str, tuple]]:  # fmt: skip
     from ..spaces.keys import device_key, rack_key
@@ -901,7 +917,8 @@ def _rack_elements(layout: Layout, schema: str) -> tuple[list[ElementType], list
                                         ("Facing", _label(p.facing)),
                                         ("PowerBudget", ("IfcPowerMeasure",
                                                          p.rack.power_budget_w)),
-                                        ("Weight", ("IfcMassMeasure", _r(p.weight_kg)))),),
+                                        ("Weight", ("IfcMassMeasure", _r(p.weight_kg)))),
+                                 _phase("Pset_FurnitureTypeCommon", p.status)),
                            space=space,
                            systems=("system:communication",)))  # fmt: skip
         where[rk] = (p, f, origin, ax)
@@ -1029,7 +1046,8 @@ def _cable_elements(layout: Layout, plant: Plant, schema: str, ports: dict, wher
                        ("Carriers", ("IfcText", " ".join(global_id(k) for k in used))),
                        ("OrderedLength", ("IfcPositiveLengthMeasure",
                                           _r(length[0] * 1000) if length and length[1] == "m"
-                                          else None)))]  # fmt: skip
+                                          else None))),
+                 _phase("Pset_CableSegmentTypeCommon", cable.status)]  # fmt: skip
         name = cable.label or f"{cable.a_terminations[0]} to {cable.b_terminations[0]}"
         out.append(Element(ck, "IfcCableSegment", cp, co, name, (0.0, 0.0, 0.0),
                            geometry=(Geometry("disk", radius=_r(radius), path=path),),
