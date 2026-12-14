@@ -7,6 +7,8 @@ links each jack to its panel port (some through a consolidation point), estimate
 length, and draws the plan and the schedules. Faceplates, mountings and the rules come from
 [`outlets.toml`](../reference/data/outlets.md). The ANSI/TIA-568.1 limits are as
 specifications reproduce them and still need validation.
+The [physical channel post](../blog/posts/2026-12-21-physical-channel.md) shows the whole of it on
+one smaller floor.
 
 ## The floor and its spaces
 
