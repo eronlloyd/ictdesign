@@ -149,9 +149,14 @@ class Rules:
     cable_listing: str = ""
     rows: dict = field(default_factory=rule_rows)
     _seen: dict = field(default_factory=dict, repr=False)
+    _ways: dict = field(default_factory=dict, repr=False)  # pathways by name, filled on first use
 
     def _pathway(self, name: str):
-        return next((w for w in self.layout.pathways if w.name == name), None)
+        """The layout's pathway named ``name`` (the first, as a search in order finds it)."""
+        if not self._ways:
+            for w in reversed(self.layout.pathways):  # so the first of a name wins
+                self._ways[w.name] = w
+        return self._ways.get(name)
 
     def judge(self, e: Edge) -> tuple[Finding, ...]:
         """What every rule makes of edge ``e``, in rule order."""

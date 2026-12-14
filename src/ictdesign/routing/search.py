@@ -23,7 +23,7 @@ the radius, the error names the turns that are too tight.
 import dataclasses
 import heapq
 import math
-from dataclasses import dataclass, fields
+from dataclasses import dataclass
 
 from .graph import ALGORITHM_VERSION, Edge, Graph, RoutingError, digest
 
@@ -40,7 +40,9 @@ class Cost:
     hops: int = 0
 
     def __add__(self, other: Cost) -> Cost:
-        return Cost(*(getattr(self, f.name) + getattr(other, f.name) for f in fields(self)))
+        return Cost(self.violations + other.violations, self.cost_mm + other.cost_mm,
+                    self.length_mm + other.length_mm, self.mated_pairs + other.mated_pairs,
+                    self.penetrations + other.penetrations, self.hops + other.hops)  # fmt: skip
 
 
 def edge_cost(e: Edge) -> Cost:
@@ -197,6 +199,17 @@ def _way(p, rest) -> tuple[int, int, int]:
     return 0, 0, 0
 
 
+def _ways(cache: dict, e: Edge, here: str) -> tuple[tuple[int, int, int], tuple[int, int, int]]:
+    """The way a cable leaves ``here`` along edge ``e``, and the way it is going as it arrives
+    at the other end, each as ``_way`` gives it; worked out once per edge and end."""
+    k = (id(e), e.a == here)
+    if k not in cache:
+        pts = e.points if e.a == here else e.points[::-1]
+        back = _way(pts[-1], pts[-2::-1])  # from where it arrives back along the edge
+        cache[k] = (_way(pts[0], pts[1:]), (-back[0], -back[1], -back[2]))
+    return cache[k]
+
+
 def _search(graph: Graph, a: str, b: str, need: float, rules=None, avoid=frozenset()):
     """Dijkstra on labels from rack ``a`` to rack ``b``, taking only the turns a cable needing
     ``need`` mm of radius may take (any, when ``need`` is negative)."""
@@ -205,6 +218,7 @@ def _search(graph: Graph, a: str, b: str, need: float, rules=None, avoid=frozens
             raise RoutingError(f"{r} has no pathway over or under it.")
     # a label: (cost, node ids from a); a state: (node, the fitting the cable is inside, the
     # way it came in)
+    ways = graph._ways  # the search's own cache, kept with the graph it describes
     start = (a, "", (0, 0, 0))
     best: dict[tuple, tuple[Cost, tuple[str, ...]]] = {start: (Cost(), (a,))}
     heap: list = [(Cost(), (a,), start, ())]
@@ -231,11 +245,10 @@ def _search(graph: Graph, a: str, b: str, need: float, rules=None, avoid=frozens
             nxt = e.other(here)
             if graph.nodes[nxt].kind == "rack" and nxt != b:
                 continue
-            pts = e.points if e.a == here else e.points[::-1]
-            if sum(p * q for p, q in zip(came, _way(pts[0], pts[1:]), strict=True)) < 0:
+            leave, arrive = _ways(ways, e, here)
+            if came[0] * leave[0] + came[1] * leave[1] + came[2] * leave[2] < 0:
                 continue  # it would double back
-            back = _way(pts[-1], pts[-2::-1])  # from where it arrives back along the edge
-            state2 = (nxt, e.key if e.kind == "fitting" else "", (-back[0], -back[1], -back[2]))
+            state2 = (nxt, e.key if e.kind == "fitting" else "", arrive)
             step = edge_cost(e) if rules is None else edge_cost(e) + rules.extra(e)
             label = (cost + step, (*path, nxt))
             if state2 in done or (state2 in best and best[state2] <= label):

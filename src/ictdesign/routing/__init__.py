@@ -15,7 +15,10 @@ Phase 1 is the physical graph and a deterministic route search:
   through tray, J-hook runs given by their ends and open ceiling, under the ceiling zones'
   stated assumptions (``routing.horizontal``);
 * ``plan`` and ``iso`` draw the graph and its routes, each bend marked by risk
-  (``routing.views``).
+  (``routing.views``);
+* ``verify(route, layout)`` checks a finished route with none of the search's code: connected,
+  ends at its racks, its length, no square turn, every bend radius, no pruned edge
+  (``routing.verify``).
 
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
 >>> from ictdesign.spaces.racks import Rack, rack_type
@@ -47,10 +50,11 @@ from .graph import ALGORITHM_VERSION, Edge, Graph, Node, RoutingError, build
 from .horizontal import CeilingZone, HookRun, Horizontal
 from .rules import Barrier, Finding, Plenum, Rules
 from .search import Cost, Route, shortest
+from .verify import verify, verify_assignment
 from .views import fills, horizontal_plan, iso, plan
 
 __all__ = ["ALGORITHM_VERSION", "Alternative", "Assignment", "Barrier", "BendPoint",
            "CeilingZone", "Cost", "Edge", "Fill", "Finding", "Graph", "HookRun", "Horizontal",
            "Narrative", "Node", "Placed", "Plenum", "Request", "Route", "Rules", "RoutingError",
            "assign", "bends", "build", "explain", "fills", "horizontal_plan", "iso", "loss_db",
-           "plan", "shortest"]  # fmt: skip
+           "plan", "shortest", "verify", "verify_assignment"]  # fmt: skip

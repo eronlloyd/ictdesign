@@ -71,6 +71,7 @@ dev = [
     "pypdfium2>=4",
     "mcp>=2.3,<3",
     "pytest-xdist>=3.8",
+    "hypothesis>=6.140",
 ]
 docs = [
     "mkdocstrings-python>=2.0.11",
