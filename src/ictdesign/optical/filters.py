@@ -81,13 +81,37 @@ class Filter:
 
 
 def cascade_loss_db(filters) -> float:
-    """The insertion loss of a chain of filter passes, in dB."""
+    """The insertion loss of a chain of filter passes, in dB.
+
+    Parameters
+    ----------
+    filters
+        The filter passes, in order.
+
+    Returns
+    -------
+    float
+        The insertion loss, in dB.
+    """
     return round(sum(f.insertion_loss_db for f in filters), 6)
 
 
 def cascade_passband_ghz(filters, drop_db: float = _DB_AT_EDGE) -> float:
     """The width over which a chain of filters together lose no more than ``drop_db`` beyond
-    their insertion loss (by default 3 dB). Filters with no passband width are left out."""
+    their insertion loss (by default 3 dB). Filters with no passband width are left out.
+
+    Parameters
+    ----------
+    filters
+        The filter passes, in order.
+    drop_db
+        The extra loss that bounds the width.
+
+    Returns
+    -------
+    float
+        The width, in GHz.
+    """
     shaped = [f for f in filters if f.passband_ghz is not None]
     if not shaped:
         raise FilterError("None of these filters has a passband width.")
@@ -108,6 +132,8 @@ def cascade_passband_ghz(filters, drop_db: float = _DB_AT_EDGE) -> float:
 
 @dataclass(frozen=True, slots=True)
 class PassbandCheck:
+    """A chain of filters' 3 dB passband against a signal's width, and the margin left."""
+
     passband_ghz: float  # the chain's 3 dB width
     signal_ghz: float
     margin_ghz: float  # passband less signal width
@@ -119,7 +145,20 @@ class PassbandCheck:
 
 def check_passband(filters, signal_ghz: float) -> PassbandCheck:
     """Whether a chain of filters leaves a 3 dB passband at least as wide as a signal (for a
-    coherent signal, about its symbol rate in GBd times one plus its roll-off)."""
+    coherent signal, about its symbol rate in GBd times one plus its roll-off).
+
+    Parameters
+    ----------
+    filters
+        The filter passes, in order.
+    signal_ghz
+        The signal's width.
+
+    Returns
+    -------
+    PassbandCheck
+        The result.
+    """
     if signal_ghz <= 0:
         raise FilterError("A signal width must be positive.")
     width = cascade_passband_ghz(filters)
@@ -130,7 +169,22 @@ def check_passband(filters, signal_ghz: float) -> PassbandCheck:
 def crosstalk_db(demux: Filter, channels: int, *, adjacent: int = 2) -> float:
     """The total crosstalk into one dropped channel from all the others, relative to it, when
     all arrive at equal power: ``adjacent`` channels at the adjacent isolation and the rest at
-    the non-adjacent isolation (the adjacent figure, when that is the only one given)."""
+    the non-adjacent isolation (the adjacent figure, when that is the only one given).
+
+    Parameters
+    ----------
+    demux
+        The demux.
+    channels
+        The channels arriving.
+    adjacent
+        How many of them are adjacent to the one dropped.
+
+    Returns
+    -------
+    float
+        The crosstalk, in dB.
+    """
     if demux.adjacent_isolation_db is None:
         raise FilterError("This filter has no adjacent-channel isolation.")
     if channels < 1:
@@ -145,7 +199,18 @@ def crosstalk_db(demux: Filter, channels: int, *, adjacent: int = 2) -> float:
 
 def wwdm(outputs: int) -> Filter:
     """The G.671 clause 6.19.3 limits for a 1 × ``outputs`` WWDM mux/demux (such as a
-    1310/1550 nm coupler): maximum insertion loss, PDL and reflectance."""
+    1310/1550 nm coupler): maximum insertion loss, PDL and reflectance.
+
+    Parameters
+    ----------
+    outputs
+        The outputs.
+
+    Returns
+    -------
+    Filter
+        The limits as a filter.
+    """
     if outputs < 2:
         raise FilterError("A WWDM mux/demux has at least two channels.")
     log2x = math.log2(outputs)
@@ -165,6 +230,28 @@ def passband_drawing(filters, signal_ghz: float | None = None, *, width_mm: floa
     it is narrower than the signal (``check_passband``). Losses beyond ``floor_db`` are cut
     off at the bottom of the chart.
 
+    Parameters
+    ----------
+    filters
+        The filter passes, in order.
+    signal_ghz
+        The signal's width, to shade.
+    width_mm
+        The chart's width.
+    height_mm
+        The chart's height.
+    floor_db
+        The most extra loss shown.
+    title
+        The title.
+
+    Returns
+    -------
+    Drawing
+        The chart.
+
+    Examples
+    --------
     >>> wss = Filter("wss", 6.0, passband_ghz=75.0, order=3)
     >>> d = passband_drawing([wss] * 6, signal_ghz=60)
     >>> d.desc

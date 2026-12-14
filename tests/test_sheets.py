@@ -56,7 +56,7 @@ def test_standard_scales_only():
 def test_fit_scale_picks_the_largest_that_fits():
     assert fit_scale(19200, 13200, 700, 500).label == "1:50"
     assert fit_scale(19200, 13200, 300, 300).label == "1:75"
-    assert fit_scale(19200, 13200, 700, 500, "imperial").ratio == 32
+    assert fit_scale(19200, 13200, 700, 500, system="imperial").ratio == 32
     with pytest.raises(SheetError, match="doesn't fit"):
         fit_scale(1e9, 1e9, 10, 10)
 
@@ -64,7 +64,7 @@ def test_fit_scale_picks_the_largest_that_fits():
 def test_scale_bar_reads_in_meters_or_feet():
     texts = [t.text for t in scale_bar(sheet_scale("1:100"), 0, 0) if isinstance(t, Text)]
     assert texts == ["0", "1", "2", "3", "4", "m"]
-    feet = [t.text for t in scale_bar(sheet_scale('1/8" = 1\'-0"'), 0, 0, "in")
+    feet = [t.text for t in scale_bar(sheet_scale('1/8" = 1\'-0"'), 0, 0, units="in")
             if isinstance(t, Text)]  # fmt: skip
     assert feet[-1] == "ft"
     assert scale_bar(NTS, 0, 0) == []
@@ -72,7 +72,7 @@ def test_scale_bar_reads_in_meters_or_feet():
 
 def test_sheet_numbers():
     assert sheet_number("T", 1, 1) == "T-101"
-    assert sheet_number("E", 6, 12, "P") == "EP-612"
+    assert sheet_number("E", 6, 12, modifier="P") == "EP-612"
     n = parse_number("T-601")
     assert (n.discipline, n.type, n.sequence, n.type_name) == ("T", 6, 1, "Schedules and diagrams")
     assert parse_number("E-101").order < parse_number("T-001").order  # UDS order: E before T

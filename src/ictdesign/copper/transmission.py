@@ -178,7 +178,20 @@ def _twisted_pair(name: str) -> TwistedPair:
 
 
 def limits(category: str, link: str = "channel") -> LinkLimits:
-    """A category's ``channel`` or ``permanent-link`` limits."""
+    """A category's ``channel`` or ``permanent-link`` limits.
+
+    Parameters
+    ----------
+    category
+        The category.
+    link
+        ``channel`` or ``permanent-link``.
+
+    Returns
+    -------
+    LinkLimits
+        The limits.
+    """
     if link not in LINKS:
         raise TransmissionError(f"“{link}” is not a link (use {', '.join(LINKS)}).")
     cat = _twisted_pair(category)
@@ -193,7 +206,20 @@ def limits(category: str, link: str = "channel") -> LinkLimits:
 
 def connection_loss_db(category: str, mhz: float) -> float:
     """The most insertion loss of one mated connection of ``category`` at ``mhz``, from
-    ``copper.components``."""
+    ``copper.components``.
+
+    Parameters
+    ----------
+    category
+        The category.
+    mhz
+        The frequency.
+
+    Returns
+    -------
+    float
+        The loss, in dB.
+    """
     from .components import ComponentError
     from .components import category as hardware
 
@@ -306,7 +332,18 @@ class Check:
 
 
 def weakest(categories) -> TwistedPair:
-    """The lowest of ``categories``: the one a link built from them performs at."""
+    """The lowest of ``categories``: the one a link built from them performs at.
+
+    Parameters
+    ----------
+    categories
+        The categories.
+
+    Returns
+    -------
+    TwistedPair
+        The lowest.
+    """
     found = [_twisted_pair(c) if isinstance(c, str) else c for c in categories]
     if not found:
         raise TransmissionError("No categories given.")
@@ -326,7 +363,24 @@ def check(spans, link: str = "channel", *, connections: int | None = None,
           target: str = "") -> Check:  # fmt: skip
     """A planned ``link`` of ``spans`` against its category's limits. ``connections`` defaults
     to the most the link allows (four for a channel, three for a permanent link). ``target``
-    is the category it must meet; by default the weakest span's."""
+    is the category it must meet; by default the weakest span's.
+
+    Parameters
+    ----------
+    spans
+        The link's spans.
+    link
+        ``channel`` or ``permanent-link``.
+    connections
+        The mated connections; the most the link allows by default.
+    target
+        The category it must meet; the weakest span's by default.
+
+    Returns
+    -------
+    Check
+        The result.
+    """
     spans = tuple(spans)
     if not spans:
         raise TransmissionError("A link needs at least one span.")
@@ -383,7 +437,20 @@ def check(spans, link: str = "channel", *, connections: int | None = None,
 def combined_cord_length_m(horizontal_m: float, cord_awg: int = 24) -> float:
     """The most cord a channel may have with ``horizontal_m`` of horizontal cable, when the
     cords are ``cord_awg``: ``C = (102 − H) / (1 + D)``, the multi-user telecommunications
-    outlet formula of ANSI/TIA-568.0-D, with ``D`` the cord's derating over horizontal cable."""
+    outlet formula of ANSI/TIA-568.0-D, with ``D`` the cord's derating over horizontal cable.
+
+    Parameters
+    ----------
+    horizontal_m
+        The horizontal cable's length.
+    cord_awg
+        The cords' AWG.
+
+    Returns
+    -------
+    float
+        The most cord, in meters.
+    """
     from .media import cord_factor
 
     if not 0 <= horizontal_m <= MAX_HORIZONTAL_M:

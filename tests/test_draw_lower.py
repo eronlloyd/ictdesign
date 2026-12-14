@@ -151,7 +151,7 @@ def test_a_shape_without_a_width_takes_the_drawings_stroke():
 
 def test_rounded_rectangles_are_arcs_that_flatten_to_the_outline_drawn_today():
     it = Rect(1, 2, 30, 20, rx=4)
-    segs = rect(it.x, it.y, it.w, it.h, it.rx)
+    segs = rect(it.x, it.y, it.w, it.h, rx=it.rx)
     assert [s[0] for s in segs] == ["M", "A", "A", "A", "A", "Z"]
     ((pts, closed),) = flatten(segs, steps_per_turn=32)  # 8 steps a corner, as rect_points
     assert closed and _flat(pts) == pytest.approx(_flat(rect_points(it)))
@@ -221,7 +221,7 @@ def test_text_is_set_on_the_baselines_every_output_uses():
 
     it = Text(5, 5, "Rack A\nRow 1", 3, anchor="start", rotate=30, valign="top")
     (op,) = lower(Drawing().add(it))
-    assert op.rows == tuple(baselines(it.text, 3, "top", 1.2))
+    assert op.rows == tuple(baselines(it.text, 3, valign="top", line_spacing=1.2))
     assert (op.anchor, op.rotate, op.color) == ("start", 30, "#0b0b0b")
     assert _flat(op.corners()) == pytest.approx(_flat(text_box(it)))
 
@@ -290,7 +290,7 @@ def test_shapes_that_cannot_be_drawn_are_refused():
 
 
 def test_paths_that_are_rectangles_circles_or_lines_say_so():
-    assert as_rect(rect(1, 2, 30, 20, 4)) == (1, 2, 30, 20, 4)
+    assert as_rect(rect(1, 2, 30, 20, rx=4)) == (1, 2, 30, 20, 4)
     assert as_rect(rect(1, 2, 30, 20)) == (1, 2, 30, 20, 0)
     assert as_circle(circle(5, 6, 2)) == (5, 6, 2)
     assert as_line(polyline([(0, 0), (3, 4)])) == (0, 0, 3, 4)

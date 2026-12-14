@@ -295,7 +295,18 @@ def _conduit(slug: str) -> Product:
 
 
 def product(name: str) -> Product:
-    """A product by its name: ``generic:ladder-12x4``, or ``conduit:emt-27`` for conduit."""
+    """A product by its name: ``generic:ladder-12x4``, or ``conduit:emt-27`` for conduit.
+
+    Parameters
+    ----------
+    name
+        The product's name.
+
+    Returns
+    -------
+    Product
+        The product.
+    """
     catalog, _, slug = name.partition(":")
     if catalog == "conduit":
         return _conduit(slug)
@@ -324,7 +335,18 @@ def _generic(w: Pathway, carrier: str) -> Product:
 
 def carrier_of(w: Pathway) -> tuple[str, Product]:
     """A pathway's carrier and product: its ``product``'s, else its ``carrier`` at its own size
-    (``ladder`` when it names neither)."""
+    (``ladder`` when it names neither).
+
+    Parameters
+    ----------
+    w
+        The pathway.
+
+    Returns
+    -------
+    tuple[str, Product]
+        (carrier, product).
+    """
     if w.product:
         p = product(w.product)
         if w.carrier and w.carrier != p.carrier:
@@ -388,6 +410,22 @@ def along(a, b, p, *, bounded: bool = True) -> float | None:
     None when ``p`` is off the run (more than ``SNAP_MM`` from its line, or, when ``bounded``,
     past either end).
 
+    Parameters
+    ----------
+    a
+        The run's start.
+    b
+        The run's end.
+    p
+        The point.
+
+    Returns
+    -------
+    float | None
+        The distance, in mm, or None.
+
+    Examples
+    --------
     >>> along((0, 0), (1000, 0), (250, 0))
     250.0
     >>> along((0, 0), (1000, 0), (250, 40)) is None
@@ -729,7 +767,18 @@ def _reach(kind: str, angle: float | None, radius: float, half: float) -> float:
 
 def components(layout: Layout) -> list[Component]:
     """Every piece of every pathway of a layout, in a fixed order: each pathway's segments and
-    their supports (or its J-hooks), then the fittings, then the waterfalls."""
+    their supports (or its J-hooks), then the fittings, then the waterfalls.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+
+    Returns
+    -------
+    list[Component]
+        The components.
+    """
     return _build(layout)[0]
 
 
@@ -1040,13 +1089,27 @@ def rods(c: Component) -> list[tuple[float, float]]:
 
 
 def check_supports(layout: Layout, parts: Sequence[Component] | None = None) -> list:
-    """Supports that clash or are missing, as ``ictdesign.problems.Problem`` warnings:
+    """Supports that clash or are missing, as ``ictdesign.problems.Problem`` warnings.
+
+    Two kinds:
 
     * ``support-clash``: a trapeze's hanger rod that runs through an overhead keepout (a light,
       a sprinkler head, a duct, a beam) or through another pathway above the tray it holds,
       between the tray and the ceiling;
     * ``support-fitting``: an overhead bend, tee or cross with no support within
       ``FITTING_SUPPORT_MM`` of the fitting on one of its runs.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+    parts
+        Its pathway components; ``components(layout)`` by default.
+
+    Returns
+    -------
+    list[Problem]
+        The problems found.
     """
     from ..geometry.plan import inside
     from ..problems import Problem
@@ -1140,7 +1203,22 @@ def _compass(x: float, y: float) -> str:
 def fill(c: Component, lines: Sequence[CableLine], *, standard: str = "tia"):
     """A segment's fill and load for the cables through it: a ``pathways.tray``
     ``TrayFillResult`` for open trays and runway, a ``pathways.conduit`` result for conduit,
-    and None for a wireway or J-hooks, which these modules do not size."""
+    and None for a wireway or J-hooks, which these modules do not size.
+
+    Parameters
+    ----------
+    c
+        The segment.
+    lines
+        The cables through it.
+    standard
+        The fill standard.
+
+    Returns
+    -------
+    object
+        The fill result, or None.
+    """
     if c.kind != "segment" or not lines:
         return None
     if c.carrier in _TRAY_FILL:

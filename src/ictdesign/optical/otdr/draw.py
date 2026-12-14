@@ -171,6 +171,18 @@ def check_pairs(result: Bidirectional, limits: Limits) -> tuple[PairCheck, ...]:
     the other; only the mean of the two is the splice's, so the mean is what's checked. The
     end of the fiber isn't checked.
 
+    Parameters
+    ----------
+    result
+        The paired events.
+    limits
+        The limits.
+
+    Returns
+    -------
+    tuple[PairCheck, ...]
+        Each pair's check.
+
     Examples
     --------
     >>> from ictdesign.optical import otdr
@@ -443,7 +455,8 @@ def trace_drawing(trace: Trace, *, overlay: Trace | None = None, reverse_overlay
                   expected: Sequence[testing.Event] | None = None,
                   window_m: tuple[float, float] | None = None, descending: bool | None = None,
                   width_mm: float = 240.0, table: bool = True, end_event: bool = True,
-                  title: str = "") -> Drawing:  # fmt: skip
+                  title: str = "", summary: bool = True,
+                  height_mm: float = _CHART_H) -> Drawing:  # fmt: skip
     """The trace as a chart of dB against distance, with its events marked and listed.
 
     Parameters
@@ -479,6 +492,11 @@ def trace_drawing(trace: Trace, *, overlay: Trace | None = None, reverse_overlay
         True takes each trace's last event as the end of the fiber, which is not checked.
     title
         The heading; by default the wavelength and pulse width.
+    summary
+        False to leave out the line of settings under the heading (fiber length, range, total
+        loss, ORL, index and instrument), for a small view such as a zoomed-in panel.
+    height_mm
+        The chart's height, 90 mm by default.
 
     Returns
     -------
@@ -494,6 +512,8 @@ def trace_drawing(trace: Trace, *, overlay: Trace | None = None, reverse_overlay
     """
     if not width_mm > 0:
         raise OtdrDrawError(f"width_mm must be more than 0, not {width_mm}.")
+    if not height_mm > 0:
+        raise OtdrDrawError(f"height_mm must be more than 0, not {height_mm}.")
     if labels is None:
         labels = ("A to B", "B to A") if reverse_overlay else ("Trace", "Overlay")
     series = [_series(trace, descending, False, second=False)]
@@ -526,12 +546,13 @@ def trace_drawing(trace: Trace, *, overlay: Trace | None = None, reverse_overlay
         "expected": Style(fill="#ffffff", stroke=MUTED, width=0.25),
     }
     head = title or _heading(trace)
-    summary = _summary(trace)
+    summary_items = _summary(trace)
     d = Drawing(units="mm", stroke=0.3, font=2.4, title=head,
-                desc=", ".join(summary) + "." if summary else "", styles=styles)  # fmt: skip
+                desc=", ".join(summary_items) + "." if summary_items else "",
+                styles=styles)  # fmt: skip
     d.add(Text(_LEFT, 0.0, head, 3.2, anchor="start", style="label"))
-    if summary:
-        d.add(Text(_LEFT, 4.5, " · ".join(summary), 2.4, anchor="start", style="muted"))
+    if summary and summary_items:
+        d.add(Text(_LEFT, 4.5, " · ".join(summary_items), 2.4, anchor="start", style="muted"))
 
     top = 12.0
     if overlay is not None:  # the legend
@@ -570,10 +591,10 @@ def trace_drawing(trace: Trace, *, overlay: Trace | None = None, reverse_overlay
         lo, hi = lo - 0.5, hi + 0.5
     db_step = _step(hi - lo, 6)
     lo, hi = math.floor(lo / db_step) * db_step, math.ceil(hi / db_step) * db_step
-    bottom = top + _CHART_H
+    bottom = top + height_mm
 
     def y_at(db: float) -> float:
-        return top + (hi - db) / (hi - lo) * _CHART_H
+        return top + (hi - db) / (hi - lo) * height_mm
 
     # Grid, axes and their labels.
     v = lo
@@ -582,12 +603,12 @@ def trace_drawing(trace: Trace, *, overlay: Trace | None = None, reverse_overlay
         d.add(Text(_LEFT - 1.5, y_at(v), _num(v, db_step), 2.2, anchor="end", style="muted"))
         v += db_step
     km = math.ceil(x0_km / km_step - 1e-9) * km_step
-    while km <= x1_km + km_step / 2:
+    while km <= x1_km + km_step * 1e-6:  # a window ends between ticks: none past it
         x = x_at(km * 1000.0)
         d.add(Line(x, top, x, bottom, style="grid"))
         d.add(Text(x, bottom + 3.0, _num(km, km_step), 2.2, style="muted"))
         km += km_step
-    d.add(Rect(_LEFT, top, width_mm, _CHART_H, style="frame"))
+    d.add(Rect(_LEFT, top, width_mm, height_mm, style="frame"))
     d.add(Text(_LEFT + width_mm, bottom + 6.5, "km", 2.2, anchor="end", style="muted"))
     d.add(Text(_LEFT - 1.5, top - 3.0, "dB", 2.2, anchor="end", style="muted"))
 

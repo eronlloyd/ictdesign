@@ -23,6 +23,7 @@ no links give the same bytes as before.
 
 import functools
 
+from .._compat import keywords
 from ..errors import ICTDesignError
 from .drawing import SEP, Drawing, Layer, hex6
 from .links import LinkError, anchor_of
@@ -42,6 +43,8 @@ from .lower import (
 from .shapes import Style
 from .text import FONT_FILE
 from .transform import Transform
+
+CREDIT = "ictdesign.dev"  # how a PDF's Creator and Producer credit the library
 
 
 def _reportlab():
@@ -84,8 +87,9 @@ def _t(t: Transform) -> tuple[float, ...]:
     return (t.a, t.b, t.c, t.d, t.e, t.f)
 
 
+@keywords("theme", "layers", "anchors")
 def to_reportlab(drawing: Drawing, max_width: float, max_height: float,
-                 theme: dict[str, Style] | None = None, layers: bool = True,
+                 *, theme: dict[str, Style] | None = None, layers: bool = True,
                  anchors: frozenset[str] | set[str] = frozenset()):  # fmt: skip
     """A reportlab ``Drawing`` of ``drawing``, scaled to fit ``max_width`` × ``max_height``
     points. ``layers`` writes the drawing's layers as optional content when it is drawn on a
@@ -93,7 +97,28 @@ def to_reportlab(drawing: Drawing, max_width: float, max_height: float,
 
     Linked parts get link annotations when it is drawn on a PDF canvas: every web and email
     link, and the ``#anchor`` links whose anchor is in ``anchors``, which the document must
-    then hold as bookmarks of those names (``canvas.bookmarkPage(name)``)."""
+    then hold as bookmarks of those names (``canvas.bookmarkPage(name)``).
+
+    Parameters
+    ----------
+    drawing
+        The drawing.
+    max_width
+        The most width it may take, in points.
+    max_height
+        The most height it may take, in points.
+    theme
+        Named styles that override the drawing's.
+    layers
+        Whether to write its layers as optional content.
+    anchors
+        The anchors the document holds as bookmarks, which ``#anchor`` links may go to.
+
+    Returns
+    -------
+    reportlab.graphics.shapes.Drawing
+        The drawing for reportlab.
+    """
     _reportlab()
     from reportlab.graphics.shapes import Drawing as RDrawing
     from reportlab.lib import colors
@@ -199,7 +224,7 @@ def to_reportlab(drawing: Drawing, max_width: float, max_height: float,
                 build(op.items, child)
                 group.add(child)
 
-    build(lower(drawing, theme, layers), root)
+    build(lower(drawing, theme, layers=layers), root)
     return out
 
 
@@ -398,10 +423,30 @@ class _OptionalContent:
         return PDFDictionary({"OCGs": everything, "D": PDFDictionary(config)})
 
 
-def pdf_file(drawing: Drawing, page: tuple[float, float] = (612.0, 792.0), margin: float = 36.0,
+@keywords("margin", "theme", "layers")
+def pdf_file(drawing: Drawing, page: tuple[float, float] = (612.0, 792.0), *, margin: float = 36.0,
              theme: dict[str, Style] | None = None, layers: bool = True) -> bytes:  # fmt: skip
     """A one-page PDF (US letter unless ``page`` says otherwise, in points) with the drawing
-    fitted inside the margins, its layers as optional content unless ``layers`` is False."""
+    fitted inside the margins, its layers as optional content unless ``layers`` is False.
+
+    Parameters
+    ----------
+    drawing
+        The drawing.
+    page
+        The page's width and height, in points.
+    margin
+        The margin, in points.
+    theme
+        Named styles that override the drawing's.
+    layers
+        Whether to write its layers as optional content.
+
+    Returns
+    -------
+    bytes
+        The PDF file's bytes.
+    """
     _reportlab()
     import io
 
@@ -411,11 +456,13 @@ def pdf_file(drawing: Drawing, page: tuple[float, float] = (612.0, 792.0), margi
     buffer = io.BytesIO()
     canvas = Canvas(buffer, pagesize=page)
     canvas.setTitle(drawing.title or "Drawing")
+    canvas.setCreator(CREDIT)
+    canvas.setProducer(CREDIT)
     anchors = {drawing.anchor} if drawing.anchor else set()
     if anchors:
         canvas.bookmarkPage(drawing.anchor)
-    rd = to_reportlab(drawing, page[0] - 2 * margin, page[1] - 2 * margin, theme, layers,
-                      anchors)  # fmt: skip
+    rd = to_reportlab(drawing, page[0] - 2 * margin, page[1] - 2 * margin, theme=theme,
+                      layers=layers, anchors=anchors)  # fmt: skip
     renderPDF.draw(rd, canvas, (page[0] - rd.width) / 2, page[1] - margin - rd.height)
     canvas.showPage()
     canvas.save()
@@ -427,8 +474,8 @@ MM_TO_PT = 72 / 25.4
 
 def pdf_pages(drawings: list[Drawing], title: str = "",
               theme: dict[str, Style] | None = None, layers: bool = True, *,
-              invariant: bool = False, creator: str = "ictdesign", author: str = "",
-              producer: str = "", subject: str = "", keywords: tuple[str, ...] = (),
+              invariant: bool = False, creator: str = CREDIT, author: str = "",
+              producer: str = CREDIT, subject: str = "", keywords: tuple[str, ...] = (),
               outline: bool = False) -> bytes:  # fmt: skip
     """A PDF with each drawing on a page of its own size: a drawing in millimeters (or inches)
     whose ``view`` is the page prints at 1:1, as vector graphics. Layers of the same name on
@@ -436,11 +483,41 @@ def pdf_pages(drawings: list[Drawing], title: str = "",
     and random file id, so the same drawings give the same bytes every time; ``creator`` is
     the file's Creator, what made it, and ``author``, ``producer``, ``subject`` and
     ``keywords`` fill the document information of those names (a notice and its license, for
-    example); without ``producer`` the Producer is ReportLab's own.
+    example). Creator and Producer credit ictdesign.dev unless given.
 
     A drawing's ``anchor`` names its page, so a part on any page that links to ``#anchor``
     jumps to it. ``outline`` adds an outline of the pages by their titles, which the viewer
     shows when the file opens.
+
+    Parameters
+    ----------
+    drawings
+        The drawings, a page each.
+    title
+        The document's title.
+    theme
+        Named styles that override the drawings'.
+    layers
+        Whether to write their layers as optional content.
+    invariant
+        Whether to leave out the creation date and file id, for the same bytes every time.
+    creator
+        The file's Creator, ictdesign.dev by default.
+    author
+        The document's Author.
+    producer
+        The document's Producer, ictdesign.dev by default; ReportLab's own when empty.
+    subject
+        The document's Subject.
+    keywords
+        The document's Keywords.
+    outline
+        Whether to add an outline of the pages by their titles.
+
+    Returns
+    -------
+    bytes
+        The PDF file's bytes.
 
     Raises
     ------
@@ -482,7 +559,9 @@ def pdf_pages(drawings: list[Drawing], title: str = "",
             canvas.bookmarkPage(key)
         if outline:
             canvas.addOutlineEntry(d.title or f"Page {i}", key, 0)
-        renderPDF.draw(to_reportlab(d, w, h, theme, layers, anchors), canvas, 0, 0)
+        renderPDF.draw(
+            to_reportlab(d, w, h, theme=theme, layers=layers, anchors=anchors), canvas, 0, 0
+        )
         canvas.showPage()
     if outline:
         canvas.showOutline()

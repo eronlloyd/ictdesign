@@ -28,7 +28,7 @@ aliases = ["VHF", "VHF land mobile"]
 service = "public-safety"
 duplex = "assigned"
 mhz = [150.8, 173.4]
-# Follows the 90.20 table's ends; ERRCS specifications from AHJs often round this to 150-174 MHz.
+# Follows the 90.20 table's ends; ERCES specifications from AHJs often round this to 150-174 MHz.
 source = "47 CFR Part 90, subpart C (90.20 and 90.35 frequency tables), VHF 150.8-173.4 MHz"
 needs_validation = true
 

@@ -146,6 +146,8 @@ class Section:
 
 @dataclass(frozen=True, slots=True)
 class Run:
+    """A conduit run: its sections in order from end A, and the coefficient of friction."""
+
     sections: tuple[Section, ...]
     friction: float = DEFAULT_FRICTION
 
@@ -172,6 +174,8 @@ class Run:
 
 @dataclass(frozen=True, slots=True)
 class Step:
+    """The tension after one section of a pull."""
+
     section: Section
     tension_n: float  # after this section
 
@@ -206,7 +210,20 @@ class BendCheck:
 
 
 def swbp_factor(lines: Sequence[CableLine], w: float) -> float:
-    """Multiplier on ``T_out / R`` for the cables' arrangement in the bend."""
+    """Multiplier on ``T_out / R`` for the cables' arrangement in the bend.
+
+    Parameters
+    ----------
+    lines
+        The cables.
+    w
+        Their weight correction factor.
+
+    Returns
+    -------
+    float
+        The multiplier.
+    """
     count = sum(line.count for line in lines)
     if count == 2:
         return w / 2
@@ -217,7 +234,22 @@ def swbp_factor(lines: Sequence[CableLine], w: float) -> float:
 
 @keywords("factor")
 def sidewall_pressure(tension_n: float, radius_m: float, *, factor: float = 1.0) -> float:
-    """Sidewall bearing pressure, N per meter of bend radius."""
+    """Sidewall bearing pressure, N per meter of bend radius.
+
+    Parameters
+    ----------
+    tension_n
+        The tension out of the bend.
+    radius_m
+        The bend's radius.
+    factor
+        The arrangement's multiplier, from ``swbp_factor``.
+
+    Returns
+    -------
+    float
+        The pressure, in N/m.
+    """
     return factor * tension_n / radius_m
 
 
@@ -332,7 +364,20 @@ class PullResult:
 
 def correction_factor(lines: Sequence[CableLine], inner_mm: float) -> tuple[float, float | None]:
     """Weight correction factor and jam ratio. Only three equal cables get a factor above 1
-    (cradled configuration: 1 + 4/3 · (d / (D − d))²)."""
+    (cradled configuration: 1 + 4/3 · (d / (D − d))²).
+
+    Parameters
+    ----------
+    lines
+        The cables.
+    inner_mm
+        The bore's inside diameter.
+
+    Returns
+    -------
+    tuple[float, float | None]
+        (weight correction factor, jam ratio or None).
+    """
     if sum(line.count for line in lines) != 3 or len({line.od_mm for line in lines}) != 1:
         return 1.0, None
     d = lines[0].od_mm
@@ -343,6 +388,23 @@ def correction_factor(lines: Sequence[CableLine], inner_mm: float) -> tuple[floa
 
 def tensions(sections: Sequence[Section], weight_kg_per_m: float, friction: float,
              w: float) -> list[Step]:  # fmt: skip
+    """The tension after each section, pulled from the first section to the last.
+
+    Parameters
+    ----------
+    sections
+        The run's sections in the order pulled.
+    weight_kg_per_m
+        The weight of everything pulled.
+    friction
+        The coefficient of friction, unless a straight section gives its own.
+    w
+        The weight correction factor (1, or more for three cables in a conduit).
+
+    Returns
+    -------
+    list of Step
+    """
     weight = weight_kg_per_m * STANDARD_GRAVITY  # N/m
     t = 0.0
     steps = []
@@ -364,7 +426,24 @@ def tensions(sections: Sequence[Section], weight_kg_per_m: float, friction: floa
 def pull(label: str, lines: Sequence[CableLine], inner_mm: float | None,
          run: Run) -> PullResult:  # fmt: skip
     """The pull of ``lines`` through ``run`` in a bore of ``inner_mm`` inside diameter, or in
-    an open tray when ``inner_mm`` is None (no weight correction or jam ratio)."""
+    an open tray when ``inner_mm`` is None (no weight correction or jam ratio).
+
+    Parameters
+    ----------
+    label
+        The pull's name.
+    lines
+        The cables.
+    inner_mm
+        The bore's inside diameter; None for an open tray.
+    run
+        The run.
+
+    Returns
+    -------
+    PullResult
+        The result.
+    """
     count = sum(line.count for line in lines)
     weighted = all(line.weight_kg_per_m is not None for line in lines)
     weight = sum(line.weight_total_kg_per_m for line in lines) if weighted else None  # type: ignore[misc]
@@ -390,6 +469,8 @@ def pull(label: str, lines: Sequence[CableLine], inner_mm: float | None,
 
 @dataclass(frozen=True, slots=True)
 class PullSummary:
+    """A run's pulls: one for each cable pulled, with whether every one is within its limits."""
+
     run: Run
     pulls: list[PullResult]
 

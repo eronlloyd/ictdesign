@@ -13,6 +13,7 @@ import functools
 import struct
 from pathlib import Path
 
+from .._compat import keywords
 from ..errors import ICTDesignError
 
 FONT_NAME = "DejaVu Sans"
@@ -85,33 +86,103 @@ def _cmap(data: bytes, start: int) -> dict[int, int]:
 
 
 def has_glyph(ch: str) -> bool:
-    """Whether the font draws ``ch``; outputs show a box for a character it lacks."""
+    """Whether the font draws ``ch``; outputs show a box for a character it lacks.
+
+    Parameters
+    ----------
+    ch
+        One character.
+
+    Returns
+    -------
+    bool
+        Whether the font has it.
+    """
     return ord(ch) in _advances()[0]
 
 
 def lines(text: str) -> list[str]:
-    """The lines of a ``Text``: it breaks at each newline."""
+    """The lines of a ``Text``: it breaks at each newline.
+
+    Parameters
+    ----------
+    text
+        The text.
+
+    Returns
+    -------
+    list[str]
+        The lines.
+    """
     return text.split("\n")
 
 
 def text_width(text: str, size: float) -> float:
     """The width of ``text`` set at ``size`` (the em height), in the same units: that of its
-    longest line."""
+    longest line.
+
+    Parameters
+    ----------
+    text
+        The text.
+    size
+        The text size.
+
+    Returns
+    -------
+    float
+        The width.
+    """
     advances, em, missing = _advances()
     return max(sum(advances.get(ord(c), missing) for c in line) for line in lines(text)) * size / em
 
 
-def text_height(text: str, size: float, line_spacing: float = LINE_SPACING) -> float:
+@keywords("line_spacing")
+def text_height(text: str, size: float, *, line_spacing: float = LINE_SPACING) -> float:
     """The height of ``text`` set at ``size``, from the top of the capitals on its first line
-    to the baseline of its last."""
+    to the baseline of its last.
+
+    Parameters
+    ----------
+    text
+        The text.
+    size
+        The text size.
+    line_spacing
+        The distance between baselines, as a multiple of ``size``.
+
+    Returns
+    -------
+    float
+        The height.
+    """
     return size * (CAP_HEIGHT + line_spacing * (len(lines(text)) - 1))
 
 
-def baselines(text: str, size: float, valign: str = "middle",
+@keywords("valign", "line_spacing")
+def baselines(text: str, size: float, *, valign: str = "middle",
               line_spacing: float = LINE_SPACING) -> list[tuple[str, float]]:  # fmt: skip
     """Each line of ``text`` and how far its baseline is below the point the text is placed
     at (y down), for the vertical anchor ``valign``: the one rule every output follows.
 
+    Parameters
+    ----------
+    text
+        The text, its lines split at newlines.
+    size
+        The text size (em height).
+    valign
+        ``top``, ``middle``, ``bottom`` or ``baseline``.
+    line_spacing
+        The distance between baselines, as a multiple of ``size``.
+
+    Returns
+    -------
+    list[tuple[str, float]]
+        Each line with its baseline's distance below the placement point.
+
+    Examples
+    --------
     >>> [(row, round(below, 2)) for row, below in baselines("A\\nB", 10, "top")]
     [('A', 7.29), ('B', 19.29)]
     """
@@ -123,13 +194,31 @@ def baselines(text: str, size: float, valign: str = "middle",
         first = 0.0
     else:
         share = {"top": 0.0, "middle": 0.5, "bottom": 1.0}[valign]
-        first = size * CAP_HEIGHT - share * text_height(text, size, line_spacing)
+        first = size * CAP_HEIGHT - share * text_height(text, size, line_spacing=line_spacing)
     return [(row, first + i * step) for i, row in enumerate(rows)]
 
 
-def fit_size(text: str, size: float, width: float, smallest: float = 0.0) -> float | None:
+@keywords("smallest")
+def fit_size(text: str, size: float, width: float, *, smallest: float = 0.0) -> float | None:
     """The largest size up to ``size`` at which ``text`` fits in ``width``, or None when it
-    would have to be smaller than ``smallest``."""
+    would have to be smaller than ``smallest``.
+
+    Parameters
+    ----------
+    text
+        The text.
+    size
+        The largest size to give.
+    width
+        The width it must fit.
+    smallest
+        The least size allowed.
+
+    Returns
+    -------
+    float | None
+        The size, or None.
+    """
     natural = text_width(text, size)
     if natural <= width:
         return size
@@ -137,8 +226,26 @@ def fit_size(text: str, size: float, width: float, smallest: float = 0.0) -> flo
     return fitted if fitted >= smallest and fitted > 0 else None
 
 
-def truncate(text: str, size: float, width: float, ellipsis: str = "…") -> str:
-    """``text`` cut short with ``ellipsis`` to fit ``width`` at ``size``; "" if nothing fits."""
+@keywords("ellipsis")
+def truncate(text: str, size: float, width: float, *, ellipsis: str = "…") -> str:
+    """``text`` cut short with ``ellipsis`` to fit ``width`` at ``size``; "" if nothing fits.
+
+    Parameters
+    ----------
+    text
+        The text.
+    size
+        The text size.
+    width
+        The width it must fit.
+    ellipsis
+        What marks the cut.
+
+    Returns
+    -------
+    str
+        The text, cut to fit.
+    """
     if text_width(text, size) <= width:
         return text
     room = width - text_width(ellipsis, size)
@@ -152,7 +259,22 @@ def truncate(text: str, size: float, width: float, ellipsis: str = "…") -> str
 
 def wrap(text: str, size: float, width: float) -> list[str]:
     """``text`` broken into lines at spaces to fit ``width``; a word longer than the width is
-    left on a line of its own."""
+    left on a line of its own.
+
+    Parameters
+    ----------
+    text
+        The text.
+    size
+        The text size.
+    width
+        The width each line must fit.
+
+    Returns
+    -------
+    list[str]
+        The lines.
+    """
     out: list[str] = []
     line = ""
     for word in text.split():
