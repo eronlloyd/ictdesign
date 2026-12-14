@@ -40,12 +40,22 @@ under the least C-value (a warning), for seats in line or staggered:
 >>> check(plan, screen, floors=floors)
 []
 
-Every value from practice or a standard is pending validation (#411). The section drawing
-comes with the drawing engine's section view (#419).
+``section`` draws the rows in section with ``draw.section``: the floor and its risers, the
+image on its wall, each row's eye and the head above it, and each sightline to the image's
+bottom edge, stopped (dashed, in red) where a head is in its way, with its C-value
+dimensioned over the eyes in front:
+
+>>> d = section(plan, screen, floors=floors)
+>>> sorted({it.style for it in d.items if getattr(it, "style", "")})
+['eye', 'floor', 'head', 'image', 'sight', 'wall']
+>>> "blocked" in {getattr(it, "style", "") for it in section(plan, screen).items}
+True
+
+Every value from practice or a standard is pending validation (#411).
 """
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cache
 from itertools import pairwise
 from math import ceil
@@ -64,6 +74,7 @@ __all__ = [
     "distances",
     "rake",
     "rows",
+    "section",
 ]
 
 
@@ -202,3 +213,86 @@ def check(
                 source=rule["source"],
             ))  # fmt: skip
     return out
+
+
+HEAD_WIDTH_MM = 180.0  # drawing only: the width of the head box above each eye
+
+
+def section(
+    plan: SeatingPlan,
+    display: Display,
+    *,
+    floors: Sequence[float] | None = None,
+    staggered: bool = False,
+    vertical_scale: float = 1.0,
+):
+    """The rows of a seating plan in section from the display's wall, as a ``draw.Drawing``
+    in mm, fitted: the floor stepping up at each row's ``floors`` (flat when None), the wall and
+    the image on it, each row's eye and the head above it (as tall as the C-value under which
+    a head blocks the view, for seats in line or ``staggered``), each sightline to the image's
+    bottom edge, dashed and stopped where a head is in its way, and each C-value as a
+    dimension over the eyes in front. ``vertical_scale`` stretches heights so a shallow rake
+    reads; dimensions keep the real heights."""
+    from ..draw import Drawing, Style, Text
+    from ..draw.section import Section
+
+    section_rows = rows(plan, display, floors=floors)
+    if not section_rows:
+        raise SightlineError(f"{plan.room.name} has no rows to draw in section.")
+    head_mm = _rule(staggered)["blocked_c_mm"]
+    focus = display.bottom_mm
+    s = Section(vertical_scale=vertical_scale)
+    d = Drawing(
+        title=f"{plan.room.name}: sightlines to {display.name}",
+        stroke=12,
+        font=110,
+        styles={
+            "floor": Style(stroke="#444444", width=24),
+            "wall": Style(stroke="#8a8a8a", width=24),
+            "image": Style(stroke="#1f5fa8", width=60),
+            "eye": Style(fill="#ffffff", stroke="#333333"),
+            "head": Style(stroke="#8a8a8a"),
+            "sight": Style(stroke="#2e7d32"),
+            "blocked": Style(stroke="#c62828", dash=True),
+        },
+    )
+    xs = [r.distance_mm for r in section_rows]
+    edges = [(a + b) / 2 for a, b in pairwise(xs)]
+    back = xs[-1] + (xs[-1] - edges[-1] if edges else xs[-1] / 4)
+    floor = [(0.0, section_rows[0].floor_mm)]
+    for edge, row, nxt in zip(edges, section_rows, section_rows[1:], strict=False):
+        floor += [(edge, row.floor_mm), (edge, nxt.floor_mm)]
+    floor.append((back, section_rows[-1].floor_mm))
+    top = display.bottom_mm + display.image.height_mm
+    d.add(
+        s.profile(floor, style="floor"),
+        s.profile([(0, 0), (0, max(plan.room.ceiling_mm, top))], style="wall"),
+        s.profile([(0, focus), (0, top)], style="image"),
+    )
+    half = HEAD_WIDTH_MM / 2
+    heads = [
+        (
+            r.distance_mm - half,
+            r.eye_elevation_mm,
+            r.distance_mm + half,
+            r.eye_elevation_mm + head_mm,
+        )
+        for r in section_rows
+    ]
+    label_z = min(r.floor_mm for r in section_rows) - 250 / vertical_scale
+    for i, (row, c) in enumerate(zip(section_rows, c_values(section_rows, focus), strict=True)):
+        eye = (row.distance_mm, row.eye_elevation_mm)
+        blockers = heads[:i] if head_mm > 0 else []
+        ray, hit = s.ray(eye, (0.0, focus), obstacles=blockers, style="sight")
+        if hit is not None:
+            ray = replace(ray, style="blocked")
+        d.add(ray, s.mark(*eye, 45, style="eye"))
+        if head_mm > 0:
+            a, b, x2, e = heads[i]
+            d.add(s.profile([(a, b), (x2, b), (x2, e), (a, e), (a, b)], style="head"))
+        d.add(Text(*s.page(row.distance_mm, label_z), f"Row {row.label}", 110))
+        if c is not None:
+            front = section_rows[i - 1]
+            crossing = front.eye_elevation_mm + c
+            d.add(s.level(front.distance_mm, front.eye_elevation_mm, crossing, offset=-200))
+    return d.fit(300)
