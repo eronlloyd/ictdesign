@@ -4,7 +4,7 @@
 
 !!! warning "Provisional"
 
-    Some values in this file are still being checked against the published standard ([#324](https://github.com/eronlloyd/ictdesign/issues/324)). Use them for planning and check them against the standard before relying on them.
+    Some values in this file are still being checked against the published standard ([#436](https://github.com/eronlloyd/ictdesign/issues/436)). Use them for planning and check them against the standard before relying on them.
 
 ```text
 UPS and battery sizing: the UPS operating modes and their IEC 62040-3 input dependency

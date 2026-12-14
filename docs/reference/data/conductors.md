@@ -4,7 +4,7 @@
 
 !!! warning "Provisional"
 
-    Some values in this file are still being checked against the published standard ([#324](https://github.com/eronlloyd/ictdesign/issues/324)). Use them for planning and check them against the standard before relying on them.
+    Some values in this file are still being checked against the published standard ([#437](https://github.com/eronlloyd/ictdesign/issues/437)). Use them for planning and check them against the standard before relying on them.
 
 ```text
 Conductor sizes and materials: the one table of conductor data that power, PoE, bonding and

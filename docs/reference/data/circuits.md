@@ -4,7 +4,7 @@
 
 !!! warning "Provisional"
 
-    Some values in this file are still being checked against the published standard ([#324](https://github.com/eronlloyd/ictdesign/issues/324)). Use them for planning and check them against the standard before relying on them.
+    Some values in this file are still being checked against the published standard ([#434](https://github.com/eronlloyd/ictdesign/issues/434)). Use them for planning and check them against the standard before relying on them.
 
 ```text
 Branch circuits and DC power: the standard overcurrent ratings by NEC edition, the rules a

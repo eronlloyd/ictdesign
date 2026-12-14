@@ -21,6 +21,9 @@ the [tutorial](../intro/tutorial01.md).
 - [Accept a fiber link from its OTDR traces](otdr-acceptance.md): installed traces checked
   against the design, event by event, with bends told from splices and both directions
   averaged, in Python or with `ictutils otdr`.
+- [Size a −48 V feed and its battery](dc-power.md): rectifiers, a conductor and fuse for
+  each feed checked against the voltage window, battery strings for a runtime, the plant's
+  single line, and what a failure leaves.
 - [Draw a single line diagram](schematics.md): a feeder from the utility to rack PDUs,
   with branches, a symbol of your own and a routed link.
 - [Design a building's telecom bonding](bonding.md): TIA-607 busbars, backbones and bonds
