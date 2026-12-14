@@ -39,11 +39,16 @@ Closed shapes take more kinds of fill, drawn inside them:
 
 Fill layers draw nothing on an open line, so one symbol can serve lines and areas alike.
 
+A ``Generator`` layer makes new geometry from the shape (an offset clearance zone, the
+centroid, the vertices, points along it, its hull or envelope, a stretch of it) and draws it
+with a symbol of its own, as a QGIS geometry generator does; ``SimpleMarker`` draws a marker
+on each point a generator makes.
+
 Every output draws them: SVG, PDF and PNG from the lowering pass, DXF as one entity per layer
 (a polyline of the layer's width and color, a solid hatch for a fill), with a ``pattern`` as
 a line type of its own. A symbol replaces the shape's fill and stroke; the shape's hatch, an
 arrowhead and its meta and title stay. Text, dimensions, rings and earth don't take symbols.
-Later steps of #540 add geometry generators as more layer kinds.
+
 """
 
 import functools
@@ -64,8 +69,9 @@ from ..geometry.plan import (
 from .drawing import arc_points, curve_points, rect_points
 from .shapes import Arc, Circle, Curve, Line, Polygon, Polyline, Rect, Style
 
-__all__ = ["ArrowLine", "CrossOut", "GradientFill", "HashLine", "LinePatternFill", "MarkerLine",
-           "Pieces", "PointPatternFill", "ShapeburstFill", "SimpleFill", "SimpleLine",
+__all__ = ["GENERATORS", "ArrowLine", "CrossOut", "Generator", "GradientFill", "HashLine",
+           "LinePatternFill", "MarkerLine", "Pieces", "PointPatternFill", "ShapeburstFill",
+           "SimpleFill", "SimpleLine", "SimpleMarker",
            "SymbolError", "layer_style", "marker_outline", "markers", "scale_symbol",
            "shape_points", "symbol_parts"]  # fmt: skip
 
@@ -511,6 +517,135 @@ class ArrowLine:
             raise SymbolError("An arrow's width, head length and head width must be more than 0.")
 
 
+@dataclass(frozen=True, slots=True)
+class SimpleMarker:
+    """A marker (``markers()``) ``size`` across on each point it is given, turned ``angle``
+    degrees as drawn: the points a ``Generator`` makes (a centroid, the vertices, points
+    along a line), or a shape's own vertices when used on the shape directly."""
+
+    marker: str = "circle"
+    size: float = 1.0
+    fill: str | None = "#0b0b0b"
+    stroke: str | None = None
+    width: float | None = None
+    angle: float = 0.0
+
+    def __post_init__(self):
+        if self.marker not in _UNIT_MARKERS:
+            raise SymbolError(f"A marker is one of {', '.join(_UNIT_MARKERS)}, "
+                              f"not {self.marker!r}.")  # fmt: skip
+        if not self.size > 0:
+            raise SymbolError(f"A marker's size must be above zero, not {self.size!r}.")
+
+
+GENERATORS = ("offset", "centroid", "vertices", "start", "end", "points", "hull", "envelope",
+              "substring")  # fmt: skip
+
+
+@dataclass(frozen=True, slots=True)
+class Generator:
+    """New geometry made from the shape, drawn with a ``symbol`` of its own, as a QGIS
+    geometry generator layer does: the shape stays as it is, and this layer adds to it.
+
+    ``op`` says what it makes (``GENERATORS``), from the helpers in ``geometry.plan``:
+
+    * ``"offset"``: the line or outline moved ``distance`` sideways (out from an area; to the
+      left of a line), as a clearance zone or a parallel run;
+    * ``"centroid"``: a point at an area's centroid, or a line's middle;
+    * ``"vertices"``, ``"start"``, ``"end"``: the shape's points, its first, its last;
+    * ``"points"``: points every ``distance`` along the line or outline, from ``start``;
+    * ``"hull"``: the convex outline round the shape (an area, even from a line);
+    * ``"envelope"``: the shape's bounding box, grown ``distance`` all round;
+    * ``"substring"``: the part of the line from ``start`` to ``end`` along it (a negative
+      ``end`` counts back from the end), as one run's highlight.
+
+    Points take ``SimpleMarker`` layers; lines and areas take any layer, fills on areas.
+    """
+
+    op: str
+    symbol: tuple = ()
+    distance: float = 0.0
+    start: float = 0.0
+    end: float | None = None
+
+    def __post_init__(self):
+        if self.op not in GENERATORS:
+            raise SymbolError(f"A generator's op is one of {', '.join(GENERATORS)}, "
+                              f"not {self.op!r}.")  # fmt: skip
+        if self.op == "points" and not self.distance > 0:
+            raise SymbolError("A points generator needs a distance above zero.")
+        for layer in self.symbol:
+            if not isinstance(layer, _LAYERS):
+                raise SymbolError(f"A generator's symbol is made of symbol layers, not "
+                                  f"{type(layer).__name__}.")  # fmt: skip
+
+
+def _generate(layer: Generator, points: Points, closed: bool) -> tuple[Points, str]:
+    """The generator's geometry and what it is: ``"points"``, ``"line"`` or ``"area"``."""
+    from ..geometry.plan import area_and_centroid
+    from .layout import convex_hull
+
+    op = layer.op
+    path = [*points, points[0]] if closed and len(points) > 1 else list(points)
+    if op == "offset":
+        return offset_curve(points, layer.distance, closed=closed), "area" if closed else "line"
+    if op == "centroid":
+        if closed:
+            return [area_and_centroid(points)[1]], "points"
+        return [point_along(path, line_length(path) / 2)[0]], "points"
+    if op == "vertices":
+        return list(points), "points"
+    if op == "start":
+        return [points[0]], "points"
+    if op == "end":
+        return [path[-1]], "points"
+    if op == "points":
+        total = line_length(path)
+        n = math.floor((total - layer.start) / layer.distance + 1e-9) + 1
+        return [point_along(path, layer.start + i * layer.distance)[0]
+                for i in range(max(n, 0))], "points"  # fmt: skip
+    if op == "hull":
+        return [(x + 0.0, y + 0.0) for x, y in convex_hull(points)], "area"
+    if op == "envelope":
+        xs, ys = [p[0] for p in points], [p[1] for p in points]
+        g = layer.distance
+        x0, y0, x1, y1 = min(xs) - g, min(ys) - g, max(xs) + g, max(ys) + g
+        return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], "area"
+    total = line_length(path)  # substring
+    end = total if layer.end is None else (layer.end if layer.end >= 0 else total + layer.end)
+    return line_substring(path, layer.start, end), "line"
+
+
+def _generated(layer: Generator, points: Points, closed: bool, kind: str) -> list:
+    """The generator's symbol drawn on its geometry, each part as ``Pieces``, which carry
+    whether they are closed."""
+    geom, what = _generate(layer, points, closed)
+    out: list = []
+    if what == "points":
+        for sub in layer.symbol:
+            if isinstance(sub, SimpleMarker):
+                out.append((sub, _marker_points(sub, geom)))
+        return out
+    if len(geom) < 2:
+        return out
+    shut = what == "area"
+    for sub, moved in symbol_parts(layer.symbol, geom, shut, kind):
+        if isinstance(moved, Pieces):
+            out.append((sub, moved))
+        else:
+            pts = geom if moved is None else moved
+            out.append((sub, Pieces(((tuple(pts), shut),))))
+    return out
+
+
+def _marker_points(layer: SimpleMarker, points) -> Pieces:
+    runs = []
+    for x, y in points:
+        pts, shut = marker_outline(layer.marker, x, y, layer.size, layer.angle)
+        runs.append((tuple(pts), shut))
+    return Pieces(tuple(runs))
+
+
 SymbolLayer = (
     SimpleLine
     | SimpleFill
@@ -522,6 +657,8 @@ SymbolLayer = (
     | PointPatternFill
     | GradientFill
     | ShapeburstFill
+    | SimpleMarker
+    | Generator
 )
 _LAYERS = (
     SimpleLine,
@@ -534,6 +671,8 @@ _LAYERS = (
     PointPatternFill,
     GradientFill,
     ShapeburstFill,
+    SimpleMarker,
+    Generator,
 )
 _AREA_ONLY = (SimpleFill, CrossOut, LinePatternFill, PointPatternFill, GradientFill, ShapeburstFill)
 SAME = None  # a part drawn on the shape's own geometry, unmoved
@@ -604,6 +743,12 @@ def symbol_parts(symbol: tuple, points: Points, closed: bool,
             continue
         if isinstance(layer, ShapeburstFill):
             out += _shapeburst(layer, points)
+            continue
+        if isinstance(layer, Generator):
+            out += _generated(layer, points, closed, kind)
+            continue
+        if isinstance(layer, SimpleMarker):  # on a shape itself: at each of its vertices
+            out.append((layer, _marker_points(layer, points)))
             continue
         moved = points
         if layer.offset and not math.isclose(layer.offset, 0.0):
@@ -761,9 +906,12 @@ def scale_symbol(symbol: tuple, k: float) -> tuple:
                "start"), ArrowLine: ("head_length", "head_width", "stroke_width"),
                LinePatternFill: ("spacing", "shift"),
                PointPatternFill: ("size", "spacing", "spacing_y"),
-               ShapeburstFill: ("distance",)}  # fmt: skip
+               ShapeburstFill: ("distance",), SimpleMarker: ("size",)}  # fmt: skip
     out = []
     for layer in symbol:
+        if isinstance(layer, Generator):  # its geometry is the shape's; only its look scales
+            out.append(replace(layer, symbol=scale_symbol(layer.symbol, k)))
+            continue
         kw: dict = {"offset": layer.offset * k} if hasattr(layer, "offset") else {}
         for name in (*(("width",) if hasattr(layer, "width") else ()),
                      *lengths.get(type(layer), ())):  # fmt: skip
@@ -805,6 +953,9 @@ def layer_style(layer: SymbolLayer) -> Style:
         return Style(stroke=layer.stroke, width=layer.width, pattern=layer.pattern or None)
     if isinstance(layer, LinePatternFill):
         return Style(stroke=layer.stroke, width=layer.width)
+    if isinstance(layer, SimpleMarker):
+        return Style(fill=layer.fill, stroke=layer.stroke if MARKER_FILLED[layer.marker]
+                     else layer.stroke or layer.fill, width=layer.width)  # fmt: skip
     if isinstance(layer, PointPatternFill):
         return Style(fill=layer.fill, stroke=layer.stroke if MARKER_FILLED[layer.marker]
                      else layer.stroke or layer.fill, width=layer.width)  # fmt: skip
@@ -813,6 +964,8 @@ def layer_style(layer: SymbolLayer) -> Style:
     if isinstance(layer, SimpleFill):
         return Style(fill=layer.fill, stroke=layer.stroke, width=layer.width,
                      opacity=layer.opacity)  # fmt: skip
+    if isinstance(layer, Generator):  # never drawn itself: its own layers are
+        return Style()
     if isinstance(layer, GradientFill | ShapeburstFill):  # drawn as plain fills, band by band
         return Style(fill=layer.start, opacity=layer.opacity)
     return Style(stroke=layer.stroke, width=layer.width, pattern=layer.pattern or None,
