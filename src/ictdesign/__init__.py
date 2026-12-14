@@ -20,6 +20,8 @@ Subpackages:
 * ``planning``: data halls planned from a compute requirement, test fits, failure graphs and
   sweeps
 * ``parts``: detailed plugs, joins and transceiver form factors for drawings
+* ``av``: audiovisual rooms, with their surfaces, occupant loads and divisible room states
+  (in progress for 0.6)
 * ``geometry``: circle packing for cable cross-sections
 * ``draw``: drawings described once and written as SVG, PDF, PNG or DXF, and network
   topologies

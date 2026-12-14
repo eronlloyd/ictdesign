@@ -22,13 +22,12 @@ SKIP = {"ictdesign.data"}  # data files have their own reference pages
 
 # The order the areas appear in, as the package docstring introduces them.
 AREAS = ["pathways", "cabling", "optical", "copper", "power", "spaces", "planning", "parts",
-         "network", "security", "draw", "schematic", "geometry", "ifc"]  # fmt: skip
+         "network", "security", "av", "draw", "schematic", "geometry", "ifc"]  # fmt: skip
 TITLES = {
     "pathways": "Pathways", "cabling": "Cabling", "optical": "Optical links",
     "copper": "Copper links", "power": "Power", "spaces": "Spaces", "planning": "Planning",
-    "parts": "Parts", "network": "Networks", "security": "Security", "draw": "Drawings",
-    "schematic": "Schematics",
-    "geometry": "Geometry", "ifc": "IFC models",
+    "parts": "Parts", "network": "Networks", "security": "Security", "av": "Audiovisual",
+    "draw": "Drawings", "schematic": "Schematics", "geometry": "Geometry", "ifc": "IFC models",
 }  # fmt: skip
 
 
@@ -147,7 +146,7 @@ VALIDATION = {
     "pathway_components": (354,),
     "copper_links": (136,), "poe": (82,), "copper_interfaces": (82, 136),
     "copper_components": (136,), "copper_testing": (136,), "copper_pinouts": (136,),
-    "rf_bands": (373,), "rf_cables": (373,), "rf_passives": (373,),
+    "rf_bands": (373,), "av_rooms": (411,), "rf_cables": (373,), "rf_passives": (373,),
     "antennas": (373,), "rf_materials": (373,), "rf_propagation": (373,),
 }  # fmt: skip
 ISSUES = "https://github.com/eronlloyd/ictdesign/issues"
