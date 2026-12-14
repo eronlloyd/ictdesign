@@ -27,6 +27,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from ..errors import ICTDesignError
+from ..precision import EPS, PARALLEL
 from .shapes import Circle, Dim, Line, Polyline
 
 __all__ = ["Hit", "Section", "SectionError", "clip_ray"]
@@ -61,12 +62,12 @@ def _cross(a: Point, b: Point, c: Point, d: Point) -> tuple[float, float] | None
     rx, rz = b[0] - a[0], b[1] - a[1]
     sx, sz = d[0] - c[0], d[1] - c[1]
     den = rx * sz - rz * sx
-    if abs(den) < 1e-12:
+    if abs(den) < PARALLEL:
         return None
     qx, qz = c[0] - a[0], c[1] - a[1]
     t = (qx * sz - qz * sx) / den
     u = (qx * rz - qz * rx) / den
-    if -1e-9 <= t <= 1 + 1e-9 and -1e-9 <= u <= 1 + 1e-9:
+    if -EPS <= t <= 1 + EPS and -EPS <= u <= 1 + EPS:
         return t, u
     return None
 
@@ -82,7 +83,7 @@ def clip_ray(start: Point, end: Point, obstacles: Sequence[Obstacle] = ()) -> Hi
             continue
         for c, d in _segments(box):
             found = _cross(start, end, c, d)
-            if found is None or found[0] <= 1e-9:
+            if found is None or found[0] <= EPS:
                 continue
             t = found[0]
             if best is None or t < best.t:
