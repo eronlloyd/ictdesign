@@ -211,6 +211,19 @@ The prefix length counts the network bits; the rest number the hosts. Each bit f
 
 ### Physical security and A/V
 
+#### Camera pixel density at a glance: DORI distances
+
+r1 · 1 page
+
+[![Table of pixel density at the target for each task: Monitor 12.5 px/m; Detect 25 px/m; Observe 62.5 px/m; Recognize 125 px/m; Identify 250 px/m; Inspect 1000 px/m. Table of the farthest distance in meters for identify, recognize, observe and detect: 2 MP (1920 px), 90°: 3.8, 7.7, 15.4, 38.4; 2 MP (1920 px), 60°: 6.7, 13.3, 26.6, 66.5; 2 MP (1920 px), 30°: 14.3, 28.7, 57.3, 143.3; 4 MP (2560 px), 90°: 5.1, 10.2, 20.5, 51.2; 4 MP (2560 px), 60°: 8.9, 17.7, 35.5, 88.7; 4 MP (2560 px), 30°: 19.1, 38.2, 76.4, 191.1; 8 MP (3840 px), 90°: 7.7, 15.4, 30.7, 76.8; 8 MP (3840 px), 60°: 13.3, 26.6, 53.2, 133.0; 8 MP (3840 px), 30°: 28.7, 57.3, 114.6, 286.6. A ruler shows the 4 MP camera at 90 degrees serving identify, then recognize, observe and detect, farther out.](sheets/dori-at-a-glance.png){ loading=lazy }](sheets/dori-at-a-glance-letter.pdf)
+
+A task needs a pixel density at the target; a camera spreads its horizontal pixels over a width that grows with distance, so each task has a farthest distance: pixels across divided by the density and by 2 tan(field / 2).
+
+- **Print:** [PDF, US Letter](sheets/dori-at-a-glance-letter.pdf) · [PDF, ISO A4](sheets/dori-at-a-glance-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/dori-at-a-glance.png) · [SVG](sheets/dori-at-a-glance.svg)
+- **Data:** [JSON](../howto/data/dori-at-a-glance.json) · [Farthest distance for each task CSV](../howto/data/dori-at-a-glance-distances.csv)
+- **To be verified:** IEC 62676-4:2014 observation categories and pixel densities (#412)
+
 #### Door hardware at a glance: hands and lock functions
 
 r1 · 1 page
