@@ -24,6 +24,7 @@ import datetime as _dt
 import os
 from typing import TYPE_CHECKING, Any
 
+from ..errors import ICTDesignError
 from . import require_ifcopenshell
 from .guid import global_id
 from .model import STYLES, Element, ElementType, Geometry, IfcModel, ifc_model
@@ -454,7 +455,7 @@ def _mesh(g: Geometry):
         outer = _circle(g.radius, 0.0, g.z0)
         inner = _circle(g.radius - g.wall, 0.0, g.z0)
         return _extrude(outer, [inner], lambda p, t: (t * g.dx, p[0], p[1]))
-    raise ValueError(f"Unknown geometry {g.kind}")  # pragma: no cover
+    raise ICTDesignError(f"Unknown geometry {g.kind}")  # pragma: no cover
 
 
 def model_to_ifc(model: IfcModel, *, issued=None, author: str = "", organization: str = "",

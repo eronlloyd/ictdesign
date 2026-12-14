@@ -48,6 +48,7 @@ nav = [
     { "Design a building's telecom bonding" = "howto/bonding.md" },
     { "Plan a building's backbone riser" = "howto/backbone.md" },
     { "Draw a logical network diagram" = "howto/network.md" },
+    { "Plan a building's IP addresses" = "howto/ip-address-plan.md" },
     { "Map a building's cross-connects" = "howto/cross-connect-map.md" },
     { "Draw a TRACE rack sheet" = "howto/rack-sheet.md" },
     { "Draw TRACE detail sheets" = "howto/detail-sheets.md" },
@@ -55,6 +56,7 @@ nav = [
     { "Keep a building's capacity plan in one file" = "howto/capacity-plan.md" },
     { "Size a data hall from a compute requirement" = "howto/planning.md" },
     { "Chart a design's numbers" = "howto/charts.md" },
+    { "Set equations on a drawing" = "howto/equations.md" },
     { "Make a reference sheet" = "howto/reference-sheets.md" },
     { "Put drawings on sheets as a construction set" = "howto/drawing-sets.md" },
     { "Put links in drawings and drawing sets" = "howto/links.md" },
@@ -172,11 +174,19 @@ nav = [
       { "parts.formfactors" = "reference/parts/formfactors.md" },
       { "parts.joins" = "reference/parts/joins.md" },
       { "parts.plugs" = "reference/parts/plugs.md" },
+      { "parts.specifications" = "reference/parts/specifications.md" },
     ] },
     { "Networks" = [
       "reference/network/index.md",
       { "network.clos" = "reference/network/clos.md" },
       { "network.frontend" = "reference/network/frontend.md" },
+      { "network.ipam" = "reference/network/ipam.md" },
+      { "network.ipam.checks" = "reference/network/ipam/checks.md" },
+      { "network.ipam.drawing" = "reference/network/ipam/drawing.md" },
+      { "network.ipam.netbox" = "reference/network/ipam/netbox.md" },
+      { "network.ipam.plan" = "reference/network/ipam/plan.md" },
+      { "network.ipam.sites" = "reference/network/ipam/sites.md" },
+      { "network.ipam.topology" = "reference/network/ipam/topology.md" },
       { "network.netbox" = "reference/network/netbox.md" },
       { "network.pon" = "reference/network/pon.md" },
       { "network.pon.classes" = "reference/network/pon/classes.md" },
@@ -186,7 +196,15 @@ nav = [
       { "network.subnet" = "reference/network/subnet.md" },
       { "network.topology" = "reference/network/topology.md" },
       { "network.wireless" = "reference/network/wireless.md" },
+      { "network.wireless.antennas" = "reference/network/wireless/antennas.md" },
       { "network.wireless.bands" = "reference/network/wireless/bands.md" },
+      { "network.wireless.coverage" = "reference/network/wireless/coverage.md" },
+      { "network.wireless.das" = "reference/network/wireless/das.md" },
+      { "network.wireless.materials" = "reference/network/wireless/materials.md" },
+      { "network.wireless.passives" = "reference/network/wireless/passives.md" },
+      { "network.wireless.placement" = "reference/network/wireless/placement.md" },
+      { "network.wireless.problems" = "reference/network/wireless/problems.md" },
+      { "network.wireless.propagation" = "reference/network/wireless/propagation.md" },
       { "network.wireless.rf" = "reference/network/wireless/rf.md" },
     ] },
     { "Drawings" = [
@@ -198,6 +216,7 @@ nav = [
       { "draw.diff" = "reference/draw/diff.md" },
       { "draw.drawing" = "reference/draw/drawing.md" },
       { "draw.dxf" = "reference/draw/dxf.md" },
+      { "draw.equations" = "reference/draw/equations.md" },
       { "draw.graph" = "reference/draw/graph.md" },
       { "draw.layout" = "reference/draw/layout.md" },
       { "draw.links" = "reference/draw/links.md" },
@@ -242,12 +261,14 @@ nav = [
     { "errors" = "reference/errors.md" },
     { "identifiers" = "reference/identifiers.md" },
     { "lines" = "reference/lines.md" },
+    { "problems" = "reference/problems.md" },
     { "refsheets" = "reference/refsheets.md" },
     { "serialize" = "reference/serialize.md" },
     { "units" = "reference/units.md" },
     { "Data files" = [
       "reference/data/index.md",
       { "ampacity.toml" = "reference/data/ampacity.md" },
+      { "antennas.toml" = "reference/data/antennas.md" },
       { "assemblies.toml" = "reference/data/assemblies.md" },
       { "backbone.toml" = "reference/data/backbone.md" },
       { "bonding.toml" = "reference/data/bonding.md" },
@@ -291,12 +312,18 @@ nav = [
       { "pon.toml" = "reference/data/pon.md" },
       { "racks.toml" = "reference/data/racks.md" },
       { "rf_bands.toml" = "reference/data/rf_bands.md" },
+      { "rf_cables.toml" = "reference/data/rf_cables.md" },
+      { "rf_materials.toml" = "reference/data/rf_materials.md" },
+      { "rf_passives.toml" = "reference/data/rf_passives.md" },
+      { "rf_propagation.toml" = "reference/data/rf_propagation.md" },
       { "sor.toml" = "reference/data/sor.md" },
+      { "specifications.toml" = "reference/data/specifications.md" },
       { "superpods.toml" = "reference/data/superpods.md" },
       { "ups.toml" = "reference/data/ups.md" },
     ] },
   ] },
   # reference: end
+  { "Resources" = ["resources/index.md"] },
   { "Roadmap" = "roadmap.md" },
   { "Blog" = ["blog/index.md", "blog/tags.md"] },
   { "Release notes" = "releases/index.md" },
@@ -304,6 +331,7 @@ nav = [
 ]
 
 [project.theme]
+custom_dir = "overrides"
 language = "en"
 features = [
   "content.action.edit",
@@ -385,7 +413,8 @@ heading_level = 2
 [project.plugins.blog]
 blog_dir = "blog"
 post_url_format = "{date}/{slug}"
-categories_allowed = ["Milestones", "Progress", "New features", "Research", "Articles"]
+draft_if_future_date = true
+categories_allowed = ["Milestones", "Progress", "New features", "Research", "Articles", "Announcements"]
 
 # Each post is tagged with the packages it's about; docs/blog/tags.md lists them by package.
 # Keep tags_allowed in step with the packages in src/ictdesign (tests/test_docs.py checks).

@@ -52,19 +52,23 @@ def plant() -> Plant:
     for core, front in ((1, 1), (3, 13)):
         p.connect([("SW-CORE", "front", str(core)), ("SW-CORE", "front", str(core + 1))],
                   [("FE-MDA", "front", str(front)), ("FE-MDA", "front", str(front + 1))],
-                  CORD)  # fmt: skip
+                  assembly=CORD)  # fmt: skip
     # Trunks to each room: MPO 1 to TR-2 and MPO 2 to TR-3, each landing on MPO 1.
-    p.connect([("FE-MDA", "rear", "MPO 1")], [("FE-TR2", "rear", "MPO 1")], TRUNK, length=45)
-    p.connect([("FE-MDA", "rear", "MPO 2")], [("FE-TR3", "rear", "MPO 1")], TRUNK, length=60)
+    p.connect(
+        [("FE-MDA", "rear", "MPO 1")], [("FE-TR2", "rear", "MPO 1")], assembly=TRUNK, length=45
+    )
+    p.connect(
+        [("FE-MDA", "rear", "MPO 2")], [("FE-TR3", "rear", "MPO 1")], assembly=TRUNK, length=60
+    )
     # In each room, the far end of the pair the core patched (fronts 12 and 11) to the
     # switch's first uplinks. TR-3's cord was put in the wrong way round: the polarity to find.
     p.connect([("FE-TR2", "front", "11"), ("FE-TR2", "front", "12")],
-              [("SW-2A", "front", "Up 1"), ("SW-2A", "front", "Up 2")], CORD)  # fmt: skip
+              [("SW-2A", "front", "Up 1"), ("SW-2A", "front", "Up 2")], assembly=CORD)  # fmt: skip
     p.connect([("FE-TR3", "front", "12"), ("FE-TR3", "front", "11")],
-              [("SW-3A", "front", "Up 1"), ("SW-3A", "front", "Up 2")], CORD)  # fmt: skip
+              [("SW-3A", "front", "Up 1"), ("SW-3A", "front", "Up 2")], assembly=CORD)  # fmt: skip
     # A copper cord to the panel, and a second one landed on a port already in use.
-    p.connect([("SW-2A", "front", "1")], [("PP-TR2", "front", "1")], COPPER)
-    p.connect([("SW-2A", "front", "2")], [("PP-TR2", "front", "1")], COPPER)
+    p.connect([("SW-2A", "front", "1")], [("PP-TR2", "front", "1")], assembly=COPPER)
+    p.connect([("SW-2A", "front", "2")], [("PP-TR2", "front", "1")], assembly=COPPER)
     return p
 
 

@@ -23,11 +23,11 @@ def rooms():
 def plant(reverse=False):
     p = Plant.from_racks([r for rs in rooms().values() for r in rs])
     p.connect([("SW-1", "front", "1"), ("SW-1", "front", "2")],
-              [("FE-1", "front", "1"), ("FE-1", "front", "2")], CORD)  # fmt: skip
-    p.connect([("FE-1", "rear", "MPO 1")], [("FE-2", "rear", "MPO 1")], TRUNK, length=40)
+              [("FE-1", "front", "1"), ("FE-1", "front", "2")], assembly=CORD)  # fmt: skip
+    p.connect([("FE-1", "rear", "MPO 1")], [("FE-2", "rear", "MPO 1")], assembly=TRUNK, length=40)
     far = ["12", "11"] if reverse else ["11", "12"]
     p.connect([("FE-2", "front", n) for n in far],
-              [("SW-2", "front", "1"), ("SW-2", "front", "2")], CORD)  # fmt: skip
+              [("SW-2", "front", "1"), ("SW-2", "front", "2")], assembly=CORD)  # fmt: skip
     return p
 
 
@@ -60,7 +60,7 @@ def test_map_draws_rooms_devices_and_numbered_cables():
 
 def test_uncrossed_circuit_and_plant_problems_are_flagged():
     p = plant(reverse=True)
-    p.connect([("SW-2", "front", "3")], [("FE-2", "front", "11")], CORD)  # 11 is in use
+    p.connect([("SW-2", "front", "3")], [("FE-2", "front", "11")], assembly=CORD)  # 11 is in use
     d = from_plant(p, rooms(), circuits=CIRCUIT)
     found = texts(d)
     assert any(t.endswith("not crossed") for t in found)

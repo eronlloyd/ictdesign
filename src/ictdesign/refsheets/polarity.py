@@ -136,4 +136,5 @@ def mpo_polarity() -> ReferenceSheet:
         verify=("ANSI/TIA-568.3-E polarity methods (#77)", "TIA-598-D colors (#81)"),
         formats=("portrait", "letter", "a4"),
         data=(method_table(),),
+        category="Fiber and optical",
     )

@@ -28,6 +28,7 @@ import re
 from dataclasses import dataclass
 from functools import cache
 
+from .._compat import keywords
 from ..data import rows
 from ..errors import ICTDesignError
 from .media import CableError, Coax, cable
@@ -172,7 +173,8 @@ def _reach(i: Interface, category) -> float | None:
     return best
 
 
-def assess(iface: str | Interface, spans=(), connections: int | None = None,
+@keywords("connections", "coax", "length_m")
+def assess(iface: str | Interface, spans=(), *, connections: int | None = None,
            coax: str = "", length_m: float = 0.0) -> Assessment:  # fmt: skip
     """Whether ``iface`` works over a link: a list of twisted-pair ``Span``s (with
     ``connections``, default the channel's four) for BASE-T, or ``length_m`` of ``coax`` for
@@ -192,7 +194,7 @@ def assess(iface: str | Interface, spans=(), connections: int | None = None,
         results = [Result("length", length, reach, "m", length <= reach)]
         problems = []
         try:
-            c = check(spans, "channel", connections)
+            c = check(spans, "channel", connections=connections)
             problems += [f"Channel: {f}" for f in c.failures]
         except TransmissionError as e:
             problems.append(f"Channel limits not checked: {e}")

@@ -1,0 +1,26 @@
+# A pull request adds a fragment to changelog.d/ rather than editing CHANGELOG.md
+# (changelog.d/README.md). The 'no changelog' label skips the "adds one" part; labeling runs
+# this workflow again, and only this one.
+name: Changelog
+on:
+  push:
+    branches: [main, "release/**"]
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+permissions:
+  contents: read
+jobs:
+  fragments:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # the base branch, to see what this branch adds
+          persist-credentials: false
+      - run: python3 scripts/changelog.py check
+      - if: >-
+          github.event_name == 'pull_request' &&
+          !contains(github.event.pull_request.labels.*.name, 'no changelog')
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: python3 scripts/changelog.py check --base "$BASE"

@@ -16,11 +16,17 @@ b'\\x89PNG\\r\\n\\x1a\\n'
 import itertools
 import math
 
+from ..errors import ICTDesignError
 from .drawing import SEP, Drawing, hex6
 from .lower import ClipOp, GroupOp, PathOp, TextOp, flatten, lower
 from .shapes import Style
 from .text import FONT_FILE
 from .transform import Transform
+
+
+class PngError(ICTDesignError):
+    """A PNG the library can't render as asked."""
+
 
 MAX_PIXELS = 40_000_000  # of the supersampled canvas, about 160 MB as RGBA
 ARC_TOLERANCE = 0.1  # pixels an arc's flattened segments may stray from the curve
@@ -74,7 +80,7 @@ def to_image(drawing: Drawing, dpi: float = 200.0, theme: dict[str, Style] | Non
     from PIL import Image, ImageDraw, ImageFont
 
     if not dpi > 0 or supersample < 1 or (width_px is not None and width_px < 1):
-        raise ValueError("dpi must be more than 0, supersample 1 or more, and width_px 1 or more.")
+        raise PngError("dpi must be more than 0, supersample 1 or more, and width_px 1 or more.")
     vx, vy, vw, vh = drawing.view
     per_inch = 25.4 if drawing.units == "mm" else 1.0
     k = (width_px / vw if width_px else dpi / per_inch) * supersample  # pixels per unit
@@ -82,7 +88,7 @@ def to_image(drawing: Drawing, dpi: float = 200.0, theme: dict[str, Style] | Non
     out_w, out_h = max(1, round(w / supersample)), max(1, round(h / supersample))
     w, h = out_w * supersample, out_h * supersample  # a whole number of pixels to each one
     if out_w * out_h > MAX_PIXELS:
-        raise ValueError(f"The image would be {out_w} × {out_h} pixels; lower dpi ({dpi:g}) "
+        raise PngError(f"The image would be {out_w} × {out_h} pixels; lower dpi ({dpi:g}) "
                          "or give width_px.")  # fmt: skip
     paper = _rgba(background) if background else (0, 0, 0, 0)
     fonts: dict[float, object] = {}
@@ -243,7 +249,7 @@ def to_image(drawing: Drawing, dpi: float = 200.0, theme: dict[str, Style] | Non
         margin = 1  # a row of the image either side, so strokes cut at a band's edge are whole
         rows = MAX_PIXELS // (w * supersample) - 2 * margin
         if rows < 1:
-            raise ValueError(f"The image is too wide to draw at {supersample} times its size; "
+            raise PngError(f"The image is too wide to draw at {supersample} times its size; "
                              "lower supersample.")  # fmt: skip
         img = Image.new("RGBA", (out_w, out_h), paper)
         for top in range(0, out_h, rows):
@@ -257,7 +263,7 @@ def to_image(drawing: Drawing, dpi: float = 200.0, theme: dict[str, Style] | Non
 def png_file(drawing: Drawing, dpi: float = 200.0, theme: dict[str, Style] | None = None,
              background: str | None = "#ffffff", supersample: int = 2, font: str | None = None,
              width_px: int | None = None, *, compress_level: int = 6, optimize: bool = False,
-             palette: bool = False) -> bytes:  # fmt: skip
+             palette: bool = False, text: dict[str, str] | None = None) -> bytes:  # fmt: skip
     """The drawing as the bytes of a PNG file. The first parameters are those of
     ``to_image``; the rest say how the file is compressed.
 
@@ -273,6 +279,10 @@ def png_file(drawing: Drawing, dpi: float = 200.0, theme: dict[str, Style] | Non
         in about a third of the bytes (its page color is kept exactly); translucent fills and
         gradients may band, and a transparent page (``background=None``) is approximated more
         coarsely, so look before using it for those.
+    text
+        Text fields to write in the file, by keyword: ``Title``, ``Author``, ``Copyright``,
+        ``Description``, ``Software`` and the rest of the PNG standard's (as ``iTXt``, so any
+        character is kept).
 
     Raises
     ------
@@ -282,7 +292,7 @@ def png_file(drawing: Drawing, dpi: float = 200.0, theme: dict[str, Style] | Non
     import io
 
     if not 0 <= compress_level <= 9:
-        raise ValueError(f"compress_level must be 0 to 9, not {compress_level}.")
+        raise PngError(f"compress_level must be 0 to 9, not {compress_level}.")
     img = to_image(drawing, dpi, theme, background, supersample, font, width_px)
     if palette:
         from PIL import Image
@@ -292,8 +302,16 @@ def png_file(drawing: Drawing, dpi: float = 200.0, theme: dict[str, Style] | Non
                                               dither=Image.Dither.NONE)  # fmt: skip
         else:  # the only method Pillow has for transparency
             img = img.quantize(256, method=Image.Quantize.FASTOCTREE)
+    info = None
+    if text:
+        from PIL.PngImagePlugin import PngInfo
+
+        info = PngInfo()
+        for key, value in text.items():
+            info.add_itxt(key, value)
     buffer = io.BytesIO()
-    img.save(buffer, "PNG", dpi=(dpi, dpi), compress_level=compress_level, optimize=optimize)
+    img.save(buffer, "PNG", dpi=(dpi, dpi), compress_level=compress_level, optimize=optimize,
+             pnginfo=info)  # fmt: skip
     return buffer.getvalue()
 
 

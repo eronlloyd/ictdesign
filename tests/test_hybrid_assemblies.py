@@ -1,19 +1,13 @@
+"""Hybrid cables: an assembly with power pairs under the fiber's jacket (#356)."""
+
 import doctest
 
 import pytest
 
-from ictdesign.cabling import build, chain, hybrids, trace
-from ictdesign.cabling.build import BuildError
-from ictdesign.cabling.hybrids import (
-    Hybrid,
-    describe,
-    diagnose,
-    from_part_number,
-    hybrid_drawing,
-    parse,
-    spec,
-    unit_of,
-)
+from ictdesign.cabling import _hybrid, build, chain, trace
+from ictdesign.cabling.assemblies import Assembly, Conductors, assembly_drawing, spec
+from ictdesign.cabling.build import BuildError, describe, diagnose, parse
+from ictdesign.cabling.catalog import from_part_number
 from ictdesign.draw.svg import to_svg
 
 LINES = [
@@ -27,24 +21,28 @@ PN = "2LCU-2LCU-OS2+2X12AWGCUSTR-30M-B"  # LINES[0]
 
 
 def test_module_doctests():
-    assert doctest.testmod(hybrids).failed == 0
+    assert doctest.testmod(_hybrid).failed == 0
 
 
 @pytest.mark.parametrize("line", LINES)
 def test_lines_round_trip_through_the_model_and_part_number(line):
     h = parse(line)
+    assert isinstance(h, Assembly) and h.power
     assert describe(h) == line
     assert parse(describe(h)) == h
     assert from_part_number(h.part_number, name=h.name, label=h.label, color=h.color) == h
-    assert Hybrid.from_dict(h.to_dict()) == h
+    assert Assembly.from_dict(h.to_dict()) == h
+    assert build.resolve(h.part_number) == from_part_number(h.part_number)
 
 
 def test_fiber_with_power_pairs():
     h = parse(LINES[0])
-    assert h.kinds == ("fiber",) and h.part_number == PN
-    assert [(c.count, c.conductor) for c in h.conductors] == [(2, "12awg-cu-stranded")]
+    assert h.type == "smf-os2" and h.part_number == PN
+    assert [(c.count, c.conductor) for c in h.power] == [(2, "12awg-cu-stranded")]
+    assert h.fiber == parse("2 × LC/UPC → 2 × LC/UPC, OS2, 30 m, type B")
+    assert h.fiber.part_number == "2LCU-2LCU-OS2-30M-B" and not h.fiber.power
     fan = parse(LINES[1])
-    assert fan.units[0].legs is not None
+    assert fan.legs is not None
     assert fan.part_number == "MPO8AM-8LCU-OS2+4X12AWGCUSTR-20M-A-L0.5"
 
 
@@ -119,65 +117,66 @@ def test_errors_point_at_the_words(line, message, hint, words):
         parse(line)
 
 
-def test_a_hybrid_is_fiber_with_power_pairs():
-    cu = build.parse("RJ45 → RJ45, Cat6A, 30 m")
-    fiber = build.parse("2 × LC/UPC → 2 × LC/UPC, OS2, 30 m")
-    pair = hybrids.Conductors(2, "12awg-cu-stranded")
+def test_power_goes_under_a_fiber_jacket_in_pairs():
+    from dataclasses import replace
+
+    cu = parse("RJ45 → RJ45, Cat6A, 30 m")
+    fiber = parse("2 × LC/UPC → 2 × LC/UPC, OS2, 30 m")
+    pair = Conductors(2, "12awg-cu-stranded")
     with pytest.raises(ValueError, match="twisted-pair or coax cable is its own assembly"):
-        Hybrid("x", (fiber, cu), (pair,))
-    with pytest.raises(ValueError, match="one fiber unit"):
-        Hybrid("x", (cu,), (pair,))
-    with pytest.raises(ValueError, match="one fiber unit"):
-        Hybrid("x", (fiber, fiber), (pair,))
-    with pytest.raises(ValueError, match="carries DC power pairs"):
-        Hybrid("x", (fiber,))
+        replace(cu, power=(pair,))
     with pytest.raises(ValueError, match="in pairs"):
-        Hybrid("x", (fiber,), (hybrids.Conductors(3, "12awg-cu-stranded"),))
-
-
-def test_a_line_without_power_pairs_is_not_a_hybrid():
-    (e,) = diagnose("2 × LC/UPC → 2 × LC/UPC, OS2, 30 m")
-    assert "carries DC power pairs" in e.message and "2 × 12 AWG Cu stranded" in e.hint
+        replace(fiber, power=(Conductors(3, "12awg-cu-stranded"),))
+    with pytest.raises(ValueError, match="once"):
+        replace(fiber, power=(pair, pair))
+    assert replace(fiber, power=(pair,)).power == (pair,)
+    assert fiber.fiber is fiber  # an assembly without power is its own fiber
 
 
 def test_part_number_errors():
-    for pn, match in (("2LCU-2LCU-OS2-30M-B", "joins its media"),
-                      ("2LCU-2LCU-OS2+C9-30M-B", "not a fiber cable type code"),
+    for pn, match in (("2LCU-2LCU-OS2+C9-30M-B", "not a fiber cable type code"),
                       ("2LCU+RJ45-2LCU+RJ45-OS2+C6A-30M-B", "its own assembly"),
                       ("2LCU-2LCU-OS2+3X12AWGCUSTR-30M-B", "in pairs")):  # fmt: skip
         with pytest.raises(ValueError, match=match):
             from_part_number(pn)
 
 
-def test_assembly_lines_send_hybrids_here():
-    line = LINES[0]
-    with pytest.raises(BuildError, match="hybrid cable") as info:
-        build.parse(line)
-    assert "hybrids.parse" in info.value.hint
-    assert "hybrid cable" in build.diagnose(line)[0].message
-    with pytest.raises(BuildError, match="hybrid cable"):
-        build.resolve(PN)
-
-
-def test_a_unit_takes_its_place_in_a_channel():
-    text = f"equipment Switch, 2 × LC/UPC\nunit fiber, {LINES[0]}\nequipment AP, 2 × LC/UPC"
+def test_a_hybrid_cable_takes_its_place_in_a_channel():
+    text = f"equipment Switch, 2 × LC/UPC\n{LINES[0]}\nequipment AP, 2 × LC/UPC"
     ch = chain.parse(text)
     assert chain.describe(ch) == text and chain.parse(chain.describe(ch)) == ch
-    fiber = ch.items[1]
-    assert fiber == unit_of(parse(LINES[0]), "fiber") == parse(LINES[0]).unit("fiber")
-    assert fiber.name == "Hybrid cable, OS2 + 2 × 12 AWG Cu stranded, 30 m, fiber unit"
-    by_pn = chain.parse(
-        f"equipment Switch, 2 × LC/UPC | unit fiber, {PN} | equipment AP, 2 × LC/UPC"
-    )
-    assert by_pn.items[1].part_number == fiber.part_number
-    (e,) = chain.diagnose(f"equipment Switch, 2 × LC/UPC | {LINES[0]}")
-    assert "one unit of a hybrid" in e.message and e.hint.startswith("Name the unit: unit fiber")
-    (e,) = chain.diagnose(f"equipment Switch, 2 × LC/UPC | unit coax, {LINES[0]}")
-    assert "its kind" in e.message
-    (e,) = chain.diagnose("equipment Switch, 2 × LC/UPC | unit power, 2LCU")
-    assert "its kind" in e.message
-    with pytest.raises(ValueError, match="no coax unit"):
-        parse(LINES[0]).unit("coax")
+    assert ch.items[1] == parse(LINES[0])
+    by_pn = chain.parse(f"equipment Switch, 2 × LC/UPC | {PN} | equipment AP, 2 × LC/UPC")
+    assert by_pn.items[1] == from_part_number(PN)
+    assert ch.total_loss(1310) == chain.parse(text.replace(" + 2 × 12 AWG Cu stranded", "")
+                                              ).total_loss(1310)  # fmt: skip
+
+
+def test_unit_fiber_is_deprecated():
+    text = f"equipment Switch, 2 × LC/UPC | unit fiber, {LINES[0]} | equipment AP, 2 × LC/UPC"
+    with pytest.warns(DeprecationWarning, match="unit fiber"):
+        ch = chain.parse(text)
+    assert ch.items[1] == parse(LINES[0])
+    with (
+        pytest.warns(DeprecationWarning, match="unit fiber"),
+        pytest.raises(BuildError, match="one fiber"),
+    ):
+        chain.parse(f"equipment Switch, 2 × LC/UPC | unit coax, {LINES[0]}")
+
+
+def test_the_hybrids_module_is_a_deprecated_alias():
+    import importlib
+    import sys
+
+    sys.modules.pop("ictdesign.cabling.hybrids", None)
+    with pytest.warns(DeprecationWarning, match="cabling.hybrids is deprecated"):
+        hybrids = importlib.import_module("ictdesign.cabling.hybrids")
+    h = hybrids.parse(LINES[0])
+    asm = hybrids.as_assembly(h)
+    assert asm == parse(LINES[0]) and hybrids.from_assembly(asm) == h
+    assert h.unit("fiber").part_number == asm.fiber.part_number
+    assert hybrids.Conductors is Conductors
+    assert h.to_netbox() == asm.to_netbox()
 
 
 def test_netbox_gets_a_fiber_and_a_power_cable():
@@ -192,12 +191,12 @@ def test_netbox_gets_a_fiber_and_a_power_cable():
 def test_spec_and_drawing():
     h = parse(LINES[1])
     rows = dict(spec(h))
-    assert rows["Line"] == LINES[1] and rows["Part number"] == h.part_number
-    assert rows["Fiber unit"].startswith("1 × MPO-8/APC/pinned → 8 × LC/UPC")
-    svg = to_svg(hybrid_drawing(h))
+    assert rows["Part number"] == h.part_number
+    assert (rows["End A"], rows["End B"]) == ("1 × MPO-8/APC/pinned", "8 × LC/UPC")
+    svg = to_svg(assembly_drawing(h))
     assert LINES[1].replace("→", "&#8594;") in svg or "MPO-8/APC/pinned" in svg
-    d = hybrid_drawing(h)  # the fiber in its jacket color, the power red and black
-    assert d.styles["power-0"].stroke == hybrids.POWER_COLORS[0]
+    d = assembly_drawing(h)  # the fiber in its jacket color, the power red and black
+    assert d.styles["power-0"].stroke == _hybrid.POWER_COLORS[0]
     assert "twisted-pair-cable" not in d.styles
 
 
@@ -205,7 +204,7 @@ def test_drawing_shows_one_jacket_breaking_out_into_legs():
     from ictdesign.draw import Polyline, Rect, Text, Use
 
     h = parse(POWER[1])  # a duplex fiber and two power pairs under one jacket
-    d = hybrid_drawing(h)
+    d = assembly_drawing(h)
     runs = [it for it in d.items if isinstance(it, Polyline)]
     # one jacket, carrying the line and part number, and no other cable between the breakouts
     (jacket,) = [r for r in runs if r.style == "jacket"]
@@ -225,13 +224,13 @@ def test_drawing_shows_one_jacket_breaking_out_into_legs():
     texts = [it.text for it in d.items if isinstance(it, Text)]
     assert "End A face view, 3× zoom" in texts and not any("face ×" in t for t in texts)
     assert "DC power" in texts
-    assert hybrid_drawing(h, "simple").view[3] < d.view[3]  # no faces in simple detail
+    assert assembly_drawing(h, "simple").view[3] < d.view[3]  # no faces in simple detail
     with pytest.raises(ValueError, match="detailed or simple"):
-        hybrid_drawing(h, "rough")
+        assembly_drawing(h, "rough")
 
 
-def test_trace_does_not_read_a_hybrid_as_one_assembly():
-    assert trace._assembly(LINES[0]) is None
+def test_trace_reads_a_hybrid_cable_as_one_assembly():
+    assert trace._assembly(LINES[0]) == parse(LINES[0])
 
 
 POWER = [
@@ -246,20 +245,20 @@ def test_power_conductors_round_trip(line):
     h = parse(line)
     assert describe(h) == line and parse(describe(h)) == h
     assert from_part_number(h.part_number) == h
-    assert Hybrid.from_dict(h.to_dict()) == h
+    assert Assembly.from_dict(h.to_dict()) == h
 
 
 def test_power_conductors_read_power_conductors_data():
     from ictdesign.power.conductors import conductor
 
     h = parse(POWER[1])
-    (c,) = h.conductors
+    (c,) = h.power
     assert (c.count, c.conductor) == (4, "12awg-cu-stranded")
     assert c.spec == conductor("12 AWG Cu stranded") and c.code == "4X12AWGCUSTR"
     assert h.part_number == "2LCA-2LCA-OS2+4X12AWGCUSTR-30M-B"
-    assert hybrids.Conductors.read("4X12AWGCUSTR") == c
+    assert Conductors.read("4X12AWGCUSTR") == c
     assert parse(POWER[0]).part_number == "2LCU-2LCU-OS2+2X16AWGCU-50M-B"
-    assert parse(POWER[2]).conductors[0].conductor == "2-5mm2-cu-stranded"
+    assert parse(POWER[2]).power[0].conductor == "2-5mm2-cu-stranded"
 
 
 def test_voltage_drop_over_the_cable():
@@ -277,7 +276,7 @@ def test_power_in_spec_netbox_and_drawing():
     rows = dict(spec(h))
     assert rows["Power conductors"] == "2 × 16 AWG Cu, 13.17 Ω/km at 20 °C, 1.32 Ω out and back"
     assert h.to_netbox()[-1]["type"] == "power"
-    assert "DC power pairs, bare ends" in to_svg(hybrid_drawing(h))
+    assert "DC power pairs, bare ends" in to_svg(assembly_drawing(h))
     tinned = parse("2 × LC/UPC → 2 × LC/UPC, OS2 + 2 × 16 AWG TC stranded, 50 m")
     assert "strand diameter" in dict(spec(tinned))["Power conductors"]
 

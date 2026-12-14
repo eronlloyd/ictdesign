@@ -23,15 +23,17 @@ def spliced_link() -> Channel:
 
 def test_reference_methods_add_end_connections():
     ch = spliced_link()
-    one, two, three = (loss_limit(ch, 1310, m) for m in ("one-cord", "two-cord", "three-cord"))
+    one, two, three = (
+        loss_limit(ch, 1310, method=m) for m in ("one-cord", "two-cord", "three-cord")
+    )
     assert three.limit_db == pytest.approx(ch.total_loss(1310))
     assert two.limit_db - three.limit_db == pytest.approx(0.75)
     assert one.limit_db - three.limit_db == pytest.approx(1.5)
-    graded = loss_limit(ch, 1310, "one-cord", grade="B")
+    graded = loss_limit(ch, 1310, method="one-cord", grade="B")
     assert graded.limit_db - graded.channel_db == pytest.approx(0.5)
     assert "1310 nm" in one.line
     with pytest.raises(AcceptanceError):
-        loss_limit(ch, 1310, "four-cord")
+        loss_limit(ch, 1310, method="four-cord")
 
 
 def test_otdr_events_sit_at_cumulative_lengths():

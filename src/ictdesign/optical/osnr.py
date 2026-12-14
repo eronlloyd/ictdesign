@@ -25,6 +25,7 @@ amplifier's gain makes up that loss, so the channel power returns to the launch 
 import math
 from dataclasses import dataclass
 
+from .._compat import keywords
 from ..errors import ICTDesignError
 from .interfaces import Interface, interface
 
@@ -113,7 +114,8 @@ def _add(osnr_dbs) -> float:
     return math.inf if inv == 0 else -10 * math.log10(inv)
 
 
-def link_osnr(launch_dbm: float, stages, wavelength_nm: float = 1550.0,
+@keywords("wavelength_nm", "bandwidth_ghz", "transmitter_osnr_db", "channels")
+def link_osnr(launch_dbm: float, stages, *, wavelength_nm: float = 1550.0,
               bandwidth_ghz: float = REFERENCE_BANDWIDTH_GHZ,
               transmitter_osnr_db: float | None = None,
               channels: int = 1) -> OsnrResult:  # fmt: skip
@@ -143,7 +145,8 @@ def link_osnr(launch_dbm: float, stages, wavelength_nm: float = 1550.0,
     return OsnrResult(launch_dbm, tuple(out), _add(terms), wavelength_nm, bandwidth_ghz)
 
 
-def check(iface: str | Interface, launch_dbm: float, stages, margin_db: float = 0.0,
+@keywords("margin_db")
+def check(iface: str | Interface, launch_dbm: float, stages, *, margin_db: float = 0.0,
           **kwargs) -> OsnrCheck:  # fmt: skip
     """Whether the chain's OSNR meets an amplified interface's requirement plus ``margin_db``
     (for aging, nonlinear effects and filtering, which this does not model)."""

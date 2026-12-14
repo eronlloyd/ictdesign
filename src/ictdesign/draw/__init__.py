@@ -30,6 +30,10 @@ generated drawings share: frame, spaces, grid, underfloor, equipment, pathways, 
 labels, dimensions, checks and notes. Annotations go on a sublayer of what they annotate
 (``annotation("cabling")`` is ``"cabling/labels"``), so they show and hide with it.
 
+``draw.equations`` sets equations from the drawing's own text and lines: fractions,
+subscripts, powers, roots and units, worked calculations lined up on their equals signs, and
+SymPy expressions, each measured and read aloud for alt text.
+
 ``draw.chart`` draws bar charts (grouped, stacked or across the page) and line charts, with
 axes, ticks, a legend and notes, each series on its own layer.
 

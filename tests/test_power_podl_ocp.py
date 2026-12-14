@@ -42,7 +42,7 @@ def test_podl_port():
 def test_smallest_class():
     assert smallest_class(1, CU18, 1000).number == 10
     assert smallest_class(40, CU18, 100).number == 15
-    assert smallest_class(4, CU18, 50, "IEEE 802.3bu").number == 3
+    assert smallest_class(4, CU18, 50, standard="IEEE 802.3bu").number == 3
     with pytest.raises(PodlError):
         smallest_class(60, CU18, 100)
 

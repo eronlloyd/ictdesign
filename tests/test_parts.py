@@ -50,7 +50,7 @@ def test_tones_follow_tia_568():
 def test_mt_faces_show_used_and_dark_places():
     assert fiber_positions(8) == [1, 2, 3, 4, 9, 10, 11, 12]
     assert fiber_positions(12) == list(range(1, 13))
-    face = plug_face("mpo", 8, "pinned")
+    face = plug_face("mpo", 8, pins="pinned")
     dots = [
         it for it in face.items if isinstance(it, Circle) and it.style in ("fiber", "fiber-dark")
     ]
@@ -58,7 +58,7 @@ def test_mt_faces_show_used_and_dark_places():
     assert sum(it.style == "fiber" for it in dots) == 8
     pins = [it for it in face.items if isinstance(it, Circle) and it.style == "pin"]
     assert len(pins) == 2
-    holes = plug_face("mpo", 12, "unpinned")
+    holes = plug_face("mpo", 12, pins="unpinned")
     assert sum(isinstance(it, Circle) and it.style == "hole" for it in holes.items) == 2
     two_rows = plug_face("mpo", 24)
     ys = {it.cy for it in two_rows.items if isinstance(it, Circle) and it.style == "fiber"}
@@ -91,7 +91,7 @@ def test_faces_look_like_the_plugs():
     assert {"ferrule", "cladding", "core", "recess-smf-upc"} <= set(styles)
     assert any(it.style == "housing-smf-upc" and it.y < -2.25 for it in lc.items
                if isinstance(it, Rect))  # the latch, end on, above the housing  # fmt: skip
-    mpo = plug_face("mpo", 12, "pinned", "mmf-om4")
+    mpo = plug_face("mpo", 12, pins="pinned", tone="mmf-om4")
     assert any(isinstance(it, Rect) and it.style == "mt" for it in mpo.items)
     assert any(isinstance(it, Circle) and it.style == "pin-shine" for it in mpo.items)
     assert any(isinstance(it, Polygon) and len(it.points) == 6 for it in plug_face("f").items)
@@ -113,7 +113,7 @@ def test_every_plug_names_its_standard_or_maker():
 
 def test_cs_ferrules_sit_side_by_side_and_sn_mdc_stacked():
     def ferrules(slug):
-        face = plug_face(slug, 0, "", "smf-upc")
+        face = plug_face(slug, 0, pins="", tone="smf-upc")
         return [(c.cx, c.cy) for c in face.items if isinstance(c, Circle) and c.style == "core"]
 
     assert ferrules("cs") == [(-1.9, 0.0), (1.9, 0.0)]  # 3.8 mm apart, across
@@ -155,11 +155,11 @@ def test_every_form_factor_has_its_sizes_lanes_and_a_netbox_type_where_netbox_ha
     from ictdesign.parts.formfactors import form_factors
 
     ffs = form_factors()
-    assert len(ffs) == 12
+    assert len(ffs) == 18
     for f in ffs.values():
         assert 0 < f.height_mm < f.width_mm < f.in_cage_mm < f.length_mm, f.slug
         assert f.front_w_mm >= f.width_mm
-        assert f.lanes in (1, 4, 8, 16) and f.lane_gbps
+        assert f.lanes in (1, 2, 4, 8, 16) and f.lane_gbps
         assert f.netbox == () or len(f.netbox) == len(f.lane_gbps), f.slug
     assert ffs["osfp-xd"].netbox == ()  # NetBox has no OSFP-XD interface type
 
@@ -167,7 +167,7 @@ def test_every_form_factor_has_its_sizes_lanes_and_a_netbox_type_where_netbox_ha
 def test_form_factors_of_one_family_share_a_module_and_differ_in_speed():
     from ictdesign.parts.formfactors import form_factors
 
-    for family in ("sfp", "qsfp"):
+    for family in ("sfp", "sfp-dd", "qsfp", "qsfp-dd"):
         members = [f for f in form_factors().values() if f.family == family]
         assert len({(f.width_mm, f.height_mm, f.length_mm) for f in members}) == 1
         assert len({f.gbps for f in members}) == len(members)
@@ -183,7 +183,15 @@ def test_a_module_matches_a_hand_reading_of_its_specification():
     assert form_factor("osfp").front_mm == 30.6
     assert form_factor("qsfp28").speeds() == ["4 × 25G = 100G"]
     assert form_factor("osfp").speeds()[-1] == "8 × 200G = 1.6T"
-    assert form_factor("qsfp28").max_power_w == 5.0 and form_factor("sfp112").max_power_w is None
+    assert form_factor("qsfp28").max_power_w == 5.0 and form_factor("sfp112").max_power_w == 5.0
+    # QSFP-DD Rev 7.1 Figure 42: 58.26 REF body and 20 MAX outside the cage; Table 12 to 14 W.
+    qdd = form_factor("qsfp-dd800")
+    assert (qdd.in_cage_mm, qdd.front_mm, qdd.max_power_w) == (58.26, 20.0, 14.0)
+    assert qdd.speeds() == ["8 × 100G = 800G"]
+    # SFP-DD Rev 5.2 Figure 27: 54.15 behind datum D and 10 MAX outside the cage, two lanes.
+    assert form_factor("sfp-dd").front_mm == 10.0 and form_factor("sfp-dd").speeds() == [
+        "2 × 50G = 100G"
+    ]
 
 
 def test_netbox_interface_types_find_their_form_factor_and_unknown_ones_are_refused():
@@ -229,3 +237,49 @@ def test_a_module_is_drawn_to_its_sizes_with_its_port_and_kind():
     assert [p.message for p in check_fit(cage, meta.kind)] == [
         "cage-1 takes sfp, sfp28, not qsfp28."
     ]
+
+
+def test_specifications_module_examples_run():
+    import doctest
+
+    from ictdesign.parts import specifications
+
+    assert doctest.testmod(specifications).failed == 0
+
+
+def test_every_specification_has_a_known_layer_status_and_a_dated_or_explained_revision():
+    from ictdesign.parts.specifications import LAYERS, STATUSES, specifications
+
+    specs = specifications()
+    for s in specs.values():
+        assert s.layer in LAYERS and s.status in STATUSES, s.slug
+        assert s.covers and s.title and s.body, s.slug
+        assert s.url or s.portal or s.note, s.slug  # somewhere to get it, or why not
+        if not (s.revision and s.date):
+            assert s.note or "Eron" in s.source, s.slug  # say why it is unread
+        if s.date:
+            y, m, d = (int(p) for p in s.date.split("-"))
+            assert 1990 < y < 2100 and 1 <= m <= 12 and 1 <= d <= 31, s.slug
+        assert bool(s.replaced_by) == (s.status == "superseded"), s.slug
+        if s.replaced_by:
+            assert specs[s.replaced_by].status != "superseded", s.slug
+    assert len({s.name for s in specs.values()}) == len(specs)
+
+
+def test_every_form_factor_has_a_defining_spec_and_its_management_spec():
+    from ictdesign.parts.formfactors import form_factors
+    from ictdesign.parts.specifications import by_name, defining
+
+    for f in form_factors().values():
+        layers = {s.layer for s in defining(f.slug)}
+        assert "form-factor" in layers, f.slug
+        assert f.slug in by_name(f.management).covers, f.slug
+
+
+def test_dormant_specs_match_erons_list():
+    from ictdesign.parts.specifications import by_status, specification
+
+    dormant = {s.slug for s in by_status("dormant")}
+    assert {"sfp-dd-hw", "dsfp"} <= dormant
+    assert specification("cfp2-hw").status == "maintenance"
+    assert specification("osfp-xd").max_gbps == 3200  # 16 lanes × 200G

@@ -4,6 +4,10 @@ pass or fail against limits.
 ``trace_drawing()`` gives one ``Drawing`` in mm, so ``draw.to_svg``, ``draw.pdf.pdf_file`` and
 ``draw.dxf.to_dxf`` write it as SVG, PDF or DXF, and ``draw.png.png_file`` as PNG. ``check()`` gives
 the same pass or fail as values, for a script that needs the answer without the picture.
+``bidirectional_table()`` lists a fiber's events as ``bidirectional()`` paired them, both
+readings and their mean side by side, and ``check_pairs()`` gives its pass or fail as values.
+``bidirectional_sheet()`` puts the two directions' chart over that table, for a fiber's
+acceptance report.
 ``plot()`` draws the same curves, events and results on a matplotlib ``Axes``, for pan and
 zoom in a notebook or a PNG; it needs ``ictdesign[plot]``.
 
@@ -28,13 +32,31 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from statistics import median
 
-from ...draw import INK, MUTED, Circle, Drawing, Line, Meta, Polygon, Polyline, Rect, Style, Text
+from ...draw import (
+    INK,
+    MUTED,
+    Circle,
+    Drawing,
+    Group,
+    Line,
+    Meta,
+    Polygon,
+    Polyline,
+    Rect,
+    Style,
+    Text,
+    translate,
+)  # fmt: skip
 from ...errors import ICTDesignError
 from .. import testing
 from ._analyze import noise_start_m
+from ._bidirectional import Bidirectional, Pair
 from ._model import Event, Trace
 
-__all__ = ["trace_drawing", "plot", "Limits", "EventCheck", "check", "OtdrDrawError"]
+__all__ = [
+    "trace_drawing", "plot", "Limits", "EventCheck", "check", "OtdrDrawError",
+    "PairCheck", "check_pairs", "bidirectional_table", "bidirectional_sheet",
+]  # fmt: skip
 
 PRIMARY, SECONDARY, FAIL, PASS = "#1f6feb", "#c2410c", "#b91c1c", "#15803d"
 GRID = "#d8d6cf"
@@ -131,6 +153,291 @@ def check(trace: Trace, limits: Limits, *, end_event: bool = True) -> tuple[Even
     return tuple(out)
 
 
+@dataclass(frozen=True, slots=True)
+class PairCheck:
+    """One paired event against the limits, as ``EventCheck`` is for one direction's: its loss
+    is the mean of both directions (or the one end's), and its reflectance the higher of the
+    two. ``passed`` is None when no limit applies, or the pair is the end of the fiber."""
+
+    pair: Pair
+    passed: bool | None
+    reasons: tuple[str, ...] = ()
+
+
+def check_pairs(result: Bidirectional, limits: Limits) -> tuple[PairCheck, ...]:
+    """Check each event ``bidirectional()`` paired against ``limits``.
+
+    A splice between fibers that backscatter differently reads high from one end and low from
+    the other; only the mean of the two is the splice's, so the mean is what's checked. The
+    end of the fiber isn't checked.
+
+    Examples
+    --------
+    >>> from ictdesign.optical import otdr
+    >>> a = otdr.synthesize([otdr.SyntheticEvent(700.0, 0.6)], 2000.0, seed=1)
+    >>> b = otdr.synthesize([otdr.SyntheticEvent(1300.0, -0.2)], 2000.0, seed=2)
+    >>> [c.passed for c in check_pairs(otdr.bidirectional(a, b), Limits(event_loss_db=0.3))]
+    [True]
+
+    From A alone, the splice's 0.6 dB would fail.
+    """
+    out = []
+    for p in result.pairs:
+        if _pair_is_end(p):
+            out.append(PairCheck(p, None))
+            continue
+        reasons: list[str] = []
+        checked = False
+        loss_limit = limits.reflective_loss_db if _pair_reflective(p) else limits.event_loss_db
+        if loss_limit is not None and p.loss_db is not None and math.isfinite(p.loss_db):
+            checked = True
+            if p.loss_db > loss_limit:
+                what = "mean loss" if p.both else "loss"
+                reasons.append(f"{what} {p.loss_db:.2f} dB is over {loss_limit:.2f} dB")
+        refl = _pair_reflectance(p)
+        if limits.reflectance_db is not None and refl is not None:
+            checked = True
+            if refl > limits.reflectance_db:
+                reasons.append(f"reflectance {refl:.2f} dB is over {limits.reflectance_db:.2f} dB")
+        out.append(PairCheck(p, (not reasons) if checked else None, tuple(reasons)))
+    return tuple(out)
+
+
+def bidirectional_table(result: Bidirectional, *, limits: Limits | None = None,
+                        labels: tuple[str, str] = ("A to B", "B to A"), title: str = "",
+                        width_mm: float = 240.0) -> Drawing:  # fmt: skip
+    """A fiber's events as ``bidirectional()`` paired them, as a table: where each is from the
+    A end, what each direction reads, their mean and, with ``limits``, pass or fail.
+
+    Parameters
+    ----------
+    result
+        What ``bidirectional()`` gave.
+    limits
+        Pass or fail limits, checked as ``check_pairs()`` checks them: rows over them are drawn
+        in red, with a summary line.
+    labels
+        The names of the two directions, used in the column headings' notes and the summary.
+    title
+        The heading; by default the wavelength.
+    width_mm
+        The table's width.
+
+    Returns
+    -------
+    Drawing
+        In mm. Each row carries a ``Meta`` (id ``pair-<n>``, kind ``otdr-pair``) with its
+        position, both losses and the mean, for ``to_svg(interactive=True)``.
+
+    Raises
+    ------
+    OtdrDrawError
+        ``width_mm`` is not positive.
+
+    Examples
+    --------
+    >>> from ictdesign.draw import to_svg
+    >>> from ictdesign.optical import otdr
+    >>> a = otdr.synthesize([otdr.SyntheticEvent(700.0, 0.6)], 2000.0, seed=1)
+    >>> b = otdr.synthesize([otdr.SyntheticEvent(1300.0, -0.2)], 2000.0, seed=2)
+    >>> d = bidirectional_table(otdr.bidirectional(a, b), limits=Limits(event_loss_db=0.3))
+    >>> 'data-id="pair-1"' in to_svg(d, interactive=True)
+    True
+    """
+    if not width_mm > 0:
+        raise OtdrDrawError(f"width_mm must be more than 0, not {width_mm}.")
+    checks = check_pairs(result, limits) if limits else None
+    styles = {
+        "label": Style(color=INK),
+        "muted": Style(color=MUTED),
+        "fail": Style(color=FAIL),
+        "pass": Style(color=PASS),
+        "grid": Style(stroke=GRID, width=0.15),
+    }
+    nm = f", {result.wavelength_nm:g} nm" if result.wavelength_nm else ""
+    head = title or f"Events from both ends{nm}"
+    summary = [f"fiber {result.length_m / 1000:.3f} km from A, {result.b_length_m / 1000:.3f} km "
+               "from B"]  # fmt: skip
+    if result.offset_m:
+        summary.append(f"B lined up by {result.offset_m:+.1f} m")
+    if result.total_loss_db is not None:
+        summary.append(f"events {result.total_loss_db:.2f} dB in all")
+    d = Drawing(units="mm", stroke=0.3, font=2.4, title=head, desc=", ".join(summary) + ".",
+                styles=styles)  # fmt: skip
+    d.add(Text(_LEFT, 0.0, head, 3.2, anchor="start", style="label"))
+    d.add(Text(_LEFT, 4.5, " · ".join(summary), 2.4, anchor="start", style="muted"))
+    y = 10.0
+    if checks is not None and limits is not None:
+        line, ok = _pair_verdict(checks, labels)
+        d.add(Text(_LEFT, y, line, 2.6, anchor="start", style="pass" if ok else "fail"))
+        y += 6.0
+    a, b = labels
+    columns = [
+        ("#", 0.0, "start"), ("km from A", 0.12, "end"), ("Kind", 0.15, "start"),
+        (f"{a} dB", 0.37, "end"), (f"{b} dB", 0.47, "end"), ("Mean dB", 0.56, "end"),
+        ("Refl. dB", 0.66, "end"), ("Note", 0.69, "start"),
+    ]  # fmt: skip
+    if checks is not None:
+        columns.append(("Result", 0.84, "start"))
+    for head_text, share, anchor in columns:
+        d.add(Text(_LEFT + share * width_mm, y, head_text, 2.2, anchor=anchor, style="muted"))
+    d.add(Line(_LEFT, y + 1.8, _LEFT + width_mm, y + 1.8, style="grid"))
+    if not result.pairs:
+        y += _ROW
+        d.add(Text(_LEFT, y, "Neither trace has events.", 2.2, anchor="start", style="muted"))
+    for n, p in enumerate(result.pairs, start=1):
+        y += _ROW
+        ck = checks[n - 1] if checks else None
+        end = _pair_is_end(p)
+        cells = [
+            str(n),
+            f"{p.position_m / 1000:.3f}",
+            _pair_kind(p),
+            _seen(p.a_to_b),
+            _seen(p.b_to_a),
+            _DASH if end else _fmt(p.loss_db, 2),
+            _fmt(_pair_reflectance(p), 1),
+            _pair_note(p, labels),
+        ]
+        if checks is not None:
+            cells.append(_result_of(ck) + (f": {'; '.join(ck.reasons)}" if ck and ck.reasons
+                                           else ""))  # fmt: skip
+        style = "fail" if ck is not None and ck.passed is False else "label"
+        meta = Meta.of(f"pair-{n}", "otdr-pair", position_m=p.position_m,
+                       a_to_b_loss_db=_opt(p.a_to_b.loss_db if p.a_to_b else None),
+                       b_to_a_loss_db=_opt(p.b_to_a.loss_db if p.b_to_a else None),
+                       loss_db=_opt(p.loss_db), result=_result_of(ck))  # fmt: skip
+        for k, ((_, share, anchor), cell) in enumerate(zip(columns, cells, strict=False)):
+            x = _LEFT + share * width_mm
+            if k == 0:
+                d.add(Text(x, y, cell, 2.2, anchor=anchor, style=style, meta=meta))
+            else:
+                d.add(Text(x, y, cell, 2.2, anchor=anchor, style=style))
+    return d.fit(4)
+
+
+def bidirectional_sheet(a_to_b: Trace, b_to_a: Trace, *, limits: Limits | None = None,
+                        result: Bidirectional | None = None,
+                        labels: tuple[str, str] = ("A to B", "B to A"), title: str = "",
+                        window_m: tuple[float, float] | None = None,
+                        width_mm: float = 240.0) -> Drawing:  # fmt: skip
+    """A fiber's acceptance from both ends on one sheet: the two traces on one chart, the
+    B-to-A trace mirrored to the A end, over ``bidirectional_table()``'s table of the pairs,
+    with the pass or fail on the mean of both directions.
+
+    The chart's markers carry each direction's own reading, a gain as a negative loss, so the
+    chart shows why the table's mean is what's judged. ``draw.pdf.pdf_file`` makes it a page.
+
+    Parameters
+    ----------
+    a_to_b, b_to_a
+        The traces from each end at one wavelength, each with an end of fiber among its
+        events: as the instrument wrote them, or ``analyze(t).apply(t)``.
+    limits
+        Pass or fail limits for the pairs, as ``check_pairs()`` checks them. The chart is not
+        judged one direction at a time.
+    result
+        What ``bidirectional(a_to_b, b_to_a)`` gave, if you have it; worked out if not.
+    labels
+        The names of the two directions.
+    title
+        The heading; by default the wavelength and pulse width.
+    window_m
+        The stretch of fiber the chart shows, (from, to) in meters; the table lists every pair.
+    width_mm
+        The chart's and the table's width.
+
+    Raises
+    ------
+    OtdrError
+        ``bidirectional()`` refuses the pair.
+    OtdrDrawError
+        ``width_mm`` is not positive, or ``window_m`` is empty.
+
+    Examples
+    --------
+    >>> from ictdesign.draw import to_svg
+    >>> from ictdesign.optical import otdr
+    >>> a = otdr.synthesize([otdr.SyntheticEvent(700.0, 0.6)], 2000.0, seed=1)
+    >>> b = otdr.synthesize([otdr.SyntheticEvent(1300.0, -0.2)], 2000.0, seed=2)
+    >>> d = bidirectional_sheet(a, b, limits=Limits(event_loss_db=0.3))
+    >>> d.title
+    'Bidirectional OTDR, 1310 nm, 30 ns pulse'
+    >>> to_svg(d).count("PASS: 1 events pass")
+    1
+    """
+    from ._bidirectional import bidirectional
+
+    if result is None:
+        result = bidirectional(a_to_b, b_to_a)
+    head = title or _heading(a_to_b).replace("OTDR trace", "Bidirectional OTDR", 1)
+    d = trace_drawing(a_to_b, overlay=b_to_a, reverse_overlay=True, labels=labels, table=False,
+                      window_m=window_m, width_mm=width_mm, title=head)  # fmt: skip
+    table = bidirectional_table(result, limits=limits, labels=labels, width_mm=width_mm)
+    for name, style in table.styles.items():
+        d.styles.setdefault(name, style)
+    bounds = d.bounds()
+    below = (bounds[3] if bounds else 0.0) + 8.0
+    d.add(Group(tuple(table.items), translate(0.0, below), title=table.title))
+    d.desc = ". ".join(p for p in (d.desc.rstrip("."), table.desc.rstrip(".")) if p) + "."
+    return d.fit(4)
+
+
+def _pair_events(p: Pair) -> list[Event]:
+    return [e for e in (p.a_to_b, p.b_to_a) if e is not None]
+
+
+def _pair_is_end(p: Pair) -> bool:
+    return any(_is_end(e) for e in _pair_events(p))
+
+
+def _pair_reflective(p: Pair) -> bool:
+    return any(e.is_reflective for e in _pair_events(p))
+
+
+def _pair_reflectance(p: Pair) -> float | None:
+    """The higher (worse) of the two directions' reflectances."""
+    values = [e.reflectance_db for e in _pair_events(p) if e.is_reflective
+              and e.reflectance_db is not None and math.isfinite(e.reflectance_db)]  # fmt: skip
+    return max(values) if values else None
+
+
+def _pair_kind(p: Pair) -> str:
+    if _pair_is_end(p):
+        return "end of fiber"
+    return "reflective" if _pair_reflective(p) else "non-reflective"
+
+
+def _pair_note(p: Pair, labels: tuple[str, str]) -> str:
+    if _pair_is_end(p):
+        return ""
+    if not p.both:
+        return f"{labels[0] if p.a_to_b else labels[1]} only"
+    return "gainer" if p.gainer else ""
+
+
+def _seen(e: Event | None) -> str:
+    return "not seen" if e is None else _fmt(e.loss_db, 2)
+
+
+def _result_of(ck: PairCheck | None) -> str:
+    if ck is None or ck.passed is None:
+        return _DASH
+    return "pass" if ck.passed else "fail"
+
+
+def _pair_verdict(checks: Sequence[PairCheck], labels: tuple[str, str]) -> tuple[str, bool]:
+    checked = [c for c in checks if c.passed is not None]
+    failed = [c for c in checked if not c.passed]
+    text = (f"{len(failed)} of {len(checked)} events fail" if failed
+            else f"{len(checked)} events pass")  # fmt: skip
+    text += f" on the mean of {labels[0]} and {labels[1]}"
+    one_end = sum(1 for c in checks if not c.pair.both and not _pair_is_end(c.pair))
+    if one_end:
+        text += f"; {one_end} seen from one end only"
+    return ("PASS" if not failed else "FAIL") + ": " + text + ".", not failed
+
+
 def trace_drawing(trace: Trace, *, overlay: Trace | None = None, reverse_overlay: bool = False,
                   labels: tuple[str, str] | None = None, limits: Limits | None = None,
                   expected: Sequence[testing.Event] | None = None,
@@ -147,8 +454,8 @@ def trace_drawing(trace: Trace, *, overlay: Trace | None = None, reverse_overlay
         A second trace drawn over the first in another color: the other direction, or the
         same fiber before and after work.
     reverse_overlay
-        True for a B-to-A overlay: its distances are mirrored about its last event (the end of
-        the fiber) so both directions line up from the A end.
+        True for a B-to-A overlay: its distances are mirrored about its end of fiber (its last
+        event, if none is marked as the end) so both directions line up from the A end.
     labels
         The legend names of the trace and the overlay; ("A to B", "B to A") when the overlay is
         reversed, ("Trace", "Overlay") otherwise.
@@ -166,7 +473,8 @@ def trace_drawing(trace: Trace, *, overlay: Trace | None = None, reverse_overlay
     width_mm
         The chart's width; the drawing is a little wider for its labels.
     table
-        False to leave out the event table.
+        False to leave out the event table: each event's marker then carries its loss, a
+        gain as a negative loss.
     end_event
         True takes each trace's last event as the end of the fiber, which is not checked.
     title
@@ -327,7 +635,11 @@ def trace_drawing(trace: Trace, *, overlay: Trace | None = None, reverse_overlay
             else:
                 d.add(Circle(x, mark_y, 0.9, fill="#ffffff", stroke=color, width=0.3, title=tip))
             label_y = mark_y + 3.0 if k == 0 else mark_y - 3.0
-            d.add(Text(x + 1.0, label_y, str(e.index), 2.0, anchor="start",
+            # Without the table, the marker carries the event's loss: a gain reads negative.
+            text = str(e.index)
+            if not table and e.loss_db is not None and not (end_event and e is s.trace.events[-1]):
+                text += f" · {e.loss_db:.2f} dB"
+            d.add(Text(x + 1.0, label_y, text, 2.0, anchor="start",
                        style="fail" if failed else "label"))  # fmt: skip
 
     y = bottom + 10.0
@@ -475,7 +787,9 @@ def _series(t: Trace, descending: bool | None, reverse: bool, *, second: bool) -
     positions = [e.position_m for e in t.events if e.position_m is not None
                  and math.isfinite(e.position_m)]  # fmt: skip
     length_m = dist[n - 1] if n else 0.0
-    end_m = positions[-1] if positions else length_m
+    # Mirrored about the end of the fiber, or the last event if none is marked as the end.
+    ends = [e.position_m for e in t.events if e.position_m is not None and _is_end(e)]
+    end_m = ends[0] if ends else (positions[-1] if positions else length_m)
     if n and _falls(db, n, end_m, dist, descending) is False:
         db = [-v for v in db]
     pts = [(dist[i], db[i]) for i in range(n)]
