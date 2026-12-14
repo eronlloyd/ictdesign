@@ -165,7 +165,18 @@ def _band(raw) -> tuple[float, float]:
 
 
 def system(slug: str) -> System:
-    """A PON system by its slug (``gpon``, ``xgs-pon``)."""
+    """A PON system by its slug (``gpon``, ``xgs-pon``).
+
+    Parameters
+    ----------
+    slug
+        The system's slug.
+
+    Returns
+    -------
+    System
+        The system.
+    """
     found = _systems().get(slug)
     if found is None:
         raise PonError(f"“{slug}” is not a PON system (use {', '.join(_systems())}).")
@@ -178,7 +189,18 @@ def systems() -> tuple[System, ...]:
 
 
 def path_class(slug: str) -> PathClass:
-    """An optical path loss class by its slug (``gpon-b-plus``, ``xgs-pon-n1`` …)."""
+    """An optical path loss class by its slug (``gpon-b-plus``, ``xgs-pon-n1`` …).
+
+    Parameters
+    ----------
+    slug
+        The class's slug.
+
+    Returns
+    -------
+    PathClass
+        The class.
+    """
     found = _classes().get(slug)
     if found is None:
         raise PonError(f"“{slug}” is not a PON class (use {', '.join(_classes())}).")
@@ -186,7 +208,18 @@ def path_class(slug: str) -> PathClass:
 
 
 def path_classes(system_slug: str = "") -> tuple[PathClass, ...]:
-    """Every class, or those of one system."""
+    """Every class, or those of one system.
+
+    Parameters
+    ----------
+    system_slug
+        A system's slug; every system by default.
+
+    Returns
+    -------
+    tuple[PathClass, ...]
+        The classes.
+    """
     if system_slug:
         system(system_slug)
     return tuple(c for c in _classes().values()
@@ -194,7 +227,18 @@ def path_classes(system_slug: str = "") -> tuple[PathClass, ...]:
 
 
 def differential_distances(system_slug: str) -> tuple[DifferentialDistance, ...]:
-    """The differential distance categories of a system, smallest first."""
+    """The differential distance categories of a system, smallest first.
+
+    Parameters
+    ----------
+    system_slug
+        The system's slug.
+
+    Returns
+    -------
+    tuple[DifferentialDistance, ...]
+        The categories, smallest first.
+    """
     system(system_slug)
     found = [
         DifferentialDistance(r["slug"], r["system"], float(r["max_km"]),

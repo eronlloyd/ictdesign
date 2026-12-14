@@ -229,7 +229,42 @@ def coverage(tree: Tree, placement: Placement, *, mhz: float, outline, walls=(),
     downlink thresholds are read with). ``walls``
     are ``Wall``\\s on the plan (with ``multi-wall``, the default where any are given);
     ``critical`` is a list of polygons, the critical areas. With ``portable_dbm`` and
-    ``uplink_mhz``, each cell also gives the uplink a portable there puts into the BDA."""
+    ``uplink_mhz``, each cell also gives the uplink a portable there puts into the BDA.
+
+    Parameters
+    ----------
+    tree
+        The DAS tree.
+    placement
+        Where its antennas are on the plan.
+    mhz
+        The downlink frequency.
+    outline
+        The floor's polygon, in plan mm.
+    walls
+        The ``Wall`` objects on the plan.
+    model
+        The path loss model; ``propagation.default_model`` by default.
+    cell_mm
+        The side of each cell.
+    rx_height_m
+        The height of the receiving antenna above the floor.
+    rx_gain_dbi
+        The gain of the receiving antenna.
+    critical
+        The critical areas, as polygons in plan mm.
+    portable_dbm
+        The power of a portable, for the uplink.
+    uplink_mhz
+        The uplink frequency.
+    bda_noise_figure_db
+        The BDA's uplink noise figure.
+
+    Returns
+    -------
+    Coverage
+        The level in every cell.
+    """
     if cell_mm <= 0:
         raise CoverageError("A cell's size must be positive.")
     if len(outline) < 3:
@@ -319,7 +354,20 @@ class Calibration:
 
 def calibrate(cov: Coverage, measured) -> Calibration:
     """The offset that best fits the prediction to measured ``(x_mm, y_mm, dbm)`` points, each
-    compared with the cell it falls in (the nearest)."""
+    compared with the cell it falls in (the nearest).
+
+    Parameters
+    ----------
+    cov
+        The predicted coverage.
+    measured
+        ``(x_mm, y_mm, dbm)`` readings.
+
+    Returns
+    -------
+    Calibration
+        The offset and how well it fits.
+    """
     pts = list(measured)
     if not pts:
         raise CoverageError("Calibration needs at least one measured point.")
