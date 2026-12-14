@@ -41,6 +41,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`fiber_colors.toml`](fiber_colors.md) | color, stripe, jacket | 24 | provisional |
 | [`fiber_constructions.toml`](fiber_constructions.md) | cable | 20 |  |
 | [`fibers.toml`](fibers.md) | fiber, cabling | 28 | provisional |
+| [`firestop.toml`](firestop.md) | construction, penetrant | 7 |  |
 | [`fmp.toml`](fmp.md) | rule, edition, cable_type, transmitter, receiver | 13 | provisional |
 | [`form_factors.toml`](form_factors.md) | form_factor | 18 |  |
 | [`hatches.toml`](hatches.md) | hatch | 14 |  |

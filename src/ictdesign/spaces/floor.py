@@ -591,6 +591,7 @@ class Layout:
     devices: list = field(default_factory=list)  # cabling.devices.Device, wifi.AccessPoint
     switches: list = field(default_factory=list)  # cabling.devices.AccessSwitch
     pathway_items: list = field(default_factory=list)  # pathways.drops: drops, sleeves...
+    barriers: list = field(default_factory=list)  # pathways.firestop.RatedBarrier
 
     def ceiling(self, space: Space | None = None) -> float:
         """The clear height of ``space`` above the finished floor: its own ``ceiling_mm``, else
@@ -1282,6 +1283,12 @@ PLAN_STYLES = {
     ),
     "pathway-item-dot": Style(layer="pathways/horizontal", fill="#c27c00"),
     "pathway-item-label": Style(layer="pathways/horizontal/labels", color="#8a5800"),
+    "barrier": Style(
+        layer="spaces/fire-rated", stroke="#b42318", width=70.0, dash=True, opacity=0.75
+    ),
+    "barrier-floor": Style(layer="spaces/fire-rated", stroke="#b42318", width=30.0, dash=True),
+    "barrier-label": Style(layer="spaces/fire-rated/labels", color="#b42318"),
+    "firestop": Style(layer="pathways/firestop", fill="#fde3df", stroke="#b42318", width=14.0),
     "raceway": Style(layer="pathways/horizontal", stroke="#c27c00", width=60.0, opacity=0.6),
     "link": Style(layer="cabling/links", stroke="#2a78d6", width=18.0, opacity=0.7),
     "route-label": Style(layer="cabling/labels", color=INK),
@@ -1543,6 +1550,37 @@ def _pathway_items(d: Drawing, layout: Layout, problems: bool) -> None:
                    style="pathway-item-label"))  # fmt: skip
 
 
+def _barriers(d: Drawing, layout: Layout, problems: bool) -> None:
+    """Draw ``layout.barriers``, rated walls as a dashed red band and rated floors outlined, each
+    with its rating, and every penetration (``pathways.firestop.penetrations``) as a diamond
+    marked FS with its tag, ringed in red when ``pathways.firestop.check`` flags it."""
+    from ..pathways.firestop import check, penetrations
+
+    flagged = {r for p in check(layout) if not p.warning for r in p.refs} if problems else set()
+    for b in layout.barriers:
+        if b.kind == "wall":
+            d.add(Polyline(tuple(b.points), style="barrier",
+                           title=f"{b.name} · {b.rating_h:g} h"))  # fmt: skip
+            (ax, ay), (bx, by) = b.points[0], b.points[1]
+            mx, my = ax + (bx - ax) * 0.75, ay + (by - ay) * 0.75
+            rot = 90.0 if abs(bx - ax) < abs(by - ay) else 0.0
+            d.add(Text(mx + 160, my - 160, f"{b.rating_h:g} HR", 130, anchor="start",
+                       rotate=rot, style="barrier-label"))  # fmt: skip
+        else:
+            d.add(Polygon(tuple(b.points), style="barrier-floor",
+                          title=f"{b.name} · {b.rating_h:g} h floor"))  # fmt: skip
+    w = ITEM_MM
+    for p in penetrations(layout):
+        x, y = p.x_mm, p.y_mm
+        diamond = ((x, y - w * 0.7), (x + w * 0.7, y), (x, y + w * 0.7), (x - w * 0.7, y))
+        d.add(Polygon(diamond, style="firestop",
+                      title=f"{p.tag} · {p.category} · F {p.f_rating_h:g} h"))  # fmt: skip
+        d.add(Text(x, y, "FS", 90, style="barrier-label"))
+        if p.tag in flagged:
+            d.add(Circle(x, y, w * 1.0, style="outlet-problem"))
+        d.add(Text(x + w * 0.85, y + w * 0.6, p.tag, 120, anchor="start", style="barrier-label"))
+
+
 @keywords(
     "clearances",
     "candidates",
@@ -1560,6 +1598,7 @@ def _pathway_items(d: Drawing, layout: Layout, problems: bool) -> None:
     "links",
     "devices",
     "pathway_items",
+    "barriers",
 )
 def floor_plan(
     layout: Layout,
@@ -1582,6 +1621,7 @@ def floor_plan(
     links: bool = False,
     devices: bool = True,
     pathway_items: bool = True,
+    barriers: bool = True,
 ) -> Drawing:
     """The floor plan at full size: the floor and keepouts, the tile and column grids with
     their labels, spaces tinted and labeled, overhead and underfloor pathways, clearance zones,
@@ -1611,6 +1651,8 @@ def floor_plan(
     when ``cabling.devices.check`` flags it. With ``pathway_items``, the horizontal pathway's
     drops, sleeves, slots, cores, poke-throughs, surface raceway and pull boxes
     (``pathways.drops``) are drawn, ringed in red when ``pathways.drops.check`` flags them.
+    With ``barriers``, fire-rated walls and floors (``pathways.firestop``) are drawn with their
+    ratings, and each penetration as a diamond marked FS, ringed when it has no opening.
 
     Parameters
     ----------
@@ -1652,6 +1694,8 @@ def floor_plan(
         Whether to draw the devices at outlets.
     pathway_items
         Whether to draw the horizontal pathway's drops, sleeves, raceway and pull boxes.
+    barriers
+        Whether to draw fire-rated barriers and their penetrations.
 
     Returns
     -------
@@ -1813,6 +1857,8 @@ def floor_plan(
                                      f"about {lk.length_m:g} m"))  # fmt: skip
     if pathway_items and layout.pathway_items:
         _pathway_items(d, layout, problems)
+    if barriers and layout.barriers:
+        _barriers(d, layout, problems)
     if outlets and (layout.outlets or layout.consolidation_points):
         _outlets(d, layout, problems)
     if devices and layout.devices:

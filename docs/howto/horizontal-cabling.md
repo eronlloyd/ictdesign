@@ -359,3 +359,52 @@ between its ends. A larger sleeve and a pull box at the second turn clear both:
 ![The Level 2 plan with the drops at outlets 2-201 and 2-202, the rated sleeve into Office 201, the poke-through under the conference room floor box, surface raceway along Office 202 and pull box PB-1 on conduit C-1](images/horizontal-pathway-plan.svg)
 
 ![The horizontal pathway schedule: each drop, sleeve, poke-through, raceway and pull box with its size, outlets, cables, length and fill](images/horizontal-pathway-schedule.svg)
+
+## Firestop the rated barriers
+
+A `RatedBarrier` from [`pathways.firestop`](../reference/pathways/firestop.md) is a fire-rated
+wall along a line of the plan, or a floor over an area, with its hourly rating and construction.
+`penetrations` finds every place the cabling passes through one: each pathway crossing a rated
+wall, and each sleeve, slot, core or poke-through on a rated wall or floor. Each penetration
+gets the UL firestop system category it needs from the barrier's construction and what passes
+through ([`firestop.toml`](../reference/data/firestop.md)). You then pick a listed system of
+that category with an F rating of at least the barrier's rating:
+
+```pycon
+>>> from ictdesign.pathways.firestop import RatedBarrier, penetrations
+>>> from ictdesign.pathways.firestop import check as check_firestop
+>>> from ictdesign.pathways.firestop import schedule_table as firestop_table
+>>> lay.barriers += [
+...     RatedBarrier("Office 201 wall", ((24000, 0), (24000, 7000)), 1),
+...     RatedBarrier("TR-2 wall", ((24000, 14000), (30000, 14000), (30000, 20000)), 2, "masonry"),
+... ]
+>>> for p in penetrations(lay):
+...     print(p.tag, p.via, p.category, p.sleeve or "no opening")
+FS-1 C-1 W-J-1xxx no opening
+FS-2 S-1 W-L-3xxx S-1
+>>> for p in check_firestop(lay):
+...     print(p)
+error (sleeve): C-1 crosses the 2 h TR-2 wall at (24500, 14000) with no sleeve or opening there.
+
+```
+
+The conduit leaves the telecom room through its masonry wall with no opening drawn. A sleeve
+there, marked rated, gives the penetration its opening:
+
+```pycon
+>>> lay.pathway_items.append(Sleeve("S-2", 24500, 14000, diameter_mm=53, rated=True))
+>>> check_firestop(lay)
+[]
+>>> plan = floor_plan(lay, title="Level 2 fire-rated barriers")
+>>> table = firestop_table(lay)
+>>> sheet = Drawing(view=(-5, -5, table.width + 10, table.height() + 10))
+>>> _ = sheet.add(*table.draw(0, 0))
+
+```
+
+<!-- output: plan as horizontal-firestop-plan.svg -->
+<!-- output: sheet as horizontal-firestop-schedule.svg -->
+
+![The Level 2 plan with the rated Office 201 wall and the masonry TR-2 wall drawn as dashed red bands with their hourly ratings, and the firestop penetrations FS-1 and FS-2 marked as diamonds](images/horizontal-firestop-plan.svg)
+
+![The firestop schedule: each penetration with its barrier, rating, location, what passes, the UL system category and the least F rating](images/horizontal-firestop-schedule.svg)
