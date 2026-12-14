@@ -152,12 +152,14 @@ An address plan for a building's /22, from the
 ## What's next
 
 The MCP server for agent-driven design (#58) builds on the one `Problem` type this release
-brings. See the [roadmap](../../roadmap.md).
+brings: see [*New feature: design with an agent, checked by the library*](2026-12-17-mcp-server.md).
+0.6 comes next, with IFC, PON and the rest of wireless. See the [roadmap](../../roadmap.md).
 
 ## Learn more
 
 - [*New feature: a passive DAS in one line, balanced and checked*](2026-12-16-das-trees.md)
 - [*New feature: IP address plans, sized from the hosts and checked*](2026-12-18-ip-address-plans.md)
+- [*New feature: design with an agent, checked by the library*](2026-12-17-mcp-server.md)
 - [0.5.2: connectors, pluggable form factors and a cleaner OTDR](2026-12-13-0-5-2-connectors-and-form-factors.md)
 - [*OTDR traces, read and checked against the design*](2026-12-12-otdr-traces.md)
 
