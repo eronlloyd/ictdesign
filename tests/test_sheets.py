@@ -260,3 +260,64 @@ def test_dxf_cuts_the_geometry_of_a_clipped_group_where_it_has_no_clip():
     box = bbox.extents(doc.modelspace())
     assert (box.extmin.x, box.extmax.x) == pytest.approx((5, 15))
     assert (box.extmin.y, box.extmax.y) == pytest.approx((-15, -5))  # DXF is y up
+
+
+def _general_set() -> SheetSet:
+    from ictdesign.draw.keynotes import KeynoteRef, KeynoteRegister
+    from ictdesign.draw.marks import Reference
+
+    plan = Drawing().add(Rect(0, 0, 19200, 13200, stroke="#000", width=50.0),
+                         Text(9600, 6600, "TR-1", 400))  # fmt: skip
+    ss = SheetSet(Project("Example", stamps=()), [], general_number="T-002",
+                  general_notes=["Bond every rack to the TGB."],
+                  abbreviations={"TR": "Telecommunications room",
+                                 "TGB": "Telecommunications grounding busbar",
+                                 "UPS": "Uninterruptible power supply"},
+                  keynotes=KeynoteRegister().add("T1", "Bond the tray."))  # fmt: skip
+    box = ss.split(notes=True)[0]
+    plan_view = View(plan, box, "1:50", "Plan", "1", north_deg=0.0,
+                     marks=(Reference("section", "S1", (2000, 3000), (2000, 9000)),),
+                     keynotes=(KeynoteRef("T1", (5000, 5000)),))  # fmt: skip
+    ss.sheets += [
+        Sheet("T-101", "Plan", [plan_view], legend=Legend("Legend", [(swatch("#ddd"), "Tray")])),
+        Sheet(
+            "T-301",
+            "Sections",
+            [View(plan, box, "1:100", "Section", "1", ref="S1")],
+            legend=Legend("Legend", [(swatch("#eee"), "Tray")]),
+        ),  # fmt: skip
+    ]
+    return ss
+
+
+def test_general_sheet_follows_the_index_and_lists_what_the_set_uses():
+    ss = _general_set()
+    assert [s.number for s in ss.ordered()][:3] == ["T-000", "T-001", "T-002"]
+    pages = ss.pages()
+    general = pages[2]
+    assert general.title == "T-002 General notes, symbols and abbreviations"
+    texts = [it.text for it, _, _ in general.walk() if isinstance(it, Text)]
+    for heading in ("GENERAL NOTES", "SYMBOLS", "ABBREVIATIONS"):
+        assert heading in texts
+    assert "Bond every rack to the TGB." in texts
+    # only the abbreviations some page or general note uses, as whole words, A to Z
+    assert ss.abbreviations_used() == {"TGB": "Telecommunications grounding busbar",
+                                       "TR": "Telecommunications room"}  # fmt: skip
+    assert "UPS" not in texts and "Telecommunications room" in texts
+    # the marks, north arrow and keynote the views draw, then each legend description once
+    described = [text for _, text in ss.symbols()]
+    assert described[0].startswith("Section mark") and "North arrow" in described
+    assert any(d.startswith("Keynote") for d in described) and described.count("Tray") == 1
+    assert not any(d.startswith("Detail mark") for d in described)
+    assert ss.check(pages) == []
+
+
+def test_no_general_sheet_unless_numbered():
+    ss = _general_set()
+    ss.general_number = ""
+    assert "T-002" not in [s.number for s in ss.ordered()]
+    given = _general_set()
+    given.sheets.append(Sheet("T-002", "General information"))
+    assert [s.title for s in given.ordered()][2] == "General information"
+    texts = [it.text for it, _, _ in given.pages()[2].walk() if isinstance(it, Text)]
+    assert "ABBREVIATIONS" in texts
