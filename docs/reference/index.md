@@ -61,6 +61,16 @@ each time the docs' images are regenerated. Select one to open the area.
     **[Networks](network/index.md)**: topologies, fabrics, PON, ROADM paths, IP address plans
     and wireless.
 
+-   [![A room's walls and a door swing, the door tagged 101](images/security.svg)](security/index.md)
+
+    **[Security](security/index.md)**: doors and their hardware, cameras and coverage,
+    recording, lighting, and the schedules and plans they appear in.
+
+-   [![A training room's plan: a display on the front wall, classroom seats and devices](images/av.svg)](av/index.md)
+
+    **[Audiovisual](av/index.md)**: rooms, displays and their viewing areas, seating, devices,
+    and room plans and elevations.
+
 -   [![Two revisions of a data hall's plan compared: the unchanged in gray and a moved cabinet clouded](images/draw.svg)](draw/index.md)
 
     **[Drawings](draw/index.md)**: the drawing engine: shapes, layers, sheets, charts,
