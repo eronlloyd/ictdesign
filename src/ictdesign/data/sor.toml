@@ -210,6 +210,19 @@ version = 2
 notes = "1550 nm, a 20 us pulse, about 150 km of fiber with several splices."
 source = "Eron"
 
+# The collection the two long-haul traces come from: 77 traces in all, from two instrument
+# models that write the same blocks. None is in the repository. This row stands for the set:
+# its sha256 is of the files' own SHA-256 digests in hexadecimal, sorted, one per line.
+[[sample]]
+id = "archive"
+file = "(not in the repository)"
+sha256 = "967921947189651b9262cf9ba0fd4cd65a14c35958aef88e50c81dc07cec4979"
+maker = ""
+model = "OP-2-1 and OR-   0"
+version = 2
+notes = "77 traces, 850 to 1550 nm, 30 ns to 20 us pulses, 2 to 240 km ranges, multimode and single-mode."
+source = "Eron"
+
 # Byte checks. Each one fails if the rows it backs are wrong, so it counts as evidence.
 
 [[check]]
@@ -227,7 +240,7 @@ source = "Fiberizer reports from Eron, 2026-12-12"
 [[check]]
 id = "map-sum"
 test = "Map size plus the sum of the directory's block sizes equals the file length."
-result = "Holds for all 11 samples."
+result = "Holds for all 11 samples and all 77 archive files."
 source = "researcher's byte analysis"
 
 [[check]]
@@ -274,8 +287,8 @@ source = "researcher's byte analysis"
 
 [[check]]
 id = "checksum"
-test = "The Cksum value matches a CRC-16 over the bytes before it."
-result = "No match in any sample with CRC-16/CCITT-FALSE, nor with 48 common CRC-16 settings over four byte ranges. Equal-length Wavetek pairs share no single polynomial. vanguard-ab stores 0."
+test = "The Cksum value matches a CRC-16 over the bytes before it, or over the whole file with the value's bytes as zero."
+result = "CRC-16/CCITT-FALSE over the bytes before the value: all 77 archive files (longhaul-* among them), both instrument models. The same CRC over the whole file with the value as zero: all 9 Wavetek samples. vanguard-ab stores 0. optixs-lowdr matches neither, nor any of 8 polynomials with 4 initial values, both reflections and two final XORs over 8 byte ranges, nor a byte or word sum."
 source = "researcher's byte analysis"
 
 # ---------------------------------------------------------------------------------------------
@@ -393,9 +406,15 @@ name = "IITEvents"
 versions = [2]
 required = false
 decode = false
-source = "bytes: optixs-lowdr (revision 201). Also IITParams (revision 210) and EmbData in the same file."
+source = "bytes: optixs-lowdr (revision 201) and archive (revisions 201 and 207). Also IITParams (revision 210 or 207) and EmbData in the same files."
+notes = """Only the presence and size of these blocks is confirmed. What the bytes look like, from the
+archive alone and with low confidence: IITEvents and EmbData hold a single zero u16 after
+their name. IITParams (revision 207) holds a run of small fixed words that read like analysis
+thresholds, then a u16 count, then a list of count u16 words, then zero padding; the count
+goes up by one for each doubling group of the averaging setting, so the block grows by two
+bytes with it. Nothing in them is needed to read the trace, so they stay raw."""
 status = "confirmed"
-evidence = ["optixs-lowdr: map-sum"]
+evidence = ["optixs-lowdr: map-sum", "archive: map-sum"]
 
 # ---------------------------------------------------------------------------------------------
 # Map
@@ -910,7 +929,8 @@ versions = [1, 2]
 verified_versions = [2]
 type = "u32"
 maps_to = "averages"
-source = "sor-format §5; opensod Fixed Parameters; otdrfile FxdParamsData.cs"
+notes = "The OP- and OR- instruments of the archive store a multiple of 4096 here (4096 for an averaging setting of 1, up to 4,194,304 for 1024), with averaging_time 0: for them it counts pulses, not the setting on the screen."
+source = "sor-format §5; opensod Fixed Parameters; otdrfile FxdParamsData.cs; bytes: archive"
 status = "confirmed"
 evidence = ["*: consumption (3750, 16380, 42480)"]
 
@@ -981,7 +1001,7 @@ type = "u16"
 scale = -0.001
 unit = "dB"
 maps_to = "noise_floor_db"
-notes = "Meaning unclear. Pairs seen (level, scale factor): (18, 1000), (2340, 100), (0, 1000). The scale factor is not 1 as described, and neither reading matches the trace's noise level."
+notes = "Meaning unclear. Pairs seen (level, scale factor): (18, 1000), (2340, 100), (0, 1000). The scale factor is not 1 as described, and neither reading matches the trace's noise level. In the archive (77 files, noise_floor_scale 50) the value takes a handful of levels that follow neither the measured noise of the curve nor the pulse width or averaging."
 source = "sor-format §5"
 conflicts = ["opensod: no scale"]
 status = "disputed"
@@ -1219,7 +1239,7 @@ type = "u32[5]"
 scale = 100
 unit = "ps"
 maps_to = "event.markers_ps"
-notes = "Layout confirmed; meaning provisional. sor-format: 1 near side, 2 near side (least squares) or event edge, 3 and 4 far side, 5 reflectance point. optixs-lowdr fits that. Wavetek two-point events fill only 1 and 2, around the event."
+notes = "Layout confirmed; meaning provisional. sor-format: 1 near side, 2 near side (least squares) or event edge, 3 and 4 far side, 5 reflectance point. optixs-lowdr fits that. Wavetek two-point events fill only 1 and 2, around the event. The OR- files of the archive fit it too: marker 1 sits about one pulse length after the previous event, where the lead-in fit starts, markers 2 and 5 on the event, marker 3 on the next event and marker 4 just after the event."
 source = "sor-format §6; opensod Event (Loc1 to Loc5); otdrfile KeyEventData.cs"
 status = "confirmed"
 evidence = ["*: consumption", "optixs-lowdr: markers"]
@@ -1480,11 +1500,18 @@ refout = false
 xorout = 0x0000
 block = "Cksum"
 field = "value"
-covers = "every byte of the file before the stored value, the Cksum prefix included"
-notes = "No sample verifies with this, nor with any common CRC-16. Treat a mismatch as a warning, never an error, unless strict=True."
-source = "sor-format §9 (CRC-16/CCITT-FALSE)"
-status = "disputed"
-evidence = ["*: checksum"]
+zeroed = true
+covers = "every byte of the file before the stored value, the Cksum prefix included; or, with other makers, the whole file with the value's two bytes taken as zero"
+notes = """The algorithm is settled: CRC-16/CCITT-FALSE. What it covers depends on the maker.
+The OP- and OR- instruments compute it over the bytes before the value (all 77 archive files).
+Wavetek computes it over the whole file with the value's two bytes as zero (all 9 samples;
+Cksum is the last block in each, so that is the bytes before the value and two zero bytes).
+vanguard-ab stores 0 and optixs-lowdr matches neither, so a mismatch stays a warning-free
+unknown, never an error, unless strict=True and the status is confirmed."""
+source = "sor-format §9 (CRC-16/CCITT-FALSE); bytes: longhaul-*, archive, wavetek-*"
+conflicts = ["bytes: optixs-lowdr matches neither rule, nor any of 8 polynomials, 4 initial values, both reflections and two final XORs over 8 byte ranges"]
+status = "provisional"
+evidence = ["longhaul-*: checksum", "archive: checksum", "wavetek-*: checksum"]
 
 # ---------------------------------------------------------------------------------------------
 # Formulas

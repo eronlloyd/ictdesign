@@ -14,7 +14,7 @@ event's index in the design, or the measured event's index in its trace) and a `
 """
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from ...problems import Problem as BaseProblem
 from ...problems import Severity
@@ -31,7 +31,8 @@ class Problem(BaseProblem):
     ``extra-splice``, ``bend``, ``extra-event``, ``extra-reflection``, ``missing``,
     ``attenuation``, ``short-fiber``, ``long-fiber``, ``no-end`` or ``wavelength``; ``refs``
     are the designed events' indexes; ``position_m`` is where it is along the fiber. A
-    warning does not fail the link."""
+    warning does not fail the link. ``no-end`` is an error: a trace that shows no end of
+    fiber has not measured all of the link, so the link can't be accepted from it."""
 
     refs: tuple[int, ...] = ()
     position_m: float | None = None
@@ -118,6 +119,7 @@ def compare(
     position_tol_m: float | None = None,
     length_tol_m: float | None = None,
     bend_margin_db: float = 0.1,
+    fiber_length_factor: float = 1.0,
 ) -> Comparison:
     """Compare an A-to-B ``trace`` with the designed ``channel``.
 
@@ -142,11 +144,34 @@ def compare(
         by default.
     bend_margin_db
         How much more an extra event must lose at the longer wavelength to be called a bend.
+    fiber_length_factor
+        Meters of fiber per meter of cable. An OTDR measures the fiber, and the fiber in a
+        stranded cable is longer than the cable it lies in (the cable's datasheet gives the
+        excess); the design's lengths are the cable's. Every designed position and the
+        designed length are multiplied by it, so ``Comparison.design_length_m`` and
+        ``Match.expected.position_m`` are then in fiber meters. 1.0 (the default) takes the
+        two as equal, which suits patch cords and tight-buffered cable.
 
     Raises
     ------
     OtdrError
-        The trace has no wavelength, or ``b_to_a`` or ``other`` don't suit it.
+        The trace has no wavelength, ``b_to_a`` or ``other`` don't suit it, or
+        ``fiber_length_factor`` is under 1.
+
+    Examples
+    --------
+    A kilometer of cable whose fiber is 2 % longer: the trace ends at 1020 m, which is 20 m
+    too long for the cable's length and right for the fiber's.
+
+    >>> from ictdesign.cabling.channels import Bulk, Channel, End, Equipment
+    >>> from ictdesign.optical import otdr
+    >>> feeder = Bulk("Feeder", "smf-os2", 1000.0, a=End("lc"), b=End("lc"), outside_plant=True)
+    >>> link = Channel((Equipment("A", "lc"), feeder, Equipment("B", "lc")))
+    >>> trace = otdr.synthesize([], 1020.0, seed=1)
+    >>> [p.kind for p in otdr.compare(trace, link).problems]
+    ['long-fiber']
+    >>> otdr.compare(trace, link, fiber_length_factor=1.02).passes
+    True
     """
     from ..testing import bidirectional_loss_db, otdr_events
 
@@ -157,8 +182,14 @@ def compare(
         raise OtdrError(f"b_to_a is at {b_to_a.wavelength_nm} nm, not {nm:g} nm")
     if other is not None and other.wavelength_nm in (None, nm):
         raise OtdrError("other must be a trace at a second wavelength")
+    if not fiber_length_factor >= 1.0:
+        raise OtdrError(f"fiber_length_factor is {fiber_length_factor}: fiber is never shorter "
+                        "than its cable, so it must be 1 or more")  # fmt: skip
+    k = fiber_length_factor
     expected = otdr_events(channel, round(nm), grade=grade, rl_grade=rl_grade)
-    sections = _design_sections(channel, nm)
+    if k != 1.0:
+        expected = [replace(e, position_m=e.position_m * k) for e in expected]
+    sections = [(length * k, per_km) for length, per_km in _design_sections(channel, nm)]
     design_m = sum(length for length, _ in sections)
     tol = position_tol_m if position_tol_m is not None else _tolerance(trace)
     length_tol = length_tol_m if length_tol_m is not None else tol
@@ -166,7 +197,10 @@ def compare(
 
     end_m = _end_m(trace)
     if end_m is None:
-        problems.append(_problem("no-end", "the trace shows no end of fiber", severity="warning"))
+        # Not a warning: the far part of the fiber is not measured, so nothing accepts it.
+        problems.append(_problem("no-end", "the trace shows no end of fiber, so the link can't "
+                                "be accepted from it: shoot it again with more range, a "
+                                "longer pulse or more averaging"))  # fmt: skip
     elif end_m < design_m - length_tol:
         problems.append(_problem("short-fiber", f"the fiber ends at {end_m:,.1f} m, "
                                 f"{design_m - end_m:,.1f} m short of the design's "

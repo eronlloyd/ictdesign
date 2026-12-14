@@ -1,5 +1,5 @@
 # mypy errors per file, written by scripts/typecheck.py --update. Only shrinks.
-# Total: 601
+# Total: 600
 3 src/ictdesign/cabling/cables.py
 22 src/ictdesign/cabling/channels.py
 4 src/ictdesign/cabling/connections.py
@@ -29,7 +29,7 @@
 4 src/ictdesign/optical/media.py
 7 src/ictdesign/optical/otdr/_decode.py
 5 src/ictdesign/optical/otdr/_model.py
-14 src/ictdesign/optical/otdr/draw.py
+13 src/ictdesign/optical/otdr/draw.py
 5 src/ictdesign/optical/testing.py
 1 src/ictdesign/pathways/pull.py
 11 src/ictdesign/planning/case.py
