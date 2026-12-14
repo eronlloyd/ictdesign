@@ -513,3 +513,67 @@ primary busbar clear both:
 ![The Level 1 plan with three entrance conduits into the entrance room, the spare one dashed, protector PR-1 bonded to the PBB, and the demarcation points DM-1 and DM-2](images/horizontal-entrance-plan.svg)
 
 ![The entrance schedule: each entrance conduit with its size and fill, each cable with its media, length inside the building and where it ends, the protector and the demarcation points](images/horizontal-entrance-schedule.svg)
+
+## Serve a floor from an enclosure
+
+A small floor needs no telecom room of its own: a wall-mount telecommunications enclosure (TE)
+can serve it, cabled from the room below. An `Enclosure` from
+[`cabling.enclosures`](../reference/cabling/enclosures.md), of a type in
+[`enclosures.toml`](../reference/data/enclosures.md), counts the jacks of the outlets it serves
+against its ports. A zone distribution area (ZDA) enclosure counts them the same way, and a
+fiber splice closure counts its splices against its trays:
+
+```pycon
+>>> from ictdesign.cabling.enclosures import Enclosure
+>>> from ictdesign.cabling.enclosures import check as check_enclosures
+>>> from ictdesign.cabling.enclosures import schedule_table as enclosure_table
+>>> from ictdesign.cabling.splices import FiberCable, SplicePlan
+>>> te = Space("telecommunications-enclosure", "TE-3", rect(17000, 0, 1000, 600))
+>>> level3 = Layout(
+...     Floor("Level 3", rect(0, 0, 18000, 8000)),
+...     spaces=[te, Space("work-area", "Studio", rect(0, 0, 17000, 8000))],
+... )
+>>> level3.outlets += [
+...     Outlet(
+...         f"3-{i:03d}",
+...         1500 + (i % 10) * 1500,
+...         2000 + (i // 10) * 2500,
+...         faceplate="4-port-wall",
+...         served_from="TE-3",
+...         jacks=(Jack(), Jack(), Jack()),
+...     )
+...     for i in range(20)
+... ]
+>>> riser, local = FiberCable("BB-3", 24), FiberCable("TE-3 FO", 12)
+>>> fiber = SplicePlan([riser], [local])
+>>> fiber.join(riser, 1, local, 1, count=12)
+>>> level3.enclosures += [
+...     Enclosure("TE-3", 17500, 300, "te-wall-6u", served_from="TR-2"),
+...     Enclosure("SC-3", 17500, 1200, "wall-splice-48", plan=fiber),
+... ]
+>>> for p in check_enclosures(level3):
+...     print(p)
+error (ports): TE-3 serves 60 jacks; the Wall-mount TE cabinet, 6U has 48 ports.
+
+```
+
+Sixty jacks don't fit one 48-port panel. The 12U cabinet, with two, takes them with room to
+grow:
+
+```pycon
+>>> level3.enclosures[0] = Enclosure("TE-3", 17500, 300, "te-wall-12u", served_from="TR-2")
+>>> check_enclosures(level3)
+[]
+>>> plan = floor_plan(level3, title="Level 3 served from a TE")
+>>> table = enclosure_table(level3)
+>>> sheet = Drawing(view=(-5, -5, table.width + 10, table.height() + 10))
+>>> _ = sheet.add(*table.draw(0, 0))
+
+```
+
+<!-- output: plan as horizontal-enclosure-plan.svg -->
+<!-- output: sheet as horizontal-enclosure-schedule.svg -->
+
+![The Level 3 plan with twenty three-port outlets in the studio, served from the 12U TE-3 on the east wall, using 60 of its 96 ports, and splice closure SC-3 beside it with 12 of its 48 splices](images/horizontal-enclosure-plan.svg)
+
+![The enclosure schedule: TE-3 with 60 of 96 ports used, served from TR-2, and SC-3 with 12 of 48 splices](images/horizontal-enclosure-schedule.svg)

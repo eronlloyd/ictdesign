@@ -584,6 +584,7 @@ class Layout:
     barriers: list = field(default_factory=list)  # pathways.firestop.RatedBarrier
     bonding: list = field(default_factory=list)  # spaces.bonding.Busbar and Bond
     entrance: list = field(default_factory=list)  # spaces.entrance conduits, cables, protectors
+    enclosures: list = field(default_factory=list)  # cabling.enclosures: closures, TEs, ZDAs
 
     def place(self, rack: Rack, x: float, y: float, **kw) -> PlacedRack:
         p = PlacedRack(rack, x, y, **kw)
@@ -1267,6 +1268,8 @@ PLAN_STYLES = {
     ),
     "entrance-item": Style(layer="pathways/entrance", fill="#ffffff", stroke="#1c5aa3", width=16.0),
     "entrance-label": Style(layer="pathways/entrance/labels", color="#1c5aa3"),
+    "enclosure": Style(layer="cabling/enclosures", fill="#e6f4f1", stroke="#0b7a6b", width=16.0),
+    "enclosure-label": Style(layer="cabling/enclosures/labels", color="#0b7a6b"),
     "raceway": Style(layer="pathways/horizontal", stroke="#c27c00", width=60.0, opacity=0.6),
     "link": Style(layer="cabling/links", stroke="#2a78d6", width=18.0, opacity=0.7),
     "route-label": Style(layer="cabling/labels", color=INK),
@@ -1609,6 +1612,25 @@ def _entrance(d: Drawing, layout: Layout, problems: bool) -> None:
                 d.add(Circle(x, y, w * 0.8, style="outlet-problem"))
 
 
+def _enclosures(d: Drawing, layout: Layout, problems: bool) -> None:
+    """Draw ``layout.enclosures``: a splice closure as a rounded box marked SC, a TE as a box
+    marked TE and a ZDA as a box marked ZDA, each tagged with its use against its capacity and
+    ringed in red when ``cabling.enclosures.check`` flags it."""
+    from ..cabling.enclosures import LETTERS, capacity, check, used
+
+    flagged = {r for p in check(layout) if not p.warning for r in p.refs} if problems else set()
+    for e in layout.enclosures:
+        x, y = e.x_mm, e.y_mm
+        w, h = (560.0, 360.0) if e.kind != "zda" else (620.0, 620.0)
+        d.add(Rect(x - w / 2, y - h / 2, w, h, rx=120 if e.kind == "splice-closure" else 0,
+                   style="enclosure", title=f"{e.tag} · {e.enclosure_type.name}"))  # fmt: skip
+        d.add(Text(x, y, LETTERS[e.kind], 130, style="enclosure-label"))
+        d.add(Text(x, y + h / 2 + 150, f"{e.tag} {used(layout, e)}/{capacity(e)}", 110,
+                   style="enclosure-label"))  # fmt: skip
+        if e.tag in flagged:
+            d.add(Circle(x, y, max(w, h) * 0.8, style="outlet-problem"))
+
+
 @keywords(
     "clearances",
     "candidates",
@@ -1629,6 +1651,7 @@ def _entrance(d: Drawing, layout: Layout, problems: bool) -> None:
     "barriers",
     "bonding",
     "entrance",
+    "enclosures",
 )
 def floor_plan(
     layout: Layout,
@@ -1654,6 +1677,7 @@ def floor_plan(
     barriers: bool = True,
     bonding: bool = True,
     entrance: bool = True,
+    enclosures: bool = True,
 ) -> Drawing:
     """The floor plan at full size: the floor and keepouts, the tile and column grids with
     their labels, spaces tinted and labeled, overhead and underfloor pathways, clearance zones,
@@ -1689,6 +1713,8 @@ def floor_plan(
     each conductor's size, and what ``spaces.bonding.plan_check`` flags is ringed in red.
     With ``entrance``, the entrance conduits, primary protectors and demarcation points
     (``spaces.entrance``) are drawn, ringed in red when ``spaces.entrance.check`` flags them.
+    With ``enclosures``, splice closures, TEs and ZDAs (``cabling.enclosures``) are drawn with
+    their use against their capacity, ringed in red when ``cabling.enclosures.check`` flags them.
 
     Parameters
     ----------
@@ -1736,6 +1762,8 @@ def floor_plan(
         Whether to draw the busbars and bonding conductors.
     entrance
         Whether to draw the entrance conduits, protectors and demarcation points.
+    enclosures
+        Whether to draw the splice closures, TEs and ZDAs.
 
     Returns
     -------
@@ -1889,6 +1917,8 @@ def floor_plan(
         _pathway_items(d, layout, problems)
     if barriers and layout.barriers:
         _barriers(d, layout, problems)
+    if enclosures and layout.enclosures:
+        _enclosures(d, layout, problems)
     if entrance and layout.entrance:
         _entrance(d, layout, problems)
     if bonding and layout.bonding:

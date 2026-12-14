@@ -11641,6 +11641,18 @@
     "type": "Style",
     "width": 12
    },
+   "enclosure": {
+    "fill": "#e6f4f1",
+    "layer": "cabling/enclosures",
+    "stroke": "#0b7a6b",
+    "type": "Style",
+    "width": 16
+   },
+   "enclosure-label": {
+    "color": "#0b7a6b",
+    "layer": "cabling/enclosures/labels",
+    "type": "Style"
+   },
    "entrance": {
     "layer": "pathways/entrance",
     "opacity": 0.8,
@@ -11994,7 +12006,7 @@
   ]
  },
  "format": "ictdesign.drawing",
- "hash": "sha256:7a6b964e21ccb62d678078e9dc1d699c4d5c986f2664c3b485bde0cfc6b71378",
+ "hash": "sha256:f5f717e6d94c51a7651b52404463eb7322c6f47e04cb99aaab70cdaab6b993fe",
  "library": "0.5.2",
  "revision": {
   "by": "EL",
