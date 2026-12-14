@@ -25,7 +25,7 @@ from ictdesign.network.wireless.das import (
     uplink,
 )
 from ictdesign.network.wireless.passives import coax, coupler, pim_dbm, splitter
-from ictdesign.network.wireless.rf import Stage, cascade
+from ictdesign.network.wireless.rf import Stage, cascade, noise_floor_dbm, power_sum_dbm
 
 TEXT = (
     "BDA 33dBm/4 > coax:7/8:30 > tap:10(coax:1/2:15 > ant:ceiling-omni:A1 | "
@@ -303,7 +303,26 @@ def test_tolerance_spread_by_hand():
     flat = parse("BDA 30dBm/1 > split:2(ant:dipole:A | ant:dipole:B)")
     assert tolerance_spread_db(flat, mhz=860) == 0
     b = balance(parse(TEXT), mhz=860)
-    assert b.worst_spread_db > b.spread_db
+    assert b.worst_spread_db >= b.rss_spread_db > b.spread_db  # one coupler on each path
+
+
+def test_rss_tolerance_spread_by_hand():
+    two = parse("BDA 30dBm/1 > tap:10(ant:dipole:A | tap:10(ant:dipole:B | ant:dipole:C))")
+    part = coupler(10, "das")
+    tol, ex = part.tolerance_db, part.excess_db
+
+    def through(c):
+        return -10 * math.log10(1 - 10 ** (-c / 10)) + ex
+
+    up = through(10) - through(10 + tol)
+    down = through(10 - tol) - through(10)
+    d = downlink(two, mhz=860)
+    lvl = {n: d.antenna(n).balanced_dbm for n in "ABC"}
+    highs = [lvl["A"] + tol, lvl["B"] + math.hypot(up, tol), lvl["C"] + math.hypot(up, up)]
+    lows = [lvl["A"] - tol, lvl["B"] - math.hypot(down, tol), lvl["C"] - math.hypot(down, down)]
+    rss = tolerance_spread_db(two, mhz=860, rss=True)
+    assert rss == pytest.approx(max(highs) - min(lows), abs=0.02)
+    assert rss < tolerance_spread_db(two, mhz=860)
 
 
 def test_check_warns_on_tolerance_spread():
@@ -320,12 +339,70 @@ def test_intermod_into_a_carried_uplink_band():
     found = intermod(t, carriers_mhz=[851, 896], **kw)
     assert [p.kind for p in found] == ["im3"] and found[0].refs == ("2", "806 MHz")
     split = splitter(2, "das")
-    tone = downlink(t, mhz=851).inputs_dbm["2"] - 3.01
+    p1 = downlink(t, mhz=851).inputs_dbm["2"] - 3.01
+    p2 = downlink(t, mhz=896).inputs_dbm["2"] - 3.01
     back = coax("1/2").insertion_loss_db(806, 5)
-    expect = pim_dbm(split.pim_dbc, tone) - back
-    assert f"{expect:.1f} dBm" in found[0].message
+    expect = pim_dbm(split.pim_dbc, (2 * p1 + p2) / 3) - back  # each tone at its own level
+    assert f"sums to {expect:.1f} dBm" in found[0].message
+    assert "margin of 6 dB" in found[0].message
     assert intermod(t, carriers_mhz=[851, 853], **kw) == []  # products at 849 and 855
     assert intermod(t, carriers_mhz=[851], **kw) == []
     quiet = intermod(parse("BDA 0dBm/2 > split:2(ant:dipole:A | ant:dipole:B)"),
                      carriers_mhz=[851, 896], **kw)  # fmt: skip
     assert quiet == []
+
+
+def _sum_dbm(problem):
+    return float(problem.message.split("sums to ")[1].split()[0])
+
+
+KW = {"uplink_mhz": [(806, 824)], "bandwidth_hz": 12_500, "bda_noise_figure_db": 5}
+
+
+def test_intermod_margin_defaults_to_six_db():
+    t = parse("BDA 50dBm/2 > coax:1/2:5 > split:2(ant:dipole:A | ant:dipole:B)")
+    level = _sum_dbm(intermod(t, carriers_mhz=[851, 896], **KW)[0])
+    floor = noise_floor_dbm(bandwidth_hz=12_500, noise_figure_db=5)
+    # a product a little under the floor still fails at the default margin, not at 0 dB
+    pad = level - floor + 3
+    quiet = parse(f"BDA {50 - pad / 3:g}dBm/2 > coax:1/2:5 > split:2(ant:dipole:A | ant:dipole:B)")
+    assert intermod(quiet, carriers_mhz=[851, 896], **KW, margin_db=0) == []
+    assert intermod(quiet, carriers_mhz=[851, 896], **KW) != []
+
+
+def test_intermod_sums_sources_at_one_frequency():
+    one = parse("BDA 50dBm/2 > split:2(ant:dipole:A | ant:dipole:B)")
+    two = parse("BDA 50dBm/2 > split:2(split:2(ant:dipole:A | ant:dipole:B) | ant:dipole:C)")
+    a = intermod(one, carriers_mhz=[851, 896], **KW)[0]
+    b = intermod(two, carriers_mhz=[851, 896], **KW)[0]
+    first = _sum_dbm(a)
+    total = _sum_dbm(b)
+    assert total > first and b.refs[:2] == ("1", "1.1.1")
+    split = splitter(2, "das")
+    tones = downlink(two, mhz=851).inputs_dbm
+    second = pim_dbm(split.pim_dbc, tones["1.1.1"] - 3.01) + tones["1.1.1"] - 50
+    assert total == pytest.approx(power_sum_dbm([first, second]), abs=0.15)
+
+
+def test_intermod_counts_carrier_bandwidth():
+    t = parse("BDA 50dBm/2 > split:2(ant:dipole:A | ant:dipole:B)")
+    # 2 × 853 − 896 = 810 MHz; a 4 MHz uplink band at 812 to 816 misses the center
+    kw = {**KW, "uplink_mhz": [(812, 816)]}
+    assert intermod(t, carriers_mhz=[853, 896], **kw) == []
+    wide = intermod(t, carriers_mhz=[(853, 5), (896, 10)], **kw)  # spans 2·5 + 10 = 20 MHz
+    assert [p.refs[-1] for p in wide] == ["810 MHz"]
+    with pytest.raises(DASError):
+        intermod(t, carriers_mhz=[(853, -1), 896], **kw)
+
+
+def test_intermod_counts_antennas_and_connectors():
+    bare = parse("BDA 46dBm/2 > coax:1/2:5 > ant:dipole:A")
+    assert intermod(bare, carriers_mhz=[851, 896], **KW) == []
+    rated = parse("BDA 46dBm/2 > coax:1/2:5 > ant:dipole:A:0:-150")
+    assert str(rated).endswith("ant:dipole:A:0:-150") and parse(str(rated)) == rated
+    found = intermod(rated, carriers_mhz=[851, 896], **KW)
+    assert found and found[0].refs == ("A", "806 MHz") and "antenna A" in found[0].message
+    jumpers = intermod(bare, carriers_mhz=[851, 896], **KW, connector_pim_dbc=-155)
+    assert jumpers and jumpers[0].refs == ("1", "806 MHz") and "connector" in jumpers[0].message
+    with pytest.raises(DASError):
+        parse("BDA 46dBm/2 > ant:dipole:A:0:5")

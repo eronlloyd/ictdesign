@@ -54,7 +54,7 @@ from .antennas import AntennaError, AntennaType, antenna
 from .passives import Attenuator, PassiveError, coax, coupler, couplers, pim_dbm, splitter
 from .passives import check as check_part
 from .problems import Problem
-from .rf import Stage, cascade, noise_floor_dbm, per_channel_dbm
+from .rf import Stage, cascade, noise_floor_dbm, per_channel_dbm, power_sum_dbm
 
 __all__ = [
     # elements
@@ -232,11 +232,13 @@ class Ant:
     """An antenna of a type (an ``antennas`` slug, or an ``AntennaType`` you read from a file),
     named so its levels can be found, and the ``offset_db`` its EIRP is meant to sit above (or,
     negative, below) the others: a stairwell or elevator antenna set apart on purpose. Balance
-    and spread count EIRP less the offset. In the text form, ``ant:type:name[:offset]``."""
+    and spread count EIRP less the offset. ``pim_dbc``, the antenna's PIM rating (two 43 dBm
+    tones), lets ``intermod`` count it. In the text form, ``ant:type:name[:offset[:pim]]``."""
 
     type: str | AntennaType
     name: str
     offset_db: float = 0.0
+    pim_dbc: float | None = None
 
     def __post_init__(self):
         if not re.fullmatch(r"[\w.-]+", self.name):
@@ -246,6 +248,8 @@ class Ant:
                 antenna(self.type)
             except AntennaError as e:
                 raise DASError(str(e)) from None
+        if self.pim_dbc is not None and self.pim_dbc >= 0:
+            raise DASError("A PIM rating is below the carriers, so negative.")
 
     @property
     def antenna(self) -> AntennaType:
@@ -253,8 +257,10 @@ class Ant:
 
     def token(self) -> str:
         slug = self.type if isinstance(self.type, str) else self.type.slug
-        offset = f":{_num(self.offset_db)}" if self.offset_db else ""
-        return f"ant:{slug}:{self.name}{offset}"
+        extra = f":{_num(self.offset_db)}" if self.offset_db or self.pim_dbc is not None else ""
+        if self.pim_dbc is not None:
+            extra += f":{_num(self.pim_dbc)}"
+        return f"ant:{slug}:{self.name}{extra}"
 
 
 Element = Cable | Loss | Pad | Amp | Split | Tap | Ant
@@ -382,10 +388,11 @@ class _Reader:
                 raise DASError(f"{tok!r} has a tap and a through branch, not {len(branches)}.")
             return Tap(_floats(fields[:1], tok, (1, 1))[0], branches[0], branches[1], family)
         if kind == "ant":
-            if len(fields) not in (2, 3):
-                raise DASError(f"An antenna is ant:type:name[:offset_db], not {tok!r}.")
-            offset = _floats(fields[2:], tok, (1, 1))[0] if len(fields) == 3 else 0.0
-            return Ant(fields[0], fields[1], offset)
+            if len(fields) not in (2, 3, 4):
+                raise DASError(f"An antenna is ant:type:name[:offset_db[:pim_dbc]], not {tok!r}.")
+            vals = _floats(fields[2:], tok, (0, 2)) if len(fields) > 2 else []
+            pim = vals[1] if len(vals) == 2 else None
+            return Ant(fields[0], fields[1], vals[0] if vals else 0.0, pim)
         self.take(">")
         nxt = self.chain()
         if kind == "coax":
@@ -625,13 +632,14 @@ def _tap_at(root: Element, ref: str) -> Tap:
 
 @dataclass(frozen=True, slots=True)
 class Balance:
-    """A balanced tree, its spread, the couplers changed (position: new value), and the most
-    its spread can reach within the couplers' tolerance."""
+    """A balanced tree, its spread, the couplers changed (position: new value), and its spread
+    within the couplers' tolerance: the most it can reach, and the root-sum-square figure."""
 
     tree: Tree
     spread_db: float
     changed: dict[str, float]
     worst_spread_db: float = 0.0
+    rss_spread_db: float = 0.0
 
 
 def balance(tree: Tree, *, mhz: float, passes: int = 10) -> Balance:
@@ -655,7 +663,8 @@ def balance(tree: Tree, *, mhz: float, passes: int = 10) -> Balance:
                     el = _tap_at(current.root, ref)
         if not improved:
             break
-    return Balance(current, best, changed, tolerance_spread_db(current, mhz=mhz))
+    worst = tolerance_spread_db(current, mhz=mhz)
+    return Balance(current, best, changed, worst, tolerance_spread_db(current, mhz=mhz, rss=True))
 
 
 # --- checks -----------------------------------------------------------------------------------
@@ -742,77 +751,151 @@ def _through_db(coupling_db: float, excess_db: float) -> float:
     return -10 * math.log10(1 - 10 ** (-coupling_db / 10)) + excess_db
 
 
-def tolerance_spread_db(tree: Tree, *, mhz: float) -> float:
-    """The most the antennas' EIRP (less offsets) can spread when each coupler's coupling is
-    anywhere within its ``tolerance_db``: each antenna's best and worst case taken alone, so
-    an upper bound on the spread a built system can show."""
+def _tolerance_spread(tree: Tree, mhz: float, *, rss: bool) -> float:
     d = downlink(tree, mhz=mhz)
     highs, lows = [], []
     for ant, trail in _paths_from(tree.root, []):
         level = d.antenna(ant.name).balanced_dbm
-        up = down = 0.0
+        ups, downs = [], []
         for el, branch, _ in trail:
             if not isinstance(el, Tap):
                 continue
             part = el.part
             tol, excess = part.tolerance_db, part.excess_db
             if branch == 0:  # the tap: coupling ± tolerance
-                up += tol
-                down += tol
+                ups.append(tol)
+                downs.append(tol)
             else:  # through: the tap taking less leaves more
                 nominal = _through_db(part.coupling_db, excess)
-                up += nominal - _through_db(part.coupling_db + tol, excess)
-                down += _through_db(max(part.coupling_db - tol, 0.1), excess) - nominal
+                ups.append(nominal - _through_db(part.coupling_db + tol, excess))
+                downs.append(_through_db(max(part.coupling_db - tol, 0.1), excess) - nominal)
+        if rss:
+            up, down = math.hypot(*ups), math.hypot(*downs)
+        else:
+            up, down = sum(ups), sum(downs)
         highs.append(level + up)
         lows.append(level - down)
     return _round(max(highs) - min(lows)) if highs else 0.0
 
 
+def tolerance_spread_db(tree: Tree, *, mhz: float, rss: bool = False) -> float:
+    """The most the antennas' EIRP (less offsets) can spread when each coupler's coupling is
+    anywhere within its ``tolerance_db``: each antenna's best and worst case taken alone, so
+    an upper bound on the spread a built system can show. With ``rss``, each antenna's
+    deviations add as a root sum of squares instead (five cascaded ±1 dB couplers: 5 dB worst
+    case, about 2.2 dB RSS), the spread to expect rather than the most it can be."""
+    return _tolerance_spread(tree, mhz, rss=rss)
+
+
 # --- intermodulation into the uplink ------------------------------------------------------------
 
 
-def _products(carriers_mhz) -> list[tuple[float, float, float]]:
-    """Every third-order product 2f1 − f2 of two carriers, with the carriers that make it."""
+IM3_MARGIN_DB = 6.0
+"""How far under the BDA's uplink noise floor ``intermod`` wants the summed products: a
+product 6 dB under the floor raises it by about 1 dB (one at the floor raises it by 3 dB).
+Some operators ask for 10 dB."""
+
+
+def _carriers(carriers_mhz) -> list[tuple[float, float]]:
+    found = set()
+    for c in carriers_mhz:
+        center, width = (c, 0.0) if isinstance(c, int | float) else c
+        if width < 0:
+            raise DASError(f"A carrier's bandwidth is zero or more, not {width:g} MHz.")
+        found.add((float(center), float(width)))
+    return sorted(found)
+
+
+def _products(carriers) -> list[tuple[float, float, tuple[float, float], tuple[float, float]]]:
+    """Every third-order product 2f1 − f2 of two carriers ``(center, width)``: its center, the
+    width it occupies (2·B1 + B2) and the carriers that make it."""
     found = []
-    for f1 in carriers_mhz:
-        for f2 in carriers_mhz:
-            if f1 != f2:
-                found.append((_round(2 * f1 - f2), f1, f2))
+    for c1 in carriers:
+        for c2 in carriers:
+            if c1[0] != c2[0]:
+                found.append((_round(2 * c1[0] - c2[0]), _round(2 * c1[1] + c2[1]), c1, c2))
     return sorted(set(found))
 
 
+def _pim_sources(tree: Tree, connector_pim_dbc: float | None
+                 ) -> list[tuple[str, str, float, Element, str]]:  # fmt: skip
+    """Each PIM source: (ref, name, rating, element, where) with ``where`` its input, its
+    output (a cable's far connector) or an antenna's port."""
+    found: list[tuple[str, str, float, Element, str]] = []
+    for el, ref in _walk(tree.root):
+        if isinstance(el, Split | Tap | Pad) and el.part.pim_dbc is not None:
+            found.append((ref, el.part.name, el.part.pim_dbc, el, "in"))
+        elif isinstance(el, Ant) and el.pim_dbc is not None:
+            found.append((el.name, f"antenna {el.name}", el.pim_dbc, el, "port"))
+        elif isinstance(el, Cable) and connector_pim_dbc is not None:
+            found.append((ref, f"the {el.coax} connector", connector_pim_dbc, el, "in"))
+            found.append((ref, f"the {el.coax} far connector", connector_pim_dbc, el, "out"))
+    return found
+
+
+def _level_at(tree: Tree, d: Downlink, el: Element, ref: str, where: str) -> float:
+    """The composite downlink at a PIM source in ``d``."""
+    if where == "port":
+        return d.antenna(el.name).composite_dbm  # type: ignore[union-attr]
+    level = d.inputs_dbm[ref]
+    return level + _step_gain_db(el, d.mhz) if where == "out" else level
+
+
 def intermod(tree: Tree, *, carriers_mhz, uplink_mhz, bandwidth_hz: float,
-             bda_noise_figure_db: float, margin_db: float = 0.0) -> list[Problem]:  # fmt: skip
-    """The third-order PIM products (2f1 − f2, 2f2 − f1) of the downlink ``carriers_mhz`` that
-    fall in an ``uplink_mhz`` band (a list of ``(low, high)``) and reach the BDA's uplink within
-    ``margin_db`` of its noise floor in ``bandwidth_hz``: each rated part's product at its
-    per-carrier input level (``passives.pim_dbm``), carried back to the BDA by the path's loss
-    at the product's frequency. Parts with no PIM rating are ``check()``'s concern."""
-    carriers = sorted({float(f) for f in carriers_mhz})
-    if len(carriers) < 2:
-        return []
+             bda_noise_figure_db: float, margin_db: float = IM3_MARGIN_DB,
+             connector_pim_dbc: float | None = None) -> list[Problem]:  # fmt: skip
+    """The third-order PIM products (2f1 − f2, 2f2 − f1) of the downlink carriers that land in
+    an ``uplink_mhz`` band (a list of ``(low, high)``) and reach the BDA's uplink less than
+    ``margin_db`` under its noise floor in ``bandwidth_hz``.
+
+    A carrier is a center in MHz, or ``(center, bandwidth)`` in MHz: the product of carriers
+    of widths B1 and B2 spreads over 2·B1 + B2, so a wide LTE carrier's product can spill into
+    a band its center misses. Each source makes its product from its own tones at f1 and f2
+    (``passives.pim_dbm`` at their weighted level, (2·P1 + P2) / 3), carried back to the BDA by
+    the path's loss at the product's frequency. The sources are the rated splitters, couplers
+    and pads, antennas with a ``pim_dbc``, and, given ``connector_pim_dbc``, both connectors of
+    every cable: in practice connectors, jumpers and antennas make most PIM. Products at one
+    frequency are power-summed over sources and carrier pairs and the sum graded; in phase they
+    could reach 20·log N over one source rather than 10·log N, so leave margin for that. PIM
+    from metal near the antennas (external PIM) and fifth-order products (3f1 − 2f2, usually
+    well under the third) are not modeled. Parts with no PIM rating are ``check()``'s
+    concern."""
+    carriers = _carriers(carriers_mhz)
     bands = [(float(lo), float(hi)) for lo, hi in uplink_mhz]
     floor = noise_floor_dbm(bandwidth_hz=bandwidth_hz, noise_figure_db=bda_noise_figure_db)
-    in_band = [(f, f1, f2) for f, f1, f2 in _products(carriers)
-               if any(lo <= f <= hi for lo, hi in bands)]  # fmt: skip
-    if not in_band:
+    in_band = [(f, w, c1, c2) for f, w, c1, c2 in _products(carriers)
+               if any(f - w / 2 <= hi and f + w / 2 >= lo for lo, hi in bands)]  # fmt: skip
+    sources = _pim_sources(tree, connector_pim_dbc)
+    if not in_band or not sources:
         return []
     src = tree.source
-    down = downlink(tree, mhz=carriers[0])
+    per_ch = src.composite_dbm - src.per_channel_dbm
+    levels: dict[float, Downlink] = {}
+
+    def at(mhz: float) -> Downlink:
+        if mhz not in levels:
+            levels[mhz] = downlink(tree, mhz=mhz)
+        return levels[mhz]
+
+    sums: dict[float, list[tuple[float, str, str, float, float]]] = {}
+    for f, _, c1, c2 in in_band:
+        for ref, name, rating, el, where in sources:
+            p1 = _level_at(tree, at(c1[0]), el, ref, where) - per_ch
+            p2 = _level_at(tree, at(c2[0]), el, ref, where) - per_ch
+            back = _level_at(tree, at(f), el, ref, where) - src.composite_dbm
+            level = pim_dbm(rating, (2 * p1 + p2) / 3) + back
+            sums.setdefault(f, []).append((level, ref, name, c1[0], c2[0]))
     found = []
-    for f, f1, f2 in in_band:
-        back = downlink(tree, mhz=f)
-        for el, ref in _walk(tree.root):
-            part = el.part if isinstance(el, Split | Tap | Pad) else None
-            rating = getattr(part, "pim_dbc", None)
-            if part is None or rating is None or ref not in down.inputs_dbm:
-                continue
-            tone = down.inputs_dbm[ref] - (src.composite_dbm - src.per_channel_dbm)
-            at_bda = pim_dbm(rating, tone) + back.inputs_dbm[ref] - src.composite_dbm
-            if at_bda > floor - margin_db:
-                msg = (
-                    f"{part.name} at {ref} makes {at_bda:.1f} dBm at {f:g} MHz (2×{f1:g} − "
-                    f"{f2:g}) at the BDA's uplink, against a noise floor of {floor:g} dBm."
-                )
-                found.append(Problem("im3", msg, (ref, f"{f:g} MHz")))
+    for f, parts in sorted(sums.items()):
+        total = power_sum_dbm(p[0] for p in parts)
+        if total > floor - margin_db:
+            top = max(parts, key=lambda p: p[0])
+            refs = tuple(dict.fromkeys(p[1] for p in sorted(parts, reverse=True)))
+            msg = (
+                f"Third-order PIM sums to {total:.1f} dBm at {f:g} MHz at the BDA's uplink, "
+                f"against a noise floor of {floor:g} dBm and a margin of {margin_db:g} dB; "
+                f"the largest is {top[2]} at {top[1]} ({top[0]:.1f} dBm, 2×{top[3]:g} − "
+                f"{top[4]:g})."
+            )
+            found.append(Problem("im3", msg, (*refs, f"{f:g} MHz")))
     return found
