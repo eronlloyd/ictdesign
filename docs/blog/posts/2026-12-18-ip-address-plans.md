@@ -144,8 +144,8 @@ might arrive from a contractor, with five mistakes in it:
 ...     print(p.severity, p.kind, p.refs)
 warning full ('Staff',)
 error overlap ('Voice', 'Cameras')
-warning vlan ('Voice', 'Printers')
 error gateway ('Printers',)
+warning vlan ('Voice', 'Printers')
 error outside ('Lab',)
 warning ipv6-prefix ('Lab',)
 
@@ -154,13 +154,14 @@ warning ipv6-prefix ('Lab',)
 Each finding says what is wrong and what to change:
 
 ```pycon
->>> print(check(sheet, parent="10.30.0.0/22")[3].message)
+>>> found = check(sheet, parent="10.30.0.0/22")
+>>> print(next(p for p in found if p.kind == "gateway").message)
 Printers's gateway 10.30.2.33 is outside 10.30.2.0/27; hosts can't reach it. Use an address in the subnet.
 
 ```
 
-Staff is past 80 % of its /24 before the building opens. Voice and Cameras overlap. VLAN 20
-was given two subnets. The printers' gateway was typed one block over. The lab's IPv6 prefix
+Staff is past 80 % of its /24 before the building opens. Voice and Cameras overlap. The
+printers' gateway was typed one block over. VLAN 20 was given two subnets. The lab's IPv6 prefix
 belongs to another plan and is a /80, which stops SLAAC working. These are the library's one
 [`Problem`](../../reference/problems.md) type, so `errors()` and `warnings()` split them, and a
 CI job or a web form handles them the same way as a rack or fiber problem.
