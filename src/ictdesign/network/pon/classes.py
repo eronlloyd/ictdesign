@@ -44,6 +44,7 @@ class System:
     upstream_nm: tuple[float, float]
     recommendation: str
     source: str
+    max_logical_reach_km: float | None = None  # what the higher layers manage, if set
 
 
 @dataclass(frozen=True, slots=True)
@@ -137,6 +138,7 @@ def _systems() -> dict[str, System]:
         out[r["slug"]] = System(
             r["slug"], r["name"], float(r["downstream_gbit_s"]), float(r["upstream_gbit_s"]),
             _band(r["downstream_nm"]), _band(r["upstream_nm"]), r["recommendation"], r["source"],
+            float(r["max_logical_reach_km"]) if "max_logical_reach_km" in r else None,
         )  # fmt: skip
     return out
 

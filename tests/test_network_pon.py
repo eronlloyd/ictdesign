@@ -212,3 +212,57 @@ def test_return_loss_open_ports_backscatter_and_errors():
         pon.odn_return_loss(g, backscatter_db=-5)
     with pytest.raises(PonError):
         pon.odn_return_loss(g, pon_class="nope")
+
+
+def _stretch(g, ont, extra_m):
+    """Lengthen one ONT's drop."""
+    for e in g.edges:
+        if ont in (e.u, e.v):
+            e.attrs["length_m"] += extra_m
+
+
+def test_reach_by_hand():
+    # GPON B+ 1:32 at 2.46 km: the upstream at 1310 nm has the least budget left, 28 dB less
+    # its most loss, at 0.40 dB/km of more fiber.
+    g = _plan()
+    b = pon.ont_budgets(_plan(), write=False)["ont-1"]
+    r = pon.port_reach(g)
+    o = r.onts["ont-1"]
+    assert o.room_km["fiber distance"] == pytest.approx(20 - 2.46)
+    assert o.room_km["logical reach"] == pytest.approx(60 - 2.46)
+    assert o.room_km["power budget"] == pytest.approx((28 - b.upstream.max_loss_db) / 0.40)
+    assert o.limit == "power budget" and o.passes
+    assert g.nodes["ont-1"]["reach_limit"] == "power budget"
+    assert g.nodes["ont-1"]["fiber_km"] == 2.46
+    # XGS-PON sets no logical reach apart from fiber distance.
+    x = pon.port_reach(_plan(), pon_class="xgs-pon-n1", write=False)
+    assert "logical reach" not in x.onts["ont-1"].room_km
+    assert x.category.slug == "dd20"
+
+
+def test_differential_distance_picks_and_checks_a_category():
+    g = pon.gpon([4], feeder_m=1000, drop_m=50)
+    _stretch(g, "ont-4", 25000)  # 25 km farther than the others
+    r = pon.port_reach(g, pon_class="xgs-pon-e2", write=False)
+    assert r.differential_km == pytest.approx(25)
+    assert r.category.slug == "dd40"
+    # DD40's 2 dB downstream penalty (1 dB more than the class's) costs the far ONT budget.
+    far = r.onts["ont-4"]
+    b = pon.ont_budgets(g, pon_class="xgs-pon-e2", write=False)["ont-4"]
+    down = (min(b.downstream.sensitivity_margin_db, 35 - b.downstream.max_loss_db) - 1) / 0.30
+    up = min(b.upstream.sensitivity_margin_db, 35 - b.upstream.max_loss_db) / 0.47
+    assert far.room_km["power budget"] == pytest.approx(min(down, up))
+    pinned = pon.port_reach(g, pon_class="xgs-pon-e2", differential="dd20", write=False)
+    assert any("more than DD20 allows" in p for p in pinned.problems)
+    gp = pon.port_reach(g, pon_class="gpon-c-plus", write=False)
+    assert gp.category is None
+    assert any("largest differential distance of 20 km" in p for p in gp.problems)
+    with pytest.raises(PonError):
+        pon.port_reach(g, pon_class="xgs-pon-e2", differential="dd99")
+
+
+def test_reach_past_the_fiber_limit():
+    r = pon.port_reach(pon.gpon([2], feeder_m=21000), pon_class="gpon-b-plus", write=False)
+    o = r.onts["ont-1"]
+    assert o.limit == "fiber distance" and not o.passes and not r.passes
+    assert r.problems[0].startswith("ont-1 at 21.05 km is 1.05 km past its fiber distance")
