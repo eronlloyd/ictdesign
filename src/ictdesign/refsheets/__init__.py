@@ -5,7 +5,8 @@ Each sheet is a function that returns a ``ReferenceSheet`` (``refsheets.layout``
 its drawing, alt text, notes and the sources of every value on it. The same library version
 always draws a sheet the same way, byte for byte, so a sheet can be pinned in a test and
 regenerated when its data improves; nothing on it is typed by hand. ``page(fmt)`` lays it out
-on a social image size or a paper size from ``FORMATS``.
+on a social image size or a paper size from ``FORMATS``. A ``LinkCard`` (``refsheets.cards``)
+is the 1200 × 630 px picture a page shows when it is shared, as each blog post's is.
 
 >>> len(SHEETS), sorted(SHEETS)[:3]
 (8, ['connector-field-guide', 'connector-types', 'fiber-cables'])
@@ -15,6 +16,7 @@ on a social image size or a paper size from ``FORMATS``.
 
 from collections.abc import Callable
 
+from .cards import LinkCard
 from .connector_types import connector_types
 from .connectors import connector_field_guide
 from .data import DataSheetError, DataTable, Field
@@ -61,7 +63,8 @@ def sheet(slug: str) -> ReferenceSheet:
 
 __all__ = [
     "CREDIT", "LICENSE", "LICENSE_URL", "YEAR", "credit", "notice",
-    "FORMATS", "Format", "Problem", "ReferenceSheet", "ReferenceSheetError", "format_of",
+    "FORMATS", "Format", "LinkCard", "Problem", "ReferenceSheet", "ReferenceSheetError",
+    "format_of",
     "DataTable", "Field", "DataSheetError",
     "SHEETS", "sheet", "connector_field_guide", "connector_types", "poe_at_a_glance",
     "mpo_polarity", "fiber_cables", "fiber_color_code", "pluggable_form_factors",

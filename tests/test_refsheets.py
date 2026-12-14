@@ -11,6 +11,7 @@ meant to change a sheet, regenerate both and review them in the pull request::
 
 import doctest
 import importlib
+import importlib.util
 import io
 import json
 import os
@@ -487,6 +488,65 @@ def test_the_docs_data_files_are_the_library_s():
     assert {p.name for p in DATA.iterdir()} == want
 
 
+def _refsheet_data():
+    root = Path(__file__).resolve().parent.parent
+    spec = importlib.util.spec_from_file_location(
+        "refsheet_data", root / "scripts/refsheet_data.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_every_sheet_has_a_category():
+    for slug in SHEETS:
+        s = sheet(slug)
+        assert s.category, f"{slug} needs a category for the Resources page"
+        assert s.item_sheet(s.items()[0]).category == s.category
+
+
+def test_the_resources_page_and_files_are_the_library_s():
+    """docs/resources/index.md lists every sheet, and its PDF and SVG files are the sheet's own
+    at the version the page names (``scripts/refsheet_data.py`` rewrites them)."""
+    from PIL import Image
+
+    rd = _refsheet_data()
+    index = rd.RESOURCES / "index.md"
+    version, year, date = rd.stamp(index.read_text())
+    assert index.read_text() == rd.page(version, year, date), (
+        "docs/resources/index.md is stale: run scripts/refsheet_data.py"
+    )
+    want: set[str] = set()
+    for slug in SHEETS:
+        s = sheet(slug)
+        assert f"#### {s.title}\n" in index.read_text()
+        for f in rd.PAPER:
+            if f in s.formats:
+                name = f"{slug}-{f}.pdf"
+                path = rd.FILES / name
+                assert path.read_bytes() == s.pdf(f, version=version, year=year), f"{name} is stale"
+                want.add(name)
+        path = rd.FILES / f"{slug}.svg"
+        assert path.read_bytes() == s.svg(s.formats[0], version=version, year=year), (
+            f"{path.name} is stale: run scripts/refsheet_data.py"
+        )
+        best = refsheets_package.FORMATS[s.formats[0]]
+        with Image.open(rd.FILES / f"{slug}.png") as img:
+            assert img.size == (best.width_px, best.height_px)
+        want |= {f"{slug}.svg", f"{slug}.png"}
+    assert {p.name for p in rd.FILES.iterdir()} == want
+
+
+def test_the_resources_page_carries_the_notice_for_its_year():
+    rd = _refsheet_data()
+    text = rd.page("1.2.3", "2031", "2031-01-02")
+    assert "© 2031 ictdesign.dev · CC BY 4.0" in text
+    assert "drawn by ictdesign 1.2.3 (2031-01-02)" in text
+    assert rd.stamp(text) == ("1.2.3", "2031", "2031-01-02")
+    with pytest.raises(ValueError):
+        rd.stamp("# Resources\n")
+
+
 def test_sheet_data_is_the_model_s():
     from ictdesign.cabling.constructions import cable
     from ictdesign.copper.poe import power_class, pse_type
@@ -581,3 +641,42 @@ def test_form_factor_sheet_draws_every_module_once_and_lists_every_form_factor()
         assert f"{g[0].length_mm:g}" in dims and f"{g[0].height_mm:g}" in dims
     assert "QSFP28: 4 × 25G = 100G · SFF-8636 · to 5 W and declared above" in texts
     assert "blue" in s.notes[0]
+
+
+def test_link_card_is_1200_by_630_with_the_notice_in_its_footer_and_metadata():
+    from PIL import Image
+
+    from ictdesign.draw import Drawing, Rect, Text
+    from ictdesign.refsheets import LinkCard
+
+    body = Drawing(view=(0, 0, 100, 50)).add(Rect(0, 0, 100, 50, fill="#257de0"))
+    card = LinkCard("A blue box", body, kicker="ictdesign blog · Milestones", year="2025")
+    d = card.page()
+    assert d.view == (0.0, 0.0, 300.0, 157.5)
+    texts = [it.text for it, _, _ in d.walk() if isinstance(it, Text)]
+    assert "© 2025 ictdesign.dev · CC BY 4.0" in texts
+    assert {"ictdesign blog · Milestones", "A blue box", "www.ictdesign.dev"} <= set(texts)
+    # the body is fitted to the right of the title, inside the card
+    blue = [
+        it for it, _, _ in d.walk() if isinstance(it, Rect) and it.fill == "#257de0" and it.y > 5
+    ]
+    assert len(blue) == 1 and blue[0].x > 100 and blue[0].x + blue[0].w <= 288 + 1e-6
+    img = Image.open(io.BytesIO(card.png()))
+    assert img.size == (1200, 630)
+    assert img.text["Copyright"] == "© 2025 ictdesign.dev · CC BY 4.0"
+    assert img.text["Title"] == "A blue box"
+    assert card.png() == card.png()  # the same card gives the same bytes
+    assert b"CC BY 4.0" in card.svg()
+
+
+def test_link_card_without_a_drawing_shows_its_lede_and_rejects_an_empty_title():
+    from ictdesign.draw import Text
+    from ictdesign.refsheets import LinkCard, ReferenceSheetError
+
+    d = LinkCard("Only words", lede="A lede under the title.").page()
+    texts = [it.text for it, _, _ in d.walk() if isinstance(it, Text)]
+    assert "A lede under the title." in texts
+    with pytest.raises(ReferenceSheetError):
+        LinkCard("  ")
+    with pytest.raises(ReferenceSheetError, match="too long"):
+        LinkCard("word " * 200).page()
