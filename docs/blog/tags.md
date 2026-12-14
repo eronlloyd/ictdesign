@@ -15,3 +15,5 @@ one, is on the [roadmap](../roadmap.md#blog-posts) and in
 | Package | Post proposed |
 | --- | --- |
 | `geometry` | Cable cross-sections with `geometry.packing` |
+| `security` | Door openings and hardware sets, checked against the egress code (after 0.6 ships) |
+| `av` | A/V rooms, displays and seating (held until 0.6 ships, #411) |

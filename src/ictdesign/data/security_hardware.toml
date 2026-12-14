@@ -1,0 +1,390 @@
+# Door hardware for security and life safety design: the categories of builders hardware an
+# opening's hardware set is made of, the lock functions a lock or exit device can have, and
+# finish codes. Read by ictdesign.security.doors.
+#
+# [[category]]: one kind of hardware item. group places it in a hardware set, and order sorts
+# the groups and the items within a group, following the order of DHI's Sequence and Format for
+# the Hardware Schedule (cited by reference; the document's text is not reproduced). standard is
+# the ANSI/BHMA A156 standard, or the UL standard, an item of the category is made and graded
+# to, where there is one. electrified marks items that need power or report a state to a
+# controller. graded marks categories whose standard grades items 1 (heaviest duty) to 3.
+#
+# [[function]]: what a lock or exit device does from each side. outside is how the outside
+# (the secure, keyed side) trim behaves: "free" (always opens), "key" (locked or unlocked by
+# key or by an inside control), "locked" (always locked; opens by key only), or "electric"
+# (locked and unlocked by a controller). inside_free says the inside trim always opens, as
+# free egress requires. BHMA function codes are left out until the rows are checked against
+# A156.2, A156.3 and A156.13.
+#
+# [[finish]]: a finish by its BHMA A156.18 code, with the older US code it replaces.
+#
+# needs_validation = true marks a row written from public summaries of the standard it cites,
+# still to be checked against its text.
+
+[[category]]
+slug = "hinge"
+name = "Hinges"
+group = "hanging"
+order = 10
+standard = "ANSI/BHMA A156.1"
+graded = true
+source = "ANSI/BHMA A156.1, Butts and Hinges"
+needs_validation = true
+
+[[category]]
+slug = "continuous-hinge"
+name = "Continuous hinge"
+group = "hanging"
+order = 11
+standard = "ANSI/BHMA A156.26"
+graded = true
+source = "ANSI/BHMA A156.26, Continuous Hinges"
+needs_validation = true
+
+[[category]]
+slug = "power-transfer"
+name = "Power transfer (electric hinge or power transfer device)"
+group = "hanging"
+order = 12
+electrified = true
+source = "Set completeness: an electrified device on a leaf needs a path for its wires across the hinge edge"
+needs_validation = true
+
+[[category]]
+slug = "flush-bolt"
+name = "Flush bolts"
+group = "securing"
+order = 20
+standard = "ANSI/BHMA A156.16"
+source = "ANSI/BHMA A156.16, Auxiliary Hardware"
+needs_validation = true
+
+[[category]]
+slug = "bored-lock"
+name = "Bored (cylindrical) lock"
+group = "securing"
+order = 21
+standard = "ANSI/BHMA A156.2"
+graded = true
+lock = true
+source = "ANSI/BHMA A156.2, Bored and Preassembled Locks and Latches"
+needs_validation = true
+
+[[category]]
+slug = "mortise-lock"
+name = "Mortise lock"
+group = "securing"
+order = 22
+standard = "ANSI/BHMA A156.13"
+graded = true
+lock = true
+source = "ANSI/BHMA A156.13, Mortise Locks and Latches"
+needs_validation = true
+
+[[category]]
+slug = "electrified-lock"
+name = "Electrified lock (mortise or bored)"
+group = "securing"
+order = 23
+standard = "ANSI/BHMA A156.25"
+graded = true
+lock = true
+electrified = true
+source = "ANSI/BHMA A156.25, Electrified Locking Devices"
+needs_validation = true
+
+[[category]]
+slug = "exit-device"
+name = "Exit device"
+group = "securing"
+order = 24
+standard = "ANSI/BHMA A156.3"
+graded = true
+lock = true
+source = "ANSI/BHMA A156.3, Exit Devices"
+needs_validation = true
+
+[[category]]
+slug = "electric-strike"
+name = "Electric strike"
+group = "securing"
+order = 25
+standard = "ANSI/BHMA A156.31"
+graded = true
+electrified = true
+source = "ANSI/BHMA A156.31, Electric Strikes and Frame Mounted Actuators"
+needs_validation = true
+
+[[category]]
+slug = "electromagnetic-lock"
+name = "Electromagnetic lock"
+group = "securing"
+order = 26
+standard = "ANSI/BHMA A156.23"
+graded = true
+lock = true
+electrified = true
+source = "ANSI/BHMA A156.23, Electromagnetic Locks"
+needs_validation = true
+
+[[category]]
+slug = "cylinder"
+name = "Cylinder"
+group = "securing"
+order = 27
+standard = "ANSI/BHMA A156.5"
+graded = true
+source = "ANSI/BHMA A156.5, Cylinders and Input Devices for Locks"
+needs_validation = true
+
+[[category]]
+slug = "push-pull"
+name = "Push and pull trim"
+group = "operating"
+order = 30
+standard = "ANSI/BHMA A156.6"
+source = "ANSI/BHMA A156.6, Architectural Door Trim"
+needs_validation = true
+
+[[category]]
+slug = "closer"
+name = "Closer"
+group = "closing"
+order = 40
+standard = "ANSI/BHMA A156.4"
+graded = true
+source = "ANSI/BHMA A156.4, Door Controls: Closers"
+needs_validation = true
+
+[[category]]
+slug = "operator"
+name = "Low energy power operator"
+group = "closing"
+order = 41
+standard = "ANSI/BHMA A156.19"
+electrified = true
+source = "ANSI/BHMA A156.19, Power Assist and Low Energy Power Operated Doors"
+needs_validation = true
+
+[[category]]
+slug = "protective-plate"
+name = "Kick, mop or armor plate"
+group = "protecting"
+order = 50
+standard = "ANSI/BHMA A156.6"
+source = "ANSI/BHMA A156.6, Architectural Door Trim"
+needs_validation = true
+
+[[category]]
+slug = "overhead-stop"
+name = "Overhead stop or holder"
+group = "stopping"
+order = 60
+standard = "ANSI/BHMA A156.8"
+graded = true
+source = "ANSI/BHMA A156.8, Door Controls: Overhead Stops and Holders"
+needs_validation = true
+
+[[category]]
+slug = "stop"
+name = "Wall or floor stop"
+group = "stopping"
+order = 61
+standard = "ANSI/BHMA A156.16"
+source = "ANSI/BHMA A156.16, Auxiliary Hardware"
+needs_validation = true
+
+[[category]]
+slug = "magnetic-holder"
+name = "Electromagnetic door holder"
+group = "stopping"
+order = 62
+standard = "ANSI/BHMA A156.15"
+electrified = true
+source = "ANSI/BHMA A156.15, Release Devices: Closer Holder, Electromagnetic and Electromechanical"
+needs_validation = true
+
+[[category]]
+slug = "seal"
+name = "Gasketing and seals"
+group = "sealing"
+order = 70
+standard = "ANSI/BHMA A156.22"
+source = "ANSI/BHMA A156.22, Door Gasketing and Edge Seal Systems"
+needs_validation = true
+
+[[category]]
+slug = "threshold"
+name = "Threshold"
+group = "sealing"
+order = 71
+standard = "ANSI/BHMA A156.21"
+source = "ANSI/BHMA A156.21, Thresholds"
+needs_validation = true
+
+[[category]]
+slug = "silencer"
+name = "Silencers"
+group = "sealing"
+order = 72
+standard = "ANSI/BHMA A156.16"
+source = "ANSI/BHMA A156.16, Auxiliary Hardware"
+needs_validation = true
+
+[[category]]
+slug = "door-position-switch"
+name = "Door position switch"
+group = "electrical"
+order = 80
+standard = "UL 634"
+electrified = true
+source = "UL 634, Connectors and Switches for Use with Burglar-Alarm Systems"
+needs_validation = true
+
+[[category]]
+slug = "request-to-exit"
+name = "Request-to-exit device"
+group = "electrical"
+order = 81
+standard = "UL 294"
+electrified = true
+source = "UL 294, Access Control System Units"
+needs_validation = true
+
+[[category]]
+slug = "power-supply"
+name = "Power supply"
+group = "electrical"
+order = 82
+standard = "UL 294"
+electrified = true
+source = "UL 294, Access Control System Units"
+needs_validation = true
+
+[[function]]
+slug = "passage"
+name = "Passage"
+outside = "free"
+inside_free = true
+source = "ANSI/BHMA A156.2 and A156.13 function descriptions, by reference"
+needs_validation = true
+
+[[function]]
+slug = "privacy"
+name = "Privacy"
+outside = "key"
+inside_free = true
+source = "ANSI/BHMA A156.2 and A156.13 function descriptions, by reference: locked by an inside button or turn, emergency release outside"
+needs_validation = true
+
+[[function]]
+slug = "office"
+name = "Office or entry"
+outside = "key"
+inside_free = true
+source = "ANSI/BHMA A156.2 and A156.13 function descriptions, by reference: locked by an inside button or turn, or by key outside"
+needs_validation = true
+
+[[function]]
+slug = "classroom"
+name = "Classroom"
+outside = "key"
+inside_free = true
+source = "ANSI/BHMA A156.2 and A156.13 function descriptions, by reference: outside locked or unlocked by key from the outside"
+needs_validation = true
+
+[[function]]
+slug = "classroom-security"
+name = "Classroom security"
+outside = "key"
+inside_free = true
+source = "ANSI/BHMA A156.2 and A156.13 function descriptions, by reference: outside locked by key from either side"
+needs_validation = true
+
+[[function]]
+slug = "storeroom"
+name = "Storeroom"
+outside = "locked"
+inside_free = true
+source = "ANSI/BHMA A156.2 and A156.13 function descriptions, by reference: outside always locked, opened by key"
+needs_validation = true
+
+[[function]]
+slug = "exit-only"
+name = "Exit only (no outside trim)"
+outside = "locked"
+inside_free = true
+source = "ANSI/BHMA A156.3 exit device functions, by reference: no outside trim"
+needs_validation = true
+
+[[function]]
+slug = "electrified"
+name = "Electrified (controller locks and unlocks the outside)"
+outside = "electric"
+inside_free = true
+source = "ANSI/BHMA A156.25 electrified locking devices, by reference"
+needs_validation = true
+
+[[function]]
+slug = "dead-lock"
+name = "Deadbolt, key both sides"
+outside = "locked"
+inside_free = false
+source = "ANSI/BHMA A156.5 and A156.13 deadlock functions, by reference: a key both sides gives no free egress"
+needs_validation = true
+
+[[finish]]
+slug = "626"
+us = "US26D"
+name = "Satin chromium plated (brass or bronze base)"
+source = "ANSI/BHMA A156.18, Materials and Finishes"
+needs_validation = true
+
+[[finish]]
+slug = "652"
+us = "US26D"
+name = "Satin chromium plated (steel base)"
+source = "ANSI/BHMA A156.18, Materials and Finishes"
+needs_validation = true
+
+[[finish]]
+slug = "625"
+us = "US26"
+name = "Bright chromium plated"
+source = "ANSI/BHMA A156.18, Materials and Finishes"
+needs_validation = true
+
+[[finish]]
+slug = "630"
+us = "US32D"
+name = "Satin stainless steel"
+source = "ANSI/BHMA A156.18, Materials and Finishes"
+needs_validation = true
+
+[[finish]]
+slug = "613"
+us = "US10B"
+name = "Oil rubbed bronze"
+source = "ANSI/BHMA A156.18, Materials and Finishes"
+needs_validation = true
+
+[[finish]]
+slug = "605"
+us = "US3"
+name = "Bright brass"
+source = "ANSI/BHMA A156.18, Materials and Finishes"
+needs_validation = true
+
+[[finish]]
+slug = "628"
+us = "US28"
+name = "Satin aluminum, clear anodized"
+source = "ANSI/BHMA A156.18, Materials and Finishes"
+needs_validation = true
+
+[[finish]]
+slug = "689"
+us = "US28"
+name = "Aluminum painted"
+source = "ANSI/BHMA A156.18, Materials and Finishes"
+needs_validation = true

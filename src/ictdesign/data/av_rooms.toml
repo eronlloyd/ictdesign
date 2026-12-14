@@ -1,0 +1,134 @@
+# A/V room types and the occupant load factors that bound a room's capacity. Read by
+# ictdesign.av.rooms.
+#
+# [[occupancy]]: a function of space with its occupant load factor, the floor area allowed per
+# occupant that the building code uses to find a room's design occupant load.
+# area_ft2_per_person is in square feet, as the code gives it, and basis is "net" or "gross"
+# floor area. fixed_seats = true marks a function whose occupant load is its number of fixed
+# seats instead of an area allowance.
+#
+# [[room_type]]: a kind of A/V room with planning defaults: its usual range of people, the
+# occupancy whose load factor bounds it, and its default seat layout (for av.seating). These
+# are design-practice defaults, not values a standard sets, and a room overrides any of them.
+#
+# The building code is IBC 2021. Every value here is pending validation (#411).
+
+[[occupancy]]
+slug = "assembly-unconcentrated"
+name = "Assembly without fixed seats, unconcentrated (tables and chairs)"
+area_ft2_per_person = 15
+basis = "net"
+source = "International Building Code 2021, Table 1004.5 (maximum floor area allowances per occupant), assembly without fixed seats, unconcentrated (tables and chairs); needs validation (#411)"
+
+[[occupancy]]
+slug = "assembly-concentrated"
+name = "Assembly without fixed seats, concentrated (chairs only, not fixed)"
+area_ft2_per_person = 7
+basis = "net"
+source = "International Building Code 2021, Table 1004.5 (maximum floor area allowances per occupant), assembly without fixed seats, concentrated (chairs only, not fixed); needs validation (#411)"
+
+[[occupancy]]
+slug = "assembly-standing"
+name = "Assembly without fixed seats, standing space"
+area_ft2_per_person = 5
+basis = "net"
+source = "International Building Code 2021, Table 1004.5 (maximum floor area allowances per occupant), assembly without fixed seats, standing space; needs validation (#411)"
+
+[[occupancy]]
+slug = "assembly-fixed-seats"
+name = "Assembly with fixed seats"
+fixed_seats = true
+source = "International Building Code 2021, Section 1004.6 (fixed seating: the occupant load is the number of fixed seats installed); needs validation (#411)"
+
+[[occupancy]]
+slug = "business"
+name = "Business areas"
+area_ft2_per_person = 150
+basis = "gross"
+source = "International Building Code 2021, Table 1004.5 (maximum floor area allowances per occupant), business areas; needs validation (#411)"
+
+[[occupancy]]
+slug = "business-concentrated"
+name = "Concentrated business use areas"
+area_ft2_per_person = 50
+basis = "gross"
+source = "International Building Code 2021, Section 1004.8 (concentrated business use areas); needs validation (#411)"
+
+[[occupancy]]
+slug = "educational-classroom"
+name = "Educational, classroom area"
+area_ft2_per_person = 20
+basis = "net"
+source = "International Building Code 2021, Table 1004.5 (maximum floor area allowances per occupant), educational, classroom area; needs validation (#411)"
+
+[[room_type]]
+slug = "huddle"
+name = "Huddle room"
+min_people = 2
+max_people = 6
+occupancy = "assembly-unconcentrated"
+layout = "boardroom"
+source = "ictdesign.dev planning default from design practice (no standard sets it); needs validation (#411)"
+
+[[room_type]]
+slug = "conference"
+name = "Conference room"
+min_people = 6
+max_people = 16
+occupancy = "assembly-unconcentrated"
+layout = "boardroom"
+source = "ictdesign.dev planning default from design practice (no standard sets it); needs validation (#411)"
+
+[[room_type]]
+slug = "boardroom"
+name = "Boardroom"
+min_people = 10
+max_people = 24
+occupancy = "assembly-unconcentrated"
+layout = "boardroom"
+source = "ictdesign.dev planning default from design practice (no standard sets it); needs validation (#411)"
+
+[[room_type]]
+slug = "training"
+name = "Training room"
+min_people = 12
+max_people = 40
+occupancy = "assembly-unconcentrated"
+layout = "classroom"
+source = "ictdesign.dev planning default from design practice (no standard sets it); needs validation (#411)"
+
+[[room_type]]
+slug = "classroom"
+name = "Classroom"
+min_people = 16
+max_people = 50
+occupancy = "educational-classroom"
+layout = "classroom"
+source = "ictdesign.dev planning default from design practice (no standard sets it); needs validation (#411)"
+
+[[room_type]]
+slug = "lecture-hall"
+name = "Lecture hall"
+min_people = 50
+max_people = 300
+occupancy = "assembly-fixed-seats"
+layout = "theater"
+source = "ictdesign.dev planning default from design practice (no standard sets it); needs validation (#411)"
+
+[[room_type]]
+slug = "auditorium"
+name = "Auditorium or town hall"
+min_people = 100
+max_people = 1500
+occupancy = "assembly-fixed-seats"
+layout = "theater"
+source = "ictdesign.dev planning default from design practice (no standard sets it); needs validation (#411)"
+
+[[room_type]]
+slug = "multipurpose"
+name = "Multipurpose room"
+min_people = 20
+max_people = 300
+occupancy = "assembly-unconcentrated"
+layout = "cabaret"
+source = "ictdesign.dev planning default from design practice (no standard sets it); needs validation (#411)"

@@ -13,12 +13,15 @@ Subpackages:
 * ``network``: IPv4 and IPv6 subnets, PON split plans, leaf-spine and rail-optimized fabrics,
   ROADM paths, GPU cluster builds for NetBox, and wireless (RF arithmetic, radio bands,
   passives and antennas, for DAS and Wi-Fi design)
+* ``security``: electronic security design, starting with door openings and hardware sets
 * ``spaces``: racks and cabinets and their views, floors and data halls laid out with spaces,
   grids, rows and pathways, cable routes, bonding, backbones and capacity plans, with NetBox
   DCIM names
 * ``planning``: data halls planned from a compute requirement, test fits, failure graphs and
   sweeps
 * ``parts``: detailed plugs, joins and transceiver form factors for drawings
+* ``av``: audiovisual rooms, with their surfaces, occupant loads and divisible room states
+  (in progress for 0.6)
 * ``geometry``: circle packing for cable cross-sections
 * ``draw``: drawings described once and written as SVG, PDF, PNG or DXF, and network
   topologies
