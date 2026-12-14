@@ -17,8 +17,13 @@ A symbol is a tuple of layers drawn bottom to top. Here a cable tray is a dark c
 ```pycon
 >>> from ictdesign.draw import Drawing, Polyline, Style
 >>> from ictdesign.draw.symbols import SimpleLine
->>> tray = Style(symbol=(SimpleLine("#6b5a17", 4.2), SimpleLine("#f3d36b", 3.4),
-...                      SimpleLine("#6b5a17", 0.25, pattern=(3, 1, 0.5, 1))))
+>>> tray = Style(
+...     symbol=(
+...         SimpleLine("#6b5a17", 4.2),
+...         SimpleLine("#f3d36b", 3.4),
+...         SimpleLine("#6b5a17", 0.25, pattern=(3, 1, 0.5, 1)),
+...     )
+... )
 >>> d = Drawing(view=(0, 0, 80, 40), styles={"tray": tray})
 >>> d = d.add(Polyline(((5, 30), (40, 30), (40, 8), (75, 8)), style="tray"))
 ```
@@ -44,26 +49,47 @@ Closed shapes take fill layers:
 
 ```pycon
 >>> from ictdesign.draw import Drawing, Polyline, Rect, Style
->>> from ictdesign.draw.symbols import (ArrowLine, GradientFill, HashLine, LinePatternFill,
-...                                     MarkerLine, ShapeburstFill, SimpleFill, SimpleLine)
+>>> from ictdesign.draw.symbols import (
+...     ArrowLine,
+...     GradientFill,
+...     HashLine,
+...     LinePatternFill,
+...     MarkerLine,
+...     ShapeburstFill,
+...     SimpleFill,
+...     SimpleLine,
+... )
 >>> styles = {
-...     "route": Style(symbol=(SimpleLine("#2b6cb0", 1.2),
-...                            MarkerLine("chevron", 1.4, "#ffffff", interval=8))),
-...     "ladder": Style(symbol=(SimpleLine("#4a5568", 0.3, offset=1.5),
-...                             SimpleLine("#4a5568", 0.3, offset=-1.5),
-...                             HashLine(3.0, "#4a5568", 0.3, interval=2.5))),
+...     "route": Style(
+...         symbol=(SimpleLine("#2b6cb0", 1.2), MarkerLine("chevron", 1.4, "#ffffff", interval=8))
+...     ),
+...     "ladder": Style(
+...         symbol=(
+...             SimpleLine("#4a5568", 0.3, offset=1.5),
+...             SimpleLine("#4a5568", 0.3, offset=-1.5),
+...             HashLine(3.0, "#4a5568", 0.3, interval=2.5),
+...         )
+...     ),
 ...     "feed": Style(symbol=(ArrowLine(1.5, fill="#c05621"),)),
-...     "hatched": Style(symbol=(SimpleFill("#fefcbf"), LinePatternFill("#d69e2e", 0.2, 2.0),
-...                              SimpleLine("#744210", 0.3))),
+...     "hatched": Style(
+...         symbol=(
+...             SimpleFill("#fefcbf"),
+...             LinePatternFill("#d69e2e", 0.2, 2.0),
+...             SimpleLine("#744210", 0.3),
+...         )
+...     ),
 ...     "gradient": Style(symbol=(GradientFill("#ebf8ff", "#2b6cb0", 90), SimpleLine("#1a365d", 0.3))),
 ...     "burst": Style(symbol=(ShapeburstFill("#9ae6b4", "#ffffff", 3.0), SimpleLine("#276749", 0.3))),
 ... }
 >>> d = Drawing(view=(0, 0, 120, 50), styles=styles)
->>> d = d.add(Polyline(((5, 10), (55, 10)), style="route"),
-...           Polyline(((5, 22), (55, 22)), style="ladder"),
-...           Polyline(((5, 36), (55, 36)), style="feed"),
-...           Rect(65, 5, 16, 40, style="hatched"), Rect(84, 5, 16, 40, style="gradient"),
-...           Rect(103, 5, 14, 40, style="burst"))
+>>> d = d.add(
+...     Polyline(((5, 10), (55, 10)), style="route"),
+...     Polyline(((5, 22), (55, 22)), style="ladder"),
+...     Polyline(((5, 36), (55, 36)), style="feed"),
+...     Rect(65, 5, 16, 40, style="hatched"),
+...     Rect(84, 5, 16, 40, style="gradient"),
+...     Rect(103, 5, 14, 40, style="burst"),
+... )
 ```
 
 <!-- output: d as style-layers.svg -->
@@ -77,20 +103,40 @@ A `Generator` layer makes new geometry from the shape and draws it with a symbol
 
 ```pycon
 >>> from ictdesign.draw import Drawing, Polyline, Rect, Style
->>> from ictdesign.draw.symbols import (DropShadow, Generator, OuterGlow, SimpleFill,
-...                                     SimpleLine, SimpleMarker)
->>> clearance = Generator("offset", (SimpleFill("#fff5f5"),
-...                                  SimpleLine("#e53e3e", 0.25, pattern=(1.2, 0.8))), distance=4)
+>>> from ictdesign.draw.symbols import (
+...     DropShadow,
+...     Generator,
+...     OuterGlow,
+...     SimpleFill,
+...     SimpleLine,
+...     SimpleMarker,
+... )
+>>> clearance = Generator(
+...     "offset", (SimpleFill("#fff5f5"), SimpleLine("#e53e3e", 0.25, pattern=(1.2, 0.8))), distance=4
+... )
 >>> styles = {
-...     "rack": Style(symbol=(clearance, DropShadow("#a0aec0", 0.8, 0.8),
-...                           SimpleFill("#2d3748"), SimpleLine("#1a202c", 0.3))),
-...     "run": Style(symbol=(OuterGlow("#90cdf4", 1.6, 4), SimpleLine("#2b6cb0", 0.8),
-...                          Generator("vertices", (SimpleMarker("circle", 1.4, "#ffffff",
-...                                                              "#2b6cb0", 0.3),)))),
+...     "rack": Style(
+...         symbol=(
+...             clearance,
+...             DropShadow("#a0aec0", 0.8, 0.8),
+...             SimpleFill("#2d3748"),
+...             SimpleLine("#1a202c", 0.3),
+...         )
+...     ),
+...     "run": Style(
+...         symbol=(
+...             OuterGlow("#90cdf4", 1.6, 4),
+...             SimpleLine("#2b6cb0", 0.8),
+...             Generator("vertices", (SimpleMarker("circle", 1.4, "#ffffff", "#2b6cb0", 0.3),)),
+...         )
+...     ),
 ... }
 >>> d = Drawing(view=(0, 0, 100, 50), styles=styles)
->>> d = d.add(Rect(10, 10, 12, 24, style="rack"), Rect(26, 10, 12, 24, style="rack"),
-...           Polyline(((50, 40), (50, 12), (75, 12), (75, 35), (92, 35)), style="run"))
+>>> d = d.add(
+...     Rect(10, 10, 12, 24, style="rack"),
+...     Rect(26, 10, 12, 24, style="rack"),
+...     Polyline(((50, 40), (50, 12), (75, 12), (75, 35), (92, 35)), style="run"),
+... )
 ```
 
 <!-- output: d as style-generators.svg -->
@@ -106,18 +152,21 @@ A style's `halo`, `background` and `shadow` set text apart from what lies under 
 >>> from ictdesign.draw import Circle, Drawing, Polyline, Style, TextBackground
 >>> from ictdesign.draw.labels import Label, place_labels
 >>> from ictdesign.draw.symbols import SimpleLine
->>> d = Drawing(view=(0, 12, 100, 24), font=2.4, styles={
-...     "tray": Style(symbol=(SimpleLine("#6b5a17", 2.4), SimpleLine("#f3d36b", 1.8))),
-...     "tag": Style(color="#1a365d", halo="#ffffff", halo_width=0.35),
-...     "box": Style(color="#ffffff", background=TextBackground("round", "#2b6cb0")),
-...     "lead": Style(stroke="#4a5568", width=0.18)})
+>>> d = Drawing(
+...     view=(0, 12, 100, 24),
+...     font=2.4,
+...     styles={
+...         "tray": Style(symbol=(SimpleLine("#6b5a17", 2.4), SimpleLine("#f3d36b", 1.8))),
+...         "tag": Style(color="#1a365d", halo="#ffffff", halo_width=0.35),
+...         "box": Style(color="#ffffff", background=TextBackground("round", "#2b6cb0")),
+...         "lead": Style(stroke="#4a5568", width=0.18),
+...     },
+... )
 >>> tray = ((5, 25), (95, 25))
 >>> outlets = [(30, 27), (34, 22), (38, 27), (70, 30)]
->>> d = d.add(Polyline(tray, style="tray"),
-...           *(Circle(x, y, 0.9, fill="#c53030") for x, y in outlets))
+>>> d = d.add(Polyline(tray, style="tray"), *(Circle(x, y, 0.9, fill="#c53030") for x, y in outlets))
 >>> labels = [Label("TR-A 300×100", 2.4, tray, priority=2, style="box")]
->>> labels += [Label(f"WAO-{i + 1}", 2.0, p, style="tag", clearance=0.8)
-...            for i, p in enumerate(outlets)]
+>>> labels += [Label(f"WAO-{i + 1}", 2.0, p, style="tag", clearance=0.8) for i, p in enumerate(outlets)]
 >>> placed = place_labels(d, labels, leader_style="lead")
 >>> len(placed.placed), len(placed.unplaced)
 (5, 0)
@@ -139,7 +188,7 @@ A style file is TOML. Its `styles` are laid over a drawing's own styles, and its
 ```pycon
 >>> from ictdesign.draw import Drawing, Meta, Polyline, Style
 >>> from ictdesign.draw.styles import apply_style, loads_style
->>> sheet = loads_style('''
+>>> sheet = loads_style("""
 ... [style]
 ... name = "Tray fill review"
 ...
@@ -153,11 +202,16 @@ A style file is TOML. Its `styles` are laid over a drawing's own styles, and its
 ...   { lower = 40, upper = 50, label = "40 to 50 %", style = { stroke = "#d69e2e", width = 2.5 } },
 ...   { lower = 50, label = "50 % and over", style = { stroke = "#c53030", width = 2.5, pattern = [3, 1] } },
 ... ]
-... ''')
+... """)
 >>> d = Drawing(view=(0, 0, 90, 40), styles={"tray": Style(stroke="#000000", width=1.0)})
 >>> for i, fill in enumerate((22, 44, 61)):
-...     d = d.add(Polyline(((5, 8 + 12 * i), (85, 8 + 12 * i)), style="tray",
-...                        meta=Meta.of(f"T-{i + 1}", "tray", fill_pct=fill)))
+...     d = d.add(
+...         Polyline(
+...             ((5, 8 + 12 * i), (85, 8 + 12 * i)),
+...             style="tray",
+...             meta=Meta.of(f"T-{i + 1}", "tray", fill_pct=fill),
+...         )
+...     )
 >>> review = apply_style(d, sheet)
 ```
 
@@ -175,8 +229,17 @@ The built-in `phases` style draws each part by its `phase`. New work keeps its o
 >>> from ictdesign.draw.styles import apply_style, builtin_style
 >>> d = Drawing(view=(0, 0, 80, 40), stroke=0.35)
 >>> for i, phase in enumerate(("new", "existing", "demolition")):
-...     d = d.add(Rect(6 + 25 * i, 8, 18, 24, fill="#2d3748", stroke="#000000",
-...                    meta=Meta.of(f"A0{i + 1}", "rack", phase=phase)))
+...     d = d.add(
+...         Rect(
+...             6 + 25 * i,
+...             8,
+...             18,
+...             24,
+...             fill="#2d3748",
+...             stroke="#000000",
+...             meta=Meta.of(f"A0{i + 1}", "rack", phase=phase),
+...         )
+...     )
 >>> phased = apply_style(d, builtin_style("phases"))
 ```
 
@@ -213,8 +276,11 @@ A style name in a file can be a pattern. `[styles."rail-*"]` restyles every styl
 ...     Pathway("Row B", ((1200, 5865), (10500, 5865)), 304.8, product="generic:ladder-12x4"),
 ...     Pathway("Spine", ((10500, 1865), (10500, 5865)), 457.2, product="generic:ladder-18x4"),
 ... ]
->>> cables = [Cable(f"{p.rack.name}-MDA", p.rack.name, "MDA", CableLine.of("cat6a", 72))
-...           for p in lay.racks if p.rack.name != "MDA"]
+>>> cables = [
+...     Cable(f"{p.rack.name}-MDA", p.rack.name, "MDA", CableLine.of("cat6a", 72))
+...     for p in lay.racks
+...     if p.rack.name != "MDA"
+... ]
 >>> plan = route_cables(lay, cables)
 >>> d = apply_style(fill_plan(lay, plan, routes=False), builtin_style("colorblind"))
 ```
@@ -233,18 +299,25 @@ A style's `material` gives a color, a transparency and an edge color. `ifc.view.
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
 >>> from ictdesign.spaces.rackbuild import parse
 >>> lay = Layout(Floor("TR 1", rect(0, 0, 4000, 3000), ceiling_mm=3000))
->>> _ = lay.row([parse("rack A01, generic-cabinet-42u-600x1070"),
-...              parse("rack A02, generic-cabinet-42u-600x1070")], (1500, 1000), facing="south")
->>> lay.pathways.append(Pathway("Runway", ((500, 1900), (3500, 1900)), elevation_mm=2400,
-...                             product="generic:runway-12"))
->>> review = loads_style('''
+>>> _ = lay.row(
+...     [
+...         parse("rack A01, generic-cabinet-42u-600x1070"),
+...         parse("rack A02, generic-cabinet-42u-600x1070"),
+...     ],
+...     (1500, 1000),
+...     facing="south",
+... )
+>>> lay.pathways.append(
+...     Pathway("Runway", ((500, 1900), (3500, 1900)), elevation_mm=2400, product="generic:runway-12")
+... )
+>>> review = loads_style("""
 ... [style]
 ... name = "Pathway review"
 ... [styles.telecom-carrier]
 ... material = { color = "#f6ad55", edges = "#9c4221" }
 ... [styles.cabinet]
 ... material = { color = "#cbd5e0", transparency = 0.7, edges = "#4a5568" }
-... ''')
+... """)
 >>> d = model_view(ifc_model(lay), style=review, labels=False)
 ```
 

@@ -27,8 +27,11 @@ The code that makes a drawing says *what* each part is: a tray with its fill, a 
 >>> from ictdesign.draw.styles import apply_style, builtin_style
 >>> d = Drawing(view=(0, 0, 90, 40), stroke=0.6)
 >>> for i, fill in enumerate((22, 44, 61)):
-...     d = d.add(Polyline(((5, 8 + 12 * i), (85, 8 + 12 * i)),
-...                        meta=Meta.of(f"T-{i + 1}", "tray", fill_pct=fill)))
+...     d = d.add(
+...         Polyline(
+...             ((5, 8 + 12 * i), (85, 8 + 12 * i)), meta=Meta.of(f"T-{i + 1}", "tray", fill_pct=fill)
+...         )
+...     )
 >>> review = apply_style(d, builtin_style("tray-fill"))
 ```
 
@@ -60,12 +63,17 @@ A style can carry a material too: a color, a transparency and an edge color. One
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
 >>> from ictdesign.spaces.rackbuild import parse
 >>> lay = Layout(Floor("TR 1", rect(0, 0, 4000, 3000), ceiling_mm=3000))
->>> _ = lay.row([parse(f"rack A0{i}, generic-cabinet-42u-600x1070") for i in (1, 2, 3)],
-...             (1200, 1000), facing="south")
->>> lay.racks[:] = [replace(p, status=s) for p, s in zip(lay.racks, ("active", "planned",
-...                                                                   "deprecated"))]
->>> lay.pathways.append(Pathway("Runway", ((500, 1900), (3500, 1900)), elevation_mm=2400,
-...                             product="generic:runway-12"))
+>>> _ = lay.row(
+...     [parse(f"rack A0{i}, generic-cabinet-42u-600x1070") for i in (1, 2, 3)],
+...     (1200, 1000),
+...     facing="south",
+... )
+>>> lay.racks[:] = [
+...     replace(p, status=s) for p, s in zip(lay.racks, ("active", "planned", "deprecated"))
+... ]
+>>> lay.pathways.append(
+...     Pathway("Runway", ((500, 1900), (3500, 1900)), elevation_mm=2400, product="generic:runway-12")
+... )
 >>> d = model_view(ifc_model(lay), style=builtin_style("phases"), labels=False)
 ```
 
