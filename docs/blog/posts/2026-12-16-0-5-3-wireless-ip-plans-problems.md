@@ -33,7 +33,8 @@ Before the release, add the physical channel work from #571 as each step merges:
 faceplates, horizontal links, consolidation points and MUTOAs, served devices and WAPs,
 coverage from placed APs, pathway drops, firestop, bonding on plans, entrance facilities,
 enclosures, room sizing, labels and backbone on plans, with a sample and a drawing, and its
-how-to and feature post (#572). Describe only what has merged.
+how-to and feature post (#572). Describe only what has merged, tested and documented by
+Tuesday, Dec 15 (Eron, 2026-12-14): the rest moves to 0.5.4.
 -->
 
 !!! note "About the examples"
