@@ -43,7 +43,8 @@ hybrid combiners), ``antennas.toml`` (generic indoor and donor antenna types),
 ``rf_materials.toml`` (ITU-R P.2040 building materials), ``rf_propagation.toml`` (ITU-R P.1238
 indoor path loss coefficients) and
 ``av_rooms.toml`` (A/V room types and IBC 2021 occupant load factors), ``av_seating.toml``
-(seat layouts, row clearances and accessible seating counts) and
+(seat layouts, row clearances and accessible seating counts), ``av_displays.toml`` (aspect
+ratios, flat panel sizes, viewing categories and contrast minimums) and
 ``pathway_components.toml`` (cable tray, runway, wireway and J-hook products, one table per
 catalog, starting with generic standard sizes) and ``security_hardware.toml`` (door hardware
 categories by BHMA standard, lock functions and finishes).

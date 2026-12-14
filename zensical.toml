@@ -216,6 +216,7 @@ nav = [
     ] },
     { "Audiovisual" = [
       "reference/av/index.md",
+      { "av.display" = "reference/av/display.md" },
       { "av.problems" = "reference/av/problems.md" },
       { "av.rooms" = "reference/av/rooms.md" },
       { "av.seating" = "reference/av/seating.md" },
@@ -283,6 +284,7 @@ nav = [
       { "ampacity.toml" = "reference/data/ampacity.md" },
       { "antennas.toml" = "reference/data/antennas.md" },
       { "assemblies.toml" = "reference/data/assemblies.md" },
+      { "av_displays.toml" = "reference/data/av_displays.md" },
       { "av_rooms.toml" = "reference/data/av_rooms.md" },
       { "av_seating.toml" = "reference/data/av_seating.md" },
       { "backbone.toml" = "reference/data/backbone.md" },
