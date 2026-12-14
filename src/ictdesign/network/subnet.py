@@ -40,6 +40,16 @@ def parse(query: str) -> Interface:
     """Parse ``10.0.0.1/24``, ``10.0.0.1 255.255.255.0``, ``2001:db8::/32`` and similar.
 
     An address without a prefix is treated as a single host (/32 or /128).
+
+    Parameters
+    ----------
+    query
+        An address, with a prefix or mask or none.
+
+    Returns
+    -------
+    Interface
+        The address and its network.
     """
     text = " ".join(query.split())
     if not text:
@@ -88,7 +98,18 @@ def _reverse_zone(net: ipaddress.IPv4Network | ipaddress.IPv6Network) -> str:
 
 
 def calculate(query: str | Interface) -> SubnetResult:
-    """Details of an address and its network, from text (see ``parse``) or an interface."""
+    """Details of an address and its network, from text (see ``parse``) or an interface.
+
+    Parameters
+    ----------
+    query
+        An address as text, or an interface.
+
+    Returns
+    -------
+    SubnetResult
+        The address's details.
+    """
     if isinstance(query, str):
         iface = parse(query)
     else:
@@ -158,6 +179,18 @@ def special_range(address: str) -> SpecialRange | None:
     """The special-purpose block ``address`` (or a network) falls in, the narrowest where
     blocks nest (255.255.255.255 inside 240.0.0.0/4), or None for an ordinary public address.
 
+    Parameters
+    ----------
+    address
+        An address or network.
+
+    Returns
+    -------
+    SpecialRange | None
+        The block, or None.
+
+    Examples
+    --------
     >>> special_range("100.70.1.2").use
     'Shared address space (carrier-grade NAT)'
     >>> special_range("8.8.8.8") is None

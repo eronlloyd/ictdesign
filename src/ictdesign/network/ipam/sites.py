@@ -54,6 +54,22 @@ def site_size(needs: list[Need], version: int = 4, growth_pct: float = 25) -> in
     Subnets are powers of two placed largest first on their own boundaries, so they pack
     without gaps, and the block is their total rounded up to a power of two.
 
+    Parameters
+    ----------
+    needs
+        The site's subnets.
+    version
+        The IP version, 4 or 6.
+    growth_pct
+        The headroom added to each subnet's hosts, in percent.
+
+    Returns
+    -------
+    int
+        The block's prefix length.
+
+    Examples
+    --------
     >>> site_size([Need("Staff", hosts=400), Need("Voice", hosts=200)])
     22
     """

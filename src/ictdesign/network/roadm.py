@@ -91,7 +91,30 @@ def route_and_select(name: str, wss_loss_db: float = 6.0, *, passband_ghz: float
     """A route-and-select node: a WSS on each input and output degree, and a mux/demux (or
     multicast switch) on the add/drop side. Expressing a channel crosses two WSSs; adding or
     dropping crosses one WSS and the mux or demux. Losses are typical planning values: replace
-    them with the data sheet's."""
+    them with the data sheet's.
+
+    Parameters
+    ----------
+    name
+        The node's name.
+    wss_loss_db
+        The loss of each WSS.
+    passband_ghz
+        The 3 dB passband width of each WSS; None where it is not known.
+    order
+        The order of the WSS filter shape.
+    mux_loss_db
+        The loss of the mux or demux.
+    preamp
+        The amplifier on each input degree.
+    booster
+        The amplifier on each output degree.
+
+    Returns
+    -------
+    Roadm
+        The node.
+    """
     wss = Filter("wss", wss_loss_db, passband_ghz=passband_ghz, order=order)
     return Roadm(name, add=(Filter("mux", mux_loss_db), wss),
                  drop=(wss, Filter("demux", mux_loss_db)), express=(wss, wss),
@@ -308,7 +331,24 @@ def path_drawing(p: PathResult, width_mm: float = 240.0, *, title: str = "",
     When the path is amplified, a second chart below follows its OSNR: the total after each
     amplifier, falling as each adds its noise. ``osnr_required_db`` (a transceiver's, such as
     ``interfaces.interface("400zr").osnr_db``) draws the line it must stay above, in red if
-    the path ends below it."""
+    the path ends below it.
+
+    Parameters
+    ----------
+    p
+        The path's result.
+    width_mm
+        The drawing's width.
+    title
+        The title.
+    osnr_required_db
+        The OSNR the receiver needs, drawn as a line.
+
+    Returns
+    -------
+    Drawing
+        The span diagram and its charts.
+    """
     total = p.length_km or 1.0
     left, chart_top, chart_h = 18.0, 30.0, 70.0
     styles = {

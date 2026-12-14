@@ -27,7 +27,32 @@ def leaf_spine(spines: int, leaves: int, uplink_gbps: float, downlinks: int,
     ``uplink_gbps`` to every spine and ``downlinks`` ports of ``downlink_gbps`` towards servers.
     ``servers`` adds that many server nodes under each leaf (for drawing; capacity comes from
     ``downlinks``). Node attributes: ``role``, ``tier``; leaves also ``downlinks`` and
-    ``downlink_gbps``. Edge attributes: ``speed`` (e.g. ``"400G"``), ``gbps``."""
+    ``downlink_gbps``. Edge attributes: ``speed`` (e.g. ``"400G"``), ``gbps``.
+
+    Parameters
+    ----------
+    spines
+        How many spines.
+    leaves
+        How many leaves.
+    uplink_gbps
+        The speed of each uplink, in Gb/s.
+    downlinks
+        The ports each leaf has towards servers.
+    downlink_gbps
+        The speed of each of those ports, in Gb/s.
+    uplinks
+        The links from each leaf to every spine.
+    servers
+        Server nodes to draw under each leaf.
+    server_links
+        The links from each of those servers to its leaf.
+
+    Returns
+    -------
+    Graph
+        The fabric, one node per switch (and server), one edge per link.
+    """
     if spines < 1 or leaves < 1 or uplinks < 1:
         raise ICTDesignError("A fabric needs at least one spine, one leaf and one uplink.")
     g = Graph(multigraph=uplinks > 1)
@@ -72,7 +97,18 @@ class FabricReport:
 
 def fabric_report(g: Graph) -> FabricReport:
     """Capacity figures for a fabric from ``leaf_spine`` (or any graph with ``role`` ``spine`` and
-    ``leaf`` nodes, ``gbps`` on the edges and ``downlinks`` / ``downlink_gbps`` on leaves)."""
+    ``leaf`` nodes, ``gbps`` on the edges and ``downlinks`` / ``downlink_gbps`` on leaves).
+
+    Parameters
+    ----------
+    g
+        The fabric graph.
+
+    Returns
+    -------
+    FabricReport
+        The fabric's capacity figures.
+    """
     spines = [n for n, a in g.nodes.items() if a.get("role") == "spine"]
     leaves = [n for n, a in g.nodes.items() if a.get("role") == "leaf"]
     if not spines or not leaves:

@@ -198,8 +198,29 @@ def build(fabrics: list[tuple[str, Topology]], types: Callable[[Device], DeviceT
     links on their ``ib`` interfaces, any other fabric on their ``eth`` ones) on a named
     interface of the device type ``types`` gives each device, with the OOB network on the
     management ports when ``oob``. A device whose type is None (a group such as the
-    customer's storage) gets a stand-in type with a port for each link. Raises ValueError
-    when a device runs out of interfaces."""
+    customer's storage) gets a stand-in type with a port for each link.
+
+    Parameters
+    ----------
+    fabrics
+        ``(fabric name, topology)`` pairs.
+    types
+        A function giving each device its device type, or None.
+    name
+        The build's name.
+    oob
+        Whether to put the OOB network on the management ports.
+
+    Returns
+    -------
+    Build
+        Every link on a named interface.
+
+    Raises
+    ------
+    ICTDesignError
+        A device runs out of interfaces.
+    """
     b = Build(name)
     for fabric, t in fabrics:
         need: Counter[str] = Counter()
@@ -288,7 +309,20 @@ def _types(b: Build) -> dict[str, DeviceType]:
 
 
 def to_netbox(b: Build, site: str = "AI factory") -> dict[str, list[dict[str, Any]]]:
-    """The build as NetBox objects, in the order a bulk import creates them."""
+    """The build as NetBox objects, in the order a bulk import creates them.
+
+    Parameters
+    ----------
+    b
+        The build.
+    site
+        The NetBox site's name.
+
+    Returns
+    -------
+    dict[str, list[dict[str, Any]]]
+        The objects, by endpoint.
+    """
     types = _types(b)
     makers = sorted({dt.manufacturer for dt in types.values()})
     roles = {dt.role.slug: dt.role for dt in types.values() if dt.role}
@@ -340,7 +374,18 @@ def to_netbox(b: Build, site: str = "AI factory") -> dict[str, list[dict[str, An
 
 def counts(data: dict[str, list[dict[str, Any]]]) -> dict[str, Any]:
     """What a round trip should find again: devices by type, interfaces, modules by type,
-    cables by label prefix (fabric) and type, and each cable's ends."""
+    cables by label prefix (fabric) and type, and each cable's ends.
+
+    Parameters
+    ----------
+    data
+        NetBox objects, by endpoint.
+
+    Returns
+    -------
+    dict[str, Any]
+        The counts to compare.
+    """
     per_type = Counter(r["device_type"] for r in data["devices"])
     templates = Counter(r["device_type"] for r in data["interface_templates"])
     return {
@@ -365,7 +410,26 @@ def superpod_build(slug: str, sus: int = 1, *, ethernet: bool = True, oob: bool 
     """A generation of ``data/superpods.toml`` at ``sus`` SUs: its compute fabric, its
     converged Ethernet fabric where the row has one (``ethernet``), and the OOB network
     (``oob``), on the device types its row names (``node_type``, ``switch_type``), with every
-    racked device given a U position (``stack``, see ``Build.stack``)."""
+    racked device given a U position (``stack``, see ``Build.stack``).
+
+    Parameters
+    ----------
+    slug
+        The generation, a row of ``data/superpods.toml``.
+    sus
+        How many scalable units.
+    ethernet
+        Whether to add the converged Ethernet fabric.
+    oob
+        Whether to add the OOB network.
+    stack
+        Whether to give every racked device a U position.
+
+    Returns
+    -------
+    Build
+        The generation's build.
+    """
     from .frontend import superpod_ethernet
     from .rail import superpod, superpods
 
