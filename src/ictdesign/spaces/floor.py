@@ -30,7 +30,7 @@ north up. Racks face north, south, east or west.
 
 from dataclasses import dataclass, field, replace
 from math import floor as _floor
-from math import isclose
+from math import hypot, isclose
 
 from .._compat import alias, keywords, renamed, renamed_args
 from ..draw import (
@@ -577,6 +577,8 @@ class Layout:
     heights: object = None  # spaces.hall.Heights; None: its defaults
     outlets: list = field(default_factory=list)  # cabling.horizontal.Outlet
     consolidation_points: list = field(default_factory=list)  # cabling.horizontal
+    devices: list = field(default_factory=list)  # cabling.devices.Device, wifi.AccessPoint
+    switches: list = field(default_factory=list)  # cabling.devices.AccessSwitch
 
     def place(self, rack: Rack, x: float, y: float, **kw) -> PlacedRack:
         p = PlacedRack(rack, x, y, **kw)
@@ -1236,6 +1238,10 @@ PLAN_STYLES = {
     "outlet-box": Style(layer="cabling/outlets", stroke=INK, width=10.0),
     "outlet-label": Style(layer="cabling/outlets/labels", color=INK),
     "outlet-problem": Style(layer="cabling/outlets", stroke="#d03b3b", width=24.0),
+    "device": Style(layer="cabling/devices", fill="#ffffff", stroke="#5b3c88", width=14.0),
+    "device-ap": Style(layer="cabling/devices", fill="#efe7fa", stroke="#5b3c88", width=18.0),
+    "device-label": Style(layer="cabling/devices/labels", color="#5b3c88"),
+    "device-tether": Style(layer="cabling/devices", stroke="#5b3c88", width=10.0, dash=True),
     "link": Style(layer="cabling/links", stroke="#2a78d6", width=18.0, opacity=0.7),
     "route-label": Style(layer="cabling/labels", color=INK),
     "hierarchy": Style(layer="cabling/hierarchy", stroke="#3d3c39", width=30.0),
@@ -1379,6 +1385,40 @@ def _outlets(d: Drawing, layout: Layout, problems: bool) -> None:
         d.add(Text(x + w * 0.85, y, c.tag, 140, anchor="start", style="outlet-label"))
 
 
+DEVICE_MM = 420.0  # a served device's symbol width on the plan
+DEVICE_LETTERS = {"phone": "T", "camera": "C", "access-control": "R", "display": "D",
+                  "computer": "W", "printer": "P", "building": "B", "other": "X"}  # fmt: skip
+
+
+def _devices(d: Drawing, layout: Layout, problems: bool) -> None:
+    """Draw ``layout.devices``: an access point as a ring marked AP, any other device as a
+    square marked with its kind's letter, each tethered to its outlet when apart from it and
+    ringed in red when ``cabling.devices.check`` flags it."""
+    from ..cabling.devices import check
+
+    flagged = {r for p in check(layout) if not p.warning for r in p.refs} if problems else set()
+    outlets = {o.tag: o for o in layout.outlets}
+    w = DEVICE_MM
+    for dv in layout.devices:
+        x, y = dv.x_mm, dv.y_mm
+        o = outlets.get(dv.outlet)
+        if o is not None and hypot(o.x_mm - x, o.y_mm - y) > w:
+            d.add(Line(x, y, o.x_mm, o.y_mm, style="device-tether"))
+        t = dv.device_type
+        title = f"{dv.tag} · {t.name}" + (
+            f" · class {t.pd_class}" if t.pd_class is not None else ""
+        )
+        if dv.kind == "ap":
+            d.add(Circle(x, y, w * 0.6, style="device-ap", title=title))
+            d.add(Text(x, y, "AP", 150, style="device-label"))
+        else:
+            d.add(Rect(x - w / 2, y - w / 2, w, w, style="device", title=title))
+            d.add(Text(x, y, DEVICE_LETTERS.get(dv.kind, "X"), 170, style="device-label"))
+        if dv.tag in flagged:
+            d.add(Circle(x, y, w * 0.95, style="outlet-problem"))
+        d.add(Text(x, y + w * 0.95, dv.tag, 140, style="device-label"))
+
+
 @keywords(
     "clearances",
     "candidates",
@@ -1394,6 +1434,7 @@ def _outlets(d: Drawing, layout: Layout, problems: bool) -> None:
     "elevations",
     "outlets",
     "links",
+    "devices",
 )
 def floor_plan(
     layout: Layout,
@@ -1414,6 +1455,7 @@ def floor_plan(
     coverage=None,
     outlets: bool = True,
     links: bool = False,
+    devices: bool = True,
 ) -> Drawing:
     """The floor plan at full size: the floor and keepouts, the tile and column grids with
     their labels, spaces tinted and labeled, overhead and underfloor pathways, clearance zones,
@@ -1437,6 +1479,10 @@ def floor_plan(
     in a circle at a ceiling, and consolidation points as a diamond marked CP, each ringed in
     red when ``cabling.horizontal.check`` flags it. ``links`` draws each horizontal link's
     estimated path in plan (``cabling.horizontal.links``), from its outlet to its room.
+    With ``devices``, the devices at outlets (``cabling.devices``) are drawn: an access point
+    (``network.wireless.wifi``) as a ring marked AP, any other device as a square marked
+    with its kind's letter, each tethered to its outlet by a dashed line and ringed in red
+    when ``cabling.devices.check`` flags it.
 
     Parameters
     ----------
@@ -1625,6 +1671,8 @@ def floor_plan(
                                      f"about {lk.length_m:g} m"))  # fmt: skip
     if outlets and (layout.outlets or layout.consolidation_points):
         _outlets(d, layout, problems)
+    if devices and layout.devices:
+        _devices(d, layout, problems)
     if drops:
         from .routes import drops as find_drops
 

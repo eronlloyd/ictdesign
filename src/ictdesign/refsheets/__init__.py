@@ -9,7 +9,7 @@ on a social image size or a paper size from ``FORMATS``. A ``LinkCard`` (``refsh
 is the 1200 × 630 px picture a page shows when it is shared, as each blog post's is.
 
 >>> len(SHEETS), sorted(SHEETS)[:3]
-(17, ['connector-field-guide', 'connector-types', 'copper-channel'])
+(21, ['connector-field-guide', 'connector-types', 'copper-channel'])
 >>> sheet("rj45-pinouts").formats
 ('wide', 'letter', 'a4')
 """
@@ -20,7 +20,9 @@ from .cards import LinkCard
 from .connector_types import connector_types
 from .connectors import connector_field_guide
 from .copper_channel import copper_channel
+from .das_passives import das_passives
 from .data import DataSheetError, DataTable, Field
+from .erces import erces_at_a_glance
 from .fiber_cables import fiber_cables
 from .fiber_colors import fiber_color_code
 from .fiber_reach import fiber_reach
@@ -47,8 +49,10 @@ from .pathways import horizontal_pathways
 from .poe import poe_at_a_glance
 from .polarity import mpo_polarity
 from .pon import pon_at_a_glance
+from .rf_basics import rf_basics
 from .rj45 import rj45_pinouts
 from .subnetting import ipv4_subnetting
+from .wifi import wifi_bands_and_walls
 
 SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
     "rj45-pinouts": rj45_pinouts,
@@ -68,6 +72,10 @@ SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
     "horizontal-cabling": horizontal_cabling,
     "horizontal-pathways": horizontal_pathways,
     "tia-606-identifiers": tia_606_identifiers,
+    "rf-basics": rf_basics,
+    "wifi-bands-and-walls": wifi_bands_and_walls,
+    "das-passives": das_passives,
+    "erces-at-a-glance": erces_at_a_glance,
 }
 
 
@@ -105,4 +113,6 @@ __all__ = [
     "rj45_pinouts", "reading_an_otdr_trace", "fiber_reach",
     "ipv4_subnetting", "optical_loss_budget", "copper_channel",
     "pon_at_a_glance", "horizontal_cabling", "horizontal_pathways", "tia_606_identifiers",
+    "rf_basics", "wifi_bands_and_walls", "das_passives",
+    "erces_at_a_glance",
 ]  # fmt: skip

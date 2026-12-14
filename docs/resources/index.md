@@ -14,7 +14,7 @@ adapt them under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), cred
 
 ## Reference sheets
 
-[Fiber and optical](#fiber-and-optical) · [Testing and OTDR](#testing-and-otdr) · [Connectors and pluggables](#connectors-and-pluggables) · [Copper](#copper) · [Pathways and spaces](#pathways-and-spaces) · [PON and FTTx](#pon-and-fttx) · [Networking](#networking) · [Standards and units](#standards-and-units)
+[Fiber and optical](#fiber-and-optical) · [Testing and OTDR](#testing-and-otdr) · [Connectors and pluggables](#connectors-and-pluggables) · [Copper](#copper) · [Pathways and spaces](#pathways-and-spaces) · [PON and FTTx](#pon-and-fttx) · [Wireless and DAS](#wireless-and-das) · [Networking](#networking) · [Standards and units](#standards-and-units)
 
 ### Fiber and optical
 
@@ -222,6 +222,60 @@ GPON and XGS-PON can share one fiber once GPON's upstream keeps to the narrow 12
 - **Share:** [PNG, 1920 × 1080](sheets/pon-at-a-glance.png) · [SVG](sheets/pon-at-a-glance.svg)
 - **Data:** [JSON](../howto/data/pon-at-a-glance.json) · [Optical path loss classes CSV](../howto/data/pon-at-a-glance-classes.csv)
 - **To be verified:** ITU-T G.984.2 and G.9807.1 class tables (#374)
+
+### Wireless and DAS
+
+#### DAS passives: coax, splitters and couplers
+
+r1 · 1 page
+
+[![A line chart of coax loss per 100 m at the top of each band: 3/8 in foam coax, 50 Ω (generic): VHF 5.16 dB, UHF 8.58 dB, 700 PS 11.33 dB, 800 PS 11.79 dB, PCS 18.19 dB, AWS 19.18 dB, Wi-Fi 2.4 20.46 dB, CBRS 25.32 dB, C-band 27.11 dB, Wi-Fi 5 32.59 dB; 1/2 in foam coax, 50 Ω (generic): VHF 2.84 dB, UHF 4.76 dB, 700 PS 6.33 dB, 800 PS 6.6 dB, PCS 10.33 dB, AWS 10.92 dB, Wi-Fi 2.4 11.68 dB, CBRS 14.6 dB, C-band 15.69 dB, Wi-Fi 5 19.06 dB; 7/8 in foam coax, 50 Ω (generic): VHF 1.56 dB, UHF 2.66 dB, 700 PS 3.58 dB, 800 PS 3.73 dB, PCS 5.99 dB, AWS 6.36 dB, Wi-Fi 2.4 6.83 dB, CBRS 8.68 dB, C-band 9.38 dB, Wi-Fi 5 not used (above cutoff); 1-1/4 in foam coax, 50 Ω (generic): VHF 1.1 dB, UHF 1.9 dB, 700 PS 2.59 dB, 800 PS 2.7 dB, PCS 4.44 dB, AWS 4.72 dB, Wi-Fi 2.4 5.09 dB, CBRS not used (above cutoff), C-band not used (above cutoff), Wi-Fi 5 not used (above cutoff); 1-5/8 in foam coax, 50 Ω (generic): VHF 0.85 dB, UHF 1.5 dB, 700 PS 2.06 dB, 800 PS 2.16 dB, PCS 3.61 dB, AWS 3.85 dB, Wi-Fi 2.4 4.16 dB, CBRS not used (above cutoff), C-band not used (above cutoff), Wi-Fi 5 not used (above cutoff); 1/4 in superflexible coax, 50 Ω (generic): VHF 9 dB, UHF 14.91 dB, 700 PS 19.62 dB, 800 PS 20.4 dB, PCS 31.23 dB, AWS 32.9 dB, Wi-Fi 2.4 35.03 dB, CBRS 43.12 dB, C-band 46.08 dB, Wi-Fi 5 55.1 dB; 3/8 in superflexible coax, 50 Ω (generic): VHF 6.12 dB, UHF 10.17 dB, 700 PS 13.42 dB, 800 PS 13.96 dB, PCS 21.49 dB, AWS 22.66 dB, Wi-Fi 2.4 24.15 dB, CBRS 29.85 dB, C-band 31.94 dB, Wi-Fi 5 38.34 dB. Tables of splitters: 2-way 3.21 dB; 3-way 5.07 dB; 4-way 6.32 dB; 8-way 9.53 dB. Couplers, tap and through loss: 6 dB tap 6.1 ± 0.5 dB, through 1.36 dB; 7 dB tap 7.1 ± 0.5 dB, through 1.07 dB; 8 dB tap 8.1 ± 0.5 dB, through 0.85 dB; 10 dB tap 10.1 ± 0.5 dB, through 0.56 dB; 13 dB tap 13.1 ± 1 dB, through 0.32 dB; 15 dB tap 15.1 ± 1 dB, through 0.24 dB; 20 dB tap 20.1 ± 1 dB, through 0.14 dB; 30 dB tap 30.1 ± 1 dB, through 0.10 dB.](sheets/das-passives.png){ loading=lazy }](sheets/das-passives-letter.pdf)
+
+Coax loses more as frequency rises: 100 m of 1/2 in loses 2.84 dB at VHF and 11.68 dB at 2.4 GHz. A splitter costs 3 dB a doubling; a coupler taps a little off and passes the rest on, so one riser can feed antennas floor by floor.
+
+- **Print:** [PDF, US Letter](sheets/das-passives-letter.pdf) · [PDF, ISO A4](sheets/das-passives-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/das-passives.png) · [SVG](sheets/das-passives.svg)
+- **Data:** [JSON](../howto/data/das-passives.json) · [Coax CSV](../howto/data/das-passives-coax.csv) · [Splitters and couplers CSV](../howto/data/das-passives-parts.csv)
+- **To be verified:** each maker's data sheet for the cable and parts used (#373)
+
+#### ERCES at a glance: public safety bands and what the codes ask
+
+r1 · 1 page
+
+[![Public safety bands on one frequency axis: VHF high band 150.8–173.4 MHz; UHF band 450–470 MHz; UHF T-band 470–512 MHz; 700 MHz public safety narrowband downlink 769–775 MHz, uplink 799–805 MHz; 800 MHz public safety and SMR downlink 851–869 MHz, uplink 806–824 MHz; LTE band 14 (FirstNet) downlink 758–768 MHz, uplink 788–798 MHz. A table of what each code asks: Coverage, general areas: IFC 2021 section 510 95 %, NFPA 1225 (2022) chapter 18 95 %; Coverage, critical areas: IFC 2021 section 510 99 %, NFPA 1225 (2022) chapter 18 99 %; Least downlink signal: IFC 2021 section 510 −95 dBm, NFPA 1225 (2022) chapter 18 not set (by DAQ); Delivered audio quality (DAQ): IFC 2021 section 510 3, NFPA 1225 (2022) chapter 18 3 (design 3.4); Battery standby: IFC 2021 section 510 12 h, NFPA 1225 (2022) chapter 18 12 h; Donor isolation margin: IFC 2021 section 510 20 dB, NFPA 1225 (2022) chapter 18 20 dB; Booster, battery enclosures: IFC 2021 section 510 NEMA 4, NEMA 3R, NFPA 1225 (2022) chapter 18 NEMA 4, NEMA 3R; Test grid on a floor: IFC 2021 section 510 20 areas, NFPA 1225 (2022) chapter 18 20 areas, 6.1–24.4 m a side (20–80 ft); Failed areas allowed: IFC 2021 section 510 1 (2 of 40 on retest), NFPA 1225 (2022) chapter 18 1; Pathway survivability: IFC 2021 section 510 level 2 or level 3, NFPA 1225 (2022) chapter 18 level 2 or level 3; Signals monitored: IFC 2021 section 510 8, NFPA 1225 (2022) chapter 18 8.](sheets/erces-at-a-glance.png){ loading=lazy }](sheets/erces-at-a-glance-letter.pdf)
+
+An emergency responder communication enhancement system (ERCES, formerly ERRCS) carries the radios fire and police use into the building: 95 % of each floor and 99 % of its critical areas, tested on a grid and kept running on battery.
+
+- **Print:** [PDF, US Letter](sheets/erces-at-a-glance-letter.pdf) · [PDF, ISO A4](sheets/erces-at-a-glance-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/erces-at-a-glance.png) · [SVG](sheets/erces-at-a-glance.svg)
+- **Data:** [JSON](../howto/data/erces-at-a-glance.json) · [Public safety bands CSV](../howto/data/erces-at-a-glance-bands.csv) · [Fire code profiles CSV](../howto/data/erces-at-a-glance-profiles.csv)
+- **To be verified:** IFC 2021 section 510 and NFPA 1225 (2022) chapter 18, clause by clause (#373); the AHJ's amendments
+
+#### RF basics: decibels, EIRP, path loss and the noise floor
+
+r1 · 1 page
+
+[![A table of power levels: +46 dBm is 39.8 W, a high-power BDA's composite output; +43 dBm is 20 W; +40 dBm is 10 W; +33 dBm is 2 W; +30 dBm is 1 W, a portable radio; +20 dBm is 0.1 W, a Wi-Fi AP radio, typical; +10 dBm is 10 mW; 0 dBm is 1 mW, 1 mW, the reference; −10 dBm is 0.1 mW; −30 dBm is 1 µW; −60 dBm is 1 nW; −90 dBm is 1 pW; −95 dBm is 0.316 pW, IFC 2021 510 minimum inside the building (needs validation); −100 dBm is 0.1 pW. Three worked steps. EIRP: what the antenna radiates: EIRP equals P sub tx plus G sub ant minus L sub feed; equals 20 dBm plus 4 dBi minus 1 dB; equals 23 dBm. Free-space path loss: L sub fs equals 20 log sub 10 d plus 20 log sub 10 f minus 27.55; equals 20 log sub 10 10 m plus 20 log sub 10 2442 MHz minus 27.55; equals 60.2 dB. Noise floor of a receiver: N equals kT plus 10 log sub 10 B plus NF; equals −173.98 dBm/Hz plus 10 log sub 10 20 MHz plus 7 dB; equals −93.96 dBm. A line chart of free-space path loss from 1 to 50 m: VHF, 174 MHz 17.2 dB at 1 m and 51.2 dB at 50 m; 700 MHz public safety 30.6 dB at 1 m and 64.5 dB at 50 m; Wi-Fi 2.4 GHz 40.2 dB at 1 m and 74.2 dB at 50 m; Wi-Fi 5 GHz 47.3 dB at 1 m and 81.2 dB at 50 m; Wi-Fi 6 GHz 48.7 dB at 1 m and 82.7 dB at 50 m.](sheets/rf-basics.png){ loading=lazy }](sheets/rf-basics-letter.pdf)
+
+Every 3 dB doubles or halves the power and every 10 dB multiplies it by ten, so a link adds and subtracts in dB. Doubling the distance costs 6 dB in free space, and 5 GHz loses 7.1 dB more than 2.4 GHz over the same path, before any wall.
+
+- **Print:** [PDF, US Letter](sheets/rf-basics-letter.pdf) · [PDF, ISO A4](sheets/rf-basics-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/rf-basics.png) · [SVG](sheets/rf-basics.svg)
+- **Data:** [JSON](../howto/data/rf-basics.json) · [Power levels CSV](../howto/data/rf-basics-levels.csv) · [Free-space path loss CSV](../howto/data/rf-basics-free-space.csv)
+- **To be verified:** IFC 2021 section 510 signal levels, per AHJ (#373)
+
+#### Wi-Fi bands and wall loss: 2.4, 5 and 6 GHz
+
+r1 · 1 page
+
+[![Three strips, one for each Wi-Fi band. Wi-Fi 2.4 GHz: Wi-Fi 2.4 GHz 2400–2483.5 MHz. Wi-Fi 5 GHz (U-NII-1 to U-NII-4): U-NII-1 5150–5250 MHz; U-NII-2A 5250–5350 MHz (DFS); no channels 5350–5470 MHz; U-NII-2C 5470–5725 MHz (DFS); U-NII-3 5725–5850 MHz; U-NII-4 5850–5895 MHz. Wi-Fi 6 GHz (U-NII-5 to U-NII-8): U-NII-5 5925–6425 MHz (standard power with AFC); U-NII-6 6425–6525 MHz; U-NII-7 6525–6875 MHz (standard power with AFC); U-NII-8 6875–7125 MHz. A bar chart of the loss through common building elements at 2442 MHz, 5500 MHz, 6525 MHz: 5/8 in gypsum board (one layer) 1.3 dB, 0.74 dB, 1.09 dB; 5/8 in acoustic ceiling tile 0.18 dB, 0.24 dB, 0.21 dB; 1/4 in clear glass (uncoated) 1.95 dB, 3.28 dB, 2.83 dB; 1-3/4 in solid wood door 0.67 dB, 1.85 dB, 2.06 dB; 3/4 in plywood 6.48 dB, 6.68 dB, 6.84 dB; 3/4 in particleboard 1.71 dB, 1.88 dB, 2.5 dB; 4 in brick wythe (nominal) 2.49 dB, 3.61 dB, 2.95 dB; 4 in concrete wall 8.07 dB, 14.27 dB, 16.03 dB; 8 in concrete wall 14.95 dB, 26.85 dB, 30.49 dB.](sheets/wifi-bands-and-walls.png){ loading=lazy }](sheets/wifi-bands-and-walls-letter.pdf)
+
+6 GHz is 14 times as wide as 2.4 GHz and needs no radar detection, but walls take more out of it: the 8 in concrete wall loses 14.9 dB at 2.4 GHz and 30.5 dB at 6 GHz.
+
+- **Print:** [PDF, US Letter](sheets/wifi-bands-and-walls-letter.pdf) · [PDF, ISO A4](sheets/wifi-bands-and-walls-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/wifi-bands-and-walls.png) · [SVG](sheets/wifi-bands-and-walls.svg)
+- **Data:** [JSON](../howto/data/wifi-bands-and-walls.json) · [Wi-Fi bands and sub-bands CSV](../howto/data/wifi-bands-and-walls-bands.csv) · [Loss through building elements CSV](../howto/data/wifi-bands-and-walls-walls.csv)
+- **To be verified:** 47 CFR Part 15 band edges and the 6 GHz AFC rules (#373); Wall thicknesses against the project's construction
 
 ### Networking
 

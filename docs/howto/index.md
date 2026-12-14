@@ -30,6 +30,9 @@ the [tutorial](../intro/tutorial01.md).
 - [Size pathways for horizontal cables](horizontal-pathways.md): conduit drops checked for
   fill, the smallest size a mix of cables needs, the fill across trade sizes, and the J-hooks
   a run takes.
+- [Work an indoor RF link budget](rf-link-budget.md): power in dBm, EIRP through coax and
+  an antenna, free-space and wall loss from common building elements, the received level
+  against the noise floor, charted over distance and predicted over a floor.
 - [Turn a marked-up PDF into a punch list](markups.md): the markups reviewers leave in
   Revu or Acrobat, read back with their sheet, place, replies and status, and written out as
   CSV and a PDF report with crops, in Python or with `ictutils markups`, flattened markups
