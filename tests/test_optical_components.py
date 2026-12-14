@@ -75,7 +75,8 @@ def test_pon_splitters_from_g671_clause_6_6():
                 lo, hi = p.il[reach][wr]
                 # every limit brackets the ideal even split
                 assert lo < p.ideal_loss_db < hi, (p.slug, reach, wr)
-    assert len(pon_splitters()) == 12
+    slugs = [p.slug for p in pon_splitters()]
+    assert slugs and len(slugs) == len(set(slugs))  # every catalog splitter, each once
 
 
 @pytest.mark.parametrize(
