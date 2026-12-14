@@ -14,10 +14,10 @@ draw them for review. Fixtures from later phases join as each phase lands.
 """
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from ..errors import ICTDesignError
-from ..spaces.floor import Floor, Layout, PlacedRack, rect
+from ..spaces.floor import Floor, Keepout, Layout, PlacedRack, rect
 from ..spaces.floor import Pathway as Way
 from ..spaces.racks import Rack, rack_type
 
@@ -38,6 +38,13 @@ class Fixture:
     a: str
     b: str
     slack_mm: int = 0
+    rules: dict = field(default_factory=dict)  # routing.rules.Rules arguments, for S fixtures
+
+    def make_rules(self, **kw):
+        """The fixture's ``routing.rules.Rules``, its arguments updated by ``kw``."""
+        from .rules import Rules
+
+        return Rules(self.layout, **{**self.rules, **kw})
 
 
 def _room(width_mm: float = 12000, depth_mm: float = 8000) -> Layout:
@@ -209,9 +216,89 @@ def _x0() -> Fixture:
                    _x(False), "rack:A01", "rack:MDA")  # fmt: skip
 
 
+def _loop(south_mm: float = 1600, **north) -> Layout:
+    """A01 and A02 with two ways between them: North, 800 mm north of their centers, and South,
+    ``south_mm`` south; ``north`` goes to the North tray."""
+    lay = _room()
+    _cab(lay, "A01", 1000, 1000)
+    _cab(lay, "A02", 8000, 1000)
+    n, s = 1535 - 800, 1535 + south_mm
+    lay.pathways += [_tray("West", ((1300, n), (1300, s)), 2400),
+                     _tray("East", ((8300, n), (8300, s)), 2400),
+                     _tray("North", ((1300, n), (8300, n)), 2400, **north),
+                     _tray("South", ((1300, s), (8300, s)), 2400)]  # fmt: skip
+    return lay
+
+
+def _s1() -> Fixture:
+    return Fixture("S1", "Data shares a run with power, no divider",
+                   "Infeasible there; with a divider allowed", _loop(service="shared"),
+                   "rack:A01", "rack:A02")  # fmt: skip
+
+
+def _s2() -> Fixture:
+    lay = _loop()
+    lay.pathways.append(_tray("Busway", ((1300, 735 - 350), (8300, 735 - 350)), 2400,
+                              service="power"))  # fmt: skip
+    return Fixture("S2", "Data parallel to power under separation",
+                   "Penalty and report row", lay, "rack:A01", "rack:A02")  # fmt: skip
+
+
+def _s3() -> Fixture:
+    lay = _loop()
+    lay.floor.keepouts.append(Keepout("Duct D1", rect(4600, 400, 400, 700), "duct", 2300, 2900))
+    return Fixture("S3", "Duct or beam keep-out across the shortest path", "Route goes around",
+                   lay, "rack:A01", "rack:A02")  # fmt: skip
+
+
+def _s4() -> Fixture:
+    f = _g1()
+    f.layout.floor.keepouts.append(Keepout("Sprinkler SP1", rect(3900, 1100, 200, 200),
+                                           "sprinkler", 2700, 2750))  # fmt: skip
+    return Fixture("S4", "Sprinkler keep-out above a tray", "Clearance problem", f.layout,
+                   f.a, f.b)  # fmt: skip
+
+
+def _s5() -> Fixture:
+    from .rules import Barrier
+
+    f = _g1()
+    wall = Barrier("Wall W1", ((4000, 0), (4000, 8000)), 2.0)
+    return Fixture("S5", "Rated wall without a sleeve", "Firestop problem", f.layout, f.a, f.b,
+                   rules={"barriers": (wall,)})  # fmt: skip
+
+
+def _s6() -> Fixture:
+    from .rules import Barrier
+
+    f = _x3()
+    wall = Barrier("Wall W1", ((4800, 1900), (4800, 2700)), 1.0, sleeves=((4800, 2335),))
+    return Fixture("S6", "Two routes could share a penetration", "Fewer penetrations preferred",
+                   f.layout, f.a, f.b, rules={"barriers": (wall,)})  # fmt: skip
+
+
+def _s7() -> Fixture:
+    from .rules import Plenum
+
+    plenum = Plenum("Ceiling plenum", rect(2000, 0, 5000, 1200), 2200, 3600)
+    return Fixture("S7", "Non-plenum cable through plenum", "Infeasible for that type",
+                   _loop(), "rack:A01", "rack:A02",
+                   rules={"plenums": (plenum,), "cable_listing": "cmr"})  # fmt: skip
+
+
+def _s8() -> Fixture:
+    lay = _room(30000)
+    _cab(lay, "ER1", 1000, 1000)
+    _cab(lay, "MDA", 21000, 1000)
+    lay.pathways.append(_tray("Tray", ((500, 1200), (22000, 1200)), 2400))
+    return Fixture("S8", "OSP cable 20 m inside", "Entrance length problem", lay, "rack:ER1",
+                   "rack:MDA", rules={"cable_listing": "osp"})  # fmt: skip
+
+
 _FIXTURES: dict[str, Callable[[], Fixture]] = {
     "G1": _g1, "G2": _g2, "G3": _g3, "G4": _g4, "G5": _g5, "G6": _g6, "G7": _g7, "G9": _g9,
-    "G9b": _g9b, "B1": _b1, "X0": _x0, "X1": _x1, "X2": _x2, "X3": _x3,
+    "G9b": _g9b, "B1": _b1, "S1": _s1, "S2": _s2, "S3": _s3, "S4": _s4, "S5": _s5, "S6": _s6,
+    "S7": _s7, "S8": _s8, "X0": _x0, "X1": _x1, "X2": _x2, "X3": _x3,
 }  # fmt: skip
 
 

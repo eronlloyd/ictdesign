@@ -1,0 +1,55 @@
+# The rules ictdesign.routing applies to a route, beyond the bend radius each turn keeps
+# (data/bend_radius.toml) and the carriers' own data. `kind` says how a rule acts: `hard`
+# takes an element out of the search, `soft` adds to a route's cost, `check` reports a problem
+# on the route it chose. Values a project should confirm against the code and standards it is
+# built to (needs validation, pending). Standards are cited by document and clause, never quoted.
+
+[[rule]]
+slug = "keepout"
+kind = "hard"
+keepout_kinds = ["duct", "beam", "column", "shaft", "plumbing", "electrical"]
+source = "TIA-569-E and the BICSI TDMM, pathways: kept clear of other trades' services and structure; a pathway that runs through one is not routed on (needs validation, pending)"
+
+[[rule]]
+slug = "sprinkler-clearance"
+kind = "check"
+clearance_in = 18
+keepout_kinds = ["sprinkler"]
+source = "NFPA 13, clearance below sprinkler deflectors (clause to confirm for the edition adopted); TIA-569-E pathways (needs validation, pending)"
+
+[[rule]]
+slug = "lighting-clearance"
+kind = "check"
+clearance_in = 5
+keepout_kinds = ["lighting"]
+source = "TIA-569-E, separation of pathways from fluorescent lighting fixtures (clause to confirm) (needs validation, pending)"
+
+[[rule]]
+slug = "shared-with-power"
+kind = "hard"
+source = "NEC 800.133(A) and 770.133(A): communications cables kept out of raceways and enclosures with power conductors unless separated by a barrier (needs validation, pending)"
+
+[[rule]]
+slug = "power-separation"
+kind = "soft"
+separation_mm = 300
+penalty = 1.0
+source = "TIA-569-E, separation from power (clause to confirm), and the BICSI TDMM; the layout's power_separation_mm when it sets one; the penalty (extra mm of cost per mm run too close) is a design default (needs validation, pending)"
+
+[[rule]]
+slug = "firestop"
+kind = "check"
+source = "TIA-569-E, firestopping, and IBC 714 / ASTM E814 (UL 1479): a pathway through a rated barrier passes through a listed sleeve or penetration firestop system (needs validation, pending)"
+
+[[rule]]
+slug = "plenum-listing"
+kind = "hard"
+listings = ["cmp", "ofnp", "ofcp"]
+source = "NEC 800.113 and 770.113 with 800.179 / 770.179: only plenum-listed cables in spaces used for environmental air (needs validation, pending)"
+
+[[rule]]
+slug = "entrance-length"
+kind = "check"
+length_ft = 50
+listings = ["osp"]
+source = "NEC 770.48(A) and 800.48: unlisted outside plant cable inside a building no more than 50 ft from its entrance (needs validation, pending)"
