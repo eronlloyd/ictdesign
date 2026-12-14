@@ -124,6 +124,9 @@ def files() -> dict[Path, bytes]:
         # animated SVGs of the live equipment, for the post on them
         for name, data in example("live/equipment.py").animations().items():
             out[ROOT / "docs/blog/images" / name] = data
+        # the home page's hero, for the light and the dark theme, with its credit in the metadata
+        for name, data in example("home/hero.py").files().items():
+            out[ROOT / "docs/images" / name] = data
         # the planning how-to's case file, offered to download beside its PDFs
         out[ROOT / "docs/blog/files/dc2.case.toml"] = (
             EXAMPLES / "planning/dc2.case.toml"

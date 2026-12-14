@@ -683,7 +683,7 @@ def legend_entries(sheet: StyleSheet) -> list[tuple[str, str, str]]:
 
 
 def legend(sheet: StyleSheet, drawing: Drawing, x: float, y: float, *, size: float = 2.5,
-           titles: bool = True) -> list:  # fmt: skip
+           titles: bool = True, color: str = "#0b0b0b") -> list:  # fmt: skip
     """A legend of the renderers of ``sheet`` at (``x``, ``y``), its top-left corner: a
     sample of each rule's style and its label, under each renderer's name. Add it to the
     drawing ``apply_style`` gave, which has the styles it names; a sample is a line for a
@@ -701,6 +701,8 @@ def legend(sheet: StyleSheet, drawing: Drawing, x: float, y: float, *, size: flo
         The text size; samples and spacing follow it.
     titles
         Whether to write each renderer's name over its entries.
+    color
+        The text's color: a light one for a legend on a dark page.
 
     Returns
     -------
@@ -715,7 +717,7 @@ def legend(sheet: StyleSheet, drawing: Drawing, x: float, y: float, *, size: flo
     for renderer, label, name in legend_entries(sheet):
         if titles and renderer != last:
             out.append(Text(x, at + size * 0.5, renderer, size, anchor="start",
-                            valign="middle", color="#0b0b0b"))  # fmt: skip
+                            valign="middle", color=color))  # fmt: skip
             at += row
             last = renderer
         s = drawing.styles.get(name, Style())
@@ -727,7 +729,7 @@ def legend(sheet: StyleSheet, drawing: Drawing, x: float, y: float, *, size: flo
         else:
             out.append(Line(x, mid, x + w, mid, style=name))
         out.append(Text(x + w + size, mid, label, size, anchor="start", valign="middle",
-                        color="#0b0b0b"))  # fmt: skip
+                        color=color))  # fmt: skip
         at += row
     return out
 

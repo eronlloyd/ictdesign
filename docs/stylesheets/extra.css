@@ -1,3 +1,22 @@
+/* The home page's hero: a drawing for each theme, full width, with its caption under it. */
+.hero {
+  margin: 0 0 1.5rem;
+}
+.hero img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.hero figcaption {
+  max-width: none;
+  font-size: 0.7rem;
+  color: var(--md-default-fg-color--light);
+}
+[data-md-color-scheme="default"] .hero img[src*="#only-dark"],
+[data-md-color-scheme="slate"] .hero img[src*="#only-light"] {
+  display: none;
+}
+
 /* The showcase on the home page: each drawing fills the same box on white paper, so cards
    line up and the drawings read in dark mode too. */
 .showcase .grid.cards img {

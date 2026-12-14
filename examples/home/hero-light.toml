@@ -1,0 +1,93 @@
+# The look of the home page's hero drawing, on a light page. The drawing gives every part its
+# kind and data (a stretch of tray its fill, a cable bundle its service and size), and this
+# file decides how each looks, in the 2D overlay and in the 3D model under it.
+
+[style]
+name = "Backbone review"
+schema = 1
+source = "ictdesign.dev"
+description = "A backbone run in 3D with its tray fill, bends, supports and drops called out"
+
+# 3D: galvanized ladder tray, dark cabinets, steel supports
+[styles.telecom-carrier]
+material = { color = "#b7c0cc", edges = "#6b7685" }
+
+[styles.cabinet]
+material = { color = "#2b3240", edges = "#151a22" }
+
+[styles.support]
+material = { color = "#8a94a3", edges = "#4a5361" }
+
+# 2D overlay
+[styles.ground]
+fill = "#edf0f4"
+stroke = "#d5dbe3"
+width = 8
+
+[styles.callout]
+color = "#1a202c"
+halo = "#ffffff"
+halo_width = 22
+
+[styles.figure]
+color = "#1a202c"
+halo = "#ffffff"
+halo_width = 18
+
+[styles.leader]
+stroke = "#4a5568"
+width = 7
+
+[styles.guide]
+stroke = "#4a5568"
+width = 6
+pattern = [60, 40]
+
+[styles.panel]
+fill = "#ffffff"
+stroke = "#cbd5e0"
+width = 8
+
+[styles.panel-title]
+color = "#1a202c"
+
+[styles.panel-text]
+color = "#4a5568"
+
+[[renderers]]
+name = "Tray fill"
+type = "graduated"
+applies = "kind = 'fill'"
+value = "fill_pct"
+
+[[renderers.ranges]]
+upper = 25
+label = "Under 25 %, the target"
+style = { fill = "#38a169", stroke = "#276749", width = 8, opacity = 0.55 }
+
+[[renderers.ranges]]
+lower = 25
+upper = 50
+label = "25 to 50 %, dense"
+style = { fill = "#dd6b20", stroke = "#9c4221", width = 8, opacity = 0.6 }
+
+[[renderers.ranges]]
+lower = 50
+label = "Over 50 %, the limit"
+style = { fill = "#e53e3e", stroke = "#9b2c2c", width = 8, opacity = 0.65 }
+
+[[renderers]]
+name = "Backbone cables"
+type = "categorized"
+applies = "kind = 'bundle'"
+value = "service"
+
+[[renderers.categories]]
+value = "fiber"
+label = "Fiber"
+style = { symbol = [{ type = "line", stroke = "#5f4a12", width = 24 }, { type = "line", stroke = "#d69e2e", width = 17 }] }
+
+[[renderers.categories]]
+value = "copper"
+label = "Cat 6A"
+style = { symbol = [{ type = "line", stroke = "#1a4f80", width = 46 }, { type = "line", stroke = "#3182ce", width = 38 }] }

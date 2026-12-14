@@ -1,4 +1,24 @@
+---
+hide:
+  - toc
+---
+
 # Design ICT Infrastructure as Code
+
+<figure class="hero" markdown>
+![A row of eight cabinets in 3D under a ladder tray that sweeps round to a main distribution area. A fiber and a copper bundle drop from each cabinet over a waterfall and run in the tray to the MDA. Panels standing on the tray show its fill stretch by stretch, rising from 4 % to 33 %, green under the 25 % target line and orange past it, with callouts for the dense stretch, the sweep's radius against the fiber's bend radius, the hangers' spacing, a cabinet's drop and the MDA, and a legend of the run's numbers](images/hero-light.svg#only-light)
+![The same drawing for the dark theme](images/hero-dark.svg#only-dark)
+<figcaption markdown>
+One model, drawn and checked: a backbone run of eight cabinets, routed by
+[`route_cables`](reference/pathways/routing.md), seen in 3D with
+[`model_view`](reference/ifc/view.md), and overlaid with what the model knows: tray fill
+stretch by stretch, bend radii, support spacing and drops, placed with
+[`place_labels`](reference/draw/labels.md) and colored by a
+[style file](reference/draw/styles.md). See the
+[script](https://github.com/eronlloyd/ictdesign/blob/main/examples/home/hero.py) and its
+[style file](https://github.com/eronlloyd/ictdesign/blob/main/examples/home/hero-light.toml).
+</figcaption>
+</figure>
 
 Everything you need to know about `ictdesign`: a Python library of calculations,
 reference data and drawings for information and communications technology (ICT) design. It
