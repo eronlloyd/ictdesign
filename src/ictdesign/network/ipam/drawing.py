@@ -63,7 +63,20 @@ def _tint(color: str, share: float) -> str:
 def address_table(plan: Plan | SitePlan, size: float = _FONT_MM) -> Table:
     """The address plan as a ``draw.sheets.Table``: one row per subnet, in address order,
     with its VLAN, site (when the plan has sites), network, gateway, hosts, capacity and the
-    share of it the hosts take."""
+    share of it the hosts take.
+
+    Parameters
+    ----------
+    plan
+        The address plan.
+    size
+        The text height, in mm.
+
+    Returns
+    -------
+    Table
+        One row per subnet.
+    """
     parent, subnets, _ = _plan(plan)
     sited = any(s.site for s in subnets)
     cols = [Column("Subnet", 30), Column("VLAN", 12, "end")]
@@ -87,7 +100,28 @@ def block_bar(
     """The parent block as a bar ``width_mm`` long, its top-left at (x, y): a box per
     subnet, shaded as far as its hosts fill it, its name above where it fits, and the free
     blocks blank. The first and last addresses of the block are written under its ends, and
-    a ``SitePlan``'s site blocks are bracketed between them, in each site's hue."""
+    a ``SitePlan``'s site blocks are bracketed between them, in each site's hue.
+
+    Parameters
+    ----------
+    plan
+        The address plan.
+    x
+        The bar's left edge, in mm.
+    y
+        The bar's top edge, in mm.
+    width_mm
+        The bar's length.
+    height_mm
+        The bar's height.
+    font_mm
+        The text height.
+
+    Returns
+    -------
+    list
+        The bar's shapes.
+    """
     parent, subnets, free = _plan(plan)
     root = parse(parent)
     start, total = int(root.network_address), root.num_addresses
@@ -165,7 +199,22 @@ def _legend(colors: dict[str, str], font_mm: float) -> tuple[list, float, float]
 
 def address_plan(plan: Plan | SitePlan, *, width_mm: float = 180.0, title: str = "") -> Drawing:
     """The plan on one drawing: a title, the block allocation bar, the address plan table
-    under it, and a key in the open corner beside the table."""
+    under it, and a key in the open corner beside the table.
+
+    Parameters
+    ----------
+    plan
+        The address plan.
+    width_mm
+        The drawing's width.
+    title
+        The title; the plan's name by default.
+
+    Returns
+    -------
+    Drawing
+        The plan's drawing.
+    """
     parent, subnets, _ = _plan(plan)
     title = title or f"Address plan {parent}"
     f = _FONT_MM

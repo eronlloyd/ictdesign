@@ -61,7 +61,20 @@ def _source(element) -> str:
 
 def rack_key(layout: Layout, p: PlacedRack) -> str:
     """A placed rack: its IFC ``source_id``, else its facility ID, else its name, else its
-    TIA-606 identifier, else its place in the layout."""
+    TIA-606 identifier, else its place in the layout.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+    p
+        The placed rack.
+
+    Returns
+    -------
+    str
+        The key.
+    """
     if _source(p):
         return _source(p)
     name = p.facility_id or p.rack.name or layout.identifier(p)
@@ -69,30 +82,89 @@ def rack_key(layout: Layout, p: PlacedRack) -> str:
 
 
 def space_key(s: Space) -> str:
-    """A space, by its IFC ``source_id``, else its name."""
+    """A space, by its IFC ``source_id``, else its name.
+
+    Parameters
+    ----------
+    s
+        The space.
+
+    Returns
+    -------
+    str
+        The key.
+    """
     return _source(s) or f"space:{s.name}"
 
 
 def keepout_key(k: Keepout) -> str:
-    """A keepout, by its IFC ``source_id``, else its name."""
+    """A keepout, by its IFC ``source_id``, else its name.
+
+    Parameters
+    ----------
+    k
+        The keepout.
+
+    Returns
+    -------
+    str
+        The key.
+    """
     return _source(k) or f"keepout:{k.name}"
 
 
 def pathway_key(w: Pathway) -> str:
-    """A pathway, by its name."""
+    """A pathway, by its name.
+
+    Parameters
+    ----------
+    w
+        The pathway.
+
+    Returns
+    -------
+    str
+        The key.
+    """
     return f"pathway:{w.name}"
 
 
 def run_key(w: Pathway, n: int) -> str:
     """The ``n``-th straight run of a pathway, counted from 1 at its first point; the run of a
-    straight pathway read from IFC (an existing segment) keeps its ``source_id``."""
+    straight pathway read from IFC (an existing segment) keeps its ``source_id``.
+
+    Parameters
+    ----------
+    w
+        The pathway.
+    n
+        The run, counted from 1.
+
+    Returns
+    -------
+    str
+        The key.
+    """
     if _source(w) and len(w.points) == 2:
         return _source(w)
     return f"{pathway_key(w)}:{n}"
 
 
 def device_key(rack: str, d: Device) -> str:
-    """A device: its name, which a ``Plant`` needs unique, else its rack key, unit and face."""
+    """A device: its name, which a ``Plant`` needs unique, else its rack key, unit and face.
+
+    Parameters
+    ----------
+    rack
+        The rack's key.
+    d
+        The device.
+
+    Returns
+    -------
+    str
+        The key.
+    """
     if d.name:
         return f"device:{d.name}"
     where = "0U" if d.position is None else f"U{d.position:g}"
@@ -100,12 +172,38 @@ def device_key(rack: str, d: Device) -> str:
 
 
 def port_key(device: str, side: str, port: str) -> str:
-    """A port: its device's name, its side (front or rear) and its name."""
+    """A port: its device's name, its side (front or rear) and its name.
+
+    Parameters
+    ----------
+    device
+        The device's name.
+    side
+        ``front`` or ``rear``.
+    port
+        The port's name.
+
+    Returns
+    -------
+    str
+        The key.
+    """
     return f"port:{device}:{side}:{port}"
 
 
 def cable_key(cable) -> str:
-    """A ``cabling.connections.Cable``: its label, else its first termination at each end."""
+    """A ``cabling.connections.Cable``: its label, else its first termination at each end.
+
+    Parameters
+    ----------
+    cable
+        The cable.
+
+    Returns
+    -------
+    str
+        The key.
+    """
     if cable.label:
         return f"cable:{cable.label}"
     a, b = cable.a_terminations[0], cable.b_terminations[0]
@@ -114,7 +212,18 @@ def cable_key(cable) -> str:
 
 def keys(layout: Layout) -> list[tuple[str, str]]:
     """Every element's (key, what it is), in the layout's order: racks, devices, spaces,
-    keepouts and pathways with their runs."""
+    keepouts and pathways with their runs.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+
+    Returns
+    -------
+    list[tuple[str, str]]
+        (key, what it is) for each element.
+    """
     out = []
     for p in layout.racks:
         rk = rack_key(layout, p)
@@ -129,7 +238,18 @@ def keys(layout: Layout) -> list[tuple[str, str]]:
 
 
 def duplicates(layout: Layout) -> list[Problem]:
-    """A problem for each key that two elements share: name them apart."""
+    """A problem for each key that two elements share: name them apart.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+
+    Returns
+    -------
+    list[Problem]
+        The problems found.
+    """
     from .floor import Problem
 
     seen: dict[str, int] = {}

@@ -225,6 +225,31 @@ def panel_unit(
     numbered from the top down (``desc_units``) names it by the top-most unit's own number, so
     the labels match the rails; say so on the drawing.
 
+    Parameters
+    ----------
+    position
+        The panel's NetBox position.
+    u_height
+        Its height, in units.
+    starting_unit
+        The rack's first unit.
+    desc_units
+        Whether the rack is numbered from the top down.
+    digits
+        The digits to pad the unit to.
+
+    Returns
+    -------
+    str
+        The unit.
+
+    Raises
+    ------
+    IdentifierError
+        The panel is below the rack's first unit.
+
+    Examples
+    --------
     >>> panel_unit(35, 1), panel_unit(10, 2), panel_unit(10.5, 1), panel_unit(1, 2, desc_units=True)
     ('35', '11', '11', '01')
     """
@@ -240,6 +265,29 @@ def panel_of(rack: Rack, device, rack_type, *, digits: int = 2) -> Panel:
     """The identifier of a panel mounted in a rack: ``device`` is a ``spaces.racks.Device``
     with a position and ``rack_type`` the ``RackType`` it is in.
 
+    Parameters
+    ----------
+    rack
+        The rack's identifier.
+    device
+        The panel, a ``spaces.racks.Device``.
+    rack_type
+        The rack's ``RackType``.
+    digits
+        The digits to pad the unit to.
+
+    Returns
+    -------
+    Panel
+        The panel's identifier.
+
+    Raises
+    ------
+    IdentifierError
+        The device is not racked.
+
+    Examples
+    --------
     >>> from ictdesign.spaces.racks import Device, device_type, rack_type
     >>> pp = Device(device_type("patch-panel-24-1u"), 42)
     >>> str(panel_of(Rack("AD", "02"), pp, rack_type("generic-cabinet-42u-600x1070")))
@@ -260,13 +308,48 @@ def panel_of(rack: Rack, device, rack_type, *, digits: int = 2) -> Panel:
 @keywords("space", "digits")
 def grid_rack(x: str, y: int, *, space: Space | None = None, digits: int = 2) -> Rack:
     """A rack on a floor grid from a column of letters and a row number, the row padded to
-    ``digits`` so the names sort (``grid_rack("AD", 2)`` is ``AD02``)."""
+    ``digits`` so the names sort (``grid_rack("AD", 2)`` is ``AD02``).
+
+    Parameters
+    ----------
+    x
+        The grid column's letters.
+    y
+        The grid row's number.
+    space
+        The space it stands in.
+    digits
+        The digits to pad the row to.
+
+    Returns
+    -------
+    Rack
+        The rack's identifier.
+    """
     return Rack(x, f"{y:0{digits}d}", space)
 
 
 def check_class(admin_class: int, space: Space) -> list[str]:
     """What a space's identifier lacks for an administration class: a building from class 3,
-    a campus from class 4. An empty list when it is complete."""
+    a campus from class 4. An empty list when it is complete.
+
+    Parameters
+    ----------
+    admin_class
+        The administration class, 1 to 4.
+    space
+        The space's identifier.
+
+    Returns
+    -------
+    list[str]
+        What it lacks, as sentences.
+
+    Raises
+    ------
+    IdentifierError
+        The class is not 1 to 4.
+    """
     if admin_class not in ADMINISTRATION_CLASSES:
         raise IdentifierError(f"Administration classes are 1 to 4, not {admin_class}.")
     out = []

@@ -204,7 +204,23 @@ def materials() -> list[Material]:
 
 
 def material(name: str | Material) -> Material:
-    """A material by slug, code, symbol or name: ``"cu"``, ``"CU"``, ``"Cu"``, ``"copper"``."""
+    """A material by slug, code, symbol or name: ``"cu"``, ``"CU"``, ``"Cu"``, ``"copper"``.
+
+    Parameters
+    ----------
+    name
+        The material's slug, code, symbol or name, or a material.
+
+    Returns
+    -------
+    Material
+        The material.
+
+    Raises
+    ------
+    ConductorError
+        No material has that name.
+    """
     if isinstance(name, Material):
         return name
     key = name.strip().lower()
@@ -216,7 +232,23 @@ def material(name: str | Material) -> Material:
 
 
 def sizes(system: str | None = None) -> list[Size]:
-    """Every size, thinnest first, or only those of ``system`` (awg, kcmil or metric)."""
+    """Every size, thinnest first, or only those of ``system`` (awg, kcmil or metric).
+
+    Parameters
+    ----------
+    system
+        ``awg``, ``kcmil`` or ``metric``; every one by default.
+
+    Returns
+    -------
+    list[Size]
+        The sizes, thinnest first.
+
+    Raises
+    ------
+    ConductorError
+        The system is not one of those.
+    """
     if system is not None and system not in SYSTEMS:
         raise ConductorError(f"“{system}” is not a size system (use {', '.join(SYSTEMS)}).")
     found = [s for s in _sizes().values() if system is None or s.system == system]
@@ -243,7 +275,23 @@ def _size_key(text: str) -> str | None:
 
 def size(spec: str | float | Size) -> Size:
     """A size from how drawings write it: ``"24 AWG"``, ``"#4/0"``, ``"0000"``, ``"250 kcmil"``,
-    ``"250 MCM"``, ``"1.5 mm²"``, ``"1,5 mm2"``, a slug, or a number of mm²."""
+    ``"250 MCM"``, ``"1.5 mm²"``, ``"1,5 mm2"``, a slug, or a number of mm².
+
+    Parameters
+    ----------
+    spec
+        The size as text, a slug, an area in mm², or a size.
+
+    Returns
+    -------
+    Size
+        The size.
+
+    Raises
+    ------
+    ConductorError
+        The text is not a size.
+    """
     if isinstance(spec, Size):
         return spec
     if isinstance(spec, int | float) and not isinstance(spec, bool):
@@ -260,7 +308,22 @@ def conductor(spec: str | Size | float, material_name: str | Material | None = N
               *, stranding: str | None = None) -> Conductor:  # fmt: skip
     """A conductor from a slug (``"16awg-cu-stranded"``), its text (``"16 AWG Cu"``,
     ``"2.5 mm² TC flexible"``) or a size, with the material (copper by default) and stranding
-    (the size's usual one by default) given in the text or as arguments."""
+    (the size's usual one by default) given in the text or as arguments.
+
+    Parameters
+    ----------
+    spec
+        A slug, the conductor's text, or a size.
+    material_name
+        The material; from the text, else copper.
+    stranding
+        The stranding; from the text, else the size's usual one.
+
+    Returns
+    -------
+    Conductor
+        The conductor.
+    """
     if isinstance(spec, str):
         key = spec.strip().lower()
         m = re.fullmatch(r"(.+)-([a-z]+)-(solid|stranded|flexible)", key)
@@ -285,13 +348,39 @@ def conductor(spec: str | Size | float, material_name: str | Material | None = N
 
 
 def parse(text: str) -> Conductor:
-    """A conductor from its text, as ``Conductor.text`` writes it: ``conductor(text)``."""
+    """A conductor from its text, as ``Conductor.text`` writes it: ``conductor(text)``.
+
+    Parameters
+    ----------
+    text
+        The conductor's text.
+
+    Returns
+    -------
+    Conductor
+        The conductor.
+    """
     return conductor(text)
 
 
 @keywords("temperature_c")
 def resistance_ohm(c: Conductor, length_m: float, *, temperature_c: float = 20.0) -> float:
-    """The DC resistance of one conductor ``length_m`` long at ``temperature_c``."""
+    """The DC resistance of one conductor ``length_m`` long at ``temperature_c``.
+
+    Parameters
+    ----------
+    c
+        The conductor.
+    length_m
+        Its length.
+    temperature_c
+        Its temperature.
+
+    Returns
+    -------
+    float
+        The resistance, in ohms.
+    """
     if length_m < 0:
         raise ConductorError("A length cannot be negative.")
     r = c.ohm_per_km_20c * length_m / 1000
@@ -307,7 +396,24 @@ def resistance_ohm(c: Conductor, length_m: float, *, temperature_c: float = 20.0
 @keywords("temperature_c", "sets")
 def loop_ohm(c: Conductor, length_m: float, *, temperature_c: float = 20.0, sets: int = 1) -> float:
     """The loop resistance of a run ``length_m`` long, out and back, with ``sets`` conductors
-    in parallel each way."""
+    in parallel each way.
+
+    Parameters
+    ----------
+    c
+        The conductor.
+    length_m
+        The run's length, one way.
+    temperature_c
+        The conductors' temperature.
+    sets
+        The conductors in parallel each way.
+
+    Returns
+    -------
+    float
+        The loop resistance, in ohms.
+    """
     if sets < 1:
         raise ConductorError("A run has at least one conductor each way.")
     return 2 * resistance_ohm(c, length_m, temperature_c=temperature_c) / sets
@@ -316,7 +422,26 @@ def loop_ohm(c: Conductor, length_m: float, *, temperature_c: float = 20.0, sets
 @keywords("temperature_c", "sets")
 def voltage_drop_v(c: Conductor, current_a: float, length_m: float,
                    *, temperature_c: float = 20.0, sets: int = 1) -> float:  # fmt: skip
-    """The voltage a DC run drops carrying ``current_a``, out and back."""
+    """The voltage a DC run drops carrying ``current_a``, out and back.
+
+    Parameters
+    ----------
+    c
+        The conductor.
+    current_a
+        The current.
+    length_m
+        The run's length, one way.
+    temperature_c
+        The conductors' temperature.
+    sets
+        The conductors in parallel each way.
+
+    Returns
+    -------
+    float
+        The drop, in volts.
+    """
     if current_a < 0:
         raise ConductorError("A current cannot be negative.")
     return round(current_a * loop_ohm(c, length_m, temperature_c=temperature_c, sets=sets), 2)
@@ -327,7 +452,35 @@ def size_for_drop(current_a: float, length_m: float, max_drop_v: float,
                   *, material_name: str | Material = "cu", stranding: str | None = None,
                   temperature_c: float = 20.0, system: str = "awg") -> Conductor:  # fmt: skip
     """The thinnest conductor of ``system`` (awg, kcmil or metric) whose run drops no more than
-    ``max_drop_v`` at ``current_a``."""
+    ``max_drop_v`` at ``current_a``.
+
+    Parameters
+    ----------
+    current_a
+        The current.
+    length_m
+        The run's length, one way.
+    max_drop_v
+        The most it may drop.
+    material_name
+        The material.
+    stranding
+        The stranding; each size's usual one by default.
+    temperature_c
+        The conductors' temperature.
+    system
+        ``awg``, ``kcmil`` or ``metric``.
+
+    Returns
+    -------
+    Conductor
+        The conductor.
+
+    Raises
+    ------
+    ConductorError
+        No size of the system is thick enough.
+    """
     if max_drop_v <= 0:
         raise ConductorError("A drop limit must be more than 0 V.")
     for s in sizes(system):

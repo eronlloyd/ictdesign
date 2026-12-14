@@ -101,7 +101,18 @@ def _height(p: PlacedRack) -> float:
 
 
 def drops(layout: Layout) -> list[Drop]:
-    """Where each rack meets each telecom pathway that passes over or under it."""
+    """Where each rack meets each telecom pathway that passes over or under it.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+
+    Returns
+    -------
+    list[Drop]
+        The drops.
+    """
     out = []
     for i, p in enumerate(layout.racks):
         x0, y0, x1, y1 = p.box_mm
@@ -236,7 +247,31 @@ def _search(layout: Layout, ia: int, ib: int, cache=None, cost_of=None):
 def route(layout: Layout, a: PlacedRack | int, b: PlacedRack | int, slack_m: float = 0.0,
           _cache=None) -> Route:  # fmt: skip
     """The shortest route between racks ``a`` and ``b`` through the pathways, with ``slack_m``
-    at each end. Raises ValueError when a rack has no pathway or no route joins them."""
+    at each end.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+    a
+        One rack, or its index.
+    b
+        The other rack, or its index.
+    slack_m
+        The slack at each end.
+    _cache
+        Used internally; leave it out.
+
+    Returns
+    -------
+    Route
+        The route.
+
+    Raises
+    ------
+    ICTDesignError
+        A rack has no pathway, or no route joins them.
+    """
     ia = a if isinstance(a, int) else layout.racks.index(a)
     ib = b if isinstance(b, int) else layout.racks.index(b)
     return _route(layout, ia, ib, slack_m, *_search(layout, ia, ib, _cache))
@@ -318,7 +353,22 @@ def _straight_on(a: Leg, b: Leg) -> bool:
 @keywords("slack_m")
 def lengths(layout: Layout, to: PlacedRack | int, *, slack_m: float = 0.0) -> list[Route]:
     """The route from every other rack with a pathway to rack ``to``; racks with no route are
-    left out."""
+    left out.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+    to
+        The rack, or its index.
+    slack_m
+        The slack at each end.
+
+    Returns
+    -------
+    list[Route]
+        The routes.
+    """
     cache = _graph(layout)
     it = to if isinstance(to, int) else layout.racks.index(to)
     out = []

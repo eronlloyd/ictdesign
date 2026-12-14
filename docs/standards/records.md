@@ -160,7 +160,8 @@ schema until its `format` and `schema` are added.
 [hybrid](../schemas/hybrid-1.schema.json) ·
 [cable](../schemas/cable-1.schema.json) ·
 [topology](../schemas/topology-1.schema.json) ·
-[graph](../schemas/graph-1.schema.json)
+[graph](../schemas/graph-1.schema.json) ·
+[design](../schemas/design-1.schema.json)
 
 ```pycon
 >>> from ictdesign.serialize import json_schema, schema_file

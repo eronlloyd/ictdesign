@@ -94,7 +94,25 @@ def _ratings() -> dict[str, dict]:
 
 def standard_ratings(edition: str = "2023", fuse: bool = False) -> tuple[int, ...]:
     """The standard ampere ratings of NEC 240.6(A) in ``edition``: for breakers, or with
-    ``fuse`` also those standard for fuses only."""
+    ``fuse`` also those standard for fuses only.
+
+    Parameters
+    ----------
+    edition
+        The NEC edition.
+    fuse
+        Whether to add the ratings standard for fuses only.
+
+    Returns
+    -------
+    tuple[int, ...]
+        The ratings, in amperes.
+
+    Raises
+    ------
+    CircuitError
+        The library has no ratings for that edition.
+    """
     found = _ratings().get(f"nec-{edition}")
     if found is None:
         raise CircuitError(f"No ratings for the NEC {edition} edition (use "
@@ -106,7 +124,29 @@ def standard_ratings(edition: str = "2023", fuse: bool = False) -> tuple[int, ..
 @keywords("edition", "fuse")
 def protection_for(load_a: float, continuous: bool = True, *, edition: str = "2023",
                    fuse: bool = False) -> int:  # fmt: skip
-    """The smallest standard rating for ``load_a``, at 125 % of it for a continuous load."""
+    """The smallest standard rating for ``load_a``, at 125 % of it for a continuous load.
+
+    Parameters
+    ----------
+    load_a
+        The load.
+    continuous
+        Whether the load is continuous.
+    edition
+        The NEC edition.
+    fuse
+        Whether fuse-only ratings count.
+
+    Returns
+    -------
+    int
+        The rating, in amperes.
+
+    Raises
+    ------
+    CircuitError
+        The load is negative or over the largest rating.
+    """
     if load_a < 0:
         raise CircuitError("A current cannot be negative.")
     need = load_a * (_rules()["continuous-load-factor"] if continuous else 1)
@@ -338,7 +378,27 @@ class FeedLoad:
 def rack_feeds(rack, feeds: list[Feed], *, redundant: bool | None = None) -> list[FeedLoad]:
     """A rack's planned draw (``spaces.racks.check``) on its ``feeds``. ``redundant`` (by
     default, when any feed is NetBox's *redundant* type) has each feed carry the whole rack, as
-    A and B feeds do when one fails; otherwise the feeds share it evenly."""
+    A and B feeds do when one fails; otherwise the feeds share it evenly.
+
+    Parameters
+    ----------
+    rack
+        The rack.
+    feeds
+        Its feeds.
+    redundant
+        Whether each feed carries the whole rack; by the feeds' type by default.
+
+    Returns
+    -------
+    list[FeedLoad]
+        Each feed's load.
+
+    Raises
+    ------
+    CircuitError
+        The rack has no feed.
+    """
     from ..spaces.racks import check
 
     if not feeds:

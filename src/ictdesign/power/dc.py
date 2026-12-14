@@ -88,7 +88,23 @@ def _windows() -> dict[str, DcWindow]:
 
 def window(system: str = "-48v") -> DcWindow:
     """The voltage window of a DC system: ``"-48v"`` (ETSI EN 300 132-2) or ``"380v"`` (ETSI
-    EN 300 132-3)."""
+    EN 300 132-3).
+
+    Parameters
+    ----------
+    system
+        ``-48v`` or ``380v``.
+
+    Returns
+    -------
+    DcWindow
+        The window.
+
+    Raises
+    ------
+    CircuitError
+        The system is not one of those.
+    """
     found = _windows().get(system.strip().lower().replace(" ", ""))
     if found is None:
         raise CircuitError(f"“{system}” is not a DC system (use {', '.join(_windows())}).")
@@ -145,7 +161,32 @@ def feed(plant: Plant, name: str, fuse_a: float, conductor: Conductor, length_m:
          loads: list[Load], *, sets: int = 1, edition: str = "2023") -> CircuitResult:  # fmt: skip
     """One fused feed from ``plant``, checked from the plant's lowest voltage: the fuse a
     standard rating that carries the loads as continuous ones, and each load left inside the
-    window (or above its own ``min_v``) at the far end."""
+    window (or above its own ``min_v``) at the far end.
+
+    Parameters
+    ----------
+    plant
+        The DC plant.
+    name
+        The feed's name.
+    fuse_a
+        The fuse's rating.
+    conductor
+        The feed's conductor.
+    length_m
+        The run's length, one way.
+    loads
+        The loads at its far end.
+    sets
+        The conductors in parallel each way.
+    edition
+        The NEC edition.
+
+    Returns
+    -------
+    CircuitResult
+        The feed's result.
+    """
     w = window(plant.system)
     v = -w.nominal_v if w.slug.startswith("-") else w.nominal_v
     f = Feed(name, voltage_v=v, amperage_a=fuse_a, supply="dc",
@@ -175,7 +216,20 @@ class PlantResult:
 
 def plant_check(plant: Plant, feeds: list[CircuitResult]) -> PlantResult:
     """The plant's rectifiers, with the spares out, against every feed's current, and its
-    float voltage against the window's top."""
+    float voltage against the window's top.
+
+    Parameters
+    ----------
+    plant
+        The DC plant.
+    feeds
+        Its feeds' results.
+
+    Returns
+    -------
+    PlantResult
+        The plant's result.
+    """
     w = window(plant.system)
     load = round(sum(r.current_a for r in feeds), 2)
     problems = [p if p.startswith(f"{r.circuit.feed.name}: ") else f"{r.circuit.feed.name}: {p}"

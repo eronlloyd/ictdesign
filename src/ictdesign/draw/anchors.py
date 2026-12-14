@@ -100,6 +100,16 @@ def _walk(items, t: Transform, part: str) -> Iterator[tuple[object, Transform, s
 def anchors(drawing: Drawing) -> list[PlacedAnchor]:
     """Every anchor in the drawing, in drawing order, components expanded.
 
+    Parameters
+    ----------
+    drawing
+        The drawing to search, components and their placements included.
+
+    Returns
+    -------
+    list[PlacedAnchor]
+        Each anchor where it is in the drawing.
+
     Raises
     ------
     AnchorError
@@ -122,7 +132,18 @@ def anchors(drawing: Drawing) -> list[PlacedAnchor]:
 
 
 def slots(drawing: Drawing) -> list[PlacedSlot]:
-    """Every slot in the drawing, in drawing order, components expanded."""
+    """Every slot in the drawing, in drawing order, components expanded.
+
+    Parameters
+    ----------
+    drawing
+        The drawing to search, placed components included.
+
+    Returns
+    -------
+    list[PlacedSlot]
+        Each slot where it is in the drawing.
+    """
     out = []
     for it, t, part in _walk(drawing.items, IDENTITY, ""):
         if isinstance(it, Slot):
@@ -134,6 +155,18 @@ def slots(drawing: Drawing) -> list[PlacedSlot]:
 
 def find(drawing: Drawing, ref: str) -> PlacedAnchor:
     """The anchor ``ref`` (``"<part id>:<anchor name>"``) where it is in the drawing.
+
+    Parameters
+    ----------
+    drawing
+        The drawing to search.
+    ref
+        The anchor's reference, ``"<part id>:<anchor name>"``.
+
+    Returns
+    -------
+    PlacedAnchor
+        The anchor, placed.
 
     Raises
     ------
@@ -149,20 +182,34 @@ def find(drawing: Drawing, ref: str) -> PlacedAnchor:
 
 def check_connection(a: Anchor | PlacedAnchor, b: Anchor | PlacedAnchor) -> list[Problem]:
     """What is wrong with connecting ``a`` to ``b`` (a plug into a port, a cord's end to a
-    jack, two parts that mate); empty when they mate. Each side's ``accepts`` (else its own
-    connector, of either polish when one says none) must take the other's connector, an APC
-    end face must not meet a UPC one, two of one ``gender`` can't mate, and duplex
-    ``polarity`` A must meet B.
+        jack, two parts that mate); empty when they mate. Each side's ``accepts`` (else its own
+        connector, of either polish when one says none) must take the other's connector, an APC
+        end face must not meet a UPC one, two of one ``gender`` can't mate, and duplex
+        ``polarity`` A must meet B.
 
-    >>> from ictdesign.draw import Anchor
-    >>> port = Anchor("p", 0, 0, connector="lc", gender="female", polarity="A")
-    >>> [p.kind for p in check_connection(port, Anchor("q", 0, 0, connector="lc", gender="male",
-    ...                                                polarity="B"))]
-    []
-    >>> [p.message for p in check_connection(port, Anchor("q", 0, 0, connector="sc",
-    ...                                                   gender="female", polarity="A"))]
-    ['p takes lc, not sc.', 'p and q are both female: they need a cord or adapter between \
-them.', 'p and q are both polarity A: transmit would meet transmit. A meets B in TIA-568.']
+    Parameters
+    ----------
+    a
+        One side: an anchor, or an anchor placed in a drawing.
+    b
+        The other side.
+
+    Returns
+    -------
+    list[Problem]
+        Each reason they can't connect; empty when they mate.
+
+    Examples
+    --------
+        >>> from ictdesign.draw import Anchor
+        >>> port = Anchor("p", 0, 0, connector="lc", gender="female", polarity="A")
+        >>> [p.kind for p in check_connection(port, Anchor("q", 0, 0, connector="lc", gender="male",
+        ...                                                polarity="B"))]
+        []
+        >>> [p.message for p in check_connection(port, Anchor("q", 0, 0, connector="sc",
+        ...                                                   gender="female", polarity="A"))]
+        ['p takes lc, not sc.', 'p and q are both female: they need a cord or adapter between \
+    them.', 'p and q are both polarity A: transmit would meet transmit. A meets B in TIA-568.']
     """
     pa, pb = (x.anchor if isinstance(x, PlacedAnchor) else x for x in (a, b))
     out: list[Problem] = []
@@ -197,6 +244,20 @@ def check_fit(slot: Slot | PlacedSlot, kind: str) -> list[Problem]:
     """What is wrong with putting a part of ``kind`` (its ``Meta.kind`` or form factor) in
     ``slot``; empty when it fits.
 
+    Parameters
+    ----------
+    slot
+        The slot (a cage, a bay), or a slot placed in a drawing.
+    kind
+        The part's ``Meta.kind`` or form factor.
+
+    Returns
+    -------
+    list[Problem]
+        Each reason it doesn't fit; empty when it fits.
+
+    Examples
+    --------
     >>> from ictdesign.draw import Slot
     >>> [p.message for p in check_fit(Slot("cage-1", 0, 0, 14, 9, ("sfp", "sfp28")), "qsfp28")]
     ['cage-1 takes sfp, sfp28, not qsfp28.']

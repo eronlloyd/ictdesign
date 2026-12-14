@@ -119,14 +119,46 @@ def _key(name: str) -> str:
 
 
 def interfaces(family: str = "") -> tuple[Interface, ...]:
-    """Every interface, or one ``family`` ("base-t", "docsis" or "sdi")."""
+    """Every interface, or one ``family`` ("base-t", "docsis" or "sdi").
+
+    Parameters
+    ----------
+    family
+        ``base-t``, ``docsis`` or ``sdi``; every one by default.
+
+    Returns
+    -------
+    tuple[Interface, ...]
+        The interfaces.
+
+    Raises
+    ------
+    InterfaceError
+        The family is not one of those.
+    """
     if family and family not in FAMILIES:
         raise InterfaceError(f"“{family}” is not a family (use {', '.join(FAMILIES)}).")
     return tuple(i for i in _all().values() if not family or i.family == family)
 
 
 def interface(name: str) -> Interface:
-    """An interface by slug or name, any case: ``10GBASE-T``, ``12g-sdi``, ``docsis-3.0``."""
+    """An interface by slug or name, any case: ``10GBASE-T``, ``12g-sdi``, ``docsis-3.0``.
+
+    Parameters
+    ----------
+    name
+        The interface's slug or name.
+
+    Returns
+    -------
+    Interface
+        The interface.
+
+    Raises
+    ------
+    InterfaceError
+        No interface has that name.
+    """
     found = {_key(i.slug): i for i in _all().values()} | {_key(i.name): i for i in _all().values()}
     hit = found.get(_key(name))
     if hit is None:
@@ -146,7 +178,20 @@ def _coax(name: str) -> Coax:
 
 def sdi_reach_m(iface: str | Interface, coax: str) -> float:
     """How far an SDI signal runs over ``coax`` before its loss at half the clock frequency
-    reaches what receivers are designed to equalize."""
+    reaches what receivers are designed to equalize.
+
+    Parameters
+    ----------
+    iface
+        The SDI interface, or its slug.
+    coax
+        The coax's slug or name.
+
+    Returns
+    -------
+    float
+        The reach, in meters.
+    """
     i = iface if isinstance(iface, Interface) else interface(iface)
     if i.family != "sdi":
         raise InterfaceError(f"{i.name} is not an SDI interface.")
@@ -178,7 +223,31 @@ def assess(iface: str | Interface, spans=(), *, connections: int | None = None,
            coax: str = "", length_m: float = 0.0) -> Assessment:  # fmt: skip
     """Whether ``iface`` works over a link: a list of twisted-pair ``Span``s (with
     ``connections``, default the channel's four) for BASE-T, or ``length_m`` of ``coax`` for
-    SDI. DOCSIS levels are assessed by ``copper.budget``."""
+    SDI. DOCSIS levels are assessed by ``copper.budget``.
+
+    Parameters
+    ----------
+    iface
+        The interface, or its slug.
+    spans
+        The twisted-pair spans, for BASE-T.
+    connections
+        The mated connections; the channel's four by default.
+    coax
+        The coax's slug or name, for SDI.
+    length_m
+        The coax's length, for SDI.
+
+    Returns
+    -------
+    Assessment
+        The result.
+
+    Raises
+    ------
+    InterfaceError
+        The link is not the kind the interface is assessed over, or the interface is DOCSIS.
+    """
     i = iface if isinstance(iface, Interface) else interface(iface)
     if i.family == "base-t":
         spans = tuple(spans)

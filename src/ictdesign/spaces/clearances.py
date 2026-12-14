@@ -81,7 +81,22 @@ class Zone:
 
 def zones(width: float, depth: float, c: Clearance) -> list[Zone]:
     """The clearance around a ``width`` × ``depth`` footprint as rectangles, front zone first.
-    The front zone is at least ``c.width_mm`` wide (centered), as NEC working space is."""
+    The front zone is at least ``c.width_mm`` wide (centered), as NEC working space is.
+
+    Parameters
+    ----------
+    width
+        The footprint's width.
+    depth
+        The footprint's depth.
+    c
+        The clearance.
+
+    Returns
+    -------
+    list[Zone]
+        The zones, front first.
+    """
     out = []
     if c.front_mm:
         w = max(width, c.width_mm or 0)
@@ -110,7 +125,18 @@ def clearances() -> dict[str, Clearance]:
 
 
 def clearance(slug: str) -> Clearance:
-    """The clearance ``slug`` from ``data/clearances.toml``."""
+    """The clearance ``slug`` from ``data/clearances.toml``.
+
+    Parameters
+    ----------
+    slug
+        The clearance's slug.
+
+    Returns
+    -------
+    Clearance
+        The clearance.
+    """
     try:
         return clearances()[slug]
     except KeyError:
@@ -119,7 +145,20 @@ def clearance(slug: str) -> Clearance:
 
 def working_space(volts_to_ground: float, condition: int = 1) -> Clearance:
     """NEC 110.26(A) working space in front of electrical equipment at ``volts_to_ground``
-    (nominal; 120 for 208Y/120 V, 277 for 480Y/277 V) under ``condition`` 1, 2 or 3."""
+    (nominal; 120 for 208Y/120 V, 277 for 480Y/277 V) under ``condition`` 1, 2 or 3.
+
+    Parameters
+    ----------
+    volts_to_ground
+        The nominal voltage to ground.
+    condition
+        The NEC condition, 1, 2 or 3.
+
+    Returns
+    -------
+    Clearance
+        The working space.
+    """
     if condition not in (1, 2, 3):
         raise ClearanceError("The NEC condition is 1, 2 or 3.")
     if volts_to_ground <= 0:

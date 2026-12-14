@@ -13,7 +13,8 @@ An end is ``[count ×] PLUG[-fibers][/polish][/pins]``: the plug (``LC``, ``SC``
 ``unpinned``. After the ends come the cable type (``OS2``, ``OM4``, ``Cat6A`` or a NetBox
 slug such as ``smf-os2``) and the length (``3 m``, ``10 ft``), then options in any order:
 ``type`` (TIA-568 polarity A, B or C; for a two-fiber cord ``A-to-B`` is type B and
-``A-to-A`` type A), ``legs`` and ``stagger`` for a breakout, ``color`` (a TIA-598 color name
+``A-to-A`` type A), ``legs`` and ``stagger`` for a breakout, ``breakout`` for a hybrid
+cable's fiber and power legs (``cabling._hybrid``), ``color`` (a TIA-598 color name
 such as ``Blue`` or ``Aqua``, or hex), ``label``, ``name`` and ``cable`` (a key of
 ``cables.CABLE_TYPES``). Without a ``type``, a two-fiber cord is type B and anything else type
 A, as in catalog rows. Input may use ``->``, ``x`` and ``type=B``; ``describe`` always writes
@@ -69,7 +70,7 @@ from .splices import colors, jacket
 
 ARROWS = ("→", "->")
 TIMES = ("×", "x", "X", "*")
-OPTIONS = ("type", "legs", "stagger", "color", "label", "name", "cable")
+OPTIONS = ("type", "legs", "stagger", "breakout", "color", "label", "name", "cable")
 _POLISHES = {"pc": "pc", "upc": "upc", "apc": "apc"}
 _PINS = {"pinned": "pinned", "unpinned": "unpinned", "male": "pinned", "female": "unpinned"}
 _PLUG = re.compile(r"^([A-Za-z0-9]+?)(?:-(\d+))?$")
@@ -90,6 +91,18 @@ def media_name(cable_type: str) -> str:
     """How a line writes a NetBox cable type: ``OS2``, ``OM4``, ``SM``, ``Cat6A``, ``Cat5e``,
     and any other type by its NetBox slug (``coaxial``, ``rg-6``).
 
+    Parameters
+    ----------
+    cable_type
+        A NetBox cable type.
+
+    Returns
+    -------
+    str
+        The name a line writes.
+
+    Examples
+    --------
     >>> media_name("smf-os2"), media_name("cat6a"), media_name("cat5e"), media_name("rg-6")
     ('OS2', 'Cat6A', 'Cat5e', 'rg-6')
     """
@@ -313,6 +326,10 @@ def _read(text: str) -> _Parsed:
         if key in ("a-to-b", "a-to-a"):
             key, value = "type", {"a-to-b": "B", "a-to-a": "A"}[key]
             opts["_duplex"] = key
+        if key == "breakout":
+            raise BuildError("Only a hybrid cable has a breakout of fiber and power legs.",
+                             line, span, "Leave it out, or add power pairs: OS2 + 2 × 12 AWG "
+                             "Cu stranded.")  # fmt: skip
         if key not in OPTIONS:
             raise BuildError(f"“{f.text}” is not an option.", line, span,
                              suggest(key, list(OPTIONS)) or
@@ -400,17 +417,28 @@ _FIXES = (
 
 def _checked(parsed: _Parsed, line: str) -> list[BuildError]:
     out = []
-    for msg in check(parsed.asm):
-        side = msg[4] if msg.startswith("End ") else ""
-        span = parsed.spans.get(side) or parsed.spans["length" if "100 m" in msg else "media"]
-        hint = next((h for k, h in _FIXES if k.lower() in msg.lower()), "")
-        out.append(BuildError(msg, line, span, hint))
+    for p in check(parsed.asm):
+        side = str(p.refs[0]) if p.refs else ""
+        span = parsed.spans.get(side) or parsed.spans["length" if p.kind == "length" else "media"]
+        hint = next((h for k, h in _FIXES if k.lower() in p.message.lower()), "")
+        out.append(BuildError(p.message, line, span, hint))
     return out
 
 
 def diagnose(text: str) -> list[BuildError]:
     """Every problem with a line, each a ``BuildError`` with its span and hint; empty when the
-    line is good. A line that does not read stops at its first problem."""
+    line is good. A line that does not read stops at its first problem.
+
+    Parameters
+    ----------
+    text
+        The line.
+
+    Returns
+    -------
+    list[LineError]
+        Every problem found.
+    """
     line = text.strip()
     if _has_power(line):
         from ._hybrid import diagnose as hybrid  # it reads the fiber through here
@@ -428,6 +456,23 @@ def parse(text: str) -> Assembly:
     (given with ``name``, or made from the fields). Raises ``BuildError`` for the first
     problem, grammar or design, with the words it is about and how to fix them.
 
+    Parameters
+    ----------
+    text
+        The line.
+
+    Returns
+    -------
+    Assembly
+        The assembly.
+
+    Raises
+    ------
+    BuildError
+        The line does not read, or describes an assembly that does not work.
+
+    Examples
+    --------
     >>> parse("2 x LC/UPC -> 2 x LC/UPC, OS2, 3 m, A-to-B").part_number
     '2LCU-2LCU-OS2-3M-B'
     """
@@ -464,6 +509,18 @@ def describe(asm: Assembly) -> str:
     name is written only when it differs from the one made from the fields; a color that is a
     TIA-598 color is written by its name.
 
+    Parameters
+    ----------
+    asm
+        The assembly.
+
+    Returns
+    -------
+    str
+        The line.
+
+    Examples
+    --------
     >>> from ictdesign.cabling.assemblies import assembly
     >>> describe(assembly("lc-lc-duplex-os2-3m"))
     '2 × LC/UPC → 2 × LC/UPC, OS2, 3 m, type B, name "LC-LC duplex OS2, 3 m"'
@@ -484,6 +541,10 @@ def describe(asm: Assembly) -> str:
         out.append(f"legs {_m(asm.legs.leg_length_m)}")
         if asm.legs.stagger_m:
             out.append(f"stagger {_m(asm.legs.stagger_m)}")
+    if asm.breakouts:
+        at_a, at_b = asm.breakouts
+        out += ([f"breakout {at_a.text}"] if at_a == at_b else
+                [f"breakout A {at_a.text}", f"breakout B {at_b.text}"])  # fmt: skip
     if asm.color:
         by_hex = {hx: n for n, hx in color_names().items()}
         out.append(f"color {by_hex.get(asm.color.lower(), asm.color.lower())}")
@@ -508,6 +569,18 @@ def resolve(ref: str) -> Assembly:
     and the NetBox custom field ``NETBOX_FIELD`` both take these, so one string names the
     same assembly in a record, in NetBox and in a catalog.
 
+    Parameters
+    ----------
+    ref
+        A generic assembly's slug, a line or a part number.
+
+    Returns
+    -------
+    Assembly
+        The assembly.
+
+    Examples
+    --------
     >>> refs = ("lc-lc-duplex-os2-3m", "2LCU-2LCU-OS2-3M-B",
     ...         "2 × LC/UPC → 2 × LC/UPC, OS2, 3 m, type B")
     >>> {part_number(resolve(r)) for r in refs}
@@ -530,7 +603,7 @@ def resolve(ref: str) -> Assembly:
                          hint=suggest(text, list(assemblies()))) from None  # fmt: skip
     found = check(asm)
     if found:
-        raise BuildError(f"{text}: {found[0]}")
+        raise BuildError(f"{text}: {found[0].message}")
     return asm
 
 
