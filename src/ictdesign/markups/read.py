@@ -112,7 +112,8 @@ class Markup:
     are its vertices, ink strokes or line ends on the sheet, flattened into one list, in the
     same coordinates as ``box_mm``. ``columns`` are Revu's custom column values in its order.
     ``number`` counts the page's markups from 1 in the order the file lists them, so a
-    markup keeps its number in any list made from some of them. ``raw`` keeps every other entry the reader doesn't name, as text, so nothing is lost.
+    markup keeps its number in any list made from some of them. ``raw`` keeps every other entry
+    the reader doesn't name, as text, so nothing is lost.
     """
 
     id: str

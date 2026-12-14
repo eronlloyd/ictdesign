@@ -22,11 +22,26 @@ is sheet T-101 with a reviewer's cloud over rack A01, already accepted;
 
 ```pycon
 >>> from ictdesign.markups import add_markup, punch_list, read_markups, sample_pdf
->>> pdf = add_markup(sample_pdf(), 0, kind="callout", box_mm=(150, 120, 50, 15),
-...                  text="Label the tray every 3 m.", author="A. Checker", subject="Callout")
->>> pdf = add_markup(pdf, 0, kind="rectangle", box_mm=(200, 30, 40, 30),
-...                  text="Is this wall rated?", author="A. Checker", subject="Question",
-...                  status="Rejected", status_by="E. Designer")
+>>> pdf = add_markup(
+...     sample_pdf(),
+...     0,
+...     kind="callout",
+...     box_mm=(150, 120, 50, 15),
+...     text="Label the tray every 3 m.",
+...     author="A. Checker",
+...     subject="Callout",
+... )
+>>> pdf = add_markup(
+...     pdf,
+...     0,
+...     kind="rectangle",
+...     box_mm=(200, 30, 40, 30),
+...     text="Is this wall rated?",
+...     author="A. Checker",
+...     subject="Question",
+...     status="Rejected",
+...     status_by="E. Designer",
+... )
 >>> markups = read_markups(pdf)
 >>> print(punch_list(markups))
 Sheet  No.  Kind       Author       Status    Comment

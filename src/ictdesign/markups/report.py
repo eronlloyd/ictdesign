@@ -39,7 +39,8 @@ def _when(d: datetime | None) -> str:
 
 def rows(markups: list[Markup]) -> list[dict[str, object]]:
     """One flat row a markup, keyed by ``COLUMNS``, numbered as the file numbers them on each
-    sheet (``Markup.number``; in order from 1 for markups made without one). ``replies`` joins each reply as ``author: text``; ``columns`` joins
+    sheet (``Markup.number``; in order from 1 for markups made without one). ``replies`` joins
+    each reply as ``author: text``; ``columns`` joins
     Revu's custom column values with ``" | "``."""
     out: list[dict[str, object]] = []
     seen: Counter[int] = Counter()
