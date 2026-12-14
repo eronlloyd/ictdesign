@@ -33,7 +33,7 @@ to be checked against the edition a project names (needs validation).
 | 2-port-surface | Surface-mount box, 2 ports | 2 | 1 | surface | [3] |
 | 4-port-floor | Floor box, 4 ports | 4 | 2 | floor | [4] |
 | 4-port-furniture | Furniture faceplate, 4 ports | 4 | 1 | furniture | [5] |
-| 2-port-ceiling | Ceiling outlet, 2 ports (for a wireless access point or other ceiling device) | 2 | 1 | ceiling | [6] |
+| 2-port-ceiling | Ceiling outlet, 2 ports | 2 | 1 | ceiling | [6] |
 
 **Sources**
 

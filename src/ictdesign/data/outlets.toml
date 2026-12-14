@@ -79,7 +79,7 @@ source = "Generic: modular furniture faceplate, typical of the type"
 
 [[faceplate]]
 slug = "2-port-ceiling"
-name = "Ceiling outlet, 2 ports (for a wireless access point or other ceiling device)"
+name = "Ceiling outlet, 2 ports"
 ports = 2
 gangs = 1
 mounting = "ceiling"

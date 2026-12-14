@@ -1231,6 +1231,10 @@ PLAN_STYLES = {
     ),
     "zone-label": Style(layer="spaces/zones/labels", color="#3d3c39"),
     "drop": Style(layer="pathways", fill="#ffffff", stroke="#c27c00", width=12.0),
+    "outlet": Style(layer="cabling/outlets", fill="#ffffff", stroke=INK, width=14.0),
+    "outlet-box": Style(layer="cabling/outlets", stroke=INK, width=10.0),
+    "outlet-label": Style(layer="cabling/outlets/labels", color=INK),
+    "outlet-problem": Style(layer="cabling/outlets", stroke="#d03b3b", width=24.0),
     "route-label": Style(layer="cabling/labels", color=INK),
     "hierarchy": Style(layer="cabling/hierarchy", stroke="#3d3c39", width=30.0),
     "hierarchy-label": Style(layer="cabling/hierarchy/labels", color="#3d3c39"),
@@ -1337,6 +1341,30 @@ def _sheet_href(sheet: str) -> str:
         return ""
 
 
+OUTLET_MM = 360.0  # an outlet symbol's width on the plan
+
+
+def _outlets(d: Drawing, layout: Layout, problems: bool) -> None:
+    """Draw ``layout.outlets``: the TIA triangle, point down, at each outlet's point, boxed for
+    a floor box and ringed at a ceiling, with its tag beside it."""
+    from ..cabling.horizontal import check, jack_summary
+
+    flagged = {r for p in check(layout) if not p.warning for r in p.refs} if problems else set()
+    w = OUTLET_MM
+    h = w * 0.866
+    for o in layout.outlets:
+        x, y = o.x_mm, o.y_mm
+        tri = ((x - w / 2, y - h / 2), (x + w / 2, y - h / 2), (x, y + h / 2))
+        if o.mounting == "floor":
+            d.add(Rect(x - w * 0.7, y - w * 0.7, w * 1.4, w * 1.4, style="outlet-box"))
+        elif o.mounting == "ceiling":
+            d.add(Circle(x, y, w * 0.75, style="outlet-box"))
+        d.add(Polygon(tri, style="outlet", title=f"{o.tag} · {o.type.name} · {jack_summary(o)}"))
+        if o.tag in flagged:
+            d.add(Circle(x, y, w, style="outlet-problem"))
+        d.add(Text(x + w * 0.85, y, o.tag, 140, anchor="start", style="outlet-label"))
+
+
 @keywords(
     "clearances",
     "candidates",
@@ -1350,6 +1378,7 @@ def _sheet_href(sheet: str) -> str:
     "title",
     "sections",
     "elevations",
+    "outlets",
 )
 def floor_plan(
     layout: Layout,
@@ -1368,6 +1397,7 @@ def floor_plan(
     sections: list | None = None,
     elevations: list | None = None,
     coverage=None,
+    outlets: bool = True,
 ) -> Drawing:
     """The floor plan at full size: the floor and keepouts, the tile and column grids with
     their labels, spaces tinted and labeled, overhead and underfloor pathways, clearance zones,
@@ -1386,6 +1416,9 @@ def floor_plan(
     Coordination zones and aisle containment (with its doors) are drawn when the layout has
     them. ``coverage`` is a radio coverage heat map to lay over the spaces, from
     ``network.wireless.heatmap.heat_layer`` worked out on the same floor.
+    With ``outlets``, the layout's telecommunications outlets (``cabling.horizontal``) are
+    drawn as the TIA triangle, point down, with their tags: in a square for a floor box and
+    in a circle at a ceiling, each outlined in red when ``cabling.horizontal.check`` flags it.
 
     Parameters
     ----------
@@ -1419,6 +1452,8 @@ def floor_plan(
         Row elevations to mark.
     coverage
         A coverage heat map to lay over the spaces.
+    outlets
+        Whether to draw the outlets.
 
     Returns
     -------
@@ -1558,6 +1593,8 @@ def floor_plan(
             d.add(Rect(bx_ - th / 2, ty - tw, th, tw, rx=40, style="pathway-tag"))
             d.add(Text(bx_, ty - 60, text, 120, anchor="start", rotate=90.0,
                        style="pathway-label"))  # fmt: skip
+    if outlets and layout.outlets:
+        _outlets(d, layout, problems)
     if drops:
         from .routes import drops as find_drops
 

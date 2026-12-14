@@ -30,11 +30,14 @@ that isn't a telecommunications space, and work areas with too few outlet ports
 ['error (work-area): Work area Office 202 has 0 outlet ports; it needs at least 2.']
 """
 
+import csv
+import io
 from dataclasses import dataclass, field
 from functools import cache
 
 from ..copper.components import categories
 from ..data import rows
+from ..draw.sheets import Column, Table
 from ..errors import ICTDesignError
 from ..identifiers import IdentifierError
 from ..identifiers import Port as PortId
@@ -44,7 +47,8 @@ from ..spaces.floor import SPACE_KINDS, Layout, Space
 __all__ = [
     "FIBER_MEDIA", "MOUNTINGS", "OTHER_MEDIA", "SERVING_KINDS", "USES",
     "FaceplateType", "HorizontalError", "Jack", "Mounting", "Outlet", "Problem", "WorkArea",
-    "check", "faceplate", "faceplates", "media", "mounting", "work_area",
+    "SCHEDULE_HEADER", "check", "faceplate", "faceplates", "jack_summary", "media", "mounting",
+    "schedule", "schedule_csv", "schedule_table", "work_area",
 ]  # fmt: skip
 
 FIBER_MEDIA = ("om3", "om4", "om5", "os2")
@@ -455,3 +459,120 @@ def check(layout: Layout, *, rules: str = "commercial") -> list[Problem]:
                 )
             )
     return out
+
+
+SCHEDULE_HEADER = ("Tag", "Space", "Served from", "Use", "Faceplate", "Mounting",
+                   "Height (mm)", "Jacks", "Labels", "X (mm)", "Y (mm)")  # fmt: skip
+
+
+def jack_summary(outlet: Outlet) -> str:
+    """An outlet's jacks counted by media, in the order they first appear: ``"2 × cat6a"``.
+
+    Parameters
+    ----------
+    outlet
+        The outlet.
+
+    Returns
+    -------
+    str
+        The summary, media joined by ``" + "``.
+
+    >>> jack_summary(Outlet("A", 0, 0, faceplate="4-port-wall",
+    ...                     jacks=(Jack(), Jack(), Jack("os2"))))
+    '2 × cat6a + 1 × os2'
+    """
+    counts: dict[str, int] = {}
+    for j in outlet.jacks:
+        counts[j.media] = counts.get(j.media, 0) + 1
+    return " + ".join(f"{n} × {m}" for m, n in counts.items())
+
+
+def schedule(layout: Layout) -> list[tuple]:
+    """The outlet schedule: a row for each outlet, sorted by tag, with the columns of
+    ``SCHEDULE_HEADER``. The space is the one the outlet names or the work area it is in;
+    a ceiling outlet's height is the floor's ceiling.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+
+    Returns
+    -------
+    list[tuple]
+        The rows.
+    """
+    out = []
+    for o in sorted(layout.outlets, key=lambda o: o.tag):
+        space = _work_area_of(layout, o)
+        h = o.center_height_mm
+        if h is None:
+            h = space.ceiling_mm if space is not None and space.ceiling_mm is not None else None
+            h = layout.floor.ceiling_mm if h is None else h
+        out.append(
+            (
+                o.tag,
+                space.name if space else o.space,
+                o.served_from,
+                o.use,
+                o.type.name,
+                o.mounting,
+                round(h),
+                jack_summary(o),
+                " ".join(x for x in o.labels() if x),
+                round(o.x_mm),
+                round(o.y_mm),
+            )
+        )
+    return out
+
+
+def schedule_csv(layout: Layout) -> str:
+    """The outlet schedule as CSV text: a header row, then ``schedule``'s rows.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+
+    Returns
+    -------
+    str
+        CSV text, one line a row.
+    """
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, lineterminator="\n")
+    writer.writerow(SCHEDULE_HEADER)
+    writer.writerows(schedule(layout))
+    return buffer.getvalue()
+
+
+def schedule_table(
+    layout: Layout, *, text_mm: float = 2.0, title: str = "Outlet schedule"
+) -> Table:
+    """The outlet schedule as a ``draw.sheets.Table``, to place on a sheet.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+    text_mm
+        The text height on paper.
+    title
+        The table's title.
+
+    Returns
+    -------
+    Table
+        The schedule.
+    """
+    cols = [Column("Tag", 22), Column("Space", 32), Column("Served from", 22), Column("Use", 16),
+            Column("Faceplate", 46), Column("Height", 14, "end"), Column("Jacks", 30),
+            Column("Labels", 50)]  # fmt: skip
+    rows: list[tuple[str, ...]] = [
+        tuple(str(c) for c in (r[0], r[1], r[2], r[3], r[4], f"{r[6]} mm", r[7], r[8]))
+        for r in schedule(layout)
+    ]
+    return Table(title, cols, rows, text_mm, notes=["Heights are to the outlet's center above "
+                                                 "the finished floor."])  # fmt: skip
