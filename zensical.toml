@@ -253,6 +253,7 @@ nav = [
       { "ifc.view" = "reference/ifc/view.md" },
       { "ifc.write" = "reference/ifc/write.md" },
     ] },
+    { "api" = "reference/api.md" },
     { "cli" = "reference/cli.md" },
     { "errors" = "reference/errors.md" },
     { "identifiers" = "reference/identifiers.md" },
