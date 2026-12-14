@@ -169,3 +169,27 @@ still to be checked against its text.
 5. ICC IBC 2021, section 1010.2.14, by reference
 6. ICC IBC 2021, section 1010.2.6, by reference
 7. NFPA 80 (2022), swinging fire doors, by reference
+
+## `[[fit_rule]]`
+
+7 rows.
+
+| `slug` | `value_in` | `needs_validation` | Source |
+|---|---|---|---|
+| mortise-min-thickness | 1.75 | true | [1] |
+| operable-min-height | 34 | true | [2] |
+| operable-max-height | 48 | true | [3] |
+| manual-release-min-height | 40 | true | [4] |
+| manual-release-max-height | 48 | true | [5] |
+| min-clear-width | 32 | true | [6] |
+| clear-width-allowance | 2.25 | true | [7] |
+
+**Sources**
+
+1. Door hardware practice (DHI guidance, by reference): mortise locks are made for doors 1-3/4 in thick and over
+2. 2010 ADA Standards 404.2.7, by reference: operable parts of door hardware 34 in minimum above the finished floor
+3. 2010 ADA Standards 404.2.7, by reference: operable parts of door hardware 48 in maximum above the finished floor
+4. ICC IBC 2021, section 1010.2.11, by reference: the manual unlocking device 40 in minimum above the floor
+5. ICC IBC 2021, section 1010.2.11, by reference: the manual unlocking device 48 in maximum above the floor
+6. 2010 ADA Standards 404.2.3, by reference: 32 in minimum clear width with the door open 90 degrees
+7. Planning allowance (our own estimate, not from a standard): a leaf's clear width is about its nominal width less 2-1/4 in for the stop and hinge

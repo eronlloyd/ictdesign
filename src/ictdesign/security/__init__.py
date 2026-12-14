@@ -6,6 +6,8 @@ video, access control, intrusion and perimeter detection (#412).
 * ``schedule``: a project's door schedule, its openings and sets, and the checks that they
   agree and that each set is complete
 * ``egress``: egress and fire door rules for locked openings, each citing its clause
+* ``fit``: hardware that fits its door, accessible heights, and the schedule checked against
+  the plan's ``spaces.walls`` openings (size, leaves and hand)
 
 Code values the package rests on are planning values: every data row carries
 ``needs_validation`` until it has been checked against the edition it cites (IBC 2021 for
