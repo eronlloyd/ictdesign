@@ -11,6 +11,14 @@
     "revision": 1,
     "digest": "7366126059a163068516caa29a019cd7ed1795002d910cd65a7a5205f7110f38"
   },
+  "das-passives": {
+    "revision": 1,
+    "digest": "21d44f337635d1bb8a69d153e7e45bd70c36f6ae8f62f41a064a22ea01b86b8b"
+  },
+  "erces-at-a-glance": {
+    "revision": 1,
+    "digest": "65d522ec07eb0105e2d09041aaf18d3a2b5b50810f0372f1899f041112a8bbcf"
+  },
   "fiber-cables": {
     "revision": 1,
     "digest": "def1a7b75b150b8f9141e45627ec1135bd1f80a96df02ea4ab3ccb4e29658d86"
@@ -51,8 +59,16 @@
     "revision": 2,
     "digest": "243dfa45a0023ff92dfc2fed9f4ef9da1054829e10fcf49f61de11e729ac20d8"
   },
+  "rf-basics": {
+    "revision": 1,
+    "digest": "5811a6272cc959e83686df76c7410f53de07856511009726e2e7a8f7031ba952"
+  },
   "rj45-pinouts": {
     "revision": 1,
     "digest": "8ec8d81c29d475363757181baaa02050a487c35289cc371c3d7e1a618c152acb"
+  },
+  "wifi-bands-and-walls": {
+    "revision": 1,
+    "digest": "8b53280aecd2dc11b29d08d45d51bdf0946b5f3f0d4fdcab6f965d619f564dc6"
   }
 }

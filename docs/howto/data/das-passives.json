@@ -1,0 +1,339 @@
+{
+  "sheet": "das-passives",
+  "title": "DAS passives: coax, splitters and couplers",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.2",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.2",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "Coaxial line formulas (Pozar, Microwave Engineering, 4th ed., 2.7); size typical",
+    "Ideal division 10·log10(n); excess loss, power and PIM ratings are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)",
+    "Ideal directional coupler, through loss −10·log10(1 − 10^(−C/10)); excess loss, tolerance, power and PIM are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+  ],
+  "verify": [
+    "each maker's data sheet for the cable and parts used (#373)"
+  ],
+  "tables": [
+    {
+      "name": "coax",
+      "title": "Coax",
+      "fields": [
+        {
+          "name": "cable",
+          "label": "Cable",
+          "unit": ""
+        },
+        {
+          "name": "usable_mhz",
+          "label": "Used up to",
+          "unit": "MHz"
+        },
+        {
+          "name": "velocity_pct",
+          "label": "Velocity of propagation",
+          "unit": "%"
+        },
+        {
+          "name": "loss_173.4_db_per_100m",
+          "label": "Loss at 173.4 MHz",
+          "unit": "dB/100 m"
+        },
+        {
+          "name": "loss_470_db_per_100m",
+          "label": "Loss at 470 MHz",
+          "unit": "dB/100 m"
+        },
+        {
+          "name": "loss_805_db_per_100m",
+          "label": "Loss at 805 MHz",
+          "unit": "dB/100 m"
+        },
+        {
+          "name": "loss_869_db_per_100m",
+          "label": "Loss at 869 MHz",
+          "unit": "dB/100 m"
+        },
+        {
+          "name": "loss_1990_db_per_100m",
+          "label": "Loss at 1990 MHz",
+          "unit": "dB/100 m"
+        },
+        {
+          "name": "loss_2200_db_per_100m",
+          "label": "Loss at 2200 MHz",
+          "unit": "dB/100 m"
+        },
+        {
+          "name": "loss_2483.5_db_per_100m",
+          "label": "Loss at 2483.5 MHz",
+          "unit": "dB/100 m"
+        },
+        {
+          "name": "loss_3700_db_per_100m",
+          "label": "Loss at 3700 MHz",
+          "unit": "dB/100 m"
+        },
+        {
+          "name": "loss_4200_db_per_100m",
+          "label": "Loss at 4200 MHz",
+          "unit": "dB/100 m"
+        },
+        {
+          "name": "loss_5895_db_per_100m",
+          "label": "Loss at 5895 MHz",
+          "unit": "dB/100 m"
+        }
+      ],
+      "items": [
+        {
+          "id": "coax-3-8",
+          "path": "das-passives/coax-3-8",
+          "cable": "3/8 in foam coax, 50 Ω (generic)",
+          "usable_mhz": 16236,
+          "velocity_pct": 88,
+          "loss_173.4_db_per_100m": 5.16,
+          "loss_470_db_per_100m": 8.58,
+          "loss_805_db_per_100m": 11.33,
+          "loss_869_db_per_100m": 11.79,
+          "loss_1990_db_per_100m": 18.19,
+          "loss_2200_db_per_100m": 19.18,
+          "loss_2483.5_db_per_100m": 20.46,
+          "loss_3700_db_per_100m": 25.32,
+          "loss_4200_db_per_100m": 27.11,
+          "loss_5895_db_per_100m": 32.59,
+          "source": "Coaxial line formulas (Pozar, Microwave Engineering, 4th ed., 2.7); size typical"
+        },
+        {
+          "id": "coax-1-2",
+          "path": "das-passives/coax-1-2",
+          "cable": "1/2 in foam coax, 50 Ω (generic)",
+          "usable_mhz": 8798,
+          "velocity_pct": 88,
+          "loss_173.4_db_per_100m": 2.84,
+          "loss_470_db_per_100m": 4.76,
+          "loss_805_db_per_100m": 6.33,
+          "loss_869_db_per_100m": 6.6,
+          "loss_1990_db_per_100m": 10.33,
+          "loss_2200_db_per_100m": 10.92,
+          "loss_2483.5_db_per_100m": 11.68,
+          "loss_3700_db_per_100m": 14.6,
+          "loss_4200_db_per_100m": 15.69,
+          "loss_5895_db_per_100m": 19.06,
+          "source": "Coaxial line formulas (Pozar, Microwave Engineering, 4th ed., 2.7); size typical"
+        },
+        {
+          "id": "coax-7-8",
+          "path": "das-passives/coax-7-8",
+          "cable": "7/8 in foam coax, 50 Ω (generic)",
+          "usable_mhz": 4782,
+          "velocity_pct": 89,
+          "loss_173.4_db_per_100m": 1.56,
+          "loss_470_db_per_100m": 2.66,
+          "loss_805_db_per_100m": 3.58,
+          "loss_869_db_per_100m": 3.73,
+          "loss_1990_db_per_100m": 5.99,
+          "loss_2200_db_per_100m": 6.36,
+          "loss_2483.5_db_per_100m": 6.83,
+          "loss_3700_db_per_100m": 8.68,
+          "loss_4200_db_per_100m": 9.38,
+          "loss_5895_db_per_100m": null,
+          "source": "Coaxial line formulas (Pozar, Microwave Engineering, 4th ed., 2.7); size typical"
+        },
+        {
+          "id": "coax-1-1-4",
+          "path": "das-passives/coax-1-1-4",
+          "cable": "1-1/4 in foam coax, 50 Ω (generic)",
+          "usable_mhz": 3286,
+          "velocity_pct": 89,
+          "loss_173.4_db_per_100m": 1.1,
+          "loss_470_db_per_100m": 1.9,
+          "loss_805_db_per_100m": 2.59,
+          "loss_869_db_per_100m": 2.7,
+          "loss_1990_db_per_100m": 4.44,
+          "loss_2200_db_per_100m": 4.72,
+          "loss_2483.5_db_per_100m": 5.09,
+          "loss_3700_db_per_100m": null,
+          "loss_4200_db_per_100m": null,
+          "loss_5895_db_per_100m": null,
+          "source": "Coaxial line formulas (Pozar, Microwave Engineering, 4th ed., 2.7); size typical"
+        },
+        {
+          "id": "coax-1-5-8",
+          "path": "das-passives/coax-1-5-8",
+          "cable": "1-5/8 in foam coax, 50 Ω (generic)",
+          "usable_mhz": 2488,
+          "velocity_pct": 89,
+          "loss_173.4_db_per_100m": 0.85,
+          "loss_470_db_per_100m": 1.5,
+          "loss_805_db_per_100m": 2.06,
+          "loss_869_db_per_100m": 2.16,
+          "loss_1990_db_per_100m": 3.61,
+          "loss_2200_db_per_100m": 3.85,
+          "loss_2483.5_db_per_100m": 4.16,
+          "loss_3700_db_per_100m": null,
+          "loss_4200_db_per_100m": null,
+          "loss_5895_db_per_100m": null,
+          "source": "Coaxial line formulas (Pozar, Microwave Engineering, 4th ed., 2.7); size typical"
+        },
+        {
+          "id": "superflex-1-4",
+          "path": "das-passives/superflex-1-4",
+          "cable": "1/4 in superflexible coax, 50 Ω (generic)",
+          "usable_mhz": 20524,
+          "velocity_pct": 84,
+          "loss_173.4_db_per_100m": 9.0,
+          "loss_470_db_per_100m": 14.91,
+          "loss_805_db_per_100m": 19.62,
+          "loss_869_db_per_100m": 20.4,
+          "loss_1990_db_per_100m": 31.23,
+          "loss_2200_db_per_100m": 32.9,
+          "loss_2483.5_db_per_100m": 35.03,
+          "loss_3700_db_per_100m": 43.12,
+          "loss_4200_db_per_100m": 46.08,
+          "loss_5895_db_per_100m": 55.1,
+          "source": "Coaxial line formulas (Pozar, Microwave Engineering, 4th ed., 2.7); size typical"
+        },
+        {
+          "id": "superflex-3-8",
+          "path": "das-passives/superflex-3-8",
+          "cable": "3/8 in superflexible coax, 50 Ω (generic)",
+          "usable_mhz": 13643,
+          "velocity_pct": 83,
+          "loss_173.4_db_per_100m": 6.12,
+          "loss_470_db_per_100m": 10.17,
+          "loss_805_db_per_100m": 13.42,
+          "loss_869_db_per_100m": 13.96,
+          "loss_1990_db_per_100m": 21.49,
+          "loss_2200_db_per_100m": 22.66,
+          "loss_2483.5_db_per_100m": 24.15,
+          "loss_3700_db_per_100m": 29.85,
+          "loss_4200_db_per_100m": 31.94,
+          "loss_5895_db_per_100m": 38.34,
+          "source": "Coaxial line formulas (Pozar, Microwave Engineering, 4th ed., 2.7); size typical"
+        }
+      ]
+    },
+    {
+      "name": "parts",
+      "title": "Splitters and couplers",
+      "fields": [
+        {
+          "name": "part",
+          "label": "Part",
+          "unit": ""
+        },
+        {
+          "name": "loss_db",
+          "label": "Loss to each output or tap",
+          "unit": "dB"
+        },
+        {
+          "name": "through_db",
+          "label": "Through loss",
+          "unit": "dB"
+        }
+      ],
+      "items": [
+        {
+          "id": "das-splitter-2",
+          "path": "das-passives/das-splitter-2",
+          "part": "2-way splitter, DAS (350 to 2700 MHz)",
+          "loss_db": 3.21,
+          "through_db": null,
+          "source": "Ideal division 10·log10(n); excess loss, power and PIM ratings are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+        },
+        {
+          "id": "das-splitter-3",
+          "path": "das-passives/das-splitter-3",
+          "part": "3-way splitter, DAS (350 to 2700 MHz)",
+          "loss_db": 5.07,
+          "through_db": null,
+          "source": "Ideal division 10·log10(n); excess loss, power and PIM ratings are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+        },
+        {
+          "id": "das-splitter-4",
+          "path": "das-passives/das-splitter-4",
+          "part": "4-way splitter, DAS (350 to 2700 MHz)",
+          "loss_db": 6.32,
+          "through_db": null,
+          "source": "Ideal division 10·log10(n); excess loss, power and PIM ratings are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+        },
+        {
+          "id": "das-splitter-8",
+          "path": "das-passives/das-splitter-8",
+          "part": "8-way splitter, DAS (350 to 2700 MHz)",
+          "loss_db": 9.53,
+          "through_db": null,
+          "source": "Ideal division 10·log10(n); excess loss, power and PIM ratings are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+        },
+        {
+          "id": "das-coupler-6",
+          "path": "das-passives/das-coupler-6",
+          "part": "6 dB coupler, DAS (350 to 2700 MHz)",
+          "loss_db": 6.1,
+          "through_db": 1.36,
+          "source": "Ideal directional coupler, through loss −10·log10(1 − 10^(−C/10)); excess loss, tolerance, power and PIM are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+        },
+        {
+          "id": "das-coupler-7",
+          "path": "das-passives/das-coupler-7",
+          "part": "7 dB coupler, DAS (350 to 2700 MHz)",
+          "loss_db": 7.1,
+          "through_db": 1.07,
+          "source": "Ideal directional coupler, through loss −10·log10(1 − 10^(−C/10)); excess loss, tolerance, power and PIM are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+        },
+        {
+          "id": "das-coupler-8",
+          "path": "das-passives/das-coupler-8",
+          "part": "8 dB coupler, DAS (350 to 2700 MHz)",
+          "loss_db": 8.1,
+          "through_db": 0.85,
+          "source": "Ideal directional coupler, through loss −10·log10(1 − 10^(−C/10)); excess loss, tolerance, power and PIM are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+        },
+        {
+          "id": "das-coupler-10",
+          "path": "das-passives/das-coupler-10",
+          "part": "10 dB coupler, DAS (350 to 2700 MHz)",
+          "loss_db": 10.1,
+          "through_db": 0.56,
+          "source": "Ideal directional coupler, through loss −10·log10(1 − 10^(−C/10)); excess loss, tolerance, power and PIM are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+        },
+        {
+          "id": "das-coupler-13",
+          "path": "das-passives/das-coupler-13",
+          "part": "13 dB coupler, DAS (350 to 2700 MHz)",
+          "loss_db": 13.1,
+          "through_db": 0.32,
+          "source": "Ideal directional coupler, through loss −10·log10(1 − 10^(−C/10)); excess loss, tolerance, power and PIM are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+        },
+        {
+          "id": "das-coupler-15",
+          "path": "das-passives/das-coupler-15",
+          "part": "15 dB coupler, DAS (350 to 2700 MHz)",
+          "loss_db": 15.1,
+          "through_db": 0.24,
+          "source": "Ideal directional coupler, through loss −10·log10(1 − 10^(−C/10)); excess loss, tolerance, power and PIM are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+        },
+        {
+          "id": "das-coupler-20",
+          "path": "das-passives/das-coupler-20",
+          "part": "20 dB coupler, DAS (350 to 2700 MHz)",
+          "loss_db": 20.1,
+          "through_db": 0.14,
+          "source": "Ideal directional coupler, through loss −10·log10(1 − 10^(−C/10)); excess loss, tolerance, power and PIM are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+        },
+        {
+          "id": "das-coupler-30",
+          "path": "das-passives/das-coupler-30",
+          "part": "30 dB coupler, DAS (350 to 2700 MHz)",
+          "loss_db": 30.1,
+          "through_db": 0.1,
+          "source": "Ideal directional coupler, through loss −10·log10(1 − 10^(−C/10)); excess loss, tolerance, power and PIM are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+        }
+      ]
+    }
+  ]
+}

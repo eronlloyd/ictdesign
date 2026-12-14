@@ -52,7 +52,8 @@ TABLES = [("cables", "cable"), ("depth", "requirement"), ("duraline", "microduct
           ("rf_bands", "band"), ("rf_cables", "cable"),
           ("rf_passives", "splitter"), ("rf_passives", "coupler"),
           ("rf_passives", "hybrid"), ("antennas", "antenna"),
-          ("rf_materials", "material"), ("rf_propagation", "site_general"),
+          ("rf_materials", "material"), ("rf_materials", "element"),
+          ("rf_propagation", "site_general"),
           ("rf_propagation", "floor_loss"), ("rf_propagation", "inh"),
           ("erces", "profile")]  # fmt: skip
 
