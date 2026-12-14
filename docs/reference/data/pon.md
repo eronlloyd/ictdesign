@@ -78,3 +78,57 @@ Values are paraphrased from the tables cited in each row's source. GPON classes 
 1. Recommendation ITU-T G.984.2 (08/2019), Table 2a (maximum differential logical reach)
 2. Recommendation ITU-T G.9807.1 (02/2023), Table B.6.2 (categories) and Table B.9.3 (maximum optical path penalty)
 3. Recommendation ITU-T G.9807.1 (02/2023), Table B.6.2 (categories) and Table B.9.3 (maximum optical path penalty, which the lower fiber loss at 1577 nm offsets, clause B.6.2)
+
+## `[[band]]`
+
+10 rows.
+
+| `slug` | `service` | `direction` | `low_nm` | `high_nm` | `option` | Source |
+|---|---|---|---|---|---|---|
+| gpon-down | gpon | downstream | 1480 | 1500 |  | [1] |
+| gpon-up-regular | gpon | upstream | 1260 | 1360 | regular | [2] |
+| gpon-up-reduced | gpon | upstream | 1290 | 1330 | reduced | [3] |
+| gpon-up-narrow | gpon | upstream | 1300 | 1320 | narrow | [4] |
+| xgs-pon-down | xgs-pon | downstream | 1575 | 1580 |  | [5] |
+| xgs-pon-up | xgs-pon | upstream | 1260 | 1280 |  | [6] |
+| ng-pon2-down | ng-pon2 | downstream | 1596 | 1603 |  | [7] |
+| ng-pon2-up | ng-pon2 | upstream | 1524 | 1544 |  | [8] |
+| video | video | downstream | 1550 | 1560 |  | [9] |
+| otdr | otdr | both | 1625 | 1675 |  | [10] |
+
+**Sources**
+
+1. Recommendation ITU-T G.984.5 (02/2022), Table 1 (basic band)
+2. Recommendation ITU-T G.984.5 (02/2022), Table 1 (1.3 um band, regular option)
+3. Recommendation ITU-T G.984.5 (02/2022), Table 1 (1.3 um band, reduced option)
+4. Recommendation ITU-T G.984.5 (02/2022), Table 1 (1.3 um band, narrow option)
+5. Recommendation ITU-T G.9807.1 (02/2023), Table B.9.3 (basic wavelength set)
+6. Recommendation ITU-T G.9807.1 (02/2023), Table B.9.4 (basic wavelength set)
+7. Recommendation ITU-T G.9805 (02/2022), Appendix I (informative), Table I.9 (TWDM PON bands)
+8. Recommendation ITU-T G.9805 (02/2022), Appendix I (informative), Table I.9 (TWDM PON bands, wide range)
+9. Recommendation ITU-T G.984.5 (02/2022), Table 1 (enhancement band, option 3, video distribution)
+10. Recommendation ITU-T G.9805 (02/2022), Appendix I (informative), Table I.3 (OTDR band, after ITU-T L.313)
+
+## `[[coexistence_element]]`
+
+7 rows.
+
+| `slug` | `name` | `ports` | Source |
+|---|---|---|---|
+| wdm1r | WDM1r, G-PON and NGA | [{name = gpon, loss_db = 0.8, bands = [[1290, 1330], [1480, 1500]]}, {name = … | [1] |
+| wdm1r-otdr | WDM1r, G-PON, NGA and OTDR | [{name = gpon, loss_db = 1, bands = [[1290, 1330], [1480, 1500]]}, {name = ng… | [2] |
+| wdm1r-video-otdr | WDM1r, G-PON, RF video, NGA and OTDR | [{name = gpon, loss_db = 1, bands = [[1290, 1330], [1480, 1500]]}, {name = ng… | [3] |
+| cex-gpon-xgpon-ngpon2 | CEx, G-PON, XG-PON and NG-PON2 | [{name = gpon, loss_db = 0.8, bands = [[1290, 1330], [1480, 1500]]}, {name = … | [4] |
+| cex-gpon-xgpon-ngpon2-otdr | CEx, G-PON, XG-PON, NG-PON2 and OTDR | [{name = gpon, loss_db = 0.8, bands = [[1290, 1330], [1480, 1500]]}, {name = … | [5] |
+| cex-gpon-video-ngpon2 | CEx, G-PON, RF video and NG-PON2 | [{name = gpon, loss_db = 0.8, bands = [[1290, 1330], [1480, 1500]]}, {name = … | [6] |
+| cex-gpon-video-ngpon2-otdr | CEx, G-PON, RF video, NG-PON2 and OTDR | [{name = gpon, loss_db = 0.8, bands = [[1290, 1330], [1480, 1500]]}, {name = … | [7] |
+
+**Sources**
+
+1. Recommendation ITU-T G.9805 (02/2022), Appendix I (informative), Table I.1
+2. Recommendation ITU-T G.9805 (02/2022), Appendix I (informative), Table I.3
+3. Recommendation ITU-T G.9805 (02/2022), Appendix I (informative), Table I.4
+4. Recommendation ITU-T G.9805 (02/2022), Appendix I (informative), Table I.5
+5. Recommendation ITU-T G.9805 (02/2022), Appendix I (informative), Table I.6
+6. Recommendation ITU-T G.9805 (02/2022), Appendix I (informative), Table I.7
+7. Recommendation ITU-T G.9805 (02/2022), Appendix I (informative), Table I.8

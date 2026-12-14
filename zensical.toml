@@ -212,6 +212,7 @@ nav = [
       { "network.pon.reach" = "reference/network/pon/reach.md" },
       { "network.pon.text" = "reference/network/pon/text.md" },
       { "network.pon.tree" = "reference/network/pon/tree.md" },
+      { "network.pon.wavelengths" = "reference/network/pon/wavelengths.md" },
       { "network.rail" = "reference/network/rail.md" },
       { "network.roadm" = "reference/network/roadm.md" },
       { "network.subnet" = "reference/network/subnet.md" },
