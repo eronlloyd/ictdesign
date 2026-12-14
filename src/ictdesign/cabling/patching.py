@@ -105,6 +105,8 @@ def _error(n: int, e: LineError, text: str = "") -> LineError:
     message = re.sub(r"^Line \d+: ", "", e.message)
     out = LineError(f"Line {n}: {message}", e.text or text, e.span, e.hint)
     out.line = n  # type: ignore[attr-defined]
+    if hasattr(e, "kind"):
+        out.kind = e.kind  # type: ignore[attr-defined]
     return out
 
 

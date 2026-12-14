@@ -255,6 +255,7 @@ nav = [
     ] },
     { "api" = "reference/api.md" },
     { "cli" = "reference/cli.md" },
+    { "design" = "reference/design.md" },
     { "errors" = "reference/errors.md" },
     { "identifiers" = "reference/identifiers.md" },
     { "lines" = "reference/lines.md" },
