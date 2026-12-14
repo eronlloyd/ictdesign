@@ -238,6 +238,7 @@ nav = [
       { "security.fit" = "reference/security/fit.md" },
       { "security.schedule" = "reference/security/schedule.md" },
       { "security.sheets" = "reference/security/sheets.md" },
+      { "security.video" = "reference/security/video.md" },
     ] },
     { "Audiovisual" = [
       "reference/av/index.md",
@@ -384,6 +385,7 @@ nav = [
       { "rf_passives.toml" = "reference/data/rf_passives.md" },
       { "rf_propagation.toml" = "reference/data/rf_propagation.md" },
       { "security_hardware.toml" = "reference/data/security_hardware.md" },
+      { "security_video.toml" = "reference/data/security_video.md" },
       { "sor.toml" = "reference/data/sor.md" },
       { "specifications.toml" = "reference/data/specifications.md" },
       { "superpods.toml" = "reference/data/superpods.md" },

@@ -51,7 +51,9 @@ contrast minimums), ``av_devices.toml`` (A/V room devices: panels, backboxes and
 and
 ``pathway_components.toml`` (cable tray, runway, wireway and J-hook products, one table per
 catalog, starting with generic standard sizes) and ``security_hardware.toml`` (door hardware
-categories by BHMA standard, lock functions and finishes) and ``pens.toml`` (the ISO 128-2 line
+categories by BHMA standard, lock functions and finishes) and ``security_video.toml``
+(observation task pixel densities and planning target heights for video surveillance) and
+``pens.toml`` (the ISO 128-2 line
 widths drawing sets print in, and the pen each standard layer takes).
 """
 
