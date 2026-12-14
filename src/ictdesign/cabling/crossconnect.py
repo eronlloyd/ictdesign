@@ -12,6 +12,7 @@ import math
 from dataclasses import dataclass
 from typing import cast
 
+from .._compat import keywords
 from ..draw import (
     INK,
     RACK_UNIT_MM,
@@ -78,7 +79,8 @@ def _channel(here: PortSpot, there: PortSpot, pitch: float) -> int:
     return here.rack + (1 if (here.x + there.x) / 2 > middle else 0)
 
 
-def cross_connect(plant: Plant, racks: list[Rack], face: str = "front",
+@keywords("face", "title")
+def cross_connect(plant: Plant, racks: list[Rack], *, face: str = "front",
                   title: str = "") -> Drawing:  # fmt: skip
     """The racks' ``face`` elevations side by side with every cable whose two ends are both
     drawn on that face routed between them. Cables with an end not shown (a rear port, a rack

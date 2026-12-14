@@ -26,7 +26,7 @@ from dataclasses import dataclass, field, replace
 from functools import cache
 from typing import Any, Literal, get_args
 
-from .._compat import renamed
+from .._compat import keywords, renamed
 from ..data import LENGTH_MM, rows, value
 from ..draw import (
     INK,
@@ -283,6 +283,20 @@ class DeviceType:
             return []
         return port_map(self.front_ports, self.rear_ports)
 
+    @property
+    def netbox_model(self) -> str:
+        """The model as NetBox shows it beside the manufacturer: without a leading
+        manufacturer name, so a page or a cable trace reads "NVIDIA DGX B200" rather than
+        "NVIDIA NVIDIA DGX B200". ``model`` keeps the full name, for drawings.
+
+        >>> device_type("nvidia-dgx-b200").netbox_model
+        'DGX B200'
+        """
+        maker = self.manufacturer.strip()
+        if maker and self.model.lower().startswith(maker.lower() + " "):
+            return self.model[len(maker) + 1 :].strip() or self.model
+        return self.model
+
     def to_netbox(self) -> dict[str, Any]:
         """The device type as request bodies for NetBox's REST API, in the order they are
         created: ``manufacturers``, ``device_types``, ``rear_port_templates`` and
@@ -307,7 +321,7 @@ class DeviceType:
         slug = self.slug or slugify(self.model)
         maker = {"name": self.manufacturer, "slug": slugify(self.manufacturer)}
         dt: dict[str, Any] = {
-            "manufacturer": maker["slug"], "model": self.model, "slug": slug,
+            "manufacturer": maker["slug"], "model": self.netbox_model, "slug": slug,
             "u_height": self.u_height, "is_full_depth": self.is_full_depth,
             "exclude_from_utilization": self.exclude_from_utilization,
         }  # fmt: skip
@@ -642,8 +656,10 @@ def _port_shapes(i: int, dev: Device, face: str, x0: float, y: float, side: str)
         slug = c.slug
         label_mm = PORT_LABEL_MM + k * share
         right = RACK_WIDTH_MM - 2 * RAIL_MM - label_mm - share
-        places = panel_layout(t.count, slug, dt.u_height, label_mm=label_mm, right_mm=right)
-        out += [replace(u, layer=PORTS) for u in adapters(places, slug, x0, y)]
+        places = panel_layout(
+            t.count, slug, u_height=dt.u_height, label_mm=label_mm, right_mm=right
+        )
+        out += [replace(u, layer=PORTS) for u in adapters(places, slug, dx=x0, dy=y)]
         for place, name in zip(places, t.names(), strict=True):
             meta = Meta.of(id=f"device-{i}-{side}-port-{_key(name)}", kind="port",
                            device=dev.label, port=name, type=t.type, side=side,
@@ -657,7 +673,8 @@ def _port_shapes(i: int, dev: Device, face: str, x0: float, y: float, side: str)
 PORTS = "equipment/ports"  # the layer of ports placed on devices
 
 
-def elevation(rack: Rack, faces: tuple[str, ...] = FACES, report: RackReport | None = None,
+@keywords("report", "ports")
+def elevation(rack: Rack, faces: tuple[str, ...] = FACES, *, report: RackReport | None = None,
               ports: bool = False) -> Drawing:  # fmt: skip
     """Front and rear elevations side by side, in mm, with unit numbers on the rails, each device
     labeled to fit, full-depth devices shown from behind on the other face, and devices with a

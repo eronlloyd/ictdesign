@@ -23,6 +23,7 @@ import math
 from dataclasses import dataclass
 from functools import cache
 
+from .._compat import keywords
 from ..data import rows
 from ..draw import Circle, Component, Polygon, Polyline, Rect, Style, Text
 from ..errors import ICTDesignError
@@ -303,7 +304,8 @@ def plug_side(slug: str, tone: str = "") -> Component:
 
 
 @cache
-def plug_face(slug: str, positions: int = 0, pins: str = "", tone: str = "",
+@keywords("pins", "tone", "numbers")
+def plug_face(slug: str, positions: int = 0, *, pins: str = "", tone: str = "",
               numbers: bool = True) -> Component:  # fmt: skip
     """A plug's mating face, centered, as a person sees it looking into the plug with the key
     up: the housing in its color with the opening shaded, white zirconia ferrules with the
@@ -444,7 +446,8 @@ def polishes() -> dict[str, Polish]:
 
 
 @cache
-def polish_profile(slug: str, length_mm: float = 4.5, ferrule_mm: float = 2.5) -> Component:
+@keywords("ferrule_mm")
+def polish_profile(slug: str, length_mm: float = 4.5, *, ferrule_mm: float = 2.5) -> Component:
     """A ferrule's tip in profile, end face at x = 0 to the left, the fiber along y = 0: square
     with a dome for PC and UPC (UPC's drawn rounder, as it is polished finer), tilted by the
     polish's angle for APC. The dome is exaggerated to show; the angle is to scale."""
@@ -486,10 +489,14 @@ def catalog() -> object:
         d.add(Text(-6, y - 12, f"{p.name} ({p.slug})", 3, anchor="start", style="part-label"))
         d.add(Use(plug_side(p.slug, "copper" if copper else "smf-upc"), translate(8, y)))
         tone = "copper" if copper else "smf-upc"
-        d.add(Use(plug_face(p.slug, multi, "unpinned", tone), translate(120, y) @ scale(mag)))
+        d.add(
+            Use(
+                plug_face(p.slug, multi, pins="unpinned", tone=tone), translate(120, y) @ scale(mag)
+            )
+        )
         d.add(Text(120, y + pitch / 2 - 1, f"face view, {mag:.3g}× zoom", 2.4, style="part-label"))
         if p.ferrule == "mt":
-            d.add(Use(plug_face(p.slug, 8, "pinned", "smf-apc", False),
+            d.add(Use(plug_face(p.slug, 8, pins="pinned", tone="smf-apc", numbers=False),
                       translate(180, y) @ scale(mag)))  # fmt: skip
             d.add(Text(180, y + pitch / 2 - 1, "8 fibers, pinned, APC", 2.4,
                        style="part-label"))  # fmt: skip

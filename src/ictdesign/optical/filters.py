@@ -32,6 +32,7 @@ import itertools
 import math
 from dataclasses import dataclass
 
+from .._compat import keywords
 from ..errors import ICTDesignError
 
 FILTER_REFLECTANCE_DB = -40.0  # G.671 clause 6.10: maximum, for an optical filter
@@ -125,7 +126,8 @@ def check_passband(filters, signal_ghz: float) -> PassbandCheck:
     return PassbandCheck(width, signal_ghz, width - signal_ghz)
 
 
-def crosstalk_db(demux: Filter, channels: int, adjacent: int = 2) -> float:
+@keywords("adjacent")
+def crosstalk_db(demux: Filter, channels: int, *, adjacent: int = 2) -> float:
     """The total crosstalk into one dropped channel from all the others, relative to it, when
     all arrive at equal power: ``adjacent`` channels at the adjacent isolation and the rest at
     the non-adjacent isolation (the adjacent figure, when that is the only one given)."""

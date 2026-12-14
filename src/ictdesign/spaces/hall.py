@@ -38,6 +38,7 @@ import math
 from dataclasses import dataclass, field
 from functools import cache
 
+from .._compat import keywords
 from ..data import LENGTH_MM, rows, value
 from ..draw import (
     INK,
@@ -113,7 +114,8 @@ class CoordinationZone:
             raise HallError(f"{self.name}: give an outline or a parent space.")
 
     @classmethod
-    def over(cls, space: Space, z_min_mm: float, z_max_mm: float, kind: str = "ict-pathway",
+    @keywords("kind", "offset_mm", "name")
+    def over(cls, space: Space, z_min_mm: float, z_max_mm: float, *, kind: str = "ict-pathway",
              offset_mm: float = 0.0, name: str = "") -> CoordinationZone:  # fmt: skip
         """A zone over ``space``, linked to it."""
         label = ZONE_KINDS[kind].label if kind in ZONE_KINDS else kind
@@ -158,11 +160,17 @@ class Containment:
         return next((box for a, b, _, _, box in layout.aisles() if (a, b) == (self.a, self.b)),
                     None)  # fmt: skip
 
-    def top(self, layout: Layout) -> float:
+    def top_mm(self, layout: Layout) -> float:
+        """The containment's top above the floor: its ``height_mm``, or its tallest rack's."""
         if self.height_mm is not None:
             return self.height_mm
         racks = [p for p in layout.racks if p.group and p.group.slug in (self.a, self.b)]
-        return max((top(p) for p in racks), default=0.0)
+        return max((top_mm(p) for p in racks), default=0.0)
+
+    def top(self, layout: Layout) -> float:
+        """Deprecated: the old name of ``top_mm``."""
+        _warn_top("Containment.top")
+        return self.top_mm(layout)
 
 
 def tiers(name: str, points: tuple[Point, ...], *levels: tuple, kind: str = "overhead"
@@ -203,9 +211,22 @@ class Heights:
     between_tiers_mm: float | None = None
 
 
-def top(p: PlacedRack) -> float:
+def top_mm(p: PlacedRack) -> float:
     """The height of a rack's top above the floor."""
-    return frame(p.rack.rack_type).height
+    return frame(p.rack.rack_type).height_mm
+
+
+def top(p: PlacedRack) -> float:
+    """Deprecated: the old name of ``top_mm``."""
+    _warn_top("top")
+    return top_mm(p)
+
+
+def _warn_top(name: str) -> None:
+    import warnings
+
+    warnings.warn(f"spaces.hall.{name}() is now {name}_mm(); {name!r} goes in the next minor "
+                  "version.", DeprecationWarning, stacklevel=3)  # fmt: skip
 
 
 # --- checks -----------------------------------------------------------------------------------
@@ -274,12 +295,12 @@ def check_heights(layout: Layout, names: list[str] | None = None) -> list:
     out: list[Problem] = []
     over = [w for w in layout.pathways if w.kind == "overhead"]
     for i, p in enumerate(layout.racks):
-        t = top(p)
+        t = top_mm(p)
         if t > fl.ceiling_mm:
             out.append(Problem("height", f"{names[i]} is {t:g} mm tall, over the "
                                f"{fl.ceiling_mm:g} mm clear height.", (i,)))  # fmt: skip
         for w in over:
-            if not _plan_hits(w, p.box):
+            if not _plan_hits(w, p.box_mm):
                 continue
             gap = w.elevation_mm - t
             need = h.above_rack_mm or 0.0
@@ -296,9 +317,9 @@ def check_heights(layout: Layout, names: list[str] | None = None) -> list:
             continue
         if kind != c.kind:
             out.append(Problem("height", f"{c.label} ({c.a}, {c.b}) closes a {kind} aisle."))
-        roof = c.top(layout)
+        roof = c.top_mm(layout)
         tall = [i for i, p in enumerate(layout.racks)
-                if p.group and p.group.slug in (c.a, c.b) and top(p) > roof + 1e-6]  # fmt: skip
+                if p.group and p.group.slug in (c.a, c.b) and top_mm(p) > roof + 1e-6]  # fmt: skip
         if tall:
             which = names[tall[0]] if len(tall) == 1 else f"{len(tall)} racks"
             rows_ = " and ".join(dict.fromkeys(layout.racks[i].group.name for i in tall))
@@ -379,7 +400,7 @@ def _check_zones(layout: Layout) -> list:
             ):
                 out.append(Problem("zone", f"{k.name} ({k.kind}) intrudes into {z.name}."))
         for i, p in enumerate(layout.racks):
-            if boxes_overlap(p.box, b) and _z_overlap(0.0, top(p), z.z_min_mm, z.z_max_mm):
+            if boxes_overlap(p.box_mm, b) and _z_overlap(0.0, top_mm(p), z.z_min_mm, z.z_max_mm):
                 out.append(Problem("zone", f"{layout.label(p)} reaches into {z.name}.", (i,)))
         if z.z_max_mm > fl.ceiling_mm:
             out.append(Problem("zone", f"{z.name} runs above the {fl.ceiling_mm:g} mm ceiling."))
@@ -520,13 +541,13 @@ def _context(d: Drawing, layout: Layout, v: _View, lo: float, hi: float, cut: Bo
     if raised:
         d.add(Rect(lo, 0, hi - lo, raised, style="plenum", title="Raised floor"))
         g = fl.tiles
-        pitch = st.tile_mm or (g.pitch if g else 600.0)
+        pitch = st.tile_mm or (g.pitch_mm if g else 600.0)
         u = lo
         while u <= hi + 1:
             d.add(Line(u, 30, u, raised, style="pedestal"))
             u += pitch
         for px, py in layout.perforated:
-            tw, th = (g.pitch, g.py) if g else (pitch, pitch)
+            tw, th = (g.pitch_mm, g.py) if g else (pitch, pitch)
             tb = (px - tw / 2, py - th / 2, px + tw / 2, py + th / 2)
             if g and boxes_overlap(tb, cut):
                 u0, u1 = v.span(tb)
@@ -638,10 +659,10 @@ def _drops(d: Drawing, layout: Layout, v: _View, racks: list[PlacedRack]) -> Non
         if w.kind != "overhead":
             continue
         u = v.u(dr.point)
-        u0, u1 = v.span(p.box)
+        u0, u1 = v.span(p.box_mm)
         u += (tiers_.index(dr.index) - (len(tiers_) - 1) / 2) * 120  # tiers' drops side by side
         u = min(max(u, u0 + 80), u1 - 80)
-        z_top, z_tray = top(p), w.elevation_mm
+        z_top, z_tray = top_mm(p), w.elevation_mm
         r = 90.0  # the waterfall's bend, a quarter circle off the tray's underside
         pts = [(u - r + r * math.cos(t * math.pi / 12), -z_tray + r * (1 - math.sin(
             t * math.pi / 12))) for t in range(7)]  # fmt: skip
@@ -649,7 +670,8 @@ def _drops(d: Drawing, layout: Layout, v: _View, racks: list[PlacedRack]) -> Non
         d.add(Line(u, -z_tray + r, u, -z_top, style="drop-line"))
 
 
-def row_elevation(layout: Layout, group: str, face: str = "front", problems: bool = True,
+@keywords("face", "problems", "title", "drops")
+def row_elevation(layout: Layout, group: str, *, face: str = "front", problems: bool = True,
                   title: str | None = None, drops: bool = True) -> Drawing:  # fmt: skip
     """The racks of rack group ``group`` side by side, seen from the ``front`` or ``rear``,
     with their devices, labels and heights; the raised floor, the ceiling, and the pathways,
@@ -669,10 +691,10 @@ def row_elevation(layout: Layout, group: str, face: str = "front", problems: boo
     dx, dy = fy, -fx
     if face == "rear":
         dx, dy = -dx, -dy
-    x0 = min(p.box[0] for p in racks)
-    y0 = min(p.box[1] for p in racks)
+    x0 = min(p.box_mm[0] for p in racks)
+    y0 = min(p.box_mm[1] for p in racks)
     v = _View((x0, y0), (dx, dy))
-    box = (x0, y0, max(p.box[2] for p in racks), max(p.box[3] for p in racks))
+    box = (x0, y0, max(p.box_mm[2] for p in racks), max(p.box_mm[3] for p in racks))
     cut = (box[0] - 300, box[1] - 300, box[2] + 300, box[3] + 300)
     lo, hi = v.span(box)
     lo, hi = lo - 1200, hi + 1200
@@ -682,20 +704,20 @@ def row_elevation(layout: Layout, group: str, face: str = "front", problems: boo
                 desc=f"{face.capitalize()} elevation of {name}: {len(racks)} racks.")  # fmt: skip
     flagged, bad_ways = _flagged(layout) if problems else (set(), set())
     levels = _context(d, layout, v, lo, hi, cut, bad_ways)
-    for p in sorted(racks, key=lambda p: v.span(p.box)[0]):
+    for p in sorted(racks, key=lambda p: v.span(p.box_mm)[0]):
         f = frame(p.rack.rack_type)
-        u0, _ = v.span(p.box)
+        u0, _ = v.span(p.box_mm)
         items, styles = _face_items(p.rack, face)
         d.styles = {**styles, **d.styles}
-        d.add(Group(_strip(items), translate(u0, -f.height)))
+        d.add(Group(_strip(items), translate(u0, -f.height_mm)))
         label = p.rack.name or layout.identifier(p) or layout.location(p)
-        d.add(Text(u0 + f.width / 2, -f.height - 120, label, 100, style="rack-label"))
+        d.add(Text(u0 + f.width_mm / 2, -f.height_mm - 120, label, 100, style="rack-label"))
         if layout.racks.index(p) in flagged:
-            d.add(Rect(u0, -f.height, f.width, f.height, style="problem"))
-        levels.append((f.height, f"Rack top +{f.height:g}"))
+            d.add(Rect(u0, -f.height_mm, f.width_mm, f.height_mm, style="problem"))
+        levels.append((f.height_mm, f"Rack top +{f.height_mm:g}"))
     for c in layout.containment:
         if group in (c.a, c.b):
-            roof = c.top(layout)
+            roof = c.top_mm(layout)
             u0, u1 = v.span(box)
             style = "containment-hot" if c.kind == "hot" else "containment"
             d.add(Line(u0, -roof - 40, u1, -roof - 40, style=style))
@@ -710,7 +732,7 @@ def row_elevation(layout: Layout, group: str, face: str = "front", problems: boo
     if drops:
         _drops(d, layout, v, racks)
     u_first = v.span(box)[0]
-    tallest = max(top(p) for p in racks)
+    tallest = max(top_mm(p) for p in racks)
     d.add(
         Dim(
             u_first - 400,
@@ -727,7 +749,8 @@ def row_elevation(layout: Layout, group: str, face: str = "front", problems: boo
     return _sheet(d, lo, hi, layout, d.title)
 
 
-def section(layout: Layout, line: SectionLine, problems: bool = True,
+@keywords("problems", "title")
+def section(layout: Layout, line: SectionLine, *, problems: bool = True,
             title: str | None = None) -> Drawing:  # fmt: skip
     """The hall cut along ``line``: every rack the line crosses (in side view when the cut
     runs front to back, else front or rear as it faces the viewer), the aisles and their
@@ -746,10 +769,10 @@ def section(layout: Layout, line: SectionLine, problems: bool = True,
     lx, ly = line.look
     ux, uy = line.direction
     for i, p in enumerate(layout.racks):
-        if not boxes_overlap(p.box, cut):
+        if not boxes_overlap(p.box_mm, cut):
             continue
         f = frame(p.rack.rack_type)
-        u0, u1 = v.span(p.box)
+        u0, u1 = v.span(p.box_mm)
         fx, fy = _FRONT[p.facing]
         along = fx * ux + fy * uy
         if abs(along) > 0.5:  # the cut runs front to back: a side view, front where it is
@@ -757,12 +780,12 @@ def section(layout: Layout, line: SectionLine, problems: bool = True,
         else:  # the cut runs along the row: its face, as it looks at the viewer
             items, styles = _face_items(p.rack, "front" if fx * lx + fy * ly < 0 else "rear")
             d.styles = {**styles, **d.styles}
-        d.add(Group(_strip(items), translate(u0, -f.height)))
+        d.add(Group(_strip(items), translate(u0, -f.height_mm)))
         if i in flagged:
-            d.add(Rect(u0, -f.height, u1 - u0, f.height, style="problem"))
+            d.add(Rect(u0, -f.height_mm, u1 - u0, f.height_mm, style="problem"))
         label = p.rack.name or layout.identifier(p) or layout.location(p)
-        d.add(Text((u0 + u1) / 2, -f.height - 120, label, 100, style="rack-label"))
-        levels.append((f.height, f"Rack top +{f.height:g}"))
+        d.add(Text((u0 + u1) / 2, -f.height_mm - 120, label, 100, style="rack-label"))
+        levels.append((f.height_mm, f"Rack top +{f.height_mm:g}"))
     for a, b, kind, width, box in layout.aisles():
         if not boxes_overlap(box, cut):
             continue
@@ -773,7 +796,7 @@ def section(layout: Layout, line: SectionLine, problems: bool = True,
                    style="aisle-label" if kind == "cold" else "hot-label"))  # fmt: skip
         for c in layout.containment:
             if (c.a, c.b) == (a, b):
-                roof = c.top(layout)
+                roof = c.top_mm(layout)
                 style = "containment-hot" if c.kind == "hot" else "containment"
                 if c.roof:
                     d.add(Line(u0, -roof - 40, u1, -roof - 40, style=style))
@@ -798,4 +821,5 @@ __all__ = [
     "section",
     "tiers",
     "top",
+    "top_mm",
 ]

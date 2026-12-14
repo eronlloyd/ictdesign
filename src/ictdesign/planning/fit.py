@@ -38,6 +38,7 @@ plan's (``sweep(..., fit=True)``).
 import math
 from dataclasses import dataclass
 
+from .._compat import keywords
 from ..problems import Severity
 from ..spaces.capacity import CapacityPlan, Problem
 from ..spaces.capacity import Space as PlanSpace
@@ -124,8 +125,9 @@ def _partial(p) -> bool:
     return p.kind == "alignment" and "start and end together" in p.message
 
 
+@keywords("ceiling_mm")
 def fit_layout(plan: CapacityPlan, clearance_slug: str = "generic-cold-aisle",
-               ceiling_mm: float = CEILING_MM) -> Fit:  # fmt: skip
+               *, ceiling_mm: float = CEILING_MM) -> Fit:  # fmt: skip
     """The plan laid out on a floor and checked; see the module's description. Rows are
     placed with the ``clearance_slug`` of ``data/clearances.toml``, under a ``ceiling_mm``
     clear height."""
@@ -218,7 +220,7 @@ def fit_layout(plan: CapacityPlan, clearance_slug: str = "generic-cold-aisle",
             layout.pathways.append(
                 Pathway(
                     f"{group.name} tray",
-                    ((out[0].box[0], ys), (out[-1].box[2], ys)),
+                    ((out[0].box_mm[0], ys), (out[-1].box_mm[2], ys)),
                     elevation_mm=RACK_HEIGHT_MM + TRAY_ABOVE_RACK_MM,
                 )
             )
@@ -226,10 +228,11 @@ def fit_layout(plan: CapacityPlan, clearance_slug: str = "generic-cold-aisle",
                                                         for i in p.refs),
                      _severity(p))
              for p in layout.check()]  # fmt: skip
-    return Fit(plan, layout, rooms, tuple(found + drift(plan, layout, rooms)))
+    return Fit(plan, layout, rooms, tuple(found + drift(plan, layout, rooms=rooms)))
 
 
-def drift(plan: CapacityPlan, layout: Layout, rooms: dict[str, Space] | None = None,
+@keywords("rooms", "tolerance")
+def drift(plan: CapacityPlan, layout: Layout, *, rooms: dict[str, Space] | None = None,
           tolerance: float = 0.05) -> list[Problem]:  # fmt: skip
     """Where a layout has drifted from its plan: a row with more or fewer racks placed than
     planned (by rack group, ``<space>-<row>``), a room larger than the plan's area for it by

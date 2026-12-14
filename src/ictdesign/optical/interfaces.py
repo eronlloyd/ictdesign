@@ -28,6 +28,7 @@ import math
 from dataclasses import dataclass, field
 from functools import cache
 
+from .._compat import keywords
 from ..data import rows
 from ..errors import ICTDesignError
 from .components import PLANNING_CONNECTION_DB, PLANNING_SPLICE_DB
@@ -157,7 +158,16 @@ def _fiber_db(spans, nm: float) -> float:
     return sum(s.category.attenuation_db_per_km(nm) * s.length_km for s in spans)
 
 
-def assess(iface: str | Interface, spans, connections: int = 0, splices: int = 0,
+@keywords(
+    "connections",
+    "splices",
+    "other_loss_db",
+    "margin_db",
+    "connection_loss_db",
+    "splice_loss_db",
+    "outage_probability",
+)
+def assess(iface: str | Interface, spans, *, connections: int = 0, splices: int = 0,
            other_loss_db: float = 0.0, margin_db: float = 0.0,
            connection_loss_db: float = PLANNING_CONNECTION_DB,
            splice_loss_db: float = PLANNING_SPLICE_DB,

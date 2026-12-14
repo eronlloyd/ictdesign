@@ -27,6 +27,7 @@ True
 import math
 from dataclasses import dataclass
 
+from .._compat import keywords
 from ..errors import ICTDesignError
 from .media import Fiber, FiberError, fiber
 
@@ -128,7 +129,8 @@ def pmd_ps(spans) -> float:
     return math.sqrt(sum(s.category.pmdq_ps_per_sqrt_km**2 * s.length_km for s in spans))
 
 
-def check(spans, wavelength_nm: float, cd_tolerance_ps_per_nm=None,
+@keywords("cd_tolerance_ps_per_nm", "pmd_tolerance_ps")
+def check(spans, wavelength_nm: float, *, cd_tolerance_ps_per_nm=None,
           pmd_tolerance_ps: float | None = None) -> Check:  # fmt: skip
     """The link's CD and PMD against a receiver's tolerances. ``cd_tolerance_ps_per_nm`` is a
     (lowest, highest) pair, or one number for ±that; ``pmd_tolerance_ps`` the largest PMD

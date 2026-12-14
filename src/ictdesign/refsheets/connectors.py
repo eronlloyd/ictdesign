@@ -128,7 +128,7 @@ def extent(*items) -> tuple[float, float, float, float]:
 
 def _face(p: Plug) -> Use:
     positions = 12 if p.ferrule == "mt" else 0
-    face = plug_face(p.slug, positions, "unpinned", _tone(p), numbers=False)
+    face = plug_face(p.slug, positions, pins="unpinned", tone=_tone(p), numbers=False)
     return Use(face, scale(FACE_SCALE))
 
 

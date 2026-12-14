@@ -36,12 +36,13 @@ pynetbox or the REST API, in order.
 >>> rack["name"], rack["group"], rack["custom_fields"]["grid_location"]
 ('1DC.AC04', 'row-a', 'AC04')
 >>> back = from_netbox(data, lay.floor)
->>> (back.racks[0].x, back.racks[0].y, back.racks[0].facing)
+>>> (back.racks[0].x_mm, back.racks[0].y_mm, back.racks[0].facing)
 (1200.0, 1330.0, 'south')
 """
 
 from typing import Any
 
+from .._compat import keywords
 from .floor import Floor, Layout, PlacedRack, RackGroup, RackRole, Space
 from .racks import Device, DeviceType, Rack, RackType, device_types, rack_types
 
@@ -79,7 +80,8 @@ def _from_rack_type(t: dict[str, Any]) -> RackType:
                     slug=t["slug"])  # fmt: skip
 
 
-def to_netbox(layout: Layout, site: str, status: str | None = None) -> dict[str, list]:
+@keywords("status")
+def to_netbox(layout: Layout, site: str, *, status: str | None = None) -> dict[str, list]:
     """The layout as NetBox objects for ``site`` (a slug). ``status`` overrides every rack's
     status (``planned`` for a design not yet built)."""
     fl = layout.floor
@@ -130,7 +132,7 @@ def to_netbox(layout: Layout, site: str, status: str | None = None) -> dict[str,
             "facility_id": p.facility_id or None, "tags": list(p.tags),
             "rack_type": t["slug"], "u_height": rt.u_height, "width": rt.width,
             "form_factor": rt.form_factor,
-            "custom_fields": {"plan_x_mm": p.x, "plan_y_mm": p.y, "facing": p.facing,
+            "custom_fields": {"plan_x_mm": p.x_mm, "plan_y_mm": p.y_mm, "facing": p.facing,
                               "grid_location": layout.location(p),
                               "clearance": (p.clearance.slug or None) if p.clearance else None},
         })  # fmt: skip
@@ -148,8 +150,9 @@ def to_netbox(layout: Layout, site: str, status: str | None = None) -> dict[str,
             "racks": racks, "devices": devices}  # fmt: skip
 
 
+@keywords("rack_types_", "device_types_")
 def from_netbox(data: dict[str, list], floor: Floor,
-                rack_types_: dict[str, RackType] | None = None,
+                *, rack_types_: dict[str, RackType] | None = None,
                 device_types_: dict[str, DeviceType] | None = None) -> Layout:  # fmt: skip
     """A layout on ``floor`` from ``to_netbox`` data (or the same lists read from NetBox):
     its spaces from the locations under the floor, and its racks placed by their custom

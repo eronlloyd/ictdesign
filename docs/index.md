@@ -132,16 +132,27 @@ The documentation has four kinds of page, each with its own job:
   [microtrenches](reference/pathways/microtrench.md)
 - **Cabling:** [channels](reference/cabling/channels.md) ·
   [assemblies](reference/cabling/assemblies.md) · [polarity](reference/cabling/polarity.md) ·
-  [splices](reference/cabling/splices.md) · [connectors](reference/cabling/connectors.md)
+  [splices](reference/cabling/splices.md) · [connectors](reference/cabling/connectors.md) ·
+  [catalogs](reference/cabling/catalog.md) · [hybrid cables](reference/cabling/hybrids.md)
 - **Optical links:** [fiber categories](reference/optical/media.md) ·
   [loss budgets](reference/optical/budget.md) · [dispersion](reference/optical/dispersion.md) ·
   [transceivers](reference/optical/interfaces.md) · [OSNR](reference/optical/osnr.md) ·
   [WDM grids](reference/optical/grid.md) · [filters](reference/optical/filters.md) ·
   [testing](reference/optical/testing.md)
 - **Spaces:** [racks and cabinets](reference/spaces/racks.md) ·
+  [floor layouts](reference/spaces/floor.md) · [data halls](reference/spaces/hall.md) ·
+  [cable routes](reference/spaces/routes.md) · [bonding](reference/spaces/bonding.md) ·
+  [backbones](reference/spaces/backbone.md) · [capacity plans](reference/spaces/capacity.md) ·
   [identifiers](reference/identifiers.md)
+- **Power:** [PoE](reference/power/poe.md) · [conductors](reference/power/conductors.md) ·
+  [branch circuits](reference/power/circuits.md) · [DC plants](reference/power/dc.md) ·
+  [UPS](reference/power/ups.md) · [fault managed power](reference/power/fmp.md)
+- **Planning:** [data hall plans](reference/planning/index.md)
 - **Networks:** [subnets](reference/network/subnet.md) · [PON](reference/network/pon.md) ·
-  [leaf-spine](reference/network/clos.md) · [ROADM](reference/network/roadm.md)
+  [leaf-spine](reference/network/clos.md) · [ROADM](reference/network/roadm.md) ·
+  [GPU clusters for NetBox](reference/network/netbox.md) ·
+  [wireless](reference/network/wireless.md)
+- **Command line:** [`ictutils`](reference/cli.md)
 - **Standards:** [TRACE 1.0](standards/trace.md), for documenting rack connections
 - **Drawings:** [the drawing engine](reference/draw/index.md) ·
   [network topologies](reference/draw/graph.md)

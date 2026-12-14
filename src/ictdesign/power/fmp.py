@@ -57,6 +57,7 @@ from dataclasses import dataclass
 from functools import cache
 from math import sqrt
 
+from .._compat import keywords
 from ..data import rows
 from ..errors import ICTDesignError
 from .conductors import Conductor, loop_ohm
@@ -255,8 +256,18 @@ class LinkResult:
         return not self.problems
 
 
+@keywords(
+    "channels",
+    "space",
+    "rated_a",
+    "shares_with",
+    "dwelling_unit",
+    "nec",
+    "efficiency",
+    "temperature_c",
+)
 def link(name: str, transmitter: Transmitter, receiver: Receiver, cable: str | CableType,
-         conductor: Conductor, length_m: float, load_w: float, channels: int = 1,
+         conductor: Conductor, length_m: float, load_w: float, *, channels: int = 1,
          space: str = "general", rated_a: float | None = None,
          shares_with: list[str] | tuple[str, ...] = (), dwelling_unit: bool = False,
          nec: str = "2023", efficiency: float = DEFAULT_EFFICIENCY,
@@ -304,7 +315,7 @@ def link(name: str, transmitter: Transmitter, receiver: Receiver, cable: str | C
     if load_w > receiver.output_w:
         fail(f"{load_w:g} W is more than the {receiver.model}'s {receiver.output_w:g} W.")
 
-    r = round(loop_ohm(conductor, length_m, temperature_c), 2)
+    r = round(loop_ohm(conductor, length_m, temperature_c=temperature_c), 2)
     v = transmitter.nominal_v
     limits = [transmitter.channel_max_a]
     if receiver.channel_max_a is not None:
@@ -360,8 +371,9 @@ class TransmitterResult:
         return not self.problems
 
 
+@keywords("redundant")
 def transmitter_check(transmitter: Transmitter, links: list[LinkResult],
-                      redundant: bool = True) -> TransmitterResult:  # fmt: skip
+                      *, redundant: bool = True) -> TransmitterResult:  # fmt: skip
     """The transmitter's channels and power, with its spare power module out when
     ``redundant``, against every link's channels and input power; with the links' own
     problems."""

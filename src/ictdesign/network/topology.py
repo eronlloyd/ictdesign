@@ -28,7 +28,7 @@ tier under it) and sends it up its uplinks. ``check`` finds:
 from dataclasses import dataclass, field
 from functools import cache
 
-from .._compat import alias
+from .._compat import alias, keywords
 from ..draw.graph import Graph
 from ..errors import ICTDesignError
 from ..problems import Problem as BaseProblem
@@ -346,7 +346,8 @@ def from_graph(g: Graph, name: str = "Fabric", *, media: str = "") -> Topology:
     return t
 
 
-def group(topology: Topology, key=None, name: str = "") -> Topology:
+@keywords("name")
+def group(topology: Topology, key=None, *, name: str = "") -> Topology:
     """The topology with like devices gathered into one: ``key(device)`` names the group a
     device goes in (by default its tier and location). Each group is a ``Device`` with the
     ``quantity`` it holds; the links between two groups become one ``NetLink`` with their

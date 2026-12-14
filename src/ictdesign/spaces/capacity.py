@@ -51,6 +51,7 @@ import tomllib
 from dataclasses import dataclass, field, fields
 from pathlib import Path
 
+from .._compat import keywords
 from ..data import rows as data_rows
 from ..errors import ICTDesignError
 from ..problems import Problem as BaseProblem
@@ -431,7 +432,8 @@ def _flow_m3_s(heat_kw: float, medium: str, delta_t_k: float | None) -> float | 
     return heat_kw / (density * cp * delta_t_k)
 
 
-def modules(load_kw: float, module_kw: float, redundancy: str = "N") -> int:
+@keywords("redundancy")
+def modules(load_kw: float, module_kw: float, *, redundancy: str = "N") -> int:
     """The modules of ``module_kw`` (UPS modules, CDUs) a load needs under a redundancy
     scheme: N carries the load, N+1 and N+2 add spares, 2N doubles it, 2N+1 doubles it and
     adds one.
@@ -642,9 +644,9 @@ def report(plan: CapacityPlan, phase: int | None = None) -> CapacityReport:
     if facility is not None:
         problems += _over("power", facility, _v(b.utility_kw), f"Facility load at PUE {b.pue}",
                           ("basis.utility_kw", "basis.pue"))  # fmt: skip
-    ups = (modules(it, b.ups_module_kw.value, b.power_redundancy.value)
+    ups = (modules(it, b.ups_module_kw.value, redundancy=b.power_redundancy.value)
            if b.ups_module_kw else None)  # fmt: skip
-    cdus = (modules(liquid, b.cdu_module_kw.value, b.cooling_redundancy.value)
+    cdus = (modules(liquid, b.cdu_module_kw.value, redundancy=b.cooling_redundancy.value)
             if b.cdu_module_kw else None)  # fmt: skip
     air_flow = _flow_m3_s(air, "air", _v(b.air_delta_t_k))
     liq_flow = _flow_m3_s(liquid, b.liquid_fluid.value, _v(b.liquid_delta_t_k))
@@ -823,8 +825,9 @@ def view(r: CapacityReport, discipline: str) -> list[Line]:
     return out
 
 
+@keywords("status")
 def register(plan: CapacityPlan, owner: str | None = None,
-             status: str | None = None) -> list[tuple[str, Parameter]]:  # fmt: skip
+             *, status: str | None = None) -> list[tuple[str, Parameter]]:  # fmt: skip
     """The plan's parameters by path, optionally only one discipline's or one status: the
     assumptions still open for the mechanical engineer are ``register(plan, "mechanical",
     "assumed")``."""
