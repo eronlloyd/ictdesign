@@ -132,3 +132,76 @@ def test_calibrate_and_shift():
     assert moved.at(5500, 5500).dbm == pytest.approx(a.dbm - 4)
     with pytest.raises(CoverageError):
         calibrate(c, [])
+
+
+def test_cells_clipped_by_the_outline_count_by_their_area():
+    odd = ((0, 0), (10500, 0), (10500, 3000), (0, 3000))
+    c = coverage(TREE, ONE, mhz=770, outline=odd)
+    assert c.area_m2 == 31.5 and len(c.cells) == 33
+    edge = c.at(10250, 500)
+    assert edge.area_m2 == 0.5 and (edge.x_mm, edge.y_mm) == (10250, 500)
+    tri = ((0, 0), (10000, 0), (0, 10000))
+    t = coverage(TREE, ONE, mhz=770, outline=tri)
+    assert t.area_m2 == pytest.approx(50.0)
+    assert all(0 < x.area_m2 <= 1 for x in t.cells)
+
+
+def test_share_weights_by_area():
+    # a full cell and a half cell: the share is the passing cell's area over 1.5 m²
+    odd = ((0, 0), (1500, 0), (1500, 1000), (0, 1000))
+    tree = parse("BDA 30dBm/1 > ant:ceiling-omni:A1")
+    place = Placement((PlacedAntenna("A1", 500, 500, height_m=3.0),))
+    c = coverage(tree, place, mhz=770, outline=odd)
+    strong, weak = sorted(c.cells, key=lambda x: x.dbm, reverse=True)
+    assert {strong.area_m2, weak.area_m2} == {1.0, 0.5}
+    t = (strong.dbm + weak.dbm) / 2
+    assert c.share(t) == round(strong.area_m2 / 1.5, 2)
+
+
+def test_small_critical_area_is_refused():
+    stair = ((0, 0), (1500, 0), (1500, 1500), (0, 1500))  # 2.25 m², under four 1 m cells
+    with pytest.raises(CoverageError, match="cell_mm=750"):
+        coverage(TREE, ONE, mhz=770, outline=ROOM, critical=[stair])
+    c = coverage(TREE, ONE, mhz=770, outline=ROOM, critical=[stair], cell_mm=750)
+    assert sum(x.critical_m2 for x in c.cells) == pytest.approx(2.25)
+    with pytest.raises(CoverageError):
+        coverage(TREE, ONE, mhz=770, outline=ROOM, critical=[((0, 0), (1, 1))])
+
+
+def test_margin_per_cell():
+    c = coverage(TREE, ONE, mhz=770, outline=ROOM)
+    cell = c.at(15500, 5500)
+    assert c.margin_db(cell, -40) == round(cell.dbm + 40, 2)
+    z = NormalDist().inv_cdf(0.95)
+    assert c.margin_db(cell, -40, 0.95) == pytest.approx(cell.dbm - z * 8 + 40, abs=0.01)
+    assert c.passes(cell, cell.dbm) and not c.passes(cell, cell.dbm + 0.1)
+
+
+def test_calibration_replaces_the_model_sigma():
+    c = coverage(TREE, ONE, mhz=770, outline=ROOM)
+    a, b = c.at(5500, 5500), c.at(15500, 5500)
+    cal = calibrate(c, [(a.x_mm, a.y_mm, a.dbm - 3), (b.x_mm, b.y_mm, b.dbm - 5)])
+    cc = c.calibrated(cal)
+    assert cc.sigma_from == "calibration" and c.sigma_from == "model"
+    assert {x.sigma_db for x in cc.cells} == {1.0}
+    assert cc.share(-45, reliability=0.95) >= c.shifted(-4).share(-45, reliability=0.95)
+    with pytest.raises(CoverageError):
+        c.calibrated(calibrate(c, [(a.x_mm, a.y_mm, a.dbm)]))
+
+
+def test_uplink_carrier_to_noise_counts_funneled_noise():
+    amp = parse("BDA 30dBm/1 > split:2(amp:20:4 > ant:ceiling-omni:A1 | amp:20:4 > ant:dipole:A2)")
+    place = Placement((PlacedAntenna("A1", 5000, 5000), PlacedAntenna("A2", 15000, 5000)))
+    c = coverage(amp, place, mhz=770, outline=ROOM, portable_dbm=30.0, uplink_mhz=800,
+                 bda_noise_figure_db=5.0)  # fmt: skip
+    ul = uplink(amp, mhz=800, bda_noise_figure_db=5.0)
+    excess = 10 ** (ul.funneling_db / 10) - 1
+    nf = 10 * math.log10(excess + 10**0.5)
+    assert c.uplink_noise_figure_db == pytest.approx(nf, abs=0.01) and nf > 20
+    cell = c.at(5500, 5500)
+    expect = cell.uplink_dbm - (-173.975 + 10 * math.log10(12_500) + nf)
+    assert c.uplink_cn_db(cell, bandwidth_hz=12_500) == pytest.approx(expect, abs=0.02)
+    passive = coverage(TREE, ONE, mhz=770, outline=ROOM, portable_dbm=30.0, uplink_mhz=800)
+    assert passive.uplink_noise_figure_db == 5.0
+    with pytest.raises(CoverageError):
+        coverage(TREE, ONE, mhz=770, outline=ROOM).uplink_cn_db(cell, bandwidth_hz=12_500)
