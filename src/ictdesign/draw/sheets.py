@@ -82,7 +82,7 @@ from .keynotes import (
     printable,
     refs_in,
 )
-from .marks import Reference, draw_reference, north_arrow
+from .marks import Reference, bubble, draw_reference, north_arrow
 from .pens import PenTable, repen
 from .shapes import (
     Arc,
@@ -1319,6 +1319,29 @@ def keynotes_block(notes: list[Keynote], x: float, y: float, width: float,
     return out, yy - y
 
 
+def _symbols_block(entries: list[tuple[list, str]], x: float, y: float, width: float,
+                   size: float = 2.0) -> list:  # fmt: skip
+    """Symbols under a title: each sample at its own size in a column as wide as the widest,
+    its description wrapped beside it, with a gap between rows."""
+    out: list = [Text(x, y + size * 0.8, "SYMBOLS", size * 1.25, color=INK, anchor="start",
+                      layer="notes")]  # fmt: skip
+    boxes = [Drawing(items=list(sample)).bounds() or (0.0, 0.0, 12.0, 5.0)
+             for sample, _ in entries]  # fmt: skip
+    col = max([12.0, *(b[2] - b[0] for b in boxes)]) + size * 2
+    yy = y + size * 2.6
+    for (sample, text), (x0, y0, _x1, y1) in zip(entries, boxes, strict=True):
+        lines = wrap(text, size, width - col)
+        h = max(y1 - y0, len(lines) * size * 1.35)
+        t = Transform.translate(x - x0, yy + (h - (y1 - y0)) / 2 - y0)
+        out += [_moved(it, t) for it in sample]
+        top = yy + (h - len(lines) * size * 1.35) / 2 + size * 0.7
+        for i, line in enumerate(lines):
+            out.append(Text(x + col, top + i * size * 1.35, line, size, color=INK,
+                            anchor="start", layer="notes"))  # fmt: skip
+        yy += h + size * 1.5
+    return out
+
+
 def pen_table(pens: PenTable, size: float = 2.0) -> Table:
     """``pens`` as a table to print on a sheet: each pen, its width and the layers that take
     it."""
@@ -1420,6 +1443,11 @@ class SheetSet:
     order: str = ""  # disciplines first, in this order (``"TEM"``); then the UDS order
     keynotes: KeynoteRegister | None = None  # the set's keynotes (draw.keynotes)
     pens: PenTable | None = None  # the pens lines print in (draw.pens); widths as drawn if None
+    general_number: str = ""  # the general notes, symbols and abbreviations sheet; none if ""
+    general_notes: list[str] = field(default_factory=list)  # notes that hold on every sheet
+    abbreviations: dict[str, str] = field(default_factory=dict)  # the project's, all of them
+
+    GENERAL_TITLE = "General notes, symbols and abbreviations"
 
     def __post_init__(self):
         self.paper = paper(self.paper)
@@ -1454,7 +1482,8 @@ class SheetSet:
 
     # the set
     def ordered(self) -> list[Sheet]:
-        """Every sheet in set order: the cover, the index, then by discipline and number."""
+        """Every sheet in set order: the cover, the index, the general sheet, then by
+        discipline and number."""
         given = {s.number: s for s in self.sheets}
         out = []
         if self.cover:
@@ -1463,6 +1492,9 @@ class SheetSet:
             out.append(
                 given.pop(self.index_number, None) or Sheet(self.index_number, "Sheet index")
             )
+        if self.general_number:
+            n = self.general_number
+            out.append(given.pop(n) if n in given else Sheet(n, self.GENERAL_TITLE))
         rest = list(given.values())
 
         def key(s: Sheet):
@@ -1550,11 +1582,94 @@ class SheetSet:
         return Table("Sheet index", cols, rows, size, links=links)
 
     def pages(self) -> list[Drawing]:
-        """Every sheet as a page, in set order, numbered n of N."""
+        """Every sheet as a page, in set order, numbered n of N. The general sheet is drawn
+        last, so it lists the abbreviations the other pages use."""
         sheets = self.ordered()
-        return [self._page(s, i + 1, len(sheets)) for i, s in enumerate(sheets)]
+        out: dict[int, Drawing] = {}
+        later = []
+        for i, s in enumerate(sheets):
+            if self.general_number and s.number == self.general_number:
+                later.append(i)
+            else:
+                out[i] = self._page(s, i + 1, len(sheets))
+        for i in later:
+            used = self.abbreviations_used(list(out.values()))
+            out[i] = self._page(sheets[i], i + 1, len(sheets), used)
+        return [out[i] for i in range(len(sheets))]
 
-    def _page(self, sheet: Sheet, n: int, total: int) -> Drawing:
+    # the general sheet
+    def symbols(self) -> list[tuple[list, str]]:
+        """The symbols the set uses, as legend entries (sample shapes, description): the
+        reference marks, north arrow and keynote tag its views draw, then every sheet's legend
+        entries, once for each description."""
+        views = [v for s in self.ordered() for v in s.views]
+        kinds = {m.kind for v in views for m in v.marks}
+        found: dict[str, list] = {}
+        if "section" in kinds:
+            cut = Reference("section", "-", (0.0, 0.0), (14.0, 0.0))
+            found["Section mark: the cut and the way it looks; view number over sheet"] = (
+                draw_reference(cut, lambda x, y: (x, y), 1.0, "1", "T-301"))  # fmt: skip
+        if "detail" in kinds:
+            det = Reference("detail", "-", (0.0, 0.0), radius=4.0, bubble_deg=0.0)
+            found["Detail mark: the area enlarged; view number over sheet"] = draw_reference(
+                det, lambda x, y: (x, y), 1.0, "1", "T-501"
+            )
+        if "elevation" in kinds:
+            found["Elevation mark: the way it looks; view number over sheet"] = bubble(
+                0.0, 0.0, "1", "T-401", look=(1.0, 0.0)
+            )
+        if any(v.north_deg is not None for v in views):
+            found["North arrow"] = north_arrow(0.0, 0.0, 0.0, 10.0)
+        if self.keynotes and any(v.keynote_refs() for v in views):
+            from .tags import Placed, Tag, _half
+
+            tag = Tag((0, 0), "T1", "hexagon", "notes")
+            hw, hh = _half(tag, 2.0)
+            found["Keynote: see the keynotes on the sheet"] = printable(
+                Placed(tag, (hw, 0.0), hw, hh, 2.0, False).shapes())  # fmt: skip
+        for s in self.ordered():
+            for sample, text in s.legend.entries if s.legend else []:
+                found.setdefault(text, sample)
+        return [(sample, text) for text, sample in found.items()]
+
+    def abbreviations_used(self, pages: list[Drawing] | None = None) -> dict[str, str]:
+        """The set's ``abbreviations`` that some text on ``pages`` (every page but the general
+        sheet's when None) or a general note uses, as a whole word, in alphabetical order."""
+        if pages is None:
+            pages = [p for p in self.pages() if p.title.split(" ", 1)[0] != self.general_number]
+        texts = [it.text for p in pages for it, _, _ in p.walk() if isinstance(it, Text)]
+        text = "\n".join(texts + self.general_notes)
+        return {a: self.abbreviations[a] for a in sorted(self.abbreviations, key=str.casefold)
+                if re.search(rf"(?<!\w){re.escape(a)}(?!\w)", text)}  # fmt: skip
+
+    def abbreviations_table(self, used: dict[str, str], width: float,
+                            size: float = 2.2) -> Table:  # fmt: skip
+        """The abbreviations ``used``, as a table at most ``width`` wide."""
+        cols = [Column("Abbreviation", 30), Column("Meaning", min(width - 30, 110))]
+        return Table("Abbreviations", cols, list(used.items()), size)
+
+    def _general(self, used: dict[str, str]) -> list:
+        """The general sheet's content: general notes, symbols, then the abbreviations flowing
+        down and across the columns left."""
+        boxes = self.split(cols=4)
+        out: list = []
+        x, y, w, _ = boxes[0]
+        if self.general_notes:
+            shapes, _ = notes_block("General notes", self.general_notes, x, y, w)
+            out += shapes
+        x, y, w, _ = boxes[1]
+        found = self.symbols()
+        if found:
+            out += _symbols_block(found, x, y, w)
+        if used:
+            x, y, w, h = boxes[2]
+            for part in self.abbreviations_table(used, w).split(h):
+                out += part.draw(x, y)
+                x += w + 10
+        return out
+
+    def _page(self, sheet: Sheet, n: int, total: int,
+              abbreviations: dict[str, str] | None = None) -> Drawing:  # fmt: skip
         p = self.paper
         styles: dict[str, Style] = {}
         d = Drawing(view=(0, 0, p.width_mm, p.height_mm), units="mm", stroke=0.25, font=2.5,
@@ -1573,6 +1688,8 @@ class SheetSet:
             for part in t.split(h):
                 d.add(*part.draw(x, y))
                 x += part.width + 10
+        if self.general_number and sheet.number == self.general_number:
+            d.add(*self._general(abbreviations or {}))
         for v in sheet.views:
             for name, lay in v.drawing.layers.items():  # the view's layers, as it declared them
                 d.layers.setdefault(name, lay)
