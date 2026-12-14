@@ -70,6 +70,19 @@ Rollable ribbon packs up to 8 times the fibers of loose tube into the same cross
 - **Data:** [JSON](../howto/data/fiber-cables.json) · [Optical cables CSV](../howto/data/fiber-cables-cables.csv)
 - **To be verified:** each maker's current data sheet; TIA-598-D colors (#81)
 
+#### Optical loss budget, worked: will the link close?
+
+r1 · 1 page
+
+[![Four worked steps. 1. Link attenuation: A equals α times L plus n sub c times a sub c plus n sub s times a sub s plus M sub c; equals 0.4 dB/km times 2.5 km plus 2 times 0.5 dB plus 4 times 0.1 dB plus 3 dB; equals 5.4 dB. 2. Attenuation the transceivers allow: A sub max equals P sub min minus S sub rx minus P sub pen minus M; equals −8.2 dBm minus open −14.4 dBm close minus 0 dB minus 0 dB; equals 6.2 dB. 3. Power at the receiver: P sub R equals P sub min minus A; equals −8.2 dBm minus 5.4 dB; equals −13.6 dBm is at least S sub rx plus P sub pen equals −14.4 dBm. 4. What is left: spare equals A sub max minus A equals 0.8 dB. A stacked bar shows the link attenuation by component, fiber 1 dB, connectors (mated pairs) 1 dB, splices 0.4 dB, cable margin 3 dB, against 6.2 dB allowed, leaving 0.8 dB spare.](sheets/optical-loss-budget.png){ loading=lazy }](sheets/optical-loss-budget-letter.pdf)
+
+Add up what the link loses, subtract it from what the transceivers allow, and check the power left at the receiver. This 2.5 km 10GBASE-LR link loses 5.4 dB of the 6.2 dB its optics allow, so −13.6 dBm reaches the receiver with 0.8 dB to spare.
+
+- **Print:** [PDF, US Letter](sheets/optical-loss-budget-letter.pdf) · [PDF, ISO A4](sheets/optical-loss-budget-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/optical-loss-budget.png) · [SVG](sheets/optical-loss-budget.svg)
+- **Data:** [JSON](../howto/data/optical-loss-budget.json) · [Worked link CSV](../howto/data/optical-loss-budget-link.csv)
+- **To be verified:** IEEE 802.3 Clause 52, for the 10GBASE-LR figures (#82)
+
 ### Testing and OTDR
 
 #### Reading an OTDR trace: what each event looks like

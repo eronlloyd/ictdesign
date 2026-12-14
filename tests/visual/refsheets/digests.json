@@ -61,6 +61,15 @@
     "letter": "1d3d8fd13c44736a273fbdee7d99d51d4e72c5fdb0a528462923cee6bab828e8",
     "a4": "b82f6f2a9a82d02fd6218b5a08a561fc8cbac47d22332a775edc972491ef4f1d"
   },
+  "optical-loss-budget": {
+    "wide": "923afc817346744940b6e30bb344c4b04371e5e86cb535b3800f91c72f25f53f",
+    "letter": "f1f79ca84612b49e5b6acf9e86e791eb79dcc320fc8069f7c0412e96b5e21caf",
+    "a4": "77f8621a67b2bb000ef654085b4f55abd140e88120e27c2d7c7c3ee9d04e843e"
+  },
+  "optical-loss-budget/fiber": {
+    "letter": "c1215cc780bb485c933eed161a589b44668c18dc9d3a1a9780cf2de5896aaa28",
+    "a4": "81687c3ffc4d236f0dab6a9df6919105b258b02541b3c89be8db5a4bd7f29998"
+  },
   "pluggable-form-factors": {
     "wide": "1fb30f2289f54804839075a4c4b378e41a37c1dad4bc1ce62cbf3a4dd76ec754",
     "letter": "5ab26f06b82054fc7f0b36210b8fbf2043be39a03289f2d751fe107d0c108153",

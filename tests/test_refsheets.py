@@ -816,3 +816,21 @@ def test_ipv4_subnetting_sheet_matches_the_calculator():
         assert s.check(f) == []
     texts = _texts(s.page("letter-portrait"))
     assert "26 network bits" in texts and "6 host bits" in texts
+
+
+def test_optical_loss_budget_sheet_shows_the_library_s_numbers():
+    from ictdesign.optical.budget import PowerInput, calculate_loss, calculate_power
+    from ictdesign.refsheets.loss_budget import LINK, PRESET, equations
+
+    s = sheet("optical-loss-budget")
+    loss = calculate_loss(LINK)
+    power = calculate_power(PowerInput.from_preset(PRESET, attenuation_max_db=loss.total_db))
+    # hand check: 0.4 dB/km x 2.5 km + 2 x 0.5 dB + 4 x 0.1 dB + 3 dB margin = 5.4 dB
+    assert s.item("total")[1]["loss_db"] == round(0.4 * 2.5 + 2 * 0.5 + 4 * 0.1 + 3, 2)
+    assert s.item("allowed")[1]["loss_db"] == round(power.max_attenuation_db, 2) == 6.2
+    alts = [eq.alt for _, eq in equations()]
+    assert alts[0].endswith("equals 5.4 dB")
+    assert "−13.6 dBm" in alts[2] and "0.8 dB" in alts[3]
+    assert power.passes
+    for f in s.formats:
+        assert s.check(f) == []

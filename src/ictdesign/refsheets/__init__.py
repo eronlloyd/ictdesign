@@ -9,7 +9,7 @@ on a social image size or a paper size from ``FORMATS``. A ``LinkCard`` (``refsh
 is the 1200 × 630 px picture a page shows when it is shared, as each blog post's is.
 
 >>> len(SHEETS), sorted(SHEETS)[:3]
-(11, ['connector-field-guide', 'connector-types', 'fiber-cables'])
+(12, ['connector-field-guide', 'connector-types', 'fiber-cables'])
 >>> sheet("rj45-pinouts").formats
 ('wide', 'letter', 'a4')
 """
@@ -38,6 +38,7 @@ from .layout import (
     format_of,
     notice,
 )
+from .loss_budget import optical_loss_budget
 from .otdr import reading_an_otdr_trace
 from .poe import poe_at_a_glance
 from .polarity import mpo_polarity
@@ -56,6 +57,7 @@ SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
     "reading-an-otdr-trace": reading_an_otdr_trace,
     "fiber-reach": fiber_reach,
     "ipv4-subnetting": ipv4_subnetting,
+    "optical-loss-budget": optical_loss_budget,
 }
 
 
@@ -75,5 +77,5 @@ __all__ = [
     "SHEETS", "sheet", "connector_field_guide", "connector_types", "poe_at_a_glance",
     "mpo_polarity", "fiber_cables", "fiber_color_code", "pluggable_form_factors",
     "rj45_pinouts", "reading_an_otdr_trace", "fiber_reach",
-    "ipv4_subnetting",
+    "ipv4_subnetting", "optical_loss_budget",
 ]  # fmt: skip

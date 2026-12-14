@@ -24,7 +24,7 @@ sheet in the library is on the [Resources](../resources/index.md) page, to print
 ```pycon
 >>> from ictdesign.refsheets import SHEETS, sheet
 >>> sorted(SHEETS)
-['connector-field-guide', 'connector-types', 'fiber-cables', 'fiber-color-code', 'fiber-reach', 'ipv4-subnetting', 'mpo-polarity', 'pluggable-form-factors', 'poe-at-a-glance', 'reading-an-otdr-trace', 'rj45-pinouts']
+['connector-field-guide', 'connector-types', 'fiber-cables', 'fiber-color-code', 'fiber-reach', 'ipv4-subnetting', 'mpo-polarity', 'optical-loss-budget', 'pluggable-form-factors', 'poe-at-a-glance', 'reading-an-otdr-trace', 'rj45-pinouts']
 >>> s = sheet("rj45-pinouts")
 >>> s.title
 'RJ45 pinouts: T568A, T568B and the pins each application uses'
@@ -186,6 +186,22 @@ and the special-purpose blocks from
 
 <!-- output: d as ipv4-subnetting-letter-portrait.svg -->
 ![IPv4 subnetting: the worked example 192.168.10.77/26 in binary with 26 network bits and 6 host bits, its network 192.168.10.64, broadcast 192.168.10.127 and 62 usable hosts; tables of prefix lengths /8 to /32 with mask, wildcard, addresses and usable hosts; and the special-purpose blocks from 0.0.0.0/8 to 255.255.255.255/32 with the RFC that sets each aside](images/ipv4-subnetting-letter-portrait.svg)
+
+Optical loss budget, worked sets each step as an equation with
+[`draw.equations`](../reference/draw/equations.md): the link attenuation from
+[`optical.budget`](../reference/optical/budget.md)'s `calculate_loss`, the attenuation a
+10GBASE-LR pair allows from `calculate_power`, the power at the receiver and the spare. The
+numbers are the library's, not the drawn expression's:
+
+```pycon
+>>> budget = sheet("optical-loss-budget")
+>>> budget.item("total")[1]["loss_db"], budget.item("allowed")[1]["loss_db"]
+(5.4, 6.2)
+>>> d = budget.page("wide")
+```
+
+<!-- output: d as optical-loss-budget-wide.svg -->
+![Optical loss budget, worked: four steps for a 2.5 km 10GBASE-LR link at 1310 nm. Link attenuation A = α·L + n_c·a_c + n_s·a_s + M_c = 0.4 dB/km × 2.5 km + 2 × 0.5 dB + 4 × 0.1 dB + 3 dB = 5.4 dB; allowed A_max = P_min − S_rx − P_pen − M = 6.2 dB; received power −13.6 dBm against −14.4 dBm; 0.8 dB spare; beside a stacked bar of fiber, connectors, splices and margin against the 6.2 dB allowed, and a table of the components](images/optical-loss-budget-wide.svg)
 
 ## Pick a format
 

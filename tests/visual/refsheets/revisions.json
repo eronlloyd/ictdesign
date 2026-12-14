@@ -27,6 +27,10 @@
     "revision": 1,
     "digest": "550da24412f2574672293a3c9ff91e89fb9b938eb0138089d1a50343fb984ac4"
   },
+  "optical-loss-budget": {
+    "revision": 1,
+    "digest": "923afc817346744940b6e30bb344c4b04371e5e86cb535b3800f91c72f25f53f"
+  },
   "pluggable-form-factors": {
     "revision": 1,
     "digest": "1fb30f2289f54804839075a4c4b378e41a37c1dad4bc1ce62cbf3a4dd76ec754"
