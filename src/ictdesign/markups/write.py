@@ -120,6 +120,40 @@ def add_markup(pdf: bytes | str | Path, page: int = 0, *, kind: str = "cloud",
     the markup's ``NM``; without one it is made from its page, place and text, so the same call
     gives the same file.
 
+    Parameters
+    ----------
+    pdf
+        The PDF's bytes or path.
+    page
+        The page, from 0.
+    kind
+        The markup's kind, one of ``KINDS``.
+    box_mm
+        (x, y, width, height) on the sheet, in mm, y down.
+    text
+        What it says.
+    author
+        Its author.
+    subject
+        Its subject.
+    status
+        A review status to set.
+    status_by
+        Who set the status; the author by default.
+    color
+        ``red``, ``blue``, ``green`` or ``black``.
+    columns
+        Custom column values.
+    id
+        The markup's ``NM``; made from its page, place and text by default.
+    created
+        Its creation time.
+
+    Returns
+    -------
+    bytes
+        The PDF with the markup.
+
     Raises
     ------
     MarkupError
@@ -228,6 +262,25 @@ def label_pages(pdf: bytes | str | Path, labels: list[str]) -> bytes:
     pages by sheet number: the names a viewer shows for them, and ``Markup.sheet`` reads
     back. An empty label, and every page after the last label, keeps its page number.
 
+    Parameters
+    ----------
+    pdf
+        The PDF's bytes or path.
+    labels
+        The labels, from the first page.
+
+    Returns
+    -------
+    bytes
+        The labeled PDF.
+
+    Raises
+    ------
+    MarkupError
+        There are more labels than pages.
+
+    Examples
+    --------
     >>> from ictdesign.markups import label_pages, read_markups, sample_pdf
     >>> [m.sheet for m in read_markups(label_pages(sample_pdf(), ["E-101"]))]
     ['E-101']
@@ -254,7 +307,18 @@ def sample_pdf(marked: bool = True) -> bytes:
     """A one-sheet PDF (US letter, landscape), its page labeled ``T-101``, with a rack ``A01``
     drawn on it and one reviewer's cloud over the rack, accepted: the file the examples in the
     docs read. ``marked=False`` gives the same sheet before review: the clean copy
-    ``find_flattened`` compares against. Needs ``ictdesign[pdf,markups]``."""
+    ``find_flattened`` compares against. Needs ``ictdesign[pdf,markups]``.
+
+    Parameters
+    ----------
+    marked
+        Whether to add the reviewer's cloud.
+
+    Returns
+    -------
+    bytes
+        The PDF.
+    """
     from ..draw import Drawing, Meta, Rect, Text
     from ..draw.pdf import pdf_pages
 

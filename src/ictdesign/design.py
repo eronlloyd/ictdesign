@@ -151,7 +151,27 @@ def _name(name: str, what: str) -> str:
 
 
 def add_space(design: Design, name: str, *, kind: str = "telecommunications-room") -> Design:
-    """The design with a new space."""
+    """The design with a new space.
+
+    Parameters
+    ----------
+    design
+        The design.
+    name
+        The space's name.
+    kind
+        The kind of space.
+
+    Returns
+    -------
+    Design
+        The new design.
+
+    Raises
+    ------
+    DesignError
+        The name is taken or not valid, or the kind is unknown.
+    """
     from .spaces.floor import SPACE_KINDS
 
     _name(name, "space")
@@ -165,7 +185,31 @@ def add_space(design: Design, name: str, *, kind: str = "telecommunications-room
 
 def add_rack(design: Design, name: str, rack_type: str, *, space: str = "",
              power_budget_w: float | None = None) -> Design:  # fmt: skip
-    """The design with a new, empty rack, in ``space`` if given (it must be there)."""
+    """The design with a new, empty rack, in ``space`` if given (it must be there).
+
+    Parameters
+    ----------
+    design
+        The design.
+    name
+        The rack's name.
+    rack_type
+        The rack type's slug.
+    space
+        The space it stands in.
+    power_budget_w
+        Its power budget.
+
+    Returns
+    -------
+    Design
+        The new design.
+
+    Raises
+    ------
+    DesignError
+        The name is taken or not valid, or the space is not there.
+    """
     _name(name, "rack")
     if any(r.name == name for r in design.racks):
         raise DesignError(f"There is a rack “{name}” already.")
@@ -177,7 +221,33 @@ def add_rack(design: Design, name: str, rack_type: str, *, space: str = "",
 
 def place(design: Design, rack: str, device_type: str, position: float | None, *,
           face: Literal["front", "rear"] = "front", name: str = "") -> Design:  # fmt: skip
-    """The design with a device placed in a rack, its bottom in unit ``position``."""
+    """The design with a device placed in a rack, its bottom in unit ``position``.
+
+    Parameters
+    ----------
+    design
+        The design.
+    rack
+        The rack's name.
+    device_type
+        The device type's slug.
+    position
+        The unit of its bottom; None for unracked.
+    face
+        ``front`` or ``rear``.
+    name
+        The device's name.
+
+    Returns
+    -------
+    Design
+        The new design.
+
+    Raises
+    ------
+    DesignError
+        The rack is not there, or the name is taken or not valid.
+    """
     i = _rack_index(design, rack)
     if name:
         _name(name, "device")
@@ -191,7 +261,31 @@ def place(design: Design, rack: str, device_type: str, position: float | None, *
 def move(design: Design, device: str, position: float | None, *, rack: str = "",
          face: Literal["front", "rear"] | None = None) -> Design:  # fmt: skip
     """The design with a named device moved to ``position``, on ``face`` and into ``rack``
-    when given."""
+    when given.
+
+    Parameters
+    ----------
+    design
+        The design.
+    device
+        The device's name.
+    position
+        The unit of its bottom; None for unracked.
+    rack
+        The rack to move it into; its own by default.
+    face
+        ``front`` or ``rear``; its own by default.
+
+    Returns
+    -------
+    Design
+        The new design.
+
+    Raises
+    ------
+    DesignError
+        The device or rack is not there.
+    """
     i, j = _device_index(design, device)
     dev = design.racks[i].devices[j]
     dev = replace(dev, position=position, face=face or dev.face)
@@ -209,7 +303,25 @@ _LINE = re.compile(r'^[^\n"|#]*(?:"[^"\n]*"[^\n"|]*)*$')
 
 def connect(design: Design, line: str) -> Design:
     """The design with a cable, as the ``cabling.patching`` line for it. ``check`` reads the
-    line; an edit only refuses one that is not a single line."""
+    line; an edit only refuses one that is not a single line.
+
+    Parameters
+    ----------
+    design
+        The design.
+    line
+        The cable's ``cabling.patching`` line.
+
+    Returns
+    -------
+    Design
+        The new design.
+
+    Raises
+    ------
+    DesignError
+        The text is not a single line.
+    """
     line = line.strip() if isinstance(line, str) else line
     if not isinstance(line, str) or not line or not _LINE.match(line):
         raise DesignError("A cable is one line, as FP-A1 1-2 to FP-A2 1-2, lc-lc-duplex-om4-2m "
@@ -218,7 +330,20 @@ def connect(design: Design, line: str) -> Design:
 
 
 def disconnect(design: Design, cable: int) -> Design:
-    """The design without the cable at index ``cable`` of ``design.cables``."""
+    """The design without the cable at index ``cable`` of ``design.cables``.
+
+    Parameters
+    ----------
+    design
+        The design.
+    cable
+        The cable's index.
+
+    Returns
+    -------
+    Design
+        The new design.
+    """
     if not isinstance(cable, int) or not 0 <= cable < len(design.cables):
         raise DesignError(f"No cable {cable}; the design has {len(design.cables)}, "
                           "numbered from 0.")  # fmt: skip
@@ -226,7 +351,25 @@ def disconnect(design: Design, cable: int) -> Design:
 
 
 def remove_space(design: Design, name: str) -> Design:
-    """The design without an empty space."""
+    """The design without an empty space.
+
+    Parameters
+    ----------
+    design
+        The design.
+    name
+        The space's name.
+
+    Returns
+    -------
+    Design
+        The new design.
+
+    Raises
+    ------
+    DesignError
+        No space has that name, or it holds racks.
+    """
     if not any(s.name == name for s in design.spaces):
         raise DesignError(f"No space “{name}”.")
     if held := [r.name for r in design.racks if r.space == name]:
@@ -237,13 +380,49 @@ def remove_space(design: Design, name: str) -> Design:
 
 def remove_rack(design: Design, name: str) -> Design:
     """The design without a rack and its devices; cables to them stay, for ``check`` to
-    report, until they are disconnected."""
+    report, until they are disconnected.
+
+    Parameters
+    ----------
+    design
+        The design.
+    name
+        The rack's name.
+
+    Returns
+    -------
+    Design
+        The new design.
+
+    Raises
+    ------
+    DesignError
+        No rack has that name.
+    """
     i = _rack_index(design, name)
     return _next(design, racks=design.racks[:i] + design.racks[i + 1 :])
 
 
 def remove_device(design: Design, name: str) -> Design:
-    """The design without a named device."""
+    """The design without a named device.
+
+    Parameters
+    ----------
+    design
+        The design.
+    name
+        The device's name.
+
+    Returns
+    -------
+    Design
+        The new design.
+
+    Raises
+    ------
+    DesignError
+        No device has that name.
+    """
     i, j = _device_index(design, name)
     r = design.racks[i]
     r = replace(r, devices=r.devices[:j] + r.devices[j + 1 :])
@@ -287,13 +466,42 @@ def _lines(design: Design) -> list[tuple[str, str]]:
 
 def to_text(design: Design) -> str:
     """The design as a cross-connect's text (``cabling.patching``): its name, each rack and
-    its devices, then the cables. Spaces are not part of the text."""
+    its devices, then the cables. Spaces are not part of the text.
+
+    Parameters
+    ----------
+    design
+        The design.
+
+    Returns
+    -------
+    str
+        The text.
+    """
     return "\n".join(t for t, _ in _lines(design))
 
 
 def from_text(text: str, *, name: str = "") -> Design:
     """A design from a cross-connect's text (``cabling.patching``), which must read; ``name``
-    overrides the text's own. Raises ``LineError`` for the text's first problem."""
+    overrides the text's own. Raises ``LineError`` for the text's first problem.
+
+    Parameters
+    ----------
+    text
+        The cross-connect's text.
+    name
+        The design's name; the text's own by default.
+
+    Returns
+    -------
+    Design
+        The design.
+
+    Raises
+    ------
+    LineError
+        The text does not read.
+    """
     from .cabling import patching
     from .spaces.racks import device_types, rack_types
 
@@ -310,7 +518,23 @@ def from_text(text: str, *, name: str = "") -> Design:
 
 def cross_connect(design: Design):
     """The design's ``cabling.patching.CrossConnect``, to draw (``.drawing()``) or to export.
-    Raises ``LineError`` for its first problem."""
+    Raises ``LineError`` for its first problem.
+
+    Parameters
+    ----------
+    design
+        The design.
+
+    Returns
+    -------
+    CrossConnect
+        The cross-connect.
+
+    Raises
+    ------
+    LineError
+        The design's text does not read.
+    """
     from .cabling import patching
 
     return patching.parse(to_text(design))
@@ -384,7 +608,18 @@ def check(design: Design) -> list[Problem]:
     """Every problem with a design, errors then warnings, each at its ``path`` in the document:
     names and spaces first; then, when those are sound, each line of its text as
     ``cabling.patching`` reads it (unknown types, devices off the rails or overlapping, a
-    port cabled twice, plugs that don't fit); then ``racks.check``'s airflow warnings."""
+    port cabled twice, plugs that don't fit); then ``racks.check``'s airflow warnings.
+
+    Parameters
+    ----------
+    design
+        The design.
+
+    Returns
+    -------
+    list[Problem]
+        The problems, errors first.
+    """
     out = _structure(design)
     if out:
         return out

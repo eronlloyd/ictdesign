@@ -67,7 +67,20 @@ MEDIA = {
 
 def media_shapes(points, media: str = "") -> list:
     """The shapes of a cable along ``points`` by its NetBox cable type ``media``: fiber in its
-    TIA-598 jacket color around a dark core, coax dashed, copper and anything else plain."""
+    TIA-598 jacket color around a dark core, coax dashed, copper and anything else plain.
+
+    Parameters
+    ----------
+    points
+        The cable's points.
+    media
+        Its NetBox cable type.
+
+    Returns
+    -------
+    list
+        The shapes.
+    """
     pts = tuple((float(x), float(y)) for x, y in points)
     color = jacket(media)
     if color:
@@ -81,6 +94,18 @@ def media_shapes(points, media: str = "") -> list:
 def media_name(media: str) -> str:
     """A cable's NetBox type in words, for a legend.
 
+    Parameters
+    ----------
+    media
+        The NetBox cable type.
+
+    Returns
+    -------
+    str
+        The name.
+
+    Examples
+    --------
     >>> media_name("smf-os2"), media_name("mmf-om4"), media_name("cat6a"), media_name("rg-6")
     ('Singlemode fiber, OS2', 'Multimode fiber, OM4', 'Category 6A copper', 'Coax, RG-6')
     """

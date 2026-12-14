@@ -76,7 +76,25 @@ def load(name: str) -> dict[str, Any]:
 
 
 def rows(name: str, table: str) -> list[dict[str, Any]]:
-    """The rows of an array of tables (``[[table]]``) in ``<name>.toml``, each with a source."""
+    """The rows of an array of tables (``[[table]]``) in ``<name>.toml``, each with a source.
+
+    Parameters
+    ----------
+    name
+        The data file's name, without ``.toml``.
+    table
+        The array of tables.
+
+    Returns
+    -------
+    list[dict[str, Any]]
+        The rows.
+
+    Raises
+    ------
+    DataError
+        The file has no such rows, or a row has no source.
+    """
     found = load(name).get(table)
     if not isinstance(found, list) or not found:
         raise DataError(f"{name}.toml has no [[{table}]] rows.")
@@ -88,7 +106,27 @@ def rows(name: str, table: str) -> list[dict[str, Any]]:
 
 def required(row: dict[str, Any], quantity: str, units: dict[str, float]) -> float:
     """A quantity a row must give, in any one of ``units`` (see ``value``); raises ``DataError``
-    naming the row and the quantity when it gives none."""
+    naming the row and the quantity when it gives none.
+
+    Parameters
+    ----------
+    row
+        The row.
+    quantity
+        The quantity's name.
+    units
+        Each unit's key suffix and its factor to the metric unit.
+
+    Returns
+    -------
+    float
+        The quantity, in the metric unit.
+
+    Raises
+    ------
+    DataError
+        The row gives none of the units, or more than one.
+    """
     found = value(row, quantity, units)
     if found is None:
         raise DataError(f"{row.get('slug', row)}: give {quantity} (in {', '.join(units)}).")
@@ -97,7 +135,27 @@ def required(row: dict[str, Any], quantity: str, units: dict[str, float]) -> flo
 
 def value(row: dict[str, Any], quantity: str, units: dict[str, float]) -> float | None:
     """A quantity given in any one of ``units`` (key suffix -> factor to the metric unit), e.g.
-    ``value(row, "od", {"mm": 1, "in": 25.4})``; None when the row has none of them."""
+    ``value(row, "od", {"mm": 1, "in": 25.4})``; None when the row has none of them.
+
+    Parameters
+    ----------
+    row
+        The row.
+    quantity
+        The quantity's name.
+    units
+        Each unit's key suffix and its factor to the metric unit.
+
+    Returns
+    -------
+    float | None
+        The quantity, in the metric unit, or None.
+
+    Raises
+    ------
+    DataError
+        The row gives the quantity in more than one unit.
+    """
     found = [
         (suffix, row[f"{quantity}_{suffix}"]) for suffix in units if f"{quantity}_{suffix}" in row
     ]

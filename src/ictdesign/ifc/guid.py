@@ -31,6 +31,18 @@ class GlobalIdError(ICTDesignError):
 def from_uuid(u: uuid.UUID | str) -> str:
     """The 22-character IFC GlobalId of a UUID.
 
+    Parameters
+    ----------
+    u
+        The UUID, or its text.
+
+    Returns
+    -------
+    str
+        The GlobalId.
+
+    Examples
+    --------
     >>> from_uuid("00000000-0000-0000-0000-000000000000")
     '0000000000000000000000'
     >>> from_uuid("ffffffff-ffff-ffff-ffff-ffffffffffff")
@@ -47,6 +59,23 @@ def from_uuid(u: uuid.UUID | str) -> str:
 def to_uuid(global_id: str) -> uuid.UUID:
     """The UUID an IFC GlobalId encodes.
 
+    Parameters
+    ----------
+    global_id
+        The GlobalId.
+
+    Returns
+    -------
+    UUID
+        The UUID.
+
+    Raises
+    ------
+    GlobalIdError
+        The text is not an IFC GlobalId.
+
+    Examples
+    --------
     >>> to_uuid("3$$$$$$$$$$$$$$$$$$$$$")
     UUID('ffffffff-ffff-ffff-ffff-ffffffffffff')
     """
@@ -61,6 +90,23 @@ def to_uuid(global_id: str) -> uuid.UUID:
 def global_id(key: str) -> str:
     """The GlobalId for an element's stable key, the same on every run.
 
+    Parameters
+    ----------
+    key
+        The element's stable key.
+
+    Returns
+    -------
+    str
+        The GlobalId.
+
+    Raises
+    ------
+    GlobalIdError
+        The key is empty.
+
+    Examples
+    --------
     >>> global_id("space:HDA-1") == global_id("space:HDA-1") != global_id("space:HDA-2")
     True
 

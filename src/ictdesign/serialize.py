@@ -130,6 +130,18 @@ def model_name(obj: Any) -> str:
     """The name of a model in a record's ``format`` (``rack``, ``splice-plan``), from the
     model, its class or its data.
 
+    Parameters
+    ----------
+    obj
+        The model, its class or its data.
+
+    Returns
+    -------
+    str
+        The model's name.
+
+    Examples
+    --------
     >>> from ictdesign.cabling.splices import SplicePlan
     >>> model_name(SplicePlan)
     'splice-plan'
@@ -195,12 +207,38 @@ def to_dict(obj: Any) -> dict:
 
 def dumps(obj: Any, indent: int | None = 2) -> str:
     """A model as JSON text, from ``to_dict``: keys in field order, a newline at the end.
-    Raises ValueError for a NaN or infinite number, which is not JSON."""
+    Raises ValueError for a NaN or infinite number, which is not JSON.
+
+    Parameters
+    ----------
+    obj
+        The model.
+    indent
+        The indent; None for one line.
+
+    Returns
+    -------
+    str
+        The JSON text.
+
+    Raises
+    ------
+    ValueError
+        A number is NaN or infinite.
+    """
     return json.dumps(to_dict(obj), indent=indent, ensure_ascii=False, allow_nan=False) + "\n"
 
 
 def save(obj: Any, path: str | Path) -> None:
-    """Write a model to a JSON file, as ``dumps`` gives it."""
+    """Write a model to a JSON file, as ``dumps`` gives it.
+
+    Parameters
+    ----------
+    obj
+        The model.
+    path
+        The file.
+    """
     Path(path).write_text(dumps(obj), encoding="utf-8")
 
 
@@ -381,12 +419,48 @@ def _not_json(token: str) -> Any:
 
 def loads(text: str, model: str | type | None = None) -> Any:
     """A model from JSON text (see ``from_dict``). ``NaN``, ``Infinity`` and ``-Infinity``,
-    which Python's ``json`` reads but JSON does not allow, are refused."""
+    which Python's ``json`` reads but JSON does not allow, are refused.
+
+    Parameters
+    ----------
+    text
+        The JSON text.
+    model
+        The model, by name or class; the record's ``format`` by default.
+
+    Returns
+    -------
+    object
+        The model.
+
+    Raises
+    ------
+    SerializationError
+        The text is not a valid record.
+    """
     return from_dict(json.loads(text, parse_constant=_not_json), model)
 
 
 def load(path: str | Path, model: str | type | None = None) -> Any:
-    """A model from a JSON file (see ``from_dict``)."""
+    """A model from a JSON file (see ``from_dict``).
+
+    Parameters
+    ----------
+    path
+        The file.
+    model
+        The model, by name or class; the record's ``format`` by default.
+
+    Returns
+    -------
+    object
+        The model.
+
+    Raises
+    ------
+    SerializationError
+        The file is not a valid record.
+    """
     return loads(Path(path).read_text(encoding="utf-8"), model)
 
 
@@ -481,6 +555,18 @@ def json_schema(model: str | type) -> dict:
     Each nested model is a definition under ``$defs``; text fields with a closed set of values
     (a face, a NetBox cable type, a polarity) are enums.
 
+    Parameters
+    ----------
+    model
+        The model, by name or class.
+
+    Returns
+    -------
+    dict
+        The schema.
+
+    Examples
+    --------
     >>> s = json_schema("rack")
     >>> s["$id"], s["required"]
     ('https://ictdesign.dev/schemas/rack-1.schema.json', ['format', 'schema', 'rack_type'])
@@ -512,6 +598,17 @@ def json_schema(model: str | type) -> dict:
 
 def schema_file(model: str | type) -> Path:
     """The path of a model's JSON Schema as shipped in the package
-    (``ictdesign/schemas/<model>-<schema>.schema.json``), to hand to a validator."""
+    (``ictdesign/schemas/<model>-<schema>.schema.json``), to hand to a validator.
+
+    Parameters
+    ----------
+    model
+        The model, by name or class.
+
+    Returns
+    -------
+    Path
+        The schema's path.
+    """
     name, _, schema = _model(model)
     return Path(str(resources.files("ictdesign") / "schemas" / f"{name}-{schema}.schema.json"))

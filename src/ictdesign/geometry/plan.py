@@ -29,7 +29,18 @@ Box = tuple[float, float, float, float]  # x0, y0, x1, y1
 
 
 def bounding_box(points: Iterable[Point]) -> Box:
-    """The smallest box that holds ``points``."""
+    """The smallest box that holds ``points``.
+
+    Parameters
+    ----------
+    points
+        The points.
+
+    Returns
+    -------
+    tuple[float, float, float, float]
+        (x0, y0, x1, y1).
+    """
     pts = list(points)
     xs, ys = [p[0] for p in pts], [p[1] for p in pts]
     return min(xs), min(ys), max(xs), max(ys)
@@ -37,19 +48,60 @@ def bounding_box(points: Iterable[Point]) -> Box:
 
 def boxes_overlap(a: Box, b: Box, tol: float = 1e-6) -> bool:
     """Whether two boxes share some area: boxes that only touch, or overlap by no more than
-    ``tol`` (mm), don't."""
+    ``tol`` (mm), don't.
+
+    Parameters
+    ----------
+    a
+        One box, (x0, y0, x1, y1).
+    b
+        The other box.
+    tol
+        The overlap that does not count, in mm.
+
+    Returns
+    -------
+    bool
+        Whether they overlap.
+    """
     return a[0] < b[2] - tol and b[0] < a[2] - tol and a[1] < b[3] - tol and b[1] < a[3] - tol
 
 
 def grow_box(b: Box, d: float) -> Box:
-    """A box grown by ``d`` (mm) on every side, or shrunk where ``d`` is negative."""
+    """A box grown by ``d`` (mm) on every side, or shrunk where ``d`` is negative.
+
+    Parameters
+    ----------
+    b
+        The box, (x0, y0, x1, y1).
+    d
+        How far to grow it, in mm.
+
+    Returns
+    -------
+    tuple[float, float, float, float]
+        The grown box.
+    """
     return b[0] - d, b[1] - d, b[2] + d, b[3] + d
 
 
 def clip_to_box(poly: Sequence[Point], box: Box) -> list[Point]:
     """The part of the polygon ``poly`` inside ``box`` (Sutherland-Hodgman: the box is convex,
     so any polygon, convex or not, clips correctly; its area is right, though a concave
-    polygon's part may run along the box's edge between its pieces)."""
+    polygon's part may run along the box's edge between its pieces).
+
+    Parameters
+    ----------
+    poly
+        The polygon.
+    box
+        The box, (x0, y0, x1, y1).
+
+    Returns
+    -------
+    list[tuple[float, float]]
+        The clipped polygon's points.
+    """
     x0, y0, x1, y1 = box
 
     def at_x(x: float):
@@ -82,7 +134,18 @@ def clip_to_box(poly: Sequence[Point], box: Box) -> list[Point]:
 
 def area_and_centroid(poly: Sequence[Point]) -> tuple[float, Point]:
     """A polygon's area (mm², whichever way it winds) and centroid; (0, (0, 0)) if it has
-    none."""
+    none.
+
+    Parameters
+    ----------
+    poly
+        The polygon.
+
+    Returns
+    -------
+    tuple[float, tuple[float, float]]
+        (area, centroid).
+    """
     a = cx = cy = 0.0
     for i, (x2, y2) in enumerate(poly):
         x1, y1 = poly[i - 1]

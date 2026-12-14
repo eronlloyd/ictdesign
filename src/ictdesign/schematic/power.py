@@ -64,13 +64,25 @@ def device_functions(device: str) -> list[tuple[str, str]]:
     """Each function of a device number as drawings write them (``"52"``, ``"50/51G"``,
     ``"52-1"``), with the name IEEE C37.2 gives its number.
 
-    >>> device_functions("50/51G")
-    [('50', 'Instantaneous overcurrent relay'), ('51G', 'AC time overcurrent relay')]
+    Parameters
+    ----------
+    device
+        The device number, as drawings write it.
+
+    Returns
+    -------
+    list[tuple[str, str]]
+        (number, name) for each function.
 
     Raises
     ------
     SchematicError
         For a number the library's table doesn't hold (``data/device_numbers.toml``).
+
+    Examples
+    --------
+    >>> device_functions("50/51G")
+    [('50', 'Instantaneous overcurrent relay'), ('51G', 'AC time overcurrent relay')]
     """
     from ..data import rows
 

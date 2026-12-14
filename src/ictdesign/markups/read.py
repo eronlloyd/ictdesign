@@ -157,6 +157,26 @@ def markup_kind(subtype: str, intent: str = "", cloudy: bool = False, measured: 
     without the slash), its intent ``IT``, whether its border is a cloud, whether it carries a
     measurement and whether a line ends in an arrow.
 
+    Parameters
+    ----------
+    subtype
+        The PDF ``Subtype``.
+    intent
+        The intent ``IT``.
+    cloudy
+        Whether its border is a cloud.
+    measured
+        Whether it carries a measurement.
+    arrow
+        Whether a line ends in an arrow.
+
+    Returns
+    -------
+    str
+        The kind.
+
+    Examples
+    --------
     >>> markup_kind("Polygon", "PolygonCloud"), markup_kind("FreeText", "FreeTextCallout")
     ('cloud', 'callout')
     >>> markup_kind("Line", arrow=True), markup_kind("PolyLine", measured=True)
@@ -187,6 +207,18 @@ def pdf_date(text: str) -> datetime | None:
     """A PDF date string (``D:20261213143000-05'00'``) as a datetime, with its time zone when
     the string gives one; None when it can't be read.
 
+    Parameters
+    ----------
+    text
+        The PDF date string.
+
+    Returns
+    -------
+    datetime | None
+        The datetime, or None.
+
+    Examples
+    --------
     >>> pdf_date("D:20261213143000-05'00'").isoformat()
     '2026-12-13T14:30:00-05:00'
     >>> pdf_date("garbage") is None
@@ -421,6 +453,16 @@ def read_markups(source: bytes | str | Path) -> list[Markup]:
     fields, pop-ups) and replies, which come with the markup they answer, are left out of the
     list.
 
+    Parameters
+    ----------
+    source
+        The PDF's bytes or path.
+
+    Returns
+    -------
+    list[Markup]
+        The markups.
+
     Raises
     ------
     MarkupError
@@ -505,7 +547,27 @@ def _png(image) -> bytes:
 
 def page_png(source: bytes | str | Path, page: int, *, dpi: float = 72.0) -> bytes:
     """A page of the PDF as a PNG at ``dpi``, as a reader sees it, markups and all
-    (``ictdesign[markups]``)."""
+    (``ictdesign[markups]``).
+
+    Parameters
+    ----------
+    source
+        The PDF's bytes or path.
+    page
+        The page, from 0.
+    dpi
+        The resolution.
+
+    Returns
+    -------
+    bytes
+        The PNG.
+
+    Raises
+    ------
+    MarkupError
+        The page is not in the file.
+    """
     return _png(_render(source, page, dpi / 72, (0, 0, 0, 0)))
 
 
@@ -513,6 +575,22 @@ def crop_png(source: bytes | str | Path, markup: Markup, *, dpi: float = 150.0,
              pad_mm: float = 10.0) -> bytes:  # fmt: skip
     """The region of the sheet a markup covers, with ``pad_mm`` round it, as a PNG at ``dpi``,
     markups and all: for a report, or to hand to a vision model (``ictdesign[markups]``).
+
+    Parameters
+    ----------
+    source
+        The PDF's bytes or path.
+    markup
+        The markup.
+    dpi
+        The resolution.
+    pad_mm
+        The margin around the markup.
+
+    Returns
+    -------
+    bytes
+        The PNG.
 
     Raises
     ------
