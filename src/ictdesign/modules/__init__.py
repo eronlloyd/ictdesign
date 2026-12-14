@@ -6,18 +6,31 @@ collection of placed elements (racks, the equipment that comes with them, pathwa
 smaller modules), stamped on a floor as many times as the design needs, turned and mirrored.
 
 * ``stamps``: ``Module`` and its members, ``stamp``, ``array`` and ``grid`` to place copies,
-  and ``flatten`` to put the copies' members into a ``spaces.floor.Layout``, so every check,
-  drawing and export of a layout works on them.
+  ``Override`` to change one copy, and ``flatten`` to put the copies' members into a
+  ``spaces.floor.Layout``, so every check, drawing and export of a layout works on them.
+* ``rollup``: what a module supplies (``Supply``: power on each path, cooling, uplinks, floor
+  rating) against what its racks need, for each copy and in total, through
+  ``spaces.capacity``.
 
-What a module declares and rolls up (area, power, cooling, connectivity, weight), the checks
-that run on one module and on its copies, its interfaces, sheets and IFC mapping come in the
-next phases of #548.
+The checks that run on copies together, a module's interfaces, its sheets and its IFC mapping
+come in the next phases of #548.
 """
 
+from .rollup import (
+    SERVICES,
+    Balance,
+    CopyRollup,
+    Rollup,
+    Supply,
+    capacity_plan,
+    rollup,
+    rollup_rows,
+)
 from .stamps import (
     Module,
     ModuleError,
     ModuleRack,
+    Override,
     SubModule,
     array,
     flatten,
@@ -28,5 +41,6 @@ from .stamps import (
     stamp,
 )
 
-__all__ = ["Module", "ModuleError", "ModuleRack", "SubModule", "array", "flatten", "footprint",
-           "grid", "name_of", "row", "stamp"]  # fmt: skip
+__all__ = ["Module", "ModuleError", "ModuleRack", "Override", "SubModule", "array", "flatten",
+           "footprint", "grid", "name_of", "row", "stamp", "SERVICES", "Supply", "Balance",
+           "CopyRollup", "Rollup", "capacity_plan", "rollup", "rollup_rows"]  # fmt: skip

@@ -171,6 +171,7 @@ nav = [
     ] },
     { "Modules" = [
       "reference/modules/index.md",
+      { "modules.rollup" = "reference/modules/rollup.md" },
       { "modules.stamps" = "reference/modules/stamps.md" },
     ] },
     { "Planning" = [
