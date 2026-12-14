@@ -79,6 +79,9 @@ the [tutorial](../intro/tutorial01.md).
   checks for what would print wrong.
 - [Put links in drawings and drawing sets](links.md): web, email and sheet-to-sheet links
   in SVG and PDF, a sheet index that jumps to its sheets, and bubbles that jump to their views.
+- [Draw a section with lines of sight](section-views.md): a vertical cut drawn flat with
+  stretched heights, lines of sight stopped at what is in their way, and heights dimensioned
+  by their real value.
 - [Draw equipment for a live page](live-equipment.md): ports and lights that change state,
   ports as connection points with connections checked, cords that hang to their length,
   device screens, and one part redrawn for a page to swap.

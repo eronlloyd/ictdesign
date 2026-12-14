@@ -60,6 +60,9 @@ a cable manager, with its slack hung to the cord's length and its bend radius ch
 ``draw.screens`` shows a drawing of its own in a clipped box on a part, a device's display,
 and ``to_svg_fragment`` writes one part as it is in the whole drawing, for a page to swap.
 
+``draw.section`` draws section views: a vertical cut with stretched heights, lines of sight
+stopped at the first obstruction in their way, and heights dimensioned by their real value.
+
 ``draw.text`` estimates text widths to fit labels, and ``draw.layout`` places things in
 grids, stacks and rack units, wraps outlines around circles, and finds an open corner for a
 legend (``open_corner``), clear of everything else on the page.

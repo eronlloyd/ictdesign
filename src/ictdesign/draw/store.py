@@ -39,6 +39,7 @@ from pathlib import Path
 from typing import Any
 
 from ..errors import ICTDesignError
+from ..precision import STORE_DIGITS
 from .drawing import Drawing, Layer
 from .shapes import (
     Anchor,
@@ -66,7 +67,7 @@ from .transform import Transform
 FORMAT = "ictdesign.drawing"
 OLD_FORMAT = "ictdesigntools.drawing"  # written before the rename (0.4 and earlier); still reads
 SCHEMA = 2
-DIGITS = 6  # decimal places kept: a millionth of a drawing unit
+DIGITS = STORE_DIGITS  # decimal places kept: a millionth of a drawing unit
 
 # Every type a stored drawing holds, by the name it is written under. Renaming a class means
 # keeping its old name here (and a migration) so files written before still read.
