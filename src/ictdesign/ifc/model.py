@@ -314,13 +314,9 @@ def _carrier_shape(c: Component, length: float) -> tuple[Geometry, ...]:
 
 def _fitting_shape(c: Component) -> tuple[Geometry, ...]:
     h = c.width_mm / 2
-    d = min(c.depth_mm, 25.0) if c.carrier in ("runway", "ladder") else c.depth_mm
+    d = RAIL_MM[0] if c.carrier == "runway" else c.depth_mm  # walls as high as the rails
     if c.kind == "waterfall":
-        from ..pathways.components import WATERFALL_LIP_MM
-
-        lip = WATERFALL_LIP_MM
-        return (Geometry("box", (0.0, _r(-c.width_mm / 2), _r(-80.0), lip, _r(c.width_mm),
-                                 80.0)),)  # fmt: skip  # from the tray edge out to its lip
+        return (_waterfall_shape(c),)
     if c.carrier == "conduit":
         r = c.product.outer_mm / 2
         return (Geometry("box", (_r(-r), _r(-r), 0.0, _r(2 * r), _r(2 * r), _r(2 * r))),)
@@ -330,6 +326,19 @@ def _fitting_shape(c: Component) -> tuple[Geometry, ...]:
         return _swept_shape(c, d)
     return (Geometry("box", (_r(-h), _r(-h), 0.0, _r(2 * h), _r(2 * h), _r(SHEET_MM * 3))),
             Geometry("prism", outline=_frame_outline(h), z0=0.0, dz=_r(d)))  # fmt: skip
+
+
+def _waterfall_shape(c: Component, step_deg: float = 7.5) -> Geometry:
+    """A waterfall: a sheet that curves down from the tray's edge (x = 0, z = 0) round a
+    quarter circle, out to its lip, swept across the tray's width."""
+    from ..pathways.components import WATERFALL_LIP_MM
+
+    r, t = WATERFALL_LIP_MM, SHEET_MM * 1.5
+    n = max(2, math.ceil(90 / step_deg))
+    angles = [math.pi / 2 * i / n for i in range(n + 1)]
+    outer = [(r * math.sin(a), r * math.cos(a) - r) for a in angles]
+    inner = [((r - t) * math.sin(a), (r - t) * math.cos(a) - r) for a in reversed(angles)]
+    return _across([*outer, *inner], -c.width_mm / 2, c.width_mm / 2)
 
 
 def _swept_shape(c: Component, d: float) -> tuple[Geometry, ...]:
@@ -360,6 +369,8 @@ def _swept_shape(c: Component, d: float) -> tuple[Geometry, ...]:
                 nx, ny = -nx, -ny
             inner.append((q[0] + nx * t, q[1] + ny * t))
         ring = [*edge, *reversed(inner)]
+        if len(set(ring)) < 3:  # an edge of one point (where two mouths meet) has no wall
+            continue
         out.append(Geometry("prism", outline=tuple(local(q) for q in ring), z0=0.0, dz=_r(d)))
     return tuple(out)
 
@@ -641,7 +652,7 @@ def _standard_carrier_psets(c: Component, schema: str) -> list:
     w, d = c.product.width_mm, c.product.depth_mm
     if c.carrier == "conduit":
         props = [("IsRigid", ("IfcBoolean", c.product.conduit in ("rmc", "emt"))),
-                 ("ConduitShapeType", ("IfcLabel", "CIRCULAR"))]  # fmt: skip
+                 ("ConduitShapeType", ("PEnum_ConduitShapeType", "CIRCULAR"))]  # fmt: skip
         if old:
             props += [("NominalWidth", ("IfcPositiveLengthMeasure", w)),
                       ("NominalHeight", ("IfcPositiveLengthMeasure", d))]  # fmt: skip
@@ -1130,7 +1141,8 @@ def _space_elements(layout: Layout, schema: str) -> list[Element]:
                            psets=_space_psets(s.name, s.kind, code),
                            quantities=_space_qto(polygon_area(s.outline), top - s.floor_mm),
                            parent=space_key(s.parent) if s.parent else ""))  # fmt: skip
-    kp, ko = resolve(schema, "IfcBuildingElementProxy", "PROVISIONFORSPACE", object_type="")
+    kp, ko = resolve(schema, "IfcBuildingElementProxy", "PROVISIONFORSPACE",
+                     object_type="KEEPOUT")  # fmt: skip
     for k in fl.keepouts:
         top = k.z_max_mm if k.z_max_mm is not None else fl.ceiling_mm
         out.append(Element(keepout_key(k), "IfcBuildingElementProxy", kp, ko or "KEEPOUT",

@@ -1,0 +1,10 @@
+id,name,outside,inside,free_egress,standard,source
+passage,Passage,Always free,Always free,true,ANSI/BHMA A156.2 and A156.13,"ANSI/BHMA A156.2 and A156.13 function descriptions, by reference"
+privacy,Privacy,"Locked by key, button or turn",Always free,true,ANSI/BHMA A156.2 and A156.13,"ANSI/BHMA A156.2 and A156.13 function descriptions, by reference: locked by an inside button or turn, emergency release outside"
+office,Office or entry,"Locked by key, button or turn",Always free,true,ANSI/BHMA A156.2 and A156.13,"ANSI/BHMA A156.2 and A156.13 function descriptions, by reference: locked by an inside button or turn, or by key outside"
+classroom,Classroom,"Locked by key, button or turn",Always free,true,ANSI/BHMA A156.2 and A156.13,"ANSI/BHMA A156.2 and A156.13 function descriptions, by reference: outside locked or unlocked by key from the outside"
+classroom-security,Classroom security,"Locked by key, button or turn",Always free,true,ANSI/BHMA A156.2 and A156.13,"ANSI/BHMA A156.2 and A156.13 function descriptions, by reference: outside locked by key from either side"
+storeroom,Storeroom,Always locked,Always free,true,ANSI/BHMA A156.2 and A156.13,"ANSI/BHMA A156.2 and A156.13 function descriptions, by reference: outside always locked, opened by key"
+exit-only,Exit only (no outside trim),Always locked,Always free,true,ANSI/BHMA A156.3,"ANSI/BHMA A156.3 exit device functions, by reference: no outside trim"
+electrified,Electrified (controller locks and unlocks the outside),Locked and unlocked by the controller,Always free,true,ANSI/BHMA A156.25,"ANSI/BHMA A156.25 electrified locking devices, by reference"
+dead-lock,"Deadbolt, key both sides",Always locked,Key,false,ANSI/BHMA A156.5 and A156.13,"ANSI/BHMA A156.5 and A156.13 deadlock functions, by reference: a key both sides gives no free egress"
