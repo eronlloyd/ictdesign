@@ -9,6 +9,8 @@
   (``Odn``), and builders for centralized, cascaded and tapped trees
 * ``orl``: the ODN's optical return loss from the OLT and from each ONU against the class
   floor (``odn_return_loss``)
+* ``planner``: the split ratio, splitters, OLT ports and fill of each serving area, from its
+  units, take rate, growth, spares and distance (``plan_area``, ``plan_areas``)
 * ``reach``: each ONT's fiber distance and the limit that binds it first (fiber distance,
   logical reach or power budget), and the port's differential distance (``port_reach``)
 * ``text``: an ODN as lines of text and back (``parse_odn``, ``diagnose_odn``,
@@ -16,7 +18,7 @@
 * ``tree``: a split plan as a graph (``gpon``) and the link attenuation to every ONT against
   a class (``ont_losses``)
 
-The names of all seven are importable from here, as ``network.pon.gpon`` always was.
+The names of all eight are importable from here, as ``network.pon.gpon`` always was.
 """
 
 from .budget import LinkBudget, OntBudget, ont_budgets
@@ -35,6 +37,7 @@ from .classes import (
 )
 from .odn import SITE_KINDS, Odn, cascaded, centralized, tapped
 from .orl import OdnReturnLoss, odn_return_loss
+from .planner import AreaPlan, PortPlan, SplitOption, plan_area, plan_areas
 from .reach import OntReach, PortReach, port_reach
 from .text import describe as describe_odn
 from .text import diagnose as diagnose_odn
@@ -42,6 +45,7 @@ from .text import parse as parse_odn
 from .tree import PON_CLASSES, OntLoss, gpon, ont_losses
 
 __all__ = [
+    "AreaPlan",
     "PON_CLASSES",
     "SITE_KINDS",
     "DifferentialDistance",
@@ -55,7 +59,9 @@ __all__ = [
     "OntReach",
     "PathClass",
     "PonError",
+    "PortPlan",
     "PortReach",
+    "SplitOption",
     "System",
     "cascaded",
     "centralized",
@@ -69,6 +75,8 @@ __all__ = [
     "parse_odn",
     "path_class",
     "path_classes",
+    "plan_area",
+    "plan_areas",
     "port_reach",
     "system",
     "systems",
