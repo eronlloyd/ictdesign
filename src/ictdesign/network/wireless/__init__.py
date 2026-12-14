@@ -13,9 +13,13 @@ fiber, as a chain of parts with losses, checked against cited limits.
 * ``das``: passive DAS trees from a source through coax, splitters, couplers, pads and in-line
   two-ports to antennas, with downlink and uplink levels at every node, couplers balanced for
   an even spread, and the checks a design review makes
+* ``propagation``: indoor path loss: free space (ITU-R P.525), ITU-R P.1238 site-general with
+  its fitted ranges and floor losses, log-distance and multi-wall, never P.1238 with walls
+* ``materials``: ITU-R P.2040 building materials, the loss through a wall of one, and walls on a
+  floor plan that a path crosses
 * ``problems``: the ``Problem`` every wireless check reports
 
-Propagation, coverage and ERRCS grading follow in 0.5.3
+Coverage and ERRCS grading follow in 0.5.3
 (issue #373). Every quantity carries its unit in its name: ``_dbm``, ``_dbi``, ``_db``,
 ``_mhz``, ``_hz``, ``_m``, ``_k``.
 """

@@ -119,6 +119,25 @@ Bidirectional at 1310 nm: fiber 2,000.0 m from A, 2,000.0 m from B
 An event seen from one end only keeps that end's reading, and two traces whose ends disagree
 on the fiber's length aren't paired, as they can't be the same fiber.
 
+`otdr.average()` makes one trace of the two. At each point, it takes half the difference between
+the A-to-B level and the mirrored B-to-A level. That cancels the fiber's backscatter, so the
+curve falls by exactly the loss up to each point: the splice steps down by its mean loss with no
+gain, and each section's slope is its true attenuation. Its events are the pairs, so it draws,
+analyzes and compares like any trace. Drawn with the A-to-B trace, the A trace steps 0.6 dB at
+the splice and the average 0.2 dB:
+
+```pycon
+>>> from ictdesign.optical.otdr.draw import trace_drawing
+>>> both = otdr.average(a, b)
+>>> [(round(e.position_m), e.loss_db) for e in otdr.analyze(both).events][:1]
+[(700, 0.2)]
+>>> d = trace_drawing(both, overlay=a, labels=("Average", "A to B"), window_m=(400, 1000), table=False)
+
+```
+
+<!-- output: d as otdr-average.svg -->
+![A 600 m stretch of two traces around the splice at 700 m: the orange A to B trace steps down 0.6 dB at the splice, and the blue average of both directions steps down 0.2 dB there, its markers reading 0.20 dB on the average and 0.60 dB from A](images/otdr-average.svg)
+
 For a test report, [`otdr.draw.bidirectional_table()`](../reference/optical/otdr/draw.md)
 lists the pairs with both readings and their mean side by side. Given limits, it checks the
 mean, as `check_pairs()` does, never either direction alone, and takes the higher of the two
@@ -148,6 +167,20 @@ its reflectance:
 
 <!-- output: d as otdr-bidirectional-table.svg -->
 ![A table of three events from both ends at 1310 nm: a 0.2 dB splice at 0.3 km seen from A only, a splice at 0.7 km reading 0.60 dB from A and -0.20 dB from B, a gainer whose mean of 0.20 dB passes, and a connector at 1.2 km whose mean loss of 0.50 dB passes but whose -45.0 dB reflectance fails, in red](images/otdr-bidirectional-table.svg)
+
+For the fiber's acceptance report, `bidirectional_sheet()` puts the two traces on one chart over
+that table, the B-to-A trace mirrored to the A end. Each marker carries its own direction's
+reading, so the sheet shows the gain from B that the mean takes in. `draw.pdf.pdf_file()` makes
+it a page:
+
+```pycon
+>>> from ictdesign.optical.otdr.draw import bidirectional_sheet
+>>> d = bidirectional_sheet(a, b, limits=limits)
+
+```
+
+<!-- output: d as otdr-bidirectional-sheet.svg -->
+![A bidirectional OTDR sheet at 1310 nm: a chart of the blue A to B and orange B to A traces over 2 km, the B to A trace mirrored, with each direction's markers and readings, the splice at 0.7 km reading 0.60 dB from A and -0.20 dB from B; below it the table of the three events from both ends, failing on the connector's -45.0 dB reflectance at 1.2 km](images/otdr-bidirectional-sheet.svg)
 
 ## Find the events yourself
 

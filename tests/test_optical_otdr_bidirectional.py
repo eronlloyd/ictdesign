@@ -167,3 +167,87 @@ def test_the_table_refuses_no_width():
     a, b = pair()
     with pytest.raises(OtdrDrawError):
         bidirectional_table(otdr.bidirectional(a, b), width_mm=0)
+
+
+# --- the average of both directions ------------------------------------------------------------
+
+
+@pytest.mark.parametrize("shift_m", [0.0, 12.0])
+def test_the_average_steps_by_each_splices_true_loss(shift_m):
+    a, b = pair(shift_m=shift_m)
+    found = otdr.analyze(otdr.average(a, b))
+    assert [round(e.position_m, -1) for e in found.events] == [3100, 5800, 6200, 7000]
+    # The mean of both directions: no gain at the change of fiber.
+    assert [e.loss_db for e in found.events[:3]] == pytest.approx([0.185, 0.43, 1.93], abs=0.03)
+
+
+def test_the_averages_events_are_the_pairs_then_the_end():
+    a, b = pair()
+    result = otdr.bidirectional(a, b)
+    both = otdr.average(a, b, result)
+    assert [e.loss_db for e in both.events[:3]] == [p.loss_db for p in result.pairs]
+    assert "end of fiber" in both.events[-1].kinds
+    assert both.events[-1].position_m == pytest.approx(LENGTH_M, abs=1)
+    assert [e.index for e in both.events] == [1, 2, 3, 4]
+    assert any("averaged" in w for w in both.warnings)
+    assert both.total_loss_db is None
+
+
+def test_the_average_keeps_a_reflection_and_the_higher_reflectance():
+    a = otdr.synthesize([E(1000.0, 0.5, reflectance_db=-50.0)], 3000.0, seed=1)
+    b = otdr.synthesize([E(2000.0, 0.5, reflectance_db=-45.0)], 3000.0, seed=2)
+    both = otdr.average(a, b)
+    assert (both.events[0].kind, both.events[0].reflectance_db) == ("reflective", -45.0)
+    found = otdr.analyze(both).events
+    assert (round(found[0].position_m), found[0].loss_db) == (1000, pytest.approx(0.5, abs=0.02))
+
+
+def test_the_average_is_as_long_as_a():
+    a, b = pair()
+    both = otdr.average(a, b)
+    assert len(both.samples) == len(a.samples)
+    assert both.samples.typecode == "H"
+    assert both.sample_spacing_m == a.sample_spacing_m
+
+
+def test_the_average_needs_samples():
+    a, b = pair()
+    bare = otdr.read(otdr.write(b), samples=False)
+    with pytest.raises(otdr.OtdrError, match="no samples"):
+        otdr.average(a, bare)
+
+
+# --- the acceptance sheet ----------------------------------------------------------------------
+
+
+def test_the_sheet_puts_both_traces_over_the_table():
+    from ictdesign.draw import Group, Polyline, Text, to_svg
+    from ictdesign.draw.pdf import pdf_file
+    from ictdesign.optical.otdr.draw import Limits, bidirectional_sheet
+
+    a, b = pair()
+    d = bidirectional_sheet(a, b, limits=Limits(event_loss_db=0.75))
+    assert d.title == "Bidirectional OTDR, 1310 nm, 30 ns pulse"
+    curves = [i for i in d.items if isinstance(i, Polyline)]
+    assert [c.title for c in curves] == ["A to B trace", "B to A trace"]
+    (table,) = [i for i in d.items if isinstance(i, Group)]
+    texts = [i.text for i in table.items if isinstance(i, Text)]
+    assert any(t.startswith("FAIL: 1 of 3 events fail on the mean") for t in texts)
+    # The table sits below the chart.
+    chart_bottom = max(y for c in curves for _, y in c.points)
+    assert table.transform.f > chart_bottom
+    # The chart isn't judged one direction at a time: no verdict but the table's.
+    assert sum(1 for t in [*texts, *(i.text for i in d.items if isinstance(i, Text))]
+               if t.startswith(("PASS", "FAIL"))) == 1  # fmt: skip
+    assert to_svg(d).startswith("<svg")
+    pytest.importorskip("reportlab")
+    assert pdf_file(d).startswith(b"%PDF")
+
+
+def test_the_sheet_takes_a_result_and_a_window():
+    from ictdesign.optical.otdr.draw import bidirectional_sheet
+
+    a, b = pair()
+    result = otdr.bidirectional(a, b)
+    d = bidirectional_sheet(a, b, result=result, window_m=(3000.0, 3300.0), title="Fiber 7")
+    assert d.title == "Fiber 7"
