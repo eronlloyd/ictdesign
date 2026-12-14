@@ -85,7 +85,20 @@ def _all() -> dict[str, CableConstruction]:
 
 def cables(construction: str = "", maker: str = "") -> list[CableConstruction]:
     """The cables of a ``construction`` and ``maker`` (all when not given), by construction,
-    maker and fiber count."""
+    maker and fiber count.
+
+    Parameters
+    ----------
+    construction
+        A construction; all by default.
+    maker
+        A maker; all by default.
+
+    Returns
+    -------
+    list[CableConstruction]
+        The cables.
+    """
     if construction and construction not in CONSTRUCTIONS:
         raise ConstructionError(f"No construction {construction!r}; use one of "
                                 f"{', '.join(CONSTRUCTIONS)}.")  # fmt: skip
@@ -96,7 +109,18 @@ def cables(construction: str = "", maker: str = "") -> list[CableConstruction]:
 
 
 def cable(slug: str) -> CableConstruction:
-    """A cable by its slug."""
+    """A cable by its slug.
+
+    Parameters
+    ----------
+    slug
+        The cable's slug.
+
+    Returns
+    -------
+    CableConstruction
+        The cable.
+    """
     try:
         return _all()[slug]
     except KeyError:
@@ -104,7 +128,18 @@ def cable(slug: str) -> CableConstruction:
 
 
 def sources(found: list[CableConstruction]) -> tuple[str, ...]:
-    """The sources of the cables given, each once."""
+    """The sources of the cables given, each once.
+
+    Parameters
+    ----------
+    found
+        The cables.
+
+    Returns
+    -------
+    tuple[str, ...]
+        The sources.
+    """
     return tuple(dict.fromkeys(c.source for c in found))
 
 
@@ -113,7 +148,20 @@ def sources(found: list[CableConstruction]) -> tuple[str, ...]:
 
 def hex_points(n: int, pitch: float) -> list[tuple[float, float]]:
     """The ``n`` points of a hexagonal grid of ``pitch`` nearest its center, innermost first:
-    where fibers packed as tightly as they go lie in a round bundle."""
+    where fibers packed as tightly as they go lie in a round bundle.
+
+    Parameters
+    ----------
+    n
+        How many points.
+    pitch
+        The distance between neighbors.
+
+    Returns
+    -------
+    list[tuple[float, float]]
+        The points, innermost first.
+    """
     k = int(math.sqrt(n)) + 2
     pts = []
     for row in range(-k, k + 1):
@@ -127,7 +175,20 @@ def hex_points(n: int, pitch: float) -> list[tuple[float, float]]:
 
 
 def bundle_mm(n: int, fiber_mm: float) -> float:
-    """The diameter of a round bundle of ``n`` fibers of ``fiber_mm`` packed hexagonally."""
+    """The diameter of a round bundle of ``n`` fibers of ``fiber_mm`` packed hexagonally.
+
+    Parameters
+    ----------
+    n
+        How many fibers.
+    fiber_mm
+        Each fiber's diameter.
+
+    Returns
+    -------
+    float
+        The bundle's diameter, in mm.
+    """
     pts = hex_points(n, fiber_mm)
     return 2 * max(math.hypot(x, y) for x, y in pts) + fiber_mm
 
@@ -135,7 +196,20 @@ def bundle_mm(n: int, fiber_mm: float) -> float:
 def rings(count: int, unit_mm: float) -> list[tuple[float, int]]:
     """How ``count`` units of ``unit_mm`` lie round a center: (radius, units) for each ring,
     one ring when it fits twelve or fewer, else an inner and an outer ring split to keep the
-    outer one smallest."""
+    outer one smallest.
+
+    Parameters
+    ----------
+    count
+        How many units.
+    unit_mm
+        Each unit's diameter.
+
+    Returns
+    -------
+    list[tuple[float, int]]
+        (radius, units) for each ring.
+    """
 
     def one(n: int) -> float:
         return unit_mm / (2 * math.sin(math.pi / n)) if n > 1 else 0.0
@@ -161,7 +235,22 @@ def rings(count: int, unit_mm: float) -> list[tuple[float, int]]:
 def cross_section(c: CableConstruction, x: float = 0.0, *, y: float = 0.0) -> list:
     """The cable's end centered on (x, y), to scale in millimeters: the jacket at its outside
     diameter, and its tubes and fibers (loose tube), its stack of ribbons in one tube (flat
-    ribbon) or its subunits of fibers bundled (rollable ribbon), in TIA-598 colors."""
+    ribbon) or its subunits of fibers bundled (rollable ribbon), in TIA-598 colors.
+
+    Parameters
+    ----------
+    c
+        The cable.
+    x
+        The center's x, in mm.
+    y
+        The center's y, in mm.
+
+    Returns
+    -------
+    list
+        The shapes.
+    """
     from ..draw import Circle, Rect
     from .splices import colors
 
@@ -241,6 +330,20 @@ def unit_fill_mm(n: int, core_mm: float) -> float:
     """The largest diameter ``n`` round units can have and still lie, in the rings ``rings``
     gives, inside a core of radius ``core_mm``.
 
+    Parameters
+    ----------
+    n
+        How many units.
+    core_mm
+        The core's radius.
+
+    Returns
+    -------
+    float
+        The largest unit diameter, in mm.
+
+    Examples
+    --------
     >>> round(unit_fill_mm(1, 5.0), 3), round(unit_fill_mm(6, 5.0), 3)
     (10.0, 3.333)
     """
@@ -265,6 +368,18 @@ def fits(c: CableConstruction) -> bool:
     data sheet gives no size, so a misfit shows the working is off). The 432-fiber ALTOS's 36
     tubes of 2.5 mm don't fit its 21.2 mm in two rings: its construction needs checking.
 
+    Parameters
+    ----------
+    c
+        The cable.
+
+    Returns
+    -------
+    bool
+        Whether the tubes or subunits fit.
+
+    Examples
+    --------
     >>> [c.slug for c in cables() if not fits(c)]
     ['corning-altos-432']
     """

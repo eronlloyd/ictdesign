@@ -43,6 +43,18 @@ def family(p: Plug) -> str:
     """The family a plug is grouped in on the sheet: ``simplex``, ``duplex``, ``mt`` or
     ``copper``.
 
+    Parameters
+    ----------
+    p
+        The plug.
+
+    Returns
+    -------
+    str
+        The family.
+
+    Examples
+    --------
     >>> [family(plugs()[s]) for s in ("lc", "cs", "mpo", "f")]
     ['simplex', 'duplex', 'mt', 'copper']
     """
@@ -85,6 +97,18 @@ def _side(p: Plug) -> Use:
 def title(p: Plug) -> str:
     """A plug's name on the sheet, with the compatible connectors drawn the same.
 
+    Parameters
+    ----------
+    p
+        The plug.
+
+    Returns
+    -------
+    str
+        The name.
+
+    Examples
+    --------
     >>> title(plugs()["mpo"]), title(plugs()["lc"])
     ('MPO and MTP', 'LC')
     """
@@ -124,7 +148,22 @@ def _fact_lines(p: Plug) -> list[str]:
 
 def cell_parts(p: Plug, x: float, y: float) -> list[list]:
     """What a plug's cell shows, one list per thing a reader tells apart (its name and family,
-    standard, each face and its label, its side and its facts), ``GAP`` apart at least."""
+    standard, each face and its label, its side and its facts), ``GAP`` apart at least.
+
+    Parameters
+    ----------
+    p
+        The plug.
+    x
+        The cell's left edge.
+    y
+        The cell's top edge.
+
+    Returns
+    -------
+    list[list]
+        The groups of shapes.
+    """
     g = _grid()
     out: list[list] = [
         [_name(p, x, y)],
@@ -156,6 +195,18 @@ def return_loss_db(po: Polish) -> float | None:
     """The least return loss of a mated pair with this polish, dB, as ``data/joins.toml``
     gives it for an adapter (TIA-568.3).
 
+    Parameters
+    ----------
+    po
+        The polish.
+
+    Returns
+    -------
+    float | None
+        The return loss, in dB, or None.
+
+    Examples
+    --------
     >>> [return_loss_db(p) for p in polishes().values()]
     [20, 40, 60]
     """
@@ -168,7 +219,22 @@ def _fiber_kind(po: Polish) -> str:
 
 def polish_parts(x: float, y: float, w: float) -> list[list]:
     """What the polish panel shows, one list per thing a reader tells apart (its heading, and
-    for each polish its profile, its facts and its color), ``GAP`` apart at least."""
+    for each polish its profile, its facts and its color), ``GAP`` apart at least.
+
+    Parameters
+    ----------
+    x
+        The panel's left edge.
+    y
+        The panel's top edge.
+    w
+        The panel's width.
+
+    Returns
+    -------
+    list[list]
+        The groups of shapes.
+    """
     out: list[list] = [[
         Text(x + PAD, y + 10, "End-face polish", 7.5, anchor="start", style="part-label"),
         Text(x + PAD, y + 17, f"Ferrule tips in profile, ×{PROFILE_SCALE:g}; domes "

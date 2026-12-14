@@ -149,6 +149,7 @@ VALIDATION = {
     "rf_bands": (373,), "av_rooms": (411,), "av_seating": (411,), "rf_cables": (373,),
     "rf_passives": (373,), "av_displays": (411,),
     "antennas": (373,), "rf_materials": (373,), "rf_propagation": (373,),
+    "erces": (373,),
 }  # fmt: skip
 ISSUES = "https://github.com/eronlloyd/ictdesign/issues"
 

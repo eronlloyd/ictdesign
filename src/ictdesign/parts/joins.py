@@ -45,6 +45,9 @@ JOIN_STYLES = {
 
 @dataclass(frozen=True, slots=True)
 class Join:
+    """A part that joins two things, from ``data/joins.toml``: an adapter, a splice, a jack or a
+    converter, with what each side takes, its size, port and position counts, and its source."""
+
     slug: str
     name: str
     kind: str
@@ -101,6 +104,22 @@ def joins() -> dict[str, Join]:
 
 
 def join(slug: str) -> Join:
+    """A join part by its slug.
+
+    Parameters
+    ----------
+    slug
+        Its slug in ``data/joins.toml``.
+
+    Returns
+    -------
+    Join
+
+    Raises
+    ------
+    ICTDesignError
+        For a slug the table doesn't have.
+    """
     try:
         return joins()[slug]
     except KeyError:
@@ -129,7 +148,7 @@ def join_side(slug: str, a_rows: tuple[float, ...], b_rows: tuple[float, ...],
         port = 7.0
         for ya in a_rows:  # the fibers inside, fanning from the rear ports to the front
             for yb in b_rows:
-                items.append(Polyline(tuple(s_curve((port, ya), (L - port, yb), 16)),
+                items.append(Polyline(tuple(s_curve((port, ya), (L - port, yb), steps=16)),
                                       style="inner-fiber"))  # fmt: skip
         for y in a_rows:
             items.append(Rect(-1.0, y - h / 2, port + 1.0, h, rx=0.4, style=adapter))

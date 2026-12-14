@@ -57,3 +57,16 @@ def test_plan_quantities_carry_mm_and_the_old_names_warn():
     with pytest.warns(DeprecationWarning, match=r"pack\(step=\.\.\.\) is now pack\(step_mm"):
         old = pack(Layout(room()), rack, step=100)
     assert old == pack(Layout(room()), rack, step_mm=100)
+
+
+def test_draw_geometry_ifc_and_refsheets_take_options_by_keyword():
+    from ictdesign.draw import Drawing
+    from ictdesign.draw.chart import nice_ticks
+    from ictdesign.draw.svg import to_svg
+    from ictdesign.refsheets.layout import notice
+
+    with pytest.warns(DeprecationWarning, match="by keyword"):
+        assert nice_ticks(0, 10, 5) == nice_ticks(0, 10, count=5)
+    with pytest.warns(DeprecationWarning, match="standalone"):
+        to_svg(Drawing(), "", True)
+    assert notice("2026", "ictdesign.dev", license="CC BY 4.0").endswith("CC BY 4.0")

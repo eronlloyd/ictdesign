@@ -1,6 +1,7 @@
 """Hybrid cables: an assembly with power pairs under the fiber's jacket (#356)."""
 
 import doctest
+from dataclasses import replace
 
 import pytest
 
@@ -302,3 +303,72 @@ def test_power_errors(line, message, words):
     (e,) = diagnose(line)
     assert message in e.message
     assert line[e.span[0] : e.span[1]] == words
+
+
+BREAKOUT_LINE = ("2 × LC/APC → 2 × LC/APC, OS2 + 2 × 12 AWG Cu stranded, 60 m, "
+                 "breakout A fiber 1 m power 3 m, breakout B fiber 0.5 m power 2 m")  # fmt: skip
+
+
+def test_breakouts_read_write_and_round_trip():
+    from ictdesign.cabling.assemblies import Assembly, Breakout, spec
+    from ictdesign.cabling.build import describe, parse
+    from ictdesign.cabling.catalog import from_part_number, hybrid_rows
+
+    asm = parse(BREAKOUT_LINE)
+    assert asm.breakouts == (Breakout(1, 3), Breakout(0.5, 2))
+    assert asm.part_number == "2LCA-2LCA-OS2+2X12AWGCUSTR-60M-B-F1P3F0.5P2"
+    assert describe(asm) == BREAKOUT_LINE.replace("60 m,", "60 m, type B,")
+    assert parse(describe(asm)) == asm
+    assert from_part_number(asm.part_number) == asm
+    assert Assembly.from_dict(asm.to_dict()) == asm
+    assert asm.fiber.breakouts == () and asm.fiber.part_number == "2LCA-2LCA-OS2-60M-B"
+    assert asm.voltage_drop_v(10) == 6.38  # the length is end to end, legs included
+    assert ("Breakout, end B", "fiber 0.5 m, power 2 m") in spec(asm)
+    assert ("Breakout, end A", "fiber 1 m, power 3 m") in hybrid_rows(asm)
+    both = parse("2 × LC/APC → 2 × LC/APC, OS2 + 2 × 12 AWG Cu stranded, 60 m, "
+                 "breakout fiber 1 m power 3 m")  # fmt: skip
+    assert both.part_number.endswith("-F1P3") and both.breakouts == (Breakout(1, 3),) * 2
+    assert "breakout fiber 1 m power 3 m" in describe(both)
+    assert from_part_number(both.part_number) == both
+
+
+@pytest.mark.parametrize(
+    ("line", "message"),
+    [
+        ("2 × LC/UPC → 2 × LC/UPC, OS2, 30 m, breakout fiber 1 m power 3 m", "Only a hybrid"),
+        ("2 × LC/UPC → 2 × LC/UPC, OS2 + 2 × 12 AWG Cu, 3 m, breakout fiber 1 m power 3 m",
+         "no shared jacket"),
+        ("2 × LC/UPC → 2 × LC/UPC, OS2 + 2 × 12 AWG Cu, 30 m, breakout A fiber 1 m power 3 m",
+         "Only end A's"),
+        ("2 × LC/UPC → 2 × LC/UPC, OS2 + 2 × 12 AWG Cu, 30 m, breakout fiber 1 m",
+         "is not a breakout"),
+        ("2 × LC/UPC → 2 × LC/UPC, OS2 + 2 × 12 AWG Cu, 30 m, breakout fiber 0 m power 3 m",
+         "positive"),
+    ],
+)  # fmt: skip
+def test_breakout_problems_point_at_the_words(line, message):
+    from ictdesign.cabling.build import diagnose
+
+    (e,) = diagnose(line)
+    assert message in e.message
+
+
+def test_breakouts_need_power_and_both_ends():
+    from ictdesign.cabling.assemblies import AssemblyError, Breakout
+    from ictdesign.cabling.build import parse
+
+    asm = parse(BREAKOUT_LINE)
+    with pytest.raises(AssemblyError, match="only a hybrid cable"):
+        replace(asm, power=())
+    with pytest.raises(AssemblyError, match="end A and one for end B"):
+        replace(asm, breakouts=(Breakout(1, 3),))
+
+
+def test_the_drawing_labels_each_breakout():
+    from ictdesign.cabling.assemblies import assembly_drawing
+    from ictdesign.cabling.build import parse
+    from ictdesign.draw.svg import to_svg
+
+    svg = to_svg(assembly_drawing(parse(BREAKOUT_LINE)))
+    assert "End A breakout: fiber leg 1 m, power leg 3 m" in svg
+    assert "End B breakout: fiber leg 0.5 m, power leg 2 m" in svg

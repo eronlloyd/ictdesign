@@ -16,6 +16,7 @@ import heapq
 import math
 from bisect import bisect_left, bisect_right
 
+from .._compat import keywords
 from ..errors import ICTDesignError
 
 Point = tuple[float, float]
@@ -30,7 +31,22 @@ def _inside(x: float, y: float, b: Box) -> bool:
 
 def crosses(p: Point, q: Point, b: Box) -> bool:
     """Whether the level or upright run from ``p`` to ``q`` passes through the inside of box
-    ``b`` (x, y, width, height); a run along its edge doesn't."""
+    ``b`` (x, y, width, height); a run along its edge doesn't.
+
+    Parameters
+    ----------
+    p
+        The run's start.
+    q
+        The run's end, level with or above or below ``p``.
+    b
+        The box, (x, y, width, height).
+
+    Returns
+    -------
+    bool
+        Whether it passes through the box.
+    """
     bx, by, bw, bh = b
     (x1, y1), (x2, y2) = p, q
     if y1 == y2:
@@ -41,7 +57,18 @@ def crosses(p: Point, q: Point, b: Box) -> bool:
 
 
 def simplify(points: list[Point]) -> list[Point]:
-    """Drop repeated points and points in the middle of a straight run."""
+    """Drop repeated points and points in the middle of a straight run.
+
+    Parameters
+    ----------
+    points
+        The route's points.
+
+    Returns
+    -------
+    list[tuple[float, float]]
+        The points that are kept.
+    """
     out: list[Point] = []
     for p in points:
         if out and math.isclose(out[-1][0], p[0]) and math.isclose(out[-1][1], p[1]):
@@ -57,13 +84,40 @@ def simplify(points: list[Point]) -> list[Point]:
     return out
 
 
-def orthogonal(start: Point, end: Point, boxes: list[Box], margin: float = 4.0,
+@keywords("margin", "bend", "lines")
+def orthogonal(start: Point, end: Point, boxes: list[Box], *, margin: float = 4.0,
                bend: float | None = None, lines: tuple[list[float], list[float]] = ([], []),
                ) -> list[Point]:  # fmt: skip
     """The shortest route of horizontal and vertical runs from ``start`` to ``end`` that keeps
     out of ``boxes``, with ``bend`` (default: twice the margin plus 10) added for each turn.
     ``lines`` adds x and y lines the route may run along, such as the middle of a channel.
-    The ends must lie outside the boxes. Raises ValueError when no route exists."""
+    The ends must lie outside the boxes. Raises ValueError when no route exists.
+
+    Parameters
+    ----------
+    start
+        The route's start.
+    end
+        Its end.
+    boxes
+        Boxes to keep out of, (x, y, width, height) each.
+    margin
+        How far to keep from them.
+    bend
+        The cost of a turn; twice the margin plus 10 by default.
+    lines
+        x and y lines the route may run along.
+
+    Returns
+    -------
+    list[tuple[float, float]]
+        The route's points.
+
+    Raises
+    ------
+    ValueError
+        When no route exists.
+    """
     for p in (start, end):
         if any(_inside(*p, b) for b in boxes):
             raise ICTDesignError(f"{p} is inside a box: route from outside it.")
@@ -132,7 +186,20 @@ def orthogonal(start: Point, end: Point, boxes: list[Box], margin: float = 4.0,
 def nudge(routes: list[list[Point]], spacing: float) -> list[list[Point]]:
     """Routes with their overlapping parallel runs spread ``spacing`` apart about the line they
     shared, ordered so routes keep their order across the channel. A route's first and last
-    points stay put, so the runs that end on them are not moved."""
+    points stay put, so the runs that end on them are not moved.
+
+    Parameters
+    ----------
+    routes
+        The routes.
+    spacing
+        The distance between runs that shared a line.
+
+    Returns
+    -------
+    list[list[tuple[float, float]]]
+        The routes, spread apart.
+    """
     out = [list(r) for r in routes]
     for axis in (0, 1):  # 0: vertical runs (x fixed), 1: horizontal runs (y fixed)
         runs: dict[float, list[tuple[int, int, float, float]]] = {}
@@ -172,11 +239,28 @@ def _clusters(runs: list[tuple[int, int, float, float]]) -> list[list]:
     return out
 
 
-def s_curve(start: Point, end: Point, steps: int = 24) -> list[Point]:
+@keywords("steps")
+def s_curve(start: Point, end: Point, *, steps: int = 24) -> list[Point]:
     """A smooth S from ``start`` to ``end``, leaving and arriving level (a cubic Bézier with
     its control points half way across), as points for a polyline: how a cable fans out from a
     furcation to its legs, or gathers into a bundle.
 
+    Parameters
+    ----------
+    start
+        Where it starts.
+    end
+        Where it ends.
+    steps
+        How many straight steps.
+
+    Returns
+    -------
+    list[tuple[float, float]]
+        The points.
+
+    Examples
+    --------
     >>> s_curve((0, 0), (10, 4), steps=2)
     [(0.0, 0.0), (5.0, 2.0), (10.0, 4.0)]
     """

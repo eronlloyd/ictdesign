@@ -82,7 +82,22 @@ def schemes() -> tuple[str, ...]:
 def pinout(scheme: str = "T568B", signal: str = "", *, poe: str = "") -> tuple[Pin, ...]:
     """Pins 1 to 8 under ``scheme`` (T568A or T568B), with what they carry for a ``signal``
     (``100base-tx`` or ``1000base-t``) and for a ``poe`` alternative (``alternative-a``,
-    ``alternative-b`` or ``4-pair``), when given."""
+    ``alternative-b`` or ``4-pair``), when given.
+
+    Parameters
+    ----------
+    scheme
+        ``T568A`` or ``T568B``.
+    signal
+        ``100base-tx`` or ``1000base-t``.
+    poe
+        ``alternative-a``, ``alternative-b`` or ``4-pair``.
+
+    Returns
+    -------
+    tuple[Pin, ...]
+        The eight pins.
+    """
     wires = _find("scheme", scheme, "wiring scheme")["wires"]
     pairs = _table("pair")
     signals = _find("signal", signal, "signal")["pins"] if signal else [""] * PINS
@@ -104,6 +119,22 @@ def sources(wiring: tuple[str, ...] = ("T568A", "T568B"), signal: tuple[str, ...
     """The ``source`` of each data row behind a pinout of ``wiring``, ``signal`` and ``poe``
     (the pair colors always), each once, in the order first used.
 
+    Parameters
+    ----------
+    wiring
+        The wiring schemes.
+    signal
+        The signals.
+    poe
+        The PoE alternatives.
+
+    Returns
+    -------
+    tuple[str, ...]
+        The sources, each once.
+
+    Examples
+    --------
     >>> sources(("T568B",))[0]
     'ANSI/TIA-568: pairs 1 to 4 are blue, orange, green and brown (Wikipedia, ANSI/TIA-568)'
     """
@@ -116,7 +147,20 @@ def sources(wiring: tuple[str, ...] = ("T568A", "T568B"), signal: tuple[str, ...
 
 def crossover(a: str, b: str) -> tuple[int, ...]:
     """The far-end pin each near-end pin 1 to 8 reaches through a cord wired ``a`` at the near
-    end and ``b`` at the far end, as a tester's wire map shows it."""
+    end and ``b`` at the far end, as a tester's wire map shows it.
+
+    Parameters
+    ----------
+    a
+        The near end's scheme.
+    b
+        The far end's scheme.
+
+    Returns
+    -------
+    tuple[int, ...]
+        The far-end pin of each near-end pin.
+    """
     far = {p.wire: p.pin for p in pinout(b)}
     return tuple(far[p.wire] for p in pinout(a))
 
@@ -154,7 +198,24 @@ def pinout_drawing(wiring: tuple[str, ...] = ("T568A", "T568B"),
                    title: str = ""):  # fmt: skip
     """Each scheme's plug face, enlarged, with its wires in pin order below it, and a table of
     every pin: its wire and pair in each scheme, what it carries for each ``signal`` and its
-    polarity for each ``poe`` alternative (one name, or several for a column each)."""
+    polarity for each ``poe`` alternative (one name, or several for a column each).
+
+    Parameters
+    ----------
+    wiring
+        The wiring schemes.
+    signal
+        The signal, or several.
+    poe
+        The PoE alternative, or several.
+    title
+        The title.
+
+    Returns
+    -------
+    Drawing
+        The plug faces and the pin table.
+    """
     from ..draw import Drawing, Rect, Style, Text, Use, scale, text_width, translate
     from ..parts.plugs import PART_STYLES, plug, plug_face
 

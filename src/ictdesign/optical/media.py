@@ -79,6 +79,10 @@ class Bend:
 
 @dataclass(frozen=True, slots=True)
 class Fiber:
+    """A fiber category (ITU-T G.65x or IEC 60793-2 and ISO/IEC 11801 OM and OS): its slug and
+    name, mode, attenuation by wavelength band, macrobend loss, mode field diameter, cutoff,
+    core size, zero-dispersion wavelength and the rest of its data, with its source."""
+
     slug: str
     name: str
     mode: str
@@ -223,14 +227,41 @@ def _index() -> dict[str, str]:
 
 
 def fibers(mode: str = "") -> tuple[Fiber, ...]:
-    """Every category, or only ``mode`` ("single" or "multi")."""
+    """Every category, or only ``mode`` ("single" or "multi").
+
+    Parameters
+    ----------
+    mode
+        ``single`` or ``multi``; both by default.
+
+    Returns
+    -------
+    tuple[Fiber, ...]
+        The categories.
+    """
     return tuple(f for f in _all().values() if not mode or f.mode == mode)
 
 
 def fiber(name: str) -> Fiber:
     """A category by slug or name, written any common way: ``g652d``, ``G.652.D``,
     ``ITU-T G.652.D``, ``OM4``, or by its IEC name, current or former: ``B-652.D``, ``B1.3``,
-    ``A1-OM4``."""
+    ``A1-OM4``.
+
+    Parameters
+    ----------
+    name
+        The category's slug or name.
+
+    Returns
+    -------
+    Fiber
+        The category.
+
+    Raises
+    ------
+    FiberError
+        No category has that name.
+    """
     slug = _index().get(_key(name))
     if slug is None:
         known = ", ".join(f.name for f in _all().values())
@@ -240,7 +271,18 @@ def fiber(name: str) -> Fiber:
 
 def for_bend_radius(radius_mm: float) -> tuple[Fiber, ...]:
     """The single-mode categories with a macrobending limit at ``radius_mm`` or tighter, so
-    rated for bends that tight."""
+    rated for bends that tight.
+
+    Parameters
+    ----------
+    radius_mm
+        The bend radius.
+
+    Returns
+    -------
+    tuple[Fiber, ...]
+        The categories.
+    """
     return tuple(
         f for f in fibers("single")
         if f.min_bend_radius_mm is not None and f.min_bend_radius_mm <= radius_mm
@@ -260,7 +302,25 @@ def _cabling() -> dict[tuple[str, int], float]:
 def cabling_attenuation_db_per_km(family: str, nm: float) -> float:
     """The ANSI/TIA-568.3 maximum cabled attenuation a design budgets with, for a cable
     ``family`` (``mmf``, ``smf`` for premises single-mode, ``smf-osp`` for outside plant), at
-    the tabulated wavelength nearest ``nm``."""
+    the tabulated wavelength nearest ``nm``.
+
+    Parameters
+    ----------
+    family
+        ``mmf``, ``smf`` or ``smf-osp``.
+    nm
+        The wavelength.
+
+    Returns
+    -------
+    float
+        The attenuation, in dB/km.
+
+    Raises
+    ------
+    FiberError
+        The family is not one of those.
+    """
     table = _cabling()
     bands = [w for f, w in table if f == family]
     if not bands:

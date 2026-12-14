@@ -1,0 +1,1 @@
+`network.subnet.special_ranges()` and `special_range(address)`, from the new `data/ipv4_special.toml`: the IPv4 special-purpose blocks (private use, shared address space, link-local, documentation and others), each with the RFC that sets it aside.

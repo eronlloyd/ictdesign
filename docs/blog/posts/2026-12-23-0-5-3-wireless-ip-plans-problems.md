@@ -6,8 +6,9 @@ categories:
   - Milestones
 slug: 0-5-3-wireless-ip-plans-problems
 draft: true
-description: "Version 0.5.3 adds passive DAS trees, IP address plans, one shape for every check's problems and one error type, and pairs OTDR traces from both ends."
+description: "Version 0.5.3 adds passive DAS trees, IP address plans, one shape for every check's problems and one error type, hybrid cables as assemblies, and pairs OTDR traces from both ends."
 tags:
+  - cabling
   - network
   - optical
   - parts
@@ -57,8 +58,11 @@ cards (#410). Leave out 0.6 work.
   defines each, generic 50 Ω coax, splitters, couplers and hybrids with their PIM and power
   ratings, antenna types and MSI pattern files, and passive DAS trees written in one line,
   with downlink and uplink levels at every antenna, couplers balanced for an even spread, and
-  the checks a review makes. The
-  [DAS post](2026-12-16-das-trees.md) walks through a three-floor riser.
+  the checks a review makes. Indoor propagation through walls, predicted coverage per floor,
+  ERCES (formerly ERRCS) grading against the IFC and NFPA profiles, and drawings: a block
+  diagram of the tree and a coverage heat map. The
+  [DAS post](2026-12-16-das-trees.md) walks through a three-floor riser, and the
+  [coverage post](2026-12-17-das-coverage.md) through one floor.
 - **IP address plans.** [`network.ipam`](../../reference/network/ipam.md) carves a block into
   subnets sized from their hosts with growth headroom, in IPv4 and IPv6, around any subnets
   already in service, and checks any list of subnets for overlaps, misplaced gateways,
@@ -81,6 +85,13 @@ cards (#410). Leave out 0.6 work.
   documents in three layers (form factor, management interface, optical PMD), with each
   one's latest revision, where to get it and its status. SFP224, SFP-DD, QSFP-DD and their
   faster versions join the pluggable form factors.
+- **Hybrid cables are assemblies.** A fiber cable with DC power pairs under its jacket, the
+  feed to a remote radio or a camera, is now an [`Assembly`](../../reference/cabling/assemblies.md)
+  with `power`, written as one line (`OS2 + 2 × 12 AWG Cu stranded`), with its voltage drop,
+  its own drawing and spec sheet, and a fiber cable and a power cable in NetBox. A factory
+  cable's breakouts, how far the fiber and the power legs run past the jacket at each end, go
+  in the line and the part number. `cabling.hybrids` still works, with a warning, until 0.6.
+  See [*Write cabling and racks as text*](../../howto/text.md#a-hybrid-cable).
 - **How the project works.** Changes now carry a changelog fragment, and the development
   workflow is written down in the [contributing guide](../../contributing.md).
 
@@ -125,6 +136,23 @@ IpamError '10.0.0.5/24' is not a network: give its first address and prefix, e.g
 
 ```
 
+A hybrid feed to a radio, with a short fiber leg and a longer power leg at each end:
+
+```pycon
+>>> from ictdesign.cabling import assemblies, build
+>>> feed = build.parse(
+...     "2 × LC/APC → 2 × LC/APC, OS2 + 2 × 12 AWG Cu stranded, 60 m, "
+...     "breakout A fiber 1 m power 3 m, breakout B fiber 0.5 m power 2 m"
+... )
+>>> feed.part_number, feed.voltage_drop_v(10)
+('2LCA-2LCA-OS2+2X12AWGCUSTR-60M-B-F1P3F0.5P2', 6.38)
+>>> d = assemblies.assembly_drawing(feed)
+```
+
+<!-- output: d as 0-5-3-hybrid-breakout.svg -->
+
+![A hybrid cable: one jacket breaking out at each end into duplex LC/APC fiber legs and a pair of bare 12 AWG power conductors, red and black, with each end's fiber and power leg lengths](../images/0-5-3-hybrid-breakout.svg)
+
 Each pluggable names the document that defines it and its management interface:
 
 ```pycon
@@ -152,12 +180,15 @@ An address plan for a building's /22, from the
 ## What's next
 
 The MCP server for agent-driven design (#58) builds on the one `Problem` type this release
-brings. See the [roadmap](../../roadmap.md).
+brings: see [*New feature: design with an agent, checked by the library*](2026-12-17-mcp-server.md).
+0.6 comes next, with IFC, PON and the rest of wireless. See the [roadmap](../../roadmap.md).
 
 ## Learn more
 
 - [*New feature: a passive DAS in one line, balanced and checked*](2026-12-16-das-trees.md)
+- [*New feature: DAS coverage, graded and drawn*](2026-12-17-das-coverage.md)
 - [*New feature: IP address plans, sized from the hosts and checked*](2026-12-18-ip-address-plans.md)
+- [*New feature: design with an agent, checked by the library*](2026-12-17-mcp-server.md)
 - [0.5.2: connectors, pluggable form factors and a cleaner OTDR](2026-12-13-0-5-2-connectors-and-form-factors.md)
 - [*OTDR traces, read and checked against the design*](2026-12-12-otdr-traces.md)
 

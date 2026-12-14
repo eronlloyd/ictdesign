@@ -401,13 +401,53 @@ class _Reader:
 def from_ifc(file, *, story: str | None = None, kernel: bool = False) -> IfcModel:
     """An ``ifcopenshell.file`` as an ``IfcModel``: its first story, or the one named
     ``story``. With ``kernel``, a body ``ifc.read`` does not read itself (a boundary
-    representation, a swept curve) is triangulated by IfcOpenShell's geometry kernel."""
+    representation, a swept curve) is triangulated by IfcOpenShell's geometry kernel.
+
+    Parameters
+    ----------
+    file
+        The ``ifcopenshell.file``.
+    story
+        The story's name; the first by default.
+    kernel
+        Whether to triangulate other bodies with IfcOpenShell's geometry kernel.
+
+    Returns
+    -------
+    IfcModel
+        The model.
+
+    Raises
+    ------
+    IfcReadError
+        The file has no such story.
+    """
     require_ifcopenshell()
     return _Reader(file, story, kernel).model()
 
 
 def read_ifc(path: str | Path, *, story: str | None = None, kernel: bool = False) -> IfcModel:
-    """An IFC file on disk as an ``IfcModel`` (``from_ifc``)."""
+    """An IFC file on disk as an ``IfcModel`` (``from_ifc``).
+
+    Parameters
+    ----------
+    path
+        The IFC file.
+    story
+        The story's name; the first by default.
+    kernel
+        Whether to triangulate other bodies with IfcOpenShell's geometry kernel.
+
+    Returns
+    -------
+    IfcModel
+        The model.
+
+    Raises
+    ------
+    IfcReadError
+        The file cannot be read, or has no such story.
+    """
     ifcopenshell = require_ifcopenshell()
     try:
         f = ifcopenshell.open(str(path))
@@ -457,7 +497,18 @@ def _type_record(props: dict, catalog, slug: str, what: str):
 
 def to_layout(model: IfcModel) -> tuple[Layout, Plant | None]:
     """The layout (and the plant, when there are cables) of a model read from a file that
-    ``ifc.write`` wrote."""
+    ``ifc.write`` wrote.
+
+    Parameters
+    ----------
+    model
+        The model.
+
+    Returns
+    -------
+    tuple[Layout, Plant | None]
+        (layout, plant or None).
+    """
     from ..cabling.connections import Plant
     from ..spaces.floor import (
         Floor,
@@ -619,5 +670,18 @@ def to_layout(model: IfcModel) -> tuple[Layout, Plant | None]:
 def layout_from_ifc(path: str | Path, *, story: str | None = None
                     ) -> tuple[Layout, Plant | None]:  # fmt: skip
     """The layout and plant of an IFC file that ``ifc.write`` wrote (``read_ifc`` and
-    ``to_layout``)."""
+    ``to_layout``).
+
+    Parameters
+    ----------
+    path
+        The IFC file.
+    story
+        The story's name; the first by default.
+
+    Returns
+    -------
+    tuple[Layout, Plant | None]
+        (layout, plant or None).
+    """
     return to_layout(read_ifc(path, story=story))

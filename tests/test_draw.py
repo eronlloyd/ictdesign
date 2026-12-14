@@ -224,14 +224,14 @@ class TestText:
         assert text_width("short\nmuch longer", 10) == text_width("much longer", 10)
         cap, step = 10 * text.CAP_HEIGHT, 12.0
         assert text.text_height("A\nB\nC", 10) == pytest.approx(cap + 2 * step)
-        rows = {v: [b for _, b in text.baselines("A\nB", 10, v)] for v in text.VALIGNS}
+        rows = {v: [b for _, b in text.baselines("A\nB", 10, valign=v)] for v in text.VALIGNS}
         assert rows["baseline"] == [0, step]
         assert rows["top"] == pytest.approx([cap, cap + step])
         assert rows["bottom"] == pytest.approx([-step, 0])
         assert rows["middle"] == pytest.approx([(cap - step) / 2, (cap + step) / 2])
         assert text.baselines("A", 10)[0][1] == pytest.approx(cap / 2)  # centered on capitals
         with pytest.raises(ValueError, match="valign"):
-            text.baselines("A", 10, "center")
+            text.baselines("A", 10, valign="center")
 
     def test_a_text_box_covers_its_lines(self):
         one, two = Text(0, 0, "Rack", 10), Text(0, 0, "Rack\nRow A", 10, valign="top")
@@ -530,6 +530,17 @@ class TestLayers:
 
         assert b"/OCProperties" not in pdf_file(layered(), layers=False)
         assert b"/OCProperties" not in pdf_file(Drawing(items=[Rect(0, 0, 1, 1)]))
+
+    def test_pdfs_credit_ictdesign_dev(self):
+        pytest.importorskip("reportlab")
+        pypdf = pytest.importorskip("pypdf")
+        from ictdesign.draw.pdf import pdf_file, pdf_pages
+
+        for raw in (pdf_file(layered()), pdf_pages([layered()])):
+            meta = pypdf.PdfReader(io.BytesIO(raw)).metadata
+            assert (meta.creator, meta.producer) == ("ictdesign.dev", "ictdesign.dev")
+        meta = pypdf.PdfReader(io.BytesIO(pdf_pages([layered()], producer=""))).metadata
+        assert "ReportLab" in meta.producer
 
     def test_dxf_maps_layers_and_their_settings(self):
         ezdxf = pytest.importorskip("ezdxf")

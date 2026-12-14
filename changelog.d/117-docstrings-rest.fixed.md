@@ -1,0 +1,1 @@
+Every public function in `ictdesign.schematic`, `ictdesign.ifc`, `ictdesign.parts`, `ictdesign.geometry`, `ictdesign.markups` and the top-level modules (`api`, `data`, `design`, `identifiers`, `lines`, `problems`, `serialize`, `units`, `cli.main`) now documents its parameters, return value and errors in NumPy sections (#117).

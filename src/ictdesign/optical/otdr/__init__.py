@@ -116,6 +116,20 @@ def write(trace: Trace, path: str | os.PathLike[str] | None = None, *,
     changed, and traces built by ``synthetic()``, are encoded from the field table, with the
     directory's sizes and the checksum worked out again. Unknown blocks are written as read.
 
+    Parameters
+    ----------
+    trace
+        The trace.
+    path
+        A file to save it to.
+    layout
+        The field table to encode with; the library's by default.
+
+    Returns
+    -------
+    bytes
+        The file's bytes.
+
     Raises
     ------
     OtdrError

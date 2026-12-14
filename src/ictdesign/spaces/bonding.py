@@ -174,6 +174,23 @@ def conductor_size(size: str) -> str:
     ``"3/0 awg"`` are all ``"3/0 AWG"``. Bonding conductors are 6 AWG to 4/0 AWG, from
     ``power.conductors``.
 
+    Parameters
+    ----------
+    size
+        A conductor size, in any of the forms.
+
+    Returns
+    -------
+    str
+        The size as the tables write it.
+
+    Raises
+    ------
+    ICTDesignError
+        The size is not one the tables have.
+
+    Examples
+    --------
     >>> conductor_size("#6")
     '6 AWG'
     """
@@ -193,6 +210,18 @@ def conductor_size(size: str) -> str:
 def area_kcmil(size: str) -> float:
     """A conductor's area in kcmil, to compare sizes.
 
+    Parameters
+    ----------
+    size
+        A conductor size.
+
+    Returns
+    -------
+    float
+        The area, in kcmil.
+
+    Examples
+    --------
     >>> area_kcmil("1/0 AWG") > area_kcmil("1 AWG")
     True
     """
@@ -204,6 +233,18 @@ def area_kcmil(size: str) -> float:
 def tbb_size(length_m: float) -> str:
     """The size a TBB of ``length_m`` takes, from TIA-607's table (``data/bonding.toml``).
 
+    Parameters
+    ----------
+    length_m
+        The TBB's length.
+
+    Returns
+    -------
+    str
+        The conductor size.
+
+    Examples
+    --------
     >>> tbb_size(3.5), tbb_size(30)
     ('6 AWG', '3/0 AWG')
     """
@@ -216,7 +257,23 @@ def tbb_size(length_m: float) -> str:
 
 def minimum_size(bond: str) -> str:
     """The smallest conductor for a bond: ``"tbb"``, ``"panel"``, ``"steel"``, ``"rbc"`` or
-    ``"pathway"``."""
+    ``"pathway"``.
+
+    Parameters
+    ----------
+    bond
+        ``tbb``, ``panel``, ``steel``, ``rbc`` or ``pathway``.
+
+    Returns
+    -------
+    str
+        The conductor size.
+
+    Raises
+    ------
+    ICTDesignError
+        The bond is not one of those.
+    """
     for row in _table("minimum"):
         if row["slug"] == bond:
             return row["size"]
@@ -243,6 +300,21 @@ def check(building: Building) -> BondingReport:
     TBB. Problems: a room with no busbar, or not on a TBB; no PBB, or more than one; a TBB,
     TBC or BBC smaller than it needs; BBCs missing where two or more TBBs reach the same
     floors; and a panelboard, building steel, rack or pathway in a room left unbonded.
+
+    Parameters
+    ----------
+    building
+        The building's bonding.
+
+    Returns
+    -------
+    BondingReport
+        The sizes and the problems found.
+
+    Raises
+    ------
+    KeyError
+        A TBB joins rooms that are not in the building.
     """
     problems: list[Problem] = []
     names = {r.name for r in building.rooms}
