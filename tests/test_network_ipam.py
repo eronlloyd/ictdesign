@@ -32,7 +32,9 @@ from ictdesign.network.topology import Device, Topology, Vlan
 
 
 def test_module_doctests():
-    for module in (ipam_pkg, plan, checks, sites, topology):
+    from ictdesign.network.ipam import drawing, netbox
+
+    for module in (ipam_pkg, plan, checks, sites, topology, drawing, netbox):
         assert doctest.testmod(module).failed == 0
 
 
@@ -362,3 +364,121 @@ def test_check_topology_against_ports():
     ]
     found = check_topology(t, hosts={10: 200})
     assert ("size", ("Staff",)) in [(p.kind, p.refs) for p in found]
+
+
+# --- NetBox --------------------------------------------------------------------------------
+
+
+def test_to_netbox_plan_without_sites():
+    from ictdesign.network.ipam.netbox import counts, to_netbox
+
+    p = allocate("10.0.0.0/24", [Need("Staff", hosts=100, vlan=10),
+                                 Need("Link", hosts=2, reserved=0, growth_pct=0)])  # fmt: skip
+    data = to_netbox(p, status="reserved")
+    assert data["sites"] == []
+    assert data["vlan_groups"] == [{"name": "10.0.0.0/24 VLANs", "slug": "10-0-0-0-24-vlans"}]
+    assert data["prefixes"][0] == {"prefix": "10.0.0.0/24", "status": "container",
+                                   "description": "Address plan"}  # fmt: skip
+    staff, link = data["prefixes"][1:]
+    assert staff["vlan"] == {"group": "10-0-0-0-24-vlans", "vid": 10}
+    assert staff["status"] == "reserved" and "scope" not in staff
+    assert "vlan" not in link
+    assert data["ip_addresses"] == [{"address": "10.0.0.1/25", "status": "reserved",
+                                     "description": "Staff gateway"}]  # fmt: skip
+    assert counts(data)["vlans"] == [("10-0-0-0-24-vlans", 10, "Staff")]
+
+
+def test_to_netbox_sites_and_shared_vlan_ids():
+    from ictdesign.network.ipam.netbox import counts, to_netbox
+
+    sp = allocate_sites("10.250.0.0/16", {
+        "HQ": [Need("Staff", hosts=400, vlan=10)], "Annex": [Need("Staff", hosts=60, vlan=10)],
+    })  # fmt: skip
+    data = to_netbox(sp)
+    assert [s["slug"] for s in data["sites"]] == ["hq", "annex"]
+    assert [(g["slug"], g["scope"]) for g in data["vlan_groups"]] == [
+        ("hq-vlans", "hq"), ("annex-vlans", "annex"),
+    ]  # fmt: skip
+    assert [(v["group"], v["vid"]) for v in data["vlans"]] == [
+        ("hq-vlans", 10),
+        ("annex-vlans", 10),
+    ]
+    assert [p["status"] for p in data["prefixes"]] == ["container"] * 3 + ["active"] * 2
+    assert len(counts(data)["prefixes"]) == 5
+
+
+def test_to_netbox_site_for_unsited_subnets_and_errors():
+    from ictdesign.network.ipam.netbox import to_netbox
+
+    p = allocate("10.0.0.0/24", [Need("Staff", hosts=10, vlan=10)])
+    data = to_netbox(p, site="Main office")
+    assert data["sites"] == [{"name": "Main office", "slug": "main-office"}]
+    assert data["prefixes"][1]["scope"] == "main-office"
+    with pytest.raises(IpamError, match="status"):
+        to_netbox(p, status="planned")  # type: ignore[arg-type]
+    clash = Plan("10.0.0.0/24", (Subnet("A", "10.0.0.0/25", vlan=10),
+                                 Subnet("B", "10.0.0.128/25", vlan=10)), ())  # fmt: skip
+    with pytest.raises(IpamError, match="one name"):
+        to_netbox(clash)
+    same = Plan("10.0.0.0/24", (Subnet("A", "10.0.0.0/25", vlan=10),
+                                Subnet("A", "10.0.0.128/25", vlan=10)), ())  # fmt: skip
+    assert len(to_netbox(same)["vlans"]) == 1
+
+
+# --- drawings ------------------------------------------------------------------------------
+
+
+def _shapes(items, kind):
+    return [it for it in items if isinstance(it, kind)]
+
+
+def test_block_bar_to_scale():
+    from ictdesign.draw.shapes import Rect, Text
+    from ictdesign.network.ipam.drawing import FREE, block_bar
+
+    p = allocate("10.0.0.0/24", [Need("A", hosts=100, growth_pct=0), Need("B", hosts=20)])
+    items = block_bar(p, width_mm=100)
+    free = [r for r in _shapes(items, Rect) if r.fill == FREE]
+    # A is a /25: half the bar; B a /27 (20 + 25 % + 1 = 26): an eighth after it.
+    boxes = [r for r in _shapes(items, Rect) if r.fill and r.fill != FREE and r.title]
+    assert next((r.x, r.w) for r in boxes if r.title.startswith("A")) == (0.0, 50.0)
+    assert next((r.x, r.w) for r in boxes if r.title.startswith("B")) == (50.0, 12.5)
+    assert sum(r.w for r in free) == pytest.approx(37.5)
+    assert {t.text for t in _shapes(items, Text)} >= {"A", "B", "10.0.0.0", "10.0.0.255"}
+
+
+def test_address_table_rows():
+    from ictdesign.network.ipam.drawing import address_table
+
+    p = allocate(
+        "10.0.0.0/24", [Need("Staff", hosts=100, vlan=10), Need("Link", hosts=2, reserved=0)]
+    )
+    t = address_table(p)
+    assert [c.heading for c in t.columns][:3] == ["Subnet", "VLAN", "Network"]
+    assert t.rows[0] == ("Staff", "10", "10.0.0.0/25", "10.0.0.1", "100", "125", "80 %")
+    assert t.rows[1][3] == "-"
+    sp = allocate_sites("10.0.0.0/16", {"HQ": [Need("Staff", hosts=10)]})
+    assert [c.heading for c in address_table(sp).columns][2] == "Site"
+
+
+def test_address_plan_drawing_and_svg():
+    from ictdesign.draw.svg import to_svg
+    from ictdesign.network.ipam.drawing import address_plan
+
+    sp = allocate_sites("10.30.0.0/20", {
+        "HQ": [Need("Staff", hosts=400, vlan=10)], "Annex": [Need("Staff", hosts=60, vlan=10)],
+    })  # fmt: skip
+    d = address_plan(sp)
+    assert d.title == "Address plan 10.30.0.0/20"
+    svg = to_svg(d)
+    assert "HQ 10.30.0.0/23" in svg and "Subnet at Annex" in svg
+    v6 = address_plan(allocate("2001:db8::/48", [Need("Staff", hosts=400)]))
+    assert "2001:db8::/64" in to_svg(v6)
+
+
+def test_address_plan_too_many_sites():
+    from ictdesign.network.ipam.drawing import address_plan
+
+    sp = allocate_sites("10.0.0.0/16", {f"S{i}": [Need("x", hosts=2)] for i in range(9)})
+    with pytest.raises(IpamError, match="hues"):
+        address_plan(sp)

@@ -129,9 +129,15 @@ def check(
     return [p for _, p in sorted(found, key=lambda t: t[0])]
 
 
-def _who(s: Subnet) -> str:
+def _name(s: Subnet) -> str:
     """A subnet's name as a message writes it, with its site where it has one."""
-    return f"{s.site} {s.name}'s" if s.site else f"{s.name}'s"
+    return f"{s.site} {s.name}" if s.site else s.name
+
+
+def _who(s: Subnet) -> str:
+    """The possessive of ``_name``: Staff's, Printers'."""
+    name = _name(s)
+    return f"{name}'" if name.endswith("s") else f"{name}'s"
 
 
 def _check_one(s: Subnet, net, root, full_pct: float) -> list[Problem]:
@@ -167,7 +173,7 @@ def _check_one(s: Subnet, net, root, full_pct: float) -> list[Problem]:
     usable = usable_hosts(net)
     if need > usable:
         out.append(Problem(
-            "size", f"{_who(s)[:-2]} needs {need} addresses ({s.hosts} hosts, {s.reserved} for "
+            "size", f"{_name(s)} needs {need} addresses ({s.hosts} hosts, {s.reserved} for "
             f"routers) and {net} has {usable}; make it a /{prefix_for(need, net.version)} "
             "or larger.",
             (s.name,),
