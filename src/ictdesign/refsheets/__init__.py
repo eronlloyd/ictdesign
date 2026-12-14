@@ -9,7 +9,7 @@ on a social image size or a paper size from ``FORMATS``. A ``LinkCard`` (``refsh
 is the 1200 × 630 px picture a page shows when it is shared, as each blog post's is.
 
 >>> len(SHEETS), sorted(SHEETS)[:3]
-(18, ['connector-field-guide', 'connector-types', 'copper-channel'])
+(21, ['connector-field-guide', 'connector-types', 'copper-channel'])
 >>> sheet("rj45-pinouts").formats
 ('wide', 'letter', 'a4')
 """
@@ -27,6 +27,8 @@ from .fiber_cables import fiber_cables
 from .fiber_colors import fiber_color_code
 from .fiber_reach import fiber_reach
 from .form_factors import pluggable_form_factors
+from .horizontal import horizontal_cabling
+from .labels import tia_606_identifiers
 from .layout import (
     CREDIT,
     FORMATS,
@@ -43,6 +45,7 @@ from .layout import (
 )
 from .loss_budget import optical_loss_budget
 from .otdr import reading_an_otdr_trace
+from .pathways import horizontal_pathways
 from .poe import poe_at_a_glance
 from .polarity import mpo_polarity
 from .pon import pon_at_a_glance
@@ -66,6 +69,9 @@ SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
     "optical-loss-budget": optical_loss_budget,
     "copper-channel": copper_channel,
     "pon-at-a-glance": pon_at_a_glance,
+    "horizontal-cabling": horizontal_cabling,
+    "horizontal-pathways": horizontal_pathways,
+    "tia-606-identifiers": tia_606_identifiers,
     "rf-basics": rf_basics,
     "wifi-bands-and-walls": wifi_bands_and_walls,
     "das-passives": das_passives,
@@ -106,6 +112,7 @@ __all__ = [
     "mpo_polarity", "fiber_cables", "fiber_color_code", "pluggable_form_factors",
     "rj45_pinouts", "reading_an_otdr_trace", "fiber_reach",
     "ipv4_subnetting", "optical_loss_budget", "copper_channel",
-    "pon_at_a_glance", "rf_basics", "wifi_bands_and_walls", "das_passives",
+    "pon_at_a_glance", "horizontal_cabling", "horizontal_pathways", "tia_606_identifiers",
+    "rf_basics", "wifi_bands_and_walls", "das_passives",
     "erces_at_a_glance",
 ]  # fmt: skip

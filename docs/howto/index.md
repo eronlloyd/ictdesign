@@ -27,6 +27,9 @@ the [tutorial](../intro/tutorial01.md).
 - [Design a public safety DAS on one floor](public-safety-das.md): a DAS tree balanced and
   drawn as a block diagram, antennas and walls on the plan, predicted coverage graded against
   the fire code's ERCES profile, and a coverage heat map.
+- [Size pathways for horizontal cables](horizontal-pathways.md): conduit drops checked for
+  fill, the smallest size a mix of cables needs, the fill across trade sizes, and the J-hooks
+  a run takes.
 - [Work an indoor RF link budget](rf-link-budget.md): power in dBm, EIRP through coax and
   an antenna, free-space and wall loss from common building elements, the received level
   against the noise floor, charted over distance and predicted over a floor.
@@ -82,6 +85,5 @@ the [tutorial](../intro/tutorial01.md).
 
 More recipes are on the way:
 
-- Size a conduit for a mix of cables
 - Draw a rack elevation and export it to DXF
 - Plan a GPON split and list each ONT's loss
