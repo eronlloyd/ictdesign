@@ -102,7 +102,25 @@ def _row(c: Conductor) -> dict:
 
 
 def table_a(c: Conductor, insulation_c: int = 75) -> int:
-    """NEC Table 310.16's ampacity of ``c`` in the ``insulation_c`` column."""
+    """NEC Table 310.16's ampacity of ``c`` in the ``insulation_c`` column.
+
+    Parameters
+    ----------
+    c
+        The conductor.
+    insulation_c
+        The column: 60, 75 or 90 °C.
+
+    Returns
+    -------
+    int
+        The ampacity, in amperes.
+
+    Raises
+    ------
+    AmpacityError
+        The table has no such column or conductor.
+    """
     found = _row(c).get(f"c{_insulation(insulation_c)}_a")
     if found is None:
         raise AmpacityError(f"NEC Table 310.16 gives {c.text} no {insulation_c} °C ampacity.")
@@ -110,7 +128,25 @@ def table_a(c: Conductor, insulation_c: int = 75) -> int:
 
 
 def ambient_factor(insulation_c: int, ambient_c: float) -> float:
-    """NEC Equation 310.15(B): the share of the 30 °C ampacity left at ``ambient_c``."""
+    """NEC Equation 310.15(B): the share of the 30 °C ampacity left at ``ambient_c``.
+
+    Parameters
+    ----------
+    insulation_c
+        The insulation's rating, in °C.
+    ambient_c
+        The ambient temperature.
+
+    Returns
+    -------
+    float
+        The factor.
+
+    Raises
+    ------
+    AmpacityError
+        The conductor carries nothing at that ambient.
+    """
     base = _rules()["ambient-c"]
     if ambient_c >= _insulation(insulation_c):
         raise AmpacityError(f"A {insulation_c} °C conductor carries nothing at {ambient_c:g} °C.")
@@ -119,7 +155,23 @@ def ambient_factor(insulation_c: int, ambient_c: float) -> float:
 
 def adjustment_factor(current_carrying: int) -> float:
     """NEC Table 310.15(C)(1): the share of the ampacity left with ``current_carrying``
-    conductors in one raceway or cable (1 up to three)."""
+    conductors in one raceway or cable (1 up to three).
+
+    Parameters
+    ----------
+    current_carrying
+        The current-carrying conductors together.
+
+    Returns
+    -------
+    float
+        The factor.
+
+    Raises
+    ------
+    AmpacityError
+        The count is under one.
+    """
     if current_carrying < 1:
         raise AmpacityError("Give at least one current-carrying conductor.")
     for r in rows("ampacity", "adjustment"):
@@ -132,7 +184,22 @@ def adjustment_factor(current_carrying: int) -> float:
 def termination_c(c: Conductor, rating_a: float | None = None, *, marked_75: bool = False) -> int:
     """The column a circuit's terminations hold its conductor to (NEC 110.14(C)(1)): 60 °C
     for a circuit of 100 A or less or a conductor of 14 to 1 AWG, unless ``marked_75``; 75 °C
-    above."""
+    above.
+
+    Parameters
+    ----------
+    c
+        The conductor.
+    rating_a
+        The circuit's rating; None to go by the conductor alone.
+    marked_75
+        Whether the terminations are marked for 75 °C.
+
+    Returns
+    -------
+    int
+        The column, in °C.
+    """
     small = c.size.system == "awg" and c.size.area_kcmil < 100  # 1 AWG and smaller (1/0 is 105.5)
     if rating_a is not None:
         small = rating_a <= _rules()["termination-small-a"]
@@ -141,7 +208,20 @@ def termination_c(c: Conductor, rating_a: float | None = None, *, marked_75: boo
 
 def protection_max_a(c: Conductor, edition: str = "2023") -> int | None:
     """NEC 240.4(D)'s most protection for a small conductor in ``edition``, or None where it
-    sets no limit."""
+    sets no limit.
+
+    Parameters
+    ----------
+    c
+        The conductor.
+    edition
+        The NEC edition.
+
+    Returns
+    -------
+    int | None
+        The most protection, in amperes, or None.
+    """
     _edition(edition)
     material = "cu" if c.material.slug == "tc" else c.material.slug
     for r in rows("ampacity", "small_conductor"):
@@ -178,7 +258,30 @@ def ampacity(c: Conductor | str, insulation_c: int = 90, *, ambient_c: float = 3
              marked_75: bool = False, edition: str = "2023") -> Ampacity:  # fmt: skip
     """What ``c`` may carry with ``insulation_c`` insulation (90 °C, THHN, by default) at
     ``ambient_c``, with ``current_carrying`` conductors together, on a circuit of
-    ``rating_a``."""
+    ``rating_a``.
+
+    Parameters
+    ----------
+    c
+        The conductor, or its text.
+    insulation_c
+        The insulation's rating, in °C.
+    ambient_c
+        The ambient temperature.
+    current_carrying
+        The current-carrying conductors together.
+    rating_a
+        The circuit's rating, for the termination column and 240.4(D).
+    marked_75
+        Whether the terminations are marked for 75 °C.
+    edition
+        The NEC edition.
+
+    Returns
+    -------
+    Ampacity
+        The ampacity and how it was reached.
+    """
     if isinstance(c, str):
         c = conductor(c)
     _edition(edition)
@@ -199,7 +302,39 @@ def size_for(load_a: float, continuous: bool = False, *, material: str = "cu",
              rating_a: float | None = None, marked_75: bool = False,
              edition: str = "2023") -> Conductor:  # fmt: skip
     """The smallest AWG or kcmil conductor of ``material`` that carries ``load_a`` (125 % of it
-    when ``continuous``) and, when ``rating_a`` is given, may be protected at that rating."""
+    when ``continuous``) and, when ``rating_a`` is given, may be protected at that rating.
+
+    Parameters
+    ----------
+    load_a
+        The load.
+    continuous
+        Whether the load is continuous.
+    material
+        The conductor material.
+    insulation_c
+        The insulation's rating, in °C.
+    ambient_c
+        The ambient temperature.
+    current_carrying
+        The current-carrying conductors together.
+    rating_a
+        The circuit's rating, which the conductor must be protected at.
+    marked_75
+        Whether the terminations are marked for 75 °C.
+    edition
+        The NEC edition.
+
+    Returns
+    -------
+    Conductor
+        The conductor.
+
+    Raises
+    ------
+    AmpacityError
+        No conductor carries the load.
+    """
     from .circuits import _rules as circuit_rules
 
     need = load_a * (circuit_rules()["continuous-load-factor"] if continuous else 1)

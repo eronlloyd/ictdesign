@@ -1,0 +1,146 @@
+{
+  "sheet": "copper-channel",
+  "title": "Anatomy of a copper channel: from the switch to the device",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.2",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.2",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "ANSI/TIA-568-C.2 (2009), channel and permanent link limits for Categories 5e, 6 and 6A, via the Anixter Standards Reference Guide",
+    "ANSI/TIA-568.0-D (horizontal and cord lengths, outlet formula)"
+  ],
+  "verify": [
+    "ANSI/TIA-568.2-D, for the limits carried from 568-C.2 (#136)"
+  ],
+  "tables": [
+    {
+      "name": "links",
+      "title": "Channels and permanent links",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Link",
+          "unit": ""
+        },
+        {
+          "name": "category",
+          "label": "Category",
+          "unit": ""
+        },
+        {
+          "name": "link",
+          "label": "Link",
+          "unit": ""
+        },
+        {
+          "name": "max_length_m",
+          "label": "Longest",
+          "unit": "m"
+        },
+        {
+          "name": "max_connections",
+          "label": "Connections",
+          "unit": ""
+        },
+        {
+          "name": "max_skew_ns",
+          "label": "Delay skew",
+          "unit": "ns"
+        },
+        {
+          "name": "max_mhz",
+          "label": "Highest frequency",
+          "unit": "MHz"
+        },
+        {
+          "name": "il_100mhz_db",
+          "label": "Insertion loss at 100 MHz",
+          "unit": "dB"
+        }
+      ],
+      "items": [
+        {
+          "id": "cat5e-channel",
+          "path": "copper-channel/cat5e-channel",
+          "name": "Category 5e channel",
+          "category": "Category 5e",
+          "link": "channel",
+          "max_length_m": 100,
+          "max_connections": 4,
+          "max_skew_ns": 50,
+          "max_mhz": 100.0,
+          "il_100mhz_db": 24.0,
+          "source": "ANSI/TIA-568-C.2 (2009) Category 5e channel, Tables 7 to 13, via the Anixter Standards Reference Guide"
+        },
+        {
+          "id": "cat5e-permanent-link",
+          "path": "copper-channel/cat5e-permanent-link",
+          "name": "Category 5e permanent link",
+          "category": "Category 5e",
+          "link": "permanent-link",
+          "max_length_m": 90,
+          "max_connections": 3,
+          "max_skew_ns": 44,
+          "max_mhz": 100.0,
+          "il_100mhz_db": 21.0,
+          "source": "ANSI/TIA-568-C.2 (2009) Category 5e permanent link, Tables 17 to 23, via the Anixter Standards Reference Guide"
+        },
+        {
+          "id": "cat6-channel",
+          "path": "copper-channel/cat6-channel",
+          "name": "Category 6 channel",
+          "category": "Category 6",
+          "link": "channel",
+          "max_length_m": 100,
+          "max_connections": 4,
+          "max_skew_ns": 50,
+          "max_mhz": 250.0,
+          "il_100mhz_db": 21.3,
+          "source": "ANSI/TIA-568-C.2 (2009) Category 6 channel, Tables 7 to 13, via the Anixter Standards Reference Guide"
+        },
+        {
+          "id": "cat6-permanent-link",
+          "path": "copper-channel/cat6-permanent-link",
+          "name": "Category 6 permanent link",
+          "category": "Category 6",
+          "link": "permanent-link",
+          "max_length_m": 90,
+          "max_connections": 3,
+          "max_skew_ns": 44,
+          "max_mhz": 250.0,
+          "il_100mhz_db": 18.6,
+          "source": "ANSI/TIA-568-C.2 (2009) Category 6 permanent link, Tables 17 to 23, via the Anixter Standards Reference Guide"
+        },
+        {
+          "id": "cat6a-channel",
+          "path": "copper-channel/cat6a-channel",
+          "name": "Category 6A channel",
+          "category": "Category 6A",
+          "link": "channel",
+          "max_length_m": 100,
+          "max_connections": 4,
+          "max_skew_ns": 50,
+          "max_mhz": 500.0,
+          "il_100mhz_db": 20.9,
+          "source": "ANSI/TIA-568-C.2 (2009) Category 6A channel, Tables 7 to 15, via the Anixter Standards Reference Guide (PSAACRF at 62.5 MHz corrected, see comment)"
+        },
+        {
+          "id": "cat6a-permanent-link",
+          "path": "copper-channel/cat6a-permanent-link",
+          "name": "Category 6A permanent link",
+          "category": "Category 6A",
+          "link": "permanent-link",
+          "max_length_m": 90,
+          "max_connections": 3,
+          "max_skew_ns": 44,
+          "max_mhz": 500.0,
+          "il_100mhz_db": 18.0,
+          "source": "ANSI/TIA-568-C.2 (2009) Category 6A permanent link, Tables 17 to 25, via the Anixter Standards Reference Guide"
+        }
+      ]
+    }
+  ]
+}

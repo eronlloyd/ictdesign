@@ -76,7 +76,23 @@ def design_margin() -> float:
 
 def temperature_factor(temperature_c: float) -> float:
     """The capacity correction for the electrolyte at ``temperature_c``: more than 1 below
-    25 °C, and 1 above it (no credit for a warm room). Vented lead-acid values."""
+    25 °C, and 1 above it (no credit for a warm room). Vented lead-acid values.
+
+    Parameters
+    ----------
+    temperature_c
+        The electrolyte's temperature.
+
+    Returns
+    -------
+    float
+        The factor.
+
+    Raises
+    ------
+    BatteryError
+        The temperature is under the table's coldest.
+    """
     row = _factors()["temperature"]
     temps, values = row["temperature_c"], row["value"]
     if temperature_c >= temps[-1]:
@@ -164,7 +180,26 @@ def _per_cell_w(load_w: float, cells: int, strings: int, efficiency: float) -> f
 def runtime_min(b: Battery, load_w: float, *, efficiency: float = 1.0, temperature_c: float = 25.0,
                 aged: bool = False) -> float:  # fmt: skip
     """How long ``b`` carries ``load_w`` through an inverter of ``efficiency``: new by
-    default, or at end of life (``aged``), at ``temperature_c``."""
+    default, or at end of life (``aged``), at ``temperature_c``.
+
+    Parameters
+    ----------
+    b
+        The battery.
+    load_w
+        The load, at the inverter's output.
+    efficiency
+        The inverter's efficiency.
+    temperature_c
+        The electrolyte's temperature.
+    aged
+        Whether to take the battery at end of life.
+
+    Returns
+    -------
+    float
+        The runtime, in minutes.
+    """
     w = _per_cell_w(load_w, b.cells, b.strings, efficiency)
     w *= temperature_factor(temperature_c) * (aging_factor() if aged else 1.0)
     return b.table.minutes_at(w)
@@ -176,7 +211,32 @@ def strings_for(load_w: float, runtime_min: float, cells: int, table: DischargeT
                 aging: bool = True, margin: bool = True) -> int:  # fmt: skip
     """The strings of ``cells`` that carry ``load_w`` for ``runtime_min``: with the aging
     factor, the temperature correction for the coldest ``temperature_c`` and the design margin
-    unless they are turned off."""
+    unless they are turned off.
+
+    Parameters
+    ----------
+    load_w
+        The load, at the inverter's output.
+    runtime_min
+        The runtime needed.
+    cells
+        The cells in each string.
+    table
+        The cell's discharge table.
+    efficiency
+        The inverter's efficiency.
+    temperature_c
+        The coldest electrolyte temperature.
+    aging
+        Whether to apply the aging factor.
+    margin
+        Whether to apply the design margin.
+
+    Returns
+    -------
+    int
+        How many strings.
+    """
     need = _per_cell_w(load_w, cells, 1, efficiency) * temperature_factor(temperature_c)
     need *= (aging_factor() if aging else 1.0) * (design_margin() if margin else 1.0)
     return math.ceil(need / table.watts_at(runtime_min) - 1e-9)
@@ -187,7 +247,24 @@ def energy_runtime_min(energy_wh: float, load_w: float, *, efficiency: float = 1
                        usable_fraction: float = 1.0) -> float:  # fmt: skip
     """A rough runtime from a battery's energy: ``energy_wh × usable_fraction × efficiency /
     load_w``, in minutes. It ignores rate effects, so it overstates short runtimes: use a
-    discharge table to size a battery."""
+    discharge table to size a battery.
+
+    Parameters
+    ----------
+    energy_wh
+        The battery's energy.
+    load_w
+        The load.
+    efficiency
+        The inverter's efficiency.
+    usable_fraction
+        The share of the energy that can be used.
+
+    Returns
+    -------
+    float
+        The runtime, in minutes.
+    """
     if energy_wh <= 0 or not 0 < usable_fraction <= 1:
         raise BatteryError("Give an energy above 0 Wh and a usable fraction from 0 to 1.")
     return round(energy_wh * usable_fraction / _per_cell_w(load_w, 1, 1, efficiency) * 60, 1)

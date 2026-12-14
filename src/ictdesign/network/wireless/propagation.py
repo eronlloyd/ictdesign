@@ -84,7 +84,20 @@ def _free_space(distance_m: float, mhz: float) -> float:
 
 def free_space_db(distance_m: float, mhz: float) -> float:
     """The free-space basic transmission loss over ``distance_m`` at ``mhz``: 20·log10(4πd/λ)
-    (ITU-R P.525-5, equation (6), in meters and hertz)."""
+    (ITU-R P.525-5, equation (6), in meters and hertz).
+
+    Parameters
+    ----------
+    distance_m
+        The distance.
+    mhz
+        The frequency.
+
+    Returns
+    -------
+    float
+        The loss, in dB.
+    """
     _check(distance_m, mhz)
     return _round(_free_space(distance_m, mhz))
 
@@ -157,7 +170,20 @@ def _site_general() -> dict[tuple[str, bool], SiteGeneral]:
 
 def site_general(environment: str = "office", *, los: bool = False) -> SiteGeneral:
     """The P.1238 table 2 coefficients for an environment (office, corridor, industrial or
-    conference) and line of sight."""
+    conference) and line of sight.
+
+    Parameters
+    ----------
+    environment
+        ``office``, ``corridor``, ``industrial`` or ``conference``.
+    los
+        Whether there is line of sight.
+
+    Returns
+    -------
+    SiteGeneral
+        The coefficients.
+    """
     try:
         return _site_general()[(environment, los)]
     except KeyError:
@@ -170,7 +196,24 @@ def site_general(environment: str = "office", *, los: bool = False) -> SiteGener
 def p1238_db(distance_m: float, mhz: float, *, environment: str = "office",
              los: bool = False) -> PathLoss:  # fmt: skip
     """The median loss on one floor, 10α·log10(d) + β + 10γ·log10(f) (ITU-R P.1238-13,
-    equation (1)), flagged where ``distance_m`` or ``mhz`` falls outside the fitted range."""
+    equation (1)), flagged where ``distance_m`` or ``mhz`` falls outside the fitted range.
+
+    Parameters
+    ----------
+    distance_m
+        The distance.
+    mhz
+        The frequency.
+    environment
+        ``office``, ``corridor``, ``industrial`` or ``conference``.
+    los
+        Whether there is line of sight.
+
+    Returns
+    -------
+    PathLoss
+        The loss, flagged outside the fitted range.
+    """
     _check(distance_m, mhz)
     row = site_general(environment, los=los)
     notes = _range_notes(row, "ITU-R P.1238 table 2", distance_m, mhz)
@@ -191,7 +234,22 @@ def _inh() -> dict[bool, SiteGeneral]:
 def inh_db(distance_m: float, mhz: float, *, los: bool = False) -> PathLoss:
     """The indoor hotspot (office) path loss of 3GPP TR 38.901, table 7.4.1-1, over the 3D
     distance ``distance_m``; NLoS is the larger of the NLoS and LoS formulas. Flagged outside
-    0.5 to 100 GHz and 1 to 150 m."""
+    0.5 to 100 GHz and 1 to 150 m.
+
+    Parameters
+    ----------
+    distance_m
+        The 3D distance.
+    mhz
+        The frequency.
+    los
+        Whether there is line of sight.
+
+    Returns
+    -------
+    PathLoss
+        The loss, flagged outside the model's range.
+    """
     _check(distance_m, mhz)
     rows_ = _inh()
     row = rows_[los]
@@ -206,7 +264,22 @@ def inh_db(distance_m: float, mhz: float, *, los: bool = False) -> PathLoss:
 def p1238_floors_db(floors: int, mhz: float, *, environment: str = "office") -> float:
     """The floor penetration loss factor L_f for ``floors`` floors between the stations
     (ITU-R P.1238-13, table 5). Where the table has no value (700 MHz, a fourth floor at
-    900 MHz), it refuses: use a measured floor loss."""
+    900 MHz), it refuses: use a measured floor loss.
+
+    Parameters
+    ----------
+    floors
+        The floors between the stations.
+    mhz
+        The frequency.
+    environment
+        The environment.
+
+    Returns
+    -------
+    float
+        The floor penetration loss, in dB.
+    """
     if floors < 0:
         raise PropagationError("The number of floors cannot be negative.")
     if floors == 0:
@@ -229,7 +302,24 @@ def p1238_floors_db(floors: int, mhz: float, *, environment: str = "office") -> 
 def log_distance_db(distance_m: float, mhz: float, *, exponent: float,
                     reference_m: float = 1.0) -> float:  # fmt: skip
     """Free space to ``reference_m``, then 10·n·log10(d/d0) beyond it (the form of ITU-R
-    P.1238-13, equation (2), with N = 10n). Closer than the reference, free space."""
+    P.1238-13, equation (2), with N = 10n). Closer than the reference, free space.
+
+    Parameters
+    ----------
+    distance_m
+        The distance.
+    mhz
+        The frequency.
+    exponent
+        The path loss exponent n.
+    reference_m
+        The free-space reference distance.
+
+    Returns
+    -------
+    float
+        The loss, in dB.
+    """
     _check(distance_m, mhz)
     if exponent <= 0 or reference_m <= 0:
         raise PropagationError("The exponent and the reference distance must be positive.")
@@ -242,7 +332,24 @@ def log_distance_db(distance_m: float, mhz: float, *, exponent: float,
 def multi_wall_db(distance_m: float, mhz: float, *, walls_db=(), floors_db: float = 0.0
                   ) -> float:  # fmt: skip
     """Free space plus the loss of each wall and floor the path crosses: the multi-wall model,
-    for a plan whose walls are drawn."""
+    for a plan whose walls are drawn.
+
+    Parameters
+    ----------
+    distance_m
+        The distance.
+    mhz
+        The frequency.
+    walls_db
+        The loss of each wall the path crosses.
+    floors_db
+        The loss of the floors it crosses.
+
+    Returns
+    -------
+    float
+        The loss, in dB.
+    """
     _check(distance_m, mhz)
     return _round(_free_space(distance_m, mhz) + sum(walls_db) + floors_db)
 
@@ -321,7 +428,20 @@ def default_model(mhz: float, *, walls: bool) -> PathModel:
     with n = 3.0 from a 1 m free-space reference (offices measure about 2.8 to 3.3 at 900 MHz;
     use up to 3.5 for dense or concrete floors), and from 1 GHz, 3GPP TR 38.901 InH office NLoS.
     P.1238 site-general is never the default: below 1 GHz it predicts little more than free
-    space, and an optimistic loss is the unsafe error for public safety coverage."""
+    space, and an optimistic loss is the unsafe error for public safety coverage.
+
+    Parameters
+    ----------
+    mhz
+        The frequency.
+    walls
+        Whether the plan's walls are drawn.
+
+    Returns
+    -------
+    PathModel
+        The model.
+    """
     if mhz <= 0:
         raise PropagationError("A frequency must be positive.")
     if walls:

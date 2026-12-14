@@ -119,7 +119,7 @@ class TestFiles:
 
     def test_save_and_load_json_and_svg(self, tmp_path):
         for name in ("rev-a.json", "rev-a.svg"):
-            path = save(sample(), tmp_path / name, Revision("A"))
+            path = save(sample(), tmp_path / name, revision=Revision("A"))
             stored = load(path)
             assert stored.revision.name == "A" and to_dict(stored.drawing) == to_dict(sample())
         svg = (tmp_path / "rev-a.svg").read_text()

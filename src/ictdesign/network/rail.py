@@ -45,6 +45,22 @@ def spine_count(leaves: int, uplinks: int, spine_ports: int) -> int:
     """The fewest spines that take ``leaves`` × ``uplinks`` links on ``spine_ports`` each,
     with each leaf's uplinks spread evenly over them.
 
+    Parameters
+    ----------
+    leaves
+        How many leaves.
+    uplinks
+        The uplinks of each leaf.
+    spine_ports
+        The ports of each spine.
+
+    Returns
+    -------
+    int
+        The fewest spines.
+
+    Examples
+    --------
     >>> spine_count(32, 72, 144), spine_count(64, 72, 144), spine_count(24, 32, 64)
     (18, 36, 16)
     """
@@ -78,6 +94,44 @@ def rail_optimized(nodes: int, *, nodes_per_su: int, rails: int = 8, gbps: float
     ``SU1-SPINE``, and the spines or cores in ``SPINE`` or ``CORE`` (one per plane, ``-P1``).
     Raises ValueError when a leaf cannot take its nodes and uplinks, or the manager has no
     free port.
+
+    Parameters
+    ----------
+    nodes
+        How many compute nodes.
+    nodes_per_su
+        The nodes in each scalable unit.
+    rails
+        The fabric ports of each node, one per rail.
+    gbps
+        The speed of every port, in Gb/s.
+    leaf_ports
+        The ports of each leaf.
+    spine_ports
+        The ports of each spine and core switch; the leaves' by default.
+    leaves_per_rail
+        The leaves on each rail of an SU.
+    planes
+        How many parallel planes.
+    tiers
+        2, or 3 for spines per rail of each SU joined by core groups.
+    spines
+        The spines per plane of a two-tier fabric; None for the fewest.
+    optic
+        The optic on each link, a row of ``data/optics.toml``.
+    media
+        The fiber each link runs on.
+    management_links
+        Links from a fabric manager to the last SU's leaves.
+    nodes_per_rack
+        The nodes in each rack.
+    name
+        The topology's name.
+
+    Returns
+    -------
+    Topology
+        The fabric.
     """
     if nodes < 1 or nodes_per_su < 1 or rails < 1 or planes < 1 or leaves_per_rail < 1:
         raise RailError("A fabric needs nodes, an SU size, rails, planes and leaves.")
@@ -162,6 +216,24 @@ def superpod(slug: str, sus: int = 1, *, nodes: int | None = None, **kw) -> Topo
     overrides the row (``spines=9``, ``nodes_per_rack=4``). Where the generation has a UFM,
     it takes one node's place, as NVIDIA's designs do.
 
+    Parameters
+    ----------
+    slug
+        The generation, a row of ``data/superpods.toml``.
+    sus
+        How many scalable units.
+    nodes
+        How many nodes, instead of ``sus``.
+    **kw
+        Fields of the row to override.
+
+    Returns
+    -------
+    Topology
+        The compute fabric.
+
+    Examples
+    --------
     >>> fabric_counts(superpod("dgx-gb200", 2)).cores
     18
     """
@@ -203,7 +275,22 @@ def fabric_counts(t: Topology, ports_per_module: int = 2,
     """Switches, cables, transceivers and fiber of a fabric from ``rail_optimized`` (or any
     topology of ``server``, ``leaf``, ``spine`` and ``super-spine`` devices). Transceivers
     are counted per device, ``ports_per_module`` ports to each (two for a twin-port OSFP),
-    and in the nodes ``node_ports_per_module`` (the same by default)."""
+    and in the nodes ``node_ports_per_module`` (the same by default).
+
+    Parameters
+    ----------
+    t
+        The fabric.
+    ports_per_module
+        The switch ports each transceiver serves.
+    node_ports_per_module
+        The node ports each transceiver serves; ``ports_per_module`` by default.
+
+    Returns
+    -------
+    FabricCounts
+        The fabric's counts.
+    """
     tiers = {d.name: d.tier for d in t.devices}
     ports = dict.fromkeys(tiers, 0)
     by_tier = {"node": 0, "spine": 0, "core": 0}
@@ -234,6 +321,18 @@ def by_su(device: Device) -> str:
     SU's leaves (and, in three tiers, spines), the spines or cores, the fabric manager, and
     each plane apart.
 
+    Parameters
+    ----------
+    device
+        A device of the fabric.
+
+    Returns
+    -------
+    str
+        The device's group.
+
+    Examples
+    --------
     >>> by_su(Device("node5", "server", location="SU2-R02")), by_su(Device("s", "spine"))
     ('SU2 nodes', 'Spines')
     >>> by_su(Device("p2-su1-r1-leaf1", "leaf", location="SU1-NET-P2"))

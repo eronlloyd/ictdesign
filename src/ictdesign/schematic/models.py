@@ -529,6 +529,25 @@ def from_circuits(results: list[CircuitResult], name: str = "Voltage drop schedu
     drop, far-end voltage and the conductor's ampacity, its problems numbered in red at the
     row's end and listed in full below the table.
 
+    Parameters
+    ----------
+    results
+        The circuits' results.
+    name
+        The schedule's name.
+
+    Returns
+    -------
+    Schematic
+        The schedule.
+
+    Raises
+    ------
+    SchematicError
+        No circuit is given.
+
+    Examples
+    --------
     >>> from ictdesign.power.circuits import Circuit, Feed, Load
     >>> from ictdesign.power.conductors import conductor
     >>> r = Circuit(Feed("PP-1A-12", 208, 30), conductor("10 AWG Cu"), 30,
@@ -572,6 +591,27 @@ def from_poe(result: BudgetResult, *, media: str = "cat6a", columns: int = 6,
     straight down to the first row, and down the gap beside the devices above to the rows
     below. Ports that fail, or that the switch would deny for want of budget, are flagged
     under their device.
+
+    Parameters
+    ----------
+    result
+        The switch's PoE budget.
+    media
+        The home runs' NetBox cable type.
+    columns
+        The devices in each row.
+    pitch_mm
+        The space between devices.
+
+    Returns
+    -------
+    Schematic
+        The single line.
+
+    Raises
+    ------
+    SchematicError
+        ``columns`` is under 1.
 
     Examples
     --------
@@ -643,6 +683,20 @@ def from_channel(ch: Channel, *, wavelength_nm: int = 1310, link_mm: float = 34.
     as patch panels (named by their panel), splices as closures, and each cord and cable as a
     link drawn by its media and labeled with its name and length; then the channel's loss at
     ``wavelength_nm`` (fiber) and any problems ``Channel.problems`` finds.
+
+    Parameters
+    ----------
+    ch
+        The channel.
+    wavelength_nm
+        The wavelength of the loss budget.
+    link_mm
+        The length each link is drawn.
+
+    Returns
+    -------
+    Schematic
+        The single line.
 
     Examples
     --------
@@ -868,6 +922,23 @@ def from_backbone(building: BuildingBackbone, report: BackboneReport | None = No
     What the check found is numbered in red at the cable, pathway or space it concerns and
     listed below, on the *checks* layer.
 
+    Parameters
+    ----------
+    building
+        The building's backbone.
+    report
+        Its report; worked out by default.
+
+    Returns
+    -------
+    Schematic
+        The riser.
+
+    Raises
+    ------
+    KeyError
+        A cable ends in a space that is not in the building.
+
     Examples
     --------
     >>> from ictdesign.spaces.backbone import (BackboneCable, BackboneSpace,
@@ -1041,6 +1112,22 @@ def from_fiber_runs(runs, name: str = "Fiber runs", *, trunk_fibers: int = 144) 
     (racks, rows or rooms) with its links, the connectors at each end, the fibers lit, the
     strands they take, and the trunks of ``trunk_fibers`` that carry them; and the totals.
 
+    Parameters
+    ----------
+    runs
+        The fiber runs.
+    name
+        The schedule's name.
+    trunk_fibers
+        The fibers in each trunk.
+
+    Returns
+    -------
+    Schematic
+        The schedule.
+
+    Examples
+    --------
     >>> from ictdesign.network.topology import FiberRun
     >>> d = from_fiber_runs([FiberRun("R01", "NET", 32, 32, 256, 384)])
     >>> "3" in [getattr(e, "text", "") for e in d.elements]
@@ -1073,6 +1160,18 @@ def from_topology(topology: Topology, report: TopologyReport | None = None) -> S
 
     What the check found is numbered in red at the switch or link it concerns and listed
     below, on the *checks* layer.
+
+    Parameters
+    ----------
+    topology
+        The network.
+    report
+        Its report; worked out by default.
+
+    Returns
+    -------
+    Schematic
+        The diagram.
 
     Examples
     --------
@@ -1238,6 +1337,22 @@ def from_plant(plant: Plant, rooms: dict[str, list[Rack]] | None = None, *,
     receive): the schedule gives where each pair ends, and a pair that does not cross, so
     that transmit meets transmit, is a problem. What ``Plant.problems`` finds is numbered in
     red at the cables it concerns and listed below, on the *checks* layer.
+
+    Parameters
+    ----------
+    plant
+        The plant.
+    rooms
+        The racks in each room; devices in no rack get a column of their own.
+    circuits
+        Duplex pairs to trace, each a pair of ``Termination`` objects.
+    name
+        The map's name.
+
+    Returns
+    -------
+    Schematic
+        The cross-connect map.
 
     Examples
     --------

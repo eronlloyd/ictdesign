@@ -3,6 +3,7 @@ corner for a legend or a note (``open_corner``)."""
 
 import math
 
+from .._compat import keywords
 from ..errors import ICTDesignError
 
 
@@ -14,16 +15,54 @@ RACK_UNIT_MM = 44.45  # one rack unit (U), EIA/ECA-310
 RACK_WIDTH_MM = 482.6  # 19 in panel width, EIA/ECA-310
 
 
-def grid(count: int, columns: int, pitch_x: float, pitch_y: float, x: float = 0.0,
+@keywords("x", "y")
+def grid(count: int, columns: int, pitch_x: float, pitch_y: float, *, x: float = 0.0,
          y: float = 0.0) -> list[tuple[float, float]]:  # fmt: skip
-    """``count`` positions filling rows of ``columns`` left to right, then top to bottom."""
+    """``count`` positions filling rows of ``columns`` left to right, then top to bottom.
+
+    Parameters
+    ----------
+    count
+        How many positions.
+    columns
+        How many in a row.
+    pitch_x
+        The distance between columns.
+    pitch_y
+        The distance between rows.
+    x
+        The first position's x.
+    y
+        The first position's y.
+
+    Returns
+    -------
+    list[tuple[float, float]]
+        The positions, row by row.
+    """
     if columns < 1:
         raise PlacementError("columns must be at least 1")
     return [(x + (i % columns) * pitch_x, y + (i // columns) * pitch_y) for i in range(count)]
 
 
-def stack(sizes: list[float], gap: float = 0.0, start: float = 0.0) -> list[float]:
-    """Where each of a run of sizes starts when laid end to end with ``gap`` between them."""
+@keywords("start")
+def stack(sizes: list[float], gap: float = 0.0, *, start: float = 0.0) -> list[float]:
+    """Where each of a run of sizes starts when laid end to end with ``gap`` between them.
+
+    Parameters
+    ----------
+    sizes
+        The sizes, in order.
+    gap
+        The space between one and the next.
+    start
+        Where the first starts.
+
+    Returns
+    -------
+    list[float]
+        Where each starts.
+    """
     out, at = [], start
     for s in sizes:
         out.append(at)
@@ -31,22 +70,69 @@ def stack(sizes: list[float], gap: float = 0.0, start: float = 0.0) -> list[floa
     return out
 
 
-def centered(sizes: list[float], gap: float, span: float, start: float = 0.0) -> list[float]:
-    """Like ``stack``, with the run centered in ``span``."""
+@keywords("start")
+def centered(sizes: list[float], gap: float, span: float, *, start: float = 0.0) -> list[float]:
+    """Like ``stack``, with the run centered in ``span``.
+
+    Parameters
+    ----------
+    sizes
+        The sizes, in order.
+    gap
+        The space between one and the next.
+    span
+        The length to center the run in.
+    start
+        Where the span starts.
+
+    Returns
+    -------
+    list[float]
+        Where each starts.
+    """
     used = sum(sizes) + gap * max(len(sizes) - 1, 0)
-    return stack(sizes, gap, start + (span - used) / 2)
+    return stack(sizes, gap, start=start + (span - used) / 2)
 
 
-def rack_y(u: float, height_u: float, rack_u: int, top: float = 0.0) -> float:
+@keywords("top")
+def rack_y(u: float, height_u: float, rack_u: int, *, top: float = 0.0) -> float:
     """The top edge of equipment ``height_u`` high whose lowest unit is ``u`` (numbered 1 from
-    the bottom, as on the rails) in a rack ``rack_u`` high drawn from ``top`` down."""
+    the bottom, as on the rails) in a rack ``rack_u`` high drawn from ``top`` down.
+
+    Parameters
+    ----------
+    u
+        The equipment's lowest unit, from 1 at the bottom.
+    height_u
+        Its height in units.
+    rack_u
+        The rack's height in units.
+    top
+        Where the rack's top is drawn.
+
+    Returns
+    -------
+    float
+        The equipment's top edge, in units down from the top of the drawing.
+    """
     if not (1 <= u and u + height_u - 1 <= rack_u):
         raise PlacementError(f"U{u:g} to U{u + height_u - 1:g} is outside a {rack_u}U rack.")
     return top + (rack_u - (u + height_u - 1)) * RACK_UNIT_MM
 
 
 def convex_hull(points) -> tuple[tuple[float, float], ...]:
-    """The convex outline around points, anticlockwise (Andrew's monotone chain)."""
+    """The convex outline around points, anticlockwise (Andrew's monotone chain).
+
+    Parameters
+    ----------
+    points
+        The points, (x, y) each.
+
+    Returns
+    -------
+    tuple[tuple[float, float], ...]
+        The hull's corners.
+    """
     pts = sorted(set(points))
     if len(pts) < 3:
         return tuple(pts)
@@ -68,7 +154,20 @@ def convex_hull(points) -> tuple[tuple[float, float], ...]:
 
 def circle_hull(circles, steps: int = 72) -> tuple[tuple[float, float], ...]:
     """The convex outline around circles (cx, cy, r): how a sheath shrinks onto what it
-    holds, whatever their sizes."""
+    holds, whatever their sizes.
+
+    Parameters
+    ----------
+    circles
+        The circles, (cx, cy, r) each.
+    steps
+        Points for a whole turn of each circle.
+
+    Returns
+    -------
+    tuple[tuple[float, float], ...]
+        The hull's points.
+    """
     return convex_hull(
         (round(cx + r * math.cos(a), 9), round(cy + r * math.sin(a), 9))
         for cx, cy, r in circles
@@ -95,6 +194,31 @@ def open_corner(drawing, w: float, h: float, *, gap: float = LEGEND_GAP_MM,
     floating beside the content. Items on a layer named in ``ignore`` (a page background) are
     not obstacles.
 
+    Parameters
+    ----------
+    drawing
+        The drawing, with its ``view``.
+    w
+        The box's width.
+    h
+        The box's height.
+    gap
+        The least space between the box and anything drawn.
+    corner
+        ``bottom-right``, ``top-right``, ``bottom-left`` or ``top-left``: the corner it goes
+    toward.
+    margin
+        The least space inside the view's edges; ``gap`` by default.
+    ignore
+        Layers whose items are not obstacles.
+
+    Returns
+    -------
+    tuple[float, float] | None
+        The box's top-left point, or None when nothing that size fits.
+
+    Examples
+    --------
     >>> from ictdesign.draw import Drawing, Rect
     >>> d = Drawing(view=(0, 0, 200, 100))
     >>> _ = d.add(Rect(0, 0, 200, 40), Rect(0, 40, 60, 60))  # an L of content

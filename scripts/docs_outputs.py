@@ -15,7 +15,8 @@ post), or to a path from the page when the marker gives one (``../blog/images/x.
 from the value the reader's own run of the page gives: the page's ``pycon`` blocks run in
 order in one session, as ``tests/test_docs.py`` runs them, and a ``python`` block runs on
 its own. A ``Drawing`` (or anything with a ``drawing()`` method, such as a ``Schematic`` or a
-chart) is written with ``svg_file``; SVG text as it is.
+chart) is written with ``svg_file``; SVG text as it is, and PNG bytes (a marker naming a
+``.png``) as they are.
 
 ``missing()`` lists the blocks that draw something and show nothing: a block that leaves a
 new drawing (or SVG text) in a variable needs a marker after it, or, when the drawing is
@@ -46,7 +47,9 @@ FOLDERS = ("docs/blog/posts", "docs/howto")
 DOWNLOADS = ROOT / "docs" / "blog" / "files"
 README = ROOT / "README.md"
 BLOCK = re.compile(r"^( *)```(pycon|python)\n(.*?)^\1```\n", re.S | re.M)
-MARKER = re.compile(r"\s*<!-- output: (?:([\w.\[\]]+) as ([\w./-]+\.svg)|none \(([^)]+)\)) -->")
+MARKER = re.compile(
+    r"\s*<!-- output: (?:([\w.\[\]]+) as ([\w./-]+\.(?:svg|png))|none \(([^)]+)\)) -->"
+)
 IMAGE = re.compile(r'!\[[^\]]+\]\(([^)]+)\)|<img src="([^"]+)"')  # HTML to set a width
 
 
@@ -111,8 +114,9 @@ def on_white(d: Drawing) -> Drawing:
 
 
 def graphic(value, white: bool = False) -> bytes | None:
-    """The SVG of a value that is a drawing, draws one, or is SVG text; else None. With
-    ``white``, a drawing is shown on a white sheet."""
+    """The SVG of a value that is a drawing, draws one, or is SVG text, or the bytes of a
+    PNG (a page or region rendered by ``markups``); else None. With ``white``, a drawing is
+    shown on a white sheet."""
     sheet = on_white if white else (lambda d: d)
     if isinstance(value, Drawing):
         return svg_file(sheet(framed(value)))
@@ -126,6 +130,8 @@ def graphic(value, white: bool = False) -> bytes | None:
     if isinstance(value, str) and value.lstrip().startswith(("<svg", "<?xml")):
         return value.encode()
     if isinstance(value, bytes) and value.lstrip().startswith((b"<svg", b"<?xml")):
+        return value
+    if isinstance(value, bytes) and value.startswith(b"\x89PNG"):  # a rendered page or crop
         return value
     return None
 

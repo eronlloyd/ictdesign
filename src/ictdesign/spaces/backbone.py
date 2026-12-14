@@ -138,6 +138,20 @@ def media_family(media: str, *, voice: bool = False) -> str:
     """The family a NetBox cable type's backbone limit is set by: ``"smf"``, ``"mmf"``,
     ``"copper"``, ``"copper-voice"`` or ``""`` (none, for coax and others).
 
+    Parameters
+    ----------
+    media
+        A NetBox cable type.
+    voice
+        Whether a copper cable carries voice only.
+
+    Returns
+    -------
+    str
+        The family, or ``""``.
+
+    Examples
+    --------
     >>> media_family("mmf-om4"), media_family("cat3", voice=True)
     ('mmf', 'copper-voice')
     """
@@ -151,7 +165,18 @@ def media_family(media: str, *, voice: bool = False) -> str:
 
 
 def max_length_m(family: str) -> float | None:
-    """The longest backbone of a media family, or None if there is no limit for it."""
+    """The longest backbone of a media family, or None if there is no limit for it.
+
+    Parameters
+    ----------
+    family
+        The media family.
+
+    Returns
+    -------
+    float | None
+        The longest backbone, in meters, or None.
+    """
     from ..data import rows
 
     return next((row["max_length_m"] for row in rows("backbone", "limit")
@@ -160,7 +185,18 @@ def max_length_m(family: str) -> float | None:
 
 def check(building: BuildingBackbone) -> BackboneReport:
     """Check each cable's length, each pathway's fill, and that every space is connected,
-    on diverse paths where the building asks for them."""
+    on diverse paths where the building asks for them.
+
+    Parameters
+    ----------
+    building
+        The building's backbone.
+
+    Returns
+    -------
+    BackboneReport
+        The report.
+    """
     problems: list[Problem] = []
     names = {s.name for s in building.spaces}
     pathways = {p.name: p for p in building.pathways}

@@ -1,0 +1,138 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ictdesign.dev/schemas/design-1.schema.json",
+  "title": "ictdesign design, schema 1",
+  "description": "A design: its ``name``, its ``revision`` (one more after every edit), its spaces, its racks and its cables, each a ``cabling.patching`` cable line.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "enum": [
+        "ictdesign.design",
+        "ictdesigntools.design"
+      ]
+    },
+    "schema": {
+      "const": 1
+    },
+    "name": {
+      "type": "string"
+    },
+    "revision": {
+      "type": "integer"
+    },
+    "spaces": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Space"
+      }
+    },
+    "racks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/RackRef"
+      }
+    },
+    "cables": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "format",
+    "schema"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "DeviceRef": {
+      "type": "object",
+      "title": "DeviceRef",
+      "description": "A device in a rack: its ``device_type`` slug, the unit its bottom sits in (None for a device off the rails, such as a 0U PDU), its face and its name.",
+      "properties": {
+        "device_type": {
+          "type": "string"
+        },
+        "position": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "face": {
+          "type": "string",
+          "enum": [
+            "front",
+            "rear"
+          ]
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "device_type",
+        "position"
+      ],
+      "additionalProperties": false
+    },
+    "RackRef": {
+      "type": "object",
+      "title": "RackRef",
+      "description": "A rack: its ``name``, its ``rack_type`` slug, the ``space`` it stands in, an optional power budget and its devices, in the order they were placed.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "rack_type": {
+          "type": "string"
+        },
+        "space": {
+          "type": "string"
+        },
+        "power_budget_w": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "devices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DeviceRef"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "rack_type"
+      ],
+      "additionalProperties": false
+    },
+    "Space": {
+      "type": "object",
+      "title": "Space",
+      "description": "A room or area that holds racks: its ``name`` and its ``kind``, one of ``spaces.floor.SPACE_KINDS`` (``telecommunications-room``, ``equipment-room``, ``mda``…).",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

@@ -41,7 +41,18 @@ def _tone(p: Plug) -> str:
 
 def facts(p: Plug) -> list[str]:
     """What a plug's data row cites (its ferrule, fibers, contacts or thread) as short lines,
-    and how it latches; never the body proportions, which are drawn, not sourced."""
+    and how it latches; never the body proportions, which are drawn, not sourced.
+
+    Parameters
+    ----------
+    p
+        The plug.
+
+    Returns
+    -------
+    list[str]
+        The lines.
+    """
     if p.ferrule == "round":
         n = "One" if p.ferrules == 1 else ("Two" if p.ferrules == 2 else str(p.ferrules))
         out = [f"{n} {p.ferrule_mm:g} mm ferrule{'s' if p.ferrules > 1 else ''}",
@@ -119,7 +130,18 @@ PAD = 5.0  # a cell's inner margin
 
 
 def extent(*items) -> tuple[float, float, float, float]:
-    """The box (x0, y0, x1, y1) that ``items`` take, components and text included."""
+    """The box (x0, y0, x1, y1) that ``items`` take, components and text included.
+
+    Parameters
+    ----------
+    *items
+        The shapes.
+
+    Returns
+    -------
+    tuple[float, float, float, float]
+        (x0, y0, x1, y1).
+    """
     b = Drawing().add(*items).bounds()
     if b is None:
         raise ICTDesignError("Nothing to measure.")
@@ -151,7 +173,22 @@ def _rows_y() -> tuple[float, float]:
 
 def cell_parts(p: Plug, x: float, y: float) -> list[list]:
     """What a plug's cell shows, one list per thing a reader tells apart (its name, face,
-    side and facts), each placed from the real extent of the ones before it, ``GAP`` apart."""
+    side and facts), each placed from the real extent of the ones before it, ``GAP`` apart.
+
+    Parameters
+    ----------
+    p
+        The plug.
+    x
+        The cell's left edge.
+    y
+        The cell's top edge.
+
+    Returns
+    -------
+    list[list]
+        The groups of shapes.
+    """
     center, facts_y = _rows_y()
     face, side = _face(p), _side(p)
     fx0, _, fx1, _ = extent(face)

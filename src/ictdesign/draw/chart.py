@@ -34,6 +34,7 @@ import math
 import re
 from dataclasses import KW_ONLY, dataclass, field
 
+from .._compat import keywords
 from ..errors import ICTDesignError
 from .drawing import INK, MUTED, PAPER, STANDARD_LAYERS, Drawing, Layer, annotation
 from .shapes import Circle, Group, Line, Meta, Polyline, Rect, Text
@@ -100,10 +101,27 @@ class Series:
             object.__setattr__(self, name, tuple(getattr(self, name)))
 
 
-def nice_ticks(lo: float, hi: float, count: int = 5) -> tuple[float, ...]:
+@keywords("count")
+def nice_ticks(lo: float, hi: float, *, count: int = 5) -> tuple[float, ...]:
     """About ``count`` round tick values (steps of 1, 2, 2.5 or 5 times a power of ten) that
     cover ``lo`` to ``hi``.
 
+    Parameters
+    ----------
+    lo
+        The lowest value to cover.
+    hi
+        The highest value to cover.
+    count
+        About how many ticks to give.
+
+    Returns
+    -------
+    tuple[float, ...]
+        The tick values, from at or below ``lo`` to at or above ``hi``.
+
+    Examples
+    --------
     >>> nice_ticks(0, 96)
     (0, 25, 50, 75, 100)
     >>> nice_ticks(-3.2, 7.9, 4)
@@ -136,7 +154,7 @@ def _scale(axis: Axis, lo: float, hi: float) -> tuple[float, float, tuple[float,
     """The range drawn and its ticks, for data from ``lo`` to ``hi``."""
     lo = axis.lo if axis.lo is not None else lo
     hi = axis.hi if axis.hi is not None else hi
-    ticks = tuple(axis.ticks) or nice_ticks(lo, hi, axis.count)
+    ticks = tuple(axis.ticks) or nice_ticks(lo, hi, count=axis.count)
     if axis.lo is None:
         lo = min(lo, ticks[0])
     if axis.hi is None:

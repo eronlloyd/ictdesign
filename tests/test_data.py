@@ -17,7 +17,7 @@ FILES = ["cables", "nema_ve1", "depth", "duraline", "microtrench_cover", "micro_
          "linetypes", "pathway_components",
          "rf_bands", "rf_cables", "rf_passives",
          "antennas", "rf_materials", "rf_propagation", "security_hardware",
-         "bend_radius"]  # fmt: skip
+         "bend_radius", "erces"]  # fmt: skip
 TABLES = [("cables", "cable"), ("depth", "requirement"), ("duraline", "microduct"),
           ("duraline", "round"), ("duraline", "flat"), ("duraline", "flex"),
           ("microtrench_cover", "cover"), ("micro_cables", "micro_cable"),
@@ -59,7 +59,7 @@ TABLES = [("cables", "cable"), ("depth", "requirement"), ("duraline", "microduct
           ("security_hardware", "function"), ("security_hardware", "finish"),
           ("security_hardware", "hinge_rule"), ("security_hardware", "egress_rule"),
           ("security_hardware", "fit_rule"),
-          ("bend_radius", "cable"), ("bend_radius", "fitting")]  # fmt: skip
+          ("bend_radius", "cable"), ("bend_radius", "fitting"), ("erces", "profile")]  # fmt: skip
 
 
 @pytest.mark.parametrize("name", FILES)

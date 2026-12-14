@@ -51,6 +51,10 @@ MIN_GAP_MM = 1.2  # between neighboring ports
 
 @dataclass(frozen=True, slots=True)
 class Connector:
+    """A connector type from ``data/connectors.toml``: its slug and name, its NetBox port type,
+    the shape and size of the cutout one adapter (or jack) takes in a panel, the fibers or
+    circuits behind one port, the ports that share a cutout, and its source."""
+
     slug: str
     name: str
     netbox_type: str
@@ -90,6 +94,22 @@ def connectors() -> dict[str, Connector]:
 
 
 def connector(slug: str) -> Connector:
+    """A connector type from ``data/connectors.toml`` by its slug.
+
+    Parameters
+    ----------
+    slug
+        Its slug, such as ``lc`` or ``mpo``.
+
+    Returns
+    -------
+    Connector
+
+    Raises
+    ------
+    ConnectorError
+        For a slug the table doesn't have; the message lists those it has.
+    """
     try:
         return connectors()[slug]
     except KeyError:
@@ -101,7 +121,20 @@ def connector(slug: str) -> Connector:
 def connector_for(netbox_type: str, slug: str = "") -> Connector | None:
     """The footprint for a NetBox port type: ``slug`` when given (needed for types NetBox has
     no slug of their own for, such as MMC under ``other``), else the one footprint of that type;
-    None when there is none."""
+    None when there is none.
+
+    Parameters
+    ----------
+    netbox_type
+        A NetBox port type.
+    slug
+        The footprint's slug, where the type has several or none of its own.
+
+    Returns
+    -------
+    Connector | None
+        The footprint, or None.
+    """
     if slug:
         return connector(slug)
     if netbox_type == "other":  # NetBox's catch-all says nothing about the footprint
@@ -155,6 +188,9 @@ def connector_component(slug: str) -> Component:
 
 @dataclass(frozen=True, slots=True)
 class PortPlace:
+    """Where one port sits on a panel face: its number, its center in mm from the panel's left
+    and top edges, and the adapter (cutout) it is in with that adapter's center."""
+
     n: int  # port number, 1.. adapter by adapter, left to right, then the next row
     x: float  # the port's center, mm from the panel's left edge
     y: float  # the port's center, mm from the panel's top edge
@@ -171,8 +207,35 @@ def panel_layout(ports: int, slug: str, *, u_height: float = 1.0, rows_: int | N
     adapters of ``per_adapter`` ports (two LC to a duplex adapter, numbered top then bottom):
     adapters in ``rows_`` rows (as few as fit when None), left to right and top to bottom, in
     groups of ``group`` adapters with a wider gap between groups, centered in the rack opening after
-    ``label_mm`` kept free on its left and ``right_mm`` on its right. Raises ValueError when
-    they do not fit."""
+    ``label_mm`` kept free on its left and ``right_mm`` on its right.
+
+    Parameters
+    ----------
+    ports
+        How many ports.
+    slug
+        The connector's slug.
+    u_height
+        The panel's height, in rack units.
+    rows_
+        The rows of adapters; None for as few as fit.
+    group
+        The adapters in each group.
+    label_mm
+        The space kept free on the left.
+    right_mm
+        The space kept free on the right.
+
+    Returns
+    -------
+    list[PortPlace]
+        Where each port goes.
+
+    Raises
+    ------
+    ConnectorError
+        The ports do not fit.
+    """
     if ports < 1:
         raise ConnectorError("A panel needs at least one port.")
     c = connector(slug)
@@ -215,7 +278,24 @@ def panel_layout(ports: int, slug: str, *, u_height: float = 1.0, rows_: int | N
 
 @keywords("dx", "dy")
 def adapters(places: list[PortPlace], slug: str, *, dx: float = 0.0, dy: float = 0.0) -> list:
-    """The adapter bodies for ``places`` (none when each port is its own cutout)."""
+    """The adapter bodies for ``places`` (none when each port is its own cutout).
+
+    Parameters
+    ----------
+    places
+        The ports' places.
+    slug
+        The connector's slug.
+    dx
+        A shift right, in mm.
+    dy
+        A shift down, in mm.
+
+    Returns
+    -------
+    list
+        The adapter shapes.
+    """
     if connector(slug).per_adapter == 1:
         return []
     comp = adapter_component(slug)
@@ -258,7 +338,24 @@ def patch_panel(ports: int, slug: str, *, u_height: float = 1.0, rows_: int | No
 @keywords("u_height", "rows_")
 def panel_drawing(ports: int, slug: str, *, u_height: float = 1.0, rows_: int | None = None
                   ) -> Drawing:  # fmt: skip
-    """A panel on its own, for a data sheet or a check of the layout."""
+    """A panel on its own, for a data sheet or a check of the layout.
+
+    Parameters
+    ----------
+    ports
+        How many ports.
+    slug
+        The connector's slug.
+    u_height
+        The panel's height, in rack units.
+    rows_
+        The rows of adapters; None for as few as fit.
+
+    Returns
+    -------
+    Drawing
+        The panel.
+    """
     height = u_height * RACK_UNIT_MM
     d = Drawing(
         view=(-4, -4, RACK_WIDTH_MM + 8, height + 8),
