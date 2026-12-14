@@ -196,6 +196,67 @@ when it had to move. Each tag goes on the `labels` sublayer of the layer it anno
 <!-- output: doors as door-tags.svg -->
 ![Door and hardware set tags placed clear of a wall, with leaders](images/door-tags.svg)
 
+## Keynotes
+
+A keynote is a note kept once for the whole set and tagged, with its key in a hexagon, wherever
+it applies. The notes live in one [`draw.keynotes.KeynoteRegister`](../reference/draw/keynotes.md),
+kept with the design: `add` refuses a key already used and a note the register already says
+under another key, and `dumps` and `loads` keep it as TOML beside the design in version control.
+A view tags keynotes with `KeynoteRef`s, and every part of its drawing whose `Meta` data names a
+keynote is tagged too, so a tray that carries a keynote in the design is tagged on every plan of
+it. Each sheet lists only the keynotes tagged on it:
+
+```python
+from ictdesign.draw import Drawing, Meta, Rect, Text
+from ictdesign.draw.keynotes import KeynoteRef, KeynoteRegister
+from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
+
+notes = (
+    KeynoteRegister()
+    .add("T1", "Bond the cable tray to the TGB.", "27 05 26")
+    .add("T2", "Fire-stop the sleeve after the cables are pulled.", "27 05 28")
+    .add("T3", "Label both ends of every cable.")
+)
+tray = Rect(
+    1000,
+    2000,
+    16000,
+    600,
+    stroke="#000",
+    width=30.0,
+    meta=Meta(id="tray-1", data=(("keynote", "T1"),)),
+)
+plan = Drawing().add(
+    Rect(0, 0, 19200, 13200, stroke="#000", width=50.0), tray, Text(9600, 9000, "Data hall 1", 400)
+)
+view = View(
+    plan,
+    (40, 40, 560, 420),
+    "1:50",
+    "Floor plan",
+    "1",
+    keynotes=(KeynoteRef("T2", (17500, 2300), tag_at=(18200, 4000)),),
+)
+ss = SheetSet(
+    Project("Example data center"),
+    [Sheet("T-101", "Floor plan", [view])],
+    cover=False,
+    index_number="",
+    keynotes=notes,
+)
+keynoted = ss.pages()[0]
+print(ss.keynote_usage())
+print([(p.kind, p.message) for p in ss.check()])
+```
+
+<!-- output: keynoted as sheet-keynotes.svg -->
+![Sheet T-101 with keynote T1 tagged on the tray, T2 tagged with a leader to the sleeve, and a keynote list of T1 and T2 in the notes column](images/sheet-keynotes.svg)
+
+`keynote_usage` says which sheets tag each keynote, and `check` reports a tag whose key isn't in
+the register as an error and a keynote no sheet tags as a warning: T3 above can be tagged where
+it applies or removed. `rename_keynote` changes a key in the register and in every view's tags;
+`merge` brings in another set's register, keeping this one's key for a note it already has.
+
 ## Checking the set
 
 `check` finds what would be wrong on paper: a sheet number that isn't a UDS number, repeated
@@ -221,7 +282,8 @@ T-101 scale Plan at 1:50 is 384 × 264 mm, more than its 200 × 188 mm box.
 
 ## Learn more
 
-- [`draw.sheets`](../reference/draw/sheets.md): every class and function.
+- [`draw.sheets`](../reference/draw/sheets.md) and [`draw.keynotes`](../reference/draw/keynotes.md):
+  every class and function.
 - [Put links in drawings and drawing sets](links.md): the set's PDF jumps from its index and
   its bubbles to each sheet, and opens with an outline of them.
 - [Lay out a data hall](floor-plan.md) and [coordinate it in height](hall-views.md): the
