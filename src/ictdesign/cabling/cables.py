@@ -150,6 +150,16 @@ def merge_lines(groups: Sequence[Sequence[CableLine]]) -> tuple[list[CableLine],
 
     Lines that differ only in their count are merged and their counts added. Returns the merged
     lines and, for each group, the merged index of each of its lines.
+
+    Parameters
+    ----------
+    groups
+        Each group's cable lines.
+
+    Returns
+    -------
+    tuple[list[CableLine], list[list[int]]]
+        The merged lines, and each group's indexes into them.
     """
     merged: list[CableLine] = []
     positions: dict[CableLine, int] = {}

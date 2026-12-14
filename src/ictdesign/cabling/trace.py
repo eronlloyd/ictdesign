@@ -568,7 +568,23 @@ class Trace:
 
 
 def port(text: str) -> Termination:
-    """A port written as ``"device front|rear port"``: ``port("PP-A rear MPO 1")``."""
+    """A port written as ``"device front|rear port"``: ``port("PP-A rear MPO 1")``.
+
+    Parameters
+    ----------
+    text
+        The port, ``device front|rear port``.
+
+    Returns
+    -------
+    Termination
+        The port.
+
+    Raises
+    ------
+    ICTDesignError
+        The text is not a port.
+    """
     m = _PORT.match(text)
     if not m:
         raise ICTDesignError(f"“{text}” is not a port: write “device front|rear port”.")
@@ -576,22 +592,63 @@ def port(text: str) -> Termination:
 
 
 def loads(text: str) -> Trace:
-    """A record from its JSON text."""
+    """A record from its JSON text.
+
+    Parameters
+    ----------
+    text
+        The JSON text.
+
+    Returns
+    -------
+    Trace
+        The record.
+    """
     return Trace.from_dict(json.loads(text))
 
 
 def dumps(doc: Trace) -> str:
-    """The record as JSON: keys in order, two-space indent, a newline at the end."""
+    """The record as JSON: keys in order, two-space indent, a newline at the end.
+
+    Parameters
+    ----------
+    doc
+        The record.
+
+    Returns
+    -------
+    str
+        The JSON text.
+    """
     return json.dumps(doc.to_dict(), indent=2, ensure_ascii=False) + "\n"
 
 
 def load(path: str | Path) -> Trace:
-    """A record from a ``.trace.json`` file."""
+    """A record from a ``.trace.json`` file.
+
+    Parameters
+    ----------
+    path
+        The file.
+
+    Returns
+    -------
+    Trace
+        The record.
+    """
     return loads(Path(path).read_text(encoding="utf-8"))
 
 
 def save(doc: Trace, path: str | Path) -> None:
-    """Write the record to a file, as ``dumps`` gives it (name it ``*.trace.json``)."""
+    """Write the record to a file, as ``dumps`` gives it (name it ``*.trace.json``).
+
+    Parameters
+    ----------
+    doc
+        The record.
+    path
+        The file.
+    """
     Path(path).write_text(dumps(doc), encoding="utf-8")
 
 

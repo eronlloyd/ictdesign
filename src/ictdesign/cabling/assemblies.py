@@ -499,7 +499,18 @@ def assembly(slug: str) -> Assembly:
 
 
 def spec(asm: Assembly) -> list[tuple[str, str]]:
-    """The rows of a spec sheet, as (field, value)."""
+    """The rows of a spec sheet, as (field, value).
+
+    Parameters
+    ----------
+    asm
+        The assembly.
+
+    Returns
+    -------
+    list[tuple[str, str]]
+        The rows.
+    """
     p = asm.profile
     out = [
         ("Name", asm.name),
@@ -524,7 +535,20 @@ def spec(asm: Assembly) -> list[tuple[str, str]]:
 
 def power_row(c: Conductors, length_m: float) -> str:
     """``2 × 16 AWG Cu, 13.17 Ω/km at 20 °C, 1.32 Ω out and back``, or where the resistance
-    is not published, the conductors and why."""
+    is not published, the conductors and why.
+
+    Parameters
+    ----------
+    c
+        The power conductors.
+    length_m
+        The cable's length.
+
+    Returns
+    -------
+    str
+        The row's text.
+    """
     from ..power.conductors import ConductorError, loop_ohm
 
     try:
@@ -542,7 +566,18 @@ BOM_HEADER = ("Quantity", "Assembly", "Cable type", "Profile", "End A", "End B",
 
 
 def bom(items: list[Assembly]) -> list[tuple]:
-    """Bill of materials lines: one per distinct assembly, with its count (see ``BOM_HEADER``)."""
+    """Bill of materials lines: one per distinct assembly, with its count (see ``BOM_HEADER``).
+
+    Parameters
+    ----------
+    items
+        The assemblies, repeats included.
+
+    Returns
+    -------
+    list[tuple]
+        One line per distinct assembly.
+    """
     counts = Counter(items)
     return [
         (n, a.name, a.type, a.profile.slug, a.end_label("A"), a.end_label("B"),
@@ -570,7 +605,20 @@ def assembly_drawing(asm: Assembly, detail: str = "detailed") -> Drawing:
     TIA-568 color for the cable type and polish) with each end's mating face enlarged below,
     fiber positions numbered; ``"simple"`` draws plain bodies with the panel footprints. The
     cable takes its TIA-598 jacket color (``splices.jacket``); copper takes the assembly's
-    ``color``, or gray."""
+    ``color``, or gray.
+
+    Parameters
+    ----------
+    asm
+        The assembly.
+    detail
+        ``detailed`` or ``simple``.
+
+    Returns
+    -------
+    Drawing
+        The assembly drawing.
+    """
     if detail not in ("detailed", "simple"):
         raise AssemblyError("detail is detailed or simple.")
     if asm.power:
@@ -718,7 +766,20 @@ def assembly_drawing(asm: Assembly, detail: str = "detailed") -> Drawing:
 
 def zoom_label(name: str, mag: float) -> str:
     """``End A face view, 3× zoom``: how much a face view is enlarged, worded so that it
-    does not read as a count of faces."""
+    does not read as a count of faces.
+
+    Parameters
+    ----------
+    name
+        What the view shows, such as ``End A face view``.
+    mag
+        How much it is enlarged.
+
+    Returns
+    -------
+    str
+        The label.
+    """
     return f"End {name} face view, {mag:.3g}× zoom"
 
 
@@ -727,7 +788,28 @@ def draw_faces(d: Drawing, asm: Assembly, xa: float, xb: float, y: float,
                *, face_h: float = 46.0) -> float:  # fmt: skip
     """Each end's mating face, enlarged, key up, as seen looking into the plug, centered on
     ``xa`` and ``xb`` from ``y`` down, each labeled with its zoom; returns the y under them.
-    ``d`` needs ``parts.plugs.PART_STYLES`` and a ``quiet`` style."""
+    ``d`` needs ``parts.plugs.PART_STYLES`` and a ``quiet`` style.
+
+    Parameters
+    ----------
+    d
+        The drawing to draw on.
+    asm
+        The assembly.
+    xa
+        End A's center.
+    xb
+        End B's center.
+    y
+        The top of the faces.
+    face_h
+        The height each face takes.
+
+    Returns
+    -------
+    float
+        The y under the faces.
+    """
     from ..parts.plugs import plug, plug_face, tone_for
 
     p = asm.profile
@@ -748,7 +830,28 @@ def draw_lane_map(d: Drawing, asm: Assembly, x: float, y: float, width: float,
                   *, heading: str = "") -> float:  # fmt: skip
     """The assembly's ends, profile, polarity and type on one line at ``y``, ``heading``
     before them, and its lane map under it, four to a row: A connector.position →
-    B connector.position; returns the y under them. ``d`` needs ``label`` and ``quiet``."""
+    B connector.position; returns the y under them. ``d`` needs ``label`` and ``quiet``.
+
+    Parameters
+    ----------
+    d
+        The drawing to draw on.
+    asm
+        The assembly.
+    x
+        The left edge.
+    y
+        The first line's y.
+    width
+        The width the map takes.
+    heading
+        Text before the line.
+
+    Returns
+    -------
+    float
+        The y under the map.
+    """
     p = asm.profile
     d.add(Text(x, y, f"{heading}A: {asm.end_label('A')} · B: {asm.end_label('B')} · "
                f"{p.slug} · type {asm.polarity} · {asm.type}", 2.8,

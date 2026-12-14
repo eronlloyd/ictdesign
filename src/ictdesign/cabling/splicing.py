@@ -343,7 +343,18 @@ def _read(text: str) -> tuple[SplicePlan, list[LineError]]:
 def diagnose(text: str) -> list[LineError]:
     """Every problem with a splice plan's text, each a ``LineError`` with its ``line`` (from
     1, counting the lines that hold something), its words and a hint; empty when it is good.
-    ``splices.check`` runs too, so nothing it would refuse gets through."""
+    ``splices.check`` runs too, so nothing it would refuse gets through.
+
+    Parameters
+    ----------
+    text
+        The splice plan's text.
+
+    Returns
+    -------
+    list[LineError]
+        Every problem found.
+    """
     plan, errors = _read(text)
     if errors:
         return errors
@@ -352,7 +363,23 @@ def diagnose(text: str) -> list[LineError]:
 
 def parse(text: str) -> SplicePlan:
     """The splice plan the text describes (see the module docs). Raises ``LineError`` for its
-    first problem."""
+    first problem.
+
+    Parameters
+    ----------
+    text
+        The splice plan's text.
+
+    Returns
+    -------
+    SplicePlan
+        The splice plan.
+
+    Raises
+    ------
+    LineError
+        A line does not read, or the plan has a problem.
+    """
     found = diagnose(text)
     if found:
         raise found[0]
@@ -365,6 +392,20 @@ def parse(text: str) -> SplicePlan:
 def describe_item(item: Item, side: str) -> str:
     """The line for a cable or splitter on side ``a`` or ``b``.
 
+    Parameters
+    ----------
+    item
+        The cable or splitter.
+    side
+        ``a`` or ``b``.
+
+    Returns
+    -------
+    str
+        The line.
+
+    Examples
+    --------
     >>> describe_item(Splitter("SP1", 8), "b")
     'b SP1, splitter 1×8'
     """
@@ -416,7 +457,18 @@ def describe(plan: SplicePlan) -> str:
     other than 12), its cables and splitters, then a line for each run of splices, with its
     tray when filling the trays in order would put it elsewhere. ``parse`` reads it back to an
     equal plan when the plan's splices fill their trays' slots from 1, as ``join`` fills
-    them."""
+    them.
+
+    Parameters
+    ----------
+    plan
+        The splice plan.
+
+    Returns
+    -------
+    str
+        The text.
+    """
     out = []
     if plan.name or plan.tray_capacity != 12:
         head = f"splice plan {_quoted(plan.name)}" if plan.name else "splice plan"

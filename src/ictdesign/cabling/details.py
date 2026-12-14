@@ -178,7 +178,24 @@ def port_patch(doc: Trace, device: str, *, start: int = 1, count: int | None = N
     row joins a front port to the rear position it passes to, with the far end of the cord on
     the front outside the left column and of the cable on the rear outside the right; the line
     across takes the plane of the connection on the front, else on the rear. Equipment's row
-    joins a port to the far end of its cable. A port with nothing on it is spare, in gray."""
+    joins a port to the far end of its cable. A port with nothing on it is spare, in gray.
+
+    Parameters
+    ----------
+    doc
+        The TRACE record.
+    device
+        The device.
+    start
+        The first port, counted from 1.
+    count
+        How many ports; None for the rest.
+
+    Returns
+    -------
+    Drawing
+        The detail.
+    """
     ix = _Index(doc)
     dt = _device(doc, device)
     names = [n for tpl in dt.front_ports for n in tpl.names()]
@@ -238,7 +255,18 @@ def _title(doc: Trace, i: int | None) -> str:
 
 def breakouts(doc: Trace) -> list[int]:
     """The connections that are breakouts: an assembly whose ends differ, such as
-    ``breakout-1c8p-8c1p``."""
+    ``breakout-1c8p-8c1p``.
+
+    Parameters
+    ----------
+    doc
+        The TRACE record.
+
+    Returns
+    -------
+    list[int]
+        The breakout connections' indexes.
+    """
     cables = doc.plant().cables
     return [i for i, c in enumerate(cables)
             if c.assembly is not None and c.assembly.profile.kind == "breakout"]  # fmt: skip
@@ -249,7 +277,20 @@ def breakout_detail(doc: Trace, connection: int) -> Drawing:
     of its trunk end (the end with one connector) and the leg it fans out to. A position is
     lit when its lane reaches equipment both ways, through every panel on the way, and dark
     otherwise: a leg patched to nothing, or a position no lane uses. Beyond each face is where
-    the lane ends."""
+    the lane ends.
+
+    Parameters
+    ----------
+    doc
+        The TRACE record.
+    connection
+        The breakout connection's index.
+
+    Returns
+    -------
+    Drawing
+        The detail.
+    """
     ix = _Index(doc)
     c = ix.plant.cables[connection]
     asm = c.assembly
@@ -304,7 +345,18 @@ def _onward(ix: _Index, here: tuple[Termination, int]) -> tuple[Termination, int
 
 
 def cassettes(doc: Trace) -> list[str]:
-    """The devices that are splice-to-patch cassettes: a panel whose rear port is a splice."""
+    """The devices that are splice-to-patch cassettes: a panel whose rear port is a splice.
+
+    Parameters
+    ----------
+    doc
+        The TRACE record.
+
+    Returns
+    -------
+    list[str]
+        The cassettes' names.
+    """
     return [p.name for r in doc.racks for p in r.devices
             if _is_cassette(doc.device_type(p.device_type))]  # fmt: skip
 
@@ -318,7 +370,20 @@ def cassette_detail(doc: Trace, device: str) -> Drawing:
     adapter, its mated pair drawn at the front face, its pigtail across, and its fusion splice
     inside, apart from it, to the incoming fiber on the rear, named by number and TIA-598
     color as text (K-2). Beyond the front is the cord's far end, beyond the rear the fiber's,
-    so a channel through the cassette counts one mated pair and one splice (P-5)."""
+    so a channel through the cassette counts one mated pair and one splice (P-5).
+
+    Parameters
+    ----------
+    doc
+        The TRACE record.
+    device
+        The cassette.
+
+    Returns
+    -------
+    Drawing
+        The detail.
+    """
     ix = _Index(doc)
     dt = _device(doc, device)
     if not _is_cassette(dt):
@@ -357,7 +422,22 @@ def needed(doc: Trace, sheet, *, devices: set[str] | None = None) -> list[tuple[
     """The detail drawings a rack sheet (``racksheet.RackSheet``) calls for, each with its view
     title: a port-patch detail for each device in ``sheet.details``, ``ROWS`` ports a view; a
     cassette detail for each cassette among ``devices`` (the devices on the sheet; all of them
-    when None); and a breakout detail for each breakout on the sheet."""
+    when None); and a breakout detail for each breakout on the sheet.
+
+    Parameters
+    ----------
+    doc
+        The TRACE record.
+    sheet
+        The rack sheet.
+    devices
+        The devices on the sheet; all of them when None.
+
+    Returns
+    -------
+    list[tuple[str, Drawing]]
+        (view title, drawing) for each detail.
+    """
     shown = {r["id"] for r in sheet.rows}
     out: list[tuple[str, Drawing]] = []
     boxes = set(cassettes(doc))

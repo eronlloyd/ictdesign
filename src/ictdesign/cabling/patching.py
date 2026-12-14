@@ -440,7 +440,18 @@ def diagnose(text: str) -> list[LineError]:
     """Every problem with a cross-connect's text, each a ``LineError`` with its ``line``
     (from 1, counting the lines that hold something), its words and a hint; empty when it is
     good. Lines that do not read are all listed; the plant's checks run when every line
-    reads."""
+    reads.
+
+    Parameters
+    ----------
+    text
+        The cross-connect's text.
+
+    Returns
+    -------
+    list[LineError]
+        Every problem found.
+    """
     r = _read(text)
     if r.errors:
         return r.errors
@@ -449,7 +460,23 @@ def diagnose(text: str) -> list[LineError]:
 
 def parse(text: str) -> CrossConnect:
     """The cross-connect the text describes (see the module docs). Raises ``LineError`` for its
-    first problem."""
+    first problem.
+
+    Parameters
+    ----------
+    text
+        The cross-connect's text.
+
+    Returns
+    -------
+    CrossConnect
+        The cross-connect.
+
+    Raises
+    ------
+    LineError
+        A line does not read, or the plant has a problem.
+    """
     found = diagnose(text)
     if found:
         raise found[0]
@@ -477,6 +504,18 @@ def _ports(terms: tuple[Termination, ...]) -> str:
 def describe_end(terms: tuple[Termination, ...]) -> str:
     """One end of a cable as a line writes it: ``FP-A1 1-2`` or ``FP-A1 rear MPO 1``.
 
+    Parameters
+    ----------
+    terms
+        The end's terminations.
+
+    Returns
+    -------
+    str
+        The end, as a line writes it.
+
+    Examples
+    --------
     >>> describe_end((Termination("FP-A1", "rear", "MPO 1"),))
     'FP-A1 rear MPO 1'
     """
@@ -491,6 +530,18 @@ def describe_end(terms: tuple[Termination, ...]) -> str:
 def describe_cable(cable: Cable) -> str:
     """The canonical line for one cable.
 
+    Parameters
+    ----------
+    cable
+        The cable.
+
+    Returns
+    -------
+    str
+        The line.
+
+    Examples
+    --------
     >>> from ictdesign.cabling.connections import Cable, Termination
     >>> a = (Termination("SW-1", "front", "1"),)
     >>> b = (Termination("PP-1", "front", "1"),)
@@ -515,7 +566,18 @@ def describe_cable(cable: Cable) -> str:
 
 def describe(xc: CrossConnect) -> str:
     """The canonical text for a cross-connect: its name, each rack (``rackbuild.describe``),
-    then a line for each cable; ``parse`` reads it back to an equal one."""
+    then a line for each cable; ``parse`` reads it back to an equal one.
+
+    Parameters
+    ----------
+    xc
+        The cross-connect.
+
+    Returns
+    -------
+    str
+        The text.
+    """
     out = [f"cross-connect {_quoted(xc.name)}"] if xc.name else []
     out += [rackbuild.describe(r) for r in xc.racks]
     out += [describe_cable(c) for c in xc.plant.cables]

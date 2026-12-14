@@ -90,6 +90,18 @@ def media_name(cable_type: str) -> str:
     """How a line writes a NetBox cable type: ``OS2``, ``OM4``, ``SM``, ``Cat6A``, ``Cat5e``,
     and any other type by its NetBox slug (``coaxial``, ``rg-6``).
 
+    Parameters
+    ----------
+    cable_type
+        A NetBox cable type.
+
+    Returns
+    -------
+    str
+        The name a line writes.
+
+    Examples
+    --------
     >>> media_name("smf-os2"), media_name("cat6a"), media_name("cat5e"), media_name("rg-6")
     ('OS2', 'Cat6A', 'Cat5e', 'rg-6')
     """
@@ -410,7 +422,18 @@ def _checked(parsed: _Parsed, line: str) -> list[BuildError]:
 
 def diagnose(text: str) -> list[BuildError]:
     """Every problem with a line, each a ``BuildError`` with its span and hint; empty when the
-    line is good. A line that does not read stops at its first problem."""
+    line is good. A line that does not read stops at its first problem.
+
+    Parameters
+    ----------
+    text
+        The line.
+
+    Returns
+    -------
+    list[LineError]
+        Every problem found.
+    """
     line = text.strip()
     if _has_power(line):
         from ._hybrid import diagnose as hybrid  # it reads the fiber through here
@@ -428,6 +451,23 @@ def parse(text: str) -> Assembly:
     (given with ``name``, or made from the fields). Raises ``BuildError`` for the first
     problem, grammar or design, with the words it is about and how to fix them.
 
+    Parameters
+    ----------
+    text
+        The line.
+
+    Returns
+    -------
+    Assembly
+        The assembly.
+
+    Raises
+    ------
+    BuildError
+        The line does not read, or describes an assembly that does not work.
+
+    Examples
+    --------
     >>> parse("2 x LC/UPC -> 2 x LC/UPC, OS2, 3 m, A-to-B").part_number
     '2LCU-2LCU-OS2-3M-B'
     """
@@ -464,6 +504,18 @@ def describe(asm: Assembly) -> str:
     name is written only when it differs from the one made from the fields; a color that is a
     TIA-598 color is written by its name.
 
+    Parameters
+    ----------
+    asm
+        The assembly.
+
+    Returns
+    -------
+    str
+        The line.
+
+    Examples
+    --------
     >>> from ictdesign.cabling.assemblies import assembly
     >>> describe(assembly("lc-lc-duplex-os2-3m"))
     '2 × LC/UPC → 2 × LC/UPC, OS2, 3 m, type B, name "LC-LC duplex OS2, 3 m"'
@@ -508,6 +560,18 @@ def resolve(ref: str) -> Assembly:
     and the NetBox custom field ``NETBOX_FIELD`` both take these, so one string names the
     same assembly in a record, in NetBox and in a catalog.
 
+    Parameters
+    ----------
+    ref
+        A generic assembly's slug, a line or a part number.
+
+    Returns
+    -------
+    Assembly
+        The assembly.
+
+    Examples
+    --------
     >>> refs = ("lc-lc-duplex-os2-3m", "2LCU-2LCU-OS2-3M-B",
     ...         "2 × LC/UPC → 2 × LC/UPC, OS2, 3 m, type B")
     >>> {part_number(resolve(r)) for r in refs}
