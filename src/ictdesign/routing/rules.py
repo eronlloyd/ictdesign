@@ -57,12 +57,12 @@ def _length(row: dict, quantity: str) -> float:
 
 @dataclass(frozen=True, slots=True)
 class Barrier:
-    """A fire-rated wall or floor in plan: its ``points`` (a line), its ``rating_hr`` and the
+    """A fire-rated wall or floor in plan: its ``points`` (a line), its ``rating_h`` and the
     ``sleeves`` set in it (points on it), where pathways may pass."""
 
     name: str
     points: tuple[tuple[float, float], ...]
-    rating_hr: float = 1.0
+    rating_h: float = 1.0
     sleeves: tuple[tuple[float, float], ...] = ()
 
 
@@ -247,11 +247,11 @@ class Rules:
                     if at is None:
                         continue
                     yield Finding("firestop", "penetration", e.key,
-                                  f"{e.key} passes through {b.name} ({b.rating_hr:g} h).",
+                                  f"{e.key} passes through {b.name} ({b.rating_h:g} h).",
                                   row["source"])  # fmt: skip
                     if not any(math.dist(at, s) <= half + 1 for s in b.sleeves):
                         yield Finding("firestop", "problem", e.key,
-                                      f"{e.key} passes through {b.name} ({b.rating_hr:g} h) "
+                                      f"{e.key} passes through {b.name} ({b.rating_h:g} h) "
                                       f"at ({at[0]:.0f}, {at[1]:.0f}) with no sleeve: add a "
                                       "sleeve or a listed firestop system there.",
                                       row["source"])  # fmt: skip

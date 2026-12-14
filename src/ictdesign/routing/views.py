@@ -132,9 +132,9 @@ def _rules_layer(d: Drawing, graph: Graph, rules) -> None:
         d.add(Text(x + 100, y + 200, f"{pl.name} (plenum)", 150, anchor="start",
                    style="rule-label"))  # fmt: skip
     for b in rules.barriers:
-        d.add(Polyline(tuple(b.points), style="rule-barrier", title=f"{b.name}, {b.rating_hr:g} h"))
+        d.add(Polyline(tuple(b.points), style="rule-barrier", title=f"{b.name}, {b.rating_h:g} h"))
         x, y = b.points[0]
-        d.add(Text(x + 120, y + 250, f"{b.name} ({b.rating_hr:g} h)", 150, anchor="start",
+        d.add(Text(x + 120, y + 250, f"{b.name} ({b.rating_h:g} h)", 150, anchor="start",
                    style="rule-label"))  # fmt: skip
         for sx, sy in b.sleeves:
             d.add(Rect(sx - 90, sy - 90, 180, 180, style="rule-sleeve", title="Sleeve"))
