@@ -14,7 +14,7 @@ adapt them under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), cred
 
 ## Reference sheets
 
-[Fiber and optical](#fiber-and-optical) · [Testing and OTDR](#testing-and-otdr) · [Connectors and pluggables](#connectors-and-pluggables) · [Copper](#copper) · [PON and FTTx](#pon-and-fttx) · [Networking](#networking) · [Physical security and A/V](#physical-security-and-a-v)
+[Fiber and optical](#fiber-and-optical) · [Testing and OTDR](#testing-and-otdr) · [Connectors and pluggables](#connectors-and-pluggables) · [Copper](#copper) · [PON and FTTx](#pon-and-fttx) · [Networking](#networking) · [Physical security and A/V](#physical-security-and-av)
 
 ### Fiber and optical
 
