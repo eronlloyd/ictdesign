@@ -210,6 +210,38 @@ def _milestone(post: Path) -> bool:
     return "  - Milestones" in _front(post)
 
 
+def _draft(post: Path) -> bool:
+    return re.search(r"^draft: true$", _front(post), re.M) is not None
+
+
+PUBLISHED = [p for p in POSTS if not _draft(p)]
+
+
+@pytest.mark.parametrize("post", POSTS, ids=lambda p: p.name)
+def test_posts_say_whether_they_are_drafts(post):
+    """A new post starts as `draft: true` and is published by the pull request that sets
+    `draft: false`, so every post says which it is."""
+    assert re.search(r"^draft: (true|false)$", _front(post), re.M), (
+        "Add `draft: true` to the front matter (set it to false to publish the post)"
+    )
+
+
+@pytest.mark.parametrize("page", PAGES, ids=lambda p: str(p.relative_to(ROOT)))
+def test_published_pages_dont_link_to_drafts(page):
+    """A draft is left out of the site, so a link to it from a published page breaks the
+    strict build: publish the draft first, or in the same pull request."""
+    if page in POSTS and _draft(page):
+        return
+    text = re.sub(r"```.*?```", "", page.read_text(), flags=re.S)
+    unpublished = {p.resolve() for p in POSTS if _draft(p)}
+    drafts = [
+        target
+        for target in LINK.findall(text)
+        if (page.parent / target.split("#")[0]).resolve() in unpublished
+    ]
+    assert not drafts, f"Links to draft posts: {', '.join(drafts)}"
+
+
 @pytest.mark.parametrize("post", POSTS, ids=lambda p: p.name)
 def test_posts_have_an_author_an_excerpt_code_and_a_category(post):
     """Every post names its authors, marks its excerpt, shows code that runs (checked above)
@@ -303,7 +335,9 @@ def test_every_milestone_has_a_post():
         r"^## (\d+)\.(\d+)\.0 \(\d{4}-", (ROOT / "CHANGELOG.md").read_text(), re.M
     )
     slugs = {
-        re.search(r"^slug: (\S+)$", p.read_text(), re.M).group(1) for p in POSTS if _milestone(p)
+        re.search(r"^slug: (\S+)$", p.read_text(), re.M).group(1)
+        for p in PUBLISHED
+        if _milestone(p)
     }
     missing = [f"{a}.{b}" for a, b in released if not any(s.startswith(f"{a}-{b}-") for s in slugs)]
     assert not missing, f"Write a milestone post for {', '.join(missing)} in docs/blog/posts/"
@@ -351,7 +385,7 @@ def test_posts_are_tagged_with_their_packages(post):
 def test_every_package_has_a_post_or_is_on_the_list():
     """docs/blog/tags.md lists the packages without a post; a package leaves that list with its
     first post, and zensical.toml allows exactly the packages as tags."""
-    tagged = {t for p in POSTS for t in _tags(p)}
+    tagged = {t for p in PUBLISHED for t in _tags(p)}
     page = (ROOT / "docs/blog/tags.md").read_text()
     listed = set(re.findall(r"^\| `(\w+)` \|", page.split("## Still to write")[1], re.M))
     assert not listed & tagged, f"Has a post now; take off the list: {sorted(listed & tagged)}"

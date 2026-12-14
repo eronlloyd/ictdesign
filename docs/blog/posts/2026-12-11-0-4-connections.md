@@ -5,6 +5,7 @@ authors:
 categories:
   - Milestones
 slug: 0-4-connections
+draft: false
 tags:
   - cabling
   - spaces

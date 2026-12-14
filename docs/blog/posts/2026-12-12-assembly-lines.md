@@ -5,6 +5,7 @@ authors:
 categories:
   - New features
 slug: assembly-lines
+draft: false
 tags:
   - cabling
 ---

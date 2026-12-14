@@ -5,6 +5,7 @@ authors:
 categories:
   - New features
 slug: visual-diff
+draft: false
 tags:
   - draw
   - spaces
