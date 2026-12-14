@@ -1,0 +1,36 @@
+# Where pathways.components places supports under a straight run, and what
+# components.check_supports holds them to. `within_in` is the most a support may be from the
+# place the rule names; `fraction_of_span` measures it in support spans instead. `carriers`
+# lists the carriers a rule applies to. A run is supported at both ends (near a fitting or a
+# free end) and between them at most its product's support span apart. Values a project should
+# confirm against the code it is built to and the product it buys (needs validation, pending).
+
+[[rule]]
+slug = "span"
+carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway", "conduit"]
+fraction_of_span = 1.0
+source = "NEC 392.30(A) (cable tray supported at intervals per the installation instructions) and NEMA VE 2: supports at most the product's rated span apart (needs validation, pending)"
+
+[[rule]]
+slug = "fitting"
+carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway"]
+within_in = 24
+source = "NEMA VE 2, Cable Tray Installation Guidelines: a support within 2 ft of each side of a fitting (needs validation, pending)"
+
+[[rule]]
+slug = "free-end"
+carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway"]
+within_in = 24
+source = "NEMA VE 2, Cable Tray Installation Guidelines: a run's free end is not left cantilevered; a support within 2 ft of it, as at a fitting (design default, needs validation, pending)"
+
+[[rule]]
+slug = "splice"
+carriers = ["ladder", "ventilated", "solid", "channel", "runway"]
+fraction_of_span = 0.25
+source = "NEMA VE 2, Cable Tray Installation Guidelines: splices between a support and the quarter point of the span, not at mid-span (needs validation, pending)"
+
+[[rule]]
+slug = "conduit-end"
+carriers = ["conduit"]
+within_in = 36
+source = "NEC 358.30(A) and 344.30(A): EMT and RMC fastened within 900 mm (3 ft) of each box, cabinet, conduit body or other termination (needs validation, pending)"

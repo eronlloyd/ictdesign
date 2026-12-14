@@ -164,7 +164,7 @@ def test_budget_least_loss_uses_fiber_and_splitter_overrides():
 def test_return_loss_by_hand():
     # A 1:2 at 1 km, 50 m drops, grade 2 (45 dB) connectors, no backscatter. From the OLT at
     # 1490 nm: its own connector, the splitter's near connector and its -55 dB reflectance
-    # behind 0.3 dB of fiber, the far connector behind the splitter's G.671 minimum too, and
+    # behind 0.3 dB of fiber, each output's connector behind the splitter's G.671 minimum too, and
     # each ONT's connector past its drop, all seen through their loss twice.
     import math
 
@@ -179,7 +179,10 @@ def test_return_loss_by_hand():
         return x * 10 ** (-2 * loss / 10)
 
     total = (
-        mated + seen(mated + refl, 0.3) + seen(mated, 0.3 + il) + 2 * seen(mated, 0.3 + il + 0.015)
+        mated
+        + seen(mated + refl, 0.3)
+        + 2 * seen(mated, 0.3 + il)
+        + 2 * seen(mated, 0.3 + il + 0.015)
     )
     assert r.from_olt_db == pytest.approx(-10 * math.log10(total))
     # From an ONU at 1310 nm: its connector, the far connector past its drop, then the splitter

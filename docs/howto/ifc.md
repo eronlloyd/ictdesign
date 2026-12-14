@@ -80,7 +80,7 @@ waterfall where cables drop out of the runway into each cabinet.
 >>> from collections import Counter
 >>> from ictdesign.pathways.components import components
 >>> sorted(Counter(c.kind for c in components(lay)).items())
-[('segment', 3), ('support', 5), ('waterfall', 2)]
+[('segment', 3), ('support', 6), ('waterfall', 2)]
 ```
 
 ## The IFC model
@@ -95,7 +95,7 @@ every run.
 >>> from ictdesign.ifc.model import ifc_model
 >>> m = ifc_model(lay, plant)
 >>> sorted(Counter(e.ifc_class for e in m.elements).items())
-[('IfcBuildingElementProxy', 1), ('IfcCableCarrierFitting', 2), ('IfcCableCarrierSegment', 4), ('IfcCableSegment', 4), ('IfcCommunicationsAppliance', 2), ('IfcElementAssembly', 5), ('IfcFurniture', 2), ('IfcMember', 15)]
+[('IfcBuildingElementProxy', 1), ('IfcCableCarrierFitting', 2), ('IfcCableCarrierSegment', 4), ('IfcCableSegment', 4), ('IfcCommunicationsAppliance', 2), ('IfcElementAssembly', 6), ('IfcFurniture', 2), ('IfcMember', 18)]
 >>> seg = m.elements[0]
 >>> seg.name, seg.predefined, seg.object_type, seg.global_id
 ('Runway A, run 1, section 1', 'CABLELADDERSEGMENT', 'RUNWAY', '0EHzRrEe5NUgWKdOkBs7oc')
@@ -219,7 +219,7 @@ the file just written, as another tool would see it:
 ```pycon
 >>> r = from_ifc(f)
 >>> r.story, r.elevation_mm, len(r.elements)
-('TR 1.01', 0.0, 35)
+('TR 1.01', 0.0, 39)
 >>> runway = next(e for e in r.elements if e.name == "Runway A, run 1, section 1")
 >>> runway.key, runway.origin
 ('ifc:0EHzRrEe5NUgWKdOkBs7oc', (800.0, -2035.0, 2450.0))

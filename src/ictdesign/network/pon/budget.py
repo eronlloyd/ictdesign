@@ -39,7 +39,7 @@ from ...draw.graph import Graph
 from ...optical.budget import DEFAULT_MARGIN, POWER_PRESETS, LossResult, OpticalError, require_range
 from ...precision import at_least, within
 from .classes import Direction, Link, PathClass, PonError, path_class
-from .tree import _path_loss, _paths, _splitter_loss
+from .tree import _path_loss, _paths, _splitter_losses
 
 
 @dataclass(frozen=True, slots=True)
@@ -160,7 +160,8 @@ def ont_budgets(g: Graph, root: Hashable = "olt", *, pon_class: str = "gpon-b-pl
     ``data/pon.toml`` (``gpon-b-plus``, ``xgs-pon-n1`` …), downstream at the class's downstream
     wavelength and upstream at its upstream one. The most loss counts the parts as
     ``ont_losses`` does; the least counts the splitters' G.671 minimum (a splitter's own
-    ``min_insertion_loss_db``, else its ``insertion_loss_db``) and fiber at
+    ``min_insertion_loss_db``, else its ``insertion_loss_db``; for an unbalanced splitter or
+    tap, its port's ``port_min_loss_db``, else ``port_loss_db``) and fiber at
     ``min_fiber_db_per_km``, which is 0 unless you know the cable's lowest coefficient, so the
     overload check errs safe. With ``write`` the ONT nodes get ``rx_downstream_dbm`` and
     ``rx_upstream_dbm`` (the lowest power each receiver sees) and ``budget_passes``."""
@@ -198,10 +199,7 @@ def ont_budgets(g: Graph, root: Hashable = "olt", *, pon_class: str = "gpon-b-pl
 
 
 def _least_loss(g: Graph, path, meters: float, wavelength_nm: float, db_per_km: float) -> float:
-    splitters = [g.nodes[p] for p in path if g.nodes[p].get("role") == "splitter"]
-    return meters / 1000 * db_per_km + sum(
-        _splitter_loss(s, wavelength_nm, least=True) for s in splitters
-    )
+    return meters / 1000 * db_per_km + sum(_splitter_losses(g, path, wavelength_nm, least=True))
 
 
 __all__ = ["LinkBudget", "OntBudget", "ont_budgets"]

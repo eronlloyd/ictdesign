@@ -80,3 +80,42 @@ A ray that meets an obstruction gives a `Hit`, with the point and the index of w
 >>> clip_ray((4000, 1200), (0, 1300), flat_heads).point
 (3090.0, 1222.75)
 ```
+
+## Sightlines from a seating plan
+
+[`av.sightlines.section`](../reference/av/sightlines.md) draws the same view from a seating
+plan and a display: the rows from [`av.seating`](../reference/av/seating.md), the image from
+[`av.display`](../reference/av/display.md), and each row's floor from `rake`. Every row clears
+the head in front here, and each C-value is dimensioned over the eyes in front:
+
+```pycon
+>>> from ictdesign.av.display import Display, Image
+>>> from ictdesign.av.rooms import Room
+>>> from ictdesign.av.seating import arrange
+>>> from ictdesign.av.sightlines import distances, rake, section
+>>> from ictdesign.spaces.floor import rect
+>>> hall = Room("Lecture 0.10", rect(0, 0, 14000, 16000), type="lecture-hall", seats=160)
+>>> plan = arrange(hall)
+>>> screen = Display("Screen", Image.from_diagonal(diagonal_in=150), bottom_mm=1220)
+>>> floors = rake(distances(plan, screen), focus_mm=1220, c_mm=120, step_mm=10)
+>>> floors[-1]
+2070.0
+>>> d = section(plan, screen, floors=floors)
+```
+
+<!-- output: d as section-lecture-hall.svg -->
+![A section through a lecture hall's ten rows: the floor stepping up away from the screen on the front wall, an eye and the head above it in each row, a green line of sight from each eye to the screen's bottom edge, and each row's C-value dimensioned, all between 120 and 130 mm](images/section-lecture-hall.svg)
+
+On a flat floor the same rows look through the heads in front: each line of sight stops,
+dashed, at the head it meets, which is what `av.sightlines.check` reports as `blocked`.
+`vertical_scale` stretches the heights so the few millimeters of clearance can be seen:
+
+```pycon
+>>> from ictdesign.av.sightlines import check
+>>> len(check(plan, screen))
+9
+>>> d = section(plan, screen, vertical_scale=1.5)
+```
+
+<!-- output: d as section-lecture-hall-flat.svg -->
+![The same rows on a flat floor: every line of sight but the front row's is dashed red, stopped at the head of the row in front, and the C-values dimensioned are under 5 mm](images/section-lecture-hall-flat.svg)

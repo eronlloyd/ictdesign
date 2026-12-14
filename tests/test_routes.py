@@ -109,3 +109,34 @@ def test_legs():
     assert sum(abs(g.end[0] - g.start[0]) + abs(g.end[1] - g.start[1]) for g in runs) == (
         r.horizontal_m * 1000
     )
+
+
+def test_route_with_equal_costs_at_the_end():
+    # two ways round a ring cost the same to the last drop: the search must not compare
+    # its nodes to break the tie
+    lay = Layout(Floor("Hall", rect(0, 0, 13000, 8000), ceiling_mm=4000))
+    cab = rack_type("generic-cabinet-42u-600x1070")
+    lay.place(Rack(cab, name="A09"), 7800, 2000)
+    lay.place(Rack(cab, name="MDA"), 11000, 4000, facing="west")
+    tray = "generic:ladder-12x4"
+    lay.pathways += [
+        Pathway("Ring north", ((2500, 6000), (2500, 3070), (9500, 3070)), 304.8, 2700,
+                product=tray),
+        Pathway("Ring south", ((9500, 3070), (9500, 6000), (2500, 6000)), 304.8, 2700,
+                product=tray),
+        Pathway("Spine", ((6000, 1000), (6000, 6000)), 304.8, 2700, product=tray),
+        Pathway("Cross aisle", ((2500, 4535), (9500, 4535)), 304.8, 2700, product=tray),
+        Pathway("MDA feed", ((9500, 4535), (11600, 4535)), 457.2, 2700, product=tray),
+    ]  # fmt: skip
+    assert route(lay, lay.racks[0], lay.racks[1]).length_m > 0
+
+
+def test_a_pathway_ending_short_of_a_rack_drops_at_its_end():
+    lay = Layout(Floor("TR", rect(0, 0, 6000, 4000), ceiling_mm=3000))
+    lay.place(Rack(rack_type("generic-cabinet-42u-600x1070"), name="MDA"), 4000, 1700,
+              facing="west")  # fmt: skip
+    lay.pathways.append(Pathway("Feed", ((500, 2000), (3900, 2000)), 304.8, 2400))
+    (d,) = drops(lay)
+    assert d.point == (3900, 2000) and d.pathway == "Feed"
+    lay.pathways[0] = Pathway("Feed", ((500, 2000), (3700, 2000)), 304.8, 2400)  # 300 short
+    assert drops(lay) == []

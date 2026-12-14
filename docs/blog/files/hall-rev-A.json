@@ -11747,7 +11747,7 @@
      "data": [
       [
        "ifc_guid",
-       "2rPEQ7ROvVR9$263Tvl28c 0cQRnRDJfQBPLLYDL9WA7a 3T2sVMeprLbg$okpOZst1h"
+       "239OJwB4bNH8b6u0rlodR9 2wMHL1AKjHsQl$yOk8YlAC 0ytb9g2QfK7vpHg3NBPgzv 2at2oPPgvVv8GqDam$pmUK"
       ]
      ],
      "id": "pathway:Spine tray:1",
@@ -12909,7 +12909,7 @@
   ]
  },
  "format": "ictdesign.drawing",
- "hash": "sha256:448473a831dc4b05ebfef0551e38e1250859f582d35478fe4bbf879ebe8284d2",
+ "hash": "sha256:6b3df92148c612a47a46f032e067d120ed4c4a0b78e57fa60a16493946a33087",
  "library": "0.5.2",
  "revision": {
   "by": "EL",

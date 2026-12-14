@@ -267,7 +267,10 @@ _SEGMENT = {"ladder": ("CABLELADDERSEGMENT", ""), "runway": ("CABLELADDERSEGMENT
             "jhook": ("CABLEBRACKET", "JHOOK")}  # fmt: skip
 _FITTING = {"bend": ("BEND", ""), "tee": ("TEE", ""), "cross": ("CROSS", ""),
             "connector": ("CONNECTOR", ""), "reducer": ("REDUCER", ""),
-            "waterfall": ("TRANSITION", "WATERFALL")}  # fmt: skip
+            "waterfall": ("TRANSITION", "WATERFALL"),
+            "vertical-outside-bend": ("BEND", "VERTICALOUTSIDE"),
+            "vertical-inside-bend": ("BEND", "VERTICALINSIDE"),
+            "vertical-tee": ("TEE", "VERTICAL")}  # fmt: skip
 SHEET_MM = 2.0  # tray sheet steel, for drawing
 RAIL_MM = (38.0, 9.5)  # runway stringer, 1.5 by 3/8 in, for drawing
 RUNG_MM = 25.0
@@ -313,11 +316,16 @@ def _fitting_shape(c: Component) -> tuple[Geometry, ...]:
     h = c.width_mm / 2
     d = min(c.depth_mm, 25.0) if c.carrier in ("runway", "ladder") else c.depth_mm
     if c.kind == "waterfall":
-        return (Geometry("box", (-60.0, _r(-c.width_mm / 2), _r(-80.0), 120.0, _r(c.width_mm),
-                                 80.0)),)  # fmt: skip
+        from ..pathways.components import WATERFALL_LIP_MM
+
+        lip = WATERFALL_LIP_MM
+        return (Geometry("box", (0.0, _r(-c.width_mm / 2), _r(-80.0), lip, _r(c.width_mm),
+                                 80.0)),)  # fmt: skip  # from the tray edge out to its lip
     if c.carrier == "conduit":
         r = c.product.outer_mm / 2
         return (Geometry("box", (_r(-r), _r(-r), 0.0, _r(2 * r), _r(2 * r), _r(2 * r))),)
+    if c.vertical:
+        return _vertical_shape(c)
     if c.kind in ("bend", "tee", "cross") and c.reach_mm:
         return _swept_shape(c, d)
     return (Geometry("box", (_r(-h), _r(-h), 0.0, _r(2 * h), _r(2 * h), _r(SHEET_MM * 3))),
@@ -354,6 +362,73 @@ def _swept_shape(c: Component, d: float) -> tuple[Geometry, ...]:
         ring = [*edge, *reversed(inner)]
         out.append(Geometry("prism", outline=tuple(local(q) for q in ring), z0=0.0, dz=_r(d)))
     return tuple(out)
+
+
+def _across(ring, y0: float, y1: float) -> Geometry:
+    """A side-view ring of (along x, up z) points swept across the tray, from y0 to y1."""
+    from .write import _extrude
+
+    pts, faces = _extrude([(z, x) for x, z in ring], [],
+                          lambda p, t: (p[1], y0 + t * (y1 - y0), p[0]))  # fmt: skip
+    return Geometry("mesh", points=tuple((_r(x), _r(y), _r(z)) for x, y, z in pts),
+                    faces=tuple((tuple(o), tuple(tuple(h) for h in hs))
+                                for o, hs in faces))  # fmt: skip
+
+
+def _vertical_shape(c: Component) -> tuple[Geometry, ...]:
+    """A vertical bend or tee from its side view (``components.vertical_outline``) swept
+    across the tray, in its frame (x along its first arm): side walls (rails on ladder and
+    runway) and a bottom sheet; a vertical tee also has its level run straight through."""
+    from ..pathways.components import vertical_outline
+
+    w, d = c.product.width_mm, c.depth_mm
+    t = SHEET_MM * 2
+    ladder = c.carrier in ("ladder", "runway")
+    rail = RAIL_MM[0] if c.carrier == "runway" else d
+    walls = vertical_outline(c, band=(0.0, min(rail, d)))
+    floor = () if ladder else vertical_outline(c, band=(0.0, SHEET_MM * 1.5))
+    out: list[Geometry] = []
+    for i, wall in enumerate(walls):
+        flip = -1.0 if i else 1.0  # a tee's second arm runs the other way along x
+        ring = [(flip * x, z) for x, z in wall]
+        out += [_across(ring, -w / 2 - t, -w / 2), _across(ring, w / 2, w / 2 + t)]
+        if floor:
+            out.append(_across([(flip * x, z) for x, z in floor[i]], -w / 2, w / 2))
+    if c.kind == "vertical-tee":
+        r = c.reach_mm
+        out += [Geometry("box", (_r(-r), _r(-w / 2 - t), 0.0, _r(2 * r), _r(t), _r(d))),
+                Geometry("box", (_r(-r), _r(w / 2), 0.0, _r(2 * r), _r(t), _r(d)))]  # fmt: skip
+        if c.vertical == "up" and not ladder:  # a branch rising off it: the bottom runs on
+            out.append(Geometry("box", (_r(-r), _r(-w / 2), 0.0, _r(2 * r), _r(w),
+                                        _r(SHEET_MM * 1.5))))  # fmt: skip
+    return tuple(out)
+
+
+def _riser_shape(c: Component) -> tuple[Geometry, ...]:
+    """A riser in its frame (x along the upper fitting's arm, z up from its foot): its side
+    walls (rails) and its bottom on the side toward that arm, or a ladder's rungs."""
+    w, d, length = c.product.width_mm, c.depth_mm, c.length_mm
+    t = SHEET_MM * 2
+    out = [Geometry("box", (_r(-d / 2), _r(-w / 2 - t), 0.0, _r(d), _r(t), _r(length))),
+           Geometry("box", (_r(-d / 2), _r(w / 2), 0.0, _r(d), _r(t), _r(length)))]  # fmt: skip
+    if c.carrier in ("ladder", "runway"):
+        pitch = 228.6 if c.carrier == "runway" else 304.8
+        n = max(1, int(length // pitch))
+        for i in range(n):
+            z = (length - (n - 1) * pitch) / 2 + i * pitch - RUNG_MM / 2
+            out.append(Geometry("box", (_r(d / 2 - RUNG_MM), _r(-w / 2), _r(max(z, 0.0)),
+                                        RUNG_MM, _r(w), RUNG_MM)))  # fmt: skip
+    else:
+        out.append(Geometry("box", (_r(d / 2 - SHEET_MM * 1.5), _r(-w / 2), 0.0,
+                                    _r(SHEET_MM * 1.5), _r(w), _r(length))))  # fmt: skip
+    return tuple(out)
+
+
+def _kind_label(kind: str) -> str:
+    from ..pathways.components import fitting_kinds
+
+    row = fitting_kinds().get(kind)
+    return row["label"] if row and row["plane"] == "vertical" else kind.title()
 
 
 def _frame_outline(h: float) -> tuple[tuple[float, float], ...]:
@@ -440,8 +515,12 @@ def _pathway_elements(layout: Layout, schema: str) -> tuple[list[ElementType], l
                     wx, wy = x + ux * h, y + uy * h
                     lx, ly = _local(ax, (ux * h, -uy * h))
                     fports.append(port(c.key, n, (_r(lx), _r(ly), 0.0), _xyz(wx, wy, z), c))
+                if c.vertical:  # where the riser joins, on its centerline
+                    up = c.depth_mm / 2 + (c.reach_mm if c.vertical == "up" else -c.reach_mm)
+                    fports.append(port(c.key, len(c.arms) + 1, (0.0, 0.0, _r(up)),
+                                       _xyz(x, y, z + up), c))  # fmt: skip
             name = {"waterfall": f"Waterfall over {c.mount.removeprefix('rack:')}"}.get(
-                c.kind, f"{c.kind.title()}, {' and '.join(c.pathways or (c.pathway,))}"
+                c.kind, f"{_kind_label(c.kind)}, {' and '.join(c.pathways or (c.pathway,))}"
             )
             props = [("Carrier", _label(c.carrier)), ("Pathway", _label(c.pathway)),
                      ("Service", _label(c.service)),
@@ -453,6 +532,29 @@ def _pathway_elements(layout: Layout, schema: str) -> tuple[list[ElementType], l
                                geometry=_fitting_shape(c), style=look,
                                psets=(_pset("ICT_PathwayFitting", *props),),
                                ports=tuple(fports), systems=(system,)))  # fmt: skip
+        elif c.kind == "riser":
+            (x, y, z0), (_, _, z1) = c.points
+            pre, obj = _SEGMENT[c.carrier]
+            p, o = resolve(schema, "IfcCableCarrierSegment", pre, object_type=obj)
+            length = c.length_mm
+            rports = (port(c.key, 1, (0.0, 0.0, 0.0), _xyz(x, y, z0), c),
+                      port(c.key, 2, (0.0, 0.0, _r(length)), _xyz(x, y, z1), c))  # fmt: skip
+            out.append(Element(c.key, "IfcCableCarrierSegment", p, o,
+                               f"Riser, {' and '.join(c.pathways)}", _xyz(x, y, z0),
+                               _dir(*c.arms[0]),
+                               type_key=ctype(c, "IfcCableCarrierSegment", pre, obj),
+                               geometry=_riser_shape(c), style=look,
+                               psets=(_pset("ICT_Pathway", ("Carrier", _label(c.carrier)),
+                                            ("Pathway", _label(c.pathway)),
+                                            ("Service", _label(c.service)),
+                                            ("Width", ("IfcPositiveLengthMeasure",
+                                                       c.product.width_mm)),
+                                            ("Depth", ("IfcPositiveLengthMeasure",
+                                                       c.product.depth_mm))),
+                                      design[c.pathway]),
+                               quantities=(("Qto_CableCarrierSegmentBaseQuantities",
+                                            (("Length", "IfcQuantityLength", _r(length)),)),),
+                               ports=rports, systems=(system,)))  # fmt: skip
         elif c.kind == "support":
             out += _support(c, schema)
         elif c.kind == "jhook":
