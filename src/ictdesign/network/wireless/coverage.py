@@ -44,15 +44,16 @@ from statistics import NormalDist, fmean
 
 from ...errors import ICTDesignError
 from ...geometry.plan import area_and_centroid, clip_to_box
+from .antennas import AntennaType
 from .das import Tree, downlink, uplink
 from .materials import Wall, crossed
-from .placement import Placement
+from .placement import PlacedAntenna, Placement
 from .propagation import PathModel, default_model
 from .rf import noise_floor_dbm
 
 __all__ = [
-    "Cell", "Coverage", "Calibration", "coverage", "calibrate", "MIN_CRITICAL_CELLS",
-    "MIN_SIGMA_POINTS", "MIN_SIGMA_DB", "CoverageError",
+    "Cell", "Coverage", "Calibration", "Source", "predict", "coverage", "calibrate",
+    "MIN_CRITICAL_CELLS", "MIN_SIGMA_POINTS", "MIN_SIGMA_DB", "CoverageError",
 ]  # fmt: skip
 
 Point = tuple[float, float]
@@ -217,6 +218,121 @@ MIN_SIGMA_DB = 3.0
 MIN_CRITICAL_CELLS = 4
 
 
+@dataclass(frozen=True, slots=True)
+class Source:
+    """One radiating antenna for ``predict``: its ``name`` (the server a cell names), its
+    ``antenna`` type, where it is (``placed``), the power per channel fed to it
+    (``level_dbm``) and, for the uplink, the gain from its port back to the receiver
+    (``path_gain_db``, negative for a loss)."""
+
+    name: str
+    antenna: AntennaType
+    placed: PlacedAntenna
+    level_dbm: float
+    path_gain_db: float = 0.0
+
+
+def predict(sources, *, mhz: float, outline, walls=(), model: PathModel | None = None,
+            cell_mm: float = 1000.0, rx_height_m: float = 1.2, rx_gain_dbi: float = 0.0,
+            critical=(), portable_dbm: float | None = None,
+            uplink_mhz: float | None = None) -> list[Cell]:  # fmt: skip
+    r"""The grid of cells over ``outline`` from any radiating ``Source``\s: a DAS tree's
+    antennas (``coverage``) or Wi-Fi access points (``wifi.coverage``). Each cell gets its best
+    server's level and, with ``portable_dbm`` and ``uplink_mhz``, the best uplink back through a
+    source's ``path_gain_db``. The arguments are ``coverage``'s.
+
+    Parameters
+    ----------
+    sources
+        The ``Source``\s.
+    mhz
+        The downlink frequency.
+    outline
+        The floor's polygon, in plan mm.
+    walls
+        The ``Wall`` objects on the plan.
+    model
+        The path loss model; ``propagation.default_model`` by default.
+    cell_mm
+        The side of each cell.
+    rx_height_m
+        The height of the receiving antenna above the floor.
+    rx_gain_dbi
+        The gain of the receiving antenna.
+    critical
+        The critical areas, as polygons in plan mm.
+    portable_dbm
+        The power of a portable, for the uplink.
+    uplink_mhz
+        The uplink frequency.
+
+    Returns
+    -------
+    list[Cell]
+        The cells.
+    """
+    if cell_mm <= 0:
+        raise CoverageError("A cell's size must be positive.")
+    if len(outline) < 3:
+        raise CoverageError("A floor outline has at least three points.")
+    sources = list(sources)
+    if not sources:
+        raise CoverageError("Nothing radiates: give at least one source.")
+    walls = tuple(walls)
+    if any(not isinstance(w, Wall) for w in walls):
+        raise CoverageError("Walls are Wall objects.")
+    model = model or default_model(mhz, walls=bool(walls))
+    grid = _grid(outline, cell_mm)
+    critical = [tuple(area) for area in critical]
+    for area in critical:
+        if len(area) < 3:
+            raise CoverageError("A critical area's outline has at least three points.")
+        on_floor = sum(area_and_centroid(clip_to_box(area, box))[0] for _, _, box in grid)
+        if on_floor < MIN_CRITICAL_CELLS * cell_mm * cell_mm:
+            finer = math.floor(math.sqrt(max(on_floor, 1.0) / MIN_CRITICAL_CELLS))
+            raise CoverageError(
+                f"A critical area of {on_floor / 1e6:.3g} m² holds fewer than "
+                f"{MIN_CRITICAL_CELLS} cells of {cell_mm:g} mm; use cell_mm={finer} or less."
+            )
+    cells = []
+    for pt, area_mm2, box in grid:
+        best = best_up = None
+        valid, sigma = True, 0.0
+        for src in sources:
+            name, kind, p, level, path_gain = (src.name, src.antenna, src.placed, src.level_dbm,
+                                               src.path_gain_db)  # fmt: skip
+            dx_m = (pt[0] - p.x_mm) / 1000
+            dy_m = -(pt[1] - p.y_mm) / 1000  # plan y runs south; the antenna model's, north
+            dz_m = rx_height_m - p.height_m
+            distance_m = max(math.sqrt(dx_m**2 + dy_m**2 + dz_m**2), 0.1)
+            through = [w for w, _ in crossed(walls, p.point, pt)]
+
+            def gain(f: float, kind=kind, p=p, dx_m=dx_m, dy_m=dy_m, dz_m=dz_m) -> float:
+                if dx_m == dy_m == dz_m == 0:
+                    return kind.peak_gain_dbi(f)
+                return kind.gain_at_dbi(dx_m=dx_m, dy_m=dy_m, dz_m=dz_m,
+                                        facing_deg=p.facing_deg, mhz=f,
+                                        mechanical_tilt_deg=p.mechanical_tilt_deg)  # fmt: skip
+
+            loss = model.loss(distance_m=distance_m, mhz=mhz, walls=through)
+            rx = level + gain(mhz) + rx_gain_dbi - loss.loss_db
+            if best is None or rx > best[0]:
+                best = (rx, name)
+                valid, sigma = loss.valid, loss.sigma_db
+            if portable_dbm is not None and uplink_mhz is not None:
+                ul_loss = model.loss(distance_m=distance_m, mhz=uplink_mhz, walls=through)
+                ul = portable_dbm + rx_gain_dbi + gain(uplink_mhz) - ul_loss.loss_db + path_gain
+                best_up = ul if best_up is None else max(best_up, ul)
+        assert best is not None
+        crit_mm2 = min(area_mm2, sum(area_and_centroid(clip_to_box(a, box))[0] for a in critical))
+        cells.append(Cell(_round(pt[0]), _round(pt[1]), _round(best[0]), best[1], valid, sigma,
+                          area_mm2 / 1e6, crit_mm2 / 1e6,
+                          None if best_up is None else _round(best_up)))  # fmt: skip
+    if not cells:
+        raise CoverageError("The outline encloses no area.")
+    return cells
+
+
 def coverage(tree: Tree, placement: Placement, *, mhz: float, outline, walls=(),
              model: PathModel | None = None, cell_mm: float = 1000.0,
              rx_height_m: float = 1.2, rx_gain_dbi: float = 0.0, critical=(),
@@ -287,51 +403,11 @@ def coverage(tree: Tree, placement: Placement, *, mhz: float, outline, walls=(),
         p = placement.antenna(ant.name)
         level = down.antenna(ant.name).per_channel_dbm
         path_gain = up.antenna(ant.name).path_gain_db if up else 0.0
-        sources.append((ant.name, ant.antenna, p, level, path_gain))
-    grid = _grid(outline, cell_mm)
-    critical = [tuple(area) for area in critical]
-    for area in critical:
-        if len(area) < 3:
-            raise CoverageError("A critical area's outline has at least three points.")
-        on_floor = sum(area_and_centroid(clip_to_box(area, box))[0] for _, _, box in grid)
-        if on_floor < MIN_CRITICAL_CELLS * cell_mm * cell_mm:
-            finer = math.floor(math.sqrt(max(on_floor, 1.0) / MIN_CRITICAL_CELLS))
-            raise CoverageError(
-                f"A critical area of {on_floor / 1e6:.3g} m² holds fewer than "
-                f"{MIN_CRITICAL_CELLS} cells of {cell_mm:g} mm; use cell_mm={finer} or less."
-            )
-    cells = []
-    for pt, area_mm2, box in grid:
-        best = best_up = None
-        valid, sigma = True, 0.0
-        for name, kind, p, level, path_gain in sources:
-            dx_m = (pt[0] - p.x_mm) / 1000
-            dy_m = -(pt[1] - p.y_mm) / 1000  # plan y runs south; the antenna model's, north
-            dz_m = rx_height_m - p.height_m
-            distance_m = max(math.sqrt(dx_m**2 + dy_m**2 + dz_m**2), 0.1)
-            through = [w for w, _ in crossed(walls, p.point, pt)]
-
-            def gain(f: float, kind=kind, p=p, dx_m=dx_m, dy_m=dy_m, dz_m=dz_m) -> float:
-                if dx_m == dy_m == dz_m == 0:
-                    return kind.peak_gain_dbi(f)
-                return kind.gain_at_dbi(dx_m=dx_m, dy_m=dy_m, dz_m=dz_m,
-                                        facing_deg=p.facing_deg, mhz=f,
-                                        mechanical_tilt_deg=p.mechanical_tilt_deg)  # fmt: skip
-
-            loss = model.loss(distance_m=distance_m, mhz=mhz, walls=through)
-            rx = level + gain(mhz) + rx_gain_dbi - loss.loss_db
-            if best is None or rx > best[0]:
-                best = (rx, name)
-                valid, sigma = loss.valid, loss.sigma_db
-            if up is not None and portable_dbm is not None and uplink_mhz is not None:
-                ul_loss = model.loss(distance_m=distance_m, mhz=uplink_mhz, walls=through)
-                ul = portable_dbm + rx_gain_dbi + gain(uplink_mhz) - ul_loss.loss_db + path_gain
-                best_up = ul if best_up is None else max(best_up, ul)
-        assert best is not None
-        crit_mm2 = min(area_mm2, sum(area_and_centroid(clip_to_box(a, box))[0] for a in critical))
-        cells.append(Cell(_round(pt[0]), _round(pt[1]), _round(best[0]), best[1], valid, sigma,
-                          area_mm2 / 1e6, crit_mm2 / 1e6,
-                          None if best_up is None else _round(best_up)))  # fmt: skip
+        sources.append(Source(ant.name, ant.antenna, p, level, path_gain))
+    cells = predict(sources, mhz=mhz, outline=outline, walls=walls, model=model,
+                    cell_mm=cell_mm, rx_height_m=rx_height_m, rx_gain_dbi=rx_gain_dbi,
+                    critical=critical, portable_dbm=portable_dbm,
+                    uplink_mhz=uplink_mhz if up is not None else None)  # fmt: skip
     if not cells:
         raise CoverageError("The outline encloses no area.")
     noise_figure = None

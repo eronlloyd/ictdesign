@@ -23,6 +23,12 @@ Traceback (most recent call last):
 ictdesign.network.wireless.materials.MaterialError: ITU-R P.2040 gives Concrete from 1 to \
 100 GHz, not at 770 MHz. Give the wall a measured loss_db instead.
 
+An ``Element`` is a common building element at a typical US thickness, so an estimate can
+name a 5/8 in gypsum board rather than a slab of plasterboard:
+
+>>> element("gypsum-board-5-8").loss_db(2442), element("concrete-8").loss_db(2442)
+(1.3, 14.95)
+
 A ``Wall`` is a segment of a floor plan (in the plan's millimeters, as ``spaces.floor`` draws
 it) of a material and thickness, or a measured loss. ``crossed()`` finds the walls between two
 points and the angle each is crossed at:
@@ -44,7 +50,17 @@ from functools import cache
 from ...data import rows
 from ...errors import ICTDesignError
 
-__all__ = ["Material", "Wall", "material", "materials", "crossed", "MaterialError"]
+__all__ = [
+    "Element",
+    "Material",
+    "Wall",
+    "element",
+    "elements",
+    "material",
+    "materials",
+    "crossed",
+    "MaterialError",
+]
 
 Point = tuple[float, float]
 _SPEED_OF_LIGHT_M_S = 299_792_458.0
@@ -167,6 +183,92 @@ def material(slug: str) -> Material:
 def materials() -> list[Material]:
     """Every material, in the order of the data file."""
     return list(_materials().values())
+
+
+@dataclass(frozen=True, slots=True)
+class Element:
+    """A common building element, one ``material`` at a typical nominal thickness
+    (``data/rf_materials.toml`` ``[[element]]``): a 5/8 in gypsum board, an 8 in concrete wall.
+    The thickness is a typical US size, not a P.2040 value; use a project's own, or a measured
+    loss, in a design."""
+
+    slug: str
+    name: str
+    material: str
+    thickness_mm: float
+    source: str
+
+    @property
+    def thickness_m(self) -> float:
+        return self.thickness_mm / 1000
+
+    def loss_db(self, mhz: float, *, angle_deg: float = 0.0) -> float:
+        """The element's loss at ``mhz``, through its material's slab model.
+
+        Parameters
+        ----------
+        mhz
+            The frequency, MHz.
+        angle_deg
+            The angle of incidence from the element's normal.
+
+        Returns
+        -------
+        float
+            The loss, dB.
+
+        Examples
+        --------
+        >>> element("gypsum-board-5-8").loss_db(2442)
+        1.3
+        """
+        return material(self.material).slab_loss_db(mhz, thickness_m=self.thickness_m,
+                                                    angle_deg=angle_deg)  # fmt: skip
+
+    def wall(self, start: Point, end: Point, *, name: str = "") -> Wall:
+        """A ``Wall`` of this element from ``start`` to ``end`` on the plan."""
+        return Wall(start, end, self.material, self.thickness_m, name=name or self.name)
+
+
+@cache
+def _elements() -> dict[str, Element]:
+    found = {}
+    for row in rows("rf_materials", "element"):
+        material(row["material"])
+        found[row["slug"]] = Element(row["slug"], row["name"], row["material"],
+                                     float(row["thickness_mm"]), row["source"])  # fmt: skip
+    return found
+
+
+def element(slug: str) -> Element:
+    """A building element of ``data/rf_materials.toml`` by slug.
+
+    Parameters
+    ----------
+    slug
+        The element's slug.
+
+    Returns
+    -------
+    Element
+        The element.
+
+    Examples
+    --------
+    >>> e = element("concrete-8")
+    >>> e.material, e.thickness_mm, e.loss_db(5500)
+    ('concrete', 203.0, 26.85)
+    """
+    try:
+        return _elements()[slug]
+    except KeyError:
+        known = ", ".join(_elements())
+        raise MaterialError(f"No element {slug!r}; the library has {known}.") from None
+
+
+def elements() -> list[Element]:
+    """Every building element, in the order of the data file."""
+    return list(_elements().values())
 
 
 @dataclass(frozen=True, slots=True)

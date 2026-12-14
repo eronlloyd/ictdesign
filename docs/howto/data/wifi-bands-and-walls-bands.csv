@@ -1,0 +1,12 @@
+id,band,segment,low_mhz,high_mhz,dfs,standard_power,source
+wifi-2g4-wi-fi-2-4-ghz,Wi-Fi 2.4 GHz,Wi-Fi 2.4 GHz,2400.0,2483.5,false,false,"47 CFR 15.247 (2400-2483.5 MHz); IEEE 802.11-2020, clause 17 and annex E"
+wifi-5g-u-nii-1,Wi-Fi 5 GHz (U-NII-1 to U-NII-4),U-NII-1,5150.0,5250.0,false,false,"47 CFR Part 15, subpart E (15.403 and 15.407), U-NII-1 to U-NII-4"
+wifi-5g-u-nii-2a,Wi-Fi 5 GHz (U-NII-1 to U-NII-4),U-NII-2A,5250.0,5350.0,true,false,"47 CFR Part 15, subpart E (15.403 and 15.407), U-NII-1 to U-NII-4"
+wifi-5g-no-channels,Wi-Fi 5 GHz (U-NII-1 to U-NII-4),no channels,5350.0,5470.0,false,false,"47 CFR Part 15, subpart E (15.403 and 15.407), U-NII-1 to U-NII-4"
+wifi-5g-u-nii-2c,Wi-Fi 5 GHz (U-NII-1 to U-NII-4),U-NII-2C,5470.0,5725.0,true,false,"47 CFR Part 15, subpart E (15.403 and 15.407), U-NII-1 to U-NII-4"
+wifi-5g-u-nii-3,Wi-Fi 5 GHz (U-NII-1 to U-NII-4),U-NII-3,5725.0,5850.0,false,false,"47 CFR Part 15, subpart E (15.403 and 15.407), U-NII-1 to U-NII-4"
+wifi-5g-u-nii-4,Wi-Fi 5 GHz (U-NII-1 to U-NII-4),U-NII-4,5850.0,5895.0,false,false,"47 CFR Part 15, subpart E (15.403 and 15.407), U-NII-1 to U-NII-4"
+wifi-6g-u-nii-5,Wi-Fi 6 GHz (U-NII-5 to U-NII-8),U-NII-5,5925.0,6425.0,false,true,"47 CFR Part 15, subpart E (15.403 and 15.407), U-NII-5 to U-NII-8"
+wifi-6g-u-nii-6,Wi-Fi 6 GHz (U-NII-5 to U-NII-8),U-NII-6,6425.0,6525.0,false,false,"47 CFR Part 15, subpart E (15.403 and 15.407), U-NII-5 to U-NII-8"
+wifi-6g-u-nii-7,Wi-Fi 6 GHz (U-NII-5 to U-NII-8),U-NII-7,6525.0,6875.0,false,true,"47 CFR Part 15, subpart E (15.403 and 15.407), U-NII-5 to U-NII-8"
+wifi-6g-u-nii-8,Wi-Fi 6 GHz (U-NII-5 to U-NII-8),U-NII-8,6875.0,7125.0,false,false,"47 CFR Part 15, subpart E (15.403 and 15.407), U-NII-5 to U-NII-8"
