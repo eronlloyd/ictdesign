@@ -28,26 +28,44 @@ Lines take more kinds of layer, drawn along them (round a closed shape's outline
   one: the rungs of a ladder rack, the ticks of a fence or a wall;
 * ``ArrowLine``: the line drawn as a filled arrow of its own width, with a head at its end.
 
-A closed shape also takes ``CrossOut``, an X across it. Fill layers (``SimpleFill``,
-``CrossOut``) draw nothing on an open line, so one symbol can serve lines and areas alike.
+Closed shapes take more kinds of fill, drawn inside them:
+
+* ``LinePatternFill``: parallel lines at a spacing and angle, cut at the outline (two at right
+  angles make a crosshatch);
+* ``PointPatternFill``: markers on a grid, staggered or not, whole markers only;
+* ``GradientFill``: one color to another across the shape, in even bands;
+* ``ShapeburstFill``: one color at the outline to another inside, in bands that follow it;
+* ``CrossOut``: an X across it.
+
+Fill layers draw nothing on an open line, so one symbol can serve lines and areas alike.
 
 Every output draws them: SVG, PDF and PNG from the lowering pass, DXF as one entity per layer
 (a polyline of the layer's width and color, a solid hatch for a fill), with a ``pattern`` as
 a line type of its own. A symbol replaces the shape's fill and stroke; the shape's hatch, an
 arrowhead and its meta and title stay. Text, dimensions, rings and earth don't take symbols.
-Later steps of #540 add pattern fills and geometry generators as more layer kinds.
+Later steps of #540 add geometry generators as more layer kinds.
 """
 
 import functools
+import itertools
 import math
 from dataclasses import dataclass
 
 from ..errors import ICTDesignError
-from ..geometry.plan import line_length, line_substring, offset_curve, point_along
+from ..geometry.plan import (
+    clip_to_box,
+    inside,
+    line_length,
+    line_substring,
+    offset_curve,
+    point_along,
+    signed_area,
+)
 from .drawing import arc_points, curve_points, rect_points
 from .shapes import Arc, Circle, Curve, Line, Polygon, Polyline, Rect, Style
 
-__all__ = ["ArrowLine", "CrossOut", "HashLine", "MarkerLine", "Pieces", "SimpleFill", "SimpleLine",
+__all__ = ["ArrowLine", "CrossOut", "GradientFill", "HashLine", "LinePatternFill", "MarkerLine",
+           "Pieces", "PointPatternFill", "ShapeburstFill", "SimpleFill", "SimpleLine",
            "SymbolError", "layer_style", "marker_outline", "markers", "scale_symbol",
            "shape_points", "symbol_parts"]  # fmt: skip
 
@@ -127,6 +145,210 @@ def _cross(points: Points) -> Pieces:
     xs, ys = [p[0] for p in points], [p[1] for p in points]
     x0, y0, x1, y1 = min(xs), min(ys), max(xs), max(ys)
     return Pieces(((((x0, y0), (x1, y1)), False), (((x0, y1), (x1, y0)), False)))
+
+
+def _check_positive(value: float, what: str) -> None:
+    if not value > 0:
+        raise SymbolError(f"A fill's {what} must be above zero, not {value!r}.")
+
+
+def _check_steps(steps: int) -> None:
+    if not isinstance(steps, int) or steps < 1:
+        raise SymbolError(f"A fill's steps is a whole number, 1 or more, not {steps!r}.")
+
+
+@dataclass(frozen=True, slots=True)
+class LinePatternFill:
+    """A closed shape filled with parallel lines ``spacing`` apart, turned ``angle`` degrees
+    counterclockwise as seen (0 runs across the page, 45 rises to the right, as a CAD hatch's
+    angle does), in ``stroke`` of ``width``. The lines are laid from the drawing's origin, moved
+    ``shift`` across them, so neighboring areas line up; they stop at the outline, holes and
+    notches included.
+    """
+
+    stroke: str = "#0b0b0b"
+    width: float | None = None
+    spacing: float = 2.0
+    angle: float = 45.0
+    shift: float = 0.0
+
+    def __post_init__(self):
+        _check_positive(self.spacing, "spacing")
+
+
+@dataclass(frozen=True, slots=True)
+class PointPatternFill:
+    """A closed shape filled with markers (``markers()``) ``size`` across on a grid, ``spacing``
+    apart across and ``spacing_y`` down (None: the same), every other row moved half a step
+    when ``stagger``, each turned ``angle`` degrees as drawn. The grid is laid from the
+    drawing's origin, so neighboring areas line up; a marker is drawn where it lies wholly
+    inside the shape.
+    """
+
+    marker: str = "circle"
+    size: float = 0.6
+    fill: str | None = "#0b0b0b"
+    stroke: str | None = None
+    width: float | None = None
+    spacing: float = 3.0
+    spacing_y: float | None = None
+    stagger: bool = False
+    angle: float = 0.0
+
+    def __post_init__(self):
+        if self.marker not in _UNIT_MARKERS:
+            raise SymbolError(f"A marker is one of {', '.join(_UNIT_MARKERS)}, "
+                              f"not {self.marker!r}.")  # fmt: skip
+        _check_positive(self.spacing, "spacing")
+        if self.spacing_y is not None:
+            _check_positive(self.spacing_y, "spacing_y")
+
+
+@dataclass(frozen=True, slots=True)
+class GradientFill:
+    """A closed shape filled from ``start`` to ``end`` color along ``angle`` degrees
+    counterclockwise as seen (0: left to right, 90: bottom to top), in ``steps`` bands of
+    even color, at ``opacity``. Bands, not a native gradient, so every output (DXF too)
+    draws the same thing.
+    """
+
+    start: str = "#ffffff"
+    end: str = "#4a5568"
+    angle: float = 0.0
+    steps: int = 16
+    opacity: float | None = None
+
+    def __post_init__(self):
+        _check_steps(self.steps)
+        _check_opacity(self.opacity)
+
+
+@dataclass(frozen=True, slots=True)
+class ShapeburstFill:
+    """A closed shape filled from ``start`` color at its outline to ``end`` color inside, as
+    QGIS's shapeburst fill is: ``steps`` bands, each its outline moved in by an even share of
+    ``distance`` (None: as far as the shape goes, to its middle), at ``opacity``. Inside
+    ``distance`` it is ``end``. Best on simple shapes (rooms, racks, zones): a deep notch in a
+    concave one can fold the inner bands.
+    """
+
+    start: str = "#4a5568"
+    end: str = "#ffffff"
+    distance: float | None = None
+    steps: int = 12
+    opacity: float | None = None
+
+    def __post_init__(self):
+        _check_steps(self.steps)
+        _check_opacity(self.opacity)
+        if self.distance is not None:
+            _check_positive(self.distance, "distance")
+
+
+def _turn(points, deg: float):
+    """Points turned ``deg`` counterclockwise as seen about the origin (y runs down)."""
+    t = math.radians(deg)
+    c, s = math.cos(t), math.sin(t)
+    return [(x * c + y * s, -x * s + y * c) for x, y in points]
+
+
+def _rounded(points) -> tuple[tuple[float, float], ...]:
+    return tuple((round(x, 9) + 0.0, round(y, 9) + 0.0) for x, y in points)
+
+
+def _crossings(poly, y: float) -> list[float]:
+    """Where the horizontal line at ``y`` crosses a closed outline, in order (even-odd)."""
+    xs = []
+    for (x1, y1), (x2, y2) in itertools.pairwise([*poly, poly[0]]):
+        if (y1 <= y < y2) or (y2 <= y < y1):
+            xs.append(x1 + (y - y1) * (x2 - x1) / (y2 - y1))
+    return sorted(xs)
+
+
+def _line_pattern(layer: LinePatternFill, points: Points) -> Pieces:
+    flat = _turn(points, -layer.angle)  # the lines run along x here
+    ys = [y for _, y in flat]
+    k0 = math.ceil((min(ys) - layer.shift) / layer.spacing - 1e-9)
+    k1 = math.floor((max(ys) - layer.shift) / layer.spacing + 1e-9)
+    runs = []
+    for k in range(k0, k1 + 1):
+        y = layer.shift + k * layer.spacing
+        xs = _crossings(flat, y)
+        for a, b in zip(xs[::2], xs[1::2], strict=False):
+            if b - a > 1e-9:
+                runs.append((_rounded(_turn([(a, y), (b, y)], layer.angle)), False))
+    return Pieces(tuple(runs))
+
+
+def _point_pattern(layer: PointPatternFill, points: Points) -> Pieces:
+    dx, dy = layer.spacing, layer.spacing_y or layer.spacing
+    xs, ys = [x for x, _ in points], [y for _, y in points]
+    runs = []
+    for j in range(math.floor(min(ys) / dy), math.ceil(max(ys) / dy) + 1):
+        x_shift = dx / 2 if layer.stagger and j % 2 else 0.0
+        i0 = math.floor((min(xs) - x_shift) / dx)
+        for i in range(i0, math.ceil((max(xs) - x_shift) / dx) + 1):
+            x, y = i * dx + x_shift, j * dy
+            if not inside((x, y), points):
+                continue
+            pts, closed = marker_outline(layer.marker, x, y, layer.size, layer.angle)
+            if all(inside(p, points) for p in pts):  # whole markers only, none over the edge
+                runs.append((tuple(pts), closed))
+    return Pieces(tuple(runs))
+
+
+def _bands_color(start: str, end: str, steps: int) -> list[str]:
+    from .styles import ramp  # styles imports this module
+
+    return [ramp((start, end), i / (steps - 1) if steps > 1 else 0.0) for i in range(steps)]
+
+
+def _gradient(layer: GradientFill, points: Points) -> list:
+    flat = _turn(points, -layer.angle)  # the gradient runs along +x here
+    xs, ys = [x for x, _ in flat], [y for _, y in flat]
+    x0, x1 = min(xs), max(xs)
+    w = (x1 - x0) / layer.steps
+    out = []
+    for i, color in enumerate(_bands_color(layer.start, layer.end, layer.steps)):
+        # each band reaches into the next, which covers it, so no seam shows between them
+        hi = x1 if i == layer.steps - 1 else x0 + (i + 1.5) * w
+        band = clip_to_box(flat, (x0 + i * w, min(ys), hi, max(ys)))
+        if len(band) >= 3:
+            out.append(
+                (SimpleFill(color, opacity=layer.opacity), list(_rounded(_turn(band, layer.angle))))
+            )
+    return out
+
+
+def _burst_depth(points: Points) -> float:
+    """How far in an outline can move before it turns inside out (its middle)."""
+    area = abs(signed_area(points))
+    perimeter = line_length([*points, points[0]])
+    lo, hi = 0.0, 2 * area / perimeter if perimeter else 0.0  # the inradius is at most 2A/P
+    sign = math.copysign(1.0, signed_area(points))
+    for _ in range(40):
+        mid = (lo + hi) / 2
+        inner = offset_curve(points, -mid, closed=True)
+        a = signed_area(inner)
+        if a * sign > 0 and abs(a) < area:
+            lo = mid
+        else:
+            hi = mid
+    return round(lo, 6)  # to a millionth, so a 10 wide room reaches 5 in, not 4.99999997
+
+
+def _shapeburst(layer: ShapeburstFill, points: Points) -> list:
+    depth = _burst_depth(points)
+    reach = depth if layer.distance is None else min(layer.distance, depth)
+    out = []
+    sign = signed_area(points)
+    for i, color in enumerate(_bands_color(layer.start, layer.end, layer.steps)):
+        d = reach * i / layer.steps
+        ring = points if i == 0 else offset_curve(points, -d, closed=True)
+        if i and signed_area(ring) * sign <= 0:
+            break
+        out.append((SimpleFill(color, opacity=layer.opacity), list(_rounded(ring))))
+    return out
 
 
 # Markers, each an outline in a unit square about the origin, pointing right (0 degrees);
@@ -289,8 +511,31 @@ class ArrowLine:
             raise SymbolError("An arrow's width, head length and head width must be more than 0.")
 
 
-SymbolLayer = SimpleLine | SimpleFill | MarkerLine | HashLine | ArrowLine | CrossOut
-_LAYERS = (SimpleLine, SimpleFill, MarkerLine, HashLine, ArrowLine, CrossOut)
+SymbolLayer = (
+    SimpleLine
+    | SimpleFill
+    | MarkerLine
+    | HashLine
+    | ArrowLine
+    | CrossOut
+    | LinePatternFill
+    | PointPatternFill
+    | GradientFill
+    | ShapeburstFill
+)
+_LAYERS = (
+    SimpleLine,
+    SimpleFill,
+    MarkerLine,
+    HashLine,
+    ArrowLine,
+    CrossOut,
+    LinePatternFill,
+    PointPatternFill,
+    GradientFill,
+    ShapeburstFill,
+)
+_AREA_ONLY = (SimpleFill, CrossOut, LinePatternFill, PointPatternFill, GradientFill, ShapeburstFill)
 SAME = None  # a part drawn on the shape's own geometry, unmoved
 
 
@@ -343,10 +588,22 @@ def symbol_parts(symbol: tuple, points: Points, closed: bool,
             raise SymbolError(f"A symbol is made of symbol layers "
                               f"({', '.join(k.__name__ for k in _LAYERS)}), not "
                               f"{type(layer).__name__}.")  # fmt: skip
-        if isinstance(layer, SimpleFill | CrossOut) and not closed:
+        if isinstance(layer, _AREA_ONLY) and not closed:
             continue  # a fill has nothing to fill on a line: one symbol serves both kinds
         if isinstance(layer, CrossOut):
             out.append((layer, _cross(points)))
+            continue
+        if isinstance(layer, LinePatternFill):
+            out.append((layer, _line_pattern(layer, points)))
+            continue
+        if isinstance(layer, PointPatternFill):
+            out.append((layer, _point_pattern(layer, points)))
+            continue
+        if isinstance(layer, GradientFill):  # bands, each a plain fill
+            out += _gradient(layer, points)
+            continue
+        if isinstance(layer, ShapeburstFill):
+            out += _shapeburst(layer, points)
             continue
         moved = points
         if layer.offset and not math.isclose(layer.offset, 0.0):
@@ -501,11 +758,15 @@ def scale_symbol(symbol: tuple, k: float) -> tuple:
     from dataclasses import replace
 
     lengths = {MarkerLine: ("size", "interval", "start"), HashLine: ("length", "interval",
-               "start"), ArrowLine: ("head_length", "head_width", "stroke_width")}  # fmt: skip
+               "start"), ArrowLine: ("head_length", "head_width", "stroke_width"),
+               LinePatternFill: ("spacing", "shift"),
+               PointPatternFill: ("size", "spacing", "spacing_y"),
+               ShapeburstFill: ("distance",)}  # fmt: skip
     out = []
     for layer in symbol:
         kw: dict = {"offset": layer.offset * k} if hasattr(layer, "offset") else {}
-        for name in ("width", *lengths.get(type(layer), ())):
+        for name in (*(("width",) if hasattr(layer, "width") else ()),
+                     *lengths.get(type(layer), ())):  # fmt: skip
             v = getattr(layer, name)
             if v is not None:
                 kw[name] = v * k
@@ -543,10 +804,17 @@ pattern=(4, 1), symbol=None)
         return Style(stroke=layer.stroke, width=layer.width)
     if isinstance(layer, CrossOut):
         return Style(stroke=layer.stroke, width=layer.width, pattern=layer.pattern or None)
+    if isinstance(layer, LinePatternFill):
+        return Style(stroke=layer.stroke, width=layer.width)
+    if isinstance(layer, PointPatternFill):
+        return Style(fill=layer.fill, stroke=layer.stroke if MARKER_FILLED[layer.marker]
+                     else layer.stroke or layer.fill, width=layer.width)  # fmt: skip
     if isinstance(layer, ArrowLine):
         return Style(fill=layer.fill, stroke=layer.stroke, width=layer.stroke_width)
     if isinstance(layer, SimpleFill):
         return Style(fill=layer.fill, stroke=layer.stroke, width=layer.width,
                      opacity=layer.opacity)  # fmt: skip
+    if isinstance(layer, GradientFill | ShapeburstFill):  # drawn as plain fills, band by band
+        return Style(fill=layer.start, opacity=layer.opacity)
     return Style(stroke=layer.stroke, width=layer.width, pattern=layer.pattern or None,
                  linetype=layer.linetype or None)  # fmt: skip
