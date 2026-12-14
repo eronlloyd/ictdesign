@@ -44,6 +44,7 @@ from typing import TYPE_CHECKING, Any
 
 from .._compat import keywords
 from ..errors import ICTDesignError
+from ..problems import Problem
 from ..spaces.netbox import slugify
 from ..spaces.racks import DeviceType, InterfaceTemplate, device_type
 from .topology import Device, NetLink, Topology
@@ -135,18 +136,28 @@ class Build:
     def used(self) -> set[tuple[str, str]]:
         return {end for c in self.cables for end in (c.a, c.b)}
 
-    def problems(self) -> list[str]:
-        """Interfaces cabled twice or not on their device's type, and cages holding
-        transceivers of two kinds; empty when the build is sound."""
+    def problems(self) -> list[Problem]:
+        """Interfaces cabled twice, cables to a device the build doesn't have, and interfaces
+        not on their device's type; empty when the build is sound.
+
+        Returns
+        -------
+        list[Problem]
+            Each an ``ictdesign.problems.Problem`` with ``source="netbox"``: ``kind`` is
+            ``"cabled twice"``, ``"device"`` or ``"interface"``, and ``refs`` the device and
+            interface (the device alone for ``"device"``).
+        """
         found = []
         ends = Counter(end for c in self.cables for end in (c.a, c.b))
-        found += [f"{d}:{i} is cabled {n} times." for (d, i), n in ends.items() if n > 1]
+        found += [Problem("cabled twice", f"{d}:{i} is cabled {n} times.", (d, i),
+                          source="netbox") for (d, i), n in ends.items() if n > 1]  # fmt: skip
         for d, i in ends:
             t = self.devices.get(d)
             if t is None:
-                found.append(f"{d} is not a device.")
+                found.append(Problem("device", f"{d} is not a device.", (d,), source="netbox"))
             elif i not in {n for tpl in t.interfaces for n in tpl.names()}:
-                found.append(f"{d} ({t.model}) has no interface {i}.")
+                message = f"{d} ({t.model}) has no interface {i}."
+                found.append(Problem("interface", message, (d, i), source="netbox"))
         return found
 
 

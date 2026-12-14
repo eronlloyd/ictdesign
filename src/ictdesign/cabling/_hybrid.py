@@ -823,8 +823,8 @@ def hybrid_drawing(h: Hybrid, detail: str = "detailed") -> Drawing:
 
 def checks(h: Hybrid) -> list[str]:
     """What ``catalog.check`` finds in each unit, prefixed with the unit."""
-    return [f"{_KIND_NAMES[k]} unit: {m}" for k, u in zip(h.kinds, h.units, strict=True)
-            for m in check(u)]  # fmt: skip
+    return [f"{_KIND_NAMES[k]} unit: {p.message}"
+            for k, u in zip(h.kinds, h.units, strict=True) for p in check(u)]  # fmt: skip
 
 
 __all__ = [

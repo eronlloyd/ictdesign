@@ -110,7 +110,10 @@ class TestPlan:
         plan.splices.append(Splice("A", 3, "B", 3, 1, 1))  # slot taken
         plan.splices.append(Splice("A", 4, "B", 4, 9, 3))  # past capacity
         plan.splices.append(Splice("X", 1, "B", 5, 9, 1))  # unknown cable
-        problems = check(plan)
+        found = check(plan)
+        problems = [p.message for p in found]
+        assert {p.kind for p in found} == {"twice", "fiber", "slot", "capacity", "cable"}
+        assert next(p for p in found if p.kind == "fiber").refs == ("B", 13)
         assert any("A fiber 1 is spliced twice" in p for p in problems)
         assert "B has no fiber 13." in problems
         assert "Tray 1 slot 1 holds two splices." in problems
@@ -203,7 +206,7 @@ class TestSplitters:
         assert rows[0][6:10] == ("SP1", "", "IN", "Blue")
         assert rows[8][6:10] == ("SP1", "", "OUT 8", "Black")
         plan.splices.append(Splice("SP1", 2, "F1", 2, 2, 1))
-        assert any("on the B side but spliced as an A-side" in p for p in check(plan))
+        assert any("on the B side but spliced as an A-side" in p.message for p in check(plan))
 
     def test_drawn_in_its_column(self):
         plan, _ = splitter_plan()

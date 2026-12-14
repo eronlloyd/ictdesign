@@ -34,7 +34,7 @@ class OpticalError(ICTDesignError):
     """Raised when optical budget inputs are out of range or inconsistent."""
 
 
-def check(value: float, what: str, low: float, high: float) -> float:
+def require_range(value: float, what: str, low: float, high: float) -> float:
     """Return ``value`` if it is a finite number from ``low`` to ``high``, else raise.
 
     Parameters
@@ -61,6 +61,32 @@ def check(value: float, what: str, low: float, high: float) -> float:
     if not math.isfinite(value) or not low <= value <= high:
         raise OpticalError(f"{what.capitalize()} must be between {low:g} and {high:g}.")
     return value
+
+
+def check(value: float, what: str, low: float, high: float) -> float:
+    """Deprecated: the old name of ``require_range``; it goes in the next minor version.
+
+    Parameters
+    ----------
+    value
+        The value.
+    what
+        What it is, for the message.
+    low
+        The lowest it may be.
+    high
+        The highest it may be.
+
+    Returns
+    -------
+    float
+        The value.
+    """
+    import warnings
+
+    warnings.warn("optical.budget.check() is now require_range(); 'check' goes in the next "
+                  "minor version.", DeprecationWarning, stacklevel=2)  # fmt: skip
+    return require_range(value, what, low, high)
 
 
 def g(value: float) -> str:
@@ -143,24 +169,24 @@ class LossInput:
             raise OpticalError(
                 f"“{self.splitter}” is not a supported splitter (use {', '.join(SPLITTERS)})."
             )
-        check(self.length_km, "fiber length (km)", 0, 500)
+        require_range(self.length_km, "fiber length (km)", 0, 500)
         if self.fiber:
             try:
                 fiber(self.fiber).attenuation_db_per_km(self.wavelength_nm)
             except FiberError as e:
                 raise OpticalError(str(e)) from None
         if self.attenuation_db_per_km is not None:
-            check(self.attenuation_db_per_km, "attenuation coefficient (dB/km)", 0.01, 5)
-        check(self.connector_count, "connector count", 0, 200)
+            require_range(self.attenuation_db_per_km, "attenuation coefficient (dB/km)", 0.01, 5)
+        require_range(self.connector_count, "connector count", 0, 200)
         if self.connector_loss_db is not None:
-            check(self.connector_loss_db, "connector loss (dB)", 0, 5)
-        check(self.splice_count, "splice count", 0, 2000)
+            require_range(self.connector_loss_db, "connector loss (dB)", 0, 5)
+        require_range(self.splice_count, "splice count", 0, 2000)
         if self.splice_loss_db is not None:
-            check(self.splice_loss_db, "splice loss (dB)", 0, 5)
-        check(self.other_loss_db, "other loss (dB)", 0, 100)
-        check(self.margin_db, "margin (dB)", 0, 30)
+            require_range(self.splice_loss_db, "splice loss (dB)", 0, 5)
+        require_range(self.other_loss_db, "other loss (dB)", 0, 100)
+        require_range(self.margin_db, "margin (dB)", 0, 30)
         if self.budget_db is not None:
-            check(self.budget_db, "available budget (dB)", 0.1, 100)
+            require_range(self.budget_db, "available budget (dB)", 0.1, 100)
 
 
 @dataclass(frozen=True, slots=True)
@@ -427,16 +453,16 @@ class PowerInput:
                 f"“{self.preset}” is not a supported equipment preset "
                 f"(use {', '.join(POWER_PRESETS)})."
             )
-        check(self.launch_power_min_dbm, "minimum mean launched power (dBm)", -60, 30)
-        check(self.launch_power_max_dbm, "maximum mean launched power (dBm)", -60, 30)
-        check(self.rx_sensitivity_dbm, "receiver sensitivity (dBm)", -70, 30)
-        check(self.rx_overload_dbm, "receiver overload (dBm)", -70, 30)
-        check(self.path_penalty_db, "maximum optical path penalty (dB)", 0, 20)
-        check(self.margin_db, "margin (dB)", 0, 30)
+        require_range(self.launch_power_min_dbm, "minimum mean launched power (dBm)", -60, 30)
+        require_range(self.launch_power_max_dbm, "maximum mean launched power (dBm)", -60, 30)
+        require_range(self.rx_sensitivity_dbm, "receiver sensitivity (dBm)", -70, 30)
+        require_range(self.rx_overload_dbm, "receiver overload (dBm)", -70, 30)
+        require_range(self.path_penalty_db, "maximum optical path penalty (dB)", 0, 20)
+        require_range(self.margin_db, "margin (dB)", 0, 30)
         if self.attenuation_max_db is not None:
-            check(self.attenuation_max_db, "path attenuation (dB)", 0, 100)
+            require_range(self.attenuation_max_db, "path attenuation (dB)", 0, 100)
         if self.attenuation_min_db is not None:
-            check(self.attenuation_min_db, "minimum path attenuation (dB)", 0, 100)
+            require_range(self.attenuation_min_db, "minimum path attenuation (dB)", 0, 100)
         if self.launch_power_min_dbm > self.launch_power_max_dbm:
             raise OpticalError("Minimum mean launched power cannot exceed the maximum.")
         if self.rx_overload_dbm <= self.rx_sensitivity_dbm:
