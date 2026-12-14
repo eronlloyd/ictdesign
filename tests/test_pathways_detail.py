@@ -93,3 +93,27 @@ def test_add_to_own_drawing_without_legend():
     lay = room()
     d = add_pathways(floor_plan(lay), lay, legend=False)
     assert "Pathway materials" not in to_svg(d)
+
+
+def test_bend_radius_drawn_and_kits():
+    lay = room()
+    d = pathway_plan(lay)
+    [arc] = [
+        it for it, _, _ in d.walk() if getattr(getattr(it, "meta", None), "kind", "") == "radius"
+    ]
+    assert arc.r == pytest.approx(304.8) and arc.sweep == pytest.approx(90)
+    square = pathway_plan(room(product_="generic:runway-12"))
+    assert counts(square)["radius"] == 0  # a square junction until a kit is fitted
+    kitted = pathway_plan(room(product_="generic:runway-12"), radius_kits={"Tray": 300})
+    assert counts(kitted)["radius"] == 1 and "Bend radius kit" in to_svg(kitted)
+
+
+def test_fitting_radius():
+    from ictdesign.pathways.components import fitting_radius
+
+    assert fitting_radius("ladder")[0] == pytest.approx(304.8)
+    assert fitting_radius("runway")[0] == 0.0
+    assert fitting_radius("basket") == (None, "")
+    assert fitting_radius("waterfall")[0] == pytest.approx(101.6)
+    own = replace(product("generic:ladder-12x4"), radius_mm=609.6)
+    assert fitting_radius("ladder", own) == (609.6, "the product generic:ladder-12x4")

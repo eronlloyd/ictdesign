@@ -13,6 +13,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`av_rooms.toml`](av_rooms.md) | occupancy, room_type | 15 | provisional |
 | [`av_seating.toml`](av_seating.md) | layout, row_clearance, wheelchair_spaces, assistive_listening, sightline | 21 | provisional |
 | [`backbone.toml`](backbone.md) | limit | 4 |  |
+| [`bend_radius.toml`](bend_radius.md) | cable, fitting | 5 |  |
 | [`bonding.toml`](bonding.md) | tbb_size, minimum, rule | 14 |  |
 | [`cables.toml`](cables.md) | cable | 8 |  |
 | [`capacity.toml`](capacity.md) | fluid, rule | 3 |  |

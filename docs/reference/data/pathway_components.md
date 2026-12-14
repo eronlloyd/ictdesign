@@ -17,7 +17,8 @@ project should confirm against the product it buys.
 Fields: carrier (ladder, ventilated, solid, basket, channel, runway, wireway, jhook),
 width_in and depth_in (inside), span_ft (the support span the sizes are rated or installed
 at), for J-hooks the hook's diameter_in and spacing_ft, and optionally material (a key of
-pathways.components.MATERIALS; left out, the carrier's usual finish, a design default).
+pathways.components.MATERIALS; left out, the carrier's usual finish, a design default)
+and radius_in (the inside radius of its bends and tees; left out, data/bend_radius.toml's).
 ```
 
 ## `[generic]`
