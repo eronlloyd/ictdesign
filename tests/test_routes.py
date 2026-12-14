@@ -129,3 +129,14 @@ def test_route_with_equal_costs_at_the_end():
         Pathway("MDA feed", ((9500, 4535), (11600, 4535)), 457.2, 2700, product=tray),
     ]  # fmt: skip
     assert route(lay, lay.racks[0], lay.racks[1]).length_m > 0
+
+
+def test_a_pathway_ending_short_of_a_rack_drops_at_its_end():
+    lay = Layout(Floor("TR", rect(0, 0, 6000, 4000), ceiling_mm=3000))
+    lay.place(Rack(rack_type("generic-cabinet-42u-600x1070"), name="MDA"), 4000, 1700,
+              facing="west")  # fmt: skip
+    lay.pathways.append(Pathway("Feed", ((500, 2000), (3900, 2000)), 304.8, 2400))
+    (d,) = drops(lay)
+    assert d.point == (3900, 2000) and d.pathway == "Feed"
+    lay.pathways[0] = Pathway("Feed", ((500, 2000), (3700, 2000)), 304.8, 2400)  # 300 short
+    assert drops(lay) == []

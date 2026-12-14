@@ -949,6 +949,16 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
                       if along(a, b, d.point) is not None), (w.points[0], w.points[1]))  # fmt: skip
         ux, uy = _unit(*under)
         nx, ny = -uy, ux  # a normal; point it at the rack's front, outward when right over it
+        end = _free_end(layout, w, d.point, (cx, cy))
+        if end is not None:  # the tray stops at the rack: the waterfall across its end
+            nx, ny = end
+            rk = rack_key(layout, p)
+            out.append(Component(f"waterfall:{rk.removeprefix('rack:')}:{w.name}", "waterfall",
+                                 w.name, carrier, prod,
+                                 (_pt(d.point[0], d.point[1], w.elevation_mm),),
+                                 prod.outer_mm, prod.depth_mm, w.service,
+                                 arms=((nx + 0.0, ny + 0.0),), mount=rk))  # fmt: skip
+            continue
         side = (cx - d.point[0]) * nx + (cy - d.point[1]) * ny
         if abs(side) <= _EPS:
             from ..spaces.floor import FACINGS
@@ -965,6 +975,36 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
                              min(prod.outer_mm, 300.0), prod.depth_mm, w.service,
                              arms=((nx + 0.0, ny + 0.0),), mount=rk))  # fmt: skip
     return _clear_waterfalls(out), short
+
+
+def _free_end(layout: Layout, w: Pathway, at, toward) -> tuple[float, float] | None:
+    """The outward direction of ``w``'s end at ``at`` when that end meets no other pathway
+    and ``toward`` (a rack's front) lies beyond it, so the cables drop off the end; else
+    None."""
+    for end, prev in ((w.points[-1], w.points[-2]), (w.points[0], w.points[1])):
+        if math.dist(end, at) > SNAP_MM:
+            continue
+        ux, uy = _unit(prev, end)
+        if (toward[0] - end[0]) * ux + (toward[1] - end[1]) * uy <= _EPS:
+            return None
+        for o in layout.pathways:
+            if o is not w and any(along(a, b, end) is not None for a, b in pairwise(o.points)):
+                return None
+        return ux, uy
+    return None
+
+
+def _across_end(w: Pathway | None, c: Component) -> bool:
+    """Whether waterfall ``c`` lies across an end of ``w``, facing out along it."""
+    if w is None or len(w.points) < 2:
+        return False
+    for end, prev in ((w.points[-1], w.points[-2]), (w.points[0], w.points[1])):
+        ux, uy = _unit(prev, end)
+        ax, ay = c.arms[0]
+        if (math.dist(end, c.points[0][:2]) <= SNAP_MM and abs(ux * ay - uy * ax) <= PARALLEL
+                and ux * ax + uy * ay > 0):  # fmt: skip
+            return True
+    return False
 
 
 ROD_CLEARANCE_MM = 25.0  # between a hanger rod and the waterfall beside it
@@ -1387,13 +1427,16 @@ def check_waterfalls(layout: Layout, parts: Sequence[Component] | None = None) -
     waterfall on its front edge, ``WATERFALL_LIP_MM`` past the edge, meets the cabinet face,
     and the cables spill over it where they are patched. A lip more than
     ``FRONT_TOLERANCE_MM`` behind the face or out over the aisle is reported with the
-    distance to move the tray. A tray that crosses the rack front to back is left alone."""
+    distance to move the tray. A tray that ends at a cabinet front drops its cables off its
+    end, the waterfall across it: there the lip should meet the face and the cabinet sit on
+    the tray's centerline. A tray that crosses the rack front to back is left alone."""
     from ..problems import Problem
     from ..spaces.floor import FACINGS
     from ..spaces.keys import rack_key
 
     parts = components(layout) if parts is None else parts
     racks = {rack_key(layout, p): p for p in layout.racks}
+    ways = {w.name: w for w in layout.pathways}
     out = []
     for c in parts:
         if c.kind != "waterfall" or c.mount not in racks:
@@ -1407,6 +1450,21 @@ def check_waterfalls(layout: Layout, parts: Sequence[Component] | None = None) -
         mx, my = (fa[0] + fb[0]) / 2, (fa[1] + fb[1]) / 2
         lip = c.points[0][0] + nx * WATERFALL_LIP_MM, c.points[0][1] + ny * WATERFALL_LIP_MM
         move = (mx - lip[0]) * fx + (my - lip[1]) * fy  # the lip behind the front: + forward
+        name = c.mount.removeprefix("rack:")
+        if _across_end(ways.get(c.pathway), c):  # across the tray's end, at the cabinet front
+            off = (mx - lip[0]) * -fy + (my - lip[1]) * fx  # the cabinet off the centerline
+            if abs(move) > FRONT_TOLERANCE_MM + _EPS:
+                out.append(Problem("waterfall-front", f"{c.key}: the waterfall's lip is "
+                                   f"{abs(move):.0f} mm {'short of' if move < 0 else 'past'} "
+                                   f"the front of {name}: "
+                                   f"{'extend' if move < 0 else 'shorten'} the tray "
+                                   f"{abs(move):.0f} mm so the lip meets the cabinet face.",
+                                   (c.key, c.mount), "warning", FRONT_SOURCE))  # fmt: skip
+            if abs(off) > FRONT_TOLERANCE_MM + _EPS:
+                out.append(Problem("waterfall-front", f"{c.key}: {name} is {abs(off):.0f} mm "
+                                   "off the tray's centerline: center the cabinet on the tray "
+                                   "end.", (c.key, c.mount), "warning", FRONT_SOURCE))  # fmt: skip
+            continue
         if abs(move) > FRONT_TOLERANCE_MM + _EPS:
             way = "forward" if move > 0 else "back"
             out.append(Problem("waterfall-front", f"{c.key}: the waterfall's lip is "

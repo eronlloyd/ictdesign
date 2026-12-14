@@ -432,3 +432,21 @@ def test_supports_step_off_waterfalls():
             for c in parts]  # fmt: skip
     (clash,) = components.check_supports(lay, back)
     assert clash.kind == "support-clash" and fall.key in clash.refs
+
+
+def test_a_tray_that_ends_at_a_cabinet_drops_off_its_end():
+    lay = Layout(Floor("TR", rect(0, 0, 6000, 4000), ceiling_mm=3000))
+    lip = components.WATERFALL_LIP_MM
+    lay.place(Rack(rack_type("generic-cabinet-42u-600x1070"), name="MDA"), 4000, 1700,
+              facing="west")  # front at x = 4000, centered on y = 2000  # fmt: skip
+    lay.pathways.append(Pathway("Feed", ((500, 2000), (4000 - lip, 2000)), 304.8,
+                                elevation_mm=2400, product="generic:ladder-12x4"))  # fmt: skip
+    parts = components.components(lay)
+    (fall,) = [c for c in parts if c.kind == "waterfall"]
+    assert fall.arms == ((1.0, 0.0),) and fall.points[0][:2] == (4000 - lip, 2000)
+    assert fall.width_mm == product("generic:ladder-12x4").outer_mm  # across the whole end
+    assert components.check_waterfalls(lay, parts) == []
+    lay.pathways[0] = replace(lay.pathways[0], points=((500, 2100), (3800, 2100)))
+    found = [p.message for p in components.check_waterfalls(lay)]
+    assert any("extend the tray 100 mm" in m for m in found)
+    assert any("100 mm off the tray's centerline" in m for m in found)

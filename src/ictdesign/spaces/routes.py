@@ -28,6 +28,7 @@ tray they pass through.
 
 import heapq
 import itertools
+import math
 from dataclasses import dataclass
 
 from .._compat import keywords
@@ -68,6 +69,9 @@ class Route:
     @property
     def length_m(self) -> float:
         return round(self.horizontal_m + self.vertical_m + self.slack_m, 3)
+
+
+END_REACH_MM = 150.0  # a pathway ending this close short of a rack drops into it at its end
 
 
 def _segments(w: Pathway) -> list[tuple[Point, Point]]:
@@ -120,14 +124,24 @@ def drops(layout: Layout) -> list[Drop]:
         for n, w in enumerate(layout.pathways):
             if w.service == "power":
                 continue
+            vertical = (w.elevation_mm - _height(p) if w.kind == "overhead"
+                        else abs(w.elevation_mm))  # fmt: skip
             for (a, b), box in zip(_segments(w), w.boxes(), strict=True):
                 if not boxes_overlap(grow_box(p.box_mm, 50), box):
                     continue
-                q = _project(c, a, b)
-                vertical = (w.elevation_mm - _height(p) if w.kind == "overhead"
-                            else abs(w.elevation_mm))  # fmt: skip
-                out.append(Drop(i, w.name, q, max(vertical, 0.0), n))
+                out.append(Drop(i, w.name, _project(c, a, b), max(vertical, 0.0), n))
                 break
+            else:  # a pathway that stops short of the rack, its end waterfall's lip at the face
+                for end, toward in ((w.points[-1], w.points[-2]), (w.points[0], w.points[1])):
+                    d = math.dist(end, toward)
+                    if d == 0:
+                        continue
+                    ux, uy = (end[0] - toward[0]) / d, (end[1] - toward[1]) / d
+                    probe = (end[0] + ux * END_REACH_MM, end[1] + uy * END_REACH_MM)
+                    x0, y0, x1, y1 = grow_box(p.box_mm, 50)
+                    if x0 <= probe[0] <= x1 and y0 <= probe[1] <= y1:
+                        out.append(Drop(i, w.name, end, max(vertical, 0.0), n))
+                        break
     return out
 
 
@@ -384,4 +398,4 @@ def lengths(layout: Layout, to: PlacedRack | int, *, slack_m: float = 0.0) -> li
     return out
 
 
-__all__ = ["Drop", "Leg", "Route", "drops", "legs", "lengths", "network", "route"]
+__all__ = ["END_REACH_MM", "Drop", "Leg", "Route", "drops", "legs", "lengths", "network", "route"]

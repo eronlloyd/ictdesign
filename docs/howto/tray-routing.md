@@ -355,6 +355,13 @@ half a tray width (304.8 mm) plus the lip (100 mm) north of that, and the spine 
 <!-- output: d as tray-waterfalls-front.svg -->
 ![The hall's row trays moved over the cabinets so each waterfall's curved lip meets the cabinet face](images/tray-waterfalls-front.svg)
 
+A tray that stops at a cabinet, such as a feed to an MDA or an entrance room, drops its
+cables off its end instead: `drops` finds a pathway ending up to 150 mm short of a rack
+(`spaces.routes.END_REACH_MM`), and the waterfall goes across the tray's end. Center the
+cabinet on the tray's centerline and end the tray one lip short of its face;
+`check_waterfalls` says how far to extend or shorten the tray, and how far the cabinet is
+off the centerline.
+
 With vertical cable managers between the cabinets, the waterfalls will land over the managers
 and the cables run across into each cabinet; that comes with the cable managers in elevation.
 
