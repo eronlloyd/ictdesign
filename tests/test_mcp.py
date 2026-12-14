@@ -153,3 +153,33 @@ def test_it_serves_over_stdio():
 
     r = anyio.run(go)
     assert r.structured_content["rows"][0]["slug"] == "switch-48-1u"
+
+
+def _eval():
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parent.parent / "scripts/mcp_eval.py"
+    spec = importlib.util.spec_from_file_location("mcp_eval", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_every_evaluation_task_passes_with_its_solution():
+    ev = _eval()
+    tasks = ev.tasks()
+    assert len(tasks) >= 5 and len({t["id"] for t in tasks}) == len(tasks)
+    for task in tasks:
+        assert ev.grade(task, ev.replay(task)) == [], task["id"]
+
+
+def test_the_grader_fails_a_wrong_answer():
+    ev = _eval()
+    row = next(t for t in ev.tasks() if t["id"] == "row-of-racks")
+    two = api.design_edit(None, row["solution"][1]["arguments"]["edits"][:3])
+    assert ev.grade(row, [("design_edit", two)]) == [
+        "2 racks, not 3", "0 devices, not 3", "0 cables, not 2"]  # fmt: skip
+    fault = next(t for t in ev.tasks() if t["id"] == "plug-count-fault")
+    assert ev.grade(fault, [("check_cross_connect", api.cross_connect(XC))])
+    assert ev.grade(fault, []) == ["no call to check_cross_connect"]

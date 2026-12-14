@@ -5,6 +5,9 @@ the [tutorial](../intro/tutorial01.md).
 
 - [Check designs in a pipeline with `ictutils`](command-line.md): channel budgets, SKU
   checks and catalog builds from the command line, and in CI.
+- [Design with an agent through MCP](mcp-server.md): the `ictdesign-mcp` server connected
+  to a client, a design built and checked step by step, the evaluation set and the
+  security notes.
 - [Generate a cable assembly catalog](catalog.md): part numbers, spec sheets, channel
   kits and a PDF catalog from a list of SKUs.
 - [Write cabling and racks as text](text.md): assemblies, channels and racks as lines of
