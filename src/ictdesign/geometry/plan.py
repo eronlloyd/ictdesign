@@ -17,15 +17,18 @@ False
 (1000000.0, (500.0, 500.0))
 """
 
+import itertools
 import math
 from collections.abc import Iterable, Sequence
 
 from .._compat import keywords
+from ..errors import ICTDesignError
 from ..precision import EPS
 
 __all__ = [
     "Box", "Point", "area_and_centroid", "bounding_box", "boxes_overlap", "clip_to_box",
-    "grow_box", "inside", "offset_curve", "signed_area",
+    "grow_box", "inside", "line_length", "line_substring", "offset_curve", "point_along",
+    "signed_area",
 ]  # fmt: skip
 
 Point = tuple[float, float]
@@ -293,3 +296,100 @@ def offset_curve(points: Sequence[Point], distance: float, *, closed: bool = Fal
         reach = distance / cos
         out.append((p[0] + bx / k * reach, p[1] + by / k * reach))
     return [(round(x, 9) + 0.0, round(y, 9) + 0.0) for x, y in out]
+
+
+def line_length(points: Sequence[Point]) -> float:
+    """The length of a line through ``points``, in their units.
+
+    Parameters
+    ----------
+    points
+        The line's points in order.
+
+    Returns
+    -------
+    float
+        Its length.
+
+    Examples
+    --------
+    >>> line_length([(0, 0), (30, 0), (30, 40)])
+    70.0
+    """
+    return sum(math.dist(a, b) for a, b in itertools.pairwise(points))
+
+
+def point_along(points: Sequence[Point], distance: float) -> tuple[Point, float]:
+    """The point ``distance`` along a line from its start, and the line's direction there in
+    degrees as drawn (0 pointing right, 90 pointing down the page, as x right and y down
+    give), like PostGIS's ``ST_LineInterpolatePoint``. A distance past either end gives that
+    end; at a corner, the direction of the segment that starts there.
+
+    Parameters
+    ----------
+    points
+        The line's points in order, two or more.
+    distance
+        How far along it.
+
+    Returns
+    -------
+    tuple[tuple[float, float], float]
+        The point and the direction.
+
+    Examples
+    --------
+    >>> point_along([(0, 0), (30, 0), (30, 40)], 50)
+    ((30.0, 20.0), 90.0)
+    """
+    pts = [(float(x), float(y)) for x, y in points]
+    if len(pts) < 2:
+        raise ICTDesignError("A line needs two or more points.")
+    run = 0.0
+    last = len(pts) - 2
+    for i, (a, b) in enumerate(itertools.pairwise(pts)):
+        seg = math.dist(a, b)
+        if seg <= EPS and i < last:
+            continue
+        if distance < run + seg or i == last:
+            t = 0.0 if seg <= EPS else min(max((distance - run) / seg, 0.0), 1.0)
+            angle = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])) + 0.0
+            return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t), angle
+        run += seg
+    raise AssertionError("unreachable")
+
+
+def line_substring(points: Sequence[Point], start: float, end: float) -> list[Point]:
+    """The part of a line from ``start`` to ``end`` along it (clamped to the line), like
+    PostGIS's ``ST_LineSubstring`` with distances instead of fractions.
+
+    Parameters
+    ----------
+    points
+        The line's points in order.
+    start, end
+        Distances along it, ``start`` before ``end``.
+
+    Returns
+    -------
+    list[tuple[float, float]]
+        The part's points; empty if it has no length.
+
+    Examples
+    --------
+    >>> line_substring([(0, 0), (30, 0), (30, 40)], 10, 50)
+    [(10.0, 0.0), (30.0, 0.0), (30.0, 20.0)]
+    """
+    out: list[Point] = []
+    run = 0.0
+    for a, b in itertools.pairwise(points):
+        seg = math.dist(a, b)
+        lo, hi = max(start - run, 0.0), min(end - run, seg)
+        if hi > lo and seg > EPS:
+            p = (a[0] + (b[0] - a[0]) * lo / seg, a[1] + (b[1] - a[1]) * lo / seg)
+            q = (a[0] + (b[0] - a[0]) * hi / seg, a[1] + (b[1] - a[1]) * hi / seg)
+            if not out or math.dist(out[-1], p) > EPS:
+                out.append(p)
+            out.append(q)
+        run += seg
+    return [(x + 0.0, y + 0.0) for x, y in out]

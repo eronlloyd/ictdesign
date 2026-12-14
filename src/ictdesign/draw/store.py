@@ -63,7 +63,7 @@ from .shapes import (
     Text,
     Use,
 )
-from .symbols import SimpleFill, SimpleLine
+from .symbols import ArrowLine, HashLine, MarkerLine, SimpleFill, SimpleLine
 from .transform import Transform
 
 FORMAT = "ictdesign.drawing"
@@ -75,7 +75,8 @@ DIGITS = STORE_DIGITS  # decimal places kept: a millionth of a drawing unit
 # keeping its old name here (and a migration) so files written before still read.
 TYPES = {cls.__name__: cls for cls in (
     Rect, Circle, Ring, Polygon, Polyline, Curve, Arc, Line, Text, Dim, Earth, Group, Use,
-    Meta, Hatch, Style, Layer, Transform, Anchor, Slot, SimpleLine, SimpleFill,
+    Meta, Hatch, Style, Layer, Transform, Anchor, Slot, SimpleLine, SimpleFill, MarkerLine,
+    HashLine, ArrowLine,
 )}  # fmt: skip
 
 

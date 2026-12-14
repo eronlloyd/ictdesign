@@ -43,7 +43,7 @@ from .shapes import (
     Text,
     Use,
 )
-from .symbols import layer_style, shape_points, symbol_parts
+from .symbols import Pieces, layer_style, shape_points, symbol_parts
 from .text import CAP_HEIGHT, FONT_FILE, baselines
 from .transform import Transform
 
@@ -227,23 +227,33 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
                                         color=h.color if h.color is not None else 256)  # fmt: skip
             add_path(entity)
 
+        def draw_part(it, look: Style, pts, closed: bool):
+            """One part of a symbol: a solid hatch for its fill, a polyline of its width and
+            color for its stroke."""
+            if look.fill and closed and len(pts) > 2:
+                e = space.add_hatch(dxfattribs=attrs(it, None, look.fill))
+                e.set_solid_fill(color=256, rgb=tuple(int(hex6(look.fill)[i:i + 2], 16)
+                                                      for i in (1, 3, 5)))  # fmt: skip
+                e.paths.add_polyline_path(pts, is_closed=True)
+            if look.stroke:
+                width = look.width if look.width is not None else drawing.stroke
+                a = attrs(it, look, look.stroke) | {"const_width": width * k}
+                space.add_lwpolyline(pts, close=closed, dxfattribs=a)
+
         def symbolized(it, s: Style):
-            """Each layer of the shape's symbol as an entity: a polyline of the layer's width
-            and color, a solid hatch for a fill; then the shape's own hatch."""
+            """Each layer of the shape's symbol as entities: a polyline of the layer's width
+            and color, a solid hatch for a fill, one for each marker or hash; then the shape's
+            own hatch."""
             closed = isinstance(it, (Rect, Circle, Polygon))
             points = shape_points(it)
             for sym, moved in symbol_parts(s.symbol, points, closed, type(it).__name__):
-                pts = [P(x, y) for x, y in (points if moved is None else moved)]
                 look = layer_style(sym)
-                if look.fill:
-                    e = space.add_hatch(dxfattribs=attrs(it, None, look.fill))
-                    e.set_solid_fill(color=256, rgb=tuple(int(hex6(look.fill)[i:i + 2], 16)
-                                                          for i in (1, 3, 5)))  # fmt: skip
-                    e.paths.add_polyline_path(pts, is_closed=True)
-                if look.stroke:
-                    width = look.width if look.width is not None else drawing.stroke
-                    a = attrs(it, look, look.stroke) | {"const_width": width * k}
-                    space.add_lwpolyline(pts, close=closed, dxfattribs=a)
+                if isinstance(moved, Pieces):
+                    for run, shut in moved.runs:
+                        draw_part(it, look, [P(x, y) for x, y in run], shut)
+                    continue
+                draw_part(it, look, [P(x, y) for x, y in (points if moved is None else moved)],
+                          closed)  # fmt: skip
             if isinstance(it, Line) and it.arrow:
                 width = s.width if s.width is not None else drawing.stroke
                 tip = next((lay.stroke for lay in reversed(s.symbol) if lay.stroke), s.stroke)

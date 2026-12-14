@@ -59,7 +59,7 @@ from .shapes import (
     Text,
     Use,
 )
-from .symbols import layer_style, shape_points, symbol_parts
+from .symbols import Pieces, layer_style, shape_points, symbol_parts
 from .text import CAP_HEIGHT, DESCENT, LINE_SPACING, baselines, text_width
 from .transform import IDENTITY, Transform
 
@@ -704,6 +704,14 @@ class _Lowering:
         parts: list = []
         for sym, moved in symbol_parts(s.symbol or (), points, closed, type(it).__name__):
             fill, opacity, stroke, width, dash, _ = self.look(layer_style(sym))
+            if isinstance(moved, Pieces):  # markers, hashes, an arrow: one path of them all
+                if moved.runs:
+                    segs = tuple(g for run, shut in moved.runs for g in polyline(run, closed=shut))
+                    filled = moved.closed
+                    parts.append(PathOp(segs, layer, fill if filled else None,
+                                        opacity if filled else None, stroke, width, dash, it,
+                                        "symbol"))  # fmt: skip
+                continue
             elem: tuple
             segs, elem = (own, element) if moved is None else (polyline(moved, closed=closed), ())
             if moved is not None and isinstance(it, Circle):  # a circle moved is a circle

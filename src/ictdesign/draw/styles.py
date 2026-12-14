@@ -91,7 +91,7 @@ from .shapes import (
     Style,
     Text,
 )
-from .symbols import SimpleFill, SimpleLine
+from .symbols import ArrowLine, HashLine, MarkerLine, SimpleFill, SimpleLine
 
 __all__ = [
     "SCHEMA", "Categorized", "Graduated", "Range", "Rule", "RuleBased", "Single",
@@ -579,7 +579,9 @@ def _rgb(c: str) -> tuple[int, int, int]:
 # --- reading -----------------------------------------------------------------------------------
 
 _STYLE_KEYS = {f.name for f in fields(Style)}
-_LAYER_TYPES = {"line": SimpleLine, "fill": SimpleFill}
+_LAYER_TYPES = {"line": SimpleLine, "fill": SimpleFill, "marker-line": MarkerLine,
+                "hash-line": HashLine, "arrow-line": ArrowLine}  # fmt: skip
+_TYPE_NAMES = {kind: name for name, kind in _LAYER_TYPES.items()}
 
 
 def _check_keys(table: Mapping, allowed: set[str], where: str) -> None:
@@ -781,7 +783,7 @@ def _table(obj, skip: tuple[str, ...] = ()) -> dict:
         if isinstance(v, Hatch):
             v = _table(v)
         elif f.name == "symbol":
-            v = [{"type": "line" if isinstance(x, SimpleLine) else "fill", **_table(x)} for x in v]
+            v = [{"type": _TYPE_NAMES[type(x)], **_table(x)} for x in v]
         out[f.name] = list(v) if isinstance(v, tuple) else v
     return out
 
