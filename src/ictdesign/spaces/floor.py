@@ -1296,6 +1296,7 @@ def floor_plan(
     title: str | None = None,
     sections: list | None = None,
     elevations: list | None = None,
+    coverage=None,
 ) -> Drawing:
     """The floor plan at full size: the floor and keepouts, the tile and column grids with
     their labels, spaces tinted and labeled, overhead and underfloor pathways, clearance zones,
@@ -1312,7 +1313,8 @@ def floor_plan(
     ``spaces.hall.SectionLine``, with bubbles and arrows the way it looks, and ``elevations``
     marks row elevations (``spaces.hall.ElevationMark``) in front of (or behind) their rows.
     Coordination zones and aisle containment (with its doors) are drawn when the layout has
-    them."""
+    them. ``coverage`` is a radio coverage heat map to lay over the spaces, from
+    ``network.wireless.heatmap.heat_layer`` worked out on the same floor."""
     fl = layout.floor
     x0, y0, x1, y1 = fl.bounds
     font = 180.0
@@ -1325,6 +1327,8 @@ def floor_plan(
         d.styles[key] = Style(fill=SPACE_KINDS[s.kind][2], stroke="#9b9a93", width=10.0,
                               dash=True, layer="spaces")  # fmt: skip
         d.add(Polygon(s.outline, style=key, title=f"{s.abbreviation} {s.name}"))
+    if coverage is not None:
+        d.add(coverage)
     for g in fl.grids:
         xs, ys = g.lines(fl.bounds)
         if g.kind == "tiles":

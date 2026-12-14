@@ -57,8 +57,11 @@ cards (#410). Leave out 0.6 work.
   defines each, generic 50 Ω coax, splitters, couplers and hybrids with their PIM and power
   ratings, antenna types and MSI pattern files, and passive DAS trees written in one line,
   with downlink and uplink levels at every antenna, couplers balanced for an even spread, and
-  the checks a review makes. The
-  [DAS post](2026-12-16-das-trees.md) walks through a three-floor riser.
+  the checks a review makes. Indoor propagation through walls, predicted coverage per floor,
+  ERCES (formerly ERRCS) grading against the IFC and NFPA profiles, and drawings: a block
+  diagram of the tree and a coverage heat map. The
+  [DAS post](2026-12-16-das-trees.md) walks through a three-floor riser, and the
+  [coverage post](2026-12-17-das-coverage.md) through one floor.
 - **IP address plans.** [`network.ipam`](../../reference/network/ipam.md) carves a block into
   subnets sized from their hosts with growth headroom, in IPv4 and IPv6, around any subnets
   already in service, and checks any list of subnets for overlaps, misplaced gateways,
@@ -158,6 +161,7 @@ brings: see [*New feature: design with an agent, checked by the library*](2026-1
 ## Learn more
 
 - [*New feature: a passive DAS in one line, balanced and checked*](2026-12-16-das-trees.md)
+- [*New feature: DAS coverage, graded and drawn*](2026-12-17-das-coverage.md)
 - [*New feature: IP address plans, sized from the hosts and checked*](2026-12-18-ip-address-plans.md)
 - [*New feature: design with an agent, checked by the library*](2026-12-17-mcp-server.md)
 - [0.5.2: connectors, pluggable form factors and a cleaner OTDR](2026-12-13-0-5-2-connectors-and-form-factors.md)
