@@ -651,3 +651,80 @@ Label,Kind,Element,Copies,X (mm),Y (mm)
 <!-- output: sheet as horizontal-labels.svg -->
 
 ![The label schedule for Level 2: each outlet, jack and cable, the consolidation point, the pathways, sleeves and drops, the firestop penetrations, the busbar and bonds and the devices, with the copies each takes](images/horizontal-labels.svg)
+
+## Stack the backbone risers
+
+The backbone reaches TR-2 from the entrance room through a riser, a sleeve through each floor
+slab. A [`spaces.backbone.Riser`](../reference/spaces/backbone.md) marks where a riser pathway
+passes through a floor, in `layout.risers`. `plan_check` finds a riser that doesn't stand over
+the one below it, and `building` turns the floors' plans into the building's backbone, with
+each riser pathway running from the lowest floor with a riser to the highest, for the
+[backbone check](backbone.md):
+
+```pycon
+>>> from ictdesign.spaces.backbone import BackboneCable, Riser, building, plan_check
+>>> from ictdesign.spaces.backbone import check as check_backbone
+>>> from ictdesign.spaces.backbone import schedule_table as backbone_table
+>>> level1.risers.append(Riser("R-1", 5500, 19500, "SLV-A"))
+>>> lay.risers.append(Riser("R-2", 30500, 19500, "SLV-A"))
+>>> for p in plan_check([level1, lay]):
+...     print(p)
+error (align): R-2 on Level 2 is 25000 mm off R-1 on Level 1, below it on SLV-A.
+
+```
+
+The entrance room is at the other end of the building from TR-2, so the riser rises in a
+telecom room under TR-2. A horizontal backbone from the entrance room feeds it, in conduit
+under the Level 1 ceiling:
+
+```pycon
+>>> level1.spaces.append(Space("telecommunications-room", "TR-1", rect(30000, 14000, 6000, 6000)))
+>>> level1.risers[0] = Riser("R-1", 30500, 19500, "SLV-A")
+>>> plan_check([level1, lay])
+[]
+>>> hq = building(
+...     "HQ",
+...     [level1, lay],
+...     [
+...         BackboneCable(
+...             "BB-1",
+...             "ER-1",
+...             "TR-1",
+...             "smf-os2",
+...             48,
+...             32,
+...             od_mm=13,
+...             a_panel="1ER.A01-42",
+...             b_panel="1TR.A01-42",
+...         ),
+...         BackboneCable(
+...             "BB-2",
+...             "TR-1",
+...             "TR-2",
+...             "smf-os2",
+...             24,
+...             8,
+...             ("SLV-A",),
+...             od_mm=12,
+...             a_panel="1TR.A01-41",
+...             b_panel="2TR.A01-42",
+...         ),
+...     ],
+... )
+>>> [(p.name, p.floors) for p in hq.pathways]
+[('SLV-A', (1, 2))]
+>>> check_backbone(hq).problems
+()
+>>> plan = floor_plan(level1, title="Level 1 entrance room and riser")
+>>> table = backbone_table(hq)
+>>> sheet = Drawing(view=(-5, -5, table.width + 10, table.height() + 10))
+>>> _ = sheet.add(*table.draw(0, 0))
+
+```
+
+<!-- output: plan as horizontal-riser-plan.svg -->
+<!-- output: sheet as horizontal-backbone-schedule.svg -->
+
+![The Level 1 plan with the entrance room in the west corner and riser R-1 in TR-1 at the east end, under TR-2](images/horizontal-riser-plan.svg)
+
+![The backbone cable schedule: BB-1 from the entrance room to TR-1 and BB-2 up riser SLV-A to TR-2, each with the panels it lands on](images/horizontal-backbone-schedule.svg)

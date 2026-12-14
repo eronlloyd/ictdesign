@@ -11897,6 +11897,18 @@
     "layer": "equipment/labels",
     "type": "Style"
    },
+   "riser": {
+    "fill": "#fff4e0",
+    "layer": "pathways/risers",
+    "stroke": "#8a5800",
+    "type": "Style",
+    "width": 20
+   },
+   "riser-label": {
+    "color": "#8a5800",
+    "layer": "pathways/risers/labels",
+    "type": "Style"
+   },
    "route-label": {
     "color": "#0b0b0b",
     "layer": "cabling/labels",
@@ -12018,7 +12030,7 @@
   ]
  },
  "format": "ictdesign.drawing",
- "hash": "sha256:36412d2fc0e3166e82b2a7f1059ac9717c750744d4eef631435c535320effe30",
+ "hash": "sha256:4fa00900afc7feb960985fca704d4eaa07f4b21f6f22446fbfc6ef3f69557312",
  "library": "0.5.2",
  "revision": {
   "by": "EL",

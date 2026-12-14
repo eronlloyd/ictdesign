@@ -585,6 +585,7 @@ class Layout:
     bonding: list = field(default_factory=list)  # spaces.bonding.Busbar and Bond
     entrance: list = field(default_factory=list)  # spaces.entrance conduits, cables, protectors
     enclosures: list = field(default_factory=list)  # cabling.enclosures: closures, TEs, ZDAs
+    risers: list = field(default_factory=list)  # spaces.backbone.Riser
 
     def place(self, rack: Rack, x: float, y: float, **kw) -> PlacedRack:
         p = PlacedRack(rack, x, y, **kw)
@@ -1272,6 +1273,8 @@ PLAN_STYLES = {
     "enclosure-label": Style(layer="cabling/enclosures/labels", color="#0b7a6b"),
     "sizing-problem": Style(layer="checks", stroke="#d03b3b", width=50.0, dash=True),
     "sizing-label": Style(layer="checks/labels", color="#d03b3b"),
+    "riser": Style(layer="pathways/risers", fill="#fff4e0", stroke="#8a5800", width=20.0),
+    "riser-label": Style(layer="pathways/risers/labels", color="#8a5800"),
     "raceway": Style(layer="pathways/horizontal", stroke="#c27c00", width=60.0, opacity=0.6),
     "link": Style(layer="cabling/links", stroke="#2a78d6", width=18.0, opacity=0.7),
     "route-label": Style(layer="cabling/labels", color=INK),
@@ -1662,6 +1665,20 @@ def _sizing(d: Drawing, layout: Layout) -> None:
         d.add(Text((x0 + x1) / 2, y1 - 250, text, 130, style="sizing-label"))
 
 
+def _risers(d: Drawing, layout: Layout) -> None:
+    """Draw ``layout.risers``: each riser as a ring with a cross through it, tagged with its
+    tag, pathway and size."""
+    for r in layout.risers:
+        x, y, w = r.x_mm, r.y_mm, 300.0
+        d.add(Circle(x, y, w, style="riser", title=f"{r.tag} · riser {r.pathway}"))
+        d.add(Line(x - w * 0.7, y, x + w * 0.7, y, style="riser"))
+        d.add(Line(x, y - w * 0.7, x, y + w * 0.7, style="riser"))
+        d.add(Text(x + w * 1.2, y - 90, f"{r.tag} · {r.pathway}", 120, anchor="start",
+                   style="riser-label"))  # fmt: skip
+        d.add(Text(x + w * 1.2, y + 90, f"{r.size} {r.conduit}", 100, anchor="start",
+                   style="riser-label"))  # fmt: skip
+
+
 @keywords(
     "clearances",
     "candidates",
@@ -1684,6 +1701,7 @@ def _sizing(d: Drawing, layout: Layout) -> None:
     "entrance",
     "enclosures",
     "sizing",
+    "risers",
 )
 def floor_plan(
     layout: Layout,
@@ -1711,6 +1729,7 @@ def floor_plan(
     entrance: bool = True,
     enclosures: bool = True,
     sizing: bool = False,
+    risers: bool = True,
 ) -> Drawing:
     """The floor plan at full size: the floor and keepouts, the tile and column grids with
     their labels, spaces tinted and labeled, overhead and underfloor pathways, clearance zones,
@@ -1750,7 +1769,8 @@ def floor_plan(
     their use against their capacity, ringed in red when ``cabling.enclosures.check`` flags them.
     With ``sizing``, each telecommunications room, TE, equipment or entrance room that
     ``spaces.sizing.check`` finds too small, or serving too much, is outlined in red with what
-    it needs.
+    it needs. With ``risers``, the backbone risers (``spaces.backbone.Riser``) are drawn with
+    their pathways.
 
     Parameters
     ----------
@@ -1802,6 +1822,8 @@ def floor_plan(
         Whether to draw the splice closures, TEs and ZDAs.
     sizing
         Whether to outline the telecommunications spaces too small for what they serve.
+    risers
+        Whether to draw the backbone risers.
 
     Returns
     -------
@@ -1957,6 +1979,8 @@ def floor_plan(
         _barriers(d, layout, problems)
     if sizing:
         _sizing(d, layout)
+    if risers and layout.risers:
+        _risers(d, layout)
     if enclosures and layout.enclosures:
         _enclosures(d, layout, problems)
     if entrance and layout.entrance:
