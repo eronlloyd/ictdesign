@@ -210,6 +210,26 @@ error (bend-radius): Feeder turns at fitting:Row A:v1+Spine:v0 over a 305 mm ins
 A drop-out from an open overhead tray with no waterfall is a `drop` warning, so cables are not
 left bending over the tray's edge.
 
+## Cable dams
+
+Where cables drop out of a tray across a bundle that runs on past them, they pile up over it
+and crush the cables below: a cable dam. At each drop-out, `route_cables` spreads the
+cross-section of the cables running past over the width they lie in (in a tray with lanes, the
+lanes between the dropping cables' lane and the drop's side), and warns where that bundle is
+deeper than `dam_pct`, by default half the tray's depth. This is a design heuristic, not a
+standard's rule. With 72 cables from every cabinet, the last cabinet in each 12 in row drops
+its cables across the 360 from the five before it:
+
+```pycon
+>>> plan = route_cables(lay, [
+...     Cable(f"{p.rack.name}-MDA", p.rack.name, "MDA", CableLine.of("cat6a", 72), slack_m=3)
+...     for p in lay.racks
+...     if p.rack.name != "MDA"
+... ])
+>>> print(next(p for p in plan.problems if p.kind == "cable-dam"))
+warning (cable-dam): 72 cables drop out of Row A (pathway:Row A:1) to A6 across 360 cables running on past them, a bundle about 54 mm deep, over 50% of the 102 mm tray: the dropping cables pile up over it (a cable dam). Give them a lane on the drop's side, or route the cables running past in another tray.
+```
+
 ## A cable schedule
 
 `schedule()` gives one row a cable, ready for a table or a spreadsheet:

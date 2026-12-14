@@ -62,6 +62,7 @@ __all__ = ["Cable", "CablePlan", "Lane", "LaneFill", "RoutedCable", "RoutingErro
            "SegmentFill", "Stretch", "bend_radius", "fill_plan", "route_cables"]  # fmt: skip
 
 _EPS = 1.0  # mm: as pathways.components, points this close are the same point
+DAM_PCT = 50.0  # a bundle deeper than this share of the tray's depth dams cables dropping out
 STATUSES = ("ok", "dense", "over", "unsized")
 
 
@@ -317,11 +318,12 @@ def _passes(legs, segs, fits):
     return seg_keys, fit_keys, spans
 
 
-@keywords("standard", "dense_pct", "lanes", "radius_kits")
+@keywords("standard", "dense_pct", "lanes", "radius_kits", "dam_pct")
 def route_cables(layout, cables: Sequence[Cable], *, standard: str = "tia",
                  dense_pct: float | None = None,
                  lanes: Mapping[str, Sequence[Lane]] | None = None,
-                 radius_kits: Mapping[str, float] | None = None) -> CablePlan:  # fmt: skip
+                 radius_kits: Mapping[str, float] | None = None,
+                 dam_pct: float = DAM_PCT) -> CablePlan:  # fmt: skip
     """Route every cable through the layout's pathways by the shortest route
     (``spaces.routes``) and work out the fill of every tray segment it passes through.
 
@@ -340,12 +342,21 @@ def route_cables(layout, cables: Sequence[Cable], *, standard: str = "tia",
     carrier's usual one (``components.fitting_radius``), or the radius of a bend radius kit
     fitted there (``radius_kits``, by fitting key or pathway name, in mm). A bend too tight
     is a ``bend-radius`` error; a drop-out from an open overhead tray with no waterfall is a
-    ``drop`` warning."""
+    ``drop`` warning.
+
+    At each drop-out, the cables that run on past it form a bundle that the dropping cables
+    leave across (across the lanes between theirs and the drop's side, in a tray with
+    lanes). Where that bundle is deeper than ``dam_pct`` percent of the tray's depth, the
+    dropping cables pile up over it: a ``cable-dam`` warning. The bundle's depth is its cables'
+    cross-section spread over the width it lies in; this is a design heuristic, not a
+    standard's rule."""
     from ..spaces.keys import rack_key
     from ..spaces.routes import legs, network
 
     if dense_pct is not None and not (math.isfinite(dense_pct) and 0 < dense_pct <= 100):
         raise RoutingError("dense_pct must be more than 0 and at most 100.")
+    if not (math.isfinite(dam_pct) and 0 < dam_pct <= 100):
+        raise RoutingError("dam_pct must be more than 0 and at most 100.")
     names = [c.name for c in cables]
     for n in names:
         if names.count(n) > 1:
@@ -404,6 +415,7 @@ def route_cables(layout, cables: Sequence[Cable], *, standard: str = "tia",
                                  worst.dense_pct, worst.status, stretches))  # fmt: skip
         problems += _problems(c, stretches, standard, dense_pct)
     problems += _bend_problems(routed, parts, layout, radius_kits or {})
+    problems += _dams(routed, parts, layout, along_, lanes, dam_pct)
     return CablePlan(tuple(routed), tuple(fills), tuple(problems), standard, labels)
 
 
@@ -562,6 +574,79 @@ def _bend_problems(routed: list[RoutedCable], parts: list[Component], layout,
 
 def _carrier_of(parts: list[Component], pathway: str) -> str:
     return next((c.carrier for c in parts if c.pathway == pathway and c.kind == "segment"), "")
+
+
+def _dams(routed: list[RoutedCable], parts: list[Component], layout, spans,
+          lanes: Mapping[str, Sequence[Lane]], dam_pct: float) -> list[Problem]:  # fmt: skip
+    """Drop-outs where the cables leaving cross a bundle running on past them that is deeper
+    than ``dam_pct`` of the tray's depth."""
+    segs = [c for c in parts if c.kind == "segment"]
+    falls = {(c.mount, c.pathway): c for c in parts if c.kind == "waterfall"}
+    from ..spaces.keys import rack_key
+
+    drops: dict[tuple[str, float, int], list[RoutedCable]] = {}
+    for rc in routed:
+        for end, rack, pathway in ((0, rc.route.a, rc.drops[0]), (-1, rc.route.b, rc.drops[1])):
+            q = rc.route.points[end]  # the rack's center: the drop-out is across from it
+            for c in segs:
+                if c.pathway != pathway or (rc.cable.name, c.key) not in spans:
+                    continue
+                a, b = c.points[0][:2], c.points[1][:2]
+                ux, uy = _unit2(a, b)
+                t = (q[0] - a[0]) * ux + (q[1] - a[1]) * uy
+                if -_EPS <= t <= c.length_mm + _EPS:
+                    drops.setdefault((c.key, round(t, 1), rack), []).append(rc)
+                    break
+    by_key = {c.key: c for c in segs}
+    out: list[Problem] = []
+    for (key, t, rack), dropping in drops.items():
+        c = by_key[key]
+        names = {rc.cable.name for rc in dropping}
+        on = [rc for rc in routed if rc.cable.name not in names
+              and (rc.cable.name, key) in spans
+              and spans[(rc.cable.name, key)][0] < t - _EPS
+              and spans[(rc.cable.name, key)][1] > t + _EPS]  # fmt: skip
+        if not on:
+            continue
+        ls = tuple(lanes.get(c.pathway, ()))
+        groups: list[tuple[list[RoutedCable], list[RoutedCable], float]] = []
+        if ls:
+            from .tray import LaneInput, resolve_lane_widths
+
+            widths, _ = resolve_lane_widths([LaneInput(ln.width_mm, [], ln.name) for ln in ls],
+                                            c.width_mm)  # fmt: skip
+            fall = falls.get((rack_key(layout, layout.racks[rack]), c.pathway))
+            (x0, y0, _), (x1, y1, _) = c.points[:2]
+            ux, uy = _unit2((x0, y0), (x1, y1))
+            left = fall is None or (fall.arms[0][0] * uy - fall.arms[0][1] * ux) > 0
+            for i, ln in enumerate(ls):
+                leaving = [rc for rc in dropping if _lane_of(rc.cable, ls, c.pathway) is ln]
+                if not leaving:
+                    continue
+                cross = range(i) if left else range(i + 1, len(ls))
+                crossed = {ls[k].name for k in cross}
+                crossing = [rc for rc in on if _lane_of(rc.cable, ls, c.pathway).name in crossed]
+                if crossing:
+                    groups.append((leaving, crossing, sum(widths[k] for k in cross)))
+        else:
+            groups.append((dropping, on, c.width_mm))
+        rk = rack_key(layout, layout.racks[rack]).removeprefix("rack:")
+        for leaving, crossing, width in groups:
+            depth = sum(rc.cable.line.area_total_mm2 for rc in crossing) / width
+            if depth <= c.depth_mm * dam_pct / 100 + 1e-9:
+                continue
+            n_on = sum(rc.cable.line.count for rc in crossing)
+            n_off = sum(rc.cable.line.count for rc in leaving)
+            lane_note = " in the lanes between theirs and the drop" if ls else ""
+            out.append(Problem("cable-dam", f"{n_off} cables drop out of {c.pathway} ({key}) "
+                               f"to {rk} across {n_on} cables running on past them{lane_note}, "
+                               f"a bundle about {depth:.0f} mm deep, over {dam_pct:g}% of the "
+                               f"{c.depth_mm:.0f} mm tray: the dropping cables pile up over it "
+                               "(a cable dam). Give them a lane on the drop's side, or route "
+                               "the cables running past in another tray.",
+                               (key, *sorted(rc.cable.name for rc in leaving)),
+                               "warning"))  # fmt: skip
+    return out
 
 
 def _covers(span: tuple[float, float], at: float) -> bool:
