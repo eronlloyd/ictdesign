@@ -309,3 +309,26 @@ def test_fitting_walls_are_as_high_as_the_rails_and_waterfalls_curve_down():
     assert min(xs) == 0.0 and max(xs) == WATERFALL_LIP_MM
     assert max(zs) == 0.0 and min(zs) == -WATERFALL_LIP_MM
     assert len(set(zs)) > 10  # a curve, not a box
+
+
+@needs_ifc
+@pytest.mark.parametrize("schema", ["IFC4X3_ADD2", "IFC4"])
+def test_files_follow_the_buildingsmart_rules_on_types_and_deprecations(schema):
+    """OJT001: a typed occurrence leaves PredefinedType to its type; IFC102: no values IFC 4.3
+    deprecates; QTY001: standard quantity sets are base quantities."""
+    from ictdesign.ifc.write import to_ifc
+
+    f = to_ifc(*room(), schema=schema, issued="2026-12-13")
+    for rel in f.by_type("IfcRelDefinesByType"):
+        if (rel.RelatingType.PredefinedType or "NOTDEFINED") != "NOTDEFINED":
+            assert {getattr(o, "PredefinedType", None) for o in rel.RelatedObjects} == {None}
+    for q in f.by_type("IfcElementQuantity"):
+        assert q.MethodOfMeasurement == ("BaseQuantities" if q.Name.startswith("Qto_") else None)
+    fittings = {e.PredefinedType for e in f.by_type("IfcCableCarrierFittingType")}
+    (story,) = f.by_type("IfcBuildingStorey")
+    if schema == "IFC4X3_ADD2":
+        assert fittings <= {"BEND", "CONNECTOR", "JUNCTION", "TRANSITION", "USERDEFINED"}
+        assert story.Elevation is None
+        assert {s.PredefinedType for s in f.by_type("IfcSpace")} <= {"SPACE", None}
+    else:
+        assert story.Elevation is not None

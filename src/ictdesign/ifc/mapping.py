@@ -18,7 +18,7 @@ writes (checked against IfcOpenShell's copies of the schemas in the tests).
 from .._compat import keywords
 from ..errors import ICTDesignError
 
-__all__ = ["SCHEMAS", "ENUMERATIONS", "resolve", "MappingError"]
+__all__ = ["SCHEMAS", "ENUMERATIONS", "DEPRECATED", "resolve", "MappingError"]
 
 SCHEMAS = ("IFC4X3_ADD2", "IFC4")
 
@@ -93,6 +93,16 @@ ENUMERATIONS: dict[str, dict[str, tuple[str, ...]]] = {
 }  # fmt: skip
 
 
+DEPRECATED: dict[str, dict[str, dict[str, str]]] = {
+    "IFC4X3_ADD2": {
+        "IfcCableCarrierFitting": {"TEE": "JUNCTION", "CROSS": "JUNCTION", "REDUCER": "TRANSITION"},
+        "IfcSpace": {"INTERNAL": "SPACE", "EXTERNAL": "SPACE"},
+    },
+}
+"""Values a schema still lists but deprecates, and what to write instead (buildingSMART rule
+IFC102): IFC 4.3 folds tees and crosses into ``JUNCTION`` and reducers into ``TRANSITION``."""
+
+
 class MappingError(ICTDesignError):
     """A class or predefined type the mapping does not know."""
 
@@ -103,7 +113,7 @@ def resolve(
 ) -> tuple[str, str]:
     """The predefined type and object type to write for ``schema``: the IFC4X3 value where the
     schema has it, else ``USERDEFINED`` with the object type (or the IFC4X3 name) in
-    ``ObjectType``.
+    ``ObjectType``. A value the schema deprecates becomes its replacement (``DEPRECATED``).
 
     Parameters
     ----------
@@ -134,6 +144,7 @@ def resolve(
         if not object_type:
             raise MappingError(f"{ifc_class}: USERDEFINED needs an object type.")
         return predefined, object_type
+    predefined = DEPRECATED.get(schema, {}).get(ifc_class, {}).get(predefined, predefined)
     if predefined in values:
         return predefined, object_type
     return "USERDEFINED", object_type or predefined

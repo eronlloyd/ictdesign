@@ -225,8 +225,9 @@ class _Writer:
             items = []
             for k, kind, v in qs:
                 items.append(self.e(kind, k, None, None, float(v), None))
+            method = "BaseQuantities" if name.startswith("Qto_") else None  # QTY001
             qto = self.e("IfcElementQuantity", self.gid(f"qto:{key}:{name}"), None, name, None,
-                         None, items)  # fmt: skip
+                         method, items)  # fmt: skip
             self.e("IfcRelDefinesByProperties", self.gid(f"rel:qto:{key}:{name}"), None, None,
                    None, [obj], qto)  # fmt: skip
 
@@ -281,7 +282,8 @@ class _Writer:
             kw["ObjectType"] = el.object_type
         if el.tag:
             kw["Tag"] = el.tag
-        if el.predefined:
+        typed = types[el.type_key].predefined if el.type_key else ""
+        if el.predefined and typed in ("", "NOTDEFINED"):  # else the type says it (OJT001)
             kw["PredefinedType"] = el.predefined
         if el.ifc_class == "IfcSpatialZone":
             kw["LongName"] = el.description or None
@@ -329,7 +331,9 @@ class _Writer:
                           None, None, bldg_pl, None, None, "ELEMENT")  # fmt: skip
         story_pl = self.local(bldg_pl, (0.0, 0.0, float(m.elevation_mm)))
         story = self.e("IfcBuildingStorey", self.gid(m.story_key), None, m.story, None, None,
-                        story_pl, None, None, "ELEMENT", float(m.elevation_mm))  # fmt: skip
+                        story_pl, None, None, "ELEMENT",
+                        # deprecated in IFC 4.3 (IFC102): the placement carries the elevation
+                        None if m.schema != "IFC4" else float(m.elevation_mm))  # fmt: skip
         self.psets(m.story_key, story, m.story_psets)
         self.e("IfcRelAggregates", self.gid("rel:aggregates:project"), None, None, None, project,
                [site])  # fmt: skip

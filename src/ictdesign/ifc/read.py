@@ -344,7 +344,11 @@ class _Reader:
         carriers = props.get("ICT_Cable", {}).get("Carriers", ("", ""))[1]
         holds = props.get("ICT_Support", {}).get("Holds", ("", ""))[1]
         description = (obj.LongName if obj.is_a("IfcSpace") else obj.Description) or ""
-        return Element(_key(obj), obj.is_a(), getattr(obj, "PredefinedType", None) or "",
+        predefined = getattr(obj, "PredefinedType", None) or ""
+        if not predefined and t is not None:  # a typed occurrence leaves it to its type
+            predefined = getattr(t, "PredefinedType", None) or ""
+            predefined = "" if predefined == "NOTDEFINED" else predefined
+        return Element(_key(obj), obj.is_a(), predefined,
                        getattr(obj, "ObjectType", None) or "", obj.Name or "", origin, ax,
                        description=description, tag=getattr(obj, "Tag", None) or "",
                        type_key=_key(t) if t is not None else "", geometry=geometry,
