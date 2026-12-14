@@ -408,12 +408,13 @@ def review_pdf(plan: CapacityPlan, fit: Fit | None = None, *,
     from reportlab.graphics import renderPDF
     from reportlab.pdfgen.canvas import Canvas
 
-    from ..draw.pdf import to_reportlab
+    from ..draw.pdf import CREDIT, to_reportlab
 
     buffer = io.BytesIO()
     canvas = Canvas(buffer, pagesize=page)
     canvas.setTitle(f"{plan.name}: review set")
-    canvas.setCreator("ictdesign")
+    canvas.setCreator(CREDIT)
+    canvas.setProducer(CREDIT)
     long, short = max(page), min(page)
     for d in review_set(plan, fit).values():
         w, h = (short, long) if d.view[3] > d.view[2] else (long, short)

@@ -158,10 +158,6 @@ def by_netbox(interface_type: str) -> FormFactor:
     raise ICTDesignError(f"No form factor takes NetBox interface type “{interface_type}”.")
 
 
-def _front_x(f: FormFactor) -> float:
-    return -f.front_mm
-
-
 @cache
 def module_top(slug: str, port: bool = True) -> Component:
     """A module from above, front to the left: the body inside the cage from x = 0 to
