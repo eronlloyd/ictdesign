@@ -74,7 +74,7 @@ def plan_handing(
         raise DoorError(f"outside must be 'room' or 'other', not {outside!r}.")
     (x1, y1), (x2, y2) = wall.start, wall.end
     ux, uy = x2 - x1, y2 - y1  # along the wall, start to end
-    nx, ny = _outward(wall)
+    nx, ny = wall.outward
     rx, ry = -ny, nx  # the right hand of someone in the room facing out (y down the page)
     toward_end = ux * rx + uy * ry > 0
     hinge_right = toward_end if opening.hinge == "end" else not toward_end
@@ -83,10 +83,6 @@ def plan_handing(
         "right" if hinge_right else "left", "toward" if opening.swing == "in" else "away"
     )
     return seen if outside == "room" else other_side(seen)
-
-
-def _outward(wall: Wall) -> tuple[float, float]:
-    return {"north": (0, -1), "south": (0, 1), "east": (1, 0), "west": (-1, 0)}[wall.side]
 
 
 def check(
