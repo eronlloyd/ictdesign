@@ -153,7 +153,12 @@ wide      1920 × 1080  1920 × 1080 px (16:9): docs, slides, X, LinkedIn
 card      1200 × 630  1200 × 630 px: link previews (Open Graph)
 letter    2200 × 1700  US Letter, landscape: print and PDF
 a4        2339 × 1654  ISO A4, landscape: print and PDF
+letter-portrait 1700 × 2200  US Letter, portrait: print and PDF
+a4-portrait 1654 × 2339  ISO A4, portrait: print and PDF
 ```
+
+The paper formats (`paper` is true) are the ones printed from a PDF, and the Resources page
+offers a PDF of each one a sheet is made for.
 
 Type is sized to the page's short side, so every format has the same proportions. A sheet
 lists the formats it's made for, best first; `check()` says when text would be too small to
@@ -200,6 +205,18 @@ the PDF's document information:
 The footer's credit links to [ictdesign.dev](https://www.ictdesign.dev/) in the SVG and the
 PDF ([links in drawings](links.md)). The year is the library release's, not the clock's, so a sheet doesn't change when the year
 does. Give your own sheet a `notice` and `license_url` for your own terms.
+
+Each sheet has its own revision, which the footer shows after its name (`r1`) and its data
+names. It goes up whenever what the sheet shows changes, so a printed copy can be told from
+a newer one; the tests fail when a sheet's drawing changes and its revision doesn't. A topic
+that needs more than one page gives the bodies of its further pages as `more`: each is drawn
+under the same title, notes and sources, the footer numbers the pages, and the PDF holds them
+all. Its Producer and Author are ictdesign.dev.
+
+```pycon
+>>> s.revision, s.pages
+(1, 1)
+```
 
 The sheet's alt text is the SVG's description, ready for the `alt` of an image or a post:
 

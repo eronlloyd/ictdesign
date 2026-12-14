@@ -20,6 +20,8 @@ adapt them under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), cred
 
 #### Fiber color code: 12 colors, tracer stripes and finding a fiber
 
+r1 · 1 page
+
 [![The TIA-598 fiber and tube colors in order: 1 blue, 2 orange, 3 green, 4 brown, 5 slate, 6 white, 7 red, 8 black, 9 yellow, 10 violet, 11 rose, 12 aqua. Positions 13 to 48 repeat them with a stripe: 13–24: black stripe; 25–36: orange stripe; 37–48: green stripe (black fibers take a yellow stripe instead). Worked example: fiber 37 of a 144-fiber cable with 12 fibers a tube is in tube 4, brown, and is the blue fiber in it. Premises jacket colors: yellow for OS1, OS2; orange for OM1, OM2; aqua for OM3, OM4; lime green for OM5.](sheets/fiber-color-code.png){ loading=lazy }](sheets/fiber-color-code-letter.pdf)
 
 The same twelve colors number the fibers in a tube and the tubes in a cable, so any fiber is named by two colors: its tube's and its own.
@@ -31,6 +33,8 @@ The same twelve colors number the fibers in a tube and the tubes in a cable, so 
 
 #### MPO polarity: methods A, B and C, fiber by fiber
 
+r1 · 1 page
+
 [![Three duplex channels over a 12-fiber MPO trunk, each lane drawn in its fiber color through cord, transition, adapter, trunk, adapter, transition and cord. Method A: Type-A trunk, KU-KD adapters, A-to-B and A-to-A cords. Port 1 reaches port 1, and so on for every port; no polarity problems. Method B: Type-B trunk, KU-KU adapters, A-to-B cords. Ports reach 1 → 6, 2 → 5, 3 → 4, 4 → 3, 5 → 2, 6 → 1; no polarity problems. Method C: Type-C trunk, KU-KD adapters, A-to-B cords. Port 1 reaches port 1, and so on for every port; no polarity problems.](sheets/mpo-polarity.png){ loading=lazy }](sheets/mpo-polarity-letter.pdf)
 
 Each method gets every transmit fiber to a receive port, with Type-A transitions (MPO to LC): they differ in where the pair is crossed, in the trunk, the adapters or a patch cord.
@@ -41,6 +45,8 @@ Each method gets every transmit fiber to a receive port, with Type-A transitions
 - **To be verified:** ANSI/TIA-568.3-E polarity methods (#77); TIA-598-D colors (#81)
 
 #### Optical cable sizes: loose tube, flat ribbon and rollable ribbon
+
+r1 · 1 page
 
 [![Bar chart of outside diameter for Corning ALTOS loose tube, 72F (loose tube): 10.5 mm, 0.8 fibers per square millimeter; Corning ALTOS loose tube, 96F (loose tube): 12.2 mm, 0.8 fibers per square millimeter; Corning ALTOS loose tube, 144F (loose tube): 15.8 mm, 0.7 fibers per square millimeter; Corning ALTOS loose tube, 216F (loose tube): 16 mm, 1.1 fibers per square millimeter; Corning ALTOS loose tube, 288F (loose tube): 18.2 mm, 1.1 fibers per square millimeter; Corning ALTOS loose tube, 432F (loose tube): 21.2 mm, 1.2 fibers per square millimeter; Corning SST-UltraRibbon, 288F (flat ribbon): 20.3 mm, 0.9 fibers per square millimeter; Corning SST-UltraRibbon, 432F (flat ribbon): 21.1 mm, 1.2 fibers per square millimeter; Corning SST-UltraRibbon, 576F (flat ribbon): 23.4 mm, 1.3 fibers per square millimeter; Corning SST-UltraRibbon, 864F (flat ribbon): 23.4 mm, 2.0 fibers per square millimeter; AFL Wrapping Tube Cable, 864F (rollable ribbon): 15 mm, 4.9 fibers per square millimeter; AFL Wrapping Tube Cable, 1728F (rollable ribbon): 19 mm, 6.1 fibers per square millimeter; AFL Wrapping Tube Cable, 3456F (rollable ribbon): 25.5 mm, 6.8 fibers per square millimeter; AFL Wrapping Tube Cable, 6912F (rollable ribbon): 29.8 mm, 9.9 fibers per square millimeter; Corning RocketRibbon XD, 1728F (rollable ribbon): 20.1 mm, 5.4 fibers per square millimeter; Corning RocketRibbon XD, 3456F (rollable ribbon): 26 mm, 6.5 fibers per square millimeter; Prysmian MassLink FlexRibbon, 864F (rollable ribbon): 17 mm, 3.8 fibers per square millimeter; Prysmian MassLink FlexRibbon, 1728F (rollable ribbon): 22.5 mm, 4.3 fibers per square millimeter; Prysmian MassLink FlexRibbon, 3456F (rollable ribbon): 30.9 mm, 4.6 fibers per square millimeter; Prysmian MassLink FlexRibbon, 6912F (rollable ribbon): 38.9 mm, 5.8 fibers per square millimeter. Beside it, four cables end on at one scale: Corning ALTOS loose tube, gel-free, 288F, 18.2 mm; Corning SST-UltraRibbon, single tube, 864F, 23.4 mm; Corning RocketRibbon XD, Flow Ribbon, 1728F, 20.1 mm; AFL Wrapping Tube Cable, SpiderWeb Ribbon, 6912F, 29.8 mm.](sheets/fiber-cables.png){ loading=lazy }](sheets/fiber-cables-letter.pdf)
 
@@ -55,6 +61,8 @@ Rollable ribbon packs up to 8 times the fibers of loose tube into the same cross
 
 #### Connector field guide: LC, SC, MU, FC, ST, E2000, SN, CS, MDC, MPO, MMC, RJ45 and F
 
+r1 · 1 page
+
 [![A grid of 13 plugs, each with its mating face and side view at one scale: LC: one 1.25 mm ferrule, 1 fiber, simplex or duplex, push-down latch; SC: one 2.5 mm ferrule, 1 fiber, simplex or duplex, push-pull grip; MU: one 1.25 mm ferrule, 1 fiber, simplex or duplex, push-pull grip; FC: one 2.5 mm ferrule, 1 fiber, simplex or duplex, threaded nut, m8; ST: one 2.5 mm ferrule, 1 fiber, simplex or duplex, bayonet coupling; E2000: one 2.5 mm ferrule, 1 fiber, simplex or duplex, push-pull, shutter over the ferrule; SN: two 1.25 mm ferrules, 2 fibers in one plug, push-down latch; CS: two 1.25 mm ferrules, 2 fibers in one plug, push-pull tab; MDC: two 1.25 mm ferrules, 2 fibers in one plug, push-pull tab; MPO: mt ferrule 6.4 × 2.5 mm, 12 fibers a row, 0.25 mm apart; rows 0.5 mm, key up, push-pull; MMC: mt ferrule 6.33 × 1.83 mm, 12 fibers a row, 0.25 mm apart; rows 0.5 mm, key up, push-pull; RJ45: 8 contacts, 1.02 mm apart, four twisted pairs, latch tab underneath; F: 9.5 mm thread, 1 mm center conductor, threaded nut. A legend gives the housing colors: singlemode, upc polish, singlemode, apc (angled) polish, multimode om1 and om2, multimode om3 and om4, multimode om5, copper.](sheets/connector-field-guide.png){ loading=lazy }](sheets/connector-field-guide-letter.pdf)
 
 Faces ×3.5 and sides ×1, the same for every plug, so their sizes compare. Fiber plugs are shown singlemode UPC.
@@ -66,6 +74,8 @@ Faces ×3.5 and sides ×1, the same for every plug, so their sizes compare. Fibe
 
 #### Connector types: 13 plugs and 3 end-face polishes
 
+r1 · 1 page
+
 [![A grid of 13 connector plugs grouped by family, each with its mating face in singlemode UPC blue and APC green (copper plugs in gray), its side view at one scale, its standard or maker and its facts. One round ferrule: LC (IEC 61754-20), one 1.25 mm ferrule, 1 fiber, simplex or duplex, push-down latch; SC (IEC 61754-4), one 2.5 mm ferrule, 1 fiber, simplex or duplex, push-pull grip; MU (IEC 61754-6), one 1.25 mm ferrule, 1 fiber, simplex or duplex, push-pull grip; FC (IEC 61754-13), one 2.5 mm ferrule, 1 fiber, simplex or duplex, threaded nut, m8; ST (IEC 61754-2), one 2.5 mm ferrule, 1 fiber, simplex or duplex, bayonet coupling; E2000 (IEC 61754-15), one 2.5 mm ferrule, 1 fiber, simplex or duplex, push-pull, shutter over the ferrule. Two ferrules in one plug (VSFF): SN (Senko), two 1.25 mm ferrules, 2 fibers in one plug, push-down latch; CS (Senko), two 1.25 mm ferrules, 2 fibers in one plug, push-pull tab; MDC (US Conec), two 1.25 mm ferrules, 2 fibers in one plug, push-pull tab. Multi-fiber, MT ferrule: MPO (IEC 61754-7, TIA-604-5), mt ferrule 6.4 × 2.5 mm, 12 fibers a row, 0.25 mm apart; rows 0.5 mm, key up, push-pull; MMC (US Conec), mt ferrule 6.33 × 1.83 mm, 12 fibers a row, 0.25 mm apart; rows 0.5 mm, key up, push-pull. Copper: RJ45 (47 CFR 68.500), 8 contacts, 1.02 mm apart, four twisted pairs, latch tab underneath; F (ANSI/SCTE 02), 9.5 mm thread, 1 mm center conductor, threaded nut. MTP is US Conec's MPO connector, intermateable with any compliant MPO, with a removable housing, a floating ferrule and elliptical guide pin tips. A panel draws the end-face polishes in profile: PC, physical contact, square domed face, mated return loss at least 20 dB, multimode; UPC, ultra physical contact, square domed face, mated return loss at least 40 dB, singlemode; APC, angled physical contact, 8° angled face, mated return loss at least 60 dB, singlemode.](sheets/connector-types.png){ loading=lazy }](sheets/connector-types-letter.pdf)
 
 Faces ×2.6 and sides ×1.3, the same for every plug. Fiber faces are drawn in both singlemode housing colors: UPC blue and APC green.
@@ -76,6 +86,8 @@ Faces ×2.6 and sides ×1.3, the same for every plug. Fiber faces are drawn in b
 - **To be verified:** IEC 61754 interface standards and TIA-604 FOCIS (#79); ANSI/TIA-568.3-E colors and return loss (#77)
 
 #### Pluggable form factors: SFP, QSFP and OSFP families
+
+r1 · 1 page
 
 [![Each pluggable module drawn from the top, the side and the front at one scale, a row per module size: SFP and SFP+ and SFP28 and SFP56 and SFP112 and SFP224: 13.55 mm wide, 8.55 mm tall, 57.5 mm long; SFP-DD and SFP-DD112: 13.55 mm wide, 8.55 mm tall, 64.15 mm long; QSFP+ and QSFP28 and QSFP56 and QSFP112: 18.35 mm wide, 8.5 mm tall, 72.4 mm long; QSFP-DD and QSFP-DD800 and QSFP-DD1600: 18.35 mm wide, 8.5 mm tall, 78.26 mm long; OSFP: 22.58 mm wide, 13 mm tall, 100.4 mm long; OSFP-RHS: 22.58 mm wide, 9.5 mm tall, 100.4 mm long; OSFP-XD: 22.58 mm wide, 15.5 mm tall, 108.8 mm long. Beside each, every form factor that uses that module, with its speeds, management interface and power.](sheets/pluggable-form-factors.png){ loading=lazy }](sheets/pluggable-form-factors-letter.pdf)
 
@@ -90,6 +102,8 @@ Every module to one scale, front (the cable end) to the left. Sizes from the MSA
 
 #### PoE at a glance: PSE types and power classes
 
+r1 · 1 page
+
 [![Bar chart of PoE power by class, allocated at the PSE and available at the device: Class 1 4 W and 3.84 W; Class 2 6.7 W and 6.49 W; Class 3 14 W and 13 W; Class 4 30 W and 25.5 W; Class 5 45 W and 40 W; Class 6 60 W and 51 W; Class 7 75 W and 62 W; Class 8 90 W and 71.3 W. Table of PSE types: Type 1 (IEEE 802.3af (Clause 33)), 44–57 V, 2 pairs, classes 1–3, up to 15.4 W a port; Type 2 (IEEE 802.3at (Clause 33)), 50–57 V, 2 pairs, classes 1–4, up to 30 W a port; Type 3 (IEEE 802.3bt (Clause 145)), 50–57 V, 4 pairs, classes 1–6, up to 60 W a port; Type 4 (IEEE 802.3bt (Clause 145)), 52–57 V, 4 pairs, classes 1–8, up to 90 W a port.](sheets/poe-at-a-glance.png){ loading=lazy }](sheets/poe-at-a-glance-letter.pdf)
 
 The switch (PSE) allocates more than the device (PD) may draw: the difference is lost in the cable, up to 18.7 W at Class 8 over the worst-case channel the PSE is designed for.
@@ -100,6 +114,8 @@ The switch (PSE) allocates more than the device (PD) may draw: the difference is
 - **To be verified:** IEEE 802.3 Clauses 33 and 145 (#82)
 
 #### RJ45 pinouts: T568A, T568B and the pins each application uses
+
+r1 · 1 page
 
 [![RJ45 plug faces and a pin table. T568A wires pins 1 to 8 white/green, green, white/orange, blue, white/blue, orange, white/brown, brown; T568B wires them white/orange, orange, white/green, blue, white/blue, green, white/brown, brown. 10BASE-T and 100BASE-TX use pins 1, 2, 3, 6; 1000BASE-T and faster use all eight. PoE Alternative A puts DC + on pins 1, 2 and DC − on pins 3, 6; Alternative B puts DC + on pins 4, 5 and DC − on pins 7, 8; 4-pair PoE uses both.](sheets/rj45-pinouts.png){ loading=lazy }](sheets/rj45-pinouts-letter.pdf)
 
