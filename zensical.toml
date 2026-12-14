@@ -214,6 +214,7 @@ nav = [
       "reference/av/index.md",
       { "av.problems" = "reference/av/problems.md" },
       { "av.rooms" = "reference/av/rooms.md" },
+      { "av.seating" = "reference/av/seating.md" },
     ] },
     { "Drawings" = [
       "reference/draw/index.md",
@@ -279,6 +280,7 @@ nav = [
       { "antennas.toml" = "reference/data/antennas.md" },
       { "assemblies.toml" = "reference/data/assemblies.md" },
       { "av_rooms.toml" = "reference/data/av_rooms.md" },
+      { "av_seating.toml" = "reference/data/av_seating.md" },
       { "backbone.toml" = "reference/data/backbone.md" },
       { "bonding.toml" = "reference/data/bonding.md" },
       { "cables.toml" = "reference/data/cables.md" },
