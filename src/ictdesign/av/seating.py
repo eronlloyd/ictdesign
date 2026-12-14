@@ -67,7 +67,7 @@ __all__ = [
     "SeatLayout",
     "SeatingError",
     "SeatingPlan",
-    "Table",
+    "SeatingTable",
     "arrange",
     "assistive_listening_required",
     "check",
@@ -198,9 +198,10 @@ class Seat:
 
 
 @dataclass(frozen=True, slots=True)
-class Table:
+class SeatingTable:
     """A table in plan: its ``center``, ``width_mm`` along ``axis`` (a unit vector) and
-    ``depth_mm`` across it, or a round table of diameter ``width_mm``."""
+    ``depth_mm`` across it, or a round table of diameter ``width_mm``. A piece of furniture,
+    not a schedule table (that is :class:`ictdesign.draw.sheets.Table`)."""
 
     center: Point
     width_mm: float
@@ -232,7 +233,7 @@ class SeatingPlan:
     room: Room
     layout: SeatLayout
     seats: tuple[Seat, ...]
-    tables: tuple[Table, ...] = ()
+    tables: tuple[SeatingTable, ...] = ()
     blocks: tuple[RowBlock, ...] = ()
     fixed: bool = False
     amplified: bool = True
@@ -343,7 +344,7 @@ def _rows(f: _Frame, lay: SeatLayout, aisles: int, tables: bool):
     block_w = width / (aisles + 1)
     units = floor(block_w / unit + 1e-9)
     depth = lay.table_depth_mm + lay.chair_depth_mm if tables else lay.chair_depth_mm
-    out: list[tuple[str, list[list[tuple[float, float]]], list[Table]]] = []
+    out: list[tuple[str, list[list[tuple[float, float]]], list[SeatingTable]]] = []
     k = 0
     while True:
         front = lay.first_row_mm + k * lay.row_pitch_mm
@@ -361,7 +362,7 @@ def _rows(f: _Frame, lay: SeatLayout, aisles: int, tables: bool):
                     if not f.fits(cs, cd, unit / 2, lay.table_depth_mm / 2):
                         continue
                     row_tables.append(
-                        Table(f.plan(cs, cd), unit, lay.table_depth_mm, f.vector(1, 0))
+                        SeatingTable(f.plan(cs, cd), unit, lay.table_depth_mm, f.vector(1, 0))
                     )
                 for j in range(per_unit):
                     s = left + i * unit + (j + 0.5) * unit / per_unit
@@ -470,7 +471,7 @@ def _boardroom(f: _Frame, lay: SeatLayout, target):
         seats.append(Seat(f.plan(mid, d1 + cd / 2), "E", 1, "seat", f.vector(0, -1)))
     if target is not None:
         seats = seats[:target]
-    table = Table(f.plan(mid, (d0 + d1) / 2), d1 - d0, tw, f.vector(0, 1))
+    table = SeatingTable(f.plan(mid, (d0 + d1) / 2), d1 - d0, tw, f.vector(0, 1))
     return seats, [table]
 
 
@@ -503,11 +504,11 @@ def _u_shape(f: _Frame, lay: SeatLayout, target):
         seats = seats[:target]
     d_mid = (d0 + d_base - td) / 2
     tables = [
-        Table(f.plan(s_left + td / 2, d_mid), d_base - td - d0, td, f.vector(0, 1)),
-        Table(
+        SeatingTable(f.plan(s_left + td / 2, d_mid), d_base - td - d0, td, f.vector(0, 1)),
+        SeatingTable(
             f.plan((s_left + s_right) / 2, d_base - td / 2), s_right - s_left, td, f.vector(1, 0)
         ),
-        Table(f.plan(s_right - td / 2, d_mid), d_base - td - d0, td, f.vector(0, 1)),
+        SeatingTable(f.plan(s_right - td / 2, d_mid), d_base - td - d0, td, f.vector(0, 1)),
     ]
     return seats, tables
 
@@ -532,7 +533,7 @@ def _cabaret(f: _Frame, lay: SeatLayout, target):
             if not f.fits(s, d, reach, reach):
                 continue
             number += 1
-            tables.append(Table(f.plan(s, d), tw, tw, f.vector(1, 0), round=True))
+            tables.append(SeatingTable(f.plan(s, d), tw, tw, f.vector(1, 0), round=True))
             for j in range(n):
                 a = radians(-135 + 270 * (j + 0.5) / n)
                 ds, dd = r * sin(a), r * cos(a)
