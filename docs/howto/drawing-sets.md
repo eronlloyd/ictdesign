@@ -230,6 +230,61 @@ print(ss.targets())
 target with no view number for the bubble to read; the bubble of a mark that points nowhere
 draws question marks, so the page shows it too.
 
+## Match lines
+
+A plan too big for one sheet is cut into views, each showing part of it with `crop`, and a match
+line on each marks where it continues. Put a [`draw.marks.MatchLine`](../reference/draw/marks.md)
+in the view's `match_lines`, along the cut in the plan's own units, naming the `ref` of the view
+that carries on and the `side` it lies on (to the right or left of the line from `at` to `to`, as
+on the page). The set draws a heavy phantom line with what it reads, `MATCH LINE · SEE 2/T-102`,
+filled in and linked as a reference mark's bubble is:
+
+```python
+from ictdesign.draw import Drawing, Rect, Text
+from ictdesign.draw.marks import MatchLine
+from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
+
+plan = Drawing().add(
+    Rect(0, 0, 38400, 13200, stroke="#000", width=50.0),
+    Text(9600, 6600, "Data hall 1, west", 400),
+    Text(28800, 6600, "Data hall 1, east", 400),
+)
+ss = SheetSet(Project("Example data center"), [], cover=False, index_number="")
+box = ss.split(notes=True)[0]
+cut = ((19200, 0), (19200, 13200))
+west = View(
+    plan,
+    box,
+    "1:50",
+    "Floor plan, west",
+    "1",
+    crop=(0, 0, 19200, 13200),
+    ref="west",
+    match_lines=(MatchLine("east", *cut, side="left"),),
+)
+east = View(
+    plan,
+    box,
+    "1:50",
+    "Floor plan, east",
+    "1",
+    crop=(19200, 0, 19200, 13200),
+    ref="east",
+    match_lines=(MatchLine("west", *cut, side="right"),),
+)
+ss.sheets += [
+    Sheet("T-101", "Floor plan, west", [west]),
+    Sheet("T-102", "Floor plan, east", [east]),
+]
+west_page = ss.pages()[0]
+print(ss.check())
+```
+
+<!-- output: west_page as sheet-match-line.svg -->
+![Sheet T-101 with the west half of data hall 1 and a match line along its east edge reading MATCH LINE · SEE 1/T-102](images/sheet-match-line.svg)
+
+`check` reports a match line whose view isn't in the set, as it does a reference mark's.
+
 ## Tags on plans
 
 A door number, a hardware set or a device tag is a [`draw.tags.Tag`](../reference/draw/tags.md):

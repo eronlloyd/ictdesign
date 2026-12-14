@@ -80,7 +80,15 @@ from .keynotes import (
     printable,
     refs_in,
 )
-from .marks import Reference, draw_reference, north_arrow
+from .marks import (
+    MATCH_STYLE,
+    MatchLine,
+    Reference,
+    draw_match_line,
+    draw_reference,
+    match_style,
+    north_arrow,
+)
 from .shapes import (
     Arc,
     Circle,
@@ -707,7 +715,8 @@ class View:
 
     ``keynotes`` tags keynotes of the set's register on the view (``draw.keynotes``), placed
     in the drawing's units; with ``model_keynotes`` (the default) every part of the drawing
-    whose ``Meta`` data names a keynote is tagged too."""
+    whose ``Meta`` data names a keynote is tagged too. ``match_lines`` mark where a plan cut
+    into views continues (``draw.marks.MatchLine``)."""
 
     drawing: Drawing
     box: Box
@@ -721,7 +730,10 @@ class View:
     marks: tuple[Reference, ...] = ()
     north_deg: float | None = None  # a north arrow, turned from straight up the page
     keynotes: tuple[KeynoteRef, ...] = ()
-    model_keynotes: bool = True  # tag parts whose Meta data names a keynote
+    model_keynotes: bool = True
+    match_lines: tuple[
+        MatchLine, ...
+    ] = ()  # where the plan continues in other views  # tag parts whose Meta data names a keynote
 
     TITLE_MM = 12.0  # the room the view title takes under the view
 
@@ -1246,6 +1258,14 @@ class SheetSet:
                     number, on = targets.get(m.target, ("", ""))
                     href = f"#{on}" if on and _anchor(on) else ""
                     d.add(*draw_reference(m, vt.apply, vt.scale_factor, number, on, href))
+            if v.match_lines:
+                vt, _, _ = v.transform(self.system)
+                styles.setdefault(MATCH_STYLE, match_style())
+                targets = self.targets()
+                for ml in v.match_lines:
+                    number, on = targets.get(ml.target, ("", ""))
+                    href = f"#{on}" if on and _anchor(on) else ""
+                    d.add(*draw_match_line(ml, vt.apply, number, on, href))
             if v.north_deg is not None:
                 bx, by, bw, _ = v.box
                 d.add(*north_arrow(bx + bw - 10, by + 12, v.north_deg))
@@ -1544,16 +1564,18 @@ class SheetSet:
         targets = self.targets()
         for s in self.sheets:
             for v in s.views:
-                for m in v.marks:
-                    name = f"{m.kind.title()} mark on {v.title or 'a view'}"
-                    if m.target not in targets:
+                named = [(f"{m.kind.title()} mark", m.target) for m in v.marks]
+                named += [("Match line", ml.target) for ml in v.match_lines]
+                for what, target in named:
+                    name = f"{what} on {v.title or 'a view'}"
+                    if target not in targets:
                         out.append(_on(s.number, "reference", f"{name} points to view "
-                                           f"{m.target!r}, which no sheet in the set "
+                                           f"{target!r}, which no sheet in the set "
                                            "has."))  # fmt: skip
-                    elif not targets[m.target][0]:
+                    elif not targets[target][0]:
                         out.append(_on(s.number, "reference", f"{name} points to view "
-                                           f"{m.target!r}, which has no view number for "
-                                           "its bubble."))  # fmt: skip
+                                           f"{target!r}, which has no view number for "
+                                           "it to show."))  # fmt: skip
         return out
 
     def pdf(self, pages: list[Drawing] | None = None) -> bytes:
