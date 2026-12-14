@@ -16,7 +16,7 @@ FILES = ["cables", "nema_ve1", "depth", "duraline", "microtrench_cover", "micro_
          "optics", "form_factors", "specifications", "superpods", "capacity", "planning", "hatches",
          "linetypes", "pathway_components",
          "rf_bands", "rf_cables", "rf_passives",
-         "antennas", "rf_materials", "rf_propagation", "security_hardware",
+         "antennas", "rf_materials", "rf_propagation", "security_hardware", "security_video",
          "bend_radius", "tray_sections", "erces", "tray_fittings", "support_rules",
          "tray_assemblies", "pens"]  # fmt: skip
 TABLES = [("cables", "cable"), ("depth", "requirement"), ("duraline", "microduct"),
@@ -59,7 +59,8 @@ TABLES = [("cables", "cable"), ("depth", "requirement"), ("duraline", "microduct
           ("security_hardware", "category"),
           ("security_hardware", "function"), ("security_hardware", "finish"),
           ("security_hardware", "hinge_rule"), ("security_hardware", "egress_rule"),
-          ("security_hardware", "fit_rule"),
+          ("security_hardware", "fit_rule"), ("security_video", "task"),
+          ("security_video", "target"),
           ("bend_radius", "cable"), ("bend_radius", "fitting"),
           ("tray_sections", "section"), ("erces", "profile"),
           ("tray_fittings", "kind"), ("support_rules", "rule"), ("tray_assemblies", "part"),
