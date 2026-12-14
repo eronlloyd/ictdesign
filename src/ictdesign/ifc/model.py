@@ -89,7 +89,9 @@ class IfcModelError(ICTDesignError):
 
 @dataclass(frozen=True, slots=True)
 class Geometry:
-    """One solid in an element's local frame (mm):
+    """One solid in an element's local frame, in mm.
+
+    Its ``kind`` is one of:
 
     * ``box``: ``(x0, y0, z0, dx, dy, dz)``, a rectangle extruded up;
     * ``prism``: a plan ``outline`` extruded from ``z0`` by ``dz``;
