@@ -158,8 +158,8 @@ def to_image(drawing: Drawing, dpi: float = 200.0, *, theme: dict[str, Style] | 
             """``pattern``: dash and gap lengths in drawing units, ``unit`` pixels each."""
             if not color or len(pts) < 2:
                 return
-            if closed:
-                pts = [*pts, pts[0]]
+            if closed:  # solid: round past the start again, so its corner is joined too
+                pts = [*pts, pts[0]] + ([] if pattern or len(pts) < 3 else [pts[1]])
             rgba = _rgba(color)
             runs = _pattern(pts, [v * unit for v in pattern]) if pattern else [pts]
             for run in runs:

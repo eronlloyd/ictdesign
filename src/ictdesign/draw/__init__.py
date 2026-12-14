@@ -63,6 +63,9 @@ and ``to_svg_fragment`` writes one part as it is in the whole drawing, for a pag
 ``draw.section`` draws section views: a vertical cut with stretched heights, lines of sight
 stopped at the first obstruction in their way, and heights dimensioned by their real value.
 
+``draw.symbols`` draws a shape as a stack of layers, as QGIS symbols do: a tray as a casing
+under a band under a dash-dot centerline, a room as a fill, an inner stroke and an outline.
+
 ``draw.expressions`` evaluates the conditions and computed values of styles over a part's
 data (``fill_pct > 40 and kind = 'tray'``), parsed by a small, safe language of its own.
 

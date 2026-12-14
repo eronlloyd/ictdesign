@@ -43,8 +43,11 @@ from .shapes import (
     Text,
     Use,
 )
+from .symbols import layer_style, shape_points, symbol_parts
 from .text import CAP_HEIGHT, FONT_FILE, baselines
 from .transform import Transform
+
+SYMBOLIZED = (Rect, Circle, Polygon, Polyline, Curve, Arc, Line)  # shapes a symbol can draw
 
 FLIP = Transform.scale(1, -1)
 _ALIGN = {"start": "LEFT", "middle": "CENTER", "end": "RIGHT"}  # on the baseline
@@ -159,6 +162,18 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
     for name in drawing.layers:
         layer(name)
 
+    patterns: dict[tuple[float, ...], str] = {}
+
+    def pattern_linetype(pattern: tuple[float, ...]) -> str:
+        """A line type for a ``Style.pattern`` or a symbol layer's, in drawing units."""
+        if pattern not in patterns:
+            name = f"ICTD-{len(patterns) + 1}"
+            dashes = [v if i % 2 == 0 else -v for i, v in enumerate(pattern)]
+            doc.linetypes.add(name, [sum(pattern), *dashes],
+                              description="Dash pattern from a drawing's style")  # fmt: skip
+            patterns[pattern] = name
+        return patterns[pattern]
+
     font = drawing.font
 
     def emit(space, items, t: Transform, inherited: str, in_block: bool, state: str = ""):
@@ -185,8 +200,11 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
             return r * k
 
         def attrs(it, s: Style | None = None, color: str | None = None):
-            a = {"layer": layer(drawing.layer_of(it, inherited or "0"))}
-            if s is not None and s.linetype:  # the pattern is in widths: scale it by this one's
+            a: dict[str, object] = {"layer": layer(drawing.layer_of(it, inherited or "0"))}
+            if s is not None and s.pattern:  # lengths in drawing units: scale them by k
+                a["linetype"] = pattern_linetype(tuple(s.pattern))
+                a["ltscale"] = k
+            elif s is not None and s.linetype:  # the pattern is in widths: scale it by this one's
                 a["linetype"] = s.linetype.upper()
                 a["ltscale"] = (s.width if s.width is not None else drawing.stroke) * k
             elif s is not None and s.dash:  # the library's dash: 6 of the drawing's widths
@@ -209,9 +227,41 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
                                         color=h.color if h.color is not None else 256)  # fmt: skip
             add_path(entity)
 
+        def symbolized(it, s: Style):
+            """Each layer of the shape's symbol as an entity: a polyline of the layer's width
+            and color, a solid hatch for a fill; then the shape's own hatch."""
+            closed = isinstance(it, (Rect, Circle, Polygon))
+            points = shape_points(it)
+            for sym, moved in symbol_parts(s.symbol, points, closed, type(it).__name__):
+                pts = [P(x, y) for x, y in (points if moved is None else moved)]
+                look = layer_style(sym)
+                if look.fill:
+                    e = space.add_hatch(dxfattribs=attrs(it, None, look.fill))
+                    e.set_solid_fill(color=256, rgb=tuple(int(hex6(look.fill)[i:i + 2], 16)
+                                                          for i in (1, 3, 5)))  # fmt: skip
+                    e.paths.add_polyline_path(pts, is_closed=True)
+                if look.stroke:
+                    width = look.width if look.width is not None else drawing.stroke
+                    a = attrs(it, look, look.stroke) | {"const_width": width * k}
+                    space.add_lwpolyline(pts, close=closed, dxfattribs=a)
+            if isinstance(it, Line) and it.arrow:
+                width = s.width if s.width is not None else drawing.stroke
+                tip = next((lay.stroke for lay in reversed(s.symbol) if lay.stroke), s.stroke)
+                for head in arrowheads(it, max(width * 6, font * 0.6)):
+                    e = space.add_hatch(dxfattribs=attrs(it, None, tip))
+                    e.paths.add_polyline_path([P(x, y) for x, y in head], is_closed=True)
+            if closed:
+                hatch(it, s, lambda e: e.paths.add_polyline_path(
+                    [P(x, y) for x, y in points], is_closed=True))  # fmt: skip
+
         for it in items:
-            if isinstance(it, STYLED) and drawing.style(it, theme, state=state).visible is False:
-                continue
+            if isinstance(it, STYLED):
+                s = drawing.style(it, theme, state=state)
+                if s.visible is False:
+                    continue
+                if s.symbol and isinstance(it, SYMBOLIZED):
+                    symbolized(it, s)
+                    continue
             if isinstance(it, MARKS):  # data for a page: nothing to draw
                 continue
             if isinstance(it, Group):

@@ -100,7 +100,11 @@ class Style:
     ``visible`` False leaves the shapes out of every output, or in SVG writes them hidden, so
     a state can show them (a seated transceiver, a pressed button's glow). ``animation`` names
     one of ``draw.states.animations()`` (``"blink"``, ``"pulse"``): SVG pages run it from
-    ``draw.states.state_css``; PDF, DXF and PNG draw the still look."""
+    ``draw.states.state_css``; PDF, DXF and PNG draw the still look.
+    ``pattern`` gives a line's dashes as lengths in drawing units, a dash then a gap, repeated
+    (``(6, 2, 1, 2)``), and wins over ``linetype`` and ``dash``; DXF writes it as a line type
+    of its own. ``symbol`` draws each shape in this style as a stack of symbol layers instead
+    of one fill and stroke (``draw.symbols``: a casing under a band under a centerline)."""
 
     fill: str | None = None
     stroke: str | None = None
@@ -114,6 +118,8 @@ class Style:
     linetype: str | None = None  # a named line type ("CENTER"); see ``draw.linetypes()``
     visible: bool | None = None  # False: not drawn (SVG: written hidden, for a state to show)
     animation: str | None = None  # a CSS animation for SVG pages: ``draw.states.animations()``
+    pattern: tuple[float, ...] | None = None  # dash, gap, … in drawing units; wins over linetype
+    symbol: tuple | None = None  # symbol layers, bottom to top: see ``draw.symbols``
 
     def over(self, base: Style) -> Style:
         """This style with ``base`` filling what it leaves unset."""
@@ -123,7 +129,7 @@ class Style:
 
 def _fields(s: Style) -> tuple:
     return (s.fill, s.stroke, s.width, s.dash, s.color, s.hatch, s.cad_color, s.opacity, s.layer,
-            s.linetype, s.visible, s.animation)  # fmt: skip
+            s.linetype, s.visible, s.animation, s.pattern, s.symbol)  # fmt: skip
 
 
 @dataclass(frozen=True, slots=True)
