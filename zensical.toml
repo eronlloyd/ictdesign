@@ -249,6 +249,7 @@ nav = [
       { "draw.dxf" = "reference/draw/dxf.md" },
       { "draw.equations" = "reference/draw/equations.md" },
       { "draw.graph" = "reference/draw/graph.md" },
+      { "draw.keynotes" = "reference/draw/keynotes.md" },
       { "draw.layout" = "reference/draw/layout.md" },
       { "draw.links" = "reference/draw/links.md" },
       { "draw.lower" = "reference/draw/lower.md" },
