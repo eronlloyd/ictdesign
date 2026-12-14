@@ -32,7 +32,9 @@ from ictdesign.network.topology import Device, Topology, Vlan
 
 
 def test_module_doctests():
-    for module in (ipam_pkg, plan, checks, sites, topology):
+    from ictdesign.network.ipam import drawing
+
+    for module in (ipam_pkg, plan, checks, sites, topology, drawing):
         assert doctest.testmod(module).failed == 0
 
 
@@ -362,3 +364,62 @@ def test_check_topology_against_ports():
     ]
     found = check_topology(t, hosts={10: 200})
     assert ("size", ("Staff",)) in [(p.kind, p.refs) for p in found]
+
+
+# --- drawings ------------------------------------------------------------------------------
+
+
+def _shapes(items, kind):
+    return [it for it in items if isinstance(it, kind)]
+
+
+def test_block_bar_to_scale():
+    from ictdesign.draw.shapes import Rect, Text
+    from ictdesign.network.ipam.drawing import FREE, block_bar
+
+    p = allocate("10.0.0.0/24", [Need("A", hosts=100, growth_pct=0), Need("B", hosts=20)])
+    items = block_bar(p, width_mm=100)
+    free = [r for r in _shapes(items, Rect) if r.fill == FREE]
+    # A is a /25: half the bar; B a /27 (20 + 25 % + 1 = 26): an eighth after it.
+    boxes = [r for r in _shapes(items, Rect) if r.fill and r.fill != FREE and r.title]
+    assert next((r.x, r.w) for r in boxes if r.title.startswith("A")) == (0.0, 50.0)
+    assert next((r.x, r.w) for r in boxes if r.title.startswith("B")) == (50.0, 12.5)
+    assert sum(r.w for r in free) == pytest.approx(37.5)
+    assert {t.text for t in _shapes(items, Text)} >= {"A", "B", "10.0.0.0", "10.0.0.255"}
+
+
+def test_address_table_rows():
+    from ictdesign.network.ipam.drawing import address_table
+
+    p = allocate(
+        "10.0.0.0/24", [Need("Staff", hosts=100, vlan=10), Need("Link", hosts=2, reserved=0)]
+    )
+    t = address_table(p)
+    assert [c.heading for c in t.columns][:3] == ["Subnet", "VLAN", "Network"]
+    assert t.rows[0] == ("Staff", "10", "10.0.0.0/25", "10.0.0.1", "100", "125", "80 %")
+    assert t.rows[1][3] == "-"
+    sp = allocate_sites("10.0.0.0/16", {"HQ": [Need("Staff", hosts=10)]})
+    assert [c.heading for c in address_table(sp).columns][2] == "Site"
+
+
+def test_address_plan_drawing_and_svg():
+    from ictdesign.draw.svg import to_svg
+    from ictdesign.network.ipam.drawing import address_plan
+
+    sp = allocate_sites("10.30.0.0/20", {
+        "HQ": [Need("Staff", hosts=400, vlan=10)], "Annex": [Need("Staff", hosts=60, vlan=10)],
+    })  # fmt: skip
+    d = address_plan(sp)
+    assert d.title == "Address plan 10.30.0.0/20"
+    svg = to_svg(d)
+    assert "HQ 10.30.0.0/23" in svg and "Subnet at Annex" in svg
+    v6 = address_plan(allocate("2001:db8::/48", [Need("Staff", hosts=400)]))
+    assert "2001:db8::/64" in to_svg(v6)
+
+
+def test_address_plan_too_many_sites():
+    from ictdesign.network.ipam.drawing import address_plan
+
+    sp = allocate_sites("10.0.0.0/16", {f"S{i}": [Need("x", hosts=2)] for i in range(9)})
+    with pytest.raises(IpamError, match="hues"):
+        address_plan(sp)
