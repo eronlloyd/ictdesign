@@ -53,6 +53,10 @@ def _speed(gbps: float) -> str:
 
 @dataclass(frozen=True, slots=True)
 class FabricReport:
+    """A leaf-spine fabric's numbers: spines and leaves, each leaf's downlink and uplink
+    capacity in Gb/s, and the equal-cost paths between two leaves; ``oversubscription`` is
+    their ratio."""
+
     spines: int
     leaves: int
     downlink_gbps: float  # per leaf, all downlinks

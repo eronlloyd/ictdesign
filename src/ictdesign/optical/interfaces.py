@@ -50,6 +50,10 @@ class InterfaceError(ICTDesignError):
 
 @dataclass(frozen=True, slots=True)
 class Interface:
+    """An optical interface (an IEEE 802.3 PMD, an ITU-T class, an MSA): its wavelength range,
+    launch power, receiver sensitivity and overload, the attenuation range and path penalty it
+    allows, its dispersion limits, and its source."""
+
     slug: str
     name: str
     family: str
@@ -93,6 +97,9 @@ class Interface:
 
 @dataclass(frozen=True, slots=True)
 class Result:
+    """One limit checked: what it is, the value found, the limit as text, whether it passes and
+    a note."""
+
     what: str
     value: float
     limit: str
@@ -102,6 +109,9 @@ class Result:
 
 @dataclass(frozen=True, slots=True)
 class Assessment:
+    """A link checked against an interface: the interface, the link's attenuation, a result for
+    each limit checked and any notes; ``passes`` and ``margin_db`` sum them up."""
+
     interface: Interface
     attenuation_db: float
     results: tuple[Result, ...] = field(default=())
@@ -134,10 +144,37 @@ def _all() -> dict[str, Interface]:
 
 
 def interfaces(family: str = "") -> tuple[Interface, ...]:
+    """The interfaces in ``data/interfaces.toml``.
+
+    Parameters
+    ----------
+    family
+        A family's name for its interfaces only; empty for all.
+
+    Returns
+    -------
+    tuple of Interface
+    """
     return tuple(i for i in _all().values() if not family or i.family == family)
 
 
 def interface(slug: str) -> Interface:
+    """An interface by its slug.
+
+    Parameters
+    ----------
+    slug
+        Its slug, such as ``10gbase-lr`` (case and spaces ignored).
+
+    Returns
+    -------
+    Interface
+
+    Raises
+    ------
+    InterfaceError
+        For a slug the table doesn't have; the message lists those it has.
+    """
     found = _all().get(slug.strip().lower())
     if found is None:
         raise InterfaceError(f"“{slug}” is not a known interface (use {', '.join(_all())}).")

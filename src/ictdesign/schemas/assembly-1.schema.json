@@ -166,7 +166,7 @@
     "End": {
       "type": "object",
       "title": "End",
-      "description": "End",
+      "description": "One end of an assembly: its connector (a slug of ``data/connectors.toml``), the ferrule polish (``pc``, ``upc``, ``apc``; empty for copper and coax) and, for MPO and MMC, whether it is ``pinned`` (male) or ``unpinned`` (female).",
       "properties": {
         "connector": {
           "type": "string"

@@ -46,6 +46,9 @@ NO_META = Meta()
 
 @dataclass(frozen=True, slots=True)
 class Edge:
+    """An edge of a graph to draw: its two nodes, a key telling parallel edges apart, and its
+    attributes (label, color and the like)."""
+
     u: Hashable
     v: Hashable
     key: Hashable = None

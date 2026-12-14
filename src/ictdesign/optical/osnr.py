@@ -67,6 +67,9 @@ class Stage:
 
 @dataclass(frozen=True, slots=True)
 class StageResult:
+    """One amplifier's stage of an OSNR cascade: the power per channel at its input and output,
+    its own OSNR, and the OSNR so far."""
+
     input_dbm: float  # per channel, at the amplifier's input
     output_dbm: float  # per channel, at its output
     osnr_db: float  # this amplifier's own contribution
@@ -75,6 +78,9 @@ class StageResult:
 
 @dataclass(frozen=True, slots=True)
 class OsnrResult:
+    """The OSNR of an amplified link: the launch power per channel, a result for each
+    amplifier, the OSNR at the end, and the wavelength and reference bandwidth it is given in."""
+
     launch_dbm: float
     stages: tuple[StageResult, ...]
     osnr_db: float
@@ -84,6 +90,8 @@ class OsnrResult:
 
 @dataclass(frozen=True, slots=True)
 class OsnrCheck:
+    """An OSNR result against an interface's requirement, and the margin left."""
+
     interface: Interface
     result: OsnrResult
     required_db: float

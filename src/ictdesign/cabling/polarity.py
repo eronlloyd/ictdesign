@@ -63,6 +63,9 @@ UNPINNED = End("mpo", "upc", "unpinned")
 
 @dataclass(frozen=True, slots=True)
 class Method:
+    """A TIA-568.3 polarity method: the trunk's array type, the adapters' keying, the
+    transition (cassette or array) and the patch cords at the near and far ends."""
+
     trunk: str
     keying: str
     transition: str

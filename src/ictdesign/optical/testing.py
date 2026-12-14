@@ -56,6 +56,9 @@ class AcceptanceError(ICTDesignError):
 
 @dataclass(frozen=True, slots=True)
 class LossLimit:
+    """A channel's Tier 1 loss limit at one wavelength and reference method: the designed loss
+    of the channel without its end connections, the end connections added, and the limit."""
+
     wavelength_nm: int
     method: str
     channel_db: float  # the channel's designed loss, without its end connections
@@ -90,6 +93,9 @@ def loss_limit(ch: chn.Channel, wavelength_nm: int, *, method: str = "one-cord",
 
 @dataclass(frozen=True, slots=True)
 class Event:
+    """An event an OTDR should see in a channel: where it is along the fiber, the item it is,
+    its kind and name, the most it should lose and, where graded, the most it may reflect."""
+
     position_m: float  # along the fiber from the channel's A end
     item: int  # index of the part in the channel
     kind: EventKind
@@ -134,6 +140,9 @@ def bidirectional_loss_db(a_to_b_db: float, b_to_a_db: float) -> float:
 
 @dataclass(frozen=True, slots=True)
 class Band:
+    """One row of an inspection zone's table: the most defects or scratches of a size allowed
+    (None for no limit), the size given as less than, from–to, or greater than, in µm."""
+
     max: int | None  # None: no limit
     lt_um: float | None = None
     from_um: float | None = None
@@ -162,6 +171,9 @@ class Band:
 
 @dataclass(frozen=True, slots=True)
 class Zone:
+    """One zone of an end face (core, cladding, adhesive, contact), its inner and outer
+    diameter in µm, and the defects and scratches allowed in it."""
+
     zone: str
     name: str
     inner_um: float
@@ -172,6 +184,9 @@ class Zone:
 
 @dataclass(frozen=True, slots=True)
 class Criteria:
+    """IEC 61300-3-35 end-face inspection criteria for one kind of connector: its zones from the
+    core out, and its source."""
+
     slug: str
     name: str
     zones: tuple[Zone, ...]
@@ -186,6 +201,8 @@ class Criteria:
 
 @dataclass(frozen=True, slots=True)
 class Inspection:
+    """An end face inspected against its criteria, with the failures found."""
+
     criteria: Criteria
     failures: tuple[str, ...]
 
@@ -256,6 +273,10 @@ def inspect(slug: str, defects=(), *, scratches=()) -> Inspection:
 
 @dataclass(frozen=True, slots=True)
 class Acceptance:
+    """A channel's acceptance criteria: its Tier 1 loss limits, the events an OTDR should see
+    with their loss and reflectance, and the end-face inspection criteria; ``lines`` gives
+    them as text for a test plan."""
+
     channel: chn.Channel
     limits: tuple[LossLimit, ...]
     events: tuple[Event, ...]

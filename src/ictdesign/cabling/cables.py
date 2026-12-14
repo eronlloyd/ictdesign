@@ -29,6 +29,10 @@ class FillError(ICTDesignError):
 
 @dataclass(frozen=True, slots=True)
 class CableType:
+    """A cable type for pulling and fill: its label, outside diameter, weight per meter, the
+    most it may be pulled with and, where published, its least bend radius and sidewall
+    bearing pressure limit while pulled."""
+
     label: str
     od_mm: float  # nominal outside diameter
     weight_kg_per_m: float  # typical, one cable

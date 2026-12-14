@@ -96,6 +96,9 @@ PART_STYLES = {
 
 @dataclass(frozen=True, slots=True)
 class Plug:
+    """A plug's drawn profile, from ``data/plugs.toml``: its ferrule kind, housing, body, boot
+    and cable sizes, latch, ferrules, and its source."""
+
     slug: str
     name: str
     ferrule: str  # round, mt, contacts or pin
@@ -145,6 +148,22 @@ def plugs() -> dict[str, Plug]:
 
 
 def plug(slug: str) -> Plug:
+    """A plug's profile by its connector's slug.
+
+    Parameters
+    ----------
+    slug
+        A connector slug with a detailed plug, such as ``lc``.
+
+    Returns
+    -------
+    Plug
+
+    Raises
+    ------
+    ICTDesignError
+        For a connector with no detailed plug.
+    """
     try:
         return plugs()[slug]
     except KeyError:

@@ -503,6 +503,20 @@ def curve_points(points, steps: int = 24) -> list[tuple[float, float]]:
 
 
 def arc_points(it: Arc, steps_per_turn: int = 72) -> list[tuple[float, float]]:
+    """Points along an arc, for outlines and bounds.
+
+    Parameters
+    ----------
+    it
+        The arc.
+    steps_per_turn
+        Points for a whole turn; an arc gets its share, at least two segments.
+
+    Returns
+    -------
+    list of (x, y)
+        From its start to its end.
+    """
     n = max(2, math.ceil(steps_per_turn * it.sweep / 360))
     return [it.point(it.start + it.sweep * i / n) for i in range(n + 1)]
 
@@ -652,6 +666,22 @@ def outline(it, font: float) -> list[tuple[float, float]]:
 
 
 def shape_bounds(it, t: Transform, font: float) -> tuple[float, float, float, float] | None:
+    """The bounding box of a shape after a transform.
+
+    Parameters
+    ----------
+    it
+        Any shape a drawing holds.
+    t
+        The transform to apply first.
+    font
+        The font size, for text.
+
+    Returns
+    -------
+    (x0, y0, x1, y1) or None
+        None for a shape with no outline.
+    """
     pts = [t.apply(x, y) for x, y in outline(it, font)]
     if not pts:
         return None

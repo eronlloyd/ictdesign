@@ -52,6 +52,9 @@ MAX_TRAY_DEPTH_MM = in_to_mm(12.0)
 
 @dataclass(frozen=True, slots=True)
 class TrayType:
+    """A cable tray type: its NEC 392.22(A) fill limit, typical working load rating and what
+    it assumes, and the span the rating is for."""
+
     label: str
     nec_fraction: float  # NEC 392.22(A) limit for control/signal cables
     load_kg_per_m: float  # typical working load rating
@@ -151,6 +154,9 @@ def _rating(tray: TrayType, load: LoadInput) -> tuple[float, float, str, str | N
 
 @dataclass(frozen=True, slots=True)
 class Standard:
+    """A tray fill standard: its label and reference, the recommended initial fill, and a fixed
+    limit that overrides the tray type's own."""
+
     label: str
     reference: str
     target: float | None = None  # recommended initial fill, as a fraction
@@ -186,6 +192,8 @@ MIN_LANE_WIDTH_MM = in_to_mm(1.0)
 
 @dataclass(frozen=True, slots=True)
 class LaneInput:
+    """A lane of a cable tray: its width (None takes what is left) and the cables in it."""
+
     width_mm: float | None  # None takes the remaining width
     lines: list[CableLine]
     name: str = ""
@@ -220,6 +228,9 @@ def resolve_lane_widths(lanes: Sequence[LaneInput],
 
 @dataclass(frozen=True, slots=True)
 class TrayFillResult:
+    """A tray's fill: the standard and tray type, the tray's size and usable area, the cables
+    and lanes, and the fill against the limit."""
+
     standard_slug: str
     standard_label: str
     reference: str

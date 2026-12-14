@@ -108,6 +108,8 @@ def cascade_passband_ghz(filters, drop_db: float = _DB_AT_EDGE) -> float:
 
 @dataclass(frozen=True, slots=True)
 class PassbandCheck:
+    """A chain of filters' 3 dB passband against a signal's width, and the margin left."""
+
     passband_ghz: float  # the chain's 3 dB width
     signal_ghz: float
     margin_ghz: float  # passband less signal width

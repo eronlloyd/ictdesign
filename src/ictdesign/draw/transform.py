@@ -7,6 +7,9 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True, slots=True)
 class Transform:
+    """A 2D affine transform, as SVG's ``matrix(a b c d e f)``: a point (x, y) maps to
+    (a·x + c·y + e, b·x + d·y + f). The identity by default; combine them with ``@``."""
+
     a: float = 1.0
     b: float = 0.0
     c: float = 0.0
@@ -100,14 +103,33 @@ IDENTITY = Transform()
 
 
 def translate(dx: float, dy: float = 0.0) -> Transform:
+    """A move by ``dx`` across and ``dy`` down.
+
+    Returns
+    -------
+    Transform
+    """
     return Transform.translate(dx, dy)
 
 
 def rotate(degrees: float, cx: float = 0.0, cy: float = 0.0) -> Transform:
+    """A rotation of ``degrees``, counter-clockwise as seen on the page (y down), about
+    (``cx``, ``cy``).
+
+    Returns
+    -------
+    Transform
+    """
     return Transform.rotate(degrees, cx, cy)
 
 
 def scale(sx: float, sy: float | None = None) -> Transform:
+    """A scale by ``sx`` across and ``sy`` down (``sx`` both ways when ``sy`` is None).
+
+    Returns
+    -------
+    Transform
+    """
     return Transform.scale(sx, sy)
 
 

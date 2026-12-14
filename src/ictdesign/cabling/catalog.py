@@ -305,6 +305,10 @@ def wavelengths_for(ch: Channel) -> tuple[int, ...]:
 
 @dataclass
 class Catalog:
+    """A catalog of assemblies and channel kits, with its title block (title, company,
+    revision, date) and the problems found while it was built. ``read`` makes one from TOML
+    or CSV."""
+
     title: str = "Cable assembly catalog"
     company: str = ""
     revision: str = "A"
@@ -764,6 +768,19 @@ def index(cat: Catalog) -> list[tuple]:
 
 
 def index_csv(cat: Catalog) -> str:
+    """The catalog's index as CSV text: a header row, then a row for each assembly and kit
+    (``index``).
+
+    Parameters
+    ----------
+    cat
+        The catalog.
+
+    Returns
+    -------
+    str
+        CSV text, one line a row.
+    """
     buf = io.StringIO()
     w = csv.writer(buf, lineterminator="\n")
     w.writerow(INDEX_HEADER)
