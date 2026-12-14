@@ -23,12 +23,14 @@ Traceback (most recent call last):
 ictdesign.network.wireless.materials.MaterialError: ITU-R P.2040 gives Concrete from 1 to \
 100 GHz, not at 770 MHz. Give the wall a measured loss_db instead.
 
-A ``Wall`` is a segment of a floor plan (meters) of a material and thickness, or a measured
-loss. ``crossed()`` finds the walls between two points and the angle each is crossed at:
+A ``Wall`` is a segment of a floor plan (in the plan's millimeters, as ``spaces.floor`` draws
+it) of a material and thickness, or a measured loss. ``crossed()`` finds the walls between two
+points and the angle each is crossed at:
 
->>> walls = [Wall((5, 0), (5, 10), "plasterboard", 0.0254),
-...          Wall((10, 0), (10, 10), loss_db=12.0, name="core")]
->>> [(w.name or w.material, round(angle, 1)) for w, angle in crossed(walls, (0, 5), (12, 8))]
+>>> walls = [Wall((5000, 0), (5000, 10000), "plasterboard", 0.0254),
+...          Wall((10000, 0), (10000, 10000), loss_db=12.0, name="core")]
+>>> [(w.name or w.material, round(angle, 1))
+...  for w, angle in crossed(walls, (0, 5000), (12000, 8000))]
 [('plasterboard', 14.0), ('core', 14.0)]
 >>> walls[1].loss_db_at(770)
 12.0
@@ -158,9 +160,10 @@ def materials() -> list[Material]:
 
 @dataclass(frozen=True, slots=True)
 class Wall:
-    """A wall on a floor plan, from ``start`` to ``end`` (meters): a ``material`` (a slug) and
-    ``thickness_m``, or a measured ``loss_db``, which wins over the material where both are
-    given. A measured loss is the only way to give a wall's loss where P.2040 has no values."""
+    """A wall on a floor plan, from ``start`` to ``end`` (plan millimeters): a ``material`` (a
+    slug) and ``thickness_m``, or a measured ``loss_db``, which wins over the material where
+    both are given. A measured loss is the only way to give a wall's loss where P.2040 has no
+    values."""
 
     start: Point
     end: Point
