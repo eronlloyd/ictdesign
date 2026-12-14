@@ -12,7 +12,7 @@ together.
 - [TRACE records](trace-format.md): the record itself, in TOML or JSON, and how
   [`cabling.trace`](../reference/cabling/trace.md) reads, checks and writes it.
 - [Model records](records.md): racks, device types, splice plans, assemblies, cables,
-  topologies and planning graphs as JSON, each with a versioned header and a JSON Schema, and
+  topologies, planning graphs and design documents as JSON, each with a versioned header and a JSON Schema, and
   the NetBox payloads for device types and cables.
 
 These are the library's own standards, not ANSI/TIA documents, and nothing here claims

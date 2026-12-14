@@ -65,3 +65,42 @@ def test_calculate_takes_an_interface():
 
     r = calculate(ipaddress.ip_interface("10.0.0.1/24"))
     assert (r.network, r.query) == ("10.0.0.0/24", "10.0.0.1/24")
+
+
+def test_special_ranges_are_in_order_and_only_nest():
+    from itertools import pairwise
+
+    from ictdesign.network.subnet import special_ranges
+
+    nets = [r.network for r in special_ranges()]
+    assert nets == sorted(nets)
+    for a, b in pairwise(nets):
+        assert not a.overlaps(b) or b.subnet_of(a)
+    assert all(r.source.startswith("RFC ") for r in special_ranges())
+
+
+@pytest.mark.parametrize(
+    ("address", "use"),
+    [
+        ("10.1.2.3", "Private use"),
+        ("172.31.255.1", "Private use"),
+        ("192.168.0.0/24", "Private use"),
+        ("169.254.10.1", "Link-local (automatic addressing)"),
+        ("203.0.113.9", "Documentation (TEST-NET-3)"),
+        ("255.255.255.255", "Limited broadcast"),
+    ],
+)
+def test_special_range_finds_the_block(address, use):
+    from ictdesign.network.subnet import special_range
+
+    found = special_range(address)
+    assert found is not None and found.use == use
+
+
+def test_special_range_needs_ipv4_and_leaves_public_addresses():
+    from ictdesign.network.subnet import special_range
+
+    assert special_range("172.32.0.1") is None
+    assert special_range("10.0.0.0/7") is None  # wider than the block
+    with pytest.raises(SubnetError):
+        special_range("2001:db8::1")

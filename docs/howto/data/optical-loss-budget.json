@@ -1,0 +1,103 @@
+{
+  "sheet": "optical-loss-budget",
+  "title": "Optical loss budget, worked: will the link close?",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.2",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.2",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "ITU-T G-series Supplement 39 (link attenuation)",
+    "ITU-T G.957 and G.959.1 (reference points S and R, power budget terms)",
+    "Typical 10GBASE-LR module datasheet values (IEEE Std 802.3, Clause 52)"
+  ],
+  "verify": [
+    "IEEE 802.3 Clause 52, for the 10GBASE-LR figures (#82)"
+  ],
+  "tables": [
+    {
+      "name": "link",
+      "title": "Worked link",
+      "fields": [
+        {
+          "name": "item",
+          "label": "Item",
+          "unit": ""
+        },
+        {
+          "name": "quantity",
+          "label": "Quantity",
+          "unit": ""
+        },
+        {
+          "name": "each",
+          "label": "Each",
+          "unit": ""
+        },
+        {
+          "name": "loss_db",
+          "label": "Loss",
+          "unit": "dB"
+        }
+      ],
+      "items": [
+        {
+          "id": "fiber",
+          "path": "optical-loss-budget/fiber",
+          "item": "Fiber",
+          "quantity": "2.5 km",
+          "each": "0.4 dB/km",
+          "loss_db": 1.0,
+          "source": "optical.budget planning values"
+        },
+        {
+          "id": "connectors",
+          "path": "optical-loss-budget/connectors",
+          "item": "Connectors (mated pairs)",
+          "quantity": "2",
+          "each": "0.5 dB",
+          "loss_db": 1.0,
+          "source": "optical.budget planning values"
+        },
+        {
+          "id": "splices",
+          "path": "optical-loss-budget/splices",
+          "item": "Splices",
+          "quantity": "4",
+          "each": "0.1 dB",
+          "loss_db": 0.4,
+          "source": "optical.budget planning values"
+        },
+        {
+          "id": "margin",
+          "path": "optical-loss-budget/margin",
+          "item": "Cable margin",
+          "quantity": "",
+          "each": "",
+          "loss_db": 3.0,
+          "source": "optical.budget planning values"
+        },
+        {
+          "id": "total",
+          "path": "optical-loss-budget/total",
+          "item": "Link attenuation",
+          "quantity": "",
+          "each": "",
+          "loss_db": 5.4,
+          "source": "ITU-T G.Sup39"
+        },
+        {
+          "id": "allowed",
+          "path": "optical-loss-budget/allowed",
+          "item": "Allowed by 10GBASE-LR, 1310 nm, 10 km",
+          "quantity": "",
+          "each": "",
+          "loss_db": 6.2,
+          "source": "typical module datasheet values (optical.budget)"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,126 @@
+{
+  "sheet": "pon-at-a-glance",
+  "title": "PON at a glance: wavelengths, loss classes and a split worked",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.2",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.2",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "Recommendation ITU-T G.984.2 (08/2019), Table 2c (downstream, 2 488 Mbit/s, one fiber) and Table 2f-1 (upstream, 1 244 Mbit/s)",
+    "Recommendation ITU-T G.9807.1 (02/2023), Table B.9.3 and Table B.9.4 (basic wavelength set)",
+    "Recommendation ITU-T G.984.2 (08/2019), Annex A and Appendix V (classes B+ and C+)",
+    "Recommendation ITU-T G.9807.1 (02/2023), Table B.6.1 (classes N1 to E2)"
+  ],
+  "verify": [
+    "ITU-T G.984.2 and G.9807.1 class tables (#374)"
+  ],
+  "tables": [
+    {
+      "name": "classes",
+      "title": "Optical path loss classes",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Class",
+          "unit": ""
+        },
+        {
+          "name": "system",
+          "label": "System",
+          "unit": ""
+        },
+        {
+          "name": "min_loss_db",
+          "label": "Least attenuation",
+          "unit": "dB"
+        },
+        {
+          "name": "max_loss_db",
+          "label": "Most attenuation",
+          "unit": "dB"
+        },
+        {
+          "name": "downstream_nm",
+          "label": "Downstream band",
+          "unit": ""
+        },
+        {
+          "name": "upstream_nm",
+          "label": "Upstream band",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "gpon-b-plus",
+          "path": "pon-at-a-glance/gpon-b-plus",
+          "name": "GPON B+",
+          "system": "GPON",
+          "min_loss_db": 13.0,
+          "max_loss_db": 28.0,
+          "downstream_nm": "1480–1500 nm",
+          "upstream_nm": "1260–1360 nm",
+          "source": "Recommendation ITU-T G.984.2 (08/2019), Annex A, Table A.1 (power levels) and Table A.2 (loss budget); fiber distance and ORL from Table 2a and Table 2c"
+        },
+        {
+          "id": "gpon-c-plus",
+          "path": "pon-at-a-glance/gpon-c-plus",
+          "name": "GPON C+",
+          "system": "GPON",
+          "min_loss_db": 17.0,
+          "max_loss_db": 32.0,
+          "downstream_nm": "1480–1500 nm",
+          "upstream_nm": "1290–1330 nm",
+          "source": "Recommendation ITU-T G.984.2 (08/2019), Appendix V (informative), Table V.1 (power levels, with FEC) and Table V.3 (loss budget and fiber length); ORL from Table 2c"
+        },
+        {
+          "id": "xgs-pon-n1",
+          "path": "pon-at-a-glance/xgs-pon-n1",
+          "name": "XGS-PON N1",
+          "system": "XGS-PON",
+          "min_loss_db": 14.0,
+          "max_loss_db": 29.0,
+          "downstream_nm": "1575–1580 nm",
+          "upstream_nm": "1260–1280 nm",
+          "source": "Recommendation ITU-T G.9807.1 (02/2023), Table B.6.1 (loss classes), Table B.9.2 (ODN), Table B.9.3 (downstream, DD20 penalty) and Table B.9.4 (upstream)"
+        },
+        {
+          "id": "xgs-pon-n2",
+          "path": "pon-at-a-glance/xgs-pon-n2",
+          "name": "XGS-PON N2",
+          "system": "XGS-PON",
+          "min_loss_db": 16.0,
+          "max_loss_db": 31.0,
+          "downstream_nm": "1575–1580 nm",
+          "upstream_nm": "1260–1280 nm",
+          "source": "Recommendation ITU-T G.9807.1 (02/2023), Table B.6.1 (loss classes), Table B.9.2 (ODN), Table B.9.3 (downstream, DD20 penalty) and Table B.9.4 (upstream)"
+        },
+        {
+          "id": "xgs-pon-e1",
+          "path": "pon-at-a-glance/xgs-pon-e1",
+          "name": "XGS-PON E1",
+          "system": "XGS-PON",
+          "min_loss_db": 18.0,
+          "max_loss_db": 33.0,
+          "downstream_nm": "1575–1580 nm",
+          "upstream_nm": "1260–1280 nm",
+          "source": "Recommendation ITU-T G.9807.1 (02/2023), Table B.6.1 (loss classes), Table B.9.2 (ODN), Table B.9.3 (downstream, DD20 penalty) and Table B.9.4 (upstream)"
+        },
+        {
+          "id": "xgs-pon-e2",
+          "path": "pon-at-a-glance/xgs-pon-e2",
+          "name": "XGS-PON E2",
+          "system": "XGS-PON",
+          "min_loss_db": 20.0,
+          "max_loss_db": 35.0,
+          "downstream_nm": "1575–1580 nm",
+          "upstream_nm": "1260–1280 nm",
+          "source": "Recommendation ITU-T G.9807.1 (02/2023), Table B.6.1 (loss classes), Table B.9.2 (ODN), Table B.9.3 (downstream, DD20 penalty) and Table B.9.4 (upstream)"
+        }
+      ]
+    }
+  ]
+}
