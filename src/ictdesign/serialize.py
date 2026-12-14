@@ -1,9 +1,9 @@
 """Serialization: the library's models as JSON and back, with a JSON Schema for each.
 
-Racks, rack and device types, port templates, splice plans, cable assemblies, cables,
-network topologies and planning graphs all save, travel through an API and load back the
-same way. Each model has ``to_dict()`` and ``from_dict()``, and the functions here do the
-same for any of them:
+Racks, rack and device types, port templates, splice plans, cable assemblies, assembly
+types, cables, network topologies and planning graphs all save, travel through an API and
+load back the same way. Each model has ``to_dict()`` and ``from_dict()``, and the functions
+here do the same for any of them:
 
 * ``to_dict(obj)`` gives plain data, ready for ``json.dumps``: a header naming the model and
   the version of its layout, then the model's own fields by their names in the library
@@ -78,6 +78,7 @@ MODELS: dict[str, tuple[str, int]] = {
     "port-template": ("ictdesign.spaces.racks:PortTemplate", 1),
     "splice-plan": ("ictdesign.cabling.splices:SplicePlan", 1),
     "assembly": ("ictdesign.cabling.assemblies:Assembly", 1),
+    "assembly-type": ("ictdesign.parts.assembly:AssemblyType", 1),
     "hybrid": ("ictdesign.cabling._hybrid:Hybrid", 1),  # deprecated: an assembly with power
     "cable": ("ictdesign.cabling.connections:Cable", 1),
     "topology": ("ictdesign.network.topology:Topology", 1),

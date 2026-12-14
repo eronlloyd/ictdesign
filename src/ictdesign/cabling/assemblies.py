@@ -52,6 +52,7 @@ from ..draw import (
 )  # fmt: skip
 from ..draw.route import s_curve
 from ..errors import ICTDesignError
+from ..parts.assembly import Line, PartType
 from ..serialize import from_dict as _from_dict
 from ..serialize import to_dict as _to_dict
 from .connectors import connector, connector_component
@@ -396,6 +397,50 @@ class Assembly:
         return voltage_drop_v(c.spec, current_a, self.length_m, temperature_c=temperature_c,
                               sets=c.count // 2)  # fmt: skip
 
+    def parts(self) -> tuple[Line, ...]:
+        """What the assembly is made of, as ``parts.assembly`` lines: the plugs on end A, then
+        on end B, the cable by length in meters, a furcation kit where a breakout fans out,
+        and any power pairs by length (one line per conductor, so a pair is twice the
+        length). This makes an assembly explode and count like any assembly type.
+
+        >>> from ictdesign.parts.assembly import Occurrence, bom
+        >>> cord = assembly("lc-lc-duplex-om4-2m")
+        >>> for row in bom([Occurrence("cable:PP-A01:12", cord)] * 3):
+        ...     print(row)
+        (6, 'm', 'generic:cable-mmf-om4', 'mmf-om4 cable', 'element')
+        (12, 'each', 'generic:plug-lc-upc', 'LC/UPC plug', 'accessory')
+        """
+        p = self.profile
+        plugs: dict[str, int] = {}
+        for side, positions in (("A", p.a_positions), ("B", p.b_positions)):
+            for end in self.ends(side):
+                label = end.label(positions)
+                plugs[label] = plugs.get(label, 0) + 1
+        out = [Line(_part("plug", label, f"{label} plug", "accessory"), n)
+               for label, n in plugs.items()]  # fmt: skip
+        cable = self.cable or self.type
+        out.append(Line(_part("cable", cable, f"{cable} cable", "element", "m",
+                              "IfcCableSegment"), _len(self.length_m)))  # fmt: skip
+        if self.legs:
+            out.append(
+                Line(
+                    _part(
+                        "furcation",
+                        f"{p.b_connectors}-legs",
+                        f"Furcation kit, {p.b_connectors} legs",
+                        "accessory",
+                    )
+                )
+            )
+        for c in self.power:
+            out.append(
+                Line(
+                    _part("conductor", c.conductor, f"{c.spec.text} conductor", "element", "m"),
+                    _len(c.count * self.length_m),
+                )
+            )
+        return tuple(out)
+
     def lanes(self) -> list[Lane]:
         """Each lane from end A to end B, by the profile and the polarity: lanes are counted
         connector by connector, position by position, on both ends; type A keeps the count,
@@ -463,6 +508,18 @@ def _assembly(r: dict) -> Assembly:
         color=r.get("color", ""), cable=r.get("cable", ""),
         part_number=r.get("part_number", ""), slug=r["slug"], source=r["source"],
     )  # fmt: skip
+
+
+def _part(kind: str, what: str, name: str, level: str, unit: str = "each",
+          ifc_class: str = "") -> PartType:  # fmt: skip
+    """A generic part type of an assembly: ``generic:plug-lc-upc``."""
+    slug = re.sub(r"[^a-z0-9]+", "-", what.lower()).strip("-")
+    return PartType(f"generic:{kind}-{slug}", name, kind, level, unit, ifc_class)  # type: ignore[arg-type]
+
+
+def _len(length_m: float) -> float:
+    r = round(length_m, 6)
+    return int(r) if r == int(r) else r
 
 
 @cache
