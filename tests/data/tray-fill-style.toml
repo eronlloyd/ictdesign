@@ -1,0 +1,71 @@
+[style]
+name = "Tray fill review"
+schema = 1
+source = "ictdesign.dev"
+description = "Trays colored by fill, overfilled trays marked, cables by service"
+
+[styles.tray]
+symbol = [{ type = "line", stroke = "#6b5a17", width = 4.2 },
+          { type = "line", stroke = "#f3d36b", width = 3.4 }]
+
+[styles.cabinet]
+symbol = [{ type = "fill", fill = "#2d3748" }]
+
+[[renderers]]
+name = "Tray fill"
+type = "graduated"
+applies = "kind = 'tray'"
+value = "fill_pct"
+
+[[renderers.ranges]]
+lower = 0
+upper = 40
+label = "Under 40 %"
+style = { symbol = [{ type = "line", stroke = "#1f5f3f", width = 4.2 }, { type = "line", stroke = "#9ae6b4", width = 3.4 }] }
+
+[[renderers.ranges]]
+lower = 40
+upper = 50
+label = "40 to 50 %"
+style = { symbol = [{ type = "line", stroke = "#744210", width = 4.2 }, { type = "line", stroke = "#f6e05e", width = 3.4 }] }
+
+[[renderers.ranges]]
+lower = 50
+label = "50 % and over"
+style = { symbol = [{ type = "line", stroke = "#742a2a", width = 4.2 }, { type = "line", stroke = "#fc8181", width = 3.4 }, { type = "line", stroke = "#742a2a", width = 0.4, pattern = [2, 1] }] }
+
+[[renderers]]
+name = "Cables"
+type = "categorized"
+applies = "kind = 'cable'"
+value = "service"
+default = { stroke = "#718096", width = 0.5 }
+
+[[renderers.categories]]
+value = "fiber"
+label = "Fiber"
+style = { stroke = "#00b8c7" }
+data = { width = "0.3 + count / 24" }
+
+[[renderers.categories]]
+value = "copper"
+label = "Copper"
+style = { stroke = "#2e66d9" }
+data = { width = "0.3 + count / 24" }
+
+[[renderers]]
+name = "Cabinets"
+type = "rule-based"
+applies = "kind = 'cabinet'"
+
+[[renderers.rules]]
+name = "Hot"
+when = "kw >= 10"
+label = "10 kW and over"
+style = { symbol = [{ type = "fill", fill = "#c53030" }, { type = "line", stroke = "#111111", width = 0.3 }] }
+
+[[renderers.rules]]
+name = "Other"
+otherwise = true
+label = "Under 10 kW"
+style = "cabinet"
