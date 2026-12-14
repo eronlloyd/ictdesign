@@ -257,15 +257,17 @@ def test_bends_are_vertices_with_risk_and_loss():
     r = shortest(build(f.layout), f.a, f.b, cable=CableLine.of("cat6a", 1))
     found = bends(r, bend_radius_mm=90, fiber="G.652.D", nm=1550)
     assert [(b.name, b.risk, b.margin_mm) for b in found] == [
-        ("B1", "near", 11),
-        ("B2", "tight", -14),
+        ("B1", "near", 11),  # over the waterfall
+        ("B2", "ok", 62),  # the sweep across the tray
         ("B3", "tight", -14),
-        ("B4", "near", 11),
+        ("B4", "tight", -14),
+        ("B5", "ok", 62),
+        ("B6", "near", 11),
     ]
     assert [b.distance_mm for b in found] == sorted(b.distance_mm for b in found)
     # G.652.D: at most 0.1 dB for 100 turns at 30 mm (1625 nm, the limit at or above 1550)
     assert all(b.loss_db == 0.25 * 0.1 / 100 for b in found)
-    assert loss_db(found) == 4 * 0.25 * 0.1 / 100
+    assert loss_db(found) == pytest.approx(6 * 0.25 * 0.1 / 100)
     from ictdesign.optical.media import fiber
 
     assert _loss(fiber("G.652.D"), 20, 90, 1550) == (None, True)  # tighter than specified
@@ -280,6 +282,30 @@ def test_bend_marks_are_drawn_by_risk():
     d = plan(f.layout, g, [r], bend_radius_mm=90)
     styles = [getattr(it, "style", "") for it in d.items]
     assert styles.count("bend-tight") == 2 and styles.count("bend-near") == 2
+    assert styles.count("bend-ok") == 2  # the sweeps across the tray
     assert "bend-ok" not in [
         getattr(it, "style", "") for it in plan(f.layout, g, [r], marks=False).items
     ]
+
+
+def test_crowded_bend_tags_move_clear_with_callouts():
+    from ictdesign.draw import Line, Text
+    from ictdesign.draw.text import text_width
+
+    f = fixture("B1")
+    g = build(f.layout)
+    r = shortest(g, f.a, f.b, cable=CableLine.of("cat6a", 1))
+    d = iso(g, [r], layout=f.layout, bend_radius_mm=90)
+    tags = [it for it in d.items if isinstance(it, Text) and it.style.startswith("bend-")]
+    assert len(tags) == 6
+
+    def box(t):
+        w = text_width(t.text, t.size)
+        x0 = t.x if t.anchor == "start" else t.x - w if t.anchor == "end" else t.x - w / 2
+        return x0, t.y - t.size / 2, x0 + w, t.y + t.size / 2
+
+    boxes = [box(t) for t in tags]
+    assert not any(a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+                   for a, b in itertools.combinations(boxes, 2))  # fmt: skip
+    callouts = [it for it in d.items if isinstance(it, Line) and it.style.endswith("-callout")]
+    assert callouts  # the waterfall and the sweep at each rack are too close for both tags

@@ -2,9 +2,11 @@
 isometric view that shows the heights a route climbs and drops through.
 """
 
+import itertools
 import math
 
 from ..draw import Circle, Drawing, Line, Polyline, Style, Text
+from ..draw.text import text_width
 from ..spaces.floor import ROUTE_COLORS, Layout, floor_plan
 from .bends import BendPoint, bends
 from .graph import Graph
@@ -31,18 +33,86 @@ def _styles(d: Drawing, routes) -> None:
         d.styles[f"route-{n}-label"] = Style(color=color, layer="routing/labels")
 
 
-def _bend_marks(d: Drawing, found, project, size: float) -> None:
-    """Mark each bend at its vertex, colored by its risk, tagged with its name, radius and
-    margin (and loss, for fiber)."""
+def _bend_marks(d: Drawing, found: list[tuple[BendPoint, tuple[float, float]]],
+                lines: list[tuple[tuple[float, float], ...]], size: float,
+                width: float) -> None:  # fmt: skip
+    """Mark each bend at its vertex (``found``: each bend with where it is drawn), colored by
+    its risk, tagged with its name, radius and margin (and loss, for fiber). A tag goes just
+    above and right of its mark when that is clear of every mark, every tag set before it and
+    every route (``lines``, drawn ``width`` wide); otherwise it moves out into the first clear
+    place round its mark, stepping outward, with a callout line back to the mark."""
     for risk, color in RISK_COLORS.items():
         d.styles[f"bend-{risk}"] = Style(fill="#ffffff", stroke=color, width=size / 6,
                                          layer="routing/bends")  # fmt: skip
         d.styles[f"bend-{risk}-label"] = Style(color=color, layer="routing/bends")
-    for b in found:
-        x, y = project(b.at)
-        d.add(Circle(x, y, size / 2, style=f"bend-{b.risk}", title=_bend_text(b)))
-        d.add(Text(x + size * 0.7, y - size * 0.7, _bend_tag(b), size * 0.75, anchor="start",
-                   style=f"bend-{b.risk}-label"))  # fmt: skip
+        d.styles[f"bend-{risk}-callout"] = Style(stroke=color, width=size / 10,
+                                                 layer="routing/bends")  # fmt: skip
+    text = size * 0.75
+    r = size / 2
+    taken = [(x - r, y - r, x + r, y + r) for _, (x, y) in found]
+    route = _strokes(lines, width / 2, text)
+    for b, (x, y) in found:
+        tag = _bend_tag(b)
+        w = text_width(tag, text)
+        spot = _clear_spot(x, y, w, text, size, taken, route)
+        tx, ty, anchor, box, moved = spot
+        taken.append(box)
+        d.add(Circle(x, y, r, style=f"bend-{b.risk}", title=_bend_text(b)))
+        if moved:
+            ex, ey = _nearest_on_box(box, x, y)
+            k = math.hypot(ex - x, ey - y)
+            if k > r:
+                d.add(Line(x + (ex - x) * r / k, y + (ey - y) * r / k, ex, ey,
+                           style=f"bend-{b.risk}-callout"))  # fmt: skip
+        d.add(Text(tx, ty, tag, text, anchor=anchor, style=f"bend-{b.risk}-label",
+                   title=_bend_text(b)))  # fmt: skip
+
+
+def _strokes(lines, half: float, step: float) -> list[tuple[float, float, float, float]]:
+    """Boxes along each polyline, every ``step`` or so, ``half`` out from it each way."""
+    out = []
+    for pts in lines:
+        for (xa, ya), (xb, yb) in itertools.pairwise(pts):
+            n = max(1, math.ceil(math.hypot(xb - xa, yb - ya) / step))
+            for k in range(n + 1):
+                x, y = xa + (xb - xa) * k / n, ya + (yb - ya) * k / n
+                out.append((x - half, y - half, x + half, y + half))
+    return out
+
+
+def _overlaps(a, b) -> bool:
+    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+
+def _clear_spot(x: float, y: float, w: float, h: float, size: float, taken, route):
+    """Where a tag ``w`` by ``h`` goes for a mark at (x, y): (text x, text y, anchor, its box,
+    whether it moved from its own place). Its own place is just above right of the mark; then
+    eight ways round, in rings a mark apart, the first clear of ``taken`` and ``route``; if
+    none is clear, its own place."""
+    pad = h * 0.15
+
+    def at(cx, cy, anchor):
+        x0 = cx if anchor == "start" else cx - w if anchor == "end" else cx - w / 2
+        return (x0 - pad, cy - h / 2 - pad, x0 + w + pad, cy + h / 2 + pad)
+
+    own = (x + size * 0.7, y - size * 0.7, "start")
+    tries = [own]
+    for ring in range(1, 9):
+        dist = size * (0.7 + 1.2 * ring)
+        for k in (7, 1, 5, 3, 0, 4, 6, 2):  # up right, down right, up left, down left, …
+            ux, uy = math.cos(k * math.pi / 4), math.sin(k * math.pi / 4)
+            anchor = "start" if ux > 0.1 else "end" if ux < -0.1 else "middle"
+            tries.append((x + ux * dist, y + uy * dist + (uy * h / 2 if not ux else 0), anchor))
+    for cx, cy, anchor in tries:
+        box = at(cx, cy, anchor)
+        if not any(_overlaps(box, t) for t in taken) and not any(_overlaps(box, t) for t in route):
+            return cx, cy, anchor, box, (cx, cy, anchor) != own
+    return *own, at(*own), False
+
+
+def _nearest_on_box(box, x: float, y: float) -> tuple[float, float]:
+    """The point of ``box`` nearest (x, y)."""
+    return min(max(x, box[0]), box[2]), min(max(y, box[1]), box[3])
 
 
 def _bend_tag(b: BendPoint) -> str:
@@ -114,8 +184,9 @@ def plan(layout: Layout, graph: Graph, routes: list[Route] | tuple[Route, ...] =
         d.add(Polyline(pts, style=f"route-{i}", title=_label(r)))
         y = y0 - 200 - 260 * (len(routes) - 1 - i)
         d.add(Text(x0, y, _label(r), 170, anchor="start", style=f"route-{i}-label"))
-        if marks:
-            _bend_marks(d, bends(r, **judge), lambda p: p[:2], 120)
+    if marks:
+        found = [(b, (float(b.at[0]), float(b.at[1]))) for r in routes for b in bends(r, **judge)]
+        _bend_marks(d, found, [tuple(p[:2] for p in r.points()) for r in routes], 120, 60)
     return d
 
 
@@ -204,8 +275,9 @@ def iso(graph: Graph, routes: list[Route] | tuple[Route, ...] = (), *, title: st
     for i, r in enumerate(routes):
         pts = tuple(_iso(p) for p in r.points())
         d.add(Polyline(pts, style=f"route-{i}", title=_label(r)))
-        if marks:
-            _bend_marks(d, bends(r, **judge), _iso, 150)
+    if marks:
+        found = [(b, _iso(b.at)) for r in routes for b in bends(r, **judge)]
+        _bend_marks(d, found, [tuple(_iso(p) for p in r.points()) for r in routes], 150, 60)
     d.fit(margin=600)
     x, y, w, _ = d.view
     for i, r in enumerate(routes):

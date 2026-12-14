@@ -29,12 +29,16 @@ the cable's radius.
 >>> f = fixture("G4")
 >>> r = shortest(build(f.layout), f.a, f.b, bend_radius_mm=30)
 >>> [(b.name, b.key, b.turn_deg, b.radius_mm, b.risk) for b in bends(r)]
-[('B1', 'rack:A01', 90, 101, 'ok'), ('B2', 'fitting:Tray:v1', 90, 304, 'ok'), \
-('B3', 'rack:B01', 90, 101, 'ok')]
+[('B1', 'rack:A01', 90, 101, 'ok'), ('B2', 'rack:A01', 90, 152, 'ok'), \
+('B3', 'fitting:Tray:v1', 90, 304, 'ok'), ('B4', 'rack:B01', 90, 152, 'ok'), \
+('B5', 'rack:B01', 90, 101, 'ok')]
 >>> [b.loss_db for b in bends(r, fiber="G.657.A1", nm=1550)]
-[0.00625, 0.00625, 0.00625]
+[0.00625, 0.00625, 0.00625, 0.00625, 0.00625]
 >>> round(loss_db(bends(r, fiber="G.657.A1", nm=1550)), 4)
-0.0188
+0.0312
+
+At each rack the cable sweeps off the run across the tray (B2, B4) and bends over the
+waterfall (B1, B5); the sweep round the bend in the tray is B3.
 """
 
 from dataclasses import dataclass
