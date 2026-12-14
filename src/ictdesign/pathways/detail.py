@@ -48,6 +48,7 @@ from ..precision import PARALLEL
 from .components import (
     TRAPEZE_OVERHANG_MM,
     VERTICAL_KINDS,
+    WATERFALL_LIP_MM,
     Component,
     ComponentError,
     check_supports,
@@ -71,7 +72,7 @@ RUNG_PITCH_MM = {"ladder": 304.8, "runway": 228.6, "ventilated": 101.6}  # typic
 MESH_MM = (50.8, 101.6)  # a wire basket's mesh, across and along: 2 by 4 in, typical
 ROD_MM = 12.7  # a hanger rod's diameter (1/2 in), typical
 SPLICE_MM = 60.0  # a splice plate's length along the rail, for drawing
-WATERFALL_MM = 100.0  # how far a waterfall reaches out from the tray's edge, in plan
+WATERFALL_MM = WATERFALL_LIP_MM  # how far a waterfall reaches out from the tray's edge, in plan
 INK = "#3d3d3a"
 
 

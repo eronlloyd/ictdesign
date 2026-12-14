@@ -313,12 +313,12 @@ warning (support-clash): A hanger rod of pathway:Row A:1:support:3 runs through 
 
 ## Waterfalls at the cabinet front
 
-Cables are patched at the front of a cabinet, so a row's tray usually sits wholly over its
-cabinets with its front edge on the cabinet fronts, and the waterfall on that edge drops the
-cables where they are patched. Each waterfall sits on the tray's edge toward the rack's front,
-and `check_waterfalls` warns of a tray whose front edge is more than 25 mm behind the fronts
-or out over the aisle (`FRONT_TOLERANCE_MM`), with how far to move it. The hall's 24 in row
-trays run over the middle of their cabinets:
+Cables are patched at the front of a cabinet, so a row's tray runs over its cabinets with a
+waterfall on its front edge. The waterfall is a curved lip that reaches 100 mm past the
+tray's edge (`WATERFALL_LIP_MM`), and the cables spill over it, so the tray sits where that
+lip meets the cabinet face. `check_waterfalls` warns of a lip more than 25 mm behind the
+face or out over the aisle (`FRONT_TOLERANCE_MM`), with how far to move the tray. The hall's
+24 in row trays run over the middle of their cabinets:
 
 ```pycon
 >>> from dataclasses import replace
@@ -328,17 +328,17 @@ trays run over the middle of their cabinets:
 >>> len(found)
 12
 >>> print(found[0])
-warning (waterfall-front): waterfall:A1:Row A: the tray's front edge is 230 mm behind the front of A1: move the tray 230 mm forward, wholly over the cabinet with its edge on the front.
+warning (waterfall-front): waterfall:A1:Row A: the waterfall's lip is 130 mm behind the front of A1: move the tray 130 mm forward, so the waterfall's lip meets the cabinet face.
 ```
 
-The cabinets face south with their fronts at 2400 and 6400 mm, so each row's centerline goes
-half a tray width (304.8 mm) north of that, and the spine with them:
+The cabinets face south with their faces at 2400 and 6400 mm, so each row's centerline goes
+half a tray width (304.8 mm) plus the lip (100 mm) north of that, and the spine with them:
 
 ```pycon
 >>> from dataclasses import replace
 >>> from ictdesign.pathways.components import check_waterfalls
 >>> from ictdesign.pathways.detail import pathway_plan
->>> y_a, y_b = 2400 - 304.8, 6400 - 304.8
+>>> y_a, y_b = 2400 - 304.8 - 100, 6400 - 304.8 - 100
 >>> front = replace(
 ...     wide,
 ...     pathways=[
@@ -349,11 +349,11 @@ half a tray width (304.8 mm) north of that, and the spine with them:
 ... )
 >>> check_waterfalls(front)
 []
->>> d = pathway_plan(front, title="Hall 1: trays over the cabinets, edge on the fronts")
+>>> d = pathway_plan(front, title="Hall 1: waterfall lips on the cabinet faces")
 ```
 
 <!-- output: d as tray-waterfalls-front.svg -->
-![The hall's row trays moved wholly over the cabinets with their south edges on the cabinet fronts, each waterfall on that edge](images/tray-waterfalls-front.svg)
+![The hall's row trays moved over the cabinets so each waterfall's curved lip meets the cabinet face](images/tray-waterfalls-front.svg)
 
 With vertical cable managers between the cabinets, the waterfalls will land over the managers
 and the cables run across into each cabinet; that comes with the cable managers in elevation.

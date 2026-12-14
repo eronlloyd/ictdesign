@@ -319,8 +319,8 @@ def _fitting_shape(c: Component) -> tuple[Geometry, ...]:
         from ..pathways.components import WATERFALL_LIP_MM
 
         lip = WATERFALL_LIP_MM
-        return (Geometry("box", (-lip, _r(-c.width_mm / 2), _r(-80.0), 2 * lip,
-                                 _r(c.width_mm), 80.0)),)  # fmt: skip
+        return (Geometry("box", (0.0, _r(-c.width_mm / 2), _r(-80.0), lip, _r(c.width_mm),
+                                 80.0)),)  # fmt: skip  # from the tray edge out to its lip
     if c.carrier == "conduit":
         r = c.product.outer_mm / 2
         return (Geometry("box", (_r(-r), _r(-r), 0.0, _r(2 * r), _r(2 * r), _r(2 * r))),)

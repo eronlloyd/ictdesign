@@ -28,8 +28,8 @@ ladder rack, ``wireway``, ``conduit`` or ``jhook``) or a ``product`` from a cata
 * ``jhook`` along a J-hook pathway, at its spacing and at each turn, instead of segments;
 * ``waterfall`` on an open tray's edge over each rack that drops out of it, one a rack
   (``spaces.routes.drops``), on the edge toward the rack front, where its cables are
-  patched. ``check_waterfalls`` finds a row's tray that is not wholly over its cabinets with
-  its edge on their fronts.
+  patched. ``check_waterfalls`` finds a row's tray whose waterfall lips miss the cabinet
+  faces.
 
 Each component has a stable ``key`` (``spaces.keys``): ``pathway:Ladder A:2`` for the second
 run, ``fitting:Ladder A:v1`` for the turn at its second point, ``fitting:Ladder A:r1+Ladder
@@ -968,7 +968,7 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
 
 
 ROD_CLEARANCE_MM = 25.0  # between a hanger rod and the waterfall beside it
-WATERFALL_LIP_MM = 60.0  # how far a waterfall's radiused lip reaches past the tray edge
+WATERFALL_LIP_MM = 100.0  # how far a waterfall's curved lip reaches past the tray edge (4 in)
 
 
 def _clear_waterfalls(parts: list[Component]) -> list[Component]:
@@ -1278,7 +1278,7 @@ def check_supports(layout: Layout, parts: Sequence[Component] | None = None) -> 
                 (fx, fy, _), (nx, ny) = f.points[0], f.arms[0]
                 out_mm = (q[0] - fx) * nx + (q[1] - fy) * ny
                 side_mm = -(q[0] - fx) * ny + (q[1] - fy) * nx
-                if (abs(out_mm) <= WATERFALL_LIP_MM + ROD_CLEARANCE_MM
+                if (-ROD_CLEARANCE_MM <= out_mm <= WATERFALL_LIP_MM + ROD_CLEARANCE_MM
                         and abs(side_mm) < f.width_mm / 2 + ROD_CLEARANCE_MM):  # fmt: skip
                     out.append(Problem("support-clash", f"A hanger rod of {c.key} runs "
                                        f"through {f.key}: move the support along the tray.",
@@ -1373,21 +1373,21 @@ def _check_runs(parts: Sequence[Component]) -> list:
     return out
 
 
-FRONT_TOLERANCE_MM = 25.0  # a tray edge this close to the cabinet front is on it
+FRONT_TOLERANCE_MM = 25.0  # a waterfall lip this close to the cabinet face is on it
 FRONT_SOURCE = (
-    "Design practice: a row's tray runs wholly over its cabinets with its edge on the "
-    "cabinet fronts, the patching side, so cables drop where they are patched (needs "
-    "validation, pending)"
+    "Design practice: a row's tray runs over its cabinets with the waterfall's curved lip on "
+    "the cabinet face, the patching side, so cables spill over it where they are patched "
+    "(needs validation, pending)"
 )
 
 
 def check_waterfalls(layout: Layout, parts: Sequence[Component] | None = None) -> list:
     """Waterfalls off the cabinet front, as ``ictdesign.problems.Problem`` warnings of kind
-    ``waterfall-front``. A row's tray should sit wholly over its cabinets with its front edge
-    on the cabinet fronts, so the waterfall on that edge drops the cables where they are
-    patched: one that runs further back, or hangs out over the aisle, by more than
-    ``FRONT_TOLERANCE_MM`` is reported with the distance to move it. A tray that crosses the
-    rack front to back is left alone."""
+    ``waterfall-front``. A row's tray sits over its cabinets so that the curved lip of the
+    waterfall on its front edge, ``WATERFALL_LIP_MM`` past the edge, meets the cabinet face,
+    and the cables spill over it where they are patched. A lip more than
+    ``FRONT_TOLERANCE_MM`` behind the face or out over the aisle is reported with the
+    distance to move the tray. A tray that crosses the rack front to back is left alone."""
     from ..problems import Problem
     from ..spaces.floor import FACINGS
     from ..spaces.keys import rack_key
@@ -1405,17 +1405,15 @@ def check_waterfalls(layout: Layout, parts: Sequence[Component] | None = None) -
             continue
         (fa, fb) = p.front_edge
         mx, my = (fa[0] + fb[0]) / 2, (fa[1] + fb[1]) / 2
-        half = c.product.outer_mm / 2
-        cx, cy = c.points[0][0] - nx * half, c.points[0][1] - ny * half  # the centerline
-        behind = (mx - cx) * fx + (my - cy) * fy  # the centerline behind the front, + back
-        move = behind - half  # how far the tray must come forward (+) or go back (-)
+        lip = c.points[0][0] + nx * WATERFALL_LIP_MM, c.points[0][1] + ny * WATERFALL_LIP_MM
+        move = (mx - lip[0]) * fx + (my - lip[1]) * fy  # the lip behind the front: + forward
         if abs(move) > FRONT_TOLERANCE_MM + _EPS:
             way = "forward" if move > 0 else "back"
-            out.append(Problem("waterfall-front", f"{c.key}: the tray's front edge is "
+            out.append(Problem("waterfall-front", f"{c.key}: the waterfall's lip is "
                                f"{abs(move):.0f} mm {'behind' if move > 0 else 'in front of'} "
                                f"the front of {c.mount.removeprefix('rack:')}: move the tray "
-                               f"{abs(move):.0f} mm {way}, wholly over the cabinet with its "
-                               "edge on the front.", (c.key, c.mount),
+                               f"{abs(move):.0f} mm {way}, so the waterfall's lip meets the "
+                               "cabinet face.", (c.key, c.mount),
                                "warning", FRONT_SOURCE))  # fmt: skip
     return out
 
