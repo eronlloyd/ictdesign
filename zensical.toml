@@ -51,6 +51,7 @@ nav = [
     { "Design a public safety DAS on one floor" = "howto/public-safety-das.md" },
     { "Turn a marked-up PDF into a punch list" = "howto/markups.md" },
     { "Draw a single line diagram" = "howto/schematics.md" },
+    { "Style drawings and models with style files" = "howto/style-files.md" },
     { "Design a building's telecom bonding" = "howto/bonding.md" },
     { "Plan a building's backbone riser" = "howto/backbone.md" },
     { "Draw a logical network diagram" = "howto/network.md" },
