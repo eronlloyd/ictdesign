@@ -241,3 +241,56 @@ device schedule and the PoE budget are tables to place on a sheet, and each has 
 
 <!-- output: sheet as horizontal-devices-schedules.svg -->
 ![The access point schedule with bands, streams, height, cables and switch port; the device schedule with each device's outlet, cables, switch ports, PoE class and draw; and the PoE budget of switch SW1](images/horizontal-devices-schedules.svg)
+
+## Predict the Wi-Fi coverage
+
+[`wifi.coverage`](../reference/network/wireless/wifi.md) reads the access points where they
+stand on the plan. Every access point with a radio in the band radiates its planned power
+through its integrated antenna from the ceiling (or the height it gives), and each cell of the
+floor gets its best server. It returns the same
+[`Coverage`](../reference/network/wireless/coverage.md) a DAS prediction does, so its shares,
+margins and calibration work the same way. Walls from
+[`materials`](../reference/network/wireless/materials.md) switch the model to multi-wall:
+
+```pycon
+>>> from ictdesign.network.wireless.heatmap import heat_layer
+>>> from ictdesign.network.wireless.materials import Wall
+>>> from ictdesign.network.wireless.wifi import coverage
+>>> lay.outlets.append(
+...     Outlet(
+...         "2-AP2",
+...         18000,
+...         7000,
+...         faceplate="2-port-ceiling",
+...         use="wireless",
+...         served_from="TR-2",
+...         jacks=(jack(), jack()),
+...     )
+... )
+>>> lay.devices.append(AccessPoint("AP-2", 18000, 7600, type="wifi6e-tri-band", outlet="2-AP2"))
+>>> walls = [
+...     Wall((24000, 0), (24000, 14000), "plasterboard", thickness_m=0.1),
+...     Wall((30000, 0), (30000, 7000), "plasterboard", thickness_m=0.1),
+...     Wall((0, 14000), (30000, 14000), "concrete", thickness_m=0.15),
+... ]
+>>> wifi5 = coverage(lay, "5 GHz", walls=walls)
+>>> wifi6 = coverage(lay, "6 GHz", walls=walls)
+>>> wifi5.model
+'multi-wall (ITU-R P.525 plus ITU-R P.2040 walls)'
+>>> wifi5.share(-67.0), wifi6.share(-67.0), wifi6.servers()
+(0.91, 0.71, {'AP-1': 264, 'AP-2': 456})
+>>> heat = floor_plan(
+...     lay,
+...     coverage=heat_layer(wifi6, lay.floor.outline, threshold_dbm=-67, walls=walls, font=300),
+...     title="Level 2 at 6 GHz",
+... )
+
+```
+
+<!-- output: heat as horizontal-wifi-6ghz.svg -->
+![The Level 2 plan at 6 GHz: strong coverage around AP-1 and AP-2 in the open office, weaker past the plasterboard into Office 201, and under -67 dBm in Office 202 and the telecom room behind the walls](images/horizontal-wifi-6ghz.svg)
+
+Two access points cover 91% of the floor at -67 dBm or better at 5 GHz but only 71% at 6 GHz,
+where the path and the walls lose more. The offices east of the open office need their own
+access point. The levels are a prediction from generic planning types: calibrate them against a
+survey, and take the radios and patterns of the access point you buy.
