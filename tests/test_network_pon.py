@@ -102,3 +102,60 @@ def test_a_tap_needs_its_data_sheet_loss():
         pon.ont_losses(plan)
     plan.nodes["s1-1"]["insertion_loss_db"] = 10.8
     assert pon.ont_losses(plan, write=False)["ont-1"].loss.inp.other_loss_db == 10.8
+
+
+def _plan():
+    return pon.gpon([8, 4], feeder_m=2000, distribution_m=[400], drop_m=60)
+
+
+def test_budget_by_hand_both_directions():
+    # GPON B+, 1:32 in two stages, 2.46 km. Downstream at 1490 nm: 2.46 km x 0.30 + 6 connectors
+    # + 6 splices + 1:8 (10.6) + 1:4 (7.4) + 3 dB margin; the ONU sees launch 1.5 dBm less that.
+    g = _plan()
+    b = pon.ont_budgets(g)["ont-1"]
+    down = pon.ont_losses(_plan(), write=False)["ont-1"].loss.total_db
+    assert b.downstream.max_loss_db == pytest.approx(down)
+    assert b.downstream.rx_min_dbm == pytest.approx(1.5 - down)
+    assert b.downstream.sensitivity_margin_db == pytest.approx(1.5 - down + 27 - 0.5)
+    assert b.upstream.wavelength_nm == 1310
+    up = pon.ont_losses(_plan(), pon_class="gpon-b-plus-up", write=False)["ont-1"].loss.total_db
+    assert b.upstream.max_loss_db == pytest.approx(up)
+    assert b.upstream.rx_min_dbm == pytest.approx(0.5 - up)
+    # Least loss: G.671 minimum of each splitter, no fiber, connectors, splices or margin.
+    from ictdesign.optical.components import pon_splitter
+
+    least = pon_splitter(8).il_db(1490)[0] + pon_splitter(4).il_db(1490)[0]
+    assert b.downstream.min_loss_db == pytest.approx(least)
+    assert b.downstream.rx_max_dbm == pytest.approx(5 - least)
+    assert b.downstream.overload_headroom_db == pytest.approx(-8 - (5 - least))
+    assert b.path == ("olt", "s1-1", "s2-1", "ont-1") and b.length_m == 2460
+    assert g.nodes["ont-1"]["rx_downstream_dbm"] == round(b.downstream.rx_min_dbm, 2)
+    assert g.nodes["ont-1"]["budget_passes"] is b.passes
+
+
+def test_budget_flags_short_long_and_overload():
+    far = pon.ont_budgets(pon.gpon([64], feeder_m=20000), pon_class="gpon-b-plus")["ont-1"]
+    assert not far.passes
+    assert any("over the class maximum" in p for p in far.problems)
+    assert any("short of its sensitivity" in p for p in far.problems)
+    near = pon.ont_budgets(pon.gpon([2], feeder_m=100), pon_class="gpon-b-plus")["ont-1"]
+    assert any("attenuator" in p for p in near.problems)
+    assert any("over its overload" in p for p in near.problems)
+    assert near.link("upstream") is near.upstream
+    with pytest.raises(PonError):
+        near.link("sideways")
+
+
+def test_budget_least_loss_uses_fiber_and_splitter_overrides():
+    g = _plan()
+    for a in g.nodes.values():
+        if a.get("split") == "1:8":
+            a["min_insertion_loss_db"] = 9.0
+    b = pon.ont_budgets(g, pon_class="xgs-pon-n1", min_fiber_db_per_km=0.2, write=False)
+    from ictdesign.optical.components import pon_splitter
+
+    expect = 9.0 + pon_splitter(4).il_db(1270)[0] + 2.46 * 0.2
+    assert b["ont-1"].upstream.min_loss_db == pytest.approx(expect)
+    assert "rx_upstream_dbm" not in g.nodes["ont-1"]
+    with pytest.raises(PonError):
+        pon.ont_budgets(g, pon_class="nope")
