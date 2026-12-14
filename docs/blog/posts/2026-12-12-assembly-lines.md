@@ -6,6 +6,7 @@ categories:
   - New features
 slug: assembly-lines
 draft: false
+description: "Write a cable assembly in one line of text, in the words of a spec sheet, and read it back into the model the library checks and draws."
 tags:
   - cabling
 ---

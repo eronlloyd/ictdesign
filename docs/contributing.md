@@ -263,6 +263,27 @@ release (a progress update is welcome while a long milestone is under way):
 - Update the [roadmap](roadmap.md) and its tracking issue
   ([#149](https://github.com/eronlloyd/ictdesign/issues/149)) to match.
 
+### Link preview cards
+
+A post shared on LinkedIn, X, Slack or Mastodon shows a preview card: a 1200 × 630 px picture
+with the post's title and its lead drawing, and under it the post's title and description.
+`overrides/main.html` writes the Open Graph and Twitter tags for every page, with absolute
+URLs from `site_url`.
+
+- Give every post a `description` in its front matter: one or two sentences, under about 200
+  characters, that say what a reader gets from it. It's the card's text and the page's meta
+  description.
+- Run `uv run python scripts/docs_cards.py` after adding a post or changing its title or lead
+  drawing. It draws the card with [`refsheets.cards`](reference/refsheets/cards.md) into
+  `docs/blog/images/cards/<slug>.png`: the post's title, its category, its first image that
+  the library draws (from its examples or `scripts/docs_images.py`) and the footer
+  "© <year> ictdesign.dev · CC BY 4.0", with the year the post was written. A post with no
+  such image gets a card of its title and description. To lead with another drawing, name it
+  in the front matter as the post links it: `card: ../images/compare-hall.svg`.
+- `tests/test_docs.py` fails while a post has no description or no card.
+- LinkedIn keeps a card for days after a page is first shared. After changing a published
+  post's card, refresh it in LinkedIn's [Post Inspector](https://www.linkedin.com/post-inspector/).
+
 ## Publish a post
 
 A new post starts as a draft: put `draft: true` in its front matter, after the `slug`, and

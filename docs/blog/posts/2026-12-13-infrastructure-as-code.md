@@ -6,6 +6,7 @@ categories:
   - Articles
 slug: infrastructure-as-code
 draft: false
+description: "Servers and networks have been described as code for a decade. The cabling, pathways and racks underneath are not. Why the physical layer needs it."
 tags:
   - cabling
   - optical
