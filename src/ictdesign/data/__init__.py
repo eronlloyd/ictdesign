@@ -47,7 +47,8 @@ indoor path loss coefficients) and
 ratios, flat panel sizes, viewing categories and contrast minimums) and
 ``pathway_components.toml`` (cable tray, runway, wireway and J-hook products, one table per
 catalog, starting with generic standard sizes) and ``security_hardware.toml`` (door hardware
-categories by BHMA standard, lock functions and finishes).
+categories by BHMA standard, lock functions and finishes) and ``pens.toml`` (the ISO 128-2 line
+widths drawing sets print in, and the pen each standard layer takes).
 """
 
 import tomllib
