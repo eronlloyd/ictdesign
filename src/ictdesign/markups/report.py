@@ -212,7 +212,7 @@ def report_pdf(source: bytes | str | Path, markups: list[Markup] | None = None, 
     reader, _ = _open(data)
     name = title or (Path(source).name if isinstance(source, (str, Path)) else "Markups")
     base = ParagraphStyle("body", fontName=_FONT, fontSize=8, leading=10)
-    small = ParagraphStyle("small", parent=base, fontSize=7, leading=9, textColor=colors.grey)
+    small = ParagraphStyle("small", parent=base, fontSize=7, leading=9, textColor=colors.gray)
     h1 = ParagraphStyle("h1", parent=base, fontSize=16, leading=20, spaceAfter=8)
     h2 = ParagraphStyle("h2", parent=base, fontSize=12, leading=15, spaceAfter=6)
 
@@ -230,7 +230,7 @@ def report_pdf(source: bytes | str | Path, markups: list[Markup] | None = None, 
     def footer(c, d):
         c.saveState()
         c.setFont(_FONT, 7)
-        c.setFillColor(colors.grey)
+        c.setFillColor(colors.gray)
         c.drawString(0.5 * inch, 0.35 * inch, f"{name} · markup punch list")
         c.drawRightString(page[0] - 0.5 * inch, 0.35 * inch,
                           f"Page {d.page} · made with ictdesign.dev")  # fmt: skip
@@ -282,7 +282,7 @@ def report_pdf(source: bytes | str | Path, markups: list[Markup] | None = None, 
         story.append(Table(table, colWidths=cols, repeatRows=1, style=TableStyle([
             ("FONT", (0, 0), (-1, 0), _FONT, 8),
             ("LINEBELOW", (0, 0), (-1, 0), 0.5, colors.black),
-            ("LINEBELOW", (0, 1), (-1, -1), 0.25, colors.lightgrey),
+            ("LINEBELOW", (0, 1), (-1, -1), 0.25, colors.Color(0.83, 0.83, 0.83)),
             ("VALIGN", (0, 0), (-1, -1), "TOP"),
         ])))  # fmt: skip
     if not sheets:
