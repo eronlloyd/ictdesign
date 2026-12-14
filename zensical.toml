@@ -93,6 +93,7 @@ nav = [
       { "pathways.pull" = "reference/pathways/pull.md" },
       { "pathways.routing" = "reference/pathways/routing.md" },
       { "pathways.sizes" = "reference/pathways/sizes.md" },
+      { "pathways.systems" = "reference/pathways/systems.md" },
       { "pathways.tray" = "reference/pathways/tray.md" },
     ] },
     { "Cabling" = [
