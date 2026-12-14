@@ -281,8 +281,12 @@ def _inside(p: Point, poly) -> bool:
 
 
 class _Frame:
-    def __init__(self, room: Room):
-        w = room.front
+    """A room seen from one of its walls (the front wall when none): ``s`` along the wall from
+    its start, ``d`` into the room."""
+
+    def __init__(self, room: Room, wall: int | None = None):
+        w = room.front if wall is None else room.wall(wall)
+        self.length_mm = w.length_mm
         length = hypot(w.end[0] - w.start[0], w.end[1] - w.start[1])
         self.a = w.start
         self.u = ((w.end[0] - w.start[0]) / length, (w.end[1] - w.start[1]) / length)
