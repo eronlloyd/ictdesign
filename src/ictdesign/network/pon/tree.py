@@ -35,6 +35,7 @@ from ...optical.budget import (
     calculate_loss,
 )
 from ...optical.components import ComponentError, pon_splitter
+from ...precision import at_least, within
 from .classes import PonError
 
 PON_CLASSES = {k: v for k, v in POWER_PRESETS.items() if v.attenuation_range_db}
@@ -102,7 +103,8 @@ class OntLoss:
 
     @property
     def passes(self) -> bool:
-        return self.range_db[0] - 1e-9 <= self.loss.total_db <= self.range_db[1] + 1e-9
+        low, high = self.range_db
+        return at_least(self.loss.total_db, low) and within(self.loss.total_db, high)
 
 
 @keywords(

@@ -37,7 +37,8 @@ from dataclasses import dataclass
 from ..._compat import keywords
 from ...draw.graph import Graph
 from ...optical.budget import DEFAULT_MARGIN, POWER_PRESETS, LossResult, OpticalError, check
-from .classes import EPS, Direction, Link, PathClass, PonError, path_class
+from ...precision import at_least, within
+from .classes import Direction, Link, PathClass, PonError, path_class
 from .tree import _path_loss, _paths, _splitter_loss
 
 
@@ -80,12 +81,12 @@ class LinkBudget:
     def problems(self) -> tuple[str, ...]:
         out = []
         receiver = "ONU" if self.direction == "downstream" else "OLT"
-        if self.sensitivity_margin_db < -EPS:
+        if not at_least(self.sensitivity_margin_db, 0.0):
             out.append(f"{self.direction.capitalize()} at {self.wavelength_nm} nm: the {receiver} "
                        f"may see {self.rx_min_dbm:.1f} dBm, "
                        f"{-self.sensitivity_margin_db:.1f} dB short of its sensitivity "
                        "with the path penalty.")  # fmt: skip
-        if self.overload_headroom_db < -EPS:
+        if not at_least(self.overload_headroom_db, 0.0):
             out.append(f"{self.direction.capitalize()} at {self.wavelength_nm} nm: the {receiver} "
                        f"may see {self.rx_max_dbm:.1f} dBm, "
                        f"{-self.overload_headroom_db:.1f} dB over its overload.")  # fmt: skip
@@ -128,10 +129,10 @@ class OntBudget:
         sensitivity and overload."""
         low, high = self.pon_class.range_db
         out = []
-        if self.max_loss_db > high + EPS:
+        if not within(self.max_loss_db, high):
             out.append(f"The path can lose {self.max_loss_db:.1f} dB, over the class maximum "
                        f"of {high:g} dB.")  # fmt: skip
-        if self.min_loss_db < low - EPS:
+        if not at_least(self.min_loss_db, low):
             out.append(f"The path can lose as little as {self.min_loss_db:.1f} dB, under the "
                        f"class minimum of {low:g} dB: add an attenuator.")  # fmt: skip
         return (*out, *self.downstream.problems, *self.upstream.problems)

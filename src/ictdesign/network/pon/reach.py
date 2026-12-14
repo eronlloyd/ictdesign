@@ -36,9 +36,9 @@ from dataclasses import dataclass
 from ..._compat import keywords
 from ...draw.graph import Graph
 from ...optical.budget import DEFAULT_MARGIN, WAVELENGTHS
+from ...precision import at_least, within
 from .budget import ont_budgets
 from .classes import (
-    EPS,
     DifferentialDistance,
     PathClass,
     PonError,
@@ -70,7 +70,7 @@ class OntReach:
 
     @property
     def passes(self) -> bool:
-        return self.spare_km >= -EPS
+        return at_least(self.spare_km, 0.0)
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,7 +89,7 @@ class PortReach:
             largest = max(d.max_km for d in differential_distances(self.pon_class.system.slug))
             out.append(f"The ONTs differ by {self.differential_km:.2f} km of fiber, more than the "
                        f"largest differential distance of {largest:g} km.")  # fmt: skip
-        elif self.differential_km > self.category.max_km + EPS:
+        elif not within(self.differential_km, self.category.max_km):
             cat = self.category
             out.append(f"The ONTs differ by {self.differential_km:.2f} km of fiber, more than "
                        f"{cat.slug.upper()} allows ({cat.max_km:g} km).")  # fmt: skip
@@ -138,7 +138,7 @@ def port_reach(g: Graph, root: Hashable = "olt", *, pon_class: str = "gpon-b-plu
                            f"{cls.system.name} (use {known}).")  # fmt: skip
         category: DifferentialDistance | None = chosen
     else:
-        category = next((d for d in cats if spread <= d.max_km + EPS), None)
+        category = next((d for d in cats if within(spread, d.max_km)), None)
     extra_penalty_db = max(0.0, (category.downstream_penalty_db if category else 0.0)
                            - cls.downstream.penalty_db)  # fmt: skip
 

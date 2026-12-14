@@ -41,7 +41,8 @@ from ...optical.components import (
     ComponentError,
     return_loss_grade,
 )
-from .classes import EPS, PathClass, PonError, path_class
+from ...precision import at_least
+from .classes import PathClass, PonError, path_class
 from .tree import _paths, _splitter_loss
 
 FRESNEL_RETURN_LOSS_DB = 14.7  # a flat, clean glass end in air
@@ -71,11 +72,11 @@ class OdnReturnLoss:
     def problems(self) -> tuple[str, ...]:
         floor = self.min_orl_db
         out = []
-        if self.from_olt_db < floor - EPS:
+        if not at_least(self.from_olt_db, floor):
             out.append(f"From the OLT the ODN returns {self.from_olt_db:.1f} dB, under the class "
                        f"minimum of {floor:g} dB.")  # fmt: skip
         for n, rl in self.from_onu_db.items():
-            if rl < floor - EPS:
+            if not at_least(rl, floor):
                 out.append(f"From {n} the ODN returns {rl:.1f} dB, under the class minimum of "
                            f"{floor:g} dB.")  # fmt: skip
         return tuple(out)

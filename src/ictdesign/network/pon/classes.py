@@ -23,13 +23,9 @@ from typing import Literal
 
 from ...data import rows
 from ...optical.budget import OpticalError
+from ...precision import close
 
 Direction = Literal["downstream", "upstream"]
-
-
-# Float noise in a check against a limit: a computed value this close to the limit is at it.
-# Shared by budget, orl and reach; becomes ictdesign.precision.EPS once that module lands (#497).
-EPS = 1e-9
 
 
 class PonError(OpticalError):
@@ -122,7 +118,7 @@ class PathClass:
     def balanced(self) -> bool:
         """True when each direction's power budget closes over exactly the class's maximum
         loss, as the Recommendations set them."""
-        return all(abs(k.max_loss_db - self.max_loss_db) < 1e-9
+        return all(close(k.max_loss_db, self.max_loss_db)
                    for k in (self.downstream, self.upstream))  # fmt: skip
 
 
