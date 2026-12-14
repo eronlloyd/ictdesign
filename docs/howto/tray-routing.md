@@ -221,11 +221,14 @@ standard's rule. With 72 cables from every cabinet, the last cabinet in each 12 
 its cables across the 360 from the five before it:
 
 ```pycon
->>> plan = route_cables(lay, [
-...     Cable(f"{p.rack.name}-MDA", p.rack.name, "MDA", CableLine.of("cat6a", 72), slack_m=3)
-...     for p in lay.racks
-...     if p.rack.name != "MDA"
-... ])
+>>> plan = route_cables(
+...     lay,
+...     [
+...         Cable(f"{p.rack.name}-MDA", p.rack.name, "MDA", CableLine.of("cat6a", 72), slack_m=3)
+...         for p in lay.racks
+...         if p.rack.name != "MDA"
+...     ],
+... )
 >>> print(next(p for p in plan.problems if p.kind == "cable-dam"))
 warning (cable-dam): 72 cables drop out of Row A (pathway:Row A:1) to A6 across 360 cables running on past them, a bundle about 54 mm deep, over 50% of the 102 mm tray: the dropping cables pile up over it (a cable dam). Give them a lane on the drop's side, or route the cables running past in another tray.
 ```
