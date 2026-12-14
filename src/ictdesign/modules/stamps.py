@@ -53,12 +53,14 @@ from ..geometry.plan import Point
 from ..parts.assembly import Line, Occurrence, PartType, Placement
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from ..spaces.capacity import RackProfile
     from ..spaces.clearances import Clearance
     from ..spaces.floor import Layout, RackRole, Space
     from ..spaces.racks import Rack
+    from .rollup import Supply
 
-__all__ = ["ModuleError", "ModuleRack", "SubModule", "Module", "row", "stamp", "array", "grid",
-           "flatten", "footprint", "name_of"]  # fmt: skip
+__all__ = ["ModuleError", "ModuleRack", "SubModule", "Override", "Module", "row", "stamp",
+           "array", "grid", "flatten", "footprint", "name_of"]  # fmt: skip
 
 FACINGS = {"north": (0.0, -1.0), "south": (0.0, 1.0), "east": (1.0, 0.0), "west": (-1.0, 0.0)}
 _SLUG = re.compile(r"[^a-z0-9]+")
@@ -74,7 +76,8 @@ class ModuleRack:
     the module's own coordinates, its front to ``facing``, as ``spaces.floor.PlacedRack``.
     ``group`` names the lineup it stands in (a row): each copy gets its own rack group for it,
     so aisles are found between rows. The rack's own name is its name in the module, and must
-    be unique there."""
+    be unique there. ``profile`` (a ``spaces.capacity.RackProfile``) gives its load for
+    ``modules.rollup``."""
 
     rack: Rack
     x_mm: float
@@ -84,6 +87,7 @@ class ModuleRack:
     role: RackRole | None = None
     clearance: Clearance | None = None
     tags: tuple[str, ...] = ()
+    profile: RackProfile | None = None  # its IT load, heat, weight and fibers, for roll-ups
 
     def __post_init__(self):
         if self.facing not in FACINGS:
@@ -130,11 +134,25 @@ class SubModule:
 
 
 @dataclass(frozen=True, slots=True)
+class Override:
+    """A change to one copy of a module, by the member's name in the module (``A10``, or
+    ``POD-2/A10`` for a member of a sub-module): with no ``rack`` the member is left out of
+    the copy; with one, the member's rack is swapped for it, in the same place."""
+
+    member: str
+    rack: Rack | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class Module:
     """A type of repeatable infrastructure: ``members`` in its own coordinates (``ModuleRack``,
     ``spaces.floor.Keepout``, ``Pathway`` and ``Space``, and ``SubModule``), and its footprint,
     ``size_mm`` along x and y from its origin (``None``: the extent of its members). ``kind``
     says what it is (``row``, ``pod``, ``block``, ``hall``); ``source`` where it comes from.
+    ``supplies`` (``modules.rollup.Supply``) declare what it provides its members: power on
+    each path, cooling, uplinks, the floor rating it needs. ``overrides`` are the changes a
+    variant (``variant``) made to the type it came from; copies stamped with overrides keep
+    the type's slug, so they stay copies of one module.
 
     It lists its parts as ``parts.assembly.Line``s (each rack's type, its devices, and each
     sub-module), so ``parts.assembly.explode`` and ``bom`` work on its copies."""
@@ -145,6 +163,8 @@ class Module:
     kind: str = "module"
     size_mm: tuple[float, float] | None = None
     source: str = ""
+    supplies: tuple[Supply, ...] = ()
+    overrides: tuple[Override, ...] = ()
     level: str = field(default="element", init=False, repr=False)
     unit: str = field(default="each", init=False, repr=False)
 
@@ -168,6 +188,40 @@ class Module:
     @property
     def depth_mm(self) -> float:
         return self.size_mm[1]  # type: ignore[index]
+
+    def variant(self, *overrides: Override) -> Module:
+        """This module with ``overrides`` applied: members left out or racks swapped, by
+        name, a ``SubModule``'s members by ``<sub>/<member>``. The variant keeps the slug and
+        lists its overrides, and its footprint stays the type's.
+
+        >>> from ictdesign.spaces.racks import Rack, rack_type
+        >>> cab = rack_type("generic-cabinet-42u-600x1070")
+        >>> r = Module("row", "Row", row([Rack(cab, name=f"A{i}") for i in (1, 2, 3)], (0, 0)))
+        >>> v = r.variant(Override("A3"))
+        >>> [m.name for m in v.members], v.size_mm, v.slug
+        (['A1', 'A2'], (1800, 1070), 'row')
+        """
+        members = list(self.members)
+        for o in overrides:
+            head, _, rest = o.member.partition("/")
+            i = next((i for i, m in enumerate(members) if _member_name(m) == head), None)
+            if i is None:
+                raise ModuleError(f"{self.slug} has no member “{head}” to override.")
+            m = members[i]
+            if rest:
+                if not isinstance(m, SubModule):
+                    raise ModuleError(f"“{head}” in {self.slug} is not a sub-module.")
+                sub = m.module.variant(Override(rest, o.rack))
+                members[i] = replace(m, module=sub)
+            elif o.rack is None:
+                members[i] = None
+            elif isinstance(m, ModuleRack):
+                members[i] = replace(m, rack=replace(o.rack, name=m.name))
+            else:
+                raise ModuleError(f"“{head}” in {self.slug} is not a rack to swap.")
+        kept = tuple(m for m in members if m is not None)
+        return replace(self, members=kept, size_mm=self.size_mm,
+                       overrides=(*self.overrides, *overrides))  # fmt: skip
 
     def parts(self) -> tuple[Line, ...]:
         """Each rack's type and devices, and each sub-module, as ``Line``s in member order."""
@@ -269,7 +323,8 @@ def _corner_placement(module: Module, corner: Point, rotation_deg: float,
 
 def row(racks: Sequence[Rack], start: Point, *, facing: str = "south", group: str = "",
         gap_mm: float = 0.0, role: RackRole | None = None, clearance: Clearance | None = None,
-        tags: tuple[str, ...] = ()) -> tuple[ModuleRack, ...]:  # fmt: skip
+        tags: tuple[str, ...] = (), profile: RackProfile | None = None,
+        ) -> tuple[ModuleRack, ...]:  # fmt: skip
     """Racks side by side in a module from ``start`` (the north-west corner of the row's
     footprint), eastward for a row facing north or south and southward for one facing east or
     west, ``gap_mm`` apart, as ``spaces.floor.Layout.row`` places them on a floor.
@@ -288,6 +343,8 @@ def row(racks: Sequence[Rack], start: Point, *, facing: str = "south", group: st
         The gap between neighbors.
     role, clearance, tags
         As ``spaces.floor.PlacedRack`` takes them.
+    profile
+        Their ``spaces.capacity.RackProfile``, for ``modules.rollup``.
 
     Returns
     -------
@@ -297,7 +354,7 @@ def row(racks: Sequence[Rack], start: Point, *, facing: str = "south", group: st
     x, y = start
     out = []
     for rack in racks:
-        m = ModuleRack(rack, x, y, facing, group, role, clearance, tags)
+        m = ModuleRack(rack, x, y, facing, group, role, clearance, tags, profile)
         w, h = m.size_mm
         if facing in ("north", "south"):
             x += w + gap_mm
@@ -308,7 +365,7 @@ def row(racks: Sequence[Rack], start: Point, *, facing: str = "south", group: st
 
 
 def stamp(module: Module, name: str, at: Point = (0.0, 0.0), *, rotation_deg: float = 0.0,
-          mirror: bool = False) -> Occurrence:  # fmt: skip
+          mirror: bool = False, overrides: Sequence[Override] = ()) -> Occurrence:  # fmt: skip
     """One copy of ``module``, named ``name`` and keyed ``module:<name>``, with the north-west
     corner of its footprint at ``at`` on the floor, mirrored north to south first if
     ``mirror``, then turned ``rotation_deg`` (a multiple of 90) counterclockwise in plan.
@@ -331,6 +388,8 @@ def stamp(module: Module, name: str, at: Point = (0.0, 0.0), *, rotation_deg: fl
         Its turn, in steps of 90°.
     mirror
         Mirror it north to south (rows swap ends of the module) before turning it.
+    overrides
+        Changes to this copy alone (``Override``): a rack left out or swapped.
 
     Returns
     -------
@@ -339,6 +398,8 @@ def stamp(module: Module, name: str, at: Point = (0.0, 0.0), *, rotation_deg: fl
     """
     _check_name(name)
     _check_turn(rotation_deg, name)
+    if overrides:
+        module = module.variant(*overrides)
     at_ = _corner_placement(module, at, rotation_deg, mirror)
     # A Module is a Composite; Occurrence's hint stays narrow for its JSON schema.
     return Occurrence(f"module:{name}", module, at_)  # type: ignore[arg-type]
