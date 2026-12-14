@@ -166,6 +166,70 @@ Level 3,3.110,Training,30,45,3
 <!-- output: table as room-schedule-table.svg -->
 ![A room schedule grouped by level, with units in its headings](images/room-schedule-table.svg)
 
+## Sections, details and the north arrow
+
+A section cut, a detail callout or an elevation marker on a plan points to the view it refers
+to, and its bubble reads that view's number over the number of its sheet. Give the target view a
+`ref` and put a [`draw.marks.Reference`](../reference/draw/marks.md) to it in the plan view's
+`marks`, placed in the plan's own units: the set fills in the bubble when it draws the page, and
+links it to that sheet in the PDF and SVG, so moving a view to another sheet moves every bubble
+that points to it. `north_deg` puts a north arrow in the view's top right corner, turned from
+straight up the page:
+
+```python
+from ictdesign.draw import Drawing, Rect, Text
+from ictdesign.draw.marks import Reference
+from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
+
+plan = Drawing().add(
+    Rect(0, 0, 19200, 13200, stroke="#000", width=50.0),
+    Text(9600, 9000, "Data hall 1", 400),
+)
+section = Drawing().add(Rect(0, 0, 19200, 4200, stroke="#000", width=50.0))
+detail = Drawing().add(Rect(0, 0, 2400, 2400, stroke="#000", width=20.0))
+marks = (
+    Reference("section", "A", at=(2000, 6000), to=(17000, 6000), side="left"),
+    Reference("detail", "rack-row", at=(15000, 2500), radius=1500),
+    Reference("elevation", "east-wall", at=(17500, 11000), look_deg=0),
+)
+ss = SheetSet(
+    Project("Example data center"),
+    [
+        Sheet(
+            "T-101",
+            "Floor plan",
+            [View(plan, (40, 40, 560, 420), "1:50", "Floor plan", "1", marks=marks, north_deg=0)],
+        ),
+        Sheet(
+            "T-201",
+            "Elevations",
+            [View(plan, (40, 40, 300, 200), "1:100", "East wall", "2", ref="east-wall")],
+        ),
+        Sheet(
+            "T-301",
+            "Sections",
+            [View(section, (40, 40, 560, 200), "1:50", "Section A", "1", ref="A")],
+        ),
+        Sheet(
+            "T-501",
+            "Details",
+            [View(detail, (40, 40, 300, 300), "1:10", "Rack row", "4", ref="rack-row")],
+        ),
+    ],
+    cover=False,
+    index_number="",
+)
+plan_page = ss.pages()[0]
+print(ss.targets())
+```
+
+<!-- output: plan_page as sheet-references.svg -->
+![Sheet T-101 with a section cut whose bubbles read 1 over T-301, a detail callout reading 4 over T-501, an elevation marker reading 2 over T-201 and a north arrow](images/sheet-references.svg)
+
+`check` reports a mark whose target view isn't in the set, two views with the same `ref`, and a
+target with no view number for the bubble to read; the bubble of a mark that points nowhere
+draws question marks, so the page shows it too.
+
 ## Tags on plans
 
 A door number, a hardware set or a device tag is a [`draw.tags.Tag`](../reference/draw/tags.md):
@@ -282,8 +346,8 @@ T-101 scale Plan at 1:50 is 384 × 264 mm, more than its 200 × 188 mm box.
 
 ## Learn more
 
-- [`draw.sheets`](../reference/draw/sheets.md) and [`draw.keynotes`](../reference/draw/keynotes.md):
-  every class and function.
+- [`draw.sheets`](../reference/draw/sheets.md), [`draw.marks`](../reference/draw/marks.md) and
+  [`draw.keynotes`](../reference/draw/keynotes.md): every class and function.
 - [Put links in drawings and drawing sets](links.md): the set's PDF jumps from its index and
   its bubbles to each sheet, and opens with an outline of them.
 - [Lay out a data hall](floor-plan.md) and [coordinate it in height](hall-views.md): the

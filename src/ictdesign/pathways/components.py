@@ -62,7 +62,7 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
 
 __all__ = ["CARRIERS", "MATERIALS", "OPEN_TRAYS", "Product", "Component", "ComponentError",
            "Material", "along", "products", "product", "carrier_of", "components", "fill",
-           "material_of", "fitting_radius"]  # fmt: skip
+           "material_of", "fitting_radius", "rods", "check_supports"]  # fmt: skip
 
 Point3 = tuple[float, float, float]
 
@@ -566,6 +566,101 @@ def components(layout: Layout) -> list[Component]:
                              min(prod.outer_mm, 300.0), prod.depth_mm, w.service,
                              arms=((nx + 0.0, ny + 0.0),), mount=rk))  # fmt: skip
     return out
+
+
+TRAPEZE_OVERHANG_MM = 75.0  # how far a trapeze bar reaches past the tray each side, typical
+ROD_INSET_MM = 30.0  # a hanger rod's distance in from the bar's end, typical
+FITTING_SUPPORT_MM = 609.6  # a support within 2 ft of each side of a fitting (pending)
+FITTING_SUPPORT_SOURCE = ("NEMA VE 2, Cable Tray Installation Guidelines: supports within 2 ft "
+                          "of each side of a fitting (needs validation, pending)")  # fmt: skip
+
+
+def rods(c: Component) -> list[tuple[float, float]]:
+    """Where a trapeze support's two hanger rods are, in plan; none for a stand."""
+    if c.kind != "support" or c.mount != "trapeze":
+        return []
+    p = c.points[0][:2]
+    u = c.arms[0] if c.arms else (1.0, 0.0)
+    n = (u[1], -u[0])
+    reach = c.width_mm / 2 + TRAPEZE_OVERHANG_MM - ROD_INSET_MM
+    return [(p[0] + n[0] * reach, p[1] + n[1] * reach), (p[0] - n[0] * reach, p[1] - n[1] * reach)]
+
+
+def check_supports(layout: Layout, parts: Sequence[Component] | None = None) -> list:
+    """Supports that clash or are missing, as ``ictdesign.problems.Problem`` warnings:
+
+    * ``support-clash``: a trapeze's hanger rod that runs through an overhead keepout (a light,
+      a sprinkler head, a duct, a beam) or through another pathway above the tray it holds,
+      between the tray and the ceiling;
+    * ``support-fitting``: an overhead bend, tee or cross with no support within
+      ``FITTING_SUPPORT_MM`` of the fitting on one of its runs.
+    """
+    from ..geometry.plan import inside
+    from ..problems import Problem
+
+    parts = components(layout) if parts is None else list(parts)
+    ways = {w.name: w for w in layout.pathways}
+    out = []
+    for c in parts:
+        if c.kind != "support" or c.mount != "trapeze":
+            continue
+        top, bottom = c.points[0][2], c.points[1][2]  # the ceiling and the tray's underside
+        lo = bottom + c.depth_mm
+        for q in rods(c):
+            for k in layout.floor.keepouts:
+                if k.on_floor or not inside(q, k.outline):
+                    continue
+                k_top = top if k.z_max_mm is None else k.z_max_mm
+                if k.z_min_mm < top - _EPS and k_top > lo + _EPS:
+                    out.append(Problem("support-clash", f"A hanger rod of {c.key} runs through "
+                                       f"{k.name} ({k.kind}): move the support along the "
+                                       "tray or hang it from a bridge across.",
+                                       (c.key, k.name), "warning"))  # fmt: skip
+            for w in layout.pathways:
+                if w.name == c.pathway or w.kind != "overhead":
+                    continue
+                if not lo + _EPS < w.elevation_mm < top - _EPS:
+                    continue
+                if any(b[0] <= q[0] <= b[2] and b[1] <= q[1] <= b[3] for b in w.boxes()):
+                    out.append(Problem("support-clash", f"A hanger rod of {c.key} runs through "
+                                       f"{w.name} above {c.pathway}: move the support, or hang "
+                                       "both from one multi-tier trapeze.", (c.key, w.name),
+                                       "warning"))  # fmt: skip
+    sup = [c for c in parts if c.kind == "support"]
+    for c in parts:
+        if c.kind not in ("bend", "tee", "cross") or c.carrier in ("conduit", "jhook"):
+            continue
+        if not any(ways[n].kind == "overhead" for n in c.pathways if n in ways):
+            continue
+        p = c.points[0][:2]
+        h = c.width_mm / 2
+        bare = []
+        for ax, ay in c.arms:
+            near = False
+            for s in sup:
+                if s.pathway not in c.pathways:
+                    continue
+                q = s.points[0][:2]
+                t = (q[0] - p[0]) * ax + (q[1] - p[1]) * ay
+                off = abs(-(q[0] - p[0]) * ay + (q[1] - p[1]) * ax)
+                if off <= _EPS + 1 and 0 < t <= h + FITTING_SUPPORT_MM + _EPS:
+                    near = True
+                    break
+            if not near:
+                bare.append(_compass(ax, ay))
+        if bare:
+            out.append(Problem("support-fitting", f"{c.key} ({c.kind}) has no support within "
+                               f"{FITTING_SUPPORT_MM:.0f} mm on its {', '.join(bare)} run"
+                               f"{'s' if len(bare) > 1 else ''}: add one on each side.",
+                               (c.key,), "warning", FITTING_SUPPORT_SOURCE))  # fmt: skip
+    return out
+
+
+def _compass(x: float, y: float) -> str:
+    """The plan direction of a unit vector, x east and y south."""
+    if abs(x) >= abs(y):
+        return "east" if x > 0 else "west"
+    return "south" if y > 0 else "north"
 
 
 @keywords("standard")

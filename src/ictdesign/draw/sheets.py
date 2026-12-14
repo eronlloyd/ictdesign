@@ -80,6 +80,7 @@ from .keynotes import (
     printable,
     refs_in,
 )
+from .marks import Reference, draw_reference, north_arrow
 from .shapes import (
     Arc,
     Circle,
@@ -698,6 +699,12 @@ class View:
     view's text annotative, as CAD does: text that would print smaller is set at that size,
     so a plan's labels stay legible at 1:100.
 
+    ``ref`` names the view for the reference marks that point to it (``draw.marks``), and
+    ``marks`` are the marks placed on it: section cuts, detail callouts and elevation markers
+    whose bubbles the set fills in with the target's view and sheet numbers. ``north_deg``
+    draws a north arrow in the view's top right corner, turned that many degrees
+    counterclockwise from straight up the page.
+
     ``keynotes`` tags keynotes of the set's register on the view (``draw.keynotes``), placed
     in the drawing's units; with ``model_keynotes`` (the default) every part of the drawing
     whose ``Meta`` data names a keynote is tagged too."""
@@ -710,6 +717,9 @@ class View:
     crop: tuple[float, float, float, float] | None = None
     graphic_scale: bool = True
     min_text_mm: float = 0.0  # annotative text: text smaller on paper is set at this size
+    ref: str = ""  # the name reference marks elsewhere in the set point to this view by
+    marks: tuple[Reference, ...] = ()
+    north_deg: float | None = None  # a north arrow, turned from straight up the page
     keynotes: tuple[KeynoteRef, ...] = ()
     model_keynotes: bool = True  # tag parts whose Meta data names a keynote
 
@@ -1169,6 +1179,17 @@ class SheetSet:
                                    severity="warning"))  # fmt: skip
         return out
 
+    def targets(self) -> dict[str, tuple[str, str]]:
+        """Every view with a ``ref``, as the view number and sheet number its reference
+        marks read: ``{"S1": ("3", "T-301")}``. The first view of a ref wins; ``check``
+        reports the rest."""
+        out: dict[str, tuple[str, str]] = {}
+        for s in self.ordered():
+            for v in s.views:
+                if v.ref and v.ref not in out:
+                    out[v.ref] = (v.number, s.number)
+        return out
+
     def index_rows(self) -> list[tuple[str, ...]]:
         rows = []
         latest = self.revisions[-1].name if self.revisions else ""
@@ -1218,6 +1239,16 @@ class SheetSet:
             if refs:
                 vt, _, _ = v.transform(self.system)
                 d.add(*draw_tags(refs, vt.apply))
+            if v.marks:
+                vt, _, _ = v.transform(self.system)
+                targets = self.targets()
+                for m in v.marks:
+                    number, on = targets.get(m.target, ("", ""))
+                    href = f"#{on}" if on and _anchor(on) else ""
+                    d.add(*draw_reference(m, vt.apply, vt.scale_factor, number, on, href))
+            if v.north_deg is not None:
+                bx, by, bw, _ = v.box
+                d.add(*north_arrow(bx + bw - 10, by + 12, v.north_deg))
             if v.title:
                 bx, by, _, bh = v.box
                 d.add(*view_title(bx, by + bh - View.TITLE_MM + 2, v.title, v.number,
@@ -1434,8 +1465,10 @@ class SheetSet:
     def check(self, pages: list[Drawing] | None = None) -> list[Problem]:
         """What would be wrong on paper: sheet numbers that aren't UDS numbers, repeated or
         given out of order; views whose drawing doesn't fit their box at their scale; text
-        smaller than ``min_text_mm`` and lines thinner than ``min_line_mm`` at print size."""
-        out: list[Problem] = self._check_keynotes()
+        smaller than ``min_text_mm`` and lines thinner than ``min_line_mm`` at print size;
+        and reference marks (``View.marks``) whose target view isn't in the set, two views
+        with one ``ref``, or a target with no view number for its bubble to read."""
+        out: list[Problem] = self._check_references() + self._check_keynotes()
         seen: set[str] = set()
         for s in self.sheets:
             if s.number in seen:
@@ -1493,6 +1526,34 @@ class SheetSet:
                 out.append(_on(number, "lines", f"{thin} lines thinner than "
                                    f"{self.min_line_mm:g} mm at print size, the thinnest "
                                    f"{thinnest:.3f} mm."))  # fmt: skip
+        return out
+
+    def _check_references(self) -> list[Problem]:
+        out: list[Problem] = []
+        where: dict[str, str] = {}
+        for s in self.sheets:
+            for v in s.views:
+                if not v.ref:
+                    continue
+                if v.ref in where:
+                    out.append(_on(s.number, "reference", f"View ref {v.ref!r} is used twice, "
+                                       f"on {where[v.ref]} and {s.number}: marks point to "
+                                       f"the first."))  # fmt: skip
+                    continue
+                where[v.ref] = s.number
+        targets = self.targets()
+        for s in self.sheets:
+            for v in s.views:
+                for m in v.marks:
+                    name = f"{m.kind.title()} mark on {v.title or 'a view'}"
+                    if m.target not in targets:
+                        out.append(_on(s.number, "reference", f"{name} points to view "
+                                           f"{m.target!r}, which no sheet in the set "
+                                           "has."))  # fmt: skip
+                    elif not targets[m.target][0]:
+                        out.append(_on(s.number, "reference", f"{name} points to view "
+                                           f"{m.target!r}, which has no view number for "
+                                           "its bubble."))  # fmt: skip
         return out
 
     def pdf(self, pages: list[Drawing] | None = None) -> bytes:

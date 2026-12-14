@@ -244,6 +244,7 @@ nav = [
       { "draw.layout" = "reference/draw/layout.md" },
       { "draw.links" = "reference/draw/links.md" },
       { "draw.lower" = "reference/draw/lower.md" },
+      { "draw.marks" = "reference/draw/marks.md" },
       { "draw.pdf" = "reference/draw/pdf.md" },
       { "draw.png" = "reference/draw/png.md" },
       { "draw.route" = "reference/draw/route.md" },
