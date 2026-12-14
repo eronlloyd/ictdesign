@@ -4,9 +4,12 @@ of parts with positions and ratings, checked against cited limits.
 * ``rooms``: rooms with their type, walls, surfaces and finishes, occupant load from the
   building code (IBC 2021), and divisible rooms with their partition states, from
   ``data/av_rooms.toml``
+* ``seating``: seat layouts (theater, classroom, boardroom, U-shape, cabaret) laid out in a
+  room, the clear width between rows (IBC 2021), and wheelchair spaces, companion seats and
+  assistive listening receivers (2010 ADA Standards), from ``data/av_seating.toml``
 * ``problems``: what the A/V checks find, one ``Problem`` shape for them all
 
-Seating, display sizing (AVIXA V202.01 DISCAS), sightlines and the room sheets follow in 0.6,
+Display sizing (AVIXA V202.01 DISCAS), sightlines and the room sheets follow in 0.6,
 then audio, acoustics, conferencing, signal flow and room scheduling (issue #411). Every value
 from a standard or code is pending validation. Every quantity carries its unit in its name:
 ``_mm``, ``_m``, ``_m2``, ``_m3``.
