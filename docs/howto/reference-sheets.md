@@ -24,7 +24,7 @@ sheet in the library is on the [Resources](../resources/index.md) page, to print
 ```pycon
 >>> from ictdesign.refsheets import SHEETS, sheet
 >>> sorted(SHEETS)
-['connector-field-guide', 'connector-types', 'fiber-cables', 'fiber-color-code', 'fiber-reach', 'ipv4-subnetting', 'mpo-polarity', 'optical-loss-budget', 'pluggable-form-factors', 'poe-at-a-glance', 'reading-an-otdr-trace', 'rj45-pinouts']
+['connector-field-guide', 'connector-types', 'copper-channel', 'fiber-cables', 'fiber-color-code', 'fiber-reach', 'ipv4-subnetting', 'mpo-polarity', 'optical-loss-budget', 'pluggable-form-factors', 'poe-at-a-glance', 'reading-an-otdr-trace', 'rj45-pinouts']
 >>> s = sheet("rj45-pinouts")
 >>> s.title
 'RJ45 pinouts: T568A, T568B and the pins each application uses'
@@ -202,6 +202,20 @@ numbers are the library's, not the drawn expression's:
 
 <!-- output: d as optical-loss-budget-wide.svg -->
 ![Optical loss budget, worked: four steps for a 2.5 km 10GBASE-LR link at 1310 nm. Link attenuation A = α·L + n_c·a_c + n_s·a_s + M_c = 0.4 dB/km × 2.5 km + 2 × 0.5 dB + 4 × 0.1 dB + 3 dB = 5.4 dB; allowed A_max = P_min − S_rx − P_pen − M = 6.2 dB; received power −13.6 dBm against −14.4 dBm; 0.8 dB spare; beside a stacked bar of fiber, connectors, splices and margin against the 6.2 dB allowed, and a table of the components](images/optical-loss-budget-wide.svg)
+
+Anatomy of a copper channel draws the parts from the switch to the device, which of them
+make the permanent link, and the limits [`copper.transmission`](../reference/copper/transmission.md)
+holds each to:
+
+```pycon
+>>> from ictdesign.copper.transmission import combined_cord_length_m
+>>> combined_cord_length_m(90, cord_awg=26)
+8.0
+>>> d = sheet("copper-channel").page("wide")
+```
+
+<!-- output: d as copper-channel-wide.svg -->
+![Anatomy of a copper channel: switch, equipment cord, patch panel 1, patch cord, patch panel 2, horizontal cable, an optional consolidation point 3, cable, outlet 4, work area cord and device; the permanent link from patch panel 2 to the outlet, at most 90 m with 3 connections, and the channel from cord end to cord end, at most 100 m with 4; a chart of channel insertion loss across frequency for Categories 5e, 6 and 6A, and a table of the length, connection, cord and skew rules](images/copper-channel-wide.svg)
 
 ## Pick a format
 

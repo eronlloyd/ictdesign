@@ -7,6 +7,10 @@
     "revision": 1,
     "digest": "58ec3211be8cfed472f39dd98ee78bcafea5294c26341ae16a70823d7bfd5209"
   },
+  "copper-channel": {
+    "revision": 1,
+    "digest": "7366126059a163068516caa29a019cd7ed1795002d910cd65a7a5205f7110f38"
+  },
   "fiber-cables": {
     "revision": 1,
     "digest": "def1a7b75b150b8f9141e45627ec1135bd1f80a96df02ea4ab3ccb4e29658d86"

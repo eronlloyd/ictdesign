@@ -834,3 +834,24 @@ def test_optical_loss_budget_sheet_shows_the_library_s_numbers():
     assert power.passes
     for f in s.formats:
         assert s.check(f) == []
+
+
+def test_copper_channel_sheet_states_the_transmission_limits():
+    from ictdesign.copper.transmission import combined_cord_length_m, limits
+
+    s = sheet("copper-channel")
+    for slug in ("cat5e-channel", "cat6-permanent-link", "cat6a-channel"):
+        row = s.item(slug)[1]
+        category, _, link = slug.partition("-")
+        lim = limits(category, link)
+        assert (row["max_length_m"], row["max_connections"], row["max_mhz"]) == (
+            lim.max_length_m,
+            lim.max_connections,
+            lim.max_mhz,
+        )
+    # hand check of the outlet formula: (102 - 90) / 1.5 = 8 m of 26 AWG cord
+    assert combined_cord_length_m(90, 26) == 8.0
+    texts = _texts(s.page("wide"))
+    assert "Permanent link: at most 90 m, 3 connections" in texts
+    for f in s.formats:
+        assert s.check(f) == []

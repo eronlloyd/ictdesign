@@ -141,6 +141,19 @@ Every module to one scale, front (the cable end) to the left. Sizes from the MSA
 
 ### Copper
 
+#### Anatomy of a copper channel: from the switch to the device
+
+r1 · 1 page
+
+[![A channel drawn left to right: Switch, Equipment cord, Patch panel, Patch cord, Patch panel, Horizontal cable, Consolidation point (optional), Cable, Outlet, Work area cord, Device, with its 4 connections numbered. The permanent link runs from the second patch panel to the outlet, at most 90 m with 3 connections; the channel runs from cord end to cord end, at most 100 m with 4. A chart of the channel insertion loss allowed across frequency: Cat 5e to 100 MHz, 24 dB at the top; Cat 6 to 250 MHz, 35.9 dB at the top; Cat 6A to 500 MHz, 49.3 dB at the top. Rules: Longest: channel 100 m, permanent link 90 m; Connections: channel 4, permanent link 3; Horizontal cable: channel 90 m, permanent link 90 m; Cords, all together: channel 10 m, permanent link none; Cords at 26 AWG, with 90 m horizontal: channel 8 m, permanent link none; Delay skew: channel 50 ns, permanent link 44 ns.](sheets/copper-channel.png){ loading=lazy }](sheets/copper-channel-letter.pdf)
+
+The permanent link is the cabling built into the building, tested once it is installed; the channel adds the cords at each end and is what the equipment sees. Keep the horizontal cable to 90 m and the cords to 10 m together, and the channel stays within 100 m.
+
+- **Print:** [PDF, US Letter](sheets/copper-channel-letter.pdf) · [PDF, ISO A4](sheets/copper-channel-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/copper-channel.png) · [SVG](sheets/copper-channel.svg)
+- **Data:** [JSON](../howto/data/copper-channel.json) · [Channels and permanent links CSV](../howto/data/copper-channel-links.csv)
+- **To be verified:** ANSI/TIA-568.2-D, for the limits carried from 568-C.2 (#136)
+
 #### PoE at a glance: PSE types and power classes
 
 r1 · 1 page
