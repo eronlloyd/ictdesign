@@ -140,3 +140,14 @@ def test_float_noise_at_the_budget_still_passes():
     # 0.1 + 0.2 dB of other loss sums to 0.30000000000000004 dB: at a 0.3 dB budget, not over.
     r = calculate_loss(LossInput(1310, other_loss_db=0.1 + 0.2, margin_db=0, budget_db=0.3))
     assert r.total_db > 0.3 and r.passes
+
+
+def test_equal_launch_powers_are_allowed_but_equal_receiver_limits_are_not():
+    base = {"preset": "custom", "launch_power_min_dbm": -3, "launch_power_max_dbm": 2,
+            "rx_sensitivity_dbm": -14, "rx_overload_dbm": 0}  # fmt: skip
+    PowerInput(**{**base, "launch_power_min_dbm": 2})  # min = max: a fixed launch power
+    with pytest.raises(OpticalError, match="cannot exceed"):
+        PowerInput(**{**base, "launch_power_min_dbm": 2.1})
+    PowerInput(**{**base, "rx_overload_dbm": -13.9})
+    with pytest.raises(OpticalError, match="higher than receiver sensitivity"):
+        PowerInput(**{**base, "rx_overload_dbm": -14})
