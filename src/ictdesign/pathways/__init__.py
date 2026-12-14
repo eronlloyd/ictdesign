@@ -3,5 +3,5 @@
 (``microtrench``), the installed pieces of a layout's pathways and J-hooks (``components``),
 cables routed through them with the fill of every segment (``routing``), the pathways drawn as
 installed (``detail``), every piece as an assembly of its parts for a bill of materials
-(``assemblies``), and the horizontal pathway's drops, sleeves, surface raceway and pull boxes
-(``drops``)."""
+(``assemblies``), the horizontal pathway's drops, sleeves, surface raceway and pull boxes
+(``drops``) and firestop where it passes through rated barriers (``firestop``)."""
