@@ -31,6 +31,7 @@ and their optical path loss classes, ITU-T G.984.2 and G.9807.1) and ``clearance
 outlet faceplates, mountings and work area minimums) and ``devices.toml`` (devices served by
 outlets, with ports and PoE class) and ``access_points.toml`` (Wi-Fi access points and their
 radios) and ``drops.toml`` (horizontal pathway fill, support and pull point limits) and
+``firestop.toml`` (barrier constructions and penetrants by UL firestop system category) and
 ``backbone.toml`` (TIA-568 backbone distances by media), ``network.toml`` (network tiers and
 their oversubscription limits),
 ``optics.toml`` (fabric optics and the fibers each port lights), ``ethernet_pmds.toml``

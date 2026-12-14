@@ -11499,6 +11499,26 @@
   ],
   "stroke": 6,
   "styles": {
+   "barrier": {
+    "dash": true,
+    "layer": "spaces/fire-rated",
+    "opacity": 0.75,
+    "stroke": "#b42318",
+    "type": "Style",
+    "width": 70
+   },
+   "barrier-floor": {
+    "dash": true,
+    "layer": "spaces/fire-rated",
+    "stroke": "#b42318",
+    "type": "Style",
+    "width": 30
+   },
+   "barrier-label": {
+    "color": "#b42318",
+    "layer": "spaces/fire-rated/labels",
+    "type": "Style"
+   },
    "candidate": {
     "dash": true,
     "fill": "#eef7ee",
@@ -11601,6 +11621,13 @@
     "stroke": "#c27c00",
     "type": "Style",
     "width": 12
+   },
+   "firestop": {
+    "fill": "#fde3df",
+    "layer": "pathways/firestop",
+    "stroke": "#b42318",
+    "type": "Style",
+    "width": 14
    },
    "floor": {
     "fill": "#ffffff",
@@ -11921,7 +11948,7 @@
   ]
  },
  "format": "ictdesign.drawing",
- "hash": "sha256:5962b8d9984f080e088c12e24a91043b5455b7ea9ebb53a074cd6335d622395d",
+ "hash": "sha256:34a66b0ec480fc23abb1eae93518074e0d0bb9c706fc6a12eca06b0feecb8dc3",
  "library": "0.5.2",
  "revision": {
   "by": "EL",
