@@ -163,7 +163,7 @@ versioned documentation (#119).
 
 **0.6: IFC.** Export and import a layout as IFC through IfcOpenShell, as an optional extra, with the enhancements that enable BIM-style tools: one 3D description of a layout, stable element keys and a plan-to-3D coordinate frame, and the OCP data hall profile (#181, #184, #221 to #225, [milestone](https://github.com/eronlloyd/ictdesign/milestone/3)). Stable element keys, the plan-to-3D frame, pathway components and reading and writing IFC files are already on `main`, provisional, in [`ifc`](reference/ifc/index.md); PON design (#374) and the rest of the power package (#324) are part of 0.6 too, and so is the work moved from 0.5.3: the `spaces.floor` split (#130), type checking (#282), transceivers and parts in the catalog (#364), the rest of wireless (RF over fiber links, active and hybrid DAS, Wi-Fi, RF catalogs, NetBox export and CBRS; #448, #373), the reference sheet library (#417) and the content plans (#422 to #425). Target: 2026-12-19.
 
-**0.7: a routing engine, and 3D topologies and graphs.** One deterministic engine,
+**0.7: a routing engine, and security and A/V in the models.** One deterministic engine,
 `ictdesign.routing`, that routes pathways and cables in 3D, in either order. Route the cables
 through trays and conduit that exist, or route the connections first and size the pathways
 they need, with growth scenarios. Every route explains itself: which rules it met, which
@@ -176,9 +176,14 @@ failure what-ifs. On top come the reports: inspector and RCDD reviews, separatio
 A/V and data cabling, firestop and penetration schedules, and moves, adds and changes that
 touch the fewest installed cables. The core stays pure Python, with an optional solver extra
 for exact answers. Routes go out through IFC with the 0.6 work, so the two are planned
-together (#534). It builds on today's tray routing (#464), the pathway graph (#271), relative
-placement (#529) and clash detection (#492). TopologicPy comes as an optional extra once the
-foundational models are settled (#115, [milestone](https://github.com/eronlloyd/ictdesign/milestone/2)).
+together (#534). It builds on today's tray routing (#464) and the pathway graph (#271). 0.7 also
+refines the physical security and A/V packages and brings them into the 2D and 3D models and
+documents. Relative placement (#529), dynamic components (#493) and clash detection (#492)
+serve both ([milestone](https://github.com/eronlloyd/ictdesign/milestone/2)).
+
+**0.8: 3D topologies and graphs.** TopologicPy as an optional extra (#115), studied first
+against what the library's own graphs, geometry and routing already do, to decide what it is
+needed for ([milestone](https://github.com/eronlloyd/ictdesign/milestone/9)).
 
 **Later.** A project planner (#5).
 
