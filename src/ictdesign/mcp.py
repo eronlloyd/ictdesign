@@ -17,8 +17,8 @@ the agent keeps it. Inputs are capped as ``ictdesign.api`` caps them.
   ``design_edit``, ``design_check`` and ``design_from_text`` for a whole design
   (``ictdesign.design``).
 - Resources: each data table as JSON (``ictdesign://tables/{table}``), each model's JSON
-  Schema (``ictdesign://schemas/{model}``) and a guide to the text forms
-  (``ictdesign://guide``).
+  Schema (``ictdesign://schemas/{model}``), the identifier and polarity rules
+  (``ictdesign://rules/{topic}``) and a guide to the text forms (``ictdesign://guide``).
 - Prompts: ``plan_channel`` and ``review_rack``.
 
 ``server()`` builds the server, for a test or an embedding app to connect to in-process.
@@ -63,6 +63,10 @@ Design (design_edit, design_check): a JSON document of spaces, racks, devices an
 Start with design_edit(design=null, edits=[...]); pass the design it returns to the next
 call. Ops: add-space, add-rack, place, move, connect, disconnect, remove-space,
 remove-rack, remove-device. Problems carry the path of the field they are about.
+
+Name things as the identifier rules say (resource ictdesign://rules/identifiers, the
+TIA-606 forms such as 1DC.AD02-35:01), and see ictdesign://rules/polarity for the TIA-568.3
+polarity methods.
 
 Find slugs with lookup: rack-types, device-types, assemblies, connectors, joins,
 cable-types, conductor-sizes, conductor-materials, power-presets.
@@ -174,6 +178,11 @@ def server():
                   description="A model's JSON Schema: " + ", ".join(serialize.MODELS))  # fmt: skip
     def schema(model: str) -> str:
         return json.dumps(serialize.json_schema(model), ensure_ascii=False)
+
+    @out.resource("ictdesign://rules/{topic}", name="rules", mime_type="application/json",
+                  description="The rules the checks apply: " + ", ".join(api.RULES))  # fmt: skip
+    def rules(topic: str) -> str:
+        return json.dumps(api.rules(topic), ensure_ascii=False)
 
     @out.prompt("plan_channel", description="Plan and check a fiber channel between two "
                 "pieces of equipment, then draw it.")  # fmt: skip

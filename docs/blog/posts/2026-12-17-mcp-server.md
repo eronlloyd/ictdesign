@@ -43,7 +43,8 @@ can put an agent, a form and a pipeline on one set of checks.
   and cables) as one versioned JSON document with a
   [JSON Schema](../../schemas/design-1.schema.json). Every edit gives a new revision.
 - [`ictdesign.mcp`](../../reference/mcp.md): the `ictdesign-mcp` server, over stdio, with
-  twelve read-only tools, the data tables and schemas as resources, and two prompts.
+  twelve read-only tools, the data tables, schemas and the identifier and polarity rules as
+  resources, and two prompts.
 
 ## A problem an agent can act on
 

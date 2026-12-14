@@ -36,7 +36,9 @@ A client configured by a JSON file, such as Claude Desktop, takes the same comma
 ```
 
 The agent then sees twelve tools, a guide to the text forms (also sent as the server's
-instructions), each data table and JSON Schema as a resource, and two prompts.
+instructions), each data table and JSON Schema as a resource, the identifier and polarity
+rules (`ictdesign://rules/identifiers` and `ictdesign://rules/polarity`, from
+[`api.rules`](../reference/api.md)), and two prompts.
 
 | Tool | What it does |
 | --- | --- |
