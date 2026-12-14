@@ -35,7 +35,7 @@ Every quantity carries its unit in its name, so a value can't be read in the wro
 Data files keep the units they were published in (`od_in`, `weight_lb_per_ft`), and the module
 that reads a file converts them when it loads.
 
-Two documented exceptions:
+Three documented exceptions:
 
 - **Plan coordinates.** A point or box on a floor plan (`Point`, `Box` in
   [`spaces.floor`](../reference/spaces/floor.md)) is in millimeters, as the module says once,
@@ -43,9 +43,20 @@ Two documented exceptions:
   `Grid.origin_mm`, `PlacedRack.box_mm`.
 - **Cable lengths.** `Assembly.length` and `Cable.length` carry their unit in a separate
   `length_unit` field, as NetBox does, so a record round-trips through NetBox unchanged.
+  NetBox's own field names stay as NetBox has them too: `u_height`, `position` (in rack
+  units) and `maximum_draw` (in watts).
+- **Drawing coordinates.** Positions and sizes in `draw`, `schematic` and the sheet modules
+  are in the drawing's own units, millimeters on the sheet, as each drawing says once.
 
 Renamed quantities keep their old name for one minor release with a `DeprecationWarning`: in
 0.5.3, `PlacedRack.x`, `.y`, `.size` and `.box`, `Grid.origin`, `.pitch` and `.pitch_y`,
 `Candidate.y`, `.x0`, `.x1`, `.width` and `.depth`, the `Frame` sizes from
 `spaces.rack_views.frame`, `Layout.row(gap=)`, `capacity(step=)`, `pack(step=)` and
-`spaces.hall.top()` gained `_mm`.
+`spaces.hall.top()` gained `_mm`, and `optical.budget.DEFAULT_MARGIN` became
+`DEFAULT_MARGIN_DB` (`CONNECTOR_LOSS` and `SPLICE_LOSS`, already
+`optical.components.PLANNING_CONNECTION_DB` and `PLANNING_SPLICE_DB`, now warn).
+
+`tests/test_units_in_names.py` checks the rule: every public float constant, dataclass field
+and function parameter outside the drawing modules ends in a unit, is a unit, or is unitless by
+nature (`ratio`, `efficiency`). Names written before the check are listed in
+`tests/units_baseline.txt`; that list may only shrink.

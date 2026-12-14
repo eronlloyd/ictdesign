@@ -8,7 +8,8 @@ engine. With ``--files DIR`` it reads every ``.sor`` there with the library's ta
 
 It prints the median and 99th percentile parse time for a typical (64k-sample) and a large
 (256k-sample) file, the time to read only the events, a batch run, and peak memory against
-4 × file size + 1 MiB.
+4 × file size + 1 MiB. With ``--analyze`` it then times ``analyze()`` and the trace drawing
+(with its SVG size) on synthetic traces, or on the files of ``--files``.
 """
 
 import argparse
@@ -36,12 +37,67 @@ def timed(data, runs: int, **kwargs) -> tuple[float, float]:
     return statistics.median(times), times[min(len(times) - 1, int(len(times) * 0.99))]
 
 
+def best(call, runs: int) -> float:
+    """The shortest of ``runs`` timings of ``call``, in ms."""
+    times = []
+    for _ in range(runs):
+        start = time.perf_counter()
+        call()
+        times.append((time.perf_counter() - start) * 1000)
+    return min(times)
+
+
+def analysis(traces, runs: int) -> None:
+    """Print analyze() and drawing times for ``(name, trace)`` pairs."""
+    from ictdesign.draw.svg import to_svg
+    from ictdesign.optical.otdr.draw import trace_drawing
+
+    print(f"\n{'trace':<28} {'samples':>8} {'analyze ms':>11} {'draw ms':>8} {'SVG kB':>7}")
+    for name, trace in traces:
+        found = otdr.analyze(trace).apply(trace)
+        analyze_ms = best(lambda trace=trace: otdr.analyze(trace), runs)
+        draw_ms = best(lambda found=found: to_svg(trace_drawing(found)), runs)
+        size_kb = len(to_svg(trace_drawing(found))) / 1000
+        print(f"{name[:28]:<28} {len(trace.samples):>8} {analyze_ms:>11.1f} {draw_ms:>8.1f} "
+              f"{size_kb:>7.0f}")  # fmt: skip
+
+
+def synthetic_traces():
+    """Three synthetic fibers: short and sharp, long with a long pulse, and densely sampled."""
+    e = otdr.SyntheticEvent
+    return [
+        ("2 km, 30 ns", otdr.synthesize([e(700.0, 0.2), e(1400.0, 0.4, -50.0)], 2000.0, seed=1)),
+        (
+            "150 km, 20 us",
+            otdr.synthesize(
+                [e(40_000.0, 0.3), e(90_000.0, 0.2)],
+                150_000.0,
+                pulse_width_ns=20_000,
+                wavelength_nm=1550,
+                attenuation_db_per_km=0.19,
+                seed=2,
+            ),
+        ),
+        (
+            "60 km, 1 us, 65k samples",
+            otdr.synthesize(
+                [e(20_000.0, 0.3), e(41_000.0, 0.1)],
+                60_000.0,
+                pulse_width_ns=1000,
+                sample_spacing_m=60_000 * 1.25 / 65_000,
+                seed=3,
+            ),
+        ),
+    ]
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--files", type=Path, help="a folder of .sor files to read instead")
     parser.add_argument("--batch", type=int, default=1000, help="files in the batch run")
     parser.add_argument("--processes", type=int, default=1, help="worker processes for it")
     parser.add_argument("--runs", type=int, default=200, help="runs per timing")
+    parser.add_argument("--analyze", action="store_true", help="time analyze() and drawing too")
     args = parser.parse_args()
 
     if args.files:
@@ -86,6 +142,10 @@ def main() -> None:
         seconds = time.perf_counter() - start
     print(f"batch: {n} files in {seconds:.1f} s with {args.processes} process(es); "
           f"10,000 would take {seconds / n * 10_000:.0f} s")  # fmt: skip
+
+    if args.analyze:
+        traces = [(n, otdr.read(d)) for n, d in cases] if args.files else synthetic_traces()
+        analysis(traces, max(3, args.runs // 40))
 
 
 if __name__ == "__main__":

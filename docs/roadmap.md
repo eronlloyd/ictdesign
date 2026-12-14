@@ -60,9 +60,10 @@ and the values allowed, keyword-only quantities and units in names, then the MCP
 agent-driven design (#58), after the rest of the rename audit (#302). 0.5.3 follows, with
 that agent work and the MCP server, wireless and DAS (#373: passive DAS trees, coverage, ERCES grading, block diagrams and heat
 maps; [guide](howto/public-safety-das.md)), an IP address planner in
-`network.ipam` (#391) and changelog fragments (#380)
+`network.ipam` (#391), changelog fragments (#380), and the physical channel from the
+outlet to the entrance as far as it is ready (#571)
 ([milestone](https://github.com/eronlloyd/ictdesign/milestone/7)). It is the last 0.5
-release: the next milestone is 0.6. Progress is tracked in #289.
+release, on 2026-12-16: the next milestone is 0.6. Progress is tracked in #289.
 
 Some 0.6 and 0.5.3 work merged to `main` before 0.6 had its own branch, so it is in the 0.5.2
 package: `ictdesign.ifc`, the PON loss classes in `network.pon`, `network.wireless`, and the
@@ -163,10 +164,44 @@ storage, management and a NetBox build to come (#190, #194).
 channels, and pathways and conduit (#98 to #102); topic guides for each area (#118); and
 versioned documentation (#119).
 
-**0.6: IFC.** Export and import a layout as IFC through IfcOpenShell, as an optional extra, with the enhancements that enable BIM-style tools: one 3D description of a layout, stable element keys and a plan-to-3D coordinate frame, and the OCP data hall profile (#181, #184, #221 to #225, [milestone](https://github.com/eronlloyd/ictdesign/milestone/3)). In progress (#354): telecom rooms with their cabinets, runway, tray, conduit, J-hooks, supports and connected cords write as IFC4X3 or IFC4 that validates, with fill and load on each segment and the same GlobalIds on every issue; files read back, architects' and MEP models read as the site a layout is planned on, and floor plans carry each part's GlobalId ([post](blog/posts/2026-12-13-ifc-telecom-rooms.md), [how-to](howto/ifc.md)). Still to come: the OCP data hall profile (#181, #184). Stable element keys, the plan-to-3D frame, pathway components and reading and writing IFC files are already on `main`, provisional, in [`ifc`](reference/ifc/index.md); PON design (#374) and the rest of the power package (#324) are part of 0.6 too, and so is the work moved from 0.5.3: the `spaces.floor` split (#130), type checking (#282), transceivers and parts in the catalog (#364), the rest of wireless (RF over fiber links, active and hybrid DAS, Wi-Fi, RF catalogs, NetBox export and CBRS; #448, #373), the reference sheet library (#417) and the content plans (#422 to #425). The style engine closes 0.6 (#540): symbols, renderers and portable style files in the QGIS manner, for 2D drawings, 3D model views and IFC surface styles, with built-in styles for phases, tray fill, colorblind-safe and monochrome prints, and the Revit-like tray look ([how-to](howto/style-files.md)). Still to come: generators in 3D, line caps and joins, layer opacity and blend modes. Target: 2026-12-19.
+**0.6: IFC.** Export and import a layout as IFC through IfcOpenShell, as an optional extra, with the enhancements that enable BIM-style tools: one 3D description of a layout, stable element keys and a plan-to-3D coordinate frame, and the OCP data hall profile (#181, #184, #221 to #225, [milestone](https://github.com/eronlloyd/ictdesign/milestone/3)). In progress (#354): telecom rooms with their cabinets, runway, tray, conduit, J-hooks, supports and connected cords write as IFC4X3 or IFC4 that validates, with fill and load on each segment and the same GlobalIds on every issue; files read back, architects' and MEP models read as the site a layout is planned on, and floor plans carry each part's GlobalId ([post](blog/posts/2026-12-13-ifc-telecom-rooms.md), [how-to](howto/ifc.md)). Still to come: the OCP data hall profile (#181, #184). Stable element keys, the plan-to-3D frame, pathway components and reading and writing IFC files are already on `main`, provisional, in [`ifc`](reference/ifc/index.md); PON design (#374) and the rest of the power package (#324) are part of 0.6 too, and so is the work moved from 0.5.3: the `spaces.floor` split (#130), type checking (#282), transceivers and parts in the catalog (#364), the rest of wireless (RF over fiber links, active and hybrid DAS, Wi-Fi, RF catalogs, NetBox export and CBRS; #448, #373), the physical channel steps that miss 0.5.3 (#571), the reference sheet library (#417) and the content plans (#422 to #425). The style engine closes 0.6 (#540): symbols, renderers and portable style files in the QGIS manner, for 2D drawings, 3D model views and IFC surface styles, with built-in styles for phases, tray fill, colorblind-safe and monochrome prints, and the Revit-like tray look ([how-to](howto/style-files.md)). Still to come: generators in 3D, line caps and joins, layer opacity and blend modes. Target: 2026-12-19.
 
-**0.7: 3D topologies and graphs.** TopologicPy as an optional extra, once the foundational
-models are settled (#115, [milestone](https://github.com/eronlloyd/ictdesign/milestone/2)).
+**0.6.x: wireless design, refined.** A series of 0.6 releases, five or more, each taking
+wireless design further: RF over fiber and active and hybrid DAS; Wi-Fi access point counts,
+channel plans and cabling; measured surveys and multi-floor coverage; RF catalogs, schedules
+and NetBox export; CBRS, private 5G, small cells and neutral host; and validation against the
+fire and public safety codes, with antennas, remotes and coax in the IFC model (#373).
+
+**0.7: a routing engine, and security and A/V in the models.** One deterministic engine,
+`ictdesign.routing`, that routes pathways and cables in 3D, in either order. Route the cables
+through trays and conduit that exist, or route the connections first and size the pathways
+they need, with growth scenarios. Every route explains itself: which rules it met, which
+values it used and where they came from, and why it beat the next best route. The same input
+always gives the same route, so a design can be reviewed, diffed and approved like code. Under
+it is a layered graph of pathways, equipment, cables and logical channels, checked by a catalog
+of geometric tests. It routes many cables with fill in mind, plans pulls (tension, pull points
+and bends), proves A/B routes diverse with any shared tray, riser or room named, and runs
+failure what-ifs. On top come the reports: inspector and RCDD reviews, separation of security,
+A/V and data cabling, firestop and penetration schedules, and moves, adds and changes that
+touch the fewest installed cables. The core stays pure Python, with an optional solver extra
+for exact answers. Routes go out through IFC with the 0.6 work, so the two are planned
+together (#534). It builds on today's tray routing (#464) and the pathway graph (#271). 0.7 also
+refines the physical security and A/V packages and brings them into the 2D and 3D models and
+documents. Relative placement (#529), dynamic components (#493) and clash detection (#492)
+serve both. And 0.7 experiments widely with the MCP server and agent functions
+([milestone](https://github.com/eronlloyd/ictdesign/milestone/2)).
+
+**0.8: focus, flow and fun.** The release is about the people using the library: staying
+focused on the design, keeping in flow from idea to drawing, and enjoying the work. Design as
+code is refined so that it stays deterministic code in complex models: the same inputs give
+the same model, drawings and reports, however many parts, disciplines and changes are
+involved. Each discipline owns small layer files in git, combined into one model by a
+deterministic function, after the fragments of IFC5; two layers that disagree are an error
+unless one explicitly overrides the other. Agents coordinate the design across telecom, A/V
+and security, each working from the same checked model.
+TopologicPy comes as an optional extra (#115), studied first against what the library's own
+graphs, geometry and routing already do, to decide what it is needed for
+([milestone](https://github.com/eronlloyd/ictdesign/milestone/9)).
 
 **Later.** A project planner (#5).
 
