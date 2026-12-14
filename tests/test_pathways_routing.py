@@ -86,7 +86,7 @@ def test_problems():
         ("dense-fill", "warning", "pathway:Row B:1"),
         ("dense-fill", "warning", "pathway:Spine:1"),
     ]
-    assert "42.4% full from 3.9 to 9.1 m along it" in plan.problems[0].message
+    assert "42.4% full from 3.9 to 8.8 m along it" in plan.problems[0].message
     over = route_cables(lay, trunks(lay, 72))
     assert [p.kind for p in over.problems if "fill" in p.kind] == ["fill", "fill", "dense-fill"]
     assert over.problems[0].is_error

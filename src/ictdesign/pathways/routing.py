@@ -52,16 +52,18 @@ from .._compat import keywords
 from ..cabling.cables import CableLine
 from ..errors import ICTDesignError
 from ..problems import Problem
-from .components import _TRAY_FILL, Component, components
+from .components import _TRAY_FILL, SNAP_MM, Component, along, components
 from .components import fill as component_fill
+from .components import runs as joined_runs
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..spaces.routes import Route
 
 __all__ = ["Cable", "CablePlan", "Lane", "LaneFill", "RoutedCable", "RoutingError",
-           "SegmentFill", "Stretch", "bend_radius", "fill_plan", "route_cables"]  # fmt: skip
+           "SegmentFill", "Stretch", "bend_radius", "fill_plan", "fit_bends",
+           "route_cables"]  # fmt: skip
 
-_EPS = 1.0  # mm: as pathways.components, points this close are the same point
+_EPS = SNAP_MM
 DAM_PCT = 50.0  # a bundle deeper than this share of the tray's depth dams cables dropping out
 STATUSES = ("ok", "dense", "over", "unsized")
 
@@ -269,15 +271,9 @@ def _rack(layout, ref) -> int:
 
 
 def _on_line(a, b, p) -> float | None:
-    """How far along the line a→b (mm) point p's foot lies, when p is within 1 mm of the
-    line; the foot may fall past either end."""
-    dx, dy = b[0] - a[0], b[1] - a[1]
-    n = math.hypot(dx, dy)
-    if n == 0:
-        return None
-    ux, uy = dx / n, dy / n
-    off = abs(-(p[0] - a[0]) * uy + (p[1] - a[1]) * ux)
-    return (p[0] - a[0]) * ux + (p[1] - a[1]) * uy if off <= _EPS else None
+    """How far along the line a→b (mm) point p's foot lies, when p is on the line; the foot
+    may fall past either end."""
+    return along(a, b, p, bounded=False)
 
 
 def _passes(legs, segs, fits):
@@ -369,7 +365,7 @@ def route_cables(layout, cables: Sequence[Cable], *, standard: str = "tia",
         lane_names = [ln.name for ln in ls]
         if len(set(lane_names)) < len(lane_names):
             raise RoutingError(f"{k}: two lanes have the same name.")
-    parts = components(layout)
+    parts = joined_runs(components(layout))
     segs: dict[str, list[Component]] = {}
     for c in parts:
         if c.kind == "segment":
@@ -513,12 +509,53 @@ def _unit2(a, b) -> tuple[float, float]:
     return ((b[0] - a[0]) / d, (b[1] - a[1]) / d) if d else (0.0, 0.0)
 
 
+def fit_bends(layout, cables: Sequence[Cable]):
+    """The layout with each pathway's ``bend_radius_mm`` raised, where the cables routed
+    through its bends, tees and crosses need more, to the largest least bend radius among them
+    (``bend_radius``), as a conduit run is bent to suit its cables. Pathways no cable turns in,
+    or whose fittings already sweep wide enough, keep their radius.
+
+    >>> from ictdesign.cabling.cables import CableLine
+    >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+    >>> from ictdesign.spaces.racks import Rack, rack_type
+    >>> lay = Layout(Floor("TR", rect(0, 0, 8000, 6000), ceiling_mm=3000))
+    >>> cab = rack_type("generic-cabinet-42u-600x1070")
+    >>> a = lay.place(Rack(cab, name="A"), 1000, 600)
+    >>> b = lay.place(Rack(cab, name="B"), 6400, 4000, facing="west")
+    >>> lay.pathways.append(Pathway("Tray", ((800, 1100), (6900, 1100), (6900, 5000)), 304.8,
+    ...                             2400))
+    >>> osp = CableLine("Feeder", 40.0, 1, 1.5, 2700, "fiber-osp")
+    >>> fitted = fit_bends(lay, [Cable("Feed", "A", "B", osp)])
+    >>> fitted.pathways[0].bend_radius_mm
+    400.0
+    """
+    from .components import sweep_radius
+
+    plan = route_cables(layout, cables)
+    parts = {c.key: c for c in joined_runs(components(layout))}
+    need: dict[str, float] = {}
+    for rc in plan.cables:
+        r = bend_radius(rc.cable.line)[0]
+        if r is None:
+            continue
+        for key in rc.bends:
+            for name in parts[key].pathways:
+                need[name] = max(need.get(name, 0.0), r)
+    ways = []
+    for w in layout.pathways:
+        r = need.get(w.name)
+        ways.append(replace(w, bend_radius_mm=float(r)) if r is not None and r > sweep_radius(w)[0]
+                    else w)  # fmt: skip
+    return replace(layout, pathways=ways)
+
+
 def _bend_problems(routed: list[RoutedCable], parts: list[Component], layout,
                    kits: Mapping[str, float]) -> list[Problem]:  # fmt: skip
     """Bends tighter than the cables turning in them need, and drop-outs with no waterfall."""
-    from .components import OPEN_TRAYS, fitting_radius
+    from .components import OPEN_TRAYS, fitting_radius, sweep_radius
 
     by_key = {c.key: c for c in parts}
+    ways = {w.name: w for w in layout.pathways}
     out: list[Problem] = []
     at: dict[str, list[RoutedCable]] = {}
     for rc in routed:
@@ -531,9 +568,14 @@ def _bend_problems(routed: list[RoutedCable], parts: list[Component], layout,
         if kit is not None:
             radius, basis, source = kit, "a bend radius kit", ""
         else:
-            radius, source = fitting_radius(c.carrier, c.product)
-            basis = ("its product" if c.product.radius_mm is not None
-                     else f"usual for {c.carrier}")  # fmt: skip
+            w = ways[c.pathway]
+            radius, source = sweep_radius(w)
+            if c.radius_mm is not None:
+                radius = c.radius_mm
+            basis = ("set on the pathway" if w.bend_radius_mm is not None
+                     else "its product" if c.product.radius_mm is not None
+                     else f"usual for {c.carrier}" if fitting_radius(c.carrier)[0] is not None
+                     else "1 x width, as Revit draws it")  # fmt: skip
         if radius is None:
             continue
         need = [(rc, *bend_radius(rc.cable.line)) for rc in rcs]

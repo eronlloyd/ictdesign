@@ -82,9 +82,9 @@ pathway:Row B:1 288 42.4% dense
 pathway:Spine:1 288 28.3% dense
 >>> for p in plan.problems:
 ...     print(p)
-warning (dense-fill): Row A (pathway:Row A:1) is 42.4% full from 3.9 to 9.1 m along it, over the 25% kept for the initial installation (TIA-569 / BICSI practice): route some of its 288 cables another way or use a wider tray.
-warning (dense-fill): Row B (pathway:Row B:1) is 42.4% full from 3.9 to 9.1 m along it, over the 25% kept for the initial installation (TIA-569 / BICSI practice): route some of its 288 cables another way or use a wider tray.
-warning (dense-fill): Spine (pathway:Spine:1) is 28.3% full from 0.0 to 1.8 m along it, over the 25% kept for the initial installation (TIA-569 / BICSI practice): route some of its 288 cables another way or use a wider tray.
+warning (dense-fill): Row A (pathway:Row A:1) is 42.4% full from 3.9 to 8.8 m along it, over the 25% kept for the initial installation (TIA-569 / BICSI practice): route some of its 288 cables another way or use a wider tray.
+warning (dense-fill): Row B (pathway:Row B:1) is 42.4% full from 3.9 to 8.8 m along it, over the 25% kept for the initial installation (TIA-569 / BICSI practice): route some of its 288 cables another way or use a wider tray.
+warning (dense-fill): Spine (pathway:Spine:1) is 28.3% full from 0.0 to 1.5 m along it, over the 25% kept for the initial installation (TIA-569 / BICSI practice): route some of its 288 cables another way or use a wider tray.
 ```
 
 A stretch over its fill limit is a `fill` error. One over the share kept for the initial
@@ -144,7 +144,7 @@ fiber, and every cabinet adds two outside plant fiber cables:
 >>> [(ln.name, round(ln.width_mm, 1), ln.count, f"{ln.fill_pct:.1f}%", ln.status) for ln in full.lanes]
 [('fiber', 150, 12, '6.8%', 'ok'), ('copper', 459.6, 288, '28.1%', 'dense')]
 >>> print(plan.problems[0])
-warning (dense-fill): Row A (pathway:Row A:1), lane copper, is 28.1% full from 3.9 to 9.0 m along it, over the 25% kept for the initial installation (TIA-569 / BICSI practice): route some of its 288 cables another way or use a wider lane.
+warning (dense-fill): Row A (pathway:Row A:1), lane copper, is 28.1% full from 3.9 to 8.7 m along it, over the 25% kept for the initial installation (TIA-569 / BICSI practice): route some of its 288 cables another way or use a wider lane.
 >>> d = fill_plan(wide, plan, title="Hall 1: fiber and copper lanes")
 ```
 
@@ -160,19 +160,51 @@ has room. The plan shades the trays lane by lane, with dashed dividers and the l
 installs them: ladder as rails and rungs, a wire basket as its mesh, every fitting, a trapeze
 and its two hanger rods at each support (a stand under a raised floor), and a waterfall on the
 tray's edge over each rack that drops out of it. Each carrier takes its material's color, from
-its product or the carrier's usual finish:
+its product or the carrier's usual finish.
+
+As in Revit, every bend, tee and cross sweeps round an inside radius, and the straight runs
+stop where the sweep begins. The radius is the pathway's own `bend_radius_mm`, else its
+product's, else the carrier's usual one in
+[`bend_radius.toml`](https://github.com/eronlloyd/ictdesign/blob/main/src/ictdesign/data/bend_radius.toml)
+(12 in for tray, square for cable runway), else a centerline radius of one tray width, as
+Revit's default bend radius multiplier draws it. Straight runs come in stock-length sections
+(12 ft for ladder, 3 m for wire basket, from
+[`tray_sections.toml`](https://github.com/eronlloyd/ictdesign/blob/main/src/ictdesign/data/tray_sections.toml);
+a pathway's `section_mm` overrides it), with a splice where two meet. All of these values need
+validation (pending). Supports go within 2 ft of each fitting and at most a span apart between:
 
 ```pycon
 >>> from ictdesign.pathways.detail import counts, pathway_plan
 >>> d = pathway_plan(wide)
 >>> sorted(counts(d).items())
-[('bend', 2), ('problem', 2), ('radius', 2), ('rung', 69), ('support', 7), ('waterfall', 13)]
+[('bend', 2), ('rung', 71), ('splice', 4), ('support', 8), ('waterfall', 13)]
 ```
 
 <!-- output: d as tray-pathways-detail.svg -->
 ![The hall's trays drawn as ladder with rails and rungs, trapeze supports with hanger rods, and a waterfall over each cabinet, with a legend of materials](images/tray-pathways-detail.svg)
 
 `add_pathways(d, layout)` adds the same pieces to a drawing of your own, such as the fill plan.
+`components.check_fittings` warns of a straight run too short for the sweeps at its ends.
+
+`look="revit"` draws the trays as Revit's default cable tray types do in plan at fine detail:
+thin black lines on white, a ladder's rails as double lines with its rungs, a solid bottom's
+sides, a wire basket's mesh. Here Row B is solid bottom tray and the spine wire basket:
+
+```pycon
+>>> from dataclasses import replace
+>>> mixed = replace(
+...     wide,
+...     pathways=[
+...         wide.pathways[0],
+...         replace(wide.pathways[1], product="generic:solid-24x4"),
+...         replace(wide.pathways[2], product="generic:basket-18x4"),
+...     ],
+... )
+>>> d = pathway_plan(mixed, look="revit", title="Hall 1: Revit look")
+```
+
+<!-- output: d as tray-revit-look.svg -->
+![The hall's trays in thin black lines: Row A as ladder with double-line rails and rungs, Row B as solid bottom tray, the spine as wire basket mesh, every turn swept round its radius](images/tray-revit-look.svg)
 
 ## Bend radius and radius kits
 
@@ -207,6 +239,23 @@ error (bend-radius): Feeder turns at fitting:Row A:v1+Spine:v0 over a 305 mm ins
 <!-- output: d as tray-radius-kit.svg -->
 ![The hall's trays with a bend radius kit drawn in blue at the corner where Row A turns onto the spine, and the 12 in radius at Row B's corner](images/tray-radius-kit.svg)
 
+Or sweep the tray itself wide enough: `fit_bends` raises each pathway's `bend_radius_mm` to
+the largest bend radius among the cables that turn in its fittings, as a conduit run is bent
+to suit its cables:
+
+```pycon
+>>> from ictdesign.pathways.routing import fit_bends
+>>> fitted = fit_bends(wide, [big])
+>>> [(w.name, w.bend_radius_mm) for w in fitted.pathways]
+[('Row A', 600.0), ('Row B', None), ('Spine', 600.0)]
+>>> route_cables(fitted, [big]).problems
+()
+>>> d = pathway_plan(fitted, title="Hall 1: swept to the feeder's 600 mm radius")
+```
+
+<!-- output: d as tray-fit-bends.svg -->
+![The hall's trays with both corners onto the spine swept round a 600 mm inside radius, the radius the feeder needs](images/tray-fit-bends.svg)
+
 A drop-out from an open overhead tray with no waterfall is a `drop` warning, so cables are not
 left bending over the tray's edge.
 
@@ -235,28 +284,26 @@ warning (cable-dam): 72 cables drop out of Row A (pathway:Row A:1) to A6 across 
 
 ## Supports
 
-[`pathways.components`](../reference/pathways/components.md) places a support under each
-segment, at most one support span apart: a trapeze and its two hanger rods over the floor, a
+[`pathways.components`](../reference/pathways/components.md) places supports under each
+straight run: one within 2 ft of each fitting it meets (NEMA VE 2, needs validation, pending)
+and the rest at most one support span apart, a trapeze and its two hanger rods over the floor, a
 stand under a raised floor. `check_supports` finds those that need a second look: a hanger rod
 that runs through a light, a sprinkler head, a duct, a beam or another tray above, and a
-fitting with no support within 2 ft on one of its runs (NEMA VE 2, needs validation, pending).
-The plans above ring them in red. Here a light fixture sits where one of Row A's rods comes
-down:
+fitting with no support within 2 ft on one of its runs. The plans ring them in red. Here a
+light fixture sits where one of Row A's rods comes down:
 
 ```pycon
 >>> from ictdesign.pathways.components import check_supports
 >>> from ictdesign.spaces.floor import Keepout
->>> wide.floor.keepouts.append(Keepout("Light 1", rect(5600, 1400, 600, 150), "lighting", 3000, 3100))
+>>> wide.floor.keepouts.append(Keepout("Light 1", rect(6100, 1400, 600, 150), "lighting", 3000, 3100))
 >>> for p in check_supports(wide):
 ...     print(p)
 warning (support-clash): A hanger rod of pathway:Row A:1:support:2 runs through Light 1 (lighting): move the support along the tray or hang it from a bridge across.
-warning (support-fitting): fitting:Row A:v1+Spine:v0 (bend) has no support within 610 mm on its west, south runs: add one on each side.
-warning (support-fitting): fitting:Row B:v1+Spine:v1 (bend) has no support within 610 mm on its west, north runs: add one on each side.
 >>> d = pathway_plan(wide, title="Hall 1: supports to check")
 ```
 
 <!-- output: d as tray-supports.svg -->
-![The hall's trays with a light fixture over Row A, the hanger rod through it ringed in red, and both corners onto the spine ringed for a missing support](images/tray-supports.svg)
+![The hall's trays with a light fixture over Row A and the hanger rod through it ringed in red](images/tray-supports.svg)
 
 ## A cable schedule
 
