@@ -252,6 +252,26 @@ source = "UL 294, Access Control System Units"
 needs_validation = true
 
 [[category]]
+slug = "manual-release"
+name = "Manual release (push to exit button)"
+group = "electrical"
+order = 83
+electrified = true
+standard = "UL 294"
+source = "UL 294, Access Control System Units; the release a sensor-released egress door needs (IBC 2021 1010.2.11)"
+needs_validation = true
+
+[[category]]
+slug = "delayed-egress"
+name = "Delayed egress control"
+group = "electrical"
+order = 84
+electrified = true
+standard = "UL 294"
+source = "UL 294, Access Control System Units; delayed egress locking systems (IBC 2021 1010.2.12)"
+needs_validation = true
+
+[[category]]
 slug = "power-supply"
 name = "Power supply"
 group = "electrical"
@@ -412,4 +432,64 @@ slug = "up-to-120-in"
 max_height_in = 120
 hinges = 4
 source = "Door hardware practice (DHI guidance, by reference): one hinge for each 30 in of door height or part of it"
+needs_validation = true
+
+# [[egress_rule]]: the rules security.egress checks, each with the edition and clause it rests on
+# and a summary in our own words (the code's text is not reproduced). Every rule's clause and
+# summary is still to be checked against the edition named.
+
+[[egress_rule]]
+slug = "free-egress"
+edition = "IBC 2021"
+clause = "1010.2.4"
+summary = "Egress doors open from the egress side without a key, tool or special knowledge or effort; the code's exceptions (such as key-operated main doors in some occupancies, with a sign) are the designer's to claim."
+source = "ICC IBC 2021, section 1010.2.4, by reference"
+needs_validation = true
+
+[[egress_rule]]
+slug = "panic-hardware"
+edition = "IBC 2021"
+clause = "1010.2.9"
+summary = "Doors with a lock or latch serving Group A or E with an occupant load of 50 or more, and Group H, take panic hardware, or fire exit hardware on a fire door."
+source = "ICC IBC 2021, section 1010.2.9, by reference"
+needs_validation = true
+
+[[egress_rule]]
+slug = "sensor-release"
+edition = "IBC 2021"
+clause = "1010.2.11"
+summary = "An electrically locked egress door released by a sensor also needs a manual release on the egress side, unlocks on loss of power and on fire alarm or sprinkler activation."
+source = "ICC IBC 2021, section 1010.2.11, by reference"
+needs_validation = true
+
+[[egress_rule]]
+slug = "delayed-egress"
+edition = "IBC 2021"
+clause = "1010.2.12"
+summary = "Delayed egress locking is allowed only in some occupancies, in a building with automatic sprinklers or fire detection, and releases on fire alarm or sprinkler activation and on loss of power."
+source = "ICC IBC 2021, section 1010.2.12, by reference"
+needs_validation = true
+
+[[egress_rule]]
+slug = "electromagnetic-lock"
+edition = "IBC 2021"
+clause = "1010.2.14"
+summary = "An electromagnetically locked egress door released by hardware on the door itself unlocks when that hardware is operated and on loss of power."
+source = "ICC IBC 2021, section 1010.2.14, by reference"
+needs_validation = true
+
+[[egress_rule]]
+slug = "stair-reentry"
+edition = "IBC 2021"
+clause = "1010.2.6"
+summary = "Stairway doors locked from the stair side unlock on fire alarm (or a signal from the fire command center) so occupants can re-enter a floor; the code's exceptions are the designer's to claim."
+source = "ICC IBC 2021, section 1010.2.6, by reference"
+needs_validation = true
+
+[[egress_rule]]
+slug = "fire-door-latching"
+edition = "NFPA 80 2022"
+clause = "chapter 6"
+summary = "A fire door closes and positively latches: it takes a closer and an active latch, so a fail-safe strike or a magnetic lock alone does not hold it closed."
+source = "NFPA 80 (2022), swinging fire doors, by reference"
 needs_validation = true

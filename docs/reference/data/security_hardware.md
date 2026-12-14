@@ -29,7 +29,7 @@ still to be checked against its text.
 
 ## `[[category]]`
 
-24 rows.
+26 rows.
 
 | `slug` | `name` | `group` | `order` | `standard` | `graded` | `needs_validation` | `electrified` | `lock` | Source |
 |---|---|---|---|---|---|---|---|---|---|
@@ -56,6 +56,8 @@ still to be checked against its text.
 | silencer | Silencers | sealing | 72 | ANSI/BHMA A156.16 |  | true |  |  | [4] |
 | door-position-switch | Door position switch | electrical | 80 | UL 634 |  | true | true |  | [19] |
 | request-to-exit | Request-to-exit device | electrical | 81 | UL 294 |  | true | true |  | [20] |
+| manual-release | Manual release (push to exit button) | electrical | 83 | UL 294 |  | true | true |  | [21] |
+| delayed-egress | Delayed egress control | electrical | 84 | UL 294 |  | true | true |  | [22] |
 | power-supply | Power supply | electrical | 82 | UL 294 |  | true | true |  | [20] |
 
 **Sources**
@@ -80,6 +82,8 @@ still to be checked against its text.
 18. ANSI/BHMA A156.21, Thresholds
 19. UL 634, Connectors and Switches for Use with Burglar-Alarm Systems
 20. UL 294, Access Control System Units
+21. UL 294, Access Control System Units; the release a sensor-released egress door needs (IBC 2021 1010.2.11)
+22. UL 294, Access Control System Units; delayed egress locking systems (IBC 2021 1010.2.12)
 
 ## `[[function]]`
 
@@ -141,3 +145,27 @@ still to be checked against its text.
 **Sources**
 
 1. Door hardware practice (DHI guidance, by reference): one hinge for each 30 in of door height or part of it
+
+## `[[egress_rule]]`
+
+7 rows.
+
+| `slug` | `edition` | `clause` | `summary` | `needs_validation` | Source |
+|---|---|---|---|---|---|
+| free-egress | IBC 2021 | 1010.2.4 | Egress doors open from the egress side without a key, tool or special knowled… | true | [1] |
+| panic-hardware | IBC 2021 | 1010.2.9 | Doors with a lock or latch serving Group A or E with an occupant load of 50 o… | true | [2] |
+| sensor-release | IBC 2021 | 1010.2.11 | An electrically locked egress door released by a sensor also needs a manual r… | true | [3] |
+| delayed-egress | IBC 2021 | 1010.2.12 | Delayed egress locking is allowed only in some occupancies, in a building wit… | true | [4] |
+| electromagnetic-lock | IBC 2021 | 1010.2.14 | An electromagnetically locked egress door released by hardware on the door it… | true | [5] |
+| stair-reentry | IBC 2021 | 1010.2.6 | Stairway doors locked from the stair side unlock on fire alarm (or a signal f… | true | [6] |
+| fire-door-latching | NFPA 80 2022 | chapter 6 | A fire door closes and positively latches: it takes a closer and an active la… | true | [7] |
+
+**Sources**
+
+1. ICC IBC 2021, section 1010.2.4, by reference
+2. ICC IBC 2021, section 1010.2.9, by reference
+3. ICC IBC 2021, section 1010.2.11, by reference
+4. ICC IBC 2021, section 1010.2.12, by reference
+5. ICC IBC 2021, section 1010.2.14, by reference
+6. ICC IBC 2021, section 1010.2.6, by reference
+7. NFPA 80 (2022), swinging fire doors, by reference
