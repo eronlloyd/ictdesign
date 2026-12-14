@@ -13,7 +13,8 @@ An end is ``[count ×] PLUG[-fibers][/polish][/pins]``: the plug (``LC``, ``SC``
 ``unpinned``. After the ends come the cable type (``OS2``, ``OM4``, ``Cat6A`` or a NetBox
 slug such as ``smf-os2``) and the length (``3 m``, ``10 ft``), then options in any order:
 ``type`` (TIA-568 polarity A, B or C; for a two-fiber cord ``A-to-B`` is type B and
-``A-to-A`` type A), ``legs`` and ``stagger`` for a breakout, ``color`` (a TIA-598 color name
+``A-to-A`` type A), ``legs`` and ``stagger`` for a breakout, ``breakout`` for a hybrid
+cable's fiber and power legs (``cabling._hybrid``), ``color`` (a TIA-598 color name
 such as ``Blue`` or ``Aqua``, or hex), ``label``, ``name`` and ``cable`` (a key of
 ``cables.CABLE_TYPES``). Without a ``type``, a two-fiber cord is type B and anything else type
 A, as in catalog rows. Input may use ``->``, ``x`` and ``type=B``; ``describe`` always writes
@@ -69,7 +70,7 @@ from .splices import colors, jacket
 
 ARROWS = ("→", "->")
 TIMES = ("×", "x", "X", "*")
-OPTIONS = ("type", "legs", "stagger", "color", "label", "name", "cable")
+OPTIONS = ("type", "legs", "stagger", "breakout", "color", "label", "name", "cable")
 _POLISHES = {"pc": "pc", "upc": "upc", "apc": "apc"}
 _PINS = {"pinned": "pinned", "unpinned": "unpinned", "male": "pinned", "female": "unpinned"}
 _PLUG = re.compile(r"^([A-Za-z0-9]+?)(?:-(\d+))?$")
@@ -325,6 +326,10 @@ def _read(text: str) -> _Parsed:
         if key in ("a-to-b", "a-to-a"):
             key, value = "type", {"a-to-b": "B", "a-to-a": "A"}[key]
             opts["_duplex"] = key
+        if key == "breakout":
+            raise BuildError("Only a hybrid cable has a breakout of fiber and power legs.",
+                             line, span, "Leave it out, or add power pairs: OS2 + 2 × 12 AWG "
+                             "Cu stranded.")  # fmt: skip
         if key not in OPTIONS:
             raise BuildError(f"“{f.text}” is not an option.", line, span,
                              suggest(key, list(OPTIONS)) or
@@ -536,6 +541,10 @@ def describe(asm: Assembly) -> str:
         out.append(f"legs {_m(asm.legs.leg_length_m)}")
         if asm.legs.stagger_m:
             out.append(f"stagger {_m(asm.legs.stagger_m)}")
+    if asm.breakouts:
+        at_a, at_b = asm.breakouts
+        out += ([f"breakout {at_a.text}"] if at_a == at_b else
+                [f"breakout A {at_a.text}", f"breakout B {at_b.text}"])  # fmt: skip
     if asm.color:
         by_hex = {hx: n for n, hx in color_names().items()}
         out.append(f"color {by_hex.get(asm.color.lower(), asm.color.lower())}")

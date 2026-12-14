@@ -20,7 +20,9 @@ connector code; the positions of a multi-fiber (MT) plug; ``U`` UPC, ``A`` APC, 
 pinned (male), ``F`` unpinned (female). Then the cable type (``OS2``, ``OM4``, ``C6A``), the
 length and unit, the TIA-568 polarity type and, for a breakout, ``L`` leg length in meters with
 an optional ``S`` stagger. A breakout with different plugs on its legs joins end B's groups
-with ``+``: ``MPO8AM-4LCU+4SCU-OS2-5M-A-L0.5``.
+with ``+``: ``MPO8AM-4LCU+4SCU-OS2-5M-A-L0.5``. A hybrid cable with its breakouts given ends
+with ``F`` fiber leg and ``P`` power leg in meters, once for both ends or end A's then end B's:
+``2LCU-2LCU-OS2+2X12AWGCUSTR-30M-B-F1P3F0.5P2``.
 
 ``spec_sheet`` draws one page per SKU: the assembly drawing, its specification and performance,
 and a title block, and for a hybrid cable its power conductors' resistance;
@@ -71,6 +73,7 @@ from .assemblies import (
     NETBOX_CABLE_TYPES,
     POLARITIES,
     Assembly,
+    Breakout,
     End,
     Legs,
     Pins,
@@ -79,6 +82,7 @@ from .assemblies import (
     Profile,
     assemblies,
     assembly_drawing,
+    breakout_rows,
     spec,
 )
 from .cables import CABLE_TYPES
@@ -100,6 +104,41 @@ _PINS: dict[Pins, str] = {"pinned": "M", "unpinned": "F", "": ""}
 _END = re.compile(r"^(\d+)?(RJ45|MPO|MMC|LC|SC|SN|F)(\d+)?([UAP])?([MF])?$")
 _LENGTH = re.compile(r"^(\d+(?:\.\d+)?)(KM|CM|MI|FT|IN|M)$")
 _LEGS = re.compile(r"^L(\d+(?:\.\d+)?)(?:S(\d+(?:\.\d+)?))?$")
+_N = r"(\d+(?:\.\d+)?)"
+_BREAKOUT = re.compile(rf"^F{_N}P{_N}(?:F{_N}P{_N})?$")  # a hybrid's breakouts: A, then B
+
+
+def breakout_code(breakouts: tuple[Breakout, ...]) -> str:
+    """A hybrid cable's breakouts as a part number writes them: ``F1P3`` (fiber and power
+    legs in m) when both ends are the same, else end A's then end B's (``F1P3F0.5P2``); ""
+    for none.
+
+    Parameters
+    ----------
+    breakouts
+        ``Assembly.breakouts``: end A's and end B's, or none.
+
+    Returns
+    -------
+    str
+        The code.
+    """
+    if not breakouts:
+        return ""
+    codes = [f"F{_num(b.fiber_m)}P{_num(b.power_m)}" for b in breakouts]
+    return codes[0] if codes[0] == codes[1] else "".join(codes)
+
+
+def _read_breakouts(token: str) -> tuple[Breakout, ...] | None:
+    """The breakouts a part number's last token gives, or None when it is not one."""
+    m = _BREAKOUT.match(token)
+    if not m:
+        return None
+    n = [float(v) for v in m.groups() if v is not None]
+    a = Breakout(n[0], n[1])
+    return (a, Breakout(n[2], n[3]) if len(n) == 4 else a)
+
+
 # TIA-568 connector housing colors, by parts.plugs tone.
 HOUSING_COLORS = {"smf-upc": "Blue", "smf-apc": "Green", "mmf": "Beige", "mmf-om3": "Aqua",
                    "mmf-om4": "Aqua", "mmf-om5": "Lime green", "copper": "Clear"}  # fmt: skip
@@ -179,6 +218,8 @@ def part_number(asm: Assembly) -> str:
     if asm.legs:
         stagger = f"S{_num(asm.legs.stagger_m)}" if asm.legs.stagger_m else ""
         parts.append(f"L{_num(asm.legs.leg_length_m)}{stagger}")
+    if asm.breakouts:
+        parts.append(breakout_code(asm.breakouts))
     return "-".join(parts)
 
 
@@ -233,7 +274,7 @@ def from_part_number(pn: str, **extra) -> Assembly:
         The assembly.
     """
     tokens = pn.strip().upper().split("-")
-    if len(tokens) in (5, 6) and "+" in tokens[2]:  # fiber and power pairs: a hybrid cable
+    if len(tokens) in (5, 6, 7) and "+" in tokens[2]:  # fiber and power pairs: a hybrid cable
         from ._hybrid import as_assembly
         from ._hybrid import from_part_number as hybrid
 
@@ -831,6 +872,7 @@ def hybrid_rows(h: Assembly) -> list[tuple[str, str]]:
         if c.count % 2 == 0:
             loop = loop_ohm(c.spec, h.length_m, sets=c.count // 2)
             out.append(("Out and back", f"{loop:.3g} Ω over {_num(h.length)} {h.length_unit}"))
+    out += breakout_rows(h.breakouts)
     out += [(k, v) for k, v in (("Label", h.label), ("Color", h.color)) if v]
     return out
 
@@ -1071,7 +1113,7 @@ def write(cat: Catalog, folder: str | Path, *, page: str = "Letter",
 
 __all__ = ["CatalogError",
     "CODES", "HOUSING_COLORS", "INDEX_HEADER", "PAGES", "Catalog", "Kit", "Problem",
-    "channel", "check", "from_part_number", "hybrid_rows", "index", "index_csv", "index_html",
-    "kit_bom", "kit_sheet", "media_code", "part_number", "performance", "read", "sheets",
-    "spec_sheet", "write",
+    "breakout_code", "channel", "check", "from_part_number", "hybrid_rows", "index",
+    "index_csv", "index_html", "kit_bom", "kit_sheet", "media_code", "part_number",
+    "performance", "read", "sheets", "spec_sheet", "write",
 ]  # fmt: skip
