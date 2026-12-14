@@ -169,9 +169,8 @@ CI job or a web form handles them the same way as a rack or fiber problem.
 ## What's next
 
 Sites as nested blocks, plans built from a [network topology](../../howto/network.md) and
-drawings of the plan are in the how-to guide
-[*Plan a building's IP addresses*](../../howto/ip-address-plan.md); NetBox export follows in
-0.5.3 (#391). [`network.subnet`](../../reference/network/subnet.md) stays the calculator for a
+drawings of the plan and NetBox export are in the how-to guide
+[*Plan a building's IP addresses*](../../howto/ip-address-plan.md) (#391). [`network.subnet`](../../reference/network/subnet.md) stays the calculator for a
 single prefix.
 
 ## Learn more
@@ -180,7 +179,7 @@ single prefix.
   [`plan`](../../reference/network/ipam/plan.md) and
   [`checks`](../../reference/network/ipam/checks.md)
 - [*Plan a building's IP addresses*](../../howto/ip-address-plan.md): the how-to guide, with
-  sites, topologies and drawings
+  sites, topologies, drawings and NetBox export
 - [`ictdesign.problems`](../../reference/problems.md): the one `Problem` type every check returns
 - [*Introducing `ictdesign`: ICT design as code you can test*](2026-12-13-introducing-ictdesign.md)
 

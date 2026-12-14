@@ -4,7 +4,7 @@ An address plan gives each VLAN a subnet sized for the devices on it, with room 
 gateway, and no overlap with any other. This recipe designs one with
 [`network.ipam`](../reference/network/ipam.md): from host counts, then site by site, then
 from a [logical network](network.md)'s access ports. It checks a plan brought from a
-spreadsheet and draws the result. The calculator for a single prefix stays in
+spreadsheet, draws the result and exports it to NetBox. The calculator for a single prefix stays in
 [`network.subnet`](../reference/network/subnet.md).
 
 ## Size the subnets from their hosts
@@ -144,3 +144,36 @@ Printers' gateway 10.50.2.33 is outside 10.50.2.0/27; hosts can't reach it. Use 
 The checks also catch a prefix written with host bits set, a subnet outside its block, a
 gateway on the network or broadcast address, one VLAN given two subnets at a site, and an
 IPv6 subnet for hosts that is not a /64 ([checks](../reference/network/ipam/checks.md)).
+
+## Export the plan to NetBox
+
+[`network.ipam.netbox.to_netbox`](../reference/network/ipam/netbox.md) gives a plan as
+NetBox IPAM objects, in the order a bulk import creates them: the sites, a VLAN group per
+site (so a VLAN ID can repeat from site to site), the VLANs, the parent and site blocks as
+container prefixes, a prefix per subnet with its VLAN and site, and each gateway as an IP
+address. Objects name each other by slug, or by VLAN group and ID:
+
+```pycon
+>>> from ictdesign.network.ipam.netbox import to_netbox
+>>> data = to_netbox(campus)
+>>> [g["slug"] for g in data["vlan_groups"]]
+['hq-vlans', 'annex-vlans']
+>>> for p in data["prefixes"]:
+...     vlan = p.get("vlan", {}).get("vid", "-")
+...     print(f"{p['prefix']:15} {p['status']:10} {p.get('scope', '-'):6} {vlan}")
+10.30.0.0/20    container  -      -
+10.30.0.0/22    container  hq     -
+10.30.4.0/24    container  annex  -
+10.30.0.0/23    active     hq     10
+10.30.2.0/24    active     hq     20
+10.30.4.0/25    active     annex  10
+10.30.4.128/27  active     annex  20
+>>> data["ip_addresses"][0]
+{'address': '10.30.0.1/23', 'status': 'active', 'description': 'Staff gateway'}
+```
+
+NetBox 4.2 and later take a site as a prefix's or VLAN group's scope. Set `status` to
+`"reserved"` for a plan not yet in service.
+[`scripts/netbox_roundtrip.py`](https://github.com/eronlloyd/ictdesign/blob/main/scripts/netbox_roundtrip.py)
+shows how to load the data through NetBox's REST API, resolving each slug to its ID, and CI
+loads a two-site plan into a live NetBox and reads it back on every change to the package.
