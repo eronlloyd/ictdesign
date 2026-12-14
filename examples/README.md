@@ -17,5 +17,6 @@ as a starting point for your own work.
 | `blog/trace.py` | The path trace of one channel through two patch panels and an MPO trunk, drawn from the sample TRACE record `docs/blog/files/row-a.trace.toml` | [Introducing TRACE](https://www.ictdesign.dev/blog/2026/12/10/trace/) |
 | `live/equipment.py` | Equipment for live pages: a four-port module whose ports show their state, with the stylesheet a page uses to change state without a redraw; three rack units patched with catalog cords hung to their length; a generic fiber tester with a screen | [Live equipment](https://www.ictdesign.dev/howto/live-equipment/) |
 | `capacity/plan.py` | A building's capacity plan from `capacity/dc1-rev-a.toml` and `dc1-rev-b.toml`: each discipline's figures with the parameters behind them, the problems found, open assumptions by owner and the changes between revisions, as Markdown | [Capacity plan](https://www.ictdesign.dev/howto/capacity-plan/) |
+| `reference/thumbnails.py` | A thumbnail for each area of the API reference, each drawn by that area's own code and fitted in the same 16:10 frame on white | [API reference](https://www.ictdesign.dev/reference/) |
 
 PDF output needs `pip install ictdesign[pdf]` and DXF output `ictdesign[dxf]`; the scripts skip them without.

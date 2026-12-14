@@ -50,6 +50,7 @@ def test_every_row_cites_a_source_and_slugs_are_unique(name, table):
 ZERO = {
     ("av_devices", "height_mm"): "a floor box sits in the floor",
     ("av_devices", "top_mm"): "a floor box sits in the floor",
+    ("outlets", "height_mm"): "a floor box sits at the finished floor",
     ("av_seating", "table_depth_mm"): "a layout without tables",
     ("av_seating", "table_width_mm"): "a layout without tables",
     ("av_seating", "seats_per_table"): "a layout without tables",

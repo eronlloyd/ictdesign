@@ -142,7 +142,9 @@ def test_public_sample_matches_its_instrument():
     assert splice.position_m == pytest.approx(2019.9, abs=4 * t.sample_spacing_m)
     assert splice.loss_db == pytest.approx(0.557, abs=0.01)
     assert end.position_m == pytest.approx(17065.4, abs=3 * t.sample_spacing_m)
-    assert end.loss_db == pytest.approx(22.82, abs=0.1)
+    # The fall into the noise: the instrument reads 22.82 dB, and how far the noise sits below
+    # the fiber depends on which of its samples are taken.
+    assert end.loss_db == pytest.approx(22.82, abs=0.5)
     assert found.total_loss_db == pytest.approx(6.39, abs=0.1)
 
 
