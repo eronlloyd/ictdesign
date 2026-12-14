@@ -25,6 +25,7 @@ import os
 from typing import TYPE_CHECKING, Any
 
 from ..errors import ICTDesignError
+from ..precision import IFC_CONTEXT_PRECISION
 from . import require_ifcopenshell
 from .guid import global_id
 from .model import STYLES, Element, ElementType, Geometry, IfcModel, ifc_model
@@ -119,7 +120,7 @@ class _Writer:
         return self.e("IfcUnitAssignment", [mm, m2, m3, kg, w, deg])
 
     def contexts(self):
-        model = self.e("IfcGeometricRepresentationContext", None, "Model", 3, 1.0e-5,
+        model = self.e("IfcGeometricRepresentationContext", None, "Model", 3, IFC_CONTEXT_PRECISION,
                        self.place3(), self.dr(0.0, 1.0))  # fmt: skip
         self.body = self.e("IfcGeometricRepresentationSubContext", "Body", "Model", None, None,
                            None, None, model, None, "MODEL_VIEW", None)  # fmt: skip

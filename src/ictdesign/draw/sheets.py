@@ -71,6 +71,15 @@ from .drawing import (
 from .drawing import (
     PAPER as PAPER_COLOR,
 )
+from .keynotes import (
+    Keynote,
+    KeynoteRef,
+    KeynoteRegister,
+    draw_tags,
+    keynote_list,
+    printable,
+    refs_in,
+)
 from .marks import Reference, draw_reference, north_arrow
 from .shapes import (
     Arc,
@@ -694,7 +703,11 @@ class View:
     ``marks`` are the marks placed on it: section cuts, detail callouts and elevation markers
     whose bubbles the set fills in with the target's view and sheet numbers. ``north_deg``
     draws a north arrow in the view's top right corner, turned that many degrees
-    counterclockwise from straight up the page."""
+    counterclockwise from straight up the page.
+
+    ``keynotes`` tags keynotes of the set's register on the view (``draw.keynotes``), placed
+    in the drawing's units; with ``model_keynotes`` (the default) every part of the drawing
+    whose ``Meta`` data names a keynote is tagged too."""
 
     drawing: Drawing
     box: Box
@@ -707,6 +720,8 @@ class View:
     ref: str = ""  # the name reference marks elsewhere in the set point to this view by
     marks: tuple[Reference, ...] = ()
     north_deg: float | None = None  # a north arrow, turned from straight up the page
+    keynotes: tuple[KeynoteRef, ...] = ()
+    model_keynotes: bool = True  # tag parts whose Meta data names a keynote
 
     TITLE_MM = 12.0  # the room the view title takes under the view
 
@@ -745,6 +760,11 @@ class View:
                      if isinstance(it, Text) and it.size < self.min_text_mm else it
                      for it in items]  # fmt: skip
         return items, s, placed
+
+    def keynote_refs(self) -> list[KeynoteRef]:
+        """The keynotes tagged on this view: its own ``keynotes``, then those its drawing's
+        parts name (with ``model_keynotes``)."""
+        return [*self.keynotes, *(refs_in(self.drawing) if self.model_keynotes else ())]
 
     def transform(self, system: str) -> tuple[Transform, Scale, Box]:
         """How the view's drawing goes onto the sheet: the transform from its units to sheet
@@ -946,6 +966,29 @@ def notes_block(title: str, notes: list[str], x: float, y: float, width: float,
     return out, yy - y
 
 
+def keynotes_block(notes: list[Keynote], x: float, y: float, width: float,
+                   size: float = 2.0) -> tuple[list, float]:  # fmt: skip
+    """A sheet's keynote list under a title: each key in a hexagon, its text wrapped beside it
+    and its spec section after it; with the height it takes."""
+    from .tags import Placed, Tag, _half
+
+    out: list = [Text(x, y + size * 0.8, "KEYNOTES", size * 1.25, color=INK, anchor="start",
+                      layer="notes")]  # fmt: skip
+    yy = y + size * 2.6
+    hang = size * 6.0
+    for n in notes:
+        tag = Tag((0, 0), n.key, "hexagon", "notes")
+        hw, hh = _half(tag, size)
+        out += printable(Placed(tag, (x + hw, yy), hw, hh, size, False).shapes())
+        text = f"{n.text} (Section {n.spec})" if n.spec else n.text
+        lines = wrap(text, size, width - hang)
+        for i, line in enumerate(lines):
+            out.append(Text(x + hang, yy + i * size * 1.35, line, size, color=INK,
+                            anchor="start", layer="notes"))  # fmt: skip
+        yy += max(len(lines) * size * 1.35, hh * 2) + size * 0.6
+    return out, yy - y
+
+
 # --- the project, the sheet and the set ------------------------------------------------------
 
 
@@ -1034,6 +1077,7 @@ class SheetSet:
     keyplan: Drawing | None = None
     system: str = ""  # the scales views pick from; the paper's when empty
     order: str = ""  # disciplines first, in this order (``"TEM"``); then the UDS order
+    keynotes: KeynoteRegister | None = None  # the set's keynotes (draw.keynotes)
 
     def __post_init__(self):
         self.paper = paper(self.paper)
@@ -1087,6 +1131,53 @@ class SheetSet:
             return (0, first, n.order) if first >= 0 else (1, 0, n.order)
 
         return out + sorted(rest, key=key)
+
+    # keynotes
+    def sheet_keynotes(self, sheet: Sheet) -> list[str]:
+        """The keys tagged on ``sheet``, once each, in the order first tagged."""
+        return list(dict.fromkeys(r.key for v in sheet.views for r in v.keynote_refs()))
+
+    def keynote_usage(self) -> dict[str, list[str]]:
+        """Every keynote of the register, and every key tagged but not in it, with the sheets
+        that tag it in set order; an empty list is a keynote no sheet uses."""
+        out: dict[str, list[str]] = {k: [] for k in (self.keynotes.keys() if self.keynotes
+                                                      else [])}  # fmt: skip
+        for s in self.ordered():
+            for key in self.sheet_keynotes(s):
+                out.setdefault(key, []).append(s.number)
+        return out
+
+    def unused_keynotes(self) -> list[str]:
+        """The register's keynotes no sheet tags."""
+        return [k for k, on in self.keynote_usage().items() if not on and self.keynotes
+                and k in self.keynotes]  # fmt: skip
+
+    def rename_keynote(self, old: str, new: str) -> None:
+        """Key keynote ``old`` as ``new`` in the register and in every view's ``keynotes``.
+        Parts that name ``old`` in their ``Meta`` data come from the design: change them there,
+        or ``check`` reports their tags."""
+        if self.keynotes is None:
+            raise SheetError("The set has no keynote register.")
+        self.keynotes = self.keynotes.rename(old, new)
+        for s in self.sheets:
+            for v in s.views:
+                v.keynotes = tuple(replace(r, key=new) if r.key == old else r
+                                   for r in v.keynotes)  # fmt: skip
+
+    def _check_keynotes(self) -> list[Problem]:
+        out: list[Problem] = []
+        reg = self.keynotes
+        for p in reg.check() if reg else []:
+            out.append(Problem(p.kind, p.message, p.refs))
+        for key, on in self.keynote_usage().items():
+            if reg is None or key not in reg:
+                out.extend(_on(n, "keynote", f"Keynote {key} is tagged but not in the set's "
+                               "keynote register.") for n in on)  # fmt: skip
+            elif not on:
+                out.append(Problem("keynote-unused", f"Keynote {key} is in the register but "
+                                   "no sheet tags it: tag it or remove it.", (key,),
+                                   severity="warning"))  # fmt: skip
+        return out
 
     def targets(self) -> dict[str, tuple[str, str]]:
         """Every view with a ``ref``, as the view number and sheet number its reference
@@ -1144,6 +1235,10 @@ class SheetSet:
                 d.layers.setdefault(name, lay)
             items, s, box = v.place(self.system, styles, self.min_line_mm)
             d.add(Group(tuple(items), title=v.title, clip=box if v.crop else None))
+            refs = v.keynote_refs()
+            if refs:
+                vt, _, _ = v.transform(self.system)
+                d.add(*draw_tags(refs, vt.apply))
             if v.marks:
                 vt, _, _ = v.transform(self.system)
                 targets = self.targets()
@@ -1161,6 +1256,11 @@ class SheetSet:
         nx, ny, nw, _ = self.notes_box()
         if sheet.notes:
             shapes, h = notes_block(sheet.notes_title, sheet.notes, nx, ny, nw - 4)
+            d.add(*shapes)
+            ny += h + 6
+        used = keynote_list(self.keynotes, self.sheet_keynotes(sheet)) if self.keynotes else []
+        if used:
+            shapes, h = keynotes_block(used, nx, ny, nw - 4)
             d.add(*shapes)
             ny += h + 6
         if sheet.legend:
@@ -1368,7 +1468,7 @@ class SheetSet:
         smaller than ``min_text_mm`` and lines thinner than ``min_line_mm`` at print size;
         and reference marks (``View.marks``) whose target view isn't in the set, two views
         with one ``ref``, or a target with no view number for its bubble to read."""
-        out: list[Problem] = self._check_references()
+        out: list[Problem] = self._check_references() + self._check_keynotes()
         seen: set[str] = set()
         for s in self.sheets:
             if s.number in seen:
