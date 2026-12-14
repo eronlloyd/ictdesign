@@ -1,0 +1,158 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ictdesign.dev/schemas/odn-1.schema.json",
+  "title": "ictdesign odn, schema 1",
+  "description": "An ODN under construction from one OLT port. ``graph`` is the plan, ready for the analyses of ``network.pon``.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "schema"
+  ],
+  "properties": {
+    "format": {
+      "enum": [
+        "ictdesign.odn",
+        "ictdesigntools.odn"
+      ]
+    },
+    "schema": {
+      "const": 1
+    },
+    "name": {
+      "type": "string"
+    },
+    "olt": {
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "co",
+        "fdh",
+        "cabinet",
+        "closure",
+        "terminal",
+        "telecom-room",
+        "premises"
+      ]
+    },
+    "site": {
+      "type": "string"
+    },
+    "legs": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "type": "object",
+            "required": [
+              "role",
+              "name",
+              "parent",
+              "length_m"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "role": {
+                "const": "splitter"
+              },
+              "name": {
+                "type": "string"
+              },
+              "parent": {
+                "type": "string"
+              },
+              "length_m": {
+                "type": "number"
+              },
+              "port": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "kind": {
+                "enum": [
+                  "co",
+                  "fdh",
+                  "cabinet",
+                  "closure",
+                  "terminal",
+                  "telecom-room",
+                  "premises"
+                ]
+              },
+              "site": {
+                "type": "string"
+              },
+              "split": {
+                "type": "string"
+              },
+              "reach": {
+                "enum": [
+                  "normal",
+                  "extended"
+                ]
+              },
+              "ratios": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              },
+              "excess_loss_db": {
+                "type": "number"
+              },
+              "port_loss_db": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "role",
+              "name",
+              "parent",
+              "length_m"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "role": {
+                "const": "ont"
+              },
+              "name": {
+                "type": "string"
+              },
+              "parent": {
+                "type": "string"
+              },
+              "length_m": {
+                "type": "number"
+              },
+              "port": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "kind": {
+                "enum": [
+                  "co",
+                  "fdh",
+                  "cabinet",
+                  "closure",
+                  "terminal",
+                  "telecom-room",
+                  "premises"
+                ]
+              },
+              "site": {
+                "type": "string"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}
