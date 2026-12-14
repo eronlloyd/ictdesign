@@ -78,5 +78,3 @@ directly. The [data topic guide](data.md) explains how sources are recorded.
   the voltage drop schedule.
 - [One UPS, one DC plant or one Class 4 system](../howto/planning.md#one-ups-one-dc-plant-or-one-class-4-system):
   the failure analysis.
-- [Power, from PoE to fault managed power](../blog/posts/2026-12-14-power.md): the feature
-  post.
