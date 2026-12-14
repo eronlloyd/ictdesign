@@ -1,0 +1,35 @@
+# Stock lengths that straight cable tray, runway and wireway sections come in, by carrier: a
+# straight run between fittings is cut into as many full sections as fit and one shorter piece
+# cut in the field. Read by ictdesign.pathways.components (section_length). A product's own
+# section_ft in pathway_components.toml, or a pathway's section_mm, comes first. Typical values
+# that a project should confirm against the product it buys (needs validation, pending).
+
+[[section]]
+slug = "tray"
+carriers = ["ladder", "ventilated", "solid"]
+length_in = 144
+source = "NEMA VE 1, Metal Cable Tray Systems: straight sections in standard lengths of 10, 12, 20 and 24 ft; 12 ft taken as typical (needs validation, pending)"
+
+[[section]]
+slug = "channel"
+carriers = ["channel"]
+length_in = 120
+source = "NEMA VE 1, Metal Cable Tray Systems: channel cable tray in 10 ft and 20 ft lengths; 10 ft taken as typical (needs validation, pending)"
+
+[[section]]
+slug = "basket"
+carriers = ["basket"]
+length_in = 118
+source = "Wire mesh (basket) tray is sold in 3 m (118 in) sections: typical of makers' catalogs (needs validation, pending)"
+
+[[section]]
+slug = "runway"
+carriers = ["runway"]
+length_in = 120
+source = "Cable runway (ladder rack) straight sections of 10 ft: typical of makers' catalogs (needs validation, pending)"
+
+[[section]]
+slug = "wireway"
+carriers = ["wireway"]
+length_in = 120
+source = "Lay-in wireway straight sections of up to 10 ft: typical of makers' catalogs (needs validation, pending)"

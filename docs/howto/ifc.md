@@ -72,15 +72,15 @@ cabinets in a row and two pathways. A pathway's `product` says what is installed
 ## What is installed
 
 A pathway on a plan is a line. [`pathways.components`](../reference/pathways/components.md)
-works out the parts that go up: straight segments cut at fittings, trapeze supports at most
-one support span apart, and a waterfall where cables drop out of the runway into each
-cabinet.
+works out the parts that go up: straight segments cut at fittings and into stock-length
+sections (10 ft for cable runway), trapeze supports at most one support span apart, and a
+waterfall where cables drop out of the runway into each cabinet.
 
 ```pycon
 >>> from collections import Counter
 >>> from ictdesign.pathways.components import components
 >>> sorted(Counter(c.kind for c in components(lay)).items())
-[('segment', 2), ('support', 5), ('waterfall', 2)]
+[('segment', 3), ('support', 5), ('waterfall', 2)]
 ```
 
 ## The IFC model
@@ -95,19 +95,20 @@ every run.
 >>> from ictdesign.ifc.model import ifc_model
 >>> m = ifc_model(lay, plant)
 >>> sorted(Counter(e.ifc_class for e in m.elements).items())
-[('IfcBuildingElementProxy', 1), ('IfcCableCarrierFitting', 2), ('IfcCableCarrierSegment', 3), ('IfcCableSegment', 4), ('IfcCommunicationsAppliance', 2), ('IfcElementAssembly', 5), ('IfcFurniture', 2), ('IfcMember', 15)]
+[('IfcBuildingElementProxy', 1), ('IfcCableCarrierFitting', 2), ('IfcCableCarrierSegment', 4), ('IfcCableSegment', 4), ('IfcCommunicationsAppliance', 2), ('IfcElementAssembly', 5), ('IfcFurniture', 2), ('IfcMember', 15)]
 >>> seg = m.elements[0]
 >>> seg.name, seg.predefined, seg.object_type, seg.global_id
-('Runway A, run 1', 'CABLELADDERSEGMENT', 'RUNWAY', '3SA2S1EsTKnP2qa6MBNyv0')
+('Runway A, run 1, section 1', 'CABLELADDERSEGMENT', 'RUNWAY', '0EHzRrEe5NUgWKdOkBs7oc')
 >>> [s.name for s in m.systems], len(m.connections)
-(['Telecommunications', 'Electrical'], 8)
+(['Telecommunications', 'Electrical'], 9)
 ```
 
 The cabinets are `IfcFurniture` (TECHNICALCABINET) with their panels as parts, and patch panels
 are `IfcCommunicationsAppliance`. The cable manager is a USERDEFINED `IfcCableCarrierSegment`
 and the runway an `IfcCableCarrierSegment` (CABLELADDERSEGMENT). The supports are assemblies of
 rods and a strut. Each cord is an `IfcCableSegment` swept along its route, with a port at each
-end connected to a panel's port. The 8 connections are those 8 cord ends.
+end connected to a panel's port. Of the 9 connections, 8 are those cord ends and one joins the
+runway's two sections.
 
 Each segment the cords run in carries `ICT_PathwayFill`: how many cables, the fill against its
 limit and the basis for it, and the cables' load per meter against the tray's working load at
@@ -135,7 +136,7 @@ The [floor plan](floor-plan.md) names each rack, space, keepout and pathway run 
 and carries its GlobalId as `ifc_guid` data. In the SVG they are `data-id` and `data-ifc-guid`,
 so a click on a cabinet in the plan can select it in a BIM viewer, and
 [`draw.diff`](../reference/draw/diff.md) groups a revision's changes by them. A run lists the
-segments it is cut into where it meets a fitting (one here, the first segment above):
+segments it is cut into, at fittings and into its sections (two here, the first one above):
 
 ```pycon
 >>> from ictdesign.spaces.floor import floor_plan
@@ -146,7 +147,7 @@ segments it is cut into where it meets a fitting (one here, the first segment ab
 ... }
 >>> by_id["rack:A01"]["ifc_guid"] == next(e.global_id for e in m.elements if e.key == "rack:A01")
 True
->>> by_id["pathway:Runway A:1"]["ifc_guid"] == seg.global_id
+>>> seg.global_id in by_id["pathway:Runway A:1"]["ifc_guid"].split()
 True
 ```
 
@@ -218,10 +219,10 @@ the file just written, as another tool would see it:
 ```pycon
 >>> r = from_ifc(f)
 >>> r.story, r.elevation_mm, len(r.elements)
-('TR 1.01', 0.0, 34)
->>> runway = next(e for e in r.elements if e.name == "Runway A, run 1")
+('TR 1.01', 0.0, 35)
+>>> runway = next(e for e in r.elements if e.name == "Runway A, run 1, section 1")
 >>> runway.key, runway.origin
-('ifc:3SA2S1EsTKnP2qa6MBNyv0', (800.0, -2035.0, 2450.0))
+('ifc:0EHzRrEe5NUgWKdOkBs7oc', (800.0, -2035.0, 2450.0))
 >>> dict(runway.psets)["ICT_Pathway"][0]
 ('Carrier', ('IfcLabel', 'runway'))
 ```
