@@ -156,7 +156,7 @@ Each finding says what is wrong and what to change:
 ```pycon
 >>> found = check(sheet, parent="10.30.0.0/22")
 >>> print(next(p for p in found if p.kind == "gateway").message)
-Printers's gateway 10.30.2.33 is outside 10.30.2.0/27; hosts can't reach it. Use an address in the subnet.
+Printers' gateway 10.30.2.33 is outside 10.30.2.0/27; hosts can't reach it. Use an address in the subnet.
 
 ```
 
@@ -168,15 +168,19 @@ CI job or a web form handles them the same way as a rack or fiber problem.
 
 ## What's next
 
-Sites as nested blocks, plans built from a network topology, drawings of the plan and NetBox
-export follow in 0.5.3 (#391).
-[`network.subnet`](../../reference/network/subnet.md) stays the calculator for a single prefix.
+Sites as nested blocks, plans built from a [network topology](../../howto/network.md) and
+drawings of the plan are in the how-to guide
+[*Plan a building's IP addresses*](../../howto/ip-address-plan.md); NetBox export follows in
+0.5.3 (#391). [`network.subnet`](../../reference/network/subnet.md) stays the calculator for a
+single prefix.
 
 ## Learn more
 
 - [`network.ipam`](../../reference/network/ipam.md): the package, with
   [`plan`](../../reference/network/ipam/plan.md) and
   [`checks`](../../reference/network/ipam/checks.md)
+- [*Plan a building's IP addresses*](../../howto/ip-address-plan.md): the how-to guide, with
+  sites, topologies and drawings
 - [`ictdesign.problems`](../../reference/problems.md): the one `Problem` type every check returns
 - [*Introducing `ictdesign`: ICT design as code you can test*](2026-12-13-introducing-ictdesign.md)
 
