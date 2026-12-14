@@ -66,6 +66,7 @@ nav = [
     { "Put drawings on sheets as a construction set" = "howto/drawing-sets.md" },
     { "Put links in drawings and drawing sets" = "howto/links.md" },
     { "Draw a section with lines of sight" = "howto/section-views.md" },
+    { "Draw an A/V room's plan, elevation and schedule" = "howto/av-room-drawings.md" },
     { "Draw equipment for a live page" = "howto/live-equipment.md" },
   ] },
   { "Standards" = [
@@ -236,6 +237,7 @@ nav = [
     { "Audiovisual" = [
       "reference/av/index.md",
       { "av.display" = "reference/av/display.md" },
+      { "av.drawings" = "reference/av/drawings.md" },
       { "av.problems" = "reference/av/problems.md" },
       { "av.rooms" = "reference/av/rooms.md" },
       { "av.seating" = "reference/av/seating.md" },
