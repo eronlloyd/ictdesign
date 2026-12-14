@@ -49,6 +49,9 @@ the [tutorial](../intro/tutorial01.md).
   modules into a capacity plan, with every number traced to its source.
 - [Chart a design's numbers](charts.md): bar charts (grouped, stacked or across the page)
   and line charts, layered like every other drawing and placed on a sheet beside it.
+- [Set equations on a drawing](equations.md): fractions, subscripts, powers, roots and
+  units set from the drawing's own text and lines, worked calculations lined up on their
+  equals signs, and SymPy expressions, with alt text.
 - [Make a reference sheet](reference-sheets.md): one ICT topic on one page, drawn from the
   library's models with its sources, the same every time, sized for the docs, social posts
   and print.

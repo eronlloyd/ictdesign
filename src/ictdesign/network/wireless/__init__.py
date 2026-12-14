@@ -17,9 +17,13 @@ fiber, as a chain of parts with losses, checked against cited limits.
   its fitted ranges and floor losses, log-distance and multi-wall, never P.1238 with walls
 * ``materials``: ITU-R P.2040 building materials, the loss through a wall of one, and walls on a
   floor plan that a path crosses
+* ``placement``: the tree's antennas on the floor plan, with height, facing and tag
+* ``coverage``: the predicted coverage grid on a floor, best server, downlink and uplink per
+  cell, the share above a threshold (of the floor or its critical areas, with a fade margin),
+  and calibration from measured points
 * ``problems``: the ``Problem`` every wireless check reports
 
-Coverage and ERRCS grading follow in 0.5.3
+ERRCS grading and drawings follow in 0.5.3
 (issue #373). Every quantity carries its unit in its name: ``_dbm``, ``_dbi``, ``_db``,
 ``_mhz``, ``_hz``, ``_m``, ``_k``.
 """

@@ -1,9 +1,9 @@
 name: NetBox round trip
-# Loads GPU cluster generations into a live NetBox and reads them back (#194), through the
-# netbox-marked cases of tests/test_netbox_roundtrip.py. Pull requests don't run it: every
-# generation runs nightly on main and on every release/* branch, before each release in the
-# Release workflow (which won't publish until they pass), and on demand from the Actions tab
-# on any branch (#303).
+# Loads GPU cluster generations and an address plan (#391) into a live NetBox and reads them
+# back (#194), through the netbox-marked cases of tests/test_netbox_roundtrip.py. Pull requests
+# don't run it: every case runs nightly on main and on every release/* branch, before each
+# release in the Release workflow (which won't publish until they pass), and on demand from the
+# Actions tab on any branch (#303).
 on:
   schedule:
     - cron: "17 6 * * *"
