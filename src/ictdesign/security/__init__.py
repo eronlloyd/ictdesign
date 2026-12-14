@@ -12,6 +12,8 @@ video, access control, intrusion and perimeter detection (#412).
   swings and tags
 * ``video``: camera field of view, pixel density at a distance, the farthest distance for each
   observation task (DORI), and what a mounted camera sees of a standing person along the floor
+* ``recording``: storage each camera's stream fills over its retention, a recorder's usable
+  capacity after RAID, and the streams' load on its uplink
 
 Code values the package rests on are planning values: every data row carries
 ``needs_validation`` until it has been checked against the edition it cites (IBC 2021 for
