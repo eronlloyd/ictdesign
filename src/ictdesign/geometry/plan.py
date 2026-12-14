@@ -16,6 +16,8 @@ False
 
 from collections.abc import Iterable
 
+from ..precision import EPS
+
 __all__ = ["Box", "Point", "bounding_box", "boxes_overlap", "grow_box", "inside"]
 
 Point = tuple[float, float]
@@ -54,11 +56,11 @@ def inside(p: Point, polygon: Iterable[Point]) -> bool:
     hit = False
     for (x1, y1), (x2, y2) in zip(pts, pts[1:] + pts[:1], strict=True):
         if (
-            min(y1, y2) - 1e-9 <= y <= max(y1, y2) + 1e-9
-            and min(x1, x2) - 1e-9 <= x <= max(x1, x2) + 1e-9
+            min(y1, y2) - EPS <= y <= max(y1, y2) + EPS
+            and min(x1, x2) - EPS <= x <= max(x1, x2) + EPS
         ):
             cross = (x2 - x1) * (y - y1) - (y2 - y1) * (x - x1)
-            if abs(cross) <= 1e-9 * max(1.0, abs(x2 - x1) + abs(y2 - y1)):
+            if abs(cross) <= EPS * max(1.0, abs(x2 - x1) + abs(y2 - y1)):
                 return True  # on the edge
         if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
             hit = not hit
