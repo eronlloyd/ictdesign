@@ -60,8 +60,9 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..cabling.cables import CableLine
     from ..spaces.floor import Layout, Pathway
 
-__all__ = ["CARRIERS", "OPEN_TRAYS", "Product", "Component", "ComponentError", "along", "products",
-           "product", "carrier_of", "components", "fill"]  # fmt: skip
+__all__ = ["CARRIERS", "MATERIALS", "OPEN_TRAYS", "Product", "Component", "ComponentError",
+           "Material", "along", "products", "product", "carrier_of", "components", "fill",
+           "material_of"]  # fmt: skip
 
 Point3 = tuple[float, float, float]
 
@@ -95,6 +96,7 @@ class Product:
     conduit: str = ""
     size: int = 0
     spacing_m: float | None = None  # J-hooks: the distance between hooks
+    material: str = ""  # a key of MATERIALS; "" for the carrier's usual one
 
     @property
     def name(self) -> str:
@@ -104,6 +106,35 @@ class Product:
     def outer_mm(self) -> float:
         """A conduit's outside diameter, for drawing (the inside plus a nominal wall)."""
         return self.width_mm + 2 * CONDUIT_WALL_MM if self.carrier == "conduit" else self.width_mm
+
+
+@dataclass(frozen=True, slots=True)
+class Material:
+    """What a carrier is made of and how it is finished: a ``label`` for notes and legends,
+    and the ``color`` a plan draws it in (not a standard color: only to tell them apart)."""
+
+    label: str
+    color: str
+
+
+MATERIALS = {
+    "pregalvanized-steel": Material("Pre-galvanized steel", "#a9b0b8"),
+    "hot-dip-galvanized-steel": Material("Hot-dip galvanized steel", "#7f8790"),
+    "electro-zinc-steel": Material("Electro-zinc plated steel wire", "#b9bdc4"),
+    "aluminum": Material("Aluminum", "#cfd6de"),
+    "stainless-steel": Material("Stainless steel", "#9aa4ae"),
+    "fiberglass": Material("Fiberglass (FRP)", "#d8a83a"),
+    "painted-steel": Material("Painted steel", "#5d6670"),
+}
+# The finish a carrier is usually bought in, when its product names none: a design default.
+USUAL_MATERIAL = {"basket": "electro-zinc-steel", "wireway": "painted-steel",
+                  "runway": "painted-steel"}  # fmt: skip
+
+
+def material_of(prod: Product) -> Material:
+    """A product's material: its own, else the usual one for its carrier (pre-galvanized steel
+    for tray and the rest)."""
+    return MATERIALS[prod.material or USUAL_MATERIAL.get(prod.carrier, "pregalvanized-steel")]
 
 
 @cache
@@ -117,10 +148,13 @@ def products() -> dict[str, Product]:
             if r["carrier"] not in CARRIERS:
                 raise data.DataError(f"pathway_components.toml: {r['slug']}: unknown carrier.")
             spacing = r.get("spacing_ft")
+            if r.get("material", "") and r["material"] not in MATERIALS:
+                raise data.DataError(f"pathway_components.toml: {r['slug']}: unknown material.")
             p = Product(catalog, r["slug"], r["carrier"], round(in_to_mm(r["width_in"]), 3),
                         round(in_to_mm(r["depth_in"]), 3), round(ft_to_m(r["span_ft"]), 4),
                         r["source"],
-                        spacing_m=round(ft_to_m(spacing), 4) if spacing else None)  # fmt: skip
+                        spacing_m=round(ft_to_m(spacing), 4) if spacing else None,
+                        material=r.get("material", ""))  # fmt: skip
             out[p.name] = p
     return out
 
