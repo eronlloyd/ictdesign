@@ -77,3 +77,21 @@ def test_door_plan_tags_doors_and_sets_clear_of_swings():
     # Without a schedule, only the door tags.
     d = door_plan(room, ops)
     assert sorted(t.text for t in d.items if type(t).__name__ == "Text") == ["104A", "104B"]
+
+
+def test_camera_schedule_rows_bands_and_streams():
+    from ictdesign.security.coverage import Placement
+    from ictdesign.security.recording import Stream
+    from ictdesign.security.sheets import camera_schedule
+    from ictdesign.security.video import Camera, Mount
+
+    m = Mount(height_m=3.0, tilt_deg=15)
+    c1 = Placement(Camera("C1", h_px=2560, v_px=1440, hfov_deg=90), m, (0, 0))
+    c2 = Placement(Camera("C2", h_px=640, v_px=480, hfov_deg=90), m, (0, 0))
+    t = camera_schedule([c1, c2], streams=[Stream("C1", mbps=6)])
+    rows = [r.split(",") for r in t.csv().splitlines()]
+    assert [r[0] for r in rows[1:]] == ["C1", "C2"]
+    # C2 serves no identify band; it has no stream, so its bit rate and storage are blank.
+    assert rows[2][6] == ""
+    assert rows[2][-2:] == ["", ""]
+    assert rows[1][-1] == "1.94"
