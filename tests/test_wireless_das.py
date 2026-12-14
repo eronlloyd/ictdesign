@@ -1,4 +1,5 @@
 import doctest
+import math
 
 import pytest
 
@@ -18,10 +19,12 @@ from ictdesign.network.wireless.das import (
     balance,
     check,
     downlink,
+    intermod,
     parse,
+    tolerance_spread_db,
     uplink,
 )
-from ictdesign.network.wireless.passives import coax, coupler, splitter
+from ictdesign.network.wireless.passives import coax, coupler, pim_dbm, splitter
 from ictdesign.network.wireless.rf import Stage, cascade
 
 TEXT = (
@@ -266,3 +269,63 @@ def test_amplified_branches_funnel_noise_into_the_bda():
 def test_uplink_noise_floor_at_the_antenna_port():
     a = uplink(parse(TEXT), mhz=815, bda_noise_figure_db=5).antenna("A1")
     assert a.noise_floor_dbm(12_500) == pytest.approx(-132.99 + a.noise_figure_db, abs=0.02)
+
+
+def test_antenna_offsets_round_trip_and_shift_the_balance():
+    text = TEXT.replace("ant:ceiling-omni:A1", "ant:ceiling-omni:A1:-6")
+    t = parse(text)
+    assert str(t) == text and t.antennas()[0].offset_db == -6
+    d = downlink(t, mhz=860)
+    a1 = d.antenna("A1")
+    assert a1.offset_db == -6 and a1.balanced_dbm == round(a1.eirp_per_channel_dbm + 6, 2)
+    e = [a.balanced_dbm for a in d.antennas]
+    assert d.spread_db == round(max(e) - min(e), 2)
+    # A1 is meant to sit 6 dB down, so the 10 dB tap already balances it better than 6 dB
+    assert balance(t, mhz=860).spread_db <= d.spread_db
+    low = check(t, downlink_mhz=860, max_spread_db=10, min_eirp_dbm=20)
+    assert [p.refs for p in low if p.kind == "level"] == []  # A1 needs only 14 dBm
+    with pytest.raises(DASError):
+        parse("BDA 30dBm/1 > ant:dipole:A:x")
+
+
+def test_tolerance_spread_by_hand():
+    one = parse("BDA 30dBm/1 > tap:10(ant:dipole:A | ant:dipole:B)")
+    tol = coupler(10, "das").tolerance_db
+    d = downlink(one, mhz=860)
+    a, b = d.antenna("A").balanced_dbm, d.antenna("B").balanced_dbm
+
+    def through(c):
+        return -10 * math.log10(1 - 10 ** (-c / 10))
+
+    highs = [a + tol, b + through(10) - through(10 + tol)]
+    lows = [a - tol, b - (through(10 - tol) - through(10))]
+    assert tolerance_spread_db(one, mhz=860) == pytest.approx(max(highs) - min(lows), abs=0.02)
+    flat = parse("BDA 30dBm/1 > split:2(ant:dipole:A | ant:dipole:B)")
+    assert tolerance_spread_db(flat, mhz=860) == 0
+    b = balance(parse(TEXT), mhz=860)
+    assert b.worst_spread_db > b.spread_db
+
+
+def test_check_warns_on_tolerance_spread():
+    b = balance(parse(TEXT), mhz=860)
+    target = (b.spread_db + b.worst_spread_db) / 2
+    found = check(b.tree, downlink_mhz=860, max_spread_db=target)
+    assert [(p.kind, p.severity) for p in found] == [("tolerance", "warning")]
+
+
+def test_intermod_into_a_carried_uplink_band():
+    t = parse("BDA 50dBm/2 > coax:1/2:5 > split:2(ant:dipole:A | ant:dipole:B)")
+    # 2 × 851 − 896 = 806 MHz, the bottom of the 800 MHz uplink
+    kw = {"uplink_mhz": [(806, 824)], "bandwidth_hz": 12_500, "bda_noise_figure_db": 5}
+    found = intermod(t, carriers_mhz=[851, 896], **kw)
+    assert [p.kind for p in found] == ["im3"] and found[0].refs == ("2", "806 MHz")
+    split = splitter(2, "das")
+    tone = downlink(t, mhz=851).inputs_dbm["2"] - 3.01
+    back = coax("1/2").insertion_loss_db(806, 5)
+    expect = pim_dbm(split.pim_dbc, tone) - back
+    assert f"{expect:.1f} dBm" in found[0].message
+    assert intermod(t, carriers_mhz=[851, 853], **kw) == []  # products at 849 and 855
+    assert intermod(t, carriers_mhz=[851], **kw) == []
+    quiet = intermod(parse("BDA 0dBm/2 > split:2(ant:dipole:A | ant:dipole:B)"),
+                     carriers_mhz=[851, 896], **kw)  # fmt: skip
+    assert quiet == []

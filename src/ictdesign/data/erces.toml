@@ -1,5 +1,6 @@
-# Emergency responder radio coverage (ERRCS) profiles: what a fire code asks of in-building
-# public safety radio coverage, for ictdesign.network.wireless.errcs to grade a design against.
+# Emergency responder communication enhancement system (ERCES, formerly emergency responder
+# radio coverage system, ERRCS) profiles: what a fire code asks of in-building public safety
+# radio coverage, for ictdesign.network.wireless.erces to grade a design against.
 #
 # Each [[profile]] row is one code edition, cited by section; nothing is quoted from it. Values
 # are paraphrased from public summaries and adoptions of the code and every row is marked
