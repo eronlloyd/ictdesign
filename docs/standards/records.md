@@ -1,8 +1,8 @@
 # Model records
 
 A model record is one of the library's models saved as JSON: a rack, a rack or device type,
-a port template, a splice plan, a cable assembly, a cable, a network topology or a planning
-graph. A record written by one program reads back unchanged in another, so tools built on the
+a port template, a splice plan, a cable assembly, a cable, a network topology, a planning
+graph or a PON distribution network. A record written by one program reads back unchanged in another, so tools built on the
 library can save designs, send them through an API and exchange them.
 [`serialize`](../reference/serialize.md) reads and writes records, and a
 [JSON Schema](#json-schemas) for each model lets programs in any language check them.
@@ -70,6 +70,7 @@ True
 | Cable | `ictdesign.cable` | [`cabling.connections.Cable`](../reference/cabling/connections.md) |
 | Network topology | `ictdesign.topology` | [`network.topology.Topology`](../reference/network/topology.md) |
 | Planning graph | `ictdesign.graph` | [`planning.graphs.Graph`](../reference/planning/graphs.md) |
+| PON distribution network | `ictdesign.odn` | [`network.pon.odn.Odn`](../reference/network/pon/odn.md) |
 
 ## Saving and loading
 
@@ -161,6 +162,7 @@ schema until its `format` and `schema` are added.
 [cable](../schemas/cable-1.schema.json) ·
 [topology](../schemas/topology-1.schema.json) ·
 [graph](../schemas/graph-1.schema.json) ·
+[odn](../schemas/odn-1.schema.json) ·
 [design](../schemas/design-1.schema.json)
 
 ```pycon

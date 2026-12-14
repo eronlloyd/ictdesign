@@ -11,10 +11,13 @@ of parts with positions and ratings, checked against cited limits.
   height, projector throw and image contrast (V201.01), from ``data/av_displays.toml``
 * ``sightlines``: eye heights per row, C-values over the rows in front, the risers a rake
   needs, rows whose view of the image is blocked, and the rows drawn in section
+* ``devices``: room scheduling and control panels, wall backboxes and floor boxes, where they
+  go and their reach heights (2010 ADA Standards), from ``data/av_devices.toml``
+* ``drawings``: the room plan (seats, tables, displays, devices and the viewing area), the
+  seating chart, the display wall's elevation and the room schedule
 * ``problems``: what the A/V checks find, one ``Problem`` shape for them all
 
-The room sheets follow in 0.6,
-then audio, acoustics, conferencing, signal flow and room scheduling (issue #411). Every value
+Audio, acoustics, conferencing, signal flow and room scheduling follow (issue #411). Every value
 from a standard or code is pending validation. Every quantity carries its unit in its name:
 ``_mm``, ``_m``, ``_m2``, ``_m3``.
 """

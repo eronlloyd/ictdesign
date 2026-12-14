@@ -49,6 +49,7 @@ far terminals see so little loss that they fall under the XGS-PON N1 floor of 14
 [('ont-1', 15.9, True), ('ont-9', 14.1, True), ('ont-17', 12.8, False)]
 """
 
+import json
 import math
 from collections.abc import Hashable, Sequence
 
@@ -63,9 +64,11 @@ class Odn:
     """An ODN under construction from one OLT port. ``graph`` is the plan, ready for the
     analyses of ``network.pon``."""
 
-    def __init__(self, olt: str = "olt", *, site: str = "", kind: str = "co") -> None:
+    def __init__(self, olt: str = "olt", *, site: str = "", kind: str = "co",
+                 name: str = "") -> None:  # fmt: skip
         _kind(kind)
-        self.olt = olt
+        self.olt, self.site, self.kind, self.name = olt, site, kind, name
+        self.steps: list[dict] = []  # each leg as added, for to_dict and describe
         self.graph = Graph()
         self.graph.add_node(olt, role="olt", tier=0, kind=kind, site=site, label=olt.upper())
         self._outputs: dict[Hashable, int] = {olt: 1}
@@ -102,18 +105,34 @@ class Odn:
             attrs |= {"ratios": tuple(float(r) for r in ratios),
                       "port_loss_db": _port_losses(name, ratios, excess_loss_db, port_loss_db),
                       "label": "/".join(f"{r:g}" for r in ratios)}  # fmt: skip
-        self._attach(name, parent, length_m, port)
+        used = self._attach(name, parent, length_m, port)
         self.graph.nodes[name].update(attrs)
         self._outputs[name] = outputs
         self._used[name] = set()
+        step: dict = {"role": "splitter", "name": name, "parent": parent,
+                      "length_m": float(length_m), "port": used}  # fmt: skip
+        if split:
+            step["split"] = split
+            if reach != "normal":
+                step["reach"] = reach
+        else:
+            step["ratios"] = [float(r) for r in ratios]
+            if port_loss_db:
+                step["port_loss_db"] = [float(x) for x in port_loss_db]
+            else:
+                step["excess_loss_db"] = float(excess_loss_db or 0.0)
+        self.steps.append(step | _place(kind, site, "fdh"))
         return name
 
     def ont(self, name: str, parent: Hashable, *, length_m: float, port: int | None = None,
             kind: str = "premises", site: str = "") -> str:  # fmt: skip
         """Add an ONT ``length_m`` of fiber from ``parent``, on its output ``port``."""
         _kind(kind)
-        self._attach(name, parent, length_m, port)
+        used = self._attach(name, parent, length_m, port)
         self.graph.nodes[name].update(role="ont", kind=kind, site=site, label=name.upper())
+        self.steps.append({"role": "ont", "name": name, "parent": parent,
+                           "length_m": float(length_m), "port": used}
+                          | _place(kind, site, "premises"))  # fmt: skip
         return name
 
     def spare_legs(self) -> dict[Hashable, int]:
@@ -121,7 +140,104 @@ class Odn:
         return {n: self._outputs[n] - len(self._used[n]) for n in self._outputs
                 if n != self.olt and self._outputs[n] > len(self._used[n])}  # fmt: skip
 
-    def _attach(self, name: str, parent: Hashable, length_m: float, port: int | None) -> None:
+    def __eq__(self, other: object) -> bool:
+        return isinstance(other, Odn) and self._to_data() == other._to_data()
+
+    __hash__ = None  # type: ignore[assignment]  # mutable, so unhashable
+
+    def __repr__(self) -> str:
+        return f"Odn({self.name or self.olt!r}, {len(self.steps)} legs)"
+
+    def to_dict(self) -> dict:
+        """The ODN as JSON-ready data under a ``format`` and ``schema`` header
+        (``ictdesign.serialize``): the OLT, then each splitter and ONT in the order added."""
+        from ...serialize import to_dict
+
+        return to_dict(self)
+
+    @classmethod
+    def from_dict(cls, data: dict) -> Odn:
+        """An ODN from ``to_dict`` data, rebuilt leg by leg, so every check runs again.
+        Raises ``SerializationError``, a ``ValueError`` naming the leg that is wrong."""
+        from ...serialize import from_dict
+
+        return from_dict(data, cls)
+
+    def to_json(self) -> str:
+        """``to_dict()`` as JSON text."""
+        return json.dumps(self.to_dict(), indent=1, ensure_ascii=False)
+
+    def _to_data(self) -> dict:
+        head = {"name": self.name} if self.name else {}
+        head |= {"olt": self.olt} | _place(self.kind, self.site, "co")
+        return head | {"legs": [dict(s) for s in self.steps]}
+
+    @classmethod
+    def _from_data(cls, data: dict, path: str) -> Odn:
+        from ...serialize import SerializationError
+
+        if not isinstance(data, dict):
+            raise SerializationError(path, "expected an object (Odn).")
+        unknown = set(data) - {"name", "olt", "kind", "site", "legs"}
+        if unknown:
+            raise SerializationError(path, f"unknown field(s) {', '.join(sorted(unknown))} "
+                                           "for an Odn.")  # fmt: skip
+        for key in ("name", "olt", "kind", "site"):
+            if key in data and not isinstance(data[key], str):
+                raise SerializationError(key, "expected text.")
+        try:
+            odn = cls(data.get("olt", "olt"), site=data.get("site", ""),
+                      kind=data.get("kind", "co"), name=data.get("name", ""))  # fmt: skip
+        except PonError as e:
+            raise SerializationError("kind", str(e)) from None
+        legs = data.get("legs", [])
+        if not isinstance(legs, list):
+            raise SerializationError("legs", "expected a list of legs.")
+        for i, leg in enumerate(legs):
+            where = f"legs[{i}]"
+            if not isinstance(leg, dict):
+                raise SerializationError(where, "a leg is an object.")
+            leg = dict(leg)
+            role = leg.pop("role", None)
+            allowed = _SPLITTER_KEYS if role == "splitter" else _ONT_KEYS
+            if role not in ("splitter", "ont"):
+                raise SerializationError(f"{where}.role", "expected splitter or ont.")
+            extra = set(leg) - allowed
+            if extra:
+                raise SerializationError(where, f"unknown field(s) {', '.join(sorted(extra))} "
+                                                f"for a {role}.")  # fmt: skip
+            try:
+                (odn.splitter if role == "splitter" else odn.ont)(**leg)
+            except PonError as e:
+                raise SerializationError(where, str(e)) from None
+            except TypeError as e:
+                raise SerializationError(where, f"a {role} needs name, parent and length_m "
+                                                f"({e}).") from None  # fmt: skip
+        return odn
+
+    @classmethod
+    def _json_schema(cls) -> dict:
+        text, number = {"type": "string"}, {"type": "number"}
+        port = {"type": "integer", "minimum": 0}
+        kind = {"enum": list(SITE_KINDS)}
+        common = {"name": text, "parent": text, "length_m": number, "port": port, "kind": kind,
+                  "site": text}  # fmt: skip
+        splitter = {"type": "object", "required": ["role", "name", "parent", "length_m"],
+                    "additionalProperties": False,
+                    "properties": {"role": {"const": "splitter"}, **common, "split": text,
+                                   "reach": {"enum": ["normal", "extended"]},
+                                   "ratios": {"type": "array", "items": number},
+                                   "excess_loss_db": number,
+                                   "port_loss_db": {"type": "array", "items": number}}}  # fmt: skip
+        ont = {"type": "object", "required": ["role", "name", "parent", "length_m"],
+               "additionalProperties": False,
+               "properties": {"role": {"const": "ont"}, **common}}  # fmt: skip
+        return {"type": "object", "additionalProperties": False, "required": [],
+                "properties": {"name": text, "olt": text, "kind": kind, "site": text,
+                               "legs": {"type": "array",
+                                        "items": {"anyOf": [splitter, ont]}}}}  # fmt: skip
+
+    def _attach(self, name: str, parent: Hashable, length_m: float, port: int | None) -> int:
         if name in self.graph.nodes:
             raise PonError(f"There is already a node named {name!r}.")
         if parent not in self._outputs:
@@ -143,6 +259,17 @@ class Odn:
         tier = int(self.graph.nodes[parent].get("tier", 0)) + 1
         self.graph.add_node(name, tier=tier)
         self.graph.add_edge(parent, name, length_m=float(length_m), port=port)
+        return port
+
+
+_SPLITTER_KEYS = {"name", "parent", "length_m", "port", "split", "ratios", "excess_loss_db",
+                  "port_loss_db", "reach", "kind", "site"}  # fmt: skip
+_ONT_KEYS = {"name", "parent", "length_m", "port", "kind", "site"}
+
+
+def _place(kind: str, site: str, default: str) -> dict:
+    """The kind and site of a node as data, each left out at its default."""
+    return ({"kind": kind} if kind != default else {}) | ({"site": site} if site else {})
 
 
 def _kind(kind: str) -> None:
