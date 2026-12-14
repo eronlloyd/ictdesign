@@ -79,7 +79,22 @@ class Band:
 def band_edges(threshold_dbm: float, *, step_db: float = 10.0,
                count: int = len(BAND_COLORS)) -> tuple[float, ...]:  # fmt: skip
     """The signal each band over the threshold starts at: the threshold, then every
-    ``step_db`` above it, ``count`` in all."""
+    ``step_db`` above it, ``count`` in all.
+
+    Parameters
+    ----------
+    threshold_dbm
+        The threshold.
+    step_db
+        The step between edges.
+    count
+        How many edges.
+
+    Returns
+    -------
+    tuple[float, ...]
+        The edges, in dBm, ascending.
+    """
     if step_db <= 0 or not 1 <= count <= len(BAND_COLORS):
         raise HeatMapError(f"A step is positive and there are 1 to {len(BAND_COLORS)} bands.")
     return tuple(float(threshold_dbm + k * step_db) for k in range(count))
@@ -87,7 +102,18 @@ def band_edges(threshold_dbm: float, *, step_db: float = 10.0,
 
 def bands(edges_dbm) -> tuple[Band, ...]:
     """The bands for ``edges_dbm`` (ascending; the first is the threshold): one under the
-    threshold, then one from each edge to the next."""
+    threshold, then one from each edge to the next.
+
+    Parameters
+    ----------
+    edges_dbm
+        The edges, ascending, the threshold first.
+
+    Returns
+    -------
+    tuple[Band, ...]
+        The bands, the one under the threshold first.
+    """
     edges = [float(e) for e in edges_dbm]
     if not 1 <= len(edges) <= len(BAND_COLORS) or edges != sorted(set(edges)):
         raise HeatMapError(f"Band edges are 1 to {len(BAND_COLORS)} ascending levels.")
@@ -115,7 +141,34 @@ def heat_layer(cov: Coverage, outline, *, threshold_dbm: float, edges_dbm=None,
     same floor (plan mm, y to the south): the cells in bands from ``threshold_dbm`` (or
     ``edges_dbm``; see ``band_edges``), the ``walls``, the antennas of ``placement`` by name,
     the ``critical`` areas outlined in red, and, with ``legend``, the legend in an open corner.
-    ``font`` is the text height in plan mm (by default, a sixtieth of the floor's size)."""
+    ``font`` is the text height in plan mm (by default, a sixtieth of the floor's size).
+
+    Parameters
+    ----------
+    cov
+        The coverage.
+    outline
+        The floor's polygon, in plan mm.
+    threshold_dbm
+        The threshold.
+    edges_dbm
+        The band edges; from ``band_edges`` by default.
+    walls
+        The ``Wall`` objects to draw.
+    placement
+        The antennas to draw.
+    critical
+        The critical areas, as polygons in plan mm.
+    legend
+        Whether to add the legend.
+    font
+        The text height, in plan mm.
+
+    Returns
+    -------
+    Group
+        The shapes.
+    """
     grid = _grid(outline, cov.cell_mm)
     if len(grid) != len(cov.cells):
         raise HeatMapError("The coverage was not worked out on this outline at its cell size.")
@@ -230,7 +283,32 @@ def heat_map(cov: Coverage, outline, *, threshold_dbm: float, edges_dbm=None, wa
              title: str | None = None) -> Drawing:  # fmt: skip
     """The coverage ``cov`` on its own drawing: ``heat_layer``'s bands, walls, antennas,
     critical areas and legend, with a north arrow, a 5 m scale bar and a note of the model,
-    the share of the floor over the threshold and the cells outside the model's range."""
+    the share of the floor over the threshold and the cells outside the model's range.
+
+    Parameters
+    ----------
+    cov
+        The coverage.
+    outline
+        The floor's polygon, in plan mm.
+    threshold_dbm
+        The threshold.
+    edges_dbm
+        The band edges; from ``band_edges`` by default.
+    walls
+        The ``Wall`` objects to draw.
+    placement
+        The antennas to draw.
+    critical
+        The critical areas, as polygons in plan mm.
+    title
+        The title.
+
+    Returns
+    -------
+    Drawing
+        The heat map.
+    """
     font = _scale(outline)
     d = Drawing(units="mm", font=font, stroke=font / 12,
                 layers=standard_layers(), title=title or f"Coverage at {cov.mhz:g} MHz",
