@@ -11,10 +11,12 @@
   floor (``odn_return_loss``)
 * ``reach``: each ONT's fiber distance and the limit that binds it first (fiber distance,
   logical reach or power budget), and the port's differential distance (``port_reach``)
+* ``text``: an ODN as lines of text and back (``parse_odn``, ``diagnose_odn``,
+  ``describe_odn``)
 * ``tree``: a split plan as a graph (``gpon``) and the link attenuation to every ONT against
   a class (``ont_losses``)
 
-The names of all six are importable from here, as ``network.pon.gpon`` always was.
+The names of all seven are importable from here, as ``network.pon.gpon`` always was.
 """
 
 from .budget import LinkBudget, OntBudget, ont_budgets
@@ -34,6 +36,9 @@ from .classes import (
 from .odn import SITE_KINDS, Odn, cascaded, centralized, tapped
 from .orl import OdnReturnLoss, odn_return_loss
 from .reach import OntReach, PortReach, port_reach
+from .text import describe as describe_odn
+from .text import diagnose as diagnose_odn
+from .text import parse as parse_odn
 from .tree import PON_CLASSES, OntLoss, gpon, ont_losses
 
 __all__ = [
@@ -54,11 +59,14 @@ __all__ = [
     "System",
     "cascaded",
     "centralized",
+    "describe_odn",
+    "diagnose_odn",
     "differential_distances",
     "gpon",
     "odn_return_loss",
     "ont_budgets",
     "ont_losses",
+    "parse_odn",
     "path_class",
     "path_classes",
     "port_reach",

@@ -207,6 +207,7 @@ nav = [
       { "network.pon.odn" = "reference/network/pon/odn.md" },
       { "network.pon.orl" = "reference/network/pon/orl.md" },
       { "network.pon.reach" = "reference/network/pon/reach.md" },
+      { "network.pon.text" = "reference/network/pon/text.md" },
       { "network.pon.tree" = "reference/network/pon/tree.md" },
       { "network.rail" = "reference/network/rail.md" },
       { "network.roadm" = "reference/network/roadm.md" },
