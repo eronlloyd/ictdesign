@@ -1,3 +1,4 @@
+import json
 import tomllib
 from importlib import resources
 
@@ -6,65 +7,27 @@ import pytest
 from ictdesign import data
 from ictdesign.data import DataError, required, rows, value
 
-FILES = ["cables", "nema_ve1", "depth", "duraline", "microtrench_cover", "micro_cables",
-         "fiber_colors", "connectors", "assemblies", "plugs", "joins", "fibers",
-         "components", "interfaces", "inspection", "clearances", "racks",
-         "copper_cables", "copper_links", "poe", "conductors", "circuits", "ups", "ampacity", "fmp",
-         "podl", "ocp",
-         "copper_interfaces", "copper_components", "copper_testing",
-         "copper_pinouts", "sor", "device_numbers", "bonding", "backbone", "network",
-         "optics", "form_factors", "specifications", "superpods", "capacity", "planning", "hatches",
-         "linetypes", "pathway_components",
-         "rf_bands", "rf_cables", "rf_passives",
-         "antennas", "rf_materials", "rf_propagation", "security_hardware",
-         "bend_radius", "tray_sections", "erces", "tray_fittings", "support_rules",
-         "tray_assemblies", "pens"]  # fmt: skip
-TABLES = [("cables", "cable"), ("depth", "requirement"), ("duraline", "microduct"),
-          ("duraline", "round"), ("duraline", "flat"), ("duraline", "flex"),
-          ("microtrench_cover", "cover"), ("micro_cables", "micro_cable"),
-          ("connectors", "connector"), ("assemblies", "assembly"), ("plugs", "plug"),
-          ("joins", "join"), ("fibers", "fiber"), ("fibers", "cabling"),
-          ("components", "attenuation_grade"), ("components", "return_loss_grade"),
-          ("components", "splitter"), ("interfaces", "interface"),
-          ("inspection", "criteria"), ("fiber_colors", "jacket"),
-          ("clearances", "clearance"), ("clearances", "working_space"),
-          ("copper_cables", "twisted_pair"), ("copper_cables", "temperature"),
-          ("copper_cables", "cord"), ("copper_cables", "coax"),
-          ("copper_links", "link"), ("copper_components", "connector"),
-          ("copper_components", "splitter"), ("copper_interfaces", "interface"),
-          ("copper_testing", "accuracy_level"),
-          ("copper_pinouts", "pair"), ("copper_pinouts", "scheme"),
-          ("copper_pinouts", "signal"), ("copper_pinouts", "poe"),
-          ("poe", "pse_type"), ("poe", "power_class"), ("conductors", "material"),
-          ("conductors", "size"), ("circuits", "rating_set"),
-          ("circuits", "rule"), ("circuits", "dc_window"), ("ups", "mode"),
-          ("ups", "factor"), ("ampacity", "ampacity"), ("ampacity", "adjustment"),
-          ("ampacity", "small_conductor"), ("ampacity", "rule"), ("fmp", "rule"),
-          ("fmp", "edition"), ("fmp", "cable_type"), ("fmp", "transmitter"), ("fmp", "receiver"),
-          ("podl", "class"), ("ocp", "bus_window"), ("ocp", "shelf"), ("ocp", "rule"),
-          ("poe", "nec_ampacity"), ("poe", "bundle_capacity"), ("poe", "installation"),
-          ("device_numbers", "device"), ("bonding", "tbb_size"),
-          ("bonding", "minimum"), ("bonding", "rule"), ("backbone", "limit"),
-          ("network", "tier"), ("optics", "optic"), ("form_factors", "form_factor"),
-          ("specifications", "specification"),
-          ("superpods", "superpod"),
-          ("capacity", "fluid"), ("capacity", "rule"),
-          ("planning", "availability_class"), ("planning", "system"),
-          ("planning", "default"), ("hatches", "hatch"), ("linetypes", "linetype"),
-          ("rf_bands", "band"), ("rf_cables", "cable"),
-          ("rf_passives", "splitter"), ("rf_passives", "coupler"),
-          ("rf_passives", "hybrid"), ("antennas", "antenna"),
-          ("rf_materials", "material"), ("rf_propagation", "site_general"),
-          ("rf_propagation", "floor_loss"), ("rf_propagation", "inh"),
-          ("security_hardware", "category"),
-          ("security_hardware", "function"), ("security_hardware", "finish"),
-          ("security_hardware", "hinge_rule"), ("security_hardware", "egress_rule"),
-          ("security_hardware", "fit_rule"),
-          ("bend_radius", "cable"), ("bend_radius", "fitting"),
-          ("tray_sections", "section"), ("erces", "profile"),
-          ("tray_fittings", "kind"), ("support_rules", "rule"), ("tray_assemblies", "part"),
-          ("tray_assemblies", "line"), ("pens", "pen"),
-          ("pens", "layer")]  # fmt: skip
+DATA = resources.files(data)
+# Every data file and every table of rows in it, found rather than listed, so a new file or
+# table is checked without editing this test (docs/contributing.md#testing).
+FILES = sorted(p.name.removesuffix(".toml") for p in DATA.iterdir() if p.name.endswith(".toml"))
+
+
+def _tables(name):
+    doc = tomllib.loads(DATA.joinpath(f"{name}.toml").read_text(encoding="utf-8"))
+    return [
+        k
+        for k, v in doc.items()
+        if isinstance(v, list) and v and all(isinstance(r, dict) for r in v)
+    ]
+
+
+TABLES = [(name, table) for name in FILES for table in _tables(name)]
+
+
+def test_discovery_finds_the_data():
+    assert {"cables", "fibers", "pens"} <= set(FILES)
+    assert ("cables", "cable") in TABLES and ("pens", "layer") in TABLES
 
 
 @pytest.mark.parametrize("name", FILES)
@@ -78,8 +41,31 @@ def test_every_file_parses_and_says_what_it_is(name):
 def test_every_row_cites_a_source_and_slugs_are_unique(name, table):
     found = rows(name, table)
     assert all(row["source"].strip() for row in found)
-    keys = [row.get("slug") or (row["ways"], row["microduct"]) for row in found]
+    # A row is known by its slug; a table without slugs (sizes, ranges) has no repeated row.
+    keys = [row.get("slug") or json.dumps(row, sort_keys=True) for row in found]
     assert len(keys) == len(set(keys))
+
+
+# Numbers that may be zero, and why: zero means the row has none of it.
+ZERO = {
+    ("av_devices", "height_mm"): "a floor box sits in the floor",
+    ("av_devices", "top_mm"): "a floor box sits in the floor",
+    ("av_seating", "table_depth_mm"): "a layout without tables",
+    ("av_seating", "table_width_mm"): "a layout without tables",
+    ("av_seating", "seats_per_table"): "a layout without tables",
+    ("av_seating", "row_pitch_mm"): "a layout without rows",
+    ("av_seating", "aisle_width_mm"): "a layout without aisles",
+    ("av_seating", "blocked_c_mm"): "staggered seats look between the heads in front",
+    ("plugs", "angle_deg"): "PC and UPC end faces are not angled",
+    ("sor", "offset"): "a byte offset from the start of a block",
+}
+# Numbers that may be negative, and why.
+SIGNED = {
+    ("sor", "scale"): "a SOR field's scale factor carries the sign of its encoding",
+    ("sor", "count_adjust"): "a SOR group's count correction",
+    ("rf_materials", "b"): "an ITU-R P.2040 frequency exponent",
+    ("rf_materials", "d"): "an ITU-R P.2040 frequency exponent",
+}
 
 
 def test_numbers_are_positive():
@@ -88,9 +74,11 @@ def test_numbers_are_positive():
             for key, v in row.items():
                 if key.endswith(("_dbm", "_dbc", "_dbi")) or key.startswith("cd_min"):
                     continue  # powers, PIM, gains and dispersion limits may be negative
-                if name == "rf_materials" and key in ("b", "d"):
-                    continue  # ITU-R P.2040 frequency exponents, zero where constant
-                if isinstance(v, int | float) and not isinstance(v, bool):
+                if not isinstance(v, int | float) or isinstance(v, bool) or (name, key) in SIGNED:
+                    continue
+                if (name, key) in ZERO:
+                    assert v >= 0, (name, table, key)
+                else:
                     assert v > 0, (name, table, key)
 
 
