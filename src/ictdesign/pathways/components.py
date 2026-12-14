@@ -8,11 +8,15 @@ ladder rack, ``wireway``, ``conduit`` or ``jhook``) or a ``product`` from a cata
 ``conduit:emt-27``, a type of ``pathways.conduit`` and its metric designator).
 ``components(layout)`` then gives, in a fixed order:
 
-* ``segment``: a straight length, cut at every fitting and short of it by half the fitting's
-  size, so the pieces meet;
+* ``segment``: a straight section, the run between two fittings cut into stock lengths
+  (``section_length``: 12 ft for ladder, 3 m for basket) with the last one shorter, ending
+  where each fitting's sweep begins, so the pieces meet;
 * fittings where runs meet: ``bend`` (two runs at an angle), ``tee`` (three), ``cross``
   (four), ``connector`` (two runs in line, ``reducer`` when their widths differ), at a turn of
-  one pathway or where pathways at the same elevation meet or cross;
+  one pathway or where pathways at the same elevation meet or cross. Bends, tees and crosses
+  sweep round at an inside radius (``sweep_radius``), as Revit draws them: the pathway's own,
+  else its product's or carrier's usual one; cable runway's junctions are square.
+  ``check_fittings`` finds runs too short for the sweeps at their ends;
 * ``support`` under each segment, at most one support span apart (a trapeze hung from the
   ceiling over the floor, a stand on the slab under a raised floor);
 * ``jhook`` along a J-hook pathway, at its spacing and at each turn, instead of segments;
@@ -30,12 +34,24 @@ its width; ``spaces.frame.world`` puts them in a 3D model.
 >>> lay.pathways.append(Pathway("Runway", ((500, 500), (5500, 500), (5500, 3500)),
 ...                             product="generic:runway-12", elevation_mm=2400))
 >>> parts = components(lay)
->>> [(c.kind, c.key) for c in parts if c.kind != "support"]
-[('segment', 'pathway:Runway:1'), ('segment', 'pathway:Runway:2'), ('bend', 'fitting:Runway:v1')]
->>> round(parts[0].length_mm), parts[0].width_mm
-(4848, 304.8)
->>> sum(c.kind == "support" for c in parts)
-6
+>>> [(c.kind, c.key, round(c.length_mm)) for c in parts if c.kind != "support"]
+[('segment', 'pathway:Runway:1:s1', 3048), ('segment', 'pathway:Runway:1:s2', 1800), \
+('segment', 'pathway:Runway:2', 2848), ('bend', 'fitting:Runway:v1', 0)]
+>>> parts[0].width_mm, sum(c.kind == "support" for c in parts)
+(304.8, 7)
+
+Runway's junctions are square and its straight runs come in 10 ft sections. A ladder tray
+sweeps its turn round a 12 in inside radius, and its first run of 4.5 m comes in a 12 ft
+section and a shorter one:
+
+>>> lay.pathways[0] = Pathway("Ladder", ((500, 500), (5500, 500), (5500, 3500)),
+...                           product="generic:ladder-12x4", elevation_mm=2400)
+>>> parts = components(lay)
+>>> [(c.key, round(c.length_mm)) for c in parts if c.kind == "segment"]
+[('pathway:Ladder:1:s1', 3658), ('pathway:Ladder:1:s2', 885), ('pathway:Ladder:2', 2543)]
+>>> bend = parts[-1]
+>>> bend.kind, bend.radius_mm, bend.reach_mm
+('bend', 304.8, 457.2)
 
 ``fill(component, lines)`` gives a segment's fill and load through ``pathways.tray`` or
 ``pathways.conduit``, for the cables routed through it.
@@ -44,7 +60,7 @@ its width; ``spaces.frame.world`` puts them in a 3D model.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import cache
 from itertools import pairwise
 from typing import TYPE_CHECKING
@@ -52,6 +68,7 @@ from typing import TYPE_CHECKING
 from .. import data
 from .._compat import keywords
 from ..errors import ICTDesignError
+from ..precision import PARALLEL
 from ..units import ft_to_m, in_to_mm
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
@@ -62,7 +79,9 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
 
 __all__ = ["CARRIERS", "MATERIALS", "OPEN_TRAYS", "Product", "Component", "ComponentError",
            "Material", "along", "products", "product", "carrier_of", "components", "fill",
-           "material_of", "fitting_radius", "rods", "check_supports"]  # fmt: skip
+           "material_of", "fitting_radius", "sweep_radius", "section_length", "rods",
+           "check_supports", "check_fittings", "runs", "fitting_outline", "SNAP_MM",
+           "BEND_MULTIPLIER"]  # fmt: skip
 
 Point3 = tuple[float, float, float]
 
@@ -73,7 +92,13 @@ _TRAY_FILL = {"ladder": "ladder", "ventilated": "ladder", "runway": "ladder", "c
               "basket": "basket", "solid": "solid"}  # fmt: skip  # pathways.tray types
 CONDUIT_SPAN_M = 3.0  # NEC 358.30(A) and 344.30(B): EMT and RMC supported at most every 3 m
 CONDUIT_WALL_MM = 1.5  # a nominal wall, for drawing only: NEC Table 4 gives the inside
-_EPS = 1.0  # mm: points this close are the same point, heights this close the same level
+SNAP_MM = 1.0  # points this close are the same point, heights this close the same level
+_EPS = SNAP_MM
+BEND_MULTIPLIER = 1.0  # a sweep's centerline radius as a multiple of the tray's width
+BEND_MULTIPLIER_SOURCE = ("A sweep's centerline radius of 1 x the tray's width, as a cable tray "
+                          "type's bend radius multiplier in Revit draws it by default; used "
+                          "only when neither the pathway, its product nor data/bend_radius.toml "
+                          "gives a radius (needs validation, pending)")  # fmt: skip
 
 
 class ComponentError(ICTDesignError):
@@ -98,6 +123,7 @@ class Product:
     spacing_m: float | None = None  # J-hooks: the distance between hooks
     material: str = ""  # a key of MATERIALS; "" for the carrier's usual one
     radius_mm: float | None = None  # its fittings' inside radius; None for the carrier's usual
+    section_m: float | None = None  # the stock length its straight sections come in
 
     @property
     def name(self) -> str:
@@ -155,7 +181,65 @@ def fitting_radius(carrier: str, prod: Product | None = None) -> tuple[float | N
         return None, ""
     if row.get("square"):
         return 0.0, row["source"]
-    return data.value(row, "radius", data.LENGTH_MM), row["source"]
+    radius = data.value(row, "radius", data.LENGTH_MM)
+    return (None if radius is None else _r(radius)), row["source"]
+
+
+def sweep_radius(w: Pathway, carrier: str | None = None,
+                 prod: Product | None = None) -> tuple[float, str]:  # fmt: skip
+    """The inside radius in mm that a pathway's bends, tees and crosses sweep round, with its
+    source: the pathway's own ``bend_radius_mm`` (set it from the cables' bend rules with
+    ``pathways.routing.fit_bends``), else ``fitting_radius`` for its product or carrier, else
+    a centerline radius of ``BEND_MULTIPLIER`` times its width, as Revit draws a cable tray.
+    Conduit and J-hooks have no swept fittings here: 0.
+
+    >>> from ictdesign.spaces.floor import Pathway
+    >>> sweep_radius(Pathway("A", ((0, 0), (1000, 0)), 304.8))[0]
+    304.8
+    >>> sweep_radius(Pathway("B", ((0, 0), (1000, 0)), 304.8, carrier="basket"))[0]
+    152.4
+    >>> sweep_radius(Pathway("C", ((0, 0), (1000, 0)), 304.8, bend_radius_mm=600))
+    (600, 'the pathway C')
+    """
+    if carrier is None or prod is None:
+        carrier, prod = carrier_of(w)
+    if carrier in ("conduit", "jhook"):
+        return 0.0, ""
+    if w.bend_radius_mm is not None:
+        return w.bend_radius_mm, f"the pathway {w.name}"
+    radius, source = fitting_radius(carrier, prod)
+    if radius is not None:
+        return radius, source
+    return (BEND_MULTIPLIER - 0.5) * prod.outer_mm, BEND_MULTIPLIER_SOURCE
+
+
+def _section_rows() -> dict[str, dict]:
+    return {c: r for r in data.rows("tray_sections", "section") for c in r["carriers"]}
+
+
+def section_length(w: Pathway, carrier: str | None = None,
+                   prod: Product | None = None) -> tuple[float | None, str]:  # fmt: skip
+    """The stock length in mm a pathway's straight runs are cut into, with its source: the
+    pathway's own ``section_mm``, else its product's, else the usual one for its carrier in
+    ``data/tray_sections.toml``; None (one piece between fittings) for conduit and J-hooks.
+
+    >>> from ictdesign.spaces.floor import Pathway
+    >>> section_length(Pathway("A", ((0, 0), (1000, 0)), 304.8))[0]
+    3657.6
+    """
+    if carrier is None or prod is None:
+        carrier, prod = carrier_of(w)
+    if carrier in ("conduit", "jhook"):
+        return None, ""
+    if w.section_mm is not None:
+        return w.section_mm, f"the pathway {w.name}"
+    if prod.section_m is not None:
+        return prod.section_m * 1000, f"the product {prod.name}"
+    row = _section_rows().get(carrier)
+    if row is None:
+        return None, ""
+    length = data.value(row, "length", data.LENGTH_MM)
+    return (None if length is None else _r(length)), row["source"]
 
 
 @cache
@@ -176,7 +260,9 @@ def products() -> dict[str, Product]:
                         r["source"],
                         spacing_m=round(ft_to_m(spacing), 4) if spacing else None,
                         material=r.get("material", ""),
-                        radius_mm=data.value(r, "radius", data.LENGTH_MM))  # fmt: skip
+                        radius_mm=data.value(r, "radius", data.LENGTH_MM),
+                        section_m=(round(ft_to_m(r["section_ft"]), 4) if r.get("section_ft")
+                                   else None))  # fmt: skip
             out[p.name] = p
     return out
 
@@ -266,7 +352,9 @@ class Component:
     """One installed piece of a pathway. ``points`` are (x, y, z) in plan coordinates with z
     above the finished floor: a segment's two ends on its centerline at the underside, a
     fitting's or support's center, a support's top and bottom. ``arms`` are the plan
-    directions of the runs that meet at a fitting; ``angle_deg`` is a bend's turn."""
+    directions of the runs that meet at a fitting; ``angle_deg`` is a bend's turn. A fitting
+    sweeps round at ``radius_mm`` on the inside and reaches ``reach_mm`` from its center along
+    each arm, where the runs' segments start."""
 
     key: str
     kind: str  # segment, bend, tee, cross, connector, reducer, support, jhook, waterfall
@@ -281,6 +369,9 @@ class Component:
     angle_deg: float | None = None
     mount: str = ""  # supports: trapeze or stand; waterfall: the rack it serves
     pathways: tuple[str, ...] = field(default=())  # every pathway a fitting joins
+    radius_mm: float | None = None  # a fitting's inside radius (0 for square); None otherwise
+    reach_mm: float = 0.0  # a fitting's length from its center to the end of each arm
+    arm_widths_mm: tuple[float, ...] = ()  # a fitting's width at each arm's mouth, as arms
 
     @property
     def length_mm(self) -> float:
@@ -299,10 +390,11 @@ def _unit(a, b) -> tuple[float, float]:
     return ((b[0] - a[0]) / d, (b[1] - a[1]) / d) if d else (0.0, 0.0)
 
 
-def along(a, b, p) -> float | None:
+def along(a, b, p, *, bounded: bool = True) -> float | None:
     """How far, in mm, plan point ``p`` lies along the straight run ``a`` to ``b``.
 
-    None when ``p`` is off the run (more than 1 mm from it, or past either end).
+    None when ``p`` is off the run (more than ``SNAP_MM`` from its line, or, when ``bounded``,
+    past either end).
 
     Parameters
     ----------
@@ -329,7 +421,9 @@ def along(a, b, p) -> float | None:
     t = (p[0] - a[0]) * ux + (p[1] - a[1]) * uy
     off = abs(-(p[0] - a[0]) * uy + (p[1] - a[1]) * ux)
     length = math.hypot(b[0] - a[0], b[1] - a[1])
-    return t if off <= _EPS and -_EPS <= t <= length + _EPS else None
+    if off > _EPS or (bounded and not -_EPS <= t <= length + _EPS):
+        return None
+    return t
 
 
 def _crossing(a, b, c, d):
@@ -476,23 +570,44 @@ def _run_name(o: Pathway, r: int, a, b, t: float) -> str:
 
 
 def _supports(seg: Component, w: Pathway, layout: Layout, carrier: str, prod: Product,
-              top_z: float) -> list[Component]:  # fmt: skip
+              top_z: float,
+              ends: tuple[bool, bool] = (False, False)) -> list[Component]:  # fmt: skip
+    """Supports under a straight run, at most a span apart. Where the run meets a fitting
+    (``ends``), one goes within ``FITTING_SUPPORT_MM`` of it, halfway there, and the rest are
+    spread between; a run with no fitting has them spread evenly along it."""
     (x0, y0, z), (x1, y1, _) = seg.points
     length = seg.length_mm
     span = prod.span_m * 1000
-    n = max(1, math.ceil(length / span - 1e-9))
+    near = min(FITTING_SUPPORT_MM / 2, length / 2)
+    lo = near if ends[0] else 0.0
+    hi = length - near if ends[1] else length
+    if hi - lo <= _EPS:
+        at = [length / 2]
+    else:
+        fixed = [on for on in ends if on]
+        gaps = max(1, math.ceil((hi - lo) / span - _EPS / span))
+        if not fixed:  # evenly along the run, as before
+            at = [(i + 0.5) / gaps * length for i in range(gaps)]
+        elif len(fixed) == 2:  # near both fittings, and spread between
+            at = [lo + (hi - lo) * i / gaps for i in range(gaps + 1)]
+        else:  # from the fitting toward the free end, the last half a spacing short of it
+            free = hi - lo
+            n = max(1, math.ceil(free / span + 0.5 - _EPS / span))
+            step = free / (n - 0.5) if n > 1 else free
+            at = [lo + i * step for i in range(n)] if ends[0] else (
+                [hi - i * step for i in range(n)][::-1])  # fmt: skip
     mount = "trapeze" if w.kind == "overhead" else "stand"
     out = []
-    for i in range(n):
-        f = (i + 0.5) / n
+    for i, t in enumerate(at):
+        f = t / length if length else 0.5
         x, y = x0 + (x1 - x0) * f, y0 + (y1 - y0) * f
         if mount == "trapeze":
-            ends = (_pt(x, y, top_z), _pt(x, y, z))
+            pts = (_pt(x, y, top_z), _pt(x, y, z))
         else:
             slab = -(layout.floor.structure.raised_floor_mm or abs(z) + seg.depth_mm)
-            ends = (_pt(x, y, z), _pt(x, y, min(slab, z)))
+            pts = (_pt(x, y, z), _pt(x, y, min(slab, z)))
         out.append(Component(f"{seg.key}:support:{i + 1}", "support", w.name, carrier, prod,
-                             ends, seg.width_mm, seg.depth_mm, w.service,
+                             pts, seg.width_mm, seg.depth_mm, w.service,
                              arms=(_unit((x0, y0), (x1, y1)),), mount=mount))  # fmt: skip
     return out
 
@@ -522,6 +637,16 @@ def _ceiling(layout: Layout, p) -> float:
     return layout.floor.ceiling_mm
 
 
+def _reach(kind: str, angle: float | None, radius: float, half: float) -> float:
+    """How far a fitting reaches along each arm from its center: a bend to where its sweep
+    meets the straight runs, a tee or cross past its swept inside corners."""
+    if kind == "bend" and angle is not None:
+        return (radius + half) * math.tan(math.radians(angle) / 2)
+    if kind in ("tee", "cross"):
+        return radius + half
+    return half
+
+
 def components(layout: Layout) -> list[Component]:
     """Every piece of every pathway of a layout, in a fixed order: each pathway's segments and
     their supports (or its J-hooks), then the fittings, then the waterfalls.
@@ -536,18 +661,32 @@ def components(layout: Layout) -> list[Component]:
     list[Component]
         The components.
     """
+    return _build(layout)[0]
+
+
+def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float, float]]]:
+    """The components, and every straight run too short for the fittings at its ends: its
+    key, pathway, length and the length its fittings take, in mm."""
     from ..spaces.keys import rack_key, run_key
     from ..spaces.routes import drops
 
     carriers = {w.name: carrier_of(w) for w in layout.pathways}
+    ways = {w.name: w for w in layout.pathways}
     nodes = _nodes(layout, carriers)
+    fit: dict[int, tuple[float, float]] = {}  # id(node) -> (inside radius, reach)
+    for n in nodes.values():
+        kind, angle = n.kind()
+        radius = max(sweep_radius(ways[name], *carriers[name])[0] for name in n.pathways)
+        fit[id(n)] = (radius, _reach(kind, angle, radius, n.half))
     out: list[Component] = []
+    short: list[tuple[str, str, float, float]] = []
     for w in layout.pathways:
         carrier, prod = carriers[w.name]
         if carrier == "jhook":
             out += _jhooks(w, prod, _ceiling(layout, w.points[0]))
             continue
         size = prod.outer_mm
+        section = section_length(w, carrier, prod)[0]
         for r, (a, b) in enumerate(pairwise(w.points), 1):
             ux, uy = _unit(a, b)
             length = math.hypot(b[0] - a[0], b[1] - a[1])
@@ -567,24 +706,41 @@ def components(layout: Layout) -> list[Component]:
                     merged.append((t, m))
             pieces = list(pairwise(merged))
             for k, ((t0, n0), (t1, n1)) in enumerate(pieces, 1):
-                s0 = t0 + (n0.half if n0 else 0.0)
-                s1 = t1 - (n1.half if n1 else 0.0)
-                if s1 - s0 <= _EPS:
-                    continue
+                s0 = t0 + (fit[id(n0)][1] if n0 else 0.0)
+                s1 = t1 - (fit[id(n1)][1] if n1 else 0.0)
                 key = run_key(w, r) if len(pieces) == 1 else f"{run_key(w, r)}:{k}"
-                seg = Component(key, "segment", w.name, carrier, prod,
+                if s1 - s0 <= _EPS:
+                    if s1 - s0 < -_EPS:
+                        short.append((key, w.name, t1 - t0, (t1 - t0) - (s1 - s0)))
+                    continue
+                run = Component(key, "segment", w.name, carrier, prod,
                                 (_pt(a[0] + ux * s0, a[1] + uy * s0, w.elevation_mm),
                                  _pt(a[0] + ux * s1, a[1] + uy * s1, w.elevation_mm)),
                                 size, prod.depth_mm, w.service, arms=((ux, uy),))  # fmt: skip
-                out.append(seg)
-                out += _supports(seg, w, layout, carrier, prod, _ceiling(layout, a))
+                out += _sections(run, section, a, (ux, uy), s0, s1, w.elevation_mm)
+                out += _supports(
+                    run,
+                    w,
+                    layout,
+                    carrier,
+                    prod,
+                    _ceiling(layout, a),
+                    (n0 is not None, n1 is not None),
+                )
     for n in sorted(nodes.values(), key=lambda n: sorted(n.names)):
         kind, angle = n.kind()
         carrier, prod = max(n.carriers, key=lambda cp: cp[1].outer_mm)
+        radius, reach = fit[id(n)]
+        arms = _distinct(n.arms)
+        widths = tuple(_r(max(wd for a, wd in zip(n.arms, n.widths, strict=True)
+                              if abs(a[0] - u[0]) < 1e-6 and abs(a[1] - u[1]) < 1e-6))
+                       for u in arms)  # fmt: skip
         out.append(Component("fitting:" + "+".join(sorted(n.names)), kind, n.pathways[0],
                              carrier, prod, (_pt(n.point[0], n.point[1], n.z),), max(n.widths),
-                             max(n.depths), n.service, tuple(_distinct(n.arms)), angle,
-                             pathways=tuple(sorted(n.pathways))))  # fmt: skip
+                             max(n.depths), n.service, tuple(arms), angle,
+                             pathways=tuple(sorted(n.pathways)),
+                             radius_mm=_r(radius) if kind in ("bend", "tee", "cross") else None,
+                             reach_mm=_r(reach), arm_widths_mm=widths))  # fmt: skip
     served: set[int] = set()
     for d in drops(layout):  # one waterfall a rack, on the first open tray over it
         w = layout.pathways[d.index]
@@ -595,9 +751,9 @@ def components(layout: Layout) -> list[Component]:
         p = layout.racks[d.rack]
         x0, y0, x1, y1 = p.box_mm
         cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
-        run = next(((a, b) for a, b in pairwise(w.points)
-                    if along(a, b, d.point) is not None), (w.points[0], w.points[1]))  # fmt: skip
-        ux, uy = _unit(*run)
+        under = next(((a, b) for a, b in pairwise(w.points)
+                      if along(a, b, d.point) is not None), (w.points[0], w.points[1]))  # fmt: skip
+        ux, uy = _unit(*under)
         nx, ny = -uy, ux  # a normal; point it at the rack, or its front when right over it
         side = (cx - d.point[0]) * nx + (cy - d.point[1]) * ny
         if abs(side) <= _EPS:
@@ -614,6 +770,131 @@ def components(layout: Layout) -> list[Component]:
                              (_pt(d.point[0] + nx * h, d.point[1] + ny * h, w.elevation_mm),),
                              min(prod.outer_mm, 300.0), prod.depth_mm, w.service,
                              arms=((nx + 0.0, ny + 0.0),), mount=rk))  # fmt: skip
+    return out, short
+
+
+def _arc(o, r: float, p, q, step_deg: float) -> list[tuple[float, float]]:
+    """Points along the shorter arc round ``o`` at radius ``r`` from toward ``p`` to toward
+    ``q``, ends included."""
+    a0 = math.atan2(p[1] - o[1], p[0] - o[0])
+    a1 = math.atan2(q[1] - o[1], q[0] - o[0])
+    sweep = (a1 - a0 + math.pi) % (2 * math.pi) - math.pi
+    n = max(1, math.ceil(abs(math.degrees(sweep)) / step_deg))
+    return [(o[0] + r * math.cos(a0 + sweep * i / n), o[1] + r * math.sin(a0 + sweep * i / n))
+            for i in range(n + 1)]  # fmt: skip
+
+
+def _meet(p, u, q, v):
+    """Where the line through p along u meets the line through q along v; None if parallel."""
+    den = u[0] * v[1] - u[1] * v[0]
+    if abs(den) < PARALLEL:
+        return None
+    t = ((q[0] - p[0]) * v[1] - (q[1] - p[1]) * v[0]) / den
+    return p[0] + u[0] * t, p[1] + u[1] * t
+
+
+def fitting_outline(c: Component, step_deg: float = 7.5) -> tuple[
+        tuple[tuple[float, float], ...], tuple[tuple[tuple[float, float], ...], ...]]:  # fmt: skip
+    """A bend's, tee's or cross's outline in plan, swept round its inside radius, and its
+    side edges (the rails of a ladder tray): each from one arm's mouth to the next arm's,
+    leaving the mouths open where the segments join. Arcs are drawn as chords of at most
+    ``step_deg``. A bend's outer edge sweeps round the same center as its inner one.
+
+    >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+    >>> lay = Layout(Floor("TR", rect(0, 0, 6000, 4000)))
+    >>> lay.pathways.append(Pathway("T", ((500, 500), (5500, 500), (5500, 3500)), 304.8))
+    >>> bend = components(lay)[-1]
+    >>> outline, edges = fitting_outline(bend)
+    >>> len(edges), [tuple(round(v) for v in pt) for pt in (edges[0][0], edges[0][-1])]
+    (2, [(5348, 957), (5043, 652)])
+    """
+    p = c.points[0][:2]
+    h = c.width_mm / 2
+    radius = c.radius_mm or 0.0
+    reach = c.reach_mm or h
+    half_of = dict(zip(c.arms, (w / 2 for w in c.arm_widths_mm), strict=False))
+    arms = sorted(c.arms, key=lambda u: math.atan2(u[1], u[0]))
+    k = len(arms)
+    edges: list[tuple[tuple[float, float], ...]] = []
+    outline: list[tuple[float, float]] = []
+    inner_center = None
+    if c.kind == "bend" and k == 2 and radius > 0:
+        u, v = arms
+        bis = _unit((0, 0), (u[0] + v[0], u[1] + v[1]))
+        half_gap = math.acos(max(-1.0, min(1.0, u[0] * v[0] + u[1] * v[1]))) / 2
+        inner_center = (p[0] + bis[0] * (radius + h) / math.sin(half_gap),
+                        p[1] + bis[1] * (radius + h) / math.sin(half_gap))  # fmt: skip
+    for i in range(k):
+        u, v = arms[i], arms[(i + 1) % k]
+        nu, nv = (-u[1], u[0]), (-v[1], v[0])  # each arm's left
+        hu, hv = half_of.get(u, h), half_of.get(v, h)
+        mouth_u = (p[0] + u[0] * reach + nu[0] * hu, p[1] + u[1] * reach + nu[1] * hu)
+        mouth_v = (p[0] + v[0] * reach - nv[0] * hv, p[1] + v[1] * reach - nv[1] * hv)
+        gap = (math.atan2(v[1], v[0]) - math.atan2(u[1], u[0])) % (2 * math.pi)
+        if k == 1:
+            gap = 2 * math.pi
+        edge: list[tuple[float, float]]
+        if abs(gap - math.pi) < 1e-3:  # straight through, the far side of a tee
+            edge = [mouth_u, mouth_v]
+        elif gap < math.pi:  # an inside corner, swept round the radius
+            eu = (p[0] + nu[0] * hu, p[1] + nu[1] * hu)
+            ev = (p[0] - nv[0] * hv, p[1] - nv[1] * hv)
+            corner = _meet(eu, u, ev, v)
+            if corner is None or radius <= 0:
+                edge = [mouth_u, corner or p, mouth_v]
+            else:
+                d = radius / math.tan(gap / 2)
+                tu = (corner[0] + u[0] * d, corner[1] + u[1] * d)
+                tv = (corner[0] + v[0] * d, corner[1] + v[1] * d)
+                bis = _unit((0, 0), (u[0] + v[0], u[1] + v[1]))
+                off = radius / math.sin(gap / 2)
+                o = (corner[0] + bis[0] * off, corner[1] + bis[1] * off)
+                edge = [mouth_u, *_arc(o, radius, tu, tv, step_deg), mouth_v]
+        elif inner_center is not None:  # a bend's outside, round the inner sweep's center
+            edge = _arc(inner_center, radius + 2 * h, mouth_u, mouth_v, step_deg)
+        else:  # a square bend's outside corner
+            eu = (p[0] + nu[0] * hu, p[1] + nu[1] * hu)
+            ev = (p[0] - nv[0] * hv, p[1] - nv[1] * hv)
+            corner = _meet(eu, u, ev, v)
+            edge = [mouth_u, corner, mouth_v] if corner is not None else [mouth_u, mouth_v]
+        edge = [(_r(x), _r(y)) for x, y in edge]
+        edges.append(tuple(edge))
+        outline += edge
+    return tuple(outline), tuple(edges)
+
+
+def runs(parts: Sequence[Component]) -> list[Component]:
+    """The parts with each straight run's sections joined back into one ``segment`` keyed as
+    the run (``pathway:Tray:1`` for ``pathway:Tray:1:s1`` to ``:s3``), for work that follows a
+    run rather than the pieces it is bought in, such as fill (``pathways.routing``)."""
+    out: list[Component] = []
+    for c in parts:
+        base, _, last = c.key.rpartition(":")
+        if c.kind != "segment" or not (last.startswith("s") and last[1:].isdigit()):
+            out.append(c)
+        elif last == "s1":
+            out.append(replace(c, key=base))
+        else:
+            prev = out[-1]
+            out[-1] = replace(prev, points=(prev.points[0], c.points[1]))
+    return out
+
+
+def _sections(run: Component, section: float | None, a, u, s0: float, s1: float,
+              z: float) -> list[Component]:  # fmt: skip
+    """A straight run cut into stock-length sections from its start, the last one shorter;
+    one piece, keyed as the run, when it is no longer than a section."""
+    length = s1 - s0
+    if section is None or section <= 0 or length <= section + _EPS:
+        return [run]
+    n = math.ceil(length / section - _EPS / section)
+    out = []
+    for i in range(n):
+        t0, t1 = s0 + i * section, min(s0 + (i + 1) * section, s1)
+        out.append(Component(f"{run.key}:s{i + 1}", "segment", run.pathway, run.carrier,
+                             run.product, (_pt(a[0] + u[0] * t0, a[1] + u[1] * t0, z),
+                                           _pt(a[0] + u[0] * t1, a[1] + u[1] * t1, z)),
+                             run.width_mm, run.depth_mm, run.service, arms=run.arms))  # fmt: skip
     return out
 
 
@@ -696,7 +977,7 @@ def check_supports(layout: Layout, parts: Sequence[Component] | None = None) -> 
         if not any(ways[n].kind == "overhead" for n in c.pathways if n in ways):
             continue
         p = c.points[0][:2]
-        h = c.width_mm / 2
+        h = max(c.reach_mm, c.width_mm / 2)  # where the fitting ends along each arm
         bare = []
         for ax, ay in c.arms:
             near = False
@@ -717,6 +998,26 @@ def check_supports(layout: Layout, parts: Sequence[Component] | None = None) -> 
                                f"{'s' if len(bare) > 1 else ''}: add one on each side.",
                                (c.key,), "warning", FITTING_SUPPORT_SOURCE))  # fmt: skip
     return out
+
+
+def check_fittings(layout: Layout) -> list:
+    """Straight runs too short for the swept fittings at their ends, as
+    ``ictdesign.problems.Problem`` warnings of kind ``fitting-overlap``: the bends or tees
+    either side would overlap at their radius. Move a turn, or use a tighter radius where the
+    cables allow it (``Pathway.bend_radius_mm``)."""
+    from ..problems import Problem
+
+    return [
+        Problem(
+            "fitting-overlap",
+            f"{key} is {length:.0f} mm long but its fittings take "
+            f"{need:.0f} mm at their radius: move a turn apart or use a tighter "
+            "radius.",
+            (key, name),
+            "warning",
+        )  # fmt: skip
+        for key, name, length, need in _build(layout)[1]
+    ]
 
 
 def _compass(x: float, y: float) -> str:

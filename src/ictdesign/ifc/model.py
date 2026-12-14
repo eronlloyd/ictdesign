@@ -318,8 +318,42 @@ def _fitting_shape(c: Component) -> tuple[Geometry, ...]:
     if c.carrier == "conduit":
         r = c.product.outer_mm / 2
         return (Geometry("box", (_r(-r), _r(-r), 0.0, _r(2 * r), _r(2 * r), _r(2 * r))),)
+    if c.kind in ("bend", "tee", "cross") and c.reach_mm:
+        return _swept_shape(c, d)
     return (Geometry("box", (_r(-h), _r(-h), 0.0, _r(2 * h), _r(2 * h), _r(SHEET_MM * 3))),
             Geometry("prism", outline=_frame_outline(h), z0=0.0, dz=_r(d)))  # fmt: skip
+
+
+def _swept_shape(c: Component, d: float) -> tuple[Geometry, ...]:
+    """A bend, tee or cross as drawn in plan (``components.fitting_outline``): its floor, and
+    a thin side wall along each edge between the arms' mouths, in the fitting's own frame."""
+    from ..geometry.plan import inside
+    from ..pathways.components import fitting_outline
+
+    ax = _dir(*c.arms[0])
+    p = c.points[0][:2]
+
+    def local(q):
+        x, y = _local(ax, (q[0] - p[0], -(q[1] - p[1])))
+        return _r(x), _r(y)
+
+    outline, edges = fitting_outline(c)
+    out = [Geometry("prism", outline=tuple(local(q) for q in outline), z0=0.0,
+                    dz=_r(SHEET_MM * 3))]  # fmt: skip
+    t = SHEET_MM * 2
+    for edge in edges:
+        inner = []
+        for i, q in enumerate(edge):
+            a, b = edge[max(i - 1, 0)], edge[min(i + 1, len(edge) - 1)]
+            dx, dy = b[0] - a[0], b[1] - a[1]
+            n = math.hypot(dx, dy) or 1.0
+            nx, ny = -dy / n, dx / n
+            if not inside((q[0] + nx * t, q[1] + ny * t), outline):
+                nx, ny = -nx, -ny
+            inner.append((q[0] + nx * t, q[1] + ny * t))
+        ring = [*edge, *reversed(inner)]
+        out.append(Geometry("prism", outline=tuple(local(q) for q in ring), z0=0.0, dz=_r(d)))
+    return tuple(out)
 
 
 def _frame_outline(h: float) -> tuple[tuple[float, float], ...]:
@@ -383,8 +417,10 @@ def _pathway_elements(layout: Layout, schema: str) -> tuple[list[ElementType], l
                      ("Elevation", ("IfcLengthMeasure", _r(z)))]  # fmt: skip
             psets = [_pset("ICT_Pathway", *fixed), design[c.pathway]]
             psets += _standard_carrier_psets(c, schema)
-            run = c.key.removeprefix(f"pathway:{c.pathway}:").replace(":", ".")
-            out.append(Element(c.key, "IfcCableCarrierSegment", p, o, f"{c.pathway}, run {run}",
+            run, _, part = c.key.removeprefix(f"pathway:{c.pathway}:").partition(":s")
+            run = run.replace(":", ".")
+            label = f"{c.pathway}, run {run}" + (f", section {part}" if part.isdigit() else "")
+            out.append(Element(c.key, "IfcCableCarrierSegment", p, o, label,
                                _xyz(x0, y0, z), ax,
                                type_key=ctype(c, "IfcCableCarrierSegment", pre, obj),
                                geometry=_carrier_shape(c, length), style=look,
@@ -399,7 +435,7 @@ def _pathway_elements(layout: Layout, schema: str) -> tuple[list[ElementType], l
             ax = _dir(*c.arms[0]) if c.arms else (1.0, 0.0)
             fports = []
             if c.kind != "waterfall":
-                h = c.width_mm / 2
+                h = max(c.reach_mm, c.width_mm / 2)  # each arm's mouth, where a segment joins
                 for n, (ux, uy) in enumerate(c.arms, 1):
                     wx, wy = x + ux * h, y + uy * h
                     lx, ly = _local(ax, (ux * h, -uy * h))

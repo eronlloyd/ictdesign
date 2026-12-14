@@ -181,6 +181,7 @@ nav = [
     ] },
     { "Parts" = [
       "reference/parts/index.md",
+      { "parts.assembly" = "reference/parts/assembly.md" },
       { "parts.formfactors" = "reference/parts/formfactors.md" },
       { "parts.joins" = "reference/parts/joins.md" },
       { "parts.plugs" = "reference/parts/plugs.md" },
@@ -229,6 +230,7 @@ nav = [
       { "security.egress" = "reference/security/egress.md" },
       { "security.fit" = "reference/security/fit.md" },
       { "security.schedule" = "reference/security/schedule.md" },
+      { "security.sheets" = "reference/security/sheets.md" },
     ] },
     { "Audiovisual" = [
       "reference/av/index.md",
@@ -255,6 +257,7 @@ nav = [
       { "draw.lower" = "reference/draw/lower.md" },
       { "draw.marks" = "reference/draw/marks.md" },
       { "draw.pdf" = "reference/draw/pdf.md" },
+      { "draw.pens" = "reference/draw/pens.md" },
       { "draw.png" = "reference/draw/png.md" },
       { "draw.route" = "reference/draw/route.md" },
       { "draw.screens" = "reference/draw/screens.md" },
@@ -267,6 +270,7 @@ nav = [
       { "draw.tags" = "reference/draw/tags.md" },
       { "draw.text" = "reference/draw/text.md" },
       { "draw.transform" = "reference/draw/transform.md" },
+      { "draw.transmittal" = "reference/draw/transmittal.md" },
     ] },
     { "Schematics" = [
       "reference/schematic/index.md",
@@ -353,6 +357,7 @@ nav = [
       { "ocp.toml" = "reference/data/ocp.md" },
       { "optics.toml" = "reference/data/optics.md" },
       { "pathway_components.toml" = "reference/data/pathway_components.md" },
+      { "pens.toml" = "reference/data/pens.md" },
       { "planning.toml" = "reference/data/planning.md" },
       { "plugs.toml" = "reference/data/plugs.md" },
       { "podl.toml" = "reference/data/podl.md" },
@@ -368,6 +373,7 @@ nav = [
       { "sor.toml" = "reference/data/sor.md" },
       { "specifications.toml" = "reference/data/specifications.md" },
       { "superpods.toml" = "reference/data/superpods.md" },
+      { "tray_sections.toml" = "reference/data/tray_sections.md" },
       { "ups.toml" = "reference/data/ups.md" },
     ] },
   ] },

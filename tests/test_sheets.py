@@ -345,6 +345,43 @@ def _general_set() -> SheetSet:
     return ss
 
 
+def _keyed_set() -> SheetSet:
+    from ictdesign.draw import Meta
+
+    plan = Drawing().add(Rect(0, 0, 38400, 13200, stroke="#000", width=50.0))
+    key = Drawing().add(
+        Rect(0, 0, 19200, 13200, stroke="#000", width=200.0, meta=Meta(id="west")),
+        Group(
+            (
+                Polygon(
+                    ((19200, 0), (38400, 0), (38400, 13200), (19200, 13200)),
+                    stroke="#000",
+                    width=200.0,
+                ),
+            ),
+            meta=Meta(id="east"),
+        ),  # fmt: skip
+    )
+    ss = SheetSet(Project("Example", stamps=()), [], cover=False, index_number="", keyplan=key)
+    box = ss.split(notes=True)[0]
+    ss.sheets += [
+        Sheet(
+            "T-101",
+            "West",
+            [View(plan, box, "1:50", crop=(0, 0, 19200, 13200))],
+            key_areas=("west",),
+        ),  # fmt: skip
+        Sheet(
+            "T-102",
+            "East",
+            [View(plan, box, "1:50", crop=(19200, 0, 19200, 13200))],
+            key_areas=("east",),
+        ),  # fmt: skip
+        Sheet("T-103", "Whole", [View(plan, box, "fit")], key_areas=((0, 0, 38400, 13200),)),
+    ]
+    return ss
+
+
 def test_general_sheet_follows_the_index_and_lists_what_the_set_uses():
     ss = _general_set()
     assert [s.number for s in ss.ordered()][:3] == ["T-000", "T-001", "T-002"]
@@ -376,3 +413,30 @@ def test_no_general_sheet_unless_numbered():
     assert [s.title for s in given.ordered()][2] == "General information"
     texts = [it.text for it, _, _ in given.pages()[2].walk() if isinstance(it, Text)]
     assert "ABBREVIATIONS" in texts
+
+
+def test_key_plan_shades_the_part_each_sheet_shows():
+    from ictdesign.draw.sheets import KEY_SHADE, key_outlines
+
+    ss = _keyed_set()
+    assert key_outlines(ss.keyplan, "east") == [((19200, 0), (38400, 0), (38400, 13200),
+                                                 (19200, 13200))]  # fmt: skip
+    shaded = []
+    for page in ss.pages():
+        polys = [it for it, _, _ in page.walk() if isinstance(it, Polygon)
+                 and it.fill == KEY_SHADE]  # fmt: skip
+        (p,) = polys
+        shaded.append((min(x for x, _ in p.points), max(x for x, _ in p.points)))
+    (w0, w1), (e0, e1), (a0, a1) = shaded
+    assert w1 == pytest.approx(e0) and a0 == pytest.approx(w0) and a1 == pytest.approx(e1)
+    assert ss.check() == []
+
+
+def test_check_finds_key_areas_the_key_plan_lacks():
+    ss = _keyed_set()
+    ss.sheets[0].key_areas = ("north",)
+    (p,) = ss.check()
+    assert p.kind == "keyplan" and "'north'" in p.message
+    ss.keyplan = None
+    assert {p.message for p in ss.check()} == {"The sheet shades key areas but the set has no "
+                                               "key plan."}  # fmt: skip

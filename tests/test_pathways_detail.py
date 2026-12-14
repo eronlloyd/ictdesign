@@ -1,4 +1,5 @@
 import doctest
+import math
 from dataclasses import replace
 
 import pytest
@@ -58,7 +59,9 @@ def test_ladder_rungs_rails_supports_waterfall():
     parts = components.components(lay)
     segs = [c for c in parts if c.kind == "segment"]
     pitch = detail.RUNG_PITCH_MM["ladder"]
-    assert found["rung"] == sum(max(1, int(c.length_mm // pitch)) for c in segs)
+    bend = next(c for c in parts if c.kind == "bend")
+    swept = int((bend.radius_mm + bend.width_mm / 2) * math.pi / 2 // pitch)  # radial rungs
+    assert found["rung"] == sum(max(1, int(c.length_mm // pitch)) for c in segs) + swept
     assert found["support"] == sum(c.kind == "support" for c in parts)
     assert found["waterfall"] == 1 and found["bend"] == 1
     svg = to_svg(d)
@@ -98,10 +101,12 @@ def test_add_to_own_drawing_without_legend():
 def test_bend_radius_drawn_and_kits():
     lay = room()
     d = pathway_plan(lay)
-    [arc] = [
-        it for it, _, _ in d.walk() if getattr(getattr(it, "meta", None), "kind", "") == "radius"
+    [bend] = [
+        it for it, _, _ in d.walk() if getattr(getattr(it, "meta", None), "kind", "") == "bend"
     ]
-    assert arc.r == pytest.approx(304.8) and arc.sweep == pytest.approx(90)
+    assert "305 mm inside radius" in bend.title
+    xs = [x for x, _ in bend.points]
+    assert max(xs) - min(xs) == pytest.approx(457.2 + 152.4, abs=1)  # reach, then the outer sweep
     square = pathway_plan(room(product_="generic:runway-12"))
     assert counts(square)["radius"] == 0  # a square junction until a kit is fitted
     kitted = pathway_plan(room(product_="generic:runway-12"), radius_kits={"Tray": 300})
@@ -139,28 +144,28 @@ def test_rods_straddle_the_tray():
 
 def test_support_clash_with_an_overhead_keepout():
     lay = room()
-    assert [p.kind for p in components.check_supports(lay)] == ["support-fitting"]
-    lay.floor.keepouts.append(Keepout("Light", rect(1600, 550, 250, 150), "lighting", 2700, 2800))
+    assert components.check_supports(lay) == []  # a support within 2 ft of the bend each side
+    lay.floor.keepouts.append(Keepout("Light", rect(1800, 550, 250, 150), "lighting", 2700, 2800))
     clash = [p for p in components.check_supports(lay) if p.kind == "support-clash"]
     assert len(clash) == 1
     assert clash[0].refs == ("pathway:Tray:1:support:1", "Light")
     assert "Light (lighting)" in clash[0].message
-    # Only the rod in the light is ringed, plus the bend with a bare run (and the legend swatch).
+    # Only the rod in the light is ringed (and the legend swatch).
     rings = [
         it for it, _, _ in pathway_plan(lay).walk() if getattr(it, "style", "") == "support-problem"
     ]
-    assert len(rings) == 3
-    rings = [r for r in rings if getattr(r, "meta", None) and r.meta.kind == "problem"]
     assert len(rings) == 2
-    assert (round(rings[0].cx), round(rings[0].cy)) == (1712, 638)
+    rings = [r for r in rings if getattr(r, "meta", None) and r.meta.kind == "problem"]
+    assert len(rings) == 1
+    assert (round(rings[0].cx), round(rings[0].cy)) == (1913, 638)
     # Below the tray, or on the floor, it is no clash.
-    lay.floor.keepouts[-1] = Keepout("Light", rect(1600, 550, 250, 150), "lighting", 1000, 2000)
+    lay.floor.keepouts[-1] = Keepout("Light", rect(1800, 550, 250, 150), "lighting", 1000, 2000)
     assert not [p for p in components.check_supports(lay) if p.kind == "support-clash"]
 
 
 def test_support_clash_with_a_tray_above():
     lay = room()
-    lay.pathways.append(Pathway("Upper", ((1500, 640), (2000, 640)), 152.4, elevation_mm=2700))
+    lay.pathways.append(Pathway("Upper", ((1700, 640), (2200, 640)), 152.4, elevation_mm=2700))
     clash = [p for p in components.check_supports(lay) if p.kind == "support-clash"]
     assert [p.refs for p in clash] == [("pathway:Tray:1:support:1", "Upper")]
     assert "multi-tier trapeze" in clash[0].message
@@ -175,3 +180,95 @@ def test_problems_off_draws_no_rings():
     d = pathway_plan(room(), problems=False)
     assert "problem" not in dict(counts(d))
     assert "support-problem" not in to_svg(d)
+
+
+def test_sweep_radius_order():
+    w = Pathway("A", ((0, 0), (1000, 0)), 304.8)
+    assert components.sweep_radius(w) == (304.8, components.fitting_radius("ladder")[1])
+    assert components.sweep_radius(replace(w, product="generic:ladder-12x4"))[0] == 304.8
+    assert components.sweep_radius(replace(w, carrier="runway"))[0] == 0.0  # square
+    assert components.sweep_radius(replace(w, carrier="basket")) == (
+        152.4,
+        components.BEND_MULTIPLIER_SOURCE,
+    )
+    assert components.sweep_radius(replace(w, carrier="conduit"))[0] == 0.0
+    assert components.sweep_radius(replace(w, bend_radius_mm=450.0))[0] == 450.0
+
+
+def test_sections_and_runs():
+    lay = room()
+    lay.pathways[0] = replace(lay.pathways[0], section_mm=1000.0)
+    parts = components.components(lay)
+    segs = [c for c in parts if c.kind == "segment" and c.pathway == "Tray"]
+    first = [c for c in segs if c.key.startswith("pathway:Tray:1:")]
+    assert [c.key for c in first][:2] == ["pathway:Tray:1:s1", "pathway:Tray:1:s2"]
+    assert all(c.length_mm == pytest.approx(1000) for c in first[:-1])
+    assert first[-1].length_mm < 1000
+    assert sum(c.length_mm for c in first) == pytest.approx(5500 - 457.2 - 500)
+    # Supports follow the whole run, keyed by it, not by section.
+    assert {c.key.rsplit(":support:", 1)[0] for c in parts if c.kind == "support"} == {
+        "pathway:Tray:1",
+        "pathway:Tray:2",
+    }
+    joined = [c for c in components.runs(parts) if c.kind == "segment"]
+    assert [c.key for c in joined] == ["pathway:Tray:1", "pathway:Tray:2"]
+    assert joined[0].length_mm == pytest.approx(5500 - 457.2 - 500)
+    assert counts(pathway_plan(lay))["splice"] == len(segs) - 2
+    no_cut = replace(lay.pathways[0], carrier="conduit", product="conduit:emt-27")
+    assert components.section_length(no_cut) == (None, "")
+
+
+def test_tee_and_cross_sweep_their_inside_corners():
+    lay = Layout(Floor("TR", rect(0, 0, 8000, 6000), ceiling_mm=3000))
+    lay.pathways.append(Pathway("Main", ((500, 1000), (7500, 1000)), 609.6, 2400))
+    lay.pathways.append(Pathway("Branch", ((3000, 1000), (3000, 5000)), 304.8, 2400))
+    lay.pathways.append(Pathway("Cross", ((6000, 200), (6000, 3000)), 304.8, 2400))
+    parts = components.components(lay)
+    tee = next(c for c in parts if c.kind == "tee")
+    cross = next(c for c in parts if c.kind == "cross")
+    assert tee.reach_mm == pytest.approx(304.8 + 304.8)
+    assert sorted(tee.arm_widths_mm) == [304.8, 609.6, 609.6]
+    _, edges = components.fitting_outline(tee)
+    assert len(edges) == 3  # two swept corners and the straight far side
+    assert sum(len(e) == 2 for e in edges) == 1
+    assert len(components.fitting_outline(cross)[1]) == 4
+    # The branch's mouth is the branch's own width.
+    south = next(e for e in edges if len(e) > 2 and max(y for _, y in e) > 1500)
+    assert min(abs(x - 3000) for x, _ in south) == pytest.approx(152.4, abs=0.1)
+
+
+def test_check_fittings_finds_runs_too_short():
+    lay = Layout(Floor("TR", rect(0, 0, 6000, 4000), ceiling_mm=3000))
+    lay.pathways.append(Pathway("Z", ((500, 500), (3000, 500), (3000, 1000), (5000, 1000)),
+                                304.8, 2400))  # fmt: skip
+    [p] = components.check_fittings(lay)
+    assert p.kind == "fitting-overlap" and p.refs == ("pathway:Z:2", "Z")
+    assert "500 mm long but its fittings take 914 mm" in p.message
+    lay.pathways[0] = replace(lay.pathways[0], bend_radius_mm=50.0)
+    assert components.check_fittings(lay) == []
+
+
+def test_revit_look():
+    lay = room()
+    d = pathway_plan(lay, look="revit")
+    svg = to_svg(d)
+    assert "Cable tray types" in svg and "Ladder" in svg and "Pathway materials" not in svg
+    assert d.styles["rail-pregalvanized-steel"].stroke == detail.REVIT_LINE
+    with pytest.raises(components.ComponentError, match="look must be one of"):
+        pathway_plan(lay, look="cad")
+
+
+def test_fit_bends_raises_only_where_cables_need_it():
+    from ictdesign.cabling.cables import CableLine
+    from ictdesign.pathways.routing import Cable, fit_bends
+
+    lay = room()
+    lay.place(Rack(rack_type("generic-cabinet-42u-600x1070"), name="R2"), 5000, 2600,
+              facing="west")  # fmt: skip
+    thin = CableLine.of("cat6a", 24)
+    assert fit_bends(lay, [Cable("C", "R1", "R2", thin)]).pathways == lay.pathways
+    fat = CableLine("Feeder", 50.0, 1, 2.0, 2700, "fiber-osp")
+    fitted = fit_bends(lay, [Cable("F", "R1", "R2", fat)])
+    assert fitted.pathways[0].bend_radius_mm == pytest.approx(500)
+    bend = next(c for c in components.components(fitted) if c.kind == "bend")
+    assert bend.radius_mm == pytest.approx(500)

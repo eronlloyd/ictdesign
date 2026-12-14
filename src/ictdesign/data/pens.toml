@@ -1,0 +1,126 @@
+# Pens for printing drawing sets: the line widths a sheet prints in, and the pen each standard
+# layer's lines take. Read by ictdesign.draw.pens.
+#
+# The widths are the ISO 128-2 series, each the one before times √2. The layer pens are this
+# library's convention (fine lines for annotation, heavier ones for what is built), provisional
+# until checked against the US National CAD Standard's plotting guidelines (#490).
+
+[[pen]]
+slug = "extra-fine"
+name = "Extra fine"
+width_mm = 0.13
+source = "ISO 128-2:2020, line widths (series 0.13 to 2 mm, ratio √2)"
+
+[[pen]]
+slug = "fine"
+name = "Fine"
+width_mm = 0.18
+source = "ISO 128-2:2020, line widths (series 0.13 to 2 mm, ratio √2)"
+
+[[pen]]
+slug = "thin"
+name = "Thin"
+width_mm = 0.25
+source = "ISO 128-2:2020, line widths (series 0.13 to 2 mm, ratio √2)"
+
+[[pen]]
+slug = "medium"
+name = "Medium"
+width_mm = 0.35
+source = "ISO 128-2:2020, line widths (series 0.13 to 2 mm, ratio √2)"
+
+[[pen]]
+slug = "wide"
+name = "Wide"
+width_mm = 0.5
+source = "ISO 128-2:2020, line widths (series 0.13 to 2 mm, ratio √2)"
+
+[[pen]]
+slug = "extra-wide"
+name = "Extra wide"
+width_mm = 0.7
+source = "ISO 128-2:2020, line widths (series 0.13 to 2 mm, ratio √2)"
+
+[[pen]]
+slug = "heavy"
+name = "Heavy"
+width_mm = 1.0
+source = "ISO 128-2:2020, line widths (series 0.13 to 2 mm, ratio √2)"
+
+[[pen]]
+slug = "extra-heavy"
+name = "Extra heavy"
+width_mm = 1.4
+source = "ISO 128-2:2020, line widths (series 0.13 to 2 mm, ratio √2)"
+
+[[pen]]
+slug = "maximum"
+name = "Maximum"
+width_mm = 2.0
+source = "ISO 128-2:2020, line widths (series 0.13 to 2 mm, ratio √2)"
+
+[[layer]]
+slug = "spaces"
+layer = "spaces"
+pen = "wide"
+source = "ictdesign.dev convention: walls and room outlines read first; provisional (#490)"
+
+[[layer]]
+slug = "grid"
+layer = "grid"
+pen = "fine"
+source = "ictdesign.dev convention: grid lines stay behind the design; provisional (#490)"
+
+[[layer]]
+slug = "underfloor"
+layer = "underfloor"
+pen = "thin"
+source = "ictdesign.dev convention: hidden pathways below the floor; provisional (#490)"
+
+[[layer]]
+slug = "equipment"
+layer = "equipment"
+pen = "medium"
+source = "ictdesign.dev convention: racks and devices; provisional (#490)"
+
+[[layer]]
+slug = "pathways"
+layer = "pathways"
+pen = "medium"
+source = "ictdesign.dev convention: trays, conduits and ladders; provisional (#490)"
+
+[[layer]]
+slug = "power"
+layer = "power"
+pen = "medium"
+source = "ictdesign.dev convention: power distribution; provisional (#490)"
+
+[[layer]]
+slug = "cabling"
+layer = "cabling"
+pen = "thin"
+source = "ictdesign.dev convention: cables and cords; provisional (#490)"
+
+[[layer]]
+slug = "checks"
+layer = "checks"
+pen = "thin"
+source = "ictdesign.dev convention: clearances and check results; provisional (#490)"
+
+[[layer]]
+slug = "labels"
+layer = "labels"
+pen = "fine"
+source = "ictdesign.dev convention: annotation is fine, on any layer's labels sublayer too; provisional (#490)"
+
+[[layer]]
+slug = "dimensions"
+layer = "dimensions"
+pen = "fine"
+source = "ictdesign.dev convention: annotation is fine, on any layer's dimensions sublayer too; provisional (#490)"
+
+[[layer]]
+slug = "notes"
+layer = "notes"
+pen = "fine"
+source = "ictdesign.dev convention: annotation is fine, on any layer's notes sublayer too; provisional (#490)"

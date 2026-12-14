@@ -523,7 +523,9 @@ class Pathway:
     ``telecom`` or ``power`` (a busway, a power tray), kept apart by the layout's
     ``power_separation_mm``. ``depth_mm`` is its height, for sections. ``carrier`` (ladder,
     basket, runway, conduit, J-hooks and others) or a catalog ``product`` say what is installed
-    (``pathways.components``)."""
+    (``pathways.components``), which sweeps its bends, tees and crosses round at
+    ``bend_radius_mm`` on the inside and cuts its straight runs into ``section_mm`` lengths
+    (each None for the product's or carrier's usual one)."""
 
     name: str
     points: tuple[Point, ...]
@@ -535,6 +537,8 @@ class Pathway:
     carrier: str = ""  # pathways.components.CARRIERS; "" for ladder
     product: str = ""  # a pathways.components product, such as generic:ladder-12x4
     source_id: str = ""  # its id in the model it came from (spaces.keys)
+    bend_radius_mm: float | None = None  # its fittings' inside radius; None for the product's
+    section_mm: float | None = None  # its straight sections' stock length; None for the usual
 
     def boxes(self) -> list[Box]:
         h = self.width_mm / 2
