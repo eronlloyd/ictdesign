@@ -63,6 +63,9 @@ and ``to_svg_fragment`` writes one part as it is in the whole drawing, for a pag
 ``draw.section`` draws section views: a vertical cut with stretched heights, lines of sight
 stopped at the first obstruction in their way, and heights dimensioned by their real value.
 
+``draw.expressions`` evaluates the conditions and computed values of styles over a part's
+data (``fill_pct > 40 and kind = 'tray'``), parsed by a small, safe language of its own.
+
 ``draw.text`` estimates text widths to fit labels, and ``draw.layout`` places things in
 grids, stacks and rack units, wraps outlines around circles, and finds an open corner for a
 legend (``open_corner``), clear of everything else on the page.

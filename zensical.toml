@@ -251,6 +251,7 @@ nav = [
       { "draw.drawing" = "reference/draw/drawing.md" },
       { "draw.dxf" = "reference/draw/dxf.md" },
       { "draw.equations" = "reference/draw/equations.md" },
+      { "draw.expressions" = "reference/draw/expressions.md" },
       { "draw.graph" = "reference/draw/graph.md" },
       { "draw.keynotes" = "reference/draw/keynotes.md" },
       { "draw.layout" = "reference/draw/layout.md" },
