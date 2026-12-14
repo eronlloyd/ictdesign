@@ -71,6 +71,7 @@ from .drawing import (
 from .drawing import (
     PAPER as PAPER_COLOR,
 )
+from .marks import Reference, draw_reference, north_arrow
 from .shapes import (
     Arc,
     Circle,
@@ -687,7 +688,13 @@ class View:
     title and the scale with a graphic scale. ``crop`` (x, y, width, height in the drawing's
     units) shows part of the drawing: an enlarged plan of a room. ``min_text_mm`` makes the
     view's text annotative, as CAD does: text that would print smaller is set at that size,
-    so a plan's labels stay legible at 1:100."""
+    so a plan's labels stay legible at 1:100.
+
+    ``ref`` names the view for the reference marks that point to it (``draw.marks``), and
+    ``marks`` are the marks placed on it: section cuts, detail callouts and elevation markers
+    whose bubbles the set fills in with the target's view and sheet numbers. ``north_deg``
+    draws a north arrow in the view's top right corner, turned that many degrees
+    counterclockwise from straight up the page."""
 
     drawing: Drawing
     box: Box
@@ -697,6 +704,9 @@ class View:
     crop: tuple[float, float, float, float] | None = None
     graphic_scale: bool = True
     min_text_mm: float = 0.0  # annotative text: text smaller on paper is set at this size
+    ref: str = ""  # the name reference marks elsewhere in the set point to this view by
+    marks: tuple[Reference, ...] = ()
+    north_deg: float | None = None  # a north arrow, turned from straight up the page
 
     TITLE_MM = 12.0  # the room the view title takes under the view
 
@@ -728,6 +738,17 @@ class View:
         """The view's shapes on the sheet, its scale, and the box the drawing takes. A cropped
         view's shapes reach past its box: draw them in a ``Group`` with ``clip=box`` (``clip``
         cuts them to it where there is no clip)."""
+        t, s, placed = self.transform(system)
+        items = fold(self.drawing, t, styles, min_width)
+        if self.min_text_mm:
+            items = [replace(it, size=self.min_text_mm)
+                     if isinstance(it, Text) and it.size < self.min_text_mm else it
+                     for it in items]  # fmt: skip
+        return items, s, placed
+
+    def transform(self, system: str) -> tuple[Transform, Scale, Box]:
+        """How the view's drawing goes onto the sheet: the transform from its units to sheet
+        mm, its scale, and the box the drawing takes, centered in the room over the title."""
         x, y, w, h = self.box
         room = h - (self.TITLE_MM if self.title else 0)
         fx, fy, fw, fh = self.frame()
@@ -735,13 +756,7 @@ class View:
         k = min(w / fw, room / fh) if s.nts else 1.0 / s.ratio
         pw, ph = fw * k, fh * k
         ox, oy = x + (w - pw) / 2, y + (room - ph) / 2
-        t = Transform(k, 0, 0, k, ox - fx * k, oy - fy * k)
-        items = fold(self.drawing, t, styles, min_width)
-        if self.min_text_mm:
-            items = [replace(it, size=self.min_text_mm)
-                     if isinstance(it, Text) and it.size < self.min_text_mm else it
-                     for it in items]  # fmt: skip
-        return items, s, (ox, oy, pw, ph)
+        return Transform(k, 0, 0, k, ox - fx * k, oy - fy * k), s, (ox, oy, pw, ph)
 
 
 def _segment(a, b, box: Box):
@@ -1073,6 +1088,17 @@ class SheetSet:
 
         return out + sorted(rest, key=key)
 
+    def targets(self) -> dict[str, tuple[str, str]]:
+        """Every view with a ``ref``, as the view number and sheet number its reference
+        marks read: ``{"S1": ("3", "T-301")}``. The first view of a ref wins; ``check``
+        reports the rest."""
+        out: dict[str, tuple[str, str]] = {}
+        for s in self.ordered():
+            for v in s.views:
+                if v.ref and v.ref not in out:
+                    out[v.ref] = (v.number, s.number)
+        return out
+
     def index_rows(self) -> list[tuple[str, ...]]:
         rows = []
         latest = self.revisions[-1].name if self.revisions else ""
@@ -1118,6 +1144,16 @@ class SheetSet:
                 d.layers.setdefault(name, lay)
             items, s, box = v.place(self.system, styles, self.min_line_mm)
             d.add(Group(tuple(items), title=v.title, clip=box if v.crop else None))
+            if v.marks:
+                vt, _, _ = v.transform(self.system)
+                targets = self.targets()
+                for m in v.marks:
+                    number, on = targets.get(m.target, ("", ""))
+                    href = f"#{on}" if on and _anchor(on) else ""
+                    d.add(*draw_reference(m, vt.apply, vt.scale_factor, number, on, href))
+            if v.north_deg is not None:
+                bx, by, bw, _ = v.box
+                d.add(*north_arrow(bx + bw - 10, by + 12, v.north_deg))
             if v.title:
                 bx, by, _, bh = v.box
                 d.add(*view_title(bx, by + bh - View.TITLE_MM + 2, v.title, v.number,
@@ -1329,8 +1365,10 @@ class SheetSet:
     def check(self, pages: list[Drawing] | None = None) -> list[Problem]:
         """What would be wrong on paper: sheet numbers that aren't UDS numbers, repeated or
         given out of order; views whose drawing doesn't fit their box at their scale; text
-        smaller than ``min_text_mm`` and lines thinner than ``min_line_mm`` at print size."""
-        out: list[Problem] = []
+        smaller than ``min_text_mm`` and lines thinner than ``min_line_mm`` at print size;
+        and reference marks (``View.marks``) whose target view isn't in the set, two views
+        with one ``ref``, or a target with no view number for its bubble to read."""
+        out: list[Problem] = self._check_references()
         seen: set[str] = set()
         for s in self.sheets:
             if s.number in seen:
@@ -1388,6 +1426,34 @@ class SheetSet:
                 out.append(_on(number, "lines", f"{thin} lines thinner than "
                                    f"{self.min_line_mm:g} mm at print size, the thinnest "
                                    f"{thinnest:.3f} mm."))  # fmt: skip
+        return out
+
+    def _check_references(self) -> list[Problem]:
+        out: list[Problem] = []
+        where: dict[str, str] = {}
+        for s in self.sheets:
+            for v in s.views:
+                if not v.ref:
+                    continue
+                if v.ref in where:
+                    out.append(_on(s.number, "reference", f"View ref {v.ref!r} is used twice, "
+                                       f"on {where[v.ref]} and {s.number}: marks point to "
+                                       f"the first."))  # fmt: skip
+                    continue
+                where[v.ref] = s.number
+        targets = self.targets()
+        for s in self.sheets:
+            for v in s.views:
+                for m in v.marks:
+                    name = f"{m.kind.title()} mark on {v.title or 'a view'}"
+                    if m.target not in targets:
+                        out.append(_on(s.number, "reference", f"{name} points to view "
+                                           f"{m.target!r}, which no sheet in the set "
+                                           "has."))  # fmt: skip
+                    elif not targets[m.target][0]:
+                        out.append(_on(s.number, "reference", f"{name} points to view "
+                                           f"{m.target!r}, which has no view number for "
+                                           "its bubble."))  # fmt: skip
         return out
 
     def pdf(self, pages: list[Drawing] | None = None) -> bytes:
