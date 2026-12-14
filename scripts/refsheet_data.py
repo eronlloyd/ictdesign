@@ -4,7 +4,8 @@ For each sheet of ``refsheets.SHEETS`` this writes:
 
 - ``docs/howto/data/<sheet>.json`` (every table, with fields, units, sources, the notice and
   what is still to be verified) and ``docs/howto/data/<sheet>-<table>.csv`` for each table;
-- ``docs/resources/sheets/<sheet>-<format>.pdf`` for each paper format the sheet is made for,
+- ``docs/resources/sheets/<sheet>-<format>.pdf`` for each paper format the sheet is made for
+  (``Format.paper``),
   and ``<sheet>.svg`` and ``<sheet>.png`` on its best format;
 - ``docs/resources/index.md``, the Resources page that lists every sheet by its ``category``,
   printable first, with its preview, its files and the version that drew them.
@@ -30,7 +31,6 @@ DOCS = Path(__file__).resolve().parent.parent / "docs"
 OUT = DOCS / "howto" / "data"
 RESOURCES = DOCS / "resources"
 FILES = RESOURCES / "sheets"
-PAPER = ("letter", "a4")  # print formats, offered as PDF
 # The Resources page's categories, in order; a sheet's ``category`` names one (others follow).
 CATEGORIES = (
     "Fiber and optical", "Testing and OTDR", "Connectors and pluggables", "Copper",
@@ -53,10 +53,14 @@ MORE = (
 )  # fmt: skip
 
 
+def paper(s: ReferenceSheet) -> list[str]:
+    """The paper formats a sheet is made for, printed from a PDF, best first."""
+    return [f for f in s.formats if FORMATS[f].paper]
+
+
 def sheet_files(s: ReferenceSheet, version: str, year: str) -> dict[str, bytes]:
     """A sheet's downloads, by file name: a PDF per paper format, its SVG and PNG."""
-    out = {f"{s.slug}-{f}.pdf": s.pdf(f, version=version, year=year) for f in PAPER
-           if f in s.formats}  # fmt: skip
+    out = {f"{s.slug}-{f}.pdf": s.pdf(f, version=version, year=year) for f in paper(s)}
     best = s.formats[0]
     out[f"{s.slug}.svg"] = s.svg(best, version=version, year=year)
     out[f"{s.slug}.png"] = s.png(best, version=version, year=year)
@@ -96,14 +100,15 @@ def page(version: str = __version__, year: str = YEAR, date: str = __release_dat
     for c in categories:
         lines += [f"### {c}", ""]
         for s in sorted((s for s in sheets if (s.category or "Other") == c), key=lambda s: s.title):
-            pdfs = [f for f in PAPER if f in s.formats]
+            pdfs = paper(s)
             best = FORMATS[s.formats[0]]
             alt = " ".join(s.alt.split()).replace("[", "(").replace("]", ")")
             first = f"sheets/{s.slug}-{pdfs[0]}.pdf" if pdfs else f"sheets/{s.slug}.svg"
             data = [f"[JSON](../howto/data/{s.slug}.json)"] + [
                 f"[{t.title} CSV](../howto/data/{s.slug}-{t.name}.csv)" for t in s.data
             ]
-            lines += [f"#### {s.title}", ""]
+            pages = f"{s.pages} page" + ("s" if s.pages > 1 else "")
+            lines += [f"#### {s.title}", "", f"r{s.revision} · {pages}", ""]
             lines += [f"[![{alt}](sheets/{s.slug}.png){{ loading=lazy }}]({first})", ""]
             if s.lede:
                 lines += [" ".join(s.lede.split()), ""]
