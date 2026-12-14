@@ -10,7 +10,7 @@ of parts with positions and ratings, checked against cited limits.
 * ``display``: image size by the AVIXA DISCAS methods (V202.01), viewing angles, mounting
   height, projector throw and image contrast (V201.01), from ``data/av_displays.toml``
 * ``sightlines``: eye heights per row, C-values over the rows in front, the risers a rake
-  needs, and rows whose view of the image is blocked
+  needs, rows whose view of the image is blocked, and the rows drawn in section
 * ``problems``: what the A/V checks find, one ``Problem`` shape for them all
 
 The room sheets follow in 0.6,

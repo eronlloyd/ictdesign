@@ -85,3 +85,26 @@ def test_rows_behind_the_image_are_refused():
         c_values([Row("A", 0)], focus_mm=1000)
     with pytest.raises(SightlineError):
         rake([0, 1000], focus_mm=1000, c_mm=60)
+
+
+def test_section_draws_what_check_finds():
+    from ictdesign.av.sightlines import section
+    from ictdesign.draw import Circle, Dim, to_svg
+
+    plan = arrange(_hall())
+    screen = Display("S", Image.from_diagonal(diagonal_in=150), bottom_mm=1220)
+    n_rows = len(rows(plan, screen))
+    flat = section(plan, screen)
+    blocked = [it for it in flat.items if getattr(it, "style", "") == "blocked"]
+    assert len(blocked) == len(check(plan, screen)) == n_rows - 1
+    assert sum(isinstance(it, Dim) for it in flat.items) == n_rows - 1
+    assert sum(isinstance(it, Circle) for it in flat.items) == n_rows
+    floors = rake(distances(plan, screen), focus_mm=1220, c_mm=120, step_mm=10)
+    raked = section(plan, screen, floors=floors, vertical_scale=1.5)
+    assert not any(getattr(it, "style", "") == "blocked" for it in raked.items)
+    dims = [it.text for it in raked.items if isinstance(it, Dim)]
+    c = [f"{v:g} mm" for v in c_values(rows(plan, screen, floors=floors), 1220)[1:]]
+    assert dims == c  # dimensions read the real C-values, not the stretched heights
+    assert "Hall: sightlines to S" in to_svg(raked)
+    staggered = section(plan, screen, staggered=True)
+    assert not any(getattr(it, "style", "") in {"head", "blocked"} for it in staggered.items)
