@@ -96,7 +96,18 @@ def wavelength_drawing() -> Drawing:
 
 def class_drawing(worked: OntLoss | None = None) -> Drawing:
     """Each path loss class's attenuation range as a bar on one dB scale, with the worked
-    ONT's loss marked across them."""
+    ONT's loss marked across them.
+
+    Parameters
+    ----------
+    worked
+        The worked ONT's loss, to mark.
+
+    Returns
+    -------
+    Drawing
+        The bars.
+    """
     sz = FONT_MM
     classes = path_classes()
     names = [f"{c.system.name} {c.name}" for c in classes]
@@ -162,6 +173,18 @@ def system_rows() -> list[tuple[str, ...]]:
 def worked_rows(w: OntLoss) -> list[tuple[str, ...]]:
     """The worked ONT's loss, item by item, then the total against the class.
 
+    Parameters
+    ----------
+    w
+        The worked ONT's loss.
+
+    Returns
+    -------
+    list[tuple[str, ...]]
+        The rows.
+
+    Examples
+    --------
     >>> worked_rows(worked())[3]
     ('Splitters 1:8 and 1:4', '', '18.1 dB')
     """

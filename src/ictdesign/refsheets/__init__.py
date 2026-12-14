@@ -66,7 +66,23 @@ SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
 
 
 def sheet(slug: str) -> ReferenceSheet:
-    """The sheet named ``slug``, drawn from the library as it is now."""
+    """The sheet named ``slug``, drawn from the library as it is now.
+
+    Parameters
+    ----------
+    slug
+        The sheet's slug.
+
+    Returns
+    -------
+    ReferenceSheet
+        The sheet.
+
+    Raises
+    ------
+    ReferenceSheetError
+        No sheet has that slug.
+    """
     try:
         return SHEETS[slug]()
     except KeyError:
