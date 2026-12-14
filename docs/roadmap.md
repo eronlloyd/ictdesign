@@ -58,7 +58,8 @@ stops at the noise floor ([post](blog/posts/2026-12-13-0-5-2-connectors-and-form
 The agent work planned for it is still open: one `Problem` type, errors that name the field
 and the values allowed, keyword-only quantities and units in names, then the MCP server for
 agent-driven design (#58), after the rest of the rename audit (#302). 0.5.3 follows, with
-that agent work and the MCP server, wireless and DAS (#373), an IP address planner in
+that agent work and the MCP server, wireless and DAS (#373: passive DAS trees, coverage, ERCES grading, block diagrams and heat
+maps; [guide](howto/public-safety-das.md)), an IP address planner in
 `network.ipam` (#391) and changelog fragments (#380)
 ([milestone](https://github.com/eronlloyd/ictdesign/milestone/7)). It is the last 0.5
 release: the next milestone is 0.6. Progress is tracked in #289.

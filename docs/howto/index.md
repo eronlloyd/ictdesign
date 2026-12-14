@@ -21,6 +21,9 @@ the [tutorial](../intro/tutorial01.md).
 - [Accept a fiber link from its OTDR traces](otdr-acceptance.md): installed traces checked
   against the design, event by event, with bends told from splices and both directions
   averaged, in Python or with `ictutils otdr`.
+- [Design a public safety DAS on one floor](public-safety-das.md): a DAS tree balanced and
+  drawn as a block diagram, antennas and walls on the plan, predicted coverage graded against
+  the fire code's ERCES profile, and a coverage heat map.
 - [Draw a single line diagram](schematics.md): a feeder from the utility to rack PDUs,
   with branches, a symbol of your own and a routed link.
 - [Design a building's telecom bonding](bonding.md): TIA-607 busbars, backbones and bonds
