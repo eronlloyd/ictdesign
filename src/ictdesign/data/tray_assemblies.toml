@@ -1,0 +1,341 @@
+# What each piece of a pathway is made of, beyond the piece itself: the accessories and hardware
+# that ictdesign.pathways.assemblies adds to every straight section, fitting, support, J-hook and
+# waterfall of pathways.components, so a layout gives one bill of materials (#519).
+#
+# A [[part]] is a part type with no size of its own (a splice kit, a hanger rod, a nut), in the
+# `generic` catalog: its `kind`, its `level` (element, accessory or hardware, as in
+# ictdesign.parts.assembly), its `unit` (each, or m for parts bought by length) and the carriers
+# it is used with. A [[line]] (its slug the sort and the part) puts `quantity` of a part on
+# each piece of one sort (`on`):
+#
+#   section-joint  where two straight sections of one run meet (the second and later sections)
+#   fitting-arm    each arm of a fitting, where it meets a section or another fitting
+#   connector      a splice connector fitting (two runs in line)
+#   field-turn     a turn cut and bent in the field from a straight section (wire basket)
+#   prefab-turn    a prefabricated turn (radius kit) for a carrier usually turned in the field
+#   trapeze        a trapeze support; a part bought by length takes `quantity` x the rod drop
+#   stand          a floor stand under a raised floor
+#   jhook          a J-hook
+#   waterfall      a waterfall (drop-out)
+#
+# The straight sections and fittings themselves are sized by the pathway's product
+# (pathway_components.toml) and the fitting kind (tray_fittings.toml), so they are not listed
+# here. Generic names only, no makers' part numbers. Counts are typical of makers' catalogs
+# and installation guides and a project should confirm them against the product it buys
+# (needs validation, pending).
+
+# --- parts --------------------------------------------------------------------------------------
+
+[[part]]
+slug = "splice-plate-kit"
+name = "Splice plate kit (two plates)"
+kind = "splice-kit"
+level = "accessory"
+unit = "each"
+carriers = ["ladder", "ventilated", "solid", "channel", "wireway"]
+source = "NEMA VE 1, Metal Cable Tray Systems: straight sections and fittings joined by a pair of splice plates, one each side rail (needs validation, pending)"
+
+[[part]]
+slug = "splice-bolt"
+name = "Splice bolt, nut and washer"
+kind = "bolt"
+level = "hardware"
+unit = "each"
+carriers = ["ladder", "ventilated", "solid", "channel", "wireway"]
+source = "NEMA VE 1, Metal Cable Tray Systems: four bolts a splice plate is typical, eight a joint (needs validation, pending)"
+
+[[part]]
+slug = "basket-splice-kit"
+name = "Wire basket splice kit (clamp washers and bolts)"
+kind = "splice-kit"
+level = "accessory"
+unit = "each"
+carriers = ["basket"]
+source = "Wire mesh (basket) tray sections joined by bolted clamp-washer splices, typically two to four a joint by tray width: typical of makers' catalogs (needs validation, pending)"
+
+[[part]]
+slug = "runway-butt-splice"
+name = "Runway butt splice kit"
+kind = "splice-kit"
+level = "accessory"
+unit = "each"
+carriers = ["runway"]
+source = "Cable runway (ladder rack) straight sections joined by a butt splice on each stringer: typical of makers' catalogs (needs validation, pending)"
+
+[[part]]
+slug = "runway-junction-kit"
+name = "Runway junction splice kit"
+kind = "junction-kit"
+level = "accessory"
+unit = "each"
+carriers = ["runway"]
+source = "Cable runway turns, tees and crosses made square with a junction splice kit at each meeting run: typical of makers' catalogs (needs validation, pending)"
+
+[[part]]
+slug = "basket-field-bend-kit"
+name = "Wire basket field bend hardware (bolted clamps)"
+kind = "bend-kit"
+level = "hardware"
+unit = "each"
+carriers = ["basket"]
+source = "Wire mesh (basket) tray turned in the field by cutting wires from a straight section and closing the cut with bolted clamps: typical of makers' installation guides (needs validation, pending)"
+
+[[part]]
+slug = "basket-radius-kit"
+name = "Wire basket radius kit (prefabricated turn)"
+kind = "radius-kit"
+level = "accessory"
+unit = "each"
+carriers = ["basket"]
+source = "Wire mesh (basket) tray turns, tees and crosses also sold as prefabricated radius kits: typical of makers' catalogs (needs validation, pending)"
+
+[[part]]
+slug = "strut-41"
+name = "Strut channel, 41 mm (1 5/8 in), trapeze bar"
+kind = "strut"
+level = "accessory"
+unit = "each"
+carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway"]
+source = "NEMA VE 2, Cable Tray Installation Guidelines: trapeze supports of strut channel hung on threaded rods (needs validation, pending)"
+
+[[part]]
+slug = "threaded-rod-m10"
+name = "Threaded rod, M10 (3/8 in)"
+kind = "rod"
+level = "accessory"
+unit = "m"
+carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway"]
+source = "NEMA VE 2, Cable Tray Installation Guidelines: trapeze hung on two threaded rods; 3/8 in (M10) typical for light tray, larger for heavy loads (needs validation, pending)"
+
+[[part]]
+slug = "beam-clamp"
+name = "Beam clamp or ceiling anchor for a hanger rod"
+kind = "anchor"
+level = "hardware"
+unit = "each"
+carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway", "jhook"]
+source = "NEMA VE 2, Cable Tray Installation Guidelines: each hanger rod fixed to the structure above (needs validation, pending)"
+
+[[part]]
+slug = "rod-nut-washer"
+name = "Hex nut and washer for a hanger rod"
+kind = "nut"
+level = "hardware"
+unit = "each"
+carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway"]
+source = "Typical trapeze: a nut and washer above and below the strut on each rod, four a rod (needs validation, pending)"
+
+[[part]]
+slug = "hold-down-clip"
+name = "Hold-down clip (tray to support)"
+kind = "hold-down"
+level = "accessory"
+unit = "each"
+carriers = ["ladder", "ventilated", "solid", "basket", "channel", "wireway"]
+source = "NEMA VE 2, Cable Tray Installation Guidelines: tray fastened to each support with a hold-down clamp on each side (needs validation, pending)"
+
+[[part]]
+slug = "floor-stand"
+name = "Floor stand (pedestal post and base plate)"
+kind = "stand"
+level = "accessory"
+unit = "each"
+carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway"]
+source = "Underfloor tray carried on pedestal stands fixed to the slab: typical of makers' catalogs (needs validation, pending)"
+
+[[part]]
+slug = "slab-anchor"
+name = "Slab anchor"
+kind = "anchor"
+level = "hardware"
+unit = "each"
+carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway"]
+source = "A floor stand's base plate anchored to the slab, typically with two anchors (needs validation, pending)"
+
+[[part]]
+slug = "jhook-fastener"
+name = "J-hook fastener (beam clamp, screw or anchor)"
+kind = "fastener"
+level = "hardware"
+unit = "each"
+carriers = ["jhook"]
+source = "TIA-569-E, Telecommunications Pathways and Spaces: J-hooks fastened to the structure (needs validation, pending)"
+
+[[part]]
+slug = "waterfall-bolt"
+name = "Waterfall mounting bolt, nut and washer"
+kind = "bolt"
+level = "hardware"
+unit = "each"
+carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway"]
+source = "A waterfall (drop-out) bolted to the tray's side rail or edge wire, typically with two bolts (needs validation, pending)"
+
+# --- lines ---------------------------------------------------------------------------------------
+
+[[line]]
+slug = "section-joint-splice-plate-kit"
+on = "section-joint"
+part = "splice-plate-kit"
+quantity = 1
+source = "NEMA VE 1: one pair of splice plates a joint (needs validation, pending)"
+
+[[line]]
+slug = "section-joint-splice-bolt"
+on = "section-joint"
+part = "splice-bolt"
+quantity = 8
+source = "NEMA VE 1: four bolts a plate, two plates a joint (needs validation, pending)"
+
+[[line]]
+slug = "section-joint-basket-splice-kit"
+on = "section-joint"
+part = "basket-splice-kit"
+quantity = 2
+source = "Two splice kits a joint, one each side, typical for basket up to 12 in wide (needs validation, pending)"
+
+[[line]]
+slug = "section-joint-runway-butt-splice"
+on = "section-joint"
+part = "runway-butt-splice"
+quantity = 2
+source = "A butt splice on each of the two stringers (needs validation, pending)"
+
+[[line]]
+slug = "fitting-arm-splice-plate-kit"
+on = "fitting-arm"
+part = "splice-plate-kit"
+quantity = 1
+source = "NEMA VE 1: a fitting joined to each section by a pair of splice plates (needs validation, pending)"
+
+[[line]]
+slug = "fitting-arm-splice-bolt"
+on = "fitting-arm"
+part = "splice-bolt"
+quantity = 8
+source = "NEMA VE 1: four bolts a plate, two plates an arm (needs validation, pending)"
+
+[[line]]
+slug = "fitting-arm-basket-splice-kit"
+on = "fitting-arm"
+part = "basket-splice-kit"
+quantity = 2
+source = "Two splice kits where a basket turn meets each section (needs validation, pending)"
+
+[[line]]
+slug = "fitting-arm-runway-junction-kit"
+on = "fitting-arm"
+part = "runway-junction-kit"
+quantity = 1
+source = "A junction splice kit where each run meets a runway turn, tee or cross (needs validation, pending)"
+
+[[line]]
+slug = "connector-splice-plate-kit"
+on = "connector"
+part = "splice-plate-kit"
+quantity = 1
+source = "NEMA VE 1: two runs in line joined by a pair of splice plates (needs validation, pending)"
+
+[[line]]
+slug = "connector-splice-bolt"
+on = "connector"
+part = "splice-bolt"
+quantity = 8
+source = "NEMA VE 1: four bolts a plate (needs validation, pending)"
+
+[[line]]
+slug = "connector-basket-splice-kit"
+on = "connector"
+part = "basket-splice-kit"
+quantity = 2
+source = "Two splice kits a joint (needs validation, pending)"
+
+[[line]]
+slug = "connector-runway-butt-splice"
+on = "connector"
+part = "runway-butt-splice"
+quantity = 2
+source = "A butt splice on each stringer (needs validation, pending)"
+
+[[line]]
+slug = "field-turn-basket-field-bend-kit"
+on = "field-turn"
+part = "basket-field-bend-kit"
+quantity = 4
+source = "Four bolted clamps to close the cuts of a field-made turn, typical (needs validation, pending)"
+
+[[line]]
+slug = "prefab-turn-basket-radius-kit"
+on = "prefab-turn"
+part = "basket-radius-kit"
+quantity = 1
+source = "One radius kit a turn (needs validation, pending)"
+
+[[line]]
+slug = "trapeze-strut-41"
+on = "trapeze"
+part = "strut-41"
+quantity = 1
+source = "One strut bar a trapeze (needs validation, pending)"
+
+[[line]]
+slug = "trapeze-threaded-rod-m10"
+on = "trapeze"
+part = "threaded-rod-m10"
+quantity = 2
+source = "Two hanger rods a trapeze, each the drop from the structure to the bar (needs validation, pending)"
+
+[[line]]
+slug = "trapeze-beam-clamp"
+on = "trapeze"
+part = "beam-clamp"
+quantity = 2
+source = "One anchor a rod (needs validation, pending)"
+
+[[line]]
+slug = "trapeze-rod-nut-washer"
+on = "trapeze"
+part = "rod-nut-washer"
+quantity = 4
+source = "A nut and washer above and below the bar on each rod (needs validation, pending)"
+
+[[line]]
+slug = "trapeze-hold-down-clip"
+on = "trapeze"
+part = "hold-down-clip"
+quantity = 2
+source = "NEMA VE 2: a hold-down clamp each side of the tray at each support (needs validation, pending)"
+
+[[line]]
+slug = "stand-floor-stand"
+on = "stand"
+part = "floor-stand"
+quantity = 1
+source = "One stand a support (needs validation, pending)"
+
+[[line]]
+slug = "stand-slab-anchor"
+on = "stand"
+part = "slab-anchor"
+quantity = 2
+source = "Two anchors a base plate (needs validation, pending)"
+
+[[line]]
+slug = "stand-hold-down-clip"
+on = "stand"
+part = "hold-down-clip"
+quantity = 2
+source = "NEMA VE 2: a hold-down clamp each side of the tray at each support (needs validation, pending)"
+
+[[line]]
+slug = "jhook-jhook-fastener"
+on = "jhook"
+part = "jhook-fastener"
+quantity = 1
+source = "One fastener a J-hook (needs validation, pending)"
+
+[[line]]
+slug = "waterfall-waterfall-bolt"
+on = "waterfall"
+part = "waterfall-bolt"
+quantity = 2
+source = "Two bolts a waterfall (needs validation, pending)"

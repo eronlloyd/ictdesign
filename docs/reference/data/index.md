@@ -68,6 +68,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`specifications.toml`](specifications.md) | specification | 35 |  |
 | [`superpods.toml`](superpods.md) | superpod | 10 |  |
 | [`support_rules.toml`](support_rules.md) | rule | 5 |  |
+| [`tray_assemblies.toml`](tray_assemblies.md) | part, line | 40 |  |
 | [`tray_fittings.toml`](tray_fittings.md) | kind | 10 |  |
 | [`tray_sections.toml`](tray_sections.md) | section | 5 |  |
 | [`ups.toml`](ups.md) | mode, factor | 7 | provisional |

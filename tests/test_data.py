@@ -18,7 +18,7 @@ FILES = ["cables", "nema_ve1", "depth", "duraline", "microtrench_cover", "micro_
          "rf_bands", "rf_cables", "rf_passives",
          "antennas", "rf_materials", "rf_propagation", "security_hardware",
          "bend_radius", "tray_sections", "erces", "tray_fittings", "support_rules",
-         "pens"]  # fmt: skip
+         "tray_assemblies", "pens"]  # fmt: skip
 TABLES = [("cables", "cable"), ("depth", "requirement"), ("duraline", "microduct"),
           ("duraline", "round"), ("duraline", "flat"), ("duraline", "flex"),
           ("microtrench_cover", "cover"), ("micro_cables", "micro_cable"),
@@ -62,7 +62,8 @@ TABLES = [("cables", "cable"), ("depth", "requirement"), ("duraline", "microduct
           ("security_hardware", "fit_rule"),
           ("bend_radius", "cable"), ("bend_radius", "fitting"),
           ("tray_sections", "section"), ("erces", "profile"),
-          ("tray_fittings", "kind"), ("support_rules", "rule"), ("pens", "pen"),
+          ("tray_fittings", "kind"), ("support_rules", "rule"), ("tray_assemblies", "part"),
+          ("tray_assemblies", "line"), ("pens", "pen"),
           ("pens", "layer")]  # fmt: skip
 
 
