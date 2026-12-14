@@ -190,7 +190,8 @@ class TestSplitters:
         assert strand(sp, 1).label == "IN Blue"
         out13 = strand(sp, sp.output(13))
         assert (out13.port, out13.color, out13.stripe, out13.tube) == ("OUT 13", "Blue", "Black", 2)
-        assert sp.loss_db == 17.4 and Splitter("S", 8, inputs=2).loss_db is None
+        assert sp.loss_db == 17.5 and Splitter("S", 8, inputs=2).loss_db == 11.2
+        assert Splitter("S", 3).loss_db is None
         with pytest.raises(ValueError):
             sp.output(33)
         with pytest.raises(ValueError):

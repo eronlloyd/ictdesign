@@ -18,7 +18,7 @@ class TestLossBudget:
                 splice_loss_db=0.1, splitter="1x32", other_loss_db=1, margin_db=3,
             )
         )  # fmt: skip
-        assert r.nominal_db == pytest.approx(0.28 * 10 + 4 * 0.5 + 6 * 0.1 + 17.4 + 1)
+        assert r.nominal_db == pytest.approx(0.28 * 10 + 4 * 0.5 + 6 * 0.1 + 17.5 + 1)
         assert r.total_db == pytest.approx(r.nominal_db + 3)
         assert [i.key for i in r.items] == ["fiber", "connectors", "splices", "splitter", "other"]
 

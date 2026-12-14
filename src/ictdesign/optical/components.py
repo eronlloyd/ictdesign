@@ -4,7 +4,8 @@
   connection may lose, on average and for 97 % of connections.
 * Connector **return loss grades**: the least return loss a mated connection may have.
 * **Splitter** limits (ITU-T G.671 branching components): insertion loss per path by split,
-  with reflectance, directivity and uniformity.
+  with reflectance, directivity and uniformity; and the tighter limits G.671 sets for **PON
+  splitters** (clause 6.6), 1 or 2 inputs to 64 outputs, by wavelength range and reach.
 * **Loss allowances** per mated pair and per splice: the ANSI/TIA-568.3 maxima
   (``TIA_568_3_MAX_CONNECTION_DB``, ``TIA_568_3_MAX_SPLICE_DB``), which structured-cabling
   channels budget with, and the library's own planning values (``PLANNING_CONNECTION_DB``,
@@ -17,6 +18,11 @@
 >>> s = splitter(32)
 >>> s.max_il_db, s.uniformity_db
 (18.6, 5.0)
+>>> p = pon_splitter(32)
+>>> p.il_db(1577), p.il_db(1650), p.il_db(1490, reach="extended")
+((13.3, 17.5), (12.8, 18.1), (13.6, 17.1))
+>>> p.reflectance_db, p.uniformity_db(1310)
+(-55.0, 1.8)
 >>> round(combined_return_loss_db([45, 45]), 2)
 41.99
 >>> TIA_568_3_MAX_CONNECTION_DB, PLANNING_CONNECTION_DB
@@ -34,6 +40,13 @@ from ..errors import ICTDesignError
 SPLITTER_REFLECTANCE_DB = -40.0  # G.671 clause 6.5: maximum, for every split
 SPLITTER_DIRECTIVITY_DB = 50.0  # minimum
 SPLITTER_UNIFORMITY_DB_PER_LOG2 = 1.0  # maximum uniformity is this × log2(outputs)
+PON_SPLITTER_REFLECTANCE_DB = -55.0  # G.671 clause 6.6: maximum, for every split
+PON_SPLITTER_DIRECTIVITY_DB = 55.0  # minimum
+# G.671 clause 6.6 wavelength ranges, nm: WR1 and WR2 share the 1310 nm window; WR2 takes the
+# 1550 nm window up to 1660 nm, for a maintenance wavelength.
+PON_WR1_NM = ((1260, 1360), (1480, 1625))
+PON_WR2_NM = ((1260, 1360), (1480, 1660))
+Reach = Literal["normal", "extended"]
 
 
 class ComponentError(ICTDesignError):
@@ -95,6 +108,60 @@ class Splitter:
         return 10 * math.log10(self.outputs)
 
 
+@dataclass(frozen=True, slots=True)
+class PonSplitter:
+    """G.671 clause 6.6 limits for a PON splitter: insertion loss per path and uniformity by
+    reach (``normal``, ``extended``) and wavelength range, with its PDL."""
+
+    inputs: int
+    outputs: int
+    il: dict  # reach -> range ("wr1", "wr2") -> (min, max) dB
+    uniformity: dict  # reach -> range -> max dB
+    pdl_max_db: float
+    source: str
+
+    @property
+    def slug(self) -> str:
+        return f"{self.inputs}x{self.outputs}"
+
+    @property
+    def reflectance_db(self) -> float:
+        return PON_SPLITTER_REFLECTANCE_DB
+
+    @property
+    def directivity_db(self) -> float:
+        return PON_SPLITTER_DIRECTIVITY_DB
+
+    @property
+    def ideal_loss_db(self) -> float:
+        """The loss of an even split with no excess loss: 10·log10(outputs)."""
+        return 10 * math.log10(self.outputs)
+
+    def il_db(self, wavelength_nm: float, *, reach: Reach = "normal") -> tuple[float, float]:
+        """The (minimum, maximum) insertion loss per path at ``wavelength_nm``: WR1's limits
+        inside WR1, WR2's above 1625 nm."""
+        return self.il[_reach(reach)][_range(wavelength_nm)]
+
+    def uniformity_db(self, wavelength_nm: float, *, reach: Reach = "normal") -> float:
+        """The most the loss may differ between output paths at ``wavelength_nm``."""
+        return self.uniformity[_reach(reach)][_range(wavelength_nm)]
+
+
+def _reach(reach: str) -> str:
+    if reach not in ("normal", "extended"):
+        raise ComponentError(f"“{reach}” is not a reach (use normal or extended).")
+    return reach
+
+
+def _range(nm: float) -> str:
+    if any(lo <= nm <= hi for lo, hi in PON_WR1_NM):
+        return "wr1"
+    if any(lo <= nm <= hi for lo, hi in PON_WR2_NM):
+        return "wr2"
+    raise ComponentError(f"G.671 sets no PON splitter limits at {nm:g} nm (it covers 1260 to "
+                         "1360 nm and 1480 to 1660 nm).")  # fmt: skip
+
+
 @cache
 def _grades() -> dict[str, AttenuationGrade]:
     return {r["slug"].lower(): AttenuationGrade(r["slug"], r["mode"], r["mean_db"], r["max_db"],
@@ -149,7 +216,36 @@ def splitter(outputs: int, inputs: int = 1) -> Splitter:
 
 
 def splitters() -> tuple[Splitter, ...]:
+    """Every splitter G.671 clause 6.5 sets limits for."""
     return tuple(_splitters().values())
+
+
+@cache
+def _pon_splitters() -> dict[tuple[int, int], PonSplitter]:
+    out = {}
+    for r in rows("components", "pon_splitter"):
+        il = {reach: {wr: (float(lo), float(hi)) for wr, (lo, hi) in v.items()}
+              for reach, v in r["il_db"].items()}  # fmt: skip
+        uni = {reach: {wr: float(x) for wr, x in v.items()}
+               for reach, v in r["uniformity_db"].items()}  # fmt: skip
+        key = r["inputs"], r["outputs"]
+        out[key] = PonSplitter(*key, il, uni, float(r["pdl_max_db"]), r["source"])
+    return out
+
+
+def pon_splitter(outputs: int, *, inputs: int = 1) -> PonSplitter:
+    """The G.671 clause 6.6 limits for an ``inputs`` × ``outputs`` PON splitter."""
+    found = _pon_splitters().get((inputs, outputs))
+    if found is None:
+        known = ", ".join(s.slug for s in _pon_splitters().values())
+        raise ComponentError(f"G.671 sets no PON limits for a {inputs}x{outputs} splitter "
+                             f"(it covers {known}); give its data sheet loss.")  # fmt: skip
+    return found
+
+
+def pon_splitters() -> tuple[PonSplitter, ...]:
+    """Every PON splitter G.671 clause 6.6 sets limits for."""
+    return tuple(_pon_splitters().values())
 
 
 @cache

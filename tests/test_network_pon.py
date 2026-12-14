@@ -76,3 +76,29 @@ def test_ont_losses_take_the_class_wavelength():
     # 2.46 km of fiber: 0.30 dB/km at 1577 nm, 0.47 dB/km at 1270 nm (G.652.D extended).
     assert up.loss.total_db - down.loss.total_db == pytest.approx(2.46 * (0.47 - 0.30))
     assert down.range_db == (14, 29)
+
+
+def test_splitter_loss_follows_g671_by_wavelength_and_reach():
+    plan = pon.gpon([32], feeder_m=0, drop_m=0)
+    kw = {"end_connectors": 0, "connectors_per_splitter": 0, "splices_per_run": 0,
+          "margin_db": 0, "write": False}  # fmt: skip
+    assert pon.ont_losses(plan, **kw)["ont-1"].loss.total_db == pytest.approx(17.5)
+    # 1625 nm is still WR1 (WR2's wider limits start above it, for a maintenance wavelength).
+    at_1625 = pon.ont_losses(plan, wavelength_nm=1625, **kw)["ont-1"].loss.total_db
+    assert at_1625 == pytest.approx(17.5)
+    plan.nodes["s1-1"]["reach"] = "extended"
+    assert pon.ont_losses(plan, **kw)["ont-1"].loss.total_db == pytest.approx(17.1)
+    plan.nodes["s1-1"]["split"] = "2:32"
+    plan.nodes["s1-1"].pop("reach")
+    assert pon.ont_losses(plan, **kw)["ont-1"].loss.total_db == pytest.approx(18.2)
+
+
+def test_a_tap_needs_its_data_sheet_loss():
+    from ictdesign.optical.budget import OpticalError
+
+    plan = pon.gpon([2], feeder_m=100, drop_m=0)
+    plan.nodes["s1-1"]["split"] = "90/10"
+    with pytest.raises(OpticalError, match="not a ratio such as 1:32; set insertion_loss_db"):
+        pon.ont_losses(plan)
+    plan.nodes["s1-1"]["insertion_loss_db"] = 10.8
+    assert pon.ont_losses(plan, write=False)["ont-1"].loss.inp.other_loss_db == 10.8

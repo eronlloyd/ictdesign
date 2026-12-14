@@ -158,7 +158,8 @@ class Splitter:
 
     @property
     def loss_db(self) -> float | None:
-        """Typical maximum insertion loss for a 1×N PLC splitter (``optical.budget``)."""
+        """The most a PON splitter may lose per path (ITU-T G.671 clause 6.6, ``optical.budget``);
+        None for a split G.671 sets no PON limits for."""
         from ..optical.budget import SPLITTERS
 
         return SPLITTERS.get(f"{self.inputs}x{self.outputs}")
