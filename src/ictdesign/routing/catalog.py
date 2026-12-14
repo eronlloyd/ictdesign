@@ -322,7 +322,7 @@ def _f1() -> Fixture:
     return Fixture("F1", "Parallel trays, first at its limit", "Spill to the second tray",
                    _baskets(False), "rack:A01", "rack:A02",
                    requests=_requests(90, "rack:A01", "rack:A02"),
-                   options={"congestion": 0})  # fmt: skip
+                   options={"congestion_factor": 0})  # fmt: skip
 
 
 def _f2() -> Fixture:
@@ -365,7 +365,7 @@ def _f5() -> Fixture:
                    _baskets(True), "rack:A01", "rack:A02",
                    rules={"plenums": (plenum,), "cable_listing": "cmr"},
                    requests=_requests(90, "rack:A01", "rack:A02"),
-                   options={"congestion": 0})  # fmt: skip
+                   options={"congestion_factor": 0})  # fmt: skip
 
 
 _FIXTURES: dict[str, Callable[[], Fixture]] = {

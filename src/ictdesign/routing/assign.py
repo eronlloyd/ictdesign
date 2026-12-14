@@ -12,9 +12,10 @@ cables before it are in:
 * a conduit within its NEC Chapter 9 fill (``pathways.conduit.calculate``), its type and
   size from ``conduits`` or, by default, EMT of the trade size nearest its width.
 
-A run also costs more the fuller it is (its length times its fill, times ``congestion``), so
-later cables spread across parallel pathways rather than all taking the shortest
-(negotiated congestion, v1). With ``congestion=0`` a cable takes the shortest run with room.
+A run also costs more the fuller it is (its length times its fill, times
+``congestion_factor``), so later cables spread across parallel pathways rather than all
+taking the shortest (negotiated congestion, v1). With ``congestion_factor=0`` a cable takes
+the shortest run with room.
 
 A cable no route can take is reported with the **smallest conflicting rule set**: rules
 (``fill``, ``stacking-depth``, ``bend-radius`` or a hard rule's slug) that together leave
@@ -134,8 +135,8 @@ class _Capacity:
         cuts = sum(1 for f in found if f.action == "penetration")
         bad = sum(1 for f in found if f.action == "problem")
         busy = 0
-        if e.kind == "run" and self.state.congestion:
-            busy = round(e.length_mm * self.state.fraction(e.key) * self.state.congestion)
+        if e.kind == "run" and self.state.congestion_factor:
+            busy = round(e.length_mm * self.state.fraction(e.key) * self.state.congestion_factor)
         return Cost(violations=bad, cost_mm=pen + busy, penetrations=cuts)
 
     def pruned(self, graph: Graph) -> list[Finding]:
@@ -149,9 +150,9 @@ class _State:
     """The cables in each run so far, and how full that leaves it."""
 
     def __init__(self, layout: Layout, standard: str, fill_limit_pct: float | None,
-                 conduits: Mapping, congestion: float):  # fmt: skip
+                 conduits: Mapping, congestion_factor: float):  # fmt: skip
         self.layout, self.standard, self.limit = layout, standard, fill_limit_pct
-        self.conduits, self.congestion = conduits, congestion
+        self.conduits, self.congestion_factor = conduits, congestion_factor
         self.lines: dict[str, list[CableLine]] = {}
         self.pathway: dict[str, str] = {}
         row = rule_rows()["stacking-depth"]
@@ -214,7 +215,7 @@ class _State:
 def assign(graph: Graph, layout: Layout, requests: Sequence[Request], *, rules: Rules | None = None,
            standard: str = "tia", fill_limit_pct: float | None = None,
            conduits: Mapping[str, tuple[str, int]] | None = None,
-           congestion: float = 1.0) -> Assignment:  # fmt: skip
+           congestion_factor: float = 1.0) -> Assignment:  # fmt: skip
     """Route every request in turn, largest first, each through runs with room for it.
 
     Parameters
@@ -233,7 +234,7 @@ def assign(graph: Graph, layout: Layout, requests: Sequence[Request], *, rules: 
         A project's own tray fill limit, in place of the standard's.
     conduits
         Each conduit pathway's type and metric size, by name (``("pvc80", 35)``).
-    congestion
+    congestion_factor
         How much a run's fill adds to its cost (times its length); 0 for none.
 
     Returns
@@ -250,7 +251,7 @@ def assign(graph: Graph, layout: Layout, requests: Sequence[Request], *, rules: 
     if len(set(names)) < len(names):
         raise RoutingError("Two cables have the same name; give each its own.")
     rules = rules if rules is not None else Rules(layout)
-    state = _State(layout, standard, fill_limit_pct, conduits or {}, congestion)
+    state = _State(layout, standard, fill_limit_pct, conduits or {}, congestion_factor)
     order = sorted(requests, key=lambda r: (-(r.cable.od_mm**2) * r.cable.count, r.name))
     placed = []
     for req in order:
@@ -275,7 +276,7 @@ def assign(graph: Graph, layout: Layout, requests: Sequence[Request], *, rules: 
                     "routes": [p.route.stamp if p.route else p.reason for p in placed],
                     "standard": standard, "fill_limit_pct": fill_limit_pct,
                     "conduits": sorted((k, list(v)) for k, v in (conduits or {}).items()),
-                    "congestion": congestion})  # fmt: skip
+                    "congestion_factor": congestion_factor})  # fmt: skip
     return Assignment(tuple(r.name for r in order), tuple(placed), tuple(fills), stamp)
 
 
