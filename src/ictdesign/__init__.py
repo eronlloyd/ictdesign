@@ -17,6 +17,8 @@ Subpackages:
 * ``spaces``: racks and cabinets and their views, floors and data halls laid out with spaces,
   grids, rows and pathways, cable routes, bonding, backbones and capacity plans, with NetBox
   DCIM names
+* ``modules``: rows, pods and hall blocks defined once and stamped many times, turned and
+  mirrored, into a floor layout
 * ``planning``: data halls planned from a compute requirement, test fits, failure graphs and
   sweeps
 * ``parts``: detailed plugs, joins and transceiver form factors for drawings

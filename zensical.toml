@@ -169,6 +169,10 @@ nav = [
       { "spaces.solids" = "reference/spaces/solids.md" },
       { "spaces.walls" = "reference/spaces/walls.md" },
     ] },
+    { "Modules" = [
+      "reference/modules/index.md",
+      { "modules.stamps" = "reference/modules/stamps.md" },
+    ] },
     { "Planning" = [
       "reference/planning/index.md",
       { "planning.case" = "reference/planning/case.md" },
@@ -478,7 +482,7 @@ categories_allowed = ["Milestones", "Progress", "New features", "Research", "Art
 # Keep tags_allowed in step with the packages in src/ictdesign (tests/test_docs.py checks).
 [project.plugins.tags]
 tags_allowed = [
-    "av", "cabling", "cli", "copper", "data", "draw", "geometry", "ifc", "markups", "network",
-    "optical", "parts", "pathways", "planning", "power", "refsheets", "schematic", "security",
-    "spaces",
+    "av", "cabling", "cli", "copper", "data", "draw", "geometry", "ifc", "markups", "modules",
+    "network", "optical", "parts", "pathways", "planning", "power", "refsheets", "schematic",
+    "security", "spaces",
 ]

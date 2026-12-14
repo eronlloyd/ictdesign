@@ -58,7 +58,7 @@ from pathlib import Path
 from .._compat import keywords
 from ..spaces.capacity import report, view
 from .graphs import Failure, n_minus_1, power_graph
-from .modules import DEFAULT_MODULES, Module, Requirement
+from .modules import DEFAULT_MODULES, Requirement, Step
 from .reference import PlanningError
 from .sweep import OBJECTIVES, Option, csv, evaluate, pareto, rank, sweep
 
@@ -75,7 +75,7 @@ class Case:
     ``phase`` to report at, and whether to test ``fit`` every option."""
 
     requirement: Requirement
-    modules: tuple[Module, ...] = ()
+    modules: tuple[Step, ...] = ()
     ranges: dict = field(default_factory=dict)
     objectives: tuple[str, ...] = ()
     weights: dict = field(default_factory=dict)

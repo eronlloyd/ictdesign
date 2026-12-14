@@ -187,7 +187,7 @@
     "Placement": {
       "type": "object",
       "title": "Placement",
-      "description": "Where a part sits: a point in mm (in plan, x east and y south, with ``z_mm`` up) and a turn about the vertical, counterclockwise in plan from east.",
+      "description": "Where a part sits: a point in mm (in plan, x east and y south, with ``z_mm`` up) and a turn about the vertical, counterclockwise in plan from east. With ``mirror`` the part is first reflected across its own x axis (north and south swap), then turned: a mirrored copy of a module or a left-hand fitting.",
       "properties": {
         "x_mm": {
           "type": "number"
@@ -200,6 +200,9 @@
         },
         "rotation_deg": {
           "type": "number"
+        },
+        "mirror": {
+          "type": "boolean"
         }
       },
       "required": [],
