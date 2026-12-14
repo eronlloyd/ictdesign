@@ -38,7 +38,12 @@ KINDS = {
     "highlight": ("/Square", ""),
 }
 
-_COLORS = {"red": (1.0, 0.0, 0.0), "blue": (0.0, 0.0, 1.0), "green": (0.0, 0.5, 0.0)}
+_COLORS = {
+    "red": (1.0, 0.0, 0.0),
+    "black": (0.0, 0.0, 0.0),
+    "blue": (0.0, 0.0, 1.0),
+    "green": (0.0, 0.5, 0.0),
+}
 
 
 def _date(when: datetime) -> str:
@@ -48,18 +53,6 @@ def _date(when: datetime) -> str:
     sign = "+" if minutes >= 0 else "-"
     h, m = divmod(abs(minutes), 60)
     return when.strftime("D:%Y%m%d%H%M%S") + (f"{sign}{h:02d}'{m:02d}'" if minutes else "Z")
-
-
-def _unframe(frame: _Frame, x_mm: float, y_mm: float) -> tuple[float, float]:
-    """From the sheet as shown (mm, y down) back to the page's own coordinates (pt, y up)."""
-    u, v = x_mm / frame.k, frame.size_pt[1] - y_mm / frame.k
-    if frame.rot == 90:
-        u, v = frame.w - v, u
-    elif frame.rot == 180:
-        u, v = frame.w - u, frame.h - v
-    elif frame.rot == 270:
-        u, v = v, frame.h - u
-    return u + frame.x0, v + frame.y0
 
 
 def _cloud_path(corners: list[tuple[float, float]], arc_pt: float = 10.0) -> str:
@@ -120,11 +113,12 @@ def add_markup(pdf: bytes | str | Path, page: int = 0, *, kind: str = "cloud",
                subject: str = "", status: str = "", status_by: str = "",
                color: str = "red", columns: tuple[str, ...] = (), id: str = "",
                created: datetime | None = None) -> bytes:  # fmt: skip
-    """The PDF with one markup added on ``page`` (from 0), over ``box_mm`` (x, y, width,
-    height on the sheet as shown, mm, y down), of ``kind`` (one of ``KINDS``), saying
-    ``text``. A ``status`` (``Accepted``, ``Rejected``, ``Completed``…) adds a reply by
-    ``status_by`` (default: the author) that sets it. ``id`` is the markup's ``NM``; without
-    one it is made from its page, place and text, so the same call gives the same file.
+    """The PDF with one markup added on ``page`` (from 0), over ``box_mm`` (x, y, width, height
+    on the sheet as shown, mm, y down), of ``kind`` (one of ``KINDS``), saying ``text``, in
+    ``color`` (red, blue, green or black). A ``status`` (``Accepted``, ``Rejected``,
+    ``Completed``…) adds a reply by ``status_by`` (default: the author) that sets it. ``id`` is
+    the markup's ``NM``; without one it is made from its page, place and text, so the same call
+    gives the same file.
 
     Raises
     ------
@@ -153,7 +147,7 @@ def add_markup(pdf: bytes | str | Path, page: int = 0, *, kind: str = "cloud",
         raise MarkupError(f"The PDF has no page {page + 1}.")
     target = writer.pages[page]
     frame = _Frame(target)
-    corners = [_unframe(frame, cx, cy) for cx, cy in ((x, y), (x + w, y), (x + w, y + h),
+    corners = [frame.unpoint(cx, cy) for cx, cy in ((x, y), (x + w, y), (x + w, y + h),
                                                       (x, y + h))]  # fmt: skip
     xs, ys = [c[0] for c in corners], [c[1] for c in corners]
     rect = ArrayObject(FloatObject(round(v, 3)) for v in (min(xs), min(ys), max(xs), max(ys)))
@@ -256,10 +250,11 @@ def label_pages(pdf: bytes | str | Path, labels: list[str]) -> bytes:
     return out.getvalue()
 
 
-def sample_pdf() -> bytes:
+def sample_pdf(marked: bool = True) -> bytes:
     """A one-sheet PDF (US letter, landscape), its page labeled ``T-101``, with a rack ``A01``
     drawn on it and one reviewer's cloud over the rack, accepted: the file the examples in the
-    docs read. Needs ``ictdesign[pdf,markups]``."""
+    docs read. ``marked=False`` gives the same sheet before review: the clean copy
+    ``find_flattened`` compares against. Needs ``ictdesign[pdf,markups]``."""
     from ..draw import Drawing, Meta, Rect, Text
     from ..draw.pdf import pdf_pages
 
@@ -275,6 +270,8 @@ def sample_pdf() -> bytes:
     )  # fmt: skip
     pdf = pdf_pages([sheet], invariant=True, creator="ictdesign", producer="ictdesign.dev")
     pdf = label_pages(pdf, ["T-101"])
+    if not marked:
+        return pdf
     return add_markup(pdf, 0, kind="cloud", box_mm=(30, 40, 60, 30),
                       text="Move rack A01 600 mm east, clear of the tray.",
                       author="J. Reviewer", subject="Cloud", status="Accepted",

@@ -290,6 +290,17 @@ class _Frame:
         height = self.size_pt[1]
         return u * self.k, (height - v) * self.k
 
+    def unpoint(self, x_mm: float, y_mm: float) -> tuple[float, float]:
+        """Back from the sheet as shown (mm, y down) to the page's own coordinates."""
+        u, v = x_mm / self.k, self.size_pt[1] - y_mm / self.k
+        if self.rot == 90:
+            u, v = self.w - v, u
+        elif self.rot == 180:
+            u, v = self.w - u, self.h - v
+        elif self.rot == 270:
+            u, v = v, self.h - u
+        return u + self.x0, v + self.y0
+
     def box(self, x0: float, y0: float, x1: float, y1: float) -> Box:
         pts = [self.point(x, y) for x in (x0, x1) for y in (y0, y1)]
         xs, ys = [p[0] for p in pts], [p[1] for p in pts]

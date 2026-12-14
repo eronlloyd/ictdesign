@@ -91,6 +91,8 @@ List the markups on a PDF as a punch list, and write a report.
 | `--crops` *CROPS* | write a PNG of each marked region |
 | `--no-crops` | leave the crops out of the PDF |
 | `--title` *TITLE* | the report's title (default: the file's name) |
+| `--flattened` | also find markups burned into the page, by their color |
+| `--clean` *CLEAN* | also find flattened markups, against this copy before markup |
 | `--sheet` *SHEET* | only this sheet, repeatable |
 | `--author` *AUTHOR* | only this author, repeatable |
 | `--open` | only markups still open |

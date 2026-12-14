@@ -336,9 +336,12 @@ def cmd_grid(args, out, err, stdin) -> int:
 
 
 def cmd_markups(args, out, err, stdin) -> int:
+    from dataclasses import replace
+
     from .markups import (
         MarkupError,
         crop_png,
+        find_flattened,
         punch_list,
         read_markups,
         report_pdf,
@@ -356,6 +359,18 @@ def cmd_markups(args, out, err, stdin) -> int:
             raise InputError(f"cannot read {args.file}: {e.strerror}") from None
     try:
         ms = read_markups(data)
+        if args.flattened or args.clean:
+            clean = None
+            if args.clean:
+                try:
+                    clean = Path(args.clean).read_bytes()
+                except OSError as e:
+                    raise InputError(f"cannot read {args.clean}: {e.strerror}") from None
+            on_page: dict[int, int] = {}
+            for m in ms:
+                on_page[m.page] = max(on_page.get(m.page, 0), m.number)
+            ms += [replace(f, number=f.number + on_page.get(f.page, 0))
+                   for f in find_flattened(data, clean)]  # fmt: skip
     except MarkupError as e:
         raise InputError(f"{args.file}: {e}") from None
     if args.sheet:
@@ -529,6 +544,10 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--crops", metavar="FOLDER", help="write a PNG of each marked region")
     p.add_argument("--no-crops", action="store_true", help="leave the crops out of the PDF")
     p.add_argument("--title", help="the report's title (default: the file's name)")
+    p.add_argument("--flattened", action="store_true",
+                   help="also find markups burned into the page, by their color")  # fmt: skip
+    p.add_argument("--clean", metavar="PDF",
+                   help="also find flattened markups, against this copy before markup")  # fmt: skip
     p.add_argument("--sheet", action="append", help="only this sheet, repeatable")
     p.add_argument("--author", action="append", help="only this author, repeatable")
     p.add_argument("--open", action="store_true", help="only markups still open")

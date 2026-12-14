@@ -23,7 +23,8 @@ the [tutorial](../intro/tutorial01.md).
   averaged, in Python or with `ictutils otdr`.
 - [Turn a marked-up PDF into a punch list](markups.md): the markups reviewers leave in
   Revu or Acrobat, read back with their sheet, place, replies and status, and written out as
-  CSV and a PDF report with crops, in Python or with `ictutils markups`.
+  CSV and a PDF report with crops, in Python or with `ictutils markups`, flattened markups
+  included.
 - [Draw a single line diagram](schematics.md): a feeder from the utility to rack PDUs,
   with branches, a symbol of your own and a routed link.
 - [Design a building's telecom bonding](bonding.md): TIA-607 busbars, backbones and bonds

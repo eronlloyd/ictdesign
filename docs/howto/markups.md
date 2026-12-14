@@ -143,9 +143,53 @@ With `--fail-on-open` it exits 1 while any markup is open, so a job can hold an 
 construction until the review is closed out. `--json` prints every markup for the next step of
 a pipeline. The [command-line guide](command-line.md) covers the rest of `ictutils`.
 
-## What it can't read yet
+## Find flattened markups
 
-Markups that were *flattened* (burned into the page in Revu, or printed and scanned) are no
-longer annotations: what's left is lines and text in the drawing, without author or status.
-Reading those back is the next step in
+Revu's *Flatten* burns markups into the page, and so does printing and scanning. What's left
+is lines and text in the drawing, with no author, dates or status, so `read_markups` finds
+nothing. [`find_flattened`](../reference/markups/flat.md) finds them from the page itself.
+Given a clean copy of the set (the PDF ictdesign wrote, which it writes the same every time),
+it compares each page with it, and what differs is markup, in any color. Without one it takes
+colored ink on a black-and-gray drawing as markup.
+
+[`flatten`](../reference/markups/flat.md) burns the markups in, so this example has a
+flattened set to read. The callout is drawn in black here, so only the clean copy finds it:
+
+```pycon
+>>> from ictdesign.markups import find_flattened, flatten
+>>> pdf = add_markup(
+...     sample_pdf(),
+...     0,
+...     kind="callout",
+...     box_mm=(150, 120, 50, 15),
+...     text="Label the tray every 3 m.",
+...     color="black",
+... )
+>>> flat = flatten(pdf)
+>>> read_markups(flat)
+[]
+>>> found = find_flattened(flat, clean=sample_pdf(marked=False))
+>>> print(punch_list(found))
+Sheet  No.  Kind       Author  Status  Comment
+-----  ---  ---------  ------  ------  -------------------------
+T-101  1    flattened          Open
+T-101  2    flattened          Open    Label the tray every 3 m.
+>>> len(find_flattened(flat))
+1
+>>> burned_in = crop_png(flat, found[1], dpi=150)
+```
+
+<!-- output: burned_in as markup-flattened.png -->
+![The flattened callout, found against the clean copy](images/markup-flattened.png)
+
+Each region is a `Markup` of kind `flattened`, so the CSV and the report take it as they take
+any other. Its text is the text inside it that isn't in the clean copy (by color, the text set
+in color). On the command line, `--clean set-as-issued.pdf` or `--flattened` adds them to the
+list after the markups that are still annotations:
+
+```console
+$ ictutils markups returned.pdf --clean issued.pdf --pdf report.pdf
+```
+
+Tying a markup to the part it's about, and reading what it asks for, come next in
 [#444](https://github.com/eronlloyd/ictdesign/issues/444).

@@ -294,3 +294,84 @@ def test_command_line(tmp_path):
     (tmp_path / "bad.pdf").write_text("nope")
     assert main(["markups", str(tmp_path / "bad.pdf")], io.StringIO(), err) == USAGE
     assert "Not a PDF" in err.getvalue()
+
+
+# --- flattened markups ------------------------------------------------------------------------
+
+from ictdesign.markups import find_flattened, flatten  # noqa: E402
+
+
+def black_callout() -> bytes:
+    return add_markup(sample_pdf(), 0, kind="callout", box_mm=(150, 120, 50, 15),
+                      text="Label the tray.", author="A. Checker", color="black")  # fmt: skip
+
+
+def test_flatten_burns_markups_in_and_keeps_links():
+    d = Drawing(view=(0, 0, 279.4, 215.9), units="mm")
+    d.add(Rect(10, 10, 20, 20, meta=Meta(href="https://www.ictdesign.dev/")))
+    pdf = add_markup(pdf_pages([d]), 0, box_mm=(50, 50, 20, 20), text="x", status="Accepted")
+    flat = flatten(pdf)
+    assert read_markups(flat) == []
+    annots = PdfReader(io.BytesIO(flat)).pages[0]["/Annots"]
+    assert [a.get_object()["/Subtype"] for a in annots] == ["/Link"]
+    assert flatten(blank()) == flatten(blank())  # nothing to burn in: still a PDF
+
+
+def test_flattened_markups_found_by_color():
+    [m] = find_flattened(flatten(sample_pdf()))
+    assert (m.kind, m.sheet, m.number, m.id) == ("flattened", "T-101", 1, "p1-f1")
+    x, y, w, h = m.box_mm
+    assert 26 < x < 30 and 36 < y < 40 and 60 < w < 70 and 30 < h < 40  # the cloud and bumps
+    assert m.open and m.raw == (("found", "by color"),)
+    # the rack under it is black: not markup; a black callout is missed by color alone
+    assert len(find_flattened(flatten(black_callout()))) == 1
+
+
+def test_flattened_markups_found_against_the_clean_copy():
+    flat = flatten(black_callout())
+    cloud, callout = find_flattened(flat, clean=sample_pdf(marked=False))
+    assert callout.text == "Label the tray." and cloud.text == ""
+    assert callout.box_mm == pytest.approx((150, 120, 50, 15), abs=1.5)
+    assert callout.box_pt[0] == pytest.approx(150 / 25.4 * 72, abs=5)
+    assert find_flattened(sample_pdf(marked=False), clean=sample_pdf(marked=False)) == []
+    assert find_flattened(sample_pdf()) == []  # live markups are read_markups' to find
+
+
+@pytest.mark.parametrize("rotate", [90, 270])
+def test_flattened_on_a_rotated_page(rotate):
+    pdf = add_markup(edit(blank(), lambda w: w.pages[0].rotate(rotate)), 0, kind="rectangle",
+                     box_mm=(20, 30, 40, 10))  # fmt: skip
+    [m] = find_flattened(flatten(pdf))
+    assert m.box_mm == pytest.approx((20, 30, 40, 10), abs=1.5)
+
+
+def test_flattened_options_and_errors():
+    flat = flatten(black_callout())
+    assert find_flattened(flat, pages=[]) == []
+    assert find_flattened(flat, min_mm=80) == []
+    with pytest.raises(MarkupError, match="no page 2"):
+        find_flattened(flat, pages=[1])
+    with pytest.raises(MarkupError, match="clean copy has no page 2"):
+        find_flattened(flatten(add_markup(blank(pages=2), 1, box_mm=(5, 5, 5, 5))), clean=blank())
+    with pytest.raises(MarkupError, match="another size"):
+        find_flattened(flat, clean=blank(w_mm=200))
+
+
+def test_command_line_finds_flattened_markups(tmp_path):
+    (tmp_path / "clean.pdf").write_bytes(sample_pdf(marked=False))
+    flat = add_markup(flatten(black_callout()), 0, kind="note", box_mm=(220, 150, 10, 10),
+                      text="Still open")  # fmt: skip
+    (tmp_path / "flat.pdf").write_bytes(flat)
+    out = io.StringIO()
+    args = ["markups", str(tmp_path / "flat.pdf"), "--clean", str(tmp_path / "clean.pdf"),
+            "--json", "--pdf", str(tmp_path / "r.pdf")]  # fmt: skip
+    assert main(args, out, io.StringIO()) == PASS
+    found = json.loads(out.getvalue())["markups"]
+    assert [(m["kind"], m["number"]) for m in found] == [("note", 1), ("flattened", 2),
+                                                         ("flattened", 3)]  # fmt: skip
+    out = io.StringIO()
+    assert main(["markups", str(tmp_path / "flat.pdf"), "--flattened"], out, io.StringIO()) == 0
+    assert "2 markups, 2 open" in out.getvalue()
+    err = io.StringIO()
+    args = ["markups", str(tmp_path / "flat.pdf"), "--clean", str(tmp_path / "none.pdf")]
+    assert main(args, io.StringIO(), err) == USAGE and "cannot read" in err.getvalue()
