@@ -810,8 +810,8 @@ def builtin_style(name: str) -> StyleSheet:
     * ``"phases"``: project phases by each part's ``phase`` data, as construction drawings
       tell them apart: ``new`` (or ``proposed``) keeps its own look; ``existing`` (to remain)
       is drawn light gray and thin, with a pale fill; ``demolition`` (``demolish``,
-      ``remove``, ``existing to be removed``) is dashed, with crosses along lines and an X
-      across areas. A part without a phase is left as it is.
+      ``remove``, ``existing-remove``, ``existing to be removed``) is dashed, with crosses
+      along lines and an X across areas. A part without a phase is left as it is.
 
     Parameters
     ----------

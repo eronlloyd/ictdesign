@@ -32,7 +32,7 @@ style = { color = "#8c8a84", symbol = [
 
 [[renderers.rules]]
 name = "demolition"
-when = "lower(phase) in ('demolition', 'demolish', 'remove', 'existing to be removed')"
+when = "lower(phase) in ('demolition', 'demolish', 'remove', 'existing-remove', 'existing to be removed')"
 label = "Existing to be removed"
 style = { color = "#52514e", symbol = [
   { type = "line", stroke = "#52514e", width = 0.7, pattern = [7, 3.5] },

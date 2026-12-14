@@ -23,7 +23,7 @@ from ictdesign.draw.symbols import CrossOut, SimpleFill, SimpleLine, SymbolError
 
 def room(stroke: float = 1.0) -> Drawing:
     d = Drawing(view=(0, 0, 100, 60), stroke=stroke)
-    for i, phase in enumerate(("existing", "Demolition", "new")):
+    for i, phase in enumerate(("existing", "Demolition", "new", "existing-remove")):
         d.add(Rect(10 + i * 20, 10, 10, 20, meta=Meta.of(f"A0{i + 1}", "rack", phase=phase)))
     d.add(Polyline(((0, 50), (90, 50)), meta=Meta.of("C1", "conduit", phase="demolition")))
     d.add(Rect(0, 0, 5, 5))  # no phase: left alone
@@ -42,7 +42,8 @@ def test_builtin_styles_list_and_load():
 def test_phases_by_data_case_ignored():
     out = apply_style(room(), builtin_style("phases"))
     assert [it.style for it in out.items] == [
-        "Phase.existing", "Phase.demolition", "Phase.new", "Phase.demolition", ""]  # fmt: skip
+        "Phase.existing", "Phase.demolition", "Phase.new", "Phase.demolition", "Phase.demolition",
+        ""]  # fmt: skip
     labels = [label for _, label, _ in legend_entries(builtin_style("phases"))]
     assert labels == ["New", "Existing to remain", "Existing to be removed"]
 
