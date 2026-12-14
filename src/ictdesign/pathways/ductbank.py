@@ -151,7 +151,20 @@ NO_REBAR = Rebar("none")
 
 
 def position_name(row: int, column: int) -> str:
-    """Rows A, B, … from the top; columns 1, 2, … from the left."""
+    """Rows A, B, … from the top; columns 1, 2, … from the left.
+
+    Parameters
+    ----------
+    row
+        The row, from 0.
+    column
+        The column, from 0.
+
+    Returns
+    -------
+    str
+        The position's name.
+    """
     return f"{chr(ord('A') + row)}{column + 1}"
 
 

@@ -61,6 +61,18 @@ WARN = "#a8551a"
 def credit(version: str = __version__) -> str:
     """The credit a sheet carries, in its footer and its files' metadata.
 
+    Parameters
+    ----------
+    version
+        The library's version.
+
+    Returns
+    -------
+    str
+        The credit.
+
+    Examples
+    --------
     >>> credit("1.0")
     'Drawn with ictdesign.dev 1.0'
     """
@@ -70,6 +82,22 @@ def credit(version: str = __version__) -> str:
 def notice(year: str = YEAR, holder: str = CREDIT, license: str = LICENSE) -> str:
     """The copyright and license notice a sheet carries by default.
 
+    Parameters
+    ----------
+    year
+        The year.
+    holder
+        The copyright holder.
+    license
+        The license.
+
+    Returns
+    -------
+    str
+        The notice.
+
+    Examples
+    --------
     >>> notice("2026")
     '© 2026 ictdesign.dev · CC BY 4.0'
     """
@@ -130,7 +158,18 @@ FORMATS: dict[str, Format] = {
 
 
 def format_of(fmt: str | Format) -> Format:
-    """A format by name, or the one given."""
+    """A format by name, or the one given.
+
+    Parameters
+    ----------
+    fmt
+        A format's name, or a format.
+
+    Returns
+    -------
+    Format
+        The format.
+    """
     if isinstance(fmt, Format):
         return fmt
     try:

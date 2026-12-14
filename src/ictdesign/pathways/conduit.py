@@ -254,7 +254,18 @@ class ConduitFillResult:
 
 
 def fill_limit(cable_count: int) -> float:
-    """Maximum fill fraction per NEC Chapter 9, Table 1."""
+    """Maximum fill fraction per NEC Chapter 9, Table 1.
+
+    Parameters
+    ----------
+    cable_count
+        How many cables.
+
+    Returns
+    -------
+    float
+        The fill fraction.
+    """
     if cable_count == 1:
         return 0.53
     if cable_count == 2:
@@ -271,7 +282,26 @@ def calculate(
     subducts: Sequence[Subduct] = (),
     run: pulling.Run | None = None,
 ) -> ConduitFillResult:
-    """Fill of a conduit of ``size`` (metric designator) with loose cables or subducts."""
+    """Fill of a conduit of ``size`` (metric designator) with loose cables or subducts.
+
+    Parameters
+    ----------
+    conduit_slug
+        The conduit type's slug.
+    size
+        The metric designator.
+    lines
+        The cables.
+    subducts
+        The subducts, instead of loose cables.
+    run
+        The run, to work out the pull.
+
+    Returns
+    -------
+    ConduitFillResult
+        The result.
+    """
     conduit = CONDUIT_TYPES.get(conduit_slug)
     if conduit is None:
         raise FillError(f"“{conduit_slug}” is not a supported conduit type.")

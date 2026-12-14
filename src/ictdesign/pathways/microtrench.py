@@ -199,7 +199,18 @@ class Product:
 
 
 def options_for(kind: str) -> dict[int, list[str]]:
-    """Ways → microduct sizes available for a bundle kind."""
+    """Ways → microduct sizes available for a bundle kind.
+
+    Parameters
+    ----------
+    kind
+        ``fp``, ``flat`` or ``flex``.
+
+    Returns
+    -------
+    dict[int, list[str]]
+        The microduct sizes, by ways.
+    """
     table = {"fp": ROUND, "flat": FLAT, "flex": FLEX}.get(kind, {})
     out: dict[int, list[str]] = {}
     for ways, md in table:

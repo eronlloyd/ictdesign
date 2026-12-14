@@ -22,7 +22,18 @@ GAP_MM = 10.0
 
 
 def prefix(n: int) -> SubnetResult:
-    """The subnet of prefix length ``n``, as ``calculate`` gives it for 10.0.0.0/n."""
+    """The subnet of prefix length ``n``, as ``calculate`` gives it for 10.0.0.0/n.
+
+    Parameters
+    ----------
+    n
+        The prefix length.
+
+    Returns
+    -------
+    SubnetResult
+        The subnet.
+    """
     return calculate(f"10.0.0.0/{n}")
 
 
@@ -60,6 +71,18 @@ def binary_rows(query: str = EXAMPLE) -> list[tuple[str, str, str]]:
     """The worked example's address, mask, network and broadcast: a label, the dotted decimal
     and the dotted binary.
 
+    Parameters
+    ----------
+    query
+        The address and prefix.
+
+    Returns
+    -------
+    list[tuple[str, str, str]]
+        (label, dotted decimal, dotted binary) for each row.
+
+    Examples
+    --------
     >>> for row in binary_rows():
     ...     print(*row, sep="  ")
     Address  192.168.10.77  11000000.10101000.00001010.01001101
@@ -80,7 +103,18 @@ def binary_rows(query: str = EXAMPLE) -> list[tuple[str, str, str]]:
 
 def example_drawing(query: str = EXAMPLE) -> Drawing:
     """The worked example: each row's binary in network and host colors, under a bracket for
-    each kind of bit, then the hosts it leaves. Placed from measured text widths."""
+    each kind of bit, then the hosts it leaves. Placed from measured text widths.
+
+    Parameters
+    ----------
+    query
+        The address and prefix.
+
+    Returns
+    -------
+    Drawing
+        The worked example.
+    """
     r = calculate(query)
     sz = FONT_MM
     rows = binary_rows(query)

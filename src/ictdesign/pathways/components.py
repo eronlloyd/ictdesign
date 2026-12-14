@@ -140,7 +140,18 @@ def _conduit(slug: str) -> Product:
 
 
 def product(name: str) -> Product:
-    """A product by its name: ``generic:ladder-12x4``, or ``conduit:emt-27`` for conduit."""
+    """A product by its name: ``generic:ladder-12x4``, or ``conduit:emt-27`` for conduit.
+
+    Parameters
+    ----------
+    name
+        The product's name.
+
+    Returns
+    -------
+    Product
+        The product.
+    """
     catalog, _, slug = name.partition(":")
     if catalog == "conduit":
         return _conduit(slug)
@@ -169,7 +180,18 @@ def _generic(w: Pathway, carrier: str) -> Product:
 
 def carrier_of(w: Pathway) -> tuple[str, Product]:
     """A pathway's carrier and product: its ``product``'s, else its ``carrier`` at its own size
-    (``ladder`` when it names neither)."""
+    (``ladder`` when it names neither).
+
+    Parameters
+    ----------
+    w
+        The pathway.
+
+    Returns
+    -------
+    tuple[str, Product]
+        (carrier, product).
+    """
     if w.product:
         p = product(w.product)
         if w.carrier and w.carrier != p.carrier:
@@ -226,6 +248,22 @@ def along(a, b, p) -> float | None:
 
     None when ``p`` is off the run (more than 1 mm from it, or past either end).
 
+    Parameters
+    ----------
+    a
+        The run's start.
+    b
+        The run's end.
+    p
+        The point.
+
+    Returns
+    -------
+    float | None
+        The distance, in mm, or None.
+
+    Examples
+    --------
     >>> along((0, 0), (1000, 0), (250, 0))
     250.0
     >>> along((0, 0), (1000, 0), (250, 40)) is None
@@ -430,7 +468,18 @@ def _ceiling(layout: Layout, p) -> float:
 
 def components(layout: Layout) -> list[Component]:
     """Every piece of every pathway of a layout, in a fixed order: each pathway's segments and
-    their supports (or its J-hooks), then the fittings, then the waterfalls."""
+    their supports (or its J-hooks), then the fittings, then the waterfalls.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+
+    Returns
+    -------
+    list[Component]
+        The components.
+    """
     from ..spaces.keys import rack_key, run_key
     from ..spaces.routes import drops
 
@@ -516,7 +565,22 @@ def components(layout: Layout) -> list[Component]:
 def fill(c: Component, lines: Sequence[CableLine], *, standard: str = "tia"):
     """A segment's fill and load for the cables through it: a ``pathways.tray``
     ``TrayFillResult`` for open trays and runway, a ``pathways.conduit`` result for conduit,
-    and None for a wireway or J-hooks, which these modules do not size."""
+    and None for a wireway or J-hooks, which these modules do not size.
+
+    Parameters
+    ----------
+    c
+        The segment.
+    lines
+        The cables through it.
+    standard
+        The fill standard.
+
+    Returns
+    -------
+    object
+        The fill result, or None.
+    """
     if c.kind != "segment" or not lines:
         return None
     if c.carrier in _TRAY_FILL:

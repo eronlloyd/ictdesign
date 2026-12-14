@@ -136,7 +136,22 @@ class LoadInput:
 
 
 def rating_at_span(load_kg_per_m: float, rated_span_m: float, span_m: float) -> float:
-    """A working load published at ``rated_span_m``, at the support span ``span_m``."""
+    """A working load published at ``rated_span_m``, at the support span ``span_m``.
+
+    Parameters
+    ----------
+    load_kg_per_m
+        The published working load.
+    rated_span_m
+        The span it is published at.
+    span_m
+        The support span.
+
+    Returns
+    -------
+    float
+        The working load at the span, in kg/m.
+    """
     if span_m <= rated_span_m + 1e-9:
         return load_kg_per_m
     return load_kg_per_m * (rated_span_m / span_m) ** 2
@@ -201,7 +216,20 @@ class LaneInput:
 
 def resolve_lane_widths(lanes: Sequence[LaneInput],
                         tray_width_mm: float) -> tuple[list[float], float]:  # fmt: skip
-    """Width of each lane, and the tray width left unused (mm)."""
+    """Width of each lane, and the tray width left unused (mm).
+
+    Parameters
+    ----------
+    lanes
+        The lanes.
+    tray_width_mm
+        The tray's width.
+
+    Returns
+    -------
+    tuple[list[float], float]
+        (each lane's width, the width left).
+    """
     for lane in lanes:
         if lane.width_mm is not None and not (
             math.isfinite(lane.width_mm) and lane.width_mm >= MIN_LANE_WIDTH_MM - 1e-9
@@ -332,7 +360,32 @@ def calculate_lanes(
 ) -> TrayFillResult:
     """Fill, cable load against the working load at the support span (``load``), and, when
     ``run`` (the tray route) is given, the pull of each lane's cables along it.
-    ``load_kg_per_m`` is short for a working load at the support span."""
+    ``load_kg_per_m`` is short for a working load at the support span.
+
+    Parameters
+    ----------
+    standard_slug
+        The fill standard's slug.
+    tray_slug
+        The tray type's slug.
+    width_mm
+        The tray's width.
+    depth_mm
+        The tray's depth.
+    lanes
+        The lanes.
+    load_kg_per_m
+        A working load at the support span, short for ``load``.
+    run
+        The tray route, to work out the pulls.
+    load
+        How the tray is supported and rated.
+
+    Returns
+    -------
+    TrayFillResult
+        The result.
+    """
     standard = STANDARDS.get(standard_slug)
     if standard is None:
         raise FillError(f"“{standard_slug}” is not a supported standard (use nec or tia).")
@@ -439,7 +492,32 @@ def calculate(
     run: pulling.Run | None = None,
     load: LoadInput | None = None,
 ) -> TrayFillResult:
-    """Fill for the whole tray as a single lane."""
+    """Fill for the whole tray as a single lane.
+
+    Parameters
+    ----------
+    standard_slug
+        The fill standard's slug.
+    tray_slug
+        The tray type's slug.
+    width_mm
+        The tray's width.
+    depth_mm
+        The tray's depth.
+    lines
+        The cables.
+    load_kg_per_m
+        A working load at the support span, short for ``load``.
+    run
+        The tray route, to work out the pull.
+    load
+        How the tray is supported and rated.
+
+    Returns
+    -------
+    TrayFillResult
+        The result.
+    """
     return calculate_lanes(
         standard_slug,
         tray_slug,

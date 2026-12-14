@@ -57,7 +57,18 @@ def _at(e) -> float:
 
 
 def pulse_m(t: Trace) -> float:
-    """How much fiber the trace's pulse spans, one way (``Trace.pulse_length_m``)."""
+    """How much fiber the trace's pulse spans, one way (``Trace.pulse_length_m``).
+
+    Parameters
+    ----------
+    t
+        The trace.
+
+    Returns
+    -------
+    float
+        The length, in meters.
+    """
     return t.pulse_length_m or 0.0
 
 
@@ -99,7 +110,18 @@ def _caption(d: Drawing, x: float, y: float, width: float, text: str) -> float:
 
 
 def picks(t: Trace) -> list[int]:
-    """The events the panels zoom in on: the first connection, the splice, the bend, the end."""
+    """The events the panels zoom in on: the first connection, the splice, the bend, the end.
+
+    Parameters
+    ----------
+    t
+        The trace.
+
+    Returns
+    -------
+    list[int]
+        The events' indexes.
+    """
     events = list(t.events)
     bend = next(i for i, e in enumerate(events) if abs(_at(e) - BEND_M) < 1)
     return [0, 1, bend, len(events) - 1]
