@@ -34,17 +34,17 @@ from functools import cache
 from typing import Literal
 
 from ..data import LENGTH_MM, required, rows
-from ..problems import Problem
+from ..problems import Problem as BaseProblem
 from ..spaces.walls import Wall, WallOpening
 from .doors import DoorError, HardwareSet, Opening, handing, other_side
 
-__all__ = ["FitProblem", "limit_mm", "plan_handing", "check"]
+__all__ = ["Problem", "limit_mm", "plan_handing", "check"]
 
 _OPERABLE = {"bored-lock", "mortise-lock", "electrified-lock", "exit-device", "push-pull"}
 
 
 @dataclass(frozen=True, slots=True)
-class FitProblem(Problem):
+class Problem(BaseProblem):
     """Hardware that doesn't fit its opening, or a schedule entry that disagrees with the plan;
     ``refs`` are the opening tag and set name, or the tag alone."""
 
@@ -90,15 +90,15 @@ def check(
     hardware: HardwareSet,
     *,
     plan: tuple[WallOpening, Wall, str] | None = None,
-) -> list[FitProblem]:
+) -> list[Problem]:
     """What doesn't fit ``opening`` with its ``hardware`` set. ``plan`` is the wall opening the
     plan draws it as, its wall, and the name of the room that wall belongs to."""
-    found: list[FitProblem] = []
+    found: list[Problem] = []
     refs = (opening.tag, hardware.name)
 
     def add(kind, message, slug="", severity="error", where=refs):
         src = _limits()[slug][1] if slug else ""
-        found.append(FitProblem(kind, f"Opening {opening.tag}: {message}", where, severity, src))
+        found.append(Problem(kind, f"Opening {opening.tag}: {message}", where, severity, src))
 
     cats = {h.category for h in hardware.items}
     least_mm = limit_mm("mortise-min-thickness")

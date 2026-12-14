@@ -49,10 +49,11 @@ from functools import cache
 from math import ceil
 
 from ..data import LENGTH_MM, required, rows
-from ..problems import Problem
+from ..precision import EPS, within
+from ..problems import Problem as BaseProblem
 from .doors import DoorError, HardwareSet, Opening
 
-__all__ = ["KINDS", "Schedule", "ScheduleProblem", "hinges_for", "check"]
+__all__ = ["KINDS", "Schedule", "Problem", "hinges_for", "check"]
 
 KINDS = (
     "duplicate-tag",
@@ -70,7 +71,7 @@ _PRACTICE = "Door hardware practice (DHI guidance, by reference); needs validati
 
 
 @dataclass(frozen=True, slots=True)
-class ScheduleProblem(Problem):
+class Problem(BaseProblem):
     """A problem with a door schedule: ``refs`` are opening tags and set names."""
 
 
@@ -115,20 +116,20 @@ def hinges_for(height_mm: float) -> int:
     """How many hinges a leaf of ``height_mm`` takes: one for each 30 in of height or part of
     it, at least two."""
     for max_mm, hinges, _ in _hinge_rules():
-        if height_mm <= max_mm + 1e-6:
+        if within(height_mm, max_mm):
             return hinges
-    return max(2, ceil(height_mm / LENGTH_MM["in"] / 30 - 1e-9))
+    return max(2, ceil(height_mm / LENGTH_MM["in"] / 30 - EPS))
 
 
-def check(schedule: Schedule, *, min_grade: int | None = None) -> list[ScheduleProblem]:
+def check(schedule: Schedule, *, min_grade: int | None = None) -> list[Problem]:
     """What is wrong with a schedule and its sets. ``min_grade`` (1 to 3) is the BHMA grade an
     owner's standard asks of every graded item; ``None`` checks no grade."""
     if min_grade is not None and min_grade not in (1, 2, 3):
         raise DoorError(f"min_grade must be 1, 2 or 3, not {min_grade}.")
-    found: list[ScheduleProblem] = []
+    found: list[Problem] = []
 
     def add(kind, message, refs, severity="error", source=""):
-        found.append(ScheduleProblem(kind, message, tuple(refs), severity, source))
+        found.append(Problem(kind, message, tuple(refs), severity, source))
 
     for tag, n in Counter(o.tag for o in schedule.openings).items():
         if n > 1:
