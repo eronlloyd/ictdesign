@@ -29,6 +29,12 @@
         "$ref": "#/$defs/Conductors"
       }
     },
+    "breakouts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Breakout"
+      }
+    },
     "label": {
       "type": "string"
     },
@@ -184,6 +190,12 @@
           "items": {
             "$ref": "#/$defs/Conductors"
           }
+        },
+        "breakouts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Breakout"
+          }
         }
       },
       "required": [
@@ -193,6 +205,24 @@
         "a",
         "b",
         "length"
+      ],
+      "additionalProperties": false
+    },
+    "Breakout": {
+      "type": "object",
+      "title": "Breakout",
+      "description": "Where a hybrid cable's shared jacket ends at one end: how far the fiber unit runs past it to its plugs, and how far the power pairs run to their bare ends, as factory breakouts are made (a short fiber leg into a radio, a longer power leg to a surge protector). The assembly's ``length`` is overall, end to end: the legs are inside it.",
+      "properties": {
+        "fiber_m": {
+          "type": "number"
+        },
+        "power_m": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "fiber_m",
+        "power_m"
       ],
       "additionalProperties": false
     },

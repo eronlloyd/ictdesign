@@ -203,6 +203,53 @@ class Legs:
 
 
 @dataclass(frozen=True, slots=True)
+class Breakout:
+    """Where a hybrid cable's shared jacket ends at one end: how far the fiber unit runs past
+    it to its plugs, and how far the power pairs run to their bare ends, as factory breakouts
+    are made (a short fiber leg into a radio, a longer power leg to a surge protector). The
+    assembly's ``length`` is overall, end to end: the legs are inside it."""
+
+    fiber_m: float
+    power_m: float
+
+    def __post_init__(self):
+        if self.fiber_m <= 0 or self.power_m <= 0:
+            raise AssemblyError("A breakout's fiber and power legs need positive lengths.")
+
+    @property
+    def text(self) -> str:
+        """``fiber 1 m power 3 m``, as a line writes it."""
+        return f"fiber {self.fiber_m:g} m power {self.power_m:g} m"
+
+
+def breakout_rows(breakouts: tuple[Breakout, ...]) -> list[tuple[str, str]]:
+    """A spec sheet's rows for a hybrid cable's breakouts: one for both ends when they are
+    the same, else one for each end.
+
+    Parameters
+    ----------
+    breakouts
+        ``Assembly.breakouts``.
+
+    Returns
+    -------
+    list[tuple[str, str]]
+        The rows, as (field, value).
+
+    Examples
+    --------
+    >>> breakout_rows((Breakout(1, 3), Breakout(0.5, 2)))
+    [('Breakout, end A', 'fiber 1 m, power 3 m'), ('Breakout, end B', 'fiber 0.5 m, power 2 m')]
+    """
+    if not breakouts:
+        return []
+    row = [f"fiber {b.fiber_m:g} m, power {b.power_m:g} m" for b in breakouts]
+    if row[0] == row[1]:
+        return [("Breakout, both ends", row[0])]
+    return [("Breakout, end A", row[0]), ("Breakout, end B", row[1])]
+
+
+@dataclass(frozen=True, slots=True)
 class Plugs:
     """``count`` plugs of one kind on an end that has more than one kind: four LC/UPC legs of
     a breakout whose other four are SC/UPC."""
@@ -301,6 +348,8 @@ class Assembly:
     b_mixed: tuple[Plugs, ...] = ()
     # DC power pairs under the same jacket, bare at both ends: a hybrid cable (fiber only).
     power: tuple[Conductors, ...] = ()
+    # A hybrid cable's breakout at end A and end B, or () for none given.
+    breakouts: tuple[Breakout, ...] = ()
 
     def __post_init__(self):
         # the name is filled in after this runs when built from a part number
@@ -338,6 +387,15 @@ class Assembly:
                 if c.count % 2:
                     raise AssemblyError(f"{who}: power conductors come in pairs, out and "
                                         f"back; {c.text} is an odd count.")  # fmt: skip
+        if self.breakouts:
+            if not self.power:
+                raise AssemblyError(f"{who}: only a hybrid cable (an assembly with power) has "
+                                    "a breakout of fiber and power legs.")  # fmt: skip
+            if len(self.breakouts) != 2:
+                raise AssemblyError(f"{who}: give a breakout for end A and one for end B.")
+            if sum(max(b.fiber_m, b.power_m) for b in self.breakouts) >= self.length_m:
+                raise AssemblyError(f"{who}: the breakouts' legs leave no shared jacket; the "
+                                    "length is end to end, legs included.")  # fmt: skip
         for side, end, positions in (("A", self.a, self.profile.a_positions),
                                      *(("B", e, self.profile.b_positions)
                                        for e in dict.fromkeys(self.ends("B")))):  # fmt: skip
@@ -379,7 +437,8 @@ class Assembly:
             return self
         from .catalog import _name, part_number
 
-        bare = replace(self, power=(), label="", color="", cable="", slug="", source="")
+        bare = replace(self, power=(), breakouts=(), label="", color="", cable="", slug="",
+                       source="")  # fmt: skip
         return replace(bare, name=_name(bare), part_number=part_number(bare))
 
     def voltage_drop_v(self, current_a: float, temperature_c: float = 20.0) -> float:
@@ -526,6 +585,7 @@ def spec(asm: Assembly) -> list[tuple[str, str]]:
         out.append(("Legs", f"{asm.legs.leg_length_m:g} m{stagger}"))
     for c in asm.power:
         out.append(("Power conductors", power_row(c, asm.length_m)))
+    out += breakout_rows(asm.breakouts)
     for name, v in (("Label", asm.label), ("Color", asm.color),
                     ("Part number", asm.part_number)):  # fmt: skip
         if v:
@@ -867,7 +927,8 @@ def draw_lane_map(d: Drawing, asm: Assembly, x: float, y: float, width: float,
 
 __all__ = ["AssemblyError",
     "BOM_HEADER", "LENGTH_UNITS", "NETBOX_CABLE_TYPES", "PINS", "POLARITIES", "POLISHES",
-    "Assembly", "Conductors", "End", "Lane", "Legs", "Pins", "Plugs", "Polarity", "Polish",
-    "Profile", "assemblies", "assembly", "assembly_drawing", "bom", "draw_faces",
+    "Assembly", "Breakout", "Conductors", "End", "Lane", "Legs", "Pins", "Plugs", "Polarity",
+    "Polish", "Profile", "assemblies", "assembly", "assembly_drawing", "bom", "breakout_rows",
+    "draw_faces",
     "draw_lane_map", "power_row", "spec", "zoom_label",
 ]  # fmt: skip
