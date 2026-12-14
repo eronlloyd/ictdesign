@@ -234,7 +234,25 @@ class PortMapping:
 def port_map(front: tuple[PortTemplate, ...], rear: tuple[PortTemplate, ...]) -> list[PortMapping]:
     """Front port positions mapped onto rear port positions in order, as NetBox assigns them
     when ports are made from a pattern: 48 LC front ports fill four MPO-12 rear ports, front
-    port 13 landing on MPO 2 position 1. Raises ValueError when the positions differ."""
+    port 13 landing on MPO 2 position 1.
+
+    Parameters
+    ----------
+    front
+        The front port templates.
+    rear
+        The rear port templates.
+
+    Returns
+    -------
+    list[PortMapping]
+        The mappings, in order.
+
+    Raises
+    ------
+    RackError
+        The front and rear positions differ in number.
+    """
     fronts = [(n, k) for t in front for n in t.names() for k in range(1, t.positions + 1)]
     rears = [(n, k) for t in rear for n in t.names() for k in range(1, t.positions + 1)]
     if len(fronts) != len(rears):
@@ -476,7 +494,18 @@ def _slots(device: Device, start: int) -> range:
 
 
 def check(rack: Rack) -> RackReport:
-    """Space, weight, power and airflow of a rack and its devices."""
+    """Space, weight, power and airflow of a rack and its devices.
+
+    Parameters
+    ----------
+    rack
+        The rack.
+
+    Returns
+    -------
+    RackReport
+        The report.
+    """
     rt = rack.rack_type
     n_slots = rt.u_height * 2
     owner: dict[str, list[int | None]] = {face: [None] * n_slots for face in FACES}
@@ -602,7 +631,23 @@ def device_types() -> dict[str, DeviceType]:
 
 
 def rack_type(slug: str) -> RackType:
-    """The rack type ``slug`` from ``data/racks.toml``."""
+    """The rack type ``slug`` from ``data/racks.toml``.
+
+    Parameters
+    ----------
+    slug
+        The rack type's slug.
+
+    Returns
+    -------
+    RackType
+        The rack type.
+
+    Raises
+    ------
+    RackError
+        No rack type has that slug.
+    """
     try:
         return rack_types()[slug]
     except KeyError:
@@ -610,7 +655,23 @@ def rack_type(slug: str) -> RackType:
 
 
 def device_type(slug: str) -> DeviceType:
-    """The device type ``slug`` from ``data/racks.toml``."""
+    """The device type ``slug`` from ``data/racks.toml``.
+
+    Parameters
+    ----------
+    slug
+        The device type's slug.
+
+    Returns
+    -------
+    DeviceType
+        The device type.
+
+    Raises
+    ------
+    RackError
+        No device type has that slug.
+    """
     try:
         return device_types()[slug]
     except KeyError:
@@ -683,7 +744,24 @@ def elevation(rack: Rack, faces: tuple[str, ...] = FACES, *, report: RackReport 
     (front ports on the face they are mounted on, rear ports from behind when full depth), each
     a ``Meta`` of kind ``port`` with id ``device-<index>-<front|rear>-port-<name>``, and the
     label moves to the left of the ports; shapes are styled by name (``rail``, ``unit``, ``behind``,
-    ``problem``, ``role-<slug>``) for ``to_svg(classes=True)``."""
+    ``problem``, ``role-<slug>``) for ``to_svg(classes=True)``.
+
+    Parameters
+    ----------
+    rack
+        The rack.
+    faces
+        The faces to draw.
+    report
+        The rack's report; worked out by default.
+    ports
+        Whether to draw the devices' ports.
+
+    Returns
+    -------
+    Drawing
+        The elevations, in mm.
+    """
     rt = rack.rack_type
     report = report or check(rack)
     flagged = {i for p in report.problems if p.kind != "airflow" for i in p.refs}

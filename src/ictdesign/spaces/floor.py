@@ -69,12 +69,40 @@ G = 9.80665
 
 
 def rect(x: float, y: float, w: float, h: float) -> tuple[Point, ...]:
-    """A rectangle as an outline (clockwise on the page)."""
+    """A rectangle as an outline (clockwise on the page).
+
+    Parameters
+    ----------
+    x
+        The left edge.
+    y
+        The top edge.
+    w
+        The width.
+    h
+        The height.
+
+    Returns
+    -------
+    tuple[tuple[float, float], ...]
+        The outline's points.
+    """
     return ((x, y), (x + w, y), (x + w, y + h), (x, y + h))
 
 
 def polygon_area(points) -> float:
-    """Area of a simple polygon in the units squared (shoelace)."""
+    """Area of a simple polygon in the units squared (shoelace).
+
+    Parameters
+    ----------
+    points
+        The polygon's points.
+
+    Returns
+    -------
+    float
+        The area.
+    """
     s = 0.0
     for (x1, y1), (x2, y2) in zip(points, points[1:] + points[:1], strict=True):
         s += x1 * y2 - x2 * y1
@@ -1004,7 +1032,28 @@ def capacity(
     tile grid), its footprint and front and rear clearance on the floor and clear of keepouts
     and racks already placed: the runs at each, and how many racks each holds, the first on a
     tile edge. With ``space``, only racks inside it. Rows facing east or west run north to
-    south."""
+    south.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+    rack
+        The rack to fit.
+    clearance
+        The clearance it keeps; none by default.
+    facing
+        The way the racks face.
+    step_mm
+        The step between tries where the floor has no tile grid.
+    space
+        A space to keep the racks inside.
+
+    Returns
+    -------
+    list[Candidate]
+        The rows found.
+    """
     _check_facing(facing)
     if facing in ("east", "west"):
         memo: dict = {}
@@ -1046,7 +1095,28 @@ def pack(
     clearance, and again, each row's front on a tile edge. Where a row does not fit at its
     place it moves south a tile at a time. With ``space``, only racks inside it. A first study
     of how many racks the floor (or the space) holds. ``axis`` ``"y"`` runs the rows north to
-    south instead, facing west and east, packed from west to east."""
+    south instead, facing west and east, packed from west to east.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+    rack
+        The rack to pack.
+    clearance
+        The clearance it keeps; none by default.
+    step_mm
+        The step between tries where the floor has no tile grid.
+    space
+        A space to keep the racks inside.
+    axis
+        ``x`` for rows running east to west, ``y`` for north to south.
+
+    Returns
+    -------
+    list[Candidate]
+        The rows packed.
+    """
     if axis == "y":
         memo: dict = {}
         t = _transposed(layout, memo)
@@ -1314,7 +1384,46 @@ def floor_plan(
     marks row elevations (``spaces.hall.ElevationMark``) in front of (or behind) their rows.
     Coordination zones and aisle containment (with its doors) are drawn when the layout has
     them. ``coverage`` is a radio coverage heat map to lay over the spaces, from
-    ``network.wireless.heatmap.heat_layer`` worked out on the same floor."""
+    ``network.wireless.heatmap.heat_layer`` worked out on the same floor.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+    color_by
+        ``role``, ``group`` or ``status``.
+    clearances
+        Whether to draw the clearance zones.
+    candidates
+        Rows from ``capacity`` to draw.
+    show
+        The racks to draw; all by default.
+    problems
+        Whether to outline problems.
+    routes
+        Routes from ``spaces.routes`` to draw.
+    drops
+        Whether to mark where racks meet their pathways.
+    dimensions
+        Whether to place each row from the walls.
+    hierarchy
+        Whether to draw an arrow from each space to the space it is cabled from.
+    labels
+        ``location`` or ``identifier``.
+    title
+        The title; the layout's name by default.
+    sections
+        Section lines to mark.
+    elevations
+        Row elevations to mark.
+    coverage
+        A coverage heat map to lay over the spaces.
+
+    Returns
+    -------
+    Drawing
+        The floor plan, in mm.
+    """
     fl = layout.floor
     x0, y0, x1, y1 = fl.bounds
     font = 180.0

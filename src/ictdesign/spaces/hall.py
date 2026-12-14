@@ -176,7 +176,24 @@ class Containment:
 def tiers(name: str, points: tuple[Point, ...], *levels: tuple, kind: str = "overhead"
           ) -> list[Pathway]:  # fmt: skip
     """Pathways stacked over one route, one for each level ``(service, elevation_mm,
-    width_mm, depth_mm)``, lowest first, named after the route and the level's service."""
+    width_mm, depth_mm)``, lowest first, named after the route and the level's service.
+
+    Parameters
+    ----------
+    name
+        The route's name.
+    points
+        The route's points.
+    *levels
+        ``(service, elevation_mm, width_mm, depth_mm)`` for each level.
+    kind
+        ``overhead`` or ``underfloor``.
+
+    Returns
+    -------
+    list[Pathway]
+        The pathways, lowest first.
+    """
     out = []
     for i, (service, elevation, width, depth) in enumerate(levels, 1):
         label = "power" if service == "power" else service
@@ -212,12 +229,34 @@ class Heights:
 
 
 def top_mm(p: PlacedRack) -> float:
-    """The height of a rack's top above the floor."""
+    """The height of a rack's top above the floor.
+
+    Parameters
+    ----------
+    p
+        The placed rack.
+
+    Returns
+    -------
+    float
+        The height, in mm.
+    """
     return frame(p.rack.rack_type).height_mm
 
 
 def top(p: PlacedRack) -> float:
-    """Deprecated: the old name of ``top_mm``."""
+    """Deprecated: the old name of ``top_mm``.
+
+    Parameters
+    ----------
+    p
+        The placed rack.
+
+    Returns
+    -------
+    float
+        The height, in mm.
+    """
     _warn_top("top")
     return top_mm(p)
 
@@ -286,7 +325,20 @@ def _stacked(a: Pathway, b: Pathway) -> bool:
 def check_heights(layout: Layout, names: list[str] | None = None) -> list:
     """Racks over the clear height or their containment, pathways clashing with racks,
     the ceiling, lights, sprinklers or each other, and coordination zones holding what they
-    keep out. Each a ``Problem``, kind ``height`` or ``zone``."""
+    keep out. Each a ``Problem``, kind ``height`` or ``zone``.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+    names
+        The racks to check; all by default.
+
+    Returns
+    -------
+    list
+        The problems found.
+    """
     from .floor import Problem
 
     fl = layout.floor
@@ -678,7 +730,28 @@ def row_elevation(layout: Layout, group: str, *, face: str = "front", problems: 
     overhead keepouts, coordination zones and containment over them, with levels above the
     finished floor. With ``drops``, each rack's cable drop from the tray over it, with its
     waterfall; containment doors stand at the row's ends. Problems from ``check_heights`` are
-    outlined when ``problems``."""
+    outlined when ``problems``.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+    group
+        The rack group.
+    face
+        ``front`` or ``rear``.
+    problems
+        Whether to outline problems.
+    title
+        The title.
+    drops
+        Whether to draw each rack's cable drop.
+
+    Returns
+    -------
+    Drawing
+        The row elevation.
+    """
     if face not in ("front", "rear"):
         raise HallError(f"Face must be front or rear, not “{face}”.")
     racks = [p for p in layout.racks if p.group and p.group.slug == group]
@@ -755,7 +828,24 @@ def section(layout: Layout, line: SectionLine, *, problems: bool = True,
     """The hall cut along ``line``: every rack the line crosses (in side view when the cut
     runs front to back, else front or rear as it faces the viewer), the aisles and their
     widths and containment, the raised floor and its perforated tiles, pathways in section
-    with their tiers, overhead keepouts, coordination zones and the ceiling, with levels."""
+    with their tiers, overhead keepouts, coordination zones and the ceiling, with levels.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+    line
+        The section line.
+    problems
+        Whether to outline problems.
+    title
+        The title.
+
+    Returns
+    -------
+    Drawing
+        The section.
+    """
     v = _View(line.start, line.direction)
     (ax, ay), (bx, by) = line.start, line.end
     cut = (min(ax, bx) - 1, min(ay, by) - 1, max(ax, bx) + 1, max(ay, by) + 1)
