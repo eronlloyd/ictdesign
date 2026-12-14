@@ -31,11 +31,12 @@ Every task value is a planning value marked ``needs_validation`` in its source.
 """
 
 from dataclasses import KW_ONLY, dataclass
-from math import atan2, degrees, hypot
+from math import atan2, cos, degrees, hypot, radians, sin
 
-from ..draw import Circle, Drawing, Line, Rect, Text
+from ..draw import Circle, Drawing, Line, Polygon, Rect, Text
 from ..draw.drawing import INK, annotation, standard_layers
 from ..draw.fans import fan_bands
+from ..draw.tags import Tag, place
 from ..geometry.plan import Point, inside, visibility
 from ..problems import Problem as BaseProblem
 from .video import DORI, Camera, Mount, VideoError, task, task_range
@@ -54,6 +55,9 @@ __all__ = [
 
 COLORS = {"identify": "#b2182b", "recognize": "#ef8a62", "observe": "#fddbc7",
           "detect": "#d1e5f0", "monitor": "#eef4f8", "inspect": "#67001f"}  # fmt: skip
+SYMBOL_MM = 450.0  # a camera symbol's length on the plan
+TAG_MM = 250.0  # a camera tag's text height on the plan
+GAP = "#542788"  # purple: apart from the red-to-blue bands
 
 
 class Problem(BaseProblem):
@@ -211,10 +215,12 @@ def coverage_plan(
     title: str = "Camera coverage",
     grid_mm: float = 500.0,
     step_deg: float = 1.0,
+    legend: bool = True,
 ) -> Drawing:
     """The plan of ``room_walls`` (``spaces.walls``) with each camera's bands, cut short behind
     the walls and ``occluders``, and, for ``task``, its gaps inside ``outline`` (less
-    ``keep_out``) marked."""
+    ``keep_out``) marked. With ``legend``, a legend to the east names each band, the gap
+    marker and the share of the area served."""
     from ..spaces.walls import plan_shapes
 
     walls_as_segments = [(w.start, w.end) for w in room_walls]
@@ -226,22 +232,104 @@ def coverage_plan(
             continue
         rays = visibility(p.at, block, radius_mm=bs[-1][2], start_deg=p.start_deg,
                           end_deg=p.end_deg, step_deg=step_deg)  # fmt: skip
-        legend = [(far, t.capitalize(), COLORS.get(t, "#cccccc")) for t, _, far in bs]
-        shapes, styles = fan_bands(p.at, rays, legend, start_mm=bs[0][1],
+        keyed = [(far, t.capitalize(), COLORS.get(t, "#cccccc")) for t, _, far in bs]
+        shapes, styles = fan_bands(p.at, rays, keyed, start_mm=bs[0][1],
                                    layer="security/video", prefix=f"{p.name}-fan")  # fmt: skip
         d.styles.update(styles)
         d.add(*shapes)
     d.add(*plan_shapes(room_walls))
     for a, b in occluders:
         d.add(Line(a[0], a[1], b[0], b[1], stroke=INK, width=60.0, layer="spaces/walls"))
+    g = None
     if task and outline is not None:
         g = gaps(placements, outline, task, occluders=block, keep_out=keep_out, grid_mm=grid_mm)
         h = grid_mm * 0.3
         for x, y in g.uncovered:
-            d.add(Rect(x - h, y - h, 2 * h, 2 * h, fill="#d7301f", layer="checks"))
-    for p in placements:
-        x, y = p.at
-        d.add(Circle(x, y, 150, fill=INK, layer="security/video"))
-        d.add(Text(x + 250, y + 250, p.name, 250, color=INK, anchor="start",
+            d.add(Rect(x - h, y - h, 2 * h, 2 * h, fill=GAP, layer="checks"))
+    # Each camera: a symbol pointing where it faces, and its name in a box tag placed inside
+    # the room, clear of every symbol (with a leader when it had to move off its camera).
+    symbols = [_symbol(p.at, p.facing_deg) for p in placements]
+    for shapes in symbols:
+        d.add(*shapes)
+    xs = [c for w in room_walls for c in (w.start[0], w.end[0])]
+    ys = [c for w in room_walls for c in (w.start[1], w.end[1])]
+    x0, y0, x1, y1 = min(xs), min(ys), max(xs), max(ys)
+    big, wall = 1e7, 300.0
+    outside = (
+        (x0 - big, y0 - big, x0 + wall, y1 + big),
+        (x1 - wall, y0 - big, x1 + big, y1 + big),
+        (x0 - big, y0 - big, x1 + big, y0 + wall),
+        (x0 - big, y1 - wall, x1 + big, y1 + big),
+    )
+    boxes = tuple(_box(shapes) for shapes in symbols)
+    tags = [Tag(p.at, p.name, shape="box", layer="security/video") for p in placements]
+    for t in place(tags, size=TAG_MM, obstacles=boxes + outside, rings=12):
+        bx0, by0, bx1, by1 = t.box
+        d.add(Rect(bx0, by0, bx1 - bx0, by1 - by0, fill="#ffffff",
                    layer=annotation("security/video")))  # fmt: skip
+        d.add(*t.shapes())
+    if legend:
+        used = [t for t in DORI[::-1] if any(t == b[0] for p in placements for b in bands(p))]
+        d.add(*_legend(d, used, g))
     return d.fit(500)
+
+
+def _symbol(at: Point, facing_deg: float, size_mm: float = SYMBOL_MM) -> list:
+    """A camera on the plan: a dot at its mount and a wedge pointing the way it faces."""
+    x, y = at
+
+    def toward(deg: float, r: float) -> Point:
+        return (x + r * cos(radians(deg)), y - r * sin(radians(deg)))
+
+    wedge = (toward(facing_deg + 90, size_mm * 0.25), toward(facing_deg - 30, size_mm),
+             toward(facing_deg + 30, size_mm), toward(facing_deg - 90, size_mm * 0.25))  # fmt: skip
+    return [
+        Polygon((wedge[0], wedge[3], wedge[1], wedge[2]), fill=INK, layer="security/video"),
+        Circle(x, y, size_mm * 0.3, fill=INK, layer="security/video"),
+    ]
+
+
+def _box(shapes: list) -> tuple[float, float, float, float]:
+    pts = [pt for s in shapes if isinstance(s, Polygon) for pt in s.points]
+    pts += [(s.cx + k * s.r, s.cy + k * s.r) for s in shapes if isinstance(s, Circle)
+            for k in (-1, 1)]  # fmt: skip
+    return (min(p[0] for p in pts), min(p[1] for p in pts),
+            max(p[0] for p in pts), max(p[1] for p in pts))  # fmt: skip
+
+
+def _legend(d: Drawing, used: list[str], g: Gaps | None, font: float = 250.0) -> list:
+    """The legend's shapes, its top left 1 m east of what ``d`` holds so far."""
+    b = d.bounds()
+    x, y = (b[2] + 1000, b[1]) if b else (0.0, 0.0)
+    rows: list[tuple[str, str]] = [(COLORS.get(t, "#cccccc"), t.capitalize()) for t in used]
+    if g is not None:
+        rows.append((GAP, f"{g.task.capitalize()} not served"))
+    notes = [f"{g.task.capitalize()}: {g.covered_pct:g} % of the area"] if g else []
+    lines = ["Camera coverage", "Camera, pointing the way it faces", *[r[1] for r in rows], *notes]
+    w = font * (2.4 + 0.62 * max(len(s) for s in lines))
+    h = font * (1.6 * len(lines) + 0.8)
+    out: list = [Rect(x, y, w, h, fill="#ffffff", stroke=INK, width=font / 12, layer="notes")]
+    out.append(Text(x + font * 0.6, y + font * 1.2, lines[0], font, anchor="start", color=INK,
+                    layer="notes"))  # fmt: skip
+    cy = y + font * (1.2 + 1.6)
+    out += [_scaled(sh, x + font * 0.75, cy - font * 0.3, font * 0.9 / SYMBOL_MM)
+            for sh in _symbol((0.0, 0.0), 0.0)]  # fmt: skip
+    out.append(Text(x + font * 2, cy, lines[1], font, anchor="start", color=INK, layer="notes"))
+    for k, (color, name) in enumerate(rows, start=2):
+        ty = y + font * (1.2 + 1.6 * k)
+        out.append(Rect(x + font * 0.6, ty - font * 0.75, font, font, fill=color, stroke=INK,
+                        width=font / 20, layer="notes"))  # fmt: skip
+        out.append(Text(x + font * 2, ty, name, font, anchor="start", color=INK, layer="notes"))
+    for k, note in enumerate(notes, start=len(rows) + 2):
+        out.append(Text(x + font * 0.6, y + font * (1.2 + 1.6 * k), note, font, anchor="start",
+                        color=INK, layer="notes"))  # fmt: skip
+    return out
+
+
+def _scaled(shape, dx: float, dy: float, k: float):
+    """A legend copy of a symbol shape, scaled by ``k`` and moved by (dx, dy), on notes."""
+    if isinstance(shape, Polygon):
+        pts = tuple((dx + px * k, dy + py * k) for px, py in shape.points)
+        return Polygon(pts, fill=shape.fill, layer="notes")
+    return Circle(dx + shape.cx * k, dy + shape.cy * k, shape.r * k, fill=shape.fill,
+                  layer="notes")  # fmt: skip

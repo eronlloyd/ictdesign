@@ -3,6 +3,7 @@ from itertools import pairwise
 
 import pytest
 
+from ictdesign.draw.drawing import INK
 from ictdesign.draw.svg import to_svg
 from ictdesign.security import coverage
 from ictdesign.security.coverage import Placement, bands, check, coverage_plan, gaps
@@ -87,3 +88,27 @@ def test_a_more_demanding_task_covers_less():
     pct = [gaps([C1], big, t, grid_mm=1000).covered_pct for t in DORI]
     assert pct == sorted(pct, reverse=True)
     assert pct[0] > pct[-1]
+
+
+def test_coverage_plan_legend_names_bands_gaps_and_share():
+    d = coverage_plan(walls(ROOM), [C1], task="recognize", outline=ROOM)
+    notes = [t.text for t in d.items if type(t).__name__ == "Text" and t.layer == "notes"]
+    assert notes[:6] == ["Camera coverage", "Camera, pointing the way it faces", "Identify",
+                         "Recognize", "Observe", "Detect"]  # fmt: skip
+    assert "Recognize not served" in notes
+    assert any(n.startswith("Recognize: ") and n.endswith("% of the area") for n in notes)
+    bare = coverage_plan(walls(ROOM), [C1], legend=False)
+    assert not any(getattr(s, "layer", "") == "notes" for s in bare.items)
+
+
+def test_cameras_get_a_symbol_and_a_tag_inside_the_room():
+    cam2 = Camera("C2", h_px=2560, v_px=1440, hfov_deg=90)
+    corner = Placement(cam2, C1.mount, (11800, 7800), facing_deg=135)
+    d = coverage_plan(walls(ROOM), [C1, corner])
+    tags = [s for s in d.items if type(s).__name__ == "Text" and s.text in ("C1", "C2")]
+    assert sorted(t.text for t in tags) == ["C1", "C2"]
+    for t in tags:
+        assert 300 < t.x < 11700 and 300 < t.y < 7700
+    wedges = [s for s in d.items if type(s).__name__ == "Polygon" and s.fill == INK
+              and s.layer == "security/video"]  # fmt: skip
+    assert len(wedges) == 2
