@@ -44,6 +44,7 @@ from typing import TYPE_CHECKING
 
 from .._compat import keywords
 from ..geometry.plan import inside
+from ..precision import PARALLEL
 from .components import (
     TRAPEZE_OVERHANG_MM,
     VERTICAL_KINDS,
@@ -226,6 +227,8 @@ def _fitting(c: Component, mat: str) -> list:
                                 (o[0] + cu * hi + t[0] * w, o[1] + su * hi + t[1] * w),
                                 (o[0] + cu * lo + t[0] * w, o[1] + su * lo + t[1] * w)),
                                style=f"rung-{mat}", meta=_kind("rung")))  # fmt: skip
+    if pitch and c.kind in ("tee", "cross") and c.arms:
+        out += _rungs_across(c, outline, pitch, mat)
     for edge in edges:
         if c.carrier == "basket":  # field-bent wire: its edge wires only
             out.append(Polyline(edge, style=f"wire-{mat}"))
@@ -233,6 +236,98 @@ def _fitting(c: Component, mat: str) -> list:
             out.append(Polyline(edge, style="rail-ink"))
             out.append(Polyline(edge, style=f"rail-edge-{mat}"))
     return out
+
+
+def _rungs_across(c: Component, outline, pitch: float, mat: str) -> list:
+    """A ladder tee's or cross's rungs: across its through run (two arms in line) and no wider
+    than it, at the rung pitch from its center, each cut to the fitting's outline."""
+    from ..draw import Polygon
+
+    p = c.points[0][:2]
+    through = [i for i, a in enumerate(c.arms)
+               if any(a[0] * b[0] + a[1] * b[1] < -1 + PARALLEL for b in c.arms)]  # fmt: skip
+    i = through[0] if through else 0
+    u = c.arms[i]
+    n = (u[1], -u[0])
+    reach = c.reach_mm
+    out: list = []
+    k = 0
+    while (k + 0.5) * pitch <= reach - RUNG_MM / 2:
+        for t in {(k + 0.5) * pitch, -(k + 0.5) * pitch}:
+            q = (p[0] + u[0] * t, p[1] + u[1] * t)
+            for lo, hi in _spans(q, n, outline):
+                h = c.arm_widths_mm[i] / 2 if c.arm_widths_mm else c.width_mm / 2
+                lo, hi = max(lo, -h) + RAIL_MM, min(hi, h) - RAIL_MM  # across the run only
+                if hi - lo <= RUNG_MM:
+                    continue
+                a = (q[0] - u[0] * RUNG_MM / 2, q[1] - u[1] * RUNG_MM / 2)
+                b = (q[0] + u[0] * RUNG_MM / 2, q[1] + u[1] * RUNG_MM / 2)
+                out.append(Polygon(_quad(a, b, n, lo, hi), style=f"rung-{mat}",
+                                   meta=_kind("rung")))  # fmt: skip
+        k += 1
+    return out
+
+
+def _spans(q, n, ring) -> list[tuple[float, float]]:
+    """Where the line through ``q`` along ``n`` runs inside the closed ``ring``, as pairs of
+    offsets along ``n``."""
+    hits = []
+    for i, a in enumerate(ring):
+        b = ring[(i + 1) % len(ring)]
+        ex, ey = b[0] - a[0], b[1] - a[1]
+        den = n[0] * ey - n[1] * ex
+        if abs(den) < PARALLEL:  # along an edge: no crossing
+            continue
+        t = ((a[0] - q[0]) * ey - (a[1] - q[1]) * ex) / den
+        v = ((a[0] - q[0]) * n[1] - (a[1] - q[1]) * n[0]) / den
+        if 0 <= v < 1:
+            hits.append(t)
+    hits.sort()
+    return list(zip(hits[::2], hits[1::2], strict=False))
+
+
+def _centerlines(c: Component) -> list:
+    """A fitting's centerline along each arm, from its center to the arm's mouth."""
+    from ..draw import Line
+
+    p = c.points[0][:2]
+    reach = max(c.reach_mm, c.width_mm / 2)
+    return [Line(p[0], p[1], p[0] + u[0] * reach, p[1] + u[1] * reach, style="centerline")
+            for u in c.arms]  # fmt: skip
+
+
+RADIUS_TEXT_MM = 90.0  # a radius tag's text height on the floor
+
+
+def _radius_note(c: Component, radius: float) -> list:
+    """A small tag of a fitting's inside radius (``R 305``), in its first inside corner, or
+    beside a vertical bend's footprint with the way it turns."""
+    from ..draw import Meta, Rect, Text
+    from ..draw.text import text_width
+
+    p = c.points[0][:2]
+    label = f"R {radius:.0f}"
+    if c.vertical:
+        u = c.arms[0]
+        n = (u[1], -u[0])
+        off = c.width_mm / 2 + RADIUS_TEXT_MM * 1.2
+        at = (p[0] + n[0] * off + u[0] * c.reach_mm / 2, p[1] + n[1] * off + u[1] * c.reach_mm / 2)
+        label += " UP" if c.vertical == "up" else " DN"
+    else:
+        edges = fitting_outline(c)[1]
+        swept = [e for e in edges if len(e) > 3]
+        if not swept:
+            return []
+        # the inside corner: a bend's outside sweeps closer to its point than its inside
+        inner = max(swept, key=lambda e: math.dist(p, e[len(e) // 2]))
+        mid = inner[len(inner) // 2]
+        u = _unit(p, mid)
+        at = (mid[0] + u[0] * RADIUS_TEXT_MM * 1.5, mid[1] + u[1] * RADIUS_TEXT_MM * 1.5)
+    w = text_width(label, RADIUS_TEXT_MM) + RADIUS_TEXT_MM / 2
+    h = RADIUS_TEXT_MM * 1.4
+    return [Rect(at[0] - w / 2, at[1] - h / 2, w, h, style="radius-tag"),
+            Text(at[0], at[1], label, RADIUS_TEXT_MM, anchor="middle",
+                 style="radius-note", meta=Meta(kind="radius-note"))]  # fmt: skip
 
 
 def _rail_line(c: Component) -> Component:
@@ -407,11 +502,22 @@ _KINDS = (
 )
 
 
-@keywords("parts", "supports", "waterfalls", "legend", "radius_kits", "problems", "look")
+@keywords(
+    "parts",
+    "supports",
+    "waterfalls",
+    "legend",
+    "radius_kits",
+    "problems",
+    "look",
+    "radii",
+    "centerlines",
+)
 def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = None,
                  supports: bool = True, waterfalls: bool = True, legend: bool = True,
                  radius_kits: Mapping[str, float] | None = None,
-                 problems: bool = True, look: str = "material") -> Drawing:  # fmt: skip
+                 problems: bool = True, look: str = "material",
+                 radii: bool = True, centerlines: bool = True) -> Drawing:  # fmt: skip
     """Add every piece of the layout's pathways (``parts``, by default
     ``components(layout)``) to drawing ``d``, drawn by carrier and material, with its supports
     and waterfalls unless they are turned off, and a legend of the materials in an open corner.
@@ -419,7 +525,11 @@ def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = 
     (``components.sweep_radius``), and straight runs in their stock-length sections, with a
     splice where two sections meet. A bend radius kit (``radius_kits``, by fitting key or
     pathway name, its radius in mm) is drawn on its bend. With ``problems``, the supports
-    ``components.check_supports`` finds clashing or missing are ringed in red. ``look`` is
+    ``components.check_supports`` finds clashing or missing are ringed in red. With ``radii``
+    (the default), each swept fitting is tagged with its inside radius (``R 305``; a bend
+    radius kit's where one is fitted) in its inside corner; with ``centerlines`` (the default),
+    each fitting's centerline runs from its center along every arm, so a tee or cross shows
+    which runs meet. ``look`` is
     ``material`` (each finish in its color) or ``revit``: thin black lines on white, as
     Revit's default cable tray types draw at fine detail (``LOOKS``): a ladder's rails as
     double lines with its rungs, a solid bottom's sides with no rungs, a wire basket's mesh.
@@ -472,6 +582,11 @@ def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = 
     d.styles["detail-label"] = Style(color="#1b1b1b", layer="notes")
     d.styles["support-problem"] = Style(stroke="#c62828", width=30.0, dash=True,
                                         layer="pathways/problems")  # fmt: skip
+    d.styles["centerline"] = Style(stroke="#3d3d3a", width=4.0, linetype="CENTER",
+                                   layer="pathways/centerlines")  # fmt: skip
+    d.styles["radius-note"] = Style(color="#3d3d3a", layer="notes")
+    d.styles["radius-tag"] = Style(fill="#ffffff", stroke="#3d3d3a", width=3.0, opacity=0.9,
+                                   layer="notes")  # fmt: skip
     d.styles["kit-swatch"] = Style(fill="#2f6db5", stroke=INK, width=4.0, layer="notes")
     if look not in LOOKS:
         raise ComponentError(f"look must be one of {', '.join(LOOKS)}, not {look!r}.")
@@ -490,6 +605,16 @@ def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = 
             if kit is not None:
                 d.add(*_radius(c, kit, "radius-kit"))
                 kitted += c.kind == "bend"
+    if centerlines:
+        for c in parts:
+            if c.kind in ("bend", "tee", "cross", "connector", "reducer", *VERTICAL_KINDS) and (
+                    c.carrier not in ("conduit", "jhook")):  # fmt: skip
+                d.add(*_centerlines(c))
+    if radii:
+        for c in parts:
+            if c.kind in ("bend", "tee", "cross", *VERTICAL_KINDS) and c.radius_mm:
+                kit = kits.get(c.key, kits.get(c.pathway))
+                d.add(*_radius_note(c, c.radius_mm if kit is None else kit))
     for c in sorted((c for c in parts if c.kind in VERTICAL_KINDS), key=lambda c: c.points[0][2]):
         d.add(*_vertical_fitting(c, key_of[material_of(c.product)]))  # the upper level on top
     for c in parts:
@@ -548,14 +673,20 @@ def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = 
     return d.fit(300)
 
 
-@keywords("supports", "waterfalls", "title", "radius_kits", "problems", "look")
+@keywords(
+    "supports", "waterfalls", "title", "radius_kits", "problems", "look", "radii", "centerlines"
+)
 def pathway_plan(layout: Layout, *, supports: bool = True, waterfalls: bool = True,
                  title: str | None = None, radius_kits: Mapping[str, float] | None = None,
-                 problems: bool = True, look: str = "material") -> Drawing:  # fmt: skip
+                 problems: bool = True, look: str = "material",
+                 radii: bool = True, centerlines: bool = True) -> Drawing:  # fmt: skip
     """The floor plan with the layout's pathways drawn as installed: carriers by type and
-    material, fittings, supports and waterfalls (``add_pathways``), in the ``look`` given."""
+    material, fittings, supports and waterfalls (``add_pathways``), in the ``look`` given,
+    each swept fitting tagged with its inside radius unless ``radii`` is False, and its
+    centerlines drawn through it unless ``centerlines`` is False."""
     from ..spaces.floor import floor_plan
 
     d = floor_plan(layout, title=title or f"{layout.name or layout.floor.name}: pathways")
     return add_pathways(d, layout, supports=supports, waterfalls=waterfalls,
-                        radius_kits=radius_kits, problems=problems, look=look)  # fmt: skip
+                        radius_kits=radius_kits, problems=problems, look=look,
+                        radii=radii, centerlines=centerlines)  # fmt: skip

@@ -714,6 +714,8 @@ def _supports(seg: Component, w: Pathway, layout: Layout, carrier: str, prod: Pr
         gaps = max(1, math.ceil((hi - lo) / span - _EPS / span))
         if not fixed:  # evenly along the run, as before
             at = [(i + 0.5) / gaps * length for i in range(gaps)]
+        elif len(fixed) == 2 and hi - lo < FITTING_SUPPORT_MM and length / 2 <= FITTING_SUPPORT_MM:
+            at = [length / 2]  # one support close enough to both fittings: no double hanger
         elif len(fixed) == 2:  # near both fittings, and spread between
             at = [lo + (hi - lo) * i / gaps for i in range(gaps + 1)]
         else:  # from the fitting toward the free end, the last half a spacing short of it
