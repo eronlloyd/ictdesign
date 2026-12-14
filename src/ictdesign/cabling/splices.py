@@ -69,7 +69,18 @@ def color_sources() -> tuple[str, ...]:
 
 
 def color_of(position: int) -> tuple[str, str]:
-    """(color, stripe) for a position in the sequence, from 1: 14 is ("Orange", "Black")."""
+    """(color, stripe) for a position in the sequence, from 1: 14 is ("Orange", "Black").
+
+    Parameters
+    ----------
+    position
+        The position in the sequence, from 1.
+
+    Returns
+    -------
+    tuple[str, str]
+        (color, stripe).
+    """
     if position < 1:
         raise SpliceError("Positions count from 1.")
     names = [c[0] for c in colors()]
@@ -86,6 +97,18 @@ def color_of(position: int) -> tuple[str, str]:
 
 
 def hex_of(name: str) -> str:
+    """The hex color of a TIA-598 color name: ``hex_of("Blue")``.
+
+    Parameters
+    ----------
+    name
+        The color's name.
+
+    Returns
+    -------
+    str
+        The hex color.
+    """
     return next(c[2] for c in colors() if c[0] == name)
 
 
@@ -99,6 +122,18 @@ def jacket(cable_type: str) -> tuple[str, str] | None:
     yellow singlemode, orange OM1 and OM2, aqua OM3 and OM4, lime green OM5. ``None`` for a
     type with no jacket color, such as copper.
 
+    Parameters
+    ----------
+    cable_type
+        A NetBox fiber cable type.
+
+    Returns
+    -------
+    tuple[str, str] | None
+        (name, hex), or None.
+
+    Examples
+    --------
     >>> jacket("smf-os2"), jacket("mmf-om5")[0], jacket("cat6a")
     (('Yellow', '#f2c500'), 'Lime green', None)
     """
@@ -200,7 +235,20 @@ Item = FiberCable | Splitter
 
 def strand(cable: Item, fiber: int) -> Strand:
     """Fiber ``fiber`` of ``cable``: its tube and colors (for a splitter, its port: tube 1
-    holds the inputs and tube 2 the outputs)."""
+    holds the inputs and tube 2 the outputs).
+
+    Parameters
+    ----------
+    cable
+        The cable or splitter.
+    fiber
+        The fiber or port, from 1.
+
+    Returns
+    -------
+    Strand
+        Its tube and colors.
+    """
     if not 1 <= fiber <= cable.fibers:
         raise SpliceError(f"{cable.name} has fibers 1–{cable.fibers}, not {fiber}.")
     if isinstance(cable, Splitter):
@@ -284,7 +332,18 @@ class SplicePlan:
 
 def check(plan: SplicePlan) -> list[str]:
     """Problems with a plan: unknown cables, fibers out of range or used twice, trays and
-    slots over capacity or used twice."""
+    slots over capacity or used twice.
+
+    Parameters
+    ----------
+    plan
+        The splice plan.
+
+    Returns
+    -------
+    list[str]
+        The problems, as sentences.
+    """
     problems = []
     seen: dict[tuple[str, int], Splice] = {}
     slots: dict[tuple[int, int], Splice] = {}
@@ -319,7 +378,18 @@ SCHEDULE_HEADER = ("Tray", "Slot", "A cable", "A tube", "A fiber", "A color",
 
 
 def schedule(plan: SplicePlan) -> list[tuple]:
-    """One row per splice, by tray and slot (see ``SCHEDULE_HEADER``)."""
+    """One row per splice, by tray and slot (see ``SCHEDULE_HEADER``).
+
+    Parameters
+    ----------
+    plan
+        The splice plan.
+
+    Returns
+    -------
+    list[tuple]
+        The rows.
+    """
     out = []
     for s in sorted(plan.splices, key=lambda s: (s.tray, s.slot)):
         a = strand(plan.cable(s.a_cable), s.a_fiber)
@@ -406,7 +476,22 @@ def splice_diagram(plan: SplicePlan, all_fibers: bool = False, *, id_prefix: str
     """The plan as a splice diagram sheet, in mm. Only spliced fibers are listed unless
     ``all_fibers``; spare fibers are then listed on their face with no splice. Splitters are
     drawn in their column like cables (rule 4.4), their inputs and outputs in place of tubes.
-    ``id_prefix`` goes before each splice's ``Meta`` id, to keep ids apart on a bedsheet."""
+    ``id_prefix`` goes before each splice's ``Meta`` id, to keep ids apart on a bedsheet.
+
+    Parameters
+    ----------
+    plan
+        The splice plan.
+    all_fibers
+        Whether to list spare fibers too.
+    id_prefix
+        A prefix for each splice's ``Meta`` id.
+
+    Returns
+    -------
+    Drawing
+        The splice diagram.
+    """
     used = {(s.a_cable, s.a_fiber) for s in plan.splices} | {
         (s.b_cable, s.b_fiber) for s in plan.splices}  # fmt: skip
     top = PITCH * 2  # under the title block and one gap
@@ -517,7 +602,28 @@ def bedsheet(sheets: list[SplicePlan | Drawing], columns: int | None = None, *, 
     page (``A4`` or ``Letter``, or larger where a sheet doesn't fit, the same for every cell),
     pages on a grid read left to right and top to bottom from the top-left, so the network's
     central unit goes first, with ``gap`` between pages for room to breathe. Plans are drawn
-    with ``splice_diagram`` and their splice ids prefixed with the sheet number."""
+    with ``splice_diagram`` and their splice ids prefixed with the sheet number.
+
+    Parameters
+    ----------
+    sheets
+        The plans or drawings, in order.
+    columns
+        The pages in each row; None for a square-ish grid.
+    page
+        The page size, ``A4`` or ``Letter``.
+    margin
+        The margin around each page, in mm.
+    gap
+        The space between pages, in mm.
+    title
+        The title.
+
+    Returns
+    -------
+    Drawing
+        The bedsheet.
+    """
     if not sheets:
         raise SpliceError("A bedsheet needs at least one sheet.")
     drawings = [splice_diagram(x, id_prefix=f"{i}-") if isinstance(x, SplicePlan) else x

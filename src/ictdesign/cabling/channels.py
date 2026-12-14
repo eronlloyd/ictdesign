@@ -636,7 +636,30 @@ def channel_drawing(ch: Channel, scale: float = 20.0, *, coil_over_m: float = 5.
     ``"all"``, ``"none"``, or a set of item indexes; the channel's total length is always
     dimensioned.
     ``wavelength_nm`` adds the loss budget under the drawing, or for twisted pair ``mhz`` the
-    insertion loss at that frequency."""
+    insertion loss at that frequency.
+
+    Parameters
+    ----------
+    ch
+        The channel.
+    scale
+        Millimeters of drawing per meter of cable.
+    coil_over_m
+        The length past which a run is coiled.
+    dims
+        Which items get their own dimension line.
+    wavelength_nm
+        A wavelength, to add the loss budget at it.
+    title
+        The title.
+    mhz
+        A frequency, to add a twisted pair channel's insertion loss at it.
+
+    Returns
+    -------
+    Drawing
+        The channel drawing.
+    """
     items = ch.items
     used = {e.connector for it in items if isinstance(it, Assembly) for e in (it.a, it.b)}
     used |= {e.connector for it in items if isinstance(it, Bulk) for e in (it.a, it.b) if e}
