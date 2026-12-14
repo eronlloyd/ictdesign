@@ -147,3 +147,247 @@ def test_tags_and_panel_ports_used_twice():
 
 def test_layout_starts_with_no_outlets():
     assert Layout(Floor("F", rect(0, 0, 1000, 1000))).outlets == []
+
+
+# --- step 2: outlets on the plan, and the outlet schedule ------------------------------------
+
+
+def _floor() -> Layout:
+    return _layout(
+        Outlet("201-B", 3000, 100, served_from="TR-2"),
+        Outlet("201-A", 2000, 100, served_from="TR-2", jacks=(Jack(link="2TR.A01-35:01"), Jack())),
+        Outlet("201-C", 1000, 2000, faceplate="2-port-ceiling", use="wireless"),
+        Outlet("201-D", 3000, 2000, faceplate="4-port-floor", jacks=(Jack(), Jack("os2"))),
+    )
+
+
+def test_jack_summary_counts_by_media():
+    from ictdesign.cabling.horizontal import jack_summary
+
+    o = Outlet("A", 0, 0, faceplate="4-port-wall", jacks=(Jack("os2"), Jack(), Jack()))
+    assert jack_summary(o) == "1 × os2 + 2 × cat6a"
+
+
+def test_schedule_rows_sorted_by_tag_with_ceiling_heights():
+    from ictdesign.cabling.horizontal import SCHEDULE_HEADER, schedule
+
+    rows = schedule(_floor())
+    assert [r[0] for r in rows] == ["201-A", "201-B", "201-C", "201-D"]
+    assert all(len(r) == len(SCHEDULE_HEADER) for r in rows)
+    a, _, c, d = rows
+    assert a[1:4] == ("Office 201", "TR-2", "data") and a[6] == 457 and a[8] == "2TR.A01-35:01"
+    assert c[5] == "ceiling" and c[6] == 3000  # the floor's ceiling
+    assert d[5] == "floor" and d[6] == 0 and d[7] == "1 × cat6a + 1 × os2"
+
+
+def test_schedule_csv_and_table_agree():
+    from ictdesign.cabling.horizontal import schedule_csv, schedule_table
+
+    layout = _floor()
+    text = schedule_csv(layout).splitlines()
+    assert text[0].startswith("Tag,Space,Served from") and len(text) == 5
+    t = schedule_table(layout)
+    assert t.title == "Outlet schedule" and len(t.rows) == 4 and t.rows[0][5] == "457 mm"
+    assert t.draw(0, 0)
+
+
+def test_floor_plan_draws_outlets_on_their_layers():
+    from ictdesign.spaces.floor import floor_plan
+
+    d = floor_plan(_floor())
+    styles = [getattr(it, "style", "") for it in d.items]
+    assert styles.count("outlet") == 4
+    assert styles.count("outlet-box") == 2  # the floor box and the ceiling ring
+    assert d.styles["outlet"].layer == "cabling/outlets"
+    assert "outlet" not in [
+        getattr(it, "style", "") for it in floor_plan(_floor(), outlets=False).items
+    ]
+
+
+def test_floor_plan_rings_outlets_with_problems():
+    from ictdesign.spaces.floor import floor_plan
+
+    bad = _layout(Outlet("X", 2000, 100, served_from="TR-9"))
+    styles = [getattr(it, "style", "") for it in floor_plan(bad).items]
+    assert styles.count("outlet-problem") == 1
+    assert "outlet-problem" not in [
+        getattr(it, "style", "") for it in floor_plan(bad, problems=False).items
+    ]
+
+
+# --- step 3: links, consolidation points, MUTOAs and equipment outlets -----------------------
+
+
+def _office(*outlets: Outlet, cps=()) -> Layout:
+    tr = Space("telecommunications-room", "TR-2", rect(20000, 0, 4000, 4000))
+    wa = Space("work-area", "Open office", rect(0, 4000, 24000, 8000))
+    lay = Layout(Floor("Level 2", rect(0, 0, 24000, 12000)), spaces=[tr, wa],
+                 outlets=list(outlets))  # fmt: skip
+    lay.consolidation_points += list(cps)
+    return lay
+
+
+def test_link_rules_have_a_source():
+    from ictdesign.cabling.horizontal import link_rules
+
+    r = link_rules()
+    assert (r.max_permanent_link_m, r.cp_min_from_room_m) == (90, 15)
+    assert (r.cp_max_work_areas, r.mutoa_max_work_areas) == (12, 12)
+    assert "568.1" in r.source
+    with pytest.raises(HorizontalError, match="commercial"):
+        link_rules("ship")
+
+
+def test_a_link_by_hand():
+    # outlet at (2000, 10000), 457 mm up; the TR's middle at (22000, 2000) at the 3000 mm
+    # ceiling: 20 m + 8 m across, 2.543 m up, 3 m + 0.3 m slack
+    from ictdesign.cabling.horizontal import links
+
+    lay = _office(Outlet("2-001", 2000, 10000, served_from="TR-2",
+                         jacks=(Jack(link="2TR.A01-35:01"), Jack())))  # fmt: skip
+    [lk] = links(lay)
+    assert (lk.outlet, lk.jack, lk.panel_port, lk.media) == ("2-001", 1, "2TR.A01-35:01", "cat6a")
+    assert (lk.horizontal_m, lk.vertical_m, lk.slack_m, lk.length_m) == (28.0, 2.543, 3.3, 33.843)
+    assert lk.points_mm[0] == (2000, 10000, 457.0)
+    assert lk.points_mm[1] == (2000, 10000, 3000.0)
+    assert lk.points_mm[-1] == (22000, 2000, 3000.0)
+
+
+def test_a_link_ends_at_the_top_of_its_rack():
+    from ictdesign.cabling.horizontal import links
+    from ictdesign.spaces.racks import Rack, rack_type
+
+    lay = _office(Outlet("2-001", 2000, 10000, jacks=(Jack(link="2TR.A01-35:01"),)))
+    lay.place(Rack(rack_type("generic-cabinet-42u-600x1070"), name="A01"), 21000, 1000)
+    [lk] = links(lay)
+    top = lk.points_mm[-1][2]
+    assert 1900 < top < 2200  # a 42U cabinet
+    assert lk.vertical_m == round((3000 - 457 + 3000 - top) / 1000, 3)
+
+
+def test_a_link_with_no_far_end_has_no_length():
+    from ictdesign.cabling.horizontal import cable_schedule, links
+
+    lay = _office(Outlet("2-001", 2000, 10000, jacks=(Jack(link="2TR.A01-35:01"),)))
+    [lk] = links(lay)
+    assert lk.points_mm == () and lk.length_m is None
+    assert cable_schedule(lay)[0][-1] == "unknown"
+
+
+def test_links_through_a_consolidation_point():
+    from ictdesign.cabling.horizontal import ConsolidationPoint, links
+
+    cp = ConsolidationPoint("CP-1", 6000, 6000)
+    jacks = (Jack(link="2TR.A01-35:01", cp="CP-1"), Jack())
+    lay = _office(Outlet("2-001", 2000, 10000, served_from="TR-2", jacks=jacks), cps=[cp])
+    [lk] = links(lay)
+    # 4 + 4 m to the CP, then 16 + 4 m to the room: 28 m, the same square distance
+    assert lk.horizontal_m == 28.0 and lk.cp == "CP-1"
+    assert (6000, 6000, 3000.0) in lk.points_mm
+    assert check(lay) == []
+
+
+def test_long_links_are_flagged():
+    far = Outlet("2-099", 0, 12000, served_from="TR-2", jacks=(Jack(link="2TR.A01-35:01"),))
+    lay = _office(far)
+    lay.floor.outline = rect(0, 0, 100000, 12000)
+    lay.outlets[0].x_mm = -60000  # off the floor too, but far enough to be over 90 m
+    found = [p for p in check(lay) if p.kind == "length"]
+    assert len(found) == 1 and "a permanent link may be 90 m" in found[0].message
+
+
+def test_consolidation_point_rules():
+    from ictdesign.cabling.horizontal import ConsolidationPoint
+
+    near = ConsolidationPoint("CP-1", 18000, 4000, served_from="TR-2")  # 6 m from the TR's middle
+    lay = _office(Outlet("2-001", 2000, 10000, served_from="TR-2",
+                         jacks=(Jack(link="2TR.A01-35:01", cp="CP-1"), Jack(cp="CP-9"))),
+                  cps=[near])  # fmt: skip
+    msgs = [p.message for p in check(lay) if p.kind == "cp"]
+    assert "Outlet 2-001 names a consolidation point, CP-9, that isn't in the layout." in msgs
+    assert any("CP-1 is about 6 m from its room" in m for m in msgs)
+    with pytest.raises(HorizontalError):
+        ConsolidationPoint("", 0, 0)
+    with pytest.raises(HorizontalError):
+        ConsolidationPoint("CP", 0, 0, ports=0)
+
+
+def test_a_consolidation_point_serves_at_most_twelve_work_areas():
+    from ictdesign.cabling.horizontal import ConsolidationPoint
+
+    tr = Space("telecommunications-room", "TR-2", rect(90000, 0, 4000, 4000))
+    areas = [Space("work-area", f"WA {i}", rect(i * 6000, 6000, 6000, 6000)) for i in range(13)]
+    lay = Layout(Floor("L2", rect(0, 0, 100000, 12000)), spaces=[tr, *areas])
+    lay.consolidation_points.append(ConsolidationPoint("CP-1", 40000, 3000, served_from="TR-2"))
+    for i in range(13):
+        lay.outlets.append(Outlet(f"O{i}", i * 6000 + 3000, 9000, jacks=(Jack(cp="CP-1"), Jack())))
+    assert [p.message for p in check(lay) if p.kind == "cp"] == [
+        "Consolidation point CP-1 serves 13 work areas; at most 12."
+    ]
+
+
+def test_mutoa_rules():
+    ok = Outlet("M1", 2000, 6000, faceplate="12-port-mutoa", work_areas=12,
+                jacks=tuple(Jack() for _ in range(12)))  # fmt: skip
+    many = Outlet("M2", 3000, 6000, faceplate="12-port-mutoa", work_areas=13)
+    plain = Outlet("P1", 4000, 6000, work_areas=2)
+    msgs = [p.message for p in check(_office(ok, many, plain)) if p.kind == "mutoa"]
+    assert msgs == [
+        "MUTOA M2 serves 13 work areas; at most 12.",
+        "Outlet P1 serves 2 work areas: only a MUTOA serves more than one.",
+    ]
+    assert faceplate("12-port-mutoa").mutoa and not faceplate("2-port-wall").mutoa
+    with pytest.raises(HorizontalError):
+        Outlet("X", 0, 0, work_areas=0)
+
+
+def test_an_equipment_outlet_in_an_eda():
+    eo = Outlet("EO-AJ05", 5000, 5000, faceplate="24-port-eo", served_from="HDA",
+                jacks=(Jack(link="1DC.AD02-35:01"),))  # fmt: skip
+    hda = Space("hda", "HDA", rect(0, 0, 3000, 3000))
+    eda = Space("eda", "EDA", rect(3000, 0, 7000, 10000))
+    lay = Layout(Floor("Hall", rect(0, 0, 10000, 10000)), spaces=[hda, eda], outlets=[eo])
+    assert eo.mounting == "rack" and eo.center_height_mm == 1500.0
+    assert check(lay) == []
+
+
+def test_cable_schedule_csv_and_table():
+    from ictdesign.cabling.horizontal import (
+        CABLE_SCHEDULE_HEADER,
+        cable_schedule,
+        cable_schedule_csv,
+        cable_schedule_table,
+    )
+
+    lay = _office(
+        Outlet("2-002", 4000, 10000, served_from="TR-2", jacks=(Jack(link="2TR.A01-35:02"),)),
+        Outlet("2-001", 2000, 10000, served_from="TR-2", jacks=(Jack(link="2TR.A01-35:01"),)),
+    )
+    rows = cable_schedule(lay)
+    assert [r[0] for r in rows] == ["2TR.A01-35:01", "2TR.A01-35:02"]
+    assert rows[0] == ("2TR.A01-35:01", "2-001", 1, "cat6a", "", "28.0", "2.5", "3.3", "33.8",
+                       "estimated")  # fmt: skip
+    assert all(len(r) == len(CABLE_SCHEDULE_HEADER) for r in rows)
+    assert cable_schedule_csv(lay).splitlines()[0].startswith("Cable,Outlet,Jack")
+    t = cable_schedule_table(lay)
+    assert t.rows[0][-1] == "33.8 m" and "estimates" in t.notes[0] and t.draw(0, 0)
+
+
+def test_floor_plan_draws_consolidation_points():
+    from ictdesign.cabling.horizontal import ConsolidationPoint
+    from ictdesign.spaces.floor import floor_plan
+
+    lay = _office(cps=[ConsolidationPoint("CP-1", 6000, 6000)])
+    texts = [getattr(it, "text", "") for it in floor_plan(lay).items]
+    assert "CP" in texts and "CP-1" in texts
+
+
+def test_floor_plan_draws_link_paths_on_request():
+    from ictdesign.spaces.floor import floor_plan
+
+    lay = _office(Outlet("2-001", 2000, 10000, served_from="TR-2",
+                         jacks=(Jack(link="2TR.A01-35:01"), Jack())))  # fmt: skip
+    assert "link" not in [getattr(it, "style", "") for it in floor_plan(lay).items]
+    drawn = [it for it in floor_plan(lay, links=True).items if getattr(it, "style", "") == "link"]
+    assert len(drawn) == 1 and drawn[0].points[0] == (2000, 10000)
+    assert "about 33.843 m" in drawn[0].title

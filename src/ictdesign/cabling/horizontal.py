@@ -30,11 +30,15 @@ that isn't a telecommunications space, and work areas with too few outlet ports
 ['error (work-area): Work area Office 202 has 0 outlet ports; it needs at least 2.']
 """
 
+import csv
+import io
+import itertools
 from dataclasses import dataclass, field
 from functools import cache
 
 from ..copper.components import categories
 from ..data import rows
+from ..draw.sheets import Column, Table
 from ..errors import ICTDesignError
 from ..identifiers import IdentifierError
 from ..identifiers import Port as PortId
@@ -43,8 +47,11 @@ from ..spaces.floor import SPACE_KINDS, Layout, Space
 
 __all__ = [
     "FIBER_MEDIA", "MOUNTINGS", "OTHER_MEDIA", "SERVING_KINDS", "USES",
-    "FaceplateType", "HorizontalError", "Jack", "Mounting", "Outlet", "Problem", "WorkArea",
-    "check", "faceplate", "faceplates", "media", "mounting", "work_area",
+    "ConsolidationPoint", "FaceplateType", "HorizontalError", "Jack", "Link", "LinkRules",
+    "Mounting", "Outlet", "Problem", "WorkArea", "link_rules", "links",
+    "CABLE_SCHEDULE_HEADER", "SCHEDULE_HEADER", "cable_schedule", "cable_schedule_csv",
+    "cable_schedule_table", "check", "faceplate", "faceplates", "jack_summary", "media", "mounting",
+    "schedule", "schedule_csv", "schedule_table", "work_area",
 ]  # fmt: skip
 
 FIBER_MEDIA = ("om3", "om4", "om5", "os2")
@@ -83,6 +90,7 @@ class FaceplateType:
     gangs: int
     mounting: str
     source: str
+    mutoa: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -94,6 +102,23 @@ class WorkArea:
     name: str
     min_ports: int
     min_category: str
+    source: str
+
+
+@dataclass(frozen=True, slots=True)
+class LinkRules:
+    """The horizontal link's limits: the longest permanent link, the least distance from a
+    consolidation point to its room, the most work areas a CP or a MUTOA serves, and the slack
+    a length estimate adds at the room and at the outlet."""
+
+    slug: str
+    name: str
+    max_permanent_link_m: float
+    cp_min_from_room_m: float
+    cp_max_work_areas: int
+    mutoa_max_work_areas: int
+    slack_room_m: float
+    slack_outlet_m: float
     source: str
 
 
@@ -223,6 +248,41 @@ def work_area(slug: str = "commercial") -> WorkArea:
         ) from None
 
 
+@cache
+def _link_rules() -> dict[str, LinkRules]:
+    return {r["slug"]: LinkRules(**r) for r in rows("outlets", "link_rule")}
+
+
+def link_rules(slug: str = "commercial") -> LinkRules:
+    """The horizontal link's limits, by building type.
+
+    Parameters
+    ----------
+    slug
+        The row, ``"commercial"`` by default.
+
+    Returns
+    -------
+    LinkRules
+        The limits.
+
+    Raises
+    ------
+    HorizontalError
+        No such row.
+
+    >>> r = link_rules()
+    >>> r.max_permanent_link_m, r.cp_min_from_room_m, r.cp_max_work_areas
+    (90, 15, 12)
+    """
+    try:
+        return _link_rules()[slug]
+    except KeyError:
+        raise HorizontalError(
+            f"Unknown link rules {slug!r}; one of {', '.join(_link_rules())}."
+        ) from None
+
+
 def media() -> tuple[str, ...]:
     """The media a jack may take: twisted-pair categories (``copper.components``), fiber
     types and coax.
@@ -239,10 +299,12 @@ def media() -> tuple[str, ...]:
 class Jack:
     """One port of an outlet: its ``media`` (``"cat6a"``, ``"os2"``) and ``link``, the patch
     panel port its horizontal cable lands on, as a TIA-606 port identifier
-    (``"2TR.A01-35:01"``), or empty until it is cabled."""
+    (``"2TR.A01-35:01"``), or empty until it is cabled. ``cp`` names the consolidation point
+    its cable passes through, if any."""
 
     media: str = "cat6a"
     link: str = ""
+    cp: str = ""
 
     def __post_init__(self):
         if self.media not in media():
@@ -267,7 +329,8 @@ class Outlet:
     usual height when None), the work area it serves (``space``, a ``Space`` name; found from its
     point when empty) and the telecommunications space its cables come from
     (``served_from``). ``use`` says what it serves: data, voice, wireless (an access point),
-    building (building systems), av or security. ``tag`` is the project's name for it."""
+    building (building systems), av or security. ``tag`` is the project's name for it.
+    ``work_areas`` is how many work areas it serves: more than one only for a MUTOA."""
 
     tag: str
     x_mm: float
@@ -278,10 +341,13 @@ class Outlet:
     space: str = ""
     served_from: str = ""
     use: str = "data"
+    work_areas: int = 1
 
     def __post_init__(self):
         if not self.tag:
             raise HorizontalError("An outlet needs a tag.")
+        if self.work_areas < 1:
+            raise HorizontalError(f"Outlet {self.tag} serves at least one work area.")
         plate = faceplate(self.faceplate)
         if not self.jacks:
             raise HorizontalError(f"Outlet {self.tag} has no jacks.")
@@ -321,6 +387,58 @@ class Outlet:
         return tuple(j.link for j in self.jacks)
 
 
+@dataclass
+class ConsolidationPoint:
+    """A consolidation point (CP): where horizontal cables from the room are joined, in a box
+    at (``x_mm``, ``y_mm``), to the cables that run on to the outlets, so the outlets can move
+    without recabling to the room. ``height_mm`` is above the finished floor (None: at the
+    ceiling); ``ports`` is how many links it joins."""
+
+    tag: str
+    x_mm: float
+    y_mm: float
+    ports: int = 24
+    height_mm: float | None = None
+    served_from: str = ""
+
+    def __post_init__(self):
+        if not self.tag:
+            raise HorizontalError("A consolidation point needs a tag.")
+        if self.ports < 1:
+            raise HorizontalError(f"Consolidation point {self.tag} needs at least one port.")
+
+
+Point3 = tuple[float, float, float]
+
+
+@dataclass(frozen=True, slots=True)
+class Link:
+    """A horizontal link: from ``panel_port`` (TIA-606) to jack ``jack`` (counted from 1) of
+    outlet ``outlet``, of ``media``, through consolidation point ``cp`` if any. ``points_mm``
+    is its estimated path, (x, y, z) from the outlet up to the ceiling, across (through the
+    CP) and down to the top of the panel's rack, or empty when the far end can't be placed;
+    the lengths are in meters, None when unknown. Every length here is an estimate, square
+    across the ceiling with slack at both ends, until a route through the pathways replaces
+    it."""
+
+    outlet: str
+    jack: int
+    panel_port: str
+    media: str
+    cp: str
+    points_mm: tuple[Point3, ...]
+    horizontal_m: float | None
+    vertical_m: float | None
+    slack_m: float | None
+
+    @property
+    def length_m(self) -> float | None:
+        """The estimated length, or None when unknown."""
+        if self.horizontal_m is None or self.vertical_m is None or self.slack_m is None:
+            return None
+        return round(self.horizontal_m + self.vertical_m + self.slack_m, 3)
+
+
 @dataclass(frozen=True, slots=True)
 class Problem(BaseProblem):
     """Something wrong with the outlets of a layout: its ``kind`` (``floor``, ``space``,
@@ -344,6 +462,112 @@ def _work_area_of(layout: Layout, o: Outlet) -> Space | None:
     )
 
 
+def _ceiling_mm(layout: Layout, space: Space | None) -> float:
+    if space is not None and space.ceiling_mm is not None:
+        return float(space.ceiling_mm)
+    return float(layout.floor.ceiling_mm)
+
+
+def _rack_end(layout: Layout, panel_port: str, served_from: str) -> Point3 | None:
+    """The top of the rack that holds ``panel_port``, found by its grid tile or name, or the
+    middle of the serving space at the ceiling; None when neither is known."""
+    from ..spaces.rack_views import frame
+
+    tile = PortId.parse(panel_port).panel.rack.tile
+    for p in layout.racks:
+        if tile in (layout.location(p), p.rack.name):
+            x0, y0, x1, y1 = p.box_mm
+            return (x0 + x1) / 2, (y0 + y1) / 2, frame(p.rack.rack_type).height_mm
+    space = _space(layout, served_from) if served_from else None
+    if space is None:
+        return None
+    xs = [q[0] for q in space.outline]
+    ys = [q[1] for q in space.outline]
+    return (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, _ceiling_mm(layout, space)
+
+
+def _square(a: Point3, b: Point3, z: float) -> list[Point3]:
+    """From plan point ``a`` to ``b`` at height ``z``, along x then y."""
+    out = [(a[0], a[1], z)]
+    if a[0] != b[0] and a[1] != b[1]:
+        out.append((b[0], a[1], z))
+    out.append((b[0], b[1], z))
+    return out
+
+
+def _cp_of(layout: Layout, tag: str) -> ConsolidationPoint | None:
+    return next((c for c in layout.consolidation_points if c.tag == tag), None)
+
+
+def links(layout: Layout, *, rules: str = "commercial") -> list[Link]:
+    """Every horizontal link of the layout: one for each jack with a ``link``, in outlet
+    order, with its estimated path and length.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+    rules
+        The ``link_rules`` row whose slack applies.
+
+    Returns
+    -------
+    list[Link]
+        The links.
+
+    >>> from ictdesign.spaces.floor import Floor, Layout, Space, rect
+    >>> tr = Space("telecommunications-room", "TR-2", rect(20000, 0, 4000, 4000))
+    >>> lay = Layout(Floor("Level 2", rect(0, 0, 24000, 12000)), spaces=[tr])
+    >>> lay.outlets.append(Outlet("2-001", 2000, 10000, served_from="TR-2",
+    ...                           jacks=(Jack(link="2TR.A01-35:01"),)))
+    >>> [lk] = links(lay)
+    >>> lk.horizontal_m, lk.vertical_m, lk.slack_m, lk.length_m
+    (28.0, 2.543, 3.3, 33.843)
+    """
+    lr = link_rules(rules)
+    out = []
+    for o in layout.outlets:
+        here = _work_area_of(layout, o)
+        ceiling = _ceiling_mm(layout, here)
+        h = o.center_height_mm
+        h = ceiling if h is None else h
+        for n, j in enumerate(o.jacks, 1):
+            if not j.link:
+                continue
+            end = _rack_end(layout, j.link, o.served_from)
+            cp = _cp_of(layout, j.cp) if j.cp else None
+            if end is None:
+                out.append(Link(o.tag, n, j.link, j.media, j.cp, (), None, None, None))
+                continue
+            start = (o.x_mm, o.y_mm, h)
+            pts: list[Point3] = [start]
+            stops = [(cp.x_mm, cp.y_mm, 0.0)] if cp else []
+            plan = [start, *stops, end]
+            for a, b in itertools.pairwise(plan):
+                for q in _square(a, b, ceiling):
+                    if q != pts[-1]:
+                        pts.append(q)
+            pts.append(end)
+            horizontal = sum(
+                abs(a[0] - b[0]) + abs(a[1] - b[1]) for a, b in itertools.pairwise(plan)
+            )
+            vertical = max(0.0, ceiling - h) + max(0.0, ceiling - end[2])
+            out.append(
+                Link(
+                    o.tag,
+                    n,
+                    j.link,
+                    j.media,
+                    j.cp,
+                    tuple(pts),
+                    round(horizontal / 1000, 3),
+                    round(vertical / 1000, 3),
+                    round(lr.slack_room_m + lr.slack_outlet_m, 3),
+                )
+            )
+    return out
+
+
 def check(layout: Layout, *, rules: str = "commercial") -> list[Problem]:
     """What is wrong with ``layout.outlets``.
 
@@ -361,13 +585,16 @@ def check(layout: Layout, *, rules: str = "commercial") -> list[Problem]:
         tag or panel port used twice (``duplicate``), each outlet served from a space that is
         missing or isn't a telecommunications space (``served-from``), and each work area with
         too few outlet ports, or whose best twisted pair is below the minimum category
-        (``work-area``).
+        (``work-area``); estimated links longer than a permanent link may be (``length``);
+        consolidation points unknown, too near their room or serving too many work areas
+        (``cp``); and MUTOAs serving too many work areas, or other outlets serving more than
+        one (``mutoa``).
     """
     wa = work_area(rules)
     out: list[Problem] = []
     floor = Space("other", layout.floor.name or "floor", tuple(layout.floor.outline))
     tags: dict[str, int] = {}
-    links: dict[str, str] = {}
+    used: dict[str, str] = {}
     for o in layout.outlets:
         tags[o.tag] = tags.get(o.tag, 0) + 1
         if not _holds(floor, o.x_mm, o.y_mm):
@@ -415,16 +642,16 @@ def check(layout: Layout, *, rules: str = "commercial") -> list[Problem]:
         for j in o.jacks:
             if not j.link:
                 continue
-            if j.link in links:
+            if j.link in used:
                 out.append(
                     Problem(
                         "duplicate",
-                        f"Panel port {j.link} is cabled to outlets {links[j.link]} and {o.tag}.",
-                        (links[j.link], o.tag),
+                        f"Panel port {j.link} is cabled to outlets {used[j.link]} and {o.tag}.",
+                        (used[j.link], o.tag),
                     )
                 )
             else:
-                links[j.link] = o.tag
+                used[j.link] = o.tag
     for tag, n in tags.items():
         if n > 1:
             out.append(Problem("duplicate", f"Outlet tag {tag} is used {n} times.", (tag,)))
@@ -454,4 +681,298 @@ def check(layout: Layout, *, rules: str = "commercial") -> list[Problem]:
                     source=wa.source,
                 )
             )
+    lr = link_rules(rules)
+    for lk in links(layout, rules=rules):
+        if lk.length_m is not None and lk.length_m > lr.max_permanent_link_m:
+            out.append(
+                Problem(
+                    "length",
+                    f"The link from {lk.panel_port} to outlet {lk.outlet} "
+                    f"jack {lk.jack} is about {lk.length_m:g} m (estimated); a "
+                    f"permanent link may be {lr.max_permanent_link_m:g} m.",
+                    (lk.outlet,),
+                    source=lr.source,
+                )
+            )
+    cp_areas: dict[str, set[str]] = {}
+    for o in layout.outlets:
+        wa_space = _work_area_of(layout, o)
+        for j in o.jacks:
+            if not j.cp:
+                continue
+            if _cp_of(layout, j.cp) is None:
+                out.append(
+                    Problem(
+                        "cp",
+                        f"Outlet {o.tag} names a consolidation point, {j.cp}, "
+                        "that isn't in the layout.",
+                        (o.tag,),
+                    )
+                )
+                continue
+            cp_areas.setdefault(j.cp, set()).add(wa_space.name if wa_space else o.tag)
+        fp = o.type
+        if fp.mutoa and o.work_areas > lr.mutoa_max_work_areas:
+            out.append(
+                Problem(
+                    "mutoa",
+                    f"MUTOA {o.tag} serves {o.work_areas} work areas; at "
+                    f"most {lr.mutoa_max_work_areas}.",
+                    (o.tag,),
+                    source=lr.source,
+                )
+            )
+        elif not fp.mutoa and o.work_areas > 1:
+            out.append(
+                Problem(
+                    "mutoa",
+                    f"Outlet {o.tag} serves {o.work_areas} work areas: only "
+                    "a MUTOA serves more than one.",
+                    (o.tag,),
+                )
+            )
+    for c in layout.consolidation_points:
+        n = len(cp_areas.get(c.tag, ()))
+        if n > lr.cp_max_work_areas:
+            out.append(
+                Problem(
+                    "cp",
+                    f"Consolidation point {c.tag} serves {n} work areas; at "
+                    f"most {lr.cp_max_work_areas}.",
+                    (c.tag,),
+                    source=lr.source,
+                )
+            )
+        port = next(
+            (j.link for o in layout.outlets for j in o.jacks if j.cp == c.tag and j.link), ""
+        )
+        end = _rack_end(layout, port, c.served_from) if port else None
+        if end is None and c.served_from:
+            s = _space(layout, c.served_from)
+            if s is not None:
+                xs = [q[0] for q in s.outline]
+                ys = [q[1] for q in s.outline]
+                end = ((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, 0.0)
+        if end is not None:
+            d_m = (abs(c.x_mm - end[0]) + abs(c.y_mm - end[1])) / 1000
+            if d_m < lr.cp_min_from_room_m:
+                out.append(
+                    Problem(
+                        "cp",
+                        f"Consolidation point {c.tag} is about {d_m:g} m from "
+                        f"its room; it must be at least {lr.cp_min_from_room_m:g} m.",
+                        (c.tag,),
+                        source=lr.source,
+                    )
+                )
     return out
+
+
+SCHEDULE_HEADER = ("Tag", "Space", "Served from", "Use", "Faceplate", "Mounting",
+                   "Height (mm)", "Jacks", "Labels", "X (mm)", "Y (mm)")  # fmt: skip
+
+
+def jack_summary(outlet: Outlet) -> str:
+    """An outlet's jacks counted by media, in the order they first appear: ``"2 × cat6a"``.
+
+    Parameters
+    ----------
+    outlet
+        The outlet.
+
+    Returns
+    -------
+    str
+        The summary, media joined by ``" + "``.
+
+    >>> jack_summary(Outlet("A", 0, 0, faceplate="4-port-wall",
+    ...                     jacks=(Jack(), Jack(), Jack("os2"))))
+    '2 × cat6a + 1 × os2'
+    """
+    counts: dict[str, int] = {}
+    for j in outlet.jacks:
+        counts[j.media] = counts.get(j.media, 0) + 1
+    return " + ".join(f"{n} × {m}" for m, n in counts.items())
+
+
+def schedule(layout: Layout) -> list[tuple]:
+    """The outlet schedule: a row for each outlet, sorted by tag, with the columns of
+    ``SCHEDULE_HEADER``. The space is the one the outlet names or the work area it is in;
+    a ceiling outlet's height is the floor's ceiling.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+
+    Returns
+    -------
+    list[tuple]
+        The rows.
+    """
+    out = []
+    for o in sorted(layout.outlets, key=lambda o: o.tag):
+        space = _work_area_of(layout, o)
+        h = o.center_height_mm
+        if h is None:
+            h = space.ceiling_mm if space is not None and space.ceiling_mm is not None else None
+            h = layout.floor.ceiling_mm if h is None else h
+        out.append(
+            (
+                o.tag,
+                space.name if space else o.space,
+                o.served_from,
+                o.use,
+                o.type.name,
+                o.mounting,
+                round(h),
+                jack_summary(o),
+                " ".join(x for x in o.labels() if x),
+                round(o.x_mm),
+                round(o.y_mm),
+            )
+        )
+    return out
+
+
+def schedule_csv(layout: Layout) -> str:
+    """The outlet schedule as CSV text: a header row, then ``schedule``'s rows.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+
+    Returns
+    -------
+    str
+        CSV text, one line a row.
+    """
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, lineterminator="\n")
+    writer.writerow(SCHEDULE_HEADER)
+    writer.writerows(schedule(layout))
+    return buffer.getvalue()
+
+
+def schedule_table(
+    layout: Layout, *, text_mm: float = 2.0, title: str = "Outlet schedule"
+) -> Table:
+    """The outlet schedule as a ``draw.sheets.Table``, to place on a sheet.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+    text_mm
+        The text height on paper.
+    title
+        The table's title.
+
+    Returns
+    -------
+    Table
+        The schedule.
+    """
+    cols = [Column("Tag", 22), Column("Space", 32), Column("Served from", 22), Column("Use", 16),
+            Column("Faceplate", 46), Column("Height", 14, "end"), Column("Jacks", 30),
+            Column("Labels", 50)]  # fmt: skip
+    rows: list[tuple[str, ...]] = [
+        tuple(str(c) for c in (r[0], r[1], r[2], r[3], r[4], f"{r[6]} mm", r[7], r[8]))
+        for r in schedule(layout)
+    ]
+    return Table(title, cols, rows, text_mm, notes=["Heights are to the outlet's center above "
+                                                 "the finished floor."])  # fmt: skip
+
+
+CABLE_SCHEDULE_HEADER = ("Cable", "Outlet", "Jack", "Media", "CP", "Horizontal (m)",
+                         "Vertical (m)", "Slack (m)", "Length (m)", "Basis")  # fmt: skip
+
+
+def cable_schedule(layout: Layout, *, rules: str = "commercial") -> list[tuple]:
+    """The horizontal cable schedule: a row for each link (``links``), sorted by panel port,
+    with the columns of ``CABLE_SCHEDULE_HEADER``. A cable is named by its panel port, as its
+    labels at both ends read; every length is an estimate until routed.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+    rules
+        The ``link_rules`` row whose slack applies.
+
+    Returns
+    -------
+    list[tuple]
+        The rows.
+    """
+
+    def m(v: float | None) -> str:
+        return "" if v is None else f"{v:.1f}"
+
+    return [
+        (lk.panel_port, lk.outlet, lk.jack, lk.media, lk.cp, m(lk.horizontal_m), m(lk.vertical_m),
+         m(lk.slack_m), m(lk.length_m), "estimated" if lk.length_m is not None else "unknown")
+        for lk in sorted(links(layout, rules=rules), key=lambda lk: lk.panel_port)
+    ]  # fmt: skip
+
+
+def cable_schedule_csv(layout: Layout, *, rules: str = "commercial") -> str:
+    """The horizontal cable schedule as CSV text: a header row, then ``cable_schedule``'s rows.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+    rules
+        The ``link_rules`` row whose slack applies.
+
+    Returns
+    -------
+    str
+        CSV text, one line a row.
+    """
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, lineterminator="\n")
+    writer.writerow(CABLE_SCHEDULE_HEADER)
+    writer.writerows(cable_schedule(layout, rules=rules))
+    return buffer.getvalue()
+
+
+def cable_schedule_table(
+    layout: Layout, *, text_mm: float = 2.0, title: str = "Horizontal cable schedule",
+    rules: str = "commercial",
+) -> Table:  # fmt: skip
+    """The horizontal cable schedule as a ``draw.sheets.Table``, to place on a sheet.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+    text_mm
+        The text height on paper.
+    title
+        The table's title.
+    rules
+        The ``link_rules`` row whose slack applies.
+
+    Returns
+    -------
+    Table
+        The schedule.
+    """
+    cols = [Column("Cable", 40), Column("Outlet", 22), Column("Jack", 10, "end"),
+            Column("Media", 14), Column("CP", 16), Column("Horizontal", 20, "end"),
+            Column("Vertical", 18, "end"), Column("Slack", 14, "end"),
+            Column("Length", 18, "end")]  # fmt: skip
+    rows_: list[tuple[str, ...]] = [
+        tuple(
+            str(c) for c in (r[0], r[1], r[2], r[3], r[4], *(f"{v} m" if v else "" for v in r[5:9]))
+        )
+        for r in cable_schedule(layout, rules=rules)
+    ]
+    lr = link_rules(rules)
+    return Table(title, cols, rows_, text_mm, notes=[
+        "Lengths are estimates: square across the ceiling from the outlet (through its CP) to "
+        f"the top of the panel's rack, with {lr.slack_room_m:g} m of slack in the room and "
+        f"{lr.slack_outlet_m:g} m at the outlet."])  # fmt: skip

@@ -28,8 +28,15 @@ and their optical path loss classes, ITU-T G.984.2 and G.9807.1) and ``clearance
 (Power over Ethernet types, classes and conductor resistance) and ``device_numbers.toml``
 (IEEE C37.2 device function numbers for power single lines) and ``bonding.toml``
 (TIA-607 bonding conductor sizes and minimums) and ``outlets.toml`` (telecommunications
-outlet faceplates, mountings and work area minimums) and ``backbone.toml`` (TIA-568 backbone
-distances by media), ``network.toml`` (network tiers and their oversubscription limits),
+outlet faceplates, mountings and work area minimums) and ``devices.toml`` (devices served by
+outlets, with ports and PoE class) and ``access_points.toml`` (Wi-Fi access points and their
+radios) and ``drops.toml`` (horizontal pathway fill, support and pull point limits) and
+``firestop.toml`` (barrier constructions and penetrants by UL firestop system category) and
+``entrance.toml`` (entrance conduit, protector and unlisted cable rules) and
+``enclosures.toml`` (splice closures, TE cabinets and ZDA enclosures) and
+``room_sizing.toml`` (telecommunications room, equipment room and TE sizes) and
+``backbone.toml`` (TIA-568 backbone distances by media), ``network.toml`` (network tiers and
+their oversubscription limits),
 ``optics.toml`` (fabric optics and the fibers each port lights), ``ethernet_pmds.toml``
 (Ethernet optical PMDs and their reach on each fiber category), ``ipv4_special.toml`` (IPv4
 special-purpose blocks and the RFCs that set them aside), ``form_factors.toml``

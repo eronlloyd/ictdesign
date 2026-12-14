@@ -21,4 +21,10 @@
 * ``splicing``: splice plans from lines of text, the cables then a line for each run
 * ``horizontal``: telecommunications outlets placed on a floor, their faceplates and jacks,
   and work area checks
+* ``devices``: devices at outlets (phones, cameras, card readers, access points), the access
+  switches they are patched to and each switch's PoE budget from the model
+* ``enclosures``: splice closures, wall-mount telecommunications enclosures and ZDA enclosures
+  placed on a floor, with their capacity checked
+* ``labels``: the ANSI/TIA-606 labels of a floor's outlets, jacks, cables, pathways, firestop,
+  bonding, entrance and enclosures, checked and exported for a label printer
 """

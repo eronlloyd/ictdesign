@@ -14,7 +14,7 @@ adapt them under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), cred
 
 ## Reference sheets
 
-[Fiber and optical](#fiber-and-optical) · [Testing and OTDR](#testing-and-otdr) · [Connectors and pluggables](#connectors-and-pluggables) · [Copper](#copper) · [PON and FTTx](#pon-and-fttx) · [Networking](#networking)
+[Fiber and optical](#fiber-and-optical) · [Testing and OTDR](#testing-and-otdr) · [Connectors and pluggables](#connectors-and-pluggables) · [Copper](#copper) · [Pathways and spaces](#pathways-and-spaces) · [PON and FTTx](#pon-and-fttx) · [Wireless and DAS](#wireless-and-das) · [Networking](#networking) · [Standards and units](#standards-and-units)
 
 ### Fiber and optical
 
@@ -180,6 +180,34 @@ The two schemes differ only on pins 1, 2, 3, 6: the orange and green pairs trade
 - **Data:** [JSON](../howto/data/rj45-pinouts.json) · [RJ45 pins CSV](../howto/data/rj45-pinouts-pins.csv)
 - **To be verified:** ANSI/TIA-568.2-D (#136); IEEE 802.3 clauses 14, 25, 33, 40 and 145 (#82)
 
+### Pathways and spaces
+
+#### Horizontal cabling at a glance: outlets, CPs and MUTOAs
+
+r1 · 1 page
+
+[![Three rows, each from a patch panel in the telecommunications room to a device in the work area. 1: horizontal cable of at most 90 m to an outlet, then a work area cord. 2: horizontal cable to a consolidation point at least 15 m from the room, serving at most 12 work areas, then a CP cable to the outlet and a work area cord. 3: horizontal cable H to a multi-user outlet serving at most 12 work areas, then a long work area cord W. In each, the permanent link is at most 90 m. A table of cord lengths with a MUTOA: H 90 m: C 10 m and W 3 m at 24 AWG, C 8 m and W 1 m at 26 AWG; H 85 m: C 14.17 m and W 7.17 m at 24 AWG, C 11.33 m and W 4.33 m at 26 AWG; H 80 m: C 18.33 m and W 11.33 m at 24 AWG, C 14.67 m and W 7.67 m at 26 AWG; H 75 m: C 22.5 m and W 15.5 m at 24 AWG, C 18 m and W 11 m at 26 AWG; H 70 m: C 26.67 m and W 19.67 m at 24 AWG, C 21.33 m and W 14.33 m at 26 AWG. A table of outlet mountings: Wall outlet box at 457 mm (18 in), 1, 2, 4, 6 or 12 ports; MUTOA 12; Surface-mounted box on a wall at 457 mm (18 in), 2 ports; Floor box or poke-through at 0 mm (0 in), 4 ports; Systems furniture raceway at 300 mm (12 in), 4 ports; In or above the ceiling at ceiling height, 2 ports; In a cabinet or rack (an equipment outlet) at 1500 mm (59 in), 24 ports.](sheets/horizontal-cabling.png){ loading=lazy }](sheets/horizontal-cabling-letter.pdf)
+
+Fixed cabling from the room's patch panel to the outlet runs at most 90 m whichever way it goes; a consolidation point adds a connection in the ceiling, and a MUTOA trades horizontal cable for longer cords. Every work area gets at least 2 outlet ports.
+
+- **Print:** [PDF, US Letter](sheets/horizontal-cabling-letter.pdf) · [PDF, ISO A4](sheets/horizontal-cabling-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/horizontal-cabling.png) · [SVG](sheets/horizontal-cabling.svg)
+- **Data:** [JSON](../howto/data/horizontal-cabling.json) · [Horizontal link rules CSV](../howto/data/horizontal-cabling-rules.csv) · [MUTOA cord lengths CSV](../howto/data/horizontal-cabling-mutoa-cords.csv)
+- **To be verified:** ANSI/TIA-568.0 and 568.1, the edition the project names (#571)
+
+#### Horizontal pathways: how many cables fit in a conduit
+
+r1 · 1 page
+
+[![A bar chart and a table of the most cables each EMT trade size holds within the NEC Chapter 9 fill limits: Cat 5e UTP (5.1 mm): 1/2 in 3, 3/4 in 6, 1 in 11, 1-1/4 in 19, 1-1/2 in 25, 2 in 42, 2-1/2 in 74; Cat 6 UTP (5.8 mm): 1/2 in 2, 3/4 in 5, 1 in 8, 1-1/4 in 14, 1-1/2 in 19, 2 in 32, 2-1/2 in 56; Cat 6A UTP (7.6 mm): 1/2 in 1, 3/4 in 3, 1 in 4, 1-1/4 in 8, 1-1/2 in 11, 2 in 18, 2-1/2 in 33; Cat 6A shielded (8.4 mm): 1/2 in 1, 3/4 in 1, 1 in 4, 1-1/4 in 6, 1-1/2 in 9, 2 in 15, 2-1/2 in 27; RG-6 coax (6.9 mm): 1/2 in 1, 3/4 in 3, 1 in 6, 1-1/4 in 10, 1-1/2 in 14, 2 in 23, 2-1/2 in 40. Open supports: 2 in J-hook every 1.22 m (4 ft); 4 in J-hook every 1.22 m (4 ft).](sheets/horizontal-pathways.png){ loading=lazy }](sheets/horizontal-pathways-letter.pdf)
+
+A conduit takes 53% of its area for one cable, 31% for two and 40% for three or more, so a 3/4 in EMT drop holds 5 Cat 6 but only 3 Cat 6A: size drops for the cable you will install.
+
+- **Print:** [PDF, US Letter](sheets/horizontal-pathways-letter.pdf) · [PDF, ISO A4](sheets/horizontal-pathways-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/horizontal-pathways.png) · [SVG](sheets/horizontal-pathways.svg)
+- **Data:** [JSON](../howto/data/horizontal-pathways.json) · [Cables per EMT size CSV](../howto/data/horizontal-pathways-counts.csv)
+- **To be verified:** NEC Chapter 9, the edition the AHJ has adopted; ANSI/TIA-569 pathway rules (#571)
+
 ### PON and FTTx
 
 #### PON at a glance: wavelengths, loss classes and a split worked
@@ -195,6 +223,60 @@ GPON and XGS-PON can share one fiber once GPON's upstream keeps to the narrow 12
 - **Data:** [JSON](../howto/data/pon-at-a-glance.json) · [Optical path loss classes CSV](../howto/data/pon-at-a-glance-classes.csv)
 - **To be verified:** ITU-T G.984.2 and G.9807.1 class tables (#374)
 
+### Wireless and DAS
+
+#### DAS passives: coax, splitters and couplers
+
+r1 · 1 page
+
+[![A line chart of coax loss per 100 m at the top of each band: 3/8 in foam coax, 50 Ω (generic): VHF 5.16 dB, UHF 8.58 dB, 700 PS 11.33 dB, 800 PS 11.79 dB, PCS 18.19 dB, AWS 19.18 dB, Wi-Fi 2.4 20.46 dB, CBRS 25.32 dB, C-band 27.11 dB, Wi-Fi 5 32.59 dB; 1/2 in foam coax, 50 Ω (generic): VHF 2.84 dB, UHF 4.76 dB, 700 PS 6.33 dB, 800 PS 6.6 dB, PCS 10.33 dB, AWS 10.92 dB, Wi-Fi 2.4 11.68 dB, CBRS 14.6 dB, C-band 15.69 dB, Wi-Fi 5 19.06 dB; 7/8 in foam coax, 50 Ω (generic): VHF 1.56 dB, UHF 2.66 dB, 700 PS 3.58 dB, 800 PS 3.73 dB, PCS 5.99 dB, AWS 6.36 dB, Wi-Fi 2.4 6.83 dB, CBRS 8.68 dB, C-band 9.38 dB, Wi-Fi 5 not used (above cutoff); 1-1/4 in foam coax, 50 Ω (generic): VHF 1.1 dB, UHF 1.9 dB, 700 PS 2.59 dB, 800 PS 2.7 dB, PCS 4.44 dB, AWS 4.72 dB, Wi-Fi 2.4 5.09 dB, CBRS not used (above cutoff), C-band not used (above cutoff), Wi-Fi 5 not used (above cutoff); 1-5/8 in foam coax, 50 Ω (generic): VHF 0.85 dB, UHF 1.5 dB, 700 PS 2.06 dB, 800 PS 2.16 dB, PCS 3.61 dB, AWS 3.85 dB, Wi-Fi 2.4 4.16 dB, CBRS not used (above cutoff), C-band not used (above cutoff), Wi-Fi 5 not used (above cutoff); 1/4 in superflexible coax, 50 Ω (generic): VHF 9 dB, UHF 14.91 dB, 700 PS 19.62 dB, 800 PS 20.4 dB, PCS 31.23 dB, AWS 32.9 dB, Wi-Fi 2.4 35.03 dB, CBRS 43.12 dB, C-band 46.08 dB, Wi-Fi 5 55.1 dB; 3/8 in superflexible coax, 50 Ω (generic): VHF 6.12 dB, UHF 10.17 dB, 700 PS 13.42 dB, 800 PS 13.96 dB, PCS 21.49 dB, AWS 22.66 dB, Wi-Fi 2.4 24.15 dB, CBRS 29.85 dB, C-band 31.94 dB, Wi-Fi 5 38.34 dB. Tables of splitters: 2-way 3.21 dB; 3-way 5.07 dB; 4-way 6.32 dB; 8-way 9.53 dB. Couplers, tap and through loss: 6 dB tap 6.1 ± 0.5 dB, through 1.36 dB; 7 dB tap 7.1 ± 0.5 dB, through 1.07 dB; 8 dB tap 8.1 ± 0.5 dB, through 0.85 dB; 10 dB tap 10.1 ± 0.5 dB, through 0.56 dB; 13 dB tap 13.1 ± 1 dB, through 0.32 dB; 15 dB tap 15.1 ± 1 dB, through 0.24 dB; 20 dB tap 20.1 ± 1 dB, through 0.14 dB; 30 dB tap 30.1 ± 1 dB, through 0.10 dB.](sheets/das-passives.png){ loading=lazy }](sheets/das-passives-letter.pdf)
+
+Coax loses more as frequency rises: 100 m of 1/2 in loses 2.84 dB at VHF and 11.68 dB at 2.4 GHz. A splitter costs 3 dB a doubling; a coupler taps a little off and passes the rest on, so one riser can feed antennas floor by floor.
+
+- **Print:** [PDF, US Letter](sheets/das-passives-letter.pdf) · [PDF, ISO A4](sheets/das-passives-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/das-passives.png) · [SVG](sheets/das-passives.svg)
+- **Data:** [JSON](../howto/data/das-passives.json) · [Coax CSV](../howto/data/das-passives-coax.csv) · [Splitters and couplers CSV](../howto/data/das-passives-parts.csv)
+- **To be verified:** each maker's data sheet for the cable and parts used (#373)
+
+#### ERCES at a glance: public safety bands and what the codes ask
+
+r1 · 1 page
+
+[![Public safety bands on one frequency axis: VHF high band 150.8–173.4 MHz; UHF band 450–470 MHz; UHF T-band 470–512 MHz; 700 MHz public safety narrowband downlink 769–775 MHz, uplink 799–805 MHz; 800 MHz public safety and SMR downlink 851–869 MHz, uplink 806–824 MHz; LTE band 14 (FirstNet) downlink 758–768 MHz, uplink 788–798 MHz. A table of what each code asks: Coverage, general areas: IFC 2021 section 510 95 %, NFPA 1225 (2022) chapter 18 95 %; Coverage, critical areas: IFC 2021 section 510 99 %, NFPA 1225 (2022) chapter 18 99 %; Least downlink signal: IFC 2021 section 510 −95 dBm, NFPA 1225 (2022) chapter 18 not set (by DAQ); Delivered audio quality (DAQ): IFC 2021 section 510 3, NFPA 1225 (2022) chapter 18 3 (design 3.4); Battery standby: IFC 2021 section 510 12 h, NFPA 1225 (2022) chapter 18 12 h; Donor isolation margin: IFC 2021 section 510 20 dB, NFPA 1225 (2022) chapter 18 20 dB; Booster, battery enclosures: IFC 2021 section 510 NEMA 4, NEMA 3R, NFPA 1225 (2022) chapter 18 NEMA 4, NEMA 3R; Test grid on a floor: IFC 2021 section 510 20 areas, NFPA 1225 (2022) chapter 18 20 areas, 6.1–24.4 m a side (20–80 ft); Failed areas allowed: IFC 2021 section 510 1 (2 of 40 on retest), NFPA 1225 (2022) chapter 18 1; Pathway survivability: IFC 2021 section 510 level 2 or level 3, NFPA 1225 (2022) chapter 18 level 2 or level 3; Signals monitored: IFC 2021 section 510 8, NFPA 1225 (2022) chapter 18 8.](sheets/erces-at-a-glance.png){ loading=lazy }](sheets/erces-at-a-glance-letter.pdf)
+
+An emergency responder communication enhancement system (ERCES, formerly ERRCS) carries the radios fire and police use into the building: 95 % of each floor and 99 % of its critical areas, tested on a grid and kept running on battery.
+
+- **Print:** [PDF, US Letter](sheets/erces-at-a-glance-letter.pdf) · [PDF, ISO A4](sheets/erces-at-a-glance-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/erces-at-a-glance.png) · [SVG](sheets/erces-at-a-glance.svg)
+- **Data:** [JSON](../howto/data/erces-at-a-glance.json) · [Public safety bands CSV](../howto/data/erces-at-a-glance-bands.csv) · [Fire code profiles CSV](../howto/data/erces-at-a-glance-profiles.csv)
+- **To be verified:** IFC 2021 section 510 and NFPA 1225 (2022) chapter 18, clause by clause (#373); the AHJ's amendments
+
+#### RF basics: decibels, EIRP, path loss and the noise floor
+
+r1 · 1 page
+
+[![A table of power levels: +46 dBm is 39.8 W, a high-power BDA's composite output; +43 dBm is 20 W; +40 dBm is 10 W; +33 dBm is 2 W; +30 dBm is 1 W, a portable radio; +20 dBm is 0.1 W, a Wi-Fi AP radio, typical; +10 dBm is 10 mW; 0 dBm is 1 mW, 1 mW, the reference; −10 dBm is 0.1 mW; −30 dBm is 1 µW; −60 dBm is 1 nW; −90 dBm is 1 pW; −95 dBm is 0.316 pW, IFC 2021 510 minimum inside the building (needs validation); −100 dBm is 0.1 pW. Three worked steps. EIRP: what the antenna radiates: EIRP equals P sub tx plus G sub ant minus L sub feed; equals 20 dBm plus 4 dBi minus 1 dB; equals 23 dBm. Free-space path loss: L sub fs equals 20 log sub 10 d plus 20 log sub 10 f minus 27.55; equals 20 log sub 10 10 m plus 20 log sub 10 2442 MHz minus 27.55; equals 60.2 dB. Noise floor of a receiver: N equals kT plus 10 log sub 10 B plus NF; equals −173.98 dBm/Hz plus 10 log sub 10 20 MHz plus 7 dB; equals −93.96 dBm. A line chart of free-space path loss from 1 to 50 m: VHF, 174 MHz 17.2 dB at 1 m and 51.2 dB at 50 m; 700 MHz public safety 30.6 dB at 1 m and 64.5 dB at 50 m; Wi-Fi 2.4 GHz 40.2 dB at 1 m and 74.2 dB at 50 m; Wi-Fi 5 GHz 47.3 dB at 1 m and 81.2 dB at 50 m; Wi-Fi 6 GHz 48.7 dB at 1 m and 82.7 dB at 50 m.](sheets/rf-basics.png){ loading=lazy }](sheets/rf-basics-letter.pdf)
+
+Every 3 dB doubles or halves the power and every 10 dB multiplies it by ten, so a link adds and subtracts in dB. Doubling the distance costs 6 dB in free space, and 5 GHz loses 7.1 dB more than 2.4 GHz over the same path, before any wall.
+
+- **Print:** [PDF, US Letter](sheets/rf-basics-letter.pdf) · [PDF, ISO A4](sheets/rf-basics-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/rf-basics.png) · [SVG](sheets/rf-basics.svg)
+- **Data:** [JSON](../howto/data/rf-basics.json) · [Power levels CSV](../howto/data/rf-basics-levels.csv) · [Free-space path loss CSV](../howto/data/rf-basics-free-space.csv)
+- **To be verified:** IFC 2021 section 510 signal levels, per AHJ (#373)
+
+#### Wi-Fi bands and wall loss: 2.4, 5 and 6 GHz
+
+r1 · 1 page
+
+[![Three strips, one for each Wi-Fi band. Wi-Fi 2.4 GHz: Wi-Fi 2.4 GHz 2400–2483.5 MHz. Wi-Fi 5 GHz (U-NII-1 to U-NII-4): U-NII-1 5150–5250 MHz; U-NII-2A 5250–5350 MHz (DFS); no channels 5350–5470 MHz; U-NII-2C 5470–5725 MHz (DFS); U-NII-3 5725–5850 MHz; U-NII-4 5850–5895 MHz. Wi-Fi 6 GHz (U-NII-5 to U-NII-8): U-NII-5 5925–6425 MHz (standard power with AFC); U-NII-6 6425–6525 MHz; U-NII-7 6525–6875 MHz (standard power with AFC); U-NII-8 6875–7125 MHz. A bar chart of the loss through common building elements at 2442 MHz, 5500 MHz, 6525 MHz: 5/8 in gypsum board (one layer) 1.3 dB, 0.74 dB, 1.09 dB; 5/8 in acoustic ceiling tile 0.18 dB, 0.24 dB, 0.21 dB; 1/4 in clear glass (uncoated) 1.95 dB, 3.28 dB, 2.83 dB; 1-3/4 in solid wood door 0.67 dB, 1.85 dB, 2.06 dB; 3/4 in plywood 6.48 dB, 6.68 dB, 6.84 dB; 3/4 in particleboard 1.71 dB, 1.88 dB, 2.5 dB; 4 in brick wythe (nominal) 2.49 dB, 3.61 dB, 2.95 dB; 4 in concrete wall 8.07 dB, 14.27 dB, 16.03 dB; 8 in concrete wall 14.95 dB, 26.85 dB, 30.49 dB.](sheets/wifi-bands-and-walls.png){ loading=lazy }](sheets/wifi-bands-and-walls-letter.pdf)
+
+6 GHz is 14 times as wide as 2.4 GHz and needs no radar detection, but walls take more out of it: the 8 in concrete wall loses 14.9 dB at 2.4 GHz and 30.5 dB at 6 GHz.
+
+- **Print:** [PDF, US Letter](sheets/wifi-bands-and-walls-letter.pdf) · [PDF, ISO A4](sheets/wifi-bands-and-walls-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/wifi-bands-and-walls.png) · [SVG](sheets/wifi-bands-and-walls.svg)
+- **Data:** [JSON](../howto/data/wifi-bands-and-walls.json) · [Wi-Fi bands and sub-bands CSV](../howto/data/wifi-bands-and-walls-bands.csv) · [Loss through building elements CSV](../howto/data/wifi-bands-and-walls-walls.csv)
+- **To be verified:** 47 CFR Part 15 band edges and the 6 GHz AFC rules (#373); Wall thicknesses against the project's construction
+
 ### Networking
 
 #### IPv4 subnetting: prefixes, masks and hosts
@@ -208,6 +290,21 @@ The prefix length counts the network bits; the rest number the hosts. Each bit f
 - **Print:** [PDF, US Letter](sheets/ipv4-subnetting-letter-portrait.pdf) · [PDF, ISO A4](sheets/ipv4-subnetting-a4-portrait.pdf)
 - **Share:** [PNG, 1700 × 2200](sheets/ipv4-subnetting.png) · [SVG](sheets/ipv4-subnetting.svg)
 - **Data:** [JSON](../howto/data/ipv4-subnetting.json) · [Prefix lengths CSV](../howto/data/ipv4-subnetting-prefixes.csv) · [Special-purpose blocks CSV](../howto/data/ipv4-subnetting-blocks.csv)
+
+### Standards and units
+
+#### TIA-606 identifiers: spaces, racks, panels, ports and cables
+
+r1 · 1 page
+
+[![The port identifier 2TR.AD02-35:01 taken apart: 2 is the floor, TR the space, AD02 the rack by its grid column and row, 35 the panel by its top unit, 01 the port. The horizontal cable from that port to outlet 201-A carries the label 2TR.AD02-35:01 at both ends and on the jack. A table of forms: Telecommunications space, fs, for example 2TR; Cabinet or rack, fs.xy, for example 2TR.AD02; Patch panel, fs.xy-r, for example 2TR.AD02-35; Port, fs.xy-r:p, for example 2TR.AD02-35:01; Backbone cable, near / far, near / far, for example AD02-35:01 / AG13-07:A1; Patch cord, near \ far, near \ far, for example AD02-35:01 \ AD02-37:01; Range of ports, fs.xy-r:p-p2, for example 2TR.AD02-35:01-24; Campus and building (class 3, 4), c-b-fs, for example C1-B1-2TR. Administration classes: class 1 for a single equipment room; class 2 for a single building; class 3 for a campus; class 4 for several campuses or sites.](sheets/tia-606-identifiers.png){ loading=lazy }](sheets/tia-606-identifiers-letter.pdf)
+
+Each identifier is built from the one before it, space to rack to panel to port, so a label read anywhere says where its other end is. The outlet's jack carries the panel port its cable lands on.
+
+- **Print:** [PDF, US Letter](sheets/tia-606-identifiers-letter.pdf) · [PDF, ISO A4](sheets/tia-606-identifiers-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/tia-606-identifiers.png) · [SVG](sheets/tia-606-identifiers.svg)
+- **Data:** [JSON](../howto/data/tia-606-identifiers.json) · [Identifier forms CSV](../howto/data/tia-606-identifiers-forms.csv)
+- **To be verified:** ANSI/TIA-606, the edition the project names (606-C and 606-D keep the same delimiters) (#571)
 
 ## More to look up
 

@@ -10,3 +10,16 @@
   padding: 0.4rem;
   box-sizing: border-box;
 }
+
+/* The API reference's areas: every thumbnail is the same 16:10 frame on white, so the grid
+   lines up and the drawings read in dark mode too. */
+.areas .grid.cards img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  height: auto;
+  object-fit: contain;
+  background: #fff;
+  border-radius: 0.2rem;
+  box-sizing: border-box;
+}

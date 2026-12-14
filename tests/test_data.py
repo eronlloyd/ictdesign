@@ -16,7 +16,8 @@ FILES = ["cables", "nema_ve1", "depth", "duraline", "microtrench_cover", "micro_
          "optics", "form_factors", "specifications", "superpods", "capacity", "planning", "hatches",
          "linetypes", "pathway_components",
          "rf_bands", "rf_cables", "rf_passives",
-         "antennas", "rf_materials", "rf_propagation", "erces"]  # fmt: skip
+         "antennas", "rf_materials", "rf_propagation", "erces", "outlets", "devices",
+         "access_points", "drops", "firestop", "entrance", "enclosures", "room_sizing"]  # fmt: skip
 TABLES = [("cables", "cable"), ("depth", "requirement"), ("duraline", "microduct"),
           ("duraline", "round"), ("duraline", "flat"), ("duraline", "flex"),
           ("microtrench_cover", "cover"), ("micro_cables", "micro_cable"),
@@ -52,9 +53,17 @@ TABLES = [("cables", "cable"), ("depth", "requirement"), ("duraline", "microduct
           ("rf_bands", "band"), ("rf_cables", "cable"),
           ("rf_passives", "splitter"), ("rf_passives", "coupler"),
           ("rf_passives", "hybrid"), ("antennas", "antenna"),
-          ("rf_materials", "material"), ("rf_propagation", "site_general"),
+          ("rf_materials", "material"), ("rf_materials", "element"),
+          ("rf_propagation", "site_general"),
           ("rf_propagation", "floor_loss"), ("rf_propagation", "inh"),
-          ("erces", "profile")]  # fmt: skip
+          ("erces", "profile"), ("outlets", "faceplate"), ("outlets", "mounting"),
+          ("outlets", "work_area"), ("outlets", "link_rule"), ("devices", "device_type"),
+          ("access_points", "access_point"), ("access_points", "radio"),
+          ("drops", "rule"), ("drops", "media_cable"),
+          ("firestop", "construction"), ("firestop", "penetrant"),
+          ("entrance", "rule"), ("entrance", "media"),
+          ("enclosures", "enclosure"), ("enclosures", "rule"),
+          ("room_sizing", "tr_size"), ("room_sizing", "rule")]  # fmt: skip
 
 
 @pytest.mark.parametrize("name", FILES)
@@ -80,6 +89,8 @@ def test_numbers_are_positive():
                     continue  # powers, PIM, gains and dispersion limits may be negative
                 if name == "rf_materials" and key in ("b", "d"):
                     continue  # ITU-R P.2040 frequency exponents, zero where constant
+                if name == "outlets" and key == "height_mm":
+                    continue  # a floor box sits at the finished floor
                 if isinstance(v, int | float) and not isinstance(v, bool):
                     assert v > 0, (name, table, key)
 

@@ -11499,6 +11499,45 @@
   ],
   "stroke": 6,
   "styles": {
+   "barrier": {
+    "dash": true,
+    "layer": "spaces/fire-rated",
+    "opacity": 0.75,
+    "stroke": "#b42318",
+    "type": "Style",
+    "width": 70
+   },
+   "barrier-floor": {
+    "dash": true,
+    "layer": "spaces/fire-rated",
+    "stroke": "#b42318",
+    "type": "Style",
+    "width": 30
+   },
+   "barrier-label": {
+    "color": "#b42318",
+    "layer": "spaces/fire-rated/labels",
+    "type": "Style"
+   },
+   "bond": {
+    "dash": true,
+    "layer": "power/bonding",
+    "stroke": "#2f9e44",
+    "type": "Style",
+    "width": 22
+   },
+   "bond-label": {
+    "color": "#1b6e2e",
+    "layer": "power/bonding/labels",
+    "type": "Style"
+   },
+   "busbar": {
+    "fill": "#2f9e44",
+    "layer": "power/bonding",
+    "stroke": "#1b6e2e",
+    "type": "Style",
+    "width": 10
+   },
    "candidate": {
     "dash": true,
     "fill": "#eef7ee",
@@ -11569,12 +11608,84 @@
     "type": "Style",
     "width": 24
    },
+   "device": {
+    "fill": "#ffffff",
+    "layer": "cabling/devices",
+    "stroke": "#5b3c88",
+    "type": "Style",
+    "width": 14
+   },
+   "device-ap": {
+    "fill": "#efe7fa",
+    "layer": "cabling/devices",
+    "stroke": "#5b3c88",
+    "type": "Style",
+    "width": 18
+   },
+   "device-label": {
+    "color": "#5b3c88",
+    "layer": "cabling/devices/labels",
+    "type": "Style"
+   },
+   "device-tether": {
+    "dash": true,
+    "layer": "cabling/devices",
+    "stroke": "#5b3c88",
+    "type": "Style",
+    "width": 10
+   },
    "drop": {
     "fill": "#ffffff",
     "layer": "pathways",
     "stroke": "#c27c00",
     "type": "Style",
     "width": 12
+   },
+   "enclosure": {
+    "fill": "#e6f4f1",
+    "layer": "cabling/enclosures",
+    "stroke": "#0b7a6b",
+    "type": "Style",
+    "width": 16
+   },
+   "enclosure-label": {
+    "color": "#0b7a6b",
+    "layer": "cabling/enclosures/labels",
+    "type": "Style"
+   },
+   "entrance": {
+    "layer": "pathways/entrance",
+    "opacity": 0.8,
+    "stroke": "#1c5aa3",
+    "type": "Style",
+    "width": 60
+   },
+   "entrance-item": {
+    "fill": "#ffffff",
+    "layer": "pathways/entrance",
+    "stroke": "#1c5aa3",
+    "type": "Style",
+    "width": 16
+   },
+   "entrance-label": {
+    "color": "#1c5aa3",
+    "layer": "pathways/entrance/labels",
+    "type": "Style"
+   },
+   "entrance-spare": {
+    "dash": true,
+    "layer": "pathways/entrance",
+    "opacity": 0.5,
+    "stroke": "#1c5aa3",
+    "type": "Style",
+    "width": 60
+   },
+   "firestop": {
+    "fill": "#fde3df",
+    "layer": "pathways/firestop",
+    "stroke": "#b42318",
+    "type": "Style",
+    "width": 14
    },
    "floor": {
     "fill": "#ffffff",
@@ -11636,6 +11747,13 @@
     "type": "Style",
     "width": 10
    },
+   "link": {
+    "layer": "cabling/links",
+    "opacity": 0.7,
+    "stroke": "#2a78d6",
+    "type": "Style",
+    "width": 18
+   },
    "north": {
     "fill": "#0b0b0b",
     "layer": "notes",
@@ -11646,12 +11764,53 @@
     "layer": "notes",
     "type": "Style"
    },
+   "outlet": {
+    "fill": "#ffffff",
+    "layer": "cabling/outlets",
+    "stroke": "#0b0b0b",
+    "type": "Style",
+    "width": 14
+   },
+   "outlet-box": {
+    "layer": "cabling/outlets",
+    "stroke": "#0b0b0b",
+    "type": "Style",
+    "width": 10
+   },
+   "outlet-label": {
+    "color": "#0b0b0b",
+    "layer": "cabling/outlets/labels",
+    "type": "Style"
+   },
+   "outlet-problem": {
+    "layer": "cabling/outlets",
+    "stroke": "#d03b3b",
+    "type": "Style",
+    "width": 24
+   },
    "overhead": {
     "dash": true,
     "layer": "pathways",
     "stroke": "#c27c00",
     "type": "Style",
     "width": 14
+   },
+   "pathway-item": {
+    "fill": "#ffffff",
+    "layer": "pathways/horizontal",
+    "stroke": "#c27c00",
+    "type": "Style",
+    "width": 14
+   },
+   "pathway-item-dot": {
+    "fill": "#c27c00",
+    "layer": "pathways/horizontal",
+    "type": "Style"
+   },
+   "pathway-item-label": {
+    "color": "#8a5800",
+    "layer": "pathways/horizontal/labels",
+    "type": "Style"
    },
    "pathway-label": {
     "color": "#7a4e00",
@@ -11692,6 +11851,13 @@
     "type": "Style",
     "width": 40
    },
+   "raceway": {
+    "layer": "pathways/horizontal",
+    "opacity": 0.6,
+    "stroke": "#c27c00",
+    "type": "Style",
+    "width": 60
+   },
    "rack": {
     "fill": "#898781",
     "layer": "equipment",
@@ -11729,6 +11895,18 @@
    "rack-label": {
     "color": "#ffffff",
     "layer": "equipment/labels",
+    "type": "Style"
+   },
+   "riser": {
+    "fill": "#fff4e0",
+    "layer": "pathways/risers",
+    "stroke": "#8a5800",
+    "type": "Style",
+    "width": 20
+   },
+   "riser-label": {
+    "color": "#8a5800",
+    "layer": "pathways/risers/labels",
     "type": "Style"
    },
    "route-label": {
@@ -11771,6 +11949,18 @@
     "stroke": "#0b0b0b",
     "type": "Style",
     "width": 24
+   },
+   "sizing-label": {
+    "color": "#d03b3b",
+    "layer": "checks/labels",
+    "type": "Style"
+   },
+   "sizing-problem": {
+    "dash": true,
+    "layer": "checks",
+    "stroke": "#d03b3b",
+    "type": "Style",
+    "width": 50
    },
    "space-eda": {
     "dash": true,
@@ -11840,7 +12030,7 @@
   ]
  },
  "format": "ictdesign.drawing",
- "hash": "sha256:1b24b73bdbb87b22924e26fa36f4afd6852baff67134c7ac1591ae8901f65855",
+ "hash": "sha256:4fa00900afc7feb960985fca704d4eaa07f4b21f6f22446fbfc6ef3f69557312",
  "library": "0.5.2",
  "revision": {
   "by": "EL",
