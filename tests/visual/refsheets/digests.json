@@ -17,6 +17,15 @@
     "letter": "a6fd2a3f1f2fd179e5b17f50caf1365500cecca7aa9d2634abdd381936cf4d40",
     "a4": "3f33828da75054b3554b5e4f626ff54b2b0fd5c3d3ffc4eecd10e7ce2541dc0a"
   },
+  "copper-channel": {
+    "wide": "7366126059a163068516caa29a019cd7ed1795002d910cd65a7a5205f7110f38",
+    "letter": "612ba9817173180859e57c5902fc323d5108e7a176a6e3573b6588261906d65e",
+    "a4": "f2d97f6ecb8a81a4837993b3e664277f21e35bbf156e21b4334e295de49aed1b"
+  },
+  "copper-channel/cat5e-channel": {
+    "letter": "d7b43c3f83fb00925b11d0d5cf9bb7e737504bf8d2e8a665f7dee0c06b8cc540",
+    "a4": "e36d56e0de94d40b872b5ff4a6d3935c655b933dab817ce1ba0b63d5506e9c07"
+  },
   "fiber-cables": {
     "wide": "def1a7b75b150b8f9141e45627ec1135bd1f80a96df02ea4ab3ccb4e29658d86",
     "letter": "34151648af357a691190342cb0cb03c0e10d3d9bbe6a3399e36df97e3a3dd1d0",
@@ -35,6 +44,23 @@
     "letter": "de9a99246eb9be7aaa5d40f655ebdc86d3aa9755da6a206053868be3dc51db1b",
     "a4": "b8e888686d4e1634dd19587cb5de55325aacb8457b452a6ab2bc4bd9565737b3"
   },
+  "fiber-reach": {
+    "wide": "2989c2748e7ba8b052441b2524c75addeb9ac210631ad5a3aa6ca5e4969fd266",
+    "letter": "17d618abbe9333e07034725fc10f770f911aeaa36768349f488e5a1eb19c45a6",
+    "a4": "db30241252efd618cb1b6e509bdc7cac5767a982710b67752d8ccfe5dbff29aa"
+  },
+  "fiber-reach/10gbase-sr": {
+    "letter": "f9cb8552edd6c2ec70f02a3c3fb45bf7615c5752887afd8fdae2ac350120ed76",
+    "a4": "da90af1e63be3843aae0df83e64e9adfb6af6abb7561404ac3c75d8a9b1ed359"
+  },
+  "ipv4-subnetting": {
+    "letter-portrait": "54627701a2bc48efdce60fd9b84c3be07f7b9116faa29f91a75e6ba0d08e4d82",
+    "a4-portrait": "a3c4b328b2eabed9417868b23bea63f836e275ff2060a4cf0ca82a0d08c3cdf2"
+  },
+  "ipv4-subnetting/prefix-8": {
+    "letter": "7fa1d649cc6b7a6c2cb51c5957dde2d9cea6d4b7554ea4d4e24e70c0170f7cbc",
+    "a4": "0042518165747454b86f30607f91d06c072ebf82e2da6e1be5a27f683a266454"
+  },
   "mpo-polarity": {
     "portrait": "550da24412f2574672293a3c9ff91e89fb9b938eb0138089d1a50343fb984ac4",
     "letter": "82bd2aa18a7fae739cbbbc94aebcf3f085fdb122d4f06a72fbc7f211175488b1",
@@ -43,6 +69,15 @@
   "mpo-polarity/method-a": {
     "letter": "1d3d8fd13c44736a273fbdee7d99d51d4e72c5fdb0a528462923cee6bab828e8",
     "a4": "b82f6f2a9a82d02fd6218b5a08a561fc8cbac47d22332a775edc972491ef4f1d"
+  },
+  "optical-loss-budget": {
+    "wide": "923afc817346744940b6e30bb344c4b04371e5e86cb535b3800f91c72f25f53f",
+    "letter": "f1f79ca84612b49e5b6acf9e86e791eb79dcc320fc8069f7c0412e96b5e21caf",
+    "a4": "77f8621a67b2bb000ef654085b4f55abd140e88120e27c2d7c7c3ee9d04e843e"
+  },
+  "optical-loss-budget/fiber": {
+    "letter": "c1215cc780bb485c933eed161a589b44668c18dc9d3a1a9780cf2de5896aaa28",
+    "a4": "81687c3ffc4d236f0dab6a9df6919105b258b02541b3c89be8db5a4bd7f29998"
   },
   "pluggable-form-factors": {
     "wide": "1fb30f2289f54804839075a4c4b378e41a37c1dad4bc1ce62cbf3a4dd76ec754",
@@ -61,6 +96,24 @@
   "poe-at-a-glance/class-1": {
     "letter": "8c5e14a4b6f5342bc1f9f9d9c22e00d9be4f244ac4539f060391012827022741",
     "a4": "76c95e268692f0ea754822cc035c6fe7b57d6a73469c84be184f7e3f67c2efeb"
+  },
+  "pon-at-a-glance": {
+    "wide": "5a1dea96643ba933b4f0dd3850bf9daf841eb86196b3202fb60710b23b1e855d",
+    "letter": "0ff7e60f18a8c121293095e90eb16fd4aee6502b9c6af51f67a945dd1c70a1d9",
+    "a4": "495b29b9d7fe0ee691abb94c20445c147227c3e6e17989708c88fd9cfc77bb1e"
+  },
+  "pon-at-a-glance/gpon-b-plus": {
+    "letter": "93a02b7d0a303c35188153450655f0e13e0f87b8f87524cf157f34996f77a189",
+    "a4": "677a63e7be8e32b039bb70bbd6035b991f3e1dad393c6c6f3ff4e5571eeed811"
+  },
+  "reading-an-otdr-trace": {
+    "wide": "65094d08e9e0fd729828ab2c553a0786394bded983a9d7aa7a8e26b12fa3c020",
+    "letter": "c5791dd55f4b786191d67ea7955ff3ee8173a45fbec4600e443e7e9a0b39403a",
+    "a4": "408a6b1c42489b20b6f218805f6255c94b300dc6c2b8e59fceda8ad41a7c56a4"
+  },
+  "reading-an-otdr-trace/1310-1": {
+    "letter": "5510fb6ef28d35e99ddc462a3bdd71328a5868505d4fbcdc626bb1bf03564474",
+    "a4": "fb63e407241424780d280f2b200fda3113b7094a5a127972cfedfede05272ccd"
   },
   "rj45-pinouts": {
     "wide": "8ec8d81c29d475363757181baaa02050a487c35289cc371c3d7e1a618c152acb",

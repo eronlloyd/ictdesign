@@ -28,6 +28,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`device_numbers.toml`](device_numbers.md) | device | 13 |  |
 | [`duraline.toml`](duraline.md) | microduct, round, flat, flex | 75 |  |
 | [`errcs.toml`](errcs.md) | profile | 2 | provisional |
+| [`ethernet_pmds.toml`](ethernet_pmds.md) | pmd | 16 |  |
 | [`fiber_colors.toml`](fiber_colors.md) | color, stripe, jacket | 24 | provisional |
 | [`fiber_constructions.toml`](fiber_constructions.md) | cable | 20 |  |
 | [`fibers.toml`](fibers.md) | fiber, cabling | 28 | provisional |
@@ -36,6 +37,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`hatches.toml`](hatches.md) | hatch | 14 |  |
 | [`inspection.toml`](inspection.md) | criteria | 3 |  |
 | [`interfaces.toml`](interfaces.md) | interface | 6 | provisional |
+| [`ipv4_special.toml`](ipv4_special.md) | block | 14 |  |
 | [`joins.toml`](joins.md) | join | 21 | provisional |
 | [`linetypes.toml`](linetypes.md) | linetype | 10 |  |
 | [`micro_cables.toml`](micro_cables.md) | micro_cable | 11 |  |

@@ -1,0 +1,321 @@
+{
+  "sheet": "fiber-reach",
+  "title": "Fiber reach: how far each Ethernet application goes",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.2",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.2",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "IEEE Std 802.3-2022, Clauses 52, 86, 88, 95, 112, 114, 124, 140 and 151",
+    "IEEE Std 802.3cm-2020, Clauses 138 and 150",
+    "IEEE Std 802.3df-2024, 800GBASE-SR8",
+    "IEEE Std 802.3df-2024, 800GBASE-DR8"
+  ],
+  "verify": [
+    "IEEE 802.3 operating ranges, clause by clause (#82)",
+    "ISO/IEC 11801-1 and TIA-492 fiber categories (#78)"
+  ],
+  "tables": [
+    {
+      "name": "applications",
+      "title": "Ethernet applications",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Application",
+          "unit": ""
+        },
+        {
+          "name": "gbps",
+          "label": "Rate",
+          "unit": "Gb/s"
+        },
+        {
+          "name": "mode",
+          "label": "Fiber mode",
+          "unit": ""
+        },
+        {
+          "name": "nm",
+          "label": "Wavelength",
+          "unit": "nm"
+        },
+        {
+          "name": "fibers",
+          "label": "Fibers lit",
+          "unit": ""
+        },
+        {
+          "name": "connector",
+          "label": "Connector",
+          "unit": ""
+        },
+        {
+          "name": "om3_m",
+          "label": "Reach on OM3",
+          "unit": "m"
+        },
+        {
+          "name": "om4_m",
+          "label": "Reach on OM4",
+          "unit": "m"
+        },
+        {
+          "name": "om5_m",
+          "label": "Reach on OM5",
+          "unit": "m"
+        },
+        {
+          "name": "smf_m",
+          "label": "Reach on single-mode",
+          "unit": "m"
+        }
+      ],
+      "items": [
+        {
+          "id": "10gbase-sr",
+          "path": "fiber-reach/10gbase-sr",
+          "name": "10GBASE-SR",
+          "gbps": 10,
+          "mode": "multi",
+          "nm": 850,
+          "fibers": 2,
+          "connector": "LC duplex",
+          "om3_m": 300,
+          "om4_m": 400,
+          "om5_m": null,
+          "smf_m": null,
+          "source": "IEEE Std 802.3-2022, Clause 52 (10GBASE-SR operating range); needs validation (#82)"
+        },
+        {
+          "id": "25gbase-sr",
+          "path": "fiber-reach/25gbase-sr",
+          "name": "25GBASE-SR",
+          "gbps": 25,
+          "mode": "multi",
+          "nm": 850,
+          "fibers": 2,
+          "connector": "LC duplex",
+          "om3_m": 70,
+          "om4_m": 100,
+          "om5_m": null,
+          "smf_m": null,
+          "source": "IEEE Std 802.3-2022, Clause 112 (25GBASE-SR operating range); needs validation (#82)"
+        },
+        {
+          "id": "40gbase-sr4",
+          "path": "fiber-reach/40gbase-sr4",
+          "name": "40GBASE-SR4",
+          "gbps": 40,
+          "mode": "multi",
+          "nm": 850,
+          "fibers": 8,
+          "connector": "MPO-12",
+          "om3_m": 100,
+          "om4_m": 150,
+          "om5_m": null,
+          "smf_m": null,
+          "source": "IEEE Std 802.3-2022, Clause 86 (40GBASE-SR4 operating range); needs validation (#82)"
+        },
+        {
+          "id": "100gbase-sr4",
+          "path": "fiber-reach/100gbase-sr4",
+          "name": "100GBASE-SR4",
+          "gbps": 100,
+          "mode": "multi",
+          "nm": 850,
+          "fibers": 8,
+          "connector": "MPO-12",
+          "om3_m": 70,
+          "om4_m": 100,
+          "om5_m": null,
+          "smf_m": null,
+          "source": "IEEE Std 802.3-2022, Clause 95 (100GBASE-SR4 operating range); needs validation (#82)"
+        },
+        {
+          "id": "400gbase-sr8",
+          "path": "fiber-reach/400gbase-sr8",
+          "name": "400GBASE-SR8",
+          "gbps": 400,
+          "mode": "multi",
+          "nm": 850,
+          "fibers": 16,
+          "connector": "MPO-16",
+          "om3_m": 70,
+          "om4_m": 100,
+          "om5_m": 100,
+          "smf_m": null,
+          "source": "IEEE Std 802.3cm-2020, Clause 138 (400GBASE-SR8 operating range); needs validation (#82)"
+        },
+        {
+          "id": "400gbase-sr4-2",
+          "path": "fiber-reach/400gbase-sr4-2",
+          "name": "400GBASE-SR4.2",
+          "gbps": 400,
+          "mode": "multi",
+          "nm": 850,
+          "fibers": 8,
+          "connector": "MPO-12",
+          "om3_m": 70,
+          "om4_m": 100,
+          "om5_m": 150,
+          "smf_m": null,
+          "source": "IEEE Std 802.3cm-2020, Clause 150 (400GBASE-SR4.2 operating range, 850 and 910 nm); needs validation (#82)"
+        },
+        {
+          "id": "800gbase-sr8",
+          "path": "fiber-reach/800gbase-sr8",
+          "name": "800GBASE-SR8",
+          "gbps": 800,
+          "mode": "multi",
+          "nm": 850,
+          "fibers": 16,
+          "connector": "MPO-16",
+          "om3_m": 60,
+          "om4_m": 100,
+          "om5_m": 100,
+          "smf_m": null,
+          "source": "IEEE Std 802.3df-2024, 800GBASE-SR8 (the 100 Gb/s per lane multimode PMD of IEEE Std 802.3db-2022, Clause 167, on eight lanes); needs validation (#82)"
+        },
+        {
+          "id": "10gbase-lr",
+          "path": "fiber-reach/10gbase-lr",
+          "name": "10GBASE-LR",
+          "gbps": 10,
+          "mode": "single",
+          "nm": 1310,
+          "fibers": 2,
+          "connector": "LC duplex",
+          "om3_m": null,
+          "om4_m": null,
+          "om5_m": null,
+          "smf_m": 10000,
+          "source": "IEEE Std 802.3-2022, Clause 52 (10GBASE-LR operating range); needs validation (#82)"
+        },
+        {
+          "id": "25gbase-lr",
+          "path": "fiber-reach/25gbase-lr",
+          "name": "25GBASE-LR",
+          "gbps": 25,
+          "mode": "single",
+          "nm": 1310,
+          "fibers": 2,
+          "connector": "LC duplex",
+          "om3_m": null,
+          "om4_m": null,
+          "om5_m": null,
+          "smf_m": 10000,
+          "source": "IEEE Std 802.3-2022, Clause 114 (25GBASE-LR operating range); needs validation (#82)"
+        },
+        {
+          "id": "100gbase-dr",
+          "path": "fiber-reach/100gbase-dr",
+          "name": "100GBASE-DR",
+          "gbps": 100,
+          "mode": "single",
+          "nm": 1310,
+          "fibers": 2,
+          "connector": "LC duplex",
+          "om3_m": null,
+          "om4_m": null,
+          "om5_m": null,
+          "smf_m": 500,
+          "source": "IEEE Std 802.3-2022, Clause 140 (100GBASE-DR operating range); needs validation (#82)"
+        },
+        {
+          "id": "100gbase-fr1",
+          "path": "fiber-reach/100gbase-fr1",
+          "name": "100GBASE-FR1",
+          "gbps": 100,
+          "mode": "single",
+          "nm": 1310,
+          "fibers": 2,
+          "connector": "LC duplex",
+          "om3_m": null,
+          "om4_m": null,
+          "om5_m": null,
+          "smf_m": 2000,
+          "source": "IEEE Std 802.3-2022, Clause 140 (100GBASE-FR1 operating range); needs validation (#82)"
+        },
+        {
+          "id": "100gbase-lr4",
+          "path": "fiber-reach/100gbase-lr4",
+          "name": "100GBASE-LR4",
+          "gbps": 100,
+          "mode": "single",
+          "nm": 1310,
+          "fibers": 2,
+          "connector": "LC duplex",
+          "om3_m": null,
+          "om4_m": null,
+          "om5_m": null,
+          "smf_m": 10000,
+          "source": "IEEE Std 802.3-2022, Clause 88 (100GBASE-LR4 operating range); needs validation (#82)"
+        },
+        {
+          "id": "400gbase-dr4",
+          "path": "fiber-reach/400gbase-dr4",
+          "name": "400GBASE-DR4",
+          "gbps": 400,
+          "mode": "single",
+          "nm": 1310,
+          "fibers": 8,
+          "connector": "MPO-12",
+          "om3_m": null,
+          "om4_m": null,
+          "om5_m": null,
+          "smf_m": 500,
+          "source": "IEEE Std 802.3-2022, Clause 124 (400GBASE-DR4 operating range); needs validation (#82)"
+        },
+        {
+          "id": "400gbase-fr4",
+          "path": "fiber-reach/400gbase-fr4",
+          "name": "400GBASE-FR4",
+          "gbps": 400,
+          "mode": "single",
+          "nm": 1310,
+          "fibers": 2,
+          "connector": "LC duplex",
+          "om3_m": null,
+          "om4_m": null,
+          "om5_m": null,
+          "smf_m": 2000,
+          "source": "IEEE Std 802.3-2022, Clause 151 (400GBASE-FR4 operating range); needs validation (#82)"
+        },
+        {
+          "id": "400gbase-lr4-6",
+          "path": "fiber-reach/400gbase-lr4-6",
+          "name": "400GBASE-LR4-6",
+          "gbps": 400,
+          "mode": "single",
+          "nm": 1310,
+          "fibers": 2,
+          "connector": "LC duplex",
+          "om3_m": null,
+          "om4_m": null,
+          "om5_m": null,
+          "smf_m": 6000,
+          "source": "IEEE Std 802.3-2022, Clause 151 (400GBASE-LR4-6 operating range); needs validation (#82)"
+        },
+        {
+          "id": "800gbase-dr8",
+          "path": "fiber-reach/800gbase-dr8",
+          "name": "800GBASE-DR8",
+          "gbps": 800,
+          "mode": "single",
+          "nm": 1310,
+          "fibers": 16,
+          "connector": "MPO-16",
+          "om3_m": null,
+          "om4_m": null,
+          "om5_m": null,
+          "smf_m": 500,
+          "source": "IEEE Std 802.3df-2024, 800GBASE-DR8 (eight lanes of the 100 Gb/s per lane DR PMD); needs validation (#82)"
+        }
+      ]
+    }
+  ]
+}

@@ -14,7 +14,7 @@ adapt them under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), cred
 
 ## Reference sheets
 
-[Fiber and optical](#fiber-and-optical) · [Connectors and pluggables](#connectors-and-pluggables) · [Copper](#copper)
+[Fiber and optical](#fiber-and-optical) · [Testing and OTDR](#testing-and-otdr) · [Connectors and pluggables](#connectors-and-pluggables) · [Copper](#copper) · [PON and FTTx](#pon-and-fttx) · [Networking](#networking)
 
 ### Fiber and optical
 
@@ -30,6 +30,19 @@ The same twelve colors number the fibers in a tube and the tubes in a cable, so 
 - **Share:** [PNG, 1920 × 1080](sheets/fiber-color-code.png) · [SVG](sheets/fiber-color-code.svg)
 - **Data:** [JSON](../howto/data/fiber-color-code.json) · [Fiber and tube colors CSV](../howto/data/fiber-color-code-positions.csv) · [Premises jacket colors CSV](../howto/data/fiber-color-code-jackets.csv)
 - **To be verified:** TIA-598-D (#81)
+
+#### Fiber reach: how far each Ethernet application goes
+
+r1 · 1 page
+
+[![Two bar charts across the page. Multimode reach at 850 nm on OM3, OM4 and OM5: 10GBASE-SR OM3 300 m, OM4 400 m; 25GBASE-SR OM3 70 m, OM4 100 m; 40GBASE-SR4 OM3 100 m, OM4 150 m; 100GBASE-SR4 OM3 70 m, OM4 100 m; 400GBASE-SR8 OM3 70 m, OM4 100 m, OM5 100 m; 400GBASE-SR4.2 OM3 70 m, OM4 100 m, OM5 150 m; 800GBASE-SR8 OM3 60 m, OM4 100 m, OM5 100 m. Single-mode reach: 10GBASE-LR 10 km; 25GBASE-LR 10 km; 100GBASE-DR 500 m; 100GBASE-FR1 2 km; 100GBASE-LR4 10 km; 400GBASE-DR4 500 m; 400GBASE-FR4 2 km; 400GBASE-LR4-6 6 km; 800GBASE-DR8 500 m.](sheets/fiber-reach.png){ loading=lazy }](sheets/fiber-reach-letter.pdf)
+
+Multimode reach falls as speed rises: above 10 Gb/s, OM4 carries 100 to 150 m. Single-mode carries 500 m to 10 km at any speed, so pick the fiber for the fastest application the cabling must outlive.
+
+- **Print:** [PDF, US Letter](sheets/fiber-reach-letter.pdf) · [PDF, ISO A4](sheets/fiber-reach-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/fiber-reach.png) · [SVG](sheets/fiber-reach.svg)
+- **Data:** [JSON](../howto/data/fiber-reach.json) · [Ethernet applications CSV](../howto/data/fiber-reach-applications.csv)
+- **To be verified:** IEEE 802.3 operating ranges, clause by clause (#82); ISO/IEC 11801-1 and TIA-492 fiber categories (#78)
 
 #### MPO polarity: methods A, B and C, fiber by fiber
 
@@ -56,6 +69,34 @@ Rollable ribbon packs up to 8 times the fibers of loose tube into the same cross
 - **Share:** [PNG, 1920 × 1080](sheets/fiber-cables.png) · [SVG](sheets/fiber-cables.svg)
 - **Data:** [JSON](../howto/data/fiber-cables.json) · [Optical cables CSV](../howto/data/fiber-cables-cables.csv)
 - **To be verified:** each maker's current data sheet; TIA-598-D colors (#81)
+
+#### Optical loss budget, worked: will the link close?
+
+r1 · 1 page
+
+[![Four worked steps. 1. Link attenuation: A equals α times L plus n sub c times a sub c plus n sub s times a sub s plus M sub c; equals 0.4 dB/km times 2.5 km plus 2 times 0.5 dB plus 4 times 0.1 dB plus 3 dB; equals 5.4 dB. 2. Attenuation the transceivers allow: A sub max equals P sub min minus S sub rx minus P sub pen minus M; equals −8.2 dBm minus open −14.4 dBm close minus 0 dB minus 0 dB; equals 6.2 dB. 3. Power at the receiver: P sub R equals P sub min minus A; equals −8.2 dBm minus 5.4 dB; equals −13.6 dBm is at least S sub rx plus P sub pen equals −14.4 dBm. 4. What is left: spare equals A sub max minus A equals 0.8 dB. A stacked bar shows the link attenuation by component, fiber 1 dB, connectors (mated pairs) 1 dB, splices 0.4 dB, cable margin 3 dB, against 6.2 dB allowed, leaving 0.8 dB spare.](sheets/optical-loss-budget.png){ loading=lazy }](sheets/optical-loss-budget-letter.pdf)
+
+Add up what the link loses, subtract it from what the transceivers allow, and check the power left at the receiver. This 2.5 km 10GBASE-LR link loses 5.4 dB of the 6.2 dB its optics allow, so −13.6 dBm reaches the receiver with 0.8 dB to spare.
+
+- **Print:** [PDF, US Letter](sheets/optical-loss-budget-letter.pdf) · [PDF, ISO A4](sheets/optical-loss-budget-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/optical-loss-budget.png) · [SVG](sheets/optical-loss-budget.svg)
+- **Data:** [JSON](../howto/data/optical-loss-budget.json) · [Worked link CSV](../howto/data/optical-loss-budget-link.csv)
+- **To be verified:** IEEE 802.3 Clause 52, for the 10GBASE-LR figures (#82)
+
+### Testing and OTDR
+
+#### Reading an OTDR trace: what each event looks like
+
+r1 · 1 page
+
+[![An OTDR trace of a 2.70 km campus link at 1310 nm: the backscatter falls slowly along the fiber, with markers at each event and the designed events above. Four panels zoom in: Connection at 150 m: A spike, its reflection at -55 dB, then a step down of 0.38 dB. For about 3 m after the spike the trace can't resolve another event: the dead zone.; Splice at 1,350 m: A step down of 0.15 dB with no spike: a fusion splice doesn't reflect.; Bend at 1,950 m: A step with no spike, like a splice, but 0.60 dB at 1550 nm against 0.10 dB at 1310 nm: a bend loses more at the longer wavelength. Shoot both to tell them apart.; End of the fiber at 2,700 m: A tall spike, the glass-to-air reflection at -14.7 dB, then the trace drops into the noise floor..](sheets/reading-an-otdr-trace.png){ loading=lazy }](sheets/reading-an-otdr-trace-letter.pdf)
+
+An OTDR sends pulses into the fiber and plots the light scattered back against distance. The line slopes down with the fiber's attenuation, 0.4 dB/km here; each event changes it in its own way.
+
+- **Print:** [PDF, US Letter](sheets/reading-an-otdr-trace-letter.pdf) · [PDF, ISO A4](sheets/reading-an-otdr-trace-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/reading-an-otdr-trace.png) · [SVG](sheets/reading-an-otdr-trace.svg)
+- **Data:** [JSON](../howto/data/reading-an-otdr-trace.json) · [Trace events CSV](../howto/data/reading-an-otdr-trace-events.csv)
+- **To be verified:** Telcordia SR-4731 event terms and IEC 61746 (#152, #153); ANSI/TIA-568.3-E loss allowances (#77)
 
 ### Connectors and pluggables
 
@@ -100,6 +141,19 @@ Every module to one scale, front (the cable end) to the left. Sizes from the MSA
 
 ### Copper
 
+#### Anatomy of a copper channel: from the switch to the device
+
+r1 · 1 page
+
+[![A channel drawn left to right: Switch, Equipment cord, Patch panel, Patch cord, Patch panel, Horizontal cable, Consolidation point (optional), Cable, Outlet, Work area cord, Device, with its 4 connections numbered. The permanent link runs from the second patch panel to the outlet, at most 90 m with 3 connections; the channel runs from cord end to cord end, at most 100 m with 4. A chart of the channel insertion loss allowed across frequency: Cat 5e to 100 MHz, 24 dB at the top; Cat 6 to 250 MHz, 35.9 dB at the top; Cat 6A to 500 MHz, 49.3 dB at the top. Rules: Longest: channel 100 m, permanent link 90 m; Connections: channel 4, permanent link 3; Horizontal cable: channel 90 m, permanent link 90 m; Cords, all together: channel 10 m, permanent link none; Cords at 26 AWG, with 90 m horizontal: channel 8 m, permanent link none; Delay skew: channel 50 ns, permanent link 44 ns.](sheets/copper-channel.png){ loading=lazy }](sheets/copper-channel-letter.pdf)
+
+The permanent link is the cabling built into the building, tested once it is installed; the channel adds the cords at each end and is what the equipment sees. Keep the horizontal cable to 90 m and the cords to 10 m together, and the channel stays within 100 m.
+
+- **Print:** [PDF, US Letter](sheets/copper-channel-letter.pdf) · [PDF, ISO A4](sheets/copper-channel-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/copper-channel.png) · [SVG](sheets/copper-channel.svg)
+- **Data:** [JSON](../howto/data/copper-channel.json) · [Channels and permanent links CSV](../howto/data/copper-channel-links.csv)
+- **To be verified:** ANSI/TIA-568.2-D, for the limits carried from 568-C.2 (#136)
+
 #### PoE at a glance: PSE types and power classes
 
 r1 · 1 page
@@ -125,6 +179,35 @@ The two schemes differ only on pins 1, 2, 3, 6: the orange and green pairs trade
 - **Share:** [PNG, 1920 × 1080](sheets/rj45-pinouts.png) · [SVG](sheets/rj45-pinouts.svg)
 - **Data:** [JSON](../howto/data/rj45-pinouts.json) · [RJ45 pins CSV](../howto/data/rj45-pinouts-pins.csv)
 - **To be verified:** ANSI/TIA-568.2-D (#136); IEEE 802.3 clauses 14, 25, 33, 40 and 145 (#82)
+
+### PON and FTTx
+
+#### PON at a glance: wavelengths, loss classes and a split worked
+
+r1 · 1 page
+
+[![Wavelength bands on one scale from 1250 to 1600 nm: GPON B+ downstream 1480–1500 nm, upstream 1260–1360 nm; GPON C+ downstream 1480–1500 nm, upstream 1290–1330 nm; XGS-PON N1, N2, E1, E2 downstream 1575–1580 nm, upstream 1260–1280 nm. Attenuation range of each path loss class: GPON B+ 13 to 28 dB; GPON C+ 17 to 32 dB; XGS-PON N1 14 to 29 dB; XGS-PON N2 16 to 31 dB; XGS-PON E1 18 to 33 dB; XGS-PON E2 20 to 35 dB. Systems: GPON (ITU-T G.984.2) 2.49 Gb/s down, 1.24 Gb/s up; XGS-PON (ITU-T G.9807.1) 9.95 Gb/s down, 9.95 Gb/s up. A 1:32 split worked: Fiber 0.74 dB; Connectors (mated pairs) 3 dB; Splices 0.6 dB; Splitters 1:8 and 1:4 18.1 dB; Cable margin 3 dB; Total, against class B+ 13 to 28 dB 25.44 dB.](sheets/pon-at-a-glance.png){ loading=lazy }](sheets/pon-at-a-glance-letter.pdf)
+
+GPON and XGS-PON can share one fiber once GPON's upstream keeps to the narrow 1290–1330 nm band, clear of XGS-PON's 1260–1280 nm. The class sets the loss the ODN must fall within: a 1:32 split over 2.46 km loses 25.44 dB, inside class B+ with 2.56 dB to spare.
+
+- **Print:** [PDF, US Letter](sheets/pon-at-a-glance-letter.pdf) · [PDF, ISO A4](sheets/pon-at-a-glance-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/pon-at-a-glance.png) · [SVG](sheets/pon-at-a-glance.svg)
+- **Data:** [JSON](../howto/data/pon-at-a-glance.json) · [Optical path loss classes CSV](../howto/data/pon-at-a-glance-classes.csv)
+- **To be verified:** ITU-T G.984.2 and G.9807.1 class tables (#374)
+
+### Networking
+
+#### IPv4 subnetting: prefixes, masks and hosts
+
+r1 · 1 page
+
+[![Worked example 192.168.10.77/26 in binary: Address 192.168.10.77, 11000000.10101000.00001010.01001101; Mask /26 255.255.255.192, 11111111.11111111.11111111.11000000; Network 192.168.10.64, 11000000.10101000.00001010.01000000; Broadcast 192.168.10.127, 11000000.10101000.00001010.01111111; hosts 192.168.10.65 to 192.168.10.126, 62 usable. Table of prefix lengths: /8 mask 255.0.0.0, 16,777,216 addresses, 16,777,214 usable; /9 mask 255.128.0.0, 8,388,608 addresses, 8,388,606 usable; /10 mask 255.192.0.0, 4,194,304 addresses, 4,194,302 usable; /11 mask 255.224.0.0, 2,097,152 addresses, 2,097,150 usable; /12 mask 255.240.0.0, 1,048,576 addresses, 1,048,574 usable; /13 mask 255.248.0.0, 524,288 addresses, 524,286 usable; /14 mask 255.252.0.0, 262,144 addresses, 262,142 usable; /15 mask 255.254.0.0, 131,072 addresses, 131,070 usable; /16 mask 255.255.0.0, 65,536 addresses, 65,534 usable; /17 mask 255.255.128.0, 32,768 addresses, 32,766 usable; /18 mask 255.255.192.0, 16,384 addresses, 16,382 usable; /19 mask 255.255.224.0, 8,192 addresses, 8,190 usable; /20 mask 255.255.240.0, 4,096 addresses, 4,094 usable; /21 mask 255.255.248.0, 2,048 addresses, 2,046 usable; /22 mask 255.255.252.0, 1,024 addresses, 1,022 usable; /23 mask 255.255.254.0, 512 addresses, 510 usable; /24 mask 255.255.255.0, 256 addresses, 254 usable; /25 mask 255.255.255.128, 128 addresses, 126 usable; /26 mask 255.255.255.192, 64 addresses, 62 usable; /27 mask 255.255.255.224, 32 addresses, 30 usable; /28 mask 255.255.255.240, 16 addresses, 14 usable; /29 mask 255.255.255.248, 8 addresses, 6 usable; /30 mask 255.255.255.252, 4 addresses, 2 usable; /31 mask 255.255.255.254, 2 addresses, 2 usable; /32 mask 255.255.255.255, 1 addresses, 1 usable. Special-purpose blocks: 0.0.0.0/8 This network (RFC 791, Section 3.2); 10.0.0.0/8 Private use (RFC 1918, Section 3); 100.64.0.0/10 Shared address space (carrier-grade NAT) (RFC 6598); 127.0.0.0/8 Loopback (RFC 1122, Section 3.2.1.3); 169.254.0.0/16 Link-local (automatic addressing) (RFC 3927); 172.16.0.0/12 Private use (RFC 1918, Section 3); 192.0.2.0/24 Documentation (TEST-NET-1) (RFC 5737); 192.168.0.0/16 Private use (RFC 1918, Section 3); 198.18.0.0/15 Benchmarking (RFC 2544); 198.51.100.0/24 Documentation (TEST-NET-2) (RFC 5737); 203.0.113.0/24 Documentation (TEST-NET-3) (RFC 5737); 224.0.0.0/4 Multicast (RFC 5771); 240.0.0.0/4 Reserved for future use (RFC 1112, Section 4); 255.255.255.255/32 Limited broadcast (RFC 919, Section 7; RFC 8190).](sheets/ipv4-subnetting.png){ loading=lazy }](sheets/ipv4-subnetting-letter-portrait.pdf)
+
+The prefix length counts the network bits; the rest number the hosts. Each bit fewer doubles the addresses, and a subnet gives up two of them, its network and broadcast: a /30 has 2 hosts, but a /31 point-to-point link uses all 2 of its addresses.
+
+- **Print:** [PDF, US Letter](sheets/ipv4-subnetting-letter-portrait.pdf) · [PDF, ISO A4](sheets/ipv4-subnetting-a4-portrait.pdf)
+- **Share:** [PNG, 1700 × 2200](sheets/ipv4-subnetting.png) · [SVG](sheets/ipv4-subnetting.svg)
+- **Data:** [JSON](../howto/data/ipv4-subnetting.json) · [Prefix lengths CSV](../howto/data/ipv4-subnetting-prefixes.csv) · [Special-purpose blocks CSV](../howto/data/ipv4-subnetting-blocks.csv)
 
 ## More to look up
 

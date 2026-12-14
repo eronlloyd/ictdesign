@@ -749,3 +749,128 @@ def test_link_card_without_a_drawing_shows_its_lede_and_rejects_an_empty_title()
         LinkCard("  ")
     with pytest.raises(ReferenceSheetError, match="too long"):
         LinkCard("word " * 200).page()
+
+
+def test_otdr_sheet_reads_every_value_from_the_traces():
+    from ictdesign.refsheets.otdr import BEND_M, picks, traces
+
+    s = sheet("reading-an-otdr-trace")
+    ts = traces()
+    for nm, t in ts.items():
+        for e in t.events:
+            row = s.item(f"{nm}-{e.index}")[1]
+            assert (row["position_m"], row["loss_db"]) == (round(e.position_m, 1), e.loss_db)
+    bend = {nm: next(e.loss_db for e in t.events if abs(e.position_m - BEND_M) < 1)
+            for nm, t in ts.items()}  # fmt: skip
+    assert bend[1550] > bend[1310]
+    texts = _texts(s.page("wide"))
+    assert f"{bend[1550]:.2f} dB at 1550 nm" in s.alt and f"{bend[1310]:.2f} dB at 1310" in s.alt
+    assert [t for t in texts if t[:3] in ("1. ", "2. ", "3. ", "4. ")] == [
+        "1. Connection at 150 m", "2. Splice at 1,350 m", "3. Bend at 1,950 m",
+        "4. End of the fiber at 2,700 m"]  # fmt: skip
+    assert len(picks(ts[1310])) == 4
+    assert f"{ts[1310].events[0].slope_db_per_km:g} dB/km" in s.lede
+
+
+def test_fiber_reach_sheet_charts_every_pmd_as_the_model_gives_it():
+    from ictdesign.optical.ethernet import pmds
+
+    s = sheet("fiber-reach")
+    for p in pmds():
+        row = s.item(p.slug)[1]
+        assert (row["om3_m"], row["om4_m"], row["om5_m"], row["smf_m"]) == (
+            p.reach_m("om3"),
+            p.reach_m("om4"),
+            p.reach_m("om5"),
+            p.reach_m("smf"),
+        )
+        assert p.name in s.alt
+    texts = _texts(s.page("wide"))
+    assert "400 m" in texts and "10 km" in texts
+    assert s.sources[0].startswith("IEEE Std 802.3-2022, Clauses 52,")
+
+
+def test_ipv4_subnetting_sheet_matches_the_calculator():
+    from ictdesign.network.subnet import calculate, special_ranges
+    from ictdesign.refsheets.subnetting import binary_rows
+
+    s = sheet("ipv4-subnetting")
+    for n in range(8, 33):
+        r = calculate(f"10.0.0.0/{n}")
+        row = s.item(f"prefix-{n}")[1]
+        assert (row["netmask"], row["addresses"], row["usable_hosts"]) == (
+            r.netmask,
+            r.total_addresses,
+            r.usable_hosts,
+        )
+    # hand check: /26 leaves 6 host bits, 2**6 - 2 = 62 hosts
+    assert s.item("prefix-26")[1]["usable_hosts"] == 2**6 - 2
+    assert [b for _, b, _ in binary_rows()] == [
+        "192.168.10.77",
+        "255.255.255.192",
+        "192.168.10.64",
+        "192.168.10.127",
+    ]
+    assert len(s.data[1].rows) == len(special_ranges())
+    for f in s.formats:
+        assert s.check(f) == []
+    texts = _texts(s.page("letter-portrait"))
+    assert "26 network bits" in texts and "6 host bits" in texts
+
+
+def test_optical_loss_budget_sheet_shows_the_library_s_numbers():
+    from ictdesign.optical.budget import PowerInput, calculate_loss, calculate_power
+    from ictdesign.refsheets.loss_budget import LINK, PRESET, equations
+
+    s = sheet("optical-loss-budget")
+    loss = calculate_loss(LINK)
+    power = calculate_power(PowerInput.from_preset(PRESET, attenuation_max_db=loss.total_db))
+    # hand check: 0.4 dB/km x 2.5 km + 2 x 0.5 dB + 4 x 0.1 dB + 3 dB margin = 5.4 dB
+    assert s.item("total")[1]["loss_db"] == round(0.4 * 2.5 + 2 * 0.5 + 4 * 0.1 + 3, 2)
+    assert s.item("allowed")[1]["loss_db"] == round(power.max_attenuation_db, 2) == 6.2
+    alts = [eq.alt for _, eq in equations()]
+    assert alts[0].endswith("equals 5.4 dB")
+    assert "−13.6 dBm" in alts[2] and "0.8 dB" in alts[3]
+    assert power.passes
+    for f in s.formats:
+        assert s.check(f) == []
+
+
+def test_copper_channel_sheet_states_the_transmission_limits():
+    from ictdesign.copper.transmission import combined_cord_length_m, limits
+
+    s = sheet("copper-channel")
+    for slug in ("cat5e-channel", "cat6-permanent-link", "cat6a-channel"):
+        row = s.item(slug)[1]
+        category, _, link = slug.partition("-")
+        lim = limits(category, link)
+        assert (row["max_length_m"], row["max_connections"], row["max_mhz"]) == (
+            lim.max_length_m,
+            lim.max_connections,
+            lim.max_mhz,
+        )
+    # hand check of the outlet formula: (102 - 90) / 1.5 = 8 m of 26 AWG cord
+    assert combined_cord_length_m(90, 26) == 8.0
+    texts = _texts(s.page("wide"))
+    assert "Permanent link: at most 90 m, 3 connections" in texts
+    for f in s.formats:
+        assert s.check(f) == []
+
+
+def test_pon_sheet_shows_every_class_and_the_worked_split():
+    from ictdesign.network.pon.classes import path_classes
+    from ictdesign.refsheets.pon import worked
+
+    s = sheet("pon-at-a-glance")
+    for c in path_classes():
+        row = s.item(c.slug)[1]
+        assert (row["min_loss_db"], row["max_loss_db"]) == c.range_db
+    w = worked()
+    # hand check: 1:8 (10.7 dB) and 1:4 (7.4 dB) splitters, 2.46 km at 0.3 dB/km, six
+    # connections at 0.5 dB, six splices at 0.1 dB and a 3 dB margin
+    assert round(w.loss.total_db, 2) == round(10.7 + 7.4 + 2.46 * 0.3 + 6 * 0.5 + 6 * 0.1 + 3, 2)
+    assert w.passes and "25.44 dB" in s.lede
+    texts = _texts(s.page("wide"))
+    assert "13 to 28 dB" in texts and "20 to 35 dB" in texts
+    for f in s.formats:
+        assert s.check(f) == []
