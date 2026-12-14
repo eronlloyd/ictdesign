@@ -35,6 +35,15 @@
     "letter": "de9a99246eb9be7aaa5d40f655ebdc86d3aa9755da6a206053868be3dc51db1b",
     "a4": "b8e888686d4e1634dd19587cb5de55325aacb8457b452a6ab2bc4bd9565737b3"
   },
+  "fiber-reach": {
+    "wide": "2989c2748e7ba8b052441b2524c75addeb9ac210631ad5a3aa6ca5e4969fd266",
+    "letter": "17d618abbe9333e07034725fc10f770f911aeaa36768349f488e5a1eb19c45a6",
+    "a4": "db30241252efd618cb1b6e509bdc7cac5767a982710b67752d8ccfe5dbff29aa"
+  },
+  "fiber-reach/10gbase-sr": {
+    "letter": "f9cb8552edd6c2ec70f02a3c3fb45bf7615c5752887afd8fdae2ac350120ed76",
+    "a4": "da90af1e63be3843aae0df83e64e9adfb6af6abb7561404ac3c75d8a9b1ed359"
+  },
   "mpo-polarity": {
     "portrait": "550da24412f2574672293a3c9ff91e89fb9b938eb0138089d1a50343fb984ac4",
     "letter": "82bd2aa18a7fae739cbbbc94aebcf3f085fdb122d4f06a72fbc7f211175488b1",

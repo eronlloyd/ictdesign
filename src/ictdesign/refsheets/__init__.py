@@ -9,7 +9,7 @@ on a social image size or a paper size from ``FORMATS``. A ``LinkCard`` (``refsh
 is the 1200 × 630 px picture a page shows when it is shared, as each blog post's is.
 
 >>> len(SHEETS), sorted(SHEETS)[:3]
-(9, ['connector-field-guide', 'connector-types', 'fiber-cables'])
+(10, ['connector-field-guide', 'connector-types', 'fiber-cables'])
 >>> sheet("rj45-pinouts").formats
 ('wide', 'letter', 'a4')
 """
@@ -22,6 +22,7 @@ from .connectors import connector_field_guide
 from .data import DataSheetError, DataTable, Field
 from .fiber_cables import fiber_cables
 from .fiber_colors import fiber_color_code
+from .fiber_reach import fiber_reach
 from .form_factors import pluggable_form_factors
 from .layout import (
     CREDIT,
@@ -52,6 +53,7 @@ SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
     "fiber-cables": fiber_cables,
     "fiber-color-code": fiber_color_code,
     "reading-an-otdr-trace": reading_an_otdr_trace,
+    "fiber-reach": fiber_reach,
 }
 
 
@@ -70,5 +72,5 @@ __all__ = [
     "DataTable", "Field", "DataSheetError",
     "SHEETS", "sheet", "connector_field_guide", "connector_types", "poe_at_a_glance",
     "mpo_polarity", "fiber_cables", "fiber_color_code", "pluggable_form_factors",
-    "rj45_pinouts", "reading_an_otdr_trace",
+    "rj45_pinouts", "reading_an_otdr_trace", "fiber_reach",
 ]  # fmt: skip

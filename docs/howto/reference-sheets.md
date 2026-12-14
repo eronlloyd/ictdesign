@@ -24,7 +24,7 @@ sheet in the library is on the [Resources](../resources/index.md) page, to print
 ```pycon
 >>> from ictdesign.refsheets import SHEETS, sheet
 >>> sorted(SHEETS)
-['connector-field-guide', 'connector-types', 'fiber-cables', 'fiber-color-code', 'mpo-polarity', 'pluggable-form-factors', 'poe-at-a-glance', 'reading-an-otdr-trace', 'rj45-pinouts']
+['connector-field-guide', 'connector-types', 'fiber-cables', 'fiber-color-code', 'fiber-reach', 'mpo-polarity', 'pluggable-form-factors', 'poe-at-a-glance', 'reading-an-otdr-trace', 'rj45-pinouts']
 >>> s = sheet("rj45-pinouts")
 >>> s.title
 'RJ45 pinouts: T568A, T568B and the pins each application uses'
@@ -153,6 +153,21 @@ the end of the fiber. Every loss and reflectance on it is read from the traces:
 
 <!-- output: d as reading-an-otdr-trace-wide.svg -->
 ![Reading an OTDR trace: the whole 1310 nm trace of a 2.7 km campus link with its event table, beside four zoomed panels: a connection at 150 m with a spike and a 0.38 dB step, a splice at 1,350 m with a 0.15 dB step, a bend at 1,950 m losing 0.10 dB at 1310 nm and 0.60 dB at 1550 nm, and the end of the fiber at 2,700 m](images/reading-an-otdr-trace-wide.svg)
+
+Fiber reach charts how far each Ethernet application goes on each fiber, from the rows in
+[`ethernet_pmds.toml`](../reference/data/ethernet_pmds.md) that
+[`optical.ethernet`](../reference/optical/ethernet.md) reads, multimode in meters on the left
+and single-mode in kilometers on the right:
+
+```pycon
+>>> from ictdesign.optical.ethernet import pmd
+>>> pmd("400GBASE-SR4.2").reach_m("OM4")
+100
+>>> d = sheet("fiber-reach").page("wide")
+```
+
+<!-- output: d as fiber-reach-wide.svg -->
+![Fiber reach: bars for seven multimode applications from 10GBASE-SR to 800GBASE-SR8 on OM3, OM4 and OM5, falling from 300 to 400 m at 10 Gb/s to 60 to 150 m above it, beside bars for nine single-mode applications from 500 m for DR to 10 km for LR](images/fiber-reach-wide.svg)
 
 ## Pick a format
 

@@ -770,3 +770,21 @@ def test_otdr_sheet_reads_every_value_from_the_traces():
         "4. End of the fiber at 2,700 m"]  # fmt: skip
     assert len(picks(ts[1310])) == 4
     assert f"{ts[1310].events[0].slope_db_per_km:g} dB/km" in s.lede
+
+
+def test_fiber_reach_sheet_charts_every_pmd_as_the_model_gives_it():
+    from ictdesign.optical.ethernet import pmds
+
+    s = sheet("fiber-reach")
+    for p in pmds():
+        row = s.item(p.slug)[1]
+        assert (row["om3_m"], row["om4_m"], row["om5_m"], row["smf_m"]) == (
+            p.reach_m("om3"),
+            p.reach_m("om4"),
+            p.reach_m("om5"),
+            p.reach_m("smf"),
+        )
+        assert p.name in s.alt
+    texts = _texts(s.page("wide"))
+    assert "400 m" in texts and "10 km" in texts
+    assert s.sources[0].startswith("IEEE Std 802.3-2022, Clauses 52,")

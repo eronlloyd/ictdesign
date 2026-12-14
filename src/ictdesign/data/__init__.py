@@ -29,7 +29,8 @@ and their optical path loss classes, ITU-T G.984.2 and G.9807.1) and ``clearance
 (IEEE C37.2 device function numbers for power single lines) and ``bonding.toml``
 (TIA-607 bonding conductor sizes and minimums) and ``backbone.toml`` (TIA-568 backbone
 distances by media), ``network.toml`` (network tiers and their oversubscription limits),
-``optics.toml`` (fabric optics and the fibers each port lights), ``form_factors.toml``
+``optics.toml`` (fabric optics and the fibers each port lights), ``ethernet_pmds.toml``
+(Ethernet optical PMDs and their reach on each fiber category), ``form_factors.toml``
 (pluggable transceiver form factors: module sizes, lanes, management and power),
 ``specifications.toml`` (the MSA and SFF documents behind them, with revision and status),
 ``superpods.toml`` (the compute fabrics of NVIDIA DGX SuperPOD generations and AMD Helios)
