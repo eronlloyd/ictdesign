@@ -1,8 +1,9 @@
 name: NetBox round trip
 # Loads GPU cluster generations into a live NetBox and reads them back (#194), through the
-# netbox-marked cases of tests/test_netbox_roundtrip.py. Pull requests that touch the data
-# model, serialization or public API run the representative generation; nightly runs, manual
-# runs, release-* pull requests and the Release workflow run all of them (#303).
+# netbox-marked cases of tests/test_netbox_roundtrip.py. Pull requests don't run it: every
+# generation runs nightly on main and on every release/* branch, before each release in the
+# Release workflow (which won't publish until they pass), and on demand from the Actions tab
+# on any branch (#303).
 on:
   schedule:
     - cron: "17 6 * * *"
@@ -18,24 +19,6 @@ on:
       scope:
         type: string
         default: all
-  pull_request:
-    paths:
-      - src/ictdesign/__init__.py
-      - src/ictdesign/serialize.py
-      - src/ictdesign/schemas/**
-      - src/ictdesign/network/__init__.py
-      - src/ictdesign/network/netbox.py
-      - src/ictdesign/network/frontend.py
-      - src/ictdesign/network/rail.py
-      - src/ictdesign/network/topology.py
-      - src/ictdesign/spaces/netbox.py
-      - src/ictdesign/spaces/racks.py
-      - src/ictdesign/data/racks.toml
-      - src/ictdesign/data/superpods.toml
-      - scripts/netbox_roundtrip.py
-      - tests/conftest.py
-      - tests/test_netbox_roundtrip.py
-      - .github/workflows/netbox.yml
 permissions:
   contents: read
 concurrency:
@@ -45,24 +28,40 @@ jobs:
   generations:
     runs-on: ubuntu-latest
     outputs:
-      slugs: ${{ steps.pick.outputs.slugs }}
+      cases: ${{ steps.pick.outputs.cases }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: astral-sh/setup-uv@v7
-      - run: uv sync --locked
       - id: pick
         env:
           EVENT: ${{ github.event_name }}
-          HEAD_REF: ${{ github.head_ref }}
           SCOPE: ${{ inputs.scope }}
+        # A nightly run covers main and every release/* branch; any other run, the ref it was
+        # started on. Each branch lists its own generations.
         run: |
           scope=${SCOPE:-all}
-          if [ "$EVENT" = pull_request ] && [[ "$HEAD_REF" != release-* ]]; then scope=one; fi
-          slugs=$(uv run --no-sync pytest -q --collect-only --netbox="$scope" \
-                    tests/test_netbox_roundtrip.py \
-                  | sed -n 's/.*::test_round_trip\[\(.*\)\]$/\1/p' | jq -R . | jq -sc .)
-          echo "scope $scope: $slugs"
-          echo "slugs=$slugs" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT" = schedule ]; then
+            targets=$( (echo "main $(git rev-parse origin/main)"
+                        git for-each-ref --format='%(refname:lstrip=3) %(objectname)' \
+                          'refs/remotes/origin/release/*') )
+          else
+            targets="$GITHUB_REF_NAME $GITHUB_SHA"
+          fi
+          cases="[]"
+          while read -r ref sha; do
+            git checkout -q --detach "$sha"
+            uv sync --locked -q
+            for slug in $(uv run --no-sync pytest -q --collect-only --netbox="$scope" \
+                            tests/test_netbox_roundtrip.py \
+                          | sed -n 's/.*::test_round_trip\[\(.*\)\]$/\1/p'); do
+              cases=$(jq -c --arg r "$ref" --arg s "$sha" --arg g "$slug" \
+                        '. + [{ref: $r, sha: $s, slug: $g}]' <<< "$cases")
+            done
+          done <<< "$targets"
+          echo "scope $scope: $cases"
+          echo "cases=$cases" >> "$GITHUB_OUTPUT"
   roundtrip:
     needs: generations
     runs-on: ubuntu-latest
@@ -70,12 +69,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        slug: ${{ fromJSON(needs.generations.outputs.slugs) }}
+        include: ${{ fromJSON(needs.generations.outputs.cases) }}
+    name: roundtrip (${{ matrix.ref }}, ${{ matrix.slug }})
     env:
       NETBOX_URL: http://localhost:8000
       NETBOX_TOKEN: 0123456789abcdef0123456789abcdef01234567  # a throwaway NetBox in this job
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.sha }}
       - uses: astral-sh/setup-uv@v7
       - run: uv sync --locked
       - name: Start NetBox
