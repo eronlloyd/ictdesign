@@ -8,7 +8,7 @@ from ictdesign.draw import to_svg
 from ictdesign.pathways import components, detail
 from ictdesign.pathways.components import MATERIALS, material_of, product
 from ictdesign.pathways.detail import add_pathways, counts, pathway_plan
-from ictdesign.spaces.floor import Floor, Layout, Pathway, floor_plan, rect
+from ictdesign.spaces.floor import Floor, Keepout, Layout, Pathway, floor_plan, rect
 from ictdesign.spaces.racks import Rack, rack_type
 
 
@@ -117,3 +117,61 @@ def test_fitting_radius():
     assert fitting_radius("waterfall")[0] == pytest.approx(101.6)
     own = replace(product("generic:ladder-12x4"), radius_mm=609.6)
     assert fitting_radius("ladder", own) == (609.6, "the product generic:ladder-12x4")
+
+
+def test_inside():
+    from ictdesign.geometry.plan import inside
+
+    sq = rect(0, 0, 100, 100)
+    assert inside((50, 50), sq)
+    assert not inside((150, 50), sq)
+    assert not inside((50, -1), sq)
+
+
+def test_rods_straddle_the_tray():
+    lay = room()
+    sup = next(c for c in components.components(lay) if c.kind == "support")
+    (x1, y1), (x2, y2) = components.rods(sup)
+    half = 304.8 / 2 + components.TRAPEZE_OVERHANG_MM - components.ROD_INSET_MM
+    assert x1 == x2 == sup.points[0][0]
+    assert sorted((y1, y2)) == pytest.approx([835 - half, 835 + half], abs=0.1)
+
+
+def test_support_clash_with_an_overhead_keepout():
+    lay = room()
+    assert [p.kind for p in components.check_supports(lay)] == ["support-fitting"]
+    lay.floor.keepouts.append(Keepout("Light", rect(1600, 550, 250, 150), "lighting", 2700, 2800))
+    clash = [p for p in components.check_supports(lay) if p.kind == "support-clash"]
+    assert len(clash) == 1
+    assert clash[0].refs == ("pathway:Tray:1:support:1", "Light")
+    assert "Light (lighting)" in clash[0].message
+    # Only the rod in the light is ringed, plus the bend with a bare run (and the legend swatch).
+    rings = [
+        it for it, _, _ in pathway_plan(lay).walk() if getattr(it, "style", "") == "support-problem"
+    ]
+    assert len(rings) == 3
+    rings = [r for r in rings if getattr(r, "meta", None) and r.meta.kind == "problem"]
+    assert len(rings) == 2
+    assert (round(rings[0].cx), round(rings[0].cy)) == (1712, 638)
+    # Below the tray, or on the floor, it is no clash.
+    lay.floor.keepouts[-1] = Keepout("Light", rect(1600, 550, 250, 150), "lighting", 1000, 2000)
+    assert not [p for p in components.check_supports(lay) if p.kind == "support-clash"]
+
+
+def test_support_clash_with_a_tray_above():
+    lay = room()
+    lay.pathways.append(Pathway("Upper", ((1500, 640), (2000, 640)), 152.4, elevation_mm=2700))
+    clash = [p for p in components.check_supports(lay) if p.kind == "support-clash"]
+    assert [p.refs for p in clash] == [("pathway:Tray:1:support:1", "Upper")]
+    assert "multi-tier trapeze" in clash[0].message
+    # Lower it below Tray and the clash turns over: Tray's rods are clear, Upper's run through.
+    lay.pathways[-1] = replace(lay.pathways[-1], elevation_mm=2000)
+    clash = [p for p in components.check_supports(lay) if p.kind == "support-clash"]
+    assert [p.refs[1] for p in clash] == ["Tray"]
+    assert all(p.refs[0].startswith("pathway:Upper:") for p in clash)
+
+
+def test_problems_off_draws_no_rings():
+    d = pathway_plan(room(), problems=False)
+    assert "problem" not in dict(counts(d))
+    assert "support-problem" not in to_svg(d)

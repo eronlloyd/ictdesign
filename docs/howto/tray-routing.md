@@ -166,7 +166,7 @@ its product or the carrier's usual finish:
 >>> from ictdesign.pathways.detail import counts, pathway_plan
 >>> d = pathway_plan(wide)
 >>> sorted(counts(d).items())
-[('bend', 2), ('radius', 2), ('rung', 69), ('support', 7), ('waterfall', 13)]
+[('bend', 2), ('problem', 2), ('radius', 2), ('rung', 69), ('support', 7), ('waterfall', 13)]
 ```
 
 <!-- output: d as tray-pathways-detail.svg -->
@@ -232,6 +232,31 @@ its cables across the 360 from the five before it:
 >>> print(next(p for p in plan.problems if p.kind == "cable-dam"))
 warning (cable-dam): 72 cables drop out of Row A (pathway:Row A:1) to A6 across 360 cables running on past them, a bundle about 54 mm deep, over 50% of the 102 mm tray: the dropping cables pile up over it (a cable dam). Give them a lane on the drop's side, or route the cables running past in another tray.
 ```
+
+## Supports
+
+[`pathways.components`](../reference/pathways/components.md) places a support under each
+segment, at most one support span apart: a trapeze and its two hanger rods over the floor, a
+stand under a raised floor. `check_supports` finds those that need a second look: a hanger rod
+that runs through a light, a sprinkler head, a duct, a beam or another tray above, and a
+fitting with no support within 2 ft on one of its runs (NEMA VE 2, needs validation, pending).
+The plans above ring them in red. Here a light fixture sits where one of Row A's rods comes
+down:
+
+```pycon
+>>> from ictdesign.pathways.components import check_supports
+>>> from ictdesign.spaces.floor import Keepout
+>>> wide.floor.keepouts.append(Keepout("Light 1", rect(5600, 1400, 600, 150), "lighting", 3000, 3100))
+>>> for p in check_supports(wide):
+...     print(p)
+warning (support-clash): A hanger rod of pathway:Row A:1:support:2 runs through Light 1 (lighting): move the support along the tray or hang it from a bridge across.
+warning (support-fitting): fitting:Row A:v1+Spine:v0 (bend) has no support within 610 mm on its west, south runs: add one on each side.
+warning (support-fitting): fitting:Row B:v1+Spine:v1 (bend) has no support within 610 mm on its west, north runs: add one on each side.
+>>> d = pathway_plan(wide, title="Hall 1: supports to check")
+```
+
+<!-- output: d as tray-supports.svg -->
+![The hall's trays with a light fixture over Row A, the hanger rod through it ringed in red, and both corners onto the spine ringed for a missing support](images/tray-supports.svg)
 
 ## A cable schedule
 

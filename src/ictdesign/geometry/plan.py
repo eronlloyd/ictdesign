@@ -16,7 +16,7 @@ False
 
 from collections.abc import Iterable
 
-__all__ = ["Box", "Point", "bounding_box", "boxes_overlap", "grow_box"]
+__all__ = ["Box", "Point", "bounding_box", "boxes_overlap", "grow_box", "inside"]
 
 Point = tuple[float, float]
 Box = tuple[float, float, float, float]  # x0, y0, x1, y1
@@ -38,3 +38,28 @@ def boxes_overlap(a: Box, b: Box, tol: float = 1e-6) -> bool:
 def grow_box(b: Box, d: float) -> Box:
     """A box grown by ``d`` (mm) on every side, or shrunk where ``d`` is negative."""
     return b[0] - d, b[1] - d, b[2] + d, b[3] + d
+
+
+def inside(p: Point, polygon: Iterable[Point]) -> bool:
+    """Whether point ``p`` is inside the closed outline ``polygon`` (on its edge counts as
+    inside), by the even-odd rule.
+
+    >>> inside((5, 5), [(0, 0), (10, 0), (10, 10), (0, 10)])
+    True
+    >>> inside((15, 5), [(0, 0), (10, 0), (10, 10), (0, 10)])
+    False
+    """
+    pts = list(polygon)
+    x, y = p
+    hit = False
+    for (x1, y1), (x2, y2) in zip(pts, pts[1:] + pts[:1], strict=True):
+        if (
+            min(y1, y2) - 1e-9 <= y <= max(y1, y2) + 1e-9
+            and min(x1, x2) - 1e-9 <= x <= max(x1, x2) + 1e-9
+        ):
+            cross = (x2 - x1) * (y - y1) - (y2 - y1) * (x - x1)
+            if abs(cross) <= 1e-9 * max(1.0, abs(x2 - x1) + abs(y2 - y1)):
+                return True  # on the edge
+        if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
+            hit = not hit
+    return hit
