@@ -145,7 +145,18 @@ def _materials() -> dict[str, Material]:
 
 
 def material(slug: str) -> Material:
-    """A material of ``data/rf_materials.toml`` by slug."""
+    """A material of ``data/rf_materials.toml`` by slug.
+
+    Parameters
+    ----------
+    slug
+        The material's slug.
+
+    Returns
+    -------
+    Material
+        The material.
+    """
     try:
         return _materials()[slug]
     except KeyError:
@@ -201,7 +212,22 @@ def _cross(o: Point, a: Point, b: Point) -> float:
 def crossed(walls, start: Point, end: Point) -> list[tuple[Wall, float]]:
     """The walls the straight path from ``start`` to ``end`` crosses, nearest first, each with
     the angle (degrees from the wall's normal) the path crosses it at. A path that only touches
-    a wall's end, or runs along it, doesn't cross it."""
+    a wall's end, or runs along it, doesn't cross it.
+
+    Parameters
+    ----------
+    walls
+        The ``Wall`` objects on the plan.
+    start
+        The path's start, in plan mm.
+    end
+        The path's end, in plan mm.
+
+    Returns
+    -------
+    list[tuple[Wall, float]]
+        Each wall crossed and its angle, nearest first.
+    """
     found = []
     dx, dy = end[0] - start[0], end[1] - start[1]
     for w in walls:

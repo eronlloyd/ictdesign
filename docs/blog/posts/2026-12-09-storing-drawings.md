@@ -39,7 +39,7 @@ model inside it. `load` reads either back:
 ...         Rect(ak14_x_mm, 0, 600, 1200, stroke="#000", title="AK14"),
 ...     )
 >>> folder = Path(tempfile.mkdtemp())
->>> a = save(hall(600), folder / "hall-A.json", Revision("A", issued="2026-12-01", by="EL"))
+>>> a = save(hall(600), folder / "hall-A.json", revision=Revision("A", issued="2026-12-01", by="EL"))
 >>> rev_a = load(a)
 >>> rev_a.revision.name, rev_a.revision.issued, rev_a.hash == content_hash(hall(600))
 ('A', '2026-12-01', True)
@@ -82,7 +82,9 @@ False
 >>> b = save(
 ...     hall(3000),
 ...     folder / "hall-B.svg",
-...     Revision("B", issued="2026-12-09", note="AK14 to the end of the row", parent=rev_a.hash),
+...     revision=Revision(
+...         "B", issued="2026-12-09", note="AK14 to the end of the row", parent=rev_a.hash
+...     ),
 ... )
 >>> load(b).revision.parent == rev_a.hash
 True

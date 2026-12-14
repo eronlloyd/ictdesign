@@ -43,6 +43,20 @@ def spread(links: int, over: int) -> list[int]:
     """``links`` shared over ``over`` switches as weighted ECMP shares them: as evenly as they
     go, one more on the first where they don't.
 
+    Parameters
+    ----------
+    links
+        How many links.
+    over
+        How many switches share them.
+
+    Returns
+    -------
+    list[int]
+        Each switch's share, in order.
+
+    Examples
+    --------
     >>> spread(24, 4), spread(64, 12)
     ([6, 6, 6, 6], [6, 6, 6, 6, 5, 5, 5, 5, 5, 5, 5, 5])
     """
@@ -70,6 +84,46 @@ def ethernet_fabric(nodes: int, *, nodes_per_su: int, node_ports: int = 2, gbps:
     the spines in ``ETH``; the storage appliances and management nodes (``storage`` and
     ``management-nodes``, one device each) have no rack, being the customer's. Raises
     ValueError when a leaf or the spines run out of ports.
+
+    Parameters
+    ----------
+    nodes
+        How many compute nodes.
+    nodes_per_su
+        The nodes in each scalable unit.
+    node_ports
+        The fabric ports on each node.
+    gbps
+        The speed of every port, in Gb/s.
+    leaves_per_su
+        The compute leaves in each SU.
+    leaf_uplinks
+        The uplinks of each compute leaf.
+    storage_leaves
+        How many storage leaves.
+    storage_links
+        The links from the storage to each storage leaf.
+    management_leaves
+        How many management leaves.
+    management_uplinks
+        The links from the management nodes to each management leaf; None for one to each spine.
+    spines
+        How many spines; None for the fewest that take every uplink.
+    switch_ports
+        The ports of each switch, counted at ``gbps``.
+    optic
+        The optic on each link, a row of ``data/optics.toml``.
+    media
+        The fiber each link runs on.
+    nodes_per_rack
+        The nodes in each rack.
+    name
+        The topology's name.
+
+    Returns
+    -------
+    Topology
+        The fabric, with every device in its rack.
     """
     if nodes < 1 or nodes_per_su < 1 or node_ports < 1 or leaves_per_su < 1:
         raise FrontendError("A fabric needs nodes, an SU size, node ports and leaves.")
@@ -134,6 +188,30 @@ def out_of_band(topologies: list[Topology], *, node_ports: int = 1, rack_ports: 
     a DPU's), every switch one, and every rack that holds servers ``rack_ports`` more for
     its other managed devices (NVLink switch trays, power shelves, PDUs). A group from
     ``topology.group`` counts its ``quantity``.
+
+    Parameters
+    ----------
+    topologies
+        The fabrics whose devices it serves.
+    node_ports
+        The OOB ports on each server.
+    rack_ports
+        More ports in every rack that holds servers, for its other managed devices.
+    switch_ports
+        The ports of each OOB switch.
+    uplinks
+        The uplinks of each OOB switch.
+    uplink_gbps
+        The speed of each uplink, in Gb/s.
+    spines
+        The spines the uplinks are spread over.
+    name
+        The topology's name.
+
+    Returns
+    -------
+    Topology
+        The OOB network.
     """
     ports: dict[str, int] = {}
     racks_with_servers: set[str] = set()
@@ -187,8 +265,27 @@ def _row(slug: str) -> dict:
 def superpod_ethernet(slug: str, sus: int = 1, **kw) -> Topology:
     """A generation's converged Ethernet (storage and in-band) fabric at ``sus`` SUs, with
     the spines and storage leaves NVIDIA tabulates for the smallest size that holds them;
-    ``**kw`` overrides ``ethernet_fabric``'s arguments. Raises KeyError for a generation
-    with no Ethernet row."""
+    ``**kw`` overrides ``ethernet_fabric``'s arguments.
+
+    Parameters
+    ----------
+    slug
+        The generation, a row of ``data/superpods.toml``.
+    sus
+        How many scalable units.
+    **kw
+        Arguments of ``ethernet_fabric`` to override.
+
+    Returns
+    -------
+    Topology
+        The converged Ethernet fabric.
+
+    Raises
+    ------
+    KeyError
+        The generation is unknown, or has no Ethernet row.
+    """
     row = _row(slug)
     i = _size(row, sus)
     args = {
@@ -207,7 +304,20 @@ def superpod_ethernet(slug: str, sus: int = 1, **kw) -> Topology:
 
 def superpod_oob(slug: str, sus: int = 1) -> Topology:
     """A generation's OOB network at ``sus`` SUs: a switch in every rack of its compute and
-    Ethernet fabrics, as ``data/superpods.toml`` counts the ports."""
+    Ethernet fabrics, as ``data/superpods.toml`` counts the ports.
+
+    Parameters
+    ----------
+    slug
+        The generation, a row of ``data/superpods.toml``.
+    sus
+        How many scalable units.
+
+    Returns
+    -------
+    Topology
+        The OOB network.
+    """
     row = _row(slug)
     fabrics = [superpod(slug, sus), superpod_ethernet(slug, sus)]
     return out_of_band(fabrics, node_ports=row["oob_node_ports"],
@@ -230,7 +340,18 @@ class EthernetCounts:
 
 
 def ethernet_counts(t: Topology) -> EthernetCounts:
-    """Switches and cables of a fabric from ``ethernet_fabric``."""
+    """Switches and cables of a fabric from ``ethernet_fabric``.
+
+    Parameters
+    ----------
+    t
+        A fabric from ``ethernet_fabric``.
+
+    Returns
+    -------
+    EthernetCounts
+        The fabric's switches and cables.
+    """
     leaves = [d.name for d in t.devices if d.tier == "leaf"]
     up = [k for k in t.links if k.b.startswith("eth-spine")]
     storage = [k for k in t.links if k.a == "storage"]

@@ -56,6 +56,16 @@ should. Give it a trace per wavelength and it tells bends from splices; the
 $ ictutils otdr a-1310.sor a-1550.sor --channel link.toml
 ```
 
+## Close out a review
+
+`ictutils markups` reads the markups reviewers left on a PDF set and writes a punch list: CSV,
+a PDF report with a crop of each markup, and with `--fail-on-open` exit 1 while any is still
+open. The [markups guide](markups.md) shows it end to end:
+
+```console
+$ ictutils markups set.pdf --pdf report.pdf --csv punch.csv --fail-on-open
+```
+
 ## Check and build a catalog
 
 `--check` validates a SKU list without writing anything; each problem goes to standard error

@@ -24,7 +24,7 @@ your catalog).
 A coupler's coupling_db is nominal, within ± tolerance_db.
 
 family: lmr (VHF and UHF land mobile, 136-520 MHz), ps (public safety, VHF to 900 MHz, for an
-ERRCS carrying VHF or UHF with 700 and 800 MHz on one coax, 136-960 MHz), das (350-2700 MHz)
+ERCES carrying VHF or UHF with 700 and 800 MHz on one coax, 136-960 MHz), das (350-2700 MHz)
 or wide (617-4000 MHz, for CBRS and C-band as well). A wider part loses a little more.
 ```
 

@@ -142,7 +142,22 @@ class Level:
 
 @keywords("source_dbmv")
 def chain_loss(chain, mhz: float, *, source_dbmv: float = 0.0) -> Level:
-    """Each part's loss at ``mhz``, and the level ``source_dbmv`` leaves after them all."""
+    """Each part's loss at ``mhz``, and the level ``source_dbmv`` leaves after them all.
+
+    Parameters
+    ----------
+    chain
+        The parts, from the source out.
+    mhz
+        The frequency.
+    source_dbmv
+        The level at the source.
+
+    Returns
+    -------
+    Level
+        Each part's loss and the level left.
+    """
     return Level(mhz, source_dbmv,
                  tuple((p.label, round(p.loss_db(mhz), 2)) for p in chain))  # fmt: skip
 
@@ -191,7 +206,31 @@ def downstream(source_dbmv: float, chain, *, mhz=(54, 1000), device: str = "docs
     as the drop cables' data sheets go: 54 and 1000 MHz), from
     ``source_dbmv`` at the lowest frequency. ``source_tilt_db`` is how much higher the source
     is at the highest frequency than at the lowest (amplifiers are often set to tilt up to make
-    up the cable's slope), applied in proportion across the band."""
+    up the cable's slope), applied in proportion across the band.
+
+    Parameters
+    ----------
+    source_dbmv
+        The source's level at the lowest frequency.
+    chain
+        The parts, from the source out.
+    mhz
+        The frequencies to check.
+    device
+        The DOCSIS interface whose input range applies.
+    source_tilt_db
+        How much higher the source is at the highest frequency.
+
+    Returns
+    -------
+    Downstream
+        The levels at the outlet.
+
+    Raises
+    ------
+    BudgetError
+        No frequency is given, or the device has no RF levels.
+    """
     i = _docsis(device)
     freqs = sorted(mhz)
     if not freqs:
@@ -237,7 +276,29 @@ class Upstream:
 def upstream(target_dbmv: float, chain, *, mhz: float = 40, device: str = "docsis-3.0") -> Upstream:
     """What the modem must transmit at ``mhz`` for its signal to reach the head of ``chain`` at
     ``target_dbmv``: the target plus the chain's loss there (gains are taken as passive
-    upstream only if the amplifier passes the return band; give them as ``Loss`` otherwise)."""
+    upstream only if the amplifier passes the return band; give them as ``Loss`` otherwise).
+
+    Parameters
+    ----------
+    target_dbmv
+        The level wanted at the head of the chain.
+    chain
+        The parts, from the head out.
+    mhz
+        The upstream frequency.
+    device
+        The DOCSIS interface whose transmit range applies.
+
+    Returns
+    -------
+    Upstream
+        What the modem must transmit.
+
+    Raises
+    ------
+    BudgetError
+        The frequency is outside the device's upstream band.
+    """
     i = _docsis(device)
     lo, hi = i.upstream_mhz
     if not lo <= mhz <= hi:

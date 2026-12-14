@@ -96,7 +96,23 @@ def categories() -> tuple[ConnectorCategory, ...]:
 
 def category(name: str) -> ConnectorCategory:
     """Connecting hardware of a category, named as ``copper.media`` reads it: ``Cat 6A``,
-    ``cat6a``, ``Class EA``."""
+    ``cat6a``, ``Class EA``.
+
+    Parameters
+    ----------
+    name
+        The category, as ``copper.media`` reads it.
+
+    Returns
+    -------
+    ConnectorCategory
+        The connecting hardware.
+
+    Raises
+    ------
+    ComponentError
+        The category has no connecting hardware in the library.
+    """
     cat = _twisted_pair(name)
     found = _connectors().get(cat.slug)
     if found is None:
@@ -106,7 +122,23 @@ def category(name: str) -> ConnectorCategory:
 
 def mated_category(parts) -> TwistedPair:
     """The category a set of mated parts (cable, cords, jacks, plugs, panels) performs at: the
-    lowest of them."""
+    lowest of them.
+
+    Parameters
+    ----------
+    parts
+        The mated parts.
+
+    Returns
+    -------
+    TwistedPair
+        The category they perform at.
+
+    Raises
+    ------
+    ComponentError
+        No parts are given, or one has no connecting hardware in the library.
+    """
     found = [_twisted_pair(p) if isinstance(p, str) else p for p in parts]
     if not found:
         raise ComponentError("No parts given.")
@@ -188,7 +220,23 @@ def splitters() -> tuple[Splitter, ...]:
 
 
 def splitter(name: str | int) -> Splitter:
-    """A splitter by its ways (``4``) or slug (``"4-way"``, ``"3-way-balanced"``)."""
+    """A splitter by its ways (``4``) or slug (``"4-way"``, ``"3-way-balanced"``).
+
+    Parameters
+    ----------
+    name
+        The ways, or the splitter's slug.
+
+    Returns
+    -------
+    Splitter
+        The splitter.
+
+    Raises
+    ------
+    ComponentError
+        No splitter has that name.
+    """
     text = str(name).strip().lower()
     if re.fullmatch(r"\d+", text):
         text += "-way"

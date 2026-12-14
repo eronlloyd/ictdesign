@@ -21,6 +21,18 @@ GROUPS = (2, 3, 4)  # the striped groups: positions 13-24, 25-36 and 37-48
 def stripe_heading(group: int) -> str:
     """What a striped group is called, from the data: its positions and its stripe.
 
+    Parameters
+    ----------
+    group
+        The group, from 1.
+
+    Returns
+    -------
+    str
+        The heading.
+
+    Examples
+    --------
     >>> stripe_heading(2)
     '13–24: black stripe'
     """
@@ -69,7 +81,20 @@ def chart_drawing() -> Drawing:
 
 def example_drawing(fibers: int = EXAMPLE[0], fiber: int = EXAMPLE[1]) -> Drawing:
     """How fiber ``fiber`` of a cable of ``fibers`` (12 a tube) is found: the tubes in a ring
-    with its tube marked, then that tube's fibers with it marked, and the working in words."""
+    with its tube marked, then that tube's fibers with it marked, and the working in words.
+
+    Parameters
+    ----------
+    fibers
+        The cable's fiber count.
+    fiber
+        The fiber to find.
+
+    Returns
+    -------
+    Drawing
+        The worked example.
+    """
     cable = FiberCable("Example", fibers)
     s = strand(cable, fiber)
     d = Drawing(units="mm", stroke=0.25, font=FONT_MM, title="Finding a fiber")

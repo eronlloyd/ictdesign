@@ -163,6 +163,10 @@ class Lane:
 
 @dataclass(frozen=True, slots=True)
 class End:
+    """One end of an assembly: its connector (a slug of ``data/connectors.toml``), the
+    ferrule polish (``pc``, ``upc``, ``apc``; empty for copper and coax) and, for MPO and
+    MMC, whether it is ``pinned`` (male) or ``unpinned`` (female)."""
+
     connector: str  # a slug of data/connectors.toml
     polish: Polish = ""  # pc, upc, apc ("" for copper and coax)
     pins: Pins = ""  # MPO and MMC: pinned (male) or unpinned (female)
@@ -196,6 +200,53 @@ class Legs:
     def __post_init__(self):
         if self.leg_length_m <= 0 or self.stagger_m < 0:
             raise AssemblyError("Legs need a positive length and a stagger of 0 or more.")
+
+
+@dataclass(frozen=True, slots=True)
+class Breakout:
+    """Where a hybrid cable's shared jacket ends at one end: how far the fiber unit runs past
+    it to its plugs, and how far the power pairs run to their bare ends, as factory breakouts
+    are made (a short fiber leg into a radio, a longer power leg to a surge protector). The
+    assembly's ``length`` is overall, end to end: the legs are inside it."""
+
+    fiber_m: float
+    power_m: float
+
+    def __post_init__(self):
+        if self.fiber_m <= 0 or self.power_m <= 0:
+            raise AssemblyError("A breakout's fiber and power legs need positive lengths.")
+
+    @property
+    def text(self) -> str:
+        """``fiber 1 m power 3 m``, as a line writes it."""
+        return f"fiber {self.fiber_m:g} m power {self.power_m:g} m"
+
+
+def breakout_rows(breakouts: tuple[Breakout, ...]) -> list[tuple[str, str]]:
+    """A spec sheet's rows for a hybrid cable's breakouts: one for both ends when they are
+    the same, else one for each end.
+
+    Parameters
+    ----------
+    breakouts
+        ``Assembly.breakouts``.
+
+    Returns
+    -------
+    list[tuple[str, str]]
+        The rows, as (field, value).
+
+    Examples
+    --------
+    >>> breakout_rows((Breakout(1, 3), Breakout(0.5, 2)))
+    [('Breakout, end A', 'fiber 1 m, power 3 m'), ('Breakout, end B', 'fiber 0.5 m, power 2 m')]
+    """
+    if not breakouts:
+        return []
+    row = [f"fiber {b.fiber_m:g} m, power {b.power_m:g} m" for b in breakouts]
+    if row[0] == row[1]:
+        return [("Breakout, both ends", row[0])]
+    return [("Breakout, end A", row[0]), ("Breakout, end B", row[1])]
 
 
 @dataclass(frozen=True, slots=True)
@@ -297,6 +348,8 @@ class Assembly:
     b_mixed: tuple[Plugs, ...] = ()
     # DC power pairs under the same jacket, bare at both ends: a hybrid cable (fiber only).
     power: tuple[Conductors, ...] = ()
+    # A hybrid cable's breakout at end A and end B, or () for none given.
+    breakouts: tuple[Breakout, ...] = ()
 
     def __post_init__(self):
         # the name is filled in after this runs when built from a part number
@@ -334,6 +387,15 @@ class Assembly:
                 if c.count % 2:
                     raise AssemblyError(f"{who}: power conductors come in pairs, out and "
                                         f"back; {c.text} is an odd count.")  # fmt: skip
+        if self.breakouts:
+            if not self.power:
+                raise AssemblyError(f"{who}: only a hybrid cable (an assembly with power) has "
+                                    "a breakout of fiber and power legs.")  # fmt: skip
+            if len(self.breakouts) != 2:
+                raise AssemblyError(f"{who}: give a breakout for end A and one for end B.")
+            if sum(max(b.fiber_m, b.power_m) for b in self.breakouts) >= self.length_m:
+                raise AssemblyError(f"{who}: the breakouts' legs leave no shared jacket; the "
+                                    "length is end to end, legs included.")  # fmt: skip
         for side, end, positions in (("A", self.a, self.profile.a_positions),
                                      *(("B", e, self.profile.b_positions)
                                        for e in dict.fromkeys(self.ends("B")))):  # fmt: skip
@@ -375,7 +437,8 @@ class Assembly:
             return self
         from .catalog import _name, part_number
 
-        bare = replace(self, power=(), label="", color="", cable="", slug="", source="")
+        bare = replace(self, power=(), breakouts=(), label="", color="", cable="", slug="",
+                       source="")  # fmt: skip
         return replace(bare, name=_name(bare), part_number=part_number(bare))
 
     def voltage_drop_v(self, current_a: float, temperature_c: float = 20.0) -> float:
@@ -472,6 +535,22 @@ def assemblies() -> dict[str, Assembly]:
 
 
 def assembly(slug: str) -> Assembly:
+    """A generic assembly from ``data/assemblies.toml`` by its slug.
+
+    Parameters
+    ----------
+    slug
+        Its slug, such as ``lc-lc-duplex-om4-2m``.
+
+    Returns
+    -------
+    Assembly
+
+    Raises
+    ------
+    AssemblyError
+        For a slug the table doesn't have.
+    """
     try:
         return assemblies()[slug]
     except KeyError:
@@ -479,7 +558,18 @@ def assembly(slug: str) -> Assembly:
 
 
 def spec(asm: Assembly) -> list[tuple[str, str]]:
-    """The rows of a spec sheet, as (field, value)."""
+    """The rows of a spec sheet, as (field, value).
+
+    Parameters
+    ----------
+    asm
+        The assembly.
+
+    Returns
+    -------
+    list[tuple[str, str]]
+        The rows.
+    """
     p = asm.profile
     out = [
         ("Name", asm.name),
@@ -495,6 +585,7 @@ def spec(asm: Assembly) -> list[tuple[str, str]]:
         out.append(("Legs", f"{asm.legs.leg_length_m:g} m{stagger}"))
     for c in asm.power:
         out.append(("Power conductors", power_row(c, asm.length_m)))
+    out += breakout_rows(asm.breakouts)
     for name, v in (("Label", asm.label), ("Color", asm.color),
                     ("Part number", asm.part_number)):  # fmt: skip
         if v:
@@ -504,7 +595,20 @@ def spec(asm: Assembly) -> list[tuple[str, str]]:
 
 def power_row(c: Conductors, length_m: float) -> str:
     """``2 × 16 AWG Cu, 13.17 Ω/km at 20 °C, 1.32 Ω out and back``, or where the resistance
-    is not published, the conductors and why."""
+    is not published, the conductors and why.
+
+    Parameters
+    ----------
+    c
+        The power conductors.
+    length_m
+        The cable's length.
+
+    Returns
+    -------
+    str
+        The row's text.
+    """
     from ..power.conductors import ConductorError, loop_ohm
 
     try:
@@ -522,7 +626,18 @@ BOM_HEADER = ("Quantity", "Assembly", "Cable type", "Profile", "End A", "End B",
 
 
 def bom(items: list[Assembly]) -> list[tuple]:
-    """Bill of materials lines: one per distinct assembly, with its count (see ``BOM_HEADER``)."""
+    """Bill of materials lines: one per distinct assembly, with its count (see ``BOM_HEADER``).
+
+    Parameters
+    ----------
+    items
+        The assemblies, repeats included.
+
+    Returns
+    -------
+    list[tuple]
+        One line per distinct assembly.
+    """
     counts = Counter(items)
     return [
         (n, a.name, a.type, a.profile.slug, a.end_label("A"), a.end_label("B"),
@@ -550,7 +665,20 @@ def assembly_drawing(asm: Assembly, detail: str = "detailed") -> Drawing:
     TIA-568 color for the cable type and polish) with each end's mating face enlarged below,
     fiber positions numbered; ``"simple"`` draws plain bodies with the panel footprints. The
     cable takes its TIA-598 jacket color (``splices.jacket``); copper takes the assembly's
-    ``color``, or gray."""
+    ``color``, or gray.
+
+    Parameters
+    ----------
+    asm
+        The assembly.
+    detail
+        ``detailed`` or ``simple``.
+
+    Returns
+    -------
+    Drawing
+        The assembly drawing.
+    """
     if detail not in ("detailed", "simple"):
         raise AssemblyError("detail is detailed or simple.")
     if asm.power:
@@ -698,7 +826,20 @@ def assembly_drawing(asm: Assembly, detail: str = "detailed") -> Drawing:
 
 def zoom_label(name: str, mag: float) -> str:
     """``End A face view, 3× zoom``: how much a face view is enlarged, worded so that it
-    does not read as a count of faces."""
+    does not read as a count of faces.
+
+    Parameters
+    ----------
+    name
+        What the view shows, such as ``End A face view``.
+    mag
+        How much it is enlarged.
+
+    Returns
+    -------
+    str
+        The label.
+    """
     return f"End {name} face view, {mag:.3g}× zoom"
 
 
@@ -707,7 +848,28 @@ def draw_faces(d: Drawing, asm: Assembly, xa: float, xb: float, y: float,
                *, face_h: float = 46.0) -> float:  # fmt: skip
     """Each end's mating face, enlarged, key up, as seen looking into the plug, centered on
     ``xa`` and ``xb`` from ``y`` down, each labeled with its zoom; returns the y under them.
-    ``d`` needs ``parts.plugs.PART_STYLES`` and a ``quiet`` style."""
+    ``d`` needs ``parts.plugs.PART_STYLES`` and a ``quiet`` style.
+
+    Parameters
+    ----------
+    d
+        The drawing to draw on.
+    asm
+        The assembly.
+    xa
+        End A's center.
+    xb
+        End B's center.
+    y
+        The top of the faces.
+    face_h
+        The height each face takes.
+
+    Returns
+    -------
+    float
+        The y under the faces.
+    """
     from ..parts.plugs import plug, plug_face, tone_for
 
     p = asm.profile
@@ -728,7 +890,28 @@ def draw_lane_map(d: Drawing, asm: Assembly, x: float, y: float, width: float,
                   *, heading: str = "") -> float:  # fmt: skip
     """The assembly's ends, profile, polarity and type on one line at ``y``, ``heading``
     before them, and its lane map under it, four to a row: A connector.position →
-    B connector.position; returns the y under them. ``d`` needs ``label`` and ``quiet``."""
+    B connector.position; returns the y under them. ``d`` needs ``label`` and ``quiet``.
+
+    Parameters
+    ----------
+    d
+        The drawing to draw on.
+    asm
+        The assembly.
+    x
+        The left edge.
+    y
+        The first line's y.
+    width
+        The width the map takes.
+    heading
+        Text before the line.
+
+    Returns
+    -------
+    float
+        The y under the map.
+    """
     p = asm.profile
     d.add(Text(x, y, f"{heading}A: {asm.end_label('A')} · B: {asm.end_label('B')} · "
                f"{p.slug} · type {asm.polarity} · {asm.type}", 2.8,
@@ -744,7 +927,8 @@ def draw_lane_map(d: Drawing, asm: Assembly, x: float, y: float, width: float,
 
 __all__ = ["AssemblyError",
     "BOM_HEADER", "LENGTH_UNITS", "NETBOX_CABLE_TYPES", "PINS", "POLARITIES", "POLISHES",
-    "Assembly", "Conductors", "End", "Lane", "Legs", "Pins", "Plugs", "Polarity", "Polish",
-    "Profile", "assemblies", "assembly", "assembly_drawing", "bom", "draw_faces",
+    "Assembly", "Breakout", "Conductors", "End", "Lane", "Legs", "Pins", "Plugs", "Polarity",
+    "Polish", "Profile", "assemblies", "assembly", "assembly_drawing", "bom", "breakout_rows",
+    "draw_faces",
     "draw_lane_map", "power_row", "spec", "zoom_label",
 ]  # fmt: skip

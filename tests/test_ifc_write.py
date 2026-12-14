@@ -160,7 +160,7 @@ def test_header_credits_the_library_and_carries_a_notice(monkeypatch, tmp_path):
     assert not f.by_type("IfcOwnerHistory")
     monkeypatch.setenv("SOURCE_DATE_EPOCH", "1765584000")
     path = tmp_path / "room.ifc"
-    write_ifc(*room()[:1], path, room()[1])
+    write_ifc(*room()[:1], path, plant=room()[1])
     text = path.read_text(encoding="utf-8")
     assert "FILE_NAME('room.ifc','2025-12-13T00:00:00'" in text
 

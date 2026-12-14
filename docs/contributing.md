@@ -48,6 +48,7 @@ uv run pytest -q
 | `T20` | `print()` in the library. Scripts, examples and tests may print |
 | `TID253` | An optional dependency (`ezdxf`, `matplotlib`, `PIL`, `reportlab`, `networkx`, `numpy`, `sympy`) imported at module level in the library |
 | `RUF` | Unused unpacked names, `itertools.pairwise`, unused `noqa`, ambiguous `and`/`or` |
+| `D` | Docstrings in the library, NumPy convention: a docstring on every public module, class and function, a summary ending in a period, and well-formed `Parameters`, `Returns` and other sections |
 
 The rules left out, and why, are commented in `pyproject.toml`. Lines are 100 characters.
 Code blocks in Markdown are formatted too, so keep `pycon` examples formatter-clean.
@@ -128,6 +129,8 @@ These are how the library is already written. Reviewers check them.
   docstring. Where a module has `__all__`, keep it grouped by topic.
 - **NumPy docstrings.** A one-line summary, then `Parameters`, `Returns`, `Raises` and
   `Examples` as they apply. Examples are `>>>` doctests, run in CI, so their output is exact.
+  Ruff's `D` rules check the sections; the summary may wrap onto a second line and says what
+  the function gives (*The fiber's loss in dB.*), not a command.
 - **Tests and changelog.** Every change adds tests and a changelog fragment: a file in
   [`changelog.d/`](https://github.com/eronlloyd/ictdesign/blob/main/changelog.d/README.md),
   never an edit to `CHANGELOG.md`, so pull requests don't conflict. A change with nothing for

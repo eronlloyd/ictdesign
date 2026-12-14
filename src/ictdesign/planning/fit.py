@@ -130,7 +130,22 @@ def fit_layout(plan: CapacityPlan, clearance_slug: str = "generic-cold-aisle",
                *, ceiling_mm: float = CEILING_MM) -> Fit:  # fmt: skip
     """The plan laid out on a floor and checked; see the module's description. Rows are
     placed with the ``clearance_slug`` of ``data/clearances.toml``, under a ``ceiling_mm``
-    clear height."""
+    clear height.
+
+    Parameters
+    ----------
+    plan
+        The capacity plan.
+    clearance_slug
+        The rows' clearance, a row of ``data/clearances.toml``.
+    ceiling_mm
+        The clear height.
+
+    Returns
+    -------
+    Fit
+        The layout and what its checks found.
+    """
     c = clearance(clearance_slug)
     with_rows = [s for s in plan.spaces if s.rows]
     path_a = [s for s in plan.spaces if not s.rows and s.area_m2 is not None
@@ -238,7 +253,25 @@ def drift(plan: CapacityPlan, layout: Layout, *, rooms: dict[str, Space] | None 
     planned (by rack group, ``<space>-<row>``), a room larger than the plan's area for it by
     more than ``tolerance`` (a warning: the plan's assumption needs updating), and a floor
     larger than the plan's (an error where the plan's floor area is proposed or confirmed,
-    as a site's limit is, and a warning where it is only assumed)."""
+    as a site's limit is, and a warning where it is only assumed).
+
+    Parameters
+    ----------
+    plan
+        The capacity plan.
+    layout
+        The layout to compare.
+    rooms
+        The layout's room for each plan space, by name; the layout's spaces by their names by
+    default.
+    tolerance
+        The share by which a room may exceed the plan's area.
+
+    Returns
+    -------
+    list[Problem]
+        The problems found.
+    """
     out: list[Problem] = []
     placed: dict[str, int] = {}
     for p in layout.racks:

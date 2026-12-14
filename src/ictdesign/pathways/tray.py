@@ -37,6 +37,7 @@ from dataclasses import dataclass
 from .. import data
 from .._compat import keywords
 from ..cabling.cables import CableLine, Compartment, FillError, merge_lines
+from ..precision import EPS
 from ..units import ft_to_m, in_to_mm, lb_per_ft_to_kg_per_m
 from . import pull as pulling
 
@@ -52,6 +53,9 @@ MAX_TRAY_DEPTH_MM = in_to_mm(12.0)
 
 @dataclass(frozen=True, slots=True)
 class TrayType:
+    """A cable tray type: its NEC 392.22(A) fill limit, typical working load rating and what
+    it assumes, and the span the rating is for."""
+
     label: str
     nec_fraction: float  # NEC 392.22(A) limit for control/signal cables
     load_kg_per_m: float  # typical working load rating
@@ -106,7 +110,7 @@ class LoadInput:
     def __post_init__(self):
         for name, value in (("support span", self.span_m), ("rating span", self.rating_span_m)):
             if value is not None and not (
-                math.isfinite(value) and MIN_SPAN_M - 1e-9 <= value <= MAX_SPAN_M + 1e-9
+                math.isfinite(value) and MIN_SPAN_M - EPS <= value <= MAX_SPAN_M + EPS
             ):
                 raise FillError(
                     f"The {name} must be between {MIN_SPAN_M:.2f} and {MAX_SPAN_M:.2f} m."
@@ -120,12 +124,12 @@ class LoadInput:
             if self.rating_kg_per_m is not None:
                 raise FillError("Give a load class or a working load, not both.")
         r = self.rating_kg_per_m
-        if r is not None and not (math.isfinite(r) and 0 < r <= MAX_LOAD_KG_PER_M + 1e-9):
+        if r is not None and not (math.isfinite(r) and 0 < r <= MAX_LOAD_KG_PER_M + EPS):
             raise FillError(
                 f"The tray load rating must be more than 0 and at most {MAX_LOAD_KG_PER_M:g} kg/m."
             )
         t = self.tray_weight_kg_per_m
-        if t is not None and not (math.isfinite(t) and 0 < t <= MAX_TRAY_WEIGHT_KG_PER_M + 1e-9):
+        if t is not None and not (math.isfinite(t) and 0 < t <= MAX_TRAY_WEIGHT_KG_PER_M + EPS):
             raise FillError(
                 f"The tray weight must be more than 0 and at most "
                 f"{MAX_TRAY_WEIGHT_KG_PER_M:.3g} kg/m."
@@ -133,8 +137,23 @@ class LoadInput:
 
 
 def rating_at_span(load_kg_per_m: float, rated_span_m: float, span_m: float) -> float:
-    """A working load published at ``rated_span_m``, at the support span ``span_m``."""
-    if span_m <= rated_span_m + 1e-9:
+    """A working load published at ``rated_span_m``, at the support span ``span_m``.
+
+    Parameters
+    ----------
+    load_kg_per_m
+        The published working load.
+    rated_span_m
+        The span it is published at.
+    span_m
+        The support span.
+
+    Returns
+    -------
+    float
+        The working load at the span, in kg/m.
+    """
+    if span_m <= rated_span_m + EPS:
         return load_kg_per_m
     return load_kg_per_m * (rated_span_m / span_m) ** 2
 
@@ -151,6 +170,9 @@ def _rating(tray: TrayType, load: LoadInput) -> tuple[float, float, str, str | N
 
 @dataclass(frozen=True, slots=True)
 class Standard:
+    """A tray fill standard: its label and reference, the recommended initial fill, and a fixed
+    limit that overrides the tray type's own."""
+
     label: str
     reference: str
     target: float | None = None  # recommended initial fill, as a fraction
@@ -186,6 +208,8 @@ MIN_LANE_WIDTH_MM = in_to_mm(1.0)
 
 @dataclass(frozen=True, slots=True)
 class LaneInput:
+    """A lane of a cable tray: its width (None takes what is left) and the cables in it."""
+
     width_mm: float | None  # None takes the remaining width
     lines: list[CableLine]
     name: str = ""
@@ -193,23 +217,36 @@ class LaneInput:
 
 def resolve_lane_widths(lanes: Sequence[LaneInput],
                         tray_width_mm: float) -> tuple[list[float], float]:  # fmt: skip
-    """Width of each lane, and the tray width left unused (mm)."""
+    """Width of each lane, and the tray width left unused (mm).
+
+    Parameters
+    ----------
+    lanes
+        The lanes.
+    tray_width_mm
+        The tray's width.
+
+    Returns
+    -------
+    tuple[list[float], float]
+        (each lane's width, the width left).
+    """
     for lane in lanes:
         if lane.width_mm is not None and not (
-            math.isfinite(lane.width_mm) and lane.width_mm >= MIN_LANE_WIDTH_MM - 1e-9
+            math.isfinite(lane.width_mm) and lane.width_mm >= MIN_LANE_WIDTH_MM - EPS
         ):
             raise FillError(f"A lane must be at least {MIN_LANE_WIDTH_MM:g} mm wide.")
     fixed = sum(lane.width_mm for lane in lanes if lane.width_mm is not None)
     open_lanes = sum(1 for lane in lanes if lane.width_mm is None)
     if open_lanes > 1:
         raise FillError("Only one lane can take the remaining width; give the others a width.")
-    if fixed > tray_width_mm + 1e-9:
+    if fixed > tray_width_mm + EPS:
         raise FillError(
             f"The lanes add up to {fixed:g} mm, which is wider than the {tray_width_mm:g} mm tray."
         )
     if open_lanes:
         leftover = tray_width_mm - fixed
-        if leftover < MIN_LANE_WIDTH_MM - 1e-9:
+        if leftover < MIN_LANE_WIDTH_MM - EPS:
             raise FillError(
                 f"The other lanes leave only {max(leftover, 0):g} mm for the remaining lane "
                 f"(at least {MIN_LANE_WIDTH_MM:g} mm is needed)."
@@ -220,6 +257,9 @@ def resolve_lane_widths(lanes: Sequence[LaneInput],
 
 @dataclass(frozen=True, slots=True)
 class TrayFillResult:
+    """A tray's fill: the standard and tray type, the tray's size and usable area, the cables
+    and lanes, and the fill against the limit."""
+
     standard_slug: str
     standard_label: str
     reference: str
@@ -257,7 +297,7 @@ class TrayFillResult:
     @property
     def load_extrapolated(self) -> bool:
         """The support span is longer than the rating's: reduced, and to be confirmed."""
-        return self.span_m > self.rated_span_m + 1e-9
+        return self.span_m > self.rated_span_m + EPS
 
     @property
     def support_load_kg(self) -> float:
@@ -271,7 +311,7 @@ class TrayFillResult:
 
     @property
     def load_passes(self) -> bool:
-        return self.cable_weight_kg_per_m <= self.load_rating_kg_per_m + 1e-9
+        return self.cable_weight_kg_per_m <= self.load_rating_kg_per_m + EPS
 
     @property
     def load_default(self) -> bool:
@@ -284,11 +324,11 @@ class TrayFillResult:
     @property
     def subdivided(self) -> bool:
         """True when the tray is split into lanes (or part of it is left unused)."""
-        return len(self.lanes) > 1 or self.unused_width_mm > 1e-9
+        return len(self.lanes) > 1 or self.unused_width_mm > EPS
 
     @property
     def depth_capped(self) -> bool:
-        return self.depth_mm > self.calc_depth_mm + 1e-9
+        return self.depth_mm > self.calc_depth_mm + EPS
 
     @property
     def bar_pct(self) -> float:
@@ -321,16 +361,41 @@ def calculate_lanes(
 ) -> TrayFillResult:
     """Fill, cable load against the working load at the support span (``load``), and, when
     ``run`` (the tray route) is given, the pull of each lane's cables along it.
-    ``load_kg_per_m`` is short for a working load at the support span."""
+    ``load_kg_per_m`` is short for a working load at the support span.
+
+    Parameters
+    ----------
+    standard_slug
+        The fill standard's slug.
+    tray_slug
+        The tray type's slug.
+    width_mm
+        The tray's width.
+    depth_mm
+        The tray's depth.
+    lanes
+        The lanes.
+    load_kg_per_m
+        A working load at the support span, short for ``load``.
+    run
+        The tray route, to work out the pulls.
+    load
+        How the tray is supported and rated.
+
+    Returns
+    -------
+    TrayFillResult
+        The result.
+    """
     standard = STANDARDS.get(standard_slug)
     if standard is None:
         raise FillError(f"“{standard_slug}” is not a supported standard (use nec or tia).")
     tray = TRAY_TYPES.get(tray_slug)
     if tray is None:
         raise FillError(f"“{tray_slug}” is not a supported tray type.")
-    if not (math.isfinite(width_mm) and 0 < width_mm <= MAX_TRAY_WIDTH_MM + 1e-9):
+    if not (math.isfinite(width_mm) and 0 < width_mm <= MAX_TRAY_WIDTH_MM + EPS):
         raise FillError(f"The tray width must be more than 0 and at most {MAX_TRAY_WIDTH_MM:g} mm.")
-    if not (math.isfinite(depth_mm) and 0 < depth_mm <= MAX_TRAY_DEPTH_MM + 1e-9):
+    if not (math.isfinite(depth_mm) and 0 < depth_mm <= MAX_TRAY_DEPTH_MM + EPS):
         raise FillError(f"The tray depth must be more than 0 and at most {MAX_TRAY_DEPTH_MM:g} mm.")
     if load_kg_per_m is not None:
         if load is not None:
@@ -370,7 +435,7 @@ def calculate_lanes(
     min_width = None
     if len(lanes) == 1 and unused == 0:
         for candidate in TRAY_WIDTHS_MM:
-            if cable_area / _area(candidate, depth_mm) <= limit + 1e-9:
+            if cable_area / _area(candidate, depth_mm) <= limit + EPS:
                 min_width = candidate
                 break
 
@@ -428,7 +493,32 @@ def calculate(
     run: pulling.Run | None = None,
     load: LoadInput | None = None,
 ) -> TrayFillResult:
-    """Fill for the whole tray as a single lane."""
+    """Fill for the whole tray as a single lane.
+
+    Parameters
+    ----------
+    standard_slug
+        The fill standard's slug.
+    tray_slug
+        The tray type's slug.
+    width_mm
+        The tray's width.
+    depth_mm
+        The tray's depth.
+    lines
+        The cables.
+    load_kg_per_m
+        A working load at the support span, short for ``load``.
+    run
+        The tray route, to work out the pull.
+    load
+        How the tray is supported and rated.
+
+    Returns
+    -------
+    TrayFillResult
+        The result.
+    """
     return calculate_lanes(
         standard_slug,
         tray_slug,

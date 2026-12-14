@@ -55,6 +55,9 @@ class ComponentError(ICTDesignError):
 
 @dataclass(frozen=True, slots=True)
 class AttenuationGrade:
+    """An IEC 61753-1 connector attenuation grade: its letter, single-mode or multimode, the most
+    the mean may be and the most at least 97 % of connections may lose, and its source."""
+
     grade: str
     mode: Literal["single", "multi"]
     mean_db: float  # the most the mean may be
@@ -64,6 +67,9 @@ class AttenuationGrade:
 
 @dataclass(frozen=True, slots=True)
 class ReturnLossGrade:
+    """An IEC 61753-1 return loss grade: its number, mode, the least return loss mated (and
+    unmated), and its source."""
+
     grade: str
     mode: str
     min_db: float
@@ -78,6 +84,9 @@ class ReturnLossGrade:
 
 @dataclass(frozen=True, slots=True)
 class Splitter:
+    """A passive optical splitter: its inputs and outputs, the least and most insertion loss of
+    a path, and its source."""
+
     inputs: int
     outputs: int
     min_il_db: float
@@ -184,7 +193,23 @@ def _splitters() -> dict[tuple[int, int], Splitter]:
 
 
 def grade(name: str) -> AttenuationGrade:
-    """An attenuation grade: B, C or D for single-mode, Bm or Cm for multimode."""
+    """An attenuation grade: B, C or D for single-mode, Bm or Cm for multimode.
+
+    Parameters
+    ----------
+    name
+        ``B``, ``C``, ``D``, ``Bm`` or ``Cm``.
+
+    Returns
+    -------
+    AttenuationGrade
+        The grade.
+
+    Raises
+    ------
+    ComponentError
+        The name is not a defined grade.
+    """
     found = _grades().get(name.strip().lower())
     if found is None:
         known = ", ".join(g.grade for g in _grades().values())
@@ -193,11 +218,38 @@ def grade(name: str) -> AttenuationGrade:
 
 
 def grades(mode: str = "") -> tuple[AttenuationGrade, ...]:
+    """The connector attenuation grades.
+
+    Parameters
+    ----------
+    mode
+        ``single`` or ``multi`` for one mode's grades; empty for all.
+
+    Returns
+    -------
+    tuple of AttenuationGrade
+    """
     return tuple(g for g in _grades().values() if not mode or g.mode == mode)
 
 
 def return_loss_grade(name: str) -> ReturnLossGrade:
-    """A return loss grade: 1 to 4 for single-mode, 2m for multimode."""
+    """A return loss grade: 1 to 4 for single-mode, 2m for multimode.
+
+    Parameters
+    ----------
+    name
+        ``1`` to ``4``, or ``2m``.
+
+    Returns
+    -------
+    ReturnLossGrade
+        The grade.
+
+    Raises
+    ------
+    ComponentError
+        The name is not a defined grade.
+    """
     found = _rl_grades().get(str(name).strip().lower())
     if found is None:
         known = ", ".join(g.grade for g in _rl_grades().values())
@@ -206,7 +258,25 @@ def return_loss_grade(name: str) -> ReturnLossGrade:
 
 
 def splitter(outputs: int, inputs: int = 1) -> Splitter:
-    """The G.671 limits for an ``inputs`` × ``outputs`` splitter."""
+    """The G.671 limits for an ``inputs`` × ``outputs`` splitter.
+
+    Parameters
+    ----------
+    outputs
+        The outputs.
+    inputs
+        The inputs.
+
+    Returns
+    -------
+    Splitter
+        The limits.
+
+    Raises
+    ------
+    ComponentError
+        G.671 sets no limits for that splitter.
+    """
     found = _splitters().get((inputs, outputs))
     if found is None:
         known = ", ".join(s.slug for s in _splitters().values())
@@ -216,7 +286,12 @@ def splitter(outputs: int, inputs: int = 1) -> Splitter:
 
 
 def splitters() -> tuple[Splitter, ...]:
-    """Every splitter G.671 clause 6.5 sets limits for."""
+    """Every splitter G.671 clause 6.5 sets limits for.
+
+    Returns
+    -------
+    tuple of Splitter
+    """
     return tuple(_splitters().values())
 
 
@@ -254,7 +329,23 @@ def _allowances() -> dict[str, dict]:
 
 
 def loss_allowance(slug: str) -> tuple[float, float]:
-    """The loss allowed per mated pair and per splice, dB: ``tia-568-3-max`` or ``planning``."""
+    """The loss allowed per mated pair and per splice, dB: ``tia-568-3-max`` or ``planning``.
+
+    Parameters
+    ----------
+    slug
+        ``tia-568-3-max`` or ``planning``.
+
+    Returns
+    -------
+    tuple[float, float]
+        (per mated pair, per splice), in dB.
+
+    Raises
+    ------
+    ComponentError
+        The slug is not one of those.
+    """
     found = _allowances().get(slug)
     if found is None:
         raise ComponentError(f"“{slug}” is not a loss allowance (use "
@@ -268,7 +359,23 @@ PLANNING_CONNECTION_DB, PLANNING_SPLICE_DB = loss_allowance("planning")
 
 def combined_return_loss_db(return_losses_db) -> float:
     """The return loss of several reflections seen together, adding their powers and ignoring
-    the loss between them (the worst case): ``-10·log10(Σ 10^(-RL/10))``."""
+    the loss between them (the worst case): ``-10·log10(Σ 10^(-RL/10))``.
+
+    Parameters
+    ----------
+    return_losses_db
+        Each reflection's return loss.
+
+    Returns
+    -------
+    float
+        The combined return loss, in dB.
+
+    Raises
+    ------
+    ComponentError
+        No return loss is given.
+    """
     total = sum(10 ** (-rl / 10) for rl in return_losses_db)
     if total == 0:
         raise ComponentError("Give at least one return loss.")

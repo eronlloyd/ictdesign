@@ -249,8 +249,8 @@ class Plant:
         return [(t, k) for t in terms for k in range(1, self.positions(t) + 1)]
 
     def _flat(self, terms: tuple[Termination, ...], connectors: int, positions: int) -> bool:
-        """Do these terminations take a plug end of ``connectors`` × ``positions`` lanes by
-        their positions rather than one port a plug (a duplex interface on a duplex cord)?"""
+        """Whether these terminations take a plug end of ``connectors`` × ``positions`` lanes
+        by their positions rather than one port a plug (a duplex interface on a duplex cord)."""
         return len(terms) != connectors and len(self.slots(terms)) == connectors * positions
 
     # --- checks --------------------------------------------------------------------------------
@@ -284,7 +284,7 @@ class Plant:
         return out
 
     def _fit(self, i: int, cable: Cable) -> list[Problem]:
-        """Does each end of the cable fit the ports it lands on?"""
+        """Whether each end of the cable fits the ports it lands on, as problems."""
         asm = cable.assembly
         out = []
         if asm is None:
