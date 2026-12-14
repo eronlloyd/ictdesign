@@ -1,0 +1,894 @@
+"""Style files: a drawing's look kept apart from the drawing, saved, shared and applied to any
+drawing, as a QGIS ``.qml`` style is applied to any layer.
+
+The code that makes a drawing says *what* each part is (its ``Meta`` kind and data: a tray
+with ``fill_pct``, a cable with its ``service``); a ``StyleSheet`` says *how* it looks:
+
+* ``styles``: named styles, as ``Drawing.styles`` holds them, laid over the drawing's own
+  (a style file can change only a stroke and keep the rest);
+* ``renderers``: each picks the parts it ``applies`` to by an expression
+  (``draw.expressions``) and gives each a style by its data:
+
+  - ``Single``: one style for all of them;
+  - ``Categorized``: a style for each value of an expression (``service``: fiber, copper,
+    power), with a ``default`` for the rest;
+  - ``Graduated``: a style for each range of a number (``fill_pct`` from 0 to 40, 40 to 50,
+    50 and over); ``Graduated.from_breaks`` builds the ranges and their colors from a ramp;
+  - ``RuleBased``: rules, each a condition and a style; every rule that holds is drawn, in
+    order (an overlay rule can add a marker over a base rule), and an ``otherwise`` rule
+    when none does, as QGIS's rule-based renderer does.
+
+  A rule, category or range may also compute style values from the part's data, ``data``:
+  ``{"width": "0.4 + cables / 14"}``.
+
+``apply_style(drawing, sheet)`` gives the drawing restyled: the sheet's styles laid over its
+own, and each part a renderer applies to given the style it chooses, under a name of the
+renderer's (``"fill.Over 50 %"``). A part with no ``Meta`` of its own takes the one of the
+group it is in. A part's own colors and widths still win over a style's, as they always do;
+a style with a ``symbol`` replaces them. ``legend(sheet, x, y)`` draws a legend from the same
+renderers, so a legend can't disagree with the drawing.
+
+Style files are TOML (``load_style``, ``loads_style``, ``dumps_style``, ``save_style``), with
+a ``schema`` version so a newer file is refused rather than misread::
+
+    [style]
+    name = "Tray fill review"
+    schema = 1
+    source = "ictdesign.dev"
+
+    [styles.tray]
+    symbol = [{ type = "line", stroke = "#6b5a17", width = 4.2 },
+              { type = "line", stroke = "#f3d36b", width = 3.4 }]
+
+    [[renderers]]
+    name = "fill"
+    type = "graduated"
+    applies = "kind = 'tray'"
+    value = "fill_pct"
+    ranges = [{ lower = 0, upper = 40, label = "Under 40 %", style = { stroke = "#2f855a" } },
+              { lower = 40, label = "40 % and over", style = { stroke = "#c53030" } }]
+
+>>> from ictdesign.draw import Drawing, Meta, Polyline
+>>> sheet = loads_style('''
+... [style]
+... name = "Services"
+... schema = 1
+... [[renderers]]
+... name = "service"
+... type = "categorized"
+... value = "service"
+... categories = [{ value = "fiber", style = { stroke = "#00b8c7" } },
+...               { value = "copper", style = { stroke = "#2e66d9" } }]
+... ''')
+>>> d = Drawing().add(Polyline(((0, 0), (10, 0)), meta=Meta.of("C1", "cable", service="fiber")))
+>>> styled = apply_style(d, sheet)
+>>> styled.items[0].style, styled.style(styled.items[0]).stroke
+('service.fiber', '#00b8c7')
+"""
+
+import itertools
+import math
+import re
+import tomllib
+from collections.abc import Mapping
+from dataclasses import dataclass, field, fields, replace
+from pathlib import Path
+
+from ..errors import ICTDesignError
+from .drawing import Drawing
+from .expressions import ExpressionError, meta_record, parse, truthy
+from .shapes import (
+    Arc,
+    Circle,
+    Curve,
+    Group,
+    Hatch,
+    Line,
+    Meta,
+    Polygon,
+    Polyline,
+    Rect,
+    Style,
+    Text,
+)
+from .symbols import SimpleFill, SimpleLine
+
+__all__ = [
+    "SCHEMA", "Categorized", "Graduated", "Range", "Rule", "RuleBased", "Single",
+    "StyleFileError", "StyleSheet", "apply_style", "dumps_style", "legend", "legend_entries",
+    "load_style", "loads_style", "ramp", "save_style",
+]  # fmt: skip
+
+SCHEMA = 1  # the style file format this library writes and reads
+SEP = "."  # between a renderer's name and its rule's, in the style names it adds
+_NO_STYLE = Style()
+_SHAPES = (Rect, Circle, Polygon, Polyline, Curve, Arc, Line, Text)
+_DATA_FIELDS = ("fill", "stroke", "width", "color", "opacity", "linetype", "layer", "visible")
+
+
+class StyleFileError(ICTDesignError):
+    """A style file, or a style sheet, that can't be read or used: it says where and why."""
+
+
+# --- the model ----------------------------------------------------------------------------------
+
+
+def _check_data(data: tuple[tuple[str, str], ...], where: str) -> None:
+    for name, text in data:
+        if name not in _DATA_FIELDS:
+            raise StyleFileError(f"{where}: data can set {', '.join(_DATA_FIELDS)}, not "
+                                 f"{name!r}.")  # fmt: skip
+        try:
+            parse(text)
+        except ExpressionError as e:
+            raise StyleFileError(f"{where}: data {name}: {e}") from None
+
+
+@dataclass(frozen=True, slots=True)
+class Rule:
+    """A style for the parts where ``when`` (an expression) holds; an empty ``when`` always
+    holds. ``otherwise`` makes it the rule drawn when no other rule of its renderer holds.
+    ``style`` is a ``Style``, or the name of one in the sheet's or the drawing's styles.
+    ``data`` computes style values from the part's data, by field: ``(("width",
+    "0.4 + cables / 14"),)``. ``label`` is what the legend says (the ``name`` when empty)."""
+
+    name: str
+    style: Style | str = _NO_STYLE
+    when: str = ""
+    otherwise: bool = False
+    label: str = ""
+    data: tuple[tuple[str, str], ...] = ()
+
+    def __post_init__(self):
+        if not self.name:
+            raise StyleFileError("A rule needs a name.")
+        if self.when:
+            parse(self.when)
+        _check_data(self.data, f"Rule {self.name!r}")
+
+
+@dataclass(frozen=True, slots=True)
+class Range:
+    """A style for the parts whose value is at least ``lower`` and below ``upper`` (None for
+    no bound), with its legend ``label`` and computed ``data`` as a ``Rule`` has."""
+
+    lower: float | None
+    upper: float | None
+    style: Style | str = _NO_STYLE
+    label: str = ""
+    data: tuple[tuple[str, str], ...] = ()
+
+    def __post_init__(self):
+        if self.lower is not None and self.upper is not None and self.upper <= self.lower:
+            raise StyleFileError(f"A range's upper bound ({self.upper}) must be above its "
+                                 f"lower ({self.lower}).")  # fmt: skip
+        _check_data(self.data, f"Range {self.lower} to {self.upper}")
+
+    @property
+    def name(self) -> str:
+        """The range as its style name says it: ``"40-50"``, ``"50-"``, ``"-40"``."""
+        return f"{_num(self.lower) if self.lower is not None else ''}-" + (
+            _num(self.upper) if self.upper is not None else "")  # fmt: skip
+
+
+def _num(v: float) -> str:
+    return str(int(v)) if float(v).is_integer() else repr(float(v))
+
+
+@dataclass(frozen=True, slots=True)
+class Single:
+    """One style for every part the renderer applies to."""
+
+    name: str
+    style: Style | str
+    applies: str = ""
+    label: str = ""
+    data: tuple[tuple[str, str], ...] = ()
+
+    def __post_init__(self):
+        _check_renderer(self)
+        _check_data(self.data, f"Renderer {self.name!r}")
+
+    def as_rules(self) -> tuple[Rule, ...]:
+        """The renderer as rules, as every renderer can be given."""
+        return (Rule("all", self.style, label=self.label or self.name, data=self.data),)
+
+
+@dataclass(frozen=True, slots=True)
+class Categorized:
+    """A style for each value of ``value`` (an expression, often just a field's name), as
+    ``Rule``\\s named by the value, and a ``default`` for any other value (None leaves those
+    parts as they are)."""
+
+    name: str
+    value: str
+    categories: tuple[Rule, ...]
+    applies: str = ""
+    default: Style | str | None = None
+
+    def __post_init__(self):
+        _check_renderer(self)
+        parse(self.value)
+
+    def as_rules(self) -> tuple[Rule, ...]:
+        """The renderer as rules: one per category, then the default."""
+        out = [replace(c, when=f"({self.value}) = {_literal(c.name)}") for c in self.categories]
+        if self.default is not None:
+            out.append(Rule("other", self.default, otherwise=True, label="Other"))
+        return tuple(out)
+
+
+@dataclass(frozen=True, slots=True)
+class Graduated:
+    """A style for each ``Range`` of ``value``, a number from the part's data; a part whose
+    value is in no range (or null) is left as it is."""
+
+    name: str
+    value: str
+    ranges: tuple[Range, ...]
+    applies: str = ""
+
+    def __post_init__(self):
+        _check_renderer(self)
+        parse(self.value)
+
+    def as_rules(self) -> tuple[Rule, ...]:
+        """The renderer as rules: one per range."""
+        out = []
+        for r in self.ranges:
+            v = f"({self.value})"
+            terms = [f"{v} >= {_num(r.lower)}" if r.lower is not None else "",
+                     f"{v} < {_num(r.upper)}" if r.upper is not None else ""]  # fmt: skip
+            when = " and ".join(t for t in terms if t) or f"({self.value}) is not null"
+            out.append(Rule(r.name, r.style, when, label=r.label or r.name.replace("-", " to "),
+                            data=r.data))  # fmt: skip
+        return tuple(out)
+
+    @staticmethod
+    def from_breaks(name: str, value: str, breaks: tuple[float, ...], colors: tuple[str, ...],
+                    *, applies: str = "", base: Style = _NO_STYLE, paint: str = "stroke",
+                    unit: str = "") -> Graduated:  # fmt: skip
+        """Ranges between successive ``breaks``, colored along ``colors`` (a ramp, see
+        ``ramp``) and painted on ``base``'s ``paint``: ``"stroke"``, ``"fill"`` or
+        ``"both"``.
+
+        Parameters
+        ----------
+        name
+            The renderer's name.
+        value
+            The expression giving each part's number.
+        breaks
+            The range bounds, rising: n + 1 of them for n ranges.
+        colors
+            The ramp's colors, spread over the ranges.
+        applies
+            Which parts the renderer applies to.
+        base
+            The style each range's color is painted on.
+        paint
+            What the color paints.
+        unit
+            Written after each number in the labels (``" %"``).
+
+        Returns
+        -------
+        Graduated
+            The renderer.
+
+        Examples
+        --------
+        >>> g = Graduated.from_breaks("fill", "fill_pct", (0, 40, 50, 100),
+        ...                           ("#2f855a", "#d69e2e", "#c53030"), unit=" %")
+        >>> [(r.name, r.style.stroke, r.label) for r in g.ranges]  # doctest: +NORMALIZE_WHITESPACE
+        [('0-40', '#2f855a', '0 to 40 %'), ('40-50', '#d69e2e', '40 to 50 %'),
+         ('50-100', '#c53030', '50 to 100 %')]
+        """
+        if len(breaks) < 2 or any(b <= a for a, b in itertools.pairwise(breaks)):
+            raise StyleFileError(f"Breaks must rise, two or more of them, not {breaks!r}.")
+        if paint not in ("stroke", "fill", "both"):
+            raise StyleFileError(f"paint is stroke, fill or both, not {paint!r}.")
+        n = len(breaks) - 1
+        ranges = []
+        for i, (lo, hi) in enumerate(itertools.pairwise(breaks)):
+            c = ramp(colors, i / (n - 1) if n > 1 else 0.0)
+            stroke = c if paint in ("stroke", "both") else base.stroke
+            fill = c if paint in ("fill", "both") else base.fill
+            look = replace(base, stroke=stroke, fill=fill)
+            ranges.append(Range(lo, hi, look, f"{_num(lo)} to {_num(hi)}{unit}"))
+        return Graduated(name, value, tuple(ranges), applies)
+
+
+@dataclass(frozen=True, slots=True)
+class RuleBased:
+    """Rules, each a condition and a style: every rule that holds for a part is drawn, in
+    order, each as a copy of the part; the ``otherwise`` rules when none holds."""
+
+    name: str
+    rules: tuple[Rule, ...]
+    applies: str = ""
+
+    def __post_init__(self):
+        _check_renderer(self)
+
+    def as_rules(self) -> tuple[Rule, ...]:
+        """The rules."""
+        return self.rules
+
+
+Renderer = Single | Categorized | Graduated | RuleBased
+
+
+def _check_renderer(r) -> None:
+    if not r.name or SEP in r.name:
+        raise StyleFileError(f"A renderer needs a name without {SEP!r}, not {r.name!r}.")
+    if r.applies:
+        parse(r.applies)
+
+
+def _literal(v: str) -> str:
+    n = _number_text(v)
+    return n if n is not None else "'" + v.replace("'", "''") + "'"
+
+
+def _number_text(v: str) -> str | None:
+    return v if re.fullmatch(r"-?\d+(\.\d+)?", v) else None
+
+
+@dataclass(frozen=True, slots=True)
+class StyleSheet:
+    """A style file's content: its ``name``, the ``schema`` it is written in, where it comes
+    from (``source``), a ``description``, named ``styles`` and ``renderers``."""
+
+    name: str
+    styles: Mapping[str, Style] = field(default_factory=dict)
+    renderers: tuple[Renderer, ...] = ()
+    source: str = ""
+    description: str = ""
+    schema: int = SCHEMA
+
+    def __post_init__(self):
+        names = [r.name for r in self.renderers]
+        if len(set(names)) != len(names):
+            raise StyleFileError(f"Two renderers share a name in {self.name!r}.")
+
+
+# --- applying --------------------------------------------------------------------------------
+
+
+def _style_of(look: Style | str, sheet: StyleSheet, drawing: Drawing, where: str) -> Style:
+    if isinstance(look, Style):
+        return look
+    found = sheet.styles.get(look) or drawing.styles.get(look)
+    if found is None:
+        raise StyleFileError(f"{where} names style {look!r}, which neither the style sheet nor "
+                             "the drawing has.")  # fmt: skip
+    return found
+
+
+def _with_data(s: Style, data, record) -> Style:
+    """``s`` with its data-defined values worked out for one part."""
+    values: dict = {}
+    for name, text in data:
+        v = parse(text).evaluate(record)
+        if v is None:
+            continue
+        if name in ("width", "opacity"):
+            try:
+                v = float(v)
+            except TypeError, ValueError:
+                raise StyleFileError(f"{name} = {text!r} gave {v!r}, not a number.") from None
+            if not math.isfinite(v):
+                continue
+        elif name == "visible":
+            v = truthy(v)
+        else:
+            v = str(v)
+        values[name] = v
+    return replace(s, **values)
+
+
+def apply_style(drawing: Drawing, sheet: StyleSheet) -> Drawing:
+    """A copy of ``drawing`` in the look of ``sheet``: its styles laid over the drawing's, and
+    each part a renderer applies to given the style that renderer chooses.
+
+    Parameters
+    ----------
+    drawing
+        The drawing; it is left unchanged.
+    sheet
+        The style sheet.
+
+    Returns
+    -------
+    Drawing
+        The restyled drawing.
+
+    Raises
+    ------
+    StyleFileError
+        If a rule names a style that neither has.
+    """
+    styles = dict(drawing.styles)
+    for name, s in sheet.styles.items():
+        styles[name] = s.over(drawing.styles[name]) if name in drawing.styles else s
+    plans = []  # (renderer, applies, [(rule, test, style name, style)])
+    for r in sheet.renderers:
+        entries = []
+        for rule in r.as_rules():
+            name = f"{r.name}{SEP}{rule.name}"
+            styles[name] = _style_of(rule.style, sheet, drawing, f"Rule {name!r}")
+            entries.append((rule, parse(rule.when) if rule.when else None, name))
+        plans.append((parse(r.applies) if r.applies else None, entries))
+    computed: dict[Style, str] = {}
+
+    def restyle(it, record) -> list:
+        for applies, entries in plans:
+            if applies is not None and not applies.test(record):
+                continue
+            hits = [
+                e for e in entries if not e[0].otherwise and (e[1] is None or e[1].test(record))
+            ]
+            if not hits:
+                hits = [e for e in entries if e[0].otherwise]
+            if not hits:
+                continue
+            out = []
+            for rule, _test, name in hits:
+                if rule.data:
+                    look = _with_data(styles[name], rule.data, record)
+                    if look != styles[name]:
+                        if look not in computed:
+                            computed[look] = f"{name}#{len(computed) + 1}"
+                            styles[computed[look]] = look
+                        name = computed[look]
+                out.append(replace(it, style=name))
+            return out
+        return [it]
+
+    def walk(items, record) -> list:
+        out: list = []
+        for it in items:
+            meta = getattr(it, "meta", None)
+            mine = meta_record(meta) if isinstance(meta, Meta) and meta else record
+            if isinstance(it, Group):
+                out.append(replace(it, items=tuple(walk(it.items, mine))))
+            elif isinstance(it, _SHAPES) and mine is not None:
+                out.extend(restyle(it, mine))
+            else:
+                out.append(it)
+        return out
+
+    return replace(drawing, items=walk(drawing.items, None), styles=styles)
+
+
+# --- legends ---------------------------------------------------------------------------------
+
+
+def legend_entries(sheet: StyleSheet) -> list[tuple[str, str, str]]:
+    """What a legend of ``sheet`` shows, in order: each renderer's name, then each of its
+    rules' label and the style name ``apply_style`` gives it.
+
+    Parameters
+    ----------
+    sheet
+        The style sheet.
+
+    Returns
+    -------
+    list[tuple[str, str, str]]
+        (renderer, label, style name) for every rule.
+    """
+    return [(r.name, rule.label or rule.name, f"{r.name}{SEP}{rule.name}")
+            for r in sheet.renderers for rule in r.as_rules()]  # fmt: skip
+
+
+def legend(sheet: StyleSheet, drawing: Drawing, x: float, y: float, *, size: float = 2.5,
+           titles: bool = True) -> list:  # fmt: skip
+    """A legend of the renderers of ``sheet`` at (``x``, ``y``), its top-left corner: a
+    sample of each rule's style and its label, under each renderer's name. Add it to the
+    drawing ``apply_style`` gave, which has the styles it names; a sample is a line for a
+    style of lines and a box for one with a fill.
+
+    Parameters
+    ----------
+    sheet
+        The style sheet.
+    drawing
+        The drawing ``apply_style`` gave.
+    x, y
+        The legend's top-left corner.
+    size
+        The text size; samples and spacing follow it.
+    titles
+        Whether to write each renderer's name over its entries.
+
+    Returns
+    -------
+    list
+        The legend's shapes.
+    """
+    out: list = []
+    row = size * 2.0
+    w, h = size * 5, size * 1.2
+    at = y
+    last = None
+    for renderer, label, name in legend_entries(sheet):
+        if titles and renderer != last:
+            out.append(Text(x, at + size * 0.5, renderer, size, anchor="start",
+                            valign="middle", color="#0b0b0b"))  # fmt: skip
+            at += row
+            last = renderer
+        s = drawing.styles.get(name, Style())
+        filled = s.fill is not None or any(isinstance(layer, SimpleFill)
+                                           for layer in (s.symbol or ()))  # fmt: skip
+        mid = at + size * 0.5
+        if filled:
+            out.append(Rect(x, mid - h / 2, w, h, style=name))
+        else:
+            out.append(Line(x, mid, x + w, mid, style=name))
+        out.append(Text(x + w + size, mid, label, size, anchor="start", valign="middle",
+                        color="#0b0b0b"))  # fmt: skip
+        at += row
+    return out
+
+
+def ramp(colors: tuple[str, ...] | list[str], t: float) -> str:
+    """The color at ``t`` (0 to 1) along a ramp through ``colors``, evenly spaced, mixed in
+    sRGB.
+
+    Parameters
+    ----------
+    colors
+        The ramp's colors, ``#rrggbb``.
+    t
+        Where along it, 0 (the first) to 1 (the last).
+
+    Returns
+    -------
+    str
+        The color, ``#rrggbb``.
+
+    Examples
+    --------
+    >>> ramp(("#000000", "#ffffff"), 0.5), ramp(("#2f855a", "#d69e2e", "#c53030"), 1)
+    ('#808080', '#c53030')
+    """
+    if not colors:
+        raise StyleFileError("A ramp needs at least one color.")
+    if len(colors) == 1:
+        return colors[0]
+    t = min(max(t, 0.0), 1.0) * (len(colors) - 1)
+    i = min(int(t), len(colors) - 2)
+    f = t - i
+    a, b = (_rgb(c) for c in (colors[i], colors[i + 1]))
+    return "#" + "".join(
+        f"{math.floor(p + (q - p) * f + 0.5):02x}" for p, q in zip(a, b, strict=True)
+    )
+
+
+def _rgb(c: str) -> tuple[int, int, int]:
+    h = c.lstrip("#")
+    if len(h) == 3:
+        h = "".join(ch * 2 for ch in h)
+    if not re.fullmatch(r"[0-9a-fA-F]{6}", h):
+        raise StyleFileError(f"A ramp's colors are #rrggbb, not {c!r}.")
+    return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+
+
+# --- reading -----------------------------------------------------------------------------------
+
+_STYLE_KEYS = {f.name for f in fields(Style)}
+_LAYER_TYPES = {"line": SimpleLine, "fill": SimpleFill}
+
+
+def _check_keys(table: Mapping, allowed: set[str], where: str) -> None:
+    extra = sorted(set(table) - allowed)
+    if extra:
+        raise StyleFileError(f"{where}: unknown key {extra[0]!r}; use "
+                             f"{', '.join(sorted(allowed))}.")  # fmt: skip
+
+
+def _layer(table: Mapping, where: str):
+    if not isinstance(table, Mapping) or "type" not in table:
+        raise StyleFileError(f"{where}: a symbol layer is a table with a type "
+                             f"({', '.join(_LAYER_TYPES)}).")  # fmt: skip
+    kind = _LAYER_TYPES.get(table["type"])
+    if kind is None:
+        raise StyleFileError(f"{where}: no symbol layer type {table['type']!r}; use "
+                             f"{', '.join(_LAYER_TYPES)}.")  # fmt: skip
+    args = {k: v for k, v in table.items() if k != "type"}
+    _check_keys(args, {f.name for f in fields(kind)}, where)
+    if "pattern" in args:
+        args["pattern"] = tuple(args["pattern"])
+    try:
+        return kind(**args)
+    except (TypeError, ICTDesignError) as e:
+        raise StyleFileError(f"{where}: {e}") from None
+
+
+def _style(value, where: str) -> Style | str:
+    if isinstance(value, str):
+        return value
+    if not isinstance(value, Mapping):
+        raise StyleFileError(f"{where}: a style is a table or the name of one.")
+    _check_keys(value, _STYLE_KEYS, where)
+    args = dict(value)
+    if "hatch" in args:
+        h = args["hatch"]
+        if not isinstance(h, Mapping):
+            raise StyleFileError(f"{where}: hatch is a table (pattern, scale, angle, color).")
+        _check_keys(h, {f.name for f in fields(Hatch)}, f"{where}.hatch")
+        args["hatch"] = Hatch(**h)
+    if "pattern" in args:
+        args["pattern"] = tuple(args["pattern"])
+    if "symbol" in args:
+        args["symbol"] = tuple(_layer(t, f"{where}.symbol[{i}]")
+                               for i, t in enumerate(args["symbol"]))  # fmt: skip
+    try:
+        return Style(**args)
+    except TypeError as e:
+        raise StyleFileError(f"{where}: {e}") from None
+
+
+def _data(value, where: str) -> tuple[tuple[str, str], ...]:
+    if value is None:
+        return ()
+    if not isinstance(value, Mapping) or not all(isinstance(v, str) for v in value.values()):
+        raise StyleFileError(f"{where}: data is a table of style field = expression.")
+    return tuple(value.items())
+
+
+def _renderer(t: Mapping, i: int) -> Renderer:
+    where = f"renderers[{i}]"
+    if not isinstance(t, Mapping):
+        raise StyleFileError(f"{where}: a renderer is a table.")
+    kind = t.get("type", "")
+    name = t.get("name", "")
+    where = f"Renderer {name!r}" if name else where
+    common = {"name", "type", "applies"}
+    try:
+        if kind == "single":
+            _check_keys(t, common | {"style", "label", "data"}, where)
+            return Single(name, _style(t.get("style", {}), where), t.get("applies", ""),
+                          t.get("label", ""), _data(t.get("data"), where))  # fmt: skip
+        if kind == "categorized":
+            _check_keys(t, common | {"value", "categories", "default"}, where)
+            cats = []
+            for j, c in enumerate(t.get("categories", ())):
+                w = f"{where} categories[{j}]"
+                _check_keys(c, {"value", "label", "style", "data"}, w)
+                value = c.get("value")
+                if isinstance(value, bool) or not isinstance(value, str | int | float):
+                    raise StyleFileError(f"{w}: value is a string or a number.")
+                cats.append(Rule(_num(value) if not isinstance(value, str) else value,
+                                 _style(c.get("style", {}), w), label=c.get("label", ""),
+                                 data=_data(c.get("data"), w)))  # fmt: skip
+            default = t.get("default")
+            return Categorized(name, t["value"], tuple(cats), t.get("applies", ""),
+                               None if default is None else _style(default, where))  # fmt: skip
+        if kind == "graduated":
+            _check_keys(t, common | {"value", "ranges"}, where)
+            ranges = []
+            for j, r in enumerate(t.get("ranges", ())):
+                w = f"{where} ranges[{j}]"
+                _check_keys(r, {"lower", "upper", "label", "style", "data"}, w)
+                ranges.append(Range(r.get("lower"), r.get("upper"), _style(r.get("style", {}), w),
+                                    r.get("label", ""), _data(r.get("data"), w)))  # fmt: skip
+            return Graduated(name, t["value"], tuple(ranges), t.get("applies", ""))
+        if kind == "rule-based":
+            _check_keys(t, common | {"rules"}, where)
+            rules = []
+            for j, r in enumerate(t.get("rules", ())):
+                w = f"{where} rules[{j}]"
+                _check_keys(r, {"name", "when", "otherwise", "label", "style", "data"}, w)
+                rules.append(Rule(r.get("name", ""), _style(r.get("style", {}), w),
+                                  r.get("when", ""), r.get("otherwise", False),
+                                  r.get("label", ""), _data(r.get("data"), w)))  # fmt: skip
+            return RuleBased(name, tuple(rules), t.get("applies", ""))
+    except KeyError as e:
+        raise StyleFileError(f"{where}: missing {e.args[0]!r}.") from None
+    except ExpressionError as e:
+        raise StyleFileError(f"{where}: {e}") from None
+    raise StyleFileError(f"{where}: type is single, categorized, graduated or rule-based, not "
+                         f"{kind!r}.")  # fmt: skip
+
+
+def loads_style(text: str) -> StyleSheet:
+    """A style sheet from the text of a style file (TOML).
+
+    Parameters
+    ----------
+    text
+        The file's text.
+
+    Returns
+    -------
+    StyleSheet
+        The style sheet.
+
+    Raises
+    ------
+    StyleFileError
+        If it isn't a style file this library can read, saying where and why.
+    """
+    try:
+        data = tomllib.loads(text)
+    except tomllib.TOMLDecodeError as e:
+        raise StyleFileError(f"Not TOML: {e}") from None
+    _check_keys(data, {"style", "styles", "renderers"}, "The file")
+    head = data.get("style")
+    if not isinstance(head, Mapping) or "name" not in head:
+        raise StyleFileError("A style file starts with a [style] table that has a name.")
+    _check_keys(head, {"name", "schema", "source", "description"}, "[style]")
+    schema = head.get("schema", SCHEMA)
+    if not isinstance(schema, int) or schema > SCHEMA or schema < 1:
+        raise StyleFileError(f"This style file is schema {schema!r}; this library reads "
+                             f"schema {SCHEMA}. A newer one needs a newer ictdesign.")  # fmt: skip
+    styles = {n: _style(s, f"[styles.{n}]") for n, s in data.get("styles", {}).items()}
+    for n, s in styles.items():
+        if isinstance(s, str):
+            raise StyleFileError(f"[styles.{n}] is a table, not the name {s!r}.")
+    renderers = tuple(_renderer(r, i) for i, r in enumerate(data.get("renderers", ())))
+    return StyleSheet(head["name"], styles, renderers, head.get("source", ""),  # type: ignore[arg-type]
+                      head.get("description", ""), schema)  # fmt: skip
+
+
+def load_style(path: str | Path) -> StyleSheet:
+    """A style sheet from a style file.
+
+    Parameters
+    ----------
+    path
+        The file.
+
+    Returns
+    -------
+    StyleSheet
+        The style sheet.
+    """
+    return loads_style(Path(path).read_text(encoding="utf-8"))
+
+
+# --- writing -----------------------------------------------------------------------------------
+
+
+def _toml(v) -> str:
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, int | float):
+        return _num(v)
+    if isinstance(v, str):
+        return '"' + v.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n") + '"'
+    if isinstance(v, list | tuple):
+        return "[" + ", ".join(_toml(x) for x in v) + "]"
+    if isinstance(v, Mapping):
+        return "{ " + ", ".join(f"{_key(k)} = {_toml(x)}" for k, x in v.items()) + " }"
+    raise StyleFileError(f"Can't write a {type(v).__name__} to a style file.")
+
+
+def _key(k: str) -> str:
+    return k if re.fullmatch(r"[A-Za-z0-9_-]+", k) else _toml(k)
+
+
+def _table(obj, skip: tuple[str, ...] = ()) -> dict:
+    """A dataclass's fields that are not at their default, as a style file writes them."""
+    out: dict = {}
+    for f in fields(obj):
+        v = getattr(obj, f.name)
+        if f.name in skip or v is None or v == f.default:
+            continue
+        if isinstance(v, Hatch):
+            v = _table(v)
+        elif f.name == "symbol":
+            v = [{"type": "line" if isinstance(x, SimpleLine) else "fill", **_table(x)} for x in v]
+        out[f.name] = list(v) if isinstance(v, tuple) else v
+    return out
+
+
+def _style_value(s: Style | str):
+    return s if isinstance(s, str) else _table(s)
+
+
+def _rule_table(rule, extra: dict) -> dict:
+    out = dict(extra)
+    if rule.label:
+        out["label"] = rule.label
+    out["style"] = _style_value(rule.style)
+    if rule.data:
+        out["data"] = dict(rule.data)
+    return out
+
+
+def dumps_style(sheet: StyleSheet) -> str:
+    """The text of a style file (TOML) for ``sheet``, which ``loads_style`` reads back to an
+    equal sheet.
+
+    Parameters
+    ----------
+    sheet
+        The style sheet.
+
+    Returns
+    -------
+    str
+        The file's text.
+    """
+    lines = ["[style]", f"name = {_toml(sheet.name)}", f"schema = {sheet.schema}"]
+    if sheet.source:
+        lines.append(f"source = {_toml(sheet.source)}")
+    if sheet.description:
+        lines.append(f"description = {_toml(sheet.description)}")
+    for name, s in sheet.styles.items():
+        lines += ["", f"[styles.{_key(name)}]"]
+        lines += [f"{k} = {_toml(v)}" for k, v in _table(s).items()]
+    for r in sheet.renderers:
+        lines += ["", "[[renderers]]", f"name = {_toml(r.name)}"]
+        kind = {Single: "single", Categorized: "categorized", Graduated: "graduated",
+                RuleBased: "rule-based"}[type(r)]  # fmt: skip
+        lines.append(f"type = {_toml(kind)}")
+        if r.applies:
+            lines.append(f"applies = {_toml(r.applies)}")
+        if isinstance(r, Single):
+            if r.label:
+                lines.append(f"label = {_toml(r.label)}")
+            lines.append(f"style = {_toml(_style_value(r.style))}")
+            if r.data:
+                lines.append(f"data = {_toml(dict(r.data))}")
+            continue
+        if isinstance(r, Categorized | Graduated):
+            lines.append(f"value = {_toml(r.value)}")
+        if isinstance(r, Categorized):
+            if r.default is not None:
+                lines.append(f"default = {_toml(_style_value(r.default))}")
+            items = [_rule_table(c, {"value": _number_or_text(c.name)}) for c in r.categories]
+            key = "categories"
+        elif isinstance(r, Graduated):
+            items = []
+            for g in r.ranges:
+                bounds = {k: v for k, v in (("lower", g.lower), ("upper", g.upper))
+                          if v is not None}  # fmt: skip
+                items.append(_rule_table(g, bounds))
+            key = "ranges"
+        else:
+            items = []
+            for rule in r.rules:
+                head: dict = {"name": rule.name}
+                if rule.when:
+                    head["when"] = rule.when
+                if rule.otherwise:
+                    head["otherwise"] = True
+                items.append(_rule_table(rule, head))
+            key = "rules"
+        for item in items:
+            lines += ["", f"[[renderers.{key}]]"] + [f"{_key(k)} = {_toml(v)}"
+                                                     for k, v in item.items()]  # fmt: skip
+    return "\n".join(lines) + "\n"
+
+
+def _number_or_text(v: str):
+    n = _number_text(v)
+    if n is None:
+        return v
+    f = float(n)
+    return int(f) if f.is_integer() and "." not in n else f
+
+
+def save_style(sheet: StyleSheet, path: str | Path) -> Path:
+    """Write ``sheet`` as a style file.
+
+    Parameters
+    ----------
+    sheet
+        The style sheet.
+    path
+        Where to write it.
+
+    Returns
+    -------
+    Path
+        The file written.
+    """
+    p = Path(path)
+    p.write_text(dumps_style(sheet), encoding="utf-8")
+    return p
