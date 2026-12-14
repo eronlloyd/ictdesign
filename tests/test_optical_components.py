@@ -53,6 +53,9 @@ def test_loss_allowances_have_distinct_names_and_one_source():
     # the old names stay, for one release, as aliases of the new ones
     assert (channels.CONNECTION_LOSS_DB, channels.SPLICE_LOSS_DB) == (0.75, 0.3)
     assert (interfaces.CONNECTION_LOSS_DB, interfaces.SPLICE_LOSS_DB) == (0.5, 0.1)
-    assert (budget.CONNECTOR_LOSS, budget.SPLICE_LOSS) == (0.5, 0.1)
+    with pytest.warns(DeprecationWarning, match="PLANNING_CONNECTION_DB"):
+        assert (budget.CONNECTOR_LOSS, budget.SPLICE_LOSS) == (0.5, 0.1)
+    with pytest.warns(DeprecationWarning, match="DEFAULT_MARGIN_DB"):
+        assert budget.DEFAULT_MARGIN == budget.DEFAULT_MARGIN_DB == 3.0
     with pytest.raises(ComponentError, match="not a loss allowance"):
         components.loss_allowance("typical")
