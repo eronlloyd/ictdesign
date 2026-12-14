@@ -30,6 +30,8 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`devices.toml`](devices.md) | device_type | 9 |  |
 | [`drops.toml`](drops.md) | rule, media_cable | 6 |  |
 | [`duraline.toml`](duraline.md) | microduct, round, flat, flex | 75 |  |
+| [`enclosures.toml`](enclosures.md) | enclosure, rule | 8 |  |
+| [`entrance.toml`](entrance.md) | rule, media | 5 |  |
 | [`erces.toml`](erces.md) | profile | 2 | provisional |
 | [`ethernet_pmds.toml`](ethernet_pmds.md) | pmd | 16 |  |
 | [`fiber_colors.toml`](fiber_colors.md) | color, stripe, jacket | 24 | provisional |
@@ -63,6 +65,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`rf_materials.toml`](rf_materials.md) | material, element | 23 | provisional |
 | [`rf_passives.toml`](rf_passives.md) | splitter, coupler, hybrid | 52 | provisional |
 | [`rf_propagation.toml`](rf_propagation.md) | site_general, floor_loss, inh | 14 | provisional |
+| [`room_sizing.toml`](room_sizing.md) | tr_size, rule | 4 |  |
 | [`sor.toml`](sor.md) | source, sample, check, format_version, block, field, group, event_kind, formula, quirk | 138 |  |
 | [`specifications.toml`](specifications.md) | specification | 35 |  |
 | [`superpods.toml`](superpods.md) | superpod | 10 |  |

@@ -1,0 +1,83 @@
+# Enclosures of the physical channel: fiber splice closures, wall-mount telecommunications
+# enclosures (TEs) and zone distribution area (ZDA) enclosures. Read by
+# ictdesign.cabling.enclosures.
+#
+# [[enclosure]]: an enclosure type: its kind (splice-closure, te or zda), where it mounts, its
+# splice trays and splices a tray holds (splice closures), its patch ports (TEs and ZDAs) and
+# the cable entries it has; a field a kind doesn't use is left out. Generic rows, typical of the
+# type; a maker's part is a row of the user's own, never copied here.
+# [[rule]]: the most connections a ZDA may hold.
+#
+# ANSI/TIA-942 and TIA-569 are paid standards; the rule row is as specifications reproduce it and
+# is to be checked against the edition a project names (needs validation).
+
+[[enclosure]]
+slug = "dome-closure-144"
+name = "Dome splice closure, 144 splices"
+kind = "splice-closure"
+mounting = "any"
+trays = 6
+splices_per_tray = 24
+cable_entries = 4
+source = "Generic: dome (butt) fiber splice closure, six 24-fiber trays, typical of the type"
+
+[[enclosure]]
+slug = "inline-closure-96"
+name = "In-line splice closure, 96 splices"
+kind = "splice-closure"
+mounting = "any"
+trays = 4
+splices_per_tray = 24
+cable_entries = 4
+source = "Generic: in-line (horizontal) fiber splice closure, four 24-fiber trays, typical of the type"
+
+[[enclosure]]
+slug = "wall-splice-48"
+name = "Wall-mount splice enclosure, 48 splices"
+kind = "splice-closure"
+mounting = "wall"
+trays = 2
+splices_per_tray = 24
+cable_entries = 4
+source = "Generic: wall-mount fiber splice and termination box, two 24-fiber trays, typical of the type"
+
+[[enclosure]]
+slug = "te-wall-6u"
+name = "Wall-mount TE cabinet, 6U"
+kind = "te"
+mounting = "wall"
+ports = 48
+cable_entries = 4
+source = "Generic: 6U wall-mount cabinet with one 48-port patch panel, typical of a telecommunications enclosure"
+
+[[enclosure]]
+slug = "te-wall-12u"
+name = "Wall-mount TE cabinet, 12U"
+kind = "te"
+mounting = "wall"
+ports = 96
+cable_entries = 6
+source = "Generic: 12U wall-mount cabinet with two 48-port patch panels, typical of a telecommunications enclosure"
+
+[[enclosure]]
+slug = "zda-ceiling-24"
+name = "Ceiling zone enclosure, 24 ports"
+kind = "zda"
+mounting = "ceiling"
+ports = 24
+cable_entries = 2
+source = "Generic: zone enclosure above a ceiling grid tile with a 24-port panel, typical of the type"
+
+[[enclosure]]
+slug = "zda-floor-48"
+name = "Under-floor zone enclosure, 48 ports"
+kind = "zda"
+mounting = "floor"
+ports = 48
+cable_entries = 2
+source = "Generic: zone enclosure under an access floor tile with a 48-port panel, typical of the type"
+
+[[rule]]
+slug = "tia-942"
+zda_max_connections = 288
+source = "ANSI/TIA-942 zone distribution area as specifications reproduce it: at most 288 connections in one ZDA; needs validation"
