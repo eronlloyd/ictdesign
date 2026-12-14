@@ -159,3 +159,76 @@ def test_fill_plan_draws_every_stretch():
     assert "Over the limit" in svg  # the legend always lists every status
     bare = fill_plan(lay, plan, routes=False, title="Fill")
     assert bare.title == "Fill" and "17.8 m" not in to_svg(bare)
+
+
+FIBER = ("fiber-osp",)
+
+
+def laned(lanes=None, extra=()):
+    lay = hall("generic:ladder-24x4", 609.6)
+    fiber = [Cable(f"{p.rack.name}-MDA-F", p.rack.name, "MDA", CableLine.of("fiber-osp", 2))
+             for p in lay.racks if p.rack.name != "MDA"]  # fmt: skip
+    if lanes is None:
+        lanes = {n: (routing.Lane("fiber", 150, FIBER), routing.Lane("copper"))
+                 for n in ("Row A", "Row B")}  # fmt: skip
+    return lay, route_cables(lay, trunks(lay) + fiber + list(extra), lanes=lanes)
+
+
+def test_lanes_fill_each_lane():
+    _, plan = laned()
+    row = plan.segment("pathway:Row A:1")
+    full = row.stretches[-1]
+    assert [(ln.name, ln.width_mm, ln.count) for ln in full.lanes] == [
+        ("fiber", 150, 12),
+        ("copper", pytest.approx(459.6), 288),
+    ]
+    assert [ln.status for ln in full.lanes] == ["ok", "dense"]
+    # the stretch takes its fullest lane's fill and status
+    assert (full.fill_pct, full.status) == (full.lanes[1].fill_pct, "dense")
+    # by hand: 288 Cat 6A in the copper lane, 459.6 mm by 4 in
+    od = CableLine.of("cat6a", 1).od_mm
+    assert full.lanes[1].fill_pct == pytest.approx(288 * math.pi * od**2 / 4
+                                                   / (459.6 * 101.6) * 100)  # fmt: skip
+    assert full.lanes[0].cables == tuple(f"{r}{i}-MDA-F" for r in "A" for i in range(1, 7))
+    kinds = [(p.kind, p.refs[0]) for p in plan.problems]
+    assert kinds == [("dense-fill", "pathway:Row A:1"), ("dense-fill", "pathway:Row B:1"),
+                     ("dense-fill", "pathway:Spine:1")]  # fmt: skip
+    assert ", lane copper, is 28.1% full" in plan.problems[0].message
+    assert "use a wider lane" in plan.problems[0].message
+    # the spine has no lanes
+    assert plan.segment("pathway:Spine:1").stretches[0].lanes == ()
+
+
+def test_a_cable_names_its_lane():
+    _, plan = laned(extra=[Cable("A1-MDA-X", "A1", "MDA", CableLine.of("cat6a", 200),
+                                   lane="fiber")])  # fmt: skip
+    over = [p for p in plan.problems if p.kind == "fill"]
+    assert over and ", lane fiber," in over[0].message and "A1-MDA-X" in over[0].refs
+    with pytest.raises(RoutingError, match="names lane 'spare'"):
+        laned(extra=[Cable("x", "A1", "MDA", CableLine.of("cat6a", 1), lane="spare")])
+
+
+def test_lane_rules():
+    two = {"Row A": (routing.Lane("left", 200), routing.Lane("right"))}
+    with pytest.raises(RoutingError, match="name its lane"):
+        laned(two)
+    typed = {"Row A": (routing.Lane("fiber", 200, FIBER),)}
+    with pytest.raises(RoutingError, match="No lane of Row A takes"):
+        laned(typed)
+    with pytest.raises(RoutingError, match="not a pathway"):
+        laned({"Row Z": (routing.Lane("a"),)})
+    with pytest.raises(RoutingError, match="same name"):
+        laned({"Row A": (routing.Lane("a", 100), routing.Lane("a"))})
+    with pytest.raises(RoutingError, match="Row A: The lanes add up"):
+        laned({"Row A": (routing.Lane("a", 400, FIBER), routing.Lane("b", 400))})
+    with pytest.raises(RoutingError, match="needs a name"):
+        routing.Lane("")
+
+
+def test_fill_plan_draws_lanes():
+    lay, plan = laned()
+    d = fill_plan(lay, plan)
+    items = [it for it, _, _ in d.walk()]
+    assert sum(getattr(it, "style", "") == "lane-divider" for it in items) == 2
+    assert sum(getattr(it, "style", "") == "lane-label" for it in items) == 4
+    assert "copper 28%" in to_svg(d)

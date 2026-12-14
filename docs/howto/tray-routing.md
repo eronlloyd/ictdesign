@@ -123,11 +123,43 @@ cables over its first stretch:
 <!-- output: d as tray-fill-plan-wide.svg -->
 ![The same hall with 24 in row trays, the rows green and the spine still amber](images/tray-fill-plan-wide.svg)
 
+## Lanes
+
+A tray can be divided into lanes, as in a [tray fill](../reference/pathways/tray.md)
+calculation: each [`Lane`](../reference/pathways/routing.md) has a name, a width (or the width
+the others leave) and the cable types that go in it. A cable takes the lane it names, else the
+lane for its type, else the one lane that takes any cable. Here the row trays keep 150 mm for
+fiber, and every cabinet adds two outside plant fiber cables:
+
+```pycon
+>>> from ictdesign.pathways.routing import Lane
+>>> fiber = [
+...     Cable(f"{p.rack.name}-MDA-F", p.rack.name, "MDA", CableLine.of("fiber-osp", 2))
+...     for p in wide.racks
+...     if p.rack.name != "MDA"
+... ]
+>>> lanes = {row: (Lane("fiber", 150, ("fiber-osp",)), Lane("copper")) for row in ("Row A", "Row B")}
+>>> plan = route_cables(wide, cables + fiber, lanes=lanes)
+>>> full = plan.segment("pathway:Row A:1").stretches[-1]
+>>> [(ln.name, round(ln.width_mm, 1), ln.count, f"{ln.fill_pct:.1f}%", ln.status) for ln in full.lanes]
+[('fiber', 150, 12, '6.8%', 'ok'), ('copper', 459.6, 288, '28.1%', 'dense')]
+>>> print(plan.problems[0])
+warning (dense-fill): Row A (pathway:Row A:1), lane copper, is 28.1% full from 3.9 to 9.0 m along it, over the 25% kept for the initial installation (TIA-569 / BICSI practice): route some of its 288 cables another way or use a wider lane.
+>>> d = fill_plan(wide, plan, title="Hall 1: fiber and copper lanes")
+```
+
+<!-- output: d as tray-fill-lanes.svg -->
+![The hall's row trays split into a narrow fiber lane, shaded green, and a copper lane, amber past the fourth cabinet, each row tagged "copper 28%"](images/tray-fill-lanes.svg)
+
+Each lane is checked on its own, so a full copper lane is found even when the tray as a whole
+has room. The plan shades the trays lane by lane, with dashed dividers and the lanes' names.
+
 ## A cable schedule
 
 `schedule()` gives one row a cable, ready for a table or a spreadsheet:
 
 ```pycon
+>>> plan = route_cables(wide, cables)
 >>> plan.schedule()[0]
 {'cable': 'A1-MDA', 'from': 'A1', 'to': 'MDA', 'count': 48, 'pathways': 'Row A, Spine', 'length_m': 17.8, 'fullest_segment': 'pathway:Spine:1', 'fullest_pct': 28.3}
 ```
