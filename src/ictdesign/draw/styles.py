@@ -94,8 +94,12 @@ from .shapes import (
 from .symbols import (
     ArrowLine,
     CrossOut,
+    GradientFill,
     HashLine,
+    LinePatternFill,
     MarkerLine,
+    PointPatternFill,
+    ShapeburstFill,
     SimpleFill,
     SimpleLine,
     scale_symbol,
@@ -627,7 +631,9 @@ def _rgb(c: str) -> tuple[int, int, int]:
 
 _STYLE_KEYS = {f.name for f in fields(Style)}
 _LAYER_TYPES = {"line": SimpleLine, "fill": SimpleFill, "marker-line": MarkerLine,
-                "hash-line": HashLine, "arrow-line": ArrowLine, "cross-out": CrossOut}  # fmt: skip
+                "hash-line": HashLine, "arrow-line": ArrowLine, "cross-out": CrossOut,
+                "line-pattern-fill": LinePatternFill, "point-pattern-fill": PointPatternFill,
+                "gradient-fill": GradientFill, "shapeburst-fill": ShapeburstFill}  # fmt: skip
 _TYPE_NAMES = {kind: name for name, kind in _LAYER_TYPES.items()}
 
 
