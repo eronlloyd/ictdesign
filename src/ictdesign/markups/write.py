@@ -332,7 +332,7 @@ def sample_pdf(marked: bool = True) -> bytes:
         Text(130, 84, "CABLE TRAY", 3),
         Text(240, 195, "T-101", 6),
     )  # fmt: skip
-    pdf = pdf_pages([sheet], invariant=True, creator="ictdesign", producer="ictdesign.dev")
+    pdf = pdf_pages([sheet], invariant=True)
     pdf = label_pages(pdf, ["T-101"])
     if not marked:
         return pdf

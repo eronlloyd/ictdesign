@@ -1536,7 +1536,7 @@ class SheetSet:
             out.append(Text(x + pad, yy, text.upper(), 1.8, color=MUTED, anchor="start",
                             layer=tb))  # fmt: skip
 
-        def lines(text: str, yy: float, size: float, bold_w: float | None = None) -> float:
+        def lines(text: str, yy: float, size: float) -> float:
             for part in text.split("\n"):
                 for ln in wrap(part, size, tw) or [""]:
                     out.append(Text(x + pad, yy, ln, size, color=INK, anchor="start", layer=tb))

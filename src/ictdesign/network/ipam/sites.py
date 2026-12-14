@@ -48,7 +48,7 @@ class SitePlan:
         return self.plans[name]
 
 
-def site_size(needs: list[Need], version: int = 4, growth_pct: float = 25) -> int:
+def site_size(needs: list[Need], *, version: int = 4, growth_pct: float = 25) -> int:
     """The prefix length of the smallest block that holds ``needs``' subnets.
 
     Subnets are powers of two placed largest first on their own boundaries, so they pack
@@ -113,7 +113,7 @@ def allocate_sites(
     version = parse(parent).version
     blocks = []
     for name, needs in sites.items():
-        fit = site_size(needs, version, growth_pct)
+        fit = site_size(needs, version=version, growth_pct=growth_pct)
         if site_prefixlen is not None and fit < site_prefixlen:
             raise IpamError(
                 f"{name}'s subnets need a /{fit}, more than a /{site_prefixlen}; use a "
