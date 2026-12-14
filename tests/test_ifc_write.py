@@ -254,3 +254,58 @@ def test_the_writer_matches_its_golden_files(name):
     log = ifcopenshell.validate.json_logger()
     ifcopenshell.validate.validate(ifcopenshell.file.from_string(golden), log, express_rules=True)
     assert log.statements == []
+
+
+def _edges_by_position(points, faces):
+    used = {}
+    for outer, holes in faces:
+        for loop in (outer, *holes):
+            ids = [tuple(points[i]) for i in loop]
+            for a, b in zip(ids, [*ids[1:], ids[0]], strict=True):
+                used[a, b] = used.get((a, b), 0) + 1
+    return used
+
+
+def test_closed_face_sets_are_watertight():
+    """buildingSMART rule GEM001: a face set marked Closed uses each edge once each way."""
+    from ictdesign.ifc.write import _closed, _mesh
+
+    g = _goldens()
+    shells = [geo for e in ifc_model(*g.layout()).elements for geo in e.geometry
+              if geo.kind != "disk"]  # fmt: skip
+    assert shells
+    for geo in shells:
+        points, faces = _mesh(geo)
+        used = _edges_by_position(points, faces)
+        assert all(a != b for a, b in used)  # no point repeated in a row
+        assert _closed(points, faces) == all(
+            n == 1 and used.get((b, a)) == 1 for (a, b), n in used.items()
+        )
+        assert _closed(points, faces), geo.kind
+    # a mesh with a point repeated in a row, or an open one, is not Closed
+    square = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)]
+    assert not _closed(square, [([0, 1, 2, 3], [])])
+    assert not _closed([*square, (1, 1, 0)], [([0, 1, 4, 2, 3], []), ([3, 2, 1, 0], [])])
+
+
+def test_fitting_walls_are_as_high_as_the_rails_and_waterfalls_curve_down():
+    import dataclasses as dc
+
+    from ictdesign.pathways.components import WATERFALL_LIP_MM
+
+    g = _goldens()
+    lay = g.layout()[0]
+    lay.pathways[:2] = [dc.replace(w, product="generic:ladder-12x4")  # ladder tray
+                        for w in lay.pathways[:2]]  # fmt: skip
+    m = ifc_model(lay)
+    tee = next(e for e in m.elements if e.ifc_class == "IfcCableCarrierFitting"
+               and e.name.startswith("Tee"))  # fmt: skip
+    walls = [geo for geo in tee.geometry[1:] if geo.kind == "prism"]
+    assert walls and {geo.dz for geo in walls} == {101.6}
+    fall = next(e for e in m.elements if e.name.startswith("Waterfall"))
+    (sheet,) = fall.geometry
+    assert sheet.kind == "mesh"
+    xs, zs = [p[0] for p in sheet.points], [p[2] for p in sheet.points]
+    assert min(xs) == 0.0 and max(xs) == WATERFALL_LIP_MM
+    assert max(zs) == 0.0 and min(zs) == -WATERFALL_LIP_MM
+    assert len(set(zs)) > 10  # a curve, not a box

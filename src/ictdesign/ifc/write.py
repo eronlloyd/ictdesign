@@ -172,7 +172,7 @@ class _Writer:
                 )
             else:
                 out.append(self.e("IfcIndexedPolygonalFace", [i + 1 for i in outer]))
-        return self.e("IfcPolygonalFaceSet", coords, True, out, None)
+        return self.e("IfcPolygonalFaceSet", coords, _closed(points, faces), out, None)
 
     def poly2(self, outline):
         pts = [self.pt(x, y) for x, y in outline]
@@ -430,9 +430,11 @@ def _circle(r: float, cy: float, cz: float, n: int = 16):
 
 def _extrude(outer, holes, lift):
     """Points and faces of a planar outline (with holes) swept straight by ``lift``: a
-    function of a 2D point and a distance to a 3D point. Faces face outward."""
-    outer = _ccw(outer)
-    holes = [list(reversed(_ccw(h))) for h in holes]
+    function of a 2D point and a distance to a 3D point. Faces face outward. A point repeated
+    in a row is dropped: it would make an empty side face and a shell that is not closed; so
+    is a hole of fewer than three points."""
+    outer = _ccw(_distinct(outer))
+    holes = [list(reversed(_ccw(h))) for h in map(_distinct, holes) if len(h) >= 3]
     loops = [outer] + holes
     pts, idx = [], []
     for loop in loops:
@@ -450,6 +452,33 @@ def _extrude(outer, holes, lift):
             j = (i + 1) % n
             faces.append(([b + i, b + j, b + n + j, b + n + i], []))
     return pts, faces
+
+
+def _distinct(loop):
+    """A loop without points that repeat the one before (or, for the last, the first)."""
+    out = [p for i, p in enumerate(loop) if i == 0 or p != loop[i - 1]]
+    while len(out) > 1 and out[-1] == out[0]:
+        out.pop()
+    return out
+
+
+def _closed(points, faces) -> bool:
+    """Whether faces form a closed shell: every edge, between distinct positions, used once
+    in each direction.
+
+    Only such a face set may say ``Closed`` (buildingSMART rule GEM001); any other mesh is
+    written as an open face set.
+    """
+    where = {tuple(p): i for i, p in reversed(list(enumerate(points)))}
+    used: dict[tuple[int, int], int] = {}
+    for outer, holes in faces:
+        for loop in (outer, *holes):
+            ids = [where[tuple(points[i])] for i in loop]
+            for a, b in zip(ids, [*ids[1:], ids[0]], strict=True):
+                if a == b:
+                    return False
+                used[a, b] = used.get((a, b), 0) + 1
+    return all(n == 1 and used.get((b, a)) == 1 for (a, b), n in used.items())
 
 
 def _mesh(g: Geometry):
