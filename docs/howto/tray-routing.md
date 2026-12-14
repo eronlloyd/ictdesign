@@ -1,0 +1,142 @@
+# Route cables through a data hall's trays
+
+A tray sized for its average load can still be full in one place: where every trunk in a row
+has joined it, just before it turns toward the MDA. This recipe routes each cable of a small
+data hall through its trays with [`pathways.routing`](../reference/pathways/routing.md), finds
+the fill of every stretch of tray, and draws the plan shaded by fill. It builds on
+[Lay out a data hall](floor-plan.md), which places the racks and pathways, and on
+[`pathways.components`](../reference/pathways/components.md), which cuts the pathways into the
+segments and fittings a contractor installs.
+
+This is the first part of the [cable routing plan](https://github.com/eronlloyd/ictdesign/issues/464). Bend radius, cable dams, slack coils,
+breakouts and the elevation views follow.
+
+## The hall
+
+Two rows of six cabinets, each under a 12 in ladder tray, joined by an 18 in spine that passes
+over the MDA:
+
+```pycon
+>>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+>>> from ictdesign.spaces.racks import Rack, rack_type
+>>> def hall(row_tray="generic:ladder-12x4", row_width_mm=304.8):
+...     lay = Layout(Floor("Hall 1", rect(0, 0, 12000, 8000), ceiling_mm=3600))
+...     cab = rack_type("generic-cabinet-42u-600x1070")
+...     for row, y in (("A", 1330), ("B", 5330)):
+...         for i in range(6):
+...             lay.place(Rack(cab, name=f"{row}{i + 1}"), 1800 + i * 600, y)
+...     lay.place(Rack(cab, name="MDA"), 10700, 3330)
+...     lay.pathways += [
+...         Pathway("Row A", ((1200, 1865), (10500, 1865)), row_width_mm, product=row_tray),
+...         Pathway("Row B", ((1200, 5865), (10500, 5865)), row_width_mm, product=row_tray),
+...         Pathway("Spine", ((10500, 1865), (10500, 5865)), 457.2, product="generic:ladder-18x4"),
+...     ]
+...     return lay
+>>> lay = hall()
+>>> len(lay.racks), [w.name for w in lay.pathways]
+(13, ['Row A', 'Row B', 'Spine'])
+```
+
+## Route the cables
+
+A [`Cable`](../reference/pathways/routing.md) names its two ends (a rack's index, the rack, or
+its name, grid location or identifier) and what it is: a
+[`CableLine`](../reference/cabling/cables.md), one cable or a bundle of them. Here every
+cabinet sends a bundle of 48 Category 6A cables to the MDA, with 3 m of slack at each end:
+
+```pycon
+>>> from ictdesign.cabling.cables import CableLine
+>>> from ictdesign.pathways.routing import Cable, route_cables
+>>> cables = [
+...     Cable(f"{p.rack.name}-MDA", p.rack.name, "MDA", CableLine.of("cat6a", 48), slack_m=3)
+...     for p in lay.racks
+...     if p.rack.name != "MDA"
+... ]
+>>> plan = route_cables(lay, cables)
+>>> a1 = plan.cable("A1-MDA")
+>>> a1.segments, a1.fittings
+(('pathway:Row A:1', 'pathway:Spine:1'), ('fitting:Row A:v1+Spine:v0',))
+>>> a1.waterfalls, a1.length_m
+(('waterfall:A1:Row A', 'waterfall:MDA:Spine'), 17.8)
+```
+
+Each cable takes the shortest route through the trays, as
+[`spaces.routes`](../reference/spaces/routes.md) finds it, and lists the segments, fittings
+and waterfalls it passes by their keys. The same keys name those parts in the components
+list, the IFC model and NetBox.
+
+## The fill of every stretch
+
+Cables join a row tray at each cabinet's drop-out, so a segment is cut into stretches that
+the same cables run along. Each stretch's fill comes from
+[`pathways.tray`](../reference/pathways/tray.md), and a segment reports its fullest one:
+
+```pycon
+>>> row = plan.segment("pathway:Row A:1")
+>>> [t.count for t in row.stretches]
+[0, 48, 96, 144, 192, 240, 288]
+>>> for s in plan.segments:
+...     print(s.key, s.count, f"{s.fill_pct:.1f}%", s.status)
+pathway:Row A:1 288 42.4% dense
+pathway:Row B:1 288 42.4% dense
+pathway:Spine:1 288 28.3% dense
+>>> for p in plan.problems:
+...     print(p)
+warning (dense-fill): Row A (pathway:Row A:1) is 42.4% full from 3.9 to 9.1 m along it, over the 25% kept for the initial installation (TIA-569 / BICSI practice): route some of its 288 cables another way or use a wider tray.
+warning (dense-fill): Row B (pathway:Row B:1) is 42.4% full from 3.9 to 9.1 m along it, over the 25% kept for the initial installation (TIA-569 / BICSI practice): route some of its 288 cables another way or use a wider tray.
+warning (dense-fill): Spine (pathway:Spine:1) is 28.3% full from 0.0 to 1.8 m along it, over the 25% kept for the initial installation (TIA-569 / BICSI practice): route some of its 288 cables another way or use a wider tray.
+```
+
+A stretch over its fill limit is a `fill` error. One over the share kept for the initial
+installation is a `dense-fill` warning: the cables fit today, but the next ones won't. The
+spine carries each row's cables only as far as the MDA's drop-out, so it holds 288 cables at
+most, not 576. With `standard="nec"` the limits are those of NEC 392.22(A), which sets no
+target; give `dense_pct` to hold the trays to a share of your own. The limits and targets need
+validation against the standards (pending).
+
+## Draw the plan
+
+`fill_plan` draws the floor plan with every stretch shaded by its fill and each segment's
+fullest stretch tagged with its fill in percent:
+
+```pycon
+>>> from ictdesign.pathways.routing import fill_plan
+>>> d = fill_plan(lay, plan)
+```
+
+<!-- output: d as tray-fill-plan.svg -->
+![The hall with its trays shaded by fill: each row tray turns from green to amber as cabinets join it, the spine amber, each segment tagged with its fullest stretch's fill](images/tray-fill-plan.svg)
+
+## Fix it
+
+Wider row trays bring the rows back under the target. The spine still carries a full row's
+cables over its first stretch:
+
+```pycon
+>>> wide = hall("generic:ladder-24x4", 609.6)
+>>> plan = route_cables(wide, cables)
+>>> [(s.key, f"{s.fill_pct:.1f}%", s.status) for s in plan.segments]
+[('pathway:Row A:1', '21.2%', 'ok'), ('pathway:Row B:1', '21.2%', 'ok'), ('pathway:Spine:1', '28.3%', 'dense')]
+>>> d = fill_plan(wide, plan, title="Hall 1: 24 in row trays")
+```
+
+<!-- output: d as tray-fill-plan-wide.svg -->
+![The same hall with 24 in row trays, the rows green and the spine still amber](images/tray-fill-plan-wide.svg)
+
+## A cable schedule
+
+`schedule()` gives one row a cable, ready for a table or a spreadsheet:
+
+```pycon
+>>> plan.schedule()[0]
+{'cable': 'A1-MDA', 'from': 'A1', 'to': 'MDA', 'count': 48, 'pathways': 'Row A, Spine', 'length_m': 17.8, 'fullest_segment': 'pathway:Spine:1', 'fullest_pct': 28.3}
+```
+
+## Learn more
+
+- [`pathways.routing`](../reference/pathways/routing.md): the reference for this recipe.
+- [`pathways.components`](../reference/pathways/components.md): the segments, fittings,
+  supports and waterfalls a layout's pathways are built from.
+- [`pathways.tray`](../reference/pathways/tray.md): tray fill and load for one tray.
+- [Coordinate a data hall in height](hall-views.md): the trays' heights, tiers and
+  clearances.
