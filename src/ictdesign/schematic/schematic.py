@@ -378,7 +378,7 @@ class Schematic:
     def to_dxf(self, theme: dict[str, Style] | None = None, *, ncs: bool = False) -> bytes:
         """A DXF file with the schematic's layers; needs ``ictdesign[dxf]``. ``ncs=True``
         names them as the US National CAD Standard does (``ncs_layer``): *T-DIAG-EQPM*,
-        *E-DIAG*, *T-DIAG-EQPM-IDEN* …"""
+        *E-DIAG*, *T-DIAG-EQPM-IDEN* and so on."""
         from ..draw.dxf import to_dxf
 
         return to_dxf(self.drawing(), theme, layer_names=ncs_layer if ncs else None)
