@@ -431,6 +431,47 @@ disagree:
 <!-- output: plan as door-swings.svg -->
 ![A room with a single door swinging in and a pair swinging out, tagged](images/door-swings.svg)
 
+## Fields of view behind walls
+
+A camera's field of view, or a display's viewing area, is a fan of rays from one point that
+stops at every wall. [`geometry.plan.visibility`](../reference/geometry/plan.md) casts the
+fan, with a ray just either side of each wall's end so the shadows' edges are exact, and
+[`draw.fans.fan_bands`](../reference/draw/fans.md) draws it in bands of distance, each with
+its own translucent style, cut short behind the walls:
+
+```pycon
+>>> from ictdesign.draw import Circle, Drawing, Polygon
+>>> from ictdesign.draw.fans import fan_bands
+>>> from ictdesign.geometry.plan import visibility
+>>> from ictdesign.spaces.floor import rect
+>>> from ictdesign.spaces.walls import plan_shapes, walls
+>>> room = walls(rect(0, 0, 12000, 8000))
+>>> column = rect(6000, 3000, 600, 600)
+>>> sides = list(zip(column, column[1:] + column[:1], strict=True))
+>>> camera = (300, 300)
+>>> rays = visibility(
+...     camera, [(w.start, w.end) for w in room] + sides, radius_mm=15000, start_deg=-80, end_deg=-10
+... )
+>>> bands, styles = fan_bands(
+...     camera,
+...     rays,
+...     [(3800, "Identify", "#b2182b"), (7700, "Recognize", "#ef8a62"), (15000, "Observe", "#fddbc7")],
+... )
+>>> view = (
+...     Drawing(title="Camera C1", styles=styles)
+...     .add(
+...         *bands,
+...         *plan_shapes(room),
+...         Polygon(column, fill="#000000"),
+...         Circle(*camera, 150, fill="#000000"),
+...     )
+...     .fit(300)
+... )
+```
+
+<!-- output: view as camera-fan.svg -->
+![A camera in a room's corner, its field of view in three bands of distance, with the shadow of a column cut out of them](images/camera-fan.svg)
+
 ## Key plans
 
 A key plan in the title block shows where on the whole floor each sheet sits. Give the set a
