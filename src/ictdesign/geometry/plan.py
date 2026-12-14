@@ -17,6 +17,7 @@ False
 (1000000.0, (500.0, 500.0))
 """
 
+import math
 from collections.abc import Iterable, Sequence
 
 from .._compat import keywords
@@ -24,7 +25,7 @@ from ..precision import EPS
 
 __all__ = [
     "Box", "Point", "area_and_centroid", "bounding_box", "boxes_overlap", "clip_to_box",
-    "grow_box", "inside",
+    "grow_box", "inside", "offset_curve", "signed_area",
 ]  # fmt: skip
 
 Point = tuple[float, float]
@@ -185,3 +186,110 @@ def area_and_centroid(poly: Sequence[Point]) -> tuple[float, Point]:
     if abs(a) < 1e-9:
         return 0.0, (0.0, 0.0)
     return abs(a) / 2, (cx / (3 * a), cy / (3 * a))
+
+
+def signed_area(poly: Sequence[Point]) -> float:
+    """A polygon's area with a sign for the way it winds: positive when it runs clockwise as
+    drawn (x right, y down, as a plan and a drawing are), negative when anticlockwise.
+
+    Parameters
+    ----------
+    poly
+        The polygon's corners, without repeating the first.
+
+    Returns
+    -------
+    float
+        The signed area, mm².
+
+    Examples
+    --------
+    >>> signed_area([(0, 0), (10, 0), (10, 5), (0, 5)]), signed_area([(0, 0), (0, 5), (10, 5)])
+    (50.0, -25.0)
+    """
+    a = 0.0
+    for i, (x2, y2) in enumerate(poly):
+        x1, y1 = poly[i - 1]
+        a += x1 * y2 - x2 * y1
+    return a / 2
+
+
+@keywords("closed", "miter_limit")
+def offset_curve(points: Sequence[Point], distance: float, *, closed: bool = False,
+                 miter_limit: float = 4.0) -> list[Point]:  # fmt: skip
+    """A line or outline moved sideways by ``distance``, as PostGIS's ``ST_OffsetCurve`` and a
+    QGIS symbol layer's offset do: each segment moved parallel, and neighbors met at a miter.
+
+    An open line moves to the left of its direction of travel as drawn (x right, y down) for a
+    positive ``distance``, to the right for a negative one. A ``closed`` outline moves outward
+    for a positive ``distance`` and inward for a negative one, whichever way it winds. Where a
+    miter would reach more than ``miter_limit`` times ``distance`` from the corner (a sharp
+    turn), the corner is cut square instead (a bevel), with a point at the end of each
+    segment. Repeated points are dropped; the result can cross itself where an inward offset
+    is wider than a narrow part, as an offset curve does.
+
+    Parameters
+    ----------
+    points
+        The line's points in order, or the outline's corners without repeating the first.
+    distance
+        How far to move it, in the points' units.
+    closed
+        Whether the points are a closed outline.
+    miter_limit
+        The longest miter, in multiples of ``distance``.
+
+    Returns
+    -------
+    list[tuple[float, float]]
+        The moved points.
+
+    Examples
+    --------
+    A run east 10 then south 10, moved 2 to its left (north, then east): the corner's miter
+    is at (12, -2).
+
+    >>> offset_curve([(0, 0), (10, 0), (10, 10)], 2)
+    [(0.0, -2.0), (12.0, -2.0), (12.0, 10.0)]
+    >>> offset_curve([(0, 0), (10, 0), (10, 5), (0, 5)], -1, closed=True)  # 1 inward
+    [(1.0, 1.0), (9.0, 1.0), (9.0, 4.0), (1.0, 4.0)]
+    """
+    pts: list[Point] = []
+    for p in points:
+        q = (float(p[0]), float(p[1]))
+        if not pts or math.dist(pts[-1], q) > EPS:
+            pts.append(q)
+    if closed and len(pts) > 1 and math.dist(pts[0], pts[-1]) <= EPS:
+        pts.pop()
+    if len(pts) < 2 or distance == 0:
+        return pts
+    if closed and signed_area(pts) < 0:  # left of travel is inside: turn the sign round
+        distance = -distance
+    n = len(pts)
+
+    def normal(a: Point, b: Point) -> Point:  # the unit vector to the left of a -> b
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        k = math.hypot(dx, dy)
+        return dy / k, -dx / k
+
+    segments = [(pts[i], pts[(i + 1) % n]) for i in range(n if closed else n - 1)]
+    normals = [normal(a, b) for a, b in segments]
+    out: list[Point] = []
+    for i, p in enumerate(pts):
+        before = normals[i - 1] if (i > 0 or closed) else None
+        after = normals[i] if (i < len(normals)) else None
+        if before is None or after is None:
+            m = before or after
+            assert m is not None
+            out.append((p[0] + m[0] * distance, p[1] + m[1] * distance))
+            continue
+        bx, by = before[0] + after[0], before[1] + after[1]
+        k = math.hypot(bx, by)
+        cos = k / 2  # of half the turn: the bisector against either normal
+        if k < EPS or 1 / cos > miter_limit:  # doubling back, or too sharp: bevel
+            out.append((p[0] + before[0] * distance, p[1] + before[1] * distance))
+            out.append((p[0] + after[0] * distance, p[1] + after[1] * distance))
+            continue
+        reach = distance / cos
+        out.append((p[0] + bx / k * reach, p[1] + by / k * reach))
+    return [(round(x, 9) + 0.0, round(y, 9) + 0.0) for x, y in out]

@@ -59,6 +59,7 @@ from .shapes import (
     Text,
     Use,
 )
+from .symbols import layer_style, shape_points, symbol_parts
 from .text import CAP_HEIGHT, DESCENT, LINE_SPACING, baselines, text_width
 from .transform import IDENTITY, Transform
 
@@ -580,12 +581,16 @@ class _Lowering:
                     raise TypeError(f"Cannot draw {kind.__name__}.")
             layer = inherited if known and kind is not Group and kind is not Use else (
                 self.d.layer_of(it, inherited))  # fmt: skip
-            if kind in _STYLED and self.d.style(it, self.theme, state=self.state).visible is False:
-                if self.keep_hidden:
-                    mine: list = []
-                    fn(self, it, layer, mine)
-                    out.extend(_hide(op) for op in mine)
-                continue
+            if kind in _STYLED:
+                s = self.d.style(it, self.theme, state=self.state)
+                if s.symbol and kind in _SYMBOLIZED:
+                    fn = _Lowering.symbolized
+                if s.visible is False:
+                    if self.keep_hidden:
+                        mine: list = []
+                        fn(self, it, layer, mine)
+                        out.extend(_hide(op) for op in mine)
+                    continue
             fn(self, it, layer, out)
         return tuple(out)
 
@@ -682,6 +687,34 @@ class _Lowering:
         out.append(self.text(it.x, it.y, it.text, it.size, s.color, it.anchor, it.rotate, layer,
                              it, it.valign, it.line_spacing))  # fmt: skip
 
+    def symbolized(self, it, layer: str, out: list) -> None:
+        """A shape whose style has a symbol: each of its layers, bottom to top, then the
+        shape's hatch and arrowheads, as one shape drawn in parts."""
+        s = self.d.style(it, self.theme, state=self.state)
+        closed = isinstance(it, (Rect, Circle, Polygon))
+        own, element = _segments(it)
+        points = shape_points(it)
+        parts: list = []
+        for sym, moved in symbol_parts(s.symbol or (), points, closed, type(it).__name__):
+            fill, opacity, stroke, width, dash, _ = self.look(layer_style(sym))
+            elem: tuple
+            segs, elem = (own, element) if moved is None else (polyline(moved, closed=closed), ())
+            if moved is not None and isinstance(it, Circle):  # a circle moved is a circle
+                r = max(it.r + sym.offset, 0.0)
+                segs, elem = circle(it.cx, it.cy, r), ("circle", it.cx, it.cy, r)
+            parts.append(PathOp(segs, layer, fill if closed else None, opacity if closed else None,
+                                stroke, width, dash, it, "symbol", "", elem))  # fmt: skip
+        if closed:
+            self.hatch(it, s, layer, parts)
+        if isinstance(it, Line) and it.arrow:
+            width = s.width if s.width is not None else self.sw
+            tip = _top_stroke(s.symbol) or s.stroke
+            for head in arrowheads(it, max(width * 6, self.d.font * 0.6)):
+                parts.append(PathOp(polyline(head, closed=True), layer, fill=tip, source=it,
+                                    role="arrow"))  # fmt: skip
+        out.append(GroupOp("shape", tuple(parts), meta=getattr(it, "meta", NO_META),
+                           title=getattr(it, "title", ""), layer=layer, source=it))  # fmt: skip
+
     def named(self, it) -> Style | None:
         """What a shape's named style sets (the theme's over the drawing's), or None."""
         name = getattr(it, "style", "")
@@ -728,6 +761,10 @@ class _Lowering:
         """A closed shape and, after it, its hatch's strokes."""
         s = self.d.style(it, self.theme, state=self.state)
         out.append(self.path(it, segments, layer, s, closed=True, element=element))
+        self.hatch(it, s, layer, out)
+
+    def hatch(self, it, s: Style, layer: str, out: list) -> None:
+        """A closed shape's hatch strokes, if its look has a hatch."""
         if s.hatch is None:
             return
         segs = hatch_segments(hatch_outline(it), s.hatch, units=self.d.units, dot=self.sw * 0.5)
@@ -752,6 +789,34 @@ def _hide(op):
 
 
 _STYLED = frozenset((Rect, Circle, Polygon, Polyline, Curve, Arc, Line, Text))
+_SYMBOLIZED = frozenset((Rect, Circle, Polygon, Polyline, Curve, Arc, Line))
+
+
+def _top_stroke(symbol) -> str | None:
+    """The color of a symbol's top line, for a line's arrowheads."""
+    return next((lay.stroke for lay in reversed(symbol) if lay.stroke), None)
+
+
+def _segments(it) -> tuple[tuple, tuple]:
+    """A shape's own path segments, and its element (a rect, circle or line as made)."""
+    if isinstance(it, Rect):
+        return rect(it.x, it.y, it.w, it.h, rx=it.rx), ("rect", it.x, it.y, it.w, it.h, it.rx)
+    if isinstance(it, Circle):
+        return circle(it.cx, it.cy, it.r), ("circle", it.cx, it.cy, it.r)
+    if isinstance(it, Polygon):
+        return polyline(it.points, closed=True), ()
+    if isinstance(it, Polyline):
+        return polyline(it.points), ()
+    if isinstance(it, Line):
+        segs = (("M", float(it.x1), float(it.y1)), ("L", float(it.x2), float(it.y2)))
+        return segs, ("line", it.x1, it.y1, it.x2, it.y2)
+    if isinstance(it, Curve):
+        p = [(float(x), float(y)) for x, y in it.points]
+        return (("M", *p[0]), *(("C", *p[i], *p[i + 1], *p[i + 2])
+                                for i in range(1, len(p), 3))), ()  # fmt: skip
+    x, y = it.point(it.start)  # an Arc
+    return (("M", x, y), ("A", float(it.cx), float(it.cy), float(it.r), float(it.start),
+                          it.sweep)), ()  # fmt: skip
 
 
 def _mark(self: _Lowering, it, layer: str, out: list) -> None:
