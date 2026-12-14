@@ -141,8 +141,8 @@ DATA = ROOT / "src" / PACKAGE / "data"
 VALIDATION = {
     "assemblies": (77, 82), "joins": (77,), "fibers": (78,), "components": (77, 79),
     "plugs": (79,), "fiber_colors": (81,), "interfaces": (82, 85), "depth": (83,),
-    "nema_ve1": (84,), "copper_cables": (136,), "conductors": (324,), "circuits": (324,),
-    "ups": (324,), "ampacity": (324,), "fmp": (324,), "podl": (324,),
+    "nema_ve1": (84,), "copper_cables": (136,), "conductors": (437,), "circuits": (434,),
+    "ups": (436,), "ampacity": (434,), "fmp": (435,), "podl": (82,),
     "pathway_components": (354,),
     "copper_links": (136,), "poe": (82,), "copper_interfaces": (82, 136),
     "copper_components": (136,), "copper_testing": (136,), "copper_pinouts": (136,),

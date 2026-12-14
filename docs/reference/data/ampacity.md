@@ -4,7 +4,7 @@
 
 !!! warning "Provisional"
 
-    Some values in this file are still being checked against the published standard ([#324](https://github.com/eronlloyd/ictdesign/issues/324)). Use them for planning and check them against the standard before relying on them.
+    Some values in this file are still being checked against the published standard ([#434](https://github.com/eronlloyd/ictdesign/issues/434)). Use them for planning and check them against the standard before relying on them.
 
 ```text
 Conductor ampacity: what an insulated conductor may carry continuously, NEC 310.16, with
