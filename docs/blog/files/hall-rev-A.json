@@ -11938,6 +11938,18 @@
     "type": "Style",
     "width": 24
    },
+   "sizing-label": {
+    "color": "#d03b3b",
+    "layer": "checks/labels",
+    "type": "Style"
+   },
+   "sizing-problem": {
+    "dash": true,
+    "layer": "checks",
+    "stroke": "#d03b3b",
+    "type": "Style",
+    "width": 50
+   },
    "space-eda": {
     "dash": true,
     "fill": "#edf3dc",
@@ -12006,7 +12018,7 @@
   ]
  },
  "format": "ictdesign.drawing",
- "hash": "sha256:f5f717e6d94c51a7651b52404463eb7322c6f47e04cb99aaab70cdaab6b993fe",
+ "hash": "sha256:36412d2fc0e3166e82b2a7f1059ac9717c750744d4eef631435c535320effe30",
  "library": "0.5.2",
  "revision": {
   "by": "EL",

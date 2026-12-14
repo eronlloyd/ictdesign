@@ -577,3 +577,46 @@ grow:
 ![The Level 3 plan with twenty three-port outlets in the studio, served from the 12U TE-3 on the east wall, using 60 of its 96 ports, and splice closure SC-3 beside it with 12 of its 48 splices](images/horizontal-enclosure-plan.svg)
 
 ![The enclosure schedule: TE-3 with 60 of 96 ports used, served from TR-2, and SC-3 with 12 of 48 splices](images/horizontal-enclosure-schedule.svg)
+
+## Size the rooms
+
+Each telecommunications room is sized for the floor area it serves: the work areas that name it
+as `served_by`, or that hold an outlet served from it.
+[`spaces.sizing`](../reference/spaces/sizing.md) holds a TR to the least inside dimensions for
+that area, and to the most one room may serve, from
+[`room_sizing.toml`](../reference/data/room_sizing.md). An equipment or entrance room is held to
+its least area, and a TE to the most floor it may serve. TR-2 is large enough for Level 2:
+
+```pycon
+>>> from ictdesign.spaces.sizing import check as check_sizing
+>>> from ictdesign.spaces.sizing import schedule_table as sizing_table
+>>> check_sizing(lay)
+[]
+
+```
+
+A floor of the same size with nothing naming its one closet is served whole, and a closet of
+3 m by 2.5 m is too small for it. `floor_plan(sizing=True)` outlines the room and says what it
+needs:
+
+```pycon
+>>> level4 = Layout(
+...     Floor("Level 4", rect(0, 0, 36000, 20000)),
+...     spaces=[Space("telecommunications-room", "TR-4", rect(33000, 17500, 3000, 2500))],
+... )
+>>> for p in check_sizing(level4):
+...     print(p)
+error (size): TR-4 is 3 m x 2.5 m; a TR serving 720 m² is at least 3 m x 2.8 m.
+>>> plan = floor_plan(level4, sizing=True, title="Level 4 room sizing")
+>>> table = sizing_table(level4)
+>>> sheet = Drawing(view=(-5, -5, table.width + 10, table.height() + 10))
+>>> _ = sheet.add(*table.draw(0, 0))
+
+```
+
+<!-- output: plan as horizontal-sizing-plan.svg -->
+<!-- output: sheet as horizontal-sizing-schedule.svg -->
+
+![The Level 4 plan with closet TR-4 in the corner outlined in red and marked too small, needing 3 m by 2.8 m](images/horizontal-sizing-plan.svg)
+
+![The room sizing table: TR-4, 3 m by 2.5 m, serving 720 m², needing 3 m by 2.8 m](images/horizontal-sizing-schedule.svg)

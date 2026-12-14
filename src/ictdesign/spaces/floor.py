@@ -1270,6 +1270,8 @@ PLAN_STYLES = {
     "entrance-label": Style(layer="pathways/entrance/labels", color="#1c5aa3"),
     "enclosure": Style(layer="cabling/enclosures", fill="#e6f4f1", stroke="#0b7a6b", width=16.0),
     "enclosure-label": Style(layer="cabling/enclosures/labels", color="#0b7a6b"),
+    "sizing-problem": Style(layer="checks", stroke="#d03b3b", width=50.0, dash=True),
+    "sizing-label": Style(layer="checks/labels", color="#d03b3b"),
     "raceway": Style(layer="pathways/horizontal", stroke="#c27c00", width=60.0, opacity=0.6),
     "link": Style(layer="cabling/links", stroke="#2a78d6", width=18.0, opacity=0.7),
     "route-label": Style(layer="cabling/labels", color=INK),
@@ -1631,6 +1633,35 @@ def _enclosures(d: Drawing, layout: Layout, problems: bool) -> None:
             d.add(Circle(x, y, max(w, h) * 0.8, style="outlet-problem"))
 
 
+def _sizing(d: Drawing, layout: Layout) -> None:
+    """Outline in red each telecommunications space ``spaces.sizing.check`` finds too small or
+    serving too much, with what it needs."""
+    from .sizing import check, rules, tr_size, tr_sizes
+
+    by_name = {s.name: s for s in layout.spaces}
+    seen = set()
+    for p in check(layout):
+        name = str(p.refs[0])
+        if p.warning or name in seen:
+            continue
+        seen.add(name)
+        s = by_name[name]
+        d.add(Polygon(s.outline, style="sizing-problem", title=p.message))
+        x0, _, x1, y1 = bounding_box(s.outline)
+        text = {"served": "serves too much", "size": "too small"}[p.kind]
+        if s.kind == "telecommunications-room":
+            from .sizing import served_m2
+
+            t = tr_size(served_m2(layout, s)) or tr_sizes()[-1]
+            text += (
+                f": needs {max(t.width_mm, t.depth_mm) / 1000:g} x "
+                f"{min(t.width_mm, t.depth_mm) / 1000:g} m"
+            )
+        elif s.kind != "telecommunications-enclosure":
+            text += f": needs {rules().er_min_m2:g} m² or more"
+        d.add(Text((x0 + x1) / 2, y1 - 250, text, 130, style="sizing-label"))
+
+
 @keywords(
     "clearances",
     "candidates",
@@ -1652,6 +1683,7 @@ def _enclosures(d: Drawing, layout: Layout, problems: bool) -> None:
     "bonding",
     "entrance",
     "enclosures",
+    "sizing",
 )
 def floor_plan(
     layout: Layout,
@@ -1678,6 +1710,7 @@ def floor_plan(
     bonding: bool = True,
     entrance: bool = True,
     enclosures: bool = True,
+    sizing: bool = False,
 ) -> Drawing:
     """The floor plan at full size: the floor and keepouts, the tile and column grids with
     their labels, spaces tinted and labeled, overhead and underfloor pathways, clearance zones,
@@ -1715,6 +1748,9 @@ def floor_plan(
     (``spaces.entrance``) are drawn, ringed in red when ``spaces.entrance.check`` flags them.
     With ``enclosures``, splice closures, TEs and ZDAs (``cabling.enclosures``) are drawn with
     their use against their capacity, ringed in red when ``cabling.enclosures.check`` flags them.
+    With ``sizing``, each telecommunications room, TE, equipment or entrance room that
+    ``spaces.sizing.check`` finds too small, or serving too much, is outlined in red with what
+    it needs.
 
     Parameters
     ----------
@@ -1764,6 +1800,8 @@ def floor_plan(
         Whether to draw the entrance conduits, protectors and demarcation points.
     enclosures
         Whether to draw the splice closures, TEs and ZDAs.
+    sizing
+        Whether to outline the telecommunications spaces too small for what they serve.
 
     Returns
     -------
@@ -1917,6 +1955,8 @@ def floor_plan(
         _pathway_items(d, layout, problems)
     if barriers and layout.barriers:
         _barriers(d, layout, problems)
+    if sizing:
+        _sizing(d, layout)
     if enclosures and layout.enclosures:
         _enclosures(d, layout, problems)
     if entrance and layout.entrance:
