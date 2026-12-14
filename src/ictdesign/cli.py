@@ -6,7 +6,7 @@ job can stop on a failed check:
 
 * 0: everything passed;
 * 1: a check failed: a SKU that can't be built, a channel over its budget, a channel that
-  doesn't mate, a trace that fails acceptance;
+  doesn't mate, a trace that fails acceptance, a markup still open (``--fail-on-open``);
 * 2: the command or its input was wrong: an unknown option, a file that can't be read or
   parsed.
 
@@ -332,6 +332,63 @@ def cmd_grid(args, out, err, stdin) -> int:
     return PASS
 
 
+# --- markups -----------------------------------------------------------------------------------
+
+
+def cmd_markups(args, out, err, stdin) -> int:
+    from .markups import (
+        MarkupError,
+        crop_png,
+        punch_list,
+        read_markups,
+        report_pdf,
+        summary,
+        to_csv,
+        to_json,
+    )
+
+    if args.file == "-":
+        data = stdin.buffer.read() if hasattr(stdin, "buffer") else stdin.read().encode("latin-1")
+    else:
+        try:
+            data = Path(args.file).read_bytes()
+        except OSError as e:
+            raise InputError(f"cannot read {args.file}: {e.strerror}") from None
+    try:
+        ms = read_markups(data)
+    except MarkupError as e:
+        raise InputError(f"{args.file}: {e}") from None
+    if args.sheet:
+        ms = [m for m in ms if m.sheet in args.sheet]
+    if args.author:
+        ms = [m for m in ms if m.author in args.author]
+    if args.open:
+        ms = [m for m in ms if m.open]
+    files = []
+    if args.csv:
+        Path(args.csv).write_text(to_csv(ms), encoding="utf-8")
+        files.append(args.csv)
+    if args.pdf:
+        title = args.title or (Path(args.file).name if args.file != "-" else "Markups")
+        Path(args.pdf).write_bytes(report_pdf(data, ms, title=title, crops=not args.no_crops))
+        files.append(args.pdf)
+    if args.crops:
+        folder = Path(args.crops)
+        folder.mkdir(parents=True, exist_ok=True)
+        for m in ms:
+            name = f"{m.sheet}-{m.number:03d}.png".replace("/", "_")
+            (folder / name).write_bytes(crop_png(data, m))
+            files.append(str(folder / name))
+    s = summary(ms)
+    text = punch_list(ms) if ms else "No markups."
+    text += (f"\n\n{_count(s['markups'], 'markup')}, {s['open']} open, on "
+             f"{_count(len(s['by_sheet']), 'sheet')}")  # fmt: skip
+    if files:
+        text += f"; wrote {', '.join(files) if len(files) < 4 else _count(len(files), 'file')}"
+    _emit(out, {"summary": s, "markups": to_json(ms), "files": files}, args.json, text)
+    return FAIL if args.fail_on_open and s["open"] else PASS
+
+
 # --- the parser --------------------------------------------------------------------------------
 
 
@@ -464,6 +521,19 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--spacing", type=float, default=100.0, help="DWDM spacing, GHz")
     p.add_argument("--band", default="C", help="DWDM band (O, E, S, C, L, U)")
     p.set_defaults(run=cmd_grid)
+
+    p = command("markups", "List the markups on a PDF as a punch list, and write a report.")
+    p.add_argument("file", help="the marked-up PDF (- for standard input)")
+    p.add_argument("--csv", metavar="PATH", help="write the punch list as CSV")
+    p.add_argument("--pdf", metavar="PATH", help="write a PDF report: key plans and crops")
+    p.add_argument("--crops", metavar="FOLDER", help="write a PNG of each marked region")
+    p.add_argument("--no-crops", action="store_true", help="leave the crops out of the PDF")
+    p.add_argument("--title", help="the report's title (default: the file's name)")
+    p.add_argument("--sheet", action="append", help="only this sheet, repeatable")
+    p.add_argument("--author", action="append", help="only this author, repeatable")
+    p.add_argument("--open", action="store_true", help="only markups still open")
+    p.add_argument("--fail-on-open", action="store_true", help="exit 1 if any markup is open")
+    p.set_defaults(run=cmd_markups)
 
     p = command("plan", "Run a planning case: sweep, choose, check N-1, draw the review.")
     p.add_argument("case", help="the case file, TOML (- for standard input)")

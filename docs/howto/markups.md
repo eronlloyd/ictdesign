@@ -1,0 +1,136 @@
+# Turn a marked-up PDF into a punch list
+
+A reviewer marks up a drawing set in Bluebeam Revu, Acrobat or a browser: clouds, callouts,
+notes, each with a status. [`markups`](../reference/markups.md) reads them back from the PDF,
+with the sheet each is on, where it is on that sheet, who left it, its replies and its status.
+It then writes them out as a punch list: a table, CSV, JSON, and a PDF report with a key plan
+of each sheet and a picture of each marked region. `ictutils markups` does the same from the
+command line.
+
+You need the `markups` extra (pypdf, pypdfium2 and pillow) and, for the PDF report, `pdf`:
+
+```console
+$ pip install "ictdesign[markups,pdf]"
+```
+
+## Read the markups
+
+This guide marks up a sample sheet itself, so the examples run as written. With your own set,
+pass the file's path to `read_markups` instead. [`sample_pdf`](../reference/markups/write.md)
+is sheet T-101 with a reviewer's cloud over rack A01, already accepted;
+[`add_markup`](../reference/markups/write.md) adds a callout and a question that was rejected:
+
+```pycon
+>>> from ictdesign.markups import add_markup, punch_list, read_markups, sample_pdf
+>>> pdf = add_markup(sample_pdf(), 0, kind="callout", box_mm=(150, 120, 50, 15),
+...                  text="Label the tray every 3 m.", author="A. Checker", subject="Callout")
+>>> pdf = add_markup(pdf, 0, kind="rectangle", box_mm=(200, 30, 40, 30),
+...                  text="Is this wall rated?", author="A. Checker", subject="Question",
+...                  status="Rejected", status_by="E. Designer")
+>>> markups = read_markups(pdf)
+>>> print(punch_list(markups))
+Sheet  No.  Kind       Author       Status    Comment
+-----  ---  ---------  -----------  --------  ---------------------------------------------
+T-101  1    cloud      J. Reviewer  Accepted  Move rack A01 600 mm east, clear of the tray.
+T-101  2    callout    A. Checker   Open      Label the tray every 3 m.
+T-101  3    rectangle  A. Checker   Rejected  Is this wall rated?
+```
+
+The sheet number comes from the file: a named destination on the page, the page label (Revu
+labels pages by sheet number), or a bookmark that starts with one, as
+[drawing sets](drawing-sets.md) write them. Failing all three it is the page number. A markup
+with no status reply counts as open. `Accepted`, `Rejected`, `Cancelled`, `Completed` and a
+few others close it (`CLOSED`).
+
+## See what each markup holds
+
+Each [`Markup`](../reference/markups/read.md) keeps what Revu shows in its markups list: the
+subject, author, dates, color, layer and the values of its custom columns. `box_mm` is where
+it is on the sheet, in millimeters from the top left as the page is shown, whatever the page's
+rotation or crop. Replies come in order, and the latest review state is its `status`:
+
+```pycon
+>>> cloud = markups[0]
+>>> cloud.sheet, cloud.number, cloud.kind, cloud.subject, cloud.columns
+('T-101', 1, 'cloud', 'Cloud', ('Open', 'Telecom'))
+>>> [round(v, 1) for v in cloud.box_mm]
+[30.0, 40.0, 60.0, 30.0]
+>>> [(r.author, r.state) for r in cloud.replies]
+[('E. Designer', 'Accepted')]
+>>> cloud.open
+False
+```
+
+Every other entry the annotation carries is in `raw`, as text, so nothing in the file is lost.
+
+## Look at the marked region
+
+[`crop_png`](../reference/markups/read.md) renders the region a markup covers, with a margin,
+as the sheet shows it, markups and all. It's the picture for a report, or for an image model
+to read:
+
+```pycon
+>>> from ictdesign.markups import crop_png
+>>> crop = crop_png(pdf, cloud, dpi=150)
+```
+
+<!-- output: crop as markup-crop.png -->
+![The rack under the reviewer's cloud](images/markup-crop.png)
+
+## Write the punch list
+
+`to_csv` gives one row a markup for a spreadsheet or a tracker's import, and `to_json` gives
+every markup in full. [`report_pdf`](../reference/markups/report.md) writes the report: a
+cover with the counts by sheet and status, then each sheet's key plan with a numbered bubble
+on each markup (red while open, green once closed), and a table with the crop, the comment
+and its replies:
+
+```pycon
+>>> from ictdesign.markups import page_png, report_pdf, summary, to_csv
+>>> print(to_csv(markups).splitlines()[2])
+T-101,1,2,2EA97146B82D7987,callout,Callout,A. Checker,2026-12-14T09:00:00+00:00,Open,True,,#ff0000,Label the tray every 3 m.,,150.0,120.0,50.0,15.0,
+>>> summary(markups)["by_status"]
+{'Accepted': 1, 'Open': 1, 'Rejected': 1}
+>>> report = report_pdf(pdf, markups, title="Telecom room review")
+>>> preview = page_png(report, 1, dpi=60)
+```
+
+<!-- output: preview as markup-report.png -->
+![The report's page for sheet T-101: the key plan with three numbered markups, and the first two rows of the punch list](images/markup-report.png)
+
+The report credits ictdesign.dev as its producer. Its content is your reviewers', so it
+carries no license notice.
+
+## From the command line
+
+`ictutils markups` lists a set's markups and writes any of the outputs. `--open`,
+`--sheet` and `--author` narrow the list. A markup keeps its number from the file, so its
+crop and its row match the full report:
+
+```console
+$ ictutils markups set.pdf --pdf report.pdf --csv punch.csv --crops crops
+Sheet  No.  Kind       Author       Status    Comment
+-----  ---  ---------  -----------  --------  ---------------------------------------------
+T-101  1    cloud      J. Reviewer  Accepted  Move rack A01 600 mm east, clear of the tray.
+T-101  2    callout    A. Checker   Open      Label the tray every 3 m.
+T-101  3    rectangle  A. Checker   Rejected  Is this wall rated?
+
+3 markups, 1 open, on 1 sheet; wrote 5 files
+$ ictutils markups set.pdf --open --fail-on-open
+Sheet  No.  Kind     Author      Status  Comment
+-----  ---  -------  ----------  ------  -------------------------
+T-101  2    callout  A. Checker  Open    Label the tray every 3 m.
+
+1 markup, 1 open, on 1 sheet
+```
+
+With `--fail-on-open` it exits 1 while any markup is open, so a job can hold an issue for
+construction until the review is closed out. `--json` prints every markup for the next step of
+a pipeline. The [command-line guide](command-line.md) covers the rest of `ictutils`.
+
+## What it can't read yet
+
+Markups that were *flattened* (burned into the page in Revu, or printed and scanned) are no
+longer annotations: what's left is lines and text in the drawing, without author or status.
+Reading those back is the next step in
+[#444](https://github.com/eronlloyd/ictdesign/issues/444).

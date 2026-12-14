@@ -78,6 +78,24 @@ List WDM channels: a DWDM fixed grid or the CWDM wavelengths.
 | `--spacing` *SPACING* | DWDM spacing, GHz (default `100`) |
 | `--band` *BAND* | DWDM band (O, E, S, C, L, U) (default `C`) |
 
+## `ictutils markups`
+
+List the markups on a PDF as a punch list, and write a report.
+
+| Argument | Description |
+|---|---|
+| `--json` | print JSON instead of text |
+| `file` | the marked-up PDF (- for standard input) |
+| `--csv` *CSV* | write the punch list as CSV |
+| `--pdf` *PDF* | write a PDF report: key plans and crops |
+| `--crops` *CROPS* | write a PNG of each marked region |
+| `--no-crops` | leave the crops out of the PDF |
+| `--title` *TITLE* | the report's title (default: the file's name) |
+| `--sheet` *SHEET* | only this sheet, repeatable |
+| `--author` *AUTHOR* | only this author, repeatable |
+| `--open` | only markups still open |
+| `--fail-on-open` | exit 1 if any markup is open |
+
 ## `ictutils plan`
 
 Run a planning case: sweep, choose, check N-1, draw the review.

@@ -33,6 +33,7 @@ dxf = ["ezdxf>=1.4"]
 png = ["pillow>=11"]
 plot = ["matplotlib>=3.10"]
 ifc = ["ifcopenshell>=0.9,<0.10"]  # LGPL-3.0-or-later: imported at run time, never shipped
+markups = ["pypdf>=6", "pypdfium2>=4", "pillow>=11"]
 
 [project.scripts]
 ictutils = "ictdesign.cli:run"
@@ -64,6 +65,8 @@ dev = [
     "pillow>=11",
     "mypy>=2.4.1",
     "ifcopenshell>=0.9,<0.10",
+    "pypdf>=6",
+    "pypdfium2>=4",
 ]
 docs = [
     "mkdocstrings-python>=2.0.11",
@@ -136,5 +139,6 @@ show_error_codes = true
 
 [[tool.mypy.overrides]]
 # Optional dependencies without type information.
-module = ["ezdxf.*", "ifcopenshell.*", "networkx.*", "reportlab.*", "sympy.*", "topologicpy.*"]
+module = ["ezdxf.*", "ifcopenshell.*", "networkx.*", "pypdfium2.*", "reportlab.*", "sympy.*",
+          "topologicpy.*"]
 ignore_missing_imports = true
