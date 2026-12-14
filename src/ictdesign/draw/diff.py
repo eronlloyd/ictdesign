@@ -413,6 +413,22 @@ def overlay(old, new, **kw) -> Drawing:
     """The comparison of ``old`` and ``new`` drawn at once: ``compare(old, new).drawing()``.
     Keywords go to ``compare``.
 
+    Parameters
+    ----------
+    old
+        The earlier drawing.
+    new
+        The later drawing.
+    **kw
+        Options for ``compare``.
+
+    Returns
+    -------
+    Drawing
+        The changes drawn over one another.
+
+    Examples
+    --------
     >>> from ictdesign.draw import Drawing, Rect
     >>> d = overlay(Drawing().add(Rect(0, 0, 5, 5)), Drawing().add(Rect(1, 0, 5, 5)))
     >>> [n.name for n in d.layer_tree()]
@@ -461,7 +477,18 @@ def _owner(node, inherited: tuple[str, str, tuple]) -> tuple[str, str, tuple]:
 
 
 def parts(drawing: Drawing) -> Iterator[Part]:
-    """Every shape of ``drawing`` as drawn, with its transform, layer, owner and bounds."""
+    """Every shape of ``drawing`` as drawn, with its transform, layer, owner and bounds.
+
+    Parameters
+    ----------
+    drawing
+        The drawing.
+
+    Returns
+    -------
+    Iterator[Part]
+        Each shape as drawn.
+    """
 
     def visit(items, t: Transform, layer: str, owner: tuple[str, str, tuple]):
         for it in items:
@@ -519,7 +546,22 @@ def _round(value, tol: float):
 
 def signature(p: Part, drawing: Drawing, tolerance: float = 0.01) -> tuple:
     """What a part looks like, to ``tolerance``: its kind, geometry, text and resolved style.
-    Two parts with the same signature draw the same; ids, titles and layers don't count."""
+    Two parts with the same signature draw the same; ids, titles and layers don't count.
+
+    Parameters
+    ----------
+    p
+        The part.
+    drawing
+        The drawing it is in, for its styles.
+    tolerance
+        How close two coordinates must be to count as the same.
+
+    Returns
+    -------
+    tuple
+        A value equal for parts that draw the same.
+    """
     shape, t = _placed(p.shape, p.transform)
     geometry = tuple((f.name, _round(getattr(shape, f.name), tolerance)) for f in fields(shape)
                      if f.name not in _SKIP)  # fmt: skip
@@ -1151,7 +1193,24 @@ def recolor(p: Part, drawing: Drawing, role: str, fill: bool = True) -> list:
     """The part's shape drawn in one color, for ``role`` (``same``, ``old`` or ``new``): its
     outline in the color and its fill a tint of it (or none, without ``fill``), its line width
     and dashes kept. Dimensions
-    and earth become plain lines and text."""
+    and earth become plain lines and text.
+
+    Parameters
+    ----------
+    p
+        The part.
+    drawing
+        The drawing it is in, for its styles.
+    role
+        ``same``, ``old`` or ``new``: which color it takes.
+    fill
+        Whether to fill it with a tint of the color.
+
+    Returns
+    -------
+    list
+        The shapes that draw it in that color.
+    """
     color = {"same": SAME, "old": OLD, "new": NEW}[role]
     it = p.shape
     if isinstance(it, Dim):
@@ -1203,7 +1262,20 @@ def _placed_items(ps, drawing: Drawing, role: str, fill: bool = True) -> list:
 
 
 def cloud(box: Box, arc: float) -> Polyline:
-    """A revision cloud around ``box``: scallops of about ``arc`` across, bulging outward."""
+    """A revision cloud around ``box``: scallops of about ``arc`` across, bulging outward.
+
+    Parameters
+    ----------
+    box
+        The box to go around, (x0, y0, x1, y1).
+    arc
+        About how wide each scallop is.
+
+    Returns
+    -------
+    Polyline
+        The cloud as a closed polyline.
+    """
     x0, y0, x1, y1 = box
     corners = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
     pts: list[tuple[float, float]] = []
@@ -1224,7 +1296,26 @@ def cloud(box: Box, arc: float) -> Polyline:
 
 
 def delta(x: float, y: float, size: float, number: int, color: str) -> list:
-    """A revision delta: a triangle with ``number`` in it, its base centered under (x, y)."""
+    """A revision delta: a triangle with ``number`` in it, its base centered under (x, y).
+
+    Parameters
+    ----------
+    x
+        Where the triangle's base is centered, across.
+    y
+        Where its base is, down.
+    size
+        The triangle's height.
+    number
+        The revision number written in it.
+    color
+        Its color.
+
+    Returns
+    -------
+    list
+        The triangle and its number.
+    """
     h = size * math.sqrt(3) / 2
     tri = ((x - size / 2, y), (x + size / 2, y), (x, y - h))
     return [Polygon(tri, fill="#ffffff", stroke=color, width=size * 0.06),

@@ -75,6 +75,39 @@ def cord(a: End, b: End, via: tuple[Point, ...] = (), *, length_mm: float | None
     in the manager), down the page, until it is that long. ``bend_radius_mm`` is
     the cord's minimum bend radius (``optical.media`` has fibers'), checked along the curve.
 
+    Parameters
+    ----------
+    a
+        The first end: an anchor placed in a drawing, or (x, y, direction in degrees).
+    b
+        The other end, the same way.
+    via
+        Points the cord is dressed through, in order.
+    length_mm
+        The cord's length, from a catalog; its slack hangs so the cord is that long.
+    bend_radius_mm
+        The cord's minimum bend radius, checked along the curve.
+    lead_mm
+        How far each end runs straight along its direction (twice the bend radius, at least 10,
+    by default).
+    style
+        A named style for the cord.
+    stroke
+        Its color, over the style's.
+    width
+        Its line width, over the style's.
+    layer
+        The layer it is drawn on.
+    title
+        A tooltip, in SVG.
+    meta
+        The cord's id, kind and data.
+
+    Returns
+    -------
+    Cord
+        The cord, with its path, length and the problems found.
+
     Raises
     ------
     ValueError
