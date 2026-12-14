@@ -17,6 +17,12 @@ ladder rack, ``wireway``, ``conduit`` or ``jhook``) or a ``product`` from a cata
   sweep round at an inside radius (``sweep_radius``), as Revit draws them: the pathway's own,
   else its product's or carrier's usual one; cable runway's junctions are square.
   ``check_fittings`` finds runs too short for the sweeps at their ends;
+* a change of level where a pathway ends over (or under) another of the same service and kind
+  at another elevation: a ``vertical-outside-bend`` at the upper level turning down, a
+  ``riser`` (a vertical straight section), and a ``vertical-inside-bend`` at the lower level,
+  or a ``vertical-tee`` where the riser meets the other pathway part way along its run. They
+  sweep round the same inside radius, 90 degrees; ``vertical_outline`` gives their side view.
+  Every fitting kind is a row of ``data/tray_fittings.toml`` (``fitting_kinds``);
 * ``support`` under each segment, at most one support span apart (a trapeze hung from the
   ceiling over the floor, a stand on the slab under a raised floor);
 * ``jhook`` along a J-hook pathway, at its spacing and at each turn, instead of segments;
@@ -367,7 +373,9 @@ class Component:
     fitting's or support's center, a support's top and bottom. ``arms`` are the plan
     directions of the runs that meet at a fitting; ``angle_deg`` is a bend's turn. A fitting
     sweeps round at ``radius_mm`` on the inside and reaches ``reach_mm`` from its center along
-    each arm, where the runs' segments start."""
+    each arm, where the runs' segments start. A vertical fitting's ``vertical`` is the way its
+    vertical arm goes (``up`` or ``down``); a riser's points are its two ends on its
+    centerline."""
 
     key: str
     kind: str  # segment, a fitting kind (data/tray_fittings.toml), riser, support, jhook
@@ -658,8 +666,8 @@ def _vertical(link: _Link, carriers, fit_of) -> tuple[list[Component], tuple | N
     if z1 - z0 > _EPS:
         out.append(Component(f"riser:{link.base}", "riser", w.name, carrier, prod,
                              (_pt(x, y, z0), _pt(x, y, z1)), prod.outer_mm, d, w.service,
-                             arms=(up_arms[0],), angle_deg=90.0, pathways=names,
-                             vertical="up"))  # fmt: skip
+                             arms=(up_arms[0],), angle_deg=90.0,
+                             pathways=names))  # fmt: skip
     elif z1 - z0 < -_EPS:
         short = (f"riser:{link.base}", w.name, rise, 2 * reach)
     for level, where, (bend, way) in ((hi, "top", ("vertical-outside-bend", "down")),
@@ -872,8 +880,8 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
                              radius_mm=_r(radius) if kind in ("bend", "tee", "cross") else None,
                              reach_mm=_r(reach), arm_widths_mm=widths))  # fmt: skip
     for lk in links:
-        pieces, gap = _vertical(lk, carriers, lambda lk: link_fit[lk.base])
-        out += pieces
+        riser, gap = _vertical(lk, carriers, lambda lk: link_fit[lk.base])
+        out += riser
         if gap:
             short.append(gap)
     served: set[int] = set()
@@ -998,13 +1006,15 @@ def fitting_outline(c: Component, step_deg: float = 7.5) -> tuple[
     return tuple(outline), tuple(edges)
 
 
-def vertical_outline(c: Component, step_deg: float = 7.5) -> tuple[
+def vertical_outline(c: Component, *, step_deg: float = 7.5,
+                     band: tuple[float, float] | None = None) -> tuple[
         tuple[tuple[float, float], ...], ...]:  # fmt: skip
     """A vertical bend's or vertical tee's side view: for each of its arms, the swept quarter
     between the arm and the riser, as a ring of (along, up) points in mm from the fitting's
     point at its level's underside, ``along`` measured out along the arm. The sweep turns
     round ``radius_mm`` on the inside: the tray's bottom for an outside bend (down), its top
-    for an inside bend (up). Arcs are drawn as chords of at most ``step_deg``.
+    for an inside bend (up). Arcs are drawn as chords of at most ``step_deg``. ``band`` gives
+    only the part between two heights above the tray's bottom, such as its bottom sheet.
 
     >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
     >>> lay = Layout(Floor("TR", rect(0, 0, 6000, 4000), ceiling_mm=3500))
@@ -1026,9 +1036,10 @@ def vertical_outline(c: Component, step_deg: float = 7.5) -> tuple[
     turn = (a1 - a0 + math.pi) % (2 * math.pi) - math.pi
     n = max(1, math.ceil(abs(math.degrees(turn)) / step_deg))
     angles = [a0 + turn * i / n for i in range(n + 1)]
-    lo, hi = radius, radius + d
+    b0, b1 = band or (0.0, d)
+    lo, hi = radius + b0, radius + b1
     if sign > 0:  # the bottom sweeps round the outside: start the ring at the bottom
-        lo, hi = hi, lo
+        lo, hi = radius + d - b0, radius + d - b1
     ring = [(cx + lo * math.cos(a), cz + lo * math.sin(a)) for a in angles]
     ring += [(cx + hi * math.cos(a), cz + hi * math.sin(a)) for a in reversed(angles)]
     one = tuple((_r(u), _r(v)) for u, v in ring)

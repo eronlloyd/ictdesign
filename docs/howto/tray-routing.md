@@ -305,6 +305,65 @@ warning (support-clash): A hanger rod of pathway:Row A:1:support:2 runs through 
 <!-- output: d as tray-supports.svg -->
 ![The hall's trays with a light fixture over Row A and the hanger rod through it ringed in red](images/tray-supports.svg)
 
+## Change levels
+
+Where a pathway ends over (or under) another of the same kind at a different elevation,
+[`pathways.components`](../reference/pathways/components.md) joins them with a riser: a
+vertical outside bend turning down at the upper level, a riser (a vertical straight section)
+and a vertical inside bend at the lower level, or a vertical tee where the riser lands part
+way along the other run. They sweep round the same inside radius as the horizontal fittings,
+90 degrees, and every fitting kind is a row of
+[`tray_fittings.toml`](https://github.com/eronlloyd/ictdesign/blob/main/src/ictdesign/data/tray_fittings.toml)
+with its source (needs validation, pending). Here the spine runs higher, at 3.3 m, over rows
+at 2.4 m:
+
+```pycon
+>>> from ictdesign.pathways.components import components
+>>> stacked = replace(
+...     hall(),
+...     pathways=[
+...         replace(w, elevation_mm=3300 if w.name == "Spine" else 2400) for w in hall().pathways
+...     ],
+... )
+>>> for c in components(stacked):
+...     if c.kind == "riser" or c.vertical:
+...         print(c.kind, c.key, round(c.length_mm))
+riser riser:Row A:v1+Spine:v0 189
+vertical-outside-bend fitting:Row A:v1+Spine:v0:top 0
+vertical-inside-bend fitting:Row A:v1+Spine:v0:bottom 0
+riser riser:Row B:v1+Spine:v1 189
+vertical-outside-bend fitting:Row B:v1+Spine:v1:top 0
+vertical-inside-bend fitting:Row B:v1+Spine:v1:bottom 0
+>>> rc = route_cables(stacked, cables).cable("A1-MDA")
+>>> rc.bends
+('fitting:Row A:v1+Spine:v0:bottom', 'fitting:Row A:v1+Spine:v0:top')
+```
+
+In plan, each vertical bend shows its footprint, a ladder's rungs closing up as it turns away,
+and the riser its box, crossed. Here, closer up, a tray at 3 m drops to one at 2 m, and a
+branch at 1.5 m rises to meet the upper tray part way along, through a vertical tee:
+
+```pycon
+>>> room = Layout(Floor("Riser room", rect(0, 0, 8000, 4000), ceiling_mm=3500))
+>>> room.pathways += [
+...     Pathway("Upper", ((500, 1000), (4500, 1000)), 304.8, 3000),
+...     Pathway("Lower", ((4500, 1000), (7500, 1000), (7500, 3500)), 304.8, 2000),
+...     Pathway("Branch", ((1000, 3500), (1000, 1000)), 304.8, 1500),
+... ]
+>>> sorted((c.kind, c.vertical) for c in components(room) if c.vertical)
+[('vertical-inside-bend', 'up'), ('vertical-inside-bend', 'up'), ('vertical-outside-bend', 'down'), ('vertical-tee', 'down')]
+>>> d = pathway_plan(room, title="Riser room: vertical bends and risers")
+```
+
+<!-- output: d as tray-vertical.svg -->
+![A small room in plan: an upper ladder tray drops through a vertical outside bend, a riser drawn as a crossed box and a vertical inside bend to a lower tray, and a branch rises to the upper tray through a vertical tee](images/tray-vertical.svg)
+
+The cable's route counts both vertical bends, so `route_cables` checks the cables' bend radius
+at them as at any turn, and `fit_bends` widens them too. Levels too close for both sweeps give
+no riser: `check_fittings` warns of them. In IFC
+([`ifc`](ifc.md)) the bends and the riser are cable carrier fittings and a segment,
+joined port to port.
+
 ## A cable schedule
 
 `schedule()` gives one row a cable, ready for a table or a spreadsheet:

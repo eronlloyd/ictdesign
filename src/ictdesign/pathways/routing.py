@@ -491,21 +491,27 @@ def bend_radius(line: CableLine) -> tuple[float | None, str]:
 
 
 def _turns(runs, fits) -> tuple[str, ...]:
-    """The fittings where a route turns from one straight leg to the next."""
+    """The fittings where a route turns from one straight leg to the next, a change of level's
+    two vertical bends among them, in the order the route meets them."""
     out = []
     for a, b in itertools.pairwise(runs):
+        vertical = []
         if a.pathway != b.pathway:  # a riser between levels: both its vertical fittings
             for c in fits:
                 q = c.points[0][:2]
                 if (c.kind in VERTICAL_KINDS and {a.pathway, b.pathway} <= set(c.pathways)
                         and math.hypot(q[0] - a.end[0], q[1] - a.end[1]) <= _EPS):  # fmt: skip
-                    out.append(c.key)
+                    vertical.append(c)
+        if vertical:
+            out += [c.key for c in sorted(vertical, key=lambda c: c.pathway != a.pathway)]
+            continue
         ua, ub = _unit2(a.start, a.end), _unit2(b.start, b.end)
         if abs(ua[0] * ub[0] + ua[1] * ub[1] - 1) < 1e-6:
             continue  # straight on, or a change of pathway in line
         for c in fits:
             q = c.points[0][:2]
-            if (math.hypot(q[0] - a.end[0], q[1] - a.end[1]) <= _EPS
+            if (c.kind not in VERTICAL_KINDS
+                    and math.hypot(q[0] - a.end[0], q[1] - a.end[1]) <= _EPS
                     and {a.pathway, b.pathway} & set(c.pathways)):  # fmt: skip
                 out.append(c.key)
                 break

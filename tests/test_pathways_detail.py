@@ -272,3 +272,85 @@ def test_fit_bends_raises_only_where_cables_need_it():
     assert fitted.pathways[0].bend_radius_mm == pytest.approx(500)
     bend = next(c for c in components.components(fitted) if c.kind == "bend")
     assert bend.radius_mm == pytest.approx(500)
+
+
+def _levels(carrier="ladder", lower_mm=2000.0):
+    from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+
+    lay = Layout(Floor("TR", rect(0, 0, 6000, 3000), ceiling_mm=3500))
+    lay.pathways += [
+        Pathway("Upper", ((500, 1000), (3000, 1000)), 304.8, 3000, carrier=carrier),
+        Pathway("Lower", ((3000, 1000), (5500, 1000)), 304.8, lower_mm, carrier=carrier),
+    ]
+    return lay
+
+
+def test_a_change_of_level_gets_vertical_bends_and_a_riser():
+    from ictdesign.pathways.components import components, fitting_kinds
+
+    parts = {c.key: c for c in components(_levels())}
+    top = parts["fitting:Lower:v0+Upper:v1:top"]
+    bottom = parts["fitting:Lower:v0+Upper:v1:bottom"]
+    riser = parts["riser:Lower:v0+Upper:v1"]
+    assert (top.kind, top.vertical, bottom.kind, bottom.vertical) == (
+        "vertical-outside-bend", "down", "vertical-inside-bend", "up")  # fmt: skip
+    assert top.arms == ((-1.0, 0.0),) and bottom.arms == ((1.0, 0.0),)
+    reach = top.radius_mm + top.depth_mm / 2
+    assert top.reach_mm == pytest.approx(reach)
+    # the level runs stop where the sweeps begin, and the riser fills the height between
+    assert parts["pathway:Upper:1"].points[1][0] == pytest.approx(3000 - reach)
+    assert parts["pathway:Lower:1"].points[0][0] == pytest.approx(3000 + reach)
+    assert riser.length_mm == pytest.approx(1000 - 2 * reach)
+    assert {c.kind for c in parts.values()} - {"segment", "support"} <= set(fitting_kinds())
+
+
+def test_a_drop_onto_a_run_is_a_vertical_tee():
+    from ictdesign.pathways.components import components
+    from ictdesign.spaces.floor import Pathway
+
+    lay = _levels()
+    lay.pathways.append(Pathway("Branch", ((1500, 2500), (1500, 1000)), 304.8, 1500))
+    parts = {c.key: c for c in components(lay)}
+    tee = parts["fitting:Branch:v1+Upper:r1:top"]
+    assert tee.kind == "vertical-tee" and tee.vertical == "down" and len(tee.arms) == 2
+    assert "pathway:Upper:1:1" in parts and "pathway:Upper:1:2" in parts
+
+
+def test_levels_too_close_for_the_bends_are_flagged():
+    from ictdesign.pathways.components import check_fittings, components
+
+    lay = _levels(lower_mm=2700)
+    assert not any(c.kind == "riser" for c in components(lay))
+    probs = check_fittings(lay)
+    assert [p.refs[0] for p in probs] == ["riser:Lower:v0+Upper:v1"]
+
+
+def test_vertical_pieces_in_plan_and_routes():
+    from ictdesign.cabling.cables import CableLine
+    from ictdesign.pathways.detail import counts, pathway_plan
+    from ictdesign.pathways.routing import Cable, route_cables
+    from ictdesign.spaces.racks import Rack, rack_type
+
+    lay = _levels()
+    c = counts(pathway_plan(lay))
+    assert (c["riser"], c["vertical-outside-bend"], c["vertical-inside-bend"]) == (1, 1, 1)
+    cab = rack_type("generic-cabinet-42u-600x1070")
+    lay.place(Rack(cab, name="A"), 1000, 465)
+    lay.place(Rack(cab, name="B"), 4500, 465)
+    osp = CableLine("Feeder", 40.0, 1, 1.5, 2700, "fiber-osp")
+    rc = route_cables(lay, [Cable("Feed", "A", "B", osp)]).cables[0]
+    assert rc.bends == ("fitting:Lower:v0+Upper:v1:top", "fitting:Lower:v0+Upper:v1:bottom")
+
+
+def test_vertical_pieces_in_ifc():
+    pytest.importorskip("ifcopenshell")
+    from ictdesign.ifc.model import ifc_model
+
+    m = ifc_model(_levels("solid"))
+    by_key = {e.key: e for e in m.elements}
+    top = by_key["fitting:Lower:v0+Upper:v1:top"]
+    riser = by_key["riser:Lower:v0+Upper:v1"]
+    assert (top.predefined, top.object_type) == ("BEND", "VERTICALOUTSIDE")
+    assert riser.ifc_class == "IfcCableCarrierSegment" and len(top.ports) == 2
+    joined = {frozenset(k.rsplit(":port:", 1)[0] for k in pair) for pair in m.connections}
+    assert frozenset({top.key, riser.key}) in joined

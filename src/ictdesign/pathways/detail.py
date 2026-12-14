@@ -10,6 +10,9 @@ of ``pathways.components`` drawn over its pathway:
 * **fittings** (bends, tees, crosses, reducers) as the shape of the runs that meet there, with
   the rails carried round them and a bend's inside rail swept round at its radius, or a bend
   radius kit's;
+* **vertical bends and risers** where a pathway changes level: each vertical bend's footprint
+  with its rails (and a ladder's rungs where they fall as it turns away), and the riser as
+  its box crossed, drawn over the level below;
 * **supports**: a trapeze (a bar across the tray and its two hanger rods) over the floor, a
   stand under a raised floor;
 * **waterfalls**: a radius tab on the tray's edge over each rack it serves;
@@ -241,7 +244,7 @@ def _vertical_fitting(c: Component, mat: str) -> list:
     d = c.depth_mm
     radius = c.radius_mm or 0.0
     out: list = []
-    tip = (f"{c.key}: {c.kind.replace('-', ' ')} {c.vertical}, {radius:.0f} mm inside radius")
+    tip = f"{c.key}: {c.kind.replace('-', ' ')} {c.vertical}, {radius:.0f} mm inside radius"
     closed = c.carrier in ("solid", "channel", "wireway")
     pitch = RUNG_PITCH_MM.get(c.carrier)
     for i, u in enumerate(c.arms):
@@ -440,9 +443,10 @@ def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = 
                                            layer="pathways/carriers")  # fmt: skip
         d.styles[f"waterfall-{k}"] = Style(fill=m.color, stroke=INK, width=4.0,
                                            layer="pathways/waterfalls")  # fmt: skip
-        d.styles[f"riser-{k}"] = Style(fill=m.color, stroke=INK, width=6.0,
+        d.styles[f"riser-{k}"] = Style(fill=m.color, stroke=INK, width=12.0,
                                        layer="pathways/carriers")  # fmt: skip
-    d.styles["riser-x"] = Style(stroke=INK, width=6.0, layer="pathways/carriers")
+    d.styles["riser-x"] = Style(stroke=INK, width=12.0, layer="pathways/carriers")
+    d.styles["riser-key"] = Style(fill="#ffffff", stroke=INK, width=12.0, layer="notes")
     d.styles["tray-open"] = Style(fill="#ffffff", stroke=None, opacity=0.4,
                                   layer="pathways/carriers")  # fmt: skip
     d.styles["trapeze"] = Style(fill="#e9e3d2", stroke=INK, width=4.0, layer="pathways/supports")
@@ -508,6 +512,8 @@ def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = 
             rows = [("Pathway materials", "")] + [(label, k) for k, label in used.items()]
         if supports and any(c.kind == "support" for c in parts):
             rows.append(("Trapeze and hanger rods", "trapeze"))
+        if any(c.kind == "riser" for c in parts):
+            rows.append(("Riser (vertical run), crossed", "riser-key"))
         if kitted:
             rows.append(("Bend radius kit", "kit-swatch"))
         if flagged:
