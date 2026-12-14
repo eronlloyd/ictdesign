@@ -11,7 +11,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`assemblies.toml`](assemblies.md) | assembly | 6 | provisional |
 | [`av_displays.toml`](av_displays.md) | aspect, panel, category, viewing | 18 | provisional |
 | [`av_rooms.toml`](av_rooms.md) | occupancy, room_type | 15 | provisional |
-| [`av_seating.toml`](av_seating.md) | layout, row_clearance, wheelchair_spaces, assistive_listening | 19 | provisional |
+| [`av_seating.toml`](av_seating.md) | layout, row_clearance, wheelchair_spaces, assistive_listening, sightline | 21 | provisional |
 | [`backbone.toml`](backbone.md) | limit | 4 |  |
 | [`bonding.toml`](bonding.md) | tbb_size, minimum, rule | 14 |  |
 | [`cables.toml`](cables.md) | cable | 8 |  |
