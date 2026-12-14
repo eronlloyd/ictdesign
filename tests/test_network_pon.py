@@ -2,7 +2,7 @@ import pytest
 
 from ictdesign.network import pon
 from ictdesign.network.pon import PonError, path_class, path_classes
-from ictdesign.optical.budget import POWER_PRESETS, PowerInput, calculate_power
+from ictdesign.optical.budget import POWER_PRESETS, OpticalError, PowerInput, calculate_power
 
 
 @pytest.mark.parametrize("c", path_classes(), ids=lambda c: c.slug)
@@ -102,3 +102,167 @@ def test_a_tap_needs_its_data_sheet_loss():
         pon.ont_losses(plan)
     plan.nodes["s1-1"]["insertion_loss_db"] = 10.8
     assert pon.ont_losses(plan, write=False)["ont-1"].loss.inp.other_loss_db == 10.8
+
+
+def _plan():
+    return pon.gpon([8, 4], feeder_m=2000, distribution_m=[400], drop_m=60)
+
+
+def test_budget_by_hand_both_directions():
+    # GPON B+, 1:32 in two stages, 2.46 km. Downstream at 1490 nm: 2.46 km x 0.30 + 6 connectors
+    # + 6 splices + 1:8 (10.6) + 1:4 (7.4) + 3 dB margin; the ONU sees launch 1.5 dBm less that.
+    g = _plan()
+    b = pon.ont_budgets(g)["ont-1"]
+    down = pon.ont_losses(_plan(), write=False)["ont-1"].loss.total_db
+    assert b.downstream.max_loss_db == pytest.approx(down)
+    assert b.downstream.rx_min_dbm == pytest.approx(1.5 - down)
+    assert b.downstream.sensitivity_margin_db == pytest.approx(1.5 - down + 27 - 0.5)
+    assert b.upstream.wavelength_nm == 1310
+    up = pon.ont_losses(_plan(), pon_class="gpon-b-plus-up", write=False)["ont-1"].loss.total_db
+    assert b.upstream.max_loss_db == pytest.approx(up)
+    assert b.upstream.rx_min_dbm == pytest.approx(0.5 - up)
+    # Least loss: G.671 minimum of each splitter, no fiber, connectors, splices or margin.
+    from ictdesign.optical.components import pon_splitter
+
+    least = pon_splitter(8).il_db(1490)[0] + pon_splitter(4).il_db(1490)[0]
+    assert b.downstream.min_loss_db == pytest.approx(least)
+    assert b.downstream.rx_max_dbm == pytest.approx(5 - least)
+    assert b.downstream.overload_headroom_db == pytest.approx(-8 - (5 - least))
+    assert b.path == ("olt", "s1-1", "s2-1", "ont-1") and b.length_m == 2460
+    assert g.nodes["ont-1"]["rx_downstream_dbm"] == round(b.downstream.rx_min_dbm, 2)
+    assert g.nodes["ont-1"]["budget_passes"] is b.passes
+
+
+def test_budget_flags_short_long_and_overload():
+    far = pon.ont_budgets(pon.gpon([64], feeder_m=20000), pon_class="gpon-b-plus")["ont-1"]
+    assert not far.passes
+    assert any("over the class maximum" in p for p in far.problems)
+    assert any("short of its sensitivity" in p for p in far.problems)
+    near = pon.ont_budgets(pon.gpon([2], feeder_m=100), pon_class="gpon-b-plus")["ont-1"]
+    assert any("attenuator" in p for p in near.problems)
+    assert any("over its overload" in p for p in near.problems)
+    assert near.link("upstream") is near.upstream
+    with pytest.raises(PonError):
+        near.link("sideways")
+
+
+def test_budget_least_loss_uses_fiber_and_splitter_overrides():
+    g = _plan()
+    for a in g.nodes.values():
+        if a.get("split") == "1:8":
+            a["min_insertion_loss_db"] = 9.0
+    b = pon.ont_budgets(g, pon_class="xgs-pon-n1", min_fiber_db_per_km=0.2, write=False)
+    from ictdesign.optical.components import pon_splitter
+
+    expect = 9.0 + pon_splitter(4).il_db(1270)[0] + 2.46 * 0.2
+    assert b["ont-1"].upstream.min_loss_db == pytest.approx(expect)
+    assert "rx_upstream_dbm" not in g.nodes["ont-1"]
+    with pytest.raises(PonError):
+        pon.ont_budgets(g, pon_class="nope")
+
+
+def test_return_loss_by_hand():
+    # A 1:2 at 1 km, 50 m drops, grade 2 (45 dB) connectors, no backscatter. From the OLT at
+    # 1490 nm: its own connector, the splitter's near connector and its -55 dB reflectance
+    # behind 0.3 dB of fiber, the far connector behind the splitter's G.671 minimum too, and
+    # each ONT's connector past its drop, all seen through their loss twice.
+    import math
+
+    from ictdesign.optical.components import pon_splitter
+
+    g = pon.gpon([2], feeder_m=1000, drop_m=50)
+    r = pon.odn_return_loss(g, rl_grade="2", backscatter_db=None)
+    il = pon_splitter(2).il_db(1490)[0]
+    mated, refl = 10**-4.5, 10**-5.5
+
+    def seen(x, loss):
+        return x * 10 ** (-2 * loss / 10)
+
+    total = (
+        mated + seen(mated + refl, 0.3) + seen(mated, 0.3 + il) + 2 * seen(mated, 0.3 + il + 0.015)
+    )
+    assert r.from_olt_db == pytest.approx(-10 * math.log10(total))
+    # From an ONU at 1310 nm: its connector, the far connector past its drop, then the splitter
+    # and its near connector, and the OLT's connector, each also behind the splitter's loss.
+    il_up = pon_splitter(2).il_db(1310)[0]
+    drop = 0.40 * 0.05
+    up = mated + seen(mated, drop) + seen(refl + mated, drop + il_up)
+    up += seen(mated, drop + il_up + 0.40)
+    assert r.from_onu_db["ont-1"] == pytest.approx(-10 * math.log10(up))
+    assert (r.downstream_nm, r.upstream_nm, r.min_orl_db) == (1490, 1310, 32)
+    assert g.nodes["olt"]["orl_db"] == round(r.from_olt_db, 1)
+    assert g.nodes["ont-2"]["orl_db"] == round(r.from_onu_db["ont-2"], 1)
+
+
+def test_return_loss_open_ports_backscatter_and_errors():
+    g = pon.gpon([8], feeder_m=5000, drop_m=50)
+    base = pon.odn_return_loss(g, write=False)
+    assert base.passes and base.worst_onu is not None
+    g.nodes["s1-1"]["open_ports"] = 4  # four unused outputs, angled plugs left open (55 dB)
+    opened = pon.odn_return_loss(g, write=False)
+    assert opened.from_olt_db < base.from_olt_db
+    assert opened.from_onu_db == base.from_onu_db  # the splitter keeps them from the ONUs
+    bare = pon.odn_return_loss(g, rl_grade="2", write=False)
+    assert bare.from_olt_db < opened.from_olt_db  # a flat end reflects at Fresnel
+    none = pon.odn_return_loss(pon.gpon([8], feeder_m=5000), backscatter_db=None, write=False)
+    assert none.from_olt_db > base.from_olt_db
+    with pytest.raises(OpticalError):
+        pon.odn_return_loss(g, rl_grade="9")
+    with pytest.raises(OpticalError):
+        pon.odn_return_loss(g, backscatter_db=-5)
+    with pytest.raises(PonError):
+        pon.odn_return_loss(g, pon_class="nope")
+
+
+def _stretch(g, ont, extra_m):
+    """Lengthen one ONT's drop."""
+    for e in g.edges:
+        if ont in (e.u, e.v):
+            e.attrs["length_m"] += extra_m
+
+
+def test_reach_by_hand():
+    # GPON B+ 1:32 at 2.46 km: the upstream at 1310 nm has the least budget left, 28 dB less
+    # its most loss, at 0.40 dB/km of more fiber.
+    g = _plan()
+    b = pon.ont_budgets(_plan(), write=False)["ont-1"]
+    r = pon.port_reach(g)
+    o = r.onts["ont-1"]
+    assert o.room_km["fiber distance"] == pytest.approx(20 - 2.46)
+    assert o.room_km["logical reach"] == pytest.approx(60 - 2.46)
+    assert o.room_km["power budget"] == pytest.approx((28 - b.upstream.max_loss_db) / 0.40)
+    assert o.limit == "power budget" and o.passes
+    assert g.nodes["ont-1"]["reach_limit"] == "power budget"
+    assert g.nodes["ont-1"]["fiber_km"] == 2.46
+    # XGS-PON sets no logical reach apart from fiber distance.
+    x = pon.port_reach(_plan(), pon_class="xgs-pon-n1", write=False)
+    assert "logical reach" not in x.onts["ont-1"].room_km
+    assert x.category.slug == "dd20"
+
+
+def test_differential_distance_picks_and_checks_a_category():
+    g = pon.gpon([4], feeder_m=1000, drop_m=50)
+    _stretch(g, "ont-4", 25000)  # 25 km farther than the others
+    r = pon.port_reach(g, pon_class="xgs-pon-e2", write=False)
+    assert r.differential_km == pytest.approx(25)
+    assert r.category.slug == "dd40"
+    # DD40's 2 dB downstream penalty (1 dB more than the class's) costs the far ONT budget.
+    far = r.onts["ont-4"]
+    b = pon.ont_budgets(g, pon_class="xgs-pon-e2", write=False)["ont-4"]
+    down = (min(b.downstream.sensitivity_margin_db, 35 - b.downstream.max_loss_db) - 1) / 0.30
+    up = min(b.upstream.sensitivity_margin_db, 35 - b.upstream.max_loss_db) / 0.47
+    assert far.room_km["power budget"] == pytest.approx(min(down, up))
+    pinned = pon.port_reach(g, pon_class="xgs-pon-e2", differential="dd20", write=False)
+    assert any("more than DD20 allows" in p for p in pinned.problems)
+    gp = pon.port_reach(g, pon_class="gpon-c-plus", write=False)
+    assert gp.category is None
+    assert any("largest differential distance of 20 km" in p for p in gp.problems)
+    with pytest.raises(PonError):
+        pon.port_reach(g, pon_class="xgs-pon-e2", differential="dd99")
+
+
+def test_reach_past_the_fiber_limit():
+    r = pon.port_reach(pon.gpon([2], feeder_m=21000), pon_class="gpon-b-plus", write=False)
+    o = r.onts["ont-1"]
+    assert o.limit == "fiber distance" and not o.passes and not r.passes
+    assert r.problems[0].startswith("ont-1 at 21.05 km is 1.05 km past its fiber distance")

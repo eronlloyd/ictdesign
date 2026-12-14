@@ -57,6 +57,8 @@ TABLES = [("cables", "cable"), ("depth", "requirement"), ("duraline", "microduct
           ("rf_propagation", "floor_loss"), ("rf_propagation", "inh"),
           ("security_hardware", "category"),
           ("security_hardware", "function"), ("security_hardware", "finish"),
+          ("security_hardware", "hinge_rule"), ("security_hardware", "egress_rule"),
+          ("security_hardware", "fit_rule"),
           ("bend_radius", "cable"), ("bend_radius", "fitting")]  # fmt: skip
 
 

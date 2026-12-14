@@ -295,7 +295,10 @@ class Opening:
 class Hardware:
     """One line of a hardware set: a ``quantity`` of a ``category``, with a lock ``function``
     for a lock or exit device, a BHMA ``grade`` (1 to 3) where the category is graded, a BHMA
-    ``finish`` code, and the user's own ``product`` (maker and model) when one is chosen."""
+    ``finish`` code, and the user's own ``product`` (maker and model) when one is chosen. An
+    electrified locking item fails ``safe`` (unlocked without power) or ``secure`` (locked
+    without power; the inside still opens). ``height_mm`` is the height of its operable part
+    above the finished floor, for the accessibility checks."""
 
     category: str
     _: KW_ONLY
@@ -305,9 +308,17 @@ class Hardware:
     finish: str = ""
     product: str = ""
     note: str = ""
+    fail: str = ""  # "safe" or "secure", for an electrified locking item
+    height_mm: float | None = None  # its operable part above the finished floor, where it matters
 
     def __post_init__(self):
         c = category(self.category)
+        if self.fail not in ("", "safe", "secure"):
+            raise DoorError(f"{self.category}: fail must be 'safe' or 'secure', not {self.fail!r}.")
+        if self.height_mm is not None and not self.height_mm > 0:
+            raise DoorError(f"{self.category}: height_mm must be above 0.")
+        if self.fail and not c.electrified:
+            raise DoorError(f"{self.category} is not electrified, so it has no fail mode.")
         if self.quantity < 1:
             raise DoorError(f"{self.category}: quantity must be at least 1.")
         if self.function:
@@ -335,6 +346,7 @@ class HardwareSet:
     name: str
     items: tuple[Hardware, ...] = field(default_factory=tuple)
     note: str = ""
+    fire_alarm_release: bool = False  # the fire alarm releases its electrified locks and holders
 
     def __post_init__(self):
         if not str(self.name).strip():

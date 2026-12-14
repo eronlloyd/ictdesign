@@ -29,7 +29,7 @@ still to be checked against its text.
 
 ## `[[category]]`
 
-24 rows.
+26 rows.
 
 | `slug` | `name` | `group` | `order` | `standard` | `graded` | `needs_validation` | `electrified` | `lock` | Source |
 |---|---|---|---|---|---|---|---|---|---|
@@ -56,6 +56,8 @@ still to be checked against its text.
 | silencer | Silencers | sealing | 72 | ANSI/BHMA A156.16 |  | true |  |  | [4] |
 | door-position-switch | Door position switch | electrical | 80 | UL 634 |  | true | true |  | [19] |
 | request-to-exit | Request-to-exit device | electrical | 81 | UL 294 |  | true | true |  | [20] |
+| manual-release | Manual release (push to exit button) | electrical | 83 | UL 294 |  | true | true |  | [21] |
+| delayed-egress | Delayed egress control | electrical | 84 | UL 294 |  | true | true |  | [22] |
 | power-supply | Power supply | electrical | 82 | UL 294 |  | true | true |  | [20] |
 
 **Sources**
@@ -80,6 +82,8 @@ still to be checked against its text.
 18. ANSI/BHMA A156.21, Thresholds
 19. UL 634, Connectors and Switches for Use with Burglar-Alarm Systems
 20. UL 294, Access Control System Units
+21. UL 294, Access Control System Units; the release a sensor-released egress door needs (IBC 2021 1010.2.11)
+22. UL 294, Access Control System Units; delayed egress locking systems (IBC 2021 1010.2.12)
 
 ## `[[function]]`
 
@@ -127,3 +131,65 @@ still to be checked against its text.
 **Sources**
 
 1. ANSI/BHMA A156.18, Materials and Finishes
+
+## `[[hinge_rule]]`
+
+3 rows.
+
+| `slug` | `max_height_in` | `hinges` | `needs_validation` | Source |
+|---|---|---|---|---|
+| up-to-60-in | 60 | 2 | true | [1] |
+| up-to-90-in | 90 | 3 | true | [1] |
+| up-to-120-in | 120 | 4 | true | [1] |
+
+**Sources**
+
+1. Door hardware practice (DHI guidance, by reference): one hinge for each 30 in of door height or part of it
+
+## `[[egress_rule]]`
+
+7 rows.
+
+| `slug` | `edition` | `clause` | `summary` | `needs_validation` | Source |
+|---|---|---|---|---|---|
+| free-egress | IBC 2021 | 1010.2.4 | Egress doors open from the egress side without a key, tool or special knowled… | true | [1] |
+| panic-hardware | IBC 2021 | 1010.2.9 | Doors with a lock or latch serving Group A or E with an occupant load of 50 o… | true | [2] |
+| sensor-release | IBC 2021 | 1010.2.11 | An electrically locked egress door released by a sensor also needs a manual r… | true | [3] |
+| delayed-egress | IBC 2021 | 1010.2.12 | Delayed egress locking is allowed only in some occupancies, in a building wit… | true | [4] |
+| electromagnetic-lock | IBC 2021 | 1010.2.14 | An electromagnetically locked egress door released by hardware on the door it… | true | [5] |
+| stair-reentry | IBC 2021 | 1010.2.6 | Stairway doors locked from the stair side unlock on fire alarm (or a signal f… | true | [6] |
+| fire-door-latching | NFPA 80 2022 | chapter 6 | A fire door closes and positively latches: it takes a closer and an active la… | true | [7] |
+
+**Sources**
+
+1. ICC IBC 2021, section 1010.2.4, by reference
+2. ICC IBC 2021, section 1010.2.9, by reference
+3. ICC IBC 2021, section 1010.2.11, by reference
+4. ICC IBC 2021, section 1010.2.12, by reference
+5. ICC IBC 2021, section 1010.2.14, by reference
+6. ICC IBC 2021, section 1010.2.6, by reference
+7. NFPA 80 (2022), swinging fire doors, by reference
+
+## `[[fit_rule]]`
+
+7 rows.
+
+| `slug` | `value_in` | `needs_validation` | Source |
+|---|---|---|---|
+| mortise-min-thickness | 1.75 | true | [1] |
+| operable-min-height | 34 | true | [2] |
+| operable-max-height | 48 | true | [3] |
+| manual-release-min-height | 40 | true | [4] |
+| manual-release-max-height | 48 | true | [5] |
+| min-clear-width | 32 | true | [6] |
+| clear-width-allowance | 2.25 | true | [7] |
+
+**Sources**
+
+1. Door hardware practice (DHI guidance, by reference): mortise locks are made for doors 1-3/4 in thick and over
+2. 2010 ADA Standards 404.2.7, by reference: operable parts of door hardware 34 in minimum above the finished floor
+3. 2010 ADA Standards 404.2.7, by reference: operable parts of door hardware 48 in maximum above the finished floor
+4. ICC IBC 2021, section 1010.2.11, by reference: the manual unlocking device 40 in minimum above the floor
+5. ICC IBC 2021, section 1010.2.11, by reference: the manual unlocking device 48 in maximum above the floor
+6. 2010 ADA Standards 404.2.3, by reference: 32 in minimum clear width with the door open 90 degrees
+7. Planning allowance (our own estimate, not from a standard): a leaf's clear width is about its nominal width less 2-1/4 in for the stop and hinge

@@ -3,12 +3,19 @@
 * ``classes``: PON systems (GPON, XGS-PON) and their optical path loss classes, with the
   launch power, sensitivity, overload and path penalty of each direction, from
   ``data/pon.toml``
+* ``budget``: the power budget of every ONT in both directions, the lowest and highest power
+  each receiver sees against its sensitivity and overload (``ont_budgets``)
+* ``orl``: the ODN's optical return loss from the OLT and from each ONU against the class
+  floor (``odn_return_loss``)
+* ``reach``: each ONT's fiber distance and the limit that binds it first (fiber distance,
+  logical reach or power budget), and the port's differential distance (``port_reach``)
 * ``tree``: a split plan as a graph (``gpon``) and the link attenuation to every ONT against
   a class (``ont_losses``)
 
-The names of both are importable from here, as ``network.pon.gpon`` always was.
+The names of all five are importable from here, as ``network.pon.gpon`` always was.
 """
 
+from .budget import LinkBudget, OntBudget, ont_budgets
 from .classes import (
     DifferentialDistance,
     Direction,
@@ -22,6 +29,8 @@ from .classes import (
     system,
     systems,
 )
+from .orl import OdnReturnLoss, odn_return_loss
+from .reach import OntReach, PortReach, port_reach
 from .tree import PON_CLASSES, OntLoss, gpon, ont_losses
 
 __all__ = [
@@ -29,15 +38,23 @@ __all__ = [
     "DifferentialDistance",
     "Direction",
     "Link",
+    "LinkBudget",
+    "OdnReturnLoss",
+    "OntBudget",
     "OntLoss",
+    "OntReach",
     "PathClass",
     "PonError",
+    "PortReach",
     "System",
     "differential_distances",
     "gpon",
+    "odn_return_loss",
+    "ont_budgets",
     "ont_losses",
     "path_class",
     "path_classes",
+    "port_reach",
     "system",
     "systems",
 ]

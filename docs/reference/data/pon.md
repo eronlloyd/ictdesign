@@ -8,6 +8,9 @@ ictdesign.network.pon.systems, and by optical.budget for its PON power presets.
 
 [[system]]: one PON system per row: its line rates (Gbit/s) and the operating wavelength
 range of each direction (nm), with the Recommendation that defines its physical layer.
+max_logical_reach_km, where a system sets one, is the longest distance its higher layers
+(MAC, TC, ranging) manage, apart from the optical budget; XGS-PON gives none, since G.9807.1
+clause 5.6 describes reach by fiber distance alone, configured in the TC layer.
 
 [[class]]: one optical path loss class of a system. min_loss_db and max_loss_db are the
 class's attenuation range between the OLT and the ONU. Downstream, the OLT launches between
@@ -31,14 +34,14 @@ Values are paraphrased from the tables cited in each row's source. GPON classes 
 
 2 rows.
 
-| `slug` | `name` | `downstream_gbit_s` | `upstream_gbit_s` | `downstream_nm` | `upstream_nm` | `recommendation` | Source |
-|---|---|---|---|---|---|---|---|
-| gpon | GPON | 2.48832 | 1.24416 | [1480, 1500] | [1260, 1360] | ITU-T G.984.2 | [1] |
-| xgs-pon | XGS-PON | 9.95328 | 9.95328 | [1575, 1580] | [1260, 1280] | ITU-T G.9807.1 | [2] |
+| `slug` | `name` | `downstream_gbit_s` | `upstream_gbit_s` | `downstream_nm` | `upstream_nm` | `recommendation` | `max_logical_reach_km` | Source |
+|---|---|---|---|---|---|---|---|---|
+| gpon | GPON | 2.48832 | 1.24416 | [1480, 1500] | [1260, 1360] | ITU-T G.984.2 | 60 | [1] |
+| xgs-pon | XGS-PON | 9.95328 | 9.95328 | [1575, 1580] | [1260, 1280] | ITU-T G.9807.1 |  | [2] |
 
 **Sources**
 
-1. Recommendation ITU-T G.984.2 (08/2019), Table 2c (downstream, 2 488 Mbit/s, one fiber) and Table 2f-1 (upstream, 1 244 Mbit/s)
+1. Recommendation ITU-T G.984.2 (08/2019), Table 2c (downstream, 2 488 Mbit/s, one fiber) and Table 2f-1 (upstream, 1 244 Mbit/s); logical reach from Table 2a and clause 8.2.8.4
 2. Recommendation ITU-T G.9807.1 (02/2023), Table B.9.3 and Table B.9.4 (basic wavelength set)
 
 ## `[[class]]`

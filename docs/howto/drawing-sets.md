@@ -124,6 +124,48 @@ or the first (`baseline`):
 True
 ```
 
+## Schedules as tables
+
+Every schedule on a sheet is a [`draw.sheets.Table`](../reference/draw/sheets.md): an equipment
+or room schedule, a door schedule, a hardware set, a cable schedule. Its columns carry a unit,
+printed in the heading and kept out of the cells, and `from_records` fills it from records by
+each column's `key` and number `format`. A `Heading` row groups the rows under it; when a long
+table is split to fit a sheet, the group's heading is repeated, continued, and no heading is
+left alone at the foot of a table. `csv` writes the same table as CSV:
+
+```pycon
+>>> from ictdesign.draw import Drawing
+>>> from ictdesign.draw.sheets import Column, Heading, Table
+>>> cols = [
+...     Column("Room", 18, key="room"),
+...     Column("Type", 26, key="type"),
+...     Column("Seats", 14, "end", key="seats"),
+...     Column("Occupant load", 26, "end", unit="people", key="load"),
+...     Column("Displays", 16, "end", key="displays"),
+... ]
+>>> rooms = Table.from_records(
+...     "Room schedule",
+...     cols,
+...     [
+...         Heading("Level 2"),
+...         {"room": "2.101", "type": "Huddle", "seats": 4, "load": 6, "displays": 1},
+...         {"room": "2.102", "type": "Boardroom", "seats": 16, "load": 22, "displays": 2},
+...         Heading("Level 3"),
+...         {"room": "3.110", "type": "Training", "seats": 30, "load": 45, "displays": 3},
+...     ],
+... )
+>>> print(rooms.csv())
+Group,Room,Type,Seats,Occupant load (people),Displays
+Level 2,2.101,Huddle,4,6,1
+Level 2,2.102,Boardroom,16,22,2
+Level 3,3.110,Training,30,45,3
+<BLANKLINE>
+>>> table = Drawing(title="Room schedule").add(*rooms.draw(0, 0)).fit(4)
+```
+
+<!-- output: table as room-schedule-table.svg -->
+![A room schedule grouped by level, with units in its headings](images/room-schedule-table.svg)
+
 ## Checking the set
 
 `check` finds what would be wrong on paper: a sheet number that isn't a UDS number, repeated
