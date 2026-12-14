@@ -34,6 +34,7 @@ from dataclasses import dataclass
 from functools import cache
 from typing import Literal
 
+from .._compat import keywords
 from ..cabling import channels as chn
 from ..data import rows
 from ..errors import ICTDesignError
@@ -69,7 +70,8 @@ class LossLimit:
                 f"{self.end_connection_db:g} dB end connections)")  # fmt: skip
 
 
-def loss_limit(ch: chn.Channel, wavelength_nm: int, method: str = "one-cord",
+@keywords("method", "grade")
+def loss_limit(ch: chn.Channel, wavelength_nm: int, *, method: str = "one-cord",
                grade: str = "") -> LossLimit:  # fmt: skip
     """The Tier 1 loss limit for ``ch`` at ``wavelength_nm``, with the test cords referenced by
     ``method`` (``one-cord``, ``two-cord`` or ``three-cord``) and mated pairs at the ANSI/TIA-568.3
@@ -96,7 +98,8 @@ class Event:
     reflectance_db: float | None = None  # the most it may reflect (None: no grade given)
 
 
-def otdr_events(ch: chn.Channel, wavelength_nm: int, grade: str = "",
+@keywords("grade", "rl_grade")
+def otdr_events(ch: chn.Channel, wavelength_nm: int, *, grade: str = "",
                 rl_grade: str = "") -> list[Event]:  # fmt: skip
     """The events an OTDR trace of ``ch`` should show, A end to B end: each part's position,
     the loss it may add, and, given a return loss ``rl_grade``, the reflectance it may show at
@@ -227,7 +230,8 @@ def criteria(slug: str = "") -> Criteria | tuple[Criteria, ...]:
     return found
 
 
-def inspect(slug: str, defects=(), scratches=()) -> Inspection:
+@keywords("scratches")
+def inspect(slug: str, defects=(), *, scratches=()) -> Inspection:
     """An end face against criteria table ``slug``. ``defects`` and ``scratches`` are
     (zone, size in µm) pairs, as an inspection probe reports them."""
     c = criteria(slug)
@@ -269,7 +273,8 @@ class Acceptance:
         return out
 
 
-def acceptance(ch: chn.Channel, wavelengths=(1310, 1550), method: str = "one-cord",
+@keywords("method", "grade", "rl_grade", "inspection")
+def acceptance(ch: chn.Channel, wavelengths=(1310, 1550), *, method: str = "one-cord",
                grade: str = "", rl_grade: str = "",
                inspection: str = "") -> Acceptance:  # fmt: skip
     """Everything a channel must meet when it is tested: a loss limit per wavelength, the
@@ -283,7 +288,7 @@ def acceptance(ch: chn.Channel, wavelengths=(1310, 1550), method: str = "one-cor
         inspection = "mm-pc-apc" if mm else "sm-pc-35"
     return Acceptance(
         ch,
-        tuple(loss_limit(ch, w, method, grade) for w in wavelengths),
-        tuple(otdr_events(ch, wavelengths[0], grade, rl_grade)),
+        tuple(loss_limit(ch, w, method=method, grade=grade) for w in wavelengths),
+        tuple(otdr_events(ch, wavelengths[0], grade=grade, rl_grade=rl_grade)),
         criteria(inspection),
     )

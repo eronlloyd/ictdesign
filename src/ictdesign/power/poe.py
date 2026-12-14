@@ -71,6 +71,7 @@ import math
 from dataclasses import dataclass
 from functools import cache
 
+from .._compat import keywords
 from ..copper.poe import PoEError, Port, PseType, Switch, power_class, pse_type
 from ..data import rows
 from .conductors import ConductorError, conductor, resistance_ohm
@@ -84,16 +85,17 @@ METHODS = ("class", "draw")
 W_TO_BTU_PER_H = 3.412142
 
 
-def conductor_resistance_ohm(awg: int, length_m: float, temperature_c: float = 20.0) -> float:
+@keywords("temperature_c")
+def conductor_resistance_ohm(awg: int, length_m: float, *, temperature_c: float = 20.0) -> float:
     """The DC resistance of one solid copper conductor of ``awg``, ``length_m`` long, from
     ``power.conductors``."""
     try:
-        c = conductor(f"{awg} AWG", "cu", "solid")
+        c = conductor(f"{awg} AWG", "cu", stranding="solid")
     except ConductorError:
         raise PoEError(f"No resistance for {awg} AWG (use 40 to 4/0).") from None
     if length_m < 0:
         raise PoEError("A length cannot be negative.")
-    return resistance_ohm(c, length_m, temperature_c)
+    return resistance_ohm(c, length_m, temperature_c=temperature_c)
 
 
 def pse_power_w(pd_w: float, voltage_v: float, channel_ohm: float) -> float:
@@ -246,7 +248,8 @@ class BudgetResult:
         return round((self.ac_input_w - poe) * W_TO_BTU_PER_H, 1)
 
 
-def budget(switch: Switch, ports, method: str = "class") -> BudgetResult:
+@keywords("method")
+def budget(switch: Switch, ports, *, method: str = "class") -> BudgetResult:
     """A switch's ports against its PoE budget. ``method`` is ``"class"`` (each port reserves
     its class's PSE power, as most switches do without LLDP) or ``"draw"`` (each port takes
     what its device draws over its own cable, as LLDP or measured power allows). When the
@@ -367,7 +370,8 @@ def _nec() -> tuple[dict, ...]:
     return tuple(rows("poe", "nec_ampacity"))
 
 
-def nec_ampacity_a(awg: int, cables: int, rating_c: int = 60,
+@keywords("rating_c", "half_conductors")
+def nec_ampacity_a(awg: int, cables: int, *, rating_c: int = 60,
                    half_conductors: bool = False) -> float:  # fmt: skip
     """NEC Table 725.144: the most current per conductor for ``cables`` 4-pair cables of
     ``awg`` in a bundle, rated ``rating_c`` (60, 75 or 90 °C). 0 where the table doesn't allow
@@ -397,13 +401,15 @@ def nec_applies(awg: int, current_per_conductor_a: float) -> bool:
 def _cable_watts_per_m(current_per_pair_a: float, powered_pairs: int, awg: int,
                        conductor_c: float) -> float:  # fmt: skip
     per_conductor = current_per_pair_a / 2
-    r = conductor_resistance_ohm(awg, 1.0, conductor_c)
+    r = conductor_resistance_ohm(awg, 1.0, temperature_c=conductor_c)
     return 2 * powered_pairs * per_conductor**2 * r
 
 
+@keywords("awg", "installed_in", "ambient_c", "powered_pairs", "rating_c")
 def bundle(
     cables: int,
     current_per_pair_a: float,
+    *,
     awg: int = 24,
     installed_in: str = "air",
     ambient_c: float = 30.0,
@@ -433,15 +439,17 @@ def bundle(
     limit = None
     allowed = True
     if nec_applies(awg, per_conductor):
-        limit = nec_ampacity_a(awg, cables, rating_c, half_conductors=powered_pairs == 2)
+        limit = nec_ampacity_a(awg, cables, rating_c=rating_c, half_conductors=powered_pairs == 2)
         allowed = per_conductor <= limit + 1e-9
     return BundleResult(cables, current_per_pair_a, powered_pairs, awg, inst, ambient_c,
                         rating_c, round(rise, 2), round(p, 4), limit, allowed)  # fmt: skip
 
 
+@keywords("installed_in", "ambient_c", "powered_pairs", "rating_c")
 def max_bundle(
     current_per_pair_a: float,
     awg: int = 24,
+    *,
     installed_in: str = "air",
     ambient_c: float = 30.0,
     powered_pairs: int = 4,
@@ -452,15 +460,17 @@ def max_bundle(
     cable fails."""
     n = 0
     for cables in range(1, MAX_BUNDLE + 1):
-        if not bundle(cables, current_per_pair_a, awg, installed_in, ambient_c, powered_pairs,
-                      rating_c).passes:  # fmt: skip
+        if not bundle(cables, current_per_pair_a, awg=awg, installed_in=installed_in,
+                      ambient_c=ambient_c, powered_pairs=powered_pairs,
+                      rating_c=rating_c).passes:  # fmt: skip
             break
         n = cables
     return n
 
 
+@keywords("horizontal_m")
 def derated_horizontal_m(conductor_c: float, screened: bool = False,
-                         horizontal_m: float = 90.0) -> float:  # fmt: skip
+                         *, horizontal_m: float = 90.0) -> float:  # fmt: skip
     """The horizontal cable length that has the insertion loss of ``horizontal_m`` at 20 °C
     when its conductors run at ``conductor_c``, from the TIA-568.2-D temperature derating:
     how far a hot bundle shortens the link."""

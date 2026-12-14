@@ -1063,7 +1063,7 @@ def rack_set(doc: Trace, racks: str | list[str] | None = None, *, project: Proje
     names = ", ".join(e.id for e in entries)
     notes = [str(p) for p in sheet.problems]
     on = {p.name for e in entries for p in e.devices}
-    found = details.needed(doc, sheet, on)
+    found = details.needed(doc, sheet, devices=on)
     if found:
         notes.append(f"Detail sheets (V-2, V-3): {', '.join(t for t, _ in found)}.")
     sheets = [Sheet("T-201", f"Rack sheet, {names}",

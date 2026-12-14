@@ -157,7 +157,7 @@ def compare(
         raise OtdrError(f"b_to_a is at {b_to_a.wavelength_nm} nm, not {nm:g} nm")
     if other is not None and other.wavelength_nm in (None, nm):
         raise OtdrError("other must be a trace at a second wavelength")
-    expected = otdr_events(channel, round(nm), grade, rl_grade)
+    expected = otdr_events(channel, round(nm), grade=grade, rl_grade=rl_grade)
     sections = _design_sections(channel, nm)
     design_m = sum(length for length, _ in sections)
     tol = position_tol_m if position_tol_m is not None else _tolerance(trace)

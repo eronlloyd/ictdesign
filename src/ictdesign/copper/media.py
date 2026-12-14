@@ -43,6 +43,7 @@ from functools import cache
 from itertools import pairwise
 from typing import Literal
 
+from .._compat import keywords
 from ..data import rows
 from ..errors import ICTDesignError
 from ..power.conductors import COPPER_ALPHA_PER_C  # kept here for code that imports it from media
@@ -147,10 +148,12 @@ class TwistedPair:
             raise CableError(f"{self.name} has no {what} limit in this library yet.")
         return round(found, 2)
 
+    @keywords("temperature_c", "screened", "cord_awg")
     def insertion_loss_db(
         self,
         mhz: float,
         length_m: float = 100.0,
+        *,
         temperature_c: float = 20.0,
         screened: bool = False,
         cord_awg: int | None = None,

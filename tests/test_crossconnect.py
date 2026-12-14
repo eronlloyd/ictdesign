@@ -32,15 +32,19 @@ def plant():
     for k in range(1, 6, 2):
         pair = [str(k), str(k + 1)]
         p.connect(
-            [("SW-A1", "front", n) for n in pair], [("FP-A1", "front", n) for n in pair], CORD
+            [("SW-A1", "front", n) for n in pair],
+            [("FP-A1", "front", n) for n in pair],
+            assembly=CORD,
         )
         p.connect(
-            [("FP-B1", "front", n) for n in pair], [("SW-B1", "front", n) for n in pair], CORD
+            [("FP-B1", "front", n) for n in pair],
+            [("SW-B1", "front", n) for n in pair],
+            assembly=CORD,
         )
     p.connect([("FP-A1", "front", "20"), ("FP-A1", "front", "21")],
-              [("FP-B1", "front", "20"), ("FP-B1", "front", "21")], CORD)  # fmt: skip
+              [("FP-B1", "front", "20"), ("FP-B1", "front", "21")], assembly=CORD)  # fmt: skip
     p.connect([("FP-A1", "rear", "MPO 1")], [("FP-B1", "rear", "MPO 1")],
-              assembly("mpo12-trunk-om4-15m"))  # fmt: skip
+              assembly=assembly("mpo12-trunk-om4-15m"))  # fmt: skip
     return p, [a, b]
 
 

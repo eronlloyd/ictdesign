@@ -36,18 +36,18 @@ def styled(d, style):
 class TestFrame:
     def test_cabinet_sizes_from_the_rack_type(self):
         f = frame(rack_type(CAB))
-        assert (f.width, f.depth, f.height) == (600, 1070, 2000)
-        assert (f.front_rail, f.rear_rail) == (160, 910)
+        assert (f.width_mm, f.depth_mm, f.height_mm) == (600, 1070, 2000)
+        assert (f.front_rail_mm, f.rear_rail_mm) == (160, 910)
         assert f.doors and f.posts == 4
-        assert f.base + 42 * 44.45 <= f.height
+        assert f.base_mm + 42 * 44.45 <= f.height_mm
 
     def test_two_post_frame_has_one_rail_plane(self):
         f = frame(rack_type("generic-2-post-45u"))
-        assert f.posts == 2 and not f.doors and f.front_rail == f.rear_rail
+        assert f.posts == 2 and not f.doors and f.front_rail_mm == f.rear_rail_mm
 
     def test_typical_sizes_fill_what_is_missing(self):
         f = frame(RackType("Frame", 42, form_factor="4-post-frame", mounting_depth_mm=750))
-        assert (f.width, f.depth) == (600, 850)
+        assert (f.width_mm, f.depth_mm) == (600, 850)
 
     def test_device_depth(self):
         f = frame(rack_type(CAB))
@@ -80,9 +80,9 @@ class TestViews:
     @pytest.mark.parametrize("side", ["left", "right"])
     def test_side_puts_front_on_the_correct_side(self, side):
         rack = cabinet(Device(device_type("switch-48-1u"), 40))
-        d = rack_side(rack, side, clearance("tia-569-equipment-room"))
+        d = rack_side(rack, side, clearance=clearance("tia-569-equipment-room"))
         (dev,) = styled(d, "device-side")
-        front_x = frame(rack.rack_type).depth - 160 if side == "left" else 160
+        front_x = frame(rack.rack_type).depth_mm - 160 if side == "left" else 160
         # the switch reaches back 450 mm from the front rail
         assert dev.w == pytest.approx(450)
         assert (

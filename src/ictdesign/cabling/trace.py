@@ -51,7 +51,7 @@ from pathlib import Path
 from typing import cast
 
 from .. import identifiers as ids
-from .._compat import alias
+from .._compat import alias, keywords
 from ..draw import INK, MUTED, Drawing, Line, Meta, Rect, Text, standard_layers
 from ..errors import ICTDesignError
 from ..optical.components import TIA_568_3_MAX_CONNECTION_DB, TIA_568_3_MAX_SPLICE_DB
@@ -284,7 +284,7 @@ class Trace:
                 if pair is None or _is_panel(plant.devices[pair[0][0].device]):
                     continue
                 (tx, tp), (rx, rp) = pair
-                a, b, crossed = plant.duplex(tx, rx, tp, rp)
+                a, b, crossed = plant.duplex(tx, rx, tx_position=tp, rx_position=rp)
                 if _is_panel(plant.devices[a.port.device]) or a.port.device == tx.device:
                     continue  # the channel ends on a panel: not yet a whole channel
                 channel = frozenset(((tx, tp), (rx, rp), (a.port, a.position),
@@ -397,8 +397,9 @@ class Trace:
             w.writerow({k: "" if v is None else v for k, v in row.items()})
         return out.getvalue()
 
+    @keywords("wavelength_nm")
     def path(self, start: Termination | str, position: int = 1,
-             wavelength_nm: float | None = None) -> list[Hop]:  # fmt: skip
+             *, wavelength_nm: float | None = None) -> list[Hop]:  # fmt: skip
         """One channel from a port (rules V-4 and P-5): each hop's identifier and position, the
         connection that reached it, the mated pairs and splices so far, and the loss so far. A
         mated pair is counted where a connection lands on a panel, which passes it on through

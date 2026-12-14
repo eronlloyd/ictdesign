@@ -50,7 +50,7 @@ def test_tones_follow_tia_568():
 def test_mt_faces_show_used_and_dark_places():
     assert fiber_positions(8) == [1, 2, 3, 4, 9, 10, 11, 12]
     assert fiber_positions(12) == list(range(1, 13))
-    face = plug_face("mpo", 8, "pinned")
+    face = plug_face("mpo", 8, pins="pinned")
     dots = [
         it for it in face.items if isinstance(it, Circle) and it.style in ("fiber", "fiber-dark")
     ]
@@ -58,7 +58,7 @@ def test_mt_faces_show_used_and_dark_places():
     assert sum(it.style == "fiber" for it in dots) == 8
     pins = [it for it in face.items if isinstance(it, Circle) and it.style == "pin"]
     assert len(pins) == 2
-    holes = plug_face("mpo", 12, "unpinned")
+    holes = plug_face("mpo", 12, pins="unpinned")
     assert sum(isinstance(it, Circle) and it.style == "hole" for it in holes.items) == 2
     two_rows = plug_face("mpo", 24)
     ys = {it.cy for it in two_rows.items if isinstance(it, Circle) and it.style == "fiber"}
@@ -91,7 +91,7 @@ def test_faces_look_like_the_plugs():
     assert {"ferrule", "cladding", "core", "recess-smf-upc"} <= set(styles)
     assert any(it.style == "housing-smf-upc" and it.y < -2.25 for it in lc.items
                if isinstance(it, Rect))  # the latch, end on, above the housing  # fmt: skip
-    mpo = plug_face("mpo", 12, "pinned", "mmf-om4")
+    mpo = plug_face("mpo", 12, pins="pinned", tone="mmf-om4")
     assert any(isinstance(it, Rect) and it.style == "mt" for it in mpo.items)
     assert any(isinstance(it, Circle) and it.style == "pin-shine" for it in mpo.items)
     assert any(isinstance(it, Polygon) and len(it.points) == 6 for it in plug_face("f").items)
@@ -113,7 +113,7 @@ def test_every_plug_names_its_standard_or_maker():
 
 def test_cs_ferrules_sit_side_by_side_and_sn_mdc_stacked():
     def ferrules(slug):
-        face = plug_face(slug, 0, "", "smf-upc")
+        face = plug_face(slug, 0, pins="", tone="smf-upc")
         return [(c.cx, c.cy) for c in face.items if isinstance(c, Circle) and c.style == "core"]
 
     assert ferrules("cs") == [(-1.9, 0.0), (1.9, 0.0)]  # 3.8 mm apart, across
