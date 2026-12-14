@@ -85,58 +85,60 @@ def check(
         except ValueError:
             problems.append(Problem("network", f"The parent {parent!r} is not a network."))
 
-    nets = {}
-    for s in subnets:
+    found: list[tuple[int, Problem]] = [(-1, p) for p in problems]
+    nets: dict[int, ipaddress.IPv4Network | ipaddress.IPv6Network] = {}
+    for i, s in enumerate(subnets):
+        who = _who(s)
         try:
             net = ipaddress.ip_network(s.network)
         except ValueError:
             try:
                 fixed = ipaddress.ip_interface(s.network).network
             except ValueError:
-                problems.append(Problem(
-                    "network", f"{s.name}'s {s.network!r} is not a network.", (s.name,)
-                ))  # fmt: skip
+                message = f"{who} {s.network!r} is not a network."
             else:
-                problems.append(Problem(
-                    "network", f"{s.name}'s {s.network} has host bits set; write it as {fixed}.",
-                    (s.name,),
-                ))  # fmt: skip
+                message = f"{who} {s.network} has host bits set; write it as {fixed}."
+            found.append((i, Problem("network", message, (s.name,))))
             continue
-        nets[s.name] = net
-        problems += _check_one(s, net, root, full_pct)
+        nets[i] = net
+        found += [(i, p) for p in _check_one(s, net, root, full_pct)]
 
-    for a, b in combinations(subnets, 2):
-        na, nb = nets.get(a.name), nets.get(b.name)
+    for (i, a), (j, b) in combinations(enumerate(subnets), 2):
+        na, nb = nets.get(i), nets.get(j)
         if na and nb and na.version == nb.version and na.overlaps(nb):
-            problems.append(Problem(
-                "overlap", f"{a.name}'s {na} and {b.name}'s {nb} overlap; move one of them.",
+            found.append((i, Problem(
+                "overlap", f"{_who(a)} {na} and {_who(b)} {nb} overlap; move one of them.",
                 (a.name, b.name),
-            ))  # fmt: skip
+            )))  # fmt: skip
 
     seen: dict[tuple, Subnet] = {}
-    for s in subnets:
-        if s.vlan is None or s.name not in nets:
+    for i, s in enumerate(subnets):
+        if s.vlan is None or i not in nets:
             continue
-        key = (s.site, s.vlan, nets[s.name].version)
+        key = (s.site, s.vlan, nets[i].version)
         if key in seen:
             first = seen[key]
             at = f" at {s.site}" if s.site else ""
-            problems.append(Problem(
+            found.append((i, Problem(
                 "vlan", f"VLAN {s.vlan}{at} has two IPv{key[2]} subnets, {first.name} and "
                 f"{s.name}; give it one, or say why it needs a secondary.",
                 (first.name, s.name), "warning",
-            ))  # fmt: skip
+            )))  # fmt: skip
         else:
             seen[key] = s
-    order = {s.name: i for i, s in enumerate(subnets)}
-    return sorted(problems, key=lambda p: min((order.get(r, -1) for r in p.refs), default=-1))
+    return [p for _, p in sorted(found, key=lambda t: t[0])]
+
+
+def _who(s: Subnet) -> str:
+    """A subnet's name as a message writes it, with its site where it has one."""
+    return f"{s.site} {s.name}'s" if s.site else f"{s.name}'s"
 
 
 def _check_one(s: Subnet, net, root, full_pct: float) -> list[Problem]:
     out: list[Problem] = []
     if root is not None and (net.version != root.version or not net.subnet_of(root)):
         out.append(Problem(
-            "outside", f"{s.name}'s {net} is outside {root}; renumber it into the block.",
+            "outside", f"{_who(s)} {net} is outside {root}; renumber it into the block.",
             (s.name,),
         ))  # fmt: skip
 
@@ -145,19 +147,19 @@ def _check_one(s: Subnet, net, root, full_pct: float) -> list[Problem]:
             gw = ipaddress.ip_address(s.gateway)
         except ValueError:
             out.append(Problem(
-                "gateway", f"{s.name}'s gateway {s.gateway!r} is not an address.", (s.name,)
+                "gateway", f"{_who(s)} gateway {s.gateway!r} is not an address.", (s.name,)
             ))  # fmt: skip
         else:
             reserved_v4 = net.version == 4 and net.prefixlen < 31
             if gw.version != net.version or gw not in net:
                 out.append(Problem(
-                    "gateway", f"{s.name}'s gateway {gw} is outside {net}; hosts can't reach "
+                    "gateway", f"{_who(s)} gateway {gw} is outside {net}; hosts can't reach "
                     "it. Use an address in the subnet.", (s.name,),
                 ))  # fmt: skip
             elif reserved_v4 and gw in (net.network_address, net.broadcast_address):
                 which = "network" if gw == net.network_address else "broadcast"
                 out.append(Problem(
-                    "gateway", f"{s.name}'s gateway {gw} is the {which} address of {net}; use "
+                    "gateway", f"{_who(s)} gateway {gw} is the {which} address of {net}; use "
                     "a host address.", (s.name,),
                 ))  # fmt: skip
 
@@ -165,7 +167,7 @@ def _check_one(s: Subnet, net, root, full_pct: float) -> list[Problem]:
     usable = usable_hosts(net)
     if need > usable:
         out.append(Problem(
-            "size", f"{s.name} needs {need} addresses ({s.hosts} hosts, {s.reserved} for "
+            "size", f"{_who(s)[:-2]} needs {need} addresses ({s.hosts} hosts, {s.reserved} for "
             f"routers) and {net} has {usable}; make it a /{prefix_for(need, net.version)} "
             "or larger.",
             (s.name,),
@@ -176,13 +178,13 @@ def _check_one(s: Subnet, net, root, full_pct: float) -> list[Problem]:
         and 100 * s.hosts > full_pct * (capacity := max(usable - s.reserved, 1))
     ):
         out.append(Problem(
-            "full", f"{s.name}'s {s.hosts} hosts take {100 * s.hosts / capacity:.0f} % "
+            "full", f"{_who(s)} {s.hosts} hosts take {100 * s.hosts / capacity:.0f} % "
             f"of {net}, past {full_pct:g} %; leave room to grow.", (s.name,), "warning",
         ))  # fmt: skip
 
     if net.version == 6 and net.prefixlen not in (64, 127, 128) and s.hosts > 2:
         out.append(Problem(
-            "ipv6-prefix", f"{s.name}'s {net} is a /{net.prefixlen}; give a subnet of hosts a "
+            "ipv6-prefix", f"{_who(s)} {net} is a /{net.prefixlen}; give a subnet of hosts a "
             "/64 (RFC 7421), as SLAAC needs.", (s.name,), "warning",
         ))  # fmt: skip
     return out
