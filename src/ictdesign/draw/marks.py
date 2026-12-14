@@ -22,6 +22,10 @@ symbols; sizes are provisional until checked against it, #490):
 Marks are drawn at paper size, whatever the view's scale, on the ``notes`` layer.
 ``north_arrow`` draws the north arrow a plan view shows (``View.north_deg``).
 
+A ``MatchLine`` marks where a plan cut into parts continues in another view: a heavy phantom
+line with ``MATCH LINE · SEE 2/T-102`` beside it on the side the plan continues, resolved and
+linked as a reference mark is (``View.match_lines``).
+
 >>> r = Reference("section", "S1", at=(0, 0), to=(4000, 0))
 >>> r.kind, r.target, r.side
 ('section', 'S1', 'right')
@@ -32,7 +36,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from ..errors import ICTDesignError
-from .drawing import INK, PAPER
+from .drawing import INK, PAPER, Style
 from .shapes import Circle, Group, Line, Meta, Polygon, Text
 
 Point = tuple[float, float]
@@ -43,6 +47,8 @@ KINDS = ("section", "detail", "elevation")
 BUBBLE_MM = 4.5  # bubble radius on paper, as the view title's
 CUT_MM = 0.7  # section cut line width on paper
 LAYER = "notes"
+MATCH_MM = 0.7  # match line width on paper
+MATCH_STYLE = "match-line"  # the named style a page draws match lines in: phantom, heavy
 
 
 class MarkError(ICTDesignError, ValueError):
@@ -169,3 +175,59 @@ def north_arrow(x: float, y: float, north_deg: float = 0.0, size: float = 12.0) 
                            layer=LAYER),
                    Text(*n, "N", 3.2, color=INK, layer=LAYER)),
                   title="North", meta=Meta(kind="north-arrow"))]  # fmt: skip
+
+
+@dataclass(frozen=True, slots=True)
+class MatchLine:
+    """Where a plan cut into views continues in another, by that view's ``ref``.
+
+    ``at`` and ``to`` are the line's ends in the view drawing's units, where the views meet.
+    ``side`` is the side of the line from ``at`` to ``to``, as seen on the page, that the plan
+    continues on: the label goes there. ``title`` is the line's hover text."""
+
+    target: str
+    at: Point
+    to: Point
+    side: Literal["left", "right"] = "right"
+    title: str = ""
+
+    def __post_init__(self):
+        if not self.target:
+            raise MarkError("A match line needs the ref of the view that continues the plan.")
+        if math.dist(self.at, self.to) == 0:
+            raise MarkError("A match line has no length: at and to are the same point.")
+        if self.side not in ("left", "right"):
+            raise MarkError(f"A match line continues left or right, not {self.side!r}.")
+
+
+def match_style() -> Style:
+    """The look of a match line: heavy, phantom, on the notes layer."""
+    return Style(stroke=INK, width=MATCH_MM, linetype="PHANTOM", layer=LAYER)
+
+
+def match_label(number: str, sheet: str) -> str:
+    """What a match line reads: ``MATCH LINE · SEE 2/T-102``."""
+    return f"MATCH LINE · SEE {number or '?'}/{sheet or '?'}"
+
+
+def draw_match_line(m: MatchLine, apply, number: str, sheet: str, href: str = "",
+                    size: float = 2.5) -> list:  # fmt: skip
+    """The shapes of ``m`` on paper, drawn in the ``match-line`` style the page defines
+    (``match_style``). ``apply`` maps a point of the view's drawing to the sheet; ``number``
+    and ``sheet`` are the target's. The label sits at the middle, beside the line on the side
+    the plan continues, turned to read along it."""
+    (x0, y0), (x1, y1) = apply(*m.at), apply(*m.to)
+    length = math.dist((x0, y0), (x1, y1))
+    ux, uy = (x1 - x0) / length, (y1 - y0) / length
+    # the page's y runs down, so the right of a direction (ux, uy) is (-uy, ux)
+    nx, ny = (-uy, ux) if m.side == "right" else (uy, -ux)
+    angle = -math.degrees(math.atan2(uy, ux))
+    if angle <= -90 or angle > 90:  # keep the label reading left to right or upward
+        angle += 180 if angle <= -90 else -180
+    off = MATCH_MM + size
+    mx, my = (x0 + x1) / 2 + nx * off, (y0 + y1) / 2 + ny * off
+    label = Text(mx, my, match_label(number, sheet), size, color=INK, rotate=angle,
+                 layer=LAYER)  # fmt: skip
+    line = Line(x0, y0, x1, y1, style=MATCH_STYLE, layer=LAYER)
+    title = m.title or f"Match line, continued on {number or '?'}/{sheet or '?'}"
+    return [Group((line, label), title=title, meta=Meta(kind="match-line", href=href))]
