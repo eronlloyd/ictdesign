@@ -82,9 +82,9 @@ the [tutorial](../intro/tutorial01.md).
 - [Draw a section with lines of sight](section-views.md): a vertical cut drawn flat with
   stretched heights, lines of sight stopped at what is in their way, and heights dimensioned
   by their real value.
-- [Draw an A/V room's plan, elevation and schedule](av-room-drawings.md): the room plan with
-  seats, tables, displays and their viewing area, the display wall's elevation, and the room
-  schedule.
+- [Draw an A/V room's plan, seating chart, elevation and schedule](av-room-drawings.md): the
+  room plan with seats, tables, displays, devices and the viewing area, the seating chart, the
+  display wall's elevation, and the room schedule.
 - [Draw equipment for a live page](live-equipment.md): ports and lights that change state,
   ports as connection points with connections checked, cords that hang to their length,
   device screens, and one part redrawn for a page to swap.

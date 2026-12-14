@@ -9,6 +9,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`ampacity.toml`](ampacity.md) | ampacity, adjustment, small_conductor, rule | 79 | provisional |
 | [`antennas.toml`](antennas.md) | antenna | 6 | provisional |
 | [`assemblies.toml`](assemblies.md) | assembly | 6 | provisional |
+| [`av_devices.toml`](av_devices.md) | device | 4 | provisional |
 | [`av_displays.toml`](av_displays.md) | aspect, panel, category, viewing | 18 | provisional |
 | [`av_rooms.toml`](av_rooms.md) | occupancy, room_type | 15 | provisional |
 | [`av_seating.toml`](av_seating.md) | layout, row_clearance, wheelchair_spaces, assistive_listening, sightline | 21 | provisional |

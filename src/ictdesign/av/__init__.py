@@ -11,8 +11,10 @@ of parts with positions and ratings, checked against cited limits.
   height, projector throw and image contrast (V201.01), from ``data/av_displays.toml``
 * ``sightlines``: eye heights per row, C-values over the rows in front, the risers a rake
   needs, rows whose view of the image is blocked, and the rows drawn in section
-* ``drawings``: the room plan (seats, tables, displays and their viewing area), the display
-  wall's elevation and the room schedule
+* ``devices``: room scheduling and control panels, wall backboxes and floor boxes, where they
+  go and their reach heights (2010 ADA Standards), from ``data/av_devices.toml``
+* ``drawings``: the room plan (seats, tables, displays, devices and the viewing area), the
+  seating chart, the display wall's elevation and the room schedule
 * ``problems``: what the A/V checks find, one ``Problem`` shape for them all
 
 Audio, acoustics, conferencing, signal flow and room scheduling follow (issue #411). Every value

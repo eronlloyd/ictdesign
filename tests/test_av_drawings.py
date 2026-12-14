@@ -78,3 +78,38 @@ def test_polygon_boxes_follow_the_seat_facing():
     assert isinstance(box, Polygon)
     xs = sorted({x for x, _ in box.points})
     assert xs == [-100.0, 100.0]  # depth along the facing
+
+
+def test_devices_on_the_plan_and_the_elevation():
+    from ictdesign.av.devices import Device
+
+    room = _room()
+    devs = [
+        Device("SP-1", "scheduler", wall=3, offset_mm=1500, outside=True),
+        Device("CP-1", "control", wall=1, offset_mm=5000),
+        Device("FB-1", "floor-box", position=(3000, 2250)),
+    ]
+    d = plan(room, devices=devs)
+    boxes = [it for it in d.items if getattr(it, "style", "") == "device"]
+    assert len(boxes) == 3
+    assert sum(all(y > 4500 for _, y in b.points) for b in boxes) == 1  # outside the south wall
+    svg = to_svg(d)
+    assert all(n in svg for n in ("SP-1", "CP-1", "FB-1"))
+    front = elevation(room, devices=devs)
+    assert sum(isinstance(it, Rect) and it.style == "device" for it in front.items) == 1
+    assert "1220 mm" in {it.text for it in front.items if isinstance(it, Dim)}
+    south = elevation(room, devices=devs, wall=3)
+    assert not any(isinstance(it, Rect) and it.style == "device" for it in south.items)
+
+
+def test_seating_chart_numbers_every_seat_and_counts_accessible_places():
+    from ictdesign.av.drawings import seating_chart
+
+    room = Room("Hall", rect(0, 0, 14000, 16000), type="lecture-hall", seats=160)
+    seats = arrange(room, fixed=True)
+    chart = seating_chart(room, seats)
+    labels = {getattr(it, "text", "") for it in chart.items}
+    assert {s.label for s in seats.seats} <= labels
+    caption = max(labels, key=len)
+    assert f"{seats.wheelchair_spaces} wheelchair spaces" in caption
+    assert f"{seats.companion_seats} companion seats" in caption
