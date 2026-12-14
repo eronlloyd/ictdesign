@@ -617,6 +617,49 @@ T-101 scale Plan at 1:50 is 384 × 264 mm, more than its 200 × 188 mm box.
 
 <!-- output: none (the same placeholder plan, drawn on sheet T-101 above) -->
 
+## Transmittals
+
+An issue of the set goes out with a transmittal: who it goes to and why, the sheets sent, and
+lines for the sender and the receiver to sign.
+[`draw.transmittal`](../reference/draw/transmittal.md) draws it from the set, so it lists every
+sheet issued at the revision it sends (a sheet whose `revisions` names it, or that names none),
+on letter paper for a set in US units and A4 for a metric one:
+
+```python
+from ictdesign.draw.sheets import Project, Sheet, SheetSet
+from ictdesign.draw.store import Revision
+from ictdesign.draw.transmittal import Transmittal, transmittal
+
+ss = SheetSet(
+    Project("Example data center", "P-001", firm="Example Design Group"),
+    [
+        Sheet("T-101", "Floor plan"),
+        Sheet("T-301", "Sections", revisions=("A",)),
+        Sheet("T-501", "Details"),
+    ],
+    revisions=[
+        Revision("A", "2026-12-01", note="Issued for review"),
+        Revision("B", "2026-12-15", note="Issued for permit"),
+    ],
+)
+sent = transmittal(
+    ss,
+    Transmittal(
+        "TR-002",
+        "Owner's representative\nExample Owner LLC",
+        "For approval",
+        remarks=["Revision B clouds the changes since revision A."],
+    ),
+)
+print([p.title for p in sent])
+```
+
+<!-- output: sent[0] as transmittal.svg -->
+![Transmittal TR-002 to the owner's representative, issued for approval at revision B, listing sheets T-000, T-001, T-101 and T-501 with lines to sign at the foot](images/transmittal.svg)
+
+T-301 was issued at revision A only, so it isn't on the list. `ss.pdf(sent + ss.pages())` puts
+the transmittal in front of the set in one PDF.
+
 ## Learn more
 
 - [`draw.sheets`](../reference/draw/sheets.md), [`draw.marks`](../reference/draw/marks.md) and
