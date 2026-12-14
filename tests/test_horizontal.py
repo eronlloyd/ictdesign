@@ -147,3 +147,69 @@ def test_tags_and_panel_ports_used_twice():
 
 def test_layout_starts_with_no_outlets():
     assert Layout(Floor("F", rect(0, 0, 1000, 1000))).outlets == []
+
+
+# --- step 2: outlets on the plan, and the outlet schedule ------------------------------------
+
+
+def _floor() -> Layout:
+    return _layout(
+        Outlet("201-B", 3000, 100, served_from="TR-2"),
+        Outlet("201-A", 2000, 100, served_from="TR-2", jacks=(Jack(link="2TR.A01-35:01"), Jack())),
+        Outlet("201-C", 1000, 2000, faceplate="2-port-ceiling", use="wireless"),
+        Outlet("201-D", 3000, 2000, faceplate="4-port-floor", jacks=(Jack(), Jack("os2"))),
+    )
+
+
+def test_jack_summary_counts_by_media():
+    from ictdesign.cabling.horizontal import jack_summary
+
+    o = Outlet("A", 0, 0, faceplate="4-port-wall", jacks=(Jack("os2"), Jack(), Jack()))
+    assert jack_summary(o) == "1 × os2 + 2 × cat6a"
+
+
+def test_schedule_rows_sorted_by_tag_with_ceiling_heights():
+    from ictdesign.cabling.horizontal import SCHEDULE_HEADER, schedule
+
+    rows = schedule(_floor())
+    assert [r[0] for r in rows] == ["201-A", "201-B", "201-C", "201-D"]
+    assert all(len(r) == len(SCHEDULE_HEADER) for r in rows)
+    a, _, c, d = rows
+    assert a[1:4] == ("Office 201", "TR-2", "data") and a[6] == 457 and a[8] == "2TR.A01-35:01"
+    assert c[5] == "ceiling" and c[6] == 3000  # the floor's ceiling
+    assert d[5] == "floor" and d[6] == 0 and d[7] == "1 × cat6a + 1 × os2"
+
+
+def test_schedule_csv_and_table_agree():
+    from ictdesign.cabling.horizontal import schedule_csv, schedule_table
+
+    layout = _floor()
+    text = schedule_csv(layout).splitlines()
+    assert text[0].startswith("Tag,Space,Served from") and len(text) == 5
+    t = schedule_table(layout)
+    assert t.title == "Outlet schedule" and len(t.rows) == 4 and t.rows[0][5] == "457 mm"
+    assert t.draw(0, 0)
+
+
+def test_floor_plan_draws_outlets_on_their_layers():
+    from ictdesign.spaces.floor import floor_plan
+
+    d = floor_plan(_floor())
+    styles = [getattr(it, "style", "") for it in d.items]
+    assert styles.count("outlet") == 4
+    assert styles.count("outlet-box") == 2  # the floor box and the ceiling ring
+    assert d.styles["outlet"].layer == "cabling/outlets"
+    assert "outlet" not in [
+        getattr(it, "style", "") for it in floor_plan(_floor(), outlets=False).items
+    ]
+
+
+def test_floor_plan_rings_outlets_with_problems():
+    from ictdesign.spaces.floor import floor_plan
+
+    bad = _layout(Outlet("X", 2000, 100, served_from="TR-9"))
+    styles = [getattr(it, "style", "") for it in floor_plan(bad).items]
+    assert styles.count("outlet-problem") == 1
+    assert "outlet-problem" not in [
+        getattr(it, "style", "") for it in floor_plan(bad, problems=False).items
+    ]

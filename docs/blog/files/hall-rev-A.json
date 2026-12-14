@@ -11646,6 +11646,30 @@
     "layer": "notes",
     "type": "Style"
    },
+   "outlet": {
+    "fill": "#ffffff",
+    "layer": "cabling/outlets",
+    "stroke": "#0b0b0b",
+    "type": "Style",
+    "width": 14
+   },
+   "outlet-box": {
+    "layer": "cabling/outlets",
+    "stroke": "#0b0b0b",
+    "type": "Style",
+    "width": 10
+   },
+   "outlet-label": {
+    "color": "#0b0b0b",
+    "layer": "cabling/outlets/labels",
+    "type": "Style"
+   },
+   "outlet-problem": {
+    "layer": "cabling/outlets",
+    "stroke": "#d03b3b",
+    "type": "Style",
+    "width": 24
+   },
    "overhead": {
     "dash": true,
     "layer": "pathways",
@@ -11840,7 +11864,7 @@
   ]
  },
  "format": "ictdesign.drawing",
- "hash": "sha256:1b24b73bdbb87b22924e26fa36f4afd6852baff67134c7ac1591ae8901f65855",
+ "hash": "sha256:c5be81c9917ce1a8d26955bf1e2641a95c0c87594fb5d8e05f8582dcb338dcbf",
  "library": "0.5.2",
  "revision": {
   "by": "EL",
