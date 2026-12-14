@@ -97,11 +97,13 @@ from .shapes import (
 from .symbols import (
     ArrowLine,
     CrossOut,
+    DropShadow,
     Generator,
     GradientFill,
     HashLine,
     LinePatternFill,
     MarkerLine,
+    OuterGlow,
     PointPatternFill,
     ShapeburstFill,
     SimpleFill,
@@ -640,7 +642,8 @@ _LAYER_TYPES = {"line": SimpleLine, "fill": SimpleFill, "marker-line": MarkerLin
                 "hash-line": HashLine, "arrow-line": ArrowLine, "cross-out": CrossOut,
                 "line-pattern-fill": LinePatternFill, "point-pattern-fill": PointPatternFill,
                 "gradient-fill": GradientFill, "shapeburst-fill": ShapeburstFill,
-                "marker": SimpleMarker, "generator": Generator}  # fmt: skip
+                "marker": SimpleMarker, "generator": Generator, "drop-shadow": DropShadow,
+                "outer-glow": OuterGlow}  # fmt: skip
 _TYPE_NAMES = {kind: name for name, kind in _LAYER_TYPES.items()}
 
 
@@ -698,6 +701,12 @@ def _style(value, where: str) -> Style | str:
                 raise StyleFileError(f"{where}.{key}: {e}") from None
     if "pattern" in args:
         args["pattern"] = tuple(args["pattern"])
+    if "scales" in args:
+        sc = args["scales"]
+        if not (isinstance(sc, list) and len(sc) == 2 and all(isinstance(v, int | float)
+                                                              for v in sc)):  # fmt: skip
+            raise StyleFileError(f"{where}: scales is two numbers, [a, b] for 1:a to 1:b.")
+        args["scales"] = tuple(sc)
     if "symbol" in args:
         args["symbol"] = tuple(_layer(t, f"{where}.symbol[{i}]")
                                for i, t in enumerate(args["symbol"]))  # fmt: skip

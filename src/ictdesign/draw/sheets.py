@@ -440,6 +440,17 @@ def _look(src: Drawing, it) -> Style:
 
 
 @keywords("min_width")
+def _shown_at(src: Drawing, it, k: float) -> bool:
+    """Whether a shape's style shows it on a view drawn ``k`` paper units to a model unit."""
+    if not getattr(it, "style", "") or k <= 0:
+        return True
+    scales = src.style(it).scales
+    if scales is None:
+        return True
+    lo, hi = min(scales), max(scales)
+    return lo - 1e-9 <= 1 / k <= hi + 1e-9
+
+
 def fold(src: Drawing, t: Transform, styles: dict[str, Style], *, min_width: float = 0.0) -> list:
     """The shapes of ``src`` placed on a sheet by ``t`` (a similarity: move, scale, turn),
     each with its coordinates, sizes and line widths in sheet units and the look ``src``
@@ -496,6 +507,8 @@ def fold(src: Drawing, t: Transform, styles: dict[str, Style], *, min_width: flo
             if run and linked is not None:
                 out.append(Group(tuple(run), title=linked.title, meta=linked.meta))
             run, linked = [], link
+        if not _shown_at(src, it, (t @ inner).scale_factor):
+            continue
         shapes = _fold_one(src, it, t @ inner, layer, style_name, min_width)
         (run if link is not None else out).extend(shapes)
     if run and linked is not None:

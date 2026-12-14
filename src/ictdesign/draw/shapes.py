@@ -145,7 +145,11 @@ class Style:
 
     For text, ``halo`` and ``halo_width`` give every label in the style a halo, as
     ``Text.halo`` gives one label (the label's own wins); ``background`` puts a shape behind
-    each (``TextBackground``) and ``shadow`` a drop shadow under it (``TextShadow``)."""
+    each (``TextBackground``) and ``shadow`` a drop shadow under it (``TextShadow``).
+
+    ``scales`` (``(a, b)``) shows the shapes on a sheet view only at scales from 1:a to 1:b
+    (``(1, 100)``: at 1:100 and larger, as detail that would clutter a 1:200 plan), as
+    QGIS's scale-dependent visibility does; the drawing itself shows them always."""
 
     fill: str | None = None
     stroke: str | None = None
@@ -165,6 +169,7 @@ class Style:
     halo_width: float | None = None  # text: how far the halo reaches; None for an eighth of size
     background: TextBackground | None = None  # text: a shape behind each label
     shadow: TextShadow | None = None  # text: a drop shadow under each label
+    scales: tuple[float, float] | None = None  # shown on sheet views from 1:a to 1:b only
 
     def over(self, base: Style) -> Style:
         """This style with ``base`` filling what it leaves unset."""
@@ -175,7 +180,7 @@ class Style:
 def _fields(s: Style) -> tuple:
     return (s.fill, s.stroke, s.width, s.dash, s.color, s.hatch, s.cad_color, s.opacity, s.layer,
             s.linetype, s.visible, s.animation, s.pattern, s.symbol, s.halo, s.halo_width,
-            s.background, s.shadow)  # fmt: skip
+            s.background, s.shadow, s.scales)  # fmt: skip
 
 
 @dataclass(frozen=True, slots=True)
