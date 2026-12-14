@@ -100,3 +100,15 @@ def test_report_about_finds_by_ref():
     p = topology.Problem("vlan", "x", ("A1-D1",))
     report = topology.TopologyReport({}, {}, (p,))
     assert report.about("A1-D1") == [p] and report.about("B") == []
+
+
+def test_budget_check_is_now_require_range():
+    import pytest
+
+    from ictdesign.optical.budget import OpticalError, check, require_range
+
+    assert require_range(3.0, "margin (dB)", 0, 30) == 3.0
+    with pytest.raises(OpticalError, match="Margin"):
+        require_range(31, "margin (dB)", 0, 30)
+    with pytest.warns(DeprecationWarning, match="require_range"):
+        assert check(3.0, "margin (dB)", 0, 30) == 3.0

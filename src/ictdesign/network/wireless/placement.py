@@ -32,7 +32,20 @@ class PlacementError(ICTDesignError):
 
 def inside(p: Point, outline) -> bool:
     """Whether ``p`` is inside the polygon ``outline`` (even-odd rule; a point on an edge is
-    inside)."""
+    inside).
+
+    Parameters
+    ----------
+    p
+        The point.
+    outline
+        The polygon.
+
+    Returns
+    -------
+    bool
+        Whether the point is inside.
+    """
     x, y = p
     n = len(outline)
     hit = False

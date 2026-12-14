@@ -30,6 +30,9 @@ SIZES = tuple(OUTSIDE_DIAMETERS_MM)  # metric designators
 
 @dataclass(frozen=True, slots=True)
 class DuctType:
+    """A conduit type for a duct bank: its label and wall thickness, by metric designator or as
+    the outside diameter over a standard dimension ratio (SDR)."""
+
     label: str
     walls_mm: dict[int, float] | None = None  # metric designator -> wall thickness
     sdr: float | None = None  # or a wall of OD / SDR
@@ -54,6 +57,9 @@ DUCT_TYPES = {
 
 @dataclass(frozen=True, slots=True)
 class BarSize:
+    """A reinforcing bar size (ASTM A615M): its inch-pound designation, diameter and weight per
+    meter."""
+
     imperial: str  # inch-pound designation, "4" for #4
     diameter_mm: float
     weight_kg_per_m: float
@@ -88,6 +94,8 @@ DEFAULT_MIN_DEPTH_MM = in_to_mm(24.0)  # grade to the top of the envelope; owner
 
 @dataclass(frozen=True, slots=True)
 class DepthRequirement:
+    """A minimum burial depth for a duct bank, with the rule it comes from."""
+
     label: str
     min_depth_mm: float
     source: str
@@ -114,6 +122,9 @@ def _check(value: float, what: str, low: float, high: float) -> None:
 
 @dataclass(frozen=True, slots=True)
 class Rebar:
+    """Reinforcement for a duct bank: the layout, bar size, most spacing between longitudinal
+    bars, clear cover, and the ties and their spacing."""
+
     layout: str  # a key of REBAR_LAYOUTS
     bar: str = DEFAULT_BAR  # a key of BARS
     max_spacing_mm: float = DEFAULT_BAR_SPACING_MM  # between longitudinal bars (perimeter)
@@ -140,12 +151,29 @@ NO_REBAR = Rebar("none")
 
 
 def position_name(row: int, column: int) -> str:
-    """Rows A, B, … from the top; columns 1, 2, … from the left."""
+    """Rows A, B, … from the top; columns 1, 2, … from the left.
+
+    Parameters
+    ----------
+    row
+        The row, from 0.
+    column
+        The column, from 0.
+
+    Returns
+    -------
+    str
+        The position's name.
+    """
     return f"{chr(ord('A') + row)}{column + 1}"
 
 
 @dataclass(frozen=True, slots=True)
 class DuctBankInput:
+    """A duct bank to lay out: the duct type, the conduits row by row (None for an empty
+    position), spacing, concrete cover, rebar, depth and the depth rule to check it against,
+    and the cables in each position."""
+
     duct: str  # a key of DUCT_TYPES
     rows: tuple[tuple[int | None, ...], ...]  # metric designators, None for no conduit
     spacing_mm: float = DEFAULT_SPACING_MM
@@ -216,6 +244,9 @@ class DuctBankInput:
 
 @dataclass(frozen=True, slots=True)
 class PlacedDuct:
+    """A conduit placed in the envelope: its row and column, size, center from the envelope's
+    left and top faces, and its outside and inside diameters."""
+
     row: int
     column: int
     size: int  # metric designator
@@ -272,12 +303,18 @@ class DuctFill:
 
 @dataclass(frozen=True, slots=True)
 class PlacedBar:
+    """A longitudinal reinforcing bar's center in the envelope's cross-section."""
+
     x_mm: float
     y_mm: float
 
 
 @dataclass(frozen=True)
 class DuctBankResult:
+    """A duct bank laid out: each duct placed, the column widths and row heights, the
+    envelope's size, its bars and any that clash with a conduit, the widest gap between bars,
+    and each conduit's fill."""
+
     inp: DuctBankInput
     duct_label: str
     ducts: list[PlacedDuct]
@@ -418,6 +455,19 @@ def _pick(start: float, end: float, gaps: list[float], max_gap: float) -> list[f
 
 
 def calculate(inp: DuctBankInput) -> DuctBankResult:
+    """Lay out a duct bank and check it.
+
+    Parameters
+    ----------
+    inp
+        The duct bank.
+
+    Returns
+    -------
+    DuctBankResult
+        Every duct placed with the spacing given, the envelope with its cover, the bars, and
+        each conduit's fill.
+    """
     duct = DUCT_TYPES[inp.duct]
     rows, cols = len(inp.rows), inp.columns
     od = OUTSIDE_DIAMETERS_MM

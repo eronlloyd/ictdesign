@@ -107,7 +107,7 @@ def test_bad_part_numbers_are_refused(pn):
 
 
 def test_check_finds_what_the_assembly_allows():
-    msgs = lambda pn: check(from_part_number(pn))  # noqa: E731
+    msgs = lambda pn: [p.message for p in check(from_part_number(pn))]  # noqa: E731
     assert msgs("2LCA-2LCA-OM4-2M-B") == [
         "End A: APC is for single-mode fiber, not mmf-om4.",
         "End B: APC is for single-mode fiber, not mmf-om4.",
@@ -120,6 +120,16 @@ def test_check_finds_what_the_assembly_allows():
     assert "copper" in msgs("RJ45U-RJ45-C6A-3M-A")[0]
     assert "fiber connector" in msgs("RJ45-RJ45-OS2-3M-A")[0]
     assert "100 m" in msgs("RJ45-RJ45-C6A-120M-A")[0]
+
+
+def test_check_gives_shared_problems_with_kinds_and_ends():
+    found = check(from_part_number("MPO12P-MPO12PF-OM4-15M-B"))
+    assert [(p.kind, p.refs, p.severity, p.source) for p in found] == [
+        ("pins", ("A",), "error", "catalog")
+    ]
+    (p,) = check(from_part_number("RJ45-RJ45-C6A-120M-A"))
+    assert (p.kind, p.refs) == ("length", ())
+    assert str(p) == "error (length): Twisted pair is limited to a 100 m channel (TIA-568.2)."
 
 
 def test_read_builds_assemblies_kits_and_problems():
@@ -273,7 +283,7 @@ def test_mixed_legs_in_a_part_number():
     assert asm.name == "MPO-8/APC/pinned to 4 × LC/UPC + 4 × SC/UPC breakout, OS2, 5 m"
     assert part_number(asm) == "MPO8AM-4LCU+4SCU-OS2-5M-A-L0.5"
     assert check(asm) == []
-    assert check(from_part_number("MPO8AM-4LCU+4SC-OS2-5M-A-L0.5")) == [
+    assert [p.message for p in check(from_part_number("MPO8AM-4LCU+4SC-OS2-5M-A-L0.5"))] == [
         "End B: a fiber end needs a polish (PC, UPC or APC)."
     ]
     assert [r for r, _ in performance(asm)].count("Return loss, end B") == 2

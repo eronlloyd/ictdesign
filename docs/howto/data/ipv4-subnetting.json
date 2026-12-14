@@ -1,0 +1,427 @@
+{
+  "sheet": "ipv4-subnetting",
+  "title": "IPv4 subnetting: prefixes, masks and hosts",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.2",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.2",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "RFC 4632 (CIDR), Section 3.1",
+    "RFC 3021 (31-bit prefixes on point-to-point links)",
+    "RFC 791, Section 3.2",
+    "RFC 1918, Section 3",
+    "RFC 6598",
+    "RFC 1122, Section 3.2.1.3",
+    "RFC 3927",
+    "RFC 5737",
+    "RFC 2544",
+    "RFC 5771",
+    "RFC 1112, Section 4",
+    "RFC 919, Section 7; RFC 8190"
+  ],
+  "verify": [],
+  "tables": [
+    {
+      "name": "prefixes",
+      "title": "Prefix lengths",
+      "fields": [
+        {
+          "name": "prefix",
+          "label": "Prefix",
+          "unit": ""
+        },
+        {
+          "name": "netmask",
+          "label": "Mask",
+          "unit": ""
+        },
+        {
+          "name": "wildcard",
+          "label": "Wildcard",
+          "unit": ""
+        },
+        {
+          "name": "addresses",
+          "label": "Addresses",
+          "unit": ""
+        },
+        {
+          "name": "usable_hosts",
+          "label": "Usable hosts",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "prefix-8",
+          "path": "ipv4-subnetting/prefix-8",
+          "prefix": "/8",
+          "netmask": "255.0.0.0",
+          "wildcard": "0.255.255.255",
+          "addresses": 16777216,
+          "usable_hosts": 16777214,
+          "source": "RFC 4632, Section 3.1; RFC 3021 for /31"
+        },
+        {
+          "id": "prefix-9",
+          "path": "ipv4-subnetting/prefix-9",
+          "prefix": "/9",
+          "netmask": "255.128.0.0",
+          "wildcard": "0.127.255.255",
+          "addresses": 8388608,
+          "usable_hosts": 8388606,
+          "source": "RFC 4632, Section 3.1; RFC 3021 for /31"
+        },
+        {
+          "id": "prefix-10",
+          "path": "ipv4-subnetting/prefix-10",
+          "prefix": "/10",
+          "netmask": "255.192.0.0",
+          "wildcard": "0.63.255.255",
+          "addresses": 4194304,
+          "usable_hosts": 4194302,
+          "source": "RFC 4632, Section 3.1; RFC 3021 for /31"
+        },
+        {
+          "id": "prefix-11",
+          "path": "ipv4-subnetting/prefix-11",
+          "prefix": "/11",
+          "netmask": "255.224.0.0",
+          "wildcard": "0.31.255.255",
+          "addresses": 2097152,
+          "usable_hosts": 2097150,
+          "source": "RFC 4632, Section 3.1; RFC 3021 for /31"
+        },
+        {
+          "id": "prefix-12",
+          "path": "ipv4-subnetting/prefix-12",
+          "prefix": "/12",
+          "netmask": "255.240.0.0",
+          "wildcard": "0.15.255.255",
+          "addresses": 1048576,
+          "usable_hosts": 1048574,
+          "source": "RFC 4632, Section 3.1; RFC 3021 for /31"
+        },
+        {
+          "id": "prefix-13",
+          "path": "ipv4-subnetting/prefix-13",
+          "prefix": "/13",
+          "netmask": "255.248.0.0",
+          "wildcard": "0.7.255.255",
+          "addresses": 524288,
+          "usable_hosts": 524286,
+          "source": "RFC 4632, Section 3.1; RFC 3021 for /31"
+        },
+        {
+          "id": "prefix-14",
+          "path": "ipv4-subnetting/prefix-14",
+          "prefix": "/14",
+          "netmask": "255.252.0.0",
+          "wildcard": "0.3.255.255",
+          "addresses": 262144,
+          "usable_hosts": 262142,
+          "source": "RFC 4632, Section 3.1; RFC 3021 for /31"
+        },
+        {
+          "id": "prefix-15",
+          "path": "ipv4-subnetting/prefix-15",
+          "prefix": "/15",
+          "netmask": "255.254.0.0",
+          "wildcard": "0.1.255.255",
+          "addresses": 131072,
+          "usable_hosts": 131070,
+          "source": "RFC 4632, Section 3.1; RFC 3021 for /31"
+        },
+        {
+          "id": "prefix-16",
+          "path": "ipv4-subnetting/prefix-16",
+          "prefix": "/16",
+          "netmask": "255.255.0.0",
+          "wildcard": "0.0.255.255",
+          "addresses": 65536,
+          "usable_hosts": 65534,
+          "source": "RFC 4632, Section 3.1; RFC 3021 for /31"
+        },
+        {
+          "id": "prefix-17",
+          "path": "ipv4-subnetting/prefix-17",
+          "prefix": "/17",
+          "netmask": "255.255.128.0",
+          "wildcard": "0.0.127.255",
+          "addresses": 32768,
+          "usable_hosts": 32766,
+          "source": "RFC 4632, Section 3.1; RFC 3021 for /31"
+        },
+        {
+          "id": "prefix-18",
+          "path": "ipv4-subnetting/prefix-18",
+          "prefix": "/18",
+          "netmask": "255.255.192.0",
+          "wildcard": "0.0.63.255",
+          "addresses": 16384,
+          "usable_hosts": 16382,
+          "source": "RFC 4632, Section 3.1; RFC 3021 for /31"
+        },
+        {
+          "id": "prefix-19",
+          "path": "ipv4-subnetting/prefix-19",
+          "prefix": "/19",
+          "netmask": "255.255.224.0",
+          "wildcard": "0.0.31.255",
+          "addresses": 8192,
+          "usable_hosts": 8190,
+          "source": "RFC 4632, Section 3.1; RFC 3021 for /31"
+        },
+        {
+          "id": "prefix-20",
+          "path": "ipv4-subnetting/prefix-20",
+          "prefix": "/20",
+          "netmask": "255.255.240.0",
+          "wildcard": "0.0.15.255",
+          "addresses": 4096,
+          "usable_hosts": 4094,
+          "source": "RFC 4632, Section 3.1; RFC 3021 for /31"
+        },
+        {
+          "id": "prefix-21",
+          "path": "ipv4-subnetting/prefix-21",
+          "prefix": "/21",
+          "netmask": "255.255.248.0",
+          "wildcard": "0.0.7.255",
+          "addresses": 2048,
+          "usable_hosts": 2046,
+          "source": "RFC 4632, Section 3.1; RFC 3021 for /31"
+        },
+        {
+          "id": "prefix-22",
+          "path": "ipv4-subnetting/prefix-22",
+          "prefix": "/22",
+          "netmask": "255.255.252.0",
+          "wildcard": "0.0.3.255",
+          "addresses": 1024,
+          "usable_hosts": 1022,
+          "source": "RFC 4632, Section 3.1; RFC 3021 for /31"
+        },
+        {
+          "id": "prefix-23",
+          "path": "ipv4-subnetting/prefix-23",
+          "prefix": "/23",
+          "netmask": "255.255.254.0",
+          "wildcard": "0.0.1.255",
+          "addresses": 512,
+          "usable_hosts": 510,
+          "source": "RFC 4632, Section 3.1; RFC 3021 for /31"
+        },
+        {
+          "id": "prefix-24",
+          "path": "ipv4-subnetting/prefix-24",
+          "prefix": "/24",
+          "netmask": "255.255.255.0",
+          "wildcard": "0.0.0.255",
+          "addresses": 256,
+          "usable_hosts": 254,
+          "source": "RFC 4632, Section 3.1; RFC 3021 for /31"
+        },
+        {
+          "id": "prefix-25",
+          "path": "ipv4-subnetting/prefix-25",
+          "prefix": "/25",
+          "netmask": "255.255.255.128",
+          "wildcard": "0.0.0.127",
+          "addresses": 128,
+          "usable_hosts": 126,
+          "source": "RFC 4632, Section 3.1; RFC 3021 for /31"
+        },
+        {
+          "id": "prefix-26",
+          "path": "ipv4-subnetting/prefix-26",
+          "prefix": "/26",
+          "netmask": "255.255.255.192",
+          "wildcard": "0.0.0.63",
+          "addresses": 64,
+          "usable_hosts": 62,
+          "source": "RFC 4632, Section 3.1; RFC 3021 for /31"
+        },
+        {
+          "id": "prefix-27",
+          "path": "ipv4-subnetting/prefix-27",
+          "prefix": "/27",
+          "netmask": "255.255.255.224",
+          "wildcard": "0.0.0.31",
+          "addresses": 32,
+          "usable_hosts": 30,
+          "source": "RFC 4632, Section 3.1; RFC 3021 for /31"
+        },
+        {
+          "id": "prefix-28",
+          "path": "ipv4-subnetting/prefix-28",
+          "prefix": "/28",
+          "netmask": "255.255.255.240",
+          "wildcard": "0.0.0.15",
+          "addresses": 16,
+          "usable_hosts": 14,
+          "source": "RFC 4632, Section 3.1; RFC 3021 for /31"
+        },
+        {
+          "id": "prefix-29",
+          "path": "ipv4-subnetting/prefix-29",
+          "prefix": "/29",
+          "netmask": "255.255.255.248",
+          "wildcard": "0.0.0.7",
+          "addresses": 8,
+          "usable_hosts": 6,
+          "source": "RFC 4632, Section 3.1; RFC 3021 for /31"
+        },
+        {
+          "id": "prefix-30",
+          "path": "ipv4-subnetting/prefix-30",
+          "prefix": "/30",
+          "netmask": "255.255.255.252",
+          "wildcard": "0.0.0.3",
+          "addresses": 4,
+          "usable_hosts": 2,
+          "source": "RFC 4632, Section 3.1; RFC 3021 for /31"
+        },
+        {
+          "id": "prefix-31",
+          "path": "ipv4-subnetting/prefix-31",
+          "prefix": "/31",
+          "netmask": "255.255.255.254",
+          "wildcard": "0.0.0.1",
+          "addresses": 2,
+          "usable_hosts": 2,
+          "source": "RFC 4632, Section 3.1; RFC 3021 for /31"
+        },
+        {
+          "id": "prefix-32",
+          "path": "ipv4-subnetting/prefix-32",
+          "prefix": "/32",
+          "netmask": "255.255.255.255",
+          "wildcard": "0.0.0.0",
+          "addresses": 1,
+          "usable_hosts": 1,
+          "source": "RFC 4632, Section 3.1; RFC 3021 for /31"
+        }
+      ]
+    },
+    {
+      "name": "blocks",
+      "title": "Special-purpose blocks",
+      "fields": [
+        {
+          "name": "prefix",
+          "label": "Block",
+          "unit": ""
+        },
+        {
+          "name": "use",
+          "label": "Use",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "block-0-0-0-0-8",
+          "path": "ipv4-subnetting/block-0-0-0-0-8",
+          "prefix": "0.0.0.0/8",
+          "use": "This network",
+          "source": "RFC 791, Section 3.2"
+        },
+        {
+          "id": "block-10-0-0-0-8",
+          "path": "ipv4-subnetting/block-10-0-0-0-8",
+          "prefix": "10.0.0.0/8",
+          "use": "Private use",
+          "source": "RFC 1918, Section 3"
+        },
+        {
+          "id": "block-100-64-0-0-10",
+          "path": "ipv4-subnetting/block-100-64-0-0-10",
+          "prefix": "100.64.0.0/10",
+          "use": "Shared address space (carrier-grade NAT)",
+          "source": "RFC 6598"
+        },
+        {
+          "id": "block-127-0-0-0-8",
+          "path": "ipv4-subnetting/block-127-0-0-0-8",
+          "prefix": "127.0.0.0/8",
+          "use": "Loopback",
+          "source": "RFC 1122, Section 3.2.1.3"
+        },
+        {
+          "id": "block-169-254-0-0-16",
+          "path": "ipv4-subnetting/block-169-254-0-0-16",
+          "prefix": "169.254.0.0/16",
+          "use": "Link-local (automatic addressing)",
+          "source": "RFC 3927"
+        },
+        {
+          "id": "block-172-16-0-0-12",
+          "path": "ipv4-subnetting/block-172-16-0-0-12",
+          "prefix": "172.16.0.0/12",
+          "use": "Private use",
+          "source": "RFC 1918, Section 3"
+        },
+        {
+          "id": "block-192-0-2-0-24",
+          "path": "ipv4-subnetting/block-192-0-2-0-24",
+          "prefix": "192.0.2.0/24",
+          "use": "Documentation (TEST-NET-1)",
+          "source": "RFC 5737"
+        },
+        {
+          "id": "block-192-168-0-0-16",
+          "path": "ipv4-subnetting/block-192-168-0-0-16",
+          "prefix": "192.168.0.0/16",
+          "use": "Private use",
+          "source": "RFC 1918, Section 3"
+        },
+        {
+          "id": "block-198-18-0-0-15",
+          "path": "ipv4-subnetting/block-198-18-0-0-15",
+          "prefix": "198.18.0.0/15",
+          "use": "Benchmarking",
+          "source": "RFC 2544"
+        },
+        {
+          "id": "block-198-51-100-0-24",
+          "path": "ipv4-subnetting/block-198-51-100-0-24",
+          "prefix": "198.51.100.0/24",
+          "use": "Documentation (TEST-NET-2)",
+          "source": "RFC 5737"
+        },
+        {
+          "id": "block-203-0-113-0-24",
+          "path": "ipv4-subnetting/block-203-0-113-0-24",
+          "prefix": "203.0.113.0/24",
+          "use": "Documentation (TEST-NET-3)",
+          "source": "RFC 5737"
+        },
+        {
+          "id": "block-224-0-0-0-4",
+          "path": "ipv4-subnetting/block-224-0-0-0-4",
+          "prefix": "224.0.0.0/4",
+          "use": "Multicast",
+          "source": "RFC 5771"
+        },
+        {
+          "id": "block-240-0-0-0-4",
+          "path": "ipv4-subnetting/block-240-0-0-0-4",
+          "prefix": "240.0.0.0/4",
+          "use": "Reserved for future use",
+          "source": "RFC 1112, Section 4"
+        },
+        {
+          "id": "block-255-255-255-255-32",
+          "path": "ipv4-subnetting/block-255-255-255-255-32",
+          "prefix": "255.255.255.255/32",
+          "use": "Limited broadcast",
+          "source": "RFC 919, Section 7; RFC 8190"
+        }
+      ]
+    }
+  ]
+}

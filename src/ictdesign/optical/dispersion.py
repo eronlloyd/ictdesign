@@ -74,6 +74,10 @@ class Dispersion:
 
 @dataclass(frozen=True, slots=True)
 class Check:
+    """A link's dispersion against a receiver's tolerances: its chromatic dispersion and PMD,
+    and the tolerances (None when not given); ``cd_passes`` and ``pmd_passes`` give the
+    verdicts, None where there is no tolerance."""
+
     dispersion: Dispersion
     pmd_ps: float
     cd_tolerance_ps_per_nm: tuple[float, float] | None
@@ -108,7 +112,25 @@ class Check:
 
 def chromatic_dispersion(spans, wavelength_nm: float) -> Dispersion:
     """The link's accumulated CD range at ``wavelength_nm``, from each span's category limits
-    and its compensation. Raises ``DispersionError`` when a category sets no limit there."""
+    and its compensation. Raises ``DispersionError`` when a category sets no limit there.
+
+    Parameters
+    ----------
+    spans
+        The link's spans.
+    wavelength_nm
+        The wavelength.
+
+    Returns
+    -------
+    Dispersion
+        The accumulated CD range.
+
+    Raises
+    ------
+    DispersionError
+        A category sets no limit at the wavelength.
+    """
     lo = hi = 0.0
     for s in spans:
         found = s.category.dispersion_ps_per_nm_km(wavelength_nm)
@@ -125,7 +147,18 @@ def chromatic_dispersion(spans, wavelength_nm: float) -> Dispersion:
 
 
 def pmd_ps(spans) -> float:
-    """The link's PMD design value, ps: the spans' values added in quadrature."""
+    """The link's PMD design value, ps: the spans' values added in quadrature.
+
+    Parameters
+    ----------
+    spans
+        The link's spans.
+
+    Returns
+    -------
+    float
+        The PMD design value, in ps.
+    """
     return math.sqrt(sum(s.category.pmdq_ps_per_sqrt_km**2 * s.length_km for s in spans))
 
 
@@ -134,7 +167,24 @@ def check(spans, wavelength_nm: float, *, cd_tolerance_ps_per_nm=None,
           pmd_tolerance_ps: float | None = None) -> Check:  # fmt: skip
     """The link's CD and PMD against a receiver's tolerances. ``cd_tolerance_ps_per_nm`` is a
     (lowest, highest) pair, or one number for ±that; ``pmd_tolerance_ps`` the largest PMD
-    (mean DGD) the receiver accepts. Either may be None to skip it."""
+    (mean DGD) the receiver accepts. Either may be None to skip it.
+
+    Parameters
+    ----------
+    spans
+        The link's spans.
+    wavelength_nm
+        The wavelength.
+    cd_tolerance_ps_per_nm
+        (lowest, highest), or one number for ±that; None to skip CD.
+    pmd_tolerance_ps
+        The largest PMD the receiver accepts; None to skip PMD.
+
+    Returns
+    -------
+    Check
+        The result.
+    """
     tol = cd_tolerance_ps_per_nm
     if tol is not None and not isinstance(tol, tuple | list):
         tol = (-abs(tol), abs(tol))

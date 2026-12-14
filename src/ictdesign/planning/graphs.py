@@ -207,7 +207,18 @@ def _touch(a, b, tol: float = 1.0) -> bool:
 
 def space_graph(fit: Fit) -> Graph:
     """The test fit's spaces: building ⊃ rooms ⊃ rows ⊃ racks (edges ``contains``), and the
-    rooms that share a wall (edges ``adjacent``, both ways). Undirected."""
+    rooms that share a wall (edges ``adjacent``, both ways). Undirected.
+
+    Parameters
+    ----------
+    fit
+        The test fit.
+
+    Returns
+    -------
+    Graph
+        The space graph.
+    """
     g = Graph(f"{fit.plan.name}: spaces", directed=False)
     root = g.add("building", "building", area_m2=fit.floor_m2)
     boxes = {}
@@ -241,7 +252,20 @@ def power_graph(plan: CapacityPlan, r: CapacityReport | None = None) -> Graph:
     """The plan's power distribution: utility → transformer → switchgear → for each path an
     ATS (with a generator on its alternate) → each UPS module (``capacity_kw``) → the path's
     distribution board → each space with racks (``load_kw``, ``provided_kw``). The UPS
-    modules of ``report`` are spread over the paths."""
+    modules of ``report`` are spread over the paths.
+
+    Parameters
+    ----------
+    plan
+        The capacity plan.
+    r
+        The plan's report; worked out by default.
+
+    Returns
+    -------
+    Graph
+        The power graph.
+    """
     r = r or report(plan)
     b = plan.basis
     g = Graph(f"{plan.name}: power")
@@ -280,7 +304,20 @@ def power_graph(plan: CapacityPlan, r: CapacityReport | None = None) -> Graph:
 
 def cooling_graph(plan: CapacityPlan, r: CapacityReport | None = None) -> Graph:
     """The plan's cooling: heat rejection → each CDU (``capacity_kw``) → the spaces with heat
-    to liquid, and heat rejection → air handling → the spaces with heat to air."""
+    to liquid, and heat rejection → air handling → the spaces with heat to air.
+
+    Parameters
+    ----------
+    plan
+        The capacity plan.
+    r
+        The plan's report; worked out by default.
+
+    Returns
+    -------
+    Graph
+        The cooling graph.
+    """
     r = r or report(plan)
     b = plan.basis
     g = Graph(f"{plan.name}: cooling")
@@ -308,7 +345,20 @@ def cooling_graph(plan: CapacityPlan, r: CapacityReport | None = None) -> Graph:
 
 def network_graph(plan: CapacityPlan, r: CapacityReport | None = None) -> Graph:
     """The plan's cabling hierarchy: each entrance room → each MDA → each computer room,
-    the edge to a computer room carrying its ``fibers``."""
+    the edge to a computer room carrying its ``fibers``.
+
+    Parameters
+    ----------
+    plan
+        The capacity plan.
+    r
+        The plan's report; worked out by default.
+
+    Returns
+    -------
+    Graph
+        The cabling graph.
+    """
     r = r or report(plan)
     g = Graph(f"{plan.name}: network")
     loads = {s.name: s for s in r.spaces}
@@ -334,6 +384,20 @@ def ups_graph(u: Ups, maintenance_bypass: bool = True) -> Graph:
     and ``maintenance_bypass`` the wrap-around breaker. Edges into the output that are not
     conditioned carry ``conditioned=False``.
 
+    Parameters
+    ----------
+    u
+        The UPS.
+    maintenance_bypass
+        Whether to add the maintenance bypass.
+
+    Returns
+    -------
+    Graph
+        The UPS's power paths.
+
+    Examples
+    --------
     >>> from ictdesign.power.ups import Ups
     >>> u = Ups("UPS-1", module_kw=50, module_kva=50, modules=2, redundancy="N+1")
     >>> g = ups_graph(u)
@@ -378,6 +442,20 @@ def dc_graph(plant: DcPlant, feeds: list[CircuitResult]) -> Graph:
     rectifiers and the ``battery`` to the ``bus``, the bus to the ``bdfb``, and each fused
     feed (``feed:<name>``, its ``load_a``) to its loads (``load:<name>``).
 
+    Parameters
+    ----------
+    plant
+        The DC plant.
+    feeds
+        Its feeds' results.
+
+    Returns
+    -------
+    Graph
+        The plant's power paths.
+
+    Examples
+    --------
     >>> from ictdesign.power.conductors import conductor
     >>> from ictdesign.power.dc import Load, Plant, feed
     >>> p = Plant("PL-1", rectifiers=4, rectifier_a=50)
@@ -414,6 +492,22 @@ def fmp_graph(transmitter: FmpTransmitter, links: list[LinkResult], *, name: str
     ``draw_w``). A receiver fed over two pairs still has a path with one out, but keeps its
     load only if the pairs left deliver what it draws.
 
+    Parameters
+    ----------
+    transmitter
+        The transmitter.
+    links
+        Its links' results.
+    name
+        The graph's name.
+
+    Returns
+    -------
+    Graph
+        The system's paths.
+
+    Examples
+    --------
     >>> from ictdesign.power.conductors import conductor
     >>> from ictdesign.power.fmp import link, receiver, transmitter
     >>> tx = transmitter("voltserver-pcx500e-ac")
@@ -442,7 +536,22 @@ def fmp_graph(transmitter: FmpTransmitter, links: list[LinkResult], *, name: str
 
 def single_points_of_failure(g: Graph, sources: list[str], sinks: list[str]) -> list[str]:
     """The nodes (sources and sinks included, sinks themselves excepted) whose loss alone cuts
-    some sink off from every source, sorted."""
+    some sink off from every source, sorted.
+
+    Parameters
+    ----------
+    g
+        The graph.
+    sources
+        The source nodes.
+    sinks
+        The sink nodes.
+
+    Returns
+    -------
+    list[str]
+        The nodes, sorted.
+    """
     out = []
     for n in g.nodes:
         if n in sinks:
@@ -455,7 +564,22 @@ def single_points_of_failure(g: Graph, sources: list[str], sinks: list[str]) -> 
 
 def disjoint_paths(g: Graph, source: str, sink: str) -> int:
     """The most paths from ``source`` to ``sink`` that share no node but those two: each
-    node split in two joined by a unit capacity, then augmenting paths found breadth first."""
+    node split in two joined by a unit capacity, then augmenting paths found breadth first.
+
+    Parameters
+    ----------
+    g
+        The graph.
+    source
+        The source node.
+    sink
+        The sink node.
+
+    Returns
+    -------
+    int
+        How many node-disjoint paths.
+    """
     cap: dict[tuple[str, str], int] = {}
 
     def add(a, b, c):
@@ -513,7 +637,29 @@ def failure(plan: CapacityPlan, failed: Iterable[str], *, g: Graph | None = None
     """The plan's power with the ``failed`` nodes of ``power_graph`` out of service. The UPS
     modules still fed from the utility or a generator, and still feeding a distribution
     board, must carry the IT load of every space with racks; a space with no path left is
-    lost."""
+    lost.
+
+    Parameters
+    ----------
+    plan
+        The capacity plan.
+    failed
+        The nodes out of service.
+    g
+        The plan's power graph; built by default.
+    r
+        The plan's report; worked out by default.
+
+    Returns
+    -------
+    Failure
+        What is lost and what still carries the load.
+
+    Raises
+    ------
+    KeyError
+        A failed node is not in the graph.
+    """
     r = r or report(plan)
     g = g or power_graph(plan, r)
     gone = frozenset(failed)
@@ -546,7 +692,20 @@ def n_minus_1(plan: CapacityPlan, kinds: Iterable[str] = ("utility", "transforme
               "switchgear", "transfer-switch", "generator", "ups-module", "distribution")
               ) -> list[Failure]:  # fmt: skip
     """``failure`` for each power node of ``kinds`` failed alone, in the graph's order. The
-    utility fails with its generators running, as a utility outage does."""
+    utility fails with its generators running, as a utility outage does.
+
+    Parameters
+    ----------
+    plan
+        The capacity plan.
+    kinds
+        The kinds of node to fail.
+
+    Returns
+    -------
+    list[Failure]
+        One failure per node.
+    """
     r = report(plan)
     g = power_graph(plan, r)
     return [failure(plan, [n], g=g, r=r) for n, a in g.nodes.items() if a["kind"] in set(kinds)]
@@ -569,6 +728,29 @@ def ups_failure(u: Ups, failed: Iterable[str], load_w: float, *, g: Graph | None
     warning; with neither, the output is lost. On the battery alone the load is carried for
     the battery's runtime only, with a warning.
 
+    Parameters
+    ----------
+    u
+        The UPS.
+    failed
+        The nodes out of service.
+    load_w
+        The load.
+    g
+        The UPS's graph; built by default.
+
+    Returns
+    -------
+    Failure
+        What is lost and what still carries the load.
+
+    Raises
+    ------
+    KeyError
+        A failed node is not in the graph.
+
+    Examples
+    --------
     >>> from ictdesign.power.ups import Ups
     >>> u = Ups("UPS-1", module_kw=50, module_kva=50, modules=3, redundancy="N+1")
     >>> ups_failure(u, ["inverter:1"], 90_000).carried
@@ -625,7 +807,20 @@ def ups_failure(u: Ups, failed: Iterable[str], load_w: float, *, g: Graph | None
 
 
 def ups_n_minus_1(u: Ups, load_w: float) -> list[Failure]:
-    """``ups_failure`` for each node of ``ups_graph`` but the output failed alone."""
+    """``ups_failure`` for each node of ``ups_graph`` but the output failed alone.
+
+    Parameters
+    ----------
+    u
+        The UPS.
+    load_w
+        The load.
+
+    Returns
+    -------
+    list[Failure]
+        One failure per node.
+    """
     g = ups_graph(u)
     return [ups_failure(u, [n], load_w, g=g) for n in g.nodes if n != "output"]
 
@@ -638,6 +833,24 @@ def dc_failure(plant: DcPlant, feeds: list[CircuitResult], failed: Iterable[str]
     current, or the battery carries it for its runtime only, with a warning. Power is in kW at
     the plant's lowest voltage.
 
+    Parameters
+    ----------
+    plant
+        The DC plant.
+    feeds
+        Its feeds' results.
+    failed
+        The nodes out of service.
+    g
+        The plant's graph; built by default.
+
+    Returns
+    -------
+    Failure
+        What is lost and what still carries the load.
+
+    Examples
+    --------
     >>> from ictdesign.power.conductors import conductor
     >>> from ictdesign.power.dc import Load, Plant, feed
     >>> p = Plant("PL-1", rectifiers=3, rectifier_a=50)
@@ -681,13 +894,37 @@ def dc_failure(plant: DcPlant, feeds: list[CircuitResult], failed: Iterable[str]
 
 
 def dc_n_minus_1(plant: DcPlant, feeds: list[CircuitResult]) -> list[Failure]:
-    """``dc_failure`` for each node of ``dc_graph`` but the loads failed alone."""
+    """``dc_failure`` for each node of ``dc_graph`` but the loads failed alone.
+
+    Parameters
+    ----------
+    plant
+        The DC plant.
+    feeds
+        Its feeds' results.
+
+    Returns
+    -------
+    list[Failure]
+        One failure per node.
+    """
     g = dc_graph(plant, feeds)
     return [dc_failure(plant, feeds, [n], g=g) for n, a in g.nodes.items() if a["kind"] != "load"]
 
 
 def to_networkx(g: Graph):
-    """The graph as a NetworkX ``DiGraph`` (or ``Graph`` when undirected); needs networkx."""
+    """The graph as a NetworkX ``DiGraph`` (or ``Graph`` when undirected); needs networkx.
+
+    Parameters
+    ----------
+    g
+        The graph.
+
+    Returns
+    -------
+    object
+        A NetworkX ``DiGraph`` or ``Graph``.
+    """
     import networkx as nx
 
     out = nx.DiGraph(name=g.name) if g.directed else nx.Graph(name=g.name)
@@ -702,7 +939,18 @@ def topologic_cells(fit: Fit) -> list[dict]:
     """Each room and rack of the test fit as a box for a Topologic cell, in meters: its
     ``origin`` (the lower corner), ``width`` (x), ``length`` (y) and ``height`` (z), and the
     ``dictionary`` it carries (name, kind, and for a rack its row and phase). The boxes are
-    those around the layout's solids (``spaces.solids``), in the 3D frame: y north, z up."""
+    those around the layout's solids (``spaces.solids``), in the 3D frame: y north, z up.
+
+    Parameters
+    ----------
+    fit
+        The test fit.
+
+    Returns
+    -------
+    list[dict]
+        One box per room and rack.
+    """
     from ..spaces.keys import space_key
     from ..spaces.solids import solids
 
@@ -728,7 +976,18 @@ def topologic_cells(fit: Fit) -> list[dict]:
 
 def to_topologic(fit: Fit):
     """The test fit as a Topologic ``Cluster`` of cells, each with its dictionary (needs
-    TopologicPy and its OpenCASCADE backend, installed separately; see #115)."""
+    TopologicPy and its OpenCASCADE backend, installed separately; see #115).
+
+    Parameters
+    ----------
+    fit
+        The test fit.
+
+    Returns
+    -------
+    object
+        A Topologic ``Cluster``.
+    """
     from topologicpy.Cell import Cell
     from topologicpy.Cluster import Cluster
     from topologicpy.Dictionary import Dictionary

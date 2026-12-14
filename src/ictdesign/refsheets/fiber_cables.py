@@ -84,7 +84,20 @@ def size_chart() -> BarChart:
 
 def sections_drawing(slugs: tuple[str, ...] = SHOWN, gap_mm: float = 10.0) -> Drawing:
     """The cables named, end on, side by side at one scale, each over its name, diameter,
-    fiber count and density."""
+    fiber count and density.
+
+    Parameters
+    ----------
+    slugs
+        The cables' slugs.
+    gap_mm
+        The space between them.
+
+    Returns
+    -------
+    Drawing
+        The cross sections.
+    """
     d = Drawing(units="mm", stroke=0.25, font=FONT_MM, title="Cross-sections")
     x = 0.0
     tallest = max(cable(s).od_mm for s in slugs) * SECTION_SCALE

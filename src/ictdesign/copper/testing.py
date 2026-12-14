@@ -125,7 +125,18 @@ def _level(name: str) -> AccuracyLevel:
 
 def accuracy_level(category: str) -> AccuracyLevel:
     """The accuracy level a tester needs to certify ``category``: the TIA level for a TIA
-    category, otherwise the IEC level for its ISO class."""
+    category, otherwise the IEC level for its ISO class.
+
+    Parameters
+    ----------
+    category
+        The category.
+
+    Returns
+    -------
+    AccuracyLevel
+        The level.
+    """
     cat = _category(category)
     for lv in _levels():
         if cat.slug in lv.categories:
@@ -138,7 +149,20 @@ def accuracy_level(category: str) -> AccuracyLevel:
 
 def can_certify(level: str, category: str) -> bool:
     """Whether a tester of accuracy ``level`` can certify ``category``: its level is the one
-    the category needs or a later one."""
+    the category needs or a later one.
+
+    Parameters
+    ----------
+    level
+        The tester's accuracy level.
+    category
+        The category.
+
+    Returns
+    -------
+    bool
+        Whether it can.
+    """
     order = [lv.slug for lv in _levels()]
     return order.index(_level(level).slug) >= order.index(accuracy_level(category).slug)
 
@@ -196,7 +220,22 @@ def _verdict(margin: float, accuracy: float) -> str:
 @keywords("accuracy")
 def grade(reading: Reading, lim: LinkLimits, *, accuracy: float = 0.0) -> Grade:
     """``reading`` against the link limits ``lim``, marginal within ``accuracy`` of the limit
-    (the tester's stated accuracy for that parameter, in its unit)."""
+    (the tester's stated accuracy for that parameter, in its unit).
+
+    Parameters
+    ----------
+    reading
+        The reading.
+    lim
+        The link limits.
+    accuracy
+        The tester's accuracy for the parameter.
+
+    Returns
+    -------
+    Grade
+        The grade.
+    """
     label, method, kind, unit = PARAMETERS[reading.parameter]
     if method is None:
         limit = lim.max_skew_ns
@@ -244,7 +283,18 @@ def _pins(entry) -> tuple[int, ...]:
 def wire_map(far_pins) -> WireMap:
     """Faults in a wire map: ``far_pins`` gives, for near-end pins 1 to 8 in order, the far-end
     pin each reaches (``None`` or 0 for none, a tuple for more than one), as a tester shows it.
-    A straight-through link maps every pin to itself."""
+    A straight-through link maps every pin to itself.
+
+    Parameters
+    ----------
+    far_pins
+        The far-end pin each near-end pin reaches.
+
+    Returns
+    -------
+    WireMap
+        The faults.
+    """
     far = tuple(_pins(e) for e in far_pins)
     if len(far) != 8:
         raise CertificationError(f"A wire map has 8 pins, not {len(far)}.")
@@ -333,7 +383,32 @@ def certify(link_id: str, category: str, readings, *, link: str = "channel", wir
     ``readings``. ``accuracy_db`` is the tester's stated accuracy, one value for every
     parameter or a dict by parameter (missing ones get 0, so they are never marginal).
     ``wiremap`` is as for ``wire_map()``. A tester below the category's accuracy level, or a
-    length over the link's, fails the link."""
+    length over the link's, fails the link.
+
+    Parameters
+    ----------
+    link_id
+        The link's identifier.
+    category
+        The category.
+    readings
+        The tester's readings.
+    link
+        ``channel`` or ``permanent-link``.
+    wiremap
+        The wire map, as ``wire_map`` takes it.
+    accuracy_db
+        The tester's accuracy, one value or a dict by parameter.
+    length_m
+        The link's length.
+    tester_level
+        The tester's accuracy level.
+
+    Returns
+    -------
+    Certification
+        The result.
+    """
     if link not in LINKS:
         raise CertificationError(f"“{link}” is not a link (use {', '.join(LINKS)}).")
     try:

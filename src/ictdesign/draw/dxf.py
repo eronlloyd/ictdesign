@@ -65,11 +65,34 @@ def _m44(t: Transform):
 
 
 def layer_name(name: str) -> str:
-    """A layer's name in DXF: sublayers joined with a hyphen (``"cabling-fiber"``)."""
+    """A layer's name in DXF: sublayers joined with a hyphen (``"cabling-fiber"``).
+
+    Parameters
+    ----------
+    name
+        The layer's name, sublayers joined with ``/``.
+
+    Returns
+    -------
+    str
+        The name in DXF.
+    """
     return check_layer_name(name).replace(SEP, "-")
 
 
 def block_name(c: Component) -> str:
+    """A component's name as a DXF block name: letters, digits, ``-`` and ``_`` kept, anything
+    else replaced by ``_``.
+
+    Parameters
+    ----------
+    c
+        The component.
+
+    Returns
+    -------
+    str
+    """
     return "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in c.name)
 
 
@@ -77,7 +100,22 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
            layer_names=None) -> bytes:  # fmt: skip
     """The drawing as DXF text, encoded UTF-8. ``layer_names`` maps a layer to the name it
     takes in CAD (a dict, or a function returning ``None`` to keep the usual name), for a
-    project's layer standard."""
+    project's layer standard.
+
+    Parameters
+    ----------
+    drawing
+        The drawing.
+    theme
+        Named styles that override the drawing's.
+    layer_names
+        A dict of layer to CAD name, or a function of the layer returning a name or None.
+
+    Returns
+    -------
+    bytes
+        The DXF file's bytes.
+    """
     _ezdxf()
     import ezdxf
     from ezdxf import units
@@ -172,7 +210,7 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
             add_path(entity)
 
         for it in items:
-            if isinstance(it, STYLED) and drawing.style(it, theme, state).visible is False:
+            if isinstance(it, STYLED) and drawing.style(it, theme, state=state).visible is False:
                 continue
             if isinstance(it, MARKS):  # data for a page: nothing to draw
                 continue
@@ -203,7 +241,7 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
                     corners = [P(rx, ry), P(rx + rw, ry), P(rx + rw, ry + rh), P(rx, ry + rh)]
                     e.paths.add_polyline_path(corners, is_closed=True, flags=1)
             elif isinstance(it, (Rect, Polygon)):
-                s = drawing.style(it, theme, state)
+                s = drawing.style(it, theme, state=state)
                 local = _rect_xyb(it) if isinstance(it, Rect) else [(x, y, 0) for x, y in it.points]
                 pts = xyb(local)
                 if s.stroke or s.hatch is None or s.hatch.outline:
@@ -212,7 +250,7 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
                                          dxfattribs=attrs(it, s, color))  # fmt: skip
                 hatch(it, s, lambda e, pts=pts: e.paths.add_polyline_path(pts, is_closed=True))
             elif isinstance(it, Circle):
-                s = drawing.style(it, theme, state)
+                s = drawing.style(it, theme, state=state)
                 if s.stroke or s.hatch is None or s.hatch.outline:
                     color = (s.stroke or s.fill) if s.cad_color else None
                     space.add_circle(P(it.cx, it.cy), radius(it.r, it),
@@ -228,19 +266,19 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
                     space.add_circle(P(it.cx, it.cy), radius(r, it),
                                      dxfattribs=attrs(it, None, color))  # fmt: skip
             elif isinstance(it, Curve):  # a spline with the curve's own control points
-                s = drawing.style(it, theme, state)
+                s = drawing.style(it, theme, state=state)
                 color = s.stroke if s.cad_color else None
                 n = (len(it.points) - 1) // 3
                 knots = [0] * 4 + [i for i in range(1, n) for _ in range(3)] + [n] * 4
                 space.add_open_spline([P(x, y) for x, y in it.points], degree=3, knots=knots,
                                       dxfattribs=attrs(it, s, color))  # fmt: skip
             elif isinstance(it, (Polyline, Arc)):
-                s = drawing.style(it, theme, state)
+                s = drawing.style(it, theme, state=state)
                 pts = it.points if isinstance(it, Polyline) else arc_points(it)
                 color = s.stroke if s.cad_color else None
                 space.add_lwpolyline([P(x, y) for x, y in pts], dxfattribs=attrs(it, s, color))
             elif isinstance(it, Line):
-                s = drawing.style(it, theme, state)
+                s = drawing.style(it, theme, state=state)
                 color = s.stroke if s.cad_color else None
                 space.add_line(P(it.x1, it.y1), P(it.x2, it.y2), dxfattribs=attrs(it, s, color))
                 width = s.width if s.width is not None else drawing.stroke
@@ -250,7 +288,7 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
             elif isinstance(it, Text):
                 spin = Transform.rotate(it.rotate)
                 rotation = (t @ spin).rotation
-                rows = baselines(it.text, it.size, it.valign, it.line_spacing)
+                rows = baselines(it.text, it.size, valign=it.valign, line_spacing=it.line_spacing)
                 # DXF text heights are of the capitals; placed by the first baseline (TEXT)
                 # or the top of the capitals (MTEXT, for more than one line).
                 below = rows[0][1] - (it.size * CAP_HEIGHT if len(rows) > 1 else 0.0)

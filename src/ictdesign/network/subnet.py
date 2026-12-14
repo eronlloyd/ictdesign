@@ -2,7 +2,9 @@
 
 import ipaddress
 from dataclasses import dataclass
+from functools import cache
 
+from ..data import rows
 from ..errors import ICTDesignError
 
 type Interface = ipaddress.IPv4Interface | ipaddress.IPv6Interface
@@ -14,6 +16,10 @@ class SubnetError(ICTDesignError):
 
 @dataclass(frozen=True, slots=True)
 class SubnetResult:
+    """What the subnet calculator gives for one address or prefix: the network, prefix length,
+    netmask and host mask, broadcast address (None for IPv6), first and last usable hosts,
+    and the address counts."""
+
     query: str
     version: int
     address: str
@@ -38,6 +44,16 @@ def parse(query: str) -> Interface:
     """Parse ``10.0.0.1/24``, ``10.0.0.1 255.255.255.0``, ``2001:db8::/32`` and similar.
 
     An address without a prefix is treated as a single host (/32 or /128).
+
+    Parameters
+    ----------
+    query
+        An address, with a prefix or mask or none.
+
+    Returns
+    -------
+    Interface
+        The address and its network.
     """
     text = " ".join(query.split())
     if not text:
@@ -86,7 +102,18 @@ def _reverse_zone(net: ipaddress.IPv4Network | ipaddress.IPv6Network) -> str:
 
 
 def calculate(query: str | Interface) -> SubnetResult:
-    """Details of an address and its network, from text (see ``parse``) or an interface."""
+    """Details of an address and its network, from text (see ``parse``) or an interface.
+
+    Parameters
+    ----------
+    query
+        An address as text, or an interface.
+
+    Returns
+    -------
+    SubnetResult
+        The address's details.
+    """
     if isinstance(query, str):
         iface = parse(query)
     else:
@@ -124,3 +151,57 @@ def calculate(query: str | Interface) -> SubnetResult:
         compressed=None if is_v4 else iface.ip.compressed,
         exploded=None if is_v4 else iface.ip.exploded,
     )
+
+
+@dataclass(frozen=True, slots=True)
+class SpecialRange:
+    """An IPv4 block set aside for a special purpose: its prefix, what it is for and the RFC
+    that sets it aside."""
+
+    prefix: str
+    use: str
+    source: str
+
+    @property
+    def network(self) -> ipaddress.IPv4Network:
+        return ipaddress.IPv4Network(self.prefix)
+
+
+@cache
+def special_ranges() -> tuple[SpecialRange, ...]:
+    """The IPv4 special-purpose blocks a building or campus network meets, in address order,
+    from ``data/ipv4_special.toml``.
+
+    >>> [r.prefix for r in special_ranges() if r.use == "Private use"]
+    ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16']
+    """
+    return tuple(SpecialRange(r["prefix"], r["use"], r["source"])
+                 for r in rows("ipv4_special", "block"))  # fmt: skip
+
+
+def special_range(address: str) -> SpecialRange | None:
+    """The special-purpose block ``address`` (or a network) falls in, the narrowest where
+    blocks nest (255.255.255.255 inside 240.0.0.0/4), or None for an ordinary public address.
+
+    Parameters
+    ----------
+    address
+        An address or network.
+
+    Returns
+    -------
+    SpecialRange | None
+        The block, or None.
+
+    Examples
+    --------
+    >>> special_range("100.70.1.2").use
+    'Shared address space (carrier-grade NAT)'
+    >>> special_range("8.8.8.8") is None
+    True
+    """
+    net = parse(address).network
+    if net.version != 4:
+        raise SubnetError(f"{address!r} is not an IPv4 address; special ranges are IPv4 only.")
+    found = [r for r in special_ranges() if net.subnet_of(r.network)]  # type: ignore[arg-type]
+    return max(found, key=lambda r: r.network.prefixlen, default=None)

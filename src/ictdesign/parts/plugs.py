@@ -96,6 +96,9 @@ PART_STYLES = {
 
 @dataclass(frozen=True, slots=True)
 class Plug:
+    """A plug's drawn profile, from ``data/plugs.toml``: its ferrule kind, housing, body, boot
+    and cable sizes, latch, ferrules, and its source."""
+
     slug: str
     name: str
     ferrule: str  # round, mt, contacts or pin
@@ -145,6 +148,22 @@ def plugs() -> dict[str, Plug]:
 
 
 def plug(slug: str) -> Plug:
+    """A plug's profile by its connector's slug.
+
+    Parameters
+    ----------
+    slug
+        A connector slug with a detailed plug, such as ``lc``.
+
+    Returns
+    -------
+    Plug
+
+    Raises
+    ------
+    ICTDesignError
+        For a connector with no detailed plug.
+    """
     try:
         return plugs()[slug]
     except KeyError:
@@ -152,7 +171,20 @@ def plug(slug: str) -> Plug:
 
 
 def tone_for(cable_type: str, polish: str = "") -> str:
-    """The TIA-568 housing color key for a NetBox cable type and a polish."""
+    """The TIA-568 housing color key for a NetBox cable type and a polish.
+
+    Parameters
+    ----------
+    cable_type
+        The NetBox cable type.
+    polish
+        The polish.
+
+    Returns
+    -------
+    str
+        The color key.
+    """
     if cable_type.startswith("smf"):
         return "smf-apc" if polish == "apc" else "smf-upc"
     if cable_type in ("mmf-om3", "mmf-om4", "mmf-om5"):
@@ -164,7 +196,18 @@ def tone_for(cable_type: str, polish: str = "") -> str:
 
 def fiber_positions(positions: int) -> list[int]:
     """Which of an MT ferrule's places carry fibers: all of them, except an MPO-8, which uses
-    the outer four of each side of a twelve-fiber row (IEEE 802.3 parallel optics)."""
+    the outer four of each side of a twelve-fiber row (IEEE 802.3 parallel optics).
+
+    Parameters
+    ----------
+    positions
+        The ferrule's places.
+
+    Returns
+    -------
+    list[int]
+        The places that carry fibers.
+    """
     return [1, 2, 3, 4, 9, 10, 11, 12] if positions == 8 else list(range(1, positions + 1))
 
 

@@ -89,7 +89,18 @@ def availability_classes() -> dict[str, AvailabilityClass]:
 
 
 def availability_class(label: str) -> AvailabilityClass:
-    """An availability class by its label, ``F0`` to ``F4`` (``f3`` and ``3`` also work)."""
+    """An availability class by its label, ``F0`` to ``F4`` (``f3`` and ``3`` also work).
+
+    Parameters
+    ----------
+    label
+        ``F0`` to ``F4``.
+
+    Returns
+    -------
+    AvailabilityClass
+        The class.
+    """
     key = str(label).upper()
     key = key if key.startswith("F") else f"F{key}"
     found = availability_classes().get(key)
@@ -107,7 +118,18 @@ def systems() -> dict[str, System]:
 
 
 def system(slug: str) -> System:
-    """A compute system's rack data by its slug in ``data/superpods.toml``."""
+    """A compute system's rack data by its slug in ``data/superpods.toml``.
+
+    Parameters
+    ----------
+    slug
+        The system's slug.
+
+    Returns
+    -------
+    System
+        The system's rack data.
+    """
     found = systems().get(slug)
     if found is None:
         raise PlanningError(f"No rack data for “{slug}” in data/planning.toml; use one of "
@@ -123,7 +145,18 @@ def defaults() -> dict[str, Default]:
 
 
 def default(slug: str) -> Default:
-    """A planning default by its slug."""
+    """A planning default by its slug.
+
+    Parameters
+    ----------
+    slug
+        The default's slug.
+
+    Returns
+    -------
+    Default
+        The planning default.
+    """
     found = defaults().get(slug)
     if found is None:
         raise KeyError(f"No planning default “{slug}” in data/planning.toml.")

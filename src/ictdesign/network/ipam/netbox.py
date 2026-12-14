@@ -134,7 +134,18 @@ def to_netbox(
 
 def counts(data: dict[str, list[dict[str, Any]]]) -> dict[str, Any]:
     """What a round trip should find again: each prefix's status, VLAN and scope, each VLAN
-    by group and ID, and each address's description."""
+    by group and ID, and each address's description.
+
+    Parameters
+    ----------
+    data
+        NetBox objects, by endpoint.
+
+    Returns
+    -------
+    dict[str, Any]
+        The counts to compare.
+    """
     return {
         "prefixes": sorted(
             (

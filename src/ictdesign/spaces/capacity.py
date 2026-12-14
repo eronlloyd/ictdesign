@@ -413,7 +413,23 @@ def _toml_dumps(data: dict, prefix: str = "") -> str:
 
 def fluid(slug: str) -> tuple[float, float]:
     """A cooling medium's density (kg/m³) and specific heat (kJ/(kg·K)), from
-    ``data/capacity.toml``."""
+    ``data/capacity.toml``.
+
+    Parameters
+    ----------
+    slug
+        The cooling medium's slug.
+
+    Returns
+    -------
+    tuple[float, float]
+        (density, specific heat).
+
+    Raises
+    ------
+    KeyError
+        The table has no such medium.
+    """
     for row in data_rows("capacity", "fluid"):
         if row["slug"] == slug:
             return row["density_kg_per_m3"], row["specific_heat_kj_per_kg_k"]
@@ -438,6 +454,22 @@ def modules(load_kw: float, module_kw: float, *, redundancy: str = "N") -> int:
     scheme: N carries the load, N+1 and N+2 add spares, 2N doubles it, 2N+1 doubles it and
     adds one.
 
+    Parameters
+    ----------
+    load_kw
+        The load.
+    module_kw
+        Each module's rating.
+    redundancy
+        ``N``, ``N+1``, ``N+2``, ``2N`` or ``2N+1``.
+
+    Returns
+    -------
+    int
+        How many modules.
+
+    Examples
+    --------
     >>> modules(2600, 1250, "N"), modules(2600, 1250, "N+1"), modules(2600, 1250, "2N")
     (3, 4, 6)
     """
@@ -561,7 +593,20 @@ def _over(kind, load, cap, what, refs, unit="kW") -> list[Problem]:
 
 def report(plan: CapacityPlan, phase: int | None = None) -> CapacityReport:
     """The plan's loads by row, space and building, with the rows built up to ``phase``
-    (None: every phase), and the problems found."""
+    (None: every phase), and the problems found.
+
+    Parameters
+    ----------
+    plan
+        The capacity plan.
+    phase
+        The last phase built; None for every phase.
+
+    Returns
+    -------
+    CapacityReport
+        The loads and the problems found.
+    """
     b = plan.basis
     problems: list[Problem] = []
     rows: list[RowLoad] = []
@@ -723,6 +768,19 @@ def view(r: CapacityReport, discipline: str) -> list[Line]:
     * structural: weight per space and the heaviest rack's footprint load;
     * architectural: rack footprint per space and row lengths;
     * owner: racks by profile and density by row.
+
+    Parameters
+    ----------
+    r
+        The capacity report.
+    discipline
+        ``electrical``, ``mechanical``, ``plumbing``, ``telecom``, ``structural``,
+    ``architectural`` or ``owner``.
+
+    Returns
+    -------
+    list[Line]
+        The figures.
     """
     if discipline not in DISCIPLINES:
         raise CapacityError(f"Discipline must be one of {', '.join(DISCIPLINES)}.")
@@ -830,7 +888,22 @@ def register(plan: CapacityPlan, owner: str | None = None,
              *, status: str | None = None) -> list[tuple[str, Parameter]]:  # fmt: skip
     """The plan's parameters by path, optionally only one discipline's or one status: the
     assumptions still open for the mechanical engineer are ``register(plan, "mechanical",
-    "assumed")``."""
+    "assumed")``.
+
+    Parameters
+    ----------
+    plan
+        The capacity plan.
+    owner
+        A discipline; every one by default.
+    status
+        A status, such as ``assumed``; every one by default.
+
+    Returns
+    -------
+    list[tuple[str, Parameter]]
+        (path, parameter) for each parameter.
+    """
     return [(path, p) for path, p in plan.parameters()
             if owner in (None, p.owner) and status in (None, p.status)]  # fmt: skip
 
@@ -861,7 +934,20 @@ class Change:
 
 def diff(old: CapacityPlan, new: CapacityPlan) -> list[Change]:
     """What changed from one revision of a plan to the next, parameter by parameter, in the
-    new plan's order and then what it removed."""
+    new plan's order and then what it removed.
+
+    Parameters
+    ----------
+    old
+        The earlier revision.
+    new
+        The later revision.
+
+    Returns
+    -------
+    list[Change]
+        The changes.
+    """
     a, b = dict(old.parameters()), dict(new.parameters())
     out = [Change(k, a.get(k), v) for k, v in b.items() if a.get(k) != v]
     out += [Change(k, v, None) for k, v in a.items() if k not in b]
