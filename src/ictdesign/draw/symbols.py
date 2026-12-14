@@ -28,6 +28,9 @@ Lines take more kinds of layer, drawn along them (round a closed shape's outline
   one: the rungs of a ladder rack, the ticks of a fence or a wall;
 * ``ArrowLine``: the line drawn as a filled arrow of its own width, with a head at its end.
 
+A closed shape also takes ``CrossOut``, an X across it. Fill layers (``SimpleFill``,
+``CrossOut``) draw nothing on an open line, so one symbol can serve lines and areas alike.
+
 Every output draws them: SVG, PDF and PNG from the lowering pass, DXF as one entity per layer
 (a polyline of the layer's width and color, a solid hatch for a fill), with a ``pattern`` as
 a line type of its own. A symbol replaces the shape's fill and stroke; the shape's hatch, an
@@ -44,7 +47,7 @@ from ..geometry.plan import line_length, line_substring, offset_curve, point_alo
 from .drawing import arc_points, curve_points, rect_points
 from .shapes import Arc, Circle, Curve, Line, Polygon, Polyline, Rect, Style
 
-__all__ = ["ArrowLine", "HashLine", "MarkerLine", "Pieces", "SimpleFill", "SimpleLine",
+__all__ = ["ArrowLine", "CrossOut", "HashLine", "MarkerLine", "Pieces", "SimpleFill", "SimpleLine",
            "SymbolError", "layer_style", "marker_outline", "markers", "scale_symbol",
            "shape_points", "symbol_parts"]  # fmt: skip
 
@@ -103,6 +106,27 @@ class SimpleFill:
 
     def __post_init__(self):
         _check_opacity(self.opacity)
+
+
+@dataclass(frozen=True, slots=True)
+class CrossOut:
+    """An X across a closed shape: the two diagonals of its bounding box, in ``stroke`` of
+    ``width``, dashed by ``pattern`` if given, as a drawing marks equipment to be removed.
+    Like a fill, it draws nothing on an open line.
+    """
+
+    stroke: str = "#0b0b0b"
+    width: float | None = None
+    pattern: tuple[float, ...] = ()
+
+    def __post_init__(self):
+        _check_pattern(self.pattern)
+
+
+def _cross(points: Points) -> Pieces:
+    xs, ys = [p[0] for p in points], [p[1] for p in points]
+    x0, y0, x1, y1 = min(xs), min(ys), max(xs), max(ys)
+    return Pieces(((((x0, y0), (x1, y1)), False), (((x0, y1), (x1, y0)), False)))
 
 
 # Markers, each an outline in a unit square about the origin, pointing right (0 degrees);
@@ -265,8 +289,8 @@ class ArrowLine:
             raise SymbolError("An arrow's width, head length and head width must be more than 0.")
 
 
-SymbolLayer = SimpleLine | SimpleFill | MarkerLine | HashLine | ArrowLine
-_LAYERS = (SimpleLine, SimpleFill, MarkerLine, HashLine, ArrowLine)
+SymbolLayer = SimpleLine | SimpleFill | MarkerLine | HashLine | ArrowLine | CrossOut
+_LAYERS = (SimpleLine, SimpleFill, MarkerLine, HashLine, ArrowLine, CrossOut)
 SAME = None  # a part drawn on the shape's own geometry, unmoved
 
 
@@ -319,9 +343,11 @@ def symbol_parts(symbol: tuple, points: Points, closed: bool,
             raise SymbolError(f"A symbol is made of symbol layers "
                               f"({', '.join(k.__name__ for k in _LAYERS)}), not "
                               f"{type(layer).__name__}.")  # fmt: skip
-        if isinstance(layer, SimpleFill) and not closed:
-            raise SymbolError(f"A SimpleFill can't fill a {kind}, which is open; draw it with "
-                              "line layers, or close it as a Polygon.")  # fmt: skip
+        if isinstance(layer, SimpleFill | CrossOut) and not closed:
+            continue  # a fill has nothing to fill on a line: one symbol serves both kinds
+        if isinstance(layer, CrossOut):
+            out.append((layer, _cross(points)))
+            continue
         moved = points
         if layer.offset and not math.isclose(layer.offset, 0.0):
             moved = offset_curve(points, layer.offset, closed=closed)
@@ -478,12 +504,12 @@ def scale_symbol(symbol: tuple, k: float) -> tuple:
                "start"), ArrowLine: ("head_length", "head_width", "stroke_width")}  # fmt: skip
     out = []
     for layer in symbol:
-        kw: dict = {"offset": layer.offset * k}
+        kw: dict = {"offset": layer.offset * k} if hasattr(layer, "offset") else {}
         for name in ("width", *lengths.get(type(layer), ())):
             v = getattr(layer, name)
             if v is not None:
                 kw[name] = v * k
-        if isinstance(layer, SimpleLine) and layer.pattern:
+        if isinstance(layer, SimpleLine | CrossOut) and layer.pattern:
             kw["pattern"] = tuple(v * k for v in layer.pattern)
         out.append(replace(layer, **kw))
     return tuple(out)
@@ -515,6 +541,8 @@ pattern=(4, 1), symbol=None)
                      else layer.stroke or layer.fill, width=layer.width)  # fmt: skip
     if isinstance(layer, HashLine):
         return Style(stroke=layer.stroke, width=layer.width)
+    if isinstance(layer, CrossOut):
+        return Style(stroke=layer.stroke, width=layer.width, pattern=layer.pattern or None)
     if isinstance(layer, ArrowLine):
         return Style(fill=layer.fill, stroke=layer.stroke, width=layer.stroke_width)
     if isinstance(layer, SimpleFill):
