@@ -24,7 +24,7 @@ sheet in the library is on the [Resources](../resources/index.md) page, to print
 ```pycon
 >>> from ictdesign.refsheets import SHEETS, sheet
 >>> sorted(SHEETS)
-['connector-field-guide', 'connector-types', 'copper-channel', 'fiber-cables', 'fiber-color-code', 'fiber-reach', 'ipv4-subnetting', 'mpo-polarity', 'optical-loss-budget', 'pluggable-form-factors', 'poe-at-a-glance', 'pon-at-a-glance', 'reading-an-otdr-trace', 'rj45-pinouts']
+['connector-field-guide', 'connector-types', 'copper-channel', 'door-hardware-at-a-glance', 'fiber-cables', 'fiber-color-code', 'fiber-reach', 'ipv4-subnetting', 'mpo-polarity', 'optical-loss-budget', 'pluggable-form-factors', 'poe-at-a-glance', 'pon-at-a-glance', 'reading-an-otdr-trace', 'rj45-pinouts']
 >>> s = sheet("rj45-pinouts")
 >>> s.title
 'RJ45 pinouts: T568A, T568B and the pins each application uses'

@@ -29,6 +29,7 @@ from ..errors import ICTDesignError
 from ..precision import IFC_CONTEXT_PRECISION
 from . import require_ifcopenshell
 from .guid import global_id
+from .mapping import PROPERTY_ENUMERATIONS
 from .model import STYLES, Element, ElementType, Geometry, IfcModel, ifc_model
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
@@ -80,6 +81,7 @@ class _Writer:
         self.m = m
         self.f = ifcopenshell.file(schema=m.schema)
         self.styles: dict[str, Any] = {}
+        self.enums: dict[str, Any] = {}
         self.maps: dict[str, Any] = {}
         self.dirs: dict[tuple, Any] = {}
         self.points: dict[tuple, Any] = {}
@@ -172,7 +174,7 @@ class _Writer:
                 )
             else:
                 out.append(self.e("IfcIndexedPolygonalFace", [i + 1 for i in outer]))
-        return self.e("IfcPolygonalFaceSet", coords, True, out, None)
+        return self.e("IfcPolygonalFaceSet", coords, _closed(points, faces), out, None)
 
     def poly2(self, outline):
         pts = [self.pt(x, y) for x, y in outline]
@@ -207,12 +209,25 @@ class _Writer:
             val = float(val)
         return self.f.create_entity(kind, val)
 
+    def prop(self, name: str, v: tuple[str, Any]):
+        kind, val = v
+        if kind not in PROPERTY_ENUMERATIONS:
+            return self.e("IfcPropertySingleValue", name, None, self.value(v), None)
+        if kind not in self.enums:
+            self.enums[kind] = self.e(
+                "IfcPropertyEnumeration",
+                kind,
+                [self.f.create_entity("IfcLabel", e) for e in PROPERTY_ENUMERATIONS[kind]],
+                None,
+            )
+        return self.e("IfcPropertyEnumeratedValue", name, None,
+                      [self.f.create_entity("IfcLabel", val)], self.enums[kind])  # fmt: skip
+
     def psets(self, key: str, obj, psets):
         for name, props in psets:
             if not props:
                 continue
-            values = [self.e("IfcPropertySingleValue", k, None, self.value(v), None)
-                      for k, v in props]  # fmt: skip
+            values = [self.prop(k, v) for k, v in props]
             ps = self.e("IfcPropertySet", self.gid(f"pset:{key}:{name}"), None, name, None, values)
             if obj.is_a("IfcTypeObject"):
                 obj.HasPropertySets = list(obj.HasPropertySets or ()) + [ps]
@@ -225,8 +240,9 @@ class _Writer:
             items = []
             for k, kind, v in qs:
                 items.append(self.e(kind, k, None, None, float(v), None))
+            method = "BaseQuantities" if name.startswith("Qto_") else None  # QTY001
             qto = self.e("IfcElementQuantity", self.gid(f"qto:{key}:{name}"), None, name, None,
-                         None, items)  # fmt: skip
+                         method, items)  # fmt: skip
             self.e("IfcRelDefinesByProperties", self.gid(f"rel:qto:{key}:{name}"), None, None,
                    None, [obj], qto)  # fmt: skip
 
@@ -281,7 +297,8 @@ class _Writer:
             kw["ObjectType"] = el.object_type
         if el.tag:
             kw["Tag"] = el.tag
-        if el.predefined:
+        typed = types[el.type_key].predefined if el.type_key else ""
+        if el.predefined and typed in ("", "NOTDEFINED"):  # else the type says it (OJT001)
             kw["PredefinedType"] = el.predefined
         if el.ifc_class == "IfcSpatialZone":
             kw["LongName"] = el.description or None
@@ -329,7 +346,9 @@ class _Writer:
                           None, None, bldg_pl, None, None, "ELEMENT")  # fmt: skip
         story_pl = self.local(bldg_pl, (0.0, 0.0, float(m.elevation_mm)))
         story = self.e("IfcBuildingStorey", self.gid(m.story_key), None, m.story, None, None,
-                        story_pl, None, None, "ELEMENT", float(m.elevation_mm))  # fmt: skip
+                        story_pl, None, None, "ELEMENT",
+                        # deprecated in IFC 4.3 (IFC102): the placement carries the elevation
+                        None if m.schema != "IFC4" else float(m.elevation_mm))  # fmt: skip
         self.psets(m.story_key, story, m.story_psets)
         self.e("IfcRelAggregates", self.gid("rel:aggregates:project"), None, None, None, project,
                [site])  # fmt: skip
@@ -430,9 +449,11 @@ def _circle(r: float, cy: float, cz: float, n: int = 16):
 
 def _extrude(outer, holes, lift):
     """Points and faces of a planar outline (with holes) swept straight by ``lift``: a
-    function of a 2D point and a distance to a 3D point. Faces face outward."""
-    outer = _ccw(outer)
-    holes = [list(reversed(_ccw(h))) for h in holes]
+    function of a 2D point and a distance to a 3D point. Faces face outward. A point repeated
+    in a row is dropped: it would make an empty side face and a shell that is not closed; so
+    is a hole of fewer than three points."""
+    outer = _ccw(_distinct(outer))
+    holes = [list(reversed(_ccw(h))) for h in map(_distinct, holes) if len(h) >= 3]
     loops = [outer] + holes
     pts, idx = [], []
     for loop in loops:
@@ -450,6 +471,33 @@ def _extrude(outer, holes, lift):
             j = (i + 1) % n
             faces.append(([b + i, b + j, b + n + j, b + n + i], []))
     return pts, faces
+
+
+def _distinct(loop):
+    """A loop without points that repeat the one before (or, for the last, the first)."""
+    out = [p for i, p in enumerate(loop) if i == 0 or p != loop[i - 1]]
+    while len(out) > 1 and out[-1] == out[0]:
+        out.pop()
+    return out
+
+
+def _closed(points, faces) -> bool:
+    """Whether faces form a closed shell: every edge, between distinct positions, used once
+    in each direction.
+
+    Only such a face set may say ``Closed`` (buildingSMART rule GEM001); any other mesh is
+    written as an open face set.
+    """
+    where = {tuple(p): i for i, p in reversed(list(enumerate(points)))}
+    used: dict[tuple[int, int], int] = {}
+    for outer, holes in faces:
+        for loop in (outer, *holes):
+            ids = [where[tuple(points[i])] for i in loop]
+            for a, b in zip(ids, [*ids[1:], ids[0]], strict=True):
+                if a == b:
+                    return False
+                used[a, b] = used.get((a, b), 0) + 1
+    return all(n == 1 and used.get((b, a)) == 1 for (a, b), n in used.items())
 
 
 def _mesh(g: Geometry):

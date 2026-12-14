@@ -49,6 +49,9 @@ the [tutorial](../intro/tutorial01.md).
 - [Plan a building's IP addresses](ip-address-plan.md): subnets sized from their hosts, site
   by site or from a logical network's access ports, a plan from a spreadsheet checked, the
   block drawn to scale with its address table, and the plan exported to NetBox.
+- [Schedule a building's door hardware](door-hardware.md): openings and hardware sets that
+  agree, egress and fire door checks, each door checked against the plan's swing, and the door
+  plan, door schedule and hardware sets issued as sheets and CSV.
 - [Map a building's cross-connects](cross-connect-map.md): which port goes to which, room to
   room, with a cable schedule and duplex circuits traced for polarity.
 - [Draw a TRACE rack sheet](rack-sheet.md): racks front and rear from a TRACE record, every
@@ -82,6 +85,9 @@ the [tutorial](../intro/tutorial01.md).
 - [Draw a section with lines of sight](section-views.md): a vertical cut drawn flat with
   stretched heights, lines of sight stopped at what is in their way, and heights dimensioned
   by their real value.
+- [Draw an A/V room's plan, seating chart, elevation and schedule](av-room-drawings.md): the
+  room plan with seats, tables, displays, devices and the viewing area, the seating chart, the
+  display wall's elevation, and the room schedule.
 - [Draw equipment for a live page](live-equipment.md): ports and lights that change state,
   ports as connection points with connections checked, cords that hang to their length,
   device screens, and one part redrawn for a page to swap.

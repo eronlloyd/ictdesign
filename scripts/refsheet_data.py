@@ -68,7 +68,10 @@ def sheet_files(s: ReferenceSheet, version: str, year: str) -> dict[str, bytes]:
 
 
 def _anchor(text: str) -> str:
-    return re.sub(r"[^\w]+", "-", text.lower()).strip("-")
+    """The id Markdown's table of contents gives a heading: punctuation dropped (``A/V`` is
+    ``av``), then spaces and hyphens joined into one hyphen."""
+    text = re.sub(r"[^\w\s-]", "", text.lower()).strip()
+    return re.sub(r"[-\s]+", "-", text)
 
 
 def page(version: str = __version__, year: str = YEAR, date: str = __release_date__) -> str:

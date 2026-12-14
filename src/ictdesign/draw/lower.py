@@ -63,6 +63,8 @@ from .symbols import layer_style, shape_points, symbol_parts
 from .text import CAP_HEIGHT, DESCENT, LINE_SPACING, baselines, text_width
 from .transform import IDENTITY, Transform
 
+HALO_FRACTION = 0.125  # a text halo's default width, as a fraction of the text size
+
 # A segment of a path: ("M", x, y) moves the pen, ("L", x, y) draws a line to a point,
 # ("A", cx, cy, r, start, sweep) draws along the circle about (cx, cy) from ``start`` degrees
 # through ``sweep`` degrees (both counter-clockwise as seen on the page, 0 pointing right),
@@ -118,6 +120,8 @@ class TextOp:
     layer: str = "0"
     source: object = None
     hidden: bool = False  # as ``PathOp.hidden``
+    halo: str = ""  # a color drawn round the letters, under them, so they read on anything
+    halo_width: float = 0.0  # how far the halo reaches past the letters, in drawing units
 
     def corners(self) -> list[tuple[float, float]]:
         """The corners of the box the text takes, as ``draw.drawing.text_box``."""
@@ -684,8 +688,11 @@ class _Lowering:
 
     def label(self, it: Text, layer: str, out: list) -> None:
         s = self.d.style(it, self.theme, state=self.state)
-        out.append(self.text(it.x, it.y, it.text, it.size, s.color, it.anchor, it.rotate, layer,
-                             it, it.valign, it.line_spacing))  # fmt: skip
+        op = self.text(it.x, it.y, it.text, it.size, s.color, it.anchor, it.rotate, layer, it,
+                       it.valign, it.line_spacing)  # fmt: skip
+        if it.halo:
+            op = replace(op, halo=it.halo, halo_width=it.halo_width or it.size * HALO_FRACTION)
+        out.append(op)
 
     def symbolized(self, it, layer: str, out: list) -> None:
         """A shape whose style has a symbol: each of its layers, bottom to top, then the
