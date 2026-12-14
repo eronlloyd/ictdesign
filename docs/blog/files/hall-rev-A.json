@@ -11636,6 +11636,13 @@
     "type": "Style",
     "width": 10
    },
+   "link": {
+    "layer": "cabling/links",
+    "opacity": 0.7,
+    "stroke": "#2a78d6",
+    "type": "Style",
+    "width": 18
+   },
    "north": {
     "fill": "#0b0b0b",
     "layer": "notes",
@@ -11864,7 +11871,7 @@
   ]
  },
  "format": "ictdesign.drawing",
- "hash": "sha256:c5be81c9917ce1a8d26955bf1e2641a95c0c87594fb5d8e05f8582dcb338dcbf",
+ "hash": "sha256:b67d05c76e790ed95b91fbaa6585db9438c9fe757c4eaab00e06e613ea0fd30b",
  "library": "0.5.2",
  "revision": {
   "by": "EL",
