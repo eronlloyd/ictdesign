@@ -385,6 +385,54 @@ disagree:
 <!-- output: plan as door-swings.svg -->
 ![A room with a single door swinging in and a pair swinging out, tagged](images/door-swings.svg)
 
+## Key plans
+
+A key plan in the title block shows where on the whole floor each sheet sits. Give the set a
+`keyplan`, a small drawing of the floor in any units, and each sheet the `key_areas` it shows:
+the `Meta` ids of the key plan's areas, or boxes in its units, as a view's `crop`. Every title
+block draws the key plan with that sheet's areas shaded
+([`key_outlines`](../reference/draw/sheets.md) finds them):
+
+```python
+from ictdesign.draw import Drawing, Meta, Rect, Text
+from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
+
+plan = Drawing().add(
+    Rect(0, 0, 38400, 13200, stroke="#000", width=50.0),
+    Text(9600, 6600, "Data hall 1, west", 400),
+    Text(28800, 6600, "Data hall 1, east", 400),
+)
+key = Drawing().add(
+    Rect(0, 0, 19200, 13200, stroke="#000", width=200.0, meta=Meta(id="west")),
+    Rect(19200, 0, 19200, 13200, stroke="#000", width=200.0, meta=Meta(id="east")),
+    Rect(38400, 3000, 6000, 7000, stroke="#000", width=200.0, meta=Meta(id="tr")),
+)
+ss = SheetSet(Project("Example data center"), [], cover=False, index_number="", keyplan=key)
+box = ss.split(notes=True)[0]
+ss.sheets += [
+    Sheet(
+        "T-101",
+        "Floor plan, west",
+        [View(plan, box, "1:50", "Floor plan, west", "1", crop=(0, 0, 19200, 13200))],
+        key_areas=("west",),
+    ),
+    Sheet(
+        "T-102",
+        "Floor plan, east",
+        [View(plan, box, "1:50", "Floor plan, east", "1", crop=(19200, 0, 19200, 13200))],
+        key_areas=((19200, 0, 19200, 13200),),
+    ),
+]
+keyed = ss.pages()[0]
+print(ss.check())
+```
+
+<!-- output: keyed as sheet-key-plan.svg -->
+![Sheet T-101 with the west half of data hall 1, and in the title block a key plan of the hall and its telecom room with the west half shaded](images/sheet-key-plan.svg)
+
+`check` reports a key area that isn't a rectangle or polygon of the key plan, and key areas on a
+set with no key plan.
+
 ## Keynotes
 
 A keynote is a note kept once for the whole set and tagged, with its key in a hexagon, wherever
