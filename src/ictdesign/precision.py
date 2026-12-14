@@ -49,6 +49,7 @@ import math
 EPS = 1e-9  # float noise: relative to the limit, absolute below 1
 COINCIDENT_MM = 1e-6  # two points this close are one point
 DIFF_TOLERANCE = 0.01  # drawing units: shapes this close are the same shape to draw.diff
+PARALLEL = 1e-12  # a cross product this small means two directions are parallel
 
 SVG_DIGITS = 4  # decimals of a drawing unit in SVG coordinates
 STORE_DIGITS = 6  # decimals of a drawing unit in stored drawings (draw.store)
