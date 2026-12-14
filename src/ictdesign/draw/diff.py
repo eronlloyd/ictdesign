@@ -48,6 +48,7 @@ from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, fields, replace
 from pathlib import PurePath
 
+from .._compat import keywords
 from ..errors import ICTDesignError
 from .drawing import (
     SEP,
@@ -389,14 +390,14 @@ def compare(old, new, *, tolerance: float = 0.01, gap: float | None = None,
     keyed_old = defaultdict(list)
     for p in old_parts:
         if not skip(p):
-            keyed_old[(p.owner, signature(p, old, tolerance))].append(p)
+            keyed_old[(p.owner, signature(p, old, tolerance=tolerance))].append(p)
     same: list[Part] = []
     added: list[Part] = []
     for p in new_parts:
         if skip(p):
             same.append(p)
             continue
-        bucket = keyed_old.get((p.owner, signature(p, new, tolerance)))
+        bucket = keyed_old.get((p.owner, signature(p, new, tolerance=tolerance)))
         if bucket:
             bucket.pop(0)
             same.append(p)
@@ -544,7 +545,8 @@ def _round(value, tol: float):
     return value
 
 
-def signature(p: Part, drawing: Drawing, tolerance: float = 0.01) -> tuple:
+@keywords("tolerance")
+def signature(p: Part, drawing: Drawing, *, tolerance: float = 0.01) -> tuple:
     """What a part looks like, to ``tolerance``: its kind, geometry, text and resolved style.
     Two parts with the same signature draw the same; ids, titles and layers don't count.
 
@@ -669,7 +671,11 @@ def _look(p: Part, drawing: Drawing, tolerance: float) -> tuple:
     it = p.shape
     if isinstance(it, Ring):
         return ("Ring", it.stroke, it.bore, it.edge)
-    return (type(it).__name__, getattr(it, "text", ""), signature(p, drawing, tolerance)[3])
+    return (
+        type(it).__name__,
+        getattr(it, "text", ""),
+        signature(p, drawing, tolerance=tolerance)[3],
+    )
 
 
 def _offset(a: Part, b: Part) -> tuple[float, float]:
@@ -703,11 +709,11 @@ def _align(old: list[Part], new: list[Part], d_old: Drawing, d_new: Drawing, tol
         there = Transform.translate(dx, dy)
         waiting: dict[tuple, list[Part]] = defaultdict(list)
         for q in left_new:
-            waiting[signature(q, d_new, tolerance)].append(q)
+            waiting[signature(q, d_new, tolerance=tolerance)].append(q)
         kept = []
         for p in left_old:
             bucket = waiting.get(signature(replace(p, transform=there @ p.transform), d_old,
-                                           tolerance))  # fmt: skip
+                                           tolerance=tolerance))  # fmt: skip
             if bucket:
                 q = bucket.pop(0)
                 pairs.append((p, q, (dx, dy)))
@@ -1189,7 +1195,8 @@ _STYLES = {
 }  # fmt: skip
 
 
-def recolor(p: Part, drawing: Drawing, role: str, fill: bool = True) -> list:
+@keywords("fill")
+def recolor(p: Part, drawing: Drawing, role: str, *, fill: bool = True) -> list:
     """The part's shape drawn in one color, for ``role`` (``same``, ``old`` or ``new``): its
     outline in the color and its fill a tint of it (or none, without ``fill``), its line width
     and dashes kept. Dimensions
@@ -1254,7 +1261,7 @@ def _placed_items(ps, drawing: Drawing, role: str, fill: bool = True) -> list:
     for p in ps:
         if not runs or runs[-1][0] != p.transform:
             runs.append((p.transform, []))
-        runs[-1][1].extend(recolor(p, drawing, role, fill))
+        runs[-1][1].extend(recolor(p, drawing, role, fill=fill))
     out: list = []
     for t, shapes in runs:
         out.extend(shapes if t.is_identity else [Group(tuple(shapes), t)])

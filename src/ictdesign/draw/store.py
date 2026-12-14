@@ -38,6 +38,7 @@ from dataclasses import MISSING, dataclass, fields, is_dataclass
 from pathlib import Path
 from typing import Any
 
+from .._compat import keywords
 from ..errors import ICTDesignError
 from .drawing import Drawing, Layer
 from .shapes import (
@@ -247,7 +248,8 @@ def dumps(drawing: Drawing, revision: Revision | None = None, *, indent: int | N
     return json.dumps(doc, sort_keys=True, ensure_ascii=False, indent=indent)
 
 
-def save(drawing: Drawing, path: str | Path, revision: Revision | None = None) -> Path:
+@keywords("revision")
+def save(drawing: Drawing, path: str | Path, *, revision: Revision | None = None) -> Path:
     """Write the drawing to ``path`` as stored JSON (``.json``), or, for ``.svg``, as an SVG
     file that carries its model (``svg_with_model``). Returns the path.
 

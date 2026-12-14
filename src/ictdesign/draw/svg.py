@@ -19,6 +19,7 @@ import math
 import re
 from xml.sax.saxutils import escape, quoteattr
 
+from .._compat import keywords
 from ..errors import ICTDesignError
 from .drawing import SEP, Drawing
 from .lower import (
@@ -36,7 +37,8 @@ from .text import FONT_NAME, LINE_SPACING, baselines
 from .transform import _f
 
 
-def to_svg(drawing: Drawing, css_class: str = "", standalone: bool = False,
+@keywords("standalone", "theme", "id_prefix", "classes", "class_prefix", "interactive", "layers")
+def to_svg(drawing: Drawing, css_class: str = "", *, standalone: bool = False,
            theme: dict[str, Style] | None = None, id_prefix: str = "", classes: bool = False,
            class_prefix: str = "d-", interactive: bool = False,
            layers: bool = True) -> str:  # fmt: skip
@@ -175,10 +177,10 @@ def _write(drawing: Drawing, css_class: str, standalone: bool, theme, id_prefix:
         out.append("<defs>")
         for c in components:
             out.append(f'<g id="{r.component_id(c)}">')
-            r.ops(lower_items(drawing, c.items, theme, hidden=True), out)
+            r.ops(lower_items(drawing, c.items, theme=theme, hidden=True), out)
             out.append("</g>")
         out.append("</defs>")
-    r.ops(lower(drawing, theme, layers, tree, hidden=True), out)
+    r.ops(lower(drawing, theme, layers=layers, tree=tree, hidden=True), out)
     out.append("</svg>")
     return out, r
 
@@ -679,7 +681,8 @@ def _text(op: TextOp, attrs: str, title: str = "") -> str:
     return head + spans + "</text>"
 
 
-def svg_text(x, y, text, size, color, anchor, rotate, attrs: str = "", valign: str = "middle",
+@keywords("attrs", "valign", "line_spacing")
+def svg_text(x, y, text, size, color, anchor, rotate, *, attrs: str = "", valign: str = "middle",
              line_spacing: float = LINE_SPACING) -> str:  # fmt: skip
     """A ``<text>`` element set on its baselines (``draw.text.baselines``), so it lines up
     with the PDF and PNG; one ``<tspan>`` a line when there are more than one.
@@ -713,7 +716,7 @@ def svg_text(x, y, text, size, color, anchor, rotate, attrs: str = "", valign: s
         The element, as SVG text.
     """
     transform = f' transform="rotate({_f(-rotate)} {_f(x)} {_f(y)})"' if rotate else ""
-    rows = baselines(text, size, valign, line_spacing)
+    rows = baselines(text, size, valign=valign, line_spacing=line_spacing)
     head = f'<text x="{_f(x)}" y="{_f(y + rows[0][1])}" font-size="{_f(size)}" fill="{color}"'
     head += f' text-anchor="{anchor}"{transform}{attrs}>'
     if len(rows) == 1:

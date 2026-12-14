@@ -23,6 +23,7 @@ no links give the same bytes as before.
 
 import functools
 
+from .._compat import keywords
 from ..errors import ICTDesignError
 from .drawing import SEP, Drawing, Layer, hex6
 from .links import LinkError, anchor_of
@@ -84,8 +85,9 @@ def _t(t: Transform) -> tuple[float, ...]:
     return (t.a, t.b, t.c, t.d, t.e, t.f)
 
 
+@keywords("theme", "layers", "anchors")
 def to_reportlab(drawing: Drawing, max_width: float, max_height: float,
-                 theme: dict[str, Style] | None = None, layers: bool = True,
+                 *, theme: dict[str, Style] | None = None, layers: bool = True,
                  anchors: frozenset[str] | set[str] = frozenset()):  # fmt: skip
     """A reportlab ``Drawing`` of ``drawing``, scaled to fit ``max_width`` × ``max_height``
     points. ``layers`` writes the drawing's layers as optional content when it is drawn on a
@@ -220,7 +222,7 @@ def to_reportlab(drawing: Drawing, max_width: float, max_height: float,
                 build(op.items, child)
                 group.add(child)
 
-    build(lower(drawing, theme, layers), root)
+    build(lower(drawing, theme, layers=layers), root)
     return out
 
 
@@ -419,7 +421,8 @@ class _OptionalContent:
         return PDFDictionary({"OCGs": everything, "D": PDFDictionary(config)})
 
 
-def pdf_file(drawing: Drawing, page: tuple[float, float] = (612.0, 792.0), margin: float = 36.0,
+@keywords("margin", "theme", "layers")
+def pdf_file(drawing: Drawing, page: tuple[float, float] = (612.0, 792.0), *, margin: float = 36.0,
              theme: dict[str, Style] | None = None, layers: bool = True) -> bytes:  # fmt: skip
     """A one-page PDF (US letter unless ``page`` says otherwise, in points) with the drawing
     fitted inside the margins, its layers as optional content unless ``layers`` is False.
@@ -454,8 +457,8 @@ def pdf_file(drawing: Drawing, page: tuple[float, float] = (612.0, 792.0), margi
     anchors = {drawing.anchor} if drawing.anchor else set()
     if anchors:
         canvas.bookmarkPage(drawing.anchor)
-    rd = to_reportlab(drawing, page[0] - 2 * margin, page[1] - 2 * margin, theme, layers,
-                      anchors)  # fmt: skip
+    rd = to_reportlab(drawing, page[0] - 2 * margin, page[1] - 2 * margin, theme=theme,
+                      layers=layers, anchors=anchors)  # fmt: skip
     renderPDF.draw(rd, canvas, (page[0] - rd.width) / 2, page[1] - margin - rd.height)
     canvas.showPage()
     canvas.save()
@@ -552,7 +555,9 @@ def pdf_pages(drawings: list[Drawing], title: str = "",
             canvas.bookmarkPage(key)
         if outline:
             canvas.addOutlineEntry(d.title or f"Page {i}", key, 0)
-        renderPDF.draw(to_reportlab(d, w, h, theme, layers, anchors), canvas, 0, 0)
+        renderPDF.draw(
+            to_reportlab(d, w, h, theme=theme, layers=layers, anchors=anchors), canvas, 0, 0
+        )
         canvas.showPage()
     if outline:
         canvas.showOutline()

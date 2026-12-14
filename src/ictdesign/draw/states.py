@@ -39,6 +39,7 @@ import re
 from collections.abc import Mapping
 from dataclasses import replace
 
+from .._compat import keywords
 from ..errors import ICTDesignError
 from .drawing import INK, STATE_SEP, Drawing
 from .shapes import Group, Style
@@ -159,8 +160,9 @@ def with_states(drawing: Drawing, states: Mapping[str, str | tuple[str, str]]) -
 _FIELDS = ("fill", "stroke", "width", "opacity", "visible", "animation", "color")
 
 
+@keywords("class_prefix")
 def state_css(drawing: Drawing, theme: dict[str, Style] | None = None,
-              class_prefix: str = "d-") -> str:  # fmt: skip
+              *, class_prefix: str = "d-") -> str:  # fmt: skip
     """A stylesheet that shows each part's state from its ``data-state``, for a drawing
     written with ``to_svg(classes=True, class_prefix=...)``. It is empty when no style has a
     look for a state.

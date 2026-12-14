@@ -16,6 +16,7 @@ import heapq
 import math
 from bisect import bisect_left, bisect_right
 
+from .._compat import keywords
 from ..errors import ICTDesignError
 
 Point = tuple[float, float]
@@ -83,7 +84,8 @@ def simplify(points: list[Point]) -> list[Point]:
     return out
 
 
-def orthogonal(start: Point, end: Point, boxes: list[Box], margin: float = 4.0,
+@keywords("margin", "bend", "lines")
+def orthogonal(start: Point, end: Point, boxes: list[Box], *, margin: float = 4.0,
                bend: float | None = None, lines: tuple[list[float], list[float]] = ([], []),
                ) -> list[Point]:  # fmt: skip
     """The shortest route of horizontal and vertical runs from ``start`` to ``end`` that keeps
@@ -237,7 +239,8 @@ def _clusters(runs: list[tuple[int, int, float, float]]) -> list[list]:
     return out
 
 
-def s_curve(start: Point, end: Point, steps: int = 24) -> list[Point]:
+@keywords("steps")
+def s_curve(start: Point, end: Point, *, steps: int = 24) -> list[Point]:
     """A smooth S from ``start`` to ``end``, leaving and arriving level (a cubic Bézier with
     its control points half way across), as points for a polyline: how a cable fans out from a
     furcation to its legs, or gathers into a bundle.

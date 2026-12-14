@@ -13,6 +13,7 @@ import functools
 import struct
 from pathlib import Path
 
+from .._compat import keywords
 from ..errors import ICTDesignError
 
 FONT_NAME = "DejaVu Sans"
@@ -136,7 +137,8 @@ def text_width(text: str, size: float) -> float:
     return max(sum(advances.get(ord(c), missing) for c in line) for line in lines(text)) * size / em
 
 
-def text_height(text: str, size: float, line_spacing: float = LINE_SPACING) -> float:
+@keywords("line_spacing")
+def text_height(text: str, size: float, *, line_spacing: float = LINE_SPACING) -> float:
     """The height of ``text`` set at ``size``, from the top of the capitals on its first line
     to the baseline of its last.
 
@@ -157,7 +159,8 @@ def text_height(text: str, size: float, line_spacing: float = LINE_SPACING) -> f
     return size * (CAP_HEIGHT + line_spacing * (len(lines(text)) - 1))
 
 
-def baselines(text: str, size: float, valign: str = "middle",
+@keywords("valign", "line_spacing")
+def baselines(text: str, size: float, *, valign: str = "middle",
               line_spacing: float = LINE_SPACING) -> list[tuple[str, float]]:  # fmt: skip
     """Each line of ``text`` and how far its baseline is below the point the text is placed
     at (y down), for the vertical anchor ``valign``: the one rule every output follows.
@@ -191,11 +194,12 @@ def baselines(text: str, size: float, valign: str = "middle",
         first = 0.0
     else:
         share = {"top": 0.0, "middle": 0.5, "bottom": 1.0}[valign]
-        first = size * CAP_HEIGHT - share * text_height(text, size, line_spacing)
+        first = size * CAP_HEIGHT - share * text_height(text, size, line_spacing=line_spacing)
     return [(row, first + i * step) for i, row in enumerate(rows)]
 
 
-def fit_size(text: str, size: float, width: float, smallest: float = 0.0) -> float | None:
+@keywords("smallest")
+def fit_size(text: str, size: float, width: float, *, smallest: float = 0.0) -> float | None:
     """The largest size up to ``size`` at which ``text`` fits in ``width``, or None when it
     would have to be smaller than ``smallest``.
 
@@ -222,7 +226,8 @@ def fit_size(text: str, size: float, width: float, smallest: float = 0.0) -> flo
     return fitted if fitted >= smallest and fitted > 0 else None
 
 
-def truncate(text: str, size: float, width: float, ellipsis: str = "…") -> str:
+@keywords("ellipsis")
+def truncate(text: str, size: float, width: float, *, ellipsis: str = "…") -> str:
     """``text`` cut short with ``ellipsis`` to fit ``width`` at ``size``; "" if nothing fits.
 
     Parameters
