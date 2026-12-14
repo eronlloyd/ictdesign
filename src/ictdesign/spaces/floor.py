@@ -583,6 +583,7 @@ class Layout:
     pathway_items: list = field(default_factory=list)  # pathways.drops: drops, sleeves...
     barriers: list = field(default_factory=list)  # pathways.firestop.RatedBarrier
     bonding: list = field(default_factory=list)  # spaces.bonding.Busbar and Bond
+    entrance: list = field(default_factory=list)  # spaces.entrance conduits, cables, protectors
 
     def place(self, rack: Rack, x: float, y: float, **kw) -> PlacedRack:
         p = PlacedRack(rack, x, y, **kw)
@@ -1260,6 +1261,12 @@ PLAN_STYLES = {
     "busbar": Style(layer="power/bonding", fill="#2f9e44", stroke="#1b6e2e", width=10.0),
     "bond": Style(layer="power/bonding", stroke="#2f9e44", width=22.0, dash=True),
     "bond-label": Style(layer="power/bonding/labels", color="#1b6e2e"),
+    "entrance": Style(layer="pathways/entrance", stroke="#1c5aa3", width=60.0, opacity=0.8),
+    "entrance-spare": Style(
+        layer="pathways/entrance", stroke="#1c5aa3", width=60.0, dash=True, opacity=0.5
+    ),
+    "entrance-item": Style(layer="pathways/entrance", fill="#ffffff", stroke="#1c5aa3", width=16.0),
+    "entrance-label": Style(layer="pathways/entrance/labels", color="#1c5aa3"),
     "raceway": Style(layer="pathways/horizontal", stroke="#c27c00", width=60.0, opacity=0.6),
     "link": Style(layer="cabling/links", stroke="#2a78d6", width=18.0, opacity=0.7),
     "route-label": Style(layer="cabling/labels", color=INK),
@@ -1558,6 +1565,50 @@ def _bonding(d: Drawing, layout: Layout, problems: bool) -> None:
             d.add(Circle(x, y, 260, style="outlet-problem"))
 
 
+def _entrance(d: Drawing, layout: Layout, problems: bool) -> None:
+    """Draw ``layout.entrance``: each entrance conduit as a heavy blue line (dashed when spare)
+    with an arrowhead at the point of entrance and its tag, a primary protector as a box marked
+    P, a demarcation point as a double box marked DMARC, and what ``spaces.entrance.check``
+    flags ringed in red."""
+    from .entrance import Demarc, EntranceCable, EntranceConduit, Protector, check
+
+    flagged = {r for p in check(layout) if not p.warning for r in p.refs} if problems else set()
+    flagged |= {
+        k.conduit for k in layout.entrance if isinstance(k, EntranceCable) and k.tag in flagged
+    }  # a cable's, at its conduit
+    for it in layout.entrance:
+        if isinstance(it, EntranceConduit):
+            d.add(
+                Polyline(
+                    tuple(it.points),
+                    style="entrance-spare" if it.spare else "entrance",
+                    title=f"{it.tag} · {it.size} {it.conduit} entrance conduit",
+                )
+            )
+            (ax, ay), (bx, by) = it.points[0], it.points[1]
+            n = hypot(bx - ax, by - ay) or 1.0
+            ux, uy = (bx - ax) / n, (by - ay) / n
+            tip = (ax + ux * 350, ay + uy * 350)
+            d.add(Polygon((tip, (ax - uy * 160, ay + ux * 160), (ax + uy * 160, ay - ux * 160)),
+                          style="entrance-item"))  # fmt: skip
+            d.add(Text(ax + ux * 500 - uy * 220, ay + uy * 500 + ux * 220, it.tag, 120,
+                       style="entrance-label"))  # fmt: skip
+            if it.tag in flagged:
+                d.add(Circle(ax, ay, 400, style="outlet-problem"))
+        elif isinstance(it, (Protector, Demarc)):
+            x, y = it.x_mm, it.y_mm
+            w = 700.0 if isinstance(it, Demarc) else 420.0
+            d.add(Rect(x - w / 2, y - 210, w, 420, style="entrance-item",
+                       title=f"{it.tag} · {it.provider}"))  # fmt: skip
+            if isinstance(it, Demarc):
+                d.add(Rect(x - w / 2 + 50, y - 160, w - 100, 320, style="entrance-item"))
+            d.add(Text(x, y, "DMARC" if isinstance(it, Demarc) else "P", 110,
+                       style="entrance-label"))  # fmt: skip
+            d.add(Text(x, y + 340, it.tag, 110, style="entrance-label"))
+            if it.tag in flagged:
+                d.add(Circle(x, y, w * 0.8, style="outlet-problem"))
+
+
 @keywords(
     "clearances",
     "candidates",
@@ -1577,6 +1628,7 @@ def _bonding(d: Drawing, layout: Layout, problems: bool) -> None:
     "pathway_items",
     "barriers",
     "bonding",
+    "entrance",
 )
 def floor_plan(
     layout: Layout,
@@ -1601,6 +1653,7 @@ def floor_plan(
     pathway_items: bool = True,
     barriers: bool = True,
     bonding: bool = True,
+    entrance: bool = True,
 ) -> Drawing:
     """The floor plan at full size: the floor and keepouts, the tile and column grids with
     their labels, spaces tinted and labeled, overhead and underfloor pathways, clearance zones,
@@ -1634,6 +1687,8 @@ def floor_plan(
     ratings, and each penetration as a diamond marked FS, ringed when it has no opening.
     With ``bonding``, the busbars and bonding conductors (``spaces.bonding``) are drawn, with
     each conductor's size, and what ``spaces.bonding.plan_check`` flags is ringed in red.
+    With ``entrance``, the entrance conduits, primary protectors and demarcation points
+    (``spaces.entrance``) are drawn, ringed in red when ``spaces.entrance.check`` flags them.
 
     Parameters
     ----------
@@ -1679,6 +1734,8 @@ def floor_plan(
         Whether to draw fire-rated barriers and their penetrations.
     bonding
         Whether to draw the busbars and bonding conductors.
+    entrance
+        Whether to draw the entrance conduits, protectors and demarcation points.
 
     Returns
     -------
@@ -1832,6 +1889,8 @@ def floor_plan(
         _pathway_items(d, layout, problems)
     if barriers and layout.barriers:
         _barriers(d, layout, problems)
+    if entrance and layout.entrance:
+        _entrance(d, layout, problems)
     if bonding and layout.bonding:
         _bonding(d, layout, problems)
     if outlets and (layout.outlets or layout.consolidation_points):

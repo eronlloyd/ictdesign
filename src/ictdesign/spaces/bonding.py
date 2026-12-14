@@ -570,9 +570,9 @@ def _target(layout, bond: Bond) -> tuple[float, float] | None:
                 if ref is None:
                     return w.points[0]
                 return min(_samples(w), key=lambda p: (p[0] - ref[0]) ** 2 + (p[1] - ref[1]) ** 2)
-    else:
-        for b in busbars(layout):
-            if b.tag == bond.to:
+    else:  # another busbar, or a primary protector or demarc (spaces.entrance)
+        for b in [*busbars(layout), *layout.entrance]:
+            if getattr(b, "tag", None) == bond.to and hasattr(b, "x_mm"):
                 return b.x_mm, b.y_mm
     return None
 

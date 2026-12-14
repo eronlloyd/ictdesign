@@ -459,3 +459,57 @@ With them, the room is clean, and `rooms` gives the rows that
 ![The Level 2 plan with busbar SBB-2 in the telecom room and its bonds in dashed green: the TBB up the riser, the rack bonding conductor to cabinet A01, the bond to runway RW-1 and the panelboard bond, each marked with its size](images/horizontal-bonding-plan.svg)
 
 ![The bonding schedule: busbar SBB-2, then each bond with its kind, what it bonds, its size and its length](images/horizontal-bonding-schedule.svg)
+
+## Bring the services in
+
+The access providers' cables reach the building on the ground floor, in the entrance room.
+[`spaces.entrance`](../reference/spaces/entrance.md) models them on that floor's plan, in
+`layout.entrance`: each `EntranceConduit` from the point of entrance at the wall, the
+`EntranceCable` in it, the `Protector` a cable with metal in it ends at, and each provider's
+`Demarc`. `check` holds them to [`entrance.toml`](../reference/data/entrance.md), and to the
+bonding of the room:
+
+```pycon
+>>> from ictdesign.spaces.entrance import Demarc, EntranceCable, EntranceConduit, Protector
+>>> from ictdesign.spaces.entrance import check as check_entrance
+>>> from ictdesign.spaces.entrance import schedule_table as entrance_table
+>>> er = Space("entrance-room", "ER-1", rect(0, 14000, 6000, 6000))
+>>> level1 = Layout(Floor("Level 1", rect(0, 0, 36000, 20000)), spaces=[er])
+>>> level1.entrance += [
+...     EntranceConduit("EC-1", ((0, 16000), (3000, 16000)), provider="Telco"),
+...     EntranceConduit("EC-2", ((0, 17000), (3000, 17000)), provider="Fiber co"),
+...     EntranceCable("OSP-1", "Telco", "copper", "EC-1", od_mm=40, end="PR-1", pairs=100),
+...     EntranceCable("OSP-2", "Fiber co", "fiber", "EC-2", od_mm=15, end="DM-2"),
+...     Protector("PR-1", 3800, 15200, "Telco", pairs=100),
+...     Demarc("DM-1", 3800, 16600, "Telco"),
+...     Demarc("DM-2", 3800, 18000, "Fiber co"),
+... ]
+>>> level1.bonding.append(Busbar("PBB", 5200, 19500, role="PBB"))
+>>> for p in check_entrance(level1):
+...     print(p)
+warning (spare): 0 spare entrance conduits; keep at least 1 empty.
+error (bond): Protector PR-1 has no bond to a busbar.
+
+```
+
+A third conduit, kept empty for growth, and a short bond from the protector to the room's
+primary busbar clear both:
+
+```pycon
+>>> level1.entrance.append(EntranceConduit("EC-3", ((0, 18500), (3000, 18500)), spare=True))
+>>> level1.bonding.append(Bond("BC-1", "equipment", "PBB", "PR-1", points=((5200, 15200),)))
+>>> check_entrance(level1)
+[]
+>>> plan = floor_plan(level1, title="Level 1 entrance room")
+>>> table = entrance_table(level1)
+>>> sheet = Drawing(view=(-5, -5, table.width + 10, table.height() + 10))
+>>> _ = sheet.add(*table.draw(0, 0))
+
+```
+
+<!-- output: plan as horizontal-entrance-plan.svg -->
+<!-- output: sheet as horizontal-entrance-schedule.svg -->
+
+![The Level 1 plan with three entrance conduits into the entrance room, the spare one dashed, protector PR-1 bonded to the PBB, and the demarcation points DM-1 and DM-2](images/horizontal-entrance-plan.svg)
+
+![The entrance schedule: each entrance conduit with its size and fill, each cable with its media, length inside the building and where it ends, the protector and the demarcation points](images/horizontal-entrance-schedule.svg)

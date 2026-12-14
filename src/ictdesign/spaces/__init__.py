@@ -6,5 +6,6 @@ aisle containment (``hall``), with cable routes through their pathways (``routes
 coordinate frame from plan to 3D (``frame``), stable keys for every element (``keys``) and
 NetBox objects and back (``netbox``); a building's TIA-607 telecommunications bonding, checked
 and sized, with its busbars and bonds on the floor plan (``bonding``), its backbone cabling and
-riser pathways, checked (``backbone``), and its capacity plan, one set of numbers every
+riser pathways, checked (``backbone``), its entrance conduits, protectors and demarcation
+points (``entrance``), and its capacity plan, one set of numbers every
 discipline works from (``capacity``)."""
