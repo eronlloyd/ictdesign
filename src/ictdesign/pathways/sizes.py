@@ -9,6 +9,8 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True, slots=True)
 class TradeSize:
+    """A conduit trade size: its metric designator, trade size as printed and as a number."""
+
     metric: int  # metric designator
     trade: str  # trade size, as printed: "1-1/4"
     trade_in: float  # trade size as a number: 1.25

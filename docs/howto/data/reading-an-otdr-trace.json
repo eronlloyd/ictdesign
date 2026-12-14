@@ -1,0 +1,183 @@
+{
+  "sheet": "reading-an-otdr-trace",
+  "title": "Reading an OTDR trace: what each event looks like",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.2",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.2",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "A synthetic trace (optical.otdr.synthetic) of the designed channel, each event losing half its ANSI/TIA-568.3-E planning maximum (optical.testing.otdr_events)"
+  ],
+  "verify": [
+    "Telcordia SR-4731 event terms and IEC 61746 (#152, #153)",
+    "ANSI/TIA-568.3-E loss allowances (#77)"
+  ],
+  "tables": [
+    {
+      "name": "events",
+      "title": "Trace events",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Event",
+          "unit": ""
+        },
+        {
+          "name": "what",
+          "label": "What it is",
+          "unit": ""
+        },
+        {
+          "name": "wavelength_nm",
+          "label": "Wavelength",
+          "unit": "nm"
+        },
+        {
+          "name": "position_m",
+          "label": "Distance from A",
+          "unit": "m"
+        },
+        {
+          "name": "kind",
+          "label": "Kind",
+          "unit": ""
+        },
+        {
+          "name": "loss_db",
+          "label": "Loss",
+          "unit": "dB"
+        },
+        {
+          "name": "reflectance_db",
+          "label": "Reflectance",
+          "unit": "dB"
+        }
+      ],
+      "items": [
+        {
+          "id": "1310-1",
+          "path": "reading-an-otdr-trace/1310-1",
+          "name": "1310 nm event 1",
+          "what": "Connection",
+          "wavelength_nm": 1310,
+          "position_m": 150.0,
+          "kind": "reflective",
+          "loss_db": 0.375,
+          "reflectance_db": -55.0,
+          "source": "A synthetic trace (optical.otdr.synthetic) of the designed channel, each event losing half its ANSI/TIA-568.3-E planning maximum (optical.testing.otdr_events)"
+        },
+        {
+          "id": "1310-2",
+          "path": "reading-an-otdr-trace/1310-2",
+          "name": "1310 nm event 2",
+          "what": "Splice",
+          "wavelength_nm": 1310,
+          "position_m": 1350.0,
+          "kind": "non-reflective",
+          "loss_db": 0.15,
+          "reflectance_db": null,
+          "source": "A synthetic trace (optical.otdr.synthetic) of the designed channel, each event losing half its ANSI/TIA-568.3-E planning maximum (optical.testing.otdr_events)"
+        },
+        {
+          "id": "1310-3",
+          "path": "reading-an-otdr-trace/1310-3",
+          "name": "1310 nm event 3",
+          "what": "Bend",
+          "wavelength_nm": 1310,
+          "position_m": 1950.0,
+          "kind": "non-reflective",
+          "loss_db": 0.1,
+          "reflectance_db": null,
+          "source": "A synthetic trace (optical.otdr.synthetic) of the designed channel, each event losing half its ANSI/TIA-568.3-E planning maximum (optical.testing.otdr_events)"
+        },
+        {
+          "id": "1310-4",
+          "path": "reading-an-otdr-trace/1310-4",
+          "name": "1310 nm event 4",
+          "what": "Connection",
+          "wavelength_nm": 1310,
+          "position_m": 2550.0,
+          "kind": "reflective",
+          "loss_db": 0.375,
+          "reflectance_db": -55.0,
+          "source": "A synthetic trace (optical.otdr.synthetic) of the designed channel, each event losing half its ANSI/TIA-568.3-E planning maximum (optical.testing.otdr_events)"
+        },
+        {
+          "id": "1310-5",
+          "path": "reading-an-otdr-trace/1310-5",
+          "name": "1310 nm event 5",
+          "what": "End of the fiber",
+          "wavelength_nm": 1310,
+          "position_m": 2700.0,
+          "kind": "reflective",
+          "loss_db": 0.0,
+          "reflectance_db": -14.7,
+          "source": "A synthetic trace (optical.otdr.synthetic) of the designed channel, each event losing half its ANSI/TIA-568.3-E planning maximum (optical.testing.otdr_events)"
+        },
+        {
+          "id": "1550-1",
+          "path": "reading-an-otdr-trace/1550-1",
+          "name": "1550 nm event 1",
+          "what": "Connection",
+          "wavelength_nm": 1550,
+          "position_m": 150.0,
+          "kind": "reflective",
+          "loss_db": 0.375,
+          "reflectance_db": -55.0,
+          "source": "A synthetic trace (optical.otdr.synthetic) of the designed channel, each event losing half its ANSI/TIA-568.3-E planning maximum (optical.testing.otdr_events)"
+        },
+        {
+          "id": "1550-2",
+          "path": "reading-an-otdr-trace/1550-2",
+          "name": "1550 nm event 2",
+          "what": "Splice",
+          "wavelength_nm": 1550,
+          "position_m": 1350.0,
+          "kind": "non-reflective",
+          "loss_db": 0.15,
+          "reflectance_db": null,
+          "source": "A synthetic trace (optical.otdr.synthetic) of the designed channel, each event losing half its ANSI/TIA-568.3-E planning maximum (optical.testing.otdr_events)"
+        },
+        {
+          "id": "1550-3",
+          "path": "reading-an-otdr-trace/1550-3",
+          "name": "1550 nm event 3",
+          "what": "Bend",
+          "wavelength_nm": 1550,
+          "position_m": 1950.0,
+          "kind": "non-reflective",
+          "loss_db": 0.6,
+          "reflectance_db": null,
+          "source": "A synthetic trace (optical.otdr.synthetic) of the designed channel, each event losing half its ANSI/TIA-568.3-E planning maximum (optical.testing.otdr_events)"
+        },
+        {
+          "id": "1550-4",
+          "path": "reading-an-otdr-trace/1550-4",
+          "name": "1550 nm event 4",
+          "what": "Connection",
+          "wavelength_nm": 1550,
+          "position_m": 2550.0,
+          "kind": "reflective",
+          "loss_db": 0.375,
+          "reflectance_db": -55.0,
+          "source": "A synthetic trace (optical.otdr.synthetic) of the designed channel, each event losing half its ANSI/TIA-568.3-E planning maximum (optical.testing.otdr_events)"
+        },
+        {
+          "id": "1550-5",
+          "path": "reading-an-otdr-trace/1550-5",
+          "name": "1550 nm event 5",
+          "what": "End of the fiber",
+          "wavelength_nm": 1550,
+          "position_m": 2700.0,
+          "kind": "reflective",
+          "loss_db": 0.0,
+          "reflectance_db": -14.7,
+          "source": "A synthetic trace (optical.otdr.synthetic) of the designed channel, each event losing half its ANSI/TIA-568.3-E planning maximum (optical.testing.otdr_events)"
+        }
+      ]
+    }
+  ]
+}

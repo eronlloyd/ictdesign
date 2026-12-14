@@ -64,7 +64,7 @@
     "FiberCable": {
       "type": "object",
       "title": "FiberCable",
-      "description": "FiberCable",
+      "description": "A fiber cable in a splice plan: its name, fiber count and fibers per buffer tube, from which the tubes and the TIA-598 colors of each strand follow.",
       "properties": {
         "name": {
           "type": "string"
@@ -85,7 +85,7 @@
     "Splice": {
       "type": "object",
       "title": "Splice",
-      "description": "Splice",
+      "description": "One splice: fiber ``a_fiber`` of cable ``a_cable`` to fiber ``b_fiber`` of ``b_cable``, in a tray and slot, fusion or mechanical.",
       "properties": {
         "a_cable": {
           "type": "string"

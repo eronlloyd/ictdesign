@@ -46,14 +46,40 @@ class Word:
 
 
 def strip(text: str, start: int, end: int) -> Word:
-    """The words of text[start:end] without the spaces around them."""
+    """The words of text[start:end] without the spaces around them.
+
+    Parameters
+    ----------
+    text
+        The line.
+    start
+        Where the words start.
+    end
+        Where they end.
+
+    Returns
+    -------
+    Word
+        The words and where they are.
+    """
     s = text[start:end]
     lead = len(s) - len(s.lstrip())
     return Word(s.strip(), start + lead, start + lead + len(s.strip()))
 
 
 def fields(text: str) -> list[Word]:
-    """The comma-separated fields of a line; a comma inside quotes is kept."""
+    """The comma-separated fields of a line; a comma inside quotes is kept.
+
+    Parameters
+    ----------
+    text
+        The line.
+
+    Returns
+    -------
+    list[Word]
+        The fields.
+    """
     out, start, quoted = [], 0, False
     for i, ch in enumerate(text):
         if ch == '"':
@@ -69,12 +95,36 @@ def fields(text: str) -> list[Word]:
 
 
 def unquote(value: str) -> str:
-    """A value without the double quotes around it."""
+    """A value without the double quotes around it.
+
+    Parameters
+    ----------
+    value
+        The value.
+
+    Returns
+    -------
+    str
+        The value, unquoted.
+    """
     return value[1:-1] if len(value) >= 2 and value[0] == value[-1] == '"' else value
 
 
 def suggest(word: str, choices) -> str:
-    """``Did you mean …?`` with the closest of the choices, case ignored, or "" for none."""
+    """``Did you mean …?`` with the closest of the choices, case ignored, or "" for none.
+
+    Parameters
+    ----------
+    word
+        The word.
+    choices
+        The words it may mean.
+
+    Returns
+    -------
+    str
+        The suggestion, or ``""``.
+    """
     choices = list(choices)
     found = difflib.get_close_matches(word.upper(), [c.upper() for c in choices], n=1, cutoff=0.5)
     if not found:

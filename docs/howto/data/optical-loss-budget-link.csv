@@ -1,0 +1,7 @@
+id,item,quantity,each,loss_db,source
+fiber,Fiber,2.5 km,0.4 dB/km,1.0,optical.budget planning values
+connectors,Connectors (mated pairs),2,0.5 dB,1.0,optical.budget planning values
+splices,Splices,4,0.1 dB,0.4,optical.budget planning values
+margin,Cable margin,,,3.0,optical.budget planning values
+total,Link attenuation,,,5.4,ITU-T G.Sup39
+allowed,"Allowed by 10GBASE-LR, 1310 nm, 10 km",,,6.2,typical module datasheet values (optical.budget)

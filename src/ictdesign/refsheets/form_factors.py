@@ -51,7 +51,18 @@ def groups() -> list[list[FormFactor]]:
 
 
 def facts(f: FormFactor) -> str:
-    """One line on a form factor: its speeds, management and power."""
+    """One line on a form factor: its speeds, management and power.
+
+    Parameters
+    ----------
+    f
+        The form factor.
+
+    Returns
+    -------
+    str
+        The line.
+    """
     power = ""
     if f.power_classes_w:
         power = f" · to {max(f.power_classes_w):g} W" + (" and declared above" if f.power_above_w

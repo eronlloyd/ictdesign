@@ -107,7 +107,18 @@ def _classes() -> dict[int, PowerClass]:
 
 
 def pse_type(name: str | int) -> PseType:
-    """A PSE type by number or name: ``4``, ``"Type 4"``, ``"type4"``, ``"802.3bt Type 4"``."""
+    """A PSE type by number or name: ``4``, ``"Type 4"``, ``"type4"``, ``"802.3bt Type 4"``.
+
+    Parameters
+    ----------
+    name
+        The type's number or name.
+
+    Returns
+    -------
+    PseType
+        The PSE type.
+    """
     m = re.search(r"([1-4])\s*$", str(name).strip())
     found = _types().get(f"type{m[1]}") if m else None
     if found is None:
@@ -116,7 +127,18 @@ def pse_type(name: str | int) -> PseType:
 
 
 def power_class(number: int) -> PowerClass:
-    """A PD power class, 0 to 8."""
+    """A PD power class, 0 to 8.
+
+    Parameters
+    ----------
+    number
+        The class, 0 to 8.
+
+    Returns
+    -------
+    PowerClass
+        The class.
+    """
     found = _classes().get(number)
     if found is None:
         raise PoEError(f"“{number}” is not a power class (use 0 to 8).")
@@ -124,7 +146,18 @@ def power_class(number: int) -> PowerClass:
 
 
 def class_for(draw_w: float) -> PowerClass:
-    """The lowest class (1 to 8) whose PD power covers ``draw_w``."""
+    """The lowest class (1 to 8) whose PD power covers ``draw_w``.
+
+    Parameters
+    ----------
+    draw_w
+        The PD's draw.
+
+    Returns
+    -------
+    PowerClass
+        The class.
+    """
     for n in range(1, 9):
         if power_class(n).pd_w >= draw_w:
             return power_class(n)

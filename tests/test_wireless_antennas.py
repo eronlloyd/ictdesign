@@ -37,12 +37,16 @@ def test_every_row_loads_and_peaks_at_its_gain():
 
 def test_parabolic_cut_by_hand():
     # 3 dB at half the beamwidth; 12 dB at the full beamwidth; capped at the floor.
-    assert parabolic_cut_db(32.5, 65, 30) == pytest.approx(3)
-    assert parabolic_cut_db(65, 65, 30) == pytest.approx(12)
-    assert parabolic_cut_db(180, 65, 30) == 30
-    assert parabolic_cut_db(-32.5, 65, 30) == parabolic_cut_db(327.5, 65, 30)
+    assert parabolic_cut_db(32.5, beamwidth_deg=65, floor_db=30) == pytest.approx(3)
+    assert parabolic_cut_db(65, beamwidth_deg=65, floor_db=30) == pytest.approx(12)
+    assert parabolic_cut_db(180, beamwidth_deg=65, floor_db=30) == 30
+    assert parabolic_cut_db(-32.5, beamwidth_deg=65, floor_db=30) == parabolic_cut_db(
+        327.5, beamwidth_deg=65, floor_db=30
+    )
     with pytest.raises(AntennaError):
-        parabolic_cut_db(0, 0, 30)
+        parabolic_cut_db(0, beamwidth_deg=0, floor_db=30)
+    with pytest.raises(TypeError):
+        parabolic_cut_db(0, 65, 30)  # type: ignore[misc]
 
 
 def test_gains_add_both_cuts_capped_at_the_floor():
@@ -59,11 +63,11 @@ def test_gain_at_a_point_follows_plan_angles():
     # Facing north (90°): a point due north is on boresight, one due east is 90° off.
     assert p.gain_at_dbi(dx_m=0, dy_m=5, dz_m=0, facing_deg=90) == 7
     east = p.gain_at_dbi(dx_m=5, dy_m=0, dz_m=0, facing_deg=90)
-    assert east == round(7 - parabolic_cut_db(90, 70, 25), 2)
+    assert east == round(7 - parabolic_cut_db(90, beamwidth_deg=70, floor_db=25), 2)
     # A ceiling omni straight below: 90° down, 50° past its 40° peak.
     o = antenna("ceiling-omni")
     below = o.gain_at_dbi(dx_m=0, dy_m=0, dz_m=-3)
-    assert below == round(3 - parabolic_cut_db(50, 70, 15), 2)
+    assert below == round(3 - parabolic_cut_db(50, beamwidth_deg=70, floor_db=15), 2)
     with pytest.raises(AntennaError):
         o.gain_at_dbi(dx_m=0, dy_m=0, dz_m=0)
 

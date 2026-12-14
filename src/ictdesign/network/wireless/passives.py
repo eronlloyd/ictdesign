@@ -233,7 +233,18 @@ def coaxes() -> tuple[RFCable, ...]:
 def coax(name: str) -> RFCable | Coax:
     """A coaxial cable: a generic size (``1/2 in``, ``7/8``, ``coax-1-1/4``), or a maker's
     ``[[coax]]`` row of ``copper_cables.toml`` by its slug. Either answers
-    ``insertion_loss_db(mhz, length_m)``."""
+    ``insertion_loss_db(mhz, length_m)``.
+
+    Parameters
+    ----------
+    name
+        A generic size, or a maker row's slug.
+
+    Returns
+    -------
+    RFCable or Coax
+        The cable.
+    """
     found = _cable_index().get(_key(name))
     if found is not None:
         return _cables()[found]
@@ -425,19 +436,54 @@ def _family(family: str) -> str:
 
 
 def splitters(family: str = "das") -> tuple[Splitter, ...]:
-    """The generic splitters of a ``family``, fewest ways first."""
+    """The generic splitters of a ``family``, fewest ways first.
+
+    Parameters
+    ----------
+    family
+        The family.
+
+    Returns
+    -------
+    tuple[Splitter, ...]
+        The splitters.
+    """
     _family(family)
     return tuple(p for p in _parts().values() if isinstance(p, Splitter) and p.family == family)
 
 
 def couplers(family: str = "das") -> tuple[Coupler, ...]:
-    """The generic couplers of a ``family``, tightest coupling first."""
+    """The generic couplers of a ``family``, tightest coupling first.
+
+    Parameters
+    ----------
+    family
+        The family.
+
+    Returns
+    -------
+    tuple[Coupler, ...]
+        The couplers.
+    """
     _family(family)
     return tuple(p for p in _parts().values() if isinstance(p, Coupler) and p.family == family)
 
 
 def splitter(ways: int | str, family: str = "das") -> Splitter:
-    """The generic splitter of ``ways`` outputs in a ``family``, or a row by its slug."""
+    """The generic splitter of ``ways`` outputs in a ``family``, or a row by its slug.
+
+    Parameters
+    ----------
+    ways
+        The outputs, or a row's slug.
+    family
+        The family.
+
+    Returns
+    -------
+    Splitter
+        The splitter.
+    """
     if isinstance(ways, str):
         found = _parts().get(ways)
         if not isinstance(found, Splitter):
@@ -451,7 +497,20 @@ def splitter(ways: int | str, family: str = "das") -> Splitter:
 
 
 def coupler(coupling_db: float | str, family: str = "das") -> Coupler:
-    """The generic coupler of ``coupling_db`` in a ``family``, or a row by its slug."""
+    """The generic coupler of ``coupling_db`` in a ``family``, or a row by its slug.
+
+    Parameters
+    ----------
+    coupling_db
+        The coupling, or a row's slug.
+    family
+        The family.
+
+    Returns
+    -------
+    Coupler
+        The coupler.
+    """
     if isinstance(coupling_db, str):
         found = _parts().get(coupling_db)
         if not isinstance(found, Coupler):
@@ -465,7 +524,18 @@ def coupler(coupling_db: float | str, family: str = "das") -> Coupler:
 
 
 def hybrid(family: str = "das") -> Hybrid:
-    """The generic 2 × 2 hybrid combiner of a ``family``."""
+    """The generic 2 × 2 hybrid combiner of a ``family``.
+
+    Parameters
+    ----------
+    family
+        The family.
+
+    Returns
+    -------
+    Hybrid
+        The hybrid combiner.
+    """
     return next(
         p for p in _parts().values() if isinstance(p, Hybrid) and p.family == _family(family)
     )
@@ -480,7 +550,24 @@ def pim_dbm(pim_dbc: float, tone_dbm: float, *, rated_tone_dbm: float = PIM_TONE
     ``rated_tone_dbm``) when its tones are ``tone_dbm`` each. At the rated tones it is the
     tone plus the rating (−153 dBc at 43 dBm is −110 dBm); it falls ``slope_db_per_db`` for
     every dB the tones drop (3 in theory; measured parts often show 2.5 to 3). Compare it,
-    referred to the uplink receiver, with that receiver's noise floor."""
+    referred to the uplink receiver, with that receiver's noise floor.
+
+    Parameters
+    ----------
+    pim_dbc
+        The part's PIM rating.
+    tone_dbm
+        The level of each of its tones.
+    rated_tone_dbm
+        The tone level of the rating.
+    slope_db_per_db
+        How far the product falls for every dB the tones drop.
+
+    Returns
+    -------
+    float
+        The product's level, in dBm.
+    """
     if pim_dbc >= 0:
         raise PassiveError("A PIM rating is below the carriers, so negative.")
     if not 1 <= slope_db_per_db <= 3:
@@ -496,7 +583,26 @@ def check(part: Part, *, mhz: float, composite_dbm: float | None = None,
     carrier at its input), where the design needs PIM of ``pim_required_dbc`` or better:
     a frequency outside its range, more power than its rating, PIM worse than required or not
     rated at all. A hybrid used as a 2 × 1 combiner sends half of what it is fed into the
-    ``load`` on its unused output, so that load's rating is checked against the half."""
+    ``load`` on its unused output, so that load's rating is checked against the half.
+
+    Parameters
+    ----------
+    part
+        The passive part.
+    mhz
+        The frequency.
+    composite_dbm
+        The sum of every carrier at its input.
+    pim_required_dbc
+        The PIM the design needs.
+    load
+        The load on a hybrid's unused output.
+
+    Returns
+    -------
+    list[Problem]
+        The problems found.
+    """
     found = []
     ref = (part.slug,)
     lo, hi = part.mhz

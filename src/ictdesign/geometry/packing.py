@@ -19,6 +19,10 @@ Placed = tuple[float, float, float, int]  # x, y, radius, line index
 
 
 class Container(Protocol):
+    """What the circle packer needs from a container shape: a seed point for the first circle,
+    anchor points, candidate places touching the wall next to a placed circle, and whether a
+    circle of radius ``r`` fits at a point."""
+
     def seed(self, r: float) -> tuple[float, float] | None: ...
     def anchors(self, r: float) -> list[tuple[float, float]]: ...
     def wall_candidates(self, x: float, y: float, rj: float, r: float): ...
@@ -26,7 +30,28 @@ class Container(Protocol):
 
 
 def intersections(x0, y0, r0, x1, y1, r1):
-    """Intersection points of two circles (0, 1 or 2 points)."""
+    """Intersection points of two circles (0, 1 or 2 points).
+
+    Parameters
+    ----------
+    x0
+        The first circle's center x.
+    y0
+        The first circle's center y.
+    r0
+        The first circle's radius.
+    x1
+        The second circle's center x.
+    y1
+        The second circle's center y.
+    r1
+        The second circle's radius.
+
+    Returns
+    -------
+    list
+        The points, none to two.
+    """
     dx, dy = x1 - x0, y1 - y0
     d = math.hypot(dx, dy)
     if d < 1e-12 or d > r0 + r1 + EPS or d < abs(r0 - r1) - EPS:

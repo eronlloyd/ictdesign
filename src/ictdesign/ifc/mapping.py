@@ -11,10 +11,11 @@ writes (checked against IfcOpenShell's copies of the schemas in the tests).
 ('TECHNICALCABINET', '')
 >>> resolve("IFC4", "IfcFurniture", "TECHNICALCABINET")
 ('USERDEFINED', 'TECHNICALCABINET')
->>> resolve("IFC4", "IfcCableCarrierFitting", "TRANSITION", "WATERFALL")
+>>> resolve("IFC4", "IfcCableCarrierFitting", "TRANSITION", object_type="WATERFALL")
 ('USERDEFINED', 'WATERFALL')
 """
 
+from .._compat import keywords
 from ..errors import ICTDesignError
 
 __all__ = ["SCHEMAS", "ENUMERATIONS", "resolve", "MappingError"]
@@ -96,10 +97,35 @@ class MappingError(ICTDesignError):
     """A class or predefined type the mapping does not know."""
 
 
-def resolve(schema: str, ifc_class: str, predefined: str, object_type: str = "") -> tuple[str, str]:
+@keywords("object_type")
+def resolve(
+    schema: str, ifc_class: str, predefined: str, *, object_type: str = ""
+) -> tuple[str, str]:
     """The predefined type and object type to write for ``schema``: the IFC4X3 value where the
     schema has it, else ``USERDEFINED`` with the object type (or the IFC4X3 name) in
-    ``ObjectType``."""
+    ``ObjectType``.
+
+    Parameters
+    ----------
+    schema
+        The IFC schema.
+    ifc_class
+        The IFC class.
+    predefined
+        The IFC4X3 predefined type.
+    object_type
+        The object type, for ``USERDEFINED``.
+
+    Returns
+    -------
+    tuple[str, str]
+        (predefined type, object type).
+
+    Raises
+    ------
+    MappingError
+        The schema has no mapping for the class, or ``USERDEFINED`` has no object type.
+    """
     try:
         values = ENUMERATIONS[schema][ifc_class]
     except KeyError:
