@@ -6,6 +6,7 @@ import re
 import subprocess
 import sys
 import textwrap
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -359,6 +360,29 @@ def test_internal_links_resolve(page):
         if path and not (page.parent / path).exists():
             broken.append(target)
     assert not broken, f"Broken links: {', '.join(broken)}"
+
+
+def _date(post: Path) -> str:
+    """The post's date, or its `created` date when it has an `updated` one too."""
+    front = _front(post)
+    found = re.search(r"^date: (\S+)$", front, re.M)
+    return (found or re.search(r"^  created: (\S+)$", front, re.M)).group(1)
+
+
+@pytest.mark.parametrize("post", POSTS, ids=lambda p: p.name)
+def test_posts_link_only_to_posts_dated_at_or_before_them(post):
+    """A post dated in the future stays off the site until its date, so a post that links to
+    a later one not yet out breaks the strict build the day it goes live. Links to posts
+    already out are fine, whatever their dates."""
+    now = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%S")
+    text = re.sub(r"```.*?```", "", post.read_text(), flags=re.S)
+    later = []
+    for target in LINK.findall(text):
+        path = (post.parent / target.split("#")[0]).resolve()
+        linked = next((p for p in POSTS if p.resolve() == path), None)
+        if linked is not None and _date(linked) > max(_date(post), now):
+            later.append(target)
+    assert not later, f"Links to posts dated after this one: {', '.join(later)}"
 
 
 def _tags(post: Path) -> list[str]:

@@ -1,5 +1,5 @@
 ---
-date: 2026-12-23T09:00:00
+date: 2026-12-16T09:00:00
 authors:
   - eronlloyd
 categories:
@@ -26,8 +26,14 @@ averaged and put on one acceptance sheet.
 <!-- more -->
 
 <!--
-Draft: publish it with the release by setting `draft: false` (see "Publish a post" in the
-contributing guide), with or after the posts it links to.
+Draft: publish it on release day by setting `draft: false` (see "Publish a post" in the
+contributing guide). The feature posts follow it, one a day, so this post links to the how-to
+guides, not to them.
+Before the release, add the physical channel work from #571 as each step merges: outlets and
+faceplates, horizontal links, consolidation points and MUTOAs, served devices and WAPs,
+coverage from placed APs, pathway drops, firestop, bonding on plans, entrance facilities,
+enclosures, room sizing, labels and backbone on plans, with a sample and a drawing, and its
+how-to and feature post (#572). Describe only what has merged.
 -->
 
 !!! note "About the examples"
@@ -46,6 +52,7 @@ contributing guide), with or after the posts it links to.
   form or an agent handles them all the same way.
 - Let an AI agent use the library's checks, so what it proposes is verified before a person
   reviews it.
+- Model the physical channel itself, from the outlet back to the entrance (#571).
 - Read a fiber's OTDR traces from both ends together, as acceptance testing does.
 
 ## What's new
@@ -56,8 +63,8 @@ contributing guide), with or after the posts it links to.
   assemblies, channels, racks, cross-connects, power budgets and IP plans written as text,
   and return drawings as SVG, every result with its problems in the shared shape. The same
   functions are plain Python in [`ictdesign.api`](../../reference/api.md), for web APIs and
-  scripts. See [*Design with an agent*](2026-12-17-mcp-server.md) and the
-  [how-to](../../howto/mcp-server.md), with its security notes.
+  scripts. See [*Design with an agent through MCP*](../../howto/mcp-server.md), with its
+  security notes.
 - **Wireless and DAS.** A new [`network.wireless`](../../reference/network/wireless.md)
   package: RF arithmetic (dBm, EIRP and ERP, noise floors, Friis cascades, SINR, field
   strength), public safety, FirstNet, cellular, CBRS and Wi-Fi bands with the rule that
@@ -66,9 +73,8 @@ contributing guide), with or after the posts it links to.
   with downlink and uplink levels at every antenna, couplers balanced for an even spread, and
   the checks a review makes. Indoor propagation through walls, predicted coverage per floor,
   ERCES (formerly ERRCS) grading against the IFC and NFPA profiles, and drawings: a block
-  diagram of the tree and a coverage heat map. The
-  [DAS post](2026-12-16-das-trees.md) walks through a three-floor riser, and the
-  [coverage post](2026-12-17-das-coverage.md) through one floor.
+  diagram of the tree and a coverage heat map. See
+  [*Design a public safety DAS on one floor*](../../howto/public-safety-das.md).
 - **IP address plans.** [`network.ipam`](../../reference/network/ipam.md) carves a block into
   subnets sized from their hosts with growth headroom, in IPv4 and IPv6, around any subnets
   already in service, and checks any list of subnets for overlaps, misplaced gateways,
@@ -76,8 +82,7 @@ contributing guide), with or after the posts it links to.
   Sites are planned as nested blocks, so each site's routes summarize to one prefix; a network
   topology's access ports size its subnets and get the plan written back; a plan is drawn as
   a block bar to scale with its address table, and goes to NetBox as prefixes, VLAN groups and
-  gateways. See the [IP address plans post](2026-12-18-ip-address-plans.md) and
-  [*Plan a building's IP addresses*](../../howto/ip-address-plan.md).
+  gateways. See [*Plan a building's IP addresses*](../../howto/ip-address-plan.md).
 - **One `Problem` type.** [`ictdesign.problems`](../../reference/problems.md) gives every check
   one shape: a `kind`, a `message` that says what to change, `refs` naming what it concerns,
   a `severity` and a `source`. Each module's problems are that type or a subclass of it, and
@@ -92,8 +97,8 @@ contributing guide), with or after the posts it links to.
   of the two, whose every step is the true loss and every slope the true attenuation;
   `draw.bidirectional_table()` checks each event's mean against the limits; and
   `draw.bidirectional_sheet()` puts both traces and that table on one acceptance sheet. A
-  strong end reflection is no longer read as a gain. See the
-  [OTDR from both ends post](2026-12-20-otdr-both-ends.md).
+  strong end reflection is no longer read as a gain. See
+  [*Accept a fiber link from its OTDR traces*](../../howto/otdr-acceptance.md#use-both-directions).
 - **Transceiver specifications.**
   [`parts.specifications`](../../reference/parts/specifications.md) tracks 35 MSA and SFF
   documents in three layers (form factor, management interface, optical PMD), with each
@@ -189,12 +194,11 @@ Each pluggable names the document that defines it and its management interface:
 ## Graphical results
 
 A three-floor DAS riser as drawn, with its couplers balanced, and with a pad on the last
-floor, from the [DAS post](2026-12-16-das-trees.md):
+floor:
 
 ![A grouped bar chart of EIRP per carrier at six antennas for three designs of a DAS riser: as drawn, floor 1 stands about 9 dB above the others; balanced, the spread is under 5 dB; with a 4 dB pad, all six sit within 2 dB](../images/das-balance.svg)
 
-An address plan for a building's /22, from the
-[IP address plans post](2026-12-18-ip-address-plans.md):
+An address plan for a building's /22:
 
 ![A horizontal stacked bar chart of the six subnets of 10.20.0.0/22, each bar its usable addresses split into hosts, routers and free](../images/ipam-plan.svg)
 
@@ -206,11 +210,10 @@ the [roadmap](../../roadmap.md).
 
 ## Learn more
 
-- [*New feature: a passive DAS in one line, balanced and checked*](2026-12-16-das-trees.md)
-- [*New feature: DAS coverage, graded and drawn*](2026-12-17-das-coverage.md)
-- [*New feature: IP address plans, sized from the hosts and checked*](2026-12-18-ip-address-plans.md)
-- [*New feature: design with an agent, checked by the library*](2026-12-17-mcp-server.md)
-- [*New feature: OTDR acceptance from both ends, on one sheet*](2026-12-20-otdr-both-ends.md)
+- [*Design with an agent through MCP*](../../howto/mcp-server.md)
+- [*Design a public safety DAS on one floor*](../../howto/public-safety-das.md)
+- [*Plan a building's IP addresses*](../../howto/ip-address-plan.md)
+- [*Accept a fiber link from its OTDR traces*](../../howto/otdr-acceptance.md)
 - [0.5.2: connectors, pluggable form factors and a cleaner OTDR](2026-12-13-0-5-2-connectors-and-form-factors.md)
 - [*OTDR traces, read and checked against the design*](2026-12-12-otdr-traces.md)
 
