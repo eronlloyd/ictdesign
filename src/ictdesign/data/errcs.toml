@@ -22,9 +22,12 @@
 #   grid_min_m, grid_max_m: limits on a grid area's side; sector_max_m2: the floor area above
 #   which a floor is split into sectors with a grid each.
 # * monitoring: the conditions the fire alarm system supervises, by short names.
-# * rx_height_m, portable_dbm, body_loss_db: planning conventions, not code values: the height a
-#   test radio is held at (the common AHJ procedure), a portable's transmit power and the body
-#   loss of a radio worn at the hip, for the uplink.
+# * rx_height_m, portable_dbm, body_loss_db, portable_max_dbm: planning conventions, not code
+#   values: the height a test radio is held at (the common AHJ procedure); a low portable
+#   transmit power and its body loss for grading talk-back (low is the safe side there; 3 dB is
+#   a radio held at the head, and one worn at the belt or hip loses more); and a high portable
+#   power, with no body loss, for checking the BDA's uplink against overload (public safety
+#   portables run about 3 to 5 W).
 
 [[profile]]
 slug = "ifc-2021"
@@ -47,6 +50,7 @@ monitoring = ["ac-power", "charger", "donor-antenna", "rf-device", "battery-70",
 rx_height_m = 1.2
 portable_dbm = 30
 body_loss_db = 3
+portable_max_dbm = 37
 needs_validation = true
 source = "IFC 2021 sections 510.4.1 to 510.4.1.2, 510.4.2.3 to 510.4.2.5 and 510.5.4"
 
@@ -72,5 +76,6 @@ monitoring = ["signal-source", "rf-device", "battery-70", "component", "ac-power
 rx_height_m = 1.2
 portable_dbm = 30
 body_loss_db = 3
+portable_max_dbm = 37
 needs_validation = true
 source = "NFPA 1225 (2022) 18.3.1, 18.3.3.2, 18.8.3, 18.8.4, 18.9, 18.13.2, 18.14, A.20.3.10"

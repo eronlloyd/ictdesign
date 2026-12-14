@@ -104,11 +104,13 @@ class Profile:
     rx_height_m: float = 1.2
     portable_dbm: float = 30.0
     body_loss_db: float = 3.0
+    portable_max_dbm: float = 37.0
     needs_validation: bool = True
 
     @property
     def portable_eirp_dbm(self) -> float:
-        """A portable's transmit power less the body loss of wearing it, for the uplink."""
+        """A portable's transmit power less its body loss, for grading talk-back, where a low
+        power is the safe side (``portable_max_dbm`` is for overload, where a high one is)."""
         return _round(self.portable_dbm - self.body_loss_db)
 
     def override(self, **changes) -> Profile:
@@ -125,7 +127,8 @@ class Profile:
 
 _FLOATS = ("general_pct", "critical_pct", "daq", "battery_h", "isolation_margin_db",
            "downlink_dbm", "design_daq", "uplink_cn_db", "grid_min_m", "grid_max_m",
-           "sector_max_m2", "rx_height_m", "portable_dbm", "body_loss_db")  # fmt: skip
+           "sector_max_m2", "rx_height_m", "portable_dbm", "body_loss_db",
+           "portable_max_dbm")  # fmt: skip
 
 
 @cache
@@ -307,11 +310,18 @@ def grade(grid: AcceptanceGrid, readings: Coverage | Mapping, profile: Profile, 
     if predicted:
         assert isinstance(readings, Coverage)
         cov = readings
-        graded_up = uplink_bandwidth_hz is not None and profile.uplink_cn_db is not None
+        graded_up = uplink_bandwidth_hz is not None
+        if graded_up and profile.uplink_cn_db is None:
+            raise ERRCSError(
+                "Grading the uplink needs the C/N at the BDA that gives DAQ 3.0 for the radio "
+                "system's modulation (TIA TSB-88): set the profile's uplink_cn_db from the radio "
+                "system owner's or the AHJ's value."
+            )
         if not graded_up:
-            notes.append(Problem("uplink", "The uplink wasn't graded: give uplink_bandwidth_hz "
-                                 "and an uplink_cn_db for the radio system (TSB-88 DAQ 3.0).",
-                                 severity="warning"))  # fmt: skip
+            msg = (
+                "The uplink wasn't graded: give uplink_bandwidth_hz and the profile's uplink_cn_db."
+            )
+            notes.append(Problem("uplink", msg, severity="warning"))
         notes.append(Problem("daq", "A prediction grades signal strength only; DAQ is graded "
                              "from measurements.", severity="warning"))  # fmt: skip
         for a in grid.areas:
@@ -410,8 +420,8 @@ def check(profile: Profile, site: Installation, tree: Tree | None = None, *,
           nearest_m: float = 1.0) -> list[Problem]:  # fmt: skip
     """What a plan review finds against ``profile``: standby hours, isolation margin,
     enclosures, pathway survivability, unsupervised conditions, and, with the ``tree`` and the
-    site's BDA input limit, the uplink overload from a portable ``nearest_m`` from an
-    antenna."""
+    site's BDA input limit, the uplink overload from a portable at ``portable_max_dbm`` (no
+    body loss) ``nearest_m`` from an antenna."""
     found = []
     name = profile.name
     if site.battery_h < profile.battery_h:
@@ -443,7 +453,7 @@ def check(profile: Profile, site: Installation, tree: Tree | None = None, *,
         worst = None
         for ant in tree.antennas():
             gain = ant.antenna.peak_gain_dbi(site.uplink_mhz)
-            level = profile.portable_eirp_dbm + gain - loss + ul.antenna(ant.name).path_gain_db
+            level = profile.portable_max_dbm + gain - loss + ul.antenna(ant.name).path_gain_db
             if worst is None or level > worst[0]:
                 worst = (level, ant.name)
         if worst is not None and worst[0] > site.bda_max_input_dbm:

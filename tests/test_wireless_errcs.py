@@ -40,7 +40,8 @@ def test_profiles_cite_sections_and_need_validation():
         assert p.needs_validation and p.source
         assert p.critical_pct >= p.general_pct and p.daq == 3.0 and p.battery_h == 12
     assert NFPA.downlink_dbm is None and NFPA.design_daq == 3.4
-    assert IFC.portable_eirp_dbm == 27.0
+    assert IFC.portable_eirp_dbm == 27.0 and IFC.portable_max_dbm == 37.0
+    assert IFC.grid_min_m is None and IFC.sector_max_m2 is None  # NFPA's limits only
     assert profile() == IFC
     with pytest.raises(ERRCSError):
         profile("ifc-1999")
@@ -146,6 +147,8 @@ def test_predicted_uplink_grading():
     assert "uplink" not in {p.kind for p in easy.problems}
     hard = grade(g, cov, IFC.override(uplink_cn_db=200), uplink_bandwidth_hz=12_500)
     assert len(hard.failures) == 20
+    with pytest.raises(ERRCSError, match="TSB-88"):
+        grade(g, cov, IFC, uplink_bandwidth_hz=12_500)  # no C/N in the profile
 
 
 def test_shares_against_the_profile():
@@ -178,7 +181,7 @@ def test_installation_checks():
 def test_uplink_overload_from_a_portable_near_an_antenna():
     ul = uplink(TREE, mhz=800, bda_noise_figure_db=0)
     gain = 3  # ceiling-omni at 800 MHz
-    worst = max(IFC.portable_eirp_dbm + gain - free_space_db(1, 800) + a.path_gain_db
+    worst = max(IFC.portable_max_dbm + gain - free_space_db(1, 800) + a.path_gain_db
                 for a in ul.antennas)  # fmt: skip
     over = check(IFC, site(bda_max_input_dbm=worst - 1, uplink_mhz=800), TREE)
     assert [p.kind for p in over] == ["overload"] and f"{worst:.1f} dBm" in over[0].message

@@ -31,19 +31,22 @@ grid on each floor, and how many of its areas may fail (a retest's failures must
 grid_min_m, grid_max_m: limits on a grid area's side; sector_max_m2: the floor area above
 which a floor is split into sectors with a grid each.
 * monitoring: the conditions the fire alarm system supervises, by short names.
-* rx_height_m, portable_dbm, body_loss_db: planning conventions, not code values: the height a
-test radio is held at (the common AHJ procedure), a portable's transmit power and the body
-loss of a radio worn at the hip, for the uplink.
+* rx_height_m, portable_dbm, body_loss_db, portable_max_dbm: planning conventions, not code
+values: the height a test radio is held at (the common AHJ procedure); a low portable
+transmit power and its body loss for grading talk-back (low is the safe side there; 3 dB is
+a radio held at the head, and one worn at the belt or hip loses more); and a high portable
+power, with no body loss, for checking the BDA's uplink against overload (public safety
+portables run about 3 to 5 W).
 ```
 
 ## `[[profile]]`
 
 2 rows.
 
-| `slug` | `name` | `general_pct` | `critical_pct` | `downlink_dbm` | `daq` | `battery_h` | `isolation_margin_db` | `booster_nema` | `battery_nema` | `pathway_levels` | `grid_cells` | `retest_cells` | `allowed_failures` | `retest_allowed_failures` | `monitoring` | `rx_height_m` | `portable_dbm` | `body_loss_db` | `needs_validation` | `design_daq` | `grid_min_m` | `grid_max_m` | `sector_max_m2` | Source |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| ifc-2021 | IFC 2021 section 510 | 95 | 99 | -95 | 3 | 12 | 20 | 4 | 3R | [2, 3] | 20 | 40 | 1 | 2 | [ac-power, charger, donor-antenna, rf-device, battery-70, component, fire-ala… | 1.2 | 30 | 3 | true |  |  |  |  | [1] |
-| nfpa-1225-2022 | NFPA 1225 (2022) chapter 18 | 95 | 99 |  | 3 | 12 | 20 | 4 | 3R | [2, 3] | 20 |  | 1 |  | [signal-source, rf-device, battery-70, component, ac-power, charger, fire-ala… | 1.2 | 30 | 3 | true | 3.4 | 6.096 | 24.384 | 11891.6 | [2] |
+| `slug` | `name` | `general_pct` | `critical_pct` | `downlink_dbm` | `daq` | `battery_h` | `isolation_margin_db` | `booster_nema` | `battery_nema` | `pathway_levels` | `grid_cells` | `retest_cells` | `allowed_failures` | `retest_allowed_failures` | `monitoring` | `rx_height_m` | `portable_dbm` | `body_loss_db` | `portable_max_dbm` | `needs_validation` | `design_daq` | `grid_min_m` | `grid_max_m` | `sector_max_m2` | Source |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| ifc-2021 | IFC 2021 section 510 | 95 | 99 | -95 | 3 | 12 | 20 | 4 | 3R | [2, 3] | 20 | 40 | 1 | 2 | [ac-power, charger, donor-antenna, rf-device, battery-70, component, fire-ala… | 1.2 | 30 | 3 | 37 | true |  |  |  |  | [1] |
+| nfpa-1225-2022 | NFPA 1225 (2022) chapter 18 | 95 | 99 |  | 3 | 12 | 20 | 4 | 3R | [2, 3] | 20 |  | 1 |  | [signal-source, rf-device, battery-70, component, ac-power, charger, fire-ala… | 1.2 | 30 | 3 | 37 | true | 3.4 | 6.096 | 24.384 | 11891.6 | [2] |
 
 **Sources**
 
