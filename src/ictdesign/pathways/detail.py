@@ -8,7 +8,8 @@ of ``pathways.components`` drawn over its pathway:
   basket as its mesh, ventilated trough as rails and slots, solid bottom and channel as a
   closed bottom, wireway as a closed box, conduit as a pipe, J-hooks as hooks;
 * **fittings** (bends, tees, crosses, reducers) as the shape of the runs that meet there, with
-  the rails carried round them;
+  the rails carried round them and a bend's inside rail swept round at its radius, or a bend
+  radius kit's;
 * **supports**: a trapeze (a bar across the tray and its two hanger rods) over the floor, a
   stand under a raised floor;
 * **waterfalls**: a radius tab on the tray's edge over each rack it serves.
@@ -26,7 +27,7 @@ Rung pitches, rail and mesh sizes are typical values for drawing, not a product'
 ...                             product="generic:ladder-12x4", elevation_mm=2400))
 >>> d = pathway_plan(lay)
 >>> sorted(counts(d).items())
-[('bend', 1), ('rung', 24), ('support', 3)]
+[('bend', 1), ('radius', 1), ('rung', 24), ('support', 3)]
 """
 
 from __future__ import annotations
@@ -36,9 +37,11 @@ from collections import Counter
 from typing import TYPE_CHECKING
 
 from .._compat import keywords
-from .components import Component, components, material_of
+from .components import Component, components, fitting_radius, material_of
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
+    from collections.abc import Mapping
+
     from ..draw import Drawing
     from ..spaces.floor import Layout
 
@@ -147,6 +150,27 @@ def _fitting(c: Component, mat: str) -> list:
     return out
 
 
+def _radius(c: Component, r: float, style: str) -> list:
+    """A bend's inside rail swept round at radius ``r``, tangent to both runs' inner rails."""
+    from ..draw import Arc
+
+    if c.kind != "bend" or len(c.arms) != 2 or r <= 0:
+        return []
+    (ax, ay), (bx, by) = c.arms
+    p = c.points[0][:2]
+    h = c.width_mm / 2
+    cx, cy = p[0] + (ax + bx) * (h + r), p[1] + (ay + by) * (h + r)
+
+    def page(dx, dy):  # page degrees, counter-clockwise with y down
+        return math.degrees(math.atan2(dy, dx)) % 360
+
+    s0, s1 = page(-bx, by), page(-ax, ay)  # toward the tangent points, -b and -a
+    if (s1 - s0) % 360 > 180:
+        s0, s1 = s1, s0
+    return [Arc(cx, cy, r, s0, s1, style=style, title=f"{c.key}: {r:.0f} mm inside radius",
+                meta=_kind("radius"))]  # fmt: skip
+
+
 def _support(c: Component) -> list:
     from ..draw import Circle, Polygon
 
@@ -202,23 +226,27 @@ def counts(d: Drawing) -> Counter:
     return out
 
 
-_KINDS = ("rung", "support", "waterfall", "bend", "tee", "cross", "connector", "reducer")
+_KINDS = ("rung", "support", "waterfall", "radius", "bend", "tee", "cross", "connector", "reducer")
 
 
-@keywords("parts", "supports", "waterfalls", "legend")
+@keywords("parts", "supports", "waterfalls", "legend", "radius_kits")
 def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = None,
-                 supports: bool = True, waterfalls: bool = True,
-                 legend: bool = True) -> Drawing:  # fmt: skip
+                 supports: bool = True, waterfalls: bool = True, legend: bool = True,
+                 radius_kits: Mapping[str, float] | None = None) -> Drawing:  # fmt: skip
     """Add every piece of the layout's pathways (``parts``, by default
     ``components(layout)``) to drawing ``d``, drawn by carrier and material, with its supports
     and waterfalls unless they are turned off, and a legend of the materials in an open corner.
-    Returns ``d``."""
+    Each bend's inside rail is swept round at its radius (``components.fitting_radius``), or
+    at a bend radius kit's (``radius_kits``, by fitting key or pathway name, in mm), drawn as
+    a kit. Returns ``d``."""
     from ..draw import Rect, Style, Text
     from ..draw.layout import open_corner
     from ..draw.text import text_width
     from .components import MATERIALS
 
     parts = components(layout) if parts is None else parts
+    kits = radius_kits or {}
+    kitted = 0
     used: dict[str, str] = {}
     key_of = {m: k for k, m in MATERIALS.items()}
     for c in parts:
@@ -237,6 +265,8 @@ def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = 
                                         layer="pathways/carriers")  # fmt: skip
         d.styles[f"carrier-{k}"] = Style(fill=m.color, stroke=INK, width=4.0,
                                          layer="pathways/carriers")  # fmt: skip
+        d.styles[f"rail-edge-{k}"] = Style(stroke=m.color, width=RAIL_MM,
+                                           layer="pathways/carriers")  # fmt: skip
         d.styles[f"waterfall-{k}"] = Style(fill=m.color, stroke=INK, width=4.0,
                                            layer="pathways/waterfalls")  # fmt: skip
     d.styles["tray-open"] = Style(fill="#ffffff", stroke=None, opacity=0.4,
@@ -245,7 +275,9 @@ def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = 
     d.styles["stand"] = Style(fill="#e9e3d2", stroke=INK, width=4.0, layer="pathways/supports")
     d.styles["rod"] = Style(fill=INK, stroke=INK, width=2.0, layer="pathways/supports")
     d.styles["waterfall-edge"] = Style(stroke=INK, width=6.0, layer="pathways/waterfalls")
+    d.styles["radius-kit"] = Style(stroke="#2f6db5", width=RAIL_MM, layer="pathways/carriers")
     d.styles["detail-label"] = Style(color="#1b1b1b", layer="notes")
+    d.styles["kit-swatch"] = Style(fill="#2f6db5", stroke=INK, width=4.0, layer="notes")
     for c in parts:
         mat = key_of[material_of(c.product)]
         if c.kind == "segment":
@@ -255,6 +287,13 @@ def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = 
             "jhook",
         ):
             d.add(*_fitting(c, mat))
+            kit = kits.get(c.key, kits.get(c.pathway))
+            if kit is not None:
+                d.add(*_radius(c, kit, "radius-kit"))
+                kitted += c.kind == "bend"
+            else:
+                r, _ = fitting_radius(c.carrier, c.product)
+                d.add(*_radius(c, r or 0.0, f"rail-edge-{mat}"))
     if supports:
         for c in parts:
             if c.kind == "support":
@@ -267,6 +306,8 @@ def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = 
         rows = [("Pathway materials", "")] + [(label, k) for k, label in used.items()]
         if supports and any(c.kind == "support" for c in parts):
             rows.append(("Trapeze and hanger rods", "trapeze"))
+        if kitted:
+            rows.append(("Bend radius kit", "kit-swatch"))
         lw = 600 + max(text_width(t, 150) for t, _ in rows)
         lh = 300 + 420 * (len(rows) - 1)
         d.fit(300)
@@ -284,12 +325,15 @@ def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = 
     return d.fit(300)
 
 
-@keywords("supports", "waterfalls", "title")
+@keywords("supports", "waterfalls", "title", "radius_kits")
 def pathway_plan(layout: Layout, *, supports: bool = True, waterfalls: bool = True,
-                 title: str | None = None) -> Drawing:  # fmt: skip
+                 title: str | None = None,
+                 radius_kits: Mapping[str, float] | None = None) -> Drawing:  # fmt: skip
     """The floor plan with the layout's pathways drawn as installed: carriers by type and
     material, fittings, supports and waterfalls (``add_pathways``)."""
     from ..spaces.floor import floor_plan
 
     d = floor_plan(layout, title=title or f"{layout.name or layout.floor.name}: pathways")
-    return add_pathways(d, layout, supports=supports, waterfalls=waterfalls)
+    return add_pathways(
+        d, layout, supports=supports, waterfalls=waterfalls, radius_kits=radius_kits
+    )

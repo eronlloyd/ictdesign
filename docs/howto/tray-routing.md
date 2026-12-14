@@ -166,13 +166,72 @@ its product or the carrier's usual finish:
 >>> from ictdesign.pathways.detail import counts, pathway_plan
 >>> d = pathway_plan(wide)
 >>> sorted(counts(d).items())
-[('bend', 2), ('rung', 69), ('support', 7), ('waterfall', 13)]
+[('bend', 2), ('radius', 2), ('rung', 69), ('support', 7), ('waterfall', 13)]
 ```
 
 <!-- output: d as tray-pathways-detail.svg -->
 ![The hall's trays drawn as ladder with rails and rungs, trapeze supports with hanger rods, and a waterfall over each cabinet, with a legend of materials](images/tray-pathways-detail.svg)
 
 `add_pathways(d, layout)` adds the same pieces to a drawing of your own, such as the fill plan.
+
+## Bend radius and radius kits
+
+Every turn a cable takes at a fitting, and every drop-out, is checked against the cable's least
+bend radius installed with no pulling load. `bend_radius` takes it as a multiple of the cable's
+diameter for its type, from
+[`bend_radius.toml`](https://github.com/eronlloyd/ictdesign/blob/main/src/ictdesign/data/bend_radius.toml),
+which cites ANSI/TIA-568.2-D and ANSI/TIA-568.3-D (these values need validation, pending):
+
+```pycon
+>>> from ictdesign.pathways.routing import bend_radius
+>>> r, source = bend_radius(CableLine.of("cat6a", 1))
+>>> round(r, 1)
+30.5
+```
+
+A fitting's inside radius is its product's, else the carrier's usual one: 12 in for tray, and
+a square junction for cable runway. A large cable that needs a 600 mm radius is too stiff for
+the 12 in bend where Row A turns onto the spine, and a bend radius kit fixes it:
+
+```pycon
+>>> big = Cable("Feeder", "A1", "MDA", CableLine.custom(40, 1, min_bend_radius_mm=600))
+>>> plan = route_cables(wide, [big])
+>>> print(plan.problems[0])
+error (bend-radius): Feeder turns at fitting:Row A:v1+Spine:v0 over a 305 mm inside radius (usual for ladder), tighter than the 600 mm Feeder needs: fit a bend radius kit or a fitting of a larger radius.
+>>> kits = {"fitting:Row A:v1+Spine:v0": 610}
+>>> route_cables(wide, [big], radius_kits=kits).problems
+()
+>>> d = pathway_plan(wide, radius_kits=kits, title="Hall 1: bend radius kit at Row A")
+```
+
+<!-- output: d as tray-radius-kit.svg -->
+![The hall's trays with a bend radius kit drawn in blue at the corner where Row A turns onto the spine, and the 12 in radius at Row B's corner](images/tray-radius-kit.svg)
+
+A drop-out from an open overhead tray with no waterfall is a `drop` warning, so cables are not
+left bending over the tray's edge.
+
+## Cable dams
+
+Where cables drop out of a tray across a bundle that runs on past them, they pile up over it
+and crush the cables below: a cable dam. At each drop-out, `route_cables` spreads the
+cross-section of the cables running past over the width they lie in (in a tray with lanes, the
+lanes between the dropping cables' lane and the drop's side), and warns where that bundle is
+deeper than `dam_pct`, by default half the tray's depth. This is a design heuristic, not a
+standard's rule. With 72 cables from every cabinet, the last cabinet in each 12 in row drops
+its cables across the 360 from the five before it:
+
+```pycon
+>>> plan = route_cables(
+...     lay,
+...     [
+...         Cable(f"{p.rack.name}-MDA", p.rack.name, "MDA", CableLine.of("cat6a", 72), slack_m=3)
+...         for p in lay.racks
+...         if p.rack.name != "MDA"
+...     ],
+... )
+>>> print(next(p for p in plan.problems if p.kind == "cable-dam"))
+warning (cable-dam): 72 cables drop out of Row A (pathway:Row A:1) to A6 across 360 cables running on past them, a bundle about 54 mm deep, over 50% of the 102 mm tray: the dropping cables pile up over it (a cable dam). Give them a lane on the drop's side, or route the cables running past in another tray.
+```
 
 ## A cable schedule
 
