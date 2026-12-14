@@ -394,6 +394,7 @@ heading_level = 2
 [project.plugins.blog]
 blog_dir = "blog"
 post_url_format = "{date}/{slug}"
+draft_if_future_date = true
 categories_allowed = ["Milestones", "Progress", "New features", "Research", "Articles", "Announcements"]
 
 # Each post is tagged with the packages it's about; docs/blog/tags.md lists them by package.

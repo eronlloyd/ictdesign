@@ -5,6 +5,7 @@ authors:
 categories:
   - Milestones
 slug: 0-5-1-traces-power-sheets
+draft: false
 description: "Version 0.5.1 reads, writes, draws and checks OTDR traces, starts a power package, draws one-page reference sheets and writes cabling as plain text."
 tags:
   - optical
