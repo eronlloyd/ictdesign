@@ -26,9 +26,10 @@ With 35 dB connectors (grade 3) the same ODN falls under the 32 dB floor from bo
 
 >>> worn = odn_return_loss(plan, pon_class="gpon-b-plus", rl_grade="3", write=False)
 >>> len(worn.problems), worn.problems[0]
-(33, 'From the OLT the ODN returns 31.1 dB, under the class minimum of 32 dB.')
+(33, 'From the OLT the ODN returns 30.8 dB, under the class minimum of 32 dB.')
 """
 
+import itertools
 import math
 from collections.abc import Hashable
 from dataclasses import dataclass
@@ -43,7 +44,7 @@ from ...optical.components import (
 )
 from ...precision import at_least
 from .classes import PathClass, PonError, path_class
-from .tree import _paths, _splitter_loss
+from .tree import _edge_map, _hop_loss, _paths, _splitter_loss
 
 FRESNEL_RETURN_LOSS_DB = 14.7  # a flat, clean glass end in air
 DEFAULT_BACKSCATTER_DB = -32.0  # long single-mode fiber, typical; needs validation
@@ -102,10 +103,11 @@ def odn_return_loss(g: Graph, root: Hashable = "olt", *, pon_class: str = "gpon-
     """The optical return loss of the ODN from ``root``: from the OLT at the downstream
     wavelength of ``pon_class``, and from each ONT (``role == "ont"``) at its upstream one.
     Connectors are of return loss grade ``rl_grade`` (``1``, angled, by default): half of
-    ``end_connectors`` at each end of every path and ``connectors_per_splitter`` at each
-    splitter, half on each side. A splitter's ``open_ports`` attribute counts its unterminated
-    outputs. ``backscatter_db`` is the long-fiber backscatter (``None`` leaves it out). With
-    ``write`` the OLT node and each ONT node get ``orl_db``."""
+    ``end_connectors`` at each end of every path, and at each splitter half of
+    ``connectors_per_splitter`` on its input and half on each output in use. A splitter's
+    ``open_ports`` attribute counts its unterminated outputs. ``backscatter_db`` is the
+    long-fiber backscatter (``None`` leaves it out). With ``write`` the OLT node and each ONT
+    node get ``orl_db``."""
     cls = path_class(pon_class)
     try:
         grade = return_loss_grade(rl_grade)
@@ -122,23 +124,9 @@ def odn_return_loss(g: Graph, root: Hashable = "olt", *, pon_class: str = "gpon-
     open_port = 10 ** (-(grade.unmated_min_db or FRESNEL_RETURN_LOSS_DB) / 10)
     splitter_refl = 10 ** (PON_SPLITTER_REFLECTANCE_DB / 10)
     paths = _paths(g, root)
-    length = {}
-    for edge in g.edges:
-        length[edge.u, edge.v] = length[edge.v, edge.u] = float(edge.attrs.get("length_m", 0.0))
 
-    def node_terms(n, nm: float, *, toward_root: bool) -> list[tuple[float, float]]:
-        """(reflected fraction, extra one-way loss to it) for each reflector at node ``n``."""
-        attrs = g.nodes[n]
-        role = attrs.get("role")
-        if role == "splitter":
-            half = connectors_per_splitter / 2
-            il = _splitter_loss(attrs, nm, least=True)
-            # Near side (before the splitter), the splitter itself, far side (after it).
-            terms = [(mated * half, 0.0), (splitter_refl, 0.0), (mated * half, il)]
-            if not toward_root:
-                terms.append((open_port * int(attrs.get("open_ports", 0)), il))
-            return terms
-        return [(mated * end_connectors / 2, 0.0)]
+    edges = _edge_map(g)
+    half = connectors_per_splitter / 2  # on the input, and on each output
 
     def fiber_term(meters: float, nm: int) -> tuple[float, float]:
         """(backscatter fraction, one-way loss) of a run of fiber."""
@@ -147,47 +135,65 @@ def odn_return_loss(g: Graph, root: Hashable = "olt", *, pon_class: str = "gpon-
             return 0.0, loss
         return 10 ** (backscatter_db / 10) * (1 - 10 ** (-2 * loss / 10)), loss
 
-    # From the OLT: walk the whole tree, each reflector seen through the loss to it, twice.
-    total = 0.0
-    seen: set[Hashable] = set()
+    def seen(fraction: float, loss_db: float) -> float:
+        """A reflection's share of the launched power, behind ``loss_db`` there and back."""
+        return fraction * 10 ** (-2 * loss_db / 10)
+
+    def is_splitter(n) -> bool:
+        return g.nodes[n].get("role") == "splitter"
+
+    # From the OLT: the whole tree. Each node's input sits behind the loss to it; a splitter's
+    # input connector and its own reflectance at its input, each output's connector behind that
+    # output's loss, and its open ports behind the least of them.
+    children: dict[Hashable, list[Hashable]] = {}
     for path, _ in paths.values():
-        before = 0.0
-        for i, n in enumerate(path):
-            if i:
-                frac, loss = fiber_term(length[path[i - 1], n], down_nm)
-                if n not in seen:
-                    total += frac * 10 ** (-2 * before / 10)
-                before += loss
-            terms = node_terms(n, down_nm, toward_root=False)
-            if n not in seen:
-                total += sum(r * 10 ** (-2 * (before + extra) / 10) for r, extra in terms)
-                seen.add(n)
-            if g.nodes[n].get("role") == "splitter":
-                before += terms[2][1]  # the splitter's own loss
+        for a, b in itertools.pairwise(path):
+            if b not in children.setdefault(a, []):
+                children[a].append(b)
+    total = 0.0
+    queue: list[tuple[Hashable, float]] = [(root, 0.0)]
+    while queue:
+        n, before = queue.pop()
+        if is_splitter(n):
+            total += seen(mated * half + splitter_refl, before)
+            hops = []
+            for c in children.get(n, []):
+                hop = _hop_loss(g, n, c, down_nm, least=True, edges=edges)
+                hops.append(hop)
+                total += seen(mated * half, before + hop)
+                frac, loss = fiber_term(float(edges[n, c].get("length_m", 0.0)), down_nm)
+                total += seen(frac, before + hop)
+                queue.append((c, before + hop + loss))
+            opened = int(g.nodes[n].get("open_ports", 0))
+            if opened:
+                least = min(hops) if hops else _splitter_loss(g.nodes[n], down_nm, least=True)
+                total += seen(open_port * opened, before + least)
+        else:
+            total += seen(mated * end_connectors / 2, before)
+            for c in children.get(n, []):
+                frac, loss = fiber_term(float(edges[n, c].get("length_m", 0.0)), down_nm)
+                total += seen(frac, before)
+                queue.append((c, before + loss))
     from_olt = _db(total)
 
-    # From each ONU: only its own path, back to the OLT.
+    # From each ONU: only its own path, back to the OLT. At a splitter it meets the connector
+    # of its own output first, then, behind that output's loss, the splitter and its input.
     from_onu = {}
     for ont, (path, _) in paths.items():
         back = list(reversed(path))
         before = 0.0
-        total = 0.0
-        for i, n in enumerate(back):
-            if i:
-                frac, loss = fiber_term(length[back[i - 1], n], up_nm)
-                total += frac * 10 ** (-2 * before / 10)
-                before += loss
-            terms = node_terms(n, up_nm, toward_root=True)
-            if g.nodes[n].get("role") == "splitter":
-                # Seen from below: the far-side connectors first, then the splitter and the
-                # near side behind its loss.
-                il = terms[2][1]
-                near, refl, far = terms[0][0], terms[1][0], terms[2][0]
-                total += far * 10 ** (-2 * before / 10)
-                total += (refl + near) * 10 ** (-2 * (before + il) / 10)
-                before += il
+        total = seen(mated * end_connectors / 2, 0.0)
+        for below, n in itertools.pairwise(back):
+            frac, loss = fiber_term(float(edges[below, n].get("length_m", 0.0)), up_nm)
+            total += seen(frac, before)
+            before += loss
+            if is_splitter(n):
+                hop = _hop_loss(g, n, below, up_nm, least=True, edges=edges)
+                total += seen(mated * half, before)
+                total += seen(splitter_refl + mated * half, before + hop)
+                before += hop
             else:
-                total += sum(r * 10 ** (-2 * before / 10) for r, _ in terms)
+                total += seen(mated * end_connectors / 2, before)
         from_onu[ont] = _db(total)
 
     out = OdnReturnLoss(cls, from_olt, from_onu, down_nm, up_nm)

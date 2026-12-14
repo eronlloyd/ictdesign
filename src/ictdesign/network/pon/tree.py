@@ -20,8 +20,9 @@ its loss and margin. The losses are written back on the ONT nodes (``loss_db``, 
 """
 
 import itertools
-from collections.abc import Hashable, Sequence
+from collections.abc import Hashable, Mapping, Sequence
 from dataclasses import dataclass
+from typing import Any
 
 from ..._compat import keywords
 from ...draw.graph import Graph
@@ -227,19 +228,52 @@ def _path_loss(g: Graph, path, meters: float, wavelength_nm: int, *,
                connectors_per_splitter: int, end_connectors: int, splices_per_run: int,
                margin_db: float, budget_db: float) -> LossResult:  # fmt: skip
     """The most a path loses: fiber, connectors, splices, splitters and margin."""
-    splitters = [g.nodes[p] for p in path if g.nodes[p].get("role") == "splitter"]
+    losses = _splitter_losses(g, path, wavelength_nm)
     try:
         return calculate_loss(LossInput(
             wavelength_nm=wavelength_nm, length_km=meters / 1000,
-            connector_count=end_connectors + connectors_per_splitter * len(splitters),
+            connector_count=end_connectors + connectors_per_splitter * len(losses),
             splice_count=splices_per_run * (len(path) - 1),
-            other_loss_db=sum(_splitter_loss(s, wavelength_nm) for s in splitters),
+            other_loss_db=sum(losses),
             margin_db=margin_db, budget_db=budget_db,
         ))  # fmt: skip
     except PonError:
         raise
     except OpticalError as e:
         raise PonError(str(e)) from None
+
+
+def _edge_map(g: Graph) -> dict[tuple[Hashable, Hashable], Mapping[str, Any]]:
+    out = {}
+    for e in g.edges:
+        out[e.u, e.v] = out[e.v, e.u] = e.attrs
+    return out
+
+
+def _hop_loss(g: Graph, splitter: Hashable, child: Hashable, wavelength_nm: float, *,
+              least: bool = False, edges: dict | None = None) -> float:  # fmt: skip
+    """The loss through ``splitter`` on the way to ``child``: the loss of the output port the
+    edge to ``child`` names, for an unbalanced splitter or tap (``port_loss_db``, or
+    ``port_min_loss_db`` with ``least``), else the splitter's loss per path."""
+    attrs = g.nodes[splitter]
+    ports = attrs.get("port_loss_db")
+    if ports is None:
+        return _splitter_loss(attrs, wavelength_nm, least=least)
+    port = (edges if edges is not None else _edge_map(g))[splitter, child].get("port")
+    if port is None or not 0 <= int(port) < len(ports):
+        raise PonError(f"The edge from {splitter} to {child} names no port of its unbalanced "
+                       f"splitter (0 to {len(ports) - 1}).")  # fmt: skip
+    if least and "port_min_loss_db" in attrs:
+        ports = attrs["port_min_loss_db"]
+    return float(ports[int(port)])
+
+
+def _splitter_losses(g: Graph, path, wavelength_nm: float, *, least: bool = False) -> list[float]:
+    """The loss through each splitter on ``path``, in order from the root."""
+    edges = _edge_map(g)
+    return [_hop_loss(g, a, b, wavelength_nm, least=least, edges=edges)
+            for a, b in itertools.pairwise(path)
+            if g.nodes[a].get("role") == "splitter"]  # fmt: skip
 
 
 def _splitter_loss(attrs, wavelength_nm: float, *, least: bool = False) -> float:
@@ -256,11 +290,11 @@ def _splitter_loss(attrs, wavelength_nm: float, *, least: bool = False) -> float
         inputs, outputs = (int(x) for x in split.split(":"))
         limits = pon_splitter(outputs, inputs=inputs)
         return limits.il_db(wavelength_nm, reach=attrs.get("reach", "normal"))[0 if least else 1]
+    except ComponentError as e:
+        raise PonError(f"Splitter {split!r}: {e} Set insertion_loss_db.") from None
     except ValueError:
         raise PonError(f"Splitter {split!r} is not a ratio such as 1:32; set "
                            "insertion_loss_db.") from None  # fmt: skip
-    except ComponentError as e:
-        raise PonError(f"Splitter {split!r}: {e} Set insertion_loss_db.") from None
 
 
 __all__ = ["PON_CLASSES", "OntLoss", "gpon", "ont_losses"]
