@@ -211,13 +211,14 @@ class _Writer:
 
     def prop(self, name: str, v: tuple[str, Any]):
         kind, val = v
-        if kind not in PROPERTY_ENUMERATIONS:
+        enums = PROPERTY_ENUMERATIONS[self.m.schema]
+        if kind not in enums:
             return self.e("IfcPropertySingleValue", name, None, self.value(v), None)
         if kind not in self.enums:
             self.enums[kind] = self.e(
                 "IfcPropertyEnumeration",
                 kind,
-                [self.f.create_entity("IfcLabel", e) for e in PROPERTY_ENUMERATIONS[kind]],
+                [self.f.create_entity("IfcLabel", e) for e in enums[kind]],
                 None,
             )
         return self.e("IfcPropertyEnumeratedValue", name, None,

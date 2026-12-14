@@ -34,7 +34,18 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: uv sync --locked
-      - run: uv run pytest -q
+      # In parallel (pytest-xdist); the docs tests run in their own job below.
+      - run: uv run pytest -q -n auto --ignore-glob="tests/test_docs*.py" --ignore=tests/test_blog_titles.py --ignore=tests/test_markdown_lines.py
+  docs-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.14"
+      # Every example in the docs runs, images are up to date, posts and links check out.
+      - run: uv sync --locked
+      - run: uv run pytest -q -n auto tests/test_docs.py tests/test_docs_preview.py tests/test_blog_titles.py tests/test_markdown_lines.py
   build:
     runs-on: ubuntu-latest
     steps:

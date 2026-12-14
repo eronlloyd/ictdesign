@@ -1,0 +1,41 @@
+# Built-in style: project phases. Parts carry their phase in their Meta data ("phase"):
+# new work keeps its own look, existing work to remain is drawn light and thin, and work to be
+# removed is drawn dashed and crossed out, as construction drawings tell the phases apart.
+# The look follows common drafting practice; no standard's table is reproduced here.
+
+[style]
+name = "Project phases"
+schema = 1
+source = "ictdesign.dev"
+description = "New work at full weight, existing work light gray, demolition dashed and crossed out"
+units = "stroke"  # lengths are multiples of the drawing's line width
+
+[[renderers]]
+name = "Phase"
+type = "rule-based"
+applies = "phase is not null"
+
+[[renderers.rules]]
+name = "new"
+when = "lower(phase) in ('new', 'proposed')"
+label = "New"
+style = {}
+
+[[renderers.rules]]
+name = "existing"
+when = "lower(phase) in ('existing', 'existing to remain', 'remain')"
+label = "Existing to remain"
+style = { color = "#8c8a84", symbol = [
+  { type = "fill", fill = "#efeeea" },
+  { type = "line", stroke = "#8c8a84", width = 0.5 },
+] }
+
+[[renderers.rules]]
+name = "demolition"
+when = "lower(phase) in ('demolition', 'demolish', 'remove', 'existing-remove', 'existing to be removed')"
+label = "Existing to be removed"
+style = { color = "#52514e", symbol = [
+  { type = "line", stroke = "#52514e", width = 0.7, pattern = [7, 3.5] },
+  { type = "marker-line", marker = "cross", size = 3.5, fill = "#52514e", width = 0.5, interval = 24 },
+  { type = "cross-out", stroke = "#52514e", width = 0.5 },
+] }

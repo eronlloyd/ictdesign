@@ -91,15 +91,25 @@ from .shapes import (
     Style,
     Text,
 )
-from .symbols import SimpleFill, SimpleLine
+from .symbols import (
+    ArrowLine,
+    CrossOut,
+    HashLine,
+    MarkerLine,
+    SimpleFill,
+    SimpleLine,
+    scale_symbol,
+)
 
 __all__ = [
     "SCHEMA", "Categorized", "Graduated", "Range", "Rule", "RuleBased", "Single",
+    "builtin_style", "builtin_styles",
     "StyleFileError", "StyleSheet", "apply_style", "dumps_style", "legend", "legend_entries",
     "load_style", "loads_style", "ramp", "save_style",
 ]  # fmt: skip
 
 SCHEMA = 1  # the style file format this library writes and reads
+UNITS = ("drawing", "stroke")  # what a style's lengths are in: see StyleSheet
 SEP = "."  # between a renderer's name and its rule's, in the style names it adds
 _NO_STYLE = Style()
 _SHAPES = (Rect, Circle, Polygon, Polyline, Curve, Arc, Line, Text)
@@ -338,7 +348,12 @@ def _number_text(v: str) -> str | None:
 @dataclass(frozen=True, slots=True)
 class StyleSheet:
     """A style file's content: its ``name``, the ``schema`` it is written in, where it comes
-    from (``source``), a ``description``, named ``styles`` and ``renderers``."""
+    from (``source``), a ``description``, named ``styles`` and ``renderers``.
+
+    ``units`` says what its lengths (widths, dash patterns, offsets, marker sizes and
+    intervals) are in: ``"drawing"``, the drawing's own units, or ``"stroke"``, multiples of
+    the drawing's line width (``Drawing.stroke``), so one style suits a detail drawn at 0.35
+    and a floor plan drawn full size at 6: a width of 0.5 is half the drawing's line."""
 
     name: str
     styles: Mapping[str, Style] = field(default_factory=dict)
@@ -346,8 +361,11 @@ class StyleSheet:
     source: str = ""
     description: str = ""
     schema: int = SCHEMA
+    units: str = "drawing"
 
     def __post_init__(self):
+        if self.units not in UNITS:
+            raise StyleFileError(f"units is one of {', '.join(UNITS)}, not {self.units!r}.")
         names = [r.name for r in self.renderers]
         if len(set(names)) != len(names):
             raise StyleFileError(f"Two renderers share a name in {self.name!r}.")
@@ -366,7 +384,7 @@ def _style_of(look: Style | str, sheet: StyleSheet, drawing: Drawing, where: str
     return found
 
 
-def _with_data(s: Style, data, record) -> Style:
+def _with_data(s: Style, data, record, k: float = 1.0) -> Style:
     """``s`` with its data-defined values worked out for one part."""
     values: dict = {}
     for name, text in data:
@@ -380,12 +398,37 @@ def _with_data(s: Style, data, record) -> Style:
                 raise StyleFileError(f"{name} = {text!r} gave {v!r}, not a number.") from None
             if not math.isfinite(v):
                 continue
+            if name == "width":
+                v *= k
         elif name == "visible":
             v = truthy(v)
         else:
             v = str(v)
         values[name] = v
     return replace(s, **values)
+
+
+def _sized(s: Style | str, k: float):
+    """A style's lengths times ``k``: its width, dash pattern and symbol."""
+    if k == 1.0 or isinstance(s, str):
+        return s
+    return replace(s, width=None if s.width is None else s.width * k,
+                   pattern=s.pattern and tuple(v * k for v in s.pattern),
+                   symbol=s.symbol and scale_symbol(s.symbol, k))  # fmt: skip
+
+
+def _sized_renderer(r, k: float):
+    if k == 1.0:
+        return r
+    if isinstance(r, Single):
+        return replace(r, style=_sized(r.style, k))
+    if isinstance(r, Categorized):
+        default = None if r.default is None else _sized(r.default, k)
+        cats = tuple(replace(c, style=_sized(c.style, k)) for c in r.categories)
+        return replace(r, categories=cats, default=default)
+    if isinstance(r, Graduated):
+        return replace(r, ranges=tuple(replace(g, style=_sized(g.style, k)) for g in r.ranges))
+    return replace(r, rules=tuple(replace(x, style=_sized(x.style, k)) for x in r.rules))
 
 
 def apply_style(drawing: Drawing, sheet: StyleSheet) -> Drawing:
@@ -409,6 +452,10 @@ def apply_style(drawing: Drawing, sheet: StyleSheet) -> Drawing:
     StyleFileError
         If a rule names a style that neither has.
     """
+    k = drawing.stroke if sheet.units == "stroke" else 1.0
+    sized = {name: _sized(s, k) for name, s in sheet.styles.items()}
+    sheet = replace(sheet, styles=sized, renderers=tuple(_sized_renderer(r, k)
+                                                         for r in sheet.renderers))  # fmt: skip
     styles = dict(drawing.styles)
     for name, s in sheet.styles.items():
         styles[name] = s.over(drawing.styles[name]) if name in drawing.styles else s
@@ -436,7 +483,7 @@ def apply_style(drawing: Drawing, sheet: StyleSheet) -> Drawing:
             out = []
             for rule, _test, name in hits:
                 if rule.data:
-                    look = _with_data(styles[name], rule.data, record)
+                    look = _with_data(styles[name], rule.data, record, k)
                     if look != styles[name]:
                         if look not in computed:
                             computed[look] = f"{name}#{len(computed) + 1}"
@@ -579,7 +626,9 @@ def _rgb(c: str) -> tuple[int, int, int]:
 # --- reading -----------------------------------------------------------------------------------
 
 _STYLE_KEYS = {f.name for f in fields(Style)}
-_LAYER_TYPES = {"line": SimpleLine, "fill": SimpleFill}
+_LAYER_TYPES = {"line": SimpleLine, "fill": SimpleFill, "marker-line": MarkerLine,
+                "hash-line": HashLine, "arrow-line": ArrowLine, "cross-out": CrossOut}  # fmt: skip
+_TYPE_NAMES = {kind: name for name, kind in _LAYER_TYPES.items()}
 
 
 def _check_keys(table: Mapping, allowed: set[str], where: str) -> None:
@@ -720,7 +769,7 @@ def loads_style(text: str) -> StyleSheet:
     head = data.get("style")
     if not isinstance(head, Mapping) or "name" not in head:
         raise StyleFileError("A style file starts with a [style] table that has a name.")
-    _check_keys(head, {"name", "schema", "source", "description"}, "[style]")
+    _check_keys(head, {"name", "schema", "source", "description", "units"}, "[style]")
     schema = head.get("schema", SCHEMA)
     if not isinstance(schema, int) or schema > SCHEMA or schema < 1:
         raise StyleFileError(f"This style file is schema {schema!r}; this library reads "
@@ -730,8 +779,69 @@ def loads_style(text: str) -> StyleSheet:
         if isinstance(s, str):
             raise StyleFileError(f"[styles.{n}] is a table, not the name {s!r}.")
     renderers = tuple(_renderer(r, i) for i, r in enumerate(data.get("renderers", ())))
+    units = head.get("units", "drawing")
     return StyleSheet(head["name"], styles, renderers, head.get("source", ""),  # type: ignore[arg-type]
-                      head.get("description", ""), schema)  # fmt: skip
+                      head.get("description", ""), schema, units)  # fmt: skip
+
+
+def builtin_styles() -> tuple[str, ...]:
+    """The names of the style files that come with the library, for ``builtin_style``.
+
+    Returns
+    -------
+    tuple[str, ...]
+        The names.
+
+    Examples
+    --------
+    >>> "phases" in builtin_styles()
+    True
+    """
+    from importlib import resources
+
+    folder = resources.files("ictdesign.data").joinpath("styles")
+    return tuple(sorted(p.name.removesuffix(".toml") for p in folder.iterdir()
+                        if p.name.endswith(".toml")))  # fmt: skip
+
+
+def builtin_style(name: str) -> StyleSheet:
+    """A style file that comes with the library, by name; ``builtin_styles()`` lists them.
+
+    * ``"phases"``: project phases by each part's ``phase`` data, as construction drawings
+      tell them apart: ``new`` (or ``proposed``) keeps its own look; ``existing`` (to remain)
+      is drawn light gray and thin, with a pale fill; ``demolition`` (``demolish``,
+      ``remove``, ``existing-remove``, ``existing to be removed``) is dashed, with crosses
+      along lines and an X across areas. A part without a phase is left as it is.
+
+    Parameters
+    ----------
+    name
+        The style's name.
+
+    Returns
+    -------
+    StyleSheet
+        The style sheet.
+
+    Raises
+    ------
+    StyleFileError
+        If there is none of that name.
+
+    Examples
+    --------
+    >>> from ictdesign.draw import Drawing, Meta, Rect
+    >>> d = Drawing().add(Rect(0, 0, 600, 1200, meta=Meta.of("A01", "rack", phase="existing")))
+    >>> apply_style(d, builtin_style("phases")).items[0].style
+    'Phase.existing'
+    """
+    from importlib import resources
+
+    if name not in builtin_styles():
+        raise StyleFileError(f"No built-in style {name!r}; use one of "
+                             f"{', '.join(builtin_styles())}.")  # fmt: skip
+    folder = resources.files("ictdesign.data").joinpath("styles")
+    return loads_style(folder.joinpath(f"{name}.toml").read_text(encoding="utf-8"))
 
 
 def load_style(path: str | Path) -> StyleSheet:
@@ -781,7 +891,7 @@ def _table(obj, skip: tuple[str, ...] = ()) -> dict:
         if isinstance(v, Hatch):
             v = _table(v)
         elif f.name == "symbol":
-            v = [{"type": "line" if isinstance(x, SimpleLine) else "fill", **_table(x)} for x in v]
+            v = [{"type": _TYPE_NAMES[type(x)], **_table(x)} for x in v]
         out[f.name] = list(v) if isinstance(v, tuple) else v
     return out
 
@@ -819,6 +929,8 @@ def dumps_style(sheet: StyleSheet) -> str:
         lines.append(f"source = {_toml(sheet.source)}")
     if sheet.description:
         lines.append(f"description = {_toml(sheet.description)}")
+    if sheet.units != "drawing":
+        lines.append(f"units = {_toml(sheet.units)}")
     for name, s in sheet.styles.items():
         lines += ["", f"[styles.{_key(name)}]"]
         lines += [f"{k} = {_toml(v)}" for k, v in _table(s).items()]

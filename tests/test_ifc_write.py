@@ -346,3 +346,30 @@ def test_files_follow_the_buildingsmart_rules_on_types_and_deprecations(schema):
         }
     else:
         assert story.Elevation is not None
+
+
+@needs_ifc
+def test_racks_and_cables_carry_their_phase():
+    """A rack's and a cable's status become the IFC phase in Status of their Pset_*Common."""
+    import dataclasses as dc
+
+    import ifcopenshell.util.element
+
+    from ictdesign.ifc.model import PHASES
+    from ictdesign.ifc.write import to_ifc
+
+    lay, plant = room()
+    lay.racks[0] = dc.replace(lay.racks[0], status="deprecated")
+    plant.cables[0] = dc.replace(plant.cables[0], status="planned")
+    f = to_ifc(lay, plant, issued="2026-12-13")
+    phases = {}
+    for e in [*f.by_type("IfcFurniture"), *f.by_type("IfcCableSegment")]:
+        psets = ifcopenshell.util.element.get_psets(e, psets_only=True)
+        common = {"IfcFurniture": "Pset_FurnitureTypeCommon",
+                  "IfcCableSegment": "Pset_CableSegmentTypeCommon"}[e.is_a()]  # fmt: skip
+        ict = psets["ICT_Rack" if e.is_a("IfcFurniture") else "ICT_Cable"]["Status"]
+        (phase,) = psets[common]["Status"]  # an enumerated value: a list of one
+        assert phase == PHASES[ict]
+        phases.setdefault(e.is_a(), set()).add(phase)
+    assert phases == {"IfcFurniture": {"DEMOLISH", "NEW"},
+                      "IfcCableSegment": {"NEW", "EXISTING"}}  # fmt: skip

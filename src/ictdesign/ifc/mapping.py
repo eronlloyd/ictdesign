@@ -122,10 +122,19 @@ DEPRECATED: dict[str, dict[str, dict[str, str]]] = {
 IFC102): IFC 4.3 folds tees and crosses into ``JUNCTION`` and reducers into ``TRANSITION``;
 a proxy's provisions have no replacement, so they become ``USERDEFINED``."""
 
-PROPERTY_ENUMERATIONS: dict[str, tuple[str, ...]] = {
-    "PEnum_ConduitShapeType": ("CIRCULAR", "OVAL", "OTHER", "NOTKNOWN", "UNSET"),
-}
-"""The standard property enumerations the library writes, as both schemas define them: a
+PROPERTY_ENUMERATIONS: dict[str, dict[str, tuple[str, ...]]] = {
+    "IFC4X3_ADD2": {
+        "PEnum_ConduitShapeType": ("CIRCULAR", "OVAL", "OTHER", "NOTKNOWN", "UNSET"),
+        "PEnum_ElementStatus": ("DEMOLISH", "EXISTING", "NEW", "TEMPORARY", "OTHER", "NOTKNOWN",
+                                "UNSET"),
+    },
+    "IFC4": {
+        "PEnum_ConduitShapeType": ("CIRCULAR", "OVAL", "OTHER", "NOTKNOWN", "UNSET"),
+        "PEnum_ElementStatus": ("NEW", "EXISTING", "DEMOLISH", "TEMPORARY", "OTHER", "NOTKNOWN",
+                                "UNSET"),
+    },
+}  # fmt: skip
+"""The standard property enumerations the library writes, as each schema defines them: a
 property whose value kind is one of these is written as an ``IfcPropertyEnumeratedValue``
 (buildingSMART rule PSE001)."""
 
