@@ -25,4 +25,6 @@
   switches they are patched to and each switch's PoE budget from the model
 * ``enclosures``: splice closures, wall-mount telecommunications enclosures and ZDA enclosures
   placed on a floor, with their capacity checked
+* ``labels``: the ANSI/TIA-606 labels of a floor's outlets, jacks, cables, pathways, firestop,
+  bonding, entrance and enclosures, checked and exported for a label printer
 """

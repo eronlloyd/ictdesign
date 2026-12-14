@@ -106,6 +106,7 @@ nav = [
       { "cabling.enclosures" = "reference/cabling/enclosures.md" },
       { "cabling.horizontal" = "reference/cabling/horizontal.md" },
       { "cabling.hybrids" = "reference/cabling/hybrids.md" },
+      { "cabling.labels" = "reference/cabling/labels.md" },
       { "cabling.patching" = "reference/cabling/patching.md" },
       { "cabling.polarity" = "reference/cabling/polarity.md" },
       { "cabling.racksheet" = "reference/cabling/racksheet.md" },

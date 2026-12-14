@@ -620,3 +620,34 @@ error (size): TR-4 is 3 m x 2.5 m; a TR serving 720 m² is at least 3 m x 2.8 m.
 ![The Level 4 plan with closet TR-4 in the corner outlined in red and marked too small, needing 3 m by 2.8 m](images/horizontal-sizing-plan.svg)
 
 ![The room sizing table: TR-4, 3 m by 2.5 m, serving 720 m², needing 3 m by 2.8 m](images/horizontal-sizing-schedule.svg)
+
+## Label everything
+
+Every element on the plan takes a label. [`cabling.labels`](../reference/cabling/labels.md)
+gives each its ANSI/TIA-606 identifier, after a `prefix` such as a floor code if you give one. A
+jack and its cable carry the panel port the cable lands on, and every other element carries its
+tag. A cable, conductor, pathway or sleeve is labeled at both ends, and a firestop penetration on
+both sides of its barrier, with its system category. `check` finds two elements with the same
+label, a jack with no cable to label, and text a printer may not take. `label_csv` writes them all for the label printer:
+
+```pycon
+>>> from ictdesign.cabling.labels import check as check_labels
+>>> from ictdesign.cabling.labels import label_csv, label_table
+>>> check_labels(lay)
+[]
+>>> for line in label_csv(lay).splitlines()[:5]:
+...     print(line)
+Label,Kind,Element,Copies,X (mm),Y (mm)
+2-100,outlet,2-100,1,3000,4500
+2TR.A01-40:01,jack,2-100 jack 1,1,3000,4500
+2TR.A01-40:01,cable,2-100 jack 1,2,3000,4500
+2TR.A01-40:02,jack,2-100 jack 2,1,3000,4500
+>>> table = label_table(lay)
+>>> sheet = Drawing(view=(-5, -5, table.width + 10, table.height() + 10))
+>>> _ = sheet.add(*table.draw(0, 0))
+
+```
+
+<!-- output: sheet as horizontal-labels.svg -->
+
+![The label schedule for Level 2: each outlet, jack and cable, the consolidation point, the pathways, sleeves and drops, the firestop penetrations, the busbar and bonds and the devices, with the copies each takes](images/horizontal-labels.svg)
