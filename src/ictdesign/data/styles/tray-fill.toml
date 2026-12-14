@@ -1,0 +1,33 @@
+# Built-in style: trays shaded by their fill, for drawings whose trays carry their fill in
+# their Meta data (kind "tray", "fill_pct"): under 40 % green, 40 to 50 % amber, 50 % and over
+# red and dashed. The breaks are a common design target and limit, not a standard's table;
+# copy the file and change them to your project's.
+
+[style]
+name = "Tray fill review"
+schema = 1
+source = "ictdesign.dev"
+description = "Trays shaded by fill: under 40 %, 40 to 50 %, and 50 % and over"
+units = "stroke"  # widths are multiples of the drawing's line width
+
+[[renderers]]
+name = "Fill"
+type = "graduated"
+applies = "kind = 'tray'"
+value = "fill_pct"
+
+[[renderers.ranges]]
+upper = 40
+label = "Under 40 %"
+style = { stroke = "#2f855a", width = 4 }
+
+[[renderers.ranges]]
+lower = 40
+upper = 50
+label = "40 to 50 %"
+style = { stroke = "#d69e2e", width = 4 }
+
+[[renderers.ranges]]
+lower = 50
+label = "50 % and over"
+style = { stroke = "#c53030", width = 4, pattern = [6, 2] }
