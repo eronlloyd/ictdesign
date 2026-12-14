@@ -131,6 +131,8 @@ from .shapes import (
     Slot,
     Style,
     Text,
+    TextBackground,
+    TextShadow,
     Use,
 )
 from .svg import svg_file, svg_frames, to_svg, to_svg_fragment
@@ -144,7 +146,8 @@ __all__ = [
     "RACK_UNIT_MM", "RACK_WIDTH_MM", "circle_hull", "convex_hull", "grid", "open_corner",
     "rack_y", "stack",
     "Arc", "Circle", "Component", "Dim", "Earth", "Group", "Hatch", "Line", "Meta", "Polygon",
-    "Polyline", "Rect", "Ring", "Style", "Text", "Use", "Anchor", "Slot", "Curve",
+    "Polyline", "Rect", "Ring", "Style", "Text", "TextBackground", "TextShadow", "Use", "Anchor",
+    "Slot", "Curve",
     "svg_file", "svg_frames", "to_svg", "to_svg_fragment",
     "fit_size", "text_width", "truncate", "wrap",
     "IDENTITY", "Transform", "rotate", "scale", "translate",

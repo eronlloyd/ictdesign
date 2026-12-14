@@ -792,10 +792,9 @@ def layer_style(layer: SymbolLayer) -> Style:
 
     Examples
     --------
-    >>> layer_style(SimpleLine("#c53030", 0.5, pattern=(4, 1)))
-    Style(fill=None, stroke='#c53030', width=0.5, dash=None, color=None, hatch=None, \
-cad_color=None, opacity=None, layer=None, linetype=None, visible=None, animation=None, \
-pattern=(4, 1), symbol=None)
+    >>> s = layer_style(SimpleLine("#c53030", 0.5, pattern=(4, 1)))
+    >>> s.stroke, s.width, s.pattern
+    ('#c53030', 0.5, (4, 1))
     """
     if isinstance(layer, MarkerLine):
         return Style(fill=layer.fill, stroke=layer.stroke if MARKER_FILLED[layer.marker]

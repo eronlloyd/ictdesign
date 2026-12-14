@@ -77,6 +77,7 @@ from pathlib import Path
 from ..errors import ICTDesignError
 from .drawing import Drawing
 from .expressions import ExpressionError, meta_record, parse, truthy
+from .labels import scale_label
 from .shapes import (
     Arc,
     Circle,
@@ -90,6 +91,8 @@ from .shapes import (
     Rect,
     Style,
     Text,
+    TextBackground,
+    TextShadow,
 )
 from .symbols import (
     ArrowLine,
@@ -413,12 +416,13 @@ def _with_data(s: Style, data, record, k: float = 1.0) -> Style:
 
 
 def _sized(s: Style | str, k: float):
-    """A style's lengths times ``k``: its width, dash pattern and symbol."""
+    """A style's lengths times ``k``: its width, dash pattern, symbol and label lengths."""
     if k == 1.0 or isinstance(s, str):
         return s
-    return replace(s, width=None if s.width is None else s.width * k,
-                   pattern=s.pattern and tuple(v * k for v in s.pattern),
-                   symbol=s.symbol and scale_symbol(s.symbol, k))  # fmt: skip
+    s = replace(s, width=None if s.width is None else s.width * k,
+                pattern=s.pattern and tuple(v * k for v in s.pattern),
+                symbol=s.symbol and scale_symbol(s.symbol, k))  # fmt: skip
+    return scale_label(s, k)
 
 
 def _sized_renderer(r, k: float):
@@ -675,6 +679,17 @@ def _style(value, where: str) -> Style | str:
             raise StyleFileError(f"{where}: hatch is a table (pattern, scale, angle, color).")
         _check_keys(h, {f.name for f in fields(Hatch)}, f"{where}.hatch")
         args["hatch"] = Hatch(**h)
+    for key, kind in (("background", TextBackground), ("shadow", TextShadow)):
+        if key in args:
+            t = args[key]
+            if not isinstance(t, Mapping):
+                raise StyleFileError(f"{where}: {key} is a table "
+                                     f"({', '.join(f.name for f in fields(kind))}).")  # fmt: skip
+            _check_keys(t, {f.name for f in fields(kind)}, f"{where}.{key}")
+            try:
+                args[key] = kind(**t)
+            except ICTDesignError as e:
+                raise StyleFileError(f"{where}.{key}: {e}") from None
     if "pattern" in args:
         args["pattern"] = tuple(args["pattern"])
     if "symbol" in args:
@@ -894,7 +909,7 @@ def _table(obj, skip: tuple[str, ...] = ()) -> dict:
         v = getattr(obj, f.name)
         if f.name in skip or v is None or v == f.default:
             continue
-        if isinstance(v, Hatch):
+        if isinstance(v, Hatch | TextBackground | TextShadow):
             v = _table(v)
         elif f.name == "symbol":
             v = [{"type": _TYPE_NAMES[type(x)], **_table(x)} for x in v]
