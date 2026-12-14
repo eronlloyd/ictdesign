@@ -55,7 +55,8 @@ TABLES = [("cables", "cable"), ("depth", "requirement"), ("duraline", "microduct
           ("rf_materials", "material"), ("rf_propagation", "site_general"),
           ("rf_propagation", "floor_loss"), ("rf_propagation", "inh"),
           ("security_hardware", "category"),
-          ("security_hardware", "function"), ("security_hardware", "finish")]  # fmt: skip
+          ("security_hardware", "function"), ("security_hardware", "finish"),
+          ("security_hardware", "hinge_rule")]  # fmt: skip
 
 
 @pytest.mark.parametrize("name", FILES)

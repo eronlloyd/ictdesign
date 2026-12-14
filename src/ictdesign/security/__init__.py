@@ -3,6 +3,8 @@ video, access control, intrusion and perimeter detection (#412).
 
 * ``doors``: openings (size, rating, handing), hardware items by BHMA category and grade, lock
   functions and finishes, and hardware sets in schedule order
+* ``schedule``: a project's door schedule, its openings and sets, and the checks that they
+  agree and that each set is complete
 
 Code values the package rests on are planning values: every data row carries
 ``needs_validation`` until it has been checked against the edition it cites (IBC 2021 for

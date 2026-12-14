@@ -388,3 +388,28 @@ us = "US28"
 name = "Aluminum painted"
 source = "ANSI/BHMA A156.18, Materials and Finishes"
 needs_validation = true
+
+# [[hinge_rule]]: how many hinges a leaf takes for its height: up to max_height_in, hinges.
+# A taller leaf than the last row needs a hinge for each 30 in or part of it. A continuous hinge
+# replaces them.
+
+[[hinge_rule]]
+slug = "up-to-60-in"
+max_height_in = 60
+hinges = 2
+source = "Door hardware practice (DHI guidance, by reference): one hinge for each 30 in of door height or part of it"
+needs_validation = true
+
+[[hinge_rule]]
+slug = "up-to-90-in"
+max_height_in = 90
+hinges = 3
+source = "Door hardware practice (DHI guidance, by reference): one hinge for each 30 in of door height or part of it"
+needs_validation = true
+
+[[hinge_rule]]
+slug = "up-to-120-in"
+max_height_in = 120
+hinges = 4
+source = "Door hardware practice (DHI guidance, by reference): one hinge for each 30 in of door height or part of it"
+needs_validation = true
