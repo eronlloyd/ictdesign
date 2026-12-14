@@ -44,7 +44,7 @@ from __future__ import annotations
 
 import itertools
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any
 
@@ -52,14 +52,14 @@ from .._compat import keywords
 from ..cabling.cables import CableLine
 from ..errors import ICTDesignError
 from ..problems import Problem
-from .components import Component, components
+from .components import _TRAY_FILL, Component, components
 from .components import fill as component_fill
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..spaces.routes import Route
 
-__all__ = ["Cable", "CablePlan", "RoutedCable", "RoutingError", "SegmentFill", "Stretch",
-           "fill_plan", "route_cables"]  # fmt: skip
+__all__ = ["Cable", "CablePlan", "Lane", "LaneFill", "RoutedCable", "RoutingError",
+           "SegmentFill", "Stretch", "fill_plan", "route_cables"]  # fmt: skip
 
 _EPS = 1.0  # mm: as pathways.components, points this close are the same point
 STATUSES = ("ok", "dense", "over", "unsized")
@@ -73,20 +73,56 @@ class RoutingError(ICTDesignError):
 class Cable:
     """A cable to route: its ``name``, its two ends ``a`` and ``b`` (a rack's index in the
     layout, the rack, or its name, grid location, TIA-606 identifier or facility ID), what it
-    is (``line``: one cable, or a bundle of ``line.count`` cables run together) and the slack
-    left at each end, in meters, for the service loop and the run inside the rack."""
+    is (``line``: one cable, or a bundle of ``line.count`` cables run together), the slack
+    left at each end, in meters, for the service loop and the run inside the rack, and the
+    ``lane`` it takes in trays divided into lanes (``Lane``); left empty, its type picks
+    one."""
 
     name: str
     a: object
     b: object
     line: CableLine
     slack_m: float = 0.0
+    lane: str = ""  # the lane it takes in trays that have lanes; "" to go by its type
 
     def __post_init__(self):
         if not self.name:
             raise RoutingError("A cable needs a name.")
         if not (math.isfinite(self.slack_m) and self.slack_m >= 0):
             raise RoutingError(f"{self.name}: slack_m must be 0 or more.")
+
+
+@dataclass(frozen=True, slots=True)
+class Lane:
+    """A lane of a tray: its ``name``, its ``width_mm`` (None for the width the other lanes
+    leave, as in ``pathways.tray.LaneInput``), and the ``cable_types`` (``cabling.cables``
+    slugs such as ``cat6a``) that go in it unless a cable names its lane. A lane with no
+    ``cable_types`` takes every cable no other lane takes; with two such lanes, each cable
+    names its own. Lanes are laid out across the tray
+    from its left, looking from its first point toward its last."""
+
+    name: str
+    width_mm: float | None = None
+    cable_types: tuple[str, ...] = ()
+
+    def __post_init__(self):
+        if not self.name:
+            raise RoutingError("A lane needs a name.")
+
+
+@dataclass(frozen=True, slots=True)
+class LaneFill:
+    """One lane of a stretch: its name and width, the cables in it and their count, its fill
+    and limit in percent, the ``dense_pct`` it is held to, and its ``status``."""
+
+    name: str
+    width_mm: float
+    cables: tuple[str, ...]
+    count: int
+    fill_pct: float
+    limit_pct: float
+    dense_pct: float | None
+    status: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -114,7 +150,9 @@ class RoutedCable:
 class Stretch:
     """A piece of a segment that the same cables run along: where it starts and ends, in mm
     from the segment's first point, the cables in it and their count, and its fill result,
-    fill and limit in percent, ``dense_pct`` and ``status``, as for a ``SegmentFill``."""
+    fill and limit in percent, ``dense_pct`` and ``status``, as for a ``SegmentFill``. In a
+    tray with lanes, ``lanes`` gives each lane's fill, and the fill, limit and status are the
+    fullest lane's."""
 
     start_mm: float
     end_mm: float
@@ -125,6 +163,7 @@ class Stretch:
     limit_pct: float | None
     dense_pct: float | None
     status: str
+    lanes: tuple[LaneFill, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -275,9 +314,10 @@ def _passes(legs, segs, fits):
     return seg_keys, fit_keys, spans
 
 
-@keywords("standard", "dense_pct")
+@keywords("standard", "dense_pct", "lanes")
 def route_cables(layout, cables: Sequence[Cable], *, standard: str = "tia",
-                 dense_pct: float | None = None) -> CablePlan:  # fmt: skip
+                 dense_pct: float | None = None,
+                 lanes: Mapping[str, Sequence[Lane]] | None = None) -> CablePlan:  # fmt: skip
     """Route every cable through the layout's pathways by the shortest route
     (``spaces.routes``) and work out the fill of every tray segment it passes through.
 
@@ -285,7 +325,11 @@ def route_cables(layout, cables: Sequence[Cable], *, standard: str = "tia",
     limit is a ``fill`` error; one over ``dense_pct`` (by default the standard's target for
     the initial installation, none for ``nec``) is a ``dense-fill`` warning. Raises
     ``RoutingError`` for an end that names no rack, a rack with no pathway, or two ends no
-    route joins."""
+    route joins.
+
+    ``lanes`` divides trays into lanes, by pathway name: each cable takes the lane it names,
+    else the lane for its cable type, else the lane that takes any cable, and each lane's fill
+    is worked out and checked on its own, as ``pathways.tray.calculate_lanes`` does."""
     from ..spaces.keys import rack_key
     from ..spaces.routes import legs, network
 
@@ -295,6 +339,14 @@ def route_cables(layout, cables: Sequence[Cable], *, standard: str = "tia",
     for n in names:
         if names.count(n) > 1:
             raise RoutingError(f"Two cables are named {n!r}; give each its own name.")
+    lanes = {k: tuple(v) for k, v in (lanes or {}).items() if v}
+    known = {w.name for w in layout.pathways}
+    for k, ls in lanes.items():
+        if k not in known:
+            raise RoutingError(f"Lanes are given for {k!r}, which is not a pathway of the layout.")
+        lane_names = [ln.name for ln in ls]
+        if len(set(lane_names)) < len(lane_names):
+            raise RoutingError(f"{k}: two lanes have the same name.")
     parts = components(layout)
     segs: dict[str, list[Component]] = {}
     for c in parts:
@@ -332,29 +384,71 @@ def route_cables(layout, cables: Sequence[Cable], *, standard: str = "tia",
         through = [rc.cable for rc in routed if c.key in rc.segments]
         if not through:
             continue
-        stretches = _stretches(c, through, along_, standard, dense_pct)
+        stretches = _stretches(c, through, along_, standard, dense_pct, lanes.get(c.pathway, ()))
         worst = max(stretches, key=lambda t: (t.fill_pct or 0.0, t.count))
         fills.append(SegmentFill(c.key, c.pathway, c, tuple(t.name for t in through),
                                  worst.count, worst.result, worst.fill_pct, worst.limit_pct,
                                  worst.dense_pct, worst.status, stretches))  # fmt: skip
-        pct, limit, dense, count, result = (worst.fill_pct, worst.limit_pct, worst.dense_pct,
-                                            worst.count, worst.result)  # fmt: skip
-        refs = (c.key, *worst.cables)
-        where = f"{c.pathway} ({c.key}) is {pct:.1f}% full"
-        if len(stretches) > 1:
-            where += f" from {worst.start_mm / 1000:.1f} to {worst.end_mm / 1000:.1f} m along it"
-        if worst.status == "over":
-            problems.append(Problem("fill", f"{where}, over its {limit:g}% limit "
-                                    f"({_label(standard)}): route some of its {count} cables "
-                                    "another way or use a wider or deeper tray.", refs,
-                                    "error", result.reference))  # fmt: skip
-        elif worst.status == "dense":
-            basis = "a designer's limit" if dense_pct is not None else _label(standard)
-            problems.append(Problem("dense-fill", f"{where}, over the {dense:g}% kept for the "
-                                    f"initial installation ({basis}): route some of its {count} "
-                                    "cables another way or use a wider tray.", refs, "warning",
-                                    "" if dense_pct is not None else result.reference))  # fmt: skip
+        problems += _problems(c, stretches, standard, dense_pct)
     return CablePlan(tuple(routed), tuple(fills), tuple(problems), standard, labels)
+
+
+def _problems(c: Component, stretches: tuple[Stretch, ...], standard: str,
+              dense_pct: float | None) -> list[Problem]:  # fmt: skip
+    """The fill problems of a segment: one for each lane (or the whole tray) at its fullest
+    stretch."""
+    units: dict[str, list[tuple[Stretch, Stretch | LaneFill]]] = {}
+    for t in stretches:
+        if t.result is None:
+            continue
+        for u in t.lanes or (t,):
+            units.setdefault(u.name if isinstance(u, LaneFill) else "", []).append((t, u))
+    out = []
+    for lane, found in units.items():
+        t, u = max(found, key=lambda tu: (tu[1].fill_pct or 0.0, tu[1].count))
+        pct, limit, dense = u.fill_pct, u.limit_pct, u.dense_pct
+        count, status, cables = u.count, u.status, u.cables
+        if status not in ("over", "dense"):
+            continue
+        refs = (c.key, *cables)
+        where = f"{c.pathway} ({c.key})" + (f", lane {lane}," if lane else "")
+        where += f" is {pct:.1f}% full"
+        if len(stretches) > 1:
+            where += f" from {t.start_mm / 1000:.1f} to {t.end_mm / 1000:.1f} m along it"
+        wider = "a wider lane" if lane else "a wider tray"
+        if status == "over":
+            out.append(Problem("fill", f"{where}, over its {limit:g}% limit "
+                               f"({_label(standard)}): route some of its {count} cables "
+                               f"another way or use {wider} or a deeper tray.", refs,
+                               "error", t.result.reference))  # fmt: skip
+        else:
+            basis = "a designer's limit" if dense_pct is not None else _label(standard)
+            out.append(Problem("dense-fill", f"{where}, over the {dense:g}% kept for the "
+                               f"initial installation ({basis}): route some of its {count} "
+                               f"cables another way or use {wider}.", refs, "warning",
+                               "" if dense_pct is not None else t.result.reference))  # fmt: skip
+    return out
+
+
+def _lane_of(cable: Cable, lanes: Sequence[Lane], pathway: str) -> Lane:
+    """The lane a cable takes in a tray with ``lanes``."""
+    if cable.lane:
+        for ln in lanes:
+            if ln.name == cable.lane:
+                return ln
+        raise RoutingError(f"{cable.name} names lane {cable.lane!r}, which {pathway} does not "
+                           f"have (it has {', '.join(ln.name for ln in lanes)}).")  # fmt: skip
+    for ln in lanes:
+        if cable.line.cable_type and cable.line.cable_type in ln.cable_types:
+            return ln
+    general = [ln for ln in lanes if not ln.cable_types]
+    if len(general) == 1:
+        return general[0]
+    if general:
+        raise RoutingError(f"{cable.name} could go in any of {pathway}'s lanes "
+                           f"{', '.join(ln.name for ln in general)}: name its lane.")  # fmt: skip
+    raise RoutingError(f"No lane of {pathway} takes {cable.name} ({cable.line.label}): name "
+                       "its lane, or add a lane with no cable_types.")  # fmt: skip
 
 
 def _covers(span: tuple[float, float], at: float) -> bool:
@@ -362,7 +456,12 @@ def _covers(span: tuple[float, float], at: float) -> bool:
 
 
 def _stretches(
-    c: Component, through: list[Cable], spans, standard: str, dense_pct: float | None
+    c: Component,
+    through: list[Cable],
+    spans,
+    standard: str,
+    dense_pct: float | None,
+    lanes: Sequence[Lane] = (),
 ) -> tuple[Stretch, ...]:
     """A segment cut where cables join or leave it, with the fill of each piece."""
     seg_len = c.length_mm
@@ -380,8 +479,11 @@ def _stretches(
         if not here:
             out.append(Stretch(round(t0, 3), round(t1, 3), (), 0, None, None, None, None, "ok"))
             continue
-        result = component_fill(c, [t.line for t in here], standard=standard)
         count = sum(t.line.count for t in here)
+        if lanes and c.carrier in _TRAY_FILL:
+            out.append(_laned(c, here, lanes, standard, dense_pct, round(t0, 3), round(t1, 3)))
+            continue
+        result = component_fill(c, [t.line for t in here], standard=standard)
         if result is None:
             out.append(Stretch(round(t0, 3), round(t1, 3), names, count, None, None, None,
                                None, "unsized"))  # fmt: skip
@@ -393,6 +495,41 @@ def _stretches(
         out.append(Stretch(round(t0, 3), round(t1, 3), names, count, result, pct,
                            result.limit_pct, dense, status))  # fmt: skip
     return tuple(out)
+
+
+def _laned(c: Component, here: list[Cable], lanes: Sequence[Lane], standard: str,
+           dense_pct: float | None, t0: float, t1: float) -> Stretch:  # fmt: skip
+    """A stretch of a tray with lanes, each lane's fill worked out on its own."""
+    from ..cabling.cables import FillError
+    from .tray import LaneInput, LoadInput, calculate_lanes
+
+    taken: dict[str, list[Cable]] = {ln.name: [] for ln in lanes}
+    for t in here:
+        taken[_lane_of(t, lanes, c.pathway).name].append(t)
+    try:
+        result = calculate_lanes(standard, _TRAY_FILL[c.carrier], c.width_mm, c.depth_mm,
+                                 [LaneInput(ln.width_mm, [t.line for t in taken[ln.name]],
+                                            ln.name) for ln in lanes],
+                                 load=LoadInput(span_m=c.product.span_m))  # fmt: skip
+    except FillError as e:
+        raise RoutingError(f"{c.pathway}: {e}") from None
+    fills = []
+    for ln, comp, w in zip(lanes, result.lanes, result.lane_widths_mm, strict=True):
+        ts = taken[ln.name]
+        dense = dense_pct if dense_pct is not None else comp.target_pct
+        pct = comp.fill_pct
+        status = ("over" if not comp.passes else
+                  "dense" if dense is not None and pct > dense + 1e-9 else "ok")  # fmt: skip
+        fills.append(LaneFill(ln.name, w, tuple(t.name for t in ts),
+                              sum(t.line.count for t in ts), pct, comp.limit_pct, dense,
+                              status))  # fmt: skip
+    worst = max(fills, key=lambda f: (_RANK[f.status], f.fill_pct))
+    return Stretch(t0, t1, tuple(t.name for t in here), sum(t.line.count for t in here), result,
+                   worst.fill_pct, worst.limit_pct, worst.dense_pct, worst.status,
+                   tuple(fills))  # fmt: skip
+
+
+_RANK = {"ok": 0, "dense": 1, "over": 2}
 
 
 def _label(standard: str) -> str:
@@ -426,8 +563,10 @@ def fill_plan(layout, plan: CablePlan, *, routes: bool = True, title: str | None
     """The floor plan (``spaces.floor.floor_plan``) with every stretch of tray that carries
     cables shaded by its fill (within the target, dense, over the limit, or not sized), each
     segment's fullest stretch tagged with its fill in percent, the routed cables drawn when
-    ``routes`` is True, and a legend for the shading in an open corner."""
-    from ..draw import Rect, Style, Text
+    ``routes`` is True, and a legend for the shading in an open corner. A tray with lanes is
+    shaded lane by lane, with dashed dividers between its lanes, their names at its start,
+    and its tag naming its fullest lane."""
+    from ..draw import Line, Rect, Style, Text
     from ..draw.layout import open_corner
     from ..draw.text import text_width
     from ..spaces.floor import floor_plan
@@ -440,6 +579,9 @@ def fill_plan(layout, plan: CablePlan, *, routes: bool = True, title: str | None
         d.styles[f"fill-{status}-tag"] = Style(fill="#ffffff", stroke=color, width=14.0,
                                                layer="pathways/fill")  # fmt: skip
     d.styles["fill-label"] = Style(color="#1b1b1b", layer="pathways/fill")
+    d.styles["lane-divider"] = Style(stroke="#1b1b1b", width=14.0, dash=True,
+                                     layer="pathways/fill")  # fmt: skip
+    d.styles["lane-label"] = Style(color="#1b1b1b", layer="pathways/fill")
     taken = [p.box_mm for p in layout.racks]
     for s in plan.segments:
         c = s.component
@@ -447,29 +589,48 @@ def fill_plan(layout, plan: CablePlan, *, routes: bool = True, title: str | None
         seg_len = c.length_mm or 1.0
         ux, uy = (x1 - x0) / seg_len, (y1 - y0) / seg_len
         h = c.width_mm / 2
+        nx, ny = uy, -ux  # the tray's left, looking from its first point to its last
         worst = None
         for t in s.stretches:
             if not t.cables:
                 continue
             ax, ay = x0 + ux * t.start_mm, y0 + uy * t.start_mm
             bx, by = x0 + ux * t.end_mm, y0 + uy * t.end_mm
-            left, right = min(ax, bx), max(ax, bx)
-            top, bottom = min(ay, by), max(ay, by)
-            if abs(uy) < abs(ux):  # along x
-                top, bottom = top - h, bottom + h
-            else:
-                left, right = left - h, right + h
             title_ = (f"{s.key}, {t.start_mm / 1000:.1f} to {t.end_mm / 1000:.1f} m: {t.count} "
                       "cables" + (f", {t.fill_pct:.1f}% full of {t.limit_pct:g}%"
                                   if t.fill_pct is not None else ", not sized"))  # fmt: skip
-            d.add(Rect(left, top, right - left, bottom - top, style=f"fill-{t.status}",
-                       title=title_))  # fmt: skip
+            bands = [(h, -h, t.status, title_)]
+            if t.lanes:
+                bands, off = [], h
+                for ln in t.lanes:
+                    bands.append((off, off - ln.width_mm, ln.status,
+                                  f"{title_}; lane {ln.name}: {ln.count} cables, "
+                                  f"{ln.fill_pct:.1f}%"))  # fmt: skip
+                    off -= ln.width_mm
+            for o0, o1, status, tip in bands:
+                xs = [ax + nx * o0, ax + nx * o1, bx + nx * o0, bx + nx * o1]
+                ys = [ay + ny * o0, ay + ny * o1, by + ny * o0, by + ny * o1]
+                d.add(Rect(min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys),
+                           style=f"fill-{status}", title=tip))  # fmt: skip
             if worst is None or (t.fill_pct or 0.0) > (worst[0].fill_pct or 0.0):
                 worst = (t, (ax, ay), (bx, by), title_)
+        laned = next((t.lanes for t in s.stretches if t.lanes), ())
+        off = h
+        for k, ln in enumerate(laned):
+            if k:  # a divider between this lane and the one before
+                d.add(Line(x0 + nx * off, y0 + ny * off, x1 + nx * off, y1 + ny * off,
+                           style="lane-divider"))  # fmt: skip
+            mid = off - ln.width_mm / 2
+            d.add(Text(x0 + ux * 150 + nx * mid, y0 + uy * 150 + ny * mid, ln.name, 90,
+                       anchor="start", rotate=0.0 if abs(ux) >= abs(uy) else 90.0,
+                       style="lane-label"))  # fmt: skip
+            off -= ln.width_mm
         if worst is None:
             continue
         t, a, b, title_ = worst
         text = f"{t.fill_pct:.0f}%" if t.fill_pct is not None else "n/a"
+        if t.lanes:  # name the fullest lane
+            text = f"{max(t.lanes, key=lambda ln: ln.fill_pct).name} {text}"
         tw, th = text_width(text, 130) + 80, 220
         cx, cy = _tag_at(a, b, tw, th, taken)
         taken.append((cx - tw / 2, cy - th / 2, cx + tw / 2, cy + th / 2))
