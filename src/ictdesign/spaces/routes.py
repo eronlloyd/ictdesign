@@ -209,15 +209,16 @@ def _search(layout: Layout, ia: int, ib: int, cache=None, cost_of=None):
             raise ICTDesignError(f"{label} has no pathway over or under it.")
     targets = {node(d): d for d in ends}
     sink = ("sink", -1)  # reached from each target with its drop added, so the end drop counts
-    heap: list = []
+    heap: list = []  # (cost, order pushed, node): equal costs never compare their nodes
     best: dict = {}
     prev: dict = {}
     for d in starts:
         best[node(d)] = d.vertical_mm
-        heapq.heappush(heap, (d.vertical_mm, node(d)))
+        heapq.heappush(heap, (d.vertical_mm, len(best), node(d)))
     goal = None
+    pushed = len(heap)
     while heap:
-        cost, here = heapq.heappop(heap)
+        cost, _, here = heapq.heappop(heap)
         if here == sink:
             goal = prev[sink]
             break
@@ -232,7 +233,8 @@ def _search(layout: Layout, ia: int, ib: int, cache=None, cost_of=None):
             c = cost + step
             if c < best.get(nxt, float("inf")):
                 best[nxt], prev[nxt] = c, here
-                heapq.heappush(heap, (c, nxt))
+                pushed += 1
+                heapq.heappush(heap, (c, pushed, nxt))
     if goal is None:
         la, lb = layout.label(layout.racks[ia]), layout.label(layout.racks[ib])
         raise ICTDesignError(f"No pathway route joins {la} and {lb}.")
