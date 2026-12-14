@@ -1,0 +1,691 @@
+# Passive RF parts for DAS and radio systems: splitters, directional couplers (tappers) and
+# hybrid combiners. Read by ictdesign.network.wireless.passives.
+#
+# These are generic rows, defined by the physics of the part: a splitter divides power equally
+# (10·log10 n), a coupler taps off its coupling value and passes the rest, a 3 dB hybrid
+# combines two inputs into two outputs at half power each. Each adds excess_db of loss on every
+# path. Ratings are what a design is checked against: mhz (the range it is specified over),
+# power_w (the most average composite power at its input) and pim_dbc (its third-order
+# intermodulation with two 43 dBm tones, per IEC 62037-1; more negative is better).
+#
+# Excess loss, power and PIM are typical planning allowances, not a maker's values, so every
+# row is marked needs_validation. Use the maker's data sheet values for a design (as rows of
+# your catalog).
+#
+# A coupler's coupling_db is nominal, within ± tolerance_db.
+#
+# family: lmr (VHF and UHF land mobile, 136-520 MHz), ps (public safety, VHF to 900 MHz, for an
+# ERRCS carrying VHF or UHF with 700 and 800 MHz on one coax, 136-960 MHz), das (350-2700 MHz)
+# or wide (617-4000 MHz, for CBRS and C-band as well). A wider part loses a little more.
+
+# --- land mobile (VHF and UHF) ---------------------------------------------------------------
+
+[[splitter]]
+slug = "lmr-splitter-2"
+name = "2-way splitter, land mobile (VHF and UHF)"
+family = "lmr"
+ways = 2
+excess_db = 0.2
+mhz = [136, 520]
+power_w = 500
+pim_dbc = -153
+source = "Ideal division 10·log10(n); excess loss, power and PIM ratings are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[splitter]]
+slug = "lmr-splitter-3"
+name = "3-way splitter, land mobile (VHF and UHF)"
+family = "lmr"
+ways = 3
+excess_db = 0.3
+mhz = [136, 520]
+power_w = 500
+pim_dbc = -153
+source = "Ideal division 10·log10(n); excess loss, power and PIM ratings are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[splitter]]
+slug = "lmr-splitter-4"
+name = "4-way splitter, land mobile (VHF and UHF)"
+family = "lmr"
+ways = 4
+excess_db = 0.3
+mhz = [136, 520]
+power_w = 500
+pim_dbc = -153
+source = "Ideal division 10·log10(n); excess loss, power and PIM ratings are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[splitter]]
+slug = "lmr-splitter-8"
+name = "8-way splitter, land mobile (VHF and UHF)"
+family = "lmr"
+ways = 8
+excess_db = 0.5
+mhz = [136, 520]
+power_w = 500
+pim_dbc = -153
+source = "Ideal division 10·log10(n); excess loss, power and PIM ratings are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[coupler]]
+slug = "lmr-coupler-6"
+name = "6 dB coupler, land mobile (VHF and UHF)"
+family = "lmr"
+coupling_db = 6
+tolerance_db = 0.5
+excess_db = 0.1
+mhz = [136, 520]
+power_w = 500
+pim_dbc = -153
+source = "Ideal directional coupler, through loss −10·log10(1 − 10^(−C/10)); excess loss, tolerance, power and PIM are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[coupler]]
+slug = "lmr-coupler-7"
+name = "7 dB coupler, land mobile (VHF and UHF)"
+family = "lmr"
+coupling_db = 7
+tolerance_db = 0.5
+excess_db = 0.1
+mhz = [136, 520]
+power_w = 500
+pim_dbc = -153
+source = "Ideal directional coupler, through loss −10·log10(1 − 10^(−C/10)); excess loss, tolerance, power and PIM are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[coupler]]
+slug = "lmr-coupler-8"
+name = "8 dB coupler, land mobile (VHF and UHF)"
+family = "lmr"
+coupling_db = 8
+tolerance_db = 0.5
+excess_db = 0.1
+mhz = [136, 520]
+power_w = 500
+pim_dbc = -153
+source = "Ideal directional coupler, through loss −10·log10(1 − 10^(−C/10)); excess loss, tolerance, power and PIM are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[coupler]]
+slug = "lmr-coupler-10"
+name = "10 dB coupler, land mobile (VHF and UHF)"
+family = "lmr"
+coupling_db = 10
+tolerance_db = 0.5
+excess_db = 0.1
+mhz = [136, 520]
+power_w = 500
+pim_dbc = -153
+source = "Ideal directional coupler, through loss −10·log10(1 − 10^(−C/10)); excess loss, tolerance, power and PIM are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[coupler]]
+slug = "lmr-coupler-13"
+name = "13 dB coupler, land mobile (VHF and UHF)"
+family = "lmr"
+coupling_db = 13
+tolerance_db = 1.0
+excess_db = 0.1
+mhz = [136, 520]
+power_w = 500
+pim_dbc = -153
+source = "Ideal directional coupler, through loss −10·log10(1 − 10^(−C/10)); excess loss, tolerance, power and PIM are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[coupler]]
+slug = "lmr-coupler-15"
+name = "15 dB coupler, land mobile (VHF and UHF)"
+family = "lmr"
+coupling_db = 15
+tolerance_db = 1.0
+excess_db = 0.1
+mhz = [136, 520]
+power_w = 500
+pim_dbc = -153
+source = "Ideal directional coupler, through loss −10·log10(1 − 10^(−C/10)); excess loss, tolerance, power and PIM are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[coupler]]
+slug = "lmr-coupler-20"
+name = "20 dB coupler, land mobile (VHF and UHF)"
+family = "lmr"
+coupling_db = 20
+tolerance_db = 1.0
+excess_db = 0.1
+mhz = [136, 520]
+power_w = 500
+pim_dbc = -153
+source = "Ideal directional coupler, through loss −10·log10(1 − 10^(−C/10)); excess loss, tolerance, power and PIM are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[coupler]]
+slug = "lmr-coupler-30"
+name = "30 dB coupler, land mobile (VHF and UHF)"
+family = "lmr"
+coupling_db = 30
+tolerance_db = 1.0
+excess_db = 0.1
+mhz = [136, 520]
+power_w = 500
+pim_dbc = -153
+source = "Ideal directional coupler, through loss −10·log10(1 − 10^(−C/10)); excess loss, tolerance, power and PIM are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[hybrid]]
+slug = "lmr-hybrid-2x2"
+name = "3 dB hybrid combiner 2 × 2, land mobile (VHF and UHF)"
+family = "lmr"
+inputs = 2
+outputs = 2
+excess_db = 0.2
+isolation_db = 25
+mhz = [136, 520]
+power_w = 250
+pim_dbc = -153
+source = "Ideal 3 dB quadrature hybrid, half of each input to each output; excess loss, isolation, power and PIM are typical planning allowances (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+# --- public safety (VHF to 900 MHz) ----------------------------------------------------------
+
+[[splitter]]
+slug = "ps-splitter-2"
+name = "2-way splitter, public safety (VHF to 900 MHz)"
+family = "ps"
+ways = 2
+excess_db = 0.3
+mhz = [136, 960]
+power_w = 300
+pim_dbc = -153
+source = "Ideal division 10·log10(n); excess loss, power and PIM ratings are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[splitter]]
+slug = "ps-splitter-3"
+name = "3-way splitter, public safety (VHF to 900 MHz)"
+family = "ps"
+ways = 3
+excess_db = 0.4
+mhz = [136, 960]
+power_w = 300
+pim_dbc = -153
+source = "Ideal division 10·log10(n); excess loss, power and PIM ratings are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[splitter]]
+slug = "ps-splitter-4"
+name = "4-way splitter, public safety (VHF to 900 MHz)"
+family = "ps"
+ways = 4
+excess_db = 0.4
+mhz = [136, 960]
+power_w = 300
+pim_dbc = -153
+source = "Ideal division 10·log10(n); excess loss, power and PIM ratings are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[splitter]]
+slug = "ps-splitter-8"
+name = "8-way splitter, public safety (VHF to 900 MHz)"
+family = "ps"
+ways = 8
+excess_db = 0.6
+mhz = [136, 960]
+power_w = 300
+pim_dbc = -153
+source = "Ideal division 10·log10(n); excess loss, power and PIM ratings are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[coupler]]
+slug = "ps-coupler-6"
+name = "6 dB coupler, public safety (VHF to 900 MHz)"
+family = "ps"
+coupling_db = 6
+tolerance_db = 0.5
+excess_db = 0.2
+mhz = [136, 960]
+power_w = 300
+pim_dbc = -153
+source = "Ideal directional coupler, through loss −10·log10(1 − 10^(−C/10)); excess loss, tolerance, power and PIM are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[coupler]]
+slug = "ps-coupler-7"
+name = "7 dB coupler, public safety (VHF to 900 MHz)"
+family = "ps"
+coupling_db = 7
+tolerance_db = 0.5
+excess_db = 0.2
+mhz = [136, 960]
+power_w = 300
+pim_dbc = -153
+source = "Ideal directional coupler, through loss −10·log10(1 − 10^(−C/10)); excess loss, tolerance, power and PIM are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[coupler]]
+slug = "ps-coupler-8"
+name = "8 dB coupler, public safety (VHF to 900 MHz)"
+family = "ps"
+coupling_db = 8
+tolerance_db = 0.5
+excess_db = 0.2
+mhz = [136, 960]
+power_w = 300
+pim_dbc = -153
+source = "Ideal directional coupler, through loss −10·log10(1 − 10^(−C/10)); excess loss, tolerance, power and PIM are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[coupler]]
+slug = "ps-coupler-10"
+name = "10 dB coupler, public safety (VHF to 900 MHz)"
+family = "ps"
+coupling_db = 10
+tolerance_db = 0.5
+excess_db = 0.2
+mhz = [136, 960]
+power_w = 300
+pim_dbc = -153
+source = "Ideal directional coupler, through loss −10·log10(1 − 10^(−C/10)); excess loss, tolerance, power and PIM are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[coupler]]
+slug = "ps-coupler-13"
+name = "13 dB coupler, public safety (VHF to 900 MHz)"
+family = "ps"
+coupling_db = 13
+tolerance_db = 1.0
+excess_db = 0.2
+mhz = [136, 960]
+power_w = 300
+pim_dbc = -153
+source = "Ideal directional coupler, through loss −10·log10(1 − 10^(−C/10)); excess loss, tolerance, power and PIM are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[coupler]]
+slug = "ps-coupler-15"
+name = "15 dB coupler, public safety (VHF to 900 MHz)"
+family = "ps"
+coupling_db = 15
+tolerance_db = 1.0
+excess_db = 0.2
+mhz = [136, 960]
+power_w = 300
+pim_dbc = -153
+source = "Ideal directional coupler, through loss −10·log10(1 − 10^(−C/10)); excess loss, tolerance, power and PIM are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[coupler]]
+slug = "ps-coupler-20"
+name = "20 dB coupler, public safety (VHF to 900 MHz)"
+family = "ps"
+coupling_db = 20
+tolerance_db = 1.0
+excess_db = 0.2
+mhz = [136, 960]
+power_w = 300
+pim_dbc = -153
+source = "Ideal directional coupler, through loss −10·log10(1 − 10^(−C/10)); excess loss, tolerance, power and PIM are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[coupler]]
+slug = "ps-coupler-30"
+name = "30 dB coupler, public safety (VHF to 900 MHz)"
+family = "ps"
+coupling_db = 30
+tolerance_db = 1.0
+excess_db = 0.2
+mhz = [136, 960]
+power_w = 300
+pim_dbc = -153
+source = "Ideal directional coupler, through loss −10·log10(1 − 10^(−C/10)); excess loss, tolerance, power and PIM are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[hybrid]]
+slug = "ps-hybrid-2x2"
+name = "3 dB hybrid combiner 2 × 2, public safety (VHF to 900 MHz)"
+family = "ps"
+inputs = 2
+outputs = 2
+excess_db = 0.3
+isolation_db = 25
+mhz = [136, 960]
+power_w = 200
+pim_dbc = -153
+source = "Ideal 3 dB quadrature hybrid, half of each input to each output; excess loss, isolation, power and PIM are typical planning allowances (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+# --- DAS (350 to 2700 MHz) -------------------------------------------------------------------
+
+[[splitter]]
+slug = "das-splitter-2"
+name = "2-way splitter, DAS (350 to 2700 MHz)"
+family = "das"
+ways = 2
+excess_db = 0.2
+mhz = [350, 2700]
+power_w = 300
+pim_dbc = -153
+source = "Ideal division 10·log10(n); excess loss, power and PIM ratings are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[splitter]]
+slug = "das-splitter-3"
+name = "3-way splitter, DAS (350 to 2700 MHz)"
+family = "das"
+ways = 3
+excess_db = 0.3
+mhz = [350, 2700]
+power_w = 300
+pim_dbc = -153
+source = "Ideal division 10·log10(n); excess loss, power and PIM ratings are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[splitter]]
+slug = "das-splitter-4"
+name = "4-way splitter, DAS (350 to 2700 MHz)"
+family = "das"
+ways = 4
+excess_db = 0.3
+mhz = [350, 2700]
+power_w = 300
+pim_dbc = -153
+source = "Ideal division 10·log10(n); excess loss, power and PIM ratings are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[splitter]]
+slug = "das-splitter-8"
+name = "8-way splitter, DAS (350 to 2700 MHz)"
+family = "das"
+ways = 8
+excess_db = 0.5
+mhz = [350, 2700]
+power_w = 300
+pim_dbc = -153
+source = "Ideal division 10·log10(n); excess loss, power and PIM ratings are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[coupler]]
+slug = "das-coupler-6"
+name = "6 dB coupler, DAS (350 to 2700 MHz)"
+family = "das"
+coupling_db = 6
+tolerance_db = 0.5
+excess_db = 0.1
+mhz = [350, 2700]
+power_w = 300
+pim_dbc = -153
+source = "Ideal directional coupler, through loss −10·log10(1 − 10^(−C/10)); excess loss, tolerance, power and PIM are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[coupler]]
+slug = "das-coupler-7"
+name = "7 dB coupler, DAS (350 to 2700 MHz)"
+family = "das"
+coupling_db = 7
+tolerance_db = 0.5
+excess_db = 0.1
+mhz = [350, 2700]
+power_w = 300
+pim_dbc = -153
+source = "Ideal directional coupler, through loss −10·log10(1 − 10^(−C/10)); excess loss, tolerance, power and PIM are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[coupler]]
+slug = "das-coupler-8"
+name = "8 dB coupler, DAS (350 to 2700 MHz)"
+family = "das"
+coupling_db = 8
+tolerance_db = 0.5
+excess_db = 0.1
+mhz = [350, 2700]
+power_w = 300
+pim_dbc = -153
+source = "Ideal directional coupler, through loss −10·log10(1 − 10^(−C/10)); excess loss, tolerance, power and PIM are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[coupler]]
+slug = "das-coupler-10"
+name = "10 dB coupler, DAS (350 to 2700 MHz)"
+family = "das"
+coupling_db = 10
+tolerance_db = 0.5
+excess_db = 0.1
+mhz = [350, 2700]
+power_w = 300
+pim_dbc = -153
+source = "Ideal directional coupler, through loss −10·log10(1 − 10^(−C/10)); excess loss, tolerance, power and PIM are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[coupler]]
+slug = "das-coupler-13"
+name = "13 dB coupler, DAS (350 to 2700 MHz)"
+family = "das"
+coupling_db = 13
+tolerance_db = 1.0
+excess_db = 0.1
+mhz = [350, 2700]
+power_w = 300
+pim_dbc = -153
+source = "Ideal directional coupler, through loss −10·log10(1 − 10^(−C/10)); excess loss, tolerance, power and PIM are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[coupler]]
+slug = "das-coupler-15"
+name = "15 dB coupler, DAS (350 to 2700 MHz)"
+family = "das"
+coupling_db = 15
+tolerance_db = 1.0
+excess_db = 0.1
+mhz = [350, 2700]
+power_w = 300
+pim_dbc = -153
+source = "Ideal directional coupler, through loss −10·log10(1 − 10^(−C/10)); excess loss, tolerance, power and PIM are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[coupler]]
+slug = "das-coupler-20"
+name = "20 dB coupler, DAS (350 to 2700 MHz)"
+family = "das"
+coupling_db = 20
+tolerance_db = 1.0
+excess_db = 0.1
+mhz = [350, 2700]
+power_w = 300
+pim_dbc = -153
+source = "Ideal directional coupler, through loss −10·log10(1 − 10^(−C/10)); excess loss, tolerance, power and PIM are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[coupler]]
+slug = "das-coupler-30"
+name = "30 dB coupler, DAS (350 to 2700 MHz)"
+family = "das"
+coupling_db = 30
+tolerance_db = 1.0
+excess_db = 0.1
+mhz = [350, 2700]
+power_w = 300
+pim_dbc = -153
+source = "Ideal directional coupler, through loss −10·log10(1 − 10^(−C/10)); excess loss, tolerance, power and PIM are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[hybrid]]
+slug = "das-hybrid-2x2"
+name = "3 dB hybrid combiner 2 × 2, DAS (350 to 2700 MHz)"
+family = "das"
+inputs = 2
+outputs = 2
+excess_db = 0.2
+isolation_db = 25
+mhz = [350, 2700]
+power_w = 200
+pim_dbc = -153
+source = "Ideal 3 dB quadrature hybrid, half of each input to each output; excess loss, isolation, power and PIM are typical planning allowances (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+# --- wideband (617 to 4000 MHz) --------------------------------------------------------------
+
+[[splitter]]
+slug = "wide-splitter-2"
+name = "2-way splitter, wideband (617 to 4000 MHz)"
+family = "wide"
+ways = 2
+excess_db = 0.3
+mhz = [617, 4000]
+power_w = 300
+pim_dbc = -153
+source = "Ideal division 10·log10(n); excess loss, power and PIM ratings are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[splitter]]
+slug = "wide-splitter-3"
+name = "3-way splitter, wideband (617 to 4000 MHz)"
+family = "wide"
+ways = 3
+excess_db = 0.4
+mhz = [617, 4000]
+power_w = 300
+pim_dbc = -153
+source = "Ideal division 10·log10(n); excess loss, power and PIM ratings are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[splitter]]
+slug = "wide-splitter-4"
+name = "4-way splitter, wideband (617 to 4000 MHz)"
+family = "wide"
+ways = 4
+excess_db = 0.4
+mhz = [617, 4000]
+power_w = 300
+pim_dbc = -153
+source = "Ideal division 10·log10(n); excess loss, power and PIM ratings are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[splitter]]
+slug = "wide-splitter-8"
+name = "8-way splitter, wideband (617 to 4000 MHz)"
+family = "wide"
+ways = 8
+excess_db = 0.6
+mhz = [617, 4000]
+power_w = 300
+pim_dbc = -153
+source = "Ideal division 10·log10(n); excess loss, power and PIM ratings are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[coupler]]
+slug = "wide-coupler-6"
+name = "6 dB coupler, wideband (617 to 4000 MHz)"
+family = "wide"
+coupling_db = 6
+tolerance_db = 0.5
+excess_db = 0.2
+mhz = [617, 4000]
+power_w = 300
+pim_dbc = -153
+source = "Ideal directional coupler, through loss −10·log10(1 − 10^(−C/10)); excess loss, tolerance, power and PIM are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[coupler]]
+slug = "wide-coupler-7"
+name = "7 dB coupler, wideband (617 to 4000 MHz)"
+family = "wide"
+coupling_db = 7
+tolerance_db = 0.5
+excess_db = 0.2
+mhz = [617, 4000]
+power_w = 300
+pim_dbc = -153
+source = "Ideal directional coupler, through loss −10·log10(1 − 10^(−C/10)); excess loss, tolerance, power and PIM are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[coupler]]
+slug = "wide-coupler-8"
+name = "8 dB coupler, wideband (617 to 4000 MHz)"
+family = "wide"
+coupling_db = 8
+tolerance_db = 0.5
+excess_db = 0.2
+mhz = [617, 4000]
+power_w = 300
+pim_dbc = -153
+source = "Ideal directional coupler, through loss −10·log10(1 − 10^(−C/10)); excess loss, tolerance, power and PIM are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[coupler]]
+slug = "wide-coupler-10"
+name = "10 dB coupler, wideband (617 to 4000 MHz)"
+family = "wide"
+coupling_db = 10
+tolerance_db = 0.5
+excess_db = 0.2
+mhz = [617, 4000]
+power_w = 300
+pim_dbc = -153
+source = "Ideal directional coupler, through loss −10·log10(1 − 10^(−C/10)); excess loss, tolerance, power and PIM are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[coupler]]
+slug = "wide-coupler-13"
+name = "13 dB coupler, wideband (617 to 4000 MHz)"
+family = "wide"
+coupling_db = 13
+tolerance_db = 1.0
+excess_db = 0.2
+mhz = [617, 4000]
+power_w = 300
+pim_dbc = -153
+source = "Ideal directional coupler, through loss −10·log10(1 − 10^(−C/10)); excess loss, tolerance, power and PIM are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[coupler]]
+slug = "wide-coupler-15"
+name = "15 dB coupler, wideband (617 to 4000 MHz)"
+family = "wide"
+coupling_db = 15
+tolerance_db = 1.0
+excess_db = 0.2
+mhz = [617, 4000]
+power_w = 300
+pim_dbc = -153
+source = "Ideal directional coupler, through loss −10·log10(1 − 10^(−C/10)); excess loss, tolerance, power and PIM are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[coupler]]
+slug = "wide-coupler-20"
+name = "20 dB coupler, wideband (617 to 4000 MHz)"
+family = "wide"
+coupling_db = 20
+tolerance_db = 1.0
+excess_db = 0.2
+mhz = [617, 4000]
+power_w = 300
+pim_dbc = -153
+source = "Ideal directional coupler, through loss −10·log10(1 − 10^(−C/10)); excess loss, tolerance, power and PIM are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[coupler]]
+slug = "wide-coupler-30"
+name = "30 dB coupler, wideband (617 to 4000 MHz)"
+family = "wide"
+coupling_db = 30
+tolerance_db = 1.0
+excess_db = 0.2
+mhz = [617, 4000]
+power_w = 300
+pim_dbc = -153
+source = "Ideal directional coupler, through loss −10·log10(1 − 10^(−C/10)); excess loss, tolerance, power and PIM are typical planning allowances for low-PIM parts (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true
+
+[[hybrid]]
+slug = "wide-hybrid-2x2"
+name = "3 dB hybrid combiner 2 × 2, wideband (617 to 4000 MHz)"
+family = "wide"
+inputs = 2
+outputs = 2
+excess_db = 0.3
+isolation_db = 25
+mhz = [617, 4000]
+power_w = 200
+pim_dbc = -153
+source = "Ideal 3 dB quadrature hybrid, half of each input to each output; excess loss, isolation, power and PIM are typical planning allowances (PIM per IEC 62037-1, 2 × 43 dBm)"
+needs_validation = true

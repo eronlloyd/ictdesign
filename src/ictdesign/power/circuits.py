@@ -60,6 +60,7 @@ import math
 from dataclasses import dataclass, field
 from functools import cache
 
+from .._compat import keywords
 from ..data import rows
 from ..errors import ICTDesignError
 from .ampacity import Ampacity, AmpacityError, ampacity
@@ -102,7 +103,8 @@ def standard_ratings(edition: str = "2023", fuse: bool = False) -> tuple[int, ..
     return tuple(sorted(out))
 
 
-def protection_for(load_a: float, continuous: bool = True, edition: str = "2023",
+@keywords("edition", "fuse")
+def protection_for(load_a: float, continuous: bool = True, *, edition: str = "2023",
                    fuse: bool = False) -> int:  # fmt: skip
     """The smallest standard rating for ``load_a``, at 125 % of it for a continuous load."""
     if load_a < 0:
@@ -253,8 +255,15 @@ class Circuit:
         load, at 125 % when continuous, within the ampacity)."""
         f, c = self.feed, self.conductor
         try:
-            a = ampacity(c, self.insulation_c, self.ambient_c, self.current_carrying,
-                         f.amperage_a, self.marked_75, self.edition)  # fmt: skip
+            a = ampacity(
+                c,
+                self.insulation_c,
+                ambient_c=self.ambient_c,
+                current_carrying=self.current_carrying,
+                rating_a=f.amperage_a,
+                marked_75=self.marked_75,
+                edition=self.edition,
+            )
         except AmpacityError:
             return None, []
         out = []
@@ -276,7 +285,9 @@ class Circuit:
         load = round(sum(ld.draw_w for ld in self.loads), 2)
         v = abs(self.source_v) if self.source_v is not None else abs(f.voltage_v)
         current = f.current_a(load, v)
-        loop = loop_ohm(self.conductor, self.length_m, self.temperature_c, self.sets)
+        loop = loop_ohm(
+            self.conductor, self.length_m, temperature_c=self.temperature_c, sets=self.sets
+        )
         drop = current * loop * (math.sqrt(3) / 2 if f.three_phase else 1)
         limit = self.max_drop_pct if self.max_drop_pct is not None else _rules()["branch-drop-pct"]
         problems = []
@@ -323,7 +334,8 @@ class FeedLoad:
         return not self.problems
 
 
-def rack_feeds(rack, feeds: list[Feed], redundant: bool | None = None) -> list[FeedLoad]:
+@keywords("redundant")
+def rack_feeds(rack, feeds: list[Feed], *, redundant: bool | None = None) -> list[FeedLoad]:
     """A rack's planned draw (``spaces.racks.check``) on its ``feeds``. ``redundant`` (by
     default, when any feed is NetBox's *redundant* type) has each feed carry the whole rack, as
     A and B feeds do when one fails; otherwise the feeds share it evenly."""

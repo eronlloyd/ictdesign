@@ -5,8 +5,25 @@ fiber, as a chain of parts with losses, checked against cited limits.
   (Friis), SINR, and field strength in dBµV/m
 * ``bands``: public safety, FirstNet, cellular, CBRS and Wi-Fi bands, with their edges and
   the rule that defines each
+* ``passives``: generic 50 Ω coax by nominal size, splitters, couplers and hybrid combiners,
+  with their loss at a frequency and the power and PIM ratings a design is checked against
+* ``antennas``: generic ceiling omni, panel, sector, Yagi and dipole types with a simple
+  pattern model, gain toward any direction or point, and MSI (Planet) pattern files read
+  and written
+* ``das``: passive DAS trees from a source through coax, splitters, couplers, pads and in-line
+  two-ports to antennas, with downlink and uplink levels at every node, couplers balanced for
+  an even spread, and the checks a design review makes
+* ``propagation``: indoor path loss: free space (ITU-R P.525), ITU-R P.1238 site-general with
+  its fitted ranges and floor losses, log-distance and multi-wall, never P.1238 with walls
+* ``materials``: ITU-R P.2040 building materials, the loss through a wall of one, and walls on a
+  floor plan that a path crosses
+* ``placement``: the tree's antennas on the floor plan, with height, facing and tag
+* ``coverage``: the predicted coverage grid on a floor, best server, downlink and uplink per
+  cell, the share above a threshold (of the floor or its critical areas, with a fade margin),
+  and calibration from measured points
+* ``problems``: the ``Problem`` every wireless check reports
 
-Passive parts, antennas, DAS trees, propagation, coverage and ERRCS grading follow in 0.5.3
+ERRCS grading and drawings follow in 0.5.3
 (issue #373). Every quantity carries its unit in its name: ``_dbm``, ``_dbi``, ``_db``,
 ``_mhz``, ``_hz``, ``_m``, ``_k``.
 """

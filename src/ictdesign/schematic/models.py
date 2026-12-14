@@ -1355,7 +1355,7 @@ def from_plant(plant: Plant, rooms: dict[str, list[Rack]] | None = None, *,
         order.sort(key=lambda i, dev=dev: (far(dev, i), i))
     by_cable: dict[int, list] = {}
     for p in plant.problems():
-        for i in p.cables:
+        for i in p.refs:
             by_cable.setdefault(i, []).append(p)
     lanes: dict[int, int] = {}
     for i, c in enumerate(plant.cables):
@@ -1429,7 +1429,7 @@ def from_plant(plant: Plant, rooms: dict[str, list[Rack]] | None = None, *,
                        f"{far_tx.port.device}.")  # fmt: skip
             marks.add((-2.0, y), [_Note(message)])
         y += 3.6
-    unflagged = [p for p in plant.problems() if not p.cables]
+    unflagged = [p for p in plant.problems() if not p.refs]
     marks.add((0.0, y + 2), unflagged, "start")
     marks.list((0.0, y + 8))
     return d

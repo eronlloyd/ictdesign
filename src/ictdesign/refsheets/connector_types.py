@@ -67,8 +67,13 @@ def _faces(p: Plug) -> list[tuple[str, Use]]:
     """Each face a plug's cell shows, with its label: UPC and APC for fiber, one for copper."""
     positions = 12 if p.ferrule == "mt" else 0
     if not _fiber(p):
-        return [("", Use(plug_face(p.slug, 0, "", "copper", numbers=False), scale(FACE_SCALE)))]
-    return [(label, Use(plug_face(p.slug, positions, "unpinned", tone, numbers=False),
+        return [
+            (
+                "",
+                Use(plug_face(p.slug, 0, pins="", tone="copper", numbers=False), scale(FACE_SCALE)),
+            )
+        ]
+    return [(label, Use(plug_face(p.slug, positions, pins="unpinned", tone=tone, numbers=False),
                         scale(FACE_SCALE)))
             for label, tone in (("UPC", "smf-upc"), ("APC", "smf-apc"))]  # fmt: skip
 
@@ -357,4 +362,5 @@ def connector_types() -> ReferenceSheet:
         ),  # fmt: skip
         formats=("wide", "letter", "a4"),
         data=(type_table(), polish_table()),
+        category="Connectors and pluggables",
     )

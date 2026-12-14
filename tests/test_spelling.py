@@ -286,7 +286,8 @@ def changelog_lines(text: str):
 
 def british(name: str, text: str):
     allowed = [(text_, why) for path, text_, why in ALLOWED if path == name]
-    lines = changelog_lines(text) if name == "CHANGELOG.md" else text.splitlines()
+    changelog = name == "CHANGELOG.md" or name.startswith("changelog.d/")
+    lines = changelog_lines(text) if changelog else text.splitlines()
     for number, line in enumerate(lines, 1):
         if any(a in line for a, _ in allowed):
             continue

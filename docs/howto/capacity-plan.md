@@ -116,7 +116,7 @@ it still has to confirm. `diff` compares two revisions, so a revision is issued 
 change log:
 
 ```pycon
->>> [path for path, p in register(plan, "structural", "assumed")]
+>>> [path for path, p in register(plan, "structural", status="assumed")]
 ['floors.1.load_kn_m2']
 >>> b = CapacityPlan.loads(
 ...     text.replace(

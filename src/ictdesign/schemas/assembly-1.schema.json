@@ -125,6 +125,12 @@
       "items": {
         "$ref": "#/$defs/Plugs"
       }
+    },
+    "power": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Conductors"
+      }
     }
   },
   "required": [
@@ -139,6 +145,24 @@
   ],
   "additionalProperties": false,
   "$defs": {
+    "Conductors": {
+      "type": "object",
+      "title": "Conductors",
+      "description": "Power conductors under an assembly's jacket, as a hybrid cable carries them: ``count`` of one conductor, by its ``power.conductors`` slug (``16awg-cu-solid``), bare at both ends for terminating in the field.",
+      "properties": {
+        "count": {
+          "type": "integer"
+        },
+        "conductor": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "count",
+        "conductor"
+      ],
+      "additionalProperties": false
+    },
     "End": {
       "type": "object",
       "title": "End",

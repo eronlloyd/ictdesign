@@ -38,6 +38,8 @@ plan's (``sweep(..., fit=True)``).
 import math
 from dataclasses import dataclass
 
+from .._compat import keywords
+from ..problems import Severity
 from ..spaces.capacity import CapacityPlan, Problem
 from ..spaces.capacity import Space as PlanSpace
 from ..spaces.clearances import Clearance, clearance
@@ -113,14 +115,19 @@ def _row_room(plan: CapacityPlan, s: PlanSpace, c: Clearance) -> tuple[float, fl
     return width, depth, placed
 
 
+def _severity(p) -> Severity:
+    return "warning" if p.warning or _partial(p) else "error"
+
+
 def _partial(p) -> bool:
     """A row shorter than the row across its aisle: in a test fit, room left for racks to
     come, not a mistake."""
     return p.kind == "alignment" and "start and end together" in p.message
 
 
+@keywords("ceiling_mm")
 def fit_layout(plan: CapacityPlan, clearance_slug: str = "generic-cold-aisle",
-               ceiling_mm: float = CEILING_MM) -> Fit:  # fmt: skip
+               *, ceiling_mm: float = CEILING_MM) -> Fit:  # fmt: skip
     """The plan laid out on a floor and checked; see the module's description. Rows are
     placed with the ``clearance_slug`` of ``data/clearances.toml``, under a ``ceiling_mm``
     clear height."""
@@ -213,18 +220,19 @@ def fit_layout(plan: CapacityPlan, clearance_slug: str = "generic-cold-aisle",
             layout.pathways.append(
                 Pathway(
                     f"{group.name} tray",
-                    ((out[0].box[0], ys), (out[-1].box[2], ys)),
+                    ((out[0].box_mm[0], ys), (out[-1].box_mm[2], ys)),
                     elevation_mm=RACK_HEIGHT_MM + TRAY_ABOVE_RACK_MM,
                 )
             )
     found = [Problem(f"fit-{p.kind}", p.message, tuple(layout.label(layout.racks[i])
-                                                        for i in p.racks),
-                     "warning" if p.warning or _partial(p) else "error")
+                                                        for i in p.refs),
+                     _severity(p))
              for p in layout.check()]  # fmt: skip
-    return Fit(plan, layout, rooms, tuple(found + drift(plan, layout, rooms)))
+    return Fit(plan, layout, rooms, tuple(found + drift(plan, layout, rooms=rooms)))
 
 
-def drift(plan: CapacityPlan, layout: Layout, rooms: dict[str, Space] | None = None,
+@keywords("rooms", "tolerance")
+def drift(plan: CapacityPlan, layout: Layout, *, rooms: dict[str, Space] | None = None,
           tolerance: float = 0.05) -> list[Problem]:  # fmt: skip
     """Where a layout has drifted from its plan: a row with more or fewer racks placed than
     planned (by rack group, ``<space>-<row>``), a room larger than the plan's area for it by
@@ -262,7 +270,7 @@ def drift(plan: CapacityPlan, layout: Layout, rooms: dict[str, Space] | None = N
             continue
         fitted = layout.floor.area_m2
         if fitted > f.area_m2.value * (1 + 1e-9):
-            sev = "warning" if f.area_m2.status == "assumed" else "error"
+            sev: Severity = "warning" if f.area_m2.status == "assumed" else "error"
             out.append(Problem("area", f"The test fit takes {fitted:,.0f} m² of floor, more than "
                                f"the {f.area_m2.value:,.0f} m² of floor {f.level}.",
                                (f"floors.{f.level}.area_m2",), sev))  # fmt: skip

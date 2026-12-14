@@ -43,21 +43,21 @@ class TestGrid:
         assert g.point("AB03") == (600, 1200)
 
     def test_column_grid(self):
-        g = Grid("Columns", pitch=7200, pitch_y=6600, kind="columns")
+        g = Grid("Columns", pitch_mm=7200, pitch_y_mm=6600, kind="columns")
         assert g.location(8000, 7000) == "B-2"
         assert (g.x_label(0), g.y_label(2)) == ("1", "C")
         # past Z the lines go on as AA, AB …, never back to A
         assert [g.y_label(j) for j in (25, 26, 27)] == ["Z", "AA", "AB"]
 
     def test_snap_and_lines(self):
-        g = Grid(origin=(100, 0))
+        g = Grid(origin_mm=(100, 0))
         assert g.snap(1000) == 1300 and g.on_line(700) and not g.on_line(750)
         xs, ys = g.lines((0, 0, 1300, 600))
         assert [x for _, x in xs] == [100, 700, 1300] and [y for _, y in ys] == [0, 600]
 
     def test_bad_grids(self):
         with pytest.raises(ValueError):
-            Grid(pitch=0)
+            Grid(pitch_mm=0)
         with pytest.raises(ValueError):
             Grid(kind="hex")
         with pytest.raises(ValueError):
@@ -93,7 +93,7 @@ class TestPlacement:
     ])  # fmt: skip
     def test_footprint_and_front_right_corner(self, facing, size, front_right):
         p = PlacedRack(cab(), 0, 0, facing=facing)
-        assert p.size == size
+        assert p.size_mm == size
         assert p.front_right == pytest.approx(front_right)
 
     def test_clearance_zones_follow_the_facing(self):
@@ -104,8 +104,10 @@ class TestPlacement:
 
     def test_row_and_location(self):
         lay = Layout(room())
-        row = lay.row([cab() for _ in range(3)], (1200, 1330), "south", RackGroup("a", "Row A"))
-        assert [p.x for p in row] == [1200, 1800, 2400]
+        row = lay.row(
+            [cab() for _ in range(3)], (1200, 1330), facing="south", group=RackGroup("a", "Row A")
+        )
+        assert [p.x_mm for p in row] == [1200, 1800, 2400]
         assert [lay.location(p) for p in row] == ["AC04", "AD04", "AE04"]
         assert lay.label(row[0]) == "AC04"
 
@@ -132,9 +134,9 @@ class TestCheck:
 
     def test_a_good_layout_passes(self):
         lay = Layout(room())
-        lay.row([cab() for _ in range(4)], (1200, 1330), "south", RackGroup("a", "A"),
+        lay.row([cab() for _ in range(4)], (1200, 1330), facing="south", group=RackGroup("a", "A"),
                 clearance=COLD)  # fmt: skip
-        lay.row([cab() for _ in range(4)], (1200, 3600), "north", RackGroup("b", "B"),
+        lay.row([cab() for _ in range(4)], (1200, 3600), facing="north", group=RackGroup("b", "B"),
                 clearance=COLD)  # fmt: skip
         assert lay.check() == []
         ((a, b, kind, width, _),) = lay.aisles()
@@ -150,7 +152,7 @@ class TestCheck:
         lay.place(cab(), 3000, 2800)  # on the column
         lay.place(cab(), 3300, 2800)  # overlaps the last
         lay.place(cab(), 6000, 100, clearance=COLD, space=mda)  # rear clearance off the floor
-        lay.row([cab(), cab()], (8000, 5000), "south", RackGroup("r", "R"))
+        lay.row([cab(), cab()], (8000, 5000), facing="south", group=RackGroup("r", "R"))
         lay.place(cab(), 9200, 5050, group=RackGroup("r", "R"))  # out of line, off grid
         assert self.kinds(lay) == ["alignment", "clearance", "floor", "grid", "height", "keepout",
                                    "load", "overlap", "pathway", "space"]  # fmt: skip
@@ -190,9 +192,9 @@ class TestCheck:
 
     def test_perforated_tiles(self):
         lay = Layout(room())
-        lay.row([cab() for _ in range(4)], (1200, 1330), "south", RackGroup("a", "A"),
+        lay.row([cab() for _ in range(4)], (1200, 1330), facing="south", group=RackGroup("a", "A"),
                 clearance=COLD)  # fmt: skip
-        lay.row([cab() for _ in range(4)], (1200, 3600), "north", RackGroup("b", "B"),
+        lay.row([cab() for _ in range(4)], (1200, 3600), facing="north", group=RackGroup("b", "B"),
                 clearance=COLD)  # fmt: skip
         tiles = lay.perforate()
         assert len(tiles) == 8  # one row of tiles in front of each row of four
@@ -215,17 +217,17 @@ class TestCheck:
 
     def test_row_ends_across_an_aisle(self):
         lay = Layout(room())
-        lay.row([cab() for _ in range(4)], (1200, 1330), "south", RackGroup("a", "A"))
-        lay.row([cab() for _ in range(3)], (1200, 3600), "north", RackGroup("b", "B"))
+        lay.row([cab() for _ in range(4)], (1200, 1330), facing="south", group=RackGroup("a", "A"))
+        lay.row([cab() for _ in range(3)], (1200, 3600), facing="north", group=RackGroup("b", "B"))
         assert self.kinds(lay) == ["alignment"]
 
     def test_rows_facing_east_and_west(self):
         lay = Layout(Floor("F", rect(0, 0, 12000, 12000), grids=(Grid(),)))
-        lay.row([cab() for _ in range(4)], (1330, 1200), "east", RackGroup("a", "A"),
+        lay.row([cab() for _ in range(4)], (1330, 1200), facing="east", group=RackGroup("a", "A"),
                 clearance=COLD)  # fmt: skip
-        lay.row([cab() for _ in range(4)], (3600, 1200), "west", RackGroup("b", "B"),
+        lay.row([cab() for _ in range(4)], (3600, 1200), facing="west", group=RackGroup("b", "B"),
                 clearance=COLD)  # fmt: skip
-        lay.row([cab() for _ in range(4)], (6130, 1200), "east", RackGroup("c", "C"))
+        lay.row([cab() for _ in range(4)], (6130, 1200), facing="east", group=RackGroup("c", "C"))
         assert lay.aisles() == [("a", "b", "cold", 1200, (2400, 1200, 3600, 3600)),
                                 ("b", "c", "hot", 1460, (4670, 1200, 6130, 3600))]  # fmt: skip
         tiles = lay.perforate()
@@ -240,8 +242,8 @@ class TestCheck:
         from ictdesign.spaces.hall import Containment
 
         lay = Layout(Floor("F", rect(0, 0, 12000, 12000), grids=(Grid(),)))
-        lay.row([cab() for _ in range(4)], (1330, 1200), "east", RackGroup("a", "A"))
-        lay.row([cab() for _ in range(3)], (3600, 1200), "west", RackGroup("b", "B"))
+        lay.row([cab() for _ in range(4)], (1330, 1200), facing="east", group=RackGroup("a", "A"))
+        lay.row([cab() for _ in range(3)], (3600, 1200), facing="west", group=RackGroup("b", "B"))
         assert Containment("a", "b").box(lay) == (2400, 1200, 3600, 3000)
         assert any("Rows a and b across the cold aisle" in p.message for p in lay.check())
 
@@ -263,34 +265,34 @@ class TestCheck:
 class TestCapacity:
     def test_rows_on_an_empty_floor(self):
         lay = Layout(room())
-        found = capacity(lay, cab(), COLD)
+        found = capacity(lay, cab(), clearance=COLD)
         assert found and all(c.count == 20 for c in found)
-        assert all(c.y % 600 == 0 for c in found)
+        assert all(c.y_mm % 600 == 0 for c in found)
 
     def test_keepouts_split_rows(self):
         fl = room(keepouts=[Keepout("Column", rect(5700, 0, 600, 9600), "column")])
-        found = capacity(Layout(fl), cab(), COLD)
+        found = capacity(Layout(fl), cab(), clearance=COLD)
         assert {c.count for c in found} == {9}
 
     def test_pack_alternates_facings(self):
-        rows = pack(Layout(room()), cab(), COLD)
+        rows = pack(Layout(room()), cab(), clearance=COLD)
         assert [r.facing for r in rows][:3] == ["south", "north", "south"]
-        assert rows[1].y - rows[0].y == 1200  # the cold aisle
+        assert rows[1].y_mm - rows[0].y_mm == 1200  # the cold aisle
         footprints = [b for r in rows for b in r.boxes()]
         assert len(footprints) == sum(r.count for r in rows)
 
     def test_pack_in_a_space(self):
         lay = Layout(room())
         eda = Space("eda", "EDA", rect(6000, 0, 6000, 9600))
-        rows = pack(lay, cab(), COLD, space=eda)
-        assert rows and all(r.x0 >= 6000 for r in rows)
+        rows = pack(lay, cab(), clearance=COLD, space=eda)
+        assert rows and all(r.x0_mm >= 6000 for r in rows)
 
     def test_rows_facing_east_and_west(self):
         lay = Layout(room())
-        found = capacity(lay, cab(), COLD, facing="east")
+        found = capacity(lay, cab(), clearance=COLD, facing="east")
         assert found and all(c.facing == "east" and c.axis == "y" for c in found)
         assert {c.count for c in found} == {16}  # 9600 / 600
-        rows = pack(lay, cab(), COLD, axis="y")
+        rows = pack(lay, cab(), clearance=COLD, axis="y")
         assert [r.facing for r in rows][:2] == ["east", "west"]
         assert all(b[3] <= 9600 for r in rows for b in r.boxes())
 
@@ -301,14 +303,14 @@ class TestCapacity:
 
 def test_floor_plan_draws_everything():
     fl = room(keepouts=[Keepout("PDU", rect(10800, 8400, 1200, 1200), "electrical")],
-              grids=(Grid(), Grid("Columns", pitch=6000, kind="columns")))  # fmt: skip
+              grids=(Grid(), Grid("Columns", pitch_mm=6000, kind="columns")))  # fmt: skip
     lay = Layout(fl, [Space("eda", "EDA", rect(0, 0, 12000, 9600))], name="Plan")
-    lay.row([cab() for _ in range(4)], (1200, 1330), "south", RackGroup("a", "Row A"),
+    lay.row([cab() for _ in range(4)], (1200, 1330), facing="south", group=RackGroup("a", "Row A"),
             role=RackRole("server", "Server", "#6250d6"), clearance=COLD)  # fmt: skip
-    lay.row([cab() for _ in range(4)], (1200, 3600), "north", RackGroup("b", "Row B"),
+    lay.row([cab() for _ in range(4)], (1200, 3600), facing="north", group=RackGroup("b", "Row B"),
             clearance=COLD)  # fmt: skip
     lay.pathways.append(Pathway("Ladder", ((600, 800), (4000, 800)), 450, 2700))
-    svg = to_svg(floor_plan(lay, candidates=capacity(lay, cab(), COLD)[:1]))
+    svg = to_svg(floor_plan(lay, candidates=capacity(lay, cab(), clearance=COLD)[:1]))
     for text in (
         "Row A",
         "COLD AISLE",
@@ -333,7 +335,7 @@ def test_floor_plan_as_dxf():
     from ictdesign.draw.dxf import to_dxf
 
     lay = Layout(room(code="1DC"))
-    lay.row([cab() for _ in range(2)], (1200, 1330), "south", RackGroup("a", "Row A"))
+    lay.row([cab() for _ in range(2)], (1200, 1330), facing="south", group=RackGroup("a", "Row A"))
     data = to_dxf(floor_plan(lay, labels="identifier"))
     assert b"1DC.AC04" in data and b"LWPOLYLINE" in data
 
@@ -341,10 +343,10 @@ def test_floor_plan_as_dxf():
 def test_capacity_keeps_clearances_off_placed_racks():
     lay = Layout(room())
     lay.place(cab(), 0, 3600)
-    for c in capacity(lay, cab(), COLD):
-        front = (c.x0, c.y, c.x1, c.y + COLD.front_mm)
-        assert not any(front[0] < p.box[2] and p.box[0] < front[2] and front[1] < p.box[3]
-                       and p.box[1] < front[3] for p in lay.racks)  # fmt: skip
+    for c in capacity(lay, cab(), clearance=COLD):
+        front = (c.x0_mm, c.y_mm, c.x1_mm, c.y_mm + COLD.front_mm)
+        assert not any(front[0] < p.box_mm[2] and p.box_mm[0] < front[2] and front[1] < p.box_mm[3]
+                       and p.box_mm[1] < front[3] for p in lay.racks)  # fmt: skip
 
 
 def test_a_busway_is_not_a_cable_pathway():
@@ -357,7 +359,7 @@ def test_a_busway_is_not_a_cable_pathway():
 def test_plan_is_on_standard_layers():
     fl = Floor("Hall", rect(0, 0, 12000, 9600), grids=(Grid(),))
     lay = Layout(fl, [Space("eda", "EDA", rect(0, 0, 12000, 9600))], name="Plan")
-    lay.row([cab() for _ in range(4)], (1200, 1330), "south", RackGroup("a", "Row A"),
+    lay.row([cab() for _ in range(4)], (1200, 1330), facing="south", group=RackGroup("a", "Row A"),
             clearance=COLD)  # fmt: skip
     lay.pathways.append(Pathway("Ladder", ((600, 800), (4000, 800)), 450, 2700))
     tree = floor_plan(lay, dimensions=True).layer_tree()

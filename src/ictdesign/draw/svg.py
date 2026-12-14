@@ -261,7 +261,7 @@ def _metadata(metadata: str | dict[str, str]) -> str:
         return escape(metadata)
     unknown = set(metadata) - {*DC_TERMS, "license"}
     if unknown:
-        raise ValueError(f"No metadata term {sorted(unknown)[0]!r}; use "
+        raise ICTDesignError(f"No metadata term {sorted(unknown)[0]!r}; use "
                          f"{', '.join((*DC_TERMS, 'license'))}.")  # fmt: skip
     terms = "".join(f"<dc:{k}>{escape(metadata[k])}</dc:{k}>" for k in DC_TERMS if k in metadata)
     if "license" in metadata:

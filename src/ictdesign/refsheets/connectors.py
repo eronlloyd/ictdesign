@@ -4,6 +4,7 @@ with the facts its data row cites, and the TIA-568 housing colors."""
 from functools import cache
 
 from ..draw import Drawing, Rect, Text, Use, scale, translate, wrap
+from ..errors import ICTDesignError
 from ..parts.plugs import (
     PART_STYLES,
     TONE_LABELS,
@@ -121,13 +122,13 @@ def extent(*items) -> tuple[float, float, float, float]:
     """The box (x0, y0, x1, y1) that ``items`` take, components and text included."""
     b = Drawing().add(*items).bounds()
     if b is None:
-        raise ValueError("Nothing to measure.")
+        raise ICTDesignError("Nothing to measure.")
     return b
 
 
 def _face(p: Plug) -> Use:
     positions = 12 if p.ferrule == "mt" else 0
-    face = plug_face(p.slug, positions, "unpinned", _tone(p), numbers=False)
+    face = plug_face(p.slug, positions, pins="unpinned", tone=_tone(p), numbers=False)
     return Use(face, scale(FACE_SCALE))
 
 
@@ -245,4 +246,5 @@ def connector_field_guide() -> ReferenceSheet:
         ),  # fmt: skip
         formats=("wide", "letter", "a4"),
         data=(plug_table(),),
+        category="Connectors and pluggables",
     )

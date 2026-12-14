@@ -5,6 +5,8 @@ authors:
 categories:
   - New features
 slug: drawing-engine
+draft: false
+description: "What the ictdesign drawing engine is for, and a tour of what it draws today, from network topologies to cables routed between racks."
 tags:
   - draw
 ---

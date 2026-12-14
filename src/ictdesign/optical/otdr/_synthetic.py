@@ -310,7 +310,7 @@ def synthetic(channel, wavelength_nm: int = 1310, pulse_width_ns: int = 30, *,
     from .. import media
     from ..testing import otdr_events
 
-    expected = otdr_events(channel, wavelength_nm, grade, rl_grade)
+    expected = otdr_events(channel, wavelength_nm, grade=grade, rl_grade=rl_grade)
     sections = []
     for it in channel.items:
         t = getattr(it, "type", "")
