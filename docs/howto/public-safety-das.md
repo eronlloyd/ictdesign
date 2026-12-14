@@ -81,16 +81,20 @@ the plan, in millimeters with x to the east and y to the south, the way
 [`spaces.floor`](../reference/spaces/floor.md) does. A `Wall` from
 [`network.wireless.materials`](../reference/network/wireless/materials.md) takes a measured loss
 where ITU-R P.2040 has no values: its concrete, brick and plasterboard start at 1 GHz, above
-this band. The stairwell in the southeast corner is a critical area:
+this band. The losses below are made up for the example; on a real job, take them from a
+survey. The stairwell in the southeast corner sits behind a building core and is a critical
+area:
 
 ```pycon
 >>> from ictdesign.network.wireless.materials import Wall
 >>> from ictdesign.network.wireless.placement import PlacedAntenna, Placement
 >>> floor = ((0, 0), (48_000, 0), (48_000, 30_000), (0, 30_000))
 >>> stair = ((40_000, 22_000), (48_000, 22_000), (48_000, 30_000), (40_000, 30_000))
->>> walls = [
-...     Wall((40_000, 22_000), (48_000, 22_000), loss_db=30, name="Stair wall"),
-...     Wall((40_000, 22_000), (40_000, 30_000), loss_db=30, name="Stair wall"),
+>>> walls = [  # made-up measured losses at 869 MHz, for this example
+...     Wall((40_000, 22_000), (48_000, 22_000), loss_db=20, name="Stair wall"),
+...     Wall((40_000, 22_000), (40_000, 30_000), loss_db=20, name="Stair wall"),
+...     Wall((34_000, 18_000), (48_000, 18_000), loss_db=10, name="Core wall"),
+...     Wall((34_000, 18_000), (34_000, 30_000), loss_db=10, name="Core wall"),
 ...     Wall((0, 15_000), (32_000, 15_000), loss_db=6, name="Corridor wall"),
 ... ]
 >>> placed = Placement(
@@ -135,6 +139,10 @@ Shares(general=0.96, critical=0.17, general_ok=True, critical_ok=False)
 The floor as a whole passes, and the grid fails only one area, which IFC 2021 allows. But only
 17% of the stairwell reaches −95 dBm against the 99% the code asks of critical areas.
 
+A prediction is not the acceptance test. The AHJ accepts the system on measured readings; a
+predicted pass shows only that the design has margin, so grade the measurements with the same
+`grade()` once they are taken.
+
 ## The heat map
 
 [`network.wireless.heatmap`](../reference/network/wireless/heatmap.md) draws the prediction in
@@ -163,8 +171,10 @@ To lay the same bands over a data hall's plan, pass `heat_layer(cov, outline, ..
 
 ## An antenna in the stairwell
 
-A stairwell antenna fed from a 10 dB coupler at A3's branch fixes it. A stairwell needs less
-signal than the open floor, so the antenna takes an offset of −6 dB: balance and the spread
+A stairwell antenna fed from a 10 dB coupler at A3's branch fixes it. The stairwell needs the
+same threshold as the floor, at the higher critical-area share, but its antenna covers a small
+enclosed space at short range, so it reaches that threshold with less EIRP, and running it lower
+keeps it from leaking onto the floor. So it takes an offset of −6 dB: balance and the spread
 check aim it 6 dB under the others instead of level with them.
 
 ```pycon
@@ -197,7 +207,7 @@ Shares(general=1.0, critical=1.0, general_ok=True, critical_ok=True)
 ```
 
 <!-- output: after as public-safety-das-after.svg -->
-![The same floor with antenna S1 in the stairwell: every cell, the stairwell included, is at −75 dBm or more](images/public-safety-das-after.svg)
+![The same floor with antenna S1 in the stairwell: every cell, the stairwell included, is at −85 dBm or more, and the space between the core and stair walls is weakest](images/public-safety-das-after.svg)
 
 ## The uplink
 
@@ -220,7 +230,7 @@ the channel bandwidth:
 ...     portable_dbm=ifc.portable_eirp_dbm,
 ...     uplink_mhz=up_mhz,
 ... )
->>> owner = ifc.override(uplink_cn_db=17)  # the radio system owner's value for this example
+>>> owner = ifc.override(uplink_cn_db=17)  # a made-up value for this example, not a P25 figure
 >>> grade(grid, cov_up, owner, uplink_bandwidth_hz=12_500).passed
 True
 
@@ -232,23 +242,32 @@ DAQ itself is graded only from measurements: pass measured readings to `grade()`
 ## Intermodulation into the uplink
 
 Carriers on the downlink mix in passive parts, connectors and antennas (passive
-intermodulation, PIM). A third-order product that lands in the uplink band raises the BDA's
-noise floor. `das.intermod` finds those products, sums them at the BDA and grades them 6 dB
-under its noise floor:
+intermodulation, PIM). A third-order product that lands in an uplink band raises the BDA's
+noise floor there. One band rarely does this to itself: this floor's 800 MHz carriers make
+products well outside 806 to 824 MHz. PIM bites where a DAS combines bands. A head-end that
+carries LTE band 13 at 751 MHz and 700 MHz public safety at 771 MHz makes 2 × 771 − 751 = 791
+MHz, inside FirstNet's band 14 uplink. `das.intermod` finds such products, power-sums them at
+the BDA and grades them 6 dB under its noise floor. Here a 40 dBm head-end feeds a short run
+with connectors rated −150 dBc:
 
 ```pycon
 >>> from ictdesign.network.wireless.das import intermod
->>> intermod(
-...     b2.tree,
-...     carriers_mhz=[(851.5, 0.025), (866.0, 0.025)],
-...     uplink_mhz=[ps800.uplink_mhz],
+>>> head_end = parse("HE 40dBm/2 > coax:1/2:5 > split:2(ant:ceiling-omni:A1 | ant:ceiling-omni:A2)")
+>>> found = intermod(
+...     head_end,
+...     carriers_mhz=[(751, 0.025), (771, 0.025)],
+...     uplink_mhz=[band("band-14").uplink_mhz],
 ...     bandwidth_hz=12_500,
 ...     bda_noise_figure_db=5,
-...     connector_pim_dbc=-155,
+...     connector_pim_dbc=-150,
 ... )
-[]
+>>> [(p.kind, p.refs[-1]) for p in found]
+[('im3', '791 MHz')]
 
 ```
+
+The message names the largest source, here the connectors at the head-end. Cleaner
+connectors, a lower composite or a separate path for one band clears it.
 
 ## Learn more
 

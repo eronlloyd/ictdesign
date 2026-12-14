@@ -69,16 +69,19 @@ block it concerns.
 
 [`network.wireless.placement`](../../reference/network/wireless/placement.md) puts the antennas
 on the plan, and [`network.wireless.materials`](../../reference/network/wireless/materials.md)
-gives each wall its loss. The concrete stairwell in the corner is a critical area:
+gives each wall its loss (made-up measured values here). The stairwell in the corner, behind
+a building core, is a critical area:
 
 ```pycon
 >>> from ictdesign.network.wireless.materials import Wall
 >>> from ictdesign.network.wireless.placement import PlacedAntenna, Placement
 >>> floor = ((0, 0), (48_000, 0), (48_000, 30_000), (0, 30_000))
 >>> stair = ((40_000, 22_000), (48_000, 22_000), (48_000, 30_000), (40_000, 30_000))
->>> walls = [
-...     Wall((40_000, 22_000), (48_000, 22_000), loss_db=30, name="Stair wall"),
-...     Wall((40_000, 22_000), (40_000, 30_000), loss_db=30, name="Stair wall"),
+>>> walls = [  # made-up measured losses at 869 MHz, for this example
+...     Wall((40_000, 22_000), (48_000, 22_000), loss_db=20, name="Stair wall"),
+...     Wall((40_000, 22_000), (40_000, 30_000), loss_db=20, name="Stair wall"),
+...     Wall((34_000, 18_000), (48_000, 18_000), loss_db=10, name="Core wall"),
+...     Wall((34_000, 18_000), (34_000, 30_000), loss_db=10, name="Core wall"),
 ...     Wall((0, 15_000), (32_000, 15_000), loss_db=6, name="Corridor wall"),
 ... ]
 >>> placed = Placement(
@@ -113,7 +116,9 @@ Shares(general=0.96, critical=0.17, general_ok=True, critical_ok=False)
 ```
 
 The floor passes its test grid with one failed area, which the code allows, but the stairwell
-does not: 17% of it reaches −95 dBm where the code asks for 99%.
+does not: 17% of it reaches −95 dBm where the code asks for 99%. A prediction is not the
+acceptance test: the AHJ accepts on measured readings, and a predicted pass only shows that
+the design has margin.
 
 ## The heat map
 
@@ -142,9 +147,10 @@ sits beside the plan.
 
 ## One more antenna
 
-An antenna in the stairwell, fed from a 10 dB coupler on A3's branch, closes the gap. It is
-meant to sit 6 dB under the others, so it takes an offset of −6 dB, and balance aims for that
-instead of a level spread:
+An antenna in the stairwell, fed from a 10 dB coupler on A3's branch, closes the gap. The
+stairwell needs the same threshold as the floor, but its antenna covers a small enclosed space
+at short range, so it gets there with less EIRP and leaks less onto the floor when it runs
+lower. It takes an offset of −6 dB, and balance aims for that instead of a level spread:
 
 ```pycon
 >>> fixed = parse(
@@ -172,7 +178,7 @@ Shares(general=1.0, critical=1.0, general_ok=True, critical_ok=True)
 ```
 
 <!-- output: after as das-coverage-after.svg -->
-![The same floor with antenna S1 in the stairwell: every cell, the stairwell included, is at −75 dBm or more](../images/das-coverage-after.svg)
+![The same floor with antenna S1 in the stairwell: every cell, the stairwell included, is at −85 dBm or more, and the space between the core and stair walls is weakest](../images/das-coverage-after.svg)
 
 The same bands lay over a data hall's plan: `spaces.floor.floor_plan(layout, coverage=...)`
 takes `heat_layer(cov, outline, ...)`.
@@ -183,7 +189,7 @@ A prediction grades signal strength. Delivered audio quality is graded from meas
 only, and the uplink needs the carrier-to-noise ratio that the radio system's owner or the AHJ
 sets for its modulation (TIA TSB-88): the library seeds none. The
 [how-to guide](../../howto/public-safety-das.md) shows both, and how passive intermodulation
-of the downlink carriers is checked against the uplink.
+between combined bands is checked against an uplink.
 
 ## What's next
 
