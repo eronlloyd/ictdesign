@@ -26,6 +26,24 @@
     "letter": "d7b43c3f83fb00925b11d0d5cf9bb7e737504bf8d2e8a665f7dee0c06b8cc540",
     "a4": "e36d56e0de94d40b872b5ff4a6d3935c655b933dab817ce1ba0b63d5506e9c07"
   },
+  "das-passives": {
+    "wide": "21d44f337635d1bb8a69d153e7e45bd70c36f6ae8f62f41a064a22ea01b86b8b",
+    "letter": "99a620bccc7674dd495d27886afe3ce9e786022f06afb3c5f8d9191d6ebf5961",
+    "a4": "cc6c2a252055d73f57b20fde867a4f1bc1af9f94cb4b8e9ecff37efc39093013"
+  },
+  "das-passives/coax-3-8": {
+    "letter": "e3dbfbb7c810c14e576129abe0a2e038f4da84daa52fb71809901f2b09a79932",
+    "a4": "ea43a7dd7e5ac3345a663779549f7ef12566413be078828917710ed36290acd2"
+  },
+  "erces-at-a-glance": {
+    "wide": "65d522ec07eb0105e2d09041aaf18d3a2b5b50810f0372f1899f041112a8bbcf",
+    "letter": "41074ecd5894055ba1551c96d2688542a97bfddb6890a6940f937c26a4821d58",
+    "a4": "88790c8d03eee6023a864691922989f6f038f10f6fdbcb159756fe703ba3fa73"
+  },
+  "erces-at-a-glance/vhf-high": {
+    "letter": "4b4ec785028857b36e01e1e38f2fb19bef6634a59ff998ba8150d5be40f7345b",
+    "a4": "71ab9e8f16d4aecc4f29ae0212ac65e2e6ffe0c25e04c978ae541feef9b966d1"
+  },
   "fiber-cables": {
     "wide": "def1a7b75b150b8f9141e45627ec1135bd1f80a96df02ea4ab3ccb4e29658d86",
     "letter": "34151648af357a691190342cb0cb03c0e10d3d9bbe6a3399e36df97e3a3dd1d0",
@@ -115,6 +133,15 @@
     "letter": "9b5232d42fb73e55980d86138b1ead5e47b30cb117c849b6db540cf306614a33",
     "a4": "890bbf5ca9ef0b7474d266ece71b4f7f7a4e60c7cc4dec717fa7bcf39a1c3557"
   },
+  "rf-basics": {
+    "wide": "5811a6272cc959e83686df76c7410f53de07856511009726e2e7a8f7031ba952",
+    "letter": "6ea1061d4b1fac758c46ac92c74cf1ea659e45a8b7dfe2eff212ccc8f3ea2ccf",
+    "a4": "dc9db4c230765b7dc9d133554c1a1b495cb8f16e75e9aa0a8ae114f9f0f816a7"
+  },
+  "rf-basics/level-46": {
+    "letter": "42a04b6f0bd606a21465678c0d7379dc1c0d11a993be8d275b9dba92a57b6670",
+    "a4": "bf2dce1fb35dec0e6b611ecf3f3558f9ae780cda473c88d0797ab7ba0fd02366"
+  },
   "rj45-pinouts": {
     "wide": "8ec8d81c29d475363757181baaa02050a487c35289cc371c3d7e1a618c152acb",
     "letter": "75173c69b1f3d3c81414fd1208d0b81973c98585d6c547368594f336b0297aac",
@@ -123,5 +150,14 @@
   "rj45-pinouts/pin-1": {
     "letter": "235bdbe65de85cd81482a06f3bb2c577b05250d125d6a4f859384ae25b7f782e",
     "a4": "cf09f250431dafc3d08d9f2f8cd6822282a7cbdd5ee2feed8ac984c273d60598"
+  },
+  "wifi-bands-and-walls": {
+    "wide": "8b53280aecd2dc11b29d08d45d51bdf0946b5f3f0d4fdcab6f965d619f564dc6",
+    "letter": "a138ef053f39224f8b23784953ef38a182ee30194f45cccec5b0fb9069b62b16",
+    "a4": "cac2c3c3a6b85f80c631fe0f68ea46dc31cf1b9c8455832f95aa5fe66238273e"
+  },
+  "wifi-bands-and-walls/wifi-2g4-wi-fi-2-4-ghz": {
+    "letter": "f78c28781cc938176f89c5a160deb21ab3e44a0e6f869cc23a0b054ef29d6ec3",
+    "a4": "db7d6a834d06a1cc35737faa5031bb3dde9684606f8a63508f64ac4ab3f6710b"
   }
 }

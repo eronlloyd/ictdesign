@@ -46,3 +46,31 @@ range: give a wall a measured loss_db there.
 **Sources**
 
 1. ITU-R P.2040-4 (09/2025), table 3
+
+## `[[element]]`
+
+9 rows.
+
+| `slug` | `name` | `material` | `thickness_mm` | Source |
+|---|---|---|---|---|
+| gypsum-board-5-8 | 5/8 in gypsum board (one layer) | plasterboard | 15.9 | [1] |
+| ceiling-tile-5-8 | 5/8 in acoustic ceiling tile | ceiling-board | 15.9 | [2] |
+| glass-1-4 | 1/4 in clear glass (uncoated) | glass | 6 | [3] |
+| wood-door | 1-3/4 in solid wood door | wood | 44.5 | [4] |
+| plywood-3-4 | 3/4 in plywood | plywood | 19 | [5] |
+| chipboard-3-4 | 3/4 in particleboard | chipboard | 19 | [6] |
+| brick-wythe | 4 in brick wythe (nominal) | brick | 92 | [7] |
+| concrete-4 | 4 in concrete wall | concrete | 102 | [8] |
+| concrete-8 | 8 in concrete wall | concrete | 203 | [9] |
+
+**Sources**
+
+1. Nominal 5/8 in (15.9 mm) gypsum board thickness, ASTM C1396; typical, needs validation per project
+2. Typical 5/8 in (15.9 mm) acoustic ceiling tile; typical, needs validation per project
+3. Typical 1/4 in (6 mm) clear float glass; low-E coated glass is metallic and far lossier, so measure it
+4. Typical 1-3/4 in (44.5 mm) commercial door thickness; typical, needs validation per project
+5. Nominal 3/4 in (19 mm) plywood sheet; typical, needs validation per project
+6. Nominal 3/4 in (19 mm) particleboard; typical, needs validation per project
+7. Modular brick, 3-5/8 in (92 mm) actual for 4 in nominal (ASTM C216 sizes); typical, needs validation per project
+8. Typical 4 in (102 mm) concrete wall; typical, needs validation per project
+9. Typical 8 in (203 mm) concrete wall or core; typical, needs validation per project
