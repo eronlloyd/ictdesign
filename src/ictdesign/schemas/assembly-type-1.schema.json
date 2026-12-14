@@ -1,0 +1,209 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ictdesign.dev/schemas/assembly-type-1.schema.json",
+  "title": "ictdesign assembly-type, schema 1",
+  "description": "A type made of parts: its ``lines``, in the order they are listed, drawn and counted. ``level``, ``unit`` and the IFC fields mean what they mean on a ``PartType``: a fitting that is one product is an element; a kit is written to IFC as an assembly of its parts.",
+  "type": "object",
+  "properties": {
+    "format": {
+      "enum": [
+        "ictdesign.assembly-type",
+        "ictdesigntools.assembly-type"
+      ]
+    },
+    "schema": {
+      "const": 1
+    },
+    "slug": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string"
+    },
+    "lines": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Line"
+      }
+    },
+    "level": {
+      "type": "string",
+      "enum": [
+        "element",
+        "accessory",
+        "hardware"
+      ]
+    },
+    "unit": {
+      "type": "string"
+    },
+    "ifc_class": {
+      "type": "string"
+    },
+    "ifc_predefined": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "format",
+    "schema",
+    "slug",
+    "name",
+    "kind",
+    "lines"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "AssemblyType": {
+      "type": "object",
+      "title": "AssemblyType",
+      "description": "A type made of parts: its ``lines``, in the order they are listed, drawn and counted. ``level``, ``unit`` and the IFC fields mean what they mean on a ``PartType``: a fitting that is one product is an element; a kit is written to IFC as an assembly of its parts.",
+      "properties": {
+        "slug": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Line"
+          }
+        },
+        "level": {
+          "type": "string",
+          "enum": [
+            "element",
+            "accessory",
+            "hardware"
+          ]
+        },
+        "unit": {
+          "type": "string"
+        },
+        "ifc_class": {
+          "type": "string"
+        },
+        "ifc_predefined": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "slug",
+        "name",
+        "kind",
+        "lines"
+      ],
+      "additionalProperties": false
+    },
+    "Line": {
+      "type": "object",
+      "title": "Line",
+      "description": "A line of an assembly type: ``quantity`` of ``part`` (a ``PartType``, an ``AssemblyType`` or anything else with ``parts()``), under ``role`` (the part's kind when left out). ``at`` places each one in the assembly's own coordinates, one placement apiece for parts placed one by one; without it they sit at the assembly's origin.",
+      "properties": {
+        "part": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PartType"
+            },
+            {
+              "$ref": "#/$defs/AssemblyType"
+            }
+          ]
+        },
+        "quantity": {
+          "type": "number"
+        },
+        "role": {
+          "type": "string"
+        },
+        "at": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Placement"
+          }
+        }
+      },
+      "required": [
+        "part"
+      ],
+      "additionalProperties": false
+    },
+    "PartType": {
+      "type": "object",
+      "title": "PartType",
+      "description": "One part that is bought or counted. ``slug`` is ``catalog:name`` (``generic:…`` for the library's own sizes); ``kind`` says what it is (``bend``, ``splice-kit``) and is the default ``role`` of a line that uses it. ``ifc_class`` and ``ifc_predefined`` say what it becomes in IFC (``ifc.mapping``), where it is an element or an accessory.",
+      "properties": {
+        "slug": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "level": {
+          "type": "string",
+          "enum": [
+            "element",
+            "accessory",
+            "hardware"
+          ]
+        },
+        "unit": {
+          "type": "string"
+        },
+        "ifc_class": {
+          "type": "string"
+        },
+        "ifc_predefined": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "slug",
+        "name",
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "Placement": {
+      "type": "object",
+      "title": "Placement",
+      "description": "Where a part sits: a point in mm (in plan, x east and y south, with ``z_mm`` up) and a turn about the vertical, counterclockwise in plan from east.",
+      "properties": {
+        "x_mm": {
+          "type": "number"
+        },
+        "y_mm": {
+          "type": "number"
+        },
+        "z_mm": {
+          "type": "number"
+        },
+        "rotation_deg": {
+          "type": "number"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    }
+  }
+}

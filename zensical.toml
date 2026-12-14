@@ -181,6 +181,7 @@ nav = [
     ] },
     { "Parts" = [
       "reference/parts/index.md",
+      { "parts.assembly" = "reference/parts/assembly.md" },
       { "parts.formfactors" = "reference/parts/formfactors.md" },
       { "parts.joins" = "reference/parts/joins.md" },
       { "parts.plugs" = "reference/parts/plugs.md" },

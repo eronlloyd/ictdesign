@@ -26,6 +26,15 @@ writes the same GlobalId and a drawing's ``Meta`` id follows it through a rename
 >>> space_key(tr2), space_key(Space("other", "Store", rect(0, 0, 1, 1), source_id="netbox:7"))
 ('ifc:1UDCtQ03jLNfxWLWWK5dJF', 'space:Store')
 
+A part of an element (a splice kit of a fitting, a rod of a support) is keyed under it:
+its parent's key, a slash, its role and a number (``parts.assembly.part_key``), and
+``parent_key`` finds the parent again:
+
+>>> part_key("fitting:Ladder A:v1", "splice-kit", 2)
+'fitting:Ladder A:v1/splice-kit:2'
+>>> parent_key("fitting:Ladder A:v1/splice-kit:2")
+'fitting:Ladder A:v1'
+
 Unnamed elements fall back to their place in the layout (``rack:#3``), which holds only while
 the layout's lists keep their order; ``duplicates`` reports names that would give two elements
 the same key, and ``Layout.check`` includes it.
@@ -35,12 +44,14 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from ..parts.assembly import parent_key, part_key
+
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from .floor import Keepout, Layout, Pathway, PlacedRack, Problem, Space
     from .racks import Device
 
 __all__ = ["rack_key", "space_key", "keepout_key", "pathway_key", "run_key", "device_key",
-           "port_key", "cable_key", "keys", "duplicates"]  # fmt: skip
+           "port_key", "cable_key", "part_key", "parent_key", "keys", "duplicates"]  # fmt: skip
 
 
 def _source(element) -> str:
