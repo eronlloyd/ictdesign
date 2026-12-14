@@ -27,6 +27,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`depth.toml`](depth.md) | requirement | 4 | provisional |
 | [`device_numbers.toml`](device_numbers.md) | device | 13 |  |
 | [`duraline.toml`](duraline.md) | microduct, round, flat, flex | 75 |  |
+| [`errcs.toml`](errcs.md) | profile | 2 | provisional |
 | [`fiber_colors.toml`](fiber_colors.md) | color, stripe, jacket | 24 | provisional |
 | [`fiber_constructions.toml`](fiber_constructions.md) | cable | 20 |  |
 | [`fibers.toml`](fibers.md) | fiber, cabling | 28 | provisional |

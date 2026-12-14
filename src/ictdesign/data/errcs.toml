@@ -1,0 +1,76 @@
+# Emergency responder radio coverage (ERRCS) profiles: what a fire code asks of in-building
+# public safety radio coverage, for ictdesign.network.wireless.errcs to grade a design against.
+#
+# Each [[profile]] row is one code edition, cited by section; nothing is quoted from it. Values
+# are paraphrased from public summaries and adoptions of the code and every row is marked
+# needs_validation until checked against the code's text (tracked in #373). An authority having
+# jurisdiction (AHJ) often amends these: override a profile's fields for the AHJ's rules.
+#
+# * general_pct, critical_pct: the share of each floor's area, and of its critical areas, that
+#   must meet the signal requirements.
+# * downlink_dbm: the least inbound signal strength, where the code gives one in dBm (IFC does,
+#   NFPA 1225 grades DAQ only). daq: the least delivered audio quality; design_daq: a design
+#   target where the code recommends one.
+# * uplink_cn_db: the least uplink carrier to noise ratio at the BDA. No code gives one: it
+#   follows from the radio system's DAQ 3.0 criterion (TIA TSB-88), so it is left to the AHJ
+#   or the radio system's owner.
+# * battery_h: hours at full load on standby power. isolation_margin_db: how far donor to inside
+#   antenna isolation must exceed the system's gain. booster_nema, battery_nema: the least
+#   enclosure ratings. pathway_levels: the NFPA 72 pathway survivability levels accepted.
+# * grid_cells, retest_cells, allowed_failures, retest_allowed_failures: the acceptance test
+#   grid on each floor, and how many of its areas may fail (a retest's failures must not touch).
+#   grid_min_m, grid_max_m: limits on a grid area's side; sector_max_m2: the floor area above
+#   which a floor is split into sectors with a grid each.
+# * monitoring: the conditions the fire alarm system supervises, by short names.
+# * rx_height_m, portable_dbm, body_loss_db: planning conventions, not code values: the height a
+#   test radio is held at (the common AHJ procedure), a portable's transmit power and the body
+#   loss of a radio worn at the hip, for the uplink.
+
+[[profile]]
+slug = "ifc-2021"
+name = "IFC 2021 section 510"
+general_pct = 95
+critical_pct = 99
+downlink_dbm = -95
+daq = 3.0
+battery_h = 12
+isolation_margin_db = 20
+booster_nema = "4"
+battery_nema = "3R"
+pathway_levels = [2, 3]
+grid_cells = 20
+retest_cells = 40
+allowed_failures = 1
+retest_allowed_failures = 2
+monitoring = ["ac-power", "charger", "donor-antenna", "rf-device", "battery-70",
+              "component", "fire-alarm-link", "oscillation"]
+rx_height_m = 1.2
+portable_dbm = 30
+body_loss_db = 3
+needs_validation = true
+source = "IFC 2021 sections 510.4.1 to 510.4.1.2, 510.4.2.3 to 510.4.2.5 and 510.5.4"
+
+[[profile]]
+slug = "nfpa-1225-2022"
+name = "NFPA 1225 (2022) chapter 18"
+general_pct = 95
+critical_pct = 99
+daq = 3.0
+design_daq = 3.4
+battery_h = 12
+isolation_margin_db = 20
+booster_nema = "4"
+battery_nema = "3R"
+pathway_levels = [2, 3]
+grid_cells = 20
+allowed_failures = 1
+grid_min_m = 6.096
+grid_max_m = 24.384
+sector_max_m2 = 11891.6
+monitoring = ["signal-source", "rf-device", "battery-70", "component", "ac-power", "charger",
+              "fire-alarm-link", "annunciator"]
+rx_height_m = 1.2
+portable_dbm = 30
+body_loss_db = 3
+needs_validation = true
+source = "NFPA 1225 (2022) 18.3.1, 18.3.3.2, 18.8.3, 18.8.4, 18.9, 18.13.2, 18.14, A.20.3.10"
