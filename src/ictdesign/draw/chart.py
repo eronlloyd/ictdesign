@@ -104,6 +104,39 @@ def nice_ticks(lo: float, hi: float, count: int = 5) -> tuple[float, ...]:
     """About ``count`` round tick values (steps of 1, 2, 2.5 or 5 times a power of ten) that
     cover ``lo`` to ``hi``.
 
+    Parameters
+    ----------
+    lo
+        The lowest value to cover.
+    hi
+        The highest value to cover.
+    count
+        About how many ticks.
+
+    Returns
+    -------
+    tuple[float, ...]
+        The tick values, from below ``lo`` to above ``hi``.
+
+    Examples
+    --------
+
+    Parameters
+    ----------
+    lo
+        The lowest value to cover.
+    hi
+        The highest value to cover.
+    count
+        About how many ticks to give.
+
+    Returns
+    -------
+    tuple[float, ...]
+        The tick values, from at or below ``lo`` to at or above ``hi``.
+
+    Examples
+    --------
     >>> nice_ticks(0, 96)
     (0, 25, 50, 75, 100)
     >>> nice_ticks(-3.2, 7.9, 4)

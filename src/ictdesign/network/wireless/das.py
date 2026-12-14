@@ -416,7 +416,23 @@ class _Reader:
 
 
 def parse(text: str) -> Tree:
-    """A tree from its one-line text form: ``NAME <dBm>dBm/<carriers> > …``."""
+    """A tree from its one-line text form: ``NAME <dBm>dBm/<carriers> > …``.
+
+    Parameters
+    ----------
+    text
+        The tree's one-line text form.
+
+    Returns
+    -------
+    Tree
+        The tree.
+
+    Raises
+    ------
+    DASError
+        The text is not a valid tree.
+    """
     tokens = _tokens(text)
     if len(tokens) < 3:
         raise DASError("A tree is a source, '>', then what it feeds.")
@@ -505,7 +521,20 @@ class Downlink:
 
 def downlink(tree: Tree, *, mhz: float) -> Downlink:
     """The downlink levels at ``mhz`` (check a band at its highest downlink frequency, where
-    coax loses most)."""
+    coax loses most).
+
+    Parameters
+    ----------
+    tree
+        The DAS tree.
+    mhz
+        The frequency.
+
+    Returns
+    -------
+    Downlink
+        The levels through the tree.
+    """
     inputs: dict[str, float] = {}
     out = []
     for ant, trail in _paths_from(tree.root, []):
@@ -580,7 +609,22 @@ def uplink(tree: Tree, *, mhz: float, bda_noise_figure_db: float) -> Uplink:
     ahead of the source's (the BDA's) ``bda_noise_figure_db``. Passive loss ahead of a receiver
     adds to its noise figure decibel for decibel. Where amplified branches meet, their noise
     adds at the BDA (N equal branches raise it about 10·log N), so each antenna's noise figure
-    counts the noise of the whole tree, not only its own path."""
+    counts the noise of the whole tree, not only its own path.
+
+    Parameters
+    ----------
+    tree
+        The DAS tree.
+    mhz
+        The frequency.
+    bda_noise_figure_db
+        The BDA's uplink noise figure.
+
+    Returns
+    -------
+    Uplink
+        Each antenna's path back to the BDA.
+    """
     excess = _excess_noise(tree.root, mhz)
     total = excess + 10 ** (bda_noise_figure_db / 10)  # at the BDA's output, in kT·G units
     out = []
@@ -644,7 +688,22 @@ class Balance:
 
 def balance(tree: Tree, *, mhz: float, passes: int = 10) -> Balance:
     """The tree with each coupler's value chosen, from those its family has, for the least
-    spread of antenna EIRP at ``mhz``: one coupler at a time, until no change helps."""
+    spread of antenna EIRP at ``mhz``: one coupler at a time, until no change helps.
+
+    Parameters
+    ----------
+    tree
+        The DAS tree.
+    mhz
+        The frequency.
+    passes
+        The most passes over the couplers.
+
+    Returns
+    -------
+    Balance
+        The balanced tree and its spread.
+    """
     current = tree
     best = downlink(current, mhz=mhz).spread_db
     changed: dict[str, float] = {}
@@ -678,7 +737,30 @@ def check(tree: Tree, *, downlink_mhz: float, uplink_mhz: float | None = None,
     outside their band or fed more than their rating, PIM worse than ``pim_required_dbc``, a
     part with no PIM rating fed more than ``pim_power_dbm``, an amplifier driven past its
     output, antennas that don't cover the band or radiate under ``min_eirp_dbm`` per channel,
-    and an antenna spread over ``max_spread_db``."""
+    and an antenna spread over ``max_spread_db``.
+
+    Parameters
+    ----------
+    tree
+        The DAS tree.
+    downlink_mhz
+        The downlink frequency.
+    uplink_mhz
+        The uplink frequency, to check the parts in that band too.
+    max_spread_db
+        The most the antennas' EIRP may spread.
+    pim_required_dbc
+        The PIM every part must reach or better.
+    pim_power_dbm
+        The most an unrated part may be fed.
+    min_eirp_dbm
+        The least EIRP per channel an antenna may radiate.
+
+    Returns
+    -------
+    list[Problem]
+        The problems found.
+    """
     found: list[Problem] = []
     for el, ref in _walk(tree.root):
         if isinstance(el, Cable):
@@ -783,7 +865,22 @@ def tolerance_spread_db(tree: Tree, *, mhz: float, rss: bool = False) -> float:
     anywhere within its ``tolerance_db``: each antenna's best and worst case taken alone, so
     an upper bound on the spread a built system can show. With ``rss``, each antenna's
     deviations add as a root sum of squares instead (five cascaded ±1 dB couplers: 5 dB worst
-    case, about 2.2 dB RSS), the spread to expect rather than the most it can be."""
+    case, about 2.2 dB RSS), the spread to expect rather than the most it can be.
+
+    Parameters
+    ----------
+    tree
+        The DAS tree.
+    mhz
+        The frequency.
+    rss
+        Whether to add each antenna's deviations as a root sum of squares.
+
+    Returns
+    -------
+    float
+        The spread, in dB.
+    """
     return _tolerance_spread(tree, mhz, rss=rss)
 
 
@@ -859,7 +956,30 @@ def intermod(tree: Tree, *, carriers_mhz, uplink_mhz, bandwidth_hz: float,
     could reach 20·log N over one source rather than 10·log N, so leave margin for that. PIM
     from metal near the antennas (external PIM) and fifth-order products (3f1 − 2f2, usually
     well under the third) are not modeled. Parts with no PIM rating are ``check()``'s
-    concern."""
+    concern.
+
+    Parameters
+    ----------
+    tree
+        The DAS tree.
+    carriers_mhz
+        The downlink carriers, each a center or ``(center, bandwidth)`` in MHz.
+    uplink_mhz
+        The uplink bands, ``(low, high)`` in MHz.
+    bandwidth_hz
+        The uplink channel bandwidth the noise floor is taken in.
+    bda_noise_figure_db
+        The BDA's uplink noise figure.
+    margin_db
+        How far under the noise floor a product must stay.
+    connector_pim_dbc
+        The PIM rating of each connector; None to leave connectors out.
+
+    Returns
+    -------
+    list[Problem]
+        The problems found.
+    """
     carriers = _carriers(carriers_mhz)
     bands = [(float(lo), float(hi)) for lo, hi in uplink_mhz]
     floor = noise_floor_dbm(bandwidth_hz=bandwidth_hz, noise_figure_db=bda_noise_figure_db)

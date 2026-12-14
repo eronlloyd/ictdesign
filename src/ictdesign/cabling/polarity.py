@@ -274,7 +274,22 @@ class Channel:
 @keywords("polish")
 def method(name: str, n: int = 12, *, polish: Polish = "upc") -> Channel:
     """A duplex channel built by a TIA-568.3-E method, with a pinned trunk and unpinned
-    transitions (as recommended for array cabling) of one ``polish``."""
+    transitions (as recommended for array cabling) of one ``polish``.
+
+    Parameters
+    ----------
+    name
+        The method: ``A``, ``B``, ``C``, ``U1`` or ``U2``.
+    n
+        The fibers in the trunk.
+    polish
+        The polish of every connector.
+
+    Returns
+    -------
+    Channel
+        The channel.
+    """
     if name not in METHODS:
         raise PolarityError(f"Polarity methods are {', '.join(METHODS)}, not “{name}”.")
     m = METHODS[name]
@@ -300,7 +315,18 @@ END_MM = 6.0  # the straight run at each end of a part, before its lanes cross
 
 
 def part_label(part: Part) -> str:
-    """What a part is, in a few words: "Type-B trunk", "KU-KU adapter", "A-to-B cord"."""
+    """What a part is, in a few words: "Type-B trunk", "KU-KU adapter", "A-to-B cord".
+
+    Parameters
+    ----------
+    part
+        The part.
+
+    Returns
+    -------
+    str
+        The label.
+    """
     if isinstance(part, Trunk):
         return f"Type-{part.type} trunk"
     if isinstance(part, Adapter):
@@ -312,7 +338,18 @@ def part_label(part: Part) -> str:
 
 def stages(ch: Channel) -> list[list[int]]:
     """Where each lane is before the first part and after each part: ``stages(ch)[i][k]`` is
-    the position of the lane that starts at ``k``, after ``i`` parts."""
+    the position of the lane that starts at ``k``, after ``i`` parts.
+
+    Parameters
+    ----------
+    ch
+        The channel.
+
+    Returns
+    -------
+    list[list[int]]
+        Each lane's position after each part.
+    """
     at = list(range(ch.n))
     out = [at[:]]
     for part in ch.parts:
@@ -332,6 +369,24 @@ def polarity_drawing(
     lane (a check mark) or not (a cross). Fiber 1 is drawn heavier, so it can be followed.
     Each part is ``part_mm`` wide.
 
+    Parameters
+    ----------
+    ch
+        The channel.
+    title
+        The title; ``Method <method>`` by default.
+    font_mm
+        The text height.
+    part_mm
+        The width of each part.
+
+    Returns
+    -------
+    Drawing
+        The lanes traced through the parts.
+
+    Examples
+    --------
     >>> d = polarity_drawing(method("B"))
     >>> d.title
     'Method B'

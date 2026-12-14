@@ -439,7 +439,18 @@ STYLED = (Rect, Circle, Polygon, Polyline, Curve, Arc, Line, Text)
 
 
 def own_style(it) -> Style:
-    """The look set on the shape itself."""
+    """The look set on the shape itself.
+
+    Parameters
+    ----------
+    it
+        The shape.
+
+    Returns
+    -------
+    Style
+        Its look.
+    """
     if isinstance(it, Line):
         return Style(stroke=it.stroke, width=it.width, dash=it.dash)
     if isinstance(it, Text):

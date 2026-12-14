@@ -325,6 +325,22 @@ def png_files(drawings: list[Drawing], workers: int | None = None, **options) ->
     Run from a script, the calling code must sit under ``if __name__ == "__main__":``, as for
     any use of worker processes, so the workers can import the script without running it.
 
+    Parameters
+    ----------
+    drawings
+        The drawings, in order.
+    workers
+        How many processes to draw in; the number of processors by default.
+    **options
+        Options for ``png_file``.
+
+    Returns
+    -------
+    list[bytes]
+        Each PNG file's bytes, in order.
+
+    Examples
+    --------
     >>> from ictdesign.draw import Drawing, Rect
     >>> pages = [Drawing().add(Rect(0, 0, 10, 10, fill="#000")).fit(1) for _ in range(2)]
     >>> [f[:4] for f in png_files(pages, workers=1, dpi=72)]

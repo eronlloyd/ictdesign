@@ -107,7 +107,18 @@ HOUSING_COLORS = {"smf-upc": "Blue", "smf-apc": "Green", "mmf": "Beige", "mmf-om
 
 def media_code(cable_type: str) -> str:
     """A NetBox cable type's code in a part number: ``smf-os2`` OS2, ``mmf-om4`` OM4, ``smf``
-    SM, ``mmf`` MM, ``cat6a`` C6A, anything else its letters and digits."""
+    SM, ``mmf`` MM, ``cat6a`` C6A, anything else its letters and digits.
+
+    Parameters
+    ----------
+    cable_type
+        A NetBox cable type.
+
+    Returns
+    -------
+    str
+        The code.
+    """
     t = cable_type
     if t in ("smf", "mmf"):
         return t[0].upper() + "M"
@@ -143,7 +154,18 @@ def _end_code(end: End, count: int, positions: int) -> str:
 
 
 def part_number(asm: Assembly) -> str:
-    """The part number that encodes the assembly (see the module docs)."""
+    """The part number that encodes the assembly (see the module docs).
+
+    Parameters
+    ----------
+    asm
+        The assembly.
+
+    Returns
+    -------
+    str
+        The part number.
+    """
     p = asm.profile
     parts = [
         _end_code(asm.a, p.a_connectors, p.a_positions),
@@ -196,7 +218,20 @@ def _name(asm: Assembly) -> str:
 
 def from_part_number(pn: str, **extra) -> Assembly:
     """The assembly a part number describes. ``extra`` sets the fields a part number does not
-    carry: ``name`` (generated when left out), ``label``, ``color``, ``cable``."""
+    carry: ``name`` (generated when left out), ``label``, ``color``, ``cable``.
+
+    Parameters
+    ----------
+    pn
+        The part number.
+    **extra
+        ``name``, ``label``, ``color`` or ``cable``.
+
+    Returns
+    -------
+    Assembly
+        The assembly.
+    """
     tokens = pn.strip().upper().split("-")
     if len(tokens) in (5, 6) and "+" in tokens[2]:  # fiber and power pairs: a hybrid cable
         from ._hybrid import as_assembly
@@ -244,7 +279,18 @@ def _number(text: str) -> float | int:
 def check(asm: Assembly) -> list[str]:
     """What is wrong with an assembly that its own checks let through: a fiber cable with a
     copper plug or no polish, an APC end on multimode, a copper plug with a polish, an MPO or
-    MMC without pins (or pins on any other plug), and twisted pair past the 100 m channel."""
+    MMC without pins (or pins on any other plug), and twisted pair past the 100 m channel.
+
+    Parameters
+    ----------
+    asm
+        The assembly.
+
+    Returns
+    -------
+    list[str]
+        The problems, as sentences.
+    """
     out = []
     fiber = asm.type.startswith(("smf", "mmf"))
     for side, end in (("A", asm.a), *(("B", e) for e in dict.fromkeys(asm.ends("B")))):
@@ -298,7 +344,18 @@ class Kit:
 
 def wavelengths_for(ch: Channel) -> tuple[int, ...]:
     """The wavelengths a channel is budgeted at by default: 850 and 1300 nm when it carries
-    multimode fiber, else 1310 and 1550 nm (the ANSI/TIA-568.3 tabulated wavelengths)."""
+    multimode fiber, else 1310 and 1550 nm (the ANSI/TIA-568.3 tabulated wavelengths).
+
+    Parameters
+    ----------
+    ch
+        The channel.
+
+    Returns
+    -------
+    tuple[int, ...]
+        The wavelengths, in nm.
+    """
     types = [getattr(it, "type", "") or "" for it in ch.items]
     return (850, 1300) if any(t.startswith("mmf") for t in types) else (1310, 1550)
 
@@ -410,7 +467,22 @@ def read(text: str, format: str = "toml", *, catalog: Catalog | None = None) -> 
     ``text`` (the channel as text, as ``cabling.chain`` reads it), and ``wavelengths_nm``
     (default 850 and 1300 nm for multimode, else 1310 and 1550 nm).
 
-    Rows that fail become ``problems``; the rest are kept, duplicates once."""
+    Rows that fail become ``problems``; the rest are kept, duplicates once.
+
+    Parameters
+    ----------
+    text
+        The catalog, as TOML or CSV text.
+    format
+        ``toml`` or ``csv``.
+    catalog
+        A catalog to add the rows to.
+
+    Returns
+    -------
+    Catalog
+        The catalog, with the rows that failed as its ``problems``.
+    """
     head, skus, kits = _rows(text, format)
     cat = catalog or Catalog()
     for k in ("title", "company", "revision", "date"):
@@ -449,7 +521,22 @@ def channel(items, name: str = "", *, catalog: Catalog | None = None) -> Channel
     """A channel from its items in order, each a part number (from ``catalog`` first, else
     parsed and checked), a generic assembly slug or a join slug (``lc-adapter``). A hybrid
     cable goes in by its own part number; ``unit fiber, PART NUMBER`` is deprecated and
-    reads as the part number."""
+    reads as the part number.
+
+    Parameters
+    ----------
+    items
+        The items, in order.
+    name
+        The channel's name.
+    catalog
+        The catalog to look part numbers up in first.
+
+    Returns
+    -------
+    Channel
+        The channel.
+    """
     known = {a.part_number: a for a in catalog.assemblies} if catalog else {}
     out: list = []
     for ref in items:
@@ -497,7 +584,22 @@ def performance(asm: Assembly, grade: str = "", *, rl_grade: str = "") -> list[t
     connector grade (IEC 61753-1; by default C for single-mode, Cm for multimode, and return
     loss grade 1 for APC, 2 for single-mode PC and UPC, 2m for multimode), the cabled fiber
     attenuation it is budgeted with (TIA-568.3), the TIA-598 jacket and TIA-568 housing
-    colors, and the cable's diameter and bend radius when ``cable`` names one."""
+    colors, and the cable's diameter and bend radius when ``cable`` names one.
+
+    Parameters
+    ----------
+    asm
+        The assembly.
+    grade
+        The insertion loss grade; by the fiber by default.
+    rl_grade
+        The return loss grade; by the fiber and polish by default.
+
+    Returns
+    -------
+    list[tuple[str, str]]
+        The rows.
+    """
     out = []
     if asm.type.startswith(("smf", "mmf")):
         sm = asm.type.startswith("smf")
@@ -630,7 +732,28 @@ def spec_sheet(asm: Assembly, catalog: Catalog | None = None, *, sheet: str = "1
     """One landscape page for an assembly: its drawing on the left, its specification and
     performance (``spec``, ``performance``) on the right, and the title block. A hybrid
     cable (an assembly with ``power``) gets ``hybrid_rows``, a row per set of power
-    conductors, and its fiber's performance."""
+    conductors, and its fiber's performance.
+
+    Parameters
+    ----------
+    asm
+        The assembly.
+    catalog
+        The catalog, for the title block.
+    sheet
+        The sheet number, such as ``3 of 12``.
+    page
+        The paper size.
+    grade
+        The insertion loss grade, as ``performance`` takes it.
+    rl_grade
+        The return loss grade, as ``performance`` takes it.
+
+    Returns
+    -------
+    Drawing
+        The sheet.
+    """
     cat = catalog or Catalog()
     if not isinstance(asm, Assembly):  # a cabling.hybrids.Hybrid, deprecated
         from ._hybrid import as_assembly
@@ -656,6 +779,18 @@ def hybrid_rows(h: Assembly) -> list[tuple[str, str]]:
     the cable (``power.conductors``), and the label and color. The name and part number are
     in the title block, the whole line across the top of the drawing.
 
+    Parameters
+    ----------
+    h
+        The hybrid cable.
+
+    Returns
+    -------
+    list[tuple[str, str]]
+        The rows.
+
+    Examples
+    --------
     >>> from ictdesign.cabling.build import parse
     >>> h = parse("2 × LC/UPC → 2 × LC/UPC, OS2 + 2 × 16 AWG Cu, 50 m")
     >>> for row in hybrid_rows(h):
@@ -706,7 +841,18 @@ def _hybrid_sheet(h: Assembly, cat: Catalog, sheet: str, page: str, grade: str,
 
 
 def kit_bom(kit: Kit) -> list[tuple[str, str]]:
-    """The kit's parts and counts, as (part, quantity) rows."""
+    """The kit's parts and counts, as (part, quantity) rows.
+
+    Parameters
+    ----------
+    kit
+        The kit.
+
+    Returns
+    -------
+    list[tuple[str, str]]
+        The rows.
+    """
     counts: Counter = Counter()
     for it in kit.channel.items:
         if isinstance(it, Assembly):
@@ -720,7 +866,24 @@ def kit_bom(kit: Kit) -> list[tuple[str, str]]:
 def kit_sheet(kit: Kit, catalog: Catalog | None = None, *, sheet: str = "1 of 1",
               page: str = "Letter") -> Drawing:  # fmt: skip
     """One landscape page for a channel kit: the channel drawing, its parts, its length and
-    its loss budget at each wavelength (TIA-568.3 maxima), and the title block."""
+    its loss budget at each wavelength (TIA-568.3 maxima), and the title block.
+
+    Parameters
+    ----------
+    kit
+        The kit.
+    catalog
+        The catalog, for the title block and part numbers.
+    sheet
+        The sheet number, such as ``3 of 12``.
+    page
+        The paper size.
+
+    Returns
+    -------
+    Drawing
+        The sheet.
+    """
     cat = catalog or Catalog()
     ch = kit.channel
     d, w, h = _page(kit.part_number, page)
@@ -740,7 +903,20 @@ def kit_sheet(kit: Kit, catalog: Catalog | None = None, *, sheet: str = "1 of 1"
 
 def sheets(cat: Catalog, page: str = "Letter") -> list[Drawing]:
     """A sheet for every assembly, hybrid cables among them, then every kit, numbered through
-    the catalog."""
+    the catalog.
+
+    Parameters
+    ----------
+    cat
+        The catalog.
+    page
+        The paper size.
+
+    Returns
+    -------
+    list[Drawing]
+        The sheets, in order.
+    """
     skus = cat.assemblies
     n = len(skus) + len(cat.kits)
     out = [spec_sheet(a, cat, sheet=f"{i} of {n}", page=page) for i, a in enumerate(skus, 1)]
@@ -757,7 +933,18 @@ INDEX_HEADER = ("Part number", "Description", "Cable type", "Profile", "End A", 
 
 def index(cat: Catalog) -> list[tuple]:
     """A row per assembly and kit (see ``INDEX_HEADER``). A hybrid cable's power conductors
-    follow its cable type, joined by `` + ``."""
+    follow its cable type, joined by `` + ``.
+
+    Parameters
+    ----------
+    cat
+        The catalog.
+
+    Returns
+    -------
+    list[tuple]
+        The rows.
+    """
     out: list[tuple] = [(a.part_number, a.name,
                          " + ".join([a.type, *(c.text for c in a.power)]), a.profile.slug,
                          a.end_label("A"), a.end_label("B"), f"{_num(a.length)} {a.length_unit}",
@@ -790,7 +977,20 @@ def index_csv(cat: Catalog) -> str:
 
 def index_html(cat: Catalog, sheet_path: str = "sheets/{}.svg") -> str:
     """A self-contained HTML page listing the catalog, each part number linking to its
-    sheet."""
+    sheet.
+
+    Parameters
+    ----------
+    cat
+        The catalog.
+    sheet_path
+        Each sheet's path, ``{}`` the part number.
+
+    Returns
+    -------
+    str
+        The HTML text.
+    """
     e = html.escape
     head = "".join(f"<th>{e(h)}</th>" for h in INDEX_HEADER)
     body = "\n".join(
@@ -816,7 +1016,24 @@ def write(cat: Catalog, folder: str | Path, *, page: str = "Letter",
           pdf: bool | None = None) -> list[Path]:  # fmt: skip
     """Write the catalog to ``folder``: ``index.csv``, ``index.html``, ``sheets/<part
     number>.svg`` and ``catalog.pdf`` (with reportlab; ``pdf=None`` writes it when reportlab
-    is installed). Returns the files written."""
+    is installed). Returns the files written.
+
+    Parameters
+    ----------
+    cat
+        The catalog.
+    folder
+        The folder to write to.
+    page
+        The paper size.
+    pdf
+        Whether to write the PDF; None to write it when reportlab is installed.
+
+    Returns
+    -------
+    list[Path]
+        The files written.
+    """
     folder = Path(folder)
     (folder / "sheets").mkdir(parents=True, exist_ok=True)
     out = []

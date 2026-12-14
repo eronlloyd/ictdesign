@@ -49,7 +49,34 @@ def to_svg(drawing: Drawing, css_class: str = "", standalone: bool = False,
     attributes, which stay as the fallback. ``interactive`` marks the drawing for the optional
     script (``interactive_script()``): hover, select, keyboard focus and a ``draw:select``
     event for parts that carry a ``Meta`` id. ``layers`` writes the drawing's layers as
-    Inkscape layers; ``False`` keeps the content in drawing order, without them."""
+    Inkscape layers; ``False`` keeps the content in drawing order, without them.
+
+    Parameters
+    ----------
+    drawing
+        The drawing.
+    css_class
+        A class for the ``<svg>`` element.
+    standalone
+        Whether to add the namespace and a physical size, for a file.
+    theme
+        Named styles that override the drawing's.
+    id_prefix
+        A prefix for component ids, unique to the drawing on a page.
+    classes
+        Whether to give each shape with a named style the class ``<class_prefix><name>``.
+    class_prefix
+        The prefix of those classes.
+    interactive
+        Whether to mark the drawing for the interactive script.
+    layers
+        Whether to write the layers as Inkscape layers.
+
+    Returns
+    -------
+    str
+        The SVG text.
+    """
     return "".join(_write(drawing, css_class, standalone, theme, id_prefix, classes,
                           class_prefix, interactive, layers)[0])  # fmt: skip
 
@@ -68,6 +95,30 @@ def to_svg_fragment(drawing: Drawing, part: str, *, wrap: bool = False,
     ``wrap`` puts it in an ``<svg>`` element, so a page parsing the response as HTML still
     makes SVG elements of it; select the part out of it with ``hx-select``. Components a
     part places are referred to in the page's ``<defs>``, so give the same ``id_prefix``.
+
+    Parameters
+    ----------
+    drawing
+        The drawing.
+    part
+        The part's ``Meta`` id.
+    wrap
+        Whether to put it in an ``<svg>`` element.
+    theme
+        Named styles that override the drawing's, as given to ``to_svg``.
+    id_prefix
+        The id prefix given to ``to_svg``.
+    classes
+        As given to ``to_svg``.
+    class_prefix
+        As given to ``to_svg``.
+    layers
+        As given to ``to_svg``.
+
+    Returns
+    -------
+    str
+        The part's SVG text.
 
     Raises
     ------
@@ -140,6 +191,24 @@ def svg_file(drawing: Drawing, theme: dict[str, Style] | None = None, *,
     from a dict of ``title``, ``creator``, ``publisher``, ``date``, ``rights`` and ``source``,
     with ``license`` (a URL) as the Creative Commons ``cc:license`` that Inkscape reads.
 
+    Parameters
+    ----------
+    drawing
+        The drawing.
+    theme
+        Named styles that override the drawing's.
+    animate
+        Whether to write the parts' state animations in the file.
+    metadata
+        Text, or a dict of Dublin Core terms and ``license``, for the file's ``<metadata>``.
+
+    Returns
+    -------
+    bytes
+        The SVG file's bytes.
+
+    Examples
+    --------
     >>> b"<cc:license rdf:resource=" in svg_file(Drawing(), metadata={
     ...     "rights": "CC BY 4.0", "license": "https://creativecommons.org/licenses/by/4.0/"})
     True
@@ -188,6 +257,32 @@ def svg_frames(frames: list[Drawing], *, frame_s: float | list[float] = 1.5,
     ``still`` (the last, by default), so the file is a fair still image too. Pure SVG and CSS,
     with no script: it plays where it is shown as an image.
 
+    Parameters
+    ----------
+    frames
+        The drawings, in order.
+    frame_s
+        How long each frame shows, in seconds: one time for all, or one each.
+    theme
+        Named styles that override the drawings'.
+    still
+        The frame shown without animation; the last by default.
+    title
+        The file's title.
+
+    Returns
+    -------
+    bytes
+        The SVG file's bytes.
+
+    Raises
+    ------
+    FrameError
+        If there are no frames, ``frame_s`` doesn't give one time for each, a time isn't
+        positive, or ``still`` isn't a frame.
+
+    Examples
+    --------
     >>> from ictdesign.draw import Circle, Drawing, Style
     >>> frames = [Drawing(view=(0, 0, 10, 10)).add(Circle(5, 5, r, fill="#2e9e44"))
     ...           for r in (1, 2, 3)]
@@ -196,12 +291,6 @@ def svg_frames(frames: list[Drawing], *, frame_s: float | list[float] = 1.5,
     3
     >>> print(svg.split("<style>")[1].splitlines()[1])  # doctest: +ELLIPSIS
     @keyframes ictdraw-frame-1 { 0% { visibility: hidden; } 25% { visibility: visible; } 50% ...
-
-    Raises
-    ------
-    FrameError
-        If there are no frames, ``frame_s`` doesn't give one time for each, a time isn't
-        positive, or ``still`` isn't a frame.
     """
     if not frames:
         raise FrameError("Give at least one frame.")
@@ -286,7 +375,18 @@ SODIPODI = "http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
 
 
 def meta_attrs(meta: Meta) -> str:
-    """``data-`` attributes for a part's meta."""
+    """``data-`` attributes for a part's meta.
+
+    Parameters
+    ----------
+    meta
+        The part's meta.
+
+    Returns
+    -------
+    str
+        The attributes, as SVG text.
+    """
     if not meta:
         return ""
     attrs = []
@@ -307,7 +407,18 @@ def meta_attrs(meta: Meta) -> str:
 def mark(it: Anchor | Slot) -> str:
     """An ``Anchor`` as a zero-radius ``<circle>`` (drawn by no viewer, placed by the
     transforms around it, so a page can find where it is on screen) or a ``Slot`` as an
-    unfilled ``<rect>``, with its data as ``data-`` attributes."""
+    unfilled ``<rect>``, with its data as ``data-`` attributes.
+
+    Parameters
+    ----------
+    it
+        The anchor or slot.
+
+    Returns
+    -------
+    str
+        The element, as SVG text.
+    """
     words = " ".join(it.accepts)
     if isinstance(it, Anchor):
         head = (f'<circle cx="{_f(it.x)}" cy="{_f(it.y)}" r="0" fill="none"'
@@ -327,13 +438,39 @@ def mark(it: Anchor | Slot) -> str:
 
 
 def class_name(style: str, prefix: str = "d-") -> str:
-    """The CSS class ``to_svg(classes=True)`` gives shapes in a named style: ``"d-led"``."""
+    """The CSS class ``to_svg(classes=True)`` gives shapes in a named style: ``"d-led"``.
+
+    Parameters
+    ----------
+    style
+        The style's name.
+    prefix
+        The class prefix.
+
+    Returns
+    -------
+    str
+        The class.
+    """
     return prefix + _KEY.sub("-", style.lower()).strip("-")
 
 
 def titled(title: str, meta: Meta) -> str:
     """A part's title with its state in words, so the state is read as text too, never by
-    color alone: ``"Port 1 (Link up)"``."""
+    color alone: ``"Port 1 (Link up)"``.
+
+    Parameters
+    ----------
+    title
+        The part's title.
+    meta
+        Its meta, with its state.
+
+    Returns
+    -------
+    str
+        The title.
+    """
     if not meta.state:
         return title
     label = meta.state_label or meta.state
@@ -545,7 +682,36 @@ def _text(op: TextOp, attrs: str, title: str = "") -> str:
 def svg_text(x, y, text, size, color, anchor, rotate, attrs: str = "", valign: str = "middle",
              line_spacing: float = LINE_SPACING) -> str:  # fmt: skip
     """A ``<text>`` element set on its baselines (``draw.text.baselines``), so it lines up
-    with the PDF and PNG; one ``<tspan>`` a line when there are more than one."""
+    with the PDF and PNG; one ``<tspan>`` a line when there are more than one.
+
+    Parameters
+    ----------
+    x
+        Where, across.
+    y
+        Where, down.
+    text
+        The text, its lines split at newlines.
+    size
+        The text size.
+    color
+        Its color.
+    anchor
+        ``start``, ``middle`` or ``end``.
+    rotate
+        Its rotation, in degrees.
+    attrs
+        More attributes, as SVG text.
+    valign
+        ``top``, ``middle``, ``bottom`` or ``baseline``.
+    line_spacing
+        The distance between baselines, as a multiple of the size.
+
+    Returns
+    -------
+    str
+        The element, as SVG text.
+    """
     transform = f' transform="rotate({_f(-rotate)} {_f(x)} {_f(y)})"' if rotate else ""
     rows = baselines(text, size, valign, line_spacing)
     head = f'<text x="{_f(x)}" y="{_f(y + rows[0][1])}" font-size="{_f(size)}" fill="{color}"'

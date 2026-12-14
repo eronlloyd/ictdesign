@@ -149,7 +149,18 @@ def _profiles() -> dict[str, Profile]:
 
 
 def profile(slug: str = "ifc-2021") -> Profile:
-    """A profile of ``data/erces.toml`` by slug (``ifc-2021`` by default)."""
+    """A profile of ``data/erces.toml`` by slug (``ifc-2021`` by default).
+
+    Parameters
+    ----------
+    slug
+        The profile's slug.
+
+    Returns
+    -------
+    Profile
+        The profile.
+    """
     try:
         return _profiles()[slug]
     except KeyError:
@@ -218,7 +229,27 @@ def acceptance_grid(outline, profile: Profile, *, retest: bool = False) -> Accep
     """The test grid on a floor ``outline`` (plan mm): about ``grid_cells`` (``retest_cells``)
     equal areas over the floor, more where a floor over ``sector_max_m2`` is split into
     sectors. Areas the floor doesn't reach are left out; each is read at its center, or where
-    the floor clips it, at the centroid of its part."""
+    the floor clips it, at the centroid of its part.
+
+    Parameters
+    ----------
+    outline
+        The floor's polygon, in plan mm.
+    profile
+        The ERCES profile.
+    retest
+        Whether to lay out the retest grid instead.
+
+    Returns
+    -------
+    AcceptanceGrid
+        The test areas.
+
+    Raises
+    ------
+    ERCESError
+        The outline has fewer than three points, or the profile has no retest grid.
+    """
     if len(outline) < 3:
         raise ERCESError("A floor outline has at least three points.")
     n = profile.grid_cells
@@ -298,7 +329,28 @@ def grade(grid: AcceptanceGrid, readings: Coverage | Mapping, profile: Profile, 
     measured readings by area number (dBm, or ``(dBm, DAQ)``), against ``threshold_dbm`` (the
     profile's ``downlink_dbm`` unless given; NFPA 1225 gives none, so the AHJ's is needed). A
     prediction may take a fade margin for ``reliability``; with ``uplink_bandwidth_hz`` and the
-    profile's ``uplink_cn_db``, a predicted area must also clear the uplink."""
+    profile's ``uplink_cn_db``, a predicted area must also clear the uplink.
+
+    Parameters
+    ----------
+    grid
+        The test areas.
+    readings
+        A predicted coverage, or measured readings by area number.
+    profile
+        The ERCES profile.
+    threshold_dbm
+        The downlink threshold; the profile's by default.
+    uplink_bandwidth_hz
+        The uplink channel bandwidth, to grade the uplink too.
+    reliability
+        The probability a prediction must reach, for a fade margin.
+
+    Returns
+    -------
+    Grade
+        Each area's result and the floor's.
+    """
     threshold = profile.downlink_dbm if threshold_dbm is None else float(threshold_dbm)
     if threshold is None:
         raise ERCESError(
@@ -373,7 +425,24 @@ class Shares:
 def shares(cov: Coverage, profile: Profile, *, threshold_dbm: float | None = None,
            reliability: float | None = None) -> Shares:  # fmt: skip
     """The predicted share of the floor, and of its critical areas, at or above the threshold,
-    against the profile's ``general_pct`` and ``critical_pct``."""
+    against the profile's ``general_pct`` and ``critical_pct``.
+
+    Parameters
+    ----------
+    cov
+        The predicted coverage.
+    profile
+        The ERCES profile.
+    threshold_dbm
+        The downlink threshold; the profile's by default.
+    reliability
+        The probability a prediction must reach, for a fade margin.
+
+    Returns
+    -------
+    Shares
+        The shares and whether they pass.
+    """
     threshold = profile.downlink_dbm if threshold_dbm is None else threshold_dbm
     if threshold is None:
         raise ERCESError(f"{profile.name} gives no dBm; give the AHJ's threshold_dbm.")
@@ -422,7 +491,24 @@ def check(profile: Profile, site: Installation, tree: Tree | None = None, *,
     """What a plan review finds against ``profile``: standby hours, isolation margin,
     enclosures, pathway survivability, unsupervised conditions, and, with the ``tree`` and the
     site's BDA input limit, the uplink overload from a portable at ``portable_max_dbm`` (no
-    body loss) ``nearest_m`` from an antenna."""
+    body loss) ``nearest_m`` from an antenna.
+
+    Parameters
+    ----------
+    profile
+        The ERCES profile.
+    site
+        The installation.
+    tree
+        The DAS tree, to check the uplink overload.
+    nearest_m
+        The distance from the portable to the nearest antenna.
+
+    Returns
+    -------
+    list[Problem]
+        The problems found.
+    """
     found = []
     name = profile.name
     if site.battery_h < profile.battery_h:
