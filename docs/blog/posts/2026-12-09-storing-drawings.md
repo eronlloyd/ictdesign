@@ -5,6 +5,7 @@ authors:
 categories:
   - New features
 slug: storing-drawings
+draft: false
 tags:
   - draw
 ---

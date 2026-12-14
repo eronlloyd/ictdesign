@@ -5,6 +5,7 @@ authors:
 categories:
   - Announcements
 slug: introducing-ictdesign
+draft: false
 tags:
   - pathways
   - cabling

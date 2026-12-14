@@ -5,6 +5,7 @@ authors:
 categories:
   - New features
 slug: schematics
+draft: false
 tags:
   - schematic
   - draw

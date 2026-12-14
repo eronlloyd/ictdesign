@@ -5,6 +5,7 @@ authors:
 categories:
   - New features
 slug: cross-connects-and-splices-in-text
+draft: false
 tags:
   - cabling
 ---

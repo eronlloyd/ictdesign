@@ -5,6 +5,7 @@ authors:
 categories:
   - Milestones
 slug: 0-3-drawing-engine
+draft: false
 tags:
   - draw
 ---

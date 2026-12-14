@@ -5,6 +5,7 @@ authors:
 categories:
   - New features
 slug: live-equipment
+draft: false
 tags:
   - draw
 ---

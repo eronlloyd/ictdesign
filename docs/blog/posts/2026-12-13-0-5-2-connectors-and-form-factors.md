@@ -5,6 +5,7 @@ authors:
 categories:
   - Milestones
 slug: 0-5-2-connectors-and-form-factors
+draft: false
 tags:
   - parts
   - refsheets
