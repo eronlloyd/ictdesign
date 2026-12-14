@@ -576,6 +576,7 @@ class Layout:
     zones: list = field(default_factory=list)  # spaces.hall.CoordinationZone
     heights: object = None  # spaces.hall.Heights; None: its defaults
     outlets: list = field(default_factory=list)  # cabling.horizontal.Outlet
+    consolidation_points: list = field(default_factory=list)  # cabling.horizontal
 
     def place(self, rack: Rack, x: float, y: float, **kw) -> PlacedRack:
         p = PlacedRack(rack, x, y, **kw)
@@ -1235,6 +1236,7 @@ PLAN_STYLES = {
     "outlet-box": Style(layer="cabling/outlets", stroke=INK, width=10.0),
     "outlet-label": Style(layer="cabling/outlets/labels", color=INK),
     "outlet-problem": Style(layer="cabling/outlets", stroke="#d03b3b", width=24.0),
+    "link": Style(layer="cabling/links", stroke="#2a78d6", width=18.0, opacity=0.7),
     "route-label": Style(layer="cabling/labels", color=INK),
     "hierarchy": Style(layer="cabling/hierarchy", stroke="#3d3c39", width=30.0),
     "hierarchy-label": Style(layer="cabling/hierarchy/labels", color="#3d3c39"),
@@ -1363,6 +1365,18 @@ def _outlets(d: Drawing, layout: Layout, problems: bool) -> None:
         if o.tag in flagged:
             d.add(Circle(x, y, w, style="outlet-problem"))
         d.add(Text(x + w * 0.85, y, o.tag, 140, anchor="start", style="outlet-label"))
+    for c in layout.consolidation_points:
+        x, y = c.x_mm, c.y_mm
+        diamond = ((x, y - w * 0.7), (x + w * 0.7, y), (x, y + w * 0.7), (x - w * 0.7, y))
+        d.add(
+            Polygon(
+                diamond, style="outlet", title=f"{c.tag} · consolidation point · {c.ports} ports"
+            )
+        )
+        d.add(Text(x, y, "CP", 110, style="outlet-label"))
+        if c.tag in flagged:
+            d.add(Circle(x, y, w, style="outlet-problem"))
+        d.add(Text(x + w * 0.85, y, c.tag, 140, anchor="start", style="outlet-label"))
 
 
 @keywords(
@@ -1379,6 +1393,7 @@ def _outlets(d: Drawing, layout: Layout, problems: bool) -> None:
     "sections",
     "elevations",
     "outlets",
+    "links",
 )
 def floor_plan(
     layout: Layout,
@@ -1398,6 +1413,7 @@ def floor_plan(
     elevations: list | None = None,
     coverage=None,
     outlets: bool = True,
+    links: bool = False,
 ) -> Drawing:
     """The floor plan at full size: the floor and keepouts, the tile and column grids with
     their labels, spaces tinted and labeled, overhead and underfloor pathways, clearance zones,
@@ -1418,7 +1434,9 @@ def floor_plan(
     ``network.wireless.heatmap.heat_layer`` worked out on the same floor.
     With ``outlets``, the layout's telecommunications outlets (``cabling.horizontal``) are
     drawn as the TIA triangle, point down, with their tags: in a square for a floor box and
-    in a circle at a ceiling, each outlined in red when ``cabling.horizontal.check`` flags it.
+    in a circle at a ceiling, and consolidation points as a diamond marked CP, each ringed in
+    red when ``cabling.horizontal.check`` flags it. ``links`` draws each horizontal link's
+    estimated path in plan (``cabling.horizontal.links``), from its outlet to its room.
 
     Parameters
     ----------
@@ -1454,6 +1472,8 @@ def floor_plan(
         A coverage heat map to lay over the spaces.
     outlets
         Whether to draw the outlets.
+    links
+        Whether to draw the horizontal links' estimated paths.
 
     Returns
     -------
@@ -1593,7 +1613,17 @@ def floor_plan(
             d.add(Rect(bx_ - th / 2, ty - tw, th, tw, rx=40, style="pathway-tag"))
             d.add(Text(bx_, ty - 60, text, 120, anchor="start", rotate=90.0,
                        style="pathway-label"))  # fmt: skip
-    if outlets and layout.outlets:
+    if links and layout.outlets:
+        from ..cabling.horizontal import links as find_links
+
+        for lk in find_links(layout):
+            pts = [(x, y) for x, y, _ in lk.points_mm]
+            plan = [p for i, p in enumerate(pts) if i == 0 or p != pts[i - 1]]
+            if len(plan) > 1:
+                d.add(Polyline(tuple(plan), style="link",
+                               title=f"{lk.panel_port} to {lk.outlet} jack {lk.jack}: "
+                                     f"about {lk.length_m:g} m"))  # fmt: skip
+    if outlets and (layout.outlets or layout.consolidation_points):
         _outlets(d, layout, problems)
     if drops:
         from .routes import drops as find_drops
