@@ -30,15 +30,15 @@ def test_module_doctests():
 )  # fmt: skip
 def test_handing_from_the_outside(hinge, swing, hand):
     assert handing(hinge, swing) == hand
-    o = Opening("1", 915, 2134, handing=hand)
+    o = Opening("1", width_mm=915, height_mm=2134, handing=hand)
     assert (o.hinge, o.swings) == (hinge, swing)
 
 
 def test_the_other_side_mirrors_the_hinges_and_the_swing():
     # From inside, an LH door's hinges are on the right and it swings toward you.
     for hand in ("LH", "RH", "LHR", "RHR"):
-        o = Opening("1", 915, 2134, handing=hand)
-        seen = Opening("1", 915, 2134, handing=other_side(hand))
+        o = Opening("1", width_mm=915, height_mm=2134, handing=hand)
+        seen = Opening("1", width_mm=915, height_mm=2134, handing=other_side(hand))
         assert seen.hinge != o.hinge and seen.swings != o.swings
         assert other_side(other_side(hand)) == hand
 
@@ -59,7 +59,7 @@ def test_a_set_with_a_double_keyed_deadbolt_has_no_free_egress():
 
 
 def test_electrified_sets():
-    s = HardwareSet("5", (Hardware("hinge", 3), Hardware("electric-strike"),
+    s = HardwareSet("5", (Hardware("hinge", quantity=3), Hardware("electric-strike"),
                           Hardware("exit-device", function="exit-only")))  # fmt: skip
     assert s.electrified
     assert [h.category for h in s.locks] == ["exit-device"]
@@ -98,6 +98,13 @@ def test_opening_refuses_what_makes_no_sense(kwargs, match):
     args = {"tag": "1", "width_mm": 915, "height_mm": 2134} | kwargs
     with pytest.raises(DoorError, match=match):
         Opening(**args)
+
+
+def test_quantities_are_keyword_only():
+    with pytest.raises(TypeError):
+        Opening("1", 915, 2134)  # type: ignore[misc]  # positional on purpose
+    with pytest.raises(TypeError):
+        Hardware("hinge", 3)  # type: ignore[misc]  # positional on purpose
 
 
 def test_lookups_name_the_choices():
