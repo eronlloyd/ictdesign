@@ -32,6 +32,11 @@ each per seats, or part of per, over over_seats. Wheelchair spaces apply to fixe
 assistive listening receivers apply where audio amplification is provided, with
 hearing_aid_base, or one in every hearing_aid_per receivers, compatible with hearing aids.
 
+[[sightline]]: the least C-value, how far a row's sightline to the lowest visible image line
+passes above the eyes of the row in front (min_c_mm), with seats in line or staggered so
+each viewer looks between the heads in front. Below blocked_c_mm the head in front is in the
+way. Design-practice values, not code values.
+
 The building code is IBC 2021, with ICC A117.1-2017 beside the 2010 ADA Standards. Every
 value here is pending validation (#411).
 ```
@@ -103,3 +108,17 @@ value here is pending validation (#411).
 **Sources**
 
 1. 2010 ADA Standards for Accessible Design, 219.3 and Table 219.3; IBC 2021 Chapter 11, assistive listening systems; needs validation (#411)
+
+## `[[sightline]]`
+
+2 rows.
+
+| `slug` | `min_c_mm` | `blocked_c_mm` | Source |
+|---|---|---|---|
+| in-line | 120 | 60 | [1] |
+| staggered | 60 | 0 | [2] |
+
+**Sources**
+
+1. ictdesign.dev design-practice default (a 120 mm C-value clears the head in front; 60 mm only between staggered heads), as theater planning guides use it; not a code value; needs validation (#411)
+2. ictdesign.dev design-practice default (with staggered seats a viewer looks between the two heads in front, so 60 mm serves); not a code value; needs validation (#411)

@@ -221,6 +221,7 @@ nav = [
       { "av.problems" = "reference/av/problems.md" },
       { "av.rooms" = "reference/av/rooms.md" },
       { "av.seating" = "reference/av/seating.md" },
+      { "av.sightlines" = "reference/av/sightlines.md" },
     ] },
     { "Drawings" = [
       "reference/draw/index.md",
