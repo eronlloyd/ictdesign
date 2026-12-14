@@ -14,7 +14,7 @@ adapt them under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), cred
 
 ## Reference sheets
 
-[Fiber and optical](#fiber-and-optical) · [Testing and OTDR](#testing-and-otdr) · [Connectors and pluggables](#connectors-and-pluggables) · [Copper](#copper)
+[Fiber and optical](#fiber-and-optical) · [Testing and OTDR](#testing-and-otdr) · [Connectors and pluggables](#connectors-and-pluggables) · [Copper](#copper) · [Networking](#networking)
 
 ### Fiber and optical
 
@@ -153,6 +153,20 @@ The two schemes differ only on pins 1, 2, 3, 6: the orange and green pairs trade
 - **Share:** [PNG, 1920 × 1080](sheets/rj45-pinouts.png) · [SVG](sheets/rj45-pinouts.svg)
 - **Data:** [JSON](../howto/data/rj45-pinouts.json) · [RJ45 pins CSV](../howto/data/rj45-pinouts-pins.csv)
 - **To be verified:** ANSI/TIA-568.2-D (#136); IEEE 802.3 clauses 14, 25, 33, 40 and 145 (#82)
+
+### Networking
+
+#### IPv4 subnetting: prefixes, masks and hosts
+
+r1 · 1 page
+
+[![Worked example 192.168.10.77/26 in binary: Address 192.168.10.77, 11000000.10101000.00001010.01001101; Mask /26 255.255.255.192, 11111111.11111111.11111111.11000000; Network 192.168.10.64, 11000000.10101000.00001010.01000000; Broadcast 192.168.10.127, 11000000.10101000.00001010.01111111; hosts 192.168.10.65 to 192.168.10.126, 62 usable. Table of prefix lengths: /8 mask 255.0.0.0, 16,777,216 addresses, 16,777,214 usable; /9 mask 255.128.0.0, 8,388,608 addresses, 8,388,606 usable; /10 mask 255.192.0.0, 4,194,304 addresses, 4,194,302 usable; /11 mask 255.224.0.0, 2,097,152 addresses, 2,097,150 usable; /12 mask 255.240.0.0, 1,048,576 addresses, 1,048,574 usable; /13 mask 255.248.0.0, 524,288 addresses, 524,286 usable; /14 mask 255.252.0.0, 262,144 addresses, 262,142 usable; /15 mask 255.254.0.0, 131,072 addresses, 131,070 usable; /16 mask 255.255.0.0, 65,536 addresses, 65,534 usable; /17 mask 255.255.128.0, 32,768 addresses, 32,766 usable; /18 mask 255.255.192.0, 16,384 addresses, 16,382 usable; /19 mask 255.255.224.0, 8,192 addresses, 8,190 usable; /20 mask 255.255.240.0, 4,096 addresses, 4,094 usable; /21 mask 255.255.248.0, 2,048 addresses, 2,046 usable; /22 mask 255.255.252.0, 1,024 addresses, 1,022 usable; /23 mask 255.255.254.0, 512 addresses, 510 usable; /24 mask 255.255.255.0, 256 addresses, 254 usable; /25 mask 255.255.255.128, 128 addresses, 126 usable; /26 mask 255.255.255.192, 64 addresses, 62 usable; /27 mask 255.255.255.224, 32 addresses, 30 usable; /28 mask 255.255.255.240, 16 addresses, 14 usable; /29 mask 255.255.255.248, 8 addresses, 6 usable; /30 mask 255.255.255.252, 4 addresses, 2 usable; /31 mask 255.255.255.254, 2 addresses, 2 usable; /32 mask 255.255.255.255, 1 addresses, 1 usable. Special-purpose blocks: 0.0.0.0/8 This network (RFC 791, Section 3.2); 10.0.0.0/8 Private use (RFC 1918, Section 3); 100.64.0.0/10 Shared address space (carrier-grade NAT) (RFC 6598); 127.0.0.0/8 Loopback (RFC 1122, Section 3.2.1.3); 169.254.0.0/16 Link-local (automatic addressing) (RFC 3927); 172.16.0.0/12 Private use (RFC 1918, Section 3); 192.0.2.0/24 Documentation (TEST-NET-1) (RFC 5737); 192.168.0.0/16 Private use (RFC 1918, Section 3); 198.18.0.0/15 Benchmarking (RFC 2544); 198.51.100.0/24 Documentation (TEST-NET-2) (RFC 5737); 203.0.113.0/24 Documentation (TEST-NET-3) (RFC 5737); 224.0.0.0/4 Multicast (RFC 5771); 240.0.0.0/4 Reserved for future use (RFC 1112, Section 4); 255.255.255.255/32 Limited broadcast (RFC 919, Section 7; RFC 8190).](sheets/ipv4-subnetting.png){ loading=lazy }](sheets/ipv4-subnetting-letter-portrait.pdf)
+
+The prefix length counts the network bits; the rest number the hosts. Each bit fewer doubles the addresses, and a subnet gives up two of them, its network and broadcast: a /30 has 2 hosts, but a /31 point-to-point link uses all 2 of its addresses.
+
+- **Print:** [PDF, US Letter](sheets/ipv4-subnetting-letter-portrait.pdf) · [PDF, ISO A4](sheets/ipv4-subnetting-a4-portrait.pdf)
+- **Share:** [PNG, 1700 × 2200](sheets/ipv4-subnetting.png) · [SVG](sheets/ipv4-subnetting.svg)
+- **Data:** [JSON](../howto/data/ipv4-subnetting.json) · [Prefix lengths CSV](../howto/data/ipv4-subnetting-prefixes.csv) · [Special-purpose blocks CSV](../howto/data/ipv4-subnetting-blocks.csv)
 
 ## More to look up
 

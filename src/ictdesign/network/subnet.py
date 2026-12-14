@@ -2,7 +2,9 @@
 
 import ipaddress
 from dataclasses import dataclass
+from functools import cache
 
+from ..data import rows
 from ..errors import ICTDesignError
 
 type Interface = ipaddress.IPv4Interface | ipaddress.IPv6Interface
@@ -124,3 +126,45 @@ def calculate(query: str | Interface) -> SubnetResult:
         compressed=None if is_v4 else iface.ip.compressed,
         exploded=None if is_v4 else iface.ip.exploded,
     )
+
+
+@dataclass(frozen=True, slots=True)
+class SpecialRange:
+    """An IPv4 block set aside for a special purpose: its prefix, what it is for and the RFC
+    that sets it aside."""
+
+    prefix: str
+    use: str
+    source: str
+
+    @property
+    def network(self) -> ipaddress.IPv4Network:
+        return ipaddress.IPv4Network(self.prefix)
+
+
+@cache
+def special_ranges() -> tuple[SpecialRange, ...]:
+    """The IPv4 special-purpose blocks a building or campus network meets, in address order,
+    from ``data/ipv4_special.toml``.
+
+    >>> [r.prefix for r in special_ranges() if r.use == "Private use"]
+    ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16']
+    """
+    return tuple(SpecialRange(r["prefix"], r["use"], r["source"])
+                 for r in rows("ipv4_special", "block"))  # fmt: skip
+
+
+def special_range(address: str) -> SpecialRange | None:
+    """The special-purpose block ``address`` (or a network) falls in, the narrowest where
+    blocks nest (255.255.255.255 inside 240.0.0.0/4), or None for an ordinary public address.
+
+    >>> special_range("100.70.1.2").use
+    'Shared address space (carrier-grade NAT)'
+    >>> special_range("8.8.8.8") is None
+    True
+    """
+    net = parse(address).network
+    if net.version != 4:
+        raise SubnetError(f"{address!r} is not an IPv4 address; special ranges are IPv4 only.")
+    found = [r for r in special_ranges() if net.subnet_of(r.network)]  # type: ignore[arg-type]
+    return max(found, key=lambda r: r.network.prefixlen, default=None)

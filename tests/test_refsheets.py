@@ -788,3 +788,31 @@ def test_fiber_reach_sheet_charts_every_pmd_as_the_model_gives_it():
     texts = _texts(s.page("wide"))
     assert "400 m" in texts and "10 km" in texts
     assert s.sources[0].startswith("IEEE Std 802.3-2022, Clauses 52,")
+
+
+def test_ipv4_subnetting_sheet_matches_the_calculator():
+    from ictdesign.network.subnet import calculate, special_ranges
+    from ictdesign.refsheets.subnetting import binary_rows
+
+    s = sheet("ipv4-subnetting")
+    for n in range(8, 33):
+        r = calculate(f"10.0.0.0/{n}")
+        row = s.item(f"prefix-{n}")[1]
+        assert (row["netmask"], row["addresses"], row["usable_hosts"]) == (
+            r.netmask,
+            r.total_addresses,
+            r.usable_hosts,
+        )
+    # hand check: /26 leaves 6 host bits, 2**6 - 2 = 62 hosts
+    assert s.item("prefix-26")[1]["usable_hosts"] == 2**6 - 2
+    assert [b for _, b, _ in binary_rows()] == [
+        "192.168.10.77",
+        "255.255.255.192",
+        "192.168.10.64",
+        "192.168.10.127",
+    ]
+    assert len(s.data[1].rows) == len(special_ranges())
+    for f in s.formats:
+        assert s.check(f) == []
+    texts = _texts(s.page("letter-portrait"))
+    assert "26 network bits" in texts and "6 host bits" in texts

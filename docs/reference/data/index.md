@@ -36,6 +36,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`hatches.toml`](hatches.md) | hatch | 14 |  |
 | [`inspection.toml`](inspection.md) | criteria | 3 |  |
 | [`interfaces.toml`](interfaces.md) | interface | 6 | provisional |
+| [`ipv4_special.toml`](ipv4_special.md) | block | 14 |  |
 | [`joins.toml`](joins.md) | join | 21 | provisional |
 | [`linetypes.toml`](linetypes.md) | linetype | 10 |  |
 | [`micro_cables.toml`](micro_cables.md) | micro_cable | 11 |  |

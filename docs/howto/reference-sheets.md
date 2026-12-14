@@ -24,7 +24,7 @@ sheet in the library is on the [Resources](../resources/index.md) page, to print
 ```pycon
 >>> from ictdesign.refsheets import SHEETS, sheet
 >>> sorted(SHEETS)
-['connector-field-guide', 'connector-types', 'fiber-cables', 'fiber-color-code', 'fiber-reach', 'mpo-polarity', 'pluggable-form-factors', 'poe-at-a-glance', 'reading-an-otdr-trace', 'rj45-pinouts']
+['connector-field-guide', 'connector-types', 'fiber-cables', 'fiber-color-code', 'fiber-reach', 'ipv4-subnetting', 'mpo-polarity', 'pluggable-form-factors', 'poe-at-a-glance', 'reading-an-otdr-trace', 'rj45-pinouts']
 >>> s = sheet("rj45-pinouts")
 >>> s.title
 'RJ45 pinouts: T568A, T568B and the pins each application uses'
@@ -168,6 +168,24 @@ and single-mode in kilometers on the right:
 
 <!-- output: d as fiber-reach-wide.svg -->
 ![Fiber reach: bars for seven multimode applications from 10GBASE-SR to 800GBASE-SR8 on OM3, OM4 and OM5, falling from 300 to 400 m at 10 Gb/s to 60 to 150 m above it, beside bars for nine single-mode applications from 500 m for DR to 10 km for LR](images/fiber-reach-wide.svg)
+
+IPv4 subnetting is a portrait sheet for print: a worked address in binary, every prefix
+length from /8 to /32 as [`network.subnet`](../reference/network/subnet.md) calculates it,
+and the special-purpose blocks from
+[`ipv4_special.toml`](../reference/data/ipv4_special.md):
+
+```pycon
+>>> from ictdesign.network.subnet import special_range
+>>> special_range("100.70.1.2").use
+'Shared address space (carrier-grade NAT)'
+>>> subnetting = sheet("ipv4-subnetting")
+>>> subnetting.formats
+('letter-portrait', 'a4-portrait')
+>>> d = subnetting.page("letter-portrait")
+```
+
+<!-- output: d as ipv4-subnetting-letter-portrait.svg -->
+![IPv4 subnetting: the worked example 192.168.10.77/26 in binary with 26 network bits and 6 host bits, its network 192.168.10.64, broadcast 192.168.10.127 and 62 usable hosts; tables of prefix lengths /8 to /32 with mask, wildcard, addresses and usable hosts; and the special-purpose blocks from 0.0.0.0/8 to 255.255.255.255/32 with the RFC that sets each aside](images/ipv4-subnetting-letter-portrait.svg)
 
 ## Pick a format
 

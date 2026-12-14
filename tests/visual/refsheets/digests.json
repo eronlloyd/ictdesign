@@ -44,6 +44,14 @@
     "letter": "f9cb8552edd6c2ec70f02a3c3fb45bf7615c5752887afd8fdae2ac350120ed76",
     "a4": "da90af1e63be3843aae0df83e64e9adfb6af6abb7561404ac3c75d8a9b1ed359"
   },
+  "ipv4-subnetting": {
+    "letter-portrait": "54627701a2bc48efdce60fd9b84c3be07f7b9116faa29f91a75e6ba0d08e4d82",
+    "a4-portrait": "a3c4b328b2eabed9417868b23bea63f836e275ff2060a4cf0ca82a0d08c3cdf2"
+  },
+  "ipv4-subnetting/prefix-8": {
+    "letter": "7fa1d649cc6b7a6c2cb51c5957dde2d9cea6d4b7554ea4d4e24e70c0170f7cbc",
+    "a4": "0042518165747454b86f30607f91d06c072ebf82e2da6e1be5a27f683a266454"
+  },
   "mpo-polarity": {
     "portrait": "550da24412f2574672293a3c9ff91e89fb9b938eb0138089d1a50343fb984ac4",
     "letter": "82bd2aa18a7fae739cbbbc94aebcf3f085fdb122d4f06a72fbc7f211175488b1",
