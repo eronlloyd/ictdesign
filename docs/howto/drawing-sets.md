@@ -196,6 +196,45 @@ when it had to move. Each tag goes on the `labels` sublayer of the layer it anno
 <!-- output: doors as door-tags.svg -->
 ![Door and hardware set tags placed clear of a wall, with leaders](images/door-tags.svg)
 
+## Walls and door swings
+
+A room's walls come from its outline with [`spaces.walls`](../reference/spaces/walls.md), and a
+door is a `WallOpening` in one of them, with the end its hinges are at and whether it swings
+into the room. `swings` gives each leaf standing open, `tag_point` is where its tag goes
+(`place` keeps it off the floor each leaf sweeps, its `box`), and `plan_shapes` draws the walls
+with their openings cut out and each door's leaf and arc. The same hinge and swing give the
+door's hand for the door schedule (`security.fit.plan_handing`), so plan and schedule can't
+disagree:
+
+```pycon
+>>> from ictdesign.draw import Drawing
+>>> from ictdesign.draw.tags import Tag, place
+>>> from ictdesign.security.fit import plan_handing
+>>> from ictdesign.spaces.floor import rect
+>>> from ictdesign.spaces.walls import WallOpening, plan_shapes, walls
+>>> room = walls(rect(0, 0, 6000, 4500))
+>>> doors = [
+...     WallOpening(4, 900, 2100, offset_mm=600, hinge="end", swing="in", tag="104A"),
+...     WallOpening(1, 1800, 2100, leaves=2, hinge="end", swing="out", tag="104B"),
+... ]
+>>> [plan_handing(d, room[d.wall - 1]) for d in doors]
+['RHR', 'RH']
+>>> swept = tuple(sw.box for d in doors for sw in d.swings(room[d.wall - 1]))
+>>> tags = place(
+...     [Tag(d.tag_point(room[d.wall - 1], inset_mm=-500), d.tag) for d in doors],
+...     size=250,
+...     obstacles=swept,
+... )
+>>> plan = (
+...     Drawing(title="Room 104")
+...     .add(*plan_shapes(room, doors), *(s for t in tags for s in t.shapes()))
+...     .fit(200)
+... )
+```
+
+<!-- output: plan as door-swings.svg -->
+![A room with a single door swinging in and a pair swinging out, tagged](images/door-swings.svg)
+
 ## Checking the set
 
 `check` finds what would be wrong on paper: a sheet number that isn't a UDS number, repeated
