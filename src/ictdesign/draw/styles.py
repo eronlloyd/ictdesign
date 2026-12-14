@@ -85,6 +85,7 @@ from .shapes import (
     Group,
     Hatch,
     Line,
+    Material,
     Meta,
     Polygon,
     Polyline,
@@ -114,7 +115,7 @@ from .symbols import (
 
 __all__ = [
     "SCHEMA", "Categorized", "Graduated", "Range", "Rule", "RuleBased", "Single",
-    "builtin_style", "builtin_styles",
+    "builtin_style", "builtin_styles", "material_of",
     "StyleFileError", "StyleSheet", "apply_style", "dumps_style", "legend", "legend_entries",
     "load_style", "loads_style", "ramp", "save_style",
 ]  # fmt: skip
@@ -521,6 +522,58 @@ def apply_style(drawing: Drawing, sheet: StyleSheet) -> Drawing:
     return replace(drawing, items=walk(drawing.items, None), styles=styles)
 
 
+def material_of(sheet: StyleSheet, record: Mapping[str, str]) -> Material | None:
+    """The 3D material ``sheet`` gives a part, by its ``record`` (the fields an expression
+    reads: ``kind`` and the rest): the first renderer that applies to it and has a rule that
+    holds (its ``otherwise`` rules when none does) whose style has a ``material``; else the
+    material of the sheet's style named by the part's ``kind``; else None. This is how one
+    style file colors ``ifc.view.model_view`` and the IFC writer's surface styles.
+
+    Parameters
+    ----------
+    sheet
+        The style sheet.
+    record
+        The part's fields.
+
+    Returns
+    -------
+    Material or None
+        The material, or None when the sheet gives the part none.
+
+    Examples
+    --------
+    >>> sheet = loads_style('''
+    ... [style]
+    ... name = "Trays"
+    ... [styles.telecom-carrier]
+    ... material = { color = "#d69e2e" }
+    ... [[renderers]]
+    ... type = "categorized"
+    ... name = "Phase"
+    ... value = "phase"
+    ... categories = [{ value = "existing", style = { material = { color = "#bbbbbb" } } }]
+    ... ''')
+    >>> material_of(sheet, {"kind": "telecom-carrier"}).color
+    '#d69e2e'
+    >>> material_of(sheet, {"kind": "telecom-carrier", "phase": "existing"}).color
+    '#bbbbbb'
+    >>> material_of(sheet, {"kind": "rack"}) is None
+    True
+    """
+    for r in sheet.renderers:
+        if r.applies and not parse(r.applies).test(record):
+            continue
+        rules = r.as_rules()
+        hits = [u for u in rules if not u.otherwise and (not u.when or parse(u.when).test(record))]
+        for rule in hits or [u for u in rules if u.otherwise]:
+            look = rule.style if isinstance(rule.style, Style) else sheet.styles.get(rule.style)
+            if look is not None and look.material is not None:
+                return look.material
+    own = sheet.styles.get(record.get("kind", ""))
+    return own.material if own is not None else None
+
+
 # --- legends ---------------------------------------------------------------------------------
 
 
@@ -688,7 +741,8 @@ def _style(value, where: str) -> Style | str:
             raise StyleFileError(f"{where}: hatch is a table (pattern, scale, angle, color).")
         _check_keys(h, {f.name for f in fields(Hatch)}, f"{where}.hatch")
         args["hatch"] = Hatch(**h)
-    for key, kind in (("background", TextBackground), ("shadow", TextShadow)):
+    for key, kind in (("background", TextBackground), ("shadow", TextShadow),
+                      ("material", Material)):  # fmt: skip
         if key in args:
             t = args[key]
             if not isinstance(t, Mapping):
@@ -924,7 +978,7 @@ def _table(obj, skip: tuple[str, ...] = ()) -> dict:
         v = getattr(obj, f.name)
         if f.name in skip or v is None or v == f.default:
             continue
-        if isinstance(v, Hatch | TextBackground | TextShadow):
+        if isinstance(v, Hatch | TextBackground | TextShadow | Material):
             v = _table(v)
         elif f.name == "symbol":
             v = [{"type": _TYPE_NAMES[type(x)], **_table(x)} for x in v]

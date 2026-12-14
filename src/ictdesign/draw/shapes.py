@@ -122,6 +122,45 @@ class TextShadow:
 
 
 @dataclass(frozen=True, slots=True)
+class Material:
+    """How a style's parts look in 3D: their surface ``color`` (CSS hex), ``transparency``
+    (0 opaque to 1 clear) and the color of their ``edges`` in a model view (None: the surface
+    color, darkened). One style file then colors the 2D drawings, ``ifc.view.model_view`` and
+    the IFC writer's ``IfcSurfaceStyle``."""
+
+    color: str = "#999999"
+    transparency: float = 0.0
+    edges: str | None = None
+
+    def __post_init__(self):
+        if not 0 <= self.transparency <= 1:
+            raise ICTDesignError(f"A material's transparency is from 0 to 1, not "
+                                 f"{self.transparency!r}.")  # fmt: skip
+        if not (isinstance(self.color, str) and self.color.startswith("#")
+                and len(self.color) in (4, 7)):  # fmt: skip
+            raise ICTDesignError(f"A material's color is a CSS hex color, not {self.color!r}.")
+
+    def rgb(self) -> tuple[float, float, float]:
+        """The color as red, green and blue from 0 to 1, as IFC takes them.
+
+        Returns
+        -------
+        tuple[float, float, float]
+            The channels.
+
+        Examples
+        --------
+        >>> Material("#ff8000").rgb()
+        (1.0, 0.502, 0.0)
+        """
+        h = self.color.lstrip("#")
+        if len(h) == 3:
+            h = "".join(c * 2 for c in h)
+        r, g, b = (round(int(h[i : i + 2], 16) / 255, 3) + 0.0 for i in (0, 2, 4))
+        return r, g, b
+
+
+@dataclass(frozen=True, slots=True)
 class Style:
     """A named look. ``None`` leaves a value to the next style down (the drawing's, then the
     built-in default); colors are CSS hex strings. ``layer`` puts the shapes drawn in this style
@@ -149,7 +188,8 @@ class Style:
 
     ``scales`` (``(a, b)``) shows the shapes on a sheet view only at scales from 1:a to 1:b
     (``(1, 100)``: at 1:100 and larger, as detail that would clutter a 1:200 plan), as
-    QGIS's scale-dependent visibility does; the drawing itself shows them always."""
+    QGIS's scale-dependent visibility does; the drawing itself shows them always.
+    ``material`` (``Material``) gives the parts their look in 3D."""
 
     fill: str | None = None
     stroke: str | None = None
@@ -170,6 +210,7 @@ class Style:
     background: TextBackground | None = None  # text: a shape behind each label
     shadow: TextShadow | None = None  # text: a drop shadow under each label
     scales: tuple[float, float] | None = None  # shown on sheet views from 1:a to 1:b only
+    material: Material | None = None  # 3D: model views and IFC surface styles
 
     def over(self, base: Style) -> Style:
         """This style with ``base`` filling what it leaves unset."""
@@ -180,7 +221,7 @@ class Style:
 def _fields(s: Style) -> tuple:
     return (s.fill, s.stroke, s.width, s.dash, s.color, s.hatch, s.cad_color, s.opacity, s.layer,
             s.linetype, s.visible, s.animation, s.pattern, s.symbol, s.halo, s.halo_width,
-            s.background, s.shadow, s.scales)  # fmt: skip
+            s.background, s.shadow, s.scales, s.material)  # fmt: skip
 
 
 @dataclass(frozen=True, slots=True)
