@@ -179,11 +179,16 @@ for exact answers. Routes go out through IFC with the 0.6 work, so the two are p
 together (#534). It builds on today's tray routing (#464) and the pathway graph (#271). 0.7 also
 refines the physical security and A/V packages and brings them into the 2D and 3D models and
 documents. Relative placement (#529), dynamic components (#493) and clash detection (#492)
-serve both ([milestone](https://github.com/eronlloyd/ictdesign/milestone/2)).
+serve both. And 0.7 experiments widely with the MCP server and agent functions
+([milestone](https://github.com/eronlloyd/ictdesign/milestone/2)).
 
-**0.8: 3D topologies and graphs.** TopologicPy as an optional extra (#115), studied first
-against what the library's own graphs, geometry and routing already do, to decide what it is
-needed for ([milestone](https://github.com/eronlloyd/ictdesign/milestone/9)).
+**0.8: deterministic design at scale, and agents across disciplines.** Design as code,
+refined so that it stays deterministic code in complex models: the same inputs give the same
+model, drawings and reports, however many parts, disciplines and changes are involved. Agents
+coordinate the design across telecom, A/V and security, each working from the same checked
+model. TopologicPy comes as an optional extra (#115), studied first against what the
+library's own graphs, geometry and routing already do, to decide what it is needed for
+([milestone](https://github.com/eronlloyd/ictdesign/milestone/9)).
 
 **Later.** A project planner (#5).
 
