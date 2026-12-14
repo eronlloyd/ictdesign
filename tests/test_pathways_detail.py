@@ -401,15 +401,20 @@ def test_check_supports_finds_gaps_free_ends_and_splices():
 
 def test_waterfalls_drop_at_the_cabinet_front():
     lay = room()  # R1 faces south, its front at y = 1370; the tray runs over its middle
+    half = product("generic:ladder-12x4").outer_mm / 2
     (problem,) = components.check_waterfalls(lay)
     assert problem.kind == "waterfall-front"
-    assert "535 mm behind the front of R1" in problem.message
-    for y, arm in ((1370, (0.0, -1.0)), (1500, (0.0, -1.0))):  # over the front, or just ahead
+    assert f"{535 - half:.0f} mm behind the front of R1" in problem.message
+    assert "forward" in problem.message
+    for y, ok in ((1370 - half, True), (1370, False)):  # wholly over it, or straddling the front
         lay = room()
         lay.pathways[0] = replace(lay.pathways[0], points=((500, y), (5500, y), (5500, 3500)))
         parts = components.components(lay)
-        assert components.check_waterfalls(lay, parts) == []
-        assert [c.arms for c in parts if c.kind == "waterfall"] == [(arm,)]
+        found = components.check_waterfalls(lay, parts)
+        assert (found == []) is ok
+        assert [c.arms for c in parts if c.kind == "waterfall"] == [((0.0, 1.0),)]  # its front
+        if not ok:
+            assert f"{half:.0f} mm in front of" in found[0].message and "back" in found[0].message
 
 
 def test_supports_step_off_waterfalls():
