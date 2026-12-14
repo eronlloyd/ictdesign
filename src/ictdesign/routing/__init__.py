@@ -37,13 +37,15 @@ millimeter at each edge's rounding. Every turn keeps its radius: a cable whose l
 radius is more than 101 mm finds no route here (``shortest(..., cable=...)``).
 """
 
+from .assign import Assignment, Fill, Placed, Request, assign
 from .bends import BendPoint, bends, loss_db
 from .explain import Alternative, Narrative, explain
 from .graph import ALGORITHM_VERSION, Edge, Graph, Node, RoutingError, build
 from .rules import Barrier, Finding, Plenum, Rules
 from .search import Cost, Route, shortest
-from .views import iso, plan
+from .views import fills, iso, plan
 
-__all__ = ["ALGORITHM_VERSION", "Alternative", "Barrier", "BendPoint", "Cost", "Edge",
-           "Finding", "Graph", "Narrative", "Node", "Plenum", "Route", "Rules", "RoutingError",
-           "bends", "build", "explain", "iso", "loss_db", "plan", "shortest"]  # fmt: skip
+__all__ = ["ALGORITHM_VERSION", "Alternative", "Assignment", "Barrier", "BendPoint", "Cost",
+           "Edge", "Fill", "Finding", "Graph", "Narrative", "Node", "Placed", "Plenum",
+           "Request", "Route", "Rules", "RoutingError", "assign", "bends", "build", "explain",
+           "fills", "iso", "loss_db", "plan", "shortest"]  # fmt: skip

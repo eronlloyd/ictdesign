@@ -324,4 +324,68 @@ def iso(graph: Graph, routes: list[Route] | tuple[Route, ...] = (), *, title: st
     return d
 
 
-__all__ = ["iso", "plan"]
+FILL_COLORS = ((0.25, "#2b8a3e"), (0.75, "#e67700"), (1.0, "#c92a2a"))  # of each run's limit
+
+
+def fills(layout: Layout, graph: Graph, assignment, *, title: str | None = None) -> Drawing:
+    """The floor plan with each run drawn by how full ``assignment`` (``routing.assign``)
+    left it: its width grows with its fill and its color goes from green (under a quarter of
+    its limit) through orange to red (at its limit), tagged with its fill and cable count.
+    Cables with no route are listed at the top left.
+
+    Parameters
+    ----------
+    layout
+        The floor layout the graph was built from.
+    graph
+        The routing graph.
+    assignment
+        The cables assigned (``routing.assign``).
+    title
+        The drawing's title, in place of the layout's name.
+
+    Returns
+    -------
+    Drawing
+        The drawing.
+    """
+    d = floor_plan(layout, clearances=False, problems=False, title=title)
+    _styles(d, ())
+    for e in graph.edges:
+        d.add(Polyline(tuple(p[:2] for p in e.points), style="graph-run" if e.kind != "drop"
+                       else "graph-drop", title=e.key))  # fmt: skip
+    for n, (_, color) in enumerate(FILL_COLORS):
+        d.styles[f"fill-{n}"] = Style(stroke=color, width=40.0, opacity=0.8, layer="routing/fill")
+        d.styles[f"fill-{n}-label"] = Style(color=color, layer="routing/fill")
+    by_key = {f.key: f for f in assignment.fills}
+    taken: list = []
+    for e in graph.edges:
+        f = by_key.get(e.key)
+        if f is None or e.kind != "run":
+            continue
+        share = f.fill_pct / f.limit_pct if f.limit_pct else 0.0
+        n = next((k for k, (top, _) in enumerate(FILL_COLORS) if share <= top), 2)
+        pts = tuple(p[:2] for p in e.points)
+        d.add(Polyline(pts, stroke=FILL_COLORS[n][1], width=40 + 200 * min(share, 1.0),
+                       style=f"fill-{n}", title=f"{f.key}: {f.fill_pct:.1f}% of "
+                       f"{f.limit_pct:g}%, {len(f.cables)} cables"))  # fmt: skip
+        if e.key in taken:
+            continue
+        taken.append(e.key)
+        (xa, ya), (xb, yb) = pts[0], pts[-1]
+        d.add(Text((xa + xb) / 2, (ya + yb) / 2 - 220, f"{f.fill_pct:.0f}% · {len(f.cables)}",
+                   150, style=f"fill-{n}-label"))  # fmt: skip
+    x0 = min(p[0] for p in layout.floor.outline)
+    y0 = min(p[1] for p in layout.floor.outline)
+    lost = [p for p in assignment.placed if p.route is None]
+    placed = len(assignment.placed) - len(lost)
+    d.add(Text(x0, y0 - 460, f"{placed} of {len(assignment.placed)} cables routed", 170,
+               anchor="start", style="graph-label"))  # fmt: skip
+    if lost:
+        why = ", ".join(lost[0].conflict) or "no route"
+        d.add(Text(x0, y0 - 200, f"{len(lost)} with no route: {why}", 170, anchor="start",
+                   style="fill-2-label"))  # fmt: skip
+    return d
+
+
+__all__ = ["fills", "iso", "plan"]

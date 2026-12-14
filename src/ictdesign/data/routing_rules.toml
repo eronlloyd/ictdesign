@@ -53,3 +53,10 @@ kind = "check"
 length_ft = 50
 listings = ["osp"]
 source = "NEC 770.48(A) and 800.48: unlisted outside plant cable inside a building no more than 50 ft from its entrance (needs validation, pending)"
+
+[[rule]]
+slug = "stacking-depth"
+kind = "hard"
+depth_in = 6
+packing = 0.6
+source = "TIA-569-E and the BICSI TDMM: cables in a tray stacked no more than 6 in deep; the packing fraction (cross-section of cables to the space they lie in, laid in random) is a design default (needs validation, pending)"

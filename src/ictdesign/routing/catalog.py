@@ -39,6 +39,8 @@ class Fixture:
     b: str
     slack_mm: int = 0
     rules: dict = field(default_factory=dict)  # routing.rules.Rules arguments, for S fixtures
+    requests: tuple = ()  # routing.assign.Request, for F fixtures: many cables at once
+    options: dict = field(default_factory=dict)  # routing.assign arguments, for F fixtures
 
     def make_rules(self, **kw):
         """The fixture's ``routing.rules.Rules``, its arguments updated by ``kw``."""
@@ -295,10 +297,82 @@ def _s8() -> Fixture:
                    "rack:MDA", rules={"cable_listing": "osp"})  # fmt: skip
 
 
+def _requests(n: int, a: str, b: str, kind: str = "cat6a", prefix: str = "C") -> tuple:
+    from ..cabling.cables import CableLine
+    from .assign import Request
+
+    return tuple(Request(f"{prefix}{k}", a, b, CableLine.of(kind, 1)) for k in range(1, n + 1))
+
+
+def _baskets(south_small: bool) -> Layout:
+    lay = _room()
+    _cab(lay, "A01", 1000, 1000)
+    _cab(lay, "A02", 8000, 1000)
+    n, s = 1535 - 800, 1535 + 1600
+    small = {"product": "", "carrier": "basket", "width_mm": 152.4, "depth_mm": 50.8}
+    lay.pathways += [_tray("West", ((1300, n), (1300, s)), 2400),
+                     _tray("East", ((8300, n), (8300, s)), 2400),
+                     _tray("North", ((1300, n), (8300, n)), 2400, **small),
+                     _tray("South", ((1300, s), (8300, s)), 2400,
+                           **(small if south_small else {}))]  # fmt: skip
+    return lay
+
+
+def _f1() -> Fixture:
+    return Fixture("F1", "Parallel trays, first at its limit", "Spill to the second tray",
+                   _baskets(False), "rack:A01", "rack:A02",
+                   requests=_requests(90, "rack:A01", "rack:A02"),
+                   options={"congestion": 0})  # fmt: skip
+
+
+def _f2() -> Fixture:
+    f = _g1()
+    w = f.layout.pathways[0]
+    f.layout.pathways[0] = Way(w.name, w.points, width_mm=101.6, depth_mm=203.2,
+                               elevation_mm=w.elevation_mm, carrier="basket")  # fmt: skip
+    return Fixture("F2", "Fill under limit, stacking depth over", "Infeasible, depth named",
+                   f.layout, f.a, f.b, requests=_requests(210, f.a, f.b),
+                   options={"fill_limit_pct": 70})  # fmt: skip
+
+
+def _f3() -> Fixture:
+    from ..spaces.floor import Pathway
+
+    lay = _room()
+    _cab(lay, "A01", 1000, 1000)
+    _cab(lay, "A02", 8000, 1000)
+    lay.pathways += [_tray("Tray A", ((500, 1200), (3000, 1200)), 2400),
+                     Pathway("C1", ((3000, 1200), (6000, 1200)), width_mm=35, depth_mm=35,
+                             elevation_mm=2400, carrier="conduit"),
+                     _tray("Tray B", ((6000, 1200), (9000, 1200)), 2400)]  # fmt: skip
+    return Fixture("F3", "Six versus seven Cat 6A in one conduit", "Six fit; seven fail", lay,
+                   "rack:A01", "rack:A02", requests=_requests(7, "rack:A01", "rack:A02"),
+                   options={"conduits": {"C1": ("pvc80", 35)}})  # fmt: skip
+
+
+def _f4() -> Fixture:
+    f = _x3()
+    return Fixture("F4", "200 cables through one corridor",
+                   "Fill balanced within a stated spread", f.layout, f.a, f.b,
+                   requests=_requests(200, f.a, f.b))  # fmt: skip
+
+
+def _f5() -> Fixture:
+    from .rules import Plenum
+
+    plenum = Plenum("Ceiling plenum", rect(2000, 0, 5000, 1000), 2200, 3600)
+    return Fixture("F5", "Nothing fits", "Infeasible with the smallest conflicting rule set",
+                   _baskets(True), "rack:A01", "rack:A02",
+                   rules={"plenums": (plenum,), "cable_listing": "cmr"},
+                   requests=_requests(90, "rack:A01", "rack:A02"),
+                   options={"congestion": 0})  # fmt: skip
+
+
 _FIXTURES: dict[str, Callable[[], Fixture]] = {
     "G1": _g1, "G2": _g2, "G3": _g3, "G4": _g4, "G5": _g5, "G6": _g6, "G7": _g7, "G9": _g9,
-    "G9b": _g9b, "B1": _b1, "S1": _s1, "S2": _s2, "S3": _s3, "S4": _s4, "S5": _s5, "S6": _s6,
-    "S7": _s7, "S8": _s8, "X0": _x0, "X1": _x1, "X2": _x2, "X3": _x3,
+    "G9b": _g9b, "B1": _b1, "F1": _f1, "F2": _f2, "F3": _f3, "F4": _f4, "F5": _f5,
+    "S1": _s1, "S2": _s2, "S3": _s3, "S4": _s4, "S5": _s5, "S6": _s6, "S7": _s7,
+    "S8": _s8, "X0": _x0, "X1": _x1, "X2": _x2, "X3": _x3,
 }  # fmt: skip
 
 
