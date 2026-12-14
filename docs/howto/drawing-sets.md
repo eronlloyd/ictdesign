@@ -391,6 +391,60 @@ the register as an error and a keynote no sheet tags as a warning: T3 above can 
 it applies or removed. `rename_keynote` changes a key in the register and in every view's tags;
 `merge` brings in another set's register, keeping this one's key for a note it already has.
 
+## General notes, symbols and abbreviations
+
+A set opens with a sheet of what holds on every sheet: the general notes, the symbols, and the
+abbreviations. Give the set a `general_number` and it draws that sheet after the sheet index,
+from the set itself: the `general_notes` numbered, every symbol the views draw (reference marks,
+the north arrow, keynote tags) with each sheet's legend entries once each, and only those of the
+project's `abbreviations` that some page or general note uses as a whole word:
+
+```python
+from ictdesign.draw import Drawing, Rect, Text
+from ictdesign.draw.marks import Reference
+from ictdesign.draw.sheets import Legend, Project, Sheet, SheetSet, View, swatch
+
+plan = Drawing().add(
+    Rect(0, 0, 19200, 13200, stroke="#000", width=50.0), Text(9600, 6600, "TR-1", 400)
+)
+ss = SheetSet(
+    Project("Example data center"),
+    [],
+    cover=False,
+    general_number="T-002",
+    general_notes=[
+        "Bond every rack to the TGB.",
+        "Field verify dimensions before fabrication.",
+    ],
+    abbreviations={
+        "TGB": "Telecommunications grounding busbar",
+        "TR": "Telecommunications room",
+        "UPS": "Uninterruptible power supply",
+    },
+)
+box = ss.split(notes=True)[0]
+cut = Reference("section", "S1", (2000, 3000), (2000, 9000))
+ss.sheets += [
+    Sheet(
+        "T-101",
+        "Floor plan",
+        [View(plan, box, "1:50", "Floor plan", "1", marks=(cut,), north_deg=0.0)],
+        legend=Legend("Legend", [(swatch("#dddddd"), "Cable tray")]),
+    ),
+    Sheet("T-301", "Sections", [View(plan, box, "1:100", "Section", "1", ref="S1")]),
+]
+general = ss.pages()[1]
+print(general.title)
+print(ss.abbreviations_used())
+```
+
+<!-- output: general as sheet-general.svg -->
+![Sheet T-002 with the general notes in the first column, the symbols (section mark, north arrow and cable tray) in the second and the abbreviations TGB and TR in a table in the third](images/sheet-general.svg)
+
+UPS isn't on any sheet, so it stays off the list. Keep the project's whole list in
+`abbreviations` and each set prints the part it needs. Give the set a `Sheet` with the general
+sheet's number to title it yourself or to add views to it.
+
 ## Checking the set
 
 `check` finds what would be wrong on paper: a sheet number that isn't a UDS number, repeated
