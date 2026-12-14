@@ -61,8 +61,10 @@ agent-driven design (#58), after the rest of the rename audit (#302). 0.5.3 foll
 that agent work and the MCP server, wireless and DAS (#373: passive DAS trees, coverage, ERCES grading, block diagrams and heat
 maps; [guide](howto/public-safety-das.md)), an IP address planner in
 `network.ipam` (#391), changelog fragments (#380), and the physical channel from the
-outlet to the entrance as far as it is ready (#571)
-([milestone](https://github.com/eronlloyd/ictdesign/milestone/7)). It is the last 0.5
+outlet to the entrance (#571): outlets, horizontal links, consolidation points and MUTOAs,
+served devices and access points with PoE budgets and Wi-Fi coverage, drops, firestop,
+bonding, entrance facilities, enclosures, room sizing, labels and backbone risers, each with
+its schedule ([guide](howto/horizontal-cabling.md), [milestone](https://github.com/eronlloyd/ictdesign/milestone/7)). It is the last 0.5
 release, on 2026-12-16: the next milestone is 0.6. Progress is tracked in #289.
 
 Some 0.6 and 0.5.3 work merged to `main` before 0.6 had its own branch, so it is in the 0.5.2
@@ -162,7 +164,7 @@ storage, management and a NetBox build to come (#190, #194).
 channels, and pathways and conduit (#98 to #102); topic guides for each area (#118); and
 versioned documentation (#119).
 
-**0.6: IFC.** Export and import a layout as IFC through IfcOpenShell, as an optional extra, with the enhancements that enable BIM-style tools: one 3D description of a layout, stable element keys and a plan-to-3D coordinate frame, and the OCP data hall profile (#181, #184, #221 to #225, [milestone](https://github.com/eronlloyd/ictdesign/milestone/3)). Stable element keys, the plan-to-3D frame, pathway components and reading and writing IFC files are already on `main`, provisional, in [`ifc`](reference/ifc/index.md); PON design (#374) and the rest of the power package (#324) are part of 0.6 too, and so is the work moved from 0.5.3: the `spaces.floor` split (#130), type checking (#282), transceivers and parts in the catalog (#364), the start of the rest of wireless (#448, #373), the physical channel steps that miss 0.5.3 (#571), the reference sheet library (#417) and the content plans (#422 to #425). Target: 2026-12-19.
+**0.6: IFC.** Export and import a layout as IFC through IfcOpenShell, as an optional extra, with the enhancements that enable BIM-style tools: one 3D description of a layout, stable element keys and a plan-to-3D coordinate frame, and the OCP data hall profile (#181, #184, #221 to #225, [milestone](https://github.com/eronlloyd/ictdesign/milestone/3)). Stable element keys, the plan-to-3D frame, pathway components and reading and writing IFC files are already on `main`, provisional, in [`ifc`](reference/ifc/index.md); PON design (#374) and the rest of the power package (#324) are part of 0.6 too, and so is the work moved from 0.5.3: the `spaces.floor` split (#130), type checking (#282), transceivers and parts in the catalog (#364), the start of the rest of wireless (#448, #373), the reference sheet library (#417) and the content plans (#422 to #425). Target: 2026-12-19.
 
 **0.6.x: wireless design, refined.** A series of 0.6 releases, five or more, each taking
 wireless design further: RF over fiber and active and hybrid DAS; Wi-Fi access point counts,
