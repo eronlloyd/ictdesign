@@ -1,0 +1,166 @@
+{
+  "sheet": "horizontal-cabling",
+  "title": "Horizontal cabling at a glance: outlets, CPs and MUTOAs",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.2",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.2",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "ANSI/TIA-568.1 horizontal cabling clauses (90 m permanent link; a CP at least 15 m from the telecommunications room; a CP or MUTOA serving at most 12 work areas), as specifications reproduce them; slack is typical specification practice (3 m service loop in the room, 0.3 m at the outlet); needs validation",
+    "ANSI/TIA-568.1 work area clause (two outlet ports per work area, the first a 4-pair balanced twisted-pair cable of Category 5e or better), as specifications reproduce it; needs validation",
+    "ANSI/TIA-568.0-D MUTOA cord formula",
+    "Typical specification practice: 18 in to the center, within the ADA 2010 Standards 308 forward reach range (15 in to 48 in); needs validation against the project's code"
+  ],
+  "verify": [
+    "ANSI/TIA-568.0 and 568.1, the edition the project names (#571)"
+  ],
+  "tables": [
+    {
+      "name": "rules",
+      "title": "Horizontal link rules",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Rules",
+          "unit": ""
+        },
+        {
+          "name": "max_permanent_link_m",
+          "label": "Longest permanent link",
+          "unit": "m"
+        },
+        {
+          "name": "cp_min_from_room_m",
+          "label": "CP at least this far from the TR",
+          "unit": "m"
+        },
+        {
+          "name": "cp_max_work_areas",
+          "label": "Work areas a CP serves, at most",
+          "unit": ""
+        },
+        {
+          "name": "mutoa_max_work_areas",
+          "label": "Work areas a MUTOA serves, at most",
+          "unit": ""
+        },
+        {
+          "name": "min_ports",
+          "label": "Outlet ports per work area, at least",
+          "unit": ""
+        },
+        {
+          "name": "min_category",
+          "label": "First port's category, at least",
+          "unit": ""
+        },
+        {
+          "name": "max_cords_m",
+          "label": "Cords in a 100 m channel, at most",
+          "unit": "m"
+        }
+      ],
+      "items": [
+        {
+          "id": "commercial",
+          "path": "horizontal-cabling/commercial",
+          "name": "Commercial building horizontal cabling",
+          "max_permanent_link_m": 90,
+          "cp_min_from_room_m": 15,
+          "cp_max_work_areas": 12,
+          "mutoa_max_work_areas": 12,
+          "min_ports": 2,
+          "min_category": "cat5e",
+          "max_cords_m": 10.0,
+          "source": "ANSI/TIA-568.1 horizontal cabling clauses (90 m permanent link; a CP at least 15 m from the telecommunications room; a CP or MUTOA serving at most 12 work areas), as specifications reproduce them; slack is typical specification practice (3 m service loop in the room, 0.3 m at the outlet); needs validation; ANSI/TIA-568.1 work area clause (two outlet ports per work area, the first a 4-pair balanced twisted-pair cable of Category 5e or better), as specifications reproduce it; needs validation"
+        }
+      ]
+    },
+    {
+      "name": "mutoa-cords",
+      "title": "MUTOA cord lengths",
+      "fields": [
+        {
+          "name": "horizontal_m",
+          "label": "Horizontal cable H",
+          "unit": "m"
+        },
+        {
+          "name": "c_24awg_m",
+          "label": "All cords C, 24 AWG",
+          "unit": "m"
+        },
+        {
+          "name": "w_24awg_m",
+          "label": "Work area cord W, 24 AWG",
+          "unit": "m"
+        },
+        {
+          "name": "c_26awg_m",
+          "label": "All cords C, 26 AWG",
+          "unit": "m"
+        },
+        {
+          "name": "w_26awg_m",
+          "label": "Work area cord W, 26 AWG",
+          "unit": "m"
+        }
+      ],
+      "items": [
+        {
+          "id": "h-90",
+          "path": "horizontal-cabling/h-90",
+          "horizontal_m": 90,
+          "c_24awg_m": 10.0,
+          "w_24awg_m": 3.0,
+          "c_26awg_m": 8.0,
+          "w_26awg_m": 1.0,
+          "source": "ANSI/TIA-568.0-D MUTOA formula (copper.transmission.combined_cord_length_m); needs validation"
+        },
+        {
+          "id": "h-85",
+          "path": "horizontal-cabling/h-85",
+          "horizontal_m": 85,
+          "c_24awg_m": 14.17,
+          "w_24awg_m": 7.17,
+          "c_26awg_m": 11.33,
+          "w_26awg_m": 4.33,
+          "source": "ANSI/TIA-568.0-D MUTOA formula (copper.transmission.combined_cord_length_m); needs validation"
+        },
+        {
+          "id": "h-80",
+          "path": "horizontal-cabling/h-80",
+          "horizontal_m": 80,
+          "c_24awg_m": 18.33,
+          "w_24awg_m": 11.33,
+          "c_26awg_m": 14.67,
+          "w_26awg_m": 7.67,
+          "source": "ANSI/TIA-568.0-D MUTOA formula (copper.transmission.combined_cord_length_m); needs validation"
+        },
+        {
+          "id": "h-75",
+          "path": "horizontal-cabling/h-75",
+          "horizontal_m": 75,
+          "c_24awg_m": 22.5,
+          "w_24awg_m": 15.5,
+          "c_26awg_m": 18.0,
+          "w_26awg_m": 11.0,
+          "source": "ANSI/TIA-568.0-D MUTOA formula (copper.transmission.combined_cord_length_m); needs validation"
+        },
+        {
+          "id": "h-70",
+          "path": "horizontal-cabling/h-70",
+          "horizontal_m": 70,
+          "c_24awg_m": 26.67,
+          "w_24awg_m": 19.67,
+          "c_26awg_m": 21.33,
+          "w_26awg_m": 14.33,
+          "source": "ANSI/TIA-568.0-D MUTOA formula (copper.transmission.combined_cord_length_m); needs validation"
+        }
+      ]
+    }
+  ]
+}

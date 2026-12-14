@@ -14,7 +14,7 @@ adapt them under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), cred
 
 ## Reference sheets
 
-[Fiber and optical](#fiber-and-optical) · [Testing and OTDR](#testing-and-otdr) · [Connectors and pluggables](#connectors-and-pluggables) · [Copper](#copper) · [PON and FTTx](#pon-and-fttx) · [Networking](#networking)
+[Fiber and optical](#fiber-and-optical) · [Testing and OTDR](#testing-and-otdr) · [Connectors and pluggables](#connectors-and-pluggables) · [Copper](#copper) · [Pathways and spaces](#pathways-and-spaces) · [PON and FTTx](#pon-and-fttx) · [Networking](#networking) · [Standards and units](#standards-and-units)
 
 ### Fiber and optical
 
@@ -180,6 +180,34 @@ The two schemes differ only on pins 1, 2, 3, 6: the orange and green pairs trade
 - **Data:** [JSON](../howto/data/rj45-pinouts.json) · [RJ45 pins CSV](../howto/data/rj45-pinouts-pins.csv)
 - **To be verified:** ANSI/TIA-568.2-D (#136); IEEE 802.3 clauses 14, 25, 33, 40 and 145 (#82)
 
+### Pathways and spaces
+
+#### Horizontal cabling at a glance: outlets, CPs and MUTOAs
+
+r1 · 1 page
+
+[![Three rows, each from a patch panel in the telecommunications room to a device in the work area. 1: horizontal cable of at most 90 m to an outlet, then a work area cord. 2: horizontal cable to a consolidation point at least 15 m from the room, serving at most 12 work areas, then a CP cable to the outlet and a work area cord. 3: horizontal cable H to a multi-user outlet serving at most 12 work areas, then a long work area cord W. In each, the permanent link is at most 90 m. A table of cord lengths with a MUTOA: H 90 m: C 10 m and W 3 m at 24 AWG, C 8 m and W 1 m at 26 AWG; H 85 m: C 14.17 m and W 7.17 m at 24 AWG, C 11.33 m and W 4.33 m at 26 AWG; H 80 m: C 18.33 m and W 11.33 m at 24 AWG, C 14.67 m and W 7.67 m at 26 AWG; H 75 m: C 22.5 m and W 15.5 m at 24 AWG, C 18 m and W 11 m at 26 AWG; H 70 m: C 26.67 m and W 19.67 m at 24 AWG, C 21.33 m and W 14.33 m at 26 AWG. A table of outlet mountings: Wall outlet box at 457 mm (18 in), 1, 2, 4, 6 or 12 ports; MUTOA 12; Surface-mounted box on a wall at 457 mm (18 in), 2 ports; Floor box or poke-through at 0 mm (0 in), 4 ports; Systems furniture raceway at 300 mm (12 in), 4 ports; In or above the ceiling at ceiling height, 2 ports; In a cabinet or rack (an equipment outlet) at 1500 mm (59 in), 24 ports.](sheets/horizontal-cabling.png){ loading=lazy }](sheets/horizontal-cabling-letter.pdf)
+
+Fixed cabling from the room's patch panel to the outlet runs at most 90 m whichever way it goes; a consolidation point adds a connection in the ceiling, and a MUTOA trades horizontal cable for longer cords. Every work area gets at least 2 outlet ports.
+
+- **Print:** [PDF, US Letter](sheets/horizontal-cabling-letter.pdf) · [PDF, ISO A4](sheets/horizontal-cabling-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/horizontal-cabling.png) · [SVG](sheets/horizontal-cabling.svg)
+- **Data:** [JSON](../howto/data/horizontal-cabling.json) · [Horizontal link rules CSV](../howto/data/horizontal-cabling-rules.csv) · [MUTOA cord lengths CSV](../howto/data/horizontal-cabling-mutoa-cords.csv)
+- **To be verified:** ANSI/TIA-568.0 and 568.1, the edition the project names (#571)
+
+#### Horizontal pathways: how many cables fit in a conduit
+
+r1 · 1 page
+
+[![A bar chart and a table of the most cables each EMT trade size holds within the NEC Chapter 9 fill limits: Cat 5e UTP (5.1 mm): 1/2 in 3, 3/4 in 6, 1 in 11, 1-1/4 in 19, 1-1/2 in 25, 2 in 42, 2-1/2 in 74; Cat 6 UTP (5.8 mm): 1/2 in 2, 3/4 in 5, 1 in 8, 1-1/4 in 14, 1-1/2 in 19, 2 in 32, 2-1/2 in 56; Cat 6A UTP (7.6 mm): 1/2 in 1, 3/4 in 3, 1 in 4, 1-1/4 in 8, 1-1/2 in 11, 2 in 18, 2-1/2 in 33; Cat 6A shielded (8.4 mm): 1/2 in 1, 3/4 in 1, 1 in 4, 1-1/4 in 6, 1-1/2 in 9, 2 in 15, 2-1/2 in 27; RG-6 coax (6.9 mm): 1/2 in 1, 3/4 in 3, 1 in 6, 1-1/4 in 10, 1-1/2 in 14, 2 in 23, 2-1/2 in 40. Open supports: 2 in J-hook every 1.22 m (4 ft); 4 in J-hook every 1.22 m (4 ft).](sheets/horizontal-pathways.png){ loading=lazy }](sheets/horizontal-pathways-letter.pdf)
+
+A conduit takes 53% of its area for one cable, 31% for two and 40% for three or more, so a 3/4 in EMT drop holds 5 Cat 6 but only 3 Cat 6A: size drops for the cable you will install.
+
+- **Print:** [PDF, US Letter](sheets/horizontal-pathways-letter.pdf) · [PDF, ISO A4](sheets/horizontal-pathways-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/horizontal-pathways.png) · [SVG](sheets/horizontal-pathways.svg)
+- **Data:** [JSON](../howto/data/horizontal-pathways.json) · [Cables per EMT size CSV](../howto/data/horizontal-pathways-counts.csv)
+- **To be verified:** NEC Chapter 9, the edition the AHJ has adopted; ANSI/TIA-569 pathway rules (#571)
+
 ### PON and FTTx
 
 #### PON at a glance: wavelengths, loss classes and a split worked
@@ -208,6 +236,21 @@ The prefix length counts the network bits; the rest number the hosts. Each bit f
 - **Print:** [PDF, US Letter](sheets/ipv4-subnetting-letter-portrait.pdf) · [PDF, ISO A4](sheets/ipv4-subnetting-a4-portrait.pdf)
 - **Share:** [PNG, 1700 × 2200](sheets/ipv4-subnetting.png) · [SVG](sheets/ipv4-subnetting.svg)
 - **Data:** [JSON](../howto/data/ipv4-subnetting.json) · [Prefix lengths CSV](../howto/data/ipv4-subnetting-prefixes.csv) · [Special-purpose blocks CSV](../howto/data/ipv4-subnetting-blocks.csv)
+
+### Standards and units
+
+#### TIA-606 identifiers: spaces, racks, panels, ports and cables
+
+r1 · 1 page
+
+[![The port identifier 2TR.AD02-35:01 taken apart: 2 is the floor, TR the space, AD02 the rack by its grid column and row, 35 the panel by its top unit, 01 the port. The horizontal cable from that port to outlet 201-A carries the label 2TR.AD02-35:01 at both ends and on the jack. A table of forms: Telecommunications space, fs, for example 2TR; Cabinet or rack, fs.xy, for example 2TR.AD02; Patch panel, fs.xy-r, for example 2TR.AD02-35; Port, fs.xy-r:p, for example 2TR.AD02-35:01; Backbone cable, near / far, near / far, for example AD02-35:01 / AG13-07:A1; Patch cord, near \ far, near \ far, for example AD02-35:01 \ AD02-37:01; Range of ports, fs.xy-r:p-p2, for example 2TR.AD02-35:01-24; Campus and building (class 3, 4), c-b-fs, for example C1-B1-2TR. Administration classes: class 1 for a single equipment room; class 2 for a single building; class 3 for a campus; class 4 for several campuses or sites.](sheets/tia-606-identifiers.png){ loading=lazy }](sheets/tia-606-identifiers-letter.pdf)
+
+Each identifier is built from the one before it, space to rack to panel to port, so a label read anywhere says where its other end is. The outlet's jack carries the panel port its cable lands on.
+
+- **Print:** [PDF, US Letter](sheets/tia-606-identifiers-letter.pdf) · [PDF, ISO A4](sheets/tia-606-identifiers-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/tia-606-identifiers.png) · [SVG](sheets/tia-606-identifiers.svg)
+- **Data:** [JSON](../howto/data/tia-606-identifiers.json) · [Identifier forms CSV](../howto/data/tia-606-identifiers-forms.csv)
+- **To be verified:** ANSI/TIA-606, the edition the project names (606-C and 606-D keep the same delimiters) (#571)
 
 ## More to look up
 

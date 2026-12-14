@@ -23,6 +23,14 @@
     "revision": 1,
     "digest": "2989c2748e7ba8b052441b2524c75addeb9ac210631ad5a3aa6ca5e4969fd266"
   },
+  "horizontal-cabling": {
+    "revision": 1,
+    "digest": "11105fa58010694f1cfd9ad0b5ed0487602e71d5ee5ff48a267e3b2c9facf273"
+  },
+  "horizontal-pathways": {
+    "revision": 1,
+    "digest": "723521d9caf60fc225dc2b54229a37722f63474a37a19963846273b271ae3c21"
+  },
   "ipv4-subnetting": {
     "revision": 1,
     "digest": "54627701a2bc48efdce60fd9b84c3be07f7b9116faa29f91a75e6ba0d08e4d82"
@@ -54,5 +62,9 @@
   "rj45-pinouts": {
     "revision": 1,
     "digest": "8ec8d81c29d475363757181baaa02050a487c35289cc371c3d7e1a618c152acb"
+  },
+  "tia-606-identifiers": {
+    "revision": 1,
+    "digest": "2eb1459a45277db1fa94a624a40b99c36ae0d8143bd391b22d3394e020b82f82"
   }
 }
