@@ -42,6 +42,7 @@ from ..draw import (
     truncate,
 )
 from ..errors import ICTDesignError
+from ..problems import Problem
 from ..serialize import from_dict as _from_dict
 from ..serialize import to_dict as _to_dict
 
@@ -330,7 +331,7 @@ class SplicePlan:
         return _from_dict(data, cls)
 
 
-def check(plan: SplicePlan) -> list[str]:
+def check(plan: SplicePlan) -> list[Problem]:
     """Problems with a plan: unknown cables, fibers out of range or used twice, trays and
     slots over capacity or used twice.
 
@@ -341,34 +342,43 @@ def check(plan: SplicePlan) -> list[str]:
 
     Returns
     -------
-    list[str]
-        The problems, as sentences.
+    list[Problem]
+        The problems, each an ``ictdesign.problems.Problem`` with ``source="splices"``. Its
+        ``kind`` is ``"side"`` (a cable spliced from the wrong side), ``"cable"`` (unknown),
+        ``"fiber"`` (a fiber the cable doesn't have), ``"twice"`` (a fiber spliced twice),
+        ``"capacity"`` (a slot past the tray's) or ``"slot"`` (two splices in one slot); its
+        ``refs`` are the cable and fiber, or the tray and slot.
     """
     problems = []
+
+    def bad(kind: str, message: str, *refs) -> None:
+        problems.append(Problem(kind, message, refs, source="splices"))
+
     seen: dict[tuple[str, int], Splice] = {}
     slots: dict[tuple[int, int], Splice] = {}
     a_side, b_side = {c.name for c in plan.a}, {c.name for c in plan.b}
     for s in plan.splices:
         if s.a_cable in b_side and s.a_cable not in a_side:
-            problems.append(f"{s.a_cable} is on the B side but spliced as an A-side fiber.")
+            bad("side", f"{s.a_cable} is on the B side but spliced as an A-side fiber.", s.a_cable)
         if s.b_cable in a_side and s.b_cable not in b_side:
-            problems.append(f"{s.b_cable} is on the A side but spliced as a B-side fiber.")
+            bad("side", f"{s.b_cable} is on the A side but spliced as a B-side fiber.", s.b_cable)
         for name, fiber in ((s.a_cable, s.a_fiber), (s.b_cable, s.b_fiber)):
             try:
                 cable = plan.cable(name)
             except ValueError as exc:
-                problems.append(str(exc))
+                bad("cable", str(exc), name)
                 continue
             if not 1 <= fiber <= cable.fibers:
-                problems.append(f"{name} has no fiber {fiber}.")
+                bad("fiber", f"{name} has no fiber {fiber}.", name, fiber)
             elif (name, fiber) in seen:
                 trays = f"trays {seen[name, fiber].tray} and {s.tray}"
-                problems.append(f"{name} fiber {fiber} is spliced twice ({trays}).")
+                bad("twice", f"{name} fiber {fiber} is spliced twice ({trays}).", name, fiber)
             seen[name, fiber] = s
         if s.slot > plan.tray_capacity:
-            problems.append(f"Tray {s.tray} slot {s.slot} is past its {plan.tray_capacity} slots.")
+            past = f"Tray {s.tray} slot {s.slot} is past its {plan.tray_capacity} slots."
+            bad("capacity", past, s.tray, s.slot)
         if (s.tray, s.slot) in slots:
-            problems.append(f"Tray {s.tray} slot {s.slot} holds two splices.")
+            bad("slot", f"Tray {s.tray} slot {s.slot} holds two splices.", s.tray, s.slot)
         slots[s.tray, s.slot] = s
     return list(dict.fromkeys(problems))
 

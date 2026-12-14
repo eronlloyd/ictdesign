@@ -358,7 +358,7 @@ def diagnose(text: str) -> list[LineError]:
     plan, errors = _read(text)
     if errors:
         return errors
-    return [LineError(m) for m in check(plan)]
+    return [LineError(p.message) for p in check(plan)]
 
 
 def parse(text: str) -> SplicePlan:

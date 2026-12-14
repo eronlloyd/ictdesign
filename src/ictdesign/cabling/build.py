@@ -412,11 +412,11 @@ _FIXES = (
 
 def _checked(parsed: _Parsed, line: str) -> list[BuildError]:
     out = []
-    for msg in check(parsed.asm):
-        side = msg[4] if msg.startswith("End ") else ""
-        span = parsed.spans.get(side) or parsed.spans["length" if "100 m" in msg else "media"]
-        hint = next((h for k, h in _FIXES if k.lower() in msg.lower()), "")
-        out.append(BuildError(msg, line, span, hint))
+    for p in check(parsed.asm):
+        side = str(p.refs[0]) if p.refs else ""
+        span = parsed.spans.get(side) or parsed.spans["length" if p.kind == "length" else "media"]
+        hint = next((h for k, h in _FIXES if k.lower() in p.message.lower()), "")
+        out.append(BuildError(p.message, line, span, hint))
     return out
 
 
@@ -594,7 +594,7 @@ def resolve(ref: str) -> Assembly:
                          hint=suggest(text, list(assemblies()))) from None  # fmt: skip
     found = check(asm)
     if found:
-        raise BuildError(f"{text}: {found[0]}")
+        raise BuildError(f"{text}: {found[0].message}")
     return asm
 
 

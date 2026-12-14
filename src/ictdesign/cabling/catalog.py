@@ -276,7 +276,7 @@ def _number(text: str) -> float | int:
     return int(v) if v.is_integer() else v
 
 
-def check(asm: Assembly) -> list[str]:
+def check(asm: Assembly) -> list[BaseProblem]:
     """What is wrong with an assembly that its own checks let through: a fiber cable with a
     copper plug or no polish, an APC end on multimode, a copper plug with a polish, an MPO or
     MMC without pins (or pins on any other plug), and twisted pair past the 100 m channel.
@@ -288,31 +288,39 @@ def check(asm: Assembly) -> list[str]:
 
     Returns
     -------
-    list[str]
-        The problems, as sentences.
+    list[Problem]
+        The problems, each an ``ictdesign.problems.Problem`` with ``source="catalog"``: its
+        ``kind`` is ``"connector"``, ``"polish"``, ``"pins"`` or ``"length"``, and its ``refs``
+        hold the end (``"A"`` or ``"B"``) it is about, empty for the length.
     """
     out = []
+
+    def bad(kind: str, side: str, message: str) -> None:
+        refs = (side,) if side else ()
+        out.append(BaseProblem(kind, message, refs, source="catalog"))
+
     fiber = asm.type.startswith(("smf", "mmf"))
     for side, end in (("A", asm.a), *(("B", e) for e in dict.fromkeys(asm.ends("B")))):
         c = connector(end.connector)
+        at = f"End {side}: "
         if fiber and not _is_fiber(end.connector):
-            out.append(f"End {side}: {c.name} is not a fiber connector, for {asm.type}.")
+            bad("connector", side, f"{at}{c.name} is not a fiber connector, for {asm.type}.")
             continue
         if not fiber and _is_fiber(end.connector):
-            out.append(f"End {side}: {c.name} is a fiber connector, not for {asm.type}.")
+            bad("connector", side, f"{at}{c.name} is a fiber connector, not for {asm.type}.")
             continue
         if fiber and not end.polish:
-            out.append(f"End {side}: a fiber end needs a polish (PC, UPC or APC).")
+            bad("polish", side, f"{at}a fiber end needs a polish (PC, UPC or APC).")
         if not fiber and end.polish:
-            out.append(f"End {side}: a copper plug has no polish.")
+            bad("polish", side, f"{at}a copper plug has no polish.")
         if end.polish == "apc" and asm.type.startswith("mmf"):
-            out.append(f"End {side}: APC is for single-mode fiber, not {asm.type}.")
+            bad("polish", side, f"{at}APC is for single-mode fiber, not {asm.type}.")
         if _is_mt(end.connector) and not end.pins:
-            out.append(f"End {side}: an {c.name.split()[0]} plug is pinned or unpinned.")
+            bad("pins", side, f"{at}an {c.name.split()[0]} plug is pinned or unpinned.")
         if end.pins and not _is_mt(end.connector):
-            out.append(f"End {side}: only MPO and MMC plugs have pins.")
+            bad("pins", side, f"{at}only MPO and MMC plugs have pins.")
     if asm.type.startswith("cat") and asm.length_m > 100:
-        out.append("Twisted pair is limited to a 100 m channel (TIA-568.2).")
+        bad("length", "", "Twisted pair is limited to a 100 m channel (TIA-568.2).")
     return out
 
 
@@ -498,7 +506,7 @@ def read(text: str, format: str = "toml", *, catalog: Catalog | None = None) -> 
             cat.problems.append(Problem("sku", msg, (i, sku)))
             continue
         found = check(asm)
-        cat.problems += [Problem("sku", m, (i, asm.part_number)) for m in found]
+        cat.problems += [Problem("sku", p.message, (i, asm.part_number)) for p in found]
         if not found and asm.part_number not in seen:
             seen.add(asm.part_number)
             cat.assemblies.append(asm)
@@ -509,9 +517,9 @@ def read(text: str, format: str = "toml", *, catalog: Catalog | None = None) -> 
             msg = f"Missing field {e}." if isinstance(e, KeyError) else str(e)
             cat.problems.append(Problem("kit", msg, (i, r.get("part_number", f"kit {i}"))))
             continue
-        found = [p.message for p in kit.channel.problems()]
-        cat.problems += [Problem("kit", m, (i, kit.part_number)) for m in found]
-        if not found:
+        wrong = kit.channel.problems()
+        cat.problems += [Problem("kit", p.message, (i, kit.part_number)) for p in wrong]
+        if not wrong:
             cat.kits.append(kit)
     return cat
 
@@ -554,7 +562,7 @@ def channel(items, name: str = "", *, catalog: Catalog | None = None) -> Channel
             asm = from_part_number(ref)  # raises ValueError when it is none of these
             found = check(asm)
             if found:
-                raise CatalogError(f"{ref}: {found[0]}")
+                raise CatalogError(f"{ref}: {found[0].message}")
             out.append(asm)
     return Channel(tuple(out), name=name)
 
