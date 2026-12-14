@@ -225,7 +225,7 @@ def coverage(tree: Tree, placement: Placement, *, mhz: float, outline, walls=(),
     """The coverage of ``tree``, placed by ``placement``, on the floor ``outline`` (a polygon in
     plan mm) at ``mhz``, in cells ``cell_mm`` on a side, received ``rx_height_m`` above the
     floor (1.2 m, the height AHJ test procedures commonly use; to be validated, and a field of
-    the ERRCS profile) by an antenna of ``rx_gain_dbi`` (0 dBi, the reference antenna the
+    the ERCES profile) by an antenna of ``rx_gain_dbi`` (0 dBi, the reference antenna the
     downlink thresholds are read with). ``walls``
     are ``Wall``\\s on the plan (with ``multi-wall``, the default where any are given);
     ``critical`` is a list of polygons, the critical areas. With ``portable_dbm`` and

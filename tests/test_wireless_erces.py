@@ -2,11 +2,11 @@ import doctest
 
 import pytest
 
-from ictdesign.network.wireless import errcs as mod
+from ictdesign.network.wireless import erces as mod
 from ictdesign.network.wireless.coverage import coverage
 from ictdesign.network.wireless.das import parse, uplink
-from ictdesign.network.wireless.errcs import (
-    ERRCSError,
+from ictdesign.network.wireless.erces import (
+    ERCESError,
     Installation,
     acceptance_grid,
     check,
@@ -43,9 +43,9 @@ def test_profiles_cite_sections_and_need_validation():
     assert IFC.portable_eirp_dbm == 27.0 and IFC.portable_max_dbm == 37.0
     assert IFC.grid_min_m is None and IFC.sector_max_m2 is None  # NFPA's limits only
     assert profile() == IFC
-    with pytest.raises(ERRCSError):
+    with pytest.raises(ERCESError):
         profile("ifc-1999")
-    with pytest.raises(ERRCSError):
+    with pytest.raises(ERCESError):
         IFC.override(paint="red")
 
 
@@ -56,11 +56,11 @@ def test_grid_shape_count_and_centers():
     assert g.areas[-1].center == (45000.0, 17500.0)
     r = acceptance_grid(FLOOR, IFC, retest=True)
     assert len(r.areas) == 40
-    with pytest.raises(ERRCSError):
+    with pytest.raises(ERCESError):
         acceptance_grid(FLOOR, NFPA, retest=True)
-    with pytest.raises(ERRCSError):
+    with pytest.raises(ERCESError):
         acceptance_grid(((0, 0), (1, 1)), IFC)
-    with pytest.raises(ERRCSError):
+    with pytest.raises(ERCESError):
         g.area(99)
 
 
@@ -94,7 +94,7 @@ def test_measured_grading_rules():
     assert not grade(g, good | {3: -96.0, 9: -96.0}, IFC).passed
     daq = grade(g, good | {4: (-80.0, 2.5)}, IFC)
     assert daq.failures == (4,) and daq.areas[3].daq == 2.5
-    with pytest.raises(ERRCSError, match="No reading"):
+    with pytest.raises(ERCESError, match="No reading"):
         grade(g, {1: -80.0}, IFC)
 
 
@@ -112,7 +112,7 @@ def test_retest_allows_two_failures_that_do_not_touch():
 def test_nfpa_needs_the_ahj_threshold():
     g = acceptance_grid(FLOOR, NFPA)
     readings = dict.fromkeys(range(1, 21), -85.0)
-    with pytest.raises(ERRCSError, match="threshold_dbm"):
+    with pytest.raises(ERCESError, match="threshold_dbm"):
         grade(g, readings, NFPA)
     assert grade(g, readings, NFPA, threshold_dbm=-95).passed
     assert grade(g, readings, NFPA.override(downlink_dbm=-80)).failures == tuple(range(1, 21))
@@ -147,7 +147,7 @@ def test_predicted_uplink_grading():
     assert "uplink" not in {p.kind for p in easy.problems}
     hard = grade(g, cov, IFC.override(uplink_cn_db=200), uplink_bandwidth_hz=12_500)
     assert len(hard.failures) == 20
-    with pytest.raises(ERRCSError, match="TSB-88"):
+    with pytest.raises(ERCESError, match="TSB-88"):
         grade(g, cov, IFC, uplink_bandwidth_hz=12_500)  # no C/N in the profile
 
 
@@ -159,7 +159,7 @@ def test_shares_against_the_profile():
     assert s.general_ok == (s.general * 100 >= 95)
     no_crit = shares(coverage(TREE, PLACE, mhz=770, outline=FLOOR), IFC, threshold_dbm=-30)
     assert no_crit.critical is None and no_crit.critical_ok is None and not no_crit.general_ok
-    with pytest.raises(ERRCSError):
+    with pytest.raises(ERCESError):
         shares(cov, NFPA)
 
 
@@ -171,7 +171,7 @@ def test_installation_checks():
                                              monitored=frozenset({"ac-power"})))]  # fmt: skip
     assert kinds == ["battery", "isolation", "enclosure", "enclosure", "pathway", "monitoring"]
     assert check(IFC, site(booster_nema="4X", battery_nema="4")) == []
-    with pytest.raises(ERRCSError):
+    with pytest.raises(ERCESError):
         check(IFC, site(booster_nema="9"))
     nfpa = check(NFPA, site())
     assert [p.kind for p in nfpa] == ["monitoring"]
@@ -186,5 +186,16 @@ def test_uplink_overload_from_a_portable_near_an_antenna():
     over = check(IFC, site(bda_max_input_dbm=worst - 1, uplink_mhz=800), TREE)
     assert [p.kind for p in over] == ["overload"] and f"{worst:.1f} dBm" in over[0].message
     assert check(IFC, site(bda_max_input_dbm=worst + 1, uplink_mhz=800), TREE) == []
-    with pytest.raises(ERRCSError):
+    with pytest.raises(ERCESError):
         check(IFC, site(bda_max_input_dbm=0), TREE)
+
+
+def test_the_errcs_module_is_a_deprecated_alias():
+    import importlib
+    import sys
+
+    sys.modules.pop("ictdesign.network.wireless.errcs", None)
+    with pytest.warns(DeprecationWarning, match="wireless.errcs is deprecated"):
+        old = importlib.import_module("ictdesign.network.wireless.errcs")
+    assert old.profile("ifc-2021") == IFC and old.ERRCSError is ERCESError
+    assert old.acceptance_grid is acceptance_grid

@@ -43,8 +43,8 @@ and ``planning.toml`` (BICSI 002 availability classes, compute rack data and pla
 (generic 50 Ω coax by nominal size) and ``rf_passives.toml`` (generic splitters, couplers and
 hybrid combiners), ``antennas.toml`` (generic indoor and donor antenna types),
 ``rf_materials.toml`` (ITU-R P.2040 building materials), ``rf_propagation.toml`` (ITU-R P.1238
-indoor path loss coefficients), ``errcs.toml`` (IFC and NFPA emergency responder radio
-coverage profiles) and
+indoor path loss coefficients), ``erces.toml`` (IFC and NFPA emergency responder communication
+enhancement system profiles, ERCES, formerly ERRCS) and
 ``pathway_components.toml`` (cable tray, runway, wireway and J-hook products, one table per
 catalog, starting with generic standard sizes).
 """

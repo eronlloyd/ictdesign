@@ -21,9 +21,9 @@ fiber, as a chain of parts with losses, checked against cited limits.
 * ``coverage``: the predicted coverage grid on a floor, best server, downlink and uplink per
   cell, the share above a threshold (of the floor or its critical areas, with a fade margin),
   and calibration from measured points
-* ``errcs``: emergency responder radio coverage profiles (IFC 2021 section 510, NFPA 1225
-  chapter 18), the acceptance test grid, grading of predicted or measured readings, and the
-  plan review's checks
+* ``erces``: emergency responder communication enhancement system (ERCES, formerly ERRCS)
+  profiles (IFC 2021 section 510, NFPA 1225 chapter 18), the acceptance test grid, grading of
+  predicted or measured readings, and the plan review's checks
 * ``problems``: the ``Problem`` every wireless check reports
 
 Drawings follow in 0.5.3
