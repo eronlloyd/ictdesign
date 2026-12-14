@@ -181,12 +181,18 @@ def test_calibration_replaces_the_model_sigma():
     c = coverage(TREE, ONE, mhz=770, outline=ROOM)
     a, b = c.at(5500, 5500), c.at(15500, 5500)
     cal = calibrate(c, [(a.x_mm, a.y_mm, a.dbm - 3), (b.x_mm, b.y_mm, b.dbm - 5)])
+    few = c.calibrated(cal)  # two points: the offset, but the model's σ
+    assert few.sigma_from == "model" and {x.sigma_db for x in few.cells} == {8.0}
+    assert few.at(5500, 5500).dbm == pytest.approx(a.dbm - 4)
+    cells = [c.at(x, 5500) for x in range(500, 20000, 2000)]
+    tight = [(x.x_mm, x.y_mm, x.dbm - 4 + (0.5 if i % 2 else -0.5)) for i, x in enumerate(cells)]
+    cal = calibrate(c, tight)
+    assert (cal.points, cal.offset_db, cal.rms_db) == (10, -4.0, 0.5)
     cc = c.calibrated(cal)
-    assert cc.sigma_from == "calibration" and c.sigma_from == "model"
-    assert {x.sigma_db for x in cc.cells} == {1.0}
-    assert cc.share(-45, reliability=0.95) >= c.shifted(-4).share(-45, reliability=0.95)
-    with pytest.raises(CoverageError):
-        c.calibrated(calibrate(c, [(a.x_mm, a.y_mm, a.dbm)]))
+    assert cc.sigma_from == "calibration"
+    assert {x.sigma_db for x in cc.cells} == {3.0}  # floored at the repeatability
+    loose = [(x.x_mm, x.y_mm, x.dbm + (5 if i % 2 else -5)) for i, x in enumerate(cells)]
+    assert {x.sigma_db for x in c.calibrated(calibrate(c, loose)).cells} == {5.0}
 
 
 def test_uplink_carrier_to_noise_counts_funneled_noise():

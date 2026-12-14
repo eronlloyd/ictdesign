@@ -32,7 +32,10 @@ prediction, and their residual then stands in for the model's spread:
 (-2.16, 2)
 >>> cc = c.calibrated(cal)
 >>> cc.at(39000, 1000).dbm, cc.sigma_from, cc.margin_db(cc.at(39000, 1000), -50.0)
-(-43.49, 'calibration', 6.51)
+(-43.49, 'model', 6.51)
+
+Two points move the prediction but are too few to set its spread; from ten on, their residual
+(never under 3 dB) replaces the model's σ.
 """
 
 import math
@@ -48,7 +51,7 @@ from .rf import noise_floor_dbm
 
 __all__ = [
     "Cell", "Coverage", "Calibration", "coverage", "calibrate", "MIN_CRITICAL_CELLS",
-    "CoverageError",
+    "MIN_SIGMA_POINTS", "MIN_SIGMA_DB", "CoverageError",
 ]  # fmt: skip
 
 Point = tuple[float, float]
@@ -172,12 +175,15 @@ class Coverage:
         return replace(self, cells=cells)
 
     def calibrated(self, cal: Calibration) -> Coverage:
-        """The coverage shifted by a calibration's offset, with its residual RMS as every
-        cell's σ for the fade margin in place of the model's (``sigma_from="calibration"``)."""
-        if cal.points < 2:
-            raise CoverageError("A calibrated σ needs at least two measured points.")
+        """The coverage shifted by a calibration's offset. With ``MIN_SIGMA_POINTS`` measured
+        points or more, its residual RMS, but never under ``MIN_SIGMA_DB`` (the repeatability
+        of a measurement), stands in for the model's σ in the fade margin
+        (``sigma_from="calibration"``); with fewer, the model's σ stays."""
         moved = self.shifted(cal.offset_db)
-        cells = tuple(replace(c, sigma_db=cal.rms_db) for c in moved.cells)
+        if cal.points < MIN_SIGMA_POINTS:
+            return moved
+        sigma = max(cal.rms_db, MIN_SIGMA_DB)
+        cells = tuple(replace(c, sigma_db=sigma) for c in moved.cells)
         return replace(moved, cells=cells, sigma_from="calibration")
 
 
@@ -246,6 +252,11 @@ def _grid(outline, cell_mm: float) -> list[tuple[Point, float, tuple[float, floa
             found.append((center if area > full * (1 - 1e-9) else centroid, area, box))
     return found
 
+
+#: The fewest measured points whose residual may stand in for the model's σ.
+MIN_SIGMA_POINTS = 10
+#: The least σ a calibration may set, in dB: about the repeatability of a measurement.
+MIN_SIGMA_DB = 3.0
 
 #: The fewest cells' worth of area a critical area may hold before the grid is too coarse for it.
 MIN_CRITICAL_CELLS = 4

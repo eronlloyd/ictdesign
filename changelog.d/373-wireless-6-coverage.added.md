@@ -9,4 +9,4 @@ critical areas', at or above a threshold (each clipped cell by its area; a criti
 cells is refused), with a fade margin for a location reliability; `margin_db()` gives each cell's
 margin, and `uplink_cn_db()` the uplink C/N at the BDA with the noise the tree funnels into it.
 `calibrate()` fits the prediction to measured points, and `Coverage.calibrated()` uses their
-residual as the fade margin's σ.
+residual as the fade margin's σ (from ten points, never under 3 dB).
