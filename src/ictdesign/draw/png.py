@@ -196,16 +196,32 @@ def to_image(drawing: Drawing, dpi: float = 200.0, *, theme: dict[str, Style] | 
             f = get_font(op.size * t.scale_factor)
             a = {"start": "ls", "middle": "ms", "end": "rs"}[op.anchor]
             fill = _rgba(op.color)
+            halo = max(1, round(op.halo_width * t.scale_factor)) if op.halo else 0
             for row, below in op.rows:
                 bx, by = turn.vector(0.0, below)
                 ox, oy = t.apply(op.x + bx, op.y + by)
                 if abs(angle) < 0.01:
-                    canvas.text((ox, oy), row, font=f, fill=fill, anchor=a)
+                    canvas.text(
+                        (ox, oy),
+                        row,
+                        font=f,
+                        fill=fill,
+                        anchor=a,
+                        stroke_width=halo,
+                        stroke_fill=_rgba(op.halo) if halo else None,
+                    )
                     continue
                 key = (id(f), row, a, round(angle, 2))
                 if key not in turned:
                     turned[key] = _turned(f, row, a, angle)
                 mask, (px_, py_) = turned[key]
+                if halo:  # the turned letters in the halo color, ringed round under them
+                    ring = Image.new("RGBA", mask.size, _rgba(op.halo)[:3] + (0,))
+                    ring.putalpha(mask)
+                    for i in range(16):
+                        hx = round(ox - px_ + halo * math.cos(i * math.pi / 8))
+                        hy = round(oy - py_ + halo * math.sin(i * math.pi / 8))
+                        img.alpha_composite(ring, (hx, hy))
                 solid = Image.new("RGBA", mask.size, fill[:3] + (0,))
                 solid.putalpha(mask if fill[3] == 255 else mask.point(lambda v: v * fill[3] // 255))
                 img.alpha_composite(solid, (round(ox - px_), round(oy - py_)))
