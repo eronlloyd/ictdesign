@@ -12,8 +12,10 @@
   carry each VLAN (``needs``, ``site_needs``), a plan written onto its VLANs (``assign``) and
   its own subnets checked against its ports (``check_topology``)
 
-``network.subnet`` stays the calculator for one prefix. Drawings and NetBox export follow in
-0.5.3 (issue #391).
+* ``netbox``: a plan as NetBox IPAM objects (``to_netbox``): sites, a VLAN group per site,
+  VLANs, prefixes scoped to their sites and the gateways' addresses
+
+``network.subnet`` stays the calculator for one prefix. Drawings follow in 0.5.3 (issue #391).
 
 >>> from ictdesign.network.ipam import Need, allocate, check
 >>> plan = allocate("10.20.0.0/24", [Need("Staff", hosts=100, vlan=10)])
