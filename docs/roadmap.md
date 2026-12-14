@@ -192,8 +192,10 @@ serve both. And 0.7 experiments widely with the MCP server and agent functions
 focused on the design, keeping in flow from idea to drawing, and enjoying the work. Design as
 code is refined so that it stays deterministic code in complex models: the same inputs give
 the same model, drawings and reports, however many parts, disciplines and changes are
-involved. Each discipline designs in its own layer of one shared model, and agents coordinate
-the design across telecom, A/V and security, each working from the same checked model.
+involved. Each discipline owns small layer files in git, combined into one model by a
+deterministic function, after the fragments of IFC5; two layers that disagree are an error
+unless one explicitly overrides the other. Agents coordinate the design across telecom, A/V
+and security, each working from the same checked model.
 TopologicPy comes as an optional extra (#115), studied first against what the library's own
 graphs, geometry and routing already do, to decide what it is needed for
 ([milestone](https://github.com/eronlloyd/ictdesign/milestone/9)).
