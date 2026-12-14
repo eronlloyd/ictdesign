@@ -29,6 +29,7 @@ north up. Racks face north, south, east or west.
 """
 
 from dataclasses import dataclass, field, replace
+from itertools import pairwise
 from math import floor as _floor
 from math import hypot, isclose
 
@@ -581,6 +582,7 @@ class Layout:
     switches: list = field(default_factory=list)  # cabling.devices.AccessSwitch
     pathway_items: list = field(default_factory=list)  # pathways.drops: drops, sleeves...
     barriers: list = field(default_factory=list)  # pathways.firestop.RatedBarrier
+    bonding: list = field(default_factory=list)  # spaces.bonding.Busbar and Bond
 
     def place(self, rack: Rack, x: float, y: float, **kw) -> PlacedRack:
         p = PlacedRack(rack, x, y, **kw)
@@ -1255,6 +1257,9 @@ PLAN_STYLES = {
     "barrier-floor": Style(layer="spaces/fire-rated", stroke="#b42318", width=30.0, dash=True),
     "barrier-label": Style(layer="spaces/fire-rated/labels", color="#b42318"),
     "firestop": Style(layer="pathways/firestop", fill="#fde3df", stroke="#b42318", width=14.0),
+    "busbar": Style(layer="power/bonding", fill="#2f9e44", stroke="#1b6e2e", width=10.0),
+    "bond": Style(layer="power/bonding", stroke="#2f9e44", width=22.0, dash=True),
+    "bond-label": Style(layer="power/bonding/labels", color="#1b6e2e"),
     "raceway": Style(layer="pathways/horizontal", stroke="#c27c00", width=60.0, opacity=0.6),
     "link": Style(layer="cabling/links", stroke="#2a78d6", width=18.0, opacity=0.7),
     "route-label": Style(layer="cabling/labels", color=INK),
@@ -1505,6 +1510,54 @@ def _barriers(d: Drawing, layout: Layout, problems: bool) -> None:
         d.add(Text(x + w * 0.85, y + w * 0.6, p.tag, 120, anchor="start", style="barrier-label"))
 
 
+def _bonding(d: Drawing, layout: Layout, problems: bool) -> None:
+    """Draw ``layout.bonding``: each busbar as a green bar marked with its role and tag, each
+    bond as a dashed green line from its busbar to what it bonds, marked with its size, and
+    what ``spaces.bonding.plan_check`` flags (busbars, bonds, racks and pathways) ringed in
+    red."""
+    from .bonding import BUSBAR_MM, bond_path, bonds, busbars, minimum_size, plan_check
+
+    flagged = {r for p in plan_check(layout) for r in p.refs} if problems else set()
+    for b in bonds(layout):
+        pts = bond_path(layout, b)
+        if len(pts) > 1:
+            d.add(Polyline(pts, style="bond", title=f"{b.tag} · {b.kind} to {b.to}"))
+            (ax, ay), (bx, by) = max(
+                pairwise(pts), key=lambda s: hypot(s[1][0] - s[0][0], s[1][1] - s[0][1])
+            )
+            size = b.size or (minimum_size(b.kind) if b.kind in ("tbb", "panel", "steel", "rbc",
+                                                                   "pathway") else "")  # fmt: skip
+            text = f"{b.tag} {size}".strip()
+            if b.tag in flagged:
+                d.add(Circle((ax + bx) / 2, (ay + by) / 2, 220, style="outlet-problem"))
+            if b.kind in ("tbb", "tbc", "bbc") and b.to not in {x.tag for x in busbars(layout)}:
+                ex, ey = pts[-1]  # it leaves the plan here: up the riser or to the service
+                d.add(Circle(ex, ey, 90, style="busbar", title=f"{b.tag} · {b.kind} to {b.to}"))
+                d.add(Text(ex - 60, ey - 300, f"{text} to {b.to}", 100, anchor="start",
+                           style="bond-label"))  # fmt: skip
+                continue
+            rot = 90.0 if abs(bx - ax) < abs(by - ay) else 0.0
+            d.add(Text((ax + bx) / 2 + (110 if rot else 0), (ay + by) / 2 - (0 if rot else 110),
+                       text, 100, rotate=rot, style="bond-label"))  # fmt: skip
+    for bar in busbars(layout):
+        n = bar.length_mm or BUSBAR_MM
+        d.add(Rect(bar.x_mm - n / 2, bar.y_mm - 60, n, 120, style="busbar",
+                   title=f"{bar.tag} · {bar.role} busbar"))  # fmt: skip
+        name = bar.tag if bar.role in bar.tag else f"{bar.role} {bar.tag}"
+        d.add(Text(bar.x_mm, bar.y_mm + 220, name, 120, style="bond-label"))
+        if bar.tag in flagged:
+            d.add(Circle(bar.x_mm, bar.y_mm, n * 0.6, style="outlet-problem"))
+    for r in layout.racks:
+        if layout.label(r) in flagged or (r.rack.name and r.rack.name in flagged):
+            x0, y0, x1, y1 = r.box_mm
+            d.add(Circle((x0 + x1) / 2, (y0 + y1) / 2, max(x1 - x0, y1 - y0) * 0.75,
+                         style="outlet-problem"))  # fmt: skip
+    for w in layout.pathways:
+        if w.name in flagged:
+            x, y = w.points[0]
+            d.add(Circle(x, y, 260, style="outlet-problem"))
+
+
 @keywords(
     "clearances",
     "candidates",
@@ -1523,6 +1576,7 @@ def _barriers(d: Drawing, layout: Layout, problems: bool) -> None:
     "devices",
     "pathway_items",
     "barriers",
+    "bonding",
 )
 def floor_plan(
     layout: Layout,
@@ -1546,6 +1600,7 @@ def floor_plan(
     devices: bool = True,
     pathway_items: bool = True,
     barriers: bool = True,
+    bonding: bool = True,
 ) -> Drawing:
     """The floor plan at full size: the floor and keepouts, the tile and column grids with
     their labels, spaces tinted and labeled, overhead and underfloor pathways, clearance zones,
@@ -1577,6 +1632,8 @@ def floor_plan(
     (``pathways.drops``) are drawn, ringed in red when ``pathways.drops.check`` flags them.
     With ``barriers``, fire-rated walls and floors (``pathways.firestop``) are drawn with their
     ratings, and each penetration as a diamond marked FS, ringed when it has no opening.
+    With ``bonding``, the busbars and bonding conductors (``spaces.bonding``) are drawn, with
+    each conductor's size, and what ``spaces.bonding.plan_check`` flags is ringed in red.
 
     Parameters
     ----------
@@ -1620,6 +1677,8 @@ def floor_plan(
         Whether to draw the horizontal pathway's drops, sleeves, raceway and pull boxes.
     barriers
         Whether to draw fire-rated barriers and their penetrations.
+    bonding
+        Whether to draw the busbars and bonding conductors.
 
     Returns
     -------
@@ -1773,6 +1832,8 @@ def floor_plan(
         _pathway_items(d, layout, problems)
     if barriers and layout.barriers:
         _barriers(d, layout, problems)
+    if bonding and layout.bonding:
+        _bonding(d, layout, problems)
     if outlets and (layout.outlets or layout.consolidation_points):
         _outlets(d, layout, problems)
     if devices and layout.devices:

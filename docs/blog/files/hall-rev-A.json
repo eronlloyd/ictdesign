@@ -11519,6 +11519,25 @@
     "layer": "spaces/fire-rated/labels",
     "type": "Style"
    },
+   "bond": {
+    "dash": true,
+    "layer": "power/bonding",
+    "stroke": "#2f9e44",
+    "type": "Style",
+    "width": 22
+   },
+   "bond-label": {
+    "color": "#1b6e2e",
+    "layer": "power/bonding/labels",
+    "type": "Style"
+   },
+   "busbar": {
+    "fill": "#2f9e44",
+    "layer": "power/bonding",
+    "stroke": "#1b6e2e",
+    "type": "Style",
+    "width": 10
+   },
    "candidate": {
     "dash": true,
     "fill": "#eef7ee",
@@ -11948,7 +11967,7 @@
   ]
  },
  "format": "ictdesign.drawing",
- "hash": "sha256:34a66b0ec480fc23abb1eae93518074e0d0bb9c706fc6a12eca06b0feecb8dc3",
+ "hash": "sha256:df0255a1ec7ac6767c08b8be979726c4c99d77e3c8ce597df21688ad7e64749c",
  "library": "0.5.2",
  "revision": {
   "by": "EL",

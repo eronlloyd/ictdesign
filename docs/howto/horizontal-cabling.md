@@ -408,3 +408,54 @@ there, marked rated, gives the penetration its opening:
 ![The Level 2 plan with the rated Office 201 wall and the masonry TR-2 wall drawn as dashed red bands with their hourly ratings, and the firestop penetrations FS-1 and FS-2 marked as diamonds](images/horizontal-firestop-plan.svg)
 
 ![The firestop schedule: each penetration with its barrier, rating, location, what passes, the UL system category and the least F rating](images/horizontal-firestop-schedule.svg)
+
+## Bond the telecom room
+
+The room's bonding goes on the same plan, with the busbars and conductors of
+[`spaces.bonding`](../reference/spaces/bonding.md) held in `layout.bonding`. A `Busbar` is the
+room's PBB or SBB; a `Bond` runs from it to a rack (a rack bonding conductor, RBC), a tray or
+conduit, the panelboard, building steel or up the riser as the bonding backbone (TBB).
+`plan_check` finds what the room holds that has no bond. J-hooks and PVC conduit need none:
+
+```pycon
+>>> from ictdesign.spaces.bonding import Bond, Busbar, plan_check, rooms
+>>> from ictdesign.spaces.bonding import schedule_table as bonding_table
+>>> lay.pathways.append(Pathway("RW-1", ((30000, 17200), (36000, 17200)), width_mm=300))
+>>> lay.bonding += [
+...     Busbar("SBB-2", 30800, 19600, panel=True),
+...     Bond("BC-1", "tbb", "SBB-2", "TBB-1", "3/0", points=((30300, 19600),), rise_m=4),
+...     Bond("BC-2", "rbc", "SBB-2", "A01", points=((33300, 19600),)),
+... ]
+>>> for p in plan_check(lay):
+...     print(p)
+error (bond): TR-2: bond RW-1 to SBB-2 (6 AWG min).
+error (bond): TR-2: bond the panelboard's ACEG bus to SBB-2 (6 AWG min).
+
+```
+
+The runway over the cabinet and the panelboard that serves the room still need their bonds.
+With them, the room is clean, and `rooms` gives the rows that
+[`spaces.bonding.check`](bonding.md) sizes for the whole building:
+
+```pycon
+>>> lay.bonding += [
+...     Bond("BC-3", "pathway", "SBB-2", "RW-1", points=((31500, 19600),)),
+...     Bond("BC-4", "panel", "SBB-2", "Panel L2A", points=((30800, 18800), (30200, 18800))),
+... ]
+>>> plan_check(lay)
+[]
+>>> [(r.name, r.busbar, r.racks, r.racks_bonded) for r in rooms(lay)]
+[('TR-2', 'SBB', 1, 1)]
+>>> plan = floor_plan(lay, title="Level 2 bonding")
+>>> table = bonding_table(lay)
+>>> sheet = Drawing(view=(-5, -5, table.width + 10, table.height() + 10))
+>>> _ = sheet.add(*table.draw(0, 0))
+
+```
+
+<!-- output: plan as horizontal-bonding-plan.svg -->
+<!-- output: sheet as horizontal-bonding-schedule.svg -->
+
+![The Level 2 plan with busbar SBB-2 in the telecom room and its bonds in dashed green: the TBB up the riser, the rack bonding conductor to cabinet A01, the bond to runway RW-1 and the panelboard bond, each marked with its size](images/horizontal-bonding-plan.svg)
+
+![The bonding schedule: busbar SBB-2, then each bond with its kind, what it bonds, its size and its length](images/horizontal-bonding-schedule.svg)
