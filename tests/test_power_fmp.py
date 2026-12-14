@@ -136,3 +136,33 @@ def test_graph_and_drawing():
     d = from_fmp(TX, [idf, _link(cable="CL4", space="plenum")], name="TX-1")
     svg = d.to_svg()
     assert "TX-1" in svg and "IDF-3" in svg and "plenum space (use CL4P)" in svg
+
+
+# --- limit cases (docs/contributing.md#testing): under, at and over each limit -------------------
+
+from dataclasses import replace  # noqa: E402 (limit cases)
+
+
+@pytest.mark.parametrize(("over_a", "short"), [(-0.01, False), (0.0, False), (0.01, True)])
+def test_a_link_carrying_exactly_its_channel_limit_is_not_short(over_a, short):
+    r = _link()
+    assert replace(r, current_a=r.channel_limit_a + over_a).short is short
+
+
+@pytest.mark.parametrize(("max_v", "fails"), [(449.9, False), (450.0, False), (450.1, True)])
+def test_a_transmitter_at_class_4_peak_voltage_passes(max_v, fails):
+    assert rule("max-voltage-peak-v") == 450
+    r = link("L-1", replace(TX, max_v=max_v), RX, cable="CL4R", conductor=CU16, length_m=500,
+             load_w=250, space="riser", rated_a=3.0)  # fmt: skip
+    assert any("V peak" in p for p in r.problems) is fails
+
+
+@pytest.mark.parametrize(("over_w", "fails"), [(-0.01, False), (0.0, False), (0.01, True)])
+def test_a_transmitter_loaded_exactly_to_its_capacity_passes(over_w, fails):
+    capacity_w = TX.redundant_kw * 1000
+    links = [
+        replace(_link(), input_w=capacity_w / 2),
+        replace(_link(), input_w=capacity_w / 2 + over_w),
+    ]
+    r = transmitter_check(TX, links)
+    assert any(f"gives {capacity_w:g} W" in p for p in r.problems) is fails

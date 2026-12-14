@@ -325,3 +325,13 @@ def test_a_bundle_rising_exactly_the_recommended_limit_passes(rise_c, fails):
                      rise_c=rise_c, watts_per_m=0.1, nec_limit_a=None,
                      nec_allowed=True)  # fmt: skip
     assert any("TSB-184-A recommends" in f for f in b.failures) is fails
+
+
+@pytest.mark.parametrize(("ambient_c", "fails"), [(44.9, False), (45.0, False), (45.1, True)])
+def test_a_bundle_reaching_exactly_its_cable_rating_passes(ambient_c, fails):
+    # A 10 °C rise over the ambient against a 55 °C rating: 45 °C ambient puts it at 55 °C.
+    b = BundleResult(cables=24, current_per_pair_a=0.3, powered_pairs=4, awg=24,
+                     installation=installation("air"), ambient_c=ambient_c, rating_c=55,
+                     rise_c=10.0, watts_per_m=0.1, nec_limit_a=None,
+                     nec_allowed=True)  # fmt: skip
+    assert any("over its 55 °C rating" in f for f in b.failures) is fails

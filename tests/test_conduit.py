@@ -116,3 +116,13 @@ def test_subduct_fill_limit_bounds_are_inclusive(limit_pct, ok):
     else:
         with pytest.raises(FillError, match="between 1 and 100"):
             SubductSpec.preset("hdpe-1", limit_pct=limit_pct)
+
+
+@pytest.mark.parametrize(("count", "ok"), [(11, True), (12, True), (13, False)])
+def test_a_conduit_takes_at_most_twelve_subducts(count, ok):
+    sub = Subduct(SubductSpec.custom("mesh", 25), [CableLine.of("cat6", 1)])
+    if ok:
+        assert len(calculate("pvc40", 103, [], subducts=[sub] * count).subducts) == count
+    else:
+        with pytest.raises(FillError, match="at most 12 subducts"):
+            calculate("pvc40", 103, [], subducts=[sub] * count)
