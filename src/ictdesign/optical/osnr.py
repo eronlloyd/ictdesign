@@ -105,13 +105,39 @@ class OsnrCheck:
 def ase_reference_dbm(wavelength_nm: float = 1550.0,
                       bandwidth_ghz: float = REFERENCE_BANDWIDTH_GHZ) -> float:  # fmt: skip
     """10·log10(h·ν·B / 1 mW): the noise one photon per second per hertz of reference band
-    carries, the constant in the OSNR equation."""
+    carries, the constant in the OSNR equation.
+
+    Parameters
+    ----------
+    wavelength_nm
+        The wavelength.
+    bandwidth_ghz
+        The reference bandwidth.
+
+    Returns
+    -------
+    float
+        The constant, in dBm.
+    """
     nu = LIGHT / (wavelength_nm * 1e-9)
     return 10 * math.log10(PLANCK * nu * bandwidth_ghz * 1e9 / 1e-3)
 
 
 def per_channel_dbm(total_dbm: float, channels: int) -> float:
-    """The power per channel when ``channels`` share ``total_dbm`` equally."""
+    """The power per channel when ``channels`` share ``total_dbm`` equally.
+
+    Parameters
+    ----------
+    total_dbm
+        The total power.
+    channels
+        How many channels share it.
+
+    Returns
+    -------
+    float
+        The power per channel, in dBm.
+    """
     if channels < 1:
         raise OsnrError("Give at least one channel.")
     return total_dbm - 10 * math.log10(channels)
@@ -128,7 +154,28 @@ def link_osnr(launch_dbm: float, stages, *, wavelength_nm: float = 1550.0,
               transmitter_osnr_db: float | None = None,
               channels: int = 1) -> OsnrResult:  # fmt: skip
     """The OSNR after a chain of ``stages``, launching ``launch_dbm`` per channel. With
-    ``channels``, an amplifier's ``max_output_dbm`` is checked against their total."""
+    ``channels``, an amplifier's ``max_output_dbm`` is checked against their total.
+
+    Parameters
+    ----------
+    launch_dbm
+        The launch power per channel.
+    stages
+        The chain's stages, in order.
+    wavelength_nm
+        The wavelength.
+    bandwidth_ghz
+        The reference bandwidth.
+    transmitter_osnr_db
+        The transmitter's own OSNR.
+    channels
+        How many channels share the amplifiers.
+
+    Returns
+    -------
+    OsnrResult
+        The result.
+    """
     stages = list(stages)
     if not stages:
         raise OsnrError("Give at least one amplified stage.")
@@ -157,7 +204,26 @@ def link_osnr(launch_dbm: float, stages, *, wavelength_nm: float = 1550.0,
 def check(iface: str | Interface, launch_dbm: float, stages, *, margin_db: float = 0.0,
           **kwargs) -> OsnrCheck:  # fmt: skip
     """Whether the chain's OSNR meets an amplified interface's requirement plus ``margin_db``
-    (for aging, nonlinear effects and filtering, which this does not model)."""
+    (for aging, nonlinear effects and filtering, which this does not model).
+
+    Parameters
+    ----------
+    iface
+        The interface, or its slug.
+    launch_dbm
+        The launch power per channel.
+    stages
+        The chain's stages, in order.
+    margin_db
+        The margin over the requirement.
+    **kwargs
+        Arguments of ``link_osnr``; the wavelength defaults to the interface's.
+
+    Returns
+    -------
+    OsnrCheck
+        The result.
+    """
     i = iface if isinstance(iface, Interface) else interface(iface)
     if i.osnr_db is None:
         raise OsnrError(f"{i.name} has no required OSNR: it is not an amplified interface.")

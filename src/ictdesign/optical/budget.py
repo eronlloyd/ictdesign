@@ -35,7 +35,29 @@ class OpticalError(ICTDesignError):
 
 
 def check(value: float, what: str, low: float, high: float) -> float:
-    """Return ``value`` if it is a finite number from ``low`` to ``high``, else raise."""
+    """Return ``value`` if it is a finite number from ``low`` to ``high``, else raise.
+
+    Parameters
+    ----------
+    value
+        The value.
+    what
+        What it is, for the message.
+    low
+        The lowest it may be.
+    high
+        The highest it may be.
+
+    Returns
+    -------
+    float
+        The value.
+
+    Raises
+    ------
+    OpticalError
+        The value is not a finite number in the range.
+    """
     if not math.isfinite(value) or not low <= value <= high:
         raise OpticalError(f"{what.capitalize()} must be between {low:g} and {high:g}.")
     return value
@@ -44,6 +66,18 @@ def check(value: float, what: str, low: float, high: float) -> float:
 def g(value: float) -> str:
     """A number as a budget prints it: rounded to four places, with no trailing zeros.
 
+    Parameters
+    ----------
+    value
+        The number.
+
+    Returns
+    -------
+    str
+        The text.
+
+    Examples
+    --------
     >>> g(0.75), g(3.0), g(1.23456)
     ('0.75', '3', '1.2346')
     """

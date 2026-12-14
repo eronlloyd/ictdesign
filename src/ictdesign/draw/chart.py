@@ -111,23 +111,6 @@ def nice_ticks(lo: float, hi: float, count: int = 5) -> tuple[float, ...]:
     hi
         The highest value to cover.
     count
-        About how many ticks.
-
-    Returns
-    -------
-    tuple[float, ...]
-        The tick values, from below ``lo`` to above ``hi``.
-
-    Examples
-    --------
-
-    Parameters
-    ----------
-    lo
-        The lowest value to cover.
-    hi
-        The highest value to cover.
-    count
         About how many ticks to give.
 
     Returns
