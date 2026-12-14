@@ -53,7 +53,26 @@ def _faces(g: Geometry) -> list[list[tuple[float, float, float]]]:
 def model_view(model: IfcModel, *, azimuth_deg: float = 30.0, elevation_deg: float = 35.0,
                title: str = "", labels: bool = True) -> Drawing:  # fmt: skip
     """An axonometric view of ``model``: seen from ``azimuth_deg`` east of south and
-    ``elevation_deg`` above the floor, in millimeters at the model's scale."""
+    ``elevation_deg`` above the floor, in millimeters at the model's scale.
+
+    Parameters
+    ----------
+    model
+        The model.
+    azimuth_deg
+        The view's direction, east of south.
+    elevation_deg
+        The view's angle above the floor.
+    title
+        The title.
+    labels
+        Whether to label the elements.
+
+    Returns
+    -------
+    Drawing
+        The view.
+    """
     a, el = math.radians(azimuth_deg), math.radians(elevation_deg)
     ca, sa, ce, se = math.cos(a), math.sin(a), math.cos(el), math.sin(el)
     # the viewer's direction, from the model towards the eye

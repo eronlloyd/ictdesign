@@ -41,7 +41,18 @@ def rows(markups: list[Markup]) -> list[dict[str, object]]:
     """One flat row a markup, keyed by ``COLUMNS``, numbered as the file numbers them on each
     sheet (``Markup.number``; in order from 1 for markups made without one). ``replies`` joins
     each reply as ``author: text``; ``columns`` joins
-    Revu's custom column values with ``" | "``."""
+    Revu's custom column values with ``" | "``.
+
+    Parameters
+    ----------
+    markups
+        The markups.
+
+    Returns
+    -------
+    list[dict[str, object]]
+        One row per markup.
+    """
     out: list[dict[str, object]] = []
     seen: Counter[int] = Counter()
     for m in markups:
@@ -61,7 +72,18 @@ def rows(markups: list[Markup]) -> list[dict[str, object]]:
 
 def to_csv(markups: list[Markup]) -> str:
     """The punch list as CSV, a header of ``COLUMNS`` and one row a markup, for a spreadsheet
-    or a tracker's import."""
+    or a tracker's import.
+
+    Parameters
+    ----------
+    markups
+        The markups.
+
+    Returns
+    -------
+    str
+        The CSV text.
+    """
     buf = io.StringIO()
     w = csv.DictWriter(buf, fieldnames=COLUMNS, lineterminator="\n")
     w.writeheader()
@@ -70,7 +92,18 @@ def to_csv(markups: list[Markup]) -> str:
 
 
 def to_json(markups: list[Markup]) -> list[dict[str, object]]:
-    """Every markup in full, replies and all, as JSON-ready dicts (dates as ISO 8601)."""
+    """Every markup in full, replies and all, as JSON-ready dicts (dates as ISO 8601).
+
+    Parameters
+    ----------
+    markups
+        The markups.
+
+    Returns
+    -------
+    list[dict[str, object]]
+        The markups as dicts.
+    """
 
     def plain(v):
         if isinstance(v, datetime):
@@ -91,7 +124,18 @@ def to_json(markups: list[Markup]) -> list[dict[str, object]]:
 
 
 def summary(markups: list[Markup]) -> dict[str, Any]:
-    """Counts: all markups, those still open, and by sheet, status, author and kind."""
+    """Counts: all markups, those still open, and by sheet, status, author and kind.
+
+    Parameters
+    ----------
+    markups
+        The markups.
+
+    Returns
+    -------
+    dict[str, Any]
+        The counts.
+    """
     return {
         "markups": len(markups),
         "open": sum(m.open for m in markups),
@@ -109,7 +153,20 @@ def _short(text: str, n: int) -> str:
 
 def punch_list(markups: list[Markup], width: int = 60) -> str:
     """The punch list as a plain text table: sheet, number, kind, author, status and the
-    comment, cut to ``width`` characters."""
+    comment, cut to ``width`` characters.
+
+    Parameters
+    ----------
+    markups
+        The markups.
+    width
+        The most characters of each comment.
+
+    Returns
+    -------
+    str
+        The table's text.
+    """
     rs = rows(markups)
     head = ("Sheet", "No.", "Kind", "Author", "Status", "Comment")
     cells = [head] + [(str(r["sheet"]), str(r["number"]), str(r["kind"]), str(r["author"]),
@@ -188,7 +245,28 @@ def report_pdf(source: bytes | str | Path, markups: list[Markup] | None = None, 
     with the counts by sheet and status, then for each sheet with markups its key plan and a
     table with a crop of each marked region (left out with ``crops=False``). ``created``
     dates the report (default: no date, so the same input gives the same bytes). Needs
-    ``ictdesign[pdf,markups]``."""
+    ``ictdesign[pdf,markups]``.
+
+    Parameters
+    ----------
+    source
+        The PDF's bytes or path.
+    markups
+        The markups to report; all on the file by default.
+    title
+        The report's title.
+    crops
+        Whether to add a crop of each marked region.
+    dpi
+        The crops' resolution.
+    created
+        The report's date; none by default.
+
+    Returns
+    -------
+    bytes
+        The PDF.
+    """
     _reportlab()
     from xml.sax.saxutils import escape
 

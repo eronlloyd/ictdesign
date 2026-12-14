@@ -564,7 +564,24 @@ def parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None, out=None, err=None, stdin=None) -> int:
-    """Run ``ictutils`` with ``argv``; returns the exit code."""
+    """Run ``ictutils`` with ``argv``; returns the exit code.
+
+    Parameters
+    ----------
+    argv
+        The arguments; the command line's by default.
+    out
+        Where output goes; standard output by default.
+    err
+        Where errors go; standard error by default.
+    stdin
+        Where input comes from; standard input by default.
+
+    Returns
+    -------
+    int
+        The exit code.
+    """
     out, err, stdin = out or sys.stdout, err or sys.stderr, stdin or sys.stdin
     try:
         args = parser().parse_args(argv)

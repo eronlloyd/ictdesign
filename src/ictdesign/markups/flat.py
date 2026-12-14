@@ -54,6 +54,16 @@ def flatten(pdf: bytes | str | Path) -> bytes:
     annotations, replies with them, removed. Links and form fields stay. Markups with no
     appearance of their own leave nothing. For tests, and for the flattened copies of the
     synthetic sets planned in #444.
+
+    Parameters
+    ----------
+    pdf
+        The PDF's bytes or path.
+
+    Returns
+    -------
+    bytes
+        The flattened PDF.
     """
     pypdf = _pypdf()
     from pypdf.generic import ArrayObject, ContentStream, DictionaryObject, NameObject
@@ -232,6 +242,30 @@ def find_flattened(pdf: bytes | str | Path, clean: bytes | str | Path | None = N
     smaller than ``min_mm`` both ways are left out. ``dpi`` is the resolution compared.
     ``pages`` (from 0) limits the search. Markups that are still annotations are not drawn
     in the comparison, so only flattened ones are found. Needs ``ictdesign[markups]``.
+
+    Parameters
+    ----------
+    pdf
+        The marked PDF's bytes or path.
+    clean
+        The same set before markup.
+    dpi
+        The resolution compared.
+    gap_mm
+        The distance under which pieces are one markup.
+    min_mm
+        The size under which a region is left out, both ways.
+    threshold
+        The difference from the clean copy that counts, of 255.
+    saturation
+        The color that counts without a clean copy, 0 to 1.
+    pages
+        The pages to search, from 0; all by default.
+
+    Returns
+    -------
+    list[Markup]
+        The markups found.
 
     Raises
     ------

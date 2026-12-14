@@ -153,6 +153,22 @@ def lookup(table: str, query: str = "", limit: int = 50) -> dict:
     """Rows of a data table (``TABLES``), each its ``slug`` and plain fields, those whose slug
     or name contain every word of ``query`` (case ignored), at most ``limit`` of them.
 
+    Parameters
+    ----------
+    table
+        The table, one of ``TABLES``.
+    query
+        Words every row's slug or name must contain.
+    limit
+        The most rows.
+
+    Returns
+    -------
+    dict
+        The rows, or the problems.
+
+    Examples
+    --------
     >>> r = lookup("rack-types", "42u 600x1070")
     >>> [row["slug"] for row in r["rows"]]
     ['generic-cabinet-42u-600x1070']
@@ -179,7 +195,18 @@ def lookup(table: str, query: str = "", limit: int = 50) -> dict:
 def assembly(line: str) -> dict:
     """An assembly from its line (``cabling.build``) or part number: its canonical line, part
     number, name, spec sheet rows and NetBox cable fields, a hybrid cable's power pairs
-    included; or the problems that stop it."""
+    included; or the problems that stop it.
+
+    Parameters
+    ----------
+    line
+        The assembly's line or part number.
+
+    Returns
+    -------
+    dict
+        The assembly, or the problems.
+    """
     from .cabling.assemblies import spec
     from .cabling.build import ARROWS, describe, diagnose, resolve
 
@@ -201,7 +228,22 @@ def channel(text: str, wavelengths_nm: list[int] | None = None, preset: str = ""
     """A channel from its text (``cabling.chain``: one item a line, or items joined by ``|``):
     its length, its loss at each wavelength by TIA-568.3 maxima, item by item, and with an
     equipment ``preset`` (``lookup("power-presets")``) the power budget at the preset's
-    wavelength."""
+    wavelength.
+
+    Parameters
+    ----------
+    text
+        The channel's text.
+    wavelengths_nm
+        The wavelengths; the channel's by default.
+    preset
+        An equipment preset, for the power budget.
+
+    Returns
+    -------
+    dict
+        The channel, or the problems.
+    """
     from .cabling import chain
     from .cabling.catalog import wavelengths_for
 
@@ -237,7 +279,18 @@ def channel(text: str, wavelengths_nm: list[int] | None = None, preset: str = ""
 
 def cross_connect(text: str) -> dict:
     """A cross-connect from its text (``cabling.patching``: the racks, then a line for each
-    cable): its racks, its cables with their ends, and every cabling problem."""
+    cable): its racks, its cables with their ends, and every cabling problem.
+
+    Parameters
+    ----------
+    text
+        The cross-connect's text.
+
+    Returns
+    -------
+    dict
+        The cross-connect, or the problems.
+    """
     from .cabling import patching
 
     text = _text(text, "text")
@@ -257,7 +310,18 @@ def cross_connect(text: str) -> dict:
 def rack(text: str) -> dict:
     """A rack from its text (``spaces.rackbuild``: the rack line, then a line for each device):
     units used and free, weight and power against the rack's limits, and every problem,
-    airflow warnings included."""
+    airflow warnings included.
+
+    Parameters
+    ----------
+    text
+        The rack's text.
+
+    Returns
+    -------
+    dict
+        The rack, or the problems.
+    """
     from .spaces import rackbuild
     from .spaces.racks import check
 
@@ -312,7 +376,18 @@ def _design_result(d, problems: list | None = None, **data: Any) -> dict:
 def design_check(design: dict) -> dict:
     """Check a design document (``ictdesign.design``): every problem at its ``path`` in the
     document (``racks[0].devices[2]``, ``cables[1]``), and the design's cross-connect ``text``,
-    which ``render("cross-connect", text)`` draws."""
+    which ``render("cross-connect", text)`` draws.
+
+    Parameters
+    ----------
+    design
+        The design document.
+
+    Returns
+    -------
+    dict
+        The problems and the text.
+    """
     try:
         d = _design(design)
     except ApiError:
@@ -353,6 +428,20 @@ def design_edit(design: dict | None, edits: list[dict]) -> dict:
     ``edit`` at its index (``edits[2]``). Otherwise the changed design comes back, one
     ``revision`` on for each edit, with its problems and its cross-connect ``text``.
 
+    Parameters
+    ----------
+    design
+        The design document, or None to start one.
+    edits
+        The edits, each with an ``op``.
+
+    Returns
+    -------
+    dict
+        The edited design and its problems.
+
+    Examples
+    --------
     >>> r = design_edit(None, [
     ...     {"op": "add-rack", "name": "A", "rack_type": "generic-4-post-42u"},
     ...     {"op": "place", "rack": "A", "device_type": "switch-48-1u", "position": 40}])
@@ -379,7 +468,20 @@ def design_edit(design: dict | None, edits: list[dict]) -> dict:
 
 
 def design_from_text(text: str, name: str = "") -> dict:
-    """A design document from a cross-connect's text (``cabling.patching``), checked."""
+    """A design document from a cross-connect's text (``cabling.patching``), checked.
+
+    Parameters
+    ----------
+    text
+        The cross-connect's text.
+    name
+        The design's name; the text's own by default.
+
+    Returns
+    -------
+    dict
+        The design and its problems.
+    """
     from .design import from_text
 
     text = _text(text, "text")
@@ -453,6 +555,18 @@ def rules(topic: str) -> dict:
     ANSI/TIA-606 forms with an example of each) or ``polarity`` (the TIA-568.3 methods, how
     each part moves a lane, and the problems a channel can have).
 
+    Parameters
+    ----------
+    topic
+        ``identifiers`` or ``polarity``.
+
+    Returns
+    -------
+    dict
+        The rules.
+
+    Examples
+    --------
     >>> rules("identifiers")["forms"]["port"]
     {'form': 'fs.xy-r:p', 'example': '1DC.AD02-35:01'}
     >>> rules("polarity")["methods"]["U2"]["apc_problems"]
@@ -470,7 +584,24 @@ def power_budget(preset: str, loss_db: float, margin_db: float | None = None,
                  penalty_db: float | None = None) -> dict:  # fmt: skip
     """Whether an equipment ``preset`` (``lookup("power-presets")``) works over a path of
     ``loss_db``: the received power, the margin to sensitivity and overload, and the share
-    of the budget used."""
+    of the budget used.
+
+    Parameters
+    ----------
+    preset
+        The equipment preset.
+    loss_db
+        The path's loss.
+    margin_db
+        The margin to keep; the preset's by default.
+    penalty_db
+        A penalty to add; the preset's by default.
+
+    Returns
+    -------
+    dict
+        The budget, or the problems.
+    """
     from .optical.budget import PowerInput, calculate_power
 
     try:
@@ -507,6 +638,24 @@ def ip_plan(parent: str, needs: list[dict], growth_pct: float = 25,
     ``hosts``, and optionally ``vlan``, ``site``, ``reserved``, ``growth_pct``, ``prefixlen`` or
     an existing ``network``; the subnets come back placed in ``parent``, checked.
 
+    Parameters
+    ----------
+    parent
+        The parent block.
+    needs
+        The subnets needed.
+    growth_pct
+        The headroom on each subnet's hosts, in percent.
+    gateway
+        ``first`` or ``last`` usable address.
+
+    Returns
+    -------
+    dict
+        The plan, or the problems.
+
+    Examples
+    --------
     >>> r = ip_plan("10.20.0.0/22", [{"name": "Staff", "hosts": 180, "vlan": 10}])
     >>> r["ok"], [(s["name"], s["network"]) for s in r["subnets"]]
     (True, [('Staff', '10.20.0.0/24')])
@@ -529,7 +678,20 @@ def ip_plan(parent: str, needs: list[dict], growth_pct: float = 25,
 
 def ip_check(subnets: list[dict], parent: str = "") -> dict:
     """Problems in subnets you bring (``network.ipam.check``): dicts with ``name`` and
-    ``network``, and optionally ``vlan``, ``site``, ``gateway``, ``hosts`` and ``reserved``."""
+    ``network``, and optionally ``vlan``, ``site``, ``gateway``, ``hosts`` and ``reserved``.
+
+    Parameters
+    ----------
+    subnets
+        The subnets.
+    parent
+        The block they should fall in.
+
+    Returns
+    -------
+    dict
+        The problems.
+    """
     from .network.ipam import Subnet, check
 
     keys = {f.name for f in fields(Subnet)}
@@ -554,6 +716,22 @@ def render(kind: str, text: str, detail: str = "detailed") -> dict:
     ``channel``, a ``rack`` elevation or a ``cross-connect`` from their text. ``detail`` is
     ``detailed`` or ``simple`` for an assembly. A text with problems returns them instead.
 
+    Parameters
+    ----------
+    kind
+        ``assembly``, ``channel``, ``rack`` or ``cross-connect``.
+    text
+        The line or text.
+    detail
+        ``detailed`` or ``simple``, for an assembly.
+
+    Returns
+    -------
+    dict
+        The SVG text, or the problems.
+
+    Examples
+    --------
     >>> r = render("assembly", "2 × LC/UPC → 2 × LC/UPC, OS2, 3 m")
     >>> r["ok"], r["svg"].startswith("<svg")
     (True, True)

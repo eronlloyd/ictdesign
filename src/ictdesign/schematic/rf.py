@@ -178,7 +178,28 @@ def block_diagram(tree: Tree, *, mhz: float, uplink_mhz: float | None = None,
     per channel. ``problems`` are drawn in red where they are; by default they are what
     ``das.check`` finds at ``mhz`` and ``uplink_mhz`` (``**check_kw`` go to it: the spread
     target, the PIM requirement, the least EIRP). ``optical`` names the positions (``"3"``) of
-    amplifiers that are RF over fiber links, drawn with their fiber."""
+    amplifiers that are RF over fiber links, drawn with their fiber.
+
+    Parameters
+    ----------
+    tree
+        The DAS tree.
+    mhz
+        The downlink frequency.
+    uplink_mhz
+        The uplink frequency, for the checks.
+    problems
+        The problems to draw; what ``das.check`` finds by default.
+    optical
+        The positions of amplifiers that are RF over fiber links.
+    **check_kw
+        Arguments of ``das.check``.
+
+    Returns
+    -------
+    Schematic
+        The block diagram.
+    """
     if problems is None:
         problems = check(tree, downlink_mhz=mhz, uplink_mhz=uplink_mhz, **check_kw)
     b = _Builder(tree, mhz, problems, optical)
