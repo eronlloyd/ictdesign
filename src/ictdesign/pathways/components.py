@@ -81,7 +81,7 @@ __all__ = ["CARRIERS", "MATERIALS", "OPEN_TRAYS", "Product", "Component", "Compo
            "Material", "along", "products", "product", "carrier_of", "components", "fill",
            "material_of", "fitting_radius", "sweep_radius", "section_length", "rods",
            "check_supports", "check_fittings", "runs", "fitting_outline", "SNAP_MM",
-           "BEND_MULTIPLIER"]  # fmt: skip
+           "BEND_MULTIPLIER", "VERTICAL_KINDS", "fitting_kinds", "vertical_outline"]  # fmt: skip
 
 Point3 = tuple[float, float, float]
 
@@ -213,6 +213,19 @@ def sweep_radius(w: Pathway, carrier: str | None = None,
     return (BEND_MULTIPLIER - 0.5) * prod.outer_mm, BEND_MULTIPLIER_SOURCE
 
 
+@cache
+def fitting_kinds() -> dict[str, dict]:
+    """Every kind of fitting and accessory a pathway is cut into, by its slug (the ``kind`` of
+    a ``Component``), from ``data/tray_fittings.toml``: its ``label``, the ``plane`` it turns
+    in, how many ``arms`` it joins, the angles makers offer, its IFC predefined type and the
+    carriers it applies to, each with a ``source``.
+
+    >>> fitting_kinds()["vertical-outside-bend"]["label"]
+    'Vertical outside bend'
+    """
+    return {r["slug"]: r for r in data.rows("tray_fittings", "kind")}
+
+
 def _section_rows() -> dict[str, dict]:
     return {c: r for r in data.rows("tray_sections", "section") for c in r["carriers"]}
 
@@ -335,7 +348,7 @@ class Component:
     each arm, where the runs' segments start."""
 
     key: str
-    kind: str  # segment, bend, tee, cross, connector, reducer, support, jhook, waterfall
+    kind: str  # segment, a fitting kind (data/tray_fittings.toml), riser, support, jhook
     pathway: str
     carrier: str
     product: Product
@@ -350,14 +363,15 @@ class Component:
     radius_mm: float | None = None  # a fitting's inside radius (0 for square); None otherwise
     reach_mm: float = 0.0  # a fitting's length from its center to the end of each arm
     arm_widths_mm: tuple[float, ...] = ()  # a fitting's width at each arm's mouth, as arms
+    vertical: str = ""  # a vertical fitting's vertical arm: up or down
 
     @property
     def length_mm(self) -> float:
-        """A segment's length; 0 for other pieces."""
-        if self.kind != "segment":
+        """A segment's or riser's length; 0 for other pieces."""
+        if self.kind not in ("segment", "riser"):
             return 0.0
-        (x0, y0, _), (x1, y1, _) = self.points[:2]
-        return math.hypot(x1 - x0, y1 - y0)
+        (x0, y0, z0), (x1, y1, z1) = self.points[:2]
+        return math.hypot(x1 - x0, y1 - y0, z1 - z0)
 
 
 # --- geometry ---------------------------------------------------------------------------------
@@ -519,6 +533,110 @@ def _nodes(layout: Layout, carriers) -> dict[tuple, _Node]:
     return {k: n for k, n in nodes.items() if n.kind()[0]}
 
 
+VERTICAL_KINDS = ("vertical-outside-bend", "vertical-inside-bend", "vertical-tee")
+_NO_VERTICAL = ("conduit", "jhook")
+
+
+@dataclass
+class _Link:
+    """Where a pathway's end lies over or under another pathway of the same service and kind
+    at another elevation, so a riser joins them: ``ends`` is the pathway whose end it is,
+    ``other`` the other one, ``arms`` each one's plan directions away from the point."""
+
+    base: str
+    point: tuple[float, float]
+    ends: Pathway
+    other: Pathway
+    arms: dict[str, tuple[tuple[float, float], ...]]
+
+
+def _links(layout: Layout, carriers) -> list[_Link]:
+    """Every vertical link: a pathway's end over or under another pathway's run or end, the
+    nearest one in elevation, that no pathway at its own level meets there."""
+    ways = [w for w in layout.pathways if carriers[w.name][0] not in _NO_VERTICAL]
+    out: dict[str, _Link] = {}
+    for w in ways:
+        for v, end, prev in ((0, w.points[0], w.points[1]),
+                             (len(w.points) - 1, w.points[-1], w.points[-2])):  # fmt: skip
+            best = None
+            for o in ways:
+                dz = abs(o.elevation_mm - w.elevation_mm)
+                if o is w or o.service != w.service or o.kind != w.kind or dz <= _EPS:
+                    continue
+                found = None
+                for r, (a, b) in enumerate(pairwise(o.points), 1):
+                    t = along(a, b, end)
+                    if t is None:
+                        continue
+                    length = math.hypot(b[0] - a[0], b[1] - a[1])
+                    first, last = r == 1 and t <= _EPS, r == len(o.points) - 1 and (
+                        t >= length - _EPS)  # fmt: skip
+                    if not (first or last) and (t <= _EPS or t >= length - _EPS):
+                        found = None  # a turn of the other pathway: not joined here
+                        break
+                    arms = [] if t <= _EPS else [_unit(end, a)]
+                    if t < length - _EPS:
+                        arms.append(_unit(end, b))
+                    found = (_run_name(o, r, a, b, t), tuple(arms))
+                    break
+                if found and (best is None or dz < best[0]):
+                    best = (dz, o, found)
+            if best is None or _meets_level(layout, carriers, w, end):
+                continue
+            _, o, (o_name, o_arms) = best
+            base = "+".join(sorted((f"{w.name}:v{v}", o_name)))
+            if base not in out:
+                out[base] = _Link(base, (float(end[0]), float(end[1])), w, o,
+                                  {w.name: (_unit(end, prev),), o.name: o_arms})  # fmt: skip
+    return [out[k] for k in sorted(out)]
+
+
+def _meets_level(layout: Layout, carriers, w: Pathway, end) -> bool:
+    """Whether another pathway at ``w``'s own level meets ``w``'s end (a horizontal fitting)."""
+    for o in layout.pathways:
+        if (o is w or carriers[o.name][0] == "jhook" or o.service != w.service
+                or abs(o.elevation_mm - w.elevation_mm) > _EPS):  # fmt: skip
+            continue
+        if any(along(a, b, end) is not None for a, b in pairwise(o.points)):
+            return True
+    return False
+
+
+def _vertical(link: _Link, carriers, fit_of) -> tuple[list[Component], tuple | None]:
+    """A link's riser and its two vertical fittings, and the riser's shortfall (key, pathway,
+    height, the height the bends take) when the levels are too close for the bends."""
+    w, o = link.ends, link.other
+    radius, reach = fit_of(link)
+    hi, lo = (w, o) if w.elevation_mm > o.elevation_mm else (o, w)
+    carrier, prod = carriers[w.name]
+    d = prod.depth_mm
+    names = tuple(sorted((w.name, o.name)))
+    x, y = link.point
+    out: list[Component] = []
+    rise = hi.elevation_mm - lo.elevation_mm
+    z0, z1 = lo.elevation_mm + d / 2 + reach, hi.elevation_mm + d / 2 - reach
+    short = None
+    up_arms = link.arms[hi.name]
+    if z1 - z0 > _EPS:
+        out.append(Component(f"riser:{link.base}", "riser", w.name, carrier, prod,
+                             (_pt(x, y, z0), _pt(x, y, z1)), prod.outer_mm, d, w.service,
+                             arms=(up_arms[0],), angle_deg=90.0, pathways=names,
+                             vertical="up"))  # fmt: skip
+    elif z1 - z0 < -_EPS:
+        short = (f"riser:{link.base}", w.name, rise, 2 * reach)
+    for level, where, (bend, way) in ((hi, "top", ("vertical-outside-bend", "down")),
+                                      (lo, "bottom", ("vertical-inside-bend", "up"))):  # fmt: skip
+        arms = link.arms[level.name]
+        c, p = carriers[level.name]
+        kind = bend if len(arms) == 1 else "vertical-tee"
+        out.append(Component(f"fitting:{link.base}:{where}", kind, level.name, c, p,
+                             (_pt(x, y, level.elevation_mm),), p.outer_mm, d, w.service,
+                             arms, 90.0, pathways=names, radius_mm=_r(radius),
+                             reach_mm=_r(reach), arm_widths_mm=(p.outer_mm,) * len(arms),
+                             vertical=way))  # fmt: skip
+    return out, short
+
+
 def _run_name(o: Pathway, r: int, a, b, t: float) -> str:
     length = math.hypot(b[0] - a[0], b[1] - a[1])
     if t <= _EPS:
@@ -629,6 +747,18 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
         kind, angle = n.kind()
         radius = max(sweep_radius(ways[name], *carriers[name])[0] for name in n.pathways)
         fit[id(n)] = (radius, _reach(kind, angle, radius, n.half))
+    links = _links(layout, carriers)
+    cut_nodes = list(nodes.values())
+    link_fit: dict[str, tuple[float, float]] = {}
+    for lk in links:  # each riser's sweeps cut back both pathways at their own levels
+        radius = max(sweep_radius(ways[n], *carriers[n])[0] for n in (lk.ends.name,
+                                                                      lk.other.name))  # fmt: skip
+        reach = radius + carriers[lk.ends.name][1].depth_mm / 2
+        link_fit[lk.base] = (radius, reach)
+        for level in (lk.ends, lk.other):
+            vn = _Node(lk.point, level.elevation_mm, level.service)
+            fit[id(vn)] = (radius, reach)
+            cut_nodes.append(vn)
     out: list[Component] = []
     short: list[tuple[str, str, float, float]] = []
     for w in layout.pathways:
@@ -642,7 +772,7 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
             ux, uy = _unit(a, b)
             length = math.hypot(b[0] - a[0], b[1] - a[1])
             cuts: list[tuple[float, _Node | None]] = [(0.0, None), (length, None)]
-            for n in nodes.values():
+            for n in cut_nodes:
                 if n.service != w.service or abs(n.z - w.elevation_mm) > _EPS:
                     continue
                 t = along(a, b, n.point)
@@ -692,6 +822,11 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
                              pathways=tuple(sorted(n.pathways)),
                              radius_mm=_r(radius) if kind in ("bend", "tee", "cross") else None,
                              reach_mm=_r(reach), arm_widths_mm=widths))  # fmt: skip
+    for lk in links:
+        pieces, gap = _vertical(lk, carriers, lambda lk: link_fit[lk.base])
+        out += pieces
+        if gap:
+            short.append(gap)
     served: set[int] = set()
     for d in drops(layout):  # one waterfall a rack, on the first open tray over it
         w = layout.pathways[d.index]
@@ -812,6 +947,43 @@ def fitting_outline(c: Component, step_deg: float = 7.5) -> tuple[
         edges.append(tuple(edge))
         outline += edge
     return tuple(outline), tuple(edges)
+
+
+def vertical_outline(c: Component, step_deg: float = 7.5) -> tuple[
+        tuple[tuple[float, float], ...], ...]:  # fmt: skip
+    """A vertical bend's or vertical tee's side view: for each of its arms, the swept quarter
+    between the arm and the riser, as a ring of (along, up) points in mm from the fitting's
+    point at its level's underside, ``along`` measured out along the arm. The sweep turns
+    round ``radius_mm`` on the inside: the tray's bottom for an outside bend (down), its top
+    for an inside bend (up). Arcs are drawn as chords of at most ``step_deg``.
+
+    >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+    >>> lay = Layout(Floor("TR", rect(0, 0, 6000, 4000), ceiling_mm=3500))
+    >>> lay.pathways += [Pathway("Upper", ((500, 1000), (3000, 1000)), 304.8, 3000),
+    ...                  Pathway("Lower", ((3000, 1000), (5500, 1000)), 304.8, 2000)]
+    >>> top = next(c for c in components(lay) if c.key.endswith(":top"))
+    >>> top.kind, top.vertical, top.radius_mm, top.reach_mm
+    ('vertical-outside-bend', 'down', 304.8, 354.8)
+    >>> ring = vertical_outline(top)[0]
+    >>> ring[0], ring[-1]
+    ((354.8, 0.0), (354.8, 100.0))
+    """
+    radius = c.radius_mm or 0.0
+    d = c.depth_mm
+    rc = c.reach_mm
+    sign = 1.0 if c.vertical == "up" else -1.0
+    cx, cz = rc, d / 2 + sign * rc
+    a0, a1 = -sign * math.pi / 2, math.pi
+    turn = (a1 - a0 + math.pi) % (2 * math.pi) - math.pi
+    n = max(1, math.ceil(abs(math.degrees(turn)) / step_deg))
+    angles = [a0 + turn * i / n for i in range(n + 1)]
+    lo, hi = radius, radius + d
+    if sign > 0:  # the bottom sweeps round the outside: start the ring at the bottom
+        lo, hi = hi, lo
+    ring = [(cx + lo * math.cos(a), cz + lo * math.sin(a)) for a in angles]
+    ring += [(cx + hi * math.cos(a), cz + hi * math.sin(a)) for a in reversed(angles)]
+    one = tuple((_r(u), _r(v)) for u, v in ring)
+    return tuple(one for _ in c.arms)
 
 
 def runs(parts: Sequence[Component]) -> list[Component]:

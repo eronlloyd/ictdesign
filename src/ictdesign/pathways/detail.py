@@ -42,6 +42,7 @@ from .._compat import keywords
 from ..geometry.plan import inside
 from .components import (
     TRAPEZE_OVERHANG_MM,
+    VERTICAL_KINDS,
     Component,
     ComponentError,
     check_supports,
@@ -167,6 +168,8 @@ def _revit_styles(d: Drawing, used: Mapping[str, str]) -> None:
         d.styles[f"rail-edge-{k}"] = Style(stroke="#ffffff", width=RAIL_MM - 6,
                                            layer="pathways/carriers")  # fmt: skip
         d.styles[f"waterfall-{k}"] = line
+        d.styles[f"riser-{k}"] = line
+    d.styles["riser-x"] = Style(stroke=REVIT_LINE, width=REVIT_WIDTH, layer="pathways/carriers")
     d.styles["rail-ink"] = Style(stroke=REVIT_LINE, width=RAIL_MM, layer="pathways/carriers")
     d.styles["tray-open"] = Style(fill="#ffffff", stroke=None, layer="pathways/carriers")
     d.styles["splice"] = line
@@ -225,6 +228,62 @@ def _fitting(c: Component, mat: str) -> list:
             out.append(Polyline(edge, style="rail-ink"))
             out.append(Polyline(edge, style=f"rail-edge-{mat}"))
     return out
+
+
+def _vertical_fitting(c: Component, mat: str) -> list:
+    """A vertical bend or tee seen from above: its footprint along its arms, from the riser's
+    far face to where it meets the level run, its side rails, and a ladder's or runway's
+    rungs where they fall in plan as the bend turns away (closer together toward the riser)."""
+    from ..draw import Polygon
+
+    p = c.points[0][:2]
+    h = c.width_mm / 2
+    d = c.depth_mm
+    radius = c.radius_mm or 0.0
+    out: list = []
+    tip = (f"{c.key}: {c.kind.replace('-', ' ')} {c.vertical}, {radius:.0f} mm inside radius")
+    closed = c.carrier in ("solid", "channel", "wireway")
+    pitch = RUNG_PITCH_MM.get(c.carrier)
+    for i, u in enumerate(c.arms):
+        n = (u[1], -u[0])
+        a = (p[0] - u[0] * d / 2, p[1] - u[1] * d / 2) if i == 0 else p
+        b = (p[0] + u[0] * c.reach_mm, p[1] + u[1] * c.reach_mm)
+        out.append(Polygon(_quad(a, b, n, -h, h), style=f"bottom-{mat}" if closed else
+                           "tray-open", title=tip, layer="pathways/carriers",
+                           meta=_kind(c.kind if i == 0 else "vertical-arm")))  # fmt: skip
+        if pitch and radius > 0:  # rungs round the bottom's arc, projected onto the plan
+            bottom = radius if c.vertical == "down" else radius + d
+            arc = bottom * math.pi / 2
+            count = max(1, int(arc // pitch))
+            for k in range(count):
+                phi = (k + 0.5) / count * math.pi / 2  # from the level run toward the riser
+                t = c.reach_mm - bottom * math.sin(phi)
+                q0 = (p[0] + u[0] * (t - RUNG_MM / 2), p[1] + u[1] * (t - RUNG_MM / 2))
+                q1 = (p[0] + u[0] * (t + RUNG_MM / 2), p[1] + u[1] * (t + RUNG_MM / 2))
+                out.append(Polygon(_quad(q0, q1, n, -h + RAIL_MM, h - RAIL_MM),
+                                   style=f"rung-{mat}", meta=_kind("rung")))  # fmt: skip
+        for o0, o1 in ((-h, -h + RAIL_MM), (h - RAIL_MM, h)):
+            if c.carrier == "basket":
+                continue
+            out.append(Polygon(_quad(a, b, n, o0, o1), style=f"rail-{mat}", title=tip))
+    return out
+
+
+def _riser(c: Component, mat: str) -> list:
+    """A riser seen from above: its box, crossed, as a vertical run is drawn in plan."""
+    from ..draw import Line, Polygon
+
+    p = c.points[0][:2]
+    u = c.arms[0] if c.arms else (1.0, 0.0)
+    n = (u[1], -u[0])
+    h, d = c.width_mm / 2, c.depth_mm / 2
+    a, b = (p[0] - u[0] * d, p[1] - u[1] * d), (p[0] + u[0] * d, p[1] + u[1] * d)
+    box = _quad(a, b, n, -h, h)
+    tip = f"{c.key}: riser, {c.length_mm:.0f} mm"
+    return [Polygon(box, style=f"riser-{mat}", title=tip, layer="pathways/carriers",
+                    meta=_kind("riser")),
+            Line(*box[0], *box[2], style="riser-x"),
+            Line(*box[1], *box[3], style="riser-x")]  # fmt: skip
 
 
 def _radius(c: Component, r: float, style: str) -> list:
@@ -327,6 +386,8 @@ _KINDS = (
     "cross",
     "connector",
     "reducer",
+    "riser",
+    *VERTICAL_KINDS,
 )
 
 
@@ -358,7 +419,8 @@ def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = 
     used: dict[str, str] = {}
     key_of = {m: k for k, m in MATERIALS.items()}
     for c in parts:
-        if c.kind in ("segment", "bend", "tee", "cross", "connector", "reducer", "waterfall"):
+        if c.kind in ("segment", "bend", "tee", "cross", "connector", "reducer", "waterfall",
+                      "riser", *VERTICAL_KINDS):  # fmt: skip
             m = material_of(c.product)
             used[key_of[m]] = m.label
     for k, m in MATERIALS.items():
@@ -378,6 +440,9 @@ def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = 
                                            layer="pathways/carriers")  # fmt: skip
         d.styles[f"waterfall-{k}"] = Style(fill=m.color, stroke=INK, width=4.0,
                                            layer="pathways/waterfalls")  # fmt: skip
+        d.styles[f"riser-{k}"] = Style(fill=m.color, stroke=INK, width=6.0,
+                                       layer="pathways/carriers")  # fmt: skip
+    d.styles["riser-x"] = Style(stroke=INK, width=6.0, layer="pathways/carriers")
     d.styles["tray-open"] = Style(fill="#ffffff", stroke=None, opacity=0.4,
                                   layer="pathways/carriers")  # fmt: skip
     d.styles["trapeze"] = Style(fill="#e9e3d2", stroke=INK, width=4.0, layer="pathways/supports")
@@ -408,6 +473,11 @@ def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = 
             if kit is not None:
                 d.add(*_radius(c, kit, "radius-kit"))
                 kitted += c.kind == "bend"
+    for c in sorted((c for c in parts if c.kind in VERTICAL_KINDS), key=lambda c: c.points[0][2]):
+        d.add(*_vertical_fitting(c, key_of[material_of(c.product)]))  # the upper level on top
+    for c in parts:
+        if c.kind == "riser":
+            d.add(*_riser(c, key_of[material_of(c.product)]))
     if supports:
         for c in parts:
             if c.kind == "support":

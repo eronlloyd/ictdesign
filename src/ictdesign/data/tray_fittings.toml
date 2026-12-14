@@ -1,0 +1,107 @@
+# The kinds of fitting and accessory that pathways.components cuts a pathway into, by a stable
+# slug: the `kind` of each Component, the predefined type it is written as in IFC
+# (ictdesign.ifc), and its label in plans and schedules. `plane` is the plane a fitting turns
+# in (horizontal or vertical), `arms` how many runs it joins, `angles_deg` the angles makers
+# commonly offer (components builds 90 degree vertical bends; other angles are pending), and
+# `carriers` the carriers it applies to. Generic names only. Typical values that a project
+# should confirm against the product it buys (needs validation, pending).
+
+[[kind]]
+slug = "bend"
+label = "Horizontal bend"
+plane = "horizontal"
+arms = 2
+angles_deg = [30, 45, 60, 90]
+ifc = "BEND"
+carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway", "conduit"]
+source = "NEMA VE 1, Metal Cable Tray Systems: horizontal elbow fittings, commonly 30, 45, 60 and 90 degrees (needs validation, pending)"
+
+[[kind]]
+slug = "tee"
+label = "Horizontal tee"
+plane = "horizontal"
+arms = 3
+angles_deg = [90]
+ifc = "TEE"
+carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway"]
+source = "NEMA VE 1, Metal Cable Tray Systems: horizontal tee fittings (needs validation, pending)"
+
+[[kind]]
+slug = "cross"
+label = "Horizontal cross"
+plane = "horizontal"
+arms = 4
+angles_deg = [90]
+ifc = "CROSS"
+carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway"]
+source = "NEMA VE 1, Metal Cable Tray Systems: horizontal cross fittings (needs validation, pending)"
+
+[[kind]]
+slug = "connector"
+label = "Splice connector"
+plane = "horizontal"
+arms = 2
+angles_deg = [0]
+ifc = "CONNECTOR"
+carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway", "conduit"]
+source = "NEMA VE 1, Metal Cable Tray Systems: splice plates join two runs in line (needs validation, pending)"
+
+[[kind]]
+slug = "reducer"
+label = "Reducer"
+plane = "horizontal"
+arms = 2
+angles_deg = [0]
+ifc = "REDUCER"
+carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway", "conduit"]
+source = "NEMA VE 1, Metal Cable Tray Systems: straight reducer fittings join runs of different widths (needs validation, pending)"
+
+[[kind]]
+slug = "vertical-outside-bend"
+label = "Vertical outside bend"
+plane = "vertical"
+arms = 2
+angles_deg = [30, 45, 60, 90]
+ifc = "BEND"
+carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway"]
+source = "NEMA VE 1, Metal Cable Tray Systems: vertical outside elbow, turning a run down over an outside corner, commonly 30, 45, 60 and 90 degrees (needs validation, pending)"
+
+[[kind]]
+slug = "vertical-inside-bend"
+label = "Vertical inside bend"
+plane = "vertical"
+arms = 2
+angles_deg = [30, 45, 60, 90]
+ifc = "BEND"
+carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway"]
+source = "NEMA VE 1, Metal Cable Tray Systems: vertical inside elbow, turning a run up from an inside corner, commonly 30, 45, 60 and 90 degrees (needs validation, pending)"
+
+[[kind]]
+slug = "vertical-tee"
+label = "Vertical tee"
+plane = "vertical"
+arms = 3
+angles_deg = [90]
+ifc = "TEE"
+carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway"]
+source = "NEMA VE 1, Metal Cable Tray Systems: vertical tee fittings, a branch rising or dropping from a run (needs validation, pending)"
+
+[[kind]]
+slug = "riser"
+label = "Riser (vertical straight section)"
+plane = "vertical"
+arms = 2
+angles_deg = [90]
+ifc = "SEGMENT"
+carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway", "wireway"]
+source = "NEMA VE 2, Cable Tray Installation Guidelines: vertical runs between vertical bends (needs validation, pending)"
+
+[[kind]]
+slug = "waterfall"
+label = "Waterfall (drop-out)"
+plane = "vertical"
+arms = 1
+angles_deg = [90]
+ifc = "TRANSITION"
+carriers = ["ladder", "ventilated", "solid", "basket", "channel", "runway"]
+source = "TIA-569-E, Telecommunications Pathways and Spaces: cables leaving a tray over a radiused drop-out (needs validation, pending)"
