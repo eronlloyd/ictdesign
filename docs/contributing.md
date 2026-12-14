@@ -131,10 +131,54 @@ These are how the library is already written. Reviewers check them.
   `Examples` as they apply. Examples are `>>>` doctests, run in CI, so their output is exact.
   Ruff's `D` rules check the sections; the summary may wrap onto a second line and says what
   the function gives (*The fiber's loss in dB.*), not a command.
-- **Tests and changelog.** Every change adds tests and a changelog fragment: a file in
-  [`changelog.d/`](https://github.com/eronlloyd/ictdesign/blob/main/changelog.d/README.md),
+- **Tests and changelog.** Every change adds tests ([testing](#testing)) and a changelog
+  fragment: a file in [`changelog.d/`](https://github.com/eronlloyd/ictdesign/blob/main/changelog.d/README.md),
   never an edit to `CHANGELOG.md`, so pull requests don't conflict. A change with nothing for
   users to read (a test or CI fix) carries the `no changelog` label instead.
+
+## Testing
+
+Tests come first wherever a test can say what the code must do before the code exists. Agent
+threads can't be watched as they work, so a pull request shows the proof.
+
+1. **Bug fixes: test first, always.** The first commit adds a test that fails on the bug; the
+   next commit fixes it. The pull request's *Tests* section pastes the failing line from the
+   first run and the passing line from the second.
+2. **Rules and calculations: test first.** Before writing a check or a formula, add its limit
+   cases (just under, exactly at and just over each limit, using
+   [`ictdesign.precision`](reference/precision.md)) and one hand calculation with the clause it
+   comes from. Red, then green, both shown in the pull request.
+3. **Engines and packages: an approved test catalog.** A new engine or package (routing, A/V,
+   security, style) lists numbered test rows in its plan issue. A row starts *Proposed* and
+   becomes *Approved* when Eron approves it. Each row is one test named for its id
+   (`test_g3_...`); a row still Proposed runs as `pytest.mark.xfail(strict=True)`, so it can't
+   turn green unnoticed.
+4. **Drawings and sheets: test after, and look.** Make the drawing, look at it, then commit
+   its golden; the pull request shows the image. Pair each golden with at least one rule
+   (labels don't overlap, nothing crosses the border), so the meaning is tested and not only
+   the pixels.
+5. **Refactors don't edit tests.** A refactor passes the existing tests unchanged. A pull
+   request that has to change tests is not a refactor, and says why.
+6. **Never weaken a test to get green.** Don't loosen a tolerance, delete an assertion, skip a
+   test or regenerate a golden without saying why in the pull request.
+   [`tests/test_precision.py`](https://github.com/eronlloyd/ictdesign/blob/main/tests/test_precision.py)
+   and the type-check baseline already enforce part of this.
+
+What is not required: red and green for every helper, a coverage percentage, or tests first
+for docs, posts and data rows.
+
+### Writing tests that last
+
+- **Test meaning, not counts.** Assert what a number stands for (every preset cites a source,
+  names are unique) rather than `len(PRESETS) == 41`, which breaks when a row is added.
+- **Find, don't list.** A test that covers every data file or every tool discovers them, so a
+  new one is covered without editing a shared list.
+- **Contracts change on purpose.** `tests/contracts/` holds the published shape of the MCP
+  tools and the JSON schemas. A change fails `tests/test_contracts.py` until you rewrite the
+  snapshot with `ICTDESIGN_UPDATE_CONTRACTS=1 uv run pytest tests/test_contracts.py` and add a
+  changelog fragment that says what changed for users.
+- **Run in parallel.** CI runs `pytest -n auto`; keep tests independent of order, and write
+  files only under `tmp_path`.
 
 ## Data
 
