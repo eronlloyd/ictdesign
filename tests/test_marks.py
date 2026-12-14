@@ -148,3 +148,51 @@ def test_marks_write_to_every_output():
     assert 'href="#T-301"' in svg and "T-301" in svg
     pytest.importorskip("reportlab")
     assert ss.pdf().startswith(b"%PDF")
+
+
+def _halves():
+    from ictdesign.draw.marks import MatchLine
+
+    plan = Drawing().add(Rect(0, 0, 38400, 13200, stroke="#000", width=50.0))
+    cut = ((19200, 0), (19200, 13200))
+    box = (40, 40, 560, 420)
+    west = View(plan, box, "1:50", "West", "1", crop=(0, 0, 19200, 13200), ref="W",
+                match_lines=(MatchLine("E", *cut, side="left"),))  # fmt: skip
+    east = View(plan, box, "1:50", "East", "2", crop=(19200, 0, 19200, 13200), ref="E",
+                match_lines=(MatchLine("W", *cut, side="right"),))  # fmt: skip
+    return SheetSet(Project("Demo"), [Sheet("T-101", "West", [west]),
+                                      Sheet("T-102", "East", [east])],
+                    cover=False, index_number="")  # fmt: skip
+
+
+def test_match_line_needs_a_target_and_a_length():
+    from ictdesign.draw.marks import MatchLine
+
+    with pytest.raises(MarkError, match="no length"):
+        MatchLine("E", (0, 0), (0, 0))
+    with pytest.raises(MarkError, match="ref of the view"):
+        MatchLine("", (0, 0), (0, 10))
+    with pytest.raises(MarkError, match="left or right"):
+        MatchLine("E", (0, 0), (0, 10), side="up")  # type: ignore[arg-type]
+
+
+def test_match_lines_read_and_link_the_view_that_continues_the_plan():
+    ss = _halves()
+    west, east = ss.pages()
+    (g,) = _groups(west.items, "match-line")
+    line, label = g.items
+    assert label.text == "MATCH LINE · SEE 2/T-102" and g.meta.href == "#T-102"
+    assert west.styles[line.style].linetype == "PHANTOM"
+    assert label.x > line.x1 and label.rotate == 90  # beside it, east, reading upward
+    (g,) = _groups(east.items, "match-line")
+    assert g.items[1].text == "MATCH LINE · SEE 1/T-101" and g.items[1].x < g.items[0].x1
+    assert ss.check() == []
+
+
+def test_check_finds_a_match_line_to_nowhere():
+    ss = _halves()
+    ss.sheets.pop()
+    (p,) = [p for p in ss.check() if p.kind == "reference"]
+    assert "Match line on West points to view 'E'" in p.message
+    (g,) = _groups(ss.pages()[0].items, "match-line")
+    assert g.items[1].text == "MATCH LINE · SEE ?/?"
