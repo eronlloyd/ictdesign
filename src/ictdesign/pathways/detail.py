@@ -12,7 +12,9 @@ of ``pathways.components`` drawn over its pathway:
   radius kit's;
 * **supports**: a trapeze (a bar across the tray and its two hanger rods) over the floor, a
   stand under a raised floor;
-* **waterfalls**: a radius tab on the tray's edge over each rack it serves.
+* **waterfalls**: a radius tab on the tray's edge over each rack it serves;
+* **support problems** from ``components.check_supports``, ringed in red: a hanger rod through
+  a light, sprinkler, duct or another tray, or a fitting with no support close by.
 
 Each carrier is drawn in its material's color (``components.MATERIALS``, from the product
 or the carrier's usual finish), and a legend lists the materials and pieces drawn.
@@ -27,7 +29,7 @@ Rung pitches, rail and mesh sizes are typical values for drawing, not a product'
 ...                             product="generic:ladder-12x4", elevation_mm=2400))
 >>> d = pathway_plan(lay)
 >>> sorted(counts(d).items())
-[('bend', 1), ('radius', 1), ('rung', 24), ('support', 3)]
+[('bend', 1), ('problem', 1), ('radius', 1), ('rung', 24), ('support', 3)]
 """
 
 from __future__ import annotations
@@ -37,7 +39,16 @@ from collections import Counter
 from typing import TYPE_CHECKING
 
 from .._compat import keywords
-from .components import Component, components, fitting_radius, material_of
+from ..geometry.plan import inside
+from .components import (
+    TRAPEZE_OVERHANG_MM,
+    Component,
+    check_supports,
+    components,
+    fitting_radius,
+    material_of,
+    rods,
+)
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from collections.abc import Mapping
@@ -52,7 +63,6 @@ RUNG_MM = 25.0
 RUNG_PITCH_MM = {"ladder": 304.8, "runway": 228.6, "ventilated": 101.6}  # typical, for drawing
 MESH_MM = (50.8, 101.6)  # a wire basket's mesh, across and along: 2 by 4 in, typical
 ROD_MM = 12.7  # a hanger rod's diameter (1/2 in), typical
-TRAPEZE_OVERHANG_MM = 75.0  # how far a trapeze bar reaches past the tray each side
 WATERFALL_MM = 100.0  # how far a waterfall reaches out from the tray's edge, in plan
 INK = "#3d3d3a"
 
@@ -190,8 +200,7 @@ def _support(c: Component) -> list:
     b = (p[0] + u[0] * bar / 2, p[1] + u[1] * bar / 2)
     out: list = [Polygon(_quad(a, b, n, -reach, reach), style="trapeze", title=tip,
                          meta=_kind("support"))]  # fmt: skip
-    for side in (-1, 1):
-        q = (p[0] + n[0] * side * (reach - 30), p[1] + n[1] * side * (reach - 30))
+    for q in rods(c):
         out.append(Circle(q[0], q[1], ROD_MM / 2 * 2.5, style="rod", title=f"{c.key}: hanger rod"))
     return out
 
@@ -226,20 +235,46 @@ def counts(d: Drawing) -> Counter:
     return out
 
 
-_KINDS = ("rung", "support", "waterfall", "radius", "bend", "tee", "cross", "connector", "reducer")
+def _clashing(layout: Layout, c: Component, name: str) -> list[tuple[float, float]]:
+    """The hanger rods of support ``c`` that run through the keepout or pathway ``name``."""
+    out = []
+    for q in rods(c):
+        hit = any(k.name == name and inside(q, k.outline) for k in layout.floor.keepouts) or any(
+            w.name == name and any(b[0] <= q[0] <= b[2] and b[1] <= q[1] <= b[3] for b in w.boxes())
+            for w in layout.pathways
+        )
+        if hit:
+            out.append(q)
+    return out or rods(c)
 
 
-@keywords("parts", "supports", "waterfalls", "legend", "radius_kits")
+_KINDS = (
+    "rung",
+    "support",
+    "waterfall",
+    "radius",
+    "problem",
+    "bend",
+    "tee",
+    "cross",
+    "connector",
+    "reducer",
+)
+
+
+@keywords("parts", "supports", "waterfalls", "legend", "radius_kits", "problems")
 def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = None,
                  supports: bool = True, waterfalls: bool = True, legend: bool = True,
-                 radius_kits: Mapping[str, float] | None = None) -> Drawing:  # fmt: skip
+                 radius_kits: Mapping[str, float] | None = None,
+                 problems: bool = True) -> Drawing:  # fmt: skip
     """Add every piece of the layout's pathways (``parts``, by default
     ``components(layout)``) to drawing ``d``, drawn by carrier and material, with its supports
     and waterfalls unless they are turned off, and a legend of the materials in an open corner.
     Each bend's inside rail is swept round at its radius (``components.fitting_radius``), or
     at a bend radius kit's (``radius_kits``, by fitting key or pathway name, in mm), drawn as
-    a kit. Returns ``d``."""
-    from ..draw import Rect, Style, Text
+    a kit. With ``problems``, the supports ``components.check_supports`` finds clashing or
+    missing are ringed in red. Returns ``d``."""
+    from ..draw import Circle, Rect, Style, Text
     from ..draw.layout import open_corner
     from ..draw.text import text_width
     from .components import MATERIALS
@@ -277,6 +312,8 @@ def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = 
     d.styles["waterfall-edge"] = Style(stroke=INK, width=6.0, layer="pathways/waterfalls")
     d.styles["radius-kit"] = Style(stroke="#2f6db5", width=RAIL_MM, layer="pathways/carriers")
     d.styles["detail-label"] = Style(color="#1b1b1b", layer="notes")
+    d.styles["support-problem"] = Style(stroke="#c62828", width=30.0, dash=True,
+                                        layer="pathways/problems")  # fmt: skip
     d.styles["kit-swatch"] = Style(fill="#2f6db5", stroke=INK, width=4.0, layer="notes")
     for c in parts:
         mat = key_of[material_of(c.product)]
@@ -302,12 +339,27 @@ def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = 
         for c in parts:
             if c.kind == "waterfall":
                 d.add(*_waterfall(c, key_of[material_of(c.product)]))
+    flagged = check_supports(layout, parts) if problems and supports else []
+    by_key = {c.key: c for c in parts}
+    for prob in flagged:
+        c = by_key[str(prob.refs[0])]
+        marks: list[tuple[float, float]] = (
+            _clashing(layout, c, str(prob.refs[1]))
+            if prob.kind == "support-clash"
+            else [c.points[0][:2]]
+        )
+        r = 120.0 if prob.kind == "support-clash" else c.width_mm / 2 + 150
+        for q in marks:
+            d.add(Circle(q[0], q[1], r, style="support-problem", title=str(prob),
+                         meta=_kind("problem")))  # fmt: skip
     if legend and used:
         rows = [("Pathway materials", "")] + [(label, k) for k, label in used.items()]
         if supports and any(c.kind == "support" for c in parts):
             rows.append(("Trapeze and hanger rods", "trapeze"))
         if kitted:
             rows.append(("Bend radius kit", "kit-swatch"))
+        if flagged:
+            rows.append(("Support to check (check_supports)", "support-problem"))
         lw = 600 + max(text_width(t, 150) for t, _ in rows)
         lh = 300 + 420 * (len(rows) - 1)
         d.fit(300)
@@ -325,15 +377,14 @@ def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = 
     return d.fit(300)
 
 
-@keywords("supports", "waterfalls", "title", "radius_kits")
+@keywords("supports", "waterfalls", "title", "radius_kits", "problems")
 def pathway_plan(layout: Layout, *, supports: bool = True, waterfalls: bool = True,
-                 title: str | None = None,
-                 radius_kits: Mapping[str, float] | None = None) -> Drawing:  # fmt: skip
+                 title: str | None = None, radius_kits: Mapping[str, float] | None = None,
+                 problems: bool = True) -> Drawing:  # fmt: skip
     """The floor plan with the layout's pathways drawn as installed: carriers by type and
     material, fittings, supports and waterfalls (``add_pathways``)."""
     from ..spaces.floor import floor_plan
 
     d = floor_plan(layout, title=title or f"{layout.name or layout.floor.name}: pathways")
-    return add_pathways(
-        d, layout, supports=supports, waterfalls=waterfalls, radius_kits=radius_kits
-    )
+    return add_pathways(d, layout, supports=supports, waterfalls=waterfalls,
+                        radius_kits=radius_kits, problems=problems)  # fmt: skip
