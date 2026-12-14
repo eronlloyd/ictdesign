@@ -130,10 +130,15 @@ class _Reader:
         return kind, val
 
     def pset(self, d) -> tuple[str, tuple]:
-        props = tuple((p.Name, self.value(p.NominalValue)) for p in d.HasProperties or ()
-                      if p.is_a("IfcPropertySingleValue")
-                      and p.NominalValue is not None)  # fmt: skip
-        return d.Name, props
+        props = []
+        for p in d.HasProperties or ():
+            if p.is_a("IfcPropertySingleValue") and p.NominalValue is not None:
+                props.append((p.Name, self.value(p.NominalValue)))
+            elif p.is_a("IfcPropertyEnumeratedValue") and p.EnumerationValues:
+                ref = p.EnumerationReference
+                kind = ref.Name if ref is not None and ref.Name else "IfcLabel"
+                props.append((p.Name, (kind, p.EnumerationValues[0].wrappedValue)))
+        return d.Name, tuple(props)
 
     def qto(self, d) -> tuple[str, tuple]:
         out = []

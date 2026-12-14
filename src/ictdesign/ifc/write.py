@@ -29,6 +29,7 @@ from ..errors import ICTDesignError
 from ..precision import IFC_CONTEXT_PRECISION
 from . import require_ifcopenshell
 from .guid import global_id
+from .mapping import PROPERTY_ENUMERATIONS
 from .model import STYLES, Element, ElementType, Geometry, IfcModel, ifc_model
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
@@ -80,6 +81,7 @@ class _Writer:
         self.m = m
         self.f = ifcopenshell.file(schema=m.schema)
         self.styles: dict[str, Any] = {}
+        self.enums: dict[str, Any] = {}
         self.maps: dict[str, Any] = {}
         self.dirs: dict[tuple, Any] = {}
         self.points: dict[tuple, Any] = {}
@@ -207,12 +209,25 @@ class _Writer:
             val = float(val)
         return self.f.create_entity(kind, val)
 
+    def prop(self, name: str, v: tuple[str, Any]):
+        kind, val = v
+        if kind not in PROPERTY_ENUMERATIONS:
+            return self.e("IfcPropertySingleValue", name, None, self.value(v), None)
+        if kind not in self.enums:
+            self.enums[kind] = self.e(
+                "IfcPropertyEnumeration",
+                kind,
+                [self.f.create_entity("IfcLabel", e) for e in PROPERTY_ENUMERATIONS[kind]],
+                None,
+            )
+        return self.e("IfcPropertyEnumeratedValue", name, None,
+                      [self.f.create_entity("IfcLabel", val)], self.enums[kind])  # fmt: skip
+
     def psets(self, key: str, obj, psets):
         for name, props in psets:
             if not props:
                 continue
-            values = [self.e("IfcPropertySingleValue", k, None, self.value(v), None)
-                      for k, v in props]  # fmt: skip
+            values = [self.prop(k, v) for k, v in props]
             ps = self.e("IfcPropertySet", self.gid(f"pset:{key}:{name}"), None, name, None, values)
             if obj.is_a("IfcTypeObject"):
                 obj.HasPropertySets = list(obj.HasPropertySets or ()) + [ps]

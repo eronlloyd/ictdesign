@@ -652,7 +652,7 @@ def _standard_carrier_psets(c: Component, schema: str) -> list:
     w, d = c.product.width_mm, c.product.depth_mm
     if c.carrier == "conduit":
         props = [("IsRigid", ("IfcBoolean", c.product.conduit in ("rmc", "emt"))),
-                 ("ConduitShapeType", ("IfcLabel", "CIRCULAR"))]  # fmt: skip
+                 ("ConduitShapeType", ("PEnum_ConduitShapeType", "CIRCULAR"))]  # fmt: skip
         if old:
             props += [("NominalWidth", ("IfcPositiveLengthMeasure", w)),
                       ("NominalHeight", ("IfcPositiveLengthMeasure", d))]  # fmt: skip
@@ -1141,7 +1141,8 @@ def _space_elements(layout: Layout, schema: str) -> list[Element]:
                            psets=_space_psets(s.name, s.kind, code),
                            quantities=_space_qto(polygon_area(s.outline), top - s.floor_mm),
                            parent=space_key(s.parent) if s.parent else ""))  # fmt: skip
-    kp, ko = resolve(schema, "IfcBuildingElementProxy", "PROVISIONFORSPACE", object_type="")
+    kp, ko = resolve(schema, "IfcBuildingElementProxy", "PROVISIONFORSPACE",
+                     object_type="KEEPOUT")  # fmt: skip
     for k in fl.keepouts:
         top = k.z_max_mm if k.z_max_mm is not None else fl.ceiling_mm
         out.append(Element(keepout_key(k), "IfcBuildingElementProxy", kp, ko or "KEEPOUT",

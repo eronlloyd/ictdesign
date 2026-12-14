@@ -127,8 +127,9 @@ def test_standard_property_sets_match_their_templates():
     for schema, tname in (("IFC4X3_ADD2", "IFC4X3"), ("IFC4", "IFC4")):
         templates = ifcopenshell.util.pset.get_template(tname)
         f = to_ifc(*room(), schema=schema, issued="2026-12-13")
+        g = to_ifc(*_goldens().layout(), schema=schema, issued="2026-12-13")  # has conduit
         seen = 0
-        for ps in f.by_type("IfcPropertySet"):
+        for ps in [*f.by_type("IfcPropertySet"), *g.by_type("IfcPropertySet")]:
             if not ps.Name.startswith("Pset_"):
                 continue
             t = templates.get_by_name(ps.Name)
@@ -136,6 +137,15 @@ def test_standard_property_sets_match_their_templates():
             props = {p.Name: p for p in t.HasPropertyTemplates}
             for v in ps.HasProperties:
                 assert v.Name in props, (ps.Name, v.Name)
+                if props[v.Name].TemplateType == "P_ENUMERATEDVALUE":  # PSE001
+                    want_enum = props[v.Name].Enumerators
+                    assert v.is_a("IfcPropertyEnumeratedValue"), (ps.Name, v.Name)
+                    assert v.EnumerationReference.Name == want_enum.Name
+                    assert [e.wrappedValue for e in v.EnumerationReference.EnumerationValues] == [
+                        e.wrappedValue for e in want_enum.EnumerationValues
+                    ]
+                    seen += 1
+                    continue
                 want = props[v.Name].PrimaryMeasureType
                 if want:
                     assert v.NominalValue.is_a() == want, (ps.Name, v.Name)
@@ -330,5 +340,9 @@ def test_files_follow_the_buildingsmart_rules_on_types_and_deprecations(schema):
         assert fittings <= {"BEND", "CONNECTOR", "JUNCTION", "TRANSITION", "USERDEFINED"}
         assert story.Elevation is None
         assert {s.PredefinedType for s in f.by_type("IfcSpace")} <= {"SPACE", None}
+        proxies = f.by_type("IfcBuildingElementProxy")
+        assert proxies and {(p.PredefinedType, p.ObjectType) for p in proxies} == {
+            ("USERDEFINED", "KEEPOUT")
+        }
     else:
         assert story.Elevation is not None
