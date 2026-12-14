@@ -8,7 +8,11 @@ Phase 1 is the physical graph and a deterministic route search:
 * ``shortest(graph, a, b)`` finds the cheapest route between two racks (``routing.search``),
   by a total order, so the same layout and request always give the same route and the same
   ``stamp``, and never takes a turn tighter than the cable's bend radius, nor a square one;
-* ``plan`` and ``iso`` draw the graph and its routes (``routing.views``).
+* ``bends(route)`` lists the bends along a route as vertices (``routing.bends``): where each
+  is, its radius, the margin it leaves the cable, its damage risk and, for fiber, the most
+  loss it can add;
+* ``plan`` and ``iso`` draw the graph and its routes, each bend marked by risk
+  (``routing.views``).
 
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
 >>> from ictdesign.spaces.racks import Rack, rack_type
@@ -33,9 +37,10 @@ millimeter at each edge's rounding. Every turn keeps its radius: a cable whose l
 radius is more than 101 mm finds no route here (``shortest(..., cable=...)``).
 """
 
+from .bends import BendPoint, bends, loss_db
 from .graph import ALGORITHM_VERSION, Edge, Graph, Node, RoutingError, build
 from .search import Cost, Route, shortest
 from .views import iso, plan
 
-__all__ = ["ALGORITHM_VERSION", "Cost", "Edge", "Graph", "Node", "Route", "RoutingError",
-           "build", "iso", "plan", "shortest"]  # fmt: skip
+__all__ = ["ALGORITHM_VERSION", "BendPoint", "Cost", "Edge", "Graph", "Node", "Route",
+           "RoutingError", "bends", "build", "iso", "loss_db", "plan", "shortest"]  # fmt: skip

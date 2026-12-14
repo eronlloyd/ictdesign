@@ -6,8 +6,12 @@ import math
 
 from ..draw import Circle, Drawing, Line, Polyline, Style, Text
 from ..spaces.floor import ROUTE_COLORS, Layout, floor_plan
+from .bends import BendPoint, bends
 from .graph import Graph
 from .search import Route
+
+RISK_COLORS = {"ok": "#2b8a3e", "near": "#e67700", "tight": "#c92a2a", "square": "#c92a2a",
+               "free": "#868e96"}  # fmt: skip
 
 _GRAPH = "#868e96"
 _ISO = math.cos(math.radians(30)), math.sin(math.radians(30))
@@ -27,15 +31,50 @@ def _styles(d: Drawing, routes) -> None:
         d.styles[f"route-{n}-label"] = Style(color=color, layer="routing/labels")
 
 
+def _bend_marks(d: Drawing, found, project, size: float) -> None:
+    """Mark each bend at its vertex, colored by its risk, tagged with its name, radius and
+    margin (and loss, for fiber)."""
+    for risk, color in RISK_COLORS.items():
+        d.styles[f"bend-{risk}"] = Style(fill="#ffffff", stroke=color, width=size / 6,
+                                         layer="routing/bends")  # fmt: skip
+        d.styles[f"bend-{risk}-label"] = Style(color=color, layer="routing/bends")
+    for b in found:
+        x, y = project(b.at)
+        d.add(Circle(x, y, size / 2, style=f"bend-{b.risk}", title=_bend_text(b)))
+        d.add(Text(x + size * 0.7, y - size * 0.7, _bend_tag(b), size * 0.75, anchor="start",
+                   style=f"bend-{b.risk}-label"))  # fmt: skip
+
+
+def _bend_tag(b: BendPoint) -> str:
+    if b.radius_mm is None:
+        return f"{b.name} free"
+    tag = f"{b.name} R{b.radius_mm}"
+    if b.margin_mm is not None and b.need_mm:
+        tag += f" ({b.margin_mm:+.0f})"
+    if b.loss_db is not None:
+        tag += f" {b.loss_db:.2g} dB"
+    return tag
+
+
+def _bend_text(b: BendPoint) -> str:
+    r = "free air" if b.radius_mm is None else f"{b.radius_mm} mm inside radius"
+    return (f"{b.name}: {b.turn_deg} degrees in {b.key}, {r}, {b.risk}, "
+            f"{b.distance_mm / 1000:.2f} m along")  # fmt: skip
+
+
 def _label(r: Route) -> str:
     return f"{r.a.removeprefix('rack:')} to {r.b.removeprefix('rack:')}: {r.length_mm / 1000:.2f} m"
 
 
 def plan(layout: Layout, graph: Graph, routes: list[Route] | tuple[Route, ...] = (), *,
-         nodes: bool = True, title: str | None = None) -> Drawing:  # fmt: skip
+         nodes: bool = True, title: str | None = None, marks: bool = True,
+         **judge) -> Drawing:  # fmt: skip
     """The floor plan with the routing graph drawn over it (runs solid, the ways through
     fittings dashed, drops lighter, ports and joints as small circles) and each route in its
-    own color, labeled with its length.
+    own color, labeled with its length. With ``marks``, each route's bends (``routing.bends``)
+    are marked at their vertices, colored by risk and tagged with their name, radius and
+    margin; ``judge`` (``cable``, ``bend_radius_mm``, ``fiber``, ``nm``) is passed on to
+    ``bends`` to judge them for another cable or bound their loss.
 
     Parameters
     ----------
@@ -49,6 +88,10 @@ def plan(layout: Layout, graph: Graph, routes: list[Route] | tuple[Route, ...] =
         Whether to draw the nodes.
     title
         The drawing's title, in place of the layout's name.
+    marks
+        Whether to mark each route's bends.
+    **judge
+        Passed on to ``routing.bends``.
 
     Returns
     -------
@@ -71,6 +114,8 @@ def plan(layout: Layout, graph: Graph, routes: list[Route] | tuple[Route, ...] =
         d.add(Polyline(pts, style=f"route-{i}", title=_label(r)))
         y = y0 - 200 - 260 * (len(routes) - 1 - i)
         d.add(Text(x0, y, _label(r), 170, anchor="start", style=f"route-{i}-label"))
+        if marks:
+            _bend_marks(d, bends(r, **judge), lambda p: p[:2], 120)
     return d
 
 
@@ -81,7 +126,7 @@ def _iso(p) -> tuple[float, float]:
 
 
 def iso(graph: Graph, routes: list[Route] | tuple[Route, ...] = (), *, title: str = "",
-        layout: Layout | None = None) -> Drawing:  # fmt: skip
+        layout: Layout | None = None, marks: bool = True, **judge) -> Drawing:  # fmt: skip
     """An isometric view of the routing graph, from the southeast and above: each edge at its
     height, each rack as a post from the floor to its top (or, given the ``layout``, as its
     box, so each drop lands on the cabinet's top at its waterfall), labeled with its key, and
@@ -97,6 +142,10 @@ def iso(graph: Graph, routes: list[Route] | tuple[Route, ...] = (), *, title: st
         The drawing's title.
     layout
         The layout the graph was built from, to draw each rack as its box.
+    marks
+        Whether to mark each route's bends, as ``plan`` does.
+    **judge
+        Passed on to ``routing.bends``.
 
     Returns
     -------
@@ -155,6 +204,8 @@ def iso(graph: Graph, routes: list[Route] | tuple[Route, ...] = (), *, title: st
     for i, r in enumerate(routes):
         pts = tuple(_iso(p) for p in r.points())
         d.add(Polyline(pts, style=f"route-{i}", title=_label(r)))
+        if marks:
+            _bend_marks(d, bends(r, **judge), _iso, 150)
     d.fit(margin=600)
     x, y, w, _ = d.view
     for i, r in enumerate(routes):

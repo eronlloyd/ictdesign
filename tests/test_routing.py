@@ -247,3 +247,39 @@ def test_every_fixture_draws_in_plan_and_isometric():
 def test_unknown_fixture():
     with pytest.raises(Exception, match="No routing fixture 'Q1'"):
         fixture("Q1")
+
+
+def test_bends_are_vertices_with_risk_and_loss():
+    from ictdesign.routing import bends, loss_db
+    from ictdesign.routing.bends import _loss
+
+    f = fixture("B1")
+    r = shortest(build(f.layout), f.a, f.b, cable=CableLine.of("cat6a", 1))
+    found = bends(r, bend_radius_mm=90, fiber="G.652.D", nm=1550)
+    assert [(b.name, b.risk, b.margin_mm) for b in found] == [
+        ("B1", "near", 11),
+        ("B2", "tight", -14),
+        ("B3", "tight", -14),
+        ("B4", "near", 11),
+    ]
+    assert [b.distance_mm for b in found] == sorted(b.distance_mm for b in found)
+    # G.652.D: at most 0.1 dB for 100 turns at 30 mm (1625 nm, the limit at or above 1550)
+    assert all(b.loss_db == 0.25 * 0.1 / 100 for b in found)
+    assert loss_db(found) == 4 * 0.25 * 0.1 / 100
+    from ictdesign.optical.media import fiber
+
+    assert _loss(fiber("G.652.D"), 20, 90, 1550) == (None, True)  # tighter than specified
+    plain = bends(r)  # judged for the cable it was routed for: every bend ok
+    assert {b.risk for b in plain} == {"ok"}
+
+
+def test_bend_marks_are_drawn_by_risk():
+    f = fixture("B1")
+    g = build(f.layout)
+    r = shortest(g, f.a, f.b, cable=CableLine.of("cat6a", 1))
+    d = plan(f.layout, g, [r], bend_radius_mm=90)
+    styles = [getattr(it, "style", "") for it in d.items]
+    assert styles.count("bend-tight") == 2 and styles.count("bend-near") == 2
+    assert "bend-ok" not in [
+        getattr(it, "style", "") for it in plan(f.layout, g, [r], marks=False).items
+    ]
