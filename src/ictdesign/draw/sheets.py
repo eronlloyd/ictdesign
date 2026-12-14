@@ -140,7 +140,23 @@ PAPER: dict[str, Paper] = {
 
 
 def paper(name: str | Paper) -> Paper:
-    """The paper named ``name`` (``"ARCH D"``, ``"A1"``), or ``name`` if it is one already."""
+    """The paper named ``name`` (``"ARCH D"``, ``"A1"``), or ``name`` if it is one already.
+
+    Parameters
+    ----------
+    name
+        A paper's name, or a paper.
+
+    Returns
+    -------
+    Paper
+        The paper.
+
+    Raises
+    ------
+    SheetError
+        For a name that isn't a paper.
+    """
     if isinstance(name, Paper):
         return name
     try:
@@ -189,7 +205,18 @@ _BY_LABEL = {s.label.replace(" ", "").upper(): s for s in (*METRIC, *IMPERIAL, N
 
 def scale(text: str | Scale) -> Scale:
     """The standard scale written ``text``: ``"1:50"``, ``'1/8" = 1\\'-0"'``, ``"NTS"``.
-    Anything else is a ``SheetError``: a construction document uses standard scales only."""
+    Anything else is a ``SheetError``: a construction document uses standard scales only.
+
+    Parameters
+    ----------
+    text
+        A scale as written, or a scale.
+
+    Returns
+    -------
+    Scale
+        The scale.
+    """
     if isinstance(text, Scale):
         return text
     key = text.replace(" ", "").upper()
@@ -203,7 +230,28 @@ def fit_scale(width: float, height: float, box_w: float, box_h: float,
               system: str = "metric", largest: float = 1.0) -> Scale:  # fmt: skip
     """The largest standard scale of ``system`` (``"metric"`` or ``"imperial"``), no larger
     than 1:``largest``, at which a model ``width`` × ``height`` fits a ``box_w`` × ``box_h``
-    box (the model in the units of the box, mm on a sheet)."""
+    box (the model in the units of the box, mm on a sheet).
+
+    Parameters
+    ----------
+    width
+        The model's width.
+    height
+        The model's height.
+    box_w
+        The box's width, in the same units.
+    box_h
+        The box's height.
+    system
+        ``metric`` or ``imperial``.
+    largest
+        The largest scale allowed, as 1:``largest``.
+
+    Returns
+    -------
+    Scale
+        The scale.
+    """
     scales = METRIC if system == "metric" else IMPERIAL
     for s in scales:
         if s.ratio >= largest and width / s.ratio <= box_w and height / s.ratio <= box_h:
@@ -222,7 +270,28 @@ def scale_bar(s: Scale, x: float, y: float, units: str = "mm", length_mm: float 
               size: float = 1.8) -> list:  # fmt: skip
     """A graphic scale for ``s`` at (x, y), its left end, about ``length_mm`` long on paper:
     four alternating blocks in meters (feet when ``units`` is ``"in"``), labeled at each
-    division. A graphic scale stays true when a sheet is printed reduced."""
+    division. A graphic scale stays true when a sheet is printed reduced.
+
+    Parameters
+    ----------
+    s
+        The scale.
+    x
+        Its left end, across.
+    y
+        Its top, down.
+    units
+        The model's units, ``mm`` or ``in``.
+    length_mm
+        About how long it is on paper.
+    size
+        Its text size.
+
+    Returns
+    -------
+    list
+        The shapes.
+    """
     if s.nts:
         return []
     per_unit = 1000.0 if units == "mm" else 12.0  # model units in a meter or a foot
@@ -283,7 +352,24 @@ class SheetNumber:
 
 def sheet_number(discipline: str, type: int, sequence: int, modifier: str = "") -> str:
     """A UDS sheet number: discipline designator, an optional modifier letter, a hyphen, the
-    sheet type digit and a two-digit sequence."""
+    sheet type digit and a two-digit sequence.
+
+    Parameters
+    ----------
+    discipline
+        The discipline designator, such as ``T``.
+    type
+        The sheet type digit.
+    sequence
+        The sequence number.
+    modifier
+        An optional modifier letter.
+
+    Returns
+    -------
+    str
+        The sheet number, such as ``T-501``.
+    """
     if discipline not in DISCIPLINES:
         raise SheetError(f"No UDS discipline {discipline!r}; use one of {', '.join(DISCIPLINES)}.")
     if type not in SHEET_TYPES or not 0 <= sequence <= 99:
@@ -292,7 +378,18 @@ def sheet_number(discipline: str, type: int, sequence: int, modifier: str = "") 
 
 
 def parse_number(text: str) -> SheetNumber:
-    """``text`` as a UDS sheet number, or a ``SheetError`` that says why it isn't one."""
+    """``text`` as a UDS sheet number, or a ``SheetError`` that says why it isn't one.
+
+    Parameters
+    ----------
+    text
+        A sheet number.
+
+    Returns
+    -------
+    SheetNumber
+        The sheet number's parts.
+    """
     m = _NUMBER.match(text)
     if not m or m.group(1) not in DISCIPLINES:
         raise SheetError(f"{text!r} isn't a UDS sheet number such as T-101 (discipline, sheet "
@@ -322,7 +419,24 @@ def fold(src: Drawing, t: Transform, styles: dict[str, Style], min_width: float 
     name when the sheet already has a different style of that name) for what a shape can't
     hold itself: opacity, CAD hatch and CSS class. ``min_width`` is the thinnest line the
     sheet prints: a line that would come out thinner takes that width, as a CAD plot style's
-    pen table does."""
+    pen table does.
+
+    Parameters
+    ----------
+    src
+        The drawing to place.
+    t
+        The transform that places it.
+    styles
+        The sheet's named styles, which take ``src``'s.
+    min_width
+        The thinnest line the sheet prints.
+
+    Returns
+    -------
+    list
+        The placed shapes.
+    """
     names: dict[str, str] = {}
 
     def style_name(name: str) -> str:
@@ -694,7 +808,20 @@ def _at_y(a, b, y):
 def clip(it, box: Box) -> list:
     """A placed shape cut to ``box`` (x, y, width, height): lines and outlines are cut at its
     edges, and anything else is kept whole when its anchor is inside and left out when not.
-    What a cropped view shows."""
+    What a cropped view shows.
+
+    Parameters
+    ----------
+    it
+        The placed shape.
+    box
+        The box, (x, y, width, height).
+
+    Returns
+    -------
+    list
+        What shows inside the box.
+    """
     x, y, w, h = box
 
     def inside(px, py):
@@ -746,7 +873,32 @@ def clip(it, box: Box) -> list:
 def view_title(x: float, y: float, title: str, number: str, sheet: str, s: Scale,
                units: str, graphic: bool = True) -> list:  # fmt: skip
     """A view title at (x, y), its top-left: the view bubble (number over sheet number), the
-    title underlined, and the scale under it with a graphic scale."""
+    title underlined, and the scale under it with a graphic scale.
+
+    Parameters
+    ----------
+    x
+        Its left edge.
+    y
+        Its top edge.
+    title
+        The view's title.
+    number
+        The view's number.
+    sheet
+        The number of the sheet it is on.
+    s
+        The view's scale.
+    units
+        The model's units, ``mm`` or ``in``.
+    graphic
+        Whether to add a graphic scale.
+
+    Returns
+    -------
+    list
+        The shapes.
+    """
     r = 4.5
     out: list = [Circle(x + r, y + r + 0.5, r, fill=PAPER_COLOR, stroke=INK, width=0.35,
                         layer="notes"),
@@ -798,18 +950,71 @@ def _moved(it, t: Transform):
 
 
 def swatch(fill: str, stroke: str = INK, dash: bool = False) -> list:
-    """A legend sample: a filled box."""
+    """A legend sample: a filled box.
+
+    Parameters
+    ----------
+    fill
+        The box's fill.
+    stroke
+        Its outline.
+    dash
+        Whether the outline is dashed.
+
+    Returns
+    -------
+    list
+        The shapes.
+    """
     return [Rect(0, 0.5, 12, 4, fill=fill, stroke=stroke, width=0.25, dash=dash)]
 
 
 def stroke_sample(color: str, width: float = 0.5, dash: bool = False) -> list:
-    """A legend sample: a line."""
+    """A legend sample: a line.
+
+    Parameters
+    ----------
+    color
+        The line's color.
+    width
+        Its width.
+    dash
+        Whether it is dashed.
+
+    Returns
+    -------
+    list
+        The shapes.
+    """
     return [Line(0, 2.5, 12, 2.5, stroke=color, width=width, dash=dash)]
 
 
 def notes_block(title: str, notes: list[str], x: float, y: float, width: float,
                 size: float = 2.0, numbered: bool = True) -> tuple[list, float]:  # fmt: skip
-    """Numbered notes wrapped to ``width``, under a title; with the height they take."""
+    """Numbered notes wrapped to ``width``, under a title; with the height they take.
+
+    Parameters
+    ----------
+    title
+        The block's title.
+    notes
+        The notes.
+    x
+        Its left edge.
+    y
+        Its top edge.
+    width
+        The width to wrap to.
+    size
+        The text size.
+    numbered
+        Whether to number the notes.
+
+    Returns
+    -------
+    tuple[list, float]
+        The shapes, and the height they take.
+    """
     out: list = [Text(x, y + size * 0.8, title.upper(), size * 1.25, color=INK, anchor="start",
                       layer="notes")]  # fmt: skip
     yy = y + size * 2.6

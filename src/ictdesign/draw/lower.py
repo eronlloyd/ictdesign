@@ -171,7 +171,26 @@ def lower(drawing: Drawing, theme: dict[str, Style] | None = None, layers: bool 
 
     Each shape takes the look of the state it is in (``Meta.state``, its own or its part's;
     see ``Drawing.style``). A shape whose style isn't ``visible`` is left out, or with
-    ``hidden`` kept and marked ``hidden``, for SVG, where a state can show it."""
+    ``hidden`` kept and marked ``hidden``, for SVG, where a state can show it.
+
+    Parameters
+    ----------
+    drawing
+        The drawing.
+    theme
+        Named styles that override the drawing's.
+    layers
+        Whether to group the content by layer.
+    tree
+        The drawing's ``layer_tree()``, when the caller has it already.
+    hidden
+        Whether to keep shapes whose style is not visible, marked hidden.
+
+    Returns
+    -------
+    tuple
+        The primitives, in drawing order.
+    """
     lowering = _Lowering(drawing, theme, hidden)
     if tree is None:
         tree = drawing.layer_tree() if layers else ()
@@ -183,7 +202,28 @@ def lower(drawing: Drawing, theme: dict[str, Style] | None = None, layers: bool 
 def lower_items(drawing: Drawing, items, theme: dict[str, Style] | None = None,
                 layer: str = "0", hidden: bool = False, state: str = "") -> tuple:  # fmt: skip
     """``items`` of ``drawing`` (a component's, say) as primitives, on ``layer`` unless they
-    name their own, in ``state``; ``hidden`` as for ``lower``."""
+    name their own, in ``state``; ``hidden`` as for ``lower``.
+
+    Parameters
+    ----------
+    drawing
+        The drawing the items belong to.
+    items
+        The shapes.
+    theme
+        Named styles that override the drawing's.
+    layer
+        The layer they are on unless they name their own.
+    hidden
+        Whether to keep shapes whose style is not visible, marked hidden.
+    state
+        The state they are drawn in.
+
+    Returns
+    -------
+    tuple
+        The primitives, in drawing order.
+    """
     lowering = _Lowering(drawing, theme, hidden)
     lowering.state = state
     return lowering.items(items, layer)
@@ -191,7 +231,20 @@ def lower_items(drawing: Drawing, items, theme: dict[str, Style] | None = None,
 
 def leaves(ops, transform: Transform = IDENTITY) -> Iterator[tuple[object, Transform]]:
     """Every ``PathOp`` and ``TextOp`` in ``ops`` with its transform to the drawing, in
-    drawing order, through groups and clips."""
+    drawing order, through groups and clips.
+
+    Parameters
+    ----------
+    ops
+        The primitives.
+    transform
+        The transform already applied to them.
+
+    Returns
+    -------
+    Iterator[tuple[object, Transform]]
+        Each path and text with its transform.
+    """
     for op in ops:
         if isinstance(op, GroupOp):
             t = transform if op.transform.is_identity else transform @ op.transform
@@ -209,6 +262,22 @@ def flatten(segments, steps_per_turn: int = 72,
     ``tolerance`` (in drawing units) it takes as few as keep its segments within that of the
     curve, so a large circle stays round and a small one doesn't waste points.
 
+    Parameters
+    ----------
+    segments
+        The path's segments.
+    steps_per_turn
+        Straight steps for a full turn of an arc.
+    tolerance
+        The most a step may stray from the curve, in drawing units; 0 to use ``steps_per_turn``.
+
+    Returns
+    -------
+    list[tuple[list[tuple[float, float]], bool]]
+        Each subpath's points and whether it is closed.
+
+    Examples
+    --------
     >>> flatten((("M", 0, 0), ("L", 4, 0), ("L", 4, 3), ("Z",)))
     [([(0, 0), (4, 0), (4, 3)], True)]
     """
@@ -268,14 +337,36 @@ def _curve_steps(p0, p1, p2, p3, steps_per_turn: int, tolerance: float) -> int:
 
 
 def as_line(segments) -> tuple[float, float, float, float] | None:
-    """(x1, y1, x2, y2) if the path is one straight line, for outputs with a line element."""
+    """(x1, y1, x2, y2) if the path is one straight line, for outputs with a line element.
+
+    Parameters
+    ----------
+    segments
+        The path's segments.
+
+    Returns
+    -------
+    tuple[float, float, float, float] | None
+        The line, or None.
+    """
     if len(segments) == 2 and segments[0][0] == "M" and segments[1][0] == "L":
         return segments[0][1], segments[0][2], segments[1][1], segments[1][2]
     return None
 
 
 def as_circle(segments) -> tuple[float, float, float] | None:
-    """(cx, cy, r) if the path is a whole circle, as ``circle`` makes it."""
+    """(cx, cy, r) if the path is a whole circle, as ``circle`` makes it.
+
+    Parameters
+    ----------
+    segments
+        The path's segments.
+
+    Returns
+    -------
+    tuple[float, float, float] | None
+        The circle, or None.
+    """
     if len(segments) == 3 and segments[1][0] == "A" and abs(segments[1][5]) == 360:
         return segments[1][1], segments[1][2], segments[1][3]
     return None
@@ -285,6 +376,18 @@ def as_rect(segments) -> tuple[float, float, float, float, float] | None:
     """(x, y, w, h, rx) if the path is an upright rectangle as ``rect`` makes it, its corners
     rounded to ``rx``, for outputs with a rectangle element.
 
+    Parameters
+    ----------
+    segments
+        The path's segments.
+
+    Returns
+    -------
+    tuple[float, float, float, float, float] | None
+        The rectangle, or None.
+
+    Examples
+    --------
     >>> as_rect(rect(1, 2, 30, 20, 4)), as_rect(rect(0, 0, 3, 2)), as_rect(circle(0, 0, 1))
     ((1.0, 2.0, 30.0, 20.0, 4.0), (0.0, 0.0, 3.0, 2.0, 0.0), None)
     """
@@ -312,6 +415,26 @@ def arc_curves(cx: float, cy: float, r: float, start: float,
     draw curves but not arcs (PDF): each (start, control, control, end). A quarter turn's
     curve strays from the circle by under 0.03% of its radius.
 
+    Parameters
+    ----------
+    cx
+        The arc's center, across.
+    cy
+        The arc's center, down.
+    r
+        Its radius.
+    start
+        The angle it starts at, in degrees.
+    sweep
+        How far it turns, in degrees.
+
+    Returns
+    -------
+    list[tuple[tuple[float, float], ...]]
+        The curves.
+
+    Examples
+    --------
     >>> [tuple(round(v, 3) for v in p) for p in arc_curves(0, 0, 1, 0, 90)[0]]
     [(1.0, 0.0), (1.0, -0.552), (0.552, -1.0), (0.0, -1.0)]
     """
@@ -342,7 +465,20 @@ def _near(p: tuple[float, float], q: tuple[float, float]) -> bool:
 
 
 def polyline(points, closed: bool = False) -> tuple[Segment, ...]:
-    """The segments through ``points``, closed back to the first if ``closed``."""
+    """The segments through ``points``, closed back to the first if ``closed``.
+
+    Parameters
+    ----------
+    points
+        The points.
+    closed
+        Whether to close it back to the first point.
+
+    Returns
+    -------
+    tuple[tuple, ...]
+        The segments.
+    """
     pts = [(float(x), float(y)) for x, y in points]
     if not pts:
         return ()
@@ -352,13 +488,47 @@ def polyline(points, closed: bool = False) -> tuple[Segment, ...]:
 
 def circle(cx: float, cy: float, r: float) -> tuple[Segment, ...]:
     """A full circle from its rightmost point, clockwise as seen on the page (y down, as
-    ``hatch_outline`` goes round it)."""
+    ``hatch_outline`` goes round it).
+
+    Parameters
+    ----------
+    cx
+        The center, across.
+    cy
+        The center, down.
+    r
+        The radius.
+
+    Returns
+    -------
+    tuple[tuple, ...]
+        The segments.
+    """
     return (("M", cx + r, cy), ("A", cx, cy, r, 0.0, -360.0), CLOSE)
 
 
 def rect(x: float, y: float, w: float, h: float, rx: float = 0.0) -> tuple[Segment, ...]:
     """A rectangle, its corners rounded to ``rx`` (at most half its width or height), drawn
-    from the top right counter-clockwise as seen on the page, as ``rect_points``."""
+    from the top right counter-clockwise as seen on the page, as ``rect_points``.
+
+    Parameters
+    ----------
+    x
+        The left edge.
+    y
+        The top edge.
+    w
+        The width.
+    h
+        The height.
+    rx
+        The corners' radius.
+
+    Returns
+    -------
+    tuple[tuple, ...]
+        The segments.
+    """
     r = float(min(rx, w / 2, h / 2))
     x0, y0, x1, y1 = float(x), float(y), float(x + w), float(y + h)
     if r <= 0:
