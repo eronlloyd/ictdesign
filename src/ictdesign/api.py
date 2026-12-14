@@ -20,7 +20,8 @@ correct its own text:
 (True, '2LCU-2LCU-OS2-3M-B')
 
 Inputs are capped (``MAX_TEXT_CHARS``, ``MAX_ITEMS``) so that a call can't ask for unbounded
-work, and drawings come back inline as SVG text (``render``).
+work, the MCP server stops waiting on a call after ``MAX_SECONDS``, and drawings come back
+inline as SVG text (``render``).
 """
 
 import math
@@ -32,13 +33,14 @@ from .lines import LineError
 from .problems import Problem, as_dict
 
 __all__ = [
-    "EDITS", "MAX_ITEMS", "MAX_TEXT_CHARS", "RENDERS", "TABLES", "ApiError", "assembly",
-    "channel", "cross_connect", "design_check", "design_edit", "design_from_text", "ip_check",
-    "ip_plan", "lookup", "power_budget", "rack", "render", "rules", "RULES",
+    "EDITS", "MAX_ITEMS", "MAX_SECONDS", "MAX_TEXT_CHARS", "RENDERS", "TABLES", "ApiError",
+    "assembly", "channel", "cross_connect", "design_check", "design_edit", "design_from_text",
+    "ip_check", "ip_plan", "lookup", "power_budget", "rack", "render", "rules", "RULES",
 ]  # fmt: skip
 
 MAX_TEXT_CHARS = 64_000  # a design's text: a few thousand lines
 MAX_ITEMS = 2_000  # rows in a list argument, and rows a lookup returns
+MAX_SECONDS = 30.0  # the longest an MCP tool call may run before the server answers with an error
 
 
 class ApiError(ICTDesignError):

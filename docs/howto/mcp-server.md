@@ -212,6 +212,9 @@ own checks.
 - **Inputs are capped.** A text is at most `api.MAX_TEXT_CHARS` characters, a list or a
   design at most `api.MAX_ITEMS` rows, and a drawing at most `api.MAX_SVG_CHARS` characters
   of SVG; past a limit the call is refused before any work.
+- **Calls are timed.** A tool call that runs longer than `api.MAX_SECONDS` (30 s) comes back
+  as a tool error asking for a smaller input. The call's work is abandoned, not killed: it
+  finishes in the background, bounded by the input caps, and its result is dropped.
 - **No code runs.** The tools read text and plain data with the library's own parsers; nothing
   is evaluated.
 - **The checks are the library's, not a sign-off.** A design that passes meets the rules the
