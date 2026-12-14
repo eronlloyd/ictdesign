@@ -52,7 +52,7 @@ from .._compat import keywords
 from ..cabling.cables import CableLine
 from ..errors import ICTDesignError
 from ..problems import Problem
-from .components import _TRAY_FILL, SNAP_MM, Component, along, components
+from .components import _TRAY_FILL, SNAP_MM, VERTICAL_KINDS, Component, along, components
 from .components import fill as component_fill
 from .components import runs as joined_runs
 
@@ -302,7 +302,8 @@ def _passes(legs, segs, fits):
                 spans[c.key] = span if old is None else (min(old[0], span[0]),
                                                          max(old[1], span[1]))  # fmt: skip
         for c in fits:
-            if leg.pathway not in c.pathways:
+            if leg.pathway not in c.pathways or (c.kind in VERTICAL_KINDS
+                                                 and c.pathway != leg.pathway):  # fmt: skip
                 continue
             t = _on_line(p, q, c.points[0][:2])
             if t is not None and -_EPS <= t <= length + _EPS:
@@ -370,7 +371,8 @@ def route_cables(layout, cables: Sequence[Cable], *, standard: str = "tia",
     for c in parts:
         if c.kind == "segment":
             segs.setdefault(c.pathway, []).append(c)
-    fits = [c for c in parts if c.kind in ("bend", "tee", "cross", "connector", "reducer")]
+    fits = [c for c in parts if c.kind in ("bend", "tee", "cross", "connector", "reducer",
+                                           *VERTICAL_KINDS)]  # fmt: skip
     falls = {(c.mount, c.pathway): c.key for c in parts if c.kind == "waterfall"}
     net = network(layout)
     routed: list[RoutedCable] = []
@@ -489,15 +491,27 @@ def bend_radius(line: CableLine) -> tuple[float | None, str]:
 
 
 def _turns(runs, fits) -> tuple[str, ...]:
-    """The fittings where a route turns from one straight leg to the next."""
+    """The fittings where a route turns from one straight leg to the next, a change of level's
+    two vertical bends among them, in the order the route meets them."""
     out = []
     for a, b in itertools.pairwise(runs):
+        vertical = []
+        if a.pathway != b.pathway:  # a riser between levels: both its vertical fittings
+            for c in fits:
+                q = c.points[0][:2]
+                if (c.kind in VERTICAL_KINDS and {a.pathway, b.pathway} <= set(c.pathways)
+                        and math.hypot(q[0] - a.end[0], q[1] - a.end[1]) <= _EPS):  # fmt: skip
+                    vertical.append(c)
+        if vertical:
+            out += [c.key for c in sorted(vertical, key=lambda c: c.pathway != a.pathway)]
+            continue
         ua, ub = _unit2(a.start, a.end), _unit2(b.start, b.end)
         if abs(ua[0] * ub[0] + ua[1] * ub[1] - 1) < 1e-6:
             continue  # straight on, or a change of pathway in line
         for c in fits:
             q = c.points[0][:2]
-            if (math.hypot(q[0] - a.end[0], q[1] - a.end[1]) <= _EPS
+            if (c.kind not in VERTICAL_KINDS
+                    and math.hypot(q[0] - a.end[0], q[1] - a.end[1]) <= _EPS
                     and {a.pathway, b.pathway} & set(c.pathways)):  # fmt: skip
                 out.append(c.key)
                 break

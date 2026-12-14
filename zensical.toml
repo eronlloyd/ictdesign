@@ -373,6 +373,7 @@ nav = [
       { "sor.toml" = "reference/data/sor.md" },
       { "specifications.toml" = "reference/data/specifications.md" },
       { "superpods.toml" = "reference/data/superpods.md" },
+      { "tray_fittings.toml" = "reference/data/tray_fittings.md" },
       { "tray_sections.toml" = "reference/data/tray_sections.md" },
       { "ups.toml" = "reference/data/ups.md" },
     ] },
