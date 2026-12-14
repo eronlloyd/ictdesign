@@ -579,6 +579,7 @@ class Layout:
     consolidation_points: list = field(default_factory=list)  # cabling.horizontal
     devices: list = field(default_factory=list)  # cabling.devices.Device, wifi.AccessPoint
     switches: list = field(default_factory=list)  # cabling.devices.AccessSwitch
+    pathway_items: list = field(default_factory=list)  # pathways.drops: drops, sleeves...
 
     def place(self, rack: Rack, x: float, y: float, **kw) -> PlacedRack:
         p = PlacedRack(rack, x, y, **kw)
@@ -1242,6 +1243,12 @@ PLAN_STYLES = {
     "device-ap": Style(layer="cabling/devices", fill="#efe7fa", stroke="#5b3c88", width=18.0),
     "device-label": Style(layer="cabling/devices/labels", color="#5b3c88"),
     "device-tether": Style(layer="cabling/devices", stroke="#5b3c88", width=10.0, dash=True),
+    "pathway-item": Style(
+        layer="pathways/horizontal", fill="#ffffff", stroke="#c27c00", width=14.0
+    ),
+    "pathway-item-dot": Style(layer="pathways/horizontal", fill="#c27c00"),
+    "pathway-item-label": Style(layer="pathways/horizontal/labels", color="#8a5800"),
+    "raceway": Style(layer="pathways/horizontal", stroke="#c27c00", width=60.0, opacity=0.6),
     "link": Style(layer="cabling/links", stroke="#2a78d6", width=18.0, opacity=0.7),
     "route-label": Style(layer="cabling/labels", color=INK),
     "hierarchy": Style(layer="cabling/hierarchy", stroke="#3d3c39", width=30.0),
@@ -1419,6 +1426,47 @@ def _devices(d: Drawing, layout: Layout, problems: bool) -> None:
         d.add(Text(x, y + w * 0.95, dv.tag, 140, style="device-label"))
 
 
+ITEM_MM = 300.0  # a horizontal pathway element's symbol size on the plan
+
+
+def _pathway_items(d: Drawing, layout: Layout, problems: bool) -> None:
+    """Draw ``layout.pathway_items``: a drop as a dot in a ring, a sleeve or core as a ring with
+    a cross (in a square through the floor), a slot as a crossed box, a poke-through as a ring
+    in a square, surface raceway as a band and a pull box as a square marked PB, each ringed in
+    red when ``pathways.drops.check`` flags it."""
+    from ..pathways.drops import Drop, PullBox, Sleeve, SurfaceRaceway, check
+
+    flagged = {r for p in check(layout) if not p.warning for r in p.refs} if problems else set()
+    w = ITEM_MM
+    for it in layout.pathway_items:
+        if isinstance(it, SurfaceRaceway):
+            d.add(Polyline(tuple(it.points), style="raceway", title=f"{it.tag} · surface raceway"))
+            x, y = it.points[0]
+        else:
+            x, y = it.x_mm, it.y_mm
+        if isinstance(it, Drop):
+            d.add(Circle(x, y, w / 2, style="pathway-item", title=f"{it.tag} · {it.kind} drop"))
+            d.add(Circle(x, y, w / 5, style="pathway-item-dot"))
+        elif isinstance(it, Sleeve):
+            title = f"{it.tag} · {it.kind} through the {it.barrier}"
+            if it.kind == "slot" or it.barrier == "floor":
+                d.add(Rect(x - w / 2, y - w / 2, w, w, style="pathway-item", title=title))
+            if it.kind != "slot":
+                d.add(Circle(x, y, w * 0.4, style="pathway-item", title=title))
+            if it.kind != "poke-through":
+                r = w * 0.28
+                d.add(Line(x - r, y - r, x + r, y + r, style="pathway-item"))
+                d.add(Line(x - r, y + r, x + r, y - r, style="pathway-item"))
+        elif isinstance(it, PullBox):
+            d.add(Rect(x - w * 0.6, y - w * 0.6, w * 1.2, w * 1.2, style="pathway-item",
+                       title=f"{it.tag} · pull box on {it.pathway}"))  # fmt: skip
+            d.add(Text(x, y, "PB", 110, style="pathway-item-label"))
+        if it.tag in flagged:
+            d.add(Circle(x, y, w * 0.85, style="outlet-problem"))
+        d.add(Text(x - w * 0.75, y - w * 0.6, it.tag, 120, anchor="end",
+                   style="pathway-item-label"))  # fmt: skip
+
+
 @keywords(
     "clearances",
     "candidates",
@@ -1435,6 +1483,7 @@ def _devices(d: Drawing, layout: Layout, problems: bool) -> None:
     "outlets",
     "links",
     "devices",
+    "pathway_items",
 )
 def floor_plan(
     layout: Layout,
@@ -1456,6 +1505,7 @@ def floor_plan(
     outlets: bool = True,
     links: bool = False,
     devices: bool = True,
+    pathway_items: bool = True,
 ) -> Drawing:
     """The floor plan at full size: the floor and keepouts, the tile and column grids with
     their labels, spaces tinted and labeled, overhead and underfloor pathways, clearance zones,
@@ -1482,7 +1532,9 @@ def floor_plan(
     With ``devices``, the devices at outlets (``cabling.devices``) are drawn: an access point
     (``network.wireless.wifi``) as a ring marked AP, any other device as a square marked
     with its kind's letter, each tethered to its outlet by a dashed line and ringed in red
-    when ``cabling.devices.check`` flags it.
+    when ``cabling.devices.check`` flags it. With ``pathway_items``, the horizontal pathway's
+    drops, sleeves, slots, cores, poke-throughs, surface raceway and pull boxes
+    (``pathways.drops``) are drawn, ringed in red when ``pathways.drops.check`` flags them.
 
     Parameters
     ----------
@@ -1520,6 +1572,10 @@ def floor_plan(
         Whether to draw the outlets.
     links
         Whether to draw the horizontal links' estimated paths.
+    devices
+        Whether to draw the devices at outlets.
+    pathway_items
+        Whether to draw the horizontal pathway's drops, sleeves, raceway and pull boxes.
 
     Returns
     -------
@@ -1669,6 +1725,8 @@ def floor_plan(
                 d.add(Polyline(tuple(plan), style="link",
                                title=f"{lk.panel_port} to {lk.outlet} jack {lk.jack}: "
                                      f"about {lk.length_m:g} m"))  # fmt: skip
+    if pathway_items and layout.pathway_items:
+        _pathway_items(d, layout, problems)
     if outlets and (layout.outlets or layout.consolidation_points):
         _outlets(d, layout, problems)
     if devices and layout.devices:

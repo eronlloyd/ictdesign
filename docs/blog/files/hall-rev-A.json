@@ -11710,6 +11710,23 @@
     "type": "Style",
     "width": 14
    },
+   "pathway-item": {
+    "fill": "#ffffff",
+    "layer": "pathways/horizontal",
+    "stroke": "#c27c00",
+    "type": "Style",
+    "width": 14
+   },
+   "pathway-item-dot": {
+    "fill": "#c27c00",
+    "layer": "pathways/horizontal",
+    "type": "Style"
+   },
+   "pathway-item-label": {
+    "color": "#8a5800",
+    "layer": "pathways/horizontal/labels",
+    "type": "Style"
+   },
    "pathway-label": {
     "color": "#7a4e00",
     "layer": "pathways/labels",
@@ -11748,6 +11765,13 @@
     "stroke": "#b42318",
     "type": "Style",
     "width": 40
+   },
+   "raceway": {
+    "layer": "pathways/horizontal",
+    "opacity": 0.6,
+    "stroke": "#c27c00",
+    "type": "Style",
+    "width": 60
    },
    "rack": {
     "fill": "#898781",
@@ -11897,7 +11921,7 @@
   ]
  },
  "format": "ictdesign.drawing",
- "hash": "sha256:634ab746dfa5bf11a6e8d39930340a270430cce1e9fc8858c1d7f77d24ed0eb4",
+ "hash": "sha256:5962b8d9984f080e088c12e24a91043b5455b7ea9ebb53a074cd6335d622395d",
  "library": "0.5.2",
  "revision": {
   "by": "EL",
