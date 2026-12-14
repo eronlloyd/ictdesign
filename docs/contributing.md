@@ -485,8 +485,9 @@ change.
   each is one commit on its base; the two branch-to-branch merges (`main` into `release/x.y`
   and back) use a merge commit. A ruleset on `main` and `release/*` requires a pull request
   and green checks.
-- **Checks.** *CI* (lint, types, tests on every supported Python, which run the doctests and
-  check the docs images and reference sheets, and the build), *Docs* (strict build, API
+- **Checks.** *CI* (lint, types, tests on every supported Python in parallel, which run the
+  doctests and check the reference sheets, the docs tests in a job of their own, which run the
+  examples and check the docs images, and the build), *Docs* (strict build, API
   reference), *Changelog* (fragments) and *Hygiene* (no private claude.ai links in commits or
   the description) run on every pull request and on pushes to `main` and `release/**`.
 - **No private links.** claude.ai session, project, chat and artifact links open only for
