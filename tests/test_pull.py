@@ -103,7 +103,7 @@ class TestConduit:
         hdpe = conduit.SubductSpec.preset("hdpe-1")
         subducts = [conduit.Subduct(hdpe, cat6(4)), conduit.Subduct(hdpe, []),
                     conduit.Subduct(hdpe, [CableLine.of("rg6", 2)])]  # fmt: skip
-        result = conduit.calculate("pvc40", 103, [], subducts, self.RUN)
+        result = conduit.calculate("pvc40", 103, [], subducts=subducts, run=self.RUN)
         assert [p.label for p in result.pull.pulls] == ["Subduct 1", "Subduct 3"]
 
 
@@ -115,7 +115,7 @@ class TestSidewallPressure:
         lines = [CableLine.custom(1.60 * 25.4, 3, weight_kg_per_m=3.27)]
         w, _ = correction_factor(lines, 5.07 * 25.4)
         assert w == pytest.approx(1.28, abs=0.005)
-        swbp = sidewall_pressure(lbf_to_n(7880), 6.44 * FT, swbp_factor(lines, w))
+        swbp = sidewall_pressure(lbf_to_n(7880), 6.44 * FT, factor=swbp_factor(lines, w))
         assert swbp / (lbf_to_n(1) / FT) == pytest.approx(750, rel=0.02)
 
     @pytest.mark.parametrize(("lines", "factor"), [
@@ -216,6 +216,6 @@ class TestTrayPull:
             make()
 
     def test_reversing_keeps_friction_and_add_on(self):
-        r = Section.sheave(45, 0.2, 10).reversed()
+        r = Section.sheave(45, 0.2, add_n=10).reversed()
         assert (r.kind, r.radius_m, r.add_n) == ("sheave", 0.2, 10)
         assert Section.rollers(5, 0.2).reversed().friction == 0.2

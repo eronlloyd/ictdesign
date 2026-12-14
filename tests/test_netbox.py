@@ -15,8 +15,15 @@ def layout():
     srv = RackRole("server", "Server", "#6250d6")
     racks = [Rack(rack_type(CAB), [Device(device_type("server-2u"), 10, name="web-1")])
              for _ in range(3)]  # fmt: skip
-    lay.row(racks, (3600, 1330), "south", RackGroup("row-a", "Row A"), role=srv, space=eda,
-            tags=("pod-1",))  # fmt: skip
+    lay.row(
+        racks,
+        (3600, 1330),
+        facing="south",
+        group=RackGroup("row-a", "Row A"),
+        role=srv,
+        space=eda,
+        tags=("pod-1",),
+    )
     lay.place(Rack(rack_type(CAB), name="MDA-01"), 1200, 1330, facing="east", space=mda)
     return lay
 
@@ -51,7 +58,9 @@ def test_to_netbox():
 def test_round_trip():
     lay = layout()
     back = from_netbox(to_netbox(lay, "hq"), lay.floor)
-    assert [(p.x, p.y, p.facing) for p in back.racks] == [(p.x, p.y, p.facing) for p in lay.racks]
+    assert [(p.x_mm, p.y_mm, p.facing) for p in back.racks] == [
+        (p.x_mm, p.y_mm, p.facing) for p in lay.racks
+    ]
     assert [p.rack.name for p in back.racks] == ["", "", "", "MDA-01"]
     assert [len(p.rack.devices) for p in back.racks] == [1, 1, 1, 0]
     assert back.racks[0].group.slug == "row-a" and back.racks[0].role.color == "#6250d6"

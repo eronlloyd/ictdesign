@@ -36,9 +36,12 @@ def test_a_tester_certifies_its_level_and_below():
 def test_marginal_bands(margin, accuracy, result):
     lim = limits("Cat 6")
     limit = lim.next_db(100)
-    assert ct.grade(Reading("next", 100, limit + margin), lim, accuracy).result == result
+    assert ct.grade(Reading("next", 100, limit + margin), lim, accuracy=accuracy).result == result
     il = lim.insertion_loss_db(100)
-    assert ct.grade(Reading("insertion_loss", 100, il - margin), lim, accuracy).result == result
+    assert (
+        ct.grade(Reading("insertion_loss", 100, il - margin), lim, accuracy=accuracy).result
+        == result
+    )
 
 
 def test_return_loss_is_information_only_under_3_db_of_insertion_loss():
@@ -51,7 +54,7 @@ def test_return_loss_is_information_only_under_3_db_of_insertion_loss():
 
 
 def test_skew_uses_the_links_limit():
-    g = ct.grade(Reading("skew", 0, 48), limits("Cat 6"), 0)
+    g = ct.grade(Reading("skew", 0, 48), limits("Cat 6"), accuracy=0)
     assert (g.limit, g.margin, g.result) == (50, 2, "PASS")
     assert "MHz" not in g.line
 

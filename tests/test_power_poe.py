@@ -45,7 +45,7 @@ def test_eq5_gives_the_class_table_back_over_the_worst_case_channel():
 def test_conductor_resistance():
     # NBS Handbook 100 prints 25.67 ohm per 1000 ft for 24 AWG: agree to its four figures.
     assert conductor_resistance_ohm(24, 304.8) == pytest.approx(25.67, rel=2e-4)
-    assert conductor_resistance_ohm(24, 100, 60) == pytest.approx(
+    assert conductor_resistance_ohm(24, 100, temperature_c=60) == pytest.approx(
         25.67 / 3.048 * (1 + 0.00393 * 40), rel=2e-4
     )
     with pytest.raises(PoEError, match="No resistance for 41 AWG"):
@@ -166,14 +166,14 @@ from ictdesign.power.poe import (  # noqa: E402 (grouped with the bundle tests)
 
 def test_nec_table():
     assert nec_ampacity_a(24, 1) == 2.0
-    assert nec_ampacity_a(24, 7, 75) == 1.4
-    assert nec_ampacity_a(23, 100, 90) == 0.6
+    assert nec_ampacity_a(24, 7, rating_c=75) == 1.4
+    assert nec_ampacity_a(23, 100, rating_c=90) == 0.6
     assert nec_ampacity_a(22, 61) == 0.6
     assert nec_ampacity_a(26, 92) == 0  # not allowed
     assert nec_ampacity_a(24, 193) == 0
     assert nec_ampacity_a(24, 50, half_conductors=True) == 0.7  # 0.5 x 1.4
     with pytest.raises(PoEError, match="rated 60, 75 or 90"):
-        nec_ampacity_a(24, 10, 70)
+        nec_ampacity_a(24, 10, rating_c=70)
     with pytest.raises(PoEError, match="covers 22, 23, 24, 26"):
         nec_ampacity_a(28, 10)
     with pytest.raises(PoEError, match="at least one"):
@@ -181,9 +181,9 @@ def test_nec_table():
     # every gauge's ampacity falls (or holds) as bundles grow and rises with the rating
     for awg in (22, 23, 24, 26):
         for rating in (60, 75, 90):
-            amps = [nec_ampacity_a(awg, n, rating) for n in (1, 5, 10, 30, 50, 80, 150)]
+            amps = [nec_ampacity_a(awg, n, rating_c=rating) for n in (1, 5, 10, 30, 50, 80, 150)]
             assert amps == sorted(amps, reverse=True), (awg, rating)
-        assert nec_ampacity_a(awg, 30, 60) <= nec_ampacity_a(awg, 30, 90)
+        assert nec_ampacity_a(awg, 30, rating_c=60) <= nec_ampacity_a(awg, 30, rating_c=90)
 
 
 def test_nec_exemption():
@@ -194,14 +194,18 @@ def test_nec_exemption():
 
 
 def test_the_model_meets_its_calibration_points():
-    assert bundle(61, 1.0, 24, "air", 20).rise_c == pytest.approx(15, abs=0.1)
-    assert bundle(37, 1.0, 24, "conduit", 20).rise_c == pytest.approx(15, abs=0.1)
+    assert bundle(61, 1.0, awg=24, installed_in="air", ambient_c=20).rise_c == pytest.approx(
+        15, abs=0.1
+    )
+    assert bundle(37, 1.0, awg=24, installed_in="conduit", ambient_c=20).rise_c == pytest.approx(
+        15, abs=0.1
+    )
 
 
 @pytest.mark.parametrize("row", rows("poe", "bundle_capacity"), ids=lambda r: r["slug"])
 def test_the_model_gives_the_published_100_cable_capacities_within_10_percent(row):
     for ambient, amps in zip(row["ambient_c"], row["a_per_pair"], strict=True):
-        rise = bundle(100, amps, row["awg"], "air", ambient).rise_c
+        rise = bundle(100, amps, awg=row["awg"], installed_in="air", ambient_c=ambient).rise_c
         # the current that brings the center to the cable's 60 °C rating
         assert rise == pytest.approx(60 - ambient, rel=0.1), (row["slug"], ambient)
 
@@ -213,7 +217,7 @@ def test_bundle_rise_scales_with_cables_and_current():
     assert bundle(24, 0.6, awg=24, powered_pairs=2).rise_c == pytest.approx(
         base.rise_c / 2, rel=0.02
     )
-    assert bundle(24, 0.6, 24, "conduit").rise_c > base.rise_c
+    assert bundle(24, 0.6, awg=24, installed_in="conduit").rise_c > base.rise_c
     assert bundle(24, 0.6, awg=22).rise_c < base.rise_c
     assert bundle(10, 0.0).rise_c == 0
 

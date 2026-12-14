@@ -51,6 +51,7 @@ import re
 from dataclasses import dataclass
 from functools import cache
 
+from .._compat import keywords
 from ..data import rows
 from ..errors import ICTDesignError
 
@@ -254,8 +255,9 @@ def size(spec: str | float | Size) -> Size:
     return _sizes()[key]
 
 
+@keywords("stranding")
 def conductor(spec: str | Size | float, material_name: str | Material | None = None,
-              stranding: str | None = None) -> Conductor:  # fmt: skip
+              *, stranding: str | None = None) -> Conductor:  # fmt: skip
     """A conductor from a slug (``"16awg-cu-stranded"``), its text (``"16 AWG Cu"``,
     ``"2.5 mm² TC flexible"``) or a size, with the material (copper by default) and stranding
     (the size's usual one by default) given in the text or as arguments."""
@@ -263,7 +265,7 @@ def conductor(spec: str | Size | float, material_name: str | Material | None = N
         key = spec.strip().lower()
         m = re.fullmatch(r"(.+)-([a-z]+)-(solid|stranded|flexible)", key)
         if m and m[1] in _sizes() and m[2] in _materials():
-            return conductor(_sizes()[m[1]], m[2], m[3])
+            return conductor(_sizes()[m[1]], m[2], stranding=m[3])
         words = spec.split()
         if words and words[-1].lower() in STRANDINGS:
             stranding = stranding or words.pop().lower()
@@ -287,7 +289,8 @@ def parse(text: str) -> Conductor:
     return conductor(text)
 
 
-def resistance_ohm(c: Conductor, length_m: float, temperature_c: float = 20.0) -> float:
+@keywords("temperature_c")
+def resistance_ohm(c: Conductor, length_m: float, *, temperature_c: float = 20.0) -> float:
     """The DC resistance of one conductor ``length_m`` long at ``temperature_c``."""
     if length_m < 0:
         raise ConductorError("A length cannot be negative.")
@@ -301,33 +304,36 @@ def resistance_ohm(c: Conductor, length_m: float, temperature_c: float = 20.0) -
     return r * (1 + alpha * (temperature_c - 20))
 
 
-def loop_ohm(c: Conductor, length_m: float, temperature_c: float = 20.0, sets: int = 1) -> float:
+@keywords("temperature_c", "sets")
+def loop_ohm(c: Conductor, length_m: float, *, temperature_c: float = 20.0, sets: int = 1) -> float:
     """The loop resistance of a run ``length_m`` long, out and back, with ``sets`` conductors
     in parallel each way."""
     if sets < 1:
         raise ConductorError("A run has at least one conductor each way.")
-    return 2 * resistance_ohm(c, length_m, temperature_c) / sets
+    return 2 * resistance_ohm(c, length_m, temperature_c=temperature_c) / sets
 
 
+@keywords("temperature_c", "sets")
 def voltage_drop_v(c: Conductor, current_a: float, length_m: float,
-                   temperature_c: float = 20.0, sets: int = 1) -> float:  # fmt: skip
+                   *, temperature_c: float = 20.0, sets: int = 1) -> float:  # fmt: skip
     """The voltage a DC run drops carrying ``current_a``, out and back."""
     if current_a < 0:
         raise ConductorError("A current cannot be negative.")
-    return round(current_a * loop_ohm(c, length_m, temperature_c, sets), 2)
+    return round(current_a * loop_ohm(c, length_m, temperature_c=temperature_c, sets=sets), 2)
 
 
+@keywords("material_name", "stranding", "temperature_c", "system")
 def size_for_drop(current_a: float, length_m: float, max_drop_v: float,
-                  material_name: str | Material = "cu", stranding: str | None = None,
+                  *, material_name: str | Material = "cu", stranding: str | None = None,
                   temperature_c: float = 20.0, system: str = "awg") -> Conductor:  # fmt: skip
     """The thinnest conductor of ``system`` (awg, kcmil or metric) whose run drops no more than
     ``max_drop_v`` at ``current_a``."""
     if max_drop_v <= 0:
         raise ConductorError("A drop limit must be more than 0 V.")
     for s in sizes(system):
-        c = conductor(s, material_name, stranding)
+        c = conductor(s, material_name, stranding=stranding)
         try:
-            drop = current_a * loop_ohm(c, length_m, temperature_c)
+            drop = current_a * loop_ohm(c, length_m, temperature_c=temperature_c)
         except ConductorError:
             continue  # no resistance for this size in this material and stranding
         if drop <= max_drop_v + 1e-9:

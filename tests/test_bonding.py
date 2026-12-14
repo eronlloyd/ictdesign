@@ -65,7 +65,7 @@ def test_busbars():
     b = tower(floors=2, sides="A")
     b.rooms.append(BondedRoom("TR-X", 2, busbar=""))
     b.rooms.append(BondedRoom("TR-Y", 2))
-    found = {p.concerns: p.kind for p in check(b).problems}
+    found = {p.refs[0]: p.kind for p in check(b).problems}
     assert found == {"TR-X": "busbar", "TR-Y": "tbb"}
     with pytest.raises(ValueError):
         BondedRoom("Z", 1, busbar="TMGB")
@@ -74,7 +74,7 @@ def test_busbars():
 def test_conductors_smaller_than_needed():
     b = tower(floors=2, sides="A", tbc_size="6 AWG")
     b.backbones[0].size = "4 AWG"
-    found = {p.concerns: p.kind for p in check(b).problems}
+    found = {p.refs[0]: p.kind for p in check(b).problems}
     assert found == {"TBB-A": "tbb", "TBC": "tbc"}
     # A TBB larger than its table size raises the TBC it needs.
     b = tower(floors=2, sides="A")
@@ -97,7 +97,7 @@ def test_bbcs():
     assert check(tower(floors=8)).bbc_floors == (2, 5, 8)
     assert "bbc" not in kinds(tower(floors=8, bbc_floors=(2, 5, 8)))
     small = tower(floors=4, bbc_floors=(4,), bbc_size="6 AWG")
-    assert [p.concerns for p in check(small).problems] == ["BBC"]
+    assert [p.refs for p in check(small).problems] == [("BBC",)]
     assert check(tower(floors=4, sides="A")).bbc_floors == ()  # one TBB needs none
 
 

@@ -45,8 +45,8 @@ class TestFootprints:
 
 class TestLayout:
     def test_24_and_48_ports_from_one_function(self):
-        one = panel_layout(24, "8p8c", 1)
-        two = panel_layout(48, "8p8c", 2)
+        one = panel_layout(24, "8p8c", u_height=1)
+        two = panel_layout(48, "8p8c", u_height=2)
         assert len({p.y for p in one}) == 1 and len({p.y for p in two}) == 2
         assert [p.n for p in two] == list(range(1, 49))
         # Port 25 starts the second row, under port 1.
@@ -54,7 +54,7 @@ class TestLayout:
 
     def test_ports_stay_in_the_opening_without_overlapping(self):
         for ports, slug, u in ((24, "8p8c", 1), (48, "lc", 1), (96, "lc", 4), (24, "f", 1)):
-            places = panel_layout(ports, slug, u)
+            places = panel_layout(ports, slug, u_height=u)
             w = connector(slug).width_mm
             left = (RACK_WIDTH_MM - OPENING_MM) / 2
             assert min(p.x for p in places) - w / 2 >= left
@@ -64,36 +64,36 @@ class TestLayout:
             assert all(b.x - a.x >= w for a, b in itertools.pairwise(row))
 
     def test_rows_of_whole_groups(self):
-        places = panel_layout(96, "mpo", 4)
+        places = panel_layout(96, "mpo", u_height=4)
         assert len({p.y for p in places}) == 4  # 4 × 24 rather than 3 × 32
 
     def test_ports_share_adapters(self):
-        places = panel_layout(48, "lc", 1)
+        places = panel_layout(48, "lc", u_height=1)
         assert len({p.adapter for p in places}) == 24
         one, two = places[0], places[1]
         assert one.adapter == two.adapter and one.x == two.x and one.y < two.y
         assert one.ay == two.ay and one.y < one.ay < two.y
-        mmc = panel_layout(96, "mmc", 1)
+        mmc = panel_layout(96, "mmc", u_height=1)
         assert len({p.adapter for p in mmc}) == 48
 
     def test_too_many_ports(self):
         with pytest.raises(ValueError, match="do not fit"):
-            panel_layout(72, "8p8c", 1)
+            panel_layout(72, "8p8c", u_height=1)
         with pytest.raises(ValueError):
-            panel_layout(0, "8p8c", 1)
+            panel_layout(0, "8p8c", u_height=1)
 
 
 class TestPanels:
     def test_same_parameters_same_component(self):
         assert patch_panel(24, "8p8c") is patch_panel(24, "8p8c")
-        assert patch_panel(24, "8p8c") is not patch_panel(48, "8p8c", 2)
-        uses = [i for i in patch_panel(48, "8p8c", 2).items if isinstance(i, Use)]
+        assert patch_panel(24, "8p8c") is not patch_panel(48, "8p8c", u_height=2)
+        uses = [i for i in patch_panel(48, "8p8c", u_height=2).items if isinstance(i, Use)]
         assert len(uses) == 48 and {u.component.name for u in uses} == {"connector-8p8c"}
         lc = [i.component.name for i in patch_panel(48, "lc").items if isinstance(i, Use)]
         assert lc.count("adapter-lc") == 24 and lc.count("connector-lc") == 48
 
     def test_svg_writes_each_component_once(self):
-        svg = to_svg(panel_drawing(48, "8p8c", 2))
+        svg = to_svg(panel_drawing(48, "8p8c", u_height=2))
         assert svg.count('id="c-connector-8p8c"') == 1 and svg.count("<use") == 49
 
     def test_dxf_blocks(self):

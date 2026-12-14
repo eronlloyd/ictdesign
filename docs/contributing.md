@@ -100,6 +100,10 @@ These are how the library is already written. Reviewers check them.
 - **No runtime dependencies.** The core uses only the standard library. PDF and DXF output,
   and anything else optional, import their dependency inside the function that needs it, and
   raise an `ImportError` that names the extra to install (see `draw/dxf.py`).
+- **Keyword-only quantities.** After the first one or two subject arguments (the channel, the
+  conductor and its current), quantities and options are keyword-only: put `*` before them, as
+  in `loop_ohm(c, length_m, *, temperature_c=20.0, sets=1)`. A call then names its units
+  (`temperature_c=75`), so a person or an agent can't swap two numbers by position.
 - **Units in every name.** `length_km`, `loss_db`, `od_mm`: see
   [units and naming](topics/units.md). Work in metric; imperial is for input and display.
 - **Cited data in TOML.** Reference values live in `ictdesign/data`, one file per product
@@ -113,6 +117,12 @@ These are how the library is already written. Reviewers check them.
   `@dataclass` is for a model you build up step by step (`Drawing`, `Layout`, `Rack`).
 - **Clear errors.** A module that validates input raises its own subclass of `ValueError`
   (`FiberError`, `GridError`), with a message that says what is wrong and how to fix it.
+- **One problem shape.** A check reports what it finds as
+  [`ictdesign.problems.Problem`](reference/problems.md)s (or a module's subclass naming its
+  kinds): a `kind`, a `message` that says what to change, `refs` to what was checked, a
+  `severity` (`error` or `warning`) and the `source` of the rule.
+- **Deprecations.** A public rename keeps the old name for one minor release, warning with
+  `DeprecationWarning` (`ictdesign._compat.renamed` and `alias`), and removes it in the next.
 - **NetBox names.** Racks, ports, cables and their fields follow the NetBox DCIM model.
 - **Public API.** A name without a leading underscore is public: give it type hints and a
   docstring. Where a module has `__all__`, keep it grouped by topic.

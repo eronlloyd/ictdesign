@@ -29,6 +29,7 @@ from dataclasses import dataclass, field
 from string import Formatter
 from typing import Any
 
+from ..errors import ICTDesignError
 from .drawing import INK, MUTED, Drawing
 from .shapes import Circle, Group, Line, Meta, Polyline, Rect, Style, Text
 from .text import fit_size, truncate
@@ -162,7 +163,7 @@ def _layer_of(g: Graph, key) -> dict[Hashable, Any]:
         found = {n: a[key] for n, a in g.nodes.items() if key in a}
     missing = [n for n in g.nodes if n not in found]
     if missing:
-        raise ValueError(f"No layer ({key!r}) for node(s) {', '.join(map(str, missing[:5]))}.")
+        raise ICTDesignError(f"No layer ({key!r}) for node(s) {', '.join(map(str, missing[:5]))}.")
     return found
 
 
@@ -417,7 +418,7 @@ def topology(graph, pos: Mapping[Hashable, tuple[float, float]] | None = None, *
             grid = layout(g)
         elif layout == "tree":
             if root is None:
-                raise ValueError("A tree layout needs a root.")
+                raise ICTDesignError("A tree layout needs a root.")
             grid = tree(g, root)
         else:
             grid = layered(g, layer_key, layer_order)
@@ -651,7 +652,7 @@ def topology(graph, pos: Mapping[Hashable, tuple[float, float]] | None = None, *
         for hop in hops:
             gi = edge_index.get(tuple(hop))
             if gi is None:
-                raise ValueError(f"Route {r.name or r_i + 1}: no edge {hop[0]} – {hop[1]}.")
+                raise ICTDesignError(f"Route {r.name or r_i + 1}: no edge {hop[0]} – {hop[1]}.")
             on_edge = sharing[gi]
             shift = (on_edge.index(r_i) - (len(on_edge) - 1) / 2) * 1.6
             parts += edge_shapes(gi, style, None, shift=shift)

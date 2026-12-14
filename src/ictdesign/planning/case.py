@@ -55,6 +55,7 @@ import tomllib
 from dataclasses import dataclass, field, fields
 from pathlib import Path
 
+from .._compat import keywords
 from ..spaces.capacity import report, view
 from .graphs import Failure, n_minus_1, power_graph
 from .modules import DEFAULT_MODULES, Module, Requirement
@@ -151,9 +152,9 @@ def run(c: Case) -> Study:
     chosen option for N−1."""
     objectives = list(c.objectives or OBJECTIVES)
     if c.ranges:
-        options = sweep(c.requirement, c.ranges, c.modules, c.phase, fit=c.fit)
+        options = sweep(c.requirement, c.ranges, modules=c.modules, phase=c.phase, fit=c.fit)
     else:
-        options = [evaluate(c.requirement, {}, c.modules, c.phase, fit=c.fit)]
+        options = [evaluate(c.requirement, {}, modules=c.modules, phase=c.phase, fit=c.fit)]
     front = pareto(options, objectives)
     ranked = rank(front, c.weights or dict.fromkeys(objectives, 1.0))
     chosen = ranked[0] if ranked else None
@@ -198,7 +199,8 @@ def summary(study: Study) -> str:
     return "\n".join(lines) + "\n"
 
 
-def write(study: Study, folder: str | Path, pdf: bool = False) -> list[Path]:
+@keywords("pdf")
+def write(study: Study, folder: str | Path, *, pdf: bool = False) -> list[Path]:
     """Write the study to ``folder``: ``options.csv``, ``summary.md`` and, for the chosen
     option, ``plan.toml``, ``power-graph.json``, the review set's SVGs and with ``pdf``
     ``review.pdf``. Returns the files written."""

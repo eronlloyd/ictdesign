@@ -46,6 +46,7 @@ from collections import deque
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 
+from .._compat import keywords
 from ..power.circuits import CircuitResult
 from ..power.dc import Plant as DcPlant
 from ..power.fmp import LinkResult
@@ -89,7 +90,10 @@ class Graph:
             out += [a for a, b, _ in self.edges if b == node and a not in without]
         return out
 
-    def reaches(self, sources: Iterable[str], sink: str, without: frozenset = frozenset()) -> bool:
+    @keywords("without")
+    def reaches(
+        self, sources: Iterable[str], sink: str, *, without: frozenset = frozenset()
+    ) -> bool:
         """Some source reaches ``sink`` without passing the nodes in ``without``."""
         seen = {s for s in sources if s not in without}
         todo = deque(seen)
@@ -402,7 +406,8 @@ def dc_graph(plant: DcPlant, feeds: list[CircuitResult]) -> Graph:
     return g
 
 
-def fmp_graph(transmitter: FmpTransmitter, links: list[LinkResult], name: str = "") -> Graph:
+@keywords("name")
+def fmp_graph(transmitter: FmpTransmitter, links: list[LinkResult], *, name: str = "") -> Graph:
     """A fault managed power (Class 4) system's paths: the ``ac`` input to the
     ``transmitter``, each of a link's channels (``pair:<link>:<n>``, its ``capacity_w``) to
     its receiver (``rx:<link>``), and the receiver to its load (``load:<link>``, its
@@ -443,7 +448,7 @@ def single_points_of_failure(g: Graph, sources: list[str], sinks: list[str]) -> 
         if n in sinks:
             continue
         gone = frozenset([n])
-        if any(not g.reaches(sources, sink, gone) for sink in sinks):
+        if any(not g.reaches(sources, sink, without=gone) for sink in sinks):
             out.append(n)
     return sorted(out)
 
@@ -502,7 +507,8 @@ class Failure:
     problems: tuple[Problem, ...]
 
 
-def failure(plan: CapacityPlan, failed: Iterable[str], g: Graph | None = None,
+@keywords("g", "r")
+def failure(plan: CapacityPlan, failed: Iterable[str], *, g: Graph | None = None,
             r: CapacityReport | None = None) -> Failure:  # fmt: skip
     """The plan's power with the ``failed`` nodes of ``power_graph`` out of service. The UPS
     modules still fed from the utility or a generator, and still feeding a distribution
@@ -517,12 +523,12 @@ def failure(plan: CapacityPlan, failed: Iterable[str], g: Graph | None = None,
                        f"{', '.join(g.nodes)}.")  # fmt: skip
     sources = ["utility"] + [n for n, a in g.nodes.items() if a["kind"] == "generator"]
     spaces = [n for n, a in g.nodes.items() if n.startswith("space:")]
-    lost = tuple(n.split(":", 1)[1] for n in spaces if not g.reaches(sources, n, gone))
+    lost = tuple(n.split(":", 1)[1] for n in spaces if not g.reaches(sources, n, without=gone))
     load = sum(g.nodes[n]["load_kw"] for n in spaces)
     ups = [n for n, a in g.nodes.items() if a["kind"] == "ups-module"]
     if ups:
-        live = [n for n in ups if n not in gone and g.reaches(sources, n, gone)
-                and any(g.reaches([n], s, gone) for s in spaces)]  # fmt: skip
+        live = [n for n in ups if n not in gone and g.reaches(sources, n, without=gone)
+                and any(g.reaches([n], s, without=gone) for s in spaces)]  # fmt: skip
         available = sum(g.nodes[n]["capacity_kw"] for n in live)
     else:
         available = sum(g.nodes[n]["provided_kw"] or 0.0 for n in spaces
@@ -543,7 +549,7 @@ def n_minus_1(plan: CapacityPlan, kinds: Iterable[str] = ("utility", "transforme
     utility fails with its generators running, as a utility outage does."""
     r = report(plan)
     g = power_graph(plan, r)
-    return [failure(plan, [n], g, r) for n, a in g.nodes.items() if a["kind"] in set(kinds)]
+    return [failure(plan, [n], g=g, r=r) for n, a in g.nodes.items() if a["kind"] in set(kinds)]
 
 
 def _gone(g: Graph, failed: Iterable[str]) -> frozenset:
@@ -555,7 +561,8 @@ def _gone(g: Graph, failed: Iterable[str]) -> frozenset:
     return gone
 
 
-def ups_failure(u: Ups, failed: Iterable[str], load_w: float, g: Graph | None = None) -> Failure:
+@keywords("g")
+def ups_failure(u: Ups, failed: Iterable[str], load_w: float, *, g: Graph | None = None) -> Failure:
     """``u`` carrying ``load_w`` with the ``failed`` nodes of ``ups_graph`` out of service. The
     inverters still fed (from the input or the battery) and still feeding the output must
     carry the load; if they can't, a bypass still connected carries it unconditioned, with a
@@ -590,13 +597,13 @@ def ups_failure(u: Ups, failed: Iterable[str], load_w: float, g: Graph | None = 
         )
     sources = [n for n in ("input", "battery") if n in g.nodes]
     inverters = [n for n, a in g.nodes.items() if a["kind"] == "inverter"]
-    live = [n for n in inverters if n not in gone and g.reaches(sources, n, gone)]
+    live = [n for n in inverters if n not in gone and g.reaches(sources, n, without=gone)]
     available = sum(g.nodes[n]["capacity_kw"] for n in live)
     without_inverters = gone | set(inverters)
-    if "line" in g.nodes and "line" not in gone and g.reaches(["input"], "line", gone):
+    if "line" in g.nodes and "line" not in gone and g.reaches(["input"], "line", without=gone):
         return Failure(failed_t, available, load_kw, True, (), ())  # on its line path
     if live and available + 1e-9 >= load_kw:
-        if not any(g.reaches(["input"], n, gone) for n in live):
+        if not any(g.reaches(["input"], n, without=gone) for n in live):
             return Failure(failed_t, available, load_kw, True, (), (
                 Problem("failure", f"{out} out: {u.name} is on battery, for its runtime "
                         "only.", ("ups.battery",), "warning"),))  # fmt: skip
@@ -607,7 +614,7 @@ def ups_failure(u: Ups, failed: Iterable[str], load_w: float, g: Graph | None = 
         if (
             bypass in g.nodes
             and bypass not in gone
-            and g.reaches(["input"], bypass, without_inverters)
+            and g.reaches(["input"], bypass, without=without_inverters)
         ):
             return Failure(failed_t, available, load_kw, True, (), (
                 Problem("failure", f"{short}; {u.name} is on {name}, unprotected.",
@@ -620,11 +627,12 @@ def ups_failure(u: Ups, failed: Iterable[str], load_w: float, g: Graph | None = 
 def ups_n_minus_1(u: Ups, load_w: float) -> list[Failure]:
     """``ups_failure`` for each node of ``ups_graph`` but the output failed alone."""
     g = ups_graph(u)
-    return [ups_failure(u, [n], load_w, g) for n in g.nodes if n != "output"]
+    return [ups_failure(u, [n], load_w, g=g) for n in g.nodes if n != "output"]
 
 
+@keywords("g")
 def dc_failure(plant: DcPlant, feeds: list[CircuitResult], failed: Iterable[str],
-               g: Graph | None = None) -> Failure:  # fmt: skip
+               *, g: Graph | None = None) -> Failure:  # fmt: skip
     """The plant with the ``failed`` nodes of ``dc_graph`` out of service. Every load must
     still reach the AC input or the battery; the rectifiers still fed must carry the feeds'
     current, or the battery carries it for its runtime only, with a warning. Power is in kW at
@@ -649,19 +657,19 @@ def dc_failure(plant: DcPlant, feeds: list[CircuitResult], failed: Iterable[str]
     out = ", ".join(sorted(gone))
     sources = ["ac", "battery"]
     loads = [n for n, a in g.nodes.items() if a["kind"] == "load"]
-    lost = tuple(n.split(":", 1)[1] for n in loads if not g.reaches(sources, n, gone))
+    lost = tuple(n.split(":", 1)[1] for n in loads if not g.reaches(sources, n, without=gone))
     load_a = sum(a["load_a"] for n, a in g.nodes.items() if a["kind"] == "fuse"
-                 and n not in gone and g.reaches(sources, n, gone))  # fmt: skip
+                 and n not in gone and g.reaches(sources, n, without=gone))  # fmt: skip
     rects = [n for n, a in g.nodes.items() if a["kind"] == "rectifier"]
-    live = [n for n in rects if n not in gone and g.reaches(["ac"], "bus", gone)
-            and g.reaches(["ac"], n, gone)]  # fmt: skip
+    live = [n for n in rects if n not in gone and g.reaches(["ac"], "bus", without=gone)
+            and g.reaches(["ac"], n, without=gone)]  # fmt: skip
     available_a = sum(g.nodes[n]["capacity_a"] for n in live)
     kw = plant.min_v / 1000
     problems = [Problem("failure", f"{out} out: {name} has no power path.", (f"loads.{name}",))
                 for name in lost]  # fmt: skip
     if available_a + 1e-9 < load_a:
         short = f"{out} out: {available_a:g} A of rectifiers left for {round(load_a, 2):g} A"
-        if g.reaches(["battery"], "bus", gone):
+        if g.reaches(["battery"], "bus", without=gone):
             problems.append(Problem("failure", f"{short}; {plant.name} is on battery, for its "
                                     "runtime only.", ("plant.rectifiers",), "warning"))  # fmt: skip
         else:
@@ -675,7 +683,7 @@ def dc_failure(plant: DcPlant, feeds: list[CircuitResult], failed: Iterable[str]
 def dc_n_minus_1(plant: DcPlant, feeds: list[CircuitResult]) -> list[Failure]:
     """``dc_failure`` for each node of ``dc_graph`` but the loads failed alone."""
     g = dc_graph(plant, feeds)
-    return [dc_failure(plant, feeds, [n], g) for n, a in g.nodes.items() if a["kind"] != "load"]
+    return [dc_failure(plant, feeds, [n], g=g) for n, a in g.nodes.items() if a["kind"] != "load"]
 
 
 def to_networkx(g: Graph):
@@ -702,7 +710,7 @@ def topologic_cells(fit: Fit) -> list[dict]:
                     "length": (y1 - y0) / 1000, "height": ceiling,
                     "dictionary": {"name": name, "kind": sp.kind}})  # fmt: skip
     for p in fit.layout.racks:
-        x0, y0, x1, y1 = p.box
+        x0, y0, x1, y1 = p.box_mm
         h = (p.rack.rack_type.outer_height_mm or 2000) / 1000
         out.append({"origin": (x0 / 1000, y0 / 1000, 0.0), "width": (x1 - x0) / 1000,
                     "length": (y1 - y0) / 1000, "height": h,

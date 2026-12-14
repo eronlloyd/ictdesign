@@ -25,7 +25,7 @@ def test_every_planned_rack_is_placed_in_its_room_by_row_and_phase():
     fit = fit_layout(plan)
     assert len(fit.layout.racks) == sum(r.racks.value for s in plan.spaces for r in s.rows)
     for p in fit.layout.racks:
-        assert p.space.holds(p.box)
+        assert p.space.holds(p.box_mm)
         assert p.tags[0].startswith("phase-")
         assert p.facility_id.startswith(p.space.name)
     by_group = {}

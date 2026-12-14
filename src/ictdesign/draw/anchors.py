@@ -28,6 +28,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from ..errors import ICTDesignError
+from ..problems import Problem as BaseProblem
 from .drawing import Drawing
 from .shapes import Anchor, Group, Slot, Use
 from .transform import IDENTITY, Transform
@@ -46,12 +47,11 @@ class AnchorError(ICTDesignError):
 
 
 @dataclass(frozen=True, slots=True)
-class Problem:
+class Problem(BaseProblem):
     """Why a connection or placement is wrong: its ``kind`` and a ``message`` that says
     what to change."""
 
     kind: ProblemKind
-    message: str
 
 
 @dataclass(frozen=True, slots=True)

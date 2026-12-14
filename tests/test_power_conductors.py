@@ -98,7 +98,7 @@ def test_text_and_slugs_round_trip():
     for s in sizes():
         for m in ("cu", "al"):
             for stranding in ("solid", "stranded"):
-                c = conductor(s, m, stranding)
+                c = conductor(s, m, stranding=stranding)
                 assert parse(c.text) == c == conductor(c.slug)
     assert conductor("16 AWG").text == "16 AWG Cu"
     assert conductor("6 AWG").text == "6 AWG Cu" and conductor("6 AWG").stranding == "stranded"
@@ -111,7 +111,9 @@ def test_text_and_slugs_round_trip():
 def test_resistance_with_length_and_temperature():
     c = conductor("12 AWG Cu")
     assert resistance_ohm(c, 1000) == c.ohm_per_km_20c
-    assert resistance_ohm(c, 100, 75) == pytest.approx(c.ohm_per_km_20c / 10 * (1 + 0.00393 * 55))
+    assert resistance_ohm(c, 100, temperature_c=75) == pytest.approx(
+        c.ohm_per_km_20c / 10 * (1 + 0.00393 * 55)
+    )
     assert loop_ohm(c, 50) == pytest.approx(2 * resistance_ohm(c, 50))
     assert loop_ohm(c, 50, sets=2) == pytest.approx(resistance_ohm(c, 50))
     with pytest.raises(ConductorError, match="negative"):
@@ -119,7 +121,7 @@ def test_resistance_with_length_and_temperature():
     with pytest.raises(ConductorError, match="at least one"):
         loop_ohm(c, 1, sets=0)
     with pytest.raises(ConductorError, match="No temperature coefficient"):
-        resistance_ohm(conductor("12 AWG CCA"), 10, 40)
+        resistance_ohm(conductor("12 AWG CCA"), 10, temperature_c=40)
     assert resistance_ohm(conductor("12 AWG CCA"), 10) > 0
 
 
