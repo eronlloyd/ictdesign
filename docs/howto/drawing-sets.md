@@ -124,6 +124,52 @@ or the first (`baseline`):
 True
 ```
 
+## Pens and line weights
+
+A set prints its lines in the widths of a pen table when given one. A
+[`draw.pens.PenTable`](../reference/draw/pens.md) names pens by their widths on paper and the
+pen each layer takes; `PenTable.standard()` is [`pens.toml`](../reference/data/pens.md): the
+ISO 128-2 series from 0.13 to 2 mm, with walls and rooms wide, equipment and pathways medium,
+cabling thin and every label, dimension and note fine. With `pens` set, each view's lines print
+in their layer's pen, a sublayer taking its parent's (`cabling/fiber`) or its annotation's
+(`cabling/labels`); lines on no layer of the table, and the frame, title block and notes, move
+to the nearest pen at or above their width. `pen_table` prints the table on a sheet:
+
+```python
+from ictdesign.draw import Drawing, Line, Rect, Text, standard_layers
+from ictdesign.draw.pens import PenTable
+from ictdesign.draw.sheets import Project, Sheet, SheetSet, View, pen_table
+
+plan = Drawing(layers=standard_layers()).add(
+    Rect(0, 0, 19200, 13200, stroke="#000", width=50.0, layer="spaces"),
+    Rect(2000, 2000, 600, 1200, stroke="#000", width=10.0, layer="equipment"),
+    Line(2300, 3200, 9000, 3200, stroke="#000", width=5.0, layer="cabling"),
+    Text(9600, 6600, "Data hall 1", 400, layer="labels"),
+)
+pens = PenTable.standard()
+ss = SheetSet(Project("Example data center"), [], cover=False, index_number="", pens=pens)
+plan_box, notes_box = ss.split(notes=True)[0], ss.notes_box()
+ss.sheets.append(
+    Sheet(
+        "T-101",
+        "Floor plan",
+        [View(plan, plan_box, "1:50", "Floor plan", "1")],
+        tables=[(pen_table(pens), notes_box[0], notes_box[1])],
+    )
+)
+pens_page = ss.pages()[0]
+print(pens.for_layer("cabling/labels"), pens.snap(0.3))
+print(ss.check())
+```
+
+<!-- output: pens_page as sheet-pens.svg -->
+![Sheet T-101 with the data hall's walls printed wide, the rack medium and the cable thin, and the pen table in the notes column listing each pen, its width and its layers](images/sheet-pens.svg)
+
+`check` reports lines that print at a width on no pen of the table, as a set's own extra shapes
+can. The layer pens are this library's convention for now, to be checked against the US
+National CAD Standard's plotting guidelines; make your own table with `PenTable` for an office
+standard.
+
 ## Schedules as tables
 
 Every schedule on a sheet is a [`draw.sheets.Table`](../reference/draw/sheets.md): an equipment
@@ -165,6 +211,37 @@ Level 3,3.110,Training,30,45,3
 
 <!-- output: table as room-schedule-table.svg -->
 ![A room schedule grouped by level, with units in its headings](images/room-schedule-table.svg)
+
+When a schedule is issued again, `compare_tables` marks what changed since the last issue: rows
+are matched by their key columns, so a row that only moved is left alone, and every added or
+changed row of the new issue is drawn in a revision cloud with a delta holding the revision.
+Rows that are gone are named in a note under the table, and `changes` lists every change, for a
+revision narrative or a transmittal:
+
+```pycon
+>>> from ictdesign.draw.sheets import compare_tables
+>>> revised = Table.from_records(
+...     "Room schedule",
+...     cols,
+...     [
+...         Heading("Level 2"),
+...         {"room": "2.101", "type": "Huddle", "seats": 6, "load": 6, "displays": 1},
+...         {"room": "2.102", "type": "Boardroom", "seats": 16, "load": 22, "displays": 2},
+...         Heading("Level 3"),
+...         {"room": "3.112", "type": "Training", "seats": 24, "load": 36, "displays": 2},
+...     ],
+... )
+>>> diff = compare_tables(rooms, revised, "B", keys=("Room",))
+>>> for c in diff.changes:
+...     print(c.kind, c.key[0], *c.columns)
+changed 2.101 Seats
+added 3.112
+removed 3.110
+>>> clouded = Drawing(title="Room schedule, revision B").add(*diff.table.draw(8, 0)).fit(4)
+```
+
+<!-- output: clouded as room-schedule-revision.svg -->
+![The room schedule's revision B: the changed and added rows clouded with a B delta, and the removed room named under the table](images/room-schedule-revision.svg)
 
 ## Sections, details and the north arrow
 
@@ -229,6 +306,61 @@ print(ss.targets())
 `check` reports a mark whose target view isn't in the set, two views with the same `ref`, and a
 target with no view number for the bubble to read; the bubble of a mark that points nowhere
 draws question marks, so the page shows it too.
+
+## Match lines
+
+A plan too big for one sheet is cut into views, each showing part of it with `crop`, and a match
+line on each marks where it continues. Put a [`draw.marks.MatchLine`](../reference/draw/marks.md)
+in the view's `match_lines`, along the cut in the plan's own units, naming the `ref` of the view
+that carries on and the `side` it lies on (to the right or left of the line from `at` to `to`, as
+on the page). The set draws a heavy phantom line with what it reads, `MATCH LINE · SEE 2/T-102`,
+filled in and linked as a reference mark's bubble is:
+
+```python
+from ictdesign.draw import Drawing, Rect, Text
+from ictdesign.draw.marks import MatchLine
+from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
+
+plan = Drawing().add(
+    Rect(0, 0, 38400, 13200, stroke="#000", width=50.0),
+    Text(9600, 6600, "Data hall 1, west", 400),
+    Text(28800, 6600, "Data hall 1, east", 400),
+)
+ss = SheetSet(Project("Example data center"), [], cover=False, index_number="")
+box = ss.split(notes=True)[0]
+cut = ((19200, 0), (19200, 13200))
+west = View(
+    plan,
+    box,
+    "1:50",
+    "Floor plan, west",
+    "1",
+    crop=(0, 0, 19200, 13200),
+    ref="west",
+    match_lines=(MatchLine("east", *cut, side="left"),),
+)
+east = View(
+    plan,
+    box,
+    "1:50",
+    "Floor plan, east",
+    "1",
+    crop=(19200, 0, 19200, 13200),
+    ref="east",
+    match_lines=(MatchLine("west", *cut, side="right"),),
+)
+ss.sheets += [
+    Sheet("T-101", "Floor plan, west", [west]),
+    Sheet("T-102", "Floor plan, east", [east]),
+]
+west_page = ss.pages()[0]
+print(ss.check())
+```
+
+<!-- output: west_page as sheet-match-line.svg -->
+![Sheet T-101 with the west half of data hall 1 and a match line along its east edge reading MATCH LINE · SEE 1/T-102](images/sheet-match-line.svg)
+
+`check` reports a match line whose view isn't in the set, as it does a reference mark's.
 
 ## Tags on plans
 
@@ -299,6 +431,54 @@ disagree:
 <!-- output: plan as door-swings.svg -->
 ![A room with a single door swinging in and a pair swinging out, tagged](images/door-swings.svg)
 
+## Key plans
+
+A key plan in the title block shows where on the whole floor each sheet sits. Give the set a
+`keyplan`, a small drawing of the floor in any units, and each sheet the `key_areas` it shows:
+the `Meta` ids of the key plan's areas, or boxes in its units, as a view's `crop`. Every title
+block draws the key plan with that sheet's areas shaded
+([`key_outlines`](../reference/draw/sheets.md) finds them):
+
+```python
+from ictdesign.draw import Drawing, Meta, Rect, Text
+from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
+
+plan = Drawing().add(
+    Rect(0, 0, 38400, 13200, stroke="#000", width=50.0),
+    Text(9600, 6600, "Data hall 1, west", 400),
+    Text(28800, 6600, "Data hall 1, east", 400),
+)
+key = Drawing().add(
+    Rect(0, 0, 19200, 13200, stroke="#000", width=200.0, meta=Meta(id="west")),
+    Rect(19200, 0, 19200, 13200, stroke="#000", width=200.0, meta=Meta(id="east")),
+    Rect(38400, 3000, 6000, 7000, stroke="#000", width=200.0, meta=Meta(id="tr")),
+)
+ss = SheetSet(Project("Example data center"), [], cover=False, index_number="", keyplan=key)
+box = ss.split(notes=True)[0]
+ss.sheets += [
+    Sheet(
+        "T-101",
+        "Floor plan, west",
+        [View(plan, box, "1:50", "Floor plan, west", "1", crop=(0, 0, 19200, 13200))],
+        key_areas=("west",),
+    ),
+    Sheet(
+        "T-102",
+        "Floor plan, east",
+        [View(plan, box, "1:50", "Floor plan, east", "1", crop=(19200, 0, 19200, 13200))],
+        key_areas=((19200, 0, 19200, 13200),),
+    ),
+]
+keyed = ss.pages()[0]
+print(ss.check())
+```
+
+<!-- output: keyed as sheet-key-plan.svg -->
+![Sheet T-101 with the west half of data hall 1, and in the title block a key plan of the hall and its telecom room with the west half shaded](images/sheet-key-plan.svg)
+
+`check` reports a key area that isn't a rectangle or polygon of the key plan, and key areas on a
+set with no key plan.
+
 ## Keynotes
 
 A keynote is a note kept once for the whole set and tagged, with its key in a hexagon, wherever
@@ -360,6 +540,60 @@ the register as an error and a keynote no sheet tags as a warning: T3 above can 
 it applies or removed. `rename_keynote` changes a key in the register and in every view's tags;
 `merge` brings in another set's register, keeping this one's key for a note it already has.
 
+## General notes, symbols and abbreviations
+
+A set opens with a sheet of what holds on every sheet: the general notes, the symbols, and the
+abbreviations. Give the set a `general_number` and it draws that sheet after the sheet index,
+from the set itself: the `general_notes` numbered, every symbol the views draw (reference marks,
+the north arrow, keynote tags) with each sheet's legend entries once each, and only those of the
+project's `abbreviations` that some page or general note uses as a whole word:
+
+```python
+from ictdesign.draw import Drawing, Rect, Text
+from ictdesign.draw.marks import Reference
+from ictdesign.draw.sheets import Legend, Project, Sheet, SheetSet, View, swatch
+
+plan = Drawing().add(
+    Rect(0, 0, 19200, 13200, stroke="#000", width=50.0), Text(9600, 6600, "TR-1", 400)
+)
+ss = SheetSet(
+    Project("Example data center"),
+    [],
+    cover=False,
+    general_number="T-002",
+    general_notes=[
+        "Bond every rack to the TGB.",
+        "Field verify dimensions before fabrication.",
+    ],
+    abbreviations={
+        "TGB": "Telecommunications grounding busbar",
+        "TR": "Telecommunications room",
+        "UPS": "Uninterruptible power supply",
+    },
+)
+box = ss.split(notes=True)[0]
+cut = Reference("section", "S1", (2000, 3000), (2000, 9000))
+ss.sheets += [
+    Sheet(
+        "T-101",
+        "Floor plan",
+        [View(plan, box, "1:50", "Floor plan", "1", marks=(cut,), north_deg=0.0)],
+        legend=Legend("Legend", [(swatch("#dddddd"), "Cable tray")]),
+    ),
+    Sheet("T-301", "Sections", [View(plan, box, "1:100", "Section", "1", ref="S1")]),
+]
+general = ss.pages()[1]
+print(general.title)
+print(ss.abbreviations_used())
+```
+
+<!-- output: general as sheet-general.svg -->
+![Sheet T-002 with the general notes in the first column, the symbols (section mark, north arrow and cable tray) in the second and the abbreviations TGB and TR in a table in the third](images/sheet-general.svg)
+
+UPS isn't on any sheet, so it stays off the list. Keep the project's whole list in
+`abbreviations` and each set prints the part it needs. Give the set a `Sheet` with the general
+sheet's number to title it yourself or to add views to it.
+
 ## Checking the set
 
 `check` finds what would be wrong on paper: a sheet number that isn't a UDS number, repeated
@@ -382,6 +616,49 @@ T-101 scale Plan at 1:50 is 384 × 264 mm, more than its 200 × 188 mm box.
 ```
 
 <!-- output: none (the same placeholder plan, drawn on sheet T-101 above) -->
+
+## Transmittals
+
+An issue of the set goes out with a transmittal: who it goes to and why, the sheets sent, and
+lines for the sender and the receiver to sign.
+[`draw.transmittal`](../reference/draw/transmittal.md) draws it from the set, so it lists every
+sheet issued at the revision it sends (a sheet whose `revisions` names it, or that names none),
+on letter paper for a set in US units and A4 for a metric one:
+
+```python
+from ictdesign.draw.sheets import Project, Sheet, SheetSet
+from ictdesign.draw.store import Revision
+from ictdesign.draw.transmittal import Transmittal, transmittal
+
+ss = SheetSet(
+    Project("Example data center", "P-001", firm="Example Design Group"),
+    [
+        Sheet("T-101", "Floor plan"),
+        Sheet("T-301", "Sections", revisions=("A",)),
+        Sheet("T-501", "Details"),
+    ],
+    revisions=[
+        Revision("A", "2026-12-01", note="Issued for review"),
+        Revision("B", "2026-12-15", note="Issued for permit"),
+    ],
+)
+sent = transmittal(
+    ss,
+    Transmittal(
+        "TR-002",
+        "Owner's representative\nExample Owner LLC",
+        "For approval",
+        remarks=["Revision B clouds the changes since revision A."],
+    ),
+)
+print([p.title for p in sent])
+```
+
+<!-- output: sent[0] as transmittal.svg -->
+![Transmittal TR-002 to the owner's representative, issued for approval at revision B, listing sheets T-000, T-001, T-101 and T-501 with lines to sign at the foot](images/transmittal.svg)
+
+T-301 was issued at revision A only, so it isn't on the list. `ss.pdf(sent + ss.pages())` puts
+the transmittal in front of the set in one PDF.
 
 ## Learn more
 

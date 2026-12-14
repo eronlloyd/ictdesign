@@ -34,10 +34,10 @@ from dataclasses import dataclass
 from functools import cache
 
 from ..data import rows
-from ..problems import Problem
+from ..problems import Problem as BaseProblem
 from .doors import DoorError, HardwareSet, Opening, lock_function
 
-__all__ = ["OCCUPANCIES", "Rule", "Use", "EgressProblem", "rule", "rules", "check"]
+__all__ = ["OCCUPANCIES", "Rule", "Use", "Problem", "rule", "rules", "check"]
 
 OCCUPANCIES = ("A", "B", "E", "F", "H", "I", "M", "R", "S", "U")  # IBC 2021 chapter 3 groups
 _DELAYED_OK = ("B", "F", "I", "M", "R", "S", "U")  # IBC 2021 1010.2.12; needs validation
@@ -96,19 +96,19 @@ class Use:
 
 
 @dataclass(frozen=True, slots=True)
-class EgressProblem(Problem):
+class Problem(BaseProblem):
     """A broken egress or fire door rule; ``refs`` are the opening tag and set name, and
     ``source`` the edition and clause."""
 
 
-def check(opening: Opening, hardware: HardwareSet, use: Use = Use()) -> list[EgressProblem]:
+def check(opening: Opening, hardware: HardwareSet, use: Use = Use()) -> list[Problem]:
     """The egress and fire door rules ``opening``, with its ``hardware`` set, breaks in ``use``."""
-    found: list[EgressProblem] = []
+    found: list[Problem] = []
     refs = (opening.tag, hardware.name)
     cats = {h.category for h in hardware.items}
 
     def add(slug, message, severity="error"):
-        found.append(EgressProblem(slug, f"Opening {opening.tag}: {message}", refs, severity,
+        found.append(Problem(slug, f"Opening {opening.tag}: {message}", refs, severity,
                                    rule(slug).cite))  # fmt: skip
 
     if opening.fire_rated:

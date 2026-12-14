@@ -260,3 +260,183 @@ def test_dxf_cuts_the_geometry_of_a_clipped_group_where_it_has_no_clip():
     box = bbox.extents(doc.modelspace())
     assert (box.extmin.x, box.extmax.x) == pytest.approx((5, 15))
     assert (box.extmin.y, box.extmax.y) == pytest.approx((-15, -5))  # DXF is y up
+
+
+def _doors(rows):
+    from ictdesign.draw.sheets import Heading
+
+    cols = [Column("Door", 16, key="door"), Column("Hardware set", 24, key="set"),
+            Column("Lock", 30, key="lock")]  # fmt: skip
+    recs = [Heading("Level 1")] + [{"door": d, "set": s, "lock": lk} for d, s, lk in rows]
+    return Table.from_records("Door schedule", cols, recs)
+
+
+def test_compare_tables_marks_added_and_changed_rows():
+    from ictdesign.draw.sheets import RowChange, compare_tables
+
+    old = _doors([("101", "HW-1", "Passage"), ("102", "HW-2", "Storeroom"),
+                  ("104", "HW-1", "Passage")])  # fmt: skip
+    new = _doors([("102", "HW-3", "Storeroom"), ("101", "HW-1", "Passage"),
+                  ("105", "HW-1", "Passage")])  # fmt: skip
+    d = compare_tables(old, new, "B")
+    assert d.changes == (RowChange("changed", ("102",), ("Hardware set",)),
+                         RowChange("added", ("105",)), RowChange("removed", ("104",)))  # fmt: skip
+    assert d.counts() == {"added": 1, "changed": 1, "removed": 1}
+    assert d.table.marks == ["", "B", "", "B"]  # the moved but unchanged row is not marked
+    assert d.table.notes == ["Removed in revision B: 104."]
+    assert compare_tables(old, new, "B", keys=("Door",)).table.marks == d.table.marks
+    assert compare_tables(old, old, "B").changes == ()
+    assert not compare_tables(old, new, "B", removed_note=False).table.notes
+
+
+def test_compare_tables_refuses_what_it_cannot_match():
+    from ictdesign.draw.sheets import compare_tables
+
+    old = _doors([("101", "HW-1", "Passage")])
+    with pytest.raises(SheetError, match="same columns"):
+        compare_tables(old, Table("Door schedule", [Column("Door", 16)], [("101",)]), "B")
+    twice = _doors([("101", "HW-1", "Passage"), ("101", "HW-2", "Passage")])
+    with pytest.raises(SheetError, match="share the key"):
+        compare_tables(old, twice, "B")
+    with pytest.raises(SheetError, match="share the key"):
+        compare_tables(twice, old, "B")
+
+
+def test_marked_rows_draw_one_cloud_per_run_and_split_with_their_marks():
+    from ictdesign.draw import Polyline
+
+    t = _doors([(str(100 + i), "HW-1", "Passage") for i in range(12)])
+    t.marks = ["", "B", "B", "", "C", "", "", "", "", "", "", "", "B"]
+    shapes = t.draw(0, 0)
+    clouds = [s for s in shapes if isinstance(s, Polyline)]
+    deltas = [s.text for s in shapes if isinstance(s, Text) and s.text in ("B", "C")]
+    assert len(clouds) == 3 and deltas == ["B", "C", "B"]
+    parts = t.split(t.height() / 2)
+    assert len(parts) > 1
+    assert [m for p in parts for m in p.marks if m] == ["B", "B", "C", "B"]
+    assert all(len(p.marks) == len(p.rows) for p in parts)
+
+
+def _general_set() -> SheetSet:
+    from ictdesign.draw.keynotes import KeynoteRef, KeynoteRegister
+    from ictdesign.draw.marks import Reference
+
+    plan = Drawing().add(Rect(0, 0, 19200, 13200, stroke="#000", width=50.0),
+                         Text(9600, 6600, "TR-1", 400))  # fmt: skip
+    ss = SheetSet(Project("Example", stamps=()), [], general_number="T-002",
+                  general_notes=["Bond every rack to the TGB."],
+                  abbreviations={"TR": "Telecommunications room",
+                                 "TGB": "Telecommunications grounding busbar",
+                                 "UPS": "Uninterruptible power supply"},
+                  keynotes=KeynoteRegister().add("T1", "Bond the tray."))  # fmt: skip
+    box = ss.split(notes=True)[0]
+    plan_view = View(plan, box, "1:50", "Plan", "1", north_deg=0.0,
+                     marks=(Reference("section", "S1", (2000, 3000), (2000, 9000)),),
+                     keynotes=(KeynoteRef("T1", (5000, 5000)),))  # fmt: skip
+    ss.sheets += [
+        Sheet("T-101", "Plan", [plan_view], legend=Legend("Legend", [(swatch("#ddd"), "Tray")])),
+        Sheet(
+            "T-301",
+            "Sections",
+            [View(plan, box, "1:100", "Section", "1", ref="S1")],
+            legend=Legend("Legend", [(swatch("#eee"), "Tray")]),
+        ),  # fmt: skip
+    ]
+    return ss
+
+
+def _keyed_set() -> SheetSet:
+    from ictdesign.draw import Meta
+
+    plan = Drawing().add(Rect(0, 0, 38400, 13200, stroke="#000", width=50.0))
+    key = Drawing().add(
+        Rect(0, 0, 19200, 13200, stroke="#000", width=200.0, meta=Meta(id="west")),
+        Group(
+            (
+                Polygon(
+                    ((19200, 0), (38400, 0), (38400, 13200), (19200, 13200)),
+                    stroke="#000",
+                    width=200.0,
+                ),
+            ),
+            meta=Meta(id="east"),
+        ),  # fmt: skip
+    )
+    ss = SheetSet(Project("Example", stamps=()), [], cover=False, index_number="", keyplan=key)
+    box = ss.split(notes=True)[0]
+    ss.sheets += [
+        Sheet(
+            "T-101",
+            "West",
+            [View(plan, box, "1:50", crop=(0, 0, 19200, 13200))],
+            key_areas=("west",),
+        ),  # fmt: skip
+        Sheet(
+            "T-102",
+            "East",
+            [View(plan, box, "1:50", crop=(19200, 0, 19200, 13200))],
+            key_areas=("east",),
+        ),  # fmt: skip
+        Sheet("T-103", "Whole", [View(plan, box, "fit")], key_areas=((0, 0, 38400, 13200),)),
+    ]
+    return ss
+
+
+def test_general_sheet_follows_the_index_and_lists_what_the_set_uses():
+    ss = _general_set()
+    assert [s.number for s in ss.ordered()][:3] == ["T-000", "T-001", "T-002"]
+    pages = ss.pages()
+    general = pages[2]
+    assert general.title == "T-002 General notes, symbols and abbreviations"
+    texts = [it.text for it, _, _ in general.walk() if isinstance(it, Text)]
+    for heading in ("GENERAL NOTES", "SYMBOLS", "ABBREVIATIONS"):
+        assert heading in texts
+    assert "Bond every rack to the TGB." in texts
+    # only the abbreviations some page or general note uses, as whole words, A to Z
+    assert ss.abbreviations_used() == {"TGB": "Telecommunications grounding busbar",
+                                       "TR": "Telecommunications room"}  # fmt: skip
+    assert "UPS" not in texts and "Telecommunications room" in texts
+    # the marks, north arrow and keynote the views draw, then each legend description once
+    described = [text for _, text in ss.symbols()]
+    assert described[0].startswith("Section mark") and "North arrow" in described
+    assert any(d.startswith("Keynote") for d in described) and described.count("Tray") == 1
+    assert not any(d.startswith("Detail mark") for d in described)
+    assert ss.check(pages) == []
+
+
+def test_no_general_sheet_unless_numbered():
+    ss = _general_set()
+    ss.general_number = ""
+    assert "T-002" not in [s.number for s in ss.ordered()]
+    given = _general_set()
+    given.sheets.append(Sheet("T-002", "General information"))
+    assert [s.title for s in given.ordered()][2] == "General information"
+    texts = [it.text for it, _, _ in given.pages()[2].walk() if isinstance(it, Text)]
+    assert "ABBREVIATIONS" in texts
+
+
+def test_key_plan_shades_the_part_each_sheet_shows():
+    from ictdesign.draw.sheets import KEY_SHADE, key_outlines
+
+    ss = _keyed_set()
+    assert key_outlines(ss.keyplan, "east") == [((19200, 0), (38400, 0), (38400, 13200),
+                                                 (19200, 13200))]  # fmt: skip
+    shaded = []
+    for page in ss.pages():
+        polys = [it for it, _, _ in page.walk() if isinstance(it, Polygon)
+                 and it.fill == KEY_SHADE]  # fmt: skip
+        (p,) = polys
+        shaded.append((min(x for x, _ in p.points), max(x for x, _ in p.points)))
+    (w0, w1), (e0, e1), (a0, a1) = shaded
+    assert w1 == pytest.approx(e0) and a0 == pytest.approx(w0) and a1 == pytest.approx(e1)
+    assert ss.check() == []
+
+
+def test_check_finds_key_areas_the_key_plan_lacks():
+    ss = _keyed_set()
+    ss.sheets[0].key_areas = ("north",)
+    (p,) = ss.check()
+    assert p.kind == "keyplan" and "'north'" in p.message
+    ss.keyplan = None
+    assert {p.message for p in ss.check()} == {"The sheet shades key areas but the set has no "
+                                               "key plan."}  # fmt: skip

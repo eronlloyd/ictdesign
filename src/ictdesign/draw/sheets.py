@@ -55,7 +55,9 @@ from dataclasses import dataclass, field, replace
 
 from .._compat import alias, keywords
 from ..errors import ICTDesignError
+from ..precision import COINCIDENT_MM
 from ..problems import Problem as BaseProblem
+from .diff import cloud
 from .drawing import (
     INK,
     MUTED,
@@ -80,7 +82,17 @@ from .keynotes import (
     printable,
     refs_in,
 )
-from .marks import Reference, draw_reference, north_arrow
+from .marks import (
+    MATCH_STYLE,
+    MatchLine,
+    Reference,
+    bubble,
+    draw_match_line,
+    draw_reference,
+    match_style,
+    north_arrow,
+)
+from .pens import PenTable, repen
 from .shapes import (
     Arc,
     Circle,
@@ -635,7 +647,9 @@ class Table:
     ``links`` gives a link for each row (``Meta.href``; ``""`` for none), so a row of a sheet
     index jumps to its sheet. A ``Heading`` among the rows groups those after it. ``from_records``
     builds one from records (dicts) by each column's ``key`` and ``format``, and ``csv`` writes
-    it as CSV, with each column's unit in its heading."""
+    it as CSV, with each column's unit in its heading. ``marks`` gives a revision for each row
+    (``""`` for none): a marked row is drawn in a revision cloud with a delta holding the
+    revision, as ``compare_tables`` marks the rows that changed since the last issue."""
 
     title: str
     columns: list[Column]
@@ -643,6 +657,7 @@ class Table:
     size: float = 2.0  # text height, mm
     notes: list[str] = field(default_factory=list)
     links: list[str] = field(default_factory=list)
+    marks: list[str] = field(default_factory=list)  # a revision per row, "" for none
 
     @classmethod
     def from_records(
@@ -709,6 +724,7 @@ class Table:
         room = height - self.size * 2.4 - self._head_h()
         rows: list = []
         links: list[str] = []
+        marks: list[str] = []
         used = 0.0
         group: Heading | None = None
         for i, r in enumerate(self.rows):
@@ -718,27 +734,36 @@ class Table:
                 carry = [rows.pop()] if last_is_heading else []  # no heading left alone
                 if carry and self.links:
                     links.pop()
+                if carry and self.marks:
+                    marks.pop()
                 out.append(Table(self.title if not out else f"{self.title} (continued)",
-                                 self.columns, rows, self.size, links=links))  # fmt: skip
-                rows, links, used = [], [], 0.0
+                                 self.columns, rows, self.size, links=links,
+                                 marks=marks))  # fmt: skip
+                rows, links, marks, used = [], [], [], 0.0
                 if carry:
                     rows, used = carry, self._row_h(carry[0])
                     if self.links:
                         links.append("")
+                    if self.marks:
+                        marks.append("")
                 elif group is not None and not isinstance(r, Heading):
                     cont = Heading(f"{group.text} (continued)")
                     rows, used = [cont], self._row_h(cont)
                     if self.links:
                         links.append("")
+                    if self.marks:
+                        marks.append("")
                 h = self._row_h(r)
             if isinstance(r, Heading):
                 group = r
             rows.append(r)
             if self.links:
                 links.append(self.links[i] if i < len(self.links) else "")
+            if self.marks:
+                marks.append(self.marks[i] if i < len(self.marks) else "")
             used += h
         title = self.title if not out else f"{self.title} (continued)"
-        out.append(Table(title, self.columns, rows, self.size, self.notes, links))
+        out.append(Table(title, self.columns, rows, self.size, self.notes, links, marks))
         return out
 
     def draw(self, x: float, y: float) -> list:
@@ -748,8 +773,15 @@ class Table:
         y += sz * 2.4
         top = y
         spans: list[tuple[float, float]] = []  # rows the column rules cross (not headings)
+        marked: list[tuple[str, float, float]] = []  # revision, top and bottom of marked rows
         for i, row in enumerate([tuple(c.label.upper() for c in self.columns), *self.rows]):
             h = self._row_h(row)
+            mark = self.marks[i - 1] if 0 < i <= len(self.marks) else ""
+            if mark:
+                if marked and marked[-1][0] == mark and abs(marked[-1][2] - y) < COINCIDENT_MM:
+                    marked[-1] = (mark, marked[-1][1], y + h)
+                else:
+                    marked.append((mark, y, y + h))
             if i == 0:
                 out.append(Rect(x, y, self.width, h, fill="#e9e8e3", stroke=INK, width=0.25,
                                 layer="notes"))  # fmt: skip
@@ -794,6 +826,11 @@ class Table:
                 out.append(Line(cx, a, cx, b, stroke=INK, width=0.13, layer="notes"))
             cx += col.width_mm
         out.append(Rect(x, top, self.width, y - top, stroke=INK, width=0.35, layer="notes"))
+        for rev, y0, y1 in marked:
+            pad, inset = sz * 0.5, sz * 0.12  # scallops bulge out: keep them off the next rows
+            c = cloud((x - pad, y0 + inset, x + self.width + pad, y1 - inset), sz * 1.0)
+            out.append(replace(c, stroke=INK, width=0.35, layer="notes"))
+            out += revision_delta(x - pad - sz * 2.2, (y0 + y1) / 2 + sz * 0.9, sz * 2.6, rev)
         y += sz
         for n in self.notes:
             for line in wrap(n, sz * 0.9, self.width):
@@ -801,6 +838,94 @@ class Table:
                                 layer="notes"))  # fmt: skip
                 y += sz * 1.3
         return out
+
+
+def revision_delta(x: float, y: float, size: float, revision: str) -> list:
+    """A revision delta: a triangle ``size`` wide holding ``revision``, its base centered
+    under (x, y)."""
+    h = size * math.sqrt(3) / 2
+    tri = ((x - size / 2, y), (x + size / 2, y), (x, y - h))
+    return [Polygon(tri, fill=PAPER_COLOR, stroke=INK, width=0.35, layer="notes"),
+            Text(x, y - h * 0.36, revision, size * 0.42, color=INK, layer="notes")]  # fmt: skip
+
+
+@dataclass(frozen=True, slots=True)
+class RowChange:
+    """One row that changed between two issues of a table: ``kind`` (``"added"``,
+    ``"changed"`` or ``"removed"``), its ``key`` (the cells of the key columns) and, for a
+    changed row, the headings of the columns that changed."""
+
+    kind: str
+    key: tuple[str, ...]
+    columns: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class TableDiff:
+    """The new issue of a table with its changed rows marked (``table``), and the
+    ``changes``, in the new table's order, then the removed rows in the old one's."""
+
+    table: Table
+    changes: tuple[RowChange, ...]
+
+    def counts(self) -> dict[str, int]:
+        """How many rows were added, changed and removed."""
+        out = {"added": 0, "changed": 0, "removed": 0}
+        for c in self.changes:
+            out[c.kind] += 1
+        return out
+
+
+def compare_tables(old: Table, new: Table, revision: str, keys: Sequence[int | str] = (0,),
+                   removed_note: bool = True) -> TableDiff:  # fmt: skip
+    """What changed in a schedule since its last issue: ``new`` with every added or changed
+    row marked with ``revision`` (a revision cloud and a delta when drawn), the changes, and,
+    with ``removed_note``, a note under the table naming the rows removed. Rows are matched by
+    their ``keys`` columns (indexes or headings), so a row that moved keeps its identity;
+    ``Heading`` rows are not compared. Both tables must have the same columns."""
+    if [c.label for c in old.columns] != [c.label for c in new.columns]:
+        raise SheetError("compare_tables needs both tables to have the same columns.")
+    names = [c.heading for c in new.columns]
+    idx = [k if isinstance(k, int) else names.index(k) for k in keys]
+
+    def key(row) -> tuple[str, ...]:
+        return tuple(row[i] for i in idx)
+
+    before: dict[tuple[str, ...], tuple] = {}
+    for r in old.rows:
+        if not isinstance(r, Heading):
+            if key(r) in before:
+                raise SheetError(f"Two rows of the old {old.title!r} share the key {key(r)}.")
+            before[key(r)] = r
+    marks: list[str] = []
+    changes: list[RowChange] = []
+    seen: set[tuple[str, ...]] = set()
+    for r in new.rows:
+        if isinstance(r, Heading):
+            marks.append("")
+            continue
+        k = key(r)
+        if k in seen:
+            raise SheetError(f"Two rows of the new {new.title!r} share the key {k}.")
+        seen.add(k)
+        was = before.get(k)
+        if was is None:
+            changes.append(RowChange("added", k))
+            marks.append(revision)
+        elif tuple(was) != tuple(r):
+            cols = tuple(n for n, a, b in zip(names, was, r, strict=True) if a != b)
+            changes.append(RowChange("changed", k, cols))
+            marks.append(revision)
+        else:
+            marks.append("")
+    gone = [k for k in before if k not in seen]
+    changes += [RowChange("removed", k) for k in gone]
+    notes = list(new.notes)
+    if removed_note and gone:
+        listed = ", ".join(" ".join(k) for k in gone)
+        notes.append(f"Removed in revision {revision}: {listed}.")
+    table = replace(new, notes=notes, marks=marks)
+    return TableDiff(table, tuple(changes))
 
 
 # --- views, legends and notes ---------------------------------------------------------------
@@ -825,7 +950,8 @@ class View:
 
     ``keynotes`` tags keynotes of the set's register on the view (``draw.keynotes``), placed
     in the drawing's units; with ``model_keynotes`` (the default) every part of the drawing
-    whose ``Meta`` data names a keynote is tagged too."""
+    whose ``Meta`` data names a keynote is tagged too. ``match_lines`` mark where a plan cut
+    into views continues (``draw.marks.MatchLine``)."""
 
     drawing: Drawing
     box: Box
@@ -839,7 +965,10 @@ class View:
     marks: tuple[Reference, ...] = ()
     north_deg: float | None = None  # a north arrow, turned from straight up the page
     keynotes: tuple[KeynoteRef, ...] = ()
-    model_keynotes: bool = True  # tag parts whose Meta data names a keynote
+    model_keynotes: bool = True
+    match_lines: tuple[
+        MatchLine, ...
+    ] = ()  # where the plan continues in other views  # tag parts whose Meta data names a keynote
 
     TITLE_MM = 12.0  # the room the view title takes under the view
 
@@ -1203,6 +1332,68 @@ def keynotes_block(notes: list[Keynote], x: float, y: float, width: float,
     return out, yy - y
 
 
+def _symbols_block(entries: list[tuple[list, str]], x: float, y: float, width: float,
+                   size: float = 2.0) -> list:  # fmt: skip
+    """Symbols under a title: each sample at its own size in a column as wide as the widest,
+    its description wrapped beside it, with a gap between rows."""
+    out: list = [Text(x, y + size * 0.8, "SYMBOLS", size * 1.25, color=INK, anchor="start",
+                      layer="notes")]  # fmt: skip
+    boxes = [Drawing(items=list(sample)).bounds() or (0.0, 0.0, 12.0, 5.0)
+             for sample, _ in entries]  # fmt: skip
+    col = max([12.0, *(b[2] - b[0] for b in boxes)]) + size * 2
+    yy = y + size * 2.6
+    for (sample, text), (x0, y0, _x1, y1) in zip(entries, boxes, strict=True):
+        lines = wrap(text, size, width - col)
+        h = max(y1 - y0, len(lines) * size * 1.35)
+        t = Transform.translate(x - x0, yy + (h - (y1 - y0)) / 2 - y0)
+        out += [_moved(it, t) for it in sample]
+        top = yy + (h - len(lines) * size * 1.35) / 2 + size * 0.7
+        for i, line in enumerate(lines):
+            out.append(Text(x + col, top + i * size * 1.35, line, size, color=INK,
+                            anchor="start", layer="notes"))  # fmt: skip
+        yy += h + size * 1.5
+    return out
+
+
+def pen_table(pens: PenTable, size: float = 2.0) -> Table:
+    """``pens`` as a table to print on a sheet: each pen, its width and the layers that take
+    it."""
+    rows = []
+    for name, w in sorted(pens.pens.items(), key=lambda p: p[1]):
+        on = ", ".join(lay for lay, pen in pens.layers.items() if pen == name)
+        rows.append((name, f"{w:g}", on))
+    cols = [Column("Pen", 26), Column("Width", 16, "end", "mm"), Column("Layers", 64)]
+    return Table("Pen table", cols, rows, size, notes=[pens.name] if pens.name else [])
+
+
+KEY_SHADE = "#b9b8b2"  # the part of the key plan a sheet shows
+
+
+def key_outlines(drawing: Drawing, area: str | Box) -> list[tuple[tuple[float, float], ...]]:
+    """The outlines a key plan shades for ``area``, in the drawing's units: a box (x, y, width,
+    height) as is, or every rectangle and polygon whose ``Meta`` id is ``area``, or that sits in
+    a group with that id. Empty when no shape has the id."""
+    if not isinstance(area, str):
+        x, y, w, h = area
+        return [((x, y), (x + w, y), (x + w, y + h), (x, y + h))]
+    out: list[tuple[tuple[float, float], ...]] = []
+
+    def visit(items, t: Transform, hit: bool) -> None:
+        for it in items:
+            here = hit or getattr(getattr(it, "meta", None), "id", "") == area
+            if isinstance(it, Group):
+                visit(it.items, t @ it.transform, here)
+            elif here and isinstance(it, Rect):
+                corners = ((it.x, it.y), (it.x + it.w, it.y), (it.x + it.w, it.y + it.h),
+                           (it.x, it.y + it.h))  # fmt: skip
+                out.append(tuple(t.apply(*p) for p in corners))
+            elif here and isinstance(it, Polygon):
+                out.append(tuple(t.apply(*p) for p in it.points))
+
+    visit(drawing.items, IDENTITY, False)
+    return out
+
+
 # --- the project, the sheet and the set ------------------------------------------------------
 
 
@@ -1243,7 +1434,9 @@ class Sheet:
     """One sheet: its UDS ``number`` and ``title``, the views on it, its ``notes`` (numbered,
     in the sheet notes area above the title block's left edge), ``legend``, ``tables`` and
     other placed shapes (``items``, in sheet mm). ``revisions`` names the set's revisions this
-    sheet was issued at; empty means all of them."""
+    sheet was issued at; empty means all of them. ``key_areas`` are what the title block's key
+    plan shades on this sheet: ``Meta`` ids of the key plan's areas, or boxes (x, y, width,
+    height) in its units, such as a view's ``crop`` (``key_outlines``)."""
 
     number: str
     title: str
@@ -1254,6 +1447,7 @@ class Sheet:
     tables: list[tuple[Table, float, float]] = field(default_factory=list)  # table, x, y
     items: list = field(default_factory=list)
     revisions: tuple[str, ...] = ()
+    key_areas: tuple[str | Box, ...] = ()  # what the key plan shades: Meta ids or boxes
 
 
 @dataclass(frozen=True, slots=True)
@@ -1288,10 +1482,16 @@ class SheetSet:
     index_number: str = "T-001"
     min_text_mm: float = 1.8
     min_line_mm: float = 0.13
-    keyplan: Drawing | None = None
+    keyplan: Drawing | None = None  # drawn in every title block, shading each sheet's key_areas
     system: str = ""  # the scales views pick from; the paper's when empty
     order: str = ""  # disciplines first, in this order (``"TEM"``); then the UDS order
     keynotes: KeynoteRegister | None = None  # the set's keynotes (draw.keynotes)
+    pens: PenTable | None = None  # the pens lines print in (draw.pens); widths as drawn if None
+    general_number: str = ""  # the general notes, symbols and abbreviations sheet; none if ""
+    general_notes: list[str] = field(default_factory=list)  # notes that hold on every sheet
+    abbreviations: dict[str, str] = field(default_factory=dict)  # the project's, all of them
+
+    GENERAL_TITLE = "General notes, symbols and abbreviations"
 
     def __post_init__(self):
         self.paper = paper(self.paper)
@@ -1326,7 +1526,8 @@ class SheetSet:
 
     # the set
     def ordered(self) -> list[Sheet]:
-        """Every sheet in set order: the cover, the index, then by discipline and number."""
+        """Every sheet in set order: the cover, the index, the general sheet, then by
+        discipline and number."""
         given = {s.number: s for s in self.sheets}
         out = []
         if self.cover:
@@ -1335,6 +1536,9 @@ class SheetSet:
             out.append(
                 given.pop(self.index_number, None) or Sheet(self.index_number, "Sheet index")
             )
+        if self.general_number:
+            n = self.general_number
+            out.append(given.pop(n) if n in given else Sheet(n, self.GENERAL_TITLE))
         rest = list(given.values())
 
         def key(s: Sheet):
@@ -1422,11 +1626,94 @@ class SheetSet:
         return Table("Sheet index", cols, rows, size, links=links)
 
     def pages(self) -> list[Drawing]:
-        """Every sheet as a page, in set order, numbered n of N."""
+        """Every sheet as a page, in set order, numbered n of N. The general sheet is drawn
+        last, so it lists the abbreviations the other pages use."""
         sheets = self.ordered()
-        return [self._page(s, i + 1, len(sheets)) for i, s in enumerate(sheets)]
+        out: dict[int, Drawing] = {}
+        later = []
+        for i, s in enumerate(sheets):
+            if self.general_number and s.number == self.general_number:
+                later.append(i)
+            else:
+                out[i] = self._page(s, i + 1, len(sheets))
+        for i in later:
+            used = self.abbreviations_used(list(out.values()))
+            out[i] = self._page(sheets[i], i + 1, len(sheets), used)
+        return [out[i] for i in range(len(sheets))]
 
-    def _page(self, sheet: Sheet, n: int, total: int) -> Drawing:
+    # the general sheet
+    def symbols(self) -> list[tuple[list, str]]:
+        """The symbols the set uses, as legend entries (sample shapes, description): the
+        reference marks, north arrow and keynote tag its views draw, then every sheet's legend
+        entries, once for each description."""
+        views = [v for s in self.ordered() for v in s.views]
+        kinds = {m.kind for v in views for m in v.marks}
+        found: dict[str, list] = {}
+        if "section" in kinds:
+            cut = Reference("section", "-", (0.0, 0.0), (14.0, 0.0))
+            found["Section mark: the cut and the way it looks; view number over sheet"] = (
+                draw_reference(cut, lambda x, y: (x, y), 1.0, "1", "T-301"))  # fmt: skip
+        if "detail" in kinds:
+            det = Reference("detail", "-", (0.0, 0.0), radius=4.0, bubble_deg=0.0)
+            found["Detail mark: the area enlarged; view number over sheet"] = draw_reference(
+                det, lambda x, y: (x, y), 1.0, "1", "T-501"
+            )
+        if "elevation" in kinds:
+            found["Elevation mark: the way it looks; view number over sheet"] = bubble(
+                0.0, 0.0, "1", "T-401", look=(1.0, 0.0)
+            )
+        if any(v.north_deg is not None for v in views):
+            found["North arrow"] = north_arrow(0.0, 0.0, 0.0, 10.0)
+        if self.keynotes and any(v.keynote_refs() for v in views):
+            from .tags import Placed, Tag, _half
+
+            tag = Tag((0, 0), "T1", "hexagon", "notes")
+            hw, hh = _half(tag, 2.0)
+            found["Keynote: see the keynotes on the sheet"] = printable(
+                Placed(tag, (hw, 0.0), hw, hh, 2.0, False).shapes())  # fmt: skip
+        for s in self.ordered():
+            for sample, text in s.legend.entries if s.legend else []:
+                found.setdefault(text, sample)
+        return [(sample, text) for text, sample in found.items()]
+
+    def abbreviations_used(self, pages: list[Drawing] | None = None) -> dict[str, str]:
+        """The set's ``abbreviations`` that some text on ``pages`` (every page but the general
+        sheet's when None) or a general note uses, as a whole word, in alphabetical order."""
+        if pages is None:
+            pages = [p for p in self.pages() if p.title.split(" ", 1)[0] != self.general_number]
+        texts = [it.text for p in pages for it, _, _ in p.walk() if isinstance(it, Text)]
+        text = "\n".join(texts + self.general_notes)
+        return {a: self.abbreviations[a] for a in sorted(self.abbreviations, key=str.casefold)
+                if re.search(rf"(?<!\w){re.escape(a)}(?!\w)", text)}  # fmt: skip
+
+    def abbreviations_table(self, used: dict[str, str], width: float,
+                            size: float = 2.2) -> Table:  # fmt: skip
+        """The abbreviations ``used``, as a table at most ``width`` wide."""
+        cols = [Column("Abbreviation", 30), Column("Meaning", min(width - 30, 110))]
+        return Table("Abbreviations", cols, list(used.items()), size)
+
+    def _general(self, used: dict[str, str]) -> list:
+        """The general sheet's content: general notes, symbols, then the abbreviations flowing
+        down and across the columns left."""
+        boxes = self.split(cols=4)
+        out: list = []
+        x, y, w, _ = boxes[0]
+        if self.general_notes:
+            shapes, _ = notes_block("General notes", self.general_notes, x, y, w)
+            out += shapes
+        x, y, w, _ = boxes[1]
+        found = self.symbols()
+        if found:
+            out += _symbols_block(found, x, y, w)
+        if used:
+            x, y, w, h = boxes[2]
+            for part in self.abbreviations_table(used, w).split(h):
+                out += part.draw(x, y)
+                x += w + 10
+        return out
+
+    def _page(self, sheet: Sheet, n: int, total: int,
+              abbreviations: dict[str, str] | None = None) -> Drawing:  # fmt: skip
         p = self.paper
         styles: dict[str, Style] = {}
         d = Drawing(view=(0, 0, p.width_mm, p.height_mm), units="mm", stroke=0.25, font=2.5,
@@ -1438,17 +1725,21 @@ class SheetSet:
         d.add(*self._title_block(sheet, n, total))
         if n == 1 and self.cover:
             d.add(*self._cover(sheet, styles))
-            return d
+            return self._snapped(d)
         if sheet.number == self.index_number:
             x, y, _, h = self.area
             t = self.index_table()
             for part in t.split(h):
                 d.add(*part.draw(x, y))
                 x += part.width + 10
+        if self.general_number and sheet.number == self.general_number:
+            d.add(*self._general(abbreviations or {}))
         for v in sheet.views:
             for name, lay in v.drawing.layers.items():  # the view's layers, as it declared them
                 d.layers.setdefault(name, lay)
             items, s, box = v.place(self.system, styles, min_width=self.min_line_mm)
+            if self.pens is not None:
+                items = repen(items, d, self.pens)
             d.add(Group(tuple(items), title=v.title, clip=box if v.crop else None))
             refs = v.keynote_refs()
             if refs:
@@ -1461,6 +1752,14 @@ class SheetSet:
                     number, on = targets.get(m.target, ("", ""))
                     href = f"#{on}" if on and _anchor(on) else ""
                     d.add(*draw_reference(m, vt.apply, vt.scale_factor, number, on, href))
+            if v.match_lines:
+                vt, _, _ = v.transform(self.system)
+                styles.setdefault(MATCH_STYLE, match_style())
+                targets = self.targets()
+                for ml in v.match_lines:
+                    number, on = targets.get(ml.target, ("", ""))
+                    href = f"#{on}" if on and _anchor(on) else ""
+                    d.add(*draw_match_line(ml, vt.apply, number, on, href))
             if v.north_deg is not None:
                 bx, by, bw, _ = v.box
                 d.add(*north_arrow(bx + bw - 10, by + 12, v.north_deg))
@@ -1484,6 +1783,13 @@ class SheetSet:
         for table, tx, ty in sheet.tables:
             d.add(*table.draw(tx, ty))
         d.add(*sheet.items)
+        return self._snapped(d)
+
+    def _snapped(self, d: Drawing) -> Drawing:
+        """``d`` with every line at the nearest pen at or above its width, when the set has a
+        pen table; views were already put in their layers' pens."""
+        if self.pens is not None:
+            d.items = repen(d.items, d, self.pens, by_layer=False)
         return d
 
     def _border(self) -> list:
@@ -1632,6 +1938,11 @@ class SheetSet:
                                 anchor="start", layer=tb))  # fmt: skip
                 kv = View(self.keyplan, kb, "NTS")
                 items, _, _ = kv.place("metric", {})
+                kt, _, _ = kv.transform("metric")
+                for area in sheet.key_areas:
+                    for ring in key_outlines(self.keyplan, area):
+                        out.append(Polygon(tuple(kt.apply(*p) for p in ring), fill=KEY_SHADE,
+                                           layer=tb))  # fmt: skip
                 out += [replace(it, layer=tb) if hasattr(it, "layer") else it for it in items]
         rule(ttl_top, 0.5)
         label("Sheet title", ttl_top + 3.5)
@@ -1684,8 +1995,18 @@ class SheetSet:
         given out of order; views whose drawing doesn't fit their box at their scale; text
         smaller than ``min_text_mm`` and lines thinner than ``min_line_mm`` at print size;
         and reference marks (``View.marks``) whose target view isn't in the set, two views
-        with one ``ref``, or a target with no view number for its bubble to read."""
+        with one ``ref``, or a target with no view number for its bubble to read; and, with a
+        pen table (``pens``), lines that print at a width on no pen."""
         out: list[Problem] = self._check_references() + self._check_keynotes()
+        for s in self.sheets:
+            if s.key_areas and self.keyplan is None:
+                out.append(_on(s.number, "keyplan", "The sheet shades key areas but the set "
+                                   "has no key plan."))  # fmt: skip
+                continue
+            for area in s.key_areas:
+                if self.keyplan is not None and not key_outlines(self.keyplan, area):
+                    out.append(_on(s.number, "keyplan", f"Key area {area!r} is no rectangle "
+                                       "or polygon of the key plan."))  # fmt: skip
         seen: set[str] = set()
         for s in self.sheets:
             if s.number in seen:
@@ -1718,7 +2039,7 @@ class SheetSet:
                 pages = []
         for page in pages:
             number = page.title.split(" ", 1)[0]
-            small, thin = 0, 0
+            small, thin, off = 0, 0, 0
             smallest, thinnest = math.inf, math.inf
             for it, t, _ in page.walk():
                 k = t.scale_factor
@@ -1735,10 +2056,16 @@ class SheetSet:
                     if 0 < wdt < self.min_line_mm - 1e-6:
                         thin += 1
                         thinnest = min(thinnest, wdt)
+                    if self.pens is not None and wdt > 0 and not self.pens.on_table(wdt):
+                        off += 1
             if small:
                 out.append(_on(number, "text", f"{small} texts smaller than "
                                    f"{self.min_text_mm:g} mm at print size, the smallest "
                                    f"{smallest:.2f} mm."))  # fmt: skip
+            if off and self.pens is not None:
+                out.append(_on(number, "pens", f"{off} lines print at widths on no pen of "
+                                   f"the pen table ({', '.join(f'{w:g}' for w in self.pens.widths)}"
+                                   " mm)."))  # fmt: skip
             if thin:
                 out.append(_on(number, "lines", f"{thin} lines thinner than "
                                    f"{self.min_line_mm:g} mm at print size, the thinnest "
@@ -1761,16 +2088,18 @@ class SheetSet:
         targets = self.targets()
         for s in self.sheets:
             for v in s.views:
-                for m in v.marks:
-                    name = f"{m.kind.title()} mark on {v.title or 'a view'}"
-                    if m.target not in targets:
+                named = [(f"{m.kind.title()} mark", m.target) for m in v.marks]
+                named += [("Match line", ml.target) for ml in v.match_lines]
+                for what, target in named:
+                    name = f"{what} on {v.title or 'a view'}"
+                    if target not in targets:
                         out.append(_on(s.number, "reference", f"{name} points to view "
-                                           f"{m.target!r}, which no sheet in the set "
+                                           f"{target!r}, which no sheet in the set "
                                            "has."))  # fmt: skip
-                    elif not targets[m.target][0]:
+                    elif not targets[target][0]:
                         out.append(_on(s.number, "reference", f"{name} points to view "
-                                           f"{m.target!r}, which has no view number for "
-                                           "its bubble."))  # fmt: skip
+                                           f"{target!r}, which has no view number for "
+                                           "it to show."))  # fmt: skip
         return out
 
     def pdf(self, pages: list[Drawing] | None = None) -> bytes:
