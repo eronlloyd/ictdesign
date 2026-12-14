@@ -68,11 +68,13 @@ from .shapes import (
 from .symbols import (
     ArrowLine,
     CrossOut,
+    DropShadow,
     Generator,
     GradientFill,
     HashLine,
     LinePatternFill,
     MarkerLine,
+    OuterGlow,
     PointPatternFill,
     ShapeburstFill,
     SimpleFill,
@@ -93,6 +95,7 @@ TYPES = {cls.__name__: cls for cls in (
     Meta, Hatch, Style, Layer, Transform, Anchor, Slot, SimpleLine, SimpleFill, MarkerLine,
     HashLine, ArrowLine, CrossOut, LinePatternFill, PointPatternFill, GradientFill,
     ShapeburstFill, TextBackground, TextShadow, SimpleMarker, Generator,
+    DropShadow, OuterGlow,
 )}  # fmt: skip
 
 
