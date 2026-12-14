@@ -166,12 +166,12 @@ def transmittal(ss, t: Transmittal) -> list[Drawing]:
         d.add(*part.draw(x0, y))
         y += part.height() + 6
     if t.remarks:
-        shapes, rh = notes_block("Remarks", t.remarks, x0, y, tw, 2.2)
+        shapes, rh = notes_block("Remarks", t.remarks, x0, y, tw, size=2.2)
         if y + rh > h - MARGIN_MM - sign_h:
             d = page(len(pages) + 1)
             pages.append(d)
             y = MARGIN_MM
-            shapes, rh = notes_block("Remarks", t.remarks, x0, y, tw, 2.2)
+            shapes, rh = notes_block("Remarks", t.remarks, x0, y, tw, size=2.2)
         d.add(*shapes)
     ys0 = h - MARGIN_MM - 10
     for x, label in ((x0, "Sent by"), (x0 + tw / 2 + 4, "Received by")):
