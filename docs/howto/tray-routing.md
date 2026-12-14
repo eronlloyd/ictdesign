@@ -177,7 +177,7 @@ validation (pending). Supports go within 2 ft of each fitting and at most a span
 >>> from ictdesign.pathways.detail import counts, pathway_plan
 >>> d = pathway_plan(wide)
 >>> sorted(counts(d).items())
-[('bend', 2), ('rung', 71), ('splice', 4), ('support', 8), ('waterfall', 13)]
+[('bend', 2), ('rung', 71), ('splice', 4), ('support', 12), ('waterfall', 13)]
 ```
 
 <!-- output: d as tray-pathways-detail.svg -->
@@ -285,25 +285,85 @@ warning (cable-dam): 72 cables drop out of Row A (pathway:Row A:1) to A6 across 
 ## Supports
 
 [`pathways.components`](../reference/pathways/components.md) places supports under each
-straight run: one within 2 ft of each fitting it meets (NEMA VE 2, needs validation, pending)
-and the rest at most one support span apart, a trapeze and its two hanger rods over the floor, a
-stand under a raised floor. `check_supports` finds those that need a second look: a hanger rod
-that runs through a light, a sprinkler head, a duct, a beam or another tray above, and a
-fitting with no support within 2 ft on one of its runs. The plans ring them in red. Here a
-light fixture sits where one of Row A's rods comes down:
+straight run by the rules in
+[`support_rules.toml`](https://github.com/eronlloyd/ictdesign/blob/main/src/ictdesign/data/support_rules.toml),
+each with its source (NEC 392.30(A), NEC 358.30(A) and NEMA VE 2; all need validation,
+pending): one at each end, within 2 ft of a fitting or of a free end of tray (3 ft of a
+conduit's end), the rest at most one support span apart, and every splice within a quarter
+span of a support, moving the nearest support onto the splice where the spans allow. A run
+short enough for one support within reach of both its ends gets one hanger, not two. Over
+the floor each support is a trapeze and its two hanger rods; under a raised floor, a stand.
+`check_supports` finds those that need a second look: a hanger rod that runs through a
+light, a sprinkler head, a duct, a beam or another tray above, a fitting with no support
+within 2 ft on one of its runs, a gap over a span, a free end left out of reach and a splice
+too far from a support. The plans ring them in red. Here a light fixture sits where one of Row A's rods comes down:
 
 ```pycon
 >>> from ictdesign.pathways.components import check_supports
 >>> from ictdesign.spaces.floor import Keepout
->>> wide.floor.keepouts.append(Keepout("Light 1", rect(6100, 1400, 600, 150), "lighting", 3000, 3100))
+>>> wide.floor.keepouts.append(Keepout("Light 1", rect(6600, 1400, 600, 150), "lighting", 3000, 3100))
 >>> for p in check_supports(wide):
 ...     print(p)
-warning (support-clash): A hanger rod of pathway:Row A:1:support:2 runs through Light 1 (lighting): move the support along the tray or hang it from a bridge across.
+warning (support-clash): A hanger rod of pathway:Row A:1:support:3 runs through Light 1 (lighting): move the support along the tray or hang it from a bridge across.
 >>> d = pathway_plan(wide, title="Hall 1: supports to check")
 ```
 
 <!-- output: d as tray-supports.svg -->
 ![The hall's trays with a light fixture over Row A and the hanger rod through it ringed in red](images/tray-supports.svg)
+
+## Waterfalls at the cabinet front
+
+Cables are patched at the front of a cabinet, so a row's tray runs over its cabinets with a
+waterfall on its front edge. The waterfall is a curved lip that reaches 100 mm past the
+tray's edge (`WATERFALL_LIP_MM`), and the cables spill over it, so the tray sits where that
+lip meets the cabinet face. `check_waterfalls` warns of a lip more than 25 mm behind the
+face or out over the aisle (`FRONT_TOLERANCE_MM`), with how far to move the tray. The hall's
+24 in row trays run over the middle of their cabinets:
+
+```pycon
+>>> from dataclasses import replace
+>>> from ictdesign.pathways.components import check_waterfalls
+>>> wide = hall("generic:ladder-24x4", 609.6)
+>>> found = check_waterfalls(wide)
+>>> len(found)
+12
+>>> print(found[0])
+warning (waterfall-front): waterfall:A1:Row A: the waterfall's lip is 130 mm behind the front of A1: move the tray 130 mm forward, so the waterfall's lip meets the cabinet face.
+```
+
+The cabinets face south with their faces at 2400 and 6400 mm, so each row's centerline goes
+half a tray width (304.8 mm) plus the lip (100 mm) north of that, and the spine with them:
+
+```pycon
+>>> from dataclasses import replace
+>>> from ictdesign.pathways.components import check_waterfalls
+>>> from ictdesign.pathways.detail import pathway_plan
+>>> y_a, y_b = 2400 - 304.8 - 100, 6400 - 304.8 - 100
+>>> front = replace(
+...     wide,
+...     pathways=[
+...         replace(wide.pathways[0], points=((1200, y_a), (10500, y_a))),
+...         replace(wide.pathways[1], points=((1200, y_b), (10500, y_b))),
+...         replace(wide.pathways[2], points=((10500, y_a), (10500, y_b))),
+...     ],
+... )
+>>> check_waterfalls(front)
+[]
+>>> d = pathway_plan(front, title="Hall 1: waterfall lips on the cabinet faces")
+```
+
+<!-- output: d as tray-waterfalls-front.svg -->
+![The hall's row trays moved over the cabinets so each waterfall's curved lip meets the cabinet face](images/tray-waterfalls-front.svg)
+
+A tray that stops at a cabinet, such as a feed to an MDA or an entrance room, drops its
+cables off its end instead: `drops` finds a pathway ending up to 150 mm short of a rack
+(`spaces.routes.END_REACH_MM`), and the waterfall goes across the tray's end. Center the
+cabinet on the tray's centerline and end the tray one lip short of its face;
+`check_waterfalls` says how far to extend or shorten the tray, and how far the cabinet is
+off the centerline.
+
+With vertical cable managers between the cabinets, the waterfalls will land over the managers
+and the cables run across into each cabinet; that comes with the cable managers in elevation.
 
 ## Change levels
 

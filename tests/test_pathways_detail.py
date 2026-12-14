@@ -1,6 +1,7 @@
 import doctest
 import math
 from dataclasses import replace
+from itertools import pairwise
 
 import pytest
 
@@ -145,10 +146,10 @@ def test_rods_straddle_the_tray():
 def test_support_clash_with_an_overhead_keepout():
     lay = room()
     assert components.check_supports(lay) == []  # a support within 2 ft of the bend each side
-    lay.floor.keepouts.append(Keepout("Light", rect(1800, 550, 250, 150), "lighting", 2700, 2800))
+    lay.floor.keepouts.append(Keepout("Light", rect(2700, 550, 150, 150), "lighting", 2700, 2800))
     clash = [p for p in components.check_supports(lay) if p.kind == "support-clash"]
     assert len(clash) == 1
-    assert clash[0].refs == ("pathway:Tray:1:support:1", "Light")
+    assert clash[0].refs == ("pathway:Tray:1:support:2", "Light")
     assert "Light (lighting)" in clash[0].message
     # Only the rod in the light is ringed (and the legend swatch).
     rings = [
@@ -157,17 +158,17 @@ def test_support_clash_with_an_overhead_keepout():
     assert len(rings) == 2
     rings = [r for r in rings if getattr(r, "meta", None) and r.meta.kind == "problem"]
     assert len(rings) == 1
-    assert (round(rings[0].cx), round(rings[0].cy)) == (1913, 638)
+    assert (round(rings[0].cx), round(rings[0].cy)) == (2771, 638)
     # Below the tray, or on the floor, it is no clash.
-    lay.floor.keepouts[-1] = Keepout("Light", rect(1800, 550, 250, 150), "lighting", 1000, 2000)
+    lay.floor.keepouts[-1] = Keepout("Light", rect(2700, 550, 150, 150), "lighting", 1000, 2000)
     assert not [p for p in components.check_supports(lay) if p.kind == "support-clash"]
 
 
 def test_support_clash_with_a_tray_above():
     lay = room()
-    lay.pathways.append(Pathway("Upper", ((1700, 640), (2200, 640)), 152.4, elevation_mm=2700))
+    lay.pathways.append(Pathway("Upper", ((2600, 640), (3000, 640)), 152.4, elevation_mm=2700))
     clash = [p for p in components.check_supports(lay) if p.kind == "support-clash"]
-    assert [p.refs for p in clash] == [("pathway:Tray:1:support:1", "Upper")]
+    assert [p.refs for p in clash] == [("pathway:Tray:1:support:2", "Upper")]
     assert "multi-tier trapeze" in clash[0].message
     # Lower it below Tray and the clash turns over: Tray's rods are clear, Upper's run through.
     lay.pathways[-1] = replace(lay.pathways[-1], elevation_mm=2000)
@@ -354,3 +355,98 @@ def test_vertical_pieces_in_ifc():
     assert riser.ifc_class == "IfcCableCarrierSegment" and len(top.ports) == 2
     joined = {frozenset(k.rsplit(":port:", 1)[0] for k in pair) for pair in m.connections}
     assert frozenset({top.key, riser.key}) in joined
+
+
+def test_supports_at_both_ends_and_near_every_splice():
+    from ictdesign.pathways.components import along, components, support_rules
+
+    lay = room()
+    parts = components(lay)
+    run = next(c for c in parts if c.key == "pathway:Tray:1:s1")
+    a = (500, 835)
+    at = sorted(along(a, (5500, 835), c.points[0][:2]) for c in parts
+                if c.key.startswith("pathway:Tray:1:support"))  # fmt: skip
+    assert at[0] <= 609.6  # the free end at the start: within 2 ft
+    span = run.product.span_m * 1000
+    assert all(q - p <= span for p, q in pairwise(at))
+    quarter = span * support_rules()["splice"]["fraction_of_span"]
+    splice = run.points[1][0] - a[0]
+    assert min(abs(splice - t) for t in at) <= quarter
+    assert components.__module__  # the rules come from data, each with its source
+    assert all(r["source"] for r in support_rules().values())
+
+
+def test_check_supports_finds_gaps_free_ends_and_splices():
+    lay = room()
+    parts = components.components(lay)
+    assert components.check_supports(lay, parts) == []
+    kept = [c for c in parts if c.key != "pathway:Tray:1:support:1"]  # the free end's
+    kinds = {p.kind for p in components.check_supports(lay, kept)}
+    assert "support-end" in kinds
+    gap = [c for c in parts if c.key != "pathway:Tray:1:support:2"]  # 3.9 m apart
+    assert "support-span" in {p.kind for p in components.check_supports(lay, gap)}
+    long = Layout(Floor("Hall", rect(0, 0, 12000, 4000), ceiling_mm=3000))
+    long.pathways.append(Pathway("Run", ((500, 800), (11500, 800)), 304.8, elevation_mm=2400,
+                                 product="generic:ladder-12x4"))  # fmt: skip
+    parts = components.components(long)
+    assert components.check_supports(long, parts) == []
+    splice = next(c.points[0][0] for c in parts if c.key == "pathway:Run:1:s2")
+    near = min((c for c in parts if c.kind == "support"),
+               key=lambda c: abs(c.points[0][0] - splice))  # fmt: skip
+    moved = [replace(c, points=tuple((splice + 1200, y, z) for _, y, z in c.points))
+             if c is near else c for c in parts]  # fmt: skip
+    kinds = {p.kind for p in components.check_supports(long, moved)}
+    assert "support-splice" in kinds
+
+
+def test_waterfalls_drop_at_the_cabinet_front():
+    lay = room()  # R1 faces south, its face at y = 1370; the tray runs over its middle
+    half, lip = product("generic:ladder-12x4").outer_mm / 2, components.WATERFALL_LIP_MM
+    (problem,) = components.check_waterfalls(lay)
+    assert problem.kind == "waterfall-front"
+    assert f"lip is {535 - half - lip:.0f} mm behind the front of R1" in problem.message
+    assert "forward" in problem.message
+    for y, ok in ((1370 - half - lip, True), (1370 - half, False)):  # lip on the face, or past
+        lay = room()
+        lay.pathways[0] = replace(lay.pathways[0], points=((500, y), (5500, y), (5500, 3500)))
+        parts = components.components(lay)
+        found = components.check_waterfalls(lay, parts)
+        assert (found == []) is ok
+        assert [c.arms for c in parts if c.kind == "waterfall"] == [((0.0, 1.0),)]  # its front
+        if not ok:
+            assert f"{lip:.0f} mm in front of" in found[0].message and "back" in found[0].message
+
+
+def test_supports_step_off_waterfalls():
+    lay = room()
+    lay.racks.clear()
+    lay.place(Rack(rack_type("generic-cabinet-42u-600x1070"), name="R1"), 2471, 300)
+    parts = components.components(lay)
+    (fall,) = [c for c in parts if c.kind == "waterfall"]
+    x = fall.points[0][0]  # 2771, where the second support would hang
+    sup = next(c for c in parts if c.key == "pathway:Tray:1:support:2")
+    clear = fall.width_mm / 2 + components.ROD_CLEARANCE_MM
+    assert abs(abs(sup.points[0][0] - x) - clear) < 1
+    assert components.check_supports(lay, parts) == []
+    back = [replace(c, points=tuple((x, y, z) for _, y, z in c.points)) if c is sup else c
+            for c in parts]  # fmt: skip
+    (clash,) = components.check_supports(lay, back)
+    assert clash.kind == "support-clash" and fall.key in clash.refs
+
+
+def test_a_tray_that_ends_at_a_cabinet_drops_off_its_end():
+    lay = Layout(Floor("TR", rect(0, 0, 6000, 4000), ceiling_mm=3000))
+    lip = components.WATERFALL_LIP_MM
+    lay.place(Rack(rack_type("generic-cabinet-42u-600x1070"), name="MDA"), 4000, 1700,
+              facing="west")  # front at x = 4000, centered on y = 2000  # fmt: skip
+    lay.pathways.append(Pathway("Feed", ((500, 2000), (4000 - lip, 2000)), 304.8,
+                                elevation_mm=2400, product="generic:ladder-12x4"))  # fmt: skip
+    parts = components.components(lay)
+    (fall,) = [c for c in parts if c.kind == "waterfall"]
+    assert fall.arms == ((1.0, 0.0),) and fall.points[0][:2] == (4000 - lip, 2000)
+    assert fall.width_mm == product("generic:ladder-12x4").outer_mm  # across the whole end
+    assert components.check_waterfalls(lay, parts) == []
+    lay.pathways[0] = replace(lay.pathways[0], points=((500, 2100), (3800, 2100)))
+    found = [p.message for p in components.check_waterfalls(lay)]
+    assert any("extend the tray 100 mm" in m for m in found)
+    assert any("100 mm off the tray's centerline" in m for m in found)

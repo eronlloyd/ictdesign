@@ -27,7 +27,9 @@ ladder rack, ``wireway``, ``conduit`` or ``jhook``) or a ``product`` from a cata
   ceiling over the floor, a stand on the slab under a raised floor);
 * ``jhook`` along a J-hook pathway, at its spacing and at each turn, instead of segments;
 * ``waterfall`` on an open tray's edge over each rack that drops out of it, one a rack
-  (``spaces.routes.drops``).
+  (``spaces.routes.drops``), on the edge toward the rack front, where its cables are
+  patched. ``check_waterfalls`` finds a row's tray whose waterfall lips miss the cabinet
+  faces.
 
 Each component has a stable ``key`` (``spaces.keys``): ``pathway:Ladder A:2`` for the second
 run, ``fitting:Ladder A:v1`` for the turn at its second point, ``fitting:Ladder A:r1+Ladder
@@ -86,8 +88,11 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
 __all__ = ["CARRIERS", "MATERIALS", "OPEN_TRAYS", "Product", "Component", "ComponentError",
            "Material", "along", "products", "product", "carrier_of", "components", "fill",
            "material_of", "fitting_radius", "sweep_radius", "section_length", "rods",
-           "check_supports", "check_fittings", "runs", "fitting_outline", "SNAP_MM",
-           "BEND_MULTIPLIER", "VERTICAL_KINDS", "fitting_kinds", "vertical_outline"]  # fmt: skip
+           "check_supports", "check_fittings", "check_waterfalls", "runs", "fitting_outline",
+           "SNAP_MM",
+           "BEND_MULTIPLIER", "VERTICAL_KINDS", "fitting_kinds", "vertical_outline",
+           "support_rules", "ROD_CLEARANCE_MM", "WATERFALL_LIP_MM",
+           "FRONT_TOLERANCE_MM"]  # fmt: skip
 
 Point3 = tuple[float, float, float]
 
@@ -695,35 +700,78 @@ def _run_name(o: Pathway, r: int, a, b, t: float) -> str:
 # --- the pieces ---------------------------------------------------------------------------------
 
 
+def support_rules() -> dict[str, dict]:
+    """The support placement rules of ``data/support_rules.toml``, by slug: ``span``,
+    ``fitting``, ``free-end``, ``splice`` and ``conduit-end``, each with the carriers it
+    applies to, its distance (``within_in``) or share of a span (``fraction_of_span``) and a
+    ``source``.
+
+    >>> support_rules()["free-end"]["within_in"]
+    24
+    """
+    return _support_rules()
+
+
+@cache
+def _support_rules() -> dict[str, dict]:
+    return {r["slug"]: r for r in data.rows("support_rules", "rule")}
+
+
+def _end_reach(carrier: str, fitting: bool) -> float:
+    """How far from a run's end, in mm, its end support may be: within 2 ft of a fitting or
+    a free end of tray, within 3 ft of a conduit's ends (``support_rules``)."""
+    rules = _support_rules()
+    if carrier == "conduit":
+        return in_to_mm(rules["conduit-end"]["within_in"])
+    return in_to_mm(rules["fitting" if fitting else "free-end"]["within_in"])
+
+
+def _near_splices(
+    at: list[float], section: float, length: float, span: float, reach: tuple[float, float]
+) -> list[float]:
+    """Support positions along a run adjusted so each splice (every ``section`` from its
+    start) has one within a quarter span of it."""
+    quarter = span * _support_rules()["splice"]["fraction_of_span"]
+    at = sorted(at)
+    k = 1
+    while k * section < length - _EPS:
+        pos = k * section
+        k += 1
+        if not at or min(abs(pos - q) for q in at) <= quarter + _EPS:
+            continue
+        for i in sorted(range(len(at)), key=lambda j: abs(at[j] - pos)):  # nearest first
+            moved = sorted([*at[:i], pos, *at[i + 1 :]])
+            if (all(q - p <= span + _EPS for p, q in pairwise(moved))
+                    and moved[0] <= reach[0] and moved[-1] >= length - reach[1]):  # fmt: skip
+                at = moved
+                break
+        else:
+            at = sorted([*at, pos])
+    return at
+
+
 def _supports(seg: Component, w: Pathway, layout: Layout, carrier: str, prod: Product,
-              top_z: float,
-              ends: tuple[bool, bool] = (False, False)) -> list[Component]:  # fmt: skip
-    """Supports under a straight run, at most a span apart. Where the run meets a fitting
-    (``ends``), one goes within ``FITTING_SUPPORT_MM`` of it, halfway there, and the rest are
-    spread between; a run with no fitting has them spread evenly along it."""
+              top_z: float, ends: tuple[bool, bool] = (False, False),
+              section: float | None = None) -> list[Component]:  # fmt: skip
+    """Supports under a straight run, by ``support_rules``: one near each end, halfway into
+    the reach the rule gives (2 ft of a fitting, which ``ends`` marks, or of a free end of
+    tray; 3 ft of a conduit's end), and the rest spread evenly between at most a span apart.
+    A run short enough for one support within reach of both ends gets one, not two. Where
+    the run comes in ``section`` lengths, each splice gets a support within a quarter span
+    of it: the nearest one moved onto it where the spans either side allow, else one more."""
     (x0, y0, z), (x1, y1, _) = seg.points
     length = seg.length_mm
     span = prod.span_m * 1000
-    near = min(FITTING_SUPPORT_MM / 2, length / 2)
-    lo = near if ends[0] else 0.0
-    hi = length - near if ends[1] else length
-    if hi - lo <= _EPS:
-        at = [length / 2]
+    reach0, reach1 = _end_reach(carrier, ends[0]), _end_reach(carrier, ends[1])
+    lo = min(reach0 / 2, length / 2)
+    hi = max(length - reach1 / 2, length / 2)
+    if hi - lo <= _EPS or (length / 2 <= min(reach0, reach1) and hi - lo < min(reach0, reach1)):
+        at = [length / 2]  # one support within reach of both ends: no double hanger
     else:
-        fixed = [on for on in ends if on]
         gaps = max(1, math.ceil((hi - lo) / span - _EPS / span))
-        if not fixed:  # evenly along the run, as before
-            at = [(i + 0.5) / gaps * length for i in range(gaps)]
-        elif len(fixed) == 2 and hi - lo < FITTING_SUPPORT_MM and length / 2 <= FITTING_SUPPORT_MM:
-            at = [length / 2]  # one support close enough to both fittings: no double hanger
-        elif len(fixed) == 2:  # near both fittings, and spread between
-            at = [lo + (hi - lo) * i / gaps for i in range(gaps + 1)]
-        else:  # from the fitting toward the free end, the last half a spacing short of it
-            free = hi - lo
-            n = max(1, math.ceil(free / span + 0.5 - _EPS / span))
-            step = free / (n - 0.5) if n > 1 else free
-            at = [lo + i * step for i in range(n)] if ends[0] else (
-                [hi - i * step for i in range(n)][::-1])  # fmt: skip
+        at = [lo + (hi - lo) * i / gaps for i in range(gaps + 1)]
+    if section and carrier in _support_rules()["splice"]["carriers"]:
+        at = _near_splices(at, section, length, span, (reach0, reach1))
     mount = "trapeze" if w.kind == "overhead" else "stand"
     out = []
     for i, t in enumerate(at):
@@ -866,6 +914,7 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
                     prod,
                     _ceiling(layout, a),
                     (n0 is not None, n1 is not None),
+                    section,
                 )
     for n in sorted(nodes.values(), key=lambda n: sorted(n.names)):
         kind, angle = n.kind()
@@ -894,12 +943,22 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
             continue
         served.add(d.rack)
         p = layout.racks[d.rack]
-        x0, y0, x1, y1 = p.box_mm
-        cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+        (fa, fb) = p.front_edge
+        cx, cy = (fa[0] + fb[0]) / 2, (fa[1] + fb[1]) / 2
         under = next(((a, b) for a, b in pairwise(w.points)
                       if along(a, b, d.point) is not None), (w.points[0], w.points[1]))  # fmt: skip
         ux, uy = _unit(*under)
-        nx, ny = -uy, ux  # a normal; point it at the rack, or its front when right over it
+        nx, ny = -uy, ux  # a normal; point it at the rack's front, outward when right over it
+        end = _free_end(layout, w, d.point, (cx, cy))
+        if end is not None:  # the tray stops at the rack: the waterfall across its end
+            nx, ny = end
+            rk = rack_key(layout, p)
+            out.append(Component(f"waterfall:{rk.removeprefix('rack:')}:{w.name}", "waterfall",
+                                 w.name, carrier, prod,
+                                 (_pt(d.point[0], d.point[1], w.elevation_mm),),
+                                 prod.outer_mm, prod.depth_mm, w.service,
+                                 arms=((nx + 0.0, ny + 0.0),), mount=rk))  # fmt: skip
+            continue
         side = (cx - d.point[0]) * nx + (cy - d.point[1]) * ny
         if abs(side) <= _EPS:
             from ..spaces.floor import FACINGS
@@ -915,7 +974,98 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
                              (_pt(d.point[0] + nx * h, d.point[1] + ny * h, w.elevation_mm),),
                              min(prod.outer_mm, 300.0), prod.depth_mm, w.service,
                              arms=((nx + 0.0, ny + 0.0),), mount=rk))  # fmt: skip
-    return out, short
+    return _clear_waterfalls(out), short
+
+
+def _free_end(layout: Layout, w: Pathway, at, toward) -> tuple[float, float] | None:
+    """The outward direction of ``w``'s end at ``at`` when that end meets no other pathway
+    and ``toward`` (a rack's front) lies beyond it, so the cables drop off the end; else
+    None."""
+    for end, prev in ((w.points[-1], w.points[-2]), (w.points[0], w.points[1])):
+        if math.dist(end, at) > SNAP_MM:
+            continue
+        ux, uy = _unit(prev, end)
+        if (toward[0] - end[0]) * ux + (toward[1] - end[1]) * uy <= _EPS:
+            return None
+        for o in layout.pathways:
+            if o is not w and any(along(a, b, end) is not None for a, b in pairwise(o.points)):
+                return None
+        return ux, uy
+    return None
+
+
+def _across_end(w: Pathway | None, c: Component) -> bool:
+    """Whether waterfall ``c`` lies across an end of ``w``, facing out along it."""
+    if w is None or len(w.points) < 2:
+        return False
+    for end, prev in ((w.points[-1], w.points[-2]), (w.points[0], w.points[1])):
+        ux, uy = _unit(prev, end)
+        ax, ay = c.arms[0]
+        if (math.dist(end, c.points[0][:2]) <= SNAP_MM and abs(ux * ay - uy * ax) <= PARALLEL
+                and ux * ax + uy * ay > 0):  # fmt: skip
+            return True
+    return False
+
+
+ROD_CLEARANCE_MM = 25.0  # between a hanger rod and the waterfall beside it
+WATERFALL_LIP_MM = 100.0  # how far a waterfall's curved lip reaches past the tray edge (4 in)
+
+
+def _clear_waterfalls(parts: list[Component]) -> list[Component]:
+    """Supports moved along their run, the least distance, so their hanger rods miss the
+    waterfalls on the tray's edges; one with no room either side stays, for
+    ``check_supports`` to report."""
+    falls: dict[str, list[Component]] = {}
+    for c in parts:
+        if c.kind == "waterfall":
+            falls.setdefault(c.pathway, []).append(c)
+    if not falls:
+        return parts
+    spans: dict[str, tuple[float, float, tuple[float, float]]] = {}
+    for c in parts:
+        if c.kind == "segment":
+            head, _, tail = c.key.rpartition(":")
+            run = head if tail[:1] == "s" and tail[1:].isdigit() else c.key  # a section
+            (x0, y0, _), (x1, y1, _) = c.points
+            lo, hi, a = spans.get(run, (math.inf, -math.inf, (x0, y0)))
+            ux, uy = c.arms[0]
+            t0, t1 = sorted(((x0 - a[0]) * ux + (y0 - a[1]) * uy,
+                             (x1 - a[0]) * ux + (y1 - a[1]) * uy))  # fmt: skip
+            spans[run] = (min(lo, t0), max(hi, t1), a)
+    out = []
+    for c in parts:
+        if c.kind != "support" or c.mount != "trapeze" or c.pathway not in falls:
+            out.append(c)
+            continue
+        run = c.key.rsplit(":support:", 1)[0]
+        ux, uy = c.arms[0]
+        lo, hi, a = spans.get(run, (-math.inf, math.inf, c.points[0][:2]))
+        t = (c.points[0][0] - a[0]) * ux + (c.points[0][1] - a[1]) * uy
+        blocked = []
+        for f in falls[c.pathway]:
+            fx, fy, _ = f.points[0]
+            ft = (fx - a[0]) * ux + (fy - a[1]) * uy
+            off = (
+                -(fx - a[0]) * uy
+                + (fy - a[1]) * ux
+                - (-(c.points[0][0] - a[0]) * uy + (c.points[0][1] - a[1]) * ux)
+            )
+            if abs(off) > c.width_mm / 2 + f.width_mm:  # on another run of the pathway
+                continue
+            blocked.append((ft - f.width_mm / 2 - ROD_CLEARANCE_MM,
+                            ft + f.width_mm / 2 + ROD_CLEARANCE_MM))  # fmt: skip
+        if not any(b0 < t < b1 for b0, b1 in blocked):
+            out.append(c)
+            continue
+        free = [q for b in blocked for q in b
+                if lo <= q <= hi and not any(b0 < q < b1 for b0, b1 in blocked)]  # fmt: skip
+        if not free:
+            out.append(c)
+            continue
+        q = min(free, key=lambda q: abs(q - t))
+        dx, dy = ux * (q - t), uy * (q - t)
+        out.append(replace(c, points=tuple(_pt(x + dx, y + dy, z) for x, y, z in c.points)))
+    return out
 
 
 def _arc(o, r: float, p, q, step_deg: float) -> list[tuple[float, float]]:
@@ -1104,13 +1254,20 @@ def rods(c: Component) -> list[tuple[float, float]]:
 def check_supports(layout: Layout, parts: Sequence[Component] | None = None) -> list:
     """Supports that clash or are missing, as ``ictdesign.problems.Problem`` warnings.
 
-    Two kinds:
+    Five kinds:
 
     * ``support-clash``: a trapeze's hanger rod that runs through an overhead keepout (a light,
-      a sprinkler head, a duct, a beam) or through another pathway above the tray it holds,
-      between the tray and the ceiling;
+      a sprinkler head, a duct, a beam), through another pathway above the tray it holds,
+      between the tray and the ceiling, or through a waterfall on the tray's edge (supports
+      are moved off waterfalls where the run has room, so this flags one that has none);
     * ``support-fitting``: an overhead bend, tee or cross with no support within
-      ``FITTING_SUPPORT_MM`` of the fitting on one of its runs.
+      ``FITTING_SUPPORT_MM`` of the fitting on one of its runs;
+    * ``support-span``: supports further apart than the run's support span;
+    * ``support-end``: a run's free end with no support within reach of it (2 ft for tray,
+      3 ft for conduit);
+    * ``support-splice``: a splice between sections more than a quarter span from a support.
+
+    The rules and their sources are in ``data/support_rules.toml`` (``support_rules``).
 
     Parameters
     ----------
@@ -1155,6 +1312,17 @@ def check_supports(layout: Layout, parts: Sequence[Component] | None = None) -> 
                                        f"{w.name} above {c.pathway}: move the support, or hang "
                                        "both from one multi-tier trapeze.", (c.key, w.name),
                                        "warning"))  # fmt: skip
+            for f in parts:
+                if f.kind != "waterfall" or f.pathway != c.pathway:
+                    continue
+                (fx, fy, _), (nx, ny) = f.points[0], f.arms[0]
+                out_mm = (q[0] - fx) * nx + (q[1] - fy) * ny
+                side_mm = -(q[0] - fx) * ny + (q[1] - fy) * nx
+                if (-ROD_CLEARANCE_MM <= out_mm <= WATERFALL_LIP_MM + ROD_CLEARANCE_MM
+                        and abs(side_mm) < f.width_mm / 2 + ROD_CLEARANCE_MM):  # fmt: skip
+                    out.append(Problem("support-clash", f"A hanger rod of {c.key} runs "
+                                       f"through {f.key}: move the support along the tray.",
+                                       (c.key, f.key), "warning"))  # fmt: skip
     sup = [c for c in parts if c.kind == "support"]
     for c in parts:
         if c.kind not in ("bend", "tee", "cross") or c.carrier in ("conduit", "jhook"):
@@ -1182,6 +1350,129 @@ def check_supports(layout: Layout, parts: Sequence[Component] | None = None) -> 
                                f"{FITTING_SUPPORT_MM:.0f} mm on its {', '.join(bare)} run"
                                f"{'s' if len(bare) > 1 else ''}: add one on each side.",
                                (c.key,), "warning", FITTING_SUPPORT_SOURCE))  # fmt: skip
+    return out + _check_runs(parts)
+
+
+def _check_runs(parts: Sequence[Component]) -> list:
+    """Each straight run's supports against ``support_rules``: no gap over a span
+    (``support-span``), a support within reach of each free end (``support-end``), and every
+    splice within a quarter span of a support (``support-splice``)."""
+    from ..problems import Problem
+
+    rules = _support_rules()
+    sup: dict[str, list[Component]] = {}
+    for c in parts:
+        if c.kind == "support":
+            sup.setdefault(c.key.split(":support:")[0], []).append(c)
+    fits = [c for c in parts if c.kind in fitting_kinds() and c.kind != "waterfall"]
+    out = []
+    for run in runs(parts):
+        if run.kind != "segment" or run.carrier == "jhook":
+            continue
+        a, b = run.points[0][:2], run.points[1][:2]
+        length = run.length_mm
+        span = run.product.span_m * 1000
+        at = sorted(
+            t for s in sup.get(run.key, ()) if (t := along(a, b, s.points[0][:2])) is not None
+        )
+        gaps = [q - p for p, q in pairwise([0.0, *at, length])]
+        inner = gaps[1:-1] if len(gaps) > 2 else []
+        if any(g > span + _EPS for g in inner):
+            out.append(Problem("support-span", f"{run.key} has supports {max(inner):.0f} mm "
+                               f"apart, more than its {span:.0f} mm span: add one between.",
+                               (run.key,), "warning", rules["span"]["source"]))  # fmt: skip
+        for end, gap in ((a, gaps[0]), (b, gaps[-1])):
+            at_fitting = any(
+                math.dist(end, f.points[0][:2]) <= max(f.reach_mm, f.width_mm / 2) + _EPS
+                for f in fits
+                if run.pathway in (f.pathways or (f.pathway,))
+            )
+            reach = _end_reach(run.carrier, at_fitting)
+            if not at_fitting and gap > reach + _EPS:
+                slug = "conduit-end" if run.carrier == "conduit" else "free-end"
+                out.append(Problem("support-end", f"{run.key}'s free end has no support within "
+                                   f"{reach:.0f} mm ({gap:.0f} mm to the nearest): add one "
+                                   "near the end.", (run.key,), "warning",
+                                   rules[slug]["source"]))  # fmt: skip
+        if run.carrier not in rules["splice"]["carriers"] or not at:
+            continue
+        quarter = span * rules["splice"]["fraction_of_span"]
+        for c in parts:
+            if c.kind != "segment" or not c.key.startswith(run.key + ":s") or c.key.endswith(
+                    ":s1"):  # fmt: skip
+                continue
+            t = along(a, b, c.points[0][:2])
+            if t is None:
+                continue
+            off = min(abs(t - q) for q in at)
+            if off > quarter + _EPS:
+                out.append(Problem("support-splice", f"The splice at the start of {c.key} is "
+                                   f"{off:.0f} mm from the nearest support, past a quarter span "
+                                   f"({quarter:.0f} mm): move a support or the splice.",
+                                   (c.key,), "warning", rules["splice"]["source"]))  # fmt: skip
+    return out
+
+
+FRONT_TOLERANCE_MM = 25.0  # a waterfall lip this close to the cabinet face is on it
+FRONT_SOURCE = (
+    "Design practice: a row's tray runs over its cabinets with the waterfall's curved lip on "
+    "the cabinet face, the patching side, so cables spill over it where they are patched "
+    "(needs validation, pending)"
+)
+
+
+def check_waterfalls(layout: Layout, parts: Sequence[Component] | None = None) -> list:
+    """Waterfalls off the cabinet front, as ``ictdesign.problems.Problem`` warnings of kind
+    ``waterfall-front``. A row's tray sits over its cabinets so that the curved lip of the
+    waterfall on its front edge, ``WATERFALL_LIP_MM`` past the edge, meets the cabinet face,
+    and the cables spill over it where they are patched. A lip more than
+    ``FRONT_TOLERANCE_MM`` behind the face or out over the aisle is reported with the
+    distance to move the tray. A tray that ends at a cabinet front drops its cables off its
+    end, the waterfall across it: there the lip should meet the face and the cabinet sit on
+    the tray's centerline. A tray that crosses the rack front to back is left alone."""
+    from ..problems import Problem
+    from ..spaces.floor import FACINGS
+    from ..spaces.keys import rack_key
+
+    parts = components(layout) if parts is None else parts
+    racks = {rack_key(layout, p): p for p in layout.racks}
+    ways = {w.name: w for w in layout.pathways}
+    out = []
+    for c in parts:
+        if c.kind != "waterfall" or c.mount not in racks:
+            continue
+        p = racks[c.mount]
+        fx, fy = FACINGS[p.facing]
+        nx, ny = c.arms[0]
+        if abs(fx * ny - fy * nx) > PARALLEL:  # the tray crosses the rack front to back
+            continue
+        (fa, fb) = p.front_edge
+        mx, my = (fa[0] + fb[0]) / 2, (fa[1] + fb[1]) / 2
+        lip = c.points[0][0] + nx * WATERFALL_LIP_MM, c.points[0][1] + ny * WATERFALL_LIP_MM
+        move = (mx - lip[0]) * fx + (my - lip[1]) * fy  # the lip behind the front: + forward
+        name = c.mount.removeprefix("rack:")
+        if _across_end(ways.get(c.pathway), c):  # across the tray's end, at the cabinet front
+            off = (mx - lip[0]) * -fy + (my - lip[1]) * fx  # the cabinet off the centerline
+            if abs(move) > FRONT_TOLERANCE_MM + _EPS:
+                out.append(Problem("waterfall-front", f"{c.key}: the waterfall's lip is "
+                                   f"{abs(move):.0f} mm {'short of' if move < 0 else 'past'} "
+                                   f"the front of {name}: "
+                                   f"{'extend' if move < 0 else 'shorten'} the tray "
+                                   f"{abs(move):.0f} mm so the lip meets the cabinet face.",
+                                   (c.key, c.mount), "warning", FRONT_SOURCE))  # fmt: skip
+            if abs(off) > FRONT_TOLERANCE_MM + _EPS:
+                out.append(Problem("waterfall-front", f"{c.key}: {name} is {abs(off):.0f} mm "
+                                   "off the tray's centerline: center the cabinet on the tray "
+                                   "end.", (c.key, c.mount), "warning", FRONT_SOURCE))  # fmt: skip
+            continue
+        if abs(move) > FRONT_TOLERANCE_MM + _EPS:
+            way = "forward" if move > 0 else "back"
+            out.append(Problem("waterfall-front", f"{c.key}: the waterfall's lip is "
+                               f"{abs(move):.0f} mm {'behind' if move > 0 else 'in front of'} "
+                               f"the front of {c.mount.removeprefix('rack:')}: move the tray "
+                               f"{abs(move):.0f} mm {way}, so the waterfall's lip meets the "
+                               "cabinet face.", (c.key, c.mount),
+                               "warning", FRONT_SOURCE))  # fmt: skip
     return out
 
 
