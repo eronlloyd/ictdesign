@@ -138,7 +138,33 @@ def evaluate(requirement: Requirement, settings: dict | None = None,
     """One option: the requirement and modules with ``settings`` applied, composed,
     reported at ``phase`` and scored on ``objectives`` (every one of ``OBJECTIVES`` by
     default). With ``fit``, the plan is laid out by ``planning.fit.fit_layout`` too, and the
-    layout's problems count with the plan's."""
+    layout's problems count with the plan's.
+
+    Parameters
+    ----------
+    requirement
+        The requirement.
+    settings
+        Module settings and requirement fields to apply.
+    modules
+        The modules to start from.
+    phase
+        The phase to report at; every phase by default.
+    objectives
+        The objectives to score; every one by default.
+    fit
+        Whether to test fit the plan too.
+
+    Returns
+    -------
+    Option
+        The option.
+
+    Raises
+    ------
+    PlanningError
+        A setting is not a module setting or a requirement field.
+    """
     settings = dict(settings or {})
     try:
         req, mods = _split(settings, modules)
@@ -161,7 +187,28 @@ def sweep(requirement: Requirement, ranges: dict[str, Iterable],
           objectives: Iterable[str] | None = None, fit: bool = False) -> list[Option]:  # fmt: skip
     """Every combination of the values in ``ranges``, in order, each an ``Option``
     composed, checked at ``phase`` and scored. ``modules`` are the modules to start from;
-    with ``fit``, each option is test fit as well (``evaluate``)."""
+    with ``fit``, each option is test fit as well (``evaluate``).
+
+    Parameters
+    ----------
+    requirement
+        The requirement.
+    ranges
+        The values to try, by setting.
+    modules
+        The modules to start from.
+    phase
+        The phase to report at; every phase by default.
+    objectives
+        The objectives to score; every one by default.
+    fit
+        Whether to test fit each option too.
+
+    Returns
+    -------
+    list[Option]
+        The options, in order.
+    """
     keys = list(ranges)
     unknown = set(objectives or ()) - set(OBJECTIVES)
     if unknown:
@@ -182,7 +229,20 @@ def sweep(requirement: Requirement, ranges: dict[str, Iterable],
 
 def pareto(options: Iterable[Option], objectives: Sequence[str]) -> list[Option]:
     """The feasible options that no other feasible option matches or beats on every one of
-    ``objectives`` while beating on at least one, in their order."""
+    ``objectives`` while beating on at least one, in their order.
+
+    Parameters
+    ----------
+    options
+        The options.
+    objectives
+        The objectives.
+
+    Returns
+    -------
+    list[Option]
+        The front, in order.
+    """
     feasible = [o for o in options if o.feasible]
 
     def beats(a: Option, b: Option) -> bool:
@@ -194,7 +254,20 @@ def pareto(options: Iterable[Option], objectives: Sequence[str]) -> list[Option]
 
 def rank(options: Iterable[Option], weights: dict[str, float]) -> list[Option]:
     """The feasible options, best first, by the weighted sum of their scores, each score
-    scaled to 0 (the best option's) to 1 (the worst's) so that units do not matter."""
+    scaled to 0 (the best option's) to 1 (the worst's) so that units do not matter.
+
+    Parameters
+    ----------
+    options
+        The options.
+    weights
+        Each objective's weight.
+
+    Returns
+    -------
+    list[Option]
+        The feasible options, best first.
+    """
     feasible = [o for o in options if o.feasible]
     span = {}
     for k in weights:
@@ -213,7 +286,20 @@ def rank(options: Iterable[Option], weights: dict[str, float]) -> list[Option]:
 
 def table(options: Iterable[Option], objectives: Sequence[str] | None = None) -> list[dict]:
     """One row per option: its settings, whether it is feasible, its scores and its error
-    problems, ready for ``csv`` or a pandas DataFrame."""
+    problems, ready for ``csv`` or a pandas DataFrame.
+
+    Parameters
+    ----------
+    options
+        The options.
+    objectives
+        The objectives to list; every one scored by default.
+
+    Returns
+    -------
+    list[dict]
+        One row per option.
+    """
     rows = []
     for o in options:
         row = dict(o.settings)
@@ -227,7 +313,20 @@ def table(options: Iterable[Option], objectives: Sequence[str] | None = None) ->
 
 
 def csv(options: Iterable[Option], objectives: Sequence[str] | None = None) -> str:
-    """The ``table`` as CSV text."""
+    """The ``table`` as CSV text.
+
+    Parameters
+    ----------
+    options
+        The options.
+    objectives
+        The objectives to list; every one scored by default.
+
+    Returns
+    -------
+    str
+        The CSV text.
+    """
     rows = table(options, objectives)
     out = io.StringIO()
     if rows:
@@ -252,7 +351,30 @@ def search(
     ``largest`` the largest, found by bisection: feasibility must change only once along the
     values, as it does for a utility's capacity (more is never worse) or a GPU count on a
     fixed site (more is never better). None when no value is feasible. With ``fit``, each
-    option tried is test fit as well."""
+    option tried is test fit as well.
+
+    Parameters
+    ----------
+    requirement
+        The requirement.
+    key
+        The setting to search.
+    values
+        The values to try.
+    modules
+        The modules to start from.
+    phase
+        The phase to report at; every phase by default.
+    largest
+        Whether to find the largest feasible value instead of the smallest.
+    fit
+        Whether to test fit each option too.
+
+    Returns
+    -------
+    Option | None
+        The option, or None.
+    """
     values = sorted(values)
     if not values:
         return None
