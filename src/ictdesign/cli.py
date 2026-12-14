@@ -295,8 +295,13 @@ def cmd_otdr(args, out, err, stdin) -> int:
     for nm, (path, t) in sorted(a_to_b.items()):
         others = [o for n, (_, o) in sorted(a_to_b.items()) if n != nm]
         b = b_to_a.get(nm)
-        r = otdr.compare(t, ch, b_to_a=b[1] if b else None, other=others[0] if others else None,
-                         grade=args.grade, rl_grade=args.rl_grade)  # fmt: skip
+        try:
+            r = otdr.compare(t, ch, b_to_a=b[1] if b else None,
+                             other=others[0] if others else None,
+                             grade=args.grade, rl_grade=args.rl_grade,
+                             fiber_length_factor=args.fiber_length_factor)  # fmt: skip
+        except otdr.OtdrError as e:
+            raise InputError(f"{path}: {e}") from None
         for p in r.problems:
             if p.severity == "error":
                 err.write(f"{path}: {p.message}\n")
@@ -524,6 +529,13 @@ def parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--grade", default="", help="connection attenuation grade (default: TIA)")
     p.add_argument("--rl-grade", default="", help="return loss grade, for reflectance limits")
+    p.add_argument(
+        "--fiber-length-factor",
+        type=float,
+        default=1.0,
+        metavar="FACTOR",
+        help="meters of fiber per meter of cable, for stranded cable (such as 1.02)",
+    )
     p.add_argument(
         "--analyze",
         action="store_true",

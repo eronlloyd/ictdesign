@@ -308,12 +308,14 @@ def test_vanguard_quirks_apply_and_can_be_turned_off():
     assert all(e.reflectance_db >= 0 for e in raw.events if e.kind == "reflective")
 
 
-def test_the_unconfirmed_checksum_is_left_unknown():
-    """[[check]] checksum: no sample matches a known CRC-16, so the table marks it disputed."""
-    t = _sample("Dem013je.sor")
-    assert t.checksum_ok is None
-    assert not any("checksum" in w for w in t.warnings)
-    otdr.read(PUBLIC / "Dem013je.sor", strict=True)  # not an error either
+def test_the_checksum_is_right_by_either_rule_or_left_unknown():
+    """[[check]] checksum: Wavetek's is the CRC of the whole file with its own bytes as zero;
+    one sample stores 0 and one fits neither rule, which is unknown, not wrong."""
+    assert _sample("Dem013je.sor").checksum_ok is True
+    for name in ("A-B.1310.500nS.50Km.sor", "sample1310_lowDR.sor"):
+        t = otdr.read(PUBLIC / name, strict=True)  # not an error either
+        assert t.checksum_ok is None
+        assert not any("checksum" in w for w in t.warnings)
 
 
 @needs_samples

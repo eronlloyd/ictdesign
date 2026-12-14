@@ -218,6 +218,18 @@ def test_otdr_input_errors_exit_2(shots, tmp_path):
         assert err.startswith("ictutils otdr: error:"), err
 
 
+def test_otdr_takes_the_cable_s_fiber_length_factor(shots):
+    """The option reaches compare(): with 5 % more fiber designed in, the same trace is short."""
+    argv = ["otdr", str(shots / "a1310.sor"), "-c", str(shots / "link.toml")]
+    assert run(*argv)[0] == PASS
+    code, out, _ = run(*argv, "--fiber-length-factor", "1.05", "--json")
+    (trace,) = json.loads(out)["traces"]
+    assert code == FAIL
+    assert trace["design_length_m"] == pytest.approx(1206.04 * 1.05, abs=0.05)
+    code, _, err = run(*argv, "--fiber-length-factor", "0.9")
+    assert code == USAGE and "must be 1 or more" in err
+
+
 def test_otdr_can_find_the_events_itself(shots):
     code, out, _ = run("otdr", str(shots / "bent1310.sor"), str(shots / "bent1550.sor"),
                        "-c", str(shots / "link.toml"), "--analyze", "--json")  # fmt: skip

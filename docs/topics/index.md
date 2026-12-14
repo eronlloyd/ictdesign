@@ -6,6 +6,8 @@ pieces fit together. For the details of a function, see the [reference](../refer
 - [Units and naming](units.md): metric first, imperial as a translation layer, and units in
   every name.
 - [Reference data and citations](data.md): where the numbers come from, and how to add more.
+- [The `.sor` trace file format](sor-format.md): how an OTDR trace file is laid out, how each
+  fact about it was learned without the standard, and how sure it is.
 - [Schematics](schematics.md): how single line diagrams are placed, anchored, labeled and
   layered, with a gallery of every element.
 - [Coming from schemdraw](schemdraw.md): the schematic API next to schemdraw's.
