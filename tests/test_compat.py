@@ -68,5 +68,5 @@ def test_draw_geometry_ifc_and_refsheets_take_options_by_keyword():
     with pytest.warns(DeprecationWarning, match="by keyword"):
         assert nice_ticks(0, 10, 5) == nice_ticks(0, 10, count=5)
     with pytest.warns(DeprecationWarning, match="standalone"):
-        to_svg(Drawing(), False)
+        to_svg(Drawing(), "", True)
     assert notice("2026", "ictdesign.dev", license="CC BY 4.0").endswith("CC BY 4.0")
