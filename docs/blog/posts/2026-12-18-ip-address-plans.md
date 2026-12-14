@@ -6,6 +6,7 @@ categories:
   - New features
 slug: ip-address-plans
 draft: true
+description: "Size an IP address plan from the hosts each subnet serves, and check any plan, designed or brought from a spreadsheet, for overlaps, gateways and headroom."
 tags:
   - network
 ---

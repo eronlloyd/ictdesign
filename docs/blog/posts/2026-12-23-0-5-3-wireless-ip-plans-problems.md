@@ -6,6 +6,7 @@ categories:
   - Milestones
 slug: 0-5-3-wireless-ip-plans-problems
 draft: true
+description: "Version 0.5.3 adds passive DAS trees, IP address plans, one shape for every check's problems and one error type, and pairs OTDR traces from both ends."
 tags:
   - network
   - optical
