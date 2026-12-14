@@ -989,6 +989,34 @@ def keynotes_block(notes: list[Keynote], x: float, y: float, width: float,
     return out, yy - y
 
 
+KEY_SHADE = "#b9b8b2"  # the part of the key plan a sheet shows
+
+
+def key_outlines(drawing: Drawing, area: str | Box) -> list[tuple[tuple[float, float], ...]]:
+    """The outlines a key plan shades for ``area``, in the drawing's units: a box (x, y, width,
+    height) as is, or every rectangle and polygon whose ``Meta`` id is ``area``, or that sits in
+    a group with that id. Empty when no shape has the id."""
+    if not isinstance(area, str):
+        x, y, w, h = area
+        return [((x, y), (x + w, y), (x + w, y + h), (x, y + h))]
+    out: list[tuple[tuple[float, float], ...]] = []
+
+    def visit(items, t: Transform, hit: bool) -> None:
+        for it in items:
+            here = hit or getattr(getattr(it, "meta", None), "id", "") == area
+            if isinstance(it, Group):
+                visit(it.items, t @ it.transform, here)
+            elif here and isinstance(it, Rect):
+                corners = ((it.x, it.y), (it.x + it.w, it.y), (it.x + it.w, it.y + it.h),
+                           (it.x, it.y + it.h))  # fmt: skip
+                out.append(tuple(t.apply(*p) for p in corners))
+            elif here and isinstance(it, Polygon):
+                out.append(tuple(t.apply(*p) for p in it.points))
+
+    visit(drawing.items, IDENTITY, False)
+    return out
+
+
 # --- the project, the sheet and the set ------------------------------------------------------
 
 
@@ -1029,7 +1057,9 @@ class Sheet:
     """One sheet: its UDS ``number`` and ``title``, the views on it, its ``notes`` (numbered,
     in the sheet notes area above the title block's left edge), ``legend``, ``tables`` and
     other placed shapes (``items``, in sheet mm). ``revisions`` names the set's revisions this
-    sheet was issued at; empty means all of them."""
+    sheet was issued at; empty means all of them. ``key_areas`` are what the title block's key
+    plan shades on this sheet: ``Meta`` ids of the key plan's areas, or boxes (x, y, width,
+    height) in its units, such as a view's ``crop`` (``key_outlines``)."""
 
     number: str
     title: str
@@ -1040,6 +1070,7 @@ class Sheet:
     tables: list[tuple[Table, float, float]] = field(default_factory=list)  # table, x, y
     items: list = field(default_factory=list)
     revisions: tuple[str, ...] = ()
+    key_areas: tuple[str | Box, ...] = ()  # what the key plan shades: Meta ids or boxes
 
 
 @dataclass(frozen=True, slots=True)
@@ -1074,7 +1105,7 @@ class SheetSet:
     index_number: str = "T-001"
     min_text_mm: float = 1.8
     min_line_mm: float = 0.13
-    keyplan: Drawing | None = None
+    keyplan: Drawing | None = None  # drawn in every title block, shading each sheet's key_areas
     system: str = ""  # the scales views pick from; the paper's when empty
     order: str = ""  # disciplines first, in this order (``"TEM"``); then the UDS order
     keynotes: KeynoteRegister | None = None  # the set's keynotes (draw.keynotes)
@@ -1416,6 +1447,11 @@ class SheetSet:
                                 anchor="start", layer=tb))  # fmt: skip
                 kv = View(self.keyplan, kb, "NTS")
                 items, _, _ = kv.place("metric", {})
+                kt, _, _ = kv.transform("metric")
+                for area in sheet.key_areas:
+                    for ring in key_outlines(self.keyplan, area):
+                        out.append(Polygon(tuple(kt.apply(*p) for p in ring), fill=KEY_SHADE,
+                                           layer=tb))  # fmt: skip
                 out += [replace(it, layer=tb) if hasattr(it, "layer") else it for it in items]
         rule(ttl_top, 0.5)
         label("Sheet title", ttl_top + 3.5)
@@ -1469,6 +1505,15 @@ class SheetSet:
         and reference marks (``View.marks``) whose target view isn't in the set, two views
         with one ``ref``, or a target with no view number for its bubble to read."""
         out: list[Problem] = self._check_references() + self._check_keynotes()
+        for s in self.sheets:
+            if s.key_areas and self.keyplan is None:
+                out.append(_on(s.number, "keyplan", "The sheet shades key areas but the set "
+                                   "has no key plan."))  # fmt: skip
+                continue
+            for area in s.key_areas:
+                if self.keyplan is not None and not key_outlines(self.keyplan, area):
+                    out.append(_on(s.number, "keyplan", f"Key area {area!r} is no rectangle "
+                                       "or polygon of the key plan."))  # fmt: skip
         seen: set[str] = set()
         for s in self.sheets:
             if s.number in seen:
