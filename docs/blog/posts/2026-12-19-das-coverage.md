@@ -1,5 +1,5 @@
 ---
-date: 2026-12-17T09:00:00
+date: 2026-12-19T09:00:00
 authors:
   - eronlloyd
 categories:
@@ -16,7 +16,7 @@ tags:
 
 A public safety DAS is accepted floor by floor. A tester walks a grid of about twenty areas
 with a radio, and the fire code says how many may fail and how much of each stairwell must
-reach the threshold. The [DAS post](2026-12-16-das-trees.md) worked out the level at each
+reach the threshold. The [DAS post](2026-12-18-das-trees.md) worked out the level at each
 antenna. This post carries that design onto the floor plan: it predicts the signal in every
 square meter, grades the floor the way the fire code does, and draws the riser as a block
 diagram and the floor as a heat map, all from the same tree.
@@ -204,7 +204,7 @@ measured surveys read from CSV and the antenna, passive and cable schedules.
   [`coverage`](../../reference/network/wireless/coverage.md),
   [`erces`](../../reference/network/wireless/erces.md) and
   [`heatmap`](../../reference/network/wireless/heatmap.md)
-- [*New feature: a passive DAS in one line, balanced and checked*](2026-12-16-das-trees.md): the
+- [*New feature: a passive DAS in one line, balanced and checked*](2026-12-18-das-trees.md): the
   tree this post starts from
 
 *Text and drawings © 2026 ictdesign.dev · CC BY 4.0*

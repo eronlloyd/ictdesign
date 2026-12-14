@@ -1,37 +1,37 @@
 ---
-date: 2026-12-23T09:00:00
+date: 2026-12-16T09:00:00
 authors:
   - eronlloyd
 categories:
   - Milestones
 slug: 0-5-3-wireless-ip-plans-problems
 draft: true
-description: "Version 0.5.3 adds passive DAS trees, IP address plans, one shape for every check's problems and one error type, hybrid cables as assemblies, and pairs OTDR traces from both ends."
+description: "Version 0.5.3 serves the library to AI agents over MCP, models the physical channel from outlet to entrance, and adds DAS design, IP address plans and OTDR acceptance from both ends."
 tags:
   - cabling
   - network
   - optical
   - parts
+  - pathways
+  - spaces
 ---
 
-# 0.5.3: wireless, IP address plans and one way to report a problem
+# 0.5.3: an MCP server, wireless, IP address plans and one way to report a problem
 
-Version 0.5.3 takes the library past the cable. It designs passive DAS trees for in-building
-public safety and cellular coverage, and IP address plans sized from the hosts they serve.
-Every check in the library now reports what it finds in one shape, and everything the library
-rejects is one kind of error. OTDR traces from a fiber's two ends are paired event by event,
-and the transceiver specifications behind each pluggable are tracked with their status.
+Version 0.5.3 takes the library past the cable. An MCP server lets AI agents propose a design
+and have the library check it. It designs passive DAS trees for in-building public safety and
+cellular coverage, grades their coverage floor by floor, and plans IP addresses from the hosts
+they serve. And it models the physical channel itself, from the outlet in the work area back
+through the telecom room to the entrance. Every check in the library now reports what it finds in one shape, and everything
+the library rejects is one kind of error. OTDR traces from a fiber's two ends are paired,
+averaged and put on one acceptance sheet.
 
 <!-- more -->
 
 <!--
-Draft: publish it with the release by setting `draft: false` (see "Publish a post" in the
-contributing guide), with or after the DAS and IP address plan posts it links to.
-Before the release, add what merges to main for 0.5.3 after this draft: wireless step 5
-(propagation, #409), IPAM sites and topology (#408), the OTDR mean trace, two-direction table
-and acceptance sheet (#403, #404, #406), hybrid cables as assemblies (#405), the NetBox export
-fixes (#401), keyword-only quantities (#399), `_mm` names in spaces (#400) and link preview
-cards (#410). Leave out 0.6 work.
+Draft: publish it on release day by setting `draft: false` (see "Publish a post" in the
+contributing guide). The feature posts follow it, one a day, so this post links to the how-to
+guides, not to them.
 -->
 
 !!! note "About the examples"
@@ -48,10 +48,35 @@ cards (#410). Leave out 0.6 work.
   a reviewer looks for.
 - Give every check one problem shape and every rejection one error base, so a script, a web
   form or an agent handles them all the same way.
+- Let an AI agent use the library's checks, so what it proposes is verified before a person
+  reviews it.
+- Model the physical channel itself, from the outlet back to the entrance.
 - Read a fiber's OTDR traces from both ends together, as acceptance testing does.
 
 ## What's new
 
+- **An MCP server for agents.** `ictdesign-mcp` serves the library over the
+  [Model Context Protocol](https://modelcontextprotocol.io), with the `mcp` extra
+  (`pip install "ictdesign[mcp]"`). Its twelve read-only tools look up the data, check
+  assemblies, channels, racks, cross-connects, power budgets and IP plans written as text,
+  and return drawings as SVG, every result with its problems in the shared shape. The same
+  functions are plain Python in [`ictdesign.api`](../../reference/api.md), for web APIs and
+  scripts. See [*Design with an agent through MCP*](../../howto/mcp-server.md), with its
+  security notes.
+- **The physical channel, from outlet to entrance.** A new
+  [`cabling.horizontal`](../../reference/cabling/horizontal.md) places outlets and faceplates
+  on a floor, links each jack to its panel port (directly, through a consolidation point or
+  from a MUTOA), estimates every cable's length and checks work area counts and link limits.
+  Access points, cameras and other served devices sit on those outlets, with a PoE budget per
+  switch, and Wi-Fi coverage is predicted from the placed access points. Pathway drops,
+  sleeves and pull boxes; firestop at rated barriers
+  ([`pathways.firestop`](../../reference/pathways/firestop.md)); bonding drawn on the plan;
+  entrance facilities ([`spaces.entrance`](../../reference/spaces/entrance.md)); enclosures
+  and zone boxes ([`cabling.enclosures`](../../reference/cabling/enclosures.md)); room sizing
+  ([`spaces.sizing`](../../reference/spaces/sizing.md)); TIA-606 labels
+  ([`cabling.labels`](../../reference/cabling/labels.md)); and backbone risers on the plan.
+  Each comes with its schedule. See
+  [*Place outlets and link them to the telecom room*](../../howto/horizontal-cabling.md).
 - **Wireless and DAS.** A new [`network.wireless`](../../reference/network/wireless.md)
   package: RF arithmetic (dBm, EIRP and ERP, noise floors, Friis cascades, SINR, field
   strength), public safety, FirstNet, cellular, CBRS and Wi-Fi bands with the rule that
@@ -60,14 +85,16 @@ cards (#410). Leave out 0.6 work.
   with downlink and uplink levels at every antenna, couplers balanced for an even spread, and
   the checks a review makes. Indoor propagation through walls, predicted coverage per floor,
   ERCES (formerly ERRCS) grading against the IFC and NFPA profiles, and drawings: a block
-  diagram of the tree and a coverage heat map. The
-  [DAS post](2026-12-16-das-trees.md) walks through a three-floor riser, and the
-  [coverage post](2026-12-17-das-coverage.md) through one floor.
+  diagram of the tree and a coverage heat map. See
+  [*Design a public safety DAS on one floor*](../../howto/public-safety-das.md).
 - **IP address plans.** [`network.ipam`](../../reference/network/ipam.md) carves a block into
   subnets sized from their hosts with growth headroom, in IPv4 and IPv6, around any subnets
   already in service, and checks any list of subnets for overlaps, misplaced gateways,
   subnets too small or nearly full, a VLAN given two subnets and IPv6 LANs that aren't /64.
-  See the [IP address plans post](2026-12-18-ip-address-plans.md).
+  Sites are planned as nested blocks, so each site's routes summarize to one prefix; a network
+  topology's access ports size its subnets and get the plan written back; a plan is drawn as
+  a block bar to scale with its address table, and goes to NetBox as prefixes, VLAN groups and
+  gateways. See [*Plan a building's IP addresses*](../../howto/ip-address-plan.md).
 - **One `Problem` type.** [`ictdesign.problems`](../../reference/problems.md) gives every check
   one shape: a `kind`, a `message` that says what to change, `refs` naming what it concerns,
   a `severity` and a `source`. Each module's problems are that type or a subclass of it, and
@@ -78,8 +105,12 @@ cards (#410). Leave out 0.6 work.
   `ValueError`, so existing code keeps working.
 - **OTDR from both ends.** [`optical.otdr`](../../reference/optical/otdr.md)`.bidirectional()`
   pairs a fiber's traces from its two ends, lines them up by the events they share, and gives
-  each event both readings and their mean, with gainers flagged. A strong end reflection is
-  no longer read as a gain.
+  each event both readings and their mean, with gainers flagged. `average()` makes one trace
+  of the two, whose every step is the true loss and every slope the true attenuation;
+  `draw.bidirectional_table()` checks each event's mean against the limits; and
+  `draw.bidirectional_sheet()` puts both traces and that table on one acceptance sheet. A
+  strong end reflection is no longer read as a gain. See
+  [*Accept a fiber link from its OTDR traces*](../../howto/otdr-acceptance.md#use-both-directions).
 - **Transceiver specifications.**
   [`parts.specifications`](../../reference/parts/specifications.md) tracks 35 MSA and SFF
   documents in three layers (form factor, management interface, optical PMD), with each
@@ -92,10 +123,60 @@ cards (#410). Leave out 0.6 work.
   cable's breakouts, how far the fiber and the power legs run past the jacket at each end, go
   in the line and the part number. `cabling.hybrids` still works, with a warning, until 0.6.
   See [*Write cabling and racks as text*](../../howto/text.md#a-hybrid-cable).
+- **NetBox exports that fill NetBox's pages.** Device type models no longer repeat the maker,
+  racked devices get their U position and face, and cables get their length when they are
+  routed through a floor layout's pathways.
+- **Clearer calls.** Quantities and options are keyword-only on the public calculations and
+  drawings, so units can't be swapped by position, and plan quantities in `spaces` carry
+  `_mm` in their names. The old forms still work, with a `DeprecationWarning`, until 0.6.
 - **How the project works.** Changes now carry a changelog fragment, and the development
-  workflow is written down in the [contributing guide](../../contributing.md).
+  workflow is written down in the [contributing guide](../../contributing.md). Blog posts
+  start as drafts and carry link preview cards when shared.
 
 ## Sample code
+
+Outlets on a floor, each jack linked to its port on cabinet A01 in the telecom room, and
+checked against the work area rules:
+
+```pycon
+>>> from ictdesign.cabling.horizontal import Jack, Outlet, check
+>>> from ictdesign.spaces.floor import Floor, Layout, Space, floor_plan, rect
+>>> from ictdesign.spaces.racks import Rack, rack_type
+>>> lay = Layout(
+...     Floor("Level 3", rect(0, 0, 24000, 12000)),
+...     spaces=[
+...         Space("telecommunications-room", "TR-3", rect(18000, 6000, 6000, 6000)),
+...         Space("work-area", "Open office", rect(0, 0, 18000, 12000)),
+...         Space("work-area", "Office 301", rect(18000, 0, 6000, 6000)),
+...     ],
+... )
+>>> rack = lay.place(Rack(rack_type("generic-cabinet-42u-600x1070"), name="A01"), 21000, 7500)
+>>> ports = iter(range(1, 100))
+>>> def jack(media="cat6a"):
+...     return Jack(media, f"3TR.A01-40:{next(ports):02d}")
+>>> for i, x in enumerate((3000, 9000, 15000)):
+...     lay.outlets.append(Outlet(f"3-10{i}", x, 3000, served_from="TR-3", jacks=(jack(), jack())))
+>>> lay.outlets += [
+...     Outlet(
+...         "3-AP1",
+...         9000,
+...         9000,
+...         faceplate="2-port-ceiling",
+...         use="wireless",
+...         served_from="TR-3",
+...         jacks=(jack(), jack()),
+...     ),
+...     Outlet("3-301", 23800, 3000, faceplate="1-port-wall", served_from="TR-3", jacks=(jack(),)),
+... ]
+>>> for p in check(lay):
+...     print(p)
+error (work-area): Work area Office 301 has 1 outlet ports; it needs at least 2.
+>>> plan = floor_plan(lay, links=True, title="Level 3 outlets and links")
+
+```
+
+<!-- output: plan as 0-5-3-physical-channel.svg -->
+![The Level 3 plan: three outlets in the open office, a ceiling outlet for an access point and a one-port outlet in Office 301, each link drawn across the ceiling to cabinet A01 in TR-3](../images/0-5-3-physical-channel.svg)
 
 A splice between two fibers that backscatter differently reads as a 0.6 dB loss from one end
 and a 0.2 dB gain from the other. Paired, the mean is the splice's real loss:
@@ -168,27 +249,27 @@ Each pluggable names the document that defines it and its management interface:
 ## Graphical results
 
 A three-floor DAS riser as drawn, with its couplers balanced, and with a pad on the last
-floor, from the [DAS post](2026-12-16-das-trees.md):
+floor:
 
 ![A grouped bar chart of EIRP per carrier at six antennas for three designs of a DAS riser: as drawn, floor 1 stands about 9 dB above the others; balanced, the spread is under 5 dB; with a 4 dB pad, all six sit within 2 dB](../images/das-balance.svg)
 
-An address plan for a building's /22, from the
-[IP address plans post](2026-12-18-ip-address-plans.md):
+An address plan for a building's /22:
 
 ![A horizontal stacked bar chart of the six subnets of 10.20.0.0/22, each bar its usable addresses split into hosts, routers and free](../images/ipam-plan.svg)
 
 ## What's next
 
-The MCP server for agent-driven design (#58) builds on the one `Problem` type this release
-brings: see [*New feature: design with an agent, checked by the library*](2026-12-17-mcp-server.md).
-0.6 comes next, with IFC, PON and the rest of wireless. See the [roadmap](../../roadmap.md).
+0.6 comes next, with IFC, PON and the power package, and a series of 0.6 releases refines
+wireless design further: RF over fiber and active DAS, Wi-Fi, surveys and RF catalogs. See
+the [roadmap](../../roadmap.md).
 
 ## Learn more
 
-- [*New feature: a passive DAS in one line, balanced and checked*](2026-12-16-das-trees.md)
-- [*New feature: DAS coverage, graded and drawn*](2026-12-17-das-coverage.md)
-- [*New feature: IP address plans, sized from the hosts and checked*](2026-12-18-ip-address-plans.md)
-- [*New feature: design with an agent, checked by the library*](2026-12-17-mcp-server.md)
+- [*Place outlets and link them to the telecom room*](../../howto/horizontal-cabling.md)
+- [*Design with an agent through MCP*](../../howto/mcp-server.md)
+- [*Design a public safety DAS on one floor*](../../howto/public-safety-das.md)
+- [*Plan a building's IP addresses*](../../howto/ip-address-plan.md)
+- [*Accept a fiber link from its OTDR traces*](../../howto/otdr-acceptance.md)
 - [0.5.2: connectors, pluggable form factors and a cleaner OTDR](2026-12-13-0-5-2-connectors-and-form-factors.md)
 - [*OTDR traces, read and checked against the design*](2026-12-12-otdr-traces.md)
 
