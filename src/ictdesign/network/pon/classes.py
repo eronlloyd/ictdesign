@@ -22,13 +22,16 @@ from functools import cache
 from typing import Literal
 
 from ...data import rows
-from ...errors import ICTDesignError
+from ...optical.budget import OpticalError
+from ...precision import close
 
 Direction = Literal["downstream", "upstream"]
 
 
-class PonError(ICTDesignError):
-    """A PON system, class or category that the data does not define."""
+class PonError(OpticalError):
+    """Anything ``network.pon`` refuses: a system, class or category the data does not define,
+    a split plan it cannot build, or a value out of range. It is an ``OpticalError``, so code
+    that caught that still catches it."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -115,7 +118,7 @@ class PathClass:
     def balanced(self) -> bool:
         """True when each direction's power budget closes over exactly the class's maximum
         loss, as the Recommendations set them."""
-        return all(abs(k.max_loss_db - self.max_loss_db) < 1e-9
+        return all(close(k.max_loss_db, self.max_loss_db)
                    for k in (self.downstream, self.upstream))  # fmt: skip
 
 

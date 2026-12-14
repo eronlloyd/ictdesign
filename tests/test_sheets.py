@@ -262,6 +262,61 @@ def test_dxf_cuts_the_geometry_of_a_clipped_group_where_it_has_no_clip():
     assert (box.extmin.y, box.extmax.y) == pytest.approx((-15, -5))  # DXF is y up
 
 
+def _doors(rows):
+    from ictdesign.draw.sheets import Heading
+
+    cols = [Column("Door", 16, key="door"), Column("Hardware set", 24, key="set"),
+            Column("Lock", 30, key="lock")]  # fmt: skip
+    recs = [Heading("Level 1")] + [{"door": d, "set": s, "lock": lk} for d, s, lk in rows]
+    return Table.from_records("Door schedule", cols, recs)
+
+
+def test_compare_tables_marks_added_and_changed_rows():
+    from ictdesign.draw.sheets import RowChange, compare_tables
+
+    old = _doors([("101", "HW-1", "Passage"), ("102", "HW-2", "Storeroom"),
+                  ("104", "HW-1", "Passage")])  # fmt: skip
+    new = _doors([("102", "HW-3", "Storeroom"), ("101", "HW-1", "Passage"),
+                  ("105", "HW-1", "Passage")])  # fmt: skip
+    d = compare_tables(old, new, "B")
+    assert d.changes == (RowChange("changed", ("102",), ("Hardware set",)),
+                         RowChange("added", ("105",)), RowChange("removed", ("104",)))  # fmt: skip
+    assert d.counts() == {"added": 1, "changed": 1, "removed": 1}
+    assert d.table.marks == ["", "B", "", "B"]  # the moved but unchanged row is not marked
+    assert d.table.notes == ["Removed in revision B: 104."]
+    assert compare_tables(old, new, "B", keys=("Door",)).table.marks == d.table.marks
+    assert compare_tables(old, old, "B").changes == ()
+    assert not compare_tables(old, new, "B", removed_note=False).table.notes
+
+
+def test_compare_tables_refuses_what_it_cannot_match():
+    from ictdesign.draw.sheets import compare_tables
+
+    old = _doors([("101", "HW-1", "Passage")])
+    with pytest.raises(SheetError, match="same columns"):
+        compare_tables(old, Table("Door schedule", [Column("Door", 16)], [("101",)]), "B")
+    twice = _doors([("101", "HW-1", "Passage"), ("101", "HW-2", "Passage")])
+    with pytest.raises(SheetError, match="share the key"):
+        compare_tables(old, twice, "B")
+    with pytest.raises(SheetError, match="share the key"):
+        compare_tables(twice, old, "B")
+
+
+def test_marked_rows_draw_one_cloud_per_run_and_split_with_their_marks():
+    from ictdesign.draw import Polyline
+
+    t = _doors([(str(100 + i), "HW-1", "Passage") for i in range(12)])
+    t.marks = ["", "B", "B", "", "C", "", "", "", "", "", "", "", "B"]
+    shapes = t.draw(0, 0)
+    clouds = [s for s in shapes if isinstance(s, Polyline)]
+    deltas = [s.text for s in shapes if isinstance(s, Text) and s.text in ("B", "C")]
+    assert len(clouds) == 3 and deltas == ["B", "C", "B"]
+    parts = t.split(t.height() / 2)
+    assert len(parts) > 1
+    assert [m for p in parts for m in p.marks if m] == ["B", "B", "C", "B"]
+    assert all(len(p.marks) == len(p.rows) for p in parts)
+
+
 def _general_set() -> SheetSet:
     from ictdesign.draw.keynotes import KeynoteRef, KeynoteRegister
     from ictdesign.draw.marks import Reference
