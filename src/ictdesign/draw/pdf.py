@@ -22,6 +22,7 @@ no links give the same bytes as before.
 """
 
 import functools
+import math
 
 from .._compat import keywords
 from ..errors import ICTDesignError
@@ -193,9 +194,14 @@ def to_reportlab(drawing: Drawing, max_width: float, max_height: float,
 
     def text(op: TextOp):
         place = Transform.translate(op.x, op.y) @ Transform.rotate(op.rotate)
-        g = RGroup(*(String(0, -below, row, fontName=face, fontSize=op.size,
-                            fillColor=col(op.color), textAnchor=op.anchor)
-                     for row, below in op.rows))  # fmt: skip
+        rows = [(0.0, 0.0, op.color)]
+        if op.halo:  # the text in the halo color, ringed round under the letters
+            r = op.halo_width
+            rows = [(r * math.cos(a), r * math.sin(a), op.halo)
+                    for a in (i * math.pi / 8 for i in range(16))] + rows  # fmt: skip
+        g = RGroup(*(String(dx, dy - below, row, fontName=face, fontSize=op.size,
+                            fillColor=col(color), textAnchor=op.anchor)
+                     for dx, dy, color in rows for row, below in op.rows))  # fmt: skip
         g.transform = _t(place @ Transform.scale(1, -1))
         return g
 

@@ -832,3 +832,22 @@ def test_open_corner_refuses_an_unknown_corner():
 
     with pytest.raises(ValueError, match="corner is one of"):
         open_corner(Drawing(view=(0, 0, 10, 10)), 1, 1, corner="middle")
+
+
+def test_text_halo_in_svg_pdf_and_png():
+    from ictdesign.draw.pdf import pdf_file
+    from ictdesign.draw.png import to_image
+
+    d = Drawing(title="Halo")
+    d.add(Rect(0, 0, 400, 100, fill="#2a2d31"))
+    d.add(Text(200, 50, "A01", 40, color="#000000", halo="#ffffff"))
+    d.add(Text(100, 50, "B02", 30, color="#000000", halo="#ffffff", halo_width=2, rotate=30))
+    svg = to_svg(d)
+    assert 'stroke="#ffffff" stroke-width="10" stroke-linejoin="round" paint-order="stroke"' in svg
+    assert 'stroke-width="4"' in svg
+    assert pdf_file(d).startswith(b"%PDF")
+    from dataclasses import replace
+
+    bare = Drawing(title="Halo")
+    bare.add(d.items[0], *(replace(t, halo=None) for t in d.items[1:]))
+    assert to_image(d, dpi=72).tobytes() != to_image(bare, dpi=72).tobytes()  # the halo shows

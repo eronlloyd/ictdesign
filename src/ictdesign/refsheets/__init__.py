@@ -9,7 +9,7 @@ on a social image size or a paper size from ``FORMATS``. A ``LinkCard`` (``refsh
 is the 1200 × 630 px picture a page shows when it is shared, as each blog post's is.
 
 >>> len(SHEETS), sorted(SHEETS)[:3]
-(14, ['connector-field-guide', 'connector-types', 'copper-channel'])
+(15, ['connector-field-guide', 'connector-types', 'copper-channel'])
 >>> sheet("rj45-pinouts").formats
 ('wide', 'letter', 'a4')
 """
@@ -21,6 +21,7 @@ from .connector_types import connector_types
 from .connectors import connector_field_guide
 from .copper_channel import copper_channel
 from .data import DataSheetError, DataTable, Field
+from .door_hardware import door_hardware_at_a_glance
 from .fiber_cables import fiber_cables
 from .fiber_colors import fiber_color_code
 from .fiber_reach import fiber_reach
@@ -62,6 +63,7 @@ SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
     "optical-loss-budget": optical_loss_budget,
     "copper-channel": copper_channel,
     "pon-at-a-glance": pon_at_a_glance,
+    "door-hardware-at-a-glance": door_hardware_at_a_glance,
 }
 
 
@@ -98,5 +100,5 @@ __all__ = [
     "mpo_polarity", "fiber_cables", "fiber_color_code", "pluggable_form_factors",
     "rj45_pinouts", "reading_an_otdr_trace", "fiber_reach",
     "ipv4_subnetting", "optical_loss_budget", "copper_channel",
-    "pon_at_a_glance",
+    "pon_at_a_glance", "door_hardware_at_a_glance",
 ]  # fmt: skip

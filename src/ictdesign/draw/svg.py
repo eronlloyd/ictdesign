@@ -671,7 +671,11 @@ def _text(op: TextOp, attrs: str, title: str = "") -> str:
     x, y, rows = op.x, op.y, op.rows
     transform = f' transform="rotate({_f(-op.rotate)} {_f(x)} {_f(y)})"' if op.rotate else ""
     head = f'<text x="{_f(x)}" y="{_f(y + rows[0][1])}" font-size="{_f(op.size)}"'
-    head += f' fill="{op.color}" text-anchor="{op.anchor}"{transform}{attrs}>'
+    head += f' fill="{op.color}" text-anchor="{op.anchor}"{transform}{attrs}'
+    if op.halo:  # stroked under the fill: half the stroke shows past the letters
+        head += (f' stroke="{op.halo}" stroke-width="{_f(2 * op.halo_width)}"'
+                 ' stroke-linejoin="round" paint-order="stroke"')  # fmt: skip
+    head += ">"
     if title:
         head += f"<title>{escape(title)}</title>"
     if len(rows) == 1:

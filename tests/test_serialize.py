@@ -91,7 +91,14 @@ EXAMPLES = {
     "cable": a_cable,
     "topology": a_topology,
     "graph": a_graph,
+    "odn": lambda: _odn(),
 }
+
+
+def _odn():
+    from ictdesign.network.pon import tapped
+
+    return tapped([10, 20], 4, feeder_m=1000, spacing_m=300, excess_loss_db=0.5)
 
 
 # --- a JSON Schema validator for the keywords the schemas use (no dependency) -----------------

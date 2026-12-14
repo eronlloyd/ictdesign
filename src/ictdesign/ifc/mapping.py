@@ -18,7 +18,14 @@ writes (checked against IfcOpenShell's copies of the schemas in the tests).
 from .._compat import keywords
 from ..errors import ICTDesignError
 
-__all__ = ["SCHEMAS", "ENUMERATIONS", "resolve", "MappingError"]
+__all__ = [
+    "SCHEMAS",
+    "ENUMERATIONS",
+    "DEPRECATED",
+    "PROPERTY_ENUMERATIONS",
+    "resolve",
+    "MappingError",
+]
 
 SCHEMAS = ("IFC4X3_ADD2", "IFC4")
 
@@ -101,6 +108,28 @@ ENUMERATIONS: dict[str, dict[str, tuple[str, ...]]] = {
 }  # fmt: skip
 
 
+DEPRECATED: dict[str, dict[str, dict[str, str]]] = {
+    "IFC4X3_ADD2": {
+        "IfcCableCarrierFitting": {"TEE": "JUNCTION", "CROSS": "JUNCTION", "REDUCER": "TRANSITION"},
+        "IfcSpace": {"INTERNAL": "SPACE", "EXTERNAL": "SPACE"},
+        "IfcBuildingElementProxy": {
+            "PROVISIONFORSPACE": "USERDEFINED",
+            "PROVISIONFORVOID": "USERDEFINED",
+        },
+    },
+}
+"""Values a schema still lists but deprecates, and what to write instead (buildingSMART rule
+IFC102): IFC 4.3 folds tees and crosses into ``JUNCTION`` and reducers into ``TRANSITION``;
+a proxy's provisions have no replacement, so they become ``USERDEFINED``."""
+
+PROPERTY_ENUMERATIONS: dict[str, tuple[str, ...]] = {
+    "PEnum_ConduitShapeType": ("CIRCULAR", "OVAL", "OTHER", "NOTKNOWN", "UNSET"),
+}
+"""The standard property enumerations the library writes, as both schemas define them: a
+property whose value kind is one of these is written as an ``IfcPropertyEnumeratedValue``
+(buildingSMART rule PSE001)."""
+
+
 class MappingError(ICTDesignError):
     """A class or predefined type the mapping does not know."""
 
@@ -111,7 +140,7 @@ def resolve(
 ) -> tuple[str, str]:
     """The predefined type and object type to write for ``schema``: the IFC4X3 value where the
     schema has it, else ``USERDEFINED`` with the object type (or the IFC4X3 name) in
-    ``ObjectType``.
+    ``ObjectType``. A value the schema deprecates becomes its replacement (``DEPRECATED``).
 
     Parameters
     ----------
@@ -142,6 +171,12 @@ def resolve(
         if not object_type:
             raise MappingError(f"{ifc_class}: USERDEFINED needs an object type.")
         return predefined, object_type
+    old, predefined = (
+        predefined,
+        DEPRECATED.get(schema, {}).get(ifc_class, {}).get(predefined, predefined),
+    )
+    if predefined == "USERDEFINED":
+        return predefined, object_type or old
     if predefined in values:
         return predefined, object_type
     return "USERDEFINED", object_type or predefined

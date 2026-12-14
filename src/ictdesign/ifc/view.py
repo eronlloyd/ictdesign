@@ -50,6 +50,37 @@ def _faces(g: Geometry) -> list[list[tuple[float, float, float]]]:
     return [[(pts[i][0], pts[i][1], pts[i][2]) for i in outer] for outer, _ in faces]
 
 
+PIECE_MM = 250.0  # long faces are cut into pieces this long, so they sort by depth
+LONG = 3.0  # a face this many times longer than it is wide is a long one
+
+
+def _pieces(face):
+    """A long, thin four-sided face (a hanger rod, a tray's side or floor) cut across into
+    pieces ``PIECE_MM`` long, so it sorts by depth piece by piece rather than by its middle,
+    each with the sides (0 to 3, from its first corner) on the face's edge. Any other face
+    comes back whole, with ``None``."""
+    if len(face) != 4:
+        return [(face, None)]
+    a, b, c, d = face
+    ab, ad = max(math.dist(a, b), math.dist(d, c)), max(math.dist(a, d), math.dist(b, c))
+    if max(ab, ad) <= PIECE_MM or max(ab, ad) < LONG * min(ab, ad):
+        return [(face, None)]  # short, or squat like a cabinet's side: sorts well whole
+    n = max(1, math.ceil(ab / PIECE_MM)) if ab > ad else 1
+    m = max(1, math.ceil(ad / PIECE_MM)) if ad >= ab else 1
+
+    def at(i, j):  # i of n along a to b, j of m along a to d
+        u, v = i / n, j / m
+        return tuple((1 - u) * (1 - v) * a[k] + u * (1 - v) * b[k] + u * v * c[k]
+                     + (1 - u) * v * d[k] for k in range(3))  # fmt: skip
+
+    out = []
+    for i in range(n):
+        for j in range(m):
+            sides = [s for s, edge in enumerate((j == 0, i == n - 1, j == m - 1, i == 0)) if edge]
+            out.append(([at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)], sides))
+    return out
+
+
 def model_view(model: IfcModel, *, azimuth_deg: float = 30.0, elevation_deg: float = 35.0,
                title: str = "", labels: bool = True) -> Drawing:  # fmt: skip
     """An axonometric view of ``model``: seen from ``azimuth_deg`` east of south and
@@ -85,7 +116,7 @@ def model_view(model: IfcModel, *, azimuth_deg: float = 30.0, elevation_deg: flo
         return u, -(z * ce + w * se), w * ce - z * se  # screen x, screen y (down), depth
 
     types = {t.key: t for t in model.types}
-    faces: list[tuple[float, Polygon]] = []
+    faces: list[tuple[float, Polygon | Polyline]] = []
     lines: list[Polygon | Polyline] = []
     for e in model.spaces + model.zones + model.elements:
         geometry = e.geometry or (types[e.type_key].geometry if e.type_key in types else ())
@@ -97,7 +128,7 @@ def model_view(model: IfcModel, *, azimuth_deg: float = 30.0, elevation_deg: flo
                 for p0, p1 in pairwise(pts):
                     faces.append(((p0[2] + p1[2]) / 2 - 1.0, Polyline(
                         ((p0[0], p0[1]), (p1[0], p1[1])), stroke=_hex(rgb, 1.0),
-                        width=max(2 * g.radius, 4.0))))  # type: ignore[arg-type]  # fmt: skip
+                        width=max(2 * g.radius, 4.0))))  # fmt: skip
                 continue
             all_faces = _faces(g)
             bottom = min(p[2] for f in all_faces for p in f)
@@ -119,11 +150,18 @@ def model_view(model: IfcModel, *, azimuth_deg: float = 30.0, elevation_deg: flo
                     continue  # facing away
                 light = sum(n[i] * _LIGHT[i] for i in range(3))
                 k = 0.62 + 0.38 * max(0.0, light)
-                pts2 = [project(p) for p in world]
-                depth = sum(p[2] for p in pts2) / len(pts2)
-                faces.append((depth, Polygon(tuple((p[0], p[1]) for p in pts2),
-                                             fill=_hex(rgb, k), stroke=_hex(rgb, k * 0.8),
-                                             width=1.0)))  # fmt: skip
+                fill, edge = _hex(rgb, k), _hex(rgb, k * 0.8)
+                for piece, sides in _pieces(world):
+                    pts2 = [project(p) for p in piece]
+                    depth = sum(p[2] for p in pts2) / len(pts2)
+                    flat = tuple((p[0], p[1]) for p in pts2)
+                    if sides is None:
+                        faces.append((depth, Polygon(flat, fill=fill, stroke=edge, width=1.0)))
+                        continue
+                    faces.append((depth, Polygon(flat, fill=fill, stroke=fill, width=1.0)))
+                    faces.extend((depth - 0.01, Polyline((flat[i], flat[(i + 1) % 4]),
+                                                         stroke=edge, width=1.0))
+                                 for i in sides)  # fmt: skip
     d = Drawing(title=title or model.story)
     d.add(*lines)
     d.add(*(shape for _, shape in sorted(faces, key=lambda f: -f[0])))
@@ -133,5 +171,6 @@ def model_view(model: IfcModel, *, azimuth_deg: float = 30.0, elevation_deg: flo
                 shell = types[e.type_key].geometry if e.type_key in types else ()
                 top = max((p[2] for g in shell for f in _faces(g) for p in f), default=2000.0)
                 u, v, _ = project(_world(e, (300.0, 500.0, top + 150)))
-                d.add(Text(u, v, e.name, 140.0))
+                d.add(Text(u, v, e.name, 140.0, color="#111111", halo="#ffffff",
+                           halo_width=18.0))  # fmt: skip
     return d.fit(200.0)

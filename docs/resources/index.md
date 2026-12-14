@@ -14,7 +14,7 @@ adapt them under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), cred
 
 ## Reference sheets
 
-[Fiber and optical](#fiber-and-optical) · [Testing and OTDR](#testing-and-otdr) · [Connectors and pluggables](#connectors-and-pluggables) · [Copper](#copper) · [PON and FTTx](#pon-and-fttx) · [Networking](#networking)
+[Fiber and optical](#fiber-and-optical) · [Testing and OTDR](#testing-and-otdr) · [Connectors and pluggables](#connectors-and-pluggables) · [Copper](#copper) · [PON and FTTx](#pon-and-fttx) · [Networking](#networking) · [Physical security and A/V](#physical-security-and-av)
 
 ### Fiber and optical
 
@@ -208,6 +208,21 @@ The prefix length counts the network bits; the rest number the hosts. Each bit f
 - **Print:** [PDF, US Letter](sheets/ipv4-subnetting-letter-portrait.pdf) · [PDF, ISO A4](sheets/ipv4-subnetting-a4-portrait.pdf)
 - **Share:** [PNG, 1700 × 2200](sheets/ipv4-subnetting.png) · [SVG](sheets/ipv4-subnetting.svg)
 - **Data:** [JSON](../howto/data/ipv4-subnetting.json) · [Prefix lengths CSV](../howto/data/ipv4-subnetting-prefixes.csv) · [Special-purpose blocks CSV](../howto/data/ipv4-subnetting-blocks.csv)
+
+### Physical security and A/V
+
+#### Door hardware at a glance: hands and lock functions
+
+r1 · 1 page
+
+[![Four plan views of a door in a wall, seen from outside: LH, hinges left, swings away from you; RH, hinges right, swings away from you; LHR, hinges left, swings toward you; RHR, hinges right, swings toward you. Table of lock functions: Passage, outside always free, inside always free; Privacy, outside locked by key, button or turn, inside always free; Office or entry, outside locked by key, button or turn, inside always free; Classroom, outside locked by key, button or turn, inside always free; Classroom security, outside locked by key, button or turn, inside always free; Storeroom, outside always locked, inside always free; Exit only (no outside trim), outside always locked, inside always free; Electrified (controller locks and unlocks the outside), outside locked and unlocked by the controller, inside always free; Deadbolt, key both sides, outside always locked, inside key.](sheets/door-hardware-at-a-glance.png){ loading=lazy }](sheets/door-hardware-at-a-glance-letter.pdf)
+
+Name a door's hand from its outside, the side it is locked against: the hinges are on your left or right, and the door swings away from you or, for a reverse hand, toward you.
+
+- **Print:** [PDF, US Letter](sheets/door-hardware-at-a-glance-letter.pdf) · [PDF, ISO A4](sheets/door-hardware-at-a-glance-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/door-hardware-at-a-glance.png) · [SVG](sheets/door-hardware-at-a-glance.svg)
+- **Data:** [JSON](../howto/data/door-hardware-at-a-glance.json) · [Lock functions CSV](../howto/data/door-hardware-at-a-glance-functions.csv)
+- **To be verified:** ANSI/BHMA A156 series function descriptions and IBC 2021 1010.2 (#412)
 
 ## More to look up
 

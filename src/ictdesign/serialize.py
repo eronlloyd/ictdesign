@@ -1,8 +1,9 @@
 """Serialization: the library's models as JSON and back, with a JSON Schema for each.
 
 Racks, rack and device types, port templates, splice plans, cable assemblies, assembly
-types, cables, network topologies, planning graphs and whole designs (``ictdesign.design``)
-all save, travel through an API and load back the same way. Each model has ``to_dict()`` and
+types, cables, network topologies, planning graphs, PON distribution networks
+(``network.pon.Odn``) and whole designs (``ictdesign.design``) all save, travel through an
+API and load back the same way. Each model has ``to_dict()`` and
 ``from_dict()``, and the functions here do the same for any of them:
 
 * ``to_dict(obj)`` gives plain data, ready for ``json.dumps``: a header naming the model and
@@ -83,6 +84,7 @@ MODELS: dict[str, tuple[str, int]] = {
     "cable": ("ictdesign.cabling.connections:Cable", 1),
     "topology": ("ictdesign.network.topology:Topology", 1),
     "graph": ("ictdesign.planning.graphs:Graph", 1),
+    "odn": ("ictdesign.network.pon.odn:Odn", 1),
     "design": ("ictdesign.design:Design", 1),
 }
 
@@ -169,9 +171,9 @@ def _fields(cls: type) -> list:
 
 
 def _encode(value: Any) -> Any:
+    if hasattr(value, "_to_data") and not isinstance(value, type):
+        return value._to_data()
     if is_dataclass(value) and not isinstance(value, type):
-        if hasattr(value, "_to_data"):
-            return value._to_data()
         out = {}
         for f in _fields(type(value)):
             v = getattr(value, f.name)
