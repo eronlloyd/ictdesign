@@ -10,6 +10,11 @@ flipped. A duplex cord made A-to-B is type B (or C, the same for two lanes); an 
 type A. ``lanes()`` lists the map, so a path can be traced lane by lane through the cable, as
 NetBox traces it.
 
+A hybrid cable is an assembly with ``power``: DC power pairs (``Conductors``) under the fiber's
+jacket, bare at both ends, written after the cable type with ``+`` (``OS2 + 2 × 12 AWG Cu
+stranded``, part number ``…-OS2+2X12AWGCUSTR-…``). ``Assembly.fiber`` is the assembly without
+them and ``Assembly.voltage_drop_v`` what they drop.
+
 Ends name a connector from ``data/connectors.toml`` with its polish and, for MPO and MMC, its
 pins; breakouts carry their legs. ``spec`` gives the rows of a spec sheet and ``bom`` the lines
 of a bill of materials; ``assembly_drawing`` draws it with the same connector components the
@@ -23,7 +28,7 @@ from ``data/assemblies.toml`` (``assemblies()``).
 
 import re
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import cache
 from typing import Literal, get_args
 
@@ -206,6 +211,67 @@ class Plugs:
             raise AssemblyError("A group of plugs has at least one plug.")
 
 
+_CONDUCTOR_CODE = re.compile(r"^(\d+)X(.+?)(CCA|CCS|CU|TC|AL)(SOL|STR|FLX)?$")
+_STRANDING_CODES = {"solid": "SOL", "stranded": "STR", "flexible": "FLX"}
+
+
+@dataclass(frozen=True, slots=True)
+class Conductors:
+    """Power conductors under an assembly's jacket, as a hybrid cable carries them:
+    ``count`` of one conductor, by its ``power.conductors`` slug (``16awg-cu-solid``), bare
+    at both ends for terminating in the field."""
+
+    count: int
+    conductor: str
+
+    def __post_init__(self):
+        if self.count < 1:
+            raise AssemblyError("Power conductors come one or more at a time.")
+        self.spec  # noqa: B018 (a known conductor, or a ConductorError)
+
+    @property
+    def spec(self):
+        """The ``power.conductors.Conductor``: size, material, stranding and resistance."""
+        from ..power.conductors import conductor
+
+        return conductor(self.conductor)
+
+    @property
+    def text(self) -> str:
+        """``2 × 16 AWG Cu``, as a line writes them."""
+        t = self.spec.text
+        return f"{self.count} × {t}" if self.count > 1 else t
+
+    @property
+    def code(self) -> str:
+        """``2X16AWGCU``, as a part number writes them (``STR``, ``SOL`` or ``FLX`` after the
+        material when the stranding isn't the size's usual one)."""
+        c = self.spec
+        size = c.size.text.upper().replace(" ", "").replace("²", "2")
+        extra = "" if c.stranding == c.size.stranding else _STRANDING_CODES[c.stranding]
+        return f"{self.count}X{size}{c.material_code}{extra}"
+
+    @classmethod
+    def read(cls, text: str) -> Conductors:
+        """Conductors from a line's words (``2 × 16 AWG Cu``) or a part number's code
+        (``2X16AWGCU``). Raises ``ValueError`` (a ``ConductorError``) when they are neither."""
+        from ..power.conductors import conductor, materials
+
+        m = _CONDUCTOR_CODE.match(text.strip().upper())
+        if m:
+            count, size, code, strand = m.groups()
+            mat = next(x for x in materials() if x.code == code)
+            by_code = {v: k for k, v in _STRANDING_CODES.items()}
+            spec = conductor(size, mat, stranding=by_code[strand] if strand else None)
+            return cls(int(count), spec.slug)
+        n = _COUNT_WORDS.match(text.strip())
+        count, rest = (int(n.group(1)), n.group(2)) if n else (1, text.strip())
+        return cls(count, conductor(rest).slug)
+
+
+_COUNT_WORDS = re.compile(r"^(\d+)\s*[×xX*]\s*(.+)$", re.S)
+
+
 @dataclass(frozen=True, slots=True)
 class Assembly:
     """A cable assembly, with NetBox's cable field names where NetBox has them (``type``,
@@ -229,6 +295,8 @@ class Assembly:
     problems: tuple[str, ...] = field(default=(), compare=False)
     # End B's plugs, in order, when they differ from leg to leg; then ``b`` is the first.
     b_mixed: tuple[Plugs, ...] = ()
+    # DC power pairs under the same jacket, bare at both ends: a hybrid cable (fiber only).
+    power: tuple[Conductors, ...] = ()
 
     def __post_init__(self):
         # the name is filled in after this runs when built from a part number
@@ -255,6 +323,17 @@ class Assembly:
                                  f"{self.profile.b_connectors}.")  # fmt: skip
             if self.b != kinds[0]:
                 raise AssemblyError(f"{who}: end B is its first group of plugs.")
+        if self.power:
+            if not self.type.startswith(("smf", "mmf")):
+                raise AssemblyError(f"{who}: power pairs go under a fiber cable's jacket, a "
+                                    "hybrid cable; a twisted-pair or coax cable is its own "
+                                    "assembly.")  # fmt: skip
+            if len({c.conductor for c in self.power}) != len(self.power):
+                raise AssemblyError(f"{who}: give each power conductor once, with its count.")
+            for c in self.power:
+                if c.count % 2:
+                    raise AssemblyError(f"{who}: power conductors come in pairs, out and "
+                                        f"back; {c.text} is an odd count.")  # fmt: skip
         for side, end, positions in (("A", self.a, self.profile.a_positions),
                                      *(("B", e, self.profile.b_positions)
                                        for e in dict.fromkeys(self.ends("B")))):  # fmt: skip
@@ -288,6 +367,35 @@ class Assembly:
     def length_m(self) -> float:
         return self.length * LENGTH_UNITS[self.length_unit]
 
+    @property
+    def fiber(self) -> Assembly:
+        """The assembly without its power pairs: what a channel's light goes through. An
+        assembly without power is its own fiber."""
+        if not self.power:
+            return self
+        from .catalog import _name, part_number
+
+        bare = replace(self, power=(), label="", color="", cable="", slug="", source="")
+        return replace(bare, name=_name(bare), part_number=part_number(bare))
+
+    def voltage_drop_v(self, current_a: float, temperature_c: float = 20.0) -> float:
+        """What the power pairs drop over the cable's length carrying ``current_a``, out on
+        half of the conductors and back on the other half (``power.conductors``), as for a
+        DC feed to a radio or a camera. Needs one conductor size.
+
+        >>> from ictdesign.cabling.build import parse
+        >>> parse("2 × LC/UPC → 2 × LC/UPC, OS2 + 2 × 16 AWG Cu, 50 m").voltage_drop_v(1.5)
+        1.98
+        """
+        from ..power.conductors import voltage_drop_v
+
+        if len(self.power) != 1:
+            raise AssemblyError(f"{self.name}: a voltage drop needs power pairs of one "
+                                "conductor size.")  # fmt: skip
+        c = self.power[0]
+        return voltage_drop_v(c.spec, current_a, self.length_m, temperature_c=temperature_c,
+                              sets=c.count // 2)  # fmt: skip
+
     def lanes(self) -> list[Lane]:
         """Each lane from end A to end B, by the profile and the polarity: lanes are counted
         connector by connector, position by position, on both ends; type A keeps the count,
@@ -302,6 +410,35 @@ class Assembly:
         for k in range(n):
             j = {"A": k, "B": n - 1 - k, "C": k ^ 1}[self.polarity]
             out.append(Lane(at(k, p.a_positions), at(j, p.b_positions)))
+        return out
+
+    def to_netbox(self) -> list[dict]:
+        """The NetBox cable fields for the assembly: its ``type``, ``profile`` (where NetBox
+        has it), ``length``, ``length_unit``, ``label`` and ``color``, and its line in the
+        custom field ``ictdesign_assembly`` (``build.NETBOX_FIELD``). NetBox has no hybrid
+        cable type, so an assembly with ``power`` is a fiber cable and one of type ``power``,
+        their labels ending ``(fiber)`` and ``(power)``, the same line on both so they read
+        back as one cable.
+
+        >>> from ictdesign.cabling.build import parse
+        >>> rows = parse("LC/UPC → LC/UPC, OS2 + 2 × 16 AWG Cu, 20 m, label \"RRH\"").to_netbox()
+        >>> [(r["type"], r["label"]) for r in rows]
+        [('smf-os2', 'RRH (fiber)'), ('power', 'RRH (power)')]
+        """
+        from .build import NETBOX_FIELD, describe
+
+        line = describe(self)
+        kinds = ("fiber", "power") if self.power else ("",)
+        out: list[dict] = []
+        for kind in kinds:
+            label = f"{self.label} ({kind})" if self.label and kind else self.label
+            row: dict = {"type": "power" if kind == "power" else self.type,
+                         "length": self.length, "length_unit": self.length_unit,
+                         "label": label, "color": self.color,
+                         "custom_fields": {NETBOX_FIELD: line}}  # fmt: skip
+            if kind != "power" and self.profile.netbox:
+                row["profile"] = self.profile.netbox
+            out.append(row)
         return out
 
     def to_dict(self) -> dict:
@@ -356,11 +493,28 @@ def spec(asm: Assembly) -> list[tuple[str, str]]:
     if asm.legs:
         stagger = f", staggered {asm.legs.stagger_m:g} m" if asm.legs.stagger_m else ""
         out.append(("Legs", f"{asm.legs.leg_length_m:g} m{stagger}"))
+    for c in asm.power:
+        out.append(("Power conductors", power_row(c, asm.length_m)))
     for name, v in (("Label", asm.label), ("Color", asm.color),
                     ("Part number", asm.part_number)):  # fmt: skip
         if v:
             out.append((name, v))
     return out
+
+
+def power_row(c: Conductors, length_m: float) -> str:
+    """``2 × 16 AWG Cu, 13.17 Ω/km at 20 °C, 1.32 Ω out and back``, or where the resistance
+    is not published, the conductors and why."""
+    from ..power.conductors import ConductorError, loop_ohm
+
+    try:
+        ohm = c.spec.ohm_per_km_20c
+    except ConductorError as e:
+        return f"{c.text} ({e})"
+    row = f"{c.text}, {ohm:.4g} Ω/km at 20 °C"
+    if c.count % 2 == 0:
+        row += f", {loop_ohm(c.spec, length_m, sets=c.count // 2):.3g} Ω out and back"
+    return row
 
 
 BOM_HEADER = ("Quantity", "Assembly", "Cable type", "Profile", "End A", "End B", "Length",
@@ -388,7 +542,9 @@ BEND_MM = 14.0  # where a cord curves into its neighbor at a split
 def assembly_drawing(asm: Assembly, detail: str = "detailed") -> Drawing:
     """The assembly from the side, cable length not to scale: end A's connectors on the left,
     the cable, and end B's connectors (on legs from the breakout for a breakout) on the right,
-    the length dimensioned, and the lane map under it.
+    the length dimensioned, and the lane map under it. An assembly with ``power`` (a hybrid
+    cable) is drawn as one jacket breaking out at each end into the fiber and a leg for each
+    power conductor, ending bare.
 
     ``detail="detailed"`` draws each plug from ``parts.plugs`` at 1:1 (its housing in the
     TIA-568 color for the cable type and polish) with each end's mating face enlarged below,
@@ -397,6 +553,10 @@ def assembly_drawing(asm: Assembly, detail: str = "detailed") -> Drawing:
     ``color``, or gray."""
     if detail not in ("detailed", "simple"):
         raise AssemblyError("detail is detailed or simple.")
+    if asm.power:
+        from ._hybrid import from_assembly, hybrid_drawing
+
+        return hybrid_drawing(from_assembly(asm), detail)
     from ..parts.plugs import PART_STYLES, plug, plug_side, plugs, tone_for
 
     p = asm.profile
@@ -584,7 +744,7 @@ def draw_lane_map(d: Drawing, asm: Assembly, x: float, y: float, width: float,
 
 __all__ = ["AssemblyError",
     "BOM_HEADER", "LENGTH_UNITS", "NETBOX_CABLE_TYPES", "PINS", "POLARITIES", "POLISHES",
-    "Assembly", "End", "Lane", "Legs", "Pins", "Plugs", "Polarity", "Polish", "Profile",
-    "assemblies",
-    "assembly", "assembly_drawing", "bom", "draw_faces", "draw_lane_map", "spec", "zoom_label",
+    "Assembly", "Conductors", "End", "Lane", "Legs", "Pins", "Plugs", "Polarity", "Polish",
+    "Profile", "assemblies", "assembly", "assembly_drawing", "bom", "draw_faces",
+    "draw_lane_map", "power_row", "spec", "zoom_label",
 ]  # fmt: skip

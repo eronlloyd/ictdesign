@@ -99,11 +99,11 @@ def test_catalog_lists_hybrid_cables():
     code, out, _ = run("catalog", "-", "--format", "csv", "--json",
                        stdin="part_number\n2LCU-2LCU-OS2+2X12AWGCUSTR-30M-B\n")  # fmt: skip
     data = json.loads(out)
-    assert code == PASS and data["hybrids"][0]["types"] == ["smf-os2"]
-    assert data["hybrids"][0]["conductors"] == ["2 × 12 AWG Cu stranded"]
+    assert code == PASS and data["assemblies"][0]["type"] == "smf-os2"
+    assert data["assemblies"][0]["power"] == ["2 × 12 AWG Cu stranded"]
     code, out, _ = run("catalog", "-", "--format", "csv",
                        stdin="part_number\n2LCU-2LCU-OS2+2X12AWGCUSTR-30M-B\n")  # fmt: skip
-    assert "0 assemblies, 1 hybrid cable, 0 kits, 0 problems" in out
+    assert "1 assembly, 1 hybrid cable among them, 0 kits, 0 problems" in out
 
 
 def test_grid():
