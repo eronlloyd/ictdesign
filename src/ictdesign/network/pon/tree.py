@@ -133,6 +133,22 @@ def ont_losses(g: Graph, root: Hashable = "olt", *, pon_class: str = "gpon-b-plu
     low, high = PON_CLASSES[pon_class].attenuation_range_db
     if wavelength_nm is None:
         wavelength_nm = PON_CLASSES[pon_class].wavelength_nm or 1490
+    out = {}
+    for n, (path, meters) in _paths(g, root).items():
+        loss = _path_loss(g, path, meters, wavelength_nm,
+                          connectors_per_splitter=connectors_per_splitter,
+                          end_connectors=end_connectors, splices_per_run=splices_per_run,
+                          margin_db=margin_db, budget_db=high)  # fmt: skip
+        out[n] = OntLoss(n, path, loss, (low, high))
+        if write:
+            g.nodes[n].update(loss_db=round(loss.total_db, 2),
+                              margin_db=round(out[n].margin_db, 2),
+                              passes=out[n].passes)  # fmt: skip
+    return out
+
+
+def _paths(g: Graph, root: Hashable) -> dict[Hashable, tuple[tuple[Hashable, ...], float]]:
+    """Each ONT reachable from ``root``: its path from ``root`` and the path's ``length_m``."""
     nbrs = g.neighbors()
     length = {}
     for e in g.edges:
@@ -149,36 +165,41 @@ def ont_losses(g: Graph, root: Hashable = "olt", *, pon_class: str = "gpon-b-plu
         if attrs.get("role") != "ont" or n not in parent:
             continue
         path = [n]
-        while parent[path[-1]] is not None:
-            path.append(parent[path[-1]])
+        while (up := parent[path[-1]]) is not None:
+            path.append(up)
         path.reverse()
-        meters = sum(length[a, b] for a, b in itertools.pairwise(path))
-        splitters = [g.nodes[p] for p in path if g.nodes[p].get("role") == "splitter"]
-        split_loss = sum(_splitter_loss(s, wavelength_nm) for s in splitters)
-        loss = calculate_loss(LossInput(
-            wavelength_nm=wavelength_nm, length_km=meters / 1000,
-            connector_count=end_connectors + connectors_per_splitter * len(splitters),
-            splice_count=splices_per_run * (len(path) - 1), other_loss_db=split_loss,
-            margin_db=margin_db, budget_db=high,
-        ))  # fmt: skip
-        out[n] = OntLoss(n, tuple(path), loss, (low, high))
-        if write:
-            attrs.update(loss_db=round(loss.total_db, 2), margin_db=round(out[n].margin_db, 2),
-                         passes=out[n].passes)  # fmt: skip
+        out[n] = tuple(path), sum(length[a, b] for a, b in itertools.pairwise(path))
     return out
 
 
-def _splitter_loss(attrs, wavelength_nm: float) -> float:
+def _path_loss(g: Graph, path, meters: float, wavelength_nm: int, *,
+               connectors_per_splitter: int, end_connectors: int, splices_per_run: int,
+               margin_db: float, budget_db: float) -> LossResult:  # fmt: skip
+    """The most a path loses: fiber, connectors, splices, splitters and margin."""
+    splitters = [g.nodes[p] for p in path if g.nodes[p].get("role") == "splitter"]
+    return calculate_loss(LossInput(
+        wavelength_nm=wavelength_nm, length_km=meters / 1000,
+        connector_count=end_connectors + connectors_per_splitter * len(splitters),
+        splice_count=splices_per_run * (len(path) - 1),
+        other_loss_db=sum(_splitter_loss(s, wavelength_nm) for s in splitters),
+        margin_db=margin_db, budget_db=budget_db,
+    ))  # fmt: skip
+
+
+def _splitter_loss(attrs, wavelength_nm: float, *, least: bool = False) -> float:
     """A splitter's loss per path: its ``insertion_loss_db``, else the most G.671 clause 6.6
     lets a ``split`` of ``"1:n"`` or ``"2:n"`` lose at ``wavelength_nm``, for its ``reach``
-    (``normal`` unless set)."""
+    (``normal`` unless set). With ``least``, the least it may lose: its
+    ``min_insertion_loss_db``, else its ``insertion_loss_db``, else the G.671 minimum."""
+    if least and "min_insertion_loss_db" in attrs:
+        return float(attrs["min_insertion_loss_db"])
     if "insertion_loss_db" in attrs:
         return float(attrs["insertion_loss_db"])
     split = str(attrs.get("split", ""))
     try:
         inputs, outputs = (int(x) for x in split.split(":"))
         limits = pon_splitter(outputs, inputs=inputs)
-        return limits.il_db(wavelength_nm, reach=attrs.get("reach", "normal"))[1]
+        return limits.il_db(wavelength_nm, reach=attrs.get("reach", "normal"))[0 if least else 1]
     except ValueError:
         raise OpticalError(f"Splitter {split!r} is not a ratio such as 1:32; set "
                            "insertion_loss_db.") from None  # fmt: skip
