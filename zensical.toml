@@ -30,6 +30,7 @@ nav = [
     { "Units and naming" = "topics/units.md" },
     { "Reference data and citations" = "topics/data.md" },
     { "Schematics" = "topics/schematics.md" },
+    { "Power in ICT designs" = "topics/power.md" },
     { "Coming from schemdraw" = "topics/schemdraw.md" },
   ] },
   { "How-to guides" = [
@@ -42,6 +43,7 @@ nav = [
     { "Coordinate a data hall in height" = "howto/hall-views.md" },
     { "Check a wavelength across a ROADM network" = "howto/roadm-path.md" },
     { "Accept a fiber link from its OTDR traces" = "howto/otdr-acceptance.md" },
+    { "Size a −48 V feed and its battery" = "howto/dc-power.md" },
     { "Draw a single line diagram" = "howto/schematics.md" },
     { "Design a building's telecom bonding" = "howto/bonding.md" },
     { "Plan a building's backbone riser" = "howto/backbone.md" },
@@ -216,6 +218,7 @@ nav = [
       "reference/av/index.md",
       { "av.problems" = "reference/av/problems.md" },
       { "av.rooms" = "reference/av/rooms.md" },
+      { "av.seating" = "reference/av/seating.md" },
     ] },
     { "Drawings" = [
       "reference/draw/index.md",
@@ -281,6 +284,7 @@ nav = [
       { "antennas.toml" = "reference/data/antennas.md" },
       { "assemblies.toml" = "reference/data/assemblies.md" },
       { "av_rooms.toml" = "reference/data/av_rooms.md" },
+      { "av_seating.toml" = "reference/data/av_seating.md" },
       { "backbone.toml" = "reference/data/backbone.md" },
       { "bonding.toml" = "reference/data/bonding.md" },
       { "cables.toml" = "reference/data/cables.md" },

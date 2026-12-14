@@ -4,7 +4,7 @@
 
 !!! warning "Provisional"
 
-    Some values in this file are still being checked against the published standard ([#324](https://github.com/eronlloyd/ictdesign/issues/324)). Use them for planning and check them against the standard before relying on them.
+    Some values in this file are still being checked against the published standard ([#82](https://github.com/eronlloyd/ictdesign/issues/82)). Use them for planning and check them against the standard before relying on them.
 
 ```text
 Power over Data Lines (PoDL): single-pair power for single-pair Ethernet (SPE), IEEE 802.3

@@ -8,6 +8,8 @@ pieces fit together. For the details of a function, see the [reference](../refer
 - [Reference data and citations](data.md): where the numbers come from, and how to add more.
 - [Schematics](schematics.md): how single line diagrams are placed, anchored, labeled and
   layered, with a gallery of every element.
+- [Power in ICT designs](power.md): where the ICT designer's power work ends and the
+  electrical engineer's begins, what the library checks, and where its numbers come from.
 - [Coming from schemdraw](schemdraw.md): the schematic API next to schemdraw's.
 
 For the idea behind the library as a whole, see the article
