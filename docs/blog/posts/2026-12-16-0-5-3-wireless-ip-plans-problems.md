@@ -6,12 +6,14 @@ categories:
   - Milestones
 slug: 0-5-3-wireless-ip-plans-problems
 draft: true
-description: "Version 0.5.3 serves the library to AI agents over MCP, and adds DAS design and coverage, IP address plans, one shape for every check's problems, hybrid cables as assemblies and OTDR acceptance from both ends."
+description: "Version 0.5.3 serves the library to AI agents over MCP, models the physical channel from outlet to entrance, and adds DAS design, IP address plans and OTDR acceptance from both ends."
 tags:
   - cabling
   - network
   - optical
   - parts
+  - pathways
+  - spaces
 ---
 
 # 0.5.3: an MCP server, wireless, IP address plans and one way to report a problem
@@ -19,7 +21,8 @@ tags:
 Version 0.5.3 takes the library past the cable. An MCP server lets AI agents propose a design
 and have the library check it. It designs passive DAS trees for in-building public safety and
 cellular coverage, grades their coverage floor by floor, and plans IP addresses from the hosts
-they serve. Every check in the library now reports what it finds in one shape, and everything
+they serve. And it models the physical channel itself, from the outlet in the work area back
+through the telecom room to the entrance. Every check in the library now reports what it finds in one shape, and everything
 the library rejects is one kind of error. OTDR traces from a fiber's two ends are paired,
 averaged and put on one acceptance sheet.
 
@@ -29,12 +32,6 @@ averaged and put on one acceptance sheet.
 Draft: publish it on release day by setting `draft: false` (see "Publish a post" in the
 contributing guide). The feature posts follow it, one a day, so this post links to the how-to
 guides, not to them.
-Before the release, add the physical channel work from #571 as each step merges: outlets and
-faceplates, horizontal links, consolidation points and MUTOAs, served devices and WAPs,
-coverage from placed APs, pathway drops, firestop, bonding on plans, entrance facilities,
-enclosures, room sizing, labels and backbone on plans, with a sample and a drawing, and its
-how-to and feature post (#572). Describe only what has merged, tested and documented by
-Tuesday, Dec 15 (Eron, 2026-12-14): the rest moves to 0.6.
 -->
 
 !!! note "About the examples"
@@ -53,7 +50,7 @@ Tuesday, Dec 15 (Eron, 2026-12-14): the rest moves to 0.6.
   form or an agent handles them all the same way.
 - Let an AI agent use the library's checks, so what it proposes is verified before a person
   reviews it.
-- Model the physical channel itself, from the outlet back to the entrance (#571).
+- Model the physical channel itself, from the outlet back to the entrance.
 - Read a fiber's OTDR traces from both ends together, as acceptance testing does.
 
 ## What's new
@@ -66,6 +63,20 @@ Tuesday, Dec 15 (Eron, 2026-12-14): the rest moves to 0.6.
   functions are plain Python in [`ictdesign.api`](../../reference/api.md), for web APIs and
   scripts. See [*Design with an agent through MCP*](../../howto/mcp-server.md), with its
   security notes.
+- **The physical channel, from outlet to entrance.** A new
+  [`cabling.horizontal`](../../reference/cabling/horizontal.md) places outlets and faceplates
+  on a floor, links each jack to its panel port (directly, through a consolidation point or
+  from a MUTOA), estimates every cable's length and checks work area counts and link limits.
+  Access points, cameras and other served devices sit on those outlets, with a PoE budget per
+  switch, and Wi-Fi coverage is predicted from the placed access points. Pathway drops,
+  sleeves and pull boxes; firestop at rated barriers
+  ([`pathways.firestop`](../../reference/pathways/firestop.md)); bonding drawn on the plan;
+  entrance facilities ([`spaces.entrance`](../../reference/spaces/entrance.md)); enclosures
+  and zone boxes ([`cabling.enclosures`](../../reference/cabling/enclosures.md)); room sizing
+  ([`spaces.sizing`](../../reference/spaces/sizing.md)); TIA-606 labels
+  ([`cabling.labels`](../../reference/cabling/labels.md)); and backbone risers on the plan.
+  Each comes with its schedule. See
+  [*Place outlets and link them to the telecom room*](../../howto/horizontal-cabling.md).
 - **Wireless and DAS.** A new [`network.wireless`](../../reference/network/wireless.md)
   package: RF arithmetic (dBm, EIRP and ERP, noise floors, Friis cascades, SINR, field
   strength), public safety, FirstNet, cellular, CBRS and Wi-Fi bands with the rule that
@@ -123,6 +134,49 @@ Tuesday, Dec 15 (Eron, 2026-12-14): the rest moves to 0.6.
   start as drafts and carry link preview cards when shared.
 
 ## Sample code
+
+Outlets on a floor, each jack linked to its port on cabinet A01 in the telecom room, and
+checked against the work area rules:
+
+```pycon
+>>> from ictdesign.cabling.horizontal import Jack, Outlet, check
+>>> from ictdesign.spaces.floor import Floor, Layout, Space, floor_plan, rect
+>>> from ictdesign.spaces.racks import Rack, rack_type
+>>> lay = Layout(
+...     Floor("Level 3", rect(0, 0, 24000, 12000)),
+...     spaces=[
+...         Space("telecommunications-room", "TR-3", rect(18000, 6000, 6000, 6000)),
+...         Space("work-area", "Open office", rect(0, 0, 18000, 12000)),
+...         Space("work-area", "Office 301", rect(18000, 0, 6000, 6000)),
+...     ],
+... )
+>>> rack = lay.place(Rack(rack_type("generic-cabinet-42u-600x1070"), name="A01"), 21000, 7500)
+>>> ports = iter(range(1, 100))
+>>> def jack(media="cat6a"):
+...     return Jack(media, f"3TR.A01-40:{next(ports):02d}")
+>>> for i, x in enumerate((3000, 9000, 15000)):
+...     lay.outlets.append(Outlet(f"3-10{i}", x, 3000, served_from="TR-3", jacks=(jack(), jack())))
+>>> lay.outlets += [
+...     Outlet(
+...         "3-AP1",
+...         9000,
+...         9000,
+...         faceplate="2-port-ceiling",
+...         use="wireless",
+...         served_from="TR-3",
+...         jacks=(jack(), jack()),
+...     ),
+...     Outlet("3-301", 23800, 3000, faceplate="1-port-wall", served_from="TR-3", jacks=(jack(),)),
+... ]
+>>> for p in check(lay):
+...     print(p)
+error (work-area): Work area Office 301 has 1 outlet ports; it needs at least 2.
+>>> plan = floor_plan(lay, links=True, title="Level 3 outlets and links")
+
+```
+
+<!-- output: plan as 0-5-3-physical-channel.svg -->
+![The Level 3 plan: three outlets in the open office, a ceiling outlet for an access point and a one-port outlet in Office 301, each link drawn across the ceiling to cabinet A01 in TR-3](../images/0-5-3-physical-channel.svg)
 
 A splice between two fibers that backscatter differently reads as a 0.6 dB loss from one end
 and a 0.2 dB gain from the other. Paired, the mean is the splice's real loss:
@@ -211,6 +265,7 @@ the [roadmap](../../roadmap.md).
 
 ## Learn more
 
+- [*Place outlets and link them to the telecom room*](../../howto/horizontal-cabling.md)
 - [*Design with an agent through MCP*](../../howto/mcp-server.md)
 - [*Design a public safety DAS on one floor*](../../howto/public-safety-das.md)
 - [*Plan a building's IP addresses*](../../howto/ip-address-plan.md)
