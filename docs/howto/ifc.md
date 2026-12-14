@@ -95,7 +95,7 @@ every run.
 >>> from ictdesign.ifc.model import ifc_model
 >>> m = ifc_model(lay, plant)
 >>> sorted(Counter(e.ifc_class for e in m.elements).items())
-[('IfcBuildingElementProxy', 1), ('IfcCableCarrierFitting', 2), ('IfcCableCarrierSegment', 4), ('IfcCableSegment', 4), ('IfcCommunicationsAppliance', 2), ('IfcElementAssembly', 6), ('IfcFurniture', 2), ('IfcMember', 18)]
+[('IfcBuildingElementProxy', 1), ('IfcCableCarrierFitting', 2), ('IfcCableCarrierSegment', 4), ('IfcCableSegment', 4), ('IfcCommunicationsAppliance', 2), ('IfcDiscreteAccessory', 2), ('IfcElementAssembly', 6), ('IfcFurniture', 2), ('IfcMember', 18)]
 >>> seg = m.elements[0]
 >>> seg.name, seg.predefined, seg.object_type, seg.global_id
 ('Runway A, run 1, section 1', 'CABLELADDERSEGMENT', 'RUNWAY', '0EHzRrEe5NUgWKdOkBs7oc')
@@ -106,7 +106,11 @@ every run.
 The cabinets are `IfcFurniture` (TECHNICALCABINET) with their panels as parts, and patch panels
 are `IfcCommunicationsAppliance`. The cable manager is a USERDEFINED `IfcCableCarrierSegment`
 and the runway an `IfcCableCarrierSegment` (CABLELADDERSEGMENT). The supports are assemblies of
-rods and a strut. Each cord is an `IfcCableSegment` swept along its route, with a port at each
+rods and a strut. Every piece also carries what it is made of
+([`pathways.assemblies`](../reference/pathways/assemblies.md)): the butt splices where the
+runway's two sections meet are `IfcDiscreteAccessory` parts aggregated under the second
+section, and each support's nuts and anchors are counted in its `ICT_Hardware` property set.
+Each cord is an `IfcCableSegment` swept along its route, with a port at each
 end connected to a panel's port. Of the 9 connections, 8 are those cord ends and one joins the
 runway's two sections.
 
@@ -219,7 +223,7 @@ the file just written, as another tool would see it:
 ```pycon
 >>> r = from_ifc(f)
 >>> r.story, r.elevation_mm, len(r.elements)
-('TR 1.01', 0.0, 39)
+('TR 1.01', 0.0, 41)
 >>> runway = next(e for e in r.elements if e.name == "Runway A, run 1, section 1")
 >>> runway.key, runway.origin
 ('ifc:0EHzRrEe5NUgWKdOkBs7oc', (800.0, -2035.0, 2450.0))

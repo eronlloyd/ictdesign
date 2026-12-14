@@ -22,6 +22,9 @@ the [tutorial](../intro/tutorial01.md).
 - [Route cables through a data hall's trays](tray-routing.md): each cable's route through the
   trays, the fill of every stretch, dense and overfilled trays found, the plan shaded by fill
   and a cable schedule.
+- [Count what a room's trays are made of](pathway-assemblies.md): every straight section,
+  fitting and support as an assembly of its parts, field-made or prefabricated turns, and one
+  bill of materials drawn as a schedule.
 - [Check a wavelength across a ROADM network](roadm-path.md): DWDM slots, filter narrowing,
   OSNR and latency (advanced).
 - [Accept a fiber link from its OTDR traces](otdr-acceptance.md): installed traces checked
