@@ -1,0 +1,219 @@
+# Design with an agent through MCP
+
+`ictdesign-mcp` serves the library to an AI agent over the
+[Model Context Protocol](https://modelcontextprotocol.io). The agent proposes a design as
+short lines of text or as a design document, and the library checks it against its data and
+the standards it cites. Each problem comes back with what to change, so the agent can fix
+its own work. This recipe connects a client to the server, shows what the tools return,
+builds a design step by step, and tests the server and an agent's results.
+The server is [`ictdesign.mcp`](../reference/mcp.md), and every tool is a function of
+[`ictdesign.api`](../reference/api.md), so the same calls work from Python too.
+
+## Install and connect a client
+
+The server needs the `mcp` extra, which brings the MCP Python SDK. The core library keeps
+no dependencies:
+
+```sh
+pip install "ictdesign[mcp]"
+```
+
+The server talks over stdio: the client starts `ictdesign-mcp` as a subprocess. In Claude
+Code, add it once:
+
+```sh
+claude mcp add ictdesign -- ictdesign-mcp
+```
+
+A client configured by a JSON file, such as Claude Desktop, takes the same command:
+
+```json
+{
+  "mcpServers": {
+    "ictdesign": {"command": "ictdesign-mcp"}
+  }
+}
+```
+
+The agent then sees twelve tools, a guide to the text forms (also sent as the server's
+instructions), each data table and JSON Schema as a resource, the identifier and polarity
+rules (`ictdesign://rules/identifiers` and `ictdesign://rules/polarity`, from
+[`api.rules`](../reference/api.md)), and two prompts.
+
+| Tool | What it does |
+| --- | --- |
+| `lookup` | finds rows in a data table: rack and device types, assemblies, connectors, joins, cable types, conductors, power presets |
+| `check_assembly` | reads a cable assembly from its line, slug or part number |
+| `check_channel` | a channel's length and loss, and an equipment preset's budget over it |
+| `check_rack` | a rack's units, weight, power and airflow |
+| `check_cross_connect` | the ports and plugs of the cables between racks |
+| `power_budget` | an optical preset over a path of a given loss |
+| `plan_ip`, `check_ip` | subnets allocated from a block, or checked |
+| `render` | an assembly, channel, rack or cross-connect drawn as SVG |
+| `design_edit`, `design_check`, `design_from_text` | a whole design as one document |
+
+The prompts are `plan_channel` (plan, check and draw a fiber channel) and `review_rack`.
+
+## What a tool returns
+
+Every result carries `ok` and `problems`. A line that does not read is a problem of kind
+`line`, with the words it is about and a hint, so the agent's next call can fix it:
+
+```pycon
+>>> from ictdesign import api
+>>> r = api.assembly("2 x LC/UPC -> 2 x LC/UPC, OM6, 3 m")
+>>> r["ok"], r["problems"][0]["message"], r["problems"][0]["hint"]
+(False, '“OM6” is not a cable type.', 'Did you mean OM5?')
+>>> p = r["problems"][0]
+>>> p["text"][p["span"][0] : p["span"][1]]
+'OM6'
+>>> api.assembly("2 x LC/UPC -> 2 x LC/UPC, OS2, 3 m")["part_number"]
+'2LCU-2LCU-OS2-3M-B'
+```
+
+A call the server can't take at all, such as an unknown table or a text past the input
+limit, comes back as an MCP tool error with its message instead.
+
+## Build a design step by step
+
+A design document ([`ictdesign.design`](../reference/design.md)) holds the spaces, racks,
+devices and cables of a design, with a `revision` that goes up with every edit. The agent
+starts one with `design_edit` and no design, then passes the design it gets back to its next
+call: the server keeps nothing between calls, so every step can be replayed. Edits apply all
+or none:
+
+```pycon
+>>> from ictdesign import api
+>>> r = api.design_edit(
+...     None,
+...     [
+...         {"op": "add-space", "name": "TR-1"},
+...         {"op": "add-rack", "name": "A", "rack_type": "generic-4-post-42u", "space": "TR-1"},
+...         {"op": "add-rack", "name": "B", "rack_type": "generic-4-post-42u", "space": "TR-1"},
+...         {
+...             "op": "place",
+...             "rack": "A",
+...             "device_type": "fiber-enclosure-1u",
+...             "position": 40,
+...             "name": "FP-A1",
+...         },
+...         {
+...             "op": "place",
+...             "rack": "B",
+...             "device_type": "fiber-enclosure-1u",
+...             "position": 40,
+...             "name": "FP-B1",
+...         },
+...         {"op": "connect", "line": "FP-A1 1-2 to FP-B1 1-2, lc-lc-duplex-om4-2m"},
+...     ],
+... )
+>>> r["ok"], r["applied"], r["design"]["revision"]
+(True, 6, 7)
+>>> print(r["text"])
+rack A, generic-4-post-42u
+U40 FP-A1, fiber-enclosure-1u
+rack B, generic-4-post-42u
+U40 FP-B1, fiber-enclosure-1u
+FP-A1 1-2 to FP-B1 1-2, lc-lc-duplex-om4-2m
+```
+
+A problem points at its field in the document by its `path`. Here the next cable lands a
+duplex cord on one port:
+
+```pycon
+>>> from ictdesign import api
+>>> d = api.design_edit(
+...     None,
+...     [
+...         {"op": "add-rack", "name": "A", "rack_type": "generic-4-post-42u"},
+...         {
+...             "op": "place",
+...             "rack": "A",
+...             "device_type": "fiber-enclosure-1u",
+...             "position": 40,
+...             "name": "FP-A1",
+...         },
+...         {"op": "connect", "line": "FP-A1 1 to FP-A1 2, lc-lc-duplex-om4-2m"},
+...     ],
+... )
+>>> p = d["problems"][0]
+>>> p["path"], p["message"], p["hint"]
+('cables[0]', 'The cable has 2 plugs on end A but lands on 1 port.', 'Land it on 2 ports, as 1-2.')
+```
+
+The `text` of a design is a [cross-connect's text](text.md), so `render("cross-connect",
+text)` draws it, and in Python the design draws the same way:
+
+```pycon
+>>> from ictdesign import api, design, serialize
+>>> r = api.design_edit(
+...     None,
+...     [
+...         {"op": "add-rack", "name": "A", "rack_type": "generic-4-post-42u"},
+...         {"op": "add-rack", "name": "B", "rack_type": "generic-4-post-42u"},
+...         {
+...             "op": "place",
+...             "rack": "A",
+...             "device_type": "fiber-enclosure-1u",
+...             "position": 40,
+...             "name": "FP-A1",
+...         },
+...         {
+...             "op": "place",
+...             "rack": "B",
+...             "device_type": "fiber-enclosure-1u",
+...             "position": 40,
+...             "name": "FP-B1",
+...         },
+...         {"op": "connect", "line": "FP-A1 1-2 to FP-B1 1-2, lc-lc-duplex-om4-2m"},
+...     ],
+... )
+>>> d = design.cross_connect(serialize.from_dict(r["design"])).drawing()
+```
+
+<!-- output: d as mcp-design.svg -->
+![Racks A and B front elevations, each with a fiber enclosure at U40, and a duplex OM4 cord routed from ports 1 and 2 of FP-A1 to ports 1 and 2 of FP-B1](images/mcp-design.svg)
+
+The design document is a model record like any other, so `serialize.dumps` saves it and
+its [JSON Schema](../schemas/design-1.schema.json) checks it.
+
+## Test the server and an agent's work
+
+The MCP SDK's client connects to the server in-process, which is how the library's tests
+drive it:
+
+```pycon
+>>> import anyio
+>>> from mcp import Client
+>>> from ictdesign.mcp import server
+>>> async def lookup():
+...     async with Client(server()) as client:
+...         r = await client.call_tool("lookup", {"table": "device-types", "query": "switch 48"})
+...         return r.structured_content["rows"][0]["slug"]
+>>> anyio.run(lookup)
+'switch-48-1u'
+```
+
+The evaluation set in
+[`evals/mcp-tasks.json`](https://github.com/eronlloyd/ictdesign/blob/main/evals/mcp-tasks.json)
+holds design tasks with the prompt an agent gets, a known-good solution as tool calls and
+what the result must show: a row of racks patched together, a breakout trunk, a plug count
+fault to find, a link budget and an address plan. `scripts/mcp_eval.py` replays every
+solution through the server and grades it; its `grade` function grades an agent's own calls
+the same way, so a change to the server or to an agent can be measured against the library's
+own checks.
+
+## Security
+
+- **stdio only.** The server runs as a subprocess of the client and listens on no port.
+- **No files, no network, no state.** No tool reads or writes a file, opens a connection or
+  keeps anything between calls. Drawings come back inline as SVG text. Every tool is
+  annotated read-only, idempotent and closed-world.
+- **Inputs are capped.** A text is at most `api.MAX_TEXT_CHARS` characters, a list or a
+  design at most `api.MAX_ITEMS` rows, and a drawing at most `api.MAX_SVG_CHARS` characters
+  of SVG; past a limit the call is refused before any work.
+- **No code runs.** The tools read text and plain data with the library's own parsers; nothing
+  is evaluated.
+- **The checks are the library's, not a sign-off.** A design that passes meets the rules the
+  library encodes with the sources it cites, many of them marked *needs validation*; an
+  engineer still reviews the design.

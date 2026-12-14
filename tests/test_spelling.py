@@ -218,6 +218,10 @@ ALLOWED = [
     ("src/ictdesign/ifc/read.py", '"IfcBuildingStorey"', "an IFC schema name"),
     ("tests/test_ifc_read.py", '"IfcBuildingStorey"', "an IFC schema name"),
     ("tests/test_ifc_read.py", 'METRE")', "an IFC schema name"),
+    ("src/ictdesign/markups/read.py", "Rejected, Cancelled, Completed", "a PDF review state name"),
+    ("src/ictdesign/markups/read.py", '"cancelled"', "a PDF review state name, as files write it"),
+    ("src/ictdesign/markups/report.py", "drawCentredString", "a reportlab method"),
+    ("docs/howto/markups.md", "`Cancelled`", "a PDF review state name"),
 ]
 
 SKIP_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".pdf", ".dxf", ".ico", ".woff", ".woff2"}

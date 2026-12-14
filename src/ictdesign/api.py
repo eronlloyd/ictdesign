@@ -34,7 +34,7 @@ from .problems import Problem, as_dict
 __all__ = [
     "EDITS", "MAX_ITEMS", "MAX_TEXT_CHARS", "RENDERS", "TABLES", "ApiError", "assembly",
     "channel", "cross_connect", "design_check", "design_edit", "design_from_text", "ip_check",
-    "ip_plan", "lookup", "power_budget", "rack", "render",
+    "ip_plan", "lookup", "power_budget", "rack", "render", "rules", "RULES",
 ]  # fmt: skip
 
 MAX_TEXT_CHARS = 64_000  # a design's text: a few thousand lines
@@ -388,6 +388,79 @@ def design_from_text(text: str, name: str = "") -> dict:
     except ValueError as e:
         return _failed(e)
     return _design_result(d)
+
+
+# --- rules -------------------------------------------------------------------------------------
+
+RULES = ("identifiers", "polarity")
+
+
+def _identifier_rules() -> dict:
+    from . import identifiers as ids
+
+    port = ids.Port(ids.Panel(ids.Rack("AD", "02", ids.Space("1DC")), "35"), "01")
+    far = ids.Port.parse("1DC.AG13-07:A1")
+    return {
+        "standard": "ANSI/TIA-606-B, table 1 and annex A (606-C and 606-D keep the delimiters)",
+        "forms": {
+            "space": {"form": "[[c-]b-]fs", "example": str(port.panel.rack.space)},
+            "rack": {"form": "fs.xy", "example": str(port.panel.rack)},
+            "panel": {"form": "fs.xy-r", "example": str(port.panel)},
+            "port": {"form": "fs.xy-r:p", "example": str(port)},
+            "cable": {"form": "near / far", "example": str(ids.Cable(port, far).short())},
+            "cord": {"form": "near \\ far", "example": "AD07-37:01 \\ AD07-07:A1"},
+        },
+        "fields": {
+            "c": "campus (administration class 4)", "b": "building (class 3 and 4)",
+            "f": "floor, left out in a one-floor building", "s": "space code, such as DC or TR",
+            "x, y": "the rack's floor-grid coordinates, letters then digits",
+            "r": "the panel's top-most unit from the bottom of the usable space; _r2 for a "
+                 "module inside it",
+            "p": "the port; -p2 closes a range",
+        },
+        "characters": "ASCII letters and digits, and - . : _ / \\; I, O and Q are not used "
+                      "as panel unit letters",
+        "administration_classes": {str(k): v for k, v in ids.ADMINISTRATION_CLASSES.items()},
+    }  # fmt: skip
+
+
+def _polarity_rules() -> dict:
+    from .cabling import polarity as pol
+
+    methods = {}
+    for name, m in pol.METHODS.items():
+        ch = pol.method(name)
+        methods[name] = {"trunk": f"Type-{m.trunk}", "adapters": f"{pol.KEYINGS[m.keying]}, "
+                         f"{m.keying}", "transition": f"Type-{m.transition}",
+                         "cords": list(m.cords), "descriptor": ch.descriptor(),
+                         "pairs": [list(p) for p in ch.pairs()[:6]],
+                         "apc_problems": [p.kind for p in pol.method(name, polish="apc")
+                                          .problems()]}  # fmt: skip
+    return {
+        "standard": "ANSI/TIA-568.3-E duplex polarity methods",
+        "methods": methods,
+        "lanes": {"Type-A": "keeps position k", "Type-B": "turns k to n-1-k",
+                  "Type-C": "swaps each pair", "KU-KD adapter": "keeps the positions facing",
+                  "KU-KU adapter": "turns them over", "A-to-B cord": "crosses its pair"},
+        "problems": {"polarity": "a transmit lane that does not land on a receive lane",
+                     "gender": "two pinned or two unpinned plugs meeting in an adapter",
+                     "polish": "APC and UPC plugs meeting, or APC plugs in a KU-KU adapter"},
+    }  # fmt: skip
+
+
+def rules(topic: str) -> dict:
+    """The naming and polarity rules the checks apply, as data: ``identifiers`` (the
+    ANSI/TIA-606 forms with an example of each) or ``polarity`` (the TIA-568.3 methods, how
+    each part moves a lane, and the problems a channel can have).
+
+    >>> rules("identifiers")["forms"]["port"]
+    {'form': 'fs.xy-r:p', 'example': '1DC.AD02-35:01'}
+    >>> rules("polarity")["methods"]["U2"]["apc_problems"]
+    ['polish', 'polish']
+    """
+    if topic not in RULES:
+        raise ApiError(f"No rules “{topic}”: the topics are {', '.join(RULES)}.")
+    return _identifier_rules() if topic == "identifiers" else _polarity_rules()
 
 
 # --- optical -----------------------------------------------------------------------------------

@@ -110,7 +110,8 @@ def test_resources():
 
     templates, statics, table, schema, guide = run(calls)
     assert {t.uri_template for t in templates} == {"ictdesign://tables/{table}",
-                                                   "ictdesign://schemas/{model}"}  # fmt: skip
+                                                   "ictdesign://schemas/{model}",
+                                                   "ictdesign://rules/{topic}"}  # fmt: skip
     assert [str(r.uri) for r in statics] == ["ictdesign://guide"]
     rows = json.loads(table.contents[0].text)["rows"]
     assert any(r["slug"] == "generic-4-post-42u" for r in rows)
@@ -153,3 +154,47 @@ def test_it_serves_over_stdio():
 
     r = anyio.run(go)
     assert r.structured_content["rows"][0]["slug"] == "switch-48-1u"
+
+
+def _eval():
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parent.parent / "scripts/mcp_eval.py"
+    spec = importlib.util.spec_from_file_location("mcp_eval", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_every_evaluation_task_passes_with_its_solution():
+    ev = _eval()
+    tasks = ev.tasks()
+    assert len(tasks) >= 5 and len({t["id"] for t in tasks}) == len(tasks)
+    for task in tasks:
+        assert ev.grade(task, ev.replay(task)) == [], task["id"]
+
+
+def test_the_grader_fails_a_wrong_answer():
+    ev = _eval()
+    row = next(t for t in ev.tasks() if t["id"] == "row-of-racks")
+    two = api.design_edit(None, row["solution"][1]["arguments"]["edits"][:3])
+    assert ev.grade(row, [("design_edit", two)]) == [
+        "2 racks, not 3", "0 devices, not 3", "0 cables, not 2"]  # fmt: skip
+    fault = next(t for t in ev.tasks() if t["id"] == "plug-count-fault")
+    assert ev.grade(fault, [("check_cross_connect", api.cross_connect(XC))])
+    assert ev.grade(fault, []) == ["no call to check_cross_connect"]
+
+
+def test_the_rules_resources():
+    async def calls(c):
+        ids = await c.read_resource("ictdesign://rules/identifiers")
+        pol = await c.read_resource("ictdesign://rules/polarity")
+        return json.loads(ids.contents[0].text), json.loads(pol.contents[0].text)
+
+    ids, pol = run(calls)
+    assert ids == api.rules("identifiers") and ids["forms"]["rack"]["example"] == "1DC.AD02"
+    assert set(pol["methods"]) == {"A", "B", "C", "U1", "U2"}
+    assert pol["methods"]["B"]["descriptor"].startswith("B / Type-B / KU-KU")
+    with pytest.raises(api.ApiError, match="the topics are"):
+        api.rules("nope")

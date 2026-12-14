@@ -35,6 +35,7 @@ nav = [
   { "How-to guides" = [
     "howto/index.md",
     { "Check designs in a pipeline with ictutils" = "howto/command-line.md" },
+    { "Design with an agent through MCP" = "howto/mcp-server.md" },
     { "Generate a cable assembly catalog" = "howto/catalog.md" },
     { "Write cabling and racks as text" = "howto/text.md" },
     { "Lay out a data hall" = "howto/floor-plan.md" },
@@ -43,6 +44,7 @@ nav = [
     { "Check a wavelength across a ROADM network" = "howto/roadm-path.md" },
     { "Accept a fiber link from its OTDR traces" = "howto/otdr-acceptance.md" },
     { "Design a public safety DAS on one floor" = "howto/public-safety-das.md" },
+    { "Turn a marked-up PDF into a punch list" = "howto/markups.md" },
     { "Draw a single line diagram" = "howto/schematics.md" },
     { "Design a building's telecom bonding" = "howto/bonding.md" },
     { "Plan a building's backbone riser" = "howto/backbone.md" },
@@ -264,6 +266,7 @@ nav = [
     { "errors" = "reference/errors.md" },
     { "identifiers" = "reference/identifiers.md" },
     { "lines" = "reference/lines.md" },
+    { "markups" = "reference/markups.md" },
     { "mcp" = "reference/mcp.md" },
     { "problems" = "reference/problems.md" },
     { "refsheets" = "reference/refsheets.md" },
@@ -427,6 +430,6 @@ categories_allowed = ["Milestones", "Progress", "New features", "Research", "Art
 # Keep tags_allowed in step with the packages in src/ictdesign (tests/test_docs.py checks).
 [project.plugins.tags]
 tags_allowed = [
-    "cabling", "cli", "copper", "data", "draw", "geometry", "ifc", "network", "optical", "parts",
-    "pathways", "planning", "power", "refsheets", "schematic", "spaces",
+    "cabling", "cli", "copper", "data", "draw", "geometry", "ifc", "markups", "network", "optical",
+    "parts", "pathways", "planning", "power", "refsheets", "schematic", "spaces",
 ]
