@@ -49,6 +49,7 @@ from functools import cache
 from math import ceil
 
 from ..data import LENGTH_MM, required, rows
+from ..precision import EPS, within
 from ..problems import Problem as BaseProblem
 from .doors import DoorError, HardwareSet, Opening
 
@@ -115,9 +116,9 @@ def hinges_for(height_mm: float) -> int:
     """How many hinges a leaf of ``height_mm`` takes: one for each 30 in of height or part of
     it, at least two."""
     for max_mm, hinges, _ in _hinge_rules():
-        if height_mm <= max_mm + 1e-6:
+        if within(height_mm, max_mm):
             return hinges
-    return max(2, ceil(height_mm / LENGTH_MM["in"] / 30 - 1e-9))
+    return max(2, ceil(height_mm / LENGTH_MM["in"] / 30 - EPS))
 
 
 def check(schedule: Schedule, *, min_grade: int | None = None) -> list[Problem]:
