@@ -14,6 +14,8 @@ video, access control, intrusion and perimeter detection (#412).
   observation task (DORI), and what a mounted camera sees of a standing person along the floor
 * ``recording``: storage each camera's stream fills over its retention, a recorder's usable
   capacity after RAID, and the streams' load on its uplink
+* ``coverage``: each camera's field of view on the plan in DORI bands, cut short behind walls
+  and columns, the share of a room served at a task, its gaps, and a coverage plan
 
 Code values the package rests on are planning values: every data row carries
 ``needs_validation`` until it has been checked against the edition it cites (IBC 2021 for
