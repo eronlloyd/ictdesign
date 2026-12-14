@@ -240,9 +240,43 @@ def cords() -> Drawing:
     return d.fit(3)
 
 
+def equations() -> Drawing:
+    """Each construct of an equation: subscripts, operators, a fraction, parentheses grown to
+    it, a power, a square root, units and a worked calculation lined up on its equals (#430)."""
+    from ictdesign.draw.equations import (
+        Equation,
+        Frac,
+        Op,
+        Paren,
+        Row,
+        Sqrt,
+        Sub,
+        Sup,
+        Unit,
+        log10,
+        worked,
+    )  # fmt: skip
+
+    parts = [
+        Equation(Row(Sub("L", "total"), Op("="), Sub("L", "fiber"), Op("+"), Sub("N", "c"), Op("×"),
+                     Sub("L", "c")), size=5),
+        Equation(Row("P", Op("="), "10", Op("×"), log10(Frac(Sub("P", "mW"), Unit("1", "mW")))),
+                 size=5),
+        Equation(Row("FSPL", Op("="), Sup(Paren(Frac(Row("4", "π", "d"), "λ")), "2")), size=5),
+        Equation(Row(Sub("I", "rms"), Op("="), Sqrt(Frac("P", "R"))), size=5),
+        worked(Sub("L", "fiber"), Row("α", Op("×"), "ℓ"),
+               Row(Unit("0.4", "dB/km"), Op("×"), Unit("2.5", "km")), Unit("1.0", "dB"), size=5),
+    ]  # fmt: skip
+    d, y = Drawing(), 0.0
+    for e in parts:
+        d.add(*e.draw(0, y))
+        y += e.height + 4
+    return d.fit(3)
+
+
 CASES = {f.__name__: f for f in (shapes, text, components, layers, earth_rings_and_dims, hatched,
                                  line_types, themed, charts, network, sheet,
-                                 revision_diff, states, cords)}  # fmt: skip
+                                 revision_diff, states, cords, equations)}  # fmt: skip
 
 
 def draw(case: str) -> Image.Image:
