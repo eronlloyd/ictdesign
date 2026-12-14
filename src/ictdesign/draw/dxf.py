@@ -65,11 +65,34 @@ def _m44(t: Transform):
 
 
 def layer_name(name: str) -> str:
-    """A layer's name in DXF: sublayers joined with a hyphen (``"cabling-fiber"``)."""
+    """A layer's name in DXF: sublayers joined with a hyphen (``"cabling-fiber"``).
+
+    Parameters
+    ----------
+    name
+        The layer's name, sublayers joined with ``/``.
+
+    Returns
+    -------
+    str
+        The name in DXF.
+    """
     return check_layer_name(name).replace(SEP, "-")
 
 
 def block_name(c: Component) -> str:
+    """A component's name as a DXF block name: letters, digits, ``-`` and ``_`` kept, anything
+    else replaced by ``_``.
+
+    Parameters
+    ----------
+    c
+        The component.
+
+    Returns
+    -------
+    str
+    """
     return "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in c.name)
 
 
@@ -77,7 +100,22 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
            layer_names=None) -> bytes:  # fmt: skip
     """The drawing as DXF text, encoded UTF-8. ``layer_names`` maps a layer to the name it
     takes in CAD (a dict, or a function returning ``None`` to keep the usual name), for a
-    project's layer standard."""
+    project's layer standard.
+
+    Parameters
+    ----------
+    drawing
+        The drawing.
+    theme
+        Named styles that override the drawing's.
+    layer_names
+        A dict of layer to CAD name, or a function of the layer returning a name or None.
+
+    Returns
+    -------
+    bytes
+        The DXF file's bytes.
+    """
     _ezdxf()
     import ezdxf
     from ezdxf import units

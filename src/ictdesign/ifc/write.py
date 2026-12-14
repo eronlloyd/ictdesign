@@ -45,6 +45,18 @@ _VIEW = {"IFC4X3_ADD2": "ViewDefinition [ReferenceView]",
 def header_time(issued: _dt.datetime | _dt.date | str | None = None) -> str:
     """The header's time stamp: ``issued``, else ``SOURCE_DATE_EPOCH``, else now (UTC).
 
+    Parameters
+    ----------
+    issued
+        The time to stamp.
+
+    Returns
+    -------
+    str
+        The time stamp.
+
+    Examples
+    --------
     >>> header_time("2026-12-13")
     '2026-12-13T00:00:00'
     """
@@ -460,7 +472,26 @@ def _mesh(g: Geometry):
 
 def model_to_ifc(model: IfcModel, *, issued=None, author: str = "", organization: str = "",
                  notice: str = ""):  # fmt: skip
-    """An ``ifcopenshell.file`` of an ``IfcModel``."""
+    """An ``ifcopenshell.file`` of an ``IfcModel``.
+
+    Parameters
+    ----------
+    model
+        The model.
+    issued
+        The header's time stamp; ``SOURCE_DATE_EPOCH`` or now by default.
+    author
+        The header's author.
+    organization
+        The header's organization.
+    notice
+        A copyright notice for the header.
+
+    Returns
+    -------
+    object
+        The ``ifcopenshell.file``.
+    """
     from .. import __version__
 
     ifcopenshell = require_ifcopenshell()
@@ -471,7 +502,36 @@ def model_to_ifc(model: IfcModel, *, issued=None, author: str = "", organization
 def to_ifc(layout: Layout, plant: Plant | None = None, *, schema: str = "IFC4X3_ADD2",
            project: str = "", site: str = "", building: str = "", issued=None,
            author: str = "", organization: str = "", notice: str = ""):  # fmt: skip
-    """The IFC model of a layout and its plant, as an ``ifcopenshell.file``."""
+    """The IFC model of a layout and its plant, as an ``ifcopenshell.file``.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+    plant
+        The plant of its devices and cables.
+    schema
+        The IFC schema.
+    project
+        The project's name.
+    site
+        The site's name.
+    building
+        The building's name.
+    issued
+        The header's time stamp; ``SOURCE_DATE_EPOCH`` or now by default.
+    author
+        The header's author.
+    organization
+        The header's organization.
+    notice
+        A copyright notice for the header.
+
+    Returns
+    -------
+    object
+        The ``ifcopenshell.file``.
+    """
     m = ifc_model(layout, plant, schema=schema, project=project, site=site, building=building)
     return model_to_ifc(m, issued=issued, author=author, organization=organization,
                         notice=notice)  # fmt: skip
@@ -479,7 +539,19 @@ def to_ifc(layout: Layout, plant: Plant | None = None, *, schema: str = "IFC4X3_
 
 def write_ifc(layout: Layout, path: str | Path, plant: Plant | None = None, **kw) -> None:
     """Write the IFC model of a layout and its plant to ``path`` (an ``.ifc`` file); the
-    keywords are ``to_ifc``'s. The header names the file."""
+    keywords are ``to_ifc``'s. The header names the file.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+    path
+        The ``.ifc`` file to write.
+    plant
+        The plant of its devices and cables.
+    **kw
+        Arguments of ``to_ifc``.
+    """
     from pathlib import Path as _Path
 
     f = to_ifc(layout, plant, **kw)

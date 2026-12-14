@@ -35,7 +35,7 @@ from dataclasses import dataclass
 
 from ..._compat import keywords
 from ...draw.graph import Graph
-from ...optical.budget import POWER_PRESETS, WAVELENGTHS, OpticalError, check
+from ...optical.budget import POWER_PRESETS, WAVELENGTHS, OpticalError, require_range
 from ...optical.components import (
     PON_SPLITTER_REFLECTANCE_DB,
     ComponentError,
@@ -112,7 +112,7 @@ def odn_return_loss(g: Graph, root: Hashable = "olt", *, pon_class: str = "gpon-
     except ComponentError as e:
         raise OpticalError(str(e)) from None
     if backscatter_db is not None:
-        check(backscatter_db, "fiber backscatter (dB)", -60, -20)
+        require_range(backscatter_db, "fiber backscatter (dB)", -60, -20)
     down_nm = POWER_PRESETS[cls.slug].wavelength_nm or 1490
     up_nm = POWER_PRESETS[f"{cls.slug}-up"].wavelength_nm or 1310
     mated = 10 ** (-grade.min_db / 10)

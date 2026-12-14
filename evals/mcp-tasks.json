@@ -1,0 +1,58 @@
+{
+  "about": "Design tasks for an agent using the ictdesign MCP server (#58). Each task has the prompt an agent gets, a known-good solution as tool calls, and what the result of the named tool must show. scripts/mcp_eval.py replays the solutions through the server and grades them; it grades an agent's own calls the same way.",
+  "tasks": [
+    {
+      "id": "row-of-racks",
+      "prompt": "In telecommunications room TR-1, build a row of three generic 42U four-post racks named A, B and C. Put a 1U fiber enclosure at U40 in each, named FP-A1, FP-B1 and FP-C1, and patch FP-A1 to FP-B1 and FP-B1 to FP-C1 on ports 1-2 with 2 m OM4 duplex LC cords.",
+      "solution": [
+        {"tool": "lookup", "arguments": {"table": "rack-types", "query": "4 post 42u"}},
+        {"tool": "design_edit", "arguments": {"design": null, "edits": [
+          {"op": "add-space", "name": "TR-1"},
+          {"op": "add-rack", "name": "A", "rack_type": "generic-4-post-42u", "space": "TR-1"},
+          {"op": "add-rack", "name": "B", "rack_type": "generic-4-post-42u", "space": "TR-1"},
+          {"op": "add-rack", "name": "C", "rack_type": "generic-4-post-42u", "space": "TR-1"},
+          {"op": "place", "rack": "A", "device_type": "fiber-enclosure-1u", "position": 40, "name": "FP-A1"},
+          {"op": "place", "rack": "B", "device_type": "fiber-enclosure-1u", "position": 40, "name": "FP-B1"},
+          {"op": "place", "rack": "C", "device_type": "fiber-enclosure-1u", "position": 40, "name": "FP-C1"},
+          {"op": "connect", "line": "FP-A1 1-2 to FP-B1 1-2, lc-lc-duplex-om4-2m"},
+          {"op": "connect", "line": "FP-B1 3-4 to FP-C1 1-2, lc-lc-duplex-om4-2m"}
+        ]}}
+      ],
+      "expect": {"tool": "design_edit", "ok": true, "racks": 3, "devices": 3, "cables": 2, "space": "TR-1"}
+    },
+    {
+      "id": "breakout-trunk",
+      "prompt": "Check an 8-fiber MPO to 8 LC breakout on OS2, 5 m long, and give its canonical line.",
+      "solution": [
+        {"tool": "lookup", "arguments": {"table": "assemblies", "query": "mpo8 breakout os2"}},
+        {"tool": "check_assembly", "arguments": {"line": "mpo8-lc-breakout-os2-5m"}}
+      ],
+      "expect": {"tool": "check_assembly", "ok": true, "contains": {"line": "OS2"}}
+    },
+    {
+      "id": "plug-count-fault",
+      "prompt": "This cross-connect will not pass: find the line at fault and say how to fix it.\nrack A, generic-4-post-42u\nU40 FP-A1, fiber-enclosure-1u\nU38 FP-A2, fiber-enclosure-1u\nFP-A1 1 to FP-A2 1, lc-lc-duplex-om4-2m",
+      "solution": [
+        {"tool": "check_cross_connect", "arguments": {"text": "rack A, generic-4-post-42u\nU40 FP-A1, fiber-enclosure-1u\nU38 FP-A2, fiber-enclosure-1u\nFP-A1 1 to FP-A2 1, lc-lc-duplex-om4-2m"}}
+      ],
+      "expect": {"tool": "check_cross_connect", "ok": false, "problem": {"kind": "line", "line": 4}}
+    },
+    {
+      "id": "link-budget",
+      "prompt": "Will 10GBASE-LR optics work from a switch to an access point over a 3 m OS2 duplex LC cord?",
+      "solution": [
+        {"tool": "check_channel", "arguments": {"text": "equipment Switch, 2 x LC/UPC | lc-lc-duplex-os2-3m | equipment AP, 2 x LC/UPC", "preset": "10gbase-lr"}}
+      ],
+      "expect": {"tool": "check_channel", "ok": true}
+    },
+    {
+      "id": "ip-plan",
+      "prompt": "Plan 10.20.0.0/22 for staff (180 hosts, VLAN 10) and voice (90 hosts, VLAN 20).",
+      "solution": [
+        {"tool": "plan_ip", "arguments": {"parent": "10.20.0.0/22", "needs": [
+          {"name": "Staff", "hosts": 180, "vlan": 10}, {"name": "Voice", "hosts": 90, "vlan": 20}]}}
+      ],
+      "expect": {"tool": "plan_ip", "ok": true}
+    }
+  ]
+}

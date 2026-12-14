@@ -52,7 +52,18 @@ from .racks import Device, DeviceType, Rack, RackType, device_types, rack_types
 
 
 def slugify(text: str) -> str:
-    """A NetBox slug: lower case letters, digits and hyphens."""
+    """A NetBox slug: lower case letters, digits and hyphens.
+
+    Parameters
+    ----------
+    text
+        Any text.
+
+    Returns
+    -------
+    str
+        The slug.
+    """
     out = "".join(c if c.isalnum() else "-" for c in text.lower())
     while "--" in out:
         out = out.replace("--", "-")
@@ -87,7 +98,22 @@ def _from_rack_type(t: dict[str, Any]) -> RackType:
 @keywords("status")
 def to_netbox(layout: Layout, site: str, *, status: str | None = None) -> dict[str, list]:
     """The layout as NetBox objects for ``site`` (a slug). ``status`` overrides every rack's
-    status (``planned`` for a design not yet built)."""
+    status (``planned`` for a design not yet built).
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+    site
+        The NetBox site's slug.
+    status
+        A status for every rack, such as ``planned``.
+
+    Returns
+    -------
+    dict[str, list]
+        The objects, by endpoint.
+    """
     fl = layout.floor
     floor_slug = slugify(fl.name)
     floor_cf = {k: v for k, v in (("elevation_mm", fl.elevation_mm), ("level", fl.level))
@@ -173,7 +199,24 @@ def from_netbox(data: dict[str, list], floor: Floor,
                 device_types_: dict[str, DeviceType] | None = None) -> Layout:  # fmt: skip
     """A layout on ``floor`` from ``to_netbox`` data (or the same lists read from NetBox):
     its spaces from the locations under the floor, and its racks placed by their custom
-    fields. Racks without them are left out, as they have no place on the plan."""
+    fields. Racks without them are left out, as they have no place on the plan.
+
+    Parameters
+    ----------
+    data
+        NetBox objects, by endpoint.
+    floor
+        The floor to place them on.
+    rack_types_
+        Rack types by slug, beyond the library's.
+    device_types_
+        Device types by slug, beyond the library's.
+
+    Returns
+    -------
+    Layout
+        The layout.
+    """
     rts = {t["slug"]: _from_rack_type(t) for t in data.get("rack_types", [])}
     rts.update(rack_types())
     rts.update(rack_types_ or {})

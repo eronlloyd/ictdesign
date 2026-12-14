@@ -75,6 +75,20 @@ def animations() -> tuple[str, ...]:
 def state_styles(drawing: Drawing, theme: dict[str, Style] | None = None) -> dict[str, tuple]:
     """Each style that has looks for states, with its states, in the order they're declared.
 
+    Parameters
+    ----------
+    drawing
+        The drawing.
+    theme
+        Named styles that override the drawing's.
+
+    Returns
+    -------
+    dict[str, tuple]
+        Each style's states.
+
+    Examples
+    --------
     >>> from ictdesign.draw import Drawing, Style
     >>> state_styles(Drawing(styles={"led": Style(), "led:up": Style(), "led:fault": Style()}))
     {'led': ('up', 'fault')}
@@ -93,15 +107,29 @@ def with_states(drawing: Drawing, states: Mapping[str, str | tuple[str, str]]) -
     """A copy of the drawing with parts in the states given by their ids: a state, or a
     (state, label) pair. Parts inside placed components are set through the ``Use``.
 
-    >>> from ictdesign.draw import Drawing, Meta, Rect
-    >>> d = Drawing().add(Rect(0, 0, 2, 2, meta=Meta.of("p1", "port")))
-    >>> with_states(d, {"p1": ("up", "Link up")}).items[0].meta
-    Meta(id='p1', kind='port', data=(), state='up', state_label='Link up')
+    Parameters
+    ----------
+    drawing
+        The drawing.
+    states
+        A part's id to its state, or to (state, label).
+
+    Returns
+    -------
+    Drawing
+        The copy.
 
     Raises
     ------
     StateError
         If no part has one of the ids.
+
+    Examples
+    --------
+    >>> from ictdesign.draw import Drawing, Meta, Rect
+    >>> d = Drawing().add(Rect(0, 0, 2, 2, meta=Meta.of("p1", "port")))
+    >>> with_states(d, {"p1": ("up", "Link up")}).items[0].meta
+    Meta(id='p1', kind='port', data=(), state='up', state_label='Link up')
     """
     wanted = {k: (v, "") if isinstance(v, str) else v for k, v in states.items()}
     seen: set[str] = set()
@@ -141,6 +169,20 @@ def state_css(drawing: Drawing, theme: dict[str, Style] | None = None,
     state, for shapes in a part in that state or in it themselves (a shape's own state wins
     over its part's). Where parts in states hold parts in states, keep their styles apart:
     a stylesheet can't tell the nearer of two.
+
+    Parameters
+    ----------
+    drawing
+        The drawing.
+    theme
+        Named styles that override the drawing's.
+    class_prefix
+        The class prefix ``to_svg`` was given.
+
+    Returns
+    -------
+    str
+        The stylesheet.
 
     Raises
     ------

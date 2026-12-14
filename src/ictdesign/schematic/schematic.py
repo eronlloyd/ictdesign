@@ -54,6 +54,18 @@ def ncs_layer(name: str) -> str | None:
     """A schematic layer's US National CAD Standard name: ``NCS_LAYERS``, with a layer's
     labels on its ``IDEN`` (identification) minor group. ``None`` for a layer it doesn't know.
 
+    Parameters
+    ----------
+    name
+        The schematic layer's name.
+
+    Returns
+    -------
+    str | None
+        The NCS layer, or None.
+
+    Examples
+    --------
     >>> ncs_layer("power"), ncs_layer("equipment/labels"), ncs_layer("hvac")
     ('E-DIAG', 'T-DIAG-EQPM-IDEN', None)
     """

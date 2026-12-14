@@ -93,7 +93,28 @@ def to_reportlab(drawing: Drawing, max_width: float, max_height: float,
 
     Linked parts get link annotations when it is drawn on a PDF canvas: every web and email
     link, and the ``#anchor`` links whose anchor is in ``anchors``, which the document must
-    then hold as bookmarks of those names (``canvas.bookmarkPage(name)``)."""
+    then hold as bookmarks of those names (``canvas.bookmarkPage(name)``).
+
+    Parameters
+    ----------
+    drawing
+        The drawing.
+    max_width
+        The most width it may take, in points.
+    max_height
+        The most height it may take, in points.
+    theme
+        Named styles that override the drawing's.
+    layers
+        Whether to write its layers as optional content.
+    anchors
+        The anchors the document holds as bookmarks, which ``#anchor`` links may go to.
+
+    Returns
+    -------
+    reportlab.graphics.shapes.Drawing
+        The drawing for reportlab.
+    """
     _reportlab()
     from reportlab.graphics.shapes import Drawing as RDrawing
     from reportlab.lib import colors
@@ -401,7 +422,26 @@ class _OptionalContent:
 def pdf_file(drawing: Drawing, page: tuple[float, float] = (612.0, 792.0), margin: float = 36.0,
              theme: dict[str, Style] | None = None, layers: bool = True) -> bytes:  # fmt: skip
     """A one-page PDF (US letter unless ``page`` says otherwise, in points) with the drawing
-    fitted inside the margins, its layers as optional content unless ``layers`` is False."""
+    fitted inside the margins, its layers as optional content unless ``layers`` is False.
+
+    Parameters
+    ----------
+    drawing
+        The drawing.
+    page
+        The page's width and height, in points.
+    margin
+        The margin, in points.
+    theme
+        Named styles that override the drawing's.
+    layers
+        Whether to write its layers as optional content.
+
+    Returns
+    -------
+    bytes
+        The PDF file's bytes.
+    """
     _reportlab()
     import io
 
@@ -441,6 +481,36 @@ def pdf_pages(drawings: list[Drawing], title: str = "",
     A drawing's ``anchor`` names its page, so a part on any page that links to ``#anchor``
     jumps to it. ``outline`` adds an outline of the pages by their titles, which the viewer
     shows when the file opens.
+
+    Parameters
+    ----------
+    drawings
+        The drawings, a page each.
+    title
+        The document's title.
+    theme
+        Named styles that override the drawings'.
+    layers
+        Whether to write their layers as optional content.
+    invariant
+        Whether to leave out the creation date and file id, for the same bytes every time.
+    creator
+        The file's Creator.
+    author
+        The document's Author.
+    producer
+        The document's Producer; ReportLab's own when empty.
+    subject
+        The document's Subject.
+    keywords
+        The document's Keywords.
+    outline
+        Whether to add an outline of the pages by their titles.
+
+    Returns
+    -------
+    bytes
+        The PDF file's bytes.
 
     Raises
     ------

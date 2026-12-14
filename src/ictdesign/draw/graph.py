@@ -46,6 +46,9 @@ NO_META = Meta()
 
 @dataclass(frozen=True, slots=True)
 class Edge:
+    """An edge of a graph to draw: its two nodes, a key telling parallel edges apart, and its
+    attributes (label, color and the like)."""
+
     u: Hashable
     v: Hashable
     key: Hashable = None
@@ -94,7 +97,18 @@ class Graph:
 
 def from_networkx(G) -> Graph:
     """A ``Graph`` from anything shaped like a networkx graph (``nodes(data=True)``,
-    ``edges(data=True)``, ``is_directed()``, ``is_multigraph()``)."""
+    ``edges(data=True)``, ``is_directed()``, ``is_multigraph()``).
+
+    Parameters
+    ----------
+    G
+        The graph.
+
+    Returns
+    -------
+    Graph
+        The graph.
+    """
     multi = bool(G.is_multigraph())
     g = Graph(directed=bool(G.is_directed()), multigraph=multi)
     for n, attrs in G.nodes(data=True):
@@ -112,7 +126,28 @@ def from_node_link(data: Mapping[str, Any], source: str = "source", target: str 
                    name: str = "id", key: str = "key",
                    edges: str | None = None) -> Graph:  # fmt: skip
     """A ``Graph`` from node-link data, as ``networkx.node_link_data`` writes it (edges under
-    ``edges``, or ``links`` in older files)."""
+    ``edges``, or ``links`` in older files).
+
+    Parameters
+    ----------
+    data
+        The node-link data.
+    source
+        The key of an edge's first node.
+    target
+        The key of an edge's second node.
+    name
+        The key of a node's id.
+    key
+        The key of an edge's key, for parallel edges.
+    edges
+        The key of the edges' list; ``edges`` or ``links`` by default, whichever is there.
+
+    Returns
+    -------
+    Graph
+        The graph.
+    """
     edges = edges or ("edges" if "edges" in data else "links")
     g = Graph(directed=bool(data.get("directed")), multigraph=bool(data.get("multigraph")))
     for node in data.get("nodes", []):
@@ -127,7 +162,18 @@ def from_node_link(data: Mapping[str, Any], source: str = "source", target: str 
 
 
 def to_node_link(g: Graph) -> dict[str, Any]:
-    """Node-link data that ``networkx.node_link_graph(data, edges="edges")`` reads back."""
+    """Node-link data that ``networkx.node_link_graph(data, edges="edges")`` reads back.
+
+    Parameters
+    ----------
+    g
+        The graph.
+
+    Returns
+    -------
+    dict[str, Any]
+        The node-link data.
+    """
     links = []
     for e in g.edges:
         link = {"source": e.u, "target": e.v, **e.attrs}
@@ -139,7 +185,18 @@ def to_node_link(g: Graph) -> dict[str, Any]:
 
 
 def as_graph(obj) -> Graph:
-    """A ``Graph`` from a ``Graph``, node-link data or a networkx-shaped graph."""
+    """A ``Graph`` from a ``Graph``, node-link data or a networkx-shaped graph.
+
+    Parameters
+    ----------
+    obj
+        A ``Graph``, node-link data or a networkx-shaped graph.
+
+    Returns
+    -------
+    Graph
+        The graph.
+    """
     if isinstance(obj, Graph):
         return obj
     if isinstance(obj, Mapping):
@@ -181,7 +238,25 @@ def layered(g: Graph, key="tier", order: Sequence[Any] | None = None,
             sweeps: int = 8) -> dict[Hashable, tuple[float, float]]:  # fmt: skip
     """Rows by the attribute ``key`` (or a dict of layer → nodes, or a function of node and
     attributes), in ``order`` or sorted; each row ordered to reduce crossings by alternating
-    barycenter sweeps, and centered on the widest row."""
+    barycenter sweeps, and centered on the widest row.
+
+    Parameters
+    ----------
+    g
+        The graph.
+    key
+        The node attribute that names each row, a dict of row to nodes, or a function of a node
+    and its attributes.
+    order
+        The rows in order; sorted by default.
+    sweeps
+        How many barycenter sweeps to make.
+
+    Returns
+    -------
+    dict[Hashable, tuple[float, float]]
+        Each node's (column, row) position.
+    """
     layer = _layer_of(g, key)
     layers = _sort_layers(layer.values(), order)
     rows: list[list[Hashable]] = [[n for n in g.nodes if layer[n] == lv] for lv in layers]
@@ -221,7 +296,22 @@ def layered(g: Graph, key="tier", order: Sequence[Any] | None = None,
 
 
 def crossings(rows, nbrs, row_of) -> int:
-    """Edge crossings between adjacent rows (edges that skip rows are not counted)."""
+    """Edge crossings between adjacent rows (edges that skip rows are not counted).
+
+    Parameters
+    ----------
+    rows
+        The nodes of each row, in order.
+    nbrs
+        Each node's neighbors.
+    row_of
+        Each node's row.
+
+    Returns
+    -------
+    int
+        The number of crossings.
+    """
     total = 0
     for i in range(len(rows) - 1):
         pos_a = {n: k for k, n in enumerate(rows[i])}
@@ -237,7 +327,20 @@ def crossings(rows, nbrs, row_of) -> int:
 
 def tree(g: Graph, root: Hashable | Sequence[Hashable]) -> dict[Hashable, tuple[float, float]]:
     """A tree spread from ``root`` (or several roots side by side): each leaf its own column,
-    each parent centered over its children, rows by distance from the root."""
+    each parent centered over its children, rows by distance from the root.
+
+    Parameters
+    ----------
+    g
+        The graph.
+    root
+        The root, or several roots.
+
+    Returns
+    -------
+    dict[Hashable, tuple[float, float]]
+        Each node's (column, row) position.
+    """
     roots = [root] if root in g.nodes else list(root)
     nbrs = g.neighbors()
     depth: dict[Hashable, int] = {}
@@ -314,7 +417,22 @@ class _Blank(dict):
 
 def label(template: str | Callable | None, n_or_e, attrs: Mapping[str, Any]) -> str:
     """A label from a template such as ``"{name} · {speed}"`` (missing fields come out empty)
-    or a function of the node (or edge) and its attributes."""
+    or a function of the node (or edge) and its attributes.
+
+    Parameters
+    ----------
+    template
+        A template, a function of the node (or edge) and its attributes, or None for no label.
+    n_or_e
+        The node, or the edge.
+    attrs
+        Its attributes.
+
+    Returns
+    -------
+    str
+        The label.
+    """
     if template is None:
         return ""
     if callable(template):
@@ -394,7 +512,60 @@ def topology(graph, pos: Mapping[Hashable, tuple[float, float]] | None = None, *
     lanes; for layered and tree layouts) or ``"straight"``; parallel edges are drawn once with a
     count unless ``merge_parallel`` is False. Directed graphs get arrowheads.
 
-    ``routes`` are drawn over the graph, each in its own color, with ``Meta`` kind ``route``."""
+    ``routes`` are drawn over the graph, each in its own color, with ``Meta`` kind ``route``.
+
+    Parameters
+    ----------
+    graph
+        A ``Graph``, node-link data or a networkx-shaped graph.
+    pos
+        Each node's position from a networkx layout; None to use ``layout``.
+    layout
+        ``layered``, ``tree``, or a function of the graph returning grid positions.
+    layer_key
+        For a layered layout: the attribute that names each row.
+    layer_order
+        For a layered layout: the rows in order; sorted by default.
+    root
+        For a tree layout: the root, or several roots.
+    direction
+        ``down`` or ``right``.
+    node_size
+        Each node's width and height, in mm.
+    gap
+        The space between nodes across and between rows, in mm.
+    node_label
+        A template or function for each node's label.
+    node_style
+        An attribute, or a function, whose value picks a node's style ``node-<value>``.
+    node_shape
+        Those values to ``rect`` or ``circle``.
+    edge_label
+        A template or function for each edge's label.
+    edge_style
+        An attribute, or a function, whose value picks an edge's style ``edge-<value>``.
+    edge_width
+        A function of an edge and its attributes giving its line width in mm.
+    routing
+        ``orthogonal``, ``straight``, or ``auto`` (orthogonal for layered and tree layouts).
+    merge_parallel
+        Whether to draw parallel edges once, with their count.
+    routes
+        Paths drawn over the graph, each in its own color.
+    styles
+        Named styles, over the ones the values get in turn.
+    legend
+        Whether to draw a legend of the styles used.
+    title
+        The drawing's title.
+    flip_y
+        Whether to flip ``pos`` (y up, as networkx gives it) to the page (y down).
+
+    Returns
+    -------
+    Drawing
+        The graph drawn, in millimeters.
+    """
     g = as_graph(graph)
     nw, nh = node_size
     gx, gy = gap

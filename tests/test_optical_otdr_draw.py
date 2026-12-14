@@ -230,6 +230,31 @@ def test_window_zooms_in():
         trace_drawing(t, window_m=(5000.0, 5000.0))
 
 
+def test_a_window_has_no_tick_past_its_end():
+    d = trace_drawing(synthetic(), window_m=(4640.0, 4760.0), table=False)
+    frame = next(it for it in d.items if getattr(it, "style", "") == "frame")
+    km = [it for it in d.items if isinstance(it, Text) and it.y > frame.y + frame.h
+          and it.text.replace(".", "").isdigit()]  # fmt: skip
+    assert km and all(frame.x - 1e-9 <= it.x <= frame.x + frame.w + 1e-9 for it in km)
+
+
+def test_height_and_summary_can_be_set_for_a_small_panel():
+    t = synthetic()
+    d = trace_drawing(t, table=False, height_mm=30, summary=False, width_mm=60)
+    frame = next(it for it in d.items if getattr(it, "style", "") == "frame")
+    assert (frame.w, frame.h) == (60, 30)
+    assert not any(t_.startswith("fiber ") for t_ in texts(d))
+    assert any(t_.startswith("fiber ") for t_ in texts(trace_drawing(t, table=False)))
+    with pytest.raises(OtdrDrawError, match="height_mm"):
+        trace_drawing(t, height_mm=0)
+
+
+def test_the_pulse_spans_its_length_of_fiber():
+    t = synthetic()
+    assert t.pulse_length_m == pytest.approx(299_792_458.0 * 30e-9 / 1.4677 / 2)
+    assert Trace(2).pulse_length_m is None
+
+
 def test_events_only_trace_and_empty_trace():
     t = Trace(2, events=(Event(1, 1500.0, "splice", loss_db=0.05), Event(2, 4000.0, "end")))
     d = trace_drawing(t)

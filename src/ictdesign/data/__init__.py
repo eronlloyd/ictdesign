@@ -29,7 +29,9 @@ and their optical path loss classes, ITU-T G.984.2 and G.9807.1) and ``clearance
 (IEEE C37.2 device function numbers for power single lines) and ``bonding.toml``
 (TIA-607 bonding conductor sizes and minimums) and ``backbone.toml`` (TIA-568 backbone
 distances by media), ``network.toml`` (network tiers and their oversubscription limits),
-``optics.toml`` (fabric optics and the fibers each port lights), ``form_factors.toml``
+``optics.toml`` (fabric optics and the fibers each port lights), ``ethernet_pmds.toml``
+(Ethernet optical PMDs and their reach on each fiber category), ``ipv4_special.toml`` (IPv4
+special-purpose blocks and the RFCs that set them aside), ``form_factors.toml``
 (pluggable transceiver form factors: module sizes, lanes, management and power),
 ``specifications.toml`` (the MSA and SFF documents behind them, with revision and status),
 ``superpods.toml`` (the compute fabrics of NVIDIA DGX SuperPOD generations and AMD Helios)
@@ -41,10 +43,11 @@ and ``planning.toml`` (BICSI 002 availability classes, compute rack data and pla
 (generic 50 Ω coax by nominal size) and ``rf_passives.toml`` (generic splitters, couplers and
 hybrid combiners), ``antennas.toml`` (generic indoor and donor antenna types),
 ``rf_materials.toml`` (ITU-R P.2040 building materials), ``rf_propagation.toml`` (ITU-R P.1238
-indoor path loss coefficients) and
-``av_rooms.toml`` (A/V room types and IBC 2021 occupant load factors), ``av_seating.toml``
-(seat layouts, row clearances and accessible seating counts), ``av_displays.toml`` (aspect
-ratios, flat panel sizes, viewing categories and contrast minimums) and
+indoor path loss coefficients), ``erces.toml`` (IFC and NFPA emergency responder communication
+enhancement system profiles, ERCES, formerly ERRCS), ``av_rooms.toml`` (A/V room types and IBC
+2021 occupant load factors), ``av_seating.toml`` (seat layouts, row clearances and accessible
+seating counts), ``av_displays.toml`` (aspect ratios, flat panel sizes, viewing categories and
+contrast minimums) and
 ``pathway_components.toml`` (cable tray, runway, wireway and J-hook products, one table per
 catalog, starting with generic standard sizes) and ``security_hardware.toml`` (door hardware
 categories by BHMA standard, lock functions and finishes).
@@ -77,7 +80,25 @@ def load(name: str) -> dict[str, Any]:
 
 
 def rows(name: str, table: str) -> list[dict[str, Any]]:
-    """The rows of an array of tables (``[[table]]``) in ``<name>.toml``, each with a source."""
+    """The rows of an array of tables (``[[table]]``) in ``<name>.toml``, each with a source.
+
+    Parameters
+    ----------
+    name
+        The data file's name, without ``.toml``.
+    table
+        The array of tables.
+
+    Returns
+    -------
+    list[dict[str, Any]]
+        The rows.
+
+    Raises
+    ------
+    DataError
+        The file has no such rows, or a row has no source.
+    """
     found = load(name).get(table)
     if not isinstance(found, list) or not found:
         raise DataError(f"{name}.toml has no [[{table}]] rows.")
@@ -89,7 +110,27 @@ def rows(name: str, table: str) -> list[dict[str, Any]]:
 
 def required(row: dict[str, Any], quantity: str, units: dict[str, float]) -> float:
     """A quantity a row must give, in any one of ``units`` (see ``value``); raises ``DataError``
-    naming the row and the quantity when it gives none."""
+    naming the row and the quantity when it gives none.
+
+    Parameters
+    ----------
+    row
+        The row.
+    quantity
+        The quantity's name.
+    units
+        Each unit's key suffix and its factor to the metric unit.
+
+    Returns
+    -------
+    float
+        The quantity, in the metric unit.
+
+    Raises
+    ------
+    DataError
+        The row gives none of the units, or more than one.
+    """
     found = value(row, quantity, units)
     if found is None:
         raise DataError(f"{row.get('slug', row)}: give {quantity} (in {', '.join(units)}).")
@@ -98,7 +139,27 @@ def required(row: dict[str, Any], quantity: str, units: dict[str, float]) -> flo
 
 def value(row: dict[str, Any], quantity: str, units: dict[str, float]) -> float | None:
     """A quantity given in any one of ``units`` (key suffix -> factor to the metric unit), e.g.
-    ``value(row, "od", {"mm": 1, "in": 25.4})``; None when the row has none of them."""
+    ``value(row, "od", {"mm": 1, "in": 25.4})``; None when the row has none of them.
+
+    Parameters
+    ----------
+    row
+        The row.
+    quantity
+        The quantity's name.
+    units
+        Each unit's key suffix and its factor to the metric unit.
+
+    Returns
+    -------
+    float | None
+        The quantity, in the metric unit, or None.
+
+    Raises
+    ------
+    DataError
+        The row gives the quantity in more than one unit.
+    """
     found = [
         (suffix, row[f"{quantity}_{suffix}"]) for suffix in units if f"{quantity}_{suffix}" in row
     ]

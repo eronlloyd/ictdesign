@@ -452,6 +452,18 @@ def route_text(points) -> str:
     """Plan points (y south, as a layout has them) as ``ICT_PathwayDesign.Route`` text: each
     point's x and y in the story's frame (y north), in mm.
 
+    Parameters
+    ----------
+    points
+        The plan points.
+
+    Returns
+    -------
+    str
+        The route's text.
+
+    Examples
+    --------
     >>> route_text(((800, 2035), (5200, 2035.5)))
     '800,-2035 5200,-2035.5'
     """
@@ -1053,7 +1065,28 @@ def ifc_model(
     site: str = "",
     building: str = "",
 ) -> IfcModel:
-    """The IFC model of a layout and, when given, the plant of its devices and cables."""
+    """The IFC model of a layout and, when given, the plant of its devices and cables.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+    plant
+        The plant of its devices and cables.
+    schema
+        The IFC schema.
+    project
+        The project's name.
+    site
+        The site's name.
+    building
+        The building's name.
+
+    Returns
+    -------
+    IfcModel
+        The model.
+    """
     from .mapping import SCHEMAS
 
     if schema not in SCHEMAS:

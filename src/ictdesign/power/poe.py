@@ -88,7 +88,27 @@ W_TO_BTU_PER_H = 3.412142
 @keywords("temperature_c")
 def conductor_resistance_ohm(awg: int, length_m: float, *, temperature_c: float = 20.0) -> float:
     """The DC resistance of one solid copper conductor of ``awg``, ``length_m`` long, from
-    ``power.conductors``."""
+    ``power.conductors``.
+
+    Parameters
+    ----------
+    awg
+        The conductor's AWG.
+    length_m
+        Its length.
+    temperature_c
+        Its temperature.
+
+    Returns
+    -------
+    float
+        The resistance, in ohms.
+
+    Raises
+    ------
+    PoEError
+        The size is unknown, or the length negative.
+    """
     try:
         c = conductor(f"{awg} AWG", "cu", stranding="solid")
     except ConductorError:
@@ -100,7 +120,27 @@ def conductor_resistance_ohm(awg: int, length_m: float, *, temperature_c: float 
 
 def pse_power_w(pd_w: float, voltage_v: float, channel_ohm: float) -> float:
     """The power a PSE at ``voltage_v`` must send so that ``pd_w`` reaches the PD over a
-    channel of ``channel_ohm`` loop resistance. Raises ``PoEError`` when no current can."""
+    channel of ``channel_ohm`` loop resistance. Raises ``PoEError`` when no current can.
+
+    Parameters
+    ----------
+    pd_w
+        The power the PD needs.
+    voltage_v
+        The PSE's voltage.
+    channel_ohm
+        The channel's loop resistance.
+
+    Returns
+    -------
+    float
+        The PSE's power, in watts.
+
+    Raises
+    ------
+    PoEError
+        No current delivers the power over the channel.
+    """
     if channel_ohm <= 0:
         return pd_w
     disc = voltage_v**2 - 4 * channel_ohm * pd_w
@@ -140,6 +180,20 @@ def allocated_w(pd_class: int, pse: str | int | PseType = "Type 4") -> float:
     its own worst-case channel from its lowest voltage, with the device's power held to Type 1
     power (Class 0's 12.95 W; 802.3bt's Class 3 is 13 W).
 
+    Parameters
+    ----------
+    pd_class
+        The PD's class.
+    pse
+        The PSE type.
+
+    Returns
+    -------
+    float
+        The allocation, in watts.
+
+    Examples
+    --------
     >>> allocated_w(4), round(allocated_w(3, "Type 1"), 1), allocated_w(3, "Type 3")
     (30.0, 15.4, 14.0)
     """
@@ -154,7 +208,20 @@ def port(p: Port, pse: str | int = "Type 4") -> PortResult:
     """Work out one port: the pairs it uses, its channel resistance, what the PSE sends and
     reserves, the current per pair set, and the voltage and loss along the cable. A failure
     names the limit: the class or pairs the PSE can't give, more current than the type
-    allows, or a draw that over this cable needs more than the class reserves."""
+    allows, or a draw that over this cable needs more than the class reserves.
+
+    Parameters
+    ----------
+    p
+        The port.
+    pse
+        The PSE type.
+
+    Returns
+    -------
+    PortResult
+        The port's result.
+    """
     t = pse_type(pse)
     c = p.power_class
     problems = []
@@ -254,7 +321,27 @@ def budget(switch: Switch, ports, *, method: str = "class") -> BudgetResult:
     its class's PSE power, as most switches do without LLDP) or ``"draw"`` (each port takes
     what its device draws over its own cable, as LLDP or measured power allows). When the
     demand is over budget, ``denied`` lists the ports the switch would turn down, lowest
-    priority and then highest port first, until the rest fit."""
+    priority and then highest port first, until the rest fit.
+
+    Parameters
+    ----------
+    switch
+        The switch.
+    ports
+        Its ports.
+    method
+        ``class`` or ``draw``.
+
+    Returns
+    -------
+    BudgetResult
+        The budget's result.
+
+    Raises
+    ------
+    PoEError
+        The method is not one of those.
+    """
     if method not in METHODS:
         raise PoEError(f"“{method}” is not a method (use {', '.join(METHODS)}).")
     results = tuple(port(p, switch.pse) for p in ports)
@@ -302,7 +389,18 @@ def _installations() -> dict[str, Installation]:
 
 
 def installation(name: str) -> Installation:
-    """``"air"`` (open air or tray) or ``"conduit"``."""
+    """``"air"`` (open air or tray) or ``"conduit"``.
+
+    Parameters
+    ----------
+    name
+        ``air`` or ``conduit``.
+
+    Returns
+    -------
+    Installation
+        The installation.
+    """
     found = _installations().get(name.strip().lower())
     if found is None:
         raise PoEError(f"“{name}” is not an installation (use {', '.join(_installations())}).")
@@ -377,7 +475,24 @@ def nec_ampacity_a(awg: int, cables: int, *, rating_c: int = 60,
     ``awg`` in a bundle, rated ``rating_c`` (60, 75 or 90 °C). 0 where the table doesn't allow
     the bundle (over 192 cables, or 26 AWG over 91). ``half_conductors`` applies the 1.4
     factor for cables with only two pairs powered. The table is for 30 °C ambient; a correction
-    for hotter spaces isn't applied."""
+    for hotter spaces isn't applied.
+
+    Parameters
+    ----------
+    awg
+        The conductors' AWG.
+    cables
+        The 4-pair cables in the bundle.
+    rating_c
+        The cables' temperature rating: 60, 75 or 90 °C.
+    half_conductors
+        Whether only two pairs are powered.
+
+    Returns
+    -------
+    float
+        The current per conductor, in amperes.
+    """
     if rating_c not in NEC_RATINGS_C:
         raise PoEError(f"Cable is rated 60, 75 or 90 °C in Table 725.144, not {rating_c}.")
     if cables < 1:
@@ -394,7 +509,20 @@ def nec_ampacity_a(awg: int, cables: int, *, rating_c: int = 60,
 
 def nec_applies(awg: int, current_per_conductor_a: float) -> bool:
     """Whether Table 725.144 limits the bundle: not for 24 AWG or larger conductors carrying at
-    most 0.3 A each."""
+    most 0.3 A each.
+
+    Parameters
+    ----------
+    awg
+        The conductors' AWG.
+    current_per_conductor_a
+        The current on each.
+
+    Returns
+    -------
+    bool
+        Whether the table applies.
+    """
     return not (awg <= 24 and current_per_conductor_a <= NEC_EXEMPT_A)
 
 
@@ -420,7 +548,30 @@ def bundle(
     ``current_per_pair_a`` on ``powered_pairs`` pairs (2 or 4): ``k × cables × P``, with ``P``
     each cable's I²R loss per meter at the conductor's own (raised) temperature and ``k`` the
     installation's calibrated thermal resistance. Also checks NEC Table 725.144 for the
-    bundle, at the cable's ``rating_c``."""
+    bundle, at the cable's ``rating_c``.
+
+    Parameters
+    ----------
+    cables
+        The cables in the bundle.
+    current_per_pair_a
+        The current on each powered pair.
+    awg
+        The conductors' AWG.
+    installed_in
+        ``air`` or ``conduit``.
+    ambient_c
+        The ambient temperature.
+    powered_pairs
+        2 or 4.
+    rating_c
+        The cables' temperature rating.
+
+    Returns
+    -------
+    BundleResult
+        The rise and the checks.
+    """
     if cables < 1:
         raise PoEError("A bundle has at least one cable.")
     if powered_pairs not in (2, 4):
@@ -457,7 +608,28 @@ def max_bundle(
 ) -> int:
     """The most cables a bundle may hold and still pass ``bundle()``: within the 15 °C rise,
     the cable's rating and NEC Table 725.144, counting up to ``MAX_BUNDLE``. 0 when even one
-    cable fails."""
+    cable fails.
+
+    Parameters
+    ----------
+    current_per_pair_a
+        The current on each powered pair.
+    awg
+        The conductors' AWG.
+    installed_in
+        ``air`` or ``conduit``.
+    ambient_c
+        The ambient temperature.
+    powered_pairs
+        2 or 4.
+    rating_c
+        The cables' temperature rating.
+
+    Returns
+    -------
+    int
+        The most cables.
+    """
     n = 0
     for cables in range(1, MAX_BUNDLE + 1):
         if not bundle(cables, current_per_pair_a, awg=awg, installed_in=installed_in,
@@ -473,7 +645,22 @@ def derated_horizontal_m(conductor_c: float, screened: bool = False,
                          *, horizontal_m: float = 90.0) -> float:  # fmt: skip
     """The horizontal cable length that has the insertion loss of ``horizontal_m`` at 20 °C
     when its conductors run at ``conductor_c``, from the TIA-568.2-D temperature derating:
-    how far a hot bundle shortens the link."""
+    how far a hot bundle shortens the link.
+
+    Parameters
+    ----------
+    conductor_c
+        The conductors' temperature.
+    screened
+        Whether the cable is screened.
+    horizontal_m
+        The length at 20 °C.
+
+    Returns
+    -------
+    float
+        The derated length, in meters.
+    """
     from ..copper.media import CableError, temperature_factor
 
     try:

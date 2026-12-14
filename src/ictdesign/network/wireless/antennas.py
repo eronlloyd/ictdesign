@@ -72,7 +72,22 @@ def _round(x: float) -> float:
 
 def parabolic_cut_db(angle_deg: float, beamwidth_deg: float, floor_db: float) -> float:
     """The attenuation of a parabolic main lobe ``angle_deg`` off its peak:
-    min(12·(θ/θ3dB)², floor), 3 dB at half the beamwidth (3GPP TR 38.901 table 7.3-1)."""
+    min(12·(θ/θ3dB)², floor), 3 dB at half the beamwidth (3GPP TR 38.901 table 7.3-1).
+
+    Parameters
+    ----------
+    angle_deg
+        The angle off the peak.
+    beamwidth_deg
+        The 3 dB beamwidth.
+    floor_db
+        The most attenuation the lobe reaches.
+
+    Returns
+    -------
+    float
+        The attenuation, in dB.
+    """
     if beamwidth_deg <= 0 or floor_db <= 0:
         raise AntennaError("A beamwidth and a pattern floor must be above 0.")
     a = (angle_deg + 180) % 360 - 180
@@ -224,14 +239,36 @@ def _antennas() -> dict[str, AntennaType]:
 
 
 def antennas(kind: str | None = None) -> tuple[AntennaType, ...]:
-    """Every generic antenna type, or those of one ``kind``."""
+    """Every generic antenna type, or those of one ``kind``.
+
+    Parameters
+    ----------
+    kind
+        An antenna kind; every kind by default.
+
+    Returns
+    -------
+    tuple[AntennaType, ...]
+        The antenna types.
+    """
     if kind is not None and kind not in KINDS:
         raise AntennaError(f"No kind {kind!r}; use one of {', '.join(KINDS)}.")
     return tuple(a for a in _antennas().values() if kind in (None, a.kind))
 
 
 def antenna(name: str) -> AntennaType:
-    """A generic antenna type by slug or name."""
+    """A generic antenna type by slug or name.
+
+    Parameters
+    ----------
+    name
+        The type's slug or name.
+
+    Returns
+    -------
+    AntennaType
+        The antenna type.
+    """
     key = name.strip().lower()
     for a in _antennas().values():
         if key in (a.slug, a.name.lower()):
@@ -285,7 +322,22 @@ def read_msi(source: str | Path, *, mhz: tuple[float, float] | None = None,
     differ on which way the horizontal cut runs, ``clockwise`` (the default) or
     ``counterclockwise`` seen from above; a symmetric pattern hides the difference, so check
     the first file of a maker against a known asymmetric lobe. The file's electrical tilt is
-    already in its vertical cut: only mechanical tilt is added when the antenna is placed."""
+    already in its vertical cut: only mechanical tilt is added when the antenna is placed.
+
+    Parameters
+    ----------
+    source
+        The pattern file's text, or its path.
+    mhz
+        The band, ``(low, high)`` in MHz; ±5 % around its frequency by default.
+    horizontal
+        The way the horizontal cut runs seen from above, ``clockwise`` or ``counterclockwise``.
+
+    Returns
+    -------
+    AntennaType
+        The antenna type.
+    """
     if horizontal not in ("clockwise", "counterclockwise"):
         raise AntennaError("horizontal is clockwise or counterclockwise.")
     text = (
@@ -327,7 +379,20 @@ def read_msi(source: str | Path, *, mhz: tuple[float, float] | None = None,
 
 
 def write_msi(ant: AntennaType, *, frequency_mhz: float) -> str:
-    """An antenna's pattern as an MSI (Planet) file, its gain in dBi."""
+    """An antenna's pattern as an MSI (Planet) file, its gain in dBi.
+
+    Parameters
+    ----------
+    ant
+        The antenna type.
+    frequency_mhz
+        The frequency to write in the file.
+
+    Returns
+    -------
+    str
+        The file's text.
+    """
     p = ant.pattern
     out = [f"NAME {ant.name}", "MAKE ictdesign.dev", f"FREQUENCY {frequency_mhz:g}",
            f"GAIN {ant.gain_dbi:g} dBi", "TILT ELECTRICAL", f"COMMENT {ant.source}",

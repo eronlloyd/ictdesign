@@ -22,6 +22,8 @@ from ..units import in_to_mm, lb_per_ft_to_kg_per_m, lbf_to_n, mm_to_in
 
 @dataclass(frozen=True, slots=True)
 class MicroDuct:
+    """A MicroDuct size: its outside diameter, nominal and least inside diameters."""
+
     od_mm: float
     id_mm: float  # nominal
     min_id_mm: float
@@ -197,7 +199,18 @@ class Product:
 
 
 def options_for(kind: str) -> dict[int, list[str]]:
-    """Ways → microduct sizes available for a bundle kind."""
+    """Ways → microduct sizes available for a bundle kind.
+
+    Parameters
+    ----------
+    kind
+        ``fp``, ``flat`` or ``flex``.
+
+    Returns
+    -------
+    dict[int, list[str]]
+        The microduct sizes, by ways.
+    """
     table = {"fp": ROUND, "flat": FLAT, "flex": FLEX}.get(kind, {})
     out: dict[int, list[str]] = {}
     for ways, md in table:
@@ -235,6 +248,8 @@ SIDE_CLEARANCE_MM = in_to_mm(0.0625)  # each side, so a product can be pushed to
 # Cover presets, from data/microtrench_cover.toml (examples from published standards).
 @dataclass(frozen=True, slots=True)
 class CoverRequirement:
+    """A minimum cover over the ducts in a microtrench, with the rule it comes from."""
+
     label: str
     min_cover_mm: float
     source: str
@@ -283,6 +298,9 @@ def _check(value: float, what: str, low: float, high: float) -> None:
 
 @dataclass(frozen=True, slots=True)
 class TrenchInput:
+    """A microtrench to lay out: its width and depth, the products stacked in it from the bottom,
+    the bedding, cap, fill and cover, the cover rule, and the cables in the MicroDucts."""
+
     width_mm: float
     depth_mm: float
     products: tuple[Product, ...]
@@ -392,6 +410,9 @@ class MicroCable:
 
 @dataclass(frozen=True, slots=True)
 class JettingCheck:
+    """A cable against the MicroDuct it is blown into: the ratio of the cable's OD to the duct's
+    ID, and the area fill that follows."""
+
     cable: MicroCable
     microduct: str  # key of MICRODUCTS
     ratio: float  # cable OD / MicroDuct ID
@@ -459,6 +480,9 @@ class MicroCableLine:
 
 @dataclass(frozen=True, slots=True)
 class Placed:
+    """A product placed in the trench: its center from the trench's left wall and below the
+    surface, and its size."""
+
     product: Product
     x_mm: float  # center, from the trench's left wall
     y_mm: float  # center, below the surface
@@ -468,12 +492,17 @@ class Placed:
 
 @dataclass(frozen=True, slots=True)
 class TooWide:
+    """A product wider than the trench leaves room for, and its width."""
+
     product: Product
     width_mm: float
 
 
 @dataclass(frozen=True)
 class TrenchResult:
+    """A microtrench laid out: each product placed, the stack's height, the widest product and
+    those too wide for the trench, with the cover and checks as properties."""
+
     inp: TrenchInput
     placed: list[Placed]
     stack_height_mm: float
@@ -630,6 +659,17 @@ class TrenchResult:
 
 
 def calculate(inp: TrenchInput) -> TrenchResult:
+    """Stack the products in a microtrench and check it.
+
+    Parameters
+    ----------
+    inp
+        The trench and its products.
+
+    Returns
+    -------
+    TrenchResult
+    """
     placed = []
     too_wide = []
     y = inp.depth_mm - inp.bed_mm  # bottom of the next product

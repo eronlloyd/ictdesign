@@ -106,9 +106,14 @@ says so:
 >>> from copy import deepcopy
 >>> wrong = deepcopy(sc12)
 >>> wrong.join(f1, 13, f2, 13)
->>> check(wrong)
-['F1 fiber 13 is spliced twice (trays 2 and 2).']
+>>> for p in check(wrong):
+...     print(p, p.refs)
+error (twice): F1 fiber 13 is spliced twice (trays 2 and 2). ('F1', 13)
 ```
+
+Each problem is an [`ictdesign.problems.Problem`](../../reference/problems.md): a `kind`, a
+`message`, the `refs` it is about and a `severity`, the same shape every check in the library
+gives.
 
 ## Draw the sheet
 
