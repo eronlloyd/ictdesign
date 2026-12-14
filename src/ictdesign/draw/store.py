@@ -61,6 +61,8 @@ from .shapes import (
     Slot,
     Style,
     Text,
+    TextBackground,
+    TextShadow,
     Use,
 )
 from .symbols import (
@@ -88,7 +90,7 @@ TYPES = {cls.__name__: cls for cls in (
     Rect, Circle, Ring, Polygon, Polyline, Curve, Arc, Line, Text, Dim, Earth, Group, Use,
     Meta, Hatch, Style, Layer, Transform, Anchor, Slot, SimpleLine, SimpleFill, MarkerLine,
     HashLine, ArrowLine, CrossOut, LinePatternFill, PointPatternFill, GradientFill,
-    ShapeburstFill,
+    ShapeburstFill, TextBackground, TextShadow,
 )}  # fmt: skip
 
 

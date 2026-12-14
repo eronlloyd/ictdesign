@@ -41,6 +41,7 @@ from .shapes import (
     Ring,
     Style,
     Text,
+    TextBackground,
     Use,
 )
 from .symbols import Pieces, layer_style, shape_points, symbol_parts
@@ -240,6 +241,23 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
                 a = attrs(it, look, look.stroke) | {"const_width": width * k}
                 space.add_lwpolyline(pts, close=closed, dxfattribs=a)
 
+        def label_backing(it: Text, s: Style, bg: TextBackground):
+            """A label's background, and its shadow, as a symbol part each (CAD text has no
+            shadow of its own; a shadow under letters alone is left out)."""
+            from .lower import SHADOW_FRACTION, TextOp, label_box
+
+            rows = tuple(baselines(it.text, it.size, valign=it.valign,
+                                   line_spacing=it.line_spacing))  # fmt: skip
+            op = TextOp(it.x, it.y, it.text, rows, it.size, "", it.anchor, it.rotate)
+            box = label_box(op, bg)
+            if s.shadow is not None:
+                sh = s.shadow
+                dx = it.size * SHADOW_FRACTION if sh.dx is None else sh.dx
+                dy = it.size * SHADOW_FRACTION if sh.dy is None else sh.dy
+                draw_part(it, Style(fill=sh.color), [P(x + dx, y + dy) for x, y in box], True)
+            draw_part(it, Style(fill=bg.fill, stroke=bg.stroke, width=bg.width),
+                      [P(x, y) for x, y in box], True)  # fmt: skip
+
         def symbolized(it, s: Style):
             """Each layer of the shape's symbol as entities: a polyline of the layer's width
             and color, a solid hatch for a fill, one for each marker or hash; then the shape's
@@ -346,6 +364,9 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
                     e = space.add_hatch(dxfattribs=attrs(it))
                     e.paths.add_polyline_path([P(x, y) for x, y in head], is_closed=True)
             elif isinstance(it, Text):
+                look = drawing.style(it, theme, state=state)
+                if look.background is not None:  # a solid hatch and outline under the text
+                    label_backing(it, look, look.background)
                 spin = Transform.rotate(it.rotate)
                 rotation = (t @ spin).rotation
                 rows = baselines(it.text, it.size, valign=it.valign, line_spacing=it.line_spacing)

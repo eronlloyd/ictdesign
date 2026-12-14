@@ -84,6 +84,43 @@ class Hatch:
     outline: bool = False  # also draw the boundary, e.g. so CAD can snap to a bar's center
 
 
+BACKGROUNDS = ("rect", "round", "ellipse")
+
+
+@dataclass(frozen=True, slots=True)
+class TextBackground:
+    """A shape behind a label, as a QGIS text background is: a ``"rect"``, a ``"round"``ed
+    rectangle or an ``"ellipse"`` round the text's box, ``padding`` past it (None: a quarter of
+    the text's size), in ``fill`` at ``opacity`` with a ``stroke`` of ``width`` if one is given.
+    It turns with the text."""
+
+    shape: str = "rect"
+    fill: str | None = "#ffffff"
+    stroke: str | None = None
+    width: float | None = None
+    padding: float | None = None
+    opacity: float | None = None
+
+    def __post_init__(self):
+        if self.shape not in BACKGROUNDS:
+            raise ICTDesignError(f"A text background is one of {', '.join(BACKGROUNDS)}, "
+                             f"not {self.shape!r}.")  # fmt: skip
+        if self.padding is not None and self.padding < 0:
+            raise ICTDesignError(f"A text background's padding can't be negative, not "
+                             f"{self.padding!r}.")  # fmt: skip
+
+
+@dataclass(frozen=True, slots=True)
+class TextShadow:
+    """A drop shadow under a label: the label's background, or its letters when it has none,
+    drawn again in ``color``, moved ``dx`` across and ``dy`` down the page (None: a tenth of
+    the text's size each way)."""
+
+    color: str = "#a0aec0"
+    dx: float | None = None
+    dy: float | None = None
+
+
 @dataclass(frozen=True, slots=True)
 class Style:
     """A named look. ``None`` leaves a value to the next style down (the drawing's, then the
@@ -104,7 +141,11 @@ class Style:
     ``pattern`` gives a line's dashes as lengths in drawing units, a dash then a gap, repeated
     (``(6, 2, 1, 2)``), and wins over ``linetype`` and ``dash``; DXF writes it as a line type
     of its own. ``symbol`` draws each shape in this style as a stack of symbol layers instead
-    of one fill and stroke (``draw.symbols``: a casing under a band under a centerline)."""
+    of one fill and stroke (``draw.symbols``: a casing under a band under a centerline).
+
+    For text, ``halo`` and ``halo_width`` give every label in the style a halo, as
+    ``Text.halo`` gives one label (the label's own wins); ``background`` puts a shape behind
+    each (``TextBackground``) and ``shadow`` a drop shadow under it (``TextShadow``)."""
 
     fill: str | None = None
     stroke: str | None = None
@@ -120,6 +161,10 @@ class Style:
     animation: str | None = None  # a CSS animation for SVG pages: ``draw.states.animations()``
     pattern: tuple[float, ...] | None = None  # dash, gap, … in drawing units; wins over linetype
     symbol: tuple | None = None  # symbol layers, bottom to top: see ``draw.symbols``
+    halo: str | None = None  # text: a color round the letters, under them
+    halo_width: float | None = None  # text: how far the halo reaches; None for an eighth of size
+    background: TextBackground | None = None  # text: a shape behind each label
+    shadow: TextShadow | None = None  # text: a drop shadow under each label
 
     def over(self, base: Style) -> Style:
         """This style with ``base`` filling what it leaves unset."""
@@ -129,7 +174,8 @@ class Style:
 
 def _fields(s: Style) -> tuple:
     return (s.fill, s.stroke, s.width, s.dash, s.color, s.hatch, s.cad_color, s.opacity, s.layer,
-            s.linetype, s.visible, s.animation, s.pattern, s.symbol)  # fmt: skip
+            s.linetype, s.visible, s.animation, s.pattern, s.symbol, s.halo, s.halo_width,
+            s.background, s.shadow)  # fmt: skip
 
 
 @dataclass(frozen=True, slots=True)

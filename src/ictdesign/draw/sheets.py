@@ -82,6 +82,7 @@ from .keynotes import (
     printable,
     refs_in,
 )
+from .labels import scale_label
 from .marks import (
     MATCH_STYLE,
     MatchLine,
@@ -477,6 +478,8 @@ def fold(src: Drawing, t: Transform, styles: dict[str, Style], *, min_width: flo
                 pattern = mine.pattern and tuple(v * k for v in mine.pattern)
                 symbol = mine.symbol and scale_symbol(mine.symbol, k)
                 mine = replace(mine, symbol=symbol, pattern=pattern)
+            if k != 1:
+                mine = scale_label(mine, k)
             new, i = name, 1
             while new in styles and styles[new] != mine:
                 i += 1
