@@ -224,7 +224,18 @@ def diagnose(text: str) -> list[BuildError]:
     """Every problem with a rack's text, each a ``BuildError`` naming its ``line`` (from 1, the
     rack line first) with the line's text, a span in it and a hint; empty when the rack is
     good. Lines that do not read are all listed; ``racks.check`` runs when every line reads,
-    and its problems carry their ``kind``, airflow warnings included."""
+    and its problems carry their ``kind``, airflow warnings included.
+
+    Parameters
+    ----------
+    text
+        The rack's text.
+
+    Returns
+    -------
+    list[LineError]
+        Every problem found.
+    """
     rack, texts, errors = _read(text)
     if errors or rack is None:
         return errors
@@ -234,7 +245,23 @@ def diagnose(text: str) -> list[BuildError]:
 def parse(text: str) -> Rack:
     """The rack the text describes (see the module docs). Raises ``BuildError`` for its first
     problem: a line that does not read, or one that keeps ``racks.check`` from passing
-    (airflow warnings do not)."""
+    (airflow warnings do not).
+
+    Parameters
+    ----------
+    text
+        The rack's text.
+
+    Returns
+    -------
+    Rack
+        The rack.
+
+    Raises
+    ------
+    BuildError
+        A line does not read, or the rack does not pass ``racks.check``.
+    """
     found = [e for e in diagnose(text) if getattr(e, "kind", "") != "airflow"]
     if found:
         raise found[0]
@@ -254,6 +281,18 @@ def _slug(kind, table: dict, what: str) -> str:
 def describe_device(device: Device) -> str:
     """The canonical line for one device.
 
+    Parameters
+    ----------
+    device
+        The device.
+
+    Returns
+    -------
+    str
+        The line.
+
+    Examples
+    --------
     >>> from ictdesign.spaces.racks import device_type
     >>> describe_device(Device(device_type("ups-2u"), 10, "rear", "UPS-A01"))
     'U10 rear UPS-A01, ups-2u'
@@ -266,7 +305,18 @@ def describe_device(device: Device) -> str:
 
 def describe(rack: Rack) -> str:
     """The canonical text for a rack, its rack line then a line for each device in order,
-    which ``parse`` reads back to an equal rack."""
+    which ``parse`` reads back to an equal rack.
+
+    Parameters
+    ----------
+    rack
+        The rack.
+
+    Returns
+    -------
+    str
+        The text.
+    """
     head = ["rack"]
     if rack.name:
         head.append(f" {_quoted(rack.name)},")

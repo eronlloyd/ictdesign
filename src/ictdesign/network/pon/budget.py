@@ -36,7 +36,7 @@ from dataclasses import dataclass
 
 from ..._compat import keywords
 from ...draw.graph import Graph
-from ...optical.budget import DEFAULT_MARGIN, POWER_PRESETS, LossResult, OpticalError, check
+from ...optical.budget import DEFAULT_MARGIN, POWER_PRESETS, LossResult, OpticalError, require_range
 from ...precision import at_least, within
 from .classes import Direction, Link, PathClass, PonError, path_class
 from .tree import _path_loss, _paths, _splitter_loss
@@ -166,7 +166,7 @@ def ont_budgets(g: Graph, root: Hashable = "olt", *, pon_class: str = "gpon-b-pl
     ``rx_upstream_dbm`` (the lowest power each receiver sees) and ``budget_passes``."""
     cls = path_class(pon_class)
     try:
-        check(min_fiber_db_per_km, "least fiber attenuation (dB/km)", 0, 5)
+        require_range(min_fiber_db_per_km, "least fiber attenuation (dB/km)", 0, 5)
     except OpticalError as e:
         raise PonError(str(e)) from None
     waves: dict[Direction, int] = {}

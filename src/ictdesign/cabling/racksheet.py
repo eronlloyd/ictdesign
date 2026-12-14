@@ -160,7 +160,18 @@ class RackSheet:
 
 def turns(points) -> int:
     """The turns a route makes (G-1): its changes of direction in quarter turns, so a
-    chamfered corner (two eighth turns) counts as one turn."""
+    chamfered corner (two eighth turns) counts as one turn.
+
+    Parameters
+    ----------
+    points
+        The route's points.
+
+    Returns
+    -------
+    int
+        The turns.
+    """
     total, last = 0.0, None
     for (x1, y1), (x2, y2) in pairwise(points):
         if math.isclose(x1, x2) and math.isclose(y1, y2):
@@ -174,7 +185,20 @@ def turns(points) -> int:
 
 
 def over_equipment(points, boxes) -> list[int]:
-    """The indexes of the ``boxes`` (x, y, width, height) whose inside a route's runs cross."""
+    """The indexes of the ``boxes`` (x, y, width, height) whose inside a route's runs cross.
+
+    Parameters
+    ----------
+    points
+        The route's points.
+    boxes
+        The boxes, each (x, y, width, height).
+
+    Returns
+    -------
+    list[int]
+        The indexes of the boxes crossed.
+    """
     out = []
     for k, b in enumerate(boxes):
         if any(crosses(p, q, b) for p, q in pairwise(points)):
@@ -303,7 +327,41 @@ def rack_sheet(doc: Trace, racks: str | list[str] | None = None, *,
     and text ``text_mm`` high on paper. Options after ``racks`` are keyword-only.
     ``bus`` is ``"top"`` (overhead pathway) or ``"bottom"`` (underfloor); ``crossings`` is
     ``"case"`` (a white casing under the upper line, for SVG, PDF and PNG) or ``"break"`` (a
-    gap in the lower line, for DXF)."""
+    gap in the lower line, for DXF).
+
+    Parameters
+    ----------
+    doc
+        The TRACE record.
+    racks
+        A rack, several, or None for all of them.
+    faces
+        The faces to show.
+    scale
+        The print scale.
+    pitch_mm
+        The distance between tracks on paper.
+    text_mm
+        The text height on paper.
+    bus
+        ``top`` or ``bottom``.
+    crossings
+        ``case`` or ``break``.
+    title
+        The title.
+
+    Returns
+    -------
+    RackSheet
+        The sheet, with what it breaks.
+
+    Raises
+    ------
+    RackSheetError
+        An option is not one it takes, or the scale is NTS.
+    KeyError
+        A rack is not in the record, or its name matches several.
+    """
     if bus not in ("top", "bottom"):
         raise RackSheetError('bus is "top" or "bottom".')
     if crossings not in ("case", "break"):
@@ -1046,7 +1104,30 @@ def rack_set(doc: Trace, racks: str | list[str] | None = None, *, project: Proje
     to a sheet from T-501; with ``paths``, the path trace of every channel that starts on
     equipment, six to a sheet, on the T-5xx sheets after them (NTS, rule V-1); and the
     patching schedule on T-601 and after, split over as many sheets as it takes (rule S-4).
-    ``options`` go to ``rack_sheet`` (``faces``, ``bus``, …)."""
+    ``options`` go to ``rack_sheet`` (``faces``, ``bus``, …).
+
+    Parameters
+    ----------
+    doc
+        The TRACE record.
+    racks
+        A rack, several, or None for all of them.
+    project
+        The project for the title blocks; named after the record by default.
+    paper
+        The paper size.
+    scale
+        The rack sheet's scale; None for the largest that fits.
+    paths
+        Whether to add the path traces.
+    **options
+        Options of ``rack_sheet``.
+
+    Returns
+    -------
+    SheetSet
+        The drawing set.
+    """
     project = project or Project(doc.title or "TRACE drawing set")
     ss = SheetSet(project, [], paper=paper)
     box = ss.area

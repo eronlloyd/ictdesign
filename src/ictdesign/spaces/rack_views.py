@@ -106,7 +106,18 @@ def frame(rt: RackType) -> Frame:
     """The size of ``rt`` as drawn, with typical values for what it leaves out: a 2-post frame
     520 mm wide on a 380 mm base with the rails at its middle; a 4-post frame 600 mm wide and
     100 mm deeper than its mounting depth; a cabinet 600 mm wide and 300 mm deeper; the height
-    from ``racks.rack_height``: published, or the units plus 100 mm (plinth and top)."""
+    from ``racks.rack_height``: published, or the units plus 100 mm (plinth and top).
+
+    Parameters
+    ----------
+    rt
+        The rack type.
+
+    Returns
+    -------
+    Frame
+        The size as drawn.
+    """
     units = rt.u_height * RACK_UNIT_MM
     two = rt.form_factor in ("2-post-frame", "wall-frame")
     width = rt.outer_width_mm or (520.0 if two else 600.0)
@@ -128,7 +139,20 @@ def frame(rt: RackType) -> Frame:
 
 def device_depth(dev: Device, f: Frame) -> float:
     """How far a device reaches back from its mounting rail: its ``depth_mm``, else the
-    mounting depth for a full-depth device and 300 mm for any other."""
+    mounting depth for a full-depth device and 300 mm for any other.
+
+    Parameters
+    ----------
+    dev
+        The device.
+    f
+        The rack's frame.
+
+    Returns
+    -------
+    float
+        The depth, in mm.
+    """
     dt = dev.device_type
     if dt.depth_mm:
         return dt.depth_mm
@@ -263,7 +287,20 @@ def _plan_items(rack: Rack, c: Clearance | None) -> list:
 
 
 def rack_plan(rack: Rack, clearance: Clearance | None = None) -> Drawing:
-    """The top view, front at the bottom, with ``clearance`` zones around it."""
+    """The top view, front at the bottom, with ``clearance`` zones around it.
+
+    Parameters
+    ----------
+    rack
+        The rack.
+    clearance
+        The clearance to draw around it.
+
+    Returns
+    -------
+    Drawing
+        The top view.
+    """
     return _drawing(f"Plan of {rack.label}", f"Top view of {rack.rack_type.model}.",
                     _plan_items(rack, clearance))  # fmt: skip
 
@@ -346,7 +383,22 @@ def _side_items(rack: Rack, side: str, c: Clearance | None) -> list:
 
 @keywords("clearance")
 def rack_side(rack: Rack, side: str = "left", *, clearance: Clearance | None = None) -> Drawing:
-    """The ``left`` or ``right`` side view, with the front and rear ``clearance``."""
+    """The ``left`` or ``right`` side view, with the front and rear ``clearance``.
+
+    Parameters
+    ----------
+    rack
+        The rack.
+    side
+        ``left`` or ``right``.
+    clearance
+        The clearance to draw in front and behind.
+
+    Returns
+    -------
+    Drawing
+        The side view.
+    """
     return _drawing(f"{side.capitalize()} side of {rack.label}",
                     f"{side.capitalize()} side view of {rack.rack_type.model}.",
                     _side_items(rack, side, clearance))  # fmt: skip
@@ -376,7 +428,22 @@ def _face_items(rack: Rack, face: str, ports: bool = False) -> tuple[list, dict]
 
 @keywords("ports")
 def rack_face(rack: Rack, face: str = "front", *, ports: bool = False) -> Drawing:
-    """The ``front`` or ``rear`` elevation drawn inside the rack's outline."""
+    """The ``front`` or ``rear`` elevation drawn inside the rack's outline.
+
+    Parameters
+    ----------
+    rack
+        The rack.
+    face
+        ``front`` or ``rear``.
+    ports
+        Whether to draw the devices' ports.
+
+    Returns
+    -------
+    Drawing
+        The elevation.
+    """
     items, styles = _face_items(rack, face, ports)
     d = _drawing(f"{face.capitalize()} of {rack.label}",
                  f"{face.capitalize()} elevation of {rack.rack_type.model}.", items)  # fmt: skip
@@ -387,7 +454,22 @@ def rack_face(rack: Rack, face: str = "front", *, ports: bool = False) -> Drawin
 @keywords("ports")
 def rack_views(rack: Rack, clearance: Clearance | None = None, *, ports: bool = False) -> Drawing:
     """Plan, front, left, right and rear views on one sheet in third-angle projection, the
-    clearance zones on the plan and side views."""
+    clearance zones on the plan and side views.
+
+    Parameters
+    ----------
+    rack
+        The rack.
+    clearance
+        The clearance to draw.
+    ports
+        Whether to draw the devices' ports.
+
+    Returns
+    -------
+    Drawing
+        The five views.
+    """
     f = frame(rack.rack_type)
     c = clearance
     front_margin = (c.front_mm if c else 0) + 200

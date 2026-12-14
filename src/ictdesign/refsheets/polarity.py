@@ -17,6 +17,18 @@ def summary(ch: Channel) -> str:
     """One line on what a channel does: which far port each near port reaches, and its
     problems, if any.
 
+    Parameters
+    ----------
+    ch
+        The channel.
+
+    Returns
+    -------
+    str
+        The line.
+
+    Examples
+    --------
     >>> summary(method("A"))
     'Port 1 reaches port 1, and so on for every port; no polarity problems.'
     >>> summary(method("B"))[:30]
@@ -37,6 +49,18 @@ def summary(ch: Channel) -> str:
 def heading(name: str) -> str:
     """A method's parts in words (its transitions are Type-A, as the sheet's lede says).
 
+    Parameters
+    ----------
+    name
+        The method.
+
+    Returns
+    -------
+    str
+        The heading.
+
+    Examples
+    --------
     >>> heading("A")
     'Method A: Type-A trunk, KU-KD adapters, A-to-B and A-to-A cords'
     """
@@ -58,6 +82,18 @@ SOURCE = (
 def method_table(names: tuple[str, ...] = SHOWN) -> DataTable:
     """A row for each method: its parts, and which far port each near port reaches.
 
+    Parameters
+    ----------
+    names
+        The methods.
+
+    Returns
+    -------
+    DataTable
+        The table.
+
+    Examples
+    --------
     >>> method_table().rows[1]["ports"]
     '1 → 6, 2 → 5, 3 → 4, 4 → 3, 5 → 2, 6 → 1'
     """
@@ -81,7 +117,18 @@ def method_table(names: tuple[str, ...] = SHOWN) -> DataTable:
 
 
 def methods_drawing(names: tuple[str, ...] = SHOWN) -> Drawing:
-    """Each method's channel, one above the other, under its heading and over its summary."""
+    """Each method's channel, one above the other, under its heading and over its summary.
+
+    Parameters
+    ----------
+    names
+        The methods.
+
+    Returns
+    -------
+    Drawing
+        The channels.
+    """
     d = Drawing(units="mm", stroke=0.25, font=FONT_MM, title="MPO polarity methods")
     y = 0.0
     for name in names:

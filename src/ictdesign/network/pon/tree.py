@@ -48,7 +48,28 @@ def gpon(splits: Sequence[int], feeder_m: float, *, distribution_m: Sequence[flo
     is a 1:8 then a 1:4 in each of its legs, 32 ONTs); ``feeder_m`` runs from the OLT to the
     first splitter, ``distribution_m`` from each stage to the next (one length per gap), and
     ``drop_m`` from the last splitter to each ONT. Node attributes: ``role`` (``olt``,
-    ``splitter``, ``ont``), ``tier``, and ``split`` on splitters; edge attribute ``length_m``."""
+    ``splitter``, ``ont``), ``tier``, and ``split`` on splitters; edge attribute ``length_m``.
+
+    Parameters
+    ----------
+    splits
+        The splitter ratios from the OLT out.
+    feeder_m
+        The length from the OLT to the first splitter.
+    distribution_m
+        The length from each stage to the next, one per gap.
+    drop_m
+        The length from the last splitter to each ONT.
+    olt
+        The OLT node's name.
+    ont_prefix
+        The prefix of the ONT nodes' names.
+
+    Returns
+    -------
+    Graph
+        The tree.
+    """
     for ratio in splits:
         if f"1x{ratio}" not in SPLITTERS:
             raise PonError(f"1:{ratio} is not a supported splitter ratio.")
@@ -130,7 +151,34 @@ def ont_losses(g: Graph, root: Hashable = "olt", *, pon_class: str = "gpon-b-plu
     attenuation range of ``pon_class`` (``gpon-b-plus``, ``gpon-c-plus``, ``xgs-pon-n1`` …;
     ``-up`` for the upstream), at ``wavelength_nm`` (the class's own by default: 1490 nm for
     GPON downstream, 1577 nm for XGS-PON, 1270 nm for its upstream). With ``write`` the
-    results go on the ONT nodes as ``loss_db``, ``margin_db`` and ``passes``."""
+    results go on the ONT nodes as ``loss_db``, ``margin_db`` and ``passes``.
+
+    Parameters
+    ----------
+    g
+        The tree.
+    root
+        The OLT node.
+    pon_class
+        The optical path loss class.
+    wavelength_nm
+        The wavelength; the class's own by default.
+    connectors_per_splitter
+        The connectors at each splitter.
+    end_connectors
+        The connectors at the two ends.
+    splices_per_run
+        The splices on each run.
+    margin_db
+        The cable margin.
+    write
+        Whether to write the results on the ONT nodes.
+
+    Returns
+    -------
+    dict[Hashable, OntLoss]
+        Each ONT's loss, by node.
+    """
     if pon_class not in PON_CLASSES:
         raise PonError(f"Unknown PON class “{pon_class}” (use {', '.join(PON_CLASSES)}).")
     low, high = PON_CLASSES[pon_class].attenuation_range_db

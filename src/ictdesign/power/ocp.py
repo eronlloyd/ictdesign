@@ -81,7 +81,23 @@ def _table(name: str) -> dict[str, dict]:
 
 
 def bus_window(slug: str = "orv3-51v") -> BusWindow:
-    """A busbar voltage option: ``"orv3-51v"`` (46 to 52 V) or ``"orv3-54v"`` (52 to 56 V)."""
+    """A busbar voltage option: ``"orv3-51v"`` (46 to 52 V) or ``"orv3-54v"`` (52 to 56 V).
+
+    Parameters
+    ----------
+    slug
+        ``orv3-51v`` or ``orv3-54v``.
+
+    Returns
+    -------
+    BusWindow
+        The window.
+
+    Raises
+    ------
+    OcpError
+        The slug is not one of those.
+    """
     found = _table("bus_window").get(slug)
     if found is None:
         raise OcpError(f"“{slug}” is not a busbar voltage (use {', '.join(_table('bus_window'))}).")
@@ -89,7 +105,23 @@ def bus_window(slug: str = "orv3-51v") -> BusWindow:
 
 
 def shelf(slug: str = "orv3-15kw") -> Shelf:
-    """A power shelf by its slug: ``"orv3-15kw"``."""
+    """A power shelf by its slug: ``"orv3-15kw"``.
+
+    Parameters
+    ----------
+    slug
+        The shelf's slug.
+
+    Returns
+    -------
+    Shelf
+        The shelf.
+
+    Raises
+    ------
+    OcpError
+        No shelf has that slug.
+    """
     found = _table("shelf").get(slug)
     if found is None:
         raise OcpError(f"“{slug}” is not a power shelf (use {', '.join(_table('shelf'))}).")
@@ -147,7 +179,20 @@ class RackResult:
 def check(rack: Rack48, loads: list[Load]) -> RackResult:
     """The IT gear on ``rack``'s busbar against its shelves (one rectifier out in each), each
     node's input connector and, if given, the busbar's rating, at the window's lowest
-    voltage."""
+    voltage.
+
+    Parameters
+    ----------
+    rack
+        The 48 V rack.
+    loads
+        The IT gear on its busbar.
+
+    Returns
+    -------
+    RackResult
+        The rack's result.
+    """
     w = bus_window(rack.window)
     load = round(sum(ld.draw_w for ld in loads), 2)
     node_a = {ld.name: round(ld.draw_w / w.min_v, 2) for ld in loads}
