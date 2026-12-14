@@ -80,7 +80,18 @@ class Node:
 
 
 def node(part: Node | str | float) -> Node:
-    """A part as a ``Node``: a string or a number becomes a ``Sym``."""
+    """A part as a ``Node``: a string or a number becomes a ``Sym``.
+
+    Parameters
+    ----------
+    part
+        A node, or a string or number.
+
+    Returns
+    -------
+    Node
+        The node.
+    """
     if isinstance(part, Node):
         return part
     if isinstance(part, (str, int, float)):
@@ -467,7 +478,28 @@ def worked(lhs: Node | str, formula: Node | str, values: Node | str, result: Nod
            *, size: float = 4.0, color: str = INK) -> Aligned:  # fmt: skip
     """A worked calculation on three lines lined up on their equals signs: ``lhs`` equals the
     ``formula``, then the formula with its ``values`` put in, then the ``result``. Give the
-    result from the library's model call, not from the drawn expression."""
+    result from the library's model call, not from the drawn expression.
+
+    Parameters
+    ----------
+    lhs
+        What is worked out, such as ``L``.
+    formula
+        The formula.
+    values
+        The formula with the values put in.
+    result
+        The result, from the library's own call.
+    size
+        The text size.
+    color
+        The text color.
+
+    Returns
+    -------
+    Aligned
+        The three lines, lined up on their equals signs.
+    """
     eq = Op("=")
     blank = Sym("")
     return Aligned(((node(lhs), eq, node(formula)), (blank, eq, node(values)),
@@ -500,6 +532,20 @@ def from_sympy(expr, *, names: dict | None = None) -> Node:
     ln; set a base-10 log with ``log10``), function calls and numbers. ``names`` sets a
     symbol by its name as another node, a unit say (needs SymPy).
 
+    Parameters
+    ----------
+    expr
+        A SymPy expression or ``Eq``.
+    names
+        A symbol's name to the node to set it as.
+
+    Returns
+    -------
+    Node
+        The expression as a node.
+
+    Examples
+    --------
     >>> import sympy
     >>> a, l = sympy.symbols("alpha ell")
     >>> Equation(from_sympy(sympy.Eq(sympy.Symbol("L_fiber"), a * l))).alt
@@ -568,7 +614,18 @@ def from_sympy(expr, *, names: dict | None = None) -> Node:
 
 
 def log10(arg: Node | str) -> Node:
-    """log₁₀ of ``arg``: ``log`` with a subscript 10, and its argument in parentheses."""
+    """log₁₀ of ``arg``: ``log`` with a subscript 10, and its argument in parentheses.
+
+    Parameters
+    ----------
+    arg
+        The argument.
+
+    Returns
+    -------
+    Node
+        The node.
+    """
     return Row(Sub("log", "10"), Paren(node(arg)))
 
 

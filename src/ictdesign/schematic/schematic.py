@@ -54,6 +54,18 @@ def ncs_layer(name: str) -> str | None:
     """A schematic layer's US National CAD Standard name: ``NCS_LAYERS``, with a layer's
     labels on its ``IDEN`` (identification) minor group. ``None`` for a layer it doesn't know.
 
+    Parameters
+    ----------
+    name
+        The schematic layer's name.
+
+    Returns
+    -------
+    str | None
+        The NCS layer, or None.
+
+    Examples
+    --------
     >>> ncs_layer("power"), ncs_layer("equipment/labels"), ncs_layer("hvac")
     ('E-DIAG', 'T-DIAG-EQPM-IDEN', None)
     """
@@ -366,7 +378,7 @@ class Schematic:
     def to_dxf(self, theme: dict[str, Style] | None = None, *, ncs: bool = False) -> bytes:
         """A DXF file with the schematic's layers; needs ``ictdesign[dxf]``. ``ncs=True``
         names them as the US National CAD Standard does (``ncs_layer``): *T-DIAG-EQPM*,
-        *E-DIAG*, *T-DIAG-EQPM-IDEN* …"""
+        *E-DIAG*, *T-DIAG-EQPM-IDEN* and so on."""
         from ..draw.dxf import to_dxf
 
         return to_dxf(self.drawing(), theme, layer_names=ncs_layer if ncs else None)

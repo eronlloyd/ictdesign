@@ -79,7 +79,29 @@ block or a surge protector. A duplex feed to one radio, and its voltage drop at 
 <!-- output: d as text-hybrid-power.svg -->
 ![A fiber and power hybrid cable as one jacket: duplex LC/APC legs and one pair of bare 12 AWG conductors, red and black, at each end](images/text-hybrid-power.svg)
 
-`type`, `legs` and `stagger` are the fiber's. A copper data cable, twisted pair or coax, is not
+A factory hybrid cable is made with its breakouts: past the jacket, the fiber unit runs a short
+leg to the radio and the power pairs a longer one to the surge protector. Give them with
+`breakout fiber 1 m power 3 m` for both ends, or `breakout A ...` and `breakout B ...` when the
+ends differ. The length stays end to end, legs included, so the voltage drop is unchanged, and
+the part number gains an `F`/`P` code:
+
+```pycon
+>>> from ictdesign.cabling import assemblies, build
+>>> feed = build.parse(
+...     "2 × LC/APC → 2 × LC/APC, OS2 + 2 × 12 AWG Cu stranded, 60 m, "
+...     "breakout A fiber 1 m power 3 m, breakout B fiber 0.5 m power 2 m"
+... )
+>>> feed.part_number
+'2LCA-2LCA-OS2+2X12AWGCUSTR-60M-B-F1P3F0.5P2'
+>>> feed.breakouts[1]
+Breakout(fiber_m=0.5, power_m=2.0)
+>>> d = assemblies.assembly_drawing(feed)
+```
+
+<!-- output: d as text-hybrid-breakout.svg -->
+![A hybrid cable with its breakouts: duplex LC/APC fiber legs and a pair of bare 12 AWG conductors at each end, labeled with each end's fiber and power leg lengths](images/text-hybrid-breakout.svg)
+
+`type`, `legs` and `stagger` are the fiber's; `breakout` is the whole cable's. A copper data cable, twisted pair or coax, is not
 part of a hybrid: write it as its own assembly. NetBox has no hybrid cable type, so
 `to_netbox()` gives a fiber cable and a power cable, each carrying the hybrid's line. In a
 channel it goes in by its line or part number like any assembly, and the light goes through its

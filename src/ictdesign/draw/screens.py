@@ -45,6 +45,30 @@ def screen(host: Drawing, content: Drawing, box: tuple[float, float, float, floa
     screen's ``"trace"`` and the panel's never meet. Line widths and text sizes are the
     content's, scaled with it: give its styles their widths.
 
+    Parameters
+    ----------
+    host
+        The drawing to show it in.
+    content
+        The drawing to show.
+    box
+        Where, in ``host``: (x, y, width, height).
+    fit
+        ``contain`` or ``fill``.
+    background
+        A fill behind it.
+    meta
+        The screen's id, kind and data.
+    title
+        A tooltip, in SVG.
+    layer
+        The layer it is on.
+
+    Returns
+    -------
+    Group
+        The group it is in, added to ``host``.
+
     Raises
     ------
     ValueError
@@ -83,6 +107,32 @@ def screen_text(lines: list[str], box: tuple[float, float, float, float], rows: 
     (or ``size``), the ones too long cut short with an ellipsis, and lines past ``rows`` left
     off. ``anchor`` sets them from the left (``"start"``), centered or from the right.
 
+    Parameters
+    ----------
+    lines
+        The lines of text.
+    box
+        Where: (x, y, width, height).
+    rows
+        How many lines high; as many as there are by default.
+    size
+        The text size; the size that fits ``rows`` lines in the box by default.
+    anchor
+        ``start``, ``middle`` or ``end``.
+    style
+        A named style for the text.
+    color
+        Its color.
+    line_spacing
+        The distance between baselines, as a multiple of the size.
+
+    Returns
+    -------
+    list[Text]
+        Each line as a text shape.
+
+    Examples
+    --------
     >>> [t.text for t in screen_text(["RANGE 2 km", "PULSE 30 ns", "AVG 15 s"], (0, 0, 40, 12),
     ...                              rows=2)]
     ['RANGE 2 km', 'PULSE 30 ns']

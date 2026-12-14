@@ -21,6 +21,9 @@ CONDUIT_SIZES = (16, 21, 27, 35, 41, 53, 63, 78, 91, 103)  # metric designators
 
 @dataclass(frozen=True, slots=True)
 class ConduitType:
+    """A conduit type: its label, the standard it comes from and its internal area at each
+    metric designator."""
+
     label: str
     reference: str
     areas_mm2: dict[int, float]  # metric designator -> total internal area
@@ -67,6 +70,8 @@ MESH: SubductKind = "mesh"
 
 @dataclass(frozen=True, slots=True)
 class SubductType:
+    """A subduct (innerduct) type: its label and inside and outside diameters."""
+
     label: str
     inner_mm: float
     outer_mm: float
@@ -165,12 +170,17 @@ class SubductSpec:
 
 @dataclass(frozen=True, slots=True)
 class Subduct:
+    """A subduct in a conduit and the cables in it."""
+
     spec: SubductSpec
     lines: list[CableLine]
 
 
 @dataclass(frozen=True, slots=True)
 class ConduitFillResult:
+    """A conduit's fill: the conduit and its size, the cables loose in it and in each subduct,
+    the areas they take, and the fill against the NEC Chapter 9 limits."""
+
     conduit_slug: str
     conduit_label: str
     reference: str
@@ -244,7 +254,18 @@ class ConduitFillResult:
 
 
 def fill_limit(cable_count: int) -> float:
-    """Maximum fill fraction per NEC Chapter 9, Table 1."""
+    """Maximum fill fraction per NEC Chapter 9, Table 1.
+
+    Parameters
+    ----------
+    cable_count
+        How many cables.
+
+    Returns
+    -------
+    float
+        The fill fraction.
+    """
     if cable_count == 1:
         return 0.53
     if cable_count == 2:
@@ -261,7 +282,26 @@ def calculate(
     subducts: Sequence[Subduct] = (),
     run: pulling.Run | None = None,
 ) -> ConduitFillResult:
-    """Fill of a conduit of ``size`` (metric designator) with loose cables or subducts."""
+    """Fill of a conduit of ``size`` (metric designator) with loose cables or subducts.
+
+    Parameters
+    ----------
+    conduit_slug
+        The conduit type's slug.
+    size
+        The metric designator.
+    lines
+        The cables.
+    subducts
+        The subducts, instead of loose cables.
+    run
+        The run, to work out the pull.
+
+    Returns
+    -------
+    ConduitFillResult
+        The result.
+    """
     conduit = CONDUIT_TYPES.get(conduit_slug)
     if conduit is None:
         raise FillError(f"“{conduit_slug}” is not a supported conduit type.")

@@ -163,7 +163,23 @@ def transmitters() -> list[Transmitter]:
 
 
 def transmitter(slug: str) -> Transmitter:
-    """A transmitter by its slug, such as ``"voltserver-pcx500e-ac"``."""
+    """A transmitter by its slug, such as ``"voltserver-pcx500e-ac"``.
+
+    Parameters
+    ----------
+    slug
+        The transmitter's slug.
+
+    Returns
+    -------
+    Transmitter
+        The transmitter.
+
+    Raises
+    ------
+    FMPError
+        No transmitter has that slug.
+    """
     found = _table("transmitter").get(slug.strip().lower())
     if found is None:
         raise FMPError(f"“{slug}” is not a transmitter (use {', '.join(_table('transmitter'))}).")
@@ -176,7 +192,23 @@ def receivers() -> list[Receiver]:
 
 
 def receiver(slug: str) -> Receiver:
-    """A receiver by its slug, such as ``"voltserver-rx54-300"``."""
+    """A receiver by its slug, such as ``"voltserver-rx54-300"``.
+
+    Parameters
+    ----------
+    slug
+        The receiver's slug.
+
+    Returns
+    -------
+    Receiver
+        The receiver.
+
+    Raises
+    ------
+    FMPError
+        No receiver has that slug.
+    """
     found = _table("receiver").get(slug.strip().lower())
     if found is None:
         raise FMPError(f"“{slug}” is not a receiver (use {', '.join(_table('receiver'))}).")
@@ -189,7 +221,23 @@ def cable_types() -> list[CableType]:
 
 
 def cable_type(slug: str) -> CableType:
-    """A Class 4 cable type: ``"CL4P"``, ``"CL4R"`` or ``"CL4"``."""
+    """A Class 4 cable type: ``"CL4P"``, ``"CL4R"`` or ``"CL4"``.
+
+    Parameters
+    ----------
+    slug
+        ``CL4P``, ``CL4R`` or ``CL4``.
+
+    Returns
+    -------
+    CableType
+        The cable type.
+
+    Raises
+    ------
+    FMPError
+        The slug is not one of those.
+    """
     found = _table("cable_type").get(slug.strip().upper())
     if found is None:
         raise FMPError(f"“{slug}” is not a Class 4 cable type (use "
@@ -198,7 +246,23 @@ def cable_type(slug: str) -> CableType:
 
 
 def edition(slug: str = "2023") -> Edition:
-    """What NEC ``slug`` (``"2023"`` or ``"2026"``) says that differs for Class 4."""
+    """What NEC ``slug`` (``"2023"`` or ``"2026"``) says that differs for Class 4.
+
+    Parameters
+    ----------
+    slug
+        ``2023`` or ``2026``.
+
+    Returns
+    -------
+    Edition
+        The edition's Class 4 rules.
+
+    Raises
+    ------
+    FMPError
+        The slug is not one of those.
+    """
     found = _table("edition").get(str(slug))
     if found is None:
         raise FMPError(f"“{slug}” is not an NEC edition with Class 4 (use "
@@ -208,7 +272,23 @@ def edition(slug: str = "2023") -> Edition:
 
 def rule(slug: str) -> float:
     """A Class 4 limit: ``"max-voltage-peak-v"``, ``"min-conductor-awg"``,
-    ``"max-conductor-awg"`` or ``"rated-current-max-awg"``."""
+    ``"max-conductor-awg"`` or ``"rated-current-max-awg"``.
+
+    Parameters
+    ----------
+    slug
+        The limit's slug.
+
+    Returns
+    -------
+    float
+        The limit.
+
+    Raises
+    ------
+    FMPError
+        No limit has that slug.
+    """
     found = _table("rule").get(slug)
     if found is None:
         raise FMPError(f"“{slug}” is not a Class 4 rule (use {', '.join(_table('rule'))}).")
@@ -275,7 +355,51 @@ def link(name: str, transmitter: Transmitter, receiver: Receiver, cable: str | C
     """One Class 4 run from ``transmitter`` to ``receiver`` over ``channels`` pairs of
     ``conductor``, ``length_m`` long, of ``cable`` type through a ``space`` (plenum, riser or
     general), feeding ``load_w`` at the receiver's output. ``rated_a`` is the cable's FMP-XXA
-    marking; ``shares_with`` names other power circuits in the same cable or raceway."""
+    marking; ``shares_with`` names other power circuits in the same cable or raceway.
+
+    Parameters
+    ----------
+    name
+        The link's name.
+    transmitter
+        The transmitter.
+    receiver
+        The receiver.
+    cable
+        The cable type, or its slug.
+    conductor
+        Each pair's conductor.
+    length_m
+        The run's length.
+    load_w
+        The load at the receiver's output.
+    channels
+        The pairs, one per channel.
+    space
+        ``plenum``, ``riser`` or ``general``.
+    rated_a
+        The cable's FMP-XXA current rating.
+    shares_with
+        Other power circuits in the same cable or raceway.
+    dwelling_unit
+        Whether the run is in a dwelling unit.
+    nec
+        The NEC edition.
+    efficiency
+        The receiver's conversion efficiency.
+    temperature_c
+        The conductors' temperature.
+
+    Returns
+    -------
+    LinkResult
+        The link's result.
+
+    Raises
+    ------
+    FMPError
+        The space is not one of those, or a value is out of range.
+    """
     if space not in SPACES:
         raise FMPError(f"“{space}” is not a space (use {', '.join(SPACES)}).")
     if length_m <= 0 or load_w < 0 or channels < 1 or not 0 < efficiency <= 1:
@@ -376,7 +500,22 @@ def transmitter_check(transmitter: Transmitter, links: list[LinkResult],
                       *, redundant: bool = True) -> TransmitterResult:  # fmt: skip
     """The transmitter's channels and power, with its spare power module out when
     ``redundant``, against every link's channels and input power; with the links' own
-    problems."""
+    problems.
+
+    Parameters
+    ----------
+    transmitter
+        The transmitter.
+    links
+        Its links' results.
+    redundant
+        Whether to take its spare power module out.
+
+    Returns
+    -------
+    TransmitterResult
+        The transmitter's result.
+    """
     used = sum(r.channels for r in links)
     load = round(sum(r.input_w for r in links), 2)
     capacity = (transmitter.redundant_kw if redundant else transmitter.total_kw) * 1000

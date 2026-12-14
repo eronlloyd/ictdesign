@@ -85,14 +85,46 @@ def _classes() -> dict[int, PodlClass]:
 
 def podl_classes(standard: str | None = None) -> list[PodlClass]:
     """The PoDL classes, of one standard (``"IEEE 802.3bu"`` or ``"IEEE 802.3cg"``) if
-    given."""
+    given.
+
+    Parameters
+    ----------
+    standard
+        ``IEEE 802.3bu`` or ``IEEE 802.3cg``; both by default.
+
+    Returns
+    -------
+    list[PodlClass]
+        The classes.
+
+    Raises
+    ------
+    PodlError
+        The standard is not one of those.
+    """
     if standard is not None and standard not in STANDARDS:
         raise PodlError(f"“{standard}” is not a PoDL standard (use {', '.join(STANDARDS)}).")
     return [c for c in _classes().values() if standard in (None, c.standard)]
 
 
 def podl_class(number: int | PodlClass) -> PodlClass:
-    """A PoDL class by its number, 0 to 15."""
+    """A PoDL class by its number, 0 to 15.
+
+    Parameters
+    ----------
+    number
+        The class's number, or a class.
+
+    Returns
+    -------
+    PodlClass
+        The class.
+
+    Raises
+    ------
+    PodlError
+        The number is not 0 to 15.
+    """
     if isinstance(number, PodlClass):
         return number
     found = _classes().get(number)
@@ -129,7 +161,31 @@ class PortResult:
 def port(cls: int | PodlClass, conductor: Conductor, length_m: float,
          *, pd_w: float | None = None, temperature_c: float = 20.0) -> PortResult:  # fmt: skip
     """A PD of class ``cls`` drawing ``pd_w`` (the class's PD power by default) at the end of
-    one pair of ``conductor``, ``length_m`` long, from the PSE's lowest voltage."""
+    one pair of ``conductor``, ``length_m`` long, from the PSE's lowest voltage.
+
+    Parameters
+    ----------
+    cls
+        The class, or its number.
+    conductor
+        The pair's conductor.
+    length_m
+        The run's length.
+    pd_w
+        The PD's draw; the class's PD power by default.
+    temperature_c
+        The conductors' temperature.
+
+    Returns
+    -------
+    PortResult
+        The port's result.
+
+    Raises
+    ------
+    PodlError
+        The length is not above 0, or the draw is negative.
+    """
     c = podl_class(cls)
     if length_m <= 0:
         raise PodlError("A run is longer than 0 m.")
@@ -155,7 +211,29 @@ def port(cls: int | PodlClass, conductor: Conductor, length_m: float,
 def smallest_class(pd_w: float, conductor: Conductor, length_m: float,
                    *, standard: str = "IEEE 802.3cg") -> PodlClass:  # fmt: skip
     """The lowest class of ``standard`` whose PD power covers ``pd_w`` and that powers it
-    over the run."""
+    over the run.
+
+    Parameters
+    ----------
+    pd_w
+        The PD's draw.
+    conductor
+        The pair's conductor.
+    length_m
+        The run's length.
+    standard
+        ``IEEE 802.3bu`` or ``IEEE 802.3cg``.
+
+    Returns
+    -------
+    PodlClass
+        The class.
+
+    Raises
+    ------
+    PodlError
+        No class of the standard powers the PD over the run.
+    """
     for c in podl_classes(standard):
         if c.pd_w >= pd_w and port(c, conductor, length_m, pd_w=pd_w).passes:
             return c

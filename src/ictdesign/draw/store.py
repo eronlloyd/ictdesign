@@ -38,6 +38,7 @@ from dataclasses import MISSING, dataclass, fields, is_dataclass
 from pathlib import Path
 from typing import Any
 
+from .._compat import keywords
 from ..errors import ICTDesignError
 from ..precision import STORE_DIGITS
 from .drawing import Drawing, Layer
@@ -152,6 +153,18 @@ def to_dict(drawing: Drawing) -> dict:
     """The drawing's model as plain data (lists, dicts, strings and numbers), canonical: the
     same drawing always gives the same data.
 
+    Parameters
+    ----------
+    drawing
+        The drawing.
+
+    Returns
+    -------
+    dict
+        The model.
+
+    Examples
+    --------
     >>> from ictdesign.draw import Drawing, Line
     >>> to_dict(Drawing().add(Line(0, 0, 10, 0)))["items"]
     [{'type': 'Line', 'x1': 0, 'x2': 10, 'y1': 0, 'y2': 0}]
@@ -185,13 +198,39 @@ def _canonical(data) -> str:
 
 def content_hash(drawing: Drawing) -> str:
     """``"sha256:…"`` of the drawing's canonical model: equal for drawings that store alike,
-    whatever their revision header."""
+    whatever their revision header.
+
+    Parameters
+    ----------
+    drawing
+        The drawing.
+
+    Returns
+    -------
+    str
+        The hash.
+    """
     return "sha256:" + hashlib.sha256(_canonical(to_dict(drawing)).encode()).hexdigest()
 
 
 def dumps(drawing: Drawing, revision: Revision | None = None, *, indent: int | None = None) -> str:
     """The drawing as a stored JSON document, with its header. ``indent`` pretty-prints it
-    (the hash is of the canonical form either way)."""
+    (the hash is of the canonical form either way).
+
+    Parameters
+    ----------
+    drawing
+        The drawing.
+    revision
+        The revision header; a new one by default.
+    indent
+        Spaces to indent by, or None for one line.
+
+    Returns
+    -------
+    str
+        The JSON text.
+    """
     from .. import __version__
 
     body = to_dict(drawing)
@@ -210,9 +249,25 @@ def dumps(drawing: Drawing, revision: Revision | None = None, *, indent: int | N
     return json.dumps(doc, sort_keys=True, ensure_ascii=False, indent=indent)
 
 
-def save(drawing: Drawing, path: str | Path, revision: Revision | None = None) -> Path:
+@keywords("revision")
+def save(drawing: Drawing, path: str | Path, *, revision: Revision | None = None) -> Path:
     """Write the drawing to ``path`` as stored JSON (``.json``), or, for ``.svg``, as an SVG
-    file that carries its model (``svg_with_model``). Returns the path."""
+    file that carries its model (``svg_with_model``). Returns the path.
+
+    Parameters
+    ----------
+    drawing
+        The drawing.
+    path
+        Where to write it, ``.json`` or ``.svg``.
+    revision
+        The revision header; a new one by default.
+
+    Returns
+    -------
+    Path
+        The path.
+    """
     path = Path(path)
     if path.suffix.lower() == ".svg":
         path.write_bytes(svg_with_model(drawing, revision))
@@ -263,7 +318,18 @@ def _build(data: dict, components: dict[str, Component] | None = None):
 
 
 def from_dict(data: dict) -> Drawing:
-    """The drawing from its model as ``to_dict`` gives it."""
+    """The drawing from its model as ``to_dict`` gives it.
+
+    Parameters
+    ----------
+    data
+        The model.
+
+    Returns
+    -------
+    Drawing
+        The drawing.
+    """
     components: dict[str, Component] = {}
     for c in data.get("components", ()):
         components[c["name"]] = Component(c["name"], tuple(_build(x, components)
@@ -305,6 +371,16 @@ MIGRATIONS: dict[int, object] = {1: _schema_2}
 def loads(text: str) -> Stored:
     """A stored drawing from its JSON text (or an SVG that carries one).
 
+    Parameters
+    ----------
+    text
+        The JSON text, or an SVG that carries a model.
+
+    Returns
+    -------
+    Stored
+        The drawing with its header.
+
     Raises
     ------
     StoreError
@@ -338,7 +414,18 @@ def loads(text: str) -> Stored:
 
 
 def load(path: str | Path) -> Stored:
-    """A stored drawing from a ``.json`` file, or an ``.svg`` that carries its model."""
+    """A stored drawing from a ``.json`` file, or an ``.svg`` that carries its model.
+
+    Parameters
+    ----------
+    path
+        The file.
+
+    Returns
+    -------
+    Stored
+        The drawing with its header.
+    """
     return loads(Path(path).read_text(encoding="utf-8"))
 
 
@@ -350,7 +437,20 @@ _METADATA = re.compile(r'<metadata id="ictdesign(?:tools)?-model"><!\[CDATA\[(.*
 
 def svg_with_model(drawing: Drawing, revision: Revision | None = None) -> bytes:
     """A standalone SVG file of the drawing that also carries its stored model, in a
-    ``<metadata>`` element viewers ignore, so ``load`` reads the drawing back from it."""
+    ``<metadata>`` element viewers ignore, so ``load`` reads the drawing back from it.
+
+    Parameters
+    ----------
+    drawing
+        The drawing.
+    revision
+        The revision header; a new one by default.
+
+    Returns
+    -------
+    bytes
+        The SVG file's bytes.
+    """
     from .svg import svg_file
 
     svg = svg_file(drawing).decode("utf-8")

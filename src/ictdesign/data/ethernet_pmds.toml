@@ -1,0 +1,188 @@
+# Ethernet optical PMDs (physical medium dependent sublayers) and the reach each is specified
+# for on each fiber category. Read by ictdesign.optical.ethernet.
+#
+# [[pmd]]: a PMD by its IEEE 802.3 name (name), its rate (gbps), its fiber mode ("multi" or
+# "single"), its nominal wavelength (nm), the fibers it lights (fibers, transmit and receive
+# together) and the connector a module for it usually takes (connector: "LC duplex", "MPO-12"
+# or "MPO-16"). reach_m gives the longest channel per fiber category: om3, om4 and om5 for
+# multimode (a category the clause gives no reach for is left out), smf for single-mode.
+#
+# IEEE 802.3 is free to read through the IEEE GET program; the reaches below are the
+# operating ranges its clauses give, to be checked against each clause's table (needs
+# validation, #82). The connector is the usual module interface, not part of the PMD.
+
+[[pmd]]
+slug = "10gbase-sr"
+name = "10GBASE-SR"
+gbps = 10
+mode = "multi"
+nm = 850
+fibers = 2
+connector = "LC duplex"
+reach_m = { om3 = 300, om4 = 400 }
+source = "IEEE Std 802.3-2022, Clause 52 (10GBASE-SR operating range); needs validation (#82)"
+
+[[pmd]]
+slug = "25gbase-sr"
+name = "25GBASE-SR"
+gbps = 25
+mode = "multi"
+nm = 850
+fibers = 2
+connector = "LC duplex"
+reach_m = { om3 = 70, om4 = 100 }
+source = "IEEE Std 802.3-2022, Clause 112 (25GBASE-SR operating range); needs validation (#82)"
+
+[[pmd]]
+slug = "40gbase-sr4"
+name = "40GBASE-SR4"
+gbps = 40
+mode = "multi"
+nm = 850
+fibers = 8
+connector = "MPO-12"
+reach_m = { om3 = 100, om4 = 150 }
+source = "IEEE Std 802.3-2022, Clause 86 (40GBASE-SR4 operating range); needs validation (#82)"
+
+[[pmd]]
+slug = "100gbase-sr4"
+name = "100GBASE-SR4"
+gbps = 100
+mode = "multi"
+nm = 850
+fibers = 8
+connector = "MPO-12"
+reach_m = { om3 = 70, om4 = 100 }
+source = "IEEE Std 802.3-2022, Clause 95 (100GBASE-SR4 operating range); needs validation (#82)"
+
+[[pmd]]
+slug = "400gbase-sr8"
+name = "400GBASE-SR8"
+gbps = 400
+mode = "multi"
+nm = 850
+fibers = 16
+connector = "MPO-16"
+reach_m = { om3 = 70, om4 = 100, om5 = 100 }
+source = "IEEE Std 802.3cm-2020, Clause 138 (400GBASE-SR8 operating range); needs validation (#82)"
+
+[[pmd]]
+slug = "400gbase-sr4-2"
+name = "400GBASE-SR4.2"
+gbps = 400
+mode = "multi"
+nm = 850
+fibers = 8
+connector = "MPO-12"
+reach_m = { om3 = 70, om4 = 100, om5 = 150 }
+source = "IEEE Std 802.3cm-2020, Clause 150 (400GBASE-SR4.2 operating range, 850 and 910 nm); needs validation (#82)"
+
+[[pmd]]
+slug = "800gbase-sr8"
+name = "800GBASE-SR8"
+gbps = 800
+mode = "multi"
+nm = 850
+fibers = 16
+connector = "MPO-16"
+reach_m = { om3 = 60, om4 = 100, om5 = 100 }
+source = "IEEE Std 802.3df-2024, 800GBASE-SR8 (the 100 Gb/s per lane multimode PMD of IEEE Std 802.3db-2022, Clause 167, on eight lanes); needs validation (#82)"
+
+[[pmd]]
+slug = "10gbase-lr"
+name = "10GBASE-LR"
+gbps = 10
+mode = "single"
+nm = 1310
+fibers = 2
+connector = "LC duplex"
+reach_m = { smf = 10000 }
+source = "IEEE Std 802.3-2022, Clause 52 (10GBASE-LR operating range); needs validation (#82)"
+
+[[pmd]]
+slug = "25gbase-lr"
+name = "25GBASE-LR"
+gbps = 25
+mode = "single"
+nm = 1310
+fibers = 2
+connector = "LC duplex"
+reach_m = { smf = 10000 }
+source = "IEEE Std 802.3-2022, Clause 114 (25GBASE-LR operating range); needs validation (#82)"
+
+[[pmd]]
+slug = "100gbase-dr"
+name = "100GBASE-DR"
+gbps = 100
+mode = "single"
+nm = 1310
+fibers = 2
+connector = "LC duplex"
+reach_m = { smf = 500 }
+source = "IEEE Std 802.3-2022, Clause 140 (100GBASE-DR operating range); needs validation (#82)"
+
+[[pmd]]
+slug = "100gbase-fr1"
+name = "100GBASE-FR1"
+gbps = 100
+mode = "single"
+nm = 1310
+fibers = 2
+connector = "LC duplex"
+reach_m = { smf = 2000 }
+source = "IEEE Std 802.3-2022, Clause 140 (100GBASE-FR1 operating range); needs validation (#82)"
+
+[[pmd]]
+slug = "100gbase-lr4"
+name = "100GBASE-LR4"
+gbps = 100
+mode = "single"
+nm = 1310
+fibers = 2
+connector = "LC duplex"
+reach_m = { smf = 10000 }
+source = "IEEE Std 802.3-2022, Clause 88 (100GBASE-LR4 operating range); needs validation (#82)"
+
+[[pmd]]
+slug = "400gbase-dr4"
+name = "400GBASE-DR4"
+gbps = 400
+mode = "single"
+nm = 1310
+fibers = 8
+connector = "MPO-12"
+reach_m = { smf = 500 }
+source = "IEEE Std 802.3-2022, Clause 124 (400GBASE-DR4 operating range); needs validation (#82)"
+
+[[pmd]]
+slug = "400gbase-fr4"
+name = "400GBASE-FR4"
+gbps = 400
+mode = "single"
+nm = 1310
+fibers = 2
+connector = "LC duplex"
+reach_m = { smf = 2000 }
+source = "IEEE Std 802.3-2022, Clause 151 (400GBASE-FR4 operating range); needs validation (#82)"
+
+[[pmd]]
+slug = "400gbase-lr4-6"
+name = "400GBASE-LR4-6"
+gbps = 400
+mode = "single"
+nm = 1310
+fibers = 2
+connector = "LC duplex"
+reach_m = { smf = 6000 }
+source = "IEEE Std 802.3-2022, Clause 151 (400GBASE-LR4-6 operating range); needs validation (#82)"
+
+[[pmd]]
+slug = "800gbase-dr8"
+name = "800GBASE-DR8"
+gbps = 800
+mode = "single"
+nm = 1310
+fibers = 16
+connector = "MPO-16"
+reach_m = { smf = 500 }
+source = "IEEE Std 802.3df-2024, 800GBASE-DR8 (eight lanes of the 100 Gb/s per lane DR PMD); needs validation (#82)"

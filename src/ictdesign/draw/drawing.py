@@ -6,6 +6,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field, replace
 from operator import attrgetter
 
+from .._compat import keywords
 from ..errors import ICTDesignError
 from .shapes import (
     Arc,
@@ -38,7 +39,18 @@ UNITS = ("mm", "in")
 
 
 def hex6(color: str) -> str:
-    """A CSS hex color as ``#rrggbb`` (``#abc`` is expanded), for outputs that need six digits."""
+    """A CSS hex color as ``#rrggbb`` (``#abc`` is expanded), for outputs that need six digits.
+
+    Parameters
+    ----------
+    color
+        A CSS hex color, ``#rgb`` or ``#rrggbb``.
+
+    Returns
+    -------
+    str
+        The color as ``#rrggbb``.
+    """
     c = color.lstrip("#")
     if len(c) in (3, 4):
         c = "".join(ch * 2 for ch in c[:3])
@@ -105,6 +117,20 @@ ANNOTATIONS = ("labels", "dimensions", "notes")
 def annotation(layer: str, kind: str = "labels") -> str:
     """The sublayer of ``layer`` for its annotations of ``kind`` (labels, dimensions or notes).
 
+    Parameters
+    ----------
+    layer
+        The layer the annotations belong to.
+    kind
+        ``labels``, ``dimensions`` or ``notes``.
+
+    Returns
+    -------
+    str
+        The sublayer's name.
+
+    Examples
+    --------
     >>> annotation("cabling"), annotation("spaces/clearances", "dimensions")
     ('cabling/labels', 'spaces/clearances/dimensions')
     """
@@ -117,6 +143,20 @@ def standard_layers(*names: str, **extra: Layer) -> dict[str, Layer]:
     """``Drawing.layers`` for the named standard layers (all of them when none are named), in
     the standard order, then the ``extra`` ones in the order given.
 
+    Parameters
+    ----------
+    *names
+        Standard layers to take, in any order; all of them when none are named.
+    **extra
+        More layers, by name.
+
+    Returns
+    -------
+    dict[str, Layer]
+        The layers by name.
+
+    Examples
+    --------
     >>> list(standard_layers("labels", "cabling"))
     ['cabling', 'labels']
     """
@@ -129,7 +169,23 @@ def standard_layers(*names: str, **extra: Layer) -> dict[str, Layer]:
 
 
 def check_layer_name(name: str) -> str:
-    """``name`` if every output can write it, else a ``LayerError`` that says why."""
+    """``name`` if every output can write it, else a ``LayerError`` that says why.
+
+    Parameters
+    ----------
+    name
+        A layer's name.
+
+    Returns
+    -------
+    str
+        The name, unchanged.
+
+    Raises
+    ------
+    LayerError
+        If an output can't write it.
+    """
     parts = name.split(SEP)
     if not name or not all(p.strip() for p in parts):
         raise LayerError(f"Layer name {name!r} has an empty part; write it as 'parent/child'.")
@@ -183,6 +239,18 @@ def linetype_pattern(name: str) -> tuple[float, ...]:
     """The repeat of line type ``name`` in multiples of the line's width: positive lengths
     drawn, negative ones gaps; empty for a continuous line.
 
+    Parameters
+    ----------
+    name
+        A line type from ``linetypes()``, such as ``center`` or ``hidden``.
+
+    Returns
+    -------
+    tuple[float, ...]
+        The pattern, in multiples of the line's width.
+
+    Examples
+    --------
     >>> linetype_pattern("center")
     (24.0, -3.0, 0.5, -3.0)
     """
@@ -198,7 +266,22 @@ def dash_pattern(s: Style, width: float, stroke: float) -> tuple[float, ...]:
     """The lengths, in drawing units, that a line of look ``s`` and ``width`` is drawn in:
     a dash, a gap, a dash, … repeated; empty for a continuous line. A ``linetype`` is scaled by
     the line's width; ``dash`` alone is the library's short dash, 6 and 4 times ``stroke`` (the
-    drawing's line width)."""
+    drawing's line width).
+
+    Parameters
+    ----------
+    s
+        The line's look.
+    width
+        The line's width.
+    stroke
+        The drawing's line width.
+
+    Returns
+    -------
+    tuple[float, ...]
+        Dash and gap lengths in drawing units.
+    """
     if s.linetype:
         if width <= 0:
             return ()
@@ -286,7 +369,8 @@ class Drawing:
         self.items.extend(items)
         return self
 
-    def style(self, it, theme: dict[str, Style] | None = None, state: str = "") -> Style:
+    @keywords("state")
+    def style(self, it, theme: dict[str, Style] | None = None, *, state: str = "") -> Style:
         """The look of a shape: its own values, then its named style (from ``theme`` first,
         then the drawing's), then the defaults.
 
@@ -430,16 +514,40 @@ class Drawing:
         return self
 
 
-def walk(items, transform: Transform = IDENTITY, layer: str = "0", drawing: Drawing | None = None):
+@keywords("layer", "drawing")
+def walk(
+    items, transform: Transform = IDENTITY, *, layer: str = "0", drawing: Drawing | None = None
+):
     """Every shape in ``items`` with its transform and layer (by ``drawing.layer_of`` when a
-    drawing is given, which knows its styles' layers)."""
+    drawing is given, which knows its styles' layers).
+
+    Parameters
+    ----------
+    items
+        The shapes to walk, groups and placed components included.
+    transform
+        The transform already applied to them.
+    layer
+        The layer they are on unless they name their own.
+    drawing
+        The drawing they are in, which knows its styles' layers.
+
+    Returns
+    -------
+    Iterator
+        Each shape with its transform and layer.
+    """
     d = drawing or Drawing()
     for it in items:
         if isinstance(it, Group):
-            yield from walk(it.items, transform @ it.transform, d.layer_of(it, layer), drawing)
+            yield from walk(
+                it.items, transform @ it.transform, layer=d.layer_of(it, layer), drawing=drawing
+            )
         elif isinstance(it, Use):
             inner = it.component.items
-            yield from walk(inner, transform @ it.transform, d.layer_of(it, layer), drawing)
+            yield from walk(
+                inner, transform @ it.transform, layer=d.layer_of(it, layer), drawing=drawing
+            )
         else:
             yield it, transform, d.layer_of(it, layer)
 
@@ -464,7 +572,20 @@ def _split(d: Drawing, items, inherited: str) -> Iterator[tuple[str, object]]:
 
 
 def arrowheads(it: Line, size: float) -> list[tuple[tuple[float, float], ...]]:
-    """Filled triangles at a line's ends, ``size`` long."""
+    """Filled triangles at a line's ends, ``size`` long.
+
+    Parameters
+    ----------
+    it
+        The line.
+    size
+        Each arrowhead's length.
+
+    Returns
+    -------
+    list[tuple[tuple[float, float], ...]]
+        The arrowheads as triangles, one at each end that has one.
+    """
     heads = []
     length = math.hypot(it.x2 - it.x1, it.y2 - it.y1)
     if not it.arrow or length == 0:
@@ -482,7 +603,26 @@ def arrowheads(it: Line, size: float) -> list[tuple[tuple[float, float], ...]]:
 
 def bezier(p0, p1, p2, p3, t: float) -> tuple[float, float]:
     """The point at ``t`` (0 to 1) along the cubic Bézier curve from ``p0`` to ``p3`` with
-    control points ``p1`` and ``p2``."""
+    control points ``p1`` and ``p2``.
+
+    Parameters
+    ----------
+    p0
+        The start point.
+    p1
+        The first control point.
+    p2
+        The second control point.
+    p3
+        The end point.
+    t
+        How far along, 0 to 1.
+
+    Returns
+    -------
+    tuple[float, float]
+        The point.
+    """
     u = 1 - t
     a, b, c, d = u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t
     return (a * p0[0] + b * p1[0] + c * p2[0] + d * p3[0],
@@ -492,6 +632,20 @@ def bezier(p0, p1, p2, p3, t: float) -> tuple[float, float]:
 def curve_points(points, steps: int = 24) -> list[tuple[float, float]]:
     """A ``Curve``'s points (1 + 3n) as ``steps`` straight steps a piece.
 
+    Parameters
+    ----------
+    points
+        The curve's points: a start, then three for each piece.
+    steps
+        Straight steps for each piece.
+
+    Returns
+    -------
+    list[tuple[float, float]]
+        The points of the straight steps.
+
+    Examples
+    --------
     >>> curve_points(((0, 0), (0, 10), (10, 10), (10, 0)), steps=2)
     [(0, 0), (5.0, 7.5), (10.0, 0.0)]
     """
@@ -503,6 +657,20 @@ def curve_points(points, steps: int = 24) -> list[tuple[float, float]]:
 
 
 def arc_points(it: Arc, steps_per_turn: int = 72) -> list[tuple[float, float]]:
+    """Points along an arc, for outlines and bounds.
+
+    Parameters
+    ----------
+    it
+        The arc.
+    steps_per_turn
+        Points for a whole turn; an arc gets its share, at least two segments.
+
+    Returns
+    -------
+    list of (x, y)
+        From its start to its end.
+    """
     n = max(2, math.ceil(steps_per_turn * it.sweep / 360))
     return [it.point(it.start + it.sweep * i / n) for i in range(n + 1)]
 
@@ -525,7 +693,18 @@ def _clip(a: float, b: float, cuts: list[tuple[float, float]]) -> list[tuple[flo
 
 
 def earth_strokes(e: Earth) -> list[tuple[float, float, float, float]]:
-    """The EARTH pattern as line segments, clipped to the area and around the holes."""
+    """The EARTH pattern as line segments, clipped to the area and around the holes.
+
+    Parameters
+    ----------
+    e
+        The earth shape.
+
+    Returns
+    -------
+    list[tuple[float, float, float, float]]
+        Each stroke as (x1, y1, x2, y2).
+    """
     t = e.tile
     gap = t / 4
     segs = []
@@ -553,7 +732,18 @@ def earth_strokes(e: Earth) -> list[tuple[float, float, float, float]]:
 
 def earth_pieces(e: Earth) -> list[tuple[float, float, float, float]]:
     """The earth rectangle cut into rectangles that leave out its holes (bands above and below
-    each hole, and pieces either side of it)."""
+    each hole, and pieces either side of it).
+
+    Parameters
+    ----------
+    e
+        The earth shape.
+
+    Returns
+    -------
+    list[tuple[float, float, float, float]]
+        Each rectangle as (x, y, width, height).
+    """
     pieces = [(e.x, e.y, e.w, e.h)]
     for hx, hy, hw, hh in e.holes:
         nxt = []
@@ -572,7 +762,20 @@ def earth_pieces(e: Earth) -> list[tuple[float, float, float, float]]:
 
 def dim_geometry(d: Dim, font: float):
     """Dimension line, extension lines, tick marks and text position (x, y, rotation); the
-    dimension's own ``size`` replaces ``font``."""
+    dimension's own ``size`` replaces ``font``.
+
+    Parameters
+    ----------
+    d
+        The dimension.
+    font
+        The drawing's text size, unless the dimension gives its own.
+
+    Returns
+    -------
+    tuple
+        The dimension line, the extension lines, the ticks and the text's (x, y, rotation).
+    """
     font = d.size or font
     s = 1.0 if d.offset >= 0 else -1.0
     if d.vertical:
@@ -593,7 +796,20 @@ def dim_geometry(d: Dim, font: float):
 
 
 def rect_points(it: Rect, steps: int = 8) -> list[tuple[float, float]]:
-    """The outline of a rectangle, its corners rounded to ``rx`` with ``steps`` per corner."""
+    """The outline of a rectangle, its corners rounded to ``rx`` with ``steps`` per corner.
+
+    Parameters
+    ----------
+    it
+        The rectangle.
+    steps
+        Points along each rounded corner.
+
+    Returns
+    -------
+    list[tuple[float, float]]
+        The outline's points.
+    """
     r = min(it.rx, it.w / 2, it.h / 2)
     x0, y0, x1, y1 = it.x, it.y, it.x + it.w, it.y + it.h
     if r <= 0:
@@ -609,12 +825,23 @@ def rect_points(it: Rect, steps: int = 8) -> list[tuple[float, float]]:
 
 def text_box(it: Text) -> list[tuple[float, float]]:
     """The corners of the box a ``Text`` takes: its widest line across, and from the top of
-    the capitals on its first line to below the descenders of its last."""
+    the capitals on its first line to below the descenders of its last.
+
+    Parameters
+    ----------
+    it
+        The text.
+
+    Returns
+    -------
+    list[tuple[float, float]]
+        The four corners.
+    """
     from .text import CAP_HEIGHT, DESCENT, baselines, text_width
 
     w = text_width(it.text, it.size)
     x0 = {"start": 0.0, "middle": -w / 2, "end": -w}[it.anchor]
-    rows = baselines(it.text, it.size, it.valign, it.line_spacing)
+    rows = baselines(it.text, it.size, valign=it.valign, line_spacing=it.line_spacing)
     top, bottom = rows[0][1] - it.size * CAP_HEIGHT, rows[-1][1] + it.size * DESCENT
     rot = Transform.rotate(it.rotate)
     return [
@@ -624,7 +851,20 @@ def text_box(it: Text) -> list[tuple[float, float]]:
 
 
 def outline(it, font: float) -> list[tuple[float, float]]:
-    """Points that bound a shape in its own coordinates (circles as their bounding square)."""
+    """Points that bound a shape in its own coordinates (circles as their bounding square).
+
+    Parameters
+    ----------
+    it
+        Any shape.
+    font
+        The drawing's text size, for text.
+
+    Returns
+    -------
+    list[tuple[float, float]]
+        The points, in the shape's own coordinates.
+    """
     if isinstance(it, (Rect,)):
         return [(it.x, it.y), (it.x + it.w, it.y + it.h), (it.x + it.w, it.y), (it.x, it.y + it.h)]
     if isinstance(it, (Circle, Ring)):
@@ -652,6 +892,22 @@ def outline(it, font: float) -> list[tuple[float, float]]:
 
 
 def shape_bounds(it, t: Transform, font: float) -> tuple[float, float, float, float] | None:
+    """The bounding box of a shape after a transform.
+
+    Parameters
+    ----------
+    it
+        Any shape a drawing holds.
+    t
+        The transform to apply first.
+    font
+        The font size, for text.
+
+    Returns
+    -------
+    (x0, y0, x1, y1) or None
+        None for a shape with no outline.
+    """
     pts = [t.apply(x, y) for x, y in outline(it, font)]
     if not pts:
         return None
@@ -687,7 +943,18 @@ def hatches() -> tuple[str, ...]:
 
 
 def hatch_outline(it) -> list[tuple[float, float]]:
-    """The closed outline a hatch fills, for the shapes that take one."""
+    """The closed outline a hatch fills, for the shapes that take one.
+
+    Parameters
+    ----------
+    it
+        A rectangle, circle or polygon; any other shape gives no outline.
+
+    Returns
+    -------
+    list[tuple[float, float]]
+        The outline's points.
+    """
     if isinstance(it, Rect):
         return rect_points(it)
     if isinstance(it, Circle):
@@ -698,7 +965,8 @@ def hatch_outline(it) -> list[tuple[float, float]]:
     return []
 
 
-def hatch_segments(points, h: Hatch, units: str = "mm",
+@keywords("units", "dot")
+def hatch_segments(points, h: Hatch, *, units: str = "mm",
                    dot: float = 0.1) -> list[tuple[float, float, float, float]]:  # fmt: skip
     """The strokes of hatch ``h`` across the closed outline ``points`` (drawing coordinates,
     y down), cut to it: each (x1, y1, x2, y2). Inside is by the even-odd rule. A pattern's dots
@@ -709,6 +977,24 @@ def hatch_segments(points, h: Hatch, units: str = "mm",
     inches takes it at 1/25.4) turned by ``h.angle``, counter-clockwise as seen on the page,
     with its origin at the drawing's: as in DXF, so the outputs line up.
 
+    Parameters
+    ----------
+    points
+        The closed outline, in drawing coordinates.
+    h
+        The hatch.
+    units
+        The drawing's units, ``mm`` or ``in``.
+    dot
+        The length of a pattern's dots.
+
+    Returns
+    -------
+    list[tuple[float, float, float, float]]
+        Each stroke as (x1, y1, x2, y2).
+
+    Examples
+    --------
     >>> square = [(0, 0), (10, 0), (10, 10), (0, 10)]
     >>> len(hatch_segments(square, Hatch("ANSI31")))  # 45° lines 3.175 mm apart
     5
@@ -783,7 +1069,20 @@ def _dashed(t0: float, t1: float, dashes, lengths, period: float, dot: float):
 
 def hatch_look(drawing: Drawing, s: Style) -> tuple[str, float]:
     """The color and line width of a hatch's strokes: the hatch's AutoCAD color if it is one of
-    the standard nine, else the outline's color, else ink; half the drawing's line width."""
+    the standard nine, else the outline's color, else ink; half the drawing's line width.
+
+    Parameters
+    ----------
+    drawing
+        The drawing, for its line width and ink.
+    s
+        The hatched shape's look.
+
+    Returns
+    -------
+    tuple[str, float]
+        The strokes' color and width.
+    """
     h = s.hatch
     color = ACI.get(h.color) if h is not None and h.color is not None else None
     return color or s.stroke or INK, drawing.stroke * 0.5

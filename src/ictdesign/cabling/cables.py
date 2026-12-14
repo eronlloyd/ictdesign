@@ -29,6 +29,10 @@ class FillError(ICTDesignError):
 
 @dataclass(frozen=True, slots=True)
 class CableType:
+    """A cable type for pulling and fill: its label, outside diameter, weight per meter, the
+    most it may be pulled with and, where published, its least bend radius and sidewall
+    bearing pressure limit while pulled."""
+
     label: str
     od_mm: float  # nominal outside diameter
     weight_kg_per_m: float  # typical, one cable
@@ -146,6 +150,16 @@ def merge_lines(groups: Sequence[Sequence[CableLine]]) -> tuple[list[CableLine],
 
     Lines that differ only in their count are merged and their counts added. Returns the merged
     lines and, for each group, the merged index of each of its lines.
+
+    Parameters
+    ----------
+    groups
+        Each group's cable lines.
+
+    Returns
+    -------
+    tuple[list[CableLine], list[list[int]]]
+        The merged lines, and each group's indexes into them.
     """
     merged: list[CableLine] = []
     positions: dict[CableLine, int] = {}

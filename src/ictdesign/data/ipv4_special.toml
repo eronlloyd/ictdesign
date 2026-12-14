@@ -1,0 +1,76 @@
+# IPv4 special-purpose address blocks: the ranges a plan must not hand out as ordinary
+# public addresses. Read by ictdesign.network.subnet.special_ranges.
+#
+# [[block]]: the block (prefix), what it is for (use) and the RFC that sets it aside.
+# The IANA IPv4 Special-Purpose Address Registry lists them (multicast has a registry of its
+# own); this file keeps the ones a building or campus network meets, in address order.
+
+[[block]]
+prefix = "0.0.0.0/8"
+use = "This network"
+source = "RFC 791, Section 3.2"
+
+[[block]]
+prefix = "10.0.0.0/8"
+use = "Private use"
+source = "RFC 1918, Section 3"
+
+[[block]]
+prefix = "100.64.0.0/10"
+use = "Shared address space (carrier-grade NAT)"
+source = "RFC 6598"
+
+[[block]]
+prefix = "127.0.0.0/8"
+use = "Loopback"
+source = "RFC 1122, Section 3.2.1.3"
+
+[[block]]
+prefix = "169.254.0.0/16"
+use = "Link-local (automatic addressing)"
+source = "RFC 3927"
+
+[[block]]
+prefix = "172.16.0.0/12"
+use = "Private use"
+source = "RFC 1918, Section 3"
+
+[[block]]
+prefix = "192.0.2.0/24"
+use = "Documentation (TEST-NET-1)"
+source = "RFC 5737"
+
+[[block]]
+prefix = "192.168.0.0/16"
+use = "Private use"
+source = "RFC 1918, Section 3"
+
+[[block]]
+prefix = "198.18.0.0/15"
+use = "Benchmarking"
+source = "RFC 2544"
+
+[[block]]
+prefix = "198.51.100.0/24"
+use = "Documentation (TEST-NET-2)"
+source = "RFC 5737"
+
+[[block]]
+prefix = "203.0.113.0/24"
+use = "Documentation (TEST-NET-3)"
+source = "RFC 5737"
+
+[[block]]
+prefix = "224.0.0.0/4"
+use = "Multicast"
+source = "RFC 5771"
+
+[[block]]
+prefix = "240.0.0.0/4"
+use = "Reserved for future use"
+source = "RFC 1112, Section 4"
+
+[[block]]
+prefix = "255.255.255.255/32"
+use = "Limited broadcast"
+source = "RFC 919, Section 7; RFC 8190"
