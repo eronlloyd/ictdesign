@@ -39,6 +39,7 @@ from __future__ import annotations
 
 import math
 from collections import Counter
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from .._compat import keywords
@@ -191,7 +192,8 @@ def _fitting(c: Component, mat: str) -> list:
     runway's rungs laid radially round a bend."""
     from ..draw import Polygon, Polyline
 
-    outline, edges = fitting_outline(c)
+    outline = fitting_outline(c)[0]
+    edges = fitting_outline(_rail_line(c))[1] if c.carrier != "basket" else fitting_outline(c)[1]
     closed = c.carrier in ("solid", "channel", "wireway")
     out: list = [Polygon(outline, style=f"bottom-{mat}" if closed else "tray-open",
                          title=f"{c.key}: {c.kind}" + (f", {c.radius_mm:.0f} mm inside radius"
@@ -231,6 +233,17 @@ def _fitting(c: Component, mat: str) -> list:
             out.append(Polyline(edge, style="rail-ink"))
             out.append(Polyline(edge, style=f"rail-edge-{mat}"))
     return out
+
+
+def _rail_line(c: Component) -> Component:
+    """The fitting with its edges moved in to its rails' centerlines, half a rail's width
+    inside its outline, where a straight segment draws its rails, so the two line up; its
+    sweeps stay concentric (the inside radius grows by as much as the edges move in)."""
+    inset = RAIL_MM / 2
+    return replace(c, width_mm=c.width_mm - 2 * inset,
+                   arm_widths_mm=tuple(w - 2 * inset for w in c.arm_widths_mm),
+                   radius_mm=None if c.radius_mm is None else (
+                       c.radius_mm + inset if c.radius_mm > 0 else 0.0))  # fmt: skip
 
 
 def _vertical_fitting(c: Component, mat: str) -> list:
