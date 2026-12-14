@@ -16,7 +16,13 @@ them into a graph:
   the place (turn expansion);
 * a **riser** edge between the two vertical fittings of a change of level;
 * a **drop** edge from a pathway down to each rack it passes over (``spaces.routes.drops``),
-  ending at the rack's node, named by its key (``rack:A01``).
+  ending at the rack's node, named by its key (``rack:A01``): across the tray to its
+  waterfall, over the waterfall's curve (its inside radius from ``data/bend_radius.toml``) and
+  down. A drop with no waterfall bends over the tray's square side (radius 0), which no cable
+  may take; one up from under a raised floor bends in free air (radius None).
+
+Every turn a cable makes, through a fitting or over a waterfall, carries the inside radius it
+bends round, rounded down to the whole millimeter so a check never passes on rounding.
 
 Two pathways that cross in plan at different heights meet nowhere: with no fitting between
 them the graph has no edge, and no route goes from one to the other. Points within
@@ -47,7 +53,7 @@ import math
 from dataclasses import dataclass, field
 
 from ..errors import ICTDesignError
-from ..pathways.components import SNAP_MM, Component, components
+from ..pathways.components import SNAP_MM, Component, components, fitting_radius
 from ..spaces.floor import Layout
 from ..spaces.keys import rack_key
 from ..spaces.rack_views import frame
@@ -253,7 +259,7 @@ def _through(c: Component, di, dj) -> tuple[float, int, int | None, str, list]:
         s = k / 8
         arc.append(tuple((1 - s) ** 2 * p + 2 * (1 - s) * s * q + s * s * w
                          for p, q, w in zip(ti, (x, y, z), tj, strict=True)))  # fmt: skip
-    return length, round(math.degrees(turn)), round(inside), plane, [mi, ti, *arc, tj, mj]
+    return length, round(math.degrees(turn)), math.floor(inside), plane, [mi, ti, *arc, tj, mj]
 
 
 def _split(b: _Builder, e: Edge, p, id_: str, pathway: str) -> str:
@@ -343,14 +349,17 @@ def build(layout: Layout) -> Graph:
         za, zb = b.nodes[vertical_ports[top]].at[2], b.nodes[bottom].at[2]
         b.edge(vertical_ports[top], bottom, "riser", base + ":riser", max(za - zb, 0),
                pathway=b.nodes[bottom].pathway, short=za < zb)  # fmt: skip
-    _drops(layout, b)
+    _drops(layout, b, parts)
     nodes = {k: b.nodes[k] for k in sorted(b.nodes)}
     edges = tuple(sorted(b.edges, key=lambda e: (e.key, e.a, e.b, e.kind)))
     return Graph(nodes, edges, inputs(layout))
 
 
-def _drops(layout: Layout, b: _Builder) -> None:
-    """Add each rack's node and its drop edges from the pathways over (or under) it."""
+def _drops(layout: Layout, b: _Builder, parts: list[Component]) -> None:
+    """Add each rack's node and its drop edges from the pathways over (or under) it, each over
+    its waterfall where it has one."""
+    falls = {(c.mount, c.pathway): c for c in parts if c.kind == "waterfall"}
+    fall_radius = fitting_radius("waterfall")[0] or 0.0
     found = sorted(((rack_key(layout, layout.racks[d.rack]), d) for d in drops(layout)),
                    key=lambda kd: (kd[0], kd[1].pathway))  # fmt: skip
     for key, d in found:
@@ -376,11 +385,35 @@ def _drops(layout: Layout, b: _Builder) -> None:
                 continue
             here = near[0][1]
         at = b.nodes[here].at
-        end_z = at[2] - d.vertical_mm if overhead else 0
         rack = b.node(((x0 + x1) / 2, (y0 + y1) / 2, top if overhead else 0), key, "rack")
         b.nodes[rack] = Node(rack, "rack", b.nodes[rack].at)
-        b.edge(here, rack, "drop", key, d.vertical_mm, pathway=w.name,
-               points=(at, (at[0], at[1], end_z), b.nodes[rack].at))  # fmt: skip
+        fall = falls.get((key, w.name))
+        length, radius, pts = _drop_way(at, d.vertical_mm, overhead, fall, fall_radius)
+        b.edge(here, rack, "drop", key, length, pathway=w.name, turn_deg=90, radius_mm=radius,
+               plane="vertical", points=pts, rise_mm=round(d.vertical_mm))  # fmt: skip
+
+
+def _drop_way(at: Point3i, vertical: float, overhead: bool, fall: Component | None,
+              radius: float) -> tuple[float, int | None, list]:  # fmt: skip
+    """The way a cable leaves a pathway for a rack: across the tray to its waterfall's edge,
+    over the waterfall's curve and down to the top of the rack (its length, the inside radius
+    it bends round and points along it). With no waterfall it bends over the tray's side, a
+    square edge (radius 0). From under a raised floor it rises in free air into the rack, its
+    bend its own (radius None)."""
+    x, y, z = at
+    if not overhead:
+        return vertical, None, [at, (x, y, z + vertical)]
+    if fall is None:
+        return vertical, 0, [at, (x, y, z - vertical)]
+    ex, ey, _ = fall.points[0]
+    ux, uy = fall.arms[0]
+    across = math.dist((x, y), (ex, ey))
+    arc = [(ex + ux * radius * math.sin(t), ey + uy * radius * math.sin(t),
+            z - radius + radius * math.cos(t))
+           for t in (math.radians(k * 15) for k in range(7))]  # fmt: skip
+    down = max(vertical - radius, 0.0)
+    end = (ex + ux * radius, ey + uy * radius, z - radius - down)
+    return across + radius * math.pi / 2 + down, math.floor(radius), [at, *arc, end]
 
 
 __all__ = [

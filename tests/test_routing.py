@@ -9,14 +9,24 @@ import sys
 
 import pytest
 
+from ictdesign.cabling.cables import CableLine
 from ictdesign.pathways.components import components
 from ictdesign.routing import ALGORITHM_VERSION, Cost, RoutingError, build, iso, plan, shortest
 from ictdesign.routing.catalog import Fixture, fixture, ids
 from ictdesign.routing.graph import Edge
+from ictdesign.spaces.floor import Pathway
 
 
 def _route(f: Fixture):
     return shortest(build(f.layout), f.a, f.b, slack_mm=f.slack_mm)
+
+
+WATERFALL_MM = 101.6  # a waterfall's inside radius, data/bend_radius.toml
+
+
+def _drop(vertical_mm: float, across_mm: float = 304.8 / 2) -> float:
+    """A drop's length by hand: across the tray to its edge, over the waterfall, then down."""
+    return across_mm + WATERFALL_MM * math.pi / 2 + vertical_mm - WATERFALL_MM
 
 
 def _rounding(r) -> float:
@@ -27,8 +37,9 @@ def _rounding(r) -> float:
 def test_g1_one_straight_tray():
     r = _route(fixture("G1"))
     run, drop = 6300 - 1300, 2400 - 2000  # center to center; tray underside to cabinet top
-    assert r.length_mm == run + 2 * drop + 2 * 3000
-    assert r.rise_mm == 2 * drop and r.turns == ()
+    assert abs(r.length_mm - (run + 2 * _drop(drop) + 2 * 3000)) <= _rounding(r)
+    assert r.rise_mm == 2 * drop
+    assert r.turns == (("rack:A01", 90, 101), ("rack:A02", 90, 101))  # over the waterfalls
     assert r.keys == ("rack:A01", "pathway:Tray:1:s1", "pathway:Tray:1:s2", "rack:A02")
 
 
@@ -49,7 +60,7 @@ def test_g3_the_crossing_with_a_vertical_tee_routes_through_it():
     reach, radius = 355.6, 304.8 + 101.6 / 2  # a 12x4 ladder's vertical sweep, centerline
     bend = 2 * (reach - radius) + radius * math.pi / 2
     riser = (3300 + 50.8 - reach) - (2400 + 50.8 + reach)
-    hand = (7700 - reach) + bend + riser + bend + (5335 - reach) + 400 + 1300
+    hand = (7700 - reach) + bend + riser + bend + (5335 - reach) + _drop(400) + _drop(1300)
     assert abs(r.length_mm - hand) <= _rounding(r)
 
 
@@ -57,10 +68,10 @@ def test_g4_a_sweep_is_measured_along_its_arc():
     r = _route(fixture("G4"))
     (sweep,) = [e for e in r.edges if e.kind == "fitting"]
     centerline = 304.8 + 304.8 / 2
-    assert sweep.turn_deg == 90 and sweep.radius_mm == 305
+    assert sweep.turn_deg == 90 and sweep.radius_mm == 304  # 12 in, rounded down
     assert sweep.length_mm == round(centerline * math.pi / 2)
     corner = 2 * centerline  # what the corner would add
-    hand = 7700 + 5335 - corner + centerline * math.pi / 2 + 2 * 400
+    hand = 7700 + 5335 - corner + centerline * math.pi / 2 + 2 * _drop(400)
     assert abs(r.length_mm - hand) <= _rounding(r)
 
 
@@ -89,6 +100,41 @@ def test_g7_the_cheaper_of_raised_floor_and_overhead_wins():
     over = _route(f)
     assert {e.pathway for e in over.edges} == {"Overhead"}
     assert r.cost < over.cost and r.length_mm == 7600
+
+
+def test_b1_a_bend_tighter_than_the_cable_is_not_taken():
+    f = fixture("B1")
+    g = build(f.layout)
+    copper = shortest(g, f.a, f.b, cable=CableLine.of("cat6a", 1))
+    assert round(copper.bend_radius_mm, 2) == 30.48  # 4 x its 7.62 mm OD
+    assert copper.tightest_mm == 76  # the 3 in vertical bends, rounded down
+    with pytest.raises(RoutingError, match=r"keeps a bend radius of 90 mm; the shortest turns "
+                       r"too tightly at fitting:Tray X:r1\+Tray Y:v1:bottom \(76 mm\), "
+                       r"fitting:Tray X:r1\+Tray Y:v1:top \(76 mm\)"):  # fmt: skip
+        shortest(g, f.a, f.b, bend_radius_mm=90)
+
+
+def test_a_cable_too_stiff_for_a_4_in_waterfall_is_not_dropped_over_it():
+    f = fixture("G1")
+    fiber = CableLine.of("fiber-osp", 1)  # 10.5 mm OD x 10 = 105 mm, over a 101.6 mm waterfall
+    with pytest.raises(RoutingError, match=r"bend radius of 105 mm.*rack:A01 \(101 mm\)"):
+        shortest(build(f.layout), f.a, f.b, cable=fiber)
+
+
+def test_no_route_takes_a_square_turn():
+    lay = fixture("G4").layout
+    lay.pathways[0] = Pathway(lay.pathways[0].name, lay.pathways[0].points,
+                              product="generic:runway-12", elevation_mm=2400)  # fmt: skip
+    g = build(lay)
+    corner = next(e for e in g.edges if e.kind == "fitting")
+    assert corner.radius_mm == 0  # cable runway's junctions are square
+    with pytest.raises(RoutingError, match="keeps its cables from square turns.*fitting:Tray:v1"):
+        shortest(g, "rack:A01", "rack:B01")
+
+
+def test_drops_from_under_a_raised_floor_bend_in_free_air():
+    r = _route(fixture("G7"))
+    assert [t[2] for t in r.turns] == [None, None] and r.tightest_mm is None
 
 
 def test_g9_a_gap_within_snap_joins_and_a_wider_one_does_not():
@@ -164,7 +210,7 @@ def test_edges_are_canonical_and_route_points_are_continuous():
     assert list(g.nodes) == sorted(g.nodes)
     r = _route(f)
     pts = r.points()
-    assert pts[0] == g.nodes[f.a].at and pts[-1] == g.nodes[f.b].at
+    assert pts[0][2] == g.nodes[f.a].at[2] and pts[-1][2] == g.nodes[f.b].at[2]  # rack tops
     assert all(isinstance(v, int) for p in pts for v in p)
     assert isinstance(r.edges[0], Edge) and ALGORITHM_VERSION == 1
 

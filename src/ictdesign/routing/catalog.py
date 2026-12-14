@@ -64,13 +64,15 @@ def _g1() -> Fixture:
                    3000)  # fmt: skip
 
 
-def _crossing(tee: bool) -> Layout:
+def _crossing(tee: bool, radius_mm: float | None = None) -> Layout:
     lay = _room()
     _cab(lay, "A01", 1000, 1000)
     _cab(lay, "B01", 8700, 6000)
-    lay.pathways.append(_tray("Tray X", ((500, 1200), (11500, 1200)), 2400))
+    lay.pathways.append(_tray("Tray X", ((500, 1200), (11500, 1200)), 2400,
+                              bend_radius_mm=radius_mm))  # fmt: skip
     end = 1200 if tee else 500
-    lay.pathways.append(_tray("Tray Y", ((9000, 7500), (9000, end)), 3300))
+    lay.pathways.append(_tray("Tray Y", ((9000, 7500), (9000, end)), 3300,
+                              bend_radius_mm=radius_mm))  # fmt: skip
     return lay
 
 
@@ -128,6 +130,12 @@ def _g7() -> Fixture:
     return Fixture("G7", "Raised floor plus overhead tray to the same rack",
                    "Picks the cheaper by the cost tuple; alternative shown with why it lost",
                    lay, "rack:A01", "rack:A02")  # fmt: skip
+
+
+def _b1() -> Fixture:
+    return Fixture("B1", "Vertical bend tighter than a fiber cable's minimum radius",
+                   "Turn blocked for that cable, allowed for copper",
+                   _crossing(True, radius_mm=76.2), "rack:A01", "rack:B01")  # fmt: skip
 
 
 def _gap(gap_mm: float) -> Layout:
@@ -203,7 +211,7 @@ def _x0() -> Fixture:
 
 _FIXTURES: dict[str, Callable[[], Fixture]] = {
     "G1": _g1, "G2": _g2, "G3": _g3, "G4": _g4, "G5": _g5, "G6": _g6, "G7": _g7, "G9": _g9,
-    "G9b": _g9b, "X0": _x0, "X1": _x1, "X2": _x2, "X3": _x3,
+    "G9b": _g9b, "B1": _b1, "X0": _x0, "X1": _x1, "X2": _x2, "X3": _x3,
 }  # fmt: skip
 
 

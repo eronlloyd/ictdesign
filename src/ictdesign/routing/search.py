@@ -9,6 +9,13 @@ always adds one, so a cheaper label stays cheaper however it is extended.
 
 A cable never turns back inside a fitting (in through one arm and out through it again), and
 never passes through a rack on its way: racks are only where routes start and end.
+
+**Bends.** Every turn a route takes carries the inside radius it bends round, and a turn
+tighter than the cable allows is not taken: ``bend_radius_mm``, or the least bend radius of
+the ``cable`` (``pathways.routing.bend_radius``, from ``data/bend_radius.toml``). Whatever the
+cable, no route takes a square turn (radius 0): over a tray's side with no waterfall, or
+through a square junction such as cable runway's without a radius kit. Where no route keeps
+the radius, the error names the turns that are too tight.
 """
 
 import heapq
@@ -50,6 +57,13 @@ class Route:
     cost: Cost
     slack_mm: int
     stamp: str
+    bend_radius_mm: float = 0.0  # the least radius it was routed to keep; 0: no square turns
+
+    @property
+    def tightest_mm(self) -> int | None:
+        """The tightest inside radius it bends round, or None when it takes no measured turn."""
+        radii = [e.radius_mm for e in self.edges if e.turn_deg and e.radius_mm is not None]
+        return min(radii) if radii else None
 
     @property
     def length_mm(self) -> int:
@@ -82,7 +96,15 @@ class Route:
         return tuple(out)
 
 
-def shortest(graph: Graph, a: str, b: str, *, slack_mm: int = 0) -> Route:
+def _bends(e: Edge, need: float) -> bool:
+    """Whether a cable that needs ``need`` mm of inside radius may take edge ``e``."""
+    if not e.turn_deg or e.radius_mm is None:
+        return True
+    return e.radius_mm > 0 and e.radius_mm >= need
+
+
+def shortest(graph: Graph, a: str, b: str, *, slack_mm: int = 0, cable=None,
+             bend_radius_mm: float | None = None) -> Route:  # fmt: skip
     """The cheapest route from rack ``a`` to rack ``b`` (their keys, ``rack:A01``).
 
     Parameters
@@ -95,6 +117,11 @@ def shortest(graph: Graph, a: str, b: str, *, slack_mm: int = 0) -> Route:
         The key of the rack it ends at.
     slack_mm
         The slack left at each end, added to the length.
+    cable
+        The cable (a ``cabling.cables.CableLine``), whose least bend radius every turn must
+        keep.
+    bend_radius_mm
+        The least inside radius every turn must keep, in place of the cable's.
 
     Returns
     -------
@@ -104,8 +131,32 @@ def shortest(graph: Graph, a: str, b: str, *, slack_mm: int = 0) -> Route:
     Raises
     ------
     RoutingError
-        A rack is not in the graph, or no route joins them.
+        A rack is not in the graph, or no route joins them, or none keeps the bend radius.
     """
+    need = bend_radius_mm
+    if need is None and cable is not None:
+        from ..pathways.routing import bend_radius
+
+        need = bend_radius(cable)[0]
+    need = need or 0.0
+    found = _search(graph, a, b, need)
+    if found is None:
+        loose = _search(graph, a, b, -1.0)
+        if loose is None:
+            raise RoutingError(f"No pathway route joins {a} and {b}.")
+        tight = [f"{e.key} ({e.radius_mm} mm)" for e in loose[2] if not _bends(e, need)]
+        keep = f"a bend radius of {need:g} mm" if need else "its cables from square turns"
+        raise RoutingError(f"No route from {a} to {b} keeps {keep}; the shortest turns too "
+                           f"tightly at {', '.join(tight)}.")  # fmt: skip
+    cost, path, taken = found
+    stamp = digest({"version": ALGORITHM_VERSION, "graph": graph.stamp, "request":
+                    {"a": a, "b": b, "slack_mm": slack_mm, "bend_radius_mm": need}})  # fmt: skip
+    return Route(a, b, path, taken, cost, slack_mm, stamp, need)
+
+
+def _search(graph: Graph, a: str, b: str, need: float):
+    """Dijkstra on labels from rack ``a`` to rack ``b``, taking only the turns a cable needing
+    ``need`` mm of radius may take (any, when ``need`` is negative)."""
     for r in (a, b):
         if r not in graph.nodes or graph.nodes[r].kind != "rack":
             raise RoutingError(f"{r} has no pathway over or under it.")
@@ -129,6 +180,8 @@ def shortest(graph: Graph, a: str, b: str, *, slack_mm: int = 0) -> Route:
         for e in graph.edges_at(here):
             if e.kind == "fitting" and e.key == inside:
                 continue  # no turning back inside a fitting
+            if need >= 0 and not _bends(e, need):
+                continue
             nxt = e.other(here)
             if graph.nodes[nxt].kind == "rack" and nxt != b:
                 continue
@@ -138,12 +191,7 @@ def shortest(graph: Graph, a: str, b: str, *, slack_mm: int = 0) -> Route:
                 continue
             best[state2] = label
             heapq.heappush(heap, (*label, state2, (*taken, e)))
-    if found is None:
-        raise RoutingError(f"No pathway route joins {a} and {b}.")
-    cost, path, taken = found
-    stamp = digest({"version": ALGORITHM_VERSION, "graph": graph.stamp, "request":
-                    {"a": a, "b": b, "slack_mm": slack_mm}})  # fmt: skip
-    return Route(a, b, path, taken, cost, slack_mm, stamp)
+    return found
 
 
 __all__ = ["Cost", "Route", "edge_cost", "shortest"]

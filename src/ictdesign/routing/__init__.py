@@ -7,7 +7,7 @@ Phase 1 is the physical graph and a deterministic route search:
   drops into racks, in whole millimeters with stable ids;
 * ``shortest(graph, a, b)`` finds the cheapest route between two racks (``routing.search``),
   by a total order, so the same layout and request always give the same route and the same
-  ``stamp``;
+  ``stamp``, and never takes a turn tighter than the cable's bend radius, nor a square one;
 * ``plan`` and ``iso`` draw the graph and its routes (``routing.views``).
 
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
@@ -20,9 +20,14 @@ Phase 1 is the physical graph and a deterministic route search:
 ...                             product="generic:ladder-12x4", elevation_mm=2400))
 >>> r = shortest(build(lay), "rack:A01", "rack:A02", slack_mm=3000)
 >>> r.length_mm, r.rise_mm, r.keys
-(11800, 800, ('rack:A01', 'pathway:Tray:1:s1', 'pathway:Tray:1:s2', 'rack:A02'))
+(12220, 800, ('rack:A01', 'pathway:Tray:1:s1', 'pathway:Tray:1:s2', 'rack:A02'))
+>>> r.turns
+(('rack:A01', 90, 101), ('rack:A02', 90, 101))
 
-The cable runs 5 m along the tray, drops 400 mm at each end and has 3 m of slack at each.
+The cable runs 5 m along the tray and has 3 m of slack at each end. At each rack it crosses
+to the tray's edge, bends over the waterfall's 4 in (101.6 mm) curve and drops to the top of
+the cabinet, 400 mm below the tray: 610 mm. Every turn keeps its radius: a cable whose least
+bend radius is more than 101 mm finds no route here (``shortest(..., cable=...)``).
 """
 
 from .graph import ALGORITHM_VERSION, Edge, Graph, Node, RoutingError, build

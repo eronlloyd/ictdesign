@@ -80,11 +80,12 @@ def _iso(p) -> tuple[float, float]:
     return (x - y) * _ISO[0], (x + y) * _ISO[1] - z
 
 
-def iso(graph: Graph, routes: list[Route] | tuple[Route, ...] = (), *,
-        title: str = "") -> Drawing:  # fmt: skip
+def iso(graph: Graph, routes: list[Route] | tuple[Route, ...] = (), *, title: str = "",
+        layout: Layout | None = None) -> Drawing:  # fmt: skip
     """An isometric view of the routing graph, from the southeast and above: each edge at its
-    height, each rack as a post from the floor to its top, labeled with its key, and each
-    route in its own color.
+    height, each rack as a post from the floor to its top (or, given the ``layout``, as its
+    box, so each drop lands on the cabinet's top at its waterfall), labeled with its key, and
+    each route in its own color.
 
     Parameters
     ----------
@@ -94,6 +95,8 @@ def iso(graph: Graph, routes: list[Route] | tuple[Route, ...] = (), *,
         Routes to draw.
     title
         The drawing's title.
+    layout
+        The layout the graph was built from, to draw each rack as its box.
 
     Returns
     -------
@@ -103,11 +106,31 @@ def iso(graph: Graph, routes: list[Route] | tuple[Route, ...] = (), *,
     d = Drawing(title=title)
     _styles(d, routes)
     d.styles["rack"] = Style(stroke="#495057", width=40.0, layer="routing/racks")
+    d.styles["rack-box"] = Style(stroke="#495057", width=14.0, layer="routing/racks")
+    boxes = {}
+    if layout is not None:
+        from ..spaces.keys import rack_key
+
+        for p in layout.racks:
+            boxes[rack_key(layout, p)] = p.box_mm
     for n in graph.nodes.values():
-        if n.kind == "rack":
+        if n.kind != "rack":
+            continue
+        label = n.id.removeprefix("rack:")
+        if n.id in boxes:
+            bx0, by0, bx1, by1 = boxes[n.id]
+            top = n.at[2]
+            for z in (0, top):
+                ring = [(bx0, by0, z), (bx1, by0, z), (bx1, by1, z), (bx0, by1, z), (bx0, by0, z)]
+                d.add(Polyline(tuple(_iso(q) for q in ring), style="rack-box", title=n.id))
+            for cx, cy in ((bx0, by0), (bx1, by0), (bx1, by1), (bx0, by1)):
+                (xa, ya), (xb, yb) = _iso((cx, cy, 0)), _iso((cx, cy, top))
+                d.add(Line(xa, ya, xb, yb, style="rack-box"))
+            x0, y0 = _iso((bx1, by1, 0))
+        else:
             (x0, y0), (x1, y1) = _iso((n.at[0], n.at[1], 0)), _iso(n.at)
             d.add(Line(x0, y0, x1, y1, style="rack", title=n.id))
-            d.add(Text(x0, y0 + 160, n.id.removeprefix("rack:"), 150, style="graph-label"))
+        d.add(Text(x0, y0 + 160, label, 150, style="graph-label"))
     d.styles["shadow"] = Style(stroke="#dee2e6", width=30.0, layer="routing/shadows")
     d.styles["level"] = Style(stroke="#ced4da", width=6.0, dash=True, layer="routing/shadows")
     for e in graph.edges:  # each run's shadow on the floor, and a plumb line from each end
