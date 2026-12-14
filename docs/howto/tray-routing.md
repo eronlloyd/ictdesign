@@ -154,6 +154,26 @@ warning (dense-fill): Row A (pathway:Row A:1), lane copper, is 28.1% full from 3
 Each lane is checked on its own, so a full copper lane is found even when the tray as a whole
 has room. The plan shades the trays lane by lane, with dashed dividers and the lanes' names.
 
+## Draw the trays as installed
+
+[`pathways.detail`](../reference/pathways/detail.md) draws the pathways as a contractor
+installs them: ladder as rails and rungs, a wire basket as its mesh, every fitting, a trapeze
+and its two hanger rods at each support (a stand under a raised floor), and a waterfall on the
+tray's edge over each rack that drops out of it. Each carrier takes its material's color, from
+its product or the carrier's usual finish:
+
+```pycon
+>>> from ictdesign.pathways.detail import counts, pathway_plan
+>>> d = pathway_plan(wide)
+>>> sorted(counts(d).items())
+[('bend', 2), ('rung', 69), ('support', 7), ('waterfall', 13)]
+```
+
+<!-- output: d as tray-pathways-detail.svg -->
+![The hall's trays drawn as ladder with rails and rungs, trapeze supports with hanger rods, and a waterfall over each cabinet, with a legend of materials](images/tray-pathways-detail.svg)
+
+`add_pathways(d, layout)` adds the same pieces to a drawing of your own, such as the fill plan.
+
 ## A cable schedule
 
 `schedule()` gives one row a cable, ready for a table or a spreadsheet:

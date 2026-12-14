@@ -77,6 +77,7 @@ nav = [
       "reference/pathways/index.md",
       { "pathways.components" = "reference/pathways/components.md" },
       { "pathways.conduit" = "reference/pathways/conduit.md" },
+      { "pathways.detail" = "reference/pathways/detail.md" },
       { "pathways.ductbank" = "reference/pathways/ductbank.md" },
       { "pathways.microtrench" = "reference/pathways/microtrench.md" },
       { "pathways.pull" = "reference/pathways/pull.md" },
