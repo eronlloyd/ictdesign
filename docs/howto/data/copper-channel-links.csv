@@ -1,0 +1,7 @@
+id,name,category,link,max_length_m,max_connections,max_skew_ns,max_mhz,il_100mhz_db,source
+cat5e-channel,Category 5e channel,Category 5e,channel,100,4,50,100.0,24.0,"ANSI/TIA-568-C.2 (2009) Category 5e channel, Tables 7 to 13, via the Anixter Standards Reference Guide"
+cat5e-permanent-link,Category 5e permanent link,Category 5e,permanent-link,90,3,44,100.0,21.0,"ANSI/TIA-568-C.2 (2009) Category 5e permanent link, Tables 17 to 23, via the Anixter Standards Reference Guide"
+cat6-channel,Category 6 channel,Category 6,channel,100,4,50,250.0,21.3,"ANSI/TIA-568-C.2 (2009) Category 6 channel, Tables 7 to 13, via the Anixter Standards Reference Guide"
+cat6-permanent-link,Category 6 permanent link,Category 6,permanent-link,90,3,44,250.0,18.6,"ANSI/TIA-568-C.2 (2009) Category 6 permanent link, Tables 17 to 23, via the Anixter Standards Reference Guide"
+cat6a-channel,Category 6A channel,Category 6A,channel,100,4,50,500.0,20.9,"ANSI/TIA-568-C.2 (2009) Category 6A channel, Tables 7 to 15, via the Anixter Standards Reference Guide (PSAACRF at 62.5 MHz corrected, see comment)"
+cat6a-permanent-link,Category 6A permanent link,Category 6A,permanent-link,90,3,44,500.0,18.0,"ANSI/TIA-568-C.2 (2009) Category 6A permanent link, Tables 17 to 25, via the Anixter Standards Reference Guide"

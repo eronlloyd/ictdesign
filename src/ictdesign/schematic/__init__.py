@@ -29,6 +29,9 @@ conductors, ``Busbar`` and ``Bond``, with ``BuildingSteel`` and ``BondingGrid``.
 A legend and general notes, in ``schematic.legend``: ``Schematic.legend()`` lists every symbol
 used, drawn small beside what it means, and ``Schematic.notes()`` adds numbered notes.
 
+RF block diagrams, in ``schematic.rf``: ``block_diagram`` draws a ``network.wireless.das``
+tree with the level at every block and the EIRP at every antenna.
+
 Power symbols, in ``schematic.power`` (after IEEE 315): ``Breaker``, ``Fuse``,
 ``Disconnect``, ``Transformer``, ``Battery``, ``StaticSwitch``, ``Feeder``, ``PowerBus``,
 ``Utility``, ``Generator``, ``TransferSwitch``, ``UPS``, ``Rectifier``, ``Panelboard``,

@@ -128,6 +128,10 @@ def _fields(s: Style) -> tuple:
 
 @dataclass(frozen=True, slots=True)
 class Rect:
+    """A rectangle from its top-left corner (``x``, ``y``), width ``w`` and height ``h``, with
+    rounded corners of radius ``rx``, its fill, stroke and stroke width (None takes the
+    theme's), layer, title (a tooltip in SVG), style class, dash and metadata."""
+
     x: float
     y: float
     w: float
@@ -145,6 +149,10 @@ class Rect:
 
 @dataclass(frozen=True, slots=True)
 class Circle:
+    """A circle centered at (``cx``, ``cy``) with radius ``r``, with its fill, stroke and stroke
+    width (None takes the theme's), layer, title (a tooltip in SVG), style class, dash and
+    metadata."""
+
     cx: float
     cy: float
     r: float
@@ -431,7 +439,18 @@ STYLED = (Rect, Circle, Polygon, Polyline, Curve, Arc, Line, Text)
 
 
 def own_style(it) -> Style:
-    """The look set on the shape itself."""
+    """The look set on the shape itself.
+
+    Parameters
+    ----------
+    it
+        The shape.
+
+    Returns
+    -------
+    Style
+        Its look.
+    """
     if isinstance(it, Line):
         return Style(stroke=it.stroke, width=it.width, dash=it.dash)
     if isinstance(it, Text):

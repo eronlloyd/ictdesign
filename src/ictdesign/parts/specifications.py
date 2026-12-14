@@ -68,7 +68,23 @@ def specifications() -> dict[str, Specification]:
 
 
 def specification(slug: str) -> Specification:
-    """A specification by slug; raises ``ValueError`` naming the ones there are."""
+    """A specification by slug; raises ``ValueError`` naming the ones there are.
+
+    Parameters
+    ----------
+    slug
+        The specification's slug.
+
+    Returns
+    -------
+    Specification
+        The specification.
+
+    Raises
+    ------
+    ICTDesignError
+        No specification has that slug.
+    """
     try:
         return specifications()[slug]
     except KeyError:
@@ -77,7 +93,23 @@ def specification(slug: str) -> Specification:
 
 
 def by_name(name: str) -> Specification:
-    """A specification by its short name, such as ``SFF-8472`` or ``CMIS``."""
+    """A specification by its short name, such as ``SFF-8472`` or ``CMIS``.
+
+    Parameters
+    ----------
+    name
+        The specification's short name.
+
+    Returns
+    -------
+    Specification
+        The specification.
+
+    Raises
+    ------
+    ICTDesignError
+        No specification has that name.
+    """
     for s in specifications().values():
         if s.name == name:
             return s
@@ -85,13 +117,40 @@ def by_name(name: str) -> Specification:
 
 
 def defining(covered: str) -> list[Specification]:
-    """The specifications that cover a form factor or interface slug, form factor first."""
+    """The specifications that cover a form factor or interface slug, form factor first.
+
+    Parameters
+    ----------
+    covered
+        A form factor or interface slug.
+
+    Returns
+    -------
+    list[Specification]
+        The specifications.
+    """
     found = [s for s in specifications().values() if covered in s.covers]
     return sorted(found, key=lambda s: LAYERS.index(s.layer))
 
 
 def by_status(status: str) -> list[Specification]:
-    """The specifications with one status, such as ``dormant``."""
+    """The specifications with one status, such as ``dormant``.
+
+    Parameters
+    ----------
+    status
+        The status.
+
+    Returns
+    -------
+    list[Specification]
+        The specifications.
+
+    Raises
+    ------
+    ICTDesignError
+        The status is not one there are.
+    """
     if status not in STATUSES:
         raise ICTDesignError(f"Status is one of {', '.join(STATUSES)}, not “{status}”.")
     return [s for s in specifications().values() if s.status == status]

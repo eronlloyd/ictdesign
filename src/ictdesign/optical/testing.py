@@ -56,6 +56,9 @@ class AcceptanceError(ICTDesignError):
 
 @dataclass(frozen=True, slots=True)
 class LossLimit:
+    """A channel's Tier 1 loss limit at one wavelength and reference method: the designed loss
+    of the channel without its end connections, the end connections added, and the limit."""
+
     wavelength_nm: int
     method: str
     channel_db: float  # the channel's designed loss, without its end connections
@@ -75,7 +78,24 @@ def loss_limit(ch: chn.Channel, wavelength_nm: int, *, method: str = "one-cord",
                grade: str = "") -> LossLimit:  # fmt: skip
     """The Tier 1 loss limit for ``ch`` at ``wavelength_nm``, with the test cords referenced by
     ``method`` (``one-cord``, ``two-cord`` or ``three-cord``) and mated pairs at the ANSI/TIA-568.3
-    maximum or an attenuation ``grade``."""
+    maximum or an attenuation ``grade``.
+
+    Parameters
+    ----------
+    ch
+        The channel.
+    wavelength_nm
+        The wavelength.
+    method
+        ``one-cord``, ``two-cord`` or ``three-cord``.
+    grade
+        An attenuation grade; the TIA-568.3 maximum by default.
+
+    Returns
+    -------
+    LossLimit
+        The limit.
+    """
     if method not in REFERENCE_METHODS:
         raise AcceptanceError(f"“{method}” is not a reference method (use "
                            f"{', '.join(REFERENCE_METHODS)}).")  # fmt: skip
@@ -90,6 +110,9 @@ def loss_limit(ch: chn.Channel, wavelength_nm: int, *, method: str = "one-cord",
 
 @dataclass(frozen=True, slots=True)
 class Event:
+    """An event an OTDR should see in a channel: where it is along the fiber, the item it is,
+    its kind and name, the most it should lose and, where graded, the most it may reflect."""
+
     position_m: float  # along the fiber from the channel's A end
     item: int  # index of the part in the channel
     kind: EventKind
@@ -103,7 +126,24 @@ def otdr_events(ch: chn.Channel, wavelength_nm: int, *, grade: str = "",
                 rl_grade: str = "") -> list[Event]:  # fmt: skip
     """The events an OTDR trace of ``ch`` should show, A end to B end: each part's position,
     the loss it may add, and, given a return loss ``rl_grade``, the reflectance it may show at
-    its connections. Parts at one place (a cassette's rear and front) are one event."""
+    its connections. Parts at one place (a cassette's rear and front) are one event.
+
+    Parameters
+    ----------
+    ch
+        The channel.
+    wavelength_nm
+        The wavelength.
+    grade
+        An attenuation grade; the TIA-568.3 maximum by default.
+    rl_grade
+        A return loss grade, for the reflectances.
+
+    Returns
+    -------
+    list[Event]
+        The events, A end to B end.
+    """
     conn_db = components.grade(grade).max_db if grade else components.TIA_568_3_MAX_CONNECTION_DB
     reflect = components.return_loss_grade(rl_grade).reflectance_db if rl_grade else None
     out = []
@@ -125,7 +165,20 @@ def otdr_events(ch: chn.Channel, wavelength_nm: int, *, grade: str = "",
 
 def bidirectional_loss_db(a_to_b_db: float, b_to_a_db: float) -> float:
     """An event's true loss from the readings in each direction: their mean. One direction
-    can read a gain when the fiber after the event backscatters more than the fiber before."""
+    can read a gain when the fiber after the event backscatters more than the fiber before.
+
+    Parameters
+    ----------
+    a_to_b_db
+        The reading from A.
+    b_to_a_db
+        The reading from B.
+
+    Returns
+    -------
+    float
+        The loss, in dB.
+    """
     return (a_to_b_db + b_to_a_db) / 2
 
 
@@ -134,6 +187,9 @@ def bidirectional_loss_db(a_to_b_db: float, b_to_a_db: float) -> float:
 
 @dataclass(frozen=True, slots=True)
 class Band:
+    """One row of an inspection zone's table: the most defects or scratches of a size allowed
+    (None for no limit), the size given as less than, from–to, or greater than, in µm."""
+
     max: int | None  # None: no limit
     lt_um: float | None = None
     from_um: float | None = None
@@ -162,6 +218,9 @@ class Band:
 
 @dataclass(frozen=True, slots=True)
 class Zone:
+    """One zone of an end face (core, cladding, adhesive, contact), its inner and outer
+    diameter in µm, and the defects and scratches allowed in it."""
+
     zone: str
     name: str
     inner_um: float
@@ -172,6 +231,9 @@ class Zone:
 
 @dataclass(frozen=True, slots=True)
 class Criteria:
+    """IEC 61300-3-35 end-face inspection criteria for one kind of connector: its zones from the
+    core out, and its source."""
+
     slug: str
     name: str
     zones: tuple[Zone, ...]
@@ -186,6 +248,8 @@ class Criteria:
 
 @dataclass(frozen=True, slots=True)
 class Inspection:
+    """An end face inspected against its criteria, with the failures found."""
+
     criteria: Criteria
     failures: tuple[str, ...]
 
@@ -219,7 +283,18 @@ def _criteria() -> dict[str, Criteria]:
 
 
 def criteria(slug: str = "") -> Criteria | tuple[Criteria, ...]:
-    """One inspection criteria table by slug, or every table."""
+    """One inspection criteria table by slug, or every table.
+
+    Parameters
+    ----------
+    slug
+        The table's slug; every table by default.
+
+    Returns
+    -------
+    Criteria or tuple
+        The table, or every table.
+    """
     if not slug:
         return tuple(_criteria().values())
     found = _criteria().get(slug)
@@ -233,7 +308,22 @@ def criteria(slug: str = "") -> Criteria | tuple[Criteria, ...]:
 @keywords("scratches")
 def inspect(slug: str, defects=(), *, scratches=()) -> Inspection:
     """An end face against criteria table ``slug``. ``defects`` and ``scratches`` are
-    (zone, size in µm) pairs, as an inspection probe reports them."""
+    (zone, size in µm) pairs, as an inspection probe reports them.
+
+    Parameters
+    ----------
+    slug
+        The criteria table's slug.
+    defects
+        (zone, size in µm) for each defect.
+    scratches
+        (zone, size in µm) for each scratch.
+
+    Returns
+    -------
+    Inspection
+        The result.
+    """
     c = criteria(slug)
     failures = []
     for what, found, attr in (("defects", defects, "defects"),
@@ -256,6 +346,10 @@ def inspect(slug: str, defects=(), *, scratches=()) -> Inspection:
 
 @dataclass(frozen=True, slots=True)
 class Acceptance:
+    """A channel's acceptance criteria: its Tier 1 loss limits, the events an OTDR should see
+    with their loss and reflectance, and the end-face inspection criteria; ``lines`` gives
+    them as text for a test plan."""
+
     channel: chn.Channel
     limits: tuple[LossLimit, ...]
     events: tuple[Event, ...]
@@ -279,7 +373,28 @@ def acceptance(ch: chn.Channel, wavelengths=(1310, 1550), *, method: str = "one-
                inspection: str = "") -> Acceptance:  # fmt: skip
     """Everything a channel must meet when it is tested: a loss limit per wavelength, the
     OTDR events at the first wavelength, and the end-face criteria (``inspection``, by default
-    multimode or single-mode PC at 35 dB as the channel's fiber suggests)."""
+    multimode or single-mode PC at 35 dB as the channel's fiber suggests).
+
+    Parameters
+    ----------
+    ch
+        The channel.
+    wavelengths
+        The wavelengths, in nm.
+    method
+        ``one-cord``, ``two-cord`` or ``three-cord``.
+    grade
+        An attenuation grade; the TIA-568.3 maximum by default.
+    rl_grade
+        A return loss grade, for the reflectances.
+    inspection
+        The end-face criteria table; by the channel's fiber by default.
+
+    Returns
+    -------
+    Acceptance
+        Everything the channel must meet.
+    """
     wavelengths = tuple(wavelengths)
     if not wavelengths:
         raise AcceptanceError("Give at least one wavelength.")

@@ -206,6 +206,15 @@ class Trace:
         step = self.sample_spacing_m
         return array("d", [i * step for i in range(len(self.samples))])
 
+    @property
+    def pulse_length_m(self) -> float | None:
+        """How much fiber the pulse spans, one way: the light's speed in the fiber
+        (``group_index``) times the pulse width, halved for the round trip. Two events closer
+        than about this blur into one; None when the file gives no pulse width or index."""
+        if not self.pulse_width_ns or not self.group_index:
+            return None
+        return 299_792_458.0 * self.pulse_width_ns * 1e-9 / self.group_index / 2
+
     def to_dict(self, *, samples: bool = False) -> dict[str, Any]:
         """The trace as JSON-safe values, in a shape versioned by its ``schema`` key.
 

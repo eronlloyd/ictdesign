@@ -149,3 +149,14 @@ def test_models_do_not_repeat_the_maker_in_netbox():
     models = {r["slug"]: r["model"] for r in data["device_types"]}
     assert models["nvidia-dgx-b200"] == "DGX B200"
     assert device_type("nvidia-dgx-b200").model == "NVIDIA DGX B200"  # drawings keep it
+
+
+def test_problems_are_shared_problems_with_device_and_interface():
+    b = superpod_build("dgx-b200")
+    first = b.cables[0]
+    b.cables += [Cable(first.a, ("ghost", "p1")), Cable(("ghost", "p2"), (first.b[0], "nope"))]
+    found = {(p.kind, p.refs) for p in b.problems()}
+    assert ("cabled twice", first.a) in found
+    assert ("device", ("ghost",)) in found
+    assert ("interface", (first.b[0], "nope")) in found
+    assert {p.source for p in b.problems()} == {"netbox"}

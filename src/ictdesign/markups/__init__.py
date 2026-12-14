@@ -1,0 +1,43 @@
+"""Markups on PDFs: read the comments, clouds and callouts reviewers leave on a drawing set,
+with the sheet each is on, where, who left it and its review status, and turn them into a
+punch list (#444).
+
+* ``read``: ``read_markups`` gives each ``Markup`` with its ``Reply``\\s; ``crop_png`` renders
+  the region a markup covers, for a report or a vision model.
+* ``report``: the punch list as rows, CSV, JSON, a text table and a PDF report with a key plan
+  of each sheet and a crop of each markup; ``ictutils markups`` runs it from the command line.
+* ``flat``: ``find_flattened`` finds markups burned into the page (Revu's *Flatten*, or a
+  scan), against a clean copy of the set or by their color; ``flatten`` burns them in.
+* ``write``: ``add_markup`` puts markups on a PDF, for examples, tests and synthetic sets;
+  ``sample_pdf`` is a marked-up sheet with known contents.
+
+Needs ``pip install ictdesign[markups]`` (pypdf, pypdfium2 and pillow); the PDF report also
+needs ``ictdesign[pdf]``.
+
+>>> from ictdesign.markups import read_markups, sample_pdf
+>>> [(m.sheet, m.kind, m.status, m.open) for m in read_markups(sample_pdf())]
+[('T-101', 'cloud', 'Accepted', False)]
+"""
+
+from .flat import find_flattened, flatten
+from .read import (
+    CLOSED,
+    Markup,
+    MarkupError,
+    Reply,
+    crop_png,
+    markup_kind,
+    page_png,
+    pdf_date,
+    read_markups,
+)
+from .report import COLUMNS, punch_list, report_pdf, rows, summary, to_csv, to_json
+from .write import KINDS, add_markup, label_pages, sample_pdf
+
+__all__ = [
+    "CLOSED", "Markup", "MarkupError", "Reply", "crop_png", "markup_kind", "page_png",
+    "pdf_date", "read_markups",
+    "COLUMNS", "punch_list", "report_pdf", "rows", "summary", "to_csv", "to_json",
+    "KINDS", "add_markup", "label_pages", "sample_pdf",
+    "find_flattened", "flatten",
+]  # fmt: skip

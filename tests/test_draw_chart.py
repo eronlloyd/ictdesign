@@ -31,12 +31,12 @@ def bars(chart):
     ],
 )
 def test_nice_ticks_are_round_and_cover_the_data(lo, hi, count, ticks):
-    assert nice_ticks(lo, hi, count) == ticks
+    assert nice_ticks(lo, hi, count=count) == ticks
 
 
 def test_nice_ticks_need_two_and_a_finite_range():
     with pytest.raises(ChartError, match="at least 2"):
-        nice_ticks(0, 1, 1)
+        nice_ticks(0, 1, count=1)
     with pytest.raises(ChartError, match="finite"):
         nice_ticks(0, float("inf"))
 

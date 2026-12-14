@@ -58,10 +58,11 @@ stops at the noise floor ([post](blog/posts/2026-12-13-0-5-2-connectors-and-form
 The agent work planned for it is still open: one `Problem` type, errors that name the field
 and the values allowed, keyword-only quantities and units in names, then the MCP server for
 agent-driven design (#58), after the rest of the rename audit (#302). 0.5.3 follows, with
-wireless and DAS (#373), an IP address planner in `network.ipam` (#391) and changelog
-fragments (#380)
-([milestone](https://github.com/eronlloyd/ictdesign/milestone/7)). Progress is tracked
-in #289.
+that agent work and the MCP server, wireless and DAS (#373: passive DAS trees, coverage, ERCES grading, block diagrams and heat
+maps; [guide](howto/public-safety-das.md)), an IP address planner in
+`network.ipam` (#391) and changelog fragments (#380)
+([milestone](https://github.com/eronlloyd/ictdesign/milestone/7)). It is the last 0.5
+release: the next milestone is 0.6. Progress is tracked in #289.
 
 Some 0.6 and 0.5.3 work merged to `main` before 0.6 had its own branch, so it is in the 0.5.2
 package: `ictdesign.ifc`, the PON loss classes in `network.pon`, `network.wireless`, and the
@@ -162,7 +163,7 @@ storage, management and a NetBox build to come (#190, #194).
 channels, and pathways and conduit (#98 to #102); topic guides for each area (#118); and
 versioned documentation (#119).
 
-**0.6: IFC.** Export and import a layout as IFC through IfcOpenShell, as an optional extra, with the enhancements that enable BIM-style tools: one 3D description of a layout, stable element keys and a plan-to-3D coordinate frame, and the OCP data hall profile (#181, #184, #221 to #225, [milestone](https://github.com/eronlloyd/ictdesign/milestone/3)). In progress (#354): telecom rooms with their cabinets, runway, tray, conduit, J-hooks, supports and connected cords write as IFC4X3 or IFC4 that validates, with fill and load on each segment and the same GlobalIds on every issue; files read back, architects' and MEP models read as the site a layout is planned on, and floor plans carry each part's GlobalId ([post](blog/posts/2026-12-13-ifc-telecom-rooms.md), [how-to](howto/ifc.md)). Still to come: the OCP data hall profile (#181, #184). Stable element keys, the plan-to-3D frame, pathway components and reading and writing IFC files are in the 0.5.2 package, provisional, in [`ifc`](reference/ifc/index.md); PON design (#374) and the rest of the power package (#324) are part of 0.6 too.
+**0.6: IFC.** Export and import a layout as IFC through IfcOpenShell, as an optional extra, with the enhancements that enable BIM-style tools: one 3D description of a layout, stable element keys and a plan-to-3D coordinate frame, and the OCP data hall profile (#181, #184, #221 to #225, [milestone](https://github.com/eronlloyd/ictdesign/milestone/3)). In progress (#354): telecom rooms with their cabinets, runway, tray, conduit, J-hooks, supports and connected cords write as IFC4X3 or IFC4 that validates, with fill and load on each segment and the same GlobalIds on every issue; files read back, architects' and MEP models read as the site a layout is planned on, and floor plans carry each part's GlobalId ([post](blog/posts/2026-12-13-ifc-telecom-rooms.md), [how-to](howto/ifc.md)). Still to come: the OCP data hall profile (#181, #184). Stable element keys, the plan-to-3D frame, pathway components and reading and writing IFC files are already on `main`, provisional, in [`ifc`](reference/ifc/index.md); PON design (#374) and the rest of the power package (#324) are part of 0.6 too, and so is the work moved from 0.5.3: the `spaces.floor` split (#130), type checking (#282), transceivers and parts in the catalog (#364), the rest of wireless (RF over fiber links, active and hybrid DAS, Wi-Fi, RF catalogs, NetBox export and CBRS; #448, #373), the reference sheet library (#417) and the content plans (#422 to #425). Target: 2026-12-19.
 
 **0.7: 3D topologies and graphs.** TopologicPy as an optional extra, once the foundational
 models are settled (#115, [milestone](https://github.com/eronlloyd/ictdesign/milestone/2)).
@@ -192,6 +193,7 @@ proposed for each package:
 | `data` | How a reference table is sourced, checked and extended |
 | `schematic` | Schematics drawn to the standards: symbols, a legend and identifiers (#161) |
 | `ifc` | An architect's model in, a coordinated ICT model out: clashes and re-issues (#354) |
+| `markups` | Comments that know what they point at: markups tied to sheets and parts (#445) |
 | `cli` | Kept up to date in the [`ictutils` post](blog/posts/2026-12-07-ictutils.md) |
 
 ## Toward 1.0
