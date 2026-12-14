@@ -28,6 +28,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`depth.toml`](depth.md) | requirement | 4 | provisional |
 | [`device_numbers.toml`](device_numbers.md) | device | 13 |  |
 | [`devices.toml`](devices.md) | device_type | 9 |  |
+| [`drops.toml`](drops.md) | rule, media_cable | 6 |  |
 | [`duraline.toml`](duraline.md) | microduct, round, flat, flex | 75 |  |
 | [`erces.toml`](erces.md) | profile | 2 | provisional |
 | [`ethernet_pmds.toml`](ethernet_pmds.md) | pmd | 16 |  |

@@ -237,9 +237,10 @@ device schedule and the PoE budget are tables to place on a sheet, and each has 
 ```
 
 <!-- output: plan as horizontal-devices-plan.svg -->
+<!-- output: sheet as horizontal-devices-schedules.svg -->
+
 ![The Level 2 plan with an access point under ceiling outlet 2-AP1, a phone and a workstation at furniture outlet 2-100, a card reader in Office 201 and a display at the conference room floor box, each tethered to its outlet](images/horizontal-devices-plan.svg)
 
-<!-- output: sheet as horizontal-devices-schedules.svg -->
 ![The access point schedule with bands, streams, height, cables and switch port; the device schedule with each device's outlet, cables, switch ports, PoE class and draw; and the PoE budget of switch SW1](images/horizontal-devices-schedules.svg)
 
 ## Predict the Wi-Fi coverage
@@ -294,3 +295,67 @@ Two access points cover 91% of the floor at -67 dBm or better at 5 GHz but only 
 where the path and the walls lose more. The offices east of the open office need their own
 access point. The levels are a prediction from generic planning types: calibrate them against a
 survey, and take the radios and patterns of the access point you buy.
+
+## Drops, sleeves and pull boxes
+
+The cables leave the ceiling pathway and reach the outlets through the pieces in
+[`pathways.drops`](../reference/pathways/drops.md), held in `layout.pathway_items`. A `Drop`
+runs down a wall cavity, a conduit stub, surface raceway or a pole. A `Sleeve` is an opening
+through a wall or the floor: a sleeve, slot, core or poke-through. `SurfaceRaceway` runs along
+a wall where there is no cavity, and a `PullBox` is a pull point on a conduit pathway. Each
+names the outlets whose cables it carries, so its fill follows the model. `check` holds them to
+the limits in [`drops.toml`](../reference/data/drops.md):
+
+```pycon
+>>> from ictdesign.pathways.drops import Drop, PullBox, Sleeve, SurfaceRaceway
+>>> from ictdesign.pathways.drops import check as check_pathway, schedule_table as pathway_table
+>>> from ictdesign.spaces.floor import Pathway
+>>> conduit = ((24500, 15500), (24500, 8000), (30500, 8000), (30500, 2000), (33000, 2000))
+>>> lay.pathways.append(
+...     Pathway("C-1", conduit, width_mm=27, carrier="conduit", product="conduit:emt-27")
+... )
+>>> lay.pathway_items += [
+...     Drop("D-201", 24200, 3500, outlets=("2-201",)),
+...     Drop("D-202", 35800, 3500, outlets=("2-202",), kind="conduit", size=21),
+...     Sleeve("S-1", 24000, 5000, diameter_mm=16, outlets=("2-201", "2-202"), rated=True),
+...     Sleeve(
+...         "PT-1",
+...         7000,
+...         15500,
+...         kind="poke-through",
+...         barrier="floor",
+...         diameter_mm=76,
+...         outlets=("2-301",),
+...     ),
+...     SurfaceRaceway("R-1", ((30200, 3500), (35800, 3500)), outlets=("2-202",)),
+... ]
+>>> for p in check_pathway(lay):
+...     print(p)
+error (fill): Sleeve S-1 is 68 % full; the most is 40 %.
+error (pull): Conduit C-1 runs 22 m with 270° of bends from C-1 start to C-1 end; put a pull box in so each section is at most 30 m and 180°.
+
+```
+
+The sleeve into Office 201 is too small for three cables, and the conduit has three 90° turns
+between its ends. A larger sleeve and a pull box at the second turn clear both:
+
+```pycon
+>>> lay.pathway_items[2] = Sleeve(
+...     "S-1", 24000, 5000, diameter_mm=27, outlets=("2-201", "2-202"), rated=True
+... )
+>>> lay.pathway_items.append(PullBox("PB-1", 30500, 8000, "C-1"))
+>>> check_pathway(lay)
+[]
+>>> plan = floor_plan(lay, title="Level 2 horizontal pathway")
+>>> table = pathway_table(lay)
+>>> sheet = Drawing(view=(-5, -5, table.width + 10, table.height() + 10))
+>>> _ = sheet.add(*table.draw(0, 0))
+
+```
+
+<!-- output: plan as horizontal-pathway-plan.svg -->
+<!-- output: sheet as horizontal-pathway-schedule.svg -->
+
+![The Level 2 plan with the drops at outlets 2-201 and 2-202, the rated sleeve into Office 201, the poke-through under the conference room floor box, surface raceway along Office 202 and pull box PB-1 on conduit C-1](images/horizontal-pathway-plan.svg)
+
+![The horizontal pathway schedule: each drop, sleeve, poke-through, raceway and pull box with its size, outlets, cables, length and fill](images/horizontal-pathway-schedule.svg)
