@@ -176,6 +176,7 @@ nav = [
       { "network.frontend" = "reference/network/frontend.md" },
       { "network.ipam" = "reference/network/ipam.md" },
       { "network.ipam.checks" = "reference/network/ipam/checks.md" },
+      { "network.ipam.drawing" = "reference/network/ipam/drawing.md" },
       { "network.ipam.plan" = "reference/network/ipam/plan.md" },
       { "network.ipam.sites" = "reference/network/ipam/sites.md" },
       { "network.ipam.topology" = "reference/network/ipam/topology.md" },
