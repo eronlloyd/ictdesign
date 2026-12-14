@@ -71,8 +71,9 @@ margin:
 
 ```pycon
 >>> from ictdesign.power.batteries import Battery, DischargeTable, runtime_min, strings_for
->>> table = DischargeTable((15, 30, 60, 120, 240, 480), (1500, 1000, 620, 360, 200, 110),
-...                        end_v_per_cell=1.75)
+>>> table = DischargeTable(
+...     (15, 30, 60, 120, 240, 480), (1500, 1000, 620, 360, 200, 110), end_v_per_cell=1.75
+... )
 >>> feeds = [
 ...     f12,
 ...     feed(plant, "F-14", 40, conductor("4 AWG Cu"), 20, [Load("Router-1", 1200)]),
