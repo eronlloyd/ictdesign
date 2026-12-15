@@ -22,6 +22,8 @@ Generic racks and equipment come from ``data/racks.toml`` (``rack_types()``, ``d
 (True, 3.0)
 """
 
+import math
+import re
 from dataclasses import dataclass, field, replace
 from functools import cache
 from typing import Any, Literal, get_args
@@ -190,7 +192,20 @@ class InterfaceTemplate:
     ``name`` with ``{n}`` for the number. ``cage`` gathers them into transceiver cages,
     ``per_cage`` to each (two for a twin-port OSFP), each a NetBox module bay named by
     ``cage`` with ``{n}``; none for a fixed port such as RJ45. ``mgmt_only`` marks a
-    management port, a BMC's or a switch's own."""
+    management port, a BMC's or a switch's own.
+
+    A cable lands on an interface as on a port (``cabling.connections``): ``connector`` is the
+    NetBox port type of the plug the interface takes, through its transceiver where it has
+    one (``lc`` for a duplex SFP+ optic, ``mpo`` for an SR4), and ``positions`` the lanes
+    behind it (2 for a duplex optic, transmit then receive). A twisted-pair interface
+    (``1000base-t``, ``10gbase-t``, ``100base-tx``) takes an ``8p8c`` plug unless told
+    otherwise (``plug``).
+
+    >>> InterfaceTemplate("1000base-t", 48).plug
+    '8p8c'
+    >>> InterfaceTemplate("10gbase-x-sfpp", 4, cage="sfp{n}", connector="lc", positions=2).plug
+    'lc'
+    """
 
     type: str
     count: int = 1
@@ -198,11 +213,23 @@ class InterfaceTemplate:
     cage: str = ""
     per_cage: int = 1
     mgmt_only: bool = False
+    connector: str = ""  # the NetBox port type of the plug it takes; "" for 8p8c on base-t
+    positions: int = 1
 
     def __post_init__(self):
         if self.count < 1 or self.per_cage < 1 or self.count % self.per_cage:
             raise RackError(f"A {self.type} interface template needs a count of 1 or more "
                              "that fills its cages.")  # fmt: skip
+        if self.positions < 1:
+            raise RackError(f"A {self.type} interface template needs positions of 1 or more.")
+
+    @property
+    def plug(self) -> str:
+        """The NetBox port type of the plug a cable lands with: ``connector``, else ``8p8c``
+        for a twisted-pair type, else "" (not known: no fit is checked)."""
+        if self.connector:
+            return self.connector
+        return "8p8c" if _TWISTED_PAIR.search(self.type) else ""
 
     def names(self) -> list[str]:
         return [self.name.format(n=n) for n in range(1, self.count + 1)]
@@ -221,6 +248,7 @@ class InterfaceTemplate:
 
 
 FEED_LEGS = ("", "A", "B", "C")
+_TWISTED_PAIR = re.compile(r"base-tx?$")
 
 
 @dataclass(frozen=True, slots=True)
@@ -857,30 +885,43 @@ def _key(text: str) -> str:
 
 def _port_shapes(i: int, dev: Device, face: str, x0: float, y: float, side: str) -> list:
     """The ports of a device on one face, as placements of each connector's component with a
-    ``Meta`` per port. ``side`` is which templates show: the device's ``front`` or ``rear``.
+    ``Meta`` per port. ``side`` is which templates show: the device's ``front`` (with its
+    fixed interfaces, such as RJ45, whose ``Meta`` side is ``interface``) or ``rear``.
     Templates whose type has no footprint are left out; several templates share the row."""
     from ..cabling.connectors import adapters, connector_component, connector_for, panel_layout
 
     dt = dev.device_type
-    found = [(t, connector_for(t.type, t.connector))
+    found = [(t, connector_for(t.type, t.connector), side)
              for t in (dt.front_ports if side == "front" else dt.rear_ports)]  # fmt: skip
-    templates = [(t, c) for t, c in found if c is not None]
+    if side == "front":  # fixed interfaces (RJ45) on the face it is mounted on; not cages yet
+        found += [(PortTemplate(i.plug, i.count, i.name, i.positions),
+                   connector_for(i.plug, "8p8c-jack" if i.plug == "8p8c" else ""), "interface")
+                  for i in dt.interfaces if i.plug and not i.cage]  # fmt: skip
+    templates = [(t, c, kind) for t, c, kind in found if c is not None]
     out = []
-    share = (RACK_WIDTH_MM - 2 * RAIL_MM - PORT_LABEL_MM) / max(len(templates), 1)
-    for k, (t, c) in enumerate(templates):
+    # Each template's share of the row, by the width its adapters take: 48 jacks and a
+    # management port share it 48 to 1.
+    room = RACK_WIDTH_MM - 2 * RAIL_MM - PORT_LABEL_MM
+    need = [math.ceil(t.count / c.per_adapter) * c.width_mm for t, c, _ in templates]
+    least = [c.width_mm + 6.0 for _, c, _ in templates]  # one adapter and panel_layout's margin
+    spare = max(room - sum(least), 0.0)
+    shares = [m + spare * n / (sum(need) or 1) for m, n in zip(least, need, strict=True)]
+    for k, (t, c, kind) in enumerate(templates):
         slug = c.slug
-        label_mm = PORT_LABEL_MM + k * share
+        share = shares[k]
+        label_mm = PORT_LABEL_MM + sum(shares[:k])
         right = RACK_WIDTH_MM - 2 * RAIL_MM - label_mm - share
         places = panel_layout(
             t.count, slug, u_height=dt.u_height, label_mm=label_mm, right_mm=right
         )
         out += [replace(u, layer=PORTS) for u in adapters(places, slug, dx=x0, dy=y)]
         for place, name in zip(places, t.names(), strict=True):
-            meta = Meta.of(id=f"device-{i}-{side}-port-{_key(name)}", kind="port",
-                           device=dev.label, port=name, type=t.type, side=side,
+            meta = Meta.of(id=f"device-{i}-{kind}-port-{_key(name)}", kind="port",
+                           device=dev.label, port=name, type=t.type, side=kind,
                            positions=str(t.positions))  # fmt: skip
+            what = "interface" if kind == "interface" else f"{kind} port"
             out.append(Use(connector_component(slug), translate(x0 + place.x, y + place.y),
-                           title=f"{dev.label} · {side} port {name} · {t.type}",
+                           title=f"{dev.label} · {what} {name} · {t.type}",
                            meta=meta, layer=PORTS))  # fmt: skip
     return out
 

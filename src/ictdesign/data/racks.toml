@@ -15,6 +15,11 @@
 #                number) and connector (a footprint slug, for types such as "other"). Each LC
 #                is its own port. Front ports map onto rear port positions in order, as NetBox
 #                assigns them, so 48 LC front ports fill 4 MPO-12 rear ports.
+#                interfaces: NetBox interface templates: a type (a NetBox interface type slug),
+#                a count, a name pattern, an optional cage (transceiver module bays, per_cage
+#                to each), mgmt_only, and the plug a cable lands with: connector (a NetBox port
+#                type, "8p8c" by default for twisted-pair types) and positions (2 for a duplex
+#                optic, transmit then receive).
 #                power_ports and power_outlets: NetBox power port and power outlet templates:
 #                a type (a NetBox power port or outlet type slug), a count, a name pattern,
 #                and a power port's maximum_draw and allocated_draw (watts each) or an
@@ -256,7 +261,13 @@ airflow = "front-to-rear"
 maximum_draw = 450
 allocated_draw = 150
 role = "network"
-source = "Generic: typical 48-port access switch without PoE load"
+interfaces = [
+    { type = "1000base-t", count = 48 },
+    { type = "10gbase-x-sfpp", count = 4, name = "uplink{n}", cage = "sfp{n}", connector = "lc", positions = 2 },
+    { type = "1000base-t", name = "mgmt", mgmt_only = true },
+]
+power_ports = [{ type = "iec-60320-c14", count = 2, name = "PSU{n}", maximum_draw = 450, allocated_draw = 75 }]
+source = "Generic: typical 48-port access switch without PoE load: 48 RJ45 ports, 4 SFP+ uplinks taking duplex LC optics, an RJ45 management port, two power supplies sharing the load"
 
 [[device_type]]
 slug = "switch-48-poe-1u"
@@ -269,7 +280,13 @@ airflow = "front-to-rear"
 maximum_draw = 1100
 allocated_draw = 700
 role = "network"
-source = "Generic: typical 48-port PoE access switch at a planned PoE budget"
+interfaces = [
+    { type = "1000base-t", count = 48 },
+    { type = "10gbase-x-sfpp", count = 4, name = "uplink{n}", cage = "sfp{n}", connector = "lc", positions = 2 },
+    { type = "1000base-t", name = "mgmt", mgmt_only = true },
+]
+power_ports = [{ type = "iec-60320-c14", count = 2, name = "PSU{n}", maximum_draw = 1100, allocated_draw = 350 }]
+source = "Generic: typical 48-port PoE access switch at a planned PoE budget: 48 RJ45 ports, 4 SFP+ uplinks taking duplex LC optics, an RJ45 management port, two power supplies sharing the load"
 
 [[device_type]]
 slug = "server-1u"
@@ -283,7 +300,11 @@ maximum_draw = 800
 allocated_draw = 400
 role = "server"
 power_ports = [{ type = "iec-60320-c14", count = 2, maximum_draw = 800, allocated_draw = 200 }]
-source = "Generic: typical 1U two-socket server, two power supplies sharing the load"
+interfaces = [
+    { type = "10gbase-t", count = 2, name = "eth{n}" },
+    { type = "1000base-t", name = "bmc", mgmt_only = true },
+]
+source = "Generic: typical 1U two-socket server, two power supplies sharing the load, two 10GBASE-T ports and an RJ45 BMC port"
 
 [[device_type]]
 slug = "server-2u"
@@ -296,7 +317,12 @@ airflow = "front-to-rear"
 maximum_draw = 1400
 allocated_draw = 650
 role = "server"
-source = "Generic: typical 2U two-socket server"
+interfaces = [
+    { type = "10gbase-t", count = 2, name = "eth{n}" },
+    { type = "1000base-t", name = "bmc", mgmt_only = true },
+]
+power_ports = [{ type = "iec-60320-c14", count = 2, maximum_draw = 1400, allocated_draw = 325 }]
+source = "Generic: typical 2U two-socket server, two power supplies sharing the load, two 10GBASE-T ports and an RJ45 BMC port"
 
 [[device_type]]
 slug = "ups-2u"
@@ -309,7 +335,8 @@ airflow = "front-to-rear"
 maximum_draw = 100
 allocated_draw = 50
 role = "power"
-source = "Generic: typical 1500 VA line-interactive rack UPS (own losses)"
+interfaces = [{ type = "1000base-t", name = "mgmt", mgmt_only = true }]
+source = "Generic: typical 1500 VA line-interactive rack UPS (own losses), with an RJ45 network management card"
 
 [[device_type]]
 slug = "pdu-1u"

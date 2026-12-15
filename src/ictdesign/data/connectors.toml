@@ -20,6 +20,16 @@ positions = 1
 source = "Keystone module cutout 14.9 × 19.2 mm (Delock, keystone module dimensions, delock.com/infothek)"
 
 [[connector]]
+slug = "8p8c-jack"
+name = "RJ45 jack (equipment port)"
+netbox_type = "8p8c"
+shape = "rect"
+width_mm = 12.0
+height_mm = 10.0
+positions = 1
+source = "Opening drawn around the 8-position modular plug, 11.68 mm wide (47 CFR 68.500, modular plug); height and the ganged-jack layout are typical, not from a data sheet (needs validation)"
+
+[[connector]]
 slug = "lc"
 name = "LC (duplex adapter)"
 netbox_type = "lc"

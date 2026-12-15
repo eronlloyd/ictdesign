@@ -13,8 +13,10 @@ what it is::
     FP-A1 1-2 to FP-A2 1-2, lc-lc-duplex-om4-2m
     FP-A1 rear MPO 1 to FP-B1 rear MPO 1, MPO12PF-MPO12PF-OM4-15M-B, status planned
 
-An end is a device's name, ``front`` (the default) or ``rear``, and its ports: one port
+An end is a device's name, ``front``, ``rear`` or ``interface``, and its ports: one port
 (``MPO 1``), a range of numbered ports (``1-2``), or ports joined with ``+`` (``1 + 5``).
+Without a side it is ``front``, or ``interface`` on a device with interfaces and no front
+ports, such as a switch: ``PP-1 1 to SW-1 1`` patches a panel to a switch's first port.
 After the comma comes what the cable is: an assembly by its slug, part number or line, as
 ``cabling.build`` reads one, a hybrid cable with its power pairs included; or a plain cable
 by its NetBox cable type with an optional length and label (``cat6a, 3 m, label "Uplink"``).
@@ -140,7 +142,7 @@ def _end(text: str, w: Word, plant: Plant) -> _End:
     dev = _first_word(text, w)
     name = unquote(dev.text)
     rest = strip(text, dev.end, w.end)
-    side = "front"
+    side = ""
     word = rest.text.split(maxsplit=1)[0].lower() if rest.text else ""
     if word in SIDES:
         side = word
@@ -160,8 +162,10 @@ def _end(text: str, w: Word, plant: Plant) -> _End:
             suggest(name, plant.devices) or "Name a device from a rack's lines.",
         )
     names: list[str] = []
-    dt = plant.devices[name]
-    known = [n for t in (dt.front_ports if side == "front" else dt.rear_ports) for n in t.names()]
+    if not side:  # the front, or the interfaces of a device with no front ports (a switch)
+        dt = plant.devices[name]
+        side = "interface" if dt.interfaces and not dt.front_ports else "front"
+    known = plant.port_names(name, side)  # type: ignore[arg-type]
     for part in _split_plus(text, rest):
         m = _RANGE.match(part.text)
         if m and part.text not in known:
@@ -174,7 +178,8 @@ def _end(text: str, w: Word, plant: Plant) -> _End:
             got = [part.text]
         for p in got:
             if p not in known:
-                where = f"{side} port" if known else f"{side} ports"
+                kind = "interface" if side == "interface" else f"{side} port"
+                where = kind if known else f"{kind}s"
                 hint = ("" if p.isdigit() else suggest(p, known)) or (
                     f"Its {side} ports are {known[0]}–{known[-1]}." if known
                     else "Use its other side.")  # fmt: skip
@@ -518,12 +523,14 @@ def describe_end(terms: tuple[Termination, ...]) -> str:
     --------
     >>> describe_end((Termination("FP-A1", "rear", "MPO 1"),))
     'FP-A1 rear MPO 1'
+    >>> describe_end((Termination("SW-1", "interface", "1"),))
+    'SW-1 interface 1'
     """
     devices = {(t.device, t.side) for t in terms}
     if len(devices) != 1:
         raise ICTDesignError("A line writes one device and side for each end of a cable.")
     device, side = devices.pop()
-    where = " rear" if side == "rear" else ""
+    where = f" {side}" if side != "front" else ""
     return f"{_quoted(device)}{where} {_ports(terms)}"
 
 

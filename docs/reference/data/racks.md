@@ -20,6 +20,11 @@ circuits behind each port, default 1), an optional name pattern ("{n}" is the
 number) and connector (a footprint slug, for types such as "other"). Each LC
 is its own port. Front ports map onto rear port positions in order, as NetBox
 assigns them, so 48 LC front ports fill 4 MPO-12 rear ports.
+interfaces: NetBox interface templates: a type (a NetBox interface type slug),
+a count, a name pattern, an optional cage (transceiver module bays, per_cage
+to each), mgmt_only, and the plug a cable lands with: connector (a NetBox port
+type, "8p8c" by default for twisted-pair types) and positions (2 for a duplex
+optic, transmit then receive).
 power_ports and power_outlets: NetBox power port and power outlet templates:
 a type (a NetBox power port or outlet type slug), a count, a name pattern,
 and a power port's maximum_draw and allocated_draw (watts each) or an
@@ -79,7 +84,7 @@ product you buy.
 
 31 rows.
 
-| `slug` | `model` | `u_height` | `depth_mm` | `is_full_depth` | `weight_kg` | `airflow` | `exclude_from_utilization` | `role` | `front_ports` | `rear_ports` | `maximum_draw` | `allocated_draw` | `power_ports` | `power_outlets` | `manufacturer` | `interfaces` | `part_number` | Source |
+| `slug` | `model` | `u_height` | `depth_mm` | `is_full_depth` | `weight_kg` | `airflow` | `exclude_from_utilization` | `role` | `front_ports` | `rear_ports` | `maximum_draw` | `allocated_draw` | `interfaces` | `power_ports` | `power_outlets` | `manufacturer` | `part_number` | Source |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | blank-1u | Blanking panel, 1U | 1 | 20 | false | 0.3 | passive | true | blank |  |  |  |  |  |  |  |  |  | [1] |
 | blank-2u | Blanking panel, 2U | 2 | 20 | false | 0.5 | passive | true | blank |  |  |  |  |  |  |  |  |  | [1] |
@@ -90,28 +95,28 @@ product you buy.
 | cable-manager-1u | Horizontal cable manager, 1U | 1 | 100 | false | 1 | passive | false | cable-management |  |  |  |  |  |  |  |  |  | [1] |
 | cable-manager-2u | Horizontal cable manager, 2U | 2 | 100 | false | 1.8 | passive |  | cable-management |  |  |  |  |  |  |  |  |  | [1] |
 | shelf-1u | Shelf, 1U, vented | 1 | 650 | true | 3 | passive |  | shelf |  |  |  |  |  |  |  |  |  | [1] |
-| switch-48-1u | Switch, 48-port, 1U | 1 | 450 | false | 6 | front-to-rear |  | network |  |  | 450 | 150 |  |  |  |  |  | [5] |
-| switch-48-poe-1u | Switch, 48-port PoE, 1U | 1 | 450 | false | 7.5 | front-to-rear |  | network |  |  | 1100 | 700 |  |  |  |  |  | [6] |
-| server-1u | Server, 1U | 1 | 750 | true | 18 | front-to-rear |  | server |  |  | 800 | 400 | [{type = iec-60320-c14, count = 2, maximum_draw = 800, allocated_draw = 200}] |  |  |  |  | [7] |
-| server-2u | Server, 2U | 2 | 750 | true | 27 | front-to-rear |  | server |  |  | 1400 | 650 |  |  |  |  |  | [8] |
-| ups-2u | UPS, 2U, 1500 VA | 2 | 600 | true | 28 | front-to-rear |  | power |  |  | 100 | 50 |  |  |  |  |  | [9] |
-| pdu-1u | PDU, horizontal, 1U | 1 | 200 | false | 2 | passive |  | power |  |  |  |  | [{type = iec-60320-c20, name = Input}] | [{type = iec-60320-c13, count = 8, power_port = Input}] |  |  |  | [10] |
-| nvidia-dgx-h100 | NVIDIA DGX H100 | 8 |  |  | 130.45 | front-to-rear |  | server |  |  | 10200 |  |  |  | NVIDIA | [{type = 400gbase-x-osfp, count = 8, name = ib{n}, cage = osfp{n}, per_cage =… |  | [11] |
-| nvidia-dgx-h200 | NVIDIA DGX H200 | 8 |  |  | 130.45 | front-to-rear |  | server |  |  | 10200 |  |  |  | NVIDIA | [{type = 400gbase-x-osfp, count = 8, name = ib{n}, cage = osfp{n}, per_cage =… |  | [11] |
-| nvidia-dgx-b200 | NVIDIA DGX B200 | 10 |  |  | 142 | front-to-rear |  | server |  |  | 14300 |  |  |  | NVIDIA | [{type = 400gbase-x-osfp, count = 8, name = ib{n}, cage = osfp{n}, per_cage =… |  | [12] |
-| nvidia-dgx-b300 | NVIDIA DGX B300 | 10 |  |  |  | front-to-rear |  | server |  |  |  |  |  |  | NVIDIA | [{type = 800gbase-x-osfp, count = 8, name = ib{n}, cage = osfp{n}}, {type = 4… |  | [13] |
-| nvidia-dgx-b300-ndr | NVIDIA DGX B300 (NDR) | 10 |  |  |  | front-to-rear |  | server |  |  |  |  |  |  | NVIDIA | [{type = 400gbase-x-osfp, count = 16, name = ib{n}, cage = osfp{n}, per_cage … |  | [14] |
-| nvidia-gb200-compute-tray | NVIDIA GB200 NVL72 compute tray | 1 |  |  |  |  |  | server |  |  |  |  |  |  | NVIDIA | [{type = 400gbase-x-osfp, count = 4, name = ib{n}, cage = osfp{n}}, {type = 2… |  | [15] |
-| nvidia-gb300-compute-tray | NVIDIA GB300 NVL72 compute tray | 1 |  |  |  |  |  | server |  |  |  |  |  |  | NVIDIA | [{type = 800gbase-x-osfp, count = 4, name = ib{n}, cage = osfp{n}}, {type = 4… |  | [16] |
-| nvidia-vera-rubin-compute-tray | NVIDIA Vera Rubin NVL72 compute tray | 1 |  |  |  |  |  | server |  |  |  |  |  |  | NVIDIA | [{type = 800gbase-x-osfp, count = 8, name = ib{n}, cage = osfp{n}}, {type = 4… |  | [17] |
-| nvidia-dgx-rubin-nvl8 | NVIDIA DGX Rubin NVL8 | 10 |  |  |  |  |  | server |  |  |  |  |  |  | NVIDIA | [{type = 800gbase-x-osfp, count = 8, name = ib{n}, cage = osfp{n}}, {type = 4… |  | [18] |
-| amd-helios-compute-tray | AMD Helios compute tray (provisional) | 1 |  |  |  |  |  | server |  |  |  |  |  |  | AMD | [{type = 800gbase-x-osfp, count = 12, name = ib{n}, cage = osfp{n}}, {type = … |  | [19] |
-| nvidia-qm9700 | NVIDIA Quantum-2 QM9700 | 1 |  |  |  | front-to-rear |  | network |  |  |  |  |  |  | NVIDIA | [{type = 400gbase-x-osfp, count = 64, name = p{n}, cage = osfp{n}, per_cage =… | MQM9700-NS2F | [20] |
-| nvidia-q3400 | NVIDIA Quantum-X800 Q3400-RA | 4 |  |  |  | front-to-rear |  | network |  |  |  |  |  |  | NVIDIA | [{type = 800gbase-x-osfp, count = 144, name = p{n}, cage = osfp{n}, per_cage … |  | [21] |
-| nvidia-sn5600 | NVIDIA Spectrum-4 SN5600 | 2 |  |  |  | front-to-rear |  | network |  |  |  |  |  |  | NVIDIA | [{type = 400gbase-x-osfp, count = 128, name = p{n}, cage = osfp{n}, per_cage … |  | [22] |
-| nvidia-sn2201 | NVIDIA Spectrum SN2201 | 1 |  |  |  | front-to-rear |  | network |  |  |  |  |  |  | NVIDIA | [{type = 1000base-t, count = 48, name = p{n}}, {type = 100gbase-x-qsfp28, cou… |  | [23] |
-| nvidia-ufm-appliance | NVIDIA UFM Enterprise appliance | 1 |  |  |  |  |  | server |  |  |  |  |  |  | NVIDIA | [{type = 400gbase-x-osfp, count = 4, name = ib{n}, cage = osfp{n}}, {type = 1… |  | [24] |
-| generic-switch-128x800g | Ethernet switch, 128 x 800G (provisional) | 4 |  |  |  | front-to-rear |  | network |  |  |  |  |  |  |  | [{type = 800gbase-x-osfp, count = 128, name = p{n}, cage = osfp{n}, per_cage … |  | [25] |
+| switch-48-1u | Switch, 48-port, 1U | 1 | 450 | false | 6 | front-to-rear |  | network |  |  | 450 | 150 | [{type = 1000base-t, count = 48}, {type = 10gbase-x-sfpp, count = 4, name = u… | [{type = iec-60320-c14, count = 2, name = PSU{n}, maximum_draw = 450, allocate…] |  |  |  | [5] |
+| switch-48-poe-1u | Switch, 48-port PoE, 1U | 1 | 450 | false | 7.5 | front-to-rear |  | network |  |  | 1100 | 700 | [{type = 1000base-t, count = 48}, {type = 10gbase-x-sfpp, count = 4, name = u… | [{type = iec-60320-c14, count = 2, name = PSU{n}, maximum_draw = 1100, allocat…] |  |  |  | [6] |
+| server-1u | Server, 1U | 1 | 750 | true | 18 | front-to-rear |  | server |  |  | 800 | 400 | [{type = 10gbase-t, count = 2, name = eth{n}}, {type = 1000base-t, name = bmc… | [{type = iec-60320-c14, count = 2, maximum_draw = 800, allocated_draw = 200}] |  |  |  | [7] |
+| server-2u | Server, 2U | 2 | 750 | true | 27 | front-to-rear |  | server |  |  | 1400 | 650 | [{type = 10gbase-t, count = 2, name = eth{n}}, {type = 1000base-t, name = bmc… | [{type = iec-60320-c14, count = 2, maximum_draw = 1400, allocated_draw = 325}] |  |  |  | [8] |
+| ups-2u | UPS, 2U, 1500 VA | 2 | 600 | true | 28 | front-to-rear |  | power |  |  | 100 | 50 | [{type = 1000base-t, name = mgmt, mgmt_only = true}] |  |  |  |  | [9] |
+| pdu-1u | PDU, horizontal, 1U | 1 | 200 | false | 2 | passive |  | power |  |  |  |  |  | [{type = iec-60320-c20, name = Input}] | [{type = iec-60320-c13, count = 8, power_port = Input}] |  |  | [10] |
+| nvidia-dgx-h100 | NVIDIA DGX H100 | 8 |  |  | 130.45 | front-to-rear |  | server |  |  | 10200 |  | [{type = 400gbase-x-osfp, count = 8, name = ib{n}, cage = osfp{n}, per_cage =… |  |  | NVIDIA |  | [11] |
+| nvidia-dgx-h200 | NVIDIA DGX H200 | 8 |  |  | 130.45 | front-to-rear |  | server |  |  | 10200 |  | [{type = 400gbase-x-osfp, count = 8, name = ib{n}, cage = osfp{n}, per_cage =… |  |  | NVIDIA |  | [11] |
+| nvidia-dgx-b200 | NVIDIA DGX B200 | 10 |  |  | 142 | front-to-rear |  | server |  |  | 14300 |  | [{type = 400gbase-x-osfp, count = 8, name = ib{n}, cage = osfp{n}, per_cage =… |  |  | NVIDIA |  | [12] |
+| nvidia-dgx-b300 | NVIDIA DGX B300 | 10 |  |  |  | front-to-rear |  | server |  |  |  |  | [{type = 800gbase-x-osfp, count = 8, name = ib{n}, cage = osfp{n}}, {type = 4… |  |  | NVIDIA |  | [13] |
+| nvidia-dgx-b300-ndr | NVIDIA DGX B300 (NDR) | 10 |  |  |  | front-to-rear |  | server |  |  |  |  | [{type = 400gbase-x-osfp, count = 16, name = ib{n}, cage = osfp{n}, per_cage … |  |  | NVIDIA |  | [14] |
+| nvidia-gb200-compute-tray | NVIDIA GB200 NVL72 compute tray | 1 |  |  |  |  |  | server |  |  |  |  | [{type = 400gbase-x-osfp, count = 4, name = ib{n}, cage = osfp{n}}, {type = 2… |  |  | NVIDIA |  | [15] |
+| nvidia-gb300-compute-tray | NVIDIA GB300 NVL72 compute tray | 1 |  |  |  |  |  | server |  |  |  |  | [{type = 800gbase-x-osfp, count = 4, name = ib{n}, cage = osfp{n}}, {type = 4… |  |  | NVIDIA |  | [16] |
+| nvidia-vera-rubin-compute-tray | NVIDIA Vera Rubin NVL72 compute tray | 1 |  |  |  |  |  | server |  |  |  |  | [{type = 800gbase-x-osfp, count = 8, name = ib{n}, cage = osfp{n}}, {type = 4… |  |  | NVIDIA |  | [17] |
+| nvidia-dgx-rubin-nvl8 | NVIDIA DGX Rubin NVL8 | 10 |  |  |  |  |  | server |  |  |  |  | [{type = 800gbase-x-osfp, count = 8, name = ib{n}, cage = osfp{n}}, {type = 4… |  |  | NVIDIA |  | [18] |
+| amd-helios-compute-tray | AMD Helios compute tray (provisional) | 1 |  |  |  |  |  | server |  |  |  |  | [{type = 800gbase-x-osfp, count = 12, name = ib{n}, cage = osfp{n}}, {type = … |  |  | AMD |  | [19] |
+| nvidia-qm9700 | NVIDIA Quantum-2 QM9700 | 1 |  |  |  | front-to-rear |  | network |  |  |  |  | [{type = 400gbase-x-osfp, count = 64, name = p{n}, cage = osfp{n}, per_cage =… |  |  | NVIDIA | MQM9700-NS2F | [20] |
+| nvidia-q3400 | NVIDIA Quantum-X800 Q3400-RA | 4 |  |  |  | front-to-rear |  | network |  |  |  |  | [{type = 800gbase-x-osfp, count = 144, name = p{n}, cage = osfp{n}, per_cage … |  |  | NVIDIA |  | [21] |
+| nvidia-sn5600 | NVIDIA Spectrum-4 SN5600 | 2 |  |  |  | front-to-rear |  | network |  |  |  |  | [{type = 400gbase-x-osfp, count = 128, name = p{n}, cage = osfp{n}, per_cage … |  |  | NVIDIA |  | [22] |
+| nvidia-sn2201 | NVIDIA Spectrum SN2201 | 1 |  |  |  | front-to-rear |  | network |  |  |  |  | [{type = 1000base-t, count = 48, name = p{n}}, {type = 100gbase-x-qsfp28, cou… |  |  | NVIDIA |  | [23] |
+| nvidia-ufm-appliance | NVIDIA UFM Enterprise appliance | 1 |  |  |  |  |  | server |  |  |  |  | [{type = 400gbase-x-osfp, count = 4, name = ib{n}, cage = osfp{n}}, {type = 1… |  |  | NVIDIA |  | [24] |
+| generic-switch-128x800g | Ethernet switch, 128 x 800G (provisional) | 4 |  |  |  | front-to-rear |  | network |  |  |  |  | [{type = 800gbase-x-osfp, count = 128, name = p{n}, cage = osfp{n}, per_cage … |  |  |  |  | [25] |
 
 **Sources**
 
@@ -119,11 +124,11 @@ product you buy.
 2. Generic: typical loaded weight of a 24-port Category 6A panel
 3. Generic: typical loaded weight of a 48-port Category 6A panel
 4. Generic: typical rack-mount fiber enclosure with cassettes
-5. Generic: typical 48-port access switch without PoE load
-6. Generic: typical 48-port PoE access switch at a planned PoE budget
-7. Generic: typical 1U two-socket server, two power supplies sharing the load
-8. Generic: typical 2U two-socket server
-9. Generic: typical 1500 VA line-interactive rack UPS (own losses)
+5. Generic: typical 48-port access switch without PoE load: 48 RJ45 ports, 4 SFP+ uplinks taking duplex LC optics, an RJ45 management port, two power supplies sharing the load
+6. Generic: typical 48-port PoE access switch at a planned PoE budget: 48 RJ45 ports, 4 SFP+ uplinks taking duplex LC optics, an RJ45 management port, two power supplies sharing the load
+7. Generic: typical 1U two-socket server, two power supplies sharing the load, two 10GBASE-T ports and an RJ45 BMC port
+8. Generic: typical 2U two-socket server, two power supplies sharing the load, two 10GBASE-T ports and an RJ45 BMC port
+9. Generic: typical 1500 VA line-interactive rack UPS (own losses), with an RJ45 network management card
 10. Generic: a 16 A basic PDU, C20 inlet and eight C13 outlets
 11. NVIDIA DGX H100/H200 user guide: 8U, 10.2 kW; four twin-port OSFP cages for eight ConnectX-7 400G compute ports; two dual-port ConnectX-7 400G for storage and in-band; 1 GbE BMC
 12. NVIDIA DGX B200 user guide: 10U, 14.3 kW; four twin-port OSFP cages for eight ConnectX-7 400G compute ports; two dual-port BlueField-3 400G for storage and in-band; 1 GbE BMC

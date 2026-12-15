@@ -140,6 +140,8 @@ def connector_for(netbox_type: str, slug: str = "") -> Connector | None:
     if netbox_type == "other":  # NetBox's catch-all says nothing about the footprint
         return None
     found = [c for c in connectors().values() if c.netbox_type == netbox_type]
+    if len(found) > 1:  # the type's own footprint first: 8p8c a keystone, not an equipment jack
+        found = [c for c in found if c.slug == netbox_type]
     return found[0] if len(found) == 1 else None
 
 

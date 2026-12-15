@@ -272,8 +272,8 @@ U37 SW-A02-2, switch-48-poe-1u
 
 A cross-connect is its racks, each written as above, then a line for each cable: the ports
 on its A end, `to`, the ports on its B end, and what the cable is. An end is a device's name,
-`rear` for its rear ports, and the ports: one, a range such as `1-2`, or several joined with
-`+`. What the cable is can be an assembly (by its slug, part number or line, a hybrid cable
+`rear` for its rear ports or `interface` for its network interfaces, and the ports: one, a
+range such as `1-2`, or several joined with `+`. What the cable is can be an assembly (by its slug, part number or line, a hybrid cable
 among them), or a plain cable by its NetBox type with a length and a
 label. `status planned` goes last. The cables become a
 [`connections.Plant`](../reference/cabling/connections.md), and `drawing()` routes them
@@ -306,6 +306,39 @@ between the racks with [`cabling.crossconnect`](../reference/cabling/crossconnec
 
 <!-- output: d as text-cross-connect.svg -->
 ![Two wall cabinets drawn from their text, with the patch cords routed between their ports](images/text-cross-connect.svg)
+
+A switch has interfaces rather than front ports, as in NetBox, so an end on a switch names its
+interfaces, and needs no `interface` when the device has no front ports. The generic switch
+has 48 RJ45 ports, four SFP+ uplinks (`uplink1` to `uplink4`) taking duplex LC optics and a
+management port (`mgmt`), so a TR's panels patch straight to it:
+
+```pycon
+>>> tr = parse(
+...     """
+... cross-connect "TR-2 rack A"
+... rack A, generic-2-post-45u
+... U44 FP-A1, fiber-enclosure-1u
+... U43 PP-A1, patch-panel-24-1u
+... U42 cable-manager-1u
+... U41 SW-A1, switch-48-poe-1u
+... PP-A1 1-6 to SW-A1 1-6, cat6a, 1 m
+... FP-A1 1-2 to SW-A1 uplink1, lc-lc-duplex-om4-2m
+... """
+... )
+>>> tr.plant.problems()
+[]
+>>> tr.plant.cables[0].b_terminations[0]
+Termination(device='SW-A1', side='interface', port='1')
+>>> d = tr.drawing()
+>>> d.desc
+'6 cable runs between 1 racks, front face. Not drawn (an end is not on this face): cable 2 (FP-A1 front 1 to SW-A1 interface uplink1), cable 2 (FP-A1 front 2 to SW-A1 interface uplink1).'
+```
+
+<!-- output: d as text-cross-connect-switch.svg -->
+![A 2-post rack with a patch panel cabled to a PoE switch's RJ45 ports](images/text-cross-connect-switch.svg)
+
+The uplink's optic sits in a transceiver cage, which elevations don't draw yet, so the drawing
+lists that cord instead of routing it.
 
 `parse` runs the plant's checks, and each problem points at its line and the end it is
 about: a port cabled twice, a plug that does not fit the port, or a cord whose plugs do not
