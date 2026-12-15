@@ -1,0 +1,148 @@
+# Wireless access points: generic types by Wi-Fi generation, with their radios. Read by
+# ictdesign.network.wireless.wifi.
+#
+# [[access_point]]: generation is wifi5, wifi6, wifi6e or wifi7 (IEEE 802.11ac, ax, ax in
+# 6 GHz, be); environment indoor or outdoor; ports is how many outlet ports (cables) it takes;
+# pd_class is the IEEE 802.3 power class it needs for every radio at full power (classes in
+# poe.toml); draw_w its typical full draw; mounting ceiling, wall or pole.
+# [[radio]]: one radio of an access point (access_point names its slug): its band (a Wi-Fi
+# band of rf_bands.toml), spatial streams, the most conducted power per chain it is planned at
+# (tx_dbm, before regulatory limits) and the gain of its integrated antenna (gain_dbi).
+#
+# Generic planning rows, typical of the generation and class: a maker's model, with its
+# radios, power and antenna patterns from its data sheet, is a row of the user's own, never
+# copied here. Every figure needs validation against the access point a project buys.
+
+[[access_point]]
+slug = "wifi6-2x2"
+name = "Wi-Fi 6 access point, 2x2, dual band"
+generation = "wifi6"
+environment = "indoor"
+ports = 1
+pd_class = 4
+draw_w = 16.0
+mounting = "ceiling"
+source = "Generic planning row: a dual-band 802.11ax access point within IEEE 802.3at class 4, typical of the class; needs validation"
+
+[[access_point]]
+slug = "wifi6e-tri-band"
+name = "Wi-Fi 6E access point, tri band"
+generation = "wifi6e"
+environment = "indoor"
+ports = 1
+pd_class = 5
+draw_w = 27.0
+mounting = "ceiling"
+source = "Generic planning row: a tri-band 802.11ax access point needing IEEE 802.3bt class 5 for full function, typical of the class; needs validation"
+
+[[access_point]]
+slug = "wifi7-tri-band"
+name = "Wi-Fi 7 access point, tri band"
+generation = "wifi7"
+environment = "indoor"
+ports = 2
+pd_class = 6
+draw_w = 38.0
+mounting = "ceiling"
+source = "Generic planning row: a tri-band 802.11be access point with two uplinks needing IEEE 802.3bt class 6, typical of the class; needs validation"
+
+[[access_point]]
+slug = "wifi6-outdoor"
+name = "Wi-Fi 6 access point, outdoor, dual band"
+generation = "wifi6"
+environment = "outdoor"
+ports = 1
+pd_class = 4
+draw_w = 20.0
+mounting = "pole"
+source = "Generic planning row: an outdoor dual-band 802.11ax access point within IEEE 802.3at class 4, typical of the class; needs validation"
+
+[[radio]]
+slug = "wifi6-2x2-2g4"
+access_point = "wifi6-2x2"
+band = "wifi-2g4"
+streams = 2
+tx_dbm = 20
+gain_dbi = 4
+source = "Generic planning row, typical of the class; needs validation"
+
+[[radio]]
+slug = "wifi6-2x2-5g"
+access_point = "wifi6-2x2"
+band = "wifi-5g"
+streams = 2
+tx_dbm = 20
+gain_dbi = 5
+source = "Generic planning row, typical of the class; needs validation"
+
+[[radio]]
+slug = "wifi6e-tri-band-2g4"
+access_point = "wifi6e-tri-band"
+band = "wifi-2g4"
+streams = 2
+tx_dbm = 20
+gain_dbi = 4
+source = "Generic planning row, typical of the class; needs validation"
+
+[[radio]]
+slug = "wifi6e-tri-band-5g"
+access_point = "wifi6e-tri-band"
+band = "wifi-5g"
+streams = 4
+tx_dbm = 20
+gain_dbi = 5
+source = "Generic planning row, typical of the class; needs validation"
+
+[[radio]]
+slug = "wifi6e-tri-band-6g"
+access_point = "wifi6e-tri-band"
+band = "wifi-6g"
+streams = 2
+tx_dbm = 18
+gain_dbi = 5
+source = "Generic planning row, typical of the class; needs validation"
+
+[[radio]]
+slug = "wifi7-tri-band-2g4"
+access_point = "wifi7-tri-band"
+band = "wifi-2g4"
+streams = 2
+tx_dbm = 20
+gain_dbi = 4
+source = "Generic planning row, typical of the class; needs validation"
+
+[[radio]]
+slug = "wifi7-tri-band-5g"
+access_point = "wifi7-tri-band"
+band = "wifi-5g"
+streams = 4
+tx_dbm = 20
+gain_dbi = 5
+source = "Generic planning row, typical of the class; needs validation"
+
+[[radio]]
+slug = "wifi7-tri-band-6g"
+access_point = "wifi7-tri-band"
+band = "wifi-6g"
+streams = 4
+tx_dbm = 18
+gain_dbi = 5
+source = "Generic planning row, typical of the class; needs validation"
+
+[[radio]]
+slug = "wifi6-outdoor-2g4"
+access_point = "wifi6-outdoor"
+band = "wifi-2g4"
+streams = 2
+tx_dbm = 23
+gain_dbi = 5
+source = "Generic planning row, typical of the class; needs validation"
+
+[[radio]]
+slug = "wifi6-outdoor-5g"
+access_point = "wifi6-outdoor"
+band = "wifi-5g"
+streams = 2
+tx_dbm = 23
+gain_dbi = 6
+source = "Generic planning row, typical of the class; needs validation"

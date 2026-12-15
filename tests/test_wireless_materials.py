@@ -8,6 +8,8 @@ from ictdesign.network.wireless.materials import (
     MaterialError,
     Wall,
     crossed,
+    element,
+    elements,
     material,
     materials,
 )
@@ -109,3 +111,26 @@ def test_crossed_orders_and_angles():
     # touching an end or running along a wall is not a crossing
     assert crossed([a], (0, 5), (4, 5)) == []
     assert crossed([side], (0, 3), (10, 3)) == []
+
+
+# --- building elements ---------------------------------------------------------------------
+
+
+def test_every_element_names_a_known_material_at_a_positive_thickness():
+    found = elements()
+    assert len(found) >= 8
+    for e in found:
+        assert material(e.material) and e.thickness_mm > 0 and e.source
+
+
+def test_an_element_loses_what_its_material_slab_does():
+    e = element("concrete-8")
+    assert e.loss_db(5500) == material("concrete").slab_loss_db(5500, thickness_m=0.203)
+    assert e.wall((0, 0), (1000, 0)).loss_db_at(5500) == e.loss_db(5500)
+
+
+def test_an_element_refuses_frequencies_its_material_has_no_values_for():
+    with pytest.raises(MaterialError, match="not at 770 MHz"):
+        element("gypsum-board-5-8").loss_db(770)
+    with pytest.raises(MaterialError, match="No element 'adobe'"):
+        element("adobe")

@@ -16,6 +16,8 @@ video, access control, intrusion and perimeter detection (#412).
   capacity after RAID, and the streams' load on its uplink
 * ``coverage``: each camera's field of view on the plan in DORI bands, cut short behind walls
   and columns, the share of a room served at a task, its gaps, and a coverage plan
+* ``lighting``: whether a scene's light lets a camera serve its task, in color, monochrome or
+  by its own infrared, and whether that infrared reaches the task's band
 
 Code values the package rests on are planning values: every data row carries
 ``needs_validation`` until it has been checked against the edition it cites (IBC 2021 for

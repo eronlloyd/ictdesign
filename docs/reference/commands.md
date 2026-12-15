@@ -65,6 +65,7 @@ Accept a link from its OTDR traces: events against the design.
 | `--b-to-a` *B_TO_A* | the traces from the B end, for bidirectional losses |
 | `--grade` *GRADE* | connection attenuation grade (default: TIA) (default ``) |
 | `--rl-grade` *RL_GRADE* | return loss grade, for reflectance limits (default ``) |
+| `--fiber-length-factor` *FIBER_LENGTH_FACTOR* | meters of fiber per meter of cable, for stranded cable (such as 1.02) (default `1`) |
 | `--analyze` | find the events in the samples instead of using the instrument's |
 
 ## `ictutils grid`

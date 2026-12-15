@@ -1,0 +1,102 @@
+# Built-in style: cable trays in plan as Revit's default cable tray types draw them at fine
+# detail: thin black outlines on white, the rails as double lines, rungs as thin bars, no
+# fill. pathways.detail.pathway_plan(look="revit") applies it; any drawing whose styles follow
+# the same names (rail-<material>, rung-<material>...) can take it too. The look follows
+# Revit's default object style for cable trays as seen in its plans; no file of Revit's is
+# reproduced here.
+
+[style]
+name = "Revit-like cable trays"
+schema = 1
+source = "ictdesign.dev"
+description = "Cable trays as Revit's default types draw them in plan at fine detail"
+merge = "replace"  # each style takes the place of the drawing's, whole
+
+# Exact names first; then each other style takes the first pattern that matches its name.
+[styles.riser-x]
+stroke = "#000000"
+width = 8.0
+layer = "pathways/carriers"
+
+[styles.riser-key]  # the legend's riser swatch keeps the plan's own look
+fill = "#ffffff"
+stroke = "#3d3d3a"
+width = 12.0
+layer = "notes"
+
+[styles.waterfall-edge]  # a waterfall's edge keeps the plan's own look
+stroke = "#3d3d3a"
+width = 6.0
+layer = "pathways/waterfalls"
+
+[styles.rail-ink]
+stroke = "#000000"
+width = 25.0
+layer = "pathways/carriers"
+
+[styles.tray-open]
+fill = "#ffffff"
+layer = "pathways/carriers"
+
+[styles.splice]
+fill = "#ffffff"
+stroke = "#000000"
+width = 8.0
+layer = "pathways/carriers"
+
+[styles.type]  # the legend's swatch for a tray type
+fill = "#ffffff"
+stroke = "#000000"
+width = 8.0
+layer = "notes"
+
+[styles."rail-edge-*"]
+stroke = "#ffffff"
+width = 19.0
+layer = "pathways/carriers"
+
+[styles."mesh-*"]
+stroke = "#6b6b6b"
+width = 4.0
+layer = "pathways/carriers"
+
+[styles."wire-*"]
+stroke = "#000000"
+width = 12.0
+layer = "pathways/carriers"
+
+[styles."rail-*"]
+fill = "#ffffff"
+stroke = "#000000"
+width = 8.0
+layer = "pathways/carriers"
+
+[styles."rung-*"]
+fill = "#ffffff"
+stroke = "#000000"
+width = 8.0
+layer = "pathways/carriers"
+
+[styles."bottom-*"]
+fill = "#ffffff"
+stroke = "#000000"
+width = 8.0
+layer = "pathways/carriers"
+
+[styles."carrier-*"]
+fill = "#ffffff"
+stroke = "#000000"
+width = 8.0
+layer = "pathways/carriers"
+
+[styles."waterfall-*"]
+fill = "#ffffff"
+stroke = "#000000"
+width = 8.0
+layer = "pathways/carriers"
+
+[styles."riser-*"]
+fill = "#ffffff"
+stroke = "#000000"
+width = 8.0
+layer = "pathways/carriers"
