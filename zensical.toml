@@ -348,6 +348,7 @@ nav = [
     { "mcp" = "reference/mcp.md" },
     { "precision" = "reference/precision.md" },
     { "problems" = "reference/problems.md" },
+    { "provisions" = "reference/provisions.md" },
     { "refsheets" = "reference/refsheets.md" },
     { "routing" = "reference/routing.md" },
     { "serialize" = "reference/serialize.md" },

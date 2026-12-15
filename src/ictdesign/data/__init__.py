@@ -61,6 +61,8 @@ categories by BHMA standard, lock functions and finishes) and ``security_video.t
 ``pens.toml`` (the ISO 128-2 line widths drawing sets print in, and the pen each standard layer
 takes) and ``transport.toml`` (road envelopes and trailers that prefab modules ship on) and
 ``modules.toml`` (generic module types: rows, pods, power and cooling blocks, hall blocks).
+The ``provisions/`` folder holds one file per code or standard edition: its requirements and
+recommendations, one discrete point per row (``ictdesign.provisions``).
 """
 
 import tomllib

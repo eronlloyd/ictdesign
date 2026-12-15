@@ -1,0 +1,94 @@
+# NFPA 70, the National Electrical Code: the provisions the library checks or plans to check,
+# one discrete point per row, cited by article and section and never quoted (#639).
+#
+# [document]: the edition is the one the library's other data cite (clearances.toml,
+#   routing_rules.toml); check the edition adopted where you build.
+# [[provision]]: point = the provision's path in this file ("/" between levels); clause = the
+#   section cited; kind = requirement, recommendation, permission or information; summary =
+#   our own words; check = the library check that tests it; coverage = covered, partial,
+#   not-covered or out-of-scope (a parent's comes from its children). Every row is proposed
+#   until reviewed, and the kinds are our reading, to be confirmed against the code.
+
+[document]
+slug = "nfpa-70"
+name = "NFPA 70, National Electrical Code"
+edition = "2023"
+authority = "code"
+source = "NFPA 70 (NEC) 2023, articles as cited by the library's data files; needs validation (#639)"
+
+[[provision]]
+point = "working-space"
+clause = "110.26(A)"
+kind = "requirement"
+summary = "Working space in front of electrical equipment serviced while energized"
+source = "NFPA 70 (NEC) 110.26(A); spaces.clearances working_space rows (needs validation, pending)"
+
+[[provision]]
+point = "working-space/depth"
+clause = "110.26(A)(1)"
+kind = "requirement"
+summary = "Depth by voltage to ground and condition"
+check = "spaces.clearances.working_space"
+coverage = "covered"
+source = "NFPA 70 (NEC) 110.26(A)(1); data/clearances.toml [[working_space]] (needs validation, pending)"
+
+[[provision]]
+point = "working-space/width"
+clause = "110.26(A)(2)"
+kind = "requirement"
+summary = "Width of the equipment or the minimum, whichever is greater"
+check = "spaces.clearances.working_space"
+coverage = "covered"
+source = "NFPA 70 (NEC) 110.26(A)(2); data/clearances.toml [[working_space]] (needs validation, pending)"
+
+[[provision]]
+point = "working-space/height"
+clause = "110.26(A)(3)"
+kind = "requirement"
+summary = "Height of the equipment or the minimum, whichever is greater"
+check = "spaces.clearances.working_space"
+coverage = "covered"
+source = "NFPA 70 (NEC) 110.26(A)(3); data/clearances.toml [[working_space]] (needs validation, pending)"
+
+[[provision]]
+point = "communications"
+clause = "800, 770"
+kind = "information"
+summary = "Communications and optical fiber cables in buildings"
+source = "NFPA 70 (NEC) articles 800 and 770; data/routing_rules.toml (needs validation, pending)"
+
+[[provision]]
+point = "communications/separate-from-power"
+clause = "800.133(A)"
+kind = "requirement"
+summary = "Communications cables kept out of raceways and enclosures with power conductors"
+check = "routing.rules:shared-with-power"
+coverage = "covered"
+source = "NFPA 70 (NEC) 800.133(A); data/routing_rules.toml shared-with-power (needs validation, pending)"
+
+[[provision]]
+point = "communications/fiber-separate-from-power"
+clause = "770.133(A)"
+kind = "requirement"
+summary = "Conductive optical fiber cables kept out of enclosures with power conductors"
+check = "routing.rules:shared-with-power"
+coverage = "covered"
+source = "NFPA 70 (NEC) 770.133(A); data/routing_rules.toml shared-with-power (needs validation, pending)"
+
+[[provision]]
+point = "communications/plenum-listing"
+clause = "800.113, 770.113"
+kind = "requirement"
+summary = "Only plenum-listed cables in spaces used for environmental air"
+check = "routing.rules:plenum-listing"
+coverage = "covered"
+source = "NFPA 70 (NEC) 800.113 and 770.113; data/routing_rules.toml plenum-listing (needs validation, pending)"
+
+[[provision]]
+point = "communications/entrance-length"
+clause = "770.48(A), 800.48"
+kind = "requirement"
+summary = "Unlisted outside plant cable limited in length past the building entrance"
+check = "routing.rules:entrance-length"
+coverage = "covered"
+source = "NFPA 70 (NEC) 770.48(A) and 800.48; data/routing_rules.toml entrance-length (needs validation, pending)"
