@@ -5,7 +5,6 @@ authors:
 categories:
   - New features
 slug: otdr-both-ends
-draft: false
 description: "Pair a fiber's OTDR traces from its two ends, average them into one true trace, and check every event's mean loss on one acceptance sheet."
 tags:
   - optical

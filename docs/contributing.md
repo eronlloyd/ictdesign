@@ -308,11 +308,15 @@ URLs from `site_url`.
 ## Publish a post
 
 A new post starts as a draft: put `draft: true` in its front matter, after the `slug`, and
-merge it like any other page. Zensical leaves drafts out of the site, and
-`tests/test_docs.py` fails on a post that doesn't say `draft: true` or `draft: false`.
+merge it like any other page. Zensical leaves drafts out of the site.
 
 - Preview drafts with `uv run zensical serve`, which shows them.
-- Publish by a pull request that sets `draft: false`. The site updates when it merges.
+- Publish by a pull request that removes the `draft: true` line. The site updates when it
+  merges.
+- Never write `draft: false`: Zensical lets it override the date check below, so it publishes
+  a post at once, even one dated in the future. `tests/test_docs.py` fails on it, and the Docs
+  workflow fails before deploying a site that shows a draft or a post dated in the future
+  (`scripts/check_blog_site.py`).
 - To schedule instead, give the post a future `date` in the same pull request. A post dated in
   the future stays off the site (`draft_if_future_date` in `zensical.toml`) until the daily
   docs build at 09:15 UTC after its date. Times are UTC, since the build compares them with

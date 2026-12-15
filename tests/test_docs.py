@@ -219,11 +219,14 @@ PUBLISHED = [p for p in POSTS if not _draft(p)]
 
 
 @pytest.mark.parametrize("post", POSTS, ids=lambda p: p.name)
-def test_posts_say_whether_they_are_drafts(post):
-    """A new post starts as `draft: true` and is published by the pull request that sets
-    `draft: false`, so every post says which it is."""
-    assert re.search(r"^draft: (true|false)$", _front(post), re.M), (
-        "Add `draft: true` to the front matter (set it to false to publish the post)"
+def test_posts_never_say_draft_false(post):
+    """A new post starts as `draft: true` and is published by the pull request that removes
+    that line. `draft: false` would publish the post at once, even one dated in the future,
+    since Zensical lets it override `draft_if_future_date`: that put the 0.5.3 posts on the
+    site days early."""
+    drafts = re.findall(r"^draft:.*$", _front(post), re.M)
+    assert drafts in ([], ["draft: true"]), (
+        "Say `draft: true` for a draft; to publish or schedule the post, remove the line"
     )
 
 

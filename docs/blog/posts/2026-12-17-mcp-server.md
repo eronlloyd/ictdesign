@@ -5,7 +5,6 @@ authors:
 categories:
   - New features
 slug: mcp-server
-draft: false
 description: "ictdesign-mcp serves the library to AI agents over MCP: an agent proposes a design as text or a design document, and the library checks it and says what to change."
 tags:
   - cabling
