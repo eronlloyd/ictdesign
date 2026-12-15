@@ -61,7 +61,7 @@ Sections still to come from other threads, folded in as they arrive and merge on
 ## What's new
 
 - **IFC.** [`ifc`](../../reference/ifc/index.md) writes a layout as IFC4X3 or IFC4 through
-  IfcOpenShell, as the `ifc` extra: the site, building and storeys, spaces and zones, racks,
+  IfcOpenShell, as the `ifc` extra: the site, building and stories, spaces and zones, racks,
   cable carriers, fittings, supports and J-hooks with their fill, and routed cables, each with
   a stable GlobalId so a re-export changes only what changed. It reads the library's own files
   back to the same layout, byte for byte, and reads spaces, columns and walls from an
