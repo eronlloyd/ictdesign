@@ -18,6 +18,9 @@ smaller modules), stamped on a floor as many times as the design needs, turned a
 * ``interfaces``: where services cross a module's boundary (power, liquid, air, network,
   structure, controls, life safety), declared with ratings; ``Link``s between copies and
   ``check_links``.
+* ``transport``: whether a prefab module ships by road without a permit (``Route`` and
+  ``Trailer`` limits from ``data/transport.toml``, the US federal envelope first) and passes
+  the ``Opening``s and the lift on its way to its place.
 
 A module's sheets and its IFC mapping come in the next phases of #548.
 """
@@ -57,10 +60,12 @@ from .stamps import (
     row,
     stamp,
 )
+from .transport import Haul, Opening, Route, Trailer, routes, trailers, transport
 
 __all__ = ["Module", "ModuleError", "ModuleRack", "Override", "SubModule", "array", "flatten",
            "footprint", "grid", "name_of", "row", "stamp", "SERVICES", "Supply", "Balance",
            "CopyRollup", "Rollup", "capacity_plan", "rollup", "rollup_rows", "KINDS", "Problem",
            "ModuleFit", "check", "check_module", "fit", "INTERFACE_KINDS", "POWER_SYSTEMS",
            "Interface", "Link", "PlacedInterface", "check_interfaces", "check_links",
-           "placed"]  # fmt: skip
+           "placed", "Route", "Trailer", "Opening", "Haul", "routes", "trailers",
+           "transport"]  # fmt: skip

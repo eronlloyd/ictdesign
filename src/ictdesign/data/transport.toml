@@ -1,0 +1,46 @@
+# Transport limits for prefabricated modules shipped by road: the legal envelope of a route
+# and the trailers a module may ride on. Read by ictdesign.modules.transport (#548).
+#
+# [[route]]: a road network's legal envelope for a load on its trailer, without a permit:
+# overall width and height above the road, and gross vehicle weight. Over any of them the
+# haul needs an oversize or overweight permit, issued by each state the route crosses.
+#
+# [[trailer]]: a trailer type: the deck length a load sits on, the deck height above the road
+# (a load's height plus this is its height on the road) and the payload it carries within the
+# route's gross weight. Trailer figures are typical of the US fleet, not a maker's rating, and
+# differ by trailer, tractor and axle spread: they are planning figures (pending validation).
+#
+# The US profile is the federal one, which states may not narrow on the National Network.
+# Other countries come later as their own [[route]] rows.
+
+[[route]]
+slug = "us-national-network"
+name = "US National Network (federal limits)"
+width_in = 102
+height_in = 162
+gross_lb = 80000
+source = "FHWA Office of Operations, Freight Management, Federal Size Regulations for Commercial Motor Vehicles and Compilation of Existing State Size and Weight Limits (23 CFR 658.15 width, 658.17 weight): 102 in width on the National Network, 80,000 lb gross on the Interstate; no federal height limit, state limits run 13.6 to 14.6 ft, so 13 ft 6 in (162 in) is taken as the lowest common height (needs validation, pending)"
+
+[[trailer]]
+slug = "flatbed-48"
+name = "48 ft flatbed"
+deck_length_ft = 48
+deck_height_in = 60
+payload_lb = 48000
+source = "Typical US 48 ft flatbed semitrailer: 60 in deck height, about 48,000 lb legal payload; 48 ft is the shortest semitrailer a state must allow on the National Network (23 CFR 658.13, FHWA); deck height and payload are fleet typicals (needs validation, pending)"
+
+[[trailer]]
+slug = "step-deck-53"
+name = "53 ft step deck (lower deck)"
+deck_length_ft = 40
+deck_height_in = 40
+payload_lb = 48000
+source = "Typical US 53 ft step-deck (drop-deck) semitrailer: about 40 ft lower deck at about 40 in, about 48,000 lb legal payload; fleet typicals (needs validation, pending)"
+
+[[trailer]]
+slug = "rgn-29"
+name = "Removable gooseneck, 29 ft well"
+deck_length_ft = 29
+deck_height_in = 22
+payload_lb = 42000
+source = "Typical US removable gooseneck (RGN) lowboy: about 29 ft well at about 22 in, about 42,000 lb legal payload on a two-axle trailer; fleet typicals (needs validation, pending)"

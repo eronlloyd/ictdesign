@@ -47,7 +47,8 @@ from .stamps import FACINGS, Module, ModuleError, ModuleRack, SubModule, footpri
 __all__ = ["KINDS", "Problem", "ModuleFit", "check_module", "check", "fit"]
 
 KINDS = ("footprint", "overlap", "name", "floor", "keepout", "airflow", "supply", "interface",
-         "link", "mismatch", "overload", "unlinked")  # fmt: skip
+         "link", "mismatch", "overload", "unlinked", "width", "length", "height", "weight",
+         "opening", "pick")  # fmt: skip
 _TOL_MM = 1.0  # overlaps and overhangs up to this are rounding, not a problem
 _TOL_MM2 = 100.0  # a shared area under 1 cm² is rounding
 
