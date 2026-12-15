@@ -120,8 +120,9 @@ cabinet over the floor's ratings and a cabinet moved off the tile lines.
 ## Spaces and the cabling hierarchy
 
 A space's `served_by` names the space its cabling comes from, as TIA-942 arranges them: an EDA
-from an HDA, a ZDA or the MDA; an HDA from the MDA or an IDA; the MDA from the entrance room.
-`SERVED_BY` lists them. A space inside another, such as a ZDA in the EDA, gives it as `parent`.
+from an HDA, a ZDA or the MDA; an HDA from the MDA or an IDA; the MDA from the entrance room,
+or from a meet-me room (`meet-me-room`, MMR) where access providers and tenants cross-connect,
+itself fed from the entrance room. `SERVED_BY` lists them. A space inside another, such as a ZDA in the EDA, gives it as `parent`.
 `floor_plan(hierarchy=True)` draws an arrow from each space to the ones it serves:
 
 ```pycon
