@@ -3,6 +3,8 @@
     uv run zensical build --clean --strict    # the live site, in site/
     uv run python scripts/check_blog_site.py  # then this check
 
+    uv run python scripts/check_blog_site.py --live https://www.ictdesign.dev/  # after deploying
+
 A post is out once it has no ``draft: true`` and its ``date`` has come, by the clock of the
 machine that runs this (UTC on the runners, as for the build). This looks for each post that
 isn't out in every page, feed, sitemap and search index of ``site/``, leaving out the
@@ -12,11 +14,19 @@ build, before anything deploys.
 Zensical keeps an unpublished post out only while its front matter leaves ``draft`` unset or
 says ``draft: true``: a post that says ``draft: false`` is published at once, even with a future
 date, since that overrides ``draft_if_future_date``. This check catches that, and any other
-change to how the build treats drafts."""
+change to how the build treats drafts.
+
+With ``--live``, it checks the deployed site instead: each post that isn't out must answer 404,
+and the live sitemap and search index must not name it. The Docs workflow runs that after each
+deploy, retrying while the CDN still serves the pages it had before."""
 
 import argparse
 import re
 import sys
+import time
+import urllib.error
+import urllib.request
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -39,8 +49,8 @@ def post_info(text: str) -> tuple[str, datetime, bool]:
     whether it's marked ``draft: true``. The path follows ``post_url_format = "{date}/{slug}"``
     in ``zensical.toml``."""
     front = front_matter(text)
-    date = re.search(r"^date:[ \t]*(\S+)", front, re.M) or re.search(
-        r"^date:\s*\n\s+created:\s*(\S+)", front, re.M
+    date = re.search(r"^date:[ \t]*(\S.*?)[ \t]*$", front, re.M) or re.search(
+        r"^date:[ \t]*\n[ \t]+created:[ \t]*(\S.*?)[ \t]*$", front, re.M
     )
     slug = re.search(r"^slug:[ \t]*(\S+)", front, re.M)
     if date is None or slug is None:
@@ -85,6 +95,41 @@ def leaks(site: Path, paths: dict[str, str]) -> list[str]:
     return found
 
 
+def fetch(url: str) -> tuple[int, str]:
+    """The HTTP status and text of ``url``, past any cache (a query string busts it)."""
+    request = urllib.request.Request(
+        f"{url}?check={time.time_ns()}", headers={"User-Agent": "check_blog_site"}
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            return response.status, response.read().decode("utf-8", errors="replace")
+    except urllib.error.HTTPError as error:
+        return error.code, ""
+
+
+def live_leaks(
+    base: str, paths: dict[str, str], get: Callable[[str], tuple[int, str]] = fetch
+) -> list[str]:
+    """Each place on the deployed site at ``base`` that shows one of ``paths``."""
+    base = base.rstrip("/") + "/"
+    if not base.startswith("https://"):
+        raise ValueError("the live site's address must start with https://")
+    found = []
+    for path, reason in sorted(paths.items()):
+        status, _ = get(f"{base}{path}/")
+        if status != 404:
+            found.append(f"{base}{path}/ answers {status}, not 404: {reason}")
+    for name in ("sitemap.xml", "search.json"):
+        status, text = get(base + name)
+        if status != 200:
+            found.append(f"{base}{name} answers {status}, not 200")
+            continue
+        for path in sorted(paths):
+            if f"{path}/" in text:
+                found.append(f"{base}{name} names {path}/: {paths[path]}")
+    return found
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--site", type=Path, default=SITE_DIR, help="the built site (site/)")
@@ -95,7 +140,24 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="the time to check at, in UTC (default: now)",
     )
+    parser.add_argument("--live", metavar="URL", help="check the deployed site at URL instead")
+    parser.add_argument("--attempts", type=int, default=1, help="with --live, tries before failing")
+    parser.add_argument("--wait", type=float, default=60, help="with --live, seconds between tries")
     args = parser.parse_args(argv)
+    if args.live:
+        now = args.now or datetime.now(UTC).replace(tzinfo=None)
+        paths = unpublished(sorted(args.posts.glob("*.md")), now)
+        for attempt in range(1, args.attempts + 1):
+            found = live_leaks(args.live, paths)
+            if not found:
+                print(f"Blog: none of the {len(paths)} unpublished post(s) are on {args.live}")
+                return 0
+            if attempt < args.attempts:
+                print(f"Try {attempt}: {len(found)} leak(s), retrying", file=sys.stderr)
+                time.sleep(args.wait)
+        for line in found:
+            print(line, file=sys.stderr)
+        return 1
     if not (args.site / "index.html").exists():
         print(f"No built site in {args.site}: run `zensical build` first", file=sys.stderr)
         return 2
