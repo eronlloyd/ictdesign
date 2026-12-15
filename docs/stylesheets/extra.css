@@ -1,3 +1,60 @@
+/* The home page's hero: the name and the page's title beside a drawing for each theme, side
+   by side on a wide screen and one over the other on a narrow one. */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(15rem, 1fr) 2.6fr;
+  gap: 2rem;
+  align-items: center;
+  margin: 0 0 2rem;
+}
+@media screen and (max-width: 60em) {
+  .hero {
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+  }
+}
+.hero-wordmark {
+  margin: 0;
+  font-size: 3.4rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--md-default-fg-color);
+}
+.hero-wordmark span {
+  color: var(--md-accent-fg-color);
+}
+.md-typeset .hero-brand h1 {
+  margin: 0.8rem 0 0.6rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--md-default-fg-color--light);
+}
+.hero-lede {
+  margin: 0 0 1.2rem;
+}
+.hero-brand .md-button {
+  margin: 0 0.4rem 0.4rem 0;
+}
+.hero-figure {
+  margin: 0;
+}
+.hero-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.hero-figure figcaption {
+  max-width: none;
+  font-size: 0.65rem;
+  color: var(--md-default-fg-color--light);
+}
+[data-md-color-scheme="default"] .hero-figure img[src*="#only-dark"],
+[data-md-color-scheme="slate"] .hero-figure img[src*="#only-light"] {
+  display: none;
+}
+
 /* The showcase on the home page: each drawing fills the same box on white paper, so cards
    line up and the drawings read in dark mode too. */
 .showcase .grid.cards img {
