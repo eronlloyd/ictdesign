@@ -112,7 +112,9 @@ def _interfaces(d: Drawing, copy: Occurrence, size: float) -> None:
     assert isinstance(module, Module)
     for i, p in zip(module.interfaces, placed(copy), strict=True):
         color = KIND_COLORS.get(i.kind, INK)
-        meta = Meta(id=p.name, data={"kind": i.kind, "direction": i.direction})
+        meta = Meta(
+            id=p.name, kind="interface", data=(("service", i.kind), ("direction", i.direction))
+        )
         d.add(Circle(p.x_mm, p.y_mm, size * 0.6, fill=color if i.direction == "out" else "#fff",
                      stroke=color, width=size * 0.15, layer=f"{_LAYER}/interfaces",
                      title=f"{p.name} ({i.kind}, {i.direction})", meta=meta))  # fmt: skip
@@ -280,8 +282,8 @@ def rollup_record(r: Rollup) -> dict:
             "name": c.name, "module": c.module, "racks": c.racks, "area_m2": c.area_m2,
             "it_kw": c.it_kw, "air_kw": c.air_kw, "liquid_kw": c.liquid_kw,
             "weight_kg": c.weight_kg, "fibers": c.fibers, "feeds": c.feeds,
-            "balances": [{"service": b.service, "path": b.path, "demand": b.demand,
-                          "supply": b.supply, "margin": b.margin, "ok": b.ok}
+            "balances": [{"service": b.service, "path": b.path, "demand": b.demand_value,
+                          "supply": b.supply_value, "margin": b.margin, "ok": b.ok}
                          for b in c.balances],
             "problems": [{"kind": p.kind, "message": p.message} for p in c.problems],
         } for c in r.copies],

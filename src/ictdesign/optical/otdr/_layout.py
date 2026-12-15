@@ -37,6 +37,8 @@ The table's shape (``schema = 1``):
   of them is only noted in the warnings.
 * ``[checksum]``: ``algorithm = "crc-16"`` with ``poly``, ``init``, ``refin``, ``refout`` and
   ``xorout``, and the ``block`` and ``field`` that hold it. It covers the file up to that field.
+  With ``zeroed = true`` a file is also right when the value is the CRC of the whole file with
+  the value's own bytes taken as zero, as some makers compute it.
 
 A ``maps_to`` may use the names ``data/sor.toml`` gives (``maker``, ``summary.loss_db``,
 ``event.time_ps``, ``samples.raw`` and the others in ``ALIASES``). One the reader doesn't fill
@@ -203,6 +205,7 @@ class Checksum:
     refout: bool
     xorout: int
     confirmed: bool = True  # False: computed and reported, never a warning or an error
+    zeroed: bool = False  # also right: the CRC of the whole file with the value's bytes as zero
 
 
 @dataclass(frozen=True, slots=True, eq=False)
@@ -346,7 +349,8 @@ def _build(data: dict[str, Any], name: str) -> Layout:
                             _str(c, "field", fail, "[checksum]"), _int(c, "poly", fail),
                             _int(c, "init", fail), bool(c.get("refin", False)),
                             bool(c.get("refout", False)), int(c.get("xorout", 0)),
-                            c.get("status", "confirmed") == "confirmed")  # fmt: skip
+                            c.get("status", "confirmed") == "confirmed",
+                            bool(c.get("zeroed", False)))  # fmt: skip
         if f"{checksum.block}.{checksum.field}" not in keys:
             raise fail(f"[checksum] field {checksum.block}.{checksum.field} has no [[field]] row.")
 

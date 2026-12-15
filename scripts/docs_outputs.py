@@ -201,6 +201,9 @@ def run(page: Path, drawings: dict[Path, Drawing] | None = None
                         unshown.append(f"{where}: draws {', '.join(drawn)} and shows nothing")
                     continue
                 linked = [Path(m.group(1) or m.group(2)).name for m in IMAGE.finditer(b.after)]
+                if b.after.count("<!-- output:") > len(b.markers):
+                    unshown.append(f"{where}: a marker is not right after the block or the "
+                                   "marker before it, so nothing reads it")  # fmt: skip
                 for marker in b.markers:
                     name, file, _reason = marker.groups()
                     if name is None:

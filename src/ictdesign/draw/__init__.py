@@ -63,6 +63,16 @@ and ``to_svg_fragment`` writes one part as it is in the whole drawing, for a pag
 ``draw.section`` draws section views: a vertical cut with stretched heights, lines of sight
 stopped at the first obstruction in their way, and heights dimensioned by their real value.
 
+``draw.symbols`` draws a shape as a stack of layers, as QGIS symbols do: a tray as a casing
+under a band under a dash-dot centerline, a room as a fill, an inner stroke and an outline.
+
+``draw.styles`` reads and writes style files (TOML) and applies them to any drawing: named
+styles, and renderers that choose each part's style from its data (categorized, graduated,
+rule-based), with a legend drawn from the same rules.
+
+``draw.expressions`` evaluates the conditions and computed values of styles over a part's
+data (``fill_pct > 40 and kind = 'tray'``), parsed by a small, safe language of its own.
+
 ``draw.text`` estimates text widths to fit labels, and ``draw.layout`` places things in
 grids, stacks and rack units, wraps outlines around circles, and finds an open corner for a
 legend (``open_corner``), clear of everything else on the page.
@@ -113,6 +123,7 @@ from .shapes import (
     Group,
     Hatch,
     Line,
+    Material,
     Meta,
     Polygon,
     Polyline,
@@ -121,6 +132,8 @@ from .shapes import (
     Slot,
     Style,
     Text,
+    TextBackground,
+    TextShadow,
     Use,
 )
 from .svg import svg_file, svg_frames, to_svg, to_svg_fragment
@@ -133,8 +146,9 @@ __all__ = [
     "standard_layers", "hatches", "linetypes", "linetype_pattern",
     "RACK_UNIT_MM", "RACK_WIDTH_MM", "circle_hull", "convex_hull", "grid", "open_corner",
     "rack_y", "stack",
-    "Arc", "Circle", "Component", "Dim", "Earth", "Group", "Hatch", "Line", "Meta", "Polygon",
-    "Polyline", "Rect", "Ring", "Style", "Text", "Use", "Anchor", "Slot", "Curve",
+    "Arc", "Circle", "Component", "Dim", "Earth", "Group", "Hatch", "Line", "Material", "Meta",
+    "Polygon", "Polyline", "Rect", "Ring", "Style", "Text", "TextBackground", "TextShadow", "Use",
+    "Anchor", "Slot", "Curve",
     "svg_file", "svg_frames", "to_svg", "to_svg_fragment",
     "fit_size", "text_width", "truncate", "wrap",
     "IDENTITY", "Transform", "rotate", "scale", "translate",

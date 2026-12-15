@@ -82,6 +82,7 @@ from .keynotes import (
     printable,
     refs_in,
 )
+from .labels import scale_label
 from .marks import (
     MATCH_STYLE,
     MatchLine,
@@ -112,6 +113,7 @@ from .shapes import (
     Use,
 )
 from .store import Revision
+from .symbols import scale_symbol
 from .text import text_width, wrap
 from .transform import IDENTITY, Transform
 
@@ -438,6 +440,17 @@ def _look(src: Drawing, it) -> Style:
 
 
 @keywords("min_width")
+def _shown_at(src: Drawing, it, k: float) -> bool:
+    """Whether a shape's style shows it on a view drawn ``k`` paper units to a model unit."""
+    if not getattr(it, "style", "") or k <= 0:
+        return True
+    scales = src.style(it).scales
+    if scales is None:
+        return True
+    lo, hi = min(scales), max(scales)
+    return lo - 1e-9 <= 1 / k <= hi + 1e-9
+
+
 def fold(src: Drawing, t: Transform, styles: dict[str, Style], *, min_width: float = 0.0) -> list:
     """The shapes of ``src`` placed on a sheet by ``t`` (a similarity: move, scale, turn),
     each with its coordinates, sizes and line widths in sheet units and the look ``src``
@@ -471,6 +484,13 @@ def fold(src: Drawing, t: Transform, styles: dict[str, Style], *, min_width: flo
             return ""
         if name not in names:
             mine = src.styles.get(name, Style())
+            k = t.scale_factor
+            if k != 1 and (mine.symbol or mine.pattern):  # drawn to the view's scale
+                pattern = mine.pattern and tuple(v * k for v in mine.pattern)
+                symbol = mine.symbol and scale_symbol(mine.symbol, k)
+                mine = replace(mine, symbol=symbol, pattern=pattern)
+            if k != 1:
+                mine = scale_label(mine, k)
             new, i = name, 1
             while new in styles and styles[new] != mine:
                 i += 1
@@ -487,6 +507,8 @@ def fold(src: Drawing, t: Transform, styles: dict[str, Style], *, min_width: flo
             if run and linked is not None:
                 out.append(Group(tuple(run), title=linked.title, meta=linked.meta))
             run, linked = [], link
+        if not _shown_at(src, it, (t @ inner).scale_factor):
+            continue
         shapes = _fold_one(src, it, t @ inner, layer, style_name, min_width)
         (run if link is not None else out).extend(shapes)
     if run and linked is not None:

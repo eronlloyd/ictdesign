@@ -10,6 +10,14 @@ video, access control, intrusion and perimeter detection (#412).
   the plan's ``spaces.walls`` openings (size, leaves and hand)
 * ``sheets``: the door schedule and hardware set tables (SVG, PDF, CSV) and a door plan with
   swings and tags
+* ``video``: camera field of view, pixel density at a distance, the farthest distance for each
+  observation task (DORI), and what a mounted camera sees of a standing person along the floor
+* ``recording``: storage each camera's stream fills over its retention, a recorder's usable
+  capacity after RAID, and the streams' load on its uplink
+* ``coverage``: each camera's field of view on the plan in DORI bands, cut short behind walls
+  and columns, the share of a room served at a task, its gaps, and a coverage plan
+* ``lighting``: whether a scene's light lets a camera serve its task, in color, monochrome or
+  by its own infrared, and whether that infrared reaches the task's band
 
 Code values the package rests on are planning values: every data row carries
 ``needs_validation`` until it has been checked against the edition it cites (IBC 2021 for

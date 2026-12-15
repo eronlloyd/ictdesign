@@ -27,8 +27,13 @@ and their optical path loss classes, ITU-T G.984.2 and G.9807.1) and ``clearance
 ``copper_interfaces.toml`` (BASE-T, DOCSIS and SDI) and ``poe.toml``
 (Power over Ethernet types, classes and conductor resistance) and ``device_numbers.toml``
 (IEEE C37.2 device function numbers for power single lines) and ``bonding.toml``
-(TIA-607 bonding conductor sizes and minimums) and ``backbone.toml`` (TIA-568 backbone
-distances by media), ``network.toml`` (network tiers and their oversubscription limits),
+(TIA-607 bonding conductor sizes and minimums) and ``outlets.toml`` (telecommunications
+outlet faceplates, mountings and work area minimums) and ``devices.toml`` (devices served by
+outlets, with ports and PoE class) and ``access_points.toml`` (Wi-Fi access points and their
+radios) and ``drops.toml`` (horizontal pathway fill, support and pull point limits) and
+``firestop.toml`` (barrier constructions and penetrants by UL firestop system category) and
+``backbone.toml`` (TIA-568 backbone distances by media), ``network.toml`` (network tiers and
+their oversubscription limits),
 ``optics.toml`` (fabric optics and the fibers each port lights), ``ethernet_pmds.toml``
 (Ethernet optical PMDs and their reach on each fiber category), ``ipv4_special.toml`` (IPv4
 special-purpose blocks and the RFCs that set them aside), ``form_factors.toml``
@@ -47,12 +52,14 @@ indoor path loss coefficients), ``erces.toml`` (IFC and NFPA emergency responder
 enhancement system profiles, ERCES, formerly ERRCS), ``av_rooms.toml`` (A/V room types and IBC
 2021 occupant load factors), ``av_seating.toml`` (seat layouts, row clearances and accessible
 seating counts), ``av_displays.toml`` (aspect ratios, flat panel sizes, viewing categories and
-contrast minimums) and
+contrast minimums), ``av_devices.toml`` (A/V room devices: panels, backboxes and floor boxes)
+and
 ``pathway_components.toml`` (cable tray, runway, wireway and J-hook products, one table per
 catalog, starting with generic standard sizes) and ``security_hardware.toml`` (door hardware
-categories by BHMA standard, lock functions and finishes) and ``pens.toml`` (the ISO 128-2 line
-widths drawing sets print in, and the pen each standard layer takes) and ``transport.toml``
-(road envelopes and trailers that prefab modules ship on).
+categories by BHMA standard, lock functions and finishes) and ``security_video.toml``
+(observation task pixel densities and planning target heights for video surveillance) and
+``pens.toml`` (the ISO 128-2 line widths drawing sets print in, and the pen each standard layer
+takes) and ``transport.toml`` (road envelopes and trailers that prefab modules ship on).
 """
 
 import tomllib

@@ -92,7 +92,7 @@ __all__ = ["CARRIERS", "MATERIALS", "OPEN_TRAYS", "Product", "Component", "Compo
            "SNAP_MM",
            "BEND_MULTIPLIER", "VERTICAL_KINDS", "fitting_kinds", "vertical_outline",
            "support_rules", "ROD_CLEARANCE_MM", "WATERFALL_LIP_MM",
-           "FRONT_TOLERANCE_MM"]  # fmt: skip
+           "FRONT_TOLERANCE_MM", "joins"]  # fmt: skip
 
 Point3 = tuple[float, float, float]
 
@@ -529,18 +529,25 @@ def _distinct(arms):
     return out
 
 
+def joins(service: str) -> str:
+    """The service a pathway's fittings join it by: its own, except that a ``shared`` pathway
+    (telecom beside power, as ``routing.rules`` reads it) joins telecom pathways, as a tray
+    with a divider is joined to the telecom trays it meets."""
+    return "telecom" if service == "shared" else service
+
+
 def _nodes(layout: Layout, carriers) -> dict[tuple, _Node]:
     """Every point where runs meet: turns, ends that touch, tees and crossings."""
     nodes: dict[tuple, _Node] = {}
     ways = [w for w in layout.pathways if carriers[w.name][0] != "jhook"]
 
     def node(p, w: Pathway) -> _Node:
-        k = (round(p[0]), round(p[1]), round(w.elevation_mm), w.service)
+        k = (round(p[0]), round(p[1]), round(w.elevation_mm), joins(w.service))
         for key, n in nodes.items():
-            if (key[3] == w.service and abs(key[2] - w.elevation_mm) <= _EPS
+            if (key[3] == joins(w.service) and abs(key[2] - w.elevation_mm) <= _EPS
                     and math.hypot(n.point[0] - p[0], n.point[1] - p[1]) <= _EPS):  # fmt: skip
                 return n
-        nodes[k] = _Node((float(p[0]), float(p[1])), w.elevation_mm, w.service)
+        nodes[k] = _Node((float(p[0]), float(p[1])), w.elevation_mm, joins(w.service))
         return nodes[k]
 
     for w in ways:  # turns of a pathway
@@ -553,7 +560,11 @@ def _nodes(layout: Layout, carriers) -> dict[tuple, _Node]:
         for v, end, nxt in ((0, w.points[0], w.points[1]), (len(w.points) - 1, w.points[-1],
                                                              w.points[-2])):  # fmt: skip
             for o in ways:
-                if o is w or o.service != w.service or abs(o.elevation_mm - w.elevation_mm) > _EPS:
+                if (
+                    o is w
+                    or joins(o.service) != joins(w.service)
+                    or abs(o.elevation_mm - w.elevation_mm) > _EPS
+                ):
                     continue
                 for r, (a, b) in enumerate(pairwise(o.points), 1):
                     t = along(a, b, end)
@@ -569,7 +580,7 @@ def _nodes(layout: Layout, carriers) -> dict[tuple, _Node]:
                     break
     for i, w in enumerate(ways):  # crossings at the same level
         for o in ways[i + 1 :]:
-            if o.service != w.service or abs(o.elevation_mm - w.elevation_mm) > _EPS:
+            if joins(o.service) != joins(w.service) or abs(o.elevation_mm - w.elevation_mm) > _EPS:
                 continue
             for r, (a, b) in enumerate(pairwise(w.points), 1):
                 for s, (c, d) in enumerate(pairwise(o.points), 1):
@@ -612,7 +623,7 @@ def _links(layout: Layout, carriers) -> list[_Link]:
             best = None
             for o in ways:
                 dz = abs(o.elevation_mm - w.elevation_mm)
-                if o is w or o.service != w.service or o.kind != w.kind or dz <= _EPS:
+                if o is w or joins(o.service) != joins(w.service) or o.kind != w.kind or dz <= _EPS:
                     continue
                 found = None
                 for r, (a, b) in enumerate(pairwise(o.points), 1):
@@ -645,7 +656,7 @@ def _links(layout: Layout, carriers) -> list[_Link]:
 def _meets_level(layout: Layout, carriers, w: Pathway, end) -> bool:
     """Whether another pathway at ``w``'s own level meets ``w``'s end (a horizontal fitting)."""
     for o in layout.pathways:
-        if (o is w or carriers[o.name][0] == "jhook" or o.service != w.service
+        if (o is w or carriers[o.name][0] == "jhook" or joins(o.service) != joins(w.service)
                 or abs(o.elevation_mm - w.elevation_mm) > _EPS):  # fmt: skip
             continue
         if any(along(a, b, end) is not None for a, b in pairwise(o.points)):
@@ -880,7 +891,7 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
             length = math.hypot(b[0] - a[0], b[1] - a[1])
             cuts: list[tuple[float, _Node | None]] = [(0.0, None), (length, None)]
             for n in cut_nodes:
-                if n.service != w.service or abs(n.z - w.elevation_mm) > _EPS:
+                if n.service != joins(w.service) or abs(n.z - w.elevation_mm) > _EPS:
                     continue
                 t = along(a, b, n.point)
                 if t is not None:

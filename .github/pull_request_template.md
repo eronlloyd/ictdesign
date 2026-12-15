@@ -8,6 +8,15 @@ Claude: keep the two lines above as they are. Others: delete them. Never a claud
 ## What changes
 
 
+## Tests
+
+<!-- See "Testing" in docs/contributing.md. Bug fix or rule: paste the failing line from the
+run before the fix and the passing line after it. Catalog rows: name the ids this adds or
+approves. Drawing: show the image. Refactor: "no test edits". -->
+
+- Red (before):
+- Green (after):
+
 ## Checklist
 
 - [ ] Tests for the change, and `uv run pytest -q` passes

@@ -264,7 +264,8 @@ def linetype_pattern(name: str) -> tuple[float, ...]:
 
 def dash_pattern(s: Style, width: float, stroke: float) -> tuple[float, ...]:
     """The lengths, in drawing units, that a line of look ``s`` and ``width`` is drawn in:
-    a dash, a gap, a dash, … repeated; empty for a continuous line. A ``linetype`` is scaled by
+    a dash, a gap, a dash, … repeated; empty for a continuous line. A ``pattern`` is used as
+    it is. A ``linetype`` is scaled by
     the line's width; ``dash`` alone is the library's short dash, 6 and 4 times ``stroke`` (the
     drawing's line width).
 
@@ -282,6 +283,8 @@ def dash_pattern(s: Style, width: float, stroke: float) -> tuple[float, ...]:
     tuple[float, ...]
         Dash and gap lengths in drawing units.
     """
+    if s.pattern:
+        return tuple(s.pattern)
     if s.linetype:
         if width <= 0:
             return ()

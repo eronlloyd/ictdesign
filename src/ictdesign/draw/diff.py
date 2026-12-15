@@ -574,7 +574,8 @@ def signature(p: Part, drawing: Drawing, *, tolerance: float = 0.01) -> tuple:
         s = drawing.style(shape)
         width = s.width if s.width is not None else drawing.stroke
         look = (s.fill, s.stroke, _round(width, tolerance), bool(s.dash), s.color, s.opacity,
-                (s.linetype or "").upper())  # fmt: skip
+                (s.linetype or "").upper(), s.pattern, s.symbol, s.halo, s.halo_width,
+                s.background, s.shadow, s.scales, s.material)  # fmt: skip
     elif isinstance(shape, Dim):
         look = (_round(drawing.font, tolerance),)
     return (type(shape).__name__, geometry, matrix, look)

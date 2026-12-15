@@ -85,3 +85,26 @@ def test_plant_problems_named_once():
     hv = Plant("HV-1", rectifiers=4, rectifier_a=30, system="380v")
     f = feed(hv, "H-3", 60, conductor("6 AWG Cu"), 60, [Load("Rack-3", 12000)])
     assert all(not p.startswith("H-3: H-3:") for p in plant_check(hv, [f]).problems)
+
+
+# --- limit cases (docs/contributing.md#testing): under, at and over each limit -------------------
+
+
+@pytest.mark.parametrize(("draw_w", "fails"), [(3749.99, False), (3750, False), (3750.01, True)])
+def test_a_rack_loaded_exactly_to_its_shelves_passes(draw_w, fails):
+    # One 15 kW shelf with a rectifier out gives 15,000 W: four nodes of 3,750 W fill it.
+    r = check(Rack48("A1"), [Load(f"N{i}", draw_w) for i in range(4)])
+    assert any("with one rectifier each out" in p for p in r.problems) is fails
+
+
+@pytest.mark.parametrize(("draw_w", "fails"), [(4599, False), (4600, False), (4601, True)])
+def test_a_node_drawing_exactly_the_connector_rating_passes(draw_w, fails):
+    # At the ORv3 51 V window's 46 V floor, 4,600 W is 100 A, the IT gear connector's rating.
+    r = check(Rack48("A1"), [Load("N1", draw_w)])
+    assert any("IT gear connector" in p for p in r.problems) is fails
+
+
+@pytest.mark.parametrize(("min_v", "fails"), [(45.9, False), (46, False), (46.1, True)])
+def test_gear_needing_exactly_the_busbar_floor_passes(min_v, fails):
+    r = check(Rack48("A1"), [Load("N1", 1000, min_v)])
+    assert any("may fall to 46 V" in p for p in r.problems) is fails

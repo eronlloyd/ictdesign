@@ -84,6 +84,92 @@ class Hatch:
     outline: bool = False  # also draw the boundary, e.g. so CAD can snap to a bar's center
 
 
+BACKGROUNDS = ("rect", "round", "ellipse")
+
+
+@dataclass(frozen=True, slots=True)
+class TextBackground:
+    """A shape behind a label, as a QGIS text background is: a ``"rect"``, a ``"round"``ed
+    rectangle or an ``"ellipse"`` round the text's box, ``padding`` past it (None: a quarter of
+    the text's size), in ``fill`` at ``opacity`` with a ``stroke`` of ``width`` if one is given.
+    It turns with the text."""
+
+    shape: str = "rect"
+    fill: str | None = "#ffffff"
+    stroke: str | None = None
+    width: float | None = None
+    padding: float | None = None
+    opacity: float | None = None
+
+    def __post_init__(self):
+        if self.shape not in BACKGROUNDS:
+            raise ICTDesignError(f"A text background is one of {', '.join(BACKGROUNDS)}, "
+                             f"not {self.shape!r}.")  # fmt: skip
+        if self.padding is not None and self.padding < 0:
+            raise ICTDesignError(f"A text background's padding can't be negative, not "
+                             f"{self.padding!r}.")  # fmt: skip
+
+
+@dataclass(frozen=True, slots=True)
+class TextShadow:
+    """A drop shadow under a label: the label's background, or its letters when it has none,
+    drawn again in ``color``, moved ``dx`` across and ``dy`` down the page (None: a tenth of
+    the text's size each way)."""
+
+    color: str = "#a0aec0"
+    dx: float | None = None
+    dy: float | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Material:
+    """How a style's parts look in 3D: their surface ``color`` (CSS hex, or red, green and blue
+    from 0 to 1 as IFC writes them: ``(0.82, 0.86, 0.9)``), ``transparency``
+    (0 opaque to 1 clear) and the color of their ``edges`` in a model view (None: the surface
+    color, darkened). One style file then colors the 2D drawings, ``ifc.view.model_view`` and
+    the IFC writer's ``IfcSurfaceStyle``."""
+
+    color: str | tuple[float, float, float] = "#999999"
+    transparency: float = 0.0
+    edges: str | None = None
+
+    def __post_init__(self):
+        if not 0 <= self.transparency <= 1:
+            raise ICTDesignError(f"A material's transparency is from 0 to 1, not "
+                                 f"{self.transparency!r}.")  # fmt: skip
+        c = self.color
+        if isinstance(c, list | tuple):
+            if not (len(c) == 3 and all(isinstance(v, int | float) and 0 <= v <= 1 for v in c)):
+                raise ICTDesignError(f"A material's color as numbers is red, green and blue "
+                                     f"from 0 to 1, not {c!r}.")  # fmt: skip
+            object.__setattr__(self, "color", tuple(float(v) for v in c))
+        elif not (isinstance(c, str) and c.startswith("#") and len(c) in (4, 7)):
+            raise ICTDesignError(f"A material's color is a CSS hex color, or red, green and "
+                                 f"blue from 0 to 1, not {c!r}.")  # fmt: skip
+
+    def rgb(self) -> tuple[float, float, float]:
+        """The color as red, green and blue from 0 to 1, as IFC takes them.
+
+        Returns
+        -------
+        tuple[float, float, float]
+            The channels.
+
+        Examples
+        --------
+        >>> Material("#ff8000").rgb()
+        (1.0, 0.502, 0.0)
+        """
+        if isinstance(self.color, tuple):
+            r, g, b = self.color
+            return r, g, b
+        h = self.color.lstrip("#")
+        if len(h) == 3:
+            h = "".join(c * 2 for c in h)
+        r, g, b = (round(int(h[i : i + 2], 16) / 255, 3) + 0.0 for i in (0, 2, 4))
+        return r, g, b
+
+
 @dataclass(frozen=True, slots=True)
 class Style:
     """A named look. ``None`` leaves a value to the next style down (the drawing's, then the
@@ -100,7 +186,20 @@ class Style:
     ``visible`` False leaves the shapes out of every output, or in SVG writes them hidden, so
     a state can show them (a seated transceiver, a pressed button's glow). ``animation`` names
     one of ``draw.states.animations()`` (``"blink"``, ``"pulse"``): SVG pages run it from
-    ``draw.states.state_css``; PDF, DXF and PNG draw the still look."""
+    ``draw.states.state_css``; PDF, DXF and PNG draw the still look.
+    ``pattern`` gives a line's dashes as lengths in drawing units, a dash then a gap, repeated
+    (``(6, 2, 1, 2)``), and wins over ``linetype`` and ``dash``; DXF writes it as a line type
+    of its own. ``symbol`` draws each shape in this style as a stack of symbol layers instead
+    of one fill and stroke (``draw.symbols``: a casing under a band under a centerline).
+
+    For text, ``halo`` and ``halo_width`` give every label in the style a halo, as
+    ``Text.halo`` gives one label (the label's own wins); ``background`` puts a shape behind
+    each (``TextBackground``) and ``shadow`` a drop shadow under it (``TextShadow``).
+
+    ``scales`` (``(a, b)``) shows the shapes on a sheet view only at scales from 1:a to 1:b
+    (``(1, 100)``: at 1:100 and larger, as detail that would clutter a 1:200 plan), as
+    QGIS's scale-dependent visibility does; the drawing itself shows them always.
+    ``material`` (``Material``) gives the parts their look in 3D."""
 
     fill: str | None = None
     stroke: str | None = None
@@ -114,6 +213,14 @@ class Style:
     linetype: str | None = None  # a named line type ("CENTER"); see ``draw.linetypes()``
     visible: bool | None = None  # False: not drawn (SVG: written hidden, for a state to show)
     animation: str | None = None  # a CSS animation for SVG pages: ``draw.states.animations()``
+    pattern: tuple[float, ...] | None = None  # dash, gap, … in drawing units; wins over linetype
+    symbol: tuple | None = None  # symbol layers, bottom to top: see ``draw.symbols``
+    halo: str | None = None  # text: a color round the letters, under them
+    halo_width: float | None = None  # text: how far the halo reaches; None for an eighth of size
+    background: TextBackground | None = None  # text: a shape behind each label
+    shadow: TextShadow | None = None  # text: a drop shadow under each label
+    scales: tuple[float, float] | None = None  # shown on sheet views from 1:a to 1:b only
+    material: Material | None = None  # 3D: model views and IFC surface styles
 
     def over(self, base: Style) -> Style:
         """This style with ``base`` filling what it leaves unset."""
@@ -123,7 +230,8 @@ class Style:
 
 def _fields(s: Style) -> tuple:
     return (s.fill, s.stroke, s.width, s.dash, s.color, s.hatch, s.cad_color, s.opacity, s.layer,
-            s.linetype, s.visible, s.animation)  # fmt: skip
+            s.linetype, s.visible, s.animation, s.pattern, s.symbol, s.halo, s.halo_width,
+            s.background, s.shadow, s.scales, s.material)  # fmt: skip
 
 
 @dataclass(frozen=True, slots=True)
@@ -290,7 +398,9 @@ class Text:
     times ``size`` below. ``anchor`` places the lines across from ``x``; ``valign`` places
     them up and down from ``y``: by the top of the capitals on the first line (``top``), the
     middle of the text from there to the last baseline (``middle``), the last baseline
-    (``bottom``) or the first baseline (``baseline``)."""
+    (``bottom``) or the first baseline (``baseline``). A ``halo`` color draws a band round
+    the letters, under them, ``halo_width`` wide (an eighth of ``size`` when 0), so a label
+    reads over a busy drawing, as a text buffer does in QGIS."""
 
     x: float
     y: float
@@ -305,6 +415,8 @@ class Text:
     valign: str = "middle"  # top, middle, bottom, baseline
     line_spacing: float = 1.2  # baseline to baseline, in multiples of size
     title: str = ""
+    halo: str | None = None  # a color round the letters, e.g. "#ffffff"
+    halo_width: float = 0.0  # drawing units past the letters; 0 for an eighth of size
 
 
 @dataclass(frozen=True, slots=True)

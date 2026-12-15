@@ -185,3 +185,11 @@ class TestLanes:
         lanes = [LaneInput(w, cables(cat6=1)) for w in widths]
         with pytest.raises(FillError):
             calculate_lanes("nec", "ladder", 300, 100, lanes)
+
+
+# Limit cases (docs/contributing.md#testing): a tray takes up to eight lanes.
+def test_a_tray_takes_at_most_eight_lanes():
+    lane = LaneInput(in_to_mm(4), cables(cat6=1))  # 8 lanes of 4 in fit a 36 in tray
+    assert len(calculate_lanes("nec", "ladder", in_to_mm(36), 100, [lane] * 8).lanes) == 8
+    with pytest.raises(FillError, match="at most 8 lanes"):
+        calculate_lanes("nec", "ladder", in_to_mm(36), 100, [lane] * 9)

@@ -29,12 +29,14 @@ from ..errors import ICTDesignError
 from ..precision import IFC_CONTEXT_PRECISION
 from . import require_ifcopenshell
 from .guid import global_id
-from .model import STYLES, Element, ElementType, Geometry, IfcModel, ifc_model
+from .mapping import PROPERTY_ENUMERATIONS
+from .model import Element, ElementType, Geometry, IfcModel, element_record, ifc_model, surface
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from pathlib import Path
 
     from ..cabling.connections import Plant
+    from ..draw.styles import StyleSheet
     from ..spaces.floor import Layout
 
 __all__ = ["to_ifc", "write_ifc", "model_to_ifc", "CREDIT", "header_time"]
@@ -76,10 +78,14 @@ def header_time(issued: _dt.datetime | _dt.date | str | None = None) -> str:
 
 
 class _Writer:
-    def __init__(self, m: IfcModel, ifcopenshell: Any):
+    def __init__(self, m: IfcModel, ifcopenshell: Any, sheet: StyleSheet | None = None):
         self.m = m
+        self.sheet = sheet
+        self.types = {t.key: t for t in m.types}
         self.f = ifcopenshell.file(schema=m.schema)
-        self.styles: dict[str, Any] = {}
+        self.styles: dict[tuple, Any] = {}
+        self.style_names: dict[str, int] = {}
+        self.enums: dict[str, Any] = {}
         self.maps: dict[str, Any] = {}
         self.dirs: dict[tuple, Any] = {}
         self.points: dict[tuple, Any] = {}
@@ -139,15 +145,23 @@ class _Writer:
                            None, None, model, None, "MODEL_VIEW", None)  # fmt: skip
         return model
 
-    def style(self, name: str):
+    def style(self, obj: Element | ElementType):
+        """The surface style of an element or type: its style's color (``STYLES``), or the
+        material the style sheet gives it; one ``IfcSurfaceStyle`` for each style and color,
+        named by the style (and a number after the first when a sheet colors it two ways)."""
+        record = element_record(obj, self.types)
+        name = record["kind"]
         if not name:
             return None
-        if name not in self.styles:
-            r, g, b, t = STYLES[name]
+        r, g, b, t = surface(record, self.sheet)
+        key = (name, r, g, b, t)
+        if key not in self.styles:
+            n = self.style_names[name] = self.style_names.get(name, 0) + 1
             rgb = self.e("IfcColourRgb", None, r, g, b)
             shading = self.e("IfcSurfaceStyleShading", rgb, t or None)
-            self.styles[name] = self.e("IfcSurfaceStyle", name, "BOTH", [shading])
-        return self.styles[name]
+            label = name if n == 1 else f"{name} {n}"
+            self.styles[key] = self.e("IfcSurfaceStyle", label, "BOTH", [shading])
+        return self.styles[key]
 
     # --- geometry -----------------------------------------------------------------------------
 
@@ -172,15 +186,15 @@ class _Writer:
                 )
             else:
                 out.append(self.e("IfcIndexedPolygonalFace", [i + 1 for i in outer]))
-        return self.e("IfcPolygonalFaceSet", coords, True, out, None)
+        return self.e("IfcPolygonalFaceSet", coords, _closed(points, faces), out, None)
 
     def poly2(self, outline):
         pts = [self.pt(x, y) for x, y in outline]
         return self.e("IfcPolyline", pts + pts[:1])
 
-    def shape(self, geometry: tuple[Geometry, ...], style: str):
+    def shape(self, geometry: tuple[Geometry, ...], obj: Element | ElementType):
         items = [self.solid(g) for g in geometry]
-        s = self.style(style)
+        s = self.style(obj)
         if s is not None:
             for it in items:
                 self.e("IfcStyledItem", it, [s], None)
@@ -188,13 +202,17 @@ class _Writer:
                 else "Tessellation")  # fmt: skip
         return self.e("IfcShapeRepresentation", self.body, "Body", kind, items)
 
-    def mapped(self, t: ElementType):
+    def mapped(self, t: ElementType, el: Element | None = None):
         if t.key not in self.maps:
-            rep = self.shape(t.geometry, t.style)
+            rep = self.shape(t.geometry, t)
             self.maps[t.key] = self.e("IfcRepresentationMap", self.place3(), rep)
         op = self.e("IfcCartesianTransformationOperator3D", None, None, self.pt(0.0, 0.0, 0.0),
                     None, None)  # fmt: skip
         item = self.e("IfcMappedItem", self.maps[t.key], op)
+        if self.sheet is not None and el is not None:  # a sheet that colors it unlike its type
+            mine, theirs = self.style(el), self.style(t)
+            if mine is not None and mine != theirs:
+                self.e("IfcStyledItem", item, [mine], None)
         return self.e("IfcShapeRepresentation", self.body, "Body", "MappedRepresentation", [item])
 
     # --- properties ---------------------------------------------------------------------------
@@ -207,12 +225,26 @@ class _Writer:
             val = float(val)
         return self.f.create_entity(kind, val)
 
+    def prop(self, name: str, v: tuple[str, Any]):
+        kind, val = v
+        enums = PROPERTY_ENUMERATIONS[self.m.schema]
+        if kind not in enums:
+            return self.e("IfcPropertySingleValue", name, None, self.value(v), None)
+        if kind not in self.enums:
+            self.enums[kind] = self.e(
+                "IfcPropertyEnumeration",
+                kind,
+                [self.f.create_entity("IfcLabel", e) for e in enums[kind]],
+                None,
+            )
+        return self.e("IfcPropertyEnumeratedValue", name, None,
+                      [self.f.create_entity("IfcLabel", val)], self.enums[kind])  # fmt: skip
+
     def psets(self, key: str, obj, psets):
         for name, props in psets:
             if not props:
                 continue
-            values = [self.e("IfcPropertySingleValue", k, None, self.value(v), None)
-                      for k, v in props]  # fmt: skip
+            values = [self.prop(k, v) for k, v in props]
             ps = self.e("IfcPropertySet", self.gid(f"pset:{key}:{name}"), None, name, None, values)
             if obj.is_a("IfcTypeObject"):
                 obj.HasPropertySets = list(obj.HasPropertySets or ()) + [ps]
@@ -225,8 +257,9 @@ class _Writer:
             items = []
             for k, kind, v in qs:
                 items.append(self.e(kind, k, None, None, float(v), None))
+            method = "BaseQuantities" if name.startswith("Qto_") else None  # QTY001
             qto = self.e("IfcElementQuantity", self.gid(f"qto:{key}:{name}"), None, name, None,
-                         None, items)  # fmt: skip
+                         method, items)  # fmt: skip
             self.e("IfcRelDefinesByProperties", self.gid(f"rel:qto:{key}:{name}"), None, None,
                    None, [obj], qto)  # fmt: skip
 
@@ -241,7 +274,7 @@ class _Writer:
         obj = self.e(t.ifc_class, **kw)
         if t.geometry:
             self.maps_for = getattr(self, "maps_for", {})
-            rep = self.shape(t.geometry, t.style)
+            rep = self.shape(t.geometry, t)
             m = self.e("IfcRepresentationMap", self.place3(), rep)
             self.maps[t.key] = m
             obj.RepresentationMaps = [m]
@@ -267,9 +300,9 @@ class _Writer:
             placement = self.local(rel, el.origin, el.x_axis)
         self.frames[el.key] = (placement, (el.origin, el.x_axis))
         if el.geometry:
-            rep = self.shape(el.geometry, el.style)
+            rep = self.shape(el.geometry, el)
         elif el.type_key and types[el.type_key].geometry:
-            rep = self.mapped(types[el.type_key])
+            rep = self.mapped(types[el.type_key], el)
         else:
             rep = None
         shape = self.e("IfcProductDefinitionShape", None, None, [rep]) if rep else None
@@ -281,7 +314,8 @@ class _Writer:
             kw["ObjectType"] = el.object_type
         if el.tag:
             kw["Tag"] = el.tag
-        if el.predefined:
+        typed = types[el.type_key].predefined if el.type_key else ""
+        if el.predefined and typed in ("", "NOTDEFINED"):  # else the type says it (OJT001)
             kw["PredefinedType"] = el.predefined
         if el.ifc_class == "IfcSpatialZone":
             kw["LongName"] = el.description or None
@@ -329,7 +363,9 @@ class _Writer:
                           None, None, bldg_pl, None, None, "ELEMENT")  # fmt: skip
         story_pl = self.local(bldg_pl, (0.0, 0.0, float(m.elevation_mm)))
         story = self.e("IfcBuildingStorey", self.gid(m.story_key), None, m.story, None, None,
-                        story_pl, None, None, "ELEMENT", float(m.elevation_mm))  # fmt: skip
+                        story_pl, None, None, "ELEMENT",
+                        # deprecated in IFC 4.3 (IFC102): the placement carries the elevation
+                        None if m.schema != "IFC4" else float(m.elevation_mm))  # fmt: skip
         self.psets(m.story_key, story, m.story_psets)
         self.e("IfcRelAggregates", self.gid("rel:aggregates:project"), None, None, None, project,
                [site])  # fmt: skip
@@ -430,9 +466,11 @@ def _circle(r: float, cy: float, cz: float, n: int = 16):
 
 def _extrude(outer, holes, lift):
     """Points and faces of a planar outline (with holes) swept straight by ``lift``: a
-    function of a 2D point and a distance to a 3D point. Faces face outward."""
-    outer = _ccw(outer)
-    holes = [list(reversed(_ccw(h))) for h in holes]
+    function of a 2D point and a distance to a 3D point. Faces face outward. A point repeated
+    in a row is dropped: it would make an empty side face and a shell that is not closed; so
+    is a hole of fewer than three points."""
+    outer = _ccw(_distinct(outer))
+    holes = [list(reversed(_ccw(h))) for h in map(_distinct, holes) if len(h) >= 3]
     loops = [outer] + holes
     pts, idx = [], []
     for loop in loops:
@@ -450,6 +488,33 @@ def _extrude(outer, holes, lift):
             j = (i + 1) % n
             faces.append(([b + i, b + j, b + n + j, b + n + i], []))
     return pts, faces
+
+
+def _distinct(loop):
+    """A loop without points that repeat the one before (or, for the last, the first)."""
+    out = [p for i, p in enumerate(loop) if i == 0 or p != loop[i - 1]]
+    while len(out) > 1 and out[-1] == out[0]:
+        out.pop()
+    return out
+
+
+def _closed(points, faces) -> bool:
+    """Whether faces form a closed shell: every edge, between distinct positions, used once
+    in each direction.
+
+    Only such a face set may say ``Closed`` (buildingSMART rule GEM001); any other mesh is
+    written as an open face set.
+    """
+    where = {tuple(p): i for i, p in reversed(list(enumerate(points)))}
+    used: dict[tuple[int, int], int] = {}
+    for outer, holes in faces:
+        for loop in (outer, *holes):
+            ids = [where[tuple(points[i])] for i in loop]
+            for a, b in zip(ids, [*ids[1:], ids[0]], strict=True):
+                if a == b:
+                    return False
+                used[a, b] = used.get((a, b), 0) + 1
+    return all(n == 1 and used.get((b, a)) == 1 for (a, b), n in used.items())
 
 
 def _mesh(g: Geometry):
@@ -473,7 +538,7 @@ def _mesh(g: Geometry):
 
 
 def model_to_ifc(model: IfcModel, *, issued=None, author: str = "", organization: str = "",
-                 notice: str = ""):  # fmt: skip
+                 notice: str = "", style: StyleSheet | None = None):  # fmt: skip
     """An ``ifcopenshell.file`` of an ``IfcModel``.
 
     Parameters
@@ -488,6 +553,9 @@ def model_to_ifc(model: IfcModel, *, issued=None, author: str = "", organization
         The header's organization.
     notice
         A copyright notice for the header.
+    style
+        A style sheet whose styles' ``material`` give the surface styles their colors
+        (``draw.styles.material_of``); None keeps the library's colors (``model.STYLES``).
 
     Returns
     -------
@@ -497,13 +565,14 @@ def model_to_ifc(model: IfcModel, *, issued=None, author: str = "", organization
     from .. import __version__
 
     ifcopenshell = require_ifcopenshell()
-    return _Writer(model, ifcopenshell).write(issued, author, organization or CREDIT, notice,
-                                              __version__, ifcopenshell)  # fmt: skip
+    w = _Writer(model, ifcopenshell, style)
+    return w.write(issued, author, organization or CREDIT, notice, __version__, ifcopenshell)
 
 
 def to_ifc(layout: Layout, plant: Plant | None = None, *, schema: str = "IFC4X3_ADD2",
            project: str = "", site: str = "", building: str = "", issued=None,
-           author: str = "", organization: str = "", notice: str = ""):  # fmt: skip
+           author: str = "", organization: str = "", notice: str = "",
+           style: StyleSheet | None = None):  # fmt: skip
     """The IFC model of a layout and its plant, as an ``ifcopenshell.file``.
 
     Parameters
@@ -528,6 +597,9 @@ def to_ifc(layout: Layout, plant: Plant | None = None, *, schema: str = "IFC4X3_
         The header's organization.
     notice
         A copyright notice for the header.
+    style
+        A style sheet whose styles' ``material`` give the surface styles their colors
+        (``draw.styles.material_of``); None keeps the library's colors (``model.STYLES``).
 
     Returns
     -------
@@ -536,7 +608,7 @@ def to_ifc(layout: Layout, plant: Plant | None = None, *, schema: str = "IFC4X3_
     """
     m = ifc_model(layout, plant, schema=schema, project=project, site=site, building=building)
     return model_to_ifc(m, issued=issued, author=author, organization=organization,
-                        notice=notice)  # fmt: skip
+                        notice=notice, style=style)  # fmt: skip
 
 
 @keywords("plant")

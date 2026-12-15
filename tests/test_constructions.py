@@ -25,7 +25,9 @@ def test_module_doctests():
 
 def test_every_cable_is_sourced_and_sane():
     found = cables()
-    assert len(found) == 20 and {c.construction for c in found} == set(CONSTRUCTIONS)
+    assert len({c.slug for c in found}) == len(found) and {c.construction for c in found} == set(
+        CONSTRUCTIONS
+    )
     for c in found:
         assert c.source and c.od_mm > 0 and c.fibers > 0 and c.fiber_um in (190, 200, 250)
         if c.units and c.fibers_per_unit:

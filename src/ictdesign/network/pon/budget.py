@@ -36,7 +36,13 @@ from dataclasses import dataclass
 
 from ..._compat import keywords
 from ...draw.graph import Graph
-from ...optical.budget import DEFAULT_MARGIN, POWER_PRESETS, LossResult, OpticalError, require_range
+from ...optical.budget import (
+    DEFAULT_MARGIN_DB,
+    POWER_PRESETS,
+    LossResult,
+    OpticalError,
+    require_range,
+)
 from ...precision import at_least, within
 from .classes import Direction, Link, PathClass, PonError, path_class
 from .tree import _path_loss, _paths, _splitter_losses
@@ -153,7 +159,7 @@ class OntBudget:
 )
 def ont_budgets(g: Graph, root: Hashable = "olt", *, pon_class: str = "gpon-b-plus",
                 connectors_per_splitter: int = 2, end_connectors: int = 2,
-                splices_per_run: int = 2, margin_db: float = DEFAULT_MARGIN,
+                splices_per_run: int = 2, margin_db: float = DEFAULT_MARGIN_DB,
                 min_fiber_db_per_km: float = 0.0,
                 write: bool = True) -> dict[Hashable, OntBudget]:  # fmt: skip
     """The power budget from ``root`` to every ONT (``role == "ont"``) against a class of

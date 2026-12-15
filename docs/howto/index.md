@@ -19,9 +19,15 @@ the [tutorial](../intro/tutorial01.md).
 - [Coordinate a data hall in height](hall-views.md): pathway tiers, lights and sprinklers,
   aisle containment, coordination zones that follow their spaces, height checks, row
   elevations and sections.
+- [Style drawings and models with style files](style-files.md): symbols of lines, fills,
+  markers, generated geometry and effects, labels placed clear of each other, and style files
+  that restyle any drawing by its data and color 3D model views and IFC files.
 - [Route cables through a data hall's trays](tray-routing.md): each cable's route through the
   trays, the fill of every stretch, dense and overfilled trays found, the plan shaded by fill
   and a cable schedule.
+- [Count what a room's trays are made of](pathway-assemblies.md): every straight section,
+  fitting and support as an assembly of its parts, field-made or prefabricated turns, and one
+  bill of materials drawn as a schedule.
 - [Check a wavelength across a ROADM network](roadm-path.md): DWDM slots, filter narrowing,
   OSNR and latency (advanced).
 - [Accept a fiber link from its OTDR traces](otdr-acceptance.md): installed traces checked
@@ -33,6 +39,12 @@ the [tutorial](../intro/tutorial01.md).
 - [Design a public safety DAS on one floor](public-safety-das.md): a DAS tree balanced and
   drawn as a block diagram, antennas and walls on the plan, predicted coverage graded against
   the fire code's ERCES profile, and a coverage heat map.
+- [Size pathways for horizontal cables](horizontal-pathways.md): conduit drops checked for
+  fill, the smallest size a mix of cables needs, the fill across trade sizes, and the J-hooks
+  a run takes.
+- [Work an indoor RF link budget](rf-link-budget.md): power in dBm, EIRP through coax and
+  an antenna, free-space and wall loss from common building elements, the received level
+  against the noise floor, charted over distance and predicted over a floor.
 - [Turn a marked-up PDF into a punch list](markups.md): the markups reviewers leave in
   Revu or Acrobat, read back with their sheet, place, replies and status, and written out as
   CSV and a PDF report with crops, in Python or with `ictutils markups`, flattened markups
@@ -49,6 +61,9 @@ the [tutorial](../intro/tutorial01.md).
 - [Plan a building's IP addresses](ip-address-plan.md): subnets sized from their hosts, site
   by site or from a logical network's access ports, a plan from a spreadsheet checked, the
   block drawn to scale with its address table, and the plan exported to NetBox.
+- [Schedule a building's door hardware](door-hardware.md): openings and hardware sets that
+  agree, egress and fire door checks, each door checked against the plan's swing, and the door
+  plan, door schedule and hardware sets issued as sheets and CSV.
 - [Map a building's cross-connects](cross-connect-map.md): which port goes to which, room to
   room, with a cable schedule and duplex circuits traced for polarity.
 - [Draw a TRACE rack sheet](rack-sheet.md): racks front and rear from a TRACE record, every
@@ -82,12 +97,14 @@ the [tutorial](../intro/tutorial01.md).
 - [Draw a section with lines of sight](section-views.md): a vertical cut drawn flat with
   stretched heights, lines of sight stopped at what is in their way, and heights dimensioned
   by their real value.
+- [Draw an A/V room's plan, seating chart, elevation and schedule](av-room-drawings.md): the
+  room plan with seats, tables, displays, devices and the viewing area, the seating chart, the
+  display wall's elevation, and the room schedule.
 - [Draw equipment for a live page](live-equipment.md): ports and lights that change state,
   ports as connection points with connections checked, cords that hang to their length,
   device screens, and one part redrawn for a page to swap.
 
 More recipes are on the way:
 
-- Size a conduit for a mix of cables
 - Draw a rack elevation and export it to DXF
 - Plan a GPON split and list each ONT's loss

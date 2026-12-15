@@ -90,7 +90,7 @@ def test_one_copy_rolls_up_by_hand():
     # 10 racks × 30 kW = 300 kW; 60 % to liquid = 180 kW, 120 kW to air; 10 × 1200 kg.
     assert (c.racks, c.it_kw, c.liquid_kw, c.air_kw, c.weight_kg) == (10, 300, 180, 120, 12000)
     assert (c.fibers, c.feeds, c.area_m2) == (160, 20, round(3.6 * 4.54, 3))
-    got = {(b.service, b.path): (b.demand, b.supply) for b in c.balances}
+    got = {(b.service, b.path): (b.demand_value, b.supply_value) for b in c.balances}
     # 1200 kg × 9.80665 m/s² on 0.6 × 1.07 m: 18.33 kN/m², with no floor rating declared.
     load, rating = got.pop(("floor_load_kn_m2", ""))
     assert load == pytest.approx(1200 * 9.80665 / 1000 / (0.6 * 1.07)) and rating is None
@@ -143,9 +143,11 @@ def test_sub_module_supplies_and_racks_count_in_the_block():
                                       SubModule(skid, "S", 0, 4540)))  # fmt: skip
     c = rollup(block).copies[0]
     assert c.racks == 20 and c.it_kw == 600
-    power = [(b.path, b.demand, b.supply) for b in c.balances if b.service == "power_kw"]
+    power = [
+        (b.path, b.demand_value, b.supply_value) for b in c.balances if b.service == "power_kw"
+    ]
     assert power == [("A", 600, 1000), ("B", 600, 1000)]
-    assert next(b for b in c.balances if b.service == "liquid_cooling_kw").supply == 400
+    assert next(b for b in c.balances if b.service == "liquid_cooling_kw").supply_value == 400
 
 
 def test_racks_without_a_profile_are_named_and_add_nothing():
@@ -157,7 +159,7 @@ def test_racks_without_a_profile_are_named_and_add_nothing():
 
 def test_a_demand_with_no_supply_is_shown_without_a_supply():
     m = Module("m", "M", row([Rack(CAB, name="R1")], (0, 0), profile=AI), size_mm=(1000, 2000))
-    got = {b.service: (b.demand, b.supply, b.ok) for b in rollup(m).copies[0].balances}
+    got = {b.service: (b.demand_value, b.supply_value, b.ok) for b in rollup(m).copies[0].balances}
     assert got["power_kw"] == (30, None, True)
 
 

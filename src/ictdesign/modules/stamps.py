@@ -520,7 +520,7 @@ def footprint(occ: Occurrence) -> tuple[Point, ...]:
 
 
 def _facing(at: Placement, facing: str) -> str:
-    dx, dy = at.direction(*FACINGS[facing])
+    dx, dy = at.direction(FACINGS[facing])
     turned = (round(dx), round(dy))
     return next(f for f, v in FACINGS.items() if (round(v[0]), round(v[1])) == turned)
 

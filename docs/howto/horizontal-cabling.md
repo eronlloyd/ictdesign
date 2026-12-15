@@ -1,0 +1,410 @@
+# Place outlets and link them to the telecom room
+
+Horizontal cabling runs from a patch panel in the telecommunications room to an outlet in a
+work area. This recipe models one office floor with
+[`cabling.horizontal`](../reference/cabling/horizontal.md). It places the outlets, checks them,
+links each jack to its panel port (some through a consolidation point), estimates every cable's
+length, and draws the plan and the schedules. Faceplates, mountings and the rules come from
+[`outlets.toml`](../reference/data/outlets.md). The ANSI/TIA-568.1 limits are as
+specifications reproduce them and still need validation.
+
+## The floor and its spaces
+
+A [`spaces.floor.Layout`](../reference/spaces/floor.md) holds the floor, its spaces and its
+racks. Here there is one telecommunications room with a cabinet named after its grid tile, an
+open office, two private offices and a conference room:
+
+```pycon
+>>> from ictdesign.spaces.floor import Floor, Layout, Space, floor_plan, rect
+>>> from ictdesign.spaces.racks import Rack, rack_type
+>>> tr = Space("telecommunications-room", "TR-2", rect(30000, 14000, 6000, 6000))
+>>> lay = Layout(
+...     Floor("Level 2", rect(0, 0, 36000, 20000)),
+...     spaces=[
+...         tr,
+...         Space("work-area", "Open office", rect(0, 0, 24000, 14000)),
+...         Space("work-area", "Office 201", rect(24000, 0, 6000, 7000)),
+...         Space("work-area", "Office 202", rect(30000, 0, 6000, 7000)),
+...         Space("work-area", "Conference", rect(0, 14000, 14000, 6000)),
+...     ],
+... )
+>>> rack = lay.place(Rack(rack_type("generic-cabinet-42u-600x1070"), name="A01"), 33000, 15500)
+
+```
+
+## Place the outlets
+
+An `Outlet` is a faceplate at a point of the plan, with its jacks. Each jack has its media and,
+once cabled, `link`: the panel port its cable lands on, as a TIA-606 port identifier, which is
+also the label on the jack. A ceiling outlet for a wireless access point, a floor box and a
+furniture outlet each take their mounting height from the faceplate's row:
+
+```pycon
+>>> from ictdesign.cabling.horizontal import ConsolidationPoint, Jack, Outlet, check
+>>> ports = iter(range(1, 100))
+>>> def jack(media="cat6a", cp=""):
+...     return Jack(media, f"2TR.A01-40:{next(ports):02d}", cp=cp)
+>>> lay.consolidation_points.append(ConsolidationPoint("CP-1", 12000, 7000, served_from="TR-2"))
+>>> for i, x in enumerate((3000, 8000, 16000, 21000)):
+...     lay.outlets.append(
+...         Outlet(
+...             f"2-10{i}",
+...             x,
+...             4500,
+...             faceplate="4-port-furniture",
+...             served_from="TR-2",
+...             jacks=(jack(cp="CP-1"), jack(cp="CP-1")),
+...         )
+...     )
+>>> lay.outlets += [
+...     Outlet(
+...         "2-AP1",
+...         6000,
+...         7000,
+...         faceplate="2-port-ceiling",
+...         use="wireless",
+...         served_from="TR-2",
+...         jacks=(jack(), jack()),
+...     ),
+...     Outlet("2-201", 24200, 3500, served_from="TR-2", jacks=(jack(), jack())),
+...     Outlet("2-202", 35800, 3500, faceplate="1-port-wall", served_from="TR-2", jacks=(jack(),)),
+...     Outlet(
+...         "2-301",
+...         7000,
+...         15500,
+...         faceplate="4-port-floor",
+...         served_from="TR-2",
+...         jacks=(jack(), jack(), jack("os2")),
+...     ),
+... ]
+>>> lay.outlets[4].mounting, lay.outlets[4].center_height_mm
+('ceiling', None)
+>>> lay.outlets[7].mounting, lay.outlets[7].center_height_mm
+('floor', 0.0)
+
+```
+
+A ceiling outlet's height is the ceiling's, so `center_height_mm` is None and the schedule
+reads the ceiling height from the space or the floor.
+
+## Check them
+
+`check` finds outlets off the floor or outside the space they name, tags and panel ports used
+twice, outlets served from a space that isn't a telecommunications space, links over the
+permanent link limit, consolidation point and MUTOA limits, and work areas with too few ports:
+
+```pycon
+>>> for p in check(lay):
+...     print(p)
+error (work-area): Work area Office 202 has 1 outlet ports; it needs at least 2.
+
+```
+
+Office 202 has a one-port faceplate; ANSI/TIA-568.1 asks for at least two outlet ports in
+each work area, the first of them twisted pair of Category 5e or better.
+
+## Draw the plan
+
+[`floor_plan`](../reference/spaces/floor.md) draws each outlet as the TIA triangle with its
+tag. A floor box gets a square around it, a ceiling outlet a ring, and a consolidation point is
+a diamond marked CP. With `links=True` it also draws each link's estimated path:
+
+```pycon
+>>> plan = floor_plan(lay, links=True, title="Level 2 outlets and links")
+
+```
+
+<!-- output: plan as horizontal-cabling-plan.svg -->
+![The Level 2 plan: four furniture outlets in the open office linked through consolidation point CP-1, a ceiling outlet for an access point, outlets in two private offices and a floor box in the conference room, each link drawn square across the ceiling to cabinet A01 in TR-2](images/horizontal-cabling-plan.svg)
+
+## Estimate the lengths
+
+`links` gives one link for each cabled jack: up from the outlet to the ceiling, square across
+it (through the CP, if the jack names one) and down to the top of the rack that holds the panel,
+with 3 m of slack in the room and 0.3 m at the outlet. Every length is an estimate until a route
+through the pathways replaces it:
+
+```pycon
+>>> from ictdesign.cabling.horizontal import cable_schedule_csv, links
+>>> lk = links(lay)[0]
+>>> lk.outlet, lk.cp, lk.horizontal_m, lk.length_m
+('2-100', 'CP-1', 41.835, 48.835)
+>>> print(cable_schedule_csv(lay).splitlines()[0])
+Cable,Outlet,Jack,Media,CP,Horizontal (m),Vertical (m),Slack (m),Length (m),Basis
+
+```
+
+## The schedules
+
+`schedule_table` and `cable_schedule_table` give the outlet and horizontal cable schedules as
+[`draw.sheets.Table`](../reference/draw/sheets.md)s to place on a sheet. `schedule_csv` and
+`cable_schedule_csv` give the same rows as CSV.
+
+```pycon
+>>> from ictdesign.cabling.horizontal import cable_schedule_table, schedule_table
+>>> from ictdesign.draw import Drawing
+>>> outlets, cables = schedule_table(lay), cable_schedule_table(lay)
+>>> sheet = Drawing(
+...     view=(-5, -5, max(outlets.width, cables.width) + 10, outlets.height() + cables.height() + 18)
+... )
+>>> _ = sheet.add(*outlets.draw(0, 0), *cables.draw(0, outlets.height() + 8))
+
+```
+
+<!-- output: sheet as horizontal-cabling-schedules.svg -->
+![The outlet schedule, one row per outlet with its space, faceplate, height, jacks and panel port labels, and the horizontal cable schedule, one row per cable with its outlet, jack, CP and estimated lengths](images/horizontal-cabling-schedules.svg)
+
+## Place access points and devices
+
+The devices the outlets serve come from [`cabling.devices`](../reference/cabling/devices.md).
+A `Device` stands at a point of the plan, plugged into jacks of an outlet. Its type, from
+[`devices.toml`](../reference/data/devices.md) or a `DeviceType` of your own, gives how many
+cables it takes, its PoE class and where it mounts. An `AccessPoint`, from
+[`network.wireless.wifi`](../reference/network/wireless/wifi.md), is a device whose type also
+lists its radios ([`access_points.toml`](../reference/data/access_points.md)). An
+`AccessSwitch` is a PoE switch in a rack of the floor:
+
+```pycon
+>>> from ictdesign.cabling.devices import AccessSwitch, Device
+>>> from ictdesign.network.wireless.wifi import AccessPoint, access_point_type
+>>> t = access_point_type("wifi6e-tri-band")
+>>> t.standard, [(r.ghz, r.streams, r.eirp_dbm) for r in t.radios], t.pd_class
+('IEEE 802.11ax', [('2.4', 2, 24.0), ('5', 4, 25.0), ('6', 2, 23.0)], 5)
+>>> lay.switches.append(AccessSwitch("SW1", rack="A01", budget_w=120, pse="Type 3"))
+>>> lay.devices += [
+...     AccessPoint("AP-1", 6000, 7600, type="wifi6e-tri-band", outlet="2-AP1"),
+...     Device("PH-1", 3700, 5900, type="ip-phone", outlet="2-100", jacks=(2,)),
+...     Device("WS-1", 2300, 5900, type="workstation", outlet="2-100"),
+...     Device("RDR-1", 24600, 6500, type="card-reader", outlet="2-201", jacks=(2,)),
+...     Device("DSP-1", 7000, 19400, type="display-poe", outlet="2-301"),
+... ]
+
+```
+
+Every type here is a generic planning row. Take a maker's figures, radios and antenna patterns
+from its data sheet, as a type of your own.
+
+## Patch them and budget the PoE
+
+`services` follows each device's jack to its panel port and patches it to the next free port of
+a switch in that rack, unless the device names its own switch and port. `poe_budget` then works
+out each switch's budget with [`power.poe.budget`](../reference/power/poe.md), each cable as long
+as its estimated link:
+
+```pycon
+>>> from ictdesign.cabling.devices import check as check_devices, poe_budget, services
+>>> [(s.device, s.panel_port, s.switch_port) for s in services(lay)][:2]
+[('AP-1', '2TR.A01-40:09', 1), ('PH-1', '2TR.A01-40:02', 2)]
+>>> b = poe_budget(lay)["SW1"]
+>>> b.demand_w, b.denied
+(171.7, ('DSP-1 (SW1:5)',))
+>>> for p in check_devices(lay):
+...     print(p)
+error (pse): Device DSP-1 asks for class 8; SW1's Type 3 ports give up to class 6.
+error (budget): Switch SW1: PoE demand is 171.7 W against a 120 W budget; it would deny DSP-1 (SW1:5).
+
+```
+
+The display asks for Class 8, which only a Type 4 port gives, and it would push the switch over
+its budget. A Type 4 switch with a larger budget clears both:
+
+```pycon
+>>> lay.switches[0] = AccessSwitch("SW1", rack="A01", budget_w=370, pse="Type 4")
+>>> check_devices(lay)
+[]
+
+```
+
+## Draw and schedule them
+
+`floor_plan` draws an access point as a ring marked AP and any other device as a square marked
+with its kind's letter, tethered to its outlet by a dashed line. The access point schedule, the
+device schedule and the PoE budget are tables to place on a sheet, and each has a CSV form:
+
+```pycon
+>>> from ictdesign.cabling.devices import poe_table, schedule_table as device_table
+>>> from ictdesign.network.wireless.wifi import schedule_table as ap_table
+>>> plan = floor_plan(lay, title="Level 2 devices")
+>>> tables = [ap_table(lay), device_table(lay), poe_table(lay)]
+>>> sheet = Drawing(
+...     view=(-5, -5, max(t.width for t in tables) + 10, sum(t.height() + 8 for t in tables) + 10)
+... )
+>>> y = 0.0
+>>> for table in tables:
+...     _ = sheet.add(*table.draw(0, y))
+...     y += table.height() + 8
+
+```
+
+<!-- output: plan as horizontal-devices-plan.svg -->
+<!-- output: sheet as horizontal-devices-schedules.svg -->
+
+![The Level 2 plan with an access point under ceiling outlet 2-AP1, a phone and a workstation at furniture outlet 2-100, a card reader in Office 201 and a display at the conference room floor box, each tethered to its outlet](images/horizontal-devices-plan.svg)
+
+![The access point schedule with bands, streams, height, cables and switch port; the device schedule with each device's outlet, cables, switch ports, PoE class and draw; and the PoE budget of switch SW1](images/horizontal-devices-schedules.svg)
+
+## Predict the Wi-Fi coverage
+
+[`wifi.coverage`](../reference/network/wireless/wifi.md) reads the access points where they
+stand on the plan. Every access point with a radio in the band radiates its planned power
+through its integrated antenna from the ceiling (or the height it gives), and each cell of the
+floor gets its best server. It returns the same
+[`Coverage`](../reference/network/wireless/coverage.md) a DAS prediction does, so its shares,
+margins and calibration work the same way. Walls from
+[`materials`](../reference/network/wireless/materials.md) switch the model to multi-wall:
+
+```pycon
+>>> from ictdesign.network.wireless.heatmap import heat_layer
+>>> from ictdesign.network.wireless.materials import Wall
+>>> from ictdesign.network.wireless.wifi import coverage
+>>> lay.outlets.append(
+...     Outlet(
+...         "2-AP2",
+...         18000,
+...         7000,
+...         faceplate="2-port-ceiling",
+...         use="wireless",
+...         served_from="TR-2",
+...         jacks=(jack(), jack()),
+...     )
+... )
+>>> lay.devices.append(AccessPoint("AP-2", 18000, 7600, type="wifi6e-tri-band", outlet="2-AP2"))
+>>> walls = [
+...     Wall((24000, 0), (24000, 14000), "plasterboard", thickness_m=0.1),
+...     Wall((30000, 0), (30000, 7000), "plasterboard", thickness_m=0.1),
+...     Wall((0, 14000), (30000, 14000), "concrete", thickness_m=0.15),
+... ]
+>>> wifi5 = coverage(lay, "5 GHz", walls=walls)
+>>> wifi6 = coverage(lay, "6 GHz", walls=walls)
+>>> wifi5.model
+'multi-wall (ITU-R P.525 plus ITU-R P.2040 walls)'
+>>> wifi5.share(-67.0), wifi6.share(-67.0), wifi6.servers()
+(0.91, 0.71, {'AP-1': 264, 'AP-2': 456})
+>>> heat = floor_plan(
+...     lay,
+...     coverage=heat_layer(wifi6, lay.floor.outline, threshold_dbm=-67, walls=walls, font=300),
+...     title="Level 2 at 6 GHz",
+... )
+
+```
+
+<!-- output: heat as horizontal-wifi-6ghz.svg -->
+![The Level 2 plan at 6 GHz: strong coverage around AP-1 and AP-2 in the open office, weaker past the plasterboard into Office 201, and under -67 dBm in Office 202 and the telecom room behind the walls](images/horizontal-wifi-6ghz.svg)
+
+Two access points cover 91% of the floor at -67 dBm or better at 5 GHz but only 71% at 6 GHz,
+where the path and the walls lose more. The offices east of the open office need their own
+access point. The levels are a prediction from generic planning types: calibrate them against a
+survey, and take the radios and patterns of the access point you buy.
+
+## Drops, sleeves and pull boxes
+
+The cables leave the ceiling pathway and reach the outlets through the pieces in
+[`pathways.drops`](../reference/pathways/drops.md), held in `layout.pathway_items`. A `Drop`
+runs down a wall cavity, a conduit stub, surface raceway or a pole. A `Sleeve` is an opening
+through a wall or the floor: a sleeve, slot, core or poke-through. `SurfaceRaceway` runs along
+a wall where there is no cavity, and a `PullBox` is a pull point on a conduit pathway. Each
+names the outlets whose cables it carries, so its fill follows the model. `check` holds them to
+the limits in [`drops.toml`](../reference/data/drops.md):
+
+```pycon
+>>> from ictdesign.pathways.drops import Drop, PullBox, Sleeve, SurfaceRaceway
+>>> from ictdesign.pathways.drops import check as check_pathway, schedule_table as pathway_table
+>>> from ictdesign.spaces.floor import Pathway
+>>> conduit = ((24500, 15500), (24500, 8000), (30500, 8000), (30500, 2000), (33000, 2000))
+>>> lay.pathways.append(
+...     Pathway("C-1", conduit, width_mm=27, carrier="conduit", product="conduit:emt-27")
+... )
+>>> lay.pathway_items += [
+...     Drop("D-201", 24200, 3500, outlets=("2-201",)),
+...     Drop("D-202", 35800, 3500, outlets=("2-202",), kind="conduit", size=21),
+...     Sleeve("S-1", 24000, 5000, diameter_mm=16, outlets=("2-201", "2-202"), rated=True),
+...     Sleeve(
+...         "PT-1",
+...         7000,
+...         15500,
+...         kind="poke-through",
+...         barrier="floor",
+...         diameter_mm=76,
+...         outlets=("2-301",),
+...     ),
+...     SurfaceRaceway("R-1", ((30200, 3500), (35800, 3500)), outlets=("2-202",)),
+... ]
+>>> for p in check_pathway(lay):
+...     print(p)
+error (fill): Sleeve S-1 is 68 % full; the most is 40 %.
+error (pull): Conduit C-1 runs 22 m with 270° of bends from C-1 start to C-1 end; put a pull box in so each section is at most 30 m and 180°.
+
+```
+
+The sleeve into Office 201 is too small for three cables, and the conduit has three 90° turns
+between its ends. A larger sleeve and a pull box at the second turn clear both:
+
+```pycon
+>>> lay.pathway_items[2] = Sleeve(
+...     "S-1", 24000, 5000, diameter_mm=27, outlets=("2-201", "2-202"), rated=True
+... )
+>>> lay.pathway_items.append(PullBox("PB-1", 30500, 8000, "C-1"))
+>>> check_pathway(lay)
+[]
+>>> plan = floor_plan(lay, title="Level 2 horizontal pathway")
+>>> table = pathway_table(lay)
+>>> sheet = Drawing(view=(-5, -5, table.width + 10, table.height() + 10))
+>>> _ = sheet.add(*table.draw(0, 0))
+
+```
+
+<!-- output: plan as horizontal-pathway-plan.svg -->
+<!-- output: sheet as horizontal-pathway-schedule.svg -->
+
+![The Level 2 plan with the drops at outlets 2-201 and 2-202, the rated sleeve into Office 201, the poke-through under the conference room floor box, surface raceway along Office 202 and pull box PB-1 on conduit C-1](images/horizontal-pathway-plan.svg)
+
+![The horizontal pathway schedule: each drop, sleeve, poke-through, raceway and pull box with its size, outlets, cables, length and fill](images/horizontal-pathway-schedule.svg)
+
+## Firestop the rated barriers
+
+A `RatedBarrier` from [`pathways.firestop`](../reference/pathways/firestop.md) is a fire-rated
+wall along a line of the plan, or a floor over an area, with its hourly rating and construction.
+`penetrations` finds every place the cabling passes through one: each pathway crossing a rated
+wall, and each sleeve, slot, core or poke-through on a rated wall or floor. Each penetration
+gets the UL firestop system category it needs from the barrier's construction and what passes
+through ([`firestop.toml`](../reference/data/firestop.md)). You then pick a listed system of
+that category with an F rating of at least the barrier's rating:
+
+```pycon
+>>> from ictdesign.pathways.firestop import RatedBarrier, penetrations
+>>> from ictdesign.pathways.firestop import check as check_firestop
+>>> from ictdesign.pathways.firestop import schedule_table as firestop_table
+>>> lay.barriers += [
+...     RatedBarrier("Office 201 wall", ((24000, 0), (24000, 7000)), 1),
+...     RatedBarrier("TR-2 wall", ((24000, 14000), (30000, 14000), (30000, 20000)), 2, "masonry"),
+... ]
+>>> for p in penetrations(lay):
+...     print(p.tag, p.via, p.category, p.sleeve or "no opening")
+FS-1 C-1 W-J-1xxx no opening
+FS-2 S-1 W-L-3xxx S-1
+>>> for p in check_firestop(lay):
+...     print(p)
+error (sleeve): C-1 crosses the 2 h TR-2 wall at (24500, 14000) with no sleeve or opening there.
+
+```
+
+The conduit leaves the telecom room through its masonry wall with no opening drawn. A sleeve
+there, marked rated, gives the penetration its opening:
+
+```pycon
+>>> lay.pathway_items.append(Sleeve("S-2", 24500, 14000, diameter_mm=53, rated=True))
+>>> check_firestop(lay)
+[]
+>>> plan = floor_plan(lay, title="Level 2 fire-rated barriers")
+>>> table = firestop_table(lay)
+>>> sheet = Drawing(view=(-5, -5, table.width + 10, table.height() + 10))
+>>> _ = sheet.add(*table.draw(0, 0))
+
+```
+
+<!-- output: plan as horizontal-firestop-plan.svg -->
+<!-- output: sheet as horizontal-firestop-schedule.svg -->
+
+![The Level 2 plan with the rated Office 201 wall and the masonry TR-2 wall drawn as dashed red bands with their hourly ratings, and the firestop penetrations FS-1 and FS-2 marked as diamonds](images/horizontal-firestop-plan.svg)
+
+![The firestop schedule: each penetration with its barrier, rating, location, what passes, the UL system category and the least F rating](images/horizontal-firestop-schedule.svg)

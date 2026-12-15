@@ -1,0 +1,69 @@
+# Video surveillance design values. Read by ictdesign.security.video.
+#
+# [[task]]: what an operator must be able to do with a person in the image, and the
+# horizontal pixel density at the target that IEC 62676-4 asks for it, in pixels per meter.
+# The names follow the standard's observation categories (cited by reference; its text is not
+# reproduced). DORI is the common shorthand for four of them: detect, observe, recognize and
+# identify.
+#
+# [[target]]: planning heights of a standing person used to work out what a camera sees of
+# them: the top of the head and the middle of the face, above the floor.
+#
+# needs_validation = true marks a row written from public summaries of the source it cites,
+# still to be checked against its text.
+
+[[task]]
+slug = "monitor"
+name = "Monitor"
+px_per_m = 12.5
+order = 1
+source = "IEC 62676-4:2014, observation categories, by reference"
+needs_validation = true
+
+[[task]]
+slug = "detect"
+name = "Detect"
+px_per_m = 25.0
+order = 2
+source = "IEC 62676-4:2014, observation categories, by reference"
+needs_validation = true
+
+[[task]]
+slug = "observe"
+name = "Observe"
+px_per_m = 62.5
+order = 3
+source = "IEC 62676-4:2014, observation categories, by reference"
+needs_validation = true
+
+[[task]]
+slug = "recognize"
+name = "Recognize"
+px_per_m = 125.0
+order = 4
+source = "IEC 62676-4:2014, observation categories, by reference"
+needs_validation = true
+
+[[task]]
+slug = "identify"
+name = "Identify"
+px_per_m = 250.0
+order = 5
+source = "IEC 62676-4:2014, observation categories, by reference"
+needs_validation = true
+
+[[task]]
+slug = "inspect"
+name = "Inspect"
+px_per_m = 1000.0
+order = 6
+source = "IEC 62676-4:2014, observation categories, by reference"
+needs_validation = true
+
+[[target]]
+slug = "person"
+name = "Standing person"
+head_m = 1.8
+face_m = 1.6
+source = "Planning value for an adult standing (ictdesign default; set per project)"
+needs_validation = true

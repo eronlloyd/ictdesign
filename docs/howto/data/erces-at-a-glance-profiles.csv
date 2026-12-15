@@ -1,0 +1,3 @@
+id,profile,general_pct,critical_pct,downlink_dbm,daq,battery_h,isolation_margin_db,grid_cells,allowed_failures,source
+ifc-2021,IFC 2021 section 510,95.0,99.0,-95.0,3.0,12.0,20.0,20,1,"IFC 2021 sections 510.4.1 to 510.4.1.2, 510.4.2.3 to 510.4.2.5 and 510.5.4"
+nfpa-1225-2022,NFPA 1225 (2022) chapter 18,95.0,99.0,,3.0,12.0,20.0,20,1,"NFPA 1225 (2022) 18.3.1, 18.3.3.2, 18.8.3, 18.8.4, 18.9, 18.13.2, 18.14, A.20.3.10"

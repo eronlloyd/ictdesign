@@ -127,8 +127,9 @@ def test_standard_property_sets_match_their_templates():
     for schema, tname in (("IFC4X3_ADD2", "IFC4X3"), ("IFC4", "IFC4")):
         templates = ifcopenshell.util.pset.get_template(tname)
         f = to_ifc(*room(), schema=schema, issued="2026-12-13")
+        g = to_ifc(*_goldens().layout(), schema=schema, issued="2026-12-13")  # has conduit
         seen = 0
-        for ps in f.by_type("IfcPropertySet"):
+        for ps in [*f.by_type("IfcPropertySet"), *g.by_type("IfcPropertySet")]:
             if not ps.Name.startswith("Pset_"):
                 continue
             t = templates.get_by_name(ps.Name)
@@ -136,6 +137,15 @@ def test_standard_property_sets_match_their_templates():
             props = {p.Name: p for p in t.HasPropertyTemplates}
             for v in ps.HasProperties:
                 assert v.Name in props, (ps.Name, v.Name)
+                if props[v.Name].TemplateType == "P_ENUMERATEDVALUE":  # PSE001
+                    want_enum = props[v.Name].Enumerators
+                    assert v.is_a("IfcPropertyEnumeratedValue"), (ps.Name, v.Name)
+                    assert v.EnumerationReference.Name == want_enum.Name
+                    assert [e.wrappedValue for e in v.EnumerationReference.EnumerationValues] == [
+                        e.wrappedValue for e in want_enum.EnumerationValues
+                    ]
+                    seen += 1
+                    continue
                 want = props[v.Name].PrimaryMeasureType
                 if want:
                     assert v.NominalValue.is_a() == want, (ps.Name, v.Name)
@@ -254,3 +264,112 @@ def test_the_writer_matches_its_golden_files(name):
     log = ifcopenshell.validate.json_logger()
     ifcopenshell.validate.validate(ifcopenshell.file.from_string(golden), log, express_rules=True)
     assert log.statements == []
+
+
+def _edges_by_position(points, faces):
+    used = {}
+    for outer, holes in faces:
+        for loop in (outer, *holes):
+            ids = [tuple(points[i]) for i in loop]
+            for a, b in zip(ids, [*ids[1:], ids[0]], strict=True):
+                used[a, b] = used.get((a, b), 0) + 1
+    return used
+
+
+def test_closed_face_sets_are_watertight():
+    """buildingSMART rule GEM001: a face set marked Closed uses each edge once each way."""
+    from ictdesign.ifc.write import _closed, _mesh
+
+    g = _goldens()
+    shells = [geo for e in ifc_model(*g.layout()).elements for geo in e.geometry
+              if geo.kind != "disk"]  # fmt: skip
+    assert shells
+    for geo in shells:
+        points, faces = _mesh(geo)
+        used = _edges_by_position(points, faces)
+        assert all(a != b for a, b in used)  # no point repeated in a row
+        assert _closed(points, faces) == all(
+            n == 1 and used.get((b, a)) == 1 for (a, b), n in used.items()
+        )
+        assert _closed(points, faces), geo.kind
+    # a mesh with a point repeated in a row, or an open one, is not Closed
+    square = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)]
+    assert not _closed(square, [([0, 1, 2, 3], [])])
+    assert not _closed([*square, (1, 1, 0)], [([0, 1, 4, 2, 3], []), ([3, 2, 1, 0], [])])
+
+
+def test_fitting_walls_are_as_high_as_the_rails_and_waterfalls_curve_down():
+    import dataclasses as dc
+
+    from ictdesign.pathways.components import WATERFALL_LIP_MM
+
+    g = _goldens()
+    lay = g.layout()[0]
+    lay.pathways[:2] = [dc.replace(w, product="generic:ladder-12x4")  # ladder tray
+                        for w in lay.pathways[:2]]  # fmt: skip
+    m = ifc_model(lay)
+    tee = next(e for e in m.elements if e.ifc_class == "IfcCableCarrierFitting"
+               and e.name.startswith("Tee"))  # fmt: skip
+    walls = [geo for geo in tee.geometry[1:] if geo.kind == "prism"]
+    assert walls and {geo.dz for geo in walls} == {101.6}
+    fall = next(e for e in m.elements if e.name.startswith("Waterfall"))
+    (sheet,) = fall.geometry
+    assert sheet.kind == "mesh"
+    xs, zs = [p[0] for p in sheet.points], [p[2] for p in sheet.points]
+    assert min(xs) == 0.0 and max(xs) == WATERFALL_LIP_MM
+    assert max(zs) == 0.0 and min(zs) == -WATERFALL_LIP_MM
+    assert len(set(zs)) > 10  # a curve, not a box
+
+
+@needs_ifc
+@pytest.mark.parametrize("schema", ["IFC4X3_ADD2", "IFC4"])
+def test_files_follow_the_buildingsmart_rules_on_types_and_deprecations(schema):
+    """OJT001: a typed occurrence leaves PredefinedType to its type; IFC102: no values IFC 4.3
+    deprecates; QTY001: standard quantity sets are base quantities."""
+    from ictdesign.ifc.write import to_ifc
+
+    f = to_ifc(*room(), schema=schema, issued="2026-12-13")
+    for rel in f.by_type("IfcRelDefinesByType"):
+        if (rel.RelatingType.PredefinedType or "NOTDEFINED") != "NOTDEFINED":
+            assert {getattr(o, "PredefinedType", None) for o in rel.RelatedObjects} == {None}
+    for q in f.by_type("IfcElementQuantity"):
+        assert q.MethodOfMeasurement == ("BaseQuantities" if q.Name.startswith("Qto_") else None)
+    fittings = {e.PredefinedType for e in f.by_type("IfcCableCarrierFittingType")}
+    (story,) = f.by_type("IfcBuildingStorey")
+    if schema == "IFC4X3_ADD2":
+        assert fittings <= {"BEND", "CONNECTOR", "JUNCTION", "TRANSITION", "USERDEFINED"}
+        assert story.Elevation is None
+        assert {s.PredefinedType for s in f.by_type("IfcSpace")} <= {"SPACE", None}
+        proxies = f.by_type("IfcBuildingElementProxy")
+        assert proxies and {(p.PredefinedType, p.ObjectType) for p in proxies} == {
+            ("USERDEFINED", "KEEPOUT")
+        }
+    else:
+        assert story.Elevation is not None
+
+
+@needs_ifc
+def test_racks_and_cables_carry_their_phase():
+    """A rack's and a cable's status become the IFC phase in Status of their Pset_*Common."""
+    import dataclasses as dc
+
+    import ifcopenshell.util.element
+
+    from ictdesign.ifc.model import PHASES
+    from ictdesign.ifc.write import to_ifc
+
+    lay, plant = room()
+    lay.racks[0] = dc.replace(lay.racks[0], status="deprecated")
+    plant.cables[0] = dc.replace(plant.cables[0], status="planned")
+    f = to_ifc(lay, plant, issued="2026-12-13")
+    phases = {}
+    for e in [*f.by_type("IfcFurniture"), *f.by_type("IfcCableSegment")]:
+        psets = ifcopenshell.util.element.get_psets(e, psets_only=True)
+        common = {"IfcFurniture": "Pset_FurnitureTypeCommon",
+                  "IfcCableSegment": "Pset_CableSegmentTypeCommon"}[e.is_a()]  # fmt: skip
+        ict = psets["ICT_Rack" if e.is_a("IfcFurniture") else "ICT_Cable"]["Status"]
+        (phase,) = psets[common]["Status"]  # an enumerated value: a list of one
+        assert phase == PHASES[ict]
+        phases.setdefault(e.is_a(), set()).add(phase)
+    assert phases == {"IfcFurniture": {"DEMOLISH", "NEW"},
+                      "IfcCableSegment": {"NEW", "EXISTING"}}  # fmt: skip
