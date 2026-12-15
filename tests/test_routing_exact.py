@@ -12,7 +12,7 @@ from ictdesign.routing.assign import Request, assign
 from ictdesign.routing.catalog import fixture
 from ictdesign.routing.search import edge_cost, moves, start
 from ictdesign.routing.verify import verify, verify_assignment
-from tests.test_routing_verify import _two_ways
+from tests.test_routing_verify import _stranding, _two_ways
 
 pytest.importorskip("ortools", reason="the exact extra (OR-Tools) is not installed")
 
@@ -52,21 +52,22 @@ def test_f3_the_seventh_cable_is_left_out_by_the_exact_model_too():
 
 
 def test_the_exact_model_places_what_the_greedy_pass_strands():
-    # the strict xfail of test_routing_verify: with a wider north basket the greedy pass lets
-    # the 60-cable bundle take it, and 32 of the 80 cables to C01 then find no room. The exact
-    # model places all 81 at either width, and its routes are shorter in all.
-    reqs = (Request("X", "rack:A01", "rack:A02", CableLine.of("cat6a", 60)),
-            *(Request(f"Y{k:02d}", "rack:A01", "rack:C01", CableLine.of("cat6a", 1))
-              for k in range(1, 81)))  # fmt: skip
-    gaps = []
+    # with a wider north basket the greedy pass alone lets the 60-cable bundle take it, and 32
+    # of the 80 cables to C01 then find no room. The exact model places all 81 at either
+    # width, its routes shorter in all; rip-up and reroute (the default) matches it.
+    reqs = _stranding()
+    gaps, ripped = [], []
     for width in (101.6, 152.4):
         lay = _two_ways(width)
         g = build(lay)
         exact = solve(g, lay, reqs)
         assert exact.status == "optimal"
         assert verify_assignment(exact.assignment, lay) == []
-        gaps.append(compare(assign(g, lay, reqs, congestion_factor=0), exact.assignment))
+        greedy = assign(g, lay, reqs, congestion_factor=0, iterations=0)
+        gaps.append(compare(greedy, exact.assignment))
+        ripped.append(compare(assign(g, lay, reqs, congestion_factor=0), exact.assignment))
     assert [(x.greedy_placed, x.exact_placed) for x in gaps] == [(81, 81), (49, 81)]
+    assert [x.length_pct for x in ripped] == [0.0, 0.0]
     assert gaps[1].exact_length_mm < gaps[0].exact_length_mm  # more room, shorter routes
 
 
@@ -112,10 +113,11 @@ def test_no_greedy_assignment_beats_the_exact_one(seed):
         a, b = rnd.sample(racks, 2)
         kind = rnd.choice(("cat6a", "cat6"))
         reqs.append(Request(f"R{k:02d}", a, b, CableLine.of(kind, rnd.choice((1, 1, 4, 12)))))
-    greedy = assign(g, lay, reqs, congestion_factor=0)
+    greedy = assign(g, lay, reqs, congestion_factor=0, iterations=0)
+    ripped = assign(g, lay, reqs, congestion_factor=0)
     exact = solve(g, lay, reqs)
     assert exact.status == "optimal"
-    assert exact.objective <= _totals(greedy)
+    assert exact.objective <= _totals(ripped) <= _totals(greedy)
     assert verify_assignment(exact.assignment, lay) == []
     for p in exact.assignment.placed:
         if p.route:

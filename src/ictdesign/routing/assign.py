@@ -14,10 +14,20 @@ cables before it are in:
 
 A run also costs more the fuller it is (its length times its fill, times
 ``congestion_factor``), so later cables spread across parallel pathways rather than all
-taking the shortest. This is one greedy pass: each cable is routed once, on the fill the
-cables before it left, and never moved again (no rip-up and re-route, as negotiated
-congestion does over many passes). A cable placed early can therefore take room a later
-one needed. With ``congestion_factor=0`` a cable takes the shortest run with room.
+taking the shortest.
+
+**Rip-up and reroute.** The first pass is greedy: each cable is routed once, on the fill the
+cables before it left, so a cable placed early can take room a later one needed. When that
+pass leaves a cable out for want of room (its conflict holds ``fill`` or
+``stacking-depth``), negotiated congestion takes over for at most ``iterations``
+rounds (8 by default; never a wall-clock limit): every cable is routed again each round, a
+run with no room costing more each round instead of being taken out, and every run left over
+its limit gains a history cost of its length. A final pass then routes with hard limits and
+those history costs, and the better of the two passes is kept (fewer cables left out, then
+the tie order), so rip-up never does worse than the greedy pass. The stamp records the
+iterations allowed, the rounds taken and the history costs. A route's ``cost`` includes the
+congestion and history it paid. ``iterations=0`` gives the greedy pass alone, and
+``routing.exact`` measures either against the best assignment there is.
 
 A cable no route can take is reported with an **irreducible conflicting rule set**: rules
 (``fill``, ``stacking-depth``, ``bend-radius`` or a hard rule's slug) that together leave
@@ -118,8 +128,10 @@ class _Capacity:
     cables in place don't change while one cable is routed, so what it makes of each edge is
     worked out once."""
 
-    def __init__(self, base: Rules, assign: _State, line: CableLine, off: frozenset[str]):
+    def __init__(self, base: Rules, assign: _State, line: CableLine, off: frozenset[str],
+                 history: Mapping[str, int] | None = None, present: int = 0):  # fmt: skip
         self.base, self.state, self.line, self.off = base, assign, line, off
+        self.history, self.present = history or {}, present
         self.rows, self.barriers = base.rows, base.barriers
         self.plenums, self.cable_listing = base.plenums, base.cable_listing
         self._judged: dict[tuple[str, str, str], tuple[Finding, ...]] = {}
@@ -136,7 +148,11 @@ class _Capacity:
         if e.kind == "run":
             rule, why = self.state.full(e, self.line)
             if why and rule not in self.off:
-                found += (Finding(rule, "pruned", e.key, why, self.state.source),)
+                if self.present:  # negotiating: a full run costs more, it is not taken out
+                    over = e.length_mm * self.present
+                    found += (Finding(rule, "penalty", e.key, why, self.state.source, over),)
+                else:
+                    found += (Finding(rule, "pruned", e.key, why, self.state.source),)
         return found
 
     def allows(self, e: Edge) -> bool:
@@ -156,6 +172,8 @@ class _Capacity:
         busy = 0
         if e.kind == "run" and self.state.congestion_factor:
             busy = round(e.length_mm * self.state.fraction(e.key) * self.state.congestion_factor)
+        if e.kind == "run":
+            busy += self.history.get(e.key, 0)
         return Cost(violations=bad, cost_mm=pen + busy, penetrations=cuts)
 
     def pruned(self, graph: Graph) -> list[Finding]:
@@ -237,7 +255,7 @@ class _State:
 def assign(graph: Graph, layout: Layout, requests: Sequence[Request], *, rules: Rules | None = None,
            standard: str = "tia", fill_limit_pct: float | None = None,
            conduits: Mapping[str, tuple[str, int]] | None = None,
-           congestion_factor: float = 1.0) -> Assignment:  # fmt: skip
+           congestion_factor: float = 1.0, iterations: int = 8) -> Assignment:  # fmt: skip
     """Route every request in turn, largest first, each through runs with room for it.
 
     Parameters
@@ -258,6 +276,9 @@ def assign(graph: Graph, layout: Layout, requests: Sequence[Request], *, rules: 
         Each conduit pathway's type and metric size, by name (``("pvc80", 35)``).
     congestion_factor
         How much a run's fill adds to its cost (times its length); 0 for none.
+    iterations
+        The most rounds of negotiated congestion before the final pass (rip-up and reroute);
+        0 for the one greedy pass alone.
 
     Returns
     -------
@@ -273,11 +294,41 @@ def assign(graph: Graph, layout: Layout, requests: Sequence[Request], *, rules: 
     if len(set(names)) < len(names):
         raise RoutingError("Two cables have the same name; give each its own.")
     rules = rules if rules is not None else Rules(layout)
-    state = _State(layout, standard, fill_limit_pct, conduits or {}, congestion_factor)
     order = sorted(requests, key=lambda r: (-(r.cable.od_mm**2) * r.cable.count, r.name))
+    setup = (layout, standard, fill_limit_pct, conduits or {}, congestion_factor)
+    history: dict[str, int] = {}
+    rounds = 0
+    placed, state = _pass(graph, order, rules, setup, history)
+    if iterations and any({"fill", "stacking-depth"} & set(p.conflict) for p in placed):
+        # some cable found no room (not just no way): negotiate, route again with what that
+        # taught, and keep whichever pass did better, so rip-up never does worse than greedy
+        history, rounds = _negotiate(graph, order, rules, setup, iterations)
+        if history:
+            again = _pass(graph, order, rules, setup, history)
+            if _score(again[0]) < _score(placed):
+                placed, state = again
+            else:
+                history = {}
+    fills = _fills(state, placed)
+    stamp = digest({"graph": graph.stamp, "order": [r.name for r in order],
+                    "routes": [p.route.stamp if p.route else p.reason for p in placed],
+                    "standard": standard, "fill_limit_pct": fill_limit_pct,
+                    "conduits": sorted((k, list(v)) for k, v in (conduits or {}).items()),
+                    "congestion_factor": congestion_factor,
+                    "iterations": iterations, "rounds": rounds,
+                    "history": sorted(history.items())})  # fmt: skip
+    return Assignment(tuple(r.name for r in order), tuple(placed), tuple(fills), stamp)
+
+
+def _pass(graph: Graph, order: Sequence[Request], rules: Rules, setup: tuple,
+          history: Mapping[str, int]) -> tuple[list[Placed], _State]:  # fmt: skip
+    """One pass: each cable in ``order`` routed once, through runs with room for it, each run
+    costing its ``history`` cost more (``setup``: layout, standard, fill limit, conduits,
+    congestion factor, as ``_State`` takes them)."""
+    state = _State(*setup)
     placed = []
     for req in order:
-        cap = _Capacity(rules, state, req.cable, frozenset())
+        cap = _Capacity(rules, state, req.cable, frozenset(), history)
         try:
             route = shortest(graph, req.a, req.b, slack_mm=req.slack_mm, cable=req.cable,
                              rules=cap)  # fmt: skip
@@ -286,13 +337,57 @@ def assign(graph: Graph, layout: Layout, requests: Sequence[Request], *, rules: 
             continue
         state.add(route, req.cable)
         placed.append(Placed(req, route))
-    fills = _fills(state, placed)
-    stamp = digest({"graph": graph.stamp, "order": [r.name for r in order],
-                    "routes": [p.route.stamp if p.route else p.reason for p in placed],
-                    "standard": standard, "fill_limit_pct": fill_limit_pct,
-                    "conduits": sorted((k, list(v)) for k, v in (conduits or {}).items()),
-                    "congestion_factor": congestion_factor})  # fmt: skip
-    return Assignment(tuple(r.name for r in order), tuple(placed), tuple(fills), stamp)
+    return placed, state
+
+
+def _score(placed: Sequence[Placed]) -> tuple:
+    """A pass's score, lower better: the cables left out, then the routes' costs summed part
+    by part (the tie order)."""
+    routes = [p.route for p in placed if p.route]
+    total = sum((r.cost for r in routes), Cost())
+    return (len(placed) - len(routes), total)
+
+
+def _negotiate(graph: Graph, order: Sequence[Request], rules: Rules, setup: tuple,
+               iterations: int) -> tuple[dict[str, int], int]:  # fmt: skip
+    """Negotiated congestion: route every cable in ``order`` again each round, a full run
+    costing more the later the round instead of being taken out, and after each round add to
+    the history cost of every run left over its limit. Stops when a round leaves no run over
+    its limit, when every cable takes the way it took the round before (the history no longer
+    moves anything), or after ``iterations`` rounds. Returns each run's history cost (whole mm) and
+    the rounds taken; the final pass then routes with hard limits and these costs."""
+    history: dict[str, int] = {}
+    last: list[tuple[str, ...] | None] = []
+    for k in range(1, iterations + 1):
+        state = _State(*setup)
+        ways: list[tuple[str, ...] | None] = []
+        for req in order:
+            cap = _Capacity(rules, state, req.cable, frozenset(), history, present=k)
+            try:
+                route = shortest(graph, req.a, req.b, slack_mm=req.slack_mm, cable=req.cable,
+                                 rules=cap)  # fmt: skip
+            except RoutingError:
+                ways.append(None)
+                continue
+            state.add(route, req.cable)
+            ways.append(route.nodes)
+        if ways == last:
+            return history, k  # every cable took the way it took last round: settled
+        last = ways
+        over = []
+        for key in sorted(state.lines):
+            got = state.measure(state.pathway[key], state.lines[key])
+            if got is None:
+                continue
+            fill, limit, depth = got
+            if fill > limit or (depth is not None and depth > state.max_depth_mm):
+                over.append(key)
+        if not over:
+            return history, k
+        length = {e.key: e.length_mm for e in graph.edges if e.kind == "run"}
+        for key in over:
+            history[key] = history.get(key, 0) + length[key]
+    return history, iterations
 
 
 def _fills(state: _State, placed: Sequence[Placed]) -> list[Fill]:
