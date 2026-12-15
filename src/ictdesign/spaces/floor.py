@@ -592,6 +592,7 @@ class Layout:
     switches: list = field(default_factory=list)  # cabling.devices.AccessSwitch
     pathway_items: list = field(default_factory=list)  # pathways.drops: drops, sleeves...
     barriers: list = field(default_factory=list)  # pathways.firestop.RatedBarrier
+    systems: list = field(default_factory=list)  # pathways.systems.PathwaySystem
 
     def ceiling(self, space: Space | None = None) -> float:
         """The clear height of ``space`` above the finished floor: its own ``ceiling_mm``, else
@@ -1405,6 +1406,7 @@ class _IfcIds:
     def __init__(self, layout: Layout) -> None:
         self.layout = layout
         self._runs: dict[str, list[str]] | None = None
+        self._systems: dict[str, dict[str, str]] | None = None
 
     def runs(self) -> dict[str, list[str]]:
         if self._runs is None:
@@ -1436,7 +1438,29 @@ class _IfcIds:
         runs = self.runs() if kind == "pathway" else {}
         guids = " ".join(runs.get(key, [])) if kind == "pathway" else global_id(key)
         data = {"ifc_guid": guids} if guids else {}
+        if kind == "pathway" and key in self.systems():
+            data.update(self.systems()[key])
         return Meta.of(key if named else "", kind, **data)
+
+    def systems(self) -> dict[str, dict[str, str]]:
+        """Each run key of a pathway in a system (``pathways.systems``): the system's name and
+        service, for styles to pick by; empty when the layout has no systems."""
+        if self._systems is None:
+            from .keys import run_key
+
+            self._systems = {}
+            ways = {w.name: w for w in self.layout.pathways}
+            for s in getattr(self.layout, "systems", ()):
+                for m in s.pathways:
+                    w = ways.get(m)
+                    if w is None:
+                        continue
+                    for n in range(1, len(w.points)):
+                        self._systems[run_key(w, n)] = {
+                            "system": s.name,
+                            "service": s.service or w.service,
+                        }
+        return self._systems
 
 
 OUTLET_MM = 360.0  # an outlet symbol's width on the plan
