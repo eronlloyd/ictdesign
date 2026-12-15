@@ -1,0 +1,6 @@
+id,band,mhz,loss_1m_db,loss_2m_db,loss_5m_db,loss_10m_db,loss_15m_db,loss_20m_db,loss_30m_db,loss_40m_db,loss_50m_db,source
+fspl-173,"VHF, 174 MHz",173.4,17.23,23.25,31.21,37.23,40.75,43.25,46.77,49.27,51.21,ITU-R P.525 (network.wireless.propagation.free_space_db)
+fspl-805,700 MHz public safety,805.0,30.56,36.58,44.54,50.56,54.09,56.58,60.11,62.6,64.54,ITU-R P.525 (network.wireless.propagation.free_space_db)
+fspl-2442,Wi-Fi 2.4 GHz,2442.0,40.2,46.22,54.18,60.2,63.72,66.22,69.75,72.24,74.18,ITU-R P.525 (network.wireless.propagation.free_space_db)
+fspl-5500,Wi-Fi 5 GHz,5500.0,47.26,53.28,61.23,67.26,70.78,73.28,76.8,79.3,81.23,ITU-R P.525 (network.wireless.propagation.free_space_db)
+fspl-6525,Wi-Fi 6 GHz,6525.0,48.74,54.76,62.72,68.74,72.26,74.76,78.28,80.78,82.72,ITU-R P.525 (network.wireless.propagation.free_space_db)

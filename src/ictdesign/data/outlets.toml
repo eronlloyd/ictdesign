@@ -1,0 +1,161 @@
+# Telecommunications outlets: faceplates and outlet boxes, where they mount, and what a work
+# area needs. Read by ictdesign.cabling.horizontal.
+#
+# [[faceplate]]: a faceplate or outlet box type: its ports (jack positions), gangs, and where
+# it mounts (one of the [[mounting]] slugs). Generic rows, typical of modular (keystone)
+# faceplates; a maker's part is a row of the user's own, never copied here.
+# [[mounting]]: where an outlet mounts, and the height of its center above the finished floor
+# that a design takes when it gives none (height_mm; none for a ceiling outlet, which takes the
+# ceiling's height).
+# A faceplate with mutoa = true is a multi-user telecommunications outlet assembly (MUTOA),
+# serving several work areas by long work area cords.
+# [[work_area]]: what each work area needs: the least number of outlet ports, and the least
+# category of the first port's cable.
+# [[link_rule]]: the horizontal link's limits: the longest permanent link, the least distance
+# from a consolidation point (CP) to its telecommunications room, the most work areas a CP or a
+# MUTOA serves, and the slack a length estimate adds at the room (service loop) and the outlet.
+#
+# ANSI/TIA-568.1 is a paid standard; the work area row is as specifications reproduce it and is
+# to be checked against the edition a project names (needs validation).
+
+[[faceplate]]
+slug = "1-port-wall"
+name = "Single-gang faceplate, 1 port"
+ports = 1
+gangs = 1
+mounting = "wall"
+source = "Generic: single-gang modular faceplate, typical of the type"
+
+[[faceplate]]
+slug = "2-port-wall"
+name = "Single-gang faceplate, 2 ports"
+ports = 2
+gangs = 1
+mounting = "wall"
+source = "Generic: single-gang modular faceplate, typical of the type"
+
+[[faceplate]]
+slug = "4-port-wall"
+name = "Single-gang faceplate, 4 ports"
+ports = 4
+gangs = 1
+mounting = "wall"
+source = "Generic: single-gang modular faceplate, typical of the type"
+
+[[faceplate]]
+slug = "6-port-wall"
+name = "Single-gang faceplate, 6 ports"
+ports = 6
+gangs = 1
+mounting = "wall"
+source = "Generic: single-gang modular faceplate, typical of the type"
+
+[[faceplate]]
+slug = "12-port-wall"
+name = "Double-gang faceplate, 12 ports"
+ports = 12
+gangs = 2
+mounting = "wall"
+source = "Generic: double-gang modular faceplate, typical of the type"
+
+[[faceplate]]
+slug = "2-port-surface"
+name = "Surface-mount box, 2 ports"
+ports = 2
+gangs = 1
+mounting = "surface"
+source = "Generic: surface-mount modular box, typical of the type"
+
+[[faceplate]]
+slug = "4-port-floor"
+name = "Floor box, 4 ports"
+ports = 4
+gangs = 2
+mounting = "floor"
+source = "Generic: floor box with a modular insert, typical of the type"
+
+[[faceplate]]
+slug = "4-port-furniture"
+name = "Furniture faceplate, 4 ports"
+ports = 4
+gangs = 1
+mounting = "furniture"
+source = "Generic: modular furniture faceplate, typical of the type"
+
+[[faceplate]]
+slug = "2-port-ceiling"
+name = "Ceiling outlet, 2 ports"
+ports = 2
+gangs = 1
+mounting = "ceiling"
+source = "Generic: surface-mount modular box above or in the ceiling, typical of the type"
+
+[[faceplate]]
+slug = "12-port-mutoa"
+name = "Multi-user outlet (MUTOA), 12 ports"
+ports = 12
+gangs = 2
+mounting = "wall"
+mutoa = true
+source = "Generic: a multi-user telecommunications outlet assembly, typical of the type"
+
+[[faceplate]]
+slug = "24-port-eo"
+name = "Equipment outlet panel, 24 ports"
+ports = 24
+gangs = 1
+mounting = "rack"
+source = "Generic: a 1U patch panel used as the equipment outlet in an equipment distribution area (ANSI/TIA-942), typical of the type"
+
+[[mounting]]
+slug = "wall"
+name = "Wall outlet box"
+height_mm = 457
+source = "Typical specification practice: 18 in to the center, within the ADA 2010 Standards 308 forward reach range (15 in to 48 in); needs validation against the project's code"
+
+[[mounting]]
+slug = "surface"
+name = "Surface-mounted box on a wall"
+height_mm = 457
+source = "Typical specification practice: as a wall outlet; needs validation against the project's code"
+
+[[mounting]]
+slug = "floor"
+name = "Floor box or poke-through"
+height_mm = 0
+source = "At the finished floor"
+
+[[mounting]]
+slug = "furniture"
+name = "Systems furniture raceway"
+height_mm = 300
+source = "Typical of a furniture base raceway; set the height of the furniture in use"
+
+[[mounting]]
+slug = "ceiling"
+name = "In or above the ceiling"
+source = "At the ceiling: the space's or floor's ceiling height"
+
+[[mounting]]
+slug = "rack"
+name = "In a cabinet or rack (an equipment outlet)"
+height_mm = 1500
+source = "Typical: a panel near the middle of a 42U cabinet; set the height of the panel in use"
+
+[[work_area]]
+slug = "commercial"
+name = "Commercial building work area"
+min_ports = 2
+min_category = "cat5e"
+source = "ANSI/TIA-568.1 work area clause (two outlet ports per work area, the first a 4-pair balanced twisted-pair cable of Category 5e or better), as specifications reproduce it; needs validation"
+
+[[link_rule]]
+slug = "commercial"
+name = "Commercial building horizontal cabling"
+max_permanent_link_m = 90
+cp_min_from_room_m = 15
+cp_max_work_areas = 12
+mutoa_max_work_areas = 12
+slack_room_m = 3.0
+slack_outlet_m = 0.3
+source = "ANSI/TIA-568.1 horizontal cabling clauses (90 m permanent link; a CP at least 15 m from the telecommunications room; a CP or MUTOA serving at most 12 work areas), as specifications reproduce them; slack is typical specification practice (3 m service loop in the room, 0.3 m at the outlet); needs validation"

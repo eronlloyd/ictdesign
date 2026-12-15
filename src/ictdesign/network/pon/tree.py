@@ -27,7 +27,7 @@ from typing import Any
 from ..._compat import keywords
 from ...draw.graph import Graph
 from ...optical.budget import (
-    DEFAULT_MARGIN,
+    DEFAULT_MARGIN_DB,
     POWER_PRESETS,
     SPLITTERS,
     LossInput,
@@ -141,7 +141,7 @@ class OntLoss:
 def ont_losses(g: Graph, root: Hashable = "olt", *, pon_class: str = "gpon-b-plus",
                wavelength_nm: int | None = None, connectors_per_splitter: int = 2,
                end_connectors: int = 2, splices_per_run: int = 2,
-               margin_db: float = DEFAULT_MARGIN,
+               margin_db: float = DEFAULT_MARGIN_DB,
                write: bool = True) -> dict[Hashable, OntLoss]:  # fmt: skip
     """The link attenuation from ``root`` to every ONT (``role == "ont"``): fiber over the path's
     ``length_m``, ``splices_per_run`` on each run, a connector pair at each end and

@@ -35,7 +35,7 @@ from dataclasses import dataclass
 
 from ..._compat import keywords
 from ...draw.graph import Graph
-from ...optical.budget import DEFAULT_MARGIN, WAVELENGTHS
+from ...optical.budget import DEFAULT_MARGIN_DB, WAVELENGTHS
 from ...precision import at_least, within
 from .budget import ont_budgets
 from .classes import (
@@ -116,7 +116,7 @@ class PortReach:
 def port_reach(g: Graph, root: Hashable = "olt", *, pon_class: str = "gpon-b-plus",
                differential: str = "", connectors_per_splitter: int = 2,
                end_connectors: int = 2, splices_per_run: int = 2,
-               margin_db: float = DEFAULT_MARGIN, write: bool = True) -> PortReach:  # fmt: skip
+               margin_db: float = DEFAULT_MARGIN_DB, write: bool = True) -> PortReach:  # fmt: skip
     """The reach of every ONT (``role == "ont"``) on the port at ``root`` against ``pon_class``,
     and the port's differential distance against ``differential`` (a category slug such as
     ``dd20`` or ``dd40``; by default the smallest the port fits). The loss counts as in

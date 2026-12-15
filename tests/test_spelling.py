@@ -214,6 +214,7 @@ ALLOWED = [
     ("src/ictdesign/ifc/mapping.py", '"MOTORCONTROLCENTRE"', "an IFC enumeration value"),
     ("src/ictdesign/ifc/write.py", 'METRE")', "an IFC schema name"),
     ("src/ictdesign/ifc/write.py", '"IfcColourRgb"', "an IFC schema name"),
+    ("tests/test_ifc_materials.py", "shading.SurfaceColour", "an IFC schema attribute"),
     ("src/ictdesign/ifc/write.py", '"IfcBuildingStorey"', "an IFC schema name"),
     ("src/ictdesign/ifc/read.py", '"IfcBuildingStorey"', "an IFC schema name"),
     ("tests/test_ifc_read.py", '"IfcBuildingStorey"', "an IFC schema name"),

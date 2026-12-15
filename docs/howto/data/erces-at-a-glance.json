@@ -1,0 +1,200 @@
+{
+  "sheet": "erces-at-a-glance",
+  "title": "ERCES at a glance: public safety bands and what the codes ask",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.2",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.2",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "IFC 2021 sections 510.4.1 to 510.4.1.2, 510.4.2.3 to 510.4.2.5 and 510.5.4",
+    "NFPA 1225 (2022) 18.3.1, 18.3.3.2, 18.8.3, 18.8.4, 18.9, 18.13.2, 18.14, A.20.3.10",
+    "47 CFR Part 90, subpart C",
+    "47 CFR Part 90, subpart L",
+    "47 CFR Part 90, subpart R",
+    "47 CFR Part 90, subpart S",
+    "3GPP TS 36.101, table 5.5-1"
+  ],
+  "verify": [
+    "IFC 2021 section 510 and NFPA 1225 (2022) chapter 18, clause by clause (#373)",
+    "the AHJ's amendments"
+  ],
+  "tables": [
+    {
+      "name": "bands",
+      "title": "Public safety bands",
+      "fields": [
+        {
+          "name": "band",
+          "label": "Band",
+          "unit": ""
+        },
+        {
+          "name": "low_mhz",
+          "label": "From",
+          "unit": "MHz"
+        },
+        {
+          "name": "high_mhz",
+          "label": "To",
+          "unit": "MHz"
+        },
+        {
+          "name": "downlink",
+          "label": "Downlink",
+          "unit": "MHz"
+        },
+        {
+          "name": "uplink",
+          "label": "Uplink",
+          "unit": "MHz"
+        }
+      ],
+      "items": [
+        {
+          "id": "vhf-high",
+          "path": "erces-at-a-glance/vhf-high",
+          "band": "VHF high band",
+          "low_mhz": 150.8,
+          "high_mhz": 173.4,
+          "downlink": "",
+          "uplink": "",
+          "source": "47 CFR Part 90, subpart C (90.20 and 90.35 frequency tables), VHF 150.8-173.4 MHz"
+        },
+        {
+          "id": "uhf",
+          "path": "erces-at-a-glance/uhf",
+          "band": "UHF band",
+          "low_mhz": 450.0,
+          "high_mhz": 470.0,
+          "downlink": "",
+          "uplink": "",
+          "source": "47 CFR Part 90, subpart C (90.20 and 90.35 frequency tables), UHF 450-470 MHz"
+        },
+        {
+          "id": "uhf-t-band",
+          "path": "erces-at-a-glance/uhf-t-band",
+          "band": "UHF T-band",
+          "low_mhz": 470.0,
+          "high_mhz": 512.0,
+          "downlink": "",
+          "uplink": "",
+          "source": "47 CFR Part 90, subpart L (90.303 and 90.305), 470-512 MHz in eleven urban areas"
+        },
+        {
+          "id": "ps-700",
+          "path": "erces-at-a-glance/ps-700",
+          "band": "700 MHz public safety narrowband",
+          "low_mhz": 769.0,
+          "high_mhz": 805.0,
+          "downlink": "769–775",
+          "uplink": "799–805",
+          "source": "47 CFR Part 90, subpart R (90.531), narrowband segments 769-775 and 799-805 MHz"
+        },
+        {
+          "id": "ps-800",
+          "path": "erces-at-a-glance/ps-800",
+          "band": "800 MHz public safety and SMR",
+          "low_mhz": 806.0,
+          "high_mhz": 869.0,
+          "downlink": "851–869",
+          "uplink": "806–824",
+          "source": "47 CFR Part 90, subpart S (90.613 and 90.617), 806-824 / 851-869 MHz after rebanding"
+        },
+        {
+          "id": "band-14",
+          "path": "erces-at-a-glance/band-14",
+          "band": "LTE band 14 (FirstNet)",
+          "low_mhz": 758.0,
+          "high_mhz": 798.0,
+          "downlink": "758–768",
+          "uplink": "788–798",
+          "source": "3GPP TS 36.101, table 5.5-1 (E-UTRA operating bands), band 14; 47 CFR 27.4 and 90.528"
+        }
+      ]
+    },
+    {
+      "name": "profiles",
+      "title": "Fire code profiles",
+      "fields": [
+        {
+          "name": "profile",
+          "label": "Profile",
+          "unit": ""
+        },
+        {
+          "name": "general_pct",
+          "label": "General areas",
+          "unit": "%"
+        },
+        {
+          "name": "critical_pct",
+          "label": "Critical areas",
+          "unit": "%"
+        },
+        {
+          "name": "downlink_dbm",
+          "label": "Least downlink",
+          "unit": "dBm"
+        },
+        {
+          "name": "daq",
+          "label": "DAQ",
+          "unit": ""
+        },
+        {
+          "name": "battery_h",
+          "label": "Battery standby",
+          "unit": "h"
+        },
+        {
+          "name": "isolation_margin_db",
+          "label": "Donor isolation margin",
+          "unit": "dB"
+        },
+        {
+          "name": "grid_cells",
+          "label": "Test grid areas",
+          "unit": ""
+        },
+        {
+          "name": "allowed_failures",
+          "label": "Failed areas allowed",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "ifc-2021",
+          "path": "erces-at-a-glance/ifc-2021",
+          "profile": "IFC 2021 section 510",
+          "general_pct": 95.0,
+          "critical_pct": 99.0,
+          "downlink_dbm": -95.0,
+          "daq": 3.0,
+          "battery_h": 12.0,
+          "isolation_margin_db": 20.0,
+          "grid_cells": 20,
+          "allowed_failures": 1,
+          "source": "IFC 2021 sections 510.4.1 to 510.4.1.2, 510.4.2.3 to 510.4.2.5 and 510.5.4"
+        },
+        {
+          "id": "nfpa-1225-2022",
+          "path": "erces-at-a-glance/nfpa-1225-2022",
+          "profile": "NFPA 1225 (2022) chapter 18",
+          "general_pct": 95.0,
+          "critical_pct": 99.0,
+          "downlink_dbm": null,
+          "daq": 3.0,
+          "battery_h": 12.0,
+          "isolation_margin_db": 20.0,
+          "grid_cells": 20,
+          "allowed_failures": 1,
+          "source": "NFPA 1225 (2022) 18.3.1, 18.3.3.2, 18.8.3, 18.8.4, 18.9, 18.13.2, 18.14, A.20.3.10"
+        }
+      ]
+    }
+  ]
+}

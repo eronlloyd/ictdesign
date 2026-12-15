@@ -69,11 +69,11 @@ from ..geometry.plan import (
 from .drawing import arc_points, curve_points, rect_points
 from .shapes import Arc, Circle, Curve, Line, Polygon, Polyline, Rect, Style
 
-__all__ = ["GENERATORS", "ArrowLine", "CrossOut", "Generator", "GradientFill", "HashLine",
-           "LinePatternFill", "MarkerLine", "Pieces", "PointPatternFill", "ShapeburstFill",
-           "SimpleFill", "SimpleLine", "SimpleMarker",
-           "SymbolError", "layer_style", "marker_outline", "markers", "scale_symbol",
-           "shape_points", "symbol_parts"]  # fmt: skip
+__all__ = ["GENERATORS", "ArrowLine", "CrossOut", "DropShadow", "Generator", "GradientFill",
+           "HashLine", "LinePatternFill", "MarkerLine", "OuterGlow", "Pieces", "PointPatternFill",
+           "ShapeburstFill", "SimpleFill", "SimpleLine", "SimpleMarker", "SymbolError",
+           "layer_style", "marker_outline", "markers", "scale_symbol", "shape_points",
+           "symbol_levels", "symbol_parts"]  # fmt: skip
 
 
 class SymbolError(ICTDesignError):
@@ -538,6 +538,62 @@ class SimpleMarker:
             raise SymbolError(f"A marker's size must be above zero, not {self.size!r}.")
 
 
+@dataclass(frozen=True, slots=True)
+class DropShadow:
+    """A shadow under the shape: an area filled, or a line stroked ``width`` wide (None: as
+    wide as the symbol's widest line), in ``color``, moved ``dx`` across and ``dy`` down. Put
+    it first, so the symbol's other layers lie over it. A plain color, not a blur, so every
+    output (DXF too) draws the same thing."""
+
+    color: str = "#a0aec0"
+    dx: float = 0.6
+    dy: float = 0.6
+    width: float | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class OuterGlow:
+    """A glow round the shape: ``steps`` bands out to ``width`` past it (round an area's
+    outline, or either side of a line), from ``color`` at the shape fading to white at the
+    edge. Put it first. Bands of plain color, not a blur, so every output draws the same."""
+
+    color: str = "#f6e05e"
+    width: float = 1.5
+    steps: int = 4
+
+    def __post_init__(self):
+        _check_steps(self.steps)
+        if not self.width > 0:
+            raise SymbolError(f"A glow's width must be above zero, not {self.width!r}.")
+
+
+def _widest(symbol: tuple) -> float:
+    widths = [layer.width for layer in symbol
+              if isinstance(layer, SimpleLine) and layer.width is not None]  # fmt: skip
+    return max(widths, default=1.0)
+
+
+def _shadow(layer: DropShadow, symbol: tuple, points: Points, closed: bool) -> list:
+    moved = [(x + layer.dx, y + layer.dy) for x, y in points]
+    if closed:
+        return [(SimpleFill(layer.color), moved)]
+    width = _widest(symbol) if layer.width is None else layer.width
+    return [(SimpleLine(layer.color, width), moved)]
+
+
+def _glow(layer: OuterGlow, symbol: tuple, points: Points, closed: bool) -> list:
+    colors = _bands_color(layer.color, "#ffffff", layer.steps + 1)[:-1]  # the last is white
+    out: list = []
+    for i in range(layer.steps, 0, -1):  # widest and palest first
+        reach = layer.width * i / layer.steps
+        color = colors[i - 1]
+        if closed:
+            out.append((SimpleFill(color), offset_curve(points, reach, closed=True)))
+        else:
+            out.append((SimpleLine(color, _widest(symbol) + 2 * reach), list(points)))
+    return out
+
+
 GENERATORS = ("offset", "centroid", "vertices", "start", "end", "points", "hull", "envelope",
               "substring")  # fmt: skip
 
@@ -659,6 +715,8 @@ SymbolLayer = (
     | ShapeburstFill
     | SimpleMarker
     | Generator
+    | DropShadow
+    | OuterGlow
 )
 _LAYERS = (
     SimpleLine,
@@ -673,6 +731,8 @@ _LAYERS = (
     ShapeburstFill,
     SimpleMarker,
     Generator,
+    DropShadow,
+    OuterGlow,
 )
 _AREA_ONLY = (SimpleFill, CrossOut, LinePatternFill, PointPatternFill, GradientFill, ShapeburstFill)
 SAME = None  # a part drawn on the shape's own geometry, unmoved
@@ -746,6 +806,12 @@ def symbol_parts(symbol: tuple, points: Points, closed: bool,
             continue
         if isinstance(layer, Generator):
             out += _generated(layer, points, closed, kind)
+            continue
+        if isinstance(layer, DropShadow):
+            out += _shadow(layer, symbol, points, closed)
+            continue
+        if isinstance(layer, OuterGlow):
+            out += _glow(layer, symbol, points, closed)
             continue
         if isinstance(layer, SimpleMarker):  # on a shape itself: at each of its vertices
             out.append((layer, _marker_points(layer, points)))
@@ -906,7 +972,8 @@ def scale_symbol(symbol: tuple, k: float) -> tuple:
                "start"), ArrowLine: ("head_length", "head_width", "stroke_width"),
                LinePatternFill: ("spacing", "shift"),
                PointPatternFill: ("size", "spacing", "spacing_y"),
-               ShapeburstFill: ("distance",), SimpleMarker: ("size",)}  # fmt: skip
+               ShapeburstFill: ("distance",), SimpleMarker: ("size",), DropShadow: ("dx", "dy"),
+               OuterGlow: ()}  # fmt: skip
     out = []
     for layer in symbol:
         if isinstance(layer, Generator):  # its geometry is the shape's; only its look scales
@@ -964,9 +1031,78 @@ def layer_style(layer: SymbolLayer) -> Style:
     if isinstance(layer, SimpleFill):
         return Style(fill=layer.fill, stroke=layer.stroke, width=layer.width,
                      opacity=layer.opacity)  # fmt: skip
-    if isinstance(layer, Generator):  # never drawn itself: its own layers are
+    if isinstance(layer, Generator | DropShadow | OuterGlow):  # drawn as other layers
         return Style()
     if isinstance(layer, GradientFill | ShapeburstFill):  # drawn as plain fills, band by band
         return Style(fill=layer.start, opacity=layer.opacity)
     return Style(stroke=layer.stroke, width=layer.width, pattern=layer.pattern or None,
                  linetype=layer.linetype or None)  # fmt: skip
+
+
+def symbol_levels(drawing):
+    """A copy of ``drawing`` drawn in symbol levels, as QGIS's symbol levels draw it: where
+    shapes in a row (the items of the drawing, or of one group) have symbols, every shape's
+    first layer is drawn, then every shape's second, and so on, so crossing trays join (both
+    casings under both bands) instead of one tray lying over the other.
+
+    Each symbolized shape becomes a copy per layer, in a style of its own named
+    ``"<style>@<n>"``; its meta and title go on its top copy, so a link or a state reaches
+    it once. The level block is drawn where the row's first symbolized shape was; other shapes
+    keep their places. The drawing is left unchanged.
+
+    Parameters
+    ----------
+    drawing
+        The drawing.
+
+    Returns
+    -------
+    Drawing
+        The copy, drawn in levels.
+
+    Examples
+    --------
+    >>> from ictdesign.draw import Drawing, Line, Style
+    >>> tray = Style(symbol=(SimpleLine("#6b5a17", 4), SimpleLine("#f3d36b", 3)))
+    >>> d = Drawing(styles={"tray": tray}).add(Line(0, 5, 20, 5, style="tray"),
+    ...                                        Line(10, 0, 10, 20, style="tray"))
+    >>> [it.style for it in symbol_levels(d).items]  # both casings, then both bands
+    ['tray@0', 'tray@0', 'tray@1', 'tray@1']
+    """
+    from dataclasses import replace
+
+    from .shapes import Group, Meta
+
+    styles = dict(drawing.styles)
+
+    def levels(items) -> tuple:
+        out: list = []
+        rows: dict[int, list] = {}
+        at = None
+        for it in items:
+            if isinstance(it, Group):
+                out.append(replace(it, items=levels(it.items)))
+                continue
+            name = getattr(it, "style", "")
+            look = drawing.styles.get(name) if name else None
+            if look is None or not look.symbol or not hasattr(it, "meta"):
+                out.append(it)
+                continue
+            if at is None:
+                at = len(out)
+                out.append(None)  # the level block goes here
+            top = len(look.symbol) - 1
+            for i, layer in enumerate(look.symbol):
+                level = f"{name}@{i}"
+                styles.setdefault(level, replace(look, symbol=(layer,)))
+                keep = {} if i == top else {"meta": Meta(), "title": ""}
+                if not hasattr(it, "title"):
+                    keep.pop("title", None)
+                rows.setdefault(i, []).append(replace(it, style=level, **keep))
+        if at is None:
+            return tuple(out)
+        block = [c for i in sorted(rows) for c in rows[i]]
+        return tuple(out[:at]) + tuple(block) + tuple(out[at + 1 :])
+
+    items = list(levels(drawing.items))
+    return replace(drawing, styles=styles, items=items)

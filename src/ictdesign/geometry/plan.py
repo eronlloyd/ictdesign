@@ -34,7 +34,7 @@ from ..precision import EPS
 
 __all__ = [
     "Box", "Point", "area_and_centroid", "bounding_box", "boxes_overlap", "clip_to_box",
-    "PlanError", "fan_polygon", "grow_box", "inside", "line_length", "line_substring",
+    "PlanError", "fan_polygon", "fillet", "grow_box", "inside", "line_length", "line_substring",
     "offset_curve", "point_along", "signed_area", "visibility",
 ]  # fmt: skip
 
@@ -540,3 +540,80 @@ def line_substring(points: Sequence[Point], start: float, end: float) -> list[Po
             out.append(q)
         run += seg
     return [(x + 0.0, y + 0.0) for x, y in out]
+
+
+def fillet(points: Sequence[Point], radius: float | Sequence[float], *,
+           step_deg: float = 7.5) -> list[Point]:  # fmt: skip
+    """A line with each corner swept round a circular arc, as a cable or a tray sweeps round a
+    turn instead of meeting it at a point, like CAD's fillet.
+
+    ``radius`` is the arc's radius at every corner, or one for each corner in order (the
+    points between the first and the last). An arc's ends lie where it meets the two segments,
+    ``radius × tan(turn / 2)`` back from the corner; where a segment is too short for that,
+    the arc is made smaller to fit, using at most half of a segment shared with another
+    corner. Arcs are drawn as points ``step_deg`` apart or closer. A straight-through corner
+    and a radius of 0 keep the corner as it is.
+
+    Parameters
+    ----------
+    points
+        The line's points in order, two or more.
+    radius
+        The radius, in the points' units, for every corner or for each in turn.
+    step_deg
+        The largest angle between an arc's points.
+
+    Returns
+    -------
+    list[tuple[float, float]]
+        The swept line's points.
+
+    Examples
+    --------
+    >>> swept = fillet([(0, 0), (100, 0), (100, 100)], 50)
+    >>> swept[0], swept[1], swept[-2], swept[-1]
+    ((0.0, 0.0), (50.0, 0.0), (100.0, 50.0), (100.0, 100.0))
+    >>> {round(math.dist((50, 50), p), 6) for p in swept[1:-1]}  # on the arc round (50, 50)
+    {50.0}
+    """
+    pts = [(float(x), float(y)) for x, y in points]
+    if len(pts) < 2:
+        raise PlanError("A line needs two or more points.")
+    corners = len(pts) - 2
+    radii = [float(radius)] * corners if isinstance(radius, int | float) else list(radius)
+    if len(radii) != corners:
+        raise PlanError(f"Give one radius, or one for each of the {corners} corners, "
+                        f"not {len(radii)}.")  # fmt: skip
+    if any(r < 0 for r in radii) or not step_deg > 0:
+        raise PlanError("A radius can't be negative, and the step must be above 0.")
+    out = [pts[0]]
+    for i in range(1, len(pts) - 1):
+        a, b, c = pts[i - 1], pts[i], pts[i + 1]
+        l1, l2 = math.dist(a, b), math.dist(b, c)
+        if l1 <= EPS or l2 <= EPS or radii[i - 1] <= 0:
+            out.append(b)
+            continue
+        u1 = ((b[0] - a[0]) / l1, (b[1] - a[1]) / l1)  # in, along the first segment
+        u2 = ((c[0] - b[0]) / l2, (c[1] - b[1]) / l2)  # out, along the second
+        cross = u1[0] * u2[1] - u1[1] * u2[0]
+        turn = math.atan2(cross, u1[0] * u2[0] + u1[1] * u2[1])
+        if abs(cross) <= EPS:
+            out.append(b)  # straight on, or straight back: no arc to draw
+            continue
+        half = abs(math.tan(turn / 2))
+        room = min(l1 if i == 1 else l1 / 2, l2 if i == len(pts) - 2 else l2 / 2)
+        r = min(radii[i - 1], room / half)
+        back = r * half
+        p1 = (b[0] - u1[0] * back, b[1] - u1[1] * back)
+        side = 1.0 if cross > 0 else -1.0  # the center lies on the inside of the turn
+        cx, cy = p1[0] - u1[1] * r * side, p1[1] + u1[0] * r * side
+        start = math.atan2(p1[1] - cy, p1[0] - cx)
+        steps = max(1, ceil(abs(math.degrees(turn)) / step_deg))
+        for k in range(steps + 1):
+            t = start + turn * k / steps
+            p = (cx + r * cos(t), cy + r * sin(t))
+            if math.dist(out[-1], p) > EPS:
+                out.append(p)
+    if math.dist(out[-1], pts[-1]) > EPS:
+        out.append(pts[-1])
+    return [(round(x, 9) + 0.0, round(y, 9) + 0.0) for x, y in out]
