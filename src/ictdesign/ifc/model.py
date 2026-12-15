@@ -55,7 +55,8 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..pathways.components import Component
     from ..spaces.floor import Layout, PlacedRack
 
-__all__ = ["Geometry", "Port", "Element", "ElementType", "System", "IfcModel", "IfcModelError",
+__all__ = ["Geometry", "Port", "Element", "ElementType", "System", "Group", "IfcModel",
+           "IfcModelError",
            "ifc_model", "route_text", "STYLES", "PHASES", "element_record",
            "surface"]  # fmt: skip
 
@@ -195,6 +196,24 @@ class System:
         return global_id(self.key)
 
 
+@dataclass(frozen=True, slots=True)
+class Group:
+    """A group (``IfcGroup``) of elements and other groups, by key: a logical collection that
+    is not a physical whole, such as a module copy that is not built as one piece. It carries
+    its own property sets; a member may be another group."""
+
+    key: str
+    name: str
+    members: tuple[str, ...] = ()
+    object_type: str = ""
+    description: str = ""
+    psets: tuple[tuple[str, tuple[tuple[str, Value], ...]], ...] = ()
+
+    @property
+    def global_id(self) -> str:
+        return global_id(self.key)
+
+
 @dataclass
 class IfcModel:
     """The whole model, in the order it is written."""
@@ -212,6 +231,7 @@ class IfcModel:
     systems: list[System] = field(default_factory=list)
     connections: list[tuple[str, str]] = field(default_factory=list)  # port keys
     zones: list[Element] = field(default_factory=list)  # IfcSpatialZone, coordination zones
+    groups: list[Group] = field(default_factory=list)  # IfcGroup, logical collections
     story_psets: tuple[tuple[str, tuple[tuple[str, Value], ...]], ...] = ()
 
     def element(self, key: str) -> Element:
