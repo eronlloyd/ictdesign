@@ -1,4 +1,35 @@
+---
+hide:
+  - navigation
+  - toc
+---
+
+<div class="hero" markdown>
+<div class="hero-brand" markdown>
+<p class="hero-wordmark"><span>ict</span>design</p>
+
 # Design ICT Infrastructure as Code
+
+<p class="hero-lede">Calculations, reference data and drawings for the physical layer, from
+one model that checks itself.</p>
+
+[Get started](intro/overview.md){ .md-button .md-button--primary }
+[Tutorial](intro/tutorial01.md){ .md-button }
+</div>
+<figure class="hero-figure" markdown>
+![A row of eight cabinets in 3D under a ladder tray that sweeps round to a main distribution area. A fiber and a copper bundle drop from each cabinet over a waterfall and run in the tray to the MDA. Panels standing on the tray show its fill stretch by stretch, rising from 4 % to 33 %, green under the 25 % target line and orange past it, with callouts for the dense stretch, the sweep's radius against the fiber's bend radius, the hangers' spacing, a cabinet's drop and the MDA, and a legend of the run's numbers](images/hero-light.svg#only-light)
+![The same drawing for the dark theme](images/hero-dark.svg#only-dark)
+<figcaption markdown>
+A preview of `ictdesign` 0.6: a backbone run of eight cabinets, routed by the new tray router,
+seen in 3D with [`model_view`](reference/ifc/view.md), and overlaid with what the model
+knows: tray fill stretch by stretch, bend radii, support spacing and drops, placed by the new
+label placement and colored by a style file. See the
+[script](https://github.com/eronlloyd/ictdesign/blob/release/0.6/examples/home/hero.py) and its
+[style file](https://github.com/eronlloyd/ictdesign/blob/release/0.6/examples/home/hero-light.toml)
+on the 0.6 branch.
+</figcaption>
+</figure>
+</div>
 
 Everything you need to know about `ictdesign`: a Python library of calculations,
 reference data and drawings for information and communications technology (ICT) design. It
