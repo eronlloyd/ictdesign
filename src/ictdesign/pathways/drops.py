@@ -1,0 +1,621 @@
+"""The horizontal pathway between the ceiling and the outlets (#571, step 6): drops, sleeves,
+slots, cores and poke-throughs, surface raceway and pull boxes on conduit runs.
+
+The ceiling pathways themselves, tray, basket and J-hooks, are ``spaces.floor.Pathway``\\s
+(``pathways.components`` breaks a J-hook run into its hooks). This module places the pieces that
+carry the horizontal cables the rest of the way, in ``layout.pathway_items``:
+
+* a ``Drop``: the vertical run from the ceiling to one or more outlets, in a wall, a conduit, a
+  surface raceway, a pole or from the ceiling itself;
+* a ``Sleeve``: an opening through a wall or a floor (``kind`` sleeve, slot, core or
+  poke-through), the place firestop goes;
+* a ``SurfaceRaceway``: raceway along a wall to outlets that have no wall cavity;
+* a ``PullBox``: a pull point on a conduit pathway.
+
+Each names the outlets whose cables it carries, so its fill follows the model: every cabled
+jack of those outlets is one cable (``data/drops.toml`` says which cable each jack's media
+stands for). ``check`` holds them to the ANSI/TIA-569 limits as specifications reproduce them
+(needs validation): sleeve and raceway fill, J-hook spacing, and conduit length and bends
+between pull points.
+
+>>> from ictdesign.cabling.horizontal import Jack, Outlet
+>>> from ictdesign.spaces.floor import Floor, Layout, rect
+>>> lay = Layout(Floor("Level 2", rect(0, 0, 10000, 6000)))
+>>> lay.outlets.append(Outlet("2-001", 2000, 100, jacks=(Jack(link="2TR.A01-35:01"),
+...                                                      Jack(link="2TR.A01-35:02"))))
+>>> lay.pathway_items += [Drop("D-1", 2000, 100, outlets=("2-001",)),
+...                       Sleeve("S-1", 6000, 3000, diameter_mm=53, outlets=("2-001",))]
+>>> d = lay.pathway_items[0]
+>>> d.kind, d.length_m(lay)
+('in-wall', 2.543)
+>>> s = lay.pathway_items[1]
+>>> s.cables(lay)[0].count, s.fill_pct(lay)
+(2, 4.1)
+>>> check(lay)
+[]
+"""
+
+import csv
+import io
+import itertools
+import math
+from dataclasses import dataclass
+from functools import cache
+
+from ..cabling.cables import CableLine
+from ..data import rows
+from ..draw.sheets import Column, Table
+from ..errors import ICTDesignError
+from ..problems import Problem as BaseProblem
+from ..spaces.floor import Layout
+
+__all__ = ["DROP_KINDS", "SLEEVE_KINDS", "BARRIERS", "DropError", "PathwayRules", "rules",
+           "Drop", "Sleeve", "SurfaceRaceway", "PullBox", "cables_of", "pull_sections",
+           "Problem", "check", "SCHEDULE_HEADER", "schedule", "schedule_csv",
+           "schedule_table"]  # fmt: skip
+
+DROP_KINDS = ("in-wall", "conduit", "surface", "pole", "ceiling")
+SLEEVE_KINDS = ("sleeve", "slot", "core", "poke-through")
+BARRIERS = ("wall", "floor")
+
+
+class DropError(ICTDesignError):
+    """A pathway element the inputs cannot describe."""
+
+
+@dataclass(frozen=True, slots=True)
+class PathwayRules:
+    """The limits ``check`` holds the horizontal pathway to: the most distance between supports
+    of an open cable pathway, the most fill of a sleeve (slot, core) and of surface raceway, and
+    the most length and bends of conduit between pull points."""
+
+    slug: str
+    max_support_m: float
+    sleeve_fill_pct: float
+    raceway_fill_pct: float
+    max_pull_m: float
+    max_bends_deg: float
+    source: str
+
+
+@cache
+def _rules() -> dict[str, PathwayRules]:
+    return {
+        r["slug"]: PathwayRules(r["slug"], float(r["max_support_m"]), float(r["sleeve_fill_pct"]),
+                                float(r["raceway_fill_pct"]), float(r["max_pull_m"]),
+                                float(r["max_bends_deg"]), r["source"])
+        for r in rows("drops", "rule")
+    }  # fmt: skip
+
+
+def rules(slug: str = "tia-569") -> PathwayRules:
+    """A row of rules from ``data/drops.toml``.
+
+    Parameters
+    ----------
+    slug
+        The row's slug.
+
+    Returns
+    -------
+    PathwayRules
+        The rules.
+
+    Raises
+    ------
+    DropError
+        There is no such row.
+
+    >>> r = rules()
+    >>> r.max_support_m, r.sleeve_fill_pct, r.max_pull_m, r.max_bends_deg
+    (1.5, 40.0, 30.0, 180.0)
+    """
+    try:
+        return _rules()[slug]
+    except KeyError:
+        raise DropError(f"No pathway rules {slug!r}; one of {', '.join(_rules())}.") from None
+
+
+@cache
+def _media_cables() -> dict[str, dict]:
+    return {r["slug"]: r for r in rows("drops", "media_cable")}
+
+
+def _cable_key(media: str) -> str:
+    if media in ("om3", "om4", "om5", "os2"):
+        return "fiber"
+    return media
+
+
+def cables_of(layout: Layout, outlets) -> list[CableLine]:
+    """The horizontal cables of ``outlets`` (tags): one for each cabled jack, grouped by the
+    cable its media stands for (``data/drops.toml``). A jack whose media has no row counts as
+    a Category 6A cable.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+    outlets
+        The outlets' tags.
+
+    Returns
+    -------
+    list[CableLine]
+        The cables, a line for each kind.
+    """
+    by_tag = {o.tag: o for o in layout.outlets}
+    counts: dict[str, int] = {}
+    for tag in outlets:
+        o = by_tag.get(tag)
+        if o is None:
+            continue
+        for j in o.jacks:
+            if j.link:
+                k = _cable_key(j.media)
+                k = k if k in _media_cables() else "cat6a"
+                counts[k] = counts.get(k, 0) + 1
+    out = []
+    for k, n in counts.items():
+        row = _media_cables()[k]
+        if "cable_type" in row:
+            out.append(CableLine.of(row["cable_type"], n))
+        else:
+            out.append(CableLine.custom(float(row["od_mm"]), n, label=f"{k} cable"))
+    return out
+
+
+def _area_mm2(lines: list[CableLine]) -> float:
+    return sum(ln.area_total_mm2 for ln in lines)
+
+
+def _check_outlets(tag: str, outlets) -> tuple[str, ...]:
+    if isinstance(outlets, str):
+        raise DropError(f"{tag}: give outlets as a tuple of tags, not one string.")
+    return tuple(outlets)
+
+
+@dataclass
+class Drop:
+    """A vertical run from the ceiling space down to the outlets it serves, at (``x_mm``,
+    ``y_mm``): in a wall cavity (``in-wall``), a ``conduit`` stub of ``size`` (a metric
+    designator, such as 21), ``surface`` raceway, a ``pole`` or from the ``ceiling`` itself.
+    ``top_mm`` is where it leaves the ceiling pathway (None: the ceiling's height);
+    ``pathway`` names the ``Pathway`` it drops from, where known."""
+
+    tag: str
+    x_mm: float
+    y_mm: float
+    outlets: tuple[str, ...] = ()
+    kind: str = "in-wall"
+    top_mm: float | None = None
+    size: int | None = None
+    pathway: str = ""
+
+    def __post_init__(self):
+        if not self.tag:
+            raise DropError("A drop needs a tag.")
+        if self.kind not in DROP_KINDS:
+            raise DropError(f"{self.tag}: unknown drop {self.kind!r}; one of "
+                            f"{', '.join(DROP_KINDS)}.")  # fmt: skip
+        self.outlets = _check_outlets(self.tag, self.outlets)
+        if self.kind == "conduit" and self.size is None:
+            raise DropError(f"{self.tag}: a conduit drop gives its size (metric designator).")
+
+    def _ceiling_mm(self, layout: Layout) -> float:
+        if self.top_mm is not None:
+            return float(self.top_mm)
+        for s in layout.spaces:
+            if s.ceiling_mm and s.holds((self.x_mm, self.y_mm, self.x_mm, self.y_mm)):
+                return float(s.ceiling_mm)
+        return float(layout.floor.ceiling_mm)
+
+    def length_m(self, layout: Layout) -> float:
+        """Its length: from its top down to its lowest outlet (to the floor without one).
+
+        Parameters
+        ----------
+        layout
+            The floor layout.
+
+        Returns
+        -------
+        float
+            The length, in meters.
+        """
+        by_tag = {o.tag: o for o in layout.outlets}
+        heights = [by_tag[t].center_height_mm for t in self.outlets if t in by_tag]
+        low = min((h for h in heights if h is not None), default=0.0)
+        return round(max(0.0, self._ceiling_mm(layout) - low) / 1000, 3)
+
+
+@dataclass
+class Sleeve:
+    """An opening through a ``barrier`` (a wall or the floor) at (``x_mm``, ``y_mm``): a
+    ``sleeve`` or a ``core`` of ``diameter_mm`` inside, a ``slot`` of ``width_mm`` by
+    ``depth_mm``, or a ``poke-through`` (a fire-rated floor fitting of ``diameter_mm``).
+    ``rated`` marks a fire-rated barrier, where it takes firestop. ``extra`` counts cables
+    through it beyond those of its ``outlets`` (backbone, other systems)."""
+
+    tag: str
+    x_mm: float
+    y_mm: float
+    kind: str = "sleeve"
+    barrier: str = "wall"
+    diameter_mm: float = 103.0
+    width_mm: float = 0.0
+    depth_mm: float = 0.0
+    outlets: tuple[str, ...] = ()
+    rated: bool = False
+    extra: tuple[CableLine, ...] = ()
+
+    def __post_init__(self):
+        if not self.tag:
+            raise DropError("A sleeve needs a tag.")
+        if self.kind not in SLEEVE_KINDS:
+            raise DropError(f"{self.tag}: unknown kind {self.kind!r}; one of "
+                            f"{', '.join(SLEEVE_KINDS)}.")  # fmt: skip
+        if self.barrier not in BARRIERS:
+            raise DropError(f"{self.tag}: a barrier is a wall or the floor.")
+        if self.kind == "poke-through" and self.barrier != "floor":
+            raise DropError(f"{self.tag}: a poke-through goes through the floor.")
+        if self.kind == "slot" and (self.width_mm <= 0 or self.depth_mm <= 0):
+            raise DropError(f"{self.tag}: a slot gives its width_mm and depth_mm.")
+        if self.kind != "slot" and self.diameter_mm <= 0:
+            raise DropError(f"{self.tag}: give its diameter_mm.")
+        self.outlets = _check_outlets(self.tag, self.outlets)
+
+    @property
+    def area_mm2(self) -> float:
+        """Its inside area."""
+        if self.kind == "slot":
+            return self.width_mm * self.depth_mm
+        return math.pi / 4 * self.diameter_mm**2
+
+    def cables(self, layout: Layout) -> list[CableLine]:
+        """The cables through it: its outlets' and its ``extra``.
+
+        Parameters
+        ----------
+        layout
+            The floor layout.
+
+        Returns
+        -------
+        list[CableLine]
+            The cables.
+        """
+        return [*cables_of(layout, self.outlets), *self.extra]
+
+    def fill_pct(self, layout: Layout) -> float:
+        """The share of its inside area its cables take, in percent.
+
+        Parameters
+        ----------
+        layout
+            The floor layout.
+
+        Returns
+        -------
+        float
+            The fill.
+        """
+        return round(100 * _area_mm2(self.cables(layout)) / self.area_mm2, 1)
+
+
+@dataclass
+class SurfaceRaceway:
+    """Surface raceway along ``points`` on the plan, ``elevation_mm`` above the floor, of inside
+    ``width_mm`` by ``depth_mm``, carrying the cables of its ``outlets``."""
+
+    tag: str
+    points: tuple[tuple[float, float], ...]
+    width_mm: float = 32.0
+    depth_mm: float = 19.0
+    elevation_mm: float = 457.0
+    outlets: tuple[str, ...] = ()
+
+    def __post_init__(self):
+        if not self.tag:
+            raise DropError("A raceway needs a tag.")
+        if len(self.points) < 2:
+            raise DropError(f"{self.tag}: a raceway runs between at least two points.")
+        if self.width_mm <= 0 or self.depth_mm <= 0:
+            raise DropError(f"{self.tag}: give its inside width and depth.")
+        self.outlets = _check_outlets(self.tag, self.outlets)
+
+    @property
+    def length_m(self) -> float:
+        """Its length along the plan."""
+        return round(sum(math.dist(a, b) for a, b in itertools.pairwise(self.points)) / 1000, 3)
+
+    def fill_pct(self, layout: Layout) -> float:
+        """The share of its inside area its outlets' cables take, in percent.
+
+        Parameters
+        ----------
+        layout
+            The floor layout.
+
+        Returns
+        -------
+        float
+            The fill.
+        """
+        area = _area_mm2(cables_of(layout, self.outlets))
+        return round(100 * area / (self.width_mm * self.depth_mm), 1)
+
+
+@dataclass
+class PullBox:
+    """A pull box at (``x_mm``, ``y_mm``) on the conduit ``Pathway`` named ``pathway``,
+    ``size_mm`` on a side."""
+
+    tag: str
+    x_mm: float
+    y_mm: float
+    pathway: str
+    size_mm: float = 300.0
+
+    def __post_init__(self):
+        if not self.tag or not self.pathway:
+            raise DropError("A pull box needs a tag and the pathway it is on.")
+
+
+def _on(a, b, p, tol: float = 1.0) -> float | None:
+    """How far along a-b the point p is, or None when it is off the segment."""
+    ax, ay = a
+    bx, by = b
+    length = math.dist(a, b)
+    if length == 0:
+        return None
+    t = ((p[0] - ax) * (bx - ax) + (p[1] - ay) * (by - ay)) / length
+    if not -tol <= t <= length + tol:
+        return None
+    qx, qy = ax + (bx - ax) * t / length, ay + (by - ay) * t / length
+    return t if math.hypot(p[0] - qx, p[1] - qy) <= tol else None
+
+
+def _turn_deg(a, b, c) -> float:
+    u = (b[0] - a[0], b[1] - a[1])
+    v = (c[0] - b[0], c[1] - b[1])
+    nu, nv = math.hypot(*u), math.hypot(*v)
+    if nu == 0 or nv == 0:
+        return 0.0
+    cos = max(-1.0, min(1.0, (u[0] * v[0] + u[1] * v[1]) / (nu * nv)))
+    return math.degrees(math.acos(cos))
+
+
+def pull_sections(layout: Layout, pathway: str) -> list[tuple[str, str, float, float]]:
+    """A conduit pathway cut at its pull boxes: each section between pull points (its ends and
+    the pull boxes on it), as (from, to, length in meters, bends in degrees).
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+    pathway
+        The conduit ``Pathway``'s name.
+
+    Returns
+    -------
+    list[tuple[str, str, float, float]]
+        The sections, from its first point.
+
+    Raises
+    ------
+    DropError
+        There is no such pathway.
+    """
+    w = next((p for p in layout.pathways if p.name == pathway), None)
+    if w is None:
+        raise DropError(f"There is no pathway {pathway!r}.")
+    boxes = [b for b in layout.pathway_items if isinstance(b, PullBox) and b.pathway == pathway]
+    # walk the polyline as distance marks: each vertex's turn and each box's position
+    marks: list[tuple[float, str, float]] = []  # position, box tag or "", turn there
+    pos = 0.0
+    pts = w.points
+    for i, (a, b) in enumerate(itertools.pairwise(pts)):
+        for box in boxes:
+            t = _on(a, b, (box.x_mm, box.y_mm))
+            if t is not None and not any(m[1] == box.tag for m in marks):
+                marks.append((pos + t, box.tag, 0.0))
+        pos += math.dist(a, b)
+        if i + 2 < len(pts):
+            marks.append((pos, "", _turn_deg(a, b, pts[i + 2])))
+    marks.sort()
+    out = []
+    start, start_pos, bends = f"{pathway} start", 0.0, 0.0
+    for p, tag, turn in marks:
+        if tag:
+            out.append((start, tag, round((p - start_pos) / 1000, 3), round(bends, 1)))
+            start, start_pos, bends = tag, p, 0.0
+        else:
+            bends += turn
+    out.append((start, f"{pathway} end", round((pos - start_pos) / 1000, 3), round(bends, 1)))
+    return out
+
+
+@dataclass(frozen=True, slots=True)
+class Problem(BaseProblem):
+    """Something wrong with the horizontal pathway: its ``kind`` (``duplicate``, ``outlet``,
+    ``fill``, ``support``, ``pull``, ``pull-box``), a ``message`` and what it concerns (``refs``:
+    tags and pathway names)."""
+
+
+def _fill_problem(tag: str, what: str, fill: float, limit: float, source: str) -> Problem:
+    return Problem("fill", f"{what} {tag} is {fill:g} % full; the most is {limit:g} %.", (tag,),
+                   source=source)  # fmt: skip
+
+
+def check(layout: Layout, *, rules_slug: str = "tia-569") -> list[Problem]:
+    """What is wrong with the layout's horizontal pathway: tags used twice, elements naming an
+    outlet that isn't there, sleeves (slots, cores, poke-throughs) and surface raceway filled
+    past the limit, J-hook pathways whose hooks are further apart than an open pathway's
+    supports may be, conduit pathways longer or with more bends than allowed between pull points,
+    and pull boxes that aren't on their pathway.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+    rules_slug
+        The ``rules`` row to hold it to.
+
+    Returns
+    -------
+    list[Problem]
+        The problems found.
+    """
+    from .components import carrier_of
+
+    r = rules(rules_slug)
+    out: list[Problem] = []
+    items = layout.pathway_items
+    tags = [i.tag for i in items]
+    for t in sorted({t for t in tags if tags.count(t) > 1}):
+        out.append(Problem("duplicate", f"Tag {t} is used more than once.", (t,)))
+    known = {o.tag for o in layout.outlets}
+    for i in items:
+        for t in getattr(i, "outlets", ()):
+            if t not in known:
+                out.append(Problem("outlet", f"{i.tag}: there is no outlet {t}.", (i.tag,)))
+        if isinstance(i, Sleeve) and i.fill_pct(layout) > r.sleeve_fill_pct:
+            out.append(_fill_problem(i.tag, i.kind.capitalize(), i.fill_pct(layout),
+                                     r.sleeve_fill_pct, r.source))  # fmt: skip
+        if isinstance(i, SurfaceRaceway) and i.fill_pct(layout) > r.raceway_fill_pct:
+            out.append(_fill_problem(i.tag, "Raceway", i.fill_pct(layout), r.raceway_fill_pct,
+                                     r.source))  # fmt: skip
+        if isinstance(i, Drop) and i.kind == "conduit" and i.outlets and i.size is not None:
+            from .conduit import calculate
+
+            lines = cables_of(layout, i.outlets)
+            if lines:
+                res = calculate("emt", i.size, lines)
+                if not res.passes:
+                    msg = (f"Conduit drop {i.tag} (EMT {i.size}) is {res.fill_pct:g} % full; "
+                           f"the most is {res.limit_pct:g} %.")  # fmt: skip
+                    out.append(Problem("fill", msg, (i.tag,), source=res.reference))
+    for w in layout.pathways:
+        carrier, prod = carrier_of(w)
+        if carrier == "jhook":
+            spacing = prod.spacing_m or prod.span_m
+            if spacing > r.max_support_m:
+                out.append(Problem(
+                    "support", f"J-hooks on {w.name} are {spacing:g} m apart; an open cable "
+                    f"pathway is supported at least every {r.max_support_m:g} m.", (w.name,),
+                    source=r.source))  # fmt: skip
+        if carrier == "conduit":
+            for a, b, length, bends in pull_sections(layout, w.name):
+                if length > r.max_pull_m or bends > r.max_bends_deg:
+                    out.append(Problem(
+                        "pull", f"Conduit {w.name} runs {length:g} m with {bends:g}° of bends "
+                        f"from {a} to {b}; put a pull box in so each section is at most "
+                        f"{r.max_pull_m:g} m and {r.max_bends_deg:g}°.", (w.name,),
+                        source=r.source))  # fmt: skip
+    names = {w.name: w for w in layout.pathways}
+    for b in items:
+        if not isinstance(b, PullBox):
+            continue
+        found = names.get(b.pathway)
+        on = found is not None and any(_on(p, q, (b.x_mm, b.y_mm)) is not None
+                                   for p, q in itertools.pairwise(found.points))  # fmt: skip
+        if not on:
+            out.append(Problem("pull-box", f"Pull box {b.tag} isn't on pathway {b.pathway}.",
+                               (b.tag,)))  # fmt: skip
+    return out
+
+
+SCHEDULE_HEADER = ("Tag", "Element", "Barrier", "Size", "Outlets", "Cables", "Length (m)",
+                   "Fill (%)", "Rated")  # fmt: skip
+
+
+def schedule(layout: Layout) -> list[tuple]:
+    """The horizontal pathway schedule: a row for each drop, sleeve, raceway and pull box, in
+    tag order, with the columns of ``SCHEDULE_HEADER``.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+
+    Returns
+    -------
+    list[tuple]
+        The rows.
+    """
+    out: list[tuple] = []
+    for i in sorted(layout.pathway_items, key=lambda i: i.tag):
+        outlets = ", ".join(getattr(i, "outlets", ()))
+        n = sum(ln.count for ln in cables_of(layout, getattr(i, "outlets", ())))
+        if isinstance(i, Drop):
+            size = f"EMT {i.size}" if i.kind == "conduit" else ""
+            out.append((i.tag, f"{i.kind} drop", "", size, outlets, n, i.length_m(layout), "",
+                        ""))  # fmt: skip
+        elif isinstance(i, Sleeve):
+            size = (f"{i.width_mm:g} x {i.depth_mm:g} mm" if i.kind == "slot"
+                    else f"{i.diameter_mm:g} mm")  # fmt: skip
+            n += sum(ln.count for ln in i.extra)
+            out.append((i.tag, i.kind, i.barrier, size, outlets, n, "", i.fill_pct(layout),
+                        "yes" if i.rated else "no"))  # fmt: skip
+        elif isinstance(i, SurfaceRaceway):
+            out.append((i.tag, "surface raceway", "", f"{i.width_mm:g} x {i.depth_mm:g} mm",
+                        outlets, n, i.length_m, i.fill_pct(layout), ""))  # fmt: skip
+        elif isinstance(i, PullBox):
+            out.append((i.tag, f"pull box on {i.pathway}", "", f"{i.size_mm:g} mm", "", "", "",
+                        "", ""))  # fmt: skip
+    return out
+
+
+def schedule_csv(layout: Layout) -> str:
+    """The horizontal pathway schedule as CSV text: a header row, then ``schedule``'s rows.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+
+    Returns
+    -------
+    str
+        CSV text, one line a row.
+    """
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, lineterminator="\n")
+    writer.writerow(SCHEDULE_HEADER)
+    writer.writerows(schedule(layout))
+    return buffer.getvalue()
+
+
+def schedule_table(
+    layout: Layout, *, text_mm: float = 2.0, title: str = "Horizontal pathway schedule"
+) -> Table:
+    """The horizontal pathway schedule as a ``draw.sheets.Table``, to place on a sheet.
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+    text_mm
+        The text height on paper.
+    title
+        The table's title.
+
+    Returns
+    -------
+    Table
+        The schedule.
+    """
+    cols = [Column("Tag", 16), Column("Element", 40), Column("Barrier", 16), Column("Size", 26),
+            Column("Outlets", 44), Column("Cables", 14, "end"), Column("Length", 16, "end"),
+            Column("Fill", 14, "end"), Column("Rated", 12)]  # fmt: skip
+    rows_: list[tuple[str, ...]] = [
+        tuple(str(c) for c in (*r[:6], f"{r[6]} m" if r[6] != "" else "",
+                               f"{r[7]} %" if r[7] != "" else "", r[8]))
+        for r in schedule(layout)
+    ]  # fmt: skip
+    r = rules()
+    note = (f"Fill limits: sleeves, slots and cores {r.sleeve_fill_pct:g} %, surface raceway "
+            f"{r.raceway_fill_pct:g} %, as ANSI/TIA-569 is reproduced (needs validation). Drop "
+            "lengths run from the ceiling to the lowest outlet.")  # fmt: skip
+    return Table(title, cols, rows_, text_mm, notes=[note])

@@ -1,0 +1,100 @@
+# Devices served by telecommunications outlets: phones, cameras, card readers, displays,
+# computers and building controllers, each with the network ports it takes, its Power over
+# Ethernet (PoE) class and where it mounts. Read by ictdesign.cabling.devices. Wireless access
+# points, which add radios, are in access_points.toml.
+#
+# [[device_type]]: kind is one of phone, camera, access-control, display, computer, printer,
+# building, other; ports is how many outlet ports (cables) it takes; pd_class is the IEEE 802.3
+# power class it asks for (left out for a device with its own power supply; classes in
+# poe.toml); draw_w is a typical draw where it is less than the class's most; mounting is
+# desk, wall, ceiling, pole or floor.
+#
+# Generic planning rows, typical of the kind: a maker's model is a row of the user's own, with
+# the figures from its data sheet, never copied here. Classes and draws need validation against
+# the device a project buys.
+
+[[device_type]]
+slug = "ip-phone"
+name = "IP desk phone"
+kind = "phone"
+ports = 1
+pd_class = 2
+draw_w = 5.0
+mounting = "desk"
+source = "Generic planning row: a desk phone at IEEE 802.3af class 2, typical of the kind; needs validation"
+
+[[device_type]]
+slug = "ip-phone-video"
+name = "IP video phone"
+kind = "phone"
+ports = 1
+pd_class = 4
+draw_w = 15.0
+mounting = "desk"
+source = "Generic planning row: a video phone at IEEE 802.3at class 4, typical of the kind; needs validation"
+
+[[device_type]]
+slug = "camera-fixed"
+name = "IP camera, fixed"
+kind = "camera"
+ports = 1
+pd_class = 3
+draw_w = 10.0
+mounting = "ceiling"
+source = "Generic planning row: a fixed dome camera at IEEE 802.3af class 3, typical of the kind; needs validation"
+
+[[device_type]]
+slug = "camera-ptz"
+name = "IP camera, pan-tilt-zoom"
+kind = "camera"
+ports = 1
+pd_class = 6
+draw_w = 45.0
+mounting = "pole"
+source = "Generic planning row: a PTZ camera with heater at IEEE 802.3bt class 6, typical of the kind; needs validation"
+
+[[device_type]]
+slug = "card-reader"
+name = "Card reader and door controller"
+kind = "access-control"
+ports = 1
+pd_class = 4
+draw_w = 20.0
+mounting = "wall"
+source = "Generic planning row: a PoE door controller powering its reader and lock at IEEE 802.3at class 4, typical of the kind; needs validation"
+
+[[device_type]]
+slug = "display-poe"
+name = "Display, PoE powered"
+kind = "display"
+ports = 1
+pd_class = 8
+draw_w = 60.0
+mounting = "wall"
+source = "Generic planning row: a small signage or room display at IEEE 802.3bt class 8, typical of the kind; needs validation"
+
+[[device_type]]
+slug = "workstation"
+name = "Workstation"
+kind = "computer"
+ports = 1
+mounting = "desk"
+source = "Generic planning row: a computer on its own power supply"
+
+[[device_type]]
+slug = "printer"
+name = "Network printer"
+kind = "printer"
+ports = 1
+mounting = "floor"
+source = "Generic planning row: a printer on its own power supply"
+
+[[device_type]]
+slug = "building-controller"
+name = "Building automation controller"
+kind = "building"
+ports = 1
+pd_class = 3
+draw_w = 8.0
+mounting = "wall"
+source = "Generic planning row: a PoE building automation controller at IEEE 802.3af class 3, typical of the kind; needs validation"

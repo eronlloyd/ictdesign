@@ -156,30 +156,14 @@ CARRIER_LABELS = {"ladder": "Ladder", "ventilated": "Ventilated trough", "solid"
                   "wireway": "Wireway", "conduit": "Conduit"}  # fmt: skip
 
 
-def _revit_styles(d: Drawing, used: Mapping[str, str]) -> None:
+def _revit_styles(d: Drawing) -> None:
     """Restyle the carriers as Revit's default cable tray types draw in plan at fine detail:
-    thin black outlines on white, the rails as double lines, rungs as thin bars, no fill."""
-    from ..draw import Style
+    thin black outlines on white, the rails as double lines, rungs as thin bars, no fill; the
+    built-in style file ``revit`` (``draw.styles.builtin_style``) holds the look."""
+    from ..draw import Drawing
+    from ..draw.styles import apply_style, builtin_style
 
-    line = Style(fill="#ffffff", stroke=REVIT_LINE, width=REVIT_WIDTH, layer="pathways/carriers")
-    for k in used:
-        d.styles[f"rail-{k}"] = line
-        d.styles[f"rung-{k}"] = line
-        d.styles[f"mesh-{k}"] = Style(stroke="#6b6b6b", width=REVIT_WIDTH / 2,
-                                      layer="pathways/carriers")  # fmt: skip
-        d.styles[f"wire-{k}"] = Style(stroke=REVIT_LINE, width=REVIT_WIDTH * 1.5,
-                                      layer="pathways/carriers")  # fmt: skip
-        d.styles[f"bottom-{k}"] = line
-        d.styles[f"carrier-{k}"] = line
-        d.styles[f"rail-edge-{k}"] = Style(stroke="#ffffff", width=RAIL_MM - 6,
-                                           layer="pathways/carriers")  # fmt: skip
-        d.styles[f"waterfall-{k}"] = line
-        d.styles[f"riser-{k}"] = line
-    d.styles["riser-x"] = Style(stroke=REVIT_LINE, width=REVIT_WIDTH, layer="pathways/carriers")
-    d.styles["rail-ink"] = Style(stroke=REVIT_LINE, width=RAIL_MM, layer="pathways/carriers")
-    d.styles["tray-open"] = Style(fill="#ffffff", stroke=None, layer="pathways/carriers")
-    d.styles["splice"] = line
-    d.styles["type"] = Style(fill="#ffffff", stroke=REVIT_LINE, width=REVIT_WIDTH, layer="notes")
+    d.styles.update(apply_style(Drawing(styles=dict(d.styles)), builtin_style("revit")).styles)
 
 
 def _kind(kind: str):
@@ -592,7 +576,7 @@ def add_pathways(d: Drawing, layout: Layout, *, parts: list[Component] | None = 
     if look not in LOOKS:
         raise ComponentError(f"look must be one of {', '.join(LOOKS)}, not {look!r}.")
     if look == "revit":
-        _revit_styles(d, used)
+        _revit_styles(d)
     for c in parts:
         mat = key_of[material_of(c.product)]
         if c.kind == "segment":

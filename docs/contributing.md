@@ -78,7 +78,17 @@ with a docstring, where it belongs: plan geometry is in `geometry.plan`, for exa
 
 Prefer fixing the code. When a finding is wrong for one line, add `# noqa: CODE` with the
 reason after it, such as `# noqa: B008 (the default is immutable)`. Never a bare `# noqa`, and never
-a file-wide one. Hand-aligned tables may keep a trailing `# fmt: skip`.
+a file-wide one.
+
+### Hand-aligned lines
+
+`ruff format` lays out most code, but a statement whose layout carries meaning may keep a
+trailing `# fmt: skip`, and the formatter leaves it as written: a data table aligned in
+columns, a call whose arguments read as rows, a long message split where the sentence breaks,
+an `__all__` grouped by topic. Ruff's `RUF028` is off because the formatter honors the comment
+on the statement's last line. Use it when the alignment helps a reader, not to keep a line the
+formatter would reflow just as clearly, and never on a whole block or file (`# fmt: off`).
+Lines under `# fmt: skip` still keep to 100 characters, which `ruff check` enforces.
 
 ### American spelling
 

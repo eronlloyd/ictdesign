@@ -100,8 +100,9 @@ def test_the_noise_after_the_end_is_a_band_off_the_scale():
     (band,) = noise_band(d)
     (curve,) = curves(d)
     assert band.title == "Trace noise floor"
-    # The curve ends where the band starts, just after the end of the fiber.
-    assert max(x for x, _ in curve.points) < min(x for x, _ in band.points)
+    # The curve ends where the band starts, just after the end of the fiber: at the same
+    # sample, so there is no gap between them.
+    assert max(x for x, _ in curve.points) == pytest.approx(min(x for x, _ in band.points))
     # The dB scale is the curve's: the band, 25 dB down, is cut off at the frame's foot.
     frame = next(it for it in d.items if isinstance(it, Rect) and it.style == "frame")
     assert max(y for _, y in band.points) == pytest.approx(frame.y + frame.h)
