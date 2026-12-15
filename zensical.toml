@@ -172,6 +172,7 @@ nav = [
     { "Modules" = [
       "reference/modules/index.md",
       { "modules.checks" = "reference/modules/checks.md" },
+      { "modules.interfaces" = "reference/modules/interfaces.md" },
       { "modules.rollup" = "reference/modules/rollup.md" },
       { "modules.stamps" = "reference/modules/stamps.md" },
     ] },

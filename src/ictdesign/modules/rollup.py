@@ -188,6 +188,8 @@ def _racks(module: Module) -> list[ModuleRack]:
 
 def _supplies(module: Module) -> list[Supply]:
     out = list(module.supplies)
+    for i in module.interfaces:
+        out += i.supplies()
     for m in module.members:
         if isinstance(m, SubModule):
             out += _supplies(m.module)

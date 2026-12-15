@@ -15,10 +15,24 @@ smaller modules), stamped on a floor as many times as the design needs, turned a
   keepout or blow exhaust into each other's intakes, supply shortfalls, and ``fit``: how many
   copies a floor takes and which check stops the next one.
 
-A module's interfaces, its sheets and its IFC mapping come in the next phases of #548.
+* ``interfaces``: where services cross a module's boundary (power, liquid, air, network,
+  structure, controls, life safety), declared with ratings; ``Link``s between copies and
+  ``check_links``.
+
+A module's sheets and its IFC mapping come in the next phases of #548.
 """
 
 from .checks import KINDS, ModuleFit, Problem, check, check_module, fit
+from .interfaces import (
+    INTERFACE_KINDS,
+    POWER_SYSTEMS,
+    Interface,
+    Link,
+    PlacedInterface,
+    check_interfaces,
+    check_links,
+    placed,
+)
 from .rollup import (
     SERVICES,
     Balance,
@@ -47,4 +61,6 @@ from .stamps import (
 __all__ = ["Module", "ModuleError", "ModuleRack", "Override", "SubModule", "array", "flatten",
            "footprint", "grid", "name_of", "row", "stamp", "SERVICES", "Supply", "Balance",
            "CopyRollup", "Rollup", "capacity_plan", "rollup", "rollup_rows", "KINDS", "Problem",
-           "ModuleFit", "check", "check_module", "fit"]  # fmt: skip
+           "ModuleFit", "check", "check_module", "fit", "INTERFACE_KINDS", "POWER_SYSTEMS",
+           "Interface", "Link", "PlacedInterface", "check_interfaces", "check_links",
+           "placed"]  # fmt: skip

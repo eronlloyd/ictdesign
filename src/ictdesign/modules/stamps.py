@@ -57,6 +57,7 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..spaces.clearances import Clearance
     from ..spaces.floor import Layout, RackRole, Space
     from ..spaces.racks import Rack
+    from .interfaces import Interface
     from .rollup import Supply
 
 __all__ = ["ModuleError", "ModuleRack", "SubModule", "Override", "Module", "row", "stamp",
@@ -152,7 +153,8 @@ class Module:
     ``supplies`` (``modules.rollup.Supply``) declare what it provides its members: power on
     each path, cooling, uplinks, the floor rating it needs. ``overrides`` are the changes a
     variant (``variant``) made to the type it came from; copies stamped with overrides keep
-    the type's slug, so they stay copies of one module.
+    the type's slug, so they stay copies of one module. ``interfaces``
+    (``modules.interfaces.Interface``) are where services cross its boundary, with ratings.
 
     It lists its parts as ``parts.assembly.Line``s (each rack's type, its devices, and each
     sub-module), so ``parts.assembly.explode`` and ``bom`` work on its copies."""
@@ -165,6 +167,7 @@ class Module:
     source: str = ""
     supplies: tuple[Supply, ...] = ()
     overrides: tuple[Override, ...] = ()
+    interfaces: tuple[Interface, ...] = ()
     level: str = field(default="element", init=False, repr=False)
     unit: str = field(default="each", init=False, repr=False)
 

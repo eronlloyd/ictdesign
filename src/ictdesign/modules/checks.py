@@ -46,7 +46,8 @@ from .stamps import FACINGS, Module, ModuleError, ModuleRack, SubModule, footpri
 
 __all__ = ["KINDS", "Problem", "ModuleFit", "check_module", "check", "fit"]
 
-KINDS = ("footprint", "overlap", "name", "floor", "keepout", "airflow", "supply")
+KINDS = ("footprint", "overlap", "name", "floor", "keepout", "airflow", "supply", "interface",
+         "link", "mismatch", "overload", "unlinked")  # fmt: skip
 _TOL_MM = 1.0  # overlaps and overhangs up to this are rounding, not a problem
 _TOL_MM2 = 100.0  # a shared area under 1 cm² is rounding
 
@@ -118,6 +119,9 @@ def check_module(module: Module) -> list[Problem]:
             if boxes_overlap(ba, bb, tol=_TOL_MM):
                 out.append(Problem("overlap", f"{a} and {b} stand on each other in "
                                    f"{module.slug}.", (module.slug, a, b)))  # fmt: skip
+    from .interfaces import check_interfaces
+
+    out += check_interfaces(module)
     for m in module.members:
         if isinstance(m, SubModule):
             out += check_module(m.module)
@@ -182,7 +186,8 @@ def _airflow(copies: Sequence[Occurrence], reach_mm: float) -> list[Problem]:
 
 
 def check(copies: Iterable[Occurrence], *, layout=None, basis: Basis | None = None,
-          airflow_reach_mm: float = 2400.0) -> list[BaseProblem]:  # fmt: skip
+          airflow_reach_mm: float = 2400.0, links: Sequence | None = None,
+          ) -> list[BaseProblem]:  # fmt: skip
     """Copies placed together: each module type's own problems (``check_module``), two copies
     with one name, copies that overlap, racks that take another's exhaust, and each copy's
     supply against its demand and the total against ``basis`` (``modules.rollup``); with a
@@ -199,6 +204,9 @@ def check(copies: Iterable[Occurrence], *, layout=None, basis: Basis | None = No
         The building's design basis, for the totals.
     airflow_reach_mm
         How far in front of a rack to look for the back of another.
+    links
+        The ``modules.interfaces.Link``s between copies, checked with ``check_links``; None
+        leaves interfaces unchecked.
 
     Returns
     -------
@@ -241,6 +249,10 @@ def check(copies: Iterable[Occurrence], *, layout=None, basis: Basis | None = No
                                                   for n in copy_names):  # fmt: skip
             continue
         out.append(p)
+    if links is not None:
+        from .interfaces import check_links
+
+        out += check_links(copies, links)
     return out
 
 
