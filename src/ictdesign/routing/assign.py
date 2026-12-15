@@ -14,12 +14,15 @@ cables before it are in:
 
 A run also costs more the fuller it is (its length times its fill, times
 ``congestion_factor``), so later cables spread across parallel pathways rather than all
-taking the shortest (negotiated congestion, v1). With ``congestion_factor=0`` a cable takes
-the shortest run with room.
+taking the shortest. This is one greedy pass: each cable is routed once, on the fill the
+cables before it left, and never moved again (no rip-up and re-route, as negotiated
+congestion does over many passes). A cable placed early can therefore take room a later
+one needed. With ``congestion_factor=0`` a cable takes the shortest run with room.
 
-A cable no route can take is reported with the **smallest conflicting rule set**: rules
+A cable no route can take is reported with an **irreducible conflicting rule set**: rules
 (``fill``, ``stacking-depth``, ``bend-radius`` or a hard rule's slug) that together leave
-it no route, while dropping any one of them would give it one.
+it no route, while dropping any one of them would give it one. It is found by dropping rules
+one at a time, so it is irreducible but not always the smallest such set.
 
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.routing import build
@@ -64,7 +67,7 @@ class Request:
 @dataclass(frozen=True, slots=True)
 class Placed:
     """A request and what became of it: its ``route``, or None with the ``reason`` and the
-    smallest set of rules (``conflict``) that leaves it none."""
+    irreducible set of rules (``conflict``) that leaves it none."""
 
     request: Request
     route: Route | None
@@ -111,14 +114,24 @@ def _conduit_of(layout: Layout, name: str, conduits: Mapping) -> tuple[str, int]
 
 class _Capacity:
     """Rules plus room: what ``shortest`` reads as ``rules`` for one cable, given the cables
-    already in each run, with some of the rules switched ``off`` (for the conflict set)."""
+    already in each run, with some of the rules switched ``off`` (for the conflict set). The
+    cables in place don't change while one cable is routed, so what it makes of each edge is
+    worked out once."""
 
     def __init__(self, base: Rules, assign: _State, line: CableLine, off: frozenset[str]):
         self.base, self.state, self.line, self.off = base, assign, line, off
         self.rows, self.barriers = base.rows, base.barriers
         self.plenums, self.cable_listing = base.plenums, base.cable_listing
+        self._judged: dict[tuple[str, str, str], tuple[Finding, ...]] = {}
+        self._extra: dict[tuple[str, str, str], Cost] = {}
 
     def judge(self, e: Edge) -> tuple[Finding, ...]:
+        k = (e.key, e.a, e.b)
+        if k not in self._judged:
+            self._judged[k] = self._judge(e)
+        return self._judged[k]
+
+    def _judge(self, e: Edge) -> tuple[Finding, ...]:
         found = tuple(f for f in self.base.judge(e) if f.rule not in self.off)
         if e.kind == "run":
             rule, why = self.state.full(e, self.line)
@@ -130,6 +143,12 @@ class _Capacity:
         return not any(f.action == "pruned" for f in self.judge(e))
 
     def extra(self, e: Edge) -> Cost:
+        k = (e.key, e.a, e.b)
+        if k not in self._extra:
+            self._extra[k] = self._extra_of(e)
+        return self._extra[k]
+
+    def _extra_of(self, e: Edge) -> Cost:
         found = self.judge(e)
         pen = sum(f.cost_mm for f in found if f.action == "penalty")
         cuts = sum(1 for f in found if f.action == "penetration")
@@ -159,9 +178,12 @@ class _State:
         self.max_depth_mm, self.packing = _length(row, "depth"), row["packing"]
         self.source = tray_fill.STANDARDS[standard].reference
         self._measured: dict = {}
+        self._ways: dict = {}
+        for w in reversed(layout.pathways):  # so the first of a name wins
+            self._ways[w.name] = w
 
     def _way(self, name: str):
-        return next((w for w in self.layout.pathways if w.name == name), None)
+        return self._ways.get(name)
 
     def measure(self, pathway: str, lines: list[CableLine]):
         """(fill %, limit %, stacking depth or None) of ``lines`` in ``pathway``; None for a
@@ -281,8 +303,9 @@ def assign(graph: Graph, layout: Layout, requests: Sequence[Request], *, rules: 
 
 
 def _conflict(graph: Graph, req: Request, rules: Rules, state: _State) -> tuple[str, ...]:
-    """The smallest set of rules that leaves ``req`` no route: start from every rule that took
-    an edge out (and the bend radius), and drop each in turn that is not needed for that."""
+    """An irreducible set of rules that leaves ``req`` no route: start from every rule that took
+    an edge out (and the bend radius), and drop each in turn that is not needed for that. Every
+    rule left is needed; another set may be smaller (finding the smallest is a harder search)."""
 
     def routes(on: set[str]) -> bool:
         off = frozenset(everything - on)

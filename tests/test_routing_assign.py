@@ -60,7 +60,7 @@ def test_f4_two_hundred_cables_spread_evenly_over_two_equal_ways():
     assert abs(sides["North"] - sides["South"]) <= 1  # the stated spread: one cable
 
 
-def test_f5_nothing_fits_names_the_smallest_conflicting_rule_set():
+def test_f5_nothing_fits_names_an_irreducible_conflicting_rule_set():
     a = _run(fixture("F5"))
     bad = [p for p in a.placed if p.route is None]
     assert len(bad) == 6

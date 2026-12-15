@@ -370,7 +370,7 @@ def _f5() -> Fixture:
     from .rules import Plenum
 
     plenum = Plenum("Ceiling plenum", rect(2000, 0, 5000, 1000), 2200, 3600)
-    return Fixture("F5", "Nothing fits", "Infeasible with the smallest conflicting rule set",
+    return Fixture("F5", "Nothing fits", "Infeasible with an irreducible conflicting rule set",
                    _baskets(True), "rack:A01", "rack:A02",
                    rules={"plenums": (plenum,), "cable_listing": "cmr"},
                    requests=_requests(90, "rack:A01", "rack:A02"),

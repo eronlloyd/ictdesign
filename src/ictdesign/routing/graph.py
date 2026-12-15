@@ -49,6 +49,7 @@ radius and half its 12 in width): 718 mm.
 """
 
 import dataclasses
+import functools
 import hashlib
 import json
 import math
@@ -61,7 +62,7 @@ from ..spaces.keys import rack_key
 from ..spaces.rack_views import frame
 from ..spaces.routes import drops
 
-ALGORITHM_VERSION = 1  # bumped whenever the same layout would give a different graph or route
+ALGORITHM_VERSION = 2  # bumped whenever the same layout would give a different graph or route
 
 Point3i = tuple[int, int, int]
 
@@ -127,6 +128,7 @@ class Graph:
     edges: tuple[Edge, ...]
     inputs: str = ""  # the SHA-256 of the layout's pathways and racks, in a canonical order
     _adjacent: dict[str, tuple[Edge, ...]] = field(repr=False, compare=False, default_factory=dict)
+    _ways: dict = field(repr=False, compare=False, default_factory=dict)  # routing.search's
 
     def __post_init__(self):
         adj: dict[str, list[Edge]] = {n: [] for n in self.nodes}
@@ -149,10 +151,11 @@ class Graph:
         return {"nodes": [[n.id, n.kind, list(n.at), n.pathway] for n in self.nodes.values()],
                 "edges": [e.data() for e in self.edges]}  # fmt: skip
 
-    @property
+    @functools.cached_property
     def stamp(self) -> str:
         """A SHA-256 of the layout it came from, the graph and the algorithm version: the same
-        layout, the same stamp, whatever order its pathways and racks were added in."""
+        layout, the same stamp, whatever order its pathways and racks were added in. Worked
+        out once, the first time it is read (a graph never changes)."""
         return digest({"version": ALGORITHM_VERSION, "inputs": self.inputs, "graph": self.data()})
 
 
@@ -184,12 +187,26 @@ def _unit(v) -> tuple[float, float, float]:
 
 
 class _Builder:
-    """Collects nodes (joined within SNAP_MM) and edges in the order they are found."""
+    """Collects nodes (joined within SNAP_MM) and edges in the order they are found, each edge
+    under a serial number so it can be taken out without a search, and each run edge also
+    under its pathway, so finding a pathway's runs needn't look at every edge."""
 
     def __init__(self):
         self.nodes: dict[str, Node] = {}
         self.cells: dict[Point3i, list[tuple[tuple[float, float, float], str]]] = {}
-        self.edges: list[Edge] = []
+        self.edges: dict[int, Edge] = {}
+        self.runs: dict[str, dict[int, Edge]] = {}  # pathway -> its run edges
+        self._serial = 0
+
+    def runs_of(self, pathway: str) -> list[tuple[int, Edge]]:
+        """``pathway``'s run edges with their serial numbers, in (key, a, b) order."""
+        found = self.runs.get(pathway, {})
+        return sorted(found.items(), key=lambda ie: (ie[1].key, ie[1].a, ie[1].b))
+
+    def remove(self, serial: int) -> None:
+        e = self.edges.pop(serial)
+        if e.kind == "run":
+            del self.runs[e.pathway][serial]
 
     def node(self, p, id_: str, kind: str, pathway: str = "") -> str:
         cell = (math.floor(p[0] / SNAP_MM), math.floor(p[1] / SNAP_MM), math.floor(p[2] / SNAP_MM))
@@ -216,7 +233,11 @@ class _Builder:
             a, b, pts = b, a, pts[::-1]
         za, zb = self.nodes[a].at[2], self.nodes[b].at[2]
         kw.setdefault("rise_mm", abs(zb - za))
-        self.edges.append(Edge(a, b, kind, key, round(length), points=pts, **kw))
+        e = Edge(a, b, kind, key, round(length), points=pts, **kw)
+        self._serial += 1
+        self.edges[self._serial] = e
+        if kind == "run":
+            self.runs.setdefault(e.pathway, {})[self._serial] = e
 
 
 def _directions(c: Component) -> list[tuple[str, tuple[float, float, float]]]:
@@ -254,6 +275,9 @@ def _through(c: Component, di, dj) -> tuple[float, int, int | None, str, list]:
     r = inside + (c.depth_mm if vertical else c.width_mm) / 2  # centerline radius
     t = min(r * math.tan(turn / 2), reach)
     length = 2 * (reach - t) + r * turn
+    if vertical:  # the vertical arm's mouth is on the centerline, lift above the plan arm's
+        length += lift
+    length = max(length, math.dist(mi, mj))  # never shorter than the way between its mouths
     ti = (x + di[0] * t, y + di[1] * t, z + di[2] * t + (lift if di[2] else 0.0))
     tj = (x + dj[0] * t, y + dj[1] * t, z + dj[2] * t + (lift if dj[2] else 0.0))
     arc = []
@@ -264,13 +288,13 @@ def _through(c: Component, di, dj) -> tuple[float, int, int | None, str, list]:
     return length, round(math.degrees(turn)), math.floor(inside), plane, [mi, ti, *arc, tj, mj]
 
 
-def _split(b: _Builder, e: Edge, p, id_: str, pathway: str) -> str:
-    """Split run ``e`` at point ``p`` (on it) with a new node, unless an end is within
-    SNAP_MM; the node at ``p``."""
+def _split(b: _Builder, serial: int, e: Edge, p, id_: str, pathway: str) -> str:
+    """Split run ``e`` (serial number ``serial``) at point ``p`` (on it) with a new node,
+    unless an end is within SNAP_MM; the node at ``p``."""
     nid = b.node(p, id_, "drop", pathway)
     if nid in (e.a, e.b):
         return nid
-    b.edges.remove(e)
+    b.remove(serial)
     pa, pb = b.nodes[e.a].at, b.nodes[nid].at
     b.edge(e.a, nid, e.kind, e.key, math.dist(pa, pb), pathway=e.pathway)
     b.edge(nid, e.b, e.kind, e.key, math.dist(pb, b.nodes[e.b].at), pathway=e.pathway)
@@ -337,7 +361,7 @@ def build(layout: Layout) -> Graph:
                pathway=c.pathway)  # fmt: skip
         if c.kind == "riser":  # riser:<change of level>, its fittings fitting:<it>:top, :bottom
             risers.add("fitting:" + c.key.removeprefix("riser:"))
-    for e in sorted(b.edges, key=lambda e: (e.key, e.a, e.b)):  # a port's pathway: its run's
+    for e in sorted(b.edges.values(), key=lambda e: (e.key, e.a, e.b)):  # a port's: its run's
         for nid in (e.a, e.b):
             n = b.nodes[nid]
             if e.kind == "run" and n.kind == "port" and nid not in named:
@@ -353,7 +377,7 @@ def build(layout: Layout) -> Graph:
                pathway=b.nodes[bottom].pathway, short=za < zb)  # fmt: skip
     _drops(layout, b, parts)
     nodes = {k: b.nodes[k] for k in sorted(b.nodes)}
-    edges = tuple(sorted(b.edges, key=lambda e: (e.key, e.a, e.b, e.kind)))
+    edges = tuple(sorted(b.edges.values(), key=lambda e: (e.key, e.a, e.b, e.kind)))
     return Graph(nodes, edges, inputs(layout))
 
 
@@ -381,20 +405,18 @@ def _drops(layout: Layout, b: _Builder, parts: list[Component]) -> None:
         fall = falls.get((key, w.name))
         for heading, run in _headings(b, here, w.name):
             _approach(b, here, rack, key, w.name, heading, run, d.vertical_mm,
-                      w.kind == "overhead", fall, fall_radius)  # fmt: skip
+                      w.kind == "overhead", fall, fall_radius, p.box_mm)  # fmt: skip
 
 
 def _run_node(b: _Builder, pathway: str, point, id_: str) -> str | None:
     """The node at plan ``point`` on a run of ``pathway``, splitting the run there; None when
     no run of it passes there."""
-    for e in sorted(b.edges, key=lambda e: (e.key, e.a, e.b)):
-        if e.kind != "run" or e.pathway != pathway:
-            continue
+    for serial, e in b.runs_of(pathway):
         pa, pb = b.nodes[e.a].at, b.nodes[e.b].at
         t = _on(point, pa, pb)
         if t is not None:
             z = pa[2] + t * (pb[2] - pa[2])
-            return _split(b, e, (point[0], point[1], z), id_, pathway)
+            return _split(b, serial, e, (point[0], point[1], z), id_, pathway)
     return None
 
 
@@ -402,8 +424,8 @@ def _headings(b: _Builder, here: str, pathway: str) -> list[tuple[tuple[float, f
     """The plan ways a cable can come along ``pathway``'s runs into node ``here``, as unit
     vectors, each with the length of the run it comes along, in order."""
     out: dict[tuple[float, float], float] = {}
-    for e in b.edges:
-        if e.kind != "run" or e.pathway != pathway or here not in (e.a, e.b):
+    for e in b.runs.get(pathway, {}).values():
+        if here not in (e.a, e.b):
             continue
         far, at = b.nodes[e.other(here)].at, b.nodes[here].at
         n = math.dist(far[:2], at[:2])
@@ -420,7 +442,9 @@ def _bearing(v) -> str:
 
 def _approach(b: _Builder, here: str, rack: str, key: str, pathway: str,
               heading: tuple[float, float], run: float, vertical: float, overhead: bool,
-              fall: Component | None, radius: float) -> None:  # fmt: skip
+              fall: Component | None, radius: float,
+              box: tuple[float, float, float, float] = (-math.inf, -math.inf, math.inf,
+                                                        math.inf)) -> None:  # fmt: skip
     """The way a cable coming along the pathway (``heading``) leaves it at node ``here`` for
     ``rack``: it sweeps off the run as it goes, never round a square corner.
 
@@ -482,9 +506,13 @@ def _approach(b: _Builder, here: str, rack: str, key: str, pathway: str,
     arc = [(ex + ux * radius * math.sin(t), ey + uy * radius * math.sin(t),
             z - radius + radius * math.cos(t)) for t in _quarter()]  # fmt: skip
     down = max(vertical - radius, 0.0)
-    end = (ex + ux * radius, ey + uy * radius, z - radius - down)
+    off = (ex + ux * radius, ey + uy * radius, z - radius)  # where it leaves the curve
+    # It comes down onto the rack's top: where the curve ends past the rack's edge (an end
+    # waterfall short of the cabinet), it drapes back over the rest of the way down.
+    end = (min(max(off[0], box[0]), box[2]), min(max(off[1], box[1]), box[3]), z - radius - down)
     across = math.dist(lead[0][:2], (ex, ey))
-    b.edge(start, rack, "drop", key, across + radius * math.pi / 2 + down, pathway=pathway,
+    b.edge(start, rack, "drop", key, across + radius * math.pi / 2 + math.dist(off, end),
+           pathway=pathway,
            turn_deg=90, radius_mm=math.floor(radius), plane="vertical",
            points=[*lead, *arc, end], rise_mm=round(vertical))  # fmt: skip
 

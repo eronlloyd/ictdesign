@@ -8,6 +8,9 @@ The rules ictdesign.routing applies to a route, beyond the bend radius each turn
 takes an element out of the search, `soft` adds to a route's cost, `check` reports a problem
 on the route it chose. Values a project should confirm against the code and standards it is
 built to (needs validation, pending). Standards are cited by document and clause, never quoted.
+routing.assign applies `stacking-depth` (and each carrier's fill) in one greedy pass, cables
+largest first and never re-routed; a cable it can't place names an irreducible set of rules
+that blocks it, not always the smallest.
 ```
 
 ## `[[rule]]`
