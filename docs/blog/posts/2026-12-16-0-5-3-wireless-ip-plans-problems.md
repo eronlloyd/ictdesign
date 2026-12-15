@@ -5,7 +5,7 @@ authors:
 categories:
   - Milestones
 slug: 0-5-3-wireless-ip-plans-problems
-draft: true
+draft: false
 description: "Version 0.5.3 serves the library to AI agents over MCP, models the physical channel from outlet to entrance, and adds DAS design, IP address plans and OTDR acceptance from both ends."
 tags:
   - cabling
@@ -27,12 +27,6 @@ the library rejects is one kind of error. OTDR traces from a fiber's two ends ar
 averaged and put on one acceptance sheet.
 
 <!-- more -->
-
-<!--
-Draft: publish it on release day by setting `draft: false` (see "Publish a post" in the
-contributing guide). The feature posts follow it, one a day, so this post links to the how-to
-guides, not to them.
--->
 
 !!! note "About the examples"
 

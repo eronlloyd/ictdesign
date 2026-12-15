@@ -13,6 +13,580 @@ release. Work for a later milestone that is already in the package, such as the 
 and power work in 0.5.2, waits in that version's folder (`changelog.d/0.6/`) and is provisional
 until that version.
 
+## 0.5.3 (2026-12-16)
+
+Version 0.5.3 serves the library to AI agents over MCP (`ictdesign.api`, `ictdesign.mcp`), with
+one `Problem` shape for every check and one error base class for everything the library
+rejects. It designs passive DAS trees and grades their coverage for in-building public safety
+and cellular service (`network.wireless`), plans IP addresses (`network.ipam`), and models the
+physical channel from the outlet back through the telecom room to the entrance. OTDR traces
+from a fiber's two ends are paired, averaged and put on one acceptance sheet, and new
+reference sheets cover copper channels, fiber reach, optical loss budgets, PON, RF and IPv4
+subnetting. Quantities are keyword-only and carry their units in their names; the old names
+still work, with a deprecation warning.
+
+### Added
+- `ictdesign.api`: the library as plain functions over JSON, for agents, web APIs and the MCP
+  server to come (#58). `lookup` reads the data tables (rack and device types, assemblies,
+  connectors, joins, cable types, conductor sizes and materials, power presets); `assembly`,
+  `channel`, `rack`, `cross_connect`, `ip_plan` and `ip_check` read and check a design written as
+  text or plain data; `power_budget` checks an optical link; `render` returns a drawing as SVG
+  text. Every result carries `ok` and `problems` in the shared Problem shape, a line that does
+  not read pointing at its words with a hint. Inputs are capped (`MAX_TEXT_CHARS`,
+  `MAX_ITEMS`), and nothing touches files or the network.
+- `ictdesign.design`: a whole design as one versioned JSON document (format `ictdesign.design`,
+  with a JSON Schema), its spaces, racks, devices and cables, for the MCP server to come
+  (#58). Edits (`add_space`, `add_rack`, `place`, `move`, `connect`, `disconnect` and the
+  removals) return a new design one `revision` on; `check` reads it as the cross-connect text
+  `to_text` writes and returns each problem at its `path` in the document, with a hint;
+  `from_text` reads a cross-connect's text into a design. `api.design_edit` applies a list of
+  edits all or none, `api.design_check` checks one, and `api.design_from_text` starts one from
+  text.
+- A how-to guide, *Design with an agent through MCP*, with the server's security notes, and a
+  feature post on the MCP server (#58). An evaluation set of design tasks
+  (`evals/mcp-tasks.json`) with known-good solutions, and `scripts/mcp_eval.py`, which replays
+  them through the server and grades an agent's calls against the library's checks.
+- `ictdesign.mcp` and the `ictdesign-mcp` command: an MCP server over stdio, with the `mcp`
+  extra (`pip install "ictdesign[mcp]"`, MCP Python SDK 2.3 or later) (#58). Its twelve tools are
+  the functions of `ictdesign.api` (lookups, assembly, channel, rack and cross-connect checks,
+  power budgets, IP plans, drawings as SVG, and design documents), all read-only: nothing writes
+  a file, opens a connection or keeps state. Resources serve each data table, each model's JSON
+  Schema and a guide to the text forms; prompts plan a channel and review a rack.
+- `api.rules` gives the identifier rules (the ANSI/TIA-606 forms with an example of each) and the
+  polarity rules (the TIA-568.3 methods, how each part moves a lane, the problems a channel can
+  have) as data, and the MCP server serves them as `ictdesign://rules/identifiers` and
+  `ictdesign://rules/polarity` (#58).
+- The MCP server answers a tool call that runs longer than `api.MAX_SECONDS` (30 s) with a tool error, so a slow drawing or check never leaves the agent waiting (#58).
+- One problem shape for every check: `ictdesign.problems.Problem` (`kind`, `message`, `refs`,
+  `severity`, `source`), with `errors()`, `warnings()` and `as_dict()` for one JSON shape. Every
+  module's `Problem` (cabling channels, connections, polarity, TRACE and catalog; draw anchors,
+  cords and sheets; spaces racks, floor, capacity, backbone and bonding; network topology and
+  wireless; OTDR acceptance; reference sheets) is now that type or a subclass of it, so one
+  renderer or severity filter serves them all. Floor grid, pathway and airflow problems and rack
+  airflow problems carry `severity="warning"` (#128).
+- `optical.otdr.average()` makes one trace of a fiber's two directions (#152). At each point it
+  takes half the difference between the A-to-B level and the mirrored B-to-A level, which cancels
+  the backscatter, so the curve falls by exactly the loss up to there: a splice between fibers
+  that backscatter differently steps down by its mean loss with no gain, and each section's slope
+  is its true attenuation. Its events are `bidirectional()`'s pairs, then A's end of fiber; where
+  either trace is blind from its launch, A's samples stand alone, so `analyze()` finds the start
+  and the end as on A.
+- `optical.otdr.bidirectional()` pairs a fiber's traces from its two ends without a design: it
+  mirrors the B-to-A events about that trace's end of fiber, lines the two directions up by the
+  events they share, and gives each event (`Pair`) both readings and their mean loss, with gainers
+  flagged and events seen from one end only kept. `Bidirectional` has `lines()`, `to_dict()` and
+  the total loss; two traces whose ends disagree on the length are refused.
+- `optical.otdr.draw.bidirectional_sheet()` puts a fiber's acceptance from both ends on one sheet
+  (#152): the A-to-B and B-to-A traces on one chart, the B-to-A trace mirrored to the A end and
+  each marker carrying its own direction's reading, over `bidirectional_table()`'s table of the
+  pairs with the pass or fail on their mean. It takes a `window_m` for the chart and a `result`
+  from `bidirectional()`, and `draw.pdf.pdf_file()` makes it a page.
+- `optical.otdr.draw.bidirectional_table()` draws a fiber's events as `bidirectional()` paired
+  them (#152): where each is from the A end, what each direction reads, their mean, the higher
+  reflectance and a note for a gainer or an event seen from one end only. With `Limits`, it checks
+  the mean, never either direction alone, as `check_pairs()` does (`PairCheck`), and draws rows
+  over the limits in red under a pass or fail line. Each row carries a `Meta` for interactive SVG.
+- A hybrid cable's breakouts: `Assembly.breakouts` holds `cabling.assemblies.Breakout(fiber_m,
+  power_m)` for end A and end B, how far the fiber unit and the power pairs run past the jacket.
+  A line gives them with `breakout fiber 1 m power 3 m` (or `breakout A ...` and
+  `breakout B ...`), the part number with an `F1P3` code at the end, and the drawing, spec
+  rows and schemas show them. The length stays end to end, legs included.
+- More pluggable form factors (#369): SFP224, SFP-DD and SFP-DD112, and QSFP-DD, QSFP-DD800
+  and QSFP-DD1600 in `data/form_factors.toml` and on the pluggable form factors sheet, from
+  SFF-TA-1031, the SFP-DD Hardware Rev 5.2 and the QSFP-DD Hardware Rev 7.1. SFP112 now cites
+  SFF-TA-1031 (SFP2) and carries its power levels.
+- Transceiver specifications (#369): `data/specifications.toml` tracks 35 MSA and SFF documents
+  in three layers (form factor, management interface, optical PMD), each with its latest
+  revision and date, its download link or portal and its status (active, maintenance, dormant
+  or superseded, with what replaced it). `parts.specifications` loads them; a test checks that
+  every form factor in `data/form_factors.toml` has a defining document and its management
+  interface. QSFP112 now carries its power classes (1.5 to 5.0 W, and declared above) from the
+  QSFP112 MSA Rev 2.1.2, which confirms it takes the SFF-8661 module.
+- How-to guide *Work an indoor RF link budget*: dBm and EIRP, free-space and wall loss, the received
+  level against the noise floor, charted over distance and predicted over a floor (#373).
+- Wireless and DAS, step 1 (#373): a new `network.wireless` package (wireless, like wireline, is
+  a network). `network.wireless.rf` has the RF arithmetic every later step uses: dBm and
+  milliwatts, power sums, per-channel and composite power, dBmV at 50 or 75 Ω, dBi and dBd, EIRP
+  and ERP, kTB thermal noise and noise floors, noise temperature, a `cascade()` of `Stage`s (an
+  amplifier, a passive loss, or an RF over fiber link as one stage) giving gain, noise figure by
+  Friis's formula, input and output third-order intercepts and SFDR, SINR, and field strength in
+  dBµV/m. `network.wireless.bands` reads `data/rf_bands.toml`: VHF, UHF, T-band, 700 and 800 MHz
+  public safety, FirstNet band 14, common LTE and NR bands, CBRS and Wi-Fi, each with its edges
+  and the FCC part or 3GPP table that defines it; rows from public summaries are marked
+  `needs_validation`. A band's `segments` mark its gaps and the parts under their own rules: the
+  U-NII sub-bands (with DFS and 6 GHz standard power flagged), the NPSPAC and ESMR parts of 800
+  MHz, and the US C-band and 3.45 GHz parts of n77.
+- Wireless and DAS, step 2 (#373): `network.wireless.passives`. `coax()` gives generic 50 Ω foam
+  coax by nominal size (3/8 to 1-5/8 in) and 1/4 and 3/8 in superflexible jumpers
+  (`data/rf_cables.toml`), with attenuation at any frequency from the coaxial line formulas
+  (conductor and dielectric loss), the dielectric diameter for 50 Ω, delay and the TE11 cutoff,
+  used up to 90 % of it; a maker's `[[coax]]` row of `copper_cables.toml` is found too.
+  `splitter()`, `coupler()` (tap and through loss) and `hybrid()` read generic low-PIM parts
+  from `data/rf_passives.toml` in four families (land mobile, public safety from VHF to 960 MHz
+  on one coax, DAS to 2700 MHz, wideband to 4000 MHz), couplers from 6 to 30 dB with their
+  tolerance, with `Attenuator` and `Load` for parts you rate yourself. `pim_dbm()` scales a PIM
+  rating to the design's tone power. `check()` reports a part used outside its band, fed more
+  composite power than its rating, or with PIM worse than required or unrated, and the load on a
+  hybrid used as a combiner, as `network.wireless.problems.Problem`s (the #128 shape). Every
+  generic row is marked `needs_validation`.
+- Wireless and DAS, step 3 (#373): `network.wireless.antennas`. Generic antenna types in
+  `data/antennas.toml` (ceiling omnis for DAS and for public safety from 136 MHz, wall panel,
+  65° sector, donor Yagi, half-wave dipole), each with its peak gain in dBi, band and a
+  pattern built from its beamwidths, downtilt and floor (the parabolic main lobe of 3GPP TR
+  38.901 and ITU-R F.1336). `gain_toward_dbi()` adds the two cuts toward any direction;
+  `gain_at_dbi()` takes a point's offset and the way the antenna faces, with mechanical tilt;
+  a wideband type gives its gain per band (`peak_gain_dbi(mhz)`), so the public safety omni
+  has less gain at VHF. `read_msi()` reads a maker's MSI (Planet) pattern file, gain in dBd by
+  default and kept in dBi, with the horizontal cut's direction a parameter, and `write_msi()`
+  writes one. Generic rows are marked `needs_validation`.
+- Wireless and DAS, step 4 (#373): `network.wireless.das`. A passive DAS tree (a source, then coax,
+  fixed losses, pads, splitters, couplers and in-line two-ports out to named antennas) built from
+  elements or read from a one-line text form that reads like a riser diagram, and written back to it.
+  `downlink()` gives each antenna's composite, per-channel and EIRP levels and the input level at
+  every node; `uplink()` cascades each antenna's path ahead of the BDA's noise figure (Friis), with
+  IP3, adds the noise of amplified branches where they meet (noise funneling) and gives the noise
+  floor at each antenna port; `balance()` picks coupler values for the least EIRP spread; `check()`
+  reports parts outside their band or over their power rating, PIM, amplifier overdrive, coax past its
+  cutoff, antennas outside their band, low EIRP and spread. An `Amp` node is any two-port both ways
+  (gain, noise figure, IP3, maximum output), so a line amplifier or an RF over fiber link sits in the
+  tree.
+- Wireless and DAS, step 5 (#373): `network.wireless.propagation` and `network.wireless.materials`.
+  Free-space loss (ITU-R P.525), the ITU-R P.1238-13 site-general indoor model with its table 2
+  coefficients in `data/rf_propagation.toml` (results outside the fitted frequency and distance ranges
+  are flagged, not dropped), its table 5 floor losses, the 3GPP TR 38.901 indoor office model,
+  log-distance and multi-wall, each with its log-normal spread (`sigma_db`). A `PathModel` is one of
+  them, and only multi-wall takes walls, so P.1238 and explicit walls never stack. `default_model()`
+  starts a floor on multi-wall where walls are drawn, otherwise log-distance (n = 3) below 1 GHz and
+  TR 38.901 above, never P.1238. Building materials from ITU-R P.2040-4 table 3 in
+  `data/rf_materials.toml`, with the complex permittivity and the single-slab loss of a wall at any
+  angle; below a material's range (concrete, brick and plasterboard start at 1 GHz) the library
+  refuses and a wall takes a measured `loss_db`. `Wall` segments on a plan and `crossed()`, the walls
+  a path crosses and at what angle.
+- Wireless and DAS, step 6 (#373): `network.wireless.placement` and `network.wireless.coverage`. A
+  `Placement` puts a DAS tree's antennas on the floor plan (plan millimeters, as `spaces.floor` has
+  them) with height, facing, tilt and tag, and checks them against the tree and the floor.
+  `coverage()` lays a grid over the floor's outline and gives each cell the best server's downlink
+  (the tree's level at the antenna, its pattern toward the cell and the path model through the walls
+  crossed), the uplink a portable there puts into the BDA, the model's spread and whether the path is
+  in the model's fitted range. `Coverage.share()` gives the share of the floor's area, or of its
+  critical areas', at or above a threshold (each clipped cell by its area; a critical area under four
+  cells is refused), with a fade margin for a location reliability; `margin_db()` gives each cell's
+  margin, and `uplink_cn_db()` the uplink C/N at the BDA with the noise the tree funnels into it.
+  `calibrate()` fits the prediction to measured points, and `Coverage.calibrated()` uses their
+  residual as the fade margin's σ (from ten points, never under 3 dB).
+- Wireless and DAS, step 7 (#373): `network.wireless.erces`. Emergency responder communication
+  enhancement system (ERCES, formerly emergency responder radio coverage system, ERRCS) profiles in
+  `data/erces.toml` for IFC 2021 section 510 and NFPA 1225 (2022) chapter 18 (coverage shares, signal
+  strength, DAQ, standby hours, isolation margin, enclosures, pathway survivability, supervised
+  conditions, the acceptance test grid), cited by section, marked `needs_validation` and overridable
+  per AHJ. `acceptance_grid()` lays the code's test grid (20 areas, 40 on retest, NFPA's size limits
+  and sectors) on a floor; `grade()` grades each area from a predicted coverage (signal strength, with
+  a fade margin, and uplink C/N at the BDA) or from measured dBm and DAQ, and applies the pass rule
+  (one failure, or two that don't touch on a retest); `shares()` checks the floor and critical-area
+  shares; `check()` reviews the installation, including uplink overload from a portable at full power
+  near an antenna; grading the uplink needs the radio system's C/N for DAQ 3.0 (TSB-88), which the
+  library never assumes. `geometry.plan` gains `clip_to_box()` and `area_and_centroid()`.
+- Wireless and DAS, step 7b (#373): DAS checks from the design review. `das.intermod()` finds the
+  third-order PIM products of the downlink carriers, given as centers or (center, bandwidth), whose
+  span (2·B1 + B2) lands in a carried uplink band, and power-sums them per frequency at the BDA
+  against its noise floor less a 6 dB margin (`IM3_MARGIN_DB`). Sources are rated splitters, couplers
+  and pads, antennas with a `pim_dbc` (`ant:type:name:offset:pim` in the text form) and, given
+  `connector_pim_dbc`, both connectors of every cable, each from its own tones at f1 and f2.
+  `das.tolerance_spread_db()` gives the most the antenna spread can reach within the couplers'
+  tolerance, or with `rss=True` the root-sum-square figure; `Balance` carries both (`worst_spread_db`,
+  `rss_spread_db`), and `check()` warns when the worst case passes the target. An antenna takes an
+  `offset_db` (`ant:type:name:offset`) to sit above or below the others on purpose, as a stairwell or
+  elevator antenna may.
+- Wireless and DAS, step 8 (#373): drawings and docs. `schematic.rf.block_diagram()` draws a DAS tree
+  left to right from its levels: the composite power at every block's input, each coax run with its
+  loss, each antenna with its EIRP per channel, problems from `das.check()` numbered in red, and an
+  amplifier named in `optical` drawn as an RF over fiber link. `network.wireless.heatmap` draws a
+  coverage grid on its floor in bands from the threshold up (under it in the status color for a
+  problem, over it in steps of one blue), cells merged into strips, with walls, antennas, critical
+  areas and the legend in an open corner: `heat_map()` on its own, or `heat_layer()` passed to
+  `spaces.floor.floor_plan(coverage=...)`. A how-to guide, *Design a public safety DAS on one floor*,
+  and a post on coverage and the drawings.
+- `network.wireless.materials.element()` and `elements()`: common building elements (5/8 in gypsum
+  board, 8 in concrete wall, 1/4 in glass and others) as an ITU-R P.2040 material at a typical
+  thickness, from new `[[element]]` rows in `data/rf_materials.toml`, with `loss_db(mhz)` and
+  `wall(start, end)` (#373).
+- IP address planner, phase 3 (#391): `network.ipam.drawing` draws a plan. `block_bar()` is the
+  parent block to scale, a box per subnet shaded as far as its hosts and routers fill it, the
+  free blocks blank and, for a `SitePlan`, each site's block bracketed in its hue;
+  `address_table()` is the plan as a `draw.sheets.Table` (subnet, VLAN, site, network, gateway,
+  hosts, capacity, share used); `address_plan()` puts both on one drawing with a key in the open
+  corner. Every subnet box has its network and fill as hover text in SVG and PDF.
+- IP address planner, phase 5 (#391): a how-to guide, *Plan a building's IP addresses*: subnets
+  sized from their hosts, site by site and from a logical network's access ports, a plan from a
+  spreadsheet checked, the block drawn to scale with its address table, and the plan exported to
+  NetBox. `network.ipam.check()` messages now write a name ending in *s* as *Printers'*, not
+  *Printers's*.
+- IP address planner, phase 4 (#391): `network.ipam.netbox.to_netbox()` gives a plan as NetBox
+  IPAM objects in bulk import order: its sites, a VLAN group per site scoped to it (so a VLAN ID
+  can repeat from site to site), the VLANs, the parent and site blocks as container prefixes, a
+  prefix per subnet with its VLAN and site scope, and each gateway as an IP address, with a status
+  of `active`, `reserved` or `deprecated`. `counts()` gives what a round trip should find again,
+  and `scripts/netbox_roundtrip.py ipam-campus` loads a two-site plan into a live NetBox (4.2 or
+  later) and compares; the NetBox workflow runs it on pull requests.
+- IP address planner, phase 1 (#391): a new `network.ipam` package. `allocate()` carves a parent
+  block into subnets from `Need`s (the hosts each serves, its VLAN and site, the addresses its
+  routers take, growth headroom, or a subnet kept as it is), largest first on aligned
+  boundaries, and gives a `Plan` in address order with each gateway and the blocks left free;
+  IPv4 and IPv6 (a /64 per LAN, /31 and /127 links). `check()` reports host bits set, subnets
+  outside their block or overlapping, gateways outside their subnet or on its network or
+  broadcast address, subnets too small or nearly full, a VLAN with two subnets of one family at
+  a site, and IPv6 host subnets that are not /64, as `Problem`s in the #128 shape.
+  `network.subnet` is unchanged.
+- IP address planner, phase 2 (#391): `network.ipam.sites.allocate_sites()` plans sites as nested
+  blocks, a block per site (sized to its subnets by `site_size()`, or all one `site_prefixlen`)
+  and each site's subnets carved from it, so a site's routes summarize to one prefix.
+  `network.ipam.topology` reads a `network.topology.Topology`: `needs()` and `site_needs()` count
+  the access ports of the switches that carry each VLAN as its hosts (overridable per VLAN),
+  `assign()` writes a plan onto the topology's `Vlan.subnet`s, and `check_topology()` checks those
+  subnets against the ports they serve, reporting a VLAN that serves ports but has no subnet.
+  `check()` now tells apart subnets of one name at different sites.
+- Reference sheet *Anatomy of a copper channel: from the switch to the device* (`copper-channel`): the parts of a twisted-pair channel with its connections numbered, the permanent link and channel spans, channel insertion loss across frequency for Categories 5e, 6 and 6A, and the length, cord and skew rules.
+- `optical.ethernet` and `data/ethernet_pmds.toml`: IEEE 802.3 fiber applications (PMDs) with their speed, wavelength, fiber count, connector and reach per fiber category (`pmd("100GBASE-SR4").reach_m("OM4")`); values cite their clause and still need validation.
+- Reference sheet *Fiber reach: how far each Ethernet application goes* (`fiber-reach`), charting the reach of multimode applications on OM3, OM4 and OM5 and of single-mode applications on OS2.
+- Three horizontal reference sheets (#417, #572): *Horizontal cabling at a glance: outlets, CPs and
+  MUTOAs* (`horizontal-cabling`, from `cabling.horizontal`'s link rules and the MUTOA cord formula),
+  *Horizontal pathways: how many cables fit in a conduit* (`horizontal-pathways`, cables per EMT
+  trade size from `pathways.conduit`) and *TIA-606 identifiers* (`tia-606-identifiers`, built and
+  read back by `ictdesign.identifiers`).
+- `network.subnet.special_ranges()` and `special_range(address)`, from the new `data/ipv4_special.toml`: the IPv4 special-purpose blocks (private use, shared address space, link-local, documentation and others), each with the RFC that sets it aside.
+- Reference sheet *IPv4 subnetting: prefixes, masks and hosts* (`ipv4-subnetting`), on Letter and A4 portrait: a worked address in binary, every prefix length from /8 to /32 and the special-purpose blocks.
+- Reference sheet *Optical loss budget, worked: will the link close?* (`optical-loss-budget`): a 10GBASE-LR campus link worked in four steps set with `draw.equations`, a stacked bar of where the budget goes and a table of the components.
+- `optical.otdr.draw.trace_drawing()` takes `height_mm` and `summary=False` for small panels, and
+  `Trace.pulse_length_m` gives the fiber a pulse spans (#417).
+- A reference sheet, *Reading an OTDR trace* (`reading-an-otdr-trace`, #417): a synthetic trace of a
+  designed campus link with its event table and the designed events above it, beside panels that
+  zoom in on a connection, a splice, a bend shot at 1310 and 1550 nm and the end of the fiber,
+  each captioned with the values read from the traces.
+- `draw.pdf.pdf_pages()` takes a `producer` (#417); reference sheet PDFs name ictdesign.dev as
+  their Producer as well as their Author, instead of ReportLab's default.
+- Reference sheet *PON at a glance: wavelengths, loss classes and a split worked* (`pon-at-a-glance`): GPON and XGS-PON bands on one wavelength scale, the attenuation range of every optical path loss class, the systems' rates, and a 1:32 split worked to the loss at one ONT.
+- Reference sheets carry a `revision` (#417), shown in the footer (`r1`) and in their data, and a
+  test fails when a sheet's drawing changes without a new revision. A sheet can have more than one
+  page (`more`, `pages`): each is drawn under the same title, the footer numbers them and the PDF
+  holds them all. New `letter-portrait` and `a4-portrait` formats, and `Format.paper` for the
+  formats printed from a PDF. The Resources page shows each sheet's revision and page count.
+- Four wireless reference sheets (#417): *RF basics: decibels, EIRP, path loss and the noise floor*
+  (`rf-basics`), *Wi-Fi bands and wall loss: 2.4, 5 and 6 GHz* (`wifi-bands-and-walls`), *DAS
+  passives: coax, splitters and couplers* (`das-passives`) and *ERCES at a glance: public safety
+  bands and what the codes ask* (`erces-at-a-glance`), each drawn from `network.wireless`.
+- `draw.equations` sets equations on drawings (#430): `Sym`, `Op`, `Row`, `Frac`, `Sub`, `Sup`,
+  `Sqrt`, `Paren` and `Unit` set from the drawing's own text and lines in the bundled font, so an
+  equation is vector in SVG and PDF and byte-reproducible. `Equation` measures and draws one,
+  `Aligned` and `worked()` line several up on their equals signs (formula, values, result), every
+  equation reads aloud for alt text, and `from_sympy()` sets a SymPy expression (SymPy optional).
+  A how-to, *Set equations on a drawing*, shows each construct.
+- `ictdesign.markups` reads the markups reviewers leave on a PDF (Bluebeam Revu, Acrobat or any
+  viewer): each `Markup` with its sheet number, its place on the sheet in millimeters (after
+  rotation, crop box and user unit), kind, subject, author, dates, color, layer, Revu's custom
+  column values, replies and latest review status. `crop_png` renders the region a markup
+  covers, and `add_markup`, `label_pages` and `sample_pdf` write marked-up files for examples
+  and tests. New `markups` extra: pypdf, pypdfium2 and pillow (#444, phase 1).
+- Flattened markups: `markups.find_flattened` finds markups burned into the page (Revu's
+  *Flatten*, or a scan) against a clean copy of the set or by their color, as `Markup`s of kind
+  `flattened` with the text inside them; `flatten` burns markups in. `ictutils markups` takes
+  `--clean` and `--flattened` (#444).
+- Markup punch lists: `rows`, `to_csv`, `to_json`, `summary` and `punch_list`, and `report_pdf`,
+  a PDF report with a key plan of each sheet and a crop of each markup. `ictutils markups` runs
+  them from the command line, with `--open`, `--sheet` and `--author` filters, and
+  `--fail-on-open` to exit 1 while a markup is open. A how-to guide shows both (#444, phase 1).
+- `optical.otdr.compare(fiber_length_factor=)` and `ictutils otdr --fiber-length-factor`: meters
+  of fiber per meter of cable. The fiber in a stranded cable is a percent or two longer than the
+  cable, so an outside-plant link failed on its length and on every distant event; the factor
+  scales the designed positions and length before comparing. (#510)
+- Topic guide *The `.sor` trace file format*: how a trace file is laid out and what each part
+  means, with the source of every fact, how sure it is, makers' differences and what is still
+  unknown. (#510)
+- `spaces.backbone` puts the backbone on the floor plans: a `Riser` marks where a riser pathway
+  passes through a floor (the new `Layout.risers`, drawn by `floor_plan` with `risers=True`),
+  `building` makes a `BuildingBackbone` from the floors' plans (their telecommunications spaces
+  and each riser pathway from its lowest floor to its highest), and `plan_check` finds risers
+  that don't stack from floor to floor, a riser pathway on one floor only and a riser outside a
+  telecommunications space. A `BackboneCable` can name the patch panels it lands on (`a_panel`,
+  `b_panel`, ANSI/TIA-606 panel identifiers, checked), and the backbone cable schedule comes as a
+  table and CSV (#571, step 13).
+- `spaces.bonding` puts telecommunications bonding on the floor plan: a `Busbar` (PBB or SBB) in
+  each room and the `Bond` conductors from it (TBB, TBC, BBC, rack bonding conductors, pathway,
+  panelboard, steel, grid and equipment bonds), kept in the new `Layout.bonding`. `plan_check`
+  flags a rack with no RBC, a tray or metallic conduit in a bonded room with no bond (J-hooks and
+  PVC conduit need none), an unbonded panelboard or steel, a busbar in no telecommunications space,
+  a room with racks and no busbar, and a bond to a rack or pathway the plan doesn't have. `rooms`
+  turns the plan into the `BondedRoom` rows `check` sizes, `bond_path` and `bond_length_m` give
+  each bond's route and length, the bonding schedule comes as a table and CSV, and `floor_plan`
+  draws busbars and bonds with their sizes (`bonding=True`) (#571, step 8).
+- `cabling.devices` places the devices that outlets serve: a `Device` (phone, camera, card reader,
+  display, computer, printer, building controller) on jacks of an outlet, with its type from the
+  new `data/devices.toml`, and an `AccessSwitch` in a rack of the floor. `services` patches each
+  device to a switch port in the rack its cable reaches, `poe_budget` works out each switch's PoE
+  budget with each cable as long as its estimated link, and `check` flags missing outlets and
+  jacks, jacks used twice, devices on the wrong kind of outlet, full switches, classes a switch
+  can't give and switches over budget. `network.wireless.wifi` adds `AccessPointType` and `Radio`
+  (generic Wi-Fi 6, 6E and 7 rows in the new `data/access_points.toml`, needs validation) and
+  `AccessPoint`, a device on the plan. Device, access point and PoE budget schedules come as
+  tables and CSV, and `floor_plan` draws devices (`devices=True`): an access point as a ring marked
+  AP, any other device as a square with its kind's letter, tethered to its outlet (#571, step 4).
+- New `cabling.enclosures` places fiber splice closures, wall-mount telecommunications enclosures
+  (TEs) and zone distribution area (ZDA) enclosures on the floor plan, in the new
+  `Layout.enclosures`, from generic types in the new `data/enclosures.toml`. `check` counts a
+  splice closure's splices (from a `SplicePlan` or a number) against its trays and its cables
+  against its entries, and a TE's or ZDA's served jacks against its ports and a ZDA's against the
+  288 connections TIA-942 allows (needs validation); it also flags one outside a space of its kind
+  and one served from a space that may not serve it. The enclosure schedule comes as a table and
+  CSV, and `floor_plan` draws each enclosure with its use against its capacity (`enclosures=True`)
+  (#571, step 10).
+- New `spaces.entrance` models a building's entrance facilities on the floor plan, in the new
+  `Layout.entrance`: `EntranceConduit` (from the point of entrance to the entrance room),
+  `EntranceCable` (copper, coax or fiber, in a conduit, ending at a protector or demarc),
+  `Protector` (primary protector blocks) and `Demarc` (each provider's demarcation point). `check`
+  holds them to the new `data/entrance.toml` (needs validation): enough entrance conduits of the
+  least size with one spare, conduit fill, a metallic cable ending at a protector within its pair
+  count, an unlisted outside plant cable ending within 15 m of the point of entrance, a demarc for
+  every provider in an entrance, equipment or telecom room, and each protector bonded to a busbar
+  of `spaces.bonding` by a short bond. The entrance schedule comes as a table and CSV, and
+  `floor_plan` draws conduits, protectors and demarcs (`entrance=True`) (#571, step 9).
+- `pathways.firestop` finds where the horizontal pathway passes through fire-rated barriers: a
+  `RatedBarrier` (a wall along a line of the plan or a floor over an area, in `layout.barriers`,
+  with its hourly rating and construction) and `penetrations`, each pathway crossing a rated wall
+  and each sleeve, slot, core or poke-through on a rated barrier, with the UL through-penetration
+  firestop system category it needs (such as `W-L-3xxx`) from the new `data/firestop.toml` (UL's
+  numbering, needs validation) and the least F rating. `check` flags a pathway crossing a rated wall
+  with no opening, a sleeve in a rated barrier that isn't marked rated, and a rated sleeve on no
+  rated barrier. The firestop schedule comes as a table and CSV, and `floor_plan` draws rated
+  barriers with their ratings and each penetration (`barriers=True`) (#571, step 7).
+- How-to: *Place outlets and link them to the telecom room*, with the plan and schedules drawn by
+  its code (#571).
+- `cabling.horizontal` models horizontal links: `links()` gives each cabled jack's link from its
+  panel port, through a `ConsolidationPoint` if any, with an estimated path and length (square
+  across the ceiling to the top of the panel's rack, with slack); `check` flags links over the
+  permanent link limit, consolidation points too near their room or serving too many work areas,
+  and MUTOAs serving too many (ANSI/TIA-568.1 as specifications reproduce it, needs validation);
+  `data/outlets.toml` adds a MUTOA and an equipment outlet panel for an EDA; `cable_schedule`,
+  `cable_schedule_csv` and `cable_schedule_table` give the horizontal cable schedule, and
+  `floor_plan` draws consolidation points (#571, step 3).
+- `pathways.drops` models the horizontal pathway between the ceiling and the outlets, held in
+  `layout.pathway_items`: a `Drop` (in a wall, a conduit stub, surface raceway, a pole or from the
+  ceiling) with its length to the lowest outlet, a `Sleeve` through a wall or the floor (sleeve,
+  slot, core or poke-through, marked fire-rated where firestop goes), `SurfaceRaceway` and a
+  `PullBox` on a conduit pathway. Each carries the cables of the outlets it names, so `check`
+  works its fill from the model and flags sleeves, raceway and conduit drops past their fill, J-hook
+  pathways spaced past the most an open pathway's supports may be, and conduit longer or with more
+  bends than allowed between pull points (`pull_sections`), with limits in the new
+  `data/drops.toml` (ANSI/TIA-569 as specifications reproduce it, needs validation). The
+  horizontal pathway schedule comes as a table and CSV, and `floor_plan` draws the elements
+  (`pathway_items=True`) (#571, step 6).
+- How-to guide *Size pathways for horizontal cables*: conduit drops checked for fill, the smallest
+  size a mix of cables needs, the fill across trade sizes, and the J-hooks a run takes (#571).
+- New `cabling.labels` labels every element of a floor's physical channel with its ANSI/TIA-606
+  identifier: outlets, jacks and their cables (by the panel port), consolidation points,
+  pathways, sleeves and drops, firestop penetrations (with their system category), busbars and
+  bonding conductors, entrance conduits, protectors and demarcs, enclosures and devices, after an
+  optional floor `prefix`, with the copies each takes (both ends of a cable, conductor or pathway).
+  `check` finds duplicate labels, jacks with no cable and text a printer may not take, and
+  `label_csv` and `label_table` export them for a label printer (#571, step 12).
+- `spaces.floor.floor_plan` draws a layout's telecommunications outlets as the TIA triangle with
+  their tags (boxed for a floor box, ringed at a ceiling, ringed red when `check` flags them), and
+  `cabling.horizontal.schedule`, `schedule_csv` and `schedule_table` give the outlet schedule
+  (#571, step 2).
+- `cabling.horizontal`: telecommunications outlets placed on a floor (`Outlet`, `Jack`), their
+  faceplate types and mountings (`data/outlets.toml`), each jack labeled by the TIA-606 panel port
+  its cable lands on, held in `Layout.outlets`, and `check()` for outlets off the floor or outside
+  their space, tags and panel ports used twice, outlets served from a space that isn't a
+  telecommunications space, and work areas below the ANSI/TIA-568.1 minimum (needs validation)
+  (#571, step 1).
+- New `spaces.sizing` sizes telecommunications spaces for the floor area they serve (the work
+  areas that name them as `served_by` or hold an outlet served from them, or the whole floor for
+  a lone room): `check` holds a TR to the least inside dimensions for its served area and the most
+  one TR may serve, an equipment or entrance room to its least area, a TE to the most it may serve,
+  and a TR or equipment room to the least clear height, from the new `data/room_sizing.toml`
+  (ANSI/TIA-569 as specifications reproduce it, needs validation). The sizing schedule comes as a
+  table and CSV, and `floor_plan(sizing=True)` outlines each room that fails with what it needs
+  (#571, step 11).
+- `network.wireless.wifi.coverage` predicts Wi-Fi coverage from the access points placed on a
+  floor layout: each radio in the band radiates its planned power through its integrated antenna
+  (`Radio.antenna`, a generic ceiling or upright omni) from where the access point stands, and the
+  result is the same `coverage.Coverage` a DAS gives, with shares, margins, calibration and heat
+  maps. The cell prediction behind both is now `coverage.predict`, over any `coverage.Source`s
+  (#571, step 5).
+- A preview copy of the docs site at `https://www.ictdesign.dev/preview/`, rebuilt on every deploy
+  with draft and future-dated blog posts, so a post can be read at its address before it's
+  published. Its pages are marked `noindex`, it has no sitemap and the live site doesn't link to
+  it, but it is public to anyone with the address (`scripts/docs_preview.py`).
+- Link preview cards for the docs site: every page has Open Graph and Twitter tags, so a blog
+  post shared on LinkedIn, X or Slack shows a 1200 × 630 px card with its title and lead drawing,
+  drawn by the new `refsheets.LinkCard` with © the post's year ictdesign.dev · CC BY 4.0 in its
+  footer and metadata (`scripts/docs_cards.py`). Every post now has a `description`, and
+  `draw.png.png_file` writes PNG text fields (`text=`).
+- The API reference's front page opens with a grid of its areas, each with a thumbnail drawn by
+  that area's own code (`examples/reference/thumbnails.py`, regenerated by
+  `scripts/docs_images.py`): the same 16:10 frame on white, with ictdesign.dev's credit and
+  notice in each SVG's metadata. Each thumbnail opens its area's page.
+- A Resources section on the docs site lists every reference sheet by category, printable first,
+  with its PDF for Letter and A4, its PNG and SVG, its data and the version that drew it, all
+  written by `scripts/refsheet_data.py`. Reference sheets take a `category`, the topic they are
+  listed under. The posts and the guide that show the sheets link to it.
+- Blog posts start as drafts (`draft: true`) and are published by the pull request that sets
+  `draft: false`, or scheduled with a future date: the docs build runs daily at 09:15 UTC to
+  publish them. Drafts of feature posts on passive DAS trees and IP address plans, and of the 0.5.3
+  milestone post.
+
+### Changed
+- Ruff's pydocstyle rules (`D`, NumPy convention) now check the library's docstrings in CI, with
+  the house style's differences listed in `pyproject.toml`; the few docstrings they caught are
+  fixed, and `spaces.racks.roles`, `rack_types` and `device_types` gain docstrings.
+- `cabling.catalog.check`, `cabling.splices.check` and `network.netbox.Build.problems` return
+  `ictdesign.problems.Problem`s instead of sentences: each has a `kind`, its `refs` (the end,
+  the cable and fiber, the tray and slot, or the device and interface) and the sentence as its
+  `message`. `optical.budget.check` is now `require_range`; the old name warns and goes in the
+  next minor version.
+- `optical.budget.DEFAULT_MARGIN` is now `DEFAULT_MARGIN_DB`, and the old name, with
+  `CONNECTOR_LOSS` and `SPLICE_LOSS`, warns and goes in the next minor version. A new test checks
+  that every public float quantity names its unit, with the older names listed in a baseline
+  that may only shrink (see the units topic).
+- The contributing guide states when a hand-aligned line may keep `# fmt: skip`: tables, calls
+  that read as rows, messages split at the sentence and `__all__` grouped by topic.
+- No library function raises a bare `ValueError` any more: the 215 that did now raise their
+  module's own error or `ICTDesignError`, so `except ICTDesignError` catches everything the library
+  rejects. New module errors: `AssemblyError`, `CatalogError`, `ConnectorError`, `HybridError`,
+  `PlantError`, `PolarityError`, `RackSheetError` and `SpliceError` in `cabling`; `RackError`,
+  `LayoutError`, `HallError`, `CapacityError` and `ClearanceError` in `spaces`; `DrawingError`,
+  `PlacementError` and `PngError` in `draw`; `RailError` and `FrontendError` in `network`; and
+  `IdentifierError`. Each is a `ValueError`, so `except ValueError` keeps working (#284).
+- Quantities and options are keyword-only on 129 public calculations and drawings in `cabling`,
+  `copper`, `network`, `optical`, `parts`, `pathways`, `planning`, `power`, `schematic`, `spaces`
+  and `identifiers`: after the first one or two subject arguments, a call names them
+  (`loop_ohm(c, 50, temperature_c=75)`, `check(spans, link="channel", connections=4)`), so units
+  can't be swapped by position. Calls that still pass them by position work and warn with
+  `DeprecationWarning` until 0.6. The coding standard says so for new code. `draw`, `geometry`,
+  `ifc` and `refsheets` follow (#285).
+- The rest of the library follows the keyword-only rule: 44 functions in `draw`, `geometry`,
+  `ifc` and `refsheets` take their options by keyword (`to_svg(d, standalone=False)`,
+  `nice_ticks(lo, hi, count=5)`, `save(d, path, revision=...)`). Passing them by position still
+  works, with a `DeprecationWarning`, until the next minor version. `transform.rotate` keeps its
+  center point positional.
+- `network.ipam.site_size` takes `version` and `growth_pct`, and `network.wireless.parabolic_cut_db`
+  `beamwidth_deg` and `floor_db`, by keyword only, as the rest of the library does; both are new in
+  this release (#285).
+- A hybrid cable is an `Assembly` with `power` now, not a type of its own (#356):
+  `Conductors` moved to `cabling.assemblies`, and `cabling.build.parse`, `describe` and
+  `diagnose`, `build.resolve` and `catalog.from_part_number` read and write the fiber with its
+  power pairs (`OS2 + 2 × 12 AWG Cu stranded`, `…-OS2+2X12AWGCUSTR-…`). `Assembly.fiber` is the
+  assembly without them, `Assembly.voltage_drop_v` what they drop, `Assembly.to_netbox` a fiber
+  cable and a power cable, `assembly_drawing` the one jacket breaking out into the fiber and the
+  power legs, and `spec` lists the conductors' resistance. A catalog puts hybrid cables in
+  `assemblies` with the rest (its sheets follow the rows' order), a channel, kit or cross-connect
+  takes the hybrid cable itself by its line or part number, and the `catalog` command's JSON gives
+  each assembly's `power` in place of a `hybrids` list. The assembly schema gains an optional
+  `power` field; records without it read as before.
+- Changelog entries are now fragments (#380): a pull request adds one file to `changelog.d/`
+  instead of editing `CHANGELOG.md`, so pull requests stop conflicting over it.
+  `scripts/changelog.py` previews the next version, checks the fragments (CI fails a pull
+  request that changes `src/` without one, unless it is labeled `no changelog`), and at release
+  writes the version's section and deletes them.
+- Development workflow (#380): `docs/contributing.md` describes the branches (`main` as the
+  trunk, `release/x.y` integration branches such as `release/0.6`), stacked and cross-repository
+  pull requests, squash merging and the checks; `RELEASING.md` has the whole release checklist;
+  the pull request template carries the attribution lines and the docs, outputs and private-link
+  checks. CI and the docs build run on pushes to `release/**`, and a *Hygiene* workflow and
+  `tests/test_private_links.py` find private claude.ai links in files, commits and pull request
+  descriptions.
+- The GPU cluster NetBox export (`network.netbox`) fills in what NetBox's own pages showed empty:
+  device type models no longer repeat the maker ("NVIDIA DGX B200" goes as "DGX B200",
+  `DeviceType.netbox_model`, also for `spaces.netbox`), racked devices get a U `position` and
+  `face` (`Build.stack`, on by default in `superpod_build`: servers from U1 up, switches from the
+  top down; a logical rack too full to stack keeps none), and cables get a `length` in meters
+  when `Build.measure(layout)` routes them through a floor layout's pathways. `counts()` and the
+  NetBox round trip check positions and lengths too (#392).
+- **Changes results.** `optical.otdr.compare()` fails a trace that shows no end of fiber: the
+  `no-end` problem is now an error, not a warning. A trace that sinks into the noise before the
+  end has not measured the far part of the link, and could pass. (#510)
+- `optical.otdr` is faster. `analyze()` reuses each window's line, keeps compensated running
+  sums (exact far down a long trace, where the plain ones lost digits and windows were summed
+  again one by one), and takes a window of one clipped value as it is: 1.5 to 7 times faster on
+  real traces, with the same events. Trace drawings are about half the size and take about 30 % less
+  time, as does reading a file with wrapped samples. `scripts/bench_otdr.py --analyze`
+  times analysis and drawing. (#510)
+- The emergency responder radio coverage module is `network.wireless.erces`, after the newer name
+  for these systems, emergency responder communication enhancement systems (ERCES, formerly ERRCS),
+  with its profiles in `data/erces.toml`; `network.wireless.errcs` stays as a deprecated alias for
+  one minor version (#373).
+
+### Deprecated
+- Problems name what they concern in `refs`: the old field names `items` (channels), `cables`
+  (connections), `parts` (polarity), `devices` (racks), `racks` (floor), `concerns` (topology,
+  backbone, bonding), `rule` (TRACE, now `kind`), `sheet` (sheet sets and reference sheets),
+  `format` (reference sheets) and `table`, `row` and `sku` (catalog, now `kind` and `refs`) still
+  read but warn with `DeprecationWarning`, and go in 0.6. Constructing a sheet, reference sheet,
+  catalog, topology, backbone or bonding problem takes the new field order (#128).
+- Plan quantities in `spaces` carry `_mm` in their names: `PlacedRack.x_mm`, `.y_mm`, `.size_mm`
+  and `.box_mm`; `Grid.origin_mm`, `.pitch_mm` and `.pitch_y_mm`; `Candidate.y_mm`, `.x0_mm`,
+  `.x1_mm`, `.width_mm` and `.depth_mm`; the `Frame` from `rack_views.frame` (`width_mm`,
+  `depth_mm`, `height_mm`, `front_rail_mm`, `rear_rail_mm`, `base_mm`); `Layout.row(gap_mm=)`,
+  `capacity(step_mm=)` and `pack(step_mm=)`; and `hall.top_mm()` and `Containment.top_mm()`. The
+  old names still work, as keyword arguments and attributes, with a `DeprecationWarning`, and go
+  in 0.6. The units guide documents plan coordinates and NetBox-style `length_unit` as the two
+  exceptions (#129).
+- `ictdesign.cabling.hybrids`, its `Hybrid` type, `Catalog.hybrids` and the `unit fiber, …` item
+  in channels, kits and cross-connects still work and warn; they go in the next minor version.
+  `hybrids.as_assembly` and `hybrids.from_assembly` convert between the two (#356).
+
+### Fixed
+- `cabling.patching.diagnose` keeps the `kind` of a rack's problem (`overlap`, `range`…) when it
+  numbers the line in the cross-connect.
+- Every public class and function now has a docstring: the last 93 (in `pathways`, `optical`,
+  `cabling`, `draw`, `parts`, `network` and `geometry`) are documented, functions with NumPy
+  Parameters, Returns and Raises sections, and `tests/docstring_baseline.txt` is empty (#117).
+  The JSON Schemas of splice plans, assemblies and cables carry the new descriptions.
+- Every public function in `ictdesign.cabling` now documents its parameters, return value and errors in NumPy sections (#117).
+- Every public function in `ictdesign.copper`, `ictdesign.refsheets` and `ictdesign.pathways` now documents its parameters, return value and errors in NumPy sections (#117).
+- Every public function in `ictdesign.draw` now documents its parameters, return value and errors in NumPy sections (#117).
+- Every public function in `ictdesign.network` now documents its parameters, return value and errors in NumPy sections (#117).
+- Every public function in `ictdesign.optical` now documents its parameters, return value and errors in NumPy sections (#117).
+- Every public function in `ictdesign.planning` now documents its parameters, return value and errors in NumPy sections (#117).
+- Every public function in `ictdesign.power` now documents its parameters, return value and errors in NumPy sections (#117).
+- Every public function in `ictdesign.schematic`, `ictdesign.ifc`, `ictdesign.parts`, `ictdesign.geometry`, `ictdesign.markups` and the top-level modules (`api`, `data`, `design`, `identifiers`, `lines`, `problems`, `serialize`, `units`, `cli.main`) now documents its parameters, return value and errors in NumPy sections (#117).
+- Every public function in `ictdesign.spaces` now documents its parameters, return value and errors in NumPy sections (#117).
+- The last public functions without NumPy sections, `draw.transform.translate`, `rotate` and `scale` and the `network.wireless.heatmap` functions, now document their parameters (#117).
+- `network.ipam.checks.Problem` is the library's shared `ictdesign.problems.Problem` too, with
+  `refs` naming subnets, so `errors` and `warnings` work on its checks as on any other (#128).
+- The package overviews catch up with the code: the top-level docstring names `planning`, `parts`,
+  `refsheets`, the top-level modules and the command line, and what `power`, `network` and
+  `spaces` hold now; `spaces` lists `hall`, `routes`, `frame`, `keys` and `netbox`; `cabling` lists
+  `catalog`, `constructions`, `racksheet` and `details`, and says a hybrid cable is fiber and DC
+  power. The docs home and the overview's table cover spaces, power, planning, networks and the
+  command line as they are (#131).
+- `optical.otdr.analyze()` takes a reflection the curve stays far above, as it does while a strong
+  end reflection blinds the receiver, as the end of the fiber when the curve falls by the end
+  threshold just after it; it was read as a gain of 10 dB or more, with the end placed where the
+  tail fell. On a real multimode pair this puts the end within 10 m of the instrument's from both
+  directions.
+- `optical.otdr.draw` mirrors a B-to-A overlay about its end of fiber, not its last event, so an
+  event marked after the end no longer shifts the whole overlay.
+- A zoomed `trace_drawing()` (`window_m`) no longer labels a distance past the end of its chart
+  (#417).
+- `optical.otdr.read()` checks the checksum by both rules makers use: a CRC-16/CCITT-FALSE over
+  the bytes before the value, or over the whole file with the value's own bytes as zero. Files of
+  the second kind read `checksum_ok` None; they now read True. A file that fits neither stays
+  None. `sor.toml` records both rules (`zeroed = true`) and what was learned about the makers'
+  own blocks, the averages count and the markers. (#510)
+- `optical.otdr.draw`: `check()` no longer raises on an event coded reflective with no
+  reflectance stated; the noise band of a trace drawing is a filled band, not a zigzag of
+  thousands of points; and event tables leave an unstated reflectance blank where they printed
+  0.0 dB. The *Reading an OTDR trace* sheet is revision 2 for the last. (#510)
+- **Changes results.** `optical.otdr.analyze()` places a step under a long pulse where it starts.
+  A pulse smears a splice into a ramp one pulse length long, and the event was reported where the
+  curve crossed a threshold partway down it: up to several hundred meters late on a 20 µs pulse.
+  It now fits the ramp between the lines either side and reports its start, as an instrument's
+  marker does. Steps that fall within a few samples are placed as before. Synthetic 20 µs traces:
+  mean error from +116 m to +23 m. (#510)
+- A coverage heat map's legend, set beside a floor plan, no longer covers the plan's north arrow.
+- PDFs credit ictdesign.dev as their Creator and Producer: `draw.pdf.pdf_file` and `pdf_pages` by
+  default, the markup punch list and the capacity review set. `pdf_file` used to leave ReportLab's
+  own, and `pdf_pages` and the review set said "ictdesign" (`draw.pdf.CREDIT`).
+
 ## 0.5.2 (2026-12-13)
 
 ### Added

@@ -5,7 +5,7 @@ authors:
 categories:
   - New features
 slug: physical-channel
-draft: true
+draft: false
 description: "Every outlet, access point, sleeve, firestop, bond and label on one floor plan, from the patch panel to the work area, checked and scheduled from one model."
 tags:
   - cabling
