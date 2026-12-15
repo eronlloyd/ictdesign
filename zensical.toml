@@ -175,6 +175,7 @@ nav = [
       { "modules.interfaces" = "reference/modules/interfaces.md" },
       { "modules.rollup" = "reference/modules/rollup.md" },
       { "modules.stamps" = "reference/modules/stamps.md" },
+      { "modules.transport" = "reference/modules/transport.md" },
     ] },
     { "Planning" = [
       "reference/planning/index.md",
@@ -382,6 +383,7 @@ nav = [
       { "specifications.toml" = "reference/data/specifications.md" },
       { "superpods.toml" = "reference/data/superpods.md" },
       { "support_rules.toml" = "reference/data/support_rules.md" },
+      { "transport.toml" = "reference/data/transport.md" },
       { "tray_fittings.toml" = "reference/data/tray_fittings.md" },
       { "tray_sections.toml" = "reference/data/tray_sections.md" },
       { "ups.toml" = "reference/data/ups.md" },
