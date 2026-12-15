@@ -1,0 +1,169 @@
+"""Drawings of a routing graph and its routes: ``plan`` over the floor plan, and ``iso``, an
+isometric view that shows the heights a route climbs and drops through.
+"""
+
+import math
+
+from ..draw import Circle, Drawing, Line, Polyline, Style, Text
+from ..spaces.floor import ROUTE_COLORS, Layout, floor_plan
+from .graph import Graph
+from .search import Route
+
+_GRAPH = "#868e96"
+_ISO = math.cos(math.radians(30)), math.sin(math.radians(30))
+
+
+def _styles(d: Drawing, routes) -> None:
+    d.styles.update({
+        "graph-run": Style(stroke=_GRAPH, width=12.0, layer="routing/graph"),
+        "graph-fitting": Style(stroke=_GRAPH, width=12.0, dash=True, layer="routing/graph"),
+        "graph-drop": Style(stroke="#adb5bd", width=10.0, layer="routing/graph"),
+        "graph-node": Style(fill="#ffffff", stroke=_GRAPH, width=8.0, layer="routing/graph"),
+        "graph-label": Style(color="#343a40", layer="routing/labels"),
+    })  # fmt: skip
+    for n, _ in enumerate(routes):
+        color = ROUTE_COLORS[n % len(ROUTE_COLORS)]
+        d.styles[f"route-{n}"] = Style(stroke=color, width=60.0, opacity=0.85, layer="routing")
+        d.styles[f"route-{n}-label"] = Style(color=color, layer="routing/labels")
+
+
+def _label(r: Route) -> str:
+    return f"{r.a.removeprefix('rack:')} to {r.b.removeprefix('rack:')}: {r.length_mm / 1000:.2f} m"
+
+
+def plan(layout: Layout, graph: Graph, routes: list[Route] | tuple[Route, ...] = (), *,
+         nodes: bool = True, title: str | None = None) -> Drawing:  # fmt: skip
+    """The floor plan with the routing graph drawn over it (runs solid, the ways through
+    fittings dashed, drops lighter, ports and joints as small circles) and each route in its
+    own color, labeled with its length.
+
+    Parameters
+    ----------
+    layout
+        The floor layout the graph was built from.
+    graph
+        The routing graph.
+    routes
+        Routes to draw.
+    nodes
+        Whether to draw the nodes.
+    title
+        The drawing's title, in place of the layout's name.
+
+    Returns
+    -------
+    Drawing
+        The drawing.
+    """
+    d = floor_plan(layout, clearances=False, problems=False, title=title)
+    _styles(d, routes)
+    for e in graph.edges:
+        d.add(Polyline(tuple(p[:2] for p in e.points), style=f"graph-{e.kind}"
+                       if e.kind in ("run", "fitting", "drop") else "graph-run",
+                       title=f"{e.key}: {e.length_mm} mm"))  # fmt: skip
+    if nodes:
+        for n in graph.nodes.values():
+            if n.kind in ("port", "joint", "drop"):
+                d.add(Circle(n.at[0], n.at[1], 35, style="graph-node", title=n.id))
+    x0, y0 = min(p[0] for p in layout.floor.outline), min(p[1] for p in layout.floor.outline)
+    for i, r in enumerate(routes):
+        pts = tuple(p[:2] for p in r.points())
+        d.add(Polyline(pts, style=f"route-{i}", title=_label(r)))
+        y = y0 - 200 - 260 * (len(routes) - 1 - i)
+        d.add(Text(x0, y, _label(r), 170, anchor="start", style=f"route-{i}-label"))
+    return d
+
+
+def _iso(p) -> tuple[float, float]:
+    """An isometric view from the southeast: x east, y south, z up."""
+    x, y, z = p
+    return (x - y) * _ISO[0], (x + y) * _ISO[1] - z
+
+
+def iso(graph: Graph, routes: list[Route] | tuple[Route, ...] = (), *, title: str = "",
+        layout: Layout | None = None) -> Drawing:  # fmt: skip
+    """An isometric view of the routing graph, from the southeast and above: each edge at its
+    height, each rack as a post from the floor to its top (or, given the ``layout``, as its
+    box, so each drop lands on the cabinet's top at its waterfall), labeled with its key, and
+    each route in its own color.
+
+    Parameters
+    ----------
+    graph
+        The routing graph.
+    routes
+        Routes to draw.
+    title
+        The drawing's title.
+    layout
+        The layout the graph was built from, to draw each rack as its box.
+
+    Returns
+    -------
+    Drawing
+        The drawing.
+    """
+    d = Drawing(title=title)
+    _styles(d, routes)
+    d.styles["rack"] = Style(stroke="#495057", width=40.0, layer="routing/racks")
+    d.styles["rack-box"] = Style(stroke="#495057", width=14.0, layer="routing/racks")
+    boxes = {}
+    if layout is not None:
+        from ..spaces.keys import rack_key
+
+        for p in layout.racks:
+            boxes[rack_key(layout, p)] = p.box_mm
+    for n in graph.nodes.values():
+        if n.kind != "rack":
+            continue
+        label = n.id.removeprefix("rack:")
+        if n.id in boxes:
+            bx0, by0, bx1, by1 = boxes[n.id]
+            top = n.at[2]
+            for z in (0, top):
+                ring = [(bx0, by0, z), (bx1, by0, z), (bx1, by1, z), (bx0, by1, z), (bx0, by0, z)]
+                d.add(Polyline(tuple(_iso(q) for q in ring), style="rack-box", title=n.id))
+            for cx, cy in ((bx0, by0), (bx1, by0), (bx1, by1), (bx0, by1)):
+                (xa, ya), (xb, yb) = _iso((cx, cy, 0)), _iso((cx, cy, top))
+                d.add(Line(xa, ya, xb, yb, style="rack-box"))
+            x0, y0 = _iso((bx1, by1, 0))
+        else:
+            (x0, y0), (x1, y1) = _iso((n.at[0], n.at[1], 0)), _iso(n.at)
+            d.add(Line(x0, y0, x1, y1, style="rack", title=n.id))
+        d.add(Text(x0, y0 + 160, label, 150, style="graph-label"))
+    d.styles["shadow"] = Style(stroke="#dee2e6", width=30.0, layer="routing/shadows")
+    d.styles["level"] = Style(stroke="#ced4da", width=6.0, dash=True, layer="routing/shadows")
+    for e in graph.edges:  # each run's shadow on the floor, and a plumb line from each end
+        if e.kind in ("run", "riser"):
+            d.add(Polyline(tuple(_iso((p[0], p[1], 0)) for p in e.points), style="shadow"))
+    for n in graph.nodes.values():
+        if n.kind == "port":
+            (xa, ya), (xb, yb) = _iso((n.at[0], n.at[1], 0)), _iso(n.at)
+            d.add(Line(xa, ya, xb, yb, style="level"))
+    labeled: set[str] = set()
+    for e in sorted(graph.edges, key=lambda e: (-e.length_mm, e.key)):  # each pathway, once
+        if e.kind == "run" and e.pathway not in labeled:
+            labeled.add(e.pathway)
+            (xa, ya), (xb, yb) = _iso(e.points[0]), _iso(e.points[-1])
+            z = e.points[0][2]
+            d.add(Text((xa + xb) / 2, (ya + yb) / 2 - 140, f"{e.pathway} · {z} AFF", 130,
+                       style="graph-label"))  # fmt: skip
+    for e in graph.edges:
+        style = f"graph-{e.kind}" if e.kind in ("run", "fitting", "drop") else "graph-run"
+        d.add(Polyline(tuple(_iso(p) for p in e.points), style=style,
+                       title=f"{e.key}: {e.length_mm} mm"))  # fmt: skip
+    for i, r in enumerate(routes):
+        pts = tuple(_iso(p) for p in r.points())
+        d.add(Polyline(pts, style=f"route-{i}", title=_label(r)))
+    d.fit(margin=600)
+    x, y, w, _ = d.view
+    for i, r in enumerate(routes):
+        d.add(Text(x + 300, y + 300 + 260 * i, _label(r), 170, anchor="start",
+                   style=f"route-{i}-label"))  # fmt: skip
+    if title:
+        d.add(Text(x + w / 2, y - 100, title, 220, style="graph-label"))
+    d.fit(margin=300)
+    return d
+
+
+__all__ = ["iso", "plan"]

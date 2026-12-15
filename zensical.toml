@@ -337,6 +337,7 @@ nav = [
     { "precision" = "reference/precision.md" },
     { "problems" = "reference/problems.md" },
     { "refsheets" = "reference/refsheets.md" },
+    { "routing" = "reference/routing.md" },
     { "serialize" = "reference/serialize.md" },
     { "units" = "reference/units.md" },
     { "Data files" = [
@@ -515,6 +516,6 @@ categories_allowed = ["Milestones", "Progress", "New features", "Research", "Art
 [project.plugins.tags]
 tags_allowed = [
     "av", "cabling", "cli", "copper", "data", "draw", "geometry", "ifc", "markups", "network",
-    "optical", "parts", "pathways", "planning", "power", "refsheets", "schematic", "security",
-    "spaces",
+    "optical", "parts", "pathways", "planning", "power", "refsheets", "routing", "schematic",
+    "security", "spaces",
 ]
