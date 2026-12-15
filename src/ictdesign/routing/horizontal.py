@@ -51,7 +51,6 @@ longest permanent link.
 """
 
 import dataclasses
-import heapq
 import itertools
 import math
 from collections.abc import Iterable, Mapping, Sequence
@@ -62,6 +61,7 @@ from ..geometry.plan import inside
 from ..pathways.components import carrier_of
 from ..problems import Problem as BaseProblem
 from ..spaces.floor import Keepout, Layout, Point, Space
+from . import core
 from .graph import RoutingError, digest
 from .rules import _length, rule_rows
 
@@ -437,18 +437,10 @@ def _lay(grid: _Grid, run: HookRun) -> tuple[list[Node], list[str]]:
     z = grid.zone_at(*a) or grid.zone_at(*b)
     turn = round(z.number("turn-cost")) if z else 0
     light = round(z.number("light-penalty")) if z else 0
-    start = (a, (0, 0))
-    best = {start: (0, 0, 0)}
-    prev: dict = {}
-    heap = [(0, 0, 0, a, (0, 0))]
-    end = None
-    while heap:
-        cost, length, turns, node, way = heapq.heappop(heap)
-        if best.get((node, way)) != (cost, length, turns):
-            continue
-        if node == b:
-            end = (node, way)
-            break
+
+    def expand(state, label):
+        node, way = state
+        cost, length, turns = label
         for e in sorted(grid.open_edges(node), key=lambda e: _other(e, node)):
             o = _other(e, node)
             step = (_sign(o[0] - node[0]), _sign(o[1] - node[1]))
@@ -456,21 +448,15 @@ def _lay(grid: _Grid, run: HookRun) -> tuple[list[Node], list[str]]:
                 continue
             t = turns + (way not in ((0, 0), step))
             c = cost + e.length + (turn if way not in ((0, 0), step) else 0) + light * e.lights
-            key = (o, step)
-            got = (c, length + e.length, t)
-            if key not in best or got < best[key]:
-                best[key] = got
-                prev[key] = (node, way)
-                heapq.heappush(heap, (*got, o, step))
-    if end is None:
+            yield (o, step), (c, length + e.length, t), None
+
+    # ties by length, then turns, then the node and the way it came in
+    found = core.search([((a, (0, 0)), (0, 0, 0))], expand, goal=lambda s: s[0] == b,
+                        key=lambda s, label: (label, s))  # fmt: skip
+    if found.state is None:
         raise RoutingError(f"J-hook run {run.name} finds no way from {a} to {b} through the "
                            "ceiling zones clear of keep-outs.")  # fmt: skip
-    path = [end[0]]
-    k = end
-    while k in prev:
-        k = prev[k]
-        path.append(k[0])
-    path.reverse()
+    path = [s[0] for s in found.path()]
     lights = sorted({n for p, q in itertools.pairwise(path) for n in grid.lights_near(p, q)})
     return _corners(path), lights
 
@@ -560,13 +546,9 @@ def _room_end(layout: Layout, space: Space, outlet) -> tuple[int, int, int]:
 def _dijkstra(grid: _Grid, source: Node, open_factor: dict, light: dict, hard_lid: bool):
     """Cheapest ways from ``source`` over supports (at their length) and open ceiling (at its
     zone's factor times length, plus its light penalty); ties by length, then node."""
-    best = {source: (0, 0)}
-    prev: dict[Node, tuple[Node, _Edge]] = {}
-    heap = [(0, 0, source)]
-    while heap:
-        cost, length, node = heapq.heappop(heap)
-        if best.get(node) != (cost, length):
-            continue
+
+    def expand(node, label):
+        cost, length = label
         edges = list(grid.adj.get(node, ())) + list(grid.open_edges(node, hard_lid))
         for e in sorted(edges, key=lambda e: (_other(e, node), e.kind, e.name)):
             o = _other(e, node)
@@ -575,11 +557,12 @@ def _dijkstra(grid: _Grid, source: Node, open_factor: dict, light: dict, hard_li
                 c = cost + round(e.length * f) + light.get(e.name, 0) * e.lights
             else:
                 c = cost + e.length
-            got = (c, length + e.length)
-            if o not in best or got < best[o]:
-                best[o] = got
-                prev[o] = (node, e)
-                heapq.heappush(heap, (*got, o))
+            yield o, (c, length + e.length), e
+
+    # every node reachable, cheapest first; ties by length, then the node
+    found = core.search([(source, (0, 0))], expand, key=lambda n, label: (label, n))
+    best = found.labels
+    prev: dict[Node, tuple[Node, _Edge]] = dict(found.came)
     return best, prev
 
 

@@ -26,7 +26,6 @@ tray they pass through.
 (4.8, 1.4)
 """
 
-import heapq
 import itertools
 import math
 from dataclasses import dataclass
@@ -223,39 +222,25 @@ def _search(layout: Layout, ia: int, ib: int, cache=None, cost_of=None):
             raise ICTDesignError(f"{label} has no pathway over or under it.")
     targets = {node(d): d for d in ends}
     sink = ("sink", -1)  # reached from each target with its drop added, so the end drop counts
-    heap: list = []  # (cost, order pushed, node): equal costs never compare their nodes
-    best: dict = {}
-    prev: dict = {}
-    for d in starts:
-        best[node(d)] = d.vertical_mm
-        heapq.heappush(heap, (d.vertical_mm, len(best), node(d)))
-    goal = None
-    pushed = len(heap)
-    while heap:
-        cost, _, here = heapq.heappop(heap)
-        if here == sink:
-            goal = prev[sink]
-            break
-        if cost > best.get(here, float("inf")):
-            continue
+
+    def expand(here, cost):
         steps = list(adj.get(here, ()))
         if here in targets:
             steps.append((sink, targets[here].vertical_mm))
         for nxt, step in steps:
             if cost_of is not None and nxt != sink:
                 step = cost_of(here, nxt, step)
-            c = cost + step
-            if c < best.get(nxt, float("inf")):
-                best[nxt], prev[nxt] = c, here
-                pushed += 1
-                heapq.heappush(heap, (c, pushed, nxt))
+            yield nxt, cost + step, None
+
+    from ..routing.core import search  # the one search core (routing imports this module)
+
+    # equal costs are settled in the order they were reached
+    hit = search([(node(d), d.vertical_mm) for d in starts], expand, goal=lambda n: n == sink)
+    goal = hit.came[sink][0] if hit.state is not None else None
     if goal is None:
         la, lb = layout.label(layout.racks[ia]), layout.label(layout.racks[ib])
         raise ICTDesignError(f"No pathway route joins {la} and {lb}.")
-    path = [goal]
-    while path[-1] in prev:
-        path.append(prev[path[-1]])
-    path.reverse()
+    path = hit.path(goal)
     start = next(d for d in starts if node(d) == path[0])
     return ways, path, start, targets[goal]
 

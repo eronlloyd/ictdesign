@@ -21,10 +21,10 @@ the radius, the error names the turns that are too tight.
 """
 
 import dataclasses
-import heapq
 import math
 from dataclasses import dataclass
 
+from . import core
 from .graph import ALGORITHM_VERSION, Edge, Graph, RoutingError, digest
 
 
@@ -269,26 +269,89 @@ def _search(graph: Graph, a: str, b: str, need: float, rules=None, avoid=frozens
     # a label: (cost, node ids from a); a state: (node, the fitting the cable is inside, the
     # way it came in)
     first = start(a)
-    best: dict[tuple, tuple[Cost, tuple[str, ...]]] = {first: (Cost(), (a,))}
-    heap: list = [(Cost(), (a,), first, ())]
-    done: set[tuple] = set()
-    found = None
-    while heap:
-        cost, path, state, taken = heapq.heappop(heap)
-        if state in done:
-            continue
-        done.add(state)
-        if state[0] == b:
-            found = (cost, path, taken)
-            break
+
+    through = _chain_nodes(graph)
+
+    def price(e: Edge) -> Cost:
+        return edge_cost(e) if rules is None else edge_cost(e) + rules.extra(e)
+
+    def expand(state, label):
+        cost, path = label
         for e, state2 in moves(graph, state, a, b, need, rules, avoid):
-            step = edge_cost(e) if rules is None else edge_cost(e) + rules.extra(e)
-            label = (cost + step, (*path, state2[0]))
-            if state2 in done or (state2 in best and best[state2] <= label):
-                continue
-            best[state2] = label
-            heapq.heappush(heap, (*label, state2, (*taken, e)))
-    return found
+            cost2, path2, taken = cost + price(e), (*path, state2[0]), (e,)
+            # along a chain (a node with two edges, neither rack nor goal) the way on is
+            # forced: follow it to its end, so its inner states never enter the heap
+            seen = {state2}
+            while state2[0] in through and state2[0] != b:
+                on = next(moves(graph, state2, a, b, need, rules, avoid), None)
+                if on is None or on[1] in seen:
+                    break  # a dead end, or a loop of tray with no way off it
+                seen.add(on[1])
+                e2, state2 = on
+                cost2, path2, taken = cost2 + price(e2), (*path2, state2[0]), (*taken, e2)
+            yield state2, (cost2, path2), taken
+
+    found = core.search([(first, (Cost(), (a,)))], expand, goal=lambda s: s[0] == b,
+                        key=_key, bound=_bound(graph, b))  # fmt: skip
+    if found.state is None:
+        return None
+    cost, path = found.labels[found.state]
+    return cost, path, tuple(e for _, chain in found.steps() for e in chain)
+
+
+def _chain_nodes(graph: Graph) -> frozenset[str]:
+    """The nodes of ``graph`` with exactly two edges that are not racks: where a route can
+    only go on (kept with the graph)."""
+    if "chain" not in graph._ways:
+        graph._ways["chain"] = frozenset(
+            n for n, node in graph.nodes.items()
+            if node.kind != "rack" and len(graph.edges_at(n)) == 2)  # fmt: skip
+    return graph._ways["chain"]
+
+
+def _key(state, label):
+    """The heap's order: the cost's parts in the tie order, then the node ids."""
+    cost, path = label
+    if isinstance(cost, Cost):
+        cost = (cost.violations, cost.cost_mm, cost.length_mm, cost.mated_pairs,
+                cost.penetrations, cost.hops)  # fmt: skip
+    return cost, path
+
+
+def _slope(graph: Graph) -> float:
+    """The most of the straight line between its ends that every edge of ``graph`` is at least
+    as long as (at most 1): so long as no edge is shorter than this much of its chord, a bound
+    of this much of the straight line to the goal never falls by more than a step costs."""
+    k = 1.0
+    for e in graph.edges:
+        chord = math.dist(graph.nodes[e.a].at, graph.nodes[e.b].at)
+        if chord > 0:
+            k = min(k, e.length_mm / chord)
+    return max(k, 0.0)
+
+
+def _bound(graph: Graph, b: str):
+    """A*'s bound toward rack ``b``: the straight line from a node to ``b``'s, times the
+    graph's ``_slope``, added to the cost and the length (each at least the length). It never
+    overestimates and is consistent, so the route found is the one Dijkstra's would find."""
+    if "slope" not in graph._ways:
+        graph._ways["slope"] = _slope(graph)
+    k = graph._ways["slope"]
+    goal = graph.nodes[b].at
+    cache: dict[str, float] = {}
+
+    def bound(state, label):
+        here = state[0]
+        if here not in cache:
+            cache[here] = k * math.dist(graph.nodes[here].at, goal)
+        h = cache[here]
+        if not h:
+            return label
+        cost, path = label
+        return (cost.violations, cost.cost_mm + h, cost.length_mm + h, cost.mated_pairs,
+                cost.penetrations, cost.hops), path  # fmt: skip
+
+    return bound
 
 
 __all__ = ["Cost", "Route", "edge_cost", "shortest"]
