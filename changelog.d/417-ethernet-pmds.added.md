@@ -1,1 +1,0 @@
-`optical.ethernet` and `data/ethernet_pmds.toml`: IEEE 802.3 fiber applications (PMDs) with their speed, wavelength, fiber count, connector and reach per fiber category (`pmd("100GBASE-SR4").reach_m("OM4")`); values cite their clause and still need validation.

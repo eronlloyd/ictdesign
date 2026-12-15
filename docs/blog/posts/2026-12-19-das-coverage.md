@@ -5,7 +5,7 @@ authors:
 categories:
   - New features
 slug: das-coverage
-draft: true
+draft: false
 description: "Predict a DAS's coverage across a floor, grade it the way the fire code does, and draw it as a block diagram and a heat map, from the same design."
 tags:
   - network
