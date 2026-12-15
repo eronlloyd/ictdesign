@@ -7,6 +7,8 @@ pieces fit together. For the details of a function, see the [reference](../refer
   every name.
 - [Precision](precision.md): how numbers are held, compared, written and reported.
 - [Reference data and citations](data.md): where the numbers come from, and how to add more.
+- [The `.sor` trace file format](sor-format.md): how an OTDR trace file is laid out, how each
+  fact about it was learned without the standard, and how sure it is.
 - [Schematics](schematics.md): how single line diagrams are placed, anchored, labeled and
   layered, with a gallery of every element.
 - [Power in ICT designs](power.md): where the ICT designer's power work ends and the

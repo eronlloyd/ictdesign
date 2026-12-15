@@ -2,7 +2,8 @@
 
 ``model_view(model)`` draws an ``IfcModel`` (from ``ifc.model`` or read back by ``ifc.read``)
 the way a viewer shows it, with no dependency: each solid's faces turned to the viewer, in
-the model's colors (``ifc.model.STYLES``), shaded by the way they face, far ones first. Spaces
+the model's colors (``ifc.model.STYLES``, or a style file's materials), shaded by the way they
+face, far ones first. Spaces
 and keepouts are drawn as outlines so they do not hide what is in them; cables are drawn along
 their path. It is a quick look for docs and reports, not a renderer: faces are sorted by their
 middles, which is right for the boxes and runs of a telecom room.
@@ -22,10 +23,11 @@ from __future__ import annotations
 import math
 from itertools import pairwise
 
-from ..draw import Drawing, Polygon, Polyline, Text
-from .model import STYLES, Element, Geometry, IfcModel
+from ..draw import Drawing, Polygon, Polyline, Style, Text
+from ..draw.styles import StyleSheet, material_of
+from .model import Element, Geometry, IfcModel, element_record, surface
 
-__all__ = ["model_view"]
+__all__ = ["model_view", "projection"]
 
 _OUTLINED = {"IfcSpace", "IfcBuildingElementProxy", "IfcSpatialZone"}
 _LIGHT = (-0.35, -0.5, 0.8)  # from the south-west, high
@@ -81,8 +83,52 @@ def _pieces(face):
     return out
 
 
+def projection(azimuth_deg: float = 30.0, elevation_deg: float = 35.0, *, plan: bool = False):
+    """The function ``model_view`` places points with, for the same view: it takes a point
+    (x, y, z) in millimeters and gives where it lands in the view, (x, y, depth), with y down
+    the page and depth growing away from the viewer. Use it to draw over a view: analysis,
+    callouts or cables at the right place on the model.
+
+    With ``plan``, it takes points in a layout's plan coordinates instead (y running south,
+    as ``spaces.floor`` has them, z above the floor), the coordinates of
+    ``pathways.components`` and of routed cables.
+
+    Parameters
+    ----------
+    azimuth_deg
+        The view's direction, east of south, as for ``model_view``.
+    elevation_deg
+        The view's angle above the floor, as for ``model_view``.
+    plan
+        Whether points are in plan coordinates rather than the model's.
+
+    Returns
+    -------
+    Callable
+        The projection: ``(x, y, z)`` to ``(x, y, depth)`` in the view.
+
+    Examples
+    --------
+    >>> to_view = projection(0.0, 90.0, plan=True)  # straight down
+    >>> [round(v) for v in to_view((1000.0, 2000.0, 2700.0))]
+    [1000, 2000, -2700]
+    """
+    a, el = math.radians(azimuth_deg), math.radians(elevation_deg)
+    ca, sa, ce, se = math.cos(a), math.sin(a), math.cos(el), math.sin(el)
+    flip = -1.0 if plan else 1.0  # plan y runs south; the model's runs north
+
+    def project(p) -> tuple[float, float, float]:
+        x, y, z = p[0], flip * p[1], p[2]
+        u = x * ca + y * sa
+        w = -x * sa + y * ca  # into the picture
+        return u, -(z * ce + w * se), w * ce - z * se  # screen x, screen y (down), depth
+
+    return project
+
+
 def model_view(model: IfcModel, *, azimuth_deg: float = 30.0, elevation_deg: float = 35.0,
-               title: str = "", labels: bool = True) -> Drawing:  # fmt: skip
+               title: str = "", labels: bool = True,
+               style: StyleSheet | None = None) -> Drawing:  # fmt: skip
     """An axonometric view of ``model``: seen from ``azimuth_deg`` east of south and
     ``elevation_deg`` above the floor, in millimeters at the model's scale.
 
@@ -98,6 +144,11 @@ def model_view(model: IfcModel, *, azimuth_deg: float = 30.0, elevation_deg: flo
         The title.
     labels
         Whether to label the elements.
+    style
+        A style sheet whose styles' ``material`` color the elements (``draw.styles
+        .material_of``, by ``ifc.model.element_record``): its color, its transparency (the
+        faces drawn see-through) and its edges' color. Elements it gives no material keep the
+        library's colors.
 
     Returns
     -------
@@ -108,20 +159,22 @@ def model_view(model: IfcModel, *, azimuth_deg: float = 30.0, elevation_deg: flo
     ca, sa, ce, se = math.cos(a), math.sin(a), math.cos(el), math.sin(el)
     # the viewer's direction, from the model towards the eye
     eye = (sa * ce, -ca * ce, se)
-
-    def project(p) -> tuple[float, float, float]:
-        x, y, z = p
-        u = x * ca + y * sa
-        w = -x * sa + y * ca  # into the picture
-        return u, -(z * ce + w * se), w * ce - z * se  # screen x, screen y (down), depth
+    project = projection(azimuth_deg, elevation_deg)
 
     types = {t.key: t for t in model.types}
     faces: list[tuple[float, Polygon | Polyline]] = []
     lines: list[Polygon | Polyline] = []
+    see_through: dict[str, Style] = {}
     for e in model.spaces + model.zones + model.elements:
         geometry = e.geometry or (types[e.type_key].geometry if e.type_key in types else ())
-        style = e.style or (types[e.type_key].style if e.type_key in types else "")
-        rgb = STYLES.get(style, (0.6, 0.6, 0.6, 0.0))[:3]
+        record = element_record(e, types)
+        red, green, blue, _ = surface(record, style)
+        rgb = (red, green, blue)
+        mat = material_of(style, record) if style is not None else None
+        look = ""
+        if mat is not None and mat.transparency > 0:
+            look = f"see-through-{round(mat.transparency * 100)}"
+            see_through[look] = Style(opacity=round(1 - mat.transparency, 6))
         for g in geometry:
             if g.kind == "disk":
                 pts = [project(_world(e, p)) for p in g.path]
@@ -138,7 +191,8 @@ def model_view(model: IfcModel, *, azimuth_deg: float = 30.0, elevation_deg: flo
                     if e.ifc_class == "IfcSpace" and any(p[2] != bottom for p in face):
                         continue  # a space: only its floor outline
                     lines.append(Polygon(tuple(project(p)[:2] for p in world), fill=None,
-                                         stroke=_hex(rgb, 0.7), width=6.0))  # fmt: skip
+                                         stroke=mat.edges if mat is not None and mat.edges
+                                         else _hex(rgb, 0.7), width=6.0))  # fmt: skip
                     continue
                 (x0, y0, z0), (x1, y1, z1), (x2, y2, z2) = world[0], world[1], world[2]
                 n = ((y1 - y0) * (z2 - z0) - (z1 - z0) * (y2 - y0),
@@ -151,18 +205,23 @@ def model_view(model: IfcModel, *, azimuth_deg: float = 30.0, elevation_deg: flo
                 light = sum(n[i] * _LIGHT[i] for i in range(3))
                 k = 0.62 + 0.38 * max(0.0, light)
                 fill, edge = _hex(rgb, k), _hex(rgb, k * 0.8)
+                if mat is not None and mat.edges:
+                    edge = mat.edges
                 for piece, sides in _pieces(world):
                     pts2 = [project(p) for p in piece]
                     depth = sum(p[2] for p in pts2) / len(pts2)
                     flat = tuple((p[0], p[1]) for p in pts2)
                     if sides is None:
-                        faces.append((depth, Polygon(flat, fill=fill, stroke=edge, width=1.0)))
+                        faces.append((depth, Polygon(flat, fill=fill, stroke=edge, width=1.0,
+                                                     style=look)))  # fmt: skip
                         continue
-                    faces.append((depth, Polygon(flat, fill=fill, stroke=fill, width=1.0)))
+                    faces.append((depth, Polygon(flat, fill=fill, stroke=fill, width=1.0,
+                                                 style=look)))  # fmt: skip
                     faces.extend((depth - 0.01, Polyline((flat[i], flat[(i + 1) % 4]),
                                                          stroke=edge, width=1.0))
                                  for i in sides)  # fmt: skip
     d = Drawing(title=title or model.story)
+    d.styles.update(see_through)
     d.add(*lines)
     d.add(*(shape for _, shape in sorted(faces, key=lambda f: -f[0])))
     if labels:

@@ -1,0 +1,146 @@
+{
+  "sheet": "horizontal-pathways",
+  "title": "Horizontal pathways: how many cables fit in a conduit",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.2",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.2",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "NEC Chapter 9, Tables 1 and 4 (NEC Art. 358 for EMT)",
+    "Typical cable diameters (cabling.cables)",
+    "Typical 2 in J-hook as makers publish it",
+    "Typical 4 in J-hook as makers publish it"
+  ],
+  "verify": [
+    "NEC Chapter 9, the edition the AHJ has adopted",
+    "ANSI/TIA-569 pathway rules (#571)"
+  ],
+  "tables": [
+    {
+      "name": "counts",
+      "title": "Cables per EMT size",
+      "fields": [
+        {
+          "name": "cable",
+          "label": "Cable",
+          "unit": ""
+        },
+        {
+          "name": "od_mm",
+          "label": "Outside diameter",
+          "unit": "mm"
+        },
+        {
+          "name": "emt_16",
+          "label": "EMT 1/2 in (metric 16)",
+          "unit": ""
+        },
+        {
+          "name": "emt_21",
+          "label": "EMT 3/4 in (metric 21)",
+          "unit": ""
+        },
+        {
+          "name": "emt_27",
+          "label": "EMT 1 in (metric 27)",
+          "unit": ""
+        },
+        {
+          "name": "emt_35",
+          "label": "EMT 1-1/4 in (metric 35)",
+          "unit": ""
+        },
+        {
+          "name": "emt_41",
+          "label": "EMT 1-1/2 in (metric 41)",
+          "unit": ""
+        },
+        {
+          "name": "emt_53",
+          "label": "EMT 2 in (metric 53)",
+          "unit": ""
+        },
+        {
+          "name": "emt_63",
+          "label": "EMT 2-1/2 in (metric 63)",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "cat5e",
+          "path": "horizontal-pathways/cat5e",
+          "cable": "Cat 5e UTP",
+          "od_mm": 5.08,
+          "emt_16": 3,
+          "emt_21": 6,
+          "emt_27": 11,
+          "emt_35": 19,
+          "emt_41": 25,
+          "emt_53": 42,
+          "emt_63": 74,
+          "source": "NEC Chapter 9 Tables 1 and 4 (NEC Art. 358); typical cable diameter (cabling.cables)"
+        },
+        {
+          "id": "cat6",
+          "path": "horizontal-pathways/cat6",
+          "cable": "Cat 6 UTP",
+          "od_mm": 5.84,
+          "emt_16": 2,
+          "emt_21": 5,
+          "emt_27": 8,
+          "emt_35": 14,
+          "emt_41": 19,
+          "emt_53": 32,
+          "emt_63": 56,
+          "source": "NEC Chapter 9 Tables 1 and 4 (NEC Art. 358); typical cable diameter (cabling.cables)"
+        },
+        {
+          "id": "cat6a",
+          "path": "horizontal-pathways/cat6a",
+          "cable": "Cat 6A UTP",
+          "od_mm": 7.62,
+          "emt_16": 1,
+          "emt_21": 3,
+          "emt_27": 4,
+          "emt_35": 8,
+          "emt_41": 11,
+          "emt_53": 18,
+          "emt_63": 33,
+          "source": "NEC Chapter 9 Tables 1 and 4 (NEC Art. 358); typical cable diameter (cabling.cables)"
+        },
+        {
+          "id": "cat6a-s",
+          "path": "horizontal-pathways/cat6a-s",
+          "cable": "Cat 6A shielded",
+          "od_mm": 8.38,
+          "emt_16": 1,
+          "emt_21": 1,
+          "emt_27": 4,
+          "emt_35": 6,
+          "emt_41": 9,
+          "emt_53": 15,
+          "emt_63": 27,
+          "source": "NEC Chapter 9 Tables 1 and 4 (NEC Art. 358); typical cable diameter (cabling.cables)"
+        },
+        {
+          "id": "rg6",
+          "path": "horizontal-pathways/rg6",
+          "cable": "RG-6 coax",
+          "od_mm": 6.86,
+          "emt_16": 1,
+          "emt_21": 3,
+          "emt_27": 6,
+          "emt_35": 10,
+          "emt_41": 14,
+          "emt_53": 23,
+          "emt_63": 40,
+          "source": "NEC Chapter 9 Tables 1 and 4 (NEC Art. 358); typical cable diameter (cabling.cables)"
+        }
+      ]
+    }
+  ]
+}

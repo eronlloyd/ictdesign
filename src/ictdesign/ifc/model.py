@@ -39,6 +39,7 @@ IfcElementAssembly SUPPORTINGASSEMBLY pathway:Runway:1:support:1
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from itertools import pairwise
 from typing import TYPE_CHECKING, Any
@@ -50,40 +51,31 @@ from .mapping import resolve
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..cabling.connections import Cable, Plant
+    from ..draw.styles import StyleSheet
     from ..pathways.components import Component
     from ..spaces.floor import Layout, PlacedRack
 
 __all__ = ["Geometry", "Port", "Element", "ElementType", "System", "IfcModel", "IfcModelError",
-           "ifc_model", "route_text", "STYLES", "PHASES"]  # fmt: skip
+           "ifc_model", "route_text", "STYLES", "PHASES", "element_record",
+           "surface"]  # fmt: skip
 
 Point3 = tuple[float, float, float]
 Value = tuple[str, Any]  # an IFC measure or value type and the value, such as ("IfcLabel", "A")
 
 RACK_UNIT_MM = 44.45
-# Surface colors (red, green, blue, transparency), by what they show.
-STYLES: dict[str, tuple[float, float, float, float]] = {
-    "space": (0.82, 0.86, 0.90, 0.85),
-    "keepout": (0.85, 0.35, 0.30, 0.6),
-    "cabinet": (0.18, 0.19, 0.21, 0.0),
-    "rack": (0.30, 0.31, 0.33, 0.0),
-    "patching": (0.62, 0.63, 0.65, 0.0),
-    "network": (0.12, 0.33, 0.58, 0.0),
-    "server": (0.27, 0.28, 0.30, 0.0),
-    "power": (0.55, 0.16, 0.12, 0.0),
-    "cable-management": (0.08, 0.08, 0.09, 0.0),
-    "blank": (0.10, 0.10, 0.11, 0.0),
-    "device": (0.40, 0.41, 0.43, 0.0),
-    "telecom-carrier": (0.78, 0.64, 0.22, 0.0),
-    "power-carrier": (0.70, 0.26, 0.20, 0.0),
-    "conduit": (0.66, 0.67, 0.69, 0.0),
-    "support": (0.45, 0.46, 0.48, 0.0),
-    "fiber": (0.00, 0.72, 0.78, 0.0),
-    "singlemode": (0.95, 0.82, 0.10, 0.0),
-    "copper": (0.18, 0.40, 0.85, 0.0),
-    "power-cable": (0.10, 0.10, 0.10, 0.0),
-    "zone": (0.76, 0.49, 0.00, 0.85),
-    "containment": (0.55, 0.70, 0.85, 0.7),
-}
+
+
+def _library_colors() -> dict[str, tuple[float, float, float, float]]:
+    from ..draw.styles import builtin_style
+
+    sheet = builtin_style("ifc")
+    return {name: (*s.material.rgb(), s.material.transparency)
+            for name, s in sheet.styles.items() if s.material is not None}  # fmt: skip
+
+
+# Surface colors (red, green, blue, transparency), by what they show: the built-in style file
+# "ifc" (data/styles/ifc.toml), which a style sheet of your own can be laid over.
+STYLES: dict[str, tuple[float, float, float, float]] = _library_colors()
 
 
 class IfcModelError(ICTDesignError):
@@ -851,6 +843,86 @@ PHASES = {
 """The IFC phase (``PEnum_ElementStatus``: NEW, EXISTING, DEMOLISH, TEMPORARY) that a rack's
 or a cable's status is written as, in the ``Status`` of its ``Pset_*Common`` set; the
 library's own status stays in ``ICT_Rack`` and ``ICT_Cable``."""
+
+
+def element_record(e: Element | ElementType, types: Mapping[str, ElementType] | None = None,
+                   ) -> dict[str, str]:  # fmt: skip
+    """An element (or a type) as the fields a style file's expressions read: ``id`` (its key),
+    ``kind`` (its style: ``rack``, ``telecom-carrier``...), ``ifc_class``, ``predefined``,
+    ``object_type``, ``name``, ``tag`` and, when a ``Pset_*Common`` gives its ``Status``,
+    ``phase`` (``new``, ``existing``, ``demolish``), which the built-in phase style reads.
+
+    Parameters
+    ----------
+    e
+        The element or type.
+    types
+        The model's types by key, for an element's style and status when its type has them.
+
+    Returns
+    -------
+    dict[str, str]
+        The fields.
+
+    Examples
+    --------
+    >>> t = ElementType("t", "IfcFurniture", "", "", "Rack", style="rack",
+    ...                 psets=(_phase("Pset_FurnitureTypeCommon", "active"),))
+    >>> element_record(Element("r1", "IfcFurniture", "", "", "R1", (0, 0, 0), type_key="t"),
+    ...                {"t": t})  # doctest: +NORMALIZE_WHITESPACE
+    {'id': 'r1', 'kind': 'rack', 'state': '', 'ifc_class': 'IfcFurniture', 'predefined': '',
+     'object_type': '', 'name': 'R1', 'tag': '', 'phase': 'existing'}
+    """
+    t = (types or {}).get(getattr(e, "type_key", ""))
+    out = {"id": e.key, "kind": e.style or (t.style if t is not None else ""), "state": "",
+           "ifc_class": e.ifc_class, "predefined": e.predefined, "object_type": e.object_type,
+           "name": e.name, "tag": getattr(e, "tag", "")}  # fmt: skip
+    for psets in (t.psets if t is not None else (), e.psets):
+        for pset, props in psets:
+            for name, value in props:
+                if pset.startswith("Pset_") and name == "Status" and value[1] != "NOTKNOWN":
+                    out["phase"] = str(value[1]).lower()
+    return out
+
+
+def surface(record: Mapping[str, str], sheet: StyleSheet | None = None,
+            ) -> tuple[float, float, float, float]:  # fmt: skip
+    """The surface color (red, green, blue, transparency) of a part with fields ``record``
+    (``element_record``): the ``material`` that ``sheet`` gives it (``draw.styles.material_of``)
+    or else its ``kind``'s color in ``STYLES``, gray for a kind it lacks.
+
+    Parameters
+    ----------
+    record
+        The part's fields.
+    sheet
+        The style sheet, or None for the library's colors.
+
+    Returns
+    -------
+    tuple[float, float, float, float]
+        The color.
+
+    Examples
+    --------
+    >>> surface({"kind": "rack"})
+    (0.3, 0.31, 0.33, 0.0)
+    >>> from ictdesign.draw import Material, Style
+    >>> from ictdesign.draw.styles import StyleSheet
+    >>> sheet = StyleSheet("Mine", {"rack": Style(material=Material("#ff8000", 0.25))})
+    >>> surface({"kind": "rack"}, sheet)
+    (1.0, 0.502, 0.0, 0.25)
+    """
+    if sheet is not None:
+        from ..draw.styles import material_of
+
+        m = material_of(sheet, record)
+        if m is not None:
+            return (*m.rgb(), m.transparency)
+    return STYLES.get(record.get("kind", ""), _GRAY)
+
+
+_GRAY = (0.6, 0.6, 0.6, 0.0)
 
 
 def _phase(pset: str, status: str) -> tuple[str, tuple]:

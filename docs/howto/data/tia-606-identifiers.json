@@ -1,0 +1,107 @@
+{
+  "sheet": "tia-606-identifiers",
+  "title": "TIA-606 identifiers: spaces, racks, panels, ports and cables",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.2",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.2",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "ANSI/TIA-606-B, table 1 and annex A (identifier forms and delimiters)",
+    "ictdesign.identifiers and cabling.horizontal"
+  ],
+  "verify": [
+    "ANSI/TIA-606, the edition the project names (606-C and 606-D keep the same delimiters) (#571)"
+  ],
+  "tables": [
+    {
+      "name": "forms",
+      "title": "Identifier forms",
+      "fields": [
+        {
+          "name": "what",
+          "label": "What it names",
+          "unit": ""
+        },
+        {
+          "name": "form",
+          "label": "Form",
+          "unit": ""
+        },
+        {
+          "name": "example",
+          "label": "Example",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "form-1",
+          "path": "tia-606-identifiers/form-1",
+          "what": "Telecommunications space",
+          "form": "fs",
+          "example": "2TR",
+          "source": "ANSI/TIA-606-B table 1 and annex A, as ictdesign.identifiers cites them; needs validation against the edition a project names"
+        },
+        {
+          "id": "form-2",
+          "path": "tia-606-identifiers/form-2",
+          "what": "Cabinet or rack",
+          "form": "fs.xy",
+          "example": "2TR.AD02",
+          "source": "ANSI/TIA-606-B table 1 and annex A, as ictdesign.identifiers cites them; needs validation against the edition a project names"
+        },
+        {
+          "id": "form-3",
+          "path": "tia-606-identifiers/form-3",
+          "what": "Patch panel",
+          "form": "fs.xy-r",
+          "example": "2TR.AD02-35",
+          "source": "ANSI/TIA-606-B table 1 and annex A, as ictdesign.identifiers cites them; needs validation against the edition a project names"
+        },
+        {
+          "id": "form-4",
+          "path": "tia-606-identifiers/form-4",
+          "what": "Port",
+          "form": "fs.xy-r:p",
+          "example": "2TR.AD02-35:01",
+          "source": "ANSI/TIA-606-B table 1 and annex A, as ictdesign.identifiers cites them; needs validation against the edition a project names"
+        },
+        {
+          "id": "form-5",
+          "path": "tia-606-identifiers/form-5",
+          "what": "Backbone cable, near / far",
+          "form": "near / far",
+          "example": "AD02-35:01 / AG13-07:A1",
+          "source": "ANSI/TIA-606-B table 1 and annex A, as ictdesign.identifiers cites them; needs validation against the edition a project names"
+        },
+        {
+          "id": "form-6",
+          "path": "tia-606-identifiers/form-6",
+          "what": "Patch cord, near \\ far",
+          "form": "near \\ far",
+          "example": "AD02-35:01 \\ AD02-37:01",
+          "source": "ANSI/TIA-606-B table 1 and annex A, as ictdesign.identifiers cites them; needs validation against the edition a project names"
+        },
+        {
+          "id": "form-7",
+          "path": "tia-606-identifiers/form-7",
+          "what": "Range of ports",
+          "form": "fs.xy-r:p-p2",
+          "example": "2TR.AD02-35:01-24",
+          "source": "ANSI/TIA-606-B table 1 and annex A, as ictdesign.identifiers cites them; needs validation against the edition a project names"
+        },
+        {
+          "id": "form-8",
+          "path": "tia-606-identifiers/form-8",
+          "what": "Campus and building (class 3, 4)",
+          "form": "c-b-fs",
+          "example": "C1-B1-2TR",
+          "source": "ANSI/TIA-606-B table 1 and annex A, as ictdesign.identifiers cites them; needs validation against the edition a project names"
+        }
+      ]
+    }
+  ]
+}
