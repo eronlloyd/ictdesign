@@ -27,7 +27,7 @@ from ..draw import Drawing, Polygon, Polyline, Style, Text
 from ..draw.styles import StyleSheet, material_of
 from .model import Element, Geometry, IfcModel, element_record, surface
 
-__all__ = ["model_view"]
+__all__ = ["model_view", "projection"]
 
 _OUTLINED = {"IfcSpace", "IfcBuildingElementProxy", "IfcSpatialZone"}
 _LIGHT = (-0.35, -0.5, 0.8)  # from the south-west, high
@@ -83,6 +83,49 @@ def _pieces(face):
     return out
 
 
+def projection(azimuth_deg: float = 30.0, elevation_deg: float = 35.0, *, plan: bool = False):
+    """The function ``model_view`` places points with, for the same view: it takes a point
+    (x, y, z) in millimeters and gives where it lands in the view, (x, y, depth), with y down
+    the page and depth growing away from the viewer. Use it to draw over a view: analysis,
+    callouts or cables at the right place on the model.
+
+    With ``plan``, it takes points in a layout's plan coordinates instead (y running south,
+    as ``spaces.floor`` has them, z above the floor), the coordinates of
+    ``pathways.components`` and of routed cables.
+
+    Parameters
+    ----------
+    azimuth_deg
+        The view's direction, east of south, as for ``model_view``.
+    elevation_deg
+        The view's angle above the floor, as for ``model_view``.
+    plan
+        Whether points are in plan coordinates rather than the model's.
+
+    Returns
+    -------
+    Callable
+        The projection: ``(x, y, z)`` to ``(x, y, depth)`` in the view.
+
+    Examples
+    --------
+    >>> to_view = projection(0.0, 90.0, plan=True)  # straight down
+    >>> [round(v) for v in to_view((1000.0, 2000.0, 2700.0))]
+    [1000, 2000, -2700]
+    """
+    a, el = math.radians(azimuth_deg), math.radians(elevation_deg)
+    ca, sa, ce, se = math.cos(a), math.sin(a), math.cos(el), math.sin(el)
+    flip = -1.0 if plan else 1.0  # plan y runs south; the model's runs north
+
+    def project(p) -> tuple[float, float, float]:
+        x, y, z = p[0], flip * p[1], p[2]
+        u = x * ca + y * sa
+        w = -x * sa + y * ca  # into the picture
+        return u, -(z * ce + w * se), w * ce - z * se  # screen x, screen y (down), depth
+
+    return project
+
+
 def model_view(model: IfcModel, *, azimuth_deg: float = 30.0, elevation_deg: float = 35.0,
                title: str = "", labels: bool = True,
                style: StyleSheet | None = None) -> Drawing:  # fmt: skip
@@ -116,12 +159,7 @@ def model_view(model: IfcModel, *, azimuth_deg: float = 30.0, elevation_deg: flo
     ca, sa, ce, se = math.cos(a), math.sin(a), math.cos(el), math.sin(el)
     # the viewer's direction, from the model towards the eye
     eye = (sa * ce, -ca * ce, se)
-
-    def project(p) -> tuple[float, float, float]:
-        x, y, z = p
-        u = x * ca + y * sa
-        w = -x * sa + y * ca  # into the picture
-        return u, -(z * ce + w * se), w * ce - z * se  # screen x, screen y (down), depth
+    project = projection(azimuth_deg, elevation_deg)
 
     types = {t.key: t for t in model.types}
     faces: list[tuple[float, Polygon | Polyline]] = []
