@@ -172,10 +172,20 @@ def shortest(graph: Graph, a: str, b: str, *, slack_mm: int = 0, cable=None,
         raise RoutingError(f"No route from {a} to {b} keeps its rules: "
                            f"{' '.join(dict.fromkeys(ruled))}")  # fmt: skip
     cost, path, taken = found
+    return _route(graph, a, b, path, taken, cost, slack_mm, need, rules, avoid)
+
+
+def _route(graph: Graph, a: str, b: str, path: tuple[str, ...], taken: tuple[Edge, ...],
+           cost: Cost, slack_mm: int, need: float, rules=None, avoid=frozenset(),
+           solver: dict | None = None) -> Route:  # fmt: skip
+    """The ``Route`` along ``path`` and ``taken``: its stamp (with the ``solver`` that chose it,
+    when one did) and, with ``rules``, what they found on it."""
     request = {"a": a, "b": b, "slack_mm": slack_mm, "bend_radius_mm": need,
                "avoid": sorted(avoid), "rules": _rules_data(rules)}  # fmt: skip
-    stamp = digest({"version": ALGORITHM_VERSION, "graph": graph.stamp, "request": request})
-    route = Route(a, b, path, taken, cost, slack_mm, stamp, need)
+    stamped = {"version": ALGORITHM_VERSION, "graph": graph.stamp, "request": request}
+    if solver is not None:
+        stamped["solver"] = solver
+    route = Route(a, b, path, taken, cost, slack_mm, digest(stamped), need)
     if rules is not None:
         soft = [f for e in taken for f in rules.judge(e) if f.action in ("penalty", "penetration")]
         route = dataclasses.replace(route, findings=(*soft, *rules.check(route)))
@@ -216,6 +226,40 @@ def _ways(cache: dict, e: Edge, here: str) -> tuple[tuple[int, int, int], tuple[
     return cache[k]
 
 
+def start(a: str) -> tuple[str, str, tuple[int, int, int]]:
+    """The search state a route from rack ``a`` starts in: (node, the fitting the cable is
+    inside, the way it came in)."""
+    return (a, "", (0, 0, 0))
+
+
+def moves(graph: Graph, state: tuple, a: str, b: str, need_mm: float, rules=None,
+          avoid=frozenset()):  # fmt: skip
+    """Each edge a cable in search ``state`` may take on its way from rack ``a`` to rack
+    ``b``, with the state it leaves the cable in, in the graph's edge order: never back inside
+    a fitting, never through a rack, never round a corner nothing sweeps it round, no turn
+    tighter than ``need_mm`` mm (any, when ``need_mm`` is negative), no edge ``rules`` take out or
+    whose key is in ``avoid``. ``routing.exact`` builds its model from the same moves."""
+    here, inside, came = state
+    if here == b or (here != a and graph.nodes[here].kind == "rack"):
+        return
+    ways = graph._ways  # the search's own cache, kept with the graph it describes
+    for e in graph.edges_at(here):
+        if e.kind == "fitting" and e.key == inside:
+            continue  # no turning back inside a fitting
+        if need_mm >= 0 and not _bends(e, need_mm):
+            continue
+        if e.key in avoid or (rules is not None and not rules.allows(e)):
+            continue
+        nxt = e.other(here)
+        if graph.nodes[nxt].kind == "rack" and nxt != b:
+            continue
+        leave, arrive = _ways(ways, e, here)
+        if came != (0, 0, 0) and (came[0] * leave[0] + came[1] * leave[1]
+                                  + came[2] * leave[2]) < STRAIGHT:  # fmt: skip
+            continue  # it would turn a corner where nothing sweeps it round, or double back
+        yield e, (nxt, e.key if e.kind == "fitting" else "", arrive)
+
+
 def _search(graph: Graph, a: str, b: str, need: float, rules=None, avoid=frozenset()):
     """Dijkstra on labels from rack ``a`` to rack ``b``, taking only the turns a cable needing
     ``need`` mm of radius may take (any, when ``need`` is negative)."""
@@ -224,10 +268,9 @@ def _search(graph: Graph, a: str, b: str, need: float, rules=None, avoid=frozens
             raise RoutingError(f"{r} has no pathway over or under it.")
     # a label: (cost, node ids from a); a state: (node, the fitting the cable is inside, the
     # way it came in)
-    ways = graph._ways  # the search's own cache, kept with the graph it describes
-    start = (a, "", (0, 0, 0))
-    best: dict[tuple, tuple[Cost, tuple[str, ...]]] = {start: (Cost(), (a,))}
-    heap: list = [(Cost(), (a,), start, ())]
+    first = start(a)
+    best: dict[tuple, tuple[Cost, tuple[str, ...]]] = {first: (Cost(), (a,))}
+    heap: list = [(Cost(), (a,), first, ())]
     done: set[tuple] = set()
     found = None
     while heap:
@@ -235,29 +278,12 @@ def _search(graph: Graph, a: str, b: str, need: float, rules=None, avoid=frozens
         if state in done:
             continue
         done.add(state)
-        here, inside, came = state
-        if here == b:
+        if state[0] == b:
             found = (cost, path, taken)
             break
-        if here != a and graph.nodes[here].kind == "rack":
-            continue
-        for e in graph.edges_at(here):
-            if e.kind == "fitting" and e.key == inside:
-                continue  # no turning back inside a fitting
-            if need >= 0 and not _bends(e, need):
-                continue
-            if e.key in avoid or (rules is not None and not rules.allows(e)):
-                continue
-            nxt = e.other(here)
-            if graph.nodes[nxt].kind == "rack" and nxt != b:
-                continue
-            leave, arrive = _ways(ways, e, here)
-            if came != (0, 0, 0) and (came[0] * leave[0] + came[1] * leave[1]
-                                      + came[2] * leave[2]) < STRAIGHT:  # fmt: skip
-                continue  # it would turn a corner where nothing sweeps it round, or double back
-            state2 = (nxt, e.key if e.kind == "fitting" else "", arrive)
+        for e, state2 in moves(graph, state, a, b, need, rules, avoid):
             step = edge_cost(e) if rules is None else edge_cost(e) + rules.extra(e)
-            label = (cost + step, (*path, nxt))
+            label = (cost + step, (*path, state2[0]))
             if state2 in done or (state2 in best and best[state2] <= label):
                 continue
             best[state2] = label

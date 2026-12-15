@@ -35,6 +35,7 @@ plot = ["matplotlib>=3.10"]
 ifc = ["ifcopenshell>=0.9,<0.10"]  # LGPL-3.0-or-later: imported at run time, never shipped
 markups = ["pypdf>=6", "pypdfium2>=4", "pillow>=11"]
 mcp = ["mcp>=2.3,<3"]  # the MCP server, ictdesign-mcp
+exact = ["ortools>=9.15"]  # routing.exact: the CP-SAT baseline for routing.assign (Apache-2.0)
 
 [project.scripts]
 ictutils = "ictdesign.cli:run"
@@ -63,6 +64,7 @@ dev = [
     "sympy>=1.14.0",
     "twine>=6.2.0",
     "networkx>=3.5",
+    "ortools>=9.15; python_version < '3.15'",
     "matplotlib>=3.11",
     "pillow>=11",
     "mypy>=2.4.1",

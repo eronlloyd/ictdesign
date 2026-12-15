@@ -286,6 +286,17 @@ def assign(graph: Graph, layout: Layout, requests: Sequence[Request], *, rules: 
             continue
         state.add(route, req.cable)
         placed.append(Placed(req, route))
+    fills = _fills(state, placed)
+    stamp = digest({"graph": graph.stamp, "order": [r.name for r in order],
+                    "routes": [p.route.stamp if p.route else p.reason for p in placed],
+                    "standard": standard, "fill_limit_pct": fill_limit_pct,
+                    "conduits": sorted((k, list(v)) for k, v in (conduits or {}).items()),
+                    "congestion_factor": congestion_factor})  # fmt: skip
+    return Assignment(tuple(r.name for r in order), tuple(placed), tuple(fills), stamp)
+
+
+def _fills(state: _State, placed: Sequence[Placed]) -> list[Fill]:
+    """Each run's fill once every placed cable is in, in key order."""
     fills = []
     for key in sorted(state.lines):
         got = state.measure(state.pathway[key], state.lines[key])
@@ -294,12 +305,7 @@ def assign(graph: Graph, layout: Layout, requests: Sequence[Request], *, rules: 
         who = tuple(p.request.name for p in placed if p.route and key in p.route.keys)
         fills.append(Fill(key, state.pathway[key], who, round(got[0], 2), got[1],
                           None if got[2] is None else round(got[2], 1)))  # fmt: skip
-    stamp = digest({"graph": graph.stamp, "order": [r.name for r in order],
-                    "routes": [p.route.stamp if p.route else p.reason for p in placed],
-                    "standard": standard, "fill_limit_pct": fill_limit_pct,
-                    "conduits": sorted((k, list(v)) for k, v in (conduits or {}).items()),
-                    "congestion_factor": congestion_factor})  # fmt: skip
-    return Assignment(tuple(r.name for r in order), tuple(placed), tuple(fills), stamp)
+    return fills
 
 
 def _conflict(graph: Graph, req: Request, rules: Rules, state: _State) -> tuple[str, ...]:
