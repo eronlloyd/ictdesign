@@ -17,23 +17,25 @@ Sizes are panel cutouts, for drawing, not for machining.
 
 ## `[[connector]]`
 
-7 rows.
+8 rows.
 
 | `slug` | `name` | `netbox_type` | `shape` | `width_mm` | `height_mm` | `positions` | `per_adapter` | Source |
 |---|---|---|---|---|---|---|---|---|
 | 8p8c | RJ45 keystone | 8p8c | rect | 14.9 | 19.2 | 1 |  | [1] |
-| lc | LC (duplex adapter) | lc | rect | 9.5 | 13 | 1 | 2 | [2] |
-| sc | SC simplex adapter | sc | rect | 9.5 | 13 | 1 |  | [2] |
-| sn | SN (duplex, two to an adapter) | sn | rect | 9.5 | 13 | 2 | 2 | [3] |
-| mpo | MPO-12 adapter, SC footprint | mpo | rect | 9.5 | 13 | 12 |  | [4] |
-| mmc | MMC (two to an SC footprint) | other | rect | 9.5 | 13 | 16 | 2 | [5] |
-| f | F bulkhead | f | round | 9.53 | 9.53 | 1 |  | [6] |
+| 8p8c-jack | RJ45 jack (equipment port) | 8p8c | rect | 12 | 10 | 1 |  | [2] |
+| lc | LC (duplex adapter) | lc | rect | 9.5 | 13 | 1 | 2 | [3] |
+| sc | SC simplex adapter | sc | rect | 9.5 | 13 | 1 |  | [3] |
+| sn | SN (duplex, two to an adapter) | sn | rect | 9.5 | 13 | 2 | 2 | [4] |
+| mpo | MPO-12 adapter, SC footprint | mpo | rect | 9.5 | 13 | 12 |  | [5] |
+| mmc | MMC (two to an SC footprint) | other | rect | 9.5 | 13 | 16 | 2 | [6] |
+| f | F bulkhead | f | round | 9.53 | 9.53 | 1 |  | [7] |
 
 **Sources**
 
 1. Keystone module cutout 14.9 × 19.2 mm (Delock, keystone module dimensions, delock.com/infothek)
-2. SC simplex / LC duplex footprint panel cutout 13.0 × 9.5 mm (Senko SN/SC/LC footprint adapter data sheet)
-3. SN adapter in the SC simplex / LC duplex footprint: 2 channels, 4 fibers, cutout 13.0 × 9.5 mm (Senko SN/SC/LC footprint adapter data sheet)
-4. MPO adapters in the SC footprint share its cutout (US Conec MTP adapter, SC footprint drawing; Senko SC footprint 13.0 × 9.5 mm)
-5. US Conec MMC brochure: 2-port MMC adapter for an MPO (SC) cutout; 12, 16 and 24 fiber variants (cutout as the SC footprint, Senko 13.0 × 9.5 mm)
-6. F connector 3/8-32 UNEF bulkhead thread, 3/8 in (9.53 mm) hole (ANSI/SCTE 02)
+2. Opening drawn around the 8-position modular plug, 11.68 mm wide (47 CFR 68.500, modular plug); height and the ganged-jack layout are typical, not from a data sheet (needs validation)
+3. SC simplex / LC duplex footprint panel cutout 13.0 × 9.5 mm (Senko SN/SC/LC footprint adapter data sheet)
+4. SN adapter in the SC simplex / LC duplex footprint: 2 channels, 4 fibers, cutout 13.0 × 9.5 mm (Senko SN/SC/LC footprint adapter data sheet)
+5. MPO adapters in the SC footprint share its cutout (US Conec MTP adapter, SC footprint drawing; Senko SC footprint 13.0 × 9.5 mm)
+6. US Conec MMC brochure: 2-port MMC adapter for an MPO (SC) cutout; 12, 16 and 24 fiber variants (cutout as the SC footprint, Senko 13.0 × 9.5 mm)
+7. F connector 3/8-32 UNEF bulkhead thread, 3/8 in (9.53 mm) hole (ANSI/SCTE 02)

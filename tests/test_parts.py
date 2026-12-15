@@ -19,7 +19,10 @@ from ictdesign.parts.plugs import (
 
 
 def test_every_connector_footprint_has_a_detailed_plug():
-    assert set(connectors()) <= set(plugs())
+    # An equipment jack (8p8c-jack) takes the plug of its NetBox type.
+    assert {c.slug if c.slug in plugs() else c.netbox_type for c in connectors().values()} <= set(
+        plugs()
+    )
 
 
 def test_plugs_say_what_is_schematic():

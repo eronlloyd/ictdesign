@@ -171,7 +171,7 @@ schema until its `format` and `schema` are added.
 >>> s["$id"]
 'https://ictdesign.dev/schemas/cable-1.schema.json'
 >>> s["$defs"]["Termination"]["properties"]["side"]
-{'type': 'string', 'enum': ['front', 'rear']}
+{'type': 'string', 'enum': ['front', 'rear', 'interface']}
 >>> schema_file("cable").name
 'cable-1.schema.json'
 
