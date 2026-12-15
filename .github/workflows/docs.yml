@@ -23,6 +23,8 @@ jobs:
       - run: uv run python scripts/docs_reference.py --check
       # Strict: a broken link or reference fails the build.
       - run: uv run zensical build --clean --strict
+      # Fails when a draft or a post dated in the future is in the live site, before it deploys.
+      - run: uv run python scripts/check_blog_site.py
       # The preview copy at /preview/, with draft and future-dated blog posts, noindex. A failure
       # here leaves the preview out but still deploys the live site.
       - if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
