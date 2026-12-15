@@ -513,6 +513,8 @@ still work, with a deprecation warning.
   for these systems, emergency responder communication enhancement systems (ERCES, formerly ERRCS),
   with its profiles in `data/erces.toml`; `network.wireless.errcs` stays as a deprecated alias for
   one minor version (#373).
+- The docs home page opens with the `ictdesign` name, the page's title and two buttons beside a
+  hero drawing for each theme, a preview of a tray backbone run drawn by the 0.6 library.
 
 ### Deprecated
 - Problems name what they concern in `refs`: the old field names `items` (channels), `cables`
