@@ -48,17 +48,18 @@ class PlantError(ICTDesignError):
 
 
 CableStatus = Literal["connected", "planned", "decommissioning"]  # NetBox LinkStatusChoices
-Side = Literal["front", "rear"]
+Side = Literal["front", "rear", "interface"]
 ConnectionProblemKind = Literal["unknown", "double", "connector", "positions", "count",
                                 "polarity"]  # fmt: skip
 CABLE_STATUSES: tuple[CableStatus, ...] = get_args(CableStatus)
 SIDES: tuple[Side, ...] = get_args(Side)
-OBJECT_TYPES = {"front": "dcim.frontport", "rear": "dcim.rearport"}
+OBJECT_TYPES = {"front": "dcim.frontport", "rear": "dcim.rearport", "interface": "dcim.interface"}
 
 
 @dataclass(frozen=True, slots=True)
 class Termination:
-    """A port a cable ends on: a device, the port's side (``front`` or ``rear``) and its name.
+    """A port a cable ends on: a device, the port's side (``front`` or ``rear``, or
+    ``interface`` for a network interface, as NetBox lets a cable end on one) and its name.
     ``object_type`` gives NetBox's termination type."""
 
     device: str
@@ -67,7 +68,8 @@ class Termination:
 
     def __post_init__(self):
         if self.side not in SIDES:
-            raise PlantError(f"A port is on the front or the rear, not “{self.side}”.")
+            raise PlantError(f"A cable ends on a front or rear port or an interface, not "
+                             f"“{self.side}”.")  # fmt: skip
 
     @property
     def object_type(self) -> str:
@@ -231,14 +233,22 @@ class Plant:
     # --- ports ---------------------------------------------------------------------------------
 
     def template(self, t: Termination) -> PortTemplate | None:
-        """The port template a termination names, or None when there is no such port."""
+        """The port template a termination names, or None when there is no such port. An
+        interface is given as the port its plug lands on: a template of its ``plug`` type and
+        ``positions`` (``spaces.racks.InterfaceTemplate``)."""
         dt = self.devices.get(t.device)
         if dt is None:
             return None
-        for tpl in dt.front_ports if t.side == "front" else dt.rear_ports:
+        for tpl in _templates(dt, t.side):
             if t.port in tpl.names():
                 return tpl
         return None
+
+    def port_names(self, device: str, side: Side) -> list[str]:
+        """The names of a device's ports on one side (its interfaces for ``interface``), in
+        order; none for a device the plant doesn't have."""
+        dt = self.devices.get(device)
+        return [n for tpl in _templates(dt, side) for n in tpl.names()] if dt else []
 
     def positions(self, t: Termination) -> int:
         tpl = self.template(t)
@@ -269,8 +279,9 @@ class Plant:
                 if t.device not in self.devices:
                     out.append(Problem("unknown", f"Cable {i + 1}: no device “{t.device}”.", (i,)))
                 elif self.template(t) is None:
-                    out.append(Problem("unknown", f"Cable {i + 1}: {t.device} has no {t.side} "
-                                       f"port “{t.port}”.", (i,)))  # fmt: skip
+                    what = "interface" if t.side == "interface" else f"{t.side} port"
+                    out.append(Problem("unknown", f"Cable {i + 1}: {t.device} has no {what} "
+                                       f"“{t.port}”.", (i,)))  # fmt: skip
             out += self._fit(i, cable)
             ta, tb = cable.a_terminations, cable.b_terminations
             if (
@@ -312,7 +323,7 @@ class Plant:
                 tpl = self.template(t)
                 if tpl is None:
                     continue
-                if not _fits(tpl, c.netbox_type, c.slug, end.polish):
+                if tpl.type and not _fits(tpl, c.netbox_type, c.slug, end.polish):
                     out.append(Problem("connector", f"Cable {i + 1}: a {end.label(positions)} "
                                        f"plug does not fit {t} ({tpl.type}).", (i,)))  # fmt: skip
                 elif tpl.positions != positions and not flat:
@@ -407,6 +418,15 @@ class Plant:
         a, b = self.trace(tx, tx_position)[-1], self.trace(rx, rx_position)[-1]
         crossed = (_order(a), _order(b)) > (_order(b), _order(a))
         return a, b, crossed
+
+
+def _templates(dt: DeviceType, side: str) -> tuple[PortTemplate, ...]:
+    """A device type's port templates on one side, its interfaces as the ports they plug into."""
+    if side == "front":
+        return dt.front_ports
+    if side == "rear":
+        return dt.rear_ports
+    return tuple(PortTemplate(i.plug, i.count, i.name, i.positions) for i in dt.interfaces)
 
 
 def _order(s: Step) -> tuple:

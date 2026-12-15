@@ -170,6 +170,12 @@
         },
         "mgmt_only": {
           "type": "boolean"
+        },
+        "connector": {
+          "type": "string"
+        },
+        "positions": {
+          "type": "integer"
         }
       },
       "required": [

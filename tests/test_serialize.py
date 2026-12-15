@@ -310,7 +310,7 @@ def test_files(tmp_path):
 
 def test_schemas_use_enums_for_closed_sets():
     s = json_schema("cable")
-    assert s["$defs"]["Termination"]["properties"]["side"]["enum"] == ["front", "rear"]
+    assert s["$defs"]["Termination"]["properties"]["side"]["enum"] == ["front", "rear", "interface"]
     assert "mmf-om4" in s["$defs"]["Assembly"]["properties"]["type"]["enum"]
     assert s["properties"]["status"]["enum"] == ["connected", "planned", "decommissioning"]
     lanes = json_schema("splice-plan")["properties"]["a"]["items"]["anyOf"]

@@ -390,7 +390,7 @@
     "Termination": {
       "type": "object",
       "title": "Termination",
-      "description": "A port a cable ends on: a device, the port's side (``front`` or ``rear``) and its name. ``object_type`` gives NetBox's termination type.",
+      "description": "A port a cable ends on: a device, the port's side (``front`` or ``rear``, or ``interface`` for a network interface, as NetBox lets a cable end on one) and its name. ``object_type`` gives NetBox's termination type.",
       "properties": {
         "device": {
           "type": "string"
@@ -399,7 +399,8 @@
           "type": "string",
           "enum": [
             "front",
-            "rear"
+            "rear",
+            "interface"
           ]
         },
         "port": {
