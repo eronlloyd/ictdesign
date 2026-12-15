@@ -153,16 +153,24 @@ def _two_ways(north_width_mm: float):
     return lay
 
 
-@pytest.mark.xfail(strict=True, reason="assign is one greedy pass with no rip-up (R6, #605): "
-                   "a wider north tray lets the 60-cable bundle take it, and the 80 cables to "
-                   "C01 then find it full")  # fmt: skip
-def test_adding_capacity_never_places_fewer_cables():
-    reqs = (Request("X", "rack:A01", "rack:A02", CableLine.of("cat6a", 60)),
+def _stranding():
+    return (Request("X", "rack:A01", "rack:A02", CableLine.of("cat6a", 60)),
             *(Request(f"Y{k:02d}", "rack:A01", "rack:C01", CableLine.of("cat6a", 1))
               for k in range(1, 81)))  # fmt: skip
+
+
+def test_adding_capacity_never_places_fewer_cables():
+    # rip-up and reroute (#605, R6): the greedy pass alone lets the 60-cable bundle take the
+    # wider north basket and strands 32 of the 80 cables to C01; negotiation moves the bundle
     placed = []
     for width in (101.6, 152.4):
         lay = _two_ways(width)
-        a = assign(build(lay), lay, reqs, congestion_factor=0)
+        a = assign(build(lay), lay, _stranding(), congestion_factor=0)
         placed.append(sum(1 for p in a.placed if p.route))
-    assert placed[1] >= placed[0]
+    assert placed == [81, 81]
+
+
+def test_the_greedy_pass_alone_strands_cables_where_there_is_more_room():
+    lay = _two_ways(152.4)
+    a = assign(build(lay), lay, _stranding(), congestion_factor=0, iterations=0)
+    assert sum(1 for p in a.placed if p.route) == 49
