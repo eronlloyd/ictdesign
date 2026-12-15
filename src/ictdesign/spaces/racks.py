@@ -22,6 +22,7 @@ Generic racks and equipment come from ``data/racks.toml`` (``rack_types()``, ``d
 (True, 3.0)
 """
 
+import contextlib
 import math
 import re
 from dataclasses import dataclass, field, replace
@@ -35,6 +36,7 @@ from ..draw import (
     MUTED,
     RACK_UNIT_MM,
     RACK_WIDTH_MM,
+    Component,
     Drawing,
     Line,
     Meta,
@@ -883,44 +885,113 @@ def _key(text: str) -> str:
     return "".join(ch if ch.isalnum() else "-" for ch in text.lower()).strip("-") or "x"
 
 
+@cache
+def _cage(interface_type: str):
+    """The cage a transceiver of this NetBox interface type plugs into, as a footprint: its
+    opening drawn 0.45 mm larger than the module body (an SFP's 14.00 mm, SFF-8432's widest
+    outside the cage); None for a type no form factor takes."""
+    from ..cabling.connectors import Connector
+    from ..parts.formfactors import by_netbox
+
+    try:
+        ff = by_netbox(interface_type)
+    except ICTDesignError:
+        return None
+    return Connector(f"cage-{ff.slug}", f"{ff.name} cage", "other", "rect",
+                     ff.width_mm + 0.45, ff.height_mm + 0.45)  # fmt: skip
+
+
+@cache
+def _cage_component(interface_type: str) -> Component:
+    c = _cage(interface_type)
+    w, h = c.width_mm, c.height_mm
+    return Component(c.slug, (Rect(-w / 2, -h / 2, w, h, rx=0.4, style="port"),
+                              Rect(-w * 0.36, -h * 0.28, w * 0.72, h * 0.56, rx=0.3,
+                                   style="port-core")), title=c.name)  # fmt: skip
+
+
+def _column_major(places: list) -> list:
+    """The places in the order a switch numbers its ports: down each column, then across, so
+    port 1 is on top and port 2 below it."""
+    return sorted(places, key=lambda p: (round(p.ax, 3), p.y))
+
+
+@dataclass(frozen=True, slots=True)
+class _PortRow:
+    """One template's ports as drawn: its footprint, side, component and port names."""
+
+    template: PortTemplate
+    footprint: Any  # cabling.connectors.Connector
+    kind: str
+    component: Any  # slug -> Component
+    names: list[str]
+
+
 def _port_shapes(i: int, dev: Device, face: str, x0: float, y: float, side: str) -> list:
     """The ports of a device on one face, as placements of each connector's component with a
     ``Meta`` per port. ``side`` is which templates show: the device's ``front`` (with its
-    fixed interfaces, such as RJ45, whose ``Meta`` side is ``interface``) or ``rear``.
-    Templates whose type has no footprint are left out; several templates share the row."""
+    interfaces, whose ``Meta`` side is ``interface``: fixed ones such as RJ45 as jacks, those in
+    transceiver cages as cages) or ``rear``. Interfaces are numbered down each column as
+    switches number them (1 on top, 2 below); panel ports along each row. Templates whose type
+    has no footprint are left out; several templates share the row."""
     from ..cabling.connectors import adapters, connector_component, connector_for, panel_layout
 
     dt = dev.device_type
-    found = [(t, connector_for(t.type, t.connector), side)
-             for t in (dt.front_ports if side == "front" else dt.rear_ports)]  # fmt: skip
-    if side == "front":  # fixed interfaces (RJ45) on the face it is mounted on; not cages yet
-        found += [(PortTemplate(i.plug, i.count, i.name, i.positions),
-                   connector_for(i.plug, "8p8c-jack" if i.plug == "8p8c" else ""), "interface")
-                  for i in dt.interfaces if i.plug and not i.cage]  # fmt: skip
-    templates = [(t, c, kind) for t, c, kind in found if c is not None]
-    out = []
+    rows_of: list[_PortRow] = []
+
+    def add(t: PortTemplate, c, kind: str, component, names: list[str] | None = None) -> None:
+        if c is not None:
+            rows_of.append(_PortRow(t, c, kind, component, names or t.names()))
+
+    for t in dt.front_ports if side == "front" else dt.rear_ports:
+        add(t, connector_for(t.type, t.connector), side, connector_component)
+    if side == "front":  # interfaces are on the face the device is mounted on
+        for f in dt.interfaces:
+            if f.cage and _cage(f.type):
+                # One cage per module bay, named for its first interface (a twin port's two
+                # interfaces share it).
+                names = [f.names()[k * f.per_cage] for k in range(len(f.cages()))]
+                add(PortTemplate(f.plug or "other", len(names), "{n}", f.positions),
+                    _cage(f.type), "interface", lambda _slug, t=f.type: _cage_component(t),
+                    names)  # fmt: skip
+            elif f.plug and not f.cage:
+                add(PortTemplate(f.plug, f.count, f.name, f.positions),
+                    connector_for(f.plug, "8p8c-jack" if f.plug == "8p8c" else ""),
+                    "interface", connector_component)  # fmt: skip
+    out: list = []
     # Each template's share of the row, by the width its adapters take: 48 jacks and a
     # management port share it 48 to 1.
     room = RACK_WIDTH_MM - 2 * RAIL_MM - PORT_LABEL_MM
-    need = [math.ceil(t.count / c.per_adapter) * c.width_mm for t, c, _ in templates]
-    least = [c.width_mm + 6.0 for _, c, _ in templates]  # one adapter and panel_layout's margin
+    need = [math.ceil(r.template.count / r.footprint.per_adapter) * r.footprint.width_mm
+            for r in rows_of]  # fmt: skip
+    least = [r.footprint.width_mm + 6.0 for r in rows_of]  # an adapter and panel_layout's margin
     spare = max(room - sum(least), 0.0)
     shares = [m + spare * n / (sum(need) or 1) for m, n in zip(least, need, strict=True)]
-    for k, (t, c, kind) in enumerate(templates):
-        slug = c.slug
+    for k, row in enumerate(rows_of):
+        t, c, kind, component, names = (row.template, row.footprint, row.kind, row.component,
+                                         row.names)  # fmt: skip
         share = shares[k]
         label_mm = PORT_LABEL_MM + sum(shares[:k])
         right = RACK_WIDTH_MM - 2 * RAIL_MM - label_mm - share
-        places = panel_layout(
-            t.count, slug, u_height=dt.u_height, label_mm=label_mm, right_mm=right
-        )
-        out += [replace(u, layer=PORTS) for u in adapters(places, slug, dx=x0, dy=y)]
-        for place, name in zip(places, t.names(), strict=True):
+        footprint: Any = c if c.slug.startswith("cage-") else c.slug
+        places = None
+        if kind == "interface" and t.count >= 4:  # switches stack ports in pairs: 2 rows
+            with contextlib.suppress(ICTDesignError):
+                places = panel_layout(t.count, footprint, u_height=dt.u_height, rows_=2,
+                                      label_mm=label_mm, right_mm=right)  # fmt: skip
+        if places is None:
+            places = panel_layout(t.count, footprint, u_height=dt.u_height, label_mm=label_mm,
+                                  right_mm=right)  # fmt: skip
+        if kind == "interface":
+            places = _column_major(places)
+        else:
+            out += [replace(u, layer=PORTS) for u in adapters(places, c.slug, dx=x0, dy=y)]
+        for place, name in zip(places, names, strict=True):
             meta = Meta.of(id=f"device-{i}-{kind}-port-{_key(name)}", kind="port",
                            device=dev.label, port=name, type=t.type, side=kind,
                            positions=str(t.positions))  # fmt: skip
             what = "interface" if kind == "interface" else f"{kind} port"
-            out.append(Use(connector_component(slug), translate(x0 + place.x, y + place.y),
+            out.append(Use(component(c.slug), translate(x0 + place.x, y + place.y),
                            title=f"{dev.label} · {what} {name} · {t.type}",
                            meta=meta, layer=PORTS))  # fmt: skip
     return out
@@ -929,12 +1000,16 @@ def _port_shapes(i: int, dev: Device, face: str, x0: float, y: float, side: str)
 PORTS = "equipment/ports"  # the layer of ports placed on devices
 
 
-@keywords("report", "ports")
+@keywords("report", "ports", "see_through")
 def elevation(rack: Rack, faces: tuple[str, ...] = FACES, *, report: RackReport | None = None,
-              ports: bool = False) -> Drawing:  # fmt: skip
+              ports: bool = False, see_through: bool = False) -> Drawing:  # fmt: skip
     """Front and rear elevations side by side, in mm, with unit numbers on the rails, each device
     labeled to fit, full-depth devices shown from behind on the other face, and devices with a
-    problem outlined. Devices carry a ``Meta`` (id ``device-<index>``, kind ``device``) for
+    problem outlined. As NetBox draws a rack, a face shows the devices mounted on it in their
+    role's color and the full-depth devices mounted on the other face from behind, in gray
+    under their own name; a half-depth device on the other face leaves its units free, unless
+    ``see_through`` outlines it, so a panel's rear ports (an enclosure's MPO trunks) can be
+    reviewed from the rear. Devices carry a ``Meta`` (id ``device-<index>``, kind ``device``) for
     ``to_svg(interactive=True)``. With ``ports``, devices with port templates show their ports
     (front ports on the face they are mounted on, rear ports from behind when full depth), each
     a ``Meta`` of kind ``port`` with id ``device-<index>-<front|rear>-port-<name>``, and the
@@ -951,6 +1026,8 @@ def elevation(rack: Rack, faces: tuple[str, ...] = FACES, *, report: RackReport 
         The rack's report; worked out by default.
     ports
         Whether to draw the devices' ports.
+    see_through
+        Whether to outline half-depth devices mounted on the other face, with their rear ports.
 
     Returns
     -------
@@ -971,6 +1048,7 @@ def elevation(rack: Rack, faces: tuple[str, ...] = FACES, *, report: RackReport 
         "unit-label": Style(layer="equipment/labels", color=MUTED),
         "face-title": Style(layer="notes", color=INK),
         "behind": Style(layer="equipment", fill="#efeeea", stroke="#b5b4ad", width=0.35, dash=True),
+        "see-through": Style(layer="equipment", stroke="#b5b4ad", width=0.35, dash=True),
         "behind-label": Style(layer="equipment/labels", color=MUTED),
         "problem": Style(layer="checks", stroke="#b42318", width=1.2),
         "device": Style(layer="equipment", fill="#898781", stroke="#52514e", width=0.35),
@@ -1017,15 +1095,17 @@ def elevation(rack: Rack, faces: tuple[str, ...] = FACES, *, report: RackReport 
 
         for i, dev in enumerate(rack.devices):
             dt = dev.device_type
-            if dev.position is None or dt.u_height == 0 or face not in dev.faces:
+            through = see_through and face not in dev.faces  # a half-depth device, from behind
+            if dev.position is None or dt.u_height == 0 or (face not in dev.faces
+                                                             and not through):  # fmt: skip
                 continue
             if dev.position < rt.starting_unit or dev.top > rt.top_unit + 1:
                 continue
             y, h = unit_top(dev.position, dt.u_height), dt.u_height * RACK_UNIT_MM
             seen_from_behind = face != dev.face
             role = f"role-{_key(dt.role.slug)}" if dt.role else "device"
-            style = "behind" if seen_from_behind else role
-            label = f"Behind: {dev.label}" if seen_from_behind else dev.label
+            style = "see-through" if through else "behind" if seen_from_behind else role
+            label = dev.label
             meta = Meta.of(id=f"device-{i}", kind="device", name=dev.label,
                            position=f"{dev.position:g}", face=dev.face,
                            u_height=f"{dt.u_height:g}")  # fmt: skip
@@ -1037,7 +1117,7 @@ def elevation(rack: Rack, faces: tuple[str, ...] = FACES, *, report: RackReport 
                            style="problem"))  # fmt: skip
             side = "rear" if seen_from_behind else "front"
             shown = []
-            if ports and (not seen_from_behind or dt.is_full_depth):
+            if ports and (not seen_from_behind or dt.is_full_depth or through):
                 shown = _port_shapes(i, dev, face, x0, y, side)
             room = (PORT_LABEL_MM - 4) if shown else RACK_WIDTH_MM - 2 * RAIL_MM - 16
             size = fit_size(label, min(LABEL_MM, h * 0.5), room, smallest=4.0)

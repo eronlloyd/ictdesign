@@ -202,9 +202,9 @@ class PortPlace:
 
 
 @keywords("u_height", "rows_", "group", "label_mm", "right_mm")
-def panel_layout(ports: int, slug: str, *, u_height: float = 1.0, rows_: int | None = None,
-                 group: int = 6, label_mm: float = 0.0, right_mm: float = 0.0
-                 ) -> list[PortPlace]:  # fmt: skip
+def panel_layout(ports: int, slug: str | Connector, *, u_height: float = 1.0,
+                 rows_: int | None = None, group: int = 6, label_mm: float = 0.0,
+                 right_mm: float = 0.0) -> list[PortPlace]:  # fmt: skip
     """Where ``ports`` connectors of type ``slug`` go on a panel ``u_height`` units high, in
     adapters of ``per_adapter`` ports (two LC to a duplex adapter, numbered top then bottom):
     adapters in ``rows_`` rows (as few as fit when None), left to right and top to bottom, in
@@ -216,7 +216,7 @@ def panel_layout(ports: int, slug: str, *, u_height: float = 1.0, rows_: int | N
     ports
         How many ports.
     slug
-        The connector's slug.
+        The connector's slug, or a ``Connector`` made for the purpose (a transceiver cage).
     u_height
         The panel's height, in rack units.
     rows_
@@ -240,7 +240,7 @@ def panel_layout(ports: int, slug: str, *, u_height: float = 1.0, rows_: int | N
     """
     if ports < 1:
         raise ConnectorError("A panel needs at least one port.")
-    c = connector(slug)
+    c = slug if isinstance(slug, Connector) else connector(slug)
     ports_in = ports
     ports = math.ceil(ports / c.per_adapter)  # adapters, laid out below
     height = u_height * RACK_UNIT_MM

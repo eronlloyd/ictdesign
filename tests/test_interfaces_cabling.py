@@ -103,7 +103,7 @@ def test_the_text_form_names_a_missing_interface():
 def test_elevations_draw_a_switchs_rj45_ports_and_cross_connects_reach_them():
     xc = parse(ROOM + "PP-1 1-4 to SW-1 1-4, cat6a, 1 m\n")
     svg = to_svg(elevation(xc.racks[0], ports=True))
-    assert svg.count('data-device="SW-1"') == 49  # 48 ports and the management port
+    assert svg.count('data-device="SW-1"') == 53  # 48 ports, 4 uplink cages, management
     assert 'data-id="device-2-interface-port-mgmt"' in svg
     assert "Not drawn" not in xc.drawing().desc
     assert xc.drawing().desc.startswith("4 cable runs")
