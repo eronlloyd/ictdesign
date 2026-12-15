@@ -188,6 +188,7 @@ nav = [
       { "modules.catalog" = "reference/modules/catalog.md" },
       { "modules.checks" = "reference/modules/checks.md" },
       { "modules.drawings" = "reference/modules/drawings.md" },
+      { "modules.halls" = "reference/modules/halls.md" },
       { "modules.ifc" = "reference/modules/ifc.md" },
       { "modules.interfaces" = "reference/modules/interfaces.md" },
       { "modules.rollup" = "reference/modules/rollup.md" },

@@ -39,6 +39,7 @@ plan's register is then the list of what to confirm.
 
 import math
 from dataclasses import dataclass, field
+from typing import Any
 
 from .._compat import keywords
 from ..data import rows as data_rows
@@ -59,7 +60,7 @@ from ..spaces.clearances import clearance
 from .reference import AvailabilityClass, PlanningError, availability_class, default, system
 
 __all__ = ["Requirement", "Draft", "Step", "Compute", "Network", "Hall", "Power", "Cooling",
-           "Support", "DEFAULT_MODULES", "compose"]  # fmt: skip
+           "Support", "DEFAULT_MODULES", "compose", "compose_draft"]  # fmt: skip
 
 DATA = "data/planning.toml"
 
@@ -164,6 +165,7 @@ class Draft:
     compute_racks: list[int] = field(default_factory=list)  # per phase
     fabric_strands: int = 0
     halls: list[Space] = field(default_factory=list)
+    stamps: dict[str, list] = field(default_factory=dict)  # hall: its module copies (Hall)
 
     def it_kw(self, space: Space) -> tuple[float, float]:
         """A space's IT load at full build, and the share of it to liquid."""
@@ -306,17 +308,29 @@ class Hall(Step):
     phase, a new hall when one holds ``racks_per_hall``. A space's area is its rows at a
     pitch of the rack's depth and the ``clearance``'s front and rear aisles shared between
     facing rows, each row as long as its racks plus an end aisle at each end, grown by
-    ``circulation`` (the MDA by its own default)."""
+    ``circulation`` (the MDA by its own default).
+
+    With a ``module`` (an ``ictdesign.modules.Module``: a row, a pod, a hall block), halls
+    are built of its copies instead: the compute racks fill each copy's racks in order, phase
+    by phase, a new copy when one is full and a new hall when one holds ``racks_per_hall``
+    racks' worth of whole copies. Each copy's lineups are rows (``POD-3 A``), a hall's area is
+    its copies on a near-square grid, grown by ``circulation``, and ``Draft.stamps`` holds
+    each hall's copies (``ictdesign.modules.plan_halls`` gives them with a floor for each)."""
 
     racks_per_row: int | None = None
     racks_per_hall: int | None = None
     clearance: str = "generic-cold-aisle"
     circulation: float | None = None
     prefix: str = "DH"
+    module: Any = None  # an ictdesign.modules.Module: halls of its copies
+    copy_prefix: str = ""  # copies' names; the module's kind in capitals by default
 
     STAGE = 30
 
     def apply(self, draft: Draft) -> None:
+        if self.module is not None:
+            self._of_modules(draft)
+            return
         per_row, row_src = _pick(self.racks_per_row, "racks-per-row")
         per_hall, hall_src = _pick(self.racks_per_hall, "racks-per-hall")
         per_row, per_hall = int(per_row), int(per_hall)
@@ -351,6 +365,77 @@ class Hall(Step):
                                  f"Hall: {len(s.rows)} rows with {c.name} ({self.clearance}, "
                                  f"data/clearances.toml), grown by {grow:g}: "
                                  f"{grow_src}")  # fmt: skip
+
+    def _of_modules(self, draft: Draft) -> None:
+        from ..modules.stamps import ModuleRack, SubModule, stamp
+
+        m = self.module
+
+        def lineups(mod, label: str = "") -> list[tuple[str, int]]:
+            out: dict[str, int] = {}
+            for x in mod.members:
+                if isinstance(x, ModuleRack):
+                    key = f"{label}{x.group or x.name}"
+                    out[key] = out.get(key, 0) + 1
+                elif isinstance(x, SubModule):
+                    for k, n in lineups(x.module, f"{label}{x.name} "):
+                        out[k] = out.get(k, 0) + n
+            return list(out.items())
+
+        rows = lineups(m)
+        per_copy = sum(n for _, n in rows)
+        if not per_copy or m.size_mm is None:
+            raise PlanningError(f"Hall: module {m.slug} needs racks and a size_mm to fill halls.")
+        per_hall, hall_src = _pick(self.racks_per_hall, "racks-per-hall")
+        copies_per_hall = max(1, int(per_hall) // per_copy)
+        prefix = self.copy_prefix or m.kind.upper()
+        src = (f"Hall: copies of module {m.slug} ({per_copy} racks a copy, {m.source or 'given'}),"
+               f" {copies_per_hall} copies a hall ({hall_src})")  # fmt: skip
+        halls: list[Space] = []
+        copies: dict[str, list[str]] = {}
+        fill = len(rows)  # lineups filled in the current copy; start a copy at the first rack
+        n_copies = 0
+        for phase, n in enumerate(draft.compute_racks, 1):
+            while n > 0:
+                if fill >= len(rows):
+                    if not halls or len(copies[halls[-1].name]) >= copies_per_hall:
+                        halls.append(Space(f"{self.prefix}-{len(halls) + 1}",
+                                           kind="computer-room", floor=1))  # fmt: skip
+                        copies[halls[-1].name] = []
+                    n_copies += 1
+                    copies[halls[-1].name].append(f"{prefix}-{n_copies}")
+                    fill = 0
+                label, size = rows[fill]
+                k = min(n, size)
+                halls[-1].rows.append(Row(f"{copies[halls[-1].name][-1]} {label}",
+                                          draft.compute_profile,
+                                          racks=_assumed(k, "owner", f"{src}, phase {phase}"),
+                                          phase=phase))  # fmt: skip
+                n -= k
+                fill += 1
+        draft.halls = halls
+        draft.plan.spaces[:0] = halls
+        w, d = m.size_mm
+        circ, circ_src = _pick(self.circulation, "hall-circulation-fraction")
+        for h in halls:
+            names = copies[h.name]
+            cols = math.ceil(math.sqrt(len(names)))
+            grid_rows = math.ceil(len(names) / cols)
+            draft.stamps[h.name] = [stamp(m, name, ((i % cols) * w, (i // cols) * d))
+                                    for i, name in enumerate(names)]  # fmt: skip
+            area = cols * w * grid_rows * d / 1e6 * (1 + circ)
+            h.area_m2 = _assumed(round(area, 1), "architectural",
+                                 f"Hall: {len(names)} copies of {m.slug} on a {cols} × "
+                                 f"{grid_rows} grid of {w:g} × {d:g} mm, grown by {circ:g}: "
+                                 f"{circ_src}")  # fmt: skip
+        c = clearance(self.clearance)
+        mda, mda_src = _pick(None, "mda-circulation-fraction")
+        for s in draft.plan.spaces:
+            if s.area_m2 is not None or not s.rows:
+                continue
+            s.area_m2 = _assumed(round(self._area(draft, s, c) * (1 + mda), 1), "architectural",
+                                 f"Hall: {len(s.rows)} rows with {c.name} ({self.clearance}, "
+                                 f"data/clearances.toml), grown by {mda:g}: {mda_src}")  # fmt: skip
 
     @staticmethod
     def _area(draft: Draft, space: Space, c) -> float:
@@ -585,6 +670,27 @@ def compose(requirement: Requirement, modules=None, *, revision: str = "") -> Ca
     CapacityPlan
         The plan.
     """
+    return compose_draft(requirement, modules, revision=revision).plan
+
+
+def compose_draft(requirement: Requirement, modules=None, *, revision: str = "") -> Draft:
+    """``compose``, keeping the draft: the plan with what each module left, such as the
+    copies of a module that ``Hall(module=...)`` put in each hall (``Draft.stamps``).
+
+    Parameters
+    ----------
+    requirement
+        The requirement.
+    modules
+        The modules; one of each with its defaults by default.
+    revision
+        The plan's revision.
+
+    Returns
+    -------
+    Draft
+        The draft, with its finished ``plan``.
+    """
     given = list(modules or [])
     kinds = {type(m) for m in given}
     given += [cls() for cls in DEFAULT_MODULES if cls not in kinds]
@@ -592,4 +698,4 @@ def compose(requirement: Requirement, modules=None, *, revision: str = "") -> Ca
                   CapacityPlan(requirement.name, revision))  # fmt: skip
     for m in sorted(given, key=lambda m: m.STAGE):
         m.apply(draft)
-    return draft.plan
+    return draft
