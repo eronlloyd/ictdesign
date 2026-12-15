@@ -41,6 +41,15 @@ class Fixture:
     rules: dict = field(default_factory=dict)  # routing.rules.Rules arguments, for S fixtures
     requests: tuple = ()  # routing.assign.Request, for F fixtures: many cables at once
     options: dict = field(default_factory=dict)  # routing.assign arguments, for F fixtures
+    zones: tuple = ()  # routing.horizontal.CeilingZone, for H fixtures
+    hook_runs: tuple = ()  # routing.horizontal.HookRun, for H fixtures
+
+    def horizontal(self, **kw):
+        """The fixture's ``routing.horizontal.route`` result, its arguments updated by ``kw``."""
+        from .horizontal import route
+
+        return route(self.layout, kw.pop("zones", self.zones), kw.pop("runs", self.hook_runs),
+                     **kw)  # fmt: skip
 
     def make_rules(self, **kw):
         """The fixture's ``routing.rules.Rules``, its arguments updated by ``kw``."""
@@ -368,11 +377,136 @@ def _f5() -> Fixture:
                    options={"congestion_factor": 0})  # fmt: skip
 
 
+# --- horizontal distribution (phase 3h) --------------------------------------------------------
+
+
+def _office(width_mm: float = 30000, depth_mm: float = 12000, *rooms) -> Layout:
+    from ..spaces.floor import Space
+
+    spaces = [Space("telecommunications-room", n, rect(x, y, 3000, 3000)) for n, x, y in
+              (rooms or (("TR-2", 0, 0),))]  # fmt: skip
+    return Layout(Floor("Level 2", rect(0, 0, width_mm, depth_mm)), spaces=spaces)
+
+
+def _outlet(tag: str, x: float, y: float, jacks: int = 2, served_from: str = "TR-2"):
+    from ..cabling.horizontal import Jack, Outlet
+
+    links = tuple(Jack(link=f"2TR.A01-35:{n:02d}") for n in range(1, jacks + 1))
+    plate = "2-port-wall" if jacks <= 2 else "4-port-wall"
+    return Outlet(tag, x, y, faceplate=plate, served_from=served_from, jacks=links)
+
+
+def _zone(name: str = "Office ceiling", outline=None, **values):
+    from .horizontal import CeilingZone
+
+    return CeilingZone(name, outline or rect(0, 0, 30000, 12000), values)
+
+
+def _hook(name: str, a, b, product: str = "generic:jhook-4"):
+    from .horizontal import HookRun
+
+    return HookRun(name, a, b, product)
+
+
+def _h1_layout(width_mm: float = 30000, x_mm: float = 20000, *rooms) -> Layout:
+    lay = _office(width_mm, 12000, *rooms)
+    lay.pathways.append(Way("Tray", ((1500, 1500), (1500, 6000)), elevation_mm=2900))
+    lay.outlets.append(_outlet("201-A", x_mm, 11900))
+    return lay
+
+
+def _h1() -> Fixture:
+    return Fixture("H1", "One TO: tray, a J-hook run by its ends, a drop in a wall",
+                   "Hooks within the spacing limit, one at each turn; length = runs + drop + "
+                   "slack", _h1_layout(), "", "", zones=(_zone(),),
+                   hook_runs=(_hook("JH-1", (1500, 6000), (20000, 6000)),))  # fmt: skip
+
+
+def _h2() -> Fixture:
+    lay = _h1_layout()
+    lay.floor.keepouts.append(Keepout("Duct D-1", rect(9000, 4500, 1500, 3000), kind="duct",
+                                      z_min_mm=2800, z_max_mm=3400))  # fmt: skip
+    return Fixture("H2", "A duct between a J-hook run's start and end",
+                   "Round it on the orthogonal grid; detour and extra hooks stated", lay, "", "",
+                   zones=(_zone(),),
+                   hook_runs=(_hook("JH-1", (1500, 6000), (20000, 6000)),))  # fmt: skip
+
+
+def _h3() -> Fixture:
+    lay = _office()
+    lay.outlets.append(_outlet("201-A", 20000, 6000))
+    zones = (_zone("West", rect(0, 0, 10000, 12000)),
+             _zone("Lobby", rect(10000, 0, 2000, 12000), access="hard-lid"),
+             _zone("East", rect(12000, 0, 18000, 12000)))  # fmt: skip
+    return Fixture("H3", "A hard-lid ceiling across the shortest way",
+                   "Routed round it, or refused if no other way; the access assumption named",
+                   lay, "", "", zones=zones)  # fmt: skip
+
+
+def _h4() -> Fixture:
+    lay = _h1_layout(100000, 79400, ("TR-2", 0, 0), ("TR-3", 97000, 0))
+    return Fixture("H4", "A TO 95 m from its TR by routed length",
+                   "Link length violation by 5 m; nearest TR that serves it named", lay, "", "",
+                   zones=(_zone(outline=rect(0, 0, 100000, 12000)),),
+                   hook_runs=(_hook("JH-1", (1500, 6000), (79400, 6000)),))  # fmt: skip
+
+
+def _h5_outlets(order: int = 1) -> list:
+    tags = [(f"2-{c}{r}", 4000 + c * 4000, 2000 + r * 2400) for c in range(8) for r in range(6)]
+    return [_outlet(t, x, y, served_from="") for t, x, y in tags[::order]]
+
+
+def _h5(order: int = 1) -> Fixture:
+    lay = _office(40000, 16000, ("TR-W", 0, 6000), ("TR-E", 37000, 6000))
+    lay.outlets += _h5_outlets(order)
+    return Fixture("H5", "48 TOs, two TRs, no served_by",
+                   "Each TO to the TR with the shorter link; ties by id; the same split under "
+                   "shuffled input", lay, "", "",
+                   zones=(_zone(outline=rect(0, 0, 40000, 16000)),))  # fmt: skip
+
+
+def _h7() -> Fixture:
+    lay = _h1_layout()
+    lay.outlets[:] = [_outlet(f"2-{k:02d}", 20000, 7000 + k * 600, jacks=4) for k in range(8)]
+    return Fixture("H7", "More cables on a J-hook run than its hooks are rated for",
+                   "A problem naming the cable count and the hooks' rating", lay, "", "",
+                   zones=(_zone(),),
+                   hook_runs=(_hook("JH-1", (1500, 6000), (20000, 6000),
+                                    "generic:jhook-2"),))  # fmt: skip
+
+
+def _h8(wall: bool = False) -> Fixture:
+    lay = _h1_layout()
+    box = rect(0, 5700, 30000, 600) if wall else rect(9000, 5700, 1200, 600)
+    lay.floor.keepouts.append(Keepout("Light L-1", box, kind="lighting", z_min_mm=2600,
+                                      z_max_mm=2743))  # fmt: skip
+    return Fixture("H8", "A J-hook run passing close to a light fixture",
+                   "Moved to keep the clearance, or a penalty and a report row", lay, "", "",
+                   zones=(_zone(),),
+                   hook_runs=(_hook("JH-1", (1500, 6000), (20000, 6000)),))  # fmt: skip
+
+
+def _h11() -> Fixture:
+    f = _h1()
+    return Fixture("H11", "A route through an assumed plenum",
+                   "Narrative lists every assumption it relies on, with its status; changing "
+                   "one changes the stamp", f.layout, "", "", zones=f.zones,
+                   hook_runs=f.hook_runs)  # fmt: skip
+
+
+def _h13() -> Fixture:
+    f = _h5(-1)
+    return Fixture("H13", "Shuffled TOs and zones",
+                   "Identical assignment, hook positions, lengths and stamp (as X1)", f.layout,
+                   "", "", zones=f.zones)  # fmt: skip
+
+
 _FIXTURES: dict[str, Callable[[], Fixture]] = {
     "G1": _g1, "G2": _g2, "G3": _g3, "G4": _g4, "G5": _g5, "G6": _g6, "G7": _g7, "G9": _g9,
     "G9b": _g9b, "B1": _b1, "F1": _f1, "F2": _f2, "F3": _f3, "F4": _f4, "F5": _f5,
     "S1": _s1, "S2": _s2, "S3": _s3, "S4": _s4, "S5": _s5, "S6": _s6, "S7": _s7,
-    "S8": _s8, "X0": _x0, "X1": _x1, "X2": _x2, "X3": _x3,
+    "S8": _s8, "X0": _x0, "X1": _x1, "X2": _x2, "X3": _x3, "H1": _h1, "H2": _h2, "H3": _h3,
+    "H4": _h4, "H5": _h5, "H7": _h7, "H8": _h8, "H11": _h11, "H13": _h13,
 }  # fmt: skip
 
 
