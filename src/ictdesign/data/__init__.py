@@ -59,7 +59,8 @@ catalog, starting with generic standard sizes) and ``security_hardware.toml`` (d
 categories by BHMA standard, lock functions and finishes) and ``security_video.toml``
 (observation task pixel densities and planning target heights for video surveillance) and
 ``pens.toml`` (the ISO 128-2 line widths drawing sets print in, and the pen each standard layer
-takes) and ``transport.toml`` (road envelopes and trailers that prefab modules ship on).
+takes) and ``transport.toml`` (road envelopes and trailers that prefab modules ship on) and
+``modules.toml`` (generic module types: rows, pods, power and cooling blocks, hall blocks).
 """
 
 import tomllib

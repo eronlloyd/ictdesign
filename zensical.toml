@@ -185,6 +185,7 @@ nav = [
     ] },
     { "Modules" = [
       "reference/modules/index.md",
+      { "modules.catalog" = "reference/modules/catalog.md" },
       { "modules.checks" = "reference/modules/checks.md" },
       { "modules.drawings" = "reference/modules/drawings.md" },
       { "modules.ifc" = "reference/modules/ifc.md" },
@@ -399,6 +400,7 @@ nav = [
       { "linetypes.toml" = "reference/data/linetypes.md" },
       { "micro_cables.toml" = "reference/data/micro_cables.md" },
       { "microtrench_cover.toml" = "reference/data/microtrench_cover.md" },
+      { "modules.toml" = "reference/data/modules.md" },
       { "nema_ve1.toml" = "reference/data/nema_ve1.md" },
       { "network.toml" = "reference/data/network.md" },
       { "ocp.toml" = "reference/data/ocp.md" },

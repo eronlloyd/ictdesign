@@ -1,0 +1,213 @@
+# Generic module types: rows, pods and the blocks that serve them, for examples and early
+# studies. Read by ictdesign.modules.catalog (#548). Each is a [[module]] table in the form
+# modules.dumps writes and modules.loads reads: members as arrays of tables (rack, a lineup
+# when it gives count; interface; keepout; space; submodule, by slug), positions as
+# at_mm = [x, y] in the module's own coordinates (y runs south on the plan), sizes in mm.
+#
+# These are not products. Their sizes follow common practice (a 40 ft and a 20 ft ISO
+# container's footprint for the prefab blocks, 600 mm cabinets in 1.2 m aisles) and their
+# ratings are planning assumptions, round numbers to replace with the project's own: every
+# row says so in its source (pending validation).
+
+[[module]]
+slug = "row-ai-5x40"
+name = "AI row, 5 racks at 40 kW"
+kind = "row"
+size_mm = [3000, 1070]
+source = "Generic planning type (ictdesign): 600 mm cabinets, 40 kW each, 75 % to liquid; ratings are assumptions to replace with the project's own (pending validation)"
+
+[[module.rack]]
+name = "R"
+count = 5
+rack_type = "generic-cabinet-42u-600x1070"
+at_mm = [0, 0]
+facing = "south"
+group = "A"
+profile = { slug = "ai-40", it_kw = 40, liquid_fraction = 0.75, weight_kg = 1400, depth_mm = 1070 }
+
+[[module]]
+slug = "pod-ai-10x40"
+name = "AI pod, 10 racks at 40 kW"
+kind = "pod"
+size_mm = [3000, 4540]
+source = "Generic planning type (ictdesign): two rows of five 40 kW racks back to back on a 1.2 m hot aisle, 2N power at 400 kW a path, 300 kW to liquid at ASHRAE W32 and 100 kW to air; ratings are assumptions to replace with the project's own (pending validation)"
+supplies = [{ service = "air_cooling_kw", rating = 100 }]
+
+[[module.rack]]
+name = "A"
+count = 5
+rack_type = "generic-cabinet-42u-600x1070"
+at_mm = [0, 600]
+facing = "north"
+group = "A"
+profile = { slug = "ai-40", it_kw = 40, liquid_fraction = 0.75, weight_kg = 1400, depth_mm = 1070 }
+
+[[module.rack]]
+name = "B"
+count = 5
+rack_type = "generic-cabinet-42u-600x1070"
+at_mm = [0, 2870]
+facing = "south"
+group = "B"
+profile = { slug = "ai-40", it_kw = 40, liquid_fraction = 0.75, weight_kg = 1400, depth_mm = 1070 }
+
+[[module.interface]]
+name = "PWR-A"
+kind = "power"
+at_mm = [0, 300]
+power_kw = 400
+system = "ac-3ph"
+voltage_v = 415
+path = "A"
+
+[[module.interface]]
+name = "PWR-B"
+kind = "power"
+at_mm = [0, 4240]
+power_kw = 400
+system = "ac-3ph"
+voltage_v = 415
+path = "B"
+
+[[module.interface]]
+name = "TCS"
+kind = "liquid"
+at_mm = [3000, 2270]
+power_kw = 300
+water_class = "W32"
+flow_l_min = 430
+
+[[module.interface]]
+name = "FIBER"
+kind = "network"
+at_mm = [1500, 0]
+ports = 16
+gbps = 800
+media = "MPO-16 SMF"
+
+[[module]]
+slug = "power-block-2mw"
+name = "Power block, 2 MW"
+kind = "power"
+size_mm = [12190, 2440]
+prefab = true
+source = "Generic planning type (ictdesign): switchgear and UPS in a 40 ft ISO container footprint (12.19 × 2.44 m), 2 MW at 415 V three phase on one path; ratings are assumptions to replace with the project's own (pending validation)"
+
+[[module.interface]]
+name = "OUT"
+kind = "power"
+at_mm = [6095, 2440]
+direction = "out"
+power_kw = 2000
+system = "ac-3ph"
+voltage_v = 415
+path = "A"
+
+[[module.interface]]
+name = "UTILITY"
+kind = "power"
+at_mm = [0, 1220]
+power_kw = 2100
+system = "ac-3ph"
+voltage_v = 13800
+
+[[module]]
+slug = "cooling-block-1mw"
+name = "Cooling block, 1 MW liquid"
+kind = "cooling"
+size_mm = [6058, 2438]
+prefab = true
+source = "Generic planning type (ictdesign): coolant distribution units and pumps in a 20 ft ISO container footprint (6.06 × 2.44 m), 1 MW to a technology cooling system at ASHRAE W32; flow for a 10 K rise; ratings are assumptions to replace with the project's own (pending validation)"
+
+[[module.interface]]
+name = "TCS"
+kind = "liquid"
+at_mm = [3029, 2438]
+direction = "out"
+power_kw = 1000
+water_class = "W32"
+flow_l_min = 1430
+
+[[module.interface]]
+name = "FWS"
+kind = "liquid"
+at_mm = [3029, 0]
+power_kw = 1000
+water_class = "W32"
+
+[[module.interface]]
+name = "PWR"
+kind = "power"
+at_mm = [0, 1219]
+power_kw = 60
+system = "ac-3ph"
+voltage_v = 415
+
+[[module]]
+slug = "network-room-4"
+name = "Network room, 4 cabinets"
+kind = "network"
+size_mm = [4800, 3600]
+source = "Generic planning type (ictdesign): a main distribution area of four 800 mm network cabinets in one row with 1.2 m aisles front and rear; ratings are assumptions to replace with the project's own (pending validation)"
+
+[[module.space]]
+name = "MDA"
+kind = "mda"
+at_mm = [0, 0]
+size_mm = [4800, 3600]
+
+[[module.rack]]
+name = "N"
+count = 4
+rack_type = "generic-cabinet-45u-800x1200"
+at_mm = [800, 1200]
+facing = "south"
+group = "N"
+profile = { slug = "network-10", it_kw = 10, width_mm = 800, depth_mm = 1200 }
+
+[[module.interface]]
+name = "SPINE"
+kind = "network"
+at_mm = [2400, 3600]
+direction = "out"
+ports = 64
+gbps = 800
+media = "MPO-16 SMF"
+
+[[module.interface]]
+name = "PWR"
+kind = "power"
+at_mm = [0, 1800]
+power_kw = 40
+system = "ac-3ph"
+voltage_v = 415
+
+[[module]]
+slug = "hall-block-4pod"
+name = "Prefab hall block, 4 AI pods"
+kind = "hall"
+size_mm = [6000, 9080]
+prefab = true
+source = "Generic planning type (ictdesign): four AI pods built and shipped as one hall block, the second row of pods mirrored so cold aisles meet; ratings are assumptions to replace with the project's own (pending validation)"
+
+[[module.submodule]]
+module = "pod-ai-10x40"
+name = "P1"
+at_mm = [0, 0]
+
+[[module.submodule]]
+module = "pod-ai-10x40"
+name = "P2"
+at_mm = [3000, 0]
+
+[[module.submodule]]
+module = "pod-ai-10x40"
+name = "P3"
+at_mm = [0, 4540]
+mirror = true
+
+[[module.submodule]]
+module = "pod-ai-10x40"
+name = "P4"
+at_mm = [3000, 4540]
+mirror = true
