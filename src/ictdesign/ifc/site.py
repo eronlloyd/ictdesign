@@ -69,7 +69,8 @@ _WORDS = (("basket", "basket"), ("wire mesh", "basket"), ("solid", "solid"),
           ("channel", "channel"), ("runway", "runway"), ("ladder", "ladder"),
           ("conduit", "conduit"), ("trunking", "wireway"), ("wireway", "wireway"))  # fmt: skip
 
-_KINDS = (("entrance", "entrance-room"), ("telecom", "telecommunications-room"),
+_KINDS = (("meet-me", "meet-me-room"), ("meet me", "meet-me-room"),
+          ("entrance", "entrance-room"), ("telecom", "telecommunications-room"),
           ("equipment room", "equipment-room"), ("data hall", "computer-room"),
           ("computer", "computer-room"), ("server", "computer-room"), ("mda", "mda"),
           ("electrical", "electrical-room"), ("elec", "electrical-room"),

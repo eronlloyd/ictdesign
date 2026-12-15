@@ -320,6 +320,7 @@ class Floor:
 
 SPACE_KINDS = {
     "entrance-room": ("ER", "Entrance room", "#f6e7c8"),
+    "meet-me-room": ("MMR", "Meet-me room", "#f3dcc2"),
     "mda": ("MDA", "Main distribution area", "#dbe9f8"),
     "ida": ("IDA", "Intermediate distribution area", "#dcefe9"),
     "hda": ("HDA", "Horizontal distribution area", "#e6e1f6"),
@@ -380,15 +381,18 @@ class Space:
 # Which spaces each kind may be cabled from, as TIA-942 and TIA-568 arrange them: an EDA from an
 # HDA, a ZDA (on its way from an HDA) or straight from an MDA; a ZDA from an HDA or MDA; an HDA
 # from an MDA or IDA; an IDA from an MDA; an MDA from the entrance room. A TR from the ER, a TE
-# from a TR or the ER, a work area from a TR or TE.
+# from a TR or the ER, a work area from a TR or TE. A meet-me room (MMR), where access providers
+# and tenants cross-connect in a colocation or multi-tenant building, is fed from the entrance
+# room and feeds an MDA or equipment room.
 SERVED_BY = {
     "eda": ("hda", "zda", "mda", "ida"),
     "zda": ("hda", "mda", "ida"),
     "hda": ("mda", "ida"),
     "ida": ("mda",),
-    "mda": ("entrance-room",),
+    "mda": ("entrance-room", "meet-me-room"),
     "entrance-room": (),
-    "equipment-room": ("entrance-room",),
+    "meet-me-room": ("entrance-room",),
+    "equipment-room": ("entrance-room", "meet-me-room"),
     "telecommunications-room": ("equipment-room", "entrance-room"),
     "telecommunications-enclosure": ("telecommunications-room", "equipment-room"),
     "work-area": ("telecommunications-room", "telecommunications-enclosure"),
