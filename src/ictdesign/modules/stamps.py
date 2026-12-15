@@ -155,6 +155,8 @@ class Module:
     variant (``variant``) made to the type it came from; copies stamped with overrides keep
     the type's slug, so they stay copies of one module. ``interfaces``
     (``modules.interfaces.Interface``) are where services cross its boundary, with ratings.
+    ``prefab`` marks a module built and shipped as one piece (a skid, a container, a prefab
+    hall block): IFC writes its copies as element assemblies, and a logical module's as groups.
 
     It lists its parts as ``parts.assembly.Line``s (each rack's type, its devices, and each
     sub-module), so ``parts.assembly.explode`` and ``bom`` work on its copies."""
@@ -168,6 +170,7 @@ class Module:
     supplies: tuple[Supply, ...] = ()
     overrides: tuple[Override, ...] = ()
     interfaces: tuple[Interface, ...] = ()
+    prefab: bool = False  # built as one piece (a skid, a container): an assembly in IFC
     level: str = field(default="element", init=False, repr=False)
     unit: str = field(default="each", init=False, repr=False)
 

@@ -423,6 +423,19 @@ class _Writer:
             if a in self.ports and b in self.ports:
                 self.e("IfcRelConnectsPorts", self.gid(f"rel:connects:{a}|{b}"), None, None, None,
                        self.ports[a], self.ports[b], None)  # fmt: skip
+        for g in m.groups:  # logical collections, written before the groups they are in
+            kw = {"GlobalId": g.global_id, "Name": g.name}
+            if g.description:
+                kw["Description"] = g.description
+            if g.object_type:
+                kw["ObjectType"] = g.object_type
+            self.objects[g.key] = self.e("IfcGroup", **kw)
+            self.psets(g.key, self.objects[g.key], g.psets)
+        for g in m.groups:
+            members = [self.objects[k] for k in g.members if k in self.objects]
+            if members:
+                self.e("IfcRelAssignsToGroup", self.gid(f"rel:group:{g.key}"), None, None, None,
+                       members, None, self.objects[g.key])  # fmt: skip
         systems: list = []
         for system in m.systems:
             sys_obj = self.e("IfcDistributionSystem", system.global_id, None, system.name, None,

@@ -26,7 +26,9 @@ smaller modules), stamped on a floor as many times as the design needs, turned a
   its copies and links, the interface, roll-up and BOM schedules, and the module type sheet
   and the stamped plan sheet.
 
-A module's IFC mapping comes in the next phase of #548.
+* ``ifc``: ``module_ifc``, the IFC model of a floor with copies: a prefab copy as an
+  ``IfcElementAssembly`` of its parts, typed by its module, a logical one as an ``IfcGroup``,
+  each with its roll-up in ``ICT_Module``.
 """
 
 from .checks import KINDS, ModuleFit, Problem, check, check_module, fit
@@ -42,6 +44,7 @@ from .drawings import (
     stamped_plan,
     stamped_sheet,
 )
+from .ifc import module_ifc
 from .interfaces import (
     INTERFACE_KINDS,
     POWER_SYSTEMS,
@@ -86,4 +89,4 @@ __all__ = ["Module", "ModuleError", "ModuleRack", "Override", "SubModule", "arra
            "placed", "Route", "Trailer", "Opening", "Haul", "routes", "trailers",
            "transport", "KIND_COLORS", "module_layout", "module_plan", "stamped_plan",
            "interface_table", "rollup_table", "rollup_record", "bom_table", "module_sheet",
-           "stamped_sheet"]  # fmt: skip
+           "stamped_sheet", "module_ifc"]  # fmt: skip

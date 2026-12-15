@@ -187,6 +187,7 @@ nav = [
       "reference/modules/index.md",
       { "modules.checks" = "reference/modules/checks.md" },
       { "modules.drawings" = "reference/modules/drawings.md" },
+      { "modules.ifc" = "reference/modules/ifc.md" },
       { "modules.interfaces" = "reference/modules/interfaces.md" },
       { "modules.rollup" = "reference/modules/rollup.md" },
       { "modules.stamps" = "reference/modules/stamps.md" },
