@@ -20,6 +20,7 @@ through a square junction such as cable runway's without a radius kit. Where no 
 the radius, the error names the turns that are too tight.
 """
 
+import dataclasses
 import heapq
 import math
 from dataclasses import dataclass, fields
@@ -61,6 +62,7 @@ class Route:
     slack_mm: int
     stamp: str
     bend_radius_mm: float = 0.0  # the least radius it was routed to keep; 0: no square turns
+    findings: tuple = ()  # what its rules found on it (routing.rules.Finding), when it had any
 
     @property
     def tightest_mm(self) -> int | None:
@@ -107,7 +109,8 @@ def _bends(e: Edge, need: float) -> bool:
 
 
 def shortest(graph: Graph, a: str, b: str, *, slack_mm: int = 0, cable=None,
-             bend_radius_mm: float | None = None) -> Route:  # fmt: skip
+             bend_radius_mm: float | None = None, rules=None,
+             avoid: frozenset[str] = frozenset()) -> Route:  # fmt: skip
     """The cheapest route from rack ``a`` to rack ``b`` (their keys, ``rack:A01``).
 
     Parameters
@@ -125,6 +128,11 @@ def shortest(graph: Graph, a: str, b: str, *, slack_mm: int = 0, cable=None,
         keep.
     bend_radius_mm
         The least inside radius every turn must keep, in place of the cable's.
+    rules
+        The rules it keeps (``routing.rules.Rules``): hard rules take edges out, soft rules add
+        to their cost, and the route's ``findings`` hold what every rule found on it.
+    avoid
+        Keys of components the route may not use (for alternatives).
 
     Returns
     -------
@@ -142,19 +150,40 @@ def shortest(graph: Graph, a: str, b: str, *, slack_mm: int = 0, cable=None,
 
         need = bend_radius(cable)[0]
     need = need or 0.0
-    found = _search(graph, a, b, need)
+    found = _search(graph, a, b, need, rules, avoid)
     if found is None:
-        loose = _search(graph, a, b, -1.0)
+        loose = _search(graph, a, b, -1.0, None, avoid)
         if loose is None:
             raise RoutingError(f"No pathway route joins {a} and {b}.")
-        tight = [f"{e.key} ({e.radius_mm} mm)" for e in loose[2] if not _bends(e, need)]
-        keep = f"a bend radius of {need:g} mm" if need else "its cables from square turns"
-        raise RoutingError(f"No route from {a} to {b} keeps {keep}; the shortest turns too "
-                           f"tightly at {', '.join(tight)}.")  # fmt: skip
+        why = [f"{e.key} ({e.radius_mm} mm)" for e in loose[2] if not _bends(e, need)]
+        if why:
+            keep = f"a bend radius of {need:g} mm" if need else "its cables from square turns"
+            raise RoutingError(f"No route from {a} to {b} keeps {keep}; the shortest turns too "
+                               f"tightly at {', '.join(why)}.")  # fmt: skip
+        ruled = [f.message for e in loose[2] for f in rules.judge(e) if f.action == "pruned"]
+        raise RoutingError(f"No route from {a} to {b} keeps its rules: "
+                           f"{' '.join(dict.fromkeys(ruled))}")  # fmt: skip
     cost, path, taken = found
-    stamp = digest({"version": ALGORITHM_VERSION, "graph": graph.stamp, "request":
-                    {"a": a, "b": b, "slack_mm": slack_mm, "bend_radius_mm": need}})  # fmt: skip
-    return Route(a, b, path, taken, cost, slack_mm, stamp, need)
+    request = {"a": a, "b": b, "slack_mm": slack_mm, "bend_radius_mm": need,
+               "avoid": sorted(avoid), "rules": _rules_data(rules)}  # fmt: skip
+    stamp = digest({"version": ALGORITHM_VERSION, "graph": graph.stamp, "request": request})
+    route = Route(a, b, path, taken, cost, slack_mm, stamp, need)
+    if rules is not None:
+        soft = [f for e in taken for f in rules.judge(e) if f.action in ("penalty", "penetration")]
+        route = dataclasses.replace(route, findings=(*soft, *rules.check(route)))
+    return route
+
+
+def _rules_data(rules) -> object:
+    """What the stamp records of ``rules``: its rows, barriers, plenums and listing."""
+    if rules is None:
+        return None
+    return {
+        "rows": rules.rows,
+        "barriers": [repr(b) for b in rules.barriers],
+        "plenums": [repr(p) for p in rules.plenums],
+        "listing": rules.cable_listing,
+    }
 
 
 def _way(p, rest) -> tuple[int, int, int]:
@@ -168,7 +197,7 @@ def _way(p, rest) -> tuple[int, int, int]:
     return 0, 0, 0
 
 
-def _search(graph: Graph, a: str, b: str, need: float):
+def _search(graph: Graph, a: str, b: str, need: float, rules=None, avoid=frozenset()):
     """Dijkstra on labels from rack ``a`` to rack ``b``, taking only the turns a cable needing
     ``need`` mm of radius may take (any, when ``need`` is negative)."""
     for r in (a, b):
@@ -197,6 +226,8 @@ def _search(graph: Graph, a: str, b: str, need: float):
                 continue  # no turning back inside a fitting
             if need >= 0 and not _bends(e, need):
                 continue
+            if e.key in avoid or (rules is not None and not rules.allows(e)):
+                continue
             nxt = e.other(here)
             if graph.nodes[nxt].kind == "rack" and nxt != b:
                 continue
@@ -205,7 +236,8 @@ def _search(graph: Graph, a: str, b: str, need: float):
                 continue  # it would double back
             back = _way(pts[-1], pts[-2::-1])  # from where it arrives back along the edge
             state2 = (nxt, e.key if e.kind == "fitting" else "", (-back[0], -back[1], -back[2]))
-            label = (cost + edge_cost(e), (*path, nxt))
+            step = edge_cost(e) if rules is None else edge_cost(e) + rules.extra(e)
+            label = (cost + step, (*path, nxt))
             if state2 in done or (state2 in best and best[state2] <= label):
                 continue
             best[state2] = label

@@ -405,6 +405,7 @@ nav = [
       { "rf_materials.toml" = "reference/data/rf_materials.md" },
       { "rf_passives.toml" = "reference/data/rf_passives.md" },
       { "rf_propagation.toml" = "reference/data/rf_propagation.md" },
+      { "routing_rules.toml" = "reference/data/routing_rules.md" },
       { "security_hardware.toml" = "reference/data/security_hardware.md" },
       { "security_video.toml" = "reference/data/security_video.md" },
       { "sor.toml" = "reference/data/sor.md" },

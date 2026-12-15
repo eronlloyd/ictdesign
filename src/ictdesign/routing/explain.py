@@ -1,0 +1,180 @@
+"""Why a route is the one it is: the narrative of a routing request, as data and as prose.
+
+``explain(graph, a, b, ...)`` routes as ``shortest`` does and says how it got there:
+
+* the rules it applied, each with its kind and source;
+* what the rules took out of the search, and why;
+* the route, its cost and what the rules found on it;
+* the best **alternatives**: for each component the route uses, the best route that avoids
+  it, kept when it differs, cheapest first; each says the part of the tie order it lost on
+  (violations, cost, length, mated pairs, penetrations, hops, node ids) and by how much.
+
+The same request always gives the same narrative, word for word.
+
+>>> from ictdesign.routing import build
+>>> from ictdesign.routing.catalog import fixture
+>>> f = fixture("S3")
+>>> n = explain(build(f.layout), f.a, f.b, rules=f.make_rules())
+>>> n.alternatives[0].lost_on
+'pruned'
+>>> print(n.text().splitlines()[0])
+Route from rack:A01 to rack:A02: 10.90 m, 10 hops, 0 violations.
+"""
+
+import dataclasses
+from dataclasses import dataclass, fields
+
+from .graph import Graph, RoutingError
+from .search import Cost, Route, edge_cost, shortest
+
+
+@dataclass(frozen=True, slots=True)
+class Alternative:
+    """A route the winner beat: what it ``avoids`` (the component key it was asked to keep
+    off), the ``route`` (None when there is none), and the part of the order it ``lost_on``
+    with how much worse it is there (``by``). ``lost_on`` is ``pruned`` when the only way
+    round it is a route the rules rule out."""
+
+    avoids: str
+    route: Route | None
+    lost_on: str
+    by: int
+
+
+@dataclass(frozen=True)
+class Narrative:
+    """The narrative of one request: the ``route``, the ``rules`` applied (slug, kind,
+    source), what they ``pruned`` and the ``alternatives``."""
+
+    route: Route
+    rules: tuple[tuple[str, str, str], ...]
+    pruned: tuple
+    alternatives: tuple[Alternative, ...]
+
+    def data(self) -> dict:
+        """The narrative as plain data, for JSON."""
+        r = self.route
+        return {
+            "a": r.a, "b": r.b, "length_mm": r.length_mm, "stamp": r.stamp,
+            "cost": {f.name: getattr(r.cost, f.name) for f in fields(r.cost)},
+            "keys": list(r.keys),
+            "rules": [list(x) for x in self.rules],
+            "pruned": [[f.rule, f.key, f.message] for f in self.pruned],
+            "findings": [[f.rule, f.action, f.key, f.message] for f in r.findings],
+            "alternatives": [{"avoids": x.avoids, "lost_on": x.lost_on, "by": x.by,
+                              "keys": list(x.route.keys) if x.route else None,
+                              "length_mm": x.route.length_mm if x.route else None}
+                             for x in self.alternatives],
+        }  # fmt: skip
+
+    def text(self) -> str:
+        """The narrative in sentences, one fact to a line."""
+        r = self.route
+        lines = [f"Route from {r.a} to {r.b}: {r.length_mm / 1000:.2f} m, {r.cost.hops} hops, "
+                 f"{r.cost.violations} violations."]  # fmt: skip
+        lines.append("Through " + ", ".join(k for k in r.keys if not k.startswith("rack:")) + ".")
+        if self.rules:
+            lines.append("Rules applied: " + ", ".join(f"{s} ({k})" for s, k, _ in self.rules)
+                         + ".")  # fmt: skip
+        for f in self.pruned:
+            lines.append(f"Ruled out: {f.message}")
+        for f in r.findings:
+            lines.append(f"{f.action.capitalize()}: {f.message}")
+        for x in self.alternatives:
+            if x.route is None and x.lost_on == "pruned":
+                lines.append(f"Avoiding {x.avoids}: no route the rules allow.")
+            elif x.route is None:
+                lines.append(f"Avoiding {x.avoids}: no route.")
+            elif x.lost_on == "pruned":
+                lines.append(f"Without its rules: {x.route.length_mm / 1000:.2f} m, ruled out at "
+                             f"{x.avoids}.")  # fmt: skip
+            else:
+                what = "The shortest" if x.avoids == "nothing" else f"Avoiding {x.avoids}"
+                lines.append(f"{what}: {x.route.length_mm / 1000:.2f} m, lost on "
+                             f"{x.lost_on.replace('_', ' ')} by {x.by}.")  # fmt: skip
+                lines += [f"  {f.action.capitalize()}: {f.message}" for f in x.route.findings]
+        return "\n".join(lines)
+
+
+def _lost_on(win: Route, alt: Route) -> tuple[str, int]:
+    for f in fields(Cost):
+        a, b = getattr(win.cost, f.name), getattr(alt.cost, f.name)
+        if a != b:
+            return f.name, b - a
+    return "node_ids", 0
+
+
+def explain(graph: Graph, a: str, b: str, *, alternatives: int = 3, **kw) -> Narrative:
+    """Route from rack ``a`` to rack ``b`` as ``shortest`` does (``kw`` goes to it) and say
+    why: the rules, what they pruned, and up to ``alternatives`` routes it beat.
+
+    Parameters
+    ----------
+    graph
+        The routing graph.
+    a
+        The key of the rack it starts from.
+    b
+        The key of the rack it ends at.
+    alternatives
+        How many alternatives to keep.
+    **kw
+        Passed on to ``shortest`` (``rules``, ``cable``, ``bend_radius_mm``, ``slack_mm``).
+
+    Returns
+    -------
+    Narrative
+        The narrative.
+    """
+    win = shortest(graph, a, b, **kw)
+    rules = kw.get("rules")
+    applied: tuple[tuple[str, str, str], ...] = ()
+    pruned: tuple = ()
+    if rules is not None:
+        applied = tuple((s, r["kind"], r["source"]) for s, r in rules.rows.items())
+        pruned = tuple({f.key: f for f in rules.pruned(graph)}.values())
+    loose = {k: v for k, v in kw.items() if k != "rules"}
+    pruned_alts = []
+    if rules is not None:  # the cheapest route with no rules, when it is not the winner
+        try:
+            free = shortest(graph, a, b, **loose)
+        except RoutingError:
+            free = None
+        if free is not None and free.nodes != win.nodes:
+            hit = sorted({f.key for f in pruned if f.key in free.keys})
+            if hit:
+                pruned_alts.append(Alternative(", ".join(hit), free, "pruned", 0))
+            else:  # allowed, but the rules made it dearer: score it as they do
+                cost = Cost()
+                for e in free.edges:
+                    cost = cost + edge_cost(e) + rules.extra(e)
+                soft = tuple(f for e in free.edges for f in rules.judge(e)
+                             if f.action in ("penalty", "penetration", "problem"))  # fmt: skip
+                scored = dataclasses.replace(free, cost=cost, findings=soft)
+                pruned_alts.append(Alternative("nothing", scored, *_lost_on(win, scored)))
+    seen = {win.nodes, *(x.route.nodes for x in pruned_alts if x.route)}
+    found: list[Alternative] = []
+    for key in win.keys:
+        if key.startswith("rack:"):
+            continue
+        avoid = frozenset({key})
+        try:
+            alt = shortest(graph, a, b, avoid=avoid, **kw)
+        except RoutingError:
+            try:
+                shortest(graph, a, b, avoid=avoid, **loose)
+            except RoutingError:
+                found.append(Alternative(key, None, "none", 0))
+            else:
+                found.append(Alternative(key, None, "pruned", 0))
+            continue
+        if alt.nodes in seen:
+            continue
+        seen.add(alt.nodes)
+        found.append(Alternative(key, alt, *_lost_on(win, alt)))
+    ranked = sorted(found, key=lambda x: (x.route is None, x.route.cost if x.route else Cost(),
+                                          x.route.nodes if x.route else (), x.avoids))  # fmt: skip
+    return Narrative(win, applied, pruned, tuple(pruned_alts + ranked)[:alternatives])
+
+
+__all__ = ["Alternative", "Narrative", "explain"]

@@ -5,7 +5,7 @@ isometric view that shows the heights a route climbs and drops through.
 import itertools
 import math
 
-from ..draw import Circle, Drawing, Line, Polyline, Style, Text
+from ..draw import Circle, Drawing, Line, Polygon, Polyline, Rect, Style, Text
 from ..draw.text import text_width
 from ..spaces.floor import ROUTE_COLORS, Layout, floor_plan
 from .bends import BendPoint, bends
@@ -115,6 +115,36 @@ def _nearest_on_box(box, x: float, y: float) -> tuple[float, float]:
     return min(max(x, box[0]), box[2]), min(max(y, box[1]), box[3])
 
 
+def _rules_layer(d: Drawing, graph: Graph, rules) -> None:
+    """Plenums as shaded areas, rated barriers as heavy lines with their sleeves, and every edge
+    a hard rule takes out drawn over in red, dashed, on the ``routing/rules`` layer."""
+    d.styles.update({
+        "rule-plenum": Style(fill="#fff3bf", stroke="#e8b100", width=10.0, opacity=0.6,
+                             layer="routing/rules"),
+        "rule-barrier": Style(stroke="#c92a2a", width=50.0, layer="routing/rules"),
+        "rule-sleeve": Style(fill="#ffffff", stroke="#c92a2a", width=12.0, layer="routing/rules"),
+        "rule-pruned": Style(stroke="#c92a2a", width=40.0, dash=True, layer="routing/rules"),
+        "rule-label": Style(color="#c92a2a", layer="routing/rules"),
+    })  # fmt: skip
+    for pl in rules.plenums:
+        d.add(Polygon(tuple(pl.outline), style="rule-plenum", title=f"{pl.name} (plenum)"))
+        x, y = pl.outline[0]
+        d.add(Text(x + 100, y + 200, f"{pl.name} (plenum)", 150, anchor="start",
+                   style="rule-label"))  # fmt: skip
+    for b in rules.barriers:
+        d.add(Polyline(tuple(b.points), style="rule-barrier", title=f"{b.name}, {b.rating_h:g} h"))
+        x, y = b.points[0]
+        d.add(Text(x + 120, y + 250, f"{b.name} ({b.rating_h:g} h)", 150, anchor="start",
+                   style="rule-label"))  # fmt: skip
+        for sx, sy in b.sleeves:
+            d.add(Rect(sx - 90, sy - 90, 180, 180, style="rule-sleeve", title="Sleeve"))
+    keys = {f.key for f in rules.pruned(graph)}
+    for e in graph.edges:
+        if e.key in keys:
+            d.add(Polyline(tuple(p[:2] for p in e.points), style="rule-pruned",
+                           title=f"{e.key}: ruled out"))  # fmt: skip
+
+
 def _bend_tag(b: BendPoint) -> str:
     if b.radius_mm is None:
         return f"{b.name} free"
@@ -137,7 +167,7 @@ def _label(r: Route) -> str:
 
 
 def plan(layout: Layout, graph: Graph, routes: list[Route] | tuple[Route, ...] = (), *,
-         nodes: bool = True, title: str | None = None, marks: bool = True,
+         nodes: bool = True, title: str | None = None, marks: bool = True, rules=None,
          **judge) -> Drawing:  # fmt: skip
     """The floor plan with the routing graph drawn over it (runs solid, the ways through
     fittings dashed, drops lighter, ports and joints as small circles) and each route in its
@@ -160,6 +190,9 @@ def plan(layout: Layout, graph: Graph, routes: list[Route] | tuple[Route, ...] =
         The drawing's title, in place of the layout's name.
     marks
         Whether to mark each route's bends.
+    rules
+        The ``routing.rules.Rules`` routed with: its plenums, rated barriers and sleeves are
+        drawn, and the edges its hard rules take out marked in red.
     **judge
         Passed on to ``routing.bends``.
 
@@ -170,6 +203,8 @@ def plan(layout: Layout, graph: Graph, routes: list[Route] | tuple[Route, ...] =
     """
     d = floor_plan(layout, clearances=False, problems=False, title=title)
     _styles(d, routes)
+    if rules is not None:
+        _rules_layer(d, graph, rules)
     for e in graph.edges:
         d.add(Polyline(tuple(p[:2] for p in e.points), style=f"graph-{e.kind}"
                        if e.kind in ("run", "fitting", "drop") else "graph-run",

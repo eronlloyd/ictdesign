@@ -38,9 +38,12 @@ radius is more than 101 mm finds no route here (``shortest(..., cable=...)``).
 """
 
 from .bends import BendPoint, bends, loss_db
+from .explain import Alternative, Narrative, explain
 from .graph import ALGORITHM_VERSION, Edge, Graph, Node, RoutingError, build
+from .rules import Barrier, Finding, Plenum, Rules
 from .search import Cost, Route, shortest
 from .views import iso, plan
 
-__all__ = ["ALGORITHM_VERSION", "BendPoint", "Cost", "Edge", "Graph", "Node", "Route",
-           "RoutingError", "bends", "build", "iso", "loss_db", "plan", "shortest"]  # fmt: skip
+__all__ = ["ALGORITHM_VERSION", "Alternative", "Barrier", "BendPoint", "Cost", "Edge",
+           "Finding", "Graph", "Narrative", "Node", "Plenum", "Route", "Rules", "RoutingError",
+           "bends", "build", "explain", "iso", "loss_db", "plan", "shortest"]  # fmt: skip
