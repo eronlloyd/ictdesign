@@ -45,6 +45,12 @@ class Cost:
                     self.penetrations + other.penetrations, self.hops + other.hops)  # fmt: skip
 
 
+# Between two edges a cable goes straight on: every turn is inside an edge (a fitting's sweep,
+# a drop's bends). Ways are about 1000 long, so their dot product is 10**6 times the cosine of
+# the angle between them; 30 degrees at most.
+STRAIGHT = round(1_000_000 * math.cos(math.radians(30)))
+
+
 def edge_cost(e: Edge) -> Cost:
     """The cost of one edge: its length, and one hop."""
     return Cost(cost_mm=e.length_mm, length_mm=e.length_mm, hops=1)
@@ -246,8 +252,9 @@ def _search(graph: Graph, a: str, b: str, need: float, rules=None, avoid=frozens
             if graph.nodes[nxt].kind == "rack" and nxt != b:
                 continue
             leave, arrive = _ways(ways, e, here)
-            if came[0] * leave[0] + came[1] * leave[1] + came[2] * leave[2] < 0:
-                continue  # it would double back
+            if came != (0, 0, 0) and (came[0] * leave[0] + came[1] * leave[1]
+                                      + came[2] * leave[2]) < STRAIGHT:  # fmt: skip
+                continue  # it would turn a corner where nothing sweeps it round, or double back
             state2 = (nxt, e.key if e.kind == "fitting" else "", arrive)
             step = edge_cost(e) if rules is None else edge_cost(e) + rules.extra(e)
             label = (cost + step, (*path, nxt))

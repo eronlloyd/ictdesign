@@ -66,7 +66,9 @@ def test_g3_the_crossing_with_a_vertical_tee_routes_through_it():
     assert tee in r.keys and any(k.startswith("riser:") for k in r.keys)
     assert r.rise_mm == (2400 - 2000) + (3300 - 2000) + (3300 - 2400)
     reach, radius = 355.6, 304.8 + 101.6 / 2  # a 12x4 ladder's vertical sweep, centerline
-    bend = 2 * (reach - radius) + radius * math.pi / 2
+    # each bend also climbs the half depth from the run (at the tray's underside) to the
+    # riser's centerline, where the vertical arm's mouth is
+    bend = 2 * (reach - radius) + radius * math.pi / 2 + 101.6 / 2
     riser = (3300 + 50.8 - reach) - (2400 + 50.8 + reach)
     hand = (7700 - reach) + bend + riser + bend + (5335 - reach) + _drop(400) + _drop(1300)
     assert abs(r.length_mm - hand) <= _rounding(r)
@@ -224,7 +226,7 @@ def test_edges_are_canonical_and_route_points_are_continuous():
     pts = r.points()
     assert pts[0][2] == g.nodes[f.a].at[2] and pts[-1][2] == g.nodes[f.b].at[2]  # rack tops
     assert all(isinstance(v, int) for p in pts for v in p)
-    assert isinstance(r.edges[0], Edge) and ALGORITHM_VERSION == 1
+    assert isinstance(r.edges[0], Edge) and ALGORITHM_VERSION == 2
 
 
 def test_unknown_rack():

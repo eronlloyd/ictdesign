@@ -15,16 +15,12 @@ from ictdesign.routing.assign import Request, assign
 from ictdesign.routing.catalog import _cab, _room, _tray, fixture, ids
 from ictdesign.routing.verify import verify, verify_assignment
 
-# What the checker found in the catalog on its first run (2026-12-14). Each is a defect in the
-# engine, not in the checker, kept as a strict expected failure until it is fixed, so a fix
-# shows up here (as an unexpected pass) and the entry is then removed.
-FOUND = {
-    "G5": "the drop off the end waterfall lands 18 mm in front of the cabinet, not on it",
-    "B1": "a vertical bend whose reach is shorter than its centerline radius is given the "
-    "arc's length (199 mm), shorter than the 219 mm between its mouths",
-    "S1": "two pathways of different services meet end to end with no fitting, and the graph "
-    "joins them at a square corner the search then takes",
-}
+# What the checker found in the catalog on its first run (2026-12-14), each a defect in the
+# engine, fixed in ALGORITHM_VERSION 2: S1 took a square corner where a shared tray met telecom
+# trays with no fitting, B1's vertical bend was shorter than the way between its mouths, and
+# G5's drop off an end waterfall landed 18 mm in front of the cabinet. A new finding goes here
+# as a strict expected failure until it is fixed.
+FOUND: dict[str, str] = {}
 
 
 def _routes():

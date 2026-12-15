@@ -62,7 +62,7 @@ from ..spaces.keys import rack_key
 from ..spaces.rack_views import frame
 from ..spaces.routes import drops
 
-ALGORITHM_VERSION = 1  # bumped whenever the same layout would give a different graph or route
+ALGORITHM_VERSION = 2  # bumped whenever the same layout would give a different graph or route
 
 Point3i = tuple[int, int, int]
 
@@ -275,6 +275,9 @@ def _through(c: Component, di, dj) -> tuple[float, int, int | None, str, list]:
     r = inside + (c.depth_mm if vertical else c.width_mm) / 2  # centerline radius
     t = min(r * math.tan(turn / 2), reach)
     length = 2 * (reach - t) + r * turn
+    if vertical:  # the vertical arm's mouth is on the centerline, lift above the plan arm's
+        length += lift
+    length = max(length, math.dist(mi, mj))  # never shorter than the way between its mouths
     ti = (x + di[0] * t, y + di[1] * t, z + di[2] * t + (lift if di[2] else 0.0))
     tj = (x + dj[0] * t, y + dj[1] * t, z + dj[2] * t + (lift if dj[2] else 0.0))
     arc = []
@@ -402,7 +405,7 @@ def _drops(layout: Layout, b: _Builder, parts: list[Component]) -> None:
         fall = falls.get((key, w.name))
         for heading, run in _headings(b, here, w.name):
             _approach(b, here, rack, key, w.name, heading, run, d.vertical_mm,
-                      w.kind == "overhead", fall, fall_radius)  # fmt: skip
+                      w.kind == "overhead", fall, fall_radius, p.box_mm)  # fmt: skip
 
 
 def _run_node(b: _Builder, pathway: str, point, id_: str) -> str | None:
@@ -439,7 +442,9 @@ def _bearing(v) -> str:
 
 def _approach(b: _Builder, here: str, rack: str, key: str, pathway: str,
               heading: tuple[float, float], run: float, vertical: float, overhead: bool,
-              fall: Component | None, radius: float) -> None:  # fmt: skip
+              fall: Component | None, radius: float,
+              box: tuple[float, float, float, float] = (-math.inf, -math.inf, math.inf,
+                                                        math.inf)) -> None:  # fmt: skip
     """The way a cable coming along the pathway (``heading``) leaves it at node ``here`` for
     ``rack``: it sweeps off the run as it goes, never round a square corner.
 
@@ -501,9 +506,13 @@ def _approach(b: _Builder, here: str, rack: str, key: str, pathway: str,
     arc = [(ex + ux * radius * math.sin(t), ey + uy * radius * math.sin(t),
             z - radius + radius * math.cos(t)) for t in _quarter()]  # fmt: skip
     down = max(vertical - radius, 0.0)
-    end = (ex + ux * radius, ey + uy * radius, z - radius - down)
+    off = (ex + ux * radius, ey + uy * radius, z - radius)  # where it leaves the curve
+    # It comes down onto the rack's top: where the curve ends past the rack's edge (an end
+    # waterfall short of the cabinet), it drapes back over the rest of the way down.
+    end = (min(max(off[0], box[0]), box[2]), min(max(off[1], box[1]), box[3]), z - radius - down)
     across = math.dist(lead[0][:2], (ex, ey))
-    b.edge(start, rack, "drop", key, across + radius * math.pi / 2 + down, pathway=pathway,
+    b.edge(start, rack, "drop", key, across + radius * math.pi / 2 + math.dist(off, end),
+           pathway=pathway,
            turn_deg=90, radius_mm=math.floor(radius), plane="vertical",
            points=[*lead, *arc, end], rise_mm=round(vertical))  # fmt: skip
 
