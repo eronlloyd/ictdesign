@@ -39,6 +39,7 @@ from dataclasses import dataclass, field
 
 from ..geometry.plan import Box, area_and_centroid, boxes_overlap, clip_to_box
 from ..parts.assembly import Occurrence
+from ..precision import EPS
 from ..problems import Problem as BaseProblem
 from ..spaces.capacity import Basis
 from .rollup import rollup
@@ -240,8 +241,8 @@ def check(copies: Iterable[Occurrence], *, layout=None, basis: Basis | None = No
         for b in cr.balances:
             if not b.ok:
                 path = f" on path {b.path}" if b.path else ""
-                out.append(Problem("supply", f"{cr.name} needs {b.demand:,.6g} of {b.service}"
-                                   f"{path} and supplies {b.supply:,.6g}.",
+                out.append(Problem("supply", f"{cr.name} needs {b.demand_value:,.6g} of {b.service}"
+                                   f"{path} and supplies {b.supply_value:,.6g}.",
                                    (cr.name, b.service)))  # fmt: skip
     # A copy's own power and cooling shortfalls are the supply problems above.
     copy_names = [cr.name for cr in r.copies]
@@ -309,7 +310,7 @@ def fit(module: Module, layout, *, start: tuple[float, float] | None = None,
     size = module.size_mm
     assert size is not None  # set by Module itself
     w, h = size if not rotation_deg % 180 else (size[1], size[0])
-    cols, rows = int((fx1 - x0) // w + 1e-9), int((fy1 - y0) // h + 1e-9)
+    cols, rows = int((fx1 - x0) // w + EPS), int((fy1 - y0) // h + EPS)
     if cols < 1 or rows < 1:
         return ModuleFit(0, (), "floor")
     places = grid(module, rows, cols, start=(x0, y0), names=names, rotation_deg=rotation_deg,

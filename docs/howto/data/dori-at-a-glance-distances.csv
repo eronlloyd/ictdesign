@@ -1,0 +1,10 @@
+id,camera,identify_m,recognize_m,observe_m,detect_m,source
+2-mp-90-deg,"2 MP (1920 px), 90°",3.8,7.7,15.4,38.4,"IEC 62676-4:2014, observation categories, by reference (data/security_video.toml)"
+2-mp-60-deg,"2 MP (1920 px), 60°",6.7,13.3,26.6,66.5,"IEC 62676-4:2014, observation categories, by reference (data/security_video.toml)"
+2-mp-30-deg,"2 MP (1920 px), 30°",14.3,28.7,57.3,143.3,"IEC 62676-4:2014, observation categories, by reference (data/security_video.toml)"
+4-mp-90-deg,"4 MP (2560 px), 90°",5.1,10.2,20.5,51.2,"IEC 62676-4:2014, observation categories, by reference (data/security_video.toml)"
+4-mp-60-deg,"4 MP (2560 px), 60°",8.9,17.7,35.5,88.7,"IEC 62676-4:2014, observation categories, by reference (data/security_video.toml)"
+4-mp-30-deg,"4 MP (2560 px), 30°",19.1,38.2,76.4,191.1,"IEC 62676-4:2014, observation categories, by reference (data/security_video.toml)"
+8-mp-90-deg,"8 MP (3840 px), 90°",7.7,15.4,30.7,76.8,"IEC 62676-4:2014, observation categories, by reference (data/security_video.toml)"
+8-mp-60-deg,"8 MP (3840 px), 60°",13.3,26.6,53.2,133.0,"IEC 62676-4:2014, observation categories, by reference (data/security_video.toml)"
+8-mp-30-deg,"8 MP (3840 px), 30°",28.7,57.3,114.6,286.6,"IEC 62676-4:2014, observation categories, by reference (data/security_video.toml)"

@@ -49,6 +49,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
 from ..parts.assembly import Occurrence
+from ..precision import within
 from .checks import Problem
 from .rollup import Supply, rollup
 from .stamps import FACINGS, Module, ModuleError, name_of
@@ -187,7 +188,7 @@ def placed(copy: Occurrence) -> list[PlacedInterface]:
         x, y = copy.at.point(*i.at)
         side = _side(module, *i.at)
         if side:
-            dx, dy = copy.at.direction(*FACINGS[side])
+            dx, dy = copy.at.direction(FACINGS[side])
             side = next(f for f, v in FACINGS.items() if (round(v[0]), round(v[1])) ==
                         (round(dx), round(dy)))  # fmt: skip
         out.append(PlacedInterface(f"{name_of(copy)}/{i.name}", i.kind, i.direction, x, y, side))
@@ -235,7 +236,7 @@ def _mismatch(src: Interface, dst: Interface) -> str:
             return f"{src.system} feeds {dst.system}"
         if src.voltage_v and dst.voltage_v:
             tol = max(src.tolerance_pct, dst.tolerance_pct) / 100 * dst.voltage_v
-            if abs(src.voltage_v - dst.voltage_v) > tol + 1e-9:
+            if not within(abs(src.voltage_v - dst.voltage_v), tol):
                 return f"{src.voltage_v:g} V feeds {dst.voltage_v:g} V"
     if (src.kind == "liquid" and src.water_class and dst.water_class
             and water_class_c(src.water_class) > water_class_c(dst.water_class)):  # fmt: skip
@@ -295,7 +296,7 @@ def check_links(copies: Iterable[Occurrence], links: Sequence[Link]) -> list[Pro
                                (ln.source, ln.load)))  # fmt: skip
         demand = _demand(dst, loads.get(ln.load.split("/")[0]))
         if demand is not None:
-            if dst.power_kw is not None and demand > dst.power_kw + 1e-9:
+            if dst.power_kw is not None and not within(demand, dst.power_kw):
                 out.append(Problem("overload", f"{ln.load} carries {demand:,.6g} kW over its "
                                    f"{dst.power_kw:,.6g} kW rating.", (ln.load,)))  # fmt: skip
             drawn[ln.source] = drawn.get(ln.source, 0.0) + demand
@@ -303,7 +304,7 @@ def check_links(copies: Iterable[Occurrence], links: Sequence[Link]) -> list[Pro
             ports[ln.source] = ports.get(ln.source, 0) + dst.ports
     for name, kw in drawn.items():
         cap = ends[name].power_kw
-        if cap is not None and kw > cap + 1e-9:
+        if cap is not None and not within(kw, cap):
             out.append(Problem("overload", f"{name} is asked for {kw:,.6g} kW and provides "
                                f"{cap:,.6g} kW.", (name,)))  # fmt: skip
     for name, n in ports.items():

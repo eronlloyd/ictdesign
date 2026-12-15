@@ -57,10 +57,16 @@ from .shapes import (
     Slot,
     Style,
     Text,
+    TextBackground,
     Use,
 )
+from .symbols import Pieces, layer_style, shape_points, symbol_parts
 from .text import CAP_HEIGHT, DESCENT, LINE_SPACING, baselines, text_width
 from .transform import IDENTITY, Transform
+
+HALO_FRACTION = 0.125  # a text halo's default width, as a fraction of the text size
+PADDING_FRACTION = 0.25  # a text background's default padding, as a fraction of the size
+SHADOW_FRACTION = 0.1  # how far a text shadow falls by default, as a fraction of the size
 
 # A segment of a path: ("M", x, y) moves the pen, ("L", x, y) draws a line to a point,
 # ("A", cx, cy, r, start, sweep) draws along the circle about (cx, cy) from ``start`` degrees
@@ -78,7 +84,8 @@ class PathOp:
     """A path, filled and stroked. ``width`` is in drawing units and ``dash`` the lengths of
     its dashes and gaps (``draw.drawing.dash_pattern``), both before the enclosing transform.
     ``role`` says what part of its ``source`` shape it draws: ``""`` for the shape itself,
-    else ``"hatch"``, ``"arrow"``, ``"bore"``, ``"band"`` or ``"edge"``; ``hatch`` names the
+    else ``"hatch"``, ``"arrow"``, ``"bore"``, ``"band"``, ``"edge"``, ``"symbol"``, or a
+    label's ``"background"`` or ``"shadow"``; ``hatch`` names the
     pattern a hatch draws; ``element`` gives a ``Rect``, ``Circle`` or ``Line`` as it was made
     (``("rect", x, y, w, h, rx)``, ``("circle", cx, cy, r)``, ``("line", x1, y1, x2, y2)``),
     for an output that has its own element for it."""
@@ -117,6 +124,8 @@ class TextOp:
     layer: str = "0"
     source: object = None
     hidden: bool = False  # as ``PathOp.hidden``
+    halo: str = ""  # a color drawn round the letters, under them, so they read on anything
+    halo_width: float = 0.0  # how far the halo reaches past the letters, in drawing units
 
     def corners(self) -> list[tuple[float, float]]:
         """The corners of the box the text takes, as ``draw.drawing.text_box``."""
@@ -468,6 +477,46 @@ def _near(p: tuple[float, float], q: tuple[float, float]) -> bool:
     return abs(p[0] - q[0]) < 1e-9 and abs(p[1] - q[1]) < 1e-9
 
 
+def label_box(op: TextOp, background: TextBackground) -> list[tuple[float, float]]:
+    """The outline of a text background round a placed label: its box, padded, as a rectangle,
+    a rounded rectangle or an ellipse, turned with the text.
+
+    Parameters
+    ----------
+    op
+        The label, placed.
+    background
+        The background.
+
+    Returns
+    -------
+    list[tuple[float, float]]
+        The outline's points.
+    """
+    w = text_width(op.text, op.size)
+    x0 = {"start": 0.0, "middle": -w / 2, "end": -w}[op.anchor]
+    top = op.rows[0][1] - op.size * CAP_HEIGHT
+    bottom = op.rows[-1][1] + op.size * DESCENT
+    pad = op.size * PADDING_FRACTION if background.padding is None else background.padding
+    left, right, top, bottom = x0 - pad, x0 + w + pad, top - pad, bottom + pad
+    if background.shape == "ellipse":  # through the padded box's corners
+        cx, cy = (left + right) / 2, (top + bottom) / 2
+        a, b = (right - left) / 2 * math.sqrt(2), (bottom - top) / 2 * math.sqrt(2)
+        local = [(cx + a * math.cos(math.radians(t)), cy + b * math.sin(math.radians(t)))
+                 for t in range(0, 360, 10)]  # fmt: skip
+    elif background.shape == "round":  # half the height round: a pill on one line
+        r = min((bottom - top) / 2, (right - left) / 2)
+        local = []
+        for cx, cy, start in ((right - r, top + r, 270), (right - r, bottom - r, 0),
+                              (left + r, bottom - r, 90), (left + r, top + r, 180)):  # fmt: skip
+            local += [(cx + r * math.cos(math.radians(t)), cy + r * math.sin(math.radians(t)))
+                      for t in range(start, start + 91, 15)]  # fmt: skip
+    else:
+        local = [(left, top), (right, top), (right, bottom), (left, bottom)]
+    rot = Transform.rotate(op.rotate)
+    return [(op.x + px + 0.0, op.y + py + 0.0) for px, py in (rot.vector(x, y) for x, y in local)]
+
+
 def polyline(points, closed: bool = False) -> tuple[Segment, ...]:
     """The segments through ``points``, closed back to the first if ``closed``.
 
@@ -580,12 +629,16 @@ class _Lowering:
                     raise TypeError(f"Cannot draw {kind.__name__}.")
             layer = inherited if known and kind is not Group and kind is not Use else (
                 self.d.layer_of(it, inherited))  # fmt: skip
-            if kind in _STYLED and self.d.style(it, self.theme, state=self.state).visible is False:
-                if self.keep_hidden:
-                    mine: list = []
-                    fn(self, it, layer, mine)
-                    out.extend(_hide(op) for op in mine)
-                continue
+            if kind in _STYLED:
+                s = self.d.style(it, self.theme, state=self.state)
+                if s.symbol and kind in _SYMBOLIZED:
+                    fn = _Lowering.symbolized
+                if s.visible is False:
+                    if self.keep_hidden:
+                        mine: list = []
+                        fn(self, it, layer, mine)
+                        out.extend(_hide(op) for op in mine)
+                    continue
             fn(self, it, layer, out)
         return tuple(out)
 
@@ -679,8 +732,65 @@ class _Lowering:
 
     def label(self, it: Text, layer: str, out: list) -> None:
         s = self.d.style(it, self.theme, state=self.state)
-        out.append(self.text(it.x, it.y, it.text, it.size, s.color, it.anchor, it.rotate, layer,
-                             it, it.valign, it.line_spacing))  # fmt: skip
+        op = self.text(it.x, it.y, it.text, it.size, s.color, it.anchor, it.rotate, layer, it,
+                       it.valign, it.line_spacing)  # fmt: skip
+        halo = it.halo or s.halo  # the label's own halo first, then its style's
+        if halo:
+            width = it.halo_width if it.halo else s.halo_width
+            op = replace(op, halo=halo, halo_width=width or it.size * HALO_FRACTION)
+        bg, shadow = s.background, s.shadow
+        box = label_box(op, bg) if bg is not None else None
+        if shadow is not None:  # under the background, or under the letters with none
+            dx = it.size * SHADOW_FRACTION if shadow.dx is None else shadow.dx
+            dy = it.size * SHADOW_FRACTION if shadow.dy is None else shadow.dy
+            if box is not None and bg is not None:
+                moved = [(x + dx, y + dy) for x, y in box]
+                out.append(PathOp(polyline(moved, closed=True), layer, shadow.color, bg.opacity,
+                                  source=it, role="shadow"))  # fmt: skip
+            else:
+                out.append(replace(op, x=op.x + dx, y=op.y + dy, color=shadow.color, halo="",
+                                   source=None))  # fmt: skip
+        if box is not None and bg is not None:
+            width = (bg.width if bg.width is not None else self.sw) if bg.stroke else 0.0
+            out.append(PathOp(polyline(box, closed=True), layer, bg.fill, bg.opacity, bg.stroke,
+                              width, source=it, role="background"))  # fmt: skip
+        out.append(op)
+
+    def symbolized(self, it, layer: str, out: list) -> None:
+        """A shape whose style has a symbol: each of its layers, bottom to top, then the
+        shape's hatch and arrowheads, as one shape drawn in parts."""
+        s = self.d.style(it, self.theme, state=self.state)
+        closed = isinstance(it, (Rect, Circle, Polygon))
+        own, element = _segments(it)
+        points = shape_points(it)
+        parts: list = []
+        for sym, moved in symbol_parts(s.symbol or (), points, closed, type(it).__name__):
+            fill, opacity, stroke, width, dash, _ = self.look(layer_style(sym))
+            if isinstance(moved, Pieces):  # markers, hashes, an arrow: one path of them all
+                if moved.runs:
+                    segs = tuple(g for run, shut in moved.runs for g in polyline(run, closed=shut))
+                    filled = moved.closed
+                    parts.append(PathOp(segs, layer, fill if filled else None,
+                                        opacity if filled else None, stroke, width, dash, it,
+                                        "symbol"))  # fmt: skip
+                continue
+            elem: tuple
+            segs, elem = (own, element) if moved is None else (polyline(moved, closed=closed), ())
+            if moved is not None and isinstance(it, Circle):  # a circle moved is a circle
+                r = max(it.r + getattr(sym, "offset", 0.0), 0.0)
+                segs, elem = circle(it.cx, it.cy, r), ("circle", it.cx, it.cy, r)
+            parts.append(PathOp(segs, layer, fill if closed else None, opacity if closed else None,
+                                stroke, width, dash, it, "symbol", "", elem))  # fmt: skip
+        if closed:
+            self.hatch(it, s, layer, parts)
+        if isinstance(it, Line) and it.arrow:
+            width = s.width if s.width is not None else self.sw
+            tip = _top_stroke(s.symbol) or s.stroke
+            for head in arrowheads(it, max(width * 6, self.d.font * 0.6)):
+                parts.append(PathOp(polyline(head, closed=True), layer, fill=tip, source=it,
+                                    role="arrow"))  # fmt: skip
+        out.append(GroupOp("shape", tuple(parts), meta=getattr(it, "meta", NO_META),
+                           title=getattr(it, "title", ""), layer=layer, source=it))  # fmt: skip
 
     def named(self, it) -> Style | None:
         """What a shape's named style sets (the theme's over the drawing's), or None."""
@@ -728,6 +838,10 @@ class _Lowering:
         """A closed shape and, after it, its hatch's strokes."""
         s = self.d.style(it, self.theme, state=self.state)
         out.append(self.path(it, segments, layer, s, closed=True, element=element))
+        self.hatch(it, s, layer, out)
+
+    def hatch(self, it, s: Style, layer: str, out: list) -> None:
+        """A closed shape's hatch strokes, if its look has a hatch."""
         if s.hatch is None:
             return
         segs = hatch_segments(hatch_outline(it), s.hatch, units=self.d.units, dot=self.sw * 0.5)
@@ -752,6 +866,34 @@ def _hide(op):
 
 
 _STYLED = frozenset((Rect, Circle, Polygon, Polyline, Curve, Arc, Line, Text))
+_SYMBOLIZED = frozenset((Rect, Circle, Polygon, Polyline, Curve, Arc, Line))
+
+
+def _top_stroke(symbol) -> str | None:
+    """The color of a symbol's top line, for a line's arrowheads."""
+    return next((lay.stroke for lay in reversed(symbol) if lay.stroke), None)
+
+
+def _segments(it) -> tuple[tuple, tuple]:
+    """A shape's own path segments, and its element (a rect, circle or line as made)."""
+    if isinstance(it, Rect):
+        return rect(it.x, it.y, it.w, it.h, rx=it.rx), ("rect", it.x, it.y, it.w, it.h, it.rx)
+    if isinstance(it, Circle):
+        return circle(it.cx, it.cy, it.r), ("circle", it.cx, it.cy, it.r)
+    if isinstance(it, Polygon):
+        return polyline(it.points, closed=True), ()
+    if isinstance(it, Polyline):
+        return polyline(it.points), ()
+    if isinstance(it, Line):
+        segs = (("M", float(it.x1), float(it.y1)), ("L", float(it.x2), float(it.y2)))
+        return segs, ("line", it.x1, it.y1, it.x2, it.y2)
+    if isinstance(it, Curve):
+        p = [(float(x), float(y)) for x, y in it.points]
+        return (("M", *p[0]), *(("C", *p[i], *p[i + 1], *p[i + 2])
+                                for i in range(1, len(p), 3))), ()  # fmt: skip
+    x, y = it.point(it.start)  # an Arc
+    return (("M", x, y), ("A", float(it.cx), float(it.cy), float(it.r), float(it.start),
+                          it.sweep)), ()  # fmt: skip
 
 
 def _mark(self: _Lowering, it, layer: str, out: list) -> None:

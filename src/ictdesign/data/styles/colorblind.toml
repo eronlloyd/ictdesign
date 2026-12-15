@@ -1,0 +1,32 @@
+# Built-in style: the library's status colors in a palette that readers with the common forms
+# of color blindness tell apart (the Okabe and Ito palette: blue, orange, vermilion), for
+# the tray fill plan (pathways.routing.fill_plan); over the limit is dashed too. Colors chosen by
+# ictdesign.dev from the published palette; no table is reproduced here.
+
+[style]
+name = "Colorblind-safe status colors"
+schema = 1
+source = "ictdesign.dev"
+description = "Fill statuses in blue, orange and vermilion, which colorblind readers tell apart"
+
+[styles.fill-ok]
+fill = "#0072b2"
+stroke = "#0072b2"
+
+[styles.fill-ok-tag]
+stroke = "#0072b2"
+
+[styles.fill-dense]
+fill = "#e69f00"
+stroke = "#e69f00"
+
+[styles.fill-dense-tag]
+stroke = "#e69f00"
+
+[styles.fill-over]
+fill = "#d55e00"
+stroke = "#d55e00"
+dash = true
+
+[styles.fill-over-tag]
+stroke = "#d55e00"

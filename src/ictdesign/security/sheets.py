@@ -48,6 +48,21 @@ hardware set (a hexagon), placed clear of the swings and of each other:
 >>> d = door_plan(room, [WallOpening(4, 915, 2134, hinge="end", swing="in", tag="101")], s)
 >>> sorted(t.text for t in d.items if type(t).__name__ == "Text")
 ['01', '101']
+
+``camera_schedule`` lists the cameras of a coverage layout (``security.coverage``), one row
+each: resolution, field of view, mount, facing, the stretch of floor (m) where it serves each
+observation task, and, given ``recording.Stream``\\s, its bit rate and storage:
+
+>>> from ictdesign.security.coverage import Placement
+>>> from ictdesign.security.recording import Stream
+>>> from ictdesign.security.video import Camera, Mount
+>>> cam = Camera("C1", h_px=2560, v_px=1440, hfov_deg=90)
+>>> c1 = Placement(cam, Mount(height_m=3.0, tilt_deg=15), (300, 300), facing_deg=-45)
+>>> t = camera_schedule([c1], streams=[Stream("C1", mbps=6, retention_days=30)])
+>>> [c.label for c in t.columns][6:10]
+['Identify (m)', 'Recognize (m)', 'Observe (m)', 'Detect (m)']
+>>> print(t.csv().splitlines()[1])
+C1,2560 x 1440,90,3,15,-45,1.2-4.9,4.9-10.1,10.1-20.4,20.4-51.2,6,1.94
 """
 
 from ..draw import Drawing
@@ -57,8 +72,9 @@ from ..draw.tags import Tag, place
 from ..spaces.walls import Wall, WallOpening, plan_shapes
 from .doors import category, finish, lock_function
 from .schedule import Schedule
+from .video import DORI
 
-__all__ = ["door_plan", "door_schedule", "hardware_schedule"]
+__all__ = ["camera_schedule", "door_plan", "door_schedule", "hardware_schedule"]
 
 DOOR_COLUMNS = (
     Column("Door", 14, key="tag"),
@@ -73,6 +89,18 @@ DOOR_COLUMNS = (
     Column("Frame", 24, key="frame"),
     Column("Fire rating", 24, "end", unit="min", key="rating"),
     Column("Set", 10, key="set"),
+)
+
+CAMERA_COLUMNS = (
+    Column("Camera", 16, key="camera"),
+    Column("Resolution", 28, unit="px", key="resolution"),
+    Column("HFOV", 14, "end", unit="deg", key="hfov", format="g"),
+    Column("Height", 14, "end", unit="m", key="height", format="g"),
+    Column("Tilt", 12, "end", unit="deg", key="tilt", format="g"),
+    Column("Facing", 14, "end", unit="deg", key="facing", format="g"),
+    *(Column(t.capitalize(), 20, "end", unit="m", key=t) for t in DORI[::-1]),
+    Column("Bit rate", 16, "end", unit="Mbit/s", key="mbps", format="g"),
+    Column("Storage", 16, "end", unit="TB", key="storage", format=".2f"),
 )
 
 HARDWARE_COLUMNS = (
@@ -183,3 +211,32 @@ def door_plan(
     d.add(*plan_shapes(room_walls, openings, wall_width=wall_width))
     d.add(*(s for p in placed for s in p.shapes()))
     return d.fit(2 * tag_size)
+
+
+def camera_schedule(
+    placements, *, streams=(), title: str = "Camera schedule", size: float = 2.0
+) -> Table:
+    """The camera schedule: one row per ``coverage.Placement``, in order, with the stretch of
+    floor (m) it serves each DORI task at, and the bit rate and storage of its stream from
+    ``streams`` (``recording.Stream``, matched by camera name; blank where none)."""
+    from .coverage import bands
+
+    by_name = {s.camera: s for s in streams}
+    records = []
+    for p in placements:
+        served = {t: f"{a / 1000:.1f}-{b / 1000:.1f}" for t, a, b in bands(p)}
+        s = by_name.get(p.name)
+        records.append(
+            {
+                "camera": p.name,
+                "resolution": f"{p.camera.h_px} x {p.camera.v_px}",
+                "hfov": round(p.camera.hfov_deg, 1),
+                "height": p.mount.height_m,
+                "tilt": p.mount.tilt_deg,
+                "facing": p.facing_deg,
+                **served,
+                "mbps": s.mbps if s else None,
+                "storage": s.storage_tb if s else None,
+            }
+        )
+    return Table.from_records(title, list(CAMERA_COLUMNS), records, size=size)

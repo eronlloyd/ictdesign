@@ -6,6 +6,10 @@ uses, the digits each output keeps, and how results are reported (#497).
 rounded only where it is written out or shown, and a check compares the unrounded value with its
 limit.
 
+The routing engine (``ictdesign.routing``) is the one exception: it holds lengths in whole
+millimeters, so that ties between routes are exact and the same layout always gives the same
+route (#534).
+
 **Compared.** Three tolerances, each for one kind of question:
 
 * ``EPS`` (1e-9, relative to the limit, absolute below 1): float noise. A computed value

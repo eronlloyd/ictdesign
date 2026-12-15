@@ -123,3 +123,11 @@ def test_stamped_sheet_puts_checks_in_the_notes():
     assert sheet.notes_title == "Module checks"
     ss.sheets.append(sheet)
     assert ss.check() == []
+
+
+def test_plans_write_as_svg_with_interface_data():
+    from ictdesign.draw.svg import svg_file
+
+    svg = svg_file(module_plan(pod())).decode()
+    assert 'data-id="pod/PWR-A"' in svg and 'data-service="power"' in svg
+    assert b"POD-2" in svg_file(stamped_plan(hall(), grid(pod(), 1, 2, names="POD-{n}")))

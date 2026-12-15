@@ -28,7 +28,7 @@ redundancy scheme and its floor loading are the same checks a capacity plan gets
 >>> one = r.copies[0]
 >>> one.it_kw, one.liquid_kw, one.air_kw, one.weight_kg
 (320.0, 240.0, 80.0, 11200)
->>> [(b.service, b.path, b.demand, b.supply) for b in one.balances][:2]
+>>> [(b.service, b.path, b.demand_value, b.supply_value) for b in one.balances][:2]
 [('power_kw', 'A', 320.0, 400.0), ('power_kw', 'B', 320.0, 400.0)]
 >>> r.it_kw, r.facility_kw
 (960.0, 1200.0)
@@ -50,6 +50,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 
 from ..parts.assembly import Occurrence, bom
+from ..precision import at_least
 from ..spaces.capacity import (
     Basis,
     CapacityPlan,
@@ -105,25 +106,25 @@ class Supply:
 
 @dataclass(frozen=True, slots=True)
 class Balance:
-    """One service of one copy: what its members need (``demand``, None where nothing in the
-    module draws on it, as for uplinks) against what it supplies (``supply``, None where it
+    """One service of one copy: what its members need (``demand_value``, None where nothing in the
+    module draws on it, as for uplinks) against what it supplies (``supply_value``, None where it
     declares none) on a ``path``."""
 
     service: str
     path: str
-    demand: float | None
-    supply: float | None
+    demand_value: float | None
+    supply_value: float | None
 
     @property
     def margin(self) -> float | None:
         """Supply less demand; None where either is unknown."""
-        if self.demand is None or self.supply is None:
+        if self.demand_value is None or self.supply_value is None:
             return None
-        return round(self.supply - self.demand, 6)
+        return round(self.supply_value - self.demand_value, 6)
 
     @property
     def ok(self) -> bool:
-        return self.margin is None or self.margin >= -1e-9
+        return self.margin is None or at_least(self.margin, 0.0)
 
 
 @dataclass(frozen=True, slots=True)

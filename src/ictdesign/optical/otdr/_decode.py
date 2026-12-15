@@ -400,6 +400,12 @@ def _checksum(data: bytes, layout: Layout, values: dict, positions: dict, strict
     computed = crc16(data[:end], c.poly, c.init, c.refin, c.refout, c.xorout)
     if computed == stored:
         return True
+    if c.zeroed:
+        # The other way makers compute it: over the whole file, the value's bytes as zero.
+        size = _struct(layout.byte_order, _FMT["u16"]).size
+        whole = data[:end] + bytes(size) + data[end + size :]
+        if crc16(whole, c.poly, c.init, c.refin, c.refout, c.xorout) == stored:
+            return True
     if not c.confirmed:
         return None  # the table doesn't yet know how makers compute it
     message = f"checksum {stored:#06x} does not match the file's {computed:#06x}"
@@ -478,16 +484,22 @@ def _unwrap(raw: array, modulus: int) -> tuple[array, int]:
     anchor = next((i for i, v in enumerate(raw) if v < band), None)
     if anchor is None:
         return raw, 0
-    out = [int(v) for v in raw]
+    # Only a value in the top eighth can move, so only those are visited: the rest of a trace
+    # of thousands of samples is left alone. Each is judged against its neighbor on the
+    # anchor's side as that neighbor now reads, so they are taken in order away from the anchor.
+    high = [i for i, v in enumerate(raw) if v >= band]
+    out: list[int] | None = None
     moved = 0
-    for order in (range(anchor + 1, len(out)), range(anchor - 1, -1, -1)):
-        for i in order:
-            v = out[i]
-            ref = out[i - 1] if i > anchor else out[i + 1]
-            if v >= band and abs(v - modulus - ref) < abs(v - ref):
-                out[i] = v - modulus
-                moved += 1
-    return (array("q", out), moved) if moved else (raw, 0)
+    for i in [i for i in high if i > anchor] + [i for i in reversed(high) if i < anchor]:
+        v = raw[i]
+        values = raw if out is None else out
+        ref = values[i - 1] if i > anchor else values[i + 1]
+        if abs(v - modulus - ref) < abs(v - ref):
+            if out is None:
+                out = raw.tolist()
+            out[i] = v - modulus
+            moved += 1
+    return (array("q", out), moved) if out is not None else (raw, 0)
 
 
 def _last_event_ends(trace: Trace, layout: Layout, kinds: list[str]) -> Trace:

@@ -39,6 +39,7 @@ IfcElementAssembly SUPPORTINGASSEMBLY pathway:Runway:1:support:1
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from itertools import pairwise
 from typing import TYPE_CHECKING, Any
@@ -50,40 +51,31 @@ from .mapping import resolve
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..cabling.connections import Cable, Plant
+    from ..draw.styles import StyleSheet
     from ..pathways.components import Component
     from ..spaces.floor import Layout, PlacedRack
 
 __all__ = ["Geometry", "Port", "Element", "ElementType", "System", "IfcModel", "IfcModelError",
-           "ifc_model", "route_text", "STYLES"]  # fmt: skip
+           "ifc_model", "route_text", "STYLES", "PHASES", "element_record",
+           "surface"]  # fmt: skip
 
 Point3 = tuple[float, float, float]
 Value = tuple[str, Any]  # an IFC measure or value type and the value, such as ("IfcLabel", "A")
 
 RACK_UNIT_MM = 44.45
-# Surface colors (red, green, blue, transparency), by what they show.
-STYLES: dict[str, tuple[float, float, float, float]] = {
-    "space": (0.82, 0.86, 0.90, 0.85),
-    "keepout": (0.85, 0.35, 0.30, 0.6),
-    "cabinet": (0.18, 0.19, 0.21, 0.0),
-    "rack": (0.30, 0.31, 0.33, 0.0),
-    "patching": (0.62, 0.63, 0.65, 0.0),
-    "network": (0.12, 0.33, 0.58, 0.0),
-    "server": (0.27, 0.28, 0.30, 0.0),
-    "power": (0.55, 0.16, 0.12, 0.0),
-    "cable-management": (0.08, 0.08, 0.09, 0.0),
-    "blank": (0.10, 0.10, 0.11, 0.0),
-    "device": (0.40, 0.41, 0.43, 0.0),
-    "telecom-carrier": (0.78, 0.64, 0.22, 0.0),
-    "power-carrier": (0.70, 0.26, 0.20, 0.0),
-    "conduit": (0.66, 0.67, 0.69, 0.0),
-    "support": (0.45, 0.46, 0.48, 0.0),
-    "fiber": (0.00, 0.72, 0.78, 0.0),
-    "singlemode": (0.95, 0.82, 0.10, 0.0),
-    "copper": (0.18, 0.40, 0.85, 0.0),
-    "power-cable": (0.10, 0.10, 0.10, 0.0),
-    "zone": (0.76, 0.49, 0.00, 0.85),
-    "containment": (0.55, 0.70, 0.85, 0.7),
-}
+
+
+def _library_colors() -> dict[str, tuple[float, float, float, float]]:
+    from ..draw.styles import builtin_style
+
+    sheet = builtin_style("ifc")
+    return {name: (*s.material.rgb(), s.material.transparency)
+            for name, s in sheet.styles.items() if s.material is not None}  # fmt: skip
+
+
+# Surface colors (red, green, blue, transparency), by what they show: the built-in style file
+# "ifc" (data/styles/ifc.toml), which a style sheet of your own can be laid over.
+STYLES: dict[str, tuple[float, float, float, float]] = _library_colors()
 
 
 class IfcModelError(ICTDesignError):
@@ -314,13 +306,9 @@ def _carrier_shape(c: Component, length: float) -> tuple[Geometry, ...]:
 
 def _fitting_shape(c: Component) -> tuple[Geometry, ...]:
     h = c.width_mm / 2
-    d = min(c.depth_mm, 25.0) if c.carrier in ("runway", "ladder") else c.depth_mm
+    d = RAIL_MM[0] if c.carrier == "runway" else c.depth_mm  # walls as high as the rails
     if c.kind == "waterfall":
-        from ..pathways.components import WATERFALL_LIP_MM
-
-        lip = WATERFALL_LIP_MM
-        return (Geometry("box", (0.0, _r(-c.width_mm / 2), _r(-80.0), lip, _r(c.width_mm),
-                                 80.0)),)  # fmt: skip  # from the tray edge out to its lip
+        return (_waterfall_shape(c),)
     if c.carrier == "conduit":
         r = c.product.outer_mm / 2
         return (Geometry("box", (_r(-r), _r(-r), 0.0, _r(2 * r), _r(2 * r), _r(2 * r))),)
@@ -330,6 +318,19 @@ def _fitting_shape(c: Component) -> tuple[Geometry, ...]:
         return _swept_shape(c, d)
     return (Geometry("box", (_r(-h), _r(-h), 0.0, _r(2 * h), _r(2 * h), _r(SHEET_MM * 3))),
             Geometry("prism", outline=_frame_outline(h), z0=0.0, dz=_r(d)))  # fmt: skip
+
+
+def _waterfall_shape(c: Component, step_deg: float = 7.5) -> Geometry:
+    """A waterfall: a sheet that curves down from the tray's edge (x = 0, z = 0) round a
+    quarter circle, out to its lip, swept across the tray's width."""
+    from ..pathways.components import WATERFALL_LIP_MM
+
+    r, t = WATERFALL_LIP_MM, SHEET_MM * 1.5
+    n = max(2, math.ceil(90 / step_deg))
+    angles = [math.pi / 2 * i / n for i in range(n + 1)]
+    outer = [(r * math.sin(a), r * math.cos(a) - r) for a in angles]
+    inner = [((r - t) * math.sin(a), (r - t) * math.cos(a) - r) for a in reversed(angles)]
+    return _across([*outer, *inner], -c.width_mm / 2, c.width_mm / 2)
 
 
 def _swept_shape(c: Component, d: float) -> tuple[Geometry, ...]:
@@ -360,6 +361,8 @@ def _swept_shape(c: Component, d: float) -> tuple[Geometry, ...]:
                 nx, ny = -nx, -ny
             inner.append((q[0] + nx * t, q[1] + ny * t))
         ring = [*edge, *reversed(inner)]
+        if len(set(ring)) < 3:  # an edge of one point (where two mouths meet) has no wall
+            continue
         out.append(Geometry("prism", outline=tuple(local(q) for q in ring), z0=0.0, dz=_r(d)))
     return tuple(out)
 
@@ -582,7 +585,72 @@ def _pathway_elements(layout: Layout, schema: str) -> tuple[list[ElementType], l
             connections += [(ks[0], k) for k in ks[1:2]] + [
                 (ks[i], ks[i + 1]) for i in range(2, len(ks) - 1, 2)
             ]
-    return list(types.values()), out, connections
+    return list(types.values()), _with_parts(layout, parts, out, schema), connections
+
+
+# Accessories the export already writes as parts with their own shape (a trapeze's strut and
+# rods, ``_support``): not written again from the assembly.
+_DRAWN_PARTS = {"support": ("strut", "rod")}
+
+
+def _with_parts(layout: Layout, parts: list[Component], out: list[Element],
+                schema: str) -> list[Element]:  # fmt: skip
+    """Each pathway piece with what it is made of (``pathways.assemblies``, #519): its
+    assembly type in ``ICT_Assembly``, its accessories (splice kits, hold-down clips) as
+    ``IfcDiscreteAccessory`` parts aggregated under it at its placement, and its hardware
+    (bolts, nuts, anchors) counted in ``ICT_Hardware``, never as elements."""
+    from ..parts.assembly import Composite, explode
+    from ..pathways.assemblies import occurrences
+
+    occ = {o.key: o for o in occurrences(layout, parts)}
+    kinds = {c.key: c.kind for c in parts}
+    result: list[Element] = []
+    for e in out:
+        o = occ.get(e.key) if not e.parent else None
+        if o is None:
+            result.append(e)
+            continue
+        skip = _DRAWN_PARTS.get(kinds[e.key], ())
+        hardware: dict[str, float] = {}
+        accessories = []
+        for p in explode(o)[1:]:
+            if isinstance(p.type, Composite):
+                continue
+            level = p.type.level
+            if level == "hardware":
+                hardware[p.type.slug] = hardware.get(p.type.slug, 0) + p.quantity
+            elif level == "accessory" and p.type.kind not in skip:
+                accessories.append(p)
+        psets = [_pset("ICT_Assembly", ("AssemblyType", ("IfcIdentifier", o.type.slug)),
+                       ("AssemblyName", _label(o.type.name)))]  # fmt: skip
+        if hardware:
+            psets.append(
+                _pset(
+                    "ICT_Hardware",
+                    *(
+                        (
+                            slug,
+                            ("IfcInteger", int(n))
+                            if float(n).is_integer()
+                            else ("IfcReal", float(n)),
+                        )
+                        for slug, n in hardware.items()
+                    ),
+                )
+            )
+        result.append(replace(e, psets=e.psets + tuple(psets)))
+        for p in accessories:
+            obj = p.type.kind.upper().replace("-", "")
+            pre, ot = resolve(schema, "IfcDiscreteAccessory", "USERDEFINED", object_type=obj)
+            props = [("Part", ("IfcIdentifier", p.type.slug)), ("Level", _label(p.type.level))]
+            if p.type.unit != "each" or p.quantity != 1:
+                props.append(("Quantity", ("IfcReal", float(_r(p.quantity)))))
+                props.append(("Unit", _label(p.type.unit)))
+            props.append(("Source", ("IfcText", p.type.source)))
+            result.append(Element(p.key, "IfcDiscreteAccessory", pre, ot, p.type.name, e.origin,
+                                  e.x_axis, parent=e.key,
+                                  psets=(_pset("ICT_Part", *props),)))  # fmt: skip
+    return result
 
 
 def _num(v: float) -> str:
@@ -641,7 +709,7 @@ def _standard_carrier_psets(c: Component, schema: str) -> list:
     w, d = c.product.width_mm, c.product.depth_mm
     if c.carrier == "conduit":
         props = [("IsRigid", ("IfcBoolean", c.product.conduit in ("rmc", "emt"))),
-                 ("ConduitShapeType", ("IfcLabel", "CIRCULAR"))]  # fmt: skip
+                 ("ConduitShapeType", ("PEnum_ConduitShapeType", "CIRCULAR"))]  # fmt: skip
         if old:
             props += [("NominalWidth", ("IfcPositiveLengthMeasure", w)),
                       ("NominalHeight", ("IfcPositiveLengthMeasure", d))]  # fmt: skip
@@ -765,6 +833,102 @@ def _device_ports(dt, box, key: str, label: str) -> tuple[Port, ...]:
     return tuple(out)
 
 
+PHASES = {
+    # NetBox rack status (spaces.floor.STATUSES)
+    "planned": "NEW", "reserved": "NEW", "available": "EXISTING", "active": "EXISTING",
+    "deprecated": "DEMOLISH",
+    # NetBox cable status (cabling.connections.CABLE_STATUSES)
+    "connected": "EXISTING", "decommissioning": "DEMOLISH",
+}  # fmt: skip
+"""The IFC phase (``PEnum_ElementStatus``: NEW, EXISTING, DEMOLISH, TEMPORARY) that a rack's
+or a cable's status is written as, in the ``Status`` of its ``Pset_*Common`` set; the
+library's own status stays in ``ICT_Rack`` and ``ICT_Cable``."""
+
+
+def element_record(e: Element | ElementType, types: Mapping[str, ElementType] | None = None,
+                   ) -> dict[str, str]:  # fmt: skip
+    """An element (or a type) as the fields a style file's expressions read: ``id`` (its key),
+    ``kind`` (its style: ``rack``, ``telecom-carrier``...), ``ifc_class``, ``predefined``,
+    ``object_type``, ``name``, ``tag`` and, when a ``Pset_*Common`` gives its ``Status``,
+    ``phase`` (``new``, ``existing``, ``demolish``), which the built-in phase style reads.
+
+    Parameters
+    ----------
+    e
+        The element or type.
+    types
+        The model's types by key, for an element's style and status when its type has them.
+
+    Returns
+    -------
+    dict[str, str]
+        The fields.
+
+    Examples
+    --------
+    >>> t = ElementType("t", "IfcFurniture", "", "", "Rack", style="rack",
+    ...                 psets=(_phase("Pset_FurnitureTypeCommon", "active"),))
+    >>> element_record(Element("r1", "IfcFurniture", "", "", "R1", (0, 0, 0), type_key="t"),
+    ...                {"t": t})  # doctest: +NORMALIZE_WHITESPACE
+    {'id': 'r1', 'kind': 'rack', 'state': '', 'ifc_class': 'IfcFurniture', 'predefined': '',
+     'object_type': '', 'name': 'R1', 'tag': '', 'phase': 'existing'}
+    """
+    t = (types or {}).get(getattr(e, "type_key", ""))
+    out = {"id": e.key, "kind": e.style or (t.style if t is not None else ""), "state": "",
+           "ifc_class": e.ifc_class, "predefined": e.predefined, "object_type": e.object_type,
+           "name": e.name, "tag": getattr(e, "tag", "")}  # fmt: skip
+    for psets in (t.psets if t is not None else (), e.psets):
+        for pset, props in psets:
+            for name, value in props:
+                if pset.startswith("Pset_") and name == "Status" and value[1] != "NOTKNOWN":
+                    out["phase"] = str(value[1]).lower()
+    return out
+
+
+def surface(record: Mapping[str, str], sheet: StyleSheet | None = None,
+            ) -> tuple[float, float, float, float]:  # fmt: skip
+    """The surface color (red, green, blue, transparency) of a part with fields ``record``
+    (``element_record``): the ``material`` that ``sheet`` gives it (``draw.styles.material_of``)
+    or else its ``kind``'s color in ``STYLES``, gray for a kind it lacks.
+
+    Parameters
+    ----------
+    record
+        The part's fields.
+    sheet
+        The style sheet, or None for the library's colors.
+
+    Returns
+    -------
+    tuple[float, float, float, float]
+        The color.
+
+    Examples
+    --------
+    >>> surface({"kind": "rack"})
+    (0.3, 0.31, 0.33, 0.0)
+    >>> from ictdesign.draw import Material, Style
+    >>> from ictdesign.draw.styles import StyleSheet
+    >>> sheet = StyleSheet("Mine", {"rack": Style(material=Material("#ff8000", 0.25))})
+    >>> surface({"kind": "rack"}, sheet)
+    (1.0, 0.502, 0.0, 0.25)
+    """
+    if sheet is not None:
+        from ..draw.styles import material_of
+
+        m = material_of(sheet, record)
+        if m is not None:
+            return (*m.rgb(), m.transparency)
+    return STYLES.get(record.get("kind", ""), _GRAY)
+
+
+_GRAY = (0.6, 0.6, 0.6, 0.0)
+
+
+def _phase(pset: str, status: str) -> tuple[str, tuple]:
+    return _pset(pset, ("Status", ("PEnum_ElementStatus", PHASES.get(status, "NOTKNOWN"))))
+
+
 def _rack_elements(layout: Layout, schema: str) -> tuple[list[ElementType], list[Element],
                                                          dict[str, tuple]]:  # fmt: skip
     from ..spaces.keys import device_key, rack_key
@@ -825,7 +989,8 @@ def _rack_elements(layout: Layout, schema: str) -> tuple[list[ElementType], list
                                         ("Facing", _label(p.facing)),
                                         ("PowerBudget", ("IfcPowerMeasure",
                                                          p.rack.power_budget_w)),
-                                        ("Weight", ("IfcMassMeasure", _r(p.weight_kg)))),),
+                                        ("Weight", ("IfcMassMeasure", _r(p.weight_kg)))),
+                                 _phase("Pset_FurnitureTypeCommon", p.status)),
                            space=space,
                            systems=("system:communication",)))  # fmt: skip
         where[rk] = (p, f, origin, ax)
@@ -953,7 +1118,8 @@ def _cable_elements(layout: Layout, plant: Plant, schema: str, ports: dict, wher
                        ("Carriers", ("IfcText", " ".join(global_id(k) for k in used))),
                        ("OrderedLength", ("IfcPositiveLengthMeasure",
                                           _r(length[0] * 1000) if length and length[1] == "m"
-                                          else None)))]  # fmt: skip
+                                          else None))),
+                 _phase("Pset_CableSegmentTypeCommon", cable.status)]  # fmt: skip
         name = cable.label or f"{cable.a_terminations[0]} to {cable.b_terminations[0]}"
         out.append(Element(ck, "IfcCableSegment", cp, co, name, (0.0, 0.0, 0.0),
                            geometry=(Geometry("disk", radius=_r(radius), path=path),),
@@ -1130,7 +1296,8 @@ def _space_elements(layout: Layout, schema: str) -> list[Element]:
                            psets=_space_psets(s.name, s.kind, code),
                            quantities=_space_qto(polygon_area(s.outline), top - s.floor_mm),
                            parent=space_key(s.parent) if s.parent else ""))  # fmt: skip
-    kp, ko = resolve(schema, "IfcBuildingElementProxy", "PROVISIONFORSPACE", object_type="")
+    kp, ko = resolve(schema, "IfcBuildingElementProxy", "PROVISIONFORSPACE",
+                     object_type="KEEPOUT")  # fmt: skip
     for k in fl.keepouts:
         top = k.z_max_mm if k.z_max_mm is not None else fl.ceiling_mm
         out.append(Element(keepout_key(k), "IfcBuildingElementProxy", kp, ko or "KEEPOUT",

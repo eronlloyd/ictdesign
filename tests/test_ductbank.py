@@ -131,3 +131,11 @@ class TestM1Checks:
     def test_unknown_requirement(self):
         with pytest.raises(FillError):
             bank(depth_requirement="nec-moon")
+
+
+@pytest.mark.parametrize(("rows", "columns", "message"),
+                         [(9, 1, "at most 8 rows"), (1, 9, "at most 8 columns")])  # fmt: skip
+def test_a_duct_bank_takes_at_most_eight_rows_and_columns(rows, columns, message):
+    assert len(bank(((FOUR,) * 8,) * 8).inp.rows) == 8  # 8 by 8 is the largest bank
+    with pytest.raises(FillError, match=message):
+        DuctBankInput("pvc40", ((FOUR,) * columns,) * rows)

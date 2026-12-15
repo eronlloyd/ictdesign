@@ -78,7 +78,17 @@ with a docstring, where it belongs: plan geometry is in `geometry.plan`, for exa
 
 Prefer fixing the code. When a finding is wrong for one line, add `# noqa: CODE` with the
 reason after it, such as `# noqa: B008 (the default is immutable)`. Never a bare `# noqa`, and never
-a file-wide one. Hand-aligned tables may keep a trailing `# fmt: skip`.
+a file-wide one.
+
+### Hand-aligned lines
+
+`ruff format` lays out most code, but a statement whose layout carries meaning may keep a
+trailing `# fmt: skip`, and the formatter leaves it as written: a data table aligned in
+columns, a call whose arguments read as rows, a long message split where the sentence breaks,
+an `__all__` grouped by topic. Ruff's `RUF028` is off because the formatter honors the comment
+on the statement's last line. Use it when the alignment helps a reader, not to keep a line the
+formatter would reflow just as clearly, and never on a whole block or file (`# fmt: off`).
+Lines under `# fmt: skip` still keep to 100 characters, which `ruff check` enforces.
 
 ### American spelling
 
@@ -131,10 +141,56 @@ These are how the library is already written. Reviewers check them.
   `Examples` as they apply. Examples are `>>>` doctests, run in CI, so their output is exact.
   Ruff's `D` rules check the sections; the summary may wrap onto a second line and says what
   the function gives (*The fiber's loss in dB.*), not a command.
-- **Tests and changelog.** Every change adds tests and a changelog fragment: a file in
-  [`changelog.d/`](https://github.com/eronlloyd/ictdesign/blob/main/changelog.d/README.md),
+- **Tests and changelog.** Every change adds tests ([testing](#testing)) and a changelog
+  fragment: a file in [`changelog.d/`](https://github.com/eronlloyd/ictdesign/blob/main/changelog.d/README.md),
   never an edit to `CHANGELOG.md`, so pull requests don't conflict. A change with nothing for
   users to read (a test or CI fix) carries the `no changelog` label instead.
+
+## Testing
+
+Tests come first wherever a test can say what the code must do before the code exists. Agent
+threads can't be watched as they work, so a pull request shows the proof.
+
+1. **Bug fixes: test first, always.** The first commit adds a test that fails on the bug; the
+   next commit fixes it. The pull request's *Tests* section pastes the failing line from the
+   first run and the passing line from the second.
+2. **Rules and calculations: test first.** Before writing a check or a formula, add its limit
+   cases (just under, exactly at and just over each limit, using
+   [`ictdesign.precision`](reference/precision.md)) and one hand calculation with the clause it
+   comes from. Red, then green, both shown in the pull request.
+3. **Engines and packages: an approved test catalog.** A new engine or package (routing, A/V,
+   security, style) lists numbered test rows in its plan issue. A row starts *Proposed* and
+   becomes *Approved* when Eron approves it. Each row is one test named for its id
+   (`test_g3_...`); a row still Proposed runs as `pytest.mark.xfail(strict=True)`, so it can't
+   turn green unnoticed.
+4. **Drawings and sheets: test after, and look.** Make the drawing, look at it, then commit
+   its golden; the pull request shows the image. Pair each golden with at least one rule
+   (labels don't overlap, nothing crosses the border), so the meaning is tested and not only
+   the pixels.
+5. **Refactors don't edit tests.** A refactor passes the existing tests unchanged. A pull
+   request that has to change tests is not a refactor, and says why.
+6. **Never weaken a test to get green.** Don't loosen a tolerance, delete an assertion, skip a
+   test or regenerate a golden without saying why in the pull request.
+   [`tests/test_precision.py`](https://github.com/eronlloyd/ictdesign/blob/main/tests/test_precision.py)
+   and the type-check baseline already enforce part of this.
+
+What is not required: red and green for every helper, a coverage percentage, or tests first
+for docs, posts and data rows.
+
+### Writing tests that last
+
+- **Test meaning, not counts.** Assert what a number stands for (every preset cites a source,
+  names are unique) rather than `len(PRESETS) == 41`, which breaks when a row is added.
+- **Find, don't list.** A test that covers every data file or every tool discovers them, so a
+  new one is covered without editing a shared list.
+- **Contracts change on purpose.** `tests/contracts/mcp.json` holds what an MCP client sees:
+  each tool's input and output schema, the resources and prompts, and the table, rule and
+  model names. A change fails `tests/test_contracts.py` until you rewrite it with
+  `ICTDESIGN_UPDATE_CONTRACTS=1 uv run pytest tests/test_contracts.py` and add a changelog
+  fragment that says what changed for users. The saved models' JSON schemas in
+  `src/ictdesign/schemas/` are their own snapshot, checked by `tests/test_serialize.py`.
+- **Run in parallel.** CI runs `pytest -n auto`; keep tests independent of order, and write
+  files only under `tmp_path`.
 
 ## Data
 
@@ -439,8 +495,9 @@ change.
   each is one commit on its base; the two branch-to-branch merges (`main` into `release/x.y`
   and back) use a merge commit. A ruleset on `main` and `release/*` requires a pull request
   and green checks.
-- **Checks.** *CI* (lint, types, tests on every supported Python, which run the doctests and
-  check the docs images and reference sheets, and the build), *Docs* (strict build, API
+- **Checks.** *CI* (lint, types, tests on every supported Python in parallel, which run the
+  doctests and check the reference sheets, the docs tests in a job of their own, which run the
+  examples and check the docs images, and the build), *Docs* (strict build, API
   reference), *Changelog* (fragments) and *Hygiene* (no private claude.ai links in commits or
   the description) run on every pull request and on pushes to `main` and `release/**`.
 - **No private links.** claude.ai session, project, chat and artifact links open only for

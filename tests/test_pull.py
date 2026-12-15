@@ -219,3 +219,16 @@ class TestTrayPull:
         r = Section.sheave(45, 0.2, add_n=10).reversed()
         assert (r.kind, r.radius_m, r.add_n) == ("sheave", 0.2, 10)
         assert Section.rollers(5, 0.2).reversed().friction == 0.2
+
+
+# Limit cases (docs/contributing.md#testing): the largest bend, friction and run are accepted.
+def test_the_largest_bend_friction_and_run_are_accepted():
+    assert Section.bend(180).angle_deg == 180
+    with pytest.raises(FillError, match="at most 180 degrees"):
+        Section.bend(180.1)
+    assert Section("straight", length_m=1, friction=1.0).friction == 1.0
+    with pytest.raises(FillError, match="at most 1"):
+        Section("straight", length_m=1, friction=1.01)
+    assert len(Run((Section.straight(1),) * 20).sections) == 20
+    with pytest.raises(FillError, match="at most 20 run sections"):
+        Run((Section.straight(1),) * 21)

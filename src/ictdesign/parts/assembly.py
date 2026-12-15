@@ -123,12 +123,13 @@ class Placement:
         >>> Placement(1000, 0, rotation_deg=90).point(100, 0)
         (1000, -100)
         """
-        dx, dy = self.direction(x_mm, y_mm)
+        dx, dy = self.direction((x_mm, y_mm))
         return _round(self.x_mm + dx), _round(self.y_mm + dy)
 
-    def direction(self, dx: float, dy: float) -> tuple[float, float]:
-        """A plan direction (or offset) turned, and mirrored, as this placement turns its
-        children; no move."""
+    def direction(self, vector: tuple[float, float]) -> tuple[float, float]:
+        """A plan direction (or offset, ``(dx, dy)`` in any unit) turned, and mirrored, as
+        this placement turns its children; no move."""
+        dx, dy = vector
         if self.mirror:
             dy = -dy
         # Plan y runs south, so a counterclockwise turn takes east (+x) to north (-y).

@@ -63,6 +63,7 @@ GRID = "#d8d6cf"
 PRIMARY_NOISE, SECONDARY_NOISE = "#d2e2fb", "#f3d9ce"  # each color at about 20% on white
 _CHART_H = 90.0  # mm
 _LEFT = 14.0  # room for the dB labels, mm
+_BAND_COLUMN_MM = 0.4  # the width of a column of the noise band: two of a curve's columns
 _ROW = 4.2  # event table row, mm
 _DASH = "–"  # shown for a value the trace does not give
 
@@ -144,7 +145,9 @@ def check(trace: Trace, limits: Limits, *, end_event: bool = True) -> tuple[Even
             checked = True
             if e.loss_db > loss_limit:
                 reasons.append(f"loss {e.loss_db:.2f} dB is over {loss_limit:.2f} dB")
-        if limits.reflectance_db is not None and e.is_reflective:
+        # An event can be coded reflective and give no reflectance: nothing to check then.
+        if (limits.reflectance_db is not None and e.is_reflective
+                and e.reflectance_db is not None):  # fmt: skip
             checked = True
             if e.reflectance_db > limits.reflectance_db:
                 reasons.append(f"reflectance {e.reflectance_db:.2f} dB is over "
@@ -831,14 +834,21 @@ def _is_end(e: Event) -> bool:
 
 
 def _envelope(points, x_at, y_at) -> tuple[tuple[float, float], ...]:
-    """The outline of a band through thinned points: the highest of each column's pair along
-    the top, back along the bottom by the lowest."""
-    cols: dict[float, list[float]] = {}
+    """The outline of a band through thinned points: the highest point of each column along
+    the top, back along the bottom by the lowest. A column is ``_BAND_COLUMN_MM`` wide, so it
+    holds the pair of points ``_thin()`` kept for it and the band has an inside to fill."""
+    cols: dict[int, list[float]] = {}
+    edges: list[float] = []
     for m, db in points:
-        cols.setdefault(round(x_at(m), 2), []).append(db)
-    xs = sorted(cols)
-    top = [(x, y_at(max(cols[x]))) for x in xs]
-    bottom = [(x, y_at(min(cols[x]))) for x in reversed(xs)]
+        x = x_at(m)
+        edges.append(x)
+        cols.setdefault(math.floor(x / _BAND_COLUMN_MM), []).append(db)
+    keys = sorted(cols)
+    xs = {k: round((k + 0.5) * _BAND_COLUMN_MM, 2) for k in keys}
+    if keys:  # the band starts and ends at its own first and last points, not a column's middle
+        xs[keys[0]], xs[keys[-1]] = min(edges), max(edges)
+    top = [(xs[k], round(y_at(max(cols[k])), 2)) for k in keys]
+    bottom = [(xs[k], round(y_at(min(cols[k])), 2)) for k in reversed(keys)]
     return tuple(top + bottom)
 
 
@@ -970,7 +980,8 @@ def _table(d: Drawing, s: _Series, cks, caption: str, y: float, width_mm: float)
             _DASH if pos is None else f"{pos / 1000:.3f}",
             _kind(e),
             _fmt(e.loss_db, 2),
-            _fmt(e.reflectance_db, 1),
+            # Files write 0 for an event that doesn't reflect: not a reflectance of 0 dB.
+            _fmt(e.reflectance_db or None, 1),
             _fmt(e.slope_db_per_km, 3),
         ]
         if cks is not None:

@@ -19,4 +19,8 @@
 * ``details``: TRACE detail sheets, port by port where a rack sheet is too small
 * ``splices``: fiber color code, splice plans, schedules and splice diagrams
 * ``splicing``: splice plans from lines of text, the cables then a line for each run
+* ``horizontal``: telecommunications outlets placed on a floor, their faceplates and jacks,
+  and work area checks
+* ``devices``: devices at outlets (phones, cameras, card readers, access points), the access
+  switches they are patched to and each switch's PoE budget from the model
 """

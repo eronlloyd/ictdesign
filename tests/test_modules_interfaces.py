@@ -73,7 +73,7 @@ def test_a_linked_site_has_no_problems():
 
 def test_out_interfaces_supply_their_module_in_the_rollup():
     r = rollup(block())
-    power = [(b.path, b.supply) for b in r.copies[0].balances if b.service == "power_kw"]
+    power = [(b.path, b.supply_value) for b in r.copies[0].balances if b.service == "power_kw"]
     assert power == [("A", 2000), ("B", 2000)]
 
 
