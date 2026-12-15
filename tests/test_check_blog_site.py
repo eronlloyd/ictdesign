@@ -4,6 +4,8 @@ import importlib.util
 from datetime import datetime
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parent.parent
 spec = importlib.util.spec_from_file_location(
     "check_blog_site", ROOT / "scripts/check_blog_site.py"
@@ -96,3 +98,43 @@ def test_main_needs_a_built_site(tmp_path):
         NOW.isoformat(),
     ]
     assert check_blog_site.main(args) == 2
+
+
+def _fake_site(pages: dict[str, tuple[int, str]]):
+    def get(url: str) -> tuple[int, str]:
+        return pages.get(url, (404, ""))
+
+    return get
+
+
+def test_live_leaks_passes_a_site_that_404s_unpublished_posts():
+    paths = {"blog/2026/12/21/later": "later.md is dated later"}
+    get = _fake_site(
+        {
+            "https://x.dev/sitemap.xml": (200, "<loc>https://x.dev/blog/2026/12/13/out/</loc>"),
+            "https://x.dev/search.json": (200, '{"items": []}'),
+        }
+    )
+    assert check_blog_site.live_leaks("https://x.dev", paths, get) == []
+
+
+def test_live_leaks_finds_a_live_post_and_its_sitemap_entry():
+    paths = {"blog/2026/12/21/later": "later.md is dated later"}
+    get = _fake_site(
+        {
+            "https://x.dev/blog/2026/12/21/later/": (200, "<html>"),
+            "https://x.dev/sitemap.xml": (200, "<loc>https://x.dev/blog/2026/12/21/later/</loc>"),
+            "https://x.dev/search.json": (500, ""),
+        }
+    )
+    found = check_blog_site.live_leaks("https://x.dev/", paths, get)
+    assert found == [
+        "https://x.dev/blog/2026/12/21/later/ answers 200, not 404: later.md is dated later",
+        "https://x.dev/sitemap.xml names blog/2026/12/21/later/: later.md is dated later",
+        "https://x.dev/search.json answers 500, not 200",
+    ]
+
+
+def test_live_leaks_needs_https():
+    with pytest.raises(ValueError, match="https"):
+        check_blog_site.live_leaks("http://x.dev", {}, _fake_site({}))

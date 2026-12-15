@@ -316,7 +316,11 @@ merge it like any other page. Zensical leaves drafts out of the site.
 - Never write `draft: false`: Zensical lets it override the date check below, so it publishes
   a post at once, even one dated in the future. `tests/test_docs.py` fails on it, and the Docs
   workflow fails before deploying a site that shows a draft or a post dated in the future
-  (`scripts/check_blog_site.py`).
+  (`scripts/check_blog_site.py`). Before that build, it runs `tests/test_blog_build.py`, which
+  builds small blogs with our blog settings and checks every kind of draft and future date
+  stays out of the pages, sitemap and search index, and `tests/test_blog_config.py`, which
+  checks those settings. After each deploy, the same script checks the live site with
+  `--live`.
 - To schedule instead, give the post a future `date` in the same pull request. A post dated in
   the future stays off the site (`draft_if_future_date` in `zensical.toml`) until the daily
   docs build at 09:15 UTC after its date. Times are UTC, since the build compares them with
