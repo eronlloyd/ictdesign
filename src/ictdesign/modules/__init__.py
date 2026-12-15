@@ -22,10 +22,26 @@ smaller modules), stamped on a floor as many times as the design needs, turned a
   ``Trailer`` limits from ``data/transport.toml``, the US federal envelope first) and passes
   the ``Opening``s and the lift on its way to its place.
 
-A module's sheets and its IFC mapping come in the next phases of #548.
+* ``drawings``: the module type's plan with its interfaces, the stamped plan of a floor with
+  its copies and links, the interface, roll-up and BOM schedules, and the module type sheet
+  and the stamped plan sheet.
+
+A module's IFC mapping comes in the next phase of #548.
 """
 
 from .checks import KINDS, ModuleFit, Problem, check, check_module, fit
+from .drawings import (
+    KIND_COLORS,
+    bom_table,
+    interface_table,
+    module_layout,
+    module_plan,
+    module_sheet,
+    rollup_record,
+    rollup_table,
+    stamped_plan,
+    stamped_sheet,
+)
 from .interfaces import (
     INTERFACE_KINDS,
     POWER_SYSTEMS,
@@ -68,4 +84,6 @@ __all__ = ["Module", "ModuleError", "ModuleRack", "Override", "SubModule", "arra
            "ModuleFit", "check", "check_module", "fit", "INTERFACE_KINDS", "POWER_SYSTEMS",
            "Interface", "Link", "PlacedInterface", "check_interfaces", "check_links",
            "placed", "Route", "Trailer", "Opening", "Haul", "routes", "trailers",
-           "transport"]  # fmt: skip
+           "transport", "KIND_COLORS", "module_layout", "module_plan", "stamped_plan",
+           "interface_table", "rollup_table", "rollup_record", "bom_table", "module_sheet",
+           "stamped_sheet"]  # fmt: skip
