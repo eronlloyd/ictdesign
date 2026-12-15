@@ -69,7 +69,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`rf_materials.toml`](rf_materials.md) | material, element | 23 | provisional |
 | [`rf_passives.toml`](rf_passives.md) | splitter, coupler, hybrid | 52 | provisional |
 | [`rf_propagation.toml`](rf_propagation.md) | site_general, floor_loss, inh | 14 | provisional |
-| [`routing_rules.toml`](routing_rules.md) | rule | 8 |  |
+| [`routing_rules.toml`](routing_rules.md) | rule | 9 |  |
 | [`security_hardware.toml`](security_hardware.md) | category, function, finish, hinge_rule, egress_rule, fit_rule | 60 |  |
 | [`security_video.toml`](security_video.md) | task, target | 7 |  |
 | [`sor.toml`](sor.md) | source, sample, check, format_version, block, field, group, event_kind, formula, quirk | 138 |  |

@@ -12,18 +12,19 @@ built to (needs validation, pending). Standards are cited by document and clause
 
 ## `[[rule]]`
 
-8 rows.
+9 rows.
 
-| `slug` | `kind` | `keepout_kinds` | `clearance_in` | `separation_mm` | `penalty` | `listings` | `length_ft` | Source |
-|---|---|---|---|---|---|---|---|---|
-| keepout | hard | [duct, beam, column, shaft, plumbing, electrical] |  |  |  |  |  | [1] |
-| sprinkler-clearance | check | [sprinkler] | 18 |  |  |  |  | [2] |
-| lighting-clearance | check | [lighting] | 5 |  |  |  |  | [3] |
-| shared-with-power | hard |  |  |  |  |  |  | [4] |
-| power-separation | soft |  |  | 300 | 1 |  |  | [5] |
-| firestop | check |  |  |  |  |  |  | [6] |
-| plenum-listing | hard |  |  |  |  | [cmp, ofnp, ofcp] |  | [7] |
-| entrance-length | check |  |  |  |  | [osp] | 50 | [8] |
+| `slug` | `kind` | `keepout_kinds` | `clearance_in` | `separation_mm` | `penalty` | `listings` | `length_ft` | `depth_in` | `packing` | Source |
+|---|---|---|---|---|---|---|---|---|---|---|
+| keepout | hard | [duct, beam, column, shaft, plumbing, electrical] |  |  |  |  |  |  |  | [1] |
+| sprinkler-clearance | check | [sprinkler] | 18 |  |  |  |  |  |  | [2] |
+| lighting-clearance | check | [lighting] | 5 |  |  |  |  |  |  | [3] |
+| shared-with-power | hard |  |  |  |  |  |  |  |  | [4] |
+| power-separation | soft |  |  | 300 | 1 |  |  |  |  | [5] |
+| firestop | check |  |  |  |  |  |  |  |  | [6] |
+| plenum-listing | hard |  |  |  |  | [cmp, ofnp, ofcp] |  |  |  | [7] |
+| entrance-length | check |  |  |  |  | [osp] | 50 |  |  | [8] |
+| stacking-depth | hard |  |  |  |  |  |  | 6 | 0.6 | [9] |
 
 **Sources**
 
@@ -35,3 +36,4 @@ built to (needs validation, pending). Standards are cited by document and clause
 6. TIA-569-E, firestopping, and IBC 714 / ASTM E814 (UL 1479): a pathway through a rated barrier passes through a listed sleeve or penetration firestop system (needs validation, pending)
 7. NEC 800.113 and 770.113 with 800.179 / 770.179: only plenum-listed cables in spaces used for environmental air (needs validation, pending)
 8. NEC 770.48(A) and 800.48: unlisted outside plant cable inside a building no more than 50 ft from its entrance (needs validation, pending)
+9. TIA-569-E and the BICSI TDMM: cables in a tray stacked no more than 6 in deep; the packing fraction (cross-section of cables to the space they lie in, laid in random) is a design default (needs validation, pending)
