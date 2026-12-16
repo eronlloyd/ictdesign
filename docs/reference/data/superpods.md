@@ -37,8 +37,8 @@ from the reference architecture's text (needs validation, #190).
 | dgx-h100 | DGX SuperPOD with DGX H100 | 32 | 4 | 8 | 8 | 1 | 1 | 400 | 64 | 2 | 4 | ndr-400g-sr4 | nvidia-dgx-h100 | nvidia-qm9700 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | [1] |
 | dgx-h200 | DGX SuperPOD with DGX H200 | 32 | 4 | 8 | 8 | 1 | 1 | 400 | 64 | 2 | 4 | ndr-400g-sr4 | nvidia-dgx-h200 | nvidia-qm9700 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | [2] |
 | dgx-b200 | DGX SuperPOD with DGX B200 | 32 | 4 | 8 | 8 | 1 | 1 | 400 | 64 | 2 | 4 | ndr-400g-sr4 | nvidia-dgx-b200 | nvidia-qm9700 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | [3] |
-| dgx-b300-xdr | DGX SuperPOD with DGX B300, XDR | 72 | 2 | 8 | 8 | 1 | 1 | 800 | 144 | 2 |  | xdr-800g-sr4 | nvidia-dgx-b300 | nvidia-q3400 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | [4] |
-| dgx-b300-ndr | DGX SuperPOD with DGX B300, NDR (provisional) | 64 | 2 | 8 | 8 | 2 | 2 | 400 | 64 | 2 |  | ndr-400g-sr4 | nvidia-dgx-b300-ndr | nvidia-qm9700 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | [5] |
+| dgx-b300-xdr | DGX SuperPOD with DGX B300, XDR | 72 | 4 | 8 | 8 | 1 | 1 | 800 | 144 | 2 |  | xdr-800g-dr4 | nvidia-dgx-b300 | nvidia-q3400 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | [4] |
+| dgx-b300-ndr | DGX SuperPOD with DGX B300, NDR (provisional) | 64 | 4 | 8 | 8 | 2 | 2 | 400 | 64 | 2 |  | ndr-400g-sr4 | nvidia-dgx-b300-ndr | nvidia-qm9700 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | [5] |
 | dgx-gb200 | DGX SuperPOD with DGX GB200 NVL72 | 144 | 18 | 4 | 4 | 8 | 1 | 400 | 64 | 3 |  | ndr-400g-sr4 | nvidia-gb200-compute-tray | nvidia-qm9700 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | [6] |
 | dgx-gb300 | DGX SuperPOD with DGX GB300 NVL72 | 144 | 18 | 4 | 4 | 2 | 1 | 800 | 144 | 2 |  | xdr-800g-sr4 | nvidia-gb300-compute-tray | nvidia-q3400 | 2 | 400 | 4 | 24 | 64 | 2 | 128 | 1 | 2 | 24 | [2, 4, 8, 16] | [4, 8, 12, 24] | [2, 2, 4, 8] | 9 | NVIDIA DGX SuperPOD reference architecture, DGX GB300: Table 4 (spines, compu… | [7] |
 | dgx-vera-rubin-nvl72 | DGX SuperPOD with DGX Vera Rubin NVL72 | 144 | 18 | 4 | 4 | 2 | 2 | 800 | 144 | 2 |  | xdr-800g-sr4 | nvidia-vera-rubin-compute-tray | nvidia-q3400 | 2 | 400 | 4 | 24 | 64 | 2 | 128 | 1 | 2 | 24 | [2, 4, 8, 18] | [4, 8, 12, 24] | [2, 2, 4, 8] | 9 | NVIDIA DGX SuperPOD reference architecture, DGX Vera Rubin NVL72: Table 4 (sp… | [8] |
@@ -50,8 +50,8 @@ from the reference architecture's text (needs validation, #190).
 1. NVIDIA DGX SuperPOD reference architecture, DGX H100: Network Fabrics, Table 4; Quantum QM9700 switches
 2. NVIDIA DGX SuperPOD reference architecture, DGX H200: Network Fabrics, compute fabric component count table
 3. NVIDIA DGX SuperPOD reference architecture, DGX B200: Network Fabrics, Table 4; Components, Tables 7 and 8
-4. NVIDIA DGX SuperPOD reference architecture, DGX B300 XDR (RA-11339-001): Table 3.1; Quantum-X800 Q3400-RA; nodes per rack assumed
-5. Provisional: NVIDIA DGX SuperPOD reference architecture, DGX B300 (NDR) gives 64 nodes per SU and 2x400G per GPU over two planes but no count table; leaves per rail inferred from 64-port switches (needs validation, #190)
+4. NVIDIA DGX SuperPOD reference architecture, DGX B300 XDR (RA-11339-001): Table 3.1; Quantum-X800 Q3400-RA; DGX SuperPOD Architecture: four DGX B300 to a rack, about 56 kW; NVIDIA Data Center Best Practices with DGX B300: OSFP transceivers on MPO-12/APC single-mode fiber (DR4, 500 m)
+5. Provisional: NVIDIA DGX SuperPOD reference architecture, DGX B300 (NDR) gives 64 nodes per SU and 2x400G per GPU over two planes but no count table; leaves per rail inferred from 64-port switches (needs validation, #190); four to a rack per NVIDIA Data Center Best Practices with DGX B300 (high density: a 64-node SU in 16 racks)
 6. NVIDIA DGX SuperPOD reference architecture, DGX GB200: Network Fabrics, Table 3 (4 SLGs of 8 leaves and 6 spines per SU, 6 core groups); nodes are compute trays
 7. NVIDIA DGX SuperPOD reference architecture, DGX GB300: Table 3 (8 leaves per SU, 2 per rail; 4 ConnectX-8 per compute tray); nodes are compute trays
 8. NVIDIA DGX SuperPOD reference architecture, DGX Vera Rubin NVL72: Table 3 (2 planes; 2 leaves per rail, 4 rails per plane); nodes are compute trays

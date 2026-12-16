@@ -80,7 +80,7 @@ source = "NVIDIA DGX SuperPOD reference architecture, DGX B200: Network Fabrics,
 slug = "dgx-b300-xdr"
 name = "DGX SuperPOD with DGX B300, XDR"
 nodes_per_su = 72
-nodes_per_rack = 2
+nodes_per_rack = 4
 gpus_per_node = 8
 rails = 8
 leaves_per_rail = 1
@@ -88,16 +88,16 @@ planes = 1
 gbps = 800
 switch_ports = 144
 tiers = 2
-optic = "xdr-800g-sr4"
+optic = "xdr-800g-dr4"
 node_type = "nvidia-dgx-b300"
 switch_type = "nvidia-q3400"
-source = "NVIDIA DGX SuperPOD reference architecture, DGX B300 XDR (RA-11339-001): Table 3.1; Quantum-X800 Q3400-RA; nodes per rack assumed"
+source = "NVIDIA DGX SuperPOD reference architecture, DGX B300 XDR (RA-11339-001): Table 3.1; Quantum-X800 Q3400-RA; DGX SuperPOD Architecture: four DGX B300 to a rack, about 56 kW; NVIDIA Data Center Best Practices with DGX B300: OSFP transceivers on MPO-12/APC single-mode fiber (DR4, 500 m)"
 
 [[superpod]]
 slug = "dgx-b300-ndr"
 name = "DGX SuperPOD with DGX B300, NDR (provisional)"
 nodes_per_su = 64
-nodes_per_rack = 2
+nodes_per_rack = 4
 gpus_per_node = 8
 rails = 8
 leaves_per_rail = 2
@@ -108,7 +108,7 @@ tiers = 2
 optic = "ndr-400g-sr4"
 node_type = "nvidia-dgx-b300-ndr"
 switch_type = "nvidia-qm9700"
-source = "Provisional: NVIDIA DGX SuperPOD reference architecture, DGX B300 (NDR) gives 64 nodes per SU and 2x400G per GPU over two planes but no count table; leaves per rail inferred from 64-port switches (needs validation, #190)"
+source = "Provisional: NVIDIA DGX SuperPOD reference architecture, DGX B300 (NDR) gives 64 nodes per SU and 2x400G per GPU over two planes but no count table; leaves per rail inferred from 64-port switches (needs validation, #190); four to a rack per NVIDIA Data Center Best Practices with DGX B300 (high density: a 64-node SU in 16 racks)"
 
 [[superpod]]
 slug = "dgx-gb200"

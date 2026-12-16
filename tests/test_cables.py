@@ -32,7 +32,7 @@ class TestCableLine:
 
     @pytest.mark.parametrize(
         "kwargs",
-        [{"count": 0}, {"count": 1001}, {"od_mm": 1}, {"od_mm": 51}, {"od_mm": math.nan},
+        [{"count": 0}, {"count": 100_001}, {"od_mm": 1}, {"od_mm": 51}, {"od_mm": math.nan},
          {"weight_kg_per_m": 0}, {"weight_kg_per_m": 8}, {"max_tension_n": -1},
          {"max_tension_n": 1e6}, {"cable_type": "bogus"}],
     )  # fmt: skip
