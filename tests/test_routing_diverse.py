@@ -135,7 +135,7 @@ def test_d6_tiers_on_one_hanger_are_not_diverse():
 
 
 @needs_exact
-@pytest.mark.parametrize("id_,n", [("D1", 2), ("D2", 2), ("D3", 3)])
+@pytest.mark.parametrize(("id_", "n"), [("D1", 2), ("D2", 2), ("D3", 3)])
 def test_d7_the_flow_matches_the_exact_model(id_, n):
     f = fixture(id_)
     g = build(f.layout)
