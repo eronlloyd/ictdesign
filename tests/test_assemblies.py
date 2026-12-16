@@ -1,3 +1,5 @@
+from itertools import pairwise
+
 import pytest
 
 from ictdesign.cabling.assemblies import (
@@ -12,7 +14,7 @@ from ictdesign.cabling.assemblies import (
     bom,
     spec,
 )  # fmt: skip
-from ictdesign.draw import to_svg
+from ictdesign.draw import Polyline, Text, to_svg
 from ictdesign.draw.dxf import to_dxf
 from ictdesign.draw.pdf import to_reportlab
 
@@ -158,3 +160,93 @@ def test_a_mixed_breakout_draws_each_leg_with_its_plug():
         svg = to_svg(assembly_drawing(asm, detail=detail))
         assert svg.count("LC/UPC 1<") + svg.count("LC/UPC 4<") == 2
         assert "SC/UPC 5<" in svg and "SC/UPC 8<" in svg
+
+
+def _trunk(d):
+    """The cable's own run in an assembly drawing: the one carrying its line."""
+    (run,) = [it for it in d.items if isinstance(it, Polyline) and it.meta.kind == "assembly"]
+    return run
+
+
+def test_slack_loops_grow_with_length_and_stop_at_the_cap():
+    from ictdesign.cabling.assemblies import SLACK_MAX_LOOPS, AssemblyError, slack_loops
+
+    assert [slack_loops(m) for m in (0.5, 3, 3.01, 6, 6.01, 9.01)] == [0, 0, 1, 1, 2, 3]
+    assert slack_loops(2000) == slack_loops(1e6) == SLACK_MAX_LOOPS
+    assert slack_loops(10, over_m=None) == 0
+    assert slack_loops(10, over_m=20) == 0 and slack_loops(10, over_m=2) == 4
+    with pytest.raises(AssemblyError, match="past 0 m"):
+        slack_loops(10, over_m=0)
+
+
+def test_a_cable_up_to_the_threshold_is_drawn_straight():
+    from ictdesign.cabling.build import parse
+
+    d = assembly_drawing(parse("2 × LC/UPC → 2 × LC/UPC, OS2, 3 m"))
+    assert len(_trunk(d).points) == 2
+    assert "coiled" not in d.desc
+
+
+@pytest.mark.parametrize("detail", ["detailed", "simple"])
+def test_a_long_cable_is_drawn_with_a_slack_coil_on_its_run(detail):
+    from ictdesign.cabling.build import parse
+
+    asm = parse("2 × LC/UPC → 2 × LC/UPC, OS2, 15 m")
+    straight = _trunk(assembly_drawing(asm, detail, slack_over_m=None))
+    d = assembly_drawing(asm, detail)
+    run = _trunk(d)
+    # the same ends, level, the coil between them and above the cable
+    assert run.points[0] == straight.points[0] and run.points[-1] == straight.points[-1]
+    (x0, y), (x1, _) = straight.points
+    assert all(x0 < x < x1 for x, _ in run.points[1:-1])
+    assert all(y - 30 < py <= y for _, py in run.points)
+    assert len(run.points) > 100 and "its slack drawn coiled" in d.desc
+    # the title stays over the coil
+    (title,) = [it for it in d.items if isinstance(it, Text) and it.text == asm.name]
+    assert title.y < min(py for _, py in run.points) - 3 and d.view[1] < title.y - 4
+
+
+def _crossings(points):
+    """How many loops a coil makes: each turns back once, against the cable's way."""
+    back = [b[0] < a[0] for a, b in pairwise(points)]
+    return sum(1 for a, b in pairwise(back) if b and not a)
+
+
+def test_the_coil_is_denser_the_longer_the_cable():
+    from ictdesign.cabling.assemblies import SLACK_MAX_LOOPS
+    from ictdesign.cabling.build import parse
+
+    line = "MPO-12/APC/pinned → MPO-12/APC/unpinned, OS2, {} m"
+    runs = {m: _trunk(assembly_drawing(parse(line.format(m)))).points for m in (4, 10, 30, 5000)}
+    loops = {m: _crossings(p) for m, p in runs.items()}
+    assert loops == {4: 1, 10: 3, 30: SLACK_MAX_LOOPS, 5000: SLACK_MAX_LOOPS}
+
+    def pitch(pts):  # how far apart the loops' tops are drawn
+        top = min(y for _, y in pts)
+        tops = [x for x, y in pts if y == top]
+        return (tops[-1] - tops[0]) / (len(tops) - 1)
+
+    assert pitch(runs[30]) < pitch(runs[10])
+
+
+def test_a_coil_never_draws_turns_closer_than_the_cord_allows():
+    from ictdesign.cabling.assemblies import slack_coil
+
+    # a thick cord in little room: fewer loops, as far apart as it needs
+    pts = slack_coil(0, 40, 0, 8, 3.0)
+    assert 0 < _crossings(pts) < 8
+    # no room at all: straight
+    assert slack_coil(0, 10, 0, 8, 3.0) == ((0, 0), (10, 0))
+    assert slack_coil(0, 100, 0, 0, 2.0) == ((0, 0), (100, 0))
+
+
+def test_a_long_hybrid_coils_its_jacket_and_labels_it_underneath():
+    from ictdesign.cabling.build import parse
+
+    line = "2 × LC/UPC → 2 × LC/UPC, OS2 + 2 × 16 AWG Cu stranded, {} m"
+    for m, coiled in ((2, False), (40, True)):
+        d = assembly_drawing(parse(line.format(m)))
+        (jacket,) = [it for it in d.items if isinstance(it, Polyline) and it.style == "jacket"]
+        assert (len(jacket.points) > 2) is coiled
+        (label,) = [it for it in d.items if isinstance(it, Text) and it.text == "One jacket"]
+        assert (label.y > jacket.points[0][1]) is coiled

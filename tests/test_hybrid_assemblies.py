@@ -213,7 +213,7 @@ def test_drawing_shows_one_jacket_breaking_out_into_legs():
     assert dict(jacket.meta.data)["part-number"] == h.part_number
     breakouts = [it for it in d.items if isinstance(it, Rect) and it.title.endswith("breakout")]
     assert [b.title for b in breakouts] == ["End A breakout", "End B breakout"]
-    (x0, y), (x1, _) = jacket.points
+    (x0, y), (x1, _) = jacket.points[0], jacket.points[-1]  # its slack coils between them
     starts = {r.points[0] for r in runs if r.style != "jacket" and not r.style.endswith("edge")}
     assert (x0, y) in starts and (x1, y) in starts  # legs leave from each breakout
     # each end: two LC plugs on the fiber's leg, and four conductors ending bare, red and black
