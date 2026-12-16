@@ -5,5 +5,6 @@ cables routed through them with the fill of every segment (``routing``), the pat
 installed (``detail``), every piece as an assembly of its parts for a bill of materials
 (``assemblies``), the horizontal pathway's drops, sleeves, surface raceway and pull boxes
 (``drops``), firestop where it passes through rated barriers (``firestop``), named pathway
-systems picked, styled and edited as a whole or by section (``systems``), and the outside
-plant's hand holes, maintenance holes, pull boxes, pedestals and poles (``structures``)."""
+systems picked, styled and edited as a whole or by section (``systems``), the outside
+plant's hand holes, maintenance holes, pull boxes, pedestals and poles (``structures``), and
+the duct routes between them, along the plan and down a profile (``underground``)."""

@@ -14,7 +14,9 @@ buildings, at finished grade and below it. A ``Site`` holds what is outside:
   entrance conduit (``spaces.entrance``), has a place on the site;
 * its site spaces (``SiteSpace``): outdoor cabinets, huts and controlled environment vaults,
   the spaces outside a building that house equipment;
-* its outside plant structures and poles (``pathways.structures``).
+* its outside plant structures and poles (``pathways.structures``);
+* its outside plant pathways, the duct routes between structures (``pathways.underground``),
+  grouped into named systems (``pathways.systems``) as a floor's are.
 
 The site grid can be tied to a projected coordinate system for later GIS work: ``crs`` names
 it (such as ``EPSG:2272``) and ``origin_m`` gives the easting and northing, in m, of the site
@@ -44,11 +46,15 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, cast
 
 from ..errors import ICTDesignError
 from ..geometry.plan import inside
 from ..precision import COINCIDENT_MM
 from ..problems import Problem as BaseProblem
+
+if TYPE_CHECKING:
+    from .floor import Layout  # pathways.systems reads a site as a layout: its pathways and systems
 
 __all__ = ["SITE_SPACE_KINDS", "SiteError", "SiteSpace", "SiteBuilding", "Site", "Problem"]
 
@@ -93,13 +99,14 @@ class SiteBuilding:
     """A building on the site: its ``name``, ``footprint`` on the site grid, and the floor
     ``layouts`` inside it (``spaces.floor.Layout``), whose plans are placed with their (0, 0)
     at ``origin_mm`` on the site grid, turned ``rotation_deg`` counter-clockwise as seen on
-    the page."""
+    the page. ``grade_mm`` is the finished grade outside it, above the site datum."""
 
     name: str
     footprint: tuple[Point, ...]
     origin_mm: Point = (0.0, 0.0)
     rotation_deg: float = 0.0
     layouts: list = field(default_factory=list)
+    grade_mm: float = 0.0  # finished grade at the building, above the site datum
 
     def __post_init__(self):
         if len(self.footprint) < 3:
@@ -144,15 +151,17 @@ class SiteBuilding:
 @dataclass(frozen=True, slots=True)
 class Problem(BaseProblem):
     """Something wrong with a site: its ``kind`` (``name``, ``boundary``, ``building``, then
-    the kinds of ``pathways.structures.check``), a ``message`` and the names it concerns."""
+    the kinds of ``pathways.structures.check``, ``pathways.underground.check`` and
+    ``pathways.systems.check``), a ``message`` and the names it concerns."""
 
 
 @dataclass
 class Site:
     """The site around a set of buildings: its ``name``, optional ``boundary``, its
     ``buildings``, site ``spaces``, outside plant ``structures`` and ``poles``
-    (``pathways.structures``), and its tie to a projected coordinate system (``crs`` and
-    ``origin_m``, for later GIS work)."""
+    (``pathways.structures``), outside plant ``pathways`` (duct routes of
+    ``pathways.underground``) grouped into named ``systems`` (``pathways.systems``), and its
+    tie to a projected coordinate system (``crs`` and ``origin_m``, for later GIS work)."""
 
     name: str
     boundary: tuple[Point, ...] = ()
@@ -160,6 +169,8 @@ class Site:
     spaces: list[SiteSpace] = field(default_factory=list)
     structures: list = field(default_factory=list)  # pathways.structures.Structure
     poles: list = field(default_factory=list)  # pathways.structures.Pole
+    pathways: list = field(default_factory=list)  # pathways.underground.DuctRoute
+    systems: list = field(default_factory=list)  # pathways.systems.PathwaySystem
     crs: str = ""  # a projected coordinate system, such as EPSG:2272; empty: a local grid
     origin_m: Point = (0.0, 0.0)  # the easting and northing of the site grid's (0, 0)
 
@@ -180,7 +191,7 @@ class Site:
 
     def named(self) -> list[tuple[str, str]]:
         """Every named item of the site, as ``(what, name)``: buildings, site spaces,
-        structures and poles, in that order.
+        structures, poles and pathways, in that order.
 
         Returns
         -------
@@ -190,7 +201,32 @@ class Site:
         return ([("building", b.name) for b in self.buildings]
                 + [("space", s.name) for s in self.spaces]
                 + [(s.kind, s.tag) for s in self.structures]
-                + [("pole", p.tag) for p in self.poles])  # fmt: skip
+                + [("pole", p.tag) for p in self.poles]
+                + [("pathway", w.name) for w in self.pathways])  # fmt: skip
+
+    def links(self) -> dict[str, list[str]]:
+        """Which of the site's pathways join which: those that end at the same structure (by
+        name, or at the same point), each list in pathway order. ``pathways.systems`` reads it
+        to find a system's connected pathways.
+
+        Returns
+        -------
+        dict[str, list[str]]
+            Pathway name to the names of those it joins.
+        """
+        ends: dict[object, list[str]] = {}
+        for w in self.pathways:
+            for tag, p in ((getattr(w, "a", ""), w.points[0]), (getattr(w, "b", ""), w.points[-1])):
+                key = tag or (round(p[0]), round(p[1]))
+                ends.setdefault(key, [])
+                if w.name not in ends[key]:
+                    ends[key].append(w.name)
+        order = {w.name: k for k, w in enumerate(self.pathways)}
+        out: dict[str, set[str]] = {}
+        for names in ends.values():
+            for n in names:
+                out.setdefault(n, set()).update(m for m in names if m != n)
+        return {k: sorted(v, key=order.__getitem__) for k, v in out.items() if v}
 
     def check(self) -> list[Problem]:
         """What is wrong with the site: two items with one name, an item outside the
@@ -202,7 +238,7 @@ class Site:
         list[Problem]
             The problems found.
         """
-        from ..pathways import structures
+        from ..pathways import structures, systems, underground
 
         out: list[Problem] = []
         seen: dict[str, str] = {}
@@ -214,9 +250,10 @@ class Site:
         points = ([(s.tag, s.point) for s in self.structures]
                   + [(p.tag, p.point) for p in self.poles]
                   + [(s.name, p) for s in self.spaces for p in s.outline])  # fmt: skip
+        routes = [(w.name, p) for w in self.pathways for p in w.points]
         if self.boundary:
             corners = [(b.name, p) for b in self.buildings for p in b.footprint]
-            for name in dict.fromkeys(n for n, p in points + corners
+            for name in dict.fromkeys(n for n, p in points + corners + routes
                                       if not _on_or_in(p, self.boundary)):  # fmt: skip
                 out.append(Problem("boundary", f"{name} is outside the site boundary.", (name,)))
         for b in self.buildings:
@@ -225,7 +262,8 @@ class Site:
                                    "plant structures and site spaces stand outside "
                                    "buildings.", (name, b.name)))  # fmt: skip
         out += [Problem(p.kind, p.message, p.refs, p.severity, p.source)
-                for p in structures.check(self)]  # fmt: skip
+                for p in (*structures.check(self), *underground.check(self),
+                          *systems.check(cast("Layout", self)))]  # fmt: skip
         return out
 
 

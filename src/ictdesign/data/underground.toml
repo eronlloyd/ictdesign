@@ -1,0 +1,43 @@
+# Underground outside plant duct routes: how ducts are laid between structures, and the limits a
+# route between two structures keeps. Read by ictdesign.pathways.underground (#670).
+#
+# [[formation]]: how a route's ducts are laid: its label and whether they are set in a concrete
+# envelope (encased), which adds the envelope's cover round them.
+# [[rule]]: the limits on a duct route between two structures: the most bending, in degrees,
+# plan and profile together, and the least sweep radius as a multiple of the duct's inside
+# diameter.
+#
+# ANSI/TIA-758 and the BICSI outside plant manual are paid documents; the rows are as
+# specifications and guides reproduce them, to be checked against the editions a project names
+# (needs validation, #670).
+
+[[formation]]
+slug = "direct-buried"
+label = "Direct buried"
+encased = false
+source = "Ducts laid in a trench and backfilled, as outside plant construction standards describe it; needs validation"
+
+[[formation]]
+slug = "duct-bank"
+label = "Concrete-encased duct bank"
+encased = true
+source = "Ducts set in a concrete envelope, as ictdesign.pathways.ductbank lays it out; needs validation"
+
+[[formation]]
+slug = "bore"
+label = "Directional bore"
+encased = false
+source = "Ducts pulled back through a horizontal directional drilled bore, as outside plant construction standards describe it; needs validation"
+
+[[formation]]
+slug = "microtrench"
+label = "Microtrench"
+encased = false
+source = "Microducts in a narrow saw cut, as ictdesign.pathways.microtrench lays it out; needs validation"
+
+[[rule]]
+slug = "tia-758"
+label = "ANSI/TIA-758 duct section"
+max_bends_deg = 180
+sweep_factor = 10
+source = "ANSI/TIA-758 as specifications reproduce it: at most two 90-degree bends (180 degrees) between maintenance holes or hand holes, and sweeps of at least ten times the duct's inside diameter; needs validation"

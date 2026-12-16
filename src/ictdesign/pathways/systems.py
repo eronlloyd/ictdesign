@@ -55,6 +55,10 @@ its own style and any selections highlighted, for ``draw.styles.apply_style`` ov
 plan; drawn pathways carry ``system`` and ``service`` in their data, so any style file can
 pick a system by name (``system = 'T-1'``). ``check`` finds members that are missing, shared
 by two systems, of another service, or not connected to the rest.
+
+**Outside plant**: a ``spaces.site.Site`` keeps pathways and systems as a layout does, so the
+same functions group its duct routes (``pathways.underground``) into duct systems; routes that
+end at the same structure are joined (``Site.links``).
 """
 
 from __future__ import annotations
@@ -226,6 +230,9 @@ def connected(layout: Layout, pathway: str) -> tuple[str, ...]:
 def _links(layout: Layout) -> dict[str, list[str]]:
     from .components import components
 
+    own = getattr(layout, "links", None)
+    if own is not None:  # a spaces.site.Site joins its routes at their structures
+        return own()
     order = {w.name: k for k, w in enumerate(layout.pathways)}
     links: dict[str, set[str]] = {}
     for c in components(layout):
@@ -684,9 +691,12 @@ class System(Sequence[Section]):
 
     def components(self) -> list:
         """The installed pieces (``pathways.components``) of the system's pathways, a fitting
-        counted when it joins one of them."""
+        counted when it joins one of them; none on a ``spaces.site.Site``, whose ducts have no
+        such pieces yet."""
         from .components import components
 
+        if not hasattr(self.layout, "floor"):
+            return []
         names = set(self.record.pathways)
         return [c for c in components(self.layout)
                 if c.pathway in names or names & set(c.pathways)]  # fmt: skip
