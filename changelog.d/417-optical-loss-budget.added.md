@@ -1,1 +1,0 @@
-Reference sheet *Optical loss budget, worked: will the link close?* (`optical-loss-budget`): a 10GBASE-LR campus link worked in four steps set with `draw.equations`, a stacked bar of where the budget goes and a table of the components.

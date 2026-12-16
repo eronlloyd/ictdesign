@@ -7,6 +7,8 @@ bonding with [`spaces.bonding`](../reference/spaces/bonding.md), lets `check` si
 conductors and find what is missing, and draws the result as a riser with
 [`schematic.models.from_bonding`](../reference/schematic/models.md). The whole script is
 [`examples/schematic/bonding.py`](https://github.com/eronlloyd/ictdesign/blob/main/examples/schematic/bonding.py).
+To draw one room's busbar and bonds on its floor plan and check them there, see
+[bond the telecom room](horizontal-cabling.md#bond-the-telecom-room).
 
 ![A four-story bonding riser: the entrance room's PBB bonded to the main switchboard by a 3/0 AWG TBC, two TBBs rising through the telecommunications rooms on floors 2 to 4, each room's SBB bonding its panelboard, building steel and racks, a BBC on the top floor, and three problems numbered in red](images/bonding-riser.svg)
 

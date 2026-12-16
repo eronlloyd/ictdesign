@@ -408,3 +408,323 @@ there, marked rated, gives the penetration its opening:
 ![The Level 2 plan with the rated Office 201 wall and the masonry TR-2 wall drawn as dashed red bands with their hourly ratings, and the firestop penetrations FS-1 and FS-2 marked as diamonds](images/horizontal-firestop-plan.svg)
 
 ![The firestop schedule: each penetration with its barrier, rating, location, what passes, the UL system category and the least F rating](images/horizontal-firestop-schedule.svg)
+
+## Bond the telecom room
+
+The room's bonding goes on the same plan, with the busbars and conductors of
+[`spaces.bonding`](../reference/spaces/bonding.md) held in `layout.bonding`. A `Busbar` is the
+room's PBB or SBB; a `Bond` runs from it to a rack (a rack bonding conductor, RBC), a tray or
+conduit, the panelboard, building steel or up the riser as the bonding backbone (TBB).
+`plan_check` finds what the room holds that has no bond. J-hooks and PVC conduit need none:
+
+```pycon
+>>> from ictdesign.spaces.bonding import Bond, Busbar, plan_check, rooms
+>>> from ictdesign.spaces.bonding import schedule_table as bonding_table
+>>> lay.pathways.append(Pathway("RW-1", ((30000, 17200), (36000, 17200)), width_mm=300))
+>>> lay.bonding += [
+...     Busbar("SBB-2", 30800, 19600, panel=True),
+...     Bond("BC-1", "tbb", "SBB-2", "TBB-1", "3/0", points=((30300, 19600),), rise_m=4),
+...     Bond("BC-2", "rbc", "SBB-2", "A01", points=((33300, 19600),)),
+... ]
+>>> for p in plan_check(lay):
+...     print(p)
+error (bond): TR-2: bond RW-1 to SBB-2 (6 AWG min).
+error (bond): TR-2: bond the panelboard's ACEG bus to SBB-2 (6 AWG min).
+
+```
+
+The runway over the cabinet and the panelboard that serves the room still need their bonds.
+With them, the room is clean, and `rooms` gives the rows that
+[`spaces.bonding.check`](bonding.md) sizes for the whole building:
+
+```pycon
+>>> lay.bonding += [
+...     Bond("BC-3", "pathway", "SBB-2", "RW-1", points=((31500, 19600),)),
+...     Bond("BC-4", "panel", "SBB-2", "Panel L2A", points=((30800, 18800), (30200, 18800))),
+... ]
+>>> plan_check(lay)
+[]
+>>> [(r.name, r.busbar, r.racks, r.racks_bonded) for r in rooms(lay)]
+[('TR-2', 'SBB', 1, 1)]
+>>> plan = floor_plan(lay, title="Level 2 bonding")
+>>> table = bonding_table(lay)
+>>> sheet = Drawing(view=(-5, -5, table.width + 10, table.height() + 10))
+>>> _ = sheet.add(*table.draw(0, 0))
+
+```
+
+<!-- output: plan as horizontal-bonding-plan.svg -->
+<!-- output: sheet as horizontal-bonding-schedule.svg -->
+
+![The Level 2 plan with busbar SBB-2 in the telecom room and its bonds in dashed green: the TBB up the riser, the rack bonding conductor to cabinet A01, the bond to runway RW-1 and the panelboard bond, each marked with its size](images/horizontal-bonding-plan.svg)
+
+![The bonding schedule: busbar SBB-2, then each bond with its kind, what it bonds, its size and its length](images/horizontal-bonding-schedule.svg)
+
+## Bring the services in
+
+The access providers' cables reach the building on the ground floor, in the entrance room.
+[`spaces.entrance`](../reference/spaces/entrance.md) models them on that floor's plan, in
+`layout.entrance`: each `EntranceConduit` from the point of entrance at the wall, the
+`EntranceCable` in it, the `Protector` a cable with metal in it ends at, and each provider's
+`Demarc`. `check` holds them to [`entrance.toml`](../reference/data/entrance.md), and to the
+bonding of the room:
+
+```pycon
+>>> from ictdesign.spaces.entrance import Demarc, EntranceCable, EntranceConduit, Protector
+>>> from ictdesign.spaces.entrance import check as check_entrance
+>>> from ictdesign.spaces.entrance import schedule_table as entrance_table
+>>> er = Space("entrance-room", "ER-1", rect(0, 14000, 6000, 6000))
+>>> level1 = Layout(Floor("Level 1", rect(0, 0, 36000, 20000)), spaces=[er])
+>>> level1.entrance += [
+...     EntranceConduit("EC-1", ((0, 16000), (3000, 16000)), provider="Telco"),
+...     EntranceConduit("EC-2", ((0, 17000), (3000, 17000)), provider="Fiber co"),
+...     EntranceCable("OSP-1", "Telco", "copper", "EC-1", od_mm=40, end="PR-1", pairs=100),
+...     EntranceCable("OSP-2", "Fiber co", "fiber", "EC-2", od_mm=15, end="DM-2"),
+...     Protector("PR-1", 3800, 15200, "Telco", pairs=100),
+...     Demarc("DM-1", 3800, 16600, "Telco"),
+...     Demarc("DM-2", 3800, 18000, "Fiber co"),
+... ]
+>>> level1.bonding.append(Busbar("PBB", 5200, 19500, role="PBB"))
+>>> for p in check_entrance(level1):
+...     print(p)
+warning (spare): 0 spare entrance conduits; keep at least 1 empty.
+error (bond): Protector PR-1 has no bond to a busbar.
+
+```
+
+A third conduit, kept empty for growth, and a short bond from the protector to the room's
+primary busbar clear both:
+
+```pycon
+>>> level1.entrance.append(EntranceConduit("EC-3", ((0, 18500), (3000, 18500)), spare=True))
+>>> level1.bonding.append(Bond("BC-1", "equipment", "PBB", "PR-1", points=((5200, 15200),)))
+>>> check_entrance(level1)
+[]
+>>> plan = floor_plan(level1, title="Level 1 entrance room")
+>>> table = entrance_table(level1)
+>>> sheet = Drawing(view=(-5, -5, table.width + 10, table.height() + 10))
+>>> _ = sheet.add(*table.draw(0, 0))
+
+```
+
+<!-- output: plan as horizontal-entrance-plan.svg -->
+<!-- output: sheet as horizontal-entrance-schedule.svg -->
+
+![The Level 1 plan with three entrance conduits into the entrance room, the spare one dashed, protector PR-1 bonded to the PBB, and the demarcation points DM-1 and DM-2](images/horizontal-entrance-plan.svg)
+
+![The entrance schedule: each entrance conduit with its size and fill, each cable with its media, length inside the building and where it ends, the protector and the demarcation points](images/horizontal-entrance-schedule.svg)
+
+## Serve a floor from an enclosure
+
+A small floor needs no telecom room of its own: a wall-mount telecommunications enclosure (TE)
+can serve it, cabled from the room below. An `Enclosure` from
+[`cabling.enclosures`](../reference/cabling/enclosures.md), of a type in
+[`enclosures.toml`](../reference/data/enclosures.md), counts the jacks of the outlets it serves
+against its ports. A zone distribution area (ZDA) enclosure counts them the same way, and a
+fiber splice closure counts its splices against its trays:
+
+```pycon
+>>> from ictdesign.cabling.enclosures import Enclosure
+>>> from ictdesign.cabling.enclosures import check as check_enclosures
+>>> from ictdesign.cabling.enclosures import schedule_table as enclosure_table
+>>> from ictdesign.cabling.splices import FiberCable, SplicePlan
+>>> te = Space("telecommunications-enclosure", "TE-3", rect(17000, 0, 1000, 600))
+>>> level3 = Layout(
+...     Floor("Level 3", rect(0, 0, 18000, 8000)),
+...     spaces=[te, Space("work-area", "Studio", rect(0, 0, 17000, 8000))],
+... )
+>>> level3.outlets += [
+...     Outlet(
+...         f"3-{i:03d}",
+...         1500 + (i % 10) * 1500,
+...         2000 + (i // 10) * 2500,
+...         faceplate="4-port-wall",
+...         served_from="TE-3",
+...         jacks=(Jack(), Jack(), Jack()),
+...     )
+...     for i in range(20)
+... ]
+>>> riser, local = FiberCable("BB-3", 24), FiberCable("TE-3 FO", 12)
+>>> fiber = SplicePlan([riser], [local])
+>>> fiber.join(riser, 1, local, 1, count=12)
+>>> level3.enclosures += [
+...     Enclosure("TE-3", 17500, 300, "te-wall-6u", served_from="TR-2"),
+...     Enclosure("SC-3", 17500, 1200, "wall-splice-48", plan=fiber),
+... ]
+>>> for p in check_enclosures(level3):
+...     print(p)
+error (ports): TE-3 serves 60 jacks; the Wall-mount TE cabinet, 6U has 48 ports.
+
+```
+
+Sixty jacks don't fit one 48-port panel. The 12U cabinet, with two, takes them with room to
+grow:
+
+```pycon
+>>> level3.enclosures[0] = Enclosure("TE-3", 17500, 300, "te-wall-12u", served_from="TR-2")
+>>> check_enclosures(level3)
+[]
+>>> plan = floor_plan(level3, title="Level 3 served from a TE")
+>>> table = enclosure_table(level3)
+>>> sheet = Drawing(view=(-5, -5, table.width + 10, table.height() + 10))
+>>> _ = sheet.add(*table.draw(0, 0))
+
+```
+
+<!-- output: plan as horizontal-enclosure-plan.svg -->
+<!-- output: sheet as horizontal-enclosure-schedule.svg -->
+
+![The Level 3 plan with twenty three-port outlets in the studio, served from the 12U TE-3 on the east wall, using 60 of its 96 ports, and splice closure SC-3 beside it with 12 of its 48 splices](images/horizontal-enclosure-plan.svg)
+
+![The enclosure schedule: TE-3 with 60 of 96 ports used, served from TR-2, and SC-3 with 12 of 48 splices](images/horizontal-enclosure-schedule.svg)
+
+## Size the rooms
+
+Each telecommunications room is sized for the floor area it serves: the work areas that name it
+as `served_by`, or that hold an outlet served from it.
+[`spaces.sizing`](../reference/spaces/sizing.md) holds a TR to the least inside dimensions for
+that area, and to the most one room may serve, from
+[`room_sizing.toml`](../reference/data/room_sizing.md). An equipment or entrance room is held to
+its least area, and a TE to the most floor it may serve. TR-2 is large enough for Level 2:
+
+```pycon
+>>> from ictdesign.spaces.sizing import check as check_sizing
+>>> from ictdesign.spaces.sizing import schedule_table as sizing_table
+>>> check_sizing(lay)
+[]
+
+```
+
+A floor of the same size with nothing naming its one closet is served whole, and a closet of
+3 m by 2.5 m is too small for it. `floor_plan(sizing=True)` outlines the room and says what it
+needs:
+
+```pycon
+>>> level4 = Layout(
+...     Floor("Level 4", rect(0, 0, 36000, 20000)),
+...     spaces=[Space("telecommunications-room", "TR-4", rect(33000, 17500, 3000, 2500))],
+... )
+>>> for p in check_sizing(level4):
+...     print(p)
+error (size): TR-4 is 3 m x 2.5 m; a TR serving 720 m² is at least 3 m x 2.8 m.
+>>> plan = floor_plan(level4, sizing=True, title="Level 4 room sizing")
+>>> table = sizing_table(level4)
+>>> sheet = Drawing(view=(-5, -5, table.width + 10, table.height() + 10))
+>>> _ = sheet.add(*table.draw(0, 0))
+
+```
+
+<!-- output: plan as horizontal-sizing-plan.svg -->
+<!-- output: sheet as horizontal-sizing-schedule.svg -->
+
+![The Level 4 plan with closet TR-4 in the corner outlined in red and marked too small, needing 3 m by 2.8 m](images/horizontal-sizing-plan.svg)
+
+![The room sizing table: TR-4, 3 m by 2.5 m, serving 720 m², needing 3 m by 2.8 m](images/horizontal-sizing-schedule.svg)
+
+## Label everything
+
+Every element on the plan takes a label. [`cabling.labels`](../reference/cabling/labels.md)
+gives each its ANSI/TIA-606 identifier, after a `prefix` such as a floor code if you give one. A
+jack and its cable carry the panel port the cable lands on, and every other element carries its
+tag. A cable, conductor, pathway or sleeve is labeled at both ends, and a firestop penetration on
+both sides of its barrier, with its system category. `check` finds two elements with the same
+label, a jack with no cable to label, and text a printer may not take. `label_csv` writes them all for the label printer:
+
+```pycon
+>>> from ictdesign.cabling.labels import check as check_labels
+>>> from ictdesign.cabling.labels import label_csv, label_table
+>>> check_labels(lay)
+[]
+>>> for line in label_csv(lay).splitlines()[:5]:
+...     print(line)
+Label,Kind,Element,Copies,X (mm),Y (mm)
+2-100,outlet,2-100,1,3000,4500
+2TR.A01-40:01,jack,2-100 jack 1,1,3000,4500
+2TR.A01-40:01,cable,2-100 jack 1,2,3000,4500
+2TR.A01-40:02,jack,2-100 jack 2,1,3000,4500
+>>> table = label_table(lay)
+>>> sheet = Drawing(view=(-5, -5, table.width + 10, table.height() + 10))
+>>> _ = sheet.add(*table.draw(0, 0))
+
+```
+
+<!-- output: sheet as horizontal-labels.svg -->
+
+![The label schedule for Level 2: each outlet, jack and cable, the consolidation point, the pathways, sleeves and drops, the firestop penetrations, the busbar and bonds and the devices, with the copies each takes](images/horizontal-labels.svg)
+
+## Stack the backbone risers
+
+The backbone reaches TR-2 from the entrance room through a riser, a sleeve through each floor
+slab. A [`spaces.backbone.Riser`](../reference/spaces/backbone.md) marks where a riser pathway
+passes through a floor, in `layout.risers`. `plan_check` finds a riser that doesn't stand over
+the one below it, and `building` turns the floors' plans into the building's backbone, with
+each riser pathway running from the lowest floor with a riser to the highest, for the
+[backbone check](backbone.md):
+
+```pycon
+>>> from ictdesign.spaces.backbone import BackboneCable, Riser, building, plan_check
+>>> from ictdesign.spaces.backbone import check as check_backbone
+>>> from ictdesign.spaces.backbone import schedule_table as backbone_table
+>>> level1.risers.append(Riser("R-1", 5500, 19500, "SLV-A"))
+>>> lay.risers.append(Riser("R-2", 30500, 19500, "SLV-A"))
+>>> for p in plan_check([level1, lay]):
+...     print(p)
+error (align): R-2 on Level 2 is 25000 mm off R-1 on Level 1, below it on SLV-A.
+
+```
+
+The entrance room is at the other end of the building from TR-2, so the riser rises in a
+telecom room under TR-2. A horizontal backbone from the entrance room feeds it, in conduit
+under the Level 1 ceiling:
+
+```pycon
+>>> level1.spaces.append(Space("telecommunications-room", "TR-1", rect(30000, 14000, 6000, 6000)))
+>>> level1.risers[0] = Riser("R-1", 30500, 19500, "SLV-A")
+>>> plan_check([level1, lay])
+[]
+>>> hq = building(
+...     "HQ",
+...     [level1, lay],
+...     [
+...         BackboneCable(
+...             "BB-1",
+...             "ER-1",
+...             "TR-1",
+...             "smf-os2",
+...             48,
+...             32,
+...             od_mm=13,
+...             a_panel="1ER.A01-42",
+...             b_panel="1TR.A01-42",
+...         ),
+...         BackboneCable(
+...             "BB-2",
+...             "TR-1",
+...             "TR-2",
+...             "smf-os2",
+...             24,
+...             8,
+...             ("SLV-A",),
+...             od_mm=12,
+...             a_panel="1TR.A01-41",
+...             b_panel="2TR.A01-42",
+...         ),
+...     ],
+... )
+>>> [(p.name, p.floors) for p in hq.pathways]
+[('SLV-A', (1, 2))]
+>>> check_backbone(hq).problems
+()
+>>> plan = floor_plan(level1, title="Level 1 entrance room and riser")
+>>> table = backbone_table(hq)
+>>> sheet = Drawing(view=(-5, -5, table.width + 10, table.height() + 10))
+>>> _ = sheet.add(*table.draw(0, 0))
+
+```
+
+<!-- output: plan as horizontal-riser-plan.svg -->
+<!-- output: sheet as horizontal-backbone-schedule.svg -->
+
+![The Level 1 plan with the entrance room in the west corner and riser R-1 in TR-1 at the east end, under TR-2](images/horizontal-riser-plan.svg)
+
+![The backbone cable schedule: BB-1 from the entrance room to TR-1 and BB-2 up riser SLV-A to TR-2, each with the panels it lands on](images/horizontal-backbone-schedule.svg)

@@ -1,0 +1,39 @@
+# The sizes of telecommunications spaces. Read by ictdesign.spaces.sizing.
+#
+# [[tr_size]]: the least inside dimensions of a telecommunications room (TR) by the floor area it
+# serves, up to max_served_m2; the last row is the most one TR may serve.
+# [[rule]]: the rest: the least clear height of a TR or equipment room, the equipment room's
+# least area and its area as a percentage of the work area it serves (0.07 m² for each 10 m²),
+# and the most floor area a telecommunications enclosure (TE) may serve.
+#
+# ANSI/TIA-569 is a paid standard; the rows are as specifications and guides reproduce it and are
+# to be checked against the edition a project names (needs validation).
+
+[[tr_size]]
+slug = "tr-500"
+max_served_m2 = 500
+width_mm = 3000
+depth_mm = 2200
+source = "ANSI/TIA-569 telecommunications room size by served area, as specifications reproduce it: 3 m x 2.2 m up to 500 m²; needs validation"
+
+[[tr_size]]
+slug = "tr-800"
+max_served_m2 = 800
+width_mm = 3000
+depth_mm = 2800
+source = "ANSI/TIA-569 telecommunications room size by served area, as specifications reproduce it: 3 m x 2.8 m up to 800 m²; needs validation"
+
+[[tr_size]]
+slug = "tr-1000"
+max_served_m2 = 1000
+width_mm = 3000
+depth_mm = 3400
+source = "ANSI/TIA-569 telecommunications room size by served area, as specifications reproduce it: 3 m x 3.4 m up to 1000 m², and a further room beyond; needs validation"
+
+[[rule]]
+slug = "tia-569"
+min_height_mm = 2400
+er_min_m2 = 14
+er_area_pct = 0.7
+te_max_served_m2 = 3600
+source = "ANSI/TIA-569 as specifications reproduce it: TR and equipment room clear height at least 2.4 m; equipment room 0.07 m² for each 10 m² of work area, at least 14 m²; a TE serves at most about 3600 m²; needs validation"

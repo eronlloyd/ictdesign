@@ -5,7 +5,6 @@ authors:
 categories:
   - Announcements
 slug: introducing-ictdesign
-draft: false
 description: "An open-source Python library for ICT design: describe pathways, cabling, optical links and data halls once, then calculate, check, draw and send them to NetBox."
 card: ../../howto/images/data-hall.svg
 tags:
