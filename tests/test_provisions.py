@@ -16,10 +16,14 @@ from ictdesign.provisions import (
     applies,
     assess,
     check,
+    covering,
     document,
     documents,
     load,
     loads,
+    provision,
+    resolves,
+    results_from_findings,
 )
 
 HEAD = """
@@ -43,7 +47,7 @@ def row(point, kind="requirement", **extra):
 
 
 def test_a_clause_breaks_out_into_discrete_points():
-    d = doc(row("9.3") + row("9.3/1") + row("9.3/1/a", coverage="covered", check="x")
+    d = doc(row("9.3") + row("9.3/1") + row("9.3/1/a", coverage="covered", check="manual")
             + row("9.3/1/b", "recommendation") + row("9.3/2", "permission"))  # fmt: skip
     assert [p.point for p in d.children("9.3")] == ["9.3/1", "9.3/2"]
     assert [p.point for p in d.leaves()] == ["9.3/1/a", "9.3/1/b", "9.3/2"]
@@ -65,9 +69,9 @@ def test_authority_comes_from_the_document_unless_a_row_says():
 
 
 def test_a_parents_coverage_comes_from_its_children():
-    d = doc(row("p") + row("p/1", coverage="covered", check="x")
+    d = doc(row("p") + row("p/1", coverage="covered", check="manual")
             + row("p/2", coverage="out-of-scope")  # fmt: skip
-            + row("q") + row("q/1", coverage="covered", check="x") + row("q/2")
+            + row("q") + row("q/1", coverage="covered", check="manual") + row("q/2")
             + row("r") + row("r/1", coverage="out-of-scope"))  # fmt: skip
     assert d.coverage_of("p") == "covered"  # out of scope is left out
     assert d.coverage_of("q") == "partial"
@@ -76,8 +80,8 @@ def test_a_parents_coverage_comes_from_its_children():
 
 
 def test_coverage_counts_discrete_points_only():
-    d = doc(row("p") + row("p/1", coverage="covered", check="x") + row("p/2", "recommendation")
-            + row("p/3", "recommendation", coverage="partial", check="x"))  # fmt: skip
+    d = doc(row("p") + row("p/1", coverage="covered", check="manual") + row("p/2", "recommendation")
+            + row("p/3", "recommendation", coverage="partial", check="manual"))  # fmt: skip
     c = d.coverage()
     assert c.total("requirement") == 1 and c.total("recommendation") == 2
     assert str(c) == ("requirement: 1 of 1 covered\n"
@@ -124,10 +128,10 @@ def test_check_finds_what_a_reviewer_should_look_at():
         row("a", combine="n_of", n=3)
         + row("a/1")
         + row("a/2")
-        + row("b", coverage="covered", check="x")
+        + row("b", coverage="covered", check="manual")
         + row("b/1")  # fmt: skip
         + row("c", coverage="covered")
-        + row("d", "information", check="x")
+        + row("d", "information", check="manual")
     )
     found = check(d)
     assert [p.refs[0] for p in errors(found)] == ["std:b/a"]
@@ -273,3 +277,81 @@ def test_hand_assessment_of_the_nec_file():
                      "working-space/height": False})  # fmt: skip
     assert [p.source for p in a.problems()] == ["nfpa-70:2023/working-space/height"]
     assert str(a) == "requirements: 2 of 7 met, 1 missed, 4 not yet known"
+
+
+# ---------------------------------------------------------------- phase 3: checks
+
+
+def test_check_names_resolve_to_the_library():
+    assert resolves("manual") and resolves("routing.rules:keepout")
+    assert resolves("spaces.clearances.working_space")
+    assert not resolves("routing.rules:nope") and not resolves("spaces.clearances.nope")
+    assert not resolves("nope.module") and not resolves("working_space")
+    [p] = check(doc(row("a", check="spaces.nope")))
+    assert (p.kind, p.severity) == ("check", "error") and "doesn't have" in p.message
+
+
+def test_provisions_by_id():
+    assert provision("tia-569:e/pathways/firestop").coverage == "partial"
+    with pytest.raises(DataError, match="edition nfpa-70:2023"):
+        provision("nfpa-70:2020/working-space")
+    with pytest.raises(DataError):
+        provision("nfpa-70:2023/nope")
+
+
+def _rows(name, table):
+    from ictdesign.data import rows
+
+    return rows(name, table)
+
+
+def test_every_routing_rule_check_names_a_real_rule():
+    # The rules don't list their provisions: that would change the routing stamps. Each
+    # provision names its rule, and covering() finds them from the rule's side.
+    slugs = {r["slug"] for r in _rows("routing_rules", "rule")}
+    found = [p for s in documents() for p in document(s) if p.check.startswith("routing.rules:")]
+    assert found and all(p.check.removeprefix("routing.rules:") in slugs for p in found)
+    assert {p.id for p in covering("routing.rules:shared-with-power")} == {
+        "nfpa-70:2023/communications/separate-from-power",
+        "nfpa-70:2023/communications/fiber-separate-from-power",
+    }
+
+
+def test_working_space_rows_name_their_provisions():
+    for r in _rows("clearances", "working_space"):
+        for pid in r["provisions"]:
+            assert provision(pid).check == "spaces.clearances.working_space"
+
+
+class F:  # a routing.rules.Finding, as far as results_from_findings reads one
+    def __init__(self, rule, action):
+        self.rule, self.action = rule, action
+
+
+def test_routing_findings_become_results():
+    tia = document("tia-569")
+    found = [F("keepout", "pruned"), F("power-separation", "penalty"), F("firestop", "problem")]
+    r = results_from_findings(tia, found)
+    assert r == {"pathways/clear-of-other-services": True, "pathways/lighting-separation": True,
+                 "pathways/power-separation": False, "pathways/stacking-depth": True,
+                 "pathways/firestop": False}  # fmt: skip
+    assert results_from_findings(tia, [], rules=["keepout"]) == {
+        "pathways/clear-of-other-services": True
+    }
+    a = assess(tia, r)
+    assert [(p.source, p.severity) for p in a.problems()] == [
+        ("tia-569:e/pathways/power-separation", "warning"),
+        ("tia-569:e/pathways/firestop", "error")]  # fmt: skip
+
+
+def test_real_routing_findings_feed_an_assessment():
+    from ictdesign.routing import build, shortest
+    from ictdesign.routing.catalog import fixture
+
+    f = fixture("S3")  # a keep-out in the way: the route goes around it
+    g = build(f.layout)
+    rules = f.make_rules()
+    route = shortest(g, f.a, f.b, rules=rules)
+    findings = rules.pruned(g) + rules.check(route)
+    a = assess(document("tia-569"), results_from_findings(document("tia-569"), findings))
+    assert a.outcome("pathways/clear-of-other-services") == "met"

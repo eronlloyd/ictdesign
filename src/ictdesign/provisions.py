@@ -566,7 +566,8 @@ def check(doc: Document) -> list[Problem]:
     """What a reviewer should look at in a document: an ``n_of`` parent without enough
     children (error); a parent that gives its own coverage, which its children decide
     (warning); a discrete point marked covered or partial with no ``check`` named (warning);
-    a permission or information row with a check (warning).
+    a permission or information row with a check (warning); a check the library doesn't have
+    (error, see ``resolves``).
 
     Parameters
     ----------
@@ -596,6 +597,9 @@ def check(doc: Document) -> list[Problem]:
         if not kids and p.coverage in ("covered", "partial") and not p.check:
             out.append(problem("check", f"{p.id} is {p.coverage} but names no check; name "
                                "the library check that tests it, or manual."))  # fmt: skip
+        if p.check and not resolves(p.check):
+            out.append(problem("check", f"{p.id} names the check “{p.check}”, which the library "
+                               "doesn't have.", "error"))  # fmt: skip
         if p.check and p.severity is None:
             out.append(problem("check", f"{p.id} is {p.kind}, which a design can't fail, but "
                                "names a check."))  # fmt: skip
@@ -865,6 +869,132 @@ def assess(doc: Document, results: Mapping[str, bool | None] | None = None,
     return Assessment(doc, outcomes, given, set_aside)
 
 
-__all__ = ["AUTHORITIES", "COMBINES", "COVERAGES", "KINDS", "OUTCOMES", "STATUSES",
-           "Assessment", "Coverage", "Deviation", "Document", "Provision", "applies", "assess",
-           "check", "document", "documents", "load", "loads"]  # fmt: skip
+# ---------------------------------------------------------------- checks (phase 3)
+
+RULE_PREFIX = "routing.rules:"
+
+
+def resolves(check_name: str) -> bool:
+    """Whether a provision's ``check`` names something in the library: ``manual``; a routing
+    rule (``routing.rules:<slug>``, a row of ``data/routing_rules.toml``); or a module's
+    attribute (``spaces.clearances.working_space``).
+
+    Parameters
+    ----------
+    check_name
+        The ``check`` of a provision.
+
+    Returns
+    -------
+    bool
+        True when the check exists.
+    """
+    import importlib
+
+    if check_name == "manual":
+        return True
+    if check_name.startswith(RULE_PREFIX):
+        from .routing.rules import rule_rows
+
+        return check_name.removeprefix(RULE_PREFIX) in rule_rows()
+    module, _, attr = check_name.rpartition(".")
+    if not module or not attr:
+        return False
+    try:
+        found = importlib.import_module(f"ictdesign.{module}")
+    except ImportError:
+        return False
+    return hasattr(found, attr)
+
+
+def provision(provision_id: str) -> Provision:
+    """One of the library's provisions by its id, ``<document>:<edition>/<point>``.
+
+    Parameters
+    ----------
+    provision_id
+        The id, such as ``nfpa-70:2023/working-space/depth``.
+
+    Returns
+    -------
+    Provision
+        The provision.
+
+    Raises
+    ------
+    DataError
+        No library document has that edition and point.
+
+    Examples
+    --------
+    >>> provision("nfpa-70:2023/working-space/depth").clause
+    '110.26(A)(1)'
+    """
+    slug, _, rest = provision_id.partition(":")
+    edition, _, point = rest.partition("/")
+    doc = document(slug)
+    if doc.edition.lower() != edition or point not in doc:
+        raise DataError(f"No provision “{provision_id}”; {slug} is edition {doc.id}.")
+    return doc[point]
+
+
+def covering(check_name: str) -> list[Provision]:
+    """The library's provisions that a check tests, in document and walk order.
+
+    Parameters
+    ----------
+    check_name
+        A check, as provisions name it (``routing.rules:keepout``).
+
+    Returns
+    -------
+    list[Provision]
+        The provisions whose ``check`` it is.
+
+    Examples
+    --------
+    >>> [p.clause for p in covering("routing.rules:shared-with-power")]
+    ['800.133(A)', '770.133(A)']
+    """
+    return [p for slug in documents() for p in document(slug).walk() if p.check == check_name]
+
+
+def results_from_findings(doc: Document, findings: Iterable[object],
+                          rules: Iterable[str] | None = None) -> dict[str, bool]:  # fmt: skip
+    """What a routed design's rule findings (``routing.rules.Finding``) say about a document's
+    provisions, as ``assess`` takes it: each provision checked by a routing rule that was
+    applied is missed when the rule found a problem or charged a penalty (a soft rule kept
+    only at a cost), and met otherwise, including where a hard rule took an element out of
+    the search.
+
+    Parameters
+    ----------
+    doc
+        The document.
+    findings
+        The findings, from ``Rules.check``, ``Rules.judge`` or a narrative.
+    rules
+        The rule slugs that were applied; all of ``data/routing_rules.toml`` by default.
+
+    Returns
+    -------
+    dict[str, bool]
+        Met or missed, by point.
+    """
+    from .routing.rules import rule_rows
+
+    applied = set(rule_rows() if rules is None else rules)
+    broken = {f.rule for f in findings  # type: ignore[attr-defined]  # a Finding
+              if f.action in ("problem", "penalty")}  # type: ignore[attr-defined]  # fmt: skip
+    out = {}
+    for p in doc.walk():
+        slug = p.check.removeprefix(RULE_PREFIX)
+        if p.check.startswith(RULE_PREFIX) and slug in applied:
+            out[p.point] = slug not in broken
+    return out
+
+
+__all__ = ["AUTHORITIES", "COMBINES", "COVERAGES", "KINDS", "OUTCOMES", "RULE_PREFIX",
+           "STATUSES", "Assessment", "Coverage", "Deviation", "Document", "Provision", "applies",
+           "assess", "check", "covering", "document", "documents", "load", "loads",
+           "provision", "resolves", "results_from_findings"]  # fmt: skip
