@@ -10,7 +10,7 @@ is the 1200 × 630 px picture a page shows when it is shared, as each blog post'
 ``ReleaseCard`` is a release announcement's, its highlights in labeled drawings.
 
 >>> len(SHEETS), sorted(SHEETS)[:3]
-(23, ['connector-field-guide', 'connector-types', 'copper-channel'])
+(24, ['cable-tray-sizes', 'connector-field-guide', 'connector-types'])
 >>> sheet("rj45-pinouts").formats
 ('wide', 'letter', 'a4')
 """
@@ -55,6 +55,7 @@ from .pon import pon_at_a_glance
 from .rf_basics import rf_basics
 from .rj45 import rj45_pinouts
 from .subnetting import ipv4_subnetting
+from .tray_sizes import cable_tray_sizes
 from .wifi import wifi_bands_and_walls
 
 SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
@@ -76,6 +77,7 @@ SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
     "dori-at-a-glance": dori_at_a_glance,
     "horizontal-cabling": horizontal_cabling,
     "horizontal-pathways": horizontal_pathways,
+    "cable-tray-sizes": cable_tray_sizes,
     "tia-606-identifiers": tia_606_identifiers,
     "rf-basics": rf_basics,
     "wifi-bands-and-walls": wifi_bands_and_walls,
@@ -118,7 +120,7 @@ __all__ = [
     "rj45_pinouts", "reading_an_otdr_trace", "fiber_reach",
     "ipv4_subnetting", "optical_loss_budget", "copper_channel",
     "pon_at_a_glance", "door_hardware_at_a_glance", "dori_at_a_glance",
-    "horizontal_cabling", "horizontal_pathways", "tia_606_identifiers",
+    "horizontal_cabling", "horizontal_pathways", "cable_tray_sizes", "tia_606_identifiers",
     "rf_basics", "wifi_bands_and_walls", "das_passives",
     "erces_at_a_glance",
 ]  # fmt: skip

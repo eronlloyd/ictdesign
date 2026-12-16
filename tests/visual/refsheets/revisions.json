@@ -1,4 +1,8 @@
 {
+  "cable-tray-sizes": {
+    "revision": 1,
+    "digest": "314cc4303237d6463b646a05a2497aa45a249d73e19bfbb80d5e52be583cd0bf"
+  },
   "connector-field-guide": {
     "revision": 1,
     "digest": "05e2a99abb3dc7eb76ff90cf44bd5bcba31b645e26aebcec754abd6004200a2e"

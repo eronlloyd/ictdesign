@@ -83,4 +83,5 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`tray_assemblies.toml`](tray_assemblies.md) | part, line | 40 |  |
 | [`tray_fittings.toml`](tray_fittings.md) | kind | 10 |  |
 | [`tray_sections.toml`](tray_sections.md) | section | 5 |  |
+| [`tray_sizes.toml`](tray_sizes.md) | family | 2 |  |
 | [`ups.toml`](ups.md) | mode, factor | 7 | provisional |
