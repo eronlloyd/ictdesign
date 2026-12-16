@@ -427,6 +427,7 @@ nav = [
       { "security_video.toml" = "reference/data/security_video.md" },
       { "sor.toml" = "reference/data/sor.md" },
       { "specifications.toml" = "reference/data/specifications.md" },
+      { "stock_lengths.toml" = "reference/data/stock_lengths.md" },
       { "superpods.toml" = "reference/data/superpods.md" },
       { "support_rules.toml" = "reference/data/support_rules.md" },
       { "transport.toml" = "reference/data/transport.md" },

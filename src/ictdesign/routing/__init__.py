@@ -20,6 +20,11 @@ Phase 1 is the physical graph and a deterministic route search:
   goes round it (``routing.diverse``);
 * ``plan`` and ``iso`` draw the graph and its routes, each bend marked by risk
   (``routing.views``);
+* ``demand.demand(topology)`` gathers a fabric's links between racks into bundles of one
+  preterminated part each, and ``demand.plan(graph, layout, need)`` routes them, splits a
+  bundle only where it has no room whole, keeps each within its optic's reach and the longest
+  stock length, cuts each to stock (``data/stock_lengths.toml``) and bills the parts
+  (``routing.demand``);
 * ``review.review(narrative, decision, reason, ...)`` records a person's verdict on a route
   with its stamp and narrative, and ``review.log``/``review.read`` keep them as JSON lines
   (``routing.review``); ``bench.measure`` times the engine on generated halls and counts the

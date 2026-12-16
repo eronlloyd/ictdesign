@@ -1,0 +1,63 @@
+# Preterminated cable assemblies ictdesign.routing.demand picks a stock length from (#605, R11):
+# a link's cable is rounded up to the shortest stock length its routed length fits in.
+#
+# [[part]]: a generic assembly, matched to a link by its optic (connector, fibers per
+# connector and fiber type, as data/optics.toml gives them) or, for a link with no optic, by
+# its media (cat6a). od_mm is the assembly's typical outside diameter, for tray fill;
+# min_bend_radius_mm its least installed bend radius; lengths_m the stock lengths offered.
+# These are generic: the lengths are increments common to makers' catalogs of preterminated
+# assemblies, not one maker's, and a project should confirm them against the parts it buys
+# (needs validation, pending). No maker's catalog is copied.
+
+[[part]]
+slug = "mpo12-mmf"
+label = "MPO-12 multimode jumper"
+connector = "mpo"
+fibers = 12
+fiber = "mmf"
+od_mm = 3.0
+min_bend_radius_mm = 30
+lengths_m = [1, 2, 3, 5, 7, 10, 15, 20, 25, 30, 40, 50, 75, 100]
+source = "Typical of makers' preterminated MPO jumper catalogs: 3.0 mm round jacket, 10 x OD installed bend radius, common stock lengths (needs validation, pending)"
+
+[[part]]
+slug = "mpo12-smf"
+label = "MPO-12 singlemode jumper"
+connector = "mpo"
+fibers = 12
+fiber = "smf"
+od_mm = 3.0
+min_bend_radius_mm = 30
+lengths_m = [1, 2, 3, 5, 7, 10, 15, 20, 25, 30, 40, 50, 75, 100, 150, 200]
+source = "Typical of makers' preterminated MPO jumper catalogs: 3.0 mm round jacket, 10 x OD installed bend radius, common stock lengths (needs validation, pending)"
+
+[[part]]
+slug = "mpo16-mmf"
+label = "MPO-16 multimode jumper"
+connector = "mpo"
+fibers = 16
+fiber = "mmf"
+od_mm = 3.0
+min_bend_radius_mm = 30
+lengths_m = [1, 2, 3, 5, 7, 10, 15, 20, 25, 30, 40, 50, 75, 100]
+source = "Typical of makers' preterminated MPO-16 jumper catalogs: 3.0 mm round jacket, 10 x OD installed bend radius, common stock lengths (needs validation, pending)"
+
+[[part]]
+slug = "mpo16-smf"
+label = "MPO-16 singlemode jumper"
+connector = "mpo"
+fibers = 16
+fiber = "smf"
+od_mm = 3.0
+min_bend_radius_mm = 30
+lengths_m = [1, 2, 3, 5, 7, 10, 15, 20, 25, 30, 40, 50, 75, 100, 150, 200]
+source = "Typical of makers' preterminated MPO-16 jumper catalogs: 3.0 mm round jacket, 10 x OD installed bend radius, common stock lengths (needs validation, pending)"
+
+[[part]]
+slug = "cat6a-patch"
+label = "Category 6A patch cord"
+media = "cat6a"
+od_mm = 6.1
+min_bend_radius_mm = 25
+lengths_m = [1, 2, 3, 5, 7, 10, 15]
+source = "Typical of makers' category 6A patch cord catalogs; ANSI/TIA-568.2-D limits a channel to 100 m, of which cords take 10 m (needs validation, pending)"
