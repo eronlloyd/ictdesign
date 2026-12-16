@@ -149,7 +149,7 @@ def test_load_reads_a_projects_own_file(tmp_path: Path):
 
 
 def test_unknown_document():
-    with pytest.raises(DataError, match="there are nfpa-70"):
+    with pytest.raises(DataError, match="there are nesc, nfpa-70"):
         document("nope")
 
 

@@ -7,6 +7,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | File | Tables | Rows | |
 |---|---|---|---|
 | [`access_points.toml`](access_points.md) | access_point, radio | 14 |  |
+| [`aerial_clearances.toml`](aerial_clearances.md) | surface, separation, sag_state | 12 | provisional |
 | [`aerial_loading.toml`](aerial_loading.md) | loading, limit, stringing | 5 | provisional |
 | [`ampacity.toml`](ampacity.md) | ampacity, adjustment, small_conductor, rule | 79 | provisional |
 | [`antennas.toml`](antennas.md) | antenna | 6 | provisional |

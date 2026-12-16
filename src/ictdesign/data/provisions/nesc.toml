@@ -1,0 +1,114 @@
+# ANSI C2, the National Electrical Safety Code: the provisions for aerial communication plant
+# the library checks or plans to check, one discrete point per row, cited by rule and never
+# quoted (#670 phase 2).
+#
+# [document]: the edition is a placeholder until a project names the one adopted where it
+#   builds; the rows are read from public-domain USDA RUS restatements (data/aerial_loading.toml,
+#   data/aerial_clearances.toml), pending the licensing check of #670 decision 9.
+# [[provision]]: point = the provision's path in this file ("/" between levels); clause = the
+#   rule cited; kind = requirement, recommendation, permission or information; summary = our
+#   own words; check = the library check that tests it; coverage = covered, partial,
+#   not-covered or out-of-scope (a parent's comes from its children). Every row is proposed
+#   until reviewed, and the kinds are our reading, to be confirmed against the code.
+
+[document]
+slug = "nesc"
+name = "ANSI C2, National Electrical Safety Code"
+edition = "2023"
+authority = "code"
+source = "ANSI C2 (NESC) 2023, rules as USDA RUS bulletins restate them; needs validation and the licensing check (#670)"
+
+[[provision]]
+point = "clearances"
+clause = "Section 23"
+kind = "information"
+summary = "Clearances of overhead lines"
+source = "ANSI C2 (NESC) Section 23; data/aerial_clearances.toml (needs validation, pending)"
+
+[[provision]]
+point = "clearances/ground"
+clause = "232"
+kind = "requirement"
+summary = "Communication cable and messenger high enough above the ground, roads, rails and water they cross"
+check = "pathways.aerial.clearances"
+coverage = "partial"
+note = "Communication plant over the listed surfaces only, ground straight between poles; no swing under wind, no clearance to buildings, signs or bridges."
+source = "ANSI C2 (NESC) Rule 232 and Table 232-1; data/aerial_clearances.toml [[surface]] (needs validation, pending)"
+
+[[provision]]
+point = "clearances/sag-states"
+clause = "232A"
+kind = "requirement"
+summary = "Clearance held in the worse of the hot and the iced state of the sag"
+check = "pathways.aerial.clearances"
+coverage = "covered"
+source = "ANSI C2 (NESC) Rule 232A; data/aerial_clearances.toml [[sag_state]] (needs validation, pending)"
+
+[[provision]]
+point = "clearances/at-structure"
+clause = "235C"
+kind = "requirement"
+summary = "Communication attachments below supply conductors and neutrals by a vertical separation at the pole"
+check = "pathways.aerial.spacing"
+coverage = "covered"
+source = "ANSI C2 (NESC) Rule 235C; data/aerial_clearances.toml [[separation]] supply and neutral (needs validation, pending)"
+
+[[provision]]
+point = "clearances/mid-span"
+clause = "235C"
+kind = "requirement"
+summary = "Communication and supply separated at every point of the span, not only at the pole"
+check = "manual"
+coverage = "not-covered"
+note = "Needs the supply conductors' own sag, which the library does not model."
+source = "ANSI C2 (NESC) Rule 235C (needs validation, pending)"
+
+[[provision]]
+point = "clearances/streetlight"
+clause = "238"
+kind = "requirement"
+summary = "Communication attachments apart from streetlight brackets on the pole"
+check = "pathways.aerial.spacing"
+coverage = "covered"
+source = "ANSI C2 (NESC) Rule 238 as joint-use specifications restate it; data/aerial_clearances.toml [[separation]] streetlight (needs validation, pending)"
+
+[[provision]]
+point = "loading"
+clause = "Section 25"
+kind = "information"
+summary = "Loadings for overhead lines"
+source = "ANSI C2 (NESC) Section 25; data/aerial_loading.toml (needs validation, pending)"
+
+[[provision]]
+point = "loading/districts"
+clause = "250B"
+kind = "requirement"
+summary = "Strand and cables loaded with the district's ice, wind and temperature"
+check = "pathways.aerial.sag_tension"
+coverage = "covered"
+source = "ANSI C2 (NESC) Rule 250B; data/aerial_loading.toml [[loading]] (needs validation, pending)"
+
+[[provision]]
+point = "loading/extreme-wind"
+clause = "250C"
+kind = "requirement"
+summary = "Extreme wind loading on structures over 60 ft above ground"
+check = "manual"
+coverage = "not-covered"
+source = "ANSI C2 (NESC) Rule 250C (needs validation, pending)"
+
+[[provision]]
+point = "strength"
+clause = "Section 26"
+kind = "information"
+summary = "Strength requirements for overhead lines"
+source = "ANSI C2 (NESC) Section 26 (needs validation, pending)"
+
+[[provision]]
+point = "strength/messenger"
+clause = "261"
+kind = "requirement"
+summary = "Messenger loaded to no more than a fraction of its rated breaking strength"
+check = "pathways.aerial.check"
+coverage = "covered"
+source = "ANSI C2 (NESC) Rule 261; data/aerial_loading.toml [[limit]] (needs validation, pending)"

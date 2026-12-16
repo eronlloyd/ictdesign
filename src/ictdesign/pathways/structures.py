@@ -54,7 +54,7 @@ if TYPE_CHECKING:
 __all__ = ["KINDS", "ALIASES", "StructureError", "StructureType", "structure_types",
            "structure_type", "Rating", "ratings", "rating", "Setting", "settings", "setting",
            "PoleMaterial", "pole_material", "SettingDepth", "setting_depth",
-           "Structure", "Pole", "Problem", "check",
+           "Structure", "ATTACHMENT_KINDS", "Attachment", "Pole", "Problem", "check",
            "SCHEDULE_HEADER", "schedule", "schedule_csv"]  # fmt: skip
 
 KINDS = {
@@ -419,12 +419,37 @@ class Structure:
                      for u, v in ((-hl, -hw), (hl, -hw), (hl, hw), (-hl, hw)))  # fmt: skip
 
 
+ATTACHMENT_KINDS = ("communication", "supply", "neutral", "streetlight")
+
+
+@dataclass(frozen=True, slots=True)
+class Attachment:
+    """Something attached to a pole at ``height_m`` above its grade: a ``kind`` of
+    ``ATTACHMENT_KINDS`` (a communication strand, supply conductors, an effectively grounded
+    neutral, a streetlight bracket), its ``owner`` and a ``label``. List the other owners'
+    attachments on the pole; a ``pathways.aerial.Span`` places its own strand by its
+    ``heights_m``."""
+
+    height_m: float
+    kind: str = "communication"
+    owner: str = ""
+    label: str = ""
+
+    def __post_init__(self):
+        if self.kind not in ATTACHMENT_KINDS:
+            raise StructureError(f"Unknown attachment kind {self.kind!r}; one of "
+                                 f"{', '.join(ATTACHMENT_KINDS)}.")  # fmt: skip
+        if self.height_m <= 0:
+            raise StructureError("An attachment's height above grade must be more than 0 m.")
+
+
 @dataclass
 class Pole:
     """A placed utility pole: its ``tag``, where it is on the site plan, its ``length_m``,
     ``pole_class`` and ``material`` (a ``pole_material``), the finished grade at its base
-    above the site datum (``grade_mm``) and how deep it is set (``depth_m``; None: by the
-    ``depth_rule`` of ``setting_depth``)."""
+    above the site datum (``grade_mm``), how deep it is set (``depth_m``; None: by the
+    ``depth_rule`` of ``setting_depth``) and what others have attached to it
+    (``attachments``)."""
 
     tag: str
     x_mm: float
@@ -435,6 +460,7 @@ class Pole:
     grade_mm: float = 0.0
     depth_m: float | None = None
     depth_rule: str = "typical"
+    attachments: tuple[Attachment, ...] = ()
 
     def __post_init__(self):
         m = pole_material(self.material)
