@@ -1,0 +1,9 @@
+# Files that scripts write. GitHub folds their diffs in pull requests, so a review reads the
+# change that made them instead. On a merge conflict, take either side and run the script
+# again (scripts/resolve_generated.py does it for the reference pages and navigation).
+docs/reference/** linguist-generated=true
+docs/reference/index.md -linguist-generated
+docs/howto/data/** linguist-generated=true
+docs/blog/files/** linguist-generated=true
+tests/contracts/*.json linguist-generated=true
+tests/visual/refsheets/digests.json linguist-generated=true
