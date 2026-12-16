@@ -317,9 +317,10 @@ URLs from `site_url`.
     - Doors and security hardware: ../../howto/images/door-plan.svg
   ```
 
-  Pick drawings that read at a feed's size, about 500 px wide: bold shapes and color, not a
-  whole sheet of fine lines. Keep each label to two short lines, and look at the card before
-  merging.
+  The blog's index, category and archive pages show the card above the post's excerpt
+  (`overrides/partials/post.html`). Pick drawings that read at a feed's size, about 500 px
+  wide: bold shapes and color, not a whole sheet of fine lines. Keep each label to two short
+  lines, and look at the card before merging.
 - `tests/test_docs.py` fails while a post has no description or no card.
 - LinkedIn keeps a card for days after a page is first shared. After changing a published
   post's card, refresh it in LinkedIn's [Post Inspector](https://www.linkedin.com/post-inspector/).
