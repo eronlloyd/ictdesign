@@ -244,6 +244,9 @@ def solve(graph: Graph, layout: Layout, requests: Sequence[Request], *,
             else:
                 m.add(sum(out.get(s, [])) == sum(into.get(s, [])))
         m.add(sum(x for arc, x in zip(mine, xs, strict=True) if arc.head[0] == req.b) == y)
+        if req.max_length_mm is not None:  # the cable's reach, slack included (R10)
+            m.add(sum(arc.cost.length_mm * x for arc, x in zip(mine, xs, strict=True))
+                  + 2 * req.slack_mm <= req.max_length_mm).only_enforce_if(y)  # fmt: skip
         used: dict[str, list] = {}
         for arc, x in zip(mine, xs, strict=True):
             if arc.edge.kind == "run":
@@ -273,7 +276,8 @@ def solve(graph: Graph, layout: Layout, requests: Sequence[Request], *,
     for req, y in zip(order, placed, strict=True):
         line = req.cable
         alike.setdefault((req.a, req.b, req.slack_mm, line.label, line.od_mm, line.count,
-                          req.listing, req.segregation), []).append(y)  # fmt: skip
+                          req.listing, req.segregation, req.max_length_mm),
+                         []).append(y)  # fmt: skip
     for ys in alike.values():
         for y1, y2 in itertools.pairwise(ys):
             m.add_implication(y2, y1)

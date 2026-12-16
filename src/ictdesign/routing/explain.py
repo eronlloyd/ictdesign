@@ -60,7 +60,7 @@ class Narrative:
             "keys": list(r.keys),
             "rules": [list(x) for x in self.rules],
             "pruned": [[f.rule, f.key, f.message] for f in self.pruned],
-            "findings": [[f.rule, f.action, f.key, f.message] for f in r.findings],
+            "findings": [[f.rule, f.action, f.key, f.message, f.severity] for f in r.findings],
             "alternatives": [{"avoids": x.avoids, "lost_on": x.lost_on, "by": x.by,
                               "keys": list(x.route.keys) if x.route else None,
                               "length_mm": x.route.length_mm if x.route else None}
@@ -79,7 +79,7 @@ class Narrative:
         for f in self.pruned:
             lines.append(f"Ruled out: {f.message}")
         for f in r.findings:
-            lines.append(f"{f.action.capitalize()}: {f.message}")
+            lines.append(f"{_what(f)}: {f.message}")
         for x in self.alternatives:
             if x.route is None and x.lost_on == "pruned":
                 lines.append(f"Avoiding {x.avoids}: no route the rules allow.")
@@ -92,8 +92,14 @@ class Narrative:
                 what = "The shortest" if x.avoids == "nothing" else f"Avoiding {x.avoids}"
                 lines.append(f"{what}: {x.route.length_mm / 1000:.2f} m, lost on "
                              f"{x.lost_on.replace('_', ' ')} by {x.by}.")  # fmt: skip
-                lines += [f"  {f.action.capitalize()}: {f.message}" for f in x.route.findings]
+                lines += [f"  {_what(f)}: {f.message}" for f in x.route.findings]
         return "\n".join(lines)
+
+
+def _what(f) -> str:
+    """A finding's action as a narrative line starts it: ``Problem (minor)`` for a minor one."""
+    what = f.action.capitalize()
+    return f"{what} (minor)" if f.severity == "minor" else what
 
 
 def _lost_on(win: Route, alt: Route) -> tuple[str, int]:
