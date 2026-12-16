@@ -75,10 +75,37 @@ recommendation: 0 of 1 covered, 1 not covered
 gives the coverage matrix as table rows. When a design is checked against a provision, a
 failed requirement is an error and a missed recommendation a warning (``Provision.severity``),
 each naming the provision's ``id`` in its ``source``.
+
+**Checking a design.** ``assess`` takes whether a design meets each provision checked (a
+check's findings or a reviewer's answers), what the design is (``context``, for each
+provision's ``applies_when``) and the provisions set aside on purpose (``Deviation``s). Each
+parent then takes its outcome from its children, and the assessment says what is met, missed
+and set aside:
+
+>>> a = assess(doc, {"power/separate-routes": True}, deviations=[
+...     Deviation("power/separate-substations", "one substation serves the site", "Owner")])
+>>> a.outcome("power"), a.outcome("power/separate-substations")
+('deviation', 'deviation')
+>>> print(a)
+requirements: 1 of 1 met
+recommendations: 0 of 1 met, 1 deviation recorded
+>>> a.problems()
+[]
+
+A missed requirement is an error and a missed recommendation a warning; a requirement set
+aside is a ``variance`` warning, since it needs the approval of the authority having
+jurisdiction or the owner. ``applies_when`` is a condition in the style engine's expression
+language (``draw.expressions``), so a provision can apply only to some designs:
+
+>>> p = Provision("owner-std", "2026", "cooling/n-plus-1", "requirement", "N+1 cooling units",
+...               "Owner standard, section 6", applies_when="availability_class >= 2")
+>>> applies(p, {"availability_class": 3}), applies(p, {"availability_class": 1})
+(True, False)
 """
 
 import tomllib
 from collections import Counter
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from functools import cache
 from importlib import resources
@@ -384,6 +411,16 @@ def _choice(where: str, key: str, value: object, allowed: tuple[str, ...]) -> li
     return [f"{where}: {key} is one of {', '.join(allowed)}, not “{value}”."]
 
 
+def _condition(where: str, text: str) -> list[str]:
+    from .draw.expressions import ExpressionError, parse
+
+    try:
+        parse(text)
+    except ExpressionError as e:
+        return [f"{where}: applies_when can't be read: {e}"]
+    return []
+
+
 def loads(text: str, name: str = "the provisions file") -> Document:
     """A document read from TOML text: a ``[document]`` table and its ``[[provision]]`` rows.
 
@@ -437,6 +474,8 @@ def loads(text: str, name: str = "the provisions file") -> Document:
             faults += _choice(where, "authority", row["authority"], AUTHORITIES)
         if "coverage" in row:
             faults += _choice(where, "coverage", row["coverage"], COVERAGES)
+        if str(row.get("applies_when", "")).strip():
+            faults += _condition(where, str(row["applies_when"]))
         point = str(row.get("point", ""))
         if point in seen:
             faults.append(f"{where}: the point is given twice.")
@@ -563,5 +602,269 @@ def check(doc: Document) -> list[Problem]:
     return out
 
 
-__all__ = ["AUTHORITIES", "COMBINES", "COVERAGES", "KINDS", "STATUSES", "Coverage", "Document",
-           "Provision", "check", "document", "documents", "load", "loads"]  # fmt: skip
+OUTCOMES = ("met", "missed", "deviation", "unknown", "not-applicable", "no-outcome")
+
+
+@dataclass(frozen=True, slots=True)
+class Deviation:
+    """A provision set aside on purpose: which one (its point or id), why, and who accepted it.
+    A requirement set aside is a variance, which the authority having jurisdiction or the owner
+    approves; a recommendation set aside is a recorded design choice."""
+
+    provision: str
+    reason: str
+    accepted_by: str = ""
+    note: str = ""
+
+
+def applies(provision: Provision, context: Mapping[str, object] | None = None) -> bool:
+    """Whether a provision applies to a design: its ``applies_when`` condition, read with the
+    style engine's expressions (``draw.expressions``) over the design's ``context``. A
+    provision with no condition always applies, and a field the context lacks is ``null``.
+
+    Parameters
+    ----------
+    provision
+        The provision.
+    context
+        What the design is, by field: ``{"availability_class": 3, "space": "computer-room"}``.
+
+    Returns
+    -------
+    bool
+        True when it applies.
+    """
+    if not provision.applies_when.strip():
+        return True
+    from .draw.expressions import parse
+
+    return parse(provision.applies_when).test(context or {})
+
+
+def _combine(p: Provision, outs: list[str]) -> str:
+    relevant = [o for o in outs if o not in ("not-applicable", "no-outcome")]
+    if not relevant:
+        return "no-outcome" if "no-outcome" in outs else "not-applicable"
+    need = {"all": len(relevant), "any": 1}.get(p.combine, min(p.n, len(relevant)))
+    met, dev, unk = (relevant.count(o) for o in ("met", "deviation", "unknown"))
+    if met >= need:
+        return "met"
+    if met + dev >= need:
+        return "deviation"
+    return "unknown" if met + dev + unk >= need else "missed"
+
+
+@dataclass(frozen=True, slots=True)
+class Assessment:
+    """A design checked against a document: each provision's outcome by point (``met``,
+    ``missed``, ``deviation``, ``unknown`` when nothing says, ``not-applicable``, or
+    ``no-outcome`` for a permission or information), the results it was given, and the
+    deviations recorded."""
+
+    document: Document
+    outcomes: dict[str, str]
+    results: dict[str, bool | None] = field(default_factory=dict)
+    deviations: dict[str, Deviation] = field(default_factory=dict)
+
+    def outcome(self, point: str) -> str:
+        """One provision's outcome.
+
+        Parameters
+        ----------
+        point
+            A point or id.
+
+        Returns
+        -------
+        str
+            One of ``OUTCOMES``.
+        """
+        return self.outcomes[self.document[point].point]
+
+    def assessed(self) -> list[Provision]:
+        """The points the design is counted on: each discrete point, or a parent that was
+        given a result of its own in place of its children, in walk order; those that don't
+        apply or have no outcome are left out.
+
+        Returns
+        -------
+        list[Provision]
+            The provisions.
+        """
+        out: list[Provision] = []
+
+        def visit(p: Provision) -> None:
+            kids = self.document.children(p.point)
+            if p.point in self.results or not kids:
+                if self.outcomes[p.point] not in ("not-applicable", "no-outcome"):
+                    out.append(p)
+                return
+            for k in kids:
+                visit(k)
+
+        for r in self.document.roots():
+            visit(r)
+        return out
+
+    def count(self, kind: str, outcome: str) -> int:
+        """How many assessed points of one kind have one outcome.
+
+        Parameters
+        ----------
+        kind
+            A provision kind.
+        outcome
+            One of ``OUTCOMES``.
+
+        Returns
+        -------
+        int
+            How many there are.
+        """
+        return sum(1 for p in self.assessed()
+                   if p.kind == kind and self.outcomes[p.point] == outcome)  # fmt: skip
+
+    def problems(self) -> list[Problem]:
+        """What the design misses, as ``Problem``s naming each provision's id in ``refs`` and
+        ``source``: an error for a requirement, a warning for a recommendation. A missed
+        parent that needs all its children is reported through the children it misses; one
+        that needs any or some of them is reported itself, as is one given a result of its
+        own. Each requirement set aside is reported as a ``variance`` warning.
+
+        Returns
+        -------
+        list[Problem]
+            The problems, in walk order.
+        """
+        doc, out = self.document, []
+
+        def severity(p: Provision) -> Literal["error", "warning"] | None:
+            found = {p.severity} | {severity(c) for c in doc.children(p.point)}
+            return "error" if "error" in found else "warning" if "warning" in found else None
+
+        def report(p: Provision) -> None:
+            outcome = self.outcomes[p.point]
+            kids = [c for c in doc.children(p.point) if self.outcomes[c.point] == "missed"]
+            if outcome == "missed":
+                if kids and p.combine == "all" and p.point not in self.results:
+                    for c in kids:
+                        report(c)
+                elif (level := severity(p)) is not None:
+                    clause = f" ({p.clause})" if p.clause != "pending" else ""
+                    out.append(Problem("provision", f"{p.id}{clause} is not met: {p.summary}.",
+                                       (p.id,), level, p.id))  # fmt: skip
+
+        for r in doc.roots():
+            report(r)
+        for p in doc.walk():
+            d = self.deviations.get(p.point)
+            if d is None or self.outcomes[p.point] != "deviation" or severity(p) != "error":
+                continue
+            by = f", accepted by {d.accepted_by}" if d.accepted_by else ""
+            out.append(Problem("variance", f"{p.id} is a requirement set aside ({d.reason}{by}); "
+                               "it needs the approval of the authority having jurisdiction or "
+                               "the owner.", (p.id,), "warning", p.id))  # fmt: skip
+        return out
+
+    def rows(self) -> list[dict[str, str]]:
+        """Every provision with its outcome, in walk order: ``id``, ``depth``, ``kind``,
+        ``summary``, ``outcome`` and ``deviation`` (the reason, when one is recorded).
+
+        Returns
+        -------
+        list[dict[str, str]]
+            The rows.
+        """
+        doc = self.document
+        return [{"id": p.id, "depth": str(doc.depth(p)), "kind": p.kind, "summary": p.summary,
+                 "outcome": self.outcomes[p.point],
+                 "deviation": d.reason if (d := self.deviations.get(p.point)) else ""}
+                for p in doc.walk()]  # fmt: skip
+
+    def __str__(self) -> str:
+        lines = []
+        for kind in ("requirement", "recommendation"):
+            total = sum(1 for p in self.assessed() if p.kind == kind)
+            if not total:
+                continue
+            parts = [f"{self.count(kind, 'met')} of {total} met"]
+            for o, one, many in (("missed", "missed", "missed"),
+                                 ("deviation", "deviation recorded", "deviations recorded"),
+                                 ("unknown", "not yet known", "not yet known")):  # fmt: skip
+                if n := self.count(kind, o):
+                    parts.append(f"{n} {one if n == 1 else many}")
+            lines.append(f"{kind}s: " + ", ".join(parts))
+        return "\n".join(lines)
+
+
+def assess(doc: Document, results: Mapping[str, bool | None] | None = None,
+           context: Mapping[str, object] | None = None,
+           deviations: Iterable[Deviation] = ()) -> Assessment:  # fmt: skip
+    """Check a design against a document: which provisions it meets, misses or sets aside.
+
+    ``results`` says, by point or id, whether the design meets a provision (``True``), misses
+    it (``False``) or is not yet known (``None``); a check's findings or a reviewer's answers.
+    A provision applies when its ``applies_when`` holds for ``context`` and its parent
+    applies. A parent with no result of its own takes its outcome from its applicable
+    children through ``combine``: met when enough are met, a deviation when the rest are set
+    aside, unknown while some are not known, else missed. A provision missed or not known
+    with a ``Deviation`` recorded is a deviation.
+
+    Parameters
+    ----------
+    doc
+        The document.
+    results
+        Whether the design meets each provision checked, by point or id.
+    context
+        What the design is, for ``applies_when``.
+    deviations
+        The provisions set aside on purpose.
+
+    Returns
+    -------
+    Assessment
+        Each provision's outcome.
+
+    Raises
+    ------
+    DataError
+        A result or deviation names a provision the document lacks.
+
+    Examples
+    --------
+    >>> doc = document("nfpa-70")
+    >>> a = assess(doc, {"working-space/depth": True, "working-space/width": True,
+    ...                  "working-space/height": False},
+    ...            deviations=[Deviation("communications/entrance-length", "no OSP cable")])
+    >>> a.outcome("working-space"), a.outcome("communications/entrance-length")
+    ('missed', 'deviation')
+    """
+    given = {doc[k].point: v for k, v in (results or {}).items()}
+    set_aside = {doc[d.provision].point: d for d in deviations}
+    outcomes: dict[str, str] = {}
+
+    def visit(p: Provision, parent_applies: bool) -> str:
+        here = parent_applies and applies(p, context)
+        kids = [visit(c, here) for c in doc.children(p.point)]
+        if not here:
+            outcome = "not-applicable"
+        elif p.point in given:
+            outcome = {True: "met", False: "missed", None: "unknown"}[given[p.point]]
+        elif kids:
+            outcome = _combine(p, kids)
+        else:
+            outcome = "unknown" if p.severity else "no-outcome"
+        if outcome in ("missed", "unknown") and p.point in set_aside:
+            outcome = "deviation"
+        outcomes[p.point] = outcome
+        return outcome
+
+    for r in doc.roots():
+        visit(r, True)
+    return Assessment(doc, outcomes, given, set_aside)
+
+
+__all__ = ["AUTHORITIES", "COMBINES", "COVERAGES", "KINDS", "OUTCOMES", "STATUSES",
+           "Assessment", "Coverage", "Deviation", "Document", "Provision", "applies", "assess",
+           "check", "document", "documents", "load", "loads"]  # fmt: skip

@@ -1,5 +1,6 @@
 """Provisions: records, the tree of points, coverage and the library's documents (#639)."""
 
+import json
 from pathlib import Path
 
 import pytest
@@ -9,7 +10,11 @@ from ictdesign.problems import errors, warnings
 from ictdesign.provisions import (
     COVERAGES,
     KINDS,
+    OUTCOMES,
+    Deviation,
     Provision,
+    applies,
+    assess,
     check,
     document,
     documents,
@@ -33,7 +38,7 @@ def doc(rows: str, head: str = HEAD):
 def row(point, kind="requirement", **extra):
     lines = [f'point = "{point}"', f'kind = "{kind}"', f'summary = "{point}"', 'source = "t"']
     for k, v in extra.items():
-        lines.append(f"{k} = {v!r}".replace("'", '"') if isinstance(v, str) else f"{k} = {v}")
+        lines.append(f"{k} = {json.dumps(v)}" if isinstance(v, str) else f"{k} = {v}")
     return "\n[[provision]]\n" + "\n".join(lines) + "\n"
 
 
@@ -160,3 +165,111 @@ def test_the_first_documents_mirror_the_rules_already_cited():
     assert nec["working-space/depth"].clause == "110.26(A)(1)"
     assert nec.coverage_of("working-space") == "covered"
     assert document("tia-569")["pathways/power-separation"].severity == "warning"
+
+
+# ---------------------------------------------------------------- phase 2: outcomes
+
+
+def tree(combine="all", n=0):
+    extra = {"combine": combine} | ({"n": n} if n else {})
+    return doc(row("p", **extra) + row("p/1") + row("p/2") + row("p/3"))
+
+
+@pytest.mark.parametrize(("combine", "n", "results", "expected"), [
+    ("all", 0, {"p/1": True, "p/2": True, "p/3": True}, "met"),
+    ("all", 0, {"p/1": True, "p/2": False, "p/3": True}, "missed"),
+    ("all", 0, {"p/1": True, "p/2": None, "p/3": True}, "unknown"),
+    ("all", 0, {"p/1": True, "p/2": True}, "unknown"),  # p/3 not given
+    ("any", 0, {"p/1": False, "p/2": True, "p/3": False}, "met"),
+    ("any", 0, {"p/1": False, "p/2": False, "p/3": False}, "missed"),
+    ("any", 0, {"p/1": False, "p/2": False}, "unknown"),
+    ("n_of", 2, {"p/1": True, "p/2": False, "p/3": True}, "met"),
+    ("n_of", 2, {"p/1": True, "p/2": False, "p/3": False}, "missed"),
+    ("n_of", 2, {"p/1": True, "p/2": False}, "unknown"),
+])  # fmt: skip
+def test_a_parent_combines_its_children(combine, n, results, expected):
+    assert assess(tree(combine, n), results).outcome("p") == expected
+
+
+def test_a_parents_own_result_wins_and_counts_as_one_point():
+    a = assess(tree(), {"p": True})
+    assert a.outcome("p") == "met" and a.outcome("p/1") == "unknown"
+    assert [p.point for p in a.assessed()] == ["p"]
+    assert str(a) == "requirements: 1 of 1 met"
+
+
+def test_deviations_set_aside_what_is_missed_or_unknown():
+    d = Deviation("p/2", "owner's choice", "Owner")
+    a = assess(tree(), {"p/1": True, "p/2": False, "p/3": True}, deviations=[d])
+    assert a.outcome("p/2") == "deviation" and a.outcome("p") == "deviation"
+    [v] = a.problems()
+    assert (v.kind, v.severity, v.source) == ("variance", "warning", "std:b/p/2")
+    assert "owner's choice, accepted by Owner" in v.message
+    # a provision that is met stays met
+    assert assess(tree(), {"p/2": True}, deviations=[d]).outcome("p/2") == "met"
+
+
+def test_missed_points_are_errors_or_warnings_by_kind():
+    d = doc(row("a") + row("a/1") + row("a/2", "recommendation") + row("b", "information")
+            + row("b/1", "recommendation", clause="4.2"))  # fmt: skip
+    a = assess(d, {"a/1": False, "a/2": False, "b/1": False})
+    found = [(p.source, p.severity) for p in a.problems()]
+    assert found == [("std:b/a/1", "error"), ("std:b/a/2", "warning"), ("std:b/b/1", "warning")]
+    assert "(4.2) is not met" in a.problems()[2].message
+    assert str(a) == "requirements: 0 of 1 met, 1 missed\nrecommendations: 0 of 2 met, 2 missed"
+
+
+def test_a_choice_that_fails_is_reported_once_at_the_parent():
+    a = assess(tree("any"), {"p/1": False, "p/2": False, "p/3": False})
+    assert [p.source for p in a.problems()] == ["std:b/p"]
+    assert not assess(tree("any"), {"p/1": False, "p/2": True}).problems()
+
+
+def test_applies_when_reads_the_designs_context():
+    d = doc(
+        row("p", applies_when="availability_class >= 3")
+        + row("p/1")
+        + row("q")
+        + row("q/1", applies_when="space = 'computer-room'")
+        + row("q/2")
+    )
+    a = assess(d, {"p/1": False, "q/2": True}, {"availability_class": 2, "space": "office"})
+    assert a.outcome("p") == a.outcome("p/1") == "not-applicable"  # the parent's condition
+    assert a.outcome("q/1") == "not-applicable" and a.outcome("q") == "met"
+    assert not a.problems() and str(a) == "requirements: 1 of 1 met"
+    assert applies(d["p"], {"availability_class": 4}) and not applies(d["p"], {})
+
+
+def test_a_condition_that_cant_be_read_is_refused():
+    with pytest.raises(DataError, match="applies_when can't be read"):
+        doc(row("p", applies_when="availability_class >="))
+
+
+def test_permissions_and_information_have_no_outcome():
+    a = assess(doc(row("a", "permission") + row("b", "information") + row("b/1", "permission")))
+    assert a.outcome("a") == a.outcome("b") == "no-outcome"
+    assert not a.assessed() and str(a) == ""
+
+
+def test_results_and_deviations_name_real_provisions():
+    with pytest.raises(DataError, match="no provision “x”"):
+        assess(tree(), {"x": True})
+    with pytest.raises(DataError, match="no provision “y”"):
+        assess(tree(), deviations=[Deviation("y", "r")])
+
+
+def test_rows_give_every_outcome_in_walk_order():
+    a = assess(tree(), {"std:b/p/1": True}, deviations=[Deviation("p/2", "why")])
+    rows = a.rows()
+    assert [r["outcome"] for r in rows] == ["unknown", "met", "deviation", "unknown"]
+    assert rows[2]["deviation"] == "why" and {r["outcome"] for r in rows} <= set(OUTCOMES)
+
+
+def test_hand_assessment_of_the_nec_file():
+    # 110.26(A): depth and width met, height missed, so working space is missed and only
+    # the height is reported; the communications rules are not yet known.
+    nec = document("nfpa-70")
+    a = assess(nec, {"working-space/depth": True, "working-space/width": True,
+                     "working-space/height": False})  # fmt: skip
+    assert [p.source for p in a.problems()] == ["nfpa-70:2023/working-space/height"]
+    assert str(a) == "requirements: 2 of 7 met, 1 missed, 4 not yet known"
