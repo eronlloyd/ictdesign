@@ -177,24 +177,25 @@ error (work-area): Work area Office 301 has 1 outlet ports; it needs at least 2.
 <!-- output: plan as 0-5-3-physical-channel.svg -->
 ![The Level 3 plan: three outlets in the open office, a ceiling outlet for an access point and a one-port outlet in Office 301, each link drawn across the ceiling to cabinet A01 in TR-3](../images/0-5-3-physical-channel.svg)
 
-A splice between two fibers that backscatter differently reads as a 0.6 dB loss from one end
-and a 0.2 dB gain from the other. Paired, the mean is the splice's real loss:
+A 20 km fiber traced from both ends. The splice 8 km from A joins two fibers that backscatter
+differently, so it reads as a 0.6 dB loss from A and a 0.2 dB gain from B. Paired, the mean is
+the splice's real loss:
 
 ```pycon
 >>> from ictdesign.optical import otdr
->>> a = otdr.synthesize([otdr.SyntheticEvent(700.0, 0.6)], 2000.0, seed=1)
->>> b = otdr.synthesize([otdr.SyntheticEvent(1300.0, -0.2)], 2000.0, seed=2)
+>>> a = otdr.synthesize([otdr.SyntheticEvent(8000.0, 0.6)], 20000.0, seed=1)
+>>> b = otdr.synthesize([otdr.SyntheticEvent(12000.0, -0.2)], 20000.0, seed=2)
 >>> for line in otdr.bidirectional(a, b).lines():
 ...     print(line)
-Bidirectional at 1310 nm: fiber 2,000.0 m from A, 2,000.0 m from B
-  700.0 m: A 0.60 dB, B -0.20 dB, mean 0.20 dB (gainer)
+Bidirectional at 1310 nm: fiber 20,000.0 m from A, 20,000.0 m from B
+  8,000.0 m: A 0.60 dB, B -0.20 dB, mean 0.20 dB (gainer)
 >>> from ictdesign.optical.otdr.draw import bidirectional_sheet
 >>> d = bidirectional_sheet(a, b)
 
 ```
 
 <!-- output: d as 0-5-3-otdr-both-ends.svg -->
-![A bidirectional OTDR sheet at 1310 nm: the blue A to B trace and the orange B to A trace, mirrored to the A end, over 2 km of fiber, with the splice at 0.7 km reading 0.60 dB from A and -0.20 dB from B, and below the chart the table of the event from both ends with its 0.20 dB mean](../images/0-5-3-otdr-both-ends.svg)
+![A bidirectional OTDR sheet at 1310 nm over a 20 km fiber: the blue A to B trace falls from left to right and the orange B to A trace, mirrored to the A end, rises, the two crossing near the splice at 8 km, which reads 0.60 dB from A and -0.20 dB from B; below the chart, the table of the event from both ends with its 0.20 dB mean](../images/0-5-3-otdr-both-ends.svg)
 
 A campus /20 split between two sites, each site's subnets carved from a block of its own so
 its routes summarize to one prefix, and the plan drawn as a bar over its address table:
