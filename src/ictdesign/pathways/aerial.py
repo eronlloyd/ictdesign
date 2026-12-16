@@ -106,7 +106,8 @@ __all__ = ["AerialError", "Strand", "strands", "strand", "Loading", "loadings", 
            "bundle", "Bundle", "State", "SagTension", "sag_tension",
            "Surface", "surfaces", "surface", "Separation", "separation", "ClearanceState",
            "clearance_states", "Crossing", "Clearance", "clearances", "Spacing", "spacing",
-           "Problem", "check", "SCHEDULE_HEADER", "schedule", "schedule_csv"]  # fmt: skip
+           "Problem", "check", "SCHEDULE_HEADER", "schedule", "schedule_csv", "SAG_CHART_HEADER",
+           "SAG_CHART_TEMPERATURES_C", "sag_chart"]  # fmt: skip
 
 _KG_PER_M3_PER_LB_PER_FT3 = 16.018463  # 1 lb/ft³ in kg/m³
 
@@ -1047,6 +1048,56 @@ def schedule(site: Site, *, case: str = "heavy") -> list[tuple]:
                         w.section_name, f"{st.ruling_span_m:.1f}",
                         f"{st.loaded.tension_n / 1000:.2f}", f"{st.loaded.fraction * 100:.0f}",
                         f"{st.loaded.sag_m(w.length_m):.2f}"))  # fmt: skip
+    return out
+
+
+SAG_CHART_HEADER = ("Section", "Ruling span (m)", "Span", "Length (m)", "Temperature (°C)",
+                    "Tension (kN)", "Sag (m)")  # fmt: skip
+SAG_CHART_TEMPERATURES_C = (-20.0, -10.0, 0.0, 10.0, 20.0, 30.0, 40.0, 50.0)
+
+
+def sag_chart(site: Site, *, temperatures_c: Sequence[float] = SAG_CHART_TEMPERATURES_C,
+              stringing_slug: str = "one-percent") -> list[tuple]:  # fmt: skip
+    """The sag chart for stringing the site's spans: for each tension section, at each
+    temperature, the tension of the strand with its cables lashed on and each span's sag, as
+    the crew checks them when the strand is pulled up (no ice or wind).
+
+    Parameters
+    ----------
+    site
+        A ``spaces.site.Site``.
+    temperatures_c
+        The temperatures, °C.
+    stringing_slug
+        The stringing rule the bare strand is pulled up to.
+
+    Returns
+    -------
+    list[tuple]
+        The rows, under ``SAG_CHART_HEADER``: by section, then temperature, then span.
+
+    Examples
+    --------
+    >>> from ictdesign.pathways.structures import Pole
+    >>> from ictdesign.spaces.site import Site
+    >>> site = Site("Line", poles=[Pole("P-1", 0, 0, 12.2), Pole("P-2", 45000, 0, 12.2)])
+    >>> site.pathways.append(Span("S-1", ((0, 0), (45000, 0)), a="P-1", b="P-2"))
+    >>> [(r[4], r[5], r[6]) for r in sag_chart(site, temperatures_c=(-10, 30))]
+    [('-10', '1.57', '0.28'), ('30', '0.82', '0.55')]
+    """
+    out = []
+    for name, group in sections(site).items():
+        first = group[0]
+        st = sag_tension(first.strand, ruling_span_m([w.length_m for w in group]),
+                         cables=tuple(first.cables), stringing_slug=stringing_slug,
+                         bundle_mm=first.bundle_mm)  # fmt: skip
+        s = strand(first.strand)
+        for t in temperatures_c:
+            state = _change(s, st.ruling_span_m, st.lashed, st.lashed.weight_n_per_m, t)
+            for w in group:
+                out.append((name, f"{st.ruling_span_m:.1f}", w.name, f"{w.length_m:.1f}",
+                            f"{t:g}", f"{state.tension_n / 1000:.2f}",
+                            f"{state.sag_m(w.length_m):.2f}"))  # fmt: skip
     return out
 
 
