@@ -114,7 +114,7 @@ def test_d5_a_trap_topology_still_gives_a_disjoint_pair():
     ids = {k: f.arc(*k, 1, (w,)) for k, w in arcs.items()}
     assert f.run(s, t, 2) == 2
     used = {k for k, i in ids.items() if f.cap[i] == 0}
-    assert used == {(s, u), (u, t), (s, v), (v, t)}  # the shortcut u-v is cancelled
+    assert used == {(s, u), (u, t), (s, v), (v, t)}  # the shortcut u-v is canceled
 
 
 def test_d6_tiers_on_one_hanger_are_not_diverse():
