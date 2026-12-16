@@ -9,7 +9,15 @@ from ictdesign.pathways.locates import Utility
 from ictdesign.pathways.structures import Attachment, Guy, Pole, Structure
 from ictdesign.pathways.underground import DuctRoute
 from ictdesign.spaces.site import Site
-from ictdesign.spaces.site_plan import SitePlanError, site_plan, straight_line, strand_map
+from ictdesign.spaces.site_plan import (
+    SitePlanError,
+    butterfly,
+    duct_profile,
+    pole_elevation,
+    site_plan,
+    straight_line,
+    strand_map,
+)
 
 
 def _site() -> Site:
@@ -98,3 +106,56 @@ def test_straight_line_stations_marks_and_slack():
 def test_straight_line_of_an_unknown_cable():
     with pytest.raises(SitePlanError, match="places no cable 'F-9'"):
         straight_line(_site(), "F-9")
+
+
+def _hole() -> Site:
+    from ictdesign.spaces.site import Site as S
+
+    site = S("Campus")
+    site.structures += [
+        Structure("MH-1", 0, 0, "mh-4x6x7-h20", setting="roadway"),
+        Structure("MH-2", 100000, 0, "mh-4x6x7-h20", setting="roadway"),
+        Structure("HH-3", 100000, 50000, "handhole-30x48x36-t22"),
+    ]
+    site.pathways += [
+        DuctRoute(
+            "D-1", ((0, 0), (100000, 0)), a="MH-1", b="MH-2", ducts=4, rows=2, elevation_mm=-760
+        ),
+        DuctRoute("D-2", ((100000, 0), (100000, 50000)), a="MH-2", b="HH-3", elevation_mm=-610),
+    ]
+    site.cables.append(Placement("F-1", "loose-tube-144", ("D-1", "D-2")))
+    return site
+
+
+def test_butterfly_puts_each_route_on_the_wall_it_comes_through():
+    b = butterfly(_hole(), "MH-2")
+    ducts = {i.title: (i.cx, i.cy) for i in b.items if getattr(i, "style", "") == "duct"}
+    assert sorted(ducts) == ["D-1 A1: F-1", "D-1 A2", "D-1 B1", "D-1 B2", "D-2 A1: F-1"]
+    assert all(x < 0 for t, (x, _) in ducts.items() if t.startswith("D-1"))  # west wall
+    assert ducts["D-2 A1: F-1"][1] > 1219.2  # south wall, past the floor's width
+    with pytest.raises(SitePlanError, match="no structure 'MH-9'"):
+        butterfly(_hole(), "MH-9")
+
+
+def test_profile_shows_cover_at_every_station():
+    site = _hole()
+    site.pathways[0] = DuctRoute(
+        "D-1", ((0, 0), (100000, 0)), a="MH-1", b="MH-2", elevation_mm=-760, profile=((50, -300),)
+    )
+    texts = _texts(duct_profile(site, "D-1", vertical_scale=5))
+    assert [t for t in texts if t.startswith("cover")] == ["cover 760", "cover 1060", "cover 760"]
+    assert "Heights 5 × lengths" in texts
+    with pytest.raises(SitePlanError, match="no duct route 'S-1'"):
+        duct_profile(_site(), "S-1")
+
+
+def test_pole_elevation_lists_attachments_strand_and_guys_by_height():
+    site = _site()
+    site.pathways[2] = Span(
+        "S-1", ((250000, 0), (300000, 0)), a="P-1", b="P-2", heights_m=(7.0, 7.2)
+    )
+    texts = _texts(pole_elevation(site, "P-2"))
+    assert "10.00 m  supply" in texts and "7.20 m  strand 6M (S-1)" in texts
+    assert any(t.startswith("guy 7 m") for t in _texts(pole_elevation(site, "P-1")))
+    with pytest.raises(SitePlanError, match="no pole 'P-9'"):
+        pole_elevation(site, "P-9")

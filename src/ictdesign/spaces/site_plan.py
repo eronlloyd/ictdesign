@@ -11,7 +11,10 @@ and each guy drawn out along its bearing to its anchor. ``straight_line`` straig
 cable (``cabling.osp.Placement``) into a straight-line diagram: the structures it passes in
 order, evenly spaced, each with its sequential length marks, the pathway and length between
 them, how the cable goes there (duct, lashed and so on), the slack stored and the splice
-closures where its reels break.
+closures where its reels break. ``duct_profile`` draws a duct route down its stations, with
+grade, the formation and the cover; ``butterfly`` unfolds a maintenance hole's or hand hole's
+walls about its floor with each route's ducts where they come in, named by position and the
+cables in them; ``pole_elevation`` draws a pole with its attachments and guys at their heights.
 
 >>> from ictdesign.cabling.osp import Closure, Placement, Slack
 >>> from ictdesign.pathways.aerial import Span
@@ -43,6 +46,13 @@ closures where its reels break.
 >>> s = straight_line(site, "F-1")
 >>> [t.text for t in s.items if getattr(t, "style", "") == "sld-station"]
 ['HQ', 'HH-1', 'HH-2', 'P-1', 'P-2', 'P-3']
+>>> b = butterfly(site, "HH-2")
+>>> sorted(c.title for c in b.items if getattr(c, "style", "") == "duct")
+['D-2 A1: F-1', 'D-3 A1: F-1']
+>>> [t.text for t in duct_profile(site, "D-2").items if getattr(t, "text", "").startswith("cover")]
+['cover 610', 'cover 610']
+>>> pole_elevation(site, "P-1").title
+'P-1: elevation'
 """
 
 from __future__ import annotations
@@ -73,7 +83,8 @@ if TYPE_CHECKING:
     from ..cabling.osp import Placement
     from .site import Site
 
-__all__ = ["SitePlanError", "SITE_STYLES", "site_plan", "strand_map", "straight_line"]
+__all__ = ["SitePlanError", "SITE_STYLES", "site_plan", "strand_map", "straight_line",
+           "duct_profile", "butterfly", "pole_elevation"]  # fmt: skip
 
 Point = tuple[float, float]
 
@@ -399,3 +410,284 @@ def straight_line(site: Site, placement: Placement | str, *, title: str | None =
             d.add(Polygon(((x, y - 15.5), (x + 2.2, y - 13.3), (x, y - 11.1), (x - 2.2, y - 13.3)),
                           style="closure", title=f"Splice closure at {m.at}"))  # fmt: skip
     return d.fit(6.0)
+
+
+def _route(site: Site, route):
+    from ..pathways.underground import DuctRoute
+
+    if isinstance(route, DuctRoute):
+        return route
+    for w in site.pathways:
+        if isinstance(w, DuctRoute) and w.name == route:
+            return w
+    raise SitePlanError(f"{site.name} has no duct route {route!r}.")
+
+
+def duct_profile(site: Site, route, *, vertical_scale: float = 10.0,
+                 title: str | None = None) -> Drawing:  # fmt: skip
+    """A duct route's profile: finished grade and the formation's top and bottom along its
+    stations, heights stretched ``vertical_scale`` times so the cover reads, with the station,
+    grade and cover at each profile point, and the below-grade structures at its ends drawn to
+    their inside depth.
+
+    Parameters
+    ----------
+    site
+        A ``spaces.site.Site``.
+    route
+        A ``pathways.underground.DuctRoute`` of the site, or its name.
+    vertical_scale
+        How many times heights are stretched.
+    title
+        The drawing's title; the route's name and "profile" when None.
+
+    Returns
+    -------
+    Drawing
+        The profile: stations across in mm, heights up (page y down), stretched.
+
+    Raises
+    ------
+    SitePlanError
+        The site has no such duct route.
+    """
+    from ..draw.section import Section
+    from ..pathways.underground import profile_points
+
+    w = _route(site, route)
+    pts = profile_points(site, w)
+    sec = Section(vertical_scale=vertical_scale)
+    length = w.length_m * 1000
+    font = max(length / 110, 150.0)
+    d, font = _drawing(site, title or f"{w.name}: profile",
+                       f"Profile of duct route {w.name}, {w.length_m:g} m, heights "
+                       f"{vertical_scale:g} times.", (0, 0, length, 0))  # fmt: skip
+    d.styles["grade"] = Style(layer="spaces", stroke=INK, width=font / 10)
+    d.styles["formation"] = Style(
+        layer="pathways/underground",
+        fill=COMMUNICATION,
+        stroke=COMMUNICATION,
+        width=font / 12,
+        opacity=0.35,
+    )
+    d.add(sec.profile([(p.station_m * 1000, p.grade_mm) for p in pts], style="grade"))
+    top = [sec.page(p.station_m * 1000, p.top_mm) for p in pts]
+    bottom = [sec.page(p.station_m * 1000, p.top_mm - w.depth_mm) for p in pts]
+    d.add(Polygon(tuple(top + bottom[::-1]), style="formation", title=f"Duct route {w.name}"))
+    low = min(p.top_mm - w.depth_mm for p in pts)
+    for tag, station in ((w.a, 0.0), (w.b, length)):
+        x = next((k for k in site.structures if k.tag == tag), None)
+        if x is not None and x.below_grade:
+            t = x.structure_type
+            half = t.inside_length_mm / 2
+            x0, y0 = sec.page(station - half, x.grade_mm)
+            x1, y1 = sec.page(station + half, x.grade_mm - t.inside_depth_mm)
+            d.add(Rect(x0, y0, x1 - x0, y1 - y0, style="structure", title=x.tag))
+            low = min(low, x.grade_mm - t.inside_depth_mm)
+        if tag:
+            gx, gy = sec.page(station, max(p.grade_mm for p in pts))
+            d.add(Text(gx, gy - font * 1.6, tag, font, style="structure-label"))
+    _, base = sec.page(0, low)
+    base += font * 2
+    for p in pts:
+        x, _ = sec.page(p.station_m * 1000, 0)
+        d.add(Line(x, base - font * 0.6, x, base, style="guy"))
+        d.add(Text(x, base + font * 1.0, f"{p.station_m:g} m", font * 0.8, style="note"))
+        d.add(Text(x, base + font * 2.1, f"cover {p.cover_mm:.0f}", font * 0.8,
+                   style="pathway-label"))  # fmt: skip
+    lx, _ = sec.page(0, 0)
+    d.add(Text(lx, base + font * 3.6, f"Heights {vertical_scale:g} × lengths", font * 0.8,
+               anchor="start", style="note"))  # fmt: skip
+    return d.fit(font * 3)
+
+
+def _structure_of(site: Site, tag: str):
+    for s in site.structures:
+        if s.tag == tag:
+            return s
+    raise SitePlanError(f"{site.name} has no structure {tag!r}.")
+
+
+def _wall(s, w) -> str:
+    """The wall of structure ``s`` that duct route ``w`` comes in through: ``east``, ``west``
+    (its ends) or ``north``, ``south`` (its sides), as the structure faces unturned."""
+    p, q = (w.points[0], w.points[1]) if w.a == s.tag else (w.points[-1], w.points[-2])
+    a = math.radians(s.rotation_deg)
+    vx, vy = q[0] - p[0], q[1] - p[1]  # from the structure out along the route
+    along = vx * math.cos(a) - vy * math.sin(a)
+    across = vx * math.sin(a) + vy * math.cos(a)  # +: south
+    if abs(along) >= abs(across):
+        return "east" if along > 0 else "west"
+    return "south" if across > 0 else "north"
+
+
+def butterfly(site: Site, structure: str, *, title: str | None = None) -> Drawing:
+    """A maintenance hole's or hand hole's butterfly: its floor in plan with each wall
+    unfolded out from the floor's edge, seen from inside, grade at the wall's outer edge, and
+    on each wall the ducts of every route that comes in through it, at their depth, each
+    named by its position (``A1``) and the cables ``routing.site.assign_ducts`` puts there.
+
+    Parameters
+    ----------
+    site
+        A ``spaces.site.Site``.
+    structure
+        The tag of one of its below-grade structures.
+    title
+        The drawing's title; the structure's tag and "butterfly" when None.
+
+    Returns
+    -------
+    Drawing
+        The butterfly, in mm.
+
+    Raises
+    ------
+    SitePlanError
+        The site has no such structure.
+    """
+    from ..pathways.ductbank import DEFAULT_SPACING_MM, OUTSIDE_DIAMETERS_MM, position_name
+    from ..pathways.underground import DuctRoute
+    from ..routing.site import assign_ducts
+
+    s = _structure_of(site, structure)
+    t = s.structure_type
+    length, width, depth = t.inside_length_mm, t.inside_width_mm, t.inside_depth_mm
+    d, font = _drawing(site, title or f"{s.tag}: butterfly",
+                       f"Butterfly of {s.tag}, {t.label}: walls unfolded about the floor, "
+                       "seen from inside.", (0, 0, length + 2 * depth, 0))  # fmt: skip
+    font = max(min(length, width) / 14, 25.0)
+    d.font = font
+    for k, v in list(d.styles.items()):
+        if v.width is not None:
+            d.styles[k] = replace(v, width=font / 12)
+    d.styles["wall"] = Style(layer="pathways/structures", fill="#f4f3ef", stroke=INK,
+                             width=font / 10)  # fmt: skip
+    d.styles["duct"] = Style(layer="pathways/underground", fill="#ffffff",
+                             stroke=COMMUNICATION, width=font / 8)  # fmt: skip
+    # the floor at (0, 0)-(length, width); each wall: (x, y, w, h) on the page, and where a
+    # point along it (from its left, seen from inside) and below grade lands
+    walls = {
+        "north": (0.0, -depth, length, depth, lambda u, z: (u, -depth + z)),
+        "south": (0.0, width, length, depth, lambda u, z: (length - u, width + depth - z)),
+        "west": (-depth, 0.0, depth, width, lambda u, z: (-depth + z, width - u)),
+        "east": (length, 0.0, depth, width, lambda u, z: (length + depth - z, u)),
+    }
+    d.add(Rect(0, 0, length, width, style="structure", title=f"{s.tag} floor"))
+    d.add(Text(length / 2, width / 2, f"{s.tag}\n{t.label}", font, style="structure-label"))
+    for name, (x, y, ww, hh, _) in walls.items():
+        d.add(Rect(x, y, ww, hh, style="wall", title=f"{s.tag} {name} wall"))
+        lx, ly = (x + ww / 2, y + hh + font * 1.2 if name == "south" else y - font)
+        d.add(Text(lx, ly, f"{name.capitalize()} wall", font * 0.8, style="note"))
+    occupied = assign_ducts(site)
+    routes = [w for w in site.pathways if isinstance(w, DuctRoute) and s.tag in (w.a, w.b)]
+    for w in routes:
+        wall = _wall(s, w)
+        *_, at = walls[wall]
+        span = length if wall in ("north", "south") else width
+        od, gap = OUTSIDE_DIAMETERS_MM[w.size], DEFAULT_SPACING_MM
+        cols = math.ceil(w.ducts / w.rows)
+        top_below = s.grade_mm - w.top_mm(0.0 if w.a == s.tag else w.length_m)
+        u0 = (span - (cols * od + (cols - 1) * gap)) / 2 + od / 2
+        names = occupied.occupants(w.name)
+        for i in range(w.ducts):
+            r, c = divmod(i, cols)
+            u, z = u0 + c * (od + gap), top_below + od / 2 + r * (od + gap)
+            px, py = at(u, z)
+            pos = position_name(r, c)
+            inside = sorted({n for k, v in names.items() if k.split("/")[0] == pos for n in v})
+            d.add(
+                Circle(
+                    px,
+                    py,
+                    od / 2,
+                    style="duct",
+                    title=f"{w.name} {pos}" + (f": {', '.join(inside)}" if inside else ""),
+                )
+            )
+            d.add(Text(px, py, pos, font * 0.6, style="pathway-label"))
+            if inside:
+                d.add(Text(px, py + od / 2 + font * 0.7, ", ".join(inside), font * 0.55,
+                           style="note"))  # fmt: skip
+        cx, cy = at(span / 2, max(top_below - od, font))
+        d.add(Text(cx, cy, w.name, font * 0.8, style="pathway-label"))
+    return d.fit(font * 3)
+
+
+def _pole_of(site: Site, tag: str):
+    for p in site.poles:
+        if p.tag == tag:
+            return p
+    raise SitePlanError(f"{site.name} has no pole {tag!r}.")
+
+
+def pole_elevation(site: Site, pole: str, *, title: str | None = None) -> Drawing:
+    """A pole's attachment elevation: the pole from its butt, set below grade, to its top,
+    with every attachment at its height above grade (other owners' and the site's spans'
+    strands, by ``Span.heights_m``) and its guys at their heights, each labeled with its
+    height in m, and the pole's length, class and setting depth.
+
+    Parameters
+    ----------
+    site
+        A ``spaces.site.Site``.
+    pole
+        The tag of one of its poles.
+    title
+        The drawing's title; the pole's tag and "elevation" when None.
+
+    Returns
+    -------
+    Drawing
+        The elevation, in mm, grade at y = 0 and up the page.
+
+    Raises
+    ------
+    SitePlanError
+        The site has no such pole.
+    """
+    from ..pathways.aerial import Span
+
+    p = _pole_of(site, pole)
+    top, butt = p.height_m * 1000, -p.setting_depth_m * 1000
+    d, font = _drawing(site, title or f"{p.tag}: elevation",
+                       f"Attachment elevation of pole {p.tag}: {p.length_m:g} m class "
+                       f"{p.pole_class}.", (0, butt, 0, top))  # fmt: skip
+    font = max(p.length_m * 1000 / 45, 120.0)
+    d.font = font
+    for k, v in list(d.styles.items()):
+        if v.width is not None:
+            d.styles[k] = replace(v, width=font / 12)
+    d.styles["ground"] = Style(layer="spaces", stroke=INK, width=font / 8)
+    d.styles["supply"] = Style(layer="power", stroke="#e4002b", width=font / 5)
+    d.styles["communication"] = Style(layer="cabling", stroke=COMMUNICATION, width=font / 5)
+    half_top, half_butt = font * 0.5, font * 0.75  # tapered, not to scale across
+    d.add(Polygon(((-half_butt, -butt), (half_butt, -butt), (half_top, -top), (-half_top, -top)),
+                  style="pole", title=f"Pole {p.tag}"))  # fmt: skip
+    d.add(Line(-font * 8, 0, font * 8, 0, style="ground", title="Grade"))
+    d.add(Text(-font * 8, font * 1.2, "Grade", font * 0.8, anchor="start", style="note"))
+    d.add(Text(half_butt + font * 0.5, -butt / 2, f"set {p.setting_depth_m:.2f} m",
+               font * 0.8, anchor="start", style="note"))  # fmt: skip
+    d.add(Text(0, -top - font * 1.5, f"{p.tag} · {p.length_m:g} m class {p.pole_class}", font,
+               style="structure-label"))  # fmt: skip
+    rows: list[tuple[float, str, str]] = []
+    for a in p.attachments:
+        owner = f" · {a.owner}" if a.owner else ""
+        rows.append((a.height_m, a.kind, a.label or f"{a.kind}{owner}"))
+    for w in site.pathways:
+        if isinstance(w, Span) and w.heights_m and p.tag in (w.a, w.b):
+            h = w.heights_m[0] if w.a == p.tag else w.heights_m[1]
+            rows.append((h, "communication", f"strand {w.strand.upper()} ({w.name})"))
+    for h, kind, label in sorted(rows, reverse=True):
+        y = -h * 1000
+        style = "supply" if kind in ("supply", "neutral", "streetlight") else "communication"
+        d.add(Line(-font * 4, y, font * 4, y, style=style, title=f"{label} at {h:.2f} m"))
+        d.add(Text(font * 4.4, y, f"{h:.2f} m  {label}", font * 0.8, anchor="start",
+                   style="pathway-label"))  # fmt: skip
+    for g in p.guys:
+        y = -g.height_m * 1000
+        sign = -1 if g.direction[0] < 0 else 1
+        d.add(Line(0, y, sign * font * 6, 0, style="guy", title=f"Guy at {g.height_m:g} m"))
+        d.add(Text(sign * font * 6, font * 1.2, f"guy {g.height_m:g} m, lead {g.lead_m:g} m",
+                   font * 0.7, style="note"))  # fmt: skip
+    return d.fit(font * 3)
