@@ -331,14 +331,15 @@ management port (`mgmt`), so a TR's panels patch straight to it:
 Termination(device='SW-A1', side='interface', port='1')
 >>> d = tr.drawing()
 >>> d.desc
-'6 cable runs between 1 racks, front face. Not drawn (an end is not on this face): cable 2 (FP-A1 front 1 to SW-A1 interface uplink1), cable 2 (FP-A1 front 2 to SW-A1 interface uplink1).'
+'8 cable runs between 1 racks, front face.'
 ```
 
 <!-- output: d as text-cross-connect-switch.svg -->
-![A 2-post rack with a patch panel cabled to a PoE switch's RJ45 ports](images/text-cross-connect-switch.svg)
+![A 2-post rack with a patch panel cabled to a PoE switch's RJ45 ports and a fiber enclosure to its first uplink](images/text-cross-connect-switch.svg)
 
-The uplink's optic sits in a transceiver cage, which elevations don't draw yet, so the drawing
-lists that cord instead of routing it.
+The switch numbers its ports down each column, 1 on top and 2 below it, as switches do, and
+the uplink's duplex cord lands in its SFP+ cage. On the rear, `elevation(see_through=True)`
+outlines the half-depth panels that NetBox leaves out, so their rear ports can be checked.
 
 `parse` runs the plant's checks, and each problem points at its line and the end it is
 about: a port cabled twice, a plug that does not fit the port, or a cord whose plugs do not

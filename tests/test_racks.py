@@ -136,7 +136,9 @@ class TestElevation:
         svg = to_svg(d, classes=True, interactive=True)
         assert svg.count('data-id="device-1"') == 2  # full depth: on both faces
         assert svg.count('data-id="device-0"') == 1
-        assert "Behind: Host 1" in svg and ">Front<" in svg and ">Rear<" in svg
+        assert (
+            "Behind: Host 1" not in svg and "Host 1" in svg and ">Front<" in svg and ">Rear<" in svg
+        )
         assert 'class="d-role-patching"' in svg and 'class="d-behind"' in svg
         _x, _y, _w, h = d.view
         assert h == pytest.approx(42 * 44.45 + 24 + 6)  # title above, margin below
