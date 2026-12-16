@@ -5,7 +5,7 @@ isometric view that shows the heights a route climbs and drops through.
 import itertools
 import math
 
-from ..draw import Circle, Drawing, Line, Polygon, Polyline, Rect, Style, Text
+from ..draw import Circle, Dim, Drawing, Line, Polygon, Polyline, Rect, Style, Text
 from ..draw.text import text_width
 from ..spaces.floor import ROUTE_COLORS, Layout, floor_plan
 from .bends import BendPoint, bends
@@ -388,11 +388,18 @@ def fills(layout: Layout, graph: Graph, assignment, *, title: str | None = None)
     return d
 
 
-def horizontal_plan(layout: Layout, result, *, title: str | None = None) -> Drawing:
+def horizontal_plan(layout: Layout, result, *, title: str | None = None,
+                    annotate: bool = True) -> Drawing:  # fmt: skip
     """The floor plan with a horizontal routing result (``routing.horizontal.route``): each
     ceiling zone outlined (hard-lid zones shaded), each J-hook run as laid out with its hooks
     (the designer's solid, the branches the engine added dashed), each outlet tagged with its
-    room and link length, and the problems listed at the top left.
+    room and link length, and the problems listed at the top left, each numbered.
+
+    With ``annotate`` (the default) it also says what the case is about (``_annotate``): each
+    keep-out named with its kind and height, a leader to it; each run's legs dimensioned and
+    each turn's angle; the plan gap from each run to every keep-out near it, against the
+    clearance the rules ask for; each run's detour; and each problem's number in a bubble on
+    what it concerns, with an arrow.
 
     Parameters
     ----------
@@ -402,6 +409,8 @@ def horizontal_plan(layout: Layout, result, *, title: str | None = None) -> Draw
         The ``routing.horizontal.Horizontal`` result.
     title
         The drawing's title, in place of the layout's name.
+    annotate
+        Add the labels, leaders, dimensions and angles that explain the case.
 
     Returns
     -------
@@ -451,11 +460,151 @@ def horizontal_plan(layout: Layout, result, *, title: str | None = None) -> Draw
         d.add(Text(x, y + 520, f"{lk.served_from} · {lk.length_m:.1f} m", 130, style=style))
     x0 = min(p[0] for p in layout.floor.outline)
     y0 = min(p[1] for p in layout.floor.outline)
-    lines = [str(p) for p in result.problems] or ["No problems."]
+    width = max(p[0] for p in layout.floor.outline) - x0
+    lines = []
+    for n, p in enumerate(result.problems, 1):
+        lines += _wrap(f"{n}. {p}" if annotate else str(p), width, 150)
+    lines = lines or ["No problems."]
     for n, text in enumerate(reversed(lines)):
         d.add(Text(x0, y0 - 200 - 230 * n, text, 150, anchor="start",
                    style="problem-label" if result.problems else "link-label"))  # fmt: skip
+    if annotate:
+        _annotate(d, layout, result)
     return d
+
+
+def _wrap(text: str, width: float, size: float) -> list[str]:
+    """``text`` broken at spaces into lines no wider than ``width`` at ``size``."""
+    out, line = [], ""
+    for word in text.split():
+        trial = f"{line} {word}".strip()
+        if line and text_width(trial, size) > width:
+            out.append(line)
+            line = word
+        else:
+            line = trial
+    return [*out, line] if line else out
+
+
+ANNOTATION_STYLES = {
+    "note": Style(color="#343a40", layer="routing/annotations"),
+    "note-leader": Style(stroke="#495057", width=10.0, layer="routing/annotations"),
+    "note-dim": Style(stroke="#495057", color="#495057", width=8.0, layer="routing/annotations"),
+    "note-gap": Style(stroke="#c92a2a", color="#c92a2a", width=8.0, layer="routing/annotations"),
+    "note-bubble": Style(fill="#c92a2a", stroke="#c92a2a", width=10.0, layer="routing/annotations"),
+    "note-bubble-text": Style(color="#ffffff", layer="routing/annotations"),
+}
+"""The look of the annotations ``horizontal_plan`` adds: notes, leaders, dimensions, gaps and
+problem bubbles, all on the ``routing/annotations`` layer."""
+
+
+def _seg_gap(p, q, box) -> tuple[float, tuple[float, float], tuple[float, float]]:
+    """The plan gap from segment p-q to an axis-aligned box, and the closest points (on the
+    segment, on the box); 0 when they touch or overlap."""
+    best = None
+    for t in [i / 40 for i in range(41)]:
+        a = (p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1]))
+        b = (min(max(a[0], box[0]), box[2]), min(max(a[1], box[1]), box[3]))
+        g = math.dist(a, b)
+        if best is None or g < best[0]:
+            best = (g, a, b)
+    assert best is not None
+    return best
+
+
+def _annotate(d: Drawing, layout: Layout, result) -> None:
+    """The labels, leaders, dimensions and angles that explain a horizontal case."""
+    from ..geometry.plan import bounding_box
+    from .rules import _length, rule_rows
+
+    d.styles.update(ANNOTATION_STYLES)
+    fx0, _, fx1, _ = bounding_box(layout.floor.outline)
+    clear = {k: _length(row, "clearance") for k, row in rule_rows().items()
+             if row.get("keepout_kinds") and "clearance_in" in row}  # fmt: skip
+    need = {kind: c for slug, c in clear.items()
+            for kind in rule_rows()[slug]["keepout_kinds"]}  # fmt: skip
+    where: dict[str, tuple[float, float]] = {}
+    under: dict[str, list[str]] = {}  # notes for runs that pass under a keep-out, per keep-out
+    for r in result.runs:
+        for k in layout.floor.keepouts:
+            bx = bounding_box(k.outline)
+            if min(_seg_gap(p, q, bx)[0] for p, q in itertools.pairwise(r.points)) <= 1:
+                asked = need.get(k.kind)
+                ask = f" ({asked:.0f} mm asked)" if asked else ""
+                top = k.z_max_mm if k.z_max_mm is not None else layout.floor.ceiling_mm
+                if r.z_mm <= k.z_min_mm:
+                    side = f"{k.z_min_mm - r.z_mm:.0f} mm below it"
+                elif r.z_mm >= top:
+                    side = f"{r.z_mm - top:.0f} mm above it"
+                else:
+                    side = "inside its height"
+                under.setdefault(k.name, []).append(f"{r.name} passes {side}{ask}")
+    # keep-outs: name, kind and height, with a leader from above
+    for n, k in enumerate(layout.floor.keepouts):
+        bx = bounding_box(k.outline)
+        cx = min(max((bx[0] + bx[2]) / 2, fx0 + 2500), fx1 - 2500)
+        top = k.z_max_mm if k.z_max_mm is not None else layout.floor.ceiling_mm
+        lines = [f"{k.name} ({k.kind}), {k.z_min_mm / 1000:.2f} to {top / 1000:.2f} m up"]
+        lines += under.get(k.name, [])
+        ty = bx[1] - 400 - 300 * len(lines) - 650 * (n % 2)
+        for i, line in enumerate(lines):
+            d.add(Text(cx, ty + 300 * i, line, 260 if i == 0 else 210,
+                       style="note" if i == 0 else "note-gap", title=k.name))  # fmt: skip
+        tip = (min(max(cx, bx[0]), bx[2]), bx[1])
+        d.add(Line(cx, ty + 300 * (len(lines) - 1) + 120, tip[0], tip[1], arrow="end",
+                   style="note-leader"))  # fmt: skip
+        where[k.name] = ((bx[0] + bx[2]) / 2, (bx[1] + bx[3]) / 2)
+    for r in result.runs:
+        pts = r.points
+        p, q = max(itertools.pairwise(pts), key=lambda pq: math.dist(*pq))
+        where[r.name] = (p[0] + (q[0] - p[0]) / 4, p[1] + (q[1] - p[1]) / 4)
+        # each leg's length
+        for p, q in itertools.pairwise(pts):
+            leg = math.dist(p, q)
+            if leg < 1200:
+                continue
+            vertical = abs(p[0] - q[0]) < 1
+            d.add(Dim(p[0], p[1], q[0], q[1], f"{leg / 1000:.2f} m", offset=-600,
+                      vertical=vertical, style="note-dim", size=200))  # fmt: skip
+        # each turn's angle
+        for p, q, s in zip(pts, pts[1:], pts[2:], strict=False):
+            a1 = math.atan2(q[1] - p[1], q[0] - p[0])
+            a2 = math.atan2(s[1] - q[1], s[0] - q[0])
+            deg = round(abs(math.degrees((a2 - a1 + math.pi) % (2 * math.pi) - math.pi)))
+            if deg:
+                d.add(Text(q[0] + 220, q[1] + 300, f"{deg}° turn", 200, anchor="start",
+                           style="note"))  # fmt: skip
+        if r.detour_mm > 0:
+            p, q = max(itertools.pairwise(pts), key=lambda pq: math.dist(*pq))
+            d.add(Text((p[0] + q[0]) / 2, (p[1] + q[1]) / 2 + 1300,
+                       f"{r.detour_mm / 1000:.2f} m longer than the straight way", 210,
+                       style="note"))  # fmt: skip
+        # the gap to every keep-out near the run, against the clearance asked for
+        for k in layout.floor.keepouts:
+            bx = bounding_box(k.outline)
+            g, a, b = min((_seg_gap(p, q, bx) for p, q in itertools.pairwise(pts)),
+                          key=lambda x: x[0])  # fmt: skip
+            if g > 2500:
+                continue
+            asked = need.get(k.kind)
+            ask = f", {asked:.0f} mm asked" if asked else ""
+            if g > 1:  # a run that passes under one is noted with the keep-out's label
+                d.add(Line(a[0], a[1], b[0], b[1], arrow="both", style="note-gap"))
+                d.add(Text(bx[2] + 200, (bx[1] + bx[3]) / 2, f"{g:.0f} mm in plan{ask}",
+                           200, anchor="start", style="note-gap"))  # fmt: skip
+    for lk in result.links:
+        where[lk.outlet] = lk.points[-1][:2]
+    # each problem's number on what it concerns
+    for n, p in enumerate(result.problems, 1):
+        for ref in p.refs:
+            if ref not in where:
+                continue
+            x, y = where[ref]
+            down = ref in {k.name for k in layout.floor.keepouts}  # clear of its label
+            bx_, by_ = (x + 900, y + 900) if down else (x - 900, y - 900)
+            d.add(Line(bx_, by_, x, y, arrow="end", style="note-gap"))
+            d.add(Circle(bx_, by_, 240, style="note-bubble", title=str(p)))
+            d.add(Text(bx_, by_, str(n), 280, style="note-bubble-text"))
 
 
 def _turns(p, q, s) -> bool:

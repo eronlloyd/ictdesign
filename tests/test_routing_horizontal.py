@@ -175,3 +175,43 @@ def test_no_square_corners_cables_sweep_round_their_bend_radius():
             vx, vy = c[0] - b[0], c[1] - b[1]
             turn = math.degrees(math.atan2(ux * vy - uy * vx, ux * vx + uy * vy))
             assert abs(turn) < 60, (it.style, a, b, c)  # swept in small steps, never square
+
+
+def _texts(d) -> list[str]:
+    from ictdesign.draw import Text
+
+    return [it.text for it in d.items if isinstance(it, Text)]
+
+
+def test_case_drawing_names_keepouts_dimensions_legs_and_states_angles():
+    from ictdesign.draw import Dim
+    from ictdesign.routing.views import horizontal_plan
+
+    f = fixture("H8")
+    h = f.horizontal()
+    d = horizontal_plan(f.layout, h)
+    texts = _texts(d)
+    assert "Light L-1 (lighting), 2.60 to 2.74 m up" in texts
+    assert texts.count("90° turn") >= 2
+    assert any(t.endswith("m longer than the straight way") for t in texts)
+    assert any("mm in plan, 127 mm asked" in t for t in texts)  # the gap to the light
+    run = h.runs[0]
+    legs = [math.dist(p, q) for p, q in itertools.pairwise(run.points)]
+    dims = [it.text for it in d.items if isinstance(it, Dim)]
+    for leg in legs:
+        if leg >= 1200:
+            assert f"{leg / 1000:.2f} m" in dims
+    plain = horizontal_plan(f.layout, h, annotate=False)
+    assert "Light L-1 (lighting), 2.60 to 2.74 m up" not in _texts(plain)
+
+
+def test_case_drawing_numbers_each_problem_on_what_it_concerns():
+    from ictdesign.routing.views import horizontal_plan
+
+    f = _h8(wall=True)
+    h = f.horizontal()
+    d = horizontal_plan(f.layout, h)
+    texts = _texts(d)
+    assert h.problems and texts.count("1") >= 1
+    assert any(t.startswith("1. ") for t in texts)  # the numbered problem line
+    assert any("passes" in t and "127 mm asked" in t for t in texts)  # noted with the light
