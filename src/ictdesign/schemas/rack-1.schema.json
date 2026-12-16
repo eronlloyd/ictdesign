@@ -71,6 +71,12 @@
         },
         "name": {
           "type": "string"
+        },
+        "modules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InstalledModule"
+          }
         }
       },
       "required": [
@@ -209,10 +215,34 @@
           "items": {
             "$ref": "#/$defs/PowerOutletTemplate"
           }
+        },
+        "module_bays": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ModuleBayTemplate"
+          }
         }
       },
       "required": [
         "model"
+      ],
+      "additionalProperties": false
+    },
+    "InstalledModule": {
+      "type": "object",
+      "title": "InstalledModule",
+      "description": "A module installed in a device: the bay's name and the module's type.",
+      "properties": {
+        "bay": {
+          "type": "string"
+        },
+        "module_type": {
+          "$ref": "#/$defs/ModuleType"
+        }
+      },
+      "required": [
+        "bay",
+        "module_type"
       ],
       "additionalProperties": false
     },
@@ -248,6 +278,78 @@
       },
       "required": [
         "type"
+      ],
+      "additionalProperties": false
+    },
+    "ModuleBayTemplate": {
+      "type": "object",
+      "title": "ModuleBayTemplate",
+      "description": "A NetBox module bay template: ``count`` bays a module (a cassette, a line card, a power supply) is installed in, named by ``name`` with ``{n}`` for the number, each with its ``position``, the text a module's port names take for ``{module}`` (NetBox's own rule).",
+      "properties": {
+        "count": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "position": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "ModuleType": {
+      "type": "object",
+      "title": "ModuleType",
+      "description": "A NetBox module type: a part installed in a device's module bay, with its own port templates, such as an MPO-to-LC cassette in a fiber enclosure. Port names may hold ``{module}``, which becomes the bay's position, as NetBox does, so the same cassette in slot 3 has ports ``3/1`` to ``3/12``. Its front ports pass through to its rear ports in order (``port_map``), position by position: the order NetBox assigns, which says nothing about polarity (a cassette's polarity is the cords' and trunks' to give).",
+      "properties": {
+        "model": {
+          "type": "string"
+        },
+        "front_ports": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PortTemplate"
+          }
+        },
+        "rear_ports": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PortTemplate"
+          }
+        },
+        "interfaces": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InterfaceTemplate"
+          }
+        },
+        "weight_kg": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "manufacturer": {
+          "type": "string"
+        },
+        "part_number": {
+          "type": "string"
+        },
+        "slug": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "model"
       ],
       "additionalProperties": false
     },

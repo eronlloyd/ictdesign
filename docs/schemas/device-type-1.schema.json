@@ -139,6 +139,12 @@
       "items": {
         "$ref": "#/$defs/PowerOutletTemplate"
       }
+    },
+    "module_bays": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ModuleBayTemplate"
+      }
     }
   },
   "required": [
@@ -181,6 +187,24 @@
       "required": [
         "type"
       ],
+      "additionalProperties": false
+    },
+    "ModuleBayTemplate": {
+      "type": "object",
+      "title": "ModuleBayTemplate",
+      "description": "A NetBox module bay template: ``count`` bays a module (a cassette, a line card, a power supply) is installed in, named by ``name`` with ``{n}`` for the number, each with its ``position``, the text a module's port names take for ``{module}`` (NetBox's own rule).",
+      "properties": {
+        "count": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "position": {
+          "type": "string"
+        }
+      },
+      "required": [],
       "additionalProperties": false
     },
     "PortTemplate": {

@@ -155,7 +155,7 @@ class PortTemplate:
 
     def names(self) -> list[str]:
         """The ports' names, from ``name`` with ``{n}`` counted from 1."""
-        return [self.name.format(n=n) for n in range(1, self.count + 1)]
+        return [self.name.format(n=n, module="{module}") for n in range(1, self.count + 1)]
 
     def to_netbox(self, device_type: str) -> list[dict]:
         """The request bodies for NetBox's front or rear port templates
@@ -234,7 +234,7 @@ class InterfaceTemplate:
         return "8p8c" if _TWISTED_PAIR.search(self.type) else ""
 
     def names(self) -> list[str]:
-        return [self.name.format(n=n) for n in range(1, self.count + 1)]
+        return [self.name.format(n=n, module="{module}") for n in range(1, self.count + 1)]
 
     def cages(self) -> list[str]:
         """The module bays, one per cage, in order (none for fixed ports)."""
@@ -374,6 +374,152 @@ def port_map(front: tuple[PortTemplate, ...], rear: tuple[PortTemplate, ...]) ->
 
 
 @dataclass(frozen=True, slots=True)
+class ModuleBayTemplate:
+    """A NetBox module bay template: ``count`` bays a module (a cassette, a line card, a power
+    supply) is installed in, named by ``name`` with ``{n}`` for the number, each with its
+    ``position``, the text a module's port names take for ``{module}`` (NetBox's own rule).
+
+    >>> bays = ModuleBayTemplate(4, "Slot {n}")
+    >>> bays.names(), bays.position_of("Slot 3")
+    (['Slot 1', 'Slot 2', 'Slot 3', 'Slot 4'], '3')
+    """
+
+    count: int = 1
+    name: str = "{n}"
+    position: str = "{n}"
+
+    def __post_init__(self):
+        if self.count < 1:
+            raise RackError("A module bay template needs a count of 1 or more.")
+
+    def names(self) -> list[str]:
+        return [self.name.format(n=n) for n in range(1, self.count + 1)]
+
+    def position_of(self, bay: str) -> str:
+        """The position of the bay named ``bay``: what ``{module}`` becomes in its ports."""
+        return self.position.format(n=self.names().index(bay) + 1)
+
+
+@dataclass(frozen=True, slots=True)
+class ModuleType:
+    """A NetBox module type: a part installed in a device's module bay, with its own port
+    templates, such as an MPO-to-LC cassette in a fiber enclosure. Port names may hold
+    ``{module}``, which becomes the bay's position, as NetBox does, so the same cassette in slot
+    3 has ports ``3/1`` to ``3/12``. Its front ports pass through to its rear ports in order
+    (``port_map``), position by position: the order NetBox assigns, which says nothing about
+    polarity (a cassette's polarity is the cords' and trunks' to give).
+
+    >>> m = module_type("cassette-mpo12-lc12")
+    >>> [t.name for t in m.ports_at("3")[0]]
+    ['3/{n}']
+    >>> last = m.port_mappings[11]
+    >>> last.front_port, last.rear_port, last.rear_position
+    ('{module}/12', '{module}/MPO', 12)
+    """
+
+    model: str
+    front_ports: tuple[PortTemplate, ...] = ()
+    rear_ports: tuple[PortTemplate, ...] = ()
+    interfaces: tuple[InterfaceTemplate, ...] = ()
+    weight_kg: float | None = None
+    manufacturer: str = "Generic"
+    part_number: str = ""
+    slug: str = ""
+    source: str = ""
+
+    def __post_init__(self):
+        if self.front_ports and self.rear_ports:
+            try:
+                port_map(self.front_ports, self.rear_ports)
+            except ValueError as exc:
+                raise RackError(f"{self.model}: {exc}") from None
+
+    @property
+    def port_mappings(self) -> list[PortMapping]:
+        """How the front ports pass through to the rear ports (none without both)."""
+        if not (self.front_ports and self.rear_ports):
+            return []
+        return port_map(self.front_ports, self.rear_ports)
+
+    def ports_at(self, position: str) -> tuple[tuple[PortTemplate, ...], tuple[PortTemplate, ...],
+                                               tuple[InterfaceTemplate, ...]]:  # fmt: skip
+        """The front ports, rear ports and interfaces installed at a bay's ``position``, with
+        ``{module}`` in their names made the position."""
+
+        def at(ts):
+            return tuple(replace(t, name=t.name.replace("{module}", position)) for t in ts)
+
+        return at(self.front_ports), at(self.rear_ports), at(self.interfaces)
+
+    def to_netbox(self) -> dict[str, Any]:
+        """The module type as request bodies for NetBox's REST API: ``manufacturers``,
+        ``module_types`` and its ``rear_port_templates``, ``front_port_templates`` (with their
+        ``rear_ports`` mappings) and ``interface_templates``, each naming the module type by
+        model, as a bulk import does. Port names keep ``{module}``, which NetBox fills in when
+        the module is installed.
+
+        >>> data = module_type("cassette-mpo12-lc12").to_netbox()
+        >>> data["module_types"][0]["model"], len(data["front_port_templates"])
+        ('MPO-12 to 12 LC cassette', 12)
+        >>> data["front_port_templates"][0]["rear_ports"]
+        [{'position': 1, 'rear_port': '{module}/MPO', 'rear_port_position': 1}]
+        """
+        from .netbox import slugify
+
+        maker = {"name": self.manufacturer, "slug": slugify(self.manufacturer)}
+        mt: dict[str, Any] = {"manufacturer": maker["slug"], "model": self.model}
+        if self.part_number:
+            mt["part_number"] = self.part_number
+        if self.weight_kg is not None:
+            mt.update(weight=self.weight_kg, weight_unit="kg")
+
+        def rows(ts) -> list[dict]:
+            out = []
+            for t in ts:
+                for row in t.to_netbox(""):
+                    row.pop("device_type")
+                    out.append({"module_type": self.model, **row})
+            return out
+
+        fronts = rows(self.front_ports)
+        mapped: dict[str, list] = {}
+        for m in self.port_mappings:
+            mapped.setdefault(m.front_port, []).append(
+                {"position": m.front_position, "rear_port": m.rear_port,
+                 "rear_port_position": m.rear_position})  # fmt: skip
+        for f in fronts:
+            if f["name"] in mapped:
+                f["rear_ports"] = mapped[f["name"]]
+        out: dict[str, Any] = {"manufacturers": [maker], "module_types": [mt],
+                               "rear_port_templates": rows(self.rear_ports),
+                               "front_port_templates": fronts}  # fmt: skip
+        if self.interfaces:
+            out["interface_templates"] = [
+                {"module_type": self.model, "name": n, "type": t.type, "mgmt_only": t.mgmt_only}
+                for t in self.interfaces for n in t.names()]  # fmt: skip
+        return out
+
+    def to_dict(self) -> dict:
+        """The module type as plain data for JSON, under a ``format`` and ``schema`` header
+        (``ictdesign.serialize``)."""
+        return _to_dict(self)
+
+    @classmethod
+    def from_dict(cls, data: dict) -> ModuleType:
+        """The module type from ``to_dict`` data. Raises ``SerializationError``, a
+        ``ValueError`` naming the field that is missing, unknown or wrong."""
+        return _from_dict(data, cls)
+
+
+@dataclass(frozen=True, slots=True)
+class InstalledModule:
+    """A module installed in a device: the bay's name and the module's type."""
+
+    bay: str
+    module_type: ModuleType
+
+
+@dataclass(frozen=True, slots=True)
 class DeviceType:
     """A rack-mounted device model with NetBox DCIM field names: height in units, depth,
     airflow, weight, power draw, role and port templates."""
@@ -397,6 +543,7 @@ class DeviceType:
     interfaces: tuple[InterfaceTemplate, ...] = ()
     power_ports: tuple[PowerPortTemplate, ...] = ()
     power_outlets: tuple[PowerOutletTemplate, ...] = ()
+    module_bays: tuple[ModuleBayTemplate, ...] = ()
 
     def __post_init__(self):
         inlets = {n for t in self.power_ports for n in t.names()}
@@ -490,6 +637,11 @@ class DeviceType:
                 for t in self.interfaces for n in t.names()]  # fmt: skip
             out["module_bay_templates"] = [{"device_type": slug, "name": c}
                                            for t in self.interfaces for c in t.cages()]  # fmt: skip
+        if self.module_bays:
+            out.setdefault("module_bay_templates", [])
+            out["module_bay_templates"] += [
+                {"device_type": slug, "name": n, "position": t.position_of(n)}
+                for t in self.module_bays for n in t.names()]  # fmt: skip
         if self.power_ports:
             out["power_port_templates"] = [r for t in self.power_ports for r in t.to_netbox(slug)]
         if self.power_outlets:
@@ -523,12 +675,49 @@ class Device:
     position: float | None
     face: Face = "front"
     name: str = ""
+    modules: tuple[InstalledModule, ...] = ()
 
     def __post_init__(self):
         if self.face not in FACES:
             raise RackError(f"Face must be front or rear, not “{self.face}”.")
         if self.position is not None and (self.position * 2) % 1:
             raise RackError(f"{self.label}: position must be a whole or half unit.")
+        bays = {n for t in self.device_type.module_bays for n in t.names()}
+        seen = set()
+        for m in self.modules:
+            if m.bay not in bays:
+                raise RackError(f"{self.label} has no module bay “{m.bay}”"
+                                + (f"; its bays are {', '.join(sorted(bays))}." if bays
+                                   else "."))  # fmt: skip
+            if m.bay in seen:
+                raise RackError(f"{self.label}: two modules in bay “{m.bay}”.")
+            seen.add(m.bay)
+
+    @property
+    def ports_type(self) -> DeviceType:
+        """The device type with the ports of its installed modules added, in bay order, each
+        named for its bay's position: what is cabled, traced and drawn. The device type itself
+        when no module is installed.
+
+        >>> fe = Device(device_type("fiber-enclosure-1u-4-slot"), 40, name="FE-1",
+        ...             modules=(InstalledModule("Slot 2", module_type("cassette-mpo12-lc12")),))
+        >>> pt = fe.ports_type
+        >>> [n for t in pt.front_ports for n in t.names()][:2], pt.rear_ports[0].name
+        (['2/1', '2/2'], '2/MPO')
+        """
+        if not self.modules:
+            return self.device_type
+        dt = self.device_type
+        order = [n for t in dt.module_bays for n in t.names()]
+        where = {n: t.position_of(n) for t in dt.module_bays for n in t.names()}
+        fronts, rears, ifaces = list(dt.front_ports), list(dt.rear_ports), list(dt.interfaces)
+        for m in sorted(self.modules, key=lambda m: order.index(m.bay)):
+            f, r, i = m.module_type.ports_at(where[m.bay])
+            fronts += f
+            rears += r
+            ifaces += i
+        return replace(dt, front_ports=tuple(fronts), rear_ports=tuple(rears),
+                       interfaces=tuple(ifaces))  # fmt: skip
 
     @property
     def label(self) -> str:
@@ -810,8 +999,56 @@ def device_types() -> dict[str, DeviceType]:
             interfaces=tuple(InterfaceTemplate(**p) for p in r.get("interfaces", ())),
             power_ports=tuple(PowerPortTemplate(**p) for p in r.get("power_ports", ())),
             power_outlets=tuple(PowerOutletTemplate(**p) for p in r.get("power_outlets", ())),
+            module_bays=tuple(ModuleBayTemplate(**p) for p in r.get("module_bays", ())),
         )  # fmt: skip
     return out
+
+
+@cache
+def _module_types() -> dict[str, ModuleType]:
+    return {r["slug"]: ModuleType(
+        model=r["model"], weight_kg=value(r, "weight", WEIGHT_KG),
+        manufacturer=r.get("manufacturer", "Generic"), part_number=r.get("part_number", ""),
+        slug=r["slug"], source=r["source"],
+        front_ports=tuple(PortTemplate(**p) for p in r.get("front_ports", ())),
+        rear_ports=tuple(PortTemplate(**p) for p in r.get("rear_ports", ())),
+        interfaces=tuple(InterfaceTemplate(**p) for p in r.get("interfaces", ())),
+    ) for r in rows("racks", "module_type")}  # fmt: skip
+
+
+def module_types() -> dict[str, ModuleType]:
+    """The module types in ``data/racks.toml`` (cassettes and the like), by slug.
+
+    Returns
+    -------
+    dict[str, ModuleType]
+        The module types.
+    """
+    return dict(_module_types())
+
+
+def module_type(slug: str) -> ModuleType:
+    """A module type from ``data/racks.toml`` by slug.
+
+    Parameters
+    ----------
+    slug
+        The module type's slug, such as ``cassette-mpo12-lc12``.
+
+    Returns
+    -------
+    ModuleType
+        The module type.
+
+    Raises
+    ------
+    RackError
+        For a slug the table doesn't have.
+    """
+    types = _module_types()
+    if slug not in types:
+        raise RackError(f"Unknown module type “{slug}”.")
+    return types[slug]
 
 
 def rack_type(slug: str) -> RackType:
@@ -936,7 +1173,7 @@ def _port_shapes(i: int, dev: Device, face: str, x0: float, y: float, side: str)
     has no footprint are left out; several templates share the row."""
     from ..cabling.connectors import adapters, connector_component, connector_for, panel_layout
 
-    dt = dev.device_type
+    dt = dev.ports_type
     rows_of: list[_PortRow] = []
 
     def add(t: PortTemplate, c, kind: str, component, names: list[str] | None = None) -> None:
@@ -1139,8 +1376,9 @@ __all__ = ["RackError",
     "RackProblemKind", "RailWidthIn", "Device", "DeviceType", "InterfaceTemplate",
     "PortMapping", "PortTemplate", "PowerPortTemplate", "PowerOutletTemplate", "FEED_LEGS",
     "Problem",
-    "Rack", "RackReport",
+    "InstalledModule", "ModuleBayTemplate", "ModuleType", "Rack", "RackReport",
     "RackHeight", "FRAME_ALLOWANCE_MM", "rack_height",
     "RackType", "Role", "check", "device_type", "device_types", "elevation",
+    "module_type", "module_types",
     "port_map", "rack_type", "rack_types", "roles",
 ]  # fmt: skip

@@ -48,7 +48,16 @@ from typing import Any
 
 from .._compat import keywords
 from .floor import Floor, Layout, PlacedRack, RackGroup, RackRole, Space
-from .racks import Device, DeviceType, Rack, RackType, device_types, rack_types
+from .racks import (
+    Device,
+    DeviceType,
+    InstalledModule,
+    Rack,
+    RackType,
+    device_types,
+    module_types,
+    rack_types,
+)
 
 
 def slugify(text: str) -> str:
@@ -141,7 +150,7 @@ def to_netbox(layout: Layout, site: str, *, status: str | None = None) -> dict[s
     roles: dict[str, dict] = {}
     groups: dict[str, dict] = {}
     types: dict[str, dict] = {}
-    racks, devices = [], []
+    racks, devices, modules = [], [], []
     used: dict[str, int] = {}
     for p in layout.racks:
         rt = p.rack.rack_type
@@ -181,9 +190,15 @@ def to_netbox(layout: Layout, site: str, *, status: str | None = None) -> dict[s
                 "position": dev.position, "face": dev.face,
                 "status": status or p.status,
             })  # fmt: skip
-    return {"locations": locations, "rack_roles": list(roles.values()),
-            "rack_groups": list(groups.values()), "rack_types": list(types.values()),
-            "racks": racks, "devices": devices}  # fmt: skip
+            modules += [{"device": dev.name or None, "module_bay": m.bay,
+                         "module_type": m.module_type.model, "status": status or p.status}
+                        for m in dev.modules]  # fmt: skip
+    out = {"locations": locations, "rack_roles": list(roles.values()),
+           "rack_groups": list(groups.values()), "rack_types": list(types.values()),
+           "racks": racks, "devices": devices}  # fmt: skip
+    if modules:  # installed cassettes and cards, by device name and bay
+        out["modules"] = modules
+    return out
 
 
 def _source_id(obj: dict[str, Any], cf: dict[str, Any]) -> str:
@@ -255,11 +270,18 @@ def from_netbox(data: dict[str, list], floor: Floor,
     groups = {g["slug"]: RackGroup(g["slug"], g["name"], g.get("description") or "#898781")
               for g in data.get("rack_groups", [])}  # fmt: skip
     by_rack: dict[str, list[Device]] = {}
+    known = {m.model: m for m in module_types().values()}
+    fitted: dict[str, list[InstalledModule]] = {}
+    for m in data.get("modules", []):
+        if m.get("device") and m.get("module_type") in known:
+            fitted.setdefault(m["device"], []).append(
+                InstalledModule(m["module_bay"], known[m["module_type"]]))  # fmt: skip
     for d in data.get("devices", []):
         if d["device_type"] in dts:
             by_rack.setdefault(d["rack"], []).append(
                 Device(dts[d["device_type"]], d["position"], d.get("face") or "front",
-                       d.get("name") or ""))  # fmt: skip
+                       d.get("name") or "",
+                       modules=tuple(fitted.get(d.get("name") or "", ()))))  # fmt: skip
     from .clearances import clearances
 
     published = clearances()

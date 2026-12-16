@@ -77,6 +77,7 @@ MODELS: dict[str, tuple[str, int]] = {
     "rack-type": ("ictdesign.spaces.racks:RackType", 1),
     "device-type": ("ictdesign.spaces.racks:DeviceType", 1),
     "port-template": ("ictdesign.spaces.racks:PortTemplate", 1),
+    "module-type": ("ictdesign.spaces.racks:ModuleType", 1),
     "splice-plan": ("ictdesign.cabling.splices:SplicePlan", 1),
     "assembly": ("ictdesign.cabling.assemblies:Assembly", 1),
     "assembly-type": ("ictdesign.parts.assembly:AssemblyType", 1),
