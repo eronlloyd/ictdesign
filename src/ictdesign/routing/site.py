@@ -29,6 +29,12 @@ duct through a run of maintenance holes, and otherwise takes the first position 
 A cable with no room, and one that has to change position, are reported; ``duct_schedule``
 lists every position with its cables and fill.
 
+**Building to building.** ``campus_route(site, a, b)`` runs from one building's entrance room
+to another's: in through each building's entrance conduit (``spaces.entrance``, in its floor
+layouts, placed on the site by ``SiteBuilding.site_point``) and through the plant between
+them. It checks that each point of entrance meets the site pathway that reaches the building
+and, for an outside plant cable, that it runs no further inside than unlisted cable may.
+
 >>> from ictdesign.pathways.structures import Structure
 >>> from ictdesign.pathways.systems import PathwaySystem
 >>> from ictdesign.pathways.underground import DuctRoute
@@ -79,7 +85,7 @@ if TYPE_CHECKING:
 
 __all__ = ["build", "node_id", "route", "diverse_routes", "path", "placement", "Position",
            "Problem", "DuctAssignment", "assign_ducts", "DUCT_SCHEDULE_HEADER",
-           "duct_schedule"]  # fmt: skip
+           "duct_schedule", "Leg", "CampusRoute", "campus_route"]  # fmt: skip
 
 
 def _centroid(points) -> tuple[float, float]:
@@ -298,9 +304,10 @@ class Position:
 
 @dataclass(frozen=True, slots=True)
 class Problem(BaseProblem):
-    """Something duct assignment found: ``duct-full`` (no position left that takes a cable)
-    or ``duct-change`` (a warning: a cable changes position at a structure), a ``message`` and
-    the names it concerns (``refs``)."""
+    """Something site routing found: ``duct-full`` (no position left that takes a cable),
+    ``duct-change`` (a warning: a cable changes position at a structure), ``entrance`` (no
+    entrance conduit, or one away from the site pathway) or ``unlisted`` (outside plant cable
+    run too far inside), a ``message`` and the names it concerns (``refs``)."""
 
 
 @dataclass(frozen=True)
@@ -445,3 +452,139 @@ def duct_schedule(site: Site, assignment: DuctAssignment | None = None) -> list[
             rows.append((w.name, pos.name, ", ".join(names) or "spare",
                          f"{area / inside**2 * 100:.0f}"))  # fmt: skip
     return rows
+
+
+@dataclass(frozen=True, slots=True)
+class Leg:
+    """One leg of a campus route: ``where`` it runs (a building's name, or ``site``), what it
+    runs through (an entrance conduit's tag, or the site pathways' names) and its
+    ``length_m``."""
+
+    where: str
+    through: tuple[str, ...]
+    length_m: float
+
+
+@dataclass(frozen=True)
+class CampusRoute:
+    """A route from one building's entrance room to another's: the entrance conduit inside
+    ``a``, the outside plant between them (``site_route``), the entrance conduit inside ``b``
+    (``legs``, in that order), and what it found (``problems``)."""
+
+    a: str
+    b: str
+    legs: tuple[Leg, ...]
+    site_route: Route
+    problems: tuple[Problem, ...]
+
+    @property
+    def length_m(self) -> float:
+        """The whole route, entrance room to entrance room, in m."""
+        return round(sum(x.length_m for x in self.legs), 3)
+
+    @property
+    def path(self) -> tuple[str, ...]:
+        """The site pathways it takes, in order (for a ``cabling.osp.Placement``)."""
+        return path(self.site_route)
+
+
+def _entrance(building, tag: str | None):
+    """The building's entrance conduit: the one tagged ``tag``, else its first campus conduit
+    (no provider) that is not spare, else its first that is not spare; with its layout."""
+    from ..spaces.entrance import EntranceConduit
+
+    found = [(lay, c) for lay in building.layouts for c in lay.entrance
+             if isinstance(c, EntranceConduit)]  # fmt: skip
+    if tag is not None:
+        return next(((lay, c) for lay, c in found if c.tag == tag), None)
+    for want in (lambda c: not c.spare and not c.provider, lambda c: not c.spare):
+        hit = next(((lay, c) for lay, c in found if want(c)), None)
+        if hit:
+            return hit
+    return None
+
+
+def campus_route(site: Site, a: str, b: str, *, a_conduit: str | None = None,
+                 b_conduit: str | None = None, cable: str | None = None,
+                 rules_slug: str = "tia-569", **kw) -> CampusRoute:  # fmt: skip
+    """The route of a campus cable from building ``a``'s entrance room to building ``b``'s:
+    in through each building's entrance conduit (``spaces.entrance.EntranceConduit`` in its
+    floor layouts: ``a_conduit``/``b_conduit`` by tag, else its first campus conduit that is
+    not spare), and through the outside plant between the buildings on the shortest route.
+
+    It reports a building with no entrance conduit (the route then ends at the building), a
+    point of entrance more than ``pathways.underground.END_TOLERANCE_MM`` from where the
+    site's pathway reaches the building (a warning), and, for an outside plant ``cable`` (a
+    row of ``cabling.osp.osp_cables``, all unlisted for use inside), an entrance conduit
+    longer than the entrance rules let unlisted cable run from the point of entrance.
+
+    Parameters
+    ----------
+    site
+        A ``spaces.site.Site``.
+    a
+        The building it starts in.
+    b
+        The building it ends in.
+    a_conduit
+        The entrance conduit in ``a``, by tag; None for its first campus conduit.
+    b_conduit
+        The entrance conduit in ``b``.
+    cable
+        The outside plant cable type, to check against the unlisted limit; None not to.
+    rules_slug
+        The entrance rules of ``data/entrance.toml``.
+    **kw
+        Passed to ``route``.
+
+    Returns
+    -------
+    CampusRoute
+        The route.
+
+    Raises
+    ------
+    RoutingError
+        A building is not on the site, or no pathway joins them.
+    """
+    from ..cabling.osp import osp_cable
+    from ..pathways.underground import END_TOLERANCE_MM
+    from ..spaces.entrance import rules
+
+    buildings = {x.name: x for x in site.buildings}
+    for name in (a, b):
+        if name not in buildings:
+            raise RoutingError(f"{name} is not a building on the site.")
+    r = route(site, a, b, **kw)
+    limit = rules(rules_slug)
+    problems: list[Problem] = []
+    inside: dict[str, Leg | None] = {}
+    for name, tag, edge in ((a, a_conduit, r.edges[0]), (b, b_conduit, r.edges[-1])):
+        x = buildings[name]
+        hit = _entrance(x, tag)
+        if hit is None:
+            what = f"no entrance conduit {tag}" if tag else "no entrance conduit"
+            problems.append(Problem("entrance", f"{name} has {what} in its floor layouts; the "
+                                    "route ends at the building.", (name,)))  # fmt: skip
+            inside[name] = None
+            continue
+        _lay, c = hit
+        poe = x.site_point(c.points[0])
+        node = f"building:{name}"
+        end = edge.points[0] if edge.a == node else edge.points[-1]
+        gap = math.dist(poe, end[:2])
+        if gap > END_TOLERANCE_MM:
+            problems.append(Problem("entrance", f"{name}'s point of entrance for {c.tag} is "
+                                    f"{gap / 1000:.1f} m from where {edge.pathway} reaches the "
+                                    "building.", (name, c.tag, edge.pathway),
+                                    "warning"))  # fmt: skip
+        inside[name] = Leg(name, (c.tag,), c.length_m)
+        if cable is not None and c.length_m > limit.unlisted_max_m + EPS:
+            problems.append(Problem("unlisted", f"{osp_cable(cable).label} runs {c.length_m:g} m "
+                                    f"inside {name} through {c.tag}; unlisted outside plant cable "
+                                    f"may run {limit.unlisted_max_m:g} m from the point of "
+                                    "entrance. Splice to listed cable sooner, or bring the "
+                                    "entrance room closer.", (name, c.tag),
+                                    source=limit.source))  # fmt: skip
+    legs = [x for x in (inside[a], Leg("site", path(r), r.length_mm / 1000), inside[b]) if x]
+    return CampusRoute(a, b, tuple(legs), r, tuple(problems))
