@@ -91,12 +91,16 @@ and A/V, beside PON design and the power package.
   other, against the egress and fire door rules and against the plan; door plans, door
   schedules and hardware set sheets; cameras with their field of view, DORI distances,
   coverage, lighting and recording storage; and a camera schedule. See
-  [*Schedule a building's door hardware*](../../howto/door-hardware.md).
+  [*Schedule a building's door hardware*](../../howto/door-hardware.md),
+  [*Cover a lobby with cameras*](../../howto/camera-coverage.md) and the
+  [topic guide](../../topics/security.md).
 - **A/V rooms.** A new [`av`](../../reference/av/index.md) package: rooms with their walls and
   openings, seating arranged by layout, displays sized from the farthest viewer, sightlines
   over a seating rake, and devices from schedulers to floor boxes, drawn as the room plan,
   seating chart, display wall elevation and room schedule. See
-  [*Draw an A/V room*](../../howto/av-room-drawings.md).
+  [*Draw an A/V room*](../../howto/av-room-drawings.md),
+  [*Size a room's display from its farthest seat*](../../howto/av-display-size.md) and the
+  [topic guide](../../topics/av.md).
 - **PON design.** [`network.pon`](../../reference/network/pon/planner.md) builds optical
   distribution networks of any shape, as text too, and checks every ONT's budget in both
   directions against its class, with optical return loss, reach and differential distance,
@@ -355,7 +359,11 @@ the [roadmap](../../roadmap.md).
 - [*Route cables through cable tray*](../../howto/tray-routing.md)
 - [*Style a drawing from a file*](../../howto/style-files.md)
 - [*Schedule a building's door hardware*](../../howto/door-hardware.md)
+- [*Cover a lobby with cameras*](../../howto/camera-coverage.md)
 - [*Draw an A/V room*](../../howto/av-room-drawings.md)
+- [*Size a room's display from its farthest seat*](../../howto/av-display-size.md)
+- [*Physical security in ICT designs*](../../topics/security.md) and
+  [*A/V rooms in ICT designs*](../../topics/av.md)
 - [*Plan a −48 V DC plant*](../../howto/dc-power.md)
 
 *Text and drawings © 2026 ictdesign.dev · CC BY 4.0*

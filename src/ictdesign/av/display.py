@@ -440,8 +440,8 @@ def check(plan: SeatingPlan, display: Display, *, standing: bool = False) -> lis
     if steep:
         out.append(Problem(
             "vertical-angle",
-            f"{room.name}: {_list(steep)} look up more than {v.max_vertical_deg:g} degrees to "
-            f"the top of {d.name}.",
+            f"{room.name}: {_list(steep, ('looks', 'look'))} up more than "
+            f"{v.max_vertical_deg:g} degrees to the top of {d.name}.",
             refs=(room.name, d.name, *steep),
             severity="warning",
             source=v.source,
@@ -454,12 +454,13 @@ def _ceil_mm(value: float) -> int:
     return int(-(-round(value, 6) // 1))
 
 
-def _list(labels: list[str]) -> str:
+def _list(labels: list[str], verb: tuple[str, str] = ("is", "are")) -> str:
+    """The seats ``labels`` named as a subject, with ``verb`` in the singular or plural."""
     if len(labels) == 1:
-        return f"seat {labels[0]} is"
+        return f"seat {labels[0]} {verb[0]}"
     if len(labels) <= 6:
-        return f"seats {', '.join(labels)} are"
-    return f"{len(labels)} seats ({', '.join(labels[:3])}...) are"
+        return f"seats {', '.join(labels)} {verb[1]}"
+    return f"{len(labels)} seats ({', '.join(labels[:3])}...) {verb[1]}"
 
 
 # --- projection and contrast -----------------------------------------------------------------

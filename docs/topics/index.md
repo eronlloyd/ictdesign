@@ -13,6 +13,12 @@ pieces fit together. For the details of a function, see the [reference](../refer
   layered, with a gallery of every element.
 - [Power in ICT designs](power.md): where the ICT designer's power work ends and the
   electrical engineer's begins, what the library checks, and where its numbers come from.
+- [Physical security in ICT designs](security.md): what the `security` package covers in
+  0.6, from door hardware to camera coverage and recording, the codes it cites and what is
+  still pending validation.
+- [A/V rooms in ICT designs](av.md): what the `av` package covers in 0.6, from rooms and
+  seating to displays, sightlines and devices, the standards it cites and what is still
+  pending validation.
 - [Coming from schemdraw](schemdraw.md): the schematic API next to schemdraw's.
 
 For the idea behind the library as a whole, see the article
