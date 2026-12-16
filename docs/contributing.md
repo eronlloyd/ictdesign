@@ -317,7 +317,8 @@ URLs from `site_url`.
     - Doors and security hardware: ../../howto/images/door-plan.svg
   ```
 
-  The blog's index, category and archive pages show the card above the post's excerpt
+  The post shows the card under its title (`overrides/partials/content.html`), and the blog's
+  index, category and archive pages show it above the post's excerpt
   (`overrides/partials/post.html`). Pick drawings that read at a feed's size, about 500 px
   wide: bold shapes and color, not a whole sheet of fine lines. Keep each label to two short
   lines, and look at the card before merging.
