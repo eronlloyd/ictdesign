@@ -8,5 +8,6 @@ NetBox objects and back (``netbox``); a building's TIA-607 telecommunications bo
 and sized, with its busbars and bonds on the floor plan (``bonding``), its backbone cabling and
 riser pathways, checked (``backbone``), its entrance conduits, protectors and demarcation
 points (``entrance``), the sizes of its telecommunications rooms for the area they serve
-(``sizing``), and its capacity plan, one set of numbers every
-discipline works from (``capacity``)."""
+(``sizing``), its capacity plan, one set of numbers every
+discipline works from (``capacity``), and the site around its buildings, where the outside
+plant runs (``site``)."""
