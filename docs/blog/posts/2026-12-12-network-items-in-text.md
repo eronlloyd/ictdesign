@@ -5,7 +5,6 @@ authors:
 categories:
   - New features
 slug: network-items-in-text
-draft: false
 description: "Channels, racks and hybrid cables, each written as one line of plain text that reads back into the library's model and writes itself out again."
 tags:
   - cabling

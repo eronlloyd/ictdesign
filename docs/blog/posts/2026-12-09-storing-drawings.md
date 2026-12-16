@@ -5,7 +5,6 @@ authors:
 categories:
   - New features
 slug: storing-drawings
-draft: false
 description: "draw.store saves each issue of a drawing as canonical JSON with a revision and a content hash, so it can be compared later exactly as it was issued."
 tags:
   - draw

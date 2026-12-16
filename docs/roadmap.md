@@ -61,8 +61,10 @@ agent-driven design (#58), after the rest of the rename audit (#302). 0.5.3 foll
 that agent work and the MCP server, wireless and DAS (#373: passive DAS trees, coverage, ERCES grading, block diagrams and heat
 maps; [guide](howto/public-safety-das.md)), an IP address planner in
 `network.ipam` (#391), changelog fragments (#380), and the physical channel from the
-outlet to the entrance as far as it is ready (#571)
-([milestone](https://github.com/eronlloyd/ictdesign/milestone/7)). It is the last 0.5
+outlet to the entrance (#571): outlets, horizontal links, consolidation points and MUTOAs,
+served devices and access points with PoE budgets and Wi-Fi coverage, drops, firestop,
+bonding, entrance facilities, enclosures, room sizing, labels and backbone risers, each with
+its schedule ([guide](howto/horizontal-cabling.md), [milestone](https://github.com/eronlloyd/ictdesign/milestone/7)). It is the last 0.5
 release, on 2026-12-16: the next milestone is 0.6. Progress is tracked in #289.
 
 Some 0.6 and 0.5.3 work merged to `main` before 0.6 had its own branch, so it is in the 0.5.2

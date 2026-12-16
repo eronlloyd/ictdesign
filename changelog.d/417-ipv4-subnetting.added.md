@@ -1,1 +1,0 @@
-Reference sheet *IPv4 subnetting: prefixes, masks and hosts* (`ipv4-subnetting`), on Letter and A4 portrait: a worked address in binary, every prefix length from /8 to /32 and the special-purpose blocks.

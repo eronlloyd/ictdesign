@@ -5,5 +5,8 @@ spaces, grids, rows of racks and pathways (``floor``), in height with coordinati
 aisle containment (``hall``), with cable routes through their pathways (``routes``), one
 coordinate frame from plan to 3D (``frame``), stable keys for every element (``keys``) and
 NetBox objects and back (``netbox``); a building's TIA-607 telecommunications bonding, checked
-and sized (``bonding``), its backbone cabling and riser pathways, checked (``backbone``), and
-its capacity plan, one set of numbers every discipline works from (``capacity``)."""
+and sized, with its busbars and bonds on the floor plan (``bonding``), its backbone cabling and
+riser pathways, checked (``backbone``), its entrance conduits, protectors and demarcation
+points (``entrance``), the sizes of its telecommunications rooms for the area they serve
+(``sizing``), and its capacity plan, one set of numbers every
+discipline works from (``capacity``)."""

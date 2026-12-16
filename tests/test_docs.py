@@ -6,6 +6,7 @@ import re
 import subprocess
 import sys
 import textwrap
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -218,11 +219,14 @@ PUBLISHED = [p for p in POSTS if not _draft(p)]
 
 
 @pytest.mark.parametrize("post", POSTS, ids=lambda p: p.name)
-def test_posts_say_whether_they_are_drafts(post):
-    """A new post starts as `draft: true` and is published by the pull request that sets
-    `draft: false`, so every post says which it is."""
-    assert re.search(r"^draft: (true|false)$", _front(post), re.M), (
-        "Add `draft: true` to the front matter (set it to false to publish the post)"
+def test_posts_never_say_draft_false(post):
+    """A new post starts as `draft: true` and is published by the pull request that removes
+    that line. `draft: false` would publish the post at once, even one dated in the future,
+    since Zensical lets it override `draft_if_future_date`: that put the 0.5.3 posts on the
+    site days early."""
+    drafts = re.findall(r"^draft:.*$", _front(post), re.M)
+    assert drafts in ([], ["draft: true"]), (
+        "Say `draft: true` for a draft; to publish or schedule the post, remove the line"
     )
 
 
@@ -359,6 +363,29 @@ def test_internal_links_resolve(page):
         if path and not (page.parent / path).exists():
             broken.append(target)
     assert not broken, f"Broken links: {', '.join(broken)}"
+
+
+def _date(post: Path) -> str:
+    """The post's date, or its `created` date when it has an `updated` one too."""
+    front = _front(post)
+    found = re.search(r"^date: (\S+)$", front, re.M)
+    return (found or re.search(r"^  created: (\S+)$", front, re.M)).group(1)
+
+
+@pytest.mark.parametrize("post", POSTS, ids=lambda p: p.name)
+def test_posts_link_only_to_posts_dated_at_or_before_them(post):
+    """A post dated in the future stays off the site until its date, so a post that links to
+    a later one not yet out breaks the strict build the day it goes live. Links to posts
+    already out are fine, whatever their dates."""
+    now = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%S")
+    text = re.sub(r"```.*?```", "", post.read_text(), flags=re.S)
+    later = []
+    for target in LINK.findall(text):
+        path = (post.parent / target.split("#")[0]).resolve()
+        linked = next((p for p in POSTS if p.resolve() == path), None)
+        if linked is not None and _date(linked) > max(_date(post), now):
+            later.append(target)
+    assert not later, f"Links to posts dated after this one: {', '.join(later)}"
 
 
 def _tags(post: Path) -> list[str]:

@@ -5,7 +5,6 @@ authors:
 categories:
   - Research
 slug: h100-su-drawing-set
-draft: false
 description: "Can a library produce the drawings a contractor builds from? A full Division 27 drawing set for one DGX H100 scalable unit, generated from one model."
 tags:
   - draw
