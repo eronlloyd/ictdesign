@@ -41,9 +41,10 @@ from ..precision import EPS
 from ..units import ft_to_m, in_to_mm, lb_per_ft_to_kg_per_m
 from . import pull as pulling
 
-# Nominal inside widths and usable depths, published in inches.
-TRAY_WIDTHS_IN = (6, 9, 12, 18, 24, 30, 36)
-TRAY_DEPTHS_IN = (3, 4, 5, 6, 8)
+# Nominal inside widths and usable depths, published in inches (data/tray_sizes.toml).
+_SIZES = {row["slug"]: row for row in data.rows("tray_sizes", "family")}
+TRAY_WIDTHS_IN = tuple(_SIZES["tray"]["widths_in"])
+TRAY_DEPTHS_IN = tuple(_SIZES["tray"]["depths_in"])
 TRAY_WIDTHS_MM = tuple(in_to_mm(w) for w in TRAY_WIDTHS_IN)
 TRAY_DEPTHS_MM = tuple(in_to_mm(d) for d in TRAY_DEPTHS_IN)
 DEPTH_CAP_MM = in_to_mm(6.0)  # deeper trays are calculated as if 6 in deep

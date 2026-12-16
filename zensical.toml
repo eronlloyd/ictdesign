@@ -428,6 +428,7 @@ nav = [
       { "tray_assemblies.toml" = "reference/data/tray_assemblies.md" },
       { "tray_fittings.toml" = "reference/data/tray_fittings.md" },
       { "tray_sections.toml" = "reference/data/tray_sections.md" },
+      { "tray_sizes.toml" = "reference/data/tray_sizes.md" },
       { "ups.toml" = "reference/data/ups.md" },
     ] },
   ] },
