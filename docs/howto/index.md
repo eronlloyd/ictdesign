@@ -78,6 +78,9 @@ the [tutorial](../intro/tutorial01.md).
 - [Keep a building's capacity plan in one file](capacity-plan.md): IT load, power, cooling,
   floor loading and telecom rooms from one set of parameters, each with its owner and source,
   checked, viewed per discipline and compared between revisions.
+- [Check a design against codes and standards](provisions.md): requirements and
+  recommendations as provisions, a clause broken out into points, a design assessed with its
+  deviations, and the coverage matrix on a sheet.
 - [Size a data hall from a compute requirement](planning.md): a GPU count, an availability
   class and the site's limits composed by ICT, electrical, mechanical and architectural
   modules into a capacity plan, with every number traced to its source.
