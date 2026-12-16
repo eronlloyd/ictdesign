@@ -36,7 +36,9 @@ list into the release pull request's description:
 3. **Changelog.** Add `changelog.d/release-0-0-1.summary.md` for the paragraph that opens the
    section, check it with `python scripts/changelog.py preview`, then run
    `python scripts/changelog.py build 0.0.1 --date YYYY-MM-DD`: it writes the version's
-   section in `CHANGELOG.md` and deletes the fragments.
+   section in `CHANGELOG.md` and deletes the fragments. Say in the summary how many routing
+   rule rows are still unvalidated:
+   `uv run python -c "from ictdesign.routing.rules import unvalidated; print(len(unvalidated()))"`.
 4. **Version.** Update `version` in `pyproject.toml`, and `__version__` and `__release_date__`
    in `src/ictdesign/__init__.py` (`tests/test_version.py` fails if they differ from each other
    and from the version's heading in the changelog). The release date's year is the year in

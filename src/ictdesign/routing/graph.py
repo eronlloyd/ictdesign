@@ -162,7 +162,31 @@ class Graph:
         """A SHA-256 of the layout it came from, the graph and the algorithm version: the same
         layout, the same stamp, whatever order its pathways and racks were added in. Worked
         out once, the first time it is read (a graph never changes)."""
-        return digest({"version": ALGORITHM_VERSION, "inputs": self.inputs, "graph": self.data()})
+        return digest(
+            {
+                "version": ALGORITHM_VERSION,
+                "inputs": self.inputs,
+                "graph": self.data(),
+                "data": data_stamp(),
+            }
+        )
+
+
+# Every data file a route depends on, read when the graph is built or a route is judged: its
+# rows go into every graph's stamp, so a changed row changes every stamp it could change.
+DATA_FILES = ("routing_rules", "bend_radius", "pathway_components", "tray_fittings",
+              "tray_sections", "support_rules", "ceiling_assumptions", "cables")  # fmt: skip
+
+
+@functools.cache
+def data_stamp() -> str:
+    """The SHA-256 of the rows of every file in ``DATA_FILES`` and of the tray fill rules
+    (``pathways.tray.STANDARDS``): what a route read besides its layout."""
+    from .. import data as _data
+    from ..pathways.tray import STANDARDS
+
+    rows = json.loads(json.dumps({name: _data.load(name) for name in DATA_FILES}, default=str))
+    return digest({"rows": rows, "tray_fill": {k: repr(v) for k, v in sorted(STANDARDS.items())}})
 
 
 def digest(data) -> str:
@@ -182,8 +206,13 @@ def inputs(layout: Layout) -> str:
                          p.rack.rack_type.model]) for p in layout.racks]  # fmt: skip
     spaces = sorted(json.dumps([s.kind, s.name, [list(p) for p in s.outline]], default=repr)
                     for s in layout.spaces)  # fmt: skip
+    facts = {k: sorted(json.dumps(x, default=repr) if not dataclasses.is_dataclass(x)
+                       else row(x) for x in getattr(layout, k, ()))
+             for k in ("barriers", "plenums", "pathway_items")}  # fmt: skip
+    keep = [json.dumps(dataclasses.asdict(k), sort_keys=True, default=repr)
+            for k in layout.floor.keepouts]  # fmt: skip
     return digest({"pathways": sorted(row(w) for w in layout.pathways), "racks": sorted(racks),
-                   "spaces": spaces})  # fmt: skip
+                   "spaces": spaces, "keepouts": sorted(keep), **facts})  # fmt: skip
 
 
 def _i(p) -> Point3i:
@@ -724,8 +753,10 @@ __all__ = [
     "Graph",
     "Node",
     "RoutingError",
+    "DATA_FILES",
     "RISK_KINDS",
     "build",
+    "data_stamp",
     "digest",
     "display_names",
     "inputs",
