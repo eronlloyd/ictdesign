@@ -5,6 +5,12 @@ authors:
 categories:
   - Milestones
 slug: 0-5-3-wireless-ip-plans-problems
+card_layout: grid
+highlights:
+  - The physical channel: ../images/0-5-3-physical-channel.svg crop 0.04 0.06 0.9 0.76
+  - DAS design: ../images/das-balance.svg
+  - IP address plans: ../images/ipam-plan.svg
+  - Hybrid fiber and power cables: ../images/0-5-3-hybrid-breakout.svg
 description: "Version 0.5.3 serves the library to AI agents over MCP, models the physical channel from outlet to entrance, and adds DAS design, IP address plans and OTDR acceptance from both ends."
 tags:
   - cabling

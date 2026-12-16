@@ -5,6 +5,12 @@ authors:
 categories:
   - Milestones
 slug: 0-5-1-traces-power-sheets
+card_layout: grid
+highlights:
+  - OTDR traces: ../images/otdr-clean.svg
+  - Power single lines: ../images/power-single-line.svg
+  - Reference sheets: ../images/0-5-1-fiber-color-code.svg
+  - Designs as text: ../images/text-rack-post.svg
 description: "Version 0.5.1 reads, writes, draws and checks OTDR traces, starts a power package, draws one-page reference sheets and writes cabling as plain text."
 tags:
   - optical

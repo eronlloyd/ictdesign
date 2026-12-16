@@ -5,6 +5,10 @@ authors:
 categories:
   - Milestones
 slug: 0-1-metric-native-pathways
+card_layout: grid
+highlights:
+  - Conduit fill: ../images/conduit-fill.svg
+  - Pulling tension: ../images/pull-tension.svg
 description: "Version 0.1 turned the calculation engine behind ICT Design Tools into a library: conduit fill, cable tray, pulling tension, duct banks and microtrenches, in metric units."
 tags:
   - pathways
