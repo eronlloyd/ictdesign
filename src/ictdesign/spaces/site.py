@@ -153,8 +153,8 @@ class SiteBuilding:
 class Problem(BaseProblem):
     """Something wrong with a site: its ``kind`` (``name``, ``boundary``, ``building``, then
     the kinds of ``pathways.structures.check``, ``pathways.underground.check``,
-    ``pathways.aerial.check`` and ``pathways.systems.check``), a ``message`` and the names it
-    concerns."""
+    ``pathways.aerial.check``, ``pathways.pole_loading.check`` and ``pathways.systems.check``),
+    a ``message`` and the names it concerns."""
 
 
 @dataclass
@@ -241,7 +241,7 @@ class Site:
         list[Problem]
             The problems found.
         """
-        from ..pathways import aerial, structures, systems, underground
+        from ..pathways import aerial, pole_loading, structures, systems, underground
 
         out: list[Problem] = []
         seen: dict[str, str] = {}
@@ -266,6 +266,7 @@ class Site:
                                    "buildings.", (name, b.name)))  # fmt: skip
         out += [Problem(p.kind, p.message, p.refs, p.severity, p.source)
                 for p in (*structures.check(self), *underground.check(self), *aerial.check(self),
+                          *pole_loading.check(self),
                           *systems.check(cast("Layout", self)))]  # fmt: skip
         return out
 

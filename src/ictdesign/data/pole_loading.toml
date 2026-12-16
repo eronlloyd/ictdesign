@@ -1,0 +1,97 @@
+# Loading on poles and guys of aerial outside plant: the rated horizontal load of each wood
+# pole class, and the load and strength factors a check applies. Read by
+# ictdesign.pathways.pole_loading (#670).
+#
+# [[class_load]]: a wood pole class and the horizontal load it is rated to carry applied 2 ft
+#   below its top (ANSI O5.1), from which its groundline moment follows.
+# [[grade]]: a construction grade's load factors (on wind across the spans and on wire
+#   tension) and strength factors (on a wood pole, on a guy), as the code's construction grade
+#   tables are restated.
+#
+# These are planning checks, not a structural design: the engineer of record decides. ANSI
+# O5.1 class loads are as makers' catalogs and RUS bulletins reproduce them; the NESC (ANSI C2)
+# grade B factors are as USDA RUS bulletins restate them, pending the licensing check of #670
+# decision 9 (needs validation).
+
+[[class_load]]
+pole_class = "H6"
+load_lbf = 11400
+source = "ANSI O5.1 wood pole class H6 horizontal load 2 ft from the top, as makers' catalogs and RUS bulletins reproduce it; needs validation"
+
+[[class_load]]
+pole_class = "H5"
+load_lbf = 10000
+source = "ANSI O5.1 wood pole class H5 horizontal load 2 ft from the top, as makers' catalogs and RUS bulletins reproduce it; needs validation"
+
+[[class_load]]
+pole_class = "H4"
+load_lbf = 8700
+source = "ANSI O5.1 wood pole class H4 horizontal load 2 ft from the top, as makers' catalogs and RUS bulletins reproduce it; needs validation"
+
+[[class_load]]
+pole_class = "H3"
+load_lbf = 7500
+source = "ANSI O5.1 wood pole class H3 horizontal load 2 ft from the top, as makers' catalogs and RUS bulletins reproduce it; needs validation"
+
+[[class_load]]
+pole_class = "H2"
+load_lbf = 6400
+source = "ANSI O5.1 wood pole class H2 horizontal load 2 ft from the top, as makers' catalogs and RUS bulletins reproduce it; needs validation"
+
+[[class_load]]
+pole_class = "H1"
+load_lbf = 5400
+source = "ANSI O5.1 wood pole class H1 horizontal load 2 ft from the top, as makers' catalogs and RUS bulletins reproduce it; needs validation"
+
+[[class_load]]
+pole_class = "1"
+load_lbf = 4500
+source = "ANSI O5.1 wood pole class 1 horizontal load 2 ft from the top, as makers' catalogs and RUS bulletins reproduce it; needs validation"
+
+[[class_load]]
+pole_class = "2"
+load_lbf = 3700
+source = "ANSI O5.1 wood pole class 2 horizontal load 2 ft from the top, as makers' catalogs and RUS bulletins reproduce it; needs validation"
+
+[[class_load]]
+pole_class = "3"
+load_lbf = 3000
+source = "ANSI O5.1 wood pole class 3 horizontal load 2 ft from the top, as makers' catalogs and RUS bulletins reproduce it; needs validation"
+
+[[class_load]]
+pole_class = "4"
+load_lbf = 2400
+source = "ANSI O5.1 wood pole class 4 horizontal load 2 ft from the top, as makers' catalogs and RUS bulletins reproduce it; needs validation"
+
+[[class_load]]
+pole_class = "5"
+load_lbf = 1900
+source = "ANSI O5.1 wood pole class 5 horizontal load 2 ft from the top, as makers' catalogs and RUS bulletins reproduce it; needs validation"
+
+[[class_load]]
+pole_class = "6"
+load_lbf = 1500
+source = "ANSI O5.1 wood pole class 6 horizontal load 2 ft from the top, as makers' catalogs and RUS bulletins reproduce it; needs validation"
+
+[[class_load]]
+pole_class = "7"
+load_lbf = 1200
+source = "ANSI O5.1 wood pole class 7 horizontal load 2 ft from the top, as makers' catalogs and RUS bulletins reproduce it; needs validation"
+
+[[grade]]
+slug = "grade-b"
+label = "NESC grade B construction"
+wind_factor = 2.5
+tension_factor = 1.65
+wood_strength_factor = 0.65
+guy_strength_factor = 0.9
+source = "NESC Tables 253-1 and 261-1A, grade B, as USDA RUS bulletins restate them: transverse wind 2.50, wire tension 1.65, wood 0.65, guys 0.90; needs validation and the licensing check"
+
+[[grade]]
+slug = "grade-c"
+label = "NESC grade C construction"
+wind_factor = 1.75
+tension_factor = 1.3
+wood_strength_factor = 0.85
+guy_strength_factor = 0.9
+source = "NESC Tables 253-1 and 261-1A, grade C (not at crossings), as USDA RUS bulletins restate them: transverse wind 1.75, wire tension 1.30, wood 0.85, guys 0.90; needs validation and the licensing check"

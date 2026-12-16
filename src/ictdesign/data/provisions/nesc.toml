@@ -89,6 +89,16 @@ coverage = "covered"
 source = "ANSI C2 (NESC) Rule 250B; data/aerial_loading.toml [[loading]] (needs validation, pending)"
 
 [[provision]]
+point = "loading/factors"
+clause = "253"
+kind = "requirement"
+summary = "Loads multiplied by the construction grade's load factors"
+check = "pathways.pole_loading.check"
+coverage = "partial"
+note = "Transverse wind and wire tension on communication spans; no vertical loads, no wind on the pole itself."
+source = "ANSI C2 (NESC) Rule 253 and Table 253-1; data/pole_loading.toml [[grade]] (needs validation, pending)"
+
+[[provision]]
 point = "loading/extreme-wind"
 clause = "250C"
 kind = "requirement"
@@ -112,3 +122,22 @@ summary = "Messenger loaded to no more than a fraction of its rated breaking str
 check = "pathways.aerial.check"
 coverage = "covered"
 source = "ANSI C2 (NESC) Rule 261; data/aerial_loading.toml [[limit]] (needs validation, pending)"
+
+[[provision]]
+point = "strength/wood-poles"
+clause = "261A"
+kind = "requirement"
+summary = "A wood pole's groundline moment within its class's capacity times the grade's strength factor"
+check = "pathways.pole_loading.check"
+coverage = "partial"
+note = "ANSI O5.1 class loads for wood poles only; no buckling, no deterioration."
+source = "ANSI C2 (NESC) Rule 261A and Table 261-1A; data/pole_loading.toml (needs validation, pending)"
+
+[[provision]]
+point = "strength/guys"
+clause = "261C"
+kind = "requirement"
+summary = "A guy loaded to no more than its rated breaking strength times the grade's strength factor"
+check = "pathways.pole_loading.check"
+coverage = "covered"
+source = "ANSI C2 (NESC) Rule 261 and Table 261-1A; data/pole_loading.toml [[grade]] (needs validation, pending)"
