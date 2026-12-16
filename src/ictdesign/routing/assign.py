@@ -29,10 +29,15 @@ iterations allowed, the rounds taken and the history costs. A route's ``cost`` i
 congestion and history it paid. ``iterations=0`` gives the greedy pass alone, and
 ``routing.exact`` measures either against the best assignment there is.
 
+**Rules per cable.** Each ``Request`` is judged by its own ``listing`` (a plenum takes only
+plenum-listed cables, an unlisted outside plant cable only so far inside), and a run never
+carries cables of two ``segregation`` classes unless its pathway has a divider (row
+``segregation``).
+
 A cable no route can take is reported with an **irreducible conflicting rule set**: rules
-(``fill``, ``stacking-depth``, ``bend-radius`` or a hard rule's slug) that together leave
-it no route, while dropping any one of them would give it one. It is found by dropping rules
-one at a time, so it is irreducible but not always the smallest such set.
+(``segregation``, ``fill``, ``stacking-depth``, ``bend-radius`` or a hard rule's slug) that
+together leave it no route, while dropping any one of them would give it one. It is found by
+dropping rules one at a time, so it is irreducible but not always the smallest such set.
 
 >>> from ictdesign.cabling.cables import CableLine
 >>> from ictdesign.routing import build
@@ -65,13 +70,18 @@ _TRAYS = {"": "ladder", "ladder": "ladder", "runway": "ladder", "channel": "ladd
 @dataclass(frozen=True, slots=True)
 class Request:
     """A cable to route: its ``name``, the racks it joins (``a``, ``b``, keys such as
-    ``rack:A01``), the cable (a ``CableLine``, often one cable) and its slack at each end."""
+    ``rack:A01``), the cable (a ``CableLine``, often one cable) and its slack at each end.
+    ``listing`` is its NEC listing (``cmp``, ``cmr``, ``ofnp``, ``osp``…), judged by the rules
+    for this cable alone ("" for the rules' default); ``segregation`` its class, if it has one:
+    a run never carries cables of two classes unless its pathway has a divider."""
 
     name: str
     a: str
     b: str
     cable: CableLine
     slack_mm: int = 0
+    listing: str = ""
+    segregation: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -129,8 +139,10 @@ class _Capacity:
     worked out once."""
 
     def __init__(self, base: Rules, assign: _State, line: CableLine, off: frozenset[str],
-                 history: Mapping[str, int] | None = None, present: int = 0):  # fmt: skip
+                 history: Mapping[str, int] | None = None, present: int = 0,
+                 segregation: str = ""):  # fmt: skip
         self.base, self.state, self.line, self.off = base, assign, line, off
+        self.segregation = segregation
         self.history, self.present = history or {}, present
         self.rows, self.barriers = base.rows, base.barriers
         self.plenums, self.cable_listing = base.plenums, base.cable_listing
@@ -146,7 +158,7 @@ class _Capacity:
     def _judge(self, e: Edge) -> tuple[Finding, ...]:
         found = tuple(f for f in self.base.judge(e) if f.rule not in self.off)
         if e.kind == "run":
-            rule, why = self.state.full(e, self.line)
+            rule, why = self.state.full(e, self.line, self.segregation)
             if why and rule not in self.off:
                 if self.present:  # negotiating: a full run costs more, it is not taken out
                     over = e.length_mm * self.present
@@ -191,6 +203,7 @@ class _State:
         self.layout, self.standard, self.limit = layout, standard, fill_limit_pct
         self.conduits, self.congestion_factor = conduits, congestion_factor
         self.lines: dict[str, list[CableLine]] = {}
+        self.classes: dict[str, set[str]] = {}  # the segregation classes in each run
         self.pathway: dict[str, str] = {}
         row = rule_rows()["stacking-depth"]
         self.max_depth_mm, self.packing = _length(row, "depth"), row["packing"]
@@ -227,9 +240,17 @@ class _State:
         depth = r.total_area_mm2 / (w.width_mm * self.packing)
         return r.fill_pct, self.limit if self.limit is not None else r.limit_pct, depth
 
-    def full(self, e: Edge, line: CableLine) -> tuple[str, str]:
-        """The rule (``fill`` or ``stacking-depth``) ``line`` breaks in run ``e`` with the
-        cables already there, and why (two empty strings when it fits)."""
+    def full(self, e: Edge, line: CableLine, segregation: str = "") -> tuple[str, str]:
+        """The rule (``segregation``, ``fill`` or ``stacking-depth``) ``line`` breaks in run
+        ``e`` with the cables already there, and why (two empty strings when it fits)."""
+        others = self.classes.get(e.key, set()) - {segregation}
+        if segregation and others:
+            w = self._way(e.pathway)
+            if w is None or not w.divider:
+                return "segregation", (
+                    f"{e.key} carries {', '.join(sorted(others))} cables and "
+                    f"no divider, so no {segregation} cable may join them."
+                )
         got = self.measure(e.pathway, [*self.lines.get(e.key, []), line])
         if got is None:
             return "", ""
@@ -246,9 +267,11 @@ class _State:
         got = self.measure(self.pathway.get(key, ""), self.lines.get(key, []))
         return 0.0 if got is None else got[0] / 100
 
-    def add(self, route: Route, line: CableLine) -> None:
+    def add(self, route: Route, line: CableLine, segregation: str = "") -> None:
         for k in dict.fromkeys(e.key for e in route.edges if e.kind == "run"):
             self.lines.setdefault(k, []).append(line)
+            if segregation:
+                self.classes.setdefault(k, set()).add(segregation)
             self.pathway[k] = next(e.pathway for e in route.edges if e.key == k)
 
 
@@ -299,7 +322,8 @@ def assign(graph: Graph, layout: Layout, requests: Sequence[Request], *, rules: 
     history: dict[str, int] = {}
     rounds = 0
     placed, state = _pass(graph, order, rules, setup, history)
-    if iterations and any({"fill", "stacking-depth"} & set(p.conflict) for p in placed):
+    if iterations and any({"fill", "stacking-depth", "segregation"} & set(p.conflict)
+                          for p in placed):  # fmt: skip
         # some cable found no room (not just no way): negotiate, route again with what that
         # taught, and keep whichever pass did better, so rip-up never does worse than greedy
         history, rounds = _negotiate(graph, order, rules, setup, iterations)
@@ -328,14 +352,15 @@ def _pass(graph: Graph, order: Sequence[Request], rules: Rules, setup: tuple,
     state = _State(*setup)
     placed = []
     for req in order:
-        cap = _Capacity(rules, state, req.cable, frozenset(), history)
+        mine = rules.for_listing(req.listing) if req.listing else rules
+        cap = _Capacity(mine, state, req.cable, frozenset(), history, segregation=req.segregation)
         try:
             route = shortest(graph, req.a, req.b, slack_mm=req.slack_mm, cable=req.cable,
                              rules=cap)  # fmt: skip
         except RoutingError as e:
-            placed.append(Placed(req, None, str(e), _conflict(graph, req, rules, state)))
+            placed.append(Placed(req, None, str(e), _conflict(graph, req, mine, state)))
             continue
-        state.add(route, req.cable)
+        state.add(route, req.cable, req.segregation)
         placed.append(Placed(req, route))
     return placed, state
 
@@ -362,14 +387,16 @@ def _negotiate(graph: Graph, order: Sequence[Request], rules: Rules, setup: tupl
         state = _State(*setup)
         ways: list[tuple[str, ...] | None] = []
         for req in order:
-            cap = _Capacity(rules, state, req.cable, frozenset(), history, present=k)
+            mine = rules.for_listing(req.listing) if req.listing else rules
+            cap = _Capacity(mine, state, req.cable, frozenset(), history, present=k,
+                            segregation=req.segregation)  # fmt: skip
             try:
                 route = shortest(graph, req.a, req.b, slack_mm=req.slack_mm, cable=req.cable,
                                  rules=cap)  # fmt: skip
             except RoutingError:
                 ways.append(None)
                 continue
-            state.add(route, req.cable)
+            state.add(route, req.cable, req.segregation)
             ways.append(route.nodes)
         if ways == last:
             return history, k  # every cable took the way it took last round: settled
@@ -410,7 +437,7 @@ def _conflict(graph: Graph, req: Request, rules: Rules, state: _State) -> tuple[
 
     def routes(on: set[str]) -> bool:
         off = frozenset(everything - on)
-        cap = _Capacity(rules, state, req.cable, off)
+        cap = _Capacity(rules, state, req.cable, off, segregation=req.segregation)
         need = None if "bend-radius" in on else -1.0
         try:
             if need is None:
@@ -422,6 +449,7 @@ def _conflict(graph: Graph, req: Request, rules: Rules, state: _State) -> tuple[
         return True
 
     everything = {
+        "segregation",
         "fill",
         "stacking-depth",
         "bend-radius",

@@ -26,10 +26,39 @@ best label and the answer is the one Dijkstra's would give.
 ('b', 2, ['a', 'b'])
 """
 
+import contextlib
+import contextvars
 import heapq
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 from typing import Any
+
+_TALLY: contextvars.ContextVar[list[int] | None] = contextvars.ContextVar("tally", default=None)
+
+
+@contextlib.contextmanager
+def counting() -> Iterator[list[int]]:
+    """Count the states every search settles inside the block (#605, R14).
+
+    The count is the work a search does, free of the machine it runs on, so a benchmark can
+    pin it: the same layout and requests settle the same states on any computer and under any
+    hash seed. Yields a one-item list holding the running total; blocks nest, and an inner
+    block's states count in the outer one too.
+
+    >>> with counting() as settled:
+    ...     _ = search([("a", 0)], lambda s, c: [("b", c + 1, None)] if s == "a" else [])
+    >>> settled[0]
+    2
+    """
+    outer = _TALLY.get()
+    mine = [0]
+    token = _TALLY.set(mine)
+    try:
+        yield mine
+    finally:
+        _TALLY.reset(token)
+        if outer is not None:
+            outer[0] += mine[0]
 
 
 @dataclass
@@ -108,6 +137,7 @@ def search(sources: Iterable[tuple[Any, Any]],
             continue
         done.add(state)
         if goal is not None and goal(state):
+            _tally(len(done))
             return Found(state, labels, came)
         for nxt, lab, payload in expand(state, label):
             if nxt in done or (nxt in labels and not lab < labels[nxt]):
@@ -116,7 +146,14 @@ def search(sources: Iterable[tuple[Any, Any]],
             came[nxt] = (state, payload)
             seq += 1
             heapq.heappush(heap, (order(nxt, lab), seq, nxt, lab))
+    _tally(len(done))
     return Found(None, labels, came)
 
 
-__all__ = ["Found", "search"]
+def _tally(settled: int) -> None:
+    tally = _TALLY.get()
+    if tally is not None:
+        tally[0] += settled
+
+
+__all__ = ["Found", "counting", "search"]

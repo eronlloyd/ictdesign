@@ -15,8 +15,14 @@ A ``Rules`` is built for one layout and one cable. It judges each edge of the ro
   route with fewer problems always wins.
 
 Each judgment is a ``Finding`` that names its rule, the element and why, and the rule's
-``source``: the narrative (``routing.explain``) lists them. Barriers, plenums and the cable's
-listing are not yet part of a ``Layout``, so they are given here.
+``source``: the narrative (``routing.explain``) lists them. Rated barriers (with the sleeves
+set in them), plenums and keep-outs are facts of the ``Layout`` (``layout.barriers``,
+``layout.plenums``, ``layout.pathway_items``), read from it unless given here. A cable's
+listing belongs to the cable: ``routing.assign`` judges each ``Request`` by its own
+(``for_listing``), and ``cable_listing`` here is only the default.
+
+Every rule row names the ``edition`` of what it cites and who checked it (``validated_by``):
+``unvalidated()`` lists the rows nobody has checked yet, a count each release reports.
 
 >>> from ictdesign.routing import build, shortest
 >>> from ictdesign.routing.catalog import fixture
@@ -49,6 +55,16 @@ def rule_rows() -> dict[str, dict]:
     'soft'
     """
     return {r["slug"]: r for r in data.rows("routing_rules", "rule")}
+
+
+def unvalidated() -> list[str]:
+    """The slugs of the rule rows no one has validated yet (``validated_by`` empty), in file
+    order: the count each release reports.
+
+    >>> "keepout" in unvalidated()
+    True
+    """
+    return [slug for slug, r in rule_rows().items() if not r.get("validated_by")]
 
 
 def _length(row: dict, quantity: str) -> float:
@@ -150,6 +166,23 @@ class Rules:
     rows: dict = field(default_factory=rule_rows)
     _seen: dict = field(default_factory=dict, repr=False)
     _ways: dict = field(default_factory=dict, repr=False)  # pathways by name, filled on first use
+    _siblings: dict = field(default_factory=dict, repr=False)  # by listing (for_listing)
+
+    def __post_init__(self):
+        if not self.barriers:
+            self.barriers = _barriers_of(self.layout)
+        if not self.plenums:
+            self.plenums = tuple(self.layout.plenums)
+
+    def for_listing(self, listing: str) -> Rules:
+        """These rules for a cable of ``listing`` (``cmp``, ``osp``…): the same layout,
+        barriers, plenums and rows, judged for that cable; made once per listing."""
+        if listing == self.cable_listing:
+            return self
+        if listing not in self._siblings:
+            self._siblings[listing] = Rules(self.layout, self.barriers, self.plenums, listing,
+                                            self.rows)  # fmt: skip
+        return self._siblings[listing]
 
     def _pathway(self, name: str):
         """The layout's pathway named ``name`` (the first, as a search in order finds it)."""
@@ -270,4 +303,30 @@ class Rules:
                                   "listed for plenum use.", row["source"])  # fmt: skip
 
 
-__all__ = ["Barrier", "Finding", "Plenum", "Rules", "rule_rows"]
+def _barriers_of(layout: Layout) -> tuple[Barrier, ...]:
+    """The layout's rated walls (``layout.barriers``, ``pathways.firestop.RatedBarrier``) as
+    ``Barrier``s, each with the wall sleeves of ``layout.pathway_items`` that lie on it."""
+    out = []
+    for b in getattr(layout, "barriers", ()):
+        if getattr(b, "kind", "wall") != "wall":
+            continue
+        sleeves = []
+        for s in getattr(layout, "pathway_items", ()):
+            if getattr(s, "barrier", None) != "wall" or not hasattr(s, "x_mm"):
+                continue
+            at = (s.x_mm, s.y_mm)
+            reach = max(getattr(s, "diameter_mm", 0.0), getattr(s, "width_mm", 0.0)) / 2 + 1
+            if any(_on_segment(at, c, d, reach) for c, d in itertools.pairwise(b.points)):
+                sleeves.append(at)
+        out.append(Barrier(b.name, tuple(b.points), b.rating_h, tuple(sleeves)))
+    return tuple(out)
+
+
+def _on_segment(p, a, b, reach: float) -> bool:
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    n2 = dx * dx + dy * dy
+    t = 0.0 if not n2 else max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / n2))
+    return math.dist(p, (a[0] + t * dx, a[1] + t * dy)) <= reach
+
+
+__all__ = ["Barrier", "Finding", "Plenum", "Rules", "rule_rows", "unvalidated"]

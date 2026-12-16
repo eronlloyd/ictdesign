@@ -11,23 +11,26 @@ built to (needs validation, pending). Standards are cited by document and clause
 routing.assign applies `stacking-depth` (and each carrier's fill) in one greedy pass, cables
 largest first and never re-routed; a cable it can't place names an irreducible set of rules
 that blocks it, not always the smallest.
+Every row names the `edition` of what it cites and who checked it (`validated_by`, empty until
+someone does): routing.rules.unvalidated() lists the rows still to check, at each release.
 ```
 
 ## `[[rule]]`
 
-9 rows.
+10 rows.
 
-| `slug` | `kind` | `keepout_kinds` | `clearance_in` | `separation_mm` | `penalty` | `listings` | `length_ft` | `depth_in` | `packing` | Source |
-|---|---|---|---|---|---|---|---|---|---|---|
-| keepout | hard | [duct, beam, column, shaft, plumbing, electrical] |  |  |  |  |  |  |  | [1] |
-| sprinkler-clearance | check | [sprinkler] | 18 |  |  |  |  |  |  | [2] |
-| lighting-clearance | check | [lighting] | 5 |  |  |  |  |  |  | [3] |
-| shared-with-power | hard |  |  |  |  |  |  |  |  | [4] |
-| power-separation | soft |  |  | 300 | 1 |  |  |  |  | [5] |
-| firestop | check |  |  |  |  |  |  |  |  | [6] |
-| plenum-listing | hard |  |  |  |  | [cmp, ofnp, ofcp] |  |  |  | [7] |
-| entrance-length | check |  |  |  |  | [osp] | 50 |  |  | [8] |
-| stacking-depth | hard |  |  |  |  |  |  | 6 | 0.6 | [9] |
+| `slug` | `kind` | `keepout_kinds` | `edition` | `validated_by` | `clearance_in` | `separation_mm` | `penalty` | `listings` | `length_ft` | `depth_in` | `packing` | Source |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| keepout | hard | [duct, beam, column, shaft, plumbing, electrical] | TIA-569-E; BICSI TDMM (edition to confirm) |  |  |  |  |  |  |  |  | [1] |
+| sprinkler-clearance | check | [sprinkler] | NFPA 13 (the edition adopted locally); TIA-569-E |  | 18 |  |  |  |  |  |  | [2] |
+| lighting-clearance | check | [lighting] | TIA-569-E |  | 5 |  |  |  |  |  |  | [3] |
+| shared-with-power | hard |  | NEC 2023 (the 2026 NEC moves these rules to Chapter 7; clause to confirm) |  |  |  |  |  |  |  |  | [4] |
+| power-separation | soft |  | TIA-569-E; BICSI TDMM (edition to confirm) |  |  | 300 | 1 |  |  |  |  | [5] |
+| firestop | check |  | TIA-569-E; IBC 2021; ASTM E814 / UL 1479 |  |  |  |  |  |  |  |  | [6] |
+| plenum-listing | hard |  | NEC 2023 (the 2026 NEC moves these rules to Chapter 7; clause to confirm) |  |  |  |  | [cmp, ofnp, ofcp] |  |  |  | [7] |
+| entrance-length | check |  | NEC 2023 (the 2026 NEC moves these rules to Chapter 7; clause to confirm) |  |  |  |  | [osp] | 50 |  |  | [8] |
+| stacking-depth | hard |  | TIA-569-E; BICSI TDMM (edition to confirm) |  |  |  |  |  |  | 6 | 0.6 | [9] |
+| segregation | hard |  | TIA-569-E; NEC 2023 (the 2026 NEC moves these rules to Chapter 7; clause to c… |  |  |  |  |  |  |  |  | [10] |
 
 **Sources**
 
@@ -40,3 +43,4 @@ that blocks it, not always the smallest.
 7. NEC 800.113 and 770.113 with 800.179 / 770.179: only plenum-listed cables in spaces used for environmental air (needs validation, pending)
 8. NEC 770.48(A) and 800.48: unlisted outside plant cable inside a building no more than 50 ft from its entrance (needs validation, pending)
 9. TIA-569-E and the BICSI TDMM: cables in a tray stacked no more than 6 in deep; the packing fraction (cross-section of cables to the space they lie in, laid in random) is a design default (needs validation, pending)
+10. TIA-569-E and the BICSI TDMM, separation of systems: cables of different segregation classes (a project's own, such as life safety, security or classified networks, and NEC Class 1 from Class 2 and 3) kept in separate pathways, or apart by a divider in a shared one (needs validation, pending)

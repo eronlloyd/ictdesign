@@ -227,7 +227,8 @@ def solve(graph: Graph, layout: Layout, requests: Sequence[Request], *,
     parts: dict[str, list] = {p: [] for p in PARTS}
     for i, req in enumerate(order):
         need = (bend_radius(req.cable)[0] or 0.0) if req.cable is not None else 0.0
-        first, mine = _arcs(graph, req, rules, need)
+        first, mine = _arcs(graph, req, rules.for_listing(req.listing) if req.listing else rules,
+                            need)  # fmt: skip
         y = m.new_bool_var(f"placed[{i}]")
         xs = [m.new_bool_var(f"x[{i},{j}]") for j in range(len(mine))]
         out: dict[tuple, list] = {}
@@ -271,14 +272,26 @@ def solve(graph: Graph, layout: Layout, requests: Sequence[Request], *,
     alike: dict[tuple, list] = {}
     for req, y in zip(order, placed, strict=True):
         line = req.cable
-        alike.setdefault((req.a, req.b, req.slack_mm, line.label, line.od_mm, line.count),
-                         []).append(y)  # fmt: skip
+        alike.setdefault((req.a, req.b, req.slack_mm, line.label, line.od_mm, line.count,
+                          req.listing, req.segregation), []).append(y)  # fmt: skip
     for ys in alike.values():
         for y1, y2 in itertools.pairwise(ys):
             m.add_implication(y2, y1)
 
     for key in sorted(runs):
         use = runs[key]["use"]
+        classes = sorted({req.segregation for req, _ in use if req.segregation})
+        way = state._way(runs[key]["pathway"])
+        if len(classes) > 1 and (way is None or not way.divider):
+            # one segregation class a run, unless a divider parts them
+            held = []
+            for c in classes:
+                z = m.new_bool_var(f"class[{key},{c}]")
+                for req, u in use:
+                    if req.segregation == c:
+                        m.add_implication(u, z)
+                held.append(z)
+            m.add(sum(held) <= 1)
         room = _room(state, runs[key]["pathway"], use[0][0].cable)
         if room is None:
             continue
@@ -339,7 +352,7 @@ def solve(graph: Graph, layout: Layout, requests: Sequence[Request], *,
             here = arc.head
         route = _route(graph, req.a, req.b, tuple(path), tuple(taken), cost, req.slack_mm,
                        need, rules, solver=solver_info)  # fmt: skip
-        taken_state.add(route, req.cable)
+        taken_state.add(route, req.cable, req.segregation)
         out_placed.append(route)
     for key, lines in taken_state.lines.items():  # measured again with assign's own code
         got = taken_state.measure(taken_state.pathway[key], lines)

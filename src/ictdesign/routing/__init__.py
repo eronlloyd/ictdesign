@@ -14,8 +14,16 @@ Phase 1 is the physical graph and a deterministic route search:
 * ``horizontal.route(layout, zones, runs)`` routes each outlet's cables from its room
   through tray, J-hook runs given by their ends and open ceiling, under the ceiling zones'
   stated assumptions (``routing.horizontal``);
+* ``diverse(graph, a, b, by=...)`` finds two or more routes between the same racks that share
+  no edge, junction or shared-risk group (tray run, fitting, riser, hanger, wall, room), found
+  together; ``fail(graph, routes, risk)`` says what losing one takes out and how each cut route
+  goes round it (``routing.diverse``);
 * ``plan`` and ``iso`` draw the graph and its routes, each bend marked by risk
   (``routing.views``);
+* ``review.review(narrative, decision, reason, ...)`` records a person's verdict on a route
+  with its stamp and narrative, and ``review.log``/``review.read`` keep them as JSON lines
+  (``routing.review``); ``bench.measure`` times the engine on generated halls and counts the
+  states its searches settle (``routing.bench``, ``core.counting``);
 * ``verify(route, layout)`` checks a finished route with none of the search's code: connected,
   ends at its racks, its length, no square turn, every bend radius, no pruned edge
   (``routing.verify``).
@@ -45,6 +53,7 @@ radius is more than 101 mm finds no route here (``shortest(..., cable=...)``).
 
 from .assign import Assignment, Fill, Placed, Request, assign
 from .bends import BendPoint, bends, loss_db
+from .diverse import Diverse, Failure, diverse, fail
 from .explain import Alternative, Narrative, explain
 from .graph import ALGORITHM_VERSION, Edge, Graph, Node, RoutingError, build
 from .horizontal import CeilingZone, HookRun, Horizontal
@@ -54,7 +63,8 @@ from .verify import verify, verify_assignment
 from .views import fills, horizontal_plan, iso, plan
 
 __all__ = ["ALGORITHM_VERSION", "Alternative", "Assignment", "Barrier", "BendPoint",
-           "CeilingZone", "Cost", "Edge", "Fill", "Finding", "Graph", "HookRun", "Horizontal",
-           "Narrative", "Node", "Placed", "Plenum", "Request", "Route", "Rules", "RoutingError",
-           "assign", "bends", "build", "explain", "fills", "horizontal_plan", "iso", "loss_db",
-           "plan", "shortest", "verify", "verify_assignment"]  # fmt: skip
+           "CeilingZone", "Cost", "Diverse", "Edge", "Failure", "Fill", "Finding", "Graph",
+           "HookRun", "Horizontal", "Narrative", "Node", "Placed", "Plenum", "Request", "Route",
+           "Rules", "RoutingError", "assign", "bends", "build", "diverse", "explain", "fail",
+           "fills", "horizontal_plan", "iso", "loss_db", "plan", "shortest", "verify",
+           "verify_assignment"]  # fmt: skip
