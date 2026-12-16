@@ -215,3 +215,19 @@ def test_case_drawing_numbers_each_problem_on_what_it_concerns():
     assert h.problems and texts.count("1") >= 1
     assert any(t.startswith("1. ") for t in texts)  # the numbered problem line
     assert any("passes" in t and "127 mm asked" in t for t in texts)  # noted with the light
+
+
+def test_frames_draw_each_cable_out_and_end_on_the_annotated_plan():
+    from ictdesign.draw.svg import svg_frames
+    from ictdesign.routing.views import horizontal_frames
+
+    f = fixture("H7")
+    h = f.horizontal()
+    frames = horizontal_frames(f.layout, h, steps=3)
+    assert len(frames) == 1 + 3 * len(h.links) + 1
+    assert len({d.view for d in frames}) == 1  # one size, so the frames line up
+    assert "The J-hook runs laid out: JH-1, and 8 branches the engine added." in _texts(frames[0])
+    assert "Cable 1 of 8: TR-2 to 2-00 via Tray, JH-1, 24.0 of 24.0 m in plan" in _texts(frames[3])
+    assert any(t.startswith("1. ") for t in _texts(frames[-1]))  # the annotated plan, problems
+    assert not any(t == "No problems." for d in frames[:-1] for t in _texts(d))
+    assert svg_frames(frames).count(b'class="ictdraw-frame ictdraw-frame-') == len(frames)

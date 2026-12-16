@@ -607,6 +607,100 @@ def _annotate(d: Drawing, layout: Layout, result) -> None:
             d.add(Text(bx_, by_, str(n), 280, style="note-bubble-text"))
 
 
+def _along(points, length_mm: float) -> list[tuple[float, float]]:
+    """The first ``length_mm`` of a plan polyline."""
+    out = [(float(points[0][0]), float(points[0][1]))]
+    left = length_mm
+    for p, q in itertools.pairwise(points):
+        leg = math.dist(p[:2], q[:2])
+        if leg >= left:
+            t = left / leg if leg else 0.0
+            out.append((p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t))
+            return out
+        out.append((float(q[0]), float(q[1])))
+        left -= leg
+    return out
+
+
+def horizontal_frames(layout: Layout, result, *, steps: int = 8,
+                      title: str | None = None) -> list[Drawing]:  # fmt: skip
+    """The frames of an animation of a horizontal routing result, for ``draw.svg_frames``:
+    the J-hook runs as laid out, then each outlet's cable drawn out from the room that
+    serves it, ``steps`` frames for each, with a caption saying which cable, how far along
+    it is and what it rides on; the last frame is the annotated ``horizontal_plan``.
+
+    Parameters
+    ----------
+    layout
+        The floor layout routed.
+    result
+        The ``routing.horizontal.Horizontal`` result.
+    steps
+        Frames for each cable, at least 1.
+    title
+        The drawings' title, in place of the layout's name.
+
+    Returns
+    -------
+    list[Drawing]
+        The frames, in order.
+
+    Examples
+    --------
+    >>> from ictdesign.routing.catalog import fixture
+    >>> f = fixture("H1")
+    >>> frames = horizontal_frames(f.layout, f.horizontal(), steps=4)
+    >>> len(frames)  # the runs, four for the one cable, the annotated plan
+    6
+    """
+    import dataclasses
+
+    steps = max(1, steps)
+    bare = dataclasses.replace(result, links=(), problems=())
+    styles = {
+        "cable-done": Style(stroke="#1971c2", width=45.0, layer="routing/animation"),
+        "cable-now": Style(stroke="#1971c2", width=70.0, layer="routing/animation"),
+        "cable-head": Style(fill="#1971c2", stroke="#ffffff", width=15.0,
+                            layer="routing/animation"),
+        "caption": Style(color="#1971c2", layer="routing/animation"),
+    }  # fmt: skip
+
+    def frame(drawn, now, caption: str) -> Drawing:
+        d = horizontal_plan(layout, bare, title=title, annotate=False)
+        d.styles.update(styles)
+        # the caption stands where the problems are listed: there are none yet
+        (spot,) = [it for it in d.items if isinstance(it, Text) and it.text == "No problems."]
+        d.items.remove(spot)
+        for lk in drawn:
+            d.add(Polyline(swept([p[:2] for p in lk.points], lk.radius_mm), style="cable-done",
+                           title=f"{lk.outlet}: {lk.length_m:g} m"))  # fmt: skip
+        if now:
+            d.add(Polyline(now, style="cable-now"))
+            d.add(Circle(now[-1][0], now[-1][1], 160, style="cable-head"))
+        d.add(Text(spot.x, spot.y, caption, 170, anchor="start", style="caption"))
+        return d
+
+    names = ", ".join(r.name for r in result.runs if not r.generated) or "no J-hook runs"
+    added = sum(r.generated for r in result.runs)
+    more = f", and {added} branch{'es' * (added != 1)} the engine added" if added else ""
+    frames = [frame((), None, f"The J-hook runs laid out: {names}{more}.")]
+    for n, lk in enumerate(result.links):
+        plan = [p[:2] for p in lk.points]
+        total = sum(math.dist(p, q) for p, q in itertools.pairwise(plan))
+        named = [v for v in lk.via if not v.startswith("branch:")]
+        if len(named) < len(lk.via):
+            named.append("its branch")
+        via = ", ".join(named) or "free air"
+        for k in range(1, steps + 1):
+            done = total * k / steps
+            frames.append(frame(result.links[:n], _along(plan, done),
+                                f"Cable {n + 1} of {len(result.links)}: {lk.served_from} to "
+                                f"{lk.outlet} via {via}, {done / 1000:.1f} of "
+                                f"{total / 1000:.1f} m in plan"))  # fmt: skip
+    frames.append(horizontal_plan(layout, result, title=title))
+    return frames
+
+
 def _turns(p, q, s) -> bool:
     return (q[0] - p[0]) * (s[1] - q[1]) - (q[1] - p[1]) * (s[0] - q[0]) != 0
 
@@ -690,4 +784,4 @@ def _zones(d: Drawing, zones) -> None:
                    style="zone-label"))  # fmt: skip
 
 
-__all__ = ["fills", "horizontal_plan", "iso", "plan", "swept"]
+__all__ = ["fills", "horizontal_frames", "horizontal_plan", "iso", "plan", "swept"]

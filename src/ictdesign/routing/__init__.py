@@ -69,11 +69,11 @@ from .horizontal import CeilingZone, HookRun, Horizontal
 from .rules import Barrier, Finding, Plenum, Rules
 from .search import Cost, Route, shortest
 from .verify import verify, verify_assignment
-from .views import fills, horizontal_plan, iso, plan
+from .views import fills, horizontal_frames, horizontal_plan, iso, plan
 
 __all__ = ["ALGORITHM_VERSION", "Alternative", "Assignment", "Barrier", "BendPoint",
            "CeilingZone", "Cost", "Diverse", "Edge", "Failure", "Fill", "Finding", "Graph",
            "HookRun", "Horizontal", "Narrative", "Node", "Placed", "Plenum", "Request", "Route",
            "Rules", "RoutingError", "assign", "bends", "build", "diverse", "explain", "fail",
-           "fills", "horizontal_plan", "iso", "loss_db", "plan", "shortest", "verify",
-           "verify_assignment"]  # fmt: skip
+           "fills", "horizontal_frames", "horizontal_plan", "iso", "loss_db", "plan", "shortest",
+           "verify", "verify_assignment"]  # fmt: skip
