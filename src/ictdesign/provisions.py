@@ -686,8 +686,9 @@ class Assessment:
         return self.outcomes[self.document[point].point]
 
     def assessed(self) -> list[Provision]:
-        """The points the design is counted on: each discrete point, or a parent that was
-        given a result of its own in place of its children, in walk order; those that don't
+        """The points the design is counted on, in walk order: each discrete point; a parent
+        given a result of its own, in place of its children; and a parent that is a choice
+        (``any`` or ``n_of``), since an alternative not taken is not a miss. Those that don't
         apply or have no outcome are left out.
 
         Returns
@@ -699,7 +700,7 @@ class Assessment:
 
         def visit(p: Provision) -> None:
             kids = self.document.children(p.point)
-            if p.point in self.results or not kids:
+            if p.point in self.results or not kids or p.combine != "all":
                 if self.outcomes[p.point] not in ("not-applicable", "no-outcome"):
                     out.append(p)
                 return
