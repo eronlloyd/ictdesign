@@ -47,7 +47,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from .graph import Edge, Graph, RoutingError
-from .search import Cost, Route, _route, edge_cost, moves, start
+from .search import ENDS, Cost, Route, _route, edge_cost, moves, start
 
 BY = ("edge", "node", "risk")
 _PARTS = ("violations", "cost_mm", "length_mm", "mated_pairs", "penetrations", "hops")
@@ -201,7 +201,8 @@ def _groups(graph: Graph, a: str, b: str, by: str):
     def of(e: Edge) -> tuple[str, ...]:
         out = [f"edge:{e.key}|{e.a}|{e.b}"]
         if by == "node":
-            out += [f"node:{n}" for n in (e.a, e.b) if graph.nodes[n].kind != "rack"]
+            out += [f"node:{n}" for n in (e.a, e.b)
+                    if graph.nodes[n].kind != "rack" and n not in (a, b)]  # fmt: skip
         elif by == "risk":
             out += [t for t in e.risks if t not in ends]
         return tuple(out)
@@ -265,7 +266,7 @@ def diverse(graph: Graph, a: str, b: str, *, n: int = 2, by: str = "edge", slack
     if n < 2:
         raise RoutingError("Diverse routes are two or more.")
     for r in (a, b):
-        if r not in graph.nodes or graph.nodes[r].kind != "rack":
+        if r not in graph.nodes or graph.nodes[r].kind not in ENDS:
             raise RoutingError(f"{r} has no pathway over or under it.")
     need = bend_radius_mm
     if need is None and cable is not None:

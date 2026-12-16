@@ -49,6 +49,10 @@ class Cost:
 # a drop's bends). Ways are about 1000 long, so their dot product is 10**6 times the cosine of
 # the angle between them; 30 degrees at most.
 STRAIGHT = round(1_000_000 * math.cos(math.radians(30)))
+# The kinds of node a route may start and end at: a rack on a floor, or an outside plant
+# structure, pole, building or site space on a site (``routing.site``), where a cable may also
+# turn any way (it is racked or coiled there, not swept round a fitting).
+ENDS = ("rack", "structure")
 
 
 def edge_cost(e: Edge) -> Cost:
@@ -251,7 +255,8 @@ def moves(graph: Graph, state: tuple, a: str, b: str, need_mm: float, rules=None
           avoid=frozenset()):  # fmt: skip
     """Each edge a cable in search ``state`` may take on its way from rack ``a`` to rack
     ``b``, with the state it leaves the cable in, in the graph's edge order: never back inside
-    a fitting, never through a rack, never round a corner nothing sweeps it round, no turn
+    a fitting, never through a rack, never round a corner nothing sweeps it round (a cable
+    turns any way at an outside plant ``structure`` node, but never straight back), no turn
     tighter than ``need_mm`` mm (any, when ``need_mm`` is negative), no edge ``rules`` take out or
     whose key is in ``avoid``. ``routing.exact`` builds its model from the same moves."""
     here, inside, came = state
@@ -269,9 +274,10 @@ def moves(graph: Graph, state: tuple, a: str, b: str, need_mm: float, rules=None
         if graph.nodes[nxt].kind == "rack" and nxt != b:
             continue
         leave, arrive = _ways(ways, e, here)
-        if came != (0, 0, 0) and (came[0] * leave[0] + came[1] * leave[1]
-                                  + came[2] * leave[2]) < STRAIGHT:  # fmt: skip
-            continue  # it would turn a corner where nothing sweeps it round, or double back
+        if came != (0, 0, 0):
+            dot = came[0] * leave[0] + came[1] * leave[1] + came[2] * leave[2]
+            if dot < (-STRAIGHT if graph.nodes[here].kind == "structure" else STRAIGHT):
+                continue  # a corner nothing sweeps it round, or (anywhere) doubling back
         yield e, (nxt, e.key if e.kind == "fitting" else "", arrive)
 
 
@@ -280,7 +286,7 @@ def _expander(graph: Graph, a: str, b: str, need: float, rules=None, avoid=froze
     it may reach next, its label and the edges taken, chains of forced moves followed to
     their end. A state: (node, the fitting the cable is inside, the way it came in)."""
     for r in (a, b):
-        if r not in graph.nodes or graph.nodes[r].kind != "rack":
+        if r not in graph.nodes or graph.nodes[r].kind not in ENDS:
             raise RoutingError(f"{r} has no pathway over or under it.")
     through = _chain_nodes(graph)
 

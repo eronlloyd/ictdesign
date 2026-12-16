@@ -33,6 +33,11 @@ Phase 1 is the physical graph and a deterministic route search:
   with its stamp and narrative, and ``review.log``/``review.read`` keep them as JSON lines
   (``routing.review``); ``bench.measure`` times the engine on generated halls and counts the
   states its searches settle (``routing.bench``, ``core.counting``);
+* ``site.build(site)`` makes the routing graph of a site's outside plant: a node for each
+  structure, pole, building and site space, a run for each duct route and span, each tagged
+  with its systems as shared risks; ``site.route`` and ``site.diverse_routes`` route between
+  them by name and ``site.placement`` places an outside plant cable on the way
+  (``routing.site``);
 * ``verify(route, layout)`` checks a finished route with none of the search's code: connected,
   ends at its racks, its length, no square turn, every bend radius, no pruned edge
   (``routing.verify``).
