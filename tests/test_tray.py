@@ -41,6 +41,17 @@ class TestStandards:
 
 
 class TestFill:
+    def test_ai_fabric_cords(self):
+        # One tier of four GB300 NVL72 SUs: 2,304 MPO-12 cords of 3.0 mm (NVIDIA's DGX B300
+        # data center guide), more than one line held before. A 12 x 4 in ladder holds 2,190
+        # at 50 %: 2,190 x pi/4 x 3.0^2 = 15,480 mm^2 of 15,484.
+        cords = CableLine.custom(3.0, 1152, label="MPO-12 cord")
+        r = tray("tia", "ladder", 12, 4, [cords, cords])
+        assert r.total_count == 2304 and not r.passes
+        assert r.total_area_mm2 == pytest.approx(2304 * math.pi / 4 * 9)
+        assert tray("tia", "ladder", 12, 4, [CableLine.custom(3.0, 2190)]).passes
+        assert tray("tia", "ladder", 18, 4, [cords, cords]).passes
+
     def test_ladder_fill(self):
         r = tray("nec", "ladder", 12, 4, cables(cat6=40, cat6a=10))
         assert r.tray_area_mm2 == pytest.approx(48 * IN2)
