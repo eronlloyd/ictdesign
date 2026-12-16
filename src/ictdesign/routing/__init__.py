@@ -20,6 +20,10 @@ Phase 1 is the physical graph and a deterministic route search:
   goes round it (``routing.diverse``);
 * ``plan`` and ``iso`` draw the graph and its routes, each bend marked by risk
   (``routing.views``);
+* ``review.review(narrative, decision, reason, ...)`` records a person's verdict on a route
+  with its stamp and narrative, and ``review.log``/``review.read`` keep them as JSON lines
+  (``routing.review``); ``bench.measure`` times the engine on generated halls and counts the
+  states its searches settle (``routing.bench``, ``core.counting``);
 * ``verify(route, layout)`` checks a finished route with none of the search's code: connected,
   ends at its racks, its length, no square turn, every bend radius, no pruned edge
   (``routing.verify``).

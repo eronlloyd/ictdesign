@@ -1,0 +1,31 @@
+{
+ "algorithm_version": 5,
+ "halls": {
+  "160": {
+   "assign_settled": 70801,
+   "cabinets": 160,
+   "cables": 200,
+   "edges": 1166,
+   "nodes": 1000,
+   "per": 20,
+   "placed": 177,
+   "route_length_mm": 36600,
+   "route_settled": 502,
+   "rows": 8,
+   "stamp": "f73c753d778d5e46f69204b6dfc95a11005085513f03f7bbc60992a85512d771"
+  },
+  "40": {
+   "assign_settled": 2688,
+   "cabinets": 40,
+   "cables": 50,
+   "edges": 306,
+   "nodes": 264,
+   "per": 10,
+   "placed": 50,
+   "route_length_mm": 17600,
+   "route_settled": 130,
+   "rows": 4,
+   "stamp": "0abaeee9bb04217fb66213f2d63cdcef22a46fe2434e080fc50e057f4361af1f"
+  }
+ }
+}
