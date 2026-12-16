@@ -348,6 +348,25 @@ URLs from `site_url`.
   "© <year> ictdesign.dev · CC BY 4.0", with the year the post was written. A post with no
   such image gets a card of its title and description. To lead with another drawing, name it
   in the front matter as the post links it: `card: ../images/compare-hall.svg`.
+- A release announcement (a *Milestones* post for a version) gets a release card instead,
+  drawn with `ReleaseCard`: like a video's thumbnail, it says at a glance what the release
+  brings, with the version large, the rest of the post's title as the headline, and two to four
+  highlights, each a drawing the release makes with a label of a few words. List them in the
+  front matter, the lead first, as the post links them; any image the library draws for the
+  docs will do, a how-to's included. `crop` and four fractions of the drawing (x, y, width,
+  height) zoom a tile in on part of it, such as a plan inside its sheet's frame. The layout is
+  `grid` (the default), `hero` (the lead large) or `strip` (the tiles in a row):
+
+  ```yaml
+  card_layout: grid
+  highlights:
+    - Building models in IFC: ../images/milestone-0-6-ifc.svg crop 0.1 0.12 0.8 0.76
+    - Doors and security hardware: ../../howto/images/door-plan.svg
+  ```
+
+  Pick drawings that read at a feed's size, about 500 px wide: bold shapes and color, not a
+  whole sheet of fine lines. Keep each label to two short lines, and look at the card before
+  merging.
 - `tests/test_docs.py` fails while a post has no description or no card.
 - LinkedIn keeps a card for days after a page is first shared. After changing a published
   post's card, refresh it in LinkedIn's [Post Inspector](https://www.linkedin.com/post-inspector/).

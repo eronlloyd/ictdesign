@@ -5,6 +5,12 @@ authors:
 categories:
   - Milestones
 slug: 0-6-ifc-pathways-security-av
+card_layout: grid
+highlights:
+  - Building models in IFC: ../images/milestone-0-6-ifc.svg crop 0.1 0.12 0.8 0.76
+  - Cables routed through trays: ../images/0-6-tray-fill.svg crop 0.03 0.1 0.62 0.7
+  - Doors and security hardware: ../../howto/images/door-plan.svg
+  - A/V rooms and sightlines: ../images/0-6-av-room.svg
 description: "Version 0.6 writes the design as IFC, routes cables through trays in 3D, styles every view, and adds physical security, A/V rooms, PON design and the power package."
 tags:
   - ifc

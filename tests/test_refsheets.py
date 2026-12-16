@@ -751,6 +751,88 @@ def test_link_card_without_a_drawing_shows_its_lede_and_rejects_an_empty_title()
         LinkCard("word " * 200).page()
 
 
+def _release_tiles(n=4):
+    from ictdesign.draw import Drawing, Rect
+    from ictdesign.refsheets.cards import Highlight
+
+    colors = ["#3355aa", "#f07c2a", "#12b886", "#c2255c"][:n]
+    return [
+        Highlight(f"Highlight {i + 1}", Drawing(view=(0, 0, 100, 60)).add(
+            Rect(0, 0, 100, 60, fill=c)))
+        for i, c in enumerate(colors)
+    ]  # fmt: skip
+
+
+@pytest.mark.parametrize("layout", ["grid", "hero", "strip"])
+def test_release_card_shows_the_version_headline_and_every_highlight(layout):
+    from PIL import Image
+
+    from ictdesign.draw import Group, Text
+    from ictdesign.refsheets.cards import CARD, ReleaseCard
+
+    tiles = _release_tiles()
+    card = ReleaseCard("0.6", "IFC, pathways in 3D, security and A/V", tiles, layout=layout,
+                       year="2026")  # fmt: skip
+    d = card.page()
+    assert d.view == (0.0, 0.0, 300.0, 157.5)
+    texts = [it.text for it, _, _ in d.walk() if isinstance(it, Text)]
+    assert {"0.6", "ictdesign", "© 2026 ictdesign.dev · CC BY 4.0", "www.ictdesign.dev"} <= set(
+        texts
+    )
+    assert "IFC, pathways in 3D, security and A/V" in " ".join(texts)
+    for tile in tiles:
+        assert tile.label in " ".join(texts)
+    # every highlight's drawing is on the card, inside its margins, and none overlap
+    boxes = []
+    for color in ("#3355aa", "#f07c2a", "#12b886", "#c2255c"):
+        (r,) = [it for it, _, _ in d.walk() if getattr(it, "fill", None) == color]
+        assert 12 - 1e-6 <= r.x and r.x + r.w <= CARD.width_mm - 12 + 1e-6
+        assert r.y >= 12 and r.y + r.h <= CARD.height_mm - 12
+        boxes.append((r.x, r.y, r.x + r.w, r.y + r.h))
+    for i, a in enumerate(boxes):
+        for b in boxes[i + 1 :]:
+            assert a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1]
+    assert not any(isinstance(it, Group) and it.clip for it in d.items)
+    img = Image.open(io.BytesIO(card.png()))
+    assert img.size == (1200, 630)
+    assert img.text["Author"] == "ictdesign.dev"
+    assert img.text["Copyright"] == "© 2026 ictdesign.dev · CC BY 4.0"
+    assert img.text["Title"] == "0.6: IFC, pathways in 3D, security and A/V"
+    assert "Highlight 4" in img.text["Description"]
+    assert card.png() == card.png()  # the same card gives the same bytes
+    assert b"CC BY 4.0" in card.svg() and b"ictdesign.dev" in card.svg()
+
+
+def test_release_card_crops_a_tile_and_rejects_what_it_cannot_lay_out():
+    from dataclasses import replace
+
+    from ictdesign.draw import Group
+    from ictdesign.refsheets import ReferenceSheetError
+    from ictdesign.refsheets.cards import Highlight, ReleaseCard
+
+    tiles = _release_tiles(2)
+    cropped = [replace(tiles[0], crop=(0.25, 0.25, 0.5, 0.5)), tiles[1]]
+    d = ReleaseCard("1.0", "Two boxes", cropped, year="2026").page()
+    (clip,) = [it.clip for it in d.items if isinstance(it, Group) and it.clip]
+    (blue,) = [it for it, _, _ in d.walk() if getattr(it, "fill", None) == "#3355aa"]
+    # the box's middle half fills the tile, so the whole box reaches past the clip
+    assert blue.w > clip[2] and blue.x < clip[0]
+    with pytest.raises(ReferenceSheetError, match="2 to 4"):
+        ReleaseCard("1.0", "One box", tiles[:1])
+    with pytest.raises(ReferenceSheetError, match="2 to 4"):
+        ReleaseCard("1.0", "Five boxes", _release_tiles() + tiles[:1])
+    with pytest.raises(ReferenceSheetError, match="layout"):
+        ReleaseCard("1.0", "Boxes", tiles, layout="collage")
+    with pytest.raises(ReferenceSheetError, match="version and a headline"):
+        ReleaseCard(" ", "Boxes", tiles)
+    with pytest.raises(ReferenceSheetError, match="crop"):
+        Highlight("Box", tiles[0].body, crop=(0.5, 0.5, 0.8, 0.2))
+    with pytest.raises(ReferenceSheetError, match="label"):
+        Highlight(" ", tiles[0].body)
+    with pytest.raises(ReferenceSheetError, match="too long"):
+        ReleaseCard("1.0", "word " * 60, tiles).page()
+
+
 def test_otdr_sheet_reads_every_value_from_the_traces():
     from ictdesign.refsheets.otdr import BEND_M, picks, traces
 
