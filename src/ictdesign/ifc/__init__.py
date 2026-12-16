@@ -18,6 +18,9 @@ thin adapters that hand the result to `IfcOpenShell <https://ifcopenshell.org/>`
 * ``ifc.site``: ``site_layout`` and ``site_from_ifc``, an architect's or MEP model (rooms,
   columns, walls, shafts, ducts and the cable trays already there) as the site ``Layout`` a
   design is planned on.
+* ``ifc.osp``: ``osp_model``, ``osp_to_ifc`` and ``write_osp_ifc``, a ``spaces.site.Site``'s
+  outside plant (structures, poles and guys, ducts, strand, cables and splice closures) on the
+  ``IfcSite`` itself.
 
 >>> from ictdesign.spaces.floor import Floor, Layout, rect
 >>> m = ifc_model(Layout(Floor("TR", rect(0, 0, 3000, 3000))))

@@ -354,6 +354,7 @@ nav = [
       { "ifc.guid" = "reference/ifc/guid.md" },
       { "ifc.mapping" = "reference/ifc/mapping.md" },
       { "ifc.model" = "reference/ifc/model.md" },
+      { "ifc.osp" = "reference/ifc/osp.md" },
       { "ifc.read" = "reference/ifc/read.md" },
       { "ifc.site" = "reference/ifc/site.md" },
       { "ifc.view" = "reference/ifc/view.md" },
