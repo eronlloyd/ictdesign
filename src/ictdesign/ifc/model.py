@@ -1098,7 +1098,9 @@ def _cable_elements(layout: Layout, plant: Plant, schema: str, ports: dict, wher
                     segments: list[Element]
                     ) -> tuple[list[Element], list[tuple[str, str]]]:  # fmt: skip
     from ..spaces.keys import cable_key, port_key
-    from ..spaces.routes import route
+    from ..spaces.routes import network
+
+    net = network(layout) if layout.pathways else None
 
     out: list[Element] = []
     conns: list[tuple[str, str]] = []
@@ -1118,7 +1120,7 @@ def _cable_elements(layout: Layout, plant: Plant, schema: str, ports: dict, wher
         (pa, ra), (pb, rb) = end_point(cable.a_terminations[0]), end_point(cable.b_terminations[0])
         pre, obj, look, radius = _media(cable)
         cp, co = resolve(schema, "IfcCableSegment", pre, object_type=obj)
-        path = _cable_path(layout, pa, pb, ra, rb, rack_index, route, radius)
+        path = _cable_path(layout, pa, pb, ra, rb, rack_index, net, radius)
         used = _segments_used(path, segments)
         cports = []
         for side, terms in (("a", cable.a_terminations), ("b", cable.b_terminations)):
@@ -1151,11 +1153,12 @@ def _cable_elements(layout: Layout, plant: Plant, schema: str, ports: dict, wher
     return out, conns
 
 
-def _cable_path(layout, pa, pb, ra, rb, rack_index, route, radius) -> tuple[Point3, ...]:
+def _cable_path(layout, pa, pb, ra, rb, rack_index, net, radius) -> tuple[Point3, ...]:
     """A cable's path from port to port: out of the face its port is on, up the rack to its
-    top, along the route's pathways from one rack's drop-out to the other's, and down the
-    other rack; within one rack, around its side."""
-    from ..spaces.routes import drops
+    top, along the route's pathways from one rack's drop-out to the other's (round the sweep
+    of every fitting it passes, as the routing engine traces it), and down the other rack;
+    within one rack, around its side."""
+    from ..spaces.routes import drops, traced
 
     (prack_a, fa, oa, axa, side_a), (prack_b, fb, ob, axb, side_b) = ra, rb
     lift = 60.0
@@ -1173,13 +1176,20 @@ def _cable_path(layout, pa, pb, ra, rb, rack_index, route, radius) -> tuple[Poin
                         _to_world(oa, axa, (x, yb, pb[2] - oa[2])), out_b, pb])  # fmt: skip
     ia, ib = rack_index[id(prack_a)], rack_index[id(prack_b)]
     try:
-        r = route(layout, ia, ib)
+        r, _, found_r = traced(layout, ia, ib, net=net)
     except ValueError as e:
         raise IfcModelError(str(e)) from None
     found = [d for d in drops(layout) if d.pathway in r.pathways]
     da = next(d for d in found if d.rack == ia and d.pathway == r.pathways[0])
     db = next(d for d in found if d.rack == ib and d.pathway == r.pathways[-1])
-    plan = [da.point] + [q for q in r.points[1:-1] if math.dist(q, da.point) > 1
+    inside: list = []  # the plan points of its runs and fittings: the drops are drawn here
+    here = found_r.a
+    for edge in found_r.edges:
+        pts = edge.points if edge.a == here else edge.points[::-1]
+        here = edge.other(here)
+        if edge.kind in ("run", "fitting"):
+            inside += [(x, y) for x, y, _ in pts]
+    plan = [da.point] + [q for q in inside if math.dist(q, da.point) > 1
                          and math.dist(q, db.point) > 1] + [db.point]  # fmt: skip
     mid = [_xyz(x, y, _z_at(layout, r.pathways, (x, y), radius)) for x, y in plan]
     top_a = _to_world(oa, axa, (0.0, ya, fa.height_mm + 40.0))[2]

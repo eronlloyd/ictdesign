@@ -137,11 +137,11 @@ def test_cable_lengths_from_a_layout():
                Cable(("a", "p2"), ("c", "p1"), fabric="f"),
                Cable(("a", "p3"), ("x", "p1"), fabric="f")])  # fmt: skip
     b.measure(lay)
-    assert [c.length_m for c in b.cables] == [12.2, 3.0, None]
+    assert [c.length_m for c in b.cables] == [12.5, 3.0, None]
     data = to_netbox(b)
     assert [(c.get("length"), c.get("length_unit")) for c in data["cables"]] == [
-        (12.2, "m"), (3.0, "m"), (None, None)]  # fmt: skip
-    assert counts(data)["lengths"] == {"f-1": 12.2, "f-2": 3.0}
+        (12.5, "m"), (3.0, "m"), (None, None)]  # fmt: skip
+    assert counts(data)["lengths"] == {"f-1": 12.5, "f-2": 3.0}
 
 
 def test_models_do_not_repeat_the_maker_in_netbox():

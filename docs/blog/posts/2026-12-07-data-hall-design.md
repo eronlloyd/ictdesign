@@ -129,7 +129,7 @@ estimate of cable lengths:
 >>> room.pathways.append(Pathway("Tray", ((600, 1865), (9000, 1865)), 300, 2700))
 >>> r = route(room, a, b, slack_m=3)
 >>> r.horizontal_m, r.vertical_m, r.length_m
-(4.8, 1.4, 12.2)
+(5.088, 1.4, 12.488)
 ```
 
 `floor_plan(routes=..., drops=True)` draws them, each with its length:

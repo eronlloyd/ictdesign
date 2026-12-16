@@ -166,8 +166,12 @@ lengths:
 >>> lay.pathways.append(Pathway("Tray", ((600, 1865), (9000, 1865)), 300, 2700))
 >>> r = route(lay, a, b, slack_m=3)
 >>> r.horizontal_m, r.vertical_m, r.length_m
-(4.8, 1.4, 12.2)
+(5.088, 1.4, 12.488)
 ```
+
+The horizontal length is more than the 4.8 m between the cabinets' centers: at each end the
+cable sweeps off the run across the tray, onto the waterfall and over its curve, as the
+routing engine ([`routing`](../reference/routing.md)) traces it.
 
 `floor_plan(routes=..., drops=True)` draws them, each with its length:
 

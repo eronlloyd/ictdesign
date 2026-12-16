@@ -413,12 +413,13 @@ def layout() -> Layout:
                ("copper", COPPER_Z, 300, 100)),
         *tiers("Row B", ((x0, b_mid), (x1, b_mid)), ("fiber", FIBER_Z, 600, 100),
                ("copper", COPPER_Z, 300, 100)),
-        Pathway("Cross-aisle runway", ((x1 + 300, a_mid), (x1 + 300, b_mid)), 600, FIBER_Z),
-        Pathway("Backbone tray to MDA", ((x0 - 300, a_mid), (x0 - 300, 2200), (1800, 2200)),
+        # from the end of one row's fiber tray to the other's, a corner fitting at each
+        Pathway("Cross-aisle runway", ((x1, a_mid), (x1, b_mid)), 600, FIBER_Z),
+        Pathway("Backbone tray to MDA", ((x0, a_mid), (x0, 2200), (1800, 2200)),
                 300, FIBER_Z),
         Pathway("Backbone tray to MMR", ((1800, 2200), (1800, 20800), (4400, 20800)), 300,
                 FIBER_Z),
-        Pathway("TR tray", ((1500, 20800), (1500, 26800)), 300, FIBER_Z),
+        Pathway("TR tray", ((1800, 20800), (1500, 20800), (1500, 26800)), 300, FIBER_Z),
         *(Pathway(f"Busway {f} row {r}", ((ROW_X, y), (ROW_X + 6 * 800, y)), 200, BUSWAY_Z,
                   service="power", depth_mm=150)
           for r, base in (("A", a_y), ("B", b_y)) for f, y in

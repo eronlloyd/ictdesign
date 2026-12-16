@@ -348,7 +348,7 @@ def route_cables(layout, cables: Sequence[Cable], *, standard: str = "tia",
     cross-section spread over the width it lies in; this is a design heuristic, not a
     standard's rule."""
     from ..spaces.keys import rack_key
-    from ..spaces.routes import legs, network
+    from ..spaces.routes import network, traced
 
     if dense_pct is not None and not (math.isfinite(dense_pct) and 0 < dense_pct <= 100):
         raise RoutingError("dense_pct must be more than 0 and at most 100.")
@@ -383,17 +383,17 @@ def route_cables(layout, cables: Sequence[Cable], *, standard: str = "tia",
         if ia == ib:
             raise RoutingError(f"{cable.name} starts and ends at the same rack.")
         try:
-            r, runs = legs(layout, ia, ib, slack_m=cable.slack_m, net=net)
+            r, runs, found = traced(layout, ia, ib, cable.slack_m, net)
         except ICTDesignError as e:
             raise RoutingError(f"{cable.name}: {e}") from None
-        seg_keys, fit_keys, spans = _passes(runs, segs, fits)
+        seg_keys, _, spans = _passes(runs, segs, fits)
+        fit_keys, turns = _fittings(found)
         first, last = runs[0].pathway if runs else "", runs[-1].pathway if runs else ""
         wf = [falls[k] for k in ((rack_key(layout, layout.racks[ia]), first),
                                  (rack_key(layout, layout.racks[ib]), last))
               if k in falls]  # fmt: skip
         for i in (ia, ib):
             labels[i] = layout.label(layout.racks[i])
-        turns = _turns(runs, fits)
         routed.append(RoutedCable(cable, r, tuple(seg_keys), tuple(fit_keys), tuple(wf),
                                   turns, (first, last)))  # fmt: skip
         for k, span in spans.items():
@@ -490,32 +490,32 @@ def bend_radius(line: CableLine) -> tuple[float | None, str]:
     return None, ""
 
 
-def _turns(runs, fits) -> tuple[str, ...]:
-    """The fittings where a route turns from one straight leg to the next, a change of level's
-    two vertical bends among them, in the order the route meets them."""
-    out = []
-    for a, b in itertools.pairwise(runs):
-        vertical = []
-        if a.pathway != b.pathway:  # a riser between levels: both its vertical fittings
-            for c in fits:
-                q = c.points[0][:2]
-                if (c.kind in VERTICAL_KINDS and {a.pathway, b.pathway} <= set(c.pathways)
-                        and math.hypot(q[0] - a.end[0], q[1] - a.end[1]) <= _EPS):  # fmt: skip
-                    vertical.append(c)
-        if vertical:
-            out += [c.key for c in sorted(vertical, key=lambda c: c.pathway != a.pathway)]
+def _fittings(found) -> tuple[list[str], tuple[str, ...]]:
+    """The fittings an engine route (``routing.Route``) passes through, in order, and those
+    where it turns (``bends``): in plan round a bend, tee or cross, or up or down through a
+    change of level's two vertical bends. A short change of level the cable rolls over in one
+    offset counts both its fittings."""
+    passed: list[str] = []
+    turns: list[str] = []
+    here = found.a
+    for e in found.edges:
+        start, here = here, e.other(here)
+        if e.kind != "fitting":
             continue
-        ua, ub = _unit2(a.start, a.end), _unit2(b.start, b.end)
-        if abs(ua[0] * ub[0] + ua[1] * ub[1] - 1) < 1e-6:
-            continue  # straight on, or a change of pathway in line
-        for c in fits:
-            q = c.points[0][:2]
-            if (c.kind not in VERTICAL_KINDS
-                    and math.hypot(q[0] - a.end[0], q[1] - a.end[1]) <= _EPS
-                    and {a.pathway, b.pathway} & set(c.pathways)):  # fmt: skip
-                out.append(c.key)
-                break
-    return tuple(out)
+        if e.key.endswith(":offset"):
+            base = e.key[: -len(":offset")]
+            pts = e.points if e.a == start else e.points[::-1]
+            up = pts[-1][2] > pts[0][2]
+            keys = [base + ":bottom", base + ":top"] if up else [base + ":top", base + ":bottom"]
+            turned = True
+        else:
+            keys, turned = [e.key], e.turn_deg > 0
+        for k in keys:
+            if k not in passed:
+                passed.append(k)
+            if turned and k not in turns:
+                turns.append(k)
+    return passed, tuple(turns)
 
 
 def _unit2(a, b) -> tuple[float, float]:
