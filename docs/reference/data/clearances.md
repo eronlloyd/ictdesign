@@ -17,6 +17,7 @@ grounded parts on the other; 2, exposed live parts on one side and grounded part
 other (concrete, brick and tile walls count as grounded); 3, exposed live parts on both
 sides. The width is the equipment's or this, whichever is greater; the height the
 equipment's or this, whichever is greater. Check the edition adopted where you build.
+`provisions` names the provisions each row serves (data/provisions/nfpa-70.toml).
 
 Lengths in mm (or _in, converted when read). These are planning values: the standard and
 the equipment's installation manual govern.
@@ -42,11 +43,11 @@ the equipment's installation manual govern.
 
 3 rows.
 
-| `slug` | `name` | `volts_max` | `condition1_mm` | `condition2_mm` | `condition3_mm` | `width_mm` | `height_mm` | Source |
-|---|---|---|---|---|---|---|---|---|
-| nec-110-26-150v | NEC 110.26, 0–150 V to ground (208Y/120 V) | 150 | 900 | 900 | 900 | 762 | 2000 | [1] |
-| nec-110-26-600v | NEC 110.26, 151–600 V to ground (480Y/277 V) | 600 | 900 | 1000 | 1200 | 762 | 2000 | [1] |
-| nec-110-26-1000v | NEC 110.26, 601–1000 V to ground | 1000 | 900 | 1200 | 1500 | 762 | 2000 | [1] |
+| `slug` | `provisions` | `name` | `volts_max` | `condition1_mm` | `condition2_mm` | `condition3_mm` | `width_mm` | `height_mm` | Source |
+|---|---|---|---|---|---|---|---|---|---|
+| nec-110-26-150v | [nfpa-70:2023/working-space/depth, nfpa-70:2023/working-space/width, nfpa-70:… | NEC 110.26, 0–150 V to ground (208Y/120 V) | 150 | 900 | 900 | 900 | 762 | 2000 | [1] |
+| nec-110-26-600v | [nfpa-70:2023/working-space/depth, nfpa-70:2023/working-space/width, nfpa-70:… | NEC 110.26, 151–600 V to ground (480Y/277 V) | 600 | 900 | 1000 | 1200 | 762 | 2000 | [1] |
+| nec-110-26-1000v | [nfpa-70:2023/working-space/depth, nfpa-70:2023/working-space/width, nfpa-70:… | NEC 110.26, 601–1000 V to ground | 1000 | 900 | 1200 | 1500 | 762 | 2000 | [1] |
 
 **Sources**
 

@@ -12,6 +12,7 @@
 #   other (concrete, brick and tile walls count as grounded); 3, exposed live parts on both
 #   sides. The width is the equipment's or this, whichever is greater; the height the
 #   equipment's or this, whichever is greater. Check the edition adopted where you build.
+#   `provisions` names the provisions each row serves (data/provisions/nfpa-70.toml).
 #
 # Lengths in mm (or _in, converted when read). These are planning values: the standard and
 # the equipment's installation manual govern.
@@ -41,6 +42,8 @@ source = "Generic: a cold aisle two 600 mm floor tiles wide in front and 0.9 m b
 
 [[working_space]]
 slug = "nec-110-26-150v"
+provisions = ["nfpa-70:2023/working-space/depth", "nfpa-70:2023/working-space/width",
+              "nfpa-70:2023/working-space/height"]
 name = "NEC 110.26, 0–150 V to ground (208Y/120 V)"
 volts_max = 150
 condition1_mm = 900
@@ -52,6 +55,8 @@ source = "NFPA 70 (NEC) 2020, 110.26(A)(1)-(3), as summarized in IAEI Magazine, 
 
 [[working_space]]
 slug = "nec-110-26-600v"
+provisions = ["nfpa-70:2023/working-space/depth", "nfpa-70:2023/working-space/width",
+              "nfpa-70:2023/working-space/height"]
 name = "NEC 110.26, 151–600 V to ground (480Y/277 V)"
 volts_max = 600
 condition1_mm = 900
@@ -63,6 +68,8 @@ source = "NFPA 70 (NEC) 2020, 110.26(A)(1)-(3), as summarized in IAEI Magazine, 
 
 [[working_space]]
 slug = "nec-110-26-1000v"
+provisions = ["nfpa-70:2023/working-space/depth", "nfpa-70:2023/working-space/width",
+              "nfpa-70:2023/working-space/height"]
 name = "NEC 110.26, 601–1000 V to ground"
 volts_max = 1000
 condition1_mm = 900
