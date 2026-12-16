@@ -370,6 +370,7 @@ nav = [
     { "Data files" = [
       "reference/data/index.md",
       { "access_points.toml" = "reference/data/access_points.md" },
+      { "aerial_clearances.toml" = "reference/data/aerial_clearances.md" },
       { "aerial_loading.toml" = "reference/data/aerial_loading.md" },
       { "ampacity.toml" = "reference/data/ampacity.md" },
       { "antennas.toml" = "reference/data/antennas.md" },

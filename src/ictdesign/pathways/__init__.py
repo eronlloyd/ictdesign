@@ -8,4 +8,5 @@ installed (``detail``), every piece as an assembly of its parts for a bill of ma
 systems picked, styled and edited as a whole or by section (``systems``), the outside
 plant's hand holes, maintenance holes, pull boxes, pedestals and poles (``structures``), the duct
 routes between them, along the plan and down a profile (``underground``), and the spans of
-strand between poles with the cables lashed to them, sagged under ice and wind (``aerial``)."""
+strand between poles with the cables lashed to them, sagged under ice and wind and held clear
+of the ground and of power (``aerial``)."""
