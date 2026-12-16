@@ -10,6 +10,7 @@ description: "Version 0.6 writes the design as IFC, routes cables through trays 
 tags:
   - ifc
   - pathways
+  - routing
   - spaces
   - security
   - av
@@ -30,13 +31,10 @@ and A/V, beside PON design and the power package.
 
 <!--
 Draft: the release date is being confirmed with Eron (Dec 19 or the following weekend). Set the
-date, then publish it with the release by setting `draft: false` (see "Publish a post" in the
-contributing guide). Link only to how-to guides and to posts already out.
+date, then publish it with the release by deleting the `draft: true` line (see "Publish a post"
+in the contributing guide; never write `draft: false`). Link only to how-to guides and to posts already out.
 
 Sections still to come from other threads, folded in as they arrive and merge on release/0.6:
-- The routing engine (#534, phase 1 on release/0.6): the graph and the deterministic search,
-  if it is announced with 0.6 rather than 0.7.
-- The home page hero (pr-home-hero).
 - Anything else that merges to release/0.6 before the tag: check `changelog.d/` against the
   list below.
 -->
@@ -75,6 +73,22 @@ Sections still to come from other threads, folded in as they arrive and merge on
   bill of materials for trays, conduit and racks. See
   [*Route cables through cable tray*](../../howto/tray-routing.md) and
   [*Pathway assemblies*](../../howto/pathway-assemblies.md).
+- **A routing engine, first look.** [`ictdesign.routing`](../../reference/routing/search.md)
+  turns a layout's trays, fittings and drops into a graph and finds each cable's route by a
+  total order, so the same layout always gives the same route and the same stamp. No route
+  takes a square corner or a turn tighter than the cable's bend radius, and
+  [`bends`](../../reference/routing/bends.md) names every bend with its radius, margin and, for
+  fiber, the most loss it can add. Rules keep cables out of other trades' keep-outs and away
+  from power ([`rules`](../../reference/routing/rules.md)), and
+  [`explain`](../../reference/routing/explain.md) says why a route won.
+  [`assign`](../../reference/routing/assign.md) routes many cables at once within each tray's
+  fill, [`horizontal`](../../reference/routing/horizontal.md) routes horizontal cabling
+  through ceiling zones and J-hook runs to the outlets, and
+  [`verify`](../../reference/routing/verify.md) checks a finished route with none of the
+  search's code. 0.7 finishes the engine in 3D.
+- **Pathway systems.** [`pathways.systems`](../../reference/pathways/systems.md) names a group
+  of pathways and picks its sections like a Python list, to move, copy, resize, color or
+  delete them as one.
 - **A style engine.** Line, fill, marker and symbol layers, labels placed to avoid each other,
   expressions, materials for 3D, phase styles for existing, demolition and new work, and
   colorblind-safe palettes, all from style files you can share. See
@@ -181,7 +195,7 @@ so the same model gives the bill of materials, and floor plans carry each elemen
 so [`draw.diff`](../../reference/draw/diff.md) links a sheet's changes to the model.
 
 Next, in 0.7: clash detection between our model and the architect's (#492), the routing engine
-on these pathways (#534), and phases on every element with IFC work schedules (#553).
+in 3D on these pathways (#534), and phases on every element with IFC work schedules (#553).
 
 ## Sample code
 
@@ -221,6 +235,32 @@ pathway:Spine:1 288 28.3% dense
 
 <!-- output: d as 0-6-tray-fill.svg -->
 ![The hall with its trays shaded by fill: each row tray turns from green to amber as cabinets join it, the spine amber, each segment tagged with its fullest stretch's fill](../images/0-6-tray-fill.svg)
+
+The routing engine finds the route of one cable from A1 to the MDA through the same trays,
+lists its bends and checks it with code of its own. The trays then become one named pathway
+system:
+
+```pycon
+>>> from ictdesign import routing
+>>> from ictdesign.pathways.systems import create
+>>> g = routing.build(lay)
+>>> cat6a = CableLine.of("cat6a", 1)
+>>> r = routing.shortest(g, "rack:A1", "rack:MDA", cable=cat6a, slack_mm=3000)
+>>> r.length_mm
+17905
+>>> [(b.name, b.key, b.risk) for b in routing.bends(r)]
+[('B1', 'rack:A1', 'ok'), ('B2', 'rack:A1', 'ok'), ('B3', 'fitting:Row A:v1+Spine:v0', 'ok'), ('B4', 'rack:MDA', 'ok'), ('B5', 'rack:MDA', 'ok')]
+>>> routing.verify(r, lay)
+[]
+>>> t1 = create(lay, "T-1", connected_to="Spine")
+>>> t1.pathway_names, round(t1.length_mm)
+(('Spine', 'Row A', 'Row B'), 22600)
+>>> d = routing.iso(g, [r], layout=lay)
+
+```
+
+<!-- output: d as 0-6-route-iso.svg -->
+![An isometric view of the hall: the route from A1 runs 17.91 m along Row A's tray, sweeps round the corner onto the spine and drops into the MDA, with its five bends B1 to B5 marked green and tagged with radius and margin](../images/0-6-route-iso.svg)
 
 A 90-minute stair door with exit devices but no closer, checked against the egress and fire
 door rules:
@@ -317,7 +357,7 @@ Sightlines over a lecture hall's seating rake, from
 
 A series of 0.6 releases refines wireless design: RF over fiber and active DAS, Wi-Fi,
 surveys and multi-floor coverage, RF catalogs and NetBox, CBRS and private 5G. Then 0.7
-brings the routing engine, and security and A/V into the 2D and 3D models and documents. See
+finishes the routing engine in 3D and brings security and A/V into the 2D and 3D models and documents. See
 the [roadmap](../../roadmap.md).
 
 ## Learn more
