@@ -11,6 +11,10 @@ built to (needs validation, pending). Standards are cited by document and clause
 routing.assign applies `stacking-depth` (and each carrier's fill) in one greedy pass, cables
 largest first and never re-routed; a cable it can't place names an irreducible set of rules
 that blocks it, not always the smallest.
+A `check` row's `severity` says how much a problem it finds weighs: a `major` one (a code or
+life-safety matter) outranks any length, so a route with one is chosen only when every route
+has one; a `minor` one (a practice the standard recommends) costs `penalty_mm` of extra
+length instead, so a route takes it rather than go that much farther round.
 Every row names the `edition` of what it cites and who checked it (`validated_by`, empty until
 someone does): routing.rules.unvalidated() lists the rows still to check, at each release.
 ```
@@ -19,24 +23,24 @@ someone does): routing.rules.unvalidated() lists the rows still to check, at eac
 
 10 rows.
 
-| `slug` | `kind` | `keepout_kinds` | `edition` | `validated_by` | `clearance_in` | `separation_mm` | `penalty` | `listings` | `length_ft` | `depth_in` | `packing` | Source |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| keepout | hard | [duct, beam, column, shaft, plumbing, electrical] | TIA-569-E; BICSI TDMM (edition to confirm) |  |  |  |  |  |  |  |  | [1] |
-| sprinkler-clearance | check | [sprinkler] | NFPA 13 (the edition adopted locally); TIA-569-E |  | 18 |  |  |  |  |  |  | [2] |
-| lighting-clearance | check | [lighting] | TIA-569-E |  | 5 |  |  |  |  |  |  | [3] |
-| shared-with-power | hard |  | NEC 2023 (the 2026 NEC moves these rules to Chapter 7; clause to confirm) |  |  |  |  |  |  |  |  | [4] |
-| power-separation | soft |  | TIA-569-E; BICSI TDMM (edition to confirm) |  |  | 300 | 1 |  |  |  |  | [5] |
-| firestop | check |  | TIA-569-E; IBC 2021; ASTM E814 / UL 1479 |  |  |  |  |  |  |  |  | [6] |
-| plenum-listing | hard |  | NEC 2023 (the 2026 NEC moves these rules to Chapter 7; clause to confirm) |  |  |  |  | [cmp, ofnp, ofcp] |  |  |  | [7] |
-| entrance-length | check |  | NEC 2023 (the 2026 NEC moves these rules to Chapter 7; clause to confirm) |  |  |  |  | [osp] | 50 |  |  | [8] |
-| stacking-depth | hard |  | TIA-569-E; BICSI TDMM (edition to confirm) |  |  |  |  |  |  | 6 | 0.6 | [9] |
-| segregation | hard |  | TIA-569-E; NEC 2023 (the 2026 NEC moves these rules to Chapter 7; clause to c… |  |  |  |  |  |  |  |  | [10] |
+| `slug` | `kind` | `keepout_kinds` | `edition` | `validated_by` | `severity` | `clearance_in` | `penalty_mm` | `separation_mm` | `penalty` | `listings` | `length_ft` | `depth_in` | `packing` | Source |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| keepout | hard | [duct, beam, column, shaft, plumbing, electrical] | TIA-569-E; BICSI TDMM (edition to confirm) |  |  |  |  |  |  |  |  |  |  | [1] |
+| sprinkler-clearance | check | [sprinkler] | NFPA 13 (the edition adopted locally); TIA-569-E |  | major | 18 |  |  |  |  |  |  |  | [2] |
+| lighting-clearance | check | [lighting] | TIA-569-E |  | minor | 5 | 3000 |  |  |  |  |  |  | [3] |
+| shared-with-power | hard |  | NEC 2023 (the 2026 NEC moves these rules to Chapter 7; clause to confirm) |  |  |  |  |  |  |  |  |  |  | [4] |
+| power-separation | soft |  | TIA-569-E; BICSI TDMM (edition to confirm) |  |  |  |  | 300 | 1 |  |  |  |  | [5] |
+| firestop | check |  | TIA-569-E; IBC 2021; ASTM E814 / UL 1479 |  | major |  |  |  |  |  |  |  |  | [6] |
+| plenum-listing | hard |  | NEC 2023 (the 2026 NEC moves these rules to Chapter 7; clause to confirm) |  |  |  |  |  |  | [cmp, ofnp, ofcp] |  |  |  | [7] |
+| entrance-length | check |  | NEC 2023 (the 2026 NEC moves these rules to Chapter 7; clause to confirm) |  | major |  |  |  |  | [osp] | 50 |  |  | [8] |
+| stacking-depth | hard |  | TIA-569-E; BICSI TDMM (edition to confirm) |  |  |  |  |  |  |  |  | 6 | 0.6 | [9] |
+| segregation | hard |  | TIA-569-E; NEC 2023 (the 2026 NEC moves these rules to Chapter 7; clause to c… |  |  |  |  |  |  |  |  |  |  | [10] |
 
 **Sources**
 
 1. TIA-569-E and the BICSI TDMM, pathways: kept clear of other trades' services and structure; a pathway that runs through one is not routed on (needs validation, pending)
 2. NFPA 13, clearance below sprinkler deflectors (clause to confirm for the edition adopted); TIA-569-E pathways (needs validation, pending)
-3. TIA-569-E, separation of pathways from fluorescent lighting fixtures (clause to confirm) (needs validation, pending)
+3. TIA-569-E, separation of pathways from fluorescent lighting fixtures (clause to confirm); minor, and its 3 m penalty, are design defaults (needs validation, pending)
 4. NEC 800.133(A) and 770.133(A): communications cables kept out of raceways and enclosures with power conductors unless separated by a barrier (needs validation, pending)
 5. TIA-569-E, separation from power (clause to confirm), and the BICSI TDMM; the layout's power_separation_mm when it sets one; the penalty (extra mm of cost per mm run too close) is a design default (needs validation, pending)
 6. TIA-569-E, firestopping, and IBC 714 / ASTM E814 (UL 1479): a pathway through a rated barrier passes through a listed sleeve or penetration firestop system (needs validation, pending)

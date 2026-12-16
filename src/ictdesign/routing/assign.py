@@ -73,7 +73,9 @@ class Request:
     ``rack:A01``), the cable (a ``CableLine``, often one cable) and its slack at each end.
     ``listing`` is its NEC listing (``cmp``, ``cmr``, ``ofnp``, ``osp``…), judged by the rules
     for this cable alone ("" for the rules' default); ``segregation`` its class, if it has one:
-    a run never carries cables of two classes unless its pathway has a divider."""
+    a run never carries cables of two classes unless its pathway has a divider;
+    ``max_length_mm`` the longest it may be, slack included (a link's or a part's reach),
+    kept inside the search (``shortest``)."""
 
     name: str
     a: str
@@ -82,6 +84,7 @@ class Request:
     slack_mm: int = 0
     listing: str = ""
     segregation: str = ""
+    max_length_mm: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -356,7 +359,7 @@ def _pass(graph: Graph, order: Sequence[Request], rules: Rules, setup: tuple,
         cap = _Capacity(mine, state, req.cable, frozenset(), history, segregation=req.segregation)
         try:
             route = shortest(graph, req.a, req.b, slack_mm=req.slack_mm, cable=req.cable,
-                             rules=cap)  # fmt: skip
+                             rules=cap, max_length_mm=req.max_length_mm)  # fmt: skip
         except RoutingError as e:
             placed.append(Placed(req, None, str(e), _conflict(graph, req, mine, state)))
             continue
@@ -392,7 +395,7 @@ def _negotiate(graph: Graph, order: Sequence[Request], rules: Rules, setup: tupl
                             segregation=req.segregation)  # fmt: skip
             try:
                 route = shortest(graph, req.a, req.b, slack_mm=req.slack_mm, cable=req.cable,
-                                 rules=cap)  # fmt: skip
+                                 rules=cap, max_length_mm=req.max_length_mm)  # fmt: skip
             except RoutingError:
                 ways.append(None)
                 continue
@@ -439,11 +442,14 @@ def _conflict(graph: Graph, req: Request, rules: Rules, state: _State) -> tuple[
         off = frozenset(everything - on)
         cap = _Capacity(rules, state, req.cable, off, segregation=req.segregation)
         need = None if "bend-radius" in on else -1.0
+        limit = req.max_length_mm if "length" in on else None
         try:
             if need is None:
-                shortest(graph, req.a, req.b, cable=req.cable, rules=cap)
+                shortest(graph, req.a, req.b, slack_mm=req.slack_mm, cable=req.cable, rules=cap,
+                         max_length_mm=limit)  # fmt: skip
             else:
-                shortest(graph, req.a, req.b, bend_radius_mm=0.0, rules=cap)
+                shortest(graph, req.a, req.b, slack_mm=req.slack_mm, bend_radius_mm=0.0,
+                         rules=cap, max_length_mm=limit)  # fmt: skip
         except RoutingError:
             return False
         return True
@@ -453,6 +459,7 @@ def _conflict(graph: Graph, req: Request, rules: Rules, state: _State) -> tuple[
         "fill",
         "stacking-depth",
         "bend-radius",
+        *(("length",) if req.max_length_mm is not None else ()),
         *(f.rule for e in graph.edges for f in rules.judge(e) if f.action == "pruned"),
     }
     if not routes(set()):

@@ -41,6 +41,7 @@ import math
 from dataclasses import dataclass, field
 
 from .. import data
+from ..errors import ICTDesignError
 from ..geometry.plan import inside
 from ..spaces.floor import Layout
 from .graph import Edge, Graph
@@ -96,7 +97,8 @@ class Plenum:
 class Finding:
     """What a rule did: ``rule`` (its slug), ``action`` (``pruned``, ``penalty``,
     ``penetration`` or ``problem``), the element's ``key``, a ``message`` and the rule's
-    ``source``; ``cost_mm`` for a penalty."""
+    ``source``; ``cost_mm`` for a penalty, and for a problem its ``severity`` (``major``:
+    counted as a violation, which outranks any length; ``minor``: ``cost_mm`` more cost)."""
 
     rule: str
     action: str
@@ -104,6 +106,7 @@ class Finding:
     message: str
     source: str
     cost_mm: int = 0
+    severity: str = ""
 
 
 def _segments(e: Edge):
@@ -208,8 +211,9 @@ class Rules:
 
         found = self.judge(e)
         pen = sum(f.cost_mm for f in found if f.action == "penalty")
+        pen += sum(f.cost_mm for f in found if f.action == "problem" and f.severity == "minor")
         cuts = sum(1 for f in found if f.action == "penetration")
-        bad = sum(1 for f in found if f.action == "problem")
+        bad = sum(1 for f in found if f.action == "problem" and f.severity != "minor")
         return Cost(violations=bad, cost_mm=pen, penetrations=cuts)
 
     def pruned(self, graph: Graph) -> list[Finding]:
@@ -228,7 +232,7 @@ class Rules:
                                    f"{route.length_mm / 1000:.1f} m inside; it may run "
                                    f"{limit / 1000:.2f} m from its entrance, so it needs a "
                                    "listed cable or a transition there.",
-                                   row["source"]))  # fmt: skip
+                                   row["source"], severity=_severity(row)))  # fmt: skip
         return out
 
     def _judge(self, e: Edge):
@@ -254,7 +258,8 @@ class Rules:
                 if _through(e, k.outline, k.z_min_mm - clear, k.z_min_mm + 1, depth):
                     yield Finding(slug, "problem", e.key,
                                   f"{e.key} is within {clear:g} mm below the {k.kind} {k.name}; "
-                                  f"keep {clear:g} mm clear.", row["source"])  # fmt: skip
+                                  f"keep {clear:g} mm clear.", row["source"],
+                                  *_weight(row))  # fmt: skip
         if w is not None and w.service == "shared" and not w.divider:
             row = self.rows["shared-with-power"]
             yield Finding("shared-with-power", "pruned", e.key,
@@ -292,7 +297,7 @@ class Rules:
                                       f"{e.key} passes through {b.name} ({b.rating_h:g} h) "
                                       f"at ({at[0]:.0f}, {at[1]:.0f}) with no sleeve: add a "
                                       "sleeve or a listed firestop system there.",
-                                      row["source"])  # fmt: skip
+                                      row["source"], *_weight(row))  # fmt: skip
         row = self.rows["plenum-listing"]
         if self.cable_listing not in row["listings"]:
             for pl in self.plenums:
@@ -301,6 +306,24 @@ class Rules:
                     yield Finding("plenum-listing", "pruned", e.key,
                                   f"{e.key} is in the plenum {pl.name}, and {what} is not "
                                   "listed for plenum use.", row["source"])  # fmt: skip
+
+
+SEVERITIES: tuple[str, ...] = ("major", "minor")
+"""How much a check row's problem weighs (its ``severity``): ``major`` problems count as
+violations, which outrank any length; ``minor`` ones cost the row's ``penalty_mm``."""
+
+
+def _severity(row: dict) -> str:
+    sev = row.get("severity", "major")
+    if sev not in SEVERITIES:
+        raise ICTDesignError(f"Rule {row['slug']} has severity {sev!r}, not one of {SEVERITIES}.")
+    return sev
+
+
+def _weight(row: dict) -> tuple[int, str]:
+    """A problem's ``cost_mm`` and ``severity`` under check ``row``."""
+    sev = _severity(row)
+    return (int(row.get("penalty_mm", 0)) if sev == "minor" else 0), sev
 
 
 def _barriers_of(layout: Layout) -> tuple[Barrier, ...]:
@@ -329,4 +352,4 @@ def _on_segment(p, a, b, reach: float) -> bool:
     return math.dist(p, (a[0] + t * dx, a[1] + t * dy)) <= reach
 
 
-__all__ = ["Barrier", "Finding", "Plenum", "Rules", "rule_rows", "unvalidated"]
+__all__ = ["SEVERITIES", "Barrier", "Finding", "Plenum", "Rules", "rule_rows", "unvalidated"]

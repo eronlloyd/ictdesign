@@ -6,6 +6,10 @@
 # routing.assign applies `stacking-depth` (and each carrier's fill) in one greedy pass, cables
 # largest first and never re-routed; a cable it can't place names an irreducible set of rules
 # that blocks it, not always the smallest.
+# A `check` row's `severity` says how much a problem it finds weighs: a `major` one (a code or
+# life-safety matter) outranks any length, so a route with one is chosen only when every route
+# has one; a `minor` one (a practice the standard recommends) costs `penalty_mm` of extra
+# length instead, so a route takes it rather than go that much farther round.
 # Every row names the `edition` of what it cites and who checked it (`validated_by`, empty until
 # someone does): routing.rules.unvalidated() lists the rows still to check, at each release.
 
@@ -20,6 +24,7 @@ source = "TIA-569-E and the BICSI TDMM, pathways: kept clear of other trades' se
 [[rule]]
 slug = "sprinkler-clearance"
 kind = "check"
+severity = "major"
 clearance_in = 18
 keepout_kinds = ["sprinkler"]
 edition = "NFPA 13 (the edition adopted locally); TIA-569-E"
@@ -29,11 +34,13 @@ source = "NFPA 13, clearance below sprinkler deflectors (clause to confirm for t
 [[rule]]
 slug = "lighting-clearance"
 kind = "check"
+severity = "minor"
+penalty_mm = 3000
 clearance_in = 5
 keepout_kinds = ["lighting"]
 edition = "TIA-569-E"
 validated_by = ""
-source = "TIA-569-E, separation of pathways from fluorescent lighting fixtures (clause to confirm) (needs validation, pending)"
+source = "TIA-569-E, separation of pathways from fluorescent lighting fixtures (clause to confirm); minor, and its 3 m penalty, are design defaults (needs validation, pending)"
 
 [[rule]]
 slug = "shared-with-power"
@@ -54,6 +61,7 @@ source = "TIA-569-E, separation from power (clause to confirm), and the BICSI TD
 [[rule]]
 slug = "firestop"
 kind = "check"
+severity = "major"
 edition = "TIA-569-E; IBC 2021; ASTM E814 / UL 1479"
 validated_by = ""
 source = "TIA-569-E, firestopping, and IBC 714 / ASTM E814 (UL 1479): a pathway through a rated barrier passes through a listed sleeve or penetration firestop system (needs validation, pending)"
@@ -69,6 +77,7 @@ source = "NEC 800.113 and 770.113 with 800.179 / 770.179: only plenum-listed cab
 [[rule]]
 slug = "entrance-length"
 kind = "check"
+severity = "major"
 length_ft = 50
 listings = ["osp"]
 edition = "NEC 2023 (the 2026 NEC moves these rules to Chapter 7; clause to confirm)"

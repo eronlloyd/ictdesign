@@ -117,8 +117,8 @@ def _bends(e: Edge, need: float) -> bool:
 
 
 def shortest(graph: Graph, a: str, b: str, *, slack_mm: int = 0, cable=None,
-             bend_radius_mm: float | None = None, rules=None,
-             avoid: frozenset[str] = frozenset()) -> Route:  # fmt: skip
+             bend_radius_mm: float | None = None, rules=None, avoid: frozenset[str] = frozenset(),
+             max_length_mm: int | None = None) -> Route:  # fmt: skip
     """The cheapest route from rack ``a`` to rack ``b`` (their keys, ``rack:A01``).
 
     Parameters
@@ -141,6 +141,11 @@ def shortest(graph: Graph, a: str, b: str, *, slack_mm: int = 0, cable=None,
         to their cost, and the route's ``findings`` hold what every rule found on it.
     avoid
         Keys of components the route may not use (for alternatives).
+    max_length_mm
+        The longest the cable may be, slack included: a link's or a part's limit, kept inside
+        the search (labels carry their length, and a label is dropped once another at the
+        same state costs no more and is no longer), so the route found is the cheapest one
+        within it, not the cheapest one and then a check.
 
     Returns
     -------
@@ -150,7 +155,8 @@ def shortest(graph: Graph, a: str, b: str, *, slack_mm: int = 0, cable=None,
     Raises
     ------
     RoutingError
-        A rack is not in the graph, or no route joins them, or none keeps the bend radius.
+        A rack is not in the graph, or no route joins them, or none keeps the bend radius, or
+        none is within ``max_length_mm``.
     """
     need = bend_radius_mm
     if need is None and cable is not None:
@@ -172,16 +178,25 @@ def shortest(graph: Graph, a: str, b: str, *, slack_mm: int = 0, cable=None,
         raise RoutingError(f"No route from {a} to {b} keeps its rules: "
                            f"{' '.join(dict.fromkeys(ruled))}")  # fmt: skip
     cost, path, taken = found
-    return _route(graph, a, b, path, taken, cost, slack_mm, need, rules, avoid)
+    if max_length_mm is not None and cost.length_mm + 2 * slack_mm > max_length_mm:
+        found = _limited(graph, a, b, need, rules, avoid, max_length_mm - 2 * slack_mm)
+        if found is None:
+            raise RoutingError(f"No route from {a} to {b} is {max_length_mm / 1000:g} m or "
+                               "shorter; the cheapest route is "
+                               f"{(cost.length_mm + 2 * slack_mm) / 1000:.2f} m long.")  # fmt: skip
+        cost, path, taken = found
+    return _route(graph, a, b, path, taken, cost, slack_mm, need, rules, avoid, max_length_mm)
 
 
 def _route(graph: Graph, a: str, b: str, path: tuple[str, ...], taken: tuple[Edge, ...],
            cost: Cost, slack_mm: int, need: float, rules=None, avoid=frozenset(),
-           solver: dict | None = None) -> Route:  # fmt: skip
+           max_length_mm: int | None = None, solver: dict | None = None) -> Route:  # fmt: skip
     """The ``Route`` along ``path`` and ``taken``: its stamp (with the ``solver`` that chose it,
     when one did) and, with ``rules``, what they found on it."""
     request = {"a": a, "b": b, "slack_mm": slack_mm, "bend_radius_mm": need,
                "avoid": sorted(avoid), "rules": _rules_data(rules)}  # fmt: skip
+    if max_length_mm is not None:
+        request["max_length_mm"] = max_length_mm
     stamped = {"version": ALGORITHM_VERSION, "graph": graph.stamp, "request": request}
     if solver is not None:
         stamped["solver"] = solver
@@ -260,16 +275,13 @@ def moves(graph: Graph, state: tuple, a: str, b: str, need_mm: float, rules=None
         yield e, (nxt, e.key if e.kind == "fitting" else "", arrive)
 
 
-def _search(graph: Graph, a: str, b: str, need: float, rules=None, avoid=frozenset()):
-    """Dijkstra on labels from rack ``a`` to rack ``b``, taking only the turns a cable needing
-    ``need`` mm of radius may take (any, when ``need`` is negative)."""
+def _expander(graph: Graph, a: str, b: str, need: float, rules=None, avoid=frozenset()):
+    """The search's step: from a state and its label (cost, node ids from ``a``), each state
+    it may reach next, its label and the edges taken, chains of forced moves followed to
+    their end. A state: (node, the fitting the cable is inside, the way it came in)."""
     for r in (a, b):
         if r not in graph.nodes or graph.nodes[r].kind != "rack":
             raise RoutingError(f"{r} has no pathway over or under it.")
-    # a label: (cost, node ids from a); a state: (node, the fitting the cable is inside, the
-    # way it came in)
-    first = start(a)
-
     through = _chain_nodes(graph)
 
     def price(e: Edge) -> Cost:
@@ -291,12 +303,69 @@ def _search(graph: Graph, a: str, b: str, need: float, rules=None, avoid=frozens
                 cost2, path2, taken = cost2 + price(e2), (*path2, state2[0]), (*taken, e2)
             yield state2, (cost2, path2), taken
 
+    return expand
+
+
+def _search(graph: Graph, a: str, b: str, need: float, rules=None, avoid=frozenset()):
+    """Dijkstra on labels from rack ``a`` to rack ``b``, taking only the turns a cable needing
+    ``need`` mm of radius may take (any, when ``need`` is negative)."""
+    expand = _expander(graph, a, b, need, rules, avoid)
+    first = start(a)
     found = core.search([(first, (Cost(), (a,)))], expand, goal=lambda s: s[0] == b,
                         key=_key, bound=_bound(graph, b))  # fmt: skip
     if found.state is None:
         return None
     cost, path = found.labels[found.state]
     return cost, path, tuple(e for _, chain in found.steps() for e in chain)
+
+
+def _limited(graph: Graph, a: str, b: str, need: float, rules, avoid, limit_mm: int):
+    """The cheapest route from ``a`` to ``b`` whose length is at most ``limit_mm``, or None
+    (#605, R10): a resource-constrained search. Labels carry their length; a state keeps
+    every label no other there beats, and since labels leave the heap in the search's order,
+    a label is dropped when one already settled at its state is no longer. A label is dropped
+    too when even the straight line from it to ``b`` (times the graph's ``_slope``) would take
+    it past the limit. The first label to reach ``b`` is the answer: nothing cheaper fits."""
+    import heapq
+
+    expand = _expander(graph, a, b, need, rules, avoid)
+    bound = _bound(graph, b)
+    if "slope" not in graph._ways:
+        graph._ways["slope"] = _slope(graph)
+    k = graph._ways["slope"]
+    goal = graph.nodes[b].at
+    rest: dict[str, int] = {}
+
+    def left(node: str) -> int:
+        if node not in rest:
+            rest[node] = math.floor(k * math.dist(graph.nodes[node].at, goal))
+        return rest[node]
+
+    first = start(a)
+    heap = [(_key(first, bound(first, (Cost(), (a,)))), 0, first, Cost(), (a,), ())]
+    seq = 0
+    shortest_at: dict = {}  # the shortest label settled at each state
+    settled = 0
+    try:
+        while heap:
+            _, _, state, cost, path, taken = heapq.heappop(heap)
+            if shortest_at.get(state, limit_mm + 1) <= cost.length_mm:
+                continue  # one settled here costs no more and is no longer
+            shortest_at[state] = cost.length_mm
+            settled += 1
+            if state[0] == b:
+                return cost, path, taken
+            for state2, (cost2, path2), more in expand(state, (cost, path)):
+                if cost2.length_mm + left(state2[0]) > limit_mm:
+                    continue
+                if shortest_at.get(state2, limit_mm + 1) <= cost2.length_mm:
+                    continue
+                seq += 1
+                order = _key(state2, bound(state2, (cost2, path2)))
+                heapq.heappush(heap, (order, seq, state2, cost2, path2, (*taken, *more)))
+        return None
+    finally:
+        core._tally(settled)
 
 
 def _chain_nodes(graph: Graph) -> frozenset[str]:
