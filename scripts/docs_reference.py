@@ -4,7 +4,8 @@ One page per public module, under ``docs/reference/``, each rendering the module
 mkdocstrings; and the Reference section of the navigation in ``zensical.toml``, between the
 ``# reference: start`` and ``# reference: end`` markers. Run it after adding or removing a
 module; ``--check`` fails (exit 1) when the pages or the navigation are out of date, as CI runs
-it, so a module cannot be left out of the docs.
+it, so a module cannot be left out of the docs. After a merge that conflicts in these files,
+``scripts/resolve_generated.py`` takes either side and runs this again.
 
     uv run python scripts/docs_reference.py [--check]
 """
@@ -282,6 +283,7 @@ def main(check: bool) -> int:
             print("out of date: the Reference navigation in zensical.toml")
         if stale or new_config != config:
             print("Run: uv run python scripts/docs_reference.py")
+            print("(after a merge conflict: uv run python scripts/resolve_generated.py)")
             return 1
         return 0
     for p in have.keys() - want.keys():
