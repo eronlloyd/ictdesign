@@ -159,3 +159,23 @@ def test_the_greedy_pass_alone_strands_cables_where_there_is_more_room():
     lay = _two_ways(152.4)
     a = assign(build(lay), lay, _stranding(), congestion_factor=0, iterations=0)
     assert sum(1 for p in a.placed if p.route) == 49
+
+
+def test_fill_frames_show_the_greedy_pass_stranding_and_negotiation_placing_all():
+    from ictdesign.draw import Text
+    from ictdesign.routing.views import fill_frames
+
+    lay = _two_ways(152.4)
+    g = build(lay)
+
+    def texts(d):
+        return [it.text for it in d.items if isinstance(it, Text)]
+
+    greedy = fill_frames(lay, g, assign(g, lay, _stranding(), congestion_factor=0, iterations=0))
+    after = fill_frames(lay, g, assign(g, lay, _stranding(), congestion_factor=0))
+    assert len(greedy) == len(after) == 11  # X, then the 80 to C01 eight at a time
+    assert "Step 11 of 11: 49 of 81 cables routed, 32 with no way" in texts(greedy[-1])
+    assert "Step 11 of 11: 81 of 81 cables routed, 0 with no way" in texts(after[-1])
+    assert any(t.startswith("No way: Y73 to Y80 (8 × ") for t in texts(greedy[-1]))
+    assert {"A01", "A02", "C01"} <= set(texts(after[0]))  # the cabinets named
+    assert len({d.view for d in greedy + after}) == 1

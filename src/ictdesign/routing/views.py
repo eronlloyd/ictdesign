@@ -388,6 +388,108 @@ def fills(layout: Layout, graph: Graph, assignment, *, title: str | None = None)
     return d
 
 
+def fill_frames(layout: Layout, graph: Graph, assignment, *, batch: int = 8,
+                title: str | None = None) -> list[Drawing]:  # fmt: skip
+    """The frames of an animation of a cable assignment (``routing.assign``), for
+    ``draw.svg_frames``: the cables placed in the order they were routed, up to ``batch`` of
+    the same pair of racks in a frame, each frame the ``fills`` view as it stood (each run's
+    fill grows as its cables go in), the newest cables' way drawn over it and a caption
+    saying which cables went in, where, and what stopped any that found no way; the last
+    frame is the whole assignment.
+
+    Parameters
+    ----------
+    layout
+        The floor layout the graph was built from.
+    graph
+        The routing graph.
+    assignment
+        The cables assigned (``routing.assign``).
+    batch
+        The most cables in one frame, at least 1.
+    title
+        The drawings' title, in place of the layout's name.
+
+    Returns
+    -------
+    list[Drawing]
+        The frames, in order.
+    """
+    import dataclasses
+
+    from ..spaces.keys import rack_key
+
+    batch = max(1, batch)
+
+    def area(p) -> float:
+        return p.request.cable.count * p.request.cable.od_mm**2
+
+    on: dict[str, float] = {}
+    for p in assignment.placed:
+        for e in p.route.edges if p.route else ():
+            on[e.key] = on.get(e.key, 0.0) + area(p)
+    groups: list[list] = []
+    for p in assignment.placed:
+        last = groups[-1] if groups else None
+        if (
+            last
+            and len(last) < batch
+            and (last[0].request.a, last[0].request.b) == (p.request.a, p.request.b)
+            and bool(last[0].route) == bool(p.route)
+        ):
+            last.append(p)
+        else:
+            groups.append([p])
+    x0 = min(q[0] for q in layout.floor.outline)
+    y0 = min(q[1] for q in layout.floor.outline)
+    ends = {k for p in assignment.placed for k in (p.request.a, p.request.b)}
+    frames: list[Drawing] = []
+    done = 0
+    for g in groups:
+        done += len(g)
+        placed = assignment.placed[:done]
+        now: dict[str, float] = {}
+        for p in placed:
+            for e in p.route.edges if p.route else ():
+                now[e.key] = now.get(e.key, 0.0) + area(p)
+        part = [dataclasses.replace(f, fill_pct=f.fill_pct * now[f.key] / on[f.key],
+                                    cables=tuple(c for c in f.cables
+                                                 if c in {p.request.name for p in placed}))
+                for f in assignment.fills if now.get(f.key)]  # fmt: skip
+        d = fills(layout, graph, dataclasses.replace(assignment, placed=placed,
+                                                     fills=tuple(part)), title=title)  # fmt: skip
+        d.styles["newest"] = Style(stroke="#1971c2", width=90.0, opacity=0.7,
+                                   layer="routing/animation")  # fmt: skip
+        d.styles["caption"] = Style(color="#1971c2", layer="routing/animation")
+        first, last = g[0].request, g[-1].request
+        names = first.name if len(g) == 1 else f"{first.name} to {last.name}"
+        n = sum(r.cable.count for r in (p.request for p in g))
+        what = f"{names} ({n} × {first.cable.label}), {first.a} to {first.b}"
+        if g[0].route:
+            for e in g[0].route.edges:
+                d.add(Polyline(tuple(q[:2] for q in e.points), style="newest"))
+            ways = " → ".join(dict.fromkeys(e.pathway for e in g[0].route.edges if e.pathway))
+            caption = f"In: {what}, by {ways or 'the drops'}"
+        else:
+            caption = f"No way: {what}: {', '.join(g[0].conflict) or g[0].reason or 'no route'}"
+        # the counts so far and the caption, where ``fills`` puts its counts
+        d.items[:] = [it for it in d.items if not (isinstance(it, Text) and it.y in
+                                                   (y0 - 460, y0 - 200))]  # fmt: skip
+        for pr in layout.racks:  # name the cabinets the cables join
+            key = rack_key(layout, pr)
+            if key in ends:
+                bx = pr.box_mm
+                d.add(Text((bx[0] + bx[2]) / 2, bx[3] + 260, key.removeprefix("rack:"), 200,
+                           style="caption"))  # fmt: skip
+        routed = sum(1 for p in placed if p.route)
+        d.add(Text(x0, y0 - 460, f"Step {len(frames) + 1} of {len(groups)}: {routed} of "
+                   f"{len(assignment.placed)} cables routed, {done - routed} with no way",
+                   170, anchor="start", style="graph-label"))  # fmt: skip
+        d.add(Text(x0, y0 - 200, caption, 170, anchor="start", style="caption"))
+        frames.append(d)
+    return frames
+
+
 def horizontal_plan(layout: Layout, result, *, title: str | None = None,
                     annotate: bool = True) -> Drawing:  # fmt: skip
     """The floor plan with a horizontal routing result (``routing.horizontal.route``): each
@@ -784,4 +886,4 @@ def _zones(d: Drawing, zones) -> None:
                    style="zone-label"))  # fmt: skip
 
 
-__all__ = ["fills", "horizontal_frames", "horizontal_plan", "iso", "plan", "swept"]
+__all__ = ["fill_frames", "fills", "horizontal_frames", "horizontal_plan", "iso", "plan", "swept"]
