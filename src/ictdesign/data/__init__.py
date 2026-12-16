@@ -32,6 +32,9 @@ outlet faceplates, mountings and work area minimums) and ``devices.toml`` (devic
 outlets, with ports and PoE class) and ``access_points.toml`` (Wi-Fi access points and their
 radios) and ``drops.toml`` (horizontal pathway fill, support and pull point limits) and
 ``firestop.toml`` (barrier constructions and penetrants by UL firestop system category) and
+``entrance.toml`` (entrance conduit, protector and unlisted cable rules) and
+``enclosures.toml`` (splice closures, TE cabinets and ZDA enclosures) and
+``room_sizing.toml`` (telecommunications room, equipment room and TE sizes) and
 ``backbone.toml`` (TIA-568 backbone distances by media), ``network.toml`` (network tiers and
 their oversubscription limits),
 ``optics.toml`` (fabric optics and the fibers each port lights), ``ethernet_pmds.toml``

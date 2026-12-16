@@ -5,7 +5,6 @@ authors:
 categories:
   - New features
 slug: ifc-telecom-rooms
-draft: false
 description: "The new ifc package writes a telecom room as an IFC model that validates, with the same GlobalIds on every issue, and reads models back."
 tags:
   - ifc

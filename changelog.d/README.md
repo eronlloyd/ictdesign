@@ -4,6 +4,25 @@ Each change adds one file here instead of editing `CHANGELOG.md`, so pull reques
 conflict over the changelog. The release pull request collects them into the version's section
 with `python scripts/changelog.py build X.Y.Z`, which deletes them.
 
+## What goes in the changelog
+
+The changelog is for people who use the package. An entry describes a change to what
+`pip install ictdesign` gives them, or to the documentation they read to use it:
+
+- **In:** the API, its behavior and results, reference data, the command line, drawings and
+  sheets the library makes, deprecations and removals, and new or rewritten guides, reference
+  pages and reference sheets.
+- **Out:** how the project is built and run: CI, tests, linters and their rules, release and
+  contributor process, the docs site's hosting, build, deploy, scheduling, previews and page
+  metadata, and blog posts themselves. Say these in the pull request and label it
+  `no changelog`.
+- **Never:** an address that isn't meant to be public (previews, staging, private claude.ai
+  links, signed or token URLs), even if anyone with it could open it.
+
+When in doubt, leave it out and say so in the pull request.
+
+## Fragments
+
 - **Name:** `<issue>-<slug>.<section>.md`, such as `374-pon-classes.added.md`. Use `pr-<slug>`
   when no issue fits. The slug is lowercase words joined by hyphens.
 - **Section:** `added`, `changed`, `deprecated`, `removed`, `fixed` or `security`, as in
