@@ -388,6 +388,100 @@ def fills(layout: Layout, graph: Graph, assignment, *, title: str | None = None)
     return d
 
 
+def slack_plan(layout: Layout, graph: Graph, assignment, slack, stores, *,
+               title: str | None = None) -> Drawing:  # fmt: skip
+    """The floor plan with each cable's route (``plan``) and its slack (``routing.slack``):
+    each store drawn as a ring where it sits (beside its rack, or on its tray where the cables
+    pass), labeled with its name, kind, coil diameter and how much of it is used, and with a
+    leader, each loop in it (cable, length, where it was asked); each droop named at its
+    waterfall; and the problems listed under the routes.
+
+    Parameters
+    ----------
+    layout
+        The floor layout the graph was built from.
+    graph
+        The routing graph.
+    assignment
+        The cables assigned (``routing.assign``).
+    slack
+        The ``routing.slack.Plan`` for them.
+    stores
+        The stores it was placed in.
+    title
+        The drawing's title, in place of the layout's name.
+
+    Returns
+    -------
+    Drawing
+        The drawing.
+    """
+    from ..spaces.keys import rack_key
+
+    routes = [p.route for p in assignment.placed if p.route]
+    d = plan(layout, graph, routes, nodes=False, title=title, marks=False)
+    d.styles.update(ANNOTATION_STYLES)
+    d.styles["store"] = Style(stroke="#7048e8", width=40.0, layer="routing/slack")
+    d.styles["store-label"] = Style(color="#7048e8", layer="routing/slack")
+    boxes = {rack_key(layout, pr): pr.box_mm for pr in layout.racks}
+    runs: dict[str, list] = {}
+    for r in routes:
+        for e in r.edges:
+            if e.kind == "run" and e.pathway:
+                runs.setdefault(e.pathway, []).append(e)
+    tops: dict[str, float] = {}  # where the last label at each place begins, to go above it
+    for s in stores:
+        k = sum(1 for o in stores[: stores.index(s)] if o.at == s.at)
+        if s.at in boxes:
+            x0, y0, x1, y1 = boxes[s.at]
+            x, y = x1 + 250 + 450 * k, (y0 + y1) / 2
+        elif runs.get(s.at.removeprefix("pathway:")):
+            e = runs[s.at.removeprefix("pathway:")][-1]
+            (xa, ya, _), (xb, yb, _) = e.points[0], e.points[-1]
+            x, y = (xa + xb) / 2, (ya + yb) / 2
+        else:
+            continue
+        d.add(Circle(x, y, 180, style="store", title=s.name))
+        lines = [
+            f"{s.name} ({s.kind}, {s.coil_diameter_mm:g} mm coils): "
+            f"{slack.used.get(s.name, 0) / 1000:.1f} of {s.capacity_mm / 1000:.1f} m used"
+        ]
+        lines += [f"{lp.cable}: {lp.length_mm / 1000:.1f} m loop, asked {lp.where}"
+                  for lp in slack.loops if lp.store == s.name]  # fmt: skip
+        tx = x + 500
+        ty = min(y - 900, tops.get(s.at, math.inf) - 400)
+        tops[s.at] = ty - 230 * (len(lines) - 1)
+        d.add(Line(tx, ty + 60, x + 130, y - 130, arrow="end", style="note-leader"))
+        for i, text in enumerate(lines):
+            d.add(Text(tx, ty - 230 * (len(lines) - 1 - i), text, 170 if i == 0 else 150,
+                       anchor="start", style="store-label" if i == 0 else "note"))  # fmt: skip
+    seen = set()
+    for lp in slack.droops:
+        if lp.store in seen:
+            continue
+        seen.add(lp.store)
+        e = next(e for r in routes for e in r.edges if e.key == lp.store)
+        x, y, _ = e.points[0]
+        text = f"droop {lp.length_mm / 1000:.1f} m, {lp.coil_diameter_mm:g} mm coil"
+        d.add(Text(x + 150, y + 300, text, 130, anchor="start", style="note"))
+    x0 = min(p[0] for p in layout.floor.outline)
+    y1 = max(p[1] for p in layout.floor.outline)
+    width = max(p[0] for p in layout.floor.outline) - x0
+    lines = [t for i, pr in enumerate(slack.problems)
+             for t in _wrap(f"{i + 1}. {pr.message}", width - 600, 160)]  # fmt: skip
+    # the routes' labels move inside the floor too, so many cables never reach the title
+    labels = [it for it in d.items if isinstance(it, Text) and it.style.startswith("route-")
+              and it.style.endswith("-label")]  # fmt: skip
+    d.items[:] = [it for it in d.items if not any(it is lb for lb in labels)]
+    cables = [p.request.name for p in assignment.placed if p.route]
+    rows = [(t, "note-gap") for t in lines] + [
+        (f"{c}: {lb.text}", lb.style) for c, lb in zip(cables, labels, strict=True)
+    ]
+    for k, (text, style) in enumerate(reversed(rows)):  # inside the floor, from its bottom left
+        d.add(Text(x0 + 300, y1 - 300 - 230 * k, text, 160, anchor="start", style=style))
+    return d
+
+
 def fill_frames(layout: Layout, graph: Graph, assignment, *, batch: int = 8,
                 title: str | None = None) -> list[Drawing]:  # fmt: skip
     """The frames of an animation of a cable assignment (``routing.assign``), for
@@ -886,4 +980,13 @@ def _zones(d: Drawing, zones) -> None:
                    style="zone-label"))  # fmt: skip
 
 
-__all__ = ["fill_frames", "fills", "horizontal_frames", "horizontal_plan", "iso", "plan", "swept"]
+__all__ = [
+    "fill_frames",
+    "fills",
+    "horizontal_frames",
+    "horizontal_plan",
+    "iso",
+    "plan",
+    "slack_plan",
+    "swept",
+]
