@@ -24,6 +24,12 @@
 #                a type (a NetBox power port or outlet type slug), a count, a name pattern,
 #                and a power port's maximum_draw and allocated_draw (watts each) or an
 #                outlet's power_port (the inlet that feeds it) and feed_leg (A, B or C).
+#                module_bays: NetBox module bay templates: a count, a name pattern and a
+#                position pattern ("{n}" by default), what "{module}" becomes in the ports of a
+#                module installed there.
+#   module_type: a NetBox module type (a cassette, a line card): model, weight, and
+#                front_ports, rear_ports and interfaces as a device type has them, whose names
+#                may hold "{module}" for the bay's position, as NetBox does.
 # Lengths are in mm and weights in kg (or _in / _lb, converted when read).
 #
 # The generic entries stand for a class of product, not a model: their sizes are the common
@@ -215,6 +221,18 @@ role = "patching"
 source = "Generic: typical rack-mount fiber enclosure with cassettes"
 front_ports = [{ type = "lc", count = 144 }]
 rear_ports = [{ type = "mpo", count = 12, positions = 12, name = "MPO {n}" }]
+
+[[device_type]]
+slug = "fiber-enclosure-1u-4-slot"
+model = "Fiber enclosure, 1U, 4 cassette slots"
+u_height = 1
+depth_mm = 430
+is_full_depth = false
+weight_kg = 2.0
+airflow = "passive"
+role = "patching"
+source = "Generic: typical rack-mount fiber enclosure that takes 4 cassettes from the front"
+module_bays = [{ count = 4, name = "Slot {n}" }]
 
 [[device_type]]
 slug = "cable-manager-1u"
@@ -573,3 +591,11 @@ interfaces = [
     { type = "1000base-t", name = "mgmt", mgmt_only = true },
 ]
 source = "Provisional: a 102.4 Tb/s Ethernet switch of 128 800G ports in 64 twin-port OSFP cages, as assumed for AMD Helios (#191)"
+
+[[module_type]]
+slug = "cassette-mpo12-lc12"
+model = "MPO-12 to 12 LC cassette"
+weight_kg = 0.15
+source = "Generic: typical MPO-12 to 12 LC fan-out cassette (one LC per fiber)"
+front_ports = [{ type = "lc", count = 12, name = "{module}/{n}" }]
+rear_ports = [{ type = "mpo", count = 1, positions = 12, name = "{module}/MPO" }]

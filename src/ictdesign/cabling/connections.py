@@ -218,7 +218,7 @@ class Plant:
             for dev in rack.devices:
                 if dev.label in devices:
                     raise PlantError(f"Two devices are named “{dev.label}”: name them apart.")
-                devices[dev.label] = dev.device_type
+                devices[dev.label] = dev.ports_type  # with its installed modules' ports
         return cls(devices)
 
     @keywords("assembly")

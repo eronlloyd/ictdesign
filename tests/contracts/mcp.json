@@ -7,6 +7,7 @@
     "device-type",
     "graph",
     "hybrid",
+    "module-type",
     "odn",
     "port-template",
     "rack",

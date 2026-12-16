@@ -1,0 +1,130 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ictdesign.dev/schemas/module-type-1.schema.json",
+  "title": "ictdesign module-type, schema 1",
+  "description": "A NetBox module type: a part installed in a device's module bay, with its own port templates, such as an MPO-to-LC cassette in a fiber enclosure. Port names may hold ``{module}``, which becomes the bay's position, as NetBox does, so the same cassette in slot 3 has ports ``3/1`` to ``3/12``. Its front ports pass through to its rear ports in order (``port_map``), position by position: the order NetBox assigns, which says nothing about polarity (a cassette's polarity is the cords' and trunks' to give).",
+  "type": "object",
+  "properties": {
+    "format": {
+      "enum": [
+        "ictdesign.module-type",
+        "ictdesigntools.module-type"
+      ]
+    },
+    "schema": {
+      "const": 1
+    },
+    "model": {
+      "type": "string"
+    },
+    "front_ports": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/PortTemplate"
+      }
+    },
+    "rear_ports": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/PortTemplate"
+      }
+    },
+    "interfaces": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/InterfaceTemplate"
+      }
+    },
+    "weight_kg": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "manufacturer": {
+      "type": "string"
+    },
+    "part_number": {
+      "type": "string"
+    },
+    "slug": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "format",
+    "schema",
+    "model"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "InterfaceTemplate": {
+      "type": "object",
+      "title": "InterfaceTemplate",
+      "description": "A NetBox interface template: ``count`` network interfaces of a NetBox interface ``type`` (such as ``400gbase-x-osfp``, ``800gbase-x-osfp`` or ``1000base-t``), named by ``name`` with ``{n}`` for the number. ``cage`` gathers them into transceiver cages, ``per_cage`` to each (two for a twin-port OSFP), each a NetBox module bay named by ``cage`` with ``{n}``; none for a fixed port such as RJ45. ``mgmt_only`` marks a management port, a BMC's or a switch's own.",
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "cage": {
+          "type": "string"
+        },
+        "per_cage": {
+          "type": "integer"
+        },
+        "mgmt_only": {
+          "type": "boolean"
+        },
+        "connector": {
+          "type": "string"
+        },
+        "positions": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "PortTemplate": {
+      "type": "object",
+      "title": "PortTemplate",
+      "description": "A NetBox front or rear port template: ``count`` ports of a NetBox port ``type`` (such as ``8p8c``, ``lc``, ``sn``, ``mpo`` or ``f``), named by ``name`` with ``{n}`` for the number, each with ``positions`` fibers or circuits behind it (12 for an MPO-12 rear port). A port is one connector, as in NetBox: a duplex LC pair is two ports. ``connector`` names the footprint in ``data/connectors.toml`` for a type NetBox has no slug for, such as MMC (``type=\"other\", connector=\"mmc\"``).",
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string"
+        },
+        "positions": {
+          "type": "integer"
+        },
+        "connector": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
