@@ -1,0 +1,32 @@
+# Bonding and grounding of outside plant (#670, phase 5): where a site's messenger strand is
+# grounded, where the metallic members of its cables are bonded across a splice, and where they
+# are bonded at a building entrance. Read by ictdesign.pathways.osp_bonding.
+#
+# [[bond]]: slug (strand, closure, entrance); label; conductor (the smallest bonding or
+#   grounding conductor, a size of conductors.toml); max_interval_m (strand: the longest run of
+#   strand between grounds); max_length_m (entrance: the longest bonding conductor from the
+#   entrance to the building's bonding point). Leave a limit out when none applies.
+#
+# The NESC rows are as USDA RUS bulletins restate them (needs validation and the licensing
+# check of #670 decision 9); the NFPA 70 row is as specifications restate it (needs
+# validation); the closure row is typical of owner practice.
+
+[[bond]]
+slug = "strand"
+label = "Messenger strand grounding"
+conductor = "6 AWG"
+max_interval_m = 402.3
+source = "ANSI C2 (NESC) Rules 092C and 215C2: messenger effectively grounded at its ends and at least four times in each mile (402.3 m between grounds), as USDA RUS bulletins restate it; conductor size typical of RUS construction units; needs validation and the licensing check (#670)"
+
+[[bond]]
+slug = "closure"
+label = "Splice closure bond"
+conductor = "6 AWG"
+source = "Typical of owner practice and USDA RUS splicing specifications (ANSI/TIA-758 asks metallic members bonded at splices): armor and metallic members of every cable bonded together across a splice and to the structure's ground or the strand; needs validation"
+
+[[bond]]
+slug = "entrance"
+label = "Entrance bond"
+conductor = "14 AWG"
+max_length_m = 6.0
+source = "NFPA 70 (NEC) 770.100 and 800.100: the metallic members of an outside plant cable bonded where it enters a building, as close to the entrance as practicable, with a conductor of 14 AWG or more, at most 6.0 m (20 ft) long in a one- or two-family dwelling; as specifications restate it; needs validation"

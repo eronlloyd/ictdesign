@@ -276,7 +276,7 @@ def test_hand_assessment_of_the_nec_file():
     a = assess(nec, {"working-space/depth": True, "working-space/width": True,
                      "working-space/height": False})  # fmt: skip
     assert [p.source for p in a.problems()] == ["nfpa-70:2023/working-space/height"]
-    assert str(a) == "requirements: 2 of 7 met, 1 missed, 4 not yet known"
+    assert str(a) == "requirements: 2 of 8 met, 1 missed, 5 not yet known"
 
 
 # ---------------------------------------------------------------- phase 3: checks
@@ -370,7 +370,7 @@ def test_coverage_table_filters_and_writes_csv():
         "110.26(A)",
         "requirement",
     )
-    assert t.notes[0] == "requirements: 7 of 7 covered"
+    assert t.notes[0] == "requirements: 7 of 8 covered, 1 partial"
     only = coverage_table(nec, kind="information")
     assert [r[0] for r in only.rows] == ["communications"]
     both = coverage_table(document("tia-569"), kind=["requirement", "recommendation"],
@@ -382,7 +382,7 @@ def test_coverage_table_filters_and_writes_csv():
         "pathways/stacking-depth",
     ]
     lines = t.csv().splitlines()
-    assert lines[0] == "Point,Clause,Kind,Summary,Check,Coverage,Status" and len(lines) == 10
+    assert lines[0] == "Point,Clause,Kind,Summary,Check,Coverage,Status" and len(lines) == 11
 
 
 def test_assessment_table_shows_outcomes_and_deviations():
