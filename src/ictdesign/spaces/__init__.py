@@ -10,4 +10,5 @@ riser pathways, checked (``backbone``), its entrance conduits, protectors and de
 points (``entrance``), the sizes of its telecommunications rooms for the area they serve
 (``sizing``), its capacity plan, one set of numbers every
 discipline works from (``capacity``), and the site around its buildings, where the outside
-plant runs (``site``)."""
+plant runs (``site``), drawn as an outside plant plan, a strand map and a cable's
+straight-line diagram (``site_plan``)."""
