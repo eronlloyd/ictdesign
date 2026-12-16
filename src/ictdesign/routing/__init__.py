@@ -25,6 +25,10 @@ Phase 1 is the physical graph and a deterministic route search:
   bundle only where it has no room whole, keeps each within its optic's reach and the longest
   stock length, cuts each to stock (``data/stock_lengths.toml``) and bills the parts
   (``routing.demand``);
+* ``dressing.dress(assignment, layout)`` lays each tray's cables out across it: lanes by
+  kind, each cable on the side it leaves by so it drops off without crossing the cables that
+  stay, layers with the first to drop on top, and fill by section between drop-offs;
+  ``dressing.section_view`` draws the cross-section at a point (``routing.dressing``);
 * ``review.review(narrative, decision, reason, ...)`` records a person's verdict on a route
   with its stamp and narrative, and ``review.log``/``review.read`` keep them as JSON lines
   (``routing.review``); ``bench.measure`` times the engine on generated halls and counts the
