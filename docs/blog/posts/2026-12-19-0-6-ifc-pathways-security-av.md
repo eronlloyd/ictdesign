@@ -5,7 +5,6 @@ authors:
 categories:
   - Milestones
 slug: 0-6-ifc-pathways-security-av
-draft: true
 description: "Version 0.6 writes the design as IFC, routes cables through trays in 3D, styles every view, and adds physical security, A/V rooms, PON design and the power package."
 tags:
   - ifc
@@ -28,16 +27,6 @@ view can be styled from a file. And the library grows two new disciplines, physi
 and A/V, beside PON design and the power package.
 
 <!-- more -->
-
-<!--
-Draft: the release date is being confirmed with Eron (Dec 19 or the following weekend). Set the
-date, then publish it with the release by deleting the `draft: true` line (see "Publish a post"
-in the contributing guide; never write `draft: false`). Link only to how-to guides and to posts already out.
-
-Sections still to come from other threads, folded in as they arrive and merge on release/0.6:
-- Anything else that merges to release/0.6 before the tag: check `changelog.d/` against the
-  list below.
--->
 
 !!! note "About the examples"
 
