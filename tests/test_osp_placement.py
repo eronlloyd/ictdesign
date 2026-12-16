@@ -1,0 +1,162 @@
+"""OSP cable placement, slack, reels and closures (cabling.osp, #670 phase 3)."""
+
+import pytest
+
+from ictdesign.cabling.enclosures import enclosure_type
+from ictdesign.cabling.osp import (
+    SCHEDULE_HEADER,
+    Closure,
+    OspCableError,
+    Placement,
+    Slack,
+    check,
+    length_m,
+    marks,
+    reels,
+    schedule,
+    segments,
+    splices,
+)
+from ictdesign.pathways.aerial import Span
+from ictdesign.pathways.structures import Pole, Structure
+from ictdesign.pathways.underground import DuctRoute
+from ictdesign.spaces.site import Site
+
+HH = "handhole-30x48x36-t22"
+
+
+def _site(n=4, spacing_m=200.0, structure=HH) -> Site:
+    """Hand holes HH-0 .. HH-n-1 in a line, joined by duct routes D-0 ..; then two poles."""
+    xs = [i * spacing_m * 1000 for i in range(n)]
+    site = Site("S", structures=[Structure(f"HH-{i}", x, 0, structure) for i, x in enumerate(xs)])
+    site.pathways += [DuctRoute(f"D-{i}", ((xs[i], 0), (xs[i + 1], 0)), a=f"HH-{i}",
+                                b=f"HH-{i + 1}", elevation_mm=-610)
+                      for i in range(n - 1)]  # fmt: skip
+    last = xs[-1]
+    site.poles += [Pole("P-1", last + 5000, 0, length_m=12.2),
+                   Pole("P-2", last + 50000, 0, length_m=12.2)]  # fmt: skip
+    site.pathways += [DuctRoute("D-riser", ((last, 0), (last + 5000, 0)), a=f"HH-{n - 1}",
+                                b="P-1", elevation_mm=-610),
+                      Span("S-1", ((last + 5000, 0), (last + 50000, 0)), a="P-1",
+                           b="P-2")]  # fmt: skip
+    return site
+
+
+DUCTS = ("D-0", "D-1", "D-2")
+
+
+def test_segments_follow_the_path_either_way():
+    site = _site()
+    p = Placement("F", "loose-tube-144", (*DUCTS, "D-riser", "S-1"))
+    segs = segments(site, p)
+    assert (segs[0].start, segs[0].end) == ("HH-0", "HH-1")
+    assert [s.placement for s in segs] == ["duct"] * 4 + ["lashed"]
+    back = Placement("B", "loose-tube-144", ("S-1", "D-riser", "D-2"))
+    assert [s.start for s in segments(site, back)] == ["P-2", "P-1", "HH-3"]
+    assert segments(site, Placement("A", "micro-288", ("D-0",), a="HH-1"))[0].start == "HH-1"
+    assert segments(site, Placement("M", "micro-288", ("D-0",)))[0].placement == "microduct"
+    selfs = segments(site, Placement("S", "adss-144", ("S-1",)))[0]
+    assert selfs.placement == "self-support"
+
+
+def test_path_problems():
+    site = _site()
+    with pytest.raises(OspCableError, match="not a pathway"):
+        segments(site, Placement("F", "loose-tube-144", ("D-9",)))
+    with pytest.raises(OspCableError, match="not from"):
+        segments(site, Placement("F", "loose-tube-144", ("D-0", "D-2")))
+    site.cables.append(Placement("F", "loose-tube-144", ("D-0", "D-2")))
+    assert [p.kind for p in check(site)] == ["path"]
+    with pytest.raises(OspCableError, match="at least one"):
+        Placement("F", "loose-tube-144", ())
+    with pytest.raises(OspCableError, match="Unknown OSP cable"):
+        Placement("F", "nope", ("D-0",))
+
+
+def test_marks_and_length_count_the_slack():
+    site = _site()
+    p = Placement("F", "loose-tube-144", DUCTS, start_m=1000,
+                  slack=(Slack("HH-1", 15), Slack("HH-1", 5, "closure")))  # fmt: skip
+    ms = marks(site, p)
+    assert [(m.at, m.arrive_m, m.leave_m) for m in ms] == [
+        ("HH-0", 1000, 1000), ("HH-1", 1200, 1220), ("HH-2", 1420, 1420),
+        ("HH-3", 1620, 1620)]  # fmt: skip
+    assert length_m(site, p) == 620
+
+
+def test_placement_and_span_checks():
+    site = _site()
+    site.cables += [Placement("R", "ribbon-864", ("D-riser", "S-1")),
+                    Placement("A", "adss-144", ("S-1",)),
+                    Placement("D", "drop-flat-12", ("S-1",))]  # fmt: skip
+    kinds = [(p.kind, p.refs[0]) for p in check(site)]
+    assert ("placement", "R") in kinds  # rollable ribbon may not be lashed
+    assert ("placement", "A") not in kinds  # 45 m is within ADSS's span
+    assert ("placement", "D") not in kinds
+
+
+def test_slack_checks():
+    site = _site(structure="handhole-13x24x18-t8")
+    p = Placement("F", "loose-tube-144", DUCTS, slack=(
+        Slack("HH-9", 10), Slack("HH-1", 10, "snowshoe"), Slack("HH-2", 10, coil_diameter_mm=200),
+        Slack("HH-3", 10, coil_diameter_mm=400)))  # fmt: skip
+    site.cables.append(p)
+    msgs = [p.message for p in check(site) if p.kind == "slack"]
+    assert any("not on its way" in m for m in msgs)
+    assert any("snowshoe" in m for m in msgs)
+    assert any("needs at least 270 mm" in m for m in msgs)
+    assert any("does not fit in HH-3" in m for m in msgs)
+    with pytest.raises(OspCableError, match="Slack kind"):
+        Slack("HH-1", 5, "figure-8")
+    with pytest.raises(OspCableError, match="longer than 0"):
+        Slack("HH-1", 0)
+
+
+def test_reels_break_at_closures():
+    site = _site(n=6)
+    p = Placement("F", "loose-tube-144", tuple(f"D-{i}" for i in range(5)), reel_m=450)
+    site.cables.append(p)
+    # no closure: one long reel, and a problem
+    assert [r.length_m for r in reels(site, p)] == [1000]
+    assert [x.kind for x in check(site)] == ["reel"]
+    site.closures += [Closure("SC-1", "HH-2"), Closure("SC-2", "HH-4")]
+    rs = reels(site, p)
+    assert [(r.a, r.b, r.length_m) for r in rs] == [("HH-0", "HH-2", 400), ("HH-2", "HH-4", 400),
+                                                    ("HH-4", "HH-5", 200)]  # fmt: skip
+    assert check(site) == []
+    assert splices(site, site.closures[0]) == 144
+    one = Placement("G", "loose-tube-72", ("D-0",))
+    assert reels(site, one)[0].length_m == 200
+
+
+def test_closure_checks():
+    site = _site(n=6)
+    site.structures[2] = Structure("HH-2", 400000, 0, "pull-box-12x12x12-t8")
+    site.cables += [Placement(f"F-{i}", "loose-tube-144", tuple(f"D-{k}" for k in range(5)),
+                              reel_m=450) for i in range(3)]  # fmt: skip
+    site.closures += [
+        Closure("SC-1", "HH-2", "dome-closure-144", splices=10),
+        Closure("SC-2", "HH-4", "inline-closure-96"),
+        Closure("SC-3", "MH-9"),
+    ]
+    kinds = [(p.kind, p.refs[0]) for p in check(site)]
+    assert ("closure", "SC-3") in kinds
+    assert ("closure-fit", "SC-1") in kinds  # 560 mm dome in a 12 x 12 in pull box
+    assert ("splices", "SC-2") in kinds  # 3 x 144 splices in 96
+    with pytest.raises(OspCableError, match="not a splice closure"):
+        Closure("X", "HH-1", "te-wall-6u")
+    assert enclosure_type("dome-closure-144").length_mm == 560
+    assert enclosure_type("te-wall-6u").length_mm == 0
+
+
+def test_schedule_and_site():
+    site = _site(n=6)
+    site.cables.append(Placement("F-101", "loose-tube-144", tuple(f"D-{i}" for i in range(5)),
+                                 slack=(Slack("HH-2", 10),), reel_m=450))  # fmt: skip
+    site.cables.append(Placement("C-1", "filled-copper-25-24awg", ("D-0",)))
+    site.closures.append(Closure("SC-1", "HH-2"))
+    rows = schedule(site)
+    assert all(len(r) == len(SCHEDULE_HEADER) for r in rows)
+    assert rows[0][2] == "144F" and rows[0][8] == "410 + 600" and rows[1][2] == "25 pr"
+    assert ("cable", "F-101") in site.named() and ("closure", "SC-1") in site.named()
+    assert [p.kind for p in site.check()] == ["reel"]

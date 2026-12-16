@@ -153,7 +153,8 @@ class SiteBuilding:
 class Problem(BaseProblem):
     """Something wrong with a site: its ``kind`` (``name``, ``boundary``, ``building``, then
     the kinds of ``pathways.structures.check``, ``pathways.underground.check``,
-    ``pathways.aerial.check``, ``pathways.pole_loading.check`` and ``pathways.systems.check``),
+    ``pathways.aerial.check``, ``pathways.pole_loading.check``, ``cabling.osp.check`` and
+    ``pathways.systems.check``),
     a ``message`` and the names it concerns."""
 
 
@@ -163,7 +164,8 @@ class Site:
     ``buildings``, site ``spaces``, outside plant ``structures`` and ``poles``
     (``pathways.structures``), outside plant ``pathways`` (duct routes of
     ``pathways.underground``, spans of ``pathways.aerial``) grouped into named ``systems``
-    (``pathways.systems``), and its tie to a projected coordinate system (``crs`` and
+    (``pathways.systems``), the outside plant ``cables`` placed through them and their splice
+    ``closures`` (``cabling.osp``), and its tie to a projected coordinate system (``crs`` and
     ``origin_m``, for later GIS work)."""
 
     name: str
@@ -174,6 +176,8 @@ class Site:
     poles: list = field(default_factory=list)  # pathways.structures.Pole
     pathways: list = field(default_factory=list)  # underground.DuctRoute, aerial.Span
     systems: list = field(default_factory=list)  # pathways.systems.PathwaySystem
+    cables: list = field(default_factory=list)  # cabling.osp.Placement
+    closures: list = field(default_factory=list)  # cabling.osp.Closure
     crs: str = ""  # a projected coordinate system, such as EPSG:2272; empty: a local grid
     origin_m: Point = (0.0, 0.0)  # the easting and northing of the site grid's (0, 0)
 
@@ -194,7 +198,7 @@ class Site:
 
     def named(self) -> list[tuple[str, str]]:
         """Every named item of the site, as ``(what, name)``: buildings, site spaces,
-        structures, poles and pathways, in that order.
+        structures, poles, pathways, cables and closures, in that order.
 
         Returns
         -------
@@ -205,7 +209,9 @@ class Site:
                 + [("space", s.name) for s in self.spaces]
                 + [(s.kind, s.tag) for s in self.structures]
                 + [("pole", p.tag) for p in self.poles]
-                + [("pathway", w.name) for w in self.pathways])  # fmt: skip
+                + [("pathway", w.name) for w in self.pathways]
+                + [("cable", c.name) for c in self.cables]
+                + [("closure", c.tag) for c in self.closures])  # fmt: skip
 
     def links(self) -> dict[str, list[str]]:
         """Which of the site's pathways join which: those that end at the same structure (by
@@ -241,6 +247,7 @@ class Site:
         list[Problem]
             The problems found.
         """
+        from ..cabling import osp
         from ..pathways import aerial, pole_loading, structures, systems, underground
 
         out: list[Problem] = []
@@ -266,7 +273,7 @@ class Site:
                                    "buildings.", (name, b.name)))  # fmt: skip
         out += [Problem(p.kind, p.message, p.refs, p.severity, p.source)
                 for p in (*structures.check(self), *underground.check(self), *aerial.check(self),
-                          *pole_loading.check(self),
+                          *pole_loading.check(self), *osp.check(self),
                           *systems.check(cast("Layout", self)))]  # fmt: skip
         return out
 

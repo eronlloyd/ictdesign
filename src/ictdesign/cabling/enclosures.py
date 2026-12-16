@@ -47,7 +47,8 @@ class EnclosureError(ICTDesignError):
 
 @dataclass(frozen=True, slots=True)
 class EnclosureType:
-    """An enclosure type of ``data/enclosures.toml``."""
+    """An enclosure type of ``data/enclosures.toml``; a splice closure may give its outside
+    ``length_mm`` and ``width_mm`` (0: not given)."""
 
     slug: str
     name: str
@@ -58,13 +59,16 @@ class EnclosureType:
     ports: int
     cable_entries: int
     source: str
+    length_mm: float = 0.0  # outside, a splice closure's; 0 when not given
+    width_mm: float = 0.0
 
 
 @cache
 def _types() -> dict[str, EnclosureType]:
     return {r["slug"]: EnclosureType(r["slug"], r["name"], r["kind"], r["mounting"],
                                      int(r.get("trays", 0)), int(r.get("splices_per_tray", 0)),
-                                     int(r.get("ports", 0)), int(r["cable_entries"]), r["source"])
+                                     int(r.get("ports", 0)), int(r["cable_entries"]), r["source"],
+                                     float(r.get("length_mm", 0)), float(r.get("width_mm", 0)))
             for r in rows("enclosures", "enclosure")}  # fmt: skip
 
 

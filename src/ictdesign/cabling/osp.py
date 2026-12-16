@@ -1,5 +1,6 @@
 """Outside plant cable (#670, phase 3): the constructions of fiber and copper cable placed in
-duct, lashed to strand, self-supporting on poles, buried or blown into microduct.
+duct, lashed to strand, self-supporting on poles, buried or blown into microduct, and cables
+placed through a site's pathways with their slack, reels and splice closures.
 
 ``data/osp_cables.toml`` lists typical constructions (``osp_cables``): loose tube and ribbon,
 armored and direct buried, ADSS and figure-8, micro cable, flat drop and filled copper. Each
@@ -28,6 +29,44 @@ a design puts it.
 ['Loose tube, single jacket, all-dielectric, 144F may go in duct or lashed, not buried.']
 >>> check_placement("adss-144", "self-support", span_m=180)
 ['ADSS, all-dielectric self-supporting, 144F spans 180 m; its type is typically rated for 150 m.']
+
+**Placing a cable.** A ``Placement`` runs a cable through site pathways in order (duct routes
+of ``pathways.underground``, spans of ``pathways.aerial``), kept in ``spaces.site.Site.cables``:
+``segments`` says where each pathway starts and ends and how the cable goes there (in duct or
+microduct, lashed or self-supporting). ``Slack`` is stored on the way: a coil in a hand hole
+or on a pole, a snowshoe on the strand beside a pole, or closure slack, each at least twice the
+cable's long-term bend radius across and small enough for its structure. ``marks`` gives the
+sequential length marking at each structure and ``length_m`` the whole cable. With a
+``reel_m``, ``reels`` cuts the cable at splice closures (``Closure``, in ``Site.closures``) so
+no reel runs longer; each break splices every fiber of the cable in that closure, which
+``check`` holds to its trays and entries, as it holds the closure's size to its hand hole's.
+
+>>> from ictdesign.pathways.aerial import Span
+>>> from ictdesign.pathways.structures import Pole, Structure
+>>> from ictdesign.pathways.underground import DuctRoute
+>>> from ictdesign.spaces.site import Site
+>>> site = Site("Campus", structures=[
+...     Structure("MH-1", 0, 0, "mh-4x6x7-h20", setting="roadway"),
+...     Structure("HH-2", 300000, 0, "handhole-30x48x36-t22"),
+...     Structure("HH-3", 700000, 0, "handhole-30x48x36-t22")],
+...     poles=[Pole("P-1", 705000, 0, length_m=12.2), Pole("P-2", 750000, 0, length_m=12.2)])
+>>> site.pathways += [
+...     DuctRoute("D-1", ((0, 0), (300000, 0)), a="MH-1", b="HH-2", elevation_mm=-610),
+...     DuctRoute("D-2", ((300000, 0), (700000, 0)), a="HH-2", b="HH-3", elevation_mm=-610),
+...     DuctRoute("D-3", ((700000, 0), (705000, 0)), a="HH-3", b="P-1", elevation_mm=-610),
+...     Span("S-1", ((705000, 0), (750000, 0)), a="P-1", b="P-2")]
+>>> f = Placement("F-101", "loose-tube-144", ("D-1", "D-2", "D-3", "S-1"), reel_m=600,
+...               slack=(Slack("HH-2", 15), Slack("HH-3", 15, "closure"),
+...                      Slack("P-2", 30, "snowshoe")))
+>>> site.cables.append(f)
+>>> site.closures.append(Closure("SC-1", "HH-2"))
+>>> [(s.start, s.end, s.placement) for s in segments(site, f)]  # doctest: +NORMALIZE_WHITESPACE
+[('MH-1', 'HH-2', 'duct'), ('HH-2', 'HH-3', 'duct'), ('HH-3', 'P-1', 'duct'),
+ ('P-1', 'P-2', 'lashed')]
+>>> length_m(site, f), [(r.a, r.b, r.length_m) for r in reels(site, f)]
+(810.0, [('MH-1', 'HH-2', 315.0), ('HH-2', 'P-2', 495.0)])
+>>> splices(site, site.closures[0]), site.check()
+(144, [])
 """
 
 from __future__ import annotations
@@ -38,10 +77,13 @@ from functools import cache
 from .. import data
 from ..errors import ICTDesignError
 from ..precision import EPS
+from ..problems import Problem as BaseProblem
 from .cables import CableLine
 
 __all__ = ["CONSTRUCTIONS", "PLACEMENTS", "OspCableError", "OspCable", "osp_cables",
-           "osp_cable", "check_placement"]  # fmt: skip
+           "osp_cable", "check_placement", "SLACK_KINDS", "Slack", "Closure", "Placement",
+           "Segment", "segments", "Mark", "marks", "length_m", "Reel", "reels", "splices",
+           "Problem", "check", "SCHEDULE_HEADER", "schedule"]  # fmt: skip
 
 CONSTRUCTIONS = ("loose-tube", "ribbon", "armored", "direct-buried", "adss", "figure-8",
                  "micro", "drop", "filled-copper")  # fmt: skip
@@ -219,3 +261,430 @@ def check_placement(slug: str, placement: str, *, span_m: float | None = None) -
 def _words(placement: str) -> str:
     return {"duct": "in duct", "microduct": "in microduct", "lashed": "lashed",
             "self-support": "self-supporting", "buried": "buried"}[placement]  # fmt: skip
+
+
+SLACK_KINDS = ("coil", "snowshoe", "closure")
+
+
+@dataclass(frozen=True, slots=True)
+class Slack:
+    """Slack stored on a placed cable: ``length_m`` of it at ``at`` (a structure or pole tag on
+    its way), as a ``kind`` of ``SLACK_KINDS``: a ``coil`` in a hand hole or maintenance hole
+    or on a pole, a ``snowshoe`` on the strand beside a pole, or ``closure`` slack for splicing.
+    ``coil_diameter_mm`` is the coil's (None: twice the cable's long-term bend radius)."""
+
+    at: str
+    length_m: float
+    kind: str = "coil"
+    coil_diameter_mm: float | None = None
+
+    def __post_init__(self):
+        if self.kind not in SLACK_KINDS:
+            raise OspCableError(f"Slack kind is one of {', '.join(SLACK_KINDS)}, "
+                                f"not {self.kind!r}.")  # fmt: skip
+        if self.length_m <= 0:
+            raise OspCableError(f"Slack at {self.at} must be longer than 0 m.")
+
+
+@dataclass(frozen=True, slots=True)
+class Closure:
+    """A splice closure placed at a structure or pole (``at``): its ``tag``, its ``type`` (a
+    ``splice-closure`` row of ``data/enclosures.toml``) and splices made in it beyond the
+    reel breaks of the cables placed through it (``splices``)."""
+
+    tag: str
+    at: str
+    type: str = "dome-closure-144"
+    splices: int = 0
+
+    def __post_init__(self):
+        from .enclosures import enclosure_type
+
+        if enclosure_type(self.type).kind != "splice-closure":
+            raise OspCableError(f"Closure {self.tag}: {self.type} is not a splice closure.")
+
+
+@dataclass(frozen=True, slots=True)
+class Placement:
+    """An outside plant cable placed on the site: its ``name``, its ``cable`` type (a row of
+    ``osp_cables``), the site pathways it runs through in order (``path``: duct routes and
+    spans), the structure or pole it starts at (``a``; empty: worked out from the path), the
+    ``slack`` stored on it, the longest length a reel holds (``reel_m``; None: one reel) and
+    its sequential length marking where it starts (``start_m``)."""
+
+    name: str
+    cable: str
+    path: tuple[str, ...]
+    a: str = ""
+    slack: tuple[Slack, ...] = ()
+    reel_m: float | None = None
+    start_m: float = 0.0
+
+    def __post_init__(self):
+        osp_cable(self.cable)
+        if not self.path:
+            raise OspCableError(f"{self.name}: a placement runs through at least one pathway.")
+        if self.reel_m is not None and self.reel_m <= 0:
+            raise OspCableError(f"{self.name}: reel_m must be more than 0 m.")
+
+    @property
+    def type(self) -> OspCable:
+        """Its cable type."""
+        return osp_cable(self.cable)
+
+
+@dataclass(frozen=True, slots=True)
+class Segment:
+    """One pathway of a placement: from structure ``start`` to ``end``, ``length_m`` long, as
+    ``placement`` (one of ``PLACEMENTS``)."""
+
+    pathway: str
+    start: str
+    end: str
+    length_m: float
+    placement: str
+
+
+def _pathways(site) -> dict:
+    return {w.name: w for w in site.pathways}
+
+
+def _mode(w, c: OspCable) -> str:
+    if getattr(w, "kind", "") == "aerial":
+        return "self-support" if "lashed" not in c.placements else "lashed"
+    return "microduct" if c.construction == "micro" else "duct"
+
+
+def segments(site, placement: Placement) -> list[Segment]:
+    """The placement's pathways in order, each from the structure it enters to the one it
+    leaves.
+
+    Parameters
+    ----------
+    site
+        A ``spaces.site.Site``.
+    placement
+        The placement.
+
+    Returns
+    -------
+    list[Segment]
+        One per pathway.
+
+    Raises
+    ------
+    OspCableError
+        A pathway is not on the site, or does not start where the one before it ends.
+    """
+    ways = _pathways(site)
+    missing = [n for n in placement.path if n not in ways]
+    if missing:
+        raise OspCableError(f"{placement.name}: {', '.join(missing)} is not a pathway on the site.")
+    route = [ways[n] for n in placement.path]
+    first = route[0]
+    if placement.a:
+        here = placement.a
+    elif len(route) > 1 and first.a in (route[1].a, route[1].b):
+        here = first.b
+    else:
+        here = first.a
+    out = []
+    c = placement.type
+    for w in route:
+        if here == w.a:
+            there = w.b
+        elif here == w.b:
+            there = w.a
+        else:
+            raise OspCableError(f"{placement.name}: {w.name} runs {w.a} to {w.b}, not from "
+                                f"{here}.")  # fmt: skip
+        out.append(Segment(w.name, here, there, w.length_m, _mode(w, c)))
+        here = there
+    return out
+
+
+@dataclass(frozen=True, slots=True)
+class Mark:
+    """Where a placed cable passes a structure or pole (``at``): its sequential length marking
+    as it arrives (``arrive_m``) and as it leaves, past the slack stored there (``leave_m``)."""
+
+    at: str
+    arrive_m: float
+    leave_m: float
+
+
+def marks(site, placement: Placement) -> list[Mark]:
+    """The placement's sequential length markings at each structure on its way, from
+    ``start_m`` at its start; slack stored at a structure lies between its two marks.
+
+    Parameters
+    ----------
+    site
+        A ``spaces.site.Site``.
+    placement
+        The placement.
+
+    Returns
+    -------
+    list[Mark]
+        One per structure, in order.
+    """
+    segs = segments(site, placement)
+    stops = [segs[0].start, *(s.end for s in segs)]
+    runs = [0.0, *(s.length_m for s in segs)]
+    out, at = [], placement.start_m
+    for tag, run in zip(stops, runs, strict=True):
+        at += run
+        stored = sum(s.length_m for s in placement.slack if s.at == tag)
+        out.append(Mark(tag, round(at, 3), round(at + stored, 3)))
+        at += stored
+    return out
+
+
+def length_m(site, placement: Placement) -> float:
+    """The placement's whole cable length: its pathways and the slack stored on it.
+
+    Parameters
+    ----------
+    site
+        A ``spaces.site.Site``.
+    placement
+        The placement.
+
+    Returns
+    -------
+    float
+        The length, m.
+    """
+    m = marks(site, placement)
+    return round(m[-1].leave_m - placement.start_m, 3)
+
+
+@dataclass(frozen=True, slots=True)
+class Reel:
+    """A reel of a placed cable: from structure ``a`` to ``b``, ``length_m`` long."""
+
+    cable: str
+    index: int
+    a: str
+    b: str
+    length_m: float
+
+
+def _closures_at(site, tag: str) -> list[Closure]:
+    return [c for c in getattr(site, "closures", ()) if c.at == tag]
+
+
+def reels(site, placement: Placement) -> list[Reel]:
+    """The placement cut into reels no longer than ``reel_m``: each reel runs on until the
+    next structure would take it past ``reel_m``, and breaks at the last structure before
+    that with a splice closure. Slack stored at a break goes with the reel that ends there.
+
+    Parameters
+    ----------
+    site
+        A ``spaces.site.Site``.
+    placement
+        The placement.
+
+    Returns
+    -------
+    list[Reel]
+        The reels, in order; a reel past ``reel_m`` is one with no closure to break at
+        (``check`` reports it).
+    """
+    ms = marks(site, placement)
+    if placement.reel_m is None:
+        return [Reel(placement.name, 1, ms[0].at, ms[-1].at, length_m(site, placement))]
+    limit = placement.reel_m + EPS
+    out: list[Reel] = []
+    start, begin = 0, ms[0].arrive_m
+    candidate = None
+    for i in range(1, len(ms)):
+        if ms[i].leave_m - begin > limit and candidate is not None:
+            out.append(Reel(placement.name, len(out) + 1, ms[start].at, ms[candidate].at,
+                            round(ms[candidate].leave_m - begin, 3)))  # fmt: skip
+            start, begin, candidate = candidate, ms[candidate].leave_m, None
+        if i < len(ms) - 1 and _closures_at(site, ms[i].at):
+            candidate = i
+    out.append(Reel(placement.name, len(out) + 1, ms[start].at, ms[-1].at,
+                    round(ms[-1].leave_m - begin, 3)))  # fmt: skip
+    return out
+
+
+def splices(site, closure: Closure) -> int:
+    """The splices in a closure: every fiber of each placed cable whose reels break there,
+    and the closure's own ``splices``.
+
+    Parameters
+    ----------
+    site
+        A ``spaces.site.Site``.
+    closure
+        The closure.
+
+    Returns
+    -------
+    int
+        The splices.
+    """
+    n = closure.splices
+    for p in getattr(site, "cables", ()):
+        breaks = [r.b for r in reels(site, p)[:-1]]
+        n += breaks.count(closure.at) * p.type.fibers
+    return n
+
+
+def _entries(site, closure: Closure) -> int:
+    n = 0
+    for p in getattr(site, "cables", ()):
+        n += 2 * [r.b for r in reels(site, p)[:-1]].count(closure.at)
+    return n
+
+
+def _structure(site, tag: str):
+    for s in site.structures:
+        if s.tag == tag:
+            return s
+    return None
+
+
+def _pole(site, tag: str):
+    return next((p for p in site.poles if p.tag == tag), None)
+
+
+@dataclass(frozen=True, slots=True)
+class Problem(BaseProblem):
+    """Something wrong with the site's placed cables or closures: its ``kind`` (``path``,
+    ``placement``, ``slack``, ``reel``, ``closure``, ``closure-fit``, ``splices``), a
+    ``message`` and the names it concerns (``refs``)."""
+
+
+def _check_placement(site, p: Placement) -> list[Problem]:
+    out: list[Problem] = []
+    try:
+        segs = segments(site, p)
+    except OspCableError as e:
+        return [Problem("path", str(e), (p.name,))]
+    c = p.type
+    ways = _pathways(site)
+    for s in segs:
+        span = ways[s.pathway].length_m if s.placement == "self-support" else None
+        out += [Problem("placement", f"{p.name} through {s.pathway}: {m}", (p.name, s.pathway),
+                        source=c.source) for m in check_placement(p.cable, s.placement,
+                                                                  span_m=span)]  # fmt: skip
+    stops = {segs[0].start, *(s.end for s in segs)}
+    for sl in p.slack:
+        if sl.at not in stops:
+            out.append(Problem("slack", f"{p.name} stores slack at {sl.at}, which is not on its "
+                               "way.", (p.name, sl.at)))  # fmt: skip
+            continue
+        if sl.kind == "snowshoe" and _pole(site, sl.at) is None:
+            out.append(Problem("slack", f"{p.name}: a snowshoe hangs on strand beside a pole; "
+                               f"{sl.at} is not a pole.", (p.name, sl.at)))  # fmt: skip
+        bend = c.long_term_bend_radius_mm
+        coil = sl.coil_diameter_mm or (2 * bend if bend else None)
+        if coil is None:
+            continue
+        if bend and coil + EPS < 2 * bend:
+            out.append(Problem("slack", f"{p.name}'s coil at {sl.at} is {coil:.0f} mm across; "
+                               f"{c.label} needs at least {2 * bend:.0f} mm.", (p.name, sl.at),
+                               source=c.source))  # fmt: skip
+        st = _structure(site, sl.at)
+        if st is not None:
+            t = st.structure_type
+            room = min(t.inside_length_mm, t.inside_width_mm)
+            if coil > room + EPS:
+                out.append(Problem("slack", f"{p.name}'s {coil:.0f} mm coil does not fit in "
+                                   f"{sl.at}, {room:.0f} mm across inside.",
+                                   (p.name, sl.at)))  # fmt: skip
+    for r in reels(site, p):
+        if p.reel_m is not None and r.length_m > p.reel_m + EPS:
+            out.append(Problem("reel", f"{p.name} reel {r.index} ({r.a} to {r.b}) is "
+                               f"{r.length_m:.0f} m, longer than its {p.reel_m:g} m reel, with no "
+                               "splice closure on the way to break it at. Place a closure.",
+                               (p.name, r.a, r.b)))  # fmt: skip
+    return out
+
+
+def check(site) -> list[Problem]:
+    """What is wrong with the site's placed cables (``Site.cables``) and splice closures
+    (``Site.closures``): a path that does not join up, a cable through a pathway it can't
+    take, slack off its way or coiled too tight or too large for its structure, a reel too long
+    with nowhere to break it, a closure at a structure the site doesn't have or that it does
+    not fit in, and a closure with more splices or cables than it holds.
+
+    Parameters
+    ----------
+    site
+        A ``spaces.site.Site``.
+
+    Returns
+    -------
+    list[Problem]
+        The problems found.
+    """
+    from .enclosures import enclosure_type
+
+    out: list[Problem] = []
+    for p in getattr(site, "cables", ()):
+        out += _check_placement(site, p)
+    if any(p.kind == "path" for p in out):
+        return out
+    for cl in getattr(site, "closures", ()):
+        t = enclosure_type(cl.type)
+        st, pole = _structure(site, cl.at), _pole(site, cl.at)
+        if st is None and pole is None:
+            out.append(Problem("closure", f"Closure {cl.tag} is at {cl.at}, which is not a "
+                               "structure or pole on the site.", (cl.tag, cl.at)))  # fmt: skip
+            continue
+        if st is not None and t.length_mm:
+            it = st.structure_type
+            long_side = max(it.inside_length_mm, it.inside_width_mm)
+            short_side = min(it.inside_length_mm, it.inside_width_mm)
+            if t.length_mm > long_side + EPS or t.width_mm > short_side + EPS:
+                out.append(Problem("closure-fit", f"Closure {cl.tag} ({t.length_mm:.0f} x "
+                                   f"{t.width_mm:.0f} mm) does not fit in {cl.at}, "
+                                   f"{it.inside_length_mm:.0f} x {it.inside_width_mm:.0f} mm "
+                                   "inside.", (cl.tag, cl.at), source=t.source))  # fmt: skip
+        n, holds = splices(site, cl), t.trays * t.splices_per_tray
+        if n > holds:
+            out.append(Problem("splices", f"Closure {cl.tag} has {n} splices; a {t.name.lower()} "
+                               f"holds {holds}.", (cl.tag,), source=t.source))  # fmt: skip
+        e = _entries(site, cl)
+        if e > t.cable_entries:
+            out.append(Problem("splices", f"Closure {cl.tag} takes {e} cable ends; it has "
+                               f"{t.cable_entries} entries.", (cl.tag,),
+                               source=t.source))  # fmt: skip
+    return out
+
+
+SCHEDULE_HEADER = ("Cable", "Type", "Count", "From", "To", "Route", "Length (m)", "Slack (m)",
+                   "Reels", "Marks (m)")  # fmt: skip
+
+
+def schedule(site) -> list[tuple]:
+    """The outside plant cable schedule: a row for each placed cable, with the columns of
+    ``SCHEDULE_HEADER``; ``Reels`` lists each reel's length, ``Marks`` the sequential marking
+    at its two ends.
+
+    Parameters
+    ----------
+    site
+        A ``spaces.site.Site``.
+
+    Returns
+    -------
+    list[tuple]
+        The rows.
+    """
+    rows = []
+    for p in getattr(site, "cables", ()):
+        c, ms = p.type, marks(site, p)
+        count = f"{c.fibers}F" if c.fibers else f"{c.pairs} pr"
+        slack = sum(s.length_m for s in p.slack)
+        rs = " + ".join(f"{r.length_m:.0f}" for r in reels(site, p))
+        rows.append((p.name, c.label, count, ms[0].at, ms[-1].at, ", ".join(p.path),
+                     f"{length_m(site, p):.1f}", f"{slack:.1f}", rs,
+                     f"{ms[0].arrive_m:.0f} to {ms[-1].leave_m:.0f}"))  # fmt: skip
+    return rows
