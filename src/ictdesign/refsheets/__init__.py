@@ -6,7 +6,8 @@ its drawing, alt text, notes and the sources of every value on it. The same libr
 always draws a sheet the same way, byte for byte, so a sheet can be pinned in a test and
 regenerated when its data improves; nothing on it is typed by hand. ``page(fmt)`` lays it out
 on a social image size or a paper size from ``FORMATS``. A ``LinkCard`` (``refsheets.cards``)
-is the 1200 × 630 px picture a page shows when it is shared, as each blog post's is.
+is the 1200 × 630 px picture a page shows when it is shared, as each blog post's is; a
+``ReleaseCard`` is a release announcement's, its highlights in labeled drawings.
 
 >>> len(SHEETS), sorted(SHEETS)[:3]
 (21, ['connector-field-guide', 'connector-types', 'copper-channel'])
@@ -16,7 +17,7 @@ is the 1200 × 630 px picture a page shows when it is shared, as each blog post'
 
 from collections.abc import Callable
 
-from .cards import LinkCard
+from .cards import Highlight, LinkCard, ReleaseCard
 from .connector_types import connector_types
 from .connectors import connector_field_guide
 from .copper_channel import copper_channel
@@ -106,7 +107,7 @@ def sheet(slug: str) -> ReferenceSheet:
 __all__ = [
     "CREDIT", "LICENSE", "LICENSE_URL", "YEAR", "credit", "notice",
     "FORMATS", "Format", "LinkCard", "Problem", "ReferenceSheet", "ReferenceSheetError",
-    "format_of",
+    "format_of", "Highlight", "ReleaseCard",
     "DataTable", "Field", "DataSheetError",
     "SHEETS", "sheet", "connector_field_guide", "connector_types", "poe_at_a_glance",
     "mpo_polarity", "fiber_cables", "fiber_color_code", "pluggable_form_factors",

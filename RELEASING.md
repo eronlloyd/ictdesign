@@ -44,18 +44,23 @@ list into the release pull request's description:
 5. **Outputs that carry the version.** Run `scripts/refsheet_data.py` (the sheets on the
    Resources page and their data), `scripts/docs_outputs.py` (the README's images too) and
    `scripts/docs_images.py`.
-6. **Lock file.** If a local uv rewrote the `revision` in `uv.lock`, put it back.
-7. **Checks.** `uv run pytest -q` (the docs doctests included) and CI are green.
-8. **Merge** to `main`. On the merge commit, check the version, its changelog section, and that
+6. **Release card.** In the release post's front matter, list two to four `highlights` (a
+   label and a drawing each, the headline features first) for the picture the post shows when
+   it is shared, then run `scripts/docs_cards.py` and look at
+   `docs/blog/images/cards/<slug>.png` at about 500 px wide (see *Link preview cards* in
+   `docs/contributing.md`). Its notice carries the post's year.
+7. **Lock file.** If a local uv rewrote the `revision` in `uv.lock`, put it back.
+8. **Checks.** `uv run pytest -q` (the docs doctests included) and CI are green.
+9. **Merge** to `main`. On the merge commit, check the version, its changelog section, and that
    `changelog.d/` holds only its README: a pull request merged after the release pull request
    leaves its fragment there, and it belongs in this version's section.
-9. **Tag** the merge commit right away, since the docs site has already deployed it:
-   `git tag -a v0.0.1 -m "ictdesign 0.0.1" && git push origin v0.0.1`.
-10. The *Release* workflow builds, tests and checks the package, then waits. Approve the *pypi*
+10. **Tag** the merge commit right away, since the docs site has already deployed it:
+    `git tag -a v0.0.1 -m "ictdesign 0.0.1" && git push origin v0.0.1`.
+11. The *Release* workflow builds, tests and checks the package, then waits. Approve the *pypi*
     deployment in the run's page; the package is uploaded with attestations, and the *GitHub
     release* workflow publishes the version's changelog section as its notes.
-11. Check https://pypi.org/project/ictdesign/ and install it in a fresh environment.
-12. **Close** the milestone, and merge `main` into every open `release/*` branch.
+12. Check https://pypi.org/project/ictdesign/ and install it in a fresh environment.
+13. **Close** the milestone, and merge `main` into every open `release/*` branch.
 
 A version can never be re-uploaded to PyPI, only yanked, so a bad release is fixed with a new
 version.
