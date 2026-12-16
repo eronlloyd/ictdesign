@@ -100,7 +100,7 @@ def verify(route, layout: Layout, *, rules=None) -> list[str]:
     racks = {rack_key(layout, p): p for p in layout.racks}
     for key, end in ((route.a, traced[0][1][0] if traced else None),
                      (route.b, traced[-1][1][-1] if traced else None)):  # fmt: skip
-        p = racks.get(key)
+        p = racks.get(key, racks.get(key.split("/", 1)[0]))  # a port's rack (routing.equipment)
         if p is None:
             out.append(f"{key} is not a rack of the layout.")
             continue

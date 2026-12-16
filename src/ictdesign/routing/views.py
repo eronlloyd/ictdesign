@@ -206,6 +206,8 @@ def plan(layout: Layout, graph: Graph, routes: list[Route] | tuple[Route, ...] =
     if rules is not None:
         _rules_layer(d, graph, rules)
     for e in graph.edges:
+        if e.kind == "cabinet":  # to each port inside a cabinet: drawn only on a route
+            continue
         d.add(Polyline(tuple(p[:2] for p in e.points), style=f"graph-{e.kind}"
                        if e.kind in ("run", "fitting", "drop") else "graph-run",
                        title=f"{e.key}: {e.length_mm} mm"))  # fmt: skip
@@ -269,7 +271,7 @@ def iso(graph: Graph, routes: list[Route] | tuple[Route, ...] = (), *, title: st
         for p in layout.racks:
             boxes[rack_key(layout, p)] = p.box_mm
     for n in graph.nodes.values():
-        if n.kind != "rack":
+        if n.kind != "rack" or "/" in n.id:  # a cabinet, not a port in it (routing.equipment)
             continue
         label = n.id.removeprefix("rack:")
         if n.id in boxes:
@@ -304,7 +306,10 @@ def iso(graph: Graph, routes: list[Route] | tuple[Route, ...] = (), *, title: st
             d.add(Text((xa + xb) / 2, (ya + yb) / 2 - 140, f"{e.pathway} · {z} AFF", 130,
                        style="graph-label"))  # fmt: skip
     for e in graph.edges:
-        style = f"graph-{e.kind}" if e.kind in ("run", "fitting", "drop") else "graph-run"
+        if e.kind == "cabinet":  # to each port: drawn only where a route takes it
+            continue
+        style = (f"graph-{e.kind}" if e.kind in ("run", "fitting", "drop")
+                 else "graph-drop" if e.kind == "manager" else "graph-run")  # fmt: skip
         d.add(Polyline(tuple(_iso(p) for p in e.points), style=style,
                        title=f"{e.key}: {e.length_mm} mm"))  # fmt: skip
     for i, r in enumerate(routes):
