@@ -15,7 +15,7 @@ from .. import data
 from ..errors import ICTDesignError
 from ..units import in_to_mm, lb_per_ft_to_kg_per_m, lbf_to_n
 
-MAX_COUNT = 1000
+MAX_COUNT = 100_000  # a whole AI fabric's cords fit in one line
 MIN_OD_MM, MAX_OD_MM = in_to_mm(0.05), in_to_mm(2.0)
 MAX_WEIGHT_KG_PER_M = lb_per_ft_to_kg_per_m(5.0)  # one cable
 MAX_TENSION_N = lbf_to_n(10000.0)  # one cable
@@ -75,7 +75,7 @@ class CableLine:
 
     def __post_init__(self):
         if not 1 <= self.count <= MAX_COUNT:
-            raise FillError(f"Cable count must be between 1 and {MAX_COUNT}.")
+            raise FillError(f"Cable count must be between 1 and {MAX_COUNT:,}.")
         if not (math.isfinite(self.od_mm) and MIN_OD_MM - 1e-9 <= self.od_mm <= MAX_OD_MM + 1e-9):
             raise FillError(f"Outside diameter must be between {MIN_OD_MM:g} and {MAX_OD_MM:g} mm.")
         w = self.weight_kg_per_m
