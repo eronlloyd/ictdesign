@@ -817,6 +817,10 @@ def test_release_card_crops_a_tile_and_rejects_what_it_cannot_lay_out():
     (blue,) = [it for it, _, _ in d.walk() if getattr(it, "fill", None) == "#3355aa"]
     # the box's middle half fills the tile, so the whole box reaches past the clip
     assert blue.w > clip[2] and blue.x < clip[0]
+    # three tiles in a grid: the third takes the whole last row
+    three = ReleaseCard("1.0", "Three boxes", _release_tiles(3), year="2026").page()
+    tiles_w = [it.w for it, _, _ in three.walk() if getattr(it, "fill", None) == "#ffffff"]
+    assert len(tiles_w) == 3 and tiles_w[2] > 2 * tiles_w[0]
     with pytest.raises(ReferenceSheetError, match="2 to 4"):
         ReleaseCard("1.0", "One box", tiles[:1])
     with pytest.raises(ReferenceSheetError, match="2 to 4"):

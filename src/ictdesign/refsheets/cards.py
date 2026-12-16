@@ -11,10 +11,10 @@ The docs site draws one for every blog post (``scripts/docs_cards.py``).
 A ``ReleaseCard`` is the card of a release announcement: like a video's thumbnail, it says
 what the release brings at a glance, with the version large, a short headline and two to four
 ``Highlight`` tiles, each a drawing the release makes with a label of a few words. It has
-three ``LAYOUTS``: ``grid`` (the version beside a 2 × 2 grid of tiles), ``hero`` (one tile
-large, the others small beside the version) and ``strip`` (the headline across the top, the
-tiles in a row under it). It is set on a dark ground, so it stands out in a light feed and
-its white tiles in a dark one.
+three ``LAYOUTS``: ``grid`` (the version beside a 2 × 2 grid of tiles; an odd tile out takes
+the last row), ``hero`` (one tile large, the others small beside the version) and ``strip``
+(the headline across the top, the tiles in a row under it). Its deep blue ground stands apart
+in light and dark feeds alike.
 
 >>> from ictdesign.draw import Drawing, Rect
 >>> body = Drawing(view=(0, 0, 100, 50)).add(Rect(0, 0, 100, 50, fill="#257de0"))
@@ -239,10 +239,10 @@ class Highlight:
 
 
 def _bold(d: Drawing, x: float, y: float, text: str, size: float, color: str, **kw) -> None:
-    """Text set bold: the bundled face has one weight, so the letters get a thin halo of
-    their own color."""
-    d.add(Text(x, y, text, size, color=color, halo=color, halo_width=size * 0.03,
-               layer="labels", **kw))  # fmt: skip
+    """Text set bold: the bundled face has one weight, so the letters are set three times,
+    a hair apart."""
+    for dx in (-0.025, 0.0, 0.025):
+        d.add(Text(x + dx * size, y, text, size, color=color, layer="labels", **kw))
 
 
 @dataclass(frozen=True, slots=True)
@@ -385,8 +385,10 @@ class ReleaseCard:
             r, c = divmod(i, cols)
             x = x0 + c * (tw + gap)
             y = top + r * (th + label_h + gap)
-            _fit(d, h.body, (x, y, tw, th), styles, edge=None, rx=1.2, crop=h.crop)
-            self._label(d, x, y + th + 2.0, tw, h.label, 5.6)
+            # an odd tile out takes the whole last row
+            w_i = 2 * tw + gap if len(hs) % 2 and i == len(hs) - 1 else tw
+            _fit(d, h.body, (x, y, w_i, th), styles, edge=None, rx=1.2, crop=h.crop)
+            self._label(d, x, y + th + 2.0, w_i, h.label, 5.6)
         return d
 
     def _hero(self) -> Drawing:
