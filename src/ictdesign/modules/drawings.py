@@ -48,8 +48,9 @@ import copy as _copy
 from collections.abc import Iterable, Sequence
 from typing import TYPE_CHECKING
 
-from ..draw import INK, Circle, Drawing, Line, Meta, Polygon, Text
+from ..draw import INK, Circle, Dim, Drawing, Line, Meta, Polygon, Text
 from ..draw.sheets import NOTES_MM, Column, Sheet, SheetSet, Table, View
+from ..draw.text import text_width
 from ..parts.assembly import BOM_HEADER, Occurrence
 from ..spaces.floor import Floor, Layout, floor_plan, rect
 from .checks import check
@@ -208,6 +209,7 @@ def stamped_plan(layout: Layout, copies: Iterable[Occurrence], *, links: Sequenc
     d = floor_plan(lo, color_by, title=title or f"{layout.floor.name}: stamped plan")
     size = max([_size(c.type) for c in copies] or [60.0])
     at = {}
+    labels = len(d.items)
     for c in copies:
         _outline(d, c, size)
         at.update({p.name: p for p in placed(c)})
@@ -220,8 +222,49 @@ def stamped_plan(layout: Layout, copies: Iterable[Occurrence], *, links: Sequenc
         d.add(Line(a.x_mm, a.y_mm, b.x_mm, b.y_mm, stroke=KIND_COLORS.get(a.kind, INK),
                    width=size * 0.1, dash=True, layer=f"{_LAYER}/links",
                    title=f"{link.source} → {link.load}"))  # fmt: skip
+    _declutter(d, labels, [p.box_mm for p in lo.racks])
     d.fit()
     return d
+
+
+_ROW_LABELS = ("row-label", "cold-aisle-label", "hot-aisle-label")
+
+
+def _text_box(t: Text) -> tuple[float, float, float, float]:
+    w = text_width(t.text, t.size)
+    x0 = {"start": t.x, "middle": t.x - w / 2, "end": t.x - w}[t.anchor]
+    return (x0, t.y - t.size * 0.6, x0 + w, t.y + t.size * 0.6)
+
+
+def _declutter(d: Drawing, start: int, racks: list) -> None:
+    """Drop the floor plan's row and aisle labels and aisle dimensions (the items before
+    ``start``) that copies touching side by side push onto a neighbor's racks or onto a copy's
+    own label: the copy labels and the legend name them already."""
+    copy_labels = [_text_box(t) for t in d.items[start:]
+                   if isinstance(t, Text) and t.layer == f"{_LAYER}/labels"]  # fmt: skip
+
+    def hits(box, boxes) -> bool:
+        return any(box[0] < b[2] and b[0] < box[2] and box[1] < b[3] and b[1] < box[3]
+                   for b in boxes)  # fmt: skip
+
+    keep = []
+    for i, item in enumerate(d.items):
+        if i < start and isinstance(item, Text) and item.style in _ROW_LABELS:
+            box = _text_box(item)
+            if hits(box, copy_labels) or (item.style == "row-label" and hits(box, racks)):
+                continue
+        if (
+            i < start
+            and isinstance(item, Dim)
+            and item.vertical
+            and item.layer == "spaces/dimensions"
+            and item.x1 == item.x2
+        ):
+            y0, y1 = sorted((item.y1, item.y2))
+            if hits((item.x1 - 300.0, y0, item.x1 + 50.0, y1), copy_labels + racks):
+                continue
+        keep.append(item)
+    d.items[:] = keep
 
 
 def interface_table(module: Module, title: str = "Interfaces") -> Table:

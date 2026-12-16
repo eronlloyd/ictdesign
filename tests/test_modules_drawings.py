@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from ictdesign.draw import Circle, Line, Polygon
+from ictdesign.draw import Circle, Line, Polygon, Text
 from ictdesign.draw.sheets import Project, SheetSet
 from ictdesign.modules import (
     Interface,
@@ -82,6 +82,12 @@ def test_stamped_plan_outlines_copies_and_draws_links_without_touching_the_layou
     assert [o.meta.id for o in outlines] == ["module:POD-1", "module:POD-2"]
     [link] = [it for it in d.items if isinstance(it, Line) and it.layer.endswith("links")]
     assert (link.x1, link.y1, link.x2, link.y2) == (1500, 4540, 6000, 2270)
+
+
+def test_stamped_plan_drops_row_labels_that_land_on_a_neighbor():
+    d = stamped_plan(hall(), grid(pod(), 1, 2, names="POD-{n}"))
+    rows = [it.text for it in d.items if isinstance(it, Text) and it.style == "row-label"]
+    assert rows == ["POD-1 A", "POD-1 B"]  # POD-2's would sit on POD-1's racks
 
 
 def test_interface_table_lists_ratings():

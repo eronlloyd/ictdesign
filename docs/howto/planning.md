@@ -426,3 +426,6 @@ option is feasible, so a case can run in CI each time its file changes.
 The availability classes wait to be checked against ANSI/BICSI 002 itself
 ([#198](https://github.com/eronlloyd/ictdesign/issues/198)), and with them the
 redundancy each path carries.
+
+To build the halls of whole copies of one pod or row, with each copy placed on the hall's floor,
+see [Stamp a pod across a data hall](modules.md#plan-halls-in-whole-pods).
