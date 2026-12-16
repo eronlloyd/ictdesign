@@ -1,0 +1,63 @@
+# ANSI/TIA-569, Telecommunications Pathways and Spaces: the provisions the library checks or
+# plans to check, one discrete point per row, cited by clause and never quoted (#639).
+#
+# [[provision]]: point = the provision's path in this file ("/" between levels); clause =
+#   the clause cited, "pending" until confirmed; kind = requirement, recommendation,
+#   permission or information; summary = our own words; check = the library check that tests
+#   it; coverage = covered, partial, not-covered or out-of-scope (a parent's comes from its
+#   children). Every row is proposed until reviewed, and the kinds are our reading, to be
+#   confirmed against the standard.
+
+[document]
+slug = "tia-569"
+name = "ANSI/TIA-569, Telecommunications Pathways and Spaces"
+edition = "E"
+authority = "standard"
+source = "ANSI/TIA-569-E, clauses as cited by data/routing_rules.toml; needs validation (#639)"
+
+[[provision]]
+point = "pathways"
+kind = "information"
+summary = "Pathways in buildings"
+source = "ANSI/TIA-569-E, pathways; data/routing_rules.toml (needs validation, pending)"
+
+[[provision]]
+point = "pathways/clear-of-other-services"
+kind = "requirement"
+summary = "Pathways kept clear of other trades' services and structure"
+check = "routing.rules:keepout"
+coverage = "covered"
+source = "ANSI/TIA-569-E, pathways (clause to confirm); data/routing_rules.toml keepout (needs validation, pending)"
+
+[[provision]]
+point = "pathways/lighting-separation"
+kind = "requirement"
+summary = "Pathways separated from fluorescent lighting fixtures"
+check = "routing.rules:lighting-clearance"
+coverage = "covered"
+source = "ANSI/TIA-569-E (clause to confirm); data/routing_rules.toml lighting-clearance (needs validation, pending)"
+
+[[provision]]
+point = "pathways/power-separation"
+kind = "recommendation"
+summary = "Pathways separated from power wiring"
+check = "routing.rules:power-separation"
+coverage = "covered"
+source = "ANSI/TIA-569-E, separation from power (clause to confirm); data/routing_rules.toml power-separation (needs validation, pending)"
+
+[[provision]]
+point = "pathways/stacking-depth"
+kind = "requirement"
+summary = "Cables in a tray stacked no deeper than a limit"
+check = "routing.rules:stacking-depth"
+coverage = "covered"
+source = "ANSI/TIA-569-E (clause to confirm); data/routing_rules.toml stacking-depth (needs validation, pending)"
+
+[[provision]]
+point = "pathways/firestop"
+kind = "requirement"
+summary = "Penetrations of rated barriers firestopped with a listed system"
+check = "routing.rules:firestop"
+coverage = "partial"
+note = "The check finds the penetration; choosing the listed system is pathways.firestop's."
+source = "ANSI/TIA-569-E, firestopping (clause to confirm); data/routing_rules.toml firestop (needs validation, pending)"
