@@ -5,7 +5,6 @@ authors:
 categories:
   - New features
 slug: cross-connects-and-splices-in-text
-draft: false
 description: "The cables of a cross-connect and the splices in a closure, each written as plain text that reads into the models the library draws."
 tags:
   - cabling

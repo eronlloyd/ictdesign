@@ -47,6 +47,6 @@ Every error the library raises for a value it rejects is an ``ICTDesignError`` (
 
 from .errors import ICTDesignError
 
-__version__ = "0.5.2"
-__release_date__ = "2026-12-13"  # this version's date in CHANGELOG.md, set with the version
+__version__ = "0.5.3"
+__release_date__ = "2026-12-16"  # this version's date in CHANGELOG.md, set with the version
 __all__ = ["ICTDesignError", "__version__", "__release_date__"]

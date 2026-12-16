@@ -5,7 +5,6 @@ authors:
 categories:
   - Milestones
 slug: 0-5-2-connectors-and-form-factors
-draft: false
 description: "Version 0.5.2 adds six fiber connectors, a reference sheet of every connector type, and pluggable form factors from SFP to OSFP-XD."
 tags:
   - parts

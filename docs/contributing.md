@@ -142,9 +142,13 @@ These are how the library is already written. Reviewers check them.
   Ruff's `D` rules check the sections; the summary may wrap onto a second line and says what
   the function gives (*The fiber's loss in dB.*), not a command.
 - **Tests and changelog.** Every change adds tests ([testing](#testing)) and a changelog
-  fragment: a file in [`changelog.d/`](https://github.com/eronlloyd/ictdesign/blob/main/changelog.d/README.md),
-  never an edit to `CHANGELOG.md`, so pull requests don't conflict. A change with nothing for
-  users to read (a test or CI fix) carries the `no changelog` label instead.
+  fragment: a file in
+  [`changelog.d/`](https://github.com/eronlloyd/ictdesign/blob/main/changelog.d/README.md),
+  never an edit to `CHANGELOG.md`, so pull requests don't conflict. The changelog covers what
+  the package and its user docs change, not how the project is built or run, and never a
+  non-public address ([what goes in](https://github.com/eronlloyd/ictdesign/blob/main/changelog.d/README.md#what-goes-in-the-changelog)).
+  A change with nothing for users to read (a test, CI or docs-site fix) carries the
+  `no changelog` label instead.
 
 ## Testing
 
@@ -354,11 +358,19 @@ URLs from `site_url`.
 ## Publish a post
 
 A new post starts as a draft: put `draft: true` in its front matter, after the `slug`, and
-merge it like any other page. Zensical leaves drafts out of the site, and
-`tests/test_docs.py` fails on a post that doesn't say `draft: true` or `draft: false`.
+merge it like any other page. Zensical leaves drafts out of the site.
 
 - Preview drafts with `uv run zensical serve`, which shows them.
-- Publish by a pull request that sets `draft: false`. The site updates when it merges.
+- Publish by a pull request that removes the `draft: true` line. The site updates when it
+  merges.
+- Never write `draft: false`: Zensical lets it override the date check below, so it publishes
+  a post at once, even one dated in the future. `tests/test_docs.py` fails on it, and the Docs
+  workflow fails before deploying a site that shows a draft or a post dated in the future
+  (`scripts/check_blog_site.py`). Before that build, it runs `tests/test_blog_build.py`, which
+  builds small blogs with our blog settings and checks every kind of draft and future date
+  stays out of the pages, sitemap and search index, and `tests/test_blog_config.py`, which
+  checks those settings. After each deploy, the same script checks the live site with
+  `--live`.
 - To schedule instead, give the post a future `date` in the same pull request. A post dated in
   the future stays off the site (`draft_if_future_date` in `zensical.toml`) until the daily
   docs build at 09:15 UTC after its date. Times are UTC, since the build compares them with

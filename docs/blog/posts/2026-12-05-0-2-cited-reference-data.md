@@ -5,7 +5,6 @@ authors:
 categories:
   - Milestones
 slug: 0-2-cited-reference-data
-draft: false
 description: "Version 0.2 moved every product and reference value into data files that cite their source, and checks sidewall pressure and bend radius on every pull."
 tags:
   - data

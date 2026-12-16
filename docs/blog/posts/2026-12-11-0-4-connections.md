@@ -5,7 +5,6 @@ authors:
 categories:
   - Milestones
 slug: 0-4-connections
-draft: false
 description: "Version 0.4 models a design end to end: cable assemblies, channels from port to port, racks, data halls and copper, each checked, labeled, drawn and sent to NetBox."
 card: ../images/trace-path.svg
 tags:
