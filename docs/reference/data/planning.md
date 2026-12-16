@@ -46,7 +46,7 @@ replaces them.
 
 ## `[[system]]`
 
-4 rows.
+7 rows.
 
 | `slug` | `name` | `node_kw` | `node_weight_kg` | `width_mm` | `depth_mm` | `rack_kw` | `liquid_fraction` | Source |
 |---|---|---|---|---|---|---|---|---|
@@ -54,6 +54,9 @@ replaces them.
 | dgx-h200 | DGX H200, four to a rack | 10.2 | 130.45 | 600 | 1200 |  |  | [2] |
 | dgx-b200 | DGX B200, four to a rack | 14.3 | 142.4 | 600 | 1200 |  |  | [3] |
 | dgx-gb200 | DGX GB200 NVL72 rack |  |  | 600 | 1068 | 120 | 0.85 | [4] |
+| dgx-b300-xdr | DGX B300, four to a rack | 14 |  | 600 | 1068 |  |  | [5] |
+| dgx-gb300 | DGX GB300 NVL72 rack |  |  | 600 | 1068 | 150 | 0.85 | [6] |
+| dgx-vera-rubin-nvl72 | DGX Vera Rubin NVL72 rack |  |  | 600 | 1068 | 250 | 0.85 | [7] |
 
 **Sources**
 
@@ -61,6 +64,9 @@ replaces them.
 2. NVIDIA DGX H100/H200 System User Guide, Introduction (one table for both): 10.2 kW max, 130.45 kg (287.6 lb) max, 8U, air cooled; https://docs.nvidia.com/dgx/dgxh100-user-guide/introduction-to-dgxh100.html; 600 × 1200 mm rack assumed
 3. NVIDIA DGX B200 User Guide, Introduction: 14.3 kW max, 142.4 kg (313.9 lb) max, 10U, air cooled; https://docs.nvidia.com/dgx/dgxb200-user-guide/introduction-to-dgxb200.html; 600 × 1200 mm rack assumed
 4. NVIDIA DGX GB200 User Guide, Hardware: rack power about 120 kW, 18 compute trays, CPUs and GPUs on cold plates, networking and storage air cooled; https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html; footprint 600 × 1068 mm from the Supermicro SuperCluster GB200 NVL72 datasheet (operating power 125 to 135 kW); the 0.85 liquid share is an assumption, as no maker states it
+5. NVIDIA DGX SuperPOD with DGX B300 XDR reference architecture, DGX SuperPOD Architecture: four DGX B300 to a rack, rack-level power about 56 kW (14 kW a node); NVIDIA Data Center Best Practices with DGX B300: high density 58 kW average, 76 kW peak a rack, rack 600 mm wide and 1068 mm deep without the rear-door heat exchanger. Air cooled with RDHx
+6. NVIDIA DGX SuperPOD with DGX GB300 reference architecture: each SU of eight DGX GB300 NVL72 racks requires a TDP of 1.2 MW (150 kW a rack); footprint as DGX GB200 (assumed); the 0.85 liquid share is assumed as for GB200, as no maker states it
+7. NVIDIA DGX SuperPOD with DGX Vera Rubin NVL72 reference architecture: each SU of eight DGX Vera Rubin NVL72 racks requires a TDP of about 2 MW (250 kW a rack); footprint as DGX GB200 (assumed); the 0.85 liquid share is assumed as for GB200, as no maker states it
 
 ## `[[default]]`
 

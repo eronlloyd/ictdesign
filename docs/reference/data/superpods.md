@@ -21,7 +21,9 @@ eth_gbps), the compute leaves per SU and each one's uplinks, the links each stor
 takes each way, the management leaves and their uplinks (one to each spine when absent),
 the switch radix at eth_gbps, and, for each size NVIDIA tabulates (eth_sus), its spines
 and storage leaves. The OOB network takes oob_node_ports per node and oob_rack_ports more
-in each node rack, under oob_spines spines. eth_source cites it.
+in each node rack, under oob_spines spines. eth_source cites it. A row NVIDIA gives only the
+nodes' Ethernet ports for (eth_node_ports and eth_gbps, no eth_sus) has no Ethernet fabric
+built, but planning.trays counts those ports.
 
 The counts each row is tested against are NVIDIA's published tables (tests/test_rail.py).
 Rows marked provisional have no published table to test against; their layout is inferred
@@ -32,17 +34,17 @@ from the reference architecture's text (needs validation, #190).
 
 10 rows.
 
-| `slug` | `name` | `nodes_per_su` | `nodes_per_rack` | `gpus_per_node` | `rails` | `leaves_per_rail` | `planes` | `gbps` | `switch_ports` | `tiers` | `management_links` | `optic` | `node_type` | `switch_type` | `eth_node_ports` | `eth_gbps` | `eth_leaves_per_su` | `eth_leaf_uplinks` | `eth_storage_links` | `eth_management_leaves` | `eth_switch_ports` | `oob_node_ports` | `oob_spines` | `eth_management_uplinks` | `eth_sus` | `eth_spines` | `eth_storage_leaves` | `oob_rack_ports` | `eth_source` | Source |
+| `slug` | `name` | `nodes_per_su` | `nodes_per_rack` | `gpus_per_node` | `rails` | `leaves_per_rail` | `planes` | `gbps` | `switch_ports` | `tiers` | `management_links` | `optic` | `node_type` | `switch_type` | `eth_node_ports` | `eth_gbps` | `eth_source` | `eth_leaves_per_su` | `eth_leaf_uplinks` | `eth_storage_links` | `eth_management_leaves` | `eth_switch_ports` | `oob_node_ports` | `oob_spines` | `eth_management_uplinks` | `eth_sus` | `eth_spines` | `eth_storage_leaves` | `oob_rack_ports` | Source |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | dgx-h100 | DGX SuperPOD with DGX H100 | 32 | 4 | 8 | 8 | 1 | 1 | 400 | 64 | 2 | 4 | ndr-400g-sr4 | nvidia-dgx-h100 | nvidia-qm9700 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | [1] |
 | dgx-h200 | DGX SuperPOD with DGX H200 | 32 | 4 | 8 | 8 | 1 | 1 | 400 | 64 | 2 | 4 | ndr-400g-sr4 | nvidia-dgx-h200 | nvidia-qm9700 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | [2] |
 | dgx-b200 | DGX SuperPOD with DGX B200 | 32 | 4 | 8 | 8 | 1 | 1 | 400 | 64 | 2 | 4 | ndr-400g-sr4 | nvidia-dgx-b200 | nvidia-qm9700 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | [3] |
 | dgx-b300-xdr | DGX SuperPOD with DGX B300, XDR | 72 | 4 | 8 | 8 | 1 | 1 | 800 | 144 | 2 |  | xdr-800g-dr4 | nvidia-dgx-b300 | nvidia-q3400 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | [4] |
 | dgx-b300-ndr | DGX SuperPOD with DGX B300, NDR (provisional) | 64 | 4 | 8 | 8 | 2 | 2 | 400 | 64 | 2 |  | ndr-400g-sr4 | nvidia-dgx-b300-ndr | nvidia-qm9700 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | [5] |
-| dgx-gb200 | DGX SuperPOD with DGX GB200 NVL72 | 144 | 18 | 4 | 4 | 8 | 1 | 400 | 64 | 3 |  | ndr-400g-sr4 | nvidia-gb200-compute-tray | nvidia-qm9700 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | [6] |
-| dgx-gb300 | DGX SuperPOD with DGX GB300 NVL72 | 144 | 18 | 4 | 4 | 2 | 1 | 800 | 144 | 2 |  | xdr-800g-sr4 | nvidia-gb300-compute-tray | nvidia-q3400 | 2 | 400 | 4 | 24 | 64 | 2 | 128 | 1 | 2 | 24 | [2, 4, 8, 16] | [4, 8, 12, 24] | [2, 2, 4, 8] | 9 | NVIDIA DGX SuperPOD reference architecture, DGX GB300: Table 4 (spines, compu… | [7] |
-| dgx-vera-rubin-nvl72 | DGX SuperPOD with DGX Vera Rubin NVL72 | 144 | 18 | 4 | 4 | 2 | 2 | 800 | 144 | 2 |  | xdr-800g-sr4 | nvidia-vera-rubin-compute-tray | nvidia-q3400 | 2 | 400 | 4 | 24 | 64 | 2 | 128 | 1 | 2 | 24 | [2, 4, 8, 18] | [4, 8, 12, 24] | [2, 2, 4, 8] | 9 | NVIDIA DGX SuperPOD reference architecture, DGX Vera Rubin NVL72: Table 4 (sp… | [8] |
-| dgx-rubin-nvl8 | DGX SuperPOD with DGX Rubin NVL8 | 72 | 2 | 8 | 8 | 1 | 1 | 800 | 144 | 2 |  | xdr-800g-sr4 | nvidia-dgx-rubin-nvl8 | nvidia-q3400 | 2 | 400 | 4 | 24 | 64 | 2 | 128 | 1 | 2 |  | [1, 2, 4, 8] | [2, 4, 8, 16] | [2, 2, 2, 2] |  | NVIDIA DGX SuperPOD reference architecture, DGX Rubin NVL8, network fabrics: … | [9] |
+| dgx-gb200 | DGX SuperPOD with DGX GB200 NVL72 | 144 | 18 | 4 | 4 | 8 | 1 | 400 | 64 | 3 |  | ndr-400g-sr4 | nvidia-gb200-compute-tray | nvidia-qm9700 | 4 | 200 | NVIDIA DGX SuperPOD reference architecture, DGX GB200: Key Components (two Bl… |  |  |  |  |  |  |  |  |  |  |  |  | [6] |
+| dgx-gb300 | DGX SuperPOD with DGX GB300 NVL72 | 144 | 18 | 4 | 4 | 2 | 1 | 800 | 144 | 2 |  | xdr-800g-sr4 | nvidia-gb300-compute-tray | nvidia-q3400 | 2 | 400 | NVIDIA DGX SuperPOD reference architecture, DGX GB300: Table 4 (spines, compu… | 4 | 24 | 64 | 2 | 128 | 1 | 2 | 24 | [2, 4, 8, 16] | [4, 8, 12, 24] | [2, 2, 4, 8] | 9 | [7] |
+| dgx-vera-rubin-nvl72 | DGX SuperPOD with DGX Vera Rubin NVL72 | 144 | 18 | 4 | 4 | 2 | 2 | 800 | 144 | 2 |  | xdr-800g-sr4 | nvidia-vera-rubin-compute-tray | nvidia-q3400 | 2 | 400 | NVIDIA DGX SuperPOD reference architecture, DGX Vera Rubin NVL72: Table 4 (sp… | 4 | 24 | 64 | 2 | 128 | 1 | 2 | 24 | [2, 4, 8, 18] | [4, 8, 12, 24] | [2, 2, 4, 8] | 9 | [8] |
+| dgx-rubin-nvl8 | DGX SuperPOD with DGX Rubin NVL8 | 72 | 2 | 8 | 8 | 1 | 1 | 800 | 144 | 2 |  | xdr-800g-sr4 | nvidia-dgx-rubin-nvl8 | nvidia-q3400 | 2 | 400 | NVIDIA DGX SuperPOD reference architecture, DGX Rubin NVL8, network fabrics: … | 4 | 24 | 64 | 2 | 128 | 1 | 2 |  | [1, 2, 4, 8] | [2, 4, 8, 16] | [2, 2, 2, 2] |  | [9] |
 | amd-helios | AMD Helios (provisional) | 144 | 18 | 4 | 12 | 3 | 1 | 800 | 128 | 3 |  | 800gbase-dr8 | amd-helios-compute-tray | generic-switch-128x800g |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | [10] |
 
 **Sources**

@@ -16,7 +16,9 @@
 # takes each way, the management leaves and their uplinks (one to each spine when absent),
 # the switch radix at eth_gbps, and, for each size NVIDIA tabulates (eth_sus), its spines
 # and storage leaves. The OOB network takes oob_node_ports per node and oob_rack_ports more
-# in each node rack, under oob_spines spines. eth_source cites it.
+# in each node rack, under oob_spines spines. eth_source cites it. A row NVIDIA gives only the
+# nodes' Ethernet ports for (eth_node_ports and eth_gbps, no eth_sus) has no Ethernet fabric
+# built, but planning.trays counts those ports.
 #
 # The counts each row is tested against are NVIDIA's published tables (tests/test_rail.py).
 # Rows marked provisional have no published table to test against; their layout is inferred
@@ -126,6 +128,9 @@ optic = "ndr-400g-sr4"
 node_type = "nvidia-gb200-compute-tray"
 switch_type = "nvidia-qm9700"
 source = "NVIDIA DGX SuperPOD reference architecture, DGX GB200: Network Fabrics, Table 3 (4 SLGs of 8 leaves and 6 spines per SU, 6 core groups); nodes are compute trays"
+eth_node_ports = 4
+eth_gbps = 200
+eth_source = "NVIDIA DGX SuperPOD reference architecture, DGX GB200: Key Components (two BlueField-3 per compute tray at 2x200Gbps) and Network Fabrics (4x 200GbE per tray, two of them for storage). The Ethernet fabric's switches are not tabulated here, so it is not built"
 
 [[superpod]]
 slug = "dgx-gb300"

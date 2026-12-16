@@ -12,11 +12,13 @@
 * ``case``: a study in one TOML case file, run end to end (``ictutils plan CASE.toml``).
 * ``graphs``: the plan as space, power, cooling and network graphs, with single points of
   failure, disjoint paths and N−1 failure analysis, and export to NetworkX or Topologic.
+* ``trays``: the cable tray an AI fabric takes per route class, sized per MW of IT load like
+  power and cooling (``tray_capacity``).
 
 The roadmap for the planning tool is #197.
 """
 
-from . import case, graphs, review
+from . import case, graphs, review, trays
 from .fit import Fit, drift, fit_layout
 from .graphs import Failure, n_minus_1, power_graph, single_points_of_failure, space_graph
 from .modules import (
@@ -50,7 +52,7 @@ __all__ = ["Requirement", "Draft", "Step", "Compute", "Network", "Hall", "Power"
            "default", "OBJECTIVES", "Option", "sweep", "evaluate", "pareto", "rank", "table",
            "search", "Fit", "fit_layout", "drift", "review", "review_set", "review_pdf",
            "case", "graphs", "power_graph", "space_graph", "single_points_of_failure", "Failure",
-           "n_minus_1"]  # fmt: skip
+           "n_minus_1", "trays"]  # fmt: skip
 
 
 def __getattr__(name: str):

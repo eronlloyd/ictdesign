@@ -221,6 +221,7 @@ nav = [
       { "planning.reference" = "reference/planning/reference.md" },
       { "planning.review" = "reference/planning/review.md" },
       { "planning.sweep" = "reference/planning/sweep.md" },
+      { "planning.trays" = "reference/planning/trays.md" },
     ] },
     { "Parts" = [
       "reference/parts/index.md",
@@ -409,6 +410,7 @@ nav = [
       { "entrance.toml" = "reference/data/entrance.md" },
       { "erces.toml" = "reference/data/erces.md" },
       { "ethernet_pmds.toml" = "reference/data/ethernet_pmds.md" },
+      { "fabric_cords.toml" = "reference/data/fabric_cords.md" },
       { "fiber_colors.toml" = "reference/data/fiber_colors.md" },
       { "fiber_constructions.toml" = "reference/data/fiber_constructions.md" },
       { "fibers.toml" = "reference/data/fibers.md" },
