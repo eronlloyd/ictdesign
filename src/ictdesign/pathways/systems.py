@@ -194,7 +194,8 @@ def _sections(layout: Layout, rec: PathwaySystem) -> list[Section]:
         w = ways.get(name)
         if w is None:
             continue
-        carrier = carrier_of(w)[0]
+        # a site's ducts and spans name their own carrier; a floor's come from its products
+        carrier = carrier_of(w)[0] if hasattr(layout, "floor") else w.carrier
         for n, (a, b) in enumerate(zip(w.points, w.points[1:], strict=False), 1):
             out.append(Section(run_key(w, n), rec.name, w.name, n, len(out), (a[0], a[1]),
                                (b[0], b[1]), w.elevation_mm, w.width_mm, w.depth_mm, carrier,

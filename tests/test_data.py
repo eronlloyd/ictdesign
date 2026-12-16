@@ -48,6 +48,8 @@ def test_every_row_cites_a_source_and_slugs_are_unique(name, table):
 
 # Numbers that may be zero, and why: zero means the row has none of it.
 ZERO = {
+    ("aerial_loading", "ice_in"): "the light loading district has no ice",
+    ("aerial_loading", "temperature_f"): "the heavy loading district is at 0 °F",
     ("av_devices", "height_mm"): "a floor box sits in the floor",
     ("av_devices", "top_mm"): "a floor box sits in the floor",
     ("outlets", "height_mm"): "a floor box sits at the finished floor",

@@ -236,3 +236,67 @@ def l_to_us_gal(value: float) -> float:
         The value, in US gallons.
     """
     return value / L_PER_US_GAL
+
+
+def psf_to_pa(value: float) -> float:
+    """Pounds-force per square foot to pascals (a wind pressure).
+
+    Parameters
+    ----------
+    value
+        The value, in lbf/ft².
+
+    Returns
+    -------
+    float
+        The value, in pascals.
+    """
+    return value * N_PER_LBF / M_PER_FT**2
+
+
+def psi_to_mpa(value: float) -> float:
+    """Pounds-force per square inch to megapascals (a stress or modulus).
+
+    Parameters
+    ----------
+    value
+        The value, in lbf/in².
+
+    Returns
+    -------
+    float
+        The value, in MPa (N/mm²).
+    """
+    return value * N_PER_LBF / MM_PER_IN**2
+
+
+def f_to_c(value: float) -> float:
+    """Degrees Fahrenheit to degrees Celsius.
+
+    Parameters
+    ----------
+    value
+        The temperature, °F.
+
+    Returns
+    -------
+    float
+        The temperature, °C.
+    """
+    return (value - 32) * 5 / 9
+
+
+def c_to_f(value: float) -> float:
+    """Degrees Celsius to degrees Fahrenheit.
+
+    Parameters
+    ----------
+    value
+        The temperature, °C.
+
+    Returns
+    -------
+    float
+        The temperature, °F.
+    """
+    return value * 9 / 5 + 32
