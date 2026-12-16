@@ -1,1 +1,0 @@
-Reference sheet *PON at a glance: wavelengths, loss classes and a split worked* (`pon-at-a-glance`): GPON and XGS-PON bands on one wavelength scale, the attenuation range of every optical path loss class, the systems' rates, and a 1:32 split worked to the loss at one ONT.
