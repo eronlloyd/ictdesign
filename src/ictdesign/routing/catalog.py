@@ -13,6 +13,7 @@ draw them for review. Fixtures from later phases join as each phase lands.
 ('G1', 'G2', 'G3')
 """
 
+import random
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
@@ -70,6 +71,32 @@ def _cab(lay: Layout, name: str, x: float, y: float, facing: str = "south") -> P
 
 def _tray(name: str, pts, z: float, **kw) -> Way:
     return Way(name, tuple(pts), elevation_mm=z, product=kw.pop("product", LADDER), **kw)
+
+
+def hall(rows: int, per: int, pitch_mm: float = 700, seed: int = 0) -> Layout:
+    """A data hall of ``rows`` rows of ``per`` cabinets ``pitch_mm`` apart, each row under a
+    ladder tray that tees into a spine along the west wall: the layout the property tests and
+    the benchmarks (``scripts/bench_routing.py``) route on. Cabinets are named ``R<row><k>``
+    (``R0003`` is row 0, cabinet 3) and, like the pathways, added in an order shuffled by
+    ``seed``, which changes nothing a route depends on.
+
+    >>> lay = hall(2, 3)
+    >>> len(lay.racks), sorted(p.name for p in lay.pathways)
+    (6, ['Row 0', 'Row 1', 'Spine'])
+    """
+    lay = _room(per * pitch_mm + 3000, rows * 3000 + 3000)
+    rng = random.Random(seed)
+    cabs = [(f"R{r}{k:03d}" if per > 99 else f"R{r}{k:02d}", 1500 + k * pitch_mm, 1500 + r * 3000)
+            for r in range(rows) for k in range(per)]  # fmt: skip
+    rng.shuffle(cabs)
+    for name, x, y in cabs:
+        _cab(lay, name, x, y)
+    ways = [_tray(f"Row {r}", ((1000, 1700 + r * 3000), (1800 + per * pitch_mm, 1700 + r * 3000)),
+                  2400) for r in range(rows)]  # fmt: skip
+    ways.append(_tray("Spine", ((1000, 1200), (1000, 1700 + (rows - 1) * 3000)), 2400))
+    rng.shuffle(ways)
+    lay.pathways += ways
+    return lay
 
 
 def _g1() -> Fixture:
@@ -600,4 +627,4 @@ def fixture(id_: str) -> Fixture:
         raise ICTDesignError(f"No routing fixture {id_!r}; there are {', '.join(ids())}.") from None
 
 
-__all__ = ["Fixture", "fixture", "ids"]
+__all__ = ["Fixture", "fixture", "hall", "ids"]

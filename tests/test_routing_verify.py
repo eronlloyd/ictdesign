@@ -3,7 +3,6 @@ tests of the engine (#604, R3): on seeded random halls, every route passes the c
 costs what b to a costs, and the stamp ignores the order the layout was built in."""
 
 import dataclasses
-import random
 
 import pytest
 from hypothesis import HealthCheck, given, settings
@@ -12,7 +11,7 @@ from hypothesis import strategies as st
 from ictdesign.cabling.cables import CableLine
 from ictdesign.routing import RoutingError, build, shortest
 from ictdesign.routing.assign import Request, assign
-from ictdesign.routing.catalog import _cab, _room, _tray, fixture, ids
+from ictdesign.routing.catalog import _cab, _room, _tray, fixture, hall, ids
 from ictdesign.routing.verify import verify, verify_assignment
 
 # What the checker found in the catalog on its first run (2026-12-14), each a defect in the
@@ -91,21 +90,7 @@ def test_the_checker_catches_an_overfull_run():
 
 
 def _hall(rows: int, per: int, pitch_mm: int, seed: int):
-    """Rows of cabinets, each under a ladder tray that tees into a spine along the west wall,
-    pathways and racks added in an order shuffled by ``seed``."""
-    lay = _room(per * pitch_mm + 3000, rows * 3000 + 3000)
-    rng = random.Random(seed)
-    cabs = [(f"R{r}{k:02d}", 1500 + k * pitch_mm, 1500 + r * 3000)
-            for r in range(rows) for k in range(per)]  # fmt: skip
-    rng.shuffle(cabs)
-    for name, x, y in cabs:
-        _cab(lay, name, x, y)
-    ways = [_tray(f"Row {r}", ((1000, 1700 + r * 3000), (1800 + per * pitch_mm, 1700 + r * 3000)),
-                  2400) for r in range(rows)]  # fmt: skip
-    ways.append(_tray("Spine", ((1000, 1200), (1000, 1700 + (rows - 1) * 3000)), 2400))
-    rng.shuffle(ways)
-    lay.pathways += ways
-    return lay
+    return hall(rows, per, pitch_mm, seed)
 
 
 halls = st.tuples(st.integers(1, 3), st.integers(2, 5), st.sampled_from((700, 800)),

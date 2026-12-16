@@ -1,0 +1,79 @@
+name: Routing benchmarks
+# Times the routing engine on the generated halls of routing.bench.SIZES (40 to 3,200
+# cabinets) with scripts/bench_routing.py, on every OS and Python the library supports, and
+# keeps each run's JSON as an artifact (#605, R14). Pull requests don't run it: the states
+# settled are pinned on every PR by tests/test_routing_bench.py, and only timings come from
+# here. It runs nightly on main and every release/* branch that has the script, and on demand
+# from the Actions tab on any branch.
+on:
+  schedule:
+    - cron: "41 6 * * *"
+  workflow_dispatch:
+    inputs:
+      sizes:
+        description: "cabinet counts, comma separated"
+        type: string
+        default: "40,160,800,3200"
+permissions:
+  contents: read
+concurrency:
+  group: routing-bench-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  refs:
+    runs-on: ubuntu-latest
+    outputs:
+      refs: ${{ steps.pick.outputs.refs }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: pick
+        env:
+          EVENT: ${{ github.event_name }}
+        # A nightly run covers main and every release/* branch with the script; any other
+        # run, the ref it was started on.
+        run: |
+          if [ "$EVENT" = schedule ]; then
+            targets=$( (echo "main $(git rev-parse origin/main)"
+                        git for-each-ref --format='%(refname:lstrip=3) %(objectname)' \
+                          'refs/remotes/origin/release/*') )
+          else
+            targets="$GITHUB_REF_NAME $GITHUB_SHA"
+          fi
+          refs="[]"
+          while read -r ref sha; do
+            if git cat-file -e "$sha:scripts/bench_routing.py" 2>/dev/null; then
+              refs=$(jq -c --arg r "$ref" --arg s "$sha" '. + [{ref: $r, sha: $s}]' <<< "$refs")
+            fi
+          done <<< "$targets"
+          echo "refs=$refs" >> "$GITHUB_OUTPUT"
+  bench:
+    needs: refs
+    if: needs.refs.outputs.refs != '[]'
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(needs.refs.outputs.refs) }}
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python: ["3.14", "3.15"]
+    runs-on: ${{ matrix.os }}
+    name: bench (${{ matrix.target.ref }}, ${{ matrix.os }}, ${{ matrix.python }})
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.target.sha }}
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: ${{ matrix.python }}
+      - run: uv sync --locked
+      - name: Benchmark
+        shell: bash
+        env:
+          SIZES: ${{ inputs.sizes || '40,160,800,3200' }}
+        run: uv run --no-sync python scripts/bench_routing.py --sizes "$SIZES" --json bench.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: routing-bench-${{ strategy.job-index }}
+          path: bench.json
