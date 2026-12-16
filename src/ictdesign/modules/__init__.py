@@ -29,6 +29,8 @@ smaller modules), stamped on a floor as many times as the design needs, turned a
 * ``catalog``: modules as data: generic types in ``data/modules.toml`` (rows, pods, power and
   cooling blocks, a network room, a prefab hall block), ``module(slug)``, and ``loads``,
   ``dumps`` and ``load`` to keep a project's own modules in TOML.
+* ``halls``: ``plan_halls``, the planner's halls for a compute requirement built of copies
+  of one module, with each hall's copies and floor.
 * ``ifc``: ``module_ifc``, the IFC model of a floor with copies: a prefab copy as an
   ``IfcElementAssembly`` of its parts, typed by its module, a logical one as an ``IfcGroup``,
   each with its roll-up in ``ICT_Module``.
@@ -48,6 +50,7 @@ from .drawings import (
     stamped_plan,
     stamped_sheet,
 )
+from .halls import ModuleHalls, plan_halls
 from .ifc import module_ifc
 from .interfaces import (
     INTERFACE_KINDS,
@@ -93,4 +96,5 @@ __all__ = ["Module", "ModuleError", "ModuleRack", "Override", "SubModule", "arra
            "placed", "Route", "Trailer", "Opening", "Haul", "routes", "trailers",
            "transport", "KIND_COLORS", "module_layout", "module_plan", "stamped_plan",
            "interface_table", "rollup_table", "rollup_record", "bom_table", "module_sheet",
-           "stamped_sheet", "module_ifc", "catalog", "module"]  # fmt: skip
+           "stamped_sheet", "module_ifc", "catalog", "module", "ModuleHalls",
+           "plan_halls"]  # fmt: skip
