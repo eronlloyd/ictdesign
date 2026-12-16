@@ -596,6 +596,7 @@ class Layout:
     switches: list = field(default_factory=list)  # cabling.devices.AccessSwitch
     pathway_items: list = field(default_factory=list)  # pathways.drops: drops, sleeves...
     barriers: list = field(default_factory=list)  # pathways.firestop.RatedBarrier
+    plenums: list = field(default_factory=list)  # routing.rules.Plenum: air-handling spaces
     systems: list = field(default_factory=list)  # pathways.systems.PathwaySystem
 
     def ceiling(self, space: Space | None = None) -> float:
