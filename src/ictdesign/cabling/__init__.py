@@ -6,6 +6,8 @@
 * ``hybrids``: deprecated; a hybrid cable is an assembly with ``power`` now
 * ``catalog``: catalogs of assemblies and channel kits, with spec sheets and part numbers
 * ``constructions``: fiber cables by construction and fiber count, with cross-sections
+* ``osp``: outside plant cable types and where each may go: duct, microduct, lashed,
+  self-supporting or buried
 * ``connectors``: connector footprints, port layouts and patch panel faces
 * ``connections``: cables between ports, with lane-by-lane traces and duplex polarity
 * ``channels``: whole channels through assemblies and the parts that join them: checks, loss

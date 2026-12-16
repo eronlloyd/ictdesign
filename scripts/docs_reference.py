@@ -153,7 +153,7 @@ VALIDATION = {
     "erces": (373,), "transport": (548,), "modules": (548,),
     "osp_structures": (670,), "underground": (670,), "strand": (670,),
     "aerial_loading": (670,), "aerial_clearances": (670,),
-    "pole_loading": (670,),
+    "pole_loading": (670,), "osp_cables": (670,),
 }  # fmt: skip
 ISSUES = "https://github.com/eronlloyd/ictdesign/issues"
 

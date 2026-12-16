@@ -1,0 +1,216 @@
+# Outside plant cable types: typical constructions for duct, aerial, buried and microduct
+# placement. Read by ictdesign.cabling.osp (#670).
+#
+# [[cable]]: slug; label; construction (one of cabling.osp.CONSTRUCTIONS); fibers or pairs;
+# od_mm (round cable; a flat drop's width); weight_kg_per_m; max_tension_n (installation,
+# short term) and long_term_tension_n (installed); min_bend_radius_mm (installation, under
+# tension) and long_term_bend_radius_mm (installed, no tension); placements (where it may go,
+# of cabling.osp.PLACEMENTS); armored, dielectric (no metal: needs a tracer wire buried) and
+# filled (gel or water-blocked copper core); for a self-supporting cable, the longest span it
+# is typically rated for under NESC heavy loading (max_span_m). Leave a limit out when no
+# typical value applies: it is then not checked, rather than guessed.
+#
+# These are typical, rounded values of the construction across makers' data sheets, not any
+# one product: check the data sheet of the cable you buy. Fiber cable constructions follow
+# ICEA S-87-640 and Telcordia GR-20; ADSS IEEE 1222; filled copper ICEA S-84-608 (needs
+# validation).
+
+[[cable]]
+slug = "loose-tube-72"
+label = "Loose tube, single jacket, all-dielectric, 72F"
+construction = "loose-tube"
+fibers = 72
+od_mm = 11.0
+weight_kg_per_m = 0.10
+max_tension_n = 2700
+long_term_tension_n = 890
+min_bend_radius_mm = 220
+long_term_bend_radius_mm = 110
+placements = ["duct", "lashed"]
+armored = false
+dielectric = true
+filled = false
+source = "Typical of loose tube OSP cable data sheets (ICEA S-87-640, Telcordia GR-20): 600 lbf installation, 200 lbf long term, bend 20 x OD installing and 10 x OD installed; not a product; needs validation"
+
+[[cable]]
+slug = "loose-tube-144"
+label = "Loose tube, single jacket, all-dielectric, 144F"
+construction = "loose-tube"
+fibers = 144
+od_mm = 13.5
+weight_kg_per_m = 0.15
+max_tension_n = 2700
+long_term_tension_n = 890
+min_bend_radius_mm = 270
+long_term_bend_radius_mm = 135
+placements = ["duct", "lashed"]
+armored = false
+dielectric = true
+filled = false
+source = "Typical of loose tube OSP cable data sheets (ICEA S-87-640, Telcordia GR-20): 600 lbf installation, 200 lbf long term, bend 20 x OD installing and 10 x OD installed; not a product; needs validation"
+
+[[cable]]
+slug = "loose-tube-armored-144"
+label = "Loose tube, steel armored, 144F"
+construction = "armored"
+fibers = 144
+od_mm = 16.5
+weight_kg_per_m = 0.27
+max_tension_n = 2700
+long_term_tension_n = 890
+min_bend_radius_mm = 330
+long_term_bend_radius_mm = 165
+placements = ["duct", "lashed", "buried"]
+armored = true
+dielectric = false
+filled = false
+source = "Typical of armored loose tube OSP cable data sheets (ICEA S-87-640, Telcordia GR-20): corrugated steel tape armor, 600 lbf installation, 200 lbf long term, bend 20 x OD installing and 10 x OD installed; not a product; needs validation"
+
+[[cable]]
+slug = "direct-buried-96"
+label = "Loose tube, armored double jacket for direct burial, 96F"
+construction = "direct-buried"
+fibers = 96
+od_mm = 15.5
+weight_kg_per_m = 0.30
+max_tension_n = 2700
+long_term_tension_n = 890
+min_bend_radius_mm = 310
+long_term_bend_radius_mm = 155
+placements = ["buried", "duct"]
+armored = true
+dielectric = false
+filled = false
+source = "Typical of armored double jacket direct buried fiber cable data sheets (ICEA S-87-640): 600 lbf installation, 200 lbf long term, bend 20 x OD installing and 10 x OD installed; not a product; needs validation"
+
+[[cable]]
+slug = "ribbon-288"
+label = "Ribbon, central tube, all-dielectric, 288F"
+construction = "ribbon"
+fibers = 288
+od_mm = 14.0
+weight_kg_per_m = 0.16
+max_tension_n = 2700
+long_term_tension_n = 890
+min_bend_radius_mm = 280
+long_term_bend_radius_mm = 140
+placements = ["duct", "lashed"]
+armored = false
+dielectric = true
+filled = false
+source = "Typical of central tube ribbon OSP cable data sheets (ICEA S-87-640, Telcordia GR-20): 600 lbf installation, 200 lbf long term, bend 20 x OD installing and 10 x OD installed; not a product; needs validation"
+
+[[cable]]
+slug = "ribbon-864"
+label = "Rollable ribbon, all-dielectric, 864F"
+construction = "ribbon"
+fibers = 864
+od_mm = 20.5
+weight_kg_per_m = 0.33
+max_tension_n = 2700
+long_term_tension_n = 890
+min_bend_radius_mm = 410
+long_term_bend_radius_mm = 205
+placements = ["duct"]
+armored = false
+dielectric = true
+filled = false
+source = "Typical of high count rollable ribbon OSP cable data sheets (ICEA S-87-640, Telcordia GR-20): 600 lbf installation, 200 lbf long term, bend 20 x OD installing and 10 x OD installed; not a product; needs validation"
+
+[[cable]]
+slug = "adss-144"
+label = "ADSS, all-dielectric self-supporting, 144F"
+construction = "adss"
+fibers = 144
+od_mm = 15.0
+weight_kg_per_m = 0.18
+max_tension_n = 2700
+min_bend_radius_mm = 300
+long_term_bend_radius_mm = 150
+placements = ["self-support", "duct"]
+armored = false
+dielectric = true
+filled = false
+max_span_m = 150
+source = "Typical of ADSS cable data sheets (IEEE 1222) for medium spans: about 150 m (500 ft) under NESC heavy loading; the maker's sag and tension tables govern; not a product; needs validation"
+
+[[cable]]
+slug = "figure-8-96"
+label = "Figure-8, loose tube with integral steel messenger, 96F"
+construction = "figure-8"
+fibers = 96
+od_mm = 21.0
+weight_kg_per_m = 0.23
+min_bend_radius_mm = 250
+long_term_bend_radius_mm = 125
+placements = ["self-support"]
+armored = false
+dielectric = false
+filled = false
+max_span_m = 90
+source = "Typical of figure-8 fiber cable data sheets (ICEA S-87-640): integral 1/4 in messenger, od_mm the overall height of the figure-8; about 90 m (300 ft) spans under NESC heavy loading; the maker's tables govern; not a product; needs validation"
+
+[[cable]]
+slug = "micro-288"
+label = "Micro cable for air blowing, 288F"
+construction = "micro"
+fibers = 288
+od_mm = 9.0
+weight_kg_per_m = 0.07
+max_tension_n = 890
+long_term_tension_n = 270
+min_bend_radius_mm = 180
+long_term_bend_radius_mm = 90
+placements = ["microduct"]
+armored = false
+dielectric = true
+filled = false
+source = "Typical of high count blown micro cable data sheets (for 14 mm or larger microduct): 200 lbf installation; not a product; data/micro_cables.toml lists sourced products; needs validation"
+
+[[cable]]
+slug = "drop-flat-12"
+label = "Flat drop, toneable, 1-12F"
+construction = "drop"
+fibers = 12
+od_mm = 8.0
+weight_kg_per_m = 0.045
+max_tension_n = 1335
+long_term_tension_n = 445
+min_bend_radius_mm = 100
+long_term_bend_radius_mm = 50
+placements = ["duct", "self-support", "buried"]
+armored = false
+dielectric = false
+filled = false
+max_span_m = 60
+source = "Typical of flat toneable fiber drop data sheets (ICEA S-87-640, Telcordia GR-20 drop): 8 x 4 mm, od_mm its width, 300 lbf installation, 100 lbf long term, about 60 m (200 ft) aerial drop spans; not a product; needs validation"
+
+[[cable]]
+slug = "filled-copper-25-24awg"
+label = "Filled copper, 25 pair 24 AWG"
+construction = "filled-copper"
+pairs = 25
+od_mm = 14.0
+weight_kg_per_m = 0.25
+min_bend_radius_mm = 140
+long_term_bend_radius_mm = 140
+placements = ["duct", "lashed", "buried"]
+armored = false
+dielectric = false
+filled = true
+source = "Typical of filled, shielded PE-89 type copper cable data sheets (ICEA S-84-608, RUS PE-89): bend 10 x OD; makers set pulling limits by size; not a product; needs validation"
+
+[[cable]]
+slug = "filled-copper-100-24awg"
+label = "Filled copper, 100 pair 24 AWG"
+construction = "filled-copper"
+pairs = 100
+od_mm = 25.0
+weight_kg_per_m = 0.75
+min_bend_radius_mm = 250
+long_term_bend_radius_mm = 250
+placements = ["duct", "lashed", "buried"]
+armored = false
+dielectric = false
+filled = true
+source = "Typical of filled, shielded PE-89 type copper cable data sheets (ICEA S-84-608, RUS PE-89): bend 10 x OD; makers set pulling limits by size; not a product; needs validation"
