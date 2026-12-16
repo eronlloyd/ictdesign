@@ -22,6 +22,18 @@ and ``check`` holds a route's total bending between its two structures, and its 
 to the rule of ``data/underground.toml`` (ANSI/TIA-758 as specifications reproduce it; needs
 validation). A route that bends more needs a structure part way.
 
+**Pulls.** A route is one pull section, structure to structure: ``pull_run`` turns it into a
+``pathways.pull.Run`` (straights along the plan, an up or down for each change of level along
+the profile, and a bend at the sweep radius for each bend), and ``pull_cables`` pulls cables
+through one of its ducts both ways, with the tension, sidewall pressure and bend radius limits
+``pathways.pull`` checks.
+
+**Entries.** Where a route meets a hand hole, maintenance hole or pull box, its ducts enter
+through a wall: an end wall (across the structure's length) or a side wall, by the way it comes
+in (``entries``). ``check`` finds a formation wider than the wall it enters, walls whose
+entering formations add up to more than the wall, and ducts that enter above the structure's
+cover or below its floor.
+
 Routes are pathways, so ``pathways.systems`` groups them into named duct systems on the site,
 as it groups tray on a floor; routes that end at the same structure are joined.
 
@@ -34,14 +46,14 @@ as it groups tray on a floor; routes that end at the same structure are joined.
 ...                     Structure("HH-3", 80000, 50000, "handhole-30x48x36-t22")]
 >>> site.pathways += [
 ...     DuctRoute("DB-1", ((0, 0), (80000, 0)), a="MH-1", b="MH-2", formation="duct-bank",
-...               ducts=4, rows=2, elevation_mm=-750),
+...               ducts=4, rows=2, elevation_mm=-650),
 ...     DuctRoute("DR-2", ((80000, 0), (80000, 50000)), a="MH-2", b="HH-3", ducts=2,
 ...               elevation_mm=-600, profile=((20, -900), (30, -900)))]
 >>> db = site.pathways[0]
 >>> round(db.width_mm), round(db.depth_mm), db.length_m
 (457, 457, 80.0)
 >>> [(p.station_m, p.cover_mm) for p in profile_points(site, db)]
-[(0.0, 1750.0), (80.0, 750.0)]
+[(0.0, 1650.0), (80.0, 650.0)]
 >>> [(p.kind, p.refs) for p in check(site)]
 [('cover', ('DR-2',)), ('sweep', ('DR-2',))]
 >>> t = systems.create(site, "Campus ducts", connected_to="DB-1")
@@ -64,12 +76,14 @@ from ..errors import ICTDesignError
 from ..precision import EPS
 from ..problems import Problem as BaseProblem
 from . import ductbank
+from . import pull as pulling
 
 if TYPE_CHECKING:
     from ..spaces.site import Site
 
 __all__ = ["UndergroundError", "Formation", "formations", "formation", "Rule", "rule",
            "DuctRoute", "ProfilePoint", "profile_points", "bends", "end_grade_mm",
+           "pull_run", "pull_cables", "Entry", "entries",
            "Problem", "check", "SCHEDULE_HEADER", "schedule", "schedule_csv"]  # fmt: skip
 
 Point = tuple[float, float]
@@ -403,10 +417,148 @@ def bends(route: DuctRoute) -> list[tuple[str, float, float]]:
     return out
 
 
+def pull_run(route: DuctRoute, *, friction: float = pulling.DEFAULT_FRICTION) -> pulling.Run:
+    """The route as one pull section from ``a`` to ``b``: a straight for each length between
+    bends, an up or down for each change of level along its profile, and a bend round its sweep
+    radius at each bend (plan first, then profile, where both fall at one station).
+
+    Parameters
+    ----------
+    route
+        The route.
+    friction
+        The coefficient of friction, with pulling lubricant by default.
+
+    Returns
+    -------
+    pathways.pull.Run
+        The run.
+
+    Raises
+    ------
+    UndergroundError
+        The route has more sections than ``pathways.pull`` takes: put a structure part way.
+
+    Examples
+    --------
+    >>> r = DuctRoute("D", ((0, 0), (60000, 0), (60000, 40000)), elevation_mm=-900)
+    >>> [(s.kind, round(s.length_m or s.angle_deg, 1)) for s in pull_run(r).sections]
+    [('straight', 60.0), ('bend', 90.0), ('straight', 40.0)]
+    """
+    turns = sorted(bends(route), key=lambda b: (b[1], b[0] != "plan"))
+    stops = sorted({0.0, route.length_m, *(b[1] for b in turns)})
+    radius_m = route.sweep_radius_mm / 1000
+    out: list[pulling.Section] = []
+    for s0, s1 in itertools.pairwise(stops):
+        run_m = s1 - s0
+        while run_m > EPS:
+            piece = min(run_m, pulling.MAX_LENGTH_M)
+            out.append(pulling.Section.straight(round(piece, 3)))
+            run_m -= piece
+        dv = (route.top_mm(s1) - route.top_mm(s0)) / 1000
+        if abs(dv) >= 0.001:
+            out.append(pulling.Section.up(round(dv, 3)) if dv > 0
+                       else pulling.Section.down(round(-dv, 3)))  # fmt: skip
+        for _plane, at, deg in turns:
+            if abs(at - s1) <= EPS and s1 < route.length_m:
+                out.append(pulling.Section.bend(round(deg, 3), radius_m))
+    if len(out) > pulling.MAX_SECTIONS:
+        raise UndergroundError(f"{route.name} makes {len(out)} pull sections; a pull takes "
+                               f"{pulling.MAX_SECTIONS}, so put a structure part way.")  # fmt: skip
+    return pulling.Run(tuple(out), friction)
+
+
+def pull_cables(route: DuctRoute, pulls, *,
+                friction: float = pulling.DEFAULT_FRICTION) -> pulling.PullSummary:  # fmt: skip
+    """Pull cables through the route's ducts, from ``a`` to ``b`` and back: one pull for each
+    ``(label, cables)`` of ``pulls``, the cables of one pull going through one duct together.
+
+    Parameters
+    ----------
+    route
+        The route.
+    pulls
+        ``(label, cables)`` pairs, ``cables`` a sequence of ``cabling.cables.CableLine``.
+    friction
+        The coefficient of friction.
+
+    Returns
+    -------
+    pathways.pull.PullSummary
+        Each pull's tensions both ways, and whether every one is within its limits.
+
+    Examples
+    --------
+    >>> from ictdesign.cabling.cables import CableLine
+    >>> r = DuctRoute("D", ((0, 0), (150000, 0), (150000, 60000)), elevation_mm=-900)
+    >>> s = pull_cables(r, [("F-1", [CableLine.of("fiber-osp", 1)])])
+    >>> p = s.pulls[0]
+    >>> p.direction, round(p.tension_n), s.passes
+    ('feed at B, pull out at A', 64, True)
+    """
+    run = pull_run(route, friction=friction)
+    return pulling.PullSummary(run, [pulling.pull(label, list(lines), route.inside_mm, run)
+                                     for label, lines in pulls])  # fmt: skip
+
+
+@dataclass(frozen=True, slots=True)
+class Entry:
+    """Where a route's ducts come into a below-grade structure: the ``structure``, the
+    ``route``, the ``wall`` (``end`` across its length, or ``side``) and how wide that wall is
+    inside (``wall_mm``), and the formation's top and bottom there above the site datum
+    beside the structure's cover (its grade) and floor."""
+
+    structure: str
+    route: str
+    wall: str
+    wall_mm: float
+    width_mm: float
+    top_mm: float
+    bottom_mm: float
+    grade_mm: float
+    floor_mm: float
+
+
+def entries(site: Site) -> list[Entry]:
+    """Every place a duct route comes into a hand hole, maintenance hole or pull box, route by
+    route, ``a`` end first.
+
+    Parameters
+    ----------
+    site
+        A ``spaces.site.Site``.
+
+    Returns
+    -------
+    list[Entry]
+        The entries.
+    """
+    out = []
+    for w in site.pathways:
+        if not isinstance(w, DuctRoute):
+            continue
+        for end, (p, q), station in ((w.a, w.points[:2], 0.0),
+                                     (w.b, w.points[:-3:-1], w.length_m)):  # fmt: skip
+            x = _end(site, end) if end else None
+            if x is None or not getattr(x, "below_grade", False):
+                continue
+            t = x.structure_type
+            a = math.radians(x.rotation_deg)
+            vx, vy = p[0] - q[0], p[1] - q[1]  # the way the ducts come in
+            along = abs(vx * math.cos(a) - vy * math.sin(a))  # along the structure's length
+            across = abs(vx * math.sin(a) + vy * math.cos(a))
+            wall, span = (("end", t.inside_width_mm) if along >= across
+                          else ("side", t.inside_length_mm))  # fmt: skip
+            top = w.top_mm(station)
+            out.append(Entry(x.tag, w.name, wall, span, w.width_mm, top, top - w.depth_mm,
+                             x.grade_mm, x.grade_mm - t.inside_depth_mm))  # fmt: skip
+    return out
+
+
 @dataclass(frozen=True, slots=True)
 class Problem(BaseProblem):
     """Something wrong with a site's duct routes: its ``kind`` (``end``, ``cover``, ``bends``,
-    ``sweep``), a ``message`` and the names it concerns (``refs``)."""
+    ``sweep``, ``wall``, ``entry``), a ``message`` and the names it concerns (``refs``)."""
 
 
 def _gap_to(p: Point, polygon) -> float:
@@ -437,7 +589,9 @@ def _reach_mm(x) -> float:
 def check(site: Site, *, rule_slug: str = "tia-758") -> list[Problem]:
     """What is wrong with the site's duct routes: an end that names nothing on the site or
     stops away from what it names, cover shallower than the route's depth rule, more bending
-    between two structures than the rule allows, and sweeps tighter than it allows.
+    between two structures than the rule allows, sweeps tighter than it allows, and where they
+    come into structures: a formation wider than its wall, a wall whose formations add up to
+    more than it, and ducts that come in above the cover or below the floor.
 
     Parameters
     ----------
@@ -489,6 +643,25 @@ def check(site: Site, *, rule_slug: str = "tia-758") -> list[Problem]:
                                f"radius; {r.label} asks {least:.0f} mm ({r.sweep_factor:g} "
                                "times the duct's inside diameter).", (w.name,),
                                source=r.source))  # fmt: skip
+    walls: dict[tuple[str, str, int], list[Entry]] = {}
+    for e in entries(site):
+        if e.width_mm > e.wall_mm + EPS:
+            out.append(Problem("wall", f"{e.route} is {e.width_mm:.0f} mm wide; the {e.wall} wall "
+                               f"of {e.structure} it comes in by is {e.wall_mm:.0f} mm inside.",
+                               (e.route, e.structure)))  # fmt: skip
+        if e.top_mm > e.grade_mm + EPS or e.bottom_mm < e.floor_mm - EPS:
+            out.append(Problem("entry", f"{e.route} comes into {e.structure} from "
+                               f"{e.top_mm / 1000:.2f} to {e.bottom_mm / 1000:.2f} m; its walls "
+                               f"run from {e.grade_mm / 1000:.2f} m down to its floor at "
+                               f"{e.floor_mm / 1000:.2f} m.", (e.route, e.structure)))  # fmt: skip
+        walls.setdefault((e.structure, e.wall, 0), []).append(e)
+    for (tag, wall, _), group in walls.items():
+        total = sum(e.width_mm for e in group)
+        if len(group) > 1 and total > group[0].wall_mm + EPS:
+            names = tuple(e.route for e in group)
+            out.append(Problem("wall", f"{', '.join(names)} come into the {wall} walls of {tag} "
+                               f"{total:.0f} mm wide together; the walls are "
+                               f"{group[0].wall_mm:.0f} mm inside.", (*names, tag)))  # fmt: skip
     return out
 
 
