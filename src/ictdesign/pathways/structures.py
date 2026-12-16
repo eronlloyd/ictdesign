@@ -54,7 +54,7 @@ if TYPE_CHECKING:
 __all__ = ["KINDS", "ALIASES", "StructureError", "StructureType", "structure_types",
            "structure_type", "Rating", "ratings", "rating", "Setting", "settings", "setting",
            "PoleMaterial", "pole_material", "SettingDepth", "setting_depth",
-           "Structure", "ATTACHMENT_KINDS", "Attachment", "Pole", "Problem", "check",
+           "Structure", "ATTACHMENT_KINDS", "Attachment", "Guy", "Pole", "Problem", "check",
            "SCHEDULE_HEADER", "schedule", "schedule_csv"]  # fmt: skip
 
 KINDS = {
@@ -443,13 +443,43 @@ class Attachment:
             raise StructureError("An attachment's height above grade must be more than 0 m.")
 
 
+@dataclass(frozen=True, slots=True)
+class Guy:
+    """A down guy from a pole at ``height_m`` above its grade to an anchor ``lead_m`` away on
+    the plan, toward ``bearing_deg`` (counter-clockwise from east as seen on the page), of
+    ``strand`` (a row of ``data/strand.toml``), with its anchor's rated holding strength from
+    its maker (``anchor_n``; None: not checked) and a ``label``."""
+
+    height_m: float
+    lead_m: float
+    bearing_deg: float
+    strand: str = "6m"
+    anchor_n: float | None = None
+    label: str = ""
+
+    def __post_init__(self):
+        if self.height_m <= 0 or self.lead_m <= 0:
+            raise StructureError("A guy's height and lead must both be more than 0 m.")
+
+    @property
+    def direction(self) -> tuple[float, float]:
+        """The unit vector on the site grid from the pole toward the anchor (y runs south)."""
+        a = math.radians(self.bearing_deg)
+        return (math.cos(a), -math.sin(a))
+
+    @property
+    def slope_factor(self) -> float:
+        """The guy's tension per unit of horizontal pull: its length over its lead."""
+        return math.hypot(self.height_m, self.lead_m) / self.lead_m
+
+
 @dataclass
 class Pole:
     """A placed utility pole: its ``tag``, where it is on the site plan, its ``length_m``,
     ``pole_class`` and ``material`` (a ``pole_material``), the finished grade at its base
     above the site datum (``grade_mm``), how deep it is set (``depth_m``; None: by the
-    ``depth_rule`` of ``setting_depth``) and what others have attached to it
-    (``attachments``)."""
+    ``depth_rule`` of ``setting_depth``), what others have attached to it (``attachments``)
+    and its down ``guys``."""
 
     tag: str
     x_mm: float
@@ -461,6 +491,7 @@ class Pole:
     depth_m: float | None = None
     depth_rule: str = "typical"
     attachments: tuple[Attachment, ...] = ()
+    guys: tuple[Guy, ...] = ()
 
     def __post_init__(self):
         m = pole_material(self.material)

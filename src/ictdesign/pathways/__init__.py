@@ -9,4 +9,5 @@ systems picked, styled and edited as a whole or by section (``systems``), the ou
 plant's hand holes, maintenance holes, pull boxes, pedestals and poles (``structures``), the duct
 routes between them, along the plan and down a profile (``underground``), and the spans of
 strand between poles with the cables lashed to them, sagged under ice and wind and held clear
-of the ground and of power (``aerial``)."""
+of the ground and of power (``aerial``), and what the poles and their guys carry
+(``pole_loading``)."""
