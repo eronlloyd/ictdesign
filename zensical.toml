@@ -24,6 +24,9 @@ nav = [
     { "Overview" = "intro/overview.md" },
     { "Installation" = "intro/install.md" },
     { "Tutorial: a point-to-point fiber link" = "intro/tutorial01.md" },
+    { "Tutorial: telecom rooms" = [
+      { "Part 1: the sites and their rooms" = "intro/rooms/part01.md" },
+    ] },
   ] },
   { "Topic guides" = [
     "topics/index.md",
