@@ -143,8 +143,11 @@ These are how the library is already written. Reviewers check them.
   the function gives (*The fiber's loss in dB.*), not a command.
 - **Tests and changelog.** Every change adds tests and a changelog fragment: a file in
   [`changelog.d/`](https://github.com/eronlloyd/ictdesign/blob/main/changelog.d/README.md),
-  never an edit to `CHANGELOG.md`, so pull requests don't conflict. A change with nothing for
-  users to read (a test or CI fix) carries the `no changelog` label instead.
+  never an edit to `CHANGELOG.md`, so pull requests don't conflict. The changelog covers what
+  the package and its user docs change, not how the project is built or run, and never a
+  non-public address ([what goes in](https://github.com/eronlloyd/ictdesign/blob/main/changelog.d/README.md#what-goes-in-the-changelog)).
+  A change with nothing for users to read (a test, CI or docs-site fix) carries the
+  `no changelog` label instead.
 
 ## Data
 

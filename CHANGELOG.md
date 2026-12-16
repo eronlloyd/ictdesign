@@ -411,10 +411,6 @@ still work, with a deprecation warning.
   result is the same `coverage.Coverage` a DAS gives, with shares, margins, calibration and heat
   maps. The cell prediction behind both is now `coverage.predict`, over any `coverage.Source`s
   (#571, step 5).
-- A preview copy of the docs site at `https://www.ictdesign.dev/preview/`, rebuilt on every deploy
-  with draft and future-dated blog posts, so a post can be read at its address before it's
-  published. Its pages are marked `noindex`, it has no sitemap and the live site doesn't link to
-  it, but it is public to anyone with the address (`scripts/docs_preview.py`).
 - Link preview cards for the docs site: every page has Open Graph and Twitter tags, so a blog
   post shared on LinkedIn, X or Slack shows a 1200 × 630 px card with its title and lead drawing,
   drawn by the new `refsheets.LinkCard` with © the post's year ictdesign.dev · CC BY 4.0 in its
