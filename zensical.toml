@@ -67,6 +67,7 @@ nav = [
     { "Plan the fiber for a GPU cluster fabric" = "howto/ai-fabric.md" },
     { "Keep a building's capacity plan in one file" = "howto/capacity-plan.md" },
     { "Size a data hall from a compute requirement" = "howto/planning.md" },
+    { "Stamp a pod across a data hall" = "howto/modules.md" },
     { "Chart a design's numbers" = "howto/charts.md" },
     { "Set equations on a drawing" = "howto/equations.md" },
     { "Make a reference sheet" = "howto/reference-sheets.md" },

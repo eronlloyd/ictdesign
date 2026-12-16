@@ -81,6 +81,9 @@ the [tutorial](../intro/tutorial01.md).
 - [Size a data hall from a compute requirement](planning.md): a GPU count, an availability
   class and the site's limits composed by ICT, electrical, mechanical and architectural
   modules into a capacity plan, with every number traced to its source.
+- [Stamp a pod across a data hall](modules.md): a module of racks with its power, cooling and
+  fiber taken from the catalog, stamped across a floor, rolled up against the utility, fitted
+  until something breaks, shipped by road, written to IFC and sized into halls by the planner.
 - [Chart a design's numbers](charts.md): bar charts (grouped, stacked or across the page)
   and line charts, layered like every other drawing and placed on a sheet beside it.
 - [Set equations on a drawing](equations.md): fractions, subscripts, powers, roots and
