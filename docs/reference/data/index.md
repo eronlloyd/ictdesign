@@ -7,6 +7,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | File | Tables | Rows | |
 |---|---|---|---|
 | [`access_points.toml`](access_points.md) | access_point, radio | 14 |  |
+| [`aerial_loading.toml`](aerial_loading.md) | loading, limit, stringing | 5 | provisional |
 | [`ampacity.toml`](ampacity.md) | ampacity, adjustment, small_conductor, rule | 79 | provisional |
 | [`antennas.toml`](antennas.md) | antenna | 6 | provisional |
 | [`assemblies.toml`](assemblies.md) | assembly | 6 | provisional |
@@ -81,6 +82,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`sor.toml`](sor.md) | source, sample, check, format_version, block, field, group, event_kind, formula, quirk | 138 |  |
 | [`specifications.toml`](specifications.md) | specification | 35 |  |
 | [`stock_lengths.toml`](stock_lengths.md) | part | 5 |  |
+| [`strand.toml`](strand.md) | strand | 4 | provisional |
 | [`superpods.toml`](superpods.md) | superpod | 10 |  |
 | [`support_rules.toml`](support_rules.md) | rule | 5 |  |
 | [`transport.toml`](transport.md) | route, trailer | 4 | provisional |

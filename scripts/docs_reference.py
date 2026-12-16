@@ -151,7 +151,8 @@ VALIDATION = {
     "rf_passives": (373,), "av_displays": (411,), "av_devices": (411,),
     "antennas": (373,), "rf_materials": (373,), "rf_propagation": (373,),
     "erces": (373,), "transport": (548,), "modules": (548,),
-    "osp_structures": (670,), "underground": (670,),
+    "osp_structures": (670,), "underground": (670,), "strand": (670,),
+    "aerial_loading": (670,),
 }  # fmt: skip
 ISSUES = "https://github.com/eronlloyd/ictdesign/issues"
 

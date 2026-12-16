@@ -15,8 +15,9 @@ buildings, at finished grade and below it. A ``Site`` holds what is outside:
 * its site spaces (``SiteSpace``): outdoor cabinets, huts and controlled environment vaults,
   the spaces outside a building that house equipment;
 * its outside plant structures and poles (``pathways.structures``);
-* its outside plant pathways, the duct routes between structures (``pathways.underground``),
-  grouped into named systems (``pathways.systems``) as a floor's are.
+* its outside plant pathways, the duct routes between structures (``pathways.underground``)
+  and the spans of strand between poles (``pathways.aerial``), grouped into named systems
+  (``pathways.systems``) as a floor's are.
 
 The site grid can be tied to a projected coordinate system for later GIS work: ``crs`` names
 it (such as ``EPSG:2272``) and ``origin_m`` gives the easting and northing, in m, of the site
@@ -151,8 +152,9 @@ class SiteBuilding:
 @dataclass(frozen=True, slots=True)
 class Problem(BaseProblem):
     """Something wrong with a site: its ``kind`` (``name``, ``boundary``, ``building``, then
-    the kinds of ``pathways.structures.check``, ``pathways.underground.check`` and
-    ``pathways.systems.check``), a ``message`` and the names it concerns."""
+    the kinds of ``pathways.structures.check``, ``pathways.underground.check``,
+    ``pathways.aerial.check`` and ``pathways.systems.check``), a ``message`` and the names it
+    concerns."""
 
 
 @dataclass
@@ -160,8 +162,9 @@ class Site:
     """The site around a set of buildings: its ``name``, optional ``boundary``, its
     ``buildings``, site ``spaces``, outside plant ``structures`` and ``poles``
     (``pathways.structures``), outside plant ``pathways`` (duct routes of
-    ``pathways.underground``) grouped into named ``systems`` (``pathways.systems``), and its
-    tie to a projected coordinate system (``crs`` and ``origin_m``, for later GIS work)."""
+    ``pathways.underground``, spans of ``pathways.aerial``) grouped into named ``systems``
+    (``pathways.systems``), and its tie to a projected coordinate system (``crs`` and
+    ``origin_m``, for later GIS work)."""
 
     name: str
     boundary: tuple[Point, ...] = ()
@@ -169,7 +172,7 @@ class Site:
     spaces: list[SiteSpace] = field(default_factory=list)
     structures: list = field(default_factory=list)  # pathways.structures.Structure
     poles: list = field(default_factory=list)  # pathways.structures.Pole
-    pathways: list = field(default_factory=list)  # pathways.underground.DuctRoute
+    pathways: list = field(default_factory=list)  # underground.DuctRoute, aerial.Span
     systems: list = field(default_factory=list)  # pathways.systems.PathwaySystem
     crs: str = ""  # a projected coordinate system, such as EPSG:2272; empty: a local grid
     origin_m: Point = (0.0, 0.0)  # the easting and northing of the site grid's (0, 0)
@@ -238,7 +241,7 @@ class Site:
         list[Problem]
             The problems found.
         """
-        from ..pathways import structures, systems, underground
+        from ..pathways import aerial, structures, systems, underground
 
         out: list[Problem] = []
         seen: dict[str, str] = {}
@@ -262,7 +265,7 @@ class Site:
                                    "plant structures and site spaces stand outside "
                                    "buildings.", (name, b.name)))  # fmt: skip
         out += [Problem(p.kind, p.message, p.refs, p.severity, p.source)
-                for p in (*structures.check(self), *underground.check(self),
+                for p in (*structures.check(self), *underground.check(self), *aerial.check(self),
                           *systems.check(cast("Layout", self)))]  # fmt: skip
         return out
 

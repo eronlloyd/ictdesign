@@ -1,0 +1,55 @@
+# Messenger strand for aerial outside plant: the zinc-coated steel strand that carries lashed
+# cable between poles. Read by ictdesign.pathways.aerial (#670).
+#
+# [[strand]]: a strand size by its telecom name (6M, 10M, 16M, 25M: its rated breaking strength
+# in thousands of pounds), its nominal diameter, weight, rated breaking strength and metal area,
+# and the modulus of elasticity and coefficient of thermal expansion its sag and tension are
+# worked out with.
+#
+# ASTM A475 and makers' tables are the source; the rows are as makers' catalogs and utility
+# construction standards reproduce them, to be checked against the editions a project names
+# (needs validation, #670).
+
+[[strand]]
+slug = "6m"
+label = "6M, 1/4 in"
+diameter_in = 0.25
+weight_lb_per_ft = 0.121
+breaking_lbf = 6000
+area_in2 = 0.0356
+modulus_psi = 27000000
+thermal_per_f = 0.0000064
+source = "Zinc-coated steel strand, 1/4 in seven-wire utilities grade, as makers' catalogs and RUS telecommunications construction standards list 6M strand (ASTM A475); modulus and expansion typical of galvanized steel strand; needs validation"
+
+[[strand]]
+slug = "10m"
+label = "10M, 5/16 in"
+diameter_in = 0.3125
+weight_lb_per_ft = 0.205
+breaking_lbf = 11200
+area_in2 = 0.0595
+modulus_psi = 27000000
+thermal_per_f = 0.0000064
+source = "Zinc-coated steel strand, 5/16 in seven-wire, as makers' catalogs and RUS telecommunications construction standards list 10M strand (ASTM A475); modulus and expansion typical of galvanized steel strand; needs validation"
+
+[[strand]]
+slug = "16m"
+label = "16M, 3/8 in"
+diameter_in = 0.375
+weight_lb_per_ft = 0.273
+breaking_lbf = 16000
+area_in2 = 0.0792
+modulus_psi = 27000000
+thermal_per_f = 0.0000064
+source = "Zinc-coated steel strand, 3/8 in seven-wire, as makers' catalogs and RUS telecommunications construction standards list 16M strand (ASTM A475); modulus and expansion typical of galvanized steel strand; needs validation"
+
+[[strand]]
+slug = "25m"
+label = "25M, 7/16 in"
+diameter_in = 0.4375
+weight_lb_per_ft = 0.399
+breaking_lbf = 25000
+area_in2 = 0.1156
+modulus_psi = 27000000
+thermal_per_f = 0.0000064
+source = "Zinc-coated steel strand, 7/16 in seven-wire, as makers' catalogs and RUS telecommunications construction standards list 25M strand (ASTM A475); modulus and expansion typical of galvanized steel strand; needs validation"

@@ -1,0 +1,57 @@
+# Loading for aerial outside plant: the ice, wind and temperature a span is designed to carry,
+# how tight a strand may then be, and how a strand is first sagged. Read by
+# ictdesign.pathways.aerial (#670).
+#
+# [[loading]]: a loading case: radial ice on the strand and its cables, wind pressure on their
+# projected area (iced), the temperature, a constant added to the loaded weight, and the
+# density of the ice.
+# [[limit]]: the most a strand may be loaded, as a fraction of its rated breaking strength.
+# [[stringing]]: how a bare strand is first tensioned: its sag, as a percentage of the span,
+# at a temperature.
+#
+# The NESC (ANSI C2) is a paid document. The loading rows are its general loading districts as
+# public-domain USDA RUS bulletins restate them; check them against the edition a project names
+# and against decision 9 of #670 (licensing check) before relying on them (needs validation).
+
+[[loading]]
+slug = "heavy"
+label = "NESC heavy loading district"
+ice_in = 0.5
+wind_psf = 4
+temperature_f = 0
+constant_lb_per_ft = 0.30
+ice_density_lb_per_ft3 = 57
+source = "NESC Rule 250B heavy loading district as USDA RUS bulletins restate it: 1/2 in radial ice, 4 lb/ft² wind, 0 °F, constant 0.30 lb/ft, ice at 57 lb/ft³; needs validation and the licensing check"
+
+[[loading]]
+slug = "medium"
+label = "NESC medium loading district"
+ice_in = 0.25
+wind_psf = 4
+temperature_f = 15
+constant_lb_per_ft = 0.20
+ice_density_lb_per_ft3 = 57
+source = "NESC Rule 250B medium loading district as USDA RUS bulletins restate it: 1/4 in radial ice, 4 lb/ft² wind, 15 °F, constant 0.20 lb/ft, ice at 57 lb/ft³; needs validation and the licensing check"
+
+[[loading]]
+slug = "light"
+label = "NESC light loading district"
+ice_in = 0
+wind_psf = 9
+temperature_f = 30
+constant_lb_per_ft = 0.05
+ice_density_lb_per_ft3 = 57
+source = "NESC Rule 250B light loading district as USDA RUS bulletins restate it: no ice, 9 lb/ft² wind, 30 °F, constant 0.05 lb/ft; needs validation and the licensing check"
+
+[[limit]]
+slug = "nesc-messenger"
+label = "NESC messenger under loading"
+max_fraction = 0.6
+source = "NESC Rule 261 as specifications restate it: a messenger loaded to at most 60 % of its rated breaking strength under the district's loading; needs validation"
+
+[[stringing]]
+slug = "one-percent"
+label = "1 % sag at 60 °F"
+sag_pct = 1.0
+temperature_f = 60
+source = "A common telecom practice: bare strand sagged to about 1 % of the span at 60 °F before cable is lashed; a design default, use the owner's sag tables; needs validation"
