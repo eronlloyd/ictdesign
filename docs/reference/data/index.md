@@ -76,6 +76,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`security_video.toml`](security_video.md) | task, target | 7 |  |
 | [`sor.toml`](sor.md) | source, sample, check, format_version, block, field, group, event_kind, formula, quirk | 138 |  |
 | [`specifications.toml`](specifications.md) | specification | 35 |  |
+| [`stock_lengths.toml`](stock_lengths.md) | part | 5 |  |
 | [`superpods.toml`](superpods.md) | superpod | 10 |  |
 | [`support_rules.toml`](support_rules.md) | rule | 5 |  |
 | [`transport.toml`](transport.md) | route, trailer | 4 | provisional |
