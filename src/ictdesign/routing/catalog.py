@@ -501,12 +501,73 @@ def _h13() -> Fixture:
                    "", "", zones=f.zones)  # fmt: skip
 
 
+def _rooms(lay: Layout, *rooms) -> Layout:
+    from ..spaces.floor import Space
+
+    for kind, name, outline in rooms:
+        lay.spaces.append(Space(kind, name, outline))
+    return lay
+
+
+def _two_ways(south_mm: float = 7000) -> Layout:
+    """FEED in the west room and CORE in the east one, each under two trays: the north tray
+    detours through the north corridor, the south tray through the south corridor."""
+    lay = _rooms(_room(12000, 8000), ("entrance-room", "West room", rect(0, 0, 3000, 8000)),
+                 ("computer-room", "North corridor", rect(3000, 0, 6000, 4000)),
+                 ("computer-room", "South corridor", rect(3000, 4000, 6000, 4000)),
+                 ("mda", "East room", rect(9000, 0, 3000, 8000)))  # fmt: skip
+    _cab(lay, "FEED", 1200, 3465)
+    _cab(lay, "CORE", 10200, 3465)
+    lay.pathways += [
+        _tray("North", ((500, 3750), (4000, 3750), (4000, 1500), (8000, 1500), (8000, 3750),
+                        (11500, 3750)), 2400),
+        _tray("South", ((500, 4250), (4000, 4250), (4000, south_mm), (8000, south_mm),
+                        (8000, 4250), (11500, 4250)), 2400),
+    ]  # fmt: skip
+    return lay
+
+
+def _d1() -> Fixture:
+    return Fixture("D1", "A and B feeds to one rack", "No shared tray, riser or room",
+                   _two_ways(), "rack:FEED", "rack:CORE")  # fmt: skip
+
+
+def _d2() -> Fixture:
+    lay = _room(12000, 8000)
+    _cab(lay, "FEED", 1200, 3465)
+    _cab(lay, "CORE", 10200, 3465)
+    lay.pathways += [
+        _tray("Feed tray", ((500, 4000), (4000, 4000)), 2400),
+        _tray("North", ((4000, 4000), (4000, 2000), (8000, 2000), (8000, 4000)), 2400),
+        _tray("South", ((4000, 4000), (4000, 6500), (8000, 6500), (8000, 4000)), 2400),
+        _tray("Core tray", ((8000, 4000), (11500, 4000)), 2400),
+    ]
+    return Fixture("D2", "Diversity impossible", "Best partial, shared elements named", lay,
+                   "rack:FEED", "rack:CORE")  # fmt: skip
+
+
+def _d3() -> Fixture:
+    lay = _room(12000, 8000)
+    _cab(lay, "SPINE", 1200, 3465)
+    _cab(lay, "LEAF", 10200, 3465)
+    lay.pathways += [_tray(f"Tray {k}", ((500, y), (11500, y)), 2400)
+                     for k, y in ((1, 3650), (2, 4000), (3, 4350))]  # fmt: skip
+    return Fixture("D3", "Spine-to-leaf links", "Spread across pathways", lay, "rack:SPINE",
+                   "rack:LEAF")  # fmt: skip
+
+
+def _d4() -> Fixture:
+    return Fixture("D4", "Remove one tray", "Lost routes and reroutes", _two_ways(),
+                   "rack:FEED", "rack:CORE")  # fmt: skip
+
+
 _FIXTURES: dict[str, Callable[[], Fixture]] = {
     "G1": _g1, "G2": _g2, "G3": _g3, "G4": _g4, "G5": _g5, "G6": _g6, "G7": _g7, "G9": _g9,
     "G9b": _g9b, "B1": _b1, "F1": _f1, "F2": _f2, "F3": _f3, "F4": _f4, "F5": _f5,
     "S1": _s1, "S2": _s2, "S3": _s3, "S4": _s4, "S5": _s5, "S6": _s6, "S7": _s7,
     "S8": _s8, "X0": _x0, "X1": _x1, "X2": _x2, "X3": _x3, "H1": _h1, "H2": _h2, "H3": _h3,
     "H4": _h4, "H5": _h5, "H7": _h7, "H8": _h8, "H11": _h11, "H13": _h13,
+    "D1": _d1, "D2": _d2, "D3": _d3, "D4": _d4,
 }  # fmt: skip
 
 
