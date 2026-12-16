@@ -22,6 +22,13 @@ buildings or spaces by name; ``diverse_routes`` finds two or more that share no 
 structure or no system (``by``); ``path`` lists a route's pathway names in order, which a
 ``cabling.osp.Placement`` takes, and ``placement`` builds one along the shortest route.
 
+**Duct assignment.** ``assign_ducts(site)`` gives every placed cable (``Site.cables``) a
+position in each duct route on its way, a duct of the formation (``A1``) or an innerduct in it
+(``A1/2``): each cable keeps the position it had in the route before, so it stays in the same
+duct through a run of maintenance holes, and otherwise takes the first position that fits it.
+A cable with no room, and one that has to change position, are reported; ``duct_schedule``
+lists every position with its cables and fill.
+
 >>> from ictdesign.pathways.structures import Structure
 >>> from ictdesign.pathways.systems import PathwaySystem
 >>> from ictdesign.pathways.underground import DuctRoute
@@ -44,14 +51,24 @@ structure or no system (``by``); ``path`` lists a route's pathway names in order
 ([('D-1', 'D-2'), ('D-3', 'D-4')], ())
 >>> placement(site, "F-1", "loose-tube-144", "HH-1", "HH-3").path
 ('D-1', 'D-2')
+>>> site.cables += [placement(site, f"F-{i}", "loose-tube-144", "HH-1", "HH-3")
+...                 for i in range(1, 4)]
+>>> a = assign_ducts(site)
+>>> [(c, [p.name for _, p in ps]) for c, ps in a.positions.items()]
+[('F-1', ['A1', 'A1']), ('F-2', ['A1', 'A1']), ('F-3', ['A1', 'A1'])]
+>>> duct_schedule(site, a)[:1]
+[('D-1', 'A1', 'F-1, F-2, F-3', '5')]
 """
 
 from __future__ import annotations
 
 import itertools
 import math
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from ..precision import EPS
+from ..problems import Problem as BaseProblem
 from .graph import Edge, Graph, Node, RoutingError, digest
 
 if TYPE_CHECKING:
@@ -60,7 +77,9 @@ if TYPE_CHECKING:
     from .diverse import Diverse
     from .search import Route
 
-__all__ = ["build", "node_id", "route", "diverse_routes", "path", "placement"]
+__all__ = ["build", "node_id", "route", "diverse_routes", "path", "placement", "Position",
+           "Problem", "DuctAssignment", "assign_ducts", "DUCT_SCHEDULE_HEADER",
+           "duct_schedule"]  # fmt: skip
 
 
 def _centroid(points) -> tuple[float, float]:
@@ -260,3 +279,169 @@ def placement(site: Site, name: str, cable: str, a: str, b: str, **kw) -> Placem
     from ..cabling.osp import Placement
 
     return Placement(name, cable, path(route(site, a, b)), a=a, **kw)
+
+
+@dataclass(frozen=True, slots=True)
+class Position:
+    """A place in a duct route: the ``duct`` by its position in the formation (``A1``: row A
+    from the top, column 1 from the left) and its ``innerduct`` (1 on; 0 for the duct
+    itself, when it has none)."""
+
+    duct: str
+    innerduct: int = 0
+
+    @property
+    def name(self) -> str:
+        """``A1``, or ``A1/2`` for an innerduct."""
+        return f"{self.duct}/{self.innerduct}" if self.innerduct else self.duct
+
+
+@dataclass(frozen=True, slots=True)
+class Problem(BaseProblem):
+    """Something duct assignment found: ``duct-full`` (no position left that takes a cable)
+    or ``duct-change`` (a warning: a cable changes position at a structure), a ``message`` and
+    the names it concerns (``refs``)."""
+
+
+@dataclass(frozen=True)
+class DuctAssignment:
+    """Where each placed cable runs in each duct route on its way: ``positions`` maps a
+    cable's name to ``(route name, Position)`` in order, and ``problems`` holds what could not
+    be placed or had to move."""
+
+    positions: dict[str, tuple[tuple[str, Position], ...]]
+    problems: tuple[Problem, ...]
+
+    def occupants(self, route_name: str) -> dict[str, list[str]]:
+        """The cables in each position of a duct route, by position name.
+
+        Parameters
+        ----------
+        route_name
+            The duct route.
+
+        Returns
+        -------
+        dict[str, list[str]]
+            Position name to cable names, in assignment order.
+        """
+        out: dict[str, list[str]] = {}
+        for cable, places in self.positions.items():
+            for r, pos in places:
+                if r == route_name:
+                    out.setdefault(pos.name, []).append(cable)
+        return out
+
+
+def _positions(w) -> list[Position]:
+    from ..pathways.ductbank import position_name
+
+    cols = math.ceil(w.ducts / w.rows)
+    ducts = [position_name(i // cols, i % cols) for i in range(w.ducts)]
+    if w.innerducts:
+        return [Position(d, k) for d in ducts for k in range(1, w.innerducts + 1)]
+    return [Position(d) for d in ducts]
+
+
+def _fits(w, pos: Position, inside: list, line) -> bool:
+    from ..pathways.conduit import fill_limit
+
+    if pos.innerduct:
+        d = w.innerduct_mm
+        return not inside and (line.od_mm / d) ** 2 <= fill_limit(1) + EPS
+    lines = [*inside, line]
+    area = sum(x.od_mm**2 for x in lines)
+    return area / w.inside_mm**2 <= fill_limit(len(lines)) + EPS
+
+
+def assign_ducts(site: Site, placements=None) -> DuctAssignment:
+    """Assign each placed cable a position in every duct route on its way: in the order the
+    cables were placed, each keeps the position it had in the route before (its duct and
+    innerduct through a run of maintenance holes, as tray dressing keeps a cable's lane), and
+    otherwise takes the first position that fits it: an empty innerduct its size allows
+    (``pathways.conduit.fill_limit`` for one cable), or a duct with no innerducts whose fill
+    with it stays within the limit for that many cables. Spans are skipped.
+
+    Parameters
+    ----------
+    site
+        A ``spaces.site.Site``.
+    placements
+        The ``cabling.osp.Placement`` to assign; None for ``site.cables``.
+
+    Returns
+    -------
+    DuctAssignment
+        The positions, and a problem for each cable with no room and each change of position.
+    """
+    from ..cabling.osp import segments
+
+    ways = {w.name: w for w in site.pathways}
+    held: dict[tuple[str, str], list] = {}
+    positions: dict[str, tuple[tuple[str, Position], ...]] = {}
+    problems: list[Problem] = []
+    for p in site.cables if placements is None else placements:
+        line = p.type.line()
+        places: list[tuple[str, Position]] = []
+        last: Position | None = None
+        for seg in segments(site, p):
+            w = ways[seg.pathway]
+            if getattr(w, "kind", "") != "underground":
+                continue
+            order = _positions(w)
+            if last is not None and last in order:
+                order = [last, *(x for x in order if x != last)]
+            pos = next((x for x in order if _fits(w, x, held.get((w.name, x.name), []), line)),
+                       None)  # fmt: skip
+            if pos is None:
+                problems.append(Problem("duct-full", f"{p.name} finds no room in {w.name}: "
+                                        "every duct or innerduct that would take it is full.",
+                                        (p.name, w.name)))  # fmt: skip
+                last = None
+                continue
+            if last is not None and pos != last:
+                problems.append(Problem("duct-change", f"{p.name} moves from {last.name} to "
+                                        f"{pos.name} at {seg.start}, entering {w.name}.",
+                                        (p.name, seg.start), "warning"))  # fmt: skip
+            held.setdefault((w.name, pos.name), []).append(line)
+            places.append((w.name, pos))
+            last = pos
+        positions[p.name] = tuple(places)
+    return DuctAssignment(positions, tuple(problems))
+
+
+DUCT_SCHEDULE_HEADER = ("Duct route", "Position", "Cables", "Fill (%)")
+
+
+def duct_schedule(site: Site, assignment: DuctAssignment | None = None) -> list[tuple]:
+    """The duct assignment schedule: a row for each duct route's position, in formation
+    order, with its cables and fill (empty positions show as spare).
+
+    Parameters
+    ----------
+    site
+        A ``spaces.site.Site``.
+    assignment
+        The assignment; None to assign ``site.cables``.
+
+    Returns
+    -------
+    list[tuple]
+        The rows, with the columns of ``DUCT_SCHEDULE_HEADER``.
+    """
+    from ..cabling.osp import osp_cable
+
+    a = assignment or assign_ducts(site)
+    types = {p.name: p.cable for p in site.cables}
+    rows = []
+    for w in site.pathways:
+        if getattr(w, "kind", "") != "underground":
+            continue
+        occupied = a.occupants(w.name)
+        for pos in _positions(w):
+            names = occupied.get(pos.name, [])
+            inside = w.innerduct_mm if pos.innerduct else w.inside_mm
+            area = sum(osp_cable(types[n]).od_mm ** 2 for n in names if n in types)
+            rows.append((w.name, pos.name, ", ".join(names) or "spare",
+                         f"{area / inside**2 * 100:.0f}"))  # fmt: skip
+    return rows
