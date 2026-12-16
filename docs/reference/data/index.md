@@ -59,6 +59,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`network.toml`](network.md) | tier | 7 |  |
 | [`ocp.toml`](ocp.md) | bus_window, shelf, rule | 4 |  |
 | [`optics.toml`](optics.md) | optic | 6 |  |
+| [`osp_structures.toml`](osp_structures.md) | structure, rating, setting, pole_material, setting_depth | 23 | provisional |
 | [`outlets.toml`](outlets.md) | faceplate, mounting, work_area, link_rule | 19 |  |
 | [`pathway_components.toml`](pathway_components.md) |  | 0 | provisional |
 | [`pens.toml`](pens.md) | pen, layer | 20 |  |
