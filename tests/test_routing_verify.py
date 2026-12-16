@@ -179,3 +179,16 @@ def test_fill_frames_show_the_greedy_pass_stranding_and_negotiation_placing_all(
     assert any(t.startswith("No way: Y73 to Y80 (8 × ") for t in texts(greedy[-1]))
     assert {"A01", "A02", "C01"} <= set(texts(after[0]))  # the cabinets named
     assert len({d.view for d in greedy + after}) == 1
+
+
+def test_a_cabinet_barely_under_a_tray_drops_over_the_edge_above_it():
+    # #657: the box reaches 20 mm past the tray's centerline; its front faces the far edge,
+    # which the box stops short of, so the waterfall goes on the near edge, over its top
+    lay = _room()
+    _cab(lay, "A01", 1000, 1950)
+    _cab(lay, "B01", 8000, 2500)
+    lay.pathways.append(_tray("T", ((500, 3000), (11000, 3000)), 2400))
+    r = shortest(build(lay), "rack:A01", "rack:B01")
+    assert verify(r, lay) == []
+    down = next(e for e in r.edges if e.kind == "drop" and e.points[0][2] == 2000)
+    assert down.points[0][1] < 3000  # onto the cabinet, on the north side of the tray

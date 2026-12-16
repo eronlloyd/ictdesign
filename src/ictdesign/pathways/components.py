@@ -997,6 +997,14 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
         if side < 0:
             nx, ny = -nx, -ny
         h = prod.outer_mm / 2
+        # toward the front, unless the cabinet's box stops short of that edge of the tray and
+        # reaches the other: a cabinet barely under the tray takes the edge over its top (#657)
+        x0, y0, x1, y1 = p.box_mm
+        ends = [(x - d.point[0]) * nx + (y - d.point[1]) * ny
+                for x in (x0, x1) for y in (y0, y1)]  # fmt: skip
+        lo, hi = min(ends), max(ends)
+        if not lo - _EPS <= h <= hi + _EPS and lo - _EPS <= -h <= hi + _EPS:
+            nx, ny = -nx, -ny
         rk = rack_key(layout, p)
         out.append(Component(f"waterfall:{rk.removeprefix('rack:')}:{w.name}", "waterfall",
                              w.name, carrier, prod,
