@@ -68,8 +68,8 @@ children: covered when every child is, not covered when none is, and partial bet
 >>> doc.coverage_of("power")
 'partial'
 >>> print(doc.coverage())
-requirement: 1 of 1 covered
-recommendation: 0 of 1 covered, 1 not covered
+requirements: 1 of 1 covered
+recommendations: 0 of 1 covered, 1 not covered
 
 ``check(doc)`` reports what a reviewer should look at as ``Problem``s, and ``coverage_rows``
 gives the coverage matrix as table rows. When a design is checked against a provision, a
@@ -223,7 +223,7 @@ class Coverage:
             parts = [f"{self.count(kind, 'covered')} of {total} covered"]
             parts += [f"{self.count(kind, c)} {c.replace('-', ' ')}" for c in COVERAGES[1:]
                       if self.count(kind, c)]  # fmt: skip
-            lines.append(f"{kind}: " + ", ".join(parts))
+            lines.append(f"{kind}s: " + ", ".join(parts))
         return "\n".join(lines)
 
 
@@ -765,9 +765,9 @@ class Assessment:
             if d is None or self.outcomes[p.point] != "deviation" or severity(p) != "error":
                 continue
             by = f", accepted by {d.accepted_by}" if d.accepted_by else ""
-            out.append(Problem("variance", f"{p.id} is a requirement set aside ({d.reason}{by}); "
-                               "it needs the approval of the authority having jurisdiction or "
-                               "the owner.", (p.id,), "warning", p.id))  # fmt: skip
+            out.append(Problem("variance", f"{p.id} is a requirement set aside ({d.reason}{by}): "
+                               "a variance, which the authority having jurisdiction or the "
+                               "owner approves.", (p.id,), "warning", p.id))  # fmt: skip
         return out
 
     def rows(self) -> list[dict[str, str]]:
@@ -994,7 +994,154 @@ def results_from_findings(doc: Document, findings: Iterable[object],
     return out
 
 
+# ---------------------------------------------------------------- sheets (phase 4)
+
+
+def _matches(value: str, wanted: str | Iterable[str] | None) -> bool:
+    if wanted is None:
+        return True
+    return value == wanted if isinstance(wanted, str) else value in set(wanted)
+
+
+def _filtered(rows: list[dict[str, str]], kind, authority, coverage) -> list:
+    return [r for r in rows if _matches(r["kind"], kind)
+            and _matches(r["authority"], authority)
+            and _matches(r["coverage"], coverage)]  # fmt: skip
+
+
+def coverage_table(doc: Document, *, kind: str | Iterable[str] | None = None,
+                   authority: str | Iterable[str] | None = None,
+                   coverage: str | Iterable[str] | None = None, title: str = "",
+                   size_mm: float = 2.0):  # fmt: skip
+    """The coverage matrix of a document as a schedule (``draw.sheets.Table``): each
+    provision's point, clause, kind, summary, check, coverage and status, in walk order, with
+    the coverage summary as its notes. ``kind``, ``authority`` and ``coverage`` keep only the
+    rows with that value, or one of those values. ``Table.csv`` writes it as CSV.
+
+    Parameters
+    ----------
+    doc
+        The document.
+    kind
+        Keep only provisions of this kind or kinds.
+    authority
+        Keep only provisions of this authority or authorities.
+    coverage
+        Keep only provisions with this coverage or coverages.
+    title
+        The table's title; ``"<document name>, <edition>: coverage"`` by default.
+    size_mm
+        The text height.
+
+    Returns
+    -------
+    Table
+        The schedule.
+
+    Examples
+    --------
+    >>> t = coverage_table(document("tia-569"), coverage="partial")
+    >>> [r[0] for r in t.rows]
+    ['pathways', 'pathways/firestop']
+    >>> t.title.endswith(", E: coverage")
+    True
+    >>> print(t.csv().splitlines()[0])
+    Point,Clause,Kind,Summary,Check,Coverage,Status
+    """
+    from .draw.sheets import Column, Table
+
+    cols = [Column("Point", 60, key="point"), Column("Clause", 24, key="clause"),
+            Column("Kind", 26, key="kind"), Column("Summary", 80, key="summary"),
+            Column("Check", 52, key="check"), Column("Coverage", 22, key="coverage"),
+            Column("Status", 20, key="status")]  # fmt: skip
+    rows = _filtered(doc.coverage_rows(), kind, authority, coverage)
+    for r in rows:
+        r["point"] = doc[r["id"]].point
+    notes = [*str(doc.coverage()).splitlines(),
+             "Clauses are cited, never quoted; each summary is a paraphrase. Rows marked "
+             "proposed await review against the document."]  # fmt: skip
+    return Table.from_records(title or f"{doc.name}, {doc.edition}: coverage", cols, rows,
+                              size=size_mm, notes=notes)  # fmt: skip
+
+
+def assessment_table(a: Assessment, *, title: str = "", size_mm: float = 2.0):
+    """An assessment as a schedule (``draw.sheets.Table``): each provision's point, clause,
+    kind, summary, outcome and the deviation recorded, in walk order, with the summary of
+    outcomes as its notes.
+
+    Parameters
+    ----------
+    a
+        The assessment.
+    title
+        The table's title; ``"<document name>, <edition>: assessment"`` by default.
+    size_mm
+        The text height.
+
+    Returns
+    -------
+    Table
+        The schedule.
+    """
+    from .draw.sheets import Column, Table
+
+    doc = a.document
+    cols = [Column("Point", 60, key="point"), Column("Clause", 24, key="clause"),
+            Column("Kind", 26, key="kind"), Column("Summary", 80, key="summary"),
+            Column("Outcome", 26, key="outcome"),
+            Column("Deviation", 60, key="deviation")]  # fmt: skip
+    rows = a.rows()
+    for r in rows:
+        p = doc[r["id"]]
+        r["point"], r["clause"] = p.point, p.clause
+    return Table.from_records(title or f"{doc.name}, {doc.edition}: assessment", cols, rows,
+                              size=size_mm, notes=str(a).splitlines())  # fmt: skip
+
+
+def coverage_sheets(sheets, doc: Document, number: str, *, title: str = "",
+                    kind: str | Iterable[str] | None = None,
+                    authority: str | Iterable[str] | None = None,
+                    coverage: str | Iterable[str] | None = None) -> list:  # fmt: skip
+    """A document's coverage matrix on as many sheets as it takes: the table split to the
+    drawing area's height, one sheet after another from ``number`` (``T-901``, ``T-902``…).
+
+    Parameters
+    ----------
+    sheets
+        The ``draw.sheets.SheetSet`` the sheets go in, for their paper and drawing area.
+    doc
+        The document.
+    number
+        The first sheet's number.
+    title
+        The sheets' title; ``"<document name>: coverage"`` by default.
+    kind
+        Keep only provisions of this kind or kinds.
+    authority
+        Keep only provisions of this authority or authorities.
+    coverage
+        Keep only provisions with this coverage or coverages.
+
+    Returns
+    -------
+    list[Sheet]
+        The sheets.
+    """
+    from .draw.sheets import Sheet, parse_number, sheet_number
+
+    first = parse_number(number)
+    x, y, _w, h = sheets.area
+    table = coverage_table(doc, kind=kind, authority=authority, coverage=coverage)
+    out = []
+    for n, part in enumerate(table.split(h)):
+        num = sheet_number(first.discipline, first.type, first.sequence + n,
+                           modifier=first.modifier)  # fmt: skip
+        out.append(Sheet(num, title or f"{doc.name}: coverage", tables=[(part, x, y)]))
+    return out
+
+
 __all__ = ["AUTHORITIES", "COMBINES", "COVERAGES", "KINDS", "OUTCOMES", "RULE_PREFIX",
            "STATUSES", "Assessment", "Coverage", "Deviation", "Document", "Provision", "applies",
-           "assess", "check", "covering", "document", "documents", "load", "loads",
-           "provision", "resolves", "results_from_findings"]  # fmt: skip
+           "assess", "assessment_table", "check", "coverage_sheets", "coverage_table",
+           "covering", "document", "documents", "load", "loads", "provision", "resolves",
+           "results_from_findings"]  # fmt: skip

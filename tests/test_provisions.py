@@ -84,8 +84,8 @@ def test_coverage_counts_discrete_points_only():
             + row("p/3", "recommendation", coverage="partial", check="manual"))  # fmt: skip
     c = d.coverage()
     assert c.total("requirement") == 1 and c.total("recommendation") == 2
-    assert str(c) == ("requirement: 1 of 1 covered\n"
-                      "recommendation: 0 of 2 covered, 1 partial, 1 not covered")  # fmt: skip
+    assert str(c) == ("requirements: 1 of 1 covered\n"
+                      "recommendations: 0 of 2 covered, 1 partial, 1 not covered")  # fmt: skip
     rows = d.coverage_rows()
     assert [r["depth"] for r in rows] == ["0", "1", "1", "1"]
     assert rows[0]["coverage"] == "partial" and rows[0]["id"] == "std:b/p"
@@ -208,7 +208,7 @@ def test_deviations_set_aside_what_is_missed_or_unknown():
     assert a.outcome("p/2") == "deviation" and a.outcome("p") == "deviation"
     [v] = a.problems()
     assert (v.kind, v.severity, v.source) == ("variance", "warning", "std:b/p/2")
-    assert "owner's choice, accepted by Owner" in v.message
+    assert "owner's choice, accepted by Owner): a variance" in v.message
     # a provision that is met stays met
     assert assess(tree(), {"p/2": True}, deviations=[d]).outcome("p/2") == "met"
 
@@ -355,3 +355,57 @@ def test_real_routing_findings_feed_an_assessment():
     findings = rules.pruned(g) + rules.check(route)
     a = assess(document("tia-569"), results_from_findings(document("tia-569"), findings))
     assert a.outcome("pathways/clear-of-other-services") == "met"
+
+
+# ---------------------------------------------------------------- phase 4: sheets
+
+
+def test_coverage_table_filters_and_writes_csv():
+    from ictdesign.provisions import coverage_table
+
+    nec = document("nfpa-70")
+    t = coverage_table(nec)
+    assert len(t.rows) == len(nec) and t.rows[0][:3] == (
+        "working-space",
+        "110.26(A)",
+        "requirement",
+    )
+    assert t.notes[0] == "requirements: 7 of 7 covered"
+    only = coverage_table(nec, kind="information")
+    assert [r[0] for r in only.rows] == ["communications"]
+    both = coverage_table(document("tia-569"), kind=["requirement", "recommendation"],
+                          authority="standard", coverage=("covered",))  # fmt: skip
+    assert [r[0] for r in both.rows] == [
+        "pathways/clear-of-other-services",
+        "pathways/lighting-separation",
+        "pathways/power-separation",
+        "pathways/stacking-depth",
+    ]
+    lines = t.csv().splitlines()
+    assert lines[0] == "Point,Clause,Kind,Summary,Check,Coverage,Status" and len(lines) == 10
+
+
+def test_assessment_table_shows_outcomes_and_deviations():
+    from ictdesign.provisions import assessment_table
+
+    tia = document("tia-569")
+    a = assess(tia, {"pathways/power-separation": False},
+               deviations=[Deviation("pathways/firestop", "sleeves reused")])  # fmt: skip
+    t = assessment_table(a, title="T")
+    by = {r[0]: r for r in t.rows}
+    assert by["pathways/power-separation"][4] == "missed"
+    assert by["pathways/firestop"][4:] == ("deviation", "sleeves reused")
+    assert t.title == "T" and t.notes == str(a).splitlines()
+
+
+def test_coverage_sheets_number_on_from_the_first():
+    from ictdesign.draw.sheets import Project, SheetSet
+    from ictdesign.provisions import coverage_sheets
+
+    s = SheetSet(Project("P"), [], paper="ANSI A", cover=False, index_number="")
+    big = doc(row("a") + "".join(row(f"a/{i}") for i in range(80)))
+    sheets = coverage_sheets(s, big, "T-901")
+    assert len(sheets) > 1
+    assert [x.number for x in sheets] == [f"T-9{n:02d}" for n in range(1, len(sheets) + 1)]
+    assert sum(len(x.tables[0][0].rows) for x in sheets) == 81
+    assert sheets[1].tables[0][0].title.endswith("(continued)")
