@@ -1,0 +1,93 @@
+# ANSI/TIA-758, Customer-Owned Outside Plant Telecommunications Infrastructure Standard: the
+# provisions the library checks or plans to check, one discrete point per row, cited by clause
+# and never quoted (#670 phase 5).
+#
+# [[provision]]: point = the provision's path in this file ("/" between levels); clause = the
+#   clause cited, "pending" until confirmed; kind = requirement, recommendation, permission or
+#   information; summary = our own words; check = the library check that tests it; coverage =
+#   covered, partial, not-covered or out-of-scope (a parent's comes from its children). Every
+#   row is proposed until reviewed, and the kinds are our reading, to be confirmed against the
+#   standard.
+
+[document]
+slug = "tia-758"
+name = "ANSI/TIA-758, Customer-Owned Outside Plant Telecommunications Infrastructure Standard"
+edition = "B"
+authority = "standard"
+source = "ANSI/TIA-758-B, clauses as specifications cite them; data/underground.toml, data/locates.toml, data/osp_bonding.toml (needs validation, #670)"
+
+[[provision]]
+point = "underground"
+kind = "information"
+summary = "Underground pathways between structures"
+source = "ANSI/TIA-758-B, underground pathways; data/underground.toml (needs validation, pending)"
+
+[[provision]]
+point = "underground/bends"
+kind = "requirement"
+summary = "No more than two 90-degree bends, 180 degrees in all, between pull points"
+check = "pathways.underground.check"
+coverage = "covered"
+source = "ANSI/TIA-758-B, conduit bends (clause to confirm); data/underground.toml [[rule]] tia-758 (needs validation, pending)"
+
+[[provision]]
+point = "underground/sweeps"
+kind = "requirement"
+summary = "Sweeps of at least ten times the duct's inside diameter"
+check = "pathways.underground.check"
+coverage = "covered"
+source = "ANSI/TIA-758-B, conduit bends (clause to confirm); data/underground.toml [[rule]] tia-758 sweep_factor (needs validation, pending)"
+
+[[provision]]
+point = "underground/separation"
+kind = "requirement"
+summary = "Pathways kept clear of power and other utilities by a least separation"
+check = "pathways.locates.check"
+coverage = "partial"
+note = "Clear distances from data/locates.toml; the owner's or the jurisdiction's numbers replace the typical ones."
+source = "ANSI/TIA-758-B, separation from other utilities (clause to confirm); data/locates.toml [[separation]] (needs validation, pending)"
+
+[[provision]]
+point = "locating"
+kind = "information"
+summary = "Buried plant marked and locatable"
+source = "ANSI/TIA-758-B, identification and locating (clause to confirm); data/locates.toml (needs validation, pending)"
+
+[[provision]]
+point = "locating/tracer"
+kind = "recommendation"
+summary = "A tracer wire with nonmetallic buried plant whose cables are all dielectric"
+check = "pathways.locates.check"
+coverage = "covered"
+source = "ANSI/TIA-758-B (clause to confirm); data/locates.toml [[locating]] tracer (needs validation, pending)"
+
+[[provision]]
+point = "locating/tracer-access"
+kind = "recommendation"
+summary = "Tracer wire accessible at structures and at test stations between them"
+check = "pathways.locates.locating"
+coverage = "partial"
+note = "Places test stations evenly between the ends; where they stand (a property line, a curb) is not chosen."
+source = "ANSI/TIA-758-B (clause to confirm); data/locates.toml [[locating]] max_access_m (needs validation, pending)"
+
+[[provision]]
+point = "locating/warning-tape"
+kind = "recommendation"
+summary = "Warning tape over trenched plant, below grade and clear of the plant"
+check = "pathways.locates.check"
+coverage = "covered"
+source = "ANSI/TIA-758-B (clause to confirm); data/locates.toml [[locating]] tape (needs validation, pending)"
+
+[[provision]]
+point = "bonding"
+kind = "information"
+summary = "Bonding and grounding of outside plant cable"
+source = "ANSI/TIA-758-B, bonding and grounding (clause to confirm); data/osp_bonding.toml (needs validation, pending)"
+
+[[provision]]
+point = "bonding/splices"
+kind = "requirement"
+summary = "Metallic members of cables bonded across a splice and grounded there"
+check = "pathways.osp_bonding.bonds"
+coverage = "covered"
+source = "ANSI/TIA-758-B (clause to confirm); data/osp_bonding.toml closure (needs validation, pending)"

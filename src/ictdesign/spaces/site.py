@@ -17,7 +17,9 @@ buildings, at finished grade and below it. A ``Site`` holds what is outside:
 * its outside plant structures and poles (``pathways.structures``);
 * its outside plant pathways, the duct routes between structures (``pathways.underground``)
   and the spans of strand between poles (``pathways.aerial``), grouped into named systems
-  (``pathways.systems``) as a floor's are.
+  (``pathways.systems``) as a floor's are;
+* its placed outside plant cables and splice closures (``cabling.osp``), and the other
+  utilities buried on it (``pathways.locates``), which may run past its boundary.
 
 The site grid can be tied to a projected coordinate system for later GIS work: ``crs`` names
 it (such as ``EPSG:2272``) and ``origin_m`` gives the easting and northing, in m, of the site
@@ -178,6 +180,7 @@ class Site:
     systems: list = field(default_factory=list)  # pathways.systems.PathwaySystem
     cables: list = field(default_factory=list)  # cabling.osp.Placement
     closures: list = field(default_factory=list)  # cabling.osp.Closure
+    utilities: list = field(default_factory=list)  # pathways.locates.Utility
     crs: str = ""  # a projected coordinate system, such as EPSG:2272; empty: a local grid
     origin_m: Point = (0.0, 0.0)  # the easting and northing of the site grid's (0, 0)
 
@@ -198,7 +201,7 @@ class Site:
 
     def named(self) -> list[tuple[str, str]]:
         """Every named item of the site, as ``(what, name)``: buildings, site spaces,
-        structures, poles, pathways, cables and closures, in that order.
+        structures, poles, pathways, cables, closures and utilities, in that order.
 
         Returns
         -------
@@ -211,7 +214,8 @@ class Site:
                 + [("pole", p.tag) for p in self.poles]
                 + [("pathway", w.name) for w in self.pathways]
                 + [("cable", c.name) for c in self.cables]
-                + [("closure", c.tag) for c in self.closures])  # fmt: skip
+                + [("closure", c.tag) for c in self.closures]
+                + [("utility", u.name) for u in self.utilities])  # fmt: skip
 
     def links(self) -> dict[str, list[str]]:
         """Which of the site's pathways join which: those that end at the same structure (by
@@ -248,7 +252,7 @@ class Site:
             The problems found.
         """
         from ..cabling import osp
-        from ..pathways import aerial, pole_loading, structures, systems, underground
+        from ..pathways import aerial, locates, pole_loading, structures, systems, underground
 
         out: list[Problem] = []
         seen: dict[str, str] = {}
@@ -273,7 +277,7 @@ class Site:
                                    "buildings.", (name, b.name)))  # fmt: skip
         out += [Problem(p.kind, p.message, p.refs, p.severity, p.source)
                 for p in (*structures.check(self), *underground.check(self), *aerial.check(self),
-                          *pole_loading.check(self), *osp.check(self),
+                          *pole_loading.check(self), *osp.check(self), *locates.check(self),
                           *systems.check(cast("Layout", self)))]  # fmt: skip
         return out
 

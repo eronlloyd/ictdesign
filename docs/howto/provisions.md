@@ -127,7 +127,7 @@ tests, and a routed design's rule findings become results directly:
 ```pycon
 >>> from ictdesign.provisions import covering, document, documents, results_from_findings
 >>> documents()
-['nesc', 'nfpa-70', 'tia-569']
+['nesc', 'nfpa-70', 'tia-569', 'tia-758']
 >>> print(document("tia-569").coverage())
 requirements: 3 of 4 covered, 1 partial
 recommendations: 1 of 1 covered

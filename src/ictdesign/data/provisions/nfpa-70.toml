@@ -92,3 +92,13 @@ summary = "Unlisted outside plant cable limited in length past the building entr
 check = "routing.rules:entrance-length"
 coverage = "covered"
 source = "NFPA 70 (NEC) 770.48(A) and 800.48; data/routing_rules.toml entrance-length (needs validation, pending)"
+
+[[provision]]
+point = "communications/entrance-bonding"
+clause = "770.100, 800.100"
+kind = "requirement"
+summary = "Metallic members of an outside plant cable bonded where it enters a building"
+check = "pathways.osp_bonding.bonds"
+coverage = "partial"
+note = "Lists the bond and its smallest conductor and longest length; where the building's bonding point is, and the conductor's real length, are not modeled."
+source = "NFPA 70 (NEC) 770.100 and 800.100; data/osp_bonding.toml entrance (needs validation, pending)"

@@ -141,3 +141,64 @@ summary = "A guy loaded to no more than its rated breaking strength times the gr
 check = "pathways.pole_loading.check"
 coverage = "covered"
 source = "ANSI C2 (NESC) Rule 261 and Table 261-1A; data/pole_loading.toml [[grade]] (needs validation, pending)"
+
+[[provision]]
+point = "grounding"
+clause = "Section 9"
+kind = "information"
+summary = "Grounding of communication messengers and their bonds to supply grounding"
+source = "ANSI C2 (NESC) Section 9 and Rule 215C; data/osp_bonding.toml (needs validation, pending)"
+
+[[provision]]
+point = "grounding/messenger"
+clause = "215C2"
+kind = "requirement"
+summary = "Messenger strand carrying communication cable effectively grounded"
+check = "pathways.osp_bonding.bonds"
+coverage = "covered"
+source = "ANSI C2 (NESC) Rule 215C2; data/osp_bonding.toml strand (needs validation, pending)"
+
+[[provision]]
+point = "grounding/messenger-interval"
+clause = "092C"
+kind = "requirement"
+summary = "Messenger grounded at its ends and at least four times in each mile between them"
+check = "pathways.osp_bonding.bonds"
+coverage = "covered"
+source = "ANSI C2 (NESC) Rule 092C; data/osp_bonding.toml strand max_interval_m (needs validation, pending)"
+
+[[provision]]
+point = "grounding/joint-use"
+clause = "097G"
+kind = "requirement"
+summary = "On a joint use pole, the communication messenger bonded to the supply system's grounding"
+check = "pathways.osp_bonding.bonds"
+coverage = "partial"
+note = "Bonds at every pole with a supply or neutral attachment; whether that pole has a vertical ground is not modeled."
+source = "ANSI C2 (NESC) Rule 097G; data/osp_bonding.toml strand (needs validation, pending)"
+
+[[provision]]
+point = "underground"
+clause = "Section 32"
+kind = "information"
+summary = "Underground conduit systems"
+source = "ANSI C2 (NESC) Section 32; data/locates.toml (needs validation, pending)"
+
+[[provision]]
+point = "underground/separation-from-supply"
+clause = "320B"
+kind = "requirement"
+summary = "Communication conduit kept clear of supply conduit by earth, masonry or concrete of a least thickness"
+check = "pathways.locates.check"
+coverage = "covered"
+source = "ANSI C2 (NESC) Rule 320B; data/locates.toml [[separation]] electric (needs validation, pending)"
+
+[[provision]]
+point = "underground/separation-from-other"
+clause = "320B"
+kind = "requirement"
+summary = "Conduit kept clear of other underground structures, such as gas, water and sewer lines"
+check = "pathways.locates.check"
+coverage = "partial"
+note = "Typical owner distances, to be replaced by the owner's; lines without a known depth count in plan only at their given elevation."
+source = "ANSI C2 (NESC) Rule 320B; data/locates.toml [[separation]] (needs validation, pending)"

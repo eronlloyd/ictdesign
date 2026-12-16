@@ -1,0 +1,132 @@
+# Finding buried plant (#670, phase 5): the uniform locate colors, the separation the library
+# holds a site's duct routes to from other buried utilities, and how a buried run is made
+# locatable (tracer wire, warning tape). Read by ictdesign.pathways.locates.
+#
+# [[color]]: slug; color (its name); hex (a screen rendering, not a paint specification); marks
+#   (what the color marks, in our words); utility (true: a kind of buried line that a
+#   pathways.locates.Utility can be; false: a survey or excavation mark).
+# [[separation]]: the clear distance between a duct route's formation and another utility, by
+#   the utility's kind: parallel_mm side by side in plan, crossing_mm above or below it where
+#   they cross; concrete_mm, when given, is what is enough instead where the duct route is a
+#   concrete-encased duct bank. Owner practice rows are typical of utility specifications, to be
+#   replaced by the owner's or the jurisdiction's numbers.
+# [[locating]]: how a buried route is made locatable: the tracer conductor laid with a
+#   nonmetallic duct whose cables are all dielectric, the longest run of tracer between access
+#   points (max_access_m; the structures at a route's ends are access points), the formations
+#   that get warning tape, the tape's depth below grade (tape_depth_mm) and the least distance
+#   between the tape and the top of the formation (tape_above_mm).
+#
+# The color code is the APWA Uniform Color Code, which follows ANSI Z535.1 safety colors and is
+# published free. The NESC separation is as USDA RUS bulletins restate it (needs validation and
+# the licensing check of #670 decision 9).
+
+[[color]]
+slug = "electric"
+color = "red"
+hex = "#e4002b"
+marks = "Electric power lines, cables, conduit and lighting cables"
+utility = true
+source = "APWA Uniform Color Code (ANSI Z535.1 safety colors)"
+
+[[color]]
+slug = "communication"
+color = "orange"
+hex = "#ff8200"
+marks = "Communication, alarm and signal lines, cables and conduit"
+utility = true
+source = "APWA Uniform Color Code (ANSI Z535.1 safety colors)"
+
+[[color]]
+slug = "gas"
+color = "yellow"
+hex = "#ffd100"
+marks = "Natural gas, oil, steam, petroleum and other gaseous or flammable material"
+utility = true
+source = "APWA Uniform Color Code (ANSI Z535.1 safety colors)"
+
+[[color]]
+slug = "water"
+color = "blue"
+hex = "#0072ce"
+marks = "Potable water"
+utility = true
+source = "APWA Uniform Color Code (ANSI Z535.1 safety colors)"
+
+[[color]]
+slug = "reclaimed"
+color = "purple"
+hex = "#7d55c7"
+marks = "Reclaimed water, irrigation and slurry lines"
+utility = true
+source = "APWA Uniform Color Code (ANSI Z535.1 safety colors)"
+
+[[color]]
+slug = "sewer"
+color = "green"
+hex = "#009a44"
+marks = "Sewers and drain lines"
+utility = true
+source = "APWA Uniform Color Code (ANSI Z535.1 safety colors)"
+
+[[color]]
+slug = "survey"
+color = "pink"
+hex = "#ff69b4"
+marks = "Temporary survey markings"
+utility = false
+source = "APWA Uniform Color Code (ANSI Z535.1 safety colors)"
+
+[[color]]
+slug = "proposed"
+color = "white"
+hex = "#ffffff"
+marks = "Proposed excavation"
+utility = false
+source = "APWA Uniform Color Code (ANSI Z535.1 safety colors)"
+
+[[separation]]
+utility = "electric"
+parallel_mm = 300
+crossing_mm = 300
+concrete_mm = 75
+source = "ANSI C2 (NESC) Rule 320B: 300 mm of well-tamped earth, or 75 mm of concrete, between supply and communication conduit systems, as USDA RUS bulletins restate it; needs validation and the licensing check (#670)"
+
+[[separation]]
+utility = "communication"
+parallel_mm = 300
+crossing_mm = 300
+source = "Owner practice, typical of utility specifications: 300 mm (12 in) from another owner's communication plant; needs validation"
+
+[[separation]]
+utility = "gas"
+parallel_mm = 300
+crossing_mm = 300
+source = "ANSI C2 (NESC) Rule 320B: conduit kept clear of gas and other fuel lines, 300 mm (12 in) as utility specifications take it; needs validation and the licensing check (#670)"
+
+[[separation]]
+utility = "water"
+parallel_mm = 300
+crossing_mm = 300
+source = "Owner practice, typical of utility specifications: 300 mm (12 in) from water mains; needs validation"
+
+[[separation]]
+utility = "reclaimed"
+parallel_mm = 300
+crossing_mm = 300
+source = "Owner practice, typical of utility specifications: 300 mm (12 in) from reclaimed water and irrigation lines; needs validation"
+
+[[separation]]
+utility = "sewer"
+parallel_mm = 300
+crossing_mm = 300
+source = "Owner practice, typical of utility specifications: 300 mm (12 in) from sewers and drains; needs validation"
+
+[[locating]]
+slug = "owner"
+label = "Typical owner specification"
+tracer = "12 AWG"
+max_access_m = 152.4
+tape_formations = ["direct-buried", "duct-bank"]
+tape_depth_mm = 305
+tape_above_mm = 150
+source = "Typical of owner and utility outside plant specifications (ANSI/TIA-758 asks buried plant to be locatable): a 12 AWG copper tracer with nonmetallic plant, accessible at every structure and at least every 152.4 m (500 ft), warning tape 305 mm (12 in) below grade over trenched routes; needs validation"

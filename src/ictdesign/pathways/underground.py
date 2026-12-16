@@ -194,10 +194,11 @@ class DuctRoute:
     type (a ``pathways.ductbank`` duct type), the top of the formation above the site datum
     (``elevation_mm``) with its ``profile`` dips and surveyed ``grades``, the sweeps'
     ``sweep_radius_mm``, the ``depth_rule`` of ``data/depth.toml`` its cover is held to, and
-    the ``innerducts`` in each duct with their inside diameter (``innerduct_mm``).
-    ``width_mm`` and ``depth_mm`` (the formation's size) follow from the ducts when 0. The
-    other fields are those every pathway has, so ``pathways.systems`` takes a route as it
-    takes a tray."""
+    the ``innerducts`` in each duct with their inside diameter (``innerduct_mm``), and whether
+    it leaves out the tracer wire or warning tape ``pathways.locates`` would give it
+    (``tracer=False``, ``tape=False``). ``width_mm`` and ``depth_mm`` (the formation's size)
+    follow from the ducts when 0. The other fields are those every pathway has, so
+    ``pathways.systems`` takes a route as it takes a tray."""
 
     name: str
     points: tuple[Point, ...]
@@ -215,6 +216,8 @@ class DuctRoute:
     depth_rule: str = "owner"
     innerducts: int = 0  # in each duct; 0 for none
     innerduct_mm: float = 0.0  # each innerduct's inside diameter
+    tracer: bool | None = None  # False: no tracer wire, even where pathways.locates needs one
+    tape: bool | None = None  # False: no warning tape, even where pathways.locates needs it
     width_mm: float = 0.0
     depth_mm: float = 0.0
     service: str = "telecom"
