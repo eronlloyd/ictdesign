@@ -48,13 +48,16 @@ The way round the bend follows its centerline, a quarter circle of 457.2 mm (its
 radius and half its 12 in width): 718 mm.
 """
 
+import copy
 import dataclasses
 import functools
 import hashlib
+import itertools
 import json
 import math
 from dataclasses import dataclass, field
 
+from .. import precision
 from ..errors import ICTDesignError
 from ..pathways.components import SNAP_MM, Component, components, fitting_radius
 from ..spaces.floor import Layout
@@ -62,7 +65,7 @@ from ..spaces.keys import rack_key
 from ..spaces.rack_views import frame
 from ..spaces.routes import drops
 
-ALGORITHM_VERSION = 3  # bumped whenever the same layout would give a different graph or route
+ALGORITHM_VERSION = 4  # bumped whenever the same layout would give a different graph or route
 
 Point3i = tuple[int, int, int]
 
@@ -254,6 +257,47 @@ def _directions(c: Component) -> list[tuple[str, tuple[float, float, float]]]:
     return out
 
 
+def _offset(b: _Builder, base: str, lows: list, highs: list, parts: list[Component]) -> None:
+    """A change of level too short for its two vertical bends, as one offset edge from each
+    plan arm of the bottom fitting to each of the top one's: the cable climbs along a sweep
+    from one to the other, turning in plan where the two pathways meet at an angle (round the
+    corner the two arms point to), straight on where they don't."""
+    radius = {c.key: c.radius_mm or 0.0 for c in parts if c.key.startswith(base + ":")}
+    inside = min((radius.get(base + ":bottom", 0.0), radius.get(base + ":top", 0.0)))
+    for p, dp in lows:
+        for q, dq in highs:
+            pa, qa = b.nodes[p].at, b.nodes[q].at
+            go = (-dp[0], -dp[1])  # the way a cable goes in at the bottom arm
+            turn = math.degrees(math.acos(max(-1.0, min(1.0, go[0] * dq[0] + go[1] * dq[1]))))
+            if turn > 91:
+                continue  # it would double back
+            if turn < 1:
+                pts = [pa, qa]
+                b.edge(p, q, "fitting", base + ":offset", math.dist(pa, qa),
+                       pathway=b.nodes[p].pathway, turn_deg=0, radius_mm=None, plane="",
+                       points=pts)  # fmt: skip
+                continue
+            # the corner both arms point to, where the in-way from p meets the out-way to q
+            den = go[0] * -dq[1] - go[1] * -dq[0]
+            if abs(den) < precision.EPS:
+                continue
+            t = ((qa[0] - pa[0]) * -dq[1] - (qa[1] - pa[1]) * -dq[0]) / den
+            corner = (pa[0] + go[0] * t, pa[1] + go[1] * t, (pa[2] + qa[2]) / 2)
+            arc = [
+                tuple(
+                    (1 - k / 8) ** 2 * u + 2 * (1 - k / 8) * (k / 8) * v + (k / 8) ** 2 * w
+                    for u, v, w in zip(pa, corner, qa, strict=True)
+                )
+                for k in range(1, 8)
+            ]
+            pts = [pa, *arc, qa]
+            plan = sum(math.dist(u[:2], v[:2]) for u, v in itertools.pairwise(pts))
+            rise = abs(qa[2] - pa[2])
+            b.edge(p, q, "fitting", base + ":offset", math.hypot(plan, rise),
+                   pathway=b.nodes[p].pathway, turn_deg=round(turn), radius_mm=math.floor(inside),
+                   plane="plan", points=pts, rise_mm=round(rise))  # fmt: skip
+
+
 def _through(c: Component, di, dj) -> tuple[float, int, int | None, str, list]:
     """The way through fitting ``c`` from its arm ``di`` to its arm ``dj`` (outward unit
     vectors): its centerline length, the turn in degrees, the inside radius it turns round,
@@ -325,12 +369,15 @@ def build(layout: Layout) -> Graph:
     Returns
     -------
     Graph
-        The graph.
+        The graph. A name two pathways share is told apart as ``name#2``, ``name#3`` and so
+        on, in the layout's order; ``display_names`` maps them back.
     """
+    layout = _told_apart(layout)
     parts = sorted((c for c in components(layout) if c.service != "power"),
                    key=lambda c: (c.kind in _NOT_FITTINGS, c.key))  # fmt: skip
     b = _Builder()
     vertical_ports: dict[str, str] = {}  # change of level (key without :top/:bottom) -> port
+    plan_ports: dict[str, list[tuple[str, tuple]]] = {}  # vertical fitting -> its plan arms
     risers: set[str] = set()
     named: set[str] = set()
     for c in parts:
@@ -343,10 +390,12 @@ def build(layout: Layout) -> Graph:
             z += c.depth_mm / 2 if d[2] else 0.0
             mouth = (x + d[0] * c.reach_mm, y + d[1] * c.reach_mm, z + d[2] * c.reach_mm)
             ports.append((b.node(mouth, f"{c.key}/{name}", "port", owner), d))
-            if c.vertical:
+            if c.vertical and d[2]:
                 vertical_ports[f"{c.key.rsplit(':', 1)[0]}|{c.key.rsplit(':', 1)[1]}"] = ports[-1][
                     0
                 ]
+            elif c.vertical:
+                plan_ports.setdefault(c.key, []).append(ports[-1])
         for i, (pi, di) in enumerate(ports):
             for pj, dj in ports[i + 1 :]:
                 length, turn, radius, plane, pts = _through(c, di, dj)
@@ -375,10 +424,45 @@ def build(layout: Layout) -> Graph:
         za, zb = b.nodes[vertical_ports[top]].at[2], b.nodes[bottom].at[2]
         b.edge(vertical_ports[top], bottom, "riser", base + ":riser", max(za - zb, 0),
                pathway=b.nodes[bottom].pathway, short=za < zb)  # fmt: skip
+        if za < zb:  # too little height for two bends: the cable rolls over in one offset
+            lows, highs = plan_ports.get(base + ":bottom", []), plan_ports.get(base + ":top", [])
+            _offset(b, base, lows, highs, parts)
     _drops(layout, b, parts)
     nodes = {k: b.nodes[k] for k in sorted(b.nodes)}
     edges = tuple(sorted(b.edges.values(), key=lambda e: (e.key, e.a, e.b, e.kind)))
     return Graph(nodes, edges, inputs(layout))
+
+
+def _told_apart(layout: Layout) -> Layout:
+    """``layout``, or a copy whose pathways that share a name are named ``name#2`` and so on,
+    so their runs and fittings stay apart in the graph."""
+    seen: dict[str, int] = {}
+    names = []
+    for w in layout.pathways:
+        seen[w.name] = seen.get(w.name, 0) + 1
+        names.append(w.name if seen[w.name] == 1 else f"{w.name}#{seen[w.name]}")
+    if names == [w.name for w in layout.pathways]:
+        return layout
+    out = copy.copy(layout)
+    out.pathways = [
+        dataclasses.replace(w, name=n) for w, n in zip(layout.pathways, names, strict=True)
+    ]
+    return out
+
+
+def display_names(layout: Layout) -> dict[str, str]:
+    """The name each pathway of ``layout`` goes by in its graph (``build``), mapped to the
+    name it was given.
+
+    >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
+    >>> lay = Layout(Floor("F", rect(0, 0, 9000, 9000)))
+    >>> lay.pathways += [Pathway("Tray", ((0, 0), (9000, 0)), 300, 2700),
+    ...                  Pathway("Tray", ((0, 900), (9000, 900)), 300, 2700)]
+    >>> display_names(lay)
+    {'Tray': 'Tray', 'Tray#2': 'Tray'}
+    """
+    told = _told_apart(layout)
+    return {a.name: w.name for a, w in zip(told.pathways, layout.pathways, strict=True)}
 
 
 def _drops(layout: Layout, b: _Builder, parts: list[Component]) -> None:
@@ -394,18 +478,54 @@ def _drops(layout: Layout, b: _Builder, parts: list[Component]) -> None:
         x0, y0, x1, y1 = p.box_mm
         top = frame(p.rack.rack_type).height_mm
         here = _run_node(b, w.name, d.point, f"{key}@{w.name}")
-        if here is None:  # over a fitting, or at its end: the nearest node of the pathway
-            near = sorted((math.dist(d.point, n.at[:2]), n.id) for n in b.nodes.values()
-                          if n.pathway == w.name and n.kind != "rack")  # fmt: skip
-            if not near:
-                continue
-            here = near[0][1]
-        rack = b.node(((x0 + x1) / 2, (y0 + y1) / 2, top), key, "rack")  # at its top
-        b.nodes[rack] = Node(rack, "rack", b.nodes[rack].at)
+        heres = [here] if here is not None else _nearest_each_way(b, w, d.point)
+        if not heres:
+            continue
+        rack = key  # at its top; its own node, never joined to one it happens to touch
+        if rack not in b.nodes:  # (a tray resting on a cabinet is level with its top)
+            b.nodes[rack] = Node(rack, "rack", _i(((x0 + x1) / 2, (y0 + y1) / 2, top)))
         fall = falls.get((key, w.name))
-        for heading, run in _headings(b, here, w.name):
-            _approach(b, here, rack, key, w.name, heading, run, d.vertical_mm,
-                      w.kind == "overhead", fall, fall_radius, p.box_mm)  # fmt: skip
+        if fall is None and here is None:  # under a fitting: over the rack's waterfall there
+            fall = next((c for (m, _), c in sorted(falls.items()) if m == key), None)
+        for here in heres:
+            for heading, run in _headings(b, here, w.name):
+                _approach(b, here, rack, key, w.name, heading, run, d.vertical_mm,
+                          w.kind == "overhead", fall, fall_radius, p.box_mm)  # fmt: skip
+
+
+def _nearest_each_way(b: _Builder, w, point) -> list[str]:
+    """Where a rack under a fitting (or past a pathway's end) meets ``w``: the nearest node of
+    the pathway on each side of ``point`` along it, so a cable can leave the rack either way,
+    not only away from the fitting."""
+    segs = list(itertools.pairwise(w.points))
+    if not segs:
+        return []
+    a, c = min(segs, key=lambda s: _gap(point, s[0], s[1]))
+    n = math.dist(a, c)
+    axis = ((c[0] - a[0]) / n, (c[1] - a[1]) / n) if n else (0.0, 0.0)
+    best: dict[int, tuple[float, str]] = {}
+    for node in b.nodes.values():
+        if node.pathway != w.name or node.kind == "rack":
+            continue
+        dx, dy = node.at[0] - point[0], node.at[1] - point[1]
+        side = (dx * axis[0] + dy * axis[1] > 0) - (dx * axis[0] + dy * axis[1] < 0)
+        got = (math.hypot(dx, dy), node.id)
+        if side not in best or got < best[side]:
+            best[side] = got
+    if not best:
+        return []
+    nearest = min(best.values())[0]
+    # the other side only when it is about as near: the far mouth of the fitting over the rack
+    return [nid for d, nid in sorted(best.values()) if d <= 2 * nearest + 1]
+
+
+def _gap(p, a, c) -> float:
+    """The distance from plan point ``p`` to the segment from ``a`` to ``c``."""
+    ax, ay, cx, cy = a[0], a[1], c[0], c[1]
+    n2 = (cx - ax) ** 2 + (cy - ay) ** 2
+    along = (p[0] - ax) * (cx - ax) + (p[1] - ay) * (cy - ay)
+    t = 0.0 if n2 == 0 else max(0.0, min(1.0, along / n2))
+    return math.dist(p, (ax + t * (cx - ax), ay + t * (cy - ay)))
 
 
 def _run_node(b: _Builder, pathway: str, point, id_: str) -> str | None:
@@ -489,17 +609,24 @@ def _approach(b: _Builder, here: str, rack: str, key: str, pathway: str,
         along = (ex - x) * hx + (ey - y) * hy
         r = min(side, run + along)
         found = _run_node(b, pathway, (x + hx * (along - r), y + hy * (along - r)), name)
+        ahead = 0.0  # how far it goes straight on from ``here`` before it sweeps
+        if found is None and r > 0 and along - r > 0:
+            # no run there: the sweep starts further into the fitting ``here`` is a mouth of
+            found, ahead = here, along - r
         if found is not None and r > 0:
             start = found
-            sx, sy, sz = b.nodes[start].at
-            lead = [(sx + hx * r * math.sin(t) + ux * r * (1 - math.cos(t)),
-                     sy + hy * r * math.sin(t) + uy * r * (1 - math.cos(t)), sz)
+            nx, ny, sz = b.nodes[start].at
+            px, py = nx + hx * ahead, ny + hy * ahead
+            lead = [(px + hx * r * math.sin(t) + ux * r * (1 - math.cos(t)),
+                     py + hy * r * math.sin(t) + uy * r * (1 - math.cos(t)), sz)
                     for t in _quarter()]  # fmt: skip
+            if ahead:
+                lead.insert(0, b.nodes[start].at)
             sweep = r
         lip = f"{name}/lip"
         b.nodes[lip] = Node(lip, "drop", _i((ex, ey, z)), pathway)  # its own: never joined
         straight = math.dist(lead[-1][:2], (ex, ey))
-        b.edge(start, lip, "drop", key, sweep * math.pi / 2 + straight, pathway=pathway,
+        b.edge(start, lip, "drop", key, ahead + sweep * math.pi / 2 + straight, pathway=pathway,
                turn_deg=90, radius_mm=math.floor(sweep), plane="plan",
                points=[*lead, (ex, ey, z)], rise_mm=0)  # fmt: skip
         start, lead = lip, [(ex, ey, z)]
@@ -530,5 +657,6 @@ __all__ = [
     "RoutingError",
     "build",
     "digest",
+    "display_names",
     "inputs",
 ]

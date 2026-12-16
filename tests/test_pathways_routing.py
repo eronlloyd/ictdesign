@@ -48,7 +48,7 @@ def test_route_matches_spaces_routes():
     a1 = plan.cable("A1-MDA")
     r = route(lay, 0, 12, slack_m=3)
     assert a1.route == r
-    assert a1.length_m == r.length_m == 17.8
+    assert a1.length_m == r.length_m == 17.905
     assert a1.segments == ("pathway:Row A:1", "pathway:Spine:1")
     assert a1.fittings == ("fitting:Row A:v1+Spine:v0",)
     assert a1.waterfalls == ("waterfall:A1:Row A", "waterfall:MDA:Spine")
@@ -109,7 +109,7 @@ def test_schedule():
     rows = route_cables(lay, trunks(lay)).schedule()
     assert len(rows) == 12
     assert rows[0] == {"cable": "A1-MDA", "from": "A1", "to": "MDA", "count": 48,
-                       "pathways": "Row A, Spine", "length_m": 17.8,
+                       "pathways": "Row A, Spine", "length_m": 17.905,
                        "fullest_segment": "pathway:Row A:1", "fullest_pct": 42.4}  # fmt: skip
 
 

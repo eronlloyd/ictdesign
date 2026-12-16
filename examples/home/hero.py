@@ -44,6 +44,7 @@ from ictdesign.pathways.routing import Cable, bend_radius, route_cables
 from ictdesign.refsheets.layout import CREDIT, LICENSE_URL, YEAR, notice
 from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
 from ictdesign.spaces.racks import Rack, rack_type
+from ictdesign.spaces.routes import drops
 
 HERE = Path(__file__).resolve().parent
 AZIMUTH_DEG, ELEVATION_DEG = 38.0, 42.0  # a high, bird's-eye view into the tray
@@ -146,6 +147,8 @@ def hero(
     d.layers.update({name: Layer(label=label) for name, label in LAYERS.items()})
     racks = {p.rack.name: p for p in lay.racks}
     bends = {c.points[0][:2]: c for c in parts if c.kind == "bend"}
+    by_key = {c.key: c for c in bends.values()}
+    outs = {(d.rack, d.pathway): d.point for d in drops(lay)}  # where each rack drops out
     widths = {w.name: w.width_mm for w in lay.pathways}
 
     # the tray fill: a panel on the far rail of each stretch, as tall as the stretch is full
@@ -200,8 +203,9 @@ def hero(
             front = len(names) - 1 - names.index(rc.cable.a)  # 0 for the front lane
             across = ROW_WIDTH_MM / 2 - margin - band + od / 2 + front * pitch  # + is the back
             z = TRAY_Z_MM + 25 + (od / 2 if service == "copper" else od_copper + od / 2)
-            _, drop_a, *middle, drop_b, _ = rc.route.points  # rack, drop-out, …, rack
-            middle = [p for p in middle if tuple(p) in bends]  # the turns, not the drop-outs
+            # from drop-out to drop-out through the corners of the bends it turns in
+            drop_a, drop_b = outs[(rc.route.a, rc.drops[0])], outs[(rc.route.b, rc.drops[1])]
+            middle = [by_key[k].points[0][:2] for k in rc.bends if k in by_key]
             lane = offset_curve([drop_a, *middle, drop_b], across)
             assert len(lane) == len(middle) + 2
             radii = []

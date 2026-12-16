@@ -34,7 +34,9 @@ def test_drops():
 def test_route_along_one_pathway():
     lay, a, b, _ = hall()
     r = route(lay, a, b, slack_m=3)
-    assert (r.horizontal_m, r.vertical_m, r.slack_m, r.length_m) == (4.8, 1.4, 6.0, 12.2)
+    # 4.5 m of tray between the drops, and at each end a sweep across the tray (a quarter
+    # turn of 150 mm), onto the waterfall and over its curve
+    assert (r.horizontal_m, r.vertical_m, r.slack_m, r.length_m) == (5.088, 1.4, 6.0, 12.488)
     assert r.pathways == ("Row 1",)
 
 
@@ -42,7 +44,8 @@ def test_route_through_a_junction_with_a_rise():
     lay, a, _, c = hall()
     r = route(lay, a, c)
     assert r.pathways == ("Row 1", "Spine", "Row 2")
-    assert r.horizontal_m == pytest.approx((9000 - 1500 + 4800 + 9000 - 6300) / 1000)
+    # shorter than the centerlines' 15 m: the corners are swept, not square
+    assert r.horizontal_m == 14.688
     assert r.vertical_m == pytest.approx(1.4 + 0.4)  # up 200 into the spine and down again
     assert (r.points[0], r.points[-1]) == ((1500, 1865), (6300, 6665))  # the racks' centers
 
@@ -74,11 +77,13 @@ def two_racks():
 
 def test_the_end_drop_counts_when_choosing_the_route():
     lay, a, b = two_racks()
-    lay.pathways.append(Pathway("T1", ((1500, 1865), (1500, 3000), (6300, 3000), (6300, 1865)),
+    lay.pathways.append(Pathway("T1", ((1500, 1865), (1500, 3600), (6300, 3600), (6300, 1865)),
                                 300, 2700))  # fmt: skip
     alone = route(lay, a, b).length_m
+    # a higher tray, shorter in plan, that ends over B with no waterfall: a longer drop off a
+    # square end no cable takes
     lay.pathways.append(Pathway("T2", ((1500, 2700), (6100, 2700), (6100, 1865)), 300, 3300))
-    assert route(lay, a, b).length_m == alone == 8.47
+    assert route(lay, a, b).length_m == alone == 9.567
 
 
 def test_no_riser_between_overhead_and_underfloor():
@@ -105,10 +110,9 @@ def test_legs():
     r, runs = legs(lay, a, c, slack_m=1, net=network(lay))
     assert r == route(lay, a, c, slack_m=1)
     assert [leg.pathway for leg in runs] == ["Row 1", "Spine", "Row 2"]
-    assert runs[0] == Leg("Row 1", (1500.0, 1865.0), (9000, 1865))
-    assert sum(abs(g.end[0] - g.start[0]) + abs(g.end[1] - g.start[1]) for g in runs) == (
-        r.horizontal_m * 1000
-    )
+    assert runs[0] == Leg("Row 1", (1500, 1865), (8645, 1865))  # to the swept corner
+    # the legs leave out the sweeps round the corners between them
+    assert sum(abs(g.end[0] - g.start[0]) + abs(g.end[1] - g.start[1]) for g in runs) == 13580
 
 
 def test_route_with_equal_costs_at_the_end():

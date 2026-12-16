@@ -26,7 +26,6 @@ tray they pass through.
 (4.8, 1.4)
 """
 
-import itertools
 import math
 from dataclasses import dataclass
 
@@ -144,105 +143,54 @@ def drops(layout: Layout) -> list[Drop]:
     return out
 
 
-def _graph(layout: Layout):
-    """The pathway network: nodes (point, pathway index) with their neighbors and costs, and
-    the drop-outs as extra nodes on their pathways."""
-    keep = [n for n, w in enumerate(layout.pathways) if w.service != "power"]
-    ways = [layout.pathways[n] for n in keep]
-    at = {n: i for i, n in enumerate(keep)}  # layout.pathways index -> ways index
-    found = drops(layout)
-    cuts: dict[tuple[int, int], set[Point]] = {}
-    for i, w in enumerate(ways):
-        for k, (a, b) in enumerate(_segments(w)):
-            cuts.setdefault((i, k), set()).update((a, b))
-    for i, wa in enumerate(ways):
-        for j, wb in enumerate(ways):
-            if j <= i or wa.kind != wb.kind:
-                continue
-            for ka, (a, b) in enumerate(_segments(wa)):
-                for kb, (c, d) in enumerate(_segments(wb)):
-                    x = _cross(a, b, c, d)
-                    if x is None:  # an end that stops on the other run (a tee)
-                        for e in (a, b):
-                            q = _project(e, c, d)
-                            if abs(q[0] - e[0]) + abs(q[1] - e[1]) <= wb.width_mm / 2 + _EPS:
-                                x = q
-                        for e in (c, d):
-                            q = _project(e, a, b)
-                            if abs(q[0] - e[0]) + abs(q[1] - e[1]) <= wa.width_mm / 2 + _EPS:
-                                x = q
-                    if x is not None:
-                        x = (round(x[0], 3), round(x[1], 3))
-                        cuts[(i, ka)].add(x)
-                        cuts[(j, kb)].add(x)
-    for dr in found:
-        i = at[dr.index]
-        for k, (a, b) in enumerate(_segments(ways[i])):
-            q = _project(dr.point, a, b)
-            if abs(q[0] - dr.point[0]) + abs(q[1] - dr.point[1]) < 1:
-                cuts[(i, k)].add((round(q[0], 3), round(q[1], 3)))
-                break
-    adj: dict = {}
+def network(layout: Layout):
+    """The layout's routing graph (``routing.build``), worked out once, for ``route``, ``legs``
+    and ``lengths`` to reuse over many routes in a layout that does not change."""
+    from ..routing import build
 
-    def link(u, v, cost):
-        adj.setdefault(u, []).append((v, cost))
-        adj.setdefault(v, []).append((u, cost))
-
-    for (i, k), pts in cuts.items():
-        a, b = _segments(ways[i])[k]
-        line = sorted(pts, key=lambda q: abs(q[0] - a[0]) + abs(q[1] - a[1]))
-        for u, v in itertools.pairwise(line):
-            link((u, i), (v, i), abs(u[0] - v[0]) + abs(u[1] - v[1]))
-    by_point: dict[Point, list[int]] = {}
-    for q, i in list(adj):
-        by_point.setdefault(q, []).append(i)
-    for q, idx in by_point.items():
-        for m, i in enumerate(idx):
-            for j in idx[m + 1 :]:
-                if ways[i].kind != ways[j].kind:  # no riser between overhead and underfloor
-                    continue
-                link((q, i), (q, j), abs(ways[i].elevation_mm - ways[j].elevation_mm) * 1.0001)
-    return ways, found, adj, at
+    return build(layout)
 
 
-def _search(layout: Layout, ia: int, ib: int, cache=None, cost_of=None):
-    """The cheapest path of graph nodes from rack ``ia`` to rack ``ib``: the pathways, the
-    nodes ((point, pathway), in order), and the drop-outs at the start and the end.
-    ``cost_of(u, v, step)`` may change the cost of each step between two nodes."""
-    ways, found, adj, at = cache or _graph(layout)
+def _engine(layout: Layout, ia: int, ib: int, net):
+    """The routing engine's shortest route from rack ``ia`` to rack ``ib``, its errors given
+    with the racks' labels."""
+    from ..routing import RoutingError, shortest
+    from .keys import rack_key
 
-    def node(d: Drop):
-        return (round(d.point[0], 3), round(d.point[1], 3)), at[d.index]
+    graph = net if net is not None else network(layout)
+    ka, kb = rack_key(layout, layout.racks[ia]), rack_key(layout, layout.racks[ib])
+    try:
+        return shortest(graph, ka, kb, bend_radius_mm=-1.0)  # any turn the pathways take
+    except RoutingError as e:
+        text = str(e)
+        for k, i in ((ka, ia), (kb, ib)):
+            text = text.replace(k, layout.label(layout.racks[i]))
+        raise ICTDesignError(text) from None
 
-    starts = [d for d in found if d.rack == ia]
-    ends = [d for d in found if d.rack == ib]
-    for r, ds in ((ia, starts), (ib, ends)):
-        if not ds:
-            label = layout.label(layout.racks[r])
-            raise ICTDesignError(f"{label} has no pathway over or under it.")
-    targets = {node(d): d for d in ends}
-    sink = ("sink", -1)  # reached from each target with its drop added, so the end drop counts
 
-    def expand(here, cost):
-        steps = list(adj.get(here, ()))
-        if here in targets:
-            steps.append((sink, targets[here].vertical_mm))
-        for nxt, step in steps:
-            if cost_of is not None and nxt != sink:
-                step = cost_of(here, nxt, step)
-            yield nxt, cost + step, None
+def _route(layout: Layout, ia: int, ib: int, slack_m: float, r) -> Route:
+    """The ``Route`` an engine route ``r`` gives: its plan points from rack center to rack
+    center (every sweep and bend traced), the pathways in order, and its length split into
+    what it climbs and drops (``vertical_m``) and the rest."""
 
-    from ..routing.core import search  # the one search core (routing imports this module)
+    def center(p: PlacedRack) -> Point:
+        x0, y0, x1, y1 = p.box_mm
+        return (x0 + x1) / 2, (y0 + y1) / 2
 
-    # equal costs are settled in the order they were reached
-    hit = search([(node(d), d.vertical_mm) for d in starts], expand, goal=lambda n: n == sink)
-    goal = hit.came[sink][0] if hit.state is not None else None
-    if goal is None:
-        la, lb = layout.label(layout.racks[ia]), layout.label(layout.racks[ib])
-        raise ICTDesignError(f"No pathway route joins {la} and {lb}.")
-    path = hit.path(goal)
-    start = next(d for d in starts if node(d) == path[0])
-    return ways, path, start, targets[goal]
+    pts: list[Point] = [center(layout.racks[ia])]
+    for x, y, _ in r.points():
+        if (x, y) != pts[-1]:
+            pts.append((x, y))
+    end = center(layout.racks[ib])
+    if pts[-1] != end:
+        pts.append(end)
+    from ..routing.graph import display_names
+
+    names = display_names(layout)
+    used = tuple(dict.fromkeys(names.get(e.pathway, e.pathway) for e in r.edges if e.pathway))
+    rise = r.rise_mm
+    return Route(ia, ib, tuple(pts), used, round((r.cost.length_mm - rise) / 1000, 3),
+                 round(rise / 1000, 3), round(2 * slack_m, 3))  # fmt: skip
 
 
 def route(layout: Layout, a: PlacedRack | int, b: PlacedRack | int, slack_m: float = 0.0,
@@ -275,33 +223,7 @@ def route(layout: Layout, a: PlacedRack | int, b: PlacedRack | int, slack_m: flo
     """
     ia = a if isinstance(a, int) else layout.racks.index(a)
     ib = b if isinstance(b, int) else layout.racks.index(b)
-    return _route(layout, ia, ib, slack_m, *_search(layout, ia, ib, _cache))
-
-
-def _route(layout: Layout, ia: int, ib: int, slack_m: float, ways, path, start: Drop,
-           end: Drop) -> Route:  # fmt: skip
-    """The ``Route`` along a path from ``_search``."""
-    path_v = sum(
-        abs(ways[u[1]].elevation_mm - ways[v[1]].elevation_mm)
-        for u, v in itertools.pairwise(path)
-        if u[0] == v[0]
-    )
-    vertical = path_v + start.vertical_mm + end.vertical_mm
-    horizontal = sum(abs(u[0][0] - v[0][0]) + abs(u[0][1] - v[0][1])
-                     for u, v in itertools.pairwise(path))  # fmt: skip
-
-    def center(p: PlacedRack) -> Point:
-        x0, y0, x1, y1 = p.box_mm
-        return (x0 + x1) / 2, (y0 + y1) / 2
-
-    pts = [center(layout.racks[ia])]
-    for q, _ in path:
-        if q != pts[-1]:
-            pts.append(q)
-    pts.append(center(layout.racks[ib]))
-    used = tuple(dict.fromkeys(ways[i].name for _, i in path))
-    return Route(ia, ib, tuple(pts), used, round(horizontal / 1000, 3),
-                 round(vertical / 1000, 3), round(2 * slack_m, 3))  # fmt: skip
+    return _route(layout, ia, ib, slack_m, _engine(layout, ia, ib, _cache))
 
 
 @dataclass(frozen=True, slots=True)
@@ -314,12 +236,6 @@ class Leg:
     end: Point
 
 
-def network(layout: Layout):
-    """The layout's pathway network, worked out once, for ``legs`` to reuse over many routes
-    in a layout that does not change."""
-    return _graph(layout)
-
-
 @keywords("slack_m", "net")
 def legs(layout: Layout, a: PlacedRack | int, b: PlacedRack | int, *, slack_m: float = 0.0,
          net=None) -> tuple[Route, tuple[Leg, ...]]:  # fmt: skip
@@ -329,16 +245,51 @@ def legs(layout: Layout, a: PlacedRack | int, b: PlacedRack | int, *, slack_m: f
     layout's ``network``, when one has been worked out."""
     ia = a if isinstance(a, int) else layout.racks.index(a)
     ib = b if isinstance(b, int) else layout.racks.index(b)
-    ways, path, start, end = _search(layout, ia, ib, net)
+    r, out, _ = traced(layout, ia, ib, slack_m, net)
+    return r, out
+
+
+def traced(layout: Layout, ia: int, ib: int, slack_m: float = 0.0, net=None):
+    """``legs`` between racks ``ia`` and ``ib`` (indexes into ``layout.racks``), with the
+    routing engine's route (``routing.Route``) they come from, edge by edge."""
+    from ..routing.graph import display_names
+
+    r = _engine(layout, ia, ib, net)
     out: list[Leg] = []
-    for u, v in itertools.pairwise(path):
-        if u[1] != v[1] or u[0] == v[0]:
+    lips: list[tuple[int, Point]] = []  # where a drop sweeps across the tray, by legs before it
+    here = r.a
+    for e in r.edges:
+        pts = e.points if e.a == here else e.points[::-1]
+        here = e.other(here)
+        if e.kind == "drop" and e.plane == "plan":
+            lips.append((len(out), (pts[0][0], pts[0][1]) if not out else (pts[-1][0], pts[-1][1])))
+        if e.kind != "run":
             continue
-        leg = Leg(ways[u[1]].name, u[0], v[0])
+        leg = Leg(e.pathway, (pts[0][0], pts[0][1]), (pts[-1][0], pts[-1][1]))
+        if leg.start == leg.end:
+            continue
         if out and _straight_on(out[-1], leg):
             leg = Leg(leg.pathway, out.pop().start, leg.end)
         out.append(leg)
-    return _route(layout, ia, ib, slack_m, ways, path, start, end), tuple(out)
+    for n, lip in lips:  # the cable is in the tray as it sweeps off: count that stretch too
+        if out and n == 0:
+            out[0] = Leg(out[0].pathway, _reach(out[0].end, out[0].start, lip), out[0].end)
+        elif out and n == len(out):
+            out[-1] = Leg(out[-1].pathway, out[-1].start, _reach(out[-1].start, out[-1].end, lip))
+    names = display_names(layout)
+    shown = tuple(Leg(names.get(g.pathway, g.pathway), g.start, g.end) for g in out)
+    return _route(layout, ia, ib, slack_m, r), shown, r
+
+
+def _reach(a: Point, b: Point, p: Point) -> Point:
+    """End ``b`` of the line from ``a``, moved on along it to the foot of point ``p`` when that
+    lies past ``b``."""
+    n = math.dist(a, b)
+    if not n:
+        return b
+    ux, uy = (b[0] - a[0]) / n, (b[1] - a[1]) / n
+    t = (p[0] - a[0]) * ux + (p[1] - a[1]) * uy
+    return (round(a[0] + ux * t), round(a[1] + uy * t)) if t > n else b
 
 
 def _straight_on(a: Leg, b: Leg) -> bool:
@@ -370,7 +321,7 @@ def lengths(layout: Layout, to: PlacedRack | int, *, slack_m: float = 0.0) -> li
     list[Route]
         The routes.
     """
-    cache = _graph(layout)
+    cache = network(layout)
     it = to if isinstance(to, int) else layout.racks.index(to)
     out = []
     for i in range(len(layout.racks)):
@@ -383,4 +334,15 @@ def lengths(layout: Layout, to: PlacedRack | int, *, slack_m: float = 0.0) -> li
     return out
 
 
-__all__ = ["END_REACH_MM", "Drop", "Leg", "Route", "drops", "legs", "lengths", "network", "route"]
+__all__ = [
+    "END_REACH_MM",
+    "Drop",
+    "Leg",
+    "Route",
+    "drops",
+    "legs",
+    "lengths",
+    "network",
+    "route",
+    "traced",
+]

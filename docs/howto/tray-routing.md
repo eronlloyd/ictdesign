@@ -57,7 +57,7 @@ cabinet sends a bundle of 48 Category 6A cables to the MDA, with 3 m of slack at
 >>> a1.segments, a1.fittings
 (('pathway:Row A:1', 'pathway:Spine:1'), ('fitting:Row A:v1+Spine:v0',))
 >>> a1.waterfalls, a1.length_m
-(('waterfall:A1:Row A', 'waterfall:MDA:Spine'), 17.8)
+(('waterfall:A1:Row A', 'waterfall:MDA:Spine'), 17.905)
 ```
 
 Each cable takes the shortest route through the trays, as
@@ -431,7 +431,7 @@ joined port to port.
 ```pycon
 >>> plan = route_cables(wide, cables)
 >>> plan.schedule()[0]
-{'cable': 'A1-MDA', 'from': 'A1', 'to': 'MDA', 'count': 48, 'pathways': 'Row A, Spine', 'length_m': 17.8, 'fullest_segment': 'pathway:Spine:1', 'fullest_pct': 28.3}
+{'cable': 'A1-MDA', 'from': 'A1', 'to': 'MDA', 'count': 48, 'pathways': 'Row A, Spine', 'length_m': 17.958, 'fullest_segment': 'pathway:Spine:1', 'fullest_pct': 28.3}
 ```
 
 ## Learn more
