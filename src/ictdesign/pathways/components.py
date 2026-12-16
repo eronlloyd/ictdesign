@@ -453,6 +453,14 @@ def along(a, b, p, *, bounded: bool = True) -> float | None:
     return t
 
 
+def _foot(p, a, b) -> tuple[float, float]:
+    """The point of the segment from ``a`` to ``b`` nearest ``p``."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    n2 = dx * dx + dy * dy
+    t = 0.0 if not n2 else max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / n2))
+    return a[0] + t * dx, a[1] + t * dy
+
+
 def _crossing(a, b, c, d):
     """Where runs a→b and c→d cross, strictly inside both, else None."""
     r = (b[0] - a[0], b[1] - a[1])
@@ -946,13 +954,23 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
         out += riser
         if gap:
             short.append(gap)
-    served: set[int] = set()
-    for d in drops(layout):  # one waterfall a rack, on the first open tray over it
+    served: dict[int, list[Pathway]] = {}
+
+    def apart(w: Pathway, o: Pathway, p) -> bool:  # w's drop point clear of tray o
+        gap = min(math.dist(p, _foot(p, a, b)) for a, b in pairwise(o.points))
+        return gap >= (w.width_mm + o.width_mm) / 2
+
+    for d in drops(layout):
+        # a waterfall on the first open tray over each rack, and on each other one beside it,
+        # clear of the first (a second, diverse feed); never on a tier stacked over another,
+        # nor on a tray that meets the first in a fitting over the rack
         w = layout.pathways[d.index]
         carrier, prod = carriers[w.name]
-        if carrier not in OPEN_TRAYS or w.kind != "overhead" or d.rack in served:
+        if carrier not in OPEN_TRAYS or w.kind != "overhead":
             continue
-        served.add(d.rack)
+        if not all(apart(w, o, d.point) for o in served.get(d.rack, ())):
+            continue
+        served.setdefault(d.rack, []).append(w)
         p = layout.racks[d.rack]
         (fa, fb) = p.front_edge
         cx, cy = (fa[0] + fb[0]) / 2, (fa[1] + fb[1]) / 2

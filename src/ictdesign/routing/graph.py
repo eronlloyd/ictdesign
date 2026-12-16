@@ -60,12 +60,12 @@ from dataclasses import dataclass, field
 from .. import precision
 from ..errors import ICTDesignError
 from ..pathways.components import SNAP_MM, Component, components, fitting_radius
-from ..spaces.floor import Layout
+from ..spaces.floor import Layout, polygon_area
 from ..spaces.keys import rack_key
 from ..spaces.rack_views import frame
 from ..spaces.routes import drops
 
-ALGORITHM_VERSION = 4  # bumped whenever the same layout would give a different graph or route
+ALGORITHM_VERSION = 5  # bumped whenever the same layout would give a different graph or route
 
 Point3i = tuple[int, int, int]
 
@@ -96,7 +96,9 @@ class Edge:
     ``turn_deg`` how far it turns and ``radius_mm`` the inside radius it turns round (0 for a
     square fitting, None when it does not turn), in ``plane`` ``plan`` or ``vertical``.
     ``points`` trace it from ``a`` to ``b``, for drawing. ``short`` marks a riser whose two
-    fittings overlap, too close in height for their sweeps."""
+    fittings overlap, too close in height for their sweeps. ``risks`` are its shared-risk
+    tags (one of ``RISK_KINDS``, then a name): what one fire, cut or fallen hanger would
+    take out with it."""
 
     a: str
     b: str
@@ -110,6 +112,7 @@ class Edge:
     plane: str = ""
     points: tuple[Point3i, ...] = ()
     short: bool = False
+    risks: tuple[str, ...] = ()
 
     def other(self, node: str) -> str:
         """The node at the other end from ``node``."""
@@ -119,7 +122,7 @@ class Edge:
         """The edge as plain data, for the graph's stamp."""
         return [self.a, self.b, self.kind, self.key, self.length_mm, self.pathway, self.rise_mm,
                 self.turn_deg, self.radius_mm, self.plane, [list(p) for p in self.points],
-                self.short]  # fmt: skip
+                self.short, list(self.risks)]  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -177,7 +180,10 @@ def inputs(layout: Layout) -> str:
 
     racks = [json.dumps([rack_key(layout, p), [repr(v) for v in p.box_mm], p.facing,
                          p.rack.rack_type.model]) for p in layout.racks]  # fmt: skip
-    return digest({"pathways": sorted(row(w) for w in layout.pathways), "racks": sorted(racks)})
+    spaces = sorted(json.dumps([s.kind, s.name, [list(p) for p in s.outline]], default=repr)
+                    for s in layout.spaces)  # fmt: skip
+    return digest({"pathways": sorted(row(w) for w in layout.pathways), "racks": sorted(racks),
+                   "spaces": spaces})  # fmt: skip
 
 
 def _i(p) -> Point3i:
@@ -429,8 +435,71 @@ def build(layout: Layout) -> Graph:
             _offset(b, base, lows, highs, parts)
     _drops(layout, b, parts)
     nodes = {k: b.nodes[k] for k in sorted(b.nodes)}
-    edges = tuple(sorted(b.edges.values(), key=lambda e: (e.key, e.a, e.b, e.kind)))
+    tag = _risk_tagger(layout, parts)
+    edges = tuple(sorted((dataclasses.replace(e, risks=tag(e)) for e in b.edges.values()),
+                         key=lambda e: (e.key, e.a, e.b, e.kind)))  # fmt: skip
     return Graph(nodes, edges, inputs(layout))
+
+
+RISK_KINDS = ("tray", "fitting", "riser", "hanger", "wall", "room")
+
+
+def _risk_tagger(layout: Layout, parts: list[Component]):
+    """A function giving each edge its shared-risk tags, sorted.
+
+    * ``tray:<run>``: the straight run of tray it lies in (every section of it);
+    * ``fitting:<key>`` and ``riser:<key>``: the fitting or riser it passes through (both
+      vertical bends and the riser of a change of level are one ``riser:``);
+    * ``hanger:<x>,<y>``: a hanger (trapeze) that carries more than one tier, where one of
+      its tiers rests on it: a fallen hanger takes every tier down;
+    * ``wall:<a>|<b>``: the boundary between two spaces it crosses (a penetration);
+    * ``room:<name>``: the innermost space its middle lies in.
+
+    Drops carry only their room: the rack at the end of a route is shared by every route to
+    it, so its waterfall is not counted against diversity."""
+    from ..geometry.plan import inside
+
+    spaces = sorted(layout.spaces, key=lambda s: (abs(polygon_area(s.outline)), s.name))
+
+    def room(p) -> str:
+        return next((s.name for s in spaces if inside(p, s.outline)), "")
+
+    hangers: dict[tuple[int, int], set[str]] = {}
+    for c in parts:
+        if c.kind == "support":
+            x, y = c.points[0][:2]
+            hangers.setdefault((round(x), round(y)), set()).add(c.pathway)
+    shared = sorted(k for k, ways in hangers.items() if len(ways) > 1)
+
+    def tag(e: Edge) -> tuple[str, ...]:
+        out: set[str] = set()
+        if e.kind == "run":
+            out.add("tray:" + e.key.removeprefix("pathway:").split(":s")[0])
+            (ax, ay, _), (bx, by, _) = e.points[0], e.points[-1]
+            for hx, hy in shared:
+                if _gap((hx, hy), (ax, ay), (bx, by)) <= SNAP_MM:
+                    out.add(f"hanger:{hx},{hy}")
+        elif e.kind == "riser" or e.key.endswith((":bottom", ":top", ":offset")):
+            base = e.key.removeprefix("fitting:").removeprefix("riser:")
+            for end in (":bottom", ":top", ":offset", ":riser"):
+                base = base.removesuffix(end)
+            out.add("riser:" + base)
+        elif e.kind == "fitting":
+            out.add(e.key)
+        pts = [p[:2] for p in e.points] or []
+        if pts:
+            rooms = [room(p) for p in pts]
+            mid = pts[len(pts) // 2]
+            here = room(mid)
+            if here:
+                out.add("room:" + here)
+            if e.kind != "drop":
+                for r1, r2 in itertools.pairwise(rooms):
+                    if r1 != r2:
+                        out.add("wall:" + "|".join(sorted((r1 or "outside", r2 or "outside"))))
+        return tuple(sorted(out))
+
+    return tag
 
 
 def _told_apart(layout: Layout) -> Layout:
@@ -655,6 +724,7 @@ __all__ = [
     "Graph",
     "Node",
     "RoutingError",
+    "RISK_KINDS",
     "build",
     "digest",
     "display_names",
