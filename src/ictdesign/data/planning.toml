@@ -123,6 +123,32 @@ width_mm = 600
 depth_mm = 1068
 source = "NVIDIA DGX GB200 User Guide, Hardware: rack power about 120 kW, 18 compute trays, CPUs and GPUs on cold plates, networking and storage air cooled; https://docs.nvidia.com/dgx/dgxgb200-user-guide/hardware.html; footprint 600 × 1068 mm from the Supermicro SuperCluster GB200 NVL72 datasheet (operating power 125 to 135 kW); the 0.85 liquid share is an assumption, as no maker states it"
 
+[[system]]
+slug = "dgx-b300-xdr"
+name = "DGX B300, four to a rack"
+node_kw = 14.0
+width_mm = 600
+depth_mm = 1068
+source = "NVIDIA DGX SuperPOD with DGX B300 XDR reference architecture, DGX SuperPOD Architecture: four DGX B300 to a rack, rack-level power about 56 kW (14 kW a node); NVIDIA Data Center Best Practices with DGX B300: high density 58 kW average, 76 kW peak a rack, rack 600 mm wide and 1068 mm deep without the rear-door heat exchanger. Air cooled with RDHx"
+
+[[system]]
+slug = "dgx-gb300"
+name = "DGX GB300 NVL72 rack"
+rack_kw = 150
+liquid_fraction = 0.85
+width_mm = 600
+depth_mm = 1068
+source = "NVIDIA DGX SuperPOD with DGX GB300 reference architecture: each SU of eight DGX GB300 NVL72 racks requires a TDP of 1.2 MW (150 kW a rack); footprint as DGX GB200 (assumed); the 0.85 liquid share is assumed as for GB200, as no maker states it"
+
+[[system]]
+slug = "dgx-vera-rubin-nvl72"
+name = "DGX Vera Rubin NVL72 rack"
+rack_kw = 250
+liquid_fraction = 0.85
+width_mm = 600
+depth_mm = 1068
+source = "NVIDIA DGX SuperPOD with DGX Vera Rubin NVL72 reference architecture: each SU of eight DGX Vera Rubin NVL72 racks requires a TDP of about 2 MW (250 kW a rack); footprint as DGX GB200 (assumed); the 0.85 liquid share is assumed as for GB200, as no maker states it"
+
 [[default]]
 slug = "racks-per-row"
 value = 18
