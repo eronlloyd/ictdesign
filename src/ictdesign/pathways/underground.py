@@ -193,7 +193,8 @@ class DuctRoute:
     ``ducts`` are laid (``formation``, in ``rows``), their trade ``size`` and ``conduit``
     type (a ``pathways.ductbank`` duct type), the top of the formation above the site datum
     (``elevation_mm``) with its ``profile`` dips and surveyed ``grades``, the sweeps'
-    ``sweep_radius_mm``, and the ``depth_rule`` of ``data/depth.toml`` its cover is held to.
+    ``sweep_radius_mm``, the ``depth_rule`` of ``data/depth.toml`` its cover is held to, and
+    the ``innerducts`` in each duct with their inside diameter (``innerduct_mm``).
     ``width_mm`` and ``depth_mm`` (the formation's size) follow from the ducts when 0. The
     other fields are those every pathway has, so ``pathways.systems`` takes a route as it
     takes a tray."""
@@ -212,6 +213,8 @@ class DuctRoute:
     grades: tuple[tuple[float, float], ...] = ()  # (station m, grade mm) between the ends
     sweep_radius_mm: float = 914.4  # 36 in
     depth_rule: str = "owner"
+    innerducts: int = 0  # in each duct; 0 for none
+    innerduct_mm: float = 0.0  # each innerduct's inside diameter
     width_mm: float = 0.0
     depth_mm: float = 0.0
     service: str = "telecom"
@@ -230,6 +233,11 @@ class DuctRoute:
         if self.size not in ductbank.OUTSIDE_DIAMETERS_MM:
             raise UndergroundError(f"{self.name}: {self.size} is not a duct size; one of "
                                    f"{', '.join(map(str, ductbank.SIZES))}.")  # fmt: skip
+        inner = self.innerduct_mm
+        if self.innerducts < 0 or (self.innerducts and not 0 < inner < self.inside_mm):
+            raise UndergroundError(
+                f"{self.name}: innerducts need an inside diameter more than 0 and less than the "
+                f"duct's {self.inside_mm:.0f} mm.")  # fmt: skip
         if self.ducts < 1 or not 1 <= self.rows <= self.ducts:
             raise UndergroundError(f"{self.name}: give one duct or more, in 1 to {self.ducts} "
                                    "rows.")  # fmt: skip
