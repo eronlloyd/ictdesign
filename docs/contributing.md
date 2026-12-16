@@ -508,12 +508,13 @@ change.
 - **Feature branches.** Work happens on a short-lived branch (`claude/…` for Claude threads)
   and reaches `main` through a pull request. One branch has one open pull request; after it
   merges, the branch starts again from the latest base for the next one.
-- **Integration branches.** A milestone that changes the API, or won't be ready for the next
-  patch release, gets a `release/x.y` branch cut from `main` (now `release/0.6`, for IFC, PON
-  and power). Pull requests for that milestone target it, as its umbrella issue says. Fixes go
-  to `main` first; `main` is merged into `release/x.y` after every patch release, through a
-  pull request from a feature branch. When the milestone is done, one pull request merges
-  `release/x.y` into `main`, the release follows, and the branch is deleted after the tag.
+- **Integration branches** (until 0.6.0; see "Parallel work" below). A milestone that changes the
+  API, or won't be ready for the next patch release, gets a `release/x.y` branch cut from `main`
+  (now `release/0.6`, for IFC, PON and power). Pull requests for that milestone target it, as its
+  umbrella issue says. Fixes go to `main` first; `main` is merged into `release/x.y` after every
+  patch release, through a pull request from a feature branch. When the milestone is done, one pull
+  request merges `release/x.y` into `main`, the release follows, and the branch is deleted after the
+  tag.
 - **Depending on another pull request.** Branch from its branch, open yours as a draft
   against the same base with `Depends on #N` at the top, and once #N merges, merge the base
   into yours and mark it ready. Never target another feature branch.
@@ -549,6 +550,40 @@ Issues track many small details, and they get lost unless the checklists stay cu
   short checklist, rather than leaving the reader to work it out.
 - Close an issue once every box is ticked, or move what is left to a new issue or a later
   milestone.
+
+The *PR rules* check (`scripts/pr_rules.py`) holds a pull request to the rest: no issue number
+in its title (it reads as the pull request's own number), an issue named in its description
+(`Closes #N`, `Tracks #N` or `for #N`; the `no issue` label for a branch sync or
+housekeeping), and a milestone that is the milestone of that issue.
+
+## Parallel work
+
+Many pull requests are open at once, from people and from Claude threads, so work is cut to
+stay out of each other's files.
+
+- **Claim before you start.** Assign the issue to yourself and add the `claimed` label. A
+  claimed issue is someone's, whether a person or a thread holds it; ask in the issue before
+  working on it too. Drop the label when you stop, and say in the issue what is done.
+- **One area, one pull request at a time.** The areas are the top-level packages under
+  `src/ictdesign/` (`routing`, `ifc`, `spaces`, `draw`, `network`, `cabling`, `av`, `security`
+  and so on) and the docs site. Two pull requests in the same area wait for each other, or the
+  second builds on the first ("Depending on another pull request", above).
+- **Shared files.** The files most pull requests would otherwise edit are listed in
+  `scripts/shared_files.txt`. A pull request that edits one carries the `shared-file` label,
+  and only one such pull request is open in the repository at a time; the *PR rules* check
+  warns when the label is missing. Prefer a new file to a shared one: a new module rather than
+  an edit to a package's `__init__.py`, a fragment rather than `CHANGELOG.md`, a generated
+  page rather than a hand-written list. As files stop being shared, take them off the list.
+- **Stacks.** Build at most three pull requests on each other. When the bottom one merges,
+  GitHub retargets the next to the base; merge the base into it straight away and check it is
+  green before asking for a merge.
+- **Outside pull requests first.** When a pull request from a contributor and one from a
+  Claude thread touch the same files, the contributor's merges first and the thread's follows
+  it.
+- **After 0.6.0** all work targets `main`, with unreleased packages marked provisional and
+  their fragments in `changelog.d/x.y/`; `release/0.7` merges into `main` once, and from then
+  a `release/x.y` branch is cut only when a release's freeze starts, so branches don't drift
+  apart and need syncing.
 
 ## Releases
 
