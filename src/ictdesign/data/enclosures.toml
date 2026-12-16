@@ -4,7 +4,9 @@
 #
 # [[enclosure]]: an enclosure type: its kind (splice-closure, te or zda), where it mounts, its
 # splice trays and splices a tray holds (splice closures), its patch ports (TEs and ZDAs) and
-# the cable entries it has; a field a kind doesn't use is left out. Generic rows, typical of the
+# the cable entries it has, and for a splice closure its outside length and width (a dome's
+# height and diameter) in mm, so its fit in a hand hole can be checked; a field a kind doesn't
+# use is left out. Generic rows, typical of the
 # type; a maker's part is a row of the user's own, never copied here.
 # [[rule]]: the most connections a ZDA may hold.
 #
@@ -19,7 +21,9 @@ mounting = "any"
 trays = 6
 splices_per_tray = 24
 cable_entries = 4
-source = "Generic: dome (butt) fiber splice closure, six 24-fiber trays, typical of the type"
+length_mm = 560
+width_mm = 230
+source = "Generic: dome (butt) fiber splice closure, six 24-fiber trays, typical of the type (about 560 mm tall, 230 mm across)"
 
 [[enclosure]]
 slug = "inline-closure-96"
@@ -29,7 +33,9 @@ mounting = "any"
 trays = 4
 splices_per_tray = 24
 cable_entries = 4
-source = "Generic: in-line (horizontal) fiber splice closure, four 24-fiber trays, typical of the type"
+length_mm = 600
+width_mm = 200
+source = "Generic: in-line (horizontal) fiber splice closure, four 24-fiber trays, typical of the type (about 600 mm long, 200 mm across)"
 
 [[enclosure]]
 slug = "wall-splice-48"

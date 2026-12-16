@@ -9,7 +9,9 @@ ictdesign.cabling.enclosures.
 
 [[enclosure]]: an enclosure type: its kind (splice-closure, te or zda), where it mounts, its
 splice trays and splices a tray holds (splice closures), its patch ports (TEs and ZDAs) and
-the cable entries it has; a field a kind doesn't use is left out. Generic rows, typical of the
+the cable entries it has, and for a splice closure its outside length and width (a dome's
+height and diameter) in mm, so its fit in a hand hole can be checked; a field a kind doesn't
+use is left out. Generic rows, typical of the
 type; a maker's part is a row of the user's own, never copied here.
 [[rule]]: the most connections a ZDA may hold.
 
@@ -21,20 +23,20 @@ is to be checked against the edition a project names (needs validation).
 
 7 rows.
 
-| `slug` | `name` | `kind` | `mounting` | `trays` | `splices_per_tray` | `cable_entries` | `ports` | Source |
-|---|---|---|---|---|---|---|---|---|
-| dome-closure-144 | Dome splice closure, 144 splices | splice-closure | any | 6 | 24 | 4 |  | [1] |
-| inline-closure-96 | In-line splice closure, 96 splices | splice-closure | any | 4 | 24 | 4 |  | [2] |
-| wall-splice-48 | Wall-mount splice enclosure, 48 splices | splice-closure | wall | 2 | 24 | 4 |  | [3] |
-| te-wall-6u | Wall-mount TE cabinet, 6U | te | wall |  |  | 4 | 48 | [4] |
-| te-wall-12u | Wall-mount TE cabinet, 12U | te | wall |  |  | 6 | 96 | [5] |
-| zda-ceiling-24 | Ceiling zone enclosure, 24 ports | zda | ceiling |  |  | 2 | 24 | [6] |
-| zda-floor-48 | Under-floor zone enclosure, 48 ports | zda | floor |  |  | 2 | 48 | [7] |
+| `slug` | `name` | `kind` | `mounting` | `trays` | `splices_per_tray` | `cable_entries` | `length_mm` | `width_mm` | `ports` | Source |
+|---|---|---|---|---|---|---|---|---|---|---|
+| dome-closure-144 | Dome splice closure, 144 splices | splice-closure | any | 6 | 24 | 4 | 560 | 230 |  | [1] |
+| inline-closure-96 | In-line splice closure, 96 splices | splice-closure | any | 4 | 24 | 4 | 600 | 200 |  | [2] |
+| wall-splice-48 | Wall-mount splice enclosure, 48 splices | splice-closure | wall | 2 | 24 | 4 |  |  |  | [3] |
+| te-wall-6u | Wall-mount TE cabinet, 6U | te | wall |  |  | 4 |  |  | 48 | [4] |
+| te-wall-12u | Wall-mount TE cabinet, 12U | te | wall |  |  | 6 |  |  | 96 | [5] |
+| zda-ceiling-24 | Ceiling zone enclosure, 24 ports | zda | ceiling |  |  | 2 |  |  | 24 | [6] |
+| zda-floor-48 | Under-floor zone enclosure, 48 ports | zda | floor |  |  | 2 |  |  | 48 | [7] |
 
 **Sources**
 
-1. Generic: dome (butt) fiber splice closure, six 24-fiber trays, typical of the type
-2. Generic: in-line (horizontal) fiber splice closure, four 24-fiber trays, typical of the type
+1. Generic: dome (butt) fiber splice closure, six 24-fiber trays, typical of the type (about 560 mm tall, 230 mm across)
+2. Generic: in-line (horizontal) fiber splice closure, four 24-fiber trays, typical of the type (about 600 mm long, 200 mm across)
 3. Generic: wall-mount fiber splice and termination box, two 24-fiber trays, typical of the type
 4. Generic: 6U wall-mount cabinet with one 48-port patch panel, typical of a telecommunications enclosure
 5. Generic: 12U wall-mount cabinet with two 48-port patch panels, typical of a telecommunications enclosure
