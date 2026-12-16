@@ -101,7 +101,15 @@ def test_viewing_angles_by_hand():
     close = Seat((3000.0, 1500.0), "A", 3)
     [q] = check(_plan([close]), tv)
     assert (q.kind, q.severity) == ("vertical-angle", "warning")
+    assert "seat A3 looks up more than 30 degrees" in q.message
     assert degrees(atan(1125 / 1500)) > viewing().max_vertical_deg
+
+
+def test_vertical_angle_message_names_many_seats_in_the_plural():
+    tv = Display("TV", Image(2000, 1125), bottom_mm=1200)
+    near = [Seat((2400.0 + 150 * i, 1500.0), "A", i + 1) for i in range(8)]
+    [q] = [p for p in check(_plan(near), tv) if p.kind == "vertical-angle"]
+    assert "8 seats (A1, A2, A3...) look up more than 30 degrees" in q.message
 
 
 def test_mounting_problems():
