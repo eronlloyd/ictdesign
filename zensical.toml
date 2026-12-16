@@ -107,6 +107,7 @@ nav = [
       { "pathways.structures" = "reference/pathways/structures.md" },
       { "pathways.systems" = "reference/pathways/systems.md" },
       { "pathways.tray" = "reference/pathways/tray.md" },
+      { "pathways.underground" = "reference/pathways/underground.md" },
     ] },
     { "Cabling" = [
       "reference/cabling/index.md",
@@ -448,6 +449,7 @@ nav = [
       { "tray_assemblies.toml" = "reference/data/tray_assemblies.md" },
       { "tray_fittings.toml" = "reference/data/tray_fittings.md" },
       { "tray_sections.toml" = "reference/data/tray_sections.md" },
+      { "underground.toml" = "reference/data/underground.md" },
       { "ups.toml" = "reference/data/ups.md" },
     ] },
   ] },
