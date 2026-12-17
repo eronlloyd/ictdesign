@@ -90,6 +90,9 @@ the [tutorial](../intro/tutorial01.md).
 - [Plan a campus's outside plant](outside-plant.md): structures and poles on a site, duct
   routes with a profile, a pull, strand sag and clearance, pole loading, a cable routed between
   buildings and kept in its duct, locating and bonding, the OSP prints and an IFC model.
+- [Pick a hand hole or vault size](hand-holes-and-vaults.md): the typical hand holes, pull
+  boxes and maintenance holes (precast vaults), their covers and ratings, each drawn to scale in
+  plan and section, dimensioned in inches and millimeters, and set side by side as a gallery.
 - [Plan a pull between maintenance holes](osp-pull.md): a long duct route as a pull section,
   pulled both ways, where its tension builds and its sidewall pressure, and the hand hole that
   splits it into two pulls the cable takes.

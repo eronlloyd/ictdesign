@@ -16,6 +16,11 @@ ictdesign.pathways.structures (#670).
 pedestal), its inside length, width and depth, and its cover's load rating (a [[rating]]
 slug; a pedestal stands above grade and has none). Generic rows, typical of makers'
 catalogs, not products.
+A below-grade row also gives its cover: a rectangle (length, width and how many pieces)
+or, for a maintenance hole entered through a round frame, its diameter and the height of
+the neck (grade rings) from the roof to grade; its wall thickness, taken for its roof and
+floor too; and what it is typically used for. A hand hole or pull box stands open-bottomed
+on a gravel base; a maintenance hole has a floor.
 [[rating]]: a load rating, ranked from lightest to heaviest, with its design load.
 [[setting]]: where a structure sits and the least rating that setting asks for.
 [[pole_material]]: a pole material and the class designations it comes in.
@@ -27,23 +32,26 @@ reproduce them, to be checked against the editions a project names (needs valida
 
 ## `[[structure]]`
 
-8 rows.
+11 rows.
 
-| `slug` | `kind` | `label` | `inside_length_in` | `inside_width_in` | `inside_depth_in` | `rating` | Source |
-|---|---|---|---|---|---|---|---|
-| handhole-13x24x18-t8 | handhole | Hand hole 13 × 24 × 18 in, Tier 8 | 24 | 13 | 18 | tier-8 | [1] |
-| handhole-17x30x24-t15 | handhole | Hand hole 17 × 30 × 24 in, Tier 15 | 30 | 17 | 24 | tier-15 | [1] |
-| handhole-24x36x24-t15 | handhole | Hand hole 24 × 36 × 24 in, Tier 15 | 36 | 24 | 24 | tier-15 | [1] |
-| handhole-30x48x36-t22 | handhole | Hand hole 30 × 48 × 36 in, Tier 22 | 48 | 30 | 36 | tier-22 | [1] |
-| pull-box-12x12x12-t8 | pull-box | Pull box 12 × 12 × 12 in, Tier 8 | 12 | 12 | 12 | tier-8 | [2] |
-| mh-4x6x7-h20 | maintenance-hole | Maintenance hole 4 × 6 × 7 ft, H-20 | 72 | 48 | 84 | h20 | [3] |
-| mh-6x12x7-h20 | maintenance-hole | Maintenance hole 6 × 12 × 7 ft, H-20 | 144 | 72 | 84 | h20 | [3] |
-| pedestal-10x10x36 | pedestal | Pedestal 10 × 10 × 36 in | 10 | 10 | 36 |  | [4] |
+| `slug` | `kind` | `label` | `inside_length_in` | `inside_width_in` | `inside_depth_in` | `rating` | `cover_length_in` | `cover_width_in` | `cover_pieces` | `wall_in` | `use` | `cover_diameter_in` | `neck_in` | Source |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| pull-box-12x12x12-t8 | pull-box | Pull box 12 × 12 × 12 in, Tier 8 | 12 | 12 | 12 | tier-8 | 12 | 12 | 1 | 1 | A pull point on one or two small ducts, or the end of a service lateral; no s… |  |  | [1] |
+| handhole-11x18x12-t8 | handhole | Hand hole 11 × 18 × 12 in, Tier 8 | 18 | 11 | 12 | tier-8 | 18 | 11 | 1 | 1 | A drop or service hand hole at the curb: a pull point and a drop terminal, li… |  |  | [2] |
+| handhole-13x24x18-t8 | handhole | Hand hole 13 × 24 × 18 in, Tier 8 | 24 | 13 | 18 | tier-8 | 24 | 13 | 1 | 1 | A pull point or a small drop splice on a few ducts, in a sidewalk |  |  | [2] |
+| handhole-17x30x24-t15 | handhole | Hand hole 17 × 30 × 24 in, Tier 15 | 30 | 17 | 24 | tier-15 | 30 | 17 | 1 | 1.5 | The common FTTx splice point: a closure and a slack coil, in a driveway or pa… |  |  | [2] |
+| handhole-24x36x24-t15 | handhole | Hand hole 24 × 36 × 24 in, Tier 15 | 36 | 24 | 24 | tier-15 | 36 | 24 | 1 | 1.5 | A distribution splice point with a larger closure and more slack |  |  | [2] |
+| handhole-30x48x36-t22 | handhole | Hand hole 30 × 48 × 36 in, Tier 22 | 48 | 30 | 36 | tier-22 | 48 | 30 | 2 | 2 | A feeder splice point and slack store under off-roadway heavy vehicles; a two… |  |  | [2] |
+| mh-3x5x4-h20 | maintenance-hole | Maintenance hole 3 × 5 × 4 ft, H-20 | 60 | 36 | 48 | h20 | 60 | 36 | 2 | 6 | A small precast splice vault, worked from grade through its full-size two-pie… |  |  | [3] |
+| mh-4x6x7-h20 | maintenance-hole | Maintenance hole 4 × 6 × 7 ft, H-20 | 72 | 48 | 84 | h20 |  |  |  | 6 | A precast vault a splicer enters: splices and racked slack on a branch duct bank | 30 | 12 | [3] |
+| mh-6x10x7-h20 | maintenance-hole | Maintenance hole 6 × 10 × 7 ft, H-20 | 120 | 72 | 84 | h20 |  |  |  | 8 | A precast vault on a mainline duct bank: several closures racked on its walls | 36 | 12 | [3] |
+| mh-6x12x7-h20 | maintenance-hole | Maintenance hole 6 × 12 × 7 ft, H-20 | 144 | 72 | 84 | h20 |  |  |  | 8 | A large precast vault where duct banks meet or turn, with room for long pulls | 36 | 12 | [3] |
+| pedestal-10x10x36 | pedestal | Pedestal 10 × 10 × 36 in | 10 | 10 | 36 |  |  |  |  |  |  |  |  | [4] |
 
 **Sources**
 
-1. Typical of polymer concrete hand hole makers' catalogs (generic row, not a product); needs validation
-2. Typical of polymer concrete pull box makers' catalogs (generic row, not a product); needs validation
+1. Typical of polymer concrete pull box makers' catalogs (generic row, not a product); needs validation
+2. Typical of polymer concrete hand hole makers' catalogs (generic row, not a product); needs validation
 3. Typical of precast concrete communications maintenance hole makers' catalogs (generic row, not a product); needs validation
 4. Typical of above-grade cable pedestal makers' catalogs (generic row, not a product); the depth is its height above grade; needs validation
 

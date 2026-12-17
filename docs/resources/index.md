@@ -223,6 +223,19 @@ Communication plant rides in the communication space, below supply on a joint us
 - **Data:** [JSON](../howto/data/aerial-clearances.json) · [Aerial clearances CSV](../howto/data/aerial-clearances-clearances.csv)
 - **To be verified:** the NESC edition the project is under, and the licensing check (#670); the pole owner's joint use specification
 
+#### Hand holes and vaults: typical sizes, to scale
+
+r1 · 2 pages
+
+[![Two pages of outside plant structures, each drawn to scale in plan and in section along its length, with grade, its cover, its walls, a duct through each end wall and the soil round it, and dimensioned in inches and millimeters. Page 1, hand holes and a pull box at 1:25: Pull box 12 × 12 × 12 in, Tier 8: Cover 12 × 12 in (305 × 305 mm), one piece; SCTE 77 Tier 8, 8,000 lbf: up to sidewalk, occasional non-deliberate vehicle; Hand hole 11 × 18 × 12 in, Tier 8: Cover 18 × 11 in (457 × 279 mm), one piece; SCTE 77 Tier 8, 8,000 lbf: up to sidewalk, occasional non-deliberate vehicle; Hand hole 13 × 24 × 18 in, Tier 8: Cover 24 × 13 in (610 × 330 mm), one piece; SCTE 77 Tier 8, 8,000 lbf: up to sidewalk, occasional non-deliberate vehicle; Hand hole 17 × 30 × 24 in, Tier 15: Cover 30 × 17 in (762 × 432 mm), one piece; SCTE 77 Tier 15, 15,000 lbf: up to driveway or parking lot, occasional deliberate vehicle; Hand hole 24 × 36 × 24 in, Tier 15: Cover 36 × 24 in (914 × 610 mm), one piece; SCTE 77 Tier 15, 15,000 lbf: up to driveway or parking lot, occasional deliberate vehicle; Hand hole 30 × 48 × 36 in, Tier 22: Cover 48 × 30 in (1219 × 762 mm), 2 pieces; SCTE 77 Tier 22, 22,500 lbf: up to off roadway, deliberate heavy vehicles. Page 2, maintenance holes (precast vaults) at 1:50: Maintenance hole 3 × 5 × 4 ft, H-20: Cover 60 × 36 in (1524 × 914 mm), 2 pieces; AASHTO H-20, 16,000 lbf: up to roadway; Maintenance hole 4 × 6 × 7 ft, H-20: Frame and cover 30 in (762 mm) round, on 12 in (305 mm) of grade rings; AASHTO H-20, 16,000 lbf: up to roadway; Maintenance hole 6 × 10 × 7 ft, H-20: Frame and cover 36 in (914 mm) round, on 12 in (305 mm) of grade rings; AASHTO H-20, 16,000 lbf: up to roadway; Maintenance hole 6 × 12 × 7 ft, H-20: Frame and cover 36 in (914 mm) round, on 12 in (305 mm) of grade rings; AASHTO H-20, 16,000 lbf: up to roadway.](sheets/hand-holes-and-vaults.png){ loading=lazy }](sheets/hand-holes-and-vaults-letter.pdf)
+
+A hand hole is worked from grade; a maintenance hole (a precast vault) is big enough to climb into. Pick the size from the closure and slack it must hold, and the cover rating from where it sits: sidewalk, driveway, off roadway or roadway.
+
+- **Print:** [PDF, US Letter](sheets/hand-holes-and-vaults-letter.pdf) · [PDF, ISO A4](sheets/hand-holes-and-vaults-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/hand-holes-and-vaults.png) · [SVG](sheets/hand-holes-and-vaults.svg)
+- **Data:** [JSON](../howto/data/hand-holes-and-vaults.json) · [Hand holes and maintenance holes CSV](../howto/data/hand-holes-and-vaults-structures.csv)
+- **To be verified:** ANSI/SCTE 77 tier loads and application guidance (#670); AASHTO H-20 rating of precast maintenance holes (#670)
+
 #### Messenger strand: sizes and loaded tension
 
 r1 · 1 page
