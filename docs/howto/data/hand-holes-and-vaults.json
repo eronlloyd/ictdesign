@@ -1,0 +1,276 @@
+{
+  "sheet": "hand-holes-and-vaults",
+  "title": "Hand holes and vaults: typical sizes, to scale",
+  "revision": 1,
+  "pages": 2,
+  "version": "0.5.3",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.3",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "Typical of polymer concrete hand hole and pull box makers' catalogs (generic rows, not products)",
+    "Typical of precast concrete communications maintenance hole makers' catalogs (generic rows, not products)",
+    "ANSI/SCTE 77 tier design loads and application guidance, as makers' catalogs reproduce them",
+    "AASHTO H-20 highway loading, as precast makers rate maintenance holes"
+  ],
+  "verify": [
+    "ANSI/SCTE 77 tier loads and application guidance (#670)",
+    "AASHTO H-20 rating of precast maintenance holes (#670)"
+  ],
+  "tables": [
+    {
+      "name": "structures",
+      "title": "Hand holes and maintenance holes",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Structure",
+          "unit": ""
+        },
+        {
+          "name": "kind",
+          "label": "Kind",
+          "unit": ""
+        },
+        {
+          "name": "inside_length_in",
+          "label": "Inside length",
+          "unit": "in"
+        },
+        {
+          "name": "inside_width_in",
+          "label": "Inside width",
+          "unit": "in"
+        },
+        {
+          "name": "inside_depth_in",
+          "label": "Inside depth",
+          "unit": "in"
+        },
+        {
+          "name": "inside_length_mm",
+          "label": "Inside length",
+          "unit": "mm"
+        },
+        {
+          "name": "inside_width_mm",
+          "label": "Inside width",
+          "unit": "mm"
+        },
+        {
+          "name": "inside_depth_mm",
+          "label": "Inside depth",
+          "unit": "mm"
+        },
+        {
+          "name": "cover",
+          "label": "Cover",
+          "unit": ""
+        },
+        {
+          "name": "rating",
+          "label": "Cover rating",
+          "unit": ""
+        },
+        {
+          "name": "design_load_lbf",
+          "label": "Design load",
+          "unit": "lbf"
+        },
+        {
+          "name": "heaviest_setting",
+          "label": "Heaviest setting",
+          "unit": ""
+        },
+        {
+          "name": "use",
+          "label": "Typical use",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "pull-box-12x12x12-t8",
+          "path": "hand-holes-and-vaults/pull-box-12x12x12-t8",
+          "name": "Pull box 12 × 12 × 12 in, Tier 8",
+          "kind": "Pull box",
+          "inside_length_in": 12,
+          "inside_width_in": 12,
+          "inside_depth_in": 12,
+          "inside_length_mm": 305,
+          "inside_width_mm": 305,
+          "inside_depth_mm": 305,
+          "cover": "Cover 12 × 12 in (305 × 305 mm), one piece",
+          "rating": "SCTE 77 Tier 8",
+          "design_load_lbf": 8000,
+          "heaviest_setting": "Sidewalk, occasional non-deliberate vehicle",
+          "use": "A pull point on one or two small ducts, or the end of a service lateral; no splices",
+          "source": "Typical of polymer concrete pull box makers' catalogs (generic row, not a product); needs validation"
+        },
+        {
+          "id": "handhole-11x18x12-t8",
+          "path": "hand-holes-and-vaults/handhole-11x18x12-t8",
+          "name": "Hand hole 11 × 18 × 12 in, Tier 8",
+          "kind": "Hand hole",
+          "inside_length_in": 18,
+          "inside_width_in": 11,
+          "inside_depth_in": 12,
+          "inside_length_mm": 457,
+          "inside_width_mm": 279,
+          "inside_depth_mm": 305,
+          "cover": "Cover 18 × 11 in (457 × 279 mm), one piece",
+          "rating": "SCTE 77 Tier 8",
+          "design_load_lbf": 8000,
+          "heaviest_setting": "Sidewalk, occasional non-deliberate vehicle",
+          "use": "A drop or service hand hole at the curb: a pull point and a drop terminal, little slack",
+          "source": "Typical of polymer concrete hand hole makers' catalogs (generic row, not a product); needs validation"
+        },
+        {
+          "id": "handhole-13x24x18-t8",
+          "path": "hand-holes-and-vaults/handhole-13x24x18-t8",
+          "name": "Hand hole 13 × 24 × 18 in, Tier 8",
+          "kind": "Hand hole",
+          "inside_length_in": 24,
+          "inside_width_in": 13,
+          "inside_depth_in": 18,
+          "inside_length_mm": 610,
+          "inside_width_mm": 330,
+          "inside_depth_mm": 457,
+          "cover": "Cover 24 × 13 in (610 × 330 mm), one piece",
+          "rating": "SCTE 77 Tier 8",
+          "design_load_lbf": 8000,
+          "heaviest_setting": "Sidewalk, occasional non-deliberate vehicle",
+          "use": "A pull point or a small drop splice on a few ducts, in a sidewalk",
+          "source": "Typical of polymer concrete hand hole makers' catalogs (generic row, not a product); needs validation"
+        },
+        {
+          "id": "handhole-17x30x24-t15",
+          "path": "hand-holes-and-vaults/handhole-17x30x24-t15",
+          "name": "Hand hole 17 × 30 × 24 in, Tier 15",
+          "kind": "Hand hole",
+          "inside_length_in": 30,
+          "inside_width_in": 17,
+          "inside_depth_in": 24,
+          "inside_length_mm": 762,
+          "inside_width_mm": 432,
+          "inside_depth_mm": 610,
+          "cover": "Cover 30 × 17 in (762 × 432 mm), one piece",
+          "rating": "SCTE 77 Tier 15",
+          "design_load_lbf": 15000,
+          "heaviest_setting": "Driveway or parking lot, occasional deliberate vehicle",
+          "use": "The common FTTx splice point: a closure and a slack coil, in a driveway or parking lot",
+          "source": "Typical of polymer concrete hand hole makers' catalogs (generic row, not a product); needs validation"
+        },
+        {
+          "id": "handhole-24x36x24-t15",
+          "path": "hand-holes-and-vaults/handhole-24x36x24-t15",
+          "name": "Hand hole 24 × 36 × 24 in, Tier 15",
+          "kind": "Hand hole",
+          "inside_length_in": 36,
+          "inside_width_in": 24,
+          "inside_depth_in": 24,
+          "inside_length_mm": 914,
+          "inside_width_mm": 610,
+          "inside_depth_mm": 610,
+          "cover": "Cover 36 × 24 in (914 × 610 mm), one piece",
+          "rating": "SCTE 77 Tier 15",
+          "design_load_lbf": 15000,
+          "heaviest_setting": "Driveway or parking lot, occasional deliberate vehicle",
+          "use": "A distribution splice point with a larger closure and more slack",
+          "source": "Typical of polymer concrete hand hole makers' catalogs (generic row, not a product); needs validation"
+        },
+        {
+          "id": "handhole-30x48x36-t22",
+          "path": "hand-holes-and-vaults/handhole-30x48x36-t22",
+          "name": "Hand hole 30 × 48 × 36 in, Tier 22",
+          "kind": "Hand hole",
+          "inside_length_in": 48,
+          "inside_width_in": 30,
+          "inside_depth_in": 36,
+          "inside_length_mm": 1219,
+          "inside_width_mm": 762,
+          "inside_depth_mm": 914,
+          "cover": "Cover 48 × 30 in (1219 × 762 mm), 2 pieces",
+          "rating": "SCTE 77 Tier 22",
+          "design_load_lbf": 22500,
+          "heaviest_setting": "Off roadway, deliberate heavy vehicles",
+          "use": "A feeder splice point and slack store under off-roadway heavy vehicles; a two-piece cover",
+          "source": "Typical of polymer concrete hand hole makers' catalogs (generic row, not a product); needs validation"
+        },
+        {
+          "id": "mh-3x5x4-h20",
+          "path": "hand-holes-and-vaults/mh-3x5x4-h20",
+          "name": "Maintenance hole 3 × 5 × 4 ft, H-20",
+          "kind": "Maintenance hole",
+          "inside_length_in": 60,
+          "inside_width_in": 36,
+          "inside_depth_in": 48,
+          "inside_length_mm": 1524,
+          "inside_width_mm": 914,
+          "inside_depth_mm": 1219,
+          "cover": "Cover 60 × 36 in (1524 × 914 mm), 2 pieces",
+          "rating": "AASHTO H-20",
+          "design_load_lbf": 16000,
+          "heaviest_setting": "Roadway",
+          "use": "A small precast splice vault, worked from grade through its full-size two-piece lid",
+          "source": "Typical of precast concrete communications maintenance hole makers' catalogs (generic row, not a product); needs validation"
+        },
+        {
+          "id": "mh-4x6x7-h20",
+          "path": "hand-holes-and-vaults/mh-4x6x7-h20",
+          "name": "Maintenance hole 4 × 6 × 7 ft, H-20",
+          "kind": "Maintenance hole",
+          "inside_length_in": 72,
+          "inside_width_in": 48,
+          "inside_depth_in": 84,
+          "inside_length_mm": 1829,
+          "inside_width_mm": 1219,
+          "inside_depth_mm": 2134,
+          "cover": "Frame and cover 30 in (762 mm) round, on 12 in (305 mm) of grade rings",
+          "rating": "AASHTO H-20",
+          "design_load_lbf": 16000,
+          "heaviest_setting": "Roadway",
+          "use": "A precast vault a splicer enters: splices and racked slack on a branch duct bank",
+          "source": "Typical of precast concrete communications maintenance hole makers' catalogs (generic row, not a product); needs validation"
+        },
+        {
+          "id": "mh-6x10x7-h20",
+          "path": "hand-holes-and-vaults/mh-6x10x7-h20",
+          "name": "Maintenance hole 6 × 10 × 7 ft, H-20",
+          "kind": "Maintenance hole",
+          "inside_length_in": 120,
+          "inside_width_in": 72,
+          "inside_depth_in": 84,
+          "inside_length_mm": 3048,
+          "inside_width_mm": 1829,
+          "inside_depth_mm": 2134,
+          "cover": "Frame and cover 36 in (914 mm) round, on 12 in (305 mm) of grade rings",
+          "rating": "AASHTO H-20",
+          "design_load_lbf": 16000,
+          "heaviest_setting": "Roadway",
+          "use": "A precast vault on a mainline duct bank: several closures racked on its walls",
+          "source": "Typical of precast concrete communications maintenance hole makers' catalogs (generic row, not a product); needs validation"
+        },
+        {
+          "id": "mh-6x12x7-h20",
+          "path": "hand-holes-and-vaults/mh-6x12x7-h20",
+          "name": "Maintenance hole 6 × 12 × 7 ft, H-20",
+          "kind": "Maintenance hole",
+          "inside_length_in": 144,
+          "inside_width_in": 72,
+          "inside_depth_in": 84,
+          "inside_length_mm": 3658,
+          "inside_width_mm": 1829,
+          "inside_depth_mm": 2134,
+          "cover": "Frame and cover 36 in (914 mm) round, on 12 in (305 mm) of grade rings",
+          "rating": "AASHTO H-20",
+          "design_load_lbf": 16000,
+          "heaviest_setting": "Roadway",
+          "use": "A large precast vault where duct banks meet or turn, with room for long pulls",
+          "source": "Typical of precast concrete communications maintenance hole makers' catalogs (generic row, not a product); needs validation"
+        }
+      ]
+    }
+  ]
+}

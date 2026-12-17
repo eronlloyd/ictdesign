@@ -7,6 +7,11 @@
 # pedestal), its inside length, width and depth, and its cover's load rating (a [[rating]]
 # slug; a pedestal stands above grade and has none). Generic rows, typical of makers'
 # catalogs, not products.
+# A below-grade row also gives its cover: a rectangle (length, width and how many pieces)
+# or, for a maintenance hole entered through a round frame, its diameter and the height of
+# the neck (grade rings) from the roof to grade; its wall thickness, taken for its roof and
+# floor too; and what it is typically used for. A hand hole or pull box stands open-bottomed
+# on a gravel base; a maintenance hole has a floor.
 # [[rating]]: a load rating, ranked from lightest to heaviest, with its design load.
 # [[setting]]: where a structure sits and the least rating that setting asks for.
 # [[pole_material]]: a pole material and the class designations it comes in.
@@ -16,6 +21,36 @@
 # reproduce them, to be checked against the editions a project names (needs validation, #670).
 
 [[structure]]
+slug = "pull-box-12x12x12-t8"
+kind = "pull-box"
+label = "Pull box 12 × 12 × 12 in, Tier 8"
+inside_length_in = 12
+inside_width_in = 12
+inside_depth_in = 12
+rating = "tier-8"
+cover_length_in = 12
+cover_width_in = 12
+cover_pieces = 1
+wall_in = 1.0
+use = "A pull point on one or two small ducts, or the end of a service lateral; no splices"
+source = "Typical of polymer concrete pull box makers' catalogs (generic row, not a product); needs validation"
+
+[[structure]]
+slug = "handhole-11x18x12-t8"
+kind = "handhole"
+label = "Hand hole 11 × 18 × 12 in, Tier 8"
+inside_length_in = 18
+inside_width_in = 11
+inside_depth_in = 12
+rating = "tier-8"
+cover_length_in = 18
+cover_width_in = 11
+cover_pieces = 1
+wall_in = 1.0
+use = "A drop or service hand hole at the curb: a pull point and a drop terminal, little slack"
+source = "Typical of polymer concrete hand hole makers' catalogs (generic row, not a product); needs validation"
+
+[[structure]]
 slug = "handhole-13x24x18-t8"
 kind = "handhole"
 label = "Hand hole 13 × 24 × 18 in, Tier 8"
@@ -23,6 +58,11 @@ inside_length_in = 24
 inside_width_in = 13
 inside_depth_in = 18
 rating = "tier-8"
+cover_length_in = 24
+cover_width_in = 13
+cover_pieces = 1
+wall_in = 1.0
+use = "A pull point or a small drop splice on a few ducts, in a sidewalk"
 source = "Typical of polymer concrete hand hole makers' catalogs (generic row, not a product); needs validation"
 
 [[structure]]
@@ -33,6 +73,11 @@ inside_length_in = 30
 inside_width_in = 17
 inside_depth_in = 24
 rating = "tier-15"
+cover_length_in = 30
+cover_width_in = 17
+cover_pieces = 1
+wall_in = 1.5
+use = "The common FTTx splice point: a closure and a slack coil, in a driveway or parking lot"
 source = "Typical of polymer concrete hand hole makers' catalogs (generic row, not a product); needs validation"
 
 [[structure]]
@@ -43,6 +88,11 @@ inside_length_in = 36
 inside_width_in = 24
 inside_depth_in = 24
 rating = "tier-15"
+cover_length_in = 36
+cover_width_in = 24
+cover_pieces = 1
+wall_in = 1.5
+use = "A distribution splice point with a larger closure and more slack"
 source = "Typical of polymer concrete hand hole makers' catalogs (generic row, not a product); needs validation"
 
 [[structure]]
@@ -53,17 +103,27 @@ inside_length_in = 48
 inside_width_in = 30
 inside_depth_in = 36
 rating = "tier-22"
+cover_length_in = 48
+cover_width_in = 30
+cover_pieces = 2
+wall_in = 2.0
+use = "A feeder splice point and slack store under off-roadway heavy vehicles; a two-piece cover"
 source = "Typical of polymer concrete hand hole makers' catalogs (generic row, not a product); needs validation"
 
 [[structure]]
-slug = "pull-box-12x12x12-t8"
-kind = "pull-box"
-label = "Pull box 12 × 12 × 12 in, Tier 8"
-inside_length_in = 12
-inside_width_in = 12
-inside_depth_in = 12
-rating = "tier-8"
-source = "Typical of polymer concrete pull box makers' catalogs (generic row, not a product); needs validation"
+slug = "mh-3x5x4-h20"
+kind = "maintenance-hole"
+label = "Maintenance hole 3 × 5 × 4 ft, H-20"
+inside_length_in = 60
+inside_width_in = 36
+inside_depth_in = 48
+rating = "h20"
+cover_length_in = 60
+cover_width_in = 36
+cover_pieces = 2
+wall_in = 6.0
+use = "A small precast splice vault, worked from grade through its full-size two-piece lid"
+source = "Typical of precast concrete communications maintenance hole makers' catalogs (generic row, not a product); needs validation"
 
 [[structure]]
 slug = "mh-4x6x7-h20"
@@ -73,6 +133,24 @@ inside_length_in = 72
 inside_width_in = 48
 inside_depth_in = 84
 rating = "h20"
+cover_diameter_in = 30
+neck_in = 12
+wall_in = 6.0
+use = "A precast vault a splicer enters: splices and racked slack on a branch duct bank"
+source = "Typical of precast concrete communications maintenance hole makers' catalogs (generic row, not a product); needs validation"
+
+[[structure]]
+slug = "mh-6x10x7-h20"
+kind = "maintenance-hole"
+label = "Maintenance hole 6 × 10 × 7 ft, H-20"
+inside_length_in = 120
+inside_width_in = 72
+inside_depth_in = 84
+rating = "h20"
+cover_diameter_in = 36
+neck_in = 12
+wall_in = 8.0
+use = "A precast vault on a mainline duct bank: several closures racked on its walls"
 source = "Typical of precast concrete communications maintenance hole makers' catalogs (generic row, not a product); needs validation"
 
 [[structure]]
@@ -83,6 +161,10 @@ inside_length_in = 144
 inside_width_in = 72
 inside_depth_in = 84
 rating = "h20"
+cover_diameter_in = 36
+neck_in = 12
+wall_in = 8.0
+use = "A large precast vault where duct banks meet or turn, with room for long pulls"
 source = "Typical of precast concrete communications maintenance hole makers' catalogs (generic row, not a product); needs validation"
 
 [[structure]]

@@ -53,7 +53,8 @@ has a place on the site:
 Maintenance holes, hand holes, pedestals and poles are
 [structures](../reference/pathways/structures.md): the points the plant runs between. Their
 types are in [`osp_structures.toml`](../reference/data/osp_structures.md), with the load rating
-each takes, which the site checks against where it is set (`roadway` takes traffic). A
+each takes, which the site checks against where it is set (`roadway` takes traffic); [Pick a
+hand hole or vault size](hand-holes-and-vaults.md) draws each typical size to scale. A
 [`Pole`](../reference/pathways/structures.md) has its length and class, its setting depth (10 %
 of its length plus 2 ft unless given) and its guys, each with its lead and bearing
 (counterclockwise from east, so 180 is west):

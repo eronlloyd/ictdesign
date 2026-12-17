@@ -65,7 +65,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`optics.toml`](optics.md) | optic | 6 |  |
 | [`osp_bonding.toml`](osp_bonding.md) | bond | 3 | provisional |
 | [`osp_cables.toml`](osp_cables.md) | cable | 12 | provisional |
-| [`osp_structures.toml`](osp_structures.md) | structure, rating, setting, pole_material, setting_depth | 23 | provisional |
+| [`osp_structures.toml`](osp_structures.md) | structure, rating, setting, pole_material, setting_depth | 26 | provisional |
 | [`outlets.toml`](outlets.md) | faceplate, mounting, work_area, link_rule | 19 |  |
 | [`pathway_components.toml`](pathway_components.md) |  | 0 | provisional |
 | [`pens.toml`](pens.md) | pen, layer | 20 |  |

@@ -9,7 +9,7 @@ on a social image size or a paper size from ``FORMATS``. A ``LinkCard`` (``refsh
 is the 1200 × 630 px picture a page shows when it is shared, as each blog post's is.
 
 >>> len(SHEETS), sorted(SHEETS)[:3]
-(27, ['aerial-clearances', 'connector-field-guide', 'connector-types'])
+(28, ['aerial-clearances', 'connector-field-guide', 'connector-types'])
 >>> sheet("rj45-pinouts").formats
 ('wide', 'letter', 'a4')
 """
@@ -30,6 +30,7 @@ from .fiber_cables import fiber_cables
 from .fiber_colors import fiber_color_code
 from .fiber_reach import fiber_reach
 from .form_factors import pluggable_form_factors
+from .handholes import handholes_and_vaults
 from .horizontal import horizontal_cabling
 from .labels import tia_606_identifiers
 from .layout import (
@@ -88,6 +89,7 @@ SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
     "messenger-strand": messenger_strand,
     "outside-plant-symbols": outside_plant_symbols,
     "aerial-clearances": aerial_clearances,
+    "hand-holes-and-vaults": handholes_and_vaults,
 }
 
 

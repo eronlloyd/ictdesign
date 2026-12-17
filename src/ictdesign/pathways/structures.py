@@ -82,7 +82,13 @@ def _kind(kind: str) -> str:
 @dataclass(frozen=True, slots=True)
 class StructureType:
     """A structure type of ``data/osp_structures.toml``: its ``kind``, inside dimensions in mm
-    and the load ``rating`` of its cover (empty for a pedestal, which stands above grade)."""
+    and the load ``rating`` of its cover (empty for a pedestal, which stands above grade).
+
+    A below-grade type also gives its cover, either a rectangle (``cover_length_mm`` by
+    ``cover_width_mm``, in ``cover_pieces``) or a round frame and cover of
+    ``cover_diameter_mm`` on a neck of grade rings ``neck_mm`` high; its ``wall_mm``
+    (taken for its roof and floor too) and what it's typically used for (``use``). A field a
+    row leaves out is 0 or empty."""
 
     slug: str
     kind: str
@@ -92,6 +98,24 @@ class StructureType:
     inside_depth_mm: float
     rating: str
     source: str
+    cover_length_mm: float = 0.0
+    cover_width_mm: float = 0.0
+    cover_pieces: int = 0
+    cover_diameter_mm: float = 0.0
+    neck_mm: float = 0.0
+    wall_mm: float = 0.0
+    use: str = ""
+
+    @property
+    def round_cover(self) -> bool:
+        """Whether the type is entered through a round frame and cover."""
+        return self.cover_diameter_mm > 0
+
+    @property
+    def has_floor(self) -> bool:
+        """Whether the type has a cast floor: a maintenance hole does; a hand hole or pull box
+        stands open-bottomed on a gravel base."""
+        return self.kind == "maintenance-hole"
 
 
 @cache
@@ -103,7 +127,14 @@ def _types() -> dict[str, StructureType]:
             data.required(row, "inside_length", data.LENGTH_MM),
             data.required(row, "inside_width", data.LENGTH_MM),
             data.required(row, "inside_depth", data.LENGTH_MM),
-            row.get("rating", ""), row["source"])  # fmt: skip
+            row.get("rating", ""), row["source"],
+            data.value(row, "cover_length", data.LENGTH_MM) or 0.0,
+            data.value(row, "cover_width", data.LENGTH_MM) or 0.0,
+            int(row.get("cover_pieces", 0)),
+            data.value(row, "cover_diameter", data.LENGTH_MM) or 0.0,
+            data.value(row, "neck", data.LENGTH_MM) or 0.0,
+            data.value(row, "wall", data.LENGTH_MM) or 0.0,
+            row.get("use", ""))  # fmt: skip
     return out
 
 
@@ -123,7 +154,7 @@ def structure_types(kind: str = "") -> tuple[StructureType, ...]:
     Examples
     --------
     >>> [t.slug for t in structure_types("manhole")]
-    ['mh-4x6x7-h20', 'mh-6x12x7-h20']
+    ['mh-3x5x4-h20', 'mh-4x6x7-h20', 'mh-6x10x7-h20', 'mh-6x12x7-h20']
     """
     k = _kind(kind) if kind else ""
     return tuple(t for t in _types().values() if not k or t.kind == k)

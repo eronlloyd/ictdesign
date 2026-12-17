@@ -98,6 +98,15 @@
     "letter": "f9cb8552edd6c2ec70f02a3c3fb45bf7615c5752887afd8fdae2ac350120ed76",
     "a4": "da90af1e63be3843aae0df83e64e9adfb6af6abb7561404ac3c75d8a9b1ed359"
   },
+  "hand-holes-and-vaults": {
+    "wide": "2f908203fc31f203ee26619722771c786a1ddf980b6a98d0860b3de856a9f66d",
+    "letter": "4134bdd0c304470c5f393ab897d8e433916dbc60db7fe660e1a57474e375fd97",
+    "a4": "a630e67f3529d2d4905db60182d64b7791b7046d45cefcbae4f2180659bc7db1"
+  },
+  "hand-holes-and-vaults/pull-box-12x12x12-t8": {
+    "letter": "7b0c522fe21c9335a2ccd9d1a42b8efb7daecd3e4cbf48cbaad11c4ac7a17238",
+    "a4": "874967b45ba51e32c7e5d4c550adec6f35c9628afb1d066edde0f8876dce41c4"
+  },
   "horizontal-cabling": {
     "wide": "11105fa58010694f1cfd9ad0b5ed0487602e71d5ee5ff48a267e3b2c9facf273",
     "letter": "6a12f1f057961749c288bbace6998ed36ca334404550a6d4d105ddd6d0f84de0",
