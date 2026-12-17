@@ -34,7 +34,7 @@ from .report import COLUMNS, rows, to_json
 
 __all__ = ["SCHEMA_VERSION", "FileRecord", "Store", "markup_from_json"]
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2  # 2: markups.flattened
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -45,13 +45,13 @@ CREATE TABLE IF NOT EXISTS runs (
 CREATE TABLE IF NOT EXISTS files (
     id INTEGER PRIMARY KEY, path TEXT NOT NULL UNIQUE, sha256 TEXT NOT NULL,
     size_bytes INTEGER NOT NULL, pages INTEGER, status TEXT NOT NULL, error TEXT DEFAULT '',
-    read_s REAL, run INTEGER REFERENCES runs(id));
+    read_s REAL, run INTEGER REFERENCES runs(id), flattened INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS markups (
     id INTEGER PRIMARY KEY, file INTEGER NOT NULL REFERENCES files(id) ON DELETE CASCADE,
     page INTEGER NOT NULL, sheet TEXT, number INTEGER, nm TEXT, kind TEXT, subtype TEXT,
     subject TEXT, author TEXT, created TEXT, modified TEXT, status TEXT, open INTEGER,
     layer TEXT, color TEXT, text TEXT, x_mm REAL, y_mm REAL, width_mm REAL, height_mm REAL,
-    data TEXT NOT NULL);
+    data TEXT NOT NULL, flattened INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS replies (
     id INTEGER PRIMARY KEY, markup INTEGER NOT NULL REFERENCES markups(id) ON DELETE CASCADE,
     author TEXT, text TEXT, created TEXT, state TEXT);
@@ -61,6 +61,17 @@ CREATE INDEX IF NOT EXISTS markups_author ON markups(author);
 CREATE INDEX IF NOT EXISTS markups_status ON markups(status, open);
 CREATE INDEX IF NOT EXISTS replies_markup ON replies(markup);
 """
+_INDEXES = "CREATE INDEX IF NOT EXISTS markups_flattened ON markups(flattened);"
+
+
+_FILE = ("SELECT id, path, sha256, size_bytes, pages, status, error, read_s, run, flattened "
+         "FROM files")  # fmt: skip
+
+
+def _record(r) -> FileRecord:
+    fid, path, sha256, size_bytes, pages, status, error, read_s, run, flattened = r
+    return FileRecord(fid, path, sha256, size_bytes, pages, status, error, read_s, run,
+                      bool(flattened))  # fmt: skip
 
 
 @dataclass(frozen=True, slots=True)
@@ -78,6 +89,7 @@ class FileRecord:
     error: str
     read_s: float | None
     run: int | None
+    flattened: bool = False  # whether the read also looked for flattened markups
 
 
 def _when(text) -> datetime | None:
@@ -106,7 +118,8 @@ def markup_from_json(d: dict) -> Markup:
         points_mm=tuple(tuple(p) for p in d["points_mm"]), columns=tuple(d["columns"]),
         replies=tuple(Reply(r["author"], r["text"], _when(r["created"]), r["state"],
                             r["state_model"]) for r in d["replies"]),
-        number=d["number"], raw=tuple(d["raw"].items()),
+        number=d["number"], flattened=bool(d.get("flattened", False)),
+        raw=tuple(d["raw"].items()),
     )  # fmt: skip
 
 
@@ -138,9 +151,16 @@ class Store:
             raise MarkupError(f"{self.path} is not a markup store: {e}.") from None
         if got is None:
             self.db.execute("INSERT INTO meta VALUES ('schema', ?)", (str(SCHEMA_VERSION),))
-            self.db.commit()
         elif int(got[0]) > SCHEMA_VERSION:
             raise MarkupError(f"{self.path} was written by a newer ictdesign (schema {got[0]}).")
+        elif int(got[0]) < 2:  # schema 1 had no flattened column: every markup was live
+            for table in ("files", "markups"):
+                self.db.execute(f"ALTER TABLE {table} ADD COLUMN flattened INTEGER NOT NULL "
+                                "DEFAULT 0")  # fmt: skip
+            self.db.execute("UPDATE meta SET value = ? WHERE key = 'schema'",
+                            (str(SCHEMA_VERSION),))  # fmt: skip
+        self.db.executescript(_INDEXES)
+        self.db.commit()
 
     def close(self) -> None:
         """Close the database."""
@@ -183,27 +203,28 @@ class Store:
     # files
     def file(self, path: str) -> FileRecord | None:
         """The record of the file at ``path``, or None."""
-        r = self.db.execute("SELECT id, path, sha256, size_bytes, pages, status, error, read_s,"
-                            " run FROM files WHERE path = ?", (path,)).fetchone()  # fmt: skip
-        return FileRecord(*r) if r else None
+        r = self.db.execute(_FILE + " WHERE path = ?", (path,)).fetchone()
+        return _record(r) if r else None
 
     def files(self, status: str | None = None) -> list[FileRecord]:
         """Every file, by path, or only those with ``status`` (``read`` or ``failed``)."""
-        q = ("SELECT id, path, sha256, size_bytes, pages, status, error, read_s, run "
-             "FROM files")  # fmt: skip
-        cur = (self.db.execute(q + " WHERE status = ? ORDER BY path", (status,)) if status
-               else self.db.execute(q + " ORDER BY path"))  # fmt: skip
-        return [FileRecord(*r) for r in cur]
+        cur = (self.db.execute(_FILE + " WHERE status = ? ORDER BY path", (status,)) if status
+               else self.db.execute(_FILE + " ORDER BY path"))  # fmt: skip
+        return [_record(r) for r in cur]
 
-    def changed(self, path: str, sha256: str, *, retry_failed: bool = False) -> bool:
+    def changed(self, path: str, sha256: str, *, retry_failed: bool = False,
+                flattened: bool = False) -> bool:  # fmt: skip
         """Whether the file at ``path`` needs reading: new, or changed since it was last
-        read (another ``sha256``); with ``retry_failed``, also one that failed last time."""
+        read (another ``sha256``); with ``retry_failed``, also one that failed last time; with
+        ``flattened``, also one read last time without looking for flattened markups."""
         f = self.file(path)
-        return f is None or f.sha256 != sha256 or (retry_failed and f.status != "read")
+        return (f is None or f.sha256 != sha256 or (retry_failed and f.status != "read")
+                or (flattened and f.status == "read" and not f.flattened))  # fmt: skip
 
     def put_file(self, path: str, *, sha256: str, size_bytes: int, pages: int | None = None,
                  markups: list[Markup] | None = None, error: str = "",
-                 read_s: float | None = None, run: int | None = None) -> int:  # fmt: skip
+                 read_s: float | None = None, run: int | None = None,
+                 flattened: bool = False) -> int:  # fmt: skip
         """Record the file at ``path`` as read with its ``markups``, or, with an ``error``,
         as failed. Markups from an earlier read are replaced. Returns the file's id.
 
@@ -225,6 +246,8 @@ class Store:
             How long reading took.
         run
             The run that read it.
+        flattened
+            Whether the read also looked for flattened markups.
 
         Returns
         -------
@@ -239,24 +262,27 @@ class Store:
                 self.db.execute("DELETE FROM markups WHERE file = ?", (fid,))
                 self.db.execute(
                     "UPDATE files SET sha256 = ?, size_bytes = ?, pages = ?, status = ?, "
-                    "error = ?, read_s = ?, run = ? WHERE id = ?",
-                    (sha256, size_bytes, pages, status, error, read_s, run, fid))  # fmt: skip
+                    "error = ?, read_s = ?, run = ?, flattened = ? WHERE id = ?",
+                    (sha256, size_bytes, pages, status, error, read_s, run, int(flattened),
+                     fid))  # fmt: skip
             else:
                 cur = self.db.execute(
                     "INSERT INTO files (path, sha256, size_bytes, pages, status, error, read_s,"
-                    " run) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                    (path, sha256, size_bytes, pages, status, error, read_s, run))  # fmt: skip
+                    " run, flattened) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (path, sha256, size_bytes, pages, status, error, read_s, run,
+                     int(flattened)))  # fmt: skip
                 fid = int(cur.lastrowid or 0)
             for m, d in zip(markups or [], to_json(markups or []), strict=True):
                 x, y, w, h = m.box_mm
                 cur = self.db.execute(
                     "INSERT INTO markups (file, page, sheet, number, nm, kind, subtype, "
                     "subject, author, created, modified, status, open, layer, color, text, "
-                    "x_mm, y_mm, width_mm, height_mm, data) "
-                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    "x_mm, y_mm, width_mm, height_mm, data, flattened) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     (fid, m.page, m.sheet, m.number, m.id, m.kind, m.subtype, m.subject,
                      m.author, d["created"], d["modified"], m.status, int(m.open), m.layer,
-                     m.color, m.text, x, y, w, h, json.dumps(d, sort_keys=True)))  # fmt: skip
+                     m.color, m.text, x, y, w, h, json.dumps(d, sort_keys=True),
+                     int(m.flattened)))  # fmt: skip
                 mid = cur.lastrowid
                 self.db.executemany(
                     "INSERT INTO replies (markup, author, text, created, state) "
@@ -267,9 +293,11 @@ class Store:
 
     # markups
     def markups(self, *, path: str | None = None, sheet: str | None = None,
-                author: str | None = None, open: bool | None = None) -> list[Markup]:  # fmt: skip
+                author: str | None = None, open: bool | None = None,
+                flattened: bool | None = None) -> list[Markup]:  # fmt: skip
         """The markups, by file path, page and number, narrowed to one file's ``path``,
-        ``sheet`` or ``author``, or to those still ``open`` (True) or closed (False).
+        ``sheet`` or ``author``, to those still ``open`` (True) or closed (False), or to the
+        ``flattened`` (True) or live (False) ones.
 
         Parameters
         ----------
@@ -281,13 +309,16 @@ class Store:
             Only this author's.
         open
             Only open (True) or closed (False) markups.
+        flattened
+            Only flattened (True) or live (False) markups.
 
         Returns
         -------
         list[Markup]
             The markups.
         """
-        return [m for _, m in self._query(path=path, sheet=sheet, author=author, open=open)]
+        return [m for _, m in self._query(path=path, sheet=sheet, author=author, open=open,
+                                          flattened=flattened)]  # fmt: skip
 
     def _query(self, **where) -> list[tuple[str, Markup]]:
         sql = "SELECT f.path, m.data FROM markups m JOIN files f ON f.id = m.file"
@@ -296,9 +327,10 @@ class Store:
             if where.get(key) is not None:
                 clauses.append(f"{column} = ?")
                 values.append(where[key])
-        if where.get("open") is not None:
-            clauses.append("m.open = ?")
-            values.append(int(where["open"]))
+        for key in ("open", "flattened"):
+            if where.get(key) is not None:
+                clauses.append(f"m.{key} = ?")
+                values.append(int(where[key]))
         if clauses:
             sql += " WHERE " + " AND ".join(clauses)
         sql += " ORDER BY f.path, m.page, m.number, m.id"

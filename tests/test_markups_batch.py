@@ -158,3 +158,62 @@ def test_the_single_file_command_still_reads_a_file_named_like_a_subcommand(tmp_
     out = io.StringIO()
     assert main(["markups", str(pdf)], out, io.StringIO()) == PASS
     assert "T-101" in out.getvalue()
+
+
+def _half_flattened() -> bytes:
+    from ictdesign.markups import flatten
+
+    burned = flatten(add_markup(sample_pdf(marked=False), 0, kind="cloud",
+                                box_mm=(60, 60, 40, 30), color="red"))  # fmt: skip
+    return add_markup(burned, 0, kind="callout", box_mm=(150, 120, 50, 15), text="Live one")
+
+
+def test_scan_marks_each_markup_flattened_or_live(tmp_path):
+    pytest.importorskip("pypdfium2")
+    (tmp_path / "a.pdf").write_bytes(_half_flattened())
+    db = tmp_path / "m.sqlite"
+    scan([tmp_path / "a.pdf"], db)
+    with Store(db) as store:
+        assert [m.flattened for m in store.markups()] == [False]
+        assert not store.file(str(tmp_path / "a.pdf")).flattened
+    run = scan([tmp_path / "a.pdf"], db, flattened=True)  # read again, now looking
+    assert (run.read, run.cached) == (1, 0)
+    assert scan([tmp_path / "a.pdf"], db, flattened=True).cached == 1
+    with Store(db) as store:
+        ms = store.markups()
+        got = [(m.kind, m.flattened, m.number) for m in ms]
+        assert got == [("callout", False, 1), ("flattened", True, 2)]
+        assert [m.kind for m in store.markups(flattened=True)] == ["flattened"]
+        assert [m.kind for m in store.markups(flattened=False)] == ["callout"]
+        assert [r["flattened"] for r in csv.DictReader(io.StringIO(store.to_csv()))] == [
+            "False", "True"]  # fmt: skip
+    out = tmp_path / "flat.csv"
+    assert main(["markups", "export", "--db", str(db), "--csv", str(out), "--state",
+                 "flattened"], io.StringIO(), io.StringIO()) == PASS  # fmt: skip
+    assert [r["kind"] for r in csv.DictReader(out.open(encoding="utf-8"))] == ["flattened"]
+
+
+def test_a_schema_1_store_gains_the_flattened_column(tmp_path):
+    db = tmp_path / "old.sqlite"
+    with Store(db) as store:
+        store.put_file("a.pdf", sha256="x", size_bytes=1, markups=read_markups(_marked("Hi")))
+    con = sqlite3.connect(db)  # make it look like a store written before the column
+    con.execute("DROP INDEX markups_flattened")
+    for table in ("markups", "files"):
+        con.execute(f"ALTER TABLE {table} DROP COLUMN flattened")
+    con.execute("UPDATE meta SET value = '1' WHERE key = 'schema'")
+    con.commit()
+    con.close()
+    with Store(db) as store:
+        assert len(store.markups(flattened=False)) == store.count() > 0
+        assert store.db.execute("SELECT value FROM meta").fetchone() == ("2",)
+
+
+def test_the_single_file_command_keeps_only_live_or_flattened(tmp_path):
+    pytest.importorskip("pypdfium2")
+    pdf = tmp_path / "a.pdf"
+    pdf.write_bytes(_half_flattened())
+    out = io.StringIO()
+    assert main(["markups", str(pdf), "--flattened", "--state", "live", "--json"], out,
+                io.StringIO()) == PASS  # fmt: skip
+    assert [m["kind"] for m in json.loads(out.getvalue())["markups"]] == ["callout"]

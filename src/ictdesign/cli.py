@@ -357,7 +357,8 @@ def cmd_markups_scan(args, out, err, stdin) -> int:
     try:
         run = scan(args.paths, args.db, exclude=args.exclude or (), jobs=args.jobs,
                    timeout_s=args.timeout, max_mb=args.max_mb, force=args.force,
-                   retry_failed=args.retry_failed, progress=progress)  # fmt: skip
+                   retry_failed=args.retry_failed, flattened=args.flattened,
+                   progress=progress)  # fmt: skip
     except MarkupError as e:
         raise InputError(str(e)) from None
     text = (f"{_count(run.seen, 'PDF')} found: {run.seen - run.cached - run.failed} read, "
@@ -384,7 +385,12 @@ def cmd_markups_export(args, out, err, stdin) -> int:
     except MarkupError as e:
         raise InputError(str(e)) from None
     with store:
-        where = {"sheet": args.sheet, "author": args.author, "open": True if args.open else None}
+        where = {
+            "sheet": args.sheet,
+            "author": args.author,
+            "open": True if args.open else None,
+            "flattened": {"flattened": True, "live": False}.get(args.state),
+        }
         files = []
         if args.csv:
             Path(args.csv).write_text(store.to_csv(**where), encoding="utf-8")
@@ -446,6 +452,8 @@ def cmd_markups(args, out, err, stdin) -> int:
         ms = [m for m in ms if m.author in args.author]
     if args.open:
         ms = [m for m in ms if m.open]
+    if args.state:
+        ms = [m for m in ms if m.flattened == (args.state == "flattened")]
     files = []
     if args.csv:
         Path(args.csv).write_text(to_csv(ms), encoding="utf-8")
@@ -629,6 +637,8 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--sheet", action="append", help="only this sheet, repeatable")
     p.add_argument("--author", action="append", help="only this author, repeatable")
     p.add_argument("--open", action="store_true", help="only markups still open")
+    p.add_argument("--state", choices=("live", "flattened"),
+                   help="only live (annotation) or only flattened markups")  # fmt: skip
     p.add_argument("--fail-on-open", action="store_true", help="exit 1 if any markup is open")
     p.set_defaults(run=cmd_markups)
 
@@ -646,6 +656,8 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--force", action="store_true", help="read every file again")
     p.add_argument("--retry-failed", action="store_true",
                    help="read again the files that failed last time")  # fmt: skip
+    p.add_argument("--flattened", action="store_true",
+                   help="also find flattened markups in each file, by color")  # fmt: skip
     p.add_argument("--quiet", action="store_true", help="no progress on standard error")
     p.add_argument("--fail-on-error", action="store_true", help="exit 1 if a file failed")
     p.set_defaults(run=cmd_markups_scan)
@@ -658,6 +670,8 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--sheet", help="only this sheet")
     p.add_argument("--author", help="only this author")
     p.add_argument("--open", action="store_true", help="only markups still open")
+    p.add_argument("--state", choices=("live", "flattened"),
+                   help="only live (annotation) or only flattened markups")  # fmt: skip
     p.set_defaults(run=cmd_markups_export)
 
     p = command("plan", "Run a planning case: sweep, choose, check N-1, draw the review.")

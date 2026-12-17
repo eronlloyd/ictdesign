@@ -127,7 +127,7 @@ and its replies:
 ```pycon
 >>> from ictdesign.markups import page_png, report_pdf, summary, to_csv
 >>> print(to_csv(markups).splitlines()[2])
-T-101,1,2,2EA97146B82D7987,callout,Callout,A. Checker,2026-12-14T09:00:00+00:00,Open,True,,#ff0000,Label the tray every 3 m.,,150.0,120.0,50.0,15.0,
+T-101,1,2,2EA97146B82D7987,callout,Callout,A. Checker,2026-12-14T09:00:00+00:00,Open,True,False,,#ff0000,Label the tray every 3 m.,,150.0,120.0,50.0,15.0,
 >>> summary(markups)["by_status"]
 {'Accepted': 1, 'Open': 1, 'Rejected': 1}
 >>> report = report_pdf(pdf, markups, title="Telecom room review")
@@ -206,6 +206,11 @@ $ ictutils markups scan projects/ --db markups.sqlite --jobs 8 --exclude "*super
 $ ictutils markups export --db markups.sqlite --csv open.csv --open
 ```
 
+`--flattened` also looks in each file for flattened markups, by color, as
+`find_flattened` does below; a file read before without looking is read again. Every row says
+whether its markup is `flattened` or still a live annotation, and `--state flattened` or
+`--state live` (`store.markups(flattened=True)` in Python) exports only one or the other.
+
 Nothing leaves the machine: the files are read where they are and the database stays beside
 them. Configuring a run from a file, reading projects and revisions from paths, and the
 analysis and reports across a store come next in
@@ -250,10 +255,19 @@ T-101  2    flattened          Open    Label the tray every 3 m.
 <!-- output: burned_in as markup-flattened.png -->
 ![The flattened callout, found against the clean copy](images/markup-flattened.png)
 
-Each region is a `Markup` of kind `flattened`, so the CSV and the report take it as they take
-any other. Its text is the text inside it that isn't in the clean copy (by color, the text set
-in color). On the command line, `--clean set-as-issued.pdf` or `--flattened` adds them to the
-list after the markups that are still annotations:
+Each region is a `Markup` of kind `flattened`, with `flattened` set to True (a markup read
+from an annotation has it False), so the CSV, which has a `flattened` column, and the report
+take it as they take any other:
+
+```pycon
+>>> found[1].flattened, read_markups(pdf)[0].flattened
+(True, False)
+```
+
+Its text is the text inside it that isn't in the clean copy (by color, the text set in color).
+On the command line, `--clean set-as-issued.pdf` or `--flattened` adds them to the list after
+the markups that are still annotations, and `--state flattened` or `--state live` keeps only
+one or the other:
 
 ```console
 $ ictutils markups returned.pdf --clean issued.pdf --pdf report.pdf
