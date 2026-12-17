@@ -110,6 +110,9 @@ the [tutorial](../intro/tutorial01.md).
 - [Rack a vault wall](vault-hardware.md): cable racks, arms, saddles, anchors and closure
   brackets on a maintenance hole's wall, racked for the cables through it, checked, drawn in
   elevation and section, and counted for a site.
+- [Review a civil sheet's duct bank and overlay the fiber routing](civil-underlay.md): read a
+  Civil 3D vector PDF onto the site grid, check its duct bank against an owner's requirements,
+  mark up the issues and changes, route the cables and write the plan back as a layer.
 - [Chart a design's numbers](charts.md): bar charts (grouped, stacked or across the page)
   and line charts, layered like every other drawing and placed on a sheet beside it.
 - [Set equations on a drawing](equations.md): fractions, subscripts, powers, roots and

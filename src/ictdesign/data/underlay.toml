@@ -1,0 +1,107 @@
+# Reading civil plan sheets (#743): how the linework of a vector PDF is sorted into civil
+# features, and what is assumed of a feature the sheet doesn't say. Read by
+# ictdesign.underlay.features.
+#
+# [[feature]]: one rule, tried in order; the first that matches a path wins.
+#   kind: the feature (curb, pavement, centerline, sidewalk, right-of-way, property, building,
+#     water, gas, sewer, storm, electric, communication, duct-bank, structure).
+#   layers: glob patterns on the path's layer (its optional content group's name), matched
+#     without case; the U.S. National CAD Standard names layers discipline-major-minor, C- for
+#     civil design and V- for the survey of what exists. Names are patterns of our own after
+#     that convention, not the standard's lists.
+#   utility: for an existing buried line, the pathways.locates kind it is checked as.
+#   depth_mm: what is assumed of its center below grade when the sheet doesn't say (a plan
+#     view never does); every check that uses it reports it as an assumption.
+#   proposed: true for what the sheet proposes (the duct bank being reviewed), false for what
+#     exists.
+# A sheet plotted without layers matches no rule by layer; map its colors with a project's own
+# rules (features.Rules.load) instead.
+
+[[feature]]
+kind = "duct-bank"
+layers = ["C-COMM-DUCT*", "C-COMM-CNDT*", "C-TELE-DUCT*", "*-DUCTBANK*", "*-DUCT-BANK*"]
+proposed = true
+source = "ictdesign.dev practice: layer names after the U.S. National CAD Standard convention (discipline-major-minor)"
+
+[[feature]]
+kind = "structure"
+layers = ["C-COMM-STRC*", "C-COMM-HH*", "C-COMM-MH*", "C-TELE-STRC*", "*-HANDHOLE*"]
+proposed = true
+source = "ictdesign.dev practice: layer names after the U.S. National CAD Standard convention"
+
+[[feature]]
+kind = "curb"
+layers = ["?-ROAD-CURB*", "*CURB*"]
+source = "ictdesign.dev practice: layer names after the U.S. National CAD Standard convention"
+
+[[feature]]
+kind = "pavement"
+layers = ["?-ROAD-PVMT*", "?-ROAD-EOP*", "*-PVMT*", "*EDGE-PAV*"]
+source = "ictdesign.dev practice: layer names after the U.S. National CAD Standard convention"
+
+[[feature]]
+kind = "centerline"
+layers = ["?-ROAD-CNTR*", "*-CL", "*-CNTR*"]
+source = "ictdesign.dev practice: layer names after the U.S. National CAD Standard convention"
+
+[[feature]]
+kind = "sidewalk"
+layers = ["?-WALK*", "*SDWK*", "*SIDEWALK*"]
+source = "ictdesign.dev practice: layer names after the U.S. National CAD Standard convention"
+
+[[feature]]
+kind = "right-of-way"
+layers = ["?-PROP-RWAY*", "?-PROP-ROW*", "*-ROW", "*R-O-W*"]
+source = "ictdesign.dev practice: layer names after the U.S. National CAD Standard convention"
+
+[[feature]]
+kind = "property"
+layers = ["?-PROP*", "*PROPERTY*"]
+source = "ictdesign.dev practice: layer names after the U.S. National CAD Standard convention"
+
+[[feature]]
+kind = "building"
+layers = ["?-BLDG*", "A-WALL-EXTR*", "*FOOTPRINT*"]
+source = "ictdesign.dev practice: layer names after the U.S. National CAD Standard convention"
+
+[[feature]]
+kind = "water"
+layers = ["?-WATR*", "*WATER*"]
+utility = "water"
+depth_mm = 1500
+source = "Layer names: ictdesign.dev practice. Depth: a typical frost-protected water main, assumed until the record or a locate says; replace with the project's"
+
+[[feature]]
+kind = "gas"
+layers = ["?-NGAS*", "?-GAS*", "*-GAS-*"]
+utility = "gas"
+depth_mm = 900
+source = "Layer names: ictdesign.dev practice. Depth: a typical gas distribution main, assumed until the record or a locate says; replace with the project's"
+
+[[feature]]
+kind = "sewer"
+layers = ["?-SSWR*", "*SANI*", "*-SAN-*"]
+utility = "sewer"
+depth_mm = 2500
+source = "Layer names: ictdesign.dev practice. Depth: typical of a gravity sanitary sewer, assumed until the record says; replace with the project's"
+
+[[feature]]
+kind = "storm"
+layers = ["?-STRM*", "*STORM*"]
+utility = "sewer"
+depth_mm = 1800
+source = "Layer names: ictdesign.dev practice. Depth: typical of a storm drain, assumed until the record says; replace with the project's"
+
+[[feature]]
+kind = "electric"
+layers = ["?-POWR*", "?-ELEC*", "E-*", "*ELEC*"]
+utility = "electric"
+depth_mm = 900
+source = "Layer names: ictdesign.dev practice. Depth: typical of an underground electric line, assumed until the record or a locate says; replace with the project's"
+
+[[feature]]
+kind = "communication"
+layers = ["V-COMM*", "?-TELE*", "*FIBER*", "*-COMM-*"]
+utility = "communication"
+depth_mm = 750
+source = "Layer names: ictdesign.dev practice. Depth: typical of existing communication plant, assumed until the record or a locate says; replace with the project's"
