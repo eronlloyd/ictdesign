@@ -18,6 +18,10 @@ punch list (#444).
   ``sample_pdf`` is a marked-up sheet with known contents.
 * ``synth``: ``synth(seed)`` makes a synthetic marked-up sheet with its answer key (every
   part's box, each markup's kind, box, text, intent and part), for tests and training sets.
+* ``integrity``: ``check_integrity`` finds signs a PDF was changed after it was drawn:
+  redactions unapplied or with content left underneath, white-outs, covering markups, hidden
+  layers, pasted copies, edits after a signature, contradictory dates.
+* ``tamper``: ``tamper(seed)`` changes a synthetic sheet in known ways, with its answer key.
 
 Needs ``pip install ictdesign[markups]`` (pypdf, pypdfium2 and pillow); the PDF report also
 needs ``ictdesign[pdf]``.
@@ -29,6 +33,7 @@ needs ``ictdesign[pdf]``.
 
 from .batch import FileResult, Run, find_pdfs, read_file, scan
 from .flat import find_flattened, flatten
+from .integrity import FINDINGS, Finding, check_integrity
 from .partmap import Located, locate, read_part_map
 from .read import (
     CLOSED,
@@ -44,6 +49,7 @@ from .read import (
 from .report import COLUMNS, punch_list, report_pdf, rows, summary, to_csv, to_json
 from .store import FileRecord, Store, markup_from_json
 from .synth import Label, Synthetic, synth
+from .tamper import EDITS, Edit, Tampered, tamper
 from .write import KINDS, add_markup, label_pages, sample_pdf
 
 __all__ = [
@@ -56,4 +62,6 @@ __all__ = [
     "FileResult", "Run", "find_pdfs", "read_file", "scan",
     "FileRecord", "Store", "markup_from_json",
     "Label", "Synthetic", "synth",
+    "FINDINGS", "Finding", "check_integrity",
+    "EDITS", "Edit", "Tampered", "tamper",
 ]  # fmt: skip

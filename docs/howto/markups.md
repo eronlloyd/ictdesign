@@ -302,3 +302,6 @@ whole answer key, so a reader, a detector or a comment model can be scored again
 the four flattened markups here overlap (a highlight inside an ellipse), so the clean copy
 finds three regions. The sheets credit ictdesign.dev and carry its CC BY 4.0 notice. Reading
 what a markup asks for comes next in [#444](https://github.com/eronlloyd/ictdesign/issues/444).
+
+To check a returned set for redactions, white-outs, pasted copies and edits after signing, see
+[Check a marked-up PDF for redactions and pasted copies](pdf-integrity.md).
