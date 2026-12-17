@@ -139,6 +139,62 @@ recommendations: 1 of 1 covered
 route from [`routing`](../reference/routing.md) into results for `assess`: a rule that found
 a problem, or a soft rule kept only at a cost, misses its provisions.
 
+## Audit a design for completeness
+
+A *checklist* is a provisions document whose rows say what a design should hold rather than
+how well it does it: a busbar in every telecommunications room, a legend on every sheet. Each
+row's `check` is a test, such as `audit: count busbar per telecommunications-room >= 1` or
+`audit: every sheet has legend`, and [`audit`](../reference/audit.md) runs them on a *scene*,
+the things a design holds, read from a floor layout, a [drawing set](drawing-sets.md) or a
+PDF's part map. Nobody has to look through the sheets to find what is missing:
+
+```pycon
+>>> from ictdesign.audit import audit, checklist, checklists, scene_from_layout
+>>> from ictdesign.spaces.bonding import Busbar
+>>> from ictdesign.spaces.floor import Floor, Layout, Pathway, Space, rect
+>>> from ictdesign.spaces.racks import Rack, rack_type
+>>> checklists()
+['construction-set', 'telecom-room']
+>>> lay = Layout(Floor("L1", rect(0, 0, 20000, 10000)))
+>>> lay.spaces += [
+...     Space("telecommunications-room", "TR-1", rect(0, 0, 4000, 3000)),
+...     Space("telecommunications-room", "TR-2", rect(10000, 0, 4000, 3000)),
+... ]
+>>> _ = lay.place(Rack(rack_type("generic-4-post-42u"), name="A1"), 1000, 1000)
+>>> _ = lay.place(Rack(rack_type("generic-4-post-42u"), name="B1"), 11000, 1000)
+>>> lay.pathways.append(Pathway("Runway", ((500, 500), (3500, 500))))
+>>> lay.bonding.append(Busbar("SBB-1", 3800, 200, role="SBB"))
+>>> a = audit(scene_from_layout(lay), checklist("telecom-room"))
+>>> print(a)
+Telecom room completeness: 25% complete
+requirements: 1 of 2 met, 1 missed
+recommendations: 0 of 2 met, 2 missed
+missing: Each telecommunications room has a telecommunications busbar (TR-2)
+missing: Each telecommunications room has a ladder rack, tray or other pathway (TR-2)
+missing: Every rack has its working clearances set (A1, B1)
+```
+
+The plan has no entrance room, so the entrance-room rows don't apply and aren't counted. A
+scene says which kinds of thing it can see: a part map knows which parts are on a sheet but
+not which room each stands in, so a per-room test on it is `unknown`, never passed.
+
+Something left out on purpose is a `Deviation`, as in any assessment, and `missing()` lists
+what is still missing, requirements first:
+
+```pycon
+>>> from ictdesign.provisions import Deviation
+>>> why = Deviation("tr/pathway", "TR-2 is fed through the floor from the room below")
+>>> a = audit(scene_from_layout(lay), checklist("telecom-room"), deviations=[why])
+>>> [(r.provision.point, r.where) for r in a.missing()]
+[('tr/busbar', ('TR-2',)), ('racks', ('A1', 'B1'))]
+```
+
+`scene_from_sheet_set(ss)` audits a set against `checklist("construction-set")`: a cover and
+an index, a number, date, drawn and checked on the title block, a scale and notes on each
+sheet, and a legend and north arrow on each plan. A checklist of your own, an owner's or your
+firm's, is a provisions file like any other: write the rows as above and load it with
+`load`. `a.table_rows()` and `a.csv()` give the same schedule as `assessment_table`.
+
 ## Put the coverage matrix on a sheet
 
 `coverage_table` and `assessment_table` give schedules for a drawing set, filtered by kind,

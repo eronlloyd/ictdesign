@@ -804,16 +804,17 @@ class Assessment:
 
 def assess(doc: Document, results: Mapping[str, bool | None] | None = None,
            context: Mapping[str, object] | None = None,
-           deviations: Iterable[Deviation] = ()) -> Assessment:  # fmt: skip
+           deviations: Iterable[Deviation] = (), *,
+           not_applicable: Iterable[str] = ()) -> Assessment:  # fmt: skip
     """Check a design against a document: which provisions it meets, misses or sets aside.
 
     ``results`` says, by point or id, whether the design meets a provision (``True``), misses
     it (``False``) or is not yet known (``None``); a check's findings or a reviewer's answers.
-    A provision applies when its ``applies_when`` holds for ``context`` and its parent
-    applies. A parent with no result of its own takes its outcome from its applicable
-    children through ``combine``: met when enough are met, a deviation when the rest are set
-    aside, unknown while some are not known, else missed. A provision missed or not known
-    with a ``Deviation`` recorded is a deviation.
+    A provision applies when its ``applies_when`` holds for ``context``, its parent applies
+    and it isn't named in ``not_applicable``. A parent with no result of its own takes its
+    outcome from its applicable children through ``combine``: met when enough are met, a
+    deviation when the rest are set aside, unknown while some are not known, else missed. A
+    provision missed or not known with a ``Deviation`` recorded is a deviation.
 
     Parameters
     ----------
@@ -825,6 +826,9 @@ def assess(doc: Document, results: Mapping[str, bool | None] | None = None,
         What the design is, for ``applies_when``.
     deviations
         The provisions set aside on purpose.
+    not_applicable
+        Points or ids that don't apply to this design, whatever their ``applies_when`` says
+        (a completeness test with nothing to test, ``ictdesign.audit``).
 
     Returns
     -------
@@ -847,10 +851,11 @@ def assess(doc: Document, results: Mapping[str, bool | None] | None = None,
     """
     given = {doc[k].point: v for k, v in (results or {}).items()}
     set_aside = {doc[d.provision].point: d for d in deviations}
+    skip = {doc[k].point for k in not_applicable}
     outcomes: dict[str, str] = {}
 
     def visit(p: Provision, parent_applies: bool) -> str:
-        here = parent_applies and applies(p, context)
+        here = parent_applies and p.point not in skip and applies(p, context)
         kids = [visit(c, here) for c in doc.children(p.point)]
         if not here:
             outcome = "not-applicable"
@@ -877,8 +882,9 @@ RULE_PREFIX = "routing.rules:"
 
 def resolves(check_name: str) -> bool:
     """Whether a provision's ``check`` names something in the library: ``manual``; a routing
-    rule (``routing.rules:<slug>``, a row of ``data/routing_rules.toml``); or a module's
-    attribute (``spaces.clearances.working_space``).
+    rule (``routing.rules:<slug>``, a row of ``data/routing_rules.toml``); a completeness
+    test (``audit: count busbar per telecommunications-room >= 1``, ``ictdesign.audit``); or
+    a module's attribute (``spaces.clearances.working_space``).
 
     Parameters
     ----------
@@ -893,6 +899,14 @@ def resolves(check_name: str) -> bool:
     import importlib
 
     if check_name == "manual":
+        return True
+    if check_name.startswith("audit:"):  # a completeness test (ictdesign.audit)
+        from .audit import AuditError, parse_test
+
+        try:
+            parse_test(check_name)
+        except AuditError:
+            return False
         return True
     if check_name.startswith(RULE_PREFIX):
         from .routing.rules import rule_rows

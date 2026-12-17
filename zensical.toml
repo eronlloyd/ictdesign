@@ -365,6 +365,7 @@ nav = [
       { "ifc.write" = "reference/ifc/write.md" },
     ] },
     { "api" = "reference/api.md" },
+    { "audit" = "reference/audit.md" },
     { "cli" = "reference/cli.md" },
     { "design" = "reference/design.md" },
     { "errors" = "reference/errors.md" },

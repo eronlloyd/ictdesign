@@ -1,0 +1,116 @@
+# Construction set completeness: what a telecom drawing set should carry before it is
+# issued, checked from the sheet set (ictdesign.audit). A practice checklist in our own words.
+
+[document]
+slug = "construction-set"
+name = "Construction set completeness"
+edition = "2026"
+authority = "practice"
+source = "ictdesign.dev practice checklist for issued drawing sets"
+note = "Rows are proposed until reviewed; set one aside for a set with a Deviation."
+
+[[provision]]
+point = "set"
+kind = "requirement"
+summary = "The set has its front matter"
+source = "ictdesign.dev practice; sheet organization after the U.S. National CAD Standard"
+
+[[provision]]
+point = "set/cover"
+kind = "recommendation"
+summary = "A cover sheet"
+check = "audit: every set has cover"
+coverage = "covered"
+source = "ictdesign.dev practice"
+
+[[provision]]
+point = "set/index"
+kind = "requirement"
+summary = "A sheet index"
+check = "audit: every set has index"
+coverage = "covered"
+source = "ictdesign.dev practice"
+
+[[provision]]
+point = "set/general-notes"
+kind = "recommendation"
+summary = "General notes, symbols and abbreviations"
+check = "audit: every set has general_notes"
+coverage = "covered"
+source = "ictdesign.dev practice"
+
+[[provision]]
+point = "title-block"
+kind = "requirement"
+summary = "The title block is filled in"
+source = "ictdesign.dev practice"
+
+[[provision]]
+point = "title-block/number"
+kind = "requirement"
+summary = "Project number"
+check = "audit: every project has number"
+coverage = "covered"
+source = "ictdesign.dev practice"
+
+[[provision]]
+point = "title-block/date"
+kind = "requirement"
+summary = "Issue date"
+check = "audit: every project has date"
+coverage = "covered"
+source = "ictdesign.dev practice"
+
+[[provision]]
+point = "title-block/drawn"
+kind = "recommendation"
+summary = "Drawn by"
+check = "audit: every project has drawn"
+coverage = "covered"
+source = "ictdesign.dev practice"
+
+[[provision]]
+point = "title-block/checked"
+kind = "recommendation"
+summary = "Checked by"
+check = "audit: every project has checked"
+coverage = "covered"
+source = "ictdesign.dev practice"
+
+[[provision]]
+point = "sheets"
+kind = "requirement"
+summary = "Each sheet can be read on its own"
+source = "ictdesign.dev practice"
+
+[[provision]]
+point = "sheets/scale"
+kind = "requirement"
+summary = "Every view on a sheet is at a stated scale"
+check = "audit: every sheet has scale"
+coverage = "covered"
+source = "ictdesign.dev practice"
+
+[[provision]]
+point = "sheets/notes"
+kind = "recommendation"
+summary = "Every sheet has sheet notes"
+check = "audit: every sheet has notes"
+coverage = "covered"
+source = "ictdesign.dev practice"
+
+[[provision]]
+point = "sheets/legend"
+kind = "recommendation"
+summary = "Every plan sheet has a legend"
+check = "audit: every plan-sheet has legend"
+coverage = "covered"
+source = "ictdesign.dev practice"
+
+[[provision]]
+point = "sheets/north-arrow"
+kind = "recommendation"
+summary = "Every plan sheet has a north arrow"
+check = "audit: every plan-sheet has north_arrow"
+coverage = "covered"
+source = "ictdesign.dev practice"

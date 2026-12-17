@@ -409,3 +409,10 @@ def test_coverage_sheets_number_on_from_the_first():
     assert [x.number for x in sheets] == [f"T-9{n:02d}" for n in range(1, len(sheets) + 1)]
     assert sum(len(x.tables[0][0].rows) for x in sheets) == 81
     assert sheets[1].tables[0][0].title.endswith("(continued)")
+
+
+def test_not_applicable_points_and_their_children_skip_the_assessment():
+    doc = document("nfpa-70")
+    a = assess(doc, {"working-space/depth": False}, not_applicable=["working-space"])
+    assert a.outcome("working-space") == "not-applicable"
+    assert a.outcome("working-space/depth") == "not-applicable"
