@@ -75,6 +75,7 @@ nav = [
     { "Plan a campus's outside plant" = "howto/outside-plant.md" },
     { "Plan a pull between maintenance holes" = "howto/osp-pull.md" },
     { "Guy a pole line and check its poles" = "howto/pole-guys.md" },
+    { "Bond and locate outside plant" = "howto/osp-bond-locate.md" },
     { "Chart a design's numbers" = "howto/charts.md" },
     { "Set equations on a drawing" = "howto/equations.md" },
     { "Make a reference sheet" = "howto/reference-sheets.md" },

@@ -188,6 +188,19 @@ def _label_along(d: Drawing, points, text: str, font: float, style: str) -> None
                style=style))  # fmt: skip
 
 
+def _label_past_start(d: Drawing, points, text: str, font: float, style: str) -> None:
+    """Label a line level, just past its start: clear of a route's label along it and of a
+    route that crosses its middle (a utility's label)."""
+    (x0, y0), (x1, y1) = points[0], points[1]
+    seg = math.hypot(x1 - x0, y1 - y0) or 1.0
+    ux, uy = (x1 - x0) / seg, (y1 - y0) / seg
+    size = font * 0.85
+    w = len(text) * size * 0.6  # about the text's width
+    back = abs(ux) * w / 2 + abs(uy) * size / 2 + font * 0.5
+    d.add(Text(x0 - ux * back, y0 - uy * back + abs(ux) * font * 0.9 + size * 0.35, text, size,
+               style=style))  # fmt: skip
+
+
 def site_plan(site: Site, *, utilities: bool = True, closures: bool = True, labels: bool = True,
               title: str | None = None) -> Drawing:  # fmt: skip
     """The site's outside plant plan, at full size on the site grid.
@@ -243,7 +256,7 @@ def site_plan(site: Site, *, utilities: bool = True, closures: bool = True, labe
                 )
             )
             if labels:
-                _label_along(d, u.points, f"{u.name} · {c.slug}", font, "note")
+                _label_past_start(d, u.points, f"{u.name} · {c.slug}", font, "note")
     for w in site.pathways:
         if isinstance(w, DuctRoute):
             d.add(
@@ -693,6 +706,7 @@ def pole_elevation(site: Site, pole: str, *, title: str | None = None) -> Drawin
         y = -g.height_m * 1000
         sign = -1 if g.direction[0] < 0 else 1
         d.add(Line(0, y, sign * font * 6, 0, style="guy", title=f"Guy at {g.height_m:g} m"))
-        d.add(Text(sign * font * 6, font * 1.2, f"guy {g.height_m:g} m, lead {g.lead_m:g} m",
+        # a line below the grade label, which sits on the same side when the guy runs west
+        d.add(Text(sign * font * 6, font * 2.4, f"guy {g.height_m:g} m, lead {g.lead_m:g} m",
                    font * 0.7, style="note"))  # fmt: skip
     return d.fit(font * 3)

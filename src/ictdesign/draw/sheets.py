@@ -899,6 +899,40 @@ class TableDiff:
         return out
 
 
+def flow(
+    tables: Sequence[Table], box: Box, *, gap: float = 10.0
+) -> list[list[tuple[Table, float, float]]]:
+    """``tables`` laid out in ``box`` (x, y, width, height in sheet mm) as a newspaper sets
+    columns: each table below the one before, a new column to the right when the next one
+    doesn't fit below, and a new sheet when the columns are full. A table taller than the box
+    is cut into parts that fit (``Table.split``). Gives each sheet's ``(table, x, y)`` placings,
+    for ``Sheet.tables``; no sheets for no tables.
+
+    >>> t = Table("Spans", [Column("Span", 20), Column("Length (m)", 25)], [("S-1", 60)] * 30)
+    >>> [[(p.title, x, y) for p, x, y in sheet] for sheet in flow([t, t], (0, 0, 100, 80))]
+    ... # doctest: +NORMALIZE_WHITESPACE
+    [[('Spans', 0, 0), ('Spans (continued)', 55.0, 0)],
+     [('Spans', 0, 0), ('Spans (continued)', 55.0, 0)]]
+    """
+    x0, y0, w, h = box
+    pages: list[list[tuple[Table, float, float]]] = [[]]
+    x, y, col_w = x0, y0, 0.0
+    for t in tables:
+        for part in t.split(h) if t.height() > h else [t]:
+            if part.width > w:
+                raise SheetError(f"table {part.title!r} is {part.width:.0f} mm wide; the box is "
+                                 f"{w:.0f} mm")  # fmt: skip
+            if y > y0 and y + part.height() > y0 + h:  # the next column
+                x, y, col_w = x + col_w + gap, y0, 0.0
+            if x + part.width > x0 + w:  # the next sheet
+                pages.append([])
+                x, y, col_w = x0, y0, 0.0
+            pages[-1].append((part, x, y))
+            y += part.height() + gap
+            col_w = max(col_w, part.width)
+    return [p for p in pages if p]
+
+
 def compare_tables(old: Table, new: Table, revision: str, keys: Sequence[int | str] = (0,),
                    removed_note: bool = True) -> TableDiff:  # fmt: skip
     """What changed in a schedule since its last issue: ``new`` with every added or changed
