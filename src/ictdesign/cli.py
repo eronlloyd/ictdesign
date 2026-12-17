@@ -24,6 +24,7 @@ import json
 import os
 import sys
 import tempfile
+import time
 import tomllib
 from pathlib import Path
 
@@ -340,6 +341,67 @@ def cmd_grid(args, out, err, stdin) -> int:
 # --- markups -----------------------------------------------------------------------------------
 
 
+def cmd_markups_scan(args, out, err, stdin) -> int:
+    from .markups import MarkupError, scan
+
+    shown = [0.0]
+
+    def progress(done: int, total: int, result) -> None:
+        now = time.monotonic()
+        if args.quiet or (done < total and now - shown[0] < 1.0):
+            return
+        shown[0] = now
+        err.write(f"\r{done}/{total} files" + ("\n" if done == total else ""))
+        err.flush()
+
+    try:
+        run = scan(args.paths, args.db, exclude=args.exclude or (), jobs=args.jobs,
+                   timeout_s=args.timeout, max_mb=args.max_mb, force=args.force,
+                   retry_failed=args.retry_failed, progress=progress)  # fmt: skip
+    except MarkupError as e:
+        raise InputError(str(e)) from None
+    text = (f"{_count(run.seen, 'PDF')} found: {run.seen - run.cached - run.failed} read, "
+            f"{run.cached} unchanged, {run.failed} failed; "
+            f"{_count(run.markups, 'markup')} read into {args.db} "
+            f"in {run.seconds:.1f} s")  # fmt: skip
+    if run.failures:
+        text += "\n\nFailed:\n" + "\n".join(f"  {p}: {e}" for p, e in run.failures)
+    data = {"run": run.id, "seen": run.seen, "read": run.read, "cached": run.cached,
+            "failed": run.failed, "markups": run.markups, "seconds": run.seconds,
+            "failures": [{"path": p, "error": e} for p, e in run.failures],
+            "db": args.db}  # fmt: skip
+    _emit(out, data, args.json, text)
+    return FAIL if args.fail_on_error and run.failed else PASS
+
+
+def cmd_markups_export(args, out, err, stdin) -> int:
+    from .markups import MarkupError, Store
+
+    if not Path(args.db).is_file():
+        raise InputError(f"no markup store at {args.db}; run ictutils markups scan first")
+    try:
+        store = Store(args.db)
+    except MarkupError as e:
+        raise InputError(str(e)) from None
+    with store:
+        where = {"sheet": args.sheet, "author": args.author, "open": True if args.open else None}
+        files = []
+        if args.csv:
+            Path(args.csv).write_text(store.to_csv(**where), encoding="utf-8")
+            files.append(args.csv)
+        if args.jsonl:
+            Path(args.jsonl).write_text(store.to_jsonl(**where), encoding="utf-8")
+            files.append(args.jsonl)
+        n = len(store.rows(**where))
+        failed = store.files("failed")
+    text = f"{_count(n, 'markup')} from {args.db}"
+    text += f"; wrote {', '.join(files)}" if files else ""
+    if failed:
+        text += f" ({_count(len(failed), 'file')} could not be read: see ictutils markups scan)"
+    _emit(out, {"markups": n, "files": files, "failed_files": len(failed)}, args.json, text)
+    return PASS
+
+
 def cmd_markups(args, out, err, stdin) -> int:
     from dataclasses import replace
 
@@ -475,8 +537,12 @@ def parser() -> argparse.ArgumentParser:
     top.add_argument("--version", action="version", version=f"ictutils {__version__}")
     sub = top.add_subparsers(dest="command", required=True, metavar="command")
 
-    def command(name: str, help: str) -> argparse.ArgumentParser:
-        p = sub.add_parser(name, help=help, description=help)
+    def command(name: str, help: str, *, listed: bool = True) -> argparse.ArgumentParser:
+        # an unlisted command is reached through another's name (ictutils markups scan)
+        if listed:
+            p = sub.add_parser(name, help=help, description=help)
+        else:
+            p = sub.add_parser(name, description=help)
         p.add_argument("--json", action="store_true", help="print JSON instead of text")
         return p
 
@@ -566,6 +632,34 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--fail-on-open", action="store_true", help="exit 1 if any markup is open")
     p.set_defaults(run=cmd_markups)
 
+    p = command("markups-scan", "Read the markups of every PDF under folders and globs into "
+                "one database.", listed=False)  # fmt: skip
+    p.add_argument("paths", nargs="+", help="PDFs, folders (with their subfolders) and globs")
+    p.add_argument("--db", default="markups.sqlite", help="the database")
+    p.add_argument("--exclude", action="append", metavar="PATTERN",
+                   help="leave out paths or names matching this, repeatable")  # fmt: skip
+    p.add_argument("--jobs", type=int, default=1, help="files read at once")
+    p.add_argument("--timeout", type=float, default=120.0, metavar="SECONDS",
+                   help="stop reading a file after this long (0: no limit)")  # fmt: skip
+    p.add_argument("--max-mb", type=float, default=200.0,
+                   help="leave larger files unread")  # fmt: skip
+    p.add_argument("--force", action="store_true", help="read every file again")
+    p.add_argument("--retry-failed", action="store_true",
+                   help="read again the files that failed last time")  # fmt: skip
+    p.add_argument("--quiet", action="store_true", help="no progress on standard error")
+    p.add_argument("--fail-on-error", action="store_true", help="exit 1 if a file failed")
+    p.set_defaults(run=cmd_markups_scan)
+
+    p = command("markups-export", "Write the punch list across every file of a markup "
+                "database.", listed=False)  # fmt: skip
+    p.add_argument("--db", default="markups.sqlite", help="the database")
+    p.add_argument("--csv", metavar="PATH", help="write the punch list as CSV, a file column first")
+    p.add_argument("--jsonl", metavar="PATH", help="write every markup in full, one a line")
+    p.add_argument("--sheet", help="only this sheet")
+    p.add_argument("--author", help="only this author")
+    p.add_argument("--open", action="store_true", help="only markups still open")
+    p.set_defaults(run=cmd_markups_export)
+
     p = command("plan", "Run a planning case: sweep, choose, check N-1, draw the review.")
     p.add_argument("case", help="the case file, TOML (- for standard input)")
     p.add_argument("-o", "--out", help="folder for the options, plan, summary and drawings")
@@ -595,6 +689,9 @@ def main(argv: list[str] | None = None, out=None, err=None, stdin=None) -> int:
         The exit code.
     """
     out, err, stdin = out or sys.stdout, err or sys.stderr, stdin or sys.stdin
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ["markups"] and argv[1:2] in (["scan"], ["export"]):
+        argv = [f"markups-{argv[1]}", *argv[2:]]  # ictutils markups scan|export ...
     try:
         args = parser().parse_args(argv)
     except SystemExit as e:  # --help, --version, or a usage error argparse has reported

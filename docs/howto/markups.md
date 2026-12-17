@@ -167,6 +167,50 @@ With `--fail-on-open` it exits 1 while any markup is open, so a job can hold an 
 construction until the review is closed out. `--json` prints every markup for the next step of
 a pipeline. The [command-line guide](command-line.md) covers the rest of `ictutils`.
 
+## Read a whole folder of sets
+
+For hundreds or thousands of marked-up PDFs, [`scan`](../reference/markups/batch.md) reads
+every PDF under folders (and their subfolders) or glob patterns into one SQLite database, a
+[`Store`](../reference/markups/store.md). It remembers each file by its path and SHA-256, so
+running it again reads only new or changed files, and a run that stops part way picks up
+where it left off. A file it can't read (encrypted, broken, too large, too slow) is recorded
+with the reason, and the run goes on:
+
+```pycon
+>>> import tempfile
+>>> from pathlib import Path
+>>> from ictdesign.markups import Store, scan
+>>> sets = Path(tempfile.mkdtemp())
+>>> for n in (1, 2, 3):
+...     _ = (sets / f"issue-{n}.pdf").write_bytes(pdf)
+>>> _ = (sets / "scan-of-fax.pdf").write_bytes(b"%PDF-1.4 torn")
+>>> run = scan([sets], sets / "markups.sqlite")
+>>> run.seen, run.read, run.failed, run.markups
+(4, 4, 1, 9)
+>>> scan([sets], sets / "markups.sqlite").cached
+3
+>>> store = Store(sets / "markups.sqlite")
+>>> len(store.markups(open=True)), store.to_csv().splitlines()[0][:40]
+(3, 'file,sheet,page,number,id,kind,subject,a')
+>>> store.close()
+```
+
+The database is a plain SQLite file, so any SQLite tool, a spreadsheet's import or a
+notebook can query it. From the command line, `ictutils markups scan` reads the folders, in
+parallel with `--jobs`, stopping any one file after `--timeout` seconds, and
+`ictutils markups export` writes the punch list across every file, a `file` column first:
+
+```console
+$ ictutils markups scan projects/ --db markups.sqlite --jobs 8 --exclude "*superseded*"
+1,284 PDFs found: 1,279 read, 0 unchanged, 5 failed; 18,402 markups read into markups.sqlite in 412.6 s
+$ ictutils markups export --db markups.sqlite --csv open.csv --open
+```
+
+Nothing leaves the machine: the files are read where they are and the database stays beside
+them. Configuring a run from a file, reading projects and revisions from paths, and the
+analysis and reports across a store come next in
+[#725](https://github.com/eronlloyd/ictdesign/issues/725).
+
 ## Find flattened markups
 
 Revu's *Flatten* burns markups into the page, and so does printing and scanning. What's left
