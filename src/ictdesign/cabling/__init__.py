@@ -1,6 +1,8 @@
 """Cabling: what joins one equipment port to another.
 
 * ``cables``: cable types, cable lines, weights and tension limits
+* ``bends``: least bend radius installed and while pulling, drawn to scale, and a gauge to
+  print at full size for field checks
 * ``assemblies``: patch cords, trunks, breakouts and hybrid cables with NetBox cable profiles
 * ``build``: assemblies from one line of text, or built element by element like a schematic
 * ``hybrids``: deprecated; a hybrid cable is an assembly with ``power`` now

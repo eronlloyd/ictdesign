@@ -5,7 +5,12 @@ authors:
 categories:
   - Milestones
 slug: 0-6-ifc-pathways-security-av
-draft: true
+card_layout: grid
+highlights:
+  - Building models in IFC: ../images/milestone-0-6-ifc.svg crop 0.1 0.12 0.8 0.76
+  - Cables routed through trays: ../images/0-6-tray-fill.svg crop 0.03 0.1 0.62 0.7
+  - Doors and security hardware: ../../howto/images/door-plan.svg
+  - A/V rooms and sightlines: ../images/0-6-av-room.svg
 description: "Version 0.6 writes the design as IFC, routes cables through trays in 3D, styles every view, and adds physical security, A/V rooms, PON design and the power package."
 tags:
   - ifc
@@ -28,16 +33,6 @@ view can be styled from a file. And the library grows two new disciplines, physi
 and A/V, beside PON design and the power package.
 
 <!-- more -->
-
-<!--
-Draft: the release date is being confirmed with Eron (Dec 19 or the following weekend). Set the
-date, then publish it with the release by deleting the `draft: true` line (see "Publish a post"
-in the contributing guide; never write `draft: false`). Link only to how-to guides and to posts already out.
-
-Sections still to come from other threads, folded in as they arrive and merge on release/0.6:
-- Anything else that merges to release/0.6 before the tag: check `changelog.d/` against the
-  list below.
--->
 
 !!! note "About the examples"
 
@@ -71,8 +66,8 @@ Sections still to come from other threads, folded in as they arrive and merge on
   target. Trays come with their vertical bends, sweeps, cable dams, supports by the span rules,
   and waterfalls at the front of each cabinet, drawn as installed. Pathway assemblies give one
   bill of materials for trays, conduit and racks. See
-  [*Route cables through cable tray*](../../howto/tray-routing.md) and
-  [*Pathway assemblies*](../../howto/pathway-assemblies.md).
+  [*Route cables through a data hall's trays*](../../howto/tray-routing.md) and
+  [*Count what a room's trays are made of*](../../howto/pathway-assemblies.md).
 - **A routing engine, first look.** [`ictdesign.routing`](../../reference/routing/search.md)
   turns a layout's trays, fittings and drops into a graph and finds each cable's route by a
   total order, so the same layout always gives the same route and the same stamp. No route
@@ -92,22 +87,26 @@ Sections still to come from other threads, folded in as they arrive and merge on
 - **A style engine.** Line, fill, marker and symbol layers, labels placed to avoid each other,
   expressions, materials for 3D, phase styles for existing, demolition and new work, and
   colorblind-safe palettes, all from style files you can share. See
-  [*Style a drawing from a file*](../../howto/style-files.md).
+  [*Style drawings and models with style files*](../../howto/style-files.md).
 - **Construction documents.** Section views, door swings and tags, schedules as tables, key
   plans, match lines, keynotes, reference marks, pen tables, general sheets and transmittals
   in [`draw.sheets`](../../reference/draw/sheets.md). See
-  [*Draw a section*](../../howto/section-views.md).
+  [*Draw a section with lines of sight*](../../howto/section-views.md).
 - **Physical security.** A new [`security`](../../reference/security/index.md) package:
   openings and hardware sets with BHMA categories and lock functions, checked against each
   other, against the egress and fire door rules and against the plan; door plans, door
   schedules and hardware set sheets; cameras with their field of view, DORI distances,
   coverage, lighting and recording storage; and a camera schedule. See
-  [*Schedule a building's door hardware*](../../howto/door-hardware.md).
+  [*Schedule a building's door hardware*](../../howto/door-hardware.md),
+  [*Cover a lobby with cameras*](../../howto/camera-coverage.md) and the
+  [topic guide](../../topics/security.md).
 - **A/V rooms.** A new [`av`](../../reference/av/index.md) package: rooms with their walls and
   openings, seating arranged by layout, displays sized from the farthest viewer, sightlines
   over a seating rake, and devices from schedulers to floor boxes, drawn as the room plan,
   seating chart, display wall elevation and room schedule. See
-  [*Draw an A/V room*](../../howto/av-room-drawings.md).
+  [*Draw an A/V room's plan, seating chart, elevation and schedule*](../../howto/av-room-drawings.md),
+  [*Size a room's display from its farthest seat*](../../howto/av-display-size.md) and the
+  [topic guide](../../topics/av.md).
 - **PON design.** [`network.pon`](../../reference/network/pon/planner.md) builds optical
   distribution networks of any shape, as text too, and checks every ONT's budget in both
   directions against its class, with optical return loss, reach and differential distance,
@@ -115,7 +114,7 @@ Sections still to come from other threads, folded in as they arrive and merge on
 - **The power package.** [`power`](../../reference/power/index.md) covers PoE as loads, −48 V
   DC plants, fault managed power (NEC Class 4), single-pair power, rack-scale UPS and their
   failure graphs, with power feeds and cables in NetBox and on a TRACE power plane. See
-  [*Plan a −48 V DC plant*](../../howto/dc-power.md).
+  [*Size a −48 V feed and its battery*](../../howto/dc-power.md).
 - **Precision.** One policy for how every quantity is rounded and compared, written down in
   the [precision topic](../../topics/precision.md).
 
@@ -289,8 +288,16 @@ door rules:
 ...     print(p.severity, p.kind, p.source)
 error fire-door-latching NFPA 80 2022 chapter 6
 warning stair-reentry IBC 2021 1010.2.6
+>>> from ictdesign.security.schedule import Schedule
+>>> from ictdesign.security.sheets import hardware_schedule
+>>> from ictdesign.draw import Drawing
+>>> sheet = hardware_schedule(Schedule((door,), (stair,)))
+>>> d = Drawing().add(*sheet.draw(0, 0)).fit(4)
 
 ```
+
+<!-- output: d as 0-6-hardware-set.svg -->
+![Hardware set 02 for opening 104B as a schedule sheet: three grade 1 hinges in 652 and an exit-only exit device in 626, in DHI order](../images/0-6-hardware-set.svg)
 
 A training room for twelve, with a 98 in display, a scheduling panel outside the door and
 the viewing area drawn out to the farthest seat:
@@ -333,13 +340,35 @@ the splitters alone lose less than the class allows, so the path needs an attenu
 (3.66, 3.24)
 >>> b.passes, b.problems[0]
 (False, 'The path can lose as little as 13.6 dB, under the class minimum of 14 dB: add an attenuator.')
+>>> from ictdesign.draw.chart import Axis, BarChart, Series
+>>> from ictdesign.network.pon.classes import path_class
+>>> n1 = path_class("xgs-pon-n1")
+>>> least, most = b.downstream.min_loss_db, b.downstream.max_loss.total_db
+>>> chart = BarChart(
+...     ["Least loss", "Class minimum", "Most loss, with margin", "Class maximum"],
+...     [
+...         Series(
+...             "Loss",
+...             [least, n1.min_loss_db, most, n1.max_loss_db],
+...             colors=("#c92a2a", "#adb5bd", "#1971c2", "#adb5bd"),
+...         )
+...     ],
+...     title="ont-1 downstream at 1577 nm against XGS-PON N1",
+...     value_axis=Axis("Loss (dB)"),
+...     across=True,
+...     value_labels=True,
+... )
+>>> d = chart.drawing()
 
 ```
+
+<!-- output: d as 0-6-pon-budget.svg -->
+![A bar chart of ont-1's downstream loss at 1577 nm: the least loss of 13.6 dB in red, just short of the class minimum of 14 dB, and the most loss with margin, 25.3 dB, in blue under the class maximum of 29 dB](../images/0-6-pon-budget.svg)
 
 ## Graphical results
 
 The trays drawn as installed, with their bends, supports and waterfalls, from
-[*Route cables through cable tray*](../../howto/tray-routing.md):
+[*Route cables through a data hall's trays*](../../howto/tray-routing.md):
 
 ![Cable trays drawn as installed over a hall of cabinets, with fittings, supports and waterfalls](../../howto/images/tray-pathways-detail.svg)
 
@@ -348,8 +377,33 @@ A door plan with swings and tags, from
 
 ![A floor plan with each door drawn swinging and tagged with its opening number](../../howto/images/door-plan.svg)
 
+Racks in their phases and a telecom room in 3D, each styled from a file, from
+[*Style drawings and models with style files*](../../howto/style-files.md):
+
+![Three racks: a new one in full ink, an existing one light gray, and one to be removed dashed and crossed out](../../howto/images/style-phases.svg)
+
+![A telecom room in 3D: an orange runway over two see-through cabinets](../../howto/images/style-3d.svg)
+
+A −48 V plant with the voltage at the far end of each feed, from
+[*Size a −48 V feed and its battery*](../../howto/dc-power.md):
+
+![A -48 V plant: four rectifiers and the battery on the bus, the BDFB, and three fused feeds with the voltage at each far end](../../howto/images/dc-power-plant.svg)
+
+Camera coverage of a lobby, banded by DORI task and cut short behind the reception desk, from
+[*Cover a lobby with cameras*](../../howto/camera-coverage.md):
+
+![The lobby in plan: cameras C1 and C3 in opposite corners and C2 in the north-east corner, each with its field of view banded from identify nearest through recognize and observe to detect, cut short behind the reception desk's screen in the middle of the room, purple squares where no camera serves recognition, mostly along the walls, and a legend giving recognition over 93.5 % of the area](../../howto/images/camera-coverage.svg)
+
+A conference room's display sized from its farthest seat, and a lecture hall's projected
+image on its front wall, from
+[*Size a room's display from its farthest seat*](../../howto/av-display-size.md):
+
+![Conference 2.104 in plan: a 98 in panel on the north wall tagged TV, a long table with six chairs down each side and one at the end, the door swinging in on the south wall, and a pale green viewing area fanning out from the panel to an arc past the last seat](../../howto/images/av-conference-plan.svg)
+
+![The front wall of Lecture 1.120 from inside the hall: the projected image S1 as a blue rectangle 3733.3 mm wide and 2100 mm high, its bottom 1000 mm above the floor, the 4200 mm ceiling, and dashed lines at the seated and standing eye heights](../../howto/images/av-lecture-elevation.svg)
+
 Sightlines over a lecture hall's seating rake, from
-[*Draw a section*](../../howto/section-views.md):
+[*Draw a section with lines of sight*](../../howto/section-views.md):
 
 ![A section through a raked lecture hall with sightlines from each row to the bottom of the screen](../../howto/images/section-sightlines.svg)
 
@@ -363,10 +417,14 @@ the [roadmap](../../roadmap.md).
 ## Learn more
 
 - [*Model a telecom room in IFC*](../../howto/ifc.md)
-- [*Route cables through cable tray*](../../howto/tray-routing.md)
-- [*Style a drawing from a file*](../../howto/style-files.md)
+- [*Route cables through a data hall's trays*](../../howto/tray-routing.md)
+- [*Style drawings and models with style files*](../../howto/style-files.md)
 - [*Schedule a building's door hardware*](../../howto/door-hardware.md)
-- [*Draw an A/V room*](../../howto/av-room-drawings.md)
-- [*Plan a −48 V DC plant*](../../howto/dc-power.md)
+- [*Cover a lobby with cameras*](../../howto/camera-coverage.md)
+- [*Draw an A/V room's plan, seating chart, elevation and schedule*](../../howto/av-room-drawings.md)
+- [*Size a room's display from its farthest seat*](../../howto/av-display-size.md)
+- [*Physical security in ICT designs*](../../topics/security.md) and
+  [*A/V rooms in ICT designs*](../../topics/av.md)
+- [*Size a −48 V feed and its battery*](../../howto/dc-power.md)
 
 *Text and drawings © 2026 ictdesign.dev · CC BY 4.0*

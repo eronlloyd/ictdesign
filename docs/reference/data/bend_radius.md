@@ -46,3 +46,31 @@ project should confirm against the product it buys.
 1. NEMA VE 1, Metal Cable Tray Systems: fittings are made in standard radii (12, 24 and 36 in); 12 in taken as typical (needs validation, pending)
 2. Cable runway (ladder rack) junctions are square unless a radius kit is fitted: typical of makers' runway systems
 3. Typical inside radius of a tray or runway waterfall (radius drop-out) as makers publish it (needs validation, pending)
+
+## `[[rule]]`
+
+9 rows.
+
+| `slug` | `label` | `family` | `example_od_mm` | `installed_od_multiple` | `pulling_od_multiple` | `installed_radius_mm` | `pulling_radius_mm` | `installed_bands` | Source |
+|---|---|---|---|---|---|---|---|---|---|
+| utp-4pair | 4-pair twisted pair (Cat 5e, 6, 6A) | copper | 7.6 | 4 | 8 |  |  |  | [1] |
+| multipair | Multipair backbone copper (25 pair and up) | copper | 13 | 10 |  |  |  |  | [2] |
+| fiber-indoor-2-4 | Indoor fiber, 2 or 4 fibers | fiber | 4.8 |  |  | 25 | 50 |  | [3] |
+| fiber-indoor | Indoor fiber, more than 4 fibers | fiber | 6.2 | 10 | 20 |  |  |  | [4] |
+| fiber-osp | Outside plant fiber (loose tube) | fiber | 10.5 | 10 | 20 |  |  |  | [5] |
+| coax-drop | Coax drop (RG-59, RG-6, RG-11) | coax | 6.9 | 10 |  |  |  |  | [6] |
+| power-mc | Power, MC cable with interlocked armor | power | 12.7 | 7 |  |  |  |  | [7] |
+| power-tc | Power, tray cable (TC) without metal shield | power | 20 |  |  |  |  | [{up_to_od_in = 1, od_multiple = 4}, {up_to_od_in = 2, od_multiple = 5}, {od_… | [8] |
+| power-mv | Power, shielded medium voltage (over 1000 V) | power | 35 | 12 |  |  |  |  | [9] |
+
+**Sources**
+
+1. ANSI/TIA-568.2-D, 4-pair balanced twisted-pair cable installed with no load (4 × OD); ISO/IEC 14763-2 installation practice while pulling (8 × OD) (needs validation, pending)
+2. ANSI/TIA-568.2-D, multipair balanced twisted-pair backbone cable (10 × OD); no value while pulling: the maker's (needs validation, pending)
+3. ANSI/TIA-568.3-D, inside plant cable of 2 or 4 fibers: 25 mm with no load, 50 mm while pulled at up to 220 N (50 lbf) (needs validation, pending)
+4. ANSI/TIA-568.3-D, inside plant and indoor-outdoor cable: 10 × OD with no load and 20 × OD under tensile load unless the maker gives other values (needs validation, pending)
+5. ANSI/TIA-568.3-D, outside plant cable: 10 × OD with no load, 20 × OD under tensile load (needs validation, pending)
+6. Typical of makers' data sheets for series 59, 6 and 11 drop cable (about 7 to 10 × OD; 10 × OD taken); no value while pulling: the maker's (needs validation, pending)
+7. NFPA 70 (NEC) 330.24(B), Type MC cable with interlocked or corrugated sheath (7 × OD); while pulling, the maker's and the sidewall pressure limit (needs validation, pending)
+8. NFPA 70 (NEC) 336.24, Type TC cable without metal shielding: 4 × OD up to 1 in, 5 × OD over 1 in up to 2 in, 6 × OD over 2 in; while pulling, the maker's (needs validation, pending)
+9. NFPA 70 (NEC) 300.34, conductors over 1000 V: 12 × OD shielded or lead-covered (8 × OD nonshielded); while pulling, the maker's and the sidewall pressure limit (needs validation, pending)

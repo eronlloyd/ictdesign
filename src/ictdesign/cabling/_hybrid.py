@@ -57,6 +57,7 @@ from ..serialize import to_dict as _to_dict
 from .assemblies import (
     _CONDUCTOR_CODE,
     LENGTH_UNITS,
+    SLACK_OVER_M,
     Assembly,
     AssemblyError,
     Breakout,
@@ -717,7 +718,8 @@ def _legs(h: Hybrid, side: str) -> list[list[_Leg]]:
     return groups + ([power] if power else [])
 
 
-def hybrid_drawing(h: Hybrid, detail: str = "detailed") -> Drawing:
+def hybrid_drawing(h: Hybrid, detail: str = "detailed", *,
+                   slack_over_m: float | None = SLACK_OVER_M) -> Drawing:  # fmt: skip
     """The hybrid from the side, cable length not to scale: one shared jacket, its line and
     part number on it, breaking out at each end into the fiber unit's leg, splitting into its
     cords and plugs (drawn as ``assemblies.assembly_drawing`` draws them), and a leg for each
@@ -725,13 +727,14 @@ def hybrid_drawing(h: Hybrid, detail: str = "detailed") -> Drawing:
     it the fiber's end faces, with their zoom, and lane map, then the power pairs' size and
     resistance.
 
-    ``detail="simple"`` draws plain plug bodies and no faces, as for an assembly."""
+    ``detail="simple"`` draws plain plug bodies and no faces, as for an assembly. A hybrid
+    longer than ``slack_over_m`` coils its jacket, as ``assembly_drawing`` coils a cable."""
     if detail not in ("detailed", "simple"):
         raise HybridError("detail is detailed or simple.")
     from ..draw import INK, MUTED, Dim, Meta, Polyline, Rect, Style, Text, Transform, Use, translate
     from ..draw.route import s_curve
     from ..parts.plugs import PART_STYLES, plug, plug_side, plugs, tone_for
-    from .assemblies import BODY_MM, BOOT_MM, draw_faces, draw_lane_map
+    from .assemblies import BODY_MM, BOOT_MM, draw_faces, draw_lane_map, slack_coil, slack_loops
     from .splices import jacket
 
     units: dict[str, Assembly] = dict(zip(h.kinds, h.units, strict=True))
@@ -809,7 +812,8 @@ def hybrid_drawing(h: Hybrid, detail: str = "detailed") -> Drawing:
     runs: list[tuple[tuple, str]] = []  # (points, style), each drawn outline first
     meta = Meta(id=h.part_number, kind="hybrid",
                 data=(("line", describe(h)), ("part-number", h.part_number)))  # fmt: skip
-    runs.append((((fa, top + mid), (fb, top + mid)), "jacket"))
+    loops = slack_loops(h.length_m, slack_over_m)
+    runs.append((slack_coil(fa, fb, top + mid, loops, jacket_w), "jacket"))
 
     def side_view(side: str) -> None:
         left = side == "A"
@@ -888,8 +892,9 @@ def hybrid_drawing(h: Hybrid, detail: str = "detailed") -> Drawing:
     # The furcations over the runs they join.
     furcs = [it for it in out.items if isinstance(it, Rect) and it.style == "furcation"]
     out.items = [it for it in out.items if it not in furcs] + furcs
-    out.add(Text((fa + fb) / 2, top + mid - jacket_w / 2 - 2.5, "One jacket", 2.6,
-                 style="quiet"))  # fmt: skip
+    # Over the jacket, or under it where its slack coils above it.
+    label_y = top + mid + jacket_w / 2 + 4.5 if loops else top + mid - jacket_w / 2 - 2.5
+    out.add(Text((fa + fb) / 2, label_y, "One jacket", 2.6, style="quiet"))
     for kind, u in units.items():
         if u.legs:
             text = f"{_KIND_NAMES[kind]} legs {u.legs.leg_length_m:g} m"

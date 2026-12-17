@@ -39,6 +39,27 @@ type and the legs of a breakout:
 The [catalog guide](catalog.md#write-an-assembly-as-a-line) covers colors, labels and
 breakouts with mixed plugs.
 
+### Slack on a long assembly
+
+The cable is never drawn to scale, so an assembly longer than 3 m is drawn with its slack
+coiled on the cable, one loop for each further 3 m or part of it, up to
+[`SLACK_MAX_LOOPS`](../reference/cabling/assemblies.md): the longer the cable, the denser the
+coil. `slack_over_m` moves the threshold, and `None` draws the cable straight. A hybrid
+cable coils its shared jacket the same way.
+
+```pycon
+>>> from ictdesign.cabling.assemblies import SLACK_MAX_LOOPS, assembly_drawing, slack_loops
+>>> trunk = parse("MPO-12/APC/pinned → MPO-12/APC/unpinned, OS2, 15 m")
+>>> slack_loops(trunk.length_m), slack_loops(100), SLACK_MAX_LOOPS
+(4, 8, 8)
+>>> slack_loops(trunk.length_m, over_m=None)
+0
+>>> d = assembly_drawing(trunk)
+```
+
+<!-- output: d as text-slack-coil.svg -->
+![An MPO-12 trunk, 15 m, its slack drawn as a coil of four loops](images/text-slack-coil.svg)
+
 ## A hybrid cable
 
 A hybrid cable carries fiber and DC power pairs under one jacket, to power a remote radio, a

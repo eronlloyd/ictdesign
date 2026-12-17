@@ -8,6 +8,15 @@
     "letter": "004645115b1a55d6928a7f0774d46a2171d2af6a90316e45d20145a9ba5fd0d2",
     "a4": "c3d0e1d9ed56d9227ad67276c2fe0a729f2fde14160e37608a4cd105cb576da7"
   },
+  "cable-tray-sizes": {
+    "wide": "314cc4303237d6463b646a05a2497aa45a249d73e19bfbb80d5e52be583cd0bf",
+    "letter": "f38ea71abacae9fdb45765c822b31365231f3cf9ef47cf5f960c00a09bf7146e",
+    "a4": "cfe8683bd08ba568b0178b3e4cfb3d3cf2d14e9b1df1490bb0adf48b5d456789"
+  },
+  "cable-tray-sizes/tray-6x3-in": {
+    "letter": "3725cb86c7c89914a3e9a641f43e409552867a1e7b964e1602c45ee7042c023a",
+    "a4": "e9fd0163009b74dbfd5031b9a8e407e4bf28f4fc97486d767b5b777232d1d60d"
+  },
   "connector-field-guide": {
     "wide": "05e2a99abb3dc7eb76ff90cf44bd5bcba31b645e26aebcec754abd6004200a2e",
     "letter": "cbd12264d8d9575733a0a54173f9e2f0d87f3a3f73c4150c55e61ad167e10ef5",

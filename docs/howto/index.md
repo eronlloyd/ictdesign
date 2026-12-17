@@ -3,6 +3,13 @@
 How-to guides are short recipes for a particular task. They assume you know the basics from
 the [tutorial](../intro/tutorial01.md).
 
+For physical security and A/V, new in 0.6, start with
+[door hardware](door-hardware.md), [camera coverage](camera-coverage.md),
+[display sizing](av-display-size.md), [A/V room drawings](av-room-drawings.md) and
+[sightlines in section](section-views.md); the topic guides on
+[physical security](../topics/security.md) and [A/V rooms](../topics/av.md) say what each
+package covers.
+
 - [Check designs in a pipeline with `ictutils`](command-line.md): channel budgets, SKU
   checks and catalog builds from the command line, and in CI.
 - [Design with an agent through MCP](mcp-server.md): the `ictdesign-mcp` server connected
@@ -12,6 +19,9 @@ the [tutorial](../intro/tutorial01.md).
   kits and a PDF catalog from a list of SKUs.
 - [Write cabling and racks as text](text.md): assemblies, channels and racks as lines of
   text that read back into models, with errors that say how to fix them.
+- [See and check a cable's bend radius](bend-radius.md): a cable's least radius installed
+  and while pulling, drawn to scale beside a credit card, and a gauge printed at full size
+  to check a bend in the field.
 - [Lay out a data hall](floor-plan.md): the floor and its grids, spaces, a capacity study,
   rows of cabinets with their clearances checked, and a cabinet's plan, side and front views.
 - [Model a telecom room in IFC](ifc.md): cabinets, panels, a cable runway with its supports
@@ -64,6 +74,9 @@ the [tutorial](../intro/tutorial01.md).
 - [Schedule a building's door hardware](door-hardware.md): openings and hardware sets that
   agree, egress and fire door checks, each door checked against the plan's swing, and the door
   plan, door schedule and hardware sets issued as sheets and CSV.
+- [Cover a lobby with cameras](camera-coverage.md): cameras chosen by their DORI distances,
+  mounted and placed on the plan, coverage checked past a screen and drawn in bands, the light
+  and the recorder's storage checked, and the camera schedule.
 - [Map a building's cross-connects](cross-connect-map.md): which port goes to which, room to
   room, with a cable schedule and duplex circuits traced for polarity.
 - [Draw a TRACE rack sheet](rack-sheet.md): racks front and rear from a TRACE record, every
@@ -132,6 +145,9 @@ the [tutorial](../intro/tutorial01.md).
 - [Draw a section with lines of sight](section-views.md): a vertical cut drawn flat with
   stretched heights, lines of sight stopped at what is in their way, and heights dimensioned
   by their real value.
+- [Size a room's display from its farthest seat](av-display-size.md): a conference room's
+  flat panel by the DISCAS methods, a lecture hall's projected image lowered for the front
+  row, and the projector's throw and contrast against the room's light.
 - [Draw an A/V room's plan, seating chart, elevation and schedule](av-room-drawings.md): the
   room plan with seats, tables, displays, devices and the viewing area, the seating chart, the
   display wall's elevation, and the room schedule.
