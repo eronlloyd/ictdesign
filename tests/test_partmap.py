@@ -178,3 +178,21 @@ def test_sheet_set_map_has_views_and_a_markup_maps_back_to_the_plan():
 def test_page_lookup():
     pm = PartMap((Page(0, "A"), Page(2, "B")))
     assert pm.page(2).sheet == "B" and pm.page(1) is None
+
+
+def test_a_part_drawn_as_a_group_keeps_its_id_on_a_sheet():
+    plan = Drawing(stroke=10.0)
+    plan.add(
+        Rect(0, 0, 20000, 12000),
+        Group((Rect(4000, 3000, 600, 1070), Text(4300, 2700, "A01", 250.0)),
+              title="Rack A01", meta=Meta(id="rack-A01", kind="rack")),
+    )  # fmt: skip
+    ss = SheetSet(Project("Example", stamps=()), [], "ARCH D", cover=False, index_number="")
+    ss.sheets.append(Sheet("T-101", "Plan", [SheetView(plan, ss.split()[0], "1:50", "Plan",
+                                                         "1")]))  # fmt: skip
+    page = next(p for p in ss.part_map().pages if p.sheet == "T-101")
+    rack = page.part("rack-A01")
+    assert rack is not None and rack.kind == "rack" and rack.title == "Rack A01"
+    assert rack.view == "1"
+    x, _ = page.views[0].to_model(rack.box_mm[0], rack.box_mm[1] + rack.box_mm[3])
+    assert x == pytest.approx(4000, abs=1)
