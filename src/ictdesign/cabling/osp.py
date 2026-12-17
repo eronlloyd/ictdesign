@@ -73,6 +73,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from functools import cache
+from itertools import pairwise
+from typing import TYPE_CHECKING
 
 from .. import data
 from ..errors import ICTDesignError
@@ -80,10 +82,13 @@ from ..precision import EPS
 from ..problems import Problem as BaseProblem
 from .cables import CableLine
 
+if TYPE_CHECKING:
+    from .splices import SplicePlan
+
 __all__ = ["CONSTRUCTIONS", "PLACEMENTS", "OspCableError", "OspCable", "osp_cables",
            "osp_cable", "check_placement", "SLACK_KINDS", "Slack", "Closure", "Placement",
            "Segment", "segments", "Mark", "marks", "length_m", "Reel", "reels", "splices",
-           "Problem", "check", "SCHEDULE_HEADER", "schedule"]  # fmt: skip
+           "splice_plan", "Problem", "check", "SCHEDULE_HEADER", "schedule"]  # fmt: skip
 
 CONSTRUCTIONS = ("loose-tube", "ribbon", "armored", "direct-buried", "adss", "figure-8",
                  "micro", "drop", "filled-copper")  # fmt: skip
@@ -533,6 +538,58 @@ def splices(site, closure: Closure) -> int:
         breaks = [r.b for r in reels(site, p)[:-1]]
         n += breaks.count(closure.at) * p.type.fibers
     return n
+
+
+def splice_plan(site, closure: Closure) -> SplicePlan:
+    """The closure's splice plan as the site gives it: each placed fiber cable whose reels
+    break at the closure, the reel arriving on the A side and the next reel on the B side,
+    spliced straight through fiber for fiber; and each fiber cable that starts or ends there,
+    on the B or A side, with no splices yet. A cable that only passes through (expressed,
+    not cut) is left out. Splices fill the closure type's trays in order.
+
+    A reel is named ``<cable> reel <n>`` when its cable has more than one; a cable on one
+    reel keeps its name. Fibers are taken in tubes of 12.
+
+    Parameters
+    ----------
+    site
+        A ``spaces.site.Site``.
+    closure
+        The closure.
+
+    Returns
+    -------
+    SplicePlan
+        The plan, to change and check with ``cabling.splices``.
+    """
+    from .enclosures import enclosure_type
+    from .splices import FiberCable, SplicePlan
+
+    t = enclosure_type(closure.type)
+    plan = SplicePlan(
+        [], [], tray_capacity=t.splices_per_tray, name=f"{closure.tag} at {closure.at}"
+    )
+
+    for p in getattr(site, "cables", ()):
+        fibers = p.type.fibers
+        if not fibers:
+            continue
+        rs = reels(site, p)
+
+        def name(r: Reel, many: bool = len(rs) > 1, cable: str = p.name) -> str:
+            return f"{cable} reel {r.index}" if many else cable
+
+        for r, after in pairwise(rs):
+            if r.b == closure.at:
+                a, b = FiberCable(name(r), fibers), FiberCable(name(after), fibers)
+                plan.a.append(a)
+                plan.b.append(b)
+                plan.join(a, 1, b, 1, count=fibers)
+        if rs[0].a == closure.at:
+            plan.b.append(FiberCable(name(rs[0]), fibers))
+        elif rs[-1].b == closure.at:
+            plan.a.append(FiberCable(name(rs[-1]), fibers))
+    return plan
 
 
 def _entries(site, closure: Closure) -> int:
