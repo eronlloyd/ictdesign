@@ -72,6 +72,7 @@ nav = [
     { "Check a design against codes and standards" = "howto/provisions.md" },
     { "Size a data hall from a compute requirement" = "howto/planning.md" },
     { "Stamp a pod across a data hall" = "howto/modules.md" },
+    { "Plan a campus's outside plant" = "howto/outside-plant.md" },
     { "Chart a design's numbers" = "howto/charts.md" },
     { "Set equations on a drawing" = "howto/equations.md" },
     { "Make a reference sheet" = "howto/reference-sheets.md" },
