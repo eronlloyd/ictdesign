@@ -5,7 +5,6 @@ authors:
 categories:
   - New features
 slug: routing-engine
-draft: true
 description: "The routing engine finds every cable's route through the trays, says why it won, routes a whole hall within each tray's fill, and pathway systems resize the trays it fills."
 tags:
   - routing

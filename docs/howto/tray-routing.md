@@ -440,5 +440,8 @@ joined port to port.
 - [`pathways.components`](../reference/pathways/components.md): the segments, fittings,
   supports and waterfalls a layout's pathways are built from.
 - [`pathways.tray`](../reference/pathways/tray.md): tray fill and load for one tray.
+- [Cable tray sizes](../resources/index.md#cable-tray-sizes-widths-depths-cross-section-and-volume):
+  the reference sheet of common tray widths and depths in inches and millimeters, with each
+  size's cross-section, volume and the cable area its fill limit allows.
 - [Coordinate a data hall in height](hall-views.md): the trays' heights, tiers and
   clearances.

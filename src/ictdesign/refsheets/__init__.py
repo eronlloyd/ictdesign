@@ -6,10 +6,11 @@ its drawing, alt text, notes and the sources of every value on it. The same libr
 always draws a sheet the same way, byte for byte, so a sheet can be pinned in a test and
 regenerated when its data improves; nothing on it is typed by hand. ``page(fmt)`` lays it out
 on a social image size or a paper size from ``FORMATS``. A ``LinkCard`` (``refsheets.cards``)
-is the 1200 × 630 px picture a page shows when it is shared, as each blog post's is.
+is the 1200 × 630 px picture a page shows when it is shared, as each blog post's is; a
+``ReleaseCard`` is a release announcement's, its highlights in labeled drawings.
 
 >>> len(SHEETS), sorted(SHEETS)[:3]
-(28, ['aerial-clearances', 'connector-field-guide', 'connector-types'])
+(29, ['aerial-clearances', 'cable-tray-sizes', 'connector-field-guide'])
 >>> sheet("rj45-pinouts").formats
 ('wide', 'letter', 'a4')
 """
@@ -17,7 +18,7 @@ is the 1200 × 630 px picture a page shows when it is shared, as each blog post'
 from collections.abc import Callable
 
 from .aerial_clearances import aerial_clearances
-from .cards import LinkCard
+from .cards import Highlight, LinkCard, ReleaseCard
 from .connector_types import connector_types
 from .connectors import connector_field_guide
 from .copper_channel import copper_channel
@@ -59,6 +60,7 @@ from .rf_basics import rf_basics
 from .rj45 import rj45_pinouts
 from .strand import messenger_strand
 from .subnetting import ipv4_subnetting
+from .tray_sizes import cable_tray_sizes
 from .wifi import wifi_bands_and_walls
 
 SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
@@ -80,6 +82,7 @@ SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
     "dori-at-a-glance": dori_at_a_glance,
     "horizontal-cabling": horizontal_cabling,
     "horizontal-pathways": horizontal_pathways,
+    "cable-tray-sizes": cable_tray_sizes,
     "tia-606-identifiers": tia_606_identifiers,
     "rf-basics": rf_basics,
     "wifi-bands-and-walls": wifi_bands_and_walls,
@@ -120,14 +123,14 @@ def sheet(slug: str) -> ReferenceSheet:
 __all__ = [
     "CREDIT", "LICENSE", "LICENSE_URL", "YEAR", "credit", "notice",
     "FORMATS", "Format", "LinkCard", "Problem", "ReferenceSheet", "ReferenceSheetError",
-    "format_of",
+    "format_of", "Highlight", "ReleaseCard",
     "DataTable", "Field", "DataSheetError",
     "SHEETS", "sheet", "connector_field_guide", "connector_types", "poe_at_a_glance",
     "mpo_polarity", "fiber_cables", "fiber_color_code", "pluggable_form_factors",
     "rj45_pinouts", "reading_an_otdr_trace", "fiber_reach",
     "ipv4_subnetting", "optical_loss_budget", "copper_channel",
     "pon_at_a_glance", "door_hardware_at_a_glance", "dori_at_a_glance",
-    "horizontal_cabling", "horizontal_pathways", "tia_606_identifiers",
+    "horizontal_cabling", "horizontal_pathways", "cable_tray_sizes", "tia_606_identifiers",
     "rf_basics", "wifi_bands_and_walls", "das_passives",
     "erces_at_a_glance", "osp_cables_compared", "messenger_strand",
     "outside_plant_symbols", "aerial_clearances",

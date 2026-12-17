@@ -182,6 +182,19 @@ The two schemes differ only on pins 1, 2, 3, 6: the orange and green pairs trade
 
 ### Pathways and spaces
 
+#### Cable tray sizes: widths, depths, cross-section and volume
+
+r1 · 3 pages
+
+[![A dimensioned section of a 12 by 4 inch ladder tray (300 by 100 mm metric) with its side rails, rung, loading area and 50 percent fill shaded, and sections of ladder, ventilated trough, solid-bottom and wire basket tray with their NEC fill limits (50, 50, 40 and 50 percent). Tables of cross-section and volume per length for each width and depth. Inch tray, in square inches and cubic inches per foot: 6 in: 3 in 18 · 216, 4 in 24 · 288, 5 in 30 · 360, 6 in 36 · 432, 8 in 48 · 576; 9 in: 3 in 27 · 324, 4 in 36 · 432, 5 in 45 · 540, 6 in 54 · 648, 8 in 72 · 864; 12 in: 3 in 36 · 432, 4 in 48 · 576, 5 in 60 · 720, 6 in 72 · 864, 8 in 96 · 1,152; 18 in: 3 in 54 · 648, 4 in 72 · 864, 5 in 90 · 1,080, 6 in 108 · 1,296, 8 in 144 · 1,728; 24 in: 3 in 72 · 864, 4 in 96 · 1,152, 5 in 120 · 1,440, 6 in 144 · 1,728, 8 in 192 · 2,304; 30 in: 3 in 90 · 1,080, 4 in 120 · 1,440, 5 in 150 · 1,800, 6 in 180 · 2,160, 8 in 240 · 2,880; 36 in: 3 in 108 · 1,296, 4 in 144 · 1,728, 5 in 180 · 2,160, 6 in 216 · 2,592, 8 in 288 · 3,456. Metric tray, in square centimeters and liters per meter: 150 mm: 75 mm 112.5 · 11.2, 100 mm 150 · 15, 125 mm 187.5 · 18.8, 150 mm 225 · 22.5, 200 mm 300 · 30; 225 mm: 75 mm 168.8 · 16.9, 100 mm 225 · 22.5, 125 mm 281.2 · 28.1, 150 mm 337.5 · 33.8, 200 mm 450 · 45; 300 mm: 75 mm 225 · 22.5, 100 mm 300 · 30, 125 mm 375 · 37.5, 150 mm 450 · 45, 200 mm 600 · 60; 450 mm: 75 mm 337.5 · 33.8, 100 mm 450 · 45, 125 mm 562.5 · 56.2, 150 mm 675 · 67.5, 200 mm 900 · 90; 600 mm: 75 mm 450 · 45, 100 mm 600 · 60, 125 mm 750 · 75, 150 mm 900 · 90, 200 mm 1,200 · 120; 750 mm: 75 mm 562.5 · 56.2, 100 mm 750 · 75, 125 mm 937.5 · 93.8, 150 mm 1,125 · 112.5, 200 mm 1,500 · 150; 900 mm: 75 mm 675 · 67.5, 100 mm 900 · 90, 125 mm 1,125 · 112.5, 150 mm 1,350 · 135, 200 mm 1,800 · 180. Further pages give wire basket sizes and the cable area each size allows at its fill limit.](sheets/cable-tray-sizes.png){ loading=lazy }](sheets/cable-tray-sizes-letter.pdf)
+
+Tray is sold by inside width and loading depth: 6 to 36 in (150 to 900 mm) wide, 3 to 8 in deep. Width × depth is the cross-section; times a length it is the volume; fill is a share of the cross-section.
+
+- **Print:** [PDF, US Letter](sheets/cable-tray-sizes-letter.pdf) · [PDF, ISO A4](sheets/cable-tray-sizes-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/cable-tray-sizes.png) · [SVG](sheets/cable-tray-sizes.svg)
+- **Data:** [JSON](../howto/data/cable-tray-sizes.json) · [Ladder, ventilated and solid-bottom tray CSV](../howto/data/cable-tray-sizes-trays.csv) · [Wire mesh (basket) tray CSV](../howto/data/cable-tray-sizes-basket.csv)
+- **To be verified:** NEMA VE 1 standard widths, loading depths and metric designations (#707); Wire basket sizes against makers' catalogs (#707); NEC 392.22(A) fill for basket tray, with the AHJ
+
 #### Horizontal cabling at a glance: outlets, CPs and MUTOAs
 
 r1 · 1 page

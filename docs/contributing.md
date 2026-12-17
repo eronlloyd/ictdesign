@@ -303,12 +303,9 @@ uv run zensical serve
   heading. Move the break so the number stays on the line before; `tests/test_markdown_lines.py`
   checks every page.
 - A blog post marked `draft: true`, or dated in the future, is left out of the live site until
-  it's published. To read one before then, put `/preview/` after the domain in its address:
-  `https://www.ictdesign.dev/preview/blog/<date>/<slug>/`. The Docs workflow rebuilds that
-  copy with drafts on every deploy from `main` (`scripts/docs_preview.py`), so a draft shows
-  there once it's merged; before that, `uv run zensical serve` shows it on your machine. The
-  preview is marked `noindex`, has no sitemap and isn't linked from the live site, but anyone
-  with the address can read it, so keep anything private out of a draft.
+  it's published. To read one before then, run `uv run zensical serve` on your machine, which
+  shows drafts and future posts. A merged draft is public in the repository, so keep anything
+  private out of it.
 
 ## Milestone posts
 
@@ -351,6 +348,25 @@ URLs from `site_url`.
   "© <year> ictdesign.dev · CC BY 4.0", with the year the post was written. A post with no
   such image gets a card of its title and description. To lead with another drawing, name it
   in the front matter as the post links it: `card: ../images/compare-hall.svg`.
+- A release announcement (a *Milestones* post for a version) gets a release card instead,
+  drawn with `ReleaseCard`: like a video's thumbnail, it says at a glance what the release
+  brings, with the version large, the rest of the post's title as the headline, and two to four
+  highlights, each a drawing the release makes with a label of a few words. List them in the
+  front matter, the lead first, as the post links them; any image the library draws for the
+  docs will do, a how-to's included. `crop` and four fractions of the drawing (x, y, width,
+  height) zoom a tile in on part of it, such as a plan inside its sheet's frame. The layout is
+  `grid` (the default), `hero` (the lead large) or `strip` (the tiles in a row):
+
+  ```yaml
+  card_layout: grid
+  highlights:
+    - Building models in IFC: ../images/milestone-0-6-ifc.svg crop 0.1 0.12 0.8 0.76
+    - Doors and security hardware: ../../howto/images/door-plan.svg
+  ```
+
+  Pick drawings that read at a feed's size, about 500 px wide: bold shapes and color, not a
+  whole sheet of fine lines. Keep each label to two short lines, and look at the card before
+  merging.
 - `tests/test_docs.py` fails while a post has no description or no card.
 - LinkedIn keeps a card for days after a page is first shared. After changing a published
   post's card, refresh it in LinkedIn's [Post Inspector](https://www.linkedin.com/post-inspector/).
@@ -492,12 +508,13 @@ change.
 - **Feature branches.** Work happens on a short-lived branch (`claude/…` for Claude threads)
   and reaches `main` through a pull request. One branch has one open pull request; after it
   merges, the branch starts again from the latest base for the next one.
-- **Integration branches.** A milestone that changes the API, or won't be ready for the next
-  patch release, gets a `release/x.y` branch cut from `main` (now `release/0.6`, for IFC, PON
-  and power). Pull requests for that milestone target it, as its umbrella issue says. Fixes go
-  to `main` first; `main` is merged into `release/x.y` after every patch release, through a
-  pull request from a feature branch. When the milestone is done, one pull request merges
-  `release/x.y` into `main`, the release follows, and the branch is deleted after the tag.
+- **Integration branches** (until 0.6.0; see "Parallel work" below). A milestone that changes the
+  API, or won't be ready for the next patch release, gets a `release/x.y` branch cut from `main`
+  (now `release/0.6`, for IFC, PON and power). Pull requests for that milestone target it, as its
+  umbrella issue says. Fixes go to `main` first; `main` is merged into `release/x.y` after every
+  patch release, through a pull request from a feature branch. When the milestone is done, one pull
+  request merges `release/x.y` into `main`, the release follows, and the branch is deleted after the
+  tag.
 - **Depending on another pull request.** Branch from its branch, open yours as a draft
   against the same base with `Depends on #N` at the top, and once #N merges, merge the base
   into yours and mark it ready. Never target another feature branch.
@@ -533,6 +550,40 @@ Issues track many small details, and they get lost unless the checklists stay cu
   short checklist, rather than leaving the reader to work it out.
 - Close an issue once every box is ticked, or move what is left to a new issue or a later
   milestone.
+
+The *PR rules* check (`scripts/pr_rules.py`) holds a pull request to the rest: no issue number
+in its title (it reads as the pull request's own number), an issue named in its description
+(`Closes #N`, `Tracks #N` or `for #N`; the `no issue` label for a branch sync or
+housekeeping), and a milestone that is the milestone of that issue.
+
+## Parallel work
+
+Many pull requests are open at once, from people and from Claude threads, so work is cut to
+stay out of each other's files.
+
+- **Claim before you start.** Assign the issue to yourself and add the `claimed` label. A
+  claimed issue is someone's, whether a person or a thread holds it; ask in the issue before
+  working on it too. Drop the label when you stop, and say in the issue what is done.
+- **One area, one pull request at a time.** The areas are the top-level packages under
+  `src/ictdesign/` (`routing`, `ifc`, `spaces`, `draw`, `network`, `cabling`, `av`, `security`
+  and so on) and the docs site. Two pull requests in the same area wait for each other, or the
+  second builds on the first ("Depending on another pull request", above).
+- **Shared files.** The files most pull requests would otherwise edit are listed in
+  `scripts/shared_files.txt`. A pull request that edits one carries the `shared-file` label,
+  and only one such pull request is open in the repository at a time; the *PR rules* check
+  warns when the label is missing. Prefer a new file to a shared one: a new module rather than
+  an edit to a package's `__init__.py`, a fragment rather than `CHANGELOG.md`, a generated
+  page rather than a hand-written list. As files stop being shared, take them off the list.
+- **Stacks.** Build at most three pull requests on each other. When the bottom one merges,
+  GitHub retargets the next to the base; merge the base into it straight away and check it is
+  green before asking for a merge.
+- **Outside pull requests first.** When a pull request from a contributor and one from a
+  Claude thread touch the same files, the contributor's merges first and the thread's follows
+  it.
+- **After 0.6.0** all work targets `main`, with unreleased packages marked provisional and
+  their fragments in `changelog.d/x.y/`; `release/0.7` merges into `main` once, and from then
+  a `release/x.y` branch is cut only when a release's freeze starts, so branches don't drift
+  apart and need syncing.
 
 ## Releases
 

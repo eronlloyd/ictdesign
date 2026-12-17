@@ -30,6 +30,7 @@ import re
 from collections import Counter
 from dataclasses import dataclass, field, replace
 from functools import cache
+from math import ceil, cos, pi, sin
 from typing import Literal, get_args
 
 from .._compat import keywords
@@ -709,9 +710,104 @@ BOOT_MM, BODY_MM = 18.0, 14.0
 CABLE_MM = 120.0  # drawn length of the cable, not to scale
 LEG_MM = 46.0
 BEND_MM = 14.0  # where a cord curves into its neighbor at a split
+SLACK_OVER_M = 3.0  # an assembly longer than this is drawn with a slack coil
+SLACK_MAX_LOOPS = 8  # the most loops a slack coil is drawn with, however long the cable
 
 
-def assembly_drawing(asm: Assembly, detail: str = "detailed") -> Drawing:
+def slack_loops(length_m: float, over_m: float | None = SLACK_OVER_M) -> int:
+    """How many loops the slack coil of a cable ``length_m`` long is drawn with: none up to
+    ``over_m``, then one loop for each further ``over_m`` or part of it, up to
+    ``SLACK_MAX_LOOPS``. ``over_m=None`` draws no coil.
+
+    Parameters
+    ----------
+    length_m
+        The cable's length.
+    over_m
+        The length past which a coil is drawn, or None for no coil.
+
+    Returns
+    -------
+    int
+        The number of loops, 0 for no coil.
+
+    Examples
+    --------
+    >>> [slack_loops(m) for m in (2, 3, 5, 6, 10, 30, 2000)]
+    [0, 0, 1, 1, 3, 8, 8]
+    >>> slack_loops(10, over_m=None), slack_loops(10, over_m=1)
+    (0, 8)
+    """
+    if over_m is None:
+        return 0
+    if over_m <= 0:
+        raise AssemblyError(f"slack_over_m is a length past 0 m, not {over_m:g}.")
+    if length_m <= over_m:
+        return 0
+    return min(SLACK_MAX_LOOPS, ceil(round((length_m - over_m) / over_m, 6)))
+
+
+def slack_radius_mm(cord_mm: float) -> float:
+    """The radius of a slack coil's loops for a cord ``cord_mm`` wide: the coil rises twice
+    this above the cable."""
+    return max(6.0, 1.6 * cord_mm)
+
+
+def slack_coil(x0_mm: float, x1_mm: float, y_mm: float, loops: int,
+               cord_mm: float) -> tuple[tuple[float, float], ...]:  # fmt: skip
+    """The points of a level cable from ``(x0_mm, y_mm)`` to ``(x1_mm, y_mm)`` with a coil of
+    ``loops`` loops in its middle, as slack lies coiled on a bench, the loops above the cable
+    and the cable running level into and out of them. The loops tighten as they grow in
+    number, but never closer than the cord's width allows, so a long cable's coil stays
+    legible: where the room runs out it is drawn with fewer loops. A cable too short to coil
+    is drawn straight.
+
+    Parameters
+    ----------
+    x0_mm, x1_mm
+        Where the cable starts and ends, in the drawing.
+    y_mm
+        Its height.
+    loops
+        The loops to draw (``slack_loops``).
+    cord_mm
+        The drawn width of the cord.
+
+    Returns
+    -------
+    tuple
+        The points.
+
+    Examples
+    --------
+    >>> pts = slack_coil(0, 100, 0, 3, 2.0)
+    >>> pts[0], pts[-1], round(min(y for _, y in pts), 3), max(y for _, y in pts)
+    ((0, 0), (100, 0), -12.0, 0)
+    """
+    r = slack_radius_mm(cord_mm)
+    room = x1_mm - x0_mm - 8.0 - 2 * r  # what the turns can advance over, 4 mm clear each side
+    least = 1.5 * cord_mm + 0.8  # turns this far apart stay apart
+    if loops <= 0 or room < least:
+        return ((x0_mm, y_mm), (x1_mm, y_mm))
+    loops = min(loops, int(room // least))
+    # Turns 0.4 of a loop's round apart read as one coil; more loops draw closer, down to 0.25
+    # of it at SLACK_MAX_LOOPS, so a longer cable's coil is denser.
+    most = 2 * pi * r * (0.4 - 0.15 * (loops - 1) / (SLACK_MAX_LOOPS - 1))
+    step = max(least, min(most, room / loops))
+    start = (x0_mm + x1_mm) / 2 - (step * loops) / 2  # the coil centered
+    turn = 2 * pi * loops
+    n = 36 * loops
+    pts = [(x0_mm, y_mm)]
+    for k in range(n + 1):  # a trochoid: each loop rises from the cable, level, and back
+        v = turn * k / n
+        pts.append((round(start + step * v / (2 * pi) + r * sin(v), 4),
+                    round(y_mm - r * (1 - cos(v)), 4)))  # fmt: skip
+    pts.append((x1_mm, y_mm))
+    return tuple(pts)
+
+
+def assembly_drawing(asm: Assembly, detail: str = "detailed", *,
+                     slack_over_m: float | None = SLACK_OVER_M) -> Drawing:  # fmt: skip
     """The assembly from the side, cable length not to scale: end A's connectors on the left,
     the cable, and end B's connectors (on legs from the breakout for a breakout) on the right,
     the length dimensioned, and the lane map under it. An assembly with ``power`` (a hybrid
@@ -724,12 +820,18 @@ def assembly_drawing(asm: Assembly, detail: str = "detailed") -> Drawing:
     cable takes its TIA-598 jacket color (``splices.jacket``); copper takes the assembly's
     ``color``, or gray.
 
+    An assembly longer than ``slack_over_m`` is drawn with a slack coil on its cable, with
+    more loops the longer it is (``slack_loops``), so a long run reads as long although its
+    length is not to scale.
+
     Parameters
     ----------
     asm
         The assembly.
     detail
         ``detailed`` or ``simple``.
+    slack_over_m
+        The length past which the cable is drawn coiled, 3 m by default; None for no coil.
 
     Returns
     -------
@@ -741,7 +843,8 @@ def assembly_drawing(asm: Assembly, detail: str = "detailed") -> Drawing:
     if asm.power:
         from ._hybrid import from_assembly, hybrid_drawing
 
-        return hybrid_drawing(from_assembly(asm), detail)
+        return hybrid_drawing(from_assembly(asm), detail, slack_over_m=slack_over_m)
+    loops = slack_loops(asm.length_m, slack_over_m)
     from ..parts.plugs import PART_STYLES, plug, plug_side, plugs, tone_for
 
     p = asm.profile
@@ -789,11 +892,15 @@ def assembly_drawing(asm: Assembly, detail: str = "detailed") -> Drawing:
     from .catalog import part_number
 
     line = describe(asm)
-    d = Drawing(view=(-4, -14, width + 8, total_h + 14), units="mm", stroke=0.35, font=3.0,
+    # The title over the plugs, and over the slack coil where it rises higher.
+    title_y = min(-8.0, height / 2 - 2 * slack_radius_mm(cord_a) - 4) if loops else -8.0
+    d = Drawing(view=(-4, title_y - 6, width + 8, total_h - title_y + 6), units="mm",
+                stroke=0.35, font=3.0,
                 title=asm.name, desc=f"{line} ({p.slug}). Cable length not to scale"
+                f"{', its slack drawn coiled' if loops else ''}"
                 f"{'; plugs 1:1, bodies schematic' if detailed else ''}.",
                 styles=styles)  # fmt: skip
-    d.add(Text(0, -8, truncate(asm.name, 4.0, width), 4.0, anchor="start", style="label"))
+    d.add(Text(0, title_y, truncate(asm.name, 4.0, width), 4.0, anchor="start", style="label"))
     mid = height / 2
 
     def simple(x: float, y: float, end: End, k: int, left: bool) -> None:
@@ -851,7 +958,7 @@ def assembly_drawing(asm: Assembly, detail: str = "detailed") -> Drawing:
         bend = join_a - BEND_MM
         runs.append((((ea, y),) + tuple(s_curve((bend, y), (join_a, mid))), "cable"))
     trunk = len(runs)  # the cable itself, which carries the assembly's line and part number
-    runs.append((((join_a, mid), (join_b, mid)), "cable"))
+    runs.append((slack_coil(join_a, join_b, mid, loops, cord_a), "cable"))
     for y in ys_b if join_b < xb else ():
         if asm.legs:  # legs fan out from the furcation all the way to their plugs
             runs.append((tuple(s_curve((join_b, mid), (xb, y))), leg))
@@ -985,7 +1092,7 @@ def draw_lane_map(d: Drawing, asm: Assembly, x: float, y: float, width: float,
 __all__ = ["AssemblyError",
     "BOM_HEADER", "LENGTH_UNITS", "NETBOX_CABLE_TYPES", "PINS", "POLARITIES", "POLISHES",
     "Assembly", "Breakout", "Conductors", "End", "Lane", "Legs", "Pins", "Plugs", "Polarity",
-    "Polish", "Profile", "assemblies", "assembly", "assembly_drawing", "bom", "breakout_rows",
-    "draw_faces",
-    "draw_lane_map", "power_row", "spec", "zoom_label",
+    "Polish", "Profile", "SLACK_MAX_LOOPS", "SLACK_OVER_M", "assemblies", "assembly",
+    "assembly_drawing", "bom", "breakout_rows", "draw_faces", "draw_lane_map", "power_row",
+    "slack_coil", "slack_loops", "slack_radius_mm", "spec", "zoom_label",
 ]  # fmt: skip
