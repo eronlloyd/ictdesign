@@ -1,0 +1,305 @@
+# Pole line hardware for aerial communication plant: the bolts, washers, nuts, clamps, eyes,
+# hooks and grips that attach strand, guys and drops to a pole. Read by
+# ictdesign.pathways.pole_hardware (#670).
+#
+# [[bolt]]: a family of bolts through the pole, by its kind (machine bolt, thimble eye bolt,
+# J-bolt) and thread diameter, in the stock lengths it comes in (under the head, or from the
+# eye's throat), with its head or eye and its rated strength.
+# [[part]]: one piece of hardware: its kind, level (hardware is only counted; an accessory is
+# drawn in detail views), the thread it fits, its size as drawn (width across, thickness, length)
+# and, where it carries load, its rated strength. Clamps and grips list the strand sizes they
+# take (data/strand.toml).
+#
+# Sizes and ratings are generic, typical of pole line hardware makers' catalogs and the RUS
+# telecommunications construction standards (galvanized hardware to ANSI C135.1 and C135.4):
+# not a product. Check them against the products and the owner's standards a project uses
+# (needs validation, #670).
+
+[[bolt]]
+kind = "machine-bolt"
+label = "machine bolt"
+diameter_in = 0.625
+lengths_in = [8, 10, 12, 14, 16, 18, 20, 22, 24]
+thread_in = 6.0
+head_in = 1.0
+head_thickness_in = 0.4375
+rated_lbf = 12400
+source = "Generic: 5/8 in galvanized square-head machine bolt, as pole line hardware catalogs and RUS telecommunications construction standards list it (ANSI C135.1); rated tensile strength typical; needs validation"
+
+[[bolt]]
+kind = "machine-bolt"
+label = "machine bolt"
+diameter_in = 0.75
+lengths_in = [10, 12, 14, 16, 18, 20, 22, 24]
+thread_in = 6.0
+head_in = 1.125
+head_thickness_in = 0.5
+rated_lbf = 18000
+source = "Generic: 3/4 in galvanized square-head machine bolt, as pole line hardware catalogs list it (ANSI C135.1); rated tensile strength typical; needs validation"
+
+[[bolt]]
+kind = "thimble-eye-bolt"
+label = "thimble eye bolt"
+diameter_in = 0.625
+lengths_in = [8, 10, 12, 14, 16, 18, 20]
+thread_in = 6.0
+head_in = 2.0
+head_thickness_in = 0.75
+rated_lbf = 12400
+source = "Generic: 5/8 in galvanized thimble eye bolt for strand or guy dead-ends, as pole line hardware catalogs list it (ANSI C135.4); rated strength typical; needs validation"
+
+[[bolt]]
+kind = "thimble-eye-bolt"
+label = "thimble eye bolt"
+diameter_in = 0.75
+lengths_in = [10, 12, 14, 16, 18, 20]
+thread_in = 6.0
+head_in = 2.25
+head_thickness_in = 0.875
+rated_lbf = 18000
+source = "Generic: 3/4 in galvanized thimble eye bolt for heavy guys, as pole line hardware catalogs list it (ANSI C135.4); rated strength typical; needs validation"
+
+[[bolt]]
+kind = "j-bolt"
+label = "J-bolt"
+diameter_in = 0.625
+lengths_in = [10, 12, 14, 16, 18]
+thread_in = 6.0
+head_in = 1.5
+head_thickness_in = 0.625
+rated_lbf = 4000
+source = "Generic: 5/8 in galvanized J-bolt (strand support hook through the pole), as pole line hardware catalogs list it; vertical rating typical; needs validation"
+
+[[part]]
+slug = "square-curved-washer-5-8in"
+label = "square curved washer"
+kind = "washer"
+level = "hardware"
+fits_in = 0.625
+width_in = 3.0
+thickness_in = 0.25
+source = "Generic: 3 in square curved washer, 1/4 in thick, for a 5/8 in bolt against a round pole, as pole line hardware catalogs list it (ANSI C135.1); needs validation"
+
+[[part]]
+slug = "square-curved-washer-3-4in"
+label = "square curved washer"
+kind = "washer"
+level = "hardware"
+fits_in = 0.75
+width_in = 4.0
+thickness_in = 0.25
+source = "Generic: 4 in square curved washer, 1/4 in thick, for a 3/4 in bolt against a round pole, as pole line hardware catalogs list it (ANSI C135.1); needs validation"
+
+[[part]]
+slug = "round-washer-5-8in"
+label = "round washer"
+kind = "washer"
+level = "hardware"
+fits_in = 0.625
+width_in = 2.25
+thickness_in = 0.1875
+source = "Generic: 2-1/4 in round flat washer for a 5/8 in bolt, as pole line hardware catalogs list it; needs validation"
+
+[[part]]
+slug = "square-nut-5-8in"
+label = "square nut"
+kind = "nut"
+level = "hardware"
+fits_in = 0.625
+width_in = 1.0
+thickness_in = 0.5625
+source = "Generic: 5/8 in galvanized square nut, as pole line hardware catalogs list it (ANSI C135.1); needs validation"
+
+[[part]]
+slug = "square-nut-3-4in"
+label = "square nut"
+kind = "nut"
+level = "hardware"
+fits_in = 0.75
+width_in = 1.125
+thickness_in = 0.6875
+source = "Generic: 3/4 in galvanized square nut, as pole line hardware catalogs list it (ANSI C135.1); needs validation"
+
+[[part]]
+slug = "locknut-5-8in"
+label = "locknut"
+kind = "locknut"
+level = "hardware"
+fits_in = 0.625
+width_in = 1.0
+thickness_in = 0.375
+source = "Generic: 5/8 in galvanized MF-type locknut, run down over the square nut, as pole line hardware catalogs list it; needs validation"
+
+[[part]]
+slug = "locknut-3-4in"
+label = "locknut"
+kind = "locknut"
+level = "hardware"
+fits_in = 0.75
+width_in = 1.125
+thickness_in = 0.4375
+source = "Generic: 3/4 in galvanized MF-type locknut, as pole line hardware catalogs list it; needs validation"
+
+[[part]]
+slug = "strand-clamp-3-bolt"
+label = "3-bolt strand clamp"
+kind = "strand-clamp"
+level = "accessory"
+fits_in = 0.625
+width_in = 1.75
+thickness_in = 1.5
+length_in = 6.0
+strands = ["6m", "10m", "16m"]
+source = "Generic: 3-bolt suspension (strand) clamp, 6 in, grooved for 1/4 to 3/8 in strand, on a 5/8 in through bolt, as pole line hardware catalogs list it; needs validation"
+
+[[part]]
+slug = "guy-grip-6m"
+label = "guy grip, 6M"
+kind = "guy-grip"
+level = "accessory"
+width_in = 1.0
+thickness_in = 0.5
+length_in = 24.0
+strands = ["6m"]
+source = "Generic: preformed helical dead-end (guy grip) for 1/4 in strand, rated to the strand's breaking strength, as makers' catalogs list it; needs validation"
+
+[[part]]
+slug = "guy-grip-10m"
+label = "guy grip, 10M"
+kind = "guy-grip"
+level = "accessory"
+width_in = 1.125
+thickness_in = 0.5625
+length_in = 30.0
+strands = ["10m"]
+source = "Generic: preformed helical dead-end (guy grip) for 5/16 in strand, rated to the strand's breaking strength, as makers' catalogs list it; needs validation"
+
+[[part]]
+slug = "guy-grip-16m"
+label = "guy grip, 16M"
+kind = "guy-grip"
+level = "accessory"
+width_in = 1.25
+thickness_in = 0.625
+length_in = 36.0
+strands = ["16m"]
+source = "Generic: preformed helical dead-end (guy grip) for 3/8 in strand, rated to the strand's breaking strength, as makers' catalogs list it; needs validation"
+
+[[part]]
+slug = "guy-grip-25m"
+label = "guy grip, 25M"
+kind = "guy-grip"
+level = "accessory"
+width_in = 1.375
+thickness_in = 0.75
+length_in = 42.0
+strands = ["25m"]
+source = "Generic: preformed helical dead-end (guy grip) for 7/16 in strand, rated to the strand's breaking strength, as makers' catalogs list it; needs validation"
+
+[[part]]
+slug = "drive-hook"
+label = "J-hook (drive hook)"
+kind = "j-hook"
+level = "accessory"
+width_in = 1.5
+thickness_in = 0.5
+length_in = 4.5
+rated_lbf = 500
+source = "Generic: screw-in J-hook (drive hook) for drop wire, 1/2 in lag thread, as pole line hardware catalogs list it; rating typical; needs validation"
+
+[[part]]
+slug = "drop-clamp"
+label = "drop wire clamp"
+kind = "drop-clamp"
+level = "accessory"
+width_in = 0.75
+thickness_in = 0.5
+length_in = 6.0
+source = "Generic: wedge drop wire clamp for flat drops, hung from a J-hook with its bail, as makers' catalogs list it; needs validation"
+
+[[bolt]]
+kind = "angle-thimble-eye-bolt"
+label = "angle thimble eye bolt"
+diameter_in = 0.625
+lengths_in = [10, 12, 14, 16, 18]
+thread_in = 6.0
+head_in = 2.0
+head_thickness_in = 0.75
+rated_lbf = 12400
+source = "Generic: 5/8 in galvanized angle thimble eye bolt, its eye set at an angle to take a dead-end or guy that leaves the pole on a slant, as pole line hardware catalogs list it (ANSI C135.4); rated strength typical; needs validation"
+
+[[bolt]]
+kind = "double-arming-bolt"
+label = "double-arming bolt"
+diameter_in = 0.625
+lengths_in = [14, 16, 18, 20, 22, 24]
+thread_in = 24.0
+head_in = 1.0
+head_thickness_in = 0.01
+rated_lbf = 12400
+source = "Generic: 5/8 in galvanized double-arming bolt, threaded its full length with a nut at each end, for hardware on both faces of the pole, as pole line hardware catalogs list it (ANSI C135.1); needs validation"
+
+[[part]]
+slug = "guy-hook-5-8in"
+label = "guy hook"
+kind = "guy-hook"
+level = "accessory"
+fits_in = 0.625
+width_in = 2.5
+thickness_in = 0.5
+length_in = 4.0
+rated_lbf = 12000
+source = "Generic: galvanized guy hook under the head of a 5/8 in through bolt, holding the guy's loop or grip, as pole line hardware catalogs list it; rating typical; needs validation"
+
+[[part]]
+slug = "eye-nut-5-8in"
+label = "eye nut"
+kind = "eye-nut"
+level = "accessory"
+fits_in = 0.625
+width_in = 2.0
+thickness_in = 1.0
+rated_lbf = 11000
+source = "Generic: drop-forged oval eye nut, 5/8 in thread, run onto a through bolt in place of a square nut to take a dead-end or guy, as pole line hardware catalogs list it; rating typical; needs validation"
+
+[[part]]
+slug = "standoff-bracket"
+label = "standoff bracket"
+kind = "standoff-bracket"
+level = "accessory"
+fits_in = 0.625
+width_in = 3.0
+thickness_in = 0.375
+length_in = 6.0
+source = "Generic: standoff bracket holding a strand clamp 6 in off the face of the pole, on a 5/8 in through bolt, as pole line hardware catalogs list it; needs validation"
+
+[[part]]
+slug = "cable-extension-arm"
+label = "cable extension arm"
+kind = "extension-arm"
+level = "accessory"
+fits_in = 0.625
+width_in = 3.0
+thickness_in = 0.375
+length_in = 24.0
+source = "Generic: steel cable extension arm holding strand 24 in off the pole, on a 5/8 in through bolt with a lag screw for its brace, as pole line hardware catalogs list it; needs validation"
+
+[[part]]
+slug = "lag-screw-1-2in-x-4in"
+label = "lag screw, 1/2 in × 4 in"
+kind = "lag-screw"
+level = "hardware"
+width_in = 0.75
+thickness_in = 0.5
+length_in = 4.0
+source = "Generic: 1/2 in × 4 in galvanized lag screw, as pole line hardware catalogs list it; needs validation"
+
+[[part]]
+slug = "lashing-wire-clamp"
+label = "lashing wire clamp"
+kind = "lashing-wire-clamp"
+level = "accessory"
+width_in = 1.0
+thickness_in = 0.5
+length_in = 2.0
+source = "Generic: clamp that holds the end of the lashing wire to the strand at each pole, as makers' catalogs list it; needs validation"
