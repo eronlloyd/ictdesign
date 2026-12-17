@@ -325,7 +325,9 @@ def strand_map(site: Site, *, title: str | None = None) -> Drawing:
             d.add(Line(p.x_mm, p.y_mm, ax, ay, style="guy", title=f"Guy on {p.tag}"))
             d.add(Rect(ax - font * 0.3, ay - font * 0.3, font * 0.6, font * 0.6, style="anchor",
                        title=f"Anchor, {g.lead_m:g} m lead"))  # fmt: skip
-            d.add(Text(ax, ay + font * 1.2, f"{g.lead_m:g} m", font * 0.8, style="note"))
+            # the lead past the anchor, away from the pole and its label
+            d.add(Text(ax + ux * font * 2, ay + uy * font * 2 + font * 0.3, f"{g.lead_m:g} m",
+                       font * 0.8, style="note"))  # fmt: skip
         _pole(d, p, font, f"{p.tag} · {p.length_m:g}-{p.pole_class}")
     return d.fit(font * 3)
 
