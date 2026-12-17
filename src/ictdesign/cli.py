@@ -539,7 +539,10 @@ def parser() -> argparse.ArgumentParser:
 
     def command(name: str, help: str, *, listed: bool = True) -> argparse.ArgumentParser:
         # an unlisted command is reached through another's name (ictutils markups scan)
-        p = sub.add_parser(name, description=help, **({"help": help} if listed else {}))
+        if listed:
+            p = sub.add_parser(name, help=help, description=help)
+        else:
+            p = sub.add_parser(name, description=help)
         p.add_argument("--json", action="store_true", help="print JSON instead of text")
         return p
 
