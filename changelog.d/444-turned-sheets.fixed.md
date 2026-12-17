@@ -1,0 +1,1 @@
+Markups on a sheet a reviewer turned in Revu (`/Rotate`) now tie to their parts: `markups.locate` maps them back into the drawing's own frame, and `find_flattened` compares a turned sheet with its upright clean copy turned the same way instead of refusing it. Revu's Image markup reads as kind `image`.

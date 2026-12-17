@@ -184,12 +184,16 @@ def markup_kind(subtype: str, intent: str = "", cloudy: bool = False, measured: 
     ('cloud', 'callout')
     >>> markup_kind("Line", arrow=True), markup_kind("PolyLine", measured=True)
     ('arrow', 'measurement')
+    >>> markup_kind("Square", "SquareImage")
+    'image'
     """
     s, it = subtype.lstrip("/"), intent.lstrip("/")
     if cloudy or it == "PolygonCloud":
         return "cloud"
     if measured or it in ("LineDimension", "PolyLineDimension", "PolygonDimension"):
         return "measurement"
+    if it in ("SquareImage", "StampImage"):  # Revu's Image markup, a picture pasted on
+        return "image"
     kinds = {
         "Text": "note", "FreeText": "callout" if it == "FreeTextCallout" else "text",
         "Line": "arrow" if arrow or it == "LineArrow" else "line", "Square": "rectangle",

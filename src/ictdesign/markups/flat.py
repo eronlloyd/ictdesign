@@ -231,6 +231,10 @@ def _inside(x, y, box, slack_mm=1.0) -> bool:
     return bx - slack_mm <= x <= bx + bw + slack_mm and by - slack_mm <= y <= by + bh + slack_mm
 
 
+def _rotation(page) -> int:
+    return int(page.get("/Rotate", 0) or 0) % 360
+
+
 def find_flattened(pdf: bytes | str | Path, clean: bytes | str | Path | None = None, *,
                    dpi: float = 72.0, gap_mm: float = 5.0, min_mm: float = 2.0,
                    threshold: int = 48, saturation: float = 0.45,
@@ -292,10 +296,14 @@ def find_flattened(pdf: bytes | str | Path, clean: bytes | str | Path | None = N
             frame = _Frame(reader.pages[i])
             image = doc[i].render(scale=scale, draw_annots=False).to_pil()
             clean_image = None
-            if clean_doc is not None:
+            if clean_doc is not None and clean_reader is not None:
                 if i >= len(clean_doc):
                     raise MarkupError(f"The clean copy has no page {i + 1}.")
-                clean_image = clean_doc[i].render(scale=scale, draw_annots=False).to_pil()
+                # a sheet turned in a viewer (/Rotate) is compared with the clean copy turned
+                # the same way
+                turn = (_rotation(reader.pages[i]) - _rotation(clean_reader.pages[i])) % 360
+                clean_image = clean_doc[i].render(scale=scale, draw_annots=False,
+                                                  rotation=turn).to_pil()  # fmt: skip
                 if clean_image.size != image.size:
                     raise MarkupError(f"Page {i + 1} of the clean copy is another size.")
             mask = _mask(image, clean_image, threshold=threshold, saturation=saturation)
@@ -305,8 +313,9 @@ def find_flattened(pdf: bytes | str | Path, clean: bytes | str | Path | None = N
             clean_texts = set()
             if clean_reader is not None:
                 page = clean_reader.pages[i]
+                # placed as the marked page shows them, turned as it is
                 clean_texts = {(t.strip(), round(x), round(y)) for t, x, y, _ in
-                               _texts(page, _Frame(page))}  # fmt: skip
+                               _texts(page, frame)}  # fmt: skip
             kept = []
             for x0, y0, x1, y1 in boxes:
                 box = (x0 / px_mm, y0 / px_mm, (x1 - x0) / px_mm, (y1 - y0) / px_mm)

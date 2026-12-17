@@ -375,3 +375,17 @@ def test_command_line_finds_flattened_markups(tmp_path):
     err = io.StringIO()
     args = ["markups", str(tmp_path / "flat.pdf"), "--clean", str(tmp_path / "none.pdf")]
     assert main(args, io.StringIO(), err) == USAGE and "cannot read" in err.getvalue()
+
+
+@pytest.mark.parametrize("rotate", [90, 270])
+def test_a_sheet_turned_after_issue_is_compared_with_the_clean_copy_turned(rotate):
+    # Revu sets /Rotate when a reviewer turns a sheet; the clean copy is still upright
+    flat = edit(flatten(black_callout()), lambda w: w.pages[0].rotate(rotate))
+    found = find_flattened(flat, clean=sample_pdf(marked=False))
+    assert sorted(m.text for m in found) == ["", "Label the tray."]  # order turns with it
+
+
+def test_a_pasted_picture_reads_as_an_image():
+    from ictdesign.markups import markup_kind
+
+    assert markup_kind("/Square", "/SquareImage") == "image"
