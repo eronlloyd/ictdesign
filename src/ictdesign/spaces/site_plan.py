@@ -612,8 +612,9 @@ def butterfly(site: Site, structure: str, *, title: str | None = None,
     unfolded out from the floor's edge, seen from inside, grade at the wall's outer edge, and
     on each wall the ducts of every route that comes in through it, from their depth, each
     named by its position (``A1``) and the cables ``routing.site.assign_ducts`` puts there.
-    Ducts too small to hold their names at the drawing's text size are drawn larger, and
-    spread to fit the cables listed under them: a schematic, not to scale.
+    Ducts too small to hold their names at the drawing's text size are drawn larger, and a
+    bank too large for its wall at that size is squeezed to fit inside it: a schematic, not to
+    scale. The cables in each duct are listed beside the south wall.
 
     Parameters
     ----------
@@ -672,6 +673,7 @@ def butterfly(site: Site, structure: str, *, title: str | None = None,
         d.add(Text(lx, ly, f"{name.capitalize()} wall", font * 0.8, style="note"))
     occupied = assign_ducts(site)
     routes = [w for w in site.pathways if isinstance(w, DuctRoute) and s.tag in (w.a, w.b)]
+    occupants: list[tuple[str, str, str, str]] = []
     for w in routes:
         wall = _wall(s, w)
         *_, at = walls[wall]
@@ -682,12 +684,16 @@ def butterfly(site: Site, structure: str, *, title: str | None = None,
         names = occupied.occupants(w.name)
         listed = {pos: sorted({n for k, v in names.items() if k.split("/")[0] == pos for n in v})
                   for pos in (position_name(*divmod(i, cols)) for i in range(w.ducts))}  # fmt: skip
-        widest = max((len(", ".join(v)) for v in listed.values()), default=0)
-        # each duct drawn at least large enough to hold its position, and far enough from the
-        # next for the cables listed under it: schematic, not to scale, where ducts are small
+        # each duct drawn at least large enough to hold its position name, at its true pitch
+        # where that fits; a bank too wide or deep for the wall is squeezed to fit inside it
         dd = max(od, font * 1.3)
-        pitch_u = max(od + gap, dd + font * 0.4, widest * font * 0.55 * 0.6 + font * 0.4)
-        pitch_z = max(od + gap, dd + (font * 1.3 if widest else font * 0.4))
+        pitch_u = max(od + gap, dd + font * 0.4)
+        pitch_z = max(od + gap, dd + font * 0.4)
+        rows_n = math.ceil(w.ducts / cols)
+        if cols > 1 and (cols - 1) * pitch_u + dd > span:
+            pitch_u = max((span - dd) / (cols - 1), dd)
+        if rows_n > 1 and top_below + (rows_n - 1) * pitch_z + dd > depth:
+            pitch_z = max((depth - top_below - dd) / (rows_n - 1), dd)
         u0 = (span - ((cols - 1) * pitch_u)) / 2
         for i in range(w.ducts):
             r, c = divmod(i, cols)
@@ -706,10 +712,17 @@ def butterfly(site: Site, structure: str, *, title: str | None = None,
             )
             d.add(Text(px, py, pos, font * 0.6, style="pathway-label"))
             if inside:
-                d.add(Text(px, py + dd / 2 + font * 0.7, ", ".join(inside), font * 0.55,
-                           style="duct-cables"))  # fmt: skip
+                occupants.append((w.name, wall, pos, ", ".join(inside)))
         cx, cy = at(span / 2, max(top_below - font, font))
         d.add(Text(cx, cy, w.name, font * 0.8, style="pathway-label"))
+    # the cables in each duct, listed in the open corner beside the south wall
+    x, y = length + font, width + font * 1.5
+    if occupants:
+        d.add(Text(x, y, "Cables in ducts", font * 0.8, anchor="start", style="note"))
+    for name, wall, pos, cables in occupants:
+        y += font * 1.3
+        d.add(Text(x, y, f"{name} {pos} ({wall} wall): {cables}", font * 0.8, anchor="start",
+                   style="duct-cables"))  # fmt: skip
     return d.fit(font * 3)
 
 
