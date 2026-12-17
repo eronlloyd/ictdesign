@@ -99,6 +99,8 @@ the [tutorial](../intro/tutorial01.md).
 - [Bond and locate outside plant](osp-bond-locate.md): how far duct routes keep from gas and
   power, a dip under a crossing and an encased duct bank, tracer wire, test stations and
   warning tape, and the strand, closure and entrance bonds.
+- [Build pole attachments](pole-hardware.md): pole line hardware drawn part by part, the
+  usual attachments sized to the pole, written as text, checked and counted for a site.
 - [Chart a design's numbers](charts.md): bar charts (grouped, stacked or across the page)
   and line charts, layered like every other drawing and placed on a sheet beside it.
 - [Set equations on a drawing](equations.md): fractions, subscripts, powers, roots and

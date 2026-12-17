@@ -8,6 +8,8 @@ keyed by what it is and its name, placed where it stands:
 * each structure, by its type (``generic:handhole-30x48x36-t22``), and each pole by material,
   length and class (``generic:pole-wood-12.2m-class-4``);
 * each guy's strand, by its length from its attachment to its anchor (m), and its anchor;
+* each pole's attachment hardware (``pathways.pole_hardware.attachments``): the strand
+  clamps, dead-ends and guy attachments its spans and guys need, bolts, washers and nuts;
 * each duct route's ducts (m of duct: ducts times length, by conduit type and size) and
   innerducts (m, by inside diameter);
 * each span's strand (m) and each placed cable (m, with its slack, ``cabling.osp.length_m``);
@@ -102,6 +104,11 @@ def occurrences(site: Site) -> list[Occurrence]:
                 f"structure:{s.tag}", _part(t.slug, t.label, s.kind, source=t.source), _at(s.point)
             )
         )
+    from ..pathways.pole_hardware import attachments
+
+    hardware: dict[str, list] = {}
+    for hw in attachments(site):
+        hardware.setdefault(hw.pole, []).append(hw)
     for p in site.poles:
         out.append(
             Occurrence(
@@ -138,6 +145,9 @@ def occurrences(site: Site) -> list[Occurrence]:
                     _at(p.point),
                 )
             )
+        for k, hw in enumerate(hardware.get(p.tag, ()), 1):
+            out.append(Occurrence(f"pole:{p.tag}/hardware:{k}", hw.assembly.assembly_type(),
+                                  _at(p.point)))  # fmt: skip
     for w in site.pathways:
         if isinstance(w, DuctRoute):
             label = ductbank.DUCT_TYPES[w.conduit].label
