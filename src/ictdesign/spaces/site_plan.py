@@ -609,12 +609,13 @@ def _wall(s, w) -> str:
 def butterfly(site: Site, structure: str, *, title: str | None = None,
               font_mm: float | None = None) -> Drawing:  # fmt: skip
     """A maintenance hole's or hand hole's butterfly: its floor in plan with each wall
-    unfolded out from the floor's edge, seen from inside, grade at the wall's outer edge, and
-    on each wall the ducts of every route that comes in through it, from their depth, each
+    unfolded out from the floor's edge, seen from inside, the ceiling at the wall's outer edge,
+    the windows (knockouts, dashed) cast in it, and on each wall the ducts of every route that
+    comes in through it (``pathways.penetrations``), at their depth below the ceiling, each
     named by its position (``A1``) and the cables ``routing.site.assign_ducts`` puts there.
-    Ducts too small to hold their names at the drawing's text size are drawn larger, and a
-    bank too large for its wall at that size is squeezed to fit inside it: a schematic, not to
-    scale. The cables in each duct are listed beside the south wall.
+    Ducts too small to hold their names at the drawing's text size are drawn larger, with the
+    window round them, and a bank too large for its wall at that size is squeezed to fit inside
+    it: a schematic, not to scale. The cables in each duct are listed beside the south wall.
 
     Parameters
     ----------
@@ -638,7 +639,8 @@ def butterfly(site: Site, structure: str, *, title: str | None = None,
     SitePlanError
         The site has no such structure.
     """
-    from ..pathways.ductbank import DEFAULT_SPACING_MM, OUTSIDE_DIAMETERS_MM, position_name
+    from ..pathways.ductbank import position_name
+    from ..pathways.penetrations import penetrations
     from ..pathways.underground import DuctRoute
     from ..routing.site import assign_ducts
 
@@ -657,6 +659,10 @@ def butterfly(site: Site, structure: str, *, title: str | None = None,
                              width=font / 10)  # fmt: skip
     d.styles["duct"] = Style(layer="pathways/underground", fill="#ffffff",
                              stroke=COMMUNICATION, width=font / 8)  # fmt: skip
+    for kind in ("knockout", "window"):
+        d.styles[f"window-{kind}"] = Style(layer="pathways/structures", fill="#ffffff",
+                                           stroke=INK, width=font / 12,
+                                           dash=kind == "knockout")  # fmt: skip
     # the floor at (0, 0)-(length, width); each wall: (x, y, w, h) on the page, and where a
     # point along it (from its left, seen from inside) and below grade lands
     walls = {
@@ -671,33 +677,42 @@ def butterfly(site: Site, structure: str, *, title: str | None = None,
         d.add(Rect(x, y, ww, hh, style="wall", title=f"{s.tag} {name} wall"))
         lx, ly = (x + ww / 2, y + hh + font * 1.2 if name == "south" else y - font)
         d.add(Text(lx, ly, f"{name.capitalize()} wall", font * 0.8, style="note"))
+    first_duct = len(d.items)  # windows go in here, under the ducts
     occupied = assign_ducts(site)
     routes = [w for w in site.pathways if isinstance(w, DuctRoute) and s.tag in (w.a, w.b)]
+    pens = {p.route: p for p in penetrations(site, s.tag)}
     occupants: list[tuple[str, str, str, str]] = []
+    drawn: dict[str, tuple[float, float, float, float]] = {}  # window tag: (u, z, w, h) drawn
     for w in routes:
         wall = _wall(s, w)
         *_, at = walls[wall]
         span = length if wall in ("north", "south") else width
-        od, gap = OUTSIDE_DIAMETERS_MM[w.size], DEFAULT_SPACING_MM
-        cols = math.ceil(w.ducts / w.rows)
-        top_below = s.grade_mm - w.top_mm(0.0 if w.a == s.tag else w.length_m)
+        p = pens[w.name]
+        od, cols, rows_n = p.od_mm, p.columns, p.rows
         names = occupied.occupants(w.name)
         listed = {pos: sorted({n for k, v in names.items() if k.split("/")[0] == pos for n in v})
                   for pos in (position_name(*divmod(i, cols)) for i in range(w.ducts))}  # fmt: skip
         # each duct drawn at least large enough to hold its position name, at its true pitch
         # where that fits; a bank too wide or deep for the wall is squeezed to fit inside it
         dd = max(od, font * 1.3)
-        pitch_u = max(od + gap, dd + font * 0.4)
-        pitch_z = max(od + gap, dd + font * 0.4)
-        rows_n = math.ceil(w.ducts / cols)
+        pitch_u = max(p.pitch_mm, dd + font * 0.4)
+        pitch_z = max(p.pitch_mm, dd + font * 0.4)
         if cols > 1 and (cols - 1) * pitch_u + dd > span:
             pitch_u = max((span - dd) / (cols - 1), dd)
-        if rows_n > 1 and top_below + (rows_n - 1) * pitch_z + dd > depth:
-            pitch_z = max((depth - top_below - dd) / (rows_n - 1), dd)
-        u0 = (span - ((cols - 1) * pitch_u)) / 2
+        if rows_n > 1 and (rows_n - 1) * pitch_z + dd > depth:
+            pitch_z = max((depth - dd) / (rows_n - 1), dd)
+        bw, bh = (cols - 1) * pitch_u + dd, (rows_n - 1) * pitch_z + dd
+        uc = min(max(p.u_mm, bw / 2), span - bw / 2)
+        zc = min(max(p.z_mm, bh / 2), depth - bh / 2)
+        # the window this route comes in through, scaled about its ducts as they are drawn
+        for wn in s.windows_in(wall):
+            if wn.tag == p.window or (not p.window and p.within(wn)):
+                ku, kz = bw / p.width_mm, bh / p.height_mm
+                drawn[wn.tag] = (uc + (wn.u_mm - p.u_mm) * ku, zc + (wn.z_mm - p.z_mm) * kz,
+                                 wn.width_mm * ku, wn.height_mm * kz)  # fmt: skip
         for i in range(w.ducts):
             r, c = divmod(i, cols)
-            u, z = u0 + c * pitch_u, top_below + dd / 2 + r * pitch_z
+            u, z = uc - bw / 2 + dd / 2 + c * pitch_u, zc - bh / 2 + dd / 2 + r * pitch_z
             px, py = at(u, z)
             pos = position_name(r, c)
             inside = listed[pos]
@@ -713,8 +728,30 @@ def butterfly(site: Site, structure: str, *, title: str | None = None,
             d.add(Text(px, py, pos, font * 0.6, style="pathway-label"))
             if inside:
                 occupants.append((w.name, wall, pos, ", ".join(inside)))
-        cx, cy = at(span / 2, max(top_below - font, font))
-        d.add(Text(cx, cy, w.name, font * 0.8, style="pathway-label"))
+        # the route's name beside its ducts and window, on the floor's side of them (under
+        # them on the page on an end wall)
+        box = [(uc - bw / 2, zc - bh / 2), (uc + bw / 2, zc + bh / 2)]
+        if p.window in drawn:
+            u, z, ww, hh = drawn[p.window]
+            box += [(u - ww / 2, z - hh / 2), (u + ww / 2, z + hh / 2)]
+        xs, ys = zip(*(at(u, z) for u, z in box), strict=True)
+        cx = (min(xs) + max(xs)) / 2
+        cy = min(ys) - font * 0.8 if wall == "south" else max(ys) + font * 0.9
+        label = w.name + (f" · {p.window}" if p.window else "")
+        d.add(Text(cx, cy, label, font * 0.8, style="pathway-label"))
+    # the windows (knockouts) in the walls, under the ducts
+    for wn in s.windows:
+        *_, at = walls[wn.wall]
+        span = length if wn.wall in ("north", "south") else width
+        u, z, ww, hh = drawn.get(wn.tag, (wn.u_mm, wn.z_mm, wn.width_mm, wn.height_mm))
+        u0, u1 = max(u - ww / 2, 0.0), min(u + ww / 2, span)
+        z0, z1 = max(z - hh / 2, 0.0), min(z + hh / 2, depth)
+        (ax, ay), (bx, by) = at(u0, z0), at(u1, z1)
+        d.items.insert(first_duct, Rect(min(ax, bx), min(ay, by), abs(bx - ax), abs(by - ay),
+                                        style=f"window-{wn.kind}", title=wn.label))  # fmt: skip
+        if wn.tag not in drawn:
+            mx, my = at(u, z)
+            d.add(Text(mx, my, wn.tag, font * 0.6, style="note"))
     # the cables in each duct, listed in the open corner beside the south wall
     x, y = length + font, width + font * 1.5
     if occupants:

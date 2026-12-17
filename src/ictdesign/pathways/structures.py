@@ -38,7 +38,7 @@ from __future__ import annotations
 import csv
 import io
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import cache
 from typing import TYPE_CHECKING
 
@@ -54,7 +54,8 @@ if TYPE_CHECKING:
 __all__ = ["KINDS", "ALIASES", "StructureError", "StructureType", "structure_types",
            "structure_type", "Rating", "ratings", "rating", "Setting", "settings", "setting",
            "PoleMaterial", "pole_material", "SettingDepth", "setting_depth",
-           "Structure", "ATTACHMENT_KINDS", "Attachment", "Guy", "Pole", "Problem", "check",
+           "WALLS", "WINDOW_KINDS", "Window", "Structure", "ATTACHMENT_KINDS", "Attachment",
+           "Guy", "Pole", "Problem", "check",
            "SCHEDULE_HEADER", "schedule", "schedule_csv"]  # fmt: skip
 
 KINDS = {
@@ -110,6 +111,13 @@ class StructureType:
     def round_cover(self) -> bool:
         """Whether the type is entered through a round frame and cover."""
         return self.cover_diameter_mm > 0
+
+    @property
+    def ceiling_mm(self) -> float:
+        """How far below the cover's grade the inside's top is: under a maintenance hole's
+        neck and roof (``neck_mm`` and ``wall_mm``); 0 under a hand hole's or pull box's cover,
+        which is its roof."""
+        return self.neck_mm + self.wall_mm if self.has_floor else 0.0
 
     @property
     def has_floor(self) -> bool:
@@ -394,12 +402,63 @@ def setting_depth(slug: str = "typical") -> SettingDepth:
     raise StructureError(f"Unknown setting depth rule {slug!r}.")
 
 
+WALLS = ("north", "south", "east", "west")  # as a structure faces unturned
+WINDOW_KINDS = ("knockout", "window")
+
+
+@dataclass(frozen=True, slots=True)
+class Window:
+    """An opening in a wall of a below-grade structure that ducts come in through: its
+    ``tag``, its ``wall`` (one of ``WALLS``), its center ``u_mm`` along the wall from its left
+    end, seen from inside, and ``z_mm`` below the ceiling, its ``width_mm`` and
+    ``height_mm``, and its ``kind``: a ``knockout`` is a thinned panel cast into a precast wall,
+    broken out only where a duct bank comes in, and a ``window`` is cast open and must be
+    closed where none does. ``route`` names the duct route that comes in through it, which
+    then enters centered on it (empty: none, or not yet assigned).
+
+    >>> Window("KO-1", "north", 914, 760, 460, 360).label
+    'KO-1 knockout 460 × 360 mm'
+    """
+
+    tag: str
+    wall: str
+    u_mm: float
+    z_mm: float
+    width_mm: float
+    height_mm: float
+    kind: str = "knockout"
+    route: str = ""
+
+    def __post_init__(self):
+        if self.wall not in WALLS:
+            raise StructureError(f"{self.tag}: a wall is one of {', '.join(WALLS)}, "
+                                 f"not {self.wall!r}.")  # fmt: skip
+        if self.kind not in WINDOW_KINDS:
+            raise StructureError(f"{self.tag}: a window is one of {', '.join(WINDOW_KINDS)}, "
+                                 f"not {self.kind!r}.")  # fmt: skip
+        if self.width_mm <= 0 or self.height_mm <= 0:
+            raise StructureError(f"{self.tag}: a window has a width and a height.")
+
+    @property
+    def label(self) -> str:
+        """Its tag, kind and size."""
+        return f"{self.tag} {self.kind} {self.width_mm:g} × {self.height_mm:g} mm"
+
+    @property
+    def box_mm(self) -> tuple[float, float, float, float]:
+        """Its edges on its wall: left, right, top and bottom (``u`` and ``z``)."""
+        w, h = self.width_mm / 2, self.height_mm / 2
+        return (self.u_mm - w, self.u_mm + w, self.z_mm - h, self.z_mm + h)
+
+
 @dataclass
 class Structure:
     """A placed hand hole, maintenance hole, pull box or pedestal: its ``tag``, where it is on
     the site plan (its center), its ``type`` (a slug of ``structure_types``), the ``setting``
     it sits in, the finished grade at its cover above the site datum (``grade_mm``) and how far
-    its length is turned from east (``rotation_deg``, counter-clockwise as seen on the page)."""
+    its length is turned from east (``rotation_deg``, counter-clockwise as seen on the page)
+    and the ``windows`` (knockouts) cast in its walls, which ``pathways.penetrations`` checks
+    the ducts, racks and cables against."""
 
     tag: str
     x_mm: float
@@ -408,10 +467,30 @@ class Structure:
     setting: str = "sidewalk"
     grade_mm: float = 0.0
     rotation_deg: float = 0.0
+    windows: tuple[Window, ...] = field(default=())
 
     def __post_init__(self):
-        structure_type(self.type)
+        t = structure_type(self.type)
         setting(self.setting)
+        self.windows = tuple(self.windows)
+        if self.windows and t.kind not in BELOW_GRADE:
+            raise StructureError(f"{self.tag} is a {t.kind}: only a below-grade structure has "
+                                 "walls with windows.")  # fmt: skip
+        tags = [w.tag for w in self.windows]
+        if len(set(tags)) < len(tags):
+            raise StructureError(f"{self.tag}: each window has its own tag.")
+
+    def wall_span_mm(self, wall: str) -> float:
+        """A wall's inside length: the structure's length for ``north`` and ``south``, its
+        width for ``east`` and ``west``."""
+        t = self.structure_type
+        if wall not in WALLS:
+            raise StructureError(f"A wall is one of {', '.join(WALLS)}, not {wall!r}.")
+        return t.inside_length_mm if wall in ("north", "south") else t.inside_width_mm
+
+    def windows_in(self, wall: str) -> tuple[Window, ...]:
+        """The windows in one of its walls."""
+        return tuple(w for w in self.windows if w.wall == wall)
 
     @property
     def structure_type(self) -> StructureType:

@@ -58,7 +58,7 @@ from ..errors import ICTDesignError
 from ..lines import LineError, suggest
 from ..precision import EPS, at_least
 from ..problems import Problem as BaseProblem
-from .structures import structure_type
+from .structures import WALLS, Window, structure_type
 
 __all__ = [
     "IN_MM",
@@ -92,7 +92,6 @@ __all__ = [
 ]
 
 IN_MM = 25.4
-WALLS = ("north", "south", "east", "west")
 RACKED_KINDS = ("maintenance-hole",)  # structures ``rackings`` racks; a hand hole has no racks
 INSET_MM = 305.0  # from a corner of the wall to the first rack's centerline
 TOP_MM = 305.0  # from the ceiling to the top of a rack, under the neck and the cover's frame
@@ -225,13 +224,19 @@ class Arm:
 class Rule:
     """The planning limits a racking is checked against: racks at most
     ``max_rack_spacing_in`` apart, arms at least ``min_arm_gap_in`` apart, and
-    ``min_closure_clear_in`` clear round a closure."""
+    ``min_closure_clear_in`` clear round a closure; and those ``pathways.penetrations`` checks
+    a structure's windows against: each at least ``min_window_edge_in`` from a corner, the
+    ceiling, the floor and the next window, ``window_margin_in`` round the ducts it lets in,
+    and the ``work_zone_in`` in front of a racked wall kept free of cables turning in."""
 
     slug: str
     max_rack_spacing_in: float
     min_arm_gap_in: float
     min_closure_clear_in: float
     source: str
+    min_window_edge_in: float = 6.0
+    window_margin_in: float = 3.0
+    work_zone_in: float = 30.0
 
 
 @cache
@@ -282,6 +287,9 @@ def _rules() -> dict[str, Rule]:
             float(r["min_arm_gap_in"]),
             float(r["min_closure_clear_in"]),
             r["source"],
+            float(r["min_window_edge_in"]),
+            float(r["window_margin_in"]),
+            float(r["work_zone_in"]),
         )
         for r in data.rows("vault_hardware", "rule")
     }
@@ -501,7 +509,9 @@ class Racking:
     ``WALLS``, as the structure faces unturned), its type (``type``, a slug of
     ``pathways.structures.structure_types``), ``count`` racks of ``rack_in`` set
     ``spacing_mm`` apart and centered on the wall, each with its top ``top_mm`` below the
-    ceiling, the arm ``levels`` every rack carries and the ``closures`` hung between them."""
+    ceiling, the arm ``levels`` every rack carries, the ``closures`` hung between them and
+    the ``windows`` (``pathways.structures.Window``) cast in the wall, which racks and closure
+    brackets must stay clear of."""
 
     structure: str
     wall: str
@@ -512,9 +522,12 @@ class Racking:
     top_mm: float = TOP_MM
     levels: tuple[Level, ...] = ()
     closures: tuple[ClosureMount, ...] = ()
+    windows: tuple[Window, ...] = ()
     name: str = field(default="", compare=False)
 
     def __post_init__(self):
+        if any(w.wall != self.wall for w in self.windows):
+            raise VaultHardwareError(f"{self.structure}: a racking's windows are in its wall.")
         if self.wall not in WALLS:
             raise VaultHardwareError(f"A wall is one of {', '.join(WALLS)}, not {self.wall!r}.")
         structure_type(self.type)
@@ -601,7 +614,8 @@ class Racking:
 
 class Problem(BaseProblem):
     """Something wrong with a racking: its ``kind`` (``spacing``, ``fit``, ``depth``,
-    ``slot``, ``gap``, ``reach``, ``load``, ``closure``), a ``message`` and what it concerns."""
+    ``slot``, ``gap``, ``reach``, ``load``, ``closure``, ``window``), a ``message`` and what it
+    concerns."""
 
 
 def _arm_for(reach_mm: float) -> Arm | None:
@@ -614,7 +628,8 @@ def check(r: Racking, *, rule_slug: str = "typical") -> list[Problem]:
     outside the rack's slots, or too close to the next one for the rule's gap and its
     cables; arms too short for their cables or loaded past their rating (each arm carries
     its cables' weight over one spacing); a closure too close to a rack, an arm level or
-    the floor, or off the wall.
+    the floor, or off the wall; a rack or a closure and its brackets over one of the wall's
+    windows, or less than the closure clearance from it.
 
     Parameters
     ----------
@@ -719,6 +734,28 @@ def check(r: Racking, *, rule_slug: str = "typical") -> list[Problem]:
             out.append(Problem(
                 "closure", f"Closure {c.tag} {why}.", (c.tag,), source=lim.source,
             ))  # fmt: skip
+    for wn in r.windows:
+        u0, u1, z0, z1 = wn.box_mm
+        bottom = r.top_mm + rk.length_mm
+        for i, u in enumerate(pos):
+            if (u + rk.width_mm / 2 > u0 - clear + EPS and u - rk.width_mm / 2 < u1 + clear - EPS
+                    and bottom > z0 - clear + EPS and r.top_mm < z1 + clear - EPS):  # fmt: skip
+                out.append(Problem(
+                    "window",
+                    f"Rack {i + 1} at {u:.0f} mm on {r.structure}'s {r.wall} wall is less than "
+                    f"{clear:.0f} mm from {wn.label}: move the racks or rack another wall.",
+                    (wn.tag, i + 1), source=lim.source,
+                ))  # fmt: skip
+        for c in r.closures:
+            w, h, _ = c.size_mm
+            if (abs(c.u_mm - wn.u_mm) < (w + wn.width_mm) / 2 + clear - EPS
+                    and abs(c.z_mm - wn.z_mm) < (h + wn.height_mm) / 2 + clear - EPS):  # fmt: skip
+                out.append(Problem(
+                    "window",
+                    f"Closure {c.tag} and its brackets are less than {clear:.0f} mm from "
+                    f"{wn.label}.",
+                    (wn.tag, c.tag), source=lim.source,
+                ))  # fmt: skip
     return out
 
 
@@ -744,11 +781,9 @@ def _free_wall(site, s) -> str:
     from .underground import DuctRoute
 
     used = {s.wall_of(w) for w in site.pathways if isinstance(w, DuctRoute) and s.tag in (w.a, w.b)}
-    t = s.structure_type
-    span = {"north": t.inside_length_mm, "south": t.inside_length_mm,
-            "west": t.inside_width_mm, "east": t.inside_width_mm}  # fmt: skip
     free = [w for w in WALLS if w not in used] or list(WALLS)
-    return max(free, key=lambda w: (span[w], -WALLS.index(w)))
+    # a wall with no windows first, then the longest
+    return max(free, key=lambda w: (not s.windows_in(w), s.wall_span_mm(w), -WALLS.index(w)))
 
 
 def rack_wall(
@@ -762,38 +797,40 @@ def rack_wall(
 ) -> Racking:
     """Rack a wall of a site's structure for the cables placed through it and its closures.
 
-        The wall is the longest one no duct route comes in through, unless given. The racks are
-        the longest stock ones that leave ``FLOOR_MM`` under them, as few as the rule's spacing
-        allows, ``INSET_MM`` in from each corner. The cables go ``per_arm`` to an arm, in the order
-        the site places them, each level on the shortest arm that reaches them and far enough
-        below the one above for the rule's gap. Each closure set at the structure hangs centered
-        between two racks, below the lowest arms with the rule's clearance, or, where it is too wide
-    for the space between them, under the racks along the wall.
+    The wall is the longest one that no duct route comes in through and has no window
+    (``Structure.windows``), unless given; the racking carries that wall's windows, which
+    ``check`` keeps the racks and closures clear of. The racks are the longest stock ones that
+    leave ``FLOOR_MM`` under them, as few as the rule's spacing allows, ``INSET_MM`` in from
+    each corner. The cables go ``per_arm`` to an arm, in the order the site places them, each
+    level on the shortest arm that reaches them and far enough below the one above for the
+    rule's gap. Each closure set at the structure hangs centered between two racks, below the
+    lowest arms with the rule's clearance, or, where it is too wide for the space between
+    them, under the racks along the wall.
 
     Parameters
     ----------
-        site
-            A ``spaces.site.Site``.
-        structure
-            The tag of one of its below-grade structures.
-        wall
-            The wall to rack (None: chosen as above).
-        per_arm
-            The most cables on one arm.
-        top_mm
-            From the ceiling to the top of each rack.
-        rule_slug
-            The rule row of ``data/vault_hardware.toml``.
+    site
+        A ``spaces.site.Site``.
+    structure
+        The tag of one of its below-grade structures.
+    wall
+        The wall to rack (None: chosen as above).
+    per_arm
+        The most cables on one arm.
+    top_mm
+        From the ceiling to the top of each rack.
+    rule_slug
+        The rule row of ``data/vault_hardware.toml``.
 
     Returns
     -------
-        Racking
-            The racked wall.
+    Racking
+        The racked wall.
 
     Raises
     ------
-        VaultHardwareError
-            No such structure, or it is not below grade.
+    VaultHardwareError
+        No such structure, or it is not below grade.
     """
     s = _structure(site, structure)
     if not s.below_grade:
@@ -820,7 +857,7 @@ def rack_wall(
             slot += max(gap_slots, math.ceil((od + lim.min_arm_gap_in * IN_MM) / rk.pitch_mm))
         levels.append(Level(a.length_in, slot, group))
     r = Racking(s.tag, wall, s.type, rk.length_in, count, spacing, top_mm, tuple(levels),
-                name=f"{s.tag} {wall} wall racking")  # fmt: skip
+                windows=s.windows_in(wall), name=f"{s.tag} {wall} wall racking")  # fmt: skip
     closures = [c for c in getattr(site, "closures", ()) if c.at == s.tag]
     if closures:
         pos = r.positions_mm
@@ -842,7 +879,7 @@ def rack_wall(
                 z, below = under + clear + h / 2, below + 1
             mounts.append(ClosureMount(c.tag, c.type, round(u, 1), round(z, 1)))
         r = Racking(r.structure, r.wall, r.type, r.rack_in, r.count, r.spacing_mm, r.top_mm,
-                    r.levels, tuple(mounts), name=r.name)  # fmt: skip
+                    r.levels, tuple(mounts), r.windows, name=r.name)  # fmt: skip
     return r
 
 
@@ -881,6 +918,12 @@ _LEVEL = re.compile(
 _CLOSURE = re.compile(
     r"^\s*closure\s+(?P<tag>\S+)\s+(?P<type>[\w.-]+)\s+at\s+(?P<u>[\d.]+)\s*mm\s*,\s*"
     r"(?P<z>[\d.]+)\s*mm\s+down\s*$",
+    re.IGNORECASE,
+)
+_WINDOW = re.compile(
+    r"^\s*(?:window|knockout)\s+(?P<tag>\S+)\s+(?:(?P<kind>knockout|window)\s+)?"
+    r"(?P<w>[\d.]+)\s*[×x]\s*(?P<h>[\d.]+)\s*mm\s+at\s+(?P<u>[\d.]+)\s*mm\s*,\s*"
+    r"(?P<z>[\d.]+)\s*mm\s+down(?:\s*,\s*for\s+(?P<route>\S+))?\s*$",
     re.IGNORECASE,
 )
 
@@ -944,12 +987,13 @@ def _read(text: str) -> tuple[Racking | None, list[LineError]]:
             errors.append(LineError(str(e).split("\n")[0], text, (at + span[0], at + span[1])))
     levels: list[Level] = []
     closures: list[ClosureMount] = []
+    windows: list[Window] = []
     for at, clause in clauses[1:]:
         lead = len(clause) - len(clause.lstrip())
         where = (at + lead, at + len(clause.rstrip()))
         if not clause.strip():
             continue
-        lm, cm = _LEVEL.match(clause), _CLOSURE.match(clause)
+        lm, cm, wm = _LEVEL.match(clause), _CLOSURE.match(clause), _WINDOW.match(clause)
         try:
             if lm:
                 words = [w.strip() for w in (lm["cables"] or "").split(",") if w.strip()]
@@ -958,19 +1002,26 @@ def _read(text: str) -> tuple[Racking | None, list[LineError]]:
             elif cm:
                 closures.append(ClosureMount(cm["tag"], cm["type"], float(cm["u"]),
                                              float(cm["z"])))  # fmt: skip
+            elif wm:
+                windows.append(Window(wm["tag"], head["wall"], float(wm["u"]), float(wm["z"]),
+                                      float(wm["w"]), float(wm["h"]),
+                                      (wm["kind"] or "knockout").lower(),
+                                      wm["route"] or ""))  # fmt: skip
             else:
                 errors.append(LineError(
-                    "After the racks come arm levels and closures, split by semicolons.",
+                    "After the racks come arm levels, closures and windows, split by "
+                    "semicolons.",
                     text, where,
-                    hint="Write 8 in arm at slot 2: F-1 loose-tube-144, or closure SC-1 "
-                    "inline-closure-96 at 914 mm, 1500 mm down.",
+                    hint="Write 8 in arm at slot 2: F-1 loose-tube-144, closure SC-1 "
+                    "inline-closure-96 at 914 mm, 1500 mm down, or window KO-1 knockout "
+                    "460 × 360 mm at 914 mm, 760 mm down.",
                 ))  # fmt: skip
         except ICTDesignError as e:
             errors.append(LineError(str(e).split("\n")[0], text, where))
     if errors:
         return None, errors
     try:
-        r = Racking(levels=tuple(levels), closures=tuple(closures), **head)
+        r = Racking(levels=tuple(levels), closures=tuple(closures), windows=tuple(windows), **head)
     except ICTDesignError as e:
         return None, [LineError(str(e).split("\n")[0], text)]
     return r, []
@@ -979,8 +1030,10 @@ def _read(text: str) -> tuple[Racking | None, list[LineError]]:
 def parse(text: str) -> Racking:
     """A racking from its line of text: the structure's tag, the wall and the structure's
     type, the racks (``3 × 36 in rack at 762 mm``, optionally ``top 305 mm``), then, split by
-    semicolons, each arm level (``8 in arm at slot 2: F-1 loose-tube-144, F-2 18 mm``) and
-    each closure (``closure SC-1 inline-closure-96 at 914 mm, 1500 mm down``).
+    semicolons, each arm level (``8 in arm at slot 2: F-1 loose-tube-144, F-2 18 mm``), each
+    closure (``closure SC-1 inline-closure-96 at 914 mm, 1500 mm down``) and each window in
+    the wall (``window KO-1 knockout 460 × 360 mm at 914 mm, 760 mm down``, optionally
+    ``, for D-1``, the duct route through it).
 
     Raises
     ------
@@ -1025,6 +1078,10 @@ def describe(r: Racking) -> str:
         out.append(f"{lv.arm_in:g} in arm at slot {lv.slot}" + (f": {cables}" if cables else ""))
     for c in r.closures:
         out.append(f"closure {c.tag} {c.type} at {c.u_mm:g} mm, {c.z_mm:g} mm down")
+    for w in r.windows:
+        out.append(f"window {w.tag} {w.kind} {w.width_mm:g} × {w.height_mm:g} mm at "
+                   f"{w.u_mm:g} mm, {w.z_mm:g} mm down"
+                   + (f", for {w.route}" if w.route else ""))  # fmt: skip
     return "; ".join(out)
 
 
@@ -1051,6 +1108,7 @@ DARK_STEEL = "#8f959d"
 CONCRETE = "#ecebe6"
 CABLE = "#1f6fb2"
 CLOSURE = "#3b4450"
+WINDOW = "#ffffff"  # a window or knockout in the wall
 FONT_MM = 28.0
 
 
@@ -1125,10 +1183,10 @@ def parts_drawing(*, title: str = "Vault racking hardware") -> Drawing:
 
 def racking_drawing(r: Racking, *, title: str | None = None) -> Drawing:
     """A racked wall: in elevation, seen from inside, with its racks, the arms at each level
-    and the cables they carry, its closures and their brackets; beside it a section through
-    a rack that shows each arm's reach and the cables on it. Each part is numbered, with the
-    parts list beside it, and the drawing dimensions the racks' spacing, the rack, the arm
-    levels and each arm's reach. To scale, in mm.
+    and the cables they carry, its closures and their brackets and its windows (knockouts
+    dashed); beside it a section through a rack that shows each arm's reach and the cables on
+    it. Each part is numbered, with the parts list beside it, and the drawing dimensions the
+    racks' spacing, the rack, the arm levels and each arm's reach. To scale, in mm.
 
     Parameters
     ----------
@@ -1160,6 +1218,11 @@ def racking_drawing(r: Racking, *, title: str | None = None) -> Drawing:
     d.add(Rect(0, 0, span, depth, fill=CONCRETE, stroke=INK, width=1.6))
     d.add(Text(span / 2, depth + FONT_MM * 1.4, f"{r.wall.capitalize()} wall, seen from inside",
                small, color=MUTED))  # fmt: skip
+    for wn in r.windows:
+        u0, _, z0, _ = wn.box_mm
+        d.add(Rect(u0, z0, wn.width_mm, wn.height_mm, fill=WINDOW, stroke=INK, width=0.8,
+                   dash=wn.kind == "knockout", title=wn.label))  # fmt: skip
+        d.add(Text(wn.u_mm, wn.z_mm + small * 0.35, wn.tag, small, color=INK))
     pos = r.positions_mm
     for u in pos:
         _rack_side(d, u, r.top_mm, rk, slots=False)
