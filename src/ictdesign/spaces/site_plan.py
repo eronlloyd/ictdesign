@@ -602,16 +602,8 @@ def _structure_of(site: Site, tag: str):
 
 
 def _wall(s, w) -> str:
-    """The wall of structure ``s`` that duct route ``w`` comes in through: ``east``, ``west``
-    (its ends) or ``north``, ``south`` (its sides), as the structure faces unturned."""
-    p, q = (w.points[0], w.points[1]) if w.a == s.tag else (w.points[-1], w.points[-2])
-    a = math.radians(s.rotation_deg)
-    vx, vy = q[0] - p[0], q[1] - p[1]  # from the structure out along the route
-    along = vx * math.cos(a) - vy * math.sin(a)
-    across = vx * math.sin(a) + vy * math.cos(a)  # +: south
-    if abs(along) >= abs(across):
-        return "east" if along > 0 else "west"
-    return "south" if across > 0 else "north"
+    """The wall of structure ``s`` that duct route ``w`` comes in through."""
+    return s.wall_of(w)
 
 
 def butterfly(site: Site, structure: str, *, title: str | None = None,

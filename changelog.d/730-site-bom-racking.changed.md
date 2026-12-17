@@ -1,0 +1,1 @@
+`spaces.site_bom` now counts each maintenance hole's racking hardware (`pathways.vault_hardware.rackings`). New `Structure.wall_of(route)` names the wall a duct route comes in through, which the butterfly drawing now uses.

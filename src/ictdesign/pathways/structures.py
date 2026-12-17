@@ -433,6 +433,38 @@ class Structure:
         """Its center on the site plan."""
         return (self.x_mm, self.y_mm)
 
+    def wall_of(self, route) -> str:
+        """The wall a duct route comes in through: ``east`` or ``west`` (the ends of its
+        length) or ``north`` or ``south`` (its sides), as the structure faces unturned.
+
+        Parameters
+        ----------
+        route
+            A ``pathways.underground.DuctRoute`` that starts or ends at this structure.
+
+        Returns
+        -------
+        str
+            The wall.
+
+        >>> from ictdesign.pathways.underground import DuctRoute
+        >>> mh = Structure("MH-1", 0, 0, "mh-4x6x7-h20")
+        >>> mh.wall_of(DuctRoute("D-1", ((-50000, 0), (0, 0)), a="HQ", b="MH-1"))
+        'west'
+        """
+        p, q = (
+            (route.points[0], route.points[1])
+            if route.a == self.tag
+            else (route.points[-1], route.points[-2])
+        )
+        a = math.radians(self.rotation_deg)
+        vx, vy = q[0] - p[0], q[1] - p[1]  # from the structure out along the route
+        along = vx * math.cos(a) - vy * math.sin(a)
+        across = vx * math.sin(a) + vy * math.cos(a)  # +: south
+        if abs(along) >= abs(across):
+            return "east" if along > 0 else "west"
+        return "south" if across > 0 else "north"
+
     def outline(self) -> tuple[tuple[float, float], ...]:
         """Its inside outline on the site plan, turned by ``rotation_deg``.
 

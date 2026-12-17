@@ -1,0 +1,115 @@
+# Racking hardware for maintenance holes, hand holes and vaults: the cable racks (stanchions)
+# set on the walls, the arms (hooks) that carry cables off them, the saddles cables rest in,
+# the brackets that hold splice closures on a wall, and the anchors that fix them all to the
+# concrete. Read by ictdesign.pathways.vault_hardware (#730).
+#
+# [[rack]]: a cable rack by its length, with the pitch of its arm slots, how far apart its
+# anchors are, and its width as drawn. [[arm]]: a rack arm by its length (how far it reaches
+# off the wall) and the load it is rated to carry at its tip. [[part]]: one other piece.
+# [[rule]]: planning limits a racking is checked against.
+#
+# Sizes and ratings are generic, typical of makers' catalogs of nonmetallic and galvanized
+# steel racking and of utility construction standards: not a product. Check them against the
+# products and the owner's standards a project uses (needs validation, #730).
+
+[[rack]]
+length_in = 18
+slot_pitch_in = 1.5
+anchors = 2
+width_in = 1.5
+source = "Generic: 18 in cable rack (stanchion), arm slots every 1-1/2 in, two anchors, as makers' racking catalogs list it; needs validation"
+
+[[rack]]
+length_in = 24
+slot_pitch_in = 1.5
+anchors = 2
+width_in = 1.5
+source = "Generic: 24 in cable rack (stanchion), arm slots every 1-1/2 in, two anchors, as makers' racking catalogs list it; needs validation"
+
+[[rack]]
+length_in = 36
+slot_pitch_in = 1.5
+anchors = 3
+width_in = 1.5
+source = "Generic: 36 in cable rack (stanchion), arm slots every 1-1/2 in, three anchors, as makers' racking catalogs list it; needs validation"
+
+[[rack]]
+length_in = 48
+slot_pitch_in = 1.5
+anchors = 3
+width_in = 1.5
+source = "Generic: 48 in cable rack (stanchion), arm slots every 1-1/2 in, three anchors, as makers' racking catalogs list it; needs validation"
+
+[[rack]]
+length_in = 60
+slot_pitch_in = 1.5
+anchors = 4
+width_in = 1.5
+source = "Generic: 60 in cable rack (stanchion), arm slots every 1-1/2 in, four anchors, as makers' racking catalogs list it; needs validation"
+
+[[arm]]
+length_in = 4
+rated_lbf = 300
+source = "Generic: 4 in cable rack arm (hook), load rated at its tip, as makers' racking catalogs list it; needs validation"
+
+[[arm]]
+length_in = 6
+rated_lbf = 300
+source = "Generic: 6 in cable rack arm (hook), load rated at its tip, as makers' racking catalogs list it; needs validation"
+
+[[arm]]
+length_in = 8
+rated_lbf = 250
+source = "Generic: 8 in cable rack arm (hook), load rated at its tip, as makers' racking catalogs list it; needs validation"
+
+[[arm]]
+length_in = 10
+rated_lbf = 250
+source = "Generic: 10 in cable rack arm (hook), load rated at its tip, as makers' racking catalogs list it; needs validation"
+
+[[arm]]
+length_in = 12
+rated_lbf = 200
+source = "Generic: 12 in cable rack arm (hook), load rated at its tip, as makers' racking catalogs list it; needs validation"
+
+[[arm]]
+length_in = 14
+rated_lbf = 200
+source = "Generic: 14 in cable rack arm (hook), load rated at its tip, as makers' racking catalogs list it; needs validation"
+
+[[part]]
+slug = "cable-saddle"
+label = "cable saddle"
+kind = "saddle"
+level = "hardware"
+length_in = 3.0
+width_in = 1.5
+thickness_in = 0.5
+source = "Generic: nonmetallic cable saddle that a cable rests in on a rack arm, as makers' racking catalogs list it; needs validation"
+
+[[part]]
+slug = "wedge-anchor-1-2in"
+label = "wedge anchor, 1/2 in × 3-3/4 in, with nut and washer"
+kind = "anchor"
+level = "hardware"
+length_in = 3.75
+width_in = 0.5
+thickness_in = 0.5
+source = "Generic: 1/2 in × 3-3/4 in galvanized wedge anchor with its nut and washer, for racks and brackets on concrete walls, as anchor makers' catalogs list it; needs validation"
+
+[[part]]
+slug = "closure-bracket"
+label = "splice closure wall bracket"
+kind = "closure-bracket"
+level = "accessory"
+length_in = 10.0
+width_in = 2.0
+thickness_in = 3.0
+source = "Generic: steel wall bracket holding a splice closure off a vault wall, two anchors each, as makers' catalogs list it; needs validation"
+
+[[rule]]
+slug = "typical"
+max_rack_spacing_in = 36
+min_arm_gap_in = 3
+min_closure_clear_in = 6
+source = "Typical utility and telecom practice for racking maintenance holes and vaults: racks no more than about 3 ft apart, arms at least 3 in apart, 6 in clear round a closure; needs validation"

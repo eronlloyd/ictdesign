@@ -80,6 +80,7 @@ nav = [
     { "Guy a pole line and check its poles" = "howto/pole-guys.md" },
     { "Bond and locate outside plant" = "howto/osp-bond-locate.md" },
     { "Build pole attachments" = "howto/pole-hardware.md" },
+    { "Rack a vault wall" = "howto/vault-hardware.md" },
     { "Chart a design's numbers" = "howto/charts.md" },
     { "Set equations on a drawing" = "howto/equations.md" },
     { "Make a reference sheet" = "howto/reference-sheets.md" },
@@ -122,6 +123,7 @@ nav = [
       { "pathways.systems" = "reference/pathways/systems.md" },
       { "pathways.tray" = "reference/pathways/tray.md" },
       { "pathways.underground" = "reference/pathways/underground.md" },
+      { "pathways.vault_hardware" = "reference/pathways/vault_hardware.md" },
     ] },
     { "Cabling" = [
       "reference/cabling/index.md",
@@ -482,6 +484,7 @@ nav = [
       { "tray_sections.toml" = "reference/data/tray_sections.md" },
       { "underground.toml" = "reference/data/underground.md" },
       { "ups.toml" = "reference/data/ups.md" },
+      { "vault_hardware.toml" = "reference/data/vault_hardware.md" },
     ] },
   ] },
   # reference: end

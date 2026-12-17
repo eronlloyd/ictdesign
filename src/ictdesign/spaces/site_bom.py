@@ -8,6 +8,8 @@ keyed by what it is and its name, placed where it stands:
 * each structure, by its type (``generic:handhole-30x48x36-t22``), and each pole by material,
   length and class (``generic:pole-wood-12.2m-class-4``);
 * each guy's strand, by its length from its attachment to its anchor (m), and its anchor;
+* each maintenance hole's racking (``pathways.vault_hardware.rackings``): the cable racks,
+  arms, saddles, anchors and closure brackets on the wall its cables run along;
 * each pole's attachment hardware (``pathways.pole_hardware.attachments``): the strand
   clamps, dead-ends and guy attachments its spans and guys need, bolts, washers and nuts;
 * each duct route's ducts (m of duct: ducts times length, by conduit type and size) and
@@ -104,6 +106,12 @@ def occurrences(site: Site) -> list[Occurrence]:
                 f"structure:{s.tag}", _part(t.slug, t.label, s.kind, source=t.source), _at(s.point)
             )
         )
+    from ..pathways.vault_hardware import rackings
+
+    for r in rackings(site):
+        s = next(s for s in site.structures if s.tag == r.structure)
+        out.append(Occurrence(f"structure:{r.structure}/racking:{r.wall}", r.assembly_type(),
+                              _at(s.point)))  # fmt: skip
     from ..pathways.pole_hardware import attachments
 
     hardware: dict[str, list] = {}
