@@ -712,7 +712,7 @@ def check(r: Racking, *, rule_slug: str = "typical") -> list[Problem]:
             for lv in r.levels:
                 z = r.level_z_mm(lv)
                 top = z - max((cb.diameter_mm for cb in lv.cables), default=0.0)
-                if z1 + clear > top + EPS and z0 - clear < z + EPS:
+                if z1 + clear > top + EPS and z0 - clear < z - EPS:
                     why = f"is less than {clear:.0f} mm from the arms at slot {lv.slot}"
                     break
         if why:

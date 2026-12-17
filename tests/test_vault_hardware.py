@@ -123,6 +123,10 @@ def test_check_finds_spacing_depth_slots_gap_reach_load_and_closure_clearance():
     assert "from a rack" in vh.check(near)[0].message
     under = vh.parse(f"{HEAD}; closure SC-1 inline-closure-96 at 914 mm, 1700 mm down")
     assert vh.check(under) == []
+    # a dome hung exactly the clearance below the lowest arms (slot 2 at 381 mm) is clear of them
+    arms = f"{HEAD}; 4 in arm at slot 2: C-1 25 mm; closure SC-1 dome-closure-144 at 610 mm"
+    assert vh.check(vh.parse(f"{arms}, 813.6 mm down")) == []
+    assert "from the arms at slot 2" in vh.check(vh.parse(f"{arms}, 790 mm down"))[0].message
     floor = vh.parse(f"{HEAD}; closure SC-1 inline-closure-96 at 914 mm, 2050 mm down")
     assert "off the floor" in vh.check(floor)[0].message
 
