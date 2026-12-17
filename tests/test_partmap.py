@@ -196,3 +196,18 @@ def test_a_part_drawn_as_a_group_keeps_its_id_on_a_sheet():
     assert rack.view == "1"
     x, _ = page.views[0].to_model(rack.box_mm[0], rack.box_mm[1] + rack.box_mm[3])
     assert x == pytest.approx(4000, abs=1)
+
+
+def test_a_callout_points_with_the_start_of_its_leader():
+    from dataclasses import replace
+
+    pdf = pdf_pages([_sheet()], invariant=True, part_map=True)
+    note = read_markups(add_markup(pdf, 0, kind="text", box_mm=(300, 200, 40, 10), text="Fix"))[0]
+    # as Revu writes a callout: CL runs from what it points to (in rack A02) to the text box
+    callout = replace(note, kind="callout", points_mm=((120, 55), (250, 190), (300, 205)))
+    assert locate(callout, read_part_map(pdf)).parts == (("rack-A02", 0.9),)
+    arrow = replace(note, kind="arrow", points_mm=((120, 55), (300, 205)),
+                    raw=(("LE", "['/OpenArrow', '/None']"),))  # fmt: skip
+    assert locate(arrow, read_part_map(pdf)).parts == (("rack-A02", 0.9),)
+    plain = replace(arrow, raw=())  # no line endings recorded: the last point
+    assert locate(plain, read_part_map(pdf)).parts == ()

@@ -136,6 +136,38 @@ def _names(text: str, part_id: str) -> bool:
     return any(re.search(rf"(?<![\w-]){re.escape(n)}(?![\w-])", text, re.I) for n in names)
 
 
+def _tips(markup: Markup) -> tuple[tuple[float, float], ...]:
+    """The points an arrow or a callout's leader points at, on the sheet in mm.
+
+    A callout's leader (``CL``) starts at what it points to and ends at its text box, so its
+    tip is the first point. A line's arrowheads are where its line endings (``LE``, start then
+    end) aren't ``None``; with none recorded, the last point, as ``add_markup`` draws arrows.
+
+    Parameters
+    ----------
+    markup
+        The markup.
+
+    Returns
+    -------
+    tuple[tuple[float, float], ...]
+        The tips; empty for any other kind, or a markup with no points.
+    """
+    pts = markup.points_mm
+    if not pts or markup.kind not in ("arrow", "callout"):
+        return ()
+    if markup.kind == "callout":
+        return (pts[0],)
+    ends = str(dict(markup.raw).get("LE", ""))
+    names = [e.strip(" '[]/") for e in ends.split(",")] if ends else []
+    if len(names) == 2 and len(pts) >= 2:
+        out = tuple(p for p, e in zip((pts[0], pts[-1]), names, strict=True)
+                    if e and e != "None")  # fmt: skip
+        if out:
+            return out
+    return (pts[-1],)
+
+
 def locate(markup: Markup, part_map: PartMap | None) -> Located:
     """Where ``markup`` is and which parts it is about, by the part map of its PDF.
 
@@ -157,7 +189,7 @@ def locate(markup: Markup, part_map: PartMap | None) -> Located:
     cx, cy = markup.center_mm
     view = page.view_at(cx, cy)
     at = view.to_model(cx, cy) if view is not None and view.transform[0] else None
-    ends = markup.points_mm[-1:] if markup.kind in ("arrow", "callout") else ()
+    ends = _tips(markup)
     scored = []
     for part in page.parts:
         covered = _overlap(markup.box_mm, part.box_mm)

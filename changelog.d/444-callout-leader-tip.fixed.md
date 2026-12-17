@@ -1,0 +1,1 @@
+A callout now points with the start of its leader, as the PDF format and Revu write it, so `markups.locate` ties a Revu callout to the part its arrow touches instead of the part under its text box; an arrow points with the ends that carry an arrowhead (`LE`).
