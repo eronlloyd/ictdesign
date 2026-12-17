@@ -98,3 +98,4 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`tray_sections.toml`](tray_sections.md) | section | 5 |  |
 | [`underground.toml`](underground.md) | formation, rule | 5 | provisional |
 | [`ups.toml`](ups.md) | mode, factor | 7 | provisional |
+| [`vault_hardware.toml`](vault_hardware.md) | rack, arm, part, rule | 15 |  |

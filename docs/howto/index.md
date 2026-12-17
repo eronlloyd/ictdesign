@@ -104,6 +104,9 @@ the [tutorial](../intro/tutorial01.md).
   warning tape, and the strand, closure and entrance bonds.
 - [Build pole attachments](pole-hardware.md): pole line hardware drawn part by part, the
   usual attachments sized to the pole, written as text, checked and counted for a site.
+- [Rack a vault wall](vault-hardware.md): cable racks, arms, saddles, anchors and closure
+  brackets on a maintenance hole's wall, racked for the cables through it, checked, drawn in
+  elevation and section, and counted for a site.
 - [Chart a design's numbers](charts.md): bar charts (grouped, stacked or across the page)
   and line charts, layered like every other drawing and placed on a sheet beside it.
 - [Set equations on a drawing](equations.md): fractions, subscripts, powers, roots and
