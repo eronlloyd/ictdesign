@@ -325,7 +325,7 @@ def find_flattened(pdf: bytes | str | Path, clean: bytes | str | Path | None = N
                 found.append(Markup(
                     id=f"p{i + 1}-f{n}", page=i, sheet=names[i], kind="flattened",
                     subtype="", box_pt=(min(xs), min(ys), max(xs), max(ys)), box_mm=box,
-                    text=" ".join(words), number=n,
+                    text=" ".join(words), number=n, flattened=True,
                     raw=(("found", "against the clean copy" if clean_reader else "by color"),),
                 ))  # fmt: skip
     finally:

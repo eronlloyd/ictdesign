@@ -114,7 +114,8 @@ def _sha256(path: Path) -> tuple[str, int]:
     return h.hexdigest(), size
 
 
-def read_file(path: str | Path, *, sha256: str = "", max_mb: float = 200.0) -> FileResult:
+def read_file(path: str | Path, *, sha256: str = "", max_mb: float = 200.0,
+              flattened: bool = False) -> FileResult:  # fmt: skip
     """Read one PDF's markups, catching what stops it: the result carries the error instead
     of raising, so a batch carries on.
 
@@ -126,6 +127,9 @@ def read_file(path: str | Path, *, sha256: str = "", max_mb: float = 200.0) -> F
         Its SHA-256, if already known.
     max_mb
         Files larger than this are not read.
+    flattened
+        Also look for flattened markups, by color (``find_flattened`` with no clean copy);
+        they come after the live ones, ``flattened`` True. Needs ``ictdesign[markups]``.
 
     Returns
     -------
@@ -152,6 +156,15 @@ def read_file(path: str | Path, *, sha256: str = "", max_mb: float = 200.0) -> F
             return FileResult(str(path), digest, size, error="encrypted")
         pages = len(reader.pages)
         ms = read_markups(data)
+        if flattened:
+            from dataclasses import replace
+
+            from .flat import find_flattened
+
+            last: dict[int, int] = {}  # numbered on after the page's live markups
+            for m in ms:
+                last[m.page] = max(last.get(m.page, 0), m.number)
+            ms += [replace(f, number=f.number + last.get(f.page, 0)) for f in find_flattened(data)]
     except MarkupError as e:
         return FileResult(str(path), digest, size, error=str(e), read_s=_since(start))
     except Exception as e:
@@ -164,11 +177,14 @@ def _since(start: float) -> float:
     return round(time.perf_counter() - start, 3)
 
 
-def _worker(path: str, sha256: str, max_mb: float, queue) -> None:  # pragma: no cover
-    queue.put(read_file(path, sha256=sha256, max_mb=max_mb))  # runs in a child process
+def _worker(
+    path: str, sha256: str, max_mb: float, flattened: bool, queue
+) -> None:  # pragma: no cover  (runs in a child process)
+    queue.put(read_file(path, sha256=sha256, max_mb=max_mb, flattened=flattened))
 
 
-def _in_processes(todo: list[tuple[Path, str]], jobs: int, timeout_s: float, max_mb: float):
+def _in_processes(todo: list[tuple[Path, str]], jobs: int, timeout_s: float, max_mb: float,
+                  flattened: bool = False):  # fmt: skip
     """Read ``todo`` in up to ``jobs`` child processes, a process a file, so one that hangs
     is stopped at ``timeout_s`` without stopping the rest. Yields results as they finish."""
     import multiprocessing as mp
@@ -181,7 +197,8 @@ def _in_processes(todo: list[tuple[Path, str]], jobs: int, timeout_s: float, max
         while pending and len(running) < jobs:
             path, digest = pending.pop()
             q = ctx.Queue()
-            proc = ctx.Process(target=_worker, args=(str(path), digest, max_mb, q), daemon=True)
+            proc = ctx.Process(target=_worker, args=(str(path), digest, max_mb, flattened, q),
+                               daemon=True)  # fmt: skip
             proc.start()
             running[str(path)] = (proc, q, time.perf_counter(), digest)
         done = []
@@ -216,7 +233,7 @@ def _size(path: str) -> int:
 
 def scan(paths: Iterable[str | Path], db: str | Path | Store, *, exclude: Iterable[str] = (),
          jobs: int = 1, timeout_s: float = 0.0, max_mb: float = 200.0, force: bool = False,
-         retry_failed: bool = False,
+         retry_failed: bool = False, flattened: bool = False,
          progress: Callable[[int, int, FileResult | None], None] | None = None) -> Run:  # fmt: skip
     """Read the markups of every PDF under ``paths`` into the store ``db``.
 
@@ -240,6 +257,9 @@ def scan(paths: Iterable[str | Path], db: str | Path | Store, *, exclude: Iterab
     retry_failed
         Read again the unchanged files that failed last time (left alone by default, so a
         file that times out doesn't cost the limit on every run).
+    flattened
+        Also look for flattened markups in each file, by color (``read_file``). Files read
+        before without looking are read again.
     progress
         Called after each file with (files done, files to do, its result; None for one
         skipped as unchanged).
@@ -256,7 +276,7 @@ def scan(paths: Iterable[str | Path], db: str | Path | Store, *, exclude: Iterab
         run = Run(seen=len(files))
         run.id = store.start_run({"paths": [str(p) for p in paths], "exclude": list(exclude),
                                   "jobs": jobs, "timeout_s": timeout_s, "max_mb": max_mb,
-                                  "force": force})  # fmt: skip
+                                  "force": force, "flattened": flattened})  # fmt: skip
         todo: list[tuple[Path, str]] = []
         done = 0
         for f in files:
@@ -267,7 +287,9 @@ def scan(paths: Iterable[str | Path], db: str | Path | Store, *, exclude: Iterab
             if (
                 not force
                 and digest
-                and not store.changed(str(f), digest, retry_failed=retry_failed)
+                and not store.changed(
+                    str(f), digest, retry_failed=retry_failed, flattened=flattened
+                )
             ):
                 record = store.file(str(f))
                 if record is not None and record.status == "failed":
@@ -281,13 +303,14 @@ def scan(paths: Iterable[str | Path], db: str | Path | Store, *, exclude: Iterab
             else:
                 todo.append((f, digest))
         if jobs > 1 or timeout_s:
-            results = _in_processes(todo, max(1, jobs), timeout_s, max_mb)
+            results = _in_processes(todo, max(1, jobs), timeout_s, max_mb, flattened)
         else:
-            results = (read_file(f, sha256=d, max_mb=max_mb) for f, d in todo)
+            results = (read_file(f, sha256=d, max_mb=max_mb, flattened=flattened)
+                       for f, d in todo)  # fmt: skip
         for r in results:
             store.put_file(r.path, sha256=r.sha256, size_bytes=r.size_bytes, pages=r.pages,
                            markups=list(r.markups), error=r.error, read_s=r.read_s,
-                           run=run.id)  # fmt: skip
+                           run=run.id, flattened=flattened)  # fmt: skip
             run.read += 1
             run.markups += len(r.markups)
             if r.error:

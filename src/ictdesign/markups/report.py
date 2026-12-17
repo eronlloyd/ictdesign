@@ -29,8 +29,8 @@ from .read import Markup, crop_png, page_png
 __all__ = ["COLUMNS", "punch_list", "report_pdf", "rows", "summary", "to_csv", "to_json"]
 
 COLUMNS = ("sheet", "page", "number", "id", "kind", "subject", "author", "created", "status",
-           "open", "layer", "color", "text", "replies", "x_mm", "y_mm", "width_mm", "height_mm",
-           "columns")  # fmt: skip
+           "open", "flattened", "layer", "color", "text", "replies", "x_mm", "y_mm", "width_mm",
+           "height_mm", "columns")  # fmt: skip
 
 
 def _when(d: datetime | None) -> str:
@@ -62,7 +62,8 @@ def rows(markups: list[Markup]) -> list[dict[str, object]]:
             "sheet": m.sheet, "page": m.page + 1, "number": m.number or seen[m.page], "id": m.id,
             "kind": m.kind, "subject": m.subject, "author": m.author,
             "created": _when(m.created or m.modified), "status": m.status or "Open",
-            "open": m.open, "layer": m.layer, "color": m.color, "text": m.text,
+            "open": m.open, "flattened": m.flattened, "layer": m.layer, "color": m.color,
+            "text": m.text,
             "replies": " / ".join(f"{r.author}: {r.text}" for r in m.replies if r.text),
             "x_mm": x, "y_mm": y, "width_mm": w, "height_mm": h,
             "columns": " | ".join(m.columns),
