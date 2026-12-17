@@ -518,11 +518,12 @@ def fold(src: Drawing, t: Transform, styles: dict[str, Style], *, min_width: flo
 
 def _walk_links(src: Drawing, items, t: Transform, layer: str, link):
     """``src.walk()`` with the innermost group or placed component that links somewhere
-    (``Meta.href``) above each shape, so ``fold`` keeps the link round what it folds."""
+    (``Meta.href``) or names a part (``Meta.id``) above each shape, so ``fold`` keeps the link
+    and the part's id (for the part map) round what it folds."""
     for it in items:
         if isinstance(it, (Group, Use)):
             inner = it.items if isinstance(it, Group) else it.component.items
-            here = it if it.meta.href else link
+            here = it if (it.meta.href or it.meta.id) else link
             yield from _walk_links(src, inner, t @ it.transform, src.layer_of(it, layer), here)
         else:
             yield it, t, src.layer_of(it, layer), link
