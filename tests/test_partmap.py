@@ -211,3 +211,17 @@ def test_a_callout_points_with_the_start_of_its_leader():
     assert locate(arrow, read_part_map(pdf)).parts == (("rack-A02", 0.9),)
     plain = replace(arrow, raw=())  # no line endings recorded: the last point
     assert locate(plain, read_part_map(pdf)).parts == ()
+
+
+@pytest.mark.parametrize("rotate", [90, 180, 270])
+def test_locate_on_a_sheet_turned_in_a_viewer(rotate):
+    pdf = pdf_pages([_sheet()], invariant=True, part_map=True)
+    marked = add_markup(pdf, 0, kind="cloud", box_mm=(35, 40, 50, 30), text="Clearance")
+    w = pypdf.PdfWriter(clone_from=io.BytesIO(marked))
+    w.pages[0].rotate(rotate)  # as Revu does when a reviewer turns the sheet
+    buf = io.BytesIO()
+    w.write(buf)
+    [m] = read_markups(buf.getvalue())
+    assert m.box_mm != pytest.approx((35, 40, 50, 30), abs=1)  # shown turned
+    spot = locate(m, read_part_map(buf.getvalue()))
+    assert spot.markup == m and spot.parts == (("rack-A01", 1.0),)

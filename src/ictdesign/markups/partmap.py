@@ -168,6 +168,59 @@ def _tips(markup: Markup) -> tuple[tuple[float, float], ...]:
     return (pts[-1],)
 
 
+def _turned(box_pt, w_pt: float, h_pt: float, rot: int) -> tuple[float, float, float, float]:
+    """``box_pt`` (x0, y0, x1, y1 in page points, y up) as a viewer turned by ``rot`` shows
+    it, in points from the top left: what ``read._Frame.box`` gives, before mm."""
+    pts = []
+    for x in (box_pt[0], box_pt[2]):
+        for y in (box_pt[1], box_pt[3]):
+            u, v = x, y
+            if rot == 90:
+                u, v = v, w_pt - u
+            elif rot == 180:
+                u, v = w_pt - u, h_pt - v
+            elif rot == 270:
+                u, v = h_pt - v, u
+            pts.append((u, (w_pt if rot in (90, 270) else h_pt) - v))
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    return min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys)
+
+
+def _upright(markup: Markup, page: Page) -> Markup:
+    """The markup in the drawing's own frame. A page turned in a viewer (``/Rotate``, as Revu
+    sets when a sheet is rotated) shows markups turned, while the part map stays as drawn; the
+    turn is the one that maps the markup's page points onto its box as shown."""
+    from dataclasses import replace
+
+    from .read import PT_TO_MM
+
+    w_mm, h_mm = page.size_mm
+    if not (w_mm and h_mm) or len(markup.box_pt) != 4:
+        return markup
+    w_pt, h_pt = w_mm / PT_TO_MM, h_mm / PT_TO_MM
+    shown = tuple(v / PT_TO_MM for v in markup.box_mm)
+    for rot in (90, 180, 270):
+        if all(abs(a - b) < 1.0 for a, b in zip(_turned(markup.box_pt, w_pt, h_pt, rot), shown,
+                                                strict=True)):  # fmt: skip
+            break
+    else:
+        return markup  # upright already, or a turn we can't tell
+
+    def back(x_mm: float, y_mm: float) -> tuple[float, float]:
+        u, v = x_mm / PT_TO_MM, (w_pt if rot in (90, 270) else h_pt) - y_mm / PT_TO_MM
+        if rot == 90:
+            u, v = w_pt - v, u
+        elif rot == 180:
+            u, v = w_pt - u, h_pt - v
+        else:
+            u, v = v, h_pt - u
+        return u * PT_TO_MM, (h_pt - v) * PT_TO_MM
+
+    x0, y0, x1, y1 = markup.box_pt
+    box = (x0 * PT_TO_MM, (h_pt - y1) * PT_TO_MM, (x1 - x0) * PT_TO_MM, (y1 - y0) * PT_TO_MM)
+    return replace(markup, box_mm=box, points_mm=tuple(back(*q) for q in markup.points_mm))
+
+
 def locate(markup: Markup, part_map: PartMap | None) -> Located:
     """Where ``markup`` is and which parts it is about, by the part map of its PDF.
 
@@ -186,6 +239,7 @@ def locate(markup: Markup, part_map: PartMap | None) -> Located:
     page = part_map.page(markup.page) if part_map is not None else None
     if page is None:
         return Located(markup, markup.sheet)
+    shown, markup = markup, _upright(markup, page)  # a page turned in a viewer
     cx, cy = markup.center_mm
     view = page.view_at(cx, cy)
     at = view.to_model(cx, cy) if view is not None and view.transform[0] else None
@@ -201,4 +255,4 @@ def locate(markup: Markup, part_map: PartMap | None) -> Located:
         if score > 0:
             scored.append((part.id, round(score, 3)))
     scored.sort(key=lambda s: (-s[1], s[0]))
-    return Located(markup, page.sheet or markup.sheet, view, at, tuple(scored))
+    return Located(shown, page.sheet or markup.sheet, view, at, tuple(scored))
