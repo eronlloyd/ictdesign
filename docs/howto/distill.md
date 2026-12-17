@@ -1,0 +1,214 @@
+# Distill a standard's section into provisions
+
+A design check needs a code's numbers, not only its meaning: 0.9 m of working space, when
+the voltage to ground is at most 150 V. This recipe turns one section of a code or standard
+into [provisions](provisions.md) that carry those numbers as value rows, checks the draft
+against the section's text by machine, and has a person review every value. It uses
+[`provisions`](../reference/provisions.md) and [`distill`](../reference/distill.md); the
+design is discussed in [#744](https://github.com/eronlloyd/ictdesign/issues/744).
+
+Keep the section's text on your own machine. It never goes into git, an issue or a
+pull request, and a paid standard least of all. The rows hold a summary in your own words,
+the clause cited and the numbers with their units: never the document's sentences or its
+tables.
+
+## 1. Read the section's text
+
+`read_source` splits the text at each line that starts with a clause designation
+(`4.2.1`, `1910.303(g)(1)(i)`, `Table 4-1`), after any Markdown heading or emphasis marks, so
+notes kept in Markdown read as they are. Here is a short section written for this guide:
+
+```pycon
+>>> from ictdesign.distill import read_source
+>>> src = read_source("""
+... ## 4.2 Aisles
+... 4.2.1 An aisle shall be at least 1.2 m (4 ft) wide, or 1.5 m (5 ft) over a raised floor.
+... 4.2.2 A row should not exceed 16 m (53 ft) between exits.
+... 4.2.3 Rooms taller than 3.7 m (12 ft) need room for a lift.
+... """)
+>>> src.clauses()
+['4.2', '4.2.1', '4.2.2', '4.2.3']
+
+```
+
+On your machine, read the file instead: `read_source(Path("section.md").read_text())`.
+
+## 2. Draft the rows
+
+Write one `[[provision]]` per discrete point and one `[[provision.value]]` per number it
+fixes. Each value names its quantity with the unit last (`width_mm`), says how a design must
+compare with it (`op`), gives the number in that unit, and writes it as the document does in
+`stated`, so a reviewer can find it. `when` says which row applies; a number that only says
+when the provision applies is a `threshold`. Every row starts `proposed`, and
+`extracted_by` says who drafted it: a person's name, or `agent` for a draft an agent wrote.
+
+```pycon
+>>> from ictdesign.provisions import loads
+>>> draft = loads("""
+... format = "ictdesign.provisions"
+... schema = 1
+...
+... [document]
+... slug = "sample"
+... name = "A sample standard"
+... edition = "1"
+... source = "Written for this guide"
+...
+... [[provision]]
+... point = "aisle-width"
+... clause = "4.2.1"
+... kind = "requirement"
+... summary = "Aisles wide enough, wider over a raised floor"
+... extracted_by = "agent"
+... source = "Sample 4.2.1"
+...
+... [[provision.value]]
+... name = "width_mm"
+... op = ">="
+... value = 1200
+... when = "not raised_floor"
+... stated = "1.2 m (4 ft)"
+...
+... [[provision.value]]
+... name = "width_mm"
+... op = ">="
+... value = 1500
+... when = "raised_floor"
+... stated = "1.5 m (5 ft)"
+...
+... [[provision]]
+... point = "row-length"
+... clause = "4.2.2"
+... kind = "recommendation"
+... summary = "Rows short enough to leave quickly"
+... extracted_by = "agent"
+... source = "Sample 4.2.2"
+...
+... [[provision.value]]
+... name = "row_length_mm"
+... op = ">="
+... value = 1600
+... stated = "16 m (53 ft)"
+... """)
+>>> draft.limit("aisle-width", "width_mm", {"raised_floor": True}).value
+1500
+
+```
+
+`limit` gives the one row that applies to a subject, so a drawing test reads its limit
+from the provision it reports against.
+
+## 3. Check the draft by machine
+
+`verify` compares the draft with the text: a clause the text doesn't have, a stated value
+its clause doesn't hold, a value that doesn't convert from what is stated, two units that
+disagree, a summary that repeats a run of the text's words, words around a value that point
+the other way from its `op`, verbs that don't fit the `kind`, and numbers in a cited clause
+that no row states. The draft above has two mistakes and leaves a number out:
+
+```pycon
+>>> from ictdesign.distill import verify
+>>> for p in verify(draft, src):
+...     print(p.kind, "|", p.message)
+op | sample:1/row-length row_length_mm: the text near “16 m (53 ft)” reads as a maximum, but the op is >=.
+conversion | sample:1/row-length row_length_mm: “16 m (53 ft)” is 16000 mm, but the value is 1600.
+
+```
+
+Section 4.2.3 isn't cited, so its 3.7 m is not reported; cite every clause you distill. Fix
+the draft and run `verify` again until it reports only what a person should decide.
+
+## 4. Review every value
+
+A machine check catches wrong numbers, units, clauses and quotes. It can't tell whether a
+row's condition picks the right cases or whether a clause was read the right way, so a
+person checks every value against the document. `review_csv` gives the sheet, one line per
+value; fill `verdict` with `ok`, `wrong` (with the kind of error in `error` and the right
+value in `correct_value`) or `missing` (a value the draft left out), then write it back:
+
+```pycon
+>>> from ictdesign.distill import apply_review, review_csv
+>>> sheet = review_csv(draft)
+>>> print(sheet, end="")
+id,name,op,value,when,clause,stated,extracted_by,verdict,error,correct_value,note
+sample:1/aisle-width,width_mm,>=,1200,not raised_floor,4.2.1,1.2 m (4 ft),agent,,,,
+sample:1/aisle-width,width_mm,>=,1500,raised_floor,4.2.1,1.5 m (5 ft),agent,,,,
+sample:1/row-length,row_length_mm,>=,1600,,4.2.2,16 m (53 ft),agent,,,,
+>>> lines = sheet.splitlines()
+>>> filled = "\n".join(
+...     [
+...         lines[0],
+...         lines[1].replace(",agent,,", ",agent,ok,"),
+...         lines[2].replace(",agent,,", ",agent,ok,"),
+...         lines[3].replace(",agent,,,,", ",agent,wrong,value,16000,op is <="),
+...     ]
+... )
+>>> review = apply_review(draft, filled, reviewer="A. Reviewer")
+>>> print(review)
+3 values reviewed: 2 right, 1 wrong (value 1), 0 missing; error rate 33%
+>>> v = review.document["row-length"].values[0]
+>>> v.value, v.status, v.validated_by, v.note
+(16000.0, 'validated', 'A. Reviewer', 'op is <=')
+
+```
+
+A corrected value is validated, since the reviewer checked it; fix its `op` by hand and
+save the document with `provisions.dumps`. The error rate counts wrong and missing values
+over all the values there should have been, so you can compare ways of drafting: a person,
+an agent, or an agent followed by `verify`.
+
+## 5. Keep it and use it
+
+Save the reviewed document as a provisions file. A project's own goes beside the design;
+the library's are in `data/provisions/`. The record also travels as JSON with the ictdesign
+format's header:
+
+```pycon
+>>> from ictdesign.provisions import document
+>>> osha = document("osha-1910-303")
+>>> data = osha.to_dict()
+>>> data["format"], data["schema"]
+('ictdesign.provisions', 1)
+>>> ctx = {"voltage_to_ground_v": 277, "condition": "C", "built": "2020-06-01"}
+>>> depth = osha.limit("working-space/depth", "depth_mm", ctx)
+>>> depth.value, depth.stated, depth.status
+(1200, '1.2 m (4.0 ft)', 'proposed')
+>>> depth.meets(1100, ctx)
+False
+
+```
+
+## What the sample showed
+
+The library's `osha-1910-303` file is this process's public sample: 29 CFR 1910.303(g),
+OSHA's working space rule for electric equipment at 600 V or less, a public-domain federal
+regulation that parallels NEC 110.26. An agent drafted 22 provisions with 21 values.
+
+- `verify` found one summary that repeated eight words of its paragraph, now reworded. It
+  also found that the regulation's own metric and imperial values disagree in two table cells
+  (1.0 m against 3.5 ft, and 0.7 m against 2.5 ft): which governs is for a person to decide.
+- A text copy of the table, as a web page's text gives it, joins the footnote mark to the
+  number (0.9 m reads as 10.9), and an automatic summary of the page repeated that error. The
+  footnote check is there for it.
+- A second, careful read against the text (by the agent; a person's review is still to come)
+  found two values wrong (a missing condition on the rear working space and
+  a voltage named for the wrong quantity) and one left out (the 600 V scope), none of which a
+  machine check could see: 3 errors in 21 values.
+- Errors seeded into the draft, one at a time, were caught as follows:
+
+| Seeded error | Caught by `verify` |
+| --- | --- |
+| A typo in a value | 18 of 18 |
+| The value and its stated form both wrong | 18 of 18 |
+| A value in the other unit | 14 of 14 |
+| A wrong clause | 21 of 21 |
+| A footnote mark glued to a number | 5 of 5 |
+| A summary that quotes the text | 22 of 22 |
+| The kind flipped (requirement to recommendation) | 17 of 22 |
+| The comparison flipped | 14 of 21 |
+| A value row left out | 11 of 21 |
+| A condition swapped between rows | 0 of 5 |
+
+So the machine checks catch errors of fact (numbers, units, clauses, quoting) and miss errors
+of meaning: which row applies when, what a list's minimum is, what was left out. Those are
+what the reviewer's time goes to.

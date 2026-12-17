@@ -101,12 +101,31 @@ language (``draw.expressions``), so a provision can apply only to some designs:
 ...               "Owner standard, section 6", applies_when="availability_class >= 2")
 >>> applies(p, {"availability_class": 3}), applies(p, {"availability_class": 1})
 (True, False)
+**Values.** A provision that fixes a number carries it as a ``[[provision.value]]`` row
+(``Value``): the quantity with its unit last, the comparison a design must meet, the number
+or an expression over the subject's fields, the condition under which the row applies, the
+finer clause and the value as the document writes it (``stated``), each ``proposed`` until a
+person validates it. ``Document.limit`` gives the row that applies, so a drawing test reads
+its limit from the provision it reports against. ``ictdesign.distill`` checks drafted rows
+against a section's text and runs the review (#744):
+
+>>> osha = document("osha-1910-303")
+>>> v = osha.limit("working-space/depth", "depth_mm",
+...                {"voltage_to_ground_v": 277, "condition": "B", "built": "2020-06-01"})
+>>> v.value, v.stated, v.meets(950)
+(1000, '1.0 m (3.5 ft)', False)
+
+**The record.** A provisions file is a profile of the ictdesign format: TOML with the header
+``format = "ictdesign.provisions"`` and ``schema = 1`` (a file without it reads as schema 1),
+and as JSON ``Document.to_dict()`` gives the same tables under the same header, which
+``from_dict`` reads back; ``dumps`` writes the TOML.
 """
 
+import json
 import tomllib
 from collections import Counter
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from functools import cache
 from importlib import resources
 from pathlib import Path
@@ -128,7 +147,183 @@ SEVERITIES: dict[str, Literal["error", "warning"]] = {"requirement": "error",
 _DOCUMENT_KEYS = {"slug", "name", "edition", "authority", "source", "url", "note"}
 _PROVISION_KEYS = {"point", "clause", "kind", "summary", "source", "authority",
                    "applies_when", "combine", "n", "check", "coverage", "status",
-                   "validated_by", "note"}  # fmt: skip
+                   "validated_by", "extracted_by", "note", "value"}  # fmt: skip
+
+
+FORMAT = "ictdesign.provisions"  # the header a provisions file carries
+SCHEMA = 1  # the layout of a provisions file this library reads and writes
+OPS = (">=", "<=", ">", "<", "==")
+ROLES = ("limit", "threshold")  # a limit a design must meet; a threshold in applies_when
+# The units a value's name may end in: the dimension and the factor to its base unit (mm for
+# lengths, mm2 for areas, V, A, W, kg, s, Pa). Temperature has no factor: it is never scaled.
+UNITS: dict[str, tuple[str, float | None]] = {
+    "mm": ("length", 1.0), "m": ("length", 1000.0), "km": ("length", 1e6),
+    "mm2": ("area", 1.0), "m2": ("area", 1e6),
+    "v": ("voltage", 1.0), "kv": ("voltage", 1000.0), "a": ("current", 1.0),
+    "w": ("power", 1.0), "kw": ("power", 1000.0), "kg": ("mass", 1.0),
+    "s": ("time", 1.0), "min": ("time", 60.0), "h": ("time", 3600.0),
+    "pa": ("pressure", 1.0), "kpa": ("pressure", 1000.0), "c": ("temperature", None),
+    "pct": ("ratio", 1.0), "db": ("level", 1.0), "lux": ("illuminance", 1.0),
+    "count": ("count", 1.0), "u": ("rack-unit", 1.0), "deg": ("angle", 1.0),
+}  # fmt: skip
+
+_VALUE_KEYS = {"name", "op", "value", "role", "when", "clause", "stated", "status",
+               "extracted_by", "validated_by", "note"}  # fmt: skip
+
+
+def unit_of(name: str) -> str:
+    """The unit a quantity's name ends in: ``mm`` for ``depth_mm``, ``kg_per_m2`` for
+    ``load_kg_per_m2``, or ``""`` when the name carries none the library knows.
+
+    Parameters
+    ----------
+    name
+        A quantity's name, unit last.
+
+    Returns
+    -------
+    str
+        The unit, or ``""``.
+
+    >>> unit_of("depth_mm"), unit_of("load_kg_per_m2"), unit_of("depth")
+    ('mm', 'kg_per_m2', '')
+    """
+    parts = name.lower().split("_")
+    if len(parts) >= 4 and parts[-2] == "per" and {parts[-3], parts[-1]} <= set(UNITS):
+        return "_".join(parts[-3:])
+    return parts[-1] if len(parts) >= 2 and parts[-1] in UNITS else ""
+
+
+@dataclass(frozen=True, slots=True)
+class Value:
+    """One number a provision fixes: the quantity (``name``, unit last), how a design's value
+    must compare with it (``op``), the limit itself (``value``: a number in the name's unit,
+    or an expression over the subject's fields such as ``max(762, equipment_width_mm)``) and
+    the condition under which this row is the one that applies (``when``). A ``threshold``
+    (``role``) is not a limit but a number the provision's ``applies_when`` tests, kept as a
+    row so its clause and stated form are checked too. ``clause`` and
+    ``stated`` say where the document gives it and how it writes it (``0.9 m``: a number and
+    unit, never its text), so a reviewer can find it; ``status`` says whether a person has
+    checked it against the document (``validated_by``) and ``extracted_by`` who drafted it."""
+
+    name: str
+    op: str
+    value: float | str
+    role: str = "limit"  # limit, or threshold: a number in the provision's applies_when
+    when: str = ""
+    clause: str = ""
+    stated: str = ""
+    status: str = "proposed"
+    extracted_by: str = ""
+    validated_by: str = ""
+    note: str = ""
+
+    @property
+    def unit(self) -> str:
+        """The unit the name ends in (``mm`` for ``depth_mm``)."""
+        return unit_of(self.name)
+
+    def applies(self, context: Mapping[str, object] | None = None) -> bool:
+        """Whether this row is the one that applies to a subject: its ``when`` condition,
+        with a field the context lacks read as ``null``.
+
+        Parameters
+        ----------
+        context
+            The subject's fields.
+
+        Returns
+        -------
+        bool
+            True when it applies (always, with no condition).
+        """
+        if not self.when.strip():
+            return True
+        from .draw.expressions import parse
+
+        return parse(self.when).test(context or {})
+
+    def limit(self, context: Mapping[str, object] | None = None) -> float | None:
+        """The limit for a subject: the number, or the expression worked out over its fields.
+
+        Parameters
+        ----------
+        context
+            The subject's fields, for an expression.
+
+        Returns
+        -------
+        float | None
+            The limit in the name's unit, or None when the expression needs a field the
+            context lacks.
+
+        >>> v = Value("width_mm", ">=", "max(762, equipment_width_mm)")
+        >>> v.limit({"equipment_width_mm": 900}), v.limit({})
+        (900.0, None)
+        """
+        if not isinstance(self.value, str):
+            return float(self.value)
+        from .draw.expressions import parse
+
+        expr, context = parse(self.value), context or {}
+        if not expr.fields <= set(context):
+            return None
+        got = expr.evaluate(context)
+        return float(got) if isinstance(got, int | float) and not isinstance(got, bool) else None
+
+    def meets(self, value: float | None,
+              context: Mapping[str, object] | None = None) -> bool | None:  # fmt: skip
+        """Whether a measured value meets the limit.
+
+        Parameters
+        ----------
+        value
+            The design's measured value, in the name's unit, or None when it isn't known.
+        context
+            The subject's fields, for an expression.
+
+        Returns
+        -------
+        bool | None
+            True or False, or None when the value or the limit can't be known.
+
+        >>> Value("depth_mm", ">=", 900).meets(700)
+        False
+        """
+        limit = self.limit(context)
+        if value is None or limit is None:
+            return None
+        from .precision import at_least, close, within
+
+        return {">=": at_least(value, limit), "<=": within(value, limit),
+                ">": value > limit and not close(value, limit),
+                "<": value < limit and not close(value, limit),
+                "==": close(value, limit)}[self.op]  # fmt: skip
+
+
+def _value_faults(where: str, row: object) -> list[str]:
+    if not isinstance(row, dict):
+        return [f"{where}: a value is a table."]
+    out = [f"{where}: unknown key “{k}”." for k in sorted(set(row) - _VALUE_KEYS)]
+    out += [f"{where} has no {k}." for k in ("name", "op", "value") if k not in row]
+    name = str(row.get("name", ""))
+    if name and not unit_of(name):
+        out.append(f"{where}: the name “{name}” ends in no unit the library knows "
+                   f"({', '.join(UNITS)}), as depth_mm does.")  # fmt: skip
+    if "op" in row:
+        out += _choice(where, "op", row["op"], OPS)
+    out += _choice(where, "status", row.get("status", "proposed"), STATUSES)
+    out += _choice(where, "role", row.get("role", "limit"), ROLES)
+    if row.get("status") == "validated" and not str(row.get("validated_by", "")).strip():
+        out.append(f"{where} is validated but doesn't say by whom (validated_by).")
+    value = row.get("value")
+    if isinstance(value, str):
+        out += _expression(where, "value", value)
+    elif "value" in row and (isinstance(value, bool) or not isinstance(value, int | float)):
+        out.append(f"{where}: value is a number or an expression, not “{value}”.")
+    if str(row.get("when", "")).strip():
+        out += _expression(where, "when", str(row["when"]))
+    return out
 
 
 @dataclass(frozen=True, slots=True)
@@ -152,6 +347,8 @@ class Provision:
     status: str = "proposed"  # proposed, approved or validated
     validated_by: str = ""
     note: str = ""
+    values: tuple[Value, ...] = ()  # the numbers it fixes, [[provision.value]] rows
+    extracted_by: str = ""  # who drafted the row: a person, or "agent"
 
     @property
     def id(self) -> str:
@@ -404,6 +601,77 @@ class Document:
                  "coverage": self.coverage_of(p.point), "status": p.status}
                 for p in self.walk()]  # fmt: skip
 
+    def values(self, point: str, name: str = "",
+               context: Mapping[str, object] | None = None) -> list[Value]:  # fmt: skip
+        """The value rows of one provision that apply to a subject.
+
+        Parameters
+        ----------
+        point
+            The provision's point or id.
+        name
+            Only the rows of this quantity; all of them when empty.
+        context
+            The subject's fields, for each row's ``when``; every row when None.
+
+        Returns
+        -------
+        list[Value]
+            The rows, in file order.
+        """
+        rows = [v for v in self[point].values if not name or v.name == name]
+        return rows if context is None else [v for v in rows if v.applies(context)]
+
+    def limit(self, point: str, name: str,
+              context: Mapping[str, object] | None = None) -> Value:  # fmt: skip
+        """The one limit row of a quantity that applies to a subject, for a drawing test or a
+        check to read its limit from the provision it reports against.
+
+        Parameters
+        ----------
+        point
+            The provision's point or id.
+        name
+            The quantity, as ``depth_mm``.
+        context
+            The subject's fields, for each row's ``when``.
+
+        Returns
+        -------
+        Value
+            The row.
+
+        Raises
+        ------
+        DataError
+            No row applies, or more than one does (its conditions overlap, or the context
+            lacks a field they need).
+        """
+        rows = [v for v in self.values(point, name, context or {}) if v.role == "limit"]
+        if len(rows) != 1:
+            got = "none" if not rows else f"{len(rows)} ({', '.join(v.when for v in rows)})"
+            raise DataError(f"{self[point].id} {name}: one value row applies to a subject, "
+                            f"but {got} do for {dict(context or {})}.")  # fmt: skip
+        return rows[0]
+
+    def to_dict(self) -> dict:
+        """The document as a JSON record of the ictdesign format: the header
+        (``ictdesign.provisions``, schema 1), then ``document`` and ``provision`` as in the
+        TOML file, fields at their defaults left out.
+
+        Returns
+        -------
+        dict
+            Plain data, ready for ``json.dumps``.
+        """
+        head = {"slug": self.slug, "name": self.name, "edition": self.edition,
+                "authority": self.authority, "source": self.source, "url": self.url,
+                "note": self.note}  # fmt: skip
+        return {"format": FORMAT, "schema": SCHEMA,
+                "document": {k: v for k, v in head.items() if v},
+                "provision": [_provision_data(p, self.authority)
+                              for p in self.provisions]}  # fmt: skip
+
 
 def _choice(where: str, key: str, value: object, allowed: tuple[str, ...]) -> list[str]:
     if value in allowed:
@@ -411,14 +679,18 @@ def _choice(where: str, key: str, value: object, allowed: tuple[str, ...]) -> li
     return [f"{where}: {key} is one of {', '.join(allowed)}, not “{value}”."]
 
 
-def _condition(where: str, text: str) -> list[str]:
+def _expression(where: str, key: str, text: str) -> list[str]:
     from .draw.expressions import ExpressionError, parse
 
     try:
         parse(text)
     except ExpressionError as e:
-        return [f"{where}: applies_when can't be read: {e}"]
+        return [f"{where}: {key} can't be read: {e}"]
     return []
+
+
+def _condition(where: str, text: str) -> list[str]:
+    return _expression(where, "applies_when", text)
 
 
 def loads(text: str, name: str = "the provisions file") -> Document:
@@ -445,7 +717,18 @@ def loads(text: str, name: str = "the provisions file") -> Document:
         data = tomllib.loads(text)
     except tomllib.TOMLDecodeError as e:
         raise DataError(f"{name} is not TOML: {e}.") from None
+    return _build(data, name)
+
+
+def _build(data: dict, name: str) -> Document:
+    """A document from its data, as read from TOML or a JSON record: every fault at once."""
     faults: list[str] = []
+    fmt, schema = data.get("format", FORMAT), data.get("schema", SCHEMA)
+    if fmt != FORMAT:
+        raise DataError(f"{name} is “{fmt}”, not a provisions file ({FORMAT}).")
+    if isinstance(schema, bool) or not isinstance(schema, int) or not 1 <= schema <= SCHEMA:
+        raise DataError(f"{name} has schema {schema!r}; this library reads provisions files "
+                        f"of schema 1 to {SCHEMA}.")  # fmt: skip
     head = data.get("document")
     if not isinstance(head, dict):
         raise DataError(f"{name} has no [document] table.")
@@ -454,7 +737,7 @@ def loads(text: str, name: str = "the provisions file") -> Document:
                if not str(head.get(k, "")).strip()]  # fmt: skip
     authority = head.get("authority", "standard")
     faults += _choice("[document]", "authority", authority, AUTHORITIES)
-    extra = sorted(set(data) - {"document", "provision"})
+    extra = sorted(set(data) - {"format", "schema", "document", "provision"})
     faults += [f"{name}: unknown table “{k}”." for k in extra]
     rows = data.get("provision", [])
     if not isinstance(rows, list) or not rows:
@@ -476,6 +759,13 @@ def loads(text: str, name: str = "the provisions file") -> Document:
             faults += _choice(where, "coverage", row["coverage"], COVERAGES)
         if str(row.get("applies_when", "")).strip():
             faults += _condition(where, str(row["applies_when"]))
+        values = row.get("value", [])
+        if not isinstance(values, list):
+            faults.append(f"{where}: value is a list of [[provision.value]] tables.")
+            values = []
+        for j, v in enumerate(values, 1):
+            label = v.get("name", j) if isinstance(v, dict) else j
+            faults += _value_faults(f"{where} value {label}", v)
         point = str(row.get("point", ""))
         if point in seen:
             faults.append(f"{where}: the point is given twice.")
@@ -491,9 +781,11 @@ def loads(text: str, name: str = "the provisions file") -> Document:
     if faults:
         raise DataError(f"{name} can't be read:\n" + "\n".join(f"- {f}" for f in faults))
     built = tuple(
-        Provision(document=slug, edition=edition, **{"authority": authority, **row})
+        Provision(document=slug, edition=edition,
+                  **{"authority": authority, **{k: v for k, v in row.items() if k != "value"}},
+                  values=tuple(Value(**v) for v in row.get("value", [])))
         for row in provisions
-    )
+    )  # fmt: skip
     meta = {k: head[k] for k in ("url", "note") if k in head}
     return Document(slug=slug, name=head["name"], edition=edition, authority=authority,
                     source=head["source"], provisions=built, **meta)  # fmt: skip
@@ -519,6 +811,86 @@ def load(path: str | Path) -> Document:
     """
     path = Path(path)
     return loads(path.read_text(encoding="utf-8"), path.name)
+
+
+_PROVISION_DEFAULTS = {f.name: f.default for f in fields(Provision)
+                       if f.name not in ("document", "edition", "values")}  # fmt: skip
+_VALUE_DEFAULTS = {f.name: f.default for f in fields(Value)}
+_PROVISION_ORDER = ("point", "clause", "kind", "authority", "summary", "applies_when",
+                    "combine", "n", "check", "coverage", "status", "extracted_by",
+                    "validated_by", "note", "source")  # fmt: skip
+
+
+def _provision_data(p: Provision, authority: str) -> dict:
+    out = {}
+    for k in _PROVISION_ORDER:
+        v = getattr(p, k)
+        if k in ("point", "kind", "summary", "source") or (
+            v != _PROVISION_DEFAULTS[k] and not (k == "authority" and v == authority)
+        ):
+            out[k] = v
+    if p.values:
+        out["value"] = [{k: getattr(v, k) for k in _VALUE_DEFAULTS
+                         if k in ("name", "op", "value") or getattr(v, k) != _VALUE_DEFAULTS[k]}
+                        for v in p.values]  # fmt: skip
+    return out
+
+
+def from_dict(data: Mapping[str, object], name: str = "the provisions record") -> Document:
+    """A document from its JSON record (``Document.to_dict``), checked as a file is.
+
+    Parameters
+    ----------
+    data
+        The record.
+    name
+        What to call it in errors.
+
+    Returns
+    -------
+    Document
+        The document.
+
+    Raises
+    ------
+    DataError
+        The record is not a document.
+    """
+    return _build(dict(data), name)
+
+
+def _toml(v: object) -> str:
+    if isinstance(v, str):
+        return json.dumps(v, ensure_ascii=False)
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    return repr(v)
+
+
+def dumps(doc: Document) -> str:
+    """A document as TOML text, the form ``loads`` reads: the header, ``[document]``, then
+    each ``[[provision]]`` with its ``[[provision.value]]`` rows. Comments are not kept, so
+    write a reviewed document to a new file and compare.
+
+    Parameters
+    ----------
+    doc
+        The document.
+
+    Returns
+    -------
+    str
+        The TOML text.
+    """
+    data = doc.to_dict()
+    lines = [f"format = {_toml(FORMAT)}", f"schema = {SCHEMA}", "", "[document]"]
+    lines += [f"{k} = {_toml(v)}" for k, v in data["document"].items()]
+    for row in data["provision"]:
+        lines += ["", "[[provision]]"]
+        lines += [f"{k} = {_toml(v)}" for k, v in row.items() if k != "value"]
+        for v in row.get("value", []):
+            lines += ["", "[[provision.value]]"] + [f"{k} = {_toml(x)}" for k, x in v.items()]
+    return "\n".join(lines) + "\n"
 
 
 def _folder():
