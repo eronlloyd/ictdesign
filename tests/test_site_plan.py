@@ -80,6 +80,12 @@ def test_utility_drawn_in_its_locate_color():
     assert u.stroke == "#0072ce" and u.layer == "utilities"
 
 
+def test_utility_label_sits_level_past_its_start_clear_of_the_crossing():
+    # W-1 runs south across D-1 at (100000, 0); a label at its middle would sit on the route
+    (t,) = [i for i in site_plan(_site()).items if getattr(i, "text", "") == "W-1 · water"]
+    assert t.x == 100000 and t.y < -5000 and not t.rotate
+
+
 def test_joint_use_pole_is_filled_and_guys_reach_their_anchor():
     m = strand_map(_site())
     styles = {i.title: i.style for i in m.items if getattr(i, "title", "").startswith("Pole")}

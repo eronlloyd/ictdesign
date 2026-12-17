@@ -9,13 +9,14 @@ on a social image size or a paper size from ``FORMATS``. A ``LinkCard`` (``refsh
 is the 1200 × 630 px picture a page shows when it is shared, as each blog post's is.
 
 >>> len(SHEETS), sorted(SHEETS)[:3]
-(23, ['connector-field-guide', 'connector-types', 'copper-channel'])
+(27, ['aerial-clearances', 'connector-field-guide', 'connector-types'])
 >>> sheet("rj45-pinouts").formats
 ('wide', 'letter', 'a4')
 """
 
 from collections.abc import Callable
 
+from .aerial_clearances import aerial_clearances
 from .cards import LinkCard
 from .connector_types import connector_types
 from .connectors import connector_field_guide
@@ -46,6 +47,8 @@ from .layout import (
     notice,
 )
 from .loss_budget import optical_loss_budget
+from .osp_cables import osp_cables_compared
+from .osp_symbols import outside_plant_symbols
 from .otdr import reading_an_otdr_trace
 from .pathways import horizontal_pathways
 from .poe import poe_at_a_glance
@@ -53,6 +56,7 @@ from .polarity import mpo_polarity
 from .pon import pon_at_a_glance
 from .rf_basics import rf_basics
 from .rj45 import rj45_pinouts
+from .strand import messenger_strand
 from .subnetting import ipv4_subnetting
 from .wifi import wifi_bands_and_walls
 
@@ -80,6 +84,10 @@ SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
     "wifi-bands-and-walls": wifi_bands_and_walls,
     "das-passives": das_passives,
     "erces-at-a-glance": erces_at_a_glance,
+    "osp-cables": osp_cables_compared,
+    "messenger-strand": messenger_strand,
+    "outside-plant-symbols": outside_plant_symbols,
+    "aerial-clearances": aerial_clearances,
 }
 
 
@@ -119,5 +127,6 @@ __all__ = [
     "pon_at_a_glance", "door_hardware_at_a_glance", "dori_at_a_glance",
     "horizontal_cabling", "horizontal_pathways", "tia_606_identifiers",
     "rf_basics", "wifi_bands_and_walls", "das_passives",
-    "erces_at_a_glance",
+    "erces_at_a_glance", "osp_cables_compared", "messenger_strand",
+    "outside_plant_symbols", "aerial_clearances",
 ]  # fmt: skip

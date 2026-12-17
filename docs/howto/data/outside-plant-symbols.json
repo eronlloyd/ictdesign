@@ -1,0 +1,145 @@
+{
+  "sheet": "outside-plant-symbols",
+  "title": "Outside plant symbols and the maintenance hole butterfly",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.3",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.3",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "APWA Uniform Color Code (ANSI Z535.1 safety colors)"
+  ],
+  "verify": [
+    "APWA uniform color code, current edition (#670)"
+  ],
+  "tables": [
+    {
+      "name": "symbols",
+      "title": "Outside plant symbols",
+      "fields": [
+        {
+          "name": "meaning",
+          "label": "Symbol",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "structure",
+          "path": "outside-plant-symbols/structure",
+          "meaning": "Maintenance hole, hand hole or pedestal",
+          "source": "spaces.site_plan, as the library draws it"
+        },
+        {
+          "id": "pole",
+          "path": "outside-plant-symbols/pole",
+          "meaning": "Pole",
+          "source": "spaces.site_plan, as the library draws it"
+        },
+        {
+          "id": "joint-use",
+          "path": "outside-plant-symbols/joint-use",
+          "meaning": "Joint use pole (carries supply)",
+          "source": "spaces.site_plan, as the library draws it"
+        },
+        {
+          "id": "guy",
+          "path": "outside-plant-symbols/guy",
+          "meaning": "Guy and anchor (strand map)",
+          "source": "spaces.site_plan, as the library draws it"
+        },
+        {
+          "id": "closure",
+          "path": "outside-plant-symbols/closure",
+          "meaning": "Splice closure",
+          "source": "spaces.site_plan, as the library draws it"
+        },
+        {
+          "id": "duct-route",
+          "path": "outside-plant-symbols/duct-route",
+          "meaning": "Duct route",
+          "source": "spaces.site_plan, as the library draws it"
+        },
+        {
+          "id": "span",
+          "path": "outside-plant-symbols/span",
+          "meaning": "Aerial span: strand between poles",
+          "source": "spaces.site_plan, as the library draws it"
+        }
+      ]
+    },
+    {
+      "name": "colors",
+      "title": "Locate colors",
+      "fields": [
+        {
+          "name": "marks",
+          "label": "Utility",
+          "unit": ""
+        },
+        {
+          "name": "color",
+          "label": "Color",
+          "unit": ""
+        },
+        {
+          "name": "hex",
+          "label": "Hex",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "electric",
+          "path": "outside-plant-symbols/electric",
+          "marks": "Electric power lines, cables, conduit and lighting cables",
+          "color": "red",
+          "hex": "#e4002b",
+          "source": "APWA Uniform Color Code (ANSI Z535.1 safety colors)"
+        },
+        {
+          "id": "communication",
+          "path": "outside-plant-symbols/communication",
+          "marks": "Communication, alarm and signal lines, cables and conduit",
+          "color": "orange",
+          "hex": "#ff8200",
+          "source": "APWA Uniform Color Code (ANSI Z535.1 safety colors)"
+        },
+        {
+          "id": "gas",
+          "path": "outside-plant-symbols/gas",
+          "marks": "Natural gas, oil, steam, petroleum and other gaseous or flammable material",
+          "color": "yellow",
+          "hex": "#ffd100",
+          "source": "APWA Uniform Color Code (ANSI Z535.1 safety colors)"
+        },
+        {
+          "id": "water",
+          "path": "outside-plant-symbols/water",
+          "marks": "Potable water",
+          "color": "blue",
+          "hex": "#0072ce",
+          "source": "APWA Uniform Color Code (ANSI Z535.1 safety colors)"
+        },
+        {
+          "id": "reclaimed",
+          "path": "outside-plant-symbols/reclaimed",
+          "marks": "Reclaimed water, irrigation and slurry lines",
+          "color": "purple",
+          "hex": "#7d55c7",
+          "source": "APWA Uniform Color Code (ANSI Z535.1 safety colors)"
+        },
+        {
+          "id": "sewer",
+          "path": "outside-plant-symbols/sewer",
+          "marks": "Sewers and drain lines",
+          "color": "green",
+          "hex": "#009a44",
+          "source": "APWA Uniform Color Code (ANSI Z535.1 safety colors)"
+        }
+      ]
+    }
+  ]
+}

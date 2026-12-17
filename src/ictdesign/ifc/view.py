@@ -232,4 +232,24 @@ def model_view(model: IfcModel, *, azimuth_deg: float = 30.0, elevation_deg: flo
                 u, v, _ = project(_world(e, (300.0, 500.0, top + 150)))
                 d.add(Text(u, v, e.name, 140.0, color="#111111", halo="#ffffff",
                            halo_width=18.0))  # fmt: skip
+        _label_site(d, model, project)
     return d.fit(200.0)
+
+
+def _label_site(d: Drawing, model: IfcModel, project) -> None:
+    """Label a site model's structures and poles above their tops, in text sized to the model's
+    extent (a site is hundreds of meters across, where a rack's label is 140 mm)."""
+    marked = [e for e in model.elements  # ifc.osp's keys: "structure:MH-1", "pole:P-1"
+              if e.key.split(":")[0] in ("structure", "pole") and "/" not in e.key]  # fmt: skip
+    if not marked:
+        return
+    xs = [e.origin[0] for e in model.elements]
+    ys = [e.origin[1] for e in model.elements]
+    size = max(140.0, max(max(xs) - min(xs), max(ys) - min(ys)) / 60)
+    for e in marked:
+        top = max((p[2] for g in e.geometry
+                   for p in (g.path if g.kind == "disk" else (q for f in _faces(g) for q in f))),
+                  default=0.0)  # fmt: skip
+        u, v, _ = project(_world(e, (0.0, 0.0, top)))
+        d.add(Text(u, v - size, e.name, size, color="#111111", halo="#ffffff",
+                   halo_width=size / 8))  # fmt: skip

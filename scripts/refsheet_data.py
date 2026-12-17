@@ -34,7 +34,7 @@ FILES = RESOURCES / "sheets"
 # The Resources page's categories, in order; a sheet's ``category`` names one (others follow).
 CATEGORIES = (
     "Fiber and optical", "Testing and OTDR", "Connectors and pluggables", "Copper",
-    "Pathways and spaces", "Data center and AI fabric", "PON and FTTx", "Power",
+    "Pathways and spaces", "Outside plant", "Data center and AI fabric", "PON and FTTx", "Power",
     "Wireless and DAS", "Networking", "Standards and units", "Physical security and A/V",
 )  # fmt: skip
 STAMP = re.compile(r"^<!-- sheets: version (\S+), year (\d{4}), date (\S+) -->$", re.M)

@@ -96,6 +96,9 @@ the [tutorial](../intro/tutorial01.md).
 - [Guy a pole line and check its poles](pole-guys.md): the pull of a pole line's spans on its
   dead ends and angles, the groundline moment against each pole's class, down guys at their
   bearings, the guys' strand and anchors, and the strand map.
+- [Bond and locate outside plant](osp-bond-locate.md): how far duct routes keep from gas and
+  power, a dip under a crossing and an encased duct bank, tracer wire, test stations and
+  warning tape, and the strand, closure and entrance bonds.
 - [Chart a design's numbers](charts.md): bar charts (grouped, stacked or across the page)
   and line charts, layered like every other drawing and placed on a sheet beside it.
 - [Set equations on a drawing](equations.md): fractions, subscripts, powers, roots and

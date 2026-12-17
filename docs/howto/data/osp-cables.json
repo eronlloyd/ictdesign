@@ -1,0 +1,317 @@
+{
+  "sheet": "osp-cables",
+  "title": "Outside plant cables: constructions compared",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.3",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.3",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "Typical of loose tube OSP cable data sheets (ICEA S-87-640, Telcordia GR-20): 600 lbf installation, 200 lbf long term, bend 20 x OD installing and 10 x OD installed; not a product; needs validation",
+    "Typical of armored loose tube OSP cable data sheets (ICEA S-87-640, Telcordia GR-20): corrugated steel tape armor, 600 lbf installation, 200 lbf long term, bend 20 x OD installing and 10 x OD installed; not a product; needs validation",
+    "Typical of armored double jacket direct buried fiber cable data sheets (ICEA S-87-640): 600 lbf installation, 200 lbf long term, bend 20 x OD installing and 10 x OD installed; not a product; needs validation",
+    "Typical of central tube ribbon OSP cable data sheets (ICEA S-87-640, Telcordia GR-20): 600 lbf installation, 200 lbf long term, bend 20 x OD installing and 10 x OD installed; not a product; needs validation",
+    "Typical of high count rollable ribbon OSP cable data sheets (ICEA S-87-640, Telcordia GR-20): 600 lbf installation, 200 lbf long term, bend 20 x OD installing and 10 x OD installed; not a product; needs validation",
+    "Typical of ADSS cable data sheets (IEEE 1222) for medium spans: about 150 m (500 ft) under NESC heavy loading; the maker's sag and tension tables govern; not a product; needs validation",
+    "Typical of figure-8 fiber cable data sheets (ICEA S-87-640): integral 1/4 in messenger, od_mm the overall height of the figure-8; about 90 m (300 ft) spans under NESC heavy loading; the maker's tables govern; not a product; needs validation",
+    "Typical of high count blown micro cable data sheets (for 14 mm or larger microduct): 200 lbf installation; not a product; data/micro_cables.toml lists sourced products; needs validation",
+    "Typical of flat toneable fiber drop data sheets (ICEA S-87-640, Telcordia GR-20 drop): 8 x 4 mm, od_mm its width, 300 lbf installation, 100 lbf long term, about 60 m (200 ft) aerial drop spans; not a product; needs validation",
+    "Typical of filled, shielded PE-89 type copper cable data sheets (ICEA S-84-608, RUS PE-89): bend 10 x OD; makers set pulling limits by size; not a product; needs validation"
+  ],
+  "verify": [
+    "each maker's current data sheet (#670)"
+  ],
+  "tables": [
+    {
+      "name": "cables",
+      "title": "Outside plant cables",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Cable",
+          "unit": ""
+        },
+        {
+          "name": "construction",
+          "label": "Construction",
+          "unit": ""
+        },
+        {
+          "name": "fibers",
+          "label": "Fibers",
+          "unit": ""
+        },
+        {
+          "name": "pairs",
+          "label": "Pairs",
+          "unit": ""
+        },
+        {
+          "name": "od_mm",
+          "label": "Outside diameter",
+          "unit": "mm"
+        },
+        {
+          "name": "weight_kg_per_m",
+          "label": "Weight",
+          "unit": "kg/m"
+        },
+        {
+          "name": "max_tension_n",
+          "label": "Pulling tension, installation",
+          "unit": "N"
+        },
+        {
+          "name": "long_term_tension_n",
+          "label": "Tension, long term",
+          "unit": "N"
+        },
+        {
+          "name": "min_bend_radius_mm",
+          "label": "Bend radius, installation",
+          "unit": "mm"
+        },
+        {
+          "name": "max_span_m",
+          "label": "Longest span, self-supporting",
+          "unit": "m"
+        },
+        {
+          "name": "placements",
+          "label": "Placed",
+          "unit": ""
+        },
+        {
+          "name": "armored",
+          "label": "Armored",
+          "unit": ""
+        },
+        {
+          "name": "dielectric",
+          "label": "All dielectric",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "loose-tube-72",
+          "path": "osp-cables/loose-tube-72",
+          "name": "Loose tube, single jacket, all-dielectric, 72F",
+          "construction": "loose-tube",
+          "fibers": 72,
+          "pairs": null,
+          "od_mm": 11.0,
+          "weight_kg_per_m": 0.1,
+          "max_tension_n": 2700.0,
+          "long_term_tension_n": 890.0,
+          "min_bend_radius_mm": 220.0,
+          "max_span_m": null,
+          "placements": "duct, lashed",
+          "armored": false,
+          "dielectric": true,
+          "source": "Typical of loose tube OSP cable data sheets (ICEA S-87-640, Telcordia GR-20): 600 lbf installation, 200 lbf long term, bend 20 x OD installing and 10 x OD installed; not a product; needs validation"
+        },
+        {
+          "id": "loose-tube-144",
+          "path": "osp-cables/loose-tube-144",
+          "name": "Loose tube, single jacket, all-dielectric, 144F",
+          "construction": "loose-tube",
+          "fibers": 144,
+          "pairs": null,
+          "od_mm": 13.5,
+          "weight_kg_per_m": 0.15,
+          "max_tension_n": 2700.0,
+          "long_term_tension_n": 890.0,
+          "min_bend_radius_mm": 270.0,
+          "max_span_m": null,
+          "placements": "duct, lashed",
+          "armored": false,
+          "dielectric": true,
+          "source": "Typical of loose tube OSP cable data sheets (ICEA S-87-640, Telcordia GR-20): 600 lbf installation, 200 lbf long term, bend 20 x OD installing and 10 x OD installed; not a product; needs validation"
+        },
+        {
+          "id": "loose-tube-armored-144",
+          "path": "osp-cables/loose-tube-armored-144",
+          "name": "Loose tube, steel armored, 144F",
+          "construction": "armored",
+          "fibers": 144,
+          "pairs": null,
+          "od_mm": 16.5,
+          "weight_kg_per_m": 0.27,
+          "max_tension_n": 2700.0,
+          "long_term_tension_n": 890.0,
+          "min_bend_radius_mm": 330.0,
+          "max_span_m": null,
+          "placements": "duct, lashed, buried",
+          "armored": true,
+          "dielectric": false,
+          "source": "Typical of armored loose tube OSP cable data sheets (ICEA S-87-640, Telcordia GR-20): corrugated steel tape armor, 600 lbf installation, 200 lbf long term, bend 20 x OD installing and 10 x OD installed; not a product; needs validation"
+        },
+        {
+          "id": "direct-buried-96",
+          "path": "osp-cables/direct-buried-96",
+          "name": "Loose tube, armored double jacket for direct burial, 96F",
+          "construction": "direct-buried",
+          "fibers": 96,
+          "pairs": null,
+          "od_mm": 15.5,
+          "weight_kg_per_m": 0.3,
+          "max_tension_n": 2700.0,
+          "long_term_tension_n": 890.0,
+          "min_bend_radius_mm": 310.0,
+          "max_span_m": null,
+          "placements": "buried, duct",
+          "armored": true,
+          "dielectric": false,
+          "source": "Typical of armored double jacket direct buried fiber cable data sheets (ICEA S-87-640): 600 lbf installation, 200 lbf long term, bend 20 x OD installing and 10 x OD installed; not a product; needs validation"
+        },
+        {
+          "id": "ribbon-288",
+          "path": "osp-cables/ribbon-288",
+          "name": "Ribbon, central tube, all-dielectric, 288F",
+          "construction": "ribbon",
+          "fibers": 288,
+          "pairs": null,
+          "od_mm": 14.0,
+          "weight_kg_per_m": 0.16,
+          "max_tension_n": 2700.0,
+          "long_term_tension_n": 890.0,
+          "min_bend_radius_mm": 280.0,
+          "max_span_m": null,
+          "placements": "duct, lashed",
+          "armored": false,
+          "dielectric": true,
+          "source": "Typical of central tube ribbon OSP cable data sheets (ICEA S-87-640, Telcordia GR-20): 600 lbf installation, 200 lbf long term, bend 20 x OD installing and 10 x OD installed; not a product; needs validation"
+        },
+        {
+          "id": "ribbon-864",
+          "path": "osp-cables/ribbon-864",
+          "name": "Rollable ribbon, all-dielectric, 864F",
+          "construction": "ribbon",
+          "fibers": 864,
+          "pairs": null,
+          "od_mm": 20.5,
+          "weight_kg_per_m": 0.33,
+          "max_tension_n": 2700.0,
+          "long_term_tension_n": 890.0,
+          "min_bend_radius_mm": 410.0,
+          "max_span_m": null,
+          "placements": "duct",
+          "armored": false,
+          "dielectric": true,
+          "source": "Typical of high count rollable ribbon OSP cable data sheets (ICEA S-87-640, Telcordia GR-20): 600 lbf installation, 200 lbf long term, bend 20 x OD installing and 10 x OD installed; not a product; needs validation"
+        },
+        {
+          "id": "adss-144",
+          "path": "osp-cables/adss-144",
+          "name": "ADSS, all-dielectric self-supporting, 144F",
+          "construction": "adss",
+          "fibers": 144,
+          "pairs": null,
+          "od_mm": 15.0,
+          "weight_kg_per_m": 0.18,
+          "max_tension_n": 2700.0,
+          "long_term_tension_n": null,
+          "min_bend_radius_mm": 300.0,
+          "max_span_m": 150.0,
+          "placements": "self-support, duct",
+          "armored": false,
+          "dielectric": true,
+          "source": "Typical of ADSS cable data sheets (IEEE 1222) for medium spans: about 150 m (500 ft) under NESC heavy loading; the maker's sag and tension tables govern; not a product; needs validation"
+        },
+        {
+          "id": "figure-8-96",
+          "path": "osp-cables/figure-8-96",
+          "name": "Figure-8, loose tube with integral steel messenger, 96F",
+          "construction": "figure-8",
+          "fibers": 96,
+          "pairs": null,
+          "od_mm": 21.0,
+          "weight_kg_per_m": 0.23,
+          "max_tension_n": null,
+          "long_term_tension_n": null,
+          "min_bend_radius_mm": 250.0,
+          "max_span_m": 90.0,
+          "placements": "self-support",
+          "armored": false,
+          "dielectric": false,
+          "source": "Typical of figure-8 fiber cable data sheets (ICEA S-87-640): integral 1/4 in messenger, od_mm the overall height of the figure-8; about 90 m (300 ft) spans under NESC heavy loading; the maker's tables govern; not a product; needs validation"
+        },
+        {
+          "id": "micro-288",
+          "path": "osp-cables/micro-288",
+          "name": "Micro cable for air blowing, 288F",
+          "construction": "micro",
+          "fibers": 288,
+          "pairs": null,
+          "od_mm": 9.0,
+          "weight_kg_per_m": 0.07,
+          "max_tension_n": 890.0,
+          "long_term_tension_n": 270.0,
+          "min_bend_radius_mm": 180.0,
+          "max_span_m": null,
+          "placements": "microduct",
+          "armored": false,
+          "dielectric": true,
+          "source": "Typical of high count blown micro cable data sheets (for 14 mm or larger microduct): 200 lbf installation; not a product; data/micro_cables.toml lists sourced products; needs validation"
+        },
+        {
+          "id": "drop-flat-12",
+          "path": "osp-cables/drop-flat-12",
+          "name": "Flat drop, toneable, 1-12F",
+          "construction": "drop",
+          "fibers": 12,
+          "pairs": null,
+          "od_mm": 8.0,
+          "weight_kg_per_m": 0.045,
+          "max_tension_n": 1335.0,
+          "long_term_tension_n": 445.0,
+          "min_bend_radius_mm": 100.0,
+          "max_span_m": 60.0,
+          "placements": "duct, self-support, buried",
+          "armored": false,
+          "dielectric": false,
+          "source": "Typical of flat toneable fiber drop data sheets (ICEA S-87-640, Telcordia GR-20 drop): 8 x 4 mm, od_mm its width, 300 lbf installation, 100 lbf long term, about 60 m (200 ft) aerial drop spans; not a product; needs validation"
+        },
+        {
+          "id": "filled-copper-25-24awg",
+          "path": "osp-cables/filled-copper-25-24awg",
+          "name": "Filled copper, 25 pair 24 AWG",
+          "construction": "filled-copper",
+          "fibers": null,
+          "pairs": 25,
+          "od_mm": 14.0,
+          "weight_kg_per_m": 0.25,
+          "max_tension_n": null,
+          "long_term_tension_n": null,
+          "min_bend_radius_mm": 140.0,
+          "max_span_m": null,
+          "placements": "duct, lashed, buried",
+          "armored": false,
+          "dielectric": false,
+          "source": "Typical of filled, shielded PE-89 type copper cable data sheets (ICEA S-84-608, RUS PE-89): bend 10 x OD; makers set pulling limits by size; not a product; needs validation"
+        },
+        {
+          "id": "filled-copper-100-24awg",
+          "path": "osp-cables/filled-copper-100-24awg",
+          "name": "Filled copper, 100 pair 24 AWG",
+          "construction": "filled-copper",
+          "fibers": null,
+          "pairs": 100,
+          "od_mm": 25.0,
+          "weight_kg_per_m": 0.75,
+          "max_tension_n": null,
+          "long_term_tension_n": null,
+          "min_bend_radius_mm": 250.0,
+          "max_span_m": null,
+          "placements": "duct, lashed, buried",
+          "armored": false,
+          "dielectric": false,
+          "source": "Typical of filled, shielded PE-89 type copper cable data sheets (ICEA S-84-608, RUS PE-89): bend 10 x OD; makers set pulling limits by size; not a product; needs validation"
+        }
+      ]
+    }
+  ]
+}
