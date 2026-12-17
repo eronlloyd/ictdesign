@@ -120,3 +120,25 @@ def test_floor_routing_is_unchanged():
     assert r.a == "rack:R000"
     with pytest.raises(RoutingError, match="has no pathway"):
         diverse(g, "rack:R000", "nope")
+
+
+def test_edge_diverse_routes_take_parallel_routes_into_the_same_end():
+    # two duct routes run side by side from MH-2 into the building: edge-diverse routes take
+    # one each instead of sharing one where they arrive (they come into MH-2 from two ways)
+    hh = "handhole-30x48x36-t22"
+    site = Site("Parallel", structures=[Structure("MH-1", 100000, 0, hh),
+                                         Structure("MH-2", 200000, 0, hh),
+                                         Structure("HH-3", 100000, 60000, hh)])  # fmt: skip
+    site.buildings += [SiteBuilding("A", ((0, -5000), (0, 5000), (-10000, 5000), (-10000, -5000))),
+                       SiteBuilding("B", ((300000, -5000), (310000, -5000), (310000, 5000),
+                                          (300000, 5000)))]  # fmt: skip
+    site.pathways += [
+        DuctRoute("D-1", ((0, 0), (100000, 0)), a="A", b="MH-1"),
+        DuctRoute("D-2", ((100000, 0), (200000, 0)), a="MH-1", b="MH-2"),
+        DuctRoute("D-4", ((0, 1000), (100000, 60000)), a="A", b="HH-3"),
+        DuctRoute("D-5", ((100000, 60000), (200000, 0)), a="HH-3", b="MH-2"),
+        DuctRoute("D-3", ((200000, 0), (300000, 0)), a="MH-2", b="B"),
+        DuctRoute("D-8", ((200000, 1000), (300000, 1000)), a="MH-2", b="B"),
+    ]
+    d = diverse_routes(site, "A", "B", by="edge")
+    assert sorted(path(r)[-1] for r in d.routes) == ["D-3", "D-8"] and d.shared == ()
