@@ -112,8 +112,10 @@ class Markup:
     are its vertices, ink strokes or line ends on the sheet, flattened into one list, in the
     same coordinates as ``box_mm``. ``columns`` are Revu's custom column values in its order.
     ``number`` counts the page's markups from 1 in the order the file lists them, so a
-    markup keeps its number in any list made from some of them. ``raw`` keeps every other entry
-    the reader doesn't name, as text, so nothing is lost.
+    markup keeps its number in any list made from some of them. ``flattened`` is True for a
+    markup baked into the page's drawing (found by ``find_flattened``, kind ``flattened``) and
+    False for one that is still an annotation a reviewer can open, move or reply to. ``raw``
+    keeps every other entry the reader doesn't name, as text, so nothing is lost.
     """
 
     id: str
@@ -137,6 +139,7 @@ class Markup:
     columns: tuple[str, ...] = ()
     replies: tuple[Reply, ...] = ()
     number: int = 0
+    flattened: bool = False
     raw: tuple[tuple[str, str], ...] = field(default=(), repr=False)
 
     @property

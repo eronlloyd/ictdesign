@@ -97,6 +97,7 @@ List the markups on a PDF as a punch list, and write a report.
 | `--sheet` *SHEET* | only this sheet, repeatable |
 | `--author` *AUTHOR* | only this author, repeatable |
 | `--open` | only markups still open |
+| `--state` *STATE* | only live (annotation) or only flattened markups (one of `live`, `flattened`) |
 | `--fail-on-open` | exit 1 if any markup is open |
 
 ## `ictutils markups scan`
@@ -114,6 +115,7 @@ Read the markups of every PDF under folders and globs into one database.
 | `--max-mb` *MAX_MB* | leave larger files unread (default `200`) |
 | `--force` | read every file again |
 | `--retry-failed` | read again the files that failed last time |
+| `--flattened` | also find flattened markups in each file, by color |
 | `--quiet` | no progress on standard error |
 | `--fail-on-error` | exit 1 if a file failed |
 
@@ -130,6 +132,7 @@ Write the punch list across every file of a markup database.
 | `--sheet` *SHEET* | only this sheet |
 | `--author` *AUTHOR* | only this author |
 | `--open` | only markups still open |
+| `--state` *STATE* | only live (annotation) or only flattened markups (one of `live`, `flattened`) |
 
 ## `ictutils plan`
 

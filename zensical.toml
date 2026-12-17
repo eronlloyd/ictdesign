@@ -57,6 +57,7 @@ nav = [
     { "Size pathways for horizontal cables" = "howto/horizontal-pathways.md" },
     { "Work an indoor RF link budget" = "howto/rf-link-budget.md" },
     { "Turn a marked-up PDF into a punch list" = "howto/markups.md" },
+    { "Check a marked-up PDF for redactions and pasted copies" = "howto/pdf-integrity.md" },
     { "Draw a single line diagram" = "howto/schematics.md" },
     { "Style drawings and models with style files" = "howto/style-files.md" },
     { "Design a building's telecom bonding" = "howto/bonding.md" },
@@ -80,6 +81,7 @@ nav = [
     { "Guy a pole line and check its poles" = "howto/pole-guys.md" },
     { "Bond and locate outside plant" = "howto/osp-bond-locate.md" },
     { "Build pole attachments" = "howto/pole-hardware.md" },
+    { "Rack a vault wall" = "howto/vault-hardware.md" },
     { "Review a civil sheet's duct bank and overlay the fiber routing" = "howto/civil-underlay.md" },
     { "Chart a design's numbers" = "howto/charts.md" },
     { "Set equations on a drawing" = "howto/equations.md" },
@@ -123,6 +125,7 @@ nav = [
       { "pathways.systems" = "reference/pathways/systems.md" },
       { "pathways.tray" = "reference/pathways/tray.md" },
       { "pathways.underground" = "reference/pathways/underground.md" },
+      { "pathways.vault_hardware" = "reference/pathways/vault_hardware.md" },
     ] },
     { "Cabling" = [
       "reference/cabling/index.md",
@@ -485,6 +488,7 @@ nav = [
       { "underground.toml" = "reference/data/underground.md" },
       { "underlay.toml" = "reference/data/underlay.md" },
       { "ups.toml" = "reference/data/ups.md" },
+      { "vault_hardware.toml" = "reference/data/vault_hardware.md" },
     ] },
   ] },
   # reference: end
