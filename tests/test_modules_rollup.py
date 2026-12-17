@@ -102,6 +102,22 @@ def test_one_copy_rolls_up_by_hand():
     assert c.passes and r.passes
 
 
+def test_tray_area_rolls_up_with_it_load():
+    # 300 kW at 20,000 mm^2 a MW is 6,000 mm^2 of tray; a 6 x 4 in ladder (152.4 x 101.6 mm,
+    # 15,484 mm^2) holds it; at 60,000 mm^2 a MW it is 18,000 and the tray is short.
+    six = Supply("tray_mm2", 152.4 * 101.6, name="6 x 4 in ladder")
+    p = pod()
+    p = Module(p.slug, p.name, p.members, size_mm=p.size_mm, supplies=(*p.supplies, six))
+    tray = next(b for b in rollup(p, tray_mm2_per_mw=20_000).copies[0].balances
+                if b.service == "tray_mm2")  # fmt: skip
+    assert (tray.demand_value, round(tray.supply_value)) == (6000, 15484) and tray.ok
+    short = next(b for b in rollup(p, tray_mm2_per_mw=60_000).copies[0].balances
+                 if b.service == "tray_mm2")  # fmt: skip
+    assert short.demand_value == 18_000 and not short.ok
+    unknown = next(b for b in rollup(p).copies[0].balances if b.service == "tray_mm2")
+    assert unknown.demand_value is None and unknown.ok
+
+
 def test_a_short_cdu_fails_its_own_copy():
     r = rollup(pod(cdu_kw=150))
     c = r.copies[0]

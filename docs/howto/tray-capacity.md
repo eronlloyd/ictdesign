@@ -1,0 +1,139 @@
+# Plan cable tray per MW for a GPU cluster
+
+Power is planned in MW and cooling in kW of heat; cable tray can be planned the same way. A
+rail-optimized fabric takes one scale-out cable per GPU per plane on each tier, and NVIDIA has
+kept that while GPU power climbed, so a fabric's cables track its IT load: about 600 per MW
+per tier across the DGX SuperPOD generations. This recipe sizes the tray a fabric takes per
+route class with [`planning.trays`](../reference/planning/trays.md), checks the routed lengths
+against reach once a layout exists, and rolls the tray up with power and cooling in a
+[module](modules.md). It builds on
+[planning the fiber for a GPU cluster fabric](ai-fabric.md), whose counts it uses.
+
+## Size the tray from the IT load
+
+`tray_capacity` takes a generation of
+[`data/superpods.toml`](../reference/data/superpods.md) and a size, in SUs or MW (rounded up to
+whole SUs). It counts the fabric with [`network.rail`](../reference/network/rail.md), takes the
+3.0 mm MPO-12 cord NVIDIA's data center guides give from
+[`data/fabric_cords.toml`](../reference/data/fabric_cords.md), the rack power from
+[`data/planning.toml`](../reference/data/planning.md), and checks every tray level with
+[`pathways.tray`](../reference/pathways/tray.md) at the TIA-569 initial target of 25 % fill:
+
+```pycon
+>>> from ictdesign.planning.trays import tray_capacity
+>>> plan = tray_capacity("dgx-gb300", mw=4.5)
+>>> plan.sus, plan.mw, plan.racks, plan.gpus
+(4, 4.8, 32, 2304)
+>>> for r in plan.routes:
+...     print(r.name, r.per, r.cables, f"{r.width_in} in x {r.levels}", r.fill_pct, r.usable_m)
+row SU 864 12 in x 1 19.7 45.0
+mda fabric 2864 36 in x 1 21.8 45.0
+>>> plan.cables_per_mw_per_tier, plan.mm2_per_mw("row"), plan.mw_per_tray("row")
+(480.0, 20358, 1.52)
+```
+
+The `row` route is one SU's node cables where they reach the SU's network rack: the compute
+fabric and each compute tray's two Ethernet ports. The `mda` route is every leaf's spine links
+and the Ethernet leaves' uplinks, where they reach the spines. A three-tier fabric (DGX GB200)
+adds a `core` route; `oob="row"` puts each rack's Cat6 management cords on the row route
+instead of a switch in the rack. Each route gives its media's reach, 90 % of it as NVIDIA asks,
+and the horizontal route left after the rise and drop at both ends and the slack.
+
+The MDA route is where trunks pay. Rollable ribbon carries 144 links of 12 fibers in one
+20 mm cable, so the same fabric's spine links, in 16 trunks, and the Ethernet uplinks, in 4, fit a
+12 in tray instead of a 36 in one:
+
+```pycon
+>>> trunks = tray_capacity("dgx-gb300", sus=4, mda="corning-rocketribbon-xd-1728")
+>>> m = trunks.route("mda")
+>>> [n for _, n, _ in m.kinds], m.width_in, m.levels
+([16, 4], 12, 1)
+```
+
+## Compare the generations
+
+The cables per MW per tier hold from 1 SU to 8 within a generation and stay close across
+them; one 12 × 4 in ladder carries about 1.5 to 2 MW of IT on either route:
+
+```pycon
+>>> from ictdesign.draw.chart import Axis, BarChart, Series
+>>> ras = ["dgx-h100", "dgx-b200", "dgx-b300-xdr", "dgx-gb200", "dgx-gb300", "dgx-vera-rubin-nvl72"]
+>>> plans = [tray_capacity(ra, sus=4) for ra in ras]
+>>> [p.cables_per_mw_per_tier for p in plans]
+[781.0, 557.4, 571.4, 600.0, 480.0, 576.0]
+>>> names = ["H100", "B200", "B300", "GB200 NVL72", "GB300 NVL72", "Vera Rubin NVL72"]
+>>> chart = BarChart(
+...     names,
+...     [
+...         Series("Row route", [p.mw_per_tray("row") for p in plans]),
+...         Series("MDA route", [p.mw_per_tray("mda") for p in plans]),
+...     ],
+...     title="MW of IT one 12 x 4 in ladder carries at 25 % fill",
+...     value_axis=Axis("MW per tray", format="{:.1f}"),
+...     across=True,
+...     value_labels=True,
+... )
+>>> d = chart.drawing()
+```
+
+<!-- output: d as tray-capacity-generations.svg -->
+![MW of IT one 12 by 4 inch ladder tray carries at 25 percent fill, on the row and MDA routes, for six DGX SuperPOD generations: 1.4 for H100, about 2 for B200 and B300, 0.9 on GB200's row route with its four Ethernet ports per tray, and 1.5 to 1.8 for GB300 and Vera Rubin](images/tray-capacity-generations.svg)
+
+Two caveats come with the data. The 8-GPU systems (H100, B200, B300) have no Ethernet port
+count from NVIDIA, so none is counted on their row route until you give `ethernet_ports`. And
+the rack power is NVIDIA's design maximum; plan at a lower load with `load_factor`, which
+raises the cables per MW.
+
+## Check the routed lengths
+
+The estimate assumes a route; once a layout exists, `route_loads` routes the fabric's cables
+through its pathways with [`routing.demand`](../reference/routing/demand.md) and checks each
+route class: the longest cable against 90 % of its optic's reach, and the fullest run. Here
+one SU of GB300 stands in a row of ten cabinets under one ladder, its spines at the far end:
+
+```pycon
+>>> from ictdesign.network.rail import superpod
+>>> from ictdesign.planning.trays import route_loads
+>>> from ictdesign.routing.catalog import hall
+>>> racks = {f"SU1-R0{i}": f"rack:R{i - 1:03d}" for i in range(1, 9)}
+>>> racks |= {"SU1-NET": "rack:R008", "SPINE": "rack:R009"}
+>>> for c in route_loads(superpod("dgx-gb300", 1), hall(1, 10), racks=racks):
+...     print(c.name, c.cables, c.longest_mm, c.usable_mm, c.within_reach, c.fullest, c.fill_pct)
+row 576 10692 45000 True Row 0 27.1
+mda 576 5792 45000 True Row 0 27.1
+```
+
+Move the spines 71 cabinets away and the multimode spine links no longer reach: the
+check says so, with the length the cheapest route would have needed.
+
+## Roll it up with power and cooling
+
+A module can declare the tray it brings as a `tray_mm2` supply, its inside cross-section, and
+[`modules.rollup`](../reference/modules/rollup.md) sets it against the copy's IT load times the
+tray area per MW, next to its power and cooling balances:
+
+```pycon
+>>> from ictdesign.modules import Module, Supply, rollup, row
+>>> from ictdesign.spaces.capacity import RackProfile
+>>> from ictdesign.spaces.racks import Rack, rack_type
+>>> nvl72 = RackProfile("gb300", it_kw=150, liquid_fraction=0.85)
+>>> cab = rack_type("generic-cabinet-42u-600x1070")
+>>> su = Module(
+...     "su",
+...     "GB300 SU",
+...     row([Rack(cab, name=f"R{i}") for i in range(1, 9)], (0, 0), group="A", profile=nvl72),
+...     size_mm=(4800, 2270),
+...     supplies=(Supply("power_kw", 1300), Supply("tray_mm2", 304.8 * 101.6)),
+... )
+>>> r = rollup(su, tray_mm2_per_mw=plan.mm2_per_mw("row"))
+>>> [
+...     (b.service, b.demand_value, round(b.supply_value))
+...     for b in r.copies[0].balances
+...     if b.supply_value is not None
+... ]
+[('power_kw', 1200.0, 1300), ('tray_mm2', 24429.6, 30968)]
+```
+
+The SU's 1.2 MW takes 24,430 mm² of tray at 25 % fill against the 30,968 mm² of one
+12 × 4 in ladder, so the row tray, like the power, is sized with the module and stamped with
+it.

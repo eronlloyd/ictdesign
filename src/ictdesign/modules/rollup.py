@@ -42,6 +42,20 @@ A fourth copy is one too many for the utility:
 
 Each path of a service is compared with the whole load, as a 2N design asks: either path
 carries the copy alone. A sub-module's supplies count toward the module it is in.
+
+Cable tray scales with IT load too. A ``tray_mm2`` supply is the inside cross-section of the
+tray a module brings (width by depth, counted to 6 in); its demand is the copy's IT load times
+``tray_mm2_per_mw``, the tray area per MW that ``planning.trays`` works out for a fabric at its
+fill (``TrayPlan.mm2_per_mw("row")``):
+
+>>> from ictdesign.planning.trays import tray_capacity
+>>> per_mw = tray_capacity("dgx-gb300", sus=1).mm2_per_mw("row")
+>>> tray = Supply("tray_mm2", 304.8 * 101.6, name="12 x 4 in ladder")
+>>> pod = Module("pod", "Pod", pod.members, size_mm=pod.size_mm, supplies=(*pod.supplies, tray))
+>>> b = [b for b in rollup(pod, tray_mm2_per_mw=per_mw).copies[0].balances
+...      if b.service == "tray_mm2"][0]
+>>> per_mw, round(b.demand_value), round(b.supply_value), b.ok
+(20358, 6515, 30968, True)
 """
 
 from __future__ import annotations
@@ -72,6 +86,7 @@ SERVICES = {
     "air_cooling_kw": "mechanical",
     "liquid_cooling_kw": "mechanical",
     "uplink_gbps": "telecom",
+    "tray_mm2": "telecom",
     "floor_load_kn_m2": "structural",
 }
 ROLLUP_HEADER = ("Copy", "Racks", "Area m²", "IT kW", "Air kW", "Liquid kW", "Weight kg",
@@ -269,14 +284,16 @@ def _sum(totals: dict[tuple[str, str], float], service: str) -> float | None:
 
 
 def _balances(module: Module, it_kw: float, air_kw: float, liquid_kw: float,
-              rack_load: float | None) -> tuple[Balance, ...]:  # fmt: skip
+              rack_load: float | None, tray_mm2_per_mw: float | None = None,
+              ) -> tuple[Balance, ...]:  # fmt: skip
     totals = _by_service(_supplies(module))
+    tray = None if tray_mm2_per_mw is None else round(it_kw / 1000 * tray_mm2_per_mw, 1)
     demand = {"power_kw": it_kw, "air_cooling_kw": air_kw, "liquid_cooling_kw": liquid_kw,
-              "uplink_gbps": None, "floor_load_kn_m2": rack_load}  # fmt: skip
+              "uplink_gbps": None, "tray_mm2": tray, "floor_load_kn_m2": rack_load}  # fmt: skip
     out = []
     for service in SERVICES:
         paths = sorted(p for svc, p in totals if svc == service)
-        if service in ("air_cooling_kw", "liquid_cooling_kw", "uplink_gbps"):
+        if service in ("air_cooling_kw", "liquid_cooling_kw", "uplink_gbps", "tray_mm2"):
             paths = [""] if paths else []
             supply = {"": _sum(totals, service)}
         else:
@@ -289,7 +306,7 @@ def _balances(module: Module, it_kw: float, air_kw: float, liquid_kw: float,
 
 
 def rollup(copies: Iterable[Occurrence] | Module, *, basis: Basis | None = None,
-           phase: int | None = None) -> Rollup:  # fmt: skip
+           phase: int | None = None, tray_mm2_per_mw: float | None = None) -> Rollup:  # fmt: skip
     """Roll up copies of modules (or one module, stamped once at the origin): each copy's
     loads against its own supplies, and the totals against the ``basis``.
 
@@ -301,6 +318,9 @@ def rollup(copies: Iterable[Occurrence] | Module, *, basis: Basis | None = None,
         The building's design basis: utility, PUE, redundancy and module sizes.
     phase
         Report up to this build phase, as ``spaces.capacity.report`` does.
+    tray_mm2_per_mw
+        The tray area a MW of IT load takes (``planning.trays.TrayPlan.mm2_per_mw``), for
+        the ``tray_mm2`` demand; without it a tray supply is listed with no demand.
 
     Returns
     -------
@@ -323,7 +343,7 @@ def rollup(copies: Iterable[Occurrence] | Module, *, basis: Basis | None = None,
             name, module.slug, len(_racks(module)), _area_m2(copy), load.it_kw, load.air_kw,
             load.liquid_kw, load.weight_kg, load.fibers, load.feeds,
             _balances(module, load.it_kw, load.air_kw, load.liquid_kw,
-                      load.max_rack_load_kn_m2), mine, unprofiled,
+                      load.max_rack_load_kn_m2, tray_mm2_per_mw), mine, unprofiled,
         ))  # fmt: skip
     rest = tuple(p for p in rep.problems if not any(_about(p, c.name) for c in out))
     return Rollup(

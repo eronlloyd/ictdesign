@@ -108,3 +108,35 @@ def test_bad_settings():
     with pytest.raises(PlanningError, match="rack_kw"):
         tray_capacity("dgx-rubin-nvl8", sus=1)
     assert tray_capacity("dgx-rubin-nvl8", sus=1, rack_kw=60).rack_kw == 60
+
+
+def _su_in_a_row(per, spine_at):
+    from ictdesign.network.rail import superpod
+    from ictdesign.routing.catalog import hall
+
+    racks = {f"SU1-R0{i}": f"rack:R{i - 1:03d}" for i in range(1, 9)}
+    racks |= {"SU1-NET": "rack:R008", "SPINE": f"rack:R{spine_at:03d}"}
+    return superpod("dgx-gb300", 1), hall(1, per), racks
+
+
+def test_route_loads_checks_reach_and_fill_on_routed_lengths():
+    from ictdesign.planning.trays import route_loads
+
+    t, lay, racks = _su_in_a_row(10, 9)
+    row, mda = route_loads(t, lay, racks=racks)
+    assert (row.name, row.cables, mda.name, mda.cables) == ("row", 576, "mda", 576)
+    assert row.within_reach and mda.within_reach and not row.unplaced
+    # The farthest compute rack (R000) to the network rack (R008): 8 cabinets of 700 mm along
+    # the row tray, 2 m of slack at each end, and the rise and drop at each rack.
+    assert 8 * 700 + 2 * 2000 < row.longest_mm < 8 * 700 + 2 * 2000 + 2 * 1200
+    assert (row.reach_mm, row.usable_mm) == (50_000, 45_000)
+    assert row.fullest == "Row 0" and 0 < row.fill_pct <= row.limit_pct == 50
+
+
+def test_route_loads_reports_a_spine_out_of_reach():
+    from ictdesign.planning.trays import route_loads
+
+    t, lay, racks = _su_in_a_row(80, 79)  # spines 71 cabinets (49.7 m) from the network rack
+    row, mda = route_loads(t, lay, racks=racks)
+    assert row.within_reach and not mda.within_reach
+    assert mda.unplaced == 576 and "50 m or shorter" in mda.why

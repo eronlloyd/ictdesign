@@ -14,6 +14,11 @@ class carries and the tray they need:
 * ``oob``: one rack's management cords, when its OOB switch is in the row rather than in the
   rack.
 
+``route_loads(topology, layout)`` is the exact version once a layout exists: it routes the
+fabric's cables through the layout's pathways with ``routing.demand`` and reports, per route
+class, the longest routed cable against 90 % of its optic's reach, the fullest run it passes
+through and the cables the pathways had no room for.
+
 Counts come from ``network.rail`` and ``network.frontend``, the cords from
 ``data/fabric_cords.toml``, trunks from ``data/fiber_constructions.toml``, rack power from
 ``data/planning.toml`` and the fill check from ``pathways.tray``. No coefficient is stored:
@@ -46,7 +51,8 @@ from ..precision import EPS
 from ..units import in_to_mm
 from .reference import PlanningError, system
 
-__all__ = ["ROUTES", "Cord", "RouteLoad", "TrayPlan", "cord", "cords", "tray_capacity"]
+__all__ = ["ROUTES", "Cord", "RouteCheck", "RouteLoad", "TrayPlan", "cord", "cords", "route_loads",
+           "tray_capacity"]  # fmt: skip
 
 ROUTES = ("row", "mda", "core", "oob")
 REACH_SHARE = 0.9  # NVIDIA: keep every run under 90 % of the media's maximum
@@ -376,3 +382,102 @@ def tray_capacity(ra: str, *, mw: float | None = None, sus: int | None = None,
     return TrayPlan(ra, sus, racks, gpus, round(racks * kw / 1000, 3), kw, fill_fraction,
                     c.node_links, c.spine_links, c.core_links, tuple(routes),
                     tuple(notes))  # fmt: skip
+
+
+_TIER_ROUTE = {frozenset({"server", "leaf"}): "row", frozenset({"leaf", "spine"}): "mda",
+               frozenset({"spine", "super-spine"}): "core"}  # fmt: skip
+
+
+@dataclass(frozen=True, slots=True)
+class RouteCheck:
+    """One route class as ``route_loads`` routed it: the cables placed (``cables``) and
+    left out (``unplaced``), the longest routed cable with its slack (``longest_mm``), the
+    shortest reach among them (``reach_mm``, None for cables with no optic) and 90 % of it
+    (``usable_mm``), whether every cable was placed within it (``within_reach``), and the
+    fullest run its cables pass through (``fullest``, its pathway, and ``fill_pct`` of
+    ``limit_pct``).
+    ``why`` gives the first reason a bundle was left out, such as a route longer than its
+    reach."""
+
+    name: str
+    cables: int
+    unplaced: int
+    longest_mm: int
+    reach_mm: int | None
+    usable_mm: int | None
+    within_reach: bool
+    fullest: str
+    fill_pct: float
+    limit_pct: float
+    why: str = ""
+
+
+def route_loads(topology, layout, *, racks: dict[str, str] | None = None,
+                slack_mm: int = 2000, **kw) -> tuple[RouteCheck, ...]:  # fmt: skip
+    """Route a fabric's cables through a layout and check each route class: lengths against
+    reach, and fill.
+
+    Parameters
+    ----------
+    topology
+        The fabric (``network.rail.superpod`` or any topology of ``server``, ``leaf``,
+        ``spine`` and ``super-spine`` devices), each device's ``location`` its rack.
+    layout
+        The layout (``spaces.floor.Layout``) with the racks and pathways.
+    racks
+        A rack key for each location (``{"SU1-R01": "rack:A01"}``), as ``routing.demand``
+        takes it; ``rack:<location>`` for any not given.
+    slack_mm
+        The slack left at each end of every cable.
+    **kw
+        Passed on to ``routing.demand.plan`` (``splits``, ``rules``, ``fill_limit_pct``...).
+
+    Returns
+    -------
+    tuple[RouteCheck, ...]
+        One check per route class the fabric has, in the order of ``ROUTES``; links that
+        join other tiers are checked as ``other``.
+    """
+    from ..routing import build
+    from ..routing.demand import demand, plan
+
+    racks = racks or {}
+    tier = {d.name: d.tier for d in topology.devices}
+    where = {d.name: racks.get(d.location, f"rack:{d.location}") for d in topology.devices}
+    kind: dict[tuple[str, str], dict[str, int]] = {}
+    for k in topology.links:
+        pair = tuple(sorted((where[k.a], where[k.b])))
+        route = _TIER_ROUTE.get(frozenset({tier[k.a], tier[k.b]}), "other")
+        got = kind.setdefault(pair, {})  # type: ignore[arg-type]
+        got[route] = got.get(route, 0) + k.count
+    need = demand(topology, racks=racks)
+    route_of = {}
+    for b in need.bundles:
+        counts = kind.get((b.a, b.b), {"other": 1})
+        route_of[b.name] = max(sorted(counts), key=lambda r: counts[r])
+    done = plan(build(layout), layout, need, slack_mm=slack_mm, **kw)
+    reach = {b.name: b.reach_mm for b in need.bundles}
+
+    def base(name: str) -> str:
+        return name.split("/")[0]
+
+    out = []
+    for name in (*ROUTES, "other"):
+        cuts = [c for c in done.cuts if route_of[base(c.name)] == name]
+        missed = [(n, why) for b, n, why in done.unplaced if route_of[b] == name]
+        left = sum(n for n, _ in missed)
+        if not cuts and not left:
+            continue
+        reaches = [v for b, v in reach.items() if route_of[b] == name and v is not None]
+        r = min(reaches) if reaches else None
+        usable = None if r is None else math.floor(r * REACH_SHARE)
+        longest = max((c.routed_mm for c in cuts), default=0)
+        names = {c.name for c in cuts}
+        fills = [f for f in done.assignment.fills if names & set(f.cables)]
+        top = max(fills, key=lambda f: (f.fill_pct / f.limit_pct, f.key), default=None)
+        out.append(RouteCheck(
+            name, sum(c.count for c in cuts), left, longest, r, usable,
+            not left and (usable is None or longest <= usable), top.pathway if top else "",
+            round(top.fill_pct, 1) if top else 0.0, top.limit_pct if top else 0.0,
+            missed[0][1] if missed else ""))  # fmt: skip
+    return tuple(out)

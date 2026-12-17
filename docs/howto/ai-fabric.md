@@ -233,3 +233,9 @@ On those assumptions Helios lights 144 fibers per GPU, four and a half times Ver
 NVL72: three times the bandwidth, a third tier, and optics with twice the fibers a link.
 With 200G-lane optics lighting eight fibers a link it would be 72. Sixteen SUs do not build,
 since no spine count spreads 48 uplinks evenly over 128-port switches.
+
+## Next: the tray it takes
+
+The same counts size the cable tray: [plan cable tray per MW for a GPU cluster](tray-capacity.md)
+turns a generation and its IT load into the tray each route class needs, and checks routed
+lengths against reach.
