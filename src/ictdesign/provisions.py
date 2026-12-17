@@ -883,8 +883,9 @@ RULE_PREFIX = "routing.rules:"
 def resolves(check_name: str) -> bool:
     """Whether a provision's ``check`` names something in the library: ``manual``; a routing
     rule (``routing.rules:<slug>``, a row of ``data/routing_rules.toml``); a completeness
-    test (``audit: count busbar per telecommunications-room >= 1``, ``ictdesign.audit``); or
-    a module's attribute (``spaces.clearances.working_space``).
+    test (``audit: count busbar per telecommunications-room >= 1``, ``ictdesign.audit``); a
+    duct bank test (``ductbank: spacing_m <= 150``, ``ictdesign.underlay.review``); or a
+    module's attribute (``spaces.clearances.working_space``).
 
     Parameters
     ----------
@@ -906,6 +907,15 @@ def resolves(check_name: str) -> bool:
         try:
             parse_test(check_name)
         except AuditError:
+            return False
+        return True
+    if check_name.startswith("ductbank:"):  # a duct bank test (ictdesign.underlay.review)
+        from .underlay.review import ReviewError
+        from .underlay.review import parse_test as parse_ductbank
+
+        try:
+            parse_ductbank(check_name)
+        except ReviewError:
             return False
         return True
     if check_name.startswith(RULE_PREFIX):

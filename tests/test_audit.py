@@ -56,7 +56,7 @@ def test_library_checklists_are_valid_provisions_documents():
     assert {"telecom-room", "construction-set"} <= set(checklists())
     for slug in checklists():
         doc = checklist(slug)
-        assert doc.authority == "practice"
+        assert doc.authority in ("practice", "owner")  # osp-ductbank is an example owner standard
         assert check(doc) == []  # every audit test resolves
     with pytest.raises(AuditError):
         checklist("nope")

@@ -146,7 +146,9 @@ how well it does it: a busbar in every telecommunications room, a legend on ever
 row's `check` is a test, such as `audit: count busbar per telecommunications-room >= 1` or
 `audit: every sheet has legend`, and [`audit`](../reference/audit.md) runs them on a *scene*,
 the things a design holds, read from a floor layout, a [drawing set](drawing-sets.md) or a
-PDF's part map. Nobody has to look through the sheets to find what is missing:
+PDF's part map. Nobody has to look through the sheets to find what is missing (the
+`osp-ductbank` checklist, an example owner's duct bank requirements, holds `ductbank:` tests
+instead, which [reviewing a civil sheet](civil-underlay.md) runs):
 
 ```pycon
 >>> from ictdesign.audit import audit, checklist, checklists, scene_from_layout
@@ -154,7 +156,7 @@ PDF's part map. Nobody has to look through the sheets to find what is missing:
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, Space, rect
 >>> from ictdesign.spaces.racks import Rack, rack_type
 >>> checklists()
-['construction-set', 'telecom-room']
+['construction-set', 'osp-ductbank', 'telecom-room']
 >>> lay = Layout(Floor("L1", rect(0, 0, 20000, 10000)))
 >>> lay.spaces += [
 ...     Space("telecommunications-room", "TR-1", rect(0, 0, 4000, 3000)),

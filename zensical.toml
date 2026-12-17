@@ -80,6 +80,7 @@ nav = [
     { "Guy a pole line and check its poles" = "howto/pole-guys.md" },
     { "Bond and locate outside plant" = "howto/osp-bond-locate.md" },
     { "Build pole attachments" = "howto/pole-hardware.md" },
+    { "Review a civil sheet's duct bank and overlay the fiber routing" = "howto/civil-underlay.md" },
     { "Chart a design's numbers" = "howto/charts.md" },
     { "Set equations on a drawing" = "howto/equations.md" },
     { "Make a reference sheet" = "howto/reference-sheets.md" },
@@ -387,6 +388,7 @@ nav = [
     { "refsheets" = "reference/refsheets.md" },
     { "routing" = "reference/routing.md" },
     { "serialize" = "reference/serialize.md" },
+    { "underlay" = "reference/underlay.md" },
     { "units" = "reference/units.md" },
     { "Data files" = [
       "reference/data/index.md",
@@ -481,6 +483,7 @@ nav = [
       { "tray_fittings.toml" = "reference/data/tray_fittings.md" },
       { "tray_sections.toml" = "reference/data/tray_sections.md" },
       { "underground.toml" = "reference/data/underground.md" },
+      { "underlay.toml" = "reference/data/underlay.md" },
       { "ups.toml" = "reference/data/ups.md" },
     ] },
   ] },
@@ -584,5 +587,5 @@ categories_allowed = ["Milestones", "Progress", "New features", "Research", "Art
 tags_allowed = [
     "av", "cabling", "cli", "copper", "data", "draw", "geometry", "ifc", "markups", "modules",
     "network", "optical", "parts", "pathways", "planning", "power", "refsheets", "routing",
-    "schematic", "security", "spaces",
+    "schematic", "security", "spaces", "underlay",
 ]
