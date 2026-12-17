@@ -1,4 +1,8 @@
 {
+  "aerial-clearances": {
+    "revision": 1,
+    "digest": "090ca9470b06d11320d76fb276c54bf25f89784aec43e809e7b25eaa5548fd58"
+  },
   "connector-field-guide": {
     "revision": 1,
     "digest": "05e2a99abb3dc7eb76ff90cf44bd5bcba31b645e26aebcec754abd6004200a2e"
@@ -51,6 +55,10 @@
     "revision": 1,
     "digest": "54627701a2bc48efdce60fd9b84c3be07f7b9116faa29f91a75e6ba0d08e4d82"
   },
+  "messenger-strand": {
+    "revision": 1,
+    "digest": "825529bc8977cb0ee3bece8aa4a9659d4abdf852768e9a97dc7a3ee5a8c468bb"
+  },
   "mpo-polarity": {
     "revision": 1,
     "digest": "550da24412f2574672293a3c9ff91e89fb9b938eb0138089d1a50343fb984ac4"
@@ -58,6 +66,14 @@
   "optical-loss-budget": {
     "revision": 1,
     "digest": "923afc817346744940b6e30bb344c4b04371e5e86cb535b3800f91c72f25f53f"
+  },
+  "osp-cables": {
+    "revision": 1,
+    "digest": "cde8bd4170e52c4389677187b69571fc691ce5084af2b31161fd75344bde4d29"
+  },
+  "outside-plant-symbols": {
+    "revision": 1,
+    "digest": "0bd5c0b2ab74489947b8968d8444ac1dff7a4a0658c89d68d149f68d501474f4"
   },
   "pluggable-form-factors": {
     "revision": 1,

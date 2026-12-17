@@ -82,10 +82,13 @@ class _Reader:
         stories = sorted(f.by_type("IfcBuildingStorey"), key=lambda s: s.id())
         if story is not None:
             stories = [s for s in stories if s.Name == story]
-        if not stories:
+        sites = f.by_type("IfcSite") if story is None and not stories else []
+        if not stories and not sites:
             raise IfcReadError(f"No story {story!r} in the file." if story else
                                "The file has no building story.")  # fmt: skip
-        self.story = stories[0]
+        # an outside plant model (ifc.osp) has no story: its elements stand on the site
+        self.story = stories[0] if stories else sites[0]
+        self.on_site = not stories
         self.referenced = {e.id(): rel.RelatingStructure  # IFC4 has no inverse on a zone
                            for rel in f.by_type("IfcRelReferencedInSpatialStructure")
                            for e in rel.RelatedElements}  # fmt: skip
@@ -383,8 +386,9 @@ class _Reader:
         elevation = self.matrix(self.story)[2][3]
         story_psets, _ = self.definitions(self.story)
         m = IfcModel(schema, project.Name or "", site.Name if site else "",
-                     building.Name if building else "", self.story.Name or "",
-                     _key(self.story), _r(float(elevation)), story_psets=story_psets)  # fmt: skip
+                     building.Name if building and not self.on_site else "",
+                     "" if self.on_site else self.story.Name or "", _key(self.story),
+                     _r(float(elevation)), story_psets=story_psets)  # fmt: skip
         by_id = lambda e: e.id()  # noqa: E731 (a sort key)
         m.spaces = [self.element(s) for s in sorted(f.by_type("IfcSpace"), key=by_id)
                     if self.in_story(s)]  # fmt: skip
@@ -409,8 +413,9 @@ class _Reader:
 
 def from_ifc(file, *, story: str | None = None, kernel: bool = False) -> IfcModel:
     """An ``ifcopenshell.file`` as an ``IfcModel``: its first story, or the one named
-    ``story``. With ``kernel``, a body ``ifc.read`` does not read itself (a boundary
-    representation, a swept curve) is triangulated by IfcOpenShell's geometry kernel.
+    ``story``; the site, for a file with no story (an outside plant model, ``ifc.osp``). With
+    ``kernel``, a body ``ifc.read`` does not read itself (a boundary representation, a swept
+    curve) is triangulated by IfcOpenShell's geometry kernel.
 
     Parameters
     ----------

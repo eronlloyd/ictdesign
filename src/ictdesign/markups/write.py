@@ -35,7 +35,7 @@ KINDS = {
     "callout": ("/FreeText", "/FreeTextCallout"),
     "text": ("/FreeText", ""),
     "note": ("/Text", ""),
-    "highlight": ("/Square", ""),
+    "highlight": ("/Highlight", ""),
 }
 
 _COLORS = {
@@ -96,7 +96,7 @@ def _appearance(kind: str, rect: tuple[float, float, float, float], inner, rgb, 
             ops.append(" ".join(f"{cx + u * rx:.2f} {cy + v * ry:.2f}" for u, v in q) + " c")
         return stroke + "\n" + "\n".join(ops) + " S"
     if kind == "highlight":
-        return f"1 1 0.6 rg\n{x0:.2f} {y0:.2f} {x1 - x0:.2f} {y1 - y0:.2f} re f"
+        return f"/Hl gs 1 1 0 rg\n{x0:.2f} {y0:.2f} {x1 - x0:.2f} {y1 - y0:.2f} re f"
     if kind == "note":
         return (f"1 0.9 0.3 rg {r} {g} {b} RG 0.75 w\n"
                 f"{x0:.2f} {y1 - 14:.2f} 14 14 re B")  # fmt: skip
@@ -210,12 +210,15 @@ def add_markup(pdf: bytes | str | Path, page: int = 0, *, kind: str = "cloud",
                                                  NameObject("/I"): NumberObject(1)})  # fmt: skip
     if subtype == "/FreeText":
         a[NameObject("/DA")] = s(f"{rgb[0]} {rgb[1]} {rgb[2]} rg /Helv 10 Tf")
-    if kind == "highlight":
-        a[NameObject("/IC")] = ArrayObject(FloatObject(c) for c in (1.0, 1.0, 0.0))
+    if kind == "highlight":  # a text markup: its QuadPoints run tl, tr, bl, br
+        a[NameObject("/C")] = ArrayObject(FloatObject(c) for c in (1.0, 1.0, 0.0))
         a[NameObject("/CA")] = FloatObject(0.4)
+        tl, tr, br, bl = corners
+        quad = (v for c in (tl, tr, bl, br) for v in c)
+        a[NameObject("/QuadPoints")] = ArrayObject(FloatObject(round(v, 3)) for v in quad)
     if columns:
         a[NameObject("/BSIColumnData")] = ArrayObject(s(c) for c in columns)
-    pad = 8.0 if kind == "cloud" else 1.0
+    pad = 8.0 if kind == "cloud" else 0.0 if kind == "highlight" else 1.0
     outer = (min(xs) - pad, min(ys) - pad, max(xs) + pad, max(ys) + pad)
     rect = ArrayObject(FloatObject(round(v, 3)) for v in outer)
     a[NameObject("/Rect")] = rect
@@ -235,6 +238,14 @@ def add_markup(pdf: bytes | str | Path, page: int = 0, *, kind: str = "cloud",
         NameObject("/Resources"): DictionaryObject({NameObject("/Font"): DictionaryObject({
             NameObject("/Helv"): helv})}),
     })  # fmt: skip
+    if kind == "highlight":  # see-through, multiplied over the sheet, as a highlighter is
+        resources = form["/Resources"]
+        assert isinstance(resources, DictionaryObject)
+        resources[NameObject("/ExtGState")] = DictionaryObject({
+            NameObject("/Hl"): DictionaryObject({
+                NameObject("/Type"): NameObject("/ExtGState"),
+                NameObject("/BM"): NameObject("/Multiply"), NameObject("/ca"): FloatObject(0.4),
+            })})  # fmt: skip
     a[NameObject("/AP")] = DictionaryObject({NameObject("/N"): writer._add_object(form)})
     ref = writer._add_object(a)
     annots = target.get("/Annots")

@@ -16,6 +16,8 @@ punch list (#444).
   the markups back and the punch list across every file as CSV or JSON Lines.
 * ``write``: ``add_markup`` puts markups on a PDF, for examples, tests and synthetic sets;
   ``sample_pdf`` is a marked-up sheet with known contents.
+* ``synth``: ``synth(seed)`` makes a synthetic marked-up sheet with its answer key (every
+  part's box, each markup's kind, box, text, intent and part), for tests and training sets.
 
 Needs ``pip install ictdesign[markups]`` (pypdf, pypdfium2 and pillow); the PDF report also
 needs ``ictdesign[pdf]``.
@@ -41,6 +43,7 @@ from .read import (
 )
 from .report import COLUMNS, punch_list, report_pdf, rows, summary, to_csv, to_json
 from .store import FileRecord, Store, markup_from_json
+from .synth import Label, Synthetic, synth
 from .write import KINDS, add_markup, label_pages, sample_pdf
 
 __all__ = [
@@ -52,4 +55,5 @@ __all__ = [
     "Located", "locate", "read_part_map",
     "FileResult", "Run", "find_pdfs", "read_file", "scan",
     "FileRecord", "Store", "markup_from_json",
+    "Label", "Synthetic", "synth",
 ]  # fmt: skip

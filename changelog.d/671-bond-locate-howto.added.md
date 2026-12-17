@@ -1,0 +1,1 @@
+How-to *Bond and locate outside plant*: separations from gas and power, a dip under a crossing and an encased duct bank, tracer wire, test stations, warning tape and the strand, closure and entrance bonds.

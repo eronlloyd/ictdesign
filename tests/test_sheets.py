@@ -16,6 +16,7 @@ from ictdesign.draw.sheets import (
     View,
     clip,
     fit_scale,
+    flow,
     fold,
     paper,
     parse_number,
@@ -440,3 +441,24 @@ def test_check_finds_key_areas_the_key_plan_lacks():
     ss.keyplan = None
     assert {p.message for p in ss.check()} == {"The sheet shades key areas but the set has no "
                                                "key plan."}  # fmt: skip
+
+
+def test_flow_fills_a_column_then_the_next_then_another_sheet():
+    small = Table("A", [Column("X", 30)], [("1",)] * 3)
+    h = small.height()
+    box = (10.0, 20.0, 70.0, h * 2 + 5)
+    placed = flow([small] * 5, box, gap=5.0)
+    assert [[(x, y) for _, x, y in sheet] for sheet in placed] == [
+        [(10.0, 20.0), (10.0, 20.0 + h + 5), (45.0, 20.0), (45.0, 20.0 + h + 5)],
+        [(10.0, 20.0)],
+    ]
+    assert flow([], box) == []
+
+
+def test_flow_cuts_a_tall_table_and_refuses_a_wide_one():
+    tall = Table("Spans", [Column("Span", 20)], [("S-1",)] * 40)
+    (sheet,) = flow([tall], (0, 0, 200, 60))
+    assert [t.title for t, _, _ in sheet][1:] == ["Spans (continued)"] * (len(sheet) - 1)
+    assert sum(len(t.rows) for t, _, _ in sheet) == 40
+    with pytest.raises(SheetError, match="wide"):
+        flow([Table("W", [Column("X", 300)], [])], (0, 0, 100, 100))

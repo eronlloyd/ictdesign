@@ -113,3 +113,27 @@ def test_file_validates_and_stands_on_the_site(schema):
     assert not f.by_type("IfcBuilding") and len(f.by_type("IfcJunctionBox")) == 2
     again = osp_to_ifc(_site(), schema=schema, issued="2026-12-16T00:00:00")
     assert f.to_string() == again.to_string()
+
+
+def test_model_view_labels_structures_and_poles_at_site_scale():
+    from ictdesign.ifc.view import model_view
+
+    d = model_view(osp_model(_site()))
+    labels = {i.text: i.size for i in d.items if type(i).__name__ == "Text"}
+    site = _site()
+    assert {s.tag for s in site.structures} | {p.tag for p in site.poles} <= set(labels)
+    assert all(size > 140.0 for size in labels.values())
+
+
+@needs_ifc
+def test_a_site_model_reads_back_from_the_site():
+    from ictdesign.ifc.read import from_ifc
+
+    m = osp_model(_site())
+    back = from_ifc(osp_to_ifc(_site(), issued="2026-12-16T00:00:00"))
+    assert (back.site, back.building, back.story) == ("Campus", "", "")
+    assert [(e.ifc_class, e.predefined, e.name) for e in back.elements] == [
+        (e.ifc_class, e.predefined, e.name) for e in m.elements
+    ]
+    mh = next(e for e in back.elements if e.name == "HH-2")
+    assert mh.origin == (100000.0, 0.0, 200.0)

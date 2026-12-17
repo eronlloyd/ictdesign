@@ -1,0 +1,117 @@
+{
+  "sheet": "messenger-strand",
+  "title": "Messenger strand: sizes and loaded tension",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.3",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.3",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "Zinc-coated steel strand, 1/4 in seven-wire utilities grade, as makers' catalogs and RUS telecommunications construction standards list 6M strand (ASTM A475); modulus and expansion typical of galvanized steel strand; needs validation",
+    "Zinc-coated steel strand, 5/16 in seven-wire, as makers' catalogs and RUS telecommunications construction standards list 10M strand (ASTM A475); modulus and expansion typical of galvanized steel strand; needs validation",
+    "Zinc-coated steel strand, 3/8 in seven-wire, as makers' catalogs and RUS telecommunications construction standards list 16M strand (ASTM A475); modulus and expansion typical of galvanized steel strand; needs validation",
+    "Zinc-coated steel strand, 7/16 in seven-wire, as makers' catalogs and RUS telecommunications construction standards list 25M strand (ASTM A475); modulus and expansion typical of galvanized steel strand; needs validation",
+    "NESC Rule 250B heavy loading district as USDA RUS bulletins restate it: 1/2 in radial ice, 4 lb/ft² wind, 0 °F, constant 0.30 lb/ft, ice at 57 lb/ft³; needs validation and the licensing check",
+    "NESC Rule 261 as specifications restate it: a messenger loaded to at most 60 % of its rated breaking strength under the district's loading; needs validation",
+    "Typical of loose tube OSP cable data sheets (ICEA S-87-640, Telcordia GR-20): 600 lbf installation, 200 lbf long term, bend 20 x OD installing and 10 x OD installed; not a product; needs validation"
+  ],
+  "verify": [
+    "ASTM A475 and the maker's strand table",
+    "NESC Rules 250 and 261, the edition the project names, and the licensing check (#670)"
+  ],
+  "tables": [
+    {
+      "name": "strand",
+      "title": "Messenger strand",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Strand",
+          "unit": ""
+        },
+        {
+          "name": "diameter_mm",
+          "label": "Diameter",
+          "unit": "mm"
+        },
+        {
+          "name": "weight_kg_per_m",
+          "label": "Weight",
+          "unit": "kg/m"
+        },
+        {
+          "name": "breaking_kn",
+          "label": "Rated breaking strength",
+          "unit": "kN"
+        },
+        {
+          "name": "loaded_45_m_pct",
+          "label": "Loaded tension, 45 m span",
+          "unit": "% of breaking"
+        },
+        {
+          "name": "loaded_60_m_pct",
+          "label": "Loaded tension, 60 m span",
+          "unit": "% of breaking"
+        },
+        {
+          "name": "loaded_75_m_pct",
+          "label": "Loaded tension, 75 m span",
+          "unit": "% of breaking"
+        }
+      ],
+      "items": [
+        {
+          "id": "6m",
+          "path": "messenger-strand/6m",
+          "name": "6M, 1/4 in",
+          "diameter_mm": 6.35,
+          "weight_kg_per_m": 0.18,
+          "breaking_kn": 26.7,
+          "loaded_45_m_pct": 22.7,
+          "loaded_60_m_pct": 27.5,
+          "loaded_75_m_pct": 32.0,
+          "source": "Zinc-coated steel strand, 1/4 in seven-wire utilities grade, as makers' catalogs and RUS telecommunications construction standards list 6M strand (ASTM A475); modulus and expansion typical of galvanized steel strand; needs validation"
+        },
+        {
+          "id": "10m",
+          "path": "messenger-strand/10m",
+          "name": "10M, 5/16 in",
+          "diameter_mm": 7.94,
+          "weight_kg_per_m": 0.305,
+          "breaking_kn": 49.8,
+          "loaded_45_m_pct": 15.7,
+          "loaded_60_m_pct": 19.1,
+          "loaded_75_m_pct": 22.2,
+          "source": "Zinc-coated steel strand, 5/16 in seven-wire, as makers' catalogs and RUS telecommunications construction standards list 10M strand (ASTM A475); modulus and expansion typical of galvanized steel strand; needs validation"
+        },
+        {
+          "id": "16m",
+          "path": "messenger-strand/16m",
+          "name": "16M, 3/8 in",
+          "diameter_mm": 9.52,
+          "weight_kg_per_m": 0.406,
+          "breaking_kn": 71.2,
+          "loaded_45_m_pct": 12.9,
+          "loaded_60_m_pct": 15.7,
+          "loaded_75_m_pct": 18.3,
+          "source": "Zinc-coated steel strand, 3/8 in seven-wire, as makers' catalogs and RUS telecommunications construction standards list 16M strand (ASTM A475); modulus and expansion typical of galvanized steel strand; needs validation"
+        },
+        {
+          "id": "25m",
+          "path": "messenger-strand/25m",
+          "name": "25M, 7/16 in",
+          "diameter_mm": 11.11,
+          "weight_kg_per_m": 0.594,
+          "breaking_kn": 111.2,
+          "loaded_45_m_pct": 10.3,
+          "loaded_60_m_pct": 12.5,
+          "loaded_75_m_pct": 14.6,
+          "source": "Zinc-coated steel strand, 7/16 in seven-wire, as makers' catalogs and RUS telecommunications construction standards list 25M strand (ASTM A475); modulus and expansion typical of galvanized steel strand; needs validation"
+        }
+      ]
+    }
+  ]
+}
