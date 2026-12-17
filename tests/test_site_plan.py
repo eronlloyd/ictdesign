@@ -176,3 +176,22 @@ def test_straight_line_names_each_kind_of_slack():
                                        Slack("P-2", 5)))  # fmt: skip
     texts = _texts(straight_line(site, "F-1"))
     assert "15 m closure slack" in texts and "30 m snowshoe + 5 m coil" in texts
+
+
+def test_butterfly_keeps_every_duct_inside_its_wall_and_lists_the_cables_below():
+    from ictdesign.cabling.osp import Placement
+
+    site = _hole()
+    site.pathways[0] = DuctRoute(
+        "D-1", ((0, 0), (100000, 0)), a="MH-1", b="MH-2", ducts=9, rows=3, elevation_mm=-760
+    )
+    site.cables[:] = [Placement(f"F-{i}", "loose-tube-144", ("D-1", "D-2")) for i in range(1, 6)]
+    b = butterfly(site, "MH-2")
+    t = site.structures[1].structure_type
+    west = [i for i in b.items if getattr(i, "style", "") == "duct" and i.title.startswith("D-1")]
+    assert len(west) == 9
+    for c in west:  # the west wall spans x -depth..0 and y 0..width on the page
+        assert -t.inside_depth_mm <= c.cx - c.r and c.cx + c.r <= 0
+        assert 0 <= c.cy - c.r and c.cy + c.r <= t.inside_width_mm
+    listed = [i.text for i in b.items if getattr(i, "style", "") == "duct-cables"]
+    assert any(x.startswith("D-1 A1 (west wall): F-1") for x in listed)

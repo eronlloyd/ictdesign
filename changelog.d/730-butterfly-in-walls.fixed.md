@@ -1,0 +1,1 @@
+`spaces.site_plan.butterfly` no longer spreads a wall's ducts past its ends to fit the cable names under each one: ducts stay at their pitch inside the wall (squeezed to fit where a bank is too large at the drawing's text size), and the cables in each duct are listed under the unfolded walls.

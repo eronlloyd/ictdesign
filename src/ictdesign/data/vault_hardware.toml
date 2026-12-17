@@ -6,7 +6,8 @@
 # [[rack]]: a cable rack by its length, with the pitch of its arm slots, how far apart its
 # anchors are, and its width as drawn. [[arm]]: a rack arm by its length (how far it reaches
 # off the wall) and the load it is rated to carry at its tip. [[part]]: one other piece.
-# [[rule]]: planning limits a racking is checked against.
+# [[rule]]: planning limits a racking, and the windows (knockouts) in a structure's walls, are
+# checked against.
 #
 # Sizes and ratings are generic, typical of makers' catalogs of nonmetallic and galvanized
 # steel racking and of utility construction standards: not a product. Check them against the
@@ -112,4 +113,7 @@ slug = "typical"
 max_rack_spacing_in = 36
 min_arm_gap_in = 3
 min_closure_clear_in = 6
-source = "Typical utility and telecom practice for racking maintenance holes and vaults: racks no more than about 3 ft apart, arms at least 3 in apart, 6 in clear round a closure; needs validation"
+min_window_edge_in = 6
+window_margin_in = 3
+work_zone_in = 30
+source = "Typical utility and telecom practice for racking maintenance holes and vaults: racks no more than about 3 ft apart, arms at least 3 in apart, 6 in clear round a closure; precast makers keep knockouts about 6 in from corners, the roof and the floor, sized about 3 in round the duct bank; about 30 in of working space kept clear in front of racked cables and closures; needs validation"

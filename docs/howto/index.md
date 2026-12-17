@@ -110,6 +110,9 @@ the [tutorial](../intro/tutorial01.md).
 - [Rack a vault wall](vault-hardware.md): cable racks, arms, saddles, anchors and closure
   brackets on a maintenance hole's wall, racked for the cables through it, checked, drawn in
   elevation and section, and counted for a site.
+- [Place knockouts in a vault wall](vault-penetrations.md): duct banks on a vault's walls at
+  their true size and depth, a knockout proposed for each, checked against the ducts, racks
+  and cables turning in, drawn on the butterfly and on a wall for the precaster, and listed.
 - [Review a civil sheet's duct bank and overlay the fiber routing](civil-underlay.md): read a
   Civil 3D vector PDF onto the site grid, check its duct bank against an owner's requirements,
   mark up the issues and changes, route the cables and write the plan back as a layer.

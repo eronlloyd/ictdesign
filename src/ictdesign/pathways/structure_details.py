@@ -195,7 +195,7 @@ def _depths(t: StructureType) -> tuple[float, float, float]:
     """From grade, in mm: the top of the inside, the bottom of the inside and the bottom of
     the structure (its floor, or the gravel under an open bottom)."""
     if t.has_floor:
-        top = t.neck_mm + t.wall_mm
+        top = t.ceiling_mm
         return top, top + t.inside_depth_mm, top + t.inside_depth_mm + t.wall_mm
     return 0.0, t.inside_depth_mm, t.inside_depth_mm + GRAVEL_MM
 

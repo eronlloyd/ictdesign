@@ -53,7 +53,7 @@ READING = (
     "their depth, each named by its position: row",
     "A from the top, column 1 from the left (A1,",
     "B2), an innerduct after a slash (A1/2). The",
-    "cables in each duct are listed under it.",
+    "cables in each duct are listed beside it.",
 )
 
 
@@ -131,6 +131,7 @@ def outside_plant_symbols() -> ReferenceSheet:
     return ReferenceSheet(
         slug="outside-plant-symbols",
         title="Outside plant symbols and the maintenance hole butterfly",
+        revision=2,  # r2: ducts stay inside their walls; cables listed beside them
         lede=(
             "Underground plant is drawn in orange, the communication locate color; aerial strand "
             "dashed between its poles; other utilities dashed in their uniform locate colors. A "
