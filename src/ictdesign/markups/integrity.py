@@ -8,13 +8,18 @@ on the sheet (mm from the top left, y down, as ``Markup.box_mm``), what it is an
 found. Each check reads what the file holds, not what a viewer shows:
 
 * ``redaction-pending``: a redaction annotation not yet applied; the content is untouched.
+* ``redaction-applied``: an opaque black or white box in a form of its own with nothing under
+  it, as Revu leaves an applied redaction; only the clean copy shows what it removed.
+* ``redaction-residue`` (with ``clean``): text removed from the page that is still in the
+  document's metadata, XMP, bookmarks, attachments or markups.
 * ``redaction-leak``, ``white-out`` and ``covered-content``: an opaque box in the page's
   content (dark, light or another color) drawn over text, lines or images that are still in
   the file underneath it; the finding names the text that is still there.
 * ``covering-markup``: an opaque filled markup over the drawing.
 * ``hidden-layer``: content on a layer that is off when the file opens.
 * ``pasted-copy``: lines and text that repeat others on the page at an offset, in a form of
-  their own (as a flattened snapshot is), or anywhere when the part map shows no part there.
+  their own (as a flattened snapshot is), in a markup (as a Snapshot stamp is), or anywhere
+  when the part map shows no part there.
 * ``raster-patch``: a picture on a sheet drawn in lines, and where it was copied from when the
   page shows the same thing elsewhere.
 * ``removed-content`` (with ``clean``): text and lines in the clean copy that are gone.
@@ -36,6 +41,7 @@ part-hidden | Part rack-A02 is solid where the part map puts it.
 """
 
 import colorsys
+import contextlib
 import ctypes
 import io
 import re
@@ -50,6 +56,8 @@ __all__ = ["FINDINGS", "Finding", "check_integrity"]
 FINDINGS = (
     "redaction-pending",
     "redaction-leak",
+    "redaction-applied",
+    "redaction-residue",
     "white-out",
     "covered-content",
     "covering-markup",
@@ -303,36 +311,16 @@ def _signature(o: _Obj):
 
 def _pasted(objs: list[_Obj], frame: _Frame, page: int, parts_pt) -> list[Finding]:
     """Groups of objects that repeat others at one offset."""
-    sig: dict[tuple, list[_Obj]] = {}
-    for o in objs:
-        s = _signature(o)
-        if s is not None:
-            sig.setdefault(s, []).append(o)
-    out = []
+    sig = _signatures(objs)
+    out: list[Finding] = []
     # 1. a form whose objects repeat ones outside it
     forms = sorted({o.form for o in objs if o.form >= 0})
-    for f in forms:
-        inner = [o for o in objs if o.form == f]
-        votes: dict[tuple[float, float], list[_Obj]] = {}
-        for o in inner:
-            s = _signature(o)
-            for p in sig.get(s, ()) if s is not None else ():
-                if p.form == f:
-                    continue
-                d = _offset(o, p)
-                votes.setdefault(d, []).append(o)
-        if not votes:
-            continue
-        d, hit = max(votes.items(), key=lambda kv: len({o.n for o in kv[1]}))
-        hit_n = len({o.n for o in hit})
-        if hit_n < 2 or hit_n < 0.5 * len([o for o in inner if _signature(o)]):
-            continue
-        out.append(_paste_finding(hit, d, frame, page, "in a form of its own"))
+    out += _form_copies(objs, sig, forms, frame, page, "in a form of its own")
     # 2. anywhere, where the part map shows no part
     if parts_pt is None:
         return out
     done = {o.n for o in objs if o.form >= 0}
-    votes = {}
+    votes: dict[tuple[float, float], list[_Obj]] = {}
     for group in sig.values():
         if len(group) < 2:
             continue
@@ -351,6 +339,38 @@ def _pasted(objs: list[_Obj], frame: _Frame, page: int, parts_pt) -> list[Findin
                 continue
             done |= {o.n for o in cluster}
             out.append(_paste_finding(cluster, d, frame, page, "where the part map has no part"))
+    return out
+
+
+def _signatures(objs: list[_Obj]) -> dict[tuple, list[_Obj]]:
+    sig: dict[tuple, list[_Obj]] = {}
+    for o in objs:
+        s = _signature(o)
+        if s is not None:
+            sig.setdefault(s, []).append(o)
+    return sig
+
+
+def _form_copies(objs, sig, forms, frame, page, how) -> list[Finding]:
+    """The ``forms`` whose objects repeat ones outside them, at one offset."""
+    out = []
+    for f in forms:
+        inner = [o for o in objs if o.form == f]
+        votes: dict[tuple[float, float], list[_Obj]] = {}
+        for o in inner:
+            s = _signature(o)
+            for p in sig.get(s, ()) if s is not None else ():
+                d = _offset(o, p)
+                if p.form == f or abs(d[0]) + abs(d[1]) < 3:  # in place: drawn twice, not moved
+                    continue
+                votes.setdefault(d, []).append(o)
+        if not votes:
+            continue
+        d, hit = max(votes.items(), key=lambda kv: len({o.n for o in kv[1]}))
+        hit_n = len({o.n for o in hit})
+        if hit_n < 2 or hit_n < 0.5 * len([o for o in inner if _signature(o)]):
+            continue
+        out.append(_paste_finding(hit, d, frame, page, how))
     return out
 
 
@@ -775,10 +795,155 @@ def _removed(objs, clean_objs, frame, page) -> list[Finding]:
                 "removed-content",
                 page,
                 _mm(frame, box),
-                f"{len(group)} objects in the clean copy are gone{said}.",
-                (("objects", str(len(group))),),
+                f"{len(group)} object{'s' * (len(group) != 1)} in the clean copy "
+                f"{'are' if len(group) != 1 else 'is'} gone{said}.",
+                (
+                    ("objects", str(len(group))),
+                    ("text", " | ".join(o.text.strip() for o in group if o.type == _TEXT)),
+                ),
             )
         )
+    return out
+
+
+def _applied(objs: list[_Obj], frame: _Frame, page: int) -> list[Finding]:
+    """Opaque black or white boxes in a form of their own with nothing under them, as Revu
+    draws an applied redaction: the content is gone, so only the box is left to see."""
+    out = []
+    for f in sorted({o.form for o in objs if o.form >= 0}):
+        inner = [o for o in objs if o.form == f]
+        boxes = [o for o in inner if o.type == _PATH and o.filled and not o.stroked
+                 and o.fill[3] >= 250 and _is_rect(o.shape)]  # fmt: skip
+        if not boxes or any(o.type not in (_PATH, _TEXT, _FORM) for o in inner):
+            continue
+        if any(o.type == _PATH and o not in boxes for o in inner):
+            continue
+        for o in boxes:
+            _, sat, v = colorsys.rgb_to_hsv(*(c / 255 for c in o.fill[:3]))
+            if sat >= 0.15 or 0.25 <= v <= 0.85 or _area(o.box) < (3 / 25.4 * 72) ** 2:
+                continue
+            if any(p.type in (_TEXT, _PATH, _IMAGE) and p.form != f and _inside(p.box, o.box)
+                   and _area(p.box) < _area(o.box) * 0.98 for p in objs[: o.n]):  # fmt: skip
+                continue  # content underneath: _covered reports it
+            color = "black" if v < 0.25 else "white"
+            out.append(Finding(
+                "redaction-applied", page, _mm(frame, o.box),
+                f"A {color} box in a form of its own with nothing under it, as an applied "
+                "redaction leaves; what it removed needs the clean copy.",
+                (("fill", "#{:02x}{:02x}{:02x}".format(*o.fill[:3])), ("form", str(f))),
+            ))  # fmt: skip
+    return out
+
+
+def _stamps(data: bytes, reader, frames, objs_by_page) -> list[Finding]:
+    """Pasted copies inside markups not yet flattened, such as Snapshot stamps: each
+    markup's appearance drawn into a copy of the page, then checked as a form."""
+    from .flat import flatten
+
+    pages = [i for i, p in enumerate(reader.pages) if p.get("/Annots") is not None]
+    if not pages:
+        return []
+    try:
+        flat = flatten(data)
+    except Exception:  # a markup whose appearance can't be drawn into the page
+        return []
+    doc = _pdfium().PdfDocument(flat)
+    out = []
+    try:
+        for i in pages:
+            before = len({o.form for o in objs_by_page[i] if o.form >= 0})
+            objs = _objects(doc[i])
+            forms = sorted({o.form for o in objs if o.form > before})
+            if not forms:
+                continue
+            found = _form_copies(objs, _signatures(objs), forms, frames[i], i, "in a markup")
+            annots = reader.pages[i].get("/Annots").get_object()
+            for f in found:
+                x, y, w, h = f.box_mm  # type: ignore[misc]
+                ev = list(f.evidence)
+                for ref in annots:
+                    a = ref.get_object()
+                    if "/Rect" not in a:
+                        continue
+                    ax, ay, aw, ah = _mm(frames[i], _norm(_numbers(a["/Rect"])))
+                    if ax <= x + w / 2 <= ax + aw and ay <= y + h / 2 <= ay + ah:
+                        ev += [("markup", str(a.get("/Subtype", ""))[1:]),
+                               ("subject", str(a.get("/Subj", "") or "")),
+                               ("author", str(a.get("/T", "") or ""))]  # fmt: skip
+                        break
+                what = dict(ev).get("subject") or dict(ev).get("markup") or "markup"
+                out.append(Finding(f.kind, i, f.box_mm,
+                                   f.detail.replace("in a markup.", f"in a {what} markup."),
+                                   tuple(ev)))  # fmt: skip
+    finally:
+        doc.close()
+    return out
+
+
+def _norm(r):
+    return (min(r[0], r[2]), min(r[1], r[3]), max(r[0], r[2]), max(r[1], r[3]))
+
+
+def _places(reader) -> list[tuple[str, str]]:
+    """Every place outside the page content that holds text: (where, text)."""
+    out: list[tuple[str, str]] = []
+    for k, v in (reader.metadata or {}).items():
+        out.append((f"document {k[1:]}", str(v)))
+    meta = reader.trailer["/Root"].get("/Metadata")
+    if meta is not None:
+        out.append(("XMP metadata", meta.get_object().get_data().decode("utf-8", "replace")))
+
+    def walk(items):
+        for it in items:
+            if isinstance(it, list):
+                walk(it)
+            else:
+                out.append(("bookmarks", str(it.title)))
+
+    with contextlib.suppress(Exception):  # a broken outline
+        walk(reader.outline)
+    try:
+        for name, contents in reader.attachments.items():
+            out.append(("attachment name", name))
+            for c in contents:
+                if len(c) < 5_000_000:
+                    out.append((f"attachment {name}", c.decode("utf-8", "replace")))
+    except Exception:  # a broken attachment tree
+        pass
+    for i, page in enumerate(reader.pages):
+        annots = page.get("/Annots")
+        for ref in annots.get_object() if annots is not None else []:
+            a = ref.get_object()
+            for key in ("/Contents", "/T", "/Subj", "/RC", "/OverlayText"):
+                if a.get(key):
+                    out.append((f"markup {key[1:]} on page {i + 1}", str(a[key])))
+    for name in getattr(reader, "named_destinations", {}) or {}:
+        out.append(("named destination", str(name)))
+    return out
+
+
+def _residue(reader, removed: list[Finding]) -> list[Finding]:
+    """Text removed from a page (by a redaction) that is still elsewhere in the file."""
+    texts = []
+    for f in removed:
+        for t in dict(f.evidence).get("text", "").split(" | "):
+            t = t.strip()
+            if len(t) >= 3 and not t.isdigit() and t not in texts:
+                texts.append(t)
+    if not texts:
+        return []
+    out = []
+    places = _places(reader)
+    for t in texts:
+        low = t.lower()
+        hits = sorted({where for where, text in places if low in text.lower()})
+        if hits:
+            out.append(Finding(
+                "redaction-residue", -1, None,
+                f"Text removed from the page is still in the file: {t!r}, in "
+                f"{', '.join(hits)}.",
+                (("text", t), ("where", "; ".join(hits))),
+            ))  # fmt: skip
     return out
 
 
@@ -832,7 +997,8 @@ def check_integrity(
     pdf
         The PDF's bytes or path.
     clean
-        The same set as drawn, before any markup; adds ``removed-content``.
+        The same set as drawn, before any markup; adds ``removed-content``, and
+        ``redaction-residue`` for removed text still in the file elsewhere.
     part_map
         Whether to use the part map the file carries (``draw.partmap``): it adds
         ``part-hidden`` and finds pasted copies outside forms.
@@ -866,6 +1032,7 @@ def check_integrity(
             objs = _objects(doc[i])
             objs_by_page.append(objs)
             found += _covered(objs, frame, i)
+            found += _applied(objs, frame, i)
             pm_page = next((p for p in pm.pages if p.index == i), None) if pm else None
             parts_pt = None
             if pm_page is not None:
@@ -886,6 +1053,8 @@ def check_integrity(
         if clean_doc is not None:
             clean_doc.close()
     found += _annots(reader, frames, objs_by_page)
+    found += _stamps(data, reader, frames, objs_by_page)
+    found += _residue(reader, [f for f in found if f.kind == "removed-content"])
     found += _layers(reader, data, frames)
     found += _signed(reader, data)
     found += _history(data)

@@ -91,23 +91,34 @@ Most checks need only the file. Two get sharper with what ictdesign wrote:
 * **The part map.** A sheet set ictdesign draws carries a map of every part's box
   ([`draw.partmap`](../reference/draw/partmap.md)). With it, `check_integrity` finds lines
   pasted into the page itself where no part should be, and parts whose box is now blank or
-  solid, which is how a redaction that really removed the content still shows. Pass
-  `part_map=False` to leave it out.
-* **The clean copy.** With `clean=`, the set as drawn, it finds text and lines that are gone:
+  solid. Pass `part_map=False` to leave it out.
+* **The clean copy.** With `clean=`, the set as drawn, it finds text and lines that are gone,
+  and then looks for that text everywhere else in the file.
+
+A redaction applied properly removes the content, so the file alone shows only the box, drawn
+in a form of its own as Revu draws one. The clean copy says what went, and where it is still:
 
 ```pycon
->>> r = tamper(4, kinds=("redaction-applied",))
->>> check_integrity(r.pdf, part_map=False)
-[]
->>> [f.kind for f in check_integrity(r.pdf)]
-['part-hidden']
->>> [f.detail for f in check_integrity(r.pdf, part_map=False, clean=r.clean)]
-['2 objects in the clean copy are gone: A04.']
+>>> r = tamper(4, kinds=("redaction-title",))
+>>> [f.kind for f in check_integrity(r.pdf, part_map=False)]
+['redaction-applied', 'redaction-applied']
+>>> for f in check_integrity(r.pdf, part_map=False, clean=r.clean)[2:]:
+...     print(f.kind, "|", f.detail)
+removed-content | 1 object in the clean copy is gone: TELECOM ROOM PLAN.
+removed-content | 1 object in the clean copy is gone: Synthetic telecom room 4.
+redaction-residue | Text removed from the page is still in the file: 'TELECOM ROOM PLAN', in bookmarks.
+redaction-residue | Text removed from the page is still in the file: 'Synthetic telecom room 4', in document Title.
 ```
 
+The project name was redacted from the title block, but the document's Title still carries it,
+and the sheet title is still in the bookmarks. A redacted part's label can also still be in the
+part map ictdesign embeds (`attachment ictdesign-parts.json`): redact a copy that has none, or
+remove the attachment, before you share it.
+
 The file-only checks: unapplied redactions, opaque boxes over content still in the file (dark,
-white or gray), opaque filled markups, layers that are off, copies in a form of their own (as
-a flattened snapshot is), pictures on a sheet drawn in lines, signatures that cover less than
+white or gray), opaque filled markups, applied redactions (a black or white box in a form of its own with
+nothing under it), layers that are off, copies in a form of their own (as a flattened snapshot
+is) or in a markup (as a Snapshot stamp is), pictures on a sheet drawn in lines, signatures that cover less than
 the file, saved revisions and the pages each changed, and dates that contradict each other or
 the markups. Drawings with filled shapes of their own (poché, hatches, filled title blocks)
 will give more false leads than these synthetic sheets do.
