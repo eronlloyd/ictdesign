@@ -2124,13 +2124,49 @@ class SheetSet:
                                            "it to show."))  # fmt: skip
         return out
 
-    def pdf(self, pages: list[Drawing] | None = None) -> bytes:
+    def part_map(self, pages: list[Drawing] | None = None):
+        """Where every part landed on every sheet (``draw.partmap``), with each sheet's views:
+        their boxes, scales and the transform from each view's drawing to the sheet, so a
+        markup on the PDF can be traced back to a point in the plan.
+
+        Parameters
+        ----------
+        pages
+            The pages, if already drawn (``pages()``).
+
+        Returns
+        -------
+        PartMap
+            The map, a page a sheet in set order.
+        """
+        from .partmap import View as MapView
+        from .partmap import part_map
+
+        sheets = self.ordered()
+        views = []
+        for sheet in sheets:
+            here = []
+            for i, v in enumerate(sheet.views, 1):
+                t, s, (x, y, w, h) = v.transform(self.system)
+                here.append(MapView(
+                    v.number or str(i), (round(x, 2), round(y, 2), round(w, 2), round(h, 2)),
+                    s.label, s.ratio, (t.a, t.b, t.c, t.d, t.e, t.f), v.title,
+                    v.drawing.units, v.ref,
+                ))  # fmt: skip
+            views.append(tuple(here))
+        drawn = pages if pages is not None else self.pages()
+        return part_map(drawn, sheets=[s.number for s in sheets], views=views)
+
+    def pdf(self, pages: list[Drawing] | None = None, *, parts: bool = True) -> bytes:
         """The set as one PDF, a page a sheet at its paper size, layers switchable across it,
         that opens with an outline of its sheets. Each page is a destination named by its
         sheet number, so the sheet index rows, and any part linked to ``#<number>`` (a
-        section bubble, a detail reference), jump to it. Needs ``ictdesign[pdf]``."""
+        section bubble, a detail reference), jump to it. With ``parts`` it carries the set's
+        part map (``part_map``), so markups made on it can be tied to parts and views
+        (``markups.locate``). Needs ``ictdesign[pdf]``."""
         from .pdf import pdf_pages
 
-        return pdf_pages(pages if pages is not None else self.pages(),
-                         title=f"{self.project.name} · {self.project.division}",
-                         outline=True)  # fmt: skip
+        drawn = pages if pages is not None else self.pages()
+        return pdf_pages(drawn, title=f"{self.project.name} · {self.project.division}",
+                         outline=True,
+                         part_map=self.part_map(drawn) if parts else False)  # fmt: skip

@@ -8,6 +8,9 @@ punch list (#444).
   of each sheet and a crop of each markup; ``ictutils markups`` runs it from the command line.
 * ``flat``: ``find_flattened`` finds markups burned into the page (Revu's *Flatten*, or a
   scan), against a clean copy of the set or by their color; ``flatten`` burns them in.
+* ``partmap``: ``read_part_map`` reads the part map a PDF made by ictdesign carries
+  (``draw.partmap``) and ``locate`` ties a markup to its sheet, view, point in the plan and
+  the parts it covers, points at or names.
 * ``write``: ``add_markup`` puts markups on a PDF, for examples, tests and synthetic sets;
   ``sample_pdf`` is a marked-up sheet with known contents.
 
@@ -20,6 +23,7 @@ needs ``ictdesign[pdf]``.
 """
 
 from .flat import find_flattened, flatten
+from .partmap import Located, locate, read_part_map
 from .read import (
     CLOSED,
     Markup,
@@ -40,4 +44,5 @@ __all__ = [
     "COLUMNS", "punch_list", "report_pdf", "rows", "summary", "to_csv", "to_json",
     "KINDS", "add_markup", "label_pages", "sample_pdf",
     "find_flattened", "flatten",
+    "Located", "locate", "read_part_map",
 ]  # fmt: skip
