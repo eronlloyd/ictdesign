@@ -19,6 +19,9 @@ package covers.
   kits and a PDF catalog from a list of SKUs.
 - [Write cabling and racks as text](text.md): assemblies, channels and racks as lines of
   text that read back into models, with errors that say how to fix them.
+- [See and check a cable's bend radius](bend-radius.md): a cable's least radius installed
+  and while pulling, drawn to scale beside a credit card, and a gauge printed at full size
+  to check a bend in the field.
 - [Lay out a data hall](floor-plan.md): the floor and its grids, spaces, a capacity study,
   rows of cabinets with their clearances checked, and a cabinet's plan, side and front views.
 - [Model a telecom room in IFC](ifc.md): cabinets, panels, a cable runway with its supports

@@ -43,6 +43,7 @@ nav = [
     { "Design with an agent through MCP" = "howto/mcp-server.md" },
     { "Generate a cable assembly catalog" = "howto/catalog.md" },
     { "Write cabling and racks as text" = "howto/text.md" },
+    { "See and check a cable's bend radius" = "howto/bend-radius.md" },
     { "Lay out a data hall" = "howto/floor-plan.md" },
     { "Model a telecom room in IFC" = "howto/ifc.md" },
     { "Coordinate a data hall in height" = "howto/hall-views.md" },
@@ -109,6 +110,7 @@ nav = [
     { "Cabling" = [
       "reference/cabling/index.md",
       { "cabling.assemblies" = "reference/cabling/assemblies.md" },
+      { "cabling.bends" = "reference/cabling/bends.md" },
       { "cabling.build" = "reference/cabling/build.md" },
       { "cabling.cables" = "reference/cabling/cables.md" },
       { "cabling.catalog" = "reference/cabling/catalog.md" },

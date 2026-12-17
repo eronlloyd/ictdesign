@@ -58,5 +58,5 @@ Renamed quantities keep their old name for one minor release with a `Deprecation
 
 `tests/test_units_in_names.py` checks the rule: every public float constant, dataclass field
 and function parameter outside the drawing modules ends in a unit, is a unit, or is unitless by
-nature (`ratio`, `efficiency`). Names written before the check are listed in
+nature (`ratio`, `efficiency`, a `multiple` of a diameter). Names written before the check are listed in
 `tests/units_baseline.txt`; that list may only shrink.
