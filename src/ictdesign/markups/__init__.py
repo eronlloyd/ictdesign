@@ -13,6 +13,8 @@ punch list (#444).
   the parts it covers, points at or names.
 * ``write``: ``add_markup`` puts markups on a PDF, for examples, tests and synthetic sets;
   ``sample_pdf`` is a marked-up sheet with known contents.
+* ``synth``: ``synth(seed)`` makes a synthetic marked-up sheet with its answer key (every
+  part's box, each markup's kind, box, text, intent and part), for tests and training sets.
 
 Needs ``pip install ictdesign[markups]`` (pypdf, pypdfium2 and pillow); the PDF report also
 needs ``ictdesign[pdf]``.
@@ -36,6 +38,7 @@ from .read import (
     read_markups,
 )
 from .report import COLUMNS, punch_list, report_pdf, rows, summary, to_csv, to_json
+from .synth import Label, Synthetic, synth
 from .write import KINDS, add_markup, label_pages, sample_pdf
 
 __all__ = [
@@ -45,4 +48,5 @@ __all__ = [
     "KINDS", "add_markup", "label_pages", "sample_pdf",
     "find_flattened", "flatten",
     "Located", "locate", "read_part_map",
+    "Label", "Synthetic", "synth",
 ]  # fmt: skip

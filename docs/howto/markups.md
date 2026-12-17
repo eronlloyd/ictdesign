@@ -215,5 +215,32 @@ list after the markups that are still annotations:
 $ ictutils markups returned.pdf --clean issued.pdf --pdf report.pdf
 ```
 
-Tying a markup to the part it's about, and reading what it asks for, come next in
-[#444](https://github.com/eronlloyd/ictdesign/issues/444).
+## Make synthetic marked-up sheets
+
+To test a pipeline, or train a model, on sets with known answers,
+[`synth`](../reference/markups/synth.md) draws a made-up telecom room and marks it up as
+reviewers do: clouds, rectangles, ellipses and highlights round racks, trays, the backboard,
+the ground bar and the door; callouts, text boxes and notes beside them; some with nothing
+written, some about no part, and a quarter flattened into the page. The same seed gives the
+same file, with its answer key:
+
+```pycon
+>>> from ictdesign.markups import synth
+>>> s = synth(7)
+>>> m = s.labels[1]
+>>> m.kind, m.text, m.intent, m.part, m.quantity_mm, m.flattened
+('highlight', 'Make busbar TGB1 750 mm wide.', 'resize', 'busbar-TGB1', 750.0, True)
+>>> flat = sum(m.flattened for m in s.labels)
+>>> flat, len(read_markups(s.pdf)), len(find_flattened(s.pdf, s.clean))
+(4, 11, 3)
+>>> synthetic = page_png(s.pdf, 0, dpi=40)
+```
+
+<!-- output: synthetic as markup-synthetic.png -->
+![A synthetic telecom room sheet with clouds, highlights, a callout and notes, four of them flattened](images/markup-synthetic.png)
+
+`s.clean` is the sheet before markup, `s.part_map` every part's box, and `s.to_json()` the
+whole answer key, so a reader, a detector or a comment model can be scored against it. Two of
+the four flattened markups here overlap (a highlight inside an ellipse), so the clean copy
+finds three regions. The sheets credit ictdesign.dev and carry its CC BY 4.0 notice. Reading
+what a markup asks for comes next in [#444](https://github.com/eronlloyd/ictdesign/issues/444).
