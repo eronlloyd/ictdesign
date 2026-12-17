@@ -1,0 +1,1 @@
+`cabling.osp.splice_plan(site, closure)` gives a splice closure's `SplicePlan` from the site: each reel break spliced straight through and each cable starting or ending there, in the closure type's trays.

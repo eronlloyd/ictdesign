@@ -15,6 +15,7 @@ from ictdesign.cabling.osp import (
     reels,
     schedule,
     segments,
+    splice_plan,
     splices,
 )
 from ictdesign.pathways.aerial import Span
@@ -160,3 +161,29 @@ def test_schedule_and_site():
     assert rows[0][2] == "144F" and rows[0][8] == "410 + 600" and rows[1][2] == "25 pr"
     assert ("cable", "F-101") in site.named() and ("closure", "SC-1") in site.named()
     assert [p.kind for p in site.check()] == ["reel"]
+
+
+def test_splice_plan_joins_reels_through_and_lists_cables_starting_at_the_closure():
+    site = _site(n=3)  # HH-0 to HH-2, 200 m apart
+    site.cables += [
+        Placement("F", "loose-tube-72", ("D-0", "D-1"), reel_m=250),
+        Placement("B", "drop-flat-12", ("D-1",), a="HH-1"),
+        Placement("E", "loose-tube-72", ("D-0",), a="HH-1"),  # starts there, toward HH-0
+        Placement("X", "loose-tube-72", ("D-0", "D-1")),  # one reel: expressed, left out
+    ]
+    site.closures.append(Closure("SC", "HH-1", "inline-closure-96"))
+    plan = splice_plan(site, site.closures[0])
+    assert [c.name for c in plan.a] == ["F reel 1"]
+    assert [c.name for c in plan.b] == ["F reel 2", "B", "E"]
+    assert plan.name == "SC at HH-1" and plan.tray_capacity == 24
+    assert len(plan.splices) == 72 == splices(site, site.closures[0])
+    assert {(s.a_fiber, s.b_fiber) for s in plan.splices} == {(k, k) for k in range(1, 73)}
+    assert plan.splices[-1].tray == 3
+
+
+def test_splice_plan_puts_a_cable_ending_at_the_closure_on_the_a_side():
+    site = _site(n=2)
+    site.cables.append(Placement("E", "loose-tube-72", ("D-0",)))
+    site.closures.append(Closure("SC", "HH-1"))
+    plan = splice_plan(site, site.closures[0])
+    assert [c.name for c in plan.a] == ["E"] and plan.b == [] and plan.splices == []
