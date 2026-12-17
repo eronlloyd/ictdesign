@@ -358,21 +358,27 @@ class _Writer:
         site_pl = self.local(None)
         site = self.e("IfcSite", self.gid(f"site:{m.site}"), None, m.site, None, None, site_pl,
                       None, None, "ELEMENT")  # fmt: skip
-        bldg_pl = self.local(site_pl)
-        building = self.e("IfcBuilding", self.gid(f"building:{m.building}"), None, m.building,
-                          None, None, bldg_pl, None, None, "ELEMENT")  # fmt: skip
-        story_pl = self.local(bldg_pl, (0.0, 0.0, float(m.elevation_mm)))
-        story = self.e("IfcBuildingStorey", self.gid(m.story_key), None, m.story, None, None,
-                        story_pl, None, None, "ELEMENT",
-                        # deprecated in IFC 4.3 (IFC102): the placement carries the elevation
-                        None if m.schema != "IFC4" else float(m.elevation_mm))  # fmt: skip
-        self.psets(m.story_key, story, m.story_psets)
-        self.e("IfcRelAggregates", self.gid("rel:aggregates:project"), None, None, None, project,
-               [site])  # fmt: skip
-        self.e("IfcRelAggregates", self.gid("rel:aggregates:site"), None, None, None, site,
-               [building])  # fmt: skip
-        self.e("IfcRelAggregates", self.gid("rel:aggregates:building"), None, None, None,
-               building, [story])  # fmt: skip
+        if m.building:
+            bldg_pl = self.local(site_pl)
+            building = self.e("IfcBuilding", self.gid(f"building:{m.building}"), None,
+                              m.building, None, None, bldg_pl, None, None, "ELEMENT")  # fmt: skip
+            story_pl = self.local(bldg_pl, (0.0, 0.0, float(m.elevation_mm)))
+            story = self.e("IfcBuildingStorey", self.gid(m.story_key), None, m.story, None,
+                           None, story_pl, None, None, "ELEMENT",
+                           # deprecated in IFC 4.3 (IFC102): the placement carries the elevation
+                           None if m.schema != "IFC4" else float(m.elevation_mm))  # fmt: skip
+            self.psets(m.story_key, story, m.story_psets)
+            self.e("IfcRelAggregates", self.gid("rel:aggregates:project"), None, None, None,
+                   project, [site])  # fmt: skip
+            self.e("IfcRelAggregates", self.gid("rel:aggregates:site"), None, None, None, site,
+                   [building])  # fmt: skip
+            self.e("IfcRelAggregates", self.gid("rel:aggregates:building"), None, None, None,
+                   building, [story])  # fmt: skip
+        else:  # outside plant: the elements stand on the site itself (ifc.osp)
+            story_pl, story, building = site_pl, site, site
+            self.psets(m.story_key, site, m.story_psets)
+            self.e("IfcRelAggregates", self.gid("rel:aggregates:project"), None, None, None,
+                   project, [site])  # fmt: skip
         types = {t.key: t for t in m.types}
         for t in m.types:
             self.type_object(t)
