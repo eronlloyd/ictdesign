@@ -320,14 +320,27 @@ def _flow(first: tuple, arcs: list, b: str, n: int, rules) -> list[list[Edge]]:
         else:
             f.arc(inside[s], outside[s], 1, free)
             f.arc(inside[s], outside[s], n - 1, again)
-    used = [(f.arc(outside[t], inside[h], n, (0, *_weight(e, rules))), t, h, e)
-            for t, h, e in arcs]  # fmt: skip
+    # an edge is carried once free and again at the price of a state passed again, whichever
+    # state it is taken from: the arcs of one edge into one state meet at a gadget, so two
+    # routes take two parallel pathways (two duct routes between the same two structures)
+    # rather than share one where they arrive at the same state
+    gadget: dict[tuple, int] = {}
+    used = []
+    for t, h, e in arcs:
+        k = (e.key, h)
+        if k not in gadget:
+            gin, gout = f.node(), f.node()
+            f.arc(gin, gout, 1, free)
+            f.arc(gin, gout, n - 1, again)
+            f.arc(gout, inside[h], n, (0, *_weight(e, rules)))
+            gadget[k] = gin
+        used.append((f.arc(outside[t], gadget[k], n, free), n, t, h, e))
     if f.run(inside[first], sink, n) < n:
         raise RoutingError(f"Fewer than {n} routes join {first[0]} and {b}.")
     # each route: from the start, along arcs that carry flow, the first in order each time
-    flow = {i: n - f.cap[i] for i, *_ in used}
+    flow = {i: cap - f.cap[i] for i, cap, *_ in used}
     by_tail: dict[tuple, list] = {}
-    for i, t, h, e in used:
+    for i, _, t, h, e in used:
         by_tail.setdefault(t, []).append((i, h, e))
     paths = []
     for _ in range(n):
