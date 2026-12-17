@@ -99,6 +99,38 @@ List the markups on a PDF as a punch list, and write a report.
 | `--open` | only markups still open |
 | `--fail-on-open` | exit 1 if any markup is open |
 
+## `ictutils markups scan`
+
+Read the markups of every PDF under folders and globs into one database.
+
+| Argument | Description |
+|---|---|
+| `--json` | print JSON instead of text |
+| `paths` | PDFs, folders (with their subfolders) and globs |
+| `--db` *DB* | the database (default `markups.sqlite`) |
+| `--exclude` *EXCLUDE* | leave out paths or names matching this, repeatable |
+| `--jobs` *JOBS* | files read at once (default `1`) |
+| `--timeout` *TIMEOUT* | stop reading a file after this long (0: no limit) (default `120`) |
+| `--max-mb` *MAX_MB* | leave larger files unread (default `200`) |
+| `--force` | read every file again |
+| `--retry-failed` | read again the files that failed last time |
+| `--quiet` | no progress on standard error |
+| `--fail-on-error` | exit 1 if a file failed |
+
+## `ictutils markups export`
+
+Write the punch list across every file of a markup database.
+
+| Argument | Description |
+|---|---|
+| `--json` | print JSON instead of text |
+| `--db` *DB* | the database (default `markups.sqlite`) |
+| `--csv` *CSV* | write the punch list as CSV, a file column first |
+| `--jsonl` *JSONL* | write every markup in full, one a line |
+| `--sheet` *SHEET* | only this sheet |
+| `--author` *AUTHOR* | only this author |
+| `--open` | only markups still open |
+
 ## `ictutils plan`
 
 Run a planning case: sweep, choose, check N-1, draw the review.

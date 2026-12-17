@@ -114,7 +114,8 @@ def commands_page() -> str:
            "| 2 | Bad usage or input: an unknown option, a file that can't "
            "be read or parsed |", ""]  # fmt: skip
     for name, p in sub.choices.items():
-        out += [f"## `ictutils {name}`", "", p.description, "",
+        shown = name.replace("-", " ")  # markups-scan is run as ictutils markups scan
+        out += [f"## `ictutils {shown}`", "", p.description, "",
                 "| Argument | Description |", "|---|---|"]  # fmt: skip
         for a in p._actions:
             if isinstance(a, argparse._HelpAction):

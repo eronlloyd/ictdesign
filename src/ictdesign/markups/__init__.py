@@ -11,6 +11,9 @@ punch list (#444).
 * ``partmap``: ``read_part_map`` reads the part map a PDF made by ictdesign carries
   (``draw.partmap``) and ``locate`` ties a markup to its sheet, view, point in the plan and
   the parts it covers, points at or names.
+* ``batch`` and ``store``: ``scan`` reads every PDF under folders and globs into one SQLite
+  ``Store``, several at a time, skipping files already read and unchanged; the store gives
+  the markups back and the punch list across every file as CSV or JSON Lines.
 * ``write``: ``add_markup`` puts markups on a PDF, for examples, tests and synthetic sets;
   ``sample_pdf`` is a marked-up sheet with known contents.
 
@@ -22,6 +25,7 @@ needs ``ictdesign[pdf]``.
 [('T-101', 'cloud', 'Accepted', False)]
 """
 
+from .batch import FileResult, Run, find_pdfs, read_file, scan
 from .flat import find_flattened, flatten
 from .partmap import Located, locate, read_part_map
 from .read import (
@@ -36,6 +40,7 @@ from .read import (
     read_markups,
 )
 from .report import COLUMNS, punch_list, report_pdf, rows, summary, to_csv, to_json
+from .store import FileRecord, Store, markup_from_json
 from .write import KINDS, add_markup, label_pages, sample_pdf
 
 __all__ = [
@@ -45,4 +50,6 @@ __all__ = [
     "KINDS", "add_markup", "label_pages", "sample_pdf",
     "find_flattened", "flatten",
     "Located", "locate", "read_part_map",
+    "FileResult", "Run", "find_pdfs", "read_file", "scan",
+    "FileRecord", "Store", "markup_from_json",
 ]  # fmt: skip
