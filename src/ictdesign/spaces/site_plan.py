@@ -325,7 +325,9 @@ def strand_map(site: Site, *, title: str | None = None) -> Drawing:
             d.add(Line(p.x_mm, p.y_mm, ax, ay, style="guy", title=f"Guy on {p.tag}"))
             d.add(Rect(ax - font * 0.3, ay - font * 0.3, font * 0.6, font * 0.6, style="anchor",
                        title=f"Anchor, {g.lead_m:g} m lead"))  # fmt: skip
-            d.add(Text(ax, ay + font * 1.2, f"{g.lead_m:g} m", font * 0.8, style="note"))
+            # the lead past the anchor, away from the pole and its label
+            d.add(Text(ax + ux * font * 2, ay + uy * font * 2 + font * 0.3, f"{g.lead_m:g} m",
+                       font * 0.8, style="note"))  # fmt: skip
         _pole(d, p, font, f"{p.tag} · {p.length_m:g}-{p.pole_class}")
     return d.fit(font * 3)
 
@@ -389,9 +391,12 @@ def straight_line(site: Site, placement: Placement | str, *, title: str | None =
         d.add(Text(mid, y + 4.0, f"{s.length_m:.1f} m · {s.placement}", font * 0.8,
                    style="sld-mark"))  # fmt: skip
     poles = {q.tag for q in site.poles}
-    slack: dict[str, float] = {}
+    stored: dict[str, dict[str, float]] = {}  # length of each kind of slack at each place
     for sk in p.slack:
-        slack[sk.at] = slack.get(sk.at, 0.0) + sk.length_m
+        kinds = stored.setdefault(sk.at, {})
+        kinds[sk.kind] = kinds.get(sk.kind, 0.0) + sk.length_m
+    slack = {at: [f"{m:g} m {'closure slack' if k == 'closure' else k}" for k, m in kinds.items()]
+             for at, kinds in stored.items()}  # fmt: skip
     breaks = {r.b for r in reels(site, p)[:-1]} | {c.at for c in site.closures}
     for i, m in enumerate(ms):
         x = xs[i]
@@ -405,7 +410,7 @@ def straight_line(site: Site, placement: Placement | str, *, title: str | None =
         d.add(Text(x, y + 9.0, marking, font * 0.8, style="sld-mark"))
         if m.at in slack:
             d.add(Circle(x, y + 15.0, 2.5, style="slack", title=f"Slack at {m.at}"))
-            d.add(Text(x, y + 20.5, f"{slack[m.at]:g} m slack", font * 0.8, style="sld-mark"))
+            d.add(Text(x, y + 20.5, " + ".join(slack[m.at]), font * 0.8, style="sld-mark"))
         if m.at in breaks:
             d.add(Polygon(((x, y - 15.5), (x + 2.2, y - 13.3), (x, y - 11.1), (x - 2.2, y - 13.3)),
                           style="closure", title=f"Splice closure at {m.at}"))  # fmt: skip

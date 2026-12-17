@@ -1,5 +1,7 @@
 """Drawings of a site's outside plant: plan, strand map, straight-line diagram (#670)."""
 
+from dataclasses import replace
+
 import pytest
 
 from ictdesign.cabling.osp import Closure, Placement, Slack
@@ -98,7 +100,7 @@ def test_straight_line_stations_marks_and_slack():
         "P-1",
         "P-2",
     ]
-    assert "200 / 220 m" in texts and "20 m slack" in texts
+    assert "200 / 220 m" in texts and "20 m coil" in texts
     assert "Splice closure at MH-2" in _titles(s)
     assert "200.0 m · duct" in texts and "50.0 m · lashed" in texts
 
@@ -159,3 +161,12 @@ def test_pole_elevation_lists_attachments_strand_and_guys_by_height():
     assert any(t.startswith("guy 7 m") for t in _texts(pole_elevation(site, "P-1")))
     with pytest.raises(SitePlanError, match="no pole 'P-9'"):
         pole_elevation(site, "P-9")
+
+
+def test_straight_line_names_each_kind_of_slack():
+    site = _site()
+    f = site.cables[0]
+    site.cables[0] = replace(f, slack=(Slack("MH-2", 15, "closure"), Slack("P-2", 30, "snowshoe"),
+                                       Slack("P-2", 5)))  # fmt: skip
+    texts = _texts(straight_line(site, "F-1"))
+    assert "15 m closure slack" in texts and "30 m snowshoe + 5 m coil" in texts

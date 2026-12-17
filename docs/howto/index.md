@@ -93,6 +93,9 @@ the [tutorial](../intro/tutorial01.md).
 - [Plan a pull between maintenance holes](osp-pull.md): a long duct route as a pull section,
   pulled both ways, where its tension builds and its sidewall pressure, and the hand hole that
   splits it into two pulls the cable takes.
+- [Guy a pole line and check its poles](pole-guys.md): the pull of a pole line's spans on its
+  dead ends and angles, the groundline moment against each pole's class, down guys at their
+  bearings, the guys' strand and anchors, and the strand map.
 - [Chart a design's numbers](charts.md): bar charts (grouped, stacked or across the page)
   and line charts, layered like every other drawing and placed on a sheet beside it.
 - [Set equations on a drawing](equations.md): fractions, subscripts, powers, roots and
