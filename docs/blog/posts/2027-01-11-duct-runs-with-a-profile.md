@@ -36,11 +36,23 @@ bank needs NEC 300.5's 24 in of cover, so the route takes that depth rule from
 >>> from ictdesign.pathways.underground import DuctRoute, check, profile_points
 >>> from ictdesign.spaces.site import Site
 >>> site = Site("Main Street crossing")
->>> site.structures += [Structure("MH-1", 0, 0, "mh-4x6x7-h20", grade_mm=1200),
-...                     Structure("MH-2", 90000, 0, "mh-4x6x7-h20", setting="roadway")]
->>> site.pathways.append(DuctRoute("DB-1", ((0, 0), (90000, 0)), a="MH-1", b="MH-2",
-...                                formation="duct-bank", ducts=4, rows=2, elevation_mm=-700,
-...                                depth_rule="nec-roadway"))
+>>> site.structures += [
+...     Structure("MH-1", 0, 0, "mh-4x6x7-h20", grade_mm=1200),
+...     Structure("MH-2", 90000, 0, "mh-4x6x7-h20", setting="roadway"),
+... ]
+>>> site.pathways.append(
+...     DuctRoute(
+...         "DB-1",
+...         ((0, 0), (90000, 0)),
+...         a="MH-1",
+...         b="MH-2",
+...         formation="duct-bank",
+...         ducts=4,
+...         rows=2,
+...         elevation_mm=-700,
+...         depth_rule="nec-roadway",
+...     )
+... )
 >>> db = site.pathways[0]
 >>> round(db.width_mm), round(db.depth_mm)
 (457, 457)
@@ -55,7 +67,7 @@ Laid level, the duct bank has 1.9 m of cover at MH-1 and comes in below its floo
 ## Following grade, and dipping under a drain
 
 The `profile` offsets the top of the formation along the route, as `(station_m, dz_mm)`: here
-it follows grade down from MH-1, dips a metre under a storm drain between 40 m and 50 m, and
+it follows grade down from MH-1, dips a meter under a storm drain between 40 m and 50 m, and
 comes into MH-2 at 800 mm of cover.
 [`profile_points`](../../reference/pathways/underground.md) gives grade, the top of the
 formation and the cover wherever one of them changes:

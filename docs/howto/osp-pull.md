@@ -20,8 +20,14 @@ one runs 100 m out of MH-1, turns, runs 1.2 km along a road, and turns again int
 
 ```pycon
 >>> from ictdesign.pathways.underground import DuctRoute, pull_run
->>> route = DuctRoute("D-1", ((0, -100000), (0, 0), (1200000, 0), (1200000, 100000)),
-...                   a="MH-1", b="MH-2", ducts=2, elevation_mm=-900)
+>>> route = DuctRoute(
+...     "D-1",
+...     ((0, -100000), (0, 0), (1200000, 0), (1200000, 100000)),
+...     a="MH-1",
+...     b="MH-2",
+...     ducts=2,
+...     elevation_mm=-900,
+... )
 >>> route.length_m
 1400.0
 >>> [(s.kind, s.length_m or s.angle_deg) for s in pull_run(route).sections]
@@ -78,10 +84,17 @@ out and figure-eighted on the ground, then fed on into the next section. Put HH-
 along the road and the one route becomes two, each pulled on its own:
 
 ```pycon
->>> d1 = DuctRoute("D-1", ((0, -100000), (0, 0), (600000, 0)), a="MH-1", b="HH-2", ducts=2,
-...                elevation_mm=-900)
->>> d2 = DuctRoute("D-2", ((600000, 0), (1200000, 0), (1200000, 100000)), a="HH-2", b="MH-2",
-...                ducts=2, elevation_mm=-900)
+>>> d1 = DuctRoute(
+...     "D-1", ((0, -100000), (0, 0), (600000, 0)), a="MH-1", b="HH-2", ducts=2, elevation_mm=-900
+... )
+>>> d2 = DuctRoute(
+...     "D-2",
+...     ((600000, 0), (1200000, 0), (1200000, 100000)),
+...     a="HH-2",
+...     b="MH-2",
+...     ducts=2,
+...     elevation_mm=-900,
+... )
 >>> for r in (d1, d2):
 ...     s = pull_cables(r, [("F-2", [ribbon.line()])])
 ...     p = s.pulls[0]
