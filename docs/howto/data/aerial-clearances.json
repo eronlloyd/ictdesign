@@ -1,0 +1,76 @@
+{
+  "sheet": "aerial-clearances",
+  "title": "Aerial clearances: where they are measured and which rule sets them",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.3",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.3",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "NESC Rule 235C",
+    "the pole owner's specification",
+    "NESC Table 232-1",
+    "NESC Rule 232A"
+  ],
+  "verify": [
+    "the NESC edition the project is under, and the licensing check (#670)",
+    "the pole owner's joint use specification"
+  ],
+  "tables": [
+    {
+      "name": "clearances",
+      "title": "Aerial clearances",
+      "fields": [
+        {
+          "name": "clearance",
+          "label": "Clearance",
+          "unit": ""
+        },
+        {
+          "name": "rule",
+          "label": "Rule",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "below-supply",
+          "path": "aerial-clearances/below-supply",
+          "clearance": "Below supply conductors, at the pole",
+          "rule": "NESC Rule 235C",
+          "source": "NESC Rule 235C"
+        },
+        {
+          "id": "below-neutral",
+          "path": "aerial-clearances/below-neutral",
+          "clearance": "Below a grounded neutral, at the pole",
+          "rule": "NESC Rule 235C",
+          "source": "NESC Rule 235C"
+        },
+        {
+          "id": "between-communication",
+          "path": "aerial-clearances/between-communication",
+          "clearance": "From another communication attachment",
+          "rule": "the pole owner's specification",
+          "source": "the pole owner's specification"
+        },
+        {
+          "id": "over-road",
+          "path": "aerial-clearances/over-road",
+          "clearance": "Over a road, at the lowest point of the sag",
+          "rule": "NESC Table 232-1",
+          "source": "NESC Table 232-1"
+        },
+        {
+          "id": "sag-state",
+          "path": "aerial-clearances/sag-state",
+          "clearance": "At the sag of the worse of 120 °F, no ice or 32 °F with the district's radial ice, no wind",
+          "rule": "NESC Rule 232A",
+          "source": "NESC Rule 232A"
+        }
+      ]
+    }
+  ]
+}

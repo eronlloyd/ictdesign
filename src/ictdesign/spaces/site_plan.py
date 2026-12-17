@@ -83,8 +83,8 @@ if TYPE_CHECKING:
     from ..cabling.osp import Placement
     from .site import Site
 
-__all__ = ["SitePlanError", "SITE_STYLES", "site_plan", "strand_map", "straight_line",
-           "duct_profile", "butterfly", "pole_elevation"]  # fmt: skip
+__all__ = ["SitePlanError", "SITE_STYLES", "LEGEND", "site_plan", "legend", "strand_map",
+           "straight_line", "duct_profile", "butterfly", "pole_elevation"]  # fmt: skip
 
 Point = tuple[float, float]
 
@@ -106,6 +106,7 @@ SITE_STYLES = {
     "pathway-label": Style(layer="pathways/labels", color=INK),
     "structure-label": Style(layer="pathways/labels", color=INK),
     "note": Style(layer="notes", color=MUTED),
+    "duct-cables": Style(layer="pathways/labels", color=MUTED),  # over the walls' fill
     "sld-line": Style(layer="cabling", stroke=COMMUNICATION, width=1.0),
     "sld-aerial": Style(layer="cabling", stroke=COMMUNICATION, width=1.0, dash=True),
     "sld-station": Style(layer="pathways/labels", color=INK),
@@ -298,6 +299,80 @@ def site_plan(site: Site, *, utilities: bool = True, closures: bool = True, labe
                     )
                 )
     return d.fit(font * 3)
+
+
+LEGEND = (
+    ("structure", "Maintenance hole, hand hole or pedestal"),
+    ("pole", "Pole"),
+    ("joint-use", "Joint use pole (carries supply)"),
+    ("guy", "Guy and anchor (strand map)"),
+    ("closure", "Splice closure"),
+    ("duct-route", "Duct route"),
+    ("span", "Aerial span: strand between poles"),
+)
+
+
+def legend(*, font_mm: float = 4.0, utilities: bool = True,
+           title: str = "Outside plant symbols") -> Drawing:  # fmt: skip
+    """The symbols of ``site_plan`` and ``strand_map`` as a plan large enough to draw its
+    structures as symbols shows them, each beside its name, then the other utilities in their
+    locate colors (``pathways.locates.colors``), for a plan's legend or a reference sheet.
+
+    >>> d = legend()
+    >>> [t.text for t in d.items if type(t).__name__ == "Text"][:3]
+    ['Maintenance hole, hand hole or pedestal', 'Pole', 'Joint use pole (carries supply)']
+
+    Parameters
+    ----------
+    font_mm
+        The text size: the plan's, which sizes every symbol.
+    utilities
+        Whether to show the utilities' colors too.
+    title
+        The drawing's title.
+
+    Returns
+    -------
+    Drawing
+        The legend, in mm.
+    """
+    from ..pathways.locates import colors
+
+    f = font_mm
+    styles = {k: replace(v, width=f / 12) if v.width is not None else v
+              for k, v in SITE_STYLES.items()}  # fmt: skip
+    d = Drawing(units="mm", font=f, stroke=f / 12, styles=styles, layers=_layers(), title=title,
+                desc="The symbols of an outside plant plan.")  # fmt: skip
+    row, line = f * 2.4, f * 6
+    rows: list[tuple[str, str]] = list(LEGEND)
+    if utilities:
+        rows += [(f"utility:{c.slug}", f"{c.marks.split(',')[0]} ({c.color})")
+                 for c in colors() if c.utility]  # fmt: skip
+    for k, (kind, label) in enumerate(rows):
+        y, mid = k * row, line / 2
+        if kind == "structure":
+            d.add(Rect(mid - f * 0.5, y - f * 0.5, f, f, style="structure", title=label))
+        elif kind in ("pole", "joint-use"):
+            d.add(Circle(mid, y, f * 0.45, style=kind, title=label))
+        elif kind == "guy":
+            d.add(Line(f * 0.6, y, line - f * 0.3, y, style="guy", title=label))
+            d.add(Circle(f * 0.6, y, f * 0.45, style="pole", title="Pole"))
+            d.add(Rect(line - f * 0.6, y - f * 0.3, f * 0.6, f * 0.6, style="anchor",
+                       title="Anchor"))  # fmt: skip
+        elif kind == "closure":
+            r = f * 0.5
+            d.add(Polygon(((mid, y - r), (mid + r, y), (mid, y + r), (mid - r, y)),
+                          style="closure", title=label))  # fmt: skip
+        elif kind == "duct-route":
+            d.add(Polyline(((0.0, y), (line, y)), style="duct-route", width=f / 6, title=label))
+        elif kind == "span":
+            d.add(Polyline(((0.0, y), (line, y)), style="span", title=label))
+        else:
+            c = next(c for c in colors() if f"utility:{c.slug}" == kind)
+            d.add(Polyline(((0.0, y), (line, y)), stroke=c.hex, width=f / 8, dash=True,
+                           layer="utilities", title=label))  # fmt: skip
+        d.add(Text(line + f, y, label, f, anchor="start", style="structure-label"))
+    return d.fit(f)
 
 
 def strand_map(site: Site, *, title: str | None = None) -> Drawing:
@@ -539,11 +614,14 @@ def _wall(s, w) -> str:
     return "south" if across > 0 else "north"
 
 
-def butterfly(site: Site, structure: str, *, title: str | None = None) -> Drawing:
+def butterfly(site: Site, structure: str, *, title: str | None = None,
+              font_mm: float | None = None) -> Drawing:  # fmt: skip
     """A maintenance hole's or hand hole's butterfly: its floor in plan with each wall
     unfolded out from the floor's edge, seen from inside, grade at the wall's outer edge, and
-    on each wall the ducts of every route that comes in through it, at their depth, each
+    on each wall the ducts of every route that comes in through it, from their depth, each
     named by its position (``A1``) and the cables ``routing.site.assign_ducts`` puts there.
+    Ducts too small to hold their names at the drawing's text size are drawn larger, and
+    spread to fit the cables listed under them: a schematic, not to scale.
 
     Parameters
     ----------
@@ -553,6 +631,9 @@ def butterfly(site: Site, structure: str, *, title: str | None = None) -> Drawin
         The tag of one of its below-grade structures.
     title
         The drawing's title; the structure's tag and "butterfly" when None.
+    font_mm
+        The text size, in the structure's mm; a fourteenth of its floor's short side when
+        None. A larger size keeps the labels legible where the butterfly is drawn small.
 
     Returns
     -------
@@ -574,7 +655,7 @@ def butterfly(site: Site, structure: str, *, title: str | None = None) -> Drawin
     d, font = _drawing(site, title or f"{s.tag}: butterfly",
                        f"Butterfly of {s.tag}, {t.label}: walls unfolded about the floor, "
                        "seen from inside.", (0, 0, length + 2 * depth, 0))  # fmt: skip
-    font = max(min(length, width) / 14, 25.0)
+    font = font_mm or max(min(length, width) / 14, 25.0)
     d.font = font
     for k, v in list(d.styles.items()):
         if v.width is not None:
@@ -606,28 +687,36 @@ def butterfly(site: Site, structure: str, *, title: str | None = None) -> Drawin
         od, gap = OUTSIDE_DIAMETERS_MM[w.size], DEFAULT_SPACING_MM
         cols = math.ceil(w.ducts / w.rows)
         top_below = s.grade_mm - w.top_mm(0.0 if w.a == s.tag else w.length_m)
-        u0 = (span - (cols * od + (cols - 1) * gap)) / 2 + od / 2
         names = occupied.occupants(w.name)
+        listed = {pos: sorted({n for k, v in names.items() if k.split("/")[0] == pos for n in v})
+                  for pos in (position_name(*divmod(i, cols)) for i in range(w.ducts))}  # fmt: skip
+        widest = max((len(", ".join(v)) for v in listed.values()), default=0)
+        # each duct drawn at least large enough to hold its position, and far enough from the
+        # next for the cables listed under it: schematic, not to scale, where ducts are small
+        dd = max(od, font * 1.3)
+        pitch_u = max(od + gap, dd + font * 0.4, widest * font * 0.55 * 0.6 + font * 0.4)
+        pitch_z = max(od + gap, dd + (font * 1.3 if widest else font * 0.4))
+        u0 = (span - ((cols - 1) * pitch_u)) / 2
         for i in range(w.ducts):
             r, c = divmod(i, cols)
-            u, z = u0 + c * (od + gap), top_below + od / 2 + r * (od + gap)
+            u, z = u0 + c * pitch_u, top_below + dd / 2 + r * pitch_z
             px, py = at(u, z)
             pos = position_name(r, c)
-            inside = sorted({n for k, v in names.items() if k.split("/")[0] == pos for n in v})
+            inside = listed[pos]
             d.add(
                 Circle(
                     px,
                     py,
-                    od / 2,
+                    dd / 2,
                     style="duct",
                     title=f"{w.name} {pos}" + (f": {', '.join(inside)}" if inside else ""),
                 )
             )
             d.add(Text(px, py, pos, font * 0.6, style="pathway-label"))
             if inside:
-                d.add(Text(px, py + od / 2 + font * 0.7, ", ".join(inside), font * 0.55,
-                           style="note"))  # fmt: skip
-        cx, cy = at(span / 2, max(top_below - od, font))
+                d.add(Text(px, py + dd / 2 + font * 0.7, ", ".join(inside), font * 0.55,
+                           style="duct-cables"))  # fmt: skip
+        cx, cy = at(span / 2, max(top_below - font, font))
         d.add(Text(cx, cy, w.name, font * 0.8, style="pathway-label"))
     return d.fit(font * 3)
 

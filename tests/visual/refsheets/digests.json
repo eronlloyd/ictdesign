@@ -1,4 +1,13 @@
 {
+  "aerial-clearances": {
+    "wide": "090ca9470b06d11320d76fb276c54bf25f89784aec43e809e7b25eaa5548fd58",
+    "letter": "eb21d87cc1cfedb757d4fced7d1f7d3d42c0390b957beed6f19739292ee90498",
+    "a4": "26523d606b74e0ad0e3b7393b41f7fe19daf8b8111ad38335fd015b966ecfac5"
+  },
+  "aerial-clearances/below-supply": {
+    "letter": "004645115b1a55d6928a7f0774d46a2171d2af6a90316e45d20145a9ba5fd0d2",
+    "a4": "c3d0e1d9ed56d9227ad67276c2fe0a729f2fde14160e37608a4cd105cb576da7"
+  },
   "connector-field-guide": {
     "wide": "05e2a99abb3dc7eb76ff90cf44bd5bcba31b645e26aebcec754abd6004200a2e",
     "letter": "cbd12264d8d9575733a0a54173f9e2f0d87f3a3f73c4150c55e61ad167e10ef5",
@@ -115,6 +124,15 @@
     "letter": "7fa1d649cc6b7a6c2cb51c5957dde2d9cea6d4b7554ea4d4e24e70c0170f7cbc",
     "a4": "0042518165747454b86f30607f91d06c072ebf82e2da6e1be5a27f683a266454"
   },
+  "messenger-strand": {
+    "wide": "825529bc8977cb0ee3bece8aa4a9659d4abdf852768e9a97dc7a3ee5a8c468bb",
+    "letter": "9d4526f645812c66c109045fe8d133c54e63933bfb898cb68f699ae5e3a13f68",
+    "a4": "c0596680dc9200586786f70e7072f14a7072fcb9d570f6cc8d26905518e8a386"
+  },
+  "messenger-strand/6m": {
+    "letter": "e580acc363241af00a92c31472a7319c5704b44d937eb4496076c607061d69a0",
+    "a4": "568b8a0304e88196c7ded1ca8e8a60e4d264507381253228c0fe101891f35804"
+  },
   "mpo-polarity": {
     "portrait": "550da24412f2574672293a3c9ff91e89fb9b938eb0138089d1a50343fb984ac4",
     "letter": "82bd2aa18a7fae739cbbbc94aebcf3f085fdb122d4f06a72fbc7f211175488b1",
@@ -132,6 +150,24 @@
   "optical-loss-budget/fiber": {
     "letter": "c1215cc780bb485c933eed161a589b44668c18dc9d3a1a9780cf2de5896aaa28",
     "a4": "81687c3ffc4d236f0dab6a9df6919105b258b02541b3c89be8db5a4bd7f29998"
+  },
+  "osp-cables": {
+    "wide": "cde8bd4170e52c4389677187b69571fc691ce5084af2b31161fd75344bde4d29",
+    "letter": "2e06c30c6fdc0b15407312e734c9a5f04ae80ea0efae39eaebaaa3c8693420db",
+    "a4": "910851ebf085d11a53110368958bd6669303d5d3e2472a40fa1b52b794196e35"
+  },
+  "osp-cables/loose-tube-72": {
+    "letter": "e7f7eb3ba82409f218d173b03e5f7fa4dc76070e1985a6648a5a2545e0b5b6b2",
+    "a4": "33951eed37dd945738190308abc537b285d3a981135f851aca5720714ddac96a"
+  },
+  "outside-plant-symbols": {
+    "wide": "0bd5c0b2ab74489947b8968d8444ac1dff7a4a0658c89d68d149f68d501474f4",
+    "letter": "c832c21e8bbe9ec3d3c1661c5e085683e0bd916d2f34904fa7272edbece2aff6",
+    "a4": "e8316eb01ec1ef94976900a5bf5c197778a0524aa53427e5687963ec9c2ee96b"
+  },
+  "outside-plant-symbols/structure": {
+    "letter": "5247063414697b55060fa83b1ebf7e6275d73c64758dc074513971a2e52fff3f",
+    "a4": "bc36266c542b5fc823228bac4f6e8b9479869c2ffde99620c64ae4c876311d24"
   },
   "pluggable-form-factors": {
     "wide": "1fb30f2289f54804839075a4c4b378e41a37c1dad4bc1ce62cbf3a4dd76ec754",

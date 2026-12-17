@@ -1,0 +1,7 @@
+id,marks,color,hex,source
+electric,"Electric power lines, cables, conduit and lighting cables",red,#e4002b,APWA Uniform Color Code (ANSI Z535.1 safety colors)
+communication,"Communication, alarm and signal lines, cables and conduit",orange,#ff8200,APWA Uniform Color Code (ANSI Z535.1 safety colors)
+gas,"Natural gas, oil, steam, petroleum and other gaseous or flammable material",yellow,#ffd100,APWA Uniform Color Code (ANSI Z535.1 safety colors)
+water,Potable water,blue,#0072ce,APWA Uniform Color Code (ANSI Z535.1 safety colors)
+reclaimed,"Reclaimed water, irrigation and slurry lines",purple,#7d55c7,APWA Uniform Color Code (ANSI Z535.1 safety colors)
+sewer,Sewers and drain lines,green,#009a44,APWA Uniform Color Code (ANSI Z535.1 safety colors)

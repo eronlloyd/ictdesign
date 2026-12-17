@@ -1,0 +1,8 @@
+id,meaning,source
+structure,"Maintenance hole, hand hole or pedestal","spaces.site_plan, as the library draws it"
+pole,Pole,"spaces.site_plan, as the library draws it"
+joint-use,Joint use pole (carries supply),"spaces.site_plan, as the library draws it"
+guy,Guy and anchor (strand map),"spaces.site_plan, as the library draws it"
+closure,Splice closure,"spaces.site_plan, as the library draws it"
+duct-route,Duct route,"spaces.site_plan, as the library draws it"
+span,Aerial span: strand between poles,"spaces.site_plan, as the library draws it"

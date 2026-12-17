@@ -14,7 +14,7 @@ adapt them under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), cred
 
 ## Reference sheets
 
-[Fiber and optical](#fiber-and-optical) · [Testing and OTDR](#testing-and-otdr) · [Connectors and pluggables](#connectors-and-pluggables) · [Copper](#copper) · [Pathways and spaces](#pathways-and-spaces) · [PON and FTTx](#pon-and-fttx) · [Wireless and DAS](#wireless-and-das) · [Networking](#networking) · [Standards and units](#standards-and-units) · [Physical security and A/V](#physical-security-and-av)
+[Fiber and optical](#fiber-and-optical) · [Testing and OTDR](#testing-and-otdr) · [Connectors and pluggables](#connectors-and-pluggables) · [Copper](#copper) · [Pathways and spaces](#pathways-and-spaces) · [Outside plant](#outside-plant) · [PON and FTTx](#pon-and-fttx) · [Wireless and DAS](#wireless-and-das) · [Networking](#networking) · [Standards and units](#standards-and-units) · [Physical security and A/V](#physical-security-and-av)
 
 ### Fiber and optical
 
@@ -207,6 +207,60 @@ A conduit takes 53% of its area for one cable, 31% for two and 40% for three or 
 - **Share:** [PNG, 1920 × 1080](sheets/horizontal-pathways.png) · [SVG](sheets/horizontal-pathways.svg)
 - **Data:** [JSON](../howto/data/horizontal-pathways.json) · [Cables per EMT size CSV](../howto/data/horizontal-pathways-counts.csv)
 - **To be verified:** NEC Chapter 9, the edition the AHJ has adopted; ANSI/TIA-569 pathway rules (#571)
+
+### Outside plant
+
+#### Aerial clearances: where they are measured and which rule sets them
+
+r1 · 1 page
+
+[![Two joint use poles with supply conductors and a neutral at the top and a communication strand and a second communication attachment below, the strand sagging between the poles over a road. Dimensions mark: Below supply conductors, at the pole, NESC Rule 235C; Below a grounded neutral, at the pole, NESC Rule 235C; From another communication attachment, the pole owner's specification; Over a road, at the lowest point of the sag, NESC Table 232-1; At the sag of the worse of 120 °F, no ice or 32 °F with the district's radial ice, no wind, NESC Rule 232A.](sheets/aerial-clearances.png){ loading=lazy }](sheets/aerial-clearances-letter.pdf)
+
+Communication plant rides in the communication space, below supply on a joint use pole. Its separations are measured at the pole; its clearance over the ground at the lowest point of the sag, in the worse of the hot and iced states.
+
+- **Print:** [PDF, US Letter](sheets/aerial-clearances-letter.pdf) · [PDF, ISO A4](sheets/aerial-clearances-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/aerial-clearances.png) · [SVG](sheets/aerial-clearances.svg)
+- **Data:** [JSON](../howto/data/aerial-clearances.json) · [Aerial clearances CSV](../howto/data/aerial-clearances-clearances.csv)
+- **To be verified:** the NESC edition the project is under, and the licensing check (#670); the pole owner's joint use specification
+
+#### Messenger strand: sizes and loaded tension
+
+r1 · 1 page
+
+[![Grouped bar chart of the loaded tension of each strand size carrying one 144-fiber loose tube cable in the NESC heavy loading district, as a percentage of its breaking strength, on 45, 60, 75 m spans: 6M, 1/4 in 22.7 %, 27.5 %, 32 %; 10M, 5/16 in 15.7 %, 19.1 %, 22.2 %; 16M, 3/8 in 12.9 %, 15.7 %, 18.3 %; 25M, 7/16 in 10.3 %, 12.5 %, 14.6 %. Table of sizes: 6M, 1/4 in, 6.35 mm, 0.180 kg/m, breaking at 26.7 kN; 10M, 5/16 in, 7.94 mm, 0.305 kg/m, breaking at 49.8 kN; 16M, 3/8 in, 9.52 mm, 0.406 kg/m, breaking at 71.2 kN; 25M, 7/16 in, 11.11 mm, 0.594 kg/m, breaking at 111.2 kN.](sheets/messenger-strand.png){ loading=lazy }](sheets/messenger-strand-letter.pdf)
+
+Strand is named for its breaking strength in thousands of pounds: 25M breaks at 4.2 times the load of 6M. Ice and wind load it most: in the NESC heavy loading district a 60 m span of 6M carrying one 144-fiber loose tube cable pulls 27.5 % of its breaking strength, against a 60 % limit.
+
+- **Print:** [PDF, US Letter](sheets/messenger-strand-letter.pdf) · [PDF, ISO A4](sheets/messenger-strand-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/messenger-strand.png) · [SVG](sheets/messenger-strand.svg)
+- **Data:** [JSON](../howto/data/messenger-strand.json) · [Messenger strand CSV](../howto/data/messenger-strand-strand.csv)
+- **To be verified:** ASTM A475 and the maker's strand table; NESC Rules 250 and 261, the edition the project names, and the licensing check (#670)
+
+#### Outside plant cables: constructions compared
+
+r1 · 1 page
+
+[![Bar chart of outside diameter by cable type: Loose tube, single jacket, all-dielectric, 72F 11 mm; Loose tube, single jacket, all-dielectric, 144F 13.5 mm; Loose tube, steel armored, 144F 16.5 mm; Loose tube, armored double jacket for direct burial, 96F 15.5 mm; Ribbon, central tube, all-dielectric, 288F 14 mm; Rollable ribbon, all-dielectric, 864F 20.5 mm; ADSS, all-dielectric self-supporting, 144F 15 mm; Figure-8, loose tube with integral steel messenger, 96F 21 mm; Micro cable for air blowing, 288F 9 mm; Flat drop, toneable, 1-12F 8 mm; Filled copper, 25 pair 24 AWG 14 mm; Filled copper, 100 pair 24 AWG 25 mm. Table of each type's count, weight, pulling tension, bend radius, longest self-supporting span and placements: Loose tube, single jacket, all-dielectric, 72F: 0.1 kg/m, placed duct, lashed; Loose tube, single jacket, all-dielectric, 144F: 0.15 kg/m, placed duct, lashed; Loose tube, steel armored, 144F: 0.27 kg/m, placed duct, lashed, buried; Loose tube, armored double jacket for direct burial, 96F: 0.3 kg/m, placed buried, duct; Ribbon, central tube, all-dielectric, 288F: 0.16 kg/m, placed duct, lashed; Rollable ribbon, all-dielectric, 864F: 0.33 kg/m, placed duct; ADSS, all-dielectric self-supporting, 144F: 0.18 kg/m, placed self-support, duct; Figure-8, loose tube with integral steel messenger, 96F: 0.23 kg/m, placed self-support; Micro cable for air blowing, 288F: 0.07 kg/m, placed microduct; Flat drop, toneable, 1-12F: 0.045 kg/m, placed duct, self-support, buried; Filled copper, 25 pair 24 AWG: 0.25 kg/m, placed duct, lashed, buried; Filled copper, 100 pair 24 AWG: 0.75 kg/m, placed duct, lashed, buried.](sheets/osp-cables.png){ loading=lazy }](sheets/osp-cables-letter.pdf)
+
+Armor costs size and weight: a 144-fiber loose tube cable grows from 13.5 to 16.5 mm and from 0.15 to 0.27 kg/m, and buys a cable that can be buried, and found again by its armor.
+
+- **Print:** [PDF, US Letter](sheets/osp-cables-letter.pdf) · [PDF, ISO A4](sheets/osp-cables-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/osp-cables.png) · [SVG](sheets/osp-cables.svg)
+- **Data:** [JSON](../howto/data/osp-cables.json) · [Outside plant cables CSV](../howto/data/osp-cables-cables.csv)
+- **To be verified:** each maker's current data sheet (#670)
+
+#### Outside plant symbols and the maintenance hole butterfly
+
+r1 · 1 page
+
+[![A legend of the symbols on an outside plant plan, each drawn as the library draws it: Maintenance hole, hand hole or pedestal; Pole; Joint use pole (carries supply); Guy and anchor (strand map); Splice closure; Duct route; Aerial span: strand between poles; Electric power lines (red); Communication (orange); Natural gas (yellow); Potable water (blue); Reclaimed water (purple); Sewers and drain lines (green). Beside it, the butterfly of a maintenance hole: its floor with the four walls unfolded about it, D-1's four ducts on the west wall, D-2's two on the east wall and D-3's one on the north wall, each named by position, with cables F-1 and F-2 in them.](sheets/outside-plant-symbols.png){ loading=lazy }](sheets/outside-plant-symbols-letter.pdf)
+
+Underground plant is drawn in orange, the communication locate color; aerial strand dashed between its poles; other utilities dashed in their uniform locate colors. A butterfly shows each wall of a maintenance hole as the splicer inside sees it.
+
+- **Print:** [PDF, US Letter](sheets/outside-plant-symbols-letter.pdf) · [PDF, ISO A4](sheets/outside-plant-symbols-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/outside-plant-symbols.png) · [SVG](sheets/outside-plant-symbols.svg)
+- **Data:** [JSON](../howto/data/outside-plant-symbols.json) · [Outside plant symbols CSV](../howto/data/outside-plant-symbols-symbols.csv) · [Locate colors CSV](../howto/data/outside-plant-symbols-colors.csv)
+- **To be verified:** APWA uniform color code, current edition (#670)
 
 ### PON and FTTx
 
