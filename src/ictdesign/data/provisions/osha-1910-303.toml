@@ -1,0 +1,386 @@
+# 29 CFR 1910.303(g), OSHA's working space and guarding rules for electric equipment at 600 V
+# or less, distilled with ictdesign.distill (#744) as the process's public sample. A federal
+# regulation, public domain; still summarized in our own words and cited by paragraph, as for
+# any code. It parallels NFPA 70 110.26 (data/provisions/nfpa-70.toml), which states its own
+# values: where they differ, the code the AHJ adopts governs the design.
+#
+# Context fields the values read: voltage_to_ground_v, voltage_v (operating), condition ("A", "B" or "C", as the
+# notes to Table S-1 define them), built (the installation date, "YYYY-MM-DD"), equipment
+# (service-equipment, switchboard, panelboard, motor-control-center...), equipment_width_mm,
+# equipment_height_mm, rating_a, rear_access_required and structural_ceiling_above_mm.
+# Every row was drafted by an agent (extracted_by) and checked by machine against the text;
+# all stay proposed until a person validates them.
+
+format = "ictdesign.provisions"
+schema = 1
+
+[document]
+slug = "osha-1910-303"
+name = "29 CFR 1910.303, Electrical: general requirements (OSHA)"
+edition = "2007"
+authority = "code"
+source = "29 CFR 1910.303(g), as revised by the Subpart S final rule, 72 FR 7136 (2007)"
+url = "https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.303"
+
+[[provision]]
+point = "working-space"
+clause = "1910.303(g)(1)"
+kind = "requirement"
+summary = "Enough room kept around electric equipment to run and maintain it safely"
+applies_when = "voltage_to_ground_v <= 600"
+extracted_by = "agent"
+source = "29 CFR 1910.303(g) and (g)(1)"
+
+[[provision.value]]
+name = "voltage_to_ground_v"
+op = "<="
+value = 600
+role = "threshold"
+clause = "1910.303(g)"
+stated = "600 volts"
+extracted_by = "agent"
+
+[[provision]]
+point = "working-space/depth"
+clause = "1910.303(g)(1)(i)(A)"
+kind = "requirement"
+summary = "Clear depth in the direction of access, from exposed live parts or the enclosure front, by voltage to ground and condition"
+check = "spaces.clearances.working_space"
+coverage = "covered"
+extracted_by = "agent"
+source = "29 CFR 1910.303(g)(1)(i)(A) and Table S-1"
+
+[[provision.value]]
+name = "depth_mm"
+op = ">="
+value = 900
+when = "voltage_to_ground_v <= 150 and condition = 'A' and built >= '1981-04-16'"
+clause = "Table S-1"
+stated = "0.9 m (3.0 ft)"
+extracted_by = "agent"
+
+[[provision.value]]
+name = "depth_mm"
+op = ">="
+value = 900
+when = "voltage_to_ground_v <= 150 and condition = 'B' and built >= '1981-04-16'"
+clause = "Table S-1"
+stated = "0.9 m (3.0 ft)"
+extracted_by = "agent"
+
+[[provision.value]]
+name = "depth_mm"
+op = ">="
+value = 900
+when = "voltage_to_ground_v <= 150 and condition = 'C'"
+clause = "Table S-1"
+stated = "0.9 m (3.0 ft)"
+extracted_by = "agent"
+
+[[provision.value]]
+name = "depth_mm"
+op = ">="
+value = 900
+when = "voltage_to_ground_v > 150 and voltage_to_ground_v <= 600 and condition = 'A' and built >= '1981-04-16'"
+clause = "Table S-1"
+stated = "0.9 m (3.0 ft)"
+extracted_by = "agent"
+
+[[provision.value]]
+name = "depth_mm"
+op = ">="
+value = 1000
+when = "voltage_to_ground_v > 150 and voltage_to_ground_v <= 600 and condition = 'B'"
+clause = "Table S-1"
+stated = "1.0 m (3.5 ft)"
+extracted_by = "agent"
+
+[[provision.value]]
+name = "depth_mm"
+op = ">="
+value = 1200
+when = "voltage_to_ground_v > 150 and voltage_to_ground_v <= 600 and condition = 'C'"
+clause = "Table S-1"
+stated = "1.2 m (4.0 ft)"
+extracted_by = "agent"
+
+[[provision.value]]
+name = "depth_mm"
+op = ">="
+value = 700
+when = "built < '1981-04-16' and ((voltage_to_ground_v <= 150 and condition in ('A', 'B')) or (voltage_to_ground_v > 150 and voltage_to_ground_v <= 600 and condition = 'A'))"
+clause = "Table S-1"
+stated = "0.7 m (2.5 ft)"
+extracted_by = "agent"
+note = "Note 1 to the table: the older minimum, for the marked cells only."
+
+[[provision]]
+point = "working-space/rear"
+clause = "1910.303(g)(1)(i)(A), Table S-1"
+kind = "requirement"
+summary = "Where work on deenergized parts needs access from behind, a horizontal working space at the back"
+applies_when = "rear_access_required"
+extracted_by = "agent"
+source = "29 CFR 1910.303, Table S-1, note 3"
+
+[[provision.value]]
+name = "rear_depth_mm"
+op = ">="
+value = 762
+clause = "Table S-1"
+stated = "762 mm (30 in.)"
+extracted_by = "agent"
+
+[[provision]]
+point = "working-space/rear-not-needed"
+clause = "1910.303(g)(1)(i)(A), Table S-1"
+kind = "permission"
+summary = "No rear working space behind dead-front assemblies with nothing to renew or adjust at the back and every connection reachable elsewhere"
+extracted_by = "agent"
+source = "29 CFR 1910.303, Table S-1, note 3"
+
+[[provision]]
+point = "working-space/width"
+clause = "1910.303(g)(1)(i)(B)"
+kind = "requirement"
+summary = "Working space as wide as the equipment, with a floor on the width, and room for doors and hinged panels to open at least a right angle"
+check = "spaces.clearances.working_space"
+coverage = "partial"
+note = "The check takes the width; the door swing is not checked."
+extracted_by = "agent"
+source = "29 CFR 1910.303(g)(1)(i)(B)"
+
+[[provision.value]]
+name = "width_mm"
+op = ">="
+value = "max(762, equipment_width_mm)"
+stated = "762 mm (30 in.)"
+extracted_by = "agent"
+
+[[provision.value]]
+name = "door_opening_deg"
+op = ">="
+value = 90
+stated = "90-degree"
+extracted_by = "agent"
+
+[[provision]]
+point = "working-space/height"
+clause = "1910.303(g)(1)(i)(C)"
+kind = "requirement"
+summary = "Working space clear from the floor up to the required headroom"
+applies_when = "equipment in ('service-equipment', 'switchboard', 'panelboard', 'motor-control-center')"
+check = "spaces.clearances.working_space"
+coverage = "covered"
+extracted_by = "agent"
+source = "29 CFR 1910.303(g)(1)(i)(C) and (g)(1)(vi)"
+
+[[provision.value]]
+name = "headroom_mm"
+op = ">="
+value = 1910
+when = "built < '2007-08-13'"
+clause = "1910.303(g)(1)(vi)(A)"
+stated = "1.91 m (6.25 ft)"
+extracted_by = "agent"
+
+[[provision.value]]
+name = "headroom_mm"
+op = ">="
+value = "max(1980, equipment_height_mm)"
+when = "built >= '2007-08-13'"
+clause = "1910.303(g)(1)(vi)(B)"
+stated = "1.98 m (6.5 ft)"
+extracted_by = "agent"
+
+[[provision]]
+point = "working-space/projection"
+clause = "1910.303(g)(1)(i)(C)"
+kind = "permission"
+summary = "Associated equipment above or below may stand a little proud of the equipment's front"
+extracted_by = "agent"
+source = "29 CFR 1910.303(g)(1)(i)(C)"
+
+[[provision.value]]
+name = "projection_mm"
+op = "<="
+value = 153
+stated = "153 mm (6 in.)"
+extracted_by = "agent"
+
+[[provision]]
+point = "working-space/no-storage"
+clause = "1910.303(g)(1)(ii)"
+kind = "requirement"
+summary = "Nothing stored in the working space, and guarding where live parts are opened up in a passage"
+extracted_by = "agent"
+source = "29 CFR 1910.303(g)(1)(ii)"
+
+[[provision]]
+point = "working-space/entrance"
+clause = "1910.303(g)(1)(iii)"
+kind = "requirement"
+summary = "At least one way in to the working space, big enough to use"
+extracted_by = "agent"
+source = "29 CFR 1910.303(g)(1)(iii)"
+
+[[provision]]
+point = "working-space/entrance-each-end"
+clause = "1910.303(g)(1)(iv)"
+kind = "requirement"
+summary = "Large, high-current equipment with switching or protective devices has a way in at both ends of its working space"
+applies_when = "rating_a >= 1200 and equipment_width_mm > 1830"
+combine = "any"
+extracted_by = "agent"
+source = "29 CFR 1910.303(g)(1)(iv)"
+
+[[provision.value]]
+name = "rating_a"
+op = ">="
+value = 1200
+stated = "1200 amperes"
+extracted_by = "agent"
+role = "threshold"
+
+[[provision.value]]
+name = "equipment_width_mm"
+op = ">"
+value = 1830
+stated = "1.83 m (6.0 ft)"
+extracted_by = "agent"
+role = "threshold"
+
+[[provision.value]]
+name = "entrance_width_mm"
+op = ">="
+value = 610
+stated = "610 mm (24 in.)"
+extracted_by = "agent"
+
+[[provision.value]]
+name = "entrance_height_mm"
+op = ">="
+value = 1980
+stated = "1.98 m (6.5 ft)"
+extracted_by = "agent"
+
+[[provision]]
+point = "working-space/entrance-each-end/two-entrances"
+clause = "1910.303(g)(1)(iv)"
+kind = "requirement"
+summary = "One entrance at each end"
+extracted_by = "agent"
+source = "29 CFR 1910.303(g)(1)(iv)"
+
+[[provision]]
+point = "working-space/entrance-each-end/clear-exit"
+clause = "1910.303(g)(1)(iv)(A)"
+kind = "permission"
+summary = "One way out is enough where the exit path runs on unobstructed"
+extracted_by = "agent"
+source = "29 CFR 1910.303(g)(1)(iv)(A)"
+
+[[provision]]
+point = "working-space/entrance-each-end/doubled-space"
+clause = "1910.303(g)(1)(iv)(B)"
+kind = "permission"
+summary = "One entrance is enough where the working depth is doubled, if its near edge is a table depth away from the equipment"
+extracted_by = "agent"
+source = "29 CFR 1910.303(g)(1)(iv)(B)"
+
+[[provision]]
+point = "working-space/lighting"
+clause = "1910.303(g)(1)(v)"
+kind = "requirement"
+summary = "Lighting for indoor working spaces at the main distribution gear, and in an electric room never on automatic control alone"
+extracted_by = "agent"
+source = "29 CFR 1910.303(g)(1)(v)"
+
+[[provision]]
+point = "dedicated-space"
+clause = "1910.303(g)(1)(vii)"
+kind = "requirement"
+summary = "Switchboards, panelboards, distribution boards and motor control centers sit in dedicated space, protected from damage"
+applies_when = "voltage_to_ground_v <= 600"
+extracted_by = "agent"
+source = "29 CFR 1910.303(g)(1)(vii)"
+
+[[provision]]
+point = "dedicated-space/indoor-zone"
+clause = "1910.303(g)(1)(vii)(A)(1)"
+kind = "requirement"
+summary = "Above the equipment's footprint, up to a height limit or the structural ceiling if lower, kept for the electrical installation and free of foreign piping and ducts unless protected"
+extracted_by = "agent"
+source = "29 CFR 1910.303(g)(1)(vii)(A)(1)"
+
+[[provision.value]]
+name = "dedicated_height_above_mm"
+op = ">="
+value = "min(1830, structural_ceiling_above_mm)"
+stated = "1.83 m (6.0 ft)"
+extracted_by = "agent"
+
+[[provision]]
+point = "dedicated-space/foreign-systems"
+clause = "1910.303(g)(1)(vii)(A)(2)"
+kind = "requirement"
+summary = "Above the equipment to the structural ceiling, no foreign systems unless protected from leaks and condensation"
+extracted_by = "agent"
+source = "29 CFR 1910.303(g)(1)(vii)(A)(2)"
+
+[[provision]]
+point = "guarding"
+clause = "1910.303(g)(2)(i)"
+kind = "requirement"
+summary = "Live parts at or above a voltage guarded by an approved enclosure or one of the listed means"
+applies_when = "voltage_v >= 50"
+combine = "any"
+extracted_by = "agent"
+source = "29 CFR 1910.303(g)(2)(i)"
+
+[[provision.value]]
+name = "voltage_v"
+op = ">="
+value = 50
+role = "threshold"
+stated = "50 volts"
+extracted_by = "agent"
+
+[[provision]]
+point = "guarding/room"
+clause = "1910.303(g)(2)(i)(A)"
+kind = "permission"
+summary = "In a room or vault only qualified persons can enter"
+extracted_by = "agent"
+source = "29 CFR 1910.303(g)(2)(i)(A)"
+
+[[provision]]
+point = "guarding/partitions"
+clause = "1910.303(g)(2)(i)(B)"
+kind = "permission"
+summary = "Behind permanent partitions or screens"
+extracted_by = "agent"
+source = "29 CFR 1910.303(g)(2)(i)(B)"
+
+[[provision]]
+point = "guarding/platform"
+clause = "1910.303(g)(2)(i)(C)"
+kind = "permission"
+summary = "On a raised balcony, gallery or platform out of reach of the unqualified"
+extracted_by = "agent"
+source = "29 CFR 1910.303(g)(2)(i)(C)"
+
+[[provision]]
+point = "guarding/elevation"
+clause = "1910.303(g)(2)(i)(D)"
+kind = "permission"
+summary = "High enough above the floor or working surface"
+extracted_by = "agent"
+source = "29 CFR 1910.303(g)(2)(i)(D)"
+
+[[provision.value]]
+name = "elevation_mm"
+op = ">="
+value = 2440
+stated = "2.44 m (8.0 ft)"
+extracted_by = "agent"

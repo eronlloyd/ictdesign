@@ -103,7 +103,7 @@ each time the docs' images are regenerated. Select one to open the area.
 
 - [Command line (`ictutils`)](commands.md): every command and its options.
 - Modules at the top of the package: [`api`](api.md), [`cli`](cli.md),
-  [`design`](design.md), [`errors`](errors.md), [`identifiers`](identifiers.md),
+  [`design`](design.md), [`distill`](distill.md), [`errors`](errors.md), [`identifiers`](identifiers.md),
   [`lines`](lines.md), [`markups`](markups.md), [`mcp`](mcp.md), [`problems`](problems.md),
   [`provisions`](provisions.md),
   [`refsheets`](refsheets.md), [`serialize`](serialize.md) and [`units`](units.md).

@@ -127,7 +127,7 @@ tests, and a routed design's rule findings become results directly:
 ```pycon
 >>> from ictdesign.provisions import covering, document, documents, results_from_findings
 >>> documents()
-['nesc', 'nfpa-70', 'tia-569', 'tia-758']
+['nesc', 'nfpa-70', 'osha-1910-303', 'tia-569', 'tia-758']
 >>> print(document("tia-569").coverage())
 requirements: 3 of 4 covered, 1 partial
 recommendations: 1 of 1 covered
@@ -213,3 +213,7 @@ working-space/depth,110.26(A)(1),requirement,Depth by voltage to ground and cond
 
 `coverage_sheets(sheets, doc, "T-901")` splits a long matrix over as many sheets as it takes,
 numbered on from the first, for a [drawing set](drawing-sets.md).
+
+To write a code's or standard's numbers into provisions as value rows, checked against the
+text and reviewed value by value, see
+[Distill a standard's section into provisions](distill.md).
