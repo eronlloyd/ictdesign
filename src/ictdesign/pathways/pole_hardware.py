@@ -56,7 +56,7 @@ from functools import cache
 from typing import Any
 
 from .. import data
-from ..draw import INK, MUTED, Arc, Circle, Drawing, Line, Polygon, Polyline, Rect, Text
+from ..draw import INK, MUTED, Arc, Circle, Dim, Drawing, Line, Polygon, Polyline, Rect, Text
 from ..errors import ICTDesignError
 from ..lines import LineError, fields, suggest
 from ..precision import EPS, at_least
@@ -1409,6 +1409,14 @@ def _span(p: HardwarePart) -> float:
     return p.width_mm
 
 
+DIM_ROW_MM = 34.0  # the space between rows of dimensions under an attachment
+
+
+def _dimension(d: Drawing, x1: float, x2: float, y: float, label: str) -> None:
+    """A dimension from x1 to x2 along the bolt's axis, its line at y below the axis."""
+    d.add(Dim(x1, 0.0, x2, 0.0, label, offset=-y, size=FONT_MM * 0.9))
+
+
 def assembly_drawing(a: PoleAssembly, *, title: str | None = None) -> Drawing:
     """The attachment in plan, cut through the pole at the bolt: the pole, the bolt through it
     with its head (or eye) on the left and each washer, clamp and nut on it, the strand in its
@@ -1526,6 +1534,16 @@ def assembly_drawing(a: PoleAssembly, *, title: str | None = None) -> Drawing:
         if h.kind == "j-bolt":
             cx = head_x - h.width_mm / 2
             d.add(Line(cx, -h.width_mm - 70, cx, 70, stroke=STRAND, width=6.35))
+            d.add(
+                Text(
+                    cx - 8,
+                    66,
+                    f"Strand {a.strand.upper()}".strip(),
+                    FONT_MM * 0.9,
+                    anchor="end",
+                    color=STRAND,
+                )
+            )
             reach = max(reach, 70)
         holder_x = None
         if h.kind in EYE_KINDS:
@@ -1561,20 +1579,21 @@ def assembly_drawing(a: PoleAssembly, *, title: str | None = None) -> Drawing:
             -R,
         )
         hi = max(tip, (arm_end or 0) + 40, R)
-        dim_y = max(R, reach) + 40
-        d.add(Line(head_x, dim_y, tip, dim_y, stroke=MUTED, width=0.3))
-        for xx in (head_x, tip):
-            d.add(Line(xx, dim_y - 6, xx, dim_y + 6, stroke=MUTED, width=0.3))
-        d.add(
-            Text(
-                (head_x + tip) / 2,
-                dim_y + FONT_MM * 1.4,
+        rows = [(-R, R, f"pole {a.pole_diameter_mm:g} mm")]
+        for cx, _ in clamps:
+            if cx - R > 60:
+                rows.append((R, cx, f"strand {cx - R:.0f} mm off the pole"))
+        rows.append(
+            (
+                head_x,
+                tip,
                 f"{_inches(L / IN_MM)} in ({L:.0f} mm) bolt · needs {a.needs_mm:.0f} mm",
-                FONT_MM * 0.9,
-                color=MUTED,
             )
         )
-        bottom = dim_y + FONT_MM * 2.5
+        dim_y = max(R, reach) + 40
+        for i, (x1, x2, label) in enumerate(rows):
+            _dimension(d, x1, x2, dim_y + i * DIM_ROW_MM, label)
+        bottom = dim_y + (len(rows) - 1) * DIM_ROW_MM + FONT_MM * 2.5
         left, right = lo - 30, hi + 30
     else:
         r = h.thickness_mm / 2
@@ -1610,7 +1629,8 @@ def assembly_drawing(a: PoleAssembly, *, title: str | None = None) -> Drawing:
             )
             callouts.append((end + 40 + ln / 2, -hook - 6, p))
             end = end + 40 + ln + 200
-        left, right, bottom = -R - 30, end + 30, R + 40
+        _dimension(d, -R, R, R + 40, f"pole {a.pole_diameter_mm:g} mm")
+        left, right, bottom = -R - 30, end + 30, R + 40 + FONT_MM * 2.5
     top = (
         -max([R, *((_span(p) / 2 + 70) for p in (*a.stack, *a.hung) if p.kind == "strand-clamp")])
         - 110

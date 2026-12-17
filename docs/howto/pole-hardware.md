@@ -79,6 +79,62 @@ lag screw for its brace:
 <!-- output: d as pole-hardware-arm.svg -->
 ![The extension arm in plan: the arm on the far side of the pole, held by the bolt's nut and locknut, with the strand clamp and strand at its end](images/pole-hardware-arm.svg)
 
+## Every named attachment
+
+`named` builds any of the eight by its name in `ASSEMBLIES`, for a strand and a pole. Under
+each drawing are the pole's diameter, how far an arm or bracket holds the strand off the pole,
+and the bolt's stock length against the length the attachment needs:
+
+```pycon
+>>> list(ph.ASSEMBLIES)
+['strand-suspension', 'strand-dead-end', 'guy-attachment', 'j-bolt-support', 'drop-hook', 'guy-hook', 'extension-arm', 'standoff']
+```
+
+A strand that ends at the pole, in a guy grip round a thimble eye bolt:
+
+```pycon
+>>> d = ph.assembly_drawing(ph.named("strand-dead-end"))
+```
+
+<!-- output: d as pole-hardware-dead-end.svg -->
+![The strand dead-end in plan: the thimble eye bolt's eye on the left with the strand's guy grip round its thimble, the square curved washer, square nut and locknut on the far side, and dimensions for the 305 mm pole and the 14 in bolt](images/pole-hardware-dead-end.svg)
+
+Light strand carried in the hook of a J-bolt:
+
+```pycon
+>>> d = ph.assembly_drawing(ph.named("j-bolt-support"))
+```
+
+<!-- output: d as pole-hardware-j-bolt.svg -->
+![The J-bolt support in plan: the strand lies in the J-bolt's hook on the left, and the square curved washer, square nut and locknut hold the bolt on the far side](images/pole-hardware-j-bolt.svg)
+
+A service drop on a J-hook driven into the pole, held by a drop wire clamp:
+
+```pycon
+>>> d = ph.assembly_drawing(ph.named("drop-hook"))
+```
+
+<!-- output: d as pole-hardware-drop-hook.svg -->
+![The drop hook in plan: the J-hook driven into the pole's face, the drop wire clamp hung from it and the drop running off to the right](images/pole-hardware-drop-hook.svg)
+
+A guy on a guy hook under the head of a machine bolt:
+
+```pycon
+>>> d = ph.assembly_drawing(ph.named("guy-hook"))
+```
+
+<!-- output: d as pole-hardware-guy-hook.svg -->
+![The guy hook in plan: the machine bolt's head on the left holding the guy hook, the guy grip hung in the hook, and the washer, nut and locknut on the far side](images/pole-hardware-guy-hook.svg)
+
+A standoff bracket holds the strand clear of the pole on a shorter reach than an arm:
+
+```pycon
+>>> d = ph.assembly_drawing(ph.named("standoff"))
+```
+
+<!-- output: d as pole-hardware-standoff.svg -->
+![The standoff in plan: the bracket on the far side of the pole under the nut and locknut, the strand clamp at its end, and a dimension for how far the strand stands off the pole](images/pole-hardware-standoff.svg)
+
 ## As a line of text
 
 `describe` writes an attachment as a line, and `parse` reads it back. The line lists the parts
