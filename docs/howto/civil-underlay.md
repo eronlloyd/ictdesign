@@ -190,6 +190,60 @@ alone on a page of the same size, for a viewer's overlay or compare tools:
 <!-- output: overlay_page as civil-overlay.png -->
 ![The civil sheet with the fiber routing overlay: two cables side by side along the duct bank from Building A to Building B, the added and moved maintenance holes circled, and the overlay's title block with its notice](images/civil-overlay.png)
 
+## Lay out a duct bank along the curb
+
+Where the civil set shows no duct bank yet, [`follow`](../reference/underlay/follow.md) lays
+one out along a civil line: the curb by default, `offset_mm` behind it on the side away from
+the roadway, from the point on the curb nearest `start` to the one nearest `end`. The curb and
+its curb return are joined into one line first. A maintenance hole stands at each end, at the
+middle of each turn of `turn_deg` or more (a curb return's flattened arc counts as one turn),
+and part way along any stretch longer than `spacing_m`. Here it runs along the south side of
+Main Street and round the corner down Oak Avenue:
+
+```pycon
+>>> from ictdesign.underlay.follow import follow
+>>> f = follow(
+...     civil,
+...     (20_000, 106_000),
+...     (194_000, 160_000),
+...     offset_mm=1500,
+...     spacing_m=150,
+...     prefix="MH-S",
+...     name="S",
+... )
+>>> f.side, f.turns, round(f.length_m, 1)
+('right', [(170.884, 90.0)], 221.8)
+>>> for w in f.site.pathways:
+...     print(w.name, w.a, "to", w.b, f"{w.length_m:.1f} m")
+S-1 MH-S-1 to MH-S-2 85.4 m
+S-2 MH-S-2 to MH-S-3 85.4 m
+S-3 MH-S-3 to MH-S-4 50.9 m
+>>> for p in f.problems:
+...     print(p.severity, "|", p.message)
+warning | S-2 crosses sewer utility EX 18" RCP 24.6 m from its start, 200 mm clear; it needs 300 mm, at the depth the sheet's rules assume: pothole to verify.
+```
+
+Each run is checked to stay inside the right-of-way (no right-of-way line between it and the
+roadway) and each structure out of the roadway; the existing utilities are checked by
+[`pathways.locates`](../reference/pathways/locates.md). Laid 8 m back, past the right-of-way,
+or on the roadway side, it says so. The layout is a `Site` like the one read from the duct bank,
+so the owner's review and the overlay take it as they are. Runs no cable has been routed
+through yet are drawn dashed, on a layer of their own (`ICT-OVERLAY-DUCTS`):
+
+```pycon
+>>> rv_follow = review(f.site, owner, civil=civil)
+>>> sorted({x.outcome for x in rv_follow.findings})
+['met', 'unknown']
+>>> laid = overlay_pdf(s.pdf, rv_follow, cal, title="Duct bank layout")
+>>> follow_page = page_png(laid, 0, dpi=60)
+```
+
+Nothing is missed; what stays unknown is the sewer crossing (a depth assumed) and the spare
+ducts, which wait on cables to route.
+
+<!-- output: follow_page as civil-follow.png -->
+![The civil sheet with a new duct bank laid out dashed behind the south curb of Main Street and round the corner down Oak Avenue, its four maintenance holes circled and tagged](images/civil-follow.png)
+
 ## A scanned sheet
 
 A scan has no linework or text to read: it can carry the overlay, calibrated by two points
@@ -211,4 +265,5 @@ layers by name, so a sheet plotted without layers needs rules of its own by colo
 (`features.Rules.load`). Text a CAD program wrote as linework (SHX fonts) is not text in the
 PDF, so callouts and tags on such a sheet can't be read. Depths come from a profile sheet,
 which it doesn't read yet; until then every crossing depends on the depth assumed. It doesn't
-follow a curb to lay out a new duct bank, or place a civil page under one of our own sheets.
+place a civil page under one of our own sheets, and `follow` lays out one line at a time:
+it doesn't search for a route between buildings across several curbs.

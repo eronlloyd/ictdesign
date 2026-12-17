@@ -39,6 +39,7 @@ __all__ = ["LAYER", "CABLE_COLORS", "overlay_drawing", "overlay_pdf"]
 
 LAYER = "ICT-OVERLAY"
 CABLE_COLORS = ("#e8590c", "#1971c2", "#2f9e44", "#9c36b5", "#c2255c", "#0c8599")
+DUCT_COLOR = "#6a3d9a"  # runs drawn without cables: a layout still to be cabled
 GAP_MM = 1.4  # between cables sharing a run, on paper
 WIDTH_MM = 0.7  # a cable's line on paper
 
@@ -78,6 +79,7 @@ def overlay_drawing(rv, calibration, page_size: tuple[float, float], *, changes=
     d = Drawing(units="mm", font=2.5, stroke=0.25, title=title,
                 layers={LAYER: Layer(6, label=LAYER),
                         f"{LAYER}/cables": Layer(6, label=f"{LAYER}-CABLES"),
+                        f"{LAYER}/ducts": Layer(6, label=f"{LAYER}-DUCTS"),
                         f"{LAYER}/structures": Layer(6, label=f"{LAYER}-STRUCTURES")})  # fmt: skip
     d.view = (0.0, 0.0, w_pt * PT_MM, h_pt * PT_MM)
     site = rv.site
@@ -125,6 +127,25 @@ def overlay_drawing(rv, calibration, page_size: tuple[float, float], *, changes=
         o = GAP_MM * len(sharing[n]) / 2 + 3.0 + k * 3.0  # each label a line further out
         d.add(Text(x + math.sin(math.radians(rot)) * o, y - math.cos(math.radians(rot)) * o,
                    text, 2.2, color=color, rotate=rot, layer=f"{LAYER}/cables"))  # fmt: skip
+    # Runs no cable takes (a layout still to be cabled) are drawn dashed, with their ends tagged.
+    tagged = set()
+    for route in site.pathways:
+        if route.name in sharing or not hasattr(route, "ducts"):
+            continue
+        pts = [_paper(calibration, h_pt, p) for p in route.points]
+        d.add(Polyline(tuple(pts), stroke=DUCT_COLOR, width=WIDTH_MM, dash=True,
+                       layer=f"{LAYER}/ducts",
+                       title=f"{route.name}: ({route.ducts}) ducts, "
+                             f"{route.a} to {route.b}"))  # fmt: skip
+        (x, y), ang = point_along(pts, line_length(pts) / 2)
+        rot = float(ang)
+        if rot > 90 or rot < -90:
+            rot += 180 if rot < 0 else -180
+        o = 3.0
+        d.add(Text(x + math.sin(math.radians(rot)) * o, y - math.cos(math.radians(rot)) * o,
+                   f"{route.name} · ({route.ducts}) ducts · {route.length_m:.0f} m", 2.2,
+                   color=DUCT_COLOR, rotate=rot, layer=f"{LAYER}/ducts"))  # fmt: skip
+        tagged |= {route.a, route.b}
     moved = {t for c in changes for t in c.refs}
     for s in site.structures:
         x, y = _paper(calibration, h_pt, s.point)
@@ -152,6 +173,18 @@ def overlay_drawing(rv, calibration, page_size: tuple[float, float], *, changes=
                     )
                 ]
                 if new
+                else [
+                    Text(
+                        x + 3.2,
+                        y - 3.2,
+                        s.tag,
+                        2.2,
+                        anchor="start",
+                        color=DUCT_COLOR,
+                        layer=f"{LAYER}/structures",
+                    )
+                ]
+                if s.tag in tagged
                 else []
             ),
         )
