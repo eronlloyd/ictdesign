@@ -1,0 +1,71 @@
+# Telecom room completeness: what each telecom space of a floor layout should hold, checked
+# from the model (ictdesign.audit). A practice checklist in our own words, not a standard:
+# where a row follows a standard, its source names the document, never its text.
+
+[document]
+slug = "telecom-room"
+name = "Telecom room completeness"
+edition = "2026"
+authority = "practice"
+source = "ictdesign.dev practice checklist for telecom spaces"
+note = "Rows are proposed until reviewed; set one aside for a design with a Deviation."
+
+[[provision]]
+point = "tr"
+kind = "requirement"
+summary = "Telecommunications rooms hold what they serve the floor with"
+source = "ictdesign.dev practice; spaces after ANSI/TIA-569"
+
+[[provision]]
+point = "tr/rack"
+kind = "requirement"
+summary = "Each telecommunications room has at least one rack or cabinet"
+check = "audit: count rack per telecommunications-room >= 1"
+coverage = "covered"
+source = "ictdesign.dev practice"
+
+[[provision]]
+point = "tr/busbar"
+kind = "requirement"
+summary = "Each telecommunications room has a telecommunications busbar"
+check = "audit: count busbar per telecommunications-room >= 1"
+coverage = "covered"
+source = "ictdesign.dev practice; bonding after ANSI/TIA-607"
+
+[[provision]]
+point = "tr/pathway"
+kind = "recommendation"
+summary = "Each telecommunications room has a ladder rack, tray or other pathway"
+check = "audit: count pathway per telecommunications-room >= 1"
+coverage = "covered"
+source = "ictdesign.dev practice; pathways after ANSI/TIA-569"
+
+[[provision]]
+point = "er"
+kind = "requirement"
+summary = "Entrance rooms hold the entrance and its bonding"
+source = "ictdesign.dev practice; spaces after ANSI/TIA-569"
+
+[[provision]]
+point = "er/busbar"
+kind = "requirement"
+summary = "Each entrance room has a busbar"
+check = "audit: count busbar per entrance-room >= 1"
+coverage = "covered"
+source = "ictdesign.dev practice; bonding after ANSI/TIA-607"
+
+[[provision]]
+point = "er/entrance"
+kind = "recommendation"
+summary = "Each entrance room shows its entrance conduits, cables or protectors"
+check = "audit: count entrance per entrance-room >= 1"
+coverage = "covered"
+source = "ictdesign.dev practice"
+
+[[provision]]
+point = "racks"
+kind = "recommendation"
+summary = "Every rack has its working clearances set"
+check = "audit: every rack has clearance"
+coverage = "covered"
+source = "ictdesign.dev practice; clearances after ANSI/TIA-569 and NFPA 70"
