@@ -92,6 +92,30 @@ to read:
 <!-- output: crop as markup-crop.png -->
 ![The rack under the reviewer's cloud](images/markup-crop.png)
 
+## Tie each markup to its part
+
+A PDF made by ictdesign carries a part map: where every part with a `Meta` id landed on each
+sheet, and, for a [drawing set](drawing-sets.md), each view's box, scale and the transform
+back to its plan. [`read_part_map`](../reference/markups/partmap.md) reads it, and
+[`locate`](../reference/markups/partmap.md) ranks the parts a markup covers, points at with
+an arrow or callout, or names in its text:
+
+```pycon
+>>> from ictdesign.markups import locate, read_part_map
+>>> parts = read_part_map(pdf)
+>>> for m in markups:
+...     print(m.number, locate(m, parts).parts)
+1 (('rack-A01', 1.0),)
+2 ()
+3 ()
+```
+
+The cloud covers the whole of rack A01. The callout and the question cover, point at and name
+no part, so they are tied to none. On a sheet set, `locate(...).view` is the view a markup
+falls in and `.at` the point it marks in that view's plan, in the plan's own units. The map
+is written twice, as an embedded file and in each page's own data, so a viewer that keeps
+either keeps it.
+
 ## Write the punch list
 
 `to_csv` gives one row a markup for a spreadsheet or a tracker's import, and `to_json` gives

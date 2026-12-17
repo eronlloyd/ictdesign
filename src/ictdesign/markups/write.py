@@ -306,8 +306,9 @@ def label_pages(pdf: bytes | str | Path, labels: list[str]) -> bytes:
 def sample_pdf(marked: bool = True) -> bytes:
     """A one-sheet PDF (US letter, landscape), its page labeled ``T-101``, with a rack ``A01``
     drawn on it and one reviewer's cloud over the rack, accepted: the file the examples in the
-    docs read. ``marked=False`` gives the same sheet before review: the clean copy
-    ``find_flattened`` compares against. Needs ``ictdesign[pdf,markups]``.
+    docs read. It carries its part map (``read_part_map``). ``marked=False`` gives the same
+    sheet before review: the clean copy ``find_flattened`` compares against. Needs
+    ``ictdesign[pdf,markups]``.
 
     Parameters
     ----------
@@ -332,7 +333,7 @@ def sample_pdf(marked: bool = True) -> bytes:
         Text(130, 84, "CABLE TRAY", 3),
         Text(240, 195, "T-101", 6),
     )  # fmt: skip
-    pdf = pdf_pages([sheet], invariant=True)
+    pdf = pdf_pages([sheet], invariant=True, part_map=True)
     pdf = label_pages(pdf, ["T-101"])
     if not marked:
         return pdf

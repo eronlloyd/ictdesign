@@ -482,7 +482,7 @@ def pdf_pages(drawings: list[Drawing], title: str = "",
               theme: dict[str, Style] | None = None, layers: bool = True, *,
               invariant: bool = False, creator: str = CREDIT, author: str = "",
               producer: str = CREDIT, subject: str = "", keywords: tuple[str, ...] = (),
-              outline: bool = False) -> bytes:  # fmt: skip
+              outline: bool = False, part_map=False) -> bytes:  # fmt: skip
     """A PDF with each drawing on a page of its own size: a drawing in millimeters (or inches)
     whose ``view`` is the page prints at 1:1, as vector graphics. Layers of the same name on
     several pages share one switch in the viewer. ``invariant`` leaves out the creation date
@@ -494,6 +494,12 @@ def pdf_pages(drawings: list[Drawing], title: str = "",
     A drawing's ``anchor`` names its page, so a part on any page that links to ``#anchor``
     jumps to it. ``outline`` adds an outline of the pages by their titles, which the viewer
     shows when the file opens.
+
+    ``part_map`` embeds where every part landed (``draw.partmap``): ``True`` for the map of
+    these drawings, or a ``PartMap`` (``SheetSet.part_map`` adds the views). It is written
+    twice, as an embedded file named ``ictdesign-parts.json`` and as each page's own entries
+    in its ``PieceInfo``, so a viewer that keeps either keeps the map;
+    ``markups.read_part_map`` reads it back.
 
     Parameters
     ----------
@@ -519,6 +525,8 @@ def pdf_pages(drawings: list[Drawing], title: str = "",
         The document's Keywords.
     outline
         Whether to add an outline of the pages by their titles.
+    part_map
+        ``True`` to embed the drawings' part map, or the ``PartMap`` to embed.
 
     Returns
     -------
@@ -571,5 +579,58 @@ def pdf_pages(drawings: list[Drawing], title: str = "",
         canvas.showPage()
     if outline:
         canvas.showOutline()
+    if part_map is not False and part_map is not None:
+        from .partmap import part_map as make_map
+
+        _embed_part_map(canvas, make_map(drawings) if part_map is True else part_map)
     canvas.save()
     return buffer.getvalue()
+
+
+def _embed_part_map(canvas, pmap) -> None:
+    """Write ``pmap`` into the document: an embedded file (``/Names /EmbeddedFiles``) of the
+    whole map, and each page's own entries as private data in its ``/PieceInfo``, dated
+    2000-01-01 in an invariant document (as ReportLab dates one) so its bytes stay the same."""
+    import datetime
+
+    from reportlab.pdfbase.pdfdoc import (
+        PDFArray,
+        PDFDictionary,
+        PDFName,
+        PDFStream,
+        PDFStreamFilterZCompress,
+        PDFString,
+    )
+
+    from .partmap import FILE_NAME, PIECE, PartMap
+
+    doc = canvas._doc
+    when = (datetime.datetime(2000, 1, 1, tzinfo=datetime.UTC) if doc.invariant
+            else datetime.datetime.now(datetime.UTC))  # fmt: skip
+    stamp = PDFString(when.strftime("D:%Y%m%d%H%M%SZ"))
+
+    def stream(text: str, **entries) -> object:
+        data = text.encode("utf-8")
+        d = PDFDictionary({**entries})
+        return doc.Reference(PDFStream(d, data, filters=[PDFStreamFilterZCompress()]))
+
+    whole = pmap.to_json()
+    file = stream(whole, Type=PDFName("EmbeddedFile"), Subtype=PDFName("application#2Fjson"),
+                  Params=PDFDictionary({"Size": len(whole.encode("utf-8"))}))  # fmt: skip
+    spec = doc.Reference(PDFDictionary({
+        "Type": PDFName("Filespec"), "F": PDFString(FILE_NAME), "UF": PDFString(FILE_NAME),
+        "Desc": PDFString("Where each part landed on each page (ictdesign part map)"),
+        "AFRelationship": PDFName("Data"), "EF": PDFDictionary({"F": file}),
+    }))  # fmt: skip
+    doc.Catalog.Names = PDFDictionary({
+        "EmbeddedFiles": PDFDictionary({"Names": PDFArray([PDFString(FILE_NAME), spec])})
+    })  # fmt: skip
+    for i, page in enumerate(doc.Pages.pages):
+        own = pmap.page(i)
+        if own is None:
+            continue
+        text = PartMap((own,), pmap.producer, pmap.version).to_json()
+        page.PieceInfo = PDFDictionary({PIECE: PDFDictionary({
+            "LastModified": stamp, "Private": stream(text),
+        })})  # fmt: skip
+        page.LastModified = stamp
