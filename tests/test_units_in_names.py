@@ -21,7 +21,7 @@ _UNITS = (
     "mm|cm|m|km|ft|in|mi|kft|u|nm|um|mm2|m2|m3|in2|yd3|db|dbm|dbi|dbd|dbc|dbw|dbmv|dbuv|hz|khz|"
     "mhz|ghz|thz|w|mw|kw|wh|kwh|va|kva|v|kv|a|ma|ohm|kg|g|lb|lbf|n|kn|c|k|s|ms|us|ns|ps|seconds|"
     "minutes|min|hours|days|years|deg|degrees|rad|pct|percent|ppm|bps|kbps|mbps|gbps|gbd|lux|"
-    "l|gal|cfm|btu|awg|kcmil|cell|h|cm3|100m|100ft|pa|kpa"
+    "l|gal|cfm|btu|awg|kcmil|cell|h|cm3|100m|100ft|pa|kpa|pt|dpi"
 )
 UNIT = re.compile(rf"(^|_)({_UNITS})(_per_({_UNITS})(_({_UNITS}))?)?_?$", re.I)
 # NetBox's own field names, kept as NetBox has them: U, and watts for a device's draw.

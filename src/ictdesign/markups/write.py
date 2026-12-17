@@ -76,7 +76,8 @@ def _cloud_path(corners: list[tuple[float, float]], arc_pt: float = 10.0) -> str
     return "\n".join(ops + ["h S"])
 
 
-def _appearance(kind: str, rect: tuple[float, float, float, float], inner, rgb, text: str) -> str:
+def _appearance(kind: str, rect: tuple[float, float, float, float], inner, rgb, text: str,
+                wrap: bool = False) -> str:  # fmt: skip
     """The content of a markup's normal appearance, in page coordinates, so a viewer that
     draws only what a file gives (as PDFium does) shows it as Revu would."""
     r, g, b = rgb
@@ -100,19 +101,40 @@ def _appearance(kind: str, rect: tuple[float, float, float, float], inner, rgb, 
     if kind == "note":
         return (f"1 0.9 0.3 rg {r} {g} {b} RG 0.75 w\n"
                 f"{x0:.2f} {y1 - 14:.2f} 14 14 re B")  # fmt: skip
-    safe = text.encode("latin-1", "replace").decode("latin-1")
-    safe = safe.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+
+    def esc(v: str) -> str:
+        v = v.encode("latin-1", "replace").decode("latin-1")
+        return v.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+
+    lines = _wrap(text, x1 - x0 - 6) if wrap else [text]
+    body = " ".join(f"({esc(t)}) Tj 0 -11 Td" for t in lines)
     return (
         f"1 1 1 rg {stroke}\n{x0:.2f} {y0:.2f} {x1 - x0:.2f} {y1 - y0:.2f} re B\n"
-        f"BT /Helv 9 Tf {r} {g} {b} rg {x0 + 3:.2f} {y1 - 11:.2f} Td ({safe}) Tj ET"
+        f"BT /Helv 9 Tf {r} {g} {b} rg {x0 + 3:.2f} {y1 - 11:.2f} Td "
+        f"{body.removesuffix(' 0 -11 Td')} ET"
     )
+
+
+HELV_EM = 0.52  # Helvetica's mean character width, in ems
+
+
+def _wrap(text: str, width_pt: float, size_pt: float = 9.0) -> list[str]:
+    """``text`` broken at spaces into lines no wider than ``width_pt`` at ``size_pt``."""
+    most = max(int(width_pt / (HELV_EM * size_pt)), 8)
+    lines: list[str] = []
+    for word in text.split():
+        if lines and len(lines[-1]) + 1 + len(word) <= most:
+            lines[-1] += " " + word
+        else:
+            lines.append(word)
+    return lines or [""]
 
 
 def add_markup(pdf: bytes | str | Path, page: int = 0, *, kind: str = "cloud",
                box_mm: tuple[float, float, float, float], text: str = "", author: str = "",
                subject: str = "", status: str = "", status_by: str = "",
                color: str = "red", columns: tuple[str, ...] = (), id: str = "",
-               created: datetime | None = None) -> bytes:  # fmt: skip
+               created: datetime | None = None, wrap: bool = False) -> bytes:  # fmt: skip
     """The PDF with one markup added on ``page`` (from 0), over ``box_mm`` (x, y, width, height
     on the sheet as shown, mm, y down), of ``kind`` (one of ``KINDS``), saying ``text``, in
     ``color`` (red, blue, green or black). A ``status`` (``Accepted``, ``Rejected``,
@@ -148,6 +170,9 @@ def add_markup(pdf: bytes | str | Path, page: int = 0, *, kind: str = "cloud",
         The markup's ``NM``; made from its page, place and text by default.
     created
         Its creation time.
+    wrap
+        For a text box, whether its appearance breaks the text into lines that fit the box
+        (a viewer that redraws the box wraps it anyway).
 
     Returns
     -------
@@ -231,7 +256,7 @@ def add_markup(pdf: bytes | str | Path, page: int = 0, *, kind: str = "cloud",
     })  # fmt: skip
     form = StreamObject()
     form.set_data(_appearance(kind, outer, (min(xs), min(ys), max(xs), max(ys)), rgb,
-                              text).encode("latin-1"))  # fmt: skip
+                              text, wrap).encode("latin-1"))  # fmt: skip
     form.update({
         NameObject("/Type"): NameObject("/XObject"), NameObject("/Subtype"): NameObject("/Form"),
         NameObject("/BBox"): rect,

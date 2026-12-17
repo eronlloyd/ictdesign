@@ -1,0 +1,110 @@
+# An owner's requirements for a proposed communications duct bank, as an owner's outside plant
+# design standard states them, checked by ictdesign.underlay.review on a duct bank read from a
+# civil sheet. An EXAMPLE owner standard in our own words: the numbers are typical of campus
+# and utility owner standards, not any owner's; load the project's own with provisions.load.
+#
+# Each row's check is a duct bank test: "ductbank: <measure> <op> <number>" (spacing_m,
+# bends_deg, ducts, size_in, cover_mm, crossing_skew_deg, spare_ducts) or "ductbank: <test>"
+# (out_of_roadway, separation, underground, routed). See ictdesign.underlay.review.
+
+[document]
+slug = "osp-ductbank"
+name = "Example owner duct bank requirements"
+edition = "2026"
+authority = "owner"
+source = "ictdesign.dev example owner standard for campus communications duct banks"
+note = "An example: replace each number with the owner's. Rows are proposed until reviewed."
+
+[[provision]]
+point = "ductbank"
+kind = "requirement"
+summary = "The duct bank meets the owner's outside plant standard"
+source = "ictdesign.dev example owner standard"
+
+[[provision]]
+point = "ductbank/spacing"
+kind = "requirement"
+summary = "No more than 150 m of duct bank between maintenance holes, hand holes or buildings"
+check = "ductbank: spacing_m <= 150"
+coverage = "covered"
+source = "ictdesign.dev example owner standard; typical of owner standards (400 to 600 ft)"
+
+[[provision]]
+point = "ductbank/bends"
+kind = "requirement"
+summary = "No more than 180 degrees of bends between pull points"
+check = "ductbank: bends_deg <= 180"
+coverage = "covered"
+source = "ictdesign.dev example owner standard; the TIA-758 limit, as pathways.underground holds it"
+
+[[provision]]
+point = "ductbank/ducts"
+kind = "requirement"
+summary = "At least four ducts in each run"
+check = "ductbank: ducts >= 4"
+coverage = "covered"
+source = "ictdesign.dev example owner standard"
+
+[[provision]]
+point = "ductbank/size"
+kind = "requirement"
+summary = "Ducts of 4 in trade size or larger"
+check = "ductbank: size_in >= 4"
+coverage = "covered"
+source = "ictdesign.dev example owner standard"
+
+[[provision]]
+point = "ductbank/cover"
+kind = "requirement"
+summary = "At least 36 in (914 mm) of cover over the duct bank"
+check = "ductbank: cover_mm >= 914"
+coverage = "covered"
+source = "ictdesign.dev example owner standard; deeper than the library's typical owner depth rule"
+
+[[provision]]
+point = "ductbank/crossing"
+kind = "requirement"
+summary = "Streets crossed at right angles, within 15 degrees"
+check = "ductbank: crossing_skew_deg <= 15"
+coverage = "covered"
+source = "ictdesign.dev example owner standard; typical of right-of-way permits"
+
+[[provision]]
+point = "ductbank/roadway"
+kind = "requirement"
+summary = "Maintenance holes and hand holes out of the roadway"
+check = "ductbank: out_of_roadway"
+coverage = "covered"
+source = "ictdesign.dev example owner standard"
+
+[[provision]]
+point = "ductbank/separation"
+kind = "requirement"
+summary = "Clear of other utilities by the separations of pathways.locates; depths not shown are verified in the field"
+check = "ductbank: separation"
+coverage = "partial"
+source = "ictdesign.dev example owner standard, with the separations of data/locates.toml"
+
+[[provision]]
+point = "ductbank/construction"
+kind = "requirement"
+summary = "The runs pass pathways.underground's checks (ends, cover, sweeps, entries)"
+check = "ductbank: underground"
+coverage = "covered"
+source = "ictdesign.dev example owner standard, with the TIA-758 rule of data/underground.toml"
+
+[[provision]]
+point = "ductbank/routed"
+kind = "requirement"
+summary = "Every planned cable routes through the duct bank and fits its ducts"
+check = "ductbank: routed"
+coverage = "covered"
+source = "ictdesign.dev example owner standard"
+
+[[provision]]
+point = "ductbank/spare"
+kind = "recommendation"
+summary = "At least one spare duct in each run once the planned cables are in"
+check = "ductbank: spare_ducts >= 1"
+coverage = "covered"
+source = "ictdesign.dev example owner standard"
