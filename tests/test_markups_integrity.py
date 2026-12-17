@@ -70,11 +70,47 @@ def test_inline_paste_needs_the_part_map():
     assert abs(x - t.edits[0].source_mm[0] - 2) < 2 and abs(y - t.edits[0].source_mm[1] - 2) < 2
 
 
-def test_proper_redaction_needs_the_part_map_or_clean_copy():
+def test_proper_redaction_shows_only_its_box_without_the_clean_copy():
     t = tamper(3, kinds=("redaction-applied",))
-    assert check_integrity(t.pdf, part_map=False) == []
+    [f] = check_integrity(t.pdf, part_map=False)
+    assert f.kind == "redaction-applied" and "black box" in f.detail
+    assert abs(f.box_mm[0] - t.edits[0].box_mm[0]) < 1  # type: ignore[index]
     assert "part-hidden" in _kinds(t)
     assert "removed-content" in _kinds(t, part_map=False, clean=t.clean)
+
+
+def test_redaction_residue_in_title_and_bookmarks():
+    t = tamper(3, kinds=("redaction-title",))
+    assert [e.kind for e in t.edits] == ["redaction-title", "redaction-title",
+                                         "redaction-residue"]  # fmt: skip
+    found = check_integrity(t.pdf, part_map=False, clean=t.clean)
+    where = {dict(f.evidence)["text"]: dict(f.evidence)["where"] for f in found
+             if f.kind == "redaction-residue"}  # fmt: skip
+    assert where == {"Synthetic telecom room 3": "document Title",
+                     "TELECOM ROOM PLAN": "bookmarks"}  # fmt: skip
+    # without the clean copy there is nothing to search for
+    assert "redaction-residue" not in _kinds(t, part_map=False)
+
+
+def test_redaction_residue_in_the_part_map():
+    t = tamper(3, kinds=("redaction-applied",))
+    [f] = [f for f in check_integrity(t.pdf, clean=t.clean) if f.kind == "redaction-residue"]
+    assert dict(f.evidence) == {"text": "A02", "where": "attachment ictdesign-parts.json"}
+
+
+def test_white_flattened_text_boxes_are_not_applied_redactions():
+    """Text boxes draw a filled and stroked box with text: not a redaction's bare box."""
+    for seed in range(6):
+        t = tamper(seed, kinds=())
+        assert "redaction-applied" not in _kinds(t, part_map=False)
+
+
+def test_snapshot_stamp_is_a_pasted_copy():
+    t = tamper(3, kinds=("pasted-stamp",))
+    [f] = check_integrity(t.pdf, part_map=False)
+    ev = dict(f.evidence)
+    assert f.kind == "pasted-copy" and ev["markup"] == "Stamp" and ev["subject"] == "Snapshot"
+    assert f.detail.endswith("in a Snapshot markup.")
 
 
 def test_edit_after_signing_and_its_revision():
@@ -99,7 +135,7 @@ def test_hand_calculated_byte_range():
 def test_unknown_change():
     with pytest.raises(MarkupError, match="Unknown change"):
         tamper(1, kinds=("nope",))
-    assert len(EDITS) == 11
+    assert len(EDITS) == 14
 
 
 def test_docstrings():

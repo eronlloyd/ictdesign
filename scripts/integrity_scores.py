@@ -16,13 +16,16 @@ from ictdesign.markups import check_integrity, tamper
 ANSWERS = {
     "redaction-pending": {"redaction-pending"},
     "redaction-leak": {"redaction-leak", "part-hidden"},
-    "redaction-applied": {"part-hidden", "removed-content"},
+    "redaction-applied": {"redaction-applied", "part-hidden", "removed-content"},
+    "redaction-title": {"redaction-applied", "removed-content"},
+    "redaction-residue": {"redaction-residue"},
     "white-out": {"white-out", "part-hidden"},
     "covering-markup": {"covering-markup"},
     "hidden-layer": {"hidden-layer"},
     "pasted-form": {"pasted-copy"},
     "pasted-inline": {"pasted-copy"},
     "pasted-raster": {"raster-patch"},
+    "pasted-stamp": {"pasted-copy"},
     "edited-after-signing": {"edited-after-signing", "revision"},
     "backdated": {"metadata"},
 }

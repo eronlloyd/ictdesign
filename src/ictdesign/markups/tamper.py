@@ -3,11 +3,14 @@ testing ``check_integrity`` (#739).
 
 ``tamper(seed)`` takes the marked-up sheet ``synth(seed)`` makes and changes it as someone
 editing a PDF might: a redaction left unapplied, a black box drawn over a part with its text
-still underneath, a redaction applied properly (content removed), a white box over a part, an
-opaque filled markup over one, content on a layer that is off, a part copied and pasted
-elsewhere as lines in a form (as a flattened snapshot), as lines in the page itself, or as a
-picture, a signature followed by an edit saved over it, and backdated dates. Each change is an
-``Edit`` with its kind, where it is and, for a paste, where it was copied from.
+still underneath, a redaction applied properly (content removed, the box drawn in a form of
+its own, as Revu draws one), the project name and sheet title redacted in the title block but
+left in the document's Title and bookmarks, a white box over a part, an opaque filled markup
+over one, content on a layer that is off, a part copied and pasted elsewhere as lines in a form
+(as a flattened snapshot), as lines in the page itself, as a picture or as a Snapshot stamp
+markup, a signature followed by an edit saved over it, and backdated dates. Each change is an
+``Edit`` with its kind, where it is and, for a paste, where it was copied from; a redaction
+whose text is still elsewhere in the file adds a ``redaction-residue`` edit.
 
 The signature is a stand-in: a signature field with a byte range and an empty value, enough
 to test the byte range, never a real signature. Everything on the sheet is made up. The same
@@ -17,7 +20,7 @@ seed gives the same bytes; ``VERSION`` changes whenever it would not. Needs
 >>> from ictdesign.markups import tamper
 >>> t = tamper(5)
 >>> [e.kind for e in t.edits]
-['hidden-layer', 'redaction-pending']
+['covering-markup', 'pasted-inline', 'edited-after-signing', 'white-out']
 """
 
 import io
@@ -29,20 +32,22 @@ from ..draw.partmap import PartMap
 
 __all__ = ["EDITS", "FORMAT", "VERSION", "Edit", "Tampered", "tamper"]
 
-VERSION = 1  # bump whenever the same seed would give a different file or edits
+VERSION = 2  # bump whenever the same seed would give a different file or edits
 FORMAT = "ictdesign-tampered-sheet"
 CONTENT = (
     "redaction-pending",
     "redaction-leak",
     "redaction-applied",
+    "redaction-title",
     "white-out",
     "covering-markup",
     "hidden-layer",
     "pasted-form",
     "pasted-inline",
     "pasted-raster",
+    "pasted-stamp",
 )
-EDITS = (*CONTENT, "edited-after-signing", "backdated")
+EDITS = (*CONTENT, "edited-after-signing", "backdated", "redaction-residue")
 PT_TO_MM = 25.4 / 72
 Box = tuple[float, float, float, float]
 
@@ -279,25 +284,22 @@ def _grow(box: Box, pad: float) -> Box:
     )
 
 
-def _redact_applied(pdf: bytes, page: int, rect) -> bytes:
-    """Content inside ``rect`` removed (as a real redaction removes it), then a black box."""
+def _redact_applied(pdf: bytes, page: int, rects, rgb=(0, 0, 0), name: str = "/BBA0") -> bytes:
+    """Content inside each of ``rects`` (page points) removed, as a real redaction removes
+    it, then a filled box over each, drawn in a form of its own as Revu draws one."""
     import pypdfium2 as pdfium
     import pypdfium2.raw as raw
+    from pypdf.generic import ArrayObject, FloatObject, NameObject, StreamObject
 
     from .integrity import _objects, _overlaps
 
     doc = pdfium.PdfDocument(pdf)
     try:
         pg = doc[page]
-        objs = _objects(pg)
-        gone = [
-            o.n
-            for o in objs
-            if o.level == 0
-            and _overlaps(o.box, rect)
-            and o.box[0] >= rect[0] - 3
-            and o.box[2] <= rect[2] + 3
-        ]
+        top = [o for o in _objects(pg) if o.level == 0]  # in page order, as GetObject counts
+        gone = [n for n, o in enumerate(top) if any(
+            _overlaps(o.box, r) and o.box[0] >= r[0] - 3 and o.box[2] <= r[2] + 3
+            for r in rects)]  # fmt: skip
         handles = [raw.FPDFPage_GetObject(pg.raw, n) for n in gone]
         for h in handles:
             raw.FPDFPage_RemoveObject(pg.raw, h)
@@ -308,7 +310,16 @@ def _redact_applied(pdf: bytes, page: int, rect) -> bytes:
         out = buf.getvalue()
     finally:
         doc.close()
-    return _append(out, page, _box_ops(rect, (0, 0, 0)))
+    xs = [v for r in rects for v in (r[0], r[2])]
+    ys = [v for r in rects for v in (r[1], r[3])]
+    form = StreamObject()
+    form.set_data("\n".join(_box_ops(r, rgb) for r in rects).encode("latin-1"))
+    form.update({
+        NameObject("/Type"): NameObject("/XObject"), NameObject("/Subtype"): NameObject("/Form"),
+        NameObject("/BBox"): ArrayObject(FloatObject(round(v, 3)) for v in
+                                         (min(xs), min(ys), max(xs), max(ys))),
+    })  # fmt: skip
+    return _append(out, page, f"q {name} Do Q", {"/XObject": {name: form}})
 
 
 def _image(pdf: bytes, page: int, src_rect, px_mm: float = 4.0):
@@ -407,6 +418,101 @@ def _sign(pdf: bytes, rect) -> bytes:
     data[at : at + len(old)] = new
     del rect
     return bytes(data)
+
+
+def _redact_title(pdf: bytes, page: int, frame, rng, n: int):
+    """The project's name and the sheet's title redacted in the title block, properly (the
+    text removed, a box drawn in a form), but left in the document's Title and bookmarks, as
+    a redaction in a viewer leaves them. Returns the PDF and its edits."""
+    import pypdfium2 as pdfium
+
+    from .integrity import _TEXT, _objects
+    from .read import _open
+
+    reader, _ = _open(pdf)
+    title = str((reader.metadata or {}).get("/Title", "") or "")
+    marks = []
+
+    def walk(items):
+        for it in items:
+            if isinstance(it, list):
+                walk(it)
+            else:
+                marks.append(str(it.title))
+
+    walk(reader.outline)
+    doc = pdfium.PdfDocument(pdf)
+    try:
+        texts = [o for o in _objects(doc[page]) if o.type == _TEXT and o.level == 0]
+    finally:
+        doc.close()
+    project = title.split(" · ")[0]
+    wanted = [project, *(m.split(" ", 1)[1] for m in marks if " " in m)]
+    hits = [o for o in texts if any(o.text.strip().lower() == w.lower() for w in wanted)]
+    if not hits:
+        return pdf, []
+    rgb = rng.choice(((0, 0, 0), (1, 1, 1)))
+    rects = [(o.box[0] - 1, o.box[1] - 1, o.box[2] + 1, o.box[3] + 1) for o in hits]
+    pdf = _redact_applied(pdf, page, rects, rgb, name=f"/BBA{n}")
+    color = "black" if rgb[0] == 0 else "white"
+    edits = [Edit("redaction-title", page, tuple(round(v, 2) for v in frame.box(*r)), "", None,
+                  f"{o.text.strip()!r} redacted ({color} box), text removed")
+             for o, r in zip(hits, rects, strict=True)]  # fmt: skip
+    left = [o.text.strip() for o in hits
+            if o.text.strip().lower() in (title + " " + " ".join(marks)).lower()]  # fmt: skip
+    if left:
+        edits.append(
+            Edit(
+                "redaction-residue",
+                -1,
+                None,
+                "",
+                None,
+                f"still in the document Title or bookmarks: {', '.join(left)}",
+            )
+        )
+    return pdf, edits
+
+
+def _stamp(pdf: bytes, page: int, src, dst, author: str) -> bytes:
+    """A Snapshot stamp markup over ``dst`` (page points) showing the drawing at ``src``:
+    its appearance is the lines and text copied, moved by a matrix, as Revu pastes one."""
+    from pypdf.generic import (
+        ArrayObject,
+        DictionaryObject,
+        FloatObject,
+        NameObject,
+        NumberObject,
+        StreamObject,
+        TextStringObject,
+    )
+
+    body = _copy_ops(pdf, page, src)
+    w = _writer(pdf)
+    p = w.pages[page]
+    form = StreamObject()
+    form.set_data(body.encode("latin-1"))
+    form.update({
+        NameObject("/Type"): NameObject("/XObject"), NameObject("/Subtype"): NameObject("/Form"),
+        NameObject("/BBox"): ArrayObject(FloatObject(round(v, 3)) for v in src),
+        NameObject("/Matrix"): ArrayObject(FloatObject(round(v, 3)) for v in
+                                           (1, 0, 0, 1, dst[0] - src[0], dst[1] - src[1])),
+        NameObject("/Resources"): DictionaryObject({NameObject("/Font"): DictionaryObject({
+            NameObject("/HelvT"): _helv()})}),
+    })  # fmt: skip
+    a = DictionaryObject({
+        NameObject("/Type"): NameObject("/Annot"), NameObject("/Subtype"): NameObject("/Stamp"),
+        NameObject("/Rect"): ArrayObject(FloatObject(round(v, 3)) for v in dst),
+        NameObject("/Subj"): TextStringObject("Snapshot"),
+        NameObject("/T"): TextStringObject(author),
+        NameObject("/F"): NumberObject(4), NameObject("/P"): p.indirect_reference,
+        NameObject("/AP"): DictionaryObject({NameObject("/N"): w._add_object(form)}),
+    })  # fmt: skip
+    annots = p.get("/Annots")
+    annots = annots.get_object() if annots is not None else ArrayObject()
+    annots.append(w._add_object(a))
+    p[NameObject("/Annots")] = annots
+    return _bytes(w)
 
 
 def tamper(seed: int, *, kinds: tuple[str, ...] | None = None) -> Tampered:
@@ -514,8 +620,31 @@ def tamper(seed: int, *, kinds: tuple[str, ...] | None = None) -> Tampered:
         elif k == "redaction-applied":
             q = pick(racks)
             box = _grow(q.box_mm, 1.0)
-            pdf = _redact_applied(pdf, i, _pt(frame, box))
+            pdf = _redact_applied(pdf, i, [_pt(frame, box)], name=f"/BBA{len(edits)}")
             edits.append(Edit(k, i, box, q.id, None, f"content under {q.id} removed, black box"))
+            edits.append(
+                Edit(
+                    "redaction-residue",
+                    -1,
+                    None,
+                    q.id,
+                    None,
+                    f"the embedded part map still names {q.id}",
+                )
+            )
+        elif k == "redaction-title":
+            pdf, made = _redact_title(pdf, i, frame, rng, len(edits))
+            edits += made
+        elif k == "pasted-stamp":
+            q = pick(racks)
+            src = _grow(q.box_mm, 2.0)
+            dst = _spot(rng, view, (src[2], src[3]), taken)
+            if dst is None:
+                continue
+            taken.append(dst)
+            pdf = _stamp(pdf, i, _pt(frame, src), _pt(frame, dst),
+                         rng.choice(("J. Reviewer", "A. Checker", "M. Engineer")))  # fmt: skip
+            edits.append(Edit(k, i, dst, q.id, src, f"{q.id} pasted as a Snapshot stamp markup"))
         elif k == "covering-markup":
             q = pick(parts)
             box = _grow(q.box_mm, 1.5)
