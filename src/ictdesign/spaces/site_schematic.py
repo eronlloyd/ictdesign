@@ -366,7 +366,8 @@ def layout(site: Site, *, root: str | None = None) -> PathwayLayout:
         elif k in tree:
             top_, low = (a, b) if a.row < b.row else (b, a)
             vx = e.points[0][0]
-            e.points = ((vx, top_.y_mm + top_.half_h), (vx, low.y_mm), (low.x_mm - low.half_w, low.y_mm))
+            e.points = ((vx, top_.y_mm + top_.half_h), (vx, low.y_mm),
+                        (low.x_mm - low.half_w, low.y_mm))  # fmt: skip
         else:
             lanes += 1
             y = bottom + GAP_MM + lanes * LANE_MM
@@ -395,7 +396,8 @@ def _draw_node(d: Drawing, n: SchematicNode) -> None:
         d.add(Text(n.x_mm, n.y_mm - n.half_h - GAP_MM / 2 - FONT_MM / 2, n.name, FONT_MM,
                    style="psch-node"))  # fmt: skip
     elif n.kind == "structure":
-        d.add(Rect(n.x_mm - n.half_w, n.y_mm - n.half_h, 2 * n.half_w, 2 * n.half_h, style="structure",
+        d.add(Rect(n.x_mm - n.half_w, n.y_mm - n.half_h, 2 * n.half_w, 2 * n.half_h,
+                   style="structure",
                    title=n.name, meta=meta))  # fmt: skip
         d.add(Text(n.x_mm, n.y_mm - n.half_h - GAP_MM / 2 - FONT_MM / 2, n.name, FONT_MM,
                    style="psch-node"))  # fmt: skip
