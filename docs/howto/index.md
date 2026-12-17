@@ -75,6 +75,9 @@ the [tutorial](../intro/tutorial01.md).
 - [Plan the fiber for a GPU cluster fabric](ai-fabric.md): a rail-optimized fabric after
   NVIDIA's DGX SuperPOD, checked against its published counts, with the fiber it lights
   between tiers and racks.
+- [Plan cable tray per MW for a GPU cluster](tray-capacity.md): the tray each route class of
+  a fabric takes per MW of IT load, the routed lengths checked against reach, and the tray
+  rolled up with a module's power and cooling.
 - [Keep a building's capacity plan in one file](capacity-plan.md): IT load, power, cooling,
   floor loading and telecom rooms from one set of parameters, each with its owner and source,
   checked, viewed per discipline and compared between revisions.

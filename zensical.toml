@@ -69,6 +69,7 @@ nav = [
     { "Draw a TRACE rack sheet" = "howto/rack-sheet.md" },
     { "Draw TRACE detail sheets" = "howto/detail-sheets.md" },
     { "Plan the fiber for a GPU cluster fabric" = "howto/ai-fabric.md" },
+    { "Plan cable tray per MW for a GPU cluster" = "howto/tray-capacity.md" },
     { "Keep a building's capacity plan in one file" = "howto/capacity-plan.md" },
     { "Check a design against codes and standards" = "howto/provisions.md" },
     { "Size a data hall from a compute requirement" = "howto/planning.md" },
