@@ -110,7 +110,7 @@ def test_a_crop_box_and_user_unit_move_the_sheet():
 def test_every_kind_written_reads_back_as_itself(kind):
     pdf = add_markup(blank(), 0, kind=kind, box_mm=(50, 50, 30, 20), text="Check")
     [m] = read_markups(pdf)
-    assert m.kind == ("rectangle" if kind == "highlight" else kind)
+    assert m.kind == kind
     assert m.text == "Check" and m.status == "" and m.open
 
 

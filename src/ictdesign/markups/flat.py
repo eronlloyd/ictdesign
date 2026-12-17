@@ -131,7 +131,9 @@ def _mask(image, clean_image, *, threshold: int, saturation: float):
 
     if clean_image is not None:
         diff = ImageChops.difference(image.convert("RGB"), clean_image.convert("RGB"))
-        return diff.convert("L").point(lambda v: 255 if v > threshold else 0).convert("1")
+        r, g, b = diff.split()  # the largest channel: a pale yellow highlight differs in blue
+        most = ImageChops.lighter(ImageChops.lighter(r, g), b)
+        return most.point(lambda v: 255 if v > threshold else 0).convert("1")
     hsv = image.convert("RGB").convert("HSV")
     _, s, v = hsv.split()
     s_mask = s.point(lambda x: 255 if x >= saturation * 255 else 0)
