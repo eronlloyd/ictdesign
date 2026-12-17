@@ -363,3 +363,68 @@ ducts and spans it is in. It needs the `ifc` extra, as in [Model a telecom room 
 
 `write_osp_ifc(site, "north-campus.ifc", issued=...)` writes it through IfcOpenShell, as
 IFC4X3 (or IFC4 with `schema="IFC4"`).
+
+## Draw the pathway schematic
+
+The plan draws the plant where it is, so on a long campus the short routes and the crowded
+structures shrink to nothing. [`site_schematic`](../reference/spaces/site_schematic.md) draws
+the same pathways as a schematic, not to scale, laid out from how they join: from HQ the run
+that carries the most cables goes straight across, each branch steps down below the run it
+leaves, and a pathway that closes a loop runs on a lane under the tree. Give the campus a
+fiber distribution cabinet fed from MH-1, and a second way to the Shop through a new hand hole,
+so the cable has a diverse route:
+
+```pycon
+>>> from ictdesign.spaces.site import SiteSpace
+>>> site.spaces.append(SiteSpace("outdoor-cabinet", "FDH-1", rect(79400, 30000, 1200, 600)))
+>>> site.structures.append(Structure("HH-2", 200000, 40000, "handhole-30x48x36-t22"))
+>>> site.pathways += [
+...     DuctRoute("D-5", ((80000, 0), (80000, 30000)), a="MH-1", b="FDH-1", elevation_mm=-610),
+...     DuctRoute(
+...         "D-6", ((30000, 5000), (200000, 40000)), a="HQ", b="HH-2", ducts=2, elevation_mm=-760
+...     ),
+...     DuctRoute(
+...         "D-7", ((200000, 40000), (390000, 3000)), a="HH-2", b="Shop", ducts=2, elevation_mm=-760
+...     ),
+... ]
+>>> site.cables.append(placement(site, "F-2", "direct-buried-96", "HQ", "FDH-1"))
+>>> from ictdesign.spaces.site_schematic import layout, pathway_schematic
+>>> [(n.name, n.row) for n in layout(site).nodes]
+[('HQ', 0), ('MH-1', 0), ('HH-1', 0), ('P-1', 0), ('P-2', 0), ('P-3', 0), ('Shop', 0), ('FDH-1', 1), ('HH-2', 2)]
+>>> d = pathway_schematic(site)
+```
+
+<!-- output: d as osp-pathway-schematic.svg -->
+![The North campus pathway schematic: HQ to the Shop straight across through MH-1, HH-1 and poles P-1 to P-3, each duct route with its ducts, length and cables and each span with its strand; FDH-1 branching down from MH-1 on D-5 with F-2; HH-2 branching from HQ on D-6, and D-7 closing the loop to the Shop on a lane underneath; SC-1 and F-1's 15 m coil listed under HH-1, and a legend at the bottom right](images/osp-pathway-schematic.svg)
+
+Each place says what it is (a hand hole's type, a pole's height and class), with its splice
+closures and the slack stored there, and each pathway its ducts and trade size or its strand,
+its length along the plan and the cables placed in it. What `site.check()` finds is written in
+red under the diagram, on the *checks* layer; here it finds nothing.
+
+## Put the whole set on sheets
+
+`sheet_set` draws every print of the site at once: the plan with a north arrow; the details
+(each structure's butterfly, each duct route's profile, each pole's elevation and the strand
+map, four to a sheet); the pathway schematic; every cable's straight line; and the schedules
+with the bill of materials. Each sheet has its title block, with the notice
+"© <year> ictdesign.dev · CC BY 4.0" unless the `Project` gives its own:
+
+```pycon
+>>> from ictdesign.draw.sheets import Project
+>>> from ictdesign.spaces.site_schematic import sheet_set
+>>> ss = sheet_set(site, Project("North campus outside plant", "P-014"), year="2026")
+>>> pages = ss.pages()
+>>> [p.title for p in pages]  # doctest: +NORMALIZE_WHITESPACE
+['T-000 Cover sheet', 'T-001 Sheet index', 'T-101 Outside plant plan',
+ 'T-501 Outside plant details', 'T-502 Outside plant details', 'T-503 Outside plant details',
+ 'T-504 Outside plant details', 'T-601 Outside plant pathway schematic',
+ 'T-602 Cable straight-line diagrams', 'T-603 Outside plant schedules']
+>>> ss.project.notice, ss.check(pages)
+('© 2026 ictdesign.dev · CC BY 4.0', [])
+```
+
+<!-- output: pages[7] as osp-sheet-t601.svg -->
+![Sheet T-601: the pathway schematic on an ARCH D sheet with its view title, the sheet note that it is not to scale, and the title block with the notice © 2026 ictdesign.dev · CC BY 4.0](images/osp-sheet-t601.svg)
+
+`ss.pdf()` writes the set as one PDF, a page a sheet, with the notice in its metadata too.

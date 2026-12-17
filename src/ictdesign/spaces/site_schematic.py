@@ -1,0 +1,694 @@
+"""The outside plant pathway as a schematic, and a site's whole outside plant sheet set (#732).
+
+A plan (``spaces.site_plan``) draws the outside plant where it is, at scale, so a long campus
+shrinks to fit the sheet and its short routes and crowded structures are hard to read.
+``pathway_schematic`` draws the same pathway network not to scale: every building, site space,
+structure and pole on the routes is a symbol of the plan's, and every duct route and span
+between them a line, solid underground and dashed on poles, labeled with its name, its ducts
+or strand, its length and the cables placed in it. The layout is worked out from how the
+pathways join: from a head end (``root``, the first building when None) the longest run is
+drawn straight across, each branch steps down below the run it leaves, and a pathway that
+closes a loop, or runs beside another between the same two ends (a diverse route), is drawn
+on a lane of its own under the tree. Splice closures and stored slack are listed under the
+structure they are at, and what ``Site.check`` finds is written in red under the diagram, on
+the *checks* layer.
+
+``sheet_set`` puts the site's outside plant on a ``draw.sheets.SheetSet`` in one call: the
+plan, the pathway schematic, a straight-line diagram of every placed cable, the details
+(each structure's butterfly, each duct route's profile, each pole's elevation and the strand
+map) and every schedule with the bill of materials, each with its title block, the notice
+"© <year> ictdesign.dev · CC BY 4.0" in it and in the PDF's metadata.
+
+>>> from ictdesign.cabling.osp import Closure, Placement, Slack
+>>> from ictdesign.pathways.aerial import Span
+>>> from ictdesign.pathways.structures import Pole, Structure
+>>> from ictdesign.pathways.underground import DuctRoute
+>>> from ictdesign.spaces.floor import rect
+>>> from ictdesign.spaces.site import Site, SiteBuilding
+>>> site = Site("Campus")
+>>> site.buildings += [SiteBuilding("HQ", rect(-15000, -10000, 12000, 20000)),
+...                    SiteBuilding("Lab", rect(40000, 60000, 12000, 8000))]
+>>> site.structures += [Structure("HH-1", 50000, 0, "handhole-30x48x36-t22")]
+>>> site.poles += [Pole("P-1", 100000, 0, 12.2), Pole("P-2", 150000, 0, 12.2)]
+>>> site.pathways += [
+...     DuctRoute("D-1", ((-3000, 0), (50000, 0)), a="HQ", b="HH-1", ducts=2),
+...     DuctRoute("D-2", ((50000, 0), (100000, 0)), a="HH-1", b="P-1"),
+...     Span("S-1", ((100000, 0), (150000, 0)), a="P-1", b="P-2"),
+...     DuctRoute("D-3", ((50000, 0), (50000, 60000)), a="HH-1", b="Lab")]
+>>> site.cables.append(Placement("F-1", "loose-tube-144", ("D-1", "D-2", "S-1"),
+...                              slack=(Slack("HH-1", 15),)))
+>>> site.closures.append(Closure("SC-1", "HH-1"))
+>>> d = pathway_schematic(site)
+>>> d.title
+'Campus: outside plant pathway schematic'
+>>> [(n.name, n.row) for n in layout(site).nodes]
+[('HQ', 0), ('HH-1', 0), ('P-1', 0), ('P-2', 0), ('Lab', 1)]
+>>> sorted(t.text for t in d.items if getattr(t, "style", "") == "psch-pathway")
+['D-1', 'D-2', 'D-3', 'S-1']
+"""
+
+from __future__ import annotations
+
+import heapq
+import math
+from dataclasses import dataclass, field, replace
+from typing import TYPE_CHECKING
+
+from ..draw import INK, MUTED, Circle, Drawing, Line, Polygon, Polyline, Rect, Style, Text
+from ..draw.layout import open_corner
+from ..draw.shapes import Meta
+from ..draw.text import text_width, wrap
+from ..errors import ICTDesignError
+from ..geometry.plan import inside
+from .site_plan import SITE_STYLES, _layers
+
+if TYPE_CHECKING:
+    from ..draw.sheets import Project, Scale, SheetSet
+    from .site import Site
+
+__all__ = ["SchematicError", "PSCH_STYLES", "SchematicNode", "SchematicEdge", "PathwayLayout",
+           "layout", "pathway_schematic", "sheet_set"]  # fmt: skip
+
+Point = tuple[float, float]
+
+FONT_MM = 3.0  # names
+SMALL_MM = 2.4  # what each thing is
+GAP_MM = 4.0  # the least space between a label and anything beside it
+ROW_MM = 34.0  # from one row of the tree to the next, at the least
+LANE_MM = 9.0  # between the lanes of loops and diverse routes under the tree
+SYMBOL_MM = 3.6  # a structure's square, a pole's circle across
+CHECK_COLOR = "#c92a2a"
+
+PSCH_STYLES = {
+    **SITE_STYLES,
+    "psch-duct": Style(layer="pathways/underground", stroke="#ff8200", width=0.6),
+    "psch-span": Style(layer="pathways/aerial", stroke=INK, width=0.5, dash=True),
+    "psch-pathway": Style(layer="pathways/labels", color=INK),
+    "psch-spec": Style(layer="pathways/labels", color="#3d3c39"),
+    "psch-cables": Style(layer="cabling/labels", color=MUTED),
+    "psch-node": Style(layer="pathways/labels", color=INK),
+    "psch-info": Style(layer="pathways/labels", color="#3d3c39"),
+    "psch-check": Style(layer="checks", color=CHECK_COLOR),
+    "psch-note": Style(layer="notes", color=MUTED),
+}
+
+
+class SchematicError(ICTDesignError):
+    """A schematic the site can't give: no pathways, or a head end it doesn't have."""
+
+
+@dataclass
+class SchematicNode:
+    """A place on the pathway schematic: its ``name``, ``kind`` (``building``, ``space``,
+    ``structure``, ``pole`` or ``end`` for a pathway end at no named place), the lines of
+    ``info`` under it, its center (``x_mm``, ``y_mm``, on paper) and ``row`` in the tree."""
+
+    name: str
+    kind: str
+    info: list[tuple[str, str]] = field(default_factory=list)  # (mark, text): closure, slack
+    x_mm: float = 0.0
+    y_mm: float = 0.0
+    row: int = 0
+    half_w: float = SYMBOL_MM / 2
+    half_h: float = SYMBOL_MM / 2
+
+
+@dataclass
+class SchematicEdge:
+    """A pathway on the schematic: its ``name`` and ``kind`` (``underground`` or ``aerial``),
+    its two ends by node name, the label lines (``spec``, ``cables``) and the ``points`` it is
+    drawn through, ``lane`` set when it runs under the tree."""
+
+    name: str
+    kind: str
+    a: str
+    b: str
+    spec: str
+    cables: str
+    points: tuple[Point, ...] = ()
+    lane: int | None = None
+
+
+@dataclass
+class PathwayLayout:
+    """The laid-out schematic: its nodes and edges in drawing order and the bottom of the tree
+    (``bottom_mm``), under which the lanes run."""
+
+    nodes: list[SchematicNode]
+    edges: list[SchematicEdge]
+    bottom_mm: float = 0.0
+
+
+def _place_of(site: Site, name: str, point: Point) -> tuple[str, str]:
+    """The (name, kind) of the place a pathway end is at: the name it is given, else the
+    structure or pole on its point, the building or site space it is inside, else none."""
+    for s in site.structures:
+        if s.tag == name or (not name and math.dist(s.point, point) < 1000):
+            return s.tag, "structure"
+    for p in site.poles:
+        if p.tag == name or (not name and math.dist(p.point, point) < 1000):
+            return p.tag, "pole"
+    for b in site.buildings:
+        if b.name == name or (not name and inside(point, b.footprint)):
+            return b.name, "building"
+    for s in site.spaces:
+        if s.name == name or (not name and inside(point, s.outline)):
+            return s.name, "space"
+    return name or f"({round(point[0] / 1000)}, {round(point[1] / 1000)}) m", "end"
+
+
+def _spec(w) -> str:
+    if w.kind == "aerial":
+        return f"{w.strand.upper()} strand · {w.length_m:.1f} m"
+    ducts = getattr(w, "ducts", 0)
+    size = getattr(w, "size", 0)
+    head = f"{ducts} × {size} mm" if ducts and size else w.kind
+    return f"{head} · {w.length_m:.1f} m"
+
+
+def _node_info(site: Site, node: SchematicNode) -> None:
+    """What goes under a node: what it is, then its closures and the slack stored there."""
+    lines: list[tuple[str, str]] = []
+    if node.kind == "structure":
+        s = next(s for s in site.structures if s.tag == node.name)
+        lines.append(("", s.structure_type.label))
+    elif node.kind == "pole":
+        p = next(p for p in site.poles if p.tag == node.name)
+        joint = any(a.kind in ("supply", "neutral") for a in p.attachments)
+        lines.append(("", f"{p.length_m:g} m class {p.pole_class}" + (" · joint use" if joint
+                                                                       else "")))  # fmt: skip
+    elif node.kind == "space":
+        s = next(s for s in site.spaces if s.name == node.name)
+        from .site import SITE_SPACE_KINDS
+
+        lines.append(("", SITE_SPACE_KINDS[s.kind][1]))
+    for c in site.closures:
+        if c.at == node.name:
+            lines.append(("closure", f"{c.tag} splice closure"))
+    for cable in site.cables:
+        for sk in cable.slack:
+            if sk.at == node.name:
+                kind = "closure slack" if sk.kind == "closure" else sk.kind
+                lines.append(("slack", f"{cable.name}: {sk.length_m:g} m {kind}"))
+    node.info = lines
+
+
+def _size(node: SchematicNode) -> None:
+    if node.kind in ("building", "space"):
+        node.half_w = (text_width(node.name, FONT_MM) + 2 * GAP_MM) / 2
+        node.half_h = FONT_MM * 1.2
+    elif node.kind == "end":
+        node.half_w = node.half_h = 0.8
+    else:
+        node.half_w = node.half_h = SYMBOL_MM / 2
+
+
+def _info_width(node: SchematicNode) -> float:
+    """The width of what is written under a node, to the right of its center line."""
+    return max([0.0] + [text_width(t, SMALL_MM) + (4.0 if m else 0.0) for m, t in node.info])
+
+
+def _info_height(node: SchematicNode) -> float:
+    return node.half_h + GAP_MM / 2 + len(node.info) * SMALL_MM * 1.35
+
+
+def _label_width(edge: SchematicEdge) -> float:
+    return max(text_width(edge.name, FONT_MM), text_width(edge.spec, SMALL_MM),
+               text_width(edge.cables, SMALL_MM))  # fmt: skip
+
+
+def _drop(n: SchematicNode, i: int, count: int) -> float:
+    """Where the ``i``-th of ``count`` branches drops from under node ``n``, from its center."""
+    if count <= 1:
+        return 0.0
+    span = n.half_w * 1.2
+    return -span / 2 + span * i / (count - 1)
+
+
+def _reach(n: SchematicNode, m: SchematicNode, e: SchematicEdge) -> float:
+    """How long the line from ``n`` across to ``m`` must be: its labels clear of the names
+    over both ends and of what is written under ``n``, to its right."""
+    lw = _label_width(e)
+    clear = max(GAP_MM, 1.0 + _info_width(n) + GAP_MM,
+                text_width(n.name, FONT_MM) / 2 - n.half_w + GAP_MM,
+                text_width(m.name, FONT_MM) / 2 - m.half_w + GAP_MM)  # fmt: skip
+    return lw + 2 * clear
+
+
+def layout(site: Site, *, root: str | None = None) -> PathwayLayout:
+    """Lay the site's pathway network out as a schematic, not to scale: a tree from the head
+    end ``root``, its longest run straight across row 0 and each branch a row below the run
+    it leaves, every pathway long enough for its labels; a pathway that closes a loop or runs
+    beside another between the same ends goes on a lane under the tree. Each part of the
+    network that doesn't join the rest is laid out below the one before.
+
+    Parameters
+    ----------
+    site
+        A ``spaces.site.Site`` with pathways.
+    root
+        The head end: a building, site space, structure or pole a pathway ends at. The
+        first building a pathway ends at when None, else the first end.
+
+    Returns
+    -------
+    PathwayLayout
+        The nodes and edges, placed in mm on paper.
+
+    Raises
+    ------
+    SchematicError
+        The site has no pathways, or ``root`` is not at the end of one.
+    """
+    if not site.pathways:
+        raise SchematicError(f"{site.name} has no outside plant pathways to draw.")
+    nodes: dict[str, SchematicNode] = {}
+    edges: list[SchematicEdge] = []
+    in_path: dict[str, list[str]] = {}
+    for c in site.cables:
+        for w in c.path:
+            in_path.setdefault(w, []).append(c.name)
+    for w in site.pathways:
+        ends = []
+        for tag, p in ((w.a, w.points[0]), (w.b, w.points[-1])):
+            name, kind = _place_of(site, tag, p)
+            nodes.setdefault(name, SchematicNode(name, kind))
+            ends.append(name)
+        cables = ", ".join(in_path.get(w.name, ()))
+        edges.append(SchematicEdge(w.name, "aerial" if w.kind == "aerial" else "underground",
+                                   ends[0], ends[1], _spec(w), cables))  # fmt: skip
+    for n in nodes.values():
+        _node_info(site, n)
+        _size(n)
+    if root is not None and root not in nodes:
+        raise SchematicError(f"{root!r} is at the end of none of {site.name}'s pathways; "
+                             f"one of {', '.join(nodes)}.")  # fmt: skip
+    adj: dict[str, list[int]] = {n: [] for n in nodes}
+    for k, e in enumerate(edges):
+        adj[e.a].append(k)
+        adj[e.b].append(k)
+    weight = [len(in_path.get(e.name, ())) for e in edges]
+    buildings = [b.name for b in site.buildings if b.name in nodes]
+    starts = [root] if root else []
+    starts += buildings + list(nodes)
+    placed: set[str] = set()
+    tree: set[int] = set()
+    order: list[SchematicNode] = []
+    row0 = 0
+    for start in dict.fromkeys(starts):
+        if start in placed:
+            continue
+        # a spanning tree grown from the head end along the pathways that carry the most
+        # cables first, so the loops close where the fewest cables run
+        parent: dict[str, tuple[str, int] | None] = {start: None}
+        children: dict[str, list[tuple[str, int]]] = {start: []}
+        frontier: list[tuple[int, int, str]] = []
+
+        def reach_from(u: str, frontier=frontier) -> None:
+            for k in adj[u]:
+                heapq.heappush(frontier, (-weight[k], k, u))
+
+        reach_from(start)
+        while frontier:
+            _, k, u = heapq.heappop(frontier)
+            e = edges[k]
+            v = e.b if e.a == u else e.a
+            if v in parent:
+                continue
+            parent[v] = (u, k)
+            children[v] = []
+            children[u].append((v, k))
+            tree.add(k)
+            reach_from(v)
+        for u in children:
+            children[u].sort(key=lambda vk: vk[1])  # pathway order, before the deepest leads
+        depth: dict[str, int] = {}
+
+        def height(u: str, children=children, depth=depth) -> int:
+            depth[u] = 1 + max((height(v) for v, _ in children[u]), default=0)
+            return depth[u]
+
+        height(start)
+        for kids in children.values():  # the deepest child carries on the run; the rest branch
+            kids.sort(key=lambda vk: -depth[vk[0]])
+        rows_used = [row0]
+
+        def place(u: str, x: float, row: int, children=children, rows_used=rows_used) -> None:
+            n = nodes[u]
+            n.x_mm, n.row = x, row
+            placed.add(u)
+            order.append(n)
+            kids = children[u]
+            for i, (v, k) in enumerate(kids):
+                e, m = edges[k], nodes[v]
+                if i == 0:  # the run carries on across the row
+                    place(v, x + n.half_w + _reach(n, m, e) + m.half_w, row)
+                else:  # a branch drops from under the node, the deepest one furthest left
+                    off = _drop(n, len(kids) - 1 - i, len(kids) - 1)
+                    e.points = ((x + off, 0.0),)  # its drop; y once the rows are known
+                    branch = max(rows_used) + 1
+                    rows_used.append(branch)
+                    place(v, x + off + _label_width(e) + 2 * GAP_MM + m.half_w, branch)
+
+        place(start, 0.0, row0)
+        row0 = max(rows_used) + 1
+    row_h = max([ROW_MM] + [_info_height(n) + FONT_MM * 3 + GAP_MM * 2 for n in nodes.values()])
+    for n in nodes.values():
+        n.y_mm = n.row * row_h
+    bottom = max(n.y_mm + _info_height(n) for n in nodes.values())
+    lanes = 0
+    for k, e in enumerate(edges):
+        a, b = nodes[e.a], nodes[e.b]
+        if k in tree and a.row == b.row:
+            if a.x_mm > b.x_mm:
+                a, b = b, a
+            e.points = ((a.x_mm + a.half_w, a.y_mm), (b.x_mm - b.half_w, b.y_mm))
+        elif k in tree:
+            top_, low = (a, b) if a.row < b.row else (b, a)
+            vx = e.points[0][0]
+            e.points = ((vx, top_.y_mm + top_.half_h), (vx, low.y_mm),
+                        (low.x_mm - low.half_w, low.y_mm))  # fmt: skip
+        else:
+            lanes += 1
+            y = bottom + GAP_MM + lanes * LANE_MM
+            e.lane = lanes
+            xa, xb = a.x_mm + a.half_w * 0.7, b.x_mm - b.half_w * 0.7
+            e.points = ((xa, a.y_mm + a.half_h), (xa, y), (xb, y), (xb, b.y_mm + b.half_h))
+    out = PathwayLayout(order, edges, bottom + GAP_MM + lanes * LANE_MM)
+    return out
+
+
+def _closure_mark(x: float, y: float, r: float) -> Polygon:
+    return Polygon(((x, y - r), (x + r, y), (x, y + r), (x - r, y)), style="closure")
+
+
+def _draw_node(d: Drawing, n: SchematicNode) -> None:
+    meta = Meta.of(n.name, n.kind)
+    if n.kind in ("building", "space"):
+        d.add(Rect(n.x_mm - n.half_w, n.y_mm - n.half_h, 2 * n.half_w, 2 * n.half_h,
+                   style="building" if n.kind == "building" else "site-space", title=n.name,
+                   meta=meta))  # fmt: skip
+        d.add(Text(n.x_mm, n.y_mm, n.name, FONT_MM, style="psch-node"))
+    elif n.kind == "pole":
+        joint = any("joint use" in t for _, t in n.info)
+        d.add(Circle(n.x_mm, n.y_mm, n.half_w, style="joint-use" if joint else "pole",
+                     title=f"Pole {n.name}", meta=meta))  # fmt: skip
+        d.add(Text(n.x_mm, n.y_mm - n.half_h - GAP_MM / 2 - FONT_MM / 2, n.name, FONT_MM,
+                   style="psch-node"))  # fmt: skip
+    elif n.kind == "structure":
+        d.add(Rect(n.x_mm - n.half_w, n.y_mm - n.half_h, 2 * n.half_w, 2 * n.half_h,
+                   style="structure",
+                   title=n.name, meta=meta))  # fmt: skip
+        d.add(Text(n.x_mm, n.y_mm - n.half_h - GAP_MM / 2 - FONT_MM / 2, n.name, FONT_MM,
+                   style="psch-node"))  # fmt: skip
+    else:
+        d.add(Circle(n.x_mm, n.y_mm, n.half_w, style="anchor", title=n.name, meta=meta))
+        d.add(Text(n.x_mm, n.y_mm - n.half_h - GAP_MM / 2 - FONT_MM / 2, n.name, SMALL_MM,
+                   style="psch-info"))  # fmt: skip
+    y = n.y_mm + n.half_h + GAP_MM / 2 + SMALL_MM * 0.6
+    x0 = n.x_mm + n.half_w + 1.0  # right of the branches that drop from under it
+    for mark, text in n.info:
+        if mark == "closure":
+            d.add(_closure_mark(x0 + 1.4, y, 1.3))
+        elif mark == "slack":
+            d.add(Circle(x0 + 1.4, y, 1.2, style="slack", title=text))
+        d.add(Text(x0 + (4.0 if mark else 0.0), y, text, SMALL_MM, anchor="start",
+                   style="psch-info"))  # fmt: skip
+        y += SMALL_MM * 1.35
+
+
+def _draw_edge(d: Drawing, e: SchematicEdge) -> None:
+    style = "psch-span" if e.kind == "aerial" else "psch-duct"
+    d.add(Polyline(e.points, style=style, title=f"{e.name}: {e.spec}",
+                   meta=Meta.of(e.name, e.kind)))  # fmt: skip
+    if e.lane is not None:  # the label on the lane, beside where it leaves
+        (x0, _), _, (x1, y), _ = e.points
+        x = (x0 + x1) / 2
+    else:
+        (x0, y), (x1, _) = e.points[-2], e.points[-1]
+        x = (x0 + x1) / 2
+    d.add(Text(x, y - 1.2 - FONT_MM / 2, e.name, FONT_MM, style="psch-pathway"))
+    d.add(Text(x, y + 1.2 + SMALL_MM / 2, e.spec, SMALL_MM, style="psch-spec"))
+    if e.cables:
+        d.add(Text(x, y + 1.2 + SMALL_MM * 1.85, e.cables, SMALL_MM, style="psch-cables"))
+
+
+def _legend_rows(lay: PathwayLayout) -> list[tuple[str, str]]:
+    kinds = {n.kind for n in lay.nodes}
+    marks = {m for n in lay.nodes for m, _ in n.info}
+    edge_kinds = {e.kind for e in lay.edges}
+    rows = []
+    if "underground" in edge_kinds:
+        rows.append(("duct", "Duct route: ducts × trade size · length"))
+    if "aerial" in edge_kinds:
+        rows.append(("span", "Span of strand on poles · length"))
+    if "building" in kinds:
+        rows.append(("building", "Building"))
+    if "space" in kinds:
+        rows.append(("space", "Site space (cabinet, hut, vault)"))
+    if "structure" in kinds:
+        rows.append(("structure", "Maintenance hole, hand hole or pedestal"))
+    if "pole" in kinds:
+        rows.append(("pole", "Pole (filled: joint use)"))
+    if "closure" in marks:
+        rows.append(("closure", "Splice closure"))
+    if "slack" in marks:
+        rows.append(("slack", "Slack stored on a cable"))
+    rows.append(("cables", "Gray text: cables placed in the pathway"))
+    return rows
+
+
+def _legend(d: Drawing, rows, x: float, y: float) -> None:
+    d.add(Text(x, y, "Legend", FONT_MM, anchor="start", style="psch-node"))
+    for k, (kind, text) in enumerate(rows):
+        cy = y + FONT_MM * 1.6 + k * SMALL_MM * 2.0
+        mid = x + 6.0
+        if kind == "duct":
+            d.add(Line(x, cy, x + 12.0, cy, style="psch-duct"))
+        elif kind == "span":
+            d.add(Line(x, cy, x + 12.0, cy, style="psch-span"))
+        elif kind in ("building", "space"):
+            d.add(Rect(x + 1.0, cy - 1.8, 10.0, 3.6,
+                       style="building" if kind == "building" else "site-space"))  # fmt: skip
+        elif kind == "structure":
+            d.add(Rect(mid - 1.8, cy - 1.8, 3.6, 3.6, style="structure"))
+        elif kind == "pole":
+            d.add(Circle(mid - 2.2, cy, 1.6, style="pole"))
+            d.add(Circle(mid + 2.2, cy, 1.6, style="joint-use"))
+        elif kind == "closure":
+            d.add(_closure_mark(mid, cy, 1.6))
+        elif kind == "slack":
+            d.add(Circle(mid, cy, 1.5, style="slack"))
+        else:
+            d.add(Text(mid, cy, "F-1", SMALL_MM, style="psch-cables"))
+        d.add(Text(x + 15.0, cy, text, SMALL_MM, anchor="start", style="psch-info"))
+
+
+def pathway_schematic(site: Site, *, root: str | None = None, title: str | None = None,
+                      problems: bool = True, legend: bool = True) -> Drawing:  # fmt: skip
+    """The site's outside plant pathway network as a schematic, not to scale, laid out by
+    ``layout``: each place on the routes with its name and what it is (a structure's type, a
+    pole's height and class), the splice closures and slack there; each duct route and span
+    with its name, its ducts and trade size or its strand, its length along the plan and the
+    cables placed in it; a note that it is not to scale, what ``Site.check`` finds in red
+    under it, and a legend of the symbols it uses in its bottom right corner.
+
+    Parameters
+    ----------
+    site
+        A ``spaces.site.Site`` with pathways.
+    root
+        The head end the tree is drawn from (see ``layout``).
+    title
+        The drawing's title; the site's name and "outside plant pathway schematic" when None.
+    problems
+        Whether to write what ``Site.check`` finds under the diagram.
+    legend
+        Whether to draw a legend.
+
+    Returns
+    -------
+    Drawing
+        The schematic, in mm on paper.
+
+    Raises
+    ------
+    SchematicError
+        The site has no pathways, or ``root`` is not at the end of one.
+    """
+    lay = layout(site, root=root)
+    styles = dict(PSCH_STYLES)
+    for k in ("structure", "pole", "joint-use", "closure", "slack", "anchor", "building",
+              "site-space"):  # fmt: skip
+        styles[k] = replace(styles[k], width=0.3)
+    total = sum(w.length_m for w in site.pathways)
+    d = Drawing(units="mm", font=FONT_MM, stroke=0.35, styles=styles, layers=_layers(),
+                title=title or f"{site.name}: outside plant pathway schematic",
+                desc=f"Schematic of {site.name}'s outside plant pathways, not to scale: "
+                     f"{len(lay.nodes)} places, {len(lay.edges)} pathways, "
+                     f"{total:.0f} m in all.")  # fmt: skip
+    for e in lay.edges:
+        _draw_edge(d, e)
+    for n in lay.nodes:
+        _draw_node(d, n)
+    xs = [x for e in lay.edges for x, _ in e.points] + [
+        n.x_mm + n.half_w + 1.0 + _info_width(n) for n in lay.nodes
+    ]
+    left = min([0.0, *xs]) - GAP_MM
+    right = max(xs)
+    y = lay.bottom_mm + GAP_MM * 2 + SMALL_MM * 2
+    width = max(right - left, 120.0)
+    note = (f"Not to scale. Lengths are along each pathway on the plan. {len(lay.edges)} "
+            f"pathways, {total:.1f} m in all.")  # fmt: skip
+    d.add(Text(left + GAP_MM, y, note, SMALL_MM, anchor="start", style="psch-note"))
+    y += SMALL_MM * 2.2
+    found = site.check() if problems else []
+    if found:
+        d.add(Text(left + GAP_MM, y, f"Checks: {len(found)} found", SMALL_MM, anchor="start",
+                   style="psch-check"))  # fmt: skip
+        y += SMALL_MM * 1.5
+        for i, p in enumerate(found, 1):
+            for line in wrap(f"{i}. {p.message}", SMALL_MM, width - 2 * GAP_MM):
+                d.add(Text(left + GAP_MM * 2, y, line, SMALL_MM, anchor="start",
+                           style="psch-check"))  # fmt: skip
+                y += SMALL_MM * 1.35
+    if legend:
+        rows = _legend_rows(lay)
+        lw = 15.0 + max(text_width(t, SMALL_MM) for _, t in rows)
+        lh = FONT_MM * 1.6 + len(rows) * SMALL_MM * 2.0
+        d.fit(GAP_MM)
+        at = open_corner(d, lw, lh, gap=GAP_MM * 2)
+        if at is None:  # no open corner: under everything, at the right
+            b = d.bounds() or (0.0, 0.0, 0.0, 0.0)
+            at = (max(b[2] - lw, left), b[3] + GAP_MM * 2)
+        _legend(d, rows, at[0], at[1] + FONT_MM / 2)
+    return d.fit(GAP_MM * 1.5)
+
+
+def _as_drawn(drawing: Drawing, box) -> Scale:
+    """The scale a diagram drawn in mm on paper goes on a sheet at: as large as fits its box
+    (less room for the view title) but never more than twice the size it was drawn at, so
+    its text stays in proportion to the sheet's. Either way it is not to scale."""
+    from ..draw.sheets import Scale
+
+    v = drawing.view or (0.0, 0.0, 1.0, 1.0)
+    need = max(v[2] / box[2], v[3] / max(box[3] - 12.0, 1.0))
+    return Scale(max(need, 0.5), "NTS")
+
+
+def _chunks(items: list, n: int) -> list[list]:
+    return [items[i : i + n] for i in range(0, len(items), n)]
+
+
+def sheet_set(site: Site, project: Project | None = None, *, paper: str = "ARCH D",
+              year: str | None = None, root: str | None = None, details: bool = True,
+              schedules: bool = True) -> SheetSet:  # fmt: skip
+    """The site's outside plant as a sheet set, in one call.
+
+    A cover and a sheet index come first, then:
+
+    * T-101, the outside plant plan (``site_plan``) at the largest standard scale that fits,
+      with a north arrow;
+    * T-501 on, the details (with ``details``): each structure's butterfly, each duct route's
+      profile, each pole's elevation and the strand map, four to a sheet;
+    * T-601, the pathway schematic (``pathway_schematic``), not to scale;
+    * T-602 on, the straight-line diagram of every placed cable, three to a sheet;
+    * then the schedules (with ``schedules``): every schedule ``site_bom.schedules`` gives
+      and the bill of materials, set down the sheets' columns by ``draw.sheets.flow``.
+
+    The project's notice is "© <year> ictdesign.dev · CC BY 4.0" unless it has one, shown in
+    each title block and written in the PDF's metadata by ``SheetSet.pdf``.
+
+    Parameters
+    ----------
+    site
+        A ``spaces.site.Site`` with pathways.
+    project
+        What the title blocks say; the site's name with "outside plant" when None.
+    paper
+        The paper size, as ``draw.sheets.paper`` names it.
+    year
+        The year of the notice; this release's when None.
+    root
+        The schematic's head end (see ``layout``).
+    details
+        Whether to draw the detail sheets.
+    schedules
+        Whether to set the schedules.
+
+    Returns
+    -------
+    SheetSet
+        The set; ``pages()`` draws it and ``pdf()`` writes it.
+
+    Raises
+    ------
+    SchematicError
+        The site has no pathways, or ``root`` is not at the end of one.
+    """
+    from ..draw.sheets import Project, Sheet, SheetSet, View, flow
+    from ..refsheets.layout import YEAR, notice
+    from .site_bom import bom_table
+    from .site_bom import schedules as site_schedules
+    from .site_plan import butterfly, duct_profile, pole_elevation, site_plan, straight_line
+
+    schematic = pathway_schematic(site, root=root)  # raises before any sheet is drawn
+    text = notice(year or YEAR)
+    if project is None:
+        project = Project(f"{site.name} outside plant", notice=text)
+    elif not project.notice:
+        project = replace(project, notice=text)
+    ss = SheetSet(project, [], paper)
+    area = ss.split(notes=True)[0]
+    ss.sheets.append(Sheet("T-101", "Outside plant plan",
+                           [View(site_plan(site), area, "fit", "Outside plant plan", "1",
+                                 north_deg=0)],
+                           notes=["Utilities are shown from records. Locate them before "
+                                  "excavating."]))  # fmt: skip
+    if details:
+        from ..pathways.aerial import Span
+        from ..pathways.underground import DuctRoute
+
+        views = [
+            (butterfly(site, s.tag), f"{s.tag} butterfly")
+            for s in site.structures
+            if s.below_grade and any(s.tag in (w.a, w.b) for w in site.pathways)
+        ]
+        views += [
+            (duct_profile(site, w.name), f"{w.name} profile")
+            for w in site.pathways
+            if isinstance(w, DuctRoute)
+        ]
+        views += [(pole_elevation(site, p.tag), f"{p.tag} elevation") for p in site.poles]
+        if any(isinstance(w, Span) for w in site.pathways):
+            from .site_plan import strand_map
+
+            views.append((strand_map(site), "Strand map"))
+        for k, group in enumerate(_chunks(views, 4)):
+            boxes = ss.split(area, 2, rows=2)
+            shown = [
+                View(dr, box, "fit", t, str(i + 1), min_text_mm=1.8)
+                for i, ((dr, t), box) in enumerate(zip(group, boxes, strict=False))
+            ]
+            ss.sheets.append(Sheet(f"T-5{k + 1:02d}", "Outside plant details", shown))
+    ss.sheets.append(Sheet("T-601", "Outside plant pathway schematic",
+                           [View(schematic, area, _as_drawn(schematic, area),
+                                 "Pathway schematic", "1", graphic_scale=False)],
+                           notes=["Schematic, not to scale: see T-101 for where each "
+                                  "pathway runs."]))  # fmt: skip
+    seq = 2
+    for group in _chunks(list(site.cables), 3):
+        boxes = ss.split(area, rows=3)
+        lines = []
+        for i, (c, box) in enumerate(zip(group, boxes, strict=False)):
+            dr = straight_line(site, c)
+            lines.append(View(dr, box, _as_drawn(dr, box), f"{c.name} straight line", str(i + 1),
+                              graphic_scale=False))  # fmt: skip
+        ss.sheets.append(Sheet(f"T-6{seq:02d}", "Cable straight-line diagrams", lines))
+        seq += 1
+    if schedules:
+        tables = [*site_schedules(site), bom_table(site)]
+        for cut in flow(tables, ss.area):
+            ss.sheets.append(Sheet(f"T-6{seq:02d}", "Outside plant schedules", tables=cut))
+            seq += 1
+    return ss

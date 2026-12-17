@@ -2198,10 +2198,12 @@ class SheetSet:
         sheet number, so the sheet index rows, and any part linked to ``#<number>`` (a
         section bubble, a detail reference), jump to it. With ``parts`` it carries the set's
         part map (``part_map``), so markups made on it can be tied to parts and views
-        (``markups.locate``). Needs ``ictdesign[pdf]``."""
+        (``markups.locate``). The project's ``notice``, if it has one, is written in the PDF's
+        keywords. Needs ``ictdesign[pdf]``."""
         from .pdf import pdf_pages
 
         drawn = pages if pages is not None else self.pages()
+        notice = self.project.notice
         return pdf_pages(drawn, title=f"{self.project.name} · {self.project.division}",
-                         outline=True,
+                         outline=True, keywords=(notice,) if notice else (),
                          part_map=self.part_map(drawn) if parts else False)  # fmt: skip
