@@ -27,6 +27,7 @@ nav = [
     { "Tutorial: telecom rooms" = [
       { "Part 1: the sites and their rooms" = "intro/rooms/part01.md" },
     ] },
+    { "Tutorial: splice outside plant fiber" = "intro/splicing/index.md" },
   ] },
   { "Topic guides" = [
     "topics/index.md",

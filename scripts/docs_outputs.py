@@ -43,7 +43,7 @@ from pathlib import Path
 from ictdesign.draw import Drawing, Rect, svg_file
 
 ROOT = Path(__file__).resolve().parent.parent
-FOLDERS = ("docs/blog/posts", "docs/howto", "docs/intro/rooms")
+FOLDERS = ("docs/blog/posts", "docs/howto", "docs/intro/rooms", "docs/intro/splicing")
 DOWNLOADS = ROOT / "docs" / "blog" / "files"
 README = ROOT / "README.md"
 BLOCK = re.compile(r"^( *)```(pycon|python)\n(.*?)^\1```\n", re.S | re.M)
