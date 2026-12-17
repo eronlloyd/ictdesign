@@ -202,6 +202,7 @@ nav = [
       { "spaces.site" = "reference/spaces/site.md" },
       { "spaces.site_bom" = "reference/spaces/site_bom.md" },
       { "spaces.site_plan" = "reference/spaces/site_plan.md" },
+      { "spaces.site_schematic" = "reference/spaces/site_schematic.md" },
       { "spaces.sizing" = "reference/spaces/sizing.md" },
       { "spaces.solids" = "reference/spaces/solids.md" },
       { "spaces.walls" = "reference/spaces/walls.md" },
