@@ -1,0 +1,364 @@
+# Plan a campus's outside plant
+
+Between buildings a cable leaves the trays and racks behind. It runs underground through duct
+from one hand hole or maintenance hole to the next, comes up a pole, and is lashed to a strand
+from pole to pole. This recipe designs that outside plant for a small campus, with
+[`spaces.site`](../reference/spaces/site.md) as the place everything outside the buildings
+lives. It places the structures and poles, lays duct routes between them and checks their
+bends, pulls a cable through a duct section, works the strand's sag and tension and checks its
+clearance and the poles, routes a cable from one building's entrance room to the other's, keeps
+each cable in its duct, plans locating and bonding, draws the prints and the bill of materials,
+and writes the whole plant to IFC.
+
+This is the [outside plant plan](https://github.com/eronlloyd/ictdesign/issues/670). Every
+structure, strand, cable and rule in its data files is a typical value from a public source,
+marked to be checked: use the project's own products, and the owner's and the authority's rules.
+The aerial checks are planning numbers, not a pole loading analysis by an engineer of record.
+
+## The site
+
+A [`Site`](../reference/spaces/site.md) holds what is outside the buildings, on the **site
+grid**: mm, x east and y south, the plan convention every floor plan uses, with heights above
+the site datum. `crs` and `origin_m` tie it to a projected coordinate system for GIS work
+later. Each [`SiteBuilding`](../reference/spaces/site.md) has a footprint on the site grid and
+the floor layouts inside it, placed where their origin falls, so a building's entrance conduit
+has a place on the site:
+
+```pycon
+>>> from ictdesign.spaces.entrance import EntranceConduit
+>>> from ictdesign.spaces.floor import Floor, Layout, rect
+>>> from ictdesign.spaces.site import Site, SiteBuilding
+>>> hq = Layout(Floor("Level 1", rect(0, 0, 30000, 20000)))
+>>> hq.entrance.append(EntranceConduit("EC-1", ((30000, 10000), (27000, 10000))))
+>>> shop = Layout(Floor("Level 1", rect(0, 0, 15000, 10000)))
+>>> shop.entrance.append(EntranceConduit("EC-1", ((0, 5000), (3000, 5000))))
+>>> site = Site(
+...     "North campus",
+...     boundary=rect(-10000, -20000, 420000, 70000),
+...     crs="EPSG:2272",
+...     origin_m=(2690000.0, 230000.0),
+... )
+>>> site.buildings += [
+...     SiteBuilding("HQ", rect(0, -10000, 30000, 20000), origin_mm=(0, -10000), layouts=[hq]),
+...     SiteBuilding(
+...         "Shop", rect(390000, -5000, 15000, 10000), origin_mm=(390000, -5000), layouts=[shop]
+...     ),
+... ]
+>>> [b.entrances() for b in site.buildings]
+[[('Level 1', 'EC-1', (30000.0, 0.0))], [('Level 1', 'EC-1', (390000.0, 0.0))]]
+```
+
+## Structures and poles
+
+Maintenance holes, hand holes, pedestals and poles are
+[structures](../reference/pathways/structures.md): the points the plant runs between. Their
+types are in [`osp_structures.toml`](../reference/data/osp_structures.md), with the load rating
+each takes, which the site checks against where it is set (`roadway` takes traffic). A
+[`Pole`](../reference/pathways/structures.md) has its length and class, its setting depth (10 %
+of its length plus 2 ft unless given) and its guys, each with its lead and bearing
+(counterclockwise from east, so 180 is west):
+
+```pycon
+>>> from ictdesign.pathways.structures import Guy, Pole, Structure
+>>> site.structures += [
+...     Structure("MH-1", 80000, 0, "mh-4x6x7-h20", "roadway"),
+...     Structure("HH-1", 200000, 0, "handhole-30x48x36-t22"),
+... ]
+>>> site.poles += [
+...     Pole("P-1", 250000, 0, 12.2, guys=(Guy(7.0, 4.0, 180),)),
+...     Pole("P-2", 310000, 0, 12.2),
+...     Pole("P-3", 370000, 0, 12.2, guys=(Guy(7.0, 4.0, 0),)),
+... ]
+>>> round(site.poles[0].setting_depth_m, 2)
+1.83
+```
+
+## Duct routes
+
+A [`DuctRoute`](../reference/pathways/underground.md) runs from one structure (or building) to
+the next: its centerline in plan, its formation (direct buried, encased in concrete), how many
+ducts in how many rows, and the top of the formation below the site datum. Its `profile` dips
+along the way, here 400 mm lower at 60 m to pass under a water main. Spans of strand between
+poles are [`Span`](../reference/pathways/aerial.md)s, and a span's `section` puts it in a tension
+section with the spans strung with it:
+
+```pycon
+>>> from ictdesign.pathways.aerial import Span
+>>> from ictdesign.pathways.underground import DuctRoute
+>>> site.pathways += [
+...     DuctRoute(
+...         "D-1", ((30000, 0), (80000, 0)), a="HQ", b="MH-1", ducts=4, rows=2, elevation_mm=-760
+...     ),
+...     DuctRoute(
+...         "D-2",
+...         ((80000, 0), (200000, 0)),
+...         a="MH-1",
+...         b="HH-1",
+...         ducts=2,
+...         elevation_mm=-760,
+...         profile=((60, -400),),
+...     ),
+...     DuctRoute("D-3", ((200000, 0), (250000, 0)), a="HH-1", b="P-1", elevation_mm=-610),
+...     Span("S-1", ((250000, 0), (310000, 0)), a="P-1", b="P-2", section="L-1", heights_m=(6.5, 6.5)),
+...     Span("S-2", ((310000, 0), (370000, 0)), a="P-2", b="P-3", section="L-1", heights_m=(6.5, 6.5)),
+...     DuctRoute("D-4", ((370000, 0), (390000, 0)), a="P-3", b="Shop", elevation_mm=-610),
+... ]
+```
+
+[`underground.check`](../reference/pathways/underground.md) takes each route against the duct
+rule of [`underground.toml`](../reference/data/underground.md): at most 180° of bends between
+structures, and sweeps of at least ten times the duct's inside diameter. The dip under the water
+main bends D-2 four times on the default 36 in sweeps, which are too tight for 4 in duct:
+
+```pycon
+>>> from ictdesign.pathways import underground
+>>> [p.message for p in underground.check(site)]
+["D-2's sweeps are 914 mm in radius; ANSI/TIA-758 duct section asks 1023 mm (10 times the duct's inside diameter)."]
+>>> from dataclasses import replace
+>>> site.pathways[1] = replace(site.pathways[1], sweep_radius_mm=1219.2)
+>>> underground.check(site)
+[]
+```
+
+The [`duct_profile`](../reference/spaces/site_plan.md) draws the route down its stations, with
+grade, the formation and its cover, the height drawn ten times the length:
+
+```pycon
+>>> from ictdesign.spaces.site_plan import duct_profile
+>>> d = duct_profile(site, "D-2")
+```
+
+<!-- output: d as osp-duct-profile.svg -->
+![D-2's profile from MH-1 to HH-1: grade along the top, the two ducts 760 mm below it, dipping 400 mm at 60 m and coming back up, with the cover marked at each end](images/osp-duct-profile.svg)
+
+## Pull a cable through a section
+
+The cables come from [`osp_cables.toml`](../reference/data/osp_cables.md), each with the
+placements it is made for, its tension and its bends. A route is a run for
+[`pathways.pull`](../reference/pathways/pull.md): `pull_cables` pulls the cable both ways and
+says which end to feed from:
+
+```pycon
+>>> from ictdesign.cabling.osp import osp_cable
+>>> fiber = osp_cable("loose-tube-144")
+>>> fiber.label, fiber.placements, fiber.max_tension_n
+('Loose tube, single jacket, all-dielectric, 144F', ('duct', 'lashed'), 2700.0)
+>>> s = underground.pull_cables(site.pathways[1], [("F-1", [fiber.line()])])
+>>> p = s.pulls[0]
+>>> p.direction, round(p.tension_n), s.passes
+('feed at A, pull out at B', 62, True)
+```
+
+## The strand: sag, tension and clearance
+
+[`aerial`](../reference/pathways/aerial.md) works each tension section the way a pole line is
+designed: the ruling span of its spans, the strand from
+[`strand.toml`](../reference/data/strand.md) strung at its stringing tension, then the change of
+state to the loading district's ice and wind
+([`aerial_loading.toml`](../reference/data/aerial_loading.md)). The schedule gives each span's
+loaded tension, against the strand's breaking strength, and its sag:
+
+```pycon
+>>> from ictdesign.pathways import aerial
+>>> for row in aerial.schedule(site):
+...     print(dict(zip(aerial.SCHEDULE_HEADER, row)))
+{'Span': 'S-1', 'From': 'P-1', 'To': 'P-2', 'Length (m)': '60.0', 'Strand': '6M, 1/4 in', 'Cables': '', 'Section': 'L-1', 'Ruling span (m)': '60.0', 'Loaded tension (kN)': '5.90', 'Of breaking (%)': '22', 'Loaded sag (m)': '1.13'}
+{'Span': 'S-2', 'From': 'P-2', 'To': 'P-3', 'Length (m)': '60.0', 'Strand': '6M, 1/4 in', 'Cables': '', 'Section': 'L-1', 'Ruling span (m)': '60.0', 'Loaded tension (kN)': '5.90', 'Of breaking (%)': '22', 'Loaded sag (m)': '1.13'}
+```
+
+Clearances are taken at the lowest point of each span, in the worse of the hot and iced states,
+against the surface the span runs over (`other` ground here; `road`, `driveway`, `railroad` and
+others in [`aerial_clearances.toml`](../reference/data/aerial_clearances.md)). The sag chart is
+the table a crew strings by:
+
+```pycon
+>>> [(c.span, c.clearance_m, round(c.required_m, 2), c.state) for c in aerial.clearances(site)]
+[('S-1', 5.525, 4.72, 'ice'), ('S-2', 5.525, 4.72, 'ice')]
+>>> [row[4:] for row in aerial.sag_chart(site, temperatures_c=(-20, 20, 40)) if row[2] == "S-1"]
+[('-20', '2.31', '0.34'), ('20', '1.25', '0.64'), ('40', '1.00', '0.80')]
+```
+
+[`pole_loading`](../reference/pathways/pole_loading.md) adds up what pulls on each pole: the
+unbalanced strand at the ends of the line, which the guys take, and the wind on the spans,
+against the groundline moment the pole's class takes
+([`pole_loading.toml`](../reference/data/pole_loading.md)). Its numbers are for planning, and
+say so:
+
+```pycon
+>>> from ictdesign.pathways import pole_loading
+>>> for row in pole_loading.schedule(site):
+...     print(row[0], row[2], row[7], row[8])
+P-1 9.74 12 yes
+P-2 0.00 9 no
+P-3 9.74 12 yes
+>>> pole_loading.check(site)
+[]
+```
+
+The strand map draws the pole line the way it is mapped, each guy drawn out along its bearing to
+its anchor, and the pole elevation shows what is attached to a pole at what height:
+
+```pycon
+>>> from ictdesign.spaces.site_plan import pole_elevation, strand_map
+>>> d = strand_map(site)
+```
+
+<!-- output: d as osp-strand-map.svg -->
+![The strand map: poles P-1 to P-3 with their height and class, spans S-1 and S-2 with their length and strand, and the guys at each end of the line](images/osp-strand-map.svg)
+
+```pycon
+>>> d = pole_elevation(site, "P-1")
+```
+
+<!-- output: d as osp-pole-elevation.svg -->
+![P-1 in elevation: the pole above grade and its setting depth below, the strand at 6.5 m and the guy to its anchor](images/osp-pole-elevation.svg)
+
+## Route a cable between buildings
+
+[`routing.site`](../reference/routing/site.md) builds a graph of the site: its structures,
+poles and buildings as nodes, and each duct route and span as an edge, so the routing engine
+finds a cable's way through the plant. `campus_route` goes from one building's entrance room to
+the other's, through each building's entrance conduit, and `placement` gives the cable's
+[`Placement`](../reference/cabling/osp.md) on the site:
+
+```pycon
+>>> from ictdesign.routing.site import campus_route, placement
+>>> r = campus_route(site, "HQ", "Shop")
+>>> [(leg.where, leg.through, leg.length_m) for leg in r.legs]
+[('HQ', ('EC-1',), 3.0), ('site', ('D-1', 'D-2', 'D-3', 'S-1', 'S-2', 'D-4'), 360.0), ('Shop', ('EC-1',), 3.0)]
+>>> f1 = placement(site, "F-1", "loose-tube-144", "HQ", "Shop")
+>>> f1.path
+('D-1', 'D-2', 'D-3', 'S-1', 'S-2', 'D-4')
+```
+
+A placement also stores slack, where a closure will want it, and says where the cable is
+spliced. [`cabling.osp`](../reference/cabling/osp.md) gives its length with slack, its reels
+(broken at the last closure before the reel runs out) and its check:
+
+```pycon
+>>> from ictdesign.cabling import osp
+>>> from ictdesign.cabling.osp import Closure, Slack
+>>> f1 = replace(f1, slack=(Slack("HH-1", 15),))
+>>> site.cables.append(f1)
+>>> site.closures.append(Closure("SC-1", "HH-1"))
+>>> osp.length_m(site, f1), osp.check(site)
+(375.0, [])
+```
+
+The straight-line diagram straightens the cable out: the structures it passes, evenly spaced,
+the pathway and length between them, and its slack and closures:
+
+```pycon
+>>> from ictdesign.spaces.site_plan import straight_line
+>>> d = straight_line(site, "F-1")
+```
+
+<!-- output: d as osp-straight-line.svg -->
+![F-1's straight-line diagram from HQ through MH-1, HH-1 and the poles to the Shop, with the pathway and length between each, the slack coil and the splice closure at HH-1](images/osp-straight-line.svg)
+
+## Keep each cable in its duct
+
+Through a run of structures a cable should keep its duct, so the duct a crew finds it in at one
+hand hole is the duct it leaves by. `assign_ducts` gives each placed cable a duct position in
+each route (`A1` is row A, duct 1), keeping the one it had where it can. The butterfly drawing
+unfolds a structure's walls about its floor, with each route's ducts where they come in and the
+cables in them:
+
+```pycon
+>>> from ictdesign.routing.site import assign_ducts
+>>> a = assign_ducts(site)
+>>> [a.occupants(r) for r in ("D-1", "D-2", "D-3")]
+[{'A1': ['F-1']}, {'A1': ['F-1']}, {'A1': ['F-1']}]
+>>> from ictdesign.spaces.site_plan import butterfly
+>>> d = butterfly(site, "MH-1")
+```
+
+<!-- output: d as osp-butterfly.svg -->
+![MH-1's butterfly: its four walls unfolded about the floor, D-1's four ducts in two rows on the west wall and D-2's two ducts on the east wall, F-1 in A1 of each](images/osp-butterfly.svg)
+
+## Locate and bond it
+
+Buried plant has to be found again. [`locates`](../reference/pathways/locates.md) gives what
+each route needs to be located: tracer wire where the duct and its cables are dielectric,
+reached at every structure, and warning tape over a trenched formation, from the rule in
+[`locates.toml`](../reference/data/locates.md). The other utilities on the site go in
+`site.utilities`, each with its kind (and so its APWA color), and `locates.check` holds the
+plant to its separations from them. Here a water main crosses D-2 where it dips:
+
+```pycon
+>>> from ictdesign.pathways import locates
+>>> from ictdesign.pathways.locates import Utility
+>>> site.utilities.append(
+...     Utility("W-1", "water", ((140000, -15000), (140000, 15000)), elevation_mm=-1500, size_mm=200)
+... )
+>>> [(n.route, n.tracer, n.tracer_m, n.tape) for n in locates.locating(site)][:2]
+[('D-1', True, 50.0, True), ('D-2', True, 120.0, True)]
+>>> [p.message for p in locates.check(site)]
+['D-2 crosses water utility W-1 60.0 m from its start, 126 mm clear; it needs 300 mm.']
+```
+
+The dip is too shallow for the main. Take D-2 down 1.2 m instead of 400 mm, well under the
+main, and the crossing clears:
+
+```pycon
+>>> site.pathways[1] = replace(site.pathways[1], profile=((60, -1200),))
+>>> locates.check(site), underground.check(site)
+([], [])
+```
+
+[`osp_bonding`](../reference/pathways/osp_bonding.md) lists the bonds the plant needs: the
+strand grounded at the ends of the line, at every joint-use pole and at intervals along it, and
+splice closures and building entrances where a cable has metal in it. F-1 is all-dielectric,
+so only the strand is grounded:
+
+```pycon
+>>> from ictdesign.pathways import osp_bonding
+>>> [(b.kind, b.at) for b in osp_bonding.bonds(site)]
+[('strand', 'P-1'), ('strand', 'P-3')]
+```
+
+## The plan and the bill of materials
+
+The OSP plan draws the whole site at full size: the buildings, the structures at their size,
+the duct routes as wide as their formation, the spans dashed, the closures and the other
+utilities in their locate colors:
+
+```pycon
+>>> from ictdesign.spaces.site_plan import site_plan
+>>> d = site_plan(site)
+```
+
+<!-- output: d as osp-site-plan.svg -->
+![The North campus OSP plan: HQ at the west, MH-1 and HH-1 on the duct line, the pole line P-1 to P-3 and the Shop at the east, with the water main crossing D-2 in blue](images/osp-site-plan.svg)
+
+[`site_bom`](../reference/spaces/site_bom.md) counts what the plant is made of, through the same
+assemblies as the trays and racks inside: structures, duct, strand, guys and anchors, cable,
+closures, tracer and tape, and the bonding hardware:
+
+```pycon
+>>> from ictdesign.spaces.site_bom import bom_drawing
+>>> d = bom_drawing(site)
+```
+
+<!-- output: d as osp-bom.svg -->
+![The outside plant bill of materials, one row per part with its quantity and unit](images/osp-bom.svg)
+
+`schedules(site)` gives every schedule of this recipe as a drawn table, to put on sheets with
+[the drawing set](drawing-sets.md).
+
+## Write it to IFC
+
+[`ifc.osp`](../reference/ifc/osp.md) writes the plant as an IFC model of the site: maintenance
+and hand holes as distribution chambers, poles and guys as members, each duct as its own conduit
+segment following the profile, the strand sagged between its poles, and each cable through the
+ducts and spans it is in. It needs the `ifc` extra, as in [Model a telecom room in IFC](ifc.md):
+
+```pycon
+>>> from ictdesign.ifc.osp import osp_model
+>>> m = osp_model(site, project="North campus")
+>>> sorted({e.ifc_class for e in m.elements})
+['IfcCableCarrierSegment', 'IfcCableSegment', 'IfcDistributionChamberElement', 'IfcJunctionBox', 'IfcMember']
+```
+
+`write_osp_ifc(site, "north-campus.ifc", issued=...)` writes it through IfcOpenShell, as
+IFC4X3 (or IFC4 with `schema="IFC4"`).

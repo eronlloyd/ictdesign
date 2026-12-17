@@ -87,6 +87,9 @@ the [tutorial](../intro/tutorial01.md).
 - [Stamp a pod across a data hall](modules.md): a module of racks with its power, cooling and
   fiber taken from the catalog, stamped across a floor, rolled up against the utility, fitted
   until something breaks, shipped by road, written to IFC and sized into halls by the planner.
+- [Plan a campus's outside plant](outside-plant.md): structures and poles on a site, duct
+  routes with a profile, a pull, strand sag and clearance, pole loading, a cable routed between
+  buildings and kept in its duct, locating and bonding, the OSP prints and an IFC model.
 - [Chart a design's numbers](charts.md): bar charts (grouped, stacked or across the page)
   and line charts, layered like every other drawing and placed on a sheet beside it.
 - [Set equations on a drawing](equations.md): fractions, subscripts, powers, roots and
