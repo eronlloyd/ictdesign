@@ -6,7 +6,7 @@ authors:
 categories:
   - Research
 slug: fiber-scaling-factor
-description: "Power and cooling are planned per MW of IT load. A fiber scaling factor lets fiber and tray rise with them: across NVIDIA's DGX SuperPODs, about 600 fabric cables per MW per tier."
+description: "Power and cooling are planned per MW of IT load. A fiber scaling factor lets fiber and tray rise with them: across NVIDIA's DGX SuperPODs, about 600 fabric cables per MW per switch tier."
 tags:
   - planning
   - network
@@ -25,7 +25,7 @@ wanted a **fiber scaling factor**: one number per MW of IT that makes the fiber 
 rise in proportion with the IT load, the way power and cooling do. So we counted the fabric
 cables in six of the DGX SuperPOD generations that NVIDIA publishes reference architectures
 for, H100 through Vera Rubin, and divided by the IT load. The factor is steadier than we
-expected: about **600 fabric cables per MW of IT, per fabric tier** (480 to 781), or about
+expected: about **600 fabric cables per MW of IT, per switch tier** (480 to 781), or about
 1,150 cables and 9,200 lit fibers per MW for a two-tier Vera Rubin fabric. It is a step, not a
 constant: past the size a fabric's switches can serve in two tiers, a third tier adds half as
 many cables again.
@@ -182,8 +182,9 @@ to 40 MW:
 
 ```
 
-A square meter of tray cross-section for every 30 MW or so in two tiers, summed over every
-tray the fabric crosses at its fullest point; past 36 MW the third tier makes it every 20. In the planner, `modules.rollup` sets the same factor against a
+A square meter of tray cross-section for every 30 MW or so with two switch tiers, summed over
+every tray the fabric crosses at its fullest point; past 36 MW the third switch tier makes it
+every 20. In the planner, `modules.rollup` sets the same factor against a
 module's `tray_mm2` supply beside its power and cooling balances (see
 [Plan cable tray per MW for a GPU cluster](../../howto/tray-capacity.md)).
 
@@ -246,7 +247,9 @@ target:
 
 A 24 x 6 holds three times a 12 x 4: twice the width and, since TIA counts cable depth up to
 6 in, half as much again in depth. Divide by the factor and each generation gets the IT load
-one tray carries, per fabric tier:
+one tray carries on one route. A route carries one hop of the fabric: the row tray takes the
+cords from the nodes to their leaves, and the backbone tray the cords from the leaves to the
+spines, about the same count per MW:
 
 ```pycon
 >>> from ictdesign.draw import MUTED, Drawing, Text
@@ -258,8 +261,8 @@ one tray carries, per fabric tier:
 >>> chart = BarChart(
 ...     names,
 ...     [Series(size, values) for size, values in per_tray.items()],
-...     title="MW of IT whose fabric cords one basket tray carries, per switch tier, at 25 % fill",
-...     value_axis=Axis("MW of IT per tray, per switch tier", format="{:.1f}"),
+...     title="MW of IT whose fabric cords one basket tray carries on one route, at 25 % fill",
+...     value_axis=Axis("MW of IT per tray, on one route", format="{:.1f}"),
 ...     across=True,
 ...     value_labels=True,
 ...     width_mm=180.0,
@@ -288,9 +291,9 @@ one tray carries, per fabric tier:
 ```
 
 <!-- output: svg as fiber-scaling-trays.svg -->
-![A horizontal bar chart of six DGX SuperPOD generations, three bars each for a 12 by 4, 24 by 6 and 30 by 6 inch basket tray: the MW of IT whose fabric cords one tray carries per switch tier at 25 percent fill. 12 by 4: 1.4 for H100 to 2.3 for GB300. 24 by 6: 4.2 to 6.9. 30 by 6: 5.3 to 8.6](../images/fiber-scaling-trays.svg)
+![A horizontal bar chart of six DGX SuperPOD generations, three bars each for a 12 by 4, 24 by 6 and 30 by 6 inch basket tray: the MW of IT whose fabric cords one tray carries on one route at 25 percent fill. 12 by 4: 1.4 for H100 to 2.3 for GB300. 24 by 6: 4.2 to 6.9. 30 by 6: 5.3 to 8.6](../images/fiber-scaling-trays.svg)
 
-So a 12 x 4 basket carries about 2 MW of IT per switch tier, a 24 x 6 about 5.5 and a 30 x 6 about 7,
+So a 12 x 4 basket carries about 2 MW of IT on a route, a 24 x 6 about 5.5 and a 30 x 6 about 7,
 in NVIDIA's 3.0 mm cords. The cord is the cheapest lever there is, since its area goes with
 the square of its diameter: a 2.0 mm 8-fiber single-mode cord
 ([`data/fabric_cords.toml`](../../reference/data/fabric_cords.md) has one maker's) takes 44 % of
@@ -627,6 +630,59 @@ the planner leaves 440 m for tray after 90 % of reach, a 3 m rise and drop at ea
 
 A GB200 cord has 35 m of tray to run, and the 28 m longest link of the west-wall hall would be
 most of it: a hall twice as deep would be out of reach.
+
+## How many levels of tray
+
+A *level* is one tray stacked above another. Hold each tray to the 25 % target and the
+planner adds levels where one tray of the widest size can't take a route. Here is each route
+at its busiest point in 6 in basket: the row at its SU's network rack, and the backbone where
+every leaf-to-spine cord meets at the spines:
+
+```pycon
+>>> sizes = {"GB300": ("dgx-gb300", (4, 8, 18)), "Vera Rubin": ("dgx-vera-rubin-nvl72", (4, 8, 18))}
+>>> for name, (ra, su_counts) in sizes.items():
+...     for sus in su_counts:
+...         p = tray_capacity(ra, sus=sus, tray="basket", depth_mm=152.4)
+...         row, spines = p.route("row"), p.route("mda")
+...         print(
+...             f"{name:<10} {sus:>2} SUs {p.mw:>4g} MW: row {row.width_in} in on {row.levels},"
+...             f" at the spines {spines.width_in} in on {spines.levels} ({spines.cables:,} cords)"
+...         )
+GB300       4 SUs  4.8 MW: row 9 in on 1, at the spines 24 in on 1 (2,864 cords)
+GB300       8 SUs  9.6 MW: row 9 in on 1, at the spines 24 in on 2 (5,680 cords)
+GB300      18 SUs 21.6 MW: row 9 in on 1, at the spines 30 in on 3 (10,368 cords)
+Vera Rubin  4 SUs    8 MW: row 12 in on 1, at the spines 24 in on 2 (5,168 cords)
+Vera Rubin  8 SUs   16 MW: row 12 in on 1, at the spines 30 in on 3 (10,288 cords)
+Vera Rubin 18 SUs   36 MW: row 12 in on 1, at the spines 36 in on 5 (23,024 cords)
+
+```
+
+We put the question of a third level to the same panel. They agreed on four points.
+
+- **The rows need one level** at every size. A second row level appeared only when we derated
+  the tray for abandoned cable, and that is a housekeeping failure, not a design case.
+- **The backbone needs one or two levels.** Two 36 x 6 in levels take about 9,900 cords
+  of 3.0 mm at 25 %. A single meeting point therefore needs a third level above about 15 MW of
+  Vera Rubin or 20 MW of GB300.
+- **The single meeting point is the planner's worst case, not a layout.** It counts every
+  backbone cord in one cross-section. The spines already take four racks at 8 SUs, so a
+  backbone that reaches them from both ends, or over two to four paths, divides the peak. The
+  spine study above shows it: spreading the spines took the same 9.6 MW from 35 % to 22 % in
+  one 24 x 6 in tray, where the planner's single meeting point asks for two. Four paths take
+  36 MW of Vera Rubin as about 5,800 cords each, two levels of 3.0 mm cords or one of 2.0 mm.
+- **More than three levels is a layout fault.** Fix it with paths, spread spines, thinner
+  cords and 6 in depth, not with more steel.
+
+The panel's other reasons are physical. A level costs about 450 mm of height: a 6 in tray
+and about 300 mm of access above it. Over a 2.3 m rack, with clearance under the sprinkler
+deflectors, three levels need about 4.4 m clear before busway and cooling pipe, and a level
+above about 3.5 m needs a lift to reach. The hall already carries power and cooling overhead,
+so the fabric shouldn't take a third level of its own. A third level is worth hanging only in
+the last few meters at a concentrated spine zone, and then for trunks, which are laid once,
+not for cords, which are touched at every move.
+
+The planner doesn't yet split a route over parallel trays or paths, cap the levels at a
+ceiling, or add up a trapeze's load across levels and services; those are next.
 
 ## Trunks on the MDA route
 

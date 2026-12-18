@@ -1,9 +1,9 @@
 # Plan cable tray per MW for a GPU cluster
 
 Power is planned in MW and cooling in kW of heat; cable tray can be planned the same way. A
-rail-optimized fabric takes one scale-out cable per GPU per plane on each tier, and NVIDIA has
+rail-optimized fabric takes one scale-out cable per GPU per plane on each switch tier, and NVIDIA has
 kept that while GPU power climbed, so a fabric's cables track its IT load: about 600 per MW
-per tier across the DGX SuperPOD generations. This recipe sizes the tray a fabric takes per
+per switch tier across the DGX SuperPOD generations. This recipe sizes the tray a fabric takes per
 route class with [`planning.trays`](../reference/planning/trays.md), checks the routed lengths
 against reach once a layout exists, and rolls the tray up with power and cooling in a
 [module](modules.md). It builds on
@@ -34,7 +34,7 @@ mda fabric 2864 36 in x 1 21.8 450.0
 
 The `row` route is one SU's node cables where they reach the SU's network rack: the compute
 fabric and each compute tray's two Ethernet ports. The `mda` route is every leaf's spine links
-and the Ethernet leaves' uplinks, where they reach the spines. A three-tier fabric (DGX GB200)
+and the Ethernet leaves' uplinks, where they reach the spines. A fabric with three switch tiers (DGX GB200)
 adds a `core` route; `oob="row"` puts each rack's Cat6 management cords on the row route
 instead of a switch in the rack. Each route gives its media's reach, 90 % of it as NVIDIA asks,
 and the horizontal route left after the rise and drop at both ends and the slack.
@@ -54,7 +54,7 @@ hall needs its indoor-listed sibling, and its bend radius has to clear the tray'
 
 ## Compare the generations
 
-The cables per MW per tier hold from 1 SU to 8 within a generation and stay close across
+The cables per MW per switch tier hold from 1 SU to 8 within a generation and stay close across
 them; one 12 × 4 in ladder carries about 1.5 to 2 MW of IT on either route:
 
 ```pycon
