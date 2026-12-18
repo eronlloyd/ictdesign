@@ -32,7 +32,7 @@ from ..draw.partmap import PartMap
 
 __all__ = ["FORMAT", "INTENTS", "VERSION", "Label", "Synthetic", "synth"]
 
-VERSION = 1  # bump whenever the same seed would give a different sheet or labels
+VERSION = 2  # bump whenever the same seed would give a different sheet or labels
 FORMAT = "ictdesign-synthetic-markups"
 INTENTS = ("move", "add", "remove", "relabel", "resize", "question", "approve", "info")
 

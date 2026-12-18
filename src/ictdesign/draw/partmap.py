@@ -65,6 +65,7 @@ class Part:
     box_mm: Box = (0.0, 0.0, 0.0, 0.0)
     title: str = ""
     view: str = ""
+    seal: str = field(default="", compare=False)  # its fingerprint (markups.seal)
 
     @property
     def center_mm(self) -> tuple[float, float]:
@@ -118,6 +119,8 @@ class Page:
     size_mm: tuple[float, float] = (0.0, 0.0)
     views: tuple[View, ...] = ()
     parts: tuple[Part, ...] = ()
+    seal: str = field(default="", compare=False)  # the page's fingerprint (markups.seal)
+    objects: int = field(default=0, compare=False)  # how many objects it covers
 
     def part(self, id: str) -> Part | None:
         """The part with this id, or None."""
@@ -169,15 +172,25 @@ class PartMap:
         return cls.from_dict(json.loads(text))
 
 
+def _part_dict(q: Part) -> dict:
+    d = {"id": q.id, "kind": q.kind, "title": q.title, "box_mm": list(q.box_mm),
+         "view": q.view}  # fmt: skip
+    if q.seal:
+        d["seal"] = q.seal
+    return d
+
+
 def _page_dict(p: Page) -> dict:
-    return {
+    d = {
         "index": p.index, "sheet": p.sheet, "size_mm": list(p.size_mm),
         "views": [{"number": v.number, "title": v.title, "box_mm": list(v.box_mm),
                    "scale": v.scale, "ratio": v.ratio, "transform": list(v.transform),
                    "units": v.units, "ref": v.ref} for v in p.views],
-        "parts": [{"id": q.id, "kind": q.kind, "title": q.title, "box_mm": list(q.box_mm),
-                   "view": q.view} for q in p.parts],
+        "parts": [_part_dict(q) for q in p.parts],
     }  # fmt: skip
+    if p.seal:
+        d["seal"] = {"sha256": p.seal, "objects": p.objects, "method": "ictdesign-seal-1"}
+    return d
 
 
 def _page_from(d: dict) -> Page:
@@ -186,9 +199,11 @@ def _page_from(d: dict) -> Page:
                        v.get("title", ""), v.get("units", "mm"), v.get("ref", ""))
                   for v in d.get("views", ()))  # fmt: skip
     parts = tuple(Part(q["id"], q.get("kind", ""), tuple(q["box_mm"]), q.get("title", ""),
-                       q.get("view", "")) for q in d.get("parts", ()))  # fmt: skip
+                       q.get("view", ""), q.get("seal", ""))
+                  for q in d.get("parts", ()))  # fmt: skip
+    sealed = d.get("seal") or {}
     return Page(int(d["index"]), d.get("sheet", ""), tuple(d.get("size_mm", (0.0, 0.0))),
-                views, parts)  # fmt: skip
+                views, parts, sealed.get("sha256", ""), int(sealed.get("objects", 0)))  # fmt: skip
 
 
 IDENTITY_T = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
