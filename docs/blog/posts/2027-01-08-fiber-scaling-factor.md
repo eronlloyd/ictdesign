@@ -631,9 +631,10 @@ the planner leaves 440 m for tray after 90 % of reach, a 3 m rise and drop at ea
 A GB200 cord has 35 m of tray to run, and the 28 m longest link of the west-wall hall would be
 most of it: a hall twice as deep would be out of reach.
 
-## How many levels of tray
+## How many paths and levels of tray
 
-A *level* is one tray stacked above another. Hold each tray to the 25 % target and the
+A *level* is one tray stacked above another; a *path* is one run of tray by its own way, so
+a route can take several paths of so many levels each. Hold each tray to the 25 % target and the
 planner adds levels where one tray of the widest size can't take a route. Here is each route
 at its busiest point in 6 in basket: the row at its SU's network rack, and the backbone where
 every leaf-to-spine cord meets at the spines:
@@ -656,6 +657,34 @@ Vera Rubin  8 SUs   16 MW: row 12 in on 1, at the spines 30 in on 3 (10,288 cord
 Vera Rubin 18 SUs   36 MW: row 12 in on 1, at the spines 36 in on 5 (23,024 cords)
 
 ```
+
+That is every route on one path. `backbone_paths` splits the backbone over parallel paths
+where it meets the spines (2 for a backbone that reaches them from both ends), and
+`row_paths` splits an SU's cords at its network rack (2 for tray over both aisles beside it).
+Each path carries an even share and is sized on its own:
+
+```pycon
+>>> heads = ["1 path", "2 paths", "3 paths", "4 paths"]
+>>> print(" " * 19 + "".join(f"{h:<14}" for h in heads).rstrip())
+                   1 path        2 paths       3 paths       4 paths
+>>> for name, (ra, su_counts) in sizes.items():
+...     for sus in su_counts[1:]:
+...         cells = []
+...         for paths in (1, 2, 3, 4):
+...             p = tray_capacity(ra, sus=sus, tray="basket", depth_mm=152.4, backbone_paths=paths)
+...             r = p.route("mda")
+...             cells.append(f"{r.width_in} in on {r.levels}")
+...         print(f"{name:<10} {p.mw:>4g} MW " + "".join(f"{c:<14}" for c in cells).rstrip())
+GB300       9.6 MW 24 in on 2    24 in on 1    18 in on 1    12 in on 1
+GB300      21.6 MW 30 in on 3    24 in on 2    30 in on 1    24 in on 1
+Vera Rubin   16 MW 30 in on 3    24 in on 2    30 in on 1    24 in on 1
+Vera Rubin   36 MW 36 in on 5    30 in on 3    30 in on 2    24 in on 2
+
+```
+
+Each cell is one path's tray: "24 in on 2" is 24 in basket on two levels, on each path. Two paths take every
+hall but 36 MW of Vera Rubin to two levels, and three take most to one. The row needs no
+second path: an SU's cords fit one 9 or 12 in basket, and two paths of 6 in carry them too.
 
 We put the question of a third level to the same panel. They agreed on four points.
 
@@ -680,6 +709,60 @@ above about 3.5 m needs a lift to reach. The hall already carries power and cool
 so the fabric shouldn't take a third level of its own. A third level is worth hanging only in
 the last few meters at a concentrated spine zone, and then for trunks, which are laid once,
 not for cords, which are touched at every move.
+
+### When the backbone has only one path
+
+Some halls can't divide the peak: the spines sit in one network room, and one corridor or
+one penetration joins it to the rows. Then every leaf-to-spine link crosses the same cross-
+section, and the levers are what crosses it and how full it may get. Here are the 36 MW of
+Vera Rubin over one path:
+
+```pycon
+>>> levers = {
+...     "3.0 mm cords, 25 %": {},
+...     "3.0 mm cords, 40 %": {"fill_fraction": 0.4},
+...     "2.0 mm cords, 25 %": {"fabric_cord": "mpo8-cord-2mm"},
+...     "2.0 mm cords, 40 %": {"fabric_cord": "mpo8-cord-2mm", "fill_fraction": 0.4},
+...     "144F trunks, 25 %": {"mda": "edge-mtp-trunk-144", "trunk_pairs": 1},
+...     "1,728F ribbon, 25 %": {"mda": "corning-rocketribbon-xd-1728", "trunk_pairs": 1},
+...     "3,456F ribbon, 25 %": {"mda": "corning-rocketribbon-xd-3456", "trunk_pairs": 1},
+... }
+>>> for lever, kw in levers.items():
+...     p = tray_capacity("dgx-vera-rubin-nvl72", sus=18, tray="basket", depth_mm=152.4, **kw)
+...     r = p.route("mda")
+...     print(f"{lever:<20} {r.cables:>6,} cables: {r.width_in} in tray on {r.levels}")
+3.0 mm cords, 25 %   23,024 cables: 36 in tray on 5
+3.0 mm cords, 40 %   23,024 cables: 36 in tray on 3
+2.0 mm cords, 25 %   23,024 cables: 30 in tray on 3
+2.0 mm cords, 40 %   23,024 cables: 24 in tray on 2
+144F trunks, 25 %     1,280 cables: 36 in tray on 5
+1,728F ribbon, 25 %     107 cables: 36 in tray on 1
+3,456F ribbon, 25 %      54 cables: 30 in tray on 1
+
+```
+
+`trunk_pairs=1` pools every link into trunks between two patch fields, one by the rows and
+one by the spines, each cross-connected to its racks; by default each network rack and spine
+rack pair gets its own trunks, which leaves high-count trunks mostly dark. Only the
+high-count ribbon takes the path to one level, and it has costs:
+
+- **Listing and bend.** The ribbon cables we have data for are listed for outdoor use, so
+  the hall needs their indoor-listed siblings, and a 1,728-fiber cable bends no tighter than
+  302 mm, which the path's fittings have to allow.
+- **Patch fields.** About 166,000 lit fibers end at each patch field, plus the front-end
+  uplinks. At a few hundred fibers a rack unit that is several racks at each end. This is
+  our estimate; the planner doesn't count patch field rack units yet.
+- **Loss.** Two more mated pairs on every link, about 1 dB at our planning figure.
+- **Install.** Ribbon this size is spliced or pre-terminated into high-density frames,
+  not plugged.
+
+Raising the fill to 40 % is the cheap lever and the risky one. A GPU backbone is built once
+for its generation, and NVIDIA's guides allow up to 50 %, but a refresh needs room for the
+next generation to go in before the old one comes out. At 40 % there is none, so the old
+cords have to come out first, which is exactly the abandoned-cable risk above. 2.0 mm cords
+at 25 % take three levels and leave the room. With one path the answer is ribbon trunks
+between patch fields, or a third and fourth level over the last stretch to the spines. Plan
+for the levels' height, load and access, and don't let cords sit above the second level.
 
 The planner doesn't yet split a route over parallel trays or paths, cap the levels at a
 ceiling, or add up a trapeze's load across levels and services; those are next.

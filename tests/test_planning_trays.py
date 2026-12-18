@@ -333,3 +333,44 @@ def test_pulled_needs_a_trunk_and_room_for_its_grip():
     with pytest.raises(PlanningError, match="can't pass"):
         tray_capacity("dgx-gb300", sus=8, mda="edge-mtp-trunk-144", pulled=True,
                       depth_mm=50.8)  # fmt: skip
+
+
+def test_pooled_trunks_run_between_one_pair_of_patch_fields():
+    kw = {"sus": 18, "tray": "basket", "depth_mm": 152.4, "mda": "corning-rocketribbon-xd-1728"}
+    per_pair = tray_capacity("dgx-vera-rubin-nvl72", **kw)
+    pooled = tray_capacity("dgx-vera-rubin-nvl72", trunk_pairs=1, **kw)
+    links = pooled.spine_links
+    # 216 links of 8 lit fibers a 1,728-fiber trunk, pooled: ceil(links / 216) trunks.
+    spine = next(n for label, n, _ in pooled.route("mda").kinds if label.startswith("spine"))
+    assert spine == math.ceil(links / 216)
+    assert pooled.route("mda").cables < per_pair.route("mda").cables
+    assert pooled.route("mda").levels == 1
+    assert any("between two patch fields" in n for n in pooled.notes)
+    with pytest.raises(PlanningError, match="trunk_pairs"):
+        tray_capacity("dgx-vera-rubin-nvl72", trunk_pairs=0, **kw)
+
+
+def test_backbone_paths_share_the_spine_links():
+    kw = {"sus": 18, "tray": "basket", "depth_mm": 152.4}
+    one = tray_capacity("dgx-vera-rubin-nvl72", **kw).route("mda")
+    four = tray_capacity("dgx-vera-rubin-nvl72", backbone_paths=4, **kw).route("mda")
+    assert (one.paths, four.paths) == (1, 4)
+    assert four.cables == pytest.approx(one.cables / 4, abs=len(one.kinds))
+    assert (one.width_in, one.levels) == (36, 5)
+    assert (four.width_in, four.levels) == (24, 2)
+
+
+def test_row_paths_split_an_sus_cords_and_keep_the_tray_per_mw():
+    kw = {"sus": 8, "tray": "basket", "depth_mm": 152.4}
+    one = tray_capacity("dgx-gb300", **kw)
+    two = tray_capacity("dgx-gb300", row_paths=2, **kw)
+    assert two.route("row").cables == one.route("row").cables / 2
+    assert two.route("row").width_in < one.route("row").width_in
+    assert two.mm2_per_mw("row") >= one.mm2_per_mw("row") * 0.5
+
+
+def test_paths_must_be_in_range():
+    with pytest.raises(PlanningError, match="paths"):
+        tray_capacity("dgx-gb300", sus=8, backbone_paths=0)
+    with pytest.raises(PlanningError, match="paths"):
+        tray_capacity("dgx-gb300", sus=8, row_paths=17)
