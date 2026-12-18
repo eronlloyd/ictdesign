@@ -14,6 +14,11 @@ class carries and the tray they need:
 * ``oob``: one rack's management cords, when its OOB switch is in the row rather than in the
   rack.
 
+``fiber_scaling(ra)`` gives the same counts as one factor per MW of IT load, the fabric's
+fiber scaling factor, so fiber and tray rise with the IT load in proportion, as power and
+cooling do. A ``Derating`` takes off what poor cable management costs: abandoned cable left in
+the tray and slack coiled in it.
+
 ``route_loads(topology, layout)`` is the exact version once a layout exists: it routes the
 fabric's cables through the layout's pathways with ``routing.demand`` and reports, per route
 class, the longest routed cable against 90 % of its optic's reach, the fullest run it passes
@@ -35,6 +40,9 @@ each is computed from those counts, so it follows the data.
 ([2304, 560], 36, 1)
 >>> plan.cables_per_mw_per_tier, plan.mw_per_tray("row")
 (480.0, 1.52)
+>>> f = fiber_scaling("dgx-gb300")
+>>> f.cables_per_mw, f.fibers_per_mw, round(f.tray_mm2_per_mw)
+(960.0, 11520.0, 27143)
 """
 
 import math
@@ -51,8 +59,8 @@ from ..precision import EPS
 from ..units import in_to_mm
 from .reference import PlanningError, system
 
-__all__ = ["ROUTES", "Cord", "RouteCheck", "RouteLoad", "TrayPlan", "cord", "cords", "route_loads",
-           "tray_capacity"]  # fmt: skip
+__all__ = ["ROUTES", "Cord", "Derating", "FiberScaling", "RouteCheck", "RouteLoad", "TrayPlan",
+           "cord", "cords", "fiber_scaling", "route_loads", "tray_capacity"]  # fmt: skip
 
 ROUTES = ("row", "mda", "core", "oob")
 REACH_SHARE = 0.9  # NVIDIA: keep every run under 90 % of the media's maximum
@@ -105,6 +113,95 @@ def cord(slug: str) -> Cord:
 
 
 @dataclass(frozen=True, slots=True)
+class Derating:
+    """What poor cable management takes from a tray's capacity.
+
+    ``abandoned_fraction`` is the share of the tray's cross-section already taken by abandoned
+    cable: 0.25 is a whole fabric generation left in place in a tray sized at 25 % fill. Dead
+    cable counts toward fill as live cable does, so it comes off the fill the plan sizes to.
+    NEC 770.25 and 800.25 require accessible abandoned cable to be removed.
+
+    ``coil_slack_m`` is the slack stored on each cord as a coil laid in the tray, ``coil_mm``
+    the coil's diameter and ``coiled_fraction`` the share of the route's cords coiled at the
+    same stretch. A coil crosses the tray's cross-section twice a loop, so where it lies the
+    cord takes ``passes`` cords' area. The tray is sized for that stretch, its fullest.
+
+    >>> d = Derating(abandoned_fraction=0.1, coil_slack_m=1.0, coil_mm=300.0)
+    >>> round(d.passes, 2), round(d.factor(0.25), 2)
+    (3.12, 0.19)
+    """
+
+    abandoned_fraction: float = 0.0
+    coil_slack_m: float = 0.0
+    coil_mm: float = 300.0
+    coiled_fraction: float = 1.0
+
+    def __post_init__(self):
+        if not 0 <= self.abandoned_fraction < 0.5:
+            raise PlanningError("abandoned_fraction must be at least 0 and under 0.5, the most "
+                                "a tray may be filled (TIA-569, NEC 392.22(A)).")  # fmt: skip
+        if self.coil_slack_m < 0:
+            raise PlanningError("coil_slack_m can't be negative.")
+        if self.coil_mm <= 0:
+            raise PlanningError("coil_mm must be above 0.")
+        if not 0 <= self.coiled_fraction <= 1:
+            raise PlanningError("coiled_fraction must be from 0 to 1.")
+
+    @property
+    def passes(self) -> float:
+        """The cords' worth of cross-section one coiled cord takes where its coil lies."""
+        return 1 + 2 * self.coil_slack_m * 1000 / (math.pi * self.coil_mm)
+
+    @property
+    def slack_multiplier(self) -> float:
+        """How much the route's cord area grows where the coils lie."""
+        return 1 + self.coiled_fraction * (self.passes - 1)
+
+    def live_fill(self, fill_fraction: float) -> float:
+        """The fill left for live cable once the abandoned cable is counted.
+
+        Parameters
+        ----------
+        fill_fraction
+            The fill the tray is sized to.
+
+        Returns
+        -------
+        float
+            The fill left for live cable.
+
+        Raises
+        ------
+        PlanningError
+            The abandoned cable already takes all of it.
+        """
+        live = fill_fraction - self.abandoned_fraction
+        if live <= EPS:
+            raise PlanningError(f"Abandoned cable at {self.abandoned_fraction:.0%} of the tray "
+                                f"takes all of a {fill_fraction:.0%} fill: remove it (NEC "
+                                "770.25, 800.25) or size to a higher fill.")  # fmt: skip
+        return live
+
+    def factor(self, fill_fraction: float) -> float:
+        """The share of a clean tray's capacity left at ``fill_fraction``.
+
+        Parameters
+        ----------
+        fill_fraction
+            The fill the tray is sized to.
+
+        Returns
+        -------
+        float
+            The share, 1 for a clean tray.
+        """
+        return self.live_fill(fill_fraction) / fill_fraction / self.slack_multiplier
+
+
+CLEAN = Derating()
+
+
+@dataclass(frozen=True, slots=True)
 class RouteLoad:
     """What one route class carries at its busiest point, and the tray it needs: the cables
     (``cables``, of ``kinds``: label, count, outside diameter), their cross-section
@@ -139,8 +236,8 @@ class RouteLoad:
 class TrayPlan:
     """A fabric's tray capacity: the generation (``ra``), its size (``sus``, ``racks``,
     ``gpus``, IT load ``mw``), the load per route class (``routes``), the fabric links per
-    tier (``node_links``, ``spine_links``, ``core_links``) and the assumptions it made
-    (``notes``)."""
+    tier (``node_links``, ``spine_links``, ``core_links``), the assumptions it made
+    (``notes``) and the ``derating`` it sized the tray with."""
 
     ra: str
     sus: int
@@ -154,6 +251,7 @@ class TrayPlan:
     core_links: int
     routes: tuple[RouteLoad, ...]
     notes: tuple[str, ...]
+    derating: Derating = CLEAN
 
     def route(self, name: str) -> RouteLoad:
         """A route class by name (``row``, ``mda``, ``core``, ``oob``)."""
@@ -223,7 +321,7 @@ def tray_capacity(ra: str, *, mw: float | None = None, sus: int | None = None,
                   oob: str = "in-rack", mda: str = "mpo12-cord",
                   ethernet_ports: int | None = None, rack_kw: float | None = None,
                   load_factor: float = 1.0, ends_m: float = 3.0,
-                  slack_m: float = 2.0) -> TrayPlan:  # fmt: skip
+                  slack_m: float = 2.0, derating: Derating | None = None) -> TrayPlan:  # fmt: skip
     """The tray a fabric of ``data/superpods.toml`` takes, per route class.
 
     Parameters
@@ -260,6 +358,9 @@ def tray_capacity(ra: str, *, mw: float | None = None, sus: int | None = None,
         The cord's rise or drop between port and tray at each end, for the reach budget.
     slack_m
         The slack left on each cable, for the reach budget.
+    derating
+        Abandoned cable and slack coils in the tray, which the tray is sized around; none by
+        default.
 
     Returns
     -------
@@ -284,12 +385,19 @@ def tray_capacity(ra: str, *, mw: float | None = None, sus: int | None = None,
         raise PlanningError(f"oob must be 'in-rack' or 'row', not {oob!r}.")
     if not 0 < load_factor <= 1:
         raise PlanningError("load_factor must be above 0 and at most 1.")
+    derating = derating or CLEAN
+    live_fill = derating.live_fill(fill_fraction)
     row = rows[ra]
     kw, kw_note = _rack_kw(ra, row, rack_kw)
     kw *= load_factor
     racks_per_su = math.ceil(row["nodes_per_su"] / row["nodes_per_rack"])
     su_mw = racks_per_su * kw / 1000
     notes = [kw_note + (f", at {load_factor:g} of it" if load_factor != 1 else "")]
+    if derating != CLEAN:
+        notes.append(f"derated to {derating.factor(fill_fraction):.0%} of a clean tray: "
+                     f"{derating.abandoned_fraction:.0%} abandoned, {derating.coil_slack_m:g} m "
+                     f"coils of {derating.coil_mm:g} mm on {derating.coiled_fraction:.0%} of "
+                     "the cords")  # fmt: skip
     if sus is None:
         sus = max(1, math.ceil(mw / su_mw - EPS))
         notes.append(f"{mw:g} MW rounds up to {sus} SUs of {su_mw:g} MW")
@@ -307,10 +415,12 @@ def tray_capacity(ra: str, *, mw: float | None = None, sus: int | None = None,
     routes = []
 
     def load(name, per, parts, reach):
-        lines = [CableLine.custom(od, n, weight_kg_per_m=wt, label=label)
+        m = derating.slack_multiplier
+        lines = [CableLine.custom(od, math.ceil(n * m), weight_kg_per_m=wt, label=label)
                  for label, n, od, wt in parts if n]  # fmt: skip
         area = sum(math.pi / 4 * od**2 * n for _, n, od, _ in parts)
-        w_in, levels, pct = _fit(area, fill_fraction, depth_mm, tray, lines)
+        w_in, levels, pct = _fit(area * m, live_fill, depth_mm, tray, lines)
+        pct = round(pct + derating.abandoned_fraction * 100, 1)
         weight = sum(n * wt for _, n, _, wt in parts if wt) / levels
         usable = horizontal = None
         if reach is not None:
@@ -318,7 +428,7 @@ def tray_capacity(ra: str, *, mw: float | None = None, sus: int | None = None,
             horizontal = round(usable - 2 * ends_m - slack_m, 1)
         routes.append(RouteLoad(
             name, per, tuple((label, n, od) for label, n, od, _ in parts if n), round(area, 1),
-            round(area / fill_fraction, 1), w_in, in_to_mm(w_in), levels, pct, round(weight, 2),
+            round(area * m / live_fill, 1), w_in, in_to_mm(w_in), levels, pct, round(weight, 2),
             reach, usable, horizontal))  # fmt: skip
 
     # Row: one SU's node cables at its network rack.
@@ -381,7 +491,135 @@ def tray_capacity(ra: str, *, mw: float | None = None, sus: int | None = None,
         load("core", "fabric", core, fabric_reach)
     return TrayPlan(ra, sus, racks, gpus, round(racks * kw / 1000, 3), kw, fill_fraction,
                     c.node_links, c.spine_links, c.core_links, tuple(routes),
-                    tuple(notes))  # fmt: skip
+                    tuple(notes), derating)  # fmt: skip
+
+
+@dataclass(frozen=True, slots=True)
+class FiberScaling:
+    """A fabric generation's fiber scaling factor: what its compute fabric takes per MW of IT
+    load, so fiber and tray are planned in proportion to the IT load, as power and cooling
+    are.
+
+    ``cables_per_tier_per_mw`` is the node-to-leaf cables per MW; ``tiers`` the fabric's
+    tiers; ``cables_per_mw`` and ``fibers_per_mw`` (fiber strands, ``fibers_per_link`` a link)
+    count every tier. ``cord_mm2_per_mw`` is those cords' cross-section and
+    ``tray_mm2_per_mw`` the tray they take at ``fill_fraction`` with ``derating``
+    (``derating_factor`` of a clean tray's capacity). ``mw`` is the size the factor was read
+    at.
+    """
+
+    ra: str
+    name: str
+    mw: float
+    tiers: int
+    fibers_per_link: int
+    cables_per_tier_per_mw: float
+    cables_per_mw: float
+    fibers_per_mw: float
+    cord_mm2_per_mw: float
+    tray_mm2_per_mw: float
+    fill_fraction: float
+    derating: Derating
+    derating_factor: float
+
+    def demand(self, mw: float) -> tuple[int, int, float]:
+        """The compute fabric's cables, fibers and tray area (mm²) at ``mw`` of IT load.
+
+        Parameters
+        ----------
+        mw
+            The IT load.
+
+        Returns
+        -------
+        tuple[int, int, float]
+            Cables, fiber strands and tray area in mm².
+        """
+        return (math.ceil(self.cables_per_mw * mw), math.ceil(self.fibers_per_mw * mw),
+                round(self.tray_mm2_per_mw * mw))  # fmt: skip
+
+    def mw_per_tray(self, width_in: float = 12, depth_in: float = 4, tiers: int = 1) -> float:
+        """The IT load whose cords ``tiers`` of the fabric fit in one tray.
+
+        Parameters
+        ----------
+        width_in
+            The tray's width.
+        depth_in
+            The tray's usable depth (counted to 6 in at most).
+        tiers
+            The fabric tiers sharing the tray: 1 for a route that carries one, such as the row
+            route.
+
+        Returns
+        -------
+        float
+            The IT load, in MW.
+        """
+        per_tier = self.tray_mm2_per_mw * self.tiers_share(tiers)
+        return round(_tray_mm2(in_to_mm(width_in), in_to_mm(depth_in)) / per_tier, 2)
+
+    def tiers_share(self, tiers: int) -> float:
+        """The share of the factor that ``tiers`` of the fabric's tiers take."""
+        if not 1 <= tiers <= self.tiers:
+            raise PlanningError(f"tiers must be from 1 to {self.tiers}, not {tiers}.")
+        return tiers / self.tiers
+
+
+def fiber_scaling(ra: str, *, sus: int = 4, fill_fraction: float = 0.25,
+                  derating: Derating | None = None, rack_kw: float | None = None,
+                  load_factor: float = 1.0) -> FiberScaling:  # fmt: skip
+    """A generation's fiber scaling factor: its compute fabric's cables, fibers and tray per MW
+    of IT load, read at ``sus`` scalable units.
+
+    The factor counts the compute fabric's links, every tier, each an MPO-12 cord of
+    ``data/fabric_cords.toml``. Node Ethernet, storage and management add to it, as
+    ``tray_capacity`` counts them per route.
+
+    >>> f = fiber_scaling("dgx-vera-rubin-nvl72")
+    >>> f.cables_per_tier_per_mw, f.tiers, f.mw_per_tray(24, 6)
+    (576.0, 2, 5.7)
+    >>> f.demand(10)
+    (11520, 138240, 325720)
+    >>> old = Derating(abandoned_fraction=0.1)
+    >>> fiber_scaling("dgx-vera-rubin-nvl72", derating=old).mw_per_tray(24, 6)
+    3.42
+
+    Parameters
+    ----------
+    ra
+        The generation, a row of ``data/superpods.toml``.
+    sus
+        The size to read the factor at (four SUs by default).
+    fill_fraction
+        The fill to size the tray at.
+    derating
+        Abandoned cable and slack coils in the tray.
+    rack_kw
+        A compute rack's IT load, in place of ``data/planning.toml``'s.
+    load_factor
+        The share of the rack's design maximum to plan on.
+
+    Returns
+    -------
+    FiberScaling
+        The factor.
+    """
+    derating = derating or CLEAN
+    p = tray_capacity(ra, sus=sus, fill_fraction=fill_fraction, rack_kw=rack_kw,
+                      load_factor=load_factor, derating=derating)  # fmt: skip
+    row = superpods()[ra]
+    o = optic_row(row["optic"])
+    per_link = o["fibers_per_connector"] * o["connectors"]
+    links = p.node_links + p.spine_links + p.core_links
+    tiers = 2 + bool(p.core_links)
+    cord_mm2 = cord("mpo12-cord").area_mm2 * links / p.mw
+    tray_mm2 = cord_mm2 * derating.slack_multiplier / derating.live_fill(fill_fraction)
+    return FiberScaling(ra, row["name"], p.mw, tiers, per_link,
+                        p.cables_per_mw_per_tier, round(links / p.mw, 1),
+                        round(links * per_link / p.mw, 1), round(cord_mm2, 1),
+                        round(tray_mm2, 1), fill_fraction, derating,
+                        round(derating.factor(fill_fraction), 3))  # fmt: skip
 
 
 _TIER_ROUTE = {frozenset({"server", "leaf"}): "row", frozenset({"leaf", "spine"}): "mda",

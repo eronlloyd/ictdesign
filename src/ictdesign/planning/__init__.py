@@ -13,7 +13,7 @@
 * ``graphs``: the plan as space, power, cooling and network graphs, with single points of
   failure, disjoint paths and N−1 failure analysis, and export to NetworkX or Topologic.
 * ``trays``: the cable tray an AI fabric takes per route class, sized per MW of IT load like
-  power and cooling (``tray_capacity``).
+  power and cooling (``tray_capacity``), and its fiber scaling factor (``fiber_scaling``).
 
 The roadmap for the planning tool is #197.
 """
