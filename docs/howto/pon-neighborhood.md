@@ -15,26 +15,46 @@ standards, the products' data sheets and the real streets.
 
 ## The neighborhood
 
-[`neighborhood`](../reference/spaces/streets.md) makes a fictional one: a pseudo-grid of
-gently curving streets, each block split into two rows of lots of random frontage and depth,
-some blocks or block faces zoned commercial or industrial with larger lots, some lots left
-vacant, and a central office on a lot of its own along the collector street. The same seed
-always gives the same neighborhood:
+[`town`](../reference/spaces/towns.md) makes a fictional one, laid out the way towns in the
+mid-Atlantic grew, oldest layer first: a tight core grid turned off north, numbered streets one
+way and named ones the other with `Main St` down the middle, two rows of narrow rowhouse lots
+back to back in each block with an alley between them and shops on `Main St`; an old pike
+running diagonally through the grid with storefronts in the core and larger commercial lots out
+of town; a rail line past the south of the core with `Railroad Ave` and its industrial lots
+beside it, and a creek down the west side; and post-war suburban pods off the core, each on a
+curving collector with loop streets and cul-de-sacs off it and wider lots, pie-shaped round
+each cul-de-sac's bulb. Some lots are left vacant, and the central office stands on a lot of
+its own on `Main St`. The same seed always gives the same town:
 
 ```pycon
 >>> from collections import Counter
->>> from ictdesign.spaces.streets import neighborhood
->>> site = neighborhood(1000, seed=0)
+>>> from ictdesign.spaces.towns import town
+>>> site = town(1000, seed=0)
 >>> len(site.parcels), len(site.streets), site.buildings[0].name
-(1001, 17, 'CO')
+(1001, 55, 'CO')
+>>> Counter(s.kind for s in site.streets)
+Counter({'local': 39, 'collector': 10, 'alley': 3, 'arterial': 1, 'rail': 1, 'creek': 1})
 >>> Counter(p.use for p in site.parcels)
-Counter({'residential': 939, 'commercial': 53, 'industrial': 8, 'central office': 1})
->>> p = site.parcels[0]
->>> p.id, p.address, p.use, round(p.area_m2)
-('P-0001', '100 Ash St', 'residential', 856)
+Counter({'residential': 913, 'commercial': 79, 'industrial': 8, 'central office': 1})
+>>> for p in site.parcels[0], site.parcels[500]:
+...     print(p.id, p.address, p.use, round(p.area_m2))
+P-0001 101 North St residential 192
+P-0501 904 Meadowbrook Rd residential 938
 >>> co = site.parcels[-1]
 >>> co.id, co.address, co.use
-('P-CO', '211 Fir St', 'central office')
+('P-CO', '206 Main St', 'central office')
+```
+
+The rail line and the creek are on the site for the plan to show and for routes to cross, never
+to follow: only the kinds in [`ROUTED`](../reference/spaces/streets.md) (arterial, collector,
+local and alley) carry cable. [`check`](../reference/spaces/towns.md) warns of a base map that
+lacks a layer of the pattern, as a bent grid lacks alleys, an arterial, a barrier, cul-de-sacs
+and loops:
+
+```pycon
+>>> from ictdesign.spaces.towns import check
+>>> check(site)
+[]
 ```
 
 The thousand parcels to serve come with one more, the central office's own, which the design
@@ -62,7 +82,7 @@ one where a cable may turn any way, as at a hand hole, so the engine's own searc
 >>> g = build(site, stops)
 >>> r = g.route("CO", "P-0003")
 >>> round(r.length_mm / 1000, 1), list(dict.fromkeys(e.key for e in r.edges))
-(1008.3, ['lateral:CO', 'street:Fir St', 'street:2nd Ave', 'street:Ash St', 'lateral:P-0003'])
+(252.1, ['lateral:CO', 'street:Main St', 'street:2nd St', 'street:North St', 'lateral:P-0003'])
 ```
 
 ## The design
@@ -80,7 +100,7 @@ working fibers leave at least 15 % of its count dark:
 >>> from ictdesign.network.pon.ftth import design
 >>> d = design(site, pon_class="xgs-pon-n1", spare_pct=15)
 >>> len(d.onts), len(d.fats), len(d.fdhs), len(d.splice_cases), len(d.splitters), d.olts
-(1000, 188, 7, 3, 42, 4)
+(1000, 214, 8, 3, 41, 4)
 ```
 
 The cable schedule lists each feeder and distribution cable, its fiber count and the fibers it
@@ -93,17 +113,17 @@ distribution cable every port of the FATs on it:
 ('Cable', 'Level', 'From', 'To', 'Fibers', 'Working', 'Length (m)')
 >>> for row in cable_schedule(d)[:6]:
 ...     print(row)
-('F1-1', 'F1', 'CO', 'SC-1', 24, 12, '29')
-('F2-2', 'F2', 'SC-1', 'FDH-2', 12, 6, '264')
-('F2-3', 'F2', 'SC-1', 'FDH-3', 12, 6, '599')
-('F1-2', 'F1', 'CO', 'SC-2', 24, 12, '279')
-('F2-5', 'F2', 'SC-2', 'FDH-5', 12, 6, '301')
-('F2-4', 'F2', 'SC-2', 'FDH-4', 12, 6, '426')
+('F1-1', 'F1', 'CO', 'SC-1', 24, 16, '125')
+('F2-6', 'F2', 'SC-1', 'FDH-6', 12, 5, '454')
+('F2-1', 'F2', 'SC-1', 'FDH-1', 12, 6, '74')
+('F2-3', 'F2', 'SC-1', 'FDH-3', 12, 5, '10')
+('F1-2', 'F1', 'CO', 'SC-2', 12, 10, '230')
+('F2-2', 'F2', 'SC-2', 'FDH-2', 12, 5, '168')
 ```
 
 ## The route plan
 
-[`route_plan`](../reference/network/pon/ftth_views.md) draws it at 1:5000: the F1 feeders in
+[`route_plan`](../reference/network/pon/ftth_views.md) draws it, here at 1:7500: the F1 feeders in
 black, the F2s in brown, each hub's distribution cables and drops in its own color, the splice
 cases, hubs and FATs, and each lot tinted by its use. Each cabling level is a layer of its own
 (F1 feeder, F2 feeder, Distribution, Drops), so a PDF of the plan
@@ -111,11 +131,11 @@ cases, hubs and FATs, and each lot tinted by its use. Each cabling level is a la
 
 ```pycon
 >>> from ictdesign.network.pon.ftth_views import route_plan
->>> plan = route_plan(d)
+>>> plan = route_plan(d, scale=7500)
 ```
 
 <!-- output: plan as pon-neighborhood-plan.svg -->
-![The neighborhood at 1:5000: eleven gently curving east-west streets and six avenues, the central office on its lot by the collector, three black F1 feeders, brown F2 feeders to seven hubs, each hub's area of distribution cables, FATs and drops in its own color, and the commercial and industrial lots tinted blue and mauve](images/pon-neighborhood-plan.svg)
+![The town at 1:7500: the core grid turned off north with its alleys, the pike crossing it diagonally, the rail line with its cross ties past the south and the creek down the west side, suburban pods of curving collectors, loops and cul-de-sacs all round, the central office on its lot on Main St, three black F1 feeders, brown F2 feeders to eight hubs, each hub's area of distribution cables, FATs and drops in its own color, and the commercial and industrial lots tinted blue and mauve](images/pon-neighborhood-plan.svg)
 
 Give it a hub to draw that hub's area alone, at a larger scale, with each FAT numbered and the
 drops it serves in brackets:
@@ -139,9 +159,9 @@ with [`ont_budgets`](../reference/network/pon/budget.md):
 >>> b = d.budgets()
 >>> worst = max(b.values(), key=lambda x: x.downstream.max_loss_db)
 >>> worst.ont, round(worst.length_m), round(worst.downstream.max_loss_db, 2)
-('ONT-P-0988', 1586, 25.68)
+('ONT-P-0617', 3089, 26.03)
 >>> round(worst.downstream.sensitivity_margin_db, 2), round(worst.upstream.sensitivity_margin_db, 2)
-(3.32, 3.05)
+(2.97, 2.45)
 ```
 
 [`pon_tree`](../reference/network/pon/ftth_views.md) draws one row for each PON, as its light
@@ -155,7 +175,7 @@ The OLT ports are given out splice case by splice case, so each splice case's PO
 ```
 
 <!-- output: tree as pon-neighborhood-tree.svg -->
-![The PON tree: four OLTs down the left, their 42 ports each through a 1 dB attenuator, three splice cases and seven hubs to 42 splitters, each with 22 to 26 green outputs and the rest gray, and the worst loss of each between 25.3 and 25.7 dB](images/pon-neighborhood-tree.svg)
+![The PON tree: four OLTs down the left, their 41 ports each through a 1 dB attenuator, three splice cases and eight hubs to 41 splitters, each with 21 to 27 green outputs and the rest gray, and the worst loss of each between 25.1 and 26.0 dB](images/pon-neighborhood-tree.svg)
 
 ```pycon
 >>> chart = loss_chart(d, b)
@@ -174,7 +194,7 @@ ONT still closes, here 1 dB on every port, and lists it in the splitter schedule
 ```pycon
 >>> from ictdesign.network.pon.ftth import SPLITTER_HEADER, splitter_schedule
 >>> dict(zip(SPLITTER_HEADER, splitter_schedule(d)[0]))
-{'Splitter': 'FDH-2/S1', 'Hub': 'FDH-2', 'OLT port': 'OLT-1/1', 'ONTs': 24, 'Spare outputs': 8, 'Feeder (m)': '293', 'Farthest ONT (m)': '501', 'Attenuator (dB)': '1'}
+{'Splitter': 'FDH-6/S1', 'Hub': 'FDH-6', 'OLT port': 'OLT-1/1', 'ONTs': 22, 'Spare outputs': 10, 'Feeder (m)': '580', 'Farthest ONT (m)': '791', 'Attenuator (dB)': '1'}
 >>> round(min(x.min_loss_db for x in b.values()), 1), d.check()
 (14.3, [])
 >>> Counter(p.kind for p in design(site, attenuators=()).check())
@@ -193,16 +213,16 @@ The parts are generic, named by what they must do; `bom_table` sets it as a sche
 >>> for row in bom(d)[:4]:
 ...     print(row)
 ('OLT', 'XGS-PON OLT, 16 PON ports', 4, 'each')
-('OLT optic', 'XGS-PON OLT transceiver, class N1', 42, 'each')
+('OLT optic', 'XGS-PON OLT transceiver, class N1', 41, 'each')
 ('ONT', 'XGS-PON ONT, class N1', 1000, 'each')
-('FDH', 'Fiber distribution hub, 288 distribution ports, 9 splitter slots', 7, 'each')
+('FDH', 'Fiber distribution hub, 288 distribution ports, 9 splitter slots', 8, 'each')
 >>> from ictdesign.draw.drawing import Drawing
 >>> t = bom_table(d)
 >>> sheet = Drawing(view=(0, 0, t.width, t.height())).add(*t.draw(0, 0))
 ```
 
 <!-- output: sheet as pon-neighborhood-bom.svg -->
-![The bill of materials: four OLTs, 42 optics, a thousand ONTs, seven hubs, 42 splitters, 188 FATs, three splice cases, the branch closures and 1 dB attenuators, the F1, F2 and distribution cable by fiber count in meters, the drops, the fusion splices and the patch cords](images/pon-neighborhood-bom.svg)
+![The bill of materials: four OLTs, 41 optics, a thousand ONTs, eight hubs, 41 splitters, 214 FATs, three splice cases, the branch closures and 1 dB attenuators, the F1, F2 and distribution cable by fiber count in meters, the drops, the fusion splices and the patch cords](images/pon-neighborhood-bom.svg)
 
 ## The IP plan
 
@@ -229,9 +249,9 @@ OLT-4 uplink 10.64.13.22/31 None 2
 OLT-1 delegated prefixes 2001:db8:6400::/47 None
 OLT-2 delegated prefixes 2001:db8:6402::/47 None
 OLT-3 delegated prefixes 2001:db8:6404::/47 None
-OLT-4 delegated prefixes 2001:db8:6406::/49 None
-CO management 2001:db8:6406:8000::/64 10
-OLT-1 ONT management 2001:db8:6406:8001::/64 100
+OLT-4 delegated prefixes 2001:db8:6406::/50 None
+CO management 2001:db8:6406:4000::/64 10
+OLT-1 ONT management 2001:db8:6406:4001::/64 100
 ```
 
 Each ONT's addresses follow from its OLT port and splitter output, so lighting a spare output
@@ -242,14 +262,14 @@ never moves one. [`address_schedule`](../reference/network/pon/ftth.md) lists th
 >>> for k, v in zip(ADDRESS_HEADER, address_schedule(d)[0]):
 ...     print(f"{k}: {v}")
 ONT: ONT-P-0001
-OLT port/output: OLT-2/10/11
-Mgmt VLAN: 101
-Mgmt IPv4: 10.64.5.44
-Mgmt IPv6: 2001:db8:6406:8003::12c
-Subscriber VLAN: 201
-WAN IPv4: 10.64.7.44
-WAN IPv6: 2001:db8:6406:8004::12c
-Delegated prefix: 2001:db8:6403:2a00::/56
+OLT port/output: OLT-1/10/4
+Mgmt VLAN: 100
+Mgmt IPv4: 10.64.1.37
+Mgmt IPv6: 2001:db8:6406:4001::125
+Subscriber VLAN: 200
+WAN IPv4: 10.64.3.37
+WAN IPv6: 2001:db8:6406:4002::125
+Delegated prefix: 2001:db8:6401:2300::/56
 ```
 
 ```pycon
@@ -286,7 +306,7 @@ levels on layers, and an outline lists the pages:
 ```
 
 <!-- output: page as pon-neighborhood-splitter.svg -->
-![The sheet of splitter FDH-2/S1 on OLT-1/1: its 32 outputs, 24 with an ONT, the street address, lot use, FAT port, length, loss and margin of each, and the management, WAN and delegated addresses, the 8 spares holding theirs](images/pon-neighborhood-splitter.svg)
+![The sheet of splitter FDH-2/S1 on OLT-2/4: its 32 outputs, 27 with an ONT, the street address, lot use, FAT port, length, loss and margin of each, and the management, WAN and delegated addresses, the 5 spares holding theirs](images/pon-neighborhood-splitter.svg)
 
 ## What comes next
 
@@ -294,4 +314,6 @@ The routes follow street centerlines only. Later iterations put the plant in pat
 with spans ([`pathways.aerial`](../reference/pathways/aerial.md)) and duct routes between hand
 holes ([`pathways.underground`](../reference/pathways/underground.md)), so the same design runs
 on the [site's routing graph](../reference/routing/site.md) with duct assignment and pole
-loading, as in [Plan a campus's outside plant](outside-plant.md).
+loading, as in [Plan a campus's outside plant](outside-plant.md). The town is a fictional base
+map; a real one, street centerlines and parcels from a county's GIS, comes in the same `Site`
+shape.

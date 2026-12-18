@@ -19,6 +19,7 @@ upstream (``draw.chart``). Each carries the notice "© <year> ictdesign.dev · C
 
 from __future__ import annotations
 
+import itertools
 import math
 import re
 from typing import TYPE_CHECKING
@@ -35,6 +36,7 @@ __all__ = ["route_plan", "pon_tree", "loss_chart", "splitter_sheet", "report", "
            "page_anchor", "MARGIN_COLORS", "USE_COLORS", "LAYERS"]  # fmt: skip
 
 PARCEL, STREET, SPARE = "#ece9e2", "#b9b6ad", "#d9d7d0"
+RAIL, CREEK = "#5d5a55", "#5b9bd5"
 # lot fill by use (spaces.streets.USES)
 USE_COLORS = {"residential": PARCEL, "commercial": "#dfe6ef", "industrial": "#e6dfe9",
               "central office": "#cfcbc2"}  # fmt: skip
@@ -46,10 +48,44 @@ LAYERS = (("parcels", "Parcels", 8), ("streets", "Street centerlines", 9),
           ("equipment", "Equipment", 7), ("equipment/co", "Central office", 7),
           ("equipment/splices", "Splice cases", 7), ("equipment/fdhs", "FDHs", 1),
           ("equipment/fats", "FATs", 3), ("equipment/labels", "Equipment labels", 7),
-          ("legend", "Legend and notes", 7))  # fmt: skip
+          ("features", "Rail and water", 8), ("legend", "Legend and notes", 7))  # fmt: skip
 FEEDER = {"F1": ("#1d1d1b", 0.9), "F2": ("#8b5a2b", 0.6)}
 # downstream margin, dB: at least 3 dB, 0 to 3 dB, under 0
 MARGIN_COLORS = (("3 dB or more", "#1baf7a"), ("0 to 3 dB", "#eda100"), ("under 0 dB", "#e34948"))
+
+
+def _midway(pts) -> tuple[tuple[float, float], float]:
+    """The middle of a polyline, and its direction there in degrees, turned to read upright."""
+    total = sum(math.dist(a, b) for a, b in itertools.pairwise(pts))
+    run = 0.0
+    for a, b in itertools.pairwise(pts):
+        step = math.dist(a, b)
+        if run + step >= total / 2 and step:
+            t = (total / 2 - run) / step
+            turn = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
+            if turn > 90:
+                turn -= 180
+            elif turn < -90:
+                turn += 180
+            return (a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])), turn
+        run += step
+    return pts[0], 0.0
+
+
+def _ticks(pts, every: float, half: float) -> list[tuple[tuple[float, float], ...]]:
+    """Cross ties along a rail line: a short stroke square to it every ``every`` mm."""
+    out: list[tuple[tuple[float, float], ...]] = []
+    run, next_at = 0.0, every / 2
+    for a, b in itertools.pairwise(pts):
+        step = math.dist(a, b)
+        while step and next_at <= run + step:
+            t = (next_at - run) / step
+            x, y = a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])
+            nx, ny = -(b[1] - a[1]) / step * half, (b[0] - a[0]) / step * half
+            out.append(((x - nx, y - ny), (x + nx, y + ny)))
+            next_at += every
+        run += step
+    return out
 
 
 def _notice(year: str | None) -> str:
@@ -124,8 +160,16 @@ def route_plan(d: FtthDesign, *, scale: float = 5000, drops: bool = True, hub: s
                              width=0.08, layer="parcels", title=f"{p.id} {p.address}"))  # fmt: skip
     for s in d.site.streets:
         pts = tuple(pt(q) for q in s.points)
-        items.append(Polyline(pts, stroke=STREET, width=0.25 if s.kind == "local" else 0.45,
-                              dash=True, layer="streets", title=s.name))  # fmt: skip
+        if s.kind == "rail":
+            items.append(Polyline(pts, stroke=RAIL, width=0.5, layer="features", title=s.name))
+            items += [Polyline(tick, stroke=RAIL, width=0.15, layer="features")
+                      for tick in _ticks(pts, 4.0, 0.9)]  # fmt: skip
+        elif s.kind == "creek":
+            items.append(Polyline(pts, stroke=CREEK, width=0.8, layer="features", title=s.name))
+        else:
+            width = {"alley": 0.12, "local": 0.25}.get(s.kind, 0.45)
+            items.append(Polyline(pts, stroke=STREET, width=width, dash=True, layer="streets",
+                                  title=s.name))  # fmt: skip
     hue = {h.name: PALETTE[i % len(PALETTE)] for i, h in enumerate(d.fdhs)}
     fat_hub = {f.name: f.fdh for f in d.fats}
     lanes: dict[str, int] = {}
@@ -199,17 +243,13 @@ def route_plan(d: FtthDesign, *, scale: float = 5000, drops: bool = True, hub: s
         cy = max(p[1] for p in pts)
         items.append(Text(cx, cy + 1.2, "CO", 2.2, color=INK, valign="top",
                           layer="equipment/labels"))  # fmt: skip
-    for s in d.site.streets:  # names last, over the cables, along the street's first piece
-        (x0, y0), (x1, y1) = pt(s.points[0]), pt(s.points[1])
-        turn = math.degrees(math.atan2(y1 - y0, x1 - x0))
-        if abs(x1 - x0) >= abs(y1 - y0):
-            items.append(Text(x0 + 2, y0 - 0.6, s.name.upper(), 1.4, color=MUTED, anchor="start",
-                              valign="bottom", rotate=round(turn, 1), halo="#ffffff",
-                              layer="streets/labels"))  # fmt: skip
-        else:
-            items.append(Text(x0 - 0.6, y0 + 2, s.name.upper(), 1.4, color=MUTED, anchor="end",
-                              valign="bottom", rotate=round(turn - 180, 1), halo="#ffffff",
-                              layer="streets/labels"))  # fmt: skip
+    for s in d.site.streets:  # names last, over the cables, along the street's middle
+        if s.kind == "alley":
+            continue
+        (x, y), turn = _midway([pt(q) for q in s.points])
+        items.append(Text(x, y, s.name.upper(), 1.4,
+                          color=CREEK if s.kind == "creek" else MUTED, rotate=round(turn, 1),
+                          halo="#ffffff", layer="streets/labels"))  # fmt: skip
     layers = {name: Layer(color=aci, label=label) for name, label, aci in LAYERS}
     dr = Drawing(title=f"Route plan: {hub or f'{len(d.onts)} parcels'}", stroke=0.2, layers=layers)
     if hub:
@@ -238,7 +278,8 @@ def route_plan(d: FtthDesign, *, scale: float = 5000, drops: bool = True, hub: s
     for label, color, width in (("F1 feeder", *FEEDER["F1"]), ("F2 feeder", *FEEDER["F2"]),
                                 ("Distribution (color by hub)", PALETTE[0], 0.35),
                                 ("Drop", PALETTE[0], 0.08),
-                                ("Street centerline", STREET, 0.3)):  # fmt: skip
+                                ("Street centerline", STREET, 0.3),
+                                ("Rail line", RAIL, 0.5), ("Creek", CREEK, 0.8)):  # fmt: skip
         room(14 + 1.15 * len(label))
         dr.add(Line(lx, foot, lx + 8, foot, stroke=color, width=width, layer="legend",
                     dash=label.startswith("Street")))  # fmt: skip

@@ -19,7 +19,7 @@ its own along the collector street. The same ``seed`` always gives the same neig
 >>> p.address, p.street, p.use
 ('100 Ash St', 'Ash St', 'residential')
 >>> [round(v / 1000, 1) for v in p.centroid], [round(v / 1000, 1) for v in frontage(site, p)]
-([4.3, 21.4], [3.9, -6.1])
+([17.4, 27.3], [17.4, 0.0])
 >>> co = site.parcels[-1]
 >>> co.id, co.address, co.use
 ('P-CO', '201 Cedar St', 'central office')
@@ -39,13 +39,16 @@ from ..precision import EPS
 if TYPE_CHECKING:
     from .site import Site
 
-__all__ = ["StreetError", "Street", "Parcel", "USES", "COMMERCIAL_M", "INDUSTRIAL_M", "frontage",
-           "neighborhood"]  # fmt: skip
+__all__ = ["StreetError", "Street", "Parcel", "USES", "ROUTED", "COMMERCIAL_M", "INDUSTRIAL_M",
+           "frontage", "neighborhood"]  # fmt: skip
 
 Point = tuple[float, float]
 
 USES = ("residential", "commercial", "industrial", "central office")
 """What a lot is used for."""
+ROUTED = ("arterial", "collector", "local", "alley")
+"""The street kinds cables are routed along; a ``rail`` line or a ``creek`` is drawn and
+crossed, never followed."""
 COMMERCIAL_M = (30.0, 60.0)
 """The range of commercial lot widths along the street, m."""
 INDUSTRIAL_M = (60.0, 120.0)
@@ -64,7 +67,8 @@ class StreetError(ICTDesignError):
 @dataclass(frozen=True)
 class Street:
     """A street's ``name`` and its centerline (``points``, on the site grid, mm), and its
-    ``kind``: ``local``, ``collector`` or ``arterial``."""
+    ``kind``: ``local``, ``collector``, ``arterial`` or ``alley`` (``ROUTED``), or a linear
+    feature that is not a street at all, ``rail`` or ``creek``."""
 
     name: str
     points: tuple[Point, ...]
@@ -176,9 +180,10 @@ def neighborhood(parcels: int = 1000, *, seed: int = 0, vacant_pct: float = 8.0,
                  depth_m: tuple[float, float] = (32.0, 42.0),
                  block_m: tuple[float, float] = (220.0, 300.0),
                  right_of_way_m: float = 18.0, commercial_pct: float = 10.0,
-                 industrial_pct: float = 5.0, curve_m: float = 30.0) -> Site:  # fmt: skip
-    """A fictional neighborhood of ``parcels`` lots on a pseudo-grid of curving streets, served
-    from a central office on a lot of its own among them.
+                 industrial_pct: float = 5.0, curve_m: float = 0.0) -> Site:  # fmt: skip
+    """A fictional neighborhood of ``parcels`` lots on a street grid, served from a central
+    office on a lot of its own among them. For a whole town laid out the way mid-Atlantic
+    towns grew, see ``spaces.towns.town``.
 
     Blocks run east and west, ``block_m`` long (random in the range) between north-south
     avenues and two lots deep (``depth_m`` each, random per row of blocks) between east-west
@@ -192,9 +197,10 @@ def neighborhood(parcels: int = 1000, *, seed: int = 0, vacant_pct: float = 8.0,
     run through the block from street to street, fronting the street north of it. Each lot's
     ``use`` says which.
 
-    The grid is then bent: the east-west streets bow north and south by up to ``curve_m``
+    The grid can be bent: the east-west streets bow north and south by up to ``curve_m``
     (more on some streets than others) and the avenues lean east and west by about half that,
-    so the streets curve and no block is square; ``curve_m=0`` keeps a straight grid. The bend
+    so the streets curve and no block is square; ``curve_m=0``, the default, keeps a straight
+    grid. The bend
     is smooth and one-to-one, so lots that didn't overlap on the grid still don't, and every
     edge is cut into pieces of 10 m or less so it follows the curve.
 

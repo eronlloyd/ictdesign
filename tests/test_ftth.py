@@ -33,13 +33,14 @@ from ictdesign.network.pon.ftth_views import (
 )
 from ictdesign.routing.graph import RoutingError
 from ictdesign.routing.streets import Stop, along, build
+from ictdesign.spaces import towns
 from ictdesign.spaces.site import Site
-from ictdesign.spaces.streets import Parcel, Street, StreetError, frontage, neighborhood
+from ictdesign.spaces.streets import ROUTED, Parcel, Street, StreetError, frontage, neighborhood
 
 
 @pytest.fixture(scope="module")
 def town():
-    return design(neighborhood(1000))
+    return design(towns.town(1000))
 
 
 # --- spaces.streets ----------------------------------------------------------------------------
@@ -134,6 +135,109 @@ def test_bad_neighborhoods_are_refused():
         Parcel("P-1", ((0, 0), (1, 0), (1, 1)), "Oak St", use="farm")
 
 
+# --- spaces.towns ------------------------------------------------------------------------------
+
+
+def _no_overlaps(parcels):
+    boxes = [_box(p.outline) for p in parcels]
+    for i, j in itertools.combinations(range(len(boxes)), 2):
+        (a0, b0, a1, b1), (c0, d0, c1, d1) = boxes[i], boxes[j]
+        if a1 <= c0 or c1 <= a0 or b1 <= d0 or d1 <= b0:
+            continue
+        p, q = parcels[i], parcels[j]
+        assert not any(_inside(v, q.outline) for v in (*p.outline, p.centroid)), (p.id, q.id)
+        assert not any(_inside(v, p.outline) for v in (*q.outline, q.centroid)), (p.id, q.id)
+
+
+@pytest.fixture(scope="module")
+def mapped():
+    return towns.town(1000)
+
+
+def test_a_town_has_exactly_the_parcels_asked_for_and_none_overlap(mapped):
+    served = [p for p in mapped.parcels if p.use != "central office"]
+    assert len(served) == 1000 and len(mapped.parcels) == 1001
+    assert len({p.id for p in mapped.parcels}) == 1001
+    assert len({p.address for p in mapped.parcels}) == 1001
+    _no_overlaps(mapped.parcels)
+
+
+def test_a_town_keeps_its_lots_off_the_streets_rail_and_creek(mapped):
+    boxes = [(_box(p.outline), p) for p in mapped.parcels]
+    for s in mapped.streets:
+        for a, b in itertools.pairwise(s.points):
+            for k in range(4):  # points along each piece of the centerline
+                t = k / 4
+                q = (a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]))
+                for (x0, y0, x1, y1), p in boxes:
+                    if x0 < q[0] < x1 and y0 < q[1] < y1:
+                        assert not _inside(q, p.outline), (s.name, p.id)
+
+
+def test_a_town_grows_in_layers(mapped):
+    kinds = Counter(s.kind for s in mapped.streets)
+    assert set(kinds) == {"arterial", "collector", "local", "alley", "rail", "creek"}
+    assert kinds["rail"] == kinds["creek"] == kinds["arterial"] == 1 and kinds["alley"] > 2
+    names = {s.name for s in mapped.streets}
+    assert {"Main St", "Old Pike", "Railroad Ave", "1st St"} <= names
+    assert any(n.endswith(" Ct") for n in names)  # cul-de-sacs off the suburban collectors
+    assert all(p.street in names for p in mapped.parcels)
+    routed = {s.name for s in mapped.streets if s.kind in ROUTED}
+    assert all(p.street in routed for p in mapped.parcels)  # every lot fronts a street
+    uses = Counter(p.use for p in mapped.parcels)
+    assert uses["central office"] == 1 and uses["commercial"] > 0 and uses["industrial"] > 0
+    area = {u: sum(p.area_m2 for p in mapped.parcels if p.use == u) / n for u, n in uses.items()}
+    assert area["residential"] < area["commercial"] < area["industrial"]
+    main = [p for p in mapped.parcels if p.street == "Main St"]
+    rowhouses = [p for p in main if p.use == "residential"]
+    suburban = [p for p in mapped.parcels if p.street.endswith((" Ct", " Ln", " Dr", " Cir"))]
+    mean = lambda ps: sum(p.area_m2 for p in ps) / len(ps)  # noqa: E731 (local shorthand)
+    assert mean(rowhouses) < mean(suburban) / 2  # narrow rowhouses in the core, wider lots out
+
+
+def test_a_bent_grid_is_not_a_town(mapped):
+    # the convention from the 2026-12-18 review: a base map grows like a real town
+    assert towns.check(mapped) == []
+    found = towns.check(neighborhood(300, curve_m=30))
+    assert [p.refs[0] for p in found] == ["alleys", "arterial", "barrier", "dead-ends", "loops"]
+    assert all(p.kind == "pattern" and p.warning and "convention" in p.source for p in found)
+    lost = Site("Lost", streets=mapped.streets, parcels=[Parcel("X", ((0, 0), (1, 0), (1, 1)),
+                                                                "Rail line")])  # fmt: skip
+    assert [(p.kind, p.refs) for p in towns.check(lost)] == [("frontage", ("X",))]
+
+
+def test_the_central_office_stands_on_main_street(mapped):
+    lot = mapped.parcels[-1]
+    assert (lot.id, lot.use, lot.street) == ("P-CO", "central office", "Main St")
+    co = next(b for b in mapped.buildings if b.name == "CO")
+    assert all(_inside(v, lot.outline) for v in co.footprint)
+
+
+def test_the_same_seed_gives_the_same_town():
+    a, b = towns.town(300, seed=4), towns.town(300, seed=4)
+    assert a.parcels == b.parcels and a.streets == b.streets
+    assert towns.town(300, seed=5).parcels != a.parcels
+    small = towns.town(40, seed=2)
+    assert len(small.parcels) == 41
+    _no_overlaps(small.parcels)
+
+
+def test_cables_never_run_along_the_rail_line_or_creek(town):
+    banned = {s.name for s in town.site.streets if s.kind not in ROUTED}
+    assert banned and not any(e.pathway in banned for c in town.cables for e in c.edges)
+
+
+def test_bad_towns_are_refused():
+    with pytest.raises(StreetError, match="one parcel or more"):
+        towns.town(0)
+    with pytest.raises(StreetError, match="vacant share"):
+        towns.town(10, vacant_pct=60)
+    with pytest.raises(StreetError, match="at most 5000"):
+        towns.town(towns.MAX_PARCELS + 1)
+    with pytest.raises(StreetError, match="vacant share"):
+        towns.town(10, vacant_pct=-1)
+
+
 # --- routing.streets ---------------------------------------------------------------------------
 
 
@@ -153,6 +257,18 @@ def test_streets_meet_at_junctions_and_stops_tap_in():
     lateral = next(e for e in g.graph.edges if e.key == "lateral:B")
     assert lateral.length_mm == 30000
     assert all(n.kind == "structure" for n in g.graph.nodes.values())
+
+
+def test_a_loop_street_meets_its_collector_at_two_junctions():
+    # Loop Ln leaves Main St at x = 0 and comes back to it at x = 100 m
+    site = Site("Loop", streets=[
+        Street("Main St", ((-50000, 0), (150000, 0)), "collector"),
+        Street("Loop Ln", ((0, 0), (0, 80000), (100000, 80000), (100000, 0)))])  # fmt: skip
+    g = build(site, [Stop("A", (-50000, 0)), Stop("B", (150000, 0))])
+    junctions = sorted(n for n in g.graph.nodes if n.startswith("junction:"))
+    assert junctions == ["junction:Loop Ln/Main St", "junction:Loop Ln/Main St#2"]
+    assert g.route("A", "B").length_mm == 200000  # along Main St, never through the loop
+    assert g.tree("A")[g.nodes["B"]][0] == 200000
 
 
 def test_a_route_by_hand():
@@ -428,7 +544,7 @@ def test_the_drawings(town):
     zoom = route_plan(town, hub="FDH-4", scale=2000)
     assert zoom.title == "Route plan: FDH-4" and zoom.view[2] < plan.view[2] * 2.5
     tree = pon_tree(town, b)
-    assert tree.title == "PON tree: 42 splitters on 4 OLTs"
+    assert tree.title == "PON tree: 41 splitters on 4 OLTs"
     assert loss_chart(town, b).title.startswith("Worst-case loss of 1000 ONTs")
     with pytest.raises(PonError):
         route_plan(town, hub="FDH-99")

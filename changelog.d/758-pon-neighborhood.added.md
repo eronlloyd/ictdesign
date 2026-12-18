@@ -1,5 +1,5 @@
 FTTH design for a neighborhood, routed along its streets (#758): `spaces.streets` (street
-centerlines, parcels with a use, and a seeded fictional `neighborhood` of curving streets,
+centerlines, parcels with a use, and a seeded fictional `neighborhood` on a street grid,
 residential, commercial and industrial lots and a central office on its own lot),
 `routing.streets` (the routing graph of the centerlines, with a tap and lateral for each stop),
 `network.pon.ftth.design` (FATs, hubs, splice cases, F1/F2 feeders, distribution cables with

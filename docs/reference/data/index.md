@@ -92,6 +92,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`strand.toml`](strand.md) | strand | 4 | provisional |
 | [`superpods.toml`](superpods.md) | superpod | 10 |  |
 | [`support_rules.toml`](support_rules.md) | rule | 5 |  |
+| [`towns.toml`](towns.md) | lot, right_of_way, pattern | 16 |  |
 | [`transport.toml`](transport.md) | route, trailer | 4 | provisional |
 | [`tray_assemblies.toml`](tray_assemblies.md) | part, line | 40 |  |
 | [`tray_fittings.toml`](tray_fittings.md) | kind | 10 |  |

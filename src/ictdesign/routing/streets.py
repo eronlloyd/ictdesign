@@ -5,7 +5,8 @@ Before there are duct routes or pole lines on a site, a cable's route is planned
 streets that will carry it. ``build(site, stops)`` makes a ``routing.graph.Graph`` of the
 site's street centerlines (``spaces.streets``):
 
-* a **junction** node where two streets meet or cross (``junction:<A>/<B>``) and at each end
+* a **junction** node where two streets meet or cross (``junction:<A>/<B>``, then ``#2`` and
+  on where the same two meet again, as a loop street does its collector) and at each end
   of a street (``end:<street>``), and a **tap** node where each stop meets its street;
 * a **run** edge along each street between the nodes on it, its key ``street:<name>`` and its
   shared risk the street itself (``street:<name>``): one dig-in or one fallen pole line takes
@@ -189,6 +190,17 @@ def _key(p: Point) -> tuple[int, int]:
     return (round(p[0]), round(p[1]))
 
 
+def _box(points) -> tuple[float, float, float, float]:
+    """The bounds of some points: x min, y min, x max, y max."""
+    xs, ys = [p[0] for p in points], [p[1] for p in points]
+    return (min(xs), min(ys), max(xs), max(ys))
+
+
+def _meet(a: tuple[float, ...], b: tuple[float, ...]) -> bool:
+    """Whether two bounds overlap or touch, to within a millimeter."""
+    return a[0] <= b[2] + 1 and b[0] <= a[2] + 1 and a[1] <= b[3] + 1 and b[1] <= a[3] + 1
+
+
 def _cross(a: Point, b: Point, c: Point, d: Point) -> Point | None:
     """Where segments ab and cd meet (touching ends included), or None."""
     r = (b[0] - a[0], b[1] - a[1])
@@ -253,21 +265,32 @@ def build(site: Site, stops=()) -> StreetGraph:
         The site has no streets, two stops share a name, or a stop names a street the site
         doesn't have.
     """
-    streets = list(site.streets)
+    from ..spaces.streets import ROUTED
+
+    streets = [s for s in site.streets if s.kind in ROUTED]  # never along a rail line or creek
     if not streets:
         raise RoutingError(f"{site.name} has no streets to route along.")
     by_name = {s.name: s for s in streets}
     ids: dict[tuple[int, int], str] = {}  # a point's node, by its whole-mm point
     cuts: dict[str, list[tuple[float, tuple[int, int]]]] = {s.name: [] for s in streets}
 
+    used: dict[str, int] = {}  # how many nodes take each name, so two never share an id
+
     def at(p: Point, id_: str) -> tuple[int, int]:
         k = _key(p)
-        ids.setdefault(k, id_)
+        if k not in ids:
+            used[id_] = used.get(id_, 0) + 1
+            ids[k] = id_ if used[id_] == 1 else f"{id_}#{used[id_]}"
         return k
 
+    boxes = {s.name: _box(s.points) for s in streets}
     for s, t in itertools.combinations(streets, 2):
+        if not _meet(boxes[s.name], boxes[t.name]):
+            continue
         for (a, b), (c, d) in itertools.product(itertools.pairwise(s.points),
                                                 itertools.pairwise(t.points)):  # fmt: skip
+            if not _meet(_box((a, b)), _box((c, d))):
+                continue
             p = _cross(a, b, c, d)
             if p is not None:
                 k = at(p, f"junction:{'/'.join(sorted((s.name, t.name)))}")

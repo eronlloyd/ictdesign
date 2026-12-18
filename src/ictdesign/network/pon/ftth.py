@@ -67,7 +67,7 @@ OLT port and splitter output, so lighting a spare output never moves one
 ('2001:db8:6401:1::8d', '10.64.1.141', '2001:db8:6400:8b00::/56')
 >>> b = d.budgets()[o.name]
 >>> round(b.downstream.max_loss_db, 2), round(b.downstream.sensitivity_margin_db, 2)
-(25.28, 3.72)
+(25.17, 3.83)
 
 The least a path can lose counts the 1:32 splitter's G.671 minimum and no fiber, splice or
 connector: 13.3 dB, under the XGS-PON N1 floor of 14 dB. So each OLT port gets the smallest
@@ -544,8 +544,12 @@ def design(site: Site, *, co: str = "CO", pon_class: str = "xgs-pon-n1", split: 
             names[id(grp)] = f"FAT-{hub_no}.{fat_no:02d}"
             fat_stops.append(Stop(names[id(grp)], grp[1], grp[0]))
     g1 = build(site, stops + fat_stops)
+    alleys = {s.name for s in site.streets if s.kind == "alley"}  # hubs stand on streets
+    # a hub stands at a junction or bend, never on a FAT's or a parcel's own node, so every FAT
+    # hangs on a distribution cable of its own
     street_nodes = sorted({n for e in g1.graph.edges if e.key.startswith("street:")
-                           for n in (e.a, e.b)})  # fmt: skip
+                           and e.pathway not in alleys for n in (e.a, e.b)
+                           if not n.startswith(("stop:", "tap:"))})  # fmt: skip
     hubs = []
     for hub_no, area in enumerate(areas, start=1):
         node = _median(g1, [names[id(grp)] for grp in area], street_nodes)
