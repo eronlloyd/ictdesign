@@ -30,6 +30,10 @@ expected: about **600 fabric cables per MW of IT, per fabric tier** (480 to 781)
 constant: past the size a fabric's switches can serve in two tiers, a third tier adds half as
 many cables again.
 
+A *tier* here is always a switch tier of the network fabric: leaf, spine or core, and the
+cables that climb to it. It is never a tier of cable tray; trays stacked one above another are
+*levels*.
+
 <!-- more -->
 
 !!! note "About the examples"
@@ -88,16 +92,16 @@ fill. The rack loads are from [`data/planning.toml`](../../reference/data/planni
 >>> factors = [fiber_scaling(ra) for ra in ras]
 >>> for name, f in zip(names, factors, strict=True):
 ...     print(
-...         f"{name:<17} {f.cables_per_tier_per_mw:>4.0f} a tier x {f.tiers}"
+...         f"{name:<17} {f.cables_per_tier_per_mw:>4.0f} a switch tier x {f.tiers}"
 ...         f" = {f.cables_per_mw:>5,.0f} cables {f.fibers_per_mw:>6,.0f} lit fibers"
 ...         f" {f.tray_mm2_per_mw:>6,.0f} mm² of tray per MW"
 ...     )
-H100               781 a tier x 2 = 1,565 cables 12,521 lit fibers 44,252 mm² of tray per MW
-B200               557 a tier x 2 = 1,117 cables  8,936 lit fibers 31,581 mm² of tray per MW
-B300               571 a tier x 2 = 1,143 cables  9,143 lit fibers 32,314 mm² of tray per MW
-GB200 NVL72        600 a tier x 3 = 1,800 cables 14,400 lit fibers 50,894 mm² of tray per MW
-GB300 NVL72        480 a tier x 2 =   960 cables  7,680 lit fibers 27,143 mm² of tray per MW
-Vera Rubin NVL72   576 a tier x 2 = 1,152 cables  9,216 lit fibers 32,572 mm² of tray per MW
+H100               781 a switch tier x 2 = 1,565 cables 12,521 lit fibers 44,252 mm² of tray per MW
+B200               557 a switch tier x 2 = 1,117 cables  8,936 lit fibers 31,581 mm² of tray per MW
+B300               571 a switch tier x 2 = 1,143 cables  9,143 lit fibers 32,314 mm² of tray per MW
+GB200 NVL72        600 a switch tier x 3 = 1,800 cables 14,400 lit fibers 50,894 mm² of tray per MW
+GB300 NVL72        480 a switch tier x 2 =   960 cables  7,680 lit fibers 27,143 mm² of tray per MW
+Vera Rubin NVL72   576 a switch tier x 2 = 1,152 cables  9,216 lit fibers 32,572 mm² of tray per MW
 
 ```
 
@@ -128,7 +132,7 @@ Vera Rubin NVL72   144 cables a rack  460.8 Tb/s per MW per tier
 
 ```
 
-## Tiers are a step
+## Switch tiers are a step
 
 A non-blocking fat tree of k-port switches serves 2 x (k / 2)^T endpoint ports a plane in T
 tiers: each switch below the top gives half its ports down. With NVIDIA's 144-port
@@ -254,8 +258,8 @@ one tray carries, per fabric tier:
 >>> chart = BarChart(
 ...     names,
 ...     [Series(size, values) for size, values in per_tray.items()],
-...     title="MW of IT whose fabric cords one basket tray carries, per tier, at 25 % fill",
-...     value_axis=Axis("MW of IT per tray, per fabric tier", format="{:.1f}"),
+...     title="MW of IT whose fabric cords one basket tray carries, per switch tier, at 25 % fill",
+...     value_axis=Axis("MW of IT per tray, per switch tier", format="{:.1f}"),
 ...     across=True,
 ...     value_labels=True,
 ...     width_mm=180.0,
@@ -284,9 +288,9 @@ one tray carries, per fabric tier:
 ```
 
 <!-- output: svg as fiber-scaling-trays.svg -->
-![A horizontal bar chart of six DGX SuperPOD generations, three bars each for a 12 by 4, 24 by 6 and 30 by 6 inch basket tray: the MW of IT whose fabric cords one tray carries per tier at 25 percent fill. 12 by 4: 1.4 for H100 to 2.3 for GB300. 24 by 6: 4.2 to 6.9. 30 by 6: 5.3 to 8.6](../images/fiber-scaling-trays.svg)
+![A horizontal bar chart of six DGX SuperPOD generations, three bars each for a 12 by 4, 24 by 6 and 30 by 6 inch basket tray: the MW of IT whose fabric cords one tray carries per switch tier at 25 percent fill. 12 by 4: 1.4 for H100 to 2.3 for GB300. 24 by 6: 4.2 to 6.9. 30 by 6: 5.3 to 8.6](../images/fiber-scaling-trays.svg)
 
-So a 12 x 4 basket carries about 2 MW of IT per tier, a 24 x 6 about 5.5 and a 30 x 6 about 7,
+So a 12 x 4 basket carries about 2 MW of IT per switch tier, a 24 x 6 about 5.5 and a 30 x 6 about 7,
 in NVIDIA's 3.0 mm cords. The cord is the cheapest lever there is, since its area goes with
 the square of its diameter: a 2.0 mm 8-fiber single-mode cord
 ([`data/fabric_cords.toml`](../../reference/data/fabric_cords.md) has one maker's) takes 44 % of
@@ -636,14 +640,15 @@ for the same 9.6 MW of GB300 in basket, and says what each trunk asks of the hal
 >>> for mda in ("cord", "edge-mtp-trunk-144", "corning-rocketribbon-xd-1728"):
 ...     p = tray_capacity("dgx-gb300", sus=8, tray="basket", mda=mda)
 ...     r = p.route("mda")
-...     print(f"{mda:<30} {r.cables:>5,} cables {r.width_in} in x {r.levels}")
+...     levels = f"{r.levels} level{'s' * (r.levels > 1)}"
+...     print(f"{mda:<30} {r.cables:>5,} cables {r.width_in} in tray on {levels}")
 ...     for note in p.notes[1:]:
 ...         print("   ", note)
-cord                           5,680 cables 36 in x 2
-edge-mtp-trunk-144               316 cables 36 in x 2
+cord                           5,680 cables 36 in tray on 2 levels
+edge-mtp-trunk-144               316 cables 36 in tray on 2 levels
     MDA trunked: up to 18 links of 8 lit fibers a trunk, one set for each of 32 network-rack and spine-rack pairs, patched at both ends: 2 more mated pairs, 1 dB at 0.5 dB a connection, against the optic's channel budget
     edge-mtp-trunk-144 bends no tighter than 62.5 mm installed: check the tray's fittings
-corning-rocketribbon-xd-1728      37 cables 24 in x 1
+corning-rocketribbon-xd-1728      37 cables 24 in tray on 1 level
     MDA trunked: up to 216 links of 8 lit fibers a trunk, one set for each of 32 network-rack and spine-rack pairs, patched at both ends: 2 more mated pairs, 1 dB at 0.5 dB a connection, against the optic's channel budget
     corning-rocketribbon-xd-1728 is not listed for indoor use: a hall tray needs an OFNR or OFNP cable (NEC 770.113)
     corning-rocketribbon-xd-1728 bends no tighter than 302 mm installed: check the tray's fittings
@@ -715,15 +720,16 @@ above the rail):
 ...         p = tray_capacity("dgx-gb300", depth_mm=depth_mm, pulled=pulled, **trunks)
 ...         r = p.route("mda")
 ...         how = "pulled" if pulled else "laid in"
-...         print(f"{depth_mm:g} mm, {how:<7} {r.width_in} in x {r.levels} at {r.fill_pct}%")
-101.6 mm, laid in 36 in x 2 at 20.9%
-101.6 mm, pulled  36 in x 3 at 13.9%
-152.4 mm, laid in 24 in x 2 at 20.9%
-152.4 mm, pulled  24 in x 2 at 20.9%
+...         tray = f"{r.width_in} in tray on {r.levels} levels"
+...         print(f"{depth_mm:g} mm, {how:<7} {tray} at {r.fill_pct}%")
+101.6 mm, laid in 36 in tray on 2 levels at 20.9%
+101.6 mm, pulled  36 in tray on 3 levels at 13.9%
+152.4 mm, laid in 24 in tray on 2 levels at 20.9%
+152.4 mm, pulled  24 in tray on 2 levels at 20.9%
 
 ```
 
-Pulled through 4 in basket, the same trunks need a third tray. In 6 in basket the grip clears
+Pulled through 4 in basket, the same trunks need a third level of tray. In 6 in basket the grip clears
 the design fill and nothing changes, which is the cheaper fix: buy depth, lay the trunks in
 from above, or stagger the legs (one maker's 288-fiber trunk with staggered legs pulls a grip
 only 6 mm larger than its unstaggered 144-fiber one). The model is ours, from published grip and
