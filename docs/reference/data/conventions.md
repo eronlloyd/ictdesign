@@ -32,7 +32,7 @@ design it checks, matched against applies_to.
 
 ## `[[convention]]`
 
-13 rows.
+14 rows.
 
 | `slug` | `area` | `rule` | `basis` | `severity` | `kinds` | `applies_to` | `exceptions` | `enforced_by` | `data` | `captured` | Source |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -49,6 +49,7 @@ design it checks, matched against applies_to.
 | tray-dressing | routing | Cables lie in tray on the side they drop from, in lanes sized by their share,… | convention | warning | [] | [] |  | [ictdesign.routing.dressing.dress, tests/test_routing_dressing.py::test_w1_ea… | [routing_rules] | 2026-12-15 | [9] |
 | structure-placement | outside-plant | Where vaults and hand holes may stand (behind the curb, or in the roadway wit… | convention | warning | [] | [outside-plant] |  | [ictdesign.underlay.placement.placement, tests/test_underlay_placement.py::te… | [underlay] | 2026-12-18 | [10] |
 | erces-term | terms | Say ERCES (emergency responder communication enhancement system); ERRCS is th… | standard | warning | [] | [] |  | [tests/test_wireless_erces.py::test_the_errcs_module_is_a_deprecated_alias] | [erces] | 2026-12-14 | [11] |
+| one-sense-terms | terms | Terms in data/glossary.toml keep one sense across names, docs and sheets: a s… | convention | warning | [] | [] | Uses that predate the rule are listed in tests/vocabulary_baseline.txt until … | [tests/test_conventions.py::test_no_new_misused_terms] | [glossary] | 2026-12-18 | [12] |
 
 **Sources**
 
@@ -63,6 +64,7 @@ design it checks, matched against applies_to.
 9. ictdesign design convention (designer review, 2026-12-15): rows W1-W6 approved 2026-12-16
 10. ictdesign design convention (designer review, 2026-12-18): vaults are often in the road
 11. The current code term (NFPA 1225 and IFC section 510, editions to confirm); ictdesign design convention (designer review, 2026-12-14)
+12. ictdesign design convention (designer review, 2026-12-18): tier only for switch tiers, level for stacked tray
 
 ## `[[profile]]`
 

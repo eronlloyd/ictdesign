@@ -248,6 +248,20 @@ data = ["erces"]
 captured = "2026-12-14"
 source = "The current code term (NFPA 1225 and IFC section 510, editions to confirm); ictdesign design convention (designer review, 2026-12-14)"
 
+[[convention]]
+slug = "one-sense-terms"
+area = "terms"
+rule = "Terms in data/glossary.toml keep one sense across names, docs and sheets: a switch tier is never a level of tray."
+basis = "convention"
+severity = "warning"
+kinds = []
+applies_to = []
+exceptions = "Uses that predate the rule are listed in tests/vocabulary_baseline.txt until they are renamed."
+enforced_by = ["tests/test_conventions.py::test_no_new_misused_terms"]
+data = ["glossary"]
+captured = "2026-12-18"
+source = "ictdesign design convention (designer review, 2026-12-18): tier only for switch tiers, level for stacked tray"
+
 [[profile]]
 slug = "default"
 label = "As each check reports"

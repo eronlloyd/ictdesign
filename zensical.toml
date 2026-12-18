@@ -456,6 +456,7 @@ nav = [
       { "firestop.toml" = "reference/data/firestop.md" },
       { "fmp.toml" = "reference/data/fmp.md" },
       { "form_factors.toml" = "reference/data/form_factors.md" },
+      { "glossary.toml" = "reference/data/glossary.md" },
       { "hatches.toml" = "reference/data/hatches.md" },
       { "inspection.toml" = "reference/data/inspection.md" },
       { "interfaces.toml" = "reference/data/interfaces.md" },
