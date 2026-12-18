@@ -30,6 +30,36 @@ Generated documents credit ictdesign.dev and carry the CC BY 4.0 notice with the
 - **Enforced by:** `tests/test_refsheets.py::test_the_pdf_names_ictdesign_dev_as_its_producer_and_author`, `tests/test_refsheets.py::test_the_default_year_is_the_release_year_and_a_sheet_can_set_its_own_notice`, `tests/test_ifc_write.py::test_header_credits_the_library_and_carries_a_notice`
 - **Source:** ictdesign design convention (designer review, 2026-12-13): credit rule for generated content
 
+### text-clear
+
+Labels never sit on top of each other: leave clear space between elements so a reader can tell what is shown.
+
+- **Basis:** convention, reported as warning by default
+- **Exceptions:** Pieces of one run of text (an equation, a colored part of a word) may touch.
+- **Problem kinds:** `text-overlap`
+- **Enforced by:** `ictdesign.draw.legibility.check`, `tests/test_draw_legibility.py::test_two_labels_on_top_of_each_other_overlap`, `tests/test_draw_legibility.py::test_every_reference_sheet_is_legible`
+- **Data:** `data/legibility.toml`
+- **Source:** ictdesign design convention (designer review, 2026-12-13): clear spacing between elements
+
+### text-inside
+
+Text is never cut off at the edge of a drawing or panel: wrap it or move it in.
+
+- **Basis:** convention, reported as warning by default
+- **Problem kinds:** `text-clipped`
+- **Enforced by:** `ictdesign.draw.legibility.check`, `tests/test_draw_legibility.py::test_text_that_runs_off_the_view_is_clipped`
+- **Source:** ictdesign design convention (designer review, 2026-12-16): problem text wraps, never cut off
+
+### legend-clear
+
+A legend sits in an open corner (bottom right preferred) with whitespace round it, never over the content it explains.
+
+- **Basis:** convention, reported as warning by default
+- **Problem kinds:** `legend-over-content`
+- **Enforced by:** `ictdesign.draw.layout.open_corner`, `ictdesign.draw.legibility.check`, `tests/test_draw_legibility.py::test_a_legend_over_a_label_is_flagged_and_one_in_an_open_corner_is_not`
+- **Data:** `data/legibility.toml`
+- **Source:** ictdesign design convention (designer review, 2026-12-13): legends in an open corner
+
 ## Trays and pathways
 
 ### swept-fittings

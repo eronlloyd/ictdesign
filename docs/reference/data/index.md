@@ -27,7 +27,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`components.toml`](components.md) | attenuation_grade, return_loss_grade, splitter, pon_splitter, loss_allowance | 42 | provisional |
 | [`conductors.toml`](conductors.md) | material, size | 76 | provisional |
 | [`connectors.toml`](connectors.md) | connector | 8 |  |
-| [`conventions.toml`](conventions.md) | convention, profile | 18 |  |
+| [`conventions.toml`](conventions.md) | convention, profile | 21 |  |
 | [`copper_cables.toml`](copper_cables.md) | twisted_pair, temperature, cord, coax | 18 | provisional |
 | [`copper_components.toml`](copper_components.md) | connector, splitter | 13 | provisional |
 | [`copper_interfaces.toml`](copper_interfaces.md) | interface | 13 | provisional |
@@ -56,6 +56,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`interfaces.toml`](interfaces.md) | interface | 6 | provisional |
 | [`ipv4_special.toml`](ipv4_special.md) | block | 14 |  |
 | [`joins.toml`](joins.md) | join | 21 | provisional |
+| [`legibility.toml`](legibility.md) | clearance | 2 |  |
 | [`linetypes.toml`](linetypes.md) | linetype | 10 |  |
 | [`locates.toml`](locates.md) | color, separation, locating | 15 | provisional |
 | [`micro_cables.toml`](micro_cables.md) | micro_cable | 11 |  |
