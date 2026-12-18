@@ -709,10 +709,11 @@ from the assembly's data sheet when you have it, and `headroom_mm` where the gri
 above the rail):
 
 ```pycon
+>>> trunks = {"sus": 8, "tray": "basket", "mda": "edge-mtp-trunk-144"}
 >>> for depth_mm in (101.6, 152.4):
 ...     for pulled in (False, True):
-...         r = tray_capacity("dgx-gb300", sus=8, tray="basket", mda="edge-mtp-trunk-144",
-...                           depth_mm=depth_mm, pulled=pulled).route("mda")
+...         p = tray_capacity("dgx-gb300", depth_mm=depth_mm, pulled=pulled, **trunks)
+...         r = p.route("mda")
 ...         how = "pulled" if pulled else "laid in"
 ...         print(f"{depth_mm:g} mm, {how:<7} {r.width_in} in x {r.levels} at {r.fill_pct}%")
 101.6 mm, laid in 36 in x 2 at 20.9%
