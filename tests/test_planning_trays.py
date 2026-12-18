@@ -452,3 +452,31 @@ def test_the_paths_formula_holds_for_every_ra_and_pod():
             for width_in, levels in ((24, 1), (24, 2), (36, 2)):
                 expected = math.ceil(cords / (capacity[width_in] * levels))
                 assert paths_needed(f.ra, sus, width_in=width_in, levels=levels, **kw) == expected
+
+
+def test_base_12_trunks_carry_one_dr4_link_a_connector():
+    kw = {"sus": 8, "mda": "edge-mtp-trunk-144", "trunk_pairs": 1}
+    base8 = tray_capacity("dgx-gb300", **kw)
+    base12 = tray_capacity("dgx-gb300", trunk_base=12, **kw)
+    spine = lambda p: next(n for label, n, _ in p.route("mda").kinds if label.startswith("spine"))  # noqa: E731 (a one-line helper)
+    links = base8.spine_links
+    assert (spine(base8), spine(base12)) == (math.ceil(links / 18), math.ceil(links / 12))
+    with pytest.raises(PlanningError, match="trunk_base"):
+        tray_capacity("dgx-gb300", trunk_base=0, **kw)
+
+
+def test_connection_loss_is_a_setting():
+    p = tray_capacity("dgx-gb300", sus=8, mda="edge-mtp-trunk-144", connection_db=0.35)
+    assert any("0.7 dB at 0.35 dB a connection" in n for n in p.notes)
+
+
+def test_too_many_levels_on_one_path_says_split_it():
+    p = tray_capacity("dgx-vera-rubin-nvl72", sus=18, tray="basket", depth_mm=152.4)
+    assert p.route("mda").levels == 5
+    assert any("split it" in n for n in p.notes)
+    assert any("conservative for a deeper one" in n for n in p.notes)
+
+
+def test_oob_copper_has_weight():
+    p = tray_capacity("dgx-gb300", sus=8, oob="row")
+    assert p.route("oob").weight_kg_per_m > 0

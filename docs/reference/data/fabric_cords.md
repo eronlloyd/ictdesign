@@ -22,7 +22,7 @@ chosen.
 |---|---|---|---|---|---|---|---|---|---|
 | mpo12-cord | MPO-12 fiber cord (one 400G or 800G port) | fiber | 3 | 0.009 | 30 |  |  |  | [1] |
 | copper-dac | Passive copper cable (DAC), one OSFP port | copper | 9.43 | 0.045 | 70 | 3 |  |  | [2] |
-| cat6-oob | Cat6 management cord | copper | 7.55 |  |  | 30 |  |  | [3] |
+| cat6-oob | Cat6 management cord | copper | 7.55 | 0.061 |  | 30 |  |  | [3] |
 | mpo8-cord-2mm | MPO-8/APC single-mode cord, 2.0 mm (one 800G DR4 port) | fiber | 2 | 0.0035 | 10 |  | OFNP |  | [4] |
 | edge-mtp-trunk-144 | 144-fiber MTP trunk assembly, indoor plenum, 12.5 mm | fiber | 12.5 | 0.122 | 62.5 |  | OFNP | 144 | [5] |
 
@@ -30,6 +30,6 @@ chosen.
 
 1. NVIDIA DGX SuperPOD Data Center Design, DGX H100, Networking: fiber optic cable 3.0 mm (+/-0.4 mm), 0.009 kg/m; NVIDIA Data Center Best Practices with DGX B300: MPO12 APC fiber 3.0 mm; NVIDIA Cabling Data Centers Design Guide, NDR components: fiber minimum bend radius 30 mm
 2. NVIDIA DGX SuperPOD Data Center Design, DGX H100, Networking: copper cable 9.43 mm (+/-0.4 mm), 0.045 kg/m; NVIDIA Cabling Data Centers Design Guide, NDR components: DAC/ACC minimum bend radius 70 mm at the connector; NVIDIA Data Center Best Practices with DGX B200, cabling types: DAC up to 3 m at 400G
-3. NVIDIA Data Center Best Practices with DGX B300, DGX cabling types: Cat6 copper 0.295 in (7.55 mm), up to 30 m. Its weight, printed as 0.3 lb (0.136 kg) a foot, is left out: that is ten times a single cord
+3. NVIDIA Data Center Best Practices with DGX B300, DGX cabling types: Cat6 copper 0.295 in (7.55 mm), up to 30 m. Its weight, printed as 0.3 lb (0.136 kg) a foot, is not used: that is ten times a single cord. Weight from Belden 2412F (Cat6 plenum, 7.37 mm) technical data, 41 lb/1000 ft (61 kg/km), taken as a stand-in
 4. Corning, EDGE8 MTP PRO jumper JE8E808GE8-NA010F (ecatalog): 8 fibers OS2 (G.652.D, G.657.A1), MTP PRO APC both ends, 2 mm, 3.5 kg/km, plenum (OFNP); minimum bend radius 10 mm installed, 30 mm during installation
 5. Corning, EDGE MTP trunk G7575E4TPNDDU150F (ecatalog): 144 fibers, 12.5 mm, 122 kg/km, plenum (OFNP), minimum bend radius 62.5 mm in operation, 187.5 mm during installation. That part is OM3; a single-mode trunk of the same count is taken to be the same size

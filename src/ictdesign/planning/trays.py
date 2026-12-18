@@ -406,6 +406,8 @@ class TrayPlan:
 
 
 MAX_PATHS = 16
+MAX_LEVELS = 3  # stacked trays on one path before the route should be split (the panel's cap)
+BASKET_RATED_DEPTH_MM = 105.0  # data/basket_loads.toml's ratings are for this depth
 
 
 def _tray_mm2(width_mm: float, depth_mm: float) -> float:
@@ -478,7 +480,9 @@ def tray_capacity(ra: str, *, mw: float | None = None, sus: int | None = None,
                   fabric_cord: str = "mpo12-cord", pulled: bool = False,
                   grip_od_mm: float | None = None, headroom_mm: float = 0.0,
                   trunk_pairs: int | None = None, backbone_paths: int = 1,
-                  row_paths: int = 1, max_width_in: int | None = None) -> TrayPlan:  # fmt: skip
+                  row_paths: int = 1, max_width_in: int | None = None,
+                  trunk_base: int = 8,
+                  connection_db: float = PLANNING_CONNECTION_DB) -> TrayPlan:  # fmt: skip
     """The tray a fabric of ``data/superpods.toml`` takes, per route class.
 
     Parameters
@@ -546,6 +550,12 @@ def tray_capacity(ra: str, *, mw: float | None = None, sus: int | None = None,
     max_width_in
         The widest tray to use (36 in by default): a route that a narrower tray can't hold
         on one level takes more levels.
+    trunk_base
+        The fibers on each of a trunk's connectors: 8 (Base-8) carries a DR4 link on every
+        connector; 12 (Base-12) carries one on each 12-fiber MPO, leaving 4 fibers dark.
+    connection_db
+        The loss of each mated pair the trunks add, against the optic's channel budget (0.5 dB
+        by default; low-loss MPO connectors are specified lower).
 
     Returns
     -------
@@ -645,11 +655,16 @@ def tray_capacity(ra: str, *, mw: float | None = None, sus: int | None = None,
         notes.append("OOB: one management port per node assumed")
     reach = fabric_reach
     if oob == "row":
-        parts.append(("OOB (Cat6)", oob_rack * racks_per_su, copper.od_mm, None))
+        parts.append(("OOB (Cat6)", oob_rack * racks_per_su, copper.od_mm, copper.weight_kg_per_m))
         reach = min(fabric_reach, copper.reach_m or fabric_reach)
     load("row", "SU", parts, reach, paths=row_paths)
     if oob == "row":
-        load("oob", "rack", [("OOB (Cat6)", oob_rack, copper.od_mm, None)], copper.reach_m)
+        load(
+            "oob",
+            "rack",
+            [("OOB (Cat6)", oob_rack, copper.od_mm, copper.weight_kg_per_m)],
+            copper.reach_m,
+        )
 
     # MDA: every leaf's spine links, and the Ethernet leaves' uplinks where tabulated.
     up = 0
@@ -671,7 +686,9 @@ def tray_capacity(ra: str, *, mw: float | None = None, sus: int | None = None,
                  fiber.weight_kg_per_m)]  # fmt: skip
     else:
         trunk = _trunk(mda)
-        per_trunk = trunk.fibers // fibers_per_link
+        if trunk_base < 1:
+            raise PlanningError("trunk_base must be 1 or more.")
+        per_trunk = trunk.fibers // max(fibers_per_link, trunk_base)
         if per_trunk < 1:
             raise PlanningError(f"A {trunk.fibers}-fiber trunk can't carry a "
                                 f"{fibers_per_link}-fiber link.")  # fmt: skip
@@ -689,7 +706,7 @@ def tray_capacity(ra: str, *, mw: float | None = None, sus: int | None = None,
 
         parts = [trunked("spine links", c.spine_links), trunked("Ethernet uplinks", up, 1)]
         core = [trunked("core links", c.core_links, min(pairs, sw.spine_racks))]
-        loss = 2 * PLANNING_CONNECTION_DB
+        loss = 2 * connection_db
         where = ("network-rack and spine-rack pairs" if trunk_pairs is None
                  else "pairs of patch fields, cross-connected to the racks")  # fmt: skip
         sets = f"one set for each of {pairs}"
@@ -697,7 +714,7 @@ def tray_capacity(ra: str, *, mw: float | None = None, sus: int | None = None,
             sets, where = "all in one set", "between two patch fields cross-connected to the racks"
         notes.append(f"MDA trunked: up to {per_trunk} links of {fibers_per_link} lit fibers a "
                      f"trunk, {sets} {where}, patched at both ends: 2 more "
-                     f"mated pairs, {loss:g} dB at {PLANNING_CONNECTION_DB:g} dB a connection, "
+                     f"mated pairs, {loss:g} dB at {connection_db:g} dB a connection, "
                      "against the optic's channel budget")  # fmt: skip
         if trunk.listing in (None, "", "outdoor"):
             notes.append(f"{trunk.slug} is not listed for indoor use: a hall tray needs an "
@@ -720,6 +737,14 @@ def tray_capacity(ra: str, *, mw: float | None = None, sus: int | None = None,
     load("mda", "fabric", parts, fabric_reach, mda_fill, backbone_paths)
     if c.core_links:
         load("core", "fabric", core, fabric_reach, mda_fill, backbone_paths)
+    for route in routes:
+        if route.levels > MAX_LEVELS:
+            notes.append(f"the {route.name} route takes {route.levels} levels on a path: more "
+                         f"than {MAX_LEVELS} is not built as one path; split it "
+                         "(paths_needed)")  # fmt: skip
+    if tray == "basket" and depth_mm > BASKET_RATED_DEPTH_MM:
+        notes.append(f"basket load is checked against a {BASKET_RATED_DEPTH_MM:g} mm deep "
+                     "basket's rating, conservative for a deeper one")  # fmt: skip
     return TrayPlan(ra, sus, racks, gpus, round(racks * kw / 1000, 3), kw, fill_fraction,
                     c.node_links, c.spine_links, c.core_links, tuple(routes),
                     tuple(notes), derating)  # fmt: skip
@@ -854,6 +879,14 @@ class FiberScaling:
     derating_factor: float
     frontend_cables_per_mw: float = 0.0
     oob_cables_per_mw: float = 0.0
+    gpu_port_count: float = 0.0
+    gpu_kw: float = 0.0
+
+    @property
+    def formula_cables_per_tier_per_mw(self) -> float:
+        """The factor from its two inputs alone: 1000 x ``gpu_port_count`` (scale-out ports a GPU
+        takes, one per plane) / ``gpu_kw`` (IT load per GPU, the rack's over its GPUs)."""
+        return round(1000 * self.gpu_port_count / self.gpu_kw, 1) if self.gpu_kw else 0.0
 
     def by_fabric(self, *, oob_in_row: bool = False) -> tuple[tuple[str, float, float], ...]:
         """Each fabric's cables and tray area (mm²) per MW of IT load, at the factor's fill and
@@ -1040,7 +1073,8 @@ def fiber_scaling(ra: str, *, sus: int = 4, fill_fraction: float = 0.25,
                         round(links * strands / p.mw, 1), round(cord_mm2, 1),
                         round(tray_mm2, 1), fill_fraction, derating,
                         round(derating.factor(fill_fraction), 3), round(frontend / p.mw, 1),
-                        round(oob / p.mw, 1))  # fmt: skip
+                        round(oob / p.mw, 1), round(p.node_links / p.gpus, 3),
+                        round(p.rack_kw / (p.gpus / p.racks), 3))  # fmt: skip
 
 
 _TIER_ROUTE = {frozenset({"server", "leaf"}): "row", frozenset({"leaf", "spine"}): "mda",

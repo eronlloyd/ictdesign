@@ -33,7 +33,8 @@ name = "Cat6 management cord"
 media = "copper"
 od_mm = 7.55
 reach_m = 30
-source = "NVIDIA Data Center Best Practices with DGX B300, DGX cabling types: Cat6 copper 0.295 in (7.55 mm), up to 30 m. Its weight, printed as 0.3 lb (0.136 kg) a foot, is left out: that is ten times a single cord"
+weight_kg_per_m = 0.061
+source = "NVIDIA Data Center Best Practices with DGX B300, DGX cabling types: Cat6 copper 0.295 in (7.55 mm), up to 30 m. Its weight, printed as 0.3 lb (0.136 kg) a foot, is not used: that is ten times a single cord. Weight from Belden 2412F (Cat6 plenum, 7.37 mm) technical data, 41 lb/1000 ft (61 kg/km), taken as a stand-in"
 
 [[cord]]
 slug = "mpo8-cord-2mm"
