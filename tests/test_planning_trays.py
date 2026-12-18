@@ -1,5 +1,6 @@
 """Tray capacity per route class for AI fabrics, against NVIDIA's own tray sizing."""
 
+import contextlib
 import math
 
 import pytest
@@ -407,3 +408,47 @@ def test_paths_needed_refuses_what_never_fits():
         paths_needed("dgx-gb300", 8, route="core")
     with pytest.raises(PlanningError, match="fit"):
         paths_needed("dgx-vera-rubin-nvl72", 18, width_in=6, levels=1, tray="basket")
+
+
+def _powered_ras():
+    from ictdesign.network.rail import superpods
+
+    out = []
+    for ra in superpods():
+        with contextlib.suppress(PlanningError):  # no rack power in data/planning.toml yet
+            out.append(fiber_scaling(ra))
+    return out
+
+
+def test_the_one_line_formula_holds_for_every_ra_with_rack_power():
+    # cables per MW per switch tier = 1000 x ports per GPU / kW per GPU
+    from ictdesign.network.rail import fabric_counts, superpod, superpods
+    from ictdesign.planning.trays import _rack_kw
+
+    rows = superpods()
+    checked = _powered_ras()
+    assert len(checked) >= 7
+    for f in checked:
+        row = rows[f.ra]
+        c = fabric_counts(superpod(f.ra, 4))
+        ports_per_gpu = c.node_links / (4 * row["nodes_per_su"] * row["gpus_per_node"])
+        kw, _ = _rack_kw(f.ra, row, None)
+        kw_per_gpu = kw / (row["nodes_per_rack"] * row["gpus_per_node"])
+        assert f.cables_per_tier_per_mw == pytest.approx(
+            1000 * ports_per_gpu / kw_per_gpu, rel=1e-3
+        )
+
+
+def test_the_paths_formula_holds_for_every_ra_and_pod():
+    # paths = ceil(backbone cords / (cords one tray takes x levels))
+    capacity = {24: 3285, 36: 4928}  # 3.0 mm cords in 24 and 36 x 6 in basket at 25 %
+    kw = {"tray": "basket", "depth_mm": 152.4}
+    for f in _powered_ras():
+        for sus in (1, 4, 8, 16):
+            try:
+                cords = tray_capacity(f.ra, sus=sus, **kw).route("mda").cables
+            except PlanningError:
+                continue  # too big for one fabric of this generation
+            for width_in, levels in ((24, 1), (24, 2), (36, 2)):
+                expected = math.ceil(cords / (capacity[width_in] * levels))
+                assert paths_needed(f.ra, sus, width_in=width_in, levels=levels, **kw) == expected
