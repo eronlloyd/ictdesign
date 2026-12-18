@@ -1,6 +1,7 @@
 import ast
 import importlib
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -137,3 +138,56 @@ def test_the_conventions_page_is_up_to_date():
     done = subprocess.run([sys.executable, str(ROOT / "scripts" / "docs_conventions.py"),
                            "--check"], capture_output=True, text=True)  # fmt: skip
     assert done.returncode == 0, done.stdout
+
+
+# --- glossary ----------------------------------------------------------------------------------
+
+BASELINE = ROOT / "tests" / "vocabulary_baseline.txt"
+# Files that state the rule itself, and binaries and published posts, which the rule doesn't read.
+NOT_READ = {"src/ictdesign/data/glossary.toml", "docs/topics/conventions.md",
+            "tests/vocabulary_baseline.txt", "tests/test_conventions.py"}  # fmt: skip
+TEXT = (".py", ".md", ".toml", ".txt")
+
+
+def _misused() -> dict[str, int]:
+    """Each tracked text file of the library, its docs, tests and scripts, with how many times
+    it uses a glossary term in a wording the glossary says to avoid."""
+    from ictdesign.conventions import glossary
+
+    rx = [re.compile(p, re.IGNORECASE) for t in glossary() for p in t.avoid]
+    files = subprocess.run(["git", "ls-files", "src", "docs", "tests", "scripts"], cwd=ROOT,
+                           capture_output=True, text=True, check=True).stdout.split()  # fmt: skip
+    out = {}
+    for f in files:
+        if f in NOT_READ or not f.endswith(TEXT) or f.startswith("docs/blog/"):
+            continue
+        text = (ROOT / f).read_text(encoding="utf-8")
+        n = sum(len(r.findall(text)) for r in rx)
+        if n:
+            out[f] = n
+    return out
+
+
+def test_every_term_says_what_it_means_and_its_avoid_patterns_compile():
+    from ictdesign.conventions import glossary
+
+    for t in glossary():
+        assert t.means and t.basis in ("standard", "convention"), t.slug
+        for p in t.avoid:
+            re.compile(p)
+
+
+def test_no_new_misused_terms():
+    """A file may use an avoided wording no more often than the baseline says; the baseline
+    lists the uses that predate the rule and only shrinks."""
+    allowed = {}
+    for line in BASELINE.read_text(encoding="utf-8").splitlines():
+        if line.strip() and not line.startswith("#"):
+            path, n = line.rsplit(" ", 1)
+            allowed[path] = int(n)
+    found = _misused()
+    over = {f: n for f, n in found.items() if n > allowed.get(f, 0)}
+    assert not over, (f"Avoided wordings from data/glossary.toml (say \"level\" for stacked tray; "
+                      f"\"tier\" is a switch tier): {over}")  # fmt: skip
+    stale = {f: (allowed[f], found.get(f, 0)) for f in allowed if found.get(f, 0) < allowed[f]}
+    assert not stale, f"Fewer uses than tests/vocabulary_baseline.txt allows; lower it: {stale}"

@@ -43,6 +43,59 @@ captured = "2026-12-13"
 source = "ictdesign design convention (designer review, 2026-12-13): credit rule for generated content"
 
 [[convention]]
+slug = "text-clear"
+area = "drawings"
+rule = "Labels never sit on top of each other: leave clear space between elements so a reader can tell what is shown."
+basis = "convention"
+severity = "warning"
+kinds = ["text-overlap"]
+applies_to = []
+exceptions = "Pieces of one run of text (an equation, a colored part of a word) may touch."
+enforced_by = [
+  "ictdesign.draw.legibility.check",
+  "tests/test_draw_legibility.py::test_two_labels_on_top_of_each_other_overlap",
+  "tests/test_draw_legibility.py::test_every_reference_sheet_is_legible",
+]
+data = ["legibility"]
+captured = "2026-12-13"
+source = "ictdesign design convention (designer review, 2026-12-13): clear spacing between elements"
+
+[[convention]]
+slug = "text-inside"
+area = "drawings"
+rule = "Text is never cut off at the edge of a drawing or panel: wrap it or move it in."
+basis = "convention"
+severity = "warning"
+kinds = ["text-clipped"]
+applies_to = []
+exceptions = ""
+enforced_by = [
+  "ictdesign.draw.legibility.check",
+  "tests/test_draw_legibility.py::test_text_that_runs_off_the_view_is_clipped",
+]
+data = []
+captured = "2026-12-16"
+source = "ictdesign design convention (designer review, 2026-12-16): problem text wraps, never cut off"
+
+[[convention]]
+slug = "legend-clear"
+area = "drawings"
+rule = "A legend sits in an open corner (bottom right preferred) with whitespace round it, never over the content it explains."
+basis = "convention"
+severity = "warning"
+kinds = ["legend-over-content"]
+applies_to = []
+exceptions = ""
+enforced_by = [
+  "ictdesign.draw.layout.open_corner",
+  "ictdesign.draw.legibility.check",
+  "tests/test_draw_legibility.py::test_a_legend_over_a_label_is_flagged_and_one_in_an_open_corner_is_not",
+]
+data = ["legibility"]
+captured = "2026-12-13"
+source = "ictdesign design convention (designer review, 2026-12-13): legends in an open corner"
+
+[[convention]]
 slug = "dimensioned-bends"
 area = "cabling"
 rule = "Bend radius drawings are to scale and dimension every bend, so a technician can measure it in the field."
@@ -264,6 +317,20 @@ enforced_by = ["tests/test_wireless_erces.py::test_the_errcs_module_is_a_depreca
 data = ["erces"]
 captured = "2026-12-14"
 source = "The current code term (NFPA 1225 and IFC section 510, editions to confirm); ictdesign design convention (designer review, 2026-12-14)"
+
+[[convention]]
+slug = "one-sense-terms"
+area = "terms"
+rule = "Terms in data/glossary.toml keep one sense across names, docs and sheets: a switch tier is never a level of tray."
+basis = "convention"
+severity = "warning"
+kinds = []
+applies_to = []
+exceptions = "Uses that predate the rule are listed in tests/vocabulary_baseline.txt until they are renamed."
+enforced_by = ["tests/test_conventions.py::test_no_new_misused_terms"]
+data = ["glossary"]
+captured = "2026-12-18"
+source = "ictdesign design convention (designer review, 2026-12-18): tier only for switch tiers, level for stacked tray"
 
 [[profile]]
 slug = "default"

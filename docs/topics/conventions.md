@@ -30,6 +30,36 @@ Generated documents credit ictdesign.dev and carry the CC BY 4.0 notice with the
 - **Enforced by:** `tests/test_refsheets.py::test_the_pdf_names_ictdesign_dev_as_its_producer_and_author`, `tests/test_refsheets.py::test_the_default_year_is_the_release_year_and_a_sheet_can_set_its_own_notice`, `tests/test_ifc_write.py::test_header_credits_the_library_and_carries_a_notice`
 - **Source:** ictdesign design convention (designer review, 2026-12-13): credit rule for generated content
 
+### text-clear
+
+Labels never sit on top of each other: leave clear space between elements so a reader can tell what is shown.
+
+- **Basis:** convention, reported as warning by default
+- **Exceptions:** Pieces of one run of text (an equation, a colored part of a word) may touch.
+- **Problem kinds:** `text-overlap`
+- **Enforced by:** `ictdesign.draw.legibility.check`, `tests/test_draw_legibility.py::test_two_labels_on_top_of_each_other_overlap`, `tests/test_draw_legibility.py::test_every_reference_sheet_is_legible`
+- **Data:** `data/legibility.toml`
+- **Source:** ictdesign design convention (designer review, 2026-12-13): clear spacing between elements
+
+### text-inside
+
+Text is never cut off at the edge of a drawing or panel: wrap it or move it in.
+
+- **Basis:** convention, reported as warning by default
+- **Problem kinds:** `text-clipped`
+- **Enforced by:** `ictdesign.draw.legibility.check`, `tests/test_draw_legibility.py::test_text_that_runs_off_the_view_is_clipped`
+- **Source:** ictdesign design convention (designer review, 2026-12-16): problem text wraps, never cut off
+
+### legend-clear
+
+A legend sits in an open corner (bottom right preferred) with whitespace round it, never over the content it explains.
+
+- **Basis:** convention, reported as warning by default
+- **Problem kinds:** `legend-over-content`
+- **Enforced by:** `ictdesign.draw.layout.open_corner`, `ictdesign.draw.legibility.check`, `tests/test_draw_legibility.py::test_a_legend_over_a_label_is_flagged_and_one_in_an_open_corner_is_not`
+- **Data:** `data/legibility.toml`
+- **Source:** ictdesign design convention (designer review, 2026-12-13): legends in an open corner
+
 ## Trays and pathways
 
 ### swept-fittings
@@ -166,6 +196,30 @@ Say ERCES (emergency responder communication enhancement system); ERRCS is the f
 - **Enforced by:** `tests/test_wireless_erces.py::test_the_errcs_module_is_a_deprecated_alias`
 - **Data:** `data/erces.toml`
 - **Source:** The current code term (NFPA 1225 and IFC section 510, editions to confirm); ictdesign design convention (designer review, 2026-12-14)
+
+### one-sense-terms
+
+Terms in data/glossary.toml keep one sense across names, docs and sheets: a switch tier is never a level of tray.
+
+- **Basis:** convention, reported as warning by default
+- **Exceptions:** Uses that predate the rule are listed in tests/vocabulary_baseline.txt until they are renamed.
+- **Enforced by:** `tests/test_conventions.py::test_no_new_misused_terms`
+- **Data:** `data/glossary.toml`
+- **Source:** ictdesign design convention (designer review, 2026-12-18): tier only for switch tiers, level for stacked tray
+
+## Glossary
+
+Terms used in one sense only (`data/glossary.toml`).
+
+| Term | Means | Not |
+| --- | --- | --- |
+| tier | A level of switches in a network fabric (leaf, spine, core), as in "cables per MW per tier". | A stacked level of cable tray; that is a level. |
+| level (of tray) | One of the trays stacked over the same route, counted from the lowest. | A switch tier, or a floor of a building. |
+| path (of tray) | One of the parallel tray routes that carry a pod's cables side by side; a design needs some number of paths, each of some number of levels. | A route through the routing graph. |
+| pod | The scalable units that share one spine zone, so one fabric. | A module stamp or any group of racks. |
+| hybrid cable | Fiber plus pairs of DC power conductors under one jacket. | Fiber with twisted pair or coax; TIA-568 and NEC call fiber with current-carrying conductors composite. |
+| MPO | The multi-fiber push-on connector, generic; an MTP plug is a brand of MPO and is modeled as mpo. | A brand: maker names go only on a user's own vendor rows or notes. |
+| ERCES | Emergency responder communication enhancement system, the current term. | ERRCS, its former name, kept only as a deprecated alias. |
 
 ## Profiles
 
