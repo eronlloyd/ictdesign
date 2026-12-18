@@ -9,8 +9,16 @@ from collections import Counter
 import pytest
 
 from ictdesign import serialize
-from ictdesign.network.pon import Odn, ont_budgets
-from ictdesign.network.pon.ftth import FIBER_COUNTS, design, usable
+from ictdesign.network.pon import Odn, PonError, ont_budgets
+from ictdesign.network.pon.ftth import (
+    FIBER_COUNTS,
+    SPLITTER_HEADER,
+    bom,
+    bom_table,
+    design,
+    splitter_schedule,
+    usable,
+)
 from ictdesign.network.pon.ftth_views import loss_chart, pon_tree, route_plan
 from ictdesign.routing.graph import RoutingError
 from ictdesign.routing.streets import Stop, build
@@ -144,6 +152,21 @@ def test_a_leg_carries_its_own_splices_and_connectors():
     assert serialize.from_dict(json.loads(counted.to_json())) == counted
 
 
+def test_an_attenuator_on_a_leg_adds_to_both_least_and_most_loss():
+    plain, padded = Odn(), Odn()
+    for odn, db in ((plain, 0.0), (padded, 3.0)):
+        odn.splitter("s", "olt", split="1:32", length_m=1000, attenuation_db=db)
+        odn.ont("o", "s", length_m=100)
+    a = ont_budgets(plain.graph, pon_class="xgs-pon-n1")["o"]
+    b = ont_budgets(padded.graph, pon_class="xgs-pon-n1")["o"]
+    assert math.isclose(b.min_loss_db - a.min_loss_db, 3)
+    assert math.isclose(b.max_loss_db - a.max_loss_db, 3)
+    assert padded.to_dict()["legs"][0]["attenuation_db"] == 3
+    assert serialize.from_dict(json.loads(padded.to_json())) == padded
+    with pytest.raises(PonError):
+        Odn().splitter("s", "olt", split="1:32", length_m=1, attenuation_db=-1)
+
+
 # --- network.pon.ftth --------------------------------------------------------------------------
 
 
@@ -235,10 +258,47 @@ def test_the_ip_plan_gives_each_output_its_own_address(town):
 
 def test_losses_and_their_problems(town):
     b = town.budgets()
-    assert all(x.downstream.sensitivity_margin_db > 3 for x in b.values())
-    assert all(x.upstream.sensitivity_margin_db > 3 for x in b.values())
-    # a 1:32 can lose as little as G.671's minimum, under the N1 floor of 14 dB
-    assert Counter(p.kind for p in town.check()) == {"attenuator": 1000}
+    assert all(x.downstream.sensitivity_margin_db > 0 for x in b.values())
+    assert all(x.upstream.sensitivity_margin_db > 0 for x in b.values())
+    # every port gets the attenuator that lifts its least loss over the N1 floor of 14 dB
+    assert all(x.min_loss_db >= 14 for x in b.values())
+    assert town.check() == []
+
+
+def test_each_port_gets_the_smallest_attenuator_that_closes_it(town):
+    # a 1:32 can lose as little as G.671's minimum (13.3 dB), under the N1 floor of 14 dB
+    bare = design(town.site, attenuators=())
+    assert Counter(p.kind for p in bare.check()) == {"attenuator": 1000}
+    assert all(s.attenuator_db == 0 for s in bare.splitters)
+    least = {o: x.min_loss_db for o, x in bare.budgets().items()}
+    for s in town.splitters:  # 1 dB is the smallest pad that lifts 13.3 dB over 14 dB
+        assert 13 < min(least[o] for o in s.onts) < 14
+        assert s.attenuator_db == 1
+    i = SPLITTER_HEADER.index("Attenuator (dB)")
+    assert {r[i] for r in splitter_schedule(town)} == {splitter_schedule(town)[0][i]}
+    # with only a 15 dB pad on hand, it would sink the farthest ONT: every port is a problem
+    big = design(town.site, attenuators=(15,))
+    assert Counter(p.kind for p in big.problems) == {"budget": len(big.splitters)}
+    assert all(s.attenuator_db == 0 for s in big.splitters)
+
+
+def test_the_bill_of_materials_counts_the_design(town):
+    by_item = Counter()
+    for item, _, quantity, _ in bom(town):
+        by_item[item] += quantity
+    assert by_item["OLT"] == town.olts == 4
+    assert by_item["ONT"] == len(town.onts) == 1000
+    assert by_item["FDH"] == len(town.fdhs)
+    assert by_item["Splitter"] == len(town.splitters)
+    assert by_item["FAT"] == len(town.fats)
+    assert by_item["Splice case"] == len(town.splice_cases)
+    assert by_item["Attenuator"] == sum(s.attenuator_db > 0 for s in town.splitters)
+    cable = sum(c.length_m for c in town.cables if c.level != "drop")
+    listed = sum(r[2] for r in bom(town) if r[3] == "m" and r[0] != "Drop cable")
+    assert abs(listed - cable) <= len(town.cables)  # each length rounds to a meter
+    assert all(r[2] > 0 for r in bom(town))
+    t = bom_table(town)
+    assert t.height() > 0
 
 
 def test_the_design_is_deterministic():
@@ -249,8 +309,6 @@ def test_the_design_is_deterministic():
 
 
 def test_bad_designs_are_refused():
-    from ictdesign.network.pon import PonError
-
     site = neighborhood(20, seed=1)
     with pytest.raises(PonError):
         design(site, co="Nowhere")
@@ -275,7 +333,5 @@ def test_the_drawings(town):
     tree = pon_tree(town, b)
     assert tree.title == "PON tree: 42 splitters on 4 OLTs"
     assert loss_chart(town, b).title.startswith("Worst-case loss of 1000 ONTs")
-    from ictdesign.network.pon import PonError
-
     with pytest.raises(PonError):
         route_plan(town, hub="FDH-99")

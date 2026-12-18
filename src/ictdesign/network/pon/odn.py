@@ -78,13 +78,16 @@ class Odn:
                  ratios: Sequence[float] = (), excess_loss_db: float | None = None,
                  port_loss_db: Sequence[float] = (), port: int | None = None,
                  reach: str = "normal", kind: str = "fdh", site: str = "",
-                 splices: int | None = None, connectors: int = 0) -> str:  # fmt: skip
+                 splices: int | None = None, connectors: int = 0,
+                 attenuation_db: float = 0.0) -> str:  # fmt: skip
         """Add a splitter ``length_m`` of fiber from ``parent`` (on its output ``port``, which
         an unbalanced parent needs). Give a balanced ``split`` (``"1:32"``, ``"2:16"``) or the
         ``ratios`` of an unbalanced splitter or tap, in percent, with its data sheet's
         ``excess_loss_db`` or the ``port_loss_db`` of each output. ``splices`` counts the
         splices on the leg, in place of the budget's ``splices_per_run``, and ``connectors``
-        the mated pairs along it besides the splitters' own (an ODF, a terminal's port)."""
+        the mated pairs along it besides the splitters' own (an ODF, a terminal's port);
+        ``attenuation_db`` is a fixed attenuator on the leg, which every path through it loses
+        at its most and at its least."""
         _kind(kind)
         if bool(split) == bool(ratios):
             raise PonError(f"Give splitter {name!r} a split such as 1:32 or the ratios of an "
@@ -108,13 +111,13 @@ class Odn:
             attrs |= {"ratios": tuple(float(r) for r in ratios),
                       "port_loss_db": _port_losses(name, ratios, excess_loss_db, port_loss_db),
                       "label": "/".join(f"{r:g}" for r in ratios)}  # fmt: skip
-        used = self._attach(name, parent, length_m, port, splices, connectors)
+        used = self._attach(name, parent, length_m, port, splices, connectors, attenuation_db)
         self.graph.nodes[name].update(attrs)
         self._outputs[name] = outputs
         self._used[name] = set()
         step: dict = {"role": "splitter", "name": name, "parent": parent,
                       "length_m": float(length_m), "port": used}  # fmt: skip
-        step |= _events(splices, connectors)
+        step |= _events(splices, connectors, attenuation_db)
         if split:
             step["split"] = split
             if reach != "normal":
@@ -130,15 +133,16 @@ class Odn:
 
     def ont(self, name: str, parent: Hashable, *, length_m: float, port: int | None = None,
             kind: str = "premises", site: str = "", splices: int | None = None,
-            connectors: int = 0) -> str:  # fmt: skip
+            connectors: int = 0, attenuation_db: float = 0.0) -> str:  # fmt: skip
         """Add an ONT ``length_m`` of fiber from ``parent``, on its output ``port``, with
-        ``splices`` and ``connectors`` on the leg as ``splitter`` takes them."""
+        ``splices``, ``connectors`` and ``attenuation_db`` on the leg as ``splitter`` takes
+        them."""
         _kind(kind)
-        used = self._attach(name, parent, length_m, port, splices, connectors)
+        used = self._attach(name, parent, length_m, port, splices, connectors, attenuation_db)
         self.graph.nodes[name].update(role="ont", kind=kind, site=site, label=name.upper())
         self.steps.append({"role": "ont", "name": name, "parent": parent,
                            "length_m": float(length_m), "port": used}
-                          | _events(splices, connectors)
+                          | _events(splices, connectors, attenuation_db)
                           | _place(kind, site, "premises"))  # fmt: skip
         return name
 
@@ -229,7 +233,8 @@ class Odn:
         kind = {"enum": list(SITE_KINDS)}
         count = {"type": "integer", "minimum": 0}
         common = {"name": text, "parent": text, "length_m": number, "port": port, "kind": kind,
-                  "site": text, "splices": count, "connectors": count}  # fmt: skip
+                  "site": text, "splices": count, "connectors": count,
+                  "attenuation_db": number}  # fmt: skip
         splitter = {"type": "object", "required": ["role", "name", "parent", "length_m"],
                     "additionalProperties": False,
                     "properties": {"role": {"const": "splitter"}, **common, "split": text,
@@ -246,7 +251,8 @@ class Odn:
                                         "items": {"anyOf": [splitter, ont]}}}}  # fmt: skip
 
     def _attach(self, name: str, parent: Hashable, length_m: float, port: int | None,
-                splices: int | None = None, connectors: int = 0) -> int:  # fmt: skip
+                splices: int | None = None, connectors: int = 0,
+                attenuation_db: float = 0.0) -> int:  # fmt: skip
         if name in self.graph.nodes:
             raise PonError(f"There is already a node named {name!r}.")
         if parent not in self._outputs:
@@ -255,6 +261,9 @@ class Odn:
             raise PonError(f"A leg of {length_m:g} m is out of range (0 to 100 km).")
         if (splices is not None and not 0 <= splices <= 100) or not 0 <= connectors <= 20:
             raise PonError(f"{name!r}: give 0 to 100 splices and 0 to 20 connectors on a leg.")
+        if not 0 <= attenuation_db <= 30:
+            raise PonError(f"{name!r}: an attenuator of {attenuation_db:g} dB is out of range "
+                           "(0 to 30 dB).")  # fmt: skip
         used, outputs = self._used[parent], self._outputs[parent]
         unbalanced = "port_loss_db" in self.graph.nodes[parent]
         if port is None:
@@ -270,20 +279,23 @@ class Odn:
         tier = int(self.graph.nodes[parent].get("tier", 0)) + 1
         self.graph.add_node(name, tier=tier)
         self.graph.add_edge(parent, name, length_m=float(length_m), port=port,
-                            **_events(splices, connectors))  # fmt: skip
+                            **_events(splices, connectors, attenuation_db))  # fmt: skip
         return port
 
 
 _SPLITTER_KEYS = {"name", "parent", "length_m", "port", "split", "ratios", "excess_loss_db",
-                  "port_loss_db", "reach", "kind", "site", "splices", "connectors"}  # fmt: skip
-_ONT_KEYS = {"name", "parent", "length_m", "port", "kind", "site", "splices", "connectors"}
+                  "port_loss_db", "reach", "kind", "site", "splices", "connectors",
+                  "attenuation_db"}  # fmt: skip
+_ONT_KEYS = {"name", "parent", "length_m", "port", "kind", "site", "splices", "connectors",
+             "attenuation_db"}  # fmt: skip
 
 
-def _events(splices: int | None, connectors: int) -> dict:
-    """A leg's own splice and connector counts as data, each left out at its default."""
-    return ({"splices": int(splices)} if splices is not None else {}) | (
-        {"connectors": int(connectors)} if connectors else {}
-    )
+def _events(splices: int | None, connectors: int, attenuation_db: float = 0.0) -> dict:
+    """A leg's own splice and connector counts and attenuator as data, each left out at its
+    default."""
+    return (({"splices": int(splices)} if splices is not None else {})
+            | ({"connectors": int(connectors)} if connectors else {})
+            | ({"attenuation_db": float(attenuation_db)} if attenuation_db else {}))  # fmt: skip
 
 
 def _place(kind: str, site: str, default: str) -> dict:

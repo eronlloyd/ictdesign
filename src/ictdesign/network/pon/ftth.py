@@ -40,6 +40,11 @@ output, at each branch closure and at the FAT, and the FAT port's connector. Len
 route lengths with ``slack_pct`` more for slack and sag. ``FtthDesign.budgets`` gives every
 ONT's budget in both directions (``ont_budgets``).
 
+**Attenuators.** The least a path can lose counts its splitters' G.671 minimum and no fiber,
+splice or connector, so a short ODN can fall under its class's floor. Each OLT port whose
+least-loss path does gets the smallest fixed attenuator on hand (``attenuators``) that lifts
+it over, so long as its farthest ONT still closes with it.
+
 **Addresses.** Each OLT gets a management subnet (``network.ipam.allocate``) with an address
 for every splitter output it feeds, spares included, so an ONT's address follows from its OLT
 port and splitter output and never moves when a spare output is lit.
@@ -55,14 +60,16 @@ port and splitter output and never moves when a spare output is lit.
 ('P-0001', 'FAT-1.03', 'FDH-1/S5', 'OLT-1/5', '10.64.0.134')
 >>> b = d.budgets()[o.name]
 >>> round(b.downstream.max_loss_db, 2), round(b.downstream.sensitivity_margin_db, 2)
-(24.32, 4.68)
+(25.32, 3.68)
 
-The most the path can lose leaves 4.68 dB of margin, but the least it can lose (the 1:32
-splitter's G.671 minimum, with no credit for fiber, splices or connectors) is under the XGS-PON
-N1 floor, so ``check`` asks for an attenuator:
+The least a path can lose counts the 1:32 splitter's G.671 minimum and no fiber, splice or
+connector: 13.3 dB, under the XGS-PON N1 floor of 14 dB. So each OLT port gets the smallest
+fixed attenuator (``ATTENUATOR_DB``) that lifts it over, and its losses count it:
 
->>> round(b.min_loss_db, 1), [p.kind for p in d.check()][:1]
-(13.3, ['attenuator'])
+>>> d.splitters[0].attenuator_db, round(b.min_loss_db, 1), d.check()
+(1.0, 14.3, [])
+>>> len(design(neighborhood(parcels=120, seed=7), attenuators=()).check())
+120
 """
 
 from __future__ import annotations
@@ -87,14 +94,18 @@ if TYPE_CHECKING:
     from .odn import Odn
 
 __all__ = ["FIBER_COUNTS", "Fat", "Fdh", "SpliceCase", "Splitter", "Cable", "Ont", "Problem",
-           "FtthDesign", "design", "usable", "CABLE_HEADER", "cable_schedule", "ONT_HEADER",
-           "ont_schedule", "SPLITTER_HEADER", "splitter_schedule"]  # fmt: skip
+           "FtthDesign", "design", "usable", "ATTENUATOR_DB", "BOM_HEADER", "bom", "bom_table",
+           "CABLE_HEADER", "cable_schedule", "ONT_HEADER", "ont_schedule", "SPLITTER_HEADER",
+           "splitter_schedule"]  # fmt: skip
 
 Point = tuple[float, float]
 
 # Fiber counts cables are commonly made in; a cable takes the smallest that holds its working
 # fibers with the spare share left over.
 FIBER_COUNTS = (12, 24, 48, 72, 96, 144, 216, 288, 432, 576, 864)
+# Fixed in-line attenuators are commonly made in these values, dB; an OLT port whose nearest
+# ONT could lose less than its class's floor gets the smallest that lifts it over.
+ATTENUATOR_DB = (1.0, 2.0, 3.0, 5.0, 7.0, 10.0, 15.0)
 
 
 @dataclass(frozen=True)
@@ -138,12 +149,14 @@ class SpliceCase:
 @dataclass(frozen=True)
 class Splitter:
     """A 1:n splitter in a hub: its ``name``, ``fdh``, the OLT port it hangs on
-    (``olt_port``, such as ``OLT-1/3``) and the ONTs on its outputs (``onts``, output 1 on)."""
+    (``olt_port``, such as ``OLT-1/3``), the ONTs on its outputs (``onts``, output 1 on) and the
+    fixed attenuator at its OLT port (``attenuator_db``, 0 for none)."""
 
     name: str
     fdh: str
     olt_port: str
     onts: tuple[str, ...]
+    attenuator_db: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -249,7 +262,7 @@ class FtthDesign:
     """A neighborhood's FTTH design (see ``design``): the ``site``; the street ``graph`` it was
     routed on; the ``fats``, ``fdhs``, ``splice_cases``, ``splitters``, ``cables`` and
     ``onts``; how many ``olts``; the PON class; the ``ip`` plan of the OLTs' management
-    subnets; and the ``problems`` found."""
+    subnets; the ``problems`` found; and the sizes of the parts it was designed with."""
 
     site: Site
     graph: StreetGraph
@@ -264,6 +277,10 @@ class FtthDesign:
     split: int
     ip: Plan
     problems: list[Problem] = field(default_factory=list)
+    fat_ports: int = 8
+    olt_ports: int = 16
+    fdh_ports: int = 288
+    fdh_splitter_slots: int = 9
 
     @cached_property
     def odns(self) -> dict[str, Odn]:
@@ -277,7 +294,8 @@ class FtthDesign:
             odn = Odn(s.olt_port, site="CO", name=s.name)
             first = onts[s.onts[0]]
             odn.splitter(s.name, s.olt_port, split=f"1:{self.split}", length_m=first.feeder_m,
-                         kind="fdh", site=fdh[s.fdh].name, splices=3, connectors=1)  # fmt: skip
+                         kind="fdh", site=fdh[s.fdh].name, splices=3, connectors=1,
+                         attenuation_db=s.attenuator_db)  # fmt: skip
             for k, name in enumerate(s.onts):
                 o = onts[name]
                 odn.ont(name, s.name, length_m=round(o.distribution_m + o.drop_m, 1), port=k,
@@ -386,7 +404,8 @@ def design(site: Site, *, co: str = "CO", pon_class: str = "xgs-pon-n1", split: 
            fat_ports: int = 8, olt_ports: int = 16, fdh_ports: int = 288,
            fdh_splitter_slots: int = 9, fdhs_per_splice_case: int = 3, spare_pct: float = 15.0,
            slack_pct: float = 5.0, block: str = "10.64.0.0/16", vlan: int = 100,
-           counts: tuple[int, ...] = FIBER_COUNTS) -> FtthDesign:  # fmt: skip
+           counts: tuple[int, ...] = FIBER_COUNTS,
+           attenuators: tuple[float, ...] = ATTENUATOR_DB) -> FtthDesign:  # fmt: skip
     """A centralized-split FTTH design for every parcel of a site, routed along its streets
     (see the module).
 
@@ -420,6 +439,8 @@ def design(site: Site, *, co: str = "CO", pon_class: str = "xgs-pon-n1", split: 
         The first OLT's management VLAN; each next OLT takes the next.
     counts
         The fiber counts cables are made in.
+    attenuators
+        The fixed attenuators on hand, dB; empty to plan none.
 
     Returns
     -------
@@ -671,8 +692,40 @@ def design(site: Site, *, co: str = "CO", pon_class: str = "xgs-pon-n1", split: 
         if c.level != "drop" and c.working > usable(c.fibers, spare_pct):  # pragma: no cover
             problems.append(Problem("capacity", f"{c.name} works {c.working} of {c.fibers} "
                                     "fibers, past its spare share.", (c.name,)))  # fmt: skip
-    return FtthDesign(site, g, fats, fdhs, cases, splitters, cables, onts, olts, pon_class,
-                      split, plan, problems)  # fmt: skip
+    d = FtthDesign(site, g, fats, fdhs, cases, splitters, cables, onts, olts, pon_class,
+                   split, plan, problems, fat_ports, olt_ports, fdh_ports,
+                   fdh_splitter_slots)  # fmt: skip
+    if attenuators:
+        _attenuate(d, sorted(attenuators))
+    return d
+
+
+def _attenuate(d: FtthDesign, values: list[float]) -> None:
+    """Give each OLT port whose least-loss path is under its class's floor the smallest fixed
+    attenuator that lifts it over, if its worst path still closes with it; a port none fits
+    is a ``budget`` problem."""
+    floor = path_class(d.pon_class).min_loss_db
+    budgets = d.budgets()
+    out = []
+    for s in d.splitters:
+        mine = [budgets[o] for o in s.onts]
+        short = floor - min(b.min_loss_db for b in mine)
+        if short <= EPS:
+            out.append(s)
+            continue
+        room = min(min(b.downstream.sensitivity_margin_db, b.upstream.sensitivity_margin_db)
+                   for b in mine)  # fmt: skip
+        pick = next((v for v in values if v >= short - EPS and v <= room + EPS), None)
+        if pick is None:
+            d.problems.append(Problem("budget", f"{s.olt_port}: its nearest ONT loses "
+                                      f"{short:.1f} dB under the {floor:g} dB floor, and no "
+                                      f"attenuator on hand fits the {room:.1f} dB its farthest "
+                                      "ONT has to spare.", (s.olt_port, s.name)))  # fmt: skip
+            out.append(s)
+            continue
+        out.append(Splitter(s.name, s.fdh, s.olt_port, s.onts, pick))
+    d.splitters = out
+    d.__dict__.pop("odns", None)  # the trees change with their attenuators
 
 
 def _mean(points) -> Point:
@@ -704,12 +757,12 @@ def cable_schedule(d: FtthDesign, *, drops: bool = False) -> list[tuple]:
 
 
 SPLITTER_HEADER = ("Splitter", "Hub", "OLT port", "ONTs", "Spare outputs", "Feeder (m)",
-                   "Farthest ONT (m)")  # fmt: skip
+                   "Farthest ONT (m)", "Attenuator (dB)")  # fmt: skip
 
 
 def splitter_schedule(d: FtthDesign) -> list[tuple]:
-    """Each splitter's hub, OLT port, ONTs, spare outputs, feeder length and farthest ONT
-    (``SPLITTER_HEADER``).
+    """Each splitter's hub, OLT port, ONTs, spare outputs, feeder length, farthest ONT and the
+    attenuator at its OLT port (``SPLITTER_HEADER``).
 
     Parameters
     ----------
@@ -724,7 +777,8 @@ def splitter_schedule(d: FtthDesign) -> list[tuple]:
     onts = {o.name: o for o in d.onts}
     return [(s.name, s.fdh, s.olt_port, len(s.onts), d.split - len(s.onts),
              f"{onts[s.onts[0]].feeder_m:.0f}",
-             f"{max(onts[o].length_m for o in s.onts):.0f}") for s in d.splitters]  # fmt: skip
+             f"{max(onts[o].length_m for o in s.onts):.0f}",
+             f"{s.attenuator_db:g}" if s.attenuator_db else "-") for s in d.splitters]  # fmt: skip
 
 
 ONT_HEADER = ("ONT", "Address", "FAT/port", "Splitter/output", "OLT port", "Length (m)",
@@ -762,3 +816,104 @@ def ont_schedule(d: FtthDesign, budgets: dict[str, OntBudget] | None = None) -> 
         )
         for o in d.onts
     ]
+
+
+BOM_HEADER = ("Item", "Description", "Qty", "Unit")
+
+
+def bom(d: FtthDesign, *, connector: str = "SC/APC") -> list[tuple[str, str, float, str]]:
+    """The design's bill of materials (``BOM_HEADER``): the active equipment, the passive
+    parts in the plant, the cable by level and fiber count (length with slack, m), the fusion
+    splices and the patch cords. Parts are generic, named by what they must do.
+
+    Fusion splices count each fiber spliced: every F1 fiber onto the central office's ODF
+    pigtails, each F2's working fibers onto its F1 in the splice case, every F2 fiber and every
+    distribution fiber onto pigtails in the hub, each branch cable's fibers onto its parent in
+    its branch closure, and each FAT's tail onto its distribution cable.
+
+    Parameters
+    ----------
+    d
+        The design.
+    connector
+        The connector the patch cords, FATs and attenuators take.
+
+    Returns
+    -------
+    list[tuple[str, str, float, str]]
+        (item, description, quantity, unit), in order.
+    """
+    cls = path_class(d.pon_class)
+    system = cls.system.name
+    used_ports = len(d.splitters)
+    rows: list[tuple[str, str, float, str]] = [
+        ("OLT", f"{system} OLT, {d.olt_ports} PON ports", d.olts, "each"),
+        ("OLT optic", f"{system} OLT transceiver, class {cls.name}", used_ports, "each"),
+        ("ONT", f"{system} ONT, class {cls.name}", len(d.onts), "each"),
+        ("FDH", f"Fiber distribution hub, {d.fdh_ports} distribution ports, "
+         f"{d.fdh_splitter_slots} splitter slots", len(d.fdhs), "each"),
+        ("Splitter", f"1:{d.split} PLC splitter module, {connector}", len(d.splitters), "each"),
+        ("FAT", f"Fiber access terminal, {d.fat_ports} hardened ports, {connector} adapters",
+         len(d.fats), "each"),
+        ("Splice case", "Feeder splice case (F1 to F2)", len(d.splice_cases), "each"),
+    ]  # fmt: skip
+    branches = sum(1 for c in d.cables if c.level == "distribution" and c.parent)
+    if branches:
+        rows.append(("Branch closure", "Distribution branch splice closure", branches, "each"))
+    att: dict[float, int] = {}
+    for s in d.splitters:
+        if s.attenuator_db:
+            att[s.attenuator_db] = att.get(s.attenuator_db, 0) + 1
+    for v in sorted(att):
+        rows.append(("Attenuator", f"Fixed in-line attenuator, {v:g} dB, {connector}", att[v],
+                     "each"))  # fmt: skip
+    cable: dict[tuple[str, int], list[float]] = {}
+    for c in d.cables:
+        cable.setdefault((c.level, c.fibers), []).append(c.length_m)
+    names = {"F1": "F1 feeder cable", "F2": "F2 feeder cable",
+             "distribution": "Distribution cable", "drop": "Drop cable"}  # fmt: skip
+    for level in ("F1", "F2", "distribution", "drop"):
+        for (lv, fibers), lengths in sorted(cable.items(), key=lambda t: t[0][1]):
+            if lv == level:
+                what = (f"1 fiber, hardened preconnectorized drop, {connector}" if level == "drop"
+                        else f"{fibers} fibers, single-mode G.652.D")  # fmt: skip
+                rows.append((names[level], f"{what} ({len(lengths)} pieces)",
+                             round(sum(lengths)), "m"))  # fmt: skip
+    f1 = sum(c.fibers for c in d.cables if c.level == "F1")
+    f2 = [c for c in d.cables if c.level == "F2"]
+    dist = [c for c in d.cables if c.level == "distribution"]
+    splices = (f1 + sum(c.working for c in f2) + sum(c.fibers for c in f2)
+               + sum(c.fibers for c in dist if not c.parent)
+               + sum(c.fibers for c in dist if c.parent) + d.fat_ports * len(d.fats))  # fmt: skip
+    rows.append(("Fusion splice", "Fusion splice with protection sleeve", splices, "each"))
+    rows.append(("Patch cord", f"OLT port to ODF, {connector}, single-mode", used_ports, "each"))
+    rows.append(("Patch cord", f"Splitter output to distribution port in the hub, {connector}",
+                 len(d.onts), "each"))  # fmt: skip
+    return rows
+
+
+def bom_table(d: FtthDesign, *, title: str = "FTTH bill of materials", size_mm: float = 2.0):
+    """The bill of materials as a schedule (``draw.sheets.Table``).
+
+    Parameters
+    ----------
+    d
+        The design.
+    title
+        Its title.
+    size_mm
+        Its text size.
+
+    Returns
+    -------
+    Table
+        The schedule.
+    """
+    from ...draw.sheets import Column, Table
+
+    cols = [Column("Item", 30), Column("Description", 104), Column("Qty", 18, "end"),
+            Column("Unit", 12)]  # fmt: skip
+    rows = [(i, desc, f"{q:,.0f}", u) for i, desc, q, u in bom(d)]
+    notes = ["Cable lengths are route lengths with the design's slack. Parts are generic, "
+             "named by what they must do: use the project's own products."]  # fmt: skip
+    return Table(title, cols, rows, size_mm, notes)

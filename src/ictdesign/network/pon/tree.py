@@ -238,7 +238,7 @@ def _path_loss(g: Graph, path, meters: float, wavelength_nm: int, *,
             connector_count=(end_connectors + connectors_per_splitter * len(losses)
                              + sum(int(x.get("connectors", 0)) for x in legs)),
             splice_count=sum(int(x.get("splices", splices_per_run)) for x in legs),
-            other_loss_db=sum(losses),
+            other_loss_db=sum(losses) + sum(float(x.get("attenuation_db", 0.0)) for x in legs),
             margin_db=margin_db, budget_db=budget_db,
         ))  # fmt: skip
     except PonError:
@@ -270,6 +270,12 @@ def _hop_loss(g: Graph, splitter: Hashable, child: Hashable, wavelength_nm: floa
     if least and "port_min_loss_db" in attrs:
         ports = attrs["port_min_loss_db"]
     return float(ports[int(port)])
+
+
+def _attenuation(g: Graph, path) -> float:
+    """The fixed attenuators on the legs of ``path`` (``Odn``'s ``attenuation_db``), dB."""
+    edges = _edge_map(g)
+    return sum(float(edges[a, b].get("attenuation_db", 0.0)) for a, b in itertools.pairwise(path))
 
 
 def _splitter_losses(g: Graph, path, wavelength_nm: float, *, least: bool = False) -> list[float]:

@@ -293,9 +293,10 @@ def _margin_color(margin_db: float) -> str:
 
 def pon_tree(d: FtthDesign, budgets: dict[str, OntBudget] | None = None, *,
              year: str | None = None) -> Drawing:  # fmt: skip
-    """The PON tree: a row for each splitter from its OLT port through its F1, splice case,
-    F2 and hub to its outputs, each output colored by its ONT's downstream margin (spare
-    outputs gray), with the worst loss and margin of the splitter's ONTs.
+    """The PON tree: a row for each splitter from its OLT port (and its attenuator) through
+    its F1, splice case, F2 and hub to its outputs, each output colored by its ONT's
+    downstream margin (spare outputs gray), with the worst loss and margin of the splitter's
+    ONTs.
 
     Parameters
     ----------
@@ -317,7 +318,8 @@ def pon_tree(d: FtthDesign, budgets: dict[str, OntBudget] | None = None, *,
     cable_of = {c.b: c for c in d.cables if c.level in ("F1", "F2")}
     hub = {h.name: h for h in d.fdhs}
     items: list = []
-    head = [(cols["olt"], "OLT port"), (cols["olt"] + 26, "F1 to splice case"),
+    head = [(cols["olt"], "OLT port"), (cols["olt"] + 22, "Attenuator"),
+            (cols["olt"] + 38, "F1 to splice case"),
             (cols["sc"], "Splice case"), (cols["sc"] + 18, "F2 to hub"), (cols["fdh"], "Hub"),
             (cols["split"], "Splitter"), (cols["outs"], f"1:{d.split} outputs, by ONT margin"),
             (cols["outs"] + d.split * 2.2 + 4, "Worst ONT: loss / margin down")]  # fmt: skip
@@ -335,6 +337,12 @@ def pon_tree(d: FtthDesign, budgets: dict[str, OntBudget] | None = None, *,
                           layer="fibers"))  # fmt: skip
         items.append(Text(cols["olt"] + 21, y, s.olt_port.split("/")[1], 1.8, color=INK,
                           anchor="end", layer="labels"))  # fmt: skip
+        if s.attenuator_db:
+            items.append(Rect(cols["olt"] + 24, y - 1.6, 9, 3.2, fill="#fff4e0", stroke=INK,
+                              width=0.2, rx=0.4, layer="attenuators",
+                              title=f"{s.attenuator_db:g} dB attenuator"))  # fmt: skip
+            items.append(Text(cols["olt"] + 28.5, y, f"{s.attenuator_db:g} dB", 1.6, color=INK,
+                              layer="labels"))  # fmt: skip
         items.append(Rect(cols["split"], y - 2.2, 26, 4.4, fill="#ffffff", stroke=INK,
                           width=0.25, rx=0.6, layer="splitters", title=s.name))  # fmt: skip
         items.append(Text(cols["split"] + 13, y, s.name.split("/")[1] + f" 1:{d.split}", 1.8,
@@ -363,7 +371,7 @@ def pon_tree(d: FtthDesign, budgets: dict[str, OntBudget] | None = None, *,
             x, w, fill = cols["sc"], 14.0, "#ffffff"
             f1 = cable_of[name]
             label, color = name, INK
-            items.append(Text(cols["olt"] + 40, (y0 + y1) / 2 - 1.0,
+            items.append(Text(cols["olt"] + 46, (y0 + y1) / 2 - 1.0,
                               f"{f1.name} · {f1.fibers}F · {f1.length_m:.0f} m", 1.8, color=INK,
                               halo="#ffffff", layer="labels"))  # fmt: skip
         else:
@@ -396,6 +404,11 @@ def pon_tree(d: FtthDesign, budgets: dict[str, OntBudget] | None = None, *,
         items.append(Text(cols["olt"], bottom + 5, f"The least any path can lose is {least:.1f} dB,"
                           f" under the class floor of {floor:g} dB: plan an attenuator at the "
                           "OLT or a lower class.", 1.8, color="#a8551a", anchor="start",
+                          layer="legend"))  # fmt: skip
+    elif any(s.attenuator_db for s in d.splitters):
+        items.append(Text(cols["olt"], bottom + 5, "With the attenuators at the OLT, the least "
+                          f"any path can lose is {least:.1f} dB, over the class floor of "
+                          f"{floor:g} dB.", 1.8, color=INK, anchor="start",
                           layer="legend"))  # fmt: skip
     items.append(Text(cols["olt"], bottom + 9, _notice(year), 1.6, color=MUTED, anchor="start",
                       layer="legend"))  # fmt: skip
