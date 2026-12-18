@@ -120,7 +120,7 @@ False
 missed | ductbank/spacing | D-2 runs 164.2 m from MH-1 to MH-2; the owner asks <= 150 m.
 missed | ductbank/cover | D-1 has 610 mm (24 in) of cover at its shallowest; the owner asks >= 914 mm.
 missed | ductbank/cover | D-2 has 610 mm (24 in) of cover at its shallowest; the owner asks >= 914 mm.
-missed | ductbank/roadway | MH-4 is in the roadway.
+missed | ductbank/roadway | MH-4 is in the roadway; the owner keeps every structure behind the curb.
 missed | ductbank/separation | D-1 runs beside EX 6" G (gas) 22.0 m along, -55 mm clear; 300 mm needed.
 missed | ductbank/separation | D-2 runs beside EX 6" G (gas) 144.0 m along, -55 mm clear; 300 mm needed.
 unknown | ductbank/separation | D-5 crosses EX UG ELEC (electric) 8.8 m along, -167 mm clear; 75 mm needed; at the depth assumed of a line the sheet gives no depth for: pothole to verify.
@@ -131,6 +131,38 @@ unknown | ductbank/separation | D-5 crosses EX UG ELEC (electric) 8.8 m along, -
 A finding that rests on a depth the plan doesn't show is `unknown`, not an issue: the crossing
 is too close only at the depth assumed, so the field verifies it. Everything the sheet did show
 is checked for certain: the gas line laid along the duct bank is a real conflict.
+
+## Where structures may stand
+
+Owners differ on where structures go. Many keep every hand hole and maintenance hole behind the
+curb; many cities put vaults under the street, with covers rated for traffic. The checklist's
+row `ductbank: placement behind-curb` says which: its slug is one of the choices of
+[`underlay.placement`](../reference/underlay/placement.md), held in
+[`data/underlay.toml`](../reference/data/underlay.md):
+
+```pycon
+>>> from ictdesign.underlay.placement import placements
+>>> for p in placements():
+...     print(p.slug, "|", p.label)
+behind-curb | Every structure behind the curb, out of the roadway
+vaults-in-roadway | Maintenance holes (vaults) may stand in the roadway, with traffic-rated covers; hand holes and pull boxes behind the curb
+rated-in-roadway | Any below-grade structure may stand in the roadway if its cover is traffic rated
+```
+
+An owner who lets vaults stand in the street writes `ductbank: placement vaults-in-roadway` in
+its own checklist instead. Here the example's row is swapped: MH-4, an H-20 maintenance hole,
+may then stay where it is, and a hand hole in the street would be made a rated vault by
+`revise` rather than moved:
+
+```pycon
+>>> from ictdesign import provisions
+>>> city = provisions.loads(
+...     provisions.dumps(owner).replace("placement behind-curb", "placement vaults-in-roadway")
+... )
+>>> rv_city = review(site, city, civil=civil, cables=cables)
+>>> [f.message for f in rv_city.findings if f.refs == ("MH-4",) and f.point == "ductbank/roadway"]
+['MH-4 is in the roadway, its cover rated AASHTO H-20, as the owner allows.']
+```
 
 ## Mark it up, with the changes
 
@@ -221,6 +253,29 @@ S-3 MH-S-3 to MH-S-4 50.9 m
 >>> for p in f.problems:
 ...     print(p.severity, "|", p.message)
 warning | S-2 crosses sewer utility EX 18" RCP 24.6 m from its start, 200 mm clear; it needs 300 mm, at the depth the sheet's rules assume: pothole to verify.
+```
+
+`side="road"` lays the duct bank under the street instead, `offset_mm` out from the curb, and
+`placement` says where its maintenance holes may stand, as the owner's row does. A structure
+type that may not stand in the roadway is swapped for the smallest rated one the placement
+allows, and said so in the notes:
+
+```pycon
+>>> g = follow(
+...     civil,
+...     (20_000, 106_000),
+...     (194_000, 160_000),
+...     side="road",
+...     offset_mm=3000,
+...     structure="handhole-30x48x36-t22",
+...     placement="vaults-in-roadway",
+...     prefix="MH-R",
+...     name="R",
+... )
+>>> sorted({x.type for x in g.site.structures}), g.notes[-1]
+(['mh-3x5x4-h20'], 'MH-R-1, MH-R-2, MH-R-3, MH-R-4 in the roadway: made types rated AASHTO H-20, as placement vaults-in-roadway allows.')
+>>> sorted({p.kind for p in g.problems})
+['separation']
 ```
 
 Each run is checked to stay inside the right-of-way (no right-of-way line between it and the

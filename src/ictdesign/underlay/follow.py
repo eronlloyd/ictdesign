@@ -30,7 +30,7 @@ from __future__ import annotations
 
 import itertools
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from ..errors import ICTDesignError
 from ..geometry.plan import line_length, line_substring, offset_curve, point_along
@@ -206,7 +206,8 @@ def follow(civil: Civil, start: Point, end: Point, *, kind: str = "curb",
            offset_mm: float = 1500.0, side: str | None = None, spacing_m: float = 150.0,
            turn_deg: float = 30.0, structure: str = "mh-4x6x7-h20", prefix: str = "MH",
            name: str = "D", ducts: int = 4, size_in: int = 4, formation: str = "duct-bank",
-           cover_mm: float = 914.4, a: str = "", b: str = "", site=None) -> Followed:  # fmt: skip
+           cover_mm: float = 914.4, placement: str = "behind-curb", a: str = "", b: str = "",
+           site=None) -> Followed:  # fmt: skip
     """A duct bank laid along a civil line, ``offset_mm`` from it, from the point on the line
     nearest ``start`` to the one nearest ``end``.
 
@@ -228,8 +229,9 @@ def follow(civil: Civil, start: Point, end: Point, *, kind: str = "curb",
     offset_mm
         How far from the line the ducts run.
     side
-        ``"left"`` or ``"right"`` of the line's direction from ``start`` to ``end`` (x east,
-        y south); None for the side away from the roadway.
+        ``"behind"`` (the side away from the roadway, the default when None) or ``"road"``
+        (into the roadway, for a duct bank under the street), or ``"left"`` or ``"right"`` of
+        the line's direction from ``start`` to ``end`` (x east, y south).
     spacing_m
         The longest run between structures.
     turn_deg
@@ -242,6 +244,12 @@ def follow(civil: Civil, start: Point, end: Point, *, kind: str = "curb",
         The runs' name prefix (``D-1``, ``D-2`` ...); numbers carry on likewise.
     ducts, size_in, formation, cover_mm
         Each run's ducts, their trade size (in), their formation and the cover over them.
+    placement
+        Where the owner lets structures stand (``underlay.placement``): ``behind-curb``,
+        ``vaults-in-roadway`` (maintenance holes may stand in the roadway with a
+        traffic-rated cover) or ``rated-in-roadway``. A structure laid in the roadway is
+        given a rated type the placement allows when ``structure`` isn't one; one that still
+        may not stand there is a problem.
     a, b
         What the start and the end meet, when not a new structure.
     site
@@ -263,9 +271,15 @@ def follow(civil: Civil, start: Point, end: Point, *, kind: str = "curb",
     from ..pathways.structures import Structure
     from ..pathways.underground import DuctRoute
     from ..spaces.site import Site
+    from .placement import PlacementError, rated_type
+    from .placement import placement as placement_of
 
-    if side not in (None, "left", "right"):
-        raise FollowError(f"side is 'left', 'right' or None, not {side!r}.")
+    if side not in (None, "behind", "road", "left", "right"):
+        raise FollowError(f"side is 'behind', 'road', 'left', 'right' or None, not {side!r}.")
+    try:
+        rule = placement_of(placement)
+    except PlacementError as e:
+        raise FollowError(str(e)) from None
     if str(size_in) not in TRADE_MM:
         raise FollowError(f"{size_in} in is not a duct trade size; one of {', '.join(TRADE_MM)}.")
     chains = _chains([f.points for f in civil.of(kind)])
@@ -289,14 +303,15 @@ def follow(civil: Civil, start: Point, end: Point, *, kind: str = "curb",
     notes: list[str] = []
     left = tuple(offset_curve(line, offset_mm))
     right = tuple(offset_curve(line, -offset_mm))
-    if side is None:
+    if side in (None, "behind", "road"):
         if not civil.pavement():
-            raise FollowError("The sheet shows no roadway to keep away from: give the side.")
+            raise FollowError("The sheet shows no roadway: give the side as left or right.")
 
         def in_road(p):
             return sum(civil.in_roadway(q) for q in _samples(p))
 
-        side = "left" if in_road(left) <= in_road(right) else "right"
+        behind = "left" if in_road(left) <= in_road(right) else "right"
+        side = behind if side != "road" else ("right" if behind == "left" else "left")
     path = left if side == "left" else right
 
     if site is None:
@@ -323,6 +338,7 @@ def follow(civil: Civil, start: Point, end: Point, *, kind: str = "curb",
     rows = 2 if ducts >= 4 and ducts % 2 == 0 else 1
     ends: list[str] = []
     added: list[str] = []
+    swapped: list[str] = []
     for i, st in enumerate(stations):
         given = a if i == 0 else b if i == len(stations) - 1 else ""
         if given:
@@ -330,7 +346,16 @@ def follow(civil: Civil, start: Point, end: Point, *, kind: str = "curb",
             continue
         p, _ = point_along(path, st * 1000)
         tag = f"{prefix}-{next(tags)}"
-        site.structures.append(Structure(tag, round(p[0], 1), round(p[1], 1), structure))
+        on_road = civil.in_roadway(p)
+        s = Structure(tag, round(p[0], 1), round(p[1], 1), structure)
+        if on_road:
+            s = replace(s, setting="roadway")
+        if on_road and not rule.allows(s, in_roadway=True)[0]:
+            better = rated_type(s, rule)
+            if better is not None:
+                s = replace(s, type=better.slug)
+                swapped.append(tag)
+        site.structures.append(s)
         ends.append(tag)
         added.append(tag)
     runs = []
@@ -356,10 +381,17 @@ def follow(civil: Civil, start: Point, end: Point, *, kind: str = "curb",
                 problems.append(Problem("right-of-way", f"{r.name} leaves the right-of-way "
                                         f"({len(outside)} of its sampled points lie outside).",
                                         (r.name,)))  # fmt: skip
+    if swapped:
+        from ..pathways.structures import rating
+
+        notes.append(f"{', '.join(swapped)} in the roadway: made types rated "
+                     f"{rating(rule.roadway_rating).label}, as placement {rule.slug} "
+                     "allows.")  # fmt: skip
     for tag in added:
         s = next(x for x in site.structures if x.tag == tag)
-        if civil.in_roadway(s.point):
-            problems.append(Problem("roadway", f"{tag} stands in the roadway.", (tag,)))
+        ok, msg = rule.allows(s, in_roadway=civil.in_roadway(s.point))
+        if not ok:
+            problems.append(Problem("roadway", msg, (tag,)))
     names = {r.name for r in runs}
     for lp in locates.check(site):
         refs = tuple(map(str, lp.refs))

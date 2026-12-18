@@ -55,3 +55,19 @@ rules (features.Rules.load) instead.
 6. Layer names: ictdesign.dev practice. Depth: typical of a storm drain, assumed until the record says; replace with the project's
 7. Layer names: ictdesign.dev practice. Depth: typical of an underground electric line, assumed until the record or a locate says; replace with the project's
 8. Layer names: ictdesign.dev practice. Depth: typical of existing communication plant, assumed until the record or a locate says; replace with the project's
+
+## `[[placement]]`
+
+3 rows.
+
+| `slug` | `label` | `roadway_kinds` | `roadway_rating` | Source |
+|---|---|---|---|---|
+| behind-curb | Every structure behind the curb, out of the roadway | [] | h20 | [1] |
+| vaults-in-roadway | Maintenance holes (vaults) may stand in the roadway, with traffic-rated cover… | [maintenance-hole] | h20 | [2] |
+| rated-in-roadway | Any below-grade structure may stand in the roadway if its cover is traffic rated | [maintenance-hole, handhole, pull-box] | h20 | [3] |
+
+**Sources**
+
+1. ictdesign.dev practice: the usual owner requirement where the right-of-way has room behind the curb
+2. ictdesign.dev practice: city streets where vaults go under the pavement and hand holes, rated for incidental traffic only, stay in the sidewalk; ratings after data/osp_structures.toml
+3. ictdesign.dev practice: owners who allow traffic-rated hand holes in the street; ratings after data/osp_structures.toml
