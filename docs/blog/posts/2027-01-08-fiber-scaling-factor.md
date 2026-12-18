@@ -686,6 +686,48 @@ Each cell is one path's tray: "24 in on 2" is 24 in basket on two levels, on eac
 hall but 36 MW of Vera Rubin to two levels, and three take most to one. The row needs no
 second path: an SU's cords fit one 9 or 12 in basket, and two paths of 6 in carry them too.
 
+### Paths per pod
+
+Turn it around and the planner gives the paths a pod needs. A *pod* here is the SUs whose
+leaf-to-spine cords run to one spine zone, one fabric. `paths_needed()` finds the fewest
+backbone paths that keep every path within so many levels of tray no wider than so many
+inches:
+
+```pycon
+>>> from ictdesign.planning.trays import paths_needed
+>>> trays = [(24, 1), (24, 2), (36, 1), (36, 2)]
+>>> print(" " * 17 + "".join(f"{f'{w} in on {n}':<13}" for w, n in trays).rstrip())
+                 24 in on 1   24 in on 2   36 in on 1   36 in on 2
+>>> for name, ra in (("GB300", "dgx-gb300"), ("Vera Rubin", "dgx-vera-rubin-nvl72")):
+...     for sus in (4, 8, 12, 16):
+...         need = [
+...             paths_needed(ra, sus, width_in=w, levels=n, tray="basket", depth_mm=152.4)
+...             for w, n in trays
+...         ]
+...         paths = "".join(f"{f'{k} paths' if k > 1 else '1 path':<13}" for k in need)
+...         print(f"{name:<10} {sus:>2} SUs  {paths.rstrip()}")
+GB300       4 SUs  1 path       1 path       1 path       1 path
+GB300       8 SUs  2 paths      1 path       2 paths      1 path
+GB300      12 SUs  3 paths      2 paths      2 paths      1 path
+GB300      16 SUs  4 paths      2 paths      3 paths      2 paths
+Vera Rubin  4 SUs  2 paths      1 path       2 paths      1 path
+Vera Rubin  8 SUs  4 paths      2 paths      3 paths      2 paths
+Vera Rubin 12 SUs  5 paths      3 paths      4 paths      2 paths
+Vera Rubin 16 SUs  7 paths      4 paths      5 paths      3 paths
+
+```
+
+It comes down to one line:
+
+**paths = ⌈ SUs x backbone cords per SU ÷ (cords one tray takes x levels) ⌉**
+
+A GB300 SU sends about 710 cords to the spines (576 fabric, the rest front-end uplinks) and a
+Vera Rubin SU about 1,280. A 24 x 6 in basket takes 3,285 cords of 3.0 mm at 25 % and a 36 x
+6 in about 4,930. So a 16-SU Vera Rubin pod on 24 in tray capped at two levels needs
+⌈16 x 1,280 ÷ (3,285 x 2)⌉ = 4 paths. With 2.0 mm cords a tray takes 2.25 times as many, and
+the paths drop to match. GB300's front-end uplinks are tabulated to 16 SUs, so this stops
+there.
+
 We put the question of a third level to the same panel. They agreed on four points.
 
 - **The rows need one level** at every size. A second row level appeared only when we derated

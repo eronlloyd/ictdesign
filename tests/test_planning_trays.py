@@ -11,6 +11,7 @@ from ictdesign.planning.trays import (
     cord,
     cords,
     fiber_scaling,
+    paths_needed,
     tray_capacity,
 )
 
@@ -374,3 +375,35 @@ def test_paths_must_be_in_range():
         tray_capacity("dgx-gb300", sus=8, backbone_paths=0)
     with pytest.raises(PlanningError, match="paths"):
         tray_capacity("dgx-gb300", sus=8, row_paths=17)
+
+
+def test_a_width_cap_stacks_levels_instead():
+    kw = {"sus": 12, "tray": "basket", "depth_mm": 152.4, "backbone_paths": 2}
+    free = tray_capacity("dgx-gb300", **kw).route("mda")
+    capped = tray_capacity("dgx-gb300", max_width_in=24, **kw).route("mda")
+    assert (free.width_in, free.levels) == (36, 1)
+    assert capped.width_in <= 24 and capped.levels == 2
+
+
+def test_paths_needed_follows_the_simple_formula():
+    # paths = ceil(backbone cords / (cords one 24 x 6 in tray takes at 25 % x levels))
+    kw = {"tray": "basket", "depth_mm": 152.4}
+    cords = tray_capacity("dgx-vera-rubin-nvl72", sus=18, **kw).route("mda").cables
+    one_tray = 3285  # 3.0 mm cords in a 24 x 6 in tray at 25 %, from the post
+    for levels in (1, 2):
+        expected = math.ceil(cords / (one_tray * levels))
+        got = paths_needed("dgx-vera-rubin-nvl72", 18, width_in=24, levels=levels, **kw)
+        assert got == expected
+
+
+def test_paths_needed_grows_with_the_pod():
+    kw = {"tray": "basket", "depth_mm": 152.4}
+    counts = [paths_needed("dgx-vera-rubin-nvl72", n, **kw) for n in (4, 8, 12, 16, 18)]
+    assert counts == sorted(counts) and counts[0] == 1
+
+
+def test_paths_needed_refuses_what_never_fits():
+    with pytest.raises(PlanningError, match="route"):
+        paths_needed("dgx-gb300", 8, route="core")
+    with pytest.raises(PlanningError, match="fit"):
+        paths_needed("dgx-vera-rubin-nvl72", 18, width_in=6, levels=1, tray="basket")
