@@ -32,7 +32,7 @@ from ..draw.partmap import PartMap
 
 __all__ = ["EDITS", "FORMAT", "VERSION", "Edit", "Tampered", "tamper"]
 
-VERSION = 2  # bump whenever the same seed would give a different file or edits
+VERSION = 3  # bump whenever the same seed would give a different file or edits
 FORMAT = "ictdesign-tampered-sheet"
 CONTENT = (
     "redaction-pending",

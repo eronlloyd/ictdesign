@@ -24,6 +24,9 @@ found. Each check reads what the file holds, not what a viewer shows:
   page shows the same thing elsewhere.
 * ``removed-content`` (with ``clean``): text and lines in the clean copy that are gone.
 * ``part-hidden`` (with the part map): a part whose box is now blank or solid.
+* ``seal-broken`` and ``part-changed`` (with a sealed part map, ``markups.seal``): the page's
+  drawing no longer matches the fingerprint ictdesign wrote with it, and the parts whose own
+  fingerprint no longer matches.
 * ``edited-after-signing`` and ``revision``: a signature that covers less than the file, and
   the pages each later saved revision changed.
 * ``metadata``: dates that contradict each other or the markups in the file.
@@ -36,7 +39,9 @@ Needs ``ictdesign[markups]``.
 >>> t = tamper(3, kinds=("redaction-leak",))
 >>> for f in check_integrity(t.pdf):
 ...     print(f.kind, "|", f.detail)
+seal-broken | Page 1 differs from its seal (138 objects sealed, 139 now); changed: rack-A02.
 redaction-leak | A dark box covers text still in the file: A02.
+part-changed | Part rack-A02's drawing differs from its seal.
 part-hidden | Part rack-A02 is solid where the part map puts it.
 """
 
@@ -66,6 +71,8 @@ FINDINGS = (
     "raster-patch",
     "removed-content",
     "part-hidden",
+    "seal-broken",
+    "part-changed",
     "edited-after-signing",
     "revision",
     "metadata",
@@ -98,6 +105,7 @@ class _Obj:
     level: int
     form: int  # the number of the form it is in, -1 on the page itself
     fill: tuple[int, int, int, int] = (0, 0, 0, 0)
+    stroke: tuple[int, int, int, int] = (0, 0, 0, 0)
     filled: bool = False
     stroked: bool = False
     text: str = ""
@@ -194,6 +202,7 @@ def _objects(page) -> list[_Obj]:
                 raw.FPDFPath_GetDrawMode(o, ctypes.byref(fm), ctypes.byref(st))
                 ob.filled, ob.stroked = fm.value != 0, bool(st.value)
                 ob.fill = _color(raw.FPDFPageObj_GetFillColor, o)
+                ob.stroke = _color(raw.FPDFPageObj_GetStrokeColor, o)
                 pts = _shape(raw, o, m)
                 ob.shape = tuple(
                     (t_, round(x - box[0], 1), round(y - box[1], 1)) for t_, x, y in pts
@@ -295,6 +304,7 @@ def _covered(objs: list[_Obj], frame: _Frame, page: int) -> list[Finding]:
                     ("fill", "#{:02x}{:02x}{:02x}".format(*o.fill[:3])),
                     ("objects under", str(len(under))),
                     ("in a form", "yes" if o.form >= 0 else "no"),
+                    ("text", " | ".join(words)),
                 ),
             )
         )
@@ -523,7 +533,7 @@ def _annots(reader, frames, objs_by_page) -> list[Finding]:
                         i,
                         box,
                         f"A redaction not yet applied{said}.",
-                        (("author", who), ("subtype", "Redact")),
+                        (("author", who), ("subtype", "Redact"), ("text", text.strip())),
                     )
                 )
                 continue
@@ -559,6 +569,7 @@ def _annots(reader, frames, objs_by_page) -> list[Finding]:
                         ("author", who),
                         ("fill", ",".join(f"{c:g}" for c in ic)),
                         ("opacity", f"{ca:g}"),
+                        ("text", words.strip()),
                     ),
                 )
             )
@@ -986,8 +997,57 @@ def _hidden_parts(doc_page, frame, page_map, page) -> list[Finding]:
     return out
 
 
+def _sealed(data: bytes, pm) -> list[Finding]:
+    """The pages whose drawing no longer matches the part map's seal, and their parts."""
+    from .seal import check_seal
+
+    out = []
+    for b in check_seal(data, pm):
+        page = pm.page(b.page)
+        out.append(Finding(
+            "seal-broken", b.page, None,
+            f"Page {b.page + 1} differs from its seal "
+            f"({b.sealed} objects sealed, {b.now} now); changed: "
+            f"{', '.join(b.parts) or 'none'}.",
+            (("objects sealed", str(b.sealed)), ("objects now", str(b.now)),
+             ("parts changed", ", ".join(b.parts))),
+        ))  # fmt: skip
+        for pid in b.parts:
+            q = page.part(pid) if page is not None else None
+            if q is not None:
+                out.append(Finding("part-changed", b.page, q.box_mm,
+                                   f"Part {pid}'s drawing differs from its seal.",
+                                   (("part", pid), ("kind", q.kind))))  # fmt: skip
+    return out
+
+
+_SECRET = ("redaction-leak", "white-out", "covered-content", "redaction-pending",
+           "covering-markup", "removed-content", "redaction-residue")  # fmt: skip
+
+
+def _masked(f: Finding) -> Finding:
+    """The finding with the text it names replaced, for a report to share."""
+    if f.kind not in _SECRET:
+        return f
+    ev = dict(f.evidence)
+    pieces = [t for t in ev.get("text", "").split(" | ") if t.strip()]
+    if not pieces:
+        return f
+    detail = f.detail
+    joined = " ".join(pieces)
+    hide = [joined, *sorted(pieces, key=len, reverse=True)]
+    for t in hide:
+        detail = detail.replace(t, f"[masked, {len(t)} characters]")
+    evidence = tuple((k, "[masked]" if k == "text" else v) for k, v in f.evidence)
+    return Finding(f.kind, f.page, f.box_mm, detail, evidence)
+
+
 def check_integrity(
-    pdf: bytes | str | Path, *, clean: bytes | str | Path | None = None, part_map: bool = True
+    pdf: bytes | str | Path,
+    *,
+    clean: bytes | str | Path | None = None,
+    part_map: bool = True,
+    mask: bool = False,
 ) -> list[Finding]:
     """The signs that ``pdf`` was changed after it was drawn, page by page, then those about
     the whole file.
@@ -1001,7 +1061,10 @@ def check_integrity(
         ``redaction-residue`` for removed text still in the file elsewhere.
     part_map
         Whether to use the part map the file carries (``draw.partmap``): it adds
-        ``part-hidden`` and finds pasted copies outside forms.
+        ``part-hidden``, finds pasted copies outside forms and checks the map's seal.
+    mask
+        Whether to leave the text under redactions and covers out of the findings, for a
+        report to share: each piece becomes ``[masked, N characters]``.
 
     Returns
     -------
@@ -1059,5 +1122,9 @@ def check_integrity(
     found += _signed(reader, data)
     found += _history(data)
     found += _metadata(reader)
+    if pm is not None:
+        found += _sealed(data, pm)
+    if mask:
+        found = [_masked(f) for f in found]
     found.sort(key=lambda f: (f.page < 0, f.page, f.box_mm or (0, 0, 0, 0), f.kind))
     return found

@@ -120,7 +120,7 @@ False
 missed | ductbank/spacing | D-2 runs 164.2 m from MH-1 to MH-2; the owner asks <= 150 m.
 missed | ductbank/cover | D-1 has 610 mm (24 in) of cover at its shallowest; the owner asks >= 914 mm.
 missed | ductbank/cover | D-2 has 610 mm (24 in) of cover at its shallowest; the owner asks >= 914 mm.
-missed | ductbank/roadway | MH-4 is in the roadway.
+missed | ductbank/roadway | MH-4 is in the roadway; the owner keeps every structure behind the curb.
 missed | ductbank/separation | D-1 runs beside EX 6" G (gas) 22.0 m along, -55 mm clear; 300 mm needed.
 missed | ductbank/separation | D-2 runs beside EX 6" G (gas) 144.0 m along, -55 mm clear; 300 mm needed.
 unknown | ductbank/separation | D-5 crosses EX UG ELEC (electric) 8.8 m along, -167 mm clear; 75 mm needed; at the depth assumed of a line the sheet gives no depth for: pothole to verify.
@@ -131,6 +131,38 @@ unknown | ductbank/separation | D-5 crosses EX UG ELEC (electric) 8.8 m along, -
 A finding that rests on a depth the plan doesn't show is `unknown`, not an issue: the crossing
 is too close only at the depth assumed, so the field verifies it. Everything the sheet did show
 is checked for certain: the gas line laid along the duct bank is a real conflict.
+
+## Where structures may stand
+
+Owners differ on where structures go. Many keep every hand hole and maintenance hole behind the
+curb; many cities put vaults under the street, with covers rated for traffic. The checklist's
+row `ductbank: placement behind-curb` says which: its slug is one of the choices of
+[`underlay.placement`](../reference/underlay/placement.md), held in
+[`data/underlay.toml`](../reference/data/underlay.md):
+
+```pycon
+>>> from ictdesign.underlay.placement import placements
+>>> for p in placements():
+...     print(p.slug, "|", p.label)
+behind-curb | Every structure behind the curb, out of the roadway
+vaults-in-roadway | Maintenance holes (vaults) may stand in the roadway, with traffic-rated covers; hand holes and pull boxes behind the curb
+rated-in-roadway | Any below-grade structure may stand in the roadway if its cover is traffic rated
+```
+
+An owner who lets vaults stand in the street writes `ductbank: placement vaults-in-roadway` in
+its own checklist instead. Here the example's row is swapped: MH-4, an H-20 maintenance hole,
+may then stay where it is, and a hand hole in the street would be made a rated vault by
+`revise` rather than moved:
+
+```pycon
+>>> from ictdesign import provisions
+>>> city = provisions.loads(
+...     provisions.dumps(owner).replace("placement behind-curb", "placement vaults-in-roadway")
+... )
+>>> rv_city = review(site, city, civil=civil, cables=cables)
+>>> [f.message for f in rv_city.findings if f.refs == ("MH-4",) and f.point == "ductbank/roadway"]
+['MH-4 is in the roadway, its cover rated AASHTO H-20, as the owner allows.']
+```
 
 ## Mark it up, with the changes
 
@@ -190,6 +222,83 @@ alone on a page of the same size, for a viewer's overlay or compare tools:
 <!-- output: overlay_page as civil-overlay.png -->
 ![The civil sheet with the fiber routing overlay: two cables side by side along the duct bank from Building A to Building B, the added and moved maintenance holes circled, and the overlay's title block with its notice](images/civil-overlay.png)
 
+## Lay out a duct bank along the curb
+
+Where the civil set shows no duct bank yet, [`follow`](../reference/underlay/follow.md) lays
+one out along a civil line: the curb by default, `offset_mm` behind it on the side away from
+the roadway, from the point on the curb nearest `start` to the one nearest `end`. The curb and
+its curb return are joined into one line first. A maintenance hole stands at each end, at the
+middle of each turn of `turn_deg` or more (a curb return's flattened arc counts as one turn),
+and part way along any stretch longer than `spacing_m`. Here it runs along the south side of
+Main Street and round the corner down Oak Avenue:
+
+```pycon
+>>> from ictdesign.underlay.follow import follow
+>>> f = follow(
+...     civil,
+...     (20_000, 106_000),
+...     (194_000, 160_000),
+...     offset_mm=1500,
+...     spacing_m=150,
+...     prefix="MH-S",
+...     name="S",
+... )
+>>> f.side, f.turns, round(f.length_m, 1)
+('right', [(170.884, 90.0)], 221.8)
+>>> for w in f.site.pathways:
+...     print(w.name, w.a, "to", w.b, f"{w.length_m:.1f} m")
+S-1 MH-S-1 to MH-S-2 85.4 m
+S-2 MH-S-2 to MH-S-3 85.4 m
+S-3 MH-S-3 to MH-S-4 50.9 m
+>>> for p in f.problems:
+...     print(p.severity, "|", p.message)
+warning | S-2 crosses sewer utility EX 18" RCP 24.6 m from its start, 200 mm clear; it needs 300 mm, at the depth the sheet's rules assume: pothole to verify.
+```
+
+`side="road"` lays the duct bank under the street instead, `offset_mm` out from the curb, and
+`placement` says where its maintenance holes may stand, as the owner's row does. A structure
+type that may not stand in the roadway is swapped for the smallest rated one the placement
+allows, and said so in the notes:
+
+```pycon
+>>> g = follow(
+...     civil,
+...     (20_000, 106_000),
+...     (194_000, 160_000),
+...     side="road",
+...     offset_mm=3000,
+...     structure="handhole-30x48x36-t22",
+...     placement="vaults-in-roadway",
+...     prefix="MH-R",
+...     name="R",
+... )
+>>> sorted({x.type for x in g.site.structures}), g.notes[-1]
+(['mh-3x5x4-h20'], 'MH-R-1, MH-R-2, MH-R-3, MH-R-4 in the roadway: made types rated AASHTO H-20, as placement vaults-in-roadway allows.')
+>>> sorted({p.kind for p in g.problems})
+['separation']
+```
+
+Each run is checked to stay inside the right-of-way (no right-of-way line between it and the
+roadway) and each structure out of the roadway; the existing utilities are checked by
+[`pathways.locates`](../reference/pathways/locates.md). Laid 8 m back, past the right-of-way,
+or on the roadway side, it says so. The layout is a `Site` like the one read from the duct bank,
+so the owner's review and the overlay take it as they are. Runs no cable has been routed
+through yet are drawn dashed, on a layer of their own (`ICT-OVERLAY-DUCTS`):
+
+```pycon
+>>> rv_follow = review(f.site, owner, civil=civil)
+>>> sorted({x.outcome for x in rv_follow.findings})
+['met', 'unknown']
+>>> laid = overlay_pdf(s.pdf, rv_follow, cal, title="Duct bank layout")
+>>> follow_page = page_png(laid, 0, dpi=60)
+```
+
+Nothing is missed; what stays unknown is the sewer crossing (a depth assumed) and the spare
+ducts, which wait on cables to route.
+
+<!-- output: follow_page as civil-follow.png -->
+![The civil sheet with a new duct bank laid out dashed behind the south curb of Main Street and round the corner down Oak Avenue, its four maintenance holes circled and tagged](images/civil-follow.png)
+
 ## A scanned sheet
 
 A scan has no linework or text to read: it can carry the overlay, calibrated by two points
@@ -211,4 +320,5 @@ layers by name, so a sheet plotted without layers needs rules of its own by colo
 (`features.Rules.load`). Text a CAD program wrote as linework (SHX fonts) is not text in the
 PDF, so callouts and tags on such a sheet can't be read. Depths come from a profile sheet,
 which it doesn't read yet; until then every crossing depends on the depth assumed. It doesn't
-follow a curb to lay out a new duct bank, or place a civil page under one of our own sheets.
+place a civil page under one of our own sheets, and `follow` lays out one line at a time:
+it doesn't search for a route between buildings across several curbs.

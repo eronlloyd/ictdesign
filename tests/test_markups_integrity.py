@@ -142,6 +142,57 @@ def test_docstrings():
     import doctest
     import importlib
 
-    for name in ("integrity", "tamper"):
+    for name in ("integrity", "tamper", "seal"):
         module = importlib.import_module(f"ictdesign.markups.{name}")
         assert doctest.testmod(module).failed == 0
+
+
+def test_seal_holds_on_untouched_marked_sheets():
+    from ictdesign.markups import read_part_map, synth
+    from ictdesign.markups.seal import check_seal
+
+    for seed in (1, 4, 9):
+        s = synth(seed)
+        pm = read_part_map(s.pdf)
+        assert all(len(p.seal) == 64 and p.objects > 0 for p in pm.pages)
+        assert all(q.seal for p in pm.pages for q in p.parts)
+        assert check_seal(s.pdf, pm) == []
+
+
+@pytest.mark.parametrize("kind", ["redaction-leak", "white-out", "redaction-applied"])
+def test_seal_names_the_changed_part(kind):
+    t = tamper(3, kinds=(kind,))
+    found = check_integrity(t.pdf)
+    broken = [f for f in found if f.kind == "seal-broken"]
+    changed = [f for f in found if f.kind == "part-changed"]
+    assert len(broken) == 1 and broken[0].box_mm is None
+    part = dict(changed[0].evidence)["part"]
+    assert part in broken[0].detail and changed[0].box_mm is not None
+
+
+def test_seal_ignores_live_markups_and_dates():
+    for kind in ("covering-markup", "backdated"):
+        t = tamper(3, kinds=(kind,))
+        assert "seal-broken" not in _kinds(t)
+
+
+def test_sealed_map_round_trips_and_compares_equal():
+    from ictdesign.draw.partmap import PartMap
+    from ictdesign.markups import read_part_map
+
+    pm = read_part_map(tamper(2, kinds=()).pdf)
+    again = PartMap.from_json(pm.to_json())
+    assert again == pm
+    assert [p.seal for p in again.pages] == [p.seal for p in pm.pages]
+    assert [q.seal for p in again.pages for q in p.parts] == [
+        q.seal for p in pm.pages for q in p.parts
+    ]
+
+
+def test_mask_hides_leaked_text():
+    t = tamper(3, kinds=("redaction-leak",))
+    plain = next(f for f in check_integrity(t.pdf) if f.kind == "redaction-leak")
+    masked = next(f for f in check_integrity(t.pdf, mask=True) if f.kind == "redaction-leak")
+    text = dict(plain.evidence)["text"]
+    assert text in plain.detail and text not in masked.detail
+    assert "masked" in masked.detail and dict(masked.evidence)["text"] == "[masked]"

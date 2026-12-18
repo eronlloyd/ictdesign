@@ -482,7 +482,7 @@ def pdf_pages(drawings: list[Drawing], title: str = "",
               theme: dict[str, Style] | None = None, layers: bool = True, *,
               invariant: bool = False, creator: str = CREDIT, author: str = "",
               producer: str = CREDIT, subject: str = "", keywords: tuple[str, ...] = (),
-              outline: bool = False, part_map=False) -> bytes:  # fmt: skip
+              outline: bool = False, part_map=False, seal: bool = True) -> bytes:  # fmt: skip
     """A PDF with each drawing on a page of its own size: a drawing in millimeters (or inches)
     whose ``view`` is the page prints at 1:1, as vector graphics. Layers of the same name on
     several pages share one switch in the viewer. ``invariant`` leaves out the creation date
@@ -499,7 +499,12 @@ def pdf_pages(drawings: list[Drawing], title: str = "",
     these drawings, or a ``PartMap`` (``SheetSet.part_map`` adds the views). It is written
     twice, as an embedded file named ``ictdesign-parts.json`` and as each page's own entries
     in its ``PieceInfo``, so a viewer that keeps either keeps the map;
-    ``markups.read_part_map`` reads it back.
+    ``markups.read_part_map`` reads it back. With ``seal`` (the default) and
+    ``ictdesign[markups]`` installed, the map also carries a seal: a fingerprint of each page's
+    drawing and of each part's (``markups.seal``), so ``markups.check_integrity`` can tell
+    whether the drawing was changed since, and which parts. The map names every part and its
+    title, even after a viewer redacts the part from the page: pass ``part_map=False`` for a
+    copy to share without it.
 
     Parameters
     ----------
@@ -527,6 +532,9 @@ def pdf_pages(drawings: list[Drawing], title: str = "",
         Whether to add an outline of the pages by their titles.
     part_map
         ``True`` to embed the drawings' part map, or the ``PartMap`` to embed.
+    seal
+        Whether to seal the embedded part map with a fingerprint of the drawing; skipped
+        without ``ictdesign[markups]``.
 
     Returns
     -------
@@ -546,6 +554,22 @@ def pdf_pages(drawings: list[Drawing], title: str = "",
 
     if not drawings:
         raise ICTDesignError("A PDF needs at least one page.")
+    if seal and part_map is not False and part_map is not None:
+        from .partmap import part_map as make_map
+
+        pmap = make_map(drawings) if part_map is True else part_map
+        args = {"title": title, "theme": theme, "layers": layers, "invariant": invariant,
+                "creator": creator, "author": author, "producer": producer,
+                "subject": subject, "keywords": keywords, "outline": outline,
+                "seal": False}  # fmt: skip
+        first = pdf_pages(drawings, part_map=pmap, **args)  # type: ignore[arg-type]
+        try:
+            from ..markups.seal import seal as seal_map
+
+            sealed = seal_map(first, pmap)
+        except ImportError:  # no ictdesign[markups]: the map goes in unsealed
+            return first
+        return pdf_pages(drawings, part_map=sealed, **args)  # type: ignore[arg-type]
     buffer = io.BytesIO()
     canvas = Canvas(buffer, invariant=1 if invariant else None)
     canvas.setTitle(title or drawings[0].title or "Drawings")

@@ -55,21 +55,25 @@ markup and `t.to_json()` all of it as JSON.
 >>> found = check_integrity(t.pdf)
 >>> for f in found:
 ...     print(f.kind, "|", f.detail)
+seal-broken | Page 1 differs from its seal (146 objects sealed, 154 now); changed: rack-A01, rack-A02, rack-A06.
 pasted-copy | 2 objects (A09) repeat ones at 621, 249 mm, in a form of its own.
 white-out | A white box covers text still in the file: A01.
+part-changed | Part rack-A01's drawing differs from its seal.
 part-hidden | Part rack-A01 is blank where the part map puts it.
 white-out | A white box covers text still in the file: A02.
+part-changed | Part rack-A02's drawing differs from its seal.
 part-hidden | Part rack-A02 is blank where the part map puts it.
 raster-patch | A picture on a sheet drawn in lines, the same as the drawing at 420, 248 mm.
 redaction-pending | A redaction not yet applied over text: A04.
 hidden-layer | Content on a layer that is off: Hidden notes.
 redaction-leak | A dark box covers text still in the file: A06.
+part-changed | Part rack-A06's drawing differs from its seal.
 part-hidden | Part rack-A06 is solid where the part map puts it.
-edited-after-signing | A signature covers the first 61604 of 78915 bytes; 1 revision saved after it; pages changed since: 1.
+edited-after-signing | A signature covers the first 62856 of 80167 bytes; 1 revision saved after it; pages changed since: 1.
 revision | Revision 2 of 2 (saved over the one before) changes page 1.
 >>> shown = t.pdf
 >>> for f in found:
-...     if f.box_mm and f.kind != "part-hidden":
+...     if f.box_mm and f.kind not in ("part-hidden", "part-changed"):
 ...         shown = add_markup(
 ...             shown, f.page, kind="rectangle", box_mm=f.box_mm, text=f.kind, color="green"
 ...         )
@@ -82,7 +86,39 @@ revision | Revision 2 of 2 (saved over the one before) changes page 1.
 Each [`Finding`](../reference/markups/integrity.md) has a `kind`, the `page` (from 0, or -1 for
 the whole file), `box_mm` on the sheet (mm from the top left, as a markup's), a `detail` in
 words and its `evidence`. A leaked redaction names the text still underneath, which is the
-point of the check: share the findings as you would the file.
+point of the check: share the findings as you would the file, or pass `mask=True` to leave the
+text out:
+
+```pycon
+>>> leak = next(f for f in check_integrity(t.pdf, mask=True) if f.kind == "redaction-leak")
+>>> leak.detail
+'A dark box covers text still in the file: [masked, 3 characters].'
+```
+
+## The seal
+
+When ictdesign writes a PDF with a part map, as `SheetSet.pdf` does, it seals the map: it
+records a fingerprint of each page's drawing and of each part's
+([`markups.seal`](../reference/markups/seal.md)), so the first finding above says exactly that
+the drawing changed, and which parts. The seal is on by default; what it records and what it
+doesn't:
+
+* **Recorded:** a SHA-256 of every line, shape, text and picture on the page (each by its
+  kind, box to 0.25 pt, outline, colors and text, in any order) and the same over the objects
+  in each part's box, with the number of objects. Not the drawing itself, and nothing that
+  isn't already in the part map.
+* **Kept by a viewer's save:** it is taken from what is drawn, not from the file's bytes, so a
+  save that only recompresses or rewrites the file keeps it.
+* **Left out:** objects in a saturated color, taken as a reviewer's markup, so a red cloud
+  flattened into the page doesn't break it (`find_flattened` finds those); and markups that
+  are still markups, which aren't part of the page's drawing.
+* **Not a signature:** anyone who can write a PDF can write a new map with a new seal. It
+  shows that the drawing changed since ictdesign wrote it, not who changed it.
+
+The part map itself names every part and its title, and a viewer's redaction doesn't touch
+it: a redacted rack's label is still in `ictdesign-parts.json` (see below). For a copy to
+share outside the project, write it without the map, `SheetSet.pdf(parts=False)` or
+`pdf_pages(..., part_map=False)`, or without only the seal, `pdf_pages(..., seal=False)`.
 
 ## What each check needs
 

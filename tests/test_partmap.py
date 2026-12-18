@@ -225,3 +225,12 @@ def test_locate_on_a_sheet_turned_in_a_viewer(rotate):
     assert m.box_mm != pytest.approx((35, 40, 50, 30), abs=1)  # shown turned
     spot = locate(m, read_part_map(buf.getvalue()))
     assert spot.markup == m and spot.parts == (("rack-A01", 1.0),)
+
+
+def test_part_map_is_sealed_unless_asked_not_to():
+    d = _sheet()
+    sealed = read_part_map(pdf_pages([d], invariant=True, part_map=True))
+    bare = read_part_map(pdf_pages([d], invariant=True, part_map=True, seal=False))
+    assert len(sealed.pages[0].seal) == 64 and sealed.pages[0].objects > 0
+    assert bare.pages[0].seal == "" and all(not q.seal for q in bare.pages[0].parts)
+    assert '"seal"' not in bare.to_json()

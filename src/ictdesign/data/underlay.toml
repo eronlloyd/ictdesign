@@ -105,3 +105,32 @@ layers = ["V-COMM*", "?-TELE*", "*FIBER*", "*-COMM-*"]
 utility = "communication"
 depth_mm = 750
 source = "Layer names: ictdesign.dev practice. Depth: typical of existing communication plant, assumed until the record or a locate says; replace with the project's"
+
+# [[placement]]: where an owner lets structures stand, for the review's
+# "ductbank: placement <slug>" test and underlay.follow (ictdesign.underlay.placement).
+#   roadway_kinds: the structure kinds (pathways.structures) that may stand in the roadway;
+#     empty: none may.
+#   roadway_rating: the least cover rating (data/osp_structures.toml [[rating]]) a structure
+#     in the roadway needs.
+# A project's own choices go in its owner checklist by slug; these are the usual three.
+
+[[placement]]
+slug = "behind-curb"
+label = "Every structure behind the curb, out of the roadway"
+roadway_kinds = []
+roadway_rating = "h20"
+source = "ictdesign.dev practice: the usual owner requirement where the right-of-way has room behind the curb"
+
+[[placement]]
+slug = "vaults-in-roadway"
+label = "Maintenance holes (vaults) may stand in the roadway, with traffic-rated covers; hand holes and pull boxes behind the curb"
+roadway_kinds = ["maintenance-hole"]
+roadway_rating = "h20"
+source = "ictdesign.dev practice: city streets where vaults go under the pavement and hand holes, rated for incidental traffic only, stay in the sidewalk; ratings after data/osp_structures.toml"
+
+[[placement]]
+slug = "rated-in-roadway"
+label = "Any below-grade structure may stand in the roadway if its cover is traffic rated"
+roadway_kinds = ["maintenance-hole", "handhole", "pull-box"]
+roadway_rating = "h20"
+source = "ictdesign.dev practice: owners who allow traffic-rated hand holes in the street; ratings after data/osp_structures.toml"
