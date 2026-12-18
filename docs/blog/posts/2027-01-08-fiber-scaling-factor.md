@@ -408,6 +408,8 @@ management, and for copper, comes next. See the [roadmap](../../roadmap.md).
 
 ## Learn more
 
+- [New feature: cable tray per MW of IT load](2027-01-04-tray-per-mw.md): the planner per
+  route class, announced.
 - [Plan cable tray per MW for a GPU cluster](../../howto/tray-capacity.md): the planner per
   route class, routed lengths and the module rollup.
 - [Plan an AI fabric](../../howto/ai-fabric.md): the fabrics these counts come from, drawn.
