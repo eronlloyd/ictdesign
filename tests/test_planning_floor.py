@@ -19,8 +19,8 @@ def test_a_template_round_trips_through_toml(tmp_path):
     p = tmp_path / "hall.toml"
     p.write_text("\n".join(lines) + "\n")
     assert HallTemplate.from_toml(p) == t
-    with pytest.raises(ValueError, match="no field colour"):
-        HallTemplate.from_record({"colour": "red"})
+    with pytest.raises(ValueError, match="no field finish"):
+        HallTemplate.from_record({"finish": "red"})
 
 
 def test_changing_a_field_changes_the_hall():
