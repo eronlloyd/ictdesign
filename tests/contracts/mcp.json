@@ -50,6 +50,7 @@
     "ictdesign://guide"
   ],
   "rules": [
+    "conventions",
     "identifiers",
     "polarity"
   ],

@@ -19,6 +19,8 @@ Every subnet box carries its name, network and fill as hover text in SVG and PDF
 (``allocate_sites``) take the hues of ``draw.chart.PALETTE`` in order, one per site.
 """
 
+import math
+
 from ...draw.chart import PALETTE
 from ...draw.drawing import INK, MUTED, STANDARD_LAYERS, Drawing, Layer
 from ...draw.layout import open_corner
@@ -60,6 +62,16 @@ def _tint(color: str, share: float) -> str:
     return "#" + "".join(f"{c:02x}" for c in mix)
 
 
+def _count(n: int) -> str:
+    """A count as it fits a column: in full up to a billion, else as about a power of two
+    (an IPv6 /64 holds about 2^64).
+
+    >>> _count(509), _count(2**64 - 1), _count(2**81)
+    ('509', '≈2^64', '≈2^81')
+    """
+    return str(n) if n < 10**9 else f"≈2^{round(math.log2(n))}"
+
+
 def address_table(plan: Plan | SitePlan, size: float = _FONT_MM) -> Table:
     """The address plan as a ``draw.sheets.Table``: one row per subnet, in address order,
     with its VLAN, site (when the plan has sites), network, gateway, hosts, capacity and the
@@ -87,7 +99,7 @@ def address_table(plan: Plan | SitePlan, size: float = _FONT_MM) -> Table:
     for s in subnets:
         row = [s.name, "" if s.vlan is None else str(s.vlan)]
         row += [s.site] if sited else []
-        row += [s.network, s.gateway or "-", str(s.hosts), str(s.capacity),
+        row += [s.network, s.gateway or "-", str(s.hosts), _count(s.capacity),
                 f"{s.utilization_pct:.0f} %"]  # fmt: skip
         rows.append(tuple(row))
     return Table(f"Subnets of {parent}", cols, rows, size)

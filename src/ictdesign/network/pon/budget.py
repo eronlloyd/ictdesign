@@ -45,7 +45,7 @@ from ...optical.budget import (
 )
 from ...precision import at_least, within
 from .classes import Direction, Link, PathClass, PonError, path_class
-from .tree import _path_loss, _paths, _splitter_losses
+from .tree import _attenuation, _path_loss, _paths, _splitter_losses
 
 
 @dataclass(frozen=True, slots=True)
@@ -205,7 +205,8 @@ def ont_budgets(g: Graph, root: Hashable = "olt", *, pon_class: str = "gpon-b-pl
 
 
 def _least_loss(g: Graph, path, meters: float, wavelength_nm: float, db_per_km: float) -> float:
-    return meters / 1000 * db_per_km + sum(_splitter_losses(g, path, wavelength_nm, least=True))
+    return (meters / 1000 * db_per_km + sum(_splitter_losses(g, path, wavelength_nm, least=True))
+            + _attenuation(g, path))  # fmt: skip
 
 
 __all__ = ["LinkBudget", "OntBudget", "ont_budgets"]
