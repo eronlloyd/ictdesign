@@ -28,9 +28,12 @@ and divided by the IT load. The factor comes down to one line:
 
 **fabric cables per MW of IT, per switch tier = 1,000 x ports per GPU ÷ kW per GPU**
 
-It holds for all eight architectures we have power for, from 284 to 1,143 cables per MW per
-switch tier. Six of them sit between 480 and 781, near 600, because NVIDIA kept one port per
-GPU per plane while each GPU's power rose. Two-tier Vera Rubin takes about 1,150 cables and
+MW here is the design IT load of the compute racks; switches, storage and optics add a few
+percent. The line is an identity, cables per MW being ports per GPU over MW per GPU, and its
+use is that two published inputs replace a cable schedule. Across the eight architectures with
+NVIDIA's counts and a rack power it runs from 284 to 781 cables per MW per switch tier; seven
+of them sit between 480 and 781, near 600, because NVIDIA kept one port per GPU per plane
+while each GPU's power rose. Two-tier Vera Rubin takes about 1,150 cables and
 9,200 lit fibers per MW. The tiers are a step, not a constant: past the size a fabric's
 switches can serve in two tiers, a third tier adds half as many cables again.
 
@@ -83,13 +86,20 @@ The whole planner reduces to three lines a designer can check by hand:
 
 1. **The factor.** Fabric cables per MW of IT, per switch tier = 1,000 x *p* ÷ *kW*, where
    *p* is the scale-out ports each GPU takes (one per plane) and *kW* the IT load per GPU
-   (a rack's power over its GPUs). Both come from the reference architecture.
+   (a compute rack's design power over its GPUs). Both come from the reference architecture.
+   It assumes one cord per port, no breakout, and a non-blocking fabric, in which every tier
+   repeats the count; an oversubscribed fabric takes fewer above its leaves.
 2. **The tiers.** A non-blocking fat tree of *k*-port switches serves 2 x (*k* / 2)^*T*
-   ports in *T* tiers. The fabric needs the fewest tiers that cover its GPU ports, and every
-   tier adds the same cables again, so cables per MW = factor x *T*.
+   ports in *T* tiers. The fabric needs at least the fewest tiers that cover its GPU ports per
+   plane, and every tier adds the same cables again, so cables per MW = factor x *T*. The rule
+   is a ceiling reached only when every leaf is full; an architecture whose leaves stay part
+   empty adds a tier sooner.
 3. **The tray.** Backbone paths = ⌈ SUs x backbone cords per SU ÷ (cords one tray takes x
    levels) ⌉, and the row works the same way per SU
-   ([below](#how-many-paths-and-levels-of-tray)).
+   ([below](#how-many-paths-and-levels-of-tray)). "Cords one tray takes" is area fill: 25 %
+   of the tray's width times its depth over one cord's cross-section. Dressing takes more,
+   and we have no sourced factor for it. Counting every backbone cord at one meeting point
+   is the worst case; trunks, which the post comes to, change the count.
 
 Here are the two inputs and the factor for every architecture in
 [`data/superpods.toml`](../../reference/data/superpods.md) with a rack power in
@@ -101,11 +111,12 @@ fabric the library builds from NVIDIA's switch and node tables:
 >>> from ictdesign.network.rail import superpods
 >>> every = {}
 >>> for ra, row in superpods().items():
-...     try:
+...     if "provisional" in row["name"]:
+...         print(f"left out: {row['name']}")
+...     else:
 ...         every[ra] = fiber_scaling(ra)
-...     except Exception as e:
-...         print(f"{row['name']}: {e}")
-AMD Helios (provisional): No rack power for AMD Helios (provisional) in data/planning.toml: give rack_kw.
+left out: DGX SuperPOD with DGX B300, NDR (provisional)
+left out: AMD Helios (provisional)
 >>> for ra, f in every.items():
 ...     print(
 ...         f"{ra:<21} p {f.gpu_port_count:<5g} kW {f.gpu_kw:<5.3f}"
@@ -116,7 +127,6 @@ dgx-h100              p 0.996 kW 1.275 formula  781.2 counted  781.0 x 2 tiers; 
 dgx-h200              p 0.996 kW 1.275 formula  781.2 counted  781.0 x 2 tiers; two tiers to   2.6 MW
 dgx-b200              p 0.996 kW 1.788 formula  557.0 counted  557.4 x 2 tiers; two tiers to   3.7 MW
 dgx-b300-xdr          p 1     kW 1.750 formula  571.4 counted  571.4 x 2 tiers; two tiers to  18.1 MW
-dgx-b300-ndr          p 2     kW 1.750 formula 1142.9 counted 1142.9 x 2 tiers; two tiers to   3.6 MW
 dgx-gb200             p 1     kW 1.667 formula  599.9 counted  600.0 x 3 tiers; two tiers to   3.4 MW
 dgx-gb300             p 1     kW 2.083 formula  480.1 counted  480.0 x 2 tiers; two tiers to  21.6 MW
 dgx-vera-rubin-nvl72  p 2     kW 3.472 formula  576.0 counted  576.0 x 2 tiers; two tiers to  36.0 MW
@@ -124,8 +134,10 @@ dgx-rubin-nvl8        p 1     kW 3.516 formula  284.4 counted  284.4 x 2 tiers; 
 
 ```
 
-The formula and the count agree to within half a cable per MW. The H100, H200 and B200 fabrics
-give 1,020 of every 1,024 leaf ports to nodes and the rest to UFM, which is the 0.996.
+The formula and the count agree to within half a cable per MW. At four SUs NVIDIA's H100,
+H200 and B200 tables give 1,020 compute and UFM cables where 128 nodes would take 1,024, one
+node's place going to UFM; that is the 0.996. Provisional rows, which have no NVIDIA count
+table to test against, are left out.
 
 Drawn as a chart, with the two plane counts in two colors:
 
@@ -178,7 +190,7 @@ Drawn as a chart, with the two plane counts in two colors:
 ```
 
 <!-- output: svg as fiber-scaling-formula.svg -->
-![A horizontal bar chart of the fiber scaling factor for nine DGX SuperPOD architectures, each bar labeled with its formula: H100 and H200 781, B200 557, B300 XDR 571, B300 NDR 1,143 with two ports a GPU, GB200 600, GB300 480, Vera Rubin NVL72 576 with two ports a GPU, and Rubin NVL8 284](../images/fiber-scaling-formula.svg)
+![A horizontal bar chart of the fiber scaling factor for eight DGX SuperPOD architectures, each bar labeled with its formula: H100 and H200 781, B200 557, B300 XDR 571, GB200 600, GB300 480, Vera Rubin NVL72 576 with two ports a GPU, and Rubin NVL8 284](../images/fiber-scaling-formula.svg)
 
 How we tested it, and where it can be wrong:
 
@@ -186,17 +198,20 @@ How we tested it, and where it can be wrong:
   builds for each architecture are tested against the tables in NVIDIA's reference
   architectures (H100, H200, B200, B300 XDR, GB200, GB300 and Vera Rubin), size by size.
 - **The factor against the counts.** The one line above matches the counted cables for all
-  eight architectures with rack power, and a test keeps it so.
+  eight architectures, and a test keeps it so. That checks the arithmetic, not the
+  architecture: both sides come from the same counts.
 - **The tier rule against the largest two-tier fabrics NVIDIA publishes.** It matches B300 XDR
   (1,296 nodes) and Vera Rubin NVL72 (18 SUs) exactly; GB300, H100 and B200 tables stop short
-  of it. GB200 is the exception: NVIDIA builds it in three tiers even at 2 SUs, where two would
-  serve, so the rule gives the fewest tiers, and an architecture may use more.
+  of it. GB200 adds its third tier from 2 SUs, well before the limit, because NVIDIA gives each
+  SU 32 leaves with 18 ports down each, so its leaves never fill: the rule is a floor on tiers,
+  not a prediction.
 - **The paths line against the planner.** It matches in all 196 cases we ran: every
-  architecture, pods of 1 to 18 SUs, 24 or 36 in tray on one or two levels.
+  architecture, pods of 1 to 18 SUs, 24 or 36 in tray on one or two levels. Cords per SU
+  move a little with the pod's size, as the front-end uplinks step, so read them as "about".
 - **The inputs.** *p* is NVIDIA's. *kW* is NVIDIA's for H100 to B300, but for GB300, Vera Rubin
-  and Rubin NVL8 it is a rack's or SU's power over its GPUs, and B300 on NDR borrows the XDR
-  architecture's node power for the same DGX B300. AMD Helios has no published rack power, so
-  it is left out.
+  and Rubin NVL8 it is a rack's or SU's power over its GPUs. AMD Helios has no published rack
+  power, and the library's second B300 row models what NVIDIA publishes as a twin-plane
+  Spectrum-X Ethernet fabric as InfiniBand, so both are left out until they are checked.
 
 ## Why fiber follows watts
 
@@ -236,10 +251,9 @@ from about 1.3 kW (H100) to 2.1 kW (GB300) at one port per GPU, which took the f
 down to 480; then Vera Rubin gave each GPU a second plane, doubling its ports, as its power
 rose again. Without that plane it would read 288 a tier. GB200 is high only because its
 fabric has a third tier. The factor is ports per GPU over kW per GPU, so a generation that
-changes either moves it. Two architectures [above](#the-formula-in-three-steps) do: B300 on
-NDR gives each GPU two 400G ports in place of one 800G, which doubles its factor to 1,143,
-and Rubin NVL8 puts eight 3.5 kW GPUs behind one port each, which halves it to 284. The
-formula, not the 600, is the thing to plan with.
+changes either moves it. Rubin NVL8 [above](#the-formula-in-three-steps) does: each of its
+3.5 kW GPUs takes one port, where Vera Rubin NVL72's take two, so its factor is half,
+284. The formula, not the 600, is the thing to plan with.
 
 What doesn't hold is the count per rack. The factor stays near 600 per MW because each MW
 takes fewer racks, and so the cables leaving each rack climb, which is what fills a row tray
@@ -770,7 +784,7 @@ at its busiest point in 6 in basket: the row at its SU's network rack, and the b
 every leaf-to-spine cord meets at the spines:
 
 ```pycon
->>> sizes = {"GB300": ("dgx-gb300", (4, 8, 18)), "Vera Rubin": ("dgx-vera-rubin-nvl72", (4, 8, 18))}
+>>> sizes = {"GB300": ("dgx-gb300", (4, 8, 16)), "Vera Rubin": ("dgx-vera-rubin-nvl72", (4, 8, 18))}
 >>> for name, (ra, su_counts) in sizes.items():
 ...     for sus in su_counts:
 ...         p = tray_capacity(ra, sus=sus, tray="basket", depth_mm=152.4)
@@ -781,7 +795,7 @@ every leaf-to-spine cord meets at the spines:
 ...         )
 GB300       4 SUs  4.8 MW: row 9 in on 1, at the spines 24 in on 1 (2,864 cords)
 GB300       8 SUs  9.6 MW: row 9 in on 1, at the spines 24 in on 2 (5,680 cords)
-GB300      18 SUs 21.6 MW: row 9 in on 1, at the spines 30 in on 3 (10,368 cords)
+GB300      16 SUs 19.2 MW: row 9 in on 1, at the spines 30 in on 3 (11,312 cords)
 Vera Rubin  4 SUs    8 MW: row 12 in on 1, at the spines 24 in on 2 (5,168 cords)
 Vera Rubin  8 SUs   16 MW: row 12 in on 1, at the spines 30 in on 3 (10,288 cords)
 Vera Rubin 18 SUs   36 MW: row 12 in on 1, at the spines 36 in on 5 (23,024 cords)
@@ -806,7 +820,7 @@ Each path carries an even share and is sized on its own:
 ...             cells.append(f"{r.width_in} in on {r.levels}")
 ...         print(f"{name:<10} {p.mw:>4g} MW " + "".join(f"{c:<14}" for c in cells).rstrip())
 GB300       9.6 MW 24 in on 2    24 in on 1    18 in on 1    12 in on 1
-GB300      21.6 MW 30 in on 3    24 in on 2    30 in on 1    24 in on 1
+GB300      19.2 MW 30 in on 3    24 in on 2    30 in on 1    24 in on 1
 Vera Rubin   16 MW 30 in on 3    24 in on 2    30 in on 1    24 in on 1
 Vera Rubin   36 MW 36 in on 5    30 in on 3    30 in on 2    24 in on 2
 
@@ -864,7 +878,7 @@ We put the question of a third level to the same panel. They agreed on four poin
   the tray for abandoned cable, and that is a housekeeping failure, not a design case.
 - **The backbone needs one or two levels.** Two 36 x 6 in levels take about 9,900 cords
   of 3.0 mm at 25 %. A single meeting point therefore needs a third level above about 15 MW of
-  Vera Rubin or 20 MW of GB300.
+  Vera Rubin or 17 MW of GB300, front-end uplinks counted.
 - **The single meeting point is the planner's worst case, not a layout.** It counts every
   backbone cord in one cross-section. The spines already take four racks at 8 SUs, so a
   backbone that reaches them from both ends, or over two to four paths, divides the peak. The
@@ -929,7 +943,7 @@ high-count ribbon takes the path to one level, and it has costs:
   not plugged.
 
 Raising the fill to 40 % is the cheap lever and the risky one. A GPU backbone is built once
-for its generation, and NVIDIA's guides allow up to 50 %, but a refresh needs room for the
+for its generation, and TIA-569 and the NEC allow up to 50 %, but a refresh needs room for the
 next generation to go in before the old one comes out. At 40 % there is none, so the old
 cords have to come out first, which is exactly the abandoned-cable risk above. 2.0 mm cords
 at 25 % take three levels and leave the room. With one path the answer is ribbon trunks
@@ -1063,7 +1077,7 @@ clearance passes.
 | Rack IT load, H100 to GB200 | NVIDIA user guides and reference architectures, in [`data/planning.toml`](../../reference/data/planning.md) |
 | Rack IT load, GB300 and Vera Rubin | **Inferred**: NVIDIA gives the power of an SU (1.2 MW and about 2 MW); we divide it by the SU's eight racks. Network racks and fabric optics, a few percent more, are not in it |
 | Rack IT load, Rubin NVL8 and B300 on NDR | NVIDIA's Rubin NVL8 architecture: eight to a rack at about 225 kW. B300 on NDR: **inferred**, the XDR architecture's 14 kW for the same DGX B300 |
-| The formula, 1,000 x ports per GPU ÷ kW per GPU | **Inferred**: our arithmetic, tested against the counts for all eight architectures with rack power |
+| The formula, 1,000 x ports per GPU ÷ kW per GPU | **Inferred**: our arithmetic, an identity on the counts, checked for all eight architectures |
 | Q3400 switch height, 4U | NVIDIA's Q32xx and Q34xx switch user manual, in [`data/racks.toml`](../../reference/data/racks.md) |
 | MPO-12 cord 3.0 mm, 0.009 kg/m; 90 % of reach | NVIDIA data center design guides for DGX SuperPOD, in [`data/fabric_cords.toml`](../../reference/data/fabric_cords.md) |
 | 2.0 mm 8-fiber cord; 144-fiber indoor trunk | One maker's published parts, in [`data/fabric_cords.toml`](../../reference/data/fabric_cords.md) |
@@ -1074,7 +1088,7 @@ clearance passes.
 | Grip size estimate, 4/3 clearance, the pile rising with fill | **Inferred**: our geometry, checked against the published grips |
 | The fiber scaling factor: cables, fibers and tray per MW | **Inferred**: our arithmetic on the counts above, not an NVIDIA figure |
 | The tier limit, 2 x (k / 2)^T | **Inferred**: the standard capacity of a non-blocking fat tree |
-| One cable per GPU per plane per tier holding for future generations | **Inferred** from the six published so far |
+| One cable per GPU per plane per tier holding for future generations | **Inferred** from the eight published so far |
 | Slack coil derating (two passes a loop) | **Inferred**: our geometry |
 | The hall, its trays and where its racks stand | Made up for the example |
 
