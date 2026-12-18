@@ -20,19 +20,33 @@ upstream (``draw.chart``). Each carries the notice "© <year> ictdesign.dev · C
 from __future__ import annotations
 
 import math
+import re
 from typing import TYPE_CHECKING
 
-from ...draw.drawing import INK, MUTED, Drawing
+from ...draw.drawing import INK, MUTED, Drawing, Layer
 from ...draw.graph import PALETTE
-from ...draw.shapes import Circle, Line, Polygon, Polyline, Rect, Text
+from ...draw.shapes import Circle, Line, Meta, Polygon, Polyline, Rect, Text
 
 if TYPE_CHECKING:
     from .budget import OntBudget
     from .ftth import FtthDesign
 
-__all__ = ["route_plan", "pon_tree", "loss_chart", "MARGIN_COLORS"]
+__all__ = ["route_plan", "pon_tree", "loss_chart", "splitter_sheet", "report", "report_pdf",
+           "page_anchor", "MARGIN_COLORS", "USE_COLORS", "LAYERS"]  # fmt: skip
 
 PARCEL, STREET, SPARE = "#ece9e2", "#b9b6ad", "#d9d7d0"
+# lot fill by use (spaces.streets.USES)
+USE_COLORS = {"residential": PARCEL, "commercial": "#dfe6ef", "industrial": "#e6dfe9",
+              "central office": "#cfcbc2"}  # fmt: skip
+# the route plan's layers, each cabling level on its own (PDF optional content, DXF layers)
+LAYERS = (("parcels", "Parcels", 8), ("streets", "Street centerlines", 9),
+          ("streets/labels", "Street names", 9), ("cables", "Cables", 7),
+          ("cables/f1", "F1 feeder", 7), ("cables/f2", "F2 feeder", 30),
+          ("cables/distribution", "Distribution", 5), ("cables/drops", "Drops", 4),
+          ("equipment", "Equipment", 7), ("equipment/co", "Central office", 7),
+          ("equipment/splices", "Splice cases", 7), ("equipment/fdhs", "FDHs", 1),
+          ("equipment/fats", "FATs", 3), ("equipment/labels", "Equipment labels", 7),
+          ("legend", "Legend and notes", 7))  # fmt: skip
 FEEDER = {"F1": ("#1d1d1b", 0.9), "F2": ("#8b5a2b", 0.6)}
 # downstream margin, dB: at least 3 dB, 0 to 3 dB, under 0
 MARGIN_COLORS = (("3 dB or more", "#1baf7a"), ("0 to 3 dB", "#eda100"), ("under 0 dB", "#e34948"))
@@ -105,7 +119,8 @@ def route_plan(d: FtthDesign, *, scale: float = 5000, drops: bool = True, hub: s
 
         raise PonError(f"{hub} is not a hub of the design.")
     for p in d.site.parcels:
-        items.append(Polygon(tuple(pt(q) for q in p.outline), fill=PARCEL, stroke="#d4d0c6",
+        items.append(Polygon(tuple(pt(q) for q in p.outline), fill=USE_COLORS[p.use],
+                             stroke="#d4d0c6",
                              width=0.08, layer="parcels", title=f"{p.id} {p.address}"))  # fmt: skip
     for s in d.site.streets:
         pts = tuple(pt(q) for q in s.points)
@@ -184,16 +199,19 @@ def route_plan(d: FtthDesign, *, scale: float = 5000, drops: bool = True, hub: s
         cy = max(p[1] for p in pts)
         items.append(Text(cx, cy + 1.2, "CO", 2.2, color=INK, valign="top",
                           layer="equipment/labels"))  # fmt: skip
-    for s in d.site.streets:  # names last, over the cables
+    for s in d.site.streets:  # names last, over the cables, along the street's first piece
         (x0, y0), (x1, y1) = pt(s.points[0]), pt(s.points[1])
+        turn = math.degrees(math.atan2(y1 - y0, x1 - x0))
         if abs(x1 - x0) >= abs(y1 - y0):
             items.append(Text(x0 + 2, y0 - 0.6, s.name.upper(), 1.4, color=MUTED, anchor="start",
-                              valign="bottom", halo="#ffffff", layer="streets/labels"))  # fmt: skip
+                              valign="bottom", rotate=round(turn, 1), halo="#ffffff",
+                              layer="streets/labels"))  # fmt: skip
         else:
             items.append(Text(x0 - 0.6, y0 + 2, s.name.upper(), 1.4, color=MUTED, anchor="end",
-                              valign="bottom", rotate=-90, halo="#ffffff",
+                              valign="bottom", rotate=round(turn - 180, 1), halo="#ffffff",
                               layer="streets/labels"))  # fmt: skip
-    dr = Drawing(title=f"Route plan: {hub or f'{len(d.site.parcels)} parcels'}", stroke=0.2)
+    layers = {name: Layer(color=aci, label=label) for name, label, aci in LAYERS}
+    dr = Drawing(title=f"Route plan: {hub or f'{len(d.onts)} parcels'}", stroke=0.2, layers=layers)
     if hub:
         from ...draw.shapes import Group
 
@@ -230,14 +248,27 @@ def route_plan(d: FtthDesign, *, scale: float = 5000, drops: bool = True, hub: s
         room(8 + 1.15 * len(label))
         shape: Rect | Polygon | Circle
         if kind == "fdh":
-            shape = Rect(lx, foot - 1, 3.2, 2, fill=PALETTE[0], stroke=INK, width=0.2)
+            shape = Rect(
+                lx, foot - 1, 3.2, 2, fill=PALETTE[0], stroke=INK, width=0.2, layer="legend"
+            )
         elif kind == "splice":
             shape = Polygon(((lx + 1.3, foot - 1.3), (lx + 2.6, foot), (lx + 1.3, foot + 1.3),
-                             (lx, foot)), fill="#ffffff", stroke=INK, width=0.25)  # fmt: skip
+                             (lx, foot)), fill="#ffffff", stroke=INK, width=0.25,
+                            layer="legend")  # fmt: skip
         else:
-            shape = Circle(lx + 1.3, foot, 0.45, fill="#ffffff", stroke=PALETTE[0], width=0.18)
+            shape = Circle(
+                lx + 1.3, foot, 0.45, fill="#ffffff", stroke=PALETTE[0], width=0.18, layer="legend"
+            )
         dr.add(shape, Text(lx + 4.5, foot, label, 2.0, color=INK, anchor="start",
                            layer="legend"))  # fmt: skip
+        lx += 8 + 1.15 * len(label)
+    for use in ("residential", "commercial", "industrial", "central office"):
+        label = f"{use.capitalize()} lot"
+        room(8 + 1.15 * len(label))
+        dr.add(Rect(lx, foot - 1, 3.2, 2, fill=USE_COLORS[use], stroke="#d4d0c6", width=0.1,
+                    layer="legend"),
+               Text(lx + 4.5, foot, label, 2.0, color=INK, anchor="start",
+                    layer="legend"))  # fmt: skip
         lx += 8 + 1.15 * len(label)
     # a graphic scale about a third of the width, and a north arrow (y runs south: north up)
     bar_m = max((m for m in (50, 100, 200, 400, 800) if m * 1000 * k <= w / 3), default=50)
@@ -292,7 +323,7 @@ def _margin_color(margin_db: float) -> str:
 
 
 def pon_tree(d: FtthDesign, budgets: dict[str, OntBudget] | None = None, *,
-             year: str | None = None) -> Drawing:  # fmt: skip
+             year: str | None = None, links: bool = False) -> Drawing:  # fmt: skip
     """The PON tree: a row for each splitter from its OLT port (and its attenuator) through
     its F1, splice case, F2 and hub to its outputs, each output colored by its ONT's
     downstream margin (spare outputs gray), with the worst loss and margin of the splitter's
@@ -343,8 +374,10 @@ def pon_tree(d: FtthDesign, budgets: dict[str, OntBudget] | None = None, *,
                               title=f"{s.attenuator_db:g} dB attenuator"))  # fmt: skip
             items.append(Text(cols["olt"] + 28.5, y, f"{s.attenuator_db:g} dB", 1.6, color=INK,
                               layer="labels"))  # fmt: skip
+        go = Meta(href=f"#{page_anchor(s.name)}") if links else Meta()
         items.append(Rect(cols["split"], y - 2.2, 26, 4.4, fill="#ffffff", stroke=INK,
-                          width=0.25, rx=0.6, layer="splitters", title=s.name))  # fmt: skip
+                          width=0.25, rx=0.6, layer="splitters", title=s.name,
+                          meta=go))  # fmt: skip
         items.append(Text(cols["split"] + 13, y, s.name.split("/")[1] + f" 1:{d.split}", 1.8,
                           color=INK, layer="labels"))  # fmt: skip
         for k in range(d.split):
@@ -382,8 +415,16 @@ def pon_tree(d: FtthDesign, budgets: dict[str, OntBudget] | None = None, *,
             items.append(Text(cols["sc"] + 27, (y0 + y1) / 2 - 1.0,
                               f"{f2.name} · {f2.fibers}F · {f2.length_m:.0f} m", 1.8, color=INK,
                               halo="#ffffff", layer="labels"))  # fmt: skip
+        to = (
+            "#ip-v4"
+            if name.startswith("OLT")
+            else "#route-plan"
+            if name.startswith("SC")
+            else f"#{page_anchor('plan-' + name)}"
+        )
         items.append(Rect(x, y0, w, y1 - y0, fill=fill, stroke=INK, width=0.3, rx=0.8,
-                          layer="sites", title=name))  # fmt: skip
+                          layer="sites", title=name,
+                          meta=Meta(href=to) if links else Meta()))  # fmt: skip
         items.append(Text(x + w / 2, (y0 + y1) / 2, label, 2.0, color=color, rotate=90,
                           halo=None if color != INK else "#ffffff", layer="labels"))  # fmt: skip
     bottom = top + len(d.splitters) * row + 4
@@ -468,3 +509,220 @@ def loss_chart(d: FtthDesign, budgets: dict[str, OntBudget] | None = None, *,
                         _notice(year)),
                  width_mm=200, height_mm=100)  # fmt: skip
     return c.drawing()
+
+
+def page_anchor(name: str) -> str:
+    """The anchor of a report page named for a part (``FDH-1/S5`` gives ``FDH-1-S5``).
+
+    >>> page_anchor("FDH-1/S5"), page_anchor("plan-FDH-2")
+    ('FDH-1-S5', 'plan-FDH-2')
+    """
+    return re.sub(r"[^A-Za-z0-9._-]+", "-", name).strip("-")
+
+
+def _back(x: float, y: float) -> list:
+    """Links back to the report's main pages, right-aligned at (x, y)."""
+    out = []
+    for label, to in (("IP plan", "#ip-v4"), ("Route plan", "#route-plan"),
+                      ("PON tree", "#pon-tree")):  # fmt: skip
+        out.append(Text(x, y, f"{label} ›", 2.0, color="#1f5fa8", anchor="end", valign="top",
+                        layer="legend", meta=Meta(href=to)))  # fmt: skip
+        x -= 4 + 1.15 * len(label)
+    return out
+
+
+def _page(
+    title: str,
+    anchor: str,
+    body: list,
+    size: tuple[float, float],
+    year,
+    *,
+    note: str = "",
+    notice: bool = True,
+) -> Drawing:
+    """A report page: its title, the links back, the body placed below and the notice."""
+    w, h = size
+    dr = Drawing(title=title, anchor=anchor, stroke=0.25)
+    dr.add(Text(10, 8, title, 3.6, color=INK, anchor="start", valign="top", layer="legend"))
+    dr.add(*_back(w - 10, 8))
+    dr.add(*body)
+    if note:
+        dr.add(Text(10, h - 11, note, 1.8, color=MUTED, anchor="start", layer="legend"))
+    if notice:
+        dr.add(Text(10, h - 7, _notice(year), 1.6, color=MUTED, anchor="start",
+                    layer="legend"))  # fmt: skip
+    dr.view = (0, 0, w, h)
+    return dr
+
+
+def splitter_sheet(d: FtthDesign, splitter: str, budgets: dict[str, OntBudget] | None = None,
+                   *, year: str | None = None) -> Drawing:  # fmt: skip
+    """One splitter's page of the report: each output's ONT, street address, lot use, FAT
+    port, fiber length, loss and margin down, and address assignments; a spare output lists the
+    addresses held for it.
+
+    Parameters
+    ----------
+    d
+        The design.
+    splitter
+        The splitter, by name (``FDH-1/S5``).
+    budgets
+        The budgets, from ``d.budgets()`` when None.
+    year
+        The year of the notice, the release's when None.
+
+    Returns
+    -------
+    Drawing
+        The page, 432 by 279 mm (tabloid, landscape), anchored ``page_anchor(splitter)``.
+
+    Raises
+    ------
+    PonError
+        No splitter has that name.
+    """
+    import ipaddress
+
+    from ...draw.sheets import Column, Table
+    from .classes import PonError
+
+    s = next((x for x in d.splitters if x.name == splitter), None)
+    if s is None:
+        raise PonError(f"{splitter} is not a splitter of the design.")
+    b = budgets if budgets is not None else d.budgets()
+    onts = {o.name: o for o in d.onts}
+    use = {p.id: p.use for p in d.site.parcels}
+    olt, port = s.olt_port.split("/")
+    v4 = {x.name: ipaddress.ip_network(x.network) for x in d.ip.subnets}
+    v6 = {x.name: ipaddress.ip_network(x.network) for x in d.ip6.subnets} if d.ip6 else {}
+    cols = [Column(h, w, "end" if h in ("Out", "Length (m)", "Loss (dB)", "Margin (dB)")
+                   else "start")
+            for h, w in (("Out", 10), ("ONT", 24), ("Street address", 34), ("Use", 22),
+                         ("FAT/port", 20), ("Length (m)", 18), ("Loss (dB)", 16),
+                         ("Margin (dB)", 18), ("Mgmt IPv4", 24), ("Mgmt IPv6", 48),
+                         ("WAN IPv4", 24), ("Delegated prefix", 48))]  # fmt: skip
+    rows = []
+    for k in range(1, d.split + 1):
+        if k <= len(s.onts):
+            o = onts[s.onts[k - 1]]
+            x = b[o.name].downstream
+            rows.append((str(k), o.name, o.address, use.get(o.parcel, ""),
+                         f"{o.fat}/{o.fat_port}", f"{o.length_m:.0f}",
+                         f"{x.max_loss_db:.2f}", f"{x.sensitivity_margin_db:.2f}", o.ip, o.ip6,
+                         o.wan, o.prefix))  # fmt: skip
+            continue
+        n = (int(port) - 1) * d.split + k - 1  # the addresses held for a spare output
+        held6 = str(v6[f"{olt} ONT management"].network_address + 2 + n) if v6 else ""
+        rows.append((str(k), "spare", "", "", "", "", "", "",
+                     str(v4[f"{olt} ONT management"].network_address + 2 + n), held6,
+                     str(v4[f"{olt} subscribers"].network_address + 2 + n), "held"))  # fmt: skip
+    t = Table(f"{s.name} on {s.olt_port}", cols, rows, 2.2,
+              [f"{len(s.onts)} of {d.split} outputs lit; spares keep the addresses their output"
+               " will take."])  # fmt: skip
+    hub = next(h for h in d.fdhs if h.name == s.fdh)
+    att = f" · {s.attenuator_db:g} dB attenuator at the OLT" if s.attenuator_db else ""
+    body = [*t.draw(10, 22),
+            Text(10, 16, f"Fed from {hub.splice_case} · hub {hub.name}{att}", 2.0, color=INK,
+                 anchor="start", layer="legend"),
+            Text(150, 16, f"{hub.name} route plan ›", 2.0, color="#1f5fa8", anchor="start",
+                 layer="legend",
+                 meta=Meta(href=f"#{page_anchor('plan-' + hub.name)}"))]  # fmt: skip
+    return _page(f"Splitter {s.name}", page_anchor(s.name), body, (432.0, 279.0), year)
+
+
+def _fit(
+    dr: Drawing, title: str, anchor: str, year, *, note: str = "", notice: bool = False
+) -> Drawing:
+    """A drawing set on a report page of its own size, with a margin for the title and notes."""
+    from ...draw.shapes import Group
+    from ...draw.transform import Transform
+
+    x, y, w, h = dr.view
+    body = [Group(tuple(dr.items), transform=Transform.translate(10 - x, 16 - y))]
+    page = _page(title, anchor, body, (max(w + 20, 280.0), h + 30), year, note=note, notice=notice)
+    page.layers = dict(dr.layers)
+    return page
+
+
+def report(d: FtthDesign, budgets: dict[str, OntBudget] | None = None, *,
+           year: str | None = None) -> list[Drawing]:  # fmt: skip
+    """The design as a linked report, a drawing a page: the route plan, the PON tree, the loss
+    chart, the IPv4 and IPv6 address plans, the bill of materials, each hub's route plan and
+    each splitter's sheet. In the PDF (``report_pdf``) every page links back to the main ones,
+    each splitter and its outputs on the tree open the splitter's sheet (its street addresses
+    and address assignments), each OLT the IP plan and each hub its route plan.
+
+    Parameters
+    ----------
+    d
+        The design.
+    budgets
+        The budgets, from ``d.budgets()`` when None.
+    year
+        The year of the notice, the release's when None.
+
+    Returns
+    -------
+    list[Drawing]
+        The pages, each with its ``anchor``.
+    """
+    from ..ipam.drawing import address_plan
+    from .ftth import bom_table
+
+    b = budgets if budgets is not None else d.budgets()
+    pages = [
+        _fit(route_plan(d, year=year), "Route plan", "route-plan", year),
+        _fit(pon_tree(d, b, year=year, links=True), "PON tree", "pon-tree", year,
+             note="Click a splitter or its outputs for its ONTs, street addresses and "
+                  "addresses; an OLT for the IP plan; a hub for its route plan."),
+        _fit(loss_chart(d, b), "Loss analysis", "losses", year),
+        _fit(address_plan(d.ip, title=f"IPv4 address plan: {d.ip.parent}"), "IPv4 address plan",
+             "ip-v4", year, notice=True),
+    ]  # fmt: skip
+    if d.ip6 is not None:
+        pages.append(_fit(address_plan(d.ip6, title=f"IPv6 address plan: {d.ip6.parent}"),
+                          "IPv6 address plan", "ip-v6", year, notice=True))  # fmt: skip
+    t = bom_table(d)
+    pages.append(_page("Bill of materials", "bom", t.draw(10, 18),
+                       (max(t.width + 20, 280.0), t.height() + 34), year))  # fmt: skip
+    for h in d.fdhs:
+        pages.append(
+            _fit(
+                route_plan(d, hub=h.name, scale=2000, year=year),
+                f"Route plan: {h.name}",
+                page_anchor("plan-" + h.name),
+                year,
+            )
+        )
+    pages += [splitter_sheet(d, s.name, b, year=year) for s in d.splitters]
+    return pages
+
+
+def report_pdf(d: FtthDesign, budgets: dict[str, OntBudget] | None = None, *,
+               year: str | None = None, invariant: bool = False) -> bytes:  # fmt: skip
+    """The report (``report``) as one PDF, with an outline of its pages and the route plans'
+    cabling levels on layers of their own.
+
+    Parameters
+    ----------
+    d
+        The design.
+    budgets
+        The budgets, from ``d.budgets()`` when None.
+    year
+        The year of the notice, the release's when None.
+    invariant
+        Whether to leave out the creation date and file id, for the same bytes every time.
+
+    Returns
+    -------
+    bytes
+        The PDF.
+    """
+    from ...draw.pdf import pdf_pages
+
+    return pdf_pages(report(d, budgets, year=year), f"FTTH design: {len(d.onts)} ONTs",
+                     outline=True, invariant=invariant, part_map=False,
+                     keywords=(_notice(year),), subject="FTTH design report")  # fmt: skip

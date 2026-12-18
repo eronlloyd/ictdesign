@@ -314,8 +314,10 @@ def build(site: Site, stops=()) -> StreetGraph:
             if seen and seen[-1][1] == k:
                 continue
             seen.append((run, k))
+        runs = [0.0, *itertools.accumulate(math.dist(p, q)
+                                           for p, q in itertools.pairwise(s.points))]  # fmt: skip
         for (r0, k0), (r1, k1) in itertools.pairwise(seen):
-            inner = [_key(p) for p in s.points if r0 < along(s.points, p)[0] < r1]
+            inner = [_key(p) for p, r in zip(s.points, runs, strict=True) if r0 < r < r1]
             pts = [k0, *inner, k1]
             length = round(sum(math.dist(p, q) for p, q in itertools.pairwise(pts)))
             if length == 0:

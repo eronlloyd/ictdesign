@@ -9,21 +9,32 @@ from collections import Counter
 import pytest
 
 from ictdesign import serialize
+from ictdesign.draw.shapes import Text
 from ictdesign.network.pon import Odn, PonError, ont_budgets
 from ictdesign.network.pon.ftth import (
     FIBER_COUNTS,
     SPLITTER_HEADER,
+    address_schedule,
+    address_table,
     bom,
     bom_table,
     design,
     splitter_schedule,
     usable,
 )
-from ictdesign.network.pon.ftth_views import loss_chart, pon_tree, route_plan
+from ictdesign.network.pon.ftth_views import (
+    loss_chart,
+    page_anchor,
+    pon_tree,
+    report,
+    report_pdf,
+    route_plan,
+    splitter_sheet,
+)
 from ictdesign.routing.graph import RoutingError
-from ictdesign.routing.streets import Stop, build
+from ictdesign.routing.streets import Stop, along, build
 from ictdesign.spaces.site import Site
-from ictdesign.spaces.streets import Street, StreetError, frontage, neighborhood
+from ictdesign.spaces.streets import Parcel, Street, StreetError, frontage, neighborhood
 
 
 @pytest.fixture(scope="module")
@@ -40,18 +51,57 @@ def test_the_same_seed_gives_the_same_neighborhood():
     assert neighborhood(300, seed=5).parcels != a.parcels
 
 
+def _inside(p, outline) -> bool:
+    """Whether point p is inside a polygon (ray casting; on an edge counts as outside)."""
+    x, y = p
+    hit = False
+    for (x0, y0), (x1, y1) in zip(outline, outline[1:] + outline[:1], strict=True):
+        dx, dy = x1 - x0, y1 - y0
+        t = max(0, min(1, ((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy)))
+        if math.dist(p, (x0 + t * dx, y0 + t * dy)) < 1:  # on its edge, to the mm
+            return False
+        if (y0 > y) != (y1 > y) and x < x0 + (y - y0) * (x1 - x0) / (y1 - y0):
+            hit = not hit
+    return hit
+
+
+def _box(outline):
+    xs, ys = zip(*outline, strict=True)
+    return min(xs), min(ys), max(xs), max(ys)
+
+
 def test_a_neighborhood_has_exactly_the_parcels_asked_for_and_none_overlap():
     site = neighborhood(1000)
-    assert len(site.parcels) == 1000
-    assert len({p.id for p in site.parcels}) == 1000
-    assert len({p.address for p in site.parcels}) == 1000
+    served = [p for p in site.parcels if p.use != "central office"]
+    assert len(served) == 1000 and len(site.parcels) == 1001
+    assert len({p.id for p in site.parcels}) == 1001
+    assert len({p.address for p in site.parcels}) == 1001
     names = {s.name for s in site.streets}
     assert all(p.street in names for p in site.parcels)
-    boxes = [(min(x for x, _ in p.outline), min(y for _, y in p.outline),
-              max(x for x, _ in p.outline), max(y for _, y in p.outline))
-             for p in site.parcels]  # fmt: skip
-    for (a0, b0, a1, b1), (c0, d0, c1, d1) in itertools.combinations(boxes, 2):
-        assert a1 <= c0 or c1 <= a0 or b1 <= d0 or d1 <= b0
+    boxes = [_box(p.outline) for p in site.parcels]
+    for i, j in itertools.combinations(range(len(boxes)), 2):
+        (a0, b0, a1, b1), (c0, d0, c1, d1) = boxes[i], boxes[j]
+        if a1 <= c0 or c1 <= a0 or b1 <= d0 or d1 <= b0:
+            continue  # neighbors at most share an edge: no corner or centroid of one in the other
+        p, q = site.parcels[i], site.parcels[j]
+        assert not any(_inside(v, q.outline) for v in (*p.outline, p.centroid))
+        assert not any(_inside(v, p.outline) for v in (*q.outline, q.centroid))
+
+
+def test_lots_are_zoned_and_the_central_office_stands_on_its_own():
+    site = neighborhood(1000)
+    uses = Counter(p.use for p in site.parcels)
+    assert uses["central office"] == 1 and uses["commercial"] > 0 and uses["industrial"] > 0
+    mean = {u: sum(p.area_m2 for p in site.parcels if p.use == u) / n for u, n in uses.items()}
+    assert mean["residential"] < mean["commercial"] < mean["industrial"]
+    lot = next(p for p in site.parcels if p.use == "central office")
+    co = next(b for b in site.buildings if b.name == "CO")
+    assert all(_inside(v, lot.outline) for v in co.footprint)  # in the map, on its lot
+    assert lot.street == next(s.name for s in site.streets if s.kind == "collector")
+    flat = neighborhood(200, seed=3, curve_m=0, commercial_pct=0, industrial_pct=0)
+    assert {p.use for p in flat.parcels} == {"residential", "central office"}
+    for s in flat.streets:  # straight: every street a line due east or due south
+        assert len({q[1] for q in s.points}) == 1 or len({q[0] for q in s.points}) == 1
 
 
 def test_a_parcel_is_served_from_its_own_street_square_to_it():
@@ -59,13 +109,12 @@ def test_a_parcel_is_served_from_its_own_street_square_to_it():
     for p in site.parcels:
         f = frontage(site, p)
         street = next(s for s in site.streets if s.name == p.street)
-        assert f[1] == street.points[0][1]  # east-west streets: the frontage is due north or south
-        assert f[0] == pytest.approx(p.centroid[0])
+        q = along(street.points, p.centroid)[1]
+        assert math.dist(f, q) < 1  # the nearest point of its own street, to the mm
+        assert math.dist(f, p.centroid) < (110 if p.use == "industrial" else 40) * 1000
 
 
 def test_a_lot_by_hand():
-    from ictdesign.spaces.streets import Parcel
-
     p = Parcel("P-1", ((0, 0), (20000, 0), (20000, 40000), (0, 40000)), "Oak St", 112)
     assert p.centroid == (10000, 20000) and p.area_m2 == 800 and p.address == "112 Oak St"
 
@@ -77,6 +126,12 @@ def test_bad_neighborhoods_are_refused():
         neighborhood(10, frontage_m=(30, 20))
     with pytest.raises(StreetError):
         Street("Lone", ((0, 0),))
+    with pytest.raises(StreetError):
+        neighborhood(10, curve_m=70)
+    with pytest.raises(StreetError):
+        neighborhood(10, commercial_pct=-1)
+    with pytest.raises(StreetError):
+        Parcel("P-1", ((0, 0), (1, 0), (1, 1)), "Oak St", use="farm")
 
 
 # --- routing.streets ---------------------------------------------------------------------------
@@ -176,7 +231,7 @@ def test_usable_shares():
 
 
 def test_every_parcel_gets_one_ont_and_one_drop(town):
-    parcels = {p.id for p in town.site.parcels}
+    parcels = {p.id for p in town.site.parcels if p.use != "central office"}
     assert sorted(o.parcel for o in town.onts) == sorted(parcels)
     drops = [c for c in town.cables if c.level == "drop"]
     assert sorted(c.b for c in drops) == sorted(parcels)
@@ -223,6 +278,14 @@ def test_distribution_cables_reach_every_fat_and_branch_from_their_parent(town):
         assert all(math.dist(p, q) > 0 for p, q in itertools.pairwise(c.points))
 
 
+def test_every_fat_stands_on_its_street(town):
+    # a FAT off the centerline, even by a millimeter, would be a branch of its own
+    assert all(town.graph.nodes[f.name] == town.graph.taps[f.name] for f in town.fats)
+    assert (
+        sum(1 for c in town.cables if c.level == "distribution" and c.parent) < len(town.fats) / 2
+    )
+
+
 def test_routes_are_the_engines_shortest(town):
     g = town.graph
     for o in town.onts[::37]:
@@ -244,16 +307,50 @@ def test_one_ont_by_hand(town):
 
 
 def test_the_ip_plan_gives_each_output_its_own_address(town):
-    ips = [ipaddress.ip_address(o.ip) for o in town.onts]
-    assert len(set(ips)) == len(ips)
-    nets = {s.name.split()[0]: ipaddress.ip_network(s.network) for s in town.ip.subnets}
+    for field in ("ip", "ip6", "wan", "wan6", "prefix"):
+        values = [getattr(o, field) for o in town.onts]
+        assert len(set(values)) == len(values) == 1000
+    v4 = {s.name: ipaddress.ip_network(s.network) for s in town.ip.subnets}
+    v6 = {s.name: ipaddress.ip_network(s.network) for s in town.ip6.subnets}
     for o in town.onts:
         olt, port = o.olt_port.split("/")
-        net = nets[olt]
-        assert ipaddress.ip_address(o.ip) in net
-        offset = 2 + (int(port) - 1) * 32 + o.output - 1  # the gateway, then output by output
-        assert int(ipaddress.ip_address(o.ip)) == int(net.network_address) + offset
-    assert [s.vlan for s in town.ip.subnets] == [100, 101, 102, 103]
+        n = (int(port) - 1) * 32 + o.output - 1  # the gateway, then output by output
+        for plan, addr, name in (
+            (v4, o.ip, "ONT management"),
+            (v4, o.wan, "subscribers"),
+            (v6, o.ip6, "ONT management"),
+            (v6, o.wan6, "subscribers"),
+        ):
+            net = plan[f"{olt} {name}"]
+            assert int(ipaddress.ip_address(addr)) == int(net.network_address) + 2 + n
+        pd = ipaddress.ip_network(o.prefix)
+        assert pd.prefixlen == 56 and pd.subnet_of(v6[f"{olt} delegated prefixes"])
+    assert [s.vlan for s in town.ip.subnets if "ONT" in s.name] == [100, 101, 102, 103]
+    assert [s.vlan for s in town.ip.subnets if "subscribers" in s.name] == [200, 201, 202, 203]
+
+
+def test_the_ip_plan_counts_every_host(town):
+    for plan in (town.ip, town.ip6):
+        names = {s.name for s in plan.subnets}
+        assert "CO management" in names
+        assert {f"OLT-{i} uplink" for i in range(1, 5)} <= names
+        co = plan.subnet("CO management")
+        assert co.hosts == town.olts + 1 <= co.capacity  # the OLTs and the aggregation switch
+        for i in range(1, 5):  # every splitter output an OLT feeds, spares included
+            outputs = 32 * sum(s.olt_port.startswith(f"OLT-{i}/") for s in town.splitters)
+            for name in ("ONT management", "subscribers"):
+                s = plan.subnet(f"OLT-{i} {name}")
+                assert s.hosts == outputs <= s.capacity
+    assert {s.prefixlen for s in town.ip6.subnets if "management" in s.name} == {64}
+    rows = address_schedule(town)
+    assert rows[0] == ("ONT-P-0001", f"{town.onts[0].olt_port}/{town.onts[0].output}",
+                       rows[0][2], town.onts[0].ip, town.onts[0].ip6, rows[0][5],
+                       town.onts[0].wan, town.onts[0].wan6, town.onts[0].prefix)  # fmt: skip
+    assert len(address_table(town, rows=10).rows) == 10
+    with pytest.raises(PonError):
+        design(town.site, block6="10.0.0.0/8")
+    with pytest.raises(PonError):
+        design(town.site, block="10.64.0.0/26")
 
 
 def test_losses_and_their_problems(town):
@@ -335,3 +432,57 @@ def test_the_drawings(town):
     assert loss_chart(town, b).title.startswith("Worst-case loss of 1000 ONTs")
     with pytest.raises(PonError):
         route_plan(town, hub="FDH-99")
+
+
+def test_each_splice_case_feeds_consecutive_olt_ports(town):
+    cases = [next(h.splice_case for h in town.fdhs if h.name == s.fdh) for s in town.splitters]
+    runs = [c for i, c in enumerate(cases) if i == 0 or c != cases[i - 1]]
+    assert len(runs) == len(set(runs)) == len(town.splice_cases)
+    ports = [s.olt_port for s in town.splitters]
+    assert ports == sorted(ports, key=lambda p: [int(v) for v in p[4:].split("/")])
+
+
+def test_the_route_plan_puts_each_cabling_level_on_its_own_layer(town):
+    from ictdesign.draw.pdf import pdf_file
+
+    plan = route_plan(town)
+    labels = {plan.layers[n].label for n in plan.layers if n.startswith("cables/")}
+    assert labels == {"F1 feeder", "F2 feeder", "Distribution", "Drops"}
+    pdf = pdf_file(plan)
+    for label in labels:
+        assert f"/Name ({label})".encode() in pdf  # an optional content group a level
+
+
+def test_the_report_links_its_pages(town):
+    import re
+
+    pages = report(town)
+    anchors = [p.anchor for p in pages]
+    assert len(anchors) == len(set(anchors)) == 6 + len(town.fdhs) + len(town.splitters)
+    assert anchors[:6] == ["route-plan", "pon-tree", "losses", "ip-v4", "ip-v6", "bom"]
+
+    def hrefs(items):
+        for it in items:
+            if getattr(it, "meta", None) is not None and it.meta.href:
+                yield it.meta.href
+            yield from hrefs(getattr(it, "items", ()))
+
+    for p in pages:  # every link goes to a page of the report
+        assert {h[1:] for h in hrefs(p.items)} <= set(anchors)
+    tree = pages[1]
+    assert {h[1:] for h in hrefs(tree.items)} >= {page_anchor(s.name) for s in town.splitters}
+    pdf = report_pdf(town, invariant=True)
+    assert pdf.startswith(b"%PDF") and len(re.findall(rb"/Subtype /Link", pdf)) > 200
+
+
+def test_a_splitter_sheet_lists_every_output(town):
+    s = town.splitters[0]
+    sheet = splitter_sheet(town, s.name)
+    assert sheet.anchor == page_anchor(s.name) == s.name.replace("/", "-")
+    texts = [it.text for it in sheet.items if isinstance(it, Text)]
+    onts = {o.name: o for o in town.onts}
+    first = onts[s.onts[0]]
+    assert first.address in str(sheet.items) and first.ip6 in str(sheet.items)
+    assert any(t.startswith("Splitter") for t in texts)
+    with pytest.raises(PonError):
+        splitter_sheet(town, "FDH-99/S1")

@@ -45,22 +45,29 @@ splice or connector, so a short ODN can fall under its class's floor. Each OLT p
 least-loss path does gets the smallest fixed attenuator on hand (``attenuators``) that lifts
 it over, so long as its farthest ONT still closes with it.
 
-**Addresses.** Each OLT gets a management subnet (``network.ipam.allocate``) with an address
-for every splitter output it feeds, spares included, so an ONT's address follows from its OLT
-port and splitter output and never moves when a spare output is lit.
+**Addresses.** The address plan (``network.ipam.allocate``) counts every host, in IPv4
+(``ip``, from ``block``) and IPv6 (``ip6``, from ``block6``): a central office management
+subnet for the OLTs and the aggregation switch; for each OLT an ONT management subnet and a
+subscriber subnet (the WAN side of each gateway), each with an address for every splitter
+output it feeds, spares included; a routed uplink (/31, /127); and in IPv6 a pool of
+delegated prefixes (/56 by default), one for every output. An ONT's addresses follow from its
+OLT port and splitter output, so lighting a spare output never moves one
+(``address_schedule``).
 
 >>> from ictdesign.spaces.streets import neighborhood
 >>> d = design(neighborhood(parcels=120, seed=7))
 >>> len(d.fats), len(d.fdhs), len(d.splice_cases), len(d.splitters), d.olts
 (24, 1, 1, 5, 1)
 >>> [(c.name, c.fibers, c.working) for c in d.cables if c.level != "drop"][:3]
-[('F1-1', 12, 5), ('F2-1', 12, 5), ('D-1.1', 144, 96)]
+[('F1-1', 12, 5), ('F2-1', 12, 5), ('D-1.1', 96, 80)]
 >>> o = d.onts[0]
 >>> o.parcel, o.fat, o.splitter, o.olt_port, o.ip
-('P-0001', 'FAT-1.03', 'FDH-1/S5', 'OLT-1/5', '10.64.0.134')
+('P-0001', 'FAT-1.24', 'FDH-1/S5', 'OLT-1/5', '10.64.0.141')
+>>> o.ip6, o.wan, o.prefix
+('2001:db8:6401:1::8d', '10.64.1.141', '2001:db8:6400:8b00::/56')
 >>> b = d.budgets()[o.name]
 >>> round(b.downstream.max_loss_db, 2), round(b.downstream.sensitivity_margin_db, 2)
-(25.32, 3.68)
+(25.28, 3.72)
 
 The least a path can lose counts the 1:32 splitter's G.671 minimum and no fiber, splice or
 connector: 13.3 dB, under the XGS-PON N1 floor of 14 dB. So each OLT port gets the smallest
@@ -77,7 +84,7 @@ from __future__ import annotations
 import ipaddress
 import math
 from collections import defaultdict
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import cached_property
 from typing import TYPE_CHECKING
 
@@ -96,6 +103,7 @@ if TYPE_CHECKING:
 __all__ = ["FIBER_COUNTS", "Fat", "Fdh", "SpliceCase", "Splitter", "Cable", "Ont", "Problem",
            "FtthDesign", "design", "usable", "ATTENUATOR_DB", "BOM_HEADER", "bom", "bom_table",
            "CABLE_HEADER", "cable_schedule", "ONT_HEADER", "ont_schedule", "SPLITTER_HEADER",
+           "ADDRESS_HEADER", "address_schedule", "address_table",
            "splitter_schedule"]  # fmt: skip
 
 Point = tuple[float, float]
@@ -197,7 +205,9 @@ class Ont:
     """An ONT at a parcel: its ``name``; the ``parcel`` (by id) and its ``address``; the
     ``fat`` and its ``fat_port``; the ``fdh``, ``splitter`` and ``output``; the ``olt_port``;
     the lengths of its feeder (F1 and F2), distribution and drop legs, with slack, in m; the
-    splices on its distribution leg; and its management address (``ip``)."""
+    splices on its distribution leg; its management addresses (``ip``, ``ip6``); the WAN
+    addresses of the subscriber's gateway behind it (``wan``, ``wan6``); and the IPv6 prefix
+    delegated to that gateway (``prefix``)."""
 
     name: str
     parcel: str
@@ -213,6 +223,10 @@ class Ont:
     drop_m: float
     distribution_splices: int
     ip: str
+    ip6: str = ""
+    wan: str = ""
+    wan6: str = ""
+    prefix: str = ""
 
     @property
     def length_m(self) -> float:
@@ -261,8 +275,9 @@ def _count(working: int, spare_pct: float, counts=FIBER_COUNTS) -> int:
 class FtthDesign:
     """A neighborhood's FTTH design (see ``design``): the ``site``; the street ``graph`` it was
     routed on; the ``fats``, ``fdhs``, ``splice_cases``, ``splitters``, ``cables`` and
-    ``onts``; how many ``olts``; the PON class; the ``ip`` plan of the OLTs' management
-    subnets; the ``problems`` found; and the sizes of the parts it was designed with."""
+    ``onts``; how many ``olts``; the PON class; the IPv4 address plan (``ip``); the
+    ``problems`` found; the sizes of the parts it was designed with; and the IPv6 address plan
+    (``ip6``)."""
 
     site: Site
     graph: StreetGraph
@@ -281,6 +296,7 @@ class FtthDesign:
     olt_ports: int = 16
     fdh_ports: int = 288
     fdh_splitter_slots: int = 9
+    ip6: Plan | None = None
 
     @cached_property
     def odns(self) -> dict[str, Odn]:
@@ -370,6 +386,11 @@ def _shares(n: int, most: int) -> list[int]:
     return [n // k + (1 if i < n % k else 0) for i in range(k)]
 
 
+def _served(site: Site) -> list:
+    """The parcels to serve: every one but the central office's own."""
+    return [p for p in site.parcels if p.use != "central office"]
+
+
 def _faces(site: Site, graph: StreetGraph) -> list[tuple[str, list]]:
     """Each block face's parcels, in order along its street: (street, parcels)."""
     from ...routing.streets import along
@@ -384,7 +405,7 @@ def _faces(site: Site, graph: StreetGraph) -> list[tuple[str, list]]:
                     at = graph.graph.nodes[n].at[:2]
                     junctions[e.pathway].append(along(streets[e.pathway].points, at)[0])
     faces: dict[tuple[str, int], list] = defaultdict(list)
-    for p in site.parcels:
+    for p in _served(site):
         s = streets[p.street]
         run = along(s.points, frontage(site, p))[0]
         face = sum(1 for j in sorted(set(junctions[p.street])) if j <= run)
@@ -403,7 +424,9 @@ def _median(graph: StreetGraph, sources: list[str], candidates: list[str]) -> st
 def design(site: Site, *, co: str = "CO", pon_class: str = "xgs-pon-n1", split: int = 32,
            fat_ports: int = 8, olt_ports: int = 16, fdh_ports: int = 288,
            fdh_splitter_slots: int = 9, fdhs_per_splice_case: int = 3, spare_pct: float = 15.0,
-           slack_pct: float = 5.0, block: str = "10.64.0.0/16", vlan: int = 100,
+           slack_pct: float = 5.0, block: str = "10.64.0.0/16",
+           block6: str = "2001:db8:6400::/40", vlan: int = 100, subscriber_vlan: int = 200,
+           management_vlan: int = 10, delegated_prefixlen: int = 56,
            counts: tuple[int, ...] = FIBER_COUNTS,
            attenuators: tuple[float, ...] = ATTENUATOR_DB) -> FtthDesign:  # fmt: skip
     """A centralized-split FTTH design for every parcel of a site, routed along its streets
@@ -434,9 +457,18 @@ def design(site: Site, *, co: str = "CO", pon_class: str = "xgs-pon-n1", split: 
     slack_pct
         What every cable's length gets over its route, for slack and sag, in percent.
     block
-        The block the OLTs' ONT management subnets are carved from.
+        The IPv4 block every subnet is carved from.
+    block6
+        The IPv6 block every subnet and delegated prefix pool is carved from.
     vlan
-        The first OLT's management VLAN; each next OLT takes the next.
+        The first OLT's ONT management VLAN; each next OLT takes the next.
+    subscriber_vlan
+        The first OLT's subscriber VLAN; each next OLT takes the next.
+    management_vlan
+        The VLAN of the central office's management subnet (the OLTs and the aggregation
+        switch).
+    delegated_prefixlen
+        The IPv6 prefix delegated to each subscriber's gateway (/56 by default).
     counts
         The fiber counts cables are made in.
     attenuators
@@ -453,12 +485,11 @@ def design(site: Site, *, co: str = "CO", pon_class: str = "xgs-pon-n1", split: 
         The site has no parcels, the central office is not on it, a number is out of range,
         or a stage can't hold what it must at the spare share asked for.
     """
-    from ...routing.streets import Stop, build
+    from ...routing.streets import Stop, along, build
     from ...spaces.streets import frontage
-    from ..ipam.plan import Need, allocate
 
     path_class(pon_class)
-    if not site.parcels:
+    if not _served(site):
         raise PonError(f"{site.name} has no parcels to serve.")
     if not 0 <= spare_pct < 100:
         raise PonError("Keep 0 to 100 % spare.")
@@ -474,18 +505,23 @@ def design(site: Site, *, co: str = "CO", pon_class: str = "xgs-pon-n1", split: 
         raise PonError(f"{co} is not a building or site space of {site.name}.")
     xs, ys = zip(*places[co], strict=True)
     co_point = (sum(xs) / len(xs), sum(ys) / len(ys))
-    parcels = {p.id: p for p in site.parcels}
-    stops = [Stop(co, co_point)] + [Stop(p.id, p.centroid, p.street) for p in site.parcels]
+    parcels = {p.id: p for p in _served(site)}
+    own = [p.street for p in site.parcels if p.use == "central office"]  # the CO's own lot
+    stops = [Stop(co, co_point, own[0] if len(own) == 1 else "")] + [
+        Stop(p.id, p.centroid, p.street) for p in parcels.values()]  # fmt: skip
     g0 = build(site, stops)
 
     # 1. FATs along each block face
     groups: list[tuple[str, Point, list]] = []
+    line = {s.name: s.points for s in site.streets}
     for street, face in _faces(site, g0):
         k = 0
         for n in _shares(len(face), per_fat):
             these = face[k : k + n]
             a, b = frontage(site, these[0]), frontage(site, these[-1])
-            groups.append((street, ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), these))
+            # midway between its first and last lot, on the centerline (a curve's chord isn't)
+            q = along(line[street], ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2))[1]
+            groups.append((street, (round(q[0], 3), round(q[1], 3)), these))
             k += n
 
     # 2. FDH areas, halved until each fits a hub
@@ -577,9 +613,11 @@ def design(site: Site, *, co: str = "CO", pon_class: str = "xgs-pon-n1", split: 
             feeder_m[c.b] = round(f1.length_m + c.length_m, 1)
         cases.append(SpliceCase(sc, g.nodes[sc], at[case_nodes[i - 1]].at[:2], tuple(group)))
 
-    # 5. distribution, splitters, ports and drops
+    # 5. distribution, splitters, ports and drops; ports in splice case order, so each splice
+    # case's PONs come from consecutive OLT ports
     port = 0
-    for name, _, area in hubs:
+    in_case = {h: (i, j) for i, grp in enumerate(cases_of) for j, h in enumerate(grp)}
+    for name, _, area in sorted(hubs, key=lambda t: in_case[t[0]]):
         number = name.split("-")[1]
         tree = g.tree(name)
         fat_names = [names[id(x)] for x in area]
@@ -674,30 +712,73 @@ def design(site: Site, *, co: str = "CO", pon_class: str = "xgs-pon-n1", split: 
                             tuple(p.id for p in x[2]), name))  # fmt: skip
         fdhs.append(Fdh(name, g.nodes[name], at[hub_node[name]].at[:2], tuple(ordered),
                         tuple(names_s), hub_case[name]))  # fmt: skip
+    fdhs.sort(key=lambda h: int(h.name.split("-")[1]))
+    fats.sort(key=lambda f: [int(v) for v in f.name.split("-")[1].split(".")])
 
-    # 6. addresses: a subnet per OLT with an address for every splitter output it feeds
+    # 6. addresses: every host of the network, dual stack
     olts = math.ceil(port / per_olt)
-    needs = [Need(f"OLT-{i} ONTs", hosts=min(per_olt, port - (i - 1) * per_olt) * split,
-                  vlan=vlan + i - 1, growth_pct=0) for i in range(1, olts + 1)]  # fmt: skip
-    plan = allocate(block, needs)
-    nets = {s.name.split()[0]: ipaddress.ip_network(s.network) for s in plan.subnets}
-    by_name = {}
-    for o in onts:
-        olt_name, port_no = o.olt_port.split("/")
-        net = nets[olt_name]
-        ip = net.network_address + 2 + (int(port_no) - 1) * split + (o.output - 1)
-        by_name[o.name] = Ont(**{**o.__dict__, "ip": str(ip)})
-    onts = [by_name[o.name] for o in sorted(onts, key=lambda o: o.parcel)]
+    plan, plan6, onts = _addresses(onts, olts, [min(per_olt, port - i * per_olt) * split
+                                                for i in range(olts)], split, block, block6,
+                                   vlan, subscriber_vlan, management_vlan,
+                                   delegated_prefixlen)  # fmt: skip
     for c in cables:
         if c.level != "drop" and c.working > usable(c.fibers, spare_pct):  # pragma: no cover
             problems.append(Problem("capacity", f"{c.name} works {c.working} of {c.fibers} "
                                     "fibers, past its spare share.", (c.name,)))  # fmt: skip
     d = FtthDesign(site, g, fats, fdhs, cases, splitters, cables, onts, olts, pon_class,
                    split, plan, problems, fat_ports, olt_ports, fdh_ports,
-                   fdh_splitter_slots)  # fmt: skip
+                   fdh_splitter_slots, plan6)  # fmt: skip
     if attenuators:
         _attenuate(d, sorted(attenuators))
     return d
+
+
+def _addresses(onts: list[Ont], olts: int, outputs: list[int], split: int, block: str,
+               block6: str, vlan: int, subscriber_vlan: int, management_vlan: int,
+               delegated_prefixlen: int) -> tuple[Plan, Plan, list[Ont]]:  # fmt: skip
+    """The IPv4 and IPv6 plans of every host, and the ONTs with their addresses."""
+    from ..ipam.plan import IpamError, Need, allocate
+
+    def needs(version: int) -> list[Need]:
+        link = 31 if version == 4 else 127
+        out = [Need("CO management", hosts=olts + 1, vlan=management_vlan)]
+        for i, n in enumerate(outputs, start=1):
+            out += [Need(f"OLT-{i} ONT management", hosts=n, vlan=vlan + i - 1, growth_pct=0),
+                    Need(f"OLT-{i} subscribers", hosts=n, vlan=subscriber_vlan + i - 1,
+                         growth_pct=0),
+                    Need(f"OLT-{i} uplink", hosts=2, reserved=0, growth_pct=0,
+                         prefixlen=link)]  # fmt: skip
+            if version == 6:  # a pool of delegated prefixes, one for every splitter output
+                pool = delegated_prefixlen - math.ceil(math.log2(n))
+                out.append(Need(f"OLT-{i} delegated prefixes", hosts=n, reserved=0,
+                                prefixlen=pool))  # fmt: skip
+        return out
+
+    try:
+        if (ipaddress.ip_network(block).version, ipaddress.ip_network(block6).version) != (4, 6):
+            raise PonError(f"{block} must be an IPv4 block and {block6} an IPv6 one.")
+        plan, plan6 = allocate(block, needs(4)), allocate(block6, needs(6))
+    except (IpamError, ValueError) as e:
+        raise PonError(f"The address plan doesn't fit: {e}") from e
+
+    def net(p: Plan, name: str):
+        return ipaddress.ip_network(p.subnet(name).network)
+
+    out = []
+    for o in onts:
+        olt, port_no = o.olt_port.split("/")
+        n = (int(port_no) - 1) * split + o.output - 1  # the gateway takes the first address
+        pool = net(plan6, f"{olt} delegated prefixes")
+        out.append(replace(
+            o,
+            ip=str(net(plan, f"{olt} ONT management").network_address + 2 + n),
+            ip6=str(net(plan6, f"{olt} ONT management").network_address + 2 + n),
+            wan=str(net(plan, f"{olt} subscribers").network_address + 2 + n),
+            wan6=str(net(plan6, f"{olt} subscribers").network_address + 2 + n),
+            prefix=f"{pool.network_address + n * 2 ** (128 - delegated_prefixlen)}"
+                   f"/{delegated_prefixlen}",
+        ))  # fmt: skip
+    return plan, plan6, sorted(out, key=lambda o: o.parcel)
 
 
 def _attenuate(d: FtthDesign, values: list[float]) -> None:
@@ -917,3 +998,62 @@ def bom_table(d: FtthDesign, *, title: str = "FTTH bill of materials", size_mm: 
     notes = ["Cable lengths are route lengths with the design's slack. Parts are generic, "
              "named by what they must do: use the project's own products."]  # fmt: skip
     return Table(title, cols, rows, size_mm, notes)
+
+
+ADDRESS_HEADER = ("ONT", "OLT port/output", "Mgmt VLAN", "Mgmt IPv4", "Mgmt IPv6",
+                  "Subscriber VLAN", "WAN IPv4", "WAN IPv6", "Delegated prefix")  # fmt: skip
+
+
+def address_schedule(d: FtthDesign) -> list[tuple]:
+    """Each ONT's address assignments (``ADDRESS_HEADER``): its OLT port and splitter output,
+    its management VLAN and addresses, and the subscriber VLAN, WAN addresses and delegated
+    IPv6 prefix of the gateway behind it.
+
+    Parameters
+    ----------
+    d
+        The design.
+
+    Returns
+    -------
+    list[tuple]
+        The rows, by parcel.
+    """
+    vlans = {s.name: s.vlan for s in d.ip.subnets}
+    return [(o.name, f"{o.olt_port}/{o.output}",
+             vlans[f"{o.olt_port.split('/')[0]} ONT management"], o.ip, o.ip6,
+             vlans[f"{o.olt_port.split('/')[0]} subscribers"], o.wan, o.wan6, o.prefix)
+            for o in d.onts]  # fmt: skip
+
+
+def address_table(d: FtthDesign, *, title: str = "ONT address assignments",
+                  size_mm: float = 2.0, rows: int | None = None):  # fmt: skip
+    """The address assignments as a schedule (``draw.sheets.Table``), every ONT or the first
+    ``rows`` of them; ``draw.sheets.flow`` sets a long one on as many sheets as it takes.
+
+    Parameters
+    ----------
+    d
+        The design.
+    title
+        Its title.
+    size_mm
+        Its text size.
+    rows
+        How many ONTs to list, all when None.
+
+    Returns
+    -------
+    Table
+        The schedule.
+    """
+    from ...draw.sheets import Column, Table
+
+    k = size_mm / 2
+    widths = (24, 22, 14, 22, 46, 18, 22, 46, 46)
+    cols = [Column(h, w * k, "end" if "VLAN" in h else "start")
+            for h, w in zip(ADDRESS_HEADER, widths, strict=True)]  # fmt: skip
+    body = address_schedule(d)[:rows]
+    notes = [f"{len(body)} of {len(d.onts)} ONTs. Each address follows from the ONT's OLT port "
+             "and splitter output, so lighting a spare output never moves one."]  # fmt: skip
+    return Table(title, cols, [tuple(map(str, r)) for r in body], size_mm, notes)
