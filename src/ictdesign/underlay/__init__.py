@@ -8,6 +8,9 @@ write the plant back onto the sheet as a layer of its own (#743).
 * ``features``: paths sorted into civil features (curbs, pavement, right-of-way, buildings,
   existing utilities) by the rules of ``data/underlay.toml``.
 * ``ductbank``: the proposed duct bank as a ``spaces.site.Site``.
+* ``follow``: a duct bank laid out along a curb (or any civil line) at an offset, with
+  structures at turns and at a set spacing, checked against the right-of-way, the roadway
+  and the existing utilities.
 * ``review``: the duct bank checked against an owner's requirements, the issues as markups,
   the cables routed through it, and fixes tried.
 * ``overlay``: our plant drawn onto the civil sheet as an optional content layer.

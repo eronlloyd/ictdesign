@@ -12,7 +12,10 @@ The owner's requirements are a provisions document (``ictdesign.provisions``) of
   its bends, ``pathways.underground.bends``), ``ducts``, ``size_in`` (trade size), ``cover_mm``
   (the least cover along it), ``crossing_skew_deg`` (how far from square it crosses each curb)
   and ``spare_ducts`` (ducts left empty once the cables are in);
-* ``ductbank: out_of_roadway`` (each structure outside the pavement), ``ductbank: separation``
+* ``ductbank: placement <slug>`` (each structure where the owner lets it stand: behind the
+  curb, or in the roadway too for some kinds with a traffic-rated cover; the choices are
+  ``underlay.placement``), ``ductbank: out_of_roadway`` (the same as ``placement
+  behind-curb``), ``ductbank: separation``
   (clear of the other utilities, ``pathways.locates``), ``ductbank: underground`` (the checks
   of ``pathways.underground.check``) and ``ductbank: routed`` (every planned cable routes end to
   end and fits a duct, ``routing.site``).
@@ -27,7 +30,8 @@ be checked against.
 ``markup(pdf, review, calibration)`` writes each finding that isn't met onto the sheet as a
 cloud with what it misses, red for an issue and blue for something to verify, and
 ``revise(review)`` makes the changes a rule can make (a structure added part way along a run
-that is too long, more ducts, more cover, a structure moved out of the roadway) and says what
+that is too long, more ducts, more cover, a structure in the roadway given a traffic-rated
+type where the owner's placement allows one there, or else moved out) and says what
 is left for the designer; ``markup(..., changes=...)`` writes those as green text boxes.
 
 >>> from ictdesign.audit import checklist
@@ -71,11 +75,12 @@ PREFIX = "ductbank:"
 MEASURES = ("spacing_m", "bends_deg", "ducts", "size_in", "cover_mm", "crossing_skew_deg",
             "spare_ducts")  # fmt: skip
 TESTS = ("out_of_roadway", "separation", "underground", "routed")
+ARG_TESTS = ("placement",)  # tests that take a slug
 OPS = {"<=": operator.le, ">=": operator.ge, "<": operator.lt, ">": operator.gt,
        "==": operator.eq}  # fmt: skip
 OUT_OF_ROADWAY_MM = 2000.0  # how far behind the pavement's edge a moved structure goes
 _TEST = re.compile(r"^ductbank:\s*(?P<what>[a-z_]+)\s*(?:(?P<op><=|>=|==|<|>)\s*"
-                   r"(?P<n>-?\d+(?:\.\d+)?))?\s*$")  # fmt: skip
+                   r"(?P<n>-?\d+(?:\.\d+)?)|(?P<arg>[a-z][a-z0-9-]*))?\s*$")  # fmt: skip
 
 
 class ReviewError(ICTDesignError):
@@ -84,11 +89,13 @@ class ReviewError(ICTDesignError):
 
 @dataclass(frozen=True, slots=True)
 class DuctbankTest:
-    """A parsed duct bank test: a ``measure`` compared by ``op`` with ``n``, or a ``test``."""
+    """A parsed duct bank test: a ``measure`` compared by ``op`` with ``n``, or a ``test``
+    (with its ``arg``, such as a placement's slug)."""
 
     what: str
     op: str = ""
     n: float = 0.0
+    arg: str = ""
 
     def ok(self, value: float) -> bool:
         """Whether a measured value passes."""
@@ -121,18 +128,29 @@ def parse_test(check: str) -> DuctbankTest:
     DuctbankTest(what='spacing_m', op='<=', n=150.0)
     >>> parse_test("ductbank: routed").what
     'routed'
+    >>> parse_test("ductbank: placement vaults-in-roadway")
+    DuctbankTest(what='placement', op='', n=0.0, arg='vaults-in-roadway')
     """
     m = _TEST.match(check.strip())
     if not m:
         raise ReviewError(f"“{check}” isn't a duct bank test: write “ductbank: <measure> <op> "
-                          "<number>” or “ductbank: <test>”.")  # fmt: skip
-    what, op, n = m.group("what"), m.group("op") or "", m.group("n")
+                          "<number>”, “ductbank: <test>” or “ductbank: placement "
+                          "<slug>”.")  # fmt: skip
+    what, op, n, arg = m.group("what"), m.group("op") or "", m.group("n"), m.group("arg") or ""
     if what in MEASURES and op:
         return DuctbankTest(what, op, float(n))
-    if what in TESTS and not op:
+    if what in TESTS and not op and not arg:
         return DuctbankTest(what)
+    if what in ARG_TESTS and arg:
+        from .placement import PlacementError, placement
+
+        try:
+            placement(arg)
+        except PlacementError as e:
+            raise ReviewError(f"“{check}”: {e}") from None
+        return DuctbankTest(what, arg=arg)
     raise ReviewError(f"“{check}”: measures are {', '.join(MEASURES)} (with a comparison); "
-                      f"tests are {', '.join(TESTS)}.")  # fmt: skip
+                      f"tests are {', '.join(TESTS)}, and placement <slug>.")  # fmt: skip
 
 
 @dataclass(frozen=True, slots=True)
@@ -285,15 +303,16 @@ def _measure(test: DuctbankTest, site, civil, assignment) -> list[tuple[Any, ...
                         f"{w.name} crosses the curb {worst:.0f}° from square"
                         + ("" if ok else f"; the owner asks {test.op} {test.n:g}°") + ".",
                         (at,), False))  # fmt: skip
-    elif what == "out_of_roadway":
+    elif what in ("out_of_roadway", "placement"):
+        from .placement import placement
+
         if civil is None or not civil.pavement():
             return [("unknown", (), "No pavement outline read from the sheet: structures can't "
                      "be checked against the roadway.", (), False)]  # fmt: skip
+        rule = placement(test.arg or "behind-curb")
         for s in site.structures:
-            bad = civil.in_roadway(s.point)
-            out.append(("missed" if bad else "met", (s.tag,),
-                        f"{s.tag} is {'in' if bad else 'out of'} the roadway.", (s.point,),
-                        False))  # fmt: skip
+            ok, msg = rule.allows(s, in_roadway=civil.in_roadway(s.point))
+            out.append(("met" if ok else "missed", (s.tag,), msg, (s.point,), False))
     elif what == "separation":
         assumed = {u.name for u in site.utilities if u.label}
         for a in locates.approaches(site):
@@ -447,7 +466,8 @@ def _split(site, route, max_m: float, changes: list[Change]) -> None:
                           tuple(p for _, p in tags)))  # fmt: skip
 
 
-def _out_of_roadway(site, civil, tag: str, changes: list[Change]) -> None:
+def _out_of_roadway(site, civil, tag: str, changes: list[Change],
+                    point: str = "ductbank/roadway") -> None:  # fmt: skip
     s = next(x for x in site.structures if x.tag == tag)
     best, best_d = None, math.inf
     for poly in civil.pavement():
@@ -476,7 +496,7 @@ def _out_of_roadway(site, civil, tag: str, changes: list[Change]) -> None:
             site.pathways[j] = replace(w, points=tuple(ends), profile=(), grades=())
     changes.append(
         Change(
-            "ductbank/roadway",
+            point,
             (tag,),
             f"Moved {tag} {math.dist(s.point, new) / 1000:.1f} m, "
             f"{OUT_OF_ROADWAY_MM / 1000:g} m behind the edge of pavement.",
@@ -485,12 +505,28 @@ def _out_of_roadway(site, civil, tag: str, changes: list[Change]) -> None:
     )
 
 
+def _placed(site, civil, tag: str, slug: str, point: str, changes: list[Change]) -> None:
+    """A structure the placement doesn't allow where it stands: a traffic-rated type swapped
+    in where the placement lets one stand in the roadway, else moved out of it."""
+    from .placement import placement, rated_type
+
+    i, s = next((i, x) for i, x in enumerate(site.structures) if x.tag == tag)
+    new = rated_type(s, placement(slug))
+    if new is None:
+        _out_of_roadway(site, civil, tag, changes, point)
+        return
+    site.structures[i] = replace(s, type=new.slug, setting="roadway")
+    changes.append(Change(point, (tag,), f"{tag}: {s.structure_type.label} made {new.label}, "
+                          "rated for the roadway.", (s.point,)))  # fmt: skip
+
+
 def revise(rv: Review) -> Revision:
     """The changes a rule can make to clear a review's issues: a structure added part way
     along each run longer than the spacing allows, the ducts, trade size and cover raised to
-    what the owner asks, and each structure in the roadway moved out behind the edge of
-    pavement (its runs' ends with it). What no rule fixes (a skewed crossing, a utility too
-    close, a cable that doesn't fit) is ``left`` for the designer.
+    what the owner asks, and each structure in the roadway where the owner's placement doesn't
+    allow it given a traffic-rated type (when the placement lets one stand there) or else moved
+    out behind the edge of pavement (its runs' ends with it). What no rule fixes (a skewed
+    crossing, a utility too close, a cable that doesn't fit) is ``left`` for the designer.
 
     Parameters
     ----------
@@ -542,8 +578,8 @@ def revise(rv: Review) -> Revision:
                 fixed.add((f.point, f.refs))
     for f in missed:
         t = tests[f.point]
-        if t.what == "out_of_roadway" and rv.civil is not None:
-            _out_of_roadway(site, rv.civil, f.refs[0], changes)
+        if t.what in ("out_of_roadway", "placement") and rv.civil is not None:
+            _placed(site, rv.civil, f.refs[0], t.arg or "behind-curb", f.point, changes)
             fixed.add((f.point, f.refs))
     left = [f for f in rv.issues if (f.point, f.refs) not in fixed]
     return Revision(site, changes, left)

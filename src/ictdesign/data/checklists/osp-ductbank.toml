@@ -5,7 +5,7 @@
 #
 # Each row's check is a duct bank test: "ductbank: <measure> <op> <number>" (spacing_m,
 # bends_deg, ducts, size_in, cover_mm, crossing_skew_deg, spare_ducts) or "ductbank: <test>"
-# (out_of_roadway, separation, underground, routed). See ictdesign.underlay.review.
+# (placement, out_of_roadway, separation, underground, routed). See ictdesign.underlay.review.
 
 [document]
 slug = "osp-ductbank"
@@ -73,7 +73,7 @@ source = "ictdesign.dev example owner standard; typical of right-of-way permits"
 point = "ductbank/roadway"
 kind = "requirement"
 summary = "Maintenance holes and hand holes out of the roadway"
-check = "ductbank: out_of_roadway"
+check = "ductbank: placement behind-curb"
 coverage = "covered"
 source = "ictdesign.dev example owner standard"
 
