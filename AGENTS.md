@@ -12,6 +12,10 @@ uv run python scripts/typecheck.py
 uv run pytest -q
 ```
 
+- Read the [design conventions](docs/topics/conventions.md) before laying out a design. When a
+  reviewer corrects a design, capture the rule in the same pull request: a data row, a check
+  that fails on the old design, or a golden example, registered in `data/conventions.toml`
+  ([design conventions](docs/contributing.md#design-conventions)).
 - Keep the core free of runtime dependencies; import optional ones inside the function.
 - Put the unit in every quantity's name (`length_km`, `loss_db`).
 - Put reference data in `src/ictdesign/data/*.toml`, with a `source` on every row.

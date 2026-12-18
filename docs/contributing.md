@@ -196,6 +196,27 @@ for docs, posts and data rows.
 - **Run in parallel.** CI runs `pytest -n auto`; keep tests independent of order, and write
   files only under `tmp_path`.
 
+## Design conventions
+
+When a reviewer corrects or refines a design, the fix isn't done until the library keeps the
+rule, so the next person or agent gets it from the library and not from a conversation. In the
+pull request that makes the fix:
+
+1. **State the rule** in one sentence.
+2. **Capture it** in the form that fits: a data row with its `source` (a value or a choice), a
+   check whose test fails on the old design (an "always" or a "never"), or a worked example with
+   a golden test and a before and after image (a judgment about quality).
+3. **Register it** in [`data/conventions.toml`](reference/data/conventions.md): its rule, its
+   `basis` (`standard` when a code or standard backs it, `convention` when it is our practice,
+   with a source that says so), the Problem `kinds` its checks raise and what enforces it.
+   Run `uv run python scripts/docs_conventions.py` to rewrite the
+   [design conventions](topics/conventions.md) page.
+4. **List it** in the pull request body under *Conventions captured*, and on issue #763.
+
+Conventions warn by default, and a project can change them with a profile or an override that
+gives its reason ([`ictdesign.conventions`](reference/conventions.md)). This practice and the
+registry are provisional and under review: they may change before 1.0.
+
 ## Data
 
 Cite every row, as described in [reference data and citations](topics/data.md).
