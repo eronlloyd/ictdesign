@@ -51,7 +51,7 @@ if TYPE_CHECKING:
     from ..spaces.floor import Layout
 
 __all__ = ["CONVENTION", "FITTING_CLEARANCE_MM", "Block", "DealtHall", "HallError", "HallTemplate",
-           "annotate", "check", "deal", "pod_box"]  # fmt: skip
+           "annotate", "check", "deal", "lane_share", "pod_box"]  # fmt: skip
 
 
 class HallError(PlanningError, ValueError):
@@ -75,8 +75,10 @@ class HallTemplate:
     Trays are wire basket (``carrier``) of ``row_tray_in`` over every row and
     ``backbone_tray_in`` down the aisle (width, depth in inches), on ``row_levels`` and
     ``backbone_levels`` levels, filled to ``initial_fill_pct`` at first and never past
-    ``fill_limit_pct``. Lane 1, ``lane1_fraction`` of a tray's width, carries the cluster
-    (compute fabric) cords; lane 2 the rest. Cords leave ``slack_mm`` at each end."""
+    ``fill_limit_pct``. Lane 1 carries the cluster (compute fabric) cords and lane 2 every
+    other cable; by default each lane's width is its cables' share of the cord area
+    (``lane_share``), so neither fills first. ``lane1_fraction`` fixes lane 1's share of the
+    width instead (0.8 for an 80/20 split). Cords leave ``slack_mm`` at each end."""
 
     name: str = "Study hall A"
     rows: int = 5
@@ -98,7 +100,7 @@ class HallTemplate:
     backbone_levels: int = 1
     initial_fill_pct: float = 25.0
     fill_limit_pct: float = 50.0
-    lane1_fraction: float = 0.8
+    lane1_fraction: float | None = None
     slack_mm: float = 2000.0
 
     def __post_init__(self):
@@ -106,7 +108,7 @@ class HallTemplate:
             raise HallError(f"network_row {self.network_row} is not one of the {self.rows} rows")
         if self.positions < 1 or self.rows < 2:
             raise HallError("A hall needs at least two rows and one position a side")
-        if not 0 < self.lane1_fraction <= 1:
+        if self.lane1_fraction is not None and not 0 < self.lane1_fraction <= 1:
             raise HallError("lane1_fraction is a share of the tray's width, over 0 and up to 1")
 
     @property
@@ -162,10 +164,22 @@ class HallTemplate:
             return self.aisle_x_mm - half - (i + 1) * self.rack_width_mm, self.row_y(row)
         return self.aisle_x_mm + half + i * self.rack_width_mm, self.row_y(row)
 
-    def lanes_mm(self, width_in: int) -> tuple[float, float]:
-        """Lane 1 and lane 2's widths in a tray ``width_in`` wide."""
+    def lanes_mm(self, width_in: int, share: float | None = None) -> tuple[float, float]:
+        """Lane 1 and lane 2's widths in a tray ``width_in`` wide: ``lane1_fraction`` of it
+        when the template fixes one, else ``share``, lane 1's share of the cord area
+        (``lane_share``).
+
+        Raises
+        ------
+        HallError
+            If the template fixes no split and no ``share`` is given.
+        """
+        f = self.lane1_fraction if self.lane1_fraction is not None else share
+        if f is None:
+            raise HallError("Lanes are sized by cord area: give lane 1's share (lane_share) "
+                            "or set lane1_fraction")  # fmt: skip
         w = width_in * 25.4
-        return w * self.lane1_fraction, w * (1 - self.lane1_fraction)
+        return w * f, w * (1 - f)
 
     @classmethod
     def from_record(cls, data: dict) -> HallTemplate:
@@ -185,8 +199,9 @@ class HallTemplate:
         return cls.from_record(tomllib.loads(Path(path).read_text()))
 
     def to_record(self) -> dict:
-        """The template's fields as plain data, the inverse of ``from_record``."""
-        out = dataclasses.asdict(self)
+        """The template's fields as plain data, the inverse of ``from_record`` (a field left
+        at None is left out, as TOML has no null)."""
+        out = {k: v for k, v in dataclasses.asdict(self).items() if v is not None}
         for k in ("row_tray_in", "backbone_tray_in"):
             out[k] = list(out[k])
         return out
@@ -317,6 +332,23 @@ def deal(template: HallTemplate, ra: str, sus: int) -> DealtHall:
                                     bw, depth_mm=bd, carrier=t.carrier))  # fmt: skip
     empty = [t.position(r, s, i) for r, s in halves for i in range(used[r, s], t.positions)]
     return DealtHall(ra, sus, t, lay, racks, topo, k, blocks, empty)
+
+
+def lane_share(ra: str, *, oob: bool = False) -> float:
+    """Lane 1's share of a tray's cord area for ``ra``: the cluster (compute fabric) cords'
+    area over theirs plus the front-end cords' and, with ``oob`` (a compute row where a row
+    switch draws the out-of-band cords), the Cat6 out-of-band cords', per MW of IT load
+    (``trays.fiber_scaling(ra).by_fabric``).
+
+    >>> from ictdesign.planning.floor import lane_share
+    >>> round(lane_share("dgx-gb300"), 2), round(lane_share("dgx-h100"), 2)
+    (0.73, 1.0)
+    """
+    from .trays import fiber_scaling
+
+    area = {name: mm2 for name, _, mm2 in fiber_scaling(ra).by_fabric(oob_in_row=oob)}
+    total = sum(area.values())
+    return area["ml"] / total if total else 1.0
 
 
 def _block_box(t: HallTemplate, b: Block) -> tuple[float, float, float, float]:

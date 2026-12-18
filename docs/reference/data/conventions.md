@@ -55,7 +55,7 @@ design it checks, matched against applies_to.
 | fitting-clearance | pathways | A cross aisle leaves about 900 mm past the racks on each side for the backbon… | convention | warning | [fitting-clearance] | [data-hall] | A smaller tray with a tighter sweep needs less. | [ictdesign.planning.floor.check, tests/test_planning_floor.py::test_a_narrow_… | [] | 2026-12-18 | [15] |
 | tray-levels | pathways | A row tray needs one level and a backbone one or two; past that add a path or… | convention | warning | [tray-levels] | [data-hall] | The last meters at a converged spine zone may take a third level for trunks. | [ictdesign.planning.floor.check, tests/test_planning_floor.py::test_too_many_… | [] | 2026-12-18 | [16] |
 | basket-tray | pathways | Fabric cords in a data hall run in wire basket tray. | convention | warning | [tray-carrier] | [data-hall] | An owner's standard may call for ladder or solid bottom. | [ictdesign.planning.floor.check, tests/test_planning_floor.py::test_a_ladder_… | [] | 2026-12-18 | [17] |
-| cluster-lane | pathways | Lane 1 of a hall tray, 80 % of its width by default, carries the cluster (com… | convention | warning | [] | [data-hall] | lane1_fraction sets another split; sizing lanes by cord area is proposed in i… | [ictdesign.planning.floor.HallTemplate, tests/test_planning_floor.py::test_la… | [] | 2026-12-18 | [13] |
+| cluster-lane | pathways | Lane 1 of a hall tray carries the cluster (compute fabric) cords and lane 2 e… | convention | warning | [] | [data-hall] | lane1_fraction fixes a split instead (0.8 for 80/20). | [ictdesign.planning.floor.lane_share, tests/test_planning_floor.py::test_lane… | [] | 2026-12-18 | [18] |
 
 **Sources**
 
@@ -76,6 +76,7 @@ design it checks, matched against applies_to.
 15. ictdesign design convention (designer review, 2026-12-18): 24 in basket crosses in the hall study
 16. ictdesign design convention (designer review, 2026-12-18): expert panel on tray levels
 17. ictdesign design convention (designer review, 2026-12-18): basket, not ladder
+18. ictdesign design convention (designer review, 2026-12-18): lanes by cord area, after the hall study found 80/20 overfills lane 2
 
 ## `[[profile]]`
 

@@ -3,7 +3,7 @@
 import pytest
 
 from ictdesign.draw import Dim, Drawing, Rect, Text
-from ictdesign.planning.floor import HallTemplate, annotate, check, deal, pod_box
+from ictdesign.planning.floor import HallTemplate, annotate, check, deal, lane_share, pod_box
 
 
 @pytest.fixture(scope="module")
@@ -64,10 +64,20 @@ def test_every_su_is_numbered_and_dimensioned(gb300):
     assert (round(x1 - x0), round(y1 - y0)) == (23400, 15470)
 
 
-def test_lane_one_is_eighty_percent_of_the_width():
-    one, two = HallTemplate().lanes_mm(24)
+def test_lanes_are_sized_by_cord_area():
+    t = HallTemplate()
+    share = lane_share("dgx-gb300")
+    one, two = t.lanes_mm(24, share)
+    assert round(share, 2) == 0.73 and one + two == pytest.approx(609.6)
+    assert lane_share("dgx-gb300", oob=True) < share  # Cat6 in a compute row takes room
+    assert lane_share("dgx-h100") == 1.0  # no front-end factor tabulated
+    with pytest.raises(ValueError, match="cord area"):
+        t.lanes_mm(24)
+
+
+def test_a_fixed_split_still_works():
+    one, two = HallTemplate(lane1_fraction=0.8).lanes_mm(24, 0.5)
     assert (round(one, 1), round(two, 1)) == (487.7, 121.9)
-    assert HallTemplate(lane1_fraction=0.7).lanes_mm(24)[0] == pytest.approx(426.72)
 
 
 def test_the_default_hall_follows_every_convention():

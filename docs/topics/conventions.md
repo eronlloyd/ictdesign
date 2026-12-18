@@ -147,13 +147,13 @@ Fabric cords in a data hall run in wire basket tray.
 
 ### cluster-lane
 
-Lane 1 of a hall tray, 80 % of its width by default, carries the cluster (compute fabric) cords; lane 2, the rest of the width, carries every other cable.
+Lane 1 of a hall tray carries the cluster (compute fabric) cords and lane 2 every other cable, each lane as wide as its cables' share of the cord area, so neither fills first.
 
 - **Basis:** convention, reported as warning by default
 - **Applies to:** data-hall
-- **Exceptions:** lane1_fraction sets another split; sizing lanes by cord area is proposed in issue 763.
-- **Enforced by:** `ictdesign.planning.floor.HallTemplate`, `tests/test_planning_floor.py::test_lane_one_is_eighty_percent_of_the_width`
-- **Source:** ictdesign design convention (designer review, 2026-12-18): fiber scaling hall study
+- **Exceptions:** lane1_fraction fixes a split instead (0.8 for 80/20).
+- **Enforced by:** `ictdesign.planning.floor.lane_share`, `tests/test_planning_floor.py::test_lanes_are_sized_by_cord_area`
+- **Source:** ictdesign design convention (designer review, 2026-12-18): lanes by cord area, after the hall study found 80/20 overfills lane 2
 
 ## Routing
 
