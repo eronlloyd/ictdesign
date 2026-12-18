@@ -32,7 +32,7 @@ design it checks, matched against applies_to.
 
 ## `[[convention]]`
 
-13 rows.
+14 rows.
 
 | `slug` | `area` | `rule` | `basis` | `severity` | `kinds` | `applies_to` | `exceptions` | `enforced_by` | `data` | `captured` | Source |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -48,7 +48,8 @@ design it checks, matched against applies_to.
 | rules-name-validation | routing | Every routing rule row names the edition it cites and who validated it; rows … | convention | error | [] | [] |  | [ictdesign.routing.rules.unvalidated, tests/test_routing_rules_per_cable.py::… | [routing_rules] | 2026-12-14 | [8] |
 | tray-dressing | routing | Cables lie in tray on the side they drop from, in lanes sized by their share,… | convention | warning | [] | [] |  | [ictdesign.routing.dressing.dress, tests/test_routing_dressing.py::test_w1_ea… | [routing_rules] | 2026-12-15 | [9] |
 | structure-placement | outside-plant | Where vaults and hand holes may stand (behind the curb, or in the roadway wit… | convention | warning | [] | [outside-plant] |  | [ictdesign.underlay.placement.placement, tests/test_underlay_placement.py::te… | [underlay] | 2026-12-18 | [10] |
-| erces-term | terms | Say ERCES (emergency responder communication enhancement system); ERRCS is th… | standard | warning | [] | [] |  | [tests/test_wireless_erces.py::test_the_errcs_module_is_a_deprecated_alias] | [erces] | 2026-12-14 | [11] |
+| town-pattern | outside-plant | A fictional base map grows the way real towns did (a core grid with alleys, a… | convention | warning | [pattern] | [outside-plant] | A real base map from GIS is taken as it is. | [ictdesign.spaces.towns.check, tests/test_ftth.py::test_a_bent_grid_is_not_a_… | [towns] | 2026-12-18 | [11] |
+| erces-term | terms | Say ERCES (emergency responder communication enhancement system); ERRCS is th… | standard | warning | [] | [] |  | [tests/test_wireless_erces.py::test_the_errcs_module_is_a_deprecated_alias] | [erces] | 2026-12-14 | [12] |
 
 **Sources**
 
@@ -62,7 +63,8 @@ design it checks, matched against applies_to.
 8. ictdesign design convention (designer review, 2026-12-14): new rows start proposed and need approval
 9. ictdesign design convention (designer review, 2026-12-15): rows W1-W6 approved 2026-12-16
 10. ictdesign design convention (designer review, 2026-12-18): vaults are often in the road
-11. The current code term (NFPA 1225 and IFC section 510, editions to confirm); ictdesign design convention (designer review, 2026-12-14)
+11. ictdesign design convention (designer review, 2026-12-18): a curved grid route plan is a cheat; lay towns out as mid-Atlantic towns grew
+12. The current code term (NFPA 1225 and IFC section 510, editions to confirm); ictdesign design convention (designer review, 2026-12-14)
 
 ## `[[profile]]`
 

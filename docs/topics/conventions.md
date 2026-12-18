@@ -133,6 +133,18 @@ Where vaults and hand holes may stand (behind the curb, or in the roadway with a
 - **Data:** `data/underlay.toml`
 - **Source:** ictdesign design convention (designer review, 2026-12-18): vaults are often in the road
 
+### town-pattern
+
+A fictional base map grows the way real towns did (a core grid with alleys, an arterial, a rail line or stream to cross, suburban loops and cul-de-sacs), never a bent grid.
+
+- **Basis:** convention, reported as warning by default
+- **Applies to:** outside-plant
+- **Exceptions:** A real base map from GIS is taken as it is.
+- **Problem kinds:** `pattern`
+- **Enforced by:** `ictdesign.spaces.towns.check`, `tests/test_ftth.py::test_a_bent_grid_is_not_a_town`
+- **Data:** `data/towns.toml`
+- **Source:** ictdesign design convention (designer review, 2026-12-18): a curved grid route plan is a cheat; lay towns out as mid-Atlantic towns grew
+
 ## Cabling
 
 ### dimensioned-bends
