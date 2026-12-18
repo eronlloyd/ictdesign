@@ -38,7 +38,7 @@ from .. import data
 from .._compat import keywords
 from ..cabling.cables import CableLine, Compartment, FillError, merge_lines
 from ..precision import EPS
-from ..units import ft_to_m, in_to_mm, lb_per_ft_to_kg_per_m
+from ..units import STANDARD_GRAVITY, ft_to_m, in_to_mm, lb_per_ft_to_kg_per_m
 from . import pull as pulling
 
 # Nominal inside widths and usable depths, published in inches (data/tray_sizes.toml).
@@ -73,6 +73,7 @@ TRAY_TYPES = {
     "solid": TrayType("Solid", 0.40, lb_per_ft_to_kg_per_m(50.0), NEMA_12A),
 }  # fmt: skip
 MAX_LOAD_KG_PER_M = lb_per_ft_to_kg_per_m(1000.0)
+BASKET_SPAN_M = ft_to_m(5.0)  # the support span a basket's typical rating is for
 
 
 @dataclass(frozen=True, slots=True)
@@ -157,6 +158,55 @@ def rating_at_span(load_kg_per_m: float, rated_span_m: float, span_m: float) -> 
     if span_m <= rated_span_m + EPS:
         return load_kg_per_m
     return load_kg_per_m * (rated_span_m / span_m) ** 2
+
+
+@dataclass(frozen=True, slots=True)
+class BasketRating:
+    """A maker's working load for a basket tray of ``width_mm``, at ``span_m``."""
+
+    slug: str
+    width_mm: float
+    depth_mm: float
+    load_kg_per_m: float
+    span_m: float
+    source: str
+
+
+def basket_ratings() -> tuple[BasketRating, ...]:
+    """Every basket tray working load of ``data/basket_loads.toml``, narrowest first."""
+    out = [BasketRating(r["slug"], r["width_mm"], r["depth_mm"],
+                        r["load_dan_per_m"] * 10 / STANDARD_GRAVITY, r["span_m"], r["source"])
+           for r in data.rows("basket_loads", "rating")]  # fmt: skip
+    return tuple(sorted(out, key=lambda b: b.width_mm))
+
+
+def basket_rating(width_mm: float, span_m: float = BASKET_SPAN_M) -> LoadInput | None:
+    """A maker's working load for a basket tray of ``width_mm`` at the support span
+    ``span_m`` (5 ft by default), from the widest rated basket no wider than it; None for a
+    tray wider than any rated one by more than 5 %, which keeps the typical rating.
+
+    >>> r = basket_rating(in_to_mm(24))
+    >>> round(r.rating_kg_per_m, 1), r.rating_span_m
+    (93.5, 1.5)
+
+    Parameters
+    ----------
+    width_mm
+        The tray's width.
+    span_m
+        The support span.
+
+    Returns
+    -------
+    LoadInput | None
+        The rating, to give ``calculate`` as ``load``.
+    """
+    rated = basket_ratings()
+    if not rated or width_mm > rated[-1].width_mm * 1.05:
+        return None
+    fit = [b for b in rated if b.width_mm <= width_mm * 1.02] or [rated[0]]
+    b = fit[-1]
+    return LoadInput(span_m=span_m, rating_kg_per_m=b.load_kg_per_m, rating_span_m=b.span_m)
 
 
 def _rating(tray: TrayType, load: LoadInput) -> tuple[float, float, str, str | None]:

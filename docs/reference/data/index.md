@@ -17,6 +17,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`av_rooms.toml`](av_rooms.md) | occupancy, room_type | 15 | provisional |
 | [`av_seating.toml`](av_seating.md) | layout, row_clearance, wheelchair_spaces, assistive_listening, sightline | 21 | provisional |
 | [`backbone.toml`](backbone.md) | limit | 4 |  |
+| [`basket_loads.toml`](basket_loads.md) | rating | 7 |  |
 | [`bend_radius.toml`](bend_radius.md) | cable, fitting, rule | 14 |  |
 | [`bonding.toml`](bonding.md) | tbb_size, minimum, rule | 14 |  |
 | [`cables.toml`](cables.md) | cable | 8 |  |
@@ -42,7 +43,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`entrance.toml`](entrance.md) | rule, media | 5 |  |
 | [`erces.toml`](erces.md) | profile | 2 | provisional |
 | [`ethernet_pmds.toml`](ethernet_pmds.md) | pmd | 16 |  |
-| [`fabric_cords.toml`](fabric_cords.md) | cord | 3 |  |
+| [`fabric_cords.toml`](fabric_cords.md) | cord | 5 |  |
 | [`fiber_colors.toml`](fiber_colors.md) | color, stripe, jacket | 24 | provisional |
 | [`fiber_constructions.toml`](fiber_constructions.md) | cable | 20 |  |
 | [`fibers.toml`](fibers.md) | fiber, cabling | 28 | provisional |

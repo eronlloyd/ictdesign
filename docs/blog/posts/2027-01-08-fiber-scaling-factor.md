@@ -23,10 +23,12 @@ rack: so many MW of IT, so many MW of UPS and of heat to reject. Fiber and cable
 aren't. They wait for a cable schedule, and the cable schedule waits for a fabric design. We
 wanted a **fiber scaling factor**: one number per MW of IT that makes the fiber and the tray
 rise in proportion with the IT load, the way power and cooling do. So we counted the fabric
-cables in every DGX SuperPOD generation that NVIDIA publishes a reference architecture for,
-H100 through Vera Rubin, and divided by the IT load. The factor is steadier than we expected:
-about **600 fabric cables per MW of IT, per fabric tier** (480 to 780), or about 1,150 cables
-and 14,000 fibers per MW for a two-tier fabric.
+cables in six of the DGX SuperPOD generations that NVIDIA publishes reference architectures
+for, H100 through Vera Rubin, and divided by the IT load. The factor is steadier than we
+expected: about **600 fabric cables per MW of IT, per fabric tier** (480 to 781), or about
+1,150 cables and 9,200 lit fibers per MW for a two-tier Vera Rubin fabric. It is a step, not a
+constant: past the size a fabric's switches can serve in two tiers, a third tier adds half as
+many cables again.
 
 <!-- more -->
 
@@ -36,7 +38,36 @@ and 14,000 fibers per MW for a two-tier fabric.
     numbers you see are what the library returns today. The fabric counts come from the
     library's `network.rail` models of NVIDIA's reference architectures. What NVIDIA documents
     and what we inferred are set apart [at the end](#what-nvidia-documents-and-what-we-inferred).
-    The trays are wire basket throughout.
+    The trays are wire basket throughout. Before it went out, the post was reviewed by a panel
+    playing an NVIDIA network architect, a fiber cable applications engineer and a data hall
+    fabric designer, and it was corrected where they found it wrong.
+
+## The units: GPU, rack, SU, fabric, hall
+
+Power, cooling and fiber all scale by the same units, and they are easy to confuse. A compute
+tray (a node) holds four GPUs; an NVL72 rack holds 18 trays, 72 GPUs. NVIDIA builds a
+SuperPOD from **scalable units** (SUs) of eight racks with their leaf switches. A **fabric** is
+the SUs that share one set of spines, and a **hall** is a room, sized by its power and
+cooling, that may hold part of a fabric, one, or several:
+
+```pycon
+>>> from ictdesign.planning.trays import fiber_scaling, switch_racks, tray_capacity
+>>> for ra, name in [("dgx-gb300", "GB300 NVL72"), ("dgx-vera-rubin-nvl72", "Vera Rubin NVL72")]:
+...     su = tray_capacity(ra, sus=1)
+...     f = fiber_scaling(ra)
+...     sus = round(f.max_mw / su.mw)
+...     print(
+...         f"{name:<17} rack {su.rack_kw:g} kW; SU {su.racks} racks, {su.gpus} GPUs,"
+...         f" {su.mw:g} MW; two-tier fabric up to {sus} SUs, {sus * su.racks} racks,"
+...         f" {f.max_mw:g} MW"
+...     )
+GB300 NVL72       rack 150 kW; SU 8 racks, 576 GPUs, 1.2 MW; two-tier fabric up to 18 SUs, 144 racks, 21.6 MW
+Vera Rubin NVL72  rack 250 kW; SU 8 racks, 576 GPUs, 2 MW; two-tier fabric up to 18 SUs, 144 racks, 36 MW
+
+```
+
+Those are compute racks only: the leaf and spine switches take network racks of their own
+([below](#where-the-spines-go-backbone-and-aisle-congestion)).
 
 ## Why fiber follows watts
 
@@ -46,66 +77,145 @@ the leaves to the spines (a non-blocking fabric has as many uplinks as downlinks
 more power, NVIDIA kept one port per GPU per plane and moved each port to a faster speed, so
 the cable count grew with the GPUs, and the GPUs grew with the watts.
 
-`planning.trays.fiber_scaling()` reads the factor off a generation at four scalable units
-(SUs): the compute fabric's cables per MW of IT per tier and over every tier, the fiber strands
-(12 to an MPO-12 cord), and the tray those cords take at the TIA-569 initial fill of 25 %. The
-rack loads are NVIDIA's, from [`data/planning.toml`](../../reference/data/planning.md):
+`planning.trays.fiber_scaling()` reads the factor off a generation at four SUs: the compute
+fabric's cables per MW of IT per tier and over every tier, the lit fibers (8 of an MPO-12
+cord's 12: SR4 and DR4 light four pairs), and the tray those cords take at a 25 % initial
+fill. The rack loads are from [`data/planning.toml`](../../reference/data/planning.md):
 
 ```pycon
->>> from ictdesign.planning.trays import fiber_scaling
 >>> ras = ["dgx-h100", "dgx-b200", "dgx-b300-xdr", "dgx-gb200", "dgx-gb300", "dgx-vera-rubin-nvl72"]
 >>> names = ["H100", "B200", "B300", "GB200 NVL72", "GB300 NVL72", "Vera Rubin NVL72"]
 >>> factors = [fiber_scaling(ra) for ra in ras]
 >>> for name, f in zip(names, factors, strict=True):
 ...     print(
 ...         f"{name:<17} {f.cables_per_tier_per_mw:>4.0f} a tier x {f.tiers}"
-...         f" = {f.cables_per_mw:>5,.0f} cables {f.fibers_per_mw:>6,.0f} fibers"
+...         f" = {f.cables_per_mw:>5,.0f} cables {f.fibers_per_mw:>6,.0f} lit fibers"
 ...         f" {f.tray_mm2_per_mw:>6,.0f} mm² of tray per MW"
 ...     )
-H100               781 a tier x 2 = 1,565 cables 18,781 fibers 44,252 mm² of tray per MW
-B200               557 a tier x 2 = 1,117 cables 13,403 fibers 31,581 mm² of tray per MW
-B300               571 a tier x 2 = 1,143 cables 13,714 fibers 32,314 mm² of tray per MW
-GB200 NVL72        600 a tier x 3 = 1,800 cables 21,600 fibers 50,894 mm² of tray per MW
-GB300 NVL72        480 a tier x 2 =   960 cables 11,520 fibers 27,143 mm² of tray per MW
-Vera Rubin NVL72   576 a tier x 2 = 1,152 cables 13,824 fibers 32,572 mm² of tray per MW
+H100               781 a tier x 2 = 1,565 cables 12,521 lit fibers 44,252 mm² of tray per MW
+B200               557 a tier x 2 = 1,117 cables  8,936 lit fibers 31,581 mm² of tray per MW
+B300               571 a tier x 2 = 1,143 cables  9,143 lit fibers 32,314 mm² of tray per MW
+GB200 NVL72        600 a tier x 3 = 1,800 cables 14,400 lit fibers 50,894 mm² of tray per MW
+GB300 NVL72        480 a tier x 2 =   960 cables  7,680 lit fibers 27,143 mm² of tray per MW
+Vera Rubin NVL72   576 a tier x 2 = 1,152 cables  9,216 lit fibers 32,572 mm² of tray per MW
 
 ```
 
 Six times the power per rack from H100 to Vera Rubin, and the cables per MW per tier move by
-less than half. H100 is the outlier because its racks draw the least; GB300 is low because its
-rack power rose from GB200's without more ports; GB200 is high only because its fabric has a
-third tier. Five of the six sit within 20 % of 600 a tier.
+less than half. Read that as two steps that happen to offset, not a law: power per GPU rose
+from about 1.3 kW (H100) to 2.1 kW (GB300) at one port per GPU, which took the factor from 781
+down to 480; then Vera Rubin gave each GPU a second plane, doubling its ports, as its power
+rose again. Without that plane it would read 288 a tier. GB200 is high only because its
+fabric has a third tier. The factor is ports per GPU over kW per GPU, so a generation that
+changes either moves it.
+
+What doesn't hold is the count per rack. The factor stays near 600 per MW because each MW
+takes fewer racks, and so the cables leaving each rack climb, which is what fills a row tray
+and a rack's cable managers:
+
+```pycon
+>>> for name, f in zip(names, factors, strict=True):
+...     print(
+...         f"{name:<17} {f.rack_cables:>4} cables a rack"
+...         f" {f.tbps_per_mw_per_tier:>6.1f} Tb/s per MW per tier"
+...     )
+H100                31 cables a rack  312.4 Tb/s per MW per tier
+B200                31 cables a rack  223.0 Tb/s per MW per tier
+B300                32 cables a rack  457.1 Tb/s per MW per tier
+GB200 NVL72         72 cables a rack  240.0 Tb/s per MW per tier
+GB300 NVL72         72 cables a rack  384.0 Tb/s per MW per tier
+Vera Rubin NVL72   144 cables a rack  460.8 Tb/s per MW per tier
+
+```
+
+## Tiers are a step
+
+A non-blocking fat tree of k-port switches serves 2 x (k / 2)^T endpoint ports a plane in T
+tiers: each switch below the top gives half its ports down. With NVIDIA's 144-port
+Quantum-X800 switches that is 10,368 ports in two tiers and 746,496 in three, so every
+generation has a size past which its fabric needs another tier, and its factor jumps by half:
+
+```pycon
+>>> for name, f in zip(names, factors, strict=True):
+...     print(
+...         f"{name:<17} {f.switch_ports}-port switches: {f.tiers} tiers to {f.max_mw:>6,.1f} MW,"
+...         f" {f.tiers + 1} to {f.max_mw_at(f.tiers + 1):>6,.0f} MW"
+...     )
+H100              64-port switches: 2 tiers to    2.6 MW, 3 to     84 MW
+B200              64-port switches: 2 tiers to    3.7 MW, 3 to    118 MW
+B300              144-port switches: 2 tiers to   18.1 MW, 3 to  1,306 MW
+GB200 NVL72       64-port switches: 3 tiers to  109.2 MW, 4 to  3,495 MW
+GB300 NVL72       144-port switches: 2 tiers to   21.6 MW, 3 to  1,555 MW
+Vera Rubin NVL72  144-port switches: 2 tiers to   36.0 MW, 3 to  2,592 MW
+
+```
+
+So a hall of today's hardware needs two tiers. At 150 to 250 kW a rack a two-tier fabric
+fills 144 compute racks and 20 to 36 MW, about one hall; a third tier pays only for a fabric
+that spans halls, and belongs in a network room between them. Larger switches (512-port
+classes exist) or more planes keep a fabric at two tiers instead.
+
 
 ## Rising with the IT load
 
 That is the point of a factor: once it's known, fiber and tray are a multiplication, the same
-one power and cooling get. `demand(mw)` gives the compute fabric's cables, fibers and tray
-area at any IT load; here is Vera Rubin from 5 to 40 MW:
+one power and cooling get. `demand(mw)` gives the compute fabric's cables, lit fibers and
+tray area at any IT load, with a tier added past the fabric's limit; here is Vera Rubin from 5
+to 40 MW:
 
 ```pycon
 >>> vr = factors[-1]
 >>> for mw in (5, 10, 20, 40):
 ...     cables, fibers, tray_mm2 = vr.demand(mw)
 ...     print(
-...         f"{mw:>2} MW of IT: {cables:>6,} cables {fibers:>7,} fibers {tray_mm2 / 1e6:.2f} m² of tray"
+...         f"{mw:>2} MW of IT: {vr.tiers_at(mw)} tiers {cables:>6,} cables"
+...         f" {fibers:>7,} lit fibers {tray_mm2 / 1e6:.2f} m² of tray"
 ...     )
- 5 MW of IT:  5,760 cables  69,120 fibers 0.16 m² of tray
-10 MW of IT: 11,520 cables 138,240 fibers 0.33 m² of tray
-20 MW of IT: 23,040 cables 276,480 fibers 0.65 m² of tray
-40 MW of IT: 46,080 cables 552,960 fibers 1.30 m² of tray
+ 5 MW of IT: 2 tiers  5,760 cables  46,080 lit fibers 0.16 m² of tray
+10 MW of IT: 2 tiers 11,520 cables  92,160 lit fibers 0.33 m² of tray
+20 MW of IT: 2 tiers 23,040 cables 184,320 lit fibers 0.65 m² of tray
+40 MW of IT: 3 tiers 69,120 cables 552,960 lit fibers 1.95 m² of tray
 
 ```
 
-A square meter of tray cross-section for every 30 MW or so, summed over every tray the fabric
-crosses at its fullest point. In the planner, `modules.rollup` sets the same factor against a
+A square meter of tray cross-section for every 30 MW or so in two tiers, summed over every
+tray the fabric crosses at its fullest point; past 36 MW the third tier makes it every 20. In the planner, `modules.rollup` sets the same factor against a
 module's `tray_mm2` supply beside its power and cooling balances (see
 [Plan cable tray per MW for a GPU cluster](../../howto/tray-capacity.md)).
+
+## More than one fabric
+
+The factor so far is the ML fabric's: the compute fabric that joins the GPUs. A hall's trays
+carry more than one. The front-end Ethernet fabric (in-band and storage) takes each node's
+Ethernet ports to its leaves and their uplinks onward, on the same fiber cords, and the
+out-of-band management fabric takes a Cat6 cord from every tray and switch. `by_fabric()`
+gives each its own factor, and the hall's is their sum:
+
+```pycon
+>>> for ra, name in [("dgx-gb300", "GB300 NVL72"), ("dgx-vera-rubin-nvl72", "Vera Rubin NVL72")]:
+...     for fabric, cables, mm2 in fiber_scaling(ra, sus=8).by_fabric(oob_in_row=True):
+...         print(f"{name:<17} {fabric:<9} {cables:>6,.0f} cables {mm2:>7,.0f} mm² of tray per MW")
+GB300 NVL72       ml           960 cables  27,143 mm² of tray per MW
+GB300 NVL72       frontend     352 cables   9,944 mm² of tray per MW
+GB300 NVL72       oob          180 cables  32,234 mm² of tray per MW
+Vera Rubin NVL72  ml         1,152 cables  32,572 mm² of tray per MW
+Vera Rubin NVL72  frontend     211 cables   5,966 mm² of tray per MW
+Vera Rubin NVL72  oob          108 cables  19,340 mm² of tray per MW
+
+```
+
+The front end adds a third of the ML fabric's fiber for GB300 and a fifth for Vera Rubin,
+which doubles its compute planes but not its Ethernet ports. Out-of-band copper is the
+surprise: a 7.55 mm Cat6 cord takes the tray of six fiber cords, so run to the row it would
+need more tray than the whole ML fabric. That is why NVIDIA's NVL72 designs put an out-of-band
+switch in every rack, and why `oob_in_row` is off by default: those cords stay in the rack.
 
 ## What one tray carries
 
 A 400G or 800G fabric port takes one MPO-12 fiber cord, and NVIDIA's data center guides give
-it as 3.0 mm across. `pathways.tray.calculate()` checks a tray's fill against the TIA-569
-limits: 50 % at most, and a 25 % target for the initial installation, which leaves room for
+it as 3.0 mm across. `pathways.tray.calculate()` checks a tray's fill against the limits
+TIA-569 and BICSI practice give, as secondary sources describe them (figures vary between
+editions): 50 % at most, and a 25 % target for the initial installation, which leaves room for
 the moves and adds every hall sees. Wire basket fills to the same limits as ladder. Here are
 three basket sizes, 12 x 4, 24 x 6 and 30 x 6 in, and the most cords each takes within the 25 %
 target:
@@ -154,7 +264,7 @@ one tray carries, per fabric tier:
 >>> note = (
 ...     "DGX SuperPOD reference architectures at 4 SUs, compute fabric only; counts from "
 ...     "ictdesign network.rail.\nCords 3.0 mm MPO-12 (NVIDIA). Wire basket, TIA-569 25 % "
-...     "initial fill, cable depth counted to 6 in. Rack IT load: NVIDIA's design maxima."
+...     "initial fill, cable depth counted to 6 in. Rack IT load from data/planning.toml."
 ... )
 >>> d = Drawing(title="Fiber scaling factor: MW of IT per basket tray", layers=chart.layers())
 >>> d = d.add(
@@ -176,27 +286,45 @@ one tray carries, per fabric tier:
 <!-- output: svg as fiber-scaling-trays.svg -->
 ![A horizontal bar chart of six DGX SuperPOD generations, three bars each for a 12 by 4, 24 by 6 and 30 by 6 inch basket tray: the MW of IT whose fabric cords one tray carries per tier at 25 percent fill. 12 by 4: 1.4 for H100 to 2.3 for GB300. 24 by 6: 4.2 to 6.9. 30 by 6: 5.3 to 8.6](../images/fiber-scaling-trays.svg)
 
-So a 12 x 4 basket carries about 2 MW of IT per tier, a 24 x 6 about 5.5 and a 30 x 6 about 7.
-Basket has one limit ladder doesn't: weight. A 24 x 6 full of cords at 25 % weighs about
-30 kg/m, within a typical basket's rating at a 5 ft support span, but at the 50 % maximum it
-doesn't hold:
+So a 12 x 4 basket carries about 2 MW of IT per tier, a 24 x 6 about 5.5 and a 30 x 6 about 7,
+in NVIDIA's 3.0 mm cords. The cord is the cheapest lever there is, since its area goes with
+the square of its diameter: a 2.0 mm 8-fiber single-mode cord
+([`data/fabric_cords.toml`](../../reference/data/fabric_cords.md) has one maker's) takes 44 % of
+the tray, and a tray carries more than twice the IT load. Depth is the other side of it: a
+pile of thin cords deeper than a few inches can't be traced or pulled out, which is how
+abandoned cable starts, so `pile_in` counts the pile only so deep:
 
 ```pycon
->>> cords_at = {"25 %": 3285, "50 %": 6571}
->>> span = tray.LoadInput(span_m=1.524)  # a 5 ft span
->>> for fill, n in cords_at.items():
-...     cords = [CableLine.custom(3.0, n, weight_kg_per_m=0.009)]
-...     r = tray.calculate("tia", "basket", 609.6, 152.4, cords, load=span)
-...     print(
-...         fill, f"{r.cable_weight_kg_per_m:.1f} kg/m of {r.load_rating_kg_per_m:.1f}", r.load_passes
-...     )
-25 % 29.6 kg/m of 44.6 True
-50 % 59.1 kg/m of 44.6 False
+>>> thin = [fiber_scaling(ra, fabric_cord="mpo8-cord-2mm") for ra in ras]
+>>> [f.mw_per_tray(24, 6) for f in thin]
+[9.45, 13.24, 12.94, 12.32, 15.4, 12.84]
+>>> [f.mw_per_tray(24, 6, pile_in=4) for f in factors]
+[2.8, 3.92, 3.83, 3.65, 4.56, 3.8]
 
 ```
 
-That rating is a typical figure for wire basket, not one maker's: take a project's basket from
-its maker's load table, and shorten the span if a full tray needs it.
+Basket has one limit ladder doesn't: weight. `pathways.tray.basket_rating()` gives a maker's
+working load for the basket's width ([`data/basket_loads.toml`](../../reference/data/basket_loads.md),
+one maker's table), reduced to the support span; a 24 in basket at a 5 ft span holds a 24 x 6
+of cords even at the 50 % maximum:
+
+```pycon
+>>> cords_at = {"25 %": 3285, "50 %": 6571}
+>>> rating = tray.basket_rating(609.6)  # 24 in, at a 5 ft span
+>>> for fill, n in cords_at.items():
+...     cords = [CableLine.custom(3.0, n, weight_kg_per_m=0.009)]
+...     r = tray.calculate("tia", "basket", 609.6, 152.4, cords, load=rating)
+...     print(
+...         fill, f"{r.cable_weight_kg_per_m:.1f} kg/m of {r.load_rating_kg_per_m:.1f}", r.load_passes
+...     )
+25 % 29.6 kg/m of 90.6 True
+50 % 59.1 kg/m of 90.6 True
+
+```
+
+That rating is for one maker's 4 in deep basket; a deeper basket, another maker's or a
+seismic brace changes it, and the rods and trapeze that hang the tray often govern before the
+basket does. Take a project's from the tray it buys.
 
 ## Derating: abandoned cable and slack coils
 
@@ -208,11 +336,16 @@ room for one fabric generation and its growth; leave that generation in place at
 the next one takes the tray to 50 %, the code maximum, with nothing left for moves and adds. A
 third generation doesn't fit at all. That is one reason the NEC asks for accessible abandoned
 cable to be removed (770.25 for optical fiber cable, 800.25 for communications cable).
+`Derating.left_in_place(share)` takes the abandoned cable as a share of the cables the tray
+was designed for: 40 % of them left behind is a tenth of the tray's cross-section.
 
 **Slack coils** cost space only where they lie, but they cost a lot there. A coil laid in the
 tray crosses its cross-section twice a loop, so 1 m of slack in a 300 mm coil, about one loop,
-makes each coiled cord take about three cords' area at that spot. When a whole row's cords
-coil in the same stretch, that stretch is the tray's fullest, and the tray is sized for it.
+makes each coiled cord take about three cords' area, and weight, at that spot. When a whole
+row's cords coil in the same stretch, that stretch is the tray's fullest, and the tray is sized
+for it; the rest of the route carries the clean load. Slack belongs in the cabinets' vertical
+managers, in cords ordered to length, or in a slack tray at the patch field, not in the tray,
+and the planner refuses a coil tighter than the cord's bend radius allows.
 
 Here is the IT load one 24 x 6 in basket carries for Vera Rubin, clean and derated:
 
@@ -220,27 +353,27 @@ Here is the IT load one 24 x 6 in basket carries for Vera Rubin, clean and derat
 >>> from ictdesign.planning.trays import Derating
 >>> cases = {
 ...     "clean": Derating(),
-...     "10 % abandoned": Derating(abandoned_fraction=0.1),
+...     "40 % left in place": Derating.left_in_place(0.4),
 ...     "1 m coils on half the cords": Derating(coil_slack_m=1.0, coiled_fraction=0.5),
 ...     "1 m coils on every cord": Derating(coil_slack_m=1.0),
-...     "both, 10 % and every cord": Derating(abandoned_fraction=0.1, coil_slack_m=1.0),
+...     "both, 40 % and every cord": Derating.left_in_place(0.4, coil_slack_m=1.0),
 ... }
 >>> for case, derating in cases.items():
 ...     f = fiber_scaling("dgx-vera-rubin-nvl72", derating=derating)
 ...     print(f"{case:<28} {f.derating_factor:>5.0%} of a clean tray  {f.mw_per_tray(24, 6):.2f} MW")
 clean                         100% of a clean tray  5.70 MW
-10 % abandoned                 60% of a clean tray  3.42 MW
+40 % left in place             60% of a clean tray  3.42 MW
 1 m coils on half the cords    48% of a clean tray  2.77 MW
 1 m coils on every cord        32% of a clean tray  1.83 MW
-both, 10 % and every cord      19% of a clean tray  1.10 MW
+both, 40 % and every cord      19% of a clean tray  1.10 MW
 
 ```
 
-A previous generation abandoned in a tray sized at 25 % leaves nothing for the next one, and
-the library says so rather than size a tray around it:
+A whole previous generation abandoned in a tray sized at 25 % leaves nothing for the next one,
+and the library says so rather than size a tray around it:
 
 ```pycon
->>> fiber_scaling("dgx-vera-rubin-nvl72", derating=Derating(abandoned_fraction=0.25))
+>>> fiber_scaling("dgx-vera-rubin-nvl72", derating=Derating.left_in_place(1.0))
 Traceback (most recent call last):
 ...
 ictdesign.planning.reference.PlanningError: Abandoned cable at 25% of the tray takes all of a 25% fill: remove it (NEC 770.25, 800.25) or size to a higher fill.
@@ -257,15 +390,31 @@ A factor sizes the tray in total; the routing engine shows where the cables actu
 Here are eight SUs of DGX GB300 NVL72 (9.6 MW) in four rows of two SUs, under 18 x 4 in basket
 row trays that meet a 24 x 6 in basket backbone, every tee, cross and bend swept round its
 radius as it would be installed. `routing.demand` routes every cable of the compute fabric,
-bundled rack to rack, through those trays and their fittings. We tried two hall plans and
-three ways to place the spines:
+bundled rack to rack, through those trays and their fittings.
+
+First, the spines need racks. A Quantum-X800 Q3400 is 4U, so the 36 spines of eight SUs take
+144U: four racks at least, before the patch fields. `switch_racks()` counts them by rack
+units, and says how much of the fabric one spine rack takes with it:
+
+```pycon
+>>> spine_racks = switch_racks("dgx-gb300", 8)
+>>> spine_racks.spines, spine_racks.switch_u, spine_racks.spine_racks
+(36, 4.0, 4)
+>>> spine_racks.leaf_racks_per_su, spine_racks.lost_per_spine_rack
+(1, 0.25)
+
+```
+
+Every leaf has two links to every spine, so losing one of four spine racks takes a quarter of
+every leaf's uplinks, evenly. We tried two hall plans and two ways to place the four spine
+racks:
 
 - **West wall:** the backbone runs along the west wall and each SU's network rack stands at
   its west end, so the east SU's uplinks run the length of the west SU's row first.
 - **Center aisle:** the backbone runs down a cross aisle between each row's two SUs, and both
   network racks stand at the aisle, 900 mm clear of it so the crosses fit.
-- **Spines:** all 36 in one rack at the front or halfway down the backbone, or spread over
-  two or three racks along it.
+- **Spines together** at the front of the backbone, by the entrance, or **spread** along it,
+  one rack in front of the rows and one between each pair of rows.
 
 ```pycon
 >>> import dataclasses
@@ -277,7 +426,8 @@ three ways to place the spines:
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
 >>> from ictdesign.spaces.racks import Rack, rack_type
 >>> cab = rack_type("generic-cabinet-42u-600x1070")
->>> row_y = [1500 + r * 3600 for r in range(4)]
+>>> row_y = [5000 + r * 3600 for r in range(4)]
+>>> together, spread = [300, 1370, 2440, 3510], [300, 6900, 10500, 14100]
 >>> def fabric(groups):
 ...     t = superpod("dgx-gb300", 8)
 ...     spines = [d for d in t.devices if d.tier == "spine"]
@@ -290,7 +440,7 @@ three ways to place the spines:
 >>> def data_hall(plan_name, spines_y_mm):
 ...     aisle = plan_name == "center aisle"
 ...     bx = 7900 if aisle else 1200  # the backbone's centerline
-...     lay = Layout(Floor(plan_name, rect(0, 0, 17200 if aisle else 14000, 14500), ceiling_mm=4200))
+...     lay = Layout(Floor(plan_name, rect(0, 0, 17200 if aisle else 14000, 17500), ceiling_mm=4200))
 ...     racks = {}
 ...     for k, y in enumerate(spines_y_mm, 1):
 ...         lay.place(Rack(cab, name=f"S{k}"), bx - 300, y)
@@ -330,7 +480,7 @@ three ways to place the spines:
 ...             y1 + 500,
 ...             "Every compute fabric link routed by ictdesign routing.demand, MPO-12"
 ...             " cords 3.0 mm, 2 m slack at each end.\nBasket: 18 x 4 in rows, 24 x 6 in backbone."
-...             " Hall and rack positions made up for the example.",
+...             " Four spine racks of nine 4U spines. Hall and rack positions made up for the example.",
 ...             220,
 ...             color=MUTED,
 ...             anchor="start",
@@ -348,23 +498,18 @@ three ways to place the spines:
 ...     )
 ...     return svg_file(d.fit(300), metadata=credit | {"title": d.title})
 >>> seen = {}
->>> def route(plan_name, spines_y_mm):
+>>> def route(plan_name, spines_y_mm, how):
 ...     lay, racks = data_hall(plan_name, spines_y_mm)
 ...     g = routing.build(lay)
 ...     done = plan(g, lay, demand(fabric(len(spines_y_mm)), racks=racks), slack_mm=2000)
-...     seen[plan_name, len(spines_y_mm)] = lay, g, done
+...     seen[plan_name, how] = lay, g, done
 ...     fills = done.assignment.fills
 ...     backbone = max(f.fill_pct for f in fills if "Backbone" in f.key)
 ...     rows = max(f.fill_pct for f in fills if "Row" in f.key)
 ...     over = sum(f.fill_pct > 25 for f in fills)
 ...     longest_m = max(c.routed_mm for c in done.cuts) / 1000
 ...     cord_km = sum(c.routed_mm * c.count for c in done.cuts) / 1e6
-...     d = routing.fills(
-...         lay,
-...         g,
-...         done.assignment,
-...         title=f"9.6 MW of GB300, {plan_name}, {len(spines_y_mm)} spine rack(s)",
-...     )
+...     d = routing.fills(lay, g, done.assignment, title=f"9.6 MW of GB300, {plan_name}, spines {how}")
 ...     add_pathways(
 ...         d,
 ...         lay,
@@ -376,33 +521,32 @@ three ways to place the spines:
 ...         centerlines=False,
 ...     )
 ...     print(
-...         f"{plan_name:<12} {len(spines_y_mm)} rack(s) at {spines_y_mm} mm: backbone {backbone:.0f} %, rows {rows:.0f} %, "
-...         f"{over} stretches over 25 %, longest {longest_m:.1f} m, {cord_km:.1f} km of cord, {len(done.unplaced)} unplaced"
+...         f"{plan_name:<12} spines {how:<8}: {cord_km:5.1f} km of cord, longest {longest_m:.1f} m,"
+...         f" backbone {backbone:.0f} %, rows {rows:.0f} %, {over} stretches over 25 %,"
+...         f" {len(done.unplaced)} unplaced"
 ...     )
 ...     return finish(d)
->>> front = route("west wall", [300])
-west wall    1 rack(s) at [300] mm: backbone 35 %, rows 26 %, 6 stretches over 25 %, longest 24.5 m, 114.5 km of cord, 0 unplaced
+>>> front = route("west wall", together, "together")
+west wall    spines together: 123.2 km of cord, longest 28.0 m, backbone 35 %, rows 26 %, 7 stretches over 25 %, 0 unplaced
 ```
 
 <!-- output: front as fiber-scaling-spine-front.svg -->
-![The west-wall hall with all the spines in one rack at the front: the basket trays drawn with their swept tees and bends, the backbone shaded orange from the spine down at 35 percent and falling past each row, and each row tray at 26 percent at its west end, where both network racks' uplinks join it](../images/fiber-scaling-spine-front.svg)
+![The west-wall hall with the four spine racks together at the front of the backbone: the basket trays drawn with their swept tees and bends, the backbone shaded orange from the spines down at 35 percent and falling past each row, and each row tray at 26 percent at its west end, where both network racks' uplinks join it](../images/fiber-scaling-spine-front.svg)
 
-With the same hall, the other placements:
+With the same racks, the other placements:
 
 ```pycon
->>> _ = route("west wall", [6900])
-west wall    1 rack(s) at [6900] mm: backbone 35 %, rows 26 %, 5 stretches over 25 %, longest 17.9 m, 100.7 km of cord, 0 unplaced
->>> _ = route("west wall", [3300, 10500])
-west wall    2 rack(s) at [3300, 10500] mm: backbone 22 %, rows 26 %, 4 stretches over 25 %, longest 21.5 m, 104.8 km of cord, 0 unplaced
->>> _ = route("center aisle", [6900])
-center aisle 1 rack(s) at [6900] mm: backbone 35 %, rows 18 %, 1 stretches over 25 %, longest 12.2 m, 86.8 km of cord, 0 unplaced
->>> best = route("center aisle", [3300, 6900, 10500])
-center aisle 3 rack(s) at [3300, 6900, 10500] mm: backbone 23 %, rows 18 %, 0 stretches over 25 %, longest 15.8 m, 89.6 km of cord, 0 unplaced
+>>> _ = route("west wall", spread, "spread")
+west wall    spines spread  : 110.2 km of cord, longest 28.0 m, backbone 22 %, rows 26 %, 4 stretches over 25 %, 0 unplaced
+>>> _ = route("center aisle", together, "together")
+center aisle spines together: 109.4 km of cord, longest 22.3 m, backbone 35 %, rows 18 %, 3 stretches over 25 %, 0 unplaced
+>>> best = route("center aisle", spread, "spread")
+center aisle spines spread  :  96.4 km of cord, longest 22.3 m, backbone 22 %, rows 18 %, 0 stretches over 25 %, 0 unplaced
 
 ```
 
 <!-- output: best as fiber-scaling-spine-best.svg -->
-![The center-aisle hall with the spines in three racks along the backbone: basket crosses where each row meets the backbone, the backbone no more than 23 percent full, the row trays 18 percent at the aisle and falling toward the walls, no stretch over the 25 percent target](../images/fiber-scaling-spine-best.svg)
+![The center-aisle hall with the four spine racks spread along the backbone: basket crosses where each row meets the backbone, the backbone no more than 22 percent full, the row trays 18 percent at the aisle and falling toward the walls, no stretch over the 25 percent target](../images/fiber-scaling-spine-best.svg)
 
 Fill plans give each stretch its number; a heat map shows where the congestion gathers.
 `routing.congestion_map()` shades the floor by the fill of the nearest tray, fading over a
@@ -410,9 +554,9 @@ meter, in bands up to the 25 % initial target and past it, and the trays go back
 their fittings. Here are the same two halls:
 
 ```pycon
->>> def heat(plan_name, racks):
-...     lay, g, done = seen[plan_name, racks]
-...     title = f"9.6 MW of GB300, {plan_name}, {racks} spine rack(s): tray congestion"
+>>> def heat(plan_name, how):
+...     lay, g, done = seen[plan_name, how]
+...     title = f"9.6 MW of GB300, {plan_name}, spines {how}: tray congestion"
 ...     d = routing.congestion_map(lay, g, done.assignment, title=title)
 ...     add_pathways(
 ...         d,
@@ -425,96 +569,128 @@ their fittings. Here are the same two halls:
 ...         centerlines=False,
 ...     )
 ...     return finish(d)
->>> front_heat = heat("west wall", 1)
+>>> front_heat = heat("west wall", "together")
 
 ```
 
 <!-- output: front_heat as fiber-scaling-heat-front.svg -->
-![A heat map of the west-wall hall with one spine rack at the front: red over the first stretches of backbone by the spine rack and over the west ends of all four row trays, fading to yellow along the rows and down the backbone](../images/fiber-scaling-heat-front.svg)
+![A heat map of the west-wall hall with the spines together at the front: red over the first stretches of backbone below the spine racks and over the west ends of all four row trays, fading to yellow along the rows and down the backbone](../images/fiber-scaling-heat-front.svg)
 
 ```pycon
->>> best_heat = heat("center aisle", 3)
+>>> best_heat = heat("center aisle", "spread")
 
 ```
 
 <!-- output: best_heat as fiber-scaling-heat-best.svg -->
-![A heat map of the center-aisle hall with three spine racks along the backbone: orange at the crosses in the middle of the hall, where each row meets the backbone, and yellow along the rows and backbone, with no red](../images/fiber-scaling-heat-best.svg)
+![A heat map of the center-aisle hall with the spines spread along the backbone: orange where each row meets the backbone, and yellow along the rows and backbone, with no red](../images/fiber-scaling-heat-best.svg)
 
-**Spines at the front** are the worst case on every count. All 4,608 spine links converge on
-the first stretch of backbone, 35 % full, and the backbone is over the 25 % target for two
-stretches, fullest exactly where the hall has the least room to add tray, by the entrance and
-the MDA. The longest cable, 24.5 m, is two thirds of the 37 m that a 50 m multimode SR4 link
-leaves for tray once 90 % of its reach, a 3 m rise and drop at each end and 2 m of slack are
-taken out, so a hall twice as deep would be out of reach.
+The robust numbers here are the cord and the longest link, not a point of fill either side of
+25 %: the trays are sizes we chose. Read that way:
 
-**Moving one spine rack halfway** shortens the longest cable to 17.9 m but leaves the backbone
-at 35 % where it drops into the rack: every link ends in that one rack, wherever it stands. The
-fix for the backbone is **splitting the spines**: in two or three racks along it, each stretch
-carries only its share, and the backbone stays within the 25 % target.
+**Spines together** put every one of the 4,608 spine links on the first stretches of
+backbone, 35 % full, fullest exactly where the hall has the least room to add tray, by the
+entrance. **Spreading the spines** along the backbone gives each stretch only its share and
+holds it at 22 %, wherever the rows are.
 
-**The aisles** are a separate problem, and the spine placement doesn't solve it. With the
+**The aisles** are a separate problem, and spine placement doesn't solve it. With the
 backbone on the west wall, the east SU's uplinks ride the west SU's row tray, and every row is
 26 % full at its west end whatever the spines do. A **center cross aisle** with each SU's
 network rack beside it takes the uplinks straight into the backbone: the rows carry only their
-own SU's node cables, 18 % at most, and the hall needs 22 % less cord.
+own SU's node cables, 18 % at most, the longest link falls from 28.0 to 22.3 m and the hall
+needs 11 % less cord.
 
 So the placement that avoids both kinds of congestion is **a backbone down a center cross
-aisle, the network racks at the aisle, and the spines spread over several racks along the
-backbone**: here no stretch of tray over the 25 % target, and the longest link at 15.8 m. One
-spine rack at the very center gives the shortest links (12.2 m) at the cost of one hot
-stretch over that rack. The cross aisle is not free: each cross needs its radius clear of the
-racks, here 900 mm on either side of the backbone, the floor space of about four racks a row.
+aisle, the network racks at the aisle, and the spine racks spread along the backbone**: the
+least cord of the four, and no stretch over the 25 % target. The cross aisle is not free: each
+cross needs its radius clear of the racks, here 900 mm on either side of the backbone, the
+floor space of about four racks a row; at 150 kW a rack, a hall runs out of power before it
+runs out of floor. Two things the study leaves out: all four spine racks still share one
+backbone, where a design for a whole fabric would want two on diverse paths; and it routes the
+ML fabric only, where the front end adds its uplinks to the same backbone.
+
+Reach doesn't limit any of these halls. NVIDIA's XDR optics are single-mode DR4, 500 m, so
+the planner leaves 440 m for tray after 90 % of reach, a 3 m rise and drop at each end and
+2 m of slack at each end. It would for NDR's 50 m multimode SR4, as in GB200:
+
+```pycon
+>>> [
+...     tray_capacity(ra, sus=4, slack_m=4.0).route("row").horizontal_m
+...     for ra in ("dgx-gb300", "dgx-gb200")
+... ]
+[440.0, 35.0]
+
+```
+
+A GB200 cord has 35 m of tray to run, and the 28 m longest link of the west-wall hall would be
+most of it: a hall twice as deep would be out of reach.
 
 ## Trunks on the MDA route
 
 The row route is cords: each runs from a node's port to a leaf's. The MDA route doesn't have
 to be. Between patch fields at the network racks and the spine racks, the links can ride in
-high-count ribbon trunks, each link taking the 12 fibers of its MPO-12. `tray_capacity()` sizes
-both, here for the same 9.6 MW of GB300 in basket:
+pre-terminated trunks, each link taking its optic's 8 lit fibers, and a trunk runs between one
+network rack and one spine rack, so each pair gets its own. `tray_capacity()` sizes both, here
+for the same 9.6 MW of GB300 in basket, and says what each trunk asks of the hall:
 
 ```pycon
->>> from ictdesign.planning.trays import tray_capacity
->>> for mda in ("mpo12-cord", "corning-altos-144", "corning-rocketribbon-xd-1728"):
-...     r = tray_capacity("dgx-gb300", sus=8, tray="basket", mda=mda).route("mda")
+>>> for mda in ("cord", "edge-mtp-trunk-144", "corning-rocketribbon-xd-1728"):
+...     p = tray_capacity("dgx-gb300", sus=8, tray="basket", mda=mda)
+...     r = p.route("mda")
 ...     print(f"{mda:<30} {r.cables:>5,} cables {r.width_in} in x {r.levels}")
-mpo12-cord                     5,680 cables 36 in x 2
-corning-altos-144                474 cables 30 in x 5
-corning-rocketribbon-xd-1728      40 cables 24 in x 1
+...     for note in p.notes[1:]:
+...         print("   ", note)
+cord                           5,680 cables 36 in x 2
+edge-mtp-trunk-144               316 cables 36 in x 2
+    MDA trunked: up to 18 links of 8 lit fibers a trunk, one set for each of 32 network-rack and spine-rack pairs, patched at both ends: 2 more mated pairs, 1 dB at 0.5 dB a connection, against the optic's channel budget
+    edge-mtp-trunk-144 bends no tighter than 62.5 mm installed: check the tray's fittings
+corning-rocketribbon-xd-1728      37 cables 24 in x 1
+    MDA trunked: up to 216 links of 8 lit fibers a trunk, one set for each of 32 network-rack and spine-rack pairs, patched at both ends: 2 more mated pairs, 1 dB at 0.5 dB a connection, against the optic's channel budget
+    corning-rocketribbon-xd-1728 is not listed for indoor use: a hall tray needs an OFNR or OFNP cable (NEC 770.113)
+    corning-rocketribbon-xd-1728 bends no tighter than 302 mm installed: check the tray's fittings
 
 ```
 
-A 1,728-fiber ribbon trunk carries 144 links in 20 mm, so the MDA route shrinks to one 24 in
-tray from two levels of 36 in. A 144-fiber trunk does the opposite: 12 links in a cable five
-times a cord's diameter needs more tray than the cords. Trunks pay off only at high fiber
-counts, and they add two patch fields and their loss to every link.
+A 144-fiber indoor trunk carries 18 links in 12.5 mm, about the tray of the 18 cords it
+replaces, so it saves nothing in tray; it saves pulling and labeling. A 1,728-fiber ribbon
+cable carries 216 links in 20 mm and shrinks the MDA route to one 24 in tray, but the planner
+flags what that costs: the cable we have data for is listed for outdoor use, so a hall needs
+its indoor-listed sibling; its 302 mm bend radius has to clear the tray's fittings; and two
+patch fields add two mated pairs, about 1 dB at our planning loss a connection, to every
+link's channel. The patch fields also take rack units and ports at both ends, which the
+planner doesn't count yet. Trunks pay off at high fiber counts, on a route with room for their
+bends, where the optic's loss budget has the margin.
 
 ## What NVIDIA documents and what we inferred
 
 | | Source |
 |---|---|
 | Nodes, GPUs and racks per SU; leaves, spines and cores per SU count | NVIDIA, each generation's DGX SuperPOD reference architecture (cited row by row in [`data/superpods.toml`](../../reference/data/superpods.md)) |
-| Rack IT load | NVIDIA user guides and reference architectures, in [`data/planning.toml`](../../reference/data/planning.md) |
+| XDR optics single-mode DR4, 500 m; 8 of an MPO-12's fibers lit | NVIDIA's XDR transceiver and fiber parts list, which lists multimode as not used for XDR; NDR transceiver documents (in [`data/optics.toml`](../../reference/data/optics.md)) |
+| Rack IT load, H100 to GB200 | NVIDIA user guides and reference architectures, in [`data/planning.toml`](../../reference/data/planning.md) |
+| Rack IT load, GB300 and Vera Rubin | **Inferred**: NVIDIA gives the power of an SU (1.2 MW and about 2 MW); we divide it by the SU's eight racks. Network racks and fabric optics, a few percent more, are not in it |
+| Q3400 switch height, 4U | NVIDIA's Q32xx and Q34xx switch user manual, in [`data/racks.toml`](../../reference/data/racks.md) |
 | MPO-12 cord 3.0 mm, 0.009 kg/m; 90 % of reach | NVIDIA data center design guides for DGX SuperPOD, in [`data/fabric_cords.toml`](../../reference/data/fabric_cords.md) |
-| 25 % initial fill, 50 % maximum, 6 in of depth | TIA-569, as `pathways.tray` applies it |
-| Basket load rating | A typical figure for wire basket at a 5 ft span, not one maker's |
+| 2.0 mm 8-fiber cord; 144-fiber indoor trunk | One maker's published parts, in [`data/fabric_cords.toml`](../../reference/data/fabric_cords.md) |
+| 25 % initial fill, 50 % maximum, 6 in of depth | TIA-569 and BICSI practice as secondary sources describe them, which `pathways.tray` applies; check the edition a project designs to |
+| Basket working load by width | One maker's table, in [`data/basket_loads.toml`](../../reference/data/basket_loads.md) |
 | Abandoned cable removal | NEC 770.25 and 800.25 |
 | The fiber scaling factor: cables, fibers and tray per MW | **Inferred**: our arithmetic on the counts above, not an NVIDIA figure |
+| The tier limit, 2 x (k / 2)^T | **Inferred**: the standard capacity of a non-blocking fat tree |
 | One cable per GPU per plane per tier holding for future generations | **Inferred** from the six published so far |
 | Slack coil derating (two passes a loop) | **Inferred**: our geometry |
 | The hall, its trays and where its racks stand | Made up for the example |
 
-The factor counts each fabric's compute links only. Storage, in-band Ethernet and out-of-band
-management add to it: `tray_capacity()` counts node Ethernet where NVIDIA gives the ports, and
-management cords with `oob="row"`; a Cat6 cord of 7.55 mm takes the tray of six fiber cords.
-The rack loads are NVIDIA's design maxima; a hall planned on average load gets more MW per
-tray, and `load_factor` plans it that way.
+The rack loads are design maxima; a hall planned on average load gets more MW per tray, and
+`load_factor` plans it that way.
 
 ## What's next
 
-The fiber scaling factor, `Derating` and the per-route planner ship in 0.7, with a tray
-capacity planner on the tools site to follow. The factor is the first of the per-MW
-coefficients for telecom; the same treatment for the front-end network, storage and
-management, and for copper, comes next. See the [roadmap](../../roadmap.md).
+The fiber scaling factor, `Derating`, `switch_racks()` and the per-route planner ship in 0.7,
+with a tray capacity planner on the tools site to follow. Next on the list: a check for
+pre-terminated assemblies that must be pulled rather than laid in, where the pulling grip,
+not the cable, sets what a sleeve or covered stretch can take; and a follow-up post on what
+co-packaged optics do to the factor, as switches shed their transceivers and NVLink starts to
+leave the rack on fiber. See the [roadmap](../../roadmap.md).
 
 ## Learn more
 

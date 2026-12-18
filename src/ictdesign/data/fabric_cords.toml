@@ -3,8 +3,10 @@
 # kind: the media it is (fiber or copper), its outside diameter (od_mm), and its weight
 # (weight_kg_per_m), installed minimum bend radius (min_bend_radius_mm) and reach (reach_m, for
 # a cord whose reach is not an optic's), each left out when the source gives none.
-# These are typical figures from NVIDIA's guides, not one maker's data sheet: take a project's
-# cords from their maker when they are chosen.
+# The first rows are typical figures from NVIDIA's guides, not one maker's data sheet. The last
+# two are one maker's parts, a thinner cord and an indoor trunk, with a trunk's fiber count
+# (fibers) and the NEC listing (listing). Take a project's cords from their maker when they are
+# chosen.
 
 [[cord]]
 slug = "mpo12-cord"
@@ -32,3 +34,24 @@ media = "copper"
 od_mm = 7.55
 reach_m = 30
 source = "NVIDIA Data Center Best Practices with DGX B300, DGX cabling types: Cat6 copper 0.295 in (7.55 mm), up to 30 m. Its weight, printed as 0.3 lb (0.136 kg) a foot, is left out: that is ten times a single cord"
+
+[[cord]]
+slug = "mpo8-cord-2mm"
+name = "MPO-8/APC single-mode cord, 2.0 mm (one 800G DR4 port)"
+media = "fiber"
+od_mm = 2.0
+weight_kg_per_m = 0.0035
+min_bend_radius_mm = 10
+listing = "OFNP"
+source = "Corning, EDGE8 MTP PRO jumper JE8E808GE8-NA010F (ecatalog): 8 fibers OS2 (G.652.D, G.657.A1), MTP PRO APC both ends, 2 mm, 3.5 kg/km, plenum (OFNP); minimum bend radius 10 mm installed, 30 mm during installation"
+
+[[cord]]
+slug = "edge-mtp-trunk-144"
+name = "144-fiber MTP trunk assembly, indoor plenum, 12.5 mm"
+media = "fiber"
+od_mm = 12.5
+weight_kg_per_m = 0.122
+min_bend_radius_mm = 62.5
+fibers = 144
+listing = "OFNP"
+source = "Corning, EDGE MTP trunk G7575E4TPNDDU150F (ecatalog): 144 fibers, 12.5 mm, 122 kg/km, plenum (OFNP), minimum bend radius 62.5 mm in operation, 187.5 mm during installation. That part is OM3; a single-mode trunk of the same count is taken to be the same size"

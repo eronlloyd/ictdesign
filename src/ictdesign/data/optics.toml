@@ -7,9 +7,9 @@
 # and how many of them are lit (lit fibers, transmit and receive together), the fiber type (mmf or smf) and reach (reach_m).
 # A twin-port OSFP is two ports: list its port, not the module.
 #
-# The NDR rows are from NVIDIA's transceiver documents. The XDR rows assume 200G lanes on the
-# same MPO-12/APC with 8 fibers lit; NVIDIA does not publish their fiber use in the
-# SuperPOD reference architecture (needs validation, #189).
+# The NDR and XDR DR4 rows are from NVIDIA's transceiver documents. NVIDIA's XDR parts list
+# offers single-mode optics only (DR4 to 500 m, 2xFR4 to 2 km) and lists multimode
+# transceivers as not used for XDR, so the XDR multimode row is kept only for comparison.
 
 [[optic]]
 slug = "ndr-400g-sr4"
@@ -39,7 +39,7 @@ source = "NVIDIA MMS4X00-NM, 800Gb/s twin-port OSFP 2x400Gb/s singlemode 2xDR4, 
 
 [[optic]]
 slug = "xdr-800g-sr4"
-name = "800G InfiniBand XDR, multimode (one port of a twin-port OSFP), 200G lanes"
+name = "800G InfiniBand XDR, multimode (not offered by NVIDIA; for comparison only)"
 gbps = 800
 connector = "mpo"
 polish = "apc"
@@ -48,7 +48,7 @@ fibers_per_connector = 12
 lit_fibers = 8
 fiber = "mmf"
 reach_m = 50
-source = "Assumed: 4 lanes of 200G on MPO-12/APC; NVIDIA DGX SuperPOD B300 XDR reference architecture names OSFP twin-port multimode transceivers with MMF passive fiber; needs validation (#189)"
+source = "Assumed, for comparison: 4 lanes of 200G on MPO-12/APC multimode at 50 m. NVIDIA, 800Gb/s XDR transceivers, copper cables and fiber parts list: multimode transceivers and AOCs are listed as not used for XDR"
 
 [[optic]]
 slug = "xdr-800g-dr4"
@@ -61,7 +61,7 @@ fibers_per_connector = 12
 lit_fibers = 8
 fiber = "smf"
 reach_m = 500
-source = "Assumed: 4 lanes of 200G on MPO-12/APC, as 800G DR4; needs validation (#189)"
+source = "NVIDIA, 800Gb/s XDR transceivers, copper cables and fiber parts list: 980-9IAH1-00XM00 and 980-9IAH0-00XM00 twin-port 2xDR4 OSFP, single-mode, 500 m, two MPO-12/APC; 980-9IAT0-00XM00 single-port DR4 OSFP for ConnectX-8, one MPO-12/APC; single-mode MPO-12/APC cords MFP7E30, 3 to 150 m"
 
 [[optic]]
 slug = "800gbase-dr8"

@@ -416,6 +416,7 @@ nav = [
       { "av_rooms.toml" = "reference/data/av_rooms.md" },
       { "av_seating.toml" = "reference/data/av_seating.md" },
       { "backbone.toml" = "reference/data/backbone.md" },
+      { "basket_loads.toml" = "reference/data/basket_loads.md" },
       { "bend_radius.toml" = "reference/data/bend_radius.md" },
       { "bonding.toml" = "reference/data/bonding.md" },
       { "cables.toml" = "reference/data/cables.md" },
