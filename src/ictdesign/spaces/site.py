@@ -167,7 +167,8 @@ class Site:
     (``pathways.structures``), outside plant ``pathways`` (duct routes of
     ``pathways.underground``, spans of ``pathways.aerial``) grouped into named ``systems``
     (``pathways.systems``), the outside plant ``cables`` placed through them and their splice
-    ``closures`` (``cabling.osp``), and its tie to a projected coordinate system (``crs`` and
+    ``closures`` (``cabling.osp``), the ``streets`` and ``parcels`` around it
+    (``spaces.streets``), and its tie to a projected coordinate system (``crs`` and
     ``origin_m``, for later GIS work)."""
 
     name: str
@@ -181,6 +182,8 @@ class Site:
     cables: list = field(default_factory=list)  # cabling.osp.Placement
     closures: list = field(default_factory=list)  # cabling.osp.Closure
     utilities: list = field(default_factory=list)  # pathways.locates.Utility
+    streets: list = field(default_factory=list)  # spaces.streets.Street
+    parcels: list = field(default_factory=list)  # spaces.streets.Parcel
     crs: str = ""  # a projected coordinate system, such as EPSG:2272; empty: a local grid
     origin_m: Point = (0.0, 0.0)  # the easting and northing of the site grid's (0, 0)
 
