@@ -1,0 +1,764 @@
+"""A fiber-to-the-home design for a neighborhood: from a central office to every parcel,
+routed along its streets, with the PON tree, the loss to every ONT and an IP plan.
+
+``design(site)`` lays out a centralized-split XGS-PON (or GPON) network on a site with
+streets and parcels (``spaces.streets``), and routes every cable with the routing engine along
+the street centerlines (``routing.streets``), before any duct route or pole line is drawn:
+
+1. **Terminals.** Each block face's parcels, in order along the street, are shared out among
+   fiber access terminals (FATs) of ``fat_ports`` ports, as evenly as the face allows, each
+   FAT on the street centerline midway along its parcels. A drop runs from the FAT along the
+   street to the parcel's frontage and in to its centroid.
+2. **Hubs.** The FATs are split into fiber distribution hub (FDH) areas by halving the set
+   across its longer side, as evenly as the count allows, until each area fits a hub: its
+   FATs' ports within the hub's distribution ports and its splitters within its slots. The hub
+   stands at the street node with the least total street distance to its area's FATs.
+3. **Splice cases.** The hubs are grouped in the same way, ``fdhs_per_splice_case`` at most
+   to a group; each group's splice case stands at the street node that keeps the F1 cable from
+   the central office and the F2 cables on to its hubs shortest together (the farthest from
+   the central office, of nodes as short).
+4. **Cables.** One F1 feeder runs from the central office to each splice case, one F2 feeder
+   from the splice case to each hub, and distribution cables from each hub along the tree of
+   shortest street routes to its FATs: one cable for each branch leaving the hub, on along the
+   branch with the most FATs at each fork, and a new cable, spliced on in a branch closure,
+   for each lighter branch.
+5. **Splitters and ports.** Each hub's ONTs, in FAT order, share out among 1:``split``
+   splitters, and the splitters, hub by hub, among OLT ports, ``olt_ports`` to an OLT.
+
+**Spares.** Every stage keeps ``spare_pct`` of its capacity spare: a FAT serves at most
+``fat_ports`` less that share (6 of 8 ports at 15 %), a splitter feeds at most that share of
+its outputs (27 of 32), an OLT lights that share of its ports (13 of 16), a hub fills that
+share of its distribution ports and splitter slots, and a cable's working fibers fill at most
+that share of its count, rounded up to a standard count (``FIBER_COUNTS``). A distribution
+cable's working fibers are all its FATs' ports; an F2's are its hub's splitters; an F1's are
+its F2s' working fibers.
+
+**Loss.** Each splitter's tree is an ``Odn`` from its OLT port: the feeder leg is the F1 and
+F2 route, with a splice at the central office, at the splice case and at the hub, and an ODF
+connector; each ONT's leg is its distribution route and drop, with a splice at the hub's
+output, at each branch closure and at the FAT, and the FAT port's connector. Lengths are the
+route lengths with ``slack_pct`` more for slack and sag. ``FtthDesign.budgets`` gives every
+ONT's budget in both directions (``ont_budgets``).
+
+**Addresses.** Each OLT gets a management subnet (``network.ipam.allocate``) with an address
+for every splitter output it feeds, spares included, so an ONT's address follows from its OLT
+port and splitter output and never moves when a spare output is lit.
+
+>>> from ictdesign.spaces.streets import neighborhood
+>>> d = design(neighborhood(parcels=120, seed=7))
+>>> len(d.fats), len(d.fdhs), len(d.splice_cases), len(d.splitters), d.olts
+(24, 1, 1, 5, 1)
+>>> [(c.name, c.fibers, c.working) for c in d.cables if c.level != "drop"][:3]
+[('F1-1', 12, 5), ('F2-1', 12, 5), ('D-1.1', 144, 96)]
+>>> o = d.onts[0]
+>>> o.parcel, o.fat, o.splitter, o.olt_port, o.ip
+('P-0001', 'FAT-1.03', 'FDH-1/S5', 'OLT-1/5', '10.64.0.134')
+>>> b = d.budgets()[o.name]
+>>> round(b.downstream.max_loss_db, 2), round(b.downstream.sensitivity_margin_db, 2)
+(24.32, 4.68)
+
+The most the path can lose leaves 4.68 dB of margin, but the least it can lose (the 1:32
+splitter's G.671 minimum, with no credit for fiber, splices or connectors) is under the XGS-PON
+N1 floor, so ``check`` asks for an attenuator:
+
+>>> round(b.min_loss_db, 1), [p.kind for p in d.check()][:1]
+(13.3, ['attenuator'])
+"""
+
+from __future__ import annotations
+
+import ipaddress
+import math
+from collections import defaultdict
+from dataclasses import dataclass, field
+from functools import cached_property
+from typing import TYPE_CHECKING
+
+from ...precision import EPS
+from ...problems import Problem as BaseProblem
+from .classes import PonError, path_class
+
+if TYPE_CHECKING:
+    from ...routing.graph import Edge
+    from ...routing.streets import StreetGraph
+    from ...spaces.site import Site
+    from ..ipam.plan import Plan
+    from .budget import OntBudget
+    from .odn import Odn
+
+__all__ = ["FIBER_COUNTS", "Fat", "Fdh", "SpliceCase", "Splitter", "Cable", "Ont", "Problem",
+           "FtthDesign", "design", "usable", "CABLE_HEADER", "cable_schedule", "ONT_HEADER",
+           "ont_schedule", "SPLITTER_HEADER", "splitter_schedule"]  # fmt: skip
+
+Point = tuple[float, float]
+
+# Fiber counts cables are commonly made in; a cable takes the smallest that holds its working
+# fibers with the spare share left over.
+FIBER_COUNTS = (12, 24, 48, 72, 96, 144, 216, 288, 432, 576, 864)
+
+
+@dataclass(frozen=True)
+class Fat:
+    """A fiber access terminal: its ``name``, its ``node`` and ``point`` on the street
+    centerline, the ``street`` it stands on, the ``parcels`` it serves (by id, port 1 on), and
+    its ``fdh``."""
+
+    name: str
+    node: str
+    point: Point
+    street: str
+    parcels: tuple[str, ...]
+    fdh: str
+
+
+@dataclass(frozen=True)
+class Fdh:
+    """A fiber distribution hub: its ``name``, ``node`` and ``point``, its ``fats`` in order,
+    its ``splitters`` (by name) and the ``splice_case`` its F2 feeder comes from."""
+
+    name: str
+    node: str
+    point: Point
+    fats: tuple[str, ...]
+    splitters: tuple[str, ...]
+    splice_case: str
+
+
+@dataclass(frozen=True)
+class SpliceCase:
+    """A splice case where F2 feeders break out of an F1: its ``name``, ``node``, ``point``
+    and the ``fdhs`` it feeds."""
+
+    name: str
+    node: str
+    point: Point
+    fdhs: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Splitter:
+    """A 1:n splitter in a hub: its ``name``, ``fdh``, the OLT port it hangs on
+    (``olt_port``, such as ``OLT-1/3``) and the ONTs on its outputs (``onts``, output 1 on)."""
+
+    name: str
+    fdh: str
+    olt_port: str
+    onts: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Cable:
+    """A cable of the design: its ``name``; its ``level`` (``F1``, ``F2``, ``distribution`` or
+    ``drop``); where it starts (``a``) and ends (``b``); the street-graph ``edges`` it runs
+    along, in order from ``a``; its fiber count (``fibers``) and ``working`` fibers; its
+    ``length_m`` with slack; for a distribution cable, the cable it is spliced onto
+    (``parent``, "" for one leaving the hub) and the FATs it serves on its way (``fats``); and
+    the street-graph ``nodes`` it passes, from ``a``."""
+
+    name: str
+    level: str
+    a: str
+    b: str
+    edges: tuple[Edge, ...]
+    fibers: int
+    working: int
+    length_m: float
+    parent: str = ""
+    fats: tuple[str, ...] = ()
+    nodes: tuple[str, ...] = ()  # the street-graph nodes it passes, from a
+
+    @property
+    def points(self) -> tuple[tuple[int, int], ...]:
+        """Its route traced from ``a`` as (x, y) points, mm, for drawing."""
+        out: list[tuple[int, int]] = []
+        for here, e in zip(self.nodes, self.edges, strict=False):
+            pts = e.points if e.a == here else e.points[::-1]
+            for q in pts:
+                if not out or out[-1] != q[:2]:
+                    out.append(q[:2])
+        return tuple(out)
+
+
+@dataclass(frozen=True)
+class Ont:
+    """An ONT at a parcel: its ``name``; the ``parcel`` (by id) and its ``address``; the
+    ``fat`` and its ``fat_port``; the ``fdh``, ``splitter`` and ``output``; the ``olt_port``;
+    the lengths of its feeder (F1 and F2), distribution and drop legs, with slack, in m; the
+    splices on its distribution leg; and its management address (``ip``)."""
+
+    name: str
+    parcel: str
+    address: str
+    fat: str
+    fat_port: int
+    fdh: str
+    splitter: str
+    output: int
+    olt_port: str
+    feeder_m: float
+    distribution_m: float
+    drop_m: float
+    distribution_splices: int
+    ip: str
+
+    @property
+    def length_m(self) -> float:
+        """Its fiber length from the OLT, m."""
+        return self.feeder_m + self.distribution_m + self.drop_m
+
+
+@dataclass(frozen=True, slots=True)
+class Problem(BaseProblem):
+    """Something the design found: ``capacity`` (a stage over its usable share), ``route``
+    (a distribution route longer than the engine's shortest route), ``budget`` (an ONT that
+    fails its budget) or ``attenuator`` (a warning: one that loses less than its class's
+    minimum), a ``message`` and the names it concerns."""
+
+
+def usable(capacity: int, spare_pct: float) -> int:
+    """How much of a stage's ``capacity`` may be used when ``spare_pct`` of it is kept spare.
+
+    Parameters
+    ----------
+    capacity
+        Ports, outputs, slots or fibers.
+    spare_pct
+        The share kept spare, in percent.
+
+    Returns
+    -------
+    int
+        The most that may be used.
+
+    >>> usable(8, 15), usable(32, 15), usable(16, 15)
+    (6, 27, 13)
+    """
+    return math.floor(capacity * (1 - spare_pct / 100) + EPS)
+
+
+def _count(working: int, spare_pct: float, counts=FIBER_COUNTS) -> int:
+    for n in counts:
+        if working <= usable(n, spare_pct):
+            return n
+    raise PonError(f"{working} working fibers need more than {counts[-1]} fibers with "
+                   f"{spare_pct:g} % spare; split the cable.")  # fmt: skip
+
+
+@dataclass
+class FtthDesign:
+    """A neighborhood's FTTH design (see ``design``): the ``site``; the street ``graph`` it was
+    routed on; the ``fats``, ``fdhs``, ``splice_cases``, ``splitters``, ``cables`` and
+    ``onts``; how many ``olts``; the PON class; the ``ip`` plan of the OLTs' management
+    subnets; and the ``problems`` found."""
+
+    site: Site
+    graph: StreetGraph
+    fats: list[Fat]
+    fdhs: list[Fdh]
+    splice_cases: list[SpliceCase]
+    splitters: list[Splitter]
+    cables: list[Cable]
+    onts: list[Ont]
+    olts: int
+    pon_class: str
+    split: int
+    ip: Plan
+    problems: list[Problem] = field(default_factory=list)
+
+    @cached_property
+    def odns(self) -> dict[str, Odn]:
+        """Each splitter's tree from its OLT port, by splitter name."""
+        from .odn import Odn
+
+        fdh = {h.name: h for h in self.fdhs}
+        onts = {o.name: o for o in self.onts}
+        out: dict[str, Odn] = {}
+        for s in self.splitters:
+            odn = Odn(s.olt_port, site="CO", name=s.name)
+            first = onts[s.onts[0]]
+            odn.splitter(s.name, s.olt_port, split=f"1:{self.split}", length_m=first.feeder_m,
+                         kind="fdh", site=fdh[s.fdh].name, splices=3, connectors=1)  # fmt: skip
+            for k, name in enumerate(s.onts):
+                o = onts[name]
+                odn.ont(name, s.name, length_m=round(o.distribution_m + o.drop_m, 1), port=k,
+                        site=o.address, splices=o.distribution_splices, connectors=1)  # fmt: skip
+            out[s.name] = odn
+        return out
+
+    def budgets(self, **kw) -> dict[str, OntBudget]:
+        """Every ONT's power budget in both directions (``ont_budgets`` on each splitter's
+        tree), by ONT name.
+
+        Parameters
+        ----------
+        **kw
+            Passed to ``ont_budgets`` (``margin_db``, ``min_fiber_db_per_km`` …).
+
+        Returns
+        -------
+        dict[str, OntBudget]
+            The budgets.
+        """
+        from .budget import ont_budgets
+
+        out: dict[str, OntBudget] = {}
+        for s in self.splitters:
+            got = ont_budgets(self.odns[s.name].graph, s.olt_port, pon_class=self.pon_class,
+                              write=False, **kw)  # fmt: skip
+            out |= {str(k): v for k, v in got.items()}
+        return out
+
+    def check(self, **kw) -> list[Problem]:
+        """The design's problems and every ONT's budget problems.
+
+        Parameters
+        ----------
+        **kw
+            Passed to ``budgets``.
+
+        Returns
+        -------
+        list[Problem]
+            What was found.
+        """
+        out = list(self.problems)
+        for name, b in self.budgets(**kw).items():
+            if not b.passes:
+                # too little loss shows as the floor and as overload: an attenuator fixes both
+                low = [p for p in b.problems if "attenuator" in p or "overload" in p]
+                kind = "attenuator" if len(low) == len(b.problems) else "budget"
+                out.append(Problem(kind, f"{name}: {' '.join(b.problems)}", (name,),
+                                   "warning" if kind == "attenuator" else "error"))  # fmt: skip
+        return out
+
+
+def _halves(items: list, k: int, point) -> list[list]:
+    """``items`` split into ``k`` groups by halving across the longer side, as evenly as the
+    count allows."""
+    if k <= 1 or len(items) <= 1:
+        return [items]
+    xs = [point(i)[0] for i in items]
+    ys = [point(i)[1] for i in items]
+    axis = 0 if max(xs) - min(xs) >= max(ys) - min(ys) else 1
+    ordered = sorted(items, key=lambda i: (point(i)[axis], point(i)[1 - axis]))
+    k1 = k // 2
+    cut = round(len(ordered) * k1 / k)
+    return _halves(ordered[:cut], k1, point) + _halves(ordered[cut:], k - k1, point)
+
+
+def _shares(n: int, most: int) -> list[int]:
+    """``n`` shared into as few groups of at most ``most`` as can hold it, as evenly as can be."""
+    k = math.ceil(n / most)
+    return [n // k + (1 if i < n % k else 0) for i in range(k)]
+
+
+def _faces(site: Site, graph: StreetGraph) -> list[tuple[str, list]]:
+    """Each block face's parcels, in order along its street: (street, parcels)."""
+    from ...routing.streets import along
+    from ...spaces.streets import frontage
+
+    junctions: dict[str, list[float]] = defaultdict(list)
+    streets = {s.name: s for s in site.streets}
+    for e in graph.graph.edges:
+        if e.key.startswith("street:"):
+            for n in (e.a, e.b):
+                if n.startswith("junction:"):
+                    at = graph.graph.nodes[n].at[:2]
+                    junctions[e.pathway].append(along(streets[e.pathway].points, at)[0])
+    faces: dict[tuple[str, int], list] = defaultdict(list)
+    for p in site.parcels:
+        s = streets[p.street]
+        run = along(s.points, frontage(site, p))[0]
+        face = sum(1 for j in sorted(set(junctions[p.street])) if j <= run)
+        faces[p.street, face].append((run, p))
+    order = {s.name: i for i, s in enumerate(site.streets)}
+    return [(street, [p for _, p in sorted(faces[street, f], key=lambda t: (t[0], t[1].id))])
+            for street, f in sorted(faces, key=lambda k: (order[k[0]], k[1]))]  # fmt: skip
+
+
+def _median(graph: StreetGraph, sources: list[str], candidates: list[str]) -> str:
+    """The candidate node with the least total distance to ``sources``, then the first."""
+    fields = [graph.reach(s) for s in sources]
+    return min(candidates, key=lambda n: (sum(f.get(n, math.inf) for f in fields), n))
+
+
+def design(site: Site, *, co: str = "CO", pon_class: str = "xgs-pon-n1", split: int = 32,
+           fat_ports: int = 8, olt_ports: int = 16, fdh_ports: int = 288,
+           fdh_splitter_slots: int = 9, fdhs_per_splice_case: int = 3, spare_pct: float = 15.0,
+           slack_pct: float = 5.0, block: str = "10.64.0.0/16", vlan: int = 100,
+           counts: tuple[int, ...] = FIBER_COUNTS) -> FtthDesign:  # fmt: skip
+    """A centralized-split FTTH design for every parcel of a site, routed along its streets
+    (see the module).
+
+    Parameters
+    ----------
+    site
+        A ``spaces.site.Site`` with ``streets``, ``parcels`` and the central office building.
+    co
+        The central office: a building or site space of the site, by name.
+    pon_class
+        The optical path loss class (``data/pon.toml``).
+    split
+        The splitters' outputs (1:``split``).
+    fat_ports
+        The ports of a fiber access terminal.
+    olt_ports
+        The PON ports of an OLT.
+    fdh_ports
+        The distribution ports of a hub.
+    fdh_splitter_slots
+        The splitters a hub holds.
+    fdhs_per_splice_case
+        The most hubs one splice case feeds.
+    spare_pct
+        The share of every stage kept spare, in percent.
+    slack_pct
+        What every cable's length gets over its route, for slack and sag, in percent.
+    block
+        The block the OLTs' ONT management subnets are carved from.
+    vlan
+        The first OLT's management VLAN; each next OLT takes the next.
+    counts
+        The fiber counts cables are made in.
+
+    Returns
+    -------
+    FtthDesign
+        The design.
+
+    Raises
+    ------
+    PonError
+        The site has no parcels, the central office is not on it, a number is out of range,
+        or a stage can't hold what it must at the spare share asked for.
+    """
+    from ...routing.streets import Stop, build
+    from ...spaces.streets import frontage
+    from ..ipam.plan import Need, allocate
+
+    path_class(pon_class)
+    if not site.parcels:
+        raise PonError(f"{site.name} has no parcels to serve.")
+    if not 0 <= spare_pct < 100:
+        raise PonError("Keep 0 to 100 % spare.")
+    per_fat, per_splitter = usable(fat_ports, spare_pct), usable(split, spare_pct)
+    per_olt, fdh_slots = usable(olt_ports, spare_pct), usable(fdh_splitter_slots, spare_pct)
+    fats_per_fdh = usable(fdh_ports, spare_pct) // fat_ports
+    if min(per_fat, per_splitter, per_olt, fdh_slots, fats_per_fdh) < 1:
+        raise PonError(f"With {spare_pct:g} % spare a FAT, splitter, OLT or hub can't serve "
+                       "anything; keep less spare or use larger parts.")  # fmt: skip
+    places = {b.name: b.footprint for b in site.buildings} | {s.name: s.outline
+                                                             for s in site.spaces}  # fmt: skip
+    if co not in places:
+        raise PonError(f"{co} is not a building or site space of {site.name}.")
+    xs, ys = zip(*places[co], strict=True)
+    co_point = (sum(xs) / len(xs), sum(ys) / len(ys))
+    parcels = {p.id: p for p in site.parcels}
+    stops = [Stop(co, co_point)] + [Stop(p.id, p.centroid, p.street) for p in site.parcels]
+    g0 = build(site, stops)
+
+    # 1. FATs along each block face
+    groups: list[tuple[str, Point, list]] = []
+    for street, face in _faces(site, g0):
+        k = 0
+        for n in _shares(len(face), per_fat):
+            these = face[k : k + n]
+            a, b = frontage(site, these[0]), frontage(site, these[-1])
+            groups.append((street, ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), these))
+            k += n
+
+    # 2. FDH areas, halved until each fits a hub
+    def fits(area) -> bool:
+        drops = sum(len(g[2]) for g in area)
+        return len(area) <= fats_per_fdh and math.ceil(drops / per_splitter) <= fdh_slots
+
+    k = math.ceil(len(groups) / fats_per_fdh)
+    areas = _halves(groups, k, lambda g: g[1])
+    while not all(fits(a) for a in areas):
+        k += 1
+        areas = _halves(groups, k, lambda g: g[1])
+    areas.sort(key=lambda a: (math.dist(co_point, _mean([g[1] for g in a])),
+                              _mean([g[1] for g in a])))  # fmt: skip
+    fat_stops = []
+    names: dict[int, str] = {}
+    for hub_no, area in enumerate(areas, start=1):
+        area.sort(key=lambda grp: (math.dist(co_point, grp[1]), grp[1]))
+        for fat_no, grp in enumerate(area, start=1):
+            names[id(grp)] = f"FAT-{hub_no}.{fat_no:02d}"
+            fat_stops.append(Stop(names[id(grp)], grp[1], grp[0]))
+    g1 = build(site, stops + fat_stops)
+    street_nodes = sorted({n for e in g1.graph.edges if e.key.startswith("street:")
+                           for n in (e.a, e.b)})  # fmt: skip
+    hubs = []
+    for hub_no, area in enumerate(areas, start=1):
+        node = _median(g1, [names[id(grp)] for grp in area], street_nodes)
+        hubs.append((f"FDH-{hub_no}", node, area))
+
+    # 3. splice cases
+    hub_node = {name: node for name, node, _ in hubs}
+    hub_point = {name: g1.graph.nodes[node].at[:2] for name, node, _ in hubs}
+    cases_of = _halves([h[0] for h in hubs], math.ceil(len(hubs) / fdhs_per_splice_case),
+                       hub_point.__getitem__)  # fmt: skip
+    cases_of.sort(key=lambda c: (min(g1.reach(co).get(hub_node[x], 0) for x in c), c))
+    taken = {node for _, node, _ in hubs} | {g1.taps[co]}
+    from_co = g1.reach(co)
+    case_nodes = []
+    for group in cases_of:
+        fields = [g1.reach(hub_node[x]) for x in group]
+        pool = [n for n in street_nodes if n not in taken]
+        best = min(pool, key=lambda n: (from_co.get(n, math.inf) + sum(f.get(n, math.inf)
+                                                                       for f in fields),
+                                        -from_co.get(n, 0), n))  # fmt: skip
+        taken.add(best)
+        case_nodes.append(best)
+
+    # the final graph: every stop
+    at = g1.graph.nodes
+    hub_stops = [Stop(name, at[node].at[:2]) for name, node, _ in hubs]
+    case_stops = [Stop(f"SC-{i}", at[n].at[:2]) for i, n in enumerate(case_nodes, start=1)]
+    g = build(site, stops + fat_stops + hub_stops + case_stops)
+    grow = 1 + slack_pct / 100
+
+    def meters(edges) -> float:
+        return round(sum(e.length_mm for e in edges) / 1000 * grow, 1)
+
+    cables: list[Cable] = []
+    problems: list[Problem] = []
+    fats: list[Fat] = []
+    fdhs: list[Fdh] = []
+    cases: list[SpliceCase] = []
+    splitters: list[Splitter] = []
+    onts: list[Ont] = []
+    hub_case = {h: f"SC-{i}" for i, grp in enumerate(cases_of, start=1) for h in grp}
+    hub_splitters = {}
+    for name, _, area in hubs:
+        drops = sum(len(x[2]) for x in area)
+        hub_splitters[name] = len(_shares(drops, per_splitter))
+
+    # 4. feeders
+    feeder_m: dict[str, float] = {}
+    for i, group in enumerate(cases_of, start=1):
+        sc = f"SC-{i}"
+        f2s = []
+        for h in group:
+            r = g.route(sc, h)
+            working = hub_splitters[h]
+            cables.append(Cable(f"F2-{h.split('-')[1]}", "F2", sc, h, r.edges,
+                                _count(working, spare_pct, counts), working, meters(r.edges),
+                                nodes=r.nodes))  # fmt: skip
+            f2s.append(cables[-1])
+        r = g.route(co, sc)
+        working = sum(c.working for c in f2s)
+        f1 = Cable(f"F1-{i}", "F1", co, sc, r.edges, _count(working, spare_pct, counts),
+                   working, meters(r.edges), nodes=r.nodes)  # fmt: skip
+        cables.insert(len(cables) - len(f2s), f1)
+        for c in f2s:
+            feeder_m[c.b] = round(f1.length_m + c.length_m, 1)
+        cases.append(SpliceCase(sc, g.nodes[sc], at[case_nodes[i - 1]].at[:2], tuple(group)))
+
+    # 5. distribution, splitters, ports and drops
+    port = 0
+    for name, _, area in hubs:
+        number = name.split("-")[1]
+        tree = g.tree(name)
+        fat_names = [names[id(x)] for x in area]
+        fat_node = {f: g.nodes[f] for f in fat_names}
+        children: dict[str, list[tuple[str, Edge]]] = defaultdict(list)
+        below: dict[str, int] = defaultdict(int)
+        for f in fat_names:
+            nd = fat_node[f]
+            below[nd] += 1
+            route = g.route(name, f)
+            got = tree[nd][0]
+            if got > route.length_mm:  # pragma: no cover (one search, one answer)
+                problems.append(
+                    Problem(
+                        "route",
+                        f"{f}: the hub's tree reaches it in {got} mm, "
+                        f"the engine's route in {route.length_mm} mm.",
+                        (f,),
+                    )
+                )
+            while (e := tree[nd][1]) is not None:
+                up = e.other(nd)
+                if (nd, e) not in children[up]:
+                    children[up].append((nd, e))
+                    below.setdefault(up, 0)
+                nd = up
+        for nd in sorted(below, key=lambda m: -tree[m][0]):
+            for kid, _ in children[nd]:
+                below[nd] += below[kid]  # nodes come deepest first, so each child is done
+        fats_at: dict[str, list[str]] = defaultdict(list)
+        for f in fat_names:
+            fats_at[fat_node[f]].append(f)
+        root = g.nodes[name]
+        serial = 0
+        splices_to: dict[str, int] = {}
+        dist_m: dict[str, float] = {}
+        starts = [
+            (kid, e, "", 1) for kid, e in sorted(children[root], key=lambda t: (-below[t[0]], t[0]))
+        ]
+        for f in fats_at.get(root, []):  # a FAT at the hub itself
+            splices_to[f], dist_m[f] = 2, 0.0
+        while starts:
+            node, edge, parent, splices = starts.pop(0)
+            serial += 1
+            cname = f"D-{number}.{serial}"
+            edges, served, path_nodes = [edge], [], [edge.other(node), node]
+            here = node
+            while True:
+                for f in fats_at.get(here, []):
+                    served.append(f)
+                    splices_to[f] = splices + 1
+                    dist_m[f] = meters(g.path(name, tree, here))
+                kids = sorted(children[here], key=lambda t: (-below[t[0]], t[0]))
+                if not kids:
+                    break
+                for kid, e in kids[1:]:
+                    starts.append((kid, e, cname, splices + 1))
+                here, nxt = kids[0]
+                edges.append(nxt)
+                path_nodes.append(here)
+            working = fat_ports * below[node]
+            cables.append(Cable(cname, "distribution", parent or name, served[-1], tuple(edges),
+                                _count(working, spare_pct, counts), working, meters(edges),
+                                parent, tuple(served), tuple(path_nodes)))  # fmt: skip
+        # splitters in FAT order, then ports
+        ordered = sorted(fat_names, key=lambda f: (tree[fat_node[f]][0], f))
+        slots = [(f, k, pid) for f in ordered for k, pid in enumerate(
+            [p.id for p in next(x for x in area if names[id(x)] == f)[2]], start=1)]  # fmt: skip
+        names_s, k = [], 0
+        for s_i, size in enumerate(_shares(len(slots), per_splitter), start=1):
+            sname = f"{name}/S{s_i}"
+            olt_i, port_i = divmod(port, per_olt)
+            olt_port = f"OLT-{olt_i + 1}/{port_i + 1}"
+            port += 1
+            these = slots[k : k + size]
+            k += size
+            ont_names = []
+            for out, (f, fport, pid) in enumerate(these, start=1):
+                route = g.route(f, pid)
+                parcel = parcels[pid]
+                oname = f"ONT-{pid}"
+                ont_names.append(oname)
+                onts.append(Ont(oname, pid, parcel.address, f, fport, name, sname, out,
+                                olt_port, feeder_m[name], dist_m[f], meters(route.edges),
+                                splices_to[f], ""))  # fmt: skip
+                cables.append(Cable(f"DR-{pid}", "drop", f, pid, route.edges, 1, 1,
+                                    meters(route.edges), nodes=route.nodes))  # fmt: skip
+            splitters.append(Splitter(sname, name, olt_port, tuple(ont_names)))
+            names_s.append(sname)
+        for x in area:
+            fats.append(Fat(names[id(x)], g.nodes[names[id(x)]], x[1], x[0],
+                            tuple(p.id for p in x[2]), name))  # fmt: skip
+        fdhs.append(Fdh(name, g.nodes[name], at[hub_node[name]].at[:2], tuple(ordered),
+                        tuple(names_s), hub_case[name]))  # fmt: skip
+
+    # 6. addresses: a subnet per OLT with an address for every splitter output it feeds
+    olts = math.ceil(port / per_olt)
+    needs = [Need(f"OLT-{i} ONTs", hosts=min(per_olt, port - (i - 1) * per_olt) * split,
+                  vlan=vlan + i - 1, growth_pct=0) for i in range(1, olts + 1)]  # fmt: skip
+    plan = allocate(block, needs)
+    nets = {s.name.split()[0]: ipaddress.ip_network(s.network) for s in plan.subnets}
+    by_name = {}
+    for o in onts:
+        olt_name, port_no = o.olt_port.split("/")
+        net = nets[olt_name]
+        ip = net.network_address + 2 + (int(port_no) - 1) * split + (o.output - 1)
+        by_name[o.name] = Ont(**{**o.__dict__, "ip": str(ip)})
+    onts = [by_name[o.name] for o in sorted(onts, key=lambda o: o.parcel)]
+    for c in cables:
+        if c.level != "drop" and c.working > usable(c.fibers, spare_pct):  # pragma: no cover
+            problems.append(Problem("capacity", f"{c.name} works {c.working} of {c.fibers} "
+                                    "fibers, past its spare share.", (c.name,)))  # fmt: skip
+    return FtthDesign(site, g, fats, fdhs, cases, splitters, cables, onts, olts, pon_class,
+                      split, plan, problems)  # fmt: skip
+
+
+def _mean(points) -> Point:
+    xs, ys = zip(*points, strict=True)
+    return (sum(xs) / len(xs), sum(ys) / len(ys))
+
+
+CABLE_HEADER = ("Cable", "Level", "From", "To", "Fibers", "Working", "Length (m)")
+
+
+def cable_schedule(d: FtthDesign, *, drops: bool = False) -> list[tuple]:
+    """The cable schedule: each cable's name, level, ends, fiber count, working fibers and
+    length with slack (``CABLE_HEADER``), drops left out unless asked for.
+
+    Parameters
+    ----------
+    d
+        The design.
+    drops
+        Whether to list the drops.
+
+    Returns
+    -------
+    list[tuple]
+        The rows.
+    """
+    return [(c.name, c.level, c.a, c.b, c.fibers, c.working, f"{c.length_m:.0f}")
+            for c in d.cables if drops or c.level != "drop"]  # fmt: skip
+
+
+SPLITTER_HEADER = ("Splitter", "Hub", "OLT port", "ONTs", "Spare outputs", "Feeder (m)",
+                   "Farthest ONT (m)")  # fmt: skip
+
+
+def splitter_schedule(d: FtthDesign) -> list[tuple]:
+    """Each splitter's hub, OLT port, ONTs, spare outputs, feeder length and farthest ONT
+    (``SPLITTER_HEADER``).
+
+    Parameters
+    ----------
+    d
+        The design.
+
+    Returns
+    -------
+    list[tuple]
+        The rows.
+    """
+    onts = {o.name: o for o in d.onts}
+    return [(s.name, s.fdh, s.olt_port, len(s.onts), d.split - len(s.onts),
+             f"{onts[s.onts[0]].feeder_m:.0f}",
+             f"{max(onts[o].length_m for o in s.onts):.0f}") for s in d.splitters]  # fmt: skip
+
+
+ONT_HEADER = ("ONT", "Address", "FAT/port", "Splitter/output", "OLT port", "Length (m)",
+              "Loss down (dB)", "Margin down (dB)", "IP")  # fmt: skip
+
+
+def ont_schedule(d: FtthDesign, budgets: dict[str, OntBudget] | None = None) -> list[tuple]:
+    """Each ONT's address, FAT port, splitter output, OLT port, fiber length, the most it
+    loses downstream and the margin left, and its management address (``ONT_HEADER``).
+
+    Parameters
+    ----------
+    d
+        The design.
+    budgets
+        The budgets, from ``d.budgets()`` when None.
+
+    Returns
+    -------
+    list[tuple]
+        The rows, by parcel.
+    """
+    b = budgets if budgets is not None else d.budgets()
+    return [
+        (
+            o.name,
+            o.address,
+            f"{o.fat}/{o.fat_port}",
+            f"{o.splitter}/{o.output}",
+            o.olt_port,
+            f"{o.length_m:.0f}",
+            f"{b[o.name].downstream.max_loss_db:.2f}",
+            f"{b[o.name].downstream.sensitivity_margin_db:.2f}",
+            o.ip,
+        )
+        for o in d.onts
+    ]

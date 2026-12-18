@@ -83,6 +83,14 @@
               "site": {
                 "type": "string"
               },
+              "splices": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "connectors": {
+                "type": "integer",
+                "minimum": 0
+              },
               "split": {
                 "type": "string"
               },
@@ -148,6 +156,14 @@
               },
               "site": {
                 "type": "string"
+              },
+              "splices": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "connectors": {
+                "type": "integer",
+                "minimum": 0
               }
             }
           }

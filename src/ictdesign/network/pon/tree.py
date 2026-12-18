@@ -144,8 +144,9 @@ def ont_losses(g: Graph, root: Hashable = "olt", *, pon_class: str = "gpon-b-plu
                margin_db: float = DEFAULT_MARGIN_DB,
                write: bool = True) -> dict[Hashable, OntLoss]:  # fmt: skip
     """The link attenuation from ``root`` to every ONT (``role == "ont"``): fiber over the path's
-    ``length_m``, ``splices_per_run`` on each run, a connector pair at each end and
-    ``connectors_per_splitter`` at each splitter, the splitters' insertion loss (the most
+    ``length_m``, ``splices_per_run`` on each run (or the leg's own ``splices``), a connector
+    pair at each end, ``connectors_per_splitter`` at each splitter and a leg's own
+    ``connectors``, the splitters' insertion loss (the most
     ITU-T G.671 clause 6.6 allows a ``split`` of ``"1:n"`` or ``"2:n"`` at the wavelength, for
     the node's ``reach``, or its own ``insertion_loss_db``: a tap or an unbalanced splitter,
     which G.671 sets no values for, needs one), plus the cable margin; checked against the
@@ -169,7 +170,7 @@ def ont_losses(g: Graph, root: Hashable = "olt", *, pon_class: str = "gpon-b-plu
     end_connectors
         The connectors at the two ends.
     splices_per_run
-        The splices on each run.
+        The splices on each run (a leg's own ``splices``, from ``Odn``, wins).
     margin_db
         The cable margin.
     write
@@ -229,11 +230,14 @@ def _path_loss(g: Graph, path, meters: float, wavelength_nm: int, *,
                margin_db: float, budget_db: float) -> LossResult:  # fmt: skip
     """The most a path loses: fiber, connectors, splices, splitters and margin."""
     losses = _splitter_losses(g, path, wavelength_nm)
+    edges = _edge_map(g)
+    legs = [edges[a, b] for a, b in itertools.pairwise(path)]
     try:
         return calculate_loss(LossInput(
             wavelength_nm=wavelength_nm, length_km=meters / 1000,
-            connector_count=end_connectors + connectors_per_splitter * len(losses),
-            splice_count=splices_per_run * (len(path) - 1),
+            connector_count=(end_connectors + connectors_per_splitter * len(losses)
+                             + sum(int(x.get("connectors", 0)) for x in legs)),
+            splice_count=sum(int(x.get("splices", splices_per_run)) for x in legs),
             other_loss_db=sum(losses),
             margin_db=margin_db, budget_db=budget_db,
         ))  # fmt: skip
