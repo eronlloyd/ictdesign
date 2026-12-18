@@ -118,8 +118,8 @@ def test_bad_settings():
     with pytest.raises(PlanningError, match="oob"):
         tray_capacity("dgx-gb300", sus=1, oob="floor")
     with pytest.raises(PlanningError, match="rack_kw"):
-        tray_capacity("dgx-rubin-nvl8", sus=1)
-    assert tray_capacity("dgx-rubin-nvl8", sus=1, rack_kw=60).rack_kw == 60
+        tray_capacity("amd-helios", sus=1)
+    assert tray_capacity("amd-helios", sus=1, rack_kw=60).rack_kw == 60
 
 
 def _su_in_a_row(per, spine_at, **kw):
