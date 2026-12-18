@@ -496,7 +496,7 @@ def design_from_text(text: str, name: str = "") -> dict:
 
 # --- rules -------------------------------------------------------------------------------------
 
-RULES = ("identifiers", "polarity")
+RULES = ("identifiers", "polarity", "conventions")
 
 
 def _identifier_rules() -> dict:
@@ -553,14 +553,15 @@ def _polarity_rules() -> dict:
 
 
 def rules(topic: str) -> dict:
-    """The naming and polarity rules the checks apply, as data: ``identifiers`` (the
-    ANSI/TIA-606 forms with an example of each) or ``polarity`` (the TIA-568.3 methods, how
-    each part moves a lane, and the problems a channel can have).
+    """The rules the checks apply, as data: ``identifiers`` (the ANSI/TIA-606 forms with an
+    example of each), ``polarity`` (the TIA-568.3 methods, how each part moves a lane, and the
+    problems a channel can have) or ``conventions`` (the design conventions, what enforces
+    each, and the profiles that change them: ``ictdesign.conventions``).
 
     Parameters
     ----------
     topic
-        ``identifiers`` or ``polarity``.
+        ``identifiers``, ``polarity`` or ``conventions``.
 
     Returns
     -------
@@ -573,9 +574,15 @@ def rules(topic: str) -> dict:
     {'form': 'fs.xy-r:p', 'example': '1DC.AD02-35:01'}
     >>> rules("polarity")["methods"]["U2"]["apc_problems"]
     ['polish', 'polish']
+    >>> rules("conventions")["conventions"]["pathways"][0]["slug"]
+    'swept-fittings'
     """
     if topic not in RULES:
         raise ApiError(f"No rules “{topic}”: the topics are {', '.join(RULES)}.")
+    if topic == "conventions":
+        from . import conventions
+
+        return conventions.rules()
     return _identifier_rules() if topic == "identifiers" else _polarity_rules()
 
 
