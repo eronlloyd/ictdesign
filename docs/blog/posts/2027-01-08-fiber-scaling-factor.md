@@ -660,6 +660,75 @@ link's channel. The patch fields also take rack units and ports at both ends, wh
 planner doesn't count yet. Trunks pay off at high fiber counts, on a route with room for their
 bends, where the optic's loss budget has the margin.
 
+### Pulled, not placed: the pulling grip
+
+A cord or trunk laid into an open tray from above can fill it to the design fill. A
+pre-terminated trunk that has to be *pulled* through the tray, past hangers, under the tray
+above, through a covered stretch or a fitting, drags its connectors inside a pulling grip
+several times the cable's diameter. The last trunk pulled has to pass over every cable already
+in the tray, so a pulled tray is sized for the grip's clearance, not only for the cables'
+area. Fill tables leave this out, as they leave out abandoned cable and slack coils.
+
+The new [`pathways.grips`](../../reference/pathways/grips.md) module takes a maker's published
+grip where there is one ([`data/pulling_grips.toml`](../../reference/data/pulling_grips.md)),
+and otherwise estimates one from the connectors it holds: their area over a packing of 0.75,
+plus the cable, plus the grip's wall. Without credit for staggered legs the estimate is at or
+above every published grip, and it lands on the one maker's figure for an unstaggered 144-fiber
+trunk:
+
+```pycon
+>>> from ictdesign.pathways.grips import grip_od_mm, published_grips, pulled_fill, sleeve_fill
+>>> grip = grip_od_mm(144, 12.5)
+>>> grip
+51.7
+>>> [(g.slug, g.grip_od_mm) for g in published_grips(144)]
+[('leviton-optx-unity-144', 50.8), ('corning-plug-play-indoor-outdoor-12-288', 63.5)]
+
+```
+
+Makers publish the smallest duct a grip goes through at 1.32 to 1.56 times its diameter, so
+the grip needs about 4/3 of its diameter clear. A tray at 50 % fill is taken as full to its
+depth, so the pile rises with the fill, and the grip must pass between the pile and the rail.
+In a sleeve the grip needs a clear circle:
+
+```pycon
+>>> for depth_mm in (101.6, 152.4):
+...     print(f"{depth_mm:g} mm deep tray: pulled fill at most {pulled_fill(depth_mm, grip):.1%}")
+101.6 mm deep tray: pulled fill at most 16.1%
+152.4 mm deep tray: pulled fill at most 27.4%
+>>> for inner_mm in (76.2, 101.6):
+...     print(f"{inner_mm:g} mm sleeve: fill at most {sleeve_fill(inner_mm, grip):.0%}")
+76.2 mm sleeve: fill at most 18%
+101.6 mm sleeve: fill at most 54%
+
+```
+
+So a 4 in basket that would take 144-fiber trunks at the 25 % target laid in takes them only
+to 16 % pulled. `tray_capacity(pulled=True)` applies it to the MDA route (give `grip_od_mm`
+from the assembly's data sheet when you have it, and `headroom_mm` where the grip can ride
+above the rail):
+
+```pycon
+>>> for depth_mm in (101.6, 152.4):
+...     for pulled in (False, True):
+...         r = tray_capacity("dgx-gb300", sus=8, tray="basket", mda="edge-mtp-trunk-144",
+...                           depth_mm=depth_mm, pulled=pulled).route("mda")
+...         how = "pulled" if pulled else "laid in"
+...         print(f"{depth_mm:g} mm, {how:<7} {r.width_in} in x {r.levels} at {r.fill_pct}%")
+101.6 mm, laid in 36 in x 2 at 20.9%
+101.6 mm, pulled  36 in x 3 at 13.9%
+152.4 mm, laid in 24 in x 2 at 20.9%
+152.4 mm, pulled  24 in x 2 at 20.9%
+
+```
+
+Pulled through 4 in basket, the same trunks need a third tray. In 6 in basket the grip clears
+the design fill and nothing changes, which is the cheaper fix: buy depth, lay the trunks in
+from above, or stagger the legs (one maker's 288-fiber trunk with staggered legs pulls a grip
+only 6 mm larger than its unstaggered 144-fiber one). The model is ours, from published grip and
+duct sizes, not a maker's rule; a sharp fitting or a hanger rod can stop a grip that the
+clearance passes.
+
 ## What NVIDIA documents and what we inferred
 
 | | Source |
@@ -674,6 +743,8 @@ bends, where the optic's loss budget has the margin.
 | 25 % initial fill, 50 % maximum, 6 in of depth | TIA-569 and BICSI practice as secondary sources describe them, which `pathways.tray` applies; check the edition a project designs to |
 | Basket working load by width | One maker's table, in [`data/basket_loads.toml`](../../reference/data/basket_loads.md) |
 | Abandoned cable removal | NEC 770.25 and 800.25 |
+| Pulling grip sizes and the smallest duct they pass | Two makers' data sheets and a generic specification, in [`data/pulling_grips.toml`](../../reference/data/pulling_grips.md) |
+| Grip size estimate, 4/3 clearance, the pile rising with fill | **Inferred**: our geometry, checked against the published grips |
 | The fiber scaling factor: cables, fibers and tray per MW | **Inferred**: our arithmetic on the counts above, not an NVIDIA figure |
 | The tier limit, 2 x (k / 2)^T | **Inferred**: the standard capacity of a non-blocking fat tree |
 | One cable per GPU per plane per tier holding for future generations | **Inferred** from the six published so far |
@@ -685,11 +756,10 @@ The rack loads are design maxima; a hall planned on average load gets more MW pe
 
 ## What's next
 
-The fiber scaling factor, `Derating`, `switch_racks()` and the per-route planner ship in 0.7,
-with a tray capacity planner on the tools site to follow. Next on the list: a check for
-pre-terminated assemblies that must be pulled rather than laid in, where the pulling grip,
-not the cable, sets what a sleeve or covered stretch can take; and a follow-up post on what
-co-packaged optics do to the factor, as switches shed their transceivers and NVLink starts to
+The fiber scaling factor, `Derating`, `switch_racks()`, the pulling grip check and the
+per-route planner ship in 0.7, with a tray capacity planner on the tools site to follow. Next on
+the list: patch fields' rack units and ports at both ends of a trunk, and a follow-up post on
+what co-packaged optics do to the factor, as switches shed their transceivers and NVLink starts to
 leave the rack on fiber. See the [roadmap](../../roadmap.md).
 
 ## Learn more

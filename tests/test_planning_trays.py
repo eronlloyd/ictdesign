@@ -302,3 +302,34 @@ def test_basket_load_from_the_makers_rating():
     r = basket_rating(in_to_mm(24))
     assert r.rating_kg_per_m == pytest.approx(91.7 * 10 / 9.80665)
     assert basket_rating(in_to_mm(30)) is None  # wider than any rated basket
+
+
+def test_pulled_trunks_hold_a_shallow_tray_to_the_grips_clearance():
+    laid = tray_capacity("dgx-gb300", sus=8, mda="edge-mtp-trunk-144", tray="basket")
+    pulled = tray_capacity("dgx-gb300", sus=8, mda="edge-mtp-trunk-144", tray="basket",
+                           pulled=True)  # fmt: skip
+    a, b = laid.route("mda"), pulled.route("mda")
+    assert b.tray_area_mm2 > a.tray_area_mm2 * 1.5
+    assert b.fill_pct < 0.17 * 100
+    assert laid.route("row") == pulled.route("row")
+    assert any("pulled" in n and "holds the MDA route" in n for n in pulled.notes)
+
+
+def test_a_deep_tray_leaves_the_design_fill_for_a_pulled_trunk():
+    kw = {"sus": 8, "mda": "edge-mtp-trunk-144", "tray": "basket", "depth_mm": 152.4}
+    assert (tray_capacity("dgx-gb300", pulled=True, **kw).route("mda")
+            == tray_capacity("dgx-gb300", **kw).route("mda"))  # fmt: skip
+
+
+def test_a_published_grip_overrides_the_estimate():
+    p = tray_capacity("dgx-gb300", sus=8, mda="edge-mtp-trunk-144", pulled=True,
+                      grip_od_mm=50.8)  # fmt: skip
+    assert any("50.8 mm grip (given)" in n for n in p.notes)
+
+
+def test_pulled_needs_a_trunk_and_room_for_its_grip():
+    with pytest.raises(PlanningError, match="trunk"):
+        tray_capacity("dgx-gb300", sus=8, pulled=True)
+    with pytest.raises(PlanningError, match="can't pass"):
+        tray_capacity("dgx-gb300", sus=8, mda="edge-mtp-trunk-144", pulled=True,
+                      depth_mm=50.8)  # fmt: skip

@@ -55,6 +55,7 @@ from ..network.frontend import ethernet_counts, superpod_ethernet
 from ..network.rail import RailError, fabric_counts, superpod, superpods
 from ..network.topology import optic as optic_row
 from ..optical.components import PLANNING_CONNECTION_DB
+from ..pathways import grips
 from ..pathways import tray as trays
 from ..precision import EPS
 from ..units import in_to_mm
@@ -466,7 +467,9 @@ def tray_capacity(ra: str, *, mw: float | None = None, sus: int | None = None,
                   ethernet_ports: int | None = None, rack_kw: float | None = None,
                   load_factor: float = 1.0, ends_m: float = 3.0,
                   slack_m: float = 2.0, derating: Derating | None = None,
-                  fabric_cord: str = "mpo12-cord") -> TrayPlan:  # fmt: skip
+                  fabric_cord: str = "mpo12-cord", pulled: bool = False,
+                  grip_od_mm: float | None = None,
+                  headroom_mm: float = 0.0) -> TrayPlan:  # fmt: skip
     """The tray a fabric of ``data/superpods.toml`` takes, per route class.
 
     Parameters
@@ -511,6 +514,15 @@ def tray_capacity(ra: str, *, mw: float | None = None, sus: int | None = None,
     fabric_cord
         The cord of ``data/fabric_cords.toml`` each fiber link and node Ethernet port takes
         (NVIDIA's 3.0 mm MPO-12 by default; ``"mpo8-cord-2mm"`` for a 2.0 mm 8-fiber cord).
+    pulled
+        The MDA trunks are pulled through the tray, not laid in: the last trunk's pulling
+        grip must pass over the cables already there, which holds the route's fill to
+        ``pathways.grips.pulled_fill`` where that is below the design fill.
+    grip_od_mm
+        The trunk's pulling grip, from its maker; estimated from its connectors
+        (``pathways.grips.grip_od_mm``, conservative) when not given.
+    headroom_mm
+        Clear height above the tray's rail the grip may ride in (0: inside the rails).
 
     Returns
     -------
@@ -521,7 +533,8 @@ def tray_capacity(ra: str, *, mw: float | None = None, sus: int | None = None,
     ------
     PlanningError
         Neither or both of ``mw`` and ``sus``, an unknown setting, no rack power, or slack coils
-        tighter than the cord's bend radius.
+        tighter than the cord's bend radius, ``pulled`` without a trunk, or a grip that
+        can't pass the empty tray.
     """
     if mda == "mpo12-cord":
         mda = "cord"
@@ -573,12 +586,13 @@ def tray_capacity(ra: str, *, mw: float | None = None, sus: int | None = None,
     fabric_reach = float(fabric_optic["reach_m"])
     routes = []
 
-    def load(name, per, parts, reach):
+    def load(name, per, parts, reach, fill=None):
         m = derating.slack_multiplier
         lines = [CableLine.custom(od, math.ceil(n * m), weight_kg_per_m=wt, label=label)
                  for label, n, od, wt in parts if n]  # fmt: skip
         area = sum(math.pi / 4 * od**2 * n for _, n, od, _ in parts)
-        w_in, levels, pct = _fit(area * m, live_fill, depth_mm, tray, lines)
+        at = live_fill if fill is None else min(live_fill, fill)
+        w_in, levels, pct = _fit(area * m, at, depth_mm, tray, lines)
         pct = round(pct + derating.abandoned_fraction * 100, 1)
         weight = sum(n * wt for _, n, _, wt in parts if wt) * m / levels
         usable = horizontal = None
@@ -587,7 +601,7 @@ def tray_capacity(ra: str, *, mw: float | None = None, sus: int | None = None,
             horizontal = round(usable - 2 * ends_m - slack_m, 1)
         routes.append(RouteLoad(
             name, per, tuple((label, n, od) for label, n, od, _ in parts if n), round(area, 1),
-            round(area * m / live_fill, 1), w_in, in_to_mm(w_in), levels, pct, round(weight, 2),
+            round(area * m / at, 1), w_in, in_to_mm(w_in), levels, pct, round(weight, 2),
             reach, usable, horizontal))  # fmt: skip
 
     # Row: one SU's node cables at its network rack.
@@ -619,6 +633,10 @@ def tray_capacity(ra: str, *, mw: float | None = None, sus: int | None = None,
         except Exception as e:
             notes.append(f"Ethernet uplinks not counted: {e}")
     fibers_per_link = fabric_optic["lit_fibers"]
+    mda_fill = None
+    if pulled and mda == "cord":
+        raise PlanningError("pulled applies to trunk assemblies; cords are laid in: give a "
+                            "trunk for mda.")  # fmt: skip
     if mda == "cord":
         parts = [(f"spine links ({row['optic']})", c.spine_links, fiber.od_mm,
                   fiber.weight_kg_per_m), ("Ethernet uplinks", up, fiber.od_mm,
@@ -650,12 +668,24 @@ def tray_capacity(ra: str, *, mw: float | None = None, sus: int | None = None,
         if trunk.listing in (None, "", "outdoor"):
             notes.append(f"{trunk.slug} is not listed for indoor use: a hall tray needs an "
                          "OFNR or OFNP cable (NEC 770.113)")  # fmt: skip
+        if pulled:
+            grip = grip_od_mm or grips.grip_od_mm(trunk.fibers, trunk.od_mm)
+            mda_fill = grips.pulled_fill(depth_mm, grip, headroom_mm=headroom_mm)
+            if mda_fill <= 0:
+                raise PlanningError(f"A {grip:g} mm pulling grip can't pass a {depth_mm:g} "
+                                    "mm deep tray: lay the trunks in, or give "
+                                    "headroom_mm.")  # fmt: skip
+            how = "given" if grip_od_mm else "estimated from its connectors"
+            held = (f"holds the MDA route to {mda_fill:.1%} fill" if mda_fill < live_fill
+                    else "leaves the design fill")  # fmt: skip
+            notes.append(f"MDA trunks pulled: a {grip:g} mm grip ({how}) must pass over the "
+                         f"laid cables, which {held}")  # fmt: skip
         if trunk.min_bend_radius_mm:
             notes.append(f"{trunk.slug} bends no tighter than {trunk.min_bend_radius_mm:g} mm "
                          "installed: check the tray's fittings")  # fmt: skip
-    load("mda", "fabric", parts, fabric_reach)
+    load("mda", "fabric", parts, fabric_reach, mda_fill)
     if c.core_links:
-        load("core", "fabric", core, fabric_reach)
+        load("core", "fabric", core, fabric_reach, mda_fill)
     return TrayPlan(ra, sus, racks, gpus, round(racks * kw / 1000, 3), kw, fill_fraction,
                     c.node_links, c.spine_links, c.core_links, tuple(routes),
                     tuple(notes), derating)  # fmt: skip

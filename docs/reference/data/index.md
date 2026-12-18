@@ -77,6 +77,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`pole_hardware.toml`](pole_hardware.md) | bolt, part | 27 |  |
 | [`pole_loading.toml`](pole_loading.md) | class_load, grade | 15 | provisional |
 | [`pon.toml`](pon.md) | system, class, differential_distance, band, coexistence_element | 28 |  |
+| [`pulling_grips.toml`](pulling_grips.md) | grip | 9 |  |
 | [`racks.toml`](racks.md) | role, rack_type, device_type, module_type | 45 |  |
 | [`rf_bands.toml`](rf_bands.md) | band | 22 | provisional |
 | [`rf_cables.toml`](rf_cables.md) | cable | 7 | provisional |
