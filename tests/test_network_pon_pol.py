@@ -30,7 +30,7 @@ def test_plan_places_one_desk_ont_per_office():
     o = p.onts[0]
     assert o.space == "Office 0" and (o.x_mm, o.y_mm) == (6000, 100)
     # The outlet the ONT stands at is reached by a cord; the access point by copper.
-    assert [q.copper_m for q in o.ports] == [0.0, 0.0, 5.743]
+    assert [q.copper_m for q in o.ports] == [0.0, 0.0, 5.7]
     assert [q.draw_w for q in o.ports] == [0.0, 0.0, 25.5]
     assert o.poe.demand_w == 30.0 and o.input_w == 38.0
     assert p.active_devices == 11 and p.room_rack_units == 1

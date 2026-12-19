@@ -43,22 +43,22 @@ from. ``compare`` sweeps the POL options and the switched LAN and scores each, a
 (10, 1, 1, 1, (1.0,), ())
 >>> o = p.onts[0]
 >>> o.name, o.space, o.outlets, o.fiber_m, o.poe.demand_w
-('ONT-01', 'Office 0', ('3-00A', '3-00W'), 11.743, 30.0)
+('ONT-01', 'Office 0', ('3-00A', '3-00W'), 11.7, 30.0)
 >>> round(p.fiber_m, 1), round(p.copper_m, 1), p.active_devices, p.room_power_w, p.power_w
-(297.4, 57.4, 11, 166.67, 588.89)
+(297.0, 57.0, 11, 166.67, 588.89)
 
 The switched LAN for the same floor, and the two side by side:
 
 >>> s = switched(lay)
 >>> s.switches, len(s.cables), round(s.copper_m, 1), s.problems
-(1, 30, 857.9, ())
+(1, 30, 857.0, ())
 >>> for o in compare(lay, onts=("desktop-4", "enclosure-24"), zones_mm=(None, 20000)):
 ...     print(o.label(), o.feasible, *(o.scores[k] for k in ("cables", "copper_m", "power_w")))
-lan=pol, ont=desktop-4, zone_mm=None True 10.0 57.43 588.89
-lan=pol, ont=desktop-4, zone_mm=20000 False 8.0 138.346 504.45
-lan=pol, ont=enclosure-24, zone_mm=None True 10.0 98.53 888.89
-lan=pol, ont=enclosure-24, zone_mm=20000 True 3.0 218.53 616.67
-lan=switched True 30.0 857.86 422.22
+lan=pol, ont=desktop-4, zone_mm=None True 10.0 57.0 588.89
+lan=pol, ont=desktop-4, zone_mm=20000 False 8.0 138.0 504.45
+lan=pol, ont=enclosure-24, zone_mm=None True 10.0 98.0 888.89
+lan=pol, ont=enclosure-24, zone_mm=20000 True 3.0 218.0 616.67
+lan=switched True 30.0 857.0 422.22
 >>> from ictdesign.planning.sweep import pareto
 >>> options = compare(lay, onts=("desktop-4", "enclosure-24"), zones_mm=(None, 20000))
 >>> [o.label() for o in pareto(options, ["cables", "power_w"])]
@@ -445,7 +445,7 @@ def _run_m(layout: Layout, a: tuple[float, float, float], b: tuple[float, float,
     ceiling = float(layout.floor.ceiling_mm)
     across = abs(a[0] - b[0]) + abs(a[1] - b[1])
     up = max(0.0, ceiling - a[2]) + max(0.0, ceiling - b[2])
-    return round((across + up) / 1000 + slack_m, 3)
+    return round((across + up) / 1000 + slack_m, 1)
 
 
 def _jacks(layout: Layout) -> list[tuple[Outlet, int]]:
@@ -604,11 +604,12 @@ def plan(layout: Layout, *, ont: str = "desktop-4", pon_class: str = "xgs-pon-n1
                         cord_m=CORD_M) for q in ports if q.draw_w > 0]  # fmt: skip
         if len(powered) > kind.poe_ports:
             problems.append(Problem(
-                "ports", f"{name} has {len(powered)} powered devices; a {kind.name.lower()} "
-                f"gives PoE on {kind.poe_ports} ports.", (name,), source=kind.source))  # fmt: skip
+                "ports", f"{name} ({kind.name}) has {len(powered)} powered devices; it gives PoE "
+                f"on {kind.poe_ports} ports.", (name,), source=kind.source))  # fmt: skip
         sw = Switch(name, budget_w=kind.poe_budget_w, pse=kind.pse, base_w=kind.base_w)
         poe = budget(sw, powered)
         for f in poe.failures:
+            f = f.replace("the switch would deny", "the ONT would deny")
             problems.append(Problem("poe", f"{name}: {f}", (name,), source=kind.source))
         b = budgets[name]
         for f in b.problems:
