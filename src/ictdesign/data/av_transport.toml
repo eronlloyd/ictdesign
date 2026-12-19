@@ -1,0 +1,115 @@
+# Signal transports for A/V systems: the cables and extenders that carry each kind of A/V
+# signal, and the longest run of each a design plans on. Read by ictdesign.av.signal.
+#
+# [[transport]]: a generic transport: the signal it carries (signal, matching a port's signal
+# in av.signal), the medium, and the longest run (max_length_m) to plan on for the stated
+# resolution or rate. These are planning values typical of the transport's specification and
+# of maker guidance, not quoted limits; a design takes the maker's figure for the parts it
+# uses, which is often shorter.
+#
+# [[label]]: how av.signal numbers cables when a link gives no name (prefix and digits),
+# following the practice ANSI/AVIXA F501.01 describes: one unique number per cable, marked at
+# both ends with the device and port at each end. The standard's text is not reproduced.
+#
+# Every value here is pending validation (#411).
+
+[[transport]]
+slug = "hdmi-passive"
+name = "HDMI cable, passive"
+signal = "hdmi"
+medium = "copper"
+max_length_m = 5
+source = "ictdesign.dev planning value for passive high speed HDMI cable at 4K (18 Gbit/s), typical of maker guidance; not from the HDMI specification text; needs validation (#411)"
+
+[[transport]]
+slug = "hdmi-aoc"
+name = "HDMI active optical cable"
+signal = "hdmi"
+medium = "fiber"
+max_length_m = 50
+source = "ictdesign.dev planning value typical of maker data for HDMI active optical cables; use the maker's length; needs validation (#411)"
+
+[[transport]]
+slug = "displayport-passive"
+name = "DisplayPort cable, passive"
+signal = "displayport"
+medium = "copper"
+max_length_m = 3
+source = "ictdesign.dev planning value for passive DisplayPort cable at HBR3 rates, typical of maker guidance; needs validation (#411)"
+
+[[transport]]
+slug = "hdbaset"
+name = "HDBaseT over category 6A"
+signal = "hdbaset"
+medium = "twisted pair"
+max_length_m = 100
+source = "HDBaseT Alliance specification reach of 100 m over category cable, as the Alliance publishes it; extenders vary; needs validation (#411)"
+
+[[transport]]
+slug = "hdbaset-class-b"
+name = "HDBaseT, class B extender"
+signal = "hdbaset"
+medium = "twisted pair"
+max_length_m = 70
+source = "ictdesign.dev planning value for reduced-reach (class B) HDBaseT extenders at 1080p, typical of maker data; needs validation (#411)"
+
+[[transport]]
+slug = "sdi-3g"
+name = "3G-SDI over coax"
+signal = "sdi"
+medium = "coax"
+max_length_m = 100
+source = "ictdesign.dev planning value for 3G-SDI over RG6-class coax, typical of maker cable data under SMPTE ST 424; needs validation (#411)"
+
+[[transport]]
+slug = "usb-2"
+name = "USB 2.0 cable, passive"
+signal = "usb"
+medium = "copper"
+max_length_m = 5
+source = "USB 2.0 passive cable length commonly given as 5 m; ictdesign.dev planning value; needs validation (#411)"
+
+[[transport]]
+slug = "usb-3"
+name = "USB 3 cable, passive"
+signal = "usb"
+medium = "copper"
+max_length_m = 3
+source = "ictdesign.dev planning value for passive USB 3 cable, typical of maker guidance; needs validation (#411)"
+
+[[transport]]
+slug = "line-audio"
+name = "Balanced line-level audio cable"
+signal = "line-audio"
+medium = "copper"
+max_length_m = 300
+source = "ictdesign.dev design-practice value for balanced line-level audio runs; needs validation (#411)"
+
+[[transport]]
+slug = "mic-audio"
+name = "Balanced microphone cable"
+signal = "mic-audio"
+medium = "copper"
+max_length_m = 100
+source = "ictdesign.dev design-practice value for balanced microphone-level runs; needs validation (#411)"
+
+[[transport]]
+slug = "ethernet-copper"
+name = "Ethernet over category cable"
+signal = "ethernet"
+medium = "twisted pair"
+max_length_m = 100
+source = "100 m channel for twisted-pair Ethernet (IEEE 802.3 BASE-T, as ANSI/TIA-568.2-D channels are built); carries Dante, AES67, AV over IP and control; needs validation (#411)"
+
+[[transport]]
+slug = "rs232"
+name = "RS-232 control cable"
+signal = "rs232"
+medium = "copper"
+max_length_m = 15
+source = "ictdesign.dev planning value commonly given for RS-232 at 19.2 kbit/s; needs validation (#411)"
+
+[[label]]
+prefix = "C-"
+digits = 3
+source = "Cable numbering after the practice ANSI/AVIXA F501.01 (cable labeling for audiovisual systems) describes: a unique number per cable, both ends marked with each end's device and port; ictdesign.dev format; needs validation (#411)"
