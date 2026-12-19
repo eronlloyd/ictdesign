@@ -1,0 +1,9 @@
+id,pin,far_pin,signal,de9_pin,source
+pin-1,1,8,RTS,8,"Rollover console cable (pin 1 to 8, 2 to 7 ...) and RJ45-to-DE-9 terminal adapter, as Cisco, Cable and adapter pinouts (console port), documents them; DE-9 pins per TIA-574; by reference (needs validation, #417)"
+pin-2,2,7,DTR,6,"Rollover console cable (pin 1 to 8, 2 to 7 ...) and RJ45-to-DE-9 terminal adapter, as Cisco, Cable and adapter pinouts (console port), documents them; DE-9 pins per TIA-574; by reference (needs validation, #417)"
+pin-3,3,6,TxD,2,"Rollover console cable (pin 1 to 8, 2 to 7 ...) and RJ45-to-DE-9 terminal adapter, as Cisco, Cable and adapter pinouts (console port), documents them; DE-9 pins per TIA-574; by reference (needs validation, #417)"
+pin-4,4,5,GND,5,"Rollover console cable (pin 1 to 8, 2 to 7 ...) and RJ45-to-DE-9 terminal adapter, as Cisco, Cable and adapter pinouts (console port), documents them; DE-9 pins per TIA-574; by reference (needs validation, #417)"
+pin-5,5,4,GND,5,"Rollover console cable (pin 1 to 8, 2 to 7 ...) and RJ45-to-DE-9 terminal adapter, as Cisco, Cable and adapter pinouts (console port), documents them; DE-9 pins per TIA-574; by reference (needs validation, #417)"
+pin-6,6,3,RxD,3,"Rollover console cable (pin 1 to 8, 2 to 7 ...) and RJ45-to-DE-9 terminal adapter, as Cisco, Cable and adapter pinouts (console port), documents them; DE-9 pins per TIA-574; by reference (needs validation, #417)"
+pin-7,7,2,DSR,4,"Rollover console cable (pin 1 to 8, 2 to 7 ...) and RJ45-to-DE-9 terminal adapter, as Cisco, Cable and adapter pinouts (console port), documents them; DE-9 pins per TIA-574; by reference (needs validation, #417)"
+pin-8,8,1,CTS,7,"Rollover console cable (pin 1 to 8, 2 to 7 ...) and RJ45-to-DE-9 terminal adapter, as Cisco, Cable and adapter pinouts (console port), documents them; DE-9 pins per TIA-574; by reference (needs validation, #417)"

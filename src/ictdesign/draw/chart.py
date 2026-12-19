@@ -36,6 +36,7 @@ from dataclasses import KW_ONLY, dataclass, field
 
 from .._compat import keywords
 from ..errors import ICTDesignError
+from ..precision import EPS
 from .drawing import INK, MUTED, PAPER, STANDARD_LAYERS, Drawing, Layer, annotation
 from .shapes import Circle, Group, Line, Meta, Polyline, Rect, Text
 from .text import text_width, truncate, wrap
@@ -49,6 +50,7 @@ GRID = "#dedcd6"  # gridlines: recessive, under the data
 
 __all__ = [
     "PALETTE", "ChartError", "Axis", "Series", "BarChart", "LineChart", "nice_ticks",
+    "log_ticks",
 ]  # fmt: skip
 
 
@@ -65,6 +67,8 @@ class Axis:
     nearest round tick (and a bar chart's always includes zero). ``ticks`` fixes the tick
     values; empty, about ``count`` round ones are chosen by ``nice_ticks``. ``format`` writes
     a tick, and a bar's value label, from its value. ``grid`` draws a gridline at each tick.
+    ``log`` spaces the scale by powers of ten (a line chart's axes only), its ticks chosen by
+    ``log_ticks``; every value on it must be above zero.
     """
 
     title: str = ""
@@ -74,10 +78,24 @@ class Axis:
     format: str = "{:g}"
     count: int = 5
     grid: bool = True
+    log: bool = False
 
     def text(self, value: float) -> str:
         """``value`` written as this axis writes its ticks."""
         return self.format.format(value)
+
+    def fraction(self, value: float, lo: float, hi: float) -> float:
+        """How far ``value`` lies along the axis from ``lo`` (0) to ``hi`` (1): by value, or
+        by its logarithm on a log axis.
+
+        >>> Axis(log=True).fraction(10, 1, 100)
+        0.5
+        """
+        if self.log:
+            if value <= 0:
+                raise ChartError(f"A log axis can't show {value:g}: give values above zero.")
+            return math.log10(value / lo) / math.log10(hi / lo)
+        return (value - lo) / (hi - lo)
 
 
 @dataclass(frozen=True, slots=True)
@@ -150,8 +168,51 @@ def _tidy(x: float) -> float:
     return int(x) if x == int(x) else x
 
 
+def log_ticks(lo: float, hi: float) -> tuple[float, ...]:
+    """Ticks for a log axis covering ``lo`` to ``hi``: each power of ten, with 2 and 5 between
+    them where the range spans three decades or fewer.
+
+    Parameters
+    ----------
+    lo
+        The lowest value, above zero.
+    hi
+        The highest value.
+
+    Returns
+    -------
+    tuple[float, ...]
+        The tick values, from the power of ten at or below ``lo`` to the one at or above
+        ``hi``.
+
+    >>> log_ticks(3, 800)
+    (1, 2, 5, 10, 20, 50, 100, 200, 500, 1000)
+    >>> log_ticks(0.5, 20_000)
+    (0.1, 1, 10, 100, 1000, 10000, 100000)
+    """
+    if not (math.isfinite(lo) and math.isfinite(hi)) or min(lo, hi) <= 0:
+        raise ChartError(f"A log axis needs a range above zero, not {lo} to {hi}.")
+    lo, hi = min(lo, hi), max(lo, hi)
+    first = math.floor(math.log10(lo) + EPS)
+    last = max(math.ceil(math.log10(hi) - EPS), first + 1)
+    steps = (1, 2, 5) if last - first <= 3 else (1,)
+    out = [_tidy(m * 10.0**k) for k in range(first, last) for m in steps]
+    return (*out, _tidy(10.0**last))
+
+
 def _scale(axis: Axis, lo: float, hi: float) -> tuple[float, float, tuple[float, ...]]:
     """The range drawn and its ticks, for data from ``lo`` to ``hi``."""
+    if axis.log:
+        lo = axis.lo if axis.lo is not None else lo
+        hi = axis.hi if axis.hi is not None else hi
+        ticks = tuple(axis.ticks) or log_ticks(lo, hi)
+        if axis.lo is None:
+            lo = min(lo, ticks[0])
+        if axis.hi is None:
+            hi = max(hi, ticks[-1])
+        if not 0 < lo < hi:
+            raise ChartError(f"A log axis runs above zero, low to high, not {lo} to {hi}.")
+        return lo, hi, tuple(t for t in ticks if lo * (1 - EPS) <= t <= hi * (1 + EPS))
     lo = axis.lo if axis.lo is not None else lo
     hi = axis.hi if axis.hi is not None else hi
     ticks = tuple(axis.ticks) or nice_ticks(lo, hi, count=axis.count)
@@ -353,6 +414,8 @@ class BarChart(_Chart):
     def items(self) -> list:
         out: list = []
         f, ax = self.font_mm, self.value_axis
+        if ax.log:
+            raise ChartError("A bar chart's value axis is linear: bars start at zero.")
         top = self._header(out, line=False)
         bottom = self.height_mm - self._notes(out)
         lo, hi, ticks = _scale(ax, *self._extent())
@@ -556,10 +619,10 @@ class LineChart(_Chart):
             x1 = self.width_mm - max(names_w, last_w)
 
             def xpos(i: int) -> float:
-                return x0 + (x1 - x0) * (self.x[i] - xlo) / (xhi - xlo)
+                return x0 + (x1 - x0) * xa.fraction(self.x[i], xlo, xhi)
 
             def xval(v: float) -> float:
-                return x0 + (x1 - x0) * (v - xlo) / (xhi - xlo)
+                return x0 + (x1 - x0) * xa.fraction(v, xlo, xhi)
 
             xticks = [(xval(t), xa.text(t)) for t in xt]
         if x1 - x0 < f * 4 or y1 - y0 < f * 4:
@@ -567,7 +630,7 @@ class LineChart(_Chart):
                              "to plot; make it bigger, or the text smaller.")  # fmt: skip
 
         def ypos(v: float) -> float:
-            return y1 - (y1 - y0) * (v - lo) / (hi - lo)
+            return y1 - (y1 - y0) * ya.fraction(v, lo, hi)
 
         self._value_grid(out, ya, ticks, ypos, False, x0, x1)
         for x, text in xticks:

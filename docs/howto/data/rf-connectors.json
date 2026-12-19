@@ -1,0 +1,139 @@
+{
+  "sheet": "rf-connectors",
+  "title": "RF and coax connectors: N, SMA, RP-SMA, TNC, QMA, 4.3-10, BNC, F",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.3",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.3",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "Snap-on (quick-lock) coupling with the SMA's contacts, turning freely once mated: IEC 61169-31 (QMA), by reference (needs validation, #417)",
+    "The SMA body and 1/4-36 UNS thread with the center contacts swapped, a socket in the plug: a makers' convention for Wi-Fi antennas, not a standard interface (needs validation, #417)",
+    "1/4-36 UNS coupling thread (6.35 mm), 5/16 in hex: IEC 61169-15 and MIL-STD-348 (SMA), by reference (needs validation, #417)",
+    "3/8-32 thread (9.5 mm), 7/16 in hex (11.1 mm): ANSI/SCTE 02 (F connector)",
+    "Bayonet coupling over a 9.7 mm outer contact, two lugs: IEC 61169-8 (BNC), by reference (needs validation, #417)",
+    "7/16-28 UNEF coupling thread (11.1 mm): IEC 61169-17 and MIL-STD-348 (TNC), by reference (needs validation, #417)",
+    "5/8-24 UNEF coupling thread (15.9 mm): IEC 61169-16 and MIL-STD-348 (type N), by reference (needs validation, #417)",
+    "M20 × 1 screw coupling (20 mm), 4.3 mm inner and 10 mm outer conductor: IEC 61169-54 (4.3-10), by reference (needs validation, #417)"
+  ],
+  "verify": [
+    "IEC 61169 parts 8, 15, 16, 17, 31, 54 and MIL-STD-348 (#417)"
+  ],
+  "tables": [
+    {
+      "name": "plugs",
+      "title": "RF coaxial plugs",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Plug",
+          "unit": ""
+        },
+        {
+          "name": "coupling",
+          "label": "Coupling",
+          "unit": ""
+        },
+        {
+          "name": "center",
+          "label": "Center contact",
+          "unit": ""
+        },
+        {
+          "name": "thread_mm",
+          "label": "Thread",
+          "unit": "mm"
+        },
+        {
+          "name": "standard",
+          "label": "Standard",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "qma",
+          "path": "rf-connectors/qma",
+          "name": "QMA",
+          "coupling": "Snap-on",
+          "center": "pin",
+          "thread_mm": 6.35,
+          "standard": "IEC 61169-31",
+          "source": "Snap-on (quick-lock) coupling with the SMA's contacts, turning freely once mated: IEC 61169-31 (QMA), by reference (needs validation, #417)"
+        },
+        {
+          "id": "rp-sma",
+          "path": "rf-connectors/rp-sma",
+          "name": "RP-SMA",
+          "coupling": "Threaded nut",
+          "center": "socket",
+          "thread_mm": 6.35,
+          "standard": "SMA thread, reverse polarity (makers' convention)",
+          "source": "The SMA body and 1/4-36 UNS thread with the center contacts swapped, a socket in the plug: a makers' convention for Wi-Fi antennas, not a standard interface (needs validation, #417)"
+        },
+        {
+          "id": "sma",
+          "path": "rf-connectors/sma",
+          "name": "SMA",
+          "coupling": "Threaded nut",
+          "center": "pin",
+          "thread_mm": 6.35,
+          "standard": "IEC 61169-15",
+          "source": "1/4-36 UNS coupling thread (6.35 mm), 5/16 in hex: IEC 61169-15 and MIL-STD-348 (SMA), by reference (needs validation, #417)"
+        },
+        {
+          "id": "f",
+          "path": "rf-connectors/f",
+          "name": "F",
+          "coupling": "Threaded nut",
+          "center": "pin",
+          "thread_mm": 9.5,
+          "standard": "ANSI/SCTE 02",
+          "source": "3/8-32 thread (9.5 mm), 7/16 in hex (11.1 mm): ANSI/SCTE 02 (F connector)"
+        },
+        {
+          "id": "bnc",
+          "path": "rf-connectors/bnc",
+          "name": "BNC",
+          "coupling": "Bayonet, quarter turn",
+          "center": "pin",
+          "thread_mm": 9.7,
+          "standard": "IEC 61169-8",
+          "source": "Bayonet coupling over a 9.7 mm outer contact, two lugs: IEC 61169-8 (BNC), by reference (needs validation, #417)"
+        },
+        {
+          "id": "tnc",
+          "path": "rf-connectors/tnc",
+          "name": "TNC",
+          "coupling": "Threaded nut",
+          "center": "pin",
+          "thread_mm": 11.1,
+          "standard": "IEC 61169-17",
+          "source": "7/16-28 UNEF coupling thread (11.1 mm): IEC 61169-17 and MIL-STD-348 (TNC), by reference (needs validation, #417)"
+        },
+        {
+          "id": "n",
+          "path": "rf-connectors/n",
+          "name": "N",
+          "coupling": "Threaded nut",
+          "center": "pin",
+          "thread_mm": 15.9,
+          "standard": "IEC 61169-16",
+          "source": "5/8-24 UNEF coupling thread (15.9 mm): IEC 61169-16 and MIL-STD-348 (type N), by reference (needs validation, #417)"
+        },
+        {
+          "id": "4-3-10",
+          "path": "rf-connectors/4-3-10",
+          "name": "4.3-10",
+          "coupling": "Threaded nut",
+          "center": "pin",
+          "thread_mm": 20.0,
+          "standard": "IEC 61169-54",
+          "source": "M20 × 1 screw coupling (20 mm), 4.3 mm inner and 10 mm outer conductor: IEC 61169-54 (4.3-10), by reference (needs validation, #417)"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "sheet": "poe-bundle-limits",
+  "title": "PoE bundle limits: how many powered cables a bundle holds",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.3",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.3",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Tables 3 and 15 and section 8.3; current per pair set from Wikipedia, Power over Ethernet, standard implementation table; needs validation (#82)",
+    "Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Tables 3 and 15, section 2.4; current per pair set from Wikipedia, Power over Ethernet, standard implementation table; needs validation (#82)",
+    "Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Tables 2, 3 and 15, sections 2.4 and 8.2; current per pair set from Wikipedia, Power over Ethernet, standard implementation table; needs validation (#82)",
+    "Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Tables 2, 3 and 15, section 2.4; current per pair set from Wikipedia, Power over Ethernet, standard implementation table; needs validation (#82)"
+  ],
+  "verify": [
+    "TIA TSB-184-A bundle rises and NFPA 70 Table 725.144 (#82)"
+  ],
+  "tables": [
+    {
+      "name": "bundles",
+      "title": "Most cables in a PoE bundle",
+      "fields": [
+        {
+          "name": "type",
+          "label": "PSE type",
+          "unit": ""
+        },
+        {
+          "name": "installed_in",
+          "label": "Installed in",
+          "unit": ""
+        },
+        {
+          "name": "current_per_pair_a",
+          "label": "Current per pair",
+          "unit": "A"
+        },
+        {
+          "name": "awg_22",
+          "label": "22 AWG",
+          "unit": "cables"
+        },
+        {
+          "name": "awg_23",
+          "label": "23 AWG",
+          "unit": "cables"
+        },
+        {
+          "name": "awg_24",
+          "label": "24 AWG",
+          "unit": "cables"
+        },
+        {
+          "name": "awg_26",
+          "label": "26 AWG",
+          "unit": "cables"
+        }
+      ],
+      "items": [
+        {
+          "id": "type1-air",
+          "path": "poe-bundle-limits/type1-air",
+          "type": "Type 1",
+          "installed_in": "air",
+          "current_per_pair_a": 0.35,
+          "awg_22": 1000,
+          "awg_23": 1000,
+          "awg_24": 959,
+          "awg_26": 91,
+          "source": "Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Tables 3 and 15 and section 8.3; current per pair set from Wikipedia, Power over Ethernet, standard implementation table; needs validation (#82)"
+        },
+        {
+          "id": "type1-conduit",
+          "path": "poe-bundle-limits/type1-conduit",
+          "type": "Type 1",
+          "installed_in": "conduit",
+          "current_per_pair_a": 0.35,
+          "awg_22": 927,
+          "awg_23": 735,
+          "awg_24": 583,
+          "awg_26": 91,
+          "source": "Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Tables 3 and 15 and section 8.3; current per pair set from Wikipedia, Power over Ethernet, standard implementation table; needs validation (#82)"
+        },
+        {
+          "id": "type2-air",
+          "path": "poe-bundle-limits/type2-air",
+          "type": "Type 2",
+          "installed_in": "air",
+          "current_per_pair_a": 0.6,
+          "awg_22": 519,
+          "awg_23": 411,
+          "awg_24": 326,
+          "awg_26": 91,
+          "source": "Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Tables 3 and 15, section 2.4; current per pair set from Wikipedia, Power over Ethernet, standard implementation table; needs validation (#82)"
+        },
+        {
+          "id": "type2-conduit",
+          "path": "poe-bundle-limits/type2-conduit",
+          "type": "Type 2",
+          "installed_in": "conduit",
+          "current_per_pair_a": 0.6,
+          "awg_22": 315,
+          "awg_23": 250,
+          "awg_24": 198,
+          "awg_26": 91,
+          "source": "Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Tables 3 and 15, section 2.4; current per pair set from Wikipedia, Power over Ethernet, standard implementation table; needs validation (#82)"
+        },
+        {
+          "id": "type3-air",
+          "path": "poe-bundle-limits/type3-air",
+          "type": "Type 3",
+          "installed_in": "air",
+          "current_per_pair_a": 0.6,
+          "awg_22": 259,
+          "awg_23": 205,
+          "awg_24": 163,
+          "awg_26": 91,
+          "source": "Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Tables 2, 3 and 15, sections 2.4 and 8.2; current per pair set from Wikipedia, Power over Ethernet, standard implementation table; needs validation (#82)"
+        },
+        {
+          "id": "type3-conduit",
+          "path": "poe-bundle-limits/type3-conduit",
+          "type": "Type 3",
+          "installed_in": "conduit",
+          "current_per_pair_a": 0.6,
+          "awg_22": 157,
+          "awg_23": 125,
+          "awg_24": 99,
+          "awg_26": 62,
+          "source": "Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Tables 2, 3 and 15, sections 2.4 and 8.2; current per pair set from Wikipedia, Power over Ethernet, standard implementation table; needs validation (#82)"
+        },
+        {
+          "id": "type4-air",
+          "path": "poe-bundle-limits/type4-air",
+          "type": "Type 4",
+          "installed_in": "air",
+          "current_per_pair_a": 0.96,
+          "awg_22": 101,
+          "awg_23": 80,
+          "awg_24": 61,
+          "awg_26": 37,
+          "source": "Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Tables 2, 3 and 15, section 2.4; current per pair set from Wikipedia, Power over Ethernet, standard implementation table; needs validation (#82)"
+        },
+        {
+          "id": "type4-conduit",
+          "path": "poe-bundle-limits/type4-conduit",
+          "type": "Type 4",
+          "installed_in": "conduit",
+          "current_per_pair_a": 0.96,
+          "awg_22": 61,
+          "awg_23": 48,
+          "awg_24": 38,
+          "awg_26": 24,
+          "source": "Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Tables 2, 3 and 15, section 2.4; current per pair set from Wikipedia, Power over Ethernet, standard implementation table; needs validation (#82)"
+        }
+      ]
+    }
+  ]
+}
