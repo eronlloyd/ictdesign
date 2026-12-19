@@ -1,0 +1,8 @@
+id,prefix,use,lans,source
+slash-32,/32,An ISP's or a large enterprise's allocation,4294967296,RFC 4291; RFC 6177 (/48 to /64 site assignments); RFC 6164 (/127 links)
+slash-48,/48,A site or campus,65536,RFC 4291; RFC 6177 (/48 to /64 site assignments); RFC 6164 (/127 links)
+slash-56,/56,"A building, or a small site",256,RFC 4291; RFC 6177 (/48 to /64 site assignments); RFC 6164 (/127 links)
+slash-60,/60,A home or a small office,16,RFC 4291; RFC 6177 (/48 to /64 site assignments); RFC 6164 (/127 links)
+slash-64,/64,One LAN or VLAN (SLAAC needs it),1,RFC 4291; RFC 6177 (/48 to /64 site assignments); RFC 6164 (/127 links)
+slash-127,/127,A point-to-point link,,RFC 4291; RFC 6177 (/48 to /64 site assignments); RFC 6164 (/127 links)
+slash-128,/128,One host or loopback,,RFC 4291; RFC 6177 (/48 to /64 site assignments); RFC 6164 (/127 links)

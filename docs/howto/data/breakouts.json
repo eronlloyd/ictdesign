@@ -1,0 +1,106 @@
+{
+  "sheet": "breakouts",
+  "title": "Breakouts: one parallel port as several",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.3",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.3",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "IEEE Std 802.3-2022 MDI optical lane assignments for 4- and 8-lane parallel PMDs (Clauses 86, 95, 124, 138, 167), by reference (needs validation, #82)",
+    "IEEE Std 802.3-2022, Clause 86 (40GBASE-SR4 operating range); needs validation (#82)",
+    "IEEE Std 802.3-2022, Clause 95 (100GBASE-SR4 operating range); needs validation (#82)",
+    "IEEE Std 802.3-2022, Clause 124 (400GBASE-DR4 operating range); needs validation (#82)",
+    "IEEE Std 802.3df-2024, 800GBASE-DR8 (eight lanes of the 100 Gb/s per lane DR PMD); needs validation (#82)"
+  ],
+  "verify": [
+    "IEEE 802.3 MDI lane assignments (#82); ANSI/TIA-568.3-E polarity (#77)"
+  ],
+  "tables": [
+    {
+      "name": "breakouts",
+      "title": "Ethernet breakouts",
+      "fields": [
+        {
+          "name": "parent",
+          "label": "Parallel PMD",
+          "unit": ""
+        },
+        {
+          "name": "pieces",
+          "label": "Pieces",
+          "unit": ""
+        },
+        {
+          "name": "piece",
+          "label": "Each piece",
+          "unit": ""
+        },
+        {
+          "name": "parent_connector",
+          "label": "Trunk end",
+          "unit": ""
+        },
+        {
+          "name": "piece_connector",
+          "label": "Piece end",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "40gbase-sr4-to-4x-10gbase-sr",
+          "path": "breakouts/40gbase-sr4-to-4x-10gbase-sr",
+          "parent": "40GBASE-SR4",
+          "pieces": 4,
+          "piece": "10GBASE-SR",
+          "parent_connector": "MPO-12",
+          "piece_connector": "LC duplex",
+          "source": "IEEE Std 802.3-2022 MDI optical lane assignments for 4- and 8-lane parallel PMDs (Clauses 86, 95, 124, 138, 167), by reference (needs validation, #82)"
+        },
+        {
+          "id": "100gbase-sr4-to-4x-25gbase-sr",
+          "path": "breakouts/100gbase-sr4-to-4x-25gbase-sr",
+          "parent": "100GBASE-SR4",
+          "pieces": 4,
+          "piece": "25GBASE-SR",
+          "parent_connector": "MPO-12",
+          "piece_connector": "LC duplex",
+          "source": "IEEE Std 802.3-2022 MDI optical lane assignments for 4- and 8-lane parallel PMDs (Clauses 86, 95, 124, 138, 167), by reference (needs validation, #82)"
+        },
+        {
+          "id": "400gbase-dr4-to-4x-100gbase-dr",
+          "path": "breakouts/400gbase-dr4-to-4x-100gbase-dr",
+          "parent": "400GBASE-DR4",
+          "pieces": 4,
+          "piece": "100GBASE-DR",
+          "parent_connector": "MPO-12",
+          "piece_connector": "LC duplex",
+          "source": "IEEE Std 802.3-2022 MDI optical lane assignments for 4- and 8-lane parallel PMDs (Clauses 86, 95, 124, 138, 167), by reference (needs validation, #82)"
+        },
+        {
+          "id": "800gbase-dr8-to-8x-100gbase-dr",
+          "path": "breakouts/800gbase-dr8-to-8x-100gbase-dr",
+          "parent": "800GBASE-DR8",
+          "pieces": 8,
+          "piece": "100GBASE-DR",
+          "parent_connector": "MPO-16",
+          "piece_connector": "LC duplex",
+          "source": "IEEE Std 802.3-2022 MDI optical lane assignments for 4- and 8-lane parallel PMDs (Clauses 86, 95, 124, 138, 167), by reference (needs validation, #82)"
+        },
+        {
+          "id": "800gbase-dr8-to-2x-400gbase-dr4",
+          "path": "breakouts/800gbase-dr8-to-2x-400gbase-dr4",
+          "parent": "800GBASE-DR8",
+          "pieces": 2,
+          "piece": "400GBASE-DR4",
+          "parent_connector": "MPO-16",
+          "piece_connector": "MPO-12",
+          "source": "IEEE Std 802.3-2022 MDI optical lane assignments for 4- and 8-lane parallel PMDs (Clauses 86, 95, 124, 138, 167), by reference (needs validation, #82)"
+        }
+      ]
+    }
+  ]
+}
