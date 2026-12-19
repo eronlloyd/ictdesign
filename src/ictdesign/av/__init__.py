@@ -15,6 +15,9 @@ of parts with positions and ratings, checked against cited limits.
   go and their reach heights (2010 ADA Standards), from ``data/av_devices.toml``
 * ``drawings``: the room plan (seats, tables, displays, devices and the viewing area), the
   seating chart, the display wall's elevation and the room schedule
+* ``signal``: devices with ports by signal type, links checked for signal, direction,
+  transport and length, what a source reaches, and cable labels for both ends, from
+  ``data/av_transport.toml``
 * ``problems``: what the A/V checks find, one ``Problem`` shape for them all
 
 Audio, acoustics, conferencing, signal flow and room scheduling follow (issue #411). Every value
