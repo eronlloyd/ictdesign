@@ -1,0 +1,9 @@
+id,name,coupling,center,thread_mm,standard,source
+qma,QMA,Snap-on,pin,6.35,IEC 61169-31,"Snap-on (quick-lock) coupling with the SMA's contacts, turning freely once mated: IEC 61169-31 (QMA), by reference (needs validation, #417)"
+rp-sma,RP-SMA,Threaded nut,socket,6.35,"SMA thread, reverse polarity (makers' convention)","The SMA body and 1/4-36 UNS thread with the center contacts swapped, a socket in the plug: a makers' convention for Wi-Fi antennas, not a standard interface (needs validation, #417)"
+sma,SMA,Threaded nut,pin,6.35,IEC 61169-15,"1/4-36 UNS coupling thread (6.35 mm), 5/16 in hex: IEC 61169-15 and MIL-STD-348 (SMA), by reference (needs validation, #417)"
+f,F,Threaded nut,pin,9.5,ANSI/SCTE 02,"3/8-32 thread (9.5 mm), 7/16 in hex (11.1 mm): ANSI/SCTE 02 (F connector)"
+bnc,BNC,"Bayonet, quarter turn",pin,9.7,IEC 61169-8,"Bayonet coupling over a 9.7 mm outer contact, two lugs: IEC 61169-8 (BNC), by reference (needs validation, #417)"
+tnc,TNC,Threaded nut,pin,11.1,IEC 61169-17,"7/16-28 UNEF coupling thread (11.1 mm): IEC 61169-17 and MIL-STD-348 (TNC), by reference (needs validation, #417)"
+n,N,Threaded nut,pin,15.9,IEC 61169-16,"5/8-24 UNEF coupling thread (15.9 mm): IEC 61169-16 and MIL-STD-348 (type N), by reference (needs validation, #417)"
+4-3-10,4.3-10,Threaded nut,pin,20.0,IEC 61169-54,"M20 × 1 screw coupling (20 mm), 4.3 mm inner and 10 mm outer conductor: IEC 61169-54 (4.3-10), by reference (needs validation, #417)"

@@ -77,3 +77,27 @@ such as a maker's compatible version, each with how it differs.
 1. Physical contact polish, multimode ends flat or domed: Wikipedia, Optical fiber connector, ferrule end-face
 2. UPC, a finer physical contact polish with lower back reflection: Wikipedia, Optical fiber connector, ferrule end-face
 3. APC angle normally 8°, green body or boot: Wikipedia, Optical fiber connector, ferrule end-face
+
+## `[[rf_plug]]`
+
+7 rows.
+
+| `slug` | `name` | `ferrule` | `ferrule_mm` | `housing_w_mm` | `housing_h_mm` | `thread_mm` | `body_mm` | `boot_mm` | `cable_mm` | `latch` | `standard` | `schematic` | `center` | Source |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| n | N | pin | 1.7 | 20.6 | 20.6 | 15.9 | 22 | 14 | 10.3 | thread | IEC 61169-16 | [ferrule_mm, housing_w_mm, housing_h_mm, body_mm, boot_mm, cable_mm] |  | [1] |
+| sma | SMA | pin | 0.9 | 7.9 | 7.9 | 6.35 | 10 | 8 | 3.6 | thread | IEC 61169-15 | [ferrule_mm, housing_w_mm, housing_h_mm, body_mm, boot_mm, cable_mm] |  | [2] |
+| rp-sma | RP-SMA | pin | 0.9 | 7.9 | 7.9 | 6.35 | 10 | 8 | 3.6 | thread | SMA thread, reverse polarity (makers' convention) | [ferrule_mm, housing_w_mm, housing_h_mm, body_mm, boot_mm, cable_mm] | socket | [3] |
+| tnc | TNC | pin | 1.4 | 14 | 14 | 11.1 | 16 | 12 | 5 | thread | IEC 61169-17 | [ferrule_mm, housing_w_mm, housing_h_mm, body_mm, boot_mm, cable_mm] |  | [4] |
+| bnc | BNC | pin | 1.4 | 14.5 | 14.5 | 9.7 | 16 | 12 | 6.1 | bayonet | IEC 61169-8 | [ferrule_mm, housing_w_mm, housing_h_mm, body_mm, boot_mm, cable_mm] |  | [5] |
+| qma | QMA | pin | 0.9 | 9.5 | 9.5 | 6.35 | 11 | 8 | 3.6 | snap | IEC 61169-31 | [ferrule_mm, housing_w_mm, housing_h_mm, thread_mm, body_mm, boot_mm, cable_mm] |  | [6] |
+| 4-3-10 | 4.3-10 | pin | 1.9 | 22 | 22 | 20 | 24 | 14 | 10.3 | thread | IEC 61169-54 | [ferrule_mm, housing_w_mm, housing_h_mm, body_mm, boot_mm, cable_mm] |  | [7] |
+
+**Sources**
+
+1. 5/8-24 UNEF coupling thread (15.9 mm): IEC 61169-16 and MIL-STD-348 (type N), by reference (needs validation, #417)
+2. 1/4-36 UNS coupling thread (6.35 mm), 5/16 in hex: IEC 61169-15 and MIL-STD-348 (SMA), by reference (needs validation, #417)
+3. The SMA body and 1/4-36 UNS thread with the center contacts swapped, a socket in the plug: a makers' convention for Wi-Fi antennas, not a standard interface (needs validation, #417)
+4. 7/16-28 UNEF coupling thread (11.1 mm): IEC 61169-17 and MIL-STD-348 (TNC), by reference (needs validation, #417)
+5. Bayonet coupling over a 9.7 mm outer contact, two lugs: IEC 61169-8 (BNC), by reference (needs validation, #417)
+6. Snap-on (quick-lock) coupling with the SMA's contacts, turning freely once mated: IEC 61169-31 (QMA), by reference (needs validation, #417)
+7. M20 × 1 screw coupling (20 mm), 4.3 mm inner and 10 mm outer conductor: IEC 61169-54 (4.3-10), by reference (needs validation, #417)
