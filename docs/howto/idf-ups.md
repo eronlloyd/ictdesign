@@ -1,3 +1,8 @@
+---
+index: 135
+summary: "each switch's PoE budget by class, what it draws from the wall, a rack UPS sized from the budgets with its runtime and heat, and its one-line."
+---
+
 # Size an IDF UPS from the closet's PoE budget
 
 Most of what a telecom closet's UPS carries goes out over PoE: access points, cameras and
