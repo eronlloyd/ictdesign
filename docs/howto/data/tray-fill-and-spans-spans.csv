@@ -1,0 +1,4 @@
+id,class,span_m,load_at_1_5m_kg_per_m,load_at_2m_kg_per_m,load_at_2_5m_kg_per_m,load_at_3m_kg_per_m,load_at_3_66m_kg_per_m,load_at_4m_kg_per_m,load_at_4_5m_kg_per_m,load_at_5m_kg_per_m,load_at_5_5m_kg_per_m,load_at_6m_kg_per_m,source
+12a,12A,3.66,74.4,74.4,74.4,74.4,74.3,62.2,49.2,39.8,32.9,27.7,"NEMA VE 1 load/span classes, data/nema_ve1.toml"
+12b,12B,3.66,111.6,111.6,111.6,111.6,111.5,93.3,73.7,59.7,49.4,41.5,"NEMA VE 1 load/span classes, data/nema_ve1.toml"
+12c,12C,3.66,148.8,148.8,148.8,148.8,148.6,124.4,98.3,79.6,65.8,55.3,"NEMA VE 1 load/span classes, data/nema_ve1.toml"

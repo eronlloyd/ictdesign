@@ -184,3 +184,16 @@ class TestTopology:
                      node_shape={"splitter": "circle"}, routes=[route])  # fmt: skip
         assert pdf_file(d).startswith(b"%PDF") and b"ENTITIES" in to_dxf(d)
         assert svg_file(d).startswith(b"<?xml")
+
+
+def test_a_node_attribute_named_like_a_meta_field_is_kept_as_data():
+    from ictdesign.draw.graph import topology
+    from ictdesign.network.pon import Odn
+
+    odn = Odn(site="CO 1")
+    odn.splitter("fdh-1", "olt", split="1:4", length_m=3000, kind="fdh", site="FDH 1")
+    odn.ont("ont-1", "fdh-1", length_m=450)
+    d = topology(odn.graph, layout="tree", root="olt")
+    metas = [g.items[0].meta for g in d.items if getattr(g, "items", None)]
+    fdh = next(m for m in metas if m.id == "node-fdh-1")
+    assert fdh.kind == "node" and ("node_kind", "fdh") in fdh.data
