@@ -87,6 +87,7 @@ MODELS: dict[str, tuple[str, int]] = {
     "graph": ("ictdesign.planning.graphs:Graph", 1),
     "odn": ("ictdesign.network.pon.odn:Odn", 1),
     "design": ("ictdesign.design:Design", 1),
+    "ftth-records": ("ictdesign.network.pon.records:FtthRecords", 1),
 }
 
 # Migrations of each model's data from one schema to the next, keyed (model, old schema).
