@@ -63,6 +63,7 @@ ZERO = {
     ("security_access", "outputs"): "a switch or sensor drives no output",
     ("security_access", "holding_w"): "a dry contact or a push button draws no power",
     ("security_access", "hours"): "UL 294 standby level I asks for no standby",
+    ("rfof", "wavelength_nm"): "a CWDM class takes the link's channel",
 }
 # Numbers that may be negative, and why.
 SIGNED = {
@@ -70,6 +71,7 @@ SIGNED = {
     ("sor", "count_adjust"): "a SOR group's count correction",
     ("rf_materials", "b"): "an ITU-R P.2040 frequency exponent",
     ("rf_materials", "d"): "an ITU-R P.2040 frequency exponent",
+    ("rfof", "rin_db_per_hz"): "relative intensity noise is a level below the carrier",
 }
 
 
