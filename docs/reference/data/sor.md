@@ -389,3 +389,10 @@ provisional or disputed are the ones those files should settle first.
 3. bytes: wavetek-*
 4. bytes: longhaul-*; Fiberizer reports for both (draw the dips)
 5. bytes: longhaul-*; Fiberizer reports for both
+
+## `[checks]`
+
+| Key | Value |
+|---|---|
+| `zero` | {offset = a byte offset from the start of a block} |
+| `signed` | {scale = a SOR field's scale factor carries the sign of its encoding, count_a… |

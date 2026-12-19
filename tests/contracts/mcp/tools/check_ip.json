@@ -1,0 +1,27 @@
+{
+  "idempotent": true,
+  "input": {
+    "properties": {
+      "parent": {
+        "default": "",
+        "type": "string"
+      },
+      "subnets": {
+        "items": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "subnets"
+    ],
+    "type": "object"
+  },
+  "output": {
+    "additionalProperties": true,
+    "type": "object"
+  },
+  "read_only": true
+}
