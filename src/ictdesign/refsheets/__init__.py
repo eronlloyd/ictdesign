@@ -10,7 +10,7 @@ is the 1200 × 630 px picture a page shows when it is shared, as each blog post'
 ``ReleaseCard`` is a release announcement's, its highlights in labeled drawings.
 
 >>> len(SHEETS), sorted(SHEETS)[:3]
-(64, ['25-pair-color-code', 'bend-radius', 'breakouts'])
+(65, ['25-pair-color-code', 'bend-radius', 'bonding-riser'])
 >>> sheet("rj45-pinouts").formats
 ('wide', 'letter', 'a4')
 """
@@ -18,6 +18,7 @@ is the 1200 × 630 px picture a page shows when it is shared, as each blog post'
 from collections.abc import Callable
 
 from .bends import bend_radius
+from .bonding_riser import bonding_and_grounding_riser
 from .cards import Highlight, LinkCard, ReleaseCard
 from .categories import cable_categories
 from .clearances_sheet import working_clearances
@@ -154,6 +155,7 @@ SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
     "rail-optimized-fabrics": rail_optimized_fabrics,
     "fiber-per-gpu": fiber_per_gpu,
     "rack-anatomy": rack_anatomy,
+    "bonding-riser": bonding_and_grounding_riser,
 }
 
 
@@ -232,4 +234,5 @@ __all__ = [
     "rail_optimized_fabrics",
     "fiber_per_gpu",
     "rack_anatomy",
+    "bonding_and_grounding_riser",
 ]  # fmt: skip

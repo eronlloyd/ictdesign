@@ -7,6 +7,10 @@
     "revision": 1,
     "digest": "c69ed76d51370ace952dcbed9128f7de6e06a6e1d981dd236c13bb8624d3d5b6"
   },
+  "bonding-riser": {
+    "revision": 1,
+    "digest": "b29d7d196c28a57865462c96b3f6d9e40ac22a5806a2ca66e25d6290208db297"
+  },
   "breakouts": {
     "revision": 1,
     "digest": "59ca53db23ae555710dc128b21b75620a5afff6cec9a9ac3cf46344d9c564488"

@@ -416,6 +416,19 @@ The two schemes differ only on pins 1, 2, 3, 6: the orange and green pairs trade
 
 ### Pathways and spaces
 
+#### Bonding and grounding riser: TIA-607 from rack to earth
+
+r1 · 1 page
+
+[![A telecommunications bonding riser for a three-story building: the PBB in ER-1 bonded to the main switchboard by the TBC, two TBBs rising through TR-2A, TR-3A and TR-2B, TR-3B to their SBBs, a BBC joining the SBBs on floor 3, and each room's panelboard, steel, racks and grid bonded to its busbar. Conductors: TBB-A 11 m 1 AWG; TBB-B 24 m 3/0 AWG; BBC Floor 3 3/0 AWG; TBC PBB to service 3/0 AWG. Parts: PBB Primary bonding busbar; TBC Telecom bonding conductor; SBB Secondary bonding busbar; TBB Telecom bonding backbone; BBC Backbone bonding conductor; RBC Rack bonding conductor; SBG Supplementary bonding grid.](sheets/bonding-riser.png){ loading=lazy }](sheets/bonding-riser-letter.pdf)
+
+Every telecommunications space bonds to one busbar, the PBB, which bonds to the electrical service's ground; backbones rise from it through each room's busbar, sized by their length, and each room's busbar bonds what is around it.
+
+- **Print:** [PDF, US Letter](sheets/bonding-riser-letter.pdf) · [PDF, ISO A4](sheets/bonding-riser-a4.pdf)
+- **Share:** [PNG, 2200 × 1700](sheets/bonding-riser.png) · [SVG](sheets/bonding-riser.svg)
+- **Data:** [JSON](../howto/data/bonding-riser.json) · [Parts of a TIA-607 bonding system CSV](../howto/data/bonding-riser-parts.csv)
+- **To be verified:** TBB sizes and minimum bond sizes in data/bonding.toml (#178)
+
 #### Cable tray fill and spans: how many cables, how far between supports
 
 r1 · 1 page

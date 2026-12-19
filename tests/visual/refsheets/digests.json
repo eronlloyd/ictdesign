@@ -17,6 +17,14 @@
     "letter": "3de29c92e908faa1532668af6ba8e498bd014d759e62ec17f75d57cabea41875",
     "a4": "a131e86cbc353333705053b79c3dcc7d1ca9dcfea482c3eb1837b088dc4b946a"
   },
+  "bonding-riser": {
+    "letter": "b29d7d196c28a57865462c96b3f6d9e40ac22a5806a2ca66e25d6290208db297",
+    "a4": "5696707f5007fd0ba5f474ea4eb410be06a927e88ffa4fa2d662882e7be73fa8"
+  },
+  "bonding-riser/pbb": {
+    "letter": "0679d3d92887474abc511abb03cf53bfc0e22f29bd63d5251060f39fd58abf09",
+    "a4": "8fde29f369ed099301b4a0c014ab7dca068b21bf28bef6d09b6661349ef1f583"
+  },
   "breakouts": {
     "wide": "59ca53db23ae555710dc128b21b75620a5afff6cec9a9ac3cf46344d9c564488",
     "letter": "91576af4ea361efe42eb8fde821881d9e681532ec2d2ab20867d96f118a1f8ac",
