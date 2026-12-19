@@ -224,3 +224,14 @@ slug = "staggered"
 min_c_mm = 60
 blocked_c_mm = 0
 source = "ictdesign.dev design-practice default (with staggered seats a viewer looks between the two heads in front, so 60 mm serves); not a code value; needs validation (#411)"
+
+# [checks]: the numbers in this file that may be zero or negative, and why; every other
+# number must be positive (tests/test_data.py).
+[checks]
+[checks.zero]
+table_depth_mm = "a layout without tables"
+table_width_mm = "a layout without tables"
+seats_per_table = "a layout without tables"
+row_pitch_mm = "a layout without rows"
+aisle_width_mm = "a layout without aisles"
+blocked_c_mm = "staggered seats look between the heads in front"
