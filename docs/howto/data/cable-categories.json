@@ -1,0 +1,135 @@
+{
+  "sheet": "cable-categories",
+  "title": "Cable categories and shielding: Cat 5e to Cat 8, U/UTP to S/FTP",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.3",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.3",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "ANSI/TIA-568.2-D (2018), Category 5e horizontal cable transmission requirements; public summary, needs validation (Cat 5e is 22.0 dB/100 m at 100 MHz)",
+    "ANSI/TIA-568.2-D (2018), Category 6 horizontal cable transmission requirements; checked against the Std. column of the Proterial PCA Cat 6 DryBit data sheet (1 to 250 MHz), needs validation",
+    "ANSI/TIA-568.2-D (2018), Category 6A horizontal cable transmission requirements; ACRF, PSACRF and return loss as in TIA SP-3-4426-AD10 draft (IEEE 802.3an public file, 2004); insertion loss checked against Siemon Cat 6A F/UTP worst case (45.3 dB at 500 MHz), needs validation",
+    "ISO/IEC 11801-1:2017, Class F channel to 600 MHz; IEC 61156-5 Category 7 cable; S/FTP construction. Not a TIA category. Transmission limits not yet sourced",
+    "ISO/IEC 11801-1:2017, Class FA channel to 1000 MHz; IEC 61156-5 Category 7A cable. Not a TIA category. Transmission limits not yet sourced",
+    "ANSI/TIA-568.2-D (2018) Category 8 and ISO/IEC 11801-1 Class I (Category 8.1): 2000 MHz, a 30 m channel of at most 24 m of cable and two connections (Cabling Installation & Maintenance, 'Inside the specifications of the new Category 8 cabling standard'). Transmission limits not yet sourced",
+    "ISO/IEC 11801-1:2017, Class II channel (Category 8.2 components, IEC 61076-3-104 or IEC 61076-2-109 interfaces), 2000 MHz over 30 m. Transmission limits not yet sourced",
+    "Wikipedia, Ethernet over twisted pair, table of variants (100BASE-TX: Category 5, 100 m, two pairs); needs validation",
+    "Wikipedia, Ethernet over twisted pair, table of variants (1000BASE-T: Category 5, 100 m, four pairs, 125 MBd); needs validation",
+    "Wikipedia, Ethernet over twisted pair, table of variants (2.5GBASE-T: Category 5e, 100 m, 200 MBd); needs validation",
+    "Wikipedia, Ethernet over twisted pair, table of variants (5GBASE-T: Category 6, 100 m, 400 MBd; Category 5e may work but isn't assured); needs validation",
+    "Wikipedia, Ethernet over twisted pair, table of variants (10GBASE-T: Category 6A 100 m, Category 6 up to 55 m, 800 MBd); IEEE 802.3an public file 0705_clause55-link, Table 55-11; needs validation",
+    "Wikipedia, Ethernet over twisted pair, table of variants (25GBASE-T: Category 8, 30 m, 2000 MBd); needs validation",
+    "Wikipedia, Ethernet over twisted pair, table of variants (40GBASE-T: Category 8, 30 m, 3200 MBd); needs validation"
+  ],
+  "verify": [
+    "ANSI/TIA-568.2-D and ISO/IEC 11801-1 category limits and shielding codes (#82)"
+  ],
+  "tables": [
+    {
+      "name": "categories",
+      "title": "Twisted-pair categories",
+      "fields": [
+        {
+          "name": "category",
+          "label": "Category",
+          "unit": ""
+        },
+        {
+          "name": "iso_class",
+          "label": "ISO class",
+          "unit": ""
+        },
+        {
+          "name": "max_mhz",
+          "label": "Bandwidth",
+          "unit": "MHz"
+        },
+        {
+          "name": "channel_m",
+          "label": "Channel",
+          "unit": "m"
+        },
+        {
+          "name": "permanent_link_m",
+          "label": "Permanent link",
+          "unit": "m"
+        }
+      ],
+      "items": [
+        {
+          "id": "cat5e",
+          "path": "cable-categories/cat5e",
+          "category": "Cat 5e",
+          "iso_class": "D",
+          "max_mhz": 100,
+          "channel_m": 100,
+          "permanent_link_m": 90,
+          "source": "ANSI/TIA-568.2-D (2018), Category 5e horizontal cable transmission requirements; public summary, needs validation (Cat 5e is 22.0 dB/100 m at 100 MHz)"
+        },
+        {
+          "id": "cat6",
+          "path": "cable-categories/cat6",
+          "category": "Cat 6",
+          "iso_class": "E",
+          "max_mhz": 250,
+          "channel_m": 100,
+          "permanent_link_m": 90,
+          "source": "ANSI/TIA-568.2-D (2018), Category 6 horizontal cable transmission requirements; checked against the Std. column of the Proterial PCA Cat 6 DryBit data sheet (1 to 250 MHz), needs validation"
+        },
+        {
+          "id": "cat6a",
+          "path": "cable-categories/cat6a",
+          "category": "Cat 6A",
+          "iso_class": "EA",
+          "max_mhz": 500,
+          "channel_m": 100,
+          "permanent_link_m": 90,
+          "source": "ANSI/TIA-568.2-D (2018), Category 6A horizontal cable transmission requirements; ACRF, PSACRF and return loss as in TIA SP-3-4426-AD10 draft (IEEE 802.3an public file, 2004); insertion loss checked against Siemon Cat 6A F/UTP worst case (45.3 dB at 500 MHz), needs validation"
+        },
+        {
+          "id": "cat7",
+          "path": "cable-categories/cat7",
+          "category": "Cat 7",
+          "iso_class": "F",
+          "max_mhz": 600,
+          "channel_m": 100,
+          "permanent_link_m": 90,
+          "source": "ISO/IEC 11801-1:2017, Class F channel to 600 MHz; IEC 61156-5 Category 7 cable; S/FTP construction. Not a TIA category. Transmission limits not yet sourced"
+        },
+        {
+          "id": "cat7a",
+          "path": "cable-categories/cat7a",
+          "category": "Cat 7A",
+          "iso_class": "FA",
+          "max_mhz": 1000,
+          "channel_m": 100,
+          "permanent_link_m": 90,
+          "source": "ISO/IEC 11801-1:2017, Class FA channel to 1000 MHz; IEC 61156-5 Category 7A cable. Not a TIA category. Transmission limits not yet sourced"
+        },
+        {
+          "id": "cat8",
+          "path": "cable-categories/cat8",
+          "category": "Cat 8",
+          "iso_class": "I",
+          "max_mhz": 2000,
+          "channel_m": 30,
+          "permanent_link_m": 24,
+          "source": "ANSI/TIA-568.2-D (2018) Category 8 and ISO/IEC 11801-1 Class I (Category 8.1): 2000 MHz, a 30 m channel of at most 24 m of cable and two connections (Cabling Installation & Maintenance, 'Inside the specifications of the new Category 8 cabling standard'). Transmission limits not yet sourced"
+        },
+        {
+          "id": "cat8-2",
+          "path": "cable-categories/cat8-2",
+          "category": "Cat 8.2",
+          "iso_class": "II",
+          "max_mhz": 2000,
+          "channel_m": 30,
+          "permanent_link_m": 24,
+          "source": "ISO/IEC 11801-1:2017, Class II channel (Category 8.2 components, IEC 61076-3-104 or IEC 61076-2-109 interfaces), 2000 MHz over 30 m. Transmission limits not yet sourced"
+        }
+      ]
+    }
+  ]
+}
