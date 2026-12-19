@@ -326,6 +326,53 @@ def test_cable_dams_across_lanes():
     assert not [p for p in plan.problems if p.kind == "cable-dam"]
 
 
+def test_support_loads_from_routed_cables():
+    from ictdesign.pathways.components import components, support_loads
+
+    lay = hall()
+    plan = route_cables(lay, trunks(lay))
+    loads, problems = support_loads(lay, plan)
+    spine = [r for r in loads if r.pathway == "Spine"]
+    assert spine and not problems
+    # the supports share the spine's cables between them: each stretch's count x weight x length
+    w = CableLine.of("cat6a", 1).weight_kg_per_m
+    seg = next(s for s in plan.segments if s.pathway == "Spine")
+    by_hand = sum(t.count * w * (t.end_mm - t.start_mm) / 1000 for t in seg.stretches)
+    assert sum(r.cable_kg for r in spine) == pytest.approx(by_hand, abs=0.05 * len(spine))
+    run = seg.component
+    assert sum(r.tributary_m for r in spine) == pytest.approx(run.length_mm / 1000, abs=0.005)
+    assert all(r.rated_kg and r.load_pct < 100 for r in spine)
+    assert {r.key for r in loads} <= {c.key for c in components(lay) if c.kind == "support"}
+    # heavy enough to pass the rating: a warning on each support over it
+    heavy = route_cables(lay, trunks(lay, 400))
+    _, over = support_loads(lay, heavy)
+    assert over and over[0].kind == "support-load" and over[0].warning
+
+
+def test_floor_stands_on_racks_and_perforated_tiles():
+    from ictdesign.pathways.components import check_supports, components
+    from ictdesign.spaces.floor import Grid, Structure
+
+    raised = Structure(raised_floor_mm=600, tile_mm=600)
+    lay = Layout(Floor("Hall", rect(0, 0, 6000, 4000), ceiling_mm=3600, structure=raised,
+                       grids=[Grid()]))  # fmt: skip
+    lay.place(Rack(rack_type(CAB), name="A1"), 1500, 1200)
+    lay.pathways.append(Pathway("Under", ((300, 1800), (5700, 1800)), 300, depth_mm=100,
+                                elevation_mm=-300, kind="underfloor",
+                                carrier="basket"))  # fmt: skip
+    stands = [c for c in components(lay) if c.kind == "support"]
+    assert stands and all(c.mount == "stand" for c in stands)
+    found = [p for p in check_supports(lay) if p.kind == "support-stand"]
+    under = [c for c in stands if 1500 < c.points[0][0] < 2100]
+    assert [p.refs[0] for p in found] == [c.key for c in under]
+    assert found and "A1" in found[0].message
+    clear = next(c for c in stands if c.points[0][0] > 2500)
+    lay.perforated.append(clear.points[0][:2])
+    tiles = [p for p in check_supports(lay) if p.kind == "support-stand" and "perforated" in
+             p.message]  # fmt: skip
+    assert [p.refs[0] for p in tiles] == [clear.key]
+
+
 def test_fill_plan_marks_problems_at_their_place():
     lay = hall()
     plan = route_cables(lay, trunks(lay, 72))

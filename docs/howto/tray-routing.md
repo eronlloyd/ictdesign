@@ -325,6 +325,25 @@ warning (support-clash): A hanger rod of pathway:Row A:1:support:3 runs through 
 <!-- output: d as tray-supports.svg -->
 ![The hall's trays with a light fixture over Row A and the hanger rod through it ringed in red](images/tray-supports.svg)
 
+`support_loads` adds up what the routed cables weigh on each support: the tray from halfway
+to the support before it to halfway to the next, times the weight per meter of the cables in
+each stretch of it. It compares that with the tray's working load at its support span (NEMA
+VE 1, needs validation, pending) and warns of a support over it. The tray's own weight is not
+in the product data, so add it from the maker's. For the 72-cable plan above:
+
+```pycon
+>>> from ictdesign.pathways.components import support_loads
+>>> loads, over = support_loads(lay, plan)
+>>> worst = max(loads, key=lambda r: r.cable_kg)
+>>> worst.key, worst.tributary_m, worst.cable_kg, worst.rated_kg, round(worst.load_pct)
+('pathway:Row A:1:support:3', 2.146, 55.18, 272.2, 20)
+>>> over
+[]
+```
+
+Under a raised floor the supports are stands, and `check_supports` also warns of a stand
+that lands under a rack or on a perforated tile (`support-stand`), where it can't be set.
+
 ## Waterfalls at the cabinet front
 
 Cables are patched at the front of a cabinet, so a row's tray runs over its cabinets with a
