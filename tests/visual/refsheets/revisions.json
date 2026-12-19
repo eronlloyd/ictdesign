@@ -19,6 +19,10 @@
     "revision": 2,
     "digest": "cc211f41751da8067ca21057148fb3244da9d9a9591d439312edd5edde63ea42"
   },
+  "conduit-pulling": {
+    "revision": 1,
+    "digest": "6c5934bb44fe0c91199afc1e82ccf02cdde51e114480ca72ed3505fc670e605b"
+  },
   "connector-field-guide": {
     "revision": 1,
     "digest": "05e2a99abb3dc7eb76ff90cf44bd5bcba31b645e26aebcec754abd6004200a2e"
@@ -175,6 +179,10 @@
     "revision": 1,
     "digest": "7da2acc2d6b83af9e748845ea3801faff5171e8b7f595a49297a64e4306cafd2"
   },
+  "tray-fill-and-spans": {
+    "revision": 1,
+    "digest": "49ee68198de90127aabcdba76b04283dfd1afb5fd05def07fd55f95f45c88635"
+  },
   "ups-topologies": {
     "revision": 1,
     "digest": "ae7e2312d6b88a166c2aac2cb423e1908cef8a33b290f84b69e04ba1f9f03f5a"
@@ -186,5 +194,9 @@
   "wifi-bands-and-walls": {
     "revision": 2,
     "digest": "520f133e5b2d8c99048524163b68bd803f6acc5011fc14083b8d802fd234a7cb"
+  },
+  "working-clearances": {
+    "revision": 1,
+    "digest": "861f8d3afce8d99d515bffcf666424f41ec2a970e21829a426e719a6b32888ce"
   }
 }

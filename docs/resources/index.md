@@ -403,6 +403,19 @@ The two schemes differ only on pins 1, 2, 3, 6: the orange and green pairs trade
 
 ### Pathways and spaces
 
+#### Cable tray fill and spans: how many cables, how far between supports
+
+r1 · 1 page
+
+[![Table of the most cables a 4 in deep ladder tray holds at the NEC 50 % limit and the TIA 25 % target, at 6 in, 12 in, 18 in, 24 in wide: Cat 6 288 / 144, 577 / 288, 866 / 433, 1155 / 577; Cat 6A 169 / 84, 339 / 169, 509 / 254, 679 / 339; Cat 6A shielded 140 / 70, 280 / 140, 420 / 210, 561 / 280. Table of a full 12 in tray's weight against classes 12A, 12B, 12C: Cat 6 22.3 kg/m, 30 %, 20 %, 15 %; Cat 6A 20.2 kg/m, 27 %, 18 %, 14 %; Cat 6A shielded 18.8 kg/m, 25 %, 17 %, 13 %. Line chart of each class's working load from 1.5 to 6 m spans, flat to its 3.66 m span and falling with the square of the span beyond.](sheets/tray-fill-and-spans.png){ loading=lazy }](sheets/tray-fill-and-spans-letter.pdf)
+
+A tray fills by area long before most communications cable gets heavy, but the supports still set the limit: stretch a 12 ft load class to 15 ft and it carries only about two thirds of its rating.
+
+- **Print:** [PDF, US Letter](sheets/tray-fill-and-spans-letter.pdf) · [PDF, ISO A4](sheets/tray-fill-and-spans-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/tray-fill-and-spans.png) · [SVG](sheets/tray-fill-and-spans.svg)
+- **Data:** [JSON](../howto/data/tray-fill-and-spans.json) · [NEMA VE 1 working load by support span CSV](../howto/data/tray-fill-and-spans-spans.csv)
+- **To be verified:** NEC 392.22(A), TIA-569 fill practice and NEMA VE 1 classes
+
 #### Cable tray sizes: widths, depths, cross-section and volume
 
 r2 · 3 pages
@@ -441,6 +454,32 @@ A conduit takes 53% of its area for one cable, 31% for two and 40% for three or 
 - **Share:** [PNG, 1920 × 1080](sheets/horizontal-pathways.png) · [SVG](sheets/horizontal-pathways.svg)
 - **Data:** [JSON](../howto/data/horizontal-pathways.json) · [Cables per EMT size CSV](../howto/data/horizontal-pathways-counts.csv)
 - **To be verified:** NEC Chapter 9, the edition the AHJ has adopted; ANSI/TIA-569 pathway rules (#571)
+
+#### Pulling cable through conduit: tension, bends and which end to feed
+
+r1 · 1 page
+
+[![Table of the pulling equations: Straight, level: T_out = T_in + f · w · W · L; Straight, up: T_out = T_in + W · L; Straight, down: T_out = T_in − W · L (not below 0); Bend: T_out = T_in · e^(f · w · θ); Sidewall pressure: SWBP = T_out / R (one cable). A 240 m duct run, 120 m, a 90° sweep of 0.3 m, 80 m, another sweep and 40 m, with one outside plant fiber cable in a 27 mm duct. Line chart and table of the tension along it pulled from each end: 0 m (A) 0 N from A, 95 N from B; 120 m, A side of bend 30 N from A, 65 N from B; 120 m, B side of bend 52 N from A, 37 N from B; 200 m, A side of bend 72 N from A, 17 N from B; 200 m, B side of bend 125 N from A, 10 N from B; 240 m (B) 135 N from A, 0 N from B. Feeding at B ends at 95 N. Bend radius governs; 0.15 m sweeps use 105 % of the least radius and fail.](sheets/conduit-pulling.png){ loading=lazy }](sheets/conduit-pulling-letter.pdf)
+
+Pulling tension grows along every straight and multiplies at every bend, so the same run pulls easier from one end. Check the bends too: a tight sweep can fail a pull the tension would pass.
+
+- **Print:** [PDF, US Letter](sheets/conduit-pulling-letter.pdf) · [PDF, ISO A4](sheets/conduit-pulling-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/conduit-pulling.png) · [SVG](sheets/conduit-pulling.svg)
+- **Data:** [JSON](../howto/data/conduit-pulling.json) · [The pull checked at two sweep radii CSV](../howto/data/conduit-pulling-checks.csv)
+- **To be verified:** IEEE 1185 pulling equations and the cable maker's limits
+
+#### Working clearances: around racks and in front of electrical equipment
+
+r1 · 1 page
+
+[![Plans to one scale of a 600 by 1070 mm rack with TIA-569 rack access clearances, the same rack in a 1.2 m cold aisle, and a panel with NEC condition 2 working space at 277 V. Table of rack clearance presets: Equipment room or telecommunications room (TIA-569) front 900 mm, rear 600 mm, left 0 mm, right 0 mm; Rack open on both sides for cabling (TIA-569) front 900 mm, rear 600 mm, left 600 mm, right 600 mm; Data center row, 1.2 m cold aisle front 1200 mm, rear 900 mm, left 0 mm, right 0 mm. Table of NEC 110.26(A) working space depth by voltage to ground: 120 V: condition 1 900 mm, 2 900 mm, 3 900 mm, width 762 mm, height 2000 mm; 277 V: condition 1 900 mm, 2 1000 mm, 3 1200 mm, width 762 mm, height 2000 mm; 480 V: condition 1 900 mm, 2 1000 mm, 3 1200 mm, width 762 mm, height 2000 mm.](sheets/working-clearances.png){ loading=lazy }](sheets/working-clearances-letter.pdf)
+
+Leave 0.9 m in front of a rack and 0.6 m behind it at the least, and NEC working space in front of a panel, which deepens with the voltage and with what faces it.
+
+- **Print:** [PDF, US Letter](sheets/working-clearances-letter.pdf) · [PDF, ISO A4](sheets/working-clearances-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/working-clearances.png) · [SVG](sheets/working-clearances.svg)
+- **Data:** [JSON](../howto/data/working-clearances.json) · [Rack clearance presets CSV](../howto/data/working-clearances-clearances.csv)
+- **To be verified:** ANSI/TIA-569-E clearances and NFPA 70 110.26(A)
 
 ### PON and FTTx
 

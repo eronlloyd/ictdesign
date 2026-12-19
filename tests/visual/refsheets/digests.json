@@ -44,6 +44,15 @@
     "letter": "35232a107cb92217d0c256108ff92576c74580063e24023b97b03fd56221e6d3",
     "a4": "8ee6a6ca9e46749d271981ef31a0581d05b2387ceae212d243e011ca586a682b"
   },
+  "conduit-pulling": {
+    "wide": "6c5934bb44fe0c91199afc1e82ccf02cdde51e114480ca72ed3505fc670e605b",
+    "letter": "ed6a568d0211ef940ccc648b823b9b6919b45f2edf6846165cab13ea4032b378",
+    "a4": "536b1cfd7ba07fd8ea1dd906298c74a21e2544948e65c25cd3061c83ac231874"
+  },
+  "conduit-pulling/sweep-300mm": {
+    "letter": "5bb0ac9089ab339a676be27fa60b62a6ec8f9057e760af7ec9e072ae18b9e2b1",
+    "a4": "373004c2b50a5c0d940af914fd3fa72add6223cdb7e7907fe2c8e64273aeaf70"
+  },
   "connector-field-guide": {
     "wide": "05e2a99abb3dc7eb76ff90cf44bd5bcba31b645e26aebcec754abd6004200a2e",
     "letter": "cbd12264d8d9575733a0a54173f9e2f0d87f3a3f73c4150c55e61ad167e10ef5",
@@ -390,6 +399,15 @@
     "letter": "cbdfbc92f62cd59dbf5cdd16f8fd59ab6fa6646452ed8f2964bf705a3b17cd7f",
     "a4": "d774f1f8e12b67e60672215ea4a57029e31062548d338ec60230cbcf9d2e780a"
   },
+  "tray-fill-and-spans": {
+    "wide": "49ee68198de90127aabcdba76b04283dfd1afb5fd05def07fd55f95f45c88635",
+    "letter": "203669e53b5a481b5f0fd4ecd5400554adc6d1f2fe21a9f66a13ca2575e846cc",
+    "a4": "406093970cdb2e7022b2c939417e5a5c10ef666aa15947a688a774d3331dc44b"
+  },
+  "tray-fill-and-spans/12a": {
+    "letter": "8280aedb618ead01f6c77b02cb27e0c34841f8a632f3eae2ef584391864de3c2",
+    "a4": "2dea859d6be440a8c1fb7990136a69c16416654fc92d72a76ef23e49fd6059d5"
+  },
   "ups-topologies": {
     "wide": "ae7e2312d6b88a166c2aac2cb423e1908cef8a33b290f84b69e04ba1f9f03f5a",
     "letter": "a5876c750e0aa756408ee912267443a7f01c3564b7e81bcca8c539f98ed3eca3",
@@ -416,5 +434,14 @@
   "wifi-bands-and-walls/wifi-2g4-wi-fi-2-4-ghz": {
     "letter": "0c2977cb24657e21b3b817dc4947f2442b1deaf5429b37810e84c4b7c67b98f9",
     "a4": "fdaae8bed0809b2da306cd54564621e4349ade93dc6820bc34de1a12c87558da"
+  },
+  "working-clearances": {
+    "wide": "861f8d3afce8d99d515bffcf666424f41ec2a970e21829a426e719a6b32888ce",
+    "letter": "65e62c82d00952f62e98c9e69d4355bb71fa796d000f1789e1809fc84788315e",
+    "a4": "6048cdedba0f73318be3a88640bf7e0c17c538494db4169393cea3d4e99610f9"
+  },
+  "working-clearances/tia-569-equipment-room": {
+    "letter": "e7b596cde8eb7d397471d284e839648fe89501f31b2e5dc0f95f50f6d972dcf3",
+    "a4": "b3188a7a6acc09b743e140536e6aff99c40069510a046fc06f7ae72f843aea60"
   }
 }

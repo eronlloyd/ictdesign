@@ -1,0 +1,85 @@
+{
+  "sheet": "working-clearances",
+  "title": "Working clearances: around racks and in front of electrical equipment",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.3",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.3",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "ANSI/TIA-569-E: 0.9 m (3 ft) in front of equipment and 0.6 m (2 ft) behind it, as summarized at https://neworleansiti.github.io/networkstandards/ethernet/equipment-mounting-standards.html",
+    "Generic: the TIA-569-E front and rear clearances, with 0.6 m beside a free-standing rack so its vertical managers can be reached; replace with the design's own",
+    "Generic: a cold aisle two 600 mm floor tiles wide in front and 0.9 m behind, a common planning layout; check TIA-942 and the equipment's service clearances",
+    "NFPA 70 (NEC) 2020, 110.26(A)(1)-(3), as summarized in IAEI Magazine, July-August 2020, https://iaeimagazine.org/issue/july-august-2020/working-space-requirements-for-electrical-panelboards/"
+  ],
+  "verify": [
+    "ANSI/TIA-569-E clearances and NFPA 70 110.26(A)"
+  ],
+  "tables": [
+    {
+      "name": "clearances",
+      "title": "Rack clearance presets",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Preset",
+          "unit": ""
+        },
+        {
+          "name": "front_mm",
+          "label": "Front",
+          "unit": "mm"
+        },
+        {
+          "name": "rear_mm",
+          "label": "Rear",
+          "unit": "mm"
+        },
+        {
+          "name": "left_mm",
+          "label": "Left",
+          "unit": "mm"
+        },
+        {
+          "name": "right_mm",
+          "label": "Right",
+          "unit": "mm"
+        }
+      ],
+      "items": [
+        {
+          "id": "tia-569-equipment-room",
+          "path": "working-clearances/tia-569-equipment-room",
+          "name": "Equipment room or telecommunications room (TIA-569)",
+          "front_mm": 900.0,
+          "rear_mm": 600.0,
+          "left_mm": 0.0,
+          "right_mm": 0.0,
+          "source": "ANSI/TIA-569-E: 0.9 m (3 ft) in front of equipment and 0.6 m (2 ft) behind it, as summarized at https://neworleansiti.github.io/networkstandards/ethernet/equipment-mounting-standards.html"
+        },
+        {
+          "id": "tia-569-rack-access",
+          "path": "working-clearances/tia-569-rack-access",
+          "name": "Rack open on both sides for cabling (TIA-569)",
+          "front_mm": 900.0,
+          "rear_mm": 600.0,
+          "left_mm": 600.0,
+          "right_mm": 600.0,
+          "source": "Generic: the TIA-569-E front and rear clearances, with 0.6 m beside a free-standing rack so its vertical managers can be reached; replace with the design's own"
+        },
+        {
+          "id": "generic-cold-aisle",
+          "path": "working-clearances/generic-cold-aisle",
+          "name": "Data center row, 1.2 m cold aisle",
+          "front_mm": 1200.0,
+          "rear_mm": 900.0,
+          "left_mm": 0.0,
+          "right_mm": 0.0,
+          "source": "Generic: a cold aisle two 600 mm floor tiles wide in front and 0.9 m behind, a common planning layout; check TIA-942 and the equipment's service clearances"
+        }
+      ]
+    }
+  ]
+}
