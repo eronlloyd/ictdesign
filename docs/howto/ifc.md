@@ -139,6 +139,9 @@ its support span (from [`pathways.components.fill`](../reference/pathways/compon
 <!-- output: d as ifc-room.svg -->
 ![The telecom room in IFC: two cabinets, the runway on trapeze supports, the conduit and the cords](images/ifc-room.svg)
 
+Named pathway systems (`layout.systems`) are written as `IfcDistributionSystem`s of their
+own, beside these service systems: see [Work with a pathway system](pathway-systems.md#write-the-systems-to-ifc).
+
 ## The same ids on the floor plan
 
 The [floor plan](floor-plan.md) names each rack, space, keepout and pathway run by the same key,
