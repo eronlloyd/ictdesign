@@ -129,8 +129,9 @@ class Transceiver:
         far = f"{reach / 1000:g} km" if reach >= 1000 else f"{reach:g} m"
         rate = f"{self.ports} × {self.gbps}G" if self.ports > 1 else f"{self.gbps}G"
         conn = self.connector.upper()
-        conn += f"-{self.fibers_per_connector}" if self.connector == "mpo" else " duplex"
-        return f"{self.name}, {rate}, {mode} {self.nm} nm, {conn}/{self.polish.upper()}, {far}"
+        conn += f"-{self.fibers_per_connector}" if self.connector == "mpo" else ""
+        conn += f"/{self.polish.upper()}" + ("" if self.connector == "mpo" else " duplex")
+        return f"{self.name}, {rate}, {mode} {self.nm} nm, {conn}, {far}"
 
     def spec(self) -> list[tuple[str, str]]:
         """The rows of a spec sheet: label and value."""

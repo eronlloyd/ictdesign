@@ -19,6 +19,8 @@ package covers.
   catalog from a list of SKUs.
 - [Specify DAC, AOC and breakout cables](dac-aoc.md): direct-attach copper, active optical and
   breakout cables as assemblies with module ends, part numbers and drawings.
+- [Build a parts catalog from your own vendor data](parts-catalog.md): transceivers, cables and
+  passives with your own vendor fields, drawn as spec sheets and an index.
 - [Write cabling and racks as text](text.md): assemblies, channels and racks as lines of text that
   read back into models, with errors that say how to fix them.
 - [See and check a cable's bend radius](bend-radius.md): a cable's least radius installed and while

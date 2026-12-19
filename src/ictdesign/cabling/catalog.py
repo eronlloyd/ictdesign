@@ -24,6 +24,14 @@ with ``+``: ``MPO8AM-4LCU+4SCU-OS2-5M-A-L0.5``. A hybrid cable with its breakout
 with ``F`` fiber leg and ``P`` power leg in meters, once for both ends or end A's then end B's:
 ``2LCU-2LCU-OS2+2X12AWGCUSTR-30M-B-F1P3F0.5P2``.
 
+A catalog holds more than cable assemblies. ``[[transceiver]]`` rows name an optic from
+``optical.transceivers``, ``[[cable]]`` rows are SKU rows by another name (DAC and AOC cables
+among them, ``cabling.assemblies`` with module ends) and ``[[passive]]`` rows name an
+adapter, cassette, splitter, jack or splice from ``parts.joins``. Any row may carry
+purchasing fields you supply (``vendor``, ``vendor_part``, ``price``, ``currency``,
+``lead_time_days``): the library never fills them in, and ``standards_catalog`` builds a
+sample catalog from the standards data alone.
+
 ``spec_sheet`` draws one page per SKU: the assembly drawing, its specification and performance,
 and a title block, and for a hybrid cable its power conductors' resistance;
 ``kit_sheet`` does the same for a channel kit. ``write`` puts a whole
@@ -59,14 +67,16 @@ import tomllib
 from collections import Counter
 from dataclasses import dataclass, field, replace
 from pathlib import Path
+from typing import cast
 
 from .._compat import alias, keywords
-from ..draw import INK, MUTED, Drawing, Group, Line, Rect, Style, Text, scale, translate
+from ..draw import INK, MUTED, Drawing, Group, Line, Rect, Style, Text, Use, scale, translate
 from ..draw.svg import svg_file
 from ..draw.text import truncate, wrap
 from ..errors import ICTDesignError
 from ..optical import components, media
-from ..parts.joins import joins
+from ..optical.transceivers import Transceiver, transceiver_drawing, transceivers
+from ..parts.joins import JOIN_STYLES, Join, join, join_side, joins
 from ..parts.plugs import plugs, tone_for
 from ..problems import Problem as BaseProblem
 from .assemblies import (
@@ -500,6 +510,108 @@ def wavelengths_for(ch: Channel) -> tuple[int, ...]:
     return (850, 1300) if any(t.startswith("mmf") for t in types) else (1310, 1550)
 
 
+VENDOR_FIELDS = ("vendor", "vendor_part", "price", "currency", "lead_time_days")
+
+
+@dataclass(frozen=True, slots=True)
+class Vendor:
+    """Purchasing fields for one SKU, as you supply them: who sells it, under which of their
+    part numbers, at what unit price and currency, and how many days it takes to arrive. The
+    library never fills these in; they come from your own price lists."""
+
+    vendor: str = ""
+    vendor_part: str = ""
+    price: float | None = None
+    currency: str = "USD"
+    lead_time_days: int | None = None
+
+    def rows(self) -> list[tuple[str, str]]:
+        """The rows of a spec sheet's purchasing table, those given."""
+        out = [("Vendor", self.vendor), ("Vendor part number", self.vendor_part)]
+        if self.price is not None:
+            out.append(("Unit price", f"{self.price:,.2f} {self.currency}"))
+        if self.lead_time_days is not None:
+            out.append(("Lead time", f"{self.lead_time_days} days"))
+        return [(k, v) for k, v in out if v]
+
+    def columns(self) -> tuple[str, str, str, str]:
+        """The index's purchasing columns (``VENDOR_HEADER``)."""
+        price = "" if self.price is None else f"{self.price:.2f} {self.currency}"
+        days = "" if self.lead_time_days is None else f"{self.lead_time_days} days"
+        return (self.vendor, self.vendor_part, price, days)
+
+
+def _vendor(r: dict) -> Vendor | None:
+    """The purchasing fields of a row, or None when it has none. Raises ``CatalogError`` for
+    a price or lead time that isn't a number."""
+    given = {k: r[k] for k in VENDOR_FIELDS if r.get(k) not in ("", None)}
+    if not given:
+        return None
+    try:
+        price = float(given["price"]) if "price" in given else None
+        days = int(given["lead_time_days"]) if "lead_time_days" in given else None
+    except ValueError:
+        raise CatalogError("price is a number and lead_time_days a whole number of days.") from None
+    if (price or 0) < 0 or (days or 0) < 0:
+        raise CatalogError("price and lead_time_days can't be negative.")
+    return Vendor(str(given.get("vendor", "")), str(given.get("vendor_part", "")), price,
+                  str(given.get("currency", "USD")), days)  # fmt: skip
+
+
+@dataclass(frozen=True, slots=True)
+class Passive:
+    """A passive part sold under a part number: an adapter, cassette, splitter, copper jack
+    or splice from ``parts.joins``."""
+
+    join: Join
+    part_number: str
+    name: str
+
+    def spec(self) -> list[tuple[str, str]]:
+        """The rows of a spec sheet: label and value."""
+        j = self.join
+
+        def side(conn: str, ports: int) -> str:
+            what = {"fiber": "bare fiber", "wire": "solid copper"}.get(conn)
+            return what or f"{ports} × {CODES.get(conn, conn.upper())}"
+
+        out = [("Kind", j.kind.replace("-", " ").capitalize()), ("Side A", side(j.a, j.a_ports)),
+               ("Side B", side(j.b, j.b_ports)), ("Length", f"{j.length_mm:g} mm")]  # fmt: skip
+        if j.connections:
+            out.append(("Mated pairs", str(j.connections)))
+        if j.splices:
+            out.append(("Splices", str(j.splices)))
+        if j.loss_db:
+            out.append(("Insertion loss", f"≤ {j.loss_db:g} dB"))
+        for k, v in j.mated_return_loss_db:
+            out.append((f"Return loss, {k.upper() if k != 'mm' else 'multimode'}", f"≥ {v:g} dB"))
+        if j.keying:
+            out.append(("Keying", j.keying))
+        if j.transition:
+            out.append(("Transition", j.transition))
+        if j.category:
+            out.append(("Category", j.category))
+        return out
+
+
+def _passive(r: dict) -> Passive:
+    if not r.get("slug"):
+        raise CatalogError("A passive row needs the slug of a parts.joins part.")
+    j = join(r["slug"])
+    return Passive(j, str(r.get("part_number") or j.slug.upper()), str(r.get("name") or j.name))
+
+
+def _transceiver(r: dict) -> Transceiver:
+    from ..optical.transceivers import from_part_number as xcvr
+    from ..optical.transceivers import transceiver
+
+    if r.get("slug"):
+        return transceiver(r["slug"])
+    if r.get("part_number"):
+        return xcvr(r["part_number"])
+    raise CatalogError("A transceiver row needs a slug or a generic XCVR part number.")
+
+
 @dataclass
 class Catalog:
     """A catalog of assemblies and channel kits, with its title block (title, company,
@@ -513,6 +625,9 @@ class Catalog:
     assemblies: list[Assembly] = field(default_factory=list)
     kits: list[Kit] = field(default_factory=list)
     problems: list[Problem] = field(default_factory=list)
+    transceivers: list[Transceiver] = field(default_factory=list)
+    passives: list[Passive] = field(default_factory=list)
+    vendors: dict[str, Vendor] = field(default_factory=dict)
 
     @property
     def hybrids(self) -> list:
@@ -527,9 +642,11 @@ class Catalog:
                       DeprecationWarning, stacklevel=2)  # fmt: skip
         return [from_assembly(a) for a in self.assemblies if a.power]
 
-    def sku(self, pn: str) -> Assembly | Kit:
-        """The assembly or kit sold under a part number. Raises ``KeyError``."""
-        found: list[Assembly | Kit] = [*self.assemblies, *self.kits]
+    def sku(self, pn: str) -> Assembly | Kit | Transceiver | Passive:
+        """The assembly, kit, transceiver or passive part sold under a part number. Raises
+        ``KeyError``."""
+        found: list[Assembly | Kit | Transceiver | Passive] = [
+            *self.assemblies, *self.kits, *self.transceivers, *self.passives]  # fmt: skip
         for x in found:
             if x.part_number == pn:
                 return x
@@ -580,12 +697,15 @@ def _assembly_of(r: dict) -> Assembly:
     return replace(asm, name=extra.get("name") or _name(asm), part_number=part_number(asm))
 
 
-def _rows(text: str, fmt: str) -> tuple[dict, list[dict], list[dict]]:
+def _rows(text: str, fmt: str) -> tuple[dict, dict[str, list[dict]]]:
     if fmt == "toml":
         data = tomllib.loads(text)
-        return data.get("catalog", {}), data.get("sku", []), data.get("kit", [])
+        tables = {k: data.get(k, []) for k in ("kit", "transceiver", "passive")}
+        return data.get("catalog", {}), {"sku": [*data.get("sku", []), *data.get("cable", [])],
+                                         **tables}  # fmt: skip
     if fmt == "csv":
-        return {}, list(csv.DictReader(io.StringIO(text.strip()))), []
+        return {}, {"sku": list(csv.DictReader(io.StringIO(text.strip()))), "kit": [],
+                    "transceiver": [], "passive": []}  # fmt: skip
     raise CatalogError("format is toml or csv.")
 
 
@@ -607,6 +727,15 @@ def read(text: str, format: str = "toml", *, catalog: Catalog | None = None) -> 
     ``text`` (the channel as text, as ``cabling.chain`` reads it), and ``wavelengths_nm``
     (default 850 and 1300 nm for multimode, else 1310 and 1550 nm).
 
+    A ``[[cable]]`` row is read as a SKU row: use it for DAC and AOC cables
+    (``"QSFP28 → 4 × SFP28, dac-passive, 3 m"``). A ``[[transceiver]]`` row has the ``slug``
+    of an ``optical.transceivers`` module or its generic ``part_number`` (``XCVR-QSFP28-
+    100GBASE-LR4``). A ``[[passive]]`` row has the ``slug`` of a ``parts.joins`` part, and
+    optionally its own ``part_number`` (default the slug in capitals) and ``name``. Any SKU,
+    cable, transceiver or passive row may add your purchasing fields, ``vendor``,
+    ``vendor_part``, ``price``, ``currency`` (default USD) and ``lead_time_days``, kept in
+    ``vendors`` by part number.
+
     Rows that fail become ``problems``; the rest are kept, duplicates once.
 
     Parameters
@@ -623,26 +752,47 @@ def read(text: str, format: str = "toml", *, catalog: Catalog | None = None) -> 
     Catalog
         The catalog, with the rows that failed as its ``problems``.
     """
-    head, skus, kits = _rows(text, format)
+    head, tables = _rows(text, format)
     cat = catalog or Catalog()
     for k in ("title", "company", "revision", "date"):
         if k in head:
             setattr(cat, k, str(head[k]))
     seen = {a.part_number for a in cat.assemblies}
-    for i, r in enumerate(skus, 1):
+    for i, r in enumerate(tables["sku"], 1):
         sku = r.get("part_number") or r.get("name") or f"row {i}"
         try:
             asm = _assembly_of(r)
+            vendor = _vendor(r)
         except (ValueError, KeyError) as e:
             msg = f"Missing field {e}." if isinstance(e, KeyError) else str(e)
             cat.problems.append(Problem("sku", msg, (i, sku)))
             continue
         found = check(asm)
         cat.problems += [Problem("sku", p.message, (i, asm.part_number)) for p in found]
-        if not found and asm.part_number not in seen:
+        if found:
+            continue
+        if asm.part_number not in seen:
             seen.add(asm.part_number)
             cat.assemblies.append(asm)
-    for i, r in enumerate(kits, 1):
+        if vendor:  # a repeated row may add purchasing fields to a SKU already listed
+            cat.vendors[asm.part_number] = vendor
+    for kind, make, into in (("transceiver", _transceiver, cat.transceivers),
+                             ("passive", _passive, cat.passives)):  # fmt: skip
+        have = {x.part_number for x in into}
+        for i, r in enumerate(tables[kind], 1):
+            try:
+                item = make(r)
+                vendor = _vendor(r)
+            except ValueError as e:  # library errors are ValueErrors too
+                ref = r.get("slug") or r.get("part_number") or f"{kind} {i}"
+                cat.problems.append(Problem(kind, str(e), (i, ref)))
+                continue
+            if item.part_number not in have:
+                have.add(item.part_number)
+                into.append(item)  # type: ignore[arg-type]
+            if vendor:
+                cat.vendors[item.part_number] = vendor
+    for i, r in enumerate(tables["kit"], 1):
         try:
             kit = _kit(r, cat)
         except (ValueError, KeyError) as e:
@@ -907,8 +1057,111 @@ def spec_sheet(asm: Assembly, catalog: Catalog | None = None, *, sheet: str = "1
            h - 2 * MARGIN - 12)  # fmt: skip
     rows = [r for r in spec(asm) if r[0] not in ("Name", "Part number")]  # in the title block
     y = _table(d, tx, MARGIN + 6, TABLE_W, "Specification", rows)
-    _table(d, tx, y, TABLE_W, "Performance", performance(asm, grade, rl_grade=rl_grade))
+    y = _table(d, tx, y, TABLE_W, "Performance", performance(asm, grade, rl_grade=rl_grade))
+    _purchasing(d, tx, y, cat, asm.part_number)
     _title_block(d, w, h, cat, asm.name, asm.part_number, sheet)
+    return d
+
+
+def _purchasing(page: Drawing, x: float, y: float, cat: Catalog, pn: str) -> float:
+    """The purchasing table, when the catalog has your vendor fields for ``pn``."""
+    v = cat.vendors.get(pn)
+    return _table(page, x, y, TABLE_W, "Purchasing", v.rows()) if v and v.rows() else y
+
+
+@keywords("sheet", "page")
+def transceiver_sheet(t: Transceiver, catalog: Catalog | None = None, *, sheet: str = "1 of 1",
+                      page: str = "Letter") -> Drawing:  # fmt: skip
+    """One landscape page for a transceiver: its top, side and optical face views to scale
+    (``optical.transceivers.transceiver_drawing``), its specification, your purchasing
+    fields when the catalog has them, and the title block.
+
+    Parameters
+    ----------
+    t
+        The transceiver.
+    catalog
+        The catalog, for the title block and purchasing fields.
+    sheet
+        The sheet number, such as ``3 of 12``.
+    page
+        The paper size.
+
+    Returns
+    -------
+    Drawing
+        The sheet.
+    """
+    cat = catalog or Catalog()
+    d, w, h = _page(t.part_number, page)
+    tx = w - MARGIN - TABLE_W
+    _place(d, cast(Drawing, transceiver_drawing(t)), MARGIN + 6, MARGIN + 6, tx - MARGIN - 12,
+           h - 2 * MARGIN - 12)  # fmt: skip
+    rows = [r for r in t.spec() if r[0] != "Part number"]
+    y = _table(d, tx, MARGIN + 6, TABLE_W, "Specification", rows)
+    _purchasing(d, tx, y, cat, t.part_number)
+    _title_block(d, w, h, cat, t.describe(), t.part_number, sheet)
+    return d
+
+
+def passive_drawing(j: Join) -> Drawing:
+    """A passive part from the side, A face on the left, one row per port.
+
+    Parameters
+    ----------
+    j
+        The part, from ``parts.joins``.
+
+    Returns
+    -------
+    Drawing
+        The drawing.
+    """
+    pitch = j.height_mm * 1.25
+
+    def ys(n: int, of: int) -> tuple[float, ...]:
+        top = (of - n) * pitch / 2
+        return tuple(top + i * pitch for i in range(n))
+
+    n = max(j.a_ports, j.b_ports)
+    comp = join_side(j.slug, ys(j.a_ports, n), ys(j.b_ports, n))
+    pad = j.height_mm / 2 + 6
+    d = Drawing(view=(-pad, -pad, j.length_mm + 2 * pad, (n - 1) * pitch + 2 * pad), units="mm",
+                font=2.5, title=j.name, styles=dict(JOIN_STYLES))  # fmt: skip
+    d.add(Use(comp))
+    return d
+
+
+@keywords("sheet", "page")
+def passive_sheet(p: Passive, catalog: Catalog | None = None, *, sheet: str = "1 of 1",
+                  page: str = "Letter") -> Drawing:  # fmt: skip
+    """One landscape page for a passive part: its side view, its specification and source,
+    your purchasing fields when the catalog has them, and the title block.
+
+    Parameters
+    ----------
+    p
+        The passive part.
+    catalog
+        The catalog, for the title block and purchasing fields.
+    sheet
+        The sheet number, such as ``3 of 12``.
+    page
+        The paper size.
+
+    Returns
+    -------
+    Drawing
+        The sheet.
+    """
+    cat = catalog or Catalog()
+    d, w, h = _page(p.part_number, page)
+    tx = w - MARGIN - TABLE_W
+    _place(d, passive_drawing(p.join), MARGIN + 6, MARGIN + 6, tx - MARGIN - 12,
+           h - 2 * MARGIN - 12)  # fmt: skip
+    y = _table(d, tx, MARGIN + 6, TABLE_W, "Specification", p.spec())
+    _purchasing(d, tx, y, cat, p.part_number)
+    _title_block(d, w, h, cat, p.name, p.part_number, sheet)
     return d
 
 
@@ -1043,8 +1296,8 @@ def kit_sheet(kit: Kit, catalog: Catalog | None = None, *, sheet: str = "1 of 1"
 
 
 def sheets(cat: Catalog, page: str = "Letter") -> list[Drawing]:
-    """A sheet for every assembly, hybrid cables among them, then every kit, numbered through
-    the catalog.
+    """A sheet for every assembly (hybrid, DAC and AOC cables among them), then every
+    transceiver, every passive part and every kit, numbered through the catalog.
 
     Parameters
     ----------
@@ -1058,23 +1311,42 @@ def sheets(cat: Catalog, page: str = "Letter") -> list[Drawing]:
     list[Drawing]
         The sheets, in order.
     """
-    skus = cat.assemblies
-    n = len(skus) + len(cat.kits)
-    out = [spec_sheet(a, cat, sheet=f"{i} of {n}", page=page) for i, a in enumerate(skus, 1)]
-    k0 = len(skus)
-    out += [
-        kit_sheet(k, cat, sheet=f"{k0 + i} of {n}", page=page) for i, k in enumerate(cat.kits, 1)
-    ]
-    return out
+    jobs: list = [(spec_sheet, a) for a in cat.assemblies]
+    jobs += [(transceiver_sheet, t) for t in cat.transceivers]
+    jobs += [(passive_sheet, p) for p in cat.passives]
+    jobs += [(kit_sheet, k) for k in cat.kits]
+    n = len(jobs)
+    return [make(x, cat, sheet=f"{i} of {n}", page=page) for i, (make, x) in enumerate(jobs, 1)]
 
 
 INDEX_HEADER = ("Part number", "Description", "Cable type", "Profile", "End A", "End B",
                 "Length", "Polarity")  # fmt: skip
+VENDOR_HEADER = ("Vendor", "Vendor part number", "Unit price", "Lead time")
+
+
+def header(cat: Catalog) -> tuple[str, ...]:
+    """The index's header: ``INDEX_HEADER``, then ``VENDOR_HEADER`` when the catalog has
+    purchasing fields.
+
+    Parameters
+    ----------
+    cat
+        The catalog.
+
+    Returns
+    -------
+    tuple[str, ...]
+        The column names.
+    """
+    return INDEX_HEADER + VENDOR_HEADER if cat.vendors else INDEX_HEADER
 
 
 def index(cat: Catalog) -> list[tuple]:
-    """A row per assembly and kit (see ``INDEX_HEADER``). A hybrid cable's power conductors
-    follow its cable type, joined by `` + ``.
+    """A row per assembly, transceiver, passive part and kit (see ``header``). A hybrid
+    cable's power conductors follow its cable type, joined by `` + ``. A transceiver gives
+    ``transceiver`` as its cable type, its form factor as its profile, its optical connector
+    as end A and its longest reach as its length; a passive part gives ``passive``, its kind
+    and its two sides. Your purchasing fields follow when the catalog has any.
 
     Parameters
     ----------
@@ -1089,14 +1361,29 @@ def index(cat: Catalog) -> list[tuple]:
     out: list[tuple] = [(a.part_number, a.name,
                          " + ".join([a.type, *(c.text for c in a.power)]), a.profile.slug,
                          a.end_label("A"), a.end_label("B"), f"{_num(a.length)} {a.length_unit}",
-                         a.polarity) for a in cat.assemblies]  # fmt: skip
+                         "" if a.modules else a.polarity)
+                        for a in cat.assemblies]  # fmt: skip
+    for t in cat.transceivers:
+        conn = f"{t.connectors} × {t.connector.upper()}"
+        conn += f"-{t.fibers_per_connector}" if t.connector == "mpo" else ""
+        reach = max(t.reaches_m.values(), default=0)
+        far = f"{reach / 1000:g} km" if reach >= 1000 else f"{reach:g} m"
+        out.append((t.part_number, t.describe(), "transceiver", t.form_factor,
+                    f"{conn}/{t.polish.upper()}", "", far, ""))  # fmt: skip
+    for p in cat.passives:
+        sides = dict(p.spec())
+        out.append((p.part_number, p.name, "passive", p.join.kind, sides["Side A"],
+                    sides["Side B"], f"{p.join.length_mm:g} mm", p.join.keying))  # fmt: skip
     out += [(k.part_number, k.name, "kit", "", "", "", f"{k.channel.length_m:g} m", "")
             for k in cat.kits]  # fmt: skip
+    if cat.vendors:
+        out = [(*r, *(cat.vendors[r[0]].columns() if r[0] in cat.vendors else ("",) * 4))
+               for r in out]  # fmt: skip
     return out
 
 
 def index_csv(cat: Catalog) -> str:
-    """The catalog's index as CSV text: a header row, then a row for each assembly and kit
+    """The catalog's index as CSV text: a header row (``header``), then a row for each SKU
     (``index``).
 
     Parameters
@@ -1111,7 +1398,7 @@ def index_csv(cat: Catalog) -> str:
     """
     buf = io.StringIO()
     w = csv.writer(buf, lineterminator="\n")
-    w.writerow(INDEX_HEADER)
+    w.writerow(header(cat))
     w.writerows(index(cat))
     return buf.getvalue()
 
@@ -1133,7 +1420,7 @@ def index_html(cat: Catalog, sheet_path: str = "sheets/{}.svg") -> str:
         The HTML text.
     """
     e = html.escape
-    head = "".join(f"<th>{e(h)}</th>" for h in INDEX_HEADER)
+    head = "".join(f"<th>{e(h)}</th>" for h in header(cat))
     body = "\n".join(
         "<tr>" + f'<td><a href="{e(sheet_path.format(r[0]))}">{e(r[0])}</a></td>'
         + "".join(f"<td>{e(str(v))}</td>" for v in r[1:]) + "</tr>"
@@ -1202,8 +1489,48 @@ def write(cat: Catalog, folder: str | Path, *, page: str = "Letter",
     return out
 
 
+STANDARD_CABLES = (
+    "QSFP28 → 4 × SFP28, dac-passive, 3 m, legs 0.5 m",
+    "QSFP28 → QSFP28, dac-passive, 2 m",
+    "QSFP-DD → QSFP-DD, aoc, 10 m",
+    "OSFP → 2 × QSFP112, dac-active, 2 m, legs 0.3 m",
+    "SFPP → SFPP, dac-passive, 1 m",
+)  # the DAC and AOC lines standards_catalog adds
+
+
+@keywords("title")
+def standards_catalog(*, title: str = "Sample parts catalog") -> Catalog:
+    """A sample catalog built only from the library's standards data, with no vendor fields:
+    every transceiver in ``data/transceivers.toml``, the DAC and AOC cables of
+    ``STANDARD_CABLES``, and every fiber adapter, cassette and splitter in ``data/joins.toml``.
+    Read your own rows into it (``read(text, catalog=standards_catalog())``) to add SKUs and
+    purchasing fields.
+
+    Parameters
+    ----------
+    title
+        The catalog's title.
+
+    Returns
+    -------
+    Catalog
+        The catalog.
+    """
+    from .build import parse  # build reads part numbers from here
+
+    cat = Catalog(title=title)
+    cat.assemblies = [parse(line) for line in STANDARD_CABLES]
+    cat.transceivers = list(transceivers().values())
+    fiber = ("adapter", "cassette", "splitter")
+    cat.passives = [Passive(j, j.slug.upper(), j.name) for j in joins().values()
+                    if j.kind in fiber and j.a != "8p8c"]  # fmt: skip
+    return cat
+
+
 __all__ = ["CatalogError",
-    "CODES", "HOUSING_COLORS", "INDEX_HEADER", "PAGES", "Catalog", "Kit", "Problem",
+    "CODES", "HOUSING_COLORS", "INDEX_HEADER", "PAGES", "STANDARD_CABLES", "VENDOR_FIELDS",
+    "VENDOR_HEADER", "Catalog", "Kit", "Passive", "Problem", "Vendor", "header", "passive_drawing",
+    "passive_sheet", "standards_catalog", "transceiver_sheet",
     "breakout_code", "channel", "check", "from_part_number", "hybrid_rows", "index",
     "index_csv", "index_html", "kit_bom", "kit_sheet", "media_code", "part_number",
     "performance", "read", "sheets", "spec_sheet", "write",
