@@ -83,3 +83,9 @@ uplink fibers (two per switch, to the distribution switch).
 4. Class 2 PD power (poe.toml), typical of a building-systems controller; a planning value, needs validation
 5. Class 4 PD power (poe.toml), typical of an AV-over-IP endpoint; a planning value, needs validation
 6. Class 3 PD power (poe.toml), typical of a fixed IP camera; a planning value, needs validation
+
+## `[checks]`
+
+| Key | Value |
+|---|---|
+| `zero` | {draw_w = a computer on a data outlet draws no PoE, rack_units = a desk or wa… |
