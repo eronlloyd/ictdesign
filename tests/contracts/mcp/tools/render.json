@@ -1,0 +1,27 @@
+{
+  "idempotent": true,
+  "input": {
+    "properties": {
+      "detail": {
+        "default": "detailed",
+        "type": "string"
+      },
+      "kind": {
+        "type": "string"
+      },
+      "text": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "kind",
+      "text"
+    ],
+    "type": "object"
+  },
+  "output": {
+    "additionalProperties": true,
+    "type": "object"
+  },
+  "read_only": true
+}
