@@ -11881,6 +11881,29 @@
     "type": "Polygon"
    },
    {
+    "points": [
+     [
+      4725,
+      2129.8
+     ],
+     [
+      4800,
+      2729.8
+     ],
+     [
+      4200,
+      2729.8
+     ],
+     [
+      4275,
+      2129.8
+     ]
+    ],
+    "style": "overhead",
+    "title": "Spine tray: fitting:Entrance tray:v1+Spine tray:v0:reducer",
+    "type": "Polygon"
+   },
+   {
     "h": 2075.859375,
     "rx": 40,
     "style": "pathway-tag",
@@ -13337,7 +13360,7 @@
   ]
  },
  "format": "ictdesign.drawing",
- "hash": "sha256:0478b85b5085ebcca67b40d909aaa355156760660e705ddc1ea983ee81ab045d",
+ "hash": "sha256:de82eaf37741569215efb4c94205aeb3f23d907c9c94875bdab600c99aa78bfc",
  "library": "0.5.3",
  "revision": {
   "by": "EL",

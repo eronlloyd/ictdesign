@@ -1821,7 +1821,7 @@ def _swept_outlines(layout: Layout) -> tuple[dict[tuple[str, int], Box],
                     max(old[3], box[3]),
                 )
             )
-        elif c.kind in ("bend", "tee", "cross") and len(c.arms) >= 2:
+        elif c.kind in ("bend", "tee", "cross", "reducer") and len(c.arms) >= 2:
             outline, _edges = fitting_outline(c)
             if len(outline) >= 3:
                 fittings.append((c.key, c.pathway, tuple(outline)))
