@@ -511,6 +511,7 @@ class Layout:
     )
     enclosures: list[Enclosure] = field(default_factory=list)  # closures, TEs, ZDAs
     risers: list[Riser] = field(default_factory=list)
+    profile: str = ""  # a spaces.hall aisle profile, such as "ocp-ml"; "" checks none
 
     def ceiling(self, space: Space | None = None) -> float:
         """The clear height of ``space`` above the finished floor: its own ``ceiling_mm``, else

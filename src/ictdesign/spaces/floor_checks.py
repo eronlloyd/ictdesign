@@ -61,6 +61,10 @@ def check_layout(layout: Layout) -> list[Problem]:
     from .hall import check_heights
 
     out += check_heights(layout, names)
+    if layout.profile:
+        from .hall import check_profile
+
+        out += check_profile(layout, names=names)
     groups: dict[str, list[int]] = {}
     for i, p in enumerate(layout.racks):
         if p.group:

@@ -33,7 +33,7 @@ until checked against the US National CAD Standard's plotting guidelines (#490).
 
 ## `[[layer]]`
 
-11 rows.
+13 rows.
 
 | `slug` | `layer` | `pen` | Source |
 |---|---|---|---|
@@ -44,10 +44,12 @@ until checked against the US National CAD Standard's plotting guidelines (#490).
 | pathways | pathways | medium | [5] |
 | power | power | medium | [6] |
 | cabling | cabling | thin | [7] |
-| checks | checks | thin | [8] |
-| labels | labels | fine | [9] |
-| dimensions | dimensions | fine | [10] |
-| notes | notes | fine | [11] |
+| av | av | medium | [8] |
+| security | security | medium | [9] |
+| checks | checks | thin | [10] |
+| labels | labels | fine | [11] |
+| dimensions | dimensions | fine | [12] |
+| notes | notes | fine | [13] |
 
 **Sources**
 
@@ -58,7 +60,9 @@ until checked against the US National CAD Standard's plotting guidelines (#490).
 5. ictdesign.dev convention: trays, conduits and ladders; provisional (#490)
 6. ictdesign.dev convention: power distribution; provisional (#490)
 7. ictdesign.dev convention: cables and cords; provisional (#490)
-8. ictdesign.dev convention: clearances and check results; provisional (#490)
-9. ictdesign.dev convention: annotation is fine, on any layer's labels sublayer too; provisional (#490)
-10. ictdesign.dev convention: annotation is fine, on any layer's dimensions sublayer too; provisional (#490)
-11. ictdesign.dev convention: annotation is fine, on any layer's notes sublayer too; provisional (#490)
+8. ictdesign.dev convention: A/V devices and displays, as equipment; provisional (#419)
+9. ictdesign.dev convention: security devices and doors, as equipment; provisional (#419)
+10. ictdesign.dev convention: clearances and check results; provisional (#490)
+11. ictdesign.dev convention: annotation is fine, on any layer's labels sublayer too; provisional (#490)
+12. ictdesign.dev convention: annotation is fine, on any layer's dimensions sublayer too; provisional (#490)
+13. ictdesign.dev convention: annotation is fine, on any layer's notes sublayer too; provisional (#490)

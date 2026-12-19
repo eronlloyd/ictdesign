@@ -43,7 +43,7 @@ from dataclasses import dataclass
 from functools import cache
 
 from ..cabling.cables import CableLine
-from ..data import rows
+from ..data import by_slug, rows
 from ..draw.sheets import Column, Table
 from ..errors import ICTDesignError
 from ..problems import Problem as BaseProblem
@@ -118,7 +118,7 @@ def rules(slug: str = "tia-569") -> PathwayRules:
 
 @cache
 def _media_cables() -> dict[str, dict]:
-    return {r["slug"]: r for r in rows("drops", "media_cable")}
+    return by_slug("drops", "media_cable")
 
 
 def _cable_key(media: str) -> str:
