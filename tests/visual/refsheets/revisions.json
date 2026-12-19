@@ -15,6 +15,10 @@
     "revision": 1,
     "digest": "683dc25908e9d33fdc254ef1f2b9e5ad13019ad7c6bdbd41de21dd463b096f6d"
   },
+  "cable-listings": {
+    "revision": 1,
+    "digest": "26d284d7665acca98f5a71561dfe97952153caaea9d4186f14044ebb592097e2"
+  },
   "cable-tray-sizes": {
     "revision": 2,
     "digest": "cc211f41751da8067ca21057148fb3244da9d9a9591d439312edd5edde63ea42"
@@ -214,6 +218,10 @@
   "wavelength-bands": {
     "revision": 1,
     "digest": "d9eb0deafc96a84db767ff84fa6713bf0238d75592b12aef900788df25f76bbf"
+  },
+  "which-standard": {
+    "revision": 1,
+    "digest": "bdd1dd143bf16b7df043b598ef14e13cf2c42d1e08822721d0bd0f9fb5e41250"
   },
   "wifi-bands-and-walls": {
     "revision": 2,

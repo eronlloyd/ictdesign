@@ -671,6 +671,19 @@ A 128-bit address in eight groups: a routing prefix, a subnet ID and a 64-bit in
 
 ### Standards and units
 
+#### Cable listings and substitution: CMP, CMR, CM, OFNP, OFNR and the rest
+
+r1 · 1 page
+
+[![Grid of cable listings by family and space: CMP Communications, plenum; CMR Communications, riser; CMG Communications, general; CM Communications, general; CMX Communications, limited; CATVP Coaxial (CATV), plenum; CATVR Coaxial (CATV), riser; CATV Coaxial (CATV), general; CATVX Coaxial (CATV), limited; OFNP Optical fiber, nonconductive, plenum; OFNR Optical fiber, nonconductive, riser; OFNG Optical fiber, nonconductive, general; OFN Optical fiber, nonconductive, general; OFCP Optical fiber, conductive, plenum; OFCR Optical fiber, conductive, riser; OFCG Optical fiber, conductive, general; OFC Optical fiber, conductive, general; CL3P Class 3 power-limited, plenum; CL3R Class 3 power-limited, riser; CL3 Class 3 power-limited, general; CL3X Class 3 power-limited, limited; CL2P Class 2 power-limited, plenum; CL2R Class 2 power-limited, riser; CL2 Class 2 power-limited, general; CL2X Class 2 power-limited, limited. What may replace each: CMP: —; CMR: CMP; CMG: CMP, CMR, CM; CM: CMP, CMR, CMG; CMX: CMP, CMR, CMG, CM; CATVP: CMP; CATVR: CMP, CMR, CATVP; CATV: CMP, CMR, CMG, CM, CATVP, CATVR; CATVX: CMP, CMR, CMG, CM, CMX, CATVP, CATVR, CATV; OFNP: —; OFNR: OFNP; OFNG: OFNP, OFNR, OFN; OFN: OFNP, OFNR, OFNG; OFCP: OFNP; OFCR: OFNP, OFNR, OFCP; OFCG: OFNP, OFNR, OFNG, OFN, OFCP, OFCR, OFC; OFC: OFNP, OFNR, OFNG, OFN, OFCP, OFCR, OFCG; CL3P: CMP; CL3R: CMP, CMR, CL3P; CL3: CMP, CMR, CMG, CM, CL3P, CL3R; CL3X: CMP, CMR, CMG, CM, CMX, CL3P, CL3R, CL3; CL2P: CMP, CL3P; CL2R: CMP, CMR, CL3P, CL3R, CL2P; CL2: CMP, CMR, CMG, CM, CL3P, CL3R, CL3, CL2P, CL2R; CL2X: CMP, CMR, CMG, CM, CMX, CL3P, CL3R, CL3, CL3X, CL2P, CL2R, CL2.](sheets/cable-listings.png){ loading=lazy }](sheets/cable-listings-letter.pdf)
+
+The listing mark on a communications, coaxial, fiber or power-limited cable says which spaces it may run in, and which other listings it may stand in for: a plenum cable may go anywhere its family's riser or general cable is called for.
+
+- **Print:** [PDF, US Letter](sheets/cable-listings-letter.pdf) · [PDF, ISO A4](sheets/cable-listings-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/cable-listings.png) · [SVG](sheets/cable-listings.svg)
+- **Data:** [JSON](../howto/data/cable-listings.json) · [Cable listings CSV](../howto/data/cable-listings-listings.csv)
+- **To be verified:** NEC 2023 800.154, 770.154 and 722.135 substitution rules, row by row; the AHJ's adopted edition
+
 #### Common ICT equations, worked: dB, path loss, voltage drop, PoE, fill and pulls
 
 r1 · 1 page
@@ -709,6 +722,19 @@ The conversions a designer reaches for most: wire gauges in mm² and ohms, condu
 - **Share:** [PNG, 1920 × 1080](sheets/units-for-ict.png) · [SVG](sheets/units-for-ict.svg)
 - **Data:** [JSON](../howto/data/units-for-ict.json) · [AWG sizes CSV](../howto/data/units-for-ict-awg.csv)
 - **To be verified:** NEC 300.1(C) and NIST SP 811 conversions
+
+#### Which standard covers what: cabling, pathways, testing, wireless and codes
+
+r1 · 1 page
+
+[![Table of standards by topic: Generic cabling: US ANSI/TIA-568.0; ANSI/TIA-568.1 (commercial buildings), international ISO/IEC 11801-1; ISO/IEC 11801-2 (offices); Balanced twisted-pair cabling and components: US ANSI/TIA-568.2, international ISO/IEC 11801-1; IEC 60603-7 (modular connectors); Optical fiber cabling and components: US ANSI/TIA-568.3, international ISO/IEC 11801-1; Coaxial cabling (broadband, CATV): US ANSI/TIA-568.4, international IEC 61196 series; Pathways and spaces: US ANSI/TIA-569, international ISO/IEC 14763-2; Administration and labeling: US ANSI/TIA-606, international ISO/IEC 14763-2; Bonding and grounding: US ANSI/TIA-607; NEC Article 250, 770.100, 800.100, international ISO/IEC 30129; Outside plant: US ANSI/TIA-758, international ITU-T L series; Data centers: US ANSI/TIA-942; ANSI/BICSI 002, international ISO/IEC 11801-5; ISO/IEC 22237 series; Distributed building services (Wi-Fi, cameras, controls): US ANSI/TIA-862 (intelligent building systems), international ISO/IEC 11801-6; Healthcare facilities: US ANSI/TIA-1179, international —; Field testing twisted pair: US ANSI/TIA-1152, international IEC 61935-1; Field testing optical fiber: US ANSI/TIA-526-14 (multimode); ANSI/TIA-526-7 (single-mode), international IEC 61280-4-1; IEC 61280-4-2; ISO/IEC 14763-3; Connector end-face inspection: US —, international IEC 61300-3-35; Optical connector interfaces: US TIA-604 series (FOCIS), international IEC 61754 series; Optical fiber types: US TIA-492 series, international ITU-T G.652; ITU-T G.657; IEC 60793-2-10 and -2-50; Ethernet and PoE: US IEEE 802.3 (PoE: clauses 33 and 145), international ISO/IEC/IEEE 8802-3; Wireless LAN: US IEEE 802.11, international ISO/IEC/IEEE 8802-11; Passive optical networks: US —, international ITU-T G.984 (GPON); ITU-T G.9807.1 (XGS-PON); ITU-T G.9804 (50G-PON); Cable listings and fire behavior: US NEC Articles 722, 770, 800, international IEC 60332 series; EN 50575 (EU CPR); In-building public safety radio (ERCES): US IFC section 510; NFPA 1225, international —; Fire alarm and signaling: US NFPA 72, international —; Physical security systems: US ANSI/TIA-5017, international IEC 62676 (video); IEC 60839 (alarm and access); Audiovisual systems: US ANSI/AVIXA V202.01 (display image size), international —.](sheets/which-standard.png){ loading=lazy }](sheets/which-standard-letter-portrait.pdf)
+
+The documents an ICT design cites, by topic: the US standards and codes in one column, the international ones in the other. Citations only; read the documents themselves for what they require.
+
+- **Print:** [PDF, US Letter](sheets/which-standard-letter-portrait.pdf) · [PDF, ISO A4](sheets/which-standard-a4-portrait.pdf)
+- **Share:** [PNG, 1700 × 2200](sheets/which-standard.png) · [SVG](sheets/which-standard.svg)
+- **Data:** [JSON](../howto/data/which-standard.json) · [Standards by topic CSV](../howto/data/which-standard-topics.csv)
+- **To be verified:** the publishers' current catalogs, citation by citation
 
 ### Physical security and A/V
 

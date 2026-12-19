@@ -10,7 +10,7 @@ is the 1200 × 630 px picture a page shows when it is shared, as each blog post'
 ``ReleaseCard`` is a release announcement's, its highlights in labeled drawings.
 
 >>> len(SHEETS), sorted(SHEETS)[:3]
-(56, ['25-pair-color-code', 'bend-radius', 'breakouts'])
+(58, ['25-pair-color-code', 'bend-radius', 'breakouts'])
 >>> sheet("rj45-pinouts").formats
 ('wide', 'letter', 'a4')
 """
@@ -59,6 +59,7 @@ from .layout import (
     format_of,
     notice,
 )
+from .listings_sheet import cable_listings
 from .loss_budget import optical_loss_budget
 from .otdr import reading_an_otdr_trace
 from .pathways import horizontal_pathways
@@ -74,6 +75,7 @@ from .rj45 import rj45_pinouts
 from .seating import seating_and_access
 from .spe import spe_and_podl
 from .splice_reading import reading_a_splice_diagram
+from .standards_map import which_standard
 from .subnetting import ipv4_subnetting
 from .telco import pair_25_color_code, telco_console
 from .tray_sizes import cable_tray_sizes
@@ -140,6 +142,8 @@ SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
     "das-link-budget": das_link_budget,
     "ipv6-addressing": ipv6_addressing,
     "common-equations": common_equations,
+    "cable-listings": cable_listings,
+    "which-standard": which_standard,
 }
 
 
@@ -210,4 +214,6 @@ __all__ = [
     "das_link_budget",
     "ipv6_addressing",
     "common_equations",
+    "cable_listings",
+    "which_standard",
 ]  # fmt: skip

@@ -17,6 +17,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`backbone.toml`](backbone.md) | limit | 4 |  |
 | [`bend_radius.toml`](bend_radius.md) | cable, fitting, rule | 14 |  |
 | [`bonding.toml`](bonding.md) | tbb_size, minimum, rule | 14 |  |
+| [`cable_listings.toml`](cable_listings.md) | listing | 25 |  |
 | [`cables.toml`](cables.md) | cable | 8 |  |
 | [`capacity.toml`](capacity.md) | fluid, rule | 3 |  |
 | [`ceiling_assumptions.toml`](ceiling_assumptions.md) | assumption | 11 |  |
@@ -80,6 +81,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`security_video.toml`](security_video.md) | task, target | 7 |  |
 | [`sor.toml`](sor.md) | source, sample, check, format_version, block, field, group, event_kind, formula, quirk | 138 |  |
 | [`specifications.toml`](specifications.md) | specification | 35 |  |
+| [`standards.toml`](standards.md) | topic | 24 |  |
 | [`superpods.toml`](superpods.md) | superpod | 10 |  |
 | [`support_rules.toml`](support_rules.md) | rule | 5 |  |
 | [`telco.toml`](telco.md) | group, rj21, six, console | 7 |  |

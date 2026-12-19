@@ -35,6 +35,15 @@
     "letter": "f183f5cdacd764de04ed962f7defdfed5c8fbdcaf91e303ef0c6689639666b88",
     "a4": "35abeaecba9e448ba436becda707e93d486f9e40bb87e20b88a718095b7d7fe1"
   },
+  "cable-listings": {
+    "wide": "26d284d7665acca98f5a71561dfe97952153caaea9d4186f14044ebb592097e2",
+    "letter": "2b9477e07fcb0296e2ff5928f4cad99d6bc3ac7d4f6e9584652966b237827c6a",
+    "a4": "21282868644bf98095d191eb59da56c6b84a250193798ae5b446a3d84fb6e7f6"
+  },
+  "cable-listings/cmp": {
+    "letter": "cf02cbb798846eef05e4b431fc3c06c061994b0dd6358c42cde12cde16cedb91",
+    "a4": "729b506efd7dfbe4efdd7cd65fe9e11fa915da5c88624ef54f3389f223812769"
+  },
   "cable-tray-sizes": {
     "wide": "cc211f41751da8067ca21057148fb3244da9d9a9591d439312edd5edde63ea42",
     "letter": "4bdffe31e77cefeafd9ddef65aa492b5b83ca1a513909c874ead7dbb0b9751c5",
@@ -477,6 +486,14 @@
   "wavelength-bands/band-o": {
     "letter": "94ed5e710048cd080c127c1d3d823c2231917cf4b1e9fc67b957ec9c860ed49a",
     "a4": "e0096507b5618de176ced7d786febca039c282ed537a2ccfcd79536c18accefa"
+  },
+  "which-standard": {
+    "letter-portrait": "bdd1dd143bf16b7df043b598ef14e13cf2c42d1e08822721d0bd0f9fb5e41250",
+    "a4-portrait": "3840d46a6334f01540148af1456469213c2cd1a9827d3b7048ef0fcd767605d7"
+  },
+  "which-standard/generic-cabling": {
+    "letter": "ca67847b1027d642c3b2f19030a2825518f514c41dfef616382d4131efc33f71",
+    "a4": "adb3159033f3ce9b2a4bdff30d7111c5cfd568815d0dcff009133209d15bb14b"
   },
   "wifi-bands-and-walls": {
     "wide": "520f133e5b2d8c99048524163b68bd803f6acc5011fc14083b8d802fd234a7cb",
