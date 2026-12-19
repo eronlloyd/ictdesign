@@ -159,6 +159,18 @@ pathway:West:1 21.6% 6
 <!-- output: d as routing-engine-fixed.svg -->
 ![The hall after the resize: all twelve bundles routed, Row A, Row B and the spine at 43 percent, the West tray at 22 percent](../images/routing-engine-fixed.svg)
 
+In 3D, each bundle in its own color, from its cabinet's top up into the tray, along the rows,
+round the corners and down into the MDA:
+
+```pycon
+>>> routes = [p.route for p in plan.placed]
+>>> d = routing.iso(g, routes, layout=lay, marks=False, title="Hall 1: twelve bundles, routed")
+
+```
+
+<!-- output: d as routing-engine-iso.svg -->
+![An isometric view of the hall: twelve bundles in twelve colors rise from the tops of the A and B cabinets into the trays, run along Row A, Row B and the West tray, sweep round the corners onto the spine and drop into the MDA](../images/routing-engine-iso.svg)
+
 All twelve bundles now have a route, and every run is under its 50% limit, the fullest at 43.1%. The plan still draws those runs red, because they are close to the limit.
 `verify_assignment` checks each route and each run's fill again, with code that shares nothing
 with the search, and finds no problem. A system's sections can also be moved, rotated,

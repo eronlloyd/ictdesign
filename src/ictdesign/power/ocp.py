@@ -33,7 +33,7 @@ Battery backup units, and the AC circuits that feed the shelves, are not modeled
 from dataclasses import dataclass
 from functools import cache
 
-from ..data import rows
+from ..data import by_slug
 from ..errors import ICTDesignError
 from .circuits import Load
 
@@ -77,7 +77,7 @@ class Shelf:
 
 @cache
 def _table(name: str) -> dict[str, dict]:
-    return {r["slug"]: r for r in rows("ocp", name)}
+    return by_slug("ocp", name)
 
 
 def bus_window(slug: str = "orv3-51v") -> BusWindow:

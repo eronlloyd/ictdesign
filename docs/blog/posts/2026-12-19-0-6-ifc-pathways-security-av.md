@@ -115,6 +115,11 @@ and A/V, beside PON design and the power package.
   DC plants, fault managed power (NEC Class 4), single-pair power, rack-scale UPS and their
   failure graphs, with power feeds and cables in NetBox and on a TRACE power plane. See
   [*Size a −48 V feed and its battery*](../../howto/dc-power.md).
+- **Reference sheets.** [`refsheets`](../../reference/refsheets.md) draws 45 more sheets,
+  66 in all, on the [Resources](../../resources/index.md) page: plugs from RF to OSFP and
+  transceiver names decoded, radio bands and a worked DAS link budget, power side by side,
+  PON split plans, fiber testing and OTDR event signatures, rack anatomy, bonding risers, duct banks,
+  AI fabrics, display size and more. Every sheet's downloads are drawn by the docs build.
 - **Precision.** One policy for how every quantity is rounded and compared, written down in
   the [precision topic](../../topics/precision.md).
 
@@ -364,6 +369,49 @@ the splitters alone lose less than the class allows, so the path needs an attenu
 
 <!-- output: d as 0-6-pon-budget.svg -->
 ![A bar chart of ont-1's downstream loss at 1577 nm: the least loss of 13.6 dB in red, just short of the class minimum of 14 dB, and the most loss with margin, 25.3 dB, in blue under the class maximum of 29 dB](../images/0-6-pon-budget.svg)
+
+A PON doesn't have to be one splitter deep. Four taps along one fiber, each feeding a 1:4
+terminal, with a fifth terminal at the end: every ONT is checked against XGS-PON N1 and drawn
+in the tree with its least loss, and the far terminals lose too little:
+
+```pycon
+>>> from ictdesign.draw.graph import topology
+>>> from ictdesign.network.pon import ont_budgets, tapped
+>>> chain = tapped([10, 15, 25, 50], 4, feeder_m=2000, spacing_m=500, excess_loss_db=0.5)
+>>> budgets = ont_budgets(chain.graph, pon_class="xgs-pon-n1")
+>>> for n, a in chain.graph.nodes.items():
+...     ok = budgets[n].passes if n in budgets else None
+...     a["check"] = a["role"] if ok is None else ("passes" if ok else "add an attenuator")
+>>> sum(not b.passes for b in budgets.values()), len(budgets)
+(8, 20)
+>>> d = topology(
+...     chain.graph,
+...     layout="tree",
+...     root="olt",
+...     node_size=(24.0, 12.0),
+...     gap=(4.0, 22.0),
+...     node_label=lambda n, a: f"{n}\n{budgets[n].min_loss_db:.1f} dB" if n in budgets else n,
+...     node_style="check",
+...     edge_label="{length_m:g} m",
+... )
+
+```
+
+<!-- output: d as 0-6-pon-taps.svg -->
+![A tapped XGS-PON tree: the OLT, 2000 m to tap 1, then taps 2 to 4 at 500 m spacing, each tap feeding a 1:4 terminal and a fifth terminal at the end; ONTs 1 to 12 in green with least losses of 15.9, 15.1 and 14.1 dB, and ONTs 13 to 20 in amber at 12.8 dB, under the 14 dB class floor](../images/0-6-pon-taps.svg)
+
+[`network.pon.draw`](../../reference/network/pon/draw.md) charts the same chain from the OLT
+to every ONT: each one's loss against the class window, then the power each receiver sees
+against its sensitivity and overload, downstream and upstream. The far terminals' ONTs lose
+too little at best, so at their highest power they would overload the receivers both ways:
+
+```pycon
+>>> from ictdesign.network.pon.draw import budget_drawing
+>>> d = budget_drawing(chain, pon_class="xgs-pon-n1")
+```
+
+<!-- output: d as 0-6-pon-charts.svg -->
+![Three charts for the tapped chain's 20 ONTs, from most loss to least: loss per ONT between the XGS-PON N1 minimum of 14 dB and maximum of 29 dB, with the least loss of ONTs 13 to 20 under 14 dB; downstream power at 1577 nm at the ONU between -27 dBm sensitivity and -9 dBm overload, the highest above overload for the far ONTs; and upstream at 1270 nm at the OLT between -25 and -5 dBm](../images/0-6-pon-charts.svg)
 
 ## Graphical results
 

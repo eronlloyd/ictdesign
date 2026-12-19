@@ -63,7 +63,6 @@ __all__ = ["Cable", "CablePlan", "Lane", "LaneFill", "RoutedCable", "RoutingErro
            "SegmentFill", "Stretch", "bend_radius", "fill_plan", "fit_bends",
            "route_cables"]  # fmt: skip
 
-_EPS = SNAP_MM
 DAM_PCT = 50.0  # a bundle deeper than this share of the tray's depth dams cables dropping out
 STATUSES = ("ok", "dense", "over", "unsized")
 
@@ -270,12 +269,6 @@ def _rack(layout, ref) -> int:
     return found[0]
 
 
-def _on_line(a, b, p) -> float | None:
-    """How far along the line a→b (mm) point p's foot lies, when p is on the line; the foot
-    may fall past either end."""
-    return along(a, b, p, bounded=False)
-
-
 def _passes(legs, segs, fits):
     """The segments and fittings that a route's legs pass, in order, and the stretch of each
     segment it runs along (mm from the segment's first point)."""
@@ -288,14 +281,14 @@ def _passes(legs, segs, fits):
         hits = []
         for c in segs.get(leg.pathway, ()):
             a, b = c.points[0][:2], c.points[1][:2]
-            t0, t1 = _on_line(p, q, a), _on_line(p, q, b)
+            t0, t1 = along(p, q, a, bounded=False), along(p, q, b, bounded=False)
             if t0 is None or t1 is None:
                 continue
             lo, hi = sorted((t0, t1))
-            if min(hi, length) - max(lo, 0.0) > _EPS:
+            if min(hi, length) - max(lo, 0.0) > SNAP_MM:
                 hits.append(((max(lo, 0.0) + min(hi, length)) / 2, "s", c.key))
                 seg_len = math.hypot(b[0] - a[0], b[1] - a[1])
-                sp, sq = _on_line(a, b, p), _on_line(a, b, q)
+                sp, sq = along(a, b, p, bounded=False), along(a, b, q, bounded=False)
                 lo_, hi_ = sorted((sp or 0.0, sq or 0.0))
                 span = (max(lo_, 0.0), min(hi_, seg_len))
                 old = spans.get(c.key)
@@ -305,8 +298,8 @@ def _passes(legs, segs, fits):
             if leg.pathway not in c.pathways or (c.kind in VERTICAL_KINDS
                                                  and c.pathway != leg.pathway):  # fmt: skip
                 continue
-            t = _on_line(p, q, c.points[0][:2])
-            if t is not None and -_EPS <= t <= length + _EPS:
+            t = along(p, q, c.points[0][:2], bounded=False)
+            if t is not None and -SNAP_MM <= t <= length + SNAP_MM:
                 hits.append((t, "f", c.key))
         for _, kind, key in sorted(hits):
             out = seg_keys if kind == "s" else fit_keys
@@ -500,7 +493,7 @@ def _turns(runs, fits) -> tuple[str, ...]:
             for c in fits:
                 q = c.points[0][:2]
                 if (c.kind in VERTICAL_KINDS and {a.pathway, b.pathway} <= set(c.pathways)
-                        and math.hypot(q[0] - a.end[0], q[1] - a.end[1]) <= _EPS):  # fmt: skip
+                        and math.hypot(q[0] - a.end[0], q[1] - a.end[1]) <= SNAP_MM):  # fmt: skip
                     vertical.append(c)
         if vertical:
             out += [c.key for c in sorted(vertical, key=lambda c: c.pathway != a.pathway)]
@@ -511,7 +504,7 @@ def _turns(runs, fits) -> tuple[str, ...]:
         for c in fits:
             q = c.points[0][:2]
             if (c.kind not in VERTICAL_KINDS
-                    and math.hypot(q[0] - a.end[0], q[1] - a.end[1]) <= _EPS
+                    and math.hypot(q[0] - a.end[0], q[1] - a.end[1]) <= SNAP_MM
                     and {a.pathway, b.pathway} & set(c.pathways)):  # fmt: skip
                 out.append(c.key)
                 break
@@ -650,7 +643,7 @@ def _dams(routed: list[RoutedCable], parts: list[Component], layout, spans,
                 a, b = c.points[0][:2], c.points[1][:2]
                 ux, uy = _unit2(a, b)
                 t = (q[0] - a[0]) * ux + (q[1] - a[1]) * uy
-                if -_EPS <= t <= c.length_mm + _EPS:
+                if -SNAP_MM <= t <= c.length_mm + SNAP_MM:
                     drops.setdefault((c.key, round(t, 1), rack), []).append(rc)
                     break
     by_key = {c.key: c for c in segs}
@@ -660,8 +653,8 @@ def _dams(routed: list[RoutedCable], parts: list[Component], layout, spans,
         names = {rc.cable.name for rc in dropping}
         on = [rc for rc in routed if rc.cable.name not in names
               and (rc.cable.name, key) in spans
-              and spans[(rc.cable.name, key)][0] < t - _EPS
-              and spans[(rc.cable.name, key)][1] > t + _EPS]  # fmt: skip
+              and spans[(rc.cable.name, key)][0] < t - SNAP_MM
+              and spans[(rc.cable.name, key)][1] > t + SNAP_MM]  # fmt: skip
         if not on:
             continue
         ls = tuple(lanes.get(c.pathway, ()))
@@ -706,7 +699,7 @@ def _dams(routed: list[RoutedCable], parts: list[Component], layout, spans,
 
 
 def _covers(span: tuple[float, float], at: float) -> bool:
-    return span[0] - _EPS <= at <= span[1] + _EPS
+    return span[0] - SNAP_MM <= at <= span[1] + SNAP_MM
 
 
 def _stretches(
@@ -722,7 +715,7 @@ def _stretches(
     cuts = sorted({0.0, seg_len, *(v for t in through for v in spans[(t.name, c.key)])})
     out: list[Stretch] = []
     for t0, t1 in itertools.pairwise(cuts):
-        if t1 - t0 <= _EPS:
+        if t1 - t0 <= SNAP_MM:
             continue
         mid = (t0 + t1) / 2
         here = [t for t in through if _covers(spans[(t.name, c.key)], mid)]
@@ -813,6 +806,21 @@ _NAMES = {"ok": "Within the target", "dense": "Dense: over the target", "over": 
 
 
 @keywords("routes", "title")
+def _swept_routes(layout, plan: CablePlan) -> list:
+    """The plan's cable routes with each corner swept as the cables turn in the fittings: round
+    the tightest centerline radius among the layout's swept trays (a fitting's inside radius,
+    ``components.sweep_radius``, plus half its width), so no route is drawn square."""
+    from dataclasses import replace
+
+    from ..routing.views import swept
+    from .components import sweep_radius
+
+    radii = [r + w.width_mm / 2 for w in layout.pathways if (r := sweep_radius(w)[0]) > 0]
+    if not radii:
+        return [c.route for c in plan.cables]
+    return [replace(c.route, points=swept(c.route.points, min(radii))) for c in plan.cables]
+
+
 def fill_plan(layout, plan: CablePlan, *, routes: bool = True, title: str | None = None):
     """The floor plan (``spaces.floor.floor_plan``) with every stretch of tray that carries
     cables shaded by its fill (within the target, dense, over the limit, or not sized), each
@@ -825,7 +833,7 @@ def fill_plan(layout, plan: CablePlan, *, routes: bool = True, title: str | None
     from ..draw.text import text_width
     from ..spaces.floor import floor_plan
 
-    d = floor_plan(layout, routes=[c.route for c in plan.cables] if routes else None,
+    d = floor_plan(layout, routes=_swept_routes(layout, plan) if routes else None,
                    title=title or f"{layout.name or layout.floor.name}: tray fill")  # fmt: skip
     for status, color in FILL_COLORS.items():
         d.styles[f"fill-{status}"] = Style(fill=color, stroke=color, width=12.0, opacity=0.35,

@@ -236,7 +236,7 @@ def fitting_kinds() -> dict[str, dict]:
     >>> fitting_kinds()["vertical-outside-bend"]["label"]
     'Vertical outside bend'
     """
-    return {r["slug"]: r for r in data.rows("tray_fittings", "kind")}
+    return data.by_slug("tray_fittings", "kind")
 
 
 def _section_rows() -> dict[str, dict]:
@@ -737,7 +737,7 @@ def support_rules() -> dict[str, dict]:
 
 @cache
 def _support_rules() -> dict[str, dict]:
-    return {r["slug"]: r for r in data.rows("support_rules", "rule")}
+    return data.by_slug("support_rules", "rule")
 
 
 def _end_reach(carrier: str, fitting: bool) -> float:
