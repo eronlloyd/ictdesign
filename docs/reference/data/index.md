@@ -12,6 +12,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`assemblies.toml`](assemblies.md) | assembly | 6 | provisional |
 | [`av_acoustics.toml`](av_acoustics.md) | material, person, target, sti_band | 23 | provisional |
 | [`av_amplifiers.toml`](av_amplifiers.md) | line, rule | 5 | provisional |
+| [`av_cameras.toml`](av_cameras.md) | camera, rule | 5 | provisional |
 | [`av_devices.toml`](av_devices.md) | device | 4 | provisional |
 | [`av_displays.toml`](av_displays.md) | aspect, panel, category, viewing | 18 | provisional |
 | [`av_microphones.toml`](av_microphones.md) | microphone, rule | 7 | provisional |
@@ -22,6 +23,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`backbone.toml`](backbone.md) | limit | 4 |  |
 | [`bend_radius.toml`](bend_radius.md) | cable, fitting, rule | 14 |  |
 | [`bonding.toml`](bonding.md) | tbb_size, minimum, rule | 14 |  |
+| [`cable_functions.toml`](cable_functions.md) | function | 7 |  |
 | [`cable_listings.toml`](cable_listings.md) | listing | 25 |  |
 | [`cables.toml`](cables.md) | cable | 8 |  |
 | [`capacity.toml`](capacity.md) | fluid, rule | 3 |  |
@@ -30,7 +32,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`clearances.toml`](clearances.md) | clearance, working_space, overhead, aisle_profile, rack_envelope | 13 |  |
 | [`components.toml`](components.md) | attenuation_grade, return_loss_grade, splitter, pon_splitter, loss_allowance | 42 | provisional |
 | [`conductors.toml`](conductors.md) | material, size | 76 | provisional |
-| [`connectors.toml`](connectors.md) | connector | 7 |  |
+| [`connectors.toml`](connectors.md) | connector | 10 |  |
 | [`copper_cables.toml`](copper_cables.md) | twisted_pair, temperature, cord, coax | 18 | provisional |
 | [`copper_components.toml`](copper_components.md) | connector, splitter | 13 | provisional |
 | [`copper_interfaces.toml`](copper_interfaces.md) | interface | 13 | provisional |
