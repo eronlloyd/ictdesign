@@ -257,7 +257,8 @@ def port(p: Port, pse: str | int = "Type 4") -> PortResult:
     per_set = current / sets
     if not structural and per_set > t.max_current_a + 1e-9:
         problems.append(
-            f"{fmt(per_set, 'per_set_a')} per pair set is more than a {t.name} PSE's {t.max_current_a:g} A."
+            f"{fmt(per_set, 'per_set_a')} per pair set is more than a {t.name} PSE's "
+            f"{t.max_current_a:g} A."
         )
     if not structural and sent > allocated + 0.005:
         problems.append(
@@ -289,7 +290,8 @@ class BudgetResult:
         out = [f"{r.port.name}: {f}" for r in self.ports for f in r.failures]
         if self.headroom_w < 0:
             out.append(
-                f"PoE demand is {fmt(self.demand_w, 'demand_w')} against a {self.switch.budget_w:g} W "
+                f"PoE demand is {fmt(self.demand_w, 'demand_w')} against a "
+                f"{self.switch.budget_w:g} W "
                 f"budget; the switch would deny {', '.join(self.denied)}."
             )
         return tuple(out)

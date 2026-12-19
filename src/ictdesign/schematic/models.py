@@ -509,7 +509,8 @@ def from_ups(ups: Ups, loads, *, result: UpsResult | None = None, names: tuple[s
            "of life)" if result.runtime_min is not None and result.runtime_aged_min is not None
            else "")  # fmt: skip
     d += Label(f"{ups.name}: {fmt(result.load_w / 1000, 'load_kw')} of {ups.capacity_kw:g} kW "
-               f"({fmt(result.utilization_pct, 'utilization_pct')}), {m.name} ({m.iec_class}){eff}{heat}{run}"
+               f"({fmt(result.utilization_pct, 'utilization_pct')}), {m.name} "
+               f"({m.iec_class}){eff}{heat}{run}"
                ).at((0, bottom + 6))  # fmt: skip
     _problems_below(d, result.problems, (0, bottom + 11))
     return d

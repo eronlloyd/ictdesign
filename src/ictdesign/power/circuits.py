@@ -353,7 +353,8 @@ class Circuit:
         end = v - drop
         for ld in self.loads:
             if ld.min_v is not None and end < abs(ld.min_v) - 1e-9:
-                problems.append(f"{ld.name} gets {fmt(end, 'end_v')} at the far end; it needs at least "
+                problems.append(f"{ld.name} gets {fmt(end, 'end_v')} at the far end; it needs "
+                                f"at least "
                                 f"{abs(ld.min_v):g} V.")  # fmt: skip
         used_pct = round(100 * current / f.amperage_a, 1)
         return CircuitResult(self, load, round(current, 2), used_pct, round(drop, 2),
