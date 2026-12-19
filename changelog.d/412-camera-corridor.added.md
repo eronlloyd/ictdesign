@@ -1,2 +1,2 @@
-*Cover a lobby with cameras* gains a section on covering a corridor end to end with two
-cameras facing each other (#412).
+The camera coverage guide covers an L-shaped corridor with cameras on the corner and at the
+far ends, and the 0.6 post draws a tapped XGS-PON tree with every ONT checked (#412, #374).

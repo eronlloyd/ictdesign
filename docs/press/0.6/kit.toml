@@ -194,10 +194,11 @@ image = "door-swings.svg"
 
 [[feature]]
 area = "Physical security"
-title = "Two cameras cover a corridor"
-text = "One camera at each end, facing each other, so each covers the stretch under the other, checked for the share of the floor each DORI task is served on."
+title = "Cameras round a corridor corner"
+text = "Two cameras on the outside corner, one down each leg, and one at each far end looking back: recognition along the whole corridor, checked by DORI band."
 page = "docs/howto/camera-coverage.md"
 image = "camera-corridor.svg"
+crop = "0 0 0.755 1"
 
 [[feature]]
 area = "A/V rooms"
@@ -222,10 +223,11 @@ image = "av-conference-plan.svg"
 
 [[feature]]
 area = "PON and power"
-title = "An XGS-PON budget, both ways"
-text = "A tree split 1:8 then 1:4, each ONT checked against its class, and the attenuator it needs."
+title = "A tapped PON, every ONT checked"
+text = "Four taps along one fiber feeding 1:4 terminals, every ONT checked both ways against XGS-PON N1 and drawn in the tree with its least loss: the far terminals lose too little and need attenuators."
 page = "docs/blog/posts/2026-12-19-0-6-ifc-pathways-security-av.md"
-image = "0-6-pon-budget.svg"
+image = "0-6-pon-taps.svg"
+spread = true
 
 [[feature]]
 area = "PON and power"

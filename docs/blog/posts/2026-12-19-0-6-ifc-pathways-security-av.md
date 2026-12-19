@@ -365,6 +365,36 @@ the splitters alone lose less than the class allows, so the path needs an attenu
 <!-- output: d as 0-6-pon-budget.svg -->
 ![A bar chart of ont-1's downstream loss at 1577 nm: the least loss of 13.6 dB in red, just short of the class minimum of 14 dB, and the most loss with margin, 25.3 dB, in blue under the class maximum of 29 dB](../images/0-6-pon-budget.svg)
 
+A PON doesn't have to be one splitter deep. Four taps along one fiber, each feeding a 1:4
+terminal, with a fifth terminal at the end: every ONT is checked against XGS-PON N1 and drawn
+in the tree with its least loss, and the far terminals lose too little:
+
+```pycon
+>>> from ictdesign.draw.graph import topology
+>>> from ictdesign.network.pon import tapped
+>>> chain = tapped([10, 15, 25, 50], 4, feeder_m=2000, spacing_m=500, excess_loss_db=0.5)
+>>> budgets = ont_budgets(chain.graph, pon_class="xgs-pon-n1")
+>>> for n, a in chain.graph.nodes.items():
+...     ok = budgets[n].passes if n in budgets else None
+...     a["check"] = a["role"] if ok is None else ("passes" if ok else "add an attenuator")
+>>> sum(not b.passes for b in budgets.values()), len(budgets)
+(8, 20)
+>>> d = topology(
+...     chain.graph,
+...     layout="tree",
+...     root="olt",
+...     node_size=(24.0, 12.0),
+...     gap=(4.0, 22.0),
+...     node_label=lambda n, a: f"{n}\n{budgets[n].min_loss_db:.1f} dB" if n in budgets else n,
+...     node_style="check",
+...     edge_label="{length_m:g} m",
+... )
+
+```
+
+<!-- output: d as 0-6-pon-taps.svg -->
+![A tapped XGS-PON tree: the OLT, 2000 m to tap 1, then taps 2 to 4 at 500 m spacing, each tap feeding a 1:4 terminal and a fifth terminal at the end; ONTs 1 to 12 in green with least losses of 15.9, 15.1 and 14.1 dB, and ONTs 13 to 20 in amber at 12.8 dB, under the 14 dB class floor](../images/0-6-pon-taps.svg)
+
 ## Graphical results
 
 The trays drawn as installed, with their bends, supports and waterfalls, from

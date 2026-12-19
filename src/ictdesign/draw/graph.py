@@ -25,7 +25,7 @@ import math
 import re
 from collections import defaultdict
 from collections.abc import Callable, Hashable, Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from string import Formatter
 from typing import Any
 
@@ -491,6 +491,16 @@ def _lanes(spans: list[tuple[float, float, int]]) -> dict[int, int]:
     return out
 
 
+def _meta(id: str, kind: str, data: Mapping[str, object], **own: object) -> Meta:
+    """A node's or edge's ``Meta``: its ``own`` keys, then its attributes as data, an
+    attribute named like one of the meta's own keys (a PON node's ``kind``) kept as data too
+    rather than clashing with it."""
+    clash = {"id", "kind", *own}
+    meta = Meta.of(id=id, kind=kind, **own, **{k: v for k, v in data.items() if k not in clash})
+    extra = tuple((k, str(v)) for k, v in data.items() if k in clash)
+    return replace(meta, data=meta.data + extra) if extra else meta
+
+
 def topology(graph, pos: Mapping[Hashable, tuple[float, float]] | None = None, *,
              layout: str | Callable = "layered", layer_key="tier", layer_order=None,
              root=None, direction: str = "down",
@@ -780,8 +790,7 @@ def topology(graph, pos: Mapping[Hashable, tuple[float, float]] | None = None, *
             text = f"{text} ×{len(idx)}".strip()
         tip = f"{e.u} – {e.v}" + (f" · {text}" if text else "")
         data = {k: v for k, v in attrs.items() if isinstance(v, str | int | float | bool)}
-        meta = Meta.of(id=f"edge-{idx[0]}", kind="edge", source=e.u, target=e.v,
-                       count=len(idx), **data)  # fmt: skip
+        meta = _meta(f"edge-{idx[0]}", "edge", data, source=e.u, target=e.v, count=len(idx))
         d.add(Group(tuple(edge_shapes(gi, edge_kind[idx[0]], width, meta, tip)), title=tip))
         if text:
             pts = paths[gi]
@@ -847,7 +856,7 @@ def topology(graph, pos: Mapping[Hashable, tuple[float, float]] | None = None, *
         cx, cy = frame(*center[n])
         name = node_kind[n]
         data = {k: v for k, v in a.items() if isinstance(v, str | int | float | bool)}
-        meta = Meta.of(id=f"node-{n}", kind="node", node=n, **data)
+        meta = _meta(f"node-{n}", "node", data, node=n)
         text = label(node_label, n, a)
         tip = " · ".join([str(n), *(f"{k} {v}" for k, v in data.items() if k != "pos")])
         items = []

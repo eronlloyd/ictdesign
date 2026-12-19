@@ -135,40 +135,43 @@ share of the room covered:
 <!-- output: d as camera-coverage.svg -->
 ![The lobby in plan: cameras C1 and C3 in opposite corners and C2 in the north-east corner, each with its field of view banded from identify nearest through recognize and observe to detect, cut short behind the reception desk's screen in the middle of the room, purple squares where no camera serves recognition, mostly along the walls, and a legend giving recognition over 93.5 % of the area](images/camera-coverage.svg)
 
-## Cover a corridor end to end
+## Cover a corridor round a corner
 
-A corridor needs fewer cameras than a lobby: one at each end, facing each other, so each
-covers the stretch under the other, where that one can't see. With a 45° lens on 2.7 m
-mounts, two cameras recognize a face anywhere along 16 m:
+Most corridors turn. The usual layout puts two cameras on the outside corner, one looking down
+each leg, and one at each far end looking back, so each camera covers the stretch under the
+camera that faces it, where that one can't see. With a 45° lens on 2.7 m mounts, four cameras
+recognize a face anywhere along an L of 20 m and 14 m legs (C21 and C22 on the corner, C23
+and C24 at the ends):
 
 ```pycon
 >>> from ictdesign.security.coverage import Placement, coverage_plan, gaps
 >>> from ictdesign.security.video import Camera, Mount
->>> from ictdesign.spaces.floor import rect
 >>> from ictdesign.spaces.walls import walls
->>> corridor = rect(0, 0, 16000, 2400)
+>>> hall = ((0, 0), (20000, 0), (20000, 14000), (17600, 14000), (17600, 2400), (0, 2400))
 >>> mount = Mount(height_m=2.7, tilt_deg=10)
->>> ends = [
-...     Placement(Camera("C11", h_px=2560, v_px=1440, hfov_deg=45), mount, (300, 1200), facing_deg=0),
-...     Placement(
-...         Camera("C12", h_px=2560, v_px=1440, hfov_deg=45), mount, (15700, 1200), facing_deg=180
-...     ),
+>>> def camera(name):
+...     return Camera(name, h_px=2560, v_px=1440, hfov_deg=45)
+>>> cameras = [
+...     Placement(camera("C21"), mount, (19700, 1200), facing_deg=180),
+...     Placement(camera("C22"), mount, (18800, 300), facing_deg=270),
+...     Placement(camera("C23"), mount, (300, 1200), facing_deg=0),
+...     Placement(camera("C24"), mount, (18800, 13700), facing_deg=90),
 ... ]
 >>> for t in ("observe", "recognize", "identify"):
-...     print(t, gaps(ends, corridor, t).covered_pct)
+...     print(t, gaps(cameras, hall, t).covered_pct)
 observe 100.0
 recognize 100.0
-identify 67.5
+identify 82.2
 >>> d = coverage_plan(
-...     walls(corridor), ends, task="recognize", outline=corridor, title="Corridor 1: two cameras"
+...     walls(hall), cameras, task="recognize", outline=hall, title="Corridor 2: four cameras"
 ... )
 ```
 
 <!-- output: d as camera-corridor.svg -->
-![A 16 m corridor in plan with camera C11 at the west end facing east and C12 at the east end facing west, their recognize bands overlapping down the middle, and a legend giving recognition over 100 % of the area](images/camera-corridor.svg)
+![An L-shaped corridor in plan, 20 m and 14 m legs: cameras C21 and C22 on the outside corner looking down each leg, C23 and C24 at the far ends looking back toward the corner, their recognize bands meeting along both legs, and a legend giving recognition over 100 % of the area](images/camera-corridor.svg)
 
-Identification still misses the third of the corridor farthest from both cameras, so a door
-that needs faces identified gets a camera of its own.
+Identification still misses the middle of each leg, farthest from both of its cameras, so a
+door there that needs faces identified gets a camera of its own.
 
 ## Check the light
 
