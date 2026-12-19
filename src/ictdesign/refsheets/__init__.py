@@ -10,7 +10,7 @@ is the 1200 × 630 px picture a page shows when it is shared, as each blog post'
 ``ReleaseCard`` is a release announcement's, its highlights in labeled drawings.
 
 >>> len(SHEETS), sorted(SHEETS)[:3]
-(60, ['25-pair-color-code', 'bend-radius', 'breakouts'])
+(63, ['25-pair-color-code', 'bend-radius', 'breakouts'])
 >>> sheet("rj45-pinouts").formats
 ('wide', 'letter', 'a4')
 """
@@ -36,6 +36,7 @@ from .door_hardware import door_hardware_at_a_glance
 from .dori import dori_at_a_glance
 from .equations_sheet import common_equations
 from .erces import erces_at_a_glance
+from .fabrics import fiber_per_gpu, leaf_spine_fabrics, rail_optimized_fabrics
 from .fiber_cables import fiber_cables
 from .fiber_colors import fiber_color_code
 from .fiber_reach import fiber_reach
@@ -148,6 +149,9 @@ SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
     "which-standard": which_standard,
     "power-side-by-side": power_side_by_side,
     "copper-certification": copper_certification,
+    "leaf-spine-fabrics": leaf_spine_fabrics,
+    "rail-optimized-fabrics": rail_optimized_fabrics,
+    "fiber-per-gpu": fiber_per_gpu,
 }
 
 
@@ -222,4 +226,7 @@ __all__ = [
     "which_standard",
     "power_side_by_side",
     "copper_certification",
+    "leaf_spine_fabrics",
+    "rail_optimized_fabrics",
+    "fiber_per_gpu",
 ]  # fmt: skip

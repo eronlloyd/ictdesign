@@ -232,6 +232,15 @@
     "letter": "de9a99246eb9be7aaa5d40f655ebdc86d3aa9755da6a206053868be3dc51db1b",
     "a4": "b8e888686d4e1634dd19587cb5de55325aacb8457b452a6ab2bc4bd9565737b3"
   },
+  "fiber-per-gpu": {
+    "wide": "588ae0d1ee60e483f19594bbee7985a87e5c2cccde44da5523083cb39e31d627",
+    "letter": "d3e13b1b99e6355c470fac57544da1efa54653010c3b62c67645982515086fc7",
+    "a4": "460856d2e643c30bcd8116ca1988b1ede641e2cc4630dce1c90acec8b54118ea"
+  },
+  "fiber-per-gpu/dgx-b200": {
+    "letter": "6bc4060d4b734bb53dc4e1c6fdc0c6ce8d4d96cc3247371261d46bbeb9a44a8f",
+    "a4": "3c9da74eb88b65da91b8fd501778c11c4ac00b4c15e8c48cf4164a630793f9b1"
+  },
   "fiber-reach": {
     "wide": "3bbe581eff45c882a2b9835cde8e39653b45ef1a476a5c8e372dc152aa60597f",
     "letter": "d38732cce26215c36abc927130db7589b3ee2cc4a621231eeacc5e10f6f557c6",
@@ -274,6 +283,15 @@
   "ipv6-addressing/slash-32": {
     "letter": "105b5bc5b8afbd40f39d2073101cacaa8be4b3828699a324ef99c95699dcb9ae",
     "a4": "ace15535d0faf7a6450e6c4fac3f2d6b54eb7b706459a2c53c685a87acd34a7d"
+  },
+  "leaf-spine-fabrics": {
+    "wide": "f2f068cc0e13aea27667306dde0ccdb5a5a69735dffcd0ee42bcb210acc390d8",
+    "letter": "3718ffe5a4573471e585458ea7a8c3b0d4dd16ac5076c2166df89c9d434cccf5",
+    "a4": "13ab578a56ee688c0a1ee2da10f92513bee96345b724684bdf70779225f06ef2"
+  },
+  "leaf-spine-fabrics/split-1": {
+    "letter": "8b7064879a90585e79a810b04f2ebbeb17b4b374d6c6e845ae933ebe5697569b",
+    "a4": "cd038d43851a4fc28c3d68831adc0f0e1f72edd215dc2af35c7f1cf4e1c27a05"
   },
   "mpo-polarity": {
     "portrait": "550da24412f2574672293a3c9ff91e89fb9b938eb0138089d1a50343fb984ac4",
@@ -362,6 +380,15 @@
   "radio-bands/vhf-high": {
     "letter": "ab8ff236f057535a6bca9199c0c0790273b23db2ef859fd1c8f1d951f53bb934",
     "a4": "57f5557f26b59f1d07cea31545523cd8f3963dd86dbb2afb848d23582c8408f7"
+  },
+  "rail-optimized-fabrics": {
+    "wide": "b48ab1b2969d2dc9a526e46f32be2f50909be327aa0c20ac11d1d9c518c03b8b",
+    "letter": "ba1a9b6ae32e7a81d812a9fa46065a8037d5ce0be43cc8dd6a922629a013a160",
+    "a4": "1ab1643a75430ef1a841b9f431a1cc3f75d53c54fe4a1eb3facb6ed554473824"
+  },
+  "rail-optimized-fabrics/dgx-b200": {
+    "letter": "41d6cc76342eb6286672cee1fe3aefc50329edd937edc788e47f821c3c1a69fa",
+    "a4": "4d0ad681e6db1bf9355e5d7a67294c7714b9b8f89b4829e2b38804f36211ebcb"
   },
   "reading-a-splice-diagram": {
     "letter": "a92958c7f1f5839aa7467593e43168d2b2756736fcd722441402f0d348211414",

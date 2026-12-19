@@ -671,6 +671,19 @@ r2 · 1 page
 
 ### Networking
 
+#### Fiber per GPU: what each GPU cluster generation lights
+
+r1 · 1 page
+
+[![Bar chart and table of the compute fabric's fiber at 4 SUs: B200, 1,016 GPUs, 2,044 cables, 24,528 strands, 24.1 strands per GPU; B300, XDR, 2,304 GPUs, 4,608 cables, 55,296 strands, 24.0 strands per GPU; GB200 NVL72, 2,304 GPUs, 6,912 cables, 82,944 strands, 36.0 strands per GPU; GB300 NVL72, 2,304 GPUs, 4,608 cables, 55,296 strands, 24.0 strands per GPU; Vera Rubin NVL72, 2,304 GPUs, 9,216 cables, 110,592 strands, 48.0 strands per GPU; Rubin NVL8, 2,304 GPUs, 4,608 cables, 55,296 strands, 24.0 strands per GPU; AMD Helios (provisional), 2,304 GPUs, 20,736 cables, 331,776 strands, 144.0 strands per GPU.](sheets/fiber-per-gpu.png){ loading=lazy }](sheets/fiber-per-gpu-letter.pdf)
+
+How many cables, transceivers and fiber strands a GPU cluster's compute fabric takes for each GPU, generation by generation, counted at 4 scalable units from the reference architectures.
+
+- **Print:** [PDF, US Letter](sheets/fiber-per-gpu-letter.pdf) · [PDF, ISO A4](sheets/fiber-per-gpu-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/fiber-per-gpu.png) · [SVG](sheets/fiber-per-gpu.svg)
+- **Data:** [JSON](../howto/data/fiber-per-gpu.json) · [Compute fabric fiber at 4 SUs CSV](../howto/data/fiber-per-gpu-fiber.csv)
+- **To be verified:** XDR optics' fiber use (#189) and provisional generations
+
 #### IPv4 subnetting: prefixes, masks and hosts
 
 r1 · 1 page
@@ -694,6 +707,31 @@ A 128-bit address in eight groups: a routing prefix, a subnet ID and a 64-bit in
 - **Print:** [PDF, US Letter](sheets/ipv6-addressing-letter-portrait.pdf) · [PDF, ISO A4](sheets/ipv6-addressing-a4-portrait.pdf)
 - **Share:** [PNG, 1700 × 2200](sheets/ipv6-addressing.png) · [SVG](sheets/ipv6-addressing.svg)
 - **Data:** [JSON](../howto/data/ipv6-addressing.json) · [IPv6 prefix sizes CSV](../howto/data/ipv6-addressing-prefixes.csv) · [IPv6 blocks and scopes CSV](../howto/data/ipv6-addressing-blocks.csv)
+
+#### Leaf-spine fabrics: two tiers, every leaf to every spine
+
+r1 · 1 page
+
+[![Drawing of a leaf-spine fabric, 4 spines and 6 leaves, every leaf linked to every spine at 400G. Leaf port splits: 4 × 16, 48 × 100G down and 4 × 400G up, 3:1, 4 paths; 8 × 32, 32 × 100G down and 8 × 400G up, 1:1, 8 paths; 2 × 32, 32 × 100G down and 4 × 400G up, 2:1, 4 paths; 4 × 32, 48 × 25G down and 16 × 100G up, 0.75:1, 16 paths; 16 × 64, 32 × 800G down and 32 × 800G up, 1:1, 32 paths.](sheets/leaf-spine-fabrics.png){ loading=lazy }](sheets/leaf-spine-fabrics-letter.pdf)
+
+A two-tier Clos fabric links every leaf to every spine, so servers on any two leaves are the same distance apart; how a leaf splits its ports between servers and spines sets its oversubscription.
+
+- **Print:** [PDF, US Letter](sheets/leaf-spine-fabrics-letter.pdf) · [PDF, ISO A4](sheets/leaf-spine-fabrics-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/leaf-spine-fabrics.png) · [SVG](sheets/leaf-spine-fabrics.svg)
+- **Data:** [JSON](../howto/data/leaf-spine-fabrics.json) · [Leaf port splits CSV](../howto/data/leaf-spine-fabrics-splits.csv)
+
+#### Rail-optimized fabrics: GPU clusters, rail by rail
+
+r1 · 1 page
+
+[![Drawing of a rail-optimized scalable unit: four nodes, each with eight GPU ports, every port on a rail to that rail's leaf, the leaves to four spines. Generations: B200, 32 nodes per SU, 8 × 400G, 2 tiers, switches 8 / 4 at 1 SU and 32 / 16 at 4; B300, XDR, 72 nodes per SU, 8 × 800G, 2 tiers, switches 8 / 4 at 1 SU and 32 / 18 at 4; GB200 NVL72, 144 nodes per SU, 4 × 400G, 3 tiers, switches 32 / 24 / 12 at 1 SU and 128 / 96 / 36 at 4; GB300 NVL72, 144 nodes per SU, 4 × 800G, 2 tiers, switches 8 / 4 at 1 SU and 32 / 18 at 4; Vera Rubin NVL72, 144 nodes per SU, 4 × 800G, 2 tiers, switches 16 / 8 at 1 SU and 64 / 36 at 4; Rubin NVL8, 72 nodes per SU, 8 × 800G, 2 tiers, switches 8 / 4 at 1 SU and 32 / 18 at 4; AMD Helios (provisional), 144 nodes per SU, 12 × 800G, 3 tiers, switches 36 / 36 / 18 at 1 SU and 144 / 144 / 72 at 4.](sheets/rail-optimized-fabrics.png){ loading=lazy }](sheets/rail-optimized-fabrics-letter.pdf)
+
+GPU cluster fabrics are built in scalable units: every node has a port per GPU, and each port goes to its rail's leaf, so like GPUs across the unit are one hop apart. How each generation's units and switches add up.
+
+- **Print:** [PDF, US Letter](sheets/rail-optimized-fabrics-letter.pdf) · [PDF, ISO A4](sheets/rail-optimized-fabrics-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/rail-optimized-fabrics.png) · [SVG](sheets/rail-optimized-fabrics.svg)
+- **Data:** [JSON](../howto/data/rail-optimized-fabrics.json) · [Rail-optimized generations CSV](../howto/data/rail-optimized-fabrics-generations.csv)
+- **To be verified:** provisional generations (AMD Helios) against published architectures
 
 ### Standards and units
 
