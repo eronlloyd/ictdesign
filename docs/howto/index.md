@@ -141,6 +141,8 @@ package covers.
   seats no microphone reaches, and potential against needed acoustic gain.
 - [Frame a conference room's cameras](av-conference-cameras.md): the seats each camera frames,
   windows in the picture, camera tilt and zoom close-ups.
+- [Draw an A/V system's riser, rack and schedules](av-racks-and-schedules.md): the rooms and the
+  cables between them, the head-end rack elevation, and the cable and device schedules.
 - [Draw equipment for a live page](live-equipment.md): ports and lights that change state, ports as
   connection points with connections checked, cords that hang to their length, device screens, and
   one part redrawn for a page to swap.
