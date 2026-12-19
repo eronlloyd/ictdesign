@@ -17,6 +17,9 @@ of parts with positions and ratings, checked against cited limits.
   seating chart, the display wall's elevation and the room schedule
 * ``verify``: a room's verification checklist in the phases of ANSI/AVIXA D402.02, design
   checks decided and on-site items to record, from ``data/av_verify.toml``
+* ``signal``: devices with ports by signal type, links checked for signal, direction,
+  transport and length, what a source reaches, and cable labels for both ends, from
+  ``data/av_transport.toml``
 * ``problems``: what the A/V checks find, one ``Problem`` shape for them all
 
 Audio, acoustics, conferencing, signal flow and room scheduling follow (issue #411). Every value
