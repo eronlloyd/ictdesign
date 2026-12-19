@@ -1,0 +1,111 @@
+{
+  "sheet": "bonding-riser",
+  "title": "Bonding and grounding riser: TIA-607 from rack to earth",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.3",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.3",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "ANSI/TIA-607-E, Generic Telecommunications Bonding and Grounding (Earthing) for Customer Premises",
+    "NFPA 70 (NEC) 2023, Article 250 and 800.100"
+  ],
+  "verify": [
+    "TBB sizes and minimum bond sizes in data/bonding.toml (#178)"
+  ],
+  "tables": [
+    {
+      "name": "parts",
+      "title": "Parts of a TIA-607 bonding system",
+      "fields": [
+        {
+          "name": "part",
+          "label": "Part",
+          "unit": ""
+        },
+        {
+          "name": "name",
+          "label": "Name",
+          "unit": ""
+        },
+        {
+          "name": "former",
+          "label": "Former name",
+          "unit": ""
+        },
+        {
+          "name": "role",
+          "label": "What it does",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "pbb",
+          "path": "bonding-riser/pbb",
+          "part": "PBB",
+          "name": "Primary bonding busbar",
+          "former": "TMGB",
+          "role": "The one point every space bonds to, usually in the entrance room",
+          "source": "ANSI/TIA-607-E, terms and definitions"
+        },
+        {
+          "id": "tbc",
+          "path": "bonding-riser/tbc",
+          "part": "TBC",
+          "name": "Telecom bonding conductor",
+          "former": "BCT",
+          "role": "PBB to the electrical service's grounding electrode system",
+          "source": "ANSI/TIA-607-E, terms and definitions"
+        },
+        {
+          "id": "sbb",
+          "path": "bonding-riser/sbb",
+          "part": "SBB",
+          "name": "Secondary bonding busbar",
+          "former": "TGB",
+          "role": "One in each other telecom room",
+          "source": "ANSI/TIA-607-E, terms and definitions"
+        },
+        {
+          "id": "tbb",
+          "path": "bonding-riser/tbb",
+          "part": "TBB",
+          "name": "Telecom bonding backbone",
+          "former": "TBB",
+          "role": "From the PBB up through the SBBs, sized by its length",
+          "source": "ANSI/TIA-607-E, terms and definitions"
+        },
+        {
+          "id": "bbc",
+          "path": "bonding-riser/bbc",
+          "part": "BBC",
+          "name": "Backbone bonding conductor",
+          "former": "GE",
+          "role": "Joins two or more TBBs: top floor and at least every third floor",
+          "source": "ANSI/TIA-607-E, terms and definitions"
+        },
+        {
+          "id": "rbc",
+          "path": "bonding-riser/rbc",
+          "part": "RBC",
+          "name": "Rack bonding conductor",
+          "former": "",
+          "role": "Each rack or cabinet to its room's busbar",
+          "source": "ANSI/TIA-607-E, terms and definitions"
+        },
+        {
+          "id": "sbg",
+          "path": "bonding-riser/sbg",
+          "part": "SBG",
+          "name": "Supplementary bonding grid",
+          "former": "",
+          "role": "A mesh under a data hall, bonded to its busbar",
+          "source": "ANSI/TIA-607-E, terms and definitions"
+        }
+      ]
+    }
+  ]
+}
