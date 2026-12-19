@@ -60,7 +60,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`optics.toml`](optics.md) | optic | 6 |  |
 | [`outlets.toml`](outlets.md) | faceplate, mounting, work_area, link_rule | 19 |  |
 | [`pathway_components.toml`](pathway_components.md) |  | 0 | provisional |
-| [`pens.toml`](pens.md) | pen, layer | 20 |  |
+| [`pens.toml`](pens.md) | pen, layer | 22 |  |
 | [`planning.toml`](planning.md) | availability_class, system, default | 29 |  |
 | [`plugs.toml`](plugs.md) | plug, polish | 16 | provisional |
 | [`podl.toml`](podl.md) | class | 16 | provisional |
