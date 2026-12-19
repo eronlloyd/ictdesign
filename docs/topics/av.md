@@ -68,6 +68,8 @@ editions are not modeled yet.
   the farthest viewer of each flat panel by DISCAS, and
   [*Seating layouts and accessible seating*](../resources/index.md#seating-layouts-and-accessible-seating),
   row clearances and the wheelchair spaces and receivers each capacity needs.
+- The reference sheet [*70 V and 100 V speaker lines*](../resources/index.md#70-v-and-100-v-speaker-lines):
+  the impedance of each tap, the longest run on each cable and how many taps a channel takes.
 - The [API reference](../reference/av/index.md), module by module.
 
 ## What's next

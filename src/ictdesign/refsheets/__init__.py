@@ -10,7 +10,7 @@ is the 1200 × 630 px picture a page shows when it is shared, as each blog post'
 ``ReleaseCard`` is a release announcement's, its highlights in labeled drawings.
 
 >>> len(SHEETS), sorted(SHEETS)[:3]
-(26, ['cable-tray-sizes', 'connector-field-guide', 'connector-types'])
+(27, ['cable-tray-sizes', 'connector-field-guide', 'connector-types'])
 >>> sheet("rj45-pinouts").formats
 ('wide', 'letter', 'a4')
 """
@@ -56,6 +56,7 @@ from .pon import pon_at_a_glance
 from .rf_basics import rf_basics
 from .rj45 import rj45_pinouts
 from .seating import seating_and_access
+from .speaker_lines import speaker_lines
 from .subnetting import ipv4_subnetting
 from .tray_sizes import cable_tray_sizes
 from .wifi import wifi_bands_and_walls
@@ -87,6 +88,7 @@ SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
     "erces-at-a-glance": erces_at_a_glance,
     "display-size": display_size,
     "seating-and-access": seating_and_access,
+    "speaker-lines": speaker_lines,
 }
 
 
@@ -127,4 +129,5 @@ __all__ = [
     "horizontal_cabling", "horizontal_pathways", "cable_tray_sizes", "tia_606_identifiers",
     "rf_basics", "wifi_bands_and_walls", "das_passives",
     "erces_at_a_glance", "display_size", "seating_and_access",
+    "speaker_lines",
 ]  # fmt: skip

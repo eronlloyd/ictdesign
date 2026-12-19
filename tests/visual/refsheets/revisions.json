@@ -95,6 +95,10 @@
     "revision": 1,
     "digest": "659c5409b2c383583a50f4ed978c6452ec1f60689034b272f1a0e70caa8dba29"
   },
+  "speaker-lines": {
+    "revision": 1,
+    "digest": "c8e4babc7f887ae842f35041ab8b019c530c1b1ac01f9149e14469c283066e9c"
+  },
   "tia-606-identifiers": {
     "revision": 1,
     "digest": "2eb1459a45277db1fa94a624a40b99c36ae0d8143bd391b22d3394e020b82f82"

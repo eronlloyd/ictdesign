@@ -321,6 +321,19 @@ Each identifier is built from the one before it, space to rack to panel to port,
 
 ### Physical security and A/V
 
+#### 70 V and 100 V speaker lines
+
+r1 · 1 page
+
+[![Table of the impedance in ohms one loudspeaker on each tap puts on a 25, 70.7 and 100 V line: 0.5 W: 1,250, 9,997, 20,000; 1 W: 625, 4,998, 10,000; 2 W: 312, 2,499, 5,000; 4 W: 156, 1,250, 2,500; 8 W: 78, 625, 1,250; 16 W: 39, 312, 625; 32 W: 20, 156, 312. Tables of the longest run in meters at 0.5 dB loss for zone loads of 30 W, 60 W, 120 W, 240 W, on a 70.7 V line: 18 AWG Cu: 236, 118, 59, 29; 16 AWG Cu: 375, 187, 94, 47; 14 AWG Cu: 596, 298, 149, 74; 12 AWG Cu: 947, 474, 237, 118; on a 100 V line: 18 AWG Cu: 471, 236, 118, 59; 16 AWG Cu: 750, 375, 187, 94; 14 AWG Cu: 1,192, 596, 298, 149; 12 AWG Cu: 1,895, 948, 474, 237. Table of the taps a channel takes at 80% of its rating and the loudspeakers on 2, 4 and 8 W taps that is: 60 W: 48 W, 24, 12, 6; 120 W: 96 W, 48, 24, 12; 250 W: 200 W, 100, 50, 25; 500 W: 400 W, 200, 100, 50. A sketch of a 70.7 V zone with four loudspeakers on 4, 4, 2 and 8 W taps.](sheets/speaker-lines.png){ loading=lazy }](sheets/speaker-lines-letter.pdf)
+
+On a constant-voltage line every loudspeaker has a transformer tapped at the power it draws at the line's rated voltage. A zone's load is the sum of its taps, and the amplifier sees the line voltage squared over that load, so long runs of many loudspeakers stay on thin cable.
+
+- **Print:** [PDF, US Letter](sheets/speaker-lines-letter.pdf) · [PDF, ISO A4](sheets/speaker-lines-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/speaker-lines.png) · [SVG](sheets/speaker-lines.svg)
+- **Data:** [JSON](../howto/data/speaker-lines.json) · [Longest run for the line loss limit CSV](../howto/data/speaker-lines-runs.csv)
+- **To be verified:** the headroom and line loss rules in av_amplifiers (#411)
+
 #### Camera pixel density at a glance: DORI distances
 
 r1 · 1 page
