@@ -148,7 +148,9 @@ VALIDATION = {
     "copper_links": (136,), "poe": (82,), "copper_interfaces": (82, 136),
     "copper_components": (136,), "copper_testing": (136,), "copper_pinouts": (136,),
     "rf_bands": (373,), "av_rooms": (411,), "av_seating": (411,), "rf_cables": (373,),
-    "rf_passives": (373,), "av_displays": (411,), "av_devices": (411,),
+    "rf_passives": (373,), "av_displays": (411,), "av_devices": (411,), "av_speakers": (411,),
+    "av_acoustics": (411,),
+    "av_transport": (411,),
     "antennas": (373,), "rf_materials": (373,), "rf_propagation": (373,),
     "erces": (373,),
 }  # fmt: skip

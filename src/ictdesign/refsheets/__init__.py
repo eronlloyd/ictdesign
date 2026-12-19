@@ -17,6 +17,7 @@ is the 1200 × 630 px picture a page shows when it is shared, as each blog post'
 
 from collections.abc import Callable
 
+from .acoustics import room_acoustics
 from .bends import bend_radius
 from .bonding_riser import bonding_and_grounding_riser
 from .cards import Highlight, LinkCard, ReleaseCard
@@ -135,6 +136,7 @@ SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
     "25-pair-color-code": pair_25_color_code,
     "display-size": display_size,
     "seating-and-access": seating_and_access,
+    "room-acoustics": room_acoustics,
     "spe-and-podl": spe_and_podl,
     "dc-plants": dc_plants,
     "ups-topologies": ups_topologies,
@@ -215,6 +217,7 @@ __all__ = [
     "telco_console",
     "pair_25_color_code",
     "display_size", "seating_and_access",
+    "room_acoustics",
     "spe_and_podl",
     "dc_plants",
     "ups_topologies",

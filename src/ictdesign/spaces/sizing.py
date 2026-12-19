@@ -25,8 +25,8 @@ from dataclasses import dataclass
 from functools import cache
 
 from ..data import rows
+from ..geometry.plan import bounding_box, inside
 from ..problems import Problem as BaseProblem
-from .floor import _inside, bounding_box
 
 __all__ = ["TRSize", "Rules", "tr_sizes", "rules", "tr_size", "served_m2", "dimensions_mm",
            "Problem", "check", "SCHEDULE_HEADER", "schedule", "schedule_csv",
@@ -154,7 +154,7 @@ def served_m2(layout, space) -> float:
     """
     mine = [o for o in layout.outlets if o.served_from == space.name]
     from_outlets = {s.name for s in layout.spaces if s.kind == "work-area"
-                    for o in mine if _inside((o.x_mm, o.y_mm), s.outline)}  # fmt: skip
+                    for o in mine if inside((o.x_mm, o.y_mm), s.outline)}  # fmt: skip
     areas = [s for s in layout.spaces if s.kind == "work-area"
              and (s.served_by is space or s.name in from_outlets)]  # fmt: skip
     if areas:

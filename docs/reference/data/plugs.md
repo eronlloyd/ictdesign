@@ -101,3 +101,9 @@ such as a maker's compatible version, each with how it differs.
 5. Bayonet coupling over a 9.7 mm outer contact, two lugs: IEC 61169-8 (BNC), by reference (needs validation, #417)
 6. Snap-on (quick-lock) coupling with the SMA's contacts, turning freely once mated: IEC 61169-31 (QMA), by reference (needs validation, #417)
 7. M20 × 1 screw coupling (20 mm), 4.3 mm inner and 10 mm outer conductor: IEC 61169-54 (4.3-10), by reference (needs validation, #417)
+
+## `[checks]`
+
+| Key | Value |
+|---|---|
+| `zero` | {angle_deg = PC and UPC end faces are not angled} |
