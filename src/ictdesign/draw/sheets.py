@@ -95,6 +95,7 @@ from .marks import (
 )
 from .pens import PenTable, repen
 from .shapes import (
+    Anchor,
     Arc,
     Circle,
     Component,
@@ -108,6 +109,7 @@ from .shapes import (
     Polyline,
     Rect,
     Ring,
+    Slot,
     Style,
     Text,
     Use,
@@ -531,6 +533,8 @@ def _walk_links(src: Drawing, items, t: Transform, layer: str, link):
 def _fold_one(
     src: Drawing, it, t: Transform, layer: str, style_name, min_width: float = 0.0
 ) -> list:
+    if isinstance(it, (Anchor, Slot)):  # connection data: it draws nothing
+        return []
     k = t.scale_factor
     turn = t.rotation if not t.mirrored else 0.0
     if isinstance(it, Dim):
