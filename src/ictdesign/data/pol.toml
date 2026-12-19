@@ -100,3 +100,7 @@ source = "Class 4 PD power (poe.toml), typical of an AV-over-IP endpoint; a plan
 slug = "security"
 draw_w = 12.95
 source = "Class 3 PD power (poe.toml), typical of a fixed IP camera; a planning value, needs validation"
+
+[checks.zero]
+draw_w = "a computer on a data outlet draws no PoE"
+rack_units = "a desk or wall ONT does not go in a rack"
