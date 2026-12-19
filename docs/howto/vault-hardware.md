@@ -162,7 +162,9 @@ spacing, the wall's length and depth, the rack and its arm levels, and each arm'
 
 `rackings(site)` racks every maintenance hole that a placed cable passes through. Hand holes
 get no racks. The site's [bill of materials](../reference/spaces/site_bom.md) counts the
-racking hardware with the structures. Closures are counted once, with the site's closures:
+racking hardware with the structures, and the seals that close each duct end
+([Place knockouts in a vault wall](vault-penetrations.md) shows how they are picked). Closures
+are counted once, with the site's closures:
 
 ```pycon
 >>> from ictdesign.spaces import site_bom
@@ -173,6 +175,8 @@ racking hardware with the structures. Closures are counted once, with the site's
 13 wedge anchor, 1/2 in × 3-3/4 in, with nut and washer
 6 rack arm, 4 in
 12 cable saddle
+2 multi-cable transit seal
+6 duct plug
 ```
 
 `bom` gives the same count for any list of rackings, without a site.

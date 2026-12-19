@@ -11,6 +11,7 @@ concrete. Read by ictdesign.pathways.vault_hardware (#730).
 [[rack]]: a cable rack by its length, with the pitch of its arm slots, how far apart its
 anchors are, and its width as drawn. [[arm]]: a rack arm by its length (how far it reaches
 off the wall) and the load it is rated to carry at its tip. [[part]]: one other piece.
+[[seal]]: what closes a duct end (below).
 [[rule]]: planning limits a racking, and the windows (knockouts) in a structure's walls, are
 checked against.
 
@@ -81,10 +82,28 @@ products and the owner's standards a project uses (needs validation, #730).
 
 1 row.
 
-| `slug` | `max_rack_spacing_in` | `min_arm_gap_in` | `min_closure_clear_in` | `min_window_edge_in` | `window_margin_in` | `work_zone_in` | Source |
-|---|---|---|---|---|---|---|---|
-| typical | 36 | 3 | 6 | 6 | 3 | 30 | [1] |
+| `slug` | `max_rack_spacing_in` | `min_arm_gap_in` | `min_closure_clear_in` | `min_window_edge_in` | `window_margin_in` | `work_zone_in` | `max_projection_in` | Source |
+|---|---|---|---|---|---|---|---|---|
+| typical | 36 | 3 | 6 | 6 | 3 | 30 | 2 | [1] |
 
 **Sources**
 
-1. Typical utility and telecom practice for racking maintenance holes and vaults: racks no more than about 3 ft apart, arms at least 3 in apart, 6 in clear round a closure; precast makers keep knockouts about 6 in from corners, the roof and the floor, sized about 3 in round the duct bank; about 30 in of working space kept clear in front of racked cables and closures; needs validation
+1. Typical utility and telecom practice for racking maintenance holes and vaults: racks no more than about 3 ft apart, arms at least 3 in apart, 6 in clear round a closure; precast makers keep knockouts about 6 in from corners, the roof and the floor, sized about 3 in round the duct bank; about 30 in of working space kept clear in front of racked cables and closures; rigid innerduct standing no more than about 2 in out from the wall; needs validation
+
+## `[[seal]]`
+
+4 rows.
+
+| `slug` | `label` | `kind` | `max_cables` | Source |
+|---|---|---|---|---|
+| duct-plug | duct plug | plug |  | [1] |
+| cable-seal | cable seal | cable | 1 | [2] |
+| multi-cable-seal | multi-cable transit seal | multi-cable | 4 | [3] |
+| innerduct-seal | innerduct seal | innerduct |  | [4] |
+
+**Sources**
+
+1. Generic: expanding plug that closes an empty duct or innerduct, as makers' duct sealing catalogs list it; needs validation
+2. Generic: split seal that closes a duct or innerduct round one cable, as makers' duct sealing catalogs list it; needs validation
+3. Generic: multi-cable transit seal for a duct carrying up to four cables, as makers' duct sealing catalogs list it; needs validation
+4. Generic: seal that closes a duct round the innerducts placed in it, with the innerducts cut and folded back, as makers' duct sealing catalogs list it; needs validation
