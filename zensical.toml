@@ -83,6 +83,7 @@ nav = [
     { "Size a room's display from its farthest seat" = "howto/av-display-size.md" },
     { "Draw an A/V room's plan, seating chart, elevation and schedule" = "howto/av-room-drawings.md" },
     { "Lay out ceiling speakers for even coverage" = "howto/av-ceiling-speakers.md" },
+    { "Estimate reverberation time from finishes" = "howto/av-reverberation.md" },
     { "Check an A/V system's signal flow and label its cables" = "howto/av-signal-flow.md" },
     { "Draw equipment for a live page" = "howto/live-equipment.md" },
   ] },
@@ -295,6 +296,7 @@ nav = [
     ] },
     { "Audiovisual" = [
       "reference/av/index.md",
+      { "av.acoustics" = "reference/av/acoustics.md" },
       { "av.audio" = "reference/av/audio.md" },
       { "av.devices" = "reference/av/devices.md" },
       { "av.display" = "reference/av/display.md" },
@@ -390,6 +392,7 @@ nav = [
       { "ampacity.toml" = "reference/data/ampacity.md" },
       { "antennas.toml" = "reference/data/antennas.md" },
       { "assemblies.toml" = "reference/data/assemblies.md" },
+      { "av_acoustics.toml" = "reference/data/av_acoustics.md" },
       { "av_devices.toml" = "reference/data/av_devices.md" },
       { "av_displays.toml" = "reference/data/av_displays.md" },
       { "av_rooms.toml" = "reference/data/av_rooms.md" },
