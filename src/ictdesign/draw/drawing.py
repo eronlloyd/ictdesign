@@ -329,6 +329,41 @@ def linetype_pattern(name: str) -> tuple[float, ...]:
         ) from None
 
 
+@functools.cache
+def _linetype_texts() -> dict[str, tuple[str, float]]:
+    from ..data import rows
+
+    return {r["name"]: (r["text"], float(r["text_size"]))
+            for r in rows("linetypes", "linetype") if r.get("text")}  # fmt: skip
+
+
+def linetype_text(name: str) -> tuple[str, float] | None:
+    """The text a line type draws in each of its gaps, and its height in multiples of the
+    line's width; None for a line type of dashes alone. A fence is an X in each gap, a
+    detection zone's boundary DZ: DXF writes them as complex line types, SVG and PDF as text
+    along the line (``draw.lower``).
+
+    Parameters
+    ----------
+    name
+        A line type from ``linetypes()``.
+
+    Returns
+    -------
+    tuple[str, float] | None
+        The text and its height, or None.
+
+    Examples
+    --------
+    >>> linetype_text("fence")
+    ('X', 4.0)
+    >>> linetype_text("center") is None
+    True
+    """
+    linetype_pattern(name)  # an unknown name is an error, not None
+    return _linetype_texts().get(name.upper())
+
+
 def dash_pattern(s: Style, width: float, stroke: float) -> tuple[float, ...]:
     """The lengths, in drawing units, that a line of look ``s`` and ``width`` is drawn in:
     a dash, a gap, a dash, … repeated; empty for a continuous line. A ``pattern`` is used as

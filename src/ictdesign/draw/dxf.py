@@ -45,7 +45,7 @@ from .shapes import (
     Use,
 )
 from .symbols import Pieces, layer_style, shape_points, symbol_parts
-from .text import CAP_HEIGHT, FONT_FILE, baselines
+from .text import CAP_HEIGHT, FONT_FILE, baselines, text_width
 from .transform import Transform
 
 SYMBOLIZED = (Rect, Circle, Polygon, Polyline, Curve, Arc, Line)  # shapes a symbol can draw
@@ -53,6 +53,22 @@ SYMBOLIZED = (Rect, Circle, Polygon, Polyline, Curve, Arc, Line)  # shapes a sym
 FLIP = Transform.scale(1, -1)
 _ALIGN = {"start": "LEFT", "middle": "CENTER", "end": "RIGHT"}  # on the baseline
 _ATTACH = {"start": 1, "middle": 2, "end": 3}  # MTEXT top left, center and right
+
+
+def complex_pattern(pattern, text: str, size: float) -> str:
+    """A complex line type's pattern, in AutoCAD's form: ``text`` ``size`` high centered in
+    the first gap of ``pattern`` (lengths in the line's widths), kept upright (``U=0``).
+
+    >>> complex_pattern((24, -8), "X", 4)
+    'A,24,-4,["X",STANDARD,S=4,U=0,X=-1.37,Y=-1.458],-4'
+    """
+    first = next(i for i, v in enumerate(pattern) if v < 0)
+    half = abs(pattern[first]) / 2
+    x, y = -text_width(text, size) / 2, -CAP_HEIGHT * size / 2
+    shape = f'["{text}",STANDARD,S={size:g},U=0,X={x:.4g},Y={y:.4g}]'
+    parts = [f"{v:g}" for v in pattern[:first]]
+    parts += [f"{-half:g}", shape, f"{-half:g}", *(f"{v:g}" for v in pattern[first + 1 :])]
+    return "A," + ",".join(parts)
 
 
 def _ezdxf():
@@ -156,10 +172,14 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
             continue
         if name in doc.linetypes:
             doc.linetypes.remove(name)
-        description = next(r["description"] for r in rows("linetypes", "linetype")
-                           if r["name"] == name)  # fmt: skip
-        doc.linetypes.add(name, [sum(abs(v) for v in pattern), *pattern],
-                          description=f"{description} (ISO 128-2)")  # fmt: skip
+        row = next(r for r in rows("linetypes", "linetype") if r["name"] == name)
+        length = sum(abs(v) for v in pattern)
+        if row.get("text"):  # a complex line type: the text in the middle of the first gap
+            doc.linetypes.add(name, complex_pattern(pattern, row["text"], row["text_size"]),
+                              description=row["description"], length=length)  # fmt: skip
+            continue
+        doc.linetypes.add(name, [length, *pattern],
+                          description=f"{row['description']} (ISO 128-2)")  # fmt: skip
     for name in drawing.layers:
         layer(name)
 
