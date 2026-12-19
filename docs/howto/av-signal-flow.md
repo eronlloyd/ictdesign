@@ -81,4 +81,7 @@ C-004 SW-1 AUDIO OUT > DSP-1 IN 1    C-004 DSP-1 IN 1 < SW-1 AUDIO OUT
 
 - [`av.signal`](../reference/av/signal.md) in the API reference, and the transports in
   [`av_transport.toml`](../reference/data/av_transport.md).
+- The reference sheet
+  [*A/V signal transports and their reach*](../resources/index.md#av-signal-transports-and-their-reach),
+  every transport's longest run on one page.
 - The [A/V topic page](../topics/av.md) for the rest of the package.

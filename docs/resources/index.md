@@ -841,6 +841,19 @@ The documents an ICT design cites, by topic: the US standards and codes in one c
 
 ### Physical security and A/V
 
+#### A/V signal transports and their reach
+
+r1 · 1 page
+
+[![Table of A/V signal transports with the signal each carries, its medium and the longest run in meters to plan on: HDMI, HDMI cable, passive, copper, 5 m; HDMI, HDMI active optical cable, fiber, 50 m; DisplayPort, DisplayPort cable, passive, copper, 3 m; HDBaseT, HDBaseT, class B extender, twisted pair, 70 m; HDBaseT, HDBaseT over category 6A, twisted pair, 100 m; SDI, 3G-SDI over coax, coax, 100 m; USB, USB 3 cable, passive, copper, 3 m; USB, USB 2.0 cable, passive, copper, 5 m; Line audio, Balanced line-level audio cable, copper, 300 m; Mic audio, Balanced microphone cable, copper, 100 m; Ethernet, Ethernet over category cable, twisted pair, 100 m; RS-232, RS-232 control cable, copper, 15 m. The same runs as bars on a logarithmic scale from 1 to 300 m, colored by medium. A cable between TX-1 and SW-1 labeled “C-001 TX-1 HDBT OUT > SW-1 HDBT IN 1” at one end and “C-001 SW-1 HDBT IN 1 < TX-1 HDBT OUT” at the other.](sheets/av-transports.png){ loading=lazy }](sheets/av-transports-letter.pdf)
+
+Each A/V signal rides a transport with its own reach. Passive HDMI, DisplayPort and USB stop within a few meters; past that, an active optical cable, HDBaseT over category cable or a signal over the network carries the picture across a room or a building.
+
+- **Print:** [PDF, US Letter](sheets/av-transports-letter.pdf) · [PDF, ISO A4](sheets/av-transports-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/av-transports.png) · [SVG](sheets/av-transports.svg)
+- **Data:** [JSON](../howto/data/av-transports.json) · [A/V signal transports and their longest run CSV](../howto/data/av-transports-transports.csv)
+- **To be verified:** the transport reaches in av_transport (#411)
+
 #### Camera pixel density at a glance: DORI distances
 
 r1 · 1 page

@@ -70,6 +70,8 @@ editions are not modeled yet.
   the farthest viewer of each flat panel by DISCAS, and
   [*Seating layouts and accessible seating*](../resources/index.md#seating-layouts-and-accessible-seating),
   row clearances and the wheelchair spaces and receivers each capacity needs.
+- The reference sheet [*A/V signal transports and their reach*](../resources/index.md#av-signal-transports-and-their-reach):
+  the longest run of each cable and extender, and how a cable is labeled at both ends.
 - The [API reference](../reference/av/index.md), module by module.
 
 ## What's next
