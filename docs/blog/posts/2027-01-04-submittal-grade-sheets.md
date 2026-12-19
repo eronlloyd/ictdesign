@@ -40,7 +40,13 @@ carries keynote T1 in its own data, so every plan of it is tagged.
 ...     .add("T2", "Fire-stop the sleeve after the cables are pulled.", "27 05 28")
 ... )
 >>> tray = Rect(
-...     1000, 2000, 16000, 600, stroke="#000", width=30.0, meta=Meta(id="tray-1", data=(("keynote", "T1"),))
+...     1000,
+...     2000,
+...     16000,
+...     600,
+...     stroke="#000",
+...     width=30.0,
+...     meta=Meta(id="tray-1", data=(("keynote", "T1"),)),
 ... )
 >>> plan = Drawing().add(
 ...     Rect(0, 0, 19200, 13200, stroke="#000", width=50.0), tray, Text(9600, 9000, "TR-1, west", 400)
@@ -58,7 +64,10 @@ carries keynote T1 in its own data, so every plan of it is tagged.
 ...     keynotes=notes,
 ...     general_number="T-002",
 ...     general_notes=["Bond every rack to the TGB.", "Field verify dimensions before fabrication."],
-...     abbreviations={"TGB": "Telecommunications grounding busbar", "UPS": "Uninterruptible power supply"},
+...     abbreviations={
+...         "TGB": "Telecommunications grounding busbar",
+...         "UPS": "Uninterruptible power supply",
+...     },
 ... )
 >>> box = ss.split(notes=True)[0]
 >>> sleeve = KeynoteRef("T2", (17500, 2300), tag_at=(18200, 4000))
@@ -110,13 +119,19 @@ from the set:
 >>> from ictdesign.draw.transmittal import Transmittal, transmittal
 >>> ss = SheetSet(
 ...     Project("Example data center", "P-001", firm="Example Design Group"),
-...     [Sheet("T-101", "Floor plan"), Sheet("T-301", "Sections", revisions=("A",)), Sheet("T-501", "Details")],
+...     [
+...         Sheet("T-101", "Floor plan"),
+...         Sheet("T-301", "Sections", revisions=("A",)),
+...         Sheet("T-501", "Details"),
+...     ],
 ...     revisions=[
 ...         Revision("A", "2026-12-01", note="Issued for review"),
 ...         Revision("B", "2026-12-15", note="Issued for permit"),
 ...     ],
 ... )
->>> sent = transmittal(ss, Transmittal("TR-002", "Owner's representative\nExample Owner LLC", "For approval"))
+>>> sent = transmittal(
+...     ss, Transmittal("TR-002", "Owner's representative\nExample Owner LLC", "For approval")
+... )
 >>> [p.title for p in sent]
 ['TR-002 Transmittal']
 ```
