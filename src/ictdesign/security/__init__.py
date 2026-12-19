@@ -29,6 +29,8 @@ video, access control, intrusion and perimeter detection (#412).
   ratings, clear zones beside the fence and the standoff from a building
 * ``analysis``: adversary path analysis the EASI way (chance of interruption, critical detection
   point), the most vulnerable path through a site's layers, and the path analysis sheet
+* ``ifc``: doors (with their electrified hardware), security devices, fences and vehicle
+  barriers as IFC elements, in IFC4X3 and IFC4
 * ``video``: camera field of view, pixel density at a distance, the farthest distance for each
   observation task (DORI), and what a mounted camera sees of a standing person along the floor
 * ``recording``: storage each camera's stream fills over its retention, a recorder's usable
