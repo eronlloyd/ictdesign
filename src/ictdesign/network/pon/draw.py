@@ -163,9 +163,10 @@ def split_plan(odn: Odn | Graph, root: Hashable | None = None, *,
     cls = path_class(pon_class)
     losses = stage_losses(g, root, pon_class=pon_class, direction=direction, **options)
     onts = [n for n in losses if g.nodes[n].get("role") == "ont"]
-    worst = min(onts, key=lambda n: (-losses[n], _natural(n)), default=None)
     lengths = {e.v if g.nodes[e.u].get("role") != "ont" else e.u: float(e.attrs.get("length_m", 0))
                for e in g.edges}  # fmt: skip
+    # Losses are shown to 0.01 dB; of ONTs that tie there, the longest leg loses most.
+    worst = min(onts, key=lambda n: (-losses[n], -lengths.get(n, 0.0), _natural(n)), default=None)
 
     def node_label(n, a) -> str:
         role = a.get("role")
