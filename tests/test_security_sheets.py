@@ -95,3 +95,34 @@ def test_camera_schedule_rows_bands_and_streams():
     assert rows[2][6] == ""
     assert rows[2][-2:] == ["", ""]
     assert rows[1][-1] == "1.94"
+
+
+def test_camera_elevation_draws_bands_to_scale_and_labels_the_cut_one():
+    from ictdesign.draw import Rect, Text
+    from ictdesign.draw.legibility import check
+    from ictdesign.security.coverage import COLORS
+    from ictdesign.security.sheets import camera_elevation
+    from ictdesign.security.video import Camera, Mount
+
+    cam = Camera("C1", h_px=2560, v_px=1440, hfov_deg=90)
+    d = camera_elevation(cam, Mount(height_m=3.0, tilt_deg=15))
+    # Identify by hand: 2560 px / (250 px/m x 2 tan 45°) = 5.12 m slant to the face at 1.6 m,
+    # so sqrt(5.12² - 1.4²) = 4.92 m along the floor.
+    (identify,) = [r for r in d.items if isinstance(r, Rect) and r.fill == COLORS["identify"]]
+    assert abs(identify.x + identify.w - 4925) < 5
+    texts = [t.text for t in d.items if isinstance(t, Text)]
+    assert "20.4-51.2 m, past the edge" in texts
+    assert any(t.startswith("Head in view from 1.2 m") for t in texts)
+    assert check(d) == []
+
+
+def test_camera_elevation_steep_mount_stops_at_the_view_and_skips_the_figure():
+    from ictdesign.draw import Text
+    from ictdesign.security.sheets import camera_elevation
+    from ictdesign.security.video import Camera, Mount
+
+    cam = Camera("C1", h_px=2560, v_px=1440, hfov_deg=90)
+    d = camera_elevation(cam, Mount(height_m=6.0, tilt_deg=60))
+    texts = [t.text for t in d.items if isinstance(t, Text)]
+    assert "9.2-10.1 m" in texts  # observe ends where the feet leave the top of the view
+    assert not any("past the edge" in t for t in texts)
