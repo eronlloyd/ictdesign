@@ -52,6 +52,7 @@ from ._bidirectional import Bidirectional, Pair, average, bidirectional
 from ._compare import Comparison, Match, Problem, compare
 from ._layout import Layout, library_layout
 from ._model import SCHEMA, Block, Event, Instrument, OtdrError, Trace
+from ._span import Span, span
 from ._synthetic import SyntheticEvent, synthesize, synthetic
 
 __all__ = [
@@ -59,6 +60,7 @@ __all__ = [
     "SCHEMA", "MAX_FILE_BYTES",
     "synthetic", "synthesize", "SyntheticEvent", "compare", "Comparison", "Match", "Problem",
     "analyze", "Analysis", "Section", "bidirectional", "Bidirectional", "Pair", "average",
+    "span", "Span",
 ]  # fmt: skip
 
 MAX_FILE_BYTES = _decode.MAX_FILE_BYTES
