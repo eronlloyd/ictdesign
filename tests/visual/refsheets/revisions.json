@@ -1,4 +1,8 @@
 {
+  "bend-radius": {
+    "revision": 1,
+    "digest": "ff4a0de0826484407b659a9f751f420b03988948fe6cfea1c4e788c97fa04c89"
+  },
   "cable-tray-sizes": {
     "revision": 1,
     "digest": "314cc4303237d6463b646a05a2497aa45a249d73e19bfbb80d5e52be583cd0bf"
@@ -6,6 +10,10 @@
   "connector-field-guide": {
     "revision": 1,
     "digest": "05e2a99abb3dc7eb76ff90cf44bd5bcba31b645e26aebcec754abd6004200a2e"
+  },
+  "connector-splice-loss": {
+    "revision": 1,
+    "digest": "bded91a17c2e1c6da183c952275af661a9e0bc628b168dd5ba689620c6285e65"
   },
   "connector-types": {
     "revision": 1,
@@ -19,6 +27,10 @@
     "revision": 1,
     "digest": "21d44f337635d1bb8a69d153e7e45bd70c36f6ae8f62f41a064a22ea01b86b8b"
   },
+  "dispersion-limits": {
+    "revision": 1,
+    "digest": "6b7b587d6540ce1a5eb5a2bc40d118269891c5858430f6bc0a487ed92a391fa6"
+  },
   "door-hardware-at-a-glance": {
     "revision": 1,
     "digest": "58c77aa8d693586692696a163dfd8c540fe57947a16dbe53c19ff72baa86798c"
@@ -26,6 +38,10 @@
   "dori-at-a-glance": {
     "revision": 1,
     "digest": "b086d4a26d0bf1dffcf1f804982bf75140844a7015633b271712efe77d6b9079"
+  },
+  "dwdm-grids": {
+    "revision": 1,
+    "digest": "c61b9381e127f912c24c80b56aeee5466487ebe80c32b256ac1e94f18df4372b"
   },
   "erces-at-a-glance": {
     "revision": 1,
@@ -75,6 +91,10 @@
     "revision": 2,
     "digest": "86470bfa3b18c87e79bab9aa6b69d17a39aa83716471a268116f48d3baf00211"
   },
+  "reading-a-splice-diagram": {
+    "revision": 1,
+    "digest": "20316527c561cef6b774ab842f057bf44a3affbbbb2ba342839d6bb448f586ed"
+  },
   "reading-an-otdr-trace": {
     "revision": 2,
     "digest": "243dfa45a0023ff92dfc2fed9f4ef9da1054829e10fcf49f61de11e729ac20d8"
@@ -90,6 +110,10 @@
   "tia-606-identifiers": {
     "revision": 1,
     "digest": "2eb1459a45277db1fa94a624a40b99c36ae0d8143bd391b22d3394e020b82f82"
+  },
+  "wavelength-bands": {
+    "revision": 1,
+    "digest": "7b71147be484a72f520cc2af759bc94cb7a7b0d6a1162888146119e5d85c6d13"
   },
   "wifi-bands-and-walls": {
     "revision": 1,

@@ -10,19 +10,21 @@ is the 1200 × 630 px picture a page shows when it is shared, as each blog post'
 ``ReleaseCard`` is a release announcement's, its highlights in labeled drawings.
 
 >>> len(SHEETS), sorted(SHEETS)[:3]
-(24, ['cable-tray-sizes', 'connector-field-guide', 'connector-types'])
+(30, ['bend-radius', 'cable-tray-sizes', 'connector-field-guide'])
 >>> sheet("rj45-pinouts").formats
 ('wide', 'letter', 'a4')
 """
 
 from collections.abc import Callable
 
+from .bends import bend_radius
 from .cards import Highlight, LinkCard, ReleaseCard
 from .connector_types import connector_types
 from .connectors import connector_field_guide
 from .copper_channel import copper_channel
 from .das_passives import das_passives
 from .data import DataSheetError, DataTable, Field
+from .dispersion import dispersion_limits
 from .door_hardware import door_hardware_at_a_glance
 from .dori import dori_at_a_glance
 from .erces import erces_at_a_glance
@@ -31,6 +33,7 @@ from .fiber_colors import fiber_color_code
 from .fiber_reach import fiber_reach
 from .form_factors import pluggable_form_factors
 from .horizontal import horizontal_cabling
+from .joins_loss import connector_splice_loss
 from .labels import tia_606_identifiers
 from .layout import (
     CREDIT,
@@ -54,8 +57,10 @@ from .polarity import mpo_polarity
 from .pon import pon_at_a_glance
 from .rf_basics import rf_basics
 from .rj45 import rj45_pinouts
+from .splice_reading import reading_a_splice_diagram
 from .subnetting import ipv4_subnetting
 from .tray_sizes import cable_tray_sizes
+from .wdm import dwdm_grids, wavelength_bands
 from .wifi import wifi_bands_and_walls
 
 SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
@@ -83,6 +88,12 @@ SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
     "wifi-bands-and-walls": wifi_bands_and_walls,
     "das-passives": das_passives,
     "erces-at-a-glance": erces_at_a_glance,
+    "connector-splice-loss": connector_splice_loss,
+    "wavelength-bands": wavelength_bands,
+    "dwdm-grids": dwdm_grids,
+    "dispersion-limits": dispersion_limits,
+    "reading-a-splice-diagram": reading_a_splice_diagram,
+    "bend-radius": bend_radius,
 }
 
 
@@ -123,4 +134,10 @@ __all__ = [
     "horizontal_cabling", "horizontal_pathways", "cable_tray_sizes", "tia_606_identifiers",
     "rf_basics", "wifi_bands_and_walls", "das_passives",
     "erces_at_a_glance",
+    "connector_splice_loss",
+    "wavelength_bands",
+    "dwdm_grids",
+    "dispersion_limits",
+    "reading_a_splice_diagram",
+    "bend_radius",
 ]  # fmt: skip

@@ -18,6 +18,58 @@ adapt them under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), cred
 
 ### Fiber and optical
 
+#### Bend radius and G.657 fiber classes
+
+r1 · 1 page
+
+[![Table of least bend radius by cable family, installed and while pulling: 4-pair twisted pair (Cat 5e, 6, 6A), example 7.6 mm: installed 4 × OD (30.4 mm), pulling 8 × OD (60.8 mm); Multipair backbone copper (25 pair and up), example 13 mm: installed 10 × OD (130 mm), pulling maker's; Indoor fiber, 2 or 4 fibers, example 4.8 mm: installed 25 mm, pulling 50 mm; Indoor fiber, more than 4 fibers, example 6.2 mm: installed 10 × OD (62 mm), pulling 20 × OD (124 mm); Outside plant fiber (loose tube), example 10.5 mm: installed 10 × OD (105 mm), pulling 20 × OD (210 mm); Coax drop (RG-59, RG-6, RG-11), example 6.9 mm: installed 10 × OD (69 mm), pulling maker's; Power, MC cable with interlocked armor, example 12.7 mm: installed 7 × OD (88.9 mm), pulling maker's; Power, tray cable (TC) without metal shield, example 20 mm: installed 4 × OD (80 mm), pulling maker's; Power, shielded medium voltage (over 1000 V), example 35 mm: installed 12 × OD (420 mm), pulling maker's. A to-scale drawing of a 4.8 mm indoor fiber cable bent at 25 mm installed and 50 mm while pulling. Table of the tightest macrobend radius of each fiber class: G.652.D 30 mm, 100 turns, — at 1550 nm, 0.1 dB at 1625 nm; G.657.A1 10 mm, 1 turns, 0.75 dB at 1550 nm, 1.5 dB at 1625 nm; G.657.A2 7.5 mm, 1 turns, 0.5 dB at 1550 nm, 1 dB at 1625 nm; G.657.B3 5 mm, 1 turns, 0.15 dB at 1550 nm, 0.45 dB at 1625 nm.](sheets/bend-radius.png){ loading=lazy }](sheets/bend-radius-letter.pdf)
+
+A bend radius is measured to the inside of the bend. A cable is pulled at a larger radius than it rests at, because tension presses it into the bend: twice as large for fiber.
+
+- **Print:** [PDF, US Letter](sheets/bend-radius-letter.pdf) · [PDF, ISO A4](sheets/bend-radius-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/bend-radius.png) · [SVG](sheets/bend-radius.svg)
+- **Data:** [JSON](../howto/data/bend-radius.json) · [Least bend radius by cable CSV](../howto/data/bend-radius-rules.csv) · [Macrobend loss limits CSV](../howto/data/bend-radius-macrobend.csv)
+- **To be verified:** ANSI/TIA-568.2-D and 568.3-D bend radius (#77); NFPA 70 articles 300, 330 and 336; ITU-T G.657 (08/2024) (#78)
+
+#### Connector and splice loss: allowances and grades
+
+r1 · 1 page
+
+[![Bar chart of loss per mated pair: TIA-568.3 max 0.75 dB; Planning 0.5 dB; Grade B 0.25 dB; Grade C 0.5 dB; Grade D 1 dB; Grade Bm 0.6 dB; Grade Cm 1 dB. Tables: allowances ANSI/TIA-568.3 maximum 0.75 dB a mated pair, 0.3 dB a splice; Planning value 0.5 dB a mated pair, 0.1 dB a splice; attenuation grades Grade B Single-mode mean 0.12 dB, 97 % 0.25 dB; Grade C Single-mode mean 0.25 dB, 97 % 0.5 dB; Grade D Single-mode mean 0.5 dB, 97 % 1 dB; Grade Bm Multimode mean 0.3 dB, 97 % 0.6 dB; Grade Cm Multimode mean 0.5 dB, 97 % 1 dB; return loss grades Grade 1 (APC) 60 dB; Grade 2 45 dB; Grade 3 35 dB; Grade 4 26 dB.](sheets/connector-splice-loss.png){ loading=lazy }](sheets/connector-splice-loss-letter.pdf)
+
+Structured cabling budgets each mated pair at 0.75 dB and each splice at 0.3 dB, the ANSI/TIA-568.3 maxima. A connector bought to an IEC 61753-1 grade does better, so a design budget may use the grade's value instead.
+
+- **Print:** [PDF, US Letter](sheets/connector-splice-loss-letter.pdf) · [PDF, ISO A4](sheets/connector-splice-loss-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/connector-splice-loss.png) · [SVG](sheets/connector-splice-loss.svg)
+- **Data:** [JSON](../howto/data/connector-splice-loss.json) · [Loss allowances CSV](../howto/data/connector-splice-loss-allowances.csv) · [Connector attenuation grades CSV](../howto/data/connector-splice-loss-grades.csv)
+- **To be verified:** ANSI/TIA-568.3-E connecting hardware and splice performance (#77); IEC 61753-1:2018 grades
+
+#### DWDM grids and ROADM passbands
+
+r1 · 1 page
+
+[![Table of fixed DWDM grids: 12.5 GHz (0.10 nm), 349 channels in C, 565 in L; 25 GHz (0.20 nm), 175 channels in C, 281 in L; 50 GHz (0.40 nm), 87 channels in C, 140 in L; 100 GHz (0.80 nm), 42 channels in C, 70 in L. A spectrum chart of a flexible-grid plan of two 100G 50 GHz, two 400G 75 GHz and one 800G 112.5 GHz slots edge to edge. A passband chart of eight passes through a 75 GHz WSS, 53.0 GHz wide at 3 dB against a 60 GHz signal. Table of the passband after N passes: 1 passes 75.0 GHz; 2 passes 66.8 GHz; 4 passes 59.5 GHz; 6 passes 55.6 GHz; 8 passes 53.0 GHz; 12 passes 49.6 GHz; 16 passes 47.2 GHz.](sheets/dwdm-grids.png){ loading=lazy }](sheets/dwdm-grids-letter.pdf)
+
+Every DWDM grid is anchored at 193.1 THz. A fixed grid spaces channels 12.5 to 100 GHz apart; the flexible grid sizes each slot to its signal. Each ROADM a channel passes narrows its passband, so a long chain needs wider slots.
+
+- **Print:** [PDF, US Letter](sheets/dwdm-grids-letter.pdf) · [PDF, ISO A4](sheets/dwdm-grids-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/dwdm-grids.png) · [SVG](sheets/dwdm-grids.svg)
+- **Data:** [JSON](../howto/data/dwdm-grids.json) · [Fixed DWDM grids CSV](../howto/data/dwdm-grids-grids.csv) · [ROADM passband narrowing CSV](../howto/data/dwdm-grids-passband.csv)
+- **To be verified:** ITU-T G.694.1 (10/2020)
+
+#### Dispersion limits by rate: how far before the pulse spreads
+
+r1 · 1 page
+
+[![Bar chart of chromatic-dispersion-limited reach over worst-case G.652.D: P1S1-2D1 22 km; P1S1-2D2a 41 km; P1S1-2D2b 41 km; P1L1-2D1 43 km; P1L1-2D2 82 km; 400ZR 121 km. Table of each interface's wavelength and CD tolerance. Table of worst dispersion at 1310 and 1550 nm and PMDQ: G.652.D 1.3 and 18.6 ps/nm·km, PMDQ 0.2; G.653.B — and 2.3 ps/nm·km, PMDQ 0.2; G.654.E — and 23.0 ps/nm·km, PMDQ 0.2; G.655.D — and 6.2 ps/nm·km, PMDQ 0.2; G.656 — and 9.3 ps/nm·km, PMDQ 0.2; G.657.A2 1.3 and 18.0 ps/nm·km, PMDQ 0.2. PMD of G.652.D: 10 km 0.6 ps; 100 km 2.0 ps; 1000 km 6.3 ps; 3000 km 11.0 ps.](sheets/dispersion-limits.png){ loading=lazy }](sheets/dispersion-limits-letter.pdf)
+
+Near 1310 nm standard single-mode fiber barely disperses; at 1550 nm it spreads up to 18.6 ps/nm per km. A direct-detect 10G laser at 1550 nm runs out of dispersion tolerance in tens of km, long before it runs out of power.
+
+- **Print:** [PDF, US Letter](sheets/dispersion-limits-letter.pdf) · [PDF, ISO A4](sheets/dispersion-limits-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/dispersion-limits.png) · [SVG](sheets/dispersion-limits.svg)
+- **Data:** [JSON](../howto/data/dispersion-limits.json) · [Dispersion-limited reach over G.652.D CSV](../howto/data/dispersion-limits-interfaces.csv)
+- **To be verified:** ITU-T G.959.1 and OIF 400ZR tolerances; ITU-T G.652 to G.657 coefficients (#78)
+
 #### Fiber color code: 12 colors, tracer stripes and finding a fiber
 
 r1 · 1 page
@@ -82,6 +134,32 @@ Add up what the link loses, subtract it from what the transceivers allow, and ch
 - **Share:** [PNG, 1920 × 1080](sheets/optical-loss-budget.png) · [SVG](sheets/optical-loss-budget.svg)
 - **Data:** [JSON](../howto/data/optical-loss-budget.json) · [Worked link CSV](../howto/data/optical-loss-budget-link.csv)
 - **To be verified:** IEEE 802.3 Clause 52, for the 10GBASE-LR figures (#82)
+
+#### Reading a splice diagram
+
+r1 · 1 page
+
+[![A splice diagram of closure SC-1: on the left the 24-fiber feeder F-101 and the 12-fiber cable D-202, on the right the 12-fiber cable D-201 and a 1 by 8 splitter SPL-1. Fibers 1 to 4 of F-101 splice to fibers 1 to 4 of D-201; fiber 5 feeds the splitter's input; its eight outputs splice to fibers 1 to 8 of D-202. A key explains A side, left: The feeder from the source, and here a distribution cable that the splitter's outputs feed. Each heading names the cable and its fiber count; under it, each buffer tube and each fiber in its color, with the tray and slot of its splice.; B side, right: The cables and equipment opposite, the same way. A splitter is drawn like a cable, its input pigtails first, then its outputs.; Lines between: One line per splice, joining an A fiber to a B fiber. Nothing else is drawn between the columns, so a line is always a splice.; Tray and slot: Each splice sits in a numbered tray and slot, filled in order; the schedule lists them that way for the splicer.; Spare fibers: Fibers with no line are spare, left uncut in the tube (express) or stored for later.. A schedule lists each splice by tray and slot.](sheets/reading-a-splice-diagram.png){ loading=lazy }](sheets/reading-a-splice-diagram-letter.pdf)
+
+A splice diagram shows every cable that enters a closure, in two columns, with one line for each splice between them, each fiber in its TIA-598 color. Follow a fiber along its line to find what it is spliced to.
+
+- **Print:** [PDF, US Letter](sheets/reading-a-splice-diagram-letter.pdf) · [PDF, ISO A4](sheets/reading-a-splice-diagram-a4.pdf)
+- **Share:** [PNG, 2200 × 1700](sheets/reading-a-splice-diagram.png) · [SVG](sheets/reading-a-splice-diagram.svg)
+- **Data:** [JSON](../howto/data/reading-a-splice-diagram.json) · [Splice schedule CSV](../howto/data/reading-a-splice-diagram-schedule.csv)
+- **To be verified:** TIA-598-D colors (#81)
+
+#### Wavelength bands and CWDM: O to U, 1271 to 1611 nm
+
+r1 · 1 page
+
+[![A to-scale spectrum from 1260 to 1675 nm, with the bands O (Original) 1260–1360 nm; E (Extended) 1360–1460 nm; S (Short) 1460–1530 nm; C (Conventional) 1530–1565 nm; L (Long) 1565–1625 nm; U (Ultra-long) 1625–1675 nm, and the 18 CWDM channels above them: 1271 nm, 1291 nm, 1311 nm, 1331 nm, 1351 nm, 1371 nm, 1391 nm, 1411 nm, 1431 nm, 1451 nm, 1471 nm, 1491 nm, 1511 nm, 1531 nm, 1551 nm, 1571 nm, 1591 nm, 1611 nm. Tables list the bands with their frequencies and each CWDM channel's band.](sheets/wavelength-bands.png){ loading=lazy }](sheets/wavelength-bands-letter.pdf)
+
+Single-mode fiber carries light from 1260 to 1675 nm, named in six bands. The CWDM grid puts 18 channels 20 nm apart across them; DWDM packs the C and L bands much tighter.
+
+- **Print:** [PDF, US Letter](sheets/wavelength-bands-letter.pdf) · [PDF, ISO A4](sheets/wavelength-bands-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/wavelength-bands.png) · [SVG](sheets/wavelength-bands.svg)
+- **Data:** [JSON](../howto/data/wavelength-bands.json) · [Spectral bands CSV](../howto/data/wavelength-bands-bands.csv) · [CWDM channels CSV](../howto/data/wavelength-bands-cwdm.csv)
+- **To be verified:** ITU-T G.694.2 and G-series Supplement 39
 
 ### Testing and OTDR
 

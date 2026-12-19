@@ -1,4 +1,13 @@
 {
+  "bend-radius": {
+    "wide": "ff4a0de0826484407b659a9f751f420b03988948fe6cfea1c4e788c97fa04c89",
+    "letter": "478cbe6c684af7e86cdc2640e26ec0c89f9d83f725f0c9e3b6042b6501726eef",
+    "a4": "587015508412a5c78aa5d3a00294f590271e6b8e9d265d0fc294a24d17c2c568"
+  },
+  "bend-radius/utp-4pair": {
+    "letter": "3de29c92e908faa1532668af6ba8e498bd014d759e62ec17f75d57cabea41875",
+    "a4": "a131e86cbc353333705053b79c3dcc7d1ca9dcfea482c3eb1837b088dc4b946a"
+  },
   "cable-tray-sizes": {
     "wide": "314cc4303237d6463b646a05a2497aa45a249d73e19bfbb80d5e52be583cd0bf",
     "letter": "f38ea71abacae9fdb45765c822b31365231f3cf9ef47cf5f960c00a09bf7146e",
@@ -16,6 +25,15 @@
   "connector-field-guide/lc": {
     "letter": "8b8527693578b576c6dcc61d40d7b5ebfbf2a78675e73e5bfd572e103a917829",
     "a4": "a65861000c603bc5dd4e9b1c7dc1792fa9dc81eaf0028f75e191a37b50ecfe1b"
+  },
+  "connector-splice-loss": {
+    "wide": "bded91a17c2e1c6da183c952275af661a9e0bc628b168dd5ba689620c6285e65",
+    "letter": "29d1f9eeb03620f914b7f6dc64af789556cd71cac21a288e02dc4a91503852d1",
+    "a4": "fbe063d50b8bfbe8b2b9e3d444647dcf92ad6c75e8f8e55c8f831b225a2f78c4"
+  },
+  "connector-splice-loss/tia-568-3-max": {
+    "letter": "7e694e4a574245b8b3ed87e1708fb62adfc3019fdca3dded549c574b8ba08cfa",
+    "a4": "4dde44955de5a9558dea7316d6512ec9084a62197ffd6a092af5b402ce165f7b"
   },
   "connector-types": {
     "wide": "58ec3211be8cfed472f39dd98ee78bcafea5294c26341ae16a70823d7bfd5209",
@@ -44,6 +62,15 @@
     "letter": "e3dbfbb7c810c14e576129abe0a2e038f4da84daa52fb71809901f2b09a79932",
     "a4": "ea43a7dd7e5ac3345a663779549f7ef12566413be078828917710ed36290acd2"
   },
+  "dispersion-limits": {
+    "wide": "6b7b587d6540ce1a5eb5a2bc40d118269891c5858430f6bc0a487ed92a391fa6",
+    "letter": "0ef64f2842cab4a752b1e3e61a4333f2fe94e64d6f958516d874e29a8ea36525",
+    "a4": "88cde5c5615a2984ab33f7469f38b8a75db856648da40fa3f730aa00944761df"
+  },
+  "dispersion-limits/p1s1-2d1": {
+    "letter": "2850f7ad260e8a440f5a40163f9d135a051483e835e63c831f6d13d7e87817c6",
+    "a4": "54a8c3db080442c7ce170ce20a7306d4a1e4b420807a39e04a1a03777246c48a"
+  },
   "door-hardware-at-a-glance": {
     "wide": "58c77aa8d693586692696a163dfd8c540fe57947a16dbe53c19ff72baa86798c",
     "letter": "1d46ea1d712b7fb9822fc6bc709b449b7e71e96db89c17357a3498bf165e635c",
@@ -61,6 +88,15 @@
   "dori-at-a-glance/2-mp-90-deg": {
     "letter": "e5ba8083c4dcd25f8f7b6a7d179959248e6400dea39544c81e0f41eb02501c4d",
     "a4": "efcf43c6ba3f50afc53909c14cbbd8c70db0e1079664b5e1f92e9875c9269bc1"
+  },
+  "dwdm-grids": {
+    "wide": "c61b9381e127f912c24c80b56aeee5466487ebe80c32b256ac1e94f18df4372b",
+    "letter": "b2b5355d16e955cfab42d765f182424c1c96a0620fca1019bca18e932024d91e",
+    "a4": "4bdf85ab9a0d2d1b4e7dd0add69d882d7e1899a196e5e36265b0486515e2fdc9"
+  },
+  "dwdm-grids/grid-12-5-ghz": {
+    "letter": "166534ed88063b174d6058c731c7c44352e3ae8736e7ae9a0cd622f0a3942a33",
+    "a4": "b034c6a047b3a7f8696703c14d5037f4860f42c83fe32d0761bf6f2070e2157b"
   },
   "erces-at-a-glance": {
     "wide": "65d522ec07eb0105e2d09041aaf18d3a2b5b50810f0372f1899f041112a8bbcf",
@@ -169,6 +205,14 @@
     "letter": "5a5e9409964789ee01d1adc336fd157268107ae115e01f0f8ba0e60de5659dec",
     "a4": "8b5065bd8cbf71533a73076383382dc2ffae6747bfcf03299b8bc6a1ed4fd329"
   },
+  "reading-a-splice-diagram": {
+    "letter": "20316527c561cef6b774ab842f057bf44a3affbbbb2ba342839d6bb448f586ed",
+    "a4": "2dddb2b27866162d6b2092f2484bef8684ddaef9f4ef633d989842960bfc7fb0"
+  },
+  "reading-a-splice-diagram/tray-1-slot-1": {
+    "letter": "45b64639ef6cea9dc2a768b145c5e6331b52d5d5152c081f39b296f91796d5e0",
+    "a4": "9be9f0487a2627061d5ee4cd70c6e71b6c75042d05a67aabc2cd35b0f89ea5a1"
+  },
   "reading-an-otdr-trace": {
     "wide": "243dfa45a0023ff92dfc2fed9f4ef9da1054829e10fcf49f61de11e729ac20d8",
     "letter": "76e63473912c0e0059dd45ebc4479cc39c83fc81090a1b03f47f9fb38ed4051a",
@@ -204,6 +248,15 @@
   "tia-606-identifiers/form-1": {
     "letter": "21a524908126ccc6a6887d3854273602481d9aac115965235711820e15d906d4",
     "a4": "2e2ef51128aaa710c31db18d31e446bb41ce0ba602b5d0a580139a87a6f8566b"
+  },
+  "wavelength-bands": {
+    "wide": "7b71147be484a72f520cc2af759bc94cb7a7b0d6a1162888146119e5d85c6d13",
+    "letter": "f8dc635409ff8cece7bc80ced527cf9a08ed7eaa790f59992adb9de340e944bb",
+    "a4": "62553989077d8d38d96040f19ad18f97e7cac0a90707efa028dbfd462f956688"
+  },
+  "wavelength-bands/band-o": {
+    "letter": "94ed5e710048cd080c127c1d3d823c2231917cf4b1e9fc67b957ec9c860ed49a",
+    "a4": "e0096507b5618de176ced7d786febca039c282ed537a2ccfcd79536c18accefa"
   },
   "wifi-bands-and-walls": {
     "wide": "8b53280aecd2dc11b29d08d45d51bdf0946b5f3f0d4fdcab6f965d619f564dc6",
