@@ -244,7 +244,7 @@ def along(points: tuple[Point, ...], p: Point) -> tuple[float, Point]:
     return best[1], best[2]
 
 
-def build(site: Site, stops=()) -> StreetGraph:
+def build(site: Site, stops=(), *, crossings: bool = True) -> StreetGraph:
     """The routing graph of a site's street centerlines, with a tap for each stop.
 
     Parameters
@@ -253,6 +253,9 @@ def build(site: Site, stops=()) -> StreetGraph:
         A ``spaces.site.Site`` with ``streets``.
     stops
         The places to serve (``Stop``), each reached from its street, or the nearest.
+    crossings
+        Join two streets wherever they cross; False joins them only at points of both, as pole
+        lines meet only at the poles they share and a span crossing another passes over it.
 
     Returns
     -------
@@ -292,6 +295,15 @@ def build(site: Site, stops=()) -> StreetGraph:
             if not _meet(_box((a, b)), _box((c, d))):
                 continue
             p = _cross(a, b, c, d)
+            if (
+                p is not None
+                and not crossings
+                and not (
+                    min(math.dist(p, a), math.dist(p, b)) < 1
+                    and min(math.dist(p, c), math.dist(p, d)) < 1
+                )
+            ):
+                continue  # one passes over the other
             if p is not None:
                 k = at(p, f"junction:{'/'.join(sorted((s.name, t.name)))}")
                 cuts[s.name].append((along(s.points, p)[0], k))

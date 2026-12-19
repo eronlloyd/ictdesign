@@ -58,6 +58,7 @@ COLORS = {"identify": "#b2182b", "recognize": "#ef8a62", "observe": "#fddbc7",
 SYMBOL_MM = 450.0  # a camera symbol's length on the plan
 TAG_MM = 250.0  # a camera tag's text height on the plan
 GAP = "#542788"  # purple: apart from the red-to-blue bands
+KEEP_OUT = "#bdbdbd"  # gray: floor that is not floor (a column, a shaft)
 
 
 class Problem(BaseProblem):
@@ -240,6 +241,9 @@ def coverage_plan(
     d.add(*plan_shapes(room_walls))
     for a, b in occluders:
         d.add(Line(a[0], a[1], b[0], b[1], stroke=INK, width=60.0, layer="spaces/walls"))
+    for k in keep_out:  # a column or shaft: not floor, drawn gray so its blank isn't a gap
+        d.add(Polygon(tuple((float(x), float(y)) for x, y in k), fill=KEEP_OUT, stroke=INK,
+                      width=20.0, layer="spaces/walls"))  # fmt: skip
     g = None
     if task and outline is not None:
         g = gaps(placements, outline, task, occluders=block, keep_out=keep_out, grid_mm=grid_mm)
@@ -270,7 +274,7 @@ def coverage_plan(
         d.add(*t.shapes())
     if legend:
         used = [t for t in DORI[::-1] if any(t == b[0] for p in placements for b in bands(p))]
-        d.add(*_legend(d, used, g))
+        d.add(*_legend(d, used, g, keep_out=bool(keep_out)))
     return d.fit(500)
 
 
@@ -297,13 +301,17 @@ def _box(shapes: list) -> tuple[float, float, float, float]:
             max(p[0] for p in pts), max(p[1] for p in pts))  # fmt: skip
 
 
-def _legend(d: Drawing, used: list[str], g: Gaps | None, font: float = 250.0) -> list:
+def _legend(
+    d: Drawing, used: list[str], g: Gaps | None, font: float = 250.0, *, keep_out: bool = False
+) -> list:
     """The legend's shapes, its top left 1 m east of what ``d`` holds so far."""
     b = d.bounds()
     x, y = (b[2] + 1000, b[1]) if b else (0.0, 0.0)
     rows: list[tuple[str, str]] = [(COLORS.get(t, "#cccccc"), t.capitalize()) for t in used]
     if g is not None:
         rows.append((GAP, f"{g.task.capitalize()} not served"))
+    if keep_out:
+        rows.append((KEEP_OUT, "Not floor (kept out)"))
     notes = [f"{g.task.capitalize()}: {g.covered_pct:g} % of the area"] if g else []
     lines = ["Camera coverage", "Camera, pointing the way it faces", *[r[1] for r in rows], *notes]
     w = font * (2.4 + 0.62 * max(len(s) for s in lines))

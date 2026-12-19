@@ -126,3 +126,61 @@ def test_errors_in_the_racks_keep_their_line_numbers():
     assert "under its rack" in str(diagnose("U4 server-1u")[0])
     with pytest.raises(LineError):
         parse(RACKS + "FP-A1 1 to FP-A2 1, lc-lc-duplex-om4-2m")
+
+
+# --- as a TRACE record, and its detail sheets ----------------------------------------------------
+
+DETAILED = """cross-connect "TR-2"
+rack A, generic-wall-cabinet-12u
+U10 FP-A1, fiber-enclosure-1u
+U8 FP-A2, fiber-enclosure-1u
+U6 SW-1, switch-48-1u
+rack B, generic-wall-cabinet-12u
+U10 FP-B1, fiber-enclosure-1u
+U8 FP-B2, fiber-enclosure-1u
+FP-A1 1-2 to FP-A2 1-2, lc-lc-duplex-om4-2m
+FP-A1 3-4 to FP-B1 1-2, 2LCU-2LCU-OM4-3M-B, status planned
+FP-A1 rear MPO 1 to FP-B1 rear MPO 1, MPO12PF-MPO12PF-OM4-15M-B
+SW-1 1 to FP-A2 3, cat6a, 2 m"""
+
+
+def test_trace_record_carries_racks_and_connections():
+    xc = parse(DETAILED)
+    doc = xc.trace()
+    assert doc.title == "TR-2"
+    assert [(r.id, r.rack_type) for r in doc.racks] == [
+        ("A", "generic-wall-cabinet-12u"), ("B", "generic-wall-cabinet-12u")]  # fmt: skip
+    assert doc.connections[2].a == ("FP-A1 rear MPO 1",)
+    assert doc.connections[1].status == "planned"
+    assert doc.connections[3].a == ("SW-1 front 1",)  # interfaces become front ports (E-7)
+    assert doc.connections[3].type == "cat6a" and doc.connections[3].length_m == 2.0
+    assert "switch-48-1u" in doc.device_types  # the record's own, with front ports
+    assert len(doc.plant().cables) == len(xc.plant.cables)
+
+
+def test_trace_record_round_trips_as_json():
+    from ictdesign.cabling import trace
+
+    doc = parse(DETAILED).trace()
+    assert trace.loads(trace.dumps(doc)).connections == doc.connections
+
+
+def test_trace_identifiers_fall_back_for_racks_not_named_by_tia_606():
+    doc = parse(DETAILED).trace()
+    assert doc.identifier("FP-A1 front 1") == "FP-A1 1"
+    assert any(p.kind == "ID-3" for p in doc.problems())
+
+
+def test_details_cover_cabled_panels_only():
+    titles = [(t, d.desc) for t, d in parse(DETAILED).details()]
+    assert titles == [
+        ("Ports of FP-A1", "48 ports, 12 cabled."),
+        ("Ports of FP-A2", "48 ports, 3 cabled."),
+        ("Ports of FP-B1", "48 ports, 12 cabled."),
+    ]  # FP-B2 has no cable; SW-1 is equipment
+
+
+def test_details_of_a_cross_connect_with_no_panels():
+    xc = parse("rack A, generic-4-post-42u | U40 SW-1, switch-48-1u | U38 SW-2, switch-48-1u"
+               " | SW-1 1 to SW-2 1, cat6a, 2 m")  # fmt: skip
+    assert xc.details() == []

@@ -48,7 +48,10 @@ LAYERS = (("parcels", "Parcels", 8), ("streets", "Street centerlines", 9),
           ("equipment", "Equipment", 7), ("equipment/co", "Central office", 7),
           ("equipment/splices", "Splice cases", 7), ("equipment/fdhs", "FDHs", 1),
           ("equipment/fats", "FATs", 3), ("equipment/labels", "Equipment labels", 7),
-          ("features", "Rail and water", 8), ("legend", "Legend and notes", 7))  # fmt: skip
+          ("features", "Rail and water", 8), ("pathways", "Pathways", 8),
+          ("pathways/spans", "Pole line spans", 8), ("pathways/poles", "Poles", 8),
+          ("legend", "Legend and notes", 7))  # fmt: skip
+SPAN = "#7a7a7a"  # pole line spans and poles
 FEEDER = {"F1": ("#1d1d1b", 0.9), "F2": ("#8b5a2b", 0.6)}
 # downstream margin, dB: at least 3 dB, 0 to 3 dB, under 0
 MARGIN_COLORS = (("3 dB or more", "#1baf7a"), ("0 to 3 dB", "#eda100"), ("under 0 dB", "#e34948"))
@@ -170,6 +173,11 @@ def route_plan(d: FtthDesign, *, scale: float = 5000, drops: bool = True, hub: s
             width = {"alley": 0.12, "local": 0.25}.get(s.kind, 0.45)
             items.append(Polyline(pts, stroke=STREET, width=width, dash=True, layer="streets",
                                   title=s.name))  # fmt: skip
+    spans = [w for w in d.site.pathways if getattr(w, "kind", "") == "aerial"]
+    for w in spans:
+        items.append(Polyline(tuple(pt(q) for q in w.points), stroke=SPAN, width=0.12,
+                              layer="pathways/spans", title=f"{w.name}: {w.a} to {w.b}, "
+                              f"{w.length_m:.0f} m"))  # fmt: skip
     hue = {h.name: PALETTE[i % len(PALETTE)] for i, h in enumerate(d.fdhs)}
     fat_hub = {f.name: f.fdh for f in d.fats}
     lanes: dict[str, int] = {}
@@ -202,6 +210,10 @@ def route_plan(d: FtthDesign, *, scale: float = 5000, drops: bool = True, hub: s
                 title=f"{c.name}: {c.fibers} fibers, {c.length_m:.0f} m",
             )
         )
+    for p in d.site.poles:
+        x, y = pt((p.x_mm, p.y_mm))
+        items.append(Circle(x, y, 0.22, fill=SPAN, stroke=SPAN, width=0.05,
+                            layer="pathways/poles", title=p.tag))  # fmt: skip
     for f in d.fats:
         x, y = pt(f.point)
         items.append(
@@ -279,13 +291,15 @@ def route_plan(d: FtthDesign, *, scale: float = 5000, drops: bool = True, hub: s
                                 ("Distribution (color by hub)", PALETTE[0], 0.35),
                                 ("Drop", PALETTE[0], 0.08),
                                 ("Street centerline", STREET, 0.3),
-                                ("Rail line", RAIL, 0.5), ("Creek", CREEK, 0.8)):  # fmt: skip
+                                ("Rail line", RAIL, 0.5), ("Creek", CREEK, 0.8),
+                                *((("Pole line span", SPAN, 0.12),) if spans else ())):  # fmt: skip
         room(14 + 1.15 * len(label))
         dr.add(Line(lx, foot, lx + 8, foot, stroke=color, width=width, layer="legend",
                     dash=label.startswith("Street")))  # fmt: skip
         dr.add(Text(lx + 10, foot, label, 2.0, color=INK, anchor="start", layer="legend"))
         lx += 14 + 1.15 * len(label)
-    for kind, label in (("fdh", "FDH"), ("splice", "Splice case"), ("fat", "FAT")):
+    for kind, label in (("fdh", "FDH"), ("splice", "Splice case"), ("fat", "FAT"),
+                        *((("pole", "Pole"),) if d.site.poles else ())):  # fmt: skip
         room(8 + 1.15 * len(label))
         shape: Rect | Polygon | Circle
         if kind == "fdh":
@@ -296,6 +310,9 @@ def route_plan(d: FtthDesign, *, scale: float = 5000, drops: bool = True, hub: s
             shape = Polygon(((lx + 1.3, foot - 1.3), (lx + 2.6, foot), (lx + 1.3, foot + 1.3),
                              (lx, foot)), fill="#ffffff", stroke=INK, width=0.25,
                             layer="legend")  # fmt: skip
+        elif kind == "pole":
+            shape = Circle(lx + 1.3, foot, 0.3, fill=SPAN, stroke=SPAN, width=0.05,
+                           layer="legend")  # fmt: skip
         else:
             shape = Circle(
                 lx + 1.3, foot, 0.45, fill="#ffffff", stroke=PALETTE[0], width=0.18, layer="legend"
@@ -336,8 +353,12 @@ def route_plan(d: FtthDesign, *, scale: float = 5000, drops: bool = True, hub: s
         counts = (f"{hub}: {mine} ONTs · {len(it.fats)} FATs · {len(it.splitters)} splitters · "
                   f"fed from {it.splice_case}")  # fmt: skip
     dr.add(Text(x + 4, sy + 7, counts, 2.0, color=INK, anchor="start", layer="legend"))
-    dr.add(Text(x + 4, sy + 11, "Routes follow street centerlines; pathways (aerial, "
-                "underground) come later.", 1.6, color=MUTED, anchor="start", layer="legend"),
+    note = (
+        "Routes run pole to pole along the pole lines' spans; drops leave the strand at each FAT."
+        if d.guide == "aerial"
+        else "Routes follow street centerlines."
+    )
+    dr.add(Text(x + 4, sy + 11, note, 1.6, color=MUTED, anchor="start", layer="legend"),
            Text(x + 4, sy + 14, _notice(year), 1.6, color=MUTED, anchor="start",
                 layer="legend"))  # fmt: skip
     dr.view = (x - 2, y - 2, w + 4, sy + 17 - y)
