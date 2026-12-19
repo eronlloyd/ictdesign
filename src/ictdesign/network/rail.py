@@ -205,9 +205,9 @@ def rail_optimized(nodes: int, *, nodes_per_su: int, rails: int = 8, gbps: float
 
 def superpods() -> dict[str, dict]:
     """The rows of ``data/superpods.toml``, by slug."""
-    from ..data import rows
+    from ..data import by_slug
 
-    return {row["slug"]: row for row in rows("superpods", "superpod")}
+    return by_slug("superpods", "superpod")
 
 
 def superpod(slug: str, sus: int = 1, *, nodes: int | None = None, **kw) -> Topology:
