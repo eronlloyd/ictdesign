@@ -125,6 +125,7 @@ class Plug:
     standard: str = ""  # the interface standard, or the maker that defines the connector
     variants: tuple[tuple[str, str], ...] = ()  # compatible connectors drawn the same: (name, how)
     schematic: tuple[str, ...] = ()
+    center: str = "pin"  # a coax plug's center contact: pin, or socket (reverse polarity)
 
     def ferrule_offsets(self) -> list[tuple[float, float]]:
         """Where each round ferrule's center sits on the mating face, x across and y down."""
@@ -135,16 +136,34 @@ class Plug:
         return [(0.0, s) for s in steps]
 
 
-@cache
-def plugs() -> dict[str, Plug]:
-    """The plugs in ``data/plugs.toml``, by slug."""
+def _read(table: str) -> dict[str, Plug]:
     out = {}
-    for r in rows("plugs", "plug"):
+    for r in rows("plugs", table):
         r = dict(r)
         r["schematic"] = tuple(r.get("schematic", ()))
         r["variants"] = tuple(r.get("variants", {}).items())
         out[r["slug"]] = Plug(**r)
     return out
+
+
+@cache
+def plugs() -> dict[str, Plug]:
+    """The plugs in ``data/plugs.toml``, by slug."""
+    return _read("plug")
+
+
+@cache
+def rf_plugs() -> dict[str, Plug]:
+    """The RF coaxial plugs in ``data/plugs.toml`` (N, SMA, RP-SMA, TNC, BNC, QMA, 4.3-10), by
+    slug: drawn like F with ``plug_face`` and ``plug_side``, but not yet used by panels or
+    assemblies, so kept out of ``plugs()``.
+
+    >>> sorted(rf_plugs())[:3]
+    ['4-3-10', 'bnc', 'n']
+    >>> rf_plugs()["rp-sma"].center
+    'socket'
+    """
+    return _read("rf_plug")
 
 
 def plug(slug: str) -> Plug:
@@ -165,7 +184,7 @@ def plug(slug: str) -> Plug:
         For a connector with no detailed plug.
     """
     try:
-        return plugs()[slug]
+        return plugs().get(slug) or rf_plugs()[slug]
     except KeyError:
         raise ICTDesignError(f"No detailed plug for “{slug}”.") from None
 
@@ -345,6 +364,12 @@ def plug_side(slug: str, tone: str = "") -> Component:
         else:  # the bayonet's slot, turning back from the front of the nut
             items.append(Polyline(((0.4, -h * 0.12), (nut * 0.45, -h * 0.12),
                                    (nut * 0.62, h * 0.12)), style="latch"))  # fmt: skip
+    elif p.latch in ("bayonet", "snap"):  # BNC, QMA: the coupling sleeve, ribbed to grip
+        sleeve = body * 0.5
+        items.append(Rect(0, -h / 2, sleeve, h, rx=0.4, style="nut"))
+        for k in range(1, 6):
+            x = sleeve * k / 6
+            items.append(Polyline(((x, -h / 2), (x, h / 2)), style="thread"))
     elif p.latch == "thread":  # F: the hex nut and its thread
         t = p.thread_mm
         for k in range(6):
@@ -473,10 +498,18 @@ def plug_face(slug: str, positions: int = 0, *, pins: str = "", tone: str = "",
                 (0.5, -0.866),
             )
         )
-        items.append(Polygon(hexagon, style="nut"))
+        if p.latch == "thread":
+            items.append(Polygon(hexagon, style="nut"))
+        else:  # BNC, QMA: a round coupling sleeve, a bayonet's two lugs either side
+            items.append(Circle(0, 0, w / 2, style="nut"))
+            if p.latch == "bayonet":
+                for sx in (-1, 1):
+                    items.append(Rect(sx * w / 2 - 0.9, -0.9, 1.8, 1.8, rx=0.3, style="nut"))
         items.append(Circle(0, 0, p.thread_mm / 2, style="thread-ring"))
         items.append(Circle(0, 0, p.thread_mm / 2 * 0.72, style="dielectric"))
         items.append(Circle(0, 0, p.ferrule_mm / 2, style="conductor"))
+        if p.center == "socket":  # reverse polarity: a hollow contact
+            items.append(Circle(0, 0, p.ferrule_mm / 4, style="dielectric"))
     name = f"plug-face-{slug}-{positions}-{pins or 'none'}-{tone or 'plain'}-{int(numbers)}"
     return Component(name, tuple(items), title=f"{p.name} plug face")
 

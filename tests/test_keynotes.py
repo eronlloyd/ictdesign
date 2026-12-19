@@ -11,6 +11,7 @@ from ictdesign.draw.keynotes import (
     refs_in,
 )
 from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
+from ictdesign.errors import ICTDesignError
 
 
 def _reg():
@@ -101,6 +102,31 @@ def test_tags_sit_clear_of_each_other_with_leaders_when_placed_away():
     assert keynote_list(_reg(), ["T10", "T1", "T9"]) == [_reg().get("T1"), _reg().get("T10")]
 
 
+def test_a_tag_with_text_writes_its_note_beside_it():
+    refs = [KeynoteRef("T1", (10, 10)), KeynoteRef("T2", (50, 50), tag_at=(80, 80), text=True)]
+    notes = {"T1": "Bond it.", "T2": "Fire-stop the sleeve after the cables are pulled."}
+    shapes = draw_tags(refs, lambda x, y: (x, y), notes=notes)
+    texts = [s for s in shapes if isinstance(s, Text)]
+    assert [t.text for t in texts] == [
+        "T2",
+        "T1",
+        "Fire-stop the sleeve after the\ncables are pulled.",
+    ]
+    note, tag = texts[-1], texts[0]
+    assert note.anchor == "start" and note.x > tag.x and note.y == tag.y
+    plain = draw_tags(
+        [KeynoteRef("T2", (50, 50), tag_at=(80, 80))], lambda x, y: (x, y), notes=notes
+    )
+    assert [s.text for s in plain if isinstance(s, Text)] == ["T2"]
+
+
+def test_a_sheet_writes_a_keynote_text_from_the_register():
+    page = _set(
+        _reg(), refs=[KeynoteRef("T2", (6000, 4000), tag_at=(7000, 5000), text=True)], model=False
+    ).pages()[0]
+    assert "Fire-stop the sleeve after the\ncables are pulled." in _texts(page.items)
+
+
 def _set(reg=None, refs=(), model=True):
     plan = Drawing().add(Rect(0, 0, 12000, 8000, stroke="#000"),
                          Rect(1000, 1000, 8000, 300, stroke="#000",
@@ -143,3 +169,28 @@ def test_rename_moves_the_tags_with_the_key():
     assert ss.keynote_usage()["T5"] == ["T-101", "T-501"]
     ss.rename_keynote("T1", "T6")  # the plan's tray still names T1 in the design
     assert [p.refs for p in ss.check() if p.kind == "keynote"] == [("T-101",)]
+
+
+def test_a_set_frames_its_keynote_tags_and_list_in_one_shape():
+    from ictdesign.draw import Polygon
+
+    def frames(shape):
+        ss = _set(_reg(), refs=[KeynoteRef("T2", (6000, 4000))], model=False)
+        ss.keynote_shape = shape
+        items = ss.pages()[0].items
+        out = []
+
+        def walk(xs):
+            for it in xs:
+                if isinstance(it, Group):
+                    walk(it.items)
+                elif isinstance(it, Polygon) and it.layer.startswith("notes"):
+                    out.append(len(it.points))
+
+        walk(items)
+        return out
+
+    assert frames("hexagon") and set(frames("hexagon")) == {6}
+    assert frames("diamond") and set(frames("diamond")) == {4}
+    with pytest.raises(ICTDesignError):
+        SheetSet(Project("Demo"), [], keynote_shape="star")
