@@ -7,7 +7,7 @@ from ictdesign.optical.ethernet import CATEGORIES, PmdError, pmd, pmds
 
 def test_every_pmd_has_a_reach_a_source_and_a_known_connector():
     for p in pmds():
-        assert (p.source and "Clause" in p.source) or "802.3df" in p.source
+        assert (p.source and "Clause" in p.source) or "802.3df" in p.source or " MSA, " in p.source
         assert p.connector in ("LC duplex", "MPO-12", "MPO-16")
         assert any(p.reach_m(c) for c in CATEGORIES)
         if p.mode == "single":

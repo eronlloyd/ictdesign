@@ -89,6 +89,7 @@ __all__ = ["CARRIERS", "MATERIALS", "OPEN_TRAYS", "Product", "Component", "Compo
            "Material", "along", "products", "product", "carrier_of", "components", "fill",
            "material_of", "fitting_radius", "sweep_radius", "section_length", "rods",
            "check_supports", "check_fittings", "check_waterfalls", "runs", "fitting_outline",
+           "SupportLoad", "support_loads",
            "SNAP_MM",
            "BEND_MULTIPLIER", "VERTICAL_KINDS", "fitting_kinds", "vertical_outline",
            "support_rules", "ROD_CLEARANCE_MM", "WATERFALL_LIP_MM",
@@ -1276,7 +1277,9 @@ def check_supports(layout: Layout, parts: Sequence[Component] | None = None) -> 
     * ``support-span``: supports further apart than the run's support span;
     * ``support-end``: a run's free end with no support within reach of it (2 ft for tray,
       3 ft for conduit);
-    * ``support-splice``: a splice between sections more than a quarter span from a support.
+    * ``support-splice``: a splice between sections more than a quarter span from a support;
+    * ``support-stand``: a floor stand under a raised floor that lands within a rack's
+      footprint, or on a perforated tile (``Floor.perforated``), where it can't be set.
 
     The rules and their sources are in ``data/support_rules.toml`` (``support_rules``).
 
@@ -1361,7 +1364,129 @@ def check_supports(layout: Layout, parts: Sequence[Component] | None = None) -> 
                                f"{FITTING_SUPPORT_MM:.0f} mm on its {', '.join(bare)} run"
                                f"{'s' if len(bare) > 1 else ''}: add one on each side.",
                                (c.key,), "warning", FITTING_SUPPORT_SOURCE))  # fmt: skip
+    out += _check_stands(layout, parts)
     return out + _check_runs(parts)
+
+
+def _check_stands(layout: Layout, parts: Sequence[Component]) -> list:
+    """Floor stands that land on a rack's footprint or a perforated tile (``support-stand``)."""
+    from ..problems import Problem
+
+    grid = layout.floor.tiles
+    perforated = {grid.cell(*pt) for pt in layout.perforated} if grid else set()
+    out = []
+    for c in parts:
+        if c.kind != "support" or c.mount != "stand":
+            continue
+        x, y = c.points[0][:2]
+        for p in layout.racks:
+            x0, y0, x1, y1 = p.box_mm
+            if x0 + _EPS < x < x1 - _EPS and y0 + _EPS < y < y1 - _EPS:
+                out.append(Problem("support-stand", f"The floor stand {c.key} lands under "
+                                   f"{layout.label(p)}: move it along {c.pathway} clear of the "
+                                   "rack, or bridge the rack with a longer span.",
+                                   (c.key, layout.label(p)), "warning"))  # fmt: skip
+                break
+        if grid and grid.cell(x, y) in perforated:
+            out.append(Problem("support-stand", f"The floor stand {c.key} lands on the "
+                               f"perforated tile {grid.location(x, y)}: move it along "
+                               f"{c.pathway} onto a solid tile.",
+                               (c.key, grid.location(x, y)), "warning"))  # fmt: skip
+    return out
+
+
+@dataclass(frozen=True, slots=True)
+class SupportLoad:
+    """The load routed cables put on one support (``support_loads``): its ``key`` and
+    ``pathway``, the length of tray it carries (``tributary_m``: half the way to each
+    neighbor, or to the run's end), the cables' weight over that length (``cable_kg``), and
+    the most it is rated for (``rated_kg``: the tray's working load times its support span,
+    from ``pathways.tray``; None for a carrier not sized there). ``unweighted`` counts cables
+    on it with no known weight, which are left out of ``cable_kg``."""
+
+    key: str
+    pathway: str
+    tributary_m: float
+    cable_kg: float
+    rated_kg: float | None
+    unweighted: int = 0
+
+    @property
+    def load_pct(self) -> float | None:
+        """``cable_kg`` as a percentage of ``rated_kg``."""
+        return None if not self.rated_kg else self.cable_kg / self.rated_kg * 100
+
+
+LOAD_SOURCE = "NEMA VE 1 working load at the support span (needs validation, pending)"
+
+
+def support_loads(layout: Layout, plan, parts: Sequence[Component] | None = None
+                  ) -> tuple[list[SupportLoad], list]:  # fmt: skip
+    """The cable load on every support of the trays a cable plan uses, and the supports loaded
+    past their rating.
+
+    Each support carries the tray from halfway to the support before it to halfway to the
+    next (to the run's end for the first and last), and the cables of every stretch of the
+    plan (``pathways.routing.route_cables``) along that length, by their weight per meter.
+    The rating is the tray's working load at its support span (``pathways.tray``, NEMA VE 1;
+    needs validation, pending) times that span, as ``TrayFillResult.support_load_kg`` gives
+    it; a support over it is a ``support-load`` warning. The tray's own weight is not in the
+    library's product data, so it is left out (add it from the maker's data).
+
+    Parameters
+    ----------
+    layout
+        The floor layout.
+    plan
+        A ``pathways.routing.CablePlan`` routed through ``layout``.
+    parts
+        Its pathway components; ``components(layout)`` by default.
+
+    Returns
+    -------
+    tuple[list[SupportLoad], list[Problem]]
+        One record a support under a segment that carries cables, by key, and the warnings.
+    """
+    from ..problems import Problem
+
+    parts = components(layout) if parts is None else list(parts)
+    lines = {rc.cable.name: rc.cable.line for rc in plan.cables}
+    sup = [c for c in parts if c.kind == "support"]
+    loads: list[SupportLoad] = []
+    out = []
+    for s in plan.segments:
+        c = s.component
+        a, b = c.points[0][:2], c.points[1][:2]
+        here = sorted((t, x.key) for x in sup if x.pathway == c.pathway
+                      for t in (along(a, b, x.points[0][:2]),) if t is not None)  # fmt: skip
+        for i, (t, key) in enumerate(here):
+            lo = 0.0 if i == 0 else (here[i - 1][0] + t) / 2
+            hi = c.length_mm if i == len(here) - 1 else (t + here[i + 1][0]) / 2
+            kg, unweighted, rated = 0.0, set(), None
+            for st in s.stretches:
+                overlap = max(0.0, min(hi, st.end_mm) - max(lo, st.start_mm)) / 1000
+                if overlap <= 0:
+                    continue
+                for name in st.cables:
+                    line = lines[name]
+                    if line.weight_kg_per_m is None:
+                        unweighted.add(name)
+                    else:
+                        kg += line.weight_kg_per_m * line.count * overlap
+                r = st.result
+                if r is not None and hasattr(r, "load_rating_kg_per_m"):
+                    rated = r.load_rating_kg_per_m * r.span_m
+            rated_kg = None if rated is None else round(rated, 1)
+            rec = SupportLoad(key, c.pathway, round((hi - lo) / 1000, 3), round(kg, 2),
+                              rated_kg, len(unweighted))  # fmt: skip
+            loads.append(rec)
+            if rec.rated_kg and rec.cable_kg > rec.rated_kg + _EPS:
+                out.append(Problem("support-load", f"{key} carries {rec.cable_kg:.0f} kg of "
+                                   f"cable over {rec.tributary_m:.2f} m of {c.pathway}, over "
+                                   f"the {rec.rated_kg:.0f} kg its tray is rated for at its "
+                                   "span: add supports or use a heavier load class.",
+                                   (key, c.pathway), "warning", LOAD_SOURCE))  # fmt: skip
+    return sorted(loads, key=lambda r: r.key), out
 
 
 def _check_runs(parts: Sequence[Component]) -> list:

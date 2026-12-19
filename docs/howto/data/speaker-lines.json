@@ -1,0 +1,145 @@
+{
+  "sheet": "speaker-lines",
+  "title": "70 V and 100 V speaker lines",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.3",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.3",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "ictdesign.dev design rules (data/av_amplifiers.toml); conductor resistance from data/conductors.toml"
+  ],
+  "verify": [
+    "the headroom and line loss rules in av_amplifiers (#411)"
+  ],
+  "tables": [
+    {
+      "name": "runs",
+      "title": "Longest run for the line loss limit",
+      "fields": [
+        {
+          "name": "line",
+          "label": "Line",
+          "unit": ""
+        },
+        {
+          "name": "cable",
+          "label": "Cable",
+          "unit": ""
+        },
+        {
+          "name": "load_30w_m",
+          "label": "30 W zone",
+          "unit": "m"
+        },
+        {
+          "name": "load_60w_m",
+          "label": "60 W zone",
+          "unit": "m"
+        },
+        {
+          "name": "load_120w_m",
+          "label": "120 W zone",
+          "unit": "m"
+        },
+        {
+          "name": "load_240w_m",
+          "label": "240 W zone",
+          "unit": "m"
+        }
+      ],
+      "items": [
+        {
+          "id": "70v-18-awg",
+          "path": "speaker-lines/70v-18-awg",
+          "line": "70.7 V line",
+          "cable": "18 AWG Cu",
+          "load_30w_m": 236.0,
+          "load_60w_m": 118.0,
+          "load_120w_m": 59.0,
+          "load_240w_m": 29.0,
+          "source": "ictdesign.dev design rules (data/av_amplifiers.toml); conductor resistance from data/conductors.toml"
+        },
+        {
+          "id": "70v-16-awg",
+          "path": "speaker-lines/70v-16-awg",
+          "line": "70.7 V line",
+          "cable": "16 AWG Cu",
+          "load_30w_m": 375.0,
+          "load_60w_m": 187.0,
+          "load_120w_m": 94.0,
+          "load_240w_m": 47.0,
+          "source": "ictdesign.dev design rules (data/av_amplifiers.toml); conductor resistance from data/conductors.toml"
+        },
+        {
+          "id": "70v-14-awg",
+          "path": "speaker-lines/70v-14-awg",
+          "line": "70.7 V line",
+          "cable": "14 AWG Cu",
+          "load_30w_m": 596.0,
+          "load_60w_m": 298.0,
+          "load_120w_m": 149.0,
+          "load_240w_m": 74.0,
+          "source": "ictdesign.dev design rules (data/av_amplifiers.toml); conductor resistance from data/conductors.toml"
+        },
+        {
+          "id": "70v-12-awg",
+          "path": "speaker-lines/70v-12-awg",
+          "line": "70.7 V line",
+          "cable": "12 AWG Cu",
+          "load_30w_m": 947.0,
+          "load_60w_m": 474.0,
+          "load_120w_m": 237.0,
+          "load_240w_m": 118.0,
+          "source": "ictdesign.dev design rules (data/av_amplifiers.toml); conductor resistance from data/conductors.toml"
+        },
+        {
+          "id": "100v-18-awg",
+          "path": "speaker-lines/100v-18-awg",
+          "line": "100 V line",
+          "cable": "18 AWG Cu",
+          "load_30w_m": 471.0,
+          "load_60w_m": 236.0,
+          "load_120w_m": 118.0,
+          "load_240w_m": 59.0,
+          "source": "ictdesign.dev design rules (data/av_amplifiers.toml); conductor resistance from data/conductors.toml"
+        },
+        {
+          "id": "100v-16-awg",
+          "path": "speaker-lines/100v-16-awg",
+          "line": "100 V line",
+          "cable": "16 AWG Cu",
+          "load_30w_m": 750.0,
+          "load_60w_m": 375.0,
+          "load_120w_m": 187.0,
+          "load_240w_m": 94.0,
+          "source": "ictdesign.dev design rules (data/av_amplifiers.toml); conductor resistance from data/conductors.toml"
+        },
+        {
+          "id": "100v-14-awg",
+          "path": "speaker-lines/100v-14-awg",
+          "line": "100 V line",
+          "cable": "14 AWG Cu",
+          "load_30w_m": 1192.0,
+          "load_60w_m": 596.0,
+          "load_120w_m": 298.0,
+          "load_240w_m": 149.0,
+          "source": "ictdesign.dev design rules (data/av_amplifiers.toml); conductor resistance from data/conductors.toml"
+        },
+        {
+          "id": "100v-12-awg",
+          "path": "speaker-lines/100v-12-awg",
+          "line": "100 V line",
+          "cable": "12 AWG Cu",
+          "load_30w_m": 1895.0,
+          "load_60w_m": 948.0,
+          "load_120w_m": 474.0,
+          "load_240w_m": 237.0,
+          "source": "ictdesign.dev design rules (data/av_amplifiers.toml); conductor resistance from data/conductors.toml"
+        }
+      ]
+    }
+  ]
+}

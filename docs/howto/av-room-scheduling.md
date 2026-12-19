@@ -1,3 +1,8 @@
+---
+index: 401
+summary: "bookings checked, free time, iCalendar, the scheduling panel beside the door, the door card and the utilization report."
+---
+
 # Schedule a bookable A/V room
 
 [`av.scheduling`](../reference/av/scheduling.md) holds a bookable room and its bookings as
