@@ -1,3 +1,8 @@
+---
+index: 394
+summary: "taps on 25, 70.7 and 100 V lines, low-impedance zones, headroom, line loss and the zone schedule."
+---
+
 # Load a constant-voltage amplifier
 
 [`av.loads`](../reference/av/loads.md) works out what each zone of loudspeakers puts on its

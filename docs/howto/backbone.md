@@ -1,3 +1,8 @@
+---
+index: 210
+summary: "backbone cables from the main cross-connect to each telecommunications room, their lengths, riser fill and diverse paths checked, and drawn as a riser."
+---
+
 # Plan a building's backbone riser
 
 The backbone joins the main cross-connect, in the entrance or equipment room, to the

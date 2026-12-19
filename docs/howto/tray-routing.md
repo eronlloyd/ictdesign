@@ -1,3 +1,8 @@
+---
+index: 100
+summary: "each cable's route through the trays, the fill of every stretch, dense and overfilled trays found, the plan shaded by fill and a cable schedule."
+---
+
 # Route cables through a data hall's trays
 
 A tray sized for its average load can still be full in one place: where every trunk in a row
