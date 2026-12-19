@@ -1,0 +1,8 @@
+id,part,name,former,role,source
+pbb,PBB,Primary bonding busbar,TMGB,"The one point every space bonds to, usually in the entrance room","ANSI/TIA-607-E, terms and definitions"
+tbc,TBC,Telecom bonding conductor,BCT,PBB to the electrical service's grounding electrode system,"ANSI/TIA-607-E, terms and definitions"
+sbb,SBB,Secondary bonding busbar,TGB,One in each other telecom room,"ANSI/TIA-607-E, terms and definitions"
+tbb,TBB,Telecom bonding backbone,TBB,"From the PBB up through the SBBs, sized by its length","ANSI/TIA-607-E, terms and definitions"
+bbc,BBC,Backbone bonding conductor,GE,Joins two or more TBBs: top floor and at least every third floor,"ANSI/TIA-607-E, terms and definitions"
+rbc,RBC,Rack bonding conductor,,Each rack or cabinet to its room's busbar,"ANSI/TIA-607-E, terms and definitions"
+sbg,SBG,Supplementary bonding grid,,"A mesh under a data hall, bonded to its busbar","ANSI/TIA-607-E, terms and definitions"
