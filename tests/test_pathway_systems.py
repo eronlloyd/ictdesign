@@ -159,3 +159,36 @@ def test_plan_carries_system_data_and_styles_pick_it():
 def test_record_round_trips():
     rec = ps.PathwaySystem("T-1", ["Main"], "telecom", "Overhead", Style(stroke="#1971c2"))
     assert ps.PathwaySystem.from_dict(rec.to_dict()) == rec
+
+
+def test_systems_export_as_ifc_distribution_systems():
+    from ictdesign.ifc.model import ifc_model
+
+    lay = _hall()
+    ps.create(lay, "T-1", ["Main", "Row A"], description="Overhead telecom")
+    ps.create(lay, "P-1", ["Power"])
+    ps.create(lay, "S-9", ["Row B"], service="security")
+    m = ifc_model(lay)
+    named = {s.name: s for s in m.systems if s.key.startswith("system:pathways:")}
+    assert {n: s.predefined for n, s in named.items()} == {
+        "T-1": "COMMUNICATION", "P-1": "ELECTRICAL", "S-9": "SECURITY"}  # fmt: skip
+    members = {e.name for e in m.elements if "system:pathways:T-1" in e.systems}
+    assert members and all("Main" in x or "Row A" in x for x in members)
+    assert not any(x.startswith(("Power", "Row B")) for x in members)
+    # The service systems stay: a piece is in both.
+    piece = next(e for e in m.elements if "system:pathways:P-1" in e.systems)
+    assert "system:electrical" in piece.systems
+
+
+def test_systems_written_to_ifc():
+    pytest.importorskip("ifcopenshell")
+    from ictdesign.ifc import to_ifc
+
+    lay = _hall()
+    ps.create(lay, "T-1", ["Main", "Row A"])
+    for schema in ("IFC4", "IFC4X3_ADD2"):
+        f = to_ifc(lay, schema=schema)
+        (t1,) = [s for s in f.by_type("IfcDistributionSystem") if s.Name == "T-1"]
+        names = {o.Name for r in t1.IsGroupedBy for o in r.RelatedObjects}
+        assert t1.PredefinedType == "COMMUNICATION"
+        assert names and not any(n.startswith(("Power", "Row B")) for n in names)

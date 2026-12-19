@@ -1,0 +1,218 @@
+# Room acoustics for A/V rooms: sound absorption coefficients of common finishes by octave
+# band, the absorption a seated person adds, reverberation time and background noise targets
+# by room type, and the bands a speech transmission index estimate is read in. Read by
+# ictdesign.av.acoustics.
+#
+# [[material]]: a finish and its sound absorption coefficient in the octave bands 125, 250,
+# 500, 1000, 2000 and 4000 Hz (alpha_125 to alpha_4000, 0 to 1). Generic planning values of
+# the size published in acoustics references for each kind of finish; a design takes the
+# maker's tested values (ASTM C423 or ISO 354), as data the user supplies.
+#
+# [[person]]: the absorption one seated person adds, in m2, in the same bands.
+#
+# [[target]]: what a room type aims for: the most reverberation time at mid frequencies
+# (max_rt60_s, the mean of 500 and 1000 Hz), the least (min_rt60_s, below which a room sounds
+# dead) and the most background noise as an NC rating (nc_limit). Design targets by room type,
+# not values copied from a standard; ANSI/ASA S12.60 (classrooms) and ANSI/ASA S12.2 (noise
+# criteria) are cited by reference only.
+#
+# [[sti_band]]: a band of the speech transmission index (from min_sti) and its name, as
+# speech intelligibility is commonly described; under the lowest band it is bad.
+#
+# Every value here is pending validation (#411).
+
+[[material]]
+slug = "concrete-painted"
+name = "Concrete block, painted"
+alpha_125 = 0.10
+alpha_250 = 0.05
+alpha_500 = 0.06
+alpha_1000 = 0.07
+alpha_2000 = 0.09
+alpha_4000 = 0.08
+source = "ictdesign.dev generic planning value for painted concrete block, of the size acoustics references publish; use tested data (ASTM C423 / ISO 354); needs validation (#411)"
+
+[[material]]
+slug = "gypsum-board"
+name = "Gypsum board on studs"
+alpha_125 = 0.29
+alpha_250 = 0.10
+alpha_500 = 0.05
+alpha_1000 = 0.04
+alpha_2000 = 0.07
+alpha_4000 = 0.09
+source = "ictdesign.dev generic planning value for 1/2 in gypsum board on studs, of the size acoustics references publish; use tested data (ASTM C423 / ISO 354); needs validation (#411)"
+
+[[material]]
+slug = "glass"
+name = "Glass, window"
+alpha_125 = 0.35
+alpha_250 = 0.25
+alpha_500 = 0.18
+alpha_1000 = 0.12
+alpha_2000 = 0.07
+alpha_4000 = 0.04
+source = "ictdesign.dev generic planning value for ordinary window glass, of the size acoustics references publish; use tested data (ASTM C423 / ISO 354); needs validation (#411)"
+
+[[material]]
+slug = "wood-door"
+name = "Wood door, solid core"
+alpha_125 = 0.14
+alpha_250 = 0.10
+alpha_500 = 0.06
+alpha_1000 = 0.08
+alpha_2000 = 0.10
+alpha_4000 = 0.10
+source = "ictdesign.dev generic planning value for a solid wood door, of the size acoustics references publish; use tested data (ASTM C423 / ISO 354); needs validation (#411)"
+
+[[material]]
+slug = "carpet"
+name = "Carpet on concrete"
+alpha_125 = 0.02
+alpha_250 = 0.06
+alpha_500 = 0.14
+alpha_1000 = 0.37
+alpha_2000 = 0.60
+alpha_4000 = 0.65
+source = "ictdesign.dev generic planning value for heavy carpet on concrete, of the size acoustics references publish; use tested data (ASTM C423 / ISO 354); needs validation (#411)"
+
+[[material]]
+slug = "vinyl-tile"
+name = "Vinyl tile on concrete"
+alpha_125 = 0.02
+alpha_250 = 0.03
+alpha_500 = 0.03
+alpha_1000 = 0.03
+alpha_2000 = 0.03
+alpha_4000 = 0.02
+source = "ictdesign.dev generic planning value for vinyl tile on concrete, of the size acoustics references publish; use tested data (ASTM C423 / ISO 354); needs validation (#411)"
+
+[[material]]
+slug = "wood-floor"
+name = "Wood floor on joists"
+alpha_125 = 0.15
+alpha_250 = 0.11
+alpha_500 = 0.10
+alpha_1000 = 0.07
+alpha_2000 = 0.06
+alpha_4000 = 0.07
+source = "ictdesign.dev generic planning value for a wood floor on joists, of the size acoustics references publish; use tested data (ASTM C423 / ISO 354); needs validation (#411)"
+
+[[material]]
+slug = "acoustic-tile"
+name = "Acoustic ceiling tile (NRC 0.70)"
+alpha_125 = 0.50
+alpha_250 = 0.55
+alpha_500 = 0.65
+alpha_1000 = 0.75
+alpha_2000 = 0.80
+alpha_4000 = 0.75
+source = "ictdesign.dev generic planning value for a mineral fiber lay-in tile of NRC 0.70 in a suspended grid, of the size acoustics references publish; use the maker's tested data (ASTM C423, E-400 mounting); needs validation (#411)"
+
+[[material]]
+slug = "gypsum-ceiling"
+name = "Gypsum board ceiling"
+alpha_125 = 0.29
+alpha_250 = 0.10
+alpha_500 = 0.05
+alpha_1000 = 0.04
+alpha_2000 = 0.07
+alpha_4000 = 0.09
+source = "ictdesign.dev generic planning value for a suspended gypsum board ceiling, of the size acoustics references publish; use tested data (ASTM C423 / ISO 354); needs validation (#411)"
+
+[[material]]
+slug = "acoustic-panel"
+name = "Fabric-wrapped panel, 50 mm"
+alpha_125 = 0.25
+alpha_250 = 0.85
+alpha_500 = 0.99
+alpha_1000 = 0.99
+alpha_2000 = 0.99
+alpha_4000 = 0.95
+source = "ictdesign.dev generic planning value for a 50 mm fabric-wrapped glass fiber panel on the wall (tested values above 1 held at 0.99), of the size acoustics references publish; use the maker's tested data (ASTM C423, A mounting); needs validation (#411)"
+
+[[person]]
+slug = "seated"
+alpha_125 = 0.33
+alpha_250 = 0.40
+alpha_500 = 0.44
+alpha_1000 = 0.45
+alpha_2000 = 0.45
+alpha_4000 = 0.45
+source = "ictdesign.dev generic planning value for one seated adult in m2 of absorption, of the size acoustics references publish; needs validation (#411)"
+
+[[target]]
+room_type = "huddle"
+min_rt60_s = 0.3
+max_rt60_s = 0.5
+nc_limit = 30
+source = "ictdesign.dev design target for small meeting rooms with conferencing; not a value from a standard; needs validation (#411)"
+
+[[target]]
+room_type = "conference"
+min_rt60_s = 0.3
+max_rt60_s = 0.6
+nc_limit = 30
+source = "ictdesign.dev design target for conference rooms with conferencing; not a value from a standard; needs validation (#411)"
+
+[[target]]
+room_type = "boardroom"
+min_rt60_s = 0.3
+max_rt60_s = 0.6
+nc_limit = 25
+source = "ictdesign.dev design target for boardrooms with conferencing; not a value from a standard; needs validation (#411)"
+
+[[target]]
+room_type = "training"
+min_rt60_s = 0.4
+max_rt60_s = 0.6
+nc_limit = 30
+source = "ictdesign.dev design target for training rooms; ANSI/ASA S12.60-2010 Part 1 (classrooms) cited by reference; needs validation (#411)"
+
+[[target]]
+room_type = "classroom"
+min_rt60_s = 0.4
+max_rt60_s = 0.6
+nc_limit = 30
+source = "ictdesign.dev design target for classrooms; ANSI/ASA S12.60-2010 Part 1 (classrooms) cited by reference; needs validation (#411)"
+
+[[target]]
+room_type = "lecture-hall"
+min_rt60_s = 0.5
+max_rt60_s = 0.9
+nc_limit = 25
+source = "ictdesign.dev design target for lecture halls with speech reinforcement; not a value from a standard; needs validation (#411)"
+
+[[target]]
+room_type = "auditorium"
+min_rt60_s = 0.7
+max_rt60_s = 1.2
+nc_limit = 25
+source = "ictdesign.dev design target for auditoriums used for speech and amplified program; not a value from a standard; needs validation (#411)"
+
+[[target]]
+room_type = "multipurpose"
+min_rt60_s = 0.5
+max_rt60_s = 1.0
+nc_limit = 35
+source = "ictdesign.dev design target for multipurpose rooms; not a value from a standard; needs validation (#411)"
+
+[[sti_band]]
+name = "poor"
+min_sti = 0.30
+source = "Speech transmission index qualification as commonly described with IEC 60268-16, cited by reference; needs validation (#411)"
+
+[[sti_band]]
+name = "fair"
+min_sti = 0.45
+source = "Speech transmission index qualification as commonly described with IEC 60268-16, cited by reference; needs validation (#411)"
+
+[[sti_band]]
+name = "good"
+min_sti = 0.60
+source = "Speech transmission index qualification as commonly described with IEC 60268-16, cited by reference; needs validation (#411)"
+
+[[sti_band]]
+name = "excellent"
+min_sti = 0.75
+source = "Speech transmission index qualification as commonly described with IEC 60268-16, cited by reference; needs validation (#411)"

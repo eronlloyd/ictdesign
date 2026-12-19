@@ -1,3 +1,8 @@
+---
+index: 36
+summary: "transceivers, cables and passives with your own vendor fields, drawn as spec sheets and an index."
+---
+
 # Build a parts catalog from your own vendor data
 
 A catalog in [`cabling.catalog`](../reference/cabling/catalog.md) holds more than cords and

@@ -1,3 +1,8 @@
+---
+index: 330
+summary: "fractions, subscripts, powers, roots and units set from the drawing's own text and lines, worked calculations lined up on their equals signs, and SymPy expressions, with alt text."
+---
+
 # Set equations on a drawing
 
 A reference sheet or a detail often needs its working shown: the formula, the values put in

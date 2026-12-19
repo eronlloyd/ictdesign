@@ -1,3 +1,8 @@
+---
+index: 35
+summary: "direct-attach copper, active optical and breakout cables as assemblies with module ends, part numbers and drawings."
+---
+
 # Specify DAC, AOC and breakout cables
 
 A direct-attach copper cable (DAC), an active copper cable or an active optical cable (AOC)
