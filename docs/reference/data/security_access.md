@@ -22,6 +22,12 @@ needs_validation = true marks a row written from public summaries of the source 
 still to be checked against its text or replaced by the maker's values.
 ```
 
+## `[checks]`
+
+| Key | Value |
+|---|---|
+| `zero` | {inputs = a lock or operator reports on no input, outputs = a switch or senso… |
+
 ## `[[link]]`
 
 2 rows.
