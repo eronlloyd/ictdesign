@@ -489,8 +489,8 @@ class Selection(Sequence[Section]):
                     picked += [(name, n) for n in range(1, last - first + 2)]
             renamed[w.name] = names
         lay.pathways[:] = out
-        for s in lay.systems:
-            s.pathways[:] = [n for m in s.pathways for n in renamed.get(m, [m])]
+        for system in lay.systems:
+            system.pathways[:] = [n for m in system.pathways for n in renamed.get(m, [m])]
         del rec
         return self._system._pick(picked)
 
