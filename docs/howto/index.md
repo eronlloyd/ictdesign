@@ -29,6 +29,8 @@ package covers.
 - [Coordinate a data hall in height](hall-views.md): pathway tiers, lights and sprinklers,
   aisle containment, coordination zones that follow their spaces, height checks, row
   elevations and sections.
+- [Lay out an OCP ML hall and check it](ocp-ml-hall.md): the OCP ML profile's aisles, 24 ft
+  pitch, ceiling for two busways, row density in kW/ft and rack envelope, checked on a hall.
 - [Style drawings and models with style files](style-files.md): symbols of lines, fills,
   markers, generated geometry and effects, labels placed clear of each other, and style files
   that restyle any drawing by its data and color 3D model views and IFC files.
