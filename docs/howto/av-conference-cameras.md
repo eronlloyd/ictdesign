@@ -1,3 +1,8 @@
+---
+index: 397
+summary: "the seats each camera frames, windows in the picture, camera tilt and zoom close-ups."
+---
+
 # Frame a conference room's cameras
 
 [`av.conferencing`](../reference/av/conferencing.md) works out which seats each conference

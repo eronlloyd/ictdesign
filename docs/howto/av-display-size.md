@@ -1,3 +1,8 @@
+---
+index: 380
+summary: "a conference room's flat panel by the DISCAS methods, a lecture hall's projected image lowered for the front row, and the projector's throw and contrast against the room's light."
+---
+
 # Size a room's display from its farthest seat
 
 [`av.display`](../reference/av/display.md) sizes an image the way AVIXA's DISCAS methods

@@ -1,3 +1,8 @@
+---
+index: 20
+summary: "the `ictdesign-mcp` server connected to a client, a design built and checked step by step, the evaluation set and the security notes."
+---
+
 # Design with an agent through MCP
 
 `ictdesign-mcp` serves the library to an AI agent over the

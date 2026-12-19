@@ -1,3 +1,8 @@
+---
+index: 350
+summary: "paper sizes, standard scales, views, a title block with revisions, UDS sheet numbers, a cover sheet and index, and checks for what would print wrong."
+---
+
 # Put drawings on sheets as a construction set
 
 A plan, an elevation and a single line drawn by the library are drawings at full size. A
@@ -182,7 +187,7 @@ They print with the equipment's pen:
 >>> from ictdesign.draw import discipline_layers, standard_layers
 >>> from ictdesign.draw.pens import PenTable
 >>> list(standard_layers("spaces", "cabling", "security", "labels"))
-['spaces', 'cabling', 'security', 'security/doors', 'security/access', 'security/video', 'security/intrusion', 'labels']
+['spaces', 'cabling', 'security', 'security/doors', 'security/access', 'security/video', 'security/intrusion', 'security/perimeter', 'labels']
 >>> list(discipline_layers("av"))
 ['av', 'av/displays', 'av/audio', 'av/video', 'av/control', 'av/infrastructure']
 >>> PenTable.standard().for_layer("av/displays")
