@@ -62,6 +62,10 @@ package covers.
 - [Work an indoor RF link budget](rf-link-budget.md): power in dBm, EIRP through coax and an
   antenna, free-space and wall loss from common building elements, the received level against the
   noise floor, charted over distance and predicted over a floor.
+- [Plan and check an XGS-PON serving area](pon-serving-area.md): the split ratio from homes, take
+  rate and distance, an ODN of cabinet and terminal splitters, the budget both ways with the
+  attenuator check, return loss, reach, the split plan and per-ONT charts, and a feeder shared with
+  G-PON and video.
 - [Turn a marked-up PDF into a punch list](markups.md): the markups reviewers leave in Revu or
   Acrobat, read back with their sheet, place, replies and status, and written out as CSV and a PDF
   report with crops, in Python or with `ictutils markups`, flattened markups included.
