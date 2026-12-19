@@ -155,3 +155,13 @@ def test_apc_cord_cannot_mate_a_upc_port():
     assert "polish" in [p.kind for p in check_connection(port, cord)]
     [ok] = anchors(transceiver_assembly_drawing("qsfp28-100gbase-sr4"))
     assert check_connection(port, ok) == []
+
+
+def test_drawings_with_anchors_fold_onto_a_sheet():
+    """Anchors and slots are connection data: folding a drawing onto a sheet or a card skips
+    them instead of refusing it."""
+    from ictdesign.draw import IDENTITY
+    from ictdesign.draw.sheets import fold
+
+    for d in (transceiver_drawing("qsfp28-100gbase-lr4"), cage_drawing("qsfp28", 2)):
+        assert fold(d, IDENTITY, dict(d.styles))
