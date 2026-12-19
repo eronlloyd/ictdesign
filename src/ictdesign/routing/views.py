@@ -316,9 +316,19 @@ def iso(graph: Graph, routes: list[Route] | tuple[Route, ...] = (), *, title: st
         _bend_marks(d, found, [tuple(_iso(p) for p in r.points()) for r in routes], 150, 60)
     d.fit(margin=600)
     x, y, w, _ = d.view
-    for i, r in enumerate(routes):
-        d.add(Text(x + 300, y + 300 + 260 * i, _label(r), 170, anchor="start",
-                   style=f"route-{i}-label"))  # fmt: skip
+    if routes:  # the routes' key in an open corner, clear of the drawing, else beside it
+        from ..draw.layout import open_corner
+        from ..draw.text import text_width
+
+        kw = max(text_width(_label(r), 170) for r in routes) + 300
+        kh = 260 * len(routes) + 200
+        at = open_corner(d, kw, kh, gap=300, corner="top-left")
+        kx, ky = at if at is not None else (x + w + 300, y)
+        for i, r in enumerate(routes):
+            d.add(Text(kx + 150, ky + 250 + 260 * i, _label(r), 170, anchor="start",
+                       style=f"route-{i}-label"))  # fmt: skip
+        d.fit(margin=600)
+        x, y, w, _ = d.view
     if title:
         d.add(Text(x + w / 2, y - 100, title, 220, style="graph-label"))
     d.fit(margin=300)

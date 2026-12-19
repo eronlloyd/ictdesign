@@ -1,0 +1,11 @@
+id,step,gain,level,source
+down-1,BDA composite output,,27.0 dBm,"network.wireless.das, propagation and erces"
+down-2,Shared by 4 channels,−6.0 dB,21.0 dBm,"network.wireless.das, propagation and erces"
+down-3,40 m of 7/8 in coax,−1.5 dB,19.5 dBm,"network.wireless.das, propagation and erces"
+down-4,"7 dB coupler, tap",−7.1 dB,12.4 dBm,"network.wireless.das, propagation and erces"
+down-5,15 m of 1/2 in coax,−1.0 dB,11.4 dBm,"network.wireless.das, propagation and erces"
+down-6,"Antenna gain (Ceiling omni, DAS)",+3.0 dB,14.4 dBm EIRP,"network.wireless.das, propagation and erces"
+down-7,"Office path, 40 m (n = 3.3)",−84.1 dB,−69.7 dBm,"network.wireless.das, propagation and erces"
+down-8,Body loss at the radio,−3.0 dB,−72.7 dBm,"network.wireless.das, propagation and erces"
+down-9,IFC 2021 least downlink,,−95.0 dBm,"network.wireless.das, propagation and erces"
+down-10,Margin over the IFC level,,+22.3 dB,"network.wireless.das, propagation and erces"

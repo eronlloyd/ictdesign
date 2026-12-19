@@ -1,0 +1,1 @@
+Reference sheets *Leaf-spine fabrics*, *Rail-optimized fabrics* and *Fiber per GPU*, drawn from `network.clos` and `network.rail`: port splits and oversubscription, a scalable unit rail by rail with each generation's switch counts, and the cables, transceivers and strands a compute fabric takes per GPU.

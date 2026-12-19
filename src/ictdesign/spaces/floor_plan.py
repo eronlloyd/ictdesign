@@ -24,7 +24,8 @@ from ..draw import (
     standard_layers,
     text_width,
 )
-from ..geometry.plan import Point, bounding_box, line_spans
+from ..errors import ICTDesignError
+from ..geometry.plan import Box, Point, bounding_box, line_spans
 from .floor import FACINGS, SPACE_KINDS, Layout, LayoutError, PlacedRack
 from .floor_capacity import Candidate
 
@@ -606,6 +607,50 @@ def _risers(d: Drawing, layout: Layout) -> None:
                    style="riser-label"))  # fmt: skip
 
 
+def _swept_outlines(layout: Layout) -> tuple[dict[tuple[str, int], Box],
+                                            list[tuple[str, str, tuple[Point, ...]]]]:  # fmt: skip
+    """The plan outlines of the layout's overhead trays as installed: each straight run's box
+    trimmed to the fittings at its ends, by pathway name and run (counted from 1), and each
+    bend, tee and cross as its outline swept round its inside radius
+    (``pathways.components.fitting_outline``), with its key and its pathway's name. A run
+    with no straight segment (conduit, J-hooks) keeps its plain box."""
+    from ..pathways.components import components, fitting_outline
+
+    try:
+        parts = components(layout)
+    except ICTDesignError:  # a layout the pieces can't be worked out for: plain boxes
+        return {}, []
+    runs: dict[tuple[str, int], Box] = {}
+    fittings = []
+    for c in parts:
+        plan = [(x, y) for x, y, *_ in c.points]
+        bits = c.key.split(":")
+        if c.kind == "segment" and len(plan) >= 2 and len(bits) >= 3 and bits[2].isdigit():
+            name, n = c.pathway, int(bits[2])
+            (x0, y0), (x1, y1) = plan[0], plan[-1]
+            h = c.width_mm / 2
+            if abs(y1 - y0) <= abs(x1 - x0):
+                box = (min(x0, x1), min(y0, y1) - h, max(x0, x1), max(y0, y1) + h)
+            else:
+                box = (min(x0, x1) - h, min(y0, y1), max(x0, x1) + h, max(y0, y1))
+            old = runs.get((name, n))
+            runs[(name, n)] = (
+                box
+                if old is None
+                else (
+                    min(old[0], box[0]),
+                    min(old[1], box[1]),
+                    max(old[2], box[2]),
+                    max(old[3], box[3]),
+                )
+            )
+        elif c.kind in ("bend", "tee", "cross") and len(c.arms) >= 2:
+            outline, _edges = fitting_outline(c)
+            if len(outline) >= 3:
+                fittings.append((c.key, c.pathway, tuple(outline)))
+    return runs, fittings
+
+
 @keywords(
     "clearances",
     "candidates",
@@ -882,12 +927,19 @@ def floor_plan(
         if size:
             d.add(Text((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, label, size, rotate=rot,
                        style="rack-label"))  # fmt: skip
+    runs, fittings = _swept_outlines(layout)
+    drawn: set[str] = set()
     for w in layout.pathways:  # overhead ones over the racks, outlined; every one labeled
         if w.kind == "overhead":
             style = "power" if w.service == "power" else "overhead"
-            for n, pb in enumerate(w.boxes(), 1):
+            for n, plain in enumerate(w.boxes(), 1):
+                pb = runs.get((w.name, n), plain)  # trimmed to the fittings at its ends
                 d.add(Rect(pb[0], pb[1], pb[2] - pb[0], pb[3] - pb[1], style=style, title=w.name,
                            meta=ids.meta(run_key(w, n), "pathway")))  # fmt: skip
+            for key, name, outline in fittings:  # swept round their inside radius
+                if name == w.name and key not in drawn:
+                    drawn.add(key)
+                    d.add(Polygon(outline, style=style, title=f"{w.name}: {key}"))
         (ax, ay), (bx_, by_) = w.points[-2], w.points[-1]
         text = f"{w.name} · {w.width_mm:g} wide · {w.elevation_mm:g} AFF"
         tw, th = text_width(text, 120) + 120, 220

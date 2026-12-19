@@ -1,0 +1,79 @@
+# The dimensions of a 19 in rack's mounting rails and the equipment that mounts on them, from
+# EIA/ECA-310: the rack unit, the hole pattern repeated in each unit, the panel and hole
+# spacing across the rails, and the square hole that cage nuts clip into.
+# Read by ictdesign.spaces.rails.
+#
+# [[dimension]]: slug, name, mm, in (the same size in inches, as the standard states it). The
+# values are cited, not quoted; needs_validation = true until checked against the text.
+
+[[dimension]]
+slug = "unit"
+name = "Rack unit (1U)"
+mm = 44.45
+in = 1.75
+source = "EIA/ECA-310-E, rack unit height"
+needs_validation = true
+
+[[dimension]]
+slug = "first-hole"
+name = "Unit edge to its first hole"
+mm = 6.35
+in = 0.25
+source = "EIA/ECA-310-E, universal hole spacing"
+needs_validation = true
+
+[[dimension]]
+slug = "long-pitch"
+name = "Hole to hole, within a unit"
+mm = 15.875
+in = 0.625
+source = "EIA/ECA-310-E, universal hole spacing"
+needs_validation = true
+
+[[dimension]]
+slug = "short-pitch"
+name = "Hole to hole, across a unit edge"
+mm = 12.7
+in = 0.5
+source = "EIA/ECA-310-E, universal hole spacing"
+needs_validation = true
+
+[[dimension]]
+slug = "panel-width"
+name = "Panel width (19 in)"
+mm = 482.6
+in = 19.0
+source = "EIA/ECA-310-E, panel width"
+needs_validation = true
+
+[[dimension]]
+slug = "hole-spacing"
+name = "Mounting hole centers, across the rails"
+mm = 465.1
+in = 18.312
+source = "EIA/ECA-310-E, horizontal hole spacing"
+needs_validation = true
+
+[[dimension]]
+slug = "opening"
+name = "Opening between the rails"
+mm = 450.0
+in = 17.717
+source = "EIA/ECA-310-E, minimum opening between rails"
+needs_validation = true
+
+[[dimension]]
+slug = "square-hole"
+name = "Square hole (cage nut)"
+mm = 9.5
+in = 0.375
+source = "EIA/ECA-310-E, square mounting hole"
+needs_validation = true
+
+[[dimension]]
+slug = "panel-height"
+name = "1U panel height (1/32 in under the unit)"
+mm = 43.66
+in = 1.719
+source = "EIA/ECA-310-E, panel height, a unit less 1/32 in clearance"
+needs_validation = true
