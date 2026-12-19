@@ -39,6 +39,10 @@
     "revision": 1,
     "digest": "24605183c85c5c5e86aedf7e6eccac204d10c141b439178e9b4798fb1ca693cc"
   },
+  "display-size": {
+    "revision": 1,
+    "digest": "27ee95520a9caf3c7159b273d956f5cef6eb53d6208cc66b49833995e41c33c4"
+  },
   "door-hardware-at-a-glance": {
     "revision": 2,
     "digest": "58cf6050621a1156cef2997aa36ea898dfd4208422c80617a218a4f998ce5ff4"
@@ -130,6 +134,10 @@
   "rj45-pinouts": {
     "revision": 1,
     "digest": "8ec8d81c29d475363757181baaa02050a487c35289cc371c3d7e1a618c152acb"
+  },
+  "seating-and-access": {
+    "revision": 1,
+    "digest": "5448fa7c621bc97bc9c0e4d97592dbf93e851831b45f14760b07e8b2c74552f2"
   },
   "telco-console": {
     "revision": 1,

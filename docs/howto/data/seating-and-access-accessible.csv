@@ -1,0 +1,9 @@
+id,capacity,wheelchair_spaces,companion_seats,receivers,hearing_aid_receivers,source
+25-seats,25,1,1,2,2,"2010 ADA Standards for Accessible Design 219.3, 221.2.1.1 and 221.3; IBC 2021 Chapter 11; by reference (data/av_seating.toml)"
+50-seats,50,2,2,2,2,"2010 ADA Standards for Accessible Design 219.3, 221.2.1.1 and 221.3; IBC 2021 Chapter 11; by reference (data/av_seating.toml)"
+100-seats,100,4,4,4,1,"2010 ADA Standards for Accessible Design 219.3, 221.2.1.1 and 221.3; IBC 2021 Chapter 11; by reference (data/av_seating.toml)"
+150-seats,150,4,4,6,2,"2010 ADA Standards for Accessible Design 219.3, 221.2.1.1 and 221.3; IBC 2021 Chapter 11; by reference (data/av_seating.toml)"
+300-seats,300,5,5,12,3,"2010 ADA Standards for Accessible Design 219.3, 221.2.1.1 and 221.3; IBC 2021 Chapter 11; by reference (data/av_seating.toml)"
+500-seats,500,6,6,20,5,"2010 ADA Standards for Accessible Design 219.3, 221.2.1.1 and 221.3; IBC 2021 Chapter 11; by reference (data/av_seating.toml)"
+1000-seats,1000,10,10,36,9,"2010 ADA Standards for Accessible Design 219.3, 221.2.1.1 and 221.3; IBC 2021 Chapter 11; by reference (data/av_seating.toml)"
+2000-seats,2000,16,16,55,14,"2010 ADA Standards for Accessible Design 219.3, 221.2.1.1 and 221.3; IBC 2021 Chapter 11; by reference (data/av_seating.toml)"
