@@ -26,6 +26,15 @@
     "letter": "01ef7c4c25adb5e34f934988baf196c16d52de05449963bfce749cb7b4dc2249",
     "a4": "5aff7424ed54765aa71772eabccfcbc6aac5720196c3f8c1dbfe36a1d6fb2f2d"
   },
+  "cable-categories": {
+    "wide": "683dc25908e9d33fdc254ef1f2b9e5ad13019ad7c6bdbd41de21dd463b096f6d",
+    "letter": "af218abd7e60c79b0dc67bf270c90d3635ece1fa5b06c5f10f4f2d31f729b640",
+    "a4": "2aa329f93641096a01ea17d63d91d392b8d41c3417b489e5e8d18e632309808c"
+  },
+  "cable-categories/cat5e": {
+    "letter": "f183f5cdacd764de04ed962f7defdfed5c8fbdcaf91e303ef0c6689639666b88",
+    "a4": "35abeaecba9e448ba436becda707e93d486f9e40bb87e20b88a718095b7d7fe1"
+  },
   "cable-tray-sizes": {
     "wide": "cc211f41751da8067ca21057148fb3244da9d9a9591d439312edd5edde63ea42",
     "letter": "4bdffe31e77cefeafd9ddef65aa492b5b83ca1a513909c874ead7dbb0b9751c5",
@@ -265,6 +274,15 @@
   "poe-at-a-glance/class-1": {
     "letter": "a05da3ba9aba0671ded9fabd3ff27e1c98fd94b1320908efdcf265fc5d62967b",
     "a4": "890c178f2ff93e29fbc71bb2e3a16f5ed5a8bc53ceb881e427704fc82e532858"
+  },
+  "poe-bundle-limits": {
+    "wide": "dd1473e32a6ffecbcdd8e2595c8a1fcba86a00ec35da3071e125d4f600336574",
+    "letter": "5b9c2559d84a5d3c4a19a58f130ebaa0ee5aca21c07e0c131bd6709da43ff1a7",
+    "a4": "8cc4c9ac92627c0628fdf67142891582c31cf62d578f614b5b8049337a583d50"
+  },
+  "poe-bundle-limits/type1-air": {
+    "letter": "6a0c633969f28e57354df091a96b291ff32ced45422d0d49ffda09891c405eef",
+    "a4": "42990efe2802ea7ae66f6f18163b72be6b3cebd73d1f2970cc07bd6edb9d6ad2"
   },
   "pon-at-a-glance": {
     "wide": "86470bfa3b18c87e79bab9aa6b69d17a39aa83716471a268116f48d3baf00211",

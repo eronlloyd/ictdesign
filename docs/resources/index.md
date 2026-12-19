@@ -349,6 +349,19 @@ The permanent link is the cabling built into the building, tested once it is ins
 - **Data:** [JSON](../howto/data/copper-channel.json) · [Channels and permanent links CSV](../howto/data/copper-channel-links.csv)
 - **To be verified:** ANSI/TIA-568.2-D, for the limits carried from 568-C.2 (#136)
 
+#### Cable categories and shielding: Cat 5e to Cat 8, U/UTP to S/FTP
+
+r1 · 1 page
+
+[![Cross-sections of five shielding codes: U/UTP, overall none, pairs none; F/UTP, overall foil, pairs none; U/FTP, overall none, pairs foil; S/FTP, overall braid, pairs foil; SF/UTP, overall braid and foil, pairs none. Table of categories: Cat 5e class D, 100 MHz, 22–24 AWG, channel 100 m, permanent link 90 m, insertion loss at 100 MHz 22.0 dB; Cat 6 class E, 250 MHz, 22–24 AWG, channel 100 m, permanent link 90 m, insertion loss at 100 MHz 19.8 dB; Cat 6A class EA, 500 MHz, 22–24 AWG, channel 100 m, permanent link 90 m, insertion loss at 100 MHz 19.1 dB; Cat 7 class F, 600 MHz, 22–23 AWG, channel 100 m, permanent link 90 m, insertion loss at 100 MHz —; Cat 7A class FA, 1000 MHz, 22–23 AWG, channel 100 m, permanent link 90 m, insertion loss at 100 MHz —; Cat 8 class I, 2000 MHz, 22–24 AWG, channel 30 m, permanent link 24 m, insertion loss at 100 MHz —; Cat 8.2 class II, 2000 MHz, 22–24 AWG, channel 30 m, permanent link 24 m, insertion loss at 100 MHz —. BASE-T reach: 100BASE-TX Cat 5e 100 m; 1000BASE-T Cat 5e 100 m; 2.5GBASE-T Cat 5e 100 m; 5GBASE-T Cat 6 100 m; 10GBASE-T Cat 6 55 m, Cat 6A 100 m; 25GBASE-T Cat 8 30 m; 40GBASE-T Cat 8 30 m.](sheets/cable-categories.png){ loading=lazy }](sheets/cable-categories-letter.pdf)
+
+A category says how high a frequency the cable carries, and so which Ethernet rate runs how far on it. The shielding code says what screens the cable as a whole and each pair inside it.
+
+- **Print:** [PDF, US Letter](sheets/cable-categories-letter.pdf) · [PDF, ISO A4](sheets/cable-categories-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/cable-categories.png) · [SVG](sheets/cable-categories.svg)
+- **Data:** [JSON](../howto/data/cable-categories.json) · [Twisted-pair categories CSV](../howto/data/cable-categories-categories.csv)
+- **To be verified:** ANSI/TIA-568.2-D and ISO/IEC 11801-1 category limits and shielding codes (#82)
+
 #### PoE at a glance: PSE types and power classes
 
 r2 · 1 page
@@ -361,6 +374,19 @@ The switch (PSE) allocates more than the device (PD) may draw: the difference is
 - **Share:** [PNG, 1920 × 1080](sheets/poe-at-a-glance.png) · [SVG](sheets/poe-at-a-glance.svg)
 - **Data:** [JSON](../howto/data/poe-at-a-glance.json) · [PoE power classes CSV](../howto/data/poe-at-a-glance-classes.csv) · [PSE types CSV](../howto/data/poe-at-a-glance-types.csv)
 - **To be verified:** IEEE 802.3 Clauses 33 and 145 (#82)
+
+#### PoE bundle limits: how many powered cables a bundle holds
+
+r1 · 1 page
+
+[![Table of the most cables a PoE bundle may hold with every cable at full current in 30 °C ambient, by PSE type and in air or conduit, at 22 AWG, 23 AWG, 24 AWG, 26 AWG: Type 1 in air 1000+, 1000+, 959, 91; Type 1 in conduit 927, 735, 583, 91; Type 2 in air 519, 411, 326, 91; Type 2 in conduit 315, 250, 198, 91; Type 3 in air 259, 205, 163, 91; Type 3 in conduit 157, 125, 99, 62; Type 4 in air 101, 80, 61, 37; Type 4 in conduit 61, 48, 38, 24. Bar chart of Type 3 and Type 4 limits by gauge. 96 cables of 23 AWG at Type 4 in 30 °C air: the center rises 18.1 °C to 48.1 °C, past the 15 °C TSB-184-A advises, and NEC allows 0.4 A per conductor against the 0.48 A it carries. At that temperature a horizontal link shortens to 79.7 m.](sheets/poe-bundle-limits.png){ loading=lazy }](sheets/poe-bundle-limits-letter.pdf)
+
+Every PoE cable warms the bundle it sits in. With every cable at Type 4's full current, a bundle of 23 AWG cable holds about 80 cables in open tray and about 50 in conduit before it runs too hot.
+
+- **Print:** [PDF, US Letter](sheets/poe-bundle-limits-letter.pdf) · [PDF, ISO A4](sheets/poe-bundle-limits-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/poe-bundle-limits.png) · [SVG](sheets/poe-bundle-limits.svg)
+- **Data:** [JSON](../howto/data/poe-bundle-limits.json) · [Most cables in a PoE bundle CSV](../howto/data/poe-bundle-limits-bundles.csv)
+- **To be verified:** TIA TSB-184-A bundle rises and NFPA 70 Table 725.144 (#82)
 
 #### RJ45 pinouts: T568A, T568B and the pins each application uses
 

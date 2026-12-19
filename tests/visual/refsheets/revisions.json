@@ -11,6 +11,10 @@
     "revision": 1,
     "digest": "59ca53db23ae555710dc128b21b75620a5afff6cec9a9ac3cf46344d9c564488"
   },
+  "cable-categories": {
+    "revision": 1,
+    "digest": "683dc25908e9d33fdc254ef1f2b9e5ad13019ad7c6bdbd41de21dd463b096f6d"
+  },
   "cable-tray-sizes": {
     "revision": 2,
     "digest": "cc211f41751da8067ca21057148fb3244da9d9a9591d439312edd5edde63ea42"
@@ -118,6 +122,10 @@
   "poe-at-a-glance": {
     "revision": 2,
     "digest": "504a3e0831249fe6ffe1aca3491b1a736c47cb9d1e34d4988d08cb7192e6d985"
+  },
+  "poe-bundle-limits": {
+    "revision": 1,
+    "digest": "dd1473e32a6ffecbcdd8e2595c8a1fcba86a00ec35da3071e125d4f600336574"
   },
   "pon-at-a-glance": {
     "revision": 2,

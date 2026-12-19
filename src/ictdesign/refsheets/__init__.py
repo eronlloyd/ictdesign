@@ -10,7 +10,7 @@ is the 1200 × 630 px picture a page shows when it is shared, as each blog post'
 ``ReleaseCard`` is a release announcement's, its highlights in labeled drawings.
 
 >>> len(SHEETS), sorted(SHEETS)[:3]
-(45, ['25-pair-color-code', 'bend-radius', 'breakouts'])
+(47, ['25-pair-color-code', 'bend-radius', 'breakouts'])
 >>> sheet("rj45-pinouts").formats
 ('wide', 'letter', 'a4')
 """
@@ -19,6 +19,7 @@ from collections.abc import Callable
 
 from .bends import bend_radius
 from .cards import Highlight, LinkCard, ReleaseCard
+from .categories import cable_categories
 from .connector_types import connector_types
 from .connectors import connector_field_guide
 from .copper_channel import copper_channel
@@ -58,6 +59,7 @@ from .otdr import reading_an_otdr_trace
 from .pathways import horizontal_pathways
 from .pluggables import breakouts, plug_id_card, rf_connectors, transceiver_names
 from .poe import poe_at_a_glance
+from .poe_bundles import poe_bundle_limits
 from .polarity import mpo_polarity
 from .pon import pon_at_a_glance
 from .rf_basics import rf_basics
@@ -118,6 +120,8 @@ SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
     "dc-plants": dc_plants,
     "ups-topologies": ups_topologies,
     "fault-managed-power": fault_managed_power,
+    "poe-bundle-limits": poe_bundle_limits,
+    "cable-categories": cable_categories,
 }
 
 
@@ -177,4 +181,6 @@ __all__ = [
     "dc_plants",
     "ups_topologies",
     "fault_managed_power",
+    "poe_bundle_limits",
+    "cable_categories",
 ]  # fmt: skip
