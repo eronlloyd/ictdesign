@@ -491,6 +491,10 @@ def _lanes(spans: list[tuple[float, float, int]]) -> dict[int, int]:
     return out
 
 
+_META_KEYS = ("id", "kind", "node")  # a node attribute so named is kept as node_<name>
+_EDGE_META_KEYS = ("id", "kind", "source", "target", "count")
+
+
 def topology(graph, pos: Mapping[Hashable, tuple[float, float]] | None = None, *,
              layout: str | Callable = "layered", layer_key="tier", layer_order=None,
              root=None, direction: str = "down",
@@ -779,7 +783,8 @@ def topology(graph, pos: Mapping[Hashable, tuple[float, float]] | None = None, *
         if len(idx) > 1:
             text = f"{text} ×{len(idx)}".strip()
         tip = f"{e.u} – {e.v}" + (f" · {text}" if text else "")
-        data = {k: v for k, v in attrs.items() if isinstance(v, str | int | float | bool)}
+        data = {(f"edge_{k}" if k in _EDGE_META_KEYS else k): v for k, v in attrs.items()
+                if isinstance(v, str | int | float | bool)}  # fmt: skip
         meta = Meta.of(id=f"edge-{idx[0]}", kind="edge", source=e.u, target=e.v,
                        count=len(idx), **data)  # fmt: skip
         d.add(Group(tuple(edge_shapes(gi, edge_kind[idx[0]], width, meta, tip)), title=tip))
@@ -846,7 +851,8 @@ def topology(graph, pos: Mapping[Hashable, tuple[float, float]] | None = None, *
     for n, a in g.nodes.items():
         cx, cy = frame(*center[n])
         name = node_kind[n]
-        data = {k: v for k, v in a.items() if isinstance(v, str | int | float | bool)}
+        data = {(f"node_{k}" if k in _META_KEYS else k): v for k, v in a.items()
+                if isinstance(v, str | int | float | bool)}  # fmt: skip
         meta = Meta.of(id=f"node-{n}", kind="node", node=n, **data)
         text = label(node_label, n, a)
         tip = " · ".join([str(n), *(f"{k} {v}" for k, v in data.items() if k != "pos")])
