@@ -60,3 +60,10 @@ values as rows of your own.
 **Sources**
 
 1. Responsivity from the quantum efficiency, η·q·λ/(h·c); efficiency and overload are typical planning values for InGaAs PIN receivers; needs the receiver's data sheet
+
+## `[checks]`
+
+| Key | Value |
+|---|---|
+| `zero` | {wavelength_nm = a CWDM class takes the link's channel} |
+| `signed` | {rin_db_per_hz = relative intensity noise is a level below the carrier} |

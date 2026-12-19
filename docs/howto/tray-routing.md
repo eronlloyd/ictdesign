@@ -447,3 +447,5 @@ joined port to port.
   size's cross-section, volume and the cable area its fill limit allows.
 - [Coordinate a data hall in height](hall-views.md): the trays' heights, tiers and
   clearances.
+- [Work with a pathway system](pathway-systems.md): name the trays as systems, color them and
+  keep routes inside one.

@@ -311,3 +311,20 @@ def test_crowded_bend_tags_move_clear_with_callouts():
                    for a, b in itertools.combinations(boxes, 2))  # fmt: skip
     callouts = [it for it in d.items if isinstance(it, Line) and it.style.endswith("-callout")]
     assert callouts  # the waterfall and the sweep at each rack are too close for both tags
+
+
+def test_routes_stay_inside_a_named_pathway_system():
+    from ictdesign.pathways import systems as ps
+
+    f = fixture("G7")
+    ps.create(f.layout, "Overhead system", ["Overhead"])
+    ps.create(f.layout, "Underfloor system", ["Underfloor"])
+    free = _route(f)
+    a, b = free.a, free.b
+    over = shortest(build(f.layout, system="Overhead system"), a, b)
+    under = shortest(build(f.layout, system="Underfloor system"), a, b)
+    assert {e.pathway for e in over.edges} == {"Overhead"}
+    assert (under.keys, under.length_mm) == (free.keys, free.length_mm)
+    assert build(f.layout, system="Overhead system").stamp != build(f.layout).stamp
+    with pytest.raises(ps.SystemError):
+        build(f.layout, system="Nope")
