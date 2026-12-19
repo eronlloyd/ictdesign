@@ -32,7 +32,7 @@ design it checks, matched against applies_to.
 
 ## `[[convention]]`
 
-17 rows.
+19 rows.
 
 | `slug` | `area` | `rule` | `basis` | `severity` | `kinds` | `applies_to` | `exceptions` | `enforced_by` | `data` | `captured` | Source |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -53,6 +53,8 @@ design it checks, matched against applies_to.
 | structure-placement | outside-plant | Where vaults and hand holes may stand (behind the curb, or in the roadway wit… | convention | warning | [] | [outside-plant] |  | [ictdesign.underlay.placement.placement, tests/test_underlay_placement.py::te… | [underlay] | 2026-12-18 | [13] |
 | erces-term | terms | Say ERCES (emergency responder communication enhancement system); ERRCS is th… | standard | warning | [] | [] |  | [tests/test_wireless_erces.py::test_the_errcs_module_is_a_deprecated_alias] | [erces] | 2026-12-14 | [14] |
 | one-sense-terms | terms | Terms in data/glossary.toml keep one sense across names, docs and sheets: a s… | convention | warning | [] | [] | Uses that predate the rule are listed in tests/vocabulary_baseline.txt until … | [tests/test_conventions.py::test_no_new_misused_terms] | [glossary] | 2026-12-18 | [15] |
+| butterfly-ducts-in-walls | outside-plant | A butterfly draws every duct inside the wall it comes in through, at its dept… | convention | error | [] | [butterfly] | Ducts may be drawn larger than true size to hold their names, and a bank too … | [tests/test_site_plan.py::test_butterfly_keeps_every_duct_inside_its_wall_and… | [] | 2026-12-17 | [16] |
+| vault-windows-clear | outside-plant | A vault wall's windows (knockouts) sit their edge distance from corners, the … | convention | warning | [] | [vault] | A structure with no windows is cored in the field, and only its ducts' room t… | [ictdesign.pathways.penetrations.check, ictdesign.pathways.vault_hardware.check] | [vault_hardware] | 2026-12-17 | [17] |
 
 **Sources**
 
@@ -71,6 +73,8 @@ design it checks, matched against applies_to.
 13. ictdesign design convention (designer review, 2026-12-18): vaults are often in the road
 14. The current code term (NFPA 1225 and IFC section 510, editions to confirm); ictdesign design convention (designer review, 2026-12-14)
 15. ictdesign design convention (designer review, 2026-12-18): tier only for switch tiers, level for stacked tray
+16. ictdesign design convention (designer review, 2026-12-17): ducts drawn outside a butterfly's walls
+17. ictdesign design convention (designer review, 2026-12-17): knockout placement coordinates penetrations, racks, cable routes and work-area risks
 
 ## `[[profile]]`
 
