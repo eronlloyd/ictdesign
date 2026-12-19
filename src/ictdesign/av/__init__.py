@@ -15,6 +15,9 @@ of parts with positions and ratings, checked against cited limits.
   go and their reach heights (2010 ADA Standards), from ``data/av_devices.toml``
 * ``drawings``: the room plan (seats, tables, displays, devices and the viewing area), the
   seating chart, the display wall's elevation and the room schedule
+* ``loads``: constant-voltage (25, 70.7, 100 V) and low-impedance loudspeaker zones, the load
+  and impedance each puts on its amplifier channel, the power its cable loses, the checks
+  that catch an overloaded amplifier, and the zone schedule, from ``data/av_amplifiers.toml``
 * ``problems``: what the A/V checks find, one ``Problem`` shape for them all
 
 Audio, acoustics, conferencing, signal flow and room scheduling follow (issue #411). Every value
