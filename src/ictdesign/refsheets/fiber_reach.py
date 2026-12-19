@@ -144,8 +144,8 @@ def fiber_reach() -> ReferenceSheet:
         body=reach_drawing(),
         alt=alt,
         notes=(
-            "Reaches are the longest channel IEEE 802.3 or the MSA specifies, with its loss budget: "
-            "more connections than the clause assumes shorten it. OM5 is listed where a "
+            "Reaches are the longest channel IEEE 802.3 or the MSA specifies, with its loss "
+            "budget: more connections than the clause assumes shorten it. OM5 is listed where a "
             "clause gives it a reach of its own; elsewhere it carries what OM4 does.",
         ),
         sources=sources(),
