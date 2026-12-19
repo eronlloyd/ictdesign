@@ -656,7 +656,7 @@ def arrowheads(it: Line, size: float) -> list[tuple[tuple[float, float], ...]]:
     list[tuple[tuple[float, float], ...]]
         The arrowheads as triangles, one at each end that has one.
     """
-    heads = []
+    heads: list[tuple[tuple[float, float], ...]] = []
     length = math.hypot(it.x2 - it.x1, it.y2 - it.y1)
     if not it.arrow or length == 0:
         return heads
