@@ -16,7 +16,6 @@ docs/blog/tags.md
 docs/reference/data/index.md
 src/ictdesign/__init__.py
 src/ictdesign/data/__init__.py
-tests/test_data.py
 tests/test_precision.py
 tests/units_baseline.txt
 tests/contracts/*.json
