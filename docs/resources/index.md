@@ -455,6 +455,19 @@ Tray is sold by inside width and loading depth: 6 to 36 in (150 to 900 mm) wide,
 - **Data:** [JSON](../howto/data/cable-tray-sizes.json) · [Ladder, ventilated and solid-bottom tray CSV](../howto/data/cable-tray-sizes-trays.csv) · [Wire mesh (basket) tray CSV](../howto/data/cable-tray-sizes-basket.csv)
 - **To be verified:** NEMA VE 1 standard widths, loading depths and metric designations (#707); Wire basket sizes against makers' catalogs (#707); NEC 392.22(A) fill for basket tray, with the AHJ
 
+#### Duct banks and conduit colors: a section and the color code
+
+r1 · 1 page
+
+[![A concrete-encased duct bank in section, 648 by 457 mm, two rows of three 4 in PVC Schedule 40 conduits, five orange for communications and one spare, perimeter bars with ties, 762 mm (30 in) under finished grade. Per 100 m: Concrete 23.5 m³; Longitudinal bars 994 kg; Ties 165 (191 kg); Excavation 79.0 m³; Backfill 49.4 m³. Colors: Red, Electric power lines, cables, conduit and lighting cables; Orange, Communication, alarm or signal lines, cables or conduit, and CATV; Yellow, Gas, oil, steam, petroleum or gaseous materials; Blue, Potable water; Purple, Reclaimed water, irrigation and slurry lines; Green, Sewers and drain lines; Pink, Temporary survey markings; White, Proposed excavation.](sheets/duct-banks.png){ loading=lazy }](sheets/duct-banks-letter.pdf)
+
+A duct bank sets a grid of conduits in a concrete envelope, spaced and covered evenly and buried below grade; every buried utility is marked in the color of what it carries, orange for communications.
+
+- **Print:** [PDF, US Letter](sheets/duct-banks-letter.pdf) · [PDF, ISO A4](sheets/duct-banks-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/duct-banks.png) · [SVG](sheets/duct-banks.svg)
+- **Data:** [JSON](../howto/data/duct-banks.json) · [APWA uniform color code CSV](../howto/data/duct-banks-colors.csv)
+- **To be verified:** APWA colors in data/utility_colors.toml; NEC Table 300.5 depths in data/depth.toml for the edition adopted locally
+
 #### Horizontal cabling at a glance: outlets, CPs and MUTOAs
 
 r1 · 1 page

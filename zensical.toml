@@ -101,7 +101,9 @@ nav = [
       { "pathways.detail" = "reference/pathways/detail.md" },
       { "pathways.drops" = "reference/pathways/drops.md" },
       { "pathways.ductbank" = "reference/pathways/ductbank.md" },
+      { "pathways.ductbank_views" = "reference/pathways/ductbank_views.md" },
       { "pathways.firestop" = "reference/pathways/firestop.md" },
+      { "pathways.marking" = "reference/pathways/marking.md" },
       { "pathways.microtrench" = "reference/pathways/microtrench.md" },
       { "pathways.pull" = "reference/pathways/pull.md" },
       { "pathways.routing" = "reference/pathways/routing.md" },
@@ -448,6 +450,7 @@ nav = [
       { "tray_sections.toml" = "reference/data/tray_sections.md" },
       { "tray_sizes.toml" = "reference/data/tray_sizes.md" },
       { "ups.toml" = "reference/data/ups.md" },
+      { "utility_colors.toml" = "reference/data/utility_colors.md" },
     ] },
   ] },
   # reference: end

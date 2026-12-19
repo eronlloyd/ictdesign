@@ -10,7 +10,7 @@ is the 1200 × 630 px picture a page shows when it is shared, as each blog post'
 ``ReleaseCard`` is a release announcement's, its highlights in labeled drawings.
 
 >>> len(SHEETS), sorted(SHEETS)[:3]
-(65, ['25-pair-color-code', 'bend-radius', 'bonding-riser'])
+(66, ['25-pair-color-code', 'bend-radius', 'bonding-riser'])
 >>> sheet("rj45-pinouts").formats
 ('wide', 'letter', 'a4')
 """
@@ -35,6 +35,7 @@ from .dispersion import dispersion_limits
 from .displays import display_size
 from .door_hardware import door_hardware_at_a_glance
 from .dori import dori_at_a_glance
+from .duct_banks_sheet import duct_banks
 from .equations_sheet import common_equations
 from .erces import erces_at_a_glance
 from .fabrics import fiber_per_gpu, leaf_spine_fabrics, rail_optimized_fabrics
@@ -156,6 +157,7 @@ SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
     "fiber-per-gpu": fiber_per_gpu,
     "rack-anatomy": rack_anatomy,
     "bonding-riser": bonding_and_grounding_riser,
+    "duct-banks": duct_banks,
 }
 
 
@@ -235,4 +237,5 @@ __all__ = [
     "fiber_per_gpu",
     "rack_anatomy",
     "bonding_and_grounding_riser",
+    "duct_banks",
 ]  # fmt: skip

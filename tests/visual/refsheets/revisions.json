@@ -83,6 +83,10 @@
     "revision": 1,
     "digest": "b086d4a26d0bf1dffcf1f804982bf75140844a7015633b271712efe77d6b9079"
   },
+  "duct-banks": {
+    "revision": 1,
+    "digest": "b62a8d6e24452b23446547495641cb16a9d7c518148631ecd8758eda25676302"
+  },
   "dwdm-grids": {
     "revision": 1,
     "digest": "c61b9381e127f912c24c80b56aeee5466487ebe80c32b256ac1e94f18df4372b"
