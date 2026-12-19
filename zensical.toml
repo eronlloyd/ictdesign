@@ -239,6 +239,7 @@ nav = [
       { "network.netbox" = "reference/network/netbox.md" },
       { "network.pon" = "reference/network/pon.md" },
       { "network.pon.budget" = "reference/network/pon/budget.md" },
+      { "network.pon.cabinets" = "reference/network/pon/cabinets.md" },
       { "network.pon.checks" = "reference/network/pon/checks.md" },
       { "network.pon.classes" = "reference/network/pon/classes.md" },
       { "network.pon.draw" = "reference/network/pon/draw.md" },
