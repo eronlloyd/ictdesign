@@ -357,6 +357,7 @@ nav = [
     ] },
     { "Schematics" = [
       "reference/schematic/index.md",
+      { "schematic.av" = "reference/schematic/av.md" },
       { "schematic.elements" = "reference/schematic/elements.md" },
       { "schematic.legend" = "reference/schematic/legend.md" },
       { "schematic.models" = "reference/schematic/models.md" },

@@ -65,6 +65,47 @@ cable reaches, and then the laptop's picture gets to the display and its audio t
 `check` also finds a link between ports of different signals, a link that runs into an output,
 a transport for another signal, an input fed twice and a device nothing connects to.
 
+## The signal flow diagram
+
+[`schematic.models.from_av_signal`](../reference/schematic/models.md) draws the graph in the
+A/V symbols of [`schematic.av`](../reference/schematic/av.md): sources at the left, one column
+per step along each chain, every link drawn by its signal and labeled with its cable number
+and length. Add the room's microphone, amplifier and loudspeaker, and leave the loudspeaker
+unconnected: the diagram numbers the problem where it is and lists it below.
+
+```pycon
+>>> from ictdesign.schematic.models import from_av_signal
+>>> mic = Device("MIC-1", "microphone", (Port("OUT", "mic-audio", "out"),))
+>>> dsp = Device(
+...     "DSP-1",
+...     "dsp",
+...     (
+...         Port("IN 1", "line-audio", "in"),
+...         Port("MIC 1", "mic-audio", "in"),
+...         Port("OUT 1", "line-audio", "out"),
+...     ),
+... )
+>>> amp = Device(
+...     "AMP-1", "amplifier", (Port("IN 1", "line-audio", "in"), Port("OUT 1", "speaker", "out"))
+... )
+>>> spk = Device("SPK-1", "speaker", (Port("IN", "speaker", "in"),))
+>>> room = SignalGraph(
+...     (laptop, tx, sw, display, dsp, mic, amp, spk),
+...     g.links
+...     + (
+...         Link("MIC-1", "OUT", "DSP-1", "MIC 1", "mic-audio", 18),
+...         Link("DSP-1", "OUT 1", "AMP-1", "IN 1", "line-audio", 1),
+...     ),
+... )
+>>> [p.kind for p in check(room)]
+['unconnected']
+>>> d = from_av_signal(room, title="Conference 2.104: signal flow")
+
+```
+
+<!-- output: d as av-signal-flow.svg -->
+![The signal flow of Conference 2.104: LT-1 to TX-1 over HDMI, TX-1 to SW-1 over HDBaseT, SW-1 to DISP-1 over HDMI and to DSP-1 over line-level audio, MIC-1 to DSP-1 dashed red for microphone-level audio and DSP-1 to AMP-1; SPK-1 stands alone with a red (1) and the note that no link reaches it, and a legend lists each device type and signal](images/av-signal-flow.svg)
+
 ## Cable labels
 
 Each cable gets one number, marked at both ends with the near device and port first and then
@@ -86,4 +127,5 @@ C-004 SW-1 AUDIO OUT > DSP-1 IN 1    C-004 DSP-1 IN 1 < SW-1 AUDIO OUT
 
 - [`av.signal`](../reference/av/signal.md) in the API reference, and the transports in
   [`av_transport.toml`](../reference/data/av_transport.md).
+- [`schematic.av`](../reference/schematic/av.md) for the A/V symbols and the signal colors.
 - The [A/V topic page](../topics/av.md) for the rest of the package.

@@ -29,6 +29,12 @@ conductors, ``Busbar`` and ``Bond``, with ``BuildingSteel`` and ``BondingGrid``.
 A legend and general notes, in ``schematic.legend``: ``Schematic.legend()`` lists every symbol
 used, drawn small beside what it means, and ``Schematic.notes()`` adds numbered notes.
 
+A/V symbols, in ``schematic.av``: a box for each A/V device type, tabbed with its type
+(``Source``, ``Switcher``, ``Dsp``, ``Amplifier``, ``Speaker``, ``Microphone``, ``Camera``,
+``Codec``, ``Encoder``, ``Decoder``, ``ControlProcessor``, ``TouchPanel``, ``RoomScheduler``
+and more), links drawn by signal, and ``from_av_signal``, the signal flow diagram of an
+``av.signal`` graph (also in ``schematic.models``).
+
 RF block diagrams, in ``schematic.rf``: ``block_diagram`` draws a ``network.wireless.das``
 tree with the level at every block and the EIRP at every antenna.
 
