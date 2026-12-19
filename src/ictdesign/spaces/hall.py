@@ -278,7 +278,7 @@ def _warn_top(name: str) -> None:
 
 
 def _z_overlap(a0: float, a1: float, b0: float, b1: float) -> bool:
-    return min(a1, b1) - max(a0, b0) > 1e-6
+    return min(a1, b1) - max(a0, b0) > COINCIDENT_MM
 
 
 def _covered(b: Box, boxes: list[Box]) -> bool:

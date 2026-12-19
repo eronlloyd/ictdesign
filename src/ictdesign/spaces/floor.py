@@ -54,6 +54,7 @@ from ..draw import (
 )
 from ..errors import ICTDesignError
 from ..geometry.plan import Box, Point, bounding_box, boxes_overlap, grow_box
+from ..precision import COINCIDENT_MM
 from ..problems import Problem as BaseProblem
 from .clearances import Clearance, zones
 from .rack_views import frame
@@ -118,8 +119,8 @@ def _inside(p: Point, poly) -> bool:
     for i in range(n):
         (x1, y1), (x2, y2) = poly[i], poly[(i + 1) % n]
         if (
-            min(x1, x2) - 1e-6 <= x <= max(x1, x2) + 1e-6
-            and min(y1, y2) - 1e-6 <= y <= max(y1, y2) + 1e-6
+            min(x1, x2) - COINCIDENT_MM <= x <= max(x1, x2) + COINCIDENT_MM
+            and min(y1, y2) - COINCIDENT_MM <= y <= max(y1, y2) + COINCIDENT_MM
             and isclose((x2 - x1) * (y - y1), (y2 - y1) * (x - x1), abs_tol=1e-3)
         ):
             return True  # on the edge  # fmt: skip
@@ -135,7 +136,11 @@ def _box_in(b: Box, poly) -> bool:
     pts = ((x0, y0), (x1, y0), (x1, y1), (x0, y1), ((x0 + x1) / 2, (y0 + y1) / 2))
     if not all(_inside(p, poly) for p in pts):
         return False
-    return not any(x0 + 1e-6 < px < x1 - 1e-6 and y0 + 1e-6 < py < y1 - 1e-6 for px, py in poly)
+    return not any(
+        x0 + COINCIDENT_MM < px < x1 - COINCIDENT_MM
+        and y0 + COINCIDENT_MM < py < y1 - COINCIDENT_MM
+        for px, py in poly
+    )
 
 
 def _cut(poly, v: float, vertical: bool) -> list[tuple[float, float]]:
@@ -233,8 +238,9 @@ class Grid:
         i1, j1 = self.cell(x1, y1)
         xs = [(i, self.origin_mm[0] + i * self.pitch_mm) for i in range(i0, i1 + 2)]
         ys = [(j, self.origin_mm[1] + j * self.py) for j in range(j0, j1 + 2)]
-        return ([(i, x) for i, x in xs if x0 - 1e-6 <= x <= x1 + 1e-6],
-                [(j, y) for j, y in ys if y0 - 1e-6 <= y <= y1 + 1e-6])  # fmt: skip
+        e = COINCIDENT_MM
+        return ([(i, x) for i, x in xs if x0 - e <= x <= x1 + e],
+                [(j, y) for j, y in ys if y0 - e <= y <= y1 + e])  # fmt: skip
 
 
 @dataclass(frozen=True, slots=True)
@@ -996,13 +1002,13 @@ def _runs(
         band, foot = (y - f.depth_mm - c.rear_mm, y + c.front_mm), (y - f.depth_mm, y)
     else:
         band, foot = (y - c.front_mm, y + f.depth_mm + c.rear_mm), (y, y + f.depth_mm)
-    if band[0] < y0b - 1e-6 or band[1] > y1b + 1e-6:
+    if band[0] < y0b - COINCIDENT_MM or band[1] > y1b + COINCIDENT_MM:
         return []
     g = fl.tiles
     taken = [p.box_mm for p in layout.racks]
     cells = []
     x = x0b
-    while x + step <= x1b + 1e-6:
+    while x + step <= x1b + COINCIDENT_MM:
         cell = (x, band[0], x + step, band[1])
         rack_cell = (x, foot[0], x + step, foot[1])
         # the footprint and its clearances clear of the floor's edge, keepouts and racks
@@ -1019,8 +1025,8 @@ def _runs(
             start = run
             if g:  # the first rack on a tile edge
                 start = g.snap(run, 0)
-                start = start if start >= run - 1e-6 else start + g.pitch_mm
-            n = int((x - start + 1e-6) // f.width_mm)
+                start = start if start >= run - COINCIDENT_MM else start + g.pitch_mm
+            n = int((x - start + COINCIDENT_MM) // f.width_mm)
             if n:
                 out.append(
                     Candidate(facing, y, start, start + n * f.width_mm, n, f.width_mm, f.depth_mm)
@@ -1124,7 +1130,7 @@ def capacity(
     y0b, y1b = fl.bounds[1], fl.bounds[3]
     y = g.snap(y0b, 1) if g else y0b
     out = []
-    while y <= y1b + 1e-6:
+    while y <= y1b + COINCIDENT_MM:
         out += _runs(layout, rack, clearance or Clearance(), facing, y, step_mm, space)
         y += pitch
     return out
@@ -1185,13 +1191,13 @@ def pack(
         if not g:
             return v
         s = g.snap(v, 1)
-        return s if s >= v - 1e-6 else s + g.py
+        return s if s >= v - COINCIDENT_MM else s + g.py
 
     y0b, y1b = fl.bounds[1], fl.bounds[3]
     y = up(y0b + c.rear_mm + f.depth_mm)  # first row's front, facing south
     facing = "south"
     out: list[Candidate] = []
-    while y <= y1b + 1e-6:
+    while y <= y1b + COINCIDENT_MM:
         runs = _runs(layout, rack, c, facing, y, step_mm, space)
         if not runs:
             y += pitch

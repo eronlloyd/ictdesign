@@ -11,9 +11,10 @@ from ictdesign.draw.store import dumps
 SRC = Path(__file__).resolve().parent.parent / "src" / "ictdesign"
 LITERAL = re.compile(r"(?<![\w.])\d+(?:\.\d+)?e-\d+\b")
 # Literal tolerances outside ictdesign.precision (#497): 273 on 2026-12-14, 200 once the limit
-# checks moved onto the helpers (step 2). Lower this as modules
+# checks moved onto the helpers (step 2), 164 once geometry in spaces, pathways.routing and draw
+# took COINCIDENT_MM (step 4). Lower this as modules
 # move onto within, at_least, close and coincident; never raise it.
-BASELINE = 200
+BASELINE = 164
 
 
 def test_limit_checks_forgive_float_noise_only():
@@ -69,3 +70,8 @@ def test_no_new_literal_tolerances():
         f"the {BASELINE} allowed: use precision.within, at_least, close or coincident, or a "
         "named constant there."
     )
+
+
+def test_snapped_geometry_keeps_a_micron():
+    assert P.snap(1234.56789) == 1234.568
+    assert P.GEOMETRY_DIGITS == P.IFC_DIGITS == 3
