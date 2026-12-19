@@ -45,8 +45,8 @@ come out the same way: 64 leaves, 36 spines and 4,608 cables each side for eight
 
 ## Count the fiber
 
-Each link's `optic` is a row of
-[`data/optics.toml`](https://github.com/eronlloyd/ictdesign/blob/main/src/ictdesign/data/optics.toml):
+Each link's `optic` is a port of
+[`data/transceivers.toml`](https://github.com/eronlloyd/ictdesign/blob/main/src/ictdesign/data/transceivers.toml):
 its connector, the fibers the connector holds and the fibers lit. One port of NVIDIA's
 twin-port OSFP 2×SR4 takes an MPO-12/APC with four lanes, so 8 fibers lit of 12.
 `fiber_runs` adds the links up between places, by tier or by rack, with the trunks they need:
@@ -221,7 +221,7 @@ network is assumed
 - each GPU's three 800G NICs are three rails, twelve to a tray;
 - switches have 128 ports at 800G;
 - a scalable unit is eight racks (576 GPUs), with three leaves per rail, in three tiers;
-- links use 800GBASE-DR8 (`data/optics.toml`), lighting all 16 fibers of an MPO-16.
+- links use 800GBASE-DR8 (`data/transceivers.toml`), lighting all 16 fibers of an MPO-16.
 
 ```pycon
 >>> c = fabric_counts(superpod("amd-helios", 4))

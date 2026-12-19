@@ -48,7 +48,7 @@ def reach_drawing() -> Drawing:
                 color=SMF_COLOR,
                 labels=tuple(_km(p.reach_m("smf") or 0) for p in single)),),
         value_axis=Axis("Reach on single-mode (km)"),
-        title="Single-mode, 1310 nm",
+        title="Single-mode, 1310 and 1550 nm",
         across=True, value_labels=True, bar_mm=5.0,
         width_mm=CHART_W_MM, height_mm=len(single) * 11.0 + 24, font_mm=FONT_MM,
     )  # fmt: skip
@@ -144,7 +144,7 @@ def fiber_reach() -> ReferenceSheet:
         body=reach_drawing(),
         alt=alt,
         notes=(
-            "Reaches are the longest channel IEEE 802.3 specifies, with its loss budget: "
+            "Reaches are the longest channel IEEE 802.3 or the MSA specifies, with its loss budget: "
             "more connections than the clause assumes shorten it. OM5 is listed where a "
             "clause gives it a reach of its own; elsewhere it carries what OM4 does.",
         ),
@@ -156,4 +156,5 @@ def fiber_reach() -> ReferenceSheet:
         formats=("wide", "letter", "a4"),
         data=(reach_table(),),
         category="Fiber and optical",
+        revision=2,  # r2: ER, 40G LR4, ER4, CWDM4, PSM4 and 200G DR4 added
     )

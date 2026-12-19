@@ -147,6 +147,7 @@ nav = [
       { "optical.otdr" = "reference/optical/otdr.md" },
       { "optical.otdr.draw" = "reference/optical/otdr/draw.md" },
       { "optical.testing" = "reference/optical/testing.md" },
+      { "optical.transceivers" = "reference/optical/transceivers.md" },
     ] },
     { "Copper links" = [
       "reference/copper/index.md",
@@ -404,7 +405,6 @@ nav = [
       { "nema_ve1.toml" = "reference/data/nema_ve1.md" },
       { "network.toml" = "reference/data/network.md" },
       { "ocp.toml" = "reference/data/ocp.md" },
-      { "optics.toml" = "reference/data/optics.md" },
       { "outlets.toml" = "reference/data/outlets.md" },
       { "pathway_components.toml" = "reference/data/pathway_components.md" },
       { "pens.toml" = "reference/data/pens.md" },
@@ -427,6 +427,7 @@ nav = [
       { "specifications.toml" = "reference/data/specifications.md" },
       { "superpods.toml" = "reference/data/superpods.md" },
       { "support_rules.toml" = "reference/data/support_rules.md" },
+      { "transceivers.toml" = "reference/data/transceivers.md" },
       { "tray_assemblies.toml" = "reference/data/tray_assemblies.md" },
       { "tray_fittings.toml" = "reference/data/tray_fittings.md" },
       { "tray_sections.toml" = "reference/data/tray_sections.md" },

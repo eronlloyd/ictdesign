@@ -86,7 +86,7 @@ def rail_optimized(nodes: int, *, nodes_per_su: int, rails: int = 8, gbps: float
     SU's nodes and as many uplinks; the spines (and core switches) have ``spine_ports``, the
     leaves' by default. ``tiers=3`` gives each rail of each SU its own spines, joined by core
     groups. ``spines`` sets the spines per plane of a two-tier fabric instead of the fewest.
-    Links carry ``optic`` (a row of ``data/optics.toml``) and ``media``.
+    Links carry ``optic`` (a port of ``data/transceivers.toml``) and ``media``.
 
     ``management_links`` links a fabric manager (NVIDIA's UFM) to the last SU's leaves, one
     rail each. Devices stand in racks: nodes ``nodes_per_rack`` to a rack (``SU1-R01`` …),
@@ -118,7 +118,7 @@ def rail_optimized(nodes: int, *, nodes_per_su: int, rails: int = 8, gbps: float
     spines
         The spines per plane of a two-tier fabric; None for the fewest.
     optic
-        The optic on each link, a row of ``data/optics.toml``.
+        The optic on each link, a port of ``data/transceivers.toml``.
     media
         The fiber each link runs on.
     management_links
