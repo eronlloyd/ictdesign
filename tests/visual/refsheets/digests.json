@@ -1,4 +1,13 @@
 {
+  "av-transports": {
+    "wide": "e752807a053622873618e6ebdd949c0fda4544ae03177036bb47ea6912a1c0a4",
+    "letter": "f7ed2ef57b66525117b404d8a8fce9f6fd3606d5f0a1fc0adbcaab4d11fa90cd",
+    "a4": "3c2e1db093ce2ef9db2d52e7b59e65702591f6092f5bb3e7691db29df31327f3"
+  },
+  "av-transports/hdmi-passive": {
+    "letter": "e539694e9db79172d75352cabfc3cdd17f70df2f7e79c9a0a1e7e4ae6bd9376c",
+    "a4": "d54a39ac98d6998e0a0c5e37539b740a9cc35526b71f519817d2927c48e85bbf"
+  },
   "cable-tray-sizes": {
     "wide": "314cc4303237d6463b646a05a2497aa45a249d73e19bfbb80d5e52be583cd0bf",
     "letter": "f38ea71abacae9fdb45765c822b31365231f3cf9ef47cf5f960c00a09bf7146e",
