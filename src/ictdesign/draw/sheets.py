@@ -1766,7 +1766,8 @@ class SheetSet:
             refs = v.keynote_refs()
             if refs:
                 vt, _, _ = v.transform(self.system)
-                d.add(*draw_tags(refs, vt.apply))
+                notes = {n.key: n.text for n in self.keynotes} if self.keynotes else None
+                d.add(*draw_tags(refs, vt.apply, notes=notes))
             if v.marks:
                 vt, _, _ = v.transform(self.system)
                 targets = self.targets()

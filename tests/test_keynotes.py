@@ -101,6 +101,31 @@ def test_tags_sit_clear_of_each_other_with_leaders_when_placed_away():
     assert keynote_list(_reg(), ["T10", "T1", "T9"]) == [_reg().get("T1"), _reg().get("T10")]
 
 
+def test_a_tag_with_text_writes_its_note_beside_it():
+    refs = [KeynoteRef("T1", (10, 10)), KeynoteRef("T2", (50, 50), tag_at=(80, 80), text=True)]
+    notes = {"T1": "Bond it.", "T2": "Fire-stop the sleeve after the cables are pulled."}
+    shapes = draw_tags(refs, lambda x, y: (x, y), notes=notes)
+    texts = [s for s in shapes if isinstance(s, Text)]
+    assert [t.text for t in texts] == [
+        "T2",
+        "T1",
+        "Fire-stop the sleeve after the\ncables are pulled.",
+    ]
+    note, tag = texts[-1], texts[0]
+    assert note.anchor == "start" and note.x > tag.x and note.y == tag.y
+    plain = draw_tags(
+        [KeynoteRef("T2", (50, 50), tag_at=(80, 80))], lambda x, y: (x, y), notes=notes
+    )
+    assert [s.text for s in plain if isinstance(s, Text)] == ["T2"]
+
+
+def test_a_sheet_writes_a_keynote_text_from_the_register():
+    page = _set(
+        _reg(), refs=[KeynoteRef("T2", (6000, 4000), tag_at=(7000, 5000), text=True)], model=False
+    ).pages()[0]
+    assert "Fire-stop the sleeve after the\ncables are pulled." in _texts(page.items)
+
+
 def _set(reg=None, refs=(), model=True):
     plan = Drawing().add(Rect(0, 0, 12000, 8000, stroke="#000"),
                          Rect(1000, 1000, 8000, 300, stroke="#000",

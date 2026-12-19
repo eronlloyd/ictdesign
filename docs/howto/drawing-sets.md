@@ -563,7 +563,7 @@ view = View(
     "1:50",
     "Floor plan",
     "1",
-    keynotes=(KeynoteRef("T2", (16400, 2300), tag_at=(17600, 4600)),),
+    keynotes=(KeynoteRef("T2", (16400, 2300), tag_at=(13600, 4600), text=True),),
 )
 ss = SheetSet(
     Project("Example data center"),
@@ -578,7 +578,11 @@ print([(p.kind, p.message) for p in ss.check()])
 ```
 
 <!-- output: keynoted as sheet-keynotes.svg -->
-![Sheet T-101 with keynote T1 tagged on the tray, T2 tagged with a leader to the sleeve, and a keynote list of T1 and T2 in the notes column](images/sheet-keynotes.svg)
+![Sheet T-101 with keynote T1 tagged on the tray, T2 tagged with a leader to the sleeve and its text written beside the tag, and a keynote list of T1 and T2 in the notes column](images/sheet-keynotes.svg)
+
+A `KeynoteRef` with `text=True` writes the note's text beside its tag as well, as Revit's
+keynote tags can show the number and the text: use it for a note a reader shouldn't have to look
+up in the list, such as the fire-stop at the sleeve. The note stays in the list either way.
 
 `keynote_usage` says which sheets tag each keynote, and `check` reports a tag whose key isn't in
 the register as an error and a keynote no sheet tags as a warning: T3 above can be tagged where

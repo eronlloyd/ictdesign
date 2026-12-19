@@ -187,8 +187,10 @@ def _pycon(code: str) -> str:
 
 
 def _img(svg: bytes, alt: str) -> str:
+    """An SVG drawing, or a PNG a markups example renders, as an inline image."""
     data = base64.b64encode(svg).decode()
-    return f'<img src="data:image/svg+xml;base64,{data}" alt="{html.escape(alt)}">'
+    kind = "png" if svg.startswith(b"\x89PNG") else "svg+xml"
+    return f'<img src="data:image/{kind};base64,{data}" alt="{html.escape(alt)}">'
 
 
 CSS = f"""

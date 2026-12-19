@@ -33,14 +33,15 @@ ictdesign.draw.keynotes.KeynoteError: Keynote T2 already says 'Seal it.': use T2
 import json
 import math
 import re
+import textwrap
 import tomllib
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass, field, replace
 
 from ..errors import ICTDesignError
 from ..problems import Problem
-from .drawing import Drawing
-from .shapes import Circle, Line, Meta, Polygon
+from .drawing import INK, Drawing, annotation
+from .shapes import Circle, Line, Meta, Polygon, Text
 from .tags import Placed, Tag, _half, place
 
 Point = tuple[float, float]
@@ -50,6 +51,7 @@ META_KEY = "keynote"  # the Meta data key a model part names its keynote by
 TAG_MM = 2.5  # tag text height on paper
 LEADER_MM = 0.18  # leader width on paper
 LAYER = "notes"
+TEXT_CHARS = 36  # a note written beside its tag wraps at this many characters
 
 
 class KeynoteError(ICTDesignError, ValueError):
@@ -82,11 +84,14 @@ class Keynote:
 class KeynoteRef:
     """A keynote tag on a view: the keynote's ``key``, ``at`` the point it is about (in the
     view drawing's units) and, optionally, ``tag_at`` where the tag sits, with a leader back to
-    ``at``. Without ``tag_at`` the tag sits on ``at``, or as near as it fits."""
+    ``at``. Without ``tag_at`` the tag sits on ``at``, or as near as it fits. With ``text``
+    the note's text is written beside the tag too, as Revit's keynote tags can show the
+    number and the text, for a note a reader shouldn't have to look up in the list."""
 
     key: str
     at: Point
     tag_at: Point | None = None
+    text: bool = False
 
 
 @dataclass(frozen=True)
@@ -267,9 +272,11 @@ def refs_in(drawing: Drawing) -> list[KeynoteRef]:
 
 
 def draw_tags(refs: Iterable[KeynoteRef], apply, size: float = TAG_MM,
-              obstacles: tuple = ()) -> list:  # fmt: skip
+              obstacles: tuple = (), notes: Mapping[str, str] | None = None) -> list:  # fmt: skip
     """The hexagon tags of ``refs`` on paper, clear of each other; ``apply`` maps a point of
-    the view's drawing to the sheet."""
+    the view's drawing to the sheet. A ref with ``text`` has its note from ``notes`` (key to
+    text) written to the right of its tag, wrapped at ``TEXT_CHARS``."""
+    refs = list(refs)
     placed: list[Placed] = []
     free: list[Tag] = []
     for r in refs:
@@ -283,7 +290,16 @@ def draw_tags(refs: Iterable[KeynoteRef], apply, size: float = TAG_MM,
         far = math.dist(center, tag.at) > max(hw, hh)
         placed.append(Placed(tag, center, hw, hh, size, far))
     placed += place(free, size=size, obstacles=tuple(p.box for p in placed) + tuple(obstacles))
-    return printable([s for p in placed for s in p.shapes()])
+    shapes = [s for p in placed for s in p.shapes()]
+    order = [r for r in refs if r.tag_at is not None] + [r for r in refs if r.tag_at is None]
+    for r, p in zip(order, placed, strict=True):
+        note = (notes or {}).get(r.key, "") if r.text else ""
+        if note:
+            shapes.append(Text(p.box[2] + size * 0.5, p.center[1],
+                               "\n".join(textwrap.wrap(note, TEXT_CHARS)), size * 0.8,
+                               color=INK, anchor="start", layer=annotation(LAYER),
+                               title=f"{r.key}: {note}"))  # fmt: skip
+    return printable(shapes)
 
 
 def printable(shapes: list, width_mm: float = LEADER_MM) -> list:

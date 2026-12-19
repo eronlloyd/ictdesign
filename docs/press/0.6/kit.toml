@@ -164,10 +164,18 @@ image = "section-lecture-hall.svg"
 [[feature]]
 area = "Drawing and documents"
 title = "Keynotes on a sheet"
-text = "Numbered keynotes placed on the drawing and listed beside it, from one list."
+text = "Keynotes kept in one list, tagged where they apply with a leader to the item, and written out beside the tag where a reader needs the words."
 page = "docs/howto/drawing-sets.md"
 image = "sheet-keynotes.svg"
-crop = "0.45 0.03 0.55 0.5"
+crop = "0.42 0.2 0.2 0.2"
+
+[[feature]]
+area = "Drawing and documents"
+title = "Markups into a punch list"
+text = "Since 0.5.3: a reviewer's Bluebeam, Acrobat or browser markups read back from the PDF, with sheet, place, author, replies and status, and written out as a punch list report."
+page = "docs/howto/markups.md"
+image = "markup-report.png"
+spread = true
 
 [[feature]]
 area = "Physical security"
