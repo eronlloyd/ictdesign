@@ -334,6 +334,19 @@ A task needs a pixel density at the target; a camera spreads its horizontal pixe
 - **Data:** [JSON](../howto/data/dori-at-a-glance.json) · [Farthest distance for each task CSV](../howto/data/dori-at-a-glance-distances.csv)
 - **To be verified:** IEC 62676-4:2014 observation categories and pixel densities (#412)
 
+#### Display size from viewing distance: DISCAS at a glance
+
+r1 · 1 page
+
+[![Table of the farthest viewer in meters for each 16:9 flat panel, with its image height and width in mm, for BDM 3 %, BDM 4 %, ADM 1080, ADM 2160: 43 in (536 x 952 mm): 3.2, 4.3, 1.7, 0.9; 50 in (623 x 1107 mm): 3.7, 5.0, 2.0, 1.0; 55 in (685 x 1218 mm): 4.1, 5.5, 2.2, 1.1; 65 in (809 x 1439 mm): 4.9, 6.5, 2.6, 1.3; 75 in (934 x 1660 mm): 5.6, 7.5, 3.0, 1.5; 86 in (1071 x 1904 mm): 6.4, 8.6, 3.4, 1.7; 98 in (1220 x 2170 mm): 7.3, 9.8, 3.9, 1.9; 110 in (1370 x 2435 mm): 8.2, 11.0, 4.4, 2.2. Table of viewing categories, how each is sized and its least contrast: Passive viewing, not sized, 7:1; Basic decision making, 200 element heights, 15:1; Analytical decision making, 1 arcminute a pixel row, 50:1; Full motion video, not sized, 80:1. A ruler along the floor marks the farthest viewer of an 86 in panel by each method.](sheets/display-size.png){ loading=lazy }](sheets/display-size-letter.pdf)
+
+Size an image from its farthest viewer. To read it (basic decision making) the viewer may sit 200 times the height of the smallest element away; to inspect every detail (analytical decision making) each pixel row must subtend at least one arcminute, 3438 rows to the radian.
+
+- **Print:** [PDF, US Letter](sheets/display-size-letter.pdf) · [PDF, ISO A4](sheets/display-size-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/display-size.png) · [SVG](sheets/display-size.svg)
+- **Data:** [JSON](../howto/data/display-size.json) · [Farthest viewer for each flat panel CSV](../howto/data/display-size-panels.csv)
+- **To be verified:** AVIXA V202.01 DISCAS sizing and ANSI/AVIXA V201.01 contrast minimums (#411)
+
 #### Door hardware at a glance: hands and lock functions
 
 r1 · 1 page
@@ -346,6 +359,19 @@ Name a door's hand from its outside, the side it is locked against: the hinges a
 - **Share:** [PNG, 1920 × 1080](sheets/door-hardware-at-a-glance.png) · [SVG](sheets/door-hardware-at-a-glance.svg)
 - **Data:** [JSON](../howto/data/door-hardware-at-a-glance.json) · [Lock functions CSV](../howto/data/door-hardware-at-a-glance-functions.csv)
 - **To be verified:** ANSI/BHMA A156 series function descriptions and IBC 2021 1010.2 (#412)
+
+#### Seating layouts and accessible seating
+
+r1 · 1 page
+
+[![Table of seat layouts with the width each person takes, row pitch, aisle and the distance from the front wall to the first row, in mm: Theater (rows of chairs): 560, 915, 1220, 3000; Classroom (rows of tables): 915, 1525, 1220, 3000; Boardroom (one table): 760, –, –, 2000; U-shape (tables on three sides, open to the front): 760, –, –, 2500; Cabaret (round tables, front side open): 610, 3050, –, 3000. Table of the least clear width between rows in mm by seats in the row, with an aisle at both ends and at one end: 7 seats: 305, 305; 10 seats: 305, 350; 14 seats: 305, 412; 20 seats: 350, –; 30 seats: 427, –; 50 seats: 559, –; 100 seats: 559, –. Table of wheelchair spaces, assistive listening receivers and hearing-aid compatible receivers by seating capacity: 25 seats: 1, 2, 2; 50 seats: 2, 2, 2; 100 seats: 4, 4, 1; 150 seats: 4, 6, 2; 300 seats: 5, 12, 3; 500 seats: 6, 20, 5; 1,000 seats: 10, 36, 9; 2,000 seats: 16, 55, 14.](sheets/seating-and-access.png){ loading=lazy }](sheets/seating-and-access-letter.pdf)
+
+Lay seats out from a layout's planning dimensions, keep the clear width the code asks between rows for their length, and give the room the wheelchair spaces and assistive listening receivers its capacity needs.
+
+- **Print:** [PDF, US Letter](sheets/seating-and-access-letter.pdf) · [PDF, ISO A4](sheets/seating-and-access-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/seating-and-access.png) · [SVG](sheets/seating-and-access.svg)
+- **Data:** [JSON](../howto/data/seating-and-access.json) · [Seat layouts CSV](../howto/data/seating-and-access-layouts.csv) · [Accessible seating by capacity CSV](../howto/data/seating-and-access-accessible.csv)
+- **To be verified:** IBC 2021 Chapters 10 and 11, ICC A117.1-2017 and the 2010 ADA Standards 219 and 221 (#411)
 
 ## More to look up
 

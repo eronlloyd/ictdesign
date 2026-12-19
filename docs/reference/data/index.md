@@ -21,7 +21,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`capacity.toml`](capacity.md) | fluid, rule | 3 |  |
 | [`ceiling_assumptions.toml`](ceiling_assumptions.md) | assumption | 11 |  |
 | [`circuits.toml`](circuits.md) | rating_set, rule, dc_window | 9 | provisional |
-| [`clearances.toml`](clearances.md) | clearance, working_space, overhead | 9 |  |
+| [`clearances.toml`](clearances.md) | clearance, working_space, overhead, aisle_profile, rack_envelope | 13 |  |
 | [`components.toml`](components.md) | attenuation_grade, return_loss_grade, splitter, pon_splitter, loss_allowance | 42 | provisional |
 | [`conductors.toml`](conductors.md) | material, size | 76 | provisional |
 | [`connectors.toml`](connectors.md) | connector | 7 |  |
@@ -59,7 +59,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`ocp.toml`](ocp.md) | bus_window, shelf, rule | 4 |  |
 | [`outlets.toml`](outlets.md) | faceplate, mounting, work_area, link_rule | 19 |  |
 | [`pathway_components.toml`](pathway_components.md) |  | 0 | provisional |
-| [`pens.toml`](pens.md) | pen, layer | 20 |  |
+| [`pens.toml`](pens.md) | pen, layer | 22 |  |
 | [`planning.toml`](planning.md) | availability_class, system, default | 29 |  |
 | [`plugs.toml`](plugs.md) | plug, polish | 16 | provisional |
 | [`podl.toml`](podl.md) | class | 16 | provisional |
@@ -71,6 +71,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`rf_materials.toml`](rf_materials.md) | material, element | 23 | provisional |
 | [`rf_passives.toml`](rf_passives.md) | splitter, coupler, hybrid | 52 | provisional |
 | [`rf_propagation.toml`](rf_propagation.md) | site_general, floor_loss, inh | 14 | provisional |
+| [`rfof.toml`](rfof.md) | transmitter, receiver | 6 |  |
 | [`room_sizing.toml`](room_sizing.md) | tr_size, rule | 4 |  |
 | [`routing_rules.toml`](routing_rules.md) | rule | 9 |  |
 | [`security_hardware.toml`](security_hardware.md) | category, function, finish, hinge_rule, egress_rule, fit_rule | 60 |  |

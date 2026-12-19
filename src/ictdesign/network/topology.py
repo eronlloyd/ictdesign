@@ -167,9 +167,9 @@ class Topology:
 
 
 def _tiers() -> dict[str, dict]:
-    from ..data import rows
+    from ..data import by_slug
 
-    return {row["slug"]: row for row in rows("network", "tier")}
+    return by_slug("network", "tier")
 
 
 @cache
