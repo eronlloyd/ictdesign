@@ -27,6 +27,8 @@ video, access control, intrusion and perimeter detection (#412).
   and auxiliary power, entry and exit delays (ANSI/SIA CP-01) and motion coverage of a room
 * ``perimeter``: a fence split into detection zones, gates and vehicle barriers with ASTM F2656
   ratings, clear zones beside the fence and the standoff from a building
+* ``analysis``: adversary path analysis the EASI way (chance of interruption, critical detection
+  point), the most vulnerable path through a site's layers, and the path analysis sheet
 * ``video``: camera field of view, pixel density at a distance, the farthest distance for each
   observation task (DORI), and what a mounted camera sees of a standing person along the floor
 * ``recording``: storage each camera's stream fills over its retention, a recorder's usable
