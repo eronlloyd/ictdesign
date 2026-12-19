@@ -268,6 +268,7 @@ nav = [
       { "security.schedule" = "reference/security/schedule.md" },
       { "security.sheets" = "reference/security/sheets.md" },
       { "security.video" = "reference/security/video.md" },
+      { "security.wiring" = "reference/security/wiring.md" },
     ] },
     { "Audiovisual" = [
       "reference/av/index.md",

@@ -199,3 +199,69 @@ slug = "battery_end_v_per_12v"
 value = 10.5
 source = "Planning value: a 12 V sealed lead-acid battery's common end voltage (1.75 V per cell)"
 needs_validation = true
+
+# [[wire]]: the conductors each kind of device at an access controlled door commonly takes on
+# its run to the controller or the lock power supply. conductors is the count, awg their gauge,
+# pairs whether they are twisted in pairs, shielded whether the group has an overall shield.
+# A composite access control cable carries several of these groups under one jacket. Planning
+# values: take the device maker's.
+
+[[wire]]
+slug = "lock-power"
+name = "Lock power"
+conductors = 2
+awg = 18
+pairs = false
+shielded = false
+source = "Common access control practice; size it for the voltage at the lock (security.lock_power)"
+needs_validation = true
+
+[[wire]]
+slug = "reader-osdp"
+name = "Reader, OSDP"
+conductors = 4
+awg = 22
+pairs = true
+shielded = true
+source = "SIA OSDP v2.2 over TIA-485-A: a twisted pair for data and a pair for power, shielded, by reference"
+needs_validation = true
+
+[[wire]]
+slug = "reader-wiegand"
+name = "Reader, Wiegand"
+conductors = 6
+awg = 22
+pairs = false
+shielded = true
+source = "SIA AC-01 Wiegand interface: data 0, data 1, power, ground, LED and beeper, shielded, by reference"
+needs_validation = true
+
+[[wire]]
+slug = "door-position-switch"
+name = "Door position switch"
+conductors = 2
+awg = 22
+pairs = false
+shielded = false
+source = "Common access control practice: a supervised two-wire contact"
+needs_validation = true
+
+[[wire]]
+slug = "request-to-exit"
+name = "Request to exit"
+conductors = 4
+awg = 22
+pairs = false
+shielded = false
+source = "Common access control practice: power and a dry contact output"
+needs_validation = true
+
+[[wire]]
+slug = "delayed-egress"
+name = "Delayed egress"
+conductors = 4
+awg = 18
+pairs = false
+shielded = false
+source = "Common access control practice: lock power and an alarm contact"
+needs_validation = true

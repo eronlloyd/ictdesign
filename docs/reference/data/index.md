@@ -74,7 +74,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`rf_propagation.toml`](rf_propagation.md) | site_general, floor_loss, inh | 14 | provisional |
 | [`room_sizing.toml`](room_sizing.md) | tr_size, rule | 4 |  |
 | [`routing_rules.toml`](routing_rules.md) | rule | 9 |  |
-| [`security_access.toml`](security_access.md) | link, point, lock_load, device_load, standby, power_rule | 25 |  |
+| [`security_access.toml`](security_access.md) | link, point, lock_load, device_load, standby, power_rule, wire | 31 |  |
 | [`security_hardware.toml`](security_hardware.md) | category, function, finish, hinge_rule, egress_rule, fit_rule | 60 |  |
 | [`security_video.toml`](security_video.md) | task, target | 7 |  |
 | [`sor.toml`](sor.md) | source, sample, check, format_version, block, field, group, event_kind, formula, quirk | 138 |  |

@@ -129,3 +129,25 @@ still to be checked against its text or replaced by the maker's values.
 1. Common practice for continuous loads on power-limited supplies (NEC 725 class 2 supplies are listed for their rating; 80 % leaves headroom)
 2. Planning value: electrified locks are commonly rated for their nominal voltage within ±15 %; take the maker's range
 3. Planning value: a 12 V sealed lead-acid battery's common end voltage (1.75 V per cell)
+
+## `[[wire]]`
+
+6 rows.
+
+| `slug` | `name` | `conductors` | `awg` | `pairs` | `shielded` | `needs_validation` | Source |
+|---|---|---|---|---|---|---|---|
+| lock-power | Lock power | 2 | 18 | false | false | true | [1] |
+| reader-osdp | Reader, OSDP | 4 | 22 | true | true | true | [2] |
+| reader-wiegand | Reader, Wiegand | 6 | 22 | false | true | true | [3] |
+| door-position-switch | Door position switch | 2 | 22 | false | false | true | [4] |
+| request-to-exit | Request to exit | 4 | 22 | false | false | true | [5] |
+| delayed-egress | Delayed egress | 4 | 18 | false | false | true | [6] |
+
+**Sources**
+
+1. Common access control practice; size it for the voltage at the lock (security.lock_power)
+2. SIA OSDP v2.2 over TIA-485-A: a twisted pair for data and a pair for power, shielded, by reference
+3. SIA AC-01 Wiegand interface: data 0, data 1, power, ground, LED and beeper, shielded, by reference
+4. Common access control practice: a supervised two-wire contact
+5. Common access control practice: power and a dry contact output
+6. Common access control practice: lock power and an alarm contact
