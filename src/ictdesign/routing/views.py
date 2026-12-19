@@ -7,7 +7,8 @@ import math
 
 from ..draw import Circle, Drawing, Line, Polygon, Polyline, Rect, Style, Text
 from ..draw.text import text_width
-from ..spaces.floor import ROUTE_COLORS, Layout, floor_plan
+from ..spaces.floor import Layout
+from ..spaces.floor_plan import ROUTE_COLORS, floor_plan
 from .bends import BendPoint, bends
 from .graph import Graph
 from .search import Route
