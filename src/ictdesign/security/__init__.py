@@ -3,6 +3,9 @@ video, access control, intrusion and perimeter detection (#412).
 
 * ``doors``: openings (size, rating, handing), hardware items by BHMA category and grade, lock
   functions and finishes, and hardware sets in schedule order
+* ``products``: your own maker-and-model products as ``[[product]]`` rows, checked against the
+  generic BHMA rows and turned into hardware set lines, with an electrified item's voltage,
+  current and fail mode
 * ``schedule``: a project's door schedule, its openings and sets, and the checks that they
   agree and that each set is complete
 * ``egress``: egress and fire door rules for locked openings, each citing its clause

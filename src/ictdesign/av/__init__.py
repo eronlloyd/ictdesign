@@ -18,6 +18,9 @@ of parts with positions and ratings, checked against cited limits.
 * ``scheduling``: bookable rooms and frozen bookings checked for overlaps, capacity and
   hours, free time, iCalendar (RFC 5545) in and out, the scheduling panel beside the door,
   and the day's schedule, door card and utilization report, from ``data/av_scheduling.toml``
+* ``signal``: devices with ports by signal type, links checked for signal, direction,
+  transport and length, what a source reaches, and cable labels for both ends, from
+  ``data/av_transport.toml``
 * ``problems``: what the A/V checks find, one ``Problem`` shape for them all
 
 Audio, acoustics, conferencing, signal flow and room scheduling follow (issue #411). Every value
