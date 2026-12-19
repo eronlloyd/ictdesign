@@ -55,6 +55,7 @@ from .._compat import keywords
 from ..copper.poe import DEFAULT_POWER_FACTOR
 from ..data import rows
 from ..errors import ICTDesignError
+from ..precision import fmt
 from ..spaces.capacity import REDUNDANCY
 from .batteries import Battery, runtime_min
 
@@ -278,7 +279,7 @@ def check(
         raise UpsError("A power factor is between 0 and 1.")
     total = round(sum(load_w(x) for x in loads), 2)
     va = total / power_factor
-    kw = f"{total / 1000:g} kW"
+    kw = fmt(total / 1000, "load_kw")
     problems = []
     spares = f"{u.usable_modules} of {u.modules} modules of {u.module_kw:g} kW"
     if total > u.capacity_kw * 1000 + 1e-6:
