@@ -44,6 +44,14 @@
     "letter": "35232a107cb92217d0c256108ff92576c74580063e24023b97b03fd56221e6d3",
     "a4": "8ee6a6ca9e46749d271981ef31a0581d05b2387ceae212d243e011ca586a682b"
   },
+  "common-equations": {
+    "letter-portrait": "fb51950c1d2c49f95da85af798cf6e8b1a3a14e6fbe3570f47cc2bb77c9dad49",
+    "a4-portrait": "abc2fefefb684f31a8c09e95e353421663948bac8d9b06bc9731de4a12a9bb14"
+  },
+  "common-equations/dbm": {
+    "letter": "3a931a29175f507851a8eac2047815a214c189da8f405707799b2744dcea0511",
+    "a4": "6dc1bbd943722758d650ec8a765a83cc5f9f63d3799b8f0353424a3869177fc6"
+  },
   "conduit-pulling": {
     "wide": "6c5934bb44fe0c91199afc1e82ccf02cdde51e114480ca72ed3505fc670e605b",
     "letter": "ed6a568d0211ef940ccc648b823b9b6919b45f2edf6846165cab13ea4032b378",

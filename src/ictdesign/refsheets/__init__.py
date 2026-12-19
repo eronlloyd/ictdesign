@@ -10,7 +10,7 @@ is the 1200 × 630 px picture a page shows when it is shared, as each blog post'
 ``ReleaseCard`` is a release announcement's, its highlights in labeled drawings.
 
 >>> len(SHEETS), sorted(SHEETS)[:3]
-(55, ['25-pair-color-code', 'bend-radius', 'breakouts'])
+(56, ['25-pair-color-code', 'bend-radius', 'breakouts'])
 >>> sheet("rj45-pinouts").formats
 ('wide', 'letter', 'a4')
 """
@@ -33,6 +33,7 @@ from .dispersion import dispersion_limits
 from .displays import display_size
 from .door_hardware import door_hardware_at_a_glance
 from .dori import dori_at_a_glance
+from .equations_sheet import common_equations
 from .erces import erces_at_a_glance
 from .fiber_cables import fiber_cables
 from .fiber_colors import fiber_color_code
@@ -138,6 +139,7 @@ SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
     "radio-bands": radio_bands,
     "das-link-budget": das_link_budget,
     "ipv6-addressing": ipv6_addressing,
+    "common-equations": common_equations,
 }
 
 
@@ -207,4 +209,5 @@ __all__ = [
     "radio_bands",
     "das_link_budget",
     "ipv6_addressing",
+    "common_equations",
 ]  # fmt: skip

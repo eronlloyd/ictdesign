@@ -19,6 +19,10 @@
     "revision": 2,
     "digest": "cc211f41751da8067ca21057148fb3244da9d9a9591d439312edd5edde63ea42"
   },
+  "common-equations": {
+    "revision": 1,
+    "digest": "fb51950c1d2c49f95da85af798cf6e8b1a3a14e6fbe3570f47cc2bb77c9dad49"
+  },
   "conduit-pulling": {
     "revision": 1,
     "digest": "6c5934bb44fe0c91199afc1e82ccf02cdde51e114480ca72ed3505fc670e605b"

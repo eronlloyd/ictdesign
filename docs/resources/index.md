@@ -671,6 +671,19 @@ A 128-bit address in eight groups: a routing prefix, a subnet ID and a 64-bit in
 
 ### Standards and units
 
+#### Common ICT equations, worked: dB, path loss, voltage drop, PoE, fill and pulls
+
+r1 · 1 page
+
+[![Worked equations: Power in dBm: P sub dBm equals 10 log sub 10 P sub mW over 1 mW; equals 10 log sub 10 200 mW over 1 mW; equals 23.01 dBm; Free-space path loss: L sub fs equals 20 log sub 10 d sub m plus 20 log sub 10 f sub MHz minus 27.55; equals 20 log sub 10 10 plus 20 log sub 10 2442 minus 27.55; equals 60.2 dB; DC voltage drop, out and back: V sub drop equals I times 2 ℓ r; equals 10 A times 0.197 Ω; equals 1.97 V; Ohm's law for PoE: P sub PSE equals V times open V minus the square root of open V squared minus 4 R P sub PD close close over open 2 R close; equals 50 times open 50 minus the square root of open 50 squared minus 4 times 12.5 times 25.5 close close over open 2 times 12.5 close; equals 30 W; Conduit fill: fill equals open n times open π d squared close over 4 close over A sub conduit; equals open 4 times open π times 7.62 squared close over 4 close over 557.4; equals 32.7 %; Pulling tension, a straight: T sub straight equals W times g times μ times L; equals 1 kg/m times 9.81 times 0.35 times 30 m; equals 103 N; Pulling tension, a bend: T sub out equals T sub in times e to the power μ θ; equals 103 N times e to the power 0.35 times 1.571; equals 178 N.](sheets/common-equations.png){ loading=lazy }](sheets/common-equations-letter-portrait.pdf)
+
+Seven equations a designer reaches for, each with its values put in and its result: power in dBm, free-space path loss, DC voltage drop, the power a PoE port sends, conduit fill and pulling tension.
+
+- **Print:** [PDF, US Letter](sheets/common-equations-letter-portrait.pdf) · [PDF, ISO A4](sheets/common-equations-a4-portrait.pdf)
+- **Share:** [PNG, 1700 × 2200](sheets/common-equations.png) · [SVG](sheets/common-equations.svg)
+- **Data:** [JSON](../howto/data/common-equations.json) · [Worked results CSV](../howto/data/common-equations-results.csv)
+- **To be verified:** NEC Chapter 9 fill limits and IEEE 1185 equations
+
 #### TIA-606 identifiers: spaces, racks, panels, ports and cables
 
 r1 · 1 page
