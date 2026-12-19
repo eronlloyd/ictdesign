@@ -1,0 +1,3 @@
+id,name,connection_db,splice_db,source
+tia-568-3-max,ANSI/TIA-568.3 maximum,0.75,0.3,"ANSI/TIA-568.3-D, optical fiber connecting hardware and splice performance: at most 0.75 dB per mated pair and 0.3 dB per fusion or mechanical splice"
+planning,Planning value,0.5,0.1,"The library's own planning values, not from a standard: a typical mated pair and fusion splice in a link budget, below the ANSI/TIA-568.3-D maxima"
