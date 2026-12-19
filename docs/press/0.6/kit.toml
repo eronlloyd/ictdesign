@@ -1,0 +1,244 @@
+# The words of the 0.6 press kit. Everything else in it is made by scripts/press_kit.py:
+# each feature's code is taken from the page and drawing named here (the docs' own tested
+# example, with the earlier blocks it needs), run, and shown with the drawing it makes.
+#
+#     uv run --with playwright python scripts/press_kit.py docs/press/0.6
+
+version = "0.6.0"
+release_date = 2026-12-19  # the notice's year is this date's
+library = "ictdesign"
+url = "www.ictdesign.dev"
+repo = "github.com/eronlloyd/ictdesign"
+card = "docs/blog/images/cards/0-6-ifc-pathways-security-av.png"  # the release post's card, on the cover
+tagline = "ICT design as code: calculate, check and draw telecommunications infrastructure"
+headline = "0.6: IFC, pathways in 3D, security and A/V"
+lede = """Version 0.6 takes the design into the building model. A telecom room, its trays, \
+racks and cables are written as IFC that BIM tools open, and read back unchanged. Cables are \
+routed through the trays, with every stretch's fill, every bend and every support worked out. \
+Every view can be styled from a file. And the library grows two new disciplines, physical \
+security and A/V, beside PON design and the power package."""
+trademarks = """IFC is a standard of buildingSMART International. Revit is a trademark of \
+Autodesk, Inc., and NetBox of NetBox Labs. ictdesign is an independent open-source project, not \
+affiliated with or endorsed by them."""
+
+product_pictures = ["milestone-0-6-ifc.svg", "0-6-tray-fill.svg", "door-swings.svg"]
+
+# The four ideas on the product sheet, in order.
+[[pillar]]
+title = "Write it"
+text = "A layout, a cable or a door is a few lines of Python or text, kept in version control."
+
+[[pillar]]
+title = "Check it"
+text = "Every check returns problems that name the clause behind them, not a bare pass or fail."
+
+[[pillar]]
+title = "Draw it"
+text = "Plans, sections, schedules and 3D views in SVG, PDF and DXF, styled from shareable files."
+
+[[pillar]]
+title = "Hand it over"
+text = "IFC for the BIM team, NetBox for operations, CSV and JSON for everyone else."
+
+# What is new in 0.6, by area, for the catalog's second page and the product sheet.
+[[area]]
+name = "IFC"
+items = ["IFC4X3 and IFC4 through IfcOpenShell", "stable GlobalIds on every issue",
+         "racks, trays, fittings, supports and cables", "reads models back byte for byte",
+         "reads an architect's spaces, columns and walls", "phases as IFC Status"]
+
+[[area]]
+name = "Pathways and routing"
+items = ["cables routed through trays, fill per stretch", "lanes, waterfalls, vertical bends",
+         "supports by the span rules", "one bill of materials for trays, conduit and racks",
+         "a deterministic routing engine with bend checks", "pathway systems, picked like a list",
+         "bend radius drawings and a printable gauge"]
+
+[[area]]
+name = "Drawing and documents"
+items = ["a style engine with shareable style files", "section views with lines of sight",
+         "door swings, tags and schedules as tables", "key plans, match lines and keynotes",
+         "pen tables, general sheets and transmittals", "colorblind-safe palettes"]
+
+[[area]]
+name = "Physical security"
+items = ["openings and BHMA hardware sets", "egress and fire door checks, cited by clause",
+         "door plans, schedules and set sheets", "camera field of view and DORI coverage",
+         "recording storage and a camera schedule"]
+
+[[area]]
+name = "A/V rooms"
+items = ["rooms, seating layouts and devices", "displays sized from the farthest seat",
+         "sightlines over a seating rake", "room plan, seating chart, elevation and schedule"]
+
+[[area]]
+name = "PON and power"
+items = ["PON trees of any shape, as text too", "ONT budgets both ways against the class",
+         "reach, ORL and coexistence plans", "-48 V DC plants, fault managed power, SPE power",
+         "power feeds in NetBox and on the TRACE power plane"]
+
+# The catalog's feature pages, in order. `spread = true` gives a feature two pages, its code
+# and then its drawing; a feature whose code is too long for one page gets them anyway.
+# `crop` zooms the drawing in on four fractions of its view (x, y, width, height). `page` is a
+# how-to or post, `image` a drawing that page shows (its `<!-- output: d as <image> -->`
+# marker); `text` is the page's one-line lede.
+[[feature]]
+area = "IFC"
+title = "A data hall as an IFC model"
+text = "Cabinets, a ladder ring with swept bends and tees, waterfalls and trapeze supports, each with a GlobalId that stays the same on every issue."
+page = "docs/blog/posts/2026-12-19-0-6-ifc-pathways-security-av.md"
+image = "milestone-0-6-ifc.svg"
+spread = true  # two pages: the code, then the model
+
+[[feature]]
+area = "IFC"
+title = "A telecom room as IFC"
+text = "Three cabinets under a runway with a branch, trapeze supports, a conduit along the wall and cords between the panels."
+page = "docs/blog/posts/2026-12-13-ifc-telecom-rooms.md"
+image = "ifc-post-room.svg"
+
+[[feature]]
+area = "Pathways and routing"
+title = "Cables routed through trays"
+text = "Each cable takes the shortest route, and each tray reports the fill of its fullest stretch."
+page = "docs/blog/posts/2026-12-19-0-6-ifc-pathways-security-av.md"
+image = "0-6-tray-fill.svg"
+
+[[feature]]
+area = "Pathways and routing"
+title = "One route, every bend checked"
+text = "The routing engine finds a cable's route, names each bend with its radius and margin, and checks the route with code of its own."
+page = "docs/blog/posts/2026-12-19-0-6-ifc-pathways-security-av.md"
+image = "0-6-route-iso.svg"
+
+[[feature]]
+area = "Pathways and routing"
+title = "Every cable in the hall, routed"
+text = "The routing engine routes all twelve bundles in one pass within each tray's fill, swept round every bend, and a check with no code in common with the search finds nothing wrong."
+page = "docs/blog/posts/2026-12-20-routing-engine.md"
+image = "routing-engine-iso.svg"
+spread = true
+
+[[feature]]
+area = "Pathways and routing"
+title = "Routes that keep to the rules"
+text = "A rule keeps cables out of another trade's duct, and the engine says what it ruled out and why the detour won."
+page = "docs/blog/posts/2026-12-20-routing-engine.md"
+image = "routing-engine-detour.svg"
+
+[[feature]]
+area = "Pathways and routing"
+title = "What a room's trays are made of"
+text = "Straights, fittings, splice kits and supports counted from the layout, as one bill of materials."
+page = "docs/howto/pathway-assemblies.md"
+image = "pathway-bom.svg"
+
+[[feature]]
+area = "Pathways and routing"
+title = "A printable bend radius gauge"
+text = "The minimum bend radius of a cable, drawn to scale, to print at 1:1 and hold against the work."
+page = "docs/howto/bend-radius.md"
+image = "bend-radius-gauge.svg"
+
+[[feature]]
+area = "Drawing and documents"
+title = "Styles in a file"
+text = "One TOML style file restyles a tray plan by its data, with the legend written from the same rules."
+page = "docs/howto/style-files.md"
+image = "style-tray.svg"
+
+[[feature]]
+area = "Drawing and documents"
+title = "One style, 2D and 3D"
+text = "The same style file colors the model view and the IFC file's surface styles."
+page = "docs/howto/style-files.md"
+image = "style-3d.svg"
+
+[[feature]]
+area = "Drawing and documents"
+title = "Sections with lines of sight"
+text = "A lecture hall cut through its rake, with every row's eye height and its clearance to the screen."
+page = "docs/howto/section-views.md"
+image = "section-lecture-hall.svg"
+
+[[feature]]
+area = "Drawing and documents"
+title = "Keynotes on a sheet"
+text = "Keynotes kept in one list, tagged where they apply with a leader to the item, and written out beside the tag where a reader needs the words."
+page = "docs/howto/drawing-sets.md"
+image = "sheet-keynotes.svg"
+crop = "0.42 0.2 0.2 0.2"
+
+[[feature]]
+area = "Drawing and documents"
+title = "Markups into a punch list"
+text = "Since 0.5.3: markup processing automated. Every reviewer's Bluebeam, Acrobat or browser markups are read straight out of the PDF set, with sheet, place, author, replies and status, then written out as CSV for a tracker, JSON, or a PDF punch list report, from a script or `ictutils markups`, with no copying by hand."
+page = "docs/howto/markups.md"
+image = "markup-report.png"
+spread = true
+
+[[feature]]
+area = "Physical security"
+title = "Door hardware, checked by clause"
+text = "A hardware set and its opening written once, checked against the fire door and egress rules with each finding citing its clause, then printed as a hardware schedule sheet in DHI order."
+page = "docs/blog/posts/2026-12-19-0-6-ifc-pathways-security-av.md"
+image = "0-6-hardware-set.svg"
+spread = true
+
+[[feature]]
+area = "Physical security"
+title = "Door swings and tags"
+text = "Doors drawn on their walls with their swings and handing, and tagged clear of the swings: a building block for every room layout."
+page = "docs/howto/drawing-sets.md"
+image = "door-swings.svg"
+
+[[feature]]
+area = "Physical security"
+title = "Cameras round a corridor corner"
+text = "Two cameras on the outside corner, one down each leg, and one at each far end looking back: recognition along the whole corridor, checked by DORI band."
+page = "docs/howto/camera-coverage.md"
+image = "camera-corridor.svg"
+crop = "0 0 0.755 1"
+
+[[feature]]
+area = "A/V rooms"
+title = "An A/V room plan"
+text = "Seating arranged by layout, the display on its wall and the viewing area out to the farthest seat."
+page = "docs/howto/av-room-drawings.md"
+image = "av-room-plan.svg"
+
+[[feature]]
+area = "A/V rooms"
+title = "The seating chart"
+text = "Every seat numbered by row, from the same room."
+page = "docs/howto/av-room-drawings.md"
+image = "av-seating-chart.svg"
+
+[[feature]]
+area = "A/V rooms"
+title = "A display sized from the farthest seat"
+text = "The panel a conference room needs, from its farthest viewer and the content shown."
+page = "docs/howto/av-display-size.md"
+image = "av-conference-plan.svg"
+
+[[feature]]
+area = "PON and power"
+title = "A tapped PON, every ONT checked"
+text = "Four taps along one fiber feeding 1:4 terminals, every ONT checked both ways against XGS-PON N1 and drawn in the tree with its least loss: the far terminals lose too little and need attenuators."
+page = "docs/blog/posts/2026-12-19-0-6-ifc-pathways-security-av.md"
+image = "0-6-pon-taps.svg"
+spread = true
+
+[[feature]]
+area = "PON and power"
+title = "OLT to ONT, both ways"
+text = "Every ONT's loss against the class window, and the power each receiver sees against its sensitivity and overload, downstream and upstream, from one call."
+page = "docs/blog/posts/2026-12-19-0-6-ifc-pathways-security-av.md"
+image = "0-6-pon-charts.svg"
+
+[[feature]]
+area = "PON and power"
+title = "A -48 V DC plant"
+text = "Rectifiers, batteries and fused feeds sized for the load, with the voltage at each far end."
+page = "docs/howto/dc-power.md"
+image = "dc-power-plant.svg"
