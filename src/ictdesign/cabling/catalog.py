@@ -108,6 +108,82 @@ _N = r"(\d+(?:\.\d+)?)"
 _BREAKOUT = re.compile(rf"^F{_N}P{_N}(?:F{_N}P{_N})?$")  # a hybrid's breakouts: A, then B
 
 
+# Module cables (DAC, active copper, AOC): their type's code in a part number, and each form
+# factor's code (its name without hyphens, + as P: QSFP28, QSFPDD, SFPP).
+MODULE_MEDIA = {"dac-passive": "DAC", "dac-active": "ACC", "aoc": "AOC"}
+_MODULE_MEDIA = {v: k for k, v in MODULE_MEDIA.items()}
+_MODULE = re.compile(r"^(\d+)?([A-Z0-9]+)$")
+
+
+def module_code(form_factor: str) -> str:
+    """A form factor's code in a module cable's part number: ``QSFP28``, ``QSFPDD``,
+    ``SFPP`` (SFP+).
+
+    Parameters
+    ----------
+    form_factor
+        The form factor's slug.
+
+    Returns
+    -------
+    str
+        The code.
+    """
+    from ..parts.formfactors import form_factor as ff
+
+    return ff(form_factor).name.upper().replace("-", "").replace("+", "P")
+
+
+def _module_slugs() -> dict[str, str]:
+    from ..parts.formfactors import form_factors
+
+    return {module_code(s): s for s in form_factors()}
+
+
+def _module_part_number(asm: Assembly) -> str:
+    p = asm.profile
+    nb = f"{p.b_connectors}" if p.b_connectors > 1 else ""
+    parts = [module_code(asm.a.module), f"{nb}{module_code(asm.b.module)}",
+             MODULE_MEDIA[asm.type], f"{_num(asm.length)}{asm.length_unit.upper()}"]  # fmt: skip
+    if asm.legs:
+        stagger = f"S{_num(asm.legs.stagger_m)}" if asm.legs.stagger_m else ""
+        parts.append(f"L{_num(asm.legs.leg_length_m)}{stagger}")
+    return "-".join(parts)
+
+
+def _module_from_part_number(pn: str, tokens: list[str], **extra) -> Assembly:
+    """A module cable from its part number: ``QSFP28-4SFP28-DAC-3M-L0.5``."""
+    from ..parts.formfactors import form_factor
+
+    slugs = _module_slugs()
+    if len(tokens) not in (4, 5):
+        raise CatalogError(f"{pn}: a module cable is MODULE-[COUNT]MODULE-TYPE-LENGTH[-LEGS].")
+    mb = _MODULE.match(tokens[1])
+    if tokens[0] not in slugs or not mb or mb.group(2) not in slugs:
+        raise CatalogError(f"{pn}: “{tokens[1]}” is not a form factor code (SFP28, QSFP28...).")
+    a, b = slugs[tokens[0]], slugs[mb.group(2)]
+    nb = int(mb.group(1) or 1)
+    if tokens[2] not in _MODULE_MEDIA:
+        raise CatalogError(f"{pn}: “{tokens[2]}” is not DAC, ACC or AOC.")
+    m = _LENGTH.match(tokens[3])
+    if not m:
+        raise CatalogError(f"{pn}: “{tokens[3]}” is not a length (3M, 1.5M, 10FT).")
+    legs = None
+    if len(tokens) == 5:
+        lm = _LEGS.match(tokens[4])
+        if not lm:
+            raise CatalogError(f"{pn}: “{tokens[4]}” is not legs (L0.5, L0.5S0.1).")
+        legs = Legs(float(lm.group(1)), float(lm.group(2) or 0))
+    per = min(form_factor(b).lanes, form_factor(a).lanes // nb) or 1
+    asm = Assembly(
+        name=extra.get("name", ""), part_number=pn.strip().upper(), type=_MODULE_MEDIA[tokens[2]],
+        profile=Profile(1, per * nb, nb, per), a=End.of_module(a), b=End.of_module(b),
+        length=_number(m.group(1)), length_unit=m.group(2).lower(), legs=legs,
+        label=extra.get("label", ""), color=extra.get("color", ""), cable=extra.get("cable", ""),
+    )  # fmt: skip
+    return replace(asm, name=extra.get("name") or _name(asm), part_number=part_number(asm))
+
+
 def breakout_code(breakouts: tuple[Breakout, ...]) -> str:
     """A hybrid cable's breakouts as a part number writes them: ``F1P3`` (fiber and power
     legs in m) when both ends are the same, else end A's then end B's (``F1P3F0.5P2``); ""
@@ -205,6 +281,8 @@ def part_number(asm: Assembly) -> str:
     str
         The part number.
     """
+    if asm.modules:
+        return _module_part_number(asm)
     p = asm.profile
     parts = [
         _end_code(asm.a, p.a_connectors, p.a_positions),
@@ -246,6 +324,15 @@ def _name(asm: Assembly) -> str:
         media = " + ".join([media_code(asm.type), *(c.text for c in asm.power)])
         return f"Hybrid cable, {media}, {asm.length:g} {asm.length_unit}"
     p = asm.profile
+    if asm.modules:
+        kind = {"dac-passive": "passive DAC", "dac-active": "active copper cable",
+                "aoc": "AOC"}[asm.type]  # fmt: skip
+        a, b = asm.a.label(), asm.b.label()
+        length = f"{asm.length:g} {asm.length_unit}"
+        if p.kind == "breakout":
+            return f"{a} to {p.b_connectors} × {b} {kind} breakout, {length}"
+        ends = a if a == b else f"{a} to {b}"
+        return f"{ends} {kind}, {length}"
     a, b = asm.a.label(p.a_positions), asm.b.label(p.b_positions)
     kind = "breakout" if p.kind == "breakout" else "trunk" if p.lanes >= 8 else "cord"
     if p.a_connectors == p.b_connectors:
@@ -274,6 +361,8 @@ def from_part_number(pn: str, **extra) -> Assembly:
         The assembly.
     """
     tokens = pn.strip().upper().split("-")
+    if tokens[0] in _module_slugs():  # a DAC, active copper cable or AOC
+        return _module_from_part_number(pn, tokens, **extra)
     if len(tokens) in (5, 6, 7) and "+" in tokens[2]:  # fiber and power pairs: a hybrid cable
         from ._hybrid import as_assembly
         from ._hybrid import from_part_number as hybrid
@@ -340,6 +429,8 @@ def check(asm: Assembly) -> list[BaseProblem]:
         refs = (side,) if side else ()
         out.append(BaseProblem(kind, message, refs, source="catalog"))
 
+    if asm.modules:  # module ends carry no plug, polish or pins to check
+        return out
     fiber = asm.type.startswith(("smf", "mmf"))
     for side, end in (("A", asm.a), *(("B", e) for e in dict.fromkeys(asm.ends("B")))):
         c = connector(end.connector)

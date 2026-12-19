@@ -17,6 +17,8 @@ package covers.
   security notes.
 - [Generate a cable assembly catalog](catalog.md): part numbers, spec sheets, channel
   kits and a PDF catalog from a list of SKUs.
+- [Specify DAC, AOC and breakout cables](dac-aoc.md): direct-attach copper, active optical
+  and breakout cables as assemblies with module ends, part numbers and drawings.
 - [Write cabling and racks as text](text.md): assemblies, channels and racks as lines of
   text that read back into models, with errors that say how to fix them.
 - [See and check a cable's bend radius](bend-radius.md): a cable's least radius installed
