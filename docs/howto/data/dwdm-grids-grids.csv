@@ -1,0 +1,5 @@
+id,spacing_ghz,spacing_nm,c_band_channels,l_band_channels,source
+grid-12-5-ghz,12.5,0.1,349,565,"ITU-T G.694.1 (10/2020) DWDM grids, by reference (optical.grid)"
+grid-25-ghz,25.0,0.2,175,281,"ITU-T G.694.1 (10/2020) DWDM grids, by reference (optical.grid)"
+grid-50-ghz,50.0,0.401,87,140,"ITU-T G.694.1 (10/2020) DWDM grids, by reference (optical.grid)"
+grid-100-ghz,100.0,0.801,42,70,"ITU-T G.694.1 (10/2020) DWDM grids, by reference (optical.grid)"

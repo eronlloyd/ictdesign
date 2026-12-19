@@ -1,0 +1,4 @@
+id,name,front_mm,rear_mm,left_mm,right_mm,source
+tia-569-equipment-room,Equipment room or telecommunications room (TIA-569),900.0,600.0,0.0,0.0,"ANSI/TIA-569-E: 0.9 m (3 ft) in front of equipment and 0.6 m (2 ft) behind it, as summarized at https://neworleansiti.github.io/networkstandards/ethernet/equipment-mounting-standards.html"
+tia-569-rack-access,Rack open on both sides for cabling (TIA-569),900.0,600.0,600.0,600.0,"Generic: the TIA-569-E front and rear clearances, with 0.6 m beside a free-standing rack so its vertical managers can be reached; replace with the design's own"
+generic-cold-aisle,"Data center row, 1.2 m cold aisle",1200.0,900.0,0.0,0.0,"Generic: a cold aisle two 600 mm floor tiles wide in front and 0.9 m behind, a common planning layout; check TIA-942 and the equipment's service clearances"
