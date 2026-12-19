@@ -1,3 +1,8 @@
+---
+index: 400
+summary: "ports and lights that change state, ports as connection points with connections checked, cords that hang to their length, device screens, and one part redrawn for a page to swap."
+---
+
 # Draw equipment for a live page
 
 A web page that shows equipment as it is, with link lights that come on when a cord is

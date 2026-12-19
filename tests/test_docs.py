@@ -464,3 +464,22 @@ def test_pages_have_open_graph_tags():
         assert f'"{tag}"' in template
     assert '"blog/images/cards/" ~ meta.slug ~ ".png"' in template
     assert (ROOT / "docs/images/card.png").exists()
+
+
+def test_howto_list_is_up_to_date():
+    """The how-to list on ``docs/howto/index.md`` is written from each guide's front matter
+    (``python scripts/docs_indexes.py`` rewrites it)."""
+    result = subprocess.run([sys.executable, str(ROOT / "scripts/docs_indexes.py"), "--check"],
+                            capture_output=True, text=True)  # fmt: skip
+    assert result.returncode == 0, result.stdout
+
+
+def test_still_to_write_lists_the_packages_without_a_post():
+    """``scripts/docs_indexes.py`` writes the tags page's table from the published posts' tags,
+    so a package drops off it with its first post and a new one joins it with no edit there."""
+    spec = importlib.util.spec_from_file_location("docs_indexes", ROOT / "scripts/docs_indexes.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    assert module.packages() == PACKAGES
+    assert module.tagged() == {t for p in PUBLISHED for t in _tags(p)}
+    assert set(module.PROPOSED) <= set(PACKAGES)

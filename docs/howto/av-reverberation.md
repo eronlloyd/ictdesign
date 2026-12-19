@@ -1,3 +1,8 @@
+---
+index: 393
+summary: "absorption by octave band, Sabine and Eyring, targets by room type, background noise, a speech transmission index estimate and the acoustic summary table."
+---
+
 # Estimate reverberation time from finishes
 
 [`av.acoustics`](../reference/av/acoustics.md) works out a room's reverberation time from its

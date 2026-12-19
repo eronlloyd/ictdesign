@@ -1,3 +1,8 @@
+---
+index: 340
+summary: "one ICT topic on one page, drawn from the library's models with its sources, the same every time, sized for the docs, social posts and print."
+---
+
 # Make a reference sheet
 
 A reference sheet explains one ICT topic on one page, such as which pins of an RJ45 plug each

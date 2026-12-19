@@ -1,3 +1,8 @@
+---
+index: 130
+summary: "installed traces checked against the design, event by event, with bends told from splices and both directions averaged, in Python or with `ictutils otdr`."
+---
+
 # Accept a fiber link from its OTDR traces
 
 An OTDR trace shows every connection, splice and bend along a fiber, where it is and what it
