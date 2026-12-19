@@ -85,7 +85,7 @@ The same twelve colors number the fibers in a tube and the tubes in a cable, so 
 
 #### Fiber reach: how far each Ethernet application goes
 
-r1 · 1 page
+r2 · 1 page
 
 [![Two bar charts across the page. Multimode reach at 850 nm on OM3, OM4 and OM5: 10GBASE-SR OM3 300 m, OM4 400 m; 25GBASE-SR OM3 70 m, OM4 100 m; 40GBASE-SR4 OM3 100 m, OM4 150 m; 100GBASE-SR4 OM3 70 m, OM4 100 m; 400GBASE-SR8 OM3 70 m, OM4 100 m, OM5 100 m; 400GBASE-SR4.2 OM3 70 m, OM4 100 m, OM5 150 m; 800GBASE-SR8 OM3 60 m, OM4 100 m, OM5 100 m. Single-mode reach: 10GBASE-LR 10 km; 25GBASE-LR 10 km; 100GBASE-DR 500 m; 100GBASE-FR1 2 km; 100GBASE-LR4 10 km; 400GBASE-DR4 500 m; 400GBASE-FR4 2 km; 400GBASE-LR4-6 6 km; 800GBASE-DR8 500 m.](sheets/fiber-reach.png){ loading=lazy }](sheets/fiber-reach-letter.pdf)
 
@@ -111,7 +111,7 @@ Each method gets every transmit fiber to a receive port, with Type-A transitions
 
 #### Optical cable sizes: loose tube, flat ribbon and rollable ribbon
 
-r1 · 1 page
+r2 · 1 page
 
 [![Bar chart of outside diameter for Corning ALTOS loose tube, 72F (loose tube): 10.5 mm, 0.8 fibers per square millimeter; Corning ALTOS loose tube, 96F (loose tube): 12.2 mm, 0.8 fibers per square millimeter; Corning ALTOS loose tube, 144F (loose tube): 15.8 mm, 0.7 fibers per square millimeter; Corning ALTOS loose tube, 216F (loose tube): 16 mm, 1.1 fibers per square millimeter; Corning ALTOS loose tube, 288F (loose tube): 18.2 mm, 1.1 fibers per square millimeter; Corning ALTOS loose tube, 432F (loose tube): 21.2 mm, 1.2 fibers per square millimeter; Corning SST-UltraRibbon, 288F (flat ribbon): 20.3 mm, 0.9 fibers per square millimeter; Corning SST-UltraRibbon, 432F (flat ribbon): 21.1 mm, 1.2 fibers per square millimeter; Corning SST-UltraRibbon, 576F (flat ribbon): 23.4 mm, 1.3 fibers per square millimeter; Corning SST-UltraRibbon, 864F (flat ribbon): 23.4 mm, 2.0 fibers per square millimeter; AFL Wrapping Tube Cable, 864F (rollable ribbon): 15 mm, 4.9 fibers per square millimeter; AFL Wrapping Tube Cable, 1728F (rollable ribbon): 19 mm, 6.1 fibers per square millimeter; AFL Wrapping Tube Cable, 3456F (rollable ribbon): 25.5 mm, 6.8 fibers per square millimeter; AFL Wrapping Tube Cable, 6912F (rollable ribbon): 29.8 mm, 9.9 fibers per square millimeter; Corning RocketRibbon XD, 1728F (rollable ribbon): 20.1 mm, 5.4 fibers per square millimeter; Corning RocketRibbon XD, 3456F (rollable ribbon): 26 mm, 6.5 fibers per square millimeter; Prysmian MassLink FlexRibbon, 864F (rollable ribbon): 17 mm, 3.8 fibers per square millimeter; Prysmian MassLink FlexRibbon, 1728F (rollable ribbon): 22.5 mm, 4.3 fibers per square millimeter; Prysmian MassLink FlexRibbon, 3456F (rollable ribbon): 30.9 mm, 4.6 fibers per square millimeter; Prysmian MassLink FlexRibbon, 6912F (rollable ribbon): 38.9 mm, 5.8 fibers per square millimeter. Beside it, four cables end on at one scale: Corning ALTOS loose tube, gel-free, 288F, 18.2 mm; Corning SST-UltraRibbon, single tube, 864F, 23.4 mm; Corning RocketRibbon XD, Flow Ribbon, 1728F, 20.1 mm; AFL Wrapping Tube Cable, SpiderWeb Ribbon, 6912F, 29.8 mm.](sheets/fiber-cables.png){ loading=lazy }](sheets/fiber-cables-letter.pdf)
 
@@ -206,7 +206,7 @@ Faces ×2.6 and sides ×1.3, the same for every plug. Fiber faces are drawn in b
 
 #### Pluggable form factors: SFP, QSFP and OSFP families
 
-r1 · 1 page
+r2 · 1 page
 
 [![Each pluggable module drawn from the top, the side and the front at one scale, a row per module size: SFP and SFP+ and SFP28 and SFP56 and SFP112 and SFP224: 13.55 mm wide, 8.55 mm tall, 57.5 mm long; SFP-DD and SFP-DD112: 13.55 mm wide, 8.55 mm tall, 64.15 mm long; QSFP+ and QSFP28 and QSFP56 and QSFP112: 18.35 mm wide, 8.5 mm tall, 72.4 mm long; QSFP-DD and QSFP-DD800 and QSFP-DD1600: 18.35 mm wide, 8.5 mm tall, 78.26 mm long; OSFP: 22.58 mm wide, 13 mm tall, 100.4 mm long; OSFP-RHS: 22.58 mm wide, 9.5 mm tall, 100.4 mm long; OSFP-XD: 22.58 mm wide, 15.5 mm tall, 108.8 mm long. Beside each, every form factor that uses that module, with its speeds, management interface and power.](sheets/pluggable-form-factors.png){ loading=lazy }](sheets/pluggable-form-factors-letter.pdf)
 
@@ -221,7 +221,7 @@ Every module to one scale, front (the cable end) to the left. Sizes from the MSA
 
 #### Anatomy of a copper channel: from the switch to the device
 
-r1 · 1 page
+r2 · 1 page
 
 [![A channel drawn left to right: Switch, Equipment cord, Patch panel, Patch cord, Patch panel, Horizontal cable, Consolidation point (optional), Cable, Outlet, Work area cord, Device, with its 4 connections numbered. The permanent link runs from the second patch panel to the outlet, at most 90 m with 3 connections; the channel runs from cord end to cord end, at most 100 m with 4. A chart of the channel insertion loss allowed across frequency: Cat 5e to 100 MHz, 24 dB at the top; Cat 6 to 250 MHz, 35.9 dB at the top; Cat 6A to 500 MHz, 49.3 dB at the top. Rules: Longest: channel 100 m, permanent link 90 m; Connections: channel 4, permanent link 3; Horizontal cable: channel 90 m, permanent link 90 m; Cords, all together: channel 10 m, permanent link none; Cords at 26 AWG, with 90 m horizontal: channel 8 m, permanent link none; Delay skew: channel 50 ns, permanent link 44 ns.](sheets/copper-channel.png){ loading=lazy }](sheets/copper-channel-letter.pdf)
 
@@ -234,7 +234,7 @@ The permanent link is the cabling built into the building, tested once it is ins
 
 #### PoE at a glance: PSE types and power classes
 
-r1 · 1 page
+r2 · 1 page
 
 [![Bar chart of PoE power by class, allocated at the PSE and available at the device: Class 1 4 W and 3.84 W; Class 2 6.7 W and 6.49 W; Class 3 14 W and 13 W; Class 4 30 W and 25.5 W; Class 5 45 W and 40 W; Class 6 60 W and 51 W; Class 7 75 W and 62 W; Class 8 90 W and 71.3 W. Table of PSE types: Type 1 (IEEE 802.3af (Clause 33)), 44–57 V, 2 pairs, classes 1–3, up to 15.4 W a port; Type 2 (IEEE 802.3at (Clause 33)), 50–57 V, 2 pairs, classes 1–4, up to 30 W a port; Type 3 (IEEE 802.3bt (Clause 145)), 50–57 V, 4 pairs, classes 1–6, up to 60 W a port; Type 4 (IEEE 802.3bt (Clause 145)), 52–57 V, 4 pairs, classes 1–8, up to 90 W a port.](sheets/poe-at-a-glance.png){ loading=lazy }](sheets/poe-at-a-glance-letter.pdf)
 
@@ -262,7 +262,7 @@ The two schemes differ only on pins 1, 2, 3, 6: the orange and green pairs trade
 
 #### Cable tray sizes: widths, depths, cross-section and volume
 
-r1 · 3 pages
+r2 · 3 pages
 
 [![A dimensioned section of a 12 by 4 inch ladder tray (300 by 100 mm metric) with its side rails, rung, loading area and 50 percent fill shaded, and sections of ladder, ventilated trough, solid-bottom and wire basket tray with their NEC fill limits (50, 50, 40 and 50 percent). Tables of cross-section and volume per length for each width and depth. Inch tray, in square inches and cubic inches per foot: 6 in: 3 in 18 · 216, 4 in 24 · 288, 5 in 30 · 360, 6 in 36 · 432, 8 in 48 · 576; 9 in: 3 in 27 · 324, 4 in 36 · 432, 5 in 45 · 540, 6 in 54 · 648, 8 in 72 · 864; 12 in: 3 in 36 · 432, 4 in 48 · 576, 5 in 60 · 720, 6 in 72 · 864, 8 in 96 · 1,152; 18 in: 3 in 54 · 648, 4 in 72 · 864, 5 in 90 · 1,080, 6 in 108 · 1,296, 8 in 144 · 1,728; 24 in: 3 in 72 · 864, 4 in 96 · 1,152, 5 in 120 · 1,440, 6 in 144 · 1,728, 8 in 192 · 2,304; 30 in: 3 in 90 · 1,080, 4 in 120 · 1,440, 5 in 150 · 1,800, 6 in 180 · 2,160, 8 in 240 · 2,880; 36 in: 3 in 108 · 1,296, 4 in 144 · 1,728, 5 in 180 · 2,160, 6 in 216 · 2,592, 8 in 288 · 3,456. Metric tray, in square centimeters and liters per meter: 150 mm: 75 mm 112.5 · 11.2, 100 mm 150 · 15, 125 mm 187.5 · 18.8, 150 mm 225 · 22.5, 200 mm 300 · 30; 225 mm: 75 mm 168.8 · 16.9, 100 mm 225 · 22.5, 125 mm 281.2 · 28.1, 150 mm 337.5 · 33.8, 200 mm 450 · 45; 300 mm: 75 mm 225 · 22.5, 100 mm 300 · 30, 125 mm 375 · 37.5, 150 mm 450 · 45, 200 mm 600 · 60; 450 mm: 75 mm 337.5 · 33.8, 100 mm 450 · 45, 125 mm 562.5 · 56.2, 150 mm 675 · 67.5, 200 mm 900 · 90; 600 mm: 75 mm 450 · 45, 100 mm 600 · 60, 125 mm 750 · 75, 150 mm 900 · 90, 200 mm 1,200 · 120; 750 mm: 75 mm 562.5 · 56.2, 100 mm 750 · 75, 125 mm 937.5 · 93.8, 150 mm 1,125 · 112.5, 200 mm 1,500 · 150; 900 mm: 75 mm 675 · 67.5, 100 mm 900 · 90, 125 mm 1,125 · 112.5, 150 mm 1,350 · 135, 200 mm 1,800 · 180. Further pages give wire basket sizes and the cable area each size allows at its fill limit.](sheets/cable-tray-sizes.png){ loading=lazy }](sheets/cable-tray-sizes-letter.pdf)
 
@@ -288,7 +288,7 @@ Fixed cabling from the room's patch panel to the outlet runs at most 90 m whiche
 
 #### Horizontal pathways: how many cables fit in a conduit
 
-r1 · 1 page
+r2 · 1 page
 
 [![A bar chart and a table of the most cables each EMT trade size holds within the NEC Chapter 9 fill limits: Cat 5e UTP (5.1 mm): 1/2 in 3, 3/4 in 6, 1 in 11, 1-1/4 in 19, 1-1/2 in 25, 2 in 42, 2-1/2 in 74; Cat 6 UTP (5.8 mm): 1/2 in 2, 3/4 in 5, 1 in 8, 1-1/4 in 14, 1-1/2 in 19, 2 in 32, 2-1/2 in 56; Cat 6A UTP (7.6 mm): 1/2 in 1, 3/4 in 3, 1 in 4, 1-1/4 in 8, 1-1/2 in 11, 2 in 18, 2-1/2 in 33; Cat 6A shielded (8.4 mm): 1/2 in 1, 3/4 in 1, 1 in 4, 1-1/4 in 6, 1-1/2 in 9, 2 in 15, 2-1/2 in 27; RG-6 coax (6.9 mm): 1/2 in 1, 3/4 in 3, 1 in 6, 1-1/4 in 10, 1-1/2 in 14, 2 in 23, 2-1/2 in 40. Open supports: 2 in J-hook every 1.22 m (4 ft); 4 in J-hook every 1.22 m (4 ft).](sheets/horizontal-pathways.png){ loading=lazy }](sheets/horizontal-pathways-letter.pdf)
 
@@ -318,7 +318,7 @@ GPON and XGS-PON can share one fiber once GPON's upstream keeps to the narrow 12
 
 #### DAS passives: coax, splitters and couplers
 
-r1 · 1 page
+r2 · 1 page
 
 [![A line chart of coax loss per 100 m at the top of each band: 3/8 in foam coax, 50 Ω (generic): VHF 5.16 dB, UHF 8.58 dB, 700 PS 11.33 dB, 800 PS 11.79 dB, PCS 18.19 dB, AWS 19.18 dB, Wi-Fi 2.4 20.46 dB, CBRS 25.32 dB, C-band 27.11 dB, Wi-Fi 5 32.59 dB; 1/2 in foam coax, 50 Ω (generic): VHF 2.84 dB, UHF 4.76 dB, 700 PS 6.33 dB, 800 PS 6.6 dB, PCS 10.33 dB, AWS 10.92 dB, Wi-Fi 2.4 11.68 dB, CBRS 14.6 dB, C-band 15.69 dB, Wi-Fi 5 19.06 dB; 7/8 in foam coax, 50 Ω (generic): VHF 1.56 dB, UHF 2.66 dB, 700 PS 3.58 dB, 800 PS 3.73 dB, PCS 5.99 dB, AWS 6.36 dB, Wi-Fi 2.4 6.83 dB, CBRS 8.68 dB, C-band 9.38 dB, Wi-Fi 5 not used (above cutoff); 1-1/4 in foam coax, 50 Ω (generic): VHF 1.1 dB, UHF 1.9 dB, 700 PS 2.59 dB, 800 PS 2.7 dB, PCS 4.44 dB, AWS 4.72 dB, Wi-Fi 2.4 5.09 dB, CBRS not used (above cutoff), C-band not used (above cutoff), Wi-Fi 5 not used (above cutoff); 1-5/8 in foam coax, 50 Ω (generic): VHF 0.85 dB, UHF 1.5 dB, 700 PS 2.06 dB, 800 PS 2.16 dB, PCS 3.61 dB, AWS 3.85 dB, Wi-Fi 2.4 4.16 dB, CBRS not used (above cutoff), C-band not used (above cutoff), Wi-Fi 5 not used (above cutoff); 1/4 in superflexible coax, 50 Ω (generic): VHF 9 dB, UHF 14.91 dB, 700 PS 19.62 dB, 800 PS 20.4 dB, PCS 31.23 dB, AWS 32.9 dB, Wi-Fi 2.4 35.03 dB, CBRS 43.12 dB, C-band 46.08 dB, Wi-Fi 5 55.1 dB; 3/8 in superflexible coax, 50 Ω (generic): VHF 6.12 dB, UHF 10.17 dB, 700 PS 13.42 dB, 800 PS 13.96 dB, PCS 21.49 dB, AWS 22.66 dB, Wi-Fi 2.4 24.15 dB, CBRS 29.85 dB, C-band 31.94 dB, Wi-Fi 5 38.34 dB. Tables of splitters: 2-way 3.21 dB; 3-way 5.07 dB; 4-way 6.32 dB; 8-way 9.53 dB. Couplers, tap and through loss: 6 dB tap 6.1 ± 0.5 dB, through 1.36 dB; 7 dB tap 7.1 ± 0.5 dB, through 1.07 dB; 8 dB tap 8.1 ± 0.5 dB, through 0.85 dB; 10 dB tap 10.1 ± 0.5 dB, through 0.56 dB; 13 dB tap 13.1 ± 1 dB, through 0.32 dB; 15 dB tap 15.1 ± 1 dB, through 0.24 dB; 20 dB tap 20.1 ± 1 dB, through 0.14 dB; 30 dB tap 30.1 ± 1 dB, through 0.10 dB.](sheets/das-passives.png){ loading=lazy }](sheets/das-passives-letter.pdf)
 
@@ -344,7 +344,7 @@ An emergency responder communication enhancement system (ERCES, formerly ERRCS) 
 
 #### RF basics: decibels, EIRP, path loss and the noise floor
 
-r1 · 1 page
+r2 · 1 page
 
 [![A table of power levels: +46 dBm is 39.8 W, a high-power BDA's composite output; +43 dBm is 20 W; +40 dBm is 10 W; +33 dBm is 2 W; +30 dBm is 1 W, a portable radio; +20 dBm is 0.1 W, a Wi-Fi AP radio, typical; +10 dBm is 10 mW; 0 dBm is 1 mW, 1 mW, the reference; −10 dBm is 0.1 mW; −30 dBm is 1 µW; −60 dBm is 1 nW; −90 dBm is 1 pW; −95 dBm is 0.316 pW, IFC 2021 510 minimum inside the building (needs validation); −100 dBm is 0.1 pW. Three worked steps. EIRP: what the antenna radiates: EIRP equals P sub tx plus G sub ant minus L sub feed; equals 20 dBm plus 4 dBi minus 1 dB; equals 23 dBm. Free-space path loss: L sub fs equals 20 log sub 10 d plus 20 log sub 10 f minus 27.55; equals 20 log sub 10 10 m plus 20 log sub 10 2442 MHz minus 27.55; equals 60.2 dB. Noise floor of a receiver: N equals kT plus 10 log sub 10 B plus NF; equals −173.98 dBm/Hz plus 10 log sub 10 20 MHz plus 7 dB; equals −93.96 dBm. A line chart of free-space path loss from 1 to 50 m: VHF, 174 MHz 17.2 dB at 1 m and 51.2 dB at 50 m; 700 MHz public safety 30.6 dB at 1 m and 64.5 dB at 50 m; Wi-Fi 2.4 GHz 40.2 dB at 1 m and 74.2 dB at 50 m; Wi-Fi 5 GHz 47.3 dB at 1 m and 81.2 dB at 50 m; Wi-Fi 6 GHz 48.7 dB at 1 m and 82.7 dB at 50 m.](sheets/rf-basics.png){ loading=lazy }](sheets/rf-basics-letter.pdf)
 
@@ -357,7 +357,7 @@ Every 3 dB doubles or halves the power and every 10 dB multiplies it by ten, so 
 
 #### Wi-Fi bands and wall loss: 2.4, 5 and 6 GHz
 
-r1 · 1 page
+r2 · 1 page
 
 [![Three strips, one for each Wi-Fi band. Wi-Fi 2.4 GHz: Wi-Fi 2.4 GHz 2400–2483.5 MHz. Wi-Fi 5 GHz (U-NII-1 to U-NII-4): U-NII-1 5150–5250 MHz; U-NII-2A 5250–5350 MHz (DFS); no channels 5350–5470 MHz; U-NII-2C 5470–5725 MHz (DFS); U-NII-3 5725–5850 MHz; U-NII-4 5850–5895 MHz. Wi-Fi 6 GHz (U-NII-5 to U-NII-8): U-NII-5 5925–6425 MHz (standard power with AFC); U-NII-6 6425–6525 MHz; U-NII-7 6525–6875 MHz (standard power with AFC); U-NII-8 6875–7125 MHz. A bar chart of the loss through common building elements at 2442 MHz, 5500 MHz, 6525 MHz: 5/8 in gypsum board (one layer) 1.3 dB, 0.74 dB, 1.09 dB; 5/8 in acoustic ceiling tile 0.18 dB, 0.24 dB, 0.21 dB; 1/4 in clear glass (uncoated) 1.95 dB, 3.28 dB, 2.83 dB; 1-3/4 in solid wood door 0.67 dB, 1.85 dB, 2.06 dB; 3/4 in plywood 6.48 dB, 6.68 dB, 6.84 dB; 3/4 in particleboard 1.71 dB, 1.88 dB, 2.5 dB; 4 in brick wythe (nominal) 2.49 dB, 3.61 dB, 2.95 dB; 4 in concrete wall 8.07 dB, 14.27 dB, 16.03 dB; 8 in concrete wall 14.95 dB, 26.85 dB, 30.49 dB.](sheets/wifi-bands-and-walls.png){ loading=lazy }](sheets/wifi-bands-and-walls-letter.pdf)
 
@@ -414,7 +414,7 @@ A task needs a pixel density at the target; a camera spreads its horizontal pixe
 
 #### Door hardware at a glance: hands and lock functions
 
-r1 · 1 page
+r2 · 1 page
 
 [![Four plan views of a door in a wall, seen from outside: LH, hinges left, swings away from you; RH, hinges right, swings away from you; LHR, hinges left, swings toward you; RHR, hinges right, swings toward you. Table of lock functions: Passage, outside always free, inside always free; Privacy, outside locked by key, button or turn, inside always free; Office or entry, outside locked by key, button or turn, inside always free; Classroom, outside locked by key, button or turn, inside always free; Classroom security, outside locked by key, button or turn, inside always free; Storeroom, outside always locked, inside always free; Exit only (no outside trim), outside always locked, inside always free; Electrified (controller locks and unlocks the outside), outside locked and unlocked by the controller, inside always free; Deadbolt, key both sides, outside always locked, inside key.](sheets/door-hardware-at-a-glance.png){ loading=lazy }](sheets/door-hardware-at-a-glance-letter.pdf)
 
