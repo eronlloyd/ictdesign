@@ -17,7 +17,7 @@ hovering one lights up the whole path from fiber to fiber.
 >>> [row[0] for row in schedule(plan)][:2], check(plan)
 ([1, 1], [])
 >>> strand(a, 14)
-Strand(fiber=14, tube=2, tube_color='Orange', color='Orange', stripe='', port='')
+Strand(fiber=14, tube=2, tube_color='Orange', color='Orange', stripe='', port='', tube_stripe='')
 """
 
 import csv
@@ -217,7 +217,9 @@ class Splitter:
 @dataclass(frozen=True, slots=True)
 class Strand:
     """One fiber of a cable, with its number across the cable, its tube, and the TIA-598 colors
-    of the tube and the fiber (and stripe); ``port`` names a splitter's ``IN`` or ``OUT n``."""
+    of the tube (and its tracer stripe) and the fiber (and stripe); ``port`` names a splitter's
+    ``IN`` or ``OUT n``. Tubes past twelve repeat the twelve colors with a stripe, as fibers
+    do, so tube 13 is Blue with a Black ``tube_stripe``."""
 
     fiber: int  # 1.. across the cable
     tube: int
@@ -225,6 +227,14 @@ class Strand:
     color: str
     stripe: str  # "" when plain
     port: str = ""  # a splitter's "IN" or "OUT 3"; "" on a cable
+    tube_stripe: str = ""  # the tube's tracer stripe; "" when plain and for a splitter
+
+    @property
+    def tube_label(self) -> str:
+        """The tube's color and stripe, as ``Blue/Black``; "" for a splitter."""
+        if not self.tube_color:
+            return ""
+        return f"{self.tube_color}/{self.tube_stripe}" if self.tube_stripe else self.tube_color
 
     @property
     def label(self) -> str:
@@ -263,8 +273,8 @@ def strand(cable: Item, fiber: int) -> Strand:
         return Strand(fiber, 2, "", color, stripe, f"OUT {k}")
     tube = (fiber - 1) // cable.fibers_per_tube + 1
     color, stripe = color_of((fiber - 1) % cable.fibers_per_tube + 1)
-    tube_color, _ = color_of(tube)
-    return Strand(fiber, tube, tube_color, color, stripe)
+    tube_color, tube_stripe = color_of(tube)
+    return Strand(fiber, tube, tube_color, color, stripe, tube_stripe=tube_stripe)
 
 
 @dataclass(frozen=True, slots=True)
@@ -411,7 +421,7 @@ def schedule(plan: SplicePlan) -> list[tuple]:
 
 
 def _tube(s: Strand) -> str:
-    return f"{s.tube} {s.tube_color}" if not s.port else ""
+    return f"{s.tube} {s.tube_label}" if not s.port else ""
 
 
 def _color(s: Strand) -> str:

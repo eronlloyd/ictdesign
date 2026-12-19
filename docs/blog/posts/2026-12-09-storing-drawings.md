@@ -128,7 +128,7 @@ them as they are:
 >>> rev_c.revision.note, rev_c.revision.parent == load("hall-rev-A.json").hash
 ('Cabinet moved to the end of row D', True)
 >>> print(compare("hall-rev-A.json", "hall-rev-C.svg").summary())
-1 change: 0 added, 0 removed, 0 changed, 1 moved; 1452 shapes unchanged.
+1 change: 0 added, 0 removed, 0 changed, 1 moved; 1454 shapes unchanged.
 1. Moved and rotated: AO14 to BD17 (equipment), 9 m right, 2.27 m down; rotated 180°
 ```
 

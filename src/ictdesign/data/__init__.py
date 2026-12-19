@@ -66,6 +66,42 @@ def rows(name: str, table: str) -> list[dict[str, Any]]:
     return found
 
 
+def by_slug(name: str, table: str) -> dict[str, dict[str, Any]]:
+    """The rows of ``[[table]]`` in ``<name>.toml``, keyed by their ``slug``.
+
+    Parameters
+    ----------
+    name
+        The data file's name, without ``.toml``.
+    table
+        The array of tables.
+
+    Returns
+    -------
+    dict[str, dict[str, Any]]
+        Each row under its slug, in file order.
+
+    Raises
+    ------
+    DataError
+        The file has no such rows, a row has no source or no slug, or two rows share a slug.
+
+    Examples
+    --------
+    >>> by_slug("ups", "factor")["aging"]["source"] != ""
+    True
+    """
+    found: dict[str, dict[str, Any]] = {}
+    for i, row in enumerate(rows(name, table), 1):
+        slug = row.get("slug")
+        if not isinstance(slug, str) or not slug:
+            raise DataError(f"{name}.toml: [[{table}]] row {i} has no slug.")
+        if slug in found:
+            raise DataError(f"{name}.toml: [[{table}]] has two rows with slug {slug!r}.")
+        found[slug] = row
+    return found
+
+
 def required(row: dict[str, Any], quantity: str, units: dict[str, float]) -> float:
     """A quantity a row must give, in any one of ``units`` (see ``value``); raises ``DataError``
     naming the row and the quantity when it gives none.
