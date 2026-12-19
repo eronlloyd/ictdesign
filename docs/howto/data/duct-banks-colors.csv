@@ -1,0 +1,9 @@
+id,color,facility,hex,source
+red,Red,"Electric power lines, cables, conduit and lighting cables",#c8102e,APWA Uniform Color Code for marking underground utilities (ANSI Z535.1 colors)
+orange,Orange,"Communication, alarm or signal lines, cables or conduit, and CATV",#ff8200,APWA Uniform Color Code for marking underground utilities (ANSI Z535.1 colors)
+yellow,Yellow,"Gas, oil, steam, petroleum or gaseous materials",#ffd100,APWA Uniform Color Code for marking underground utilities (ANSI Z535.1 colors)
+blue,Blue,Potable water,#0072ce,APWA Uniform Color Code for marking underground utilities (ANSI Z535.1 colors)
+purple,Purple,"Reclaimed water, irrigation and slurry lines",#7d55c7,APWA Uniform Color Code for marking underground utilities (ANSI Z535.1 colors)
+green,Green,Sewers and drain lines,#00843d,APWA Uniform Color Code for marking underground utilities (ANSI Z535.1 colors)
+pink,Pink,Temporary survey markings,#f4a6c6,APWA Uniform Color Code for marking underground utilities (ANSI Z535.1 colors)
+white,White,Proposed excavation,#ffffff,APWA Uniform Color Code for marking underground utilities (ANSI Z535.1 colors)
