@@ -59,6 +59,8 @@ not modeled yet.
 
 - [Schedule a building's door hardware](../howto/door-hardware.md): openings and sets, egress
   and fire door checks, each door against the plan, and the door plan and schedules.
+- [Lock an egress door within the code](../howto/egress-locks.md): magnetic locks, delayed
+  egress, panic hardware and stair re-entry, each package checked against its clause.
 - [Cover a lobby with cameras](../howto/camera-coverage.md): cameras chosen, mounted and
   placed, coverage checked and drawn, the light and the recorder checked, and the camera
   schedule.
