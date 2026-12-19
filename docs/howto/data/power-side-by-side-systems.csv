@@ -1,0 +1,7 @@
+id,system,at_10_m,at_25_m,at_50_m,at_75_m,at_100_m,at_150_m,at_200_m,at_300_m,at_500_m,at_750_m,at_1000_m,source
+s1,"PoE Type 4, Class 8",71.3,71.3,71.3,71.3,71.3,,,,,,,"power.poe, power.limited, power.fmp and power.dc, as the sheet works them"
+s2,"PoE Type 2, Class 4",25.5,25.5,25.5,25.5,25.5,,,,,,,"power.poe, power.limited, power.fmp and power.dc, as the sheet works them"
+s3,"Class 2, 24 V",92.7,49.5,24.7,16.5,12.4,8.2,6.2,4.1,2.5,1.6,1.2,"power.poe, power.limited, power.fmp and power.dc, as the sheet works them"
+s4,"Class 3, 100 V",99.6,99.0,97.9,96.9,95.8,93.7,91.6,71.6,43.0,28.6,21.5,"power.poe, power.limited, power.fmp and power.dc, as the sheet works them"
+s5,Fault managed power,300.0,300.0,300.0,300.0,300.0,300.0,300.0,300.0,300.0,300.0,300.0,"power.poe, power.limited, power.fmp and power.dc, as the sheet works them"
+s6,−48 V DC,933.78,667.93,333.96,222.64,166.98,111.32,83.49,55.66,33.4,22.26,16.7,"power.poe, power.limited, power.fmp and power.dc, as the sheet works them"

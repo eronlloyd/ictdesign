@@ -34,7 +34,7 @@ from dataclasses import dataclass
 from functools import cache
 from typing import Literal
 
-from ..data import rows
+from ..data import by_slug, rows
 from ..errors import ICTDesignError
 
 SPLITTER_REFLECTANCE_DB = -40.0  # G.671 clause 6.5: maximum, for every split
@@ -325,7 +325,7 @@ def pon_splitters() -> tuple[PonSplitter, ...]:
 
 @cache
 def _allowances() -> dict[str, dict]:
-    return {r["slug"]: r for r in rows("components", "loss_allowance")}
+    return by_slug("components", "loss_allowance")
 
 
 def loss_allowance(slug: str) -> tuple[float, float]:
