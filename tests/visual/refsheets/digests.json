@@ -363,6 +363,15 @@
     "letter": "a2b546fe74767f9af28e2f9176fbb90f2c0928225b87673803ce1b979efbaf2d",
     "a4": "8c5d0440ce8c633de44160bfdea85173b8863b1cebf62ac3b8746610e422f713"
   },
+  "split-plans": {
+    "wide": "82a9b58c6c44d97a50c2ac42a4ff227237c1eef9717781a77b409509b66cc5f0",
+    "letter": "e833f477cc0bd11af6deb90f07a534103d228f7d737740994c46479774daccb3",
+    "a4": "0a3fc7fb7a364adf3f79cae46b6c36ab83d9ef3ce24c11c1df4087e4e6932d72"
+  },
+  "split-plans/32": {
+    "letter": "5f85a5c5124b126a17ca6656f8ee20737d78c332aa3dd9115030e143ce385c78",
+    "a4": "87a1e73670acc4bf64541c0f01d97b1b8961e8c0d5e8e392b28aa161b3e1393d"
+  },
   "telco-console": {
     "wide": "9e44c492f6d3db5a2874fa3eb18ce594ca47f7828df394c25f5eb5445fae8e0a",
     "letter": "8b2422c62315bddf26c122a82b8f07c7b763c4b8ab3902537275c673f35a6af6",
@@ -407,6 +416,15 @@
   "tray-fill-and-spans/12a": {
     "letter": "8280aedb618ead01f6c77b02cb27e0c34841f8a632f3eae2ef584391864de3c2",
     "a4": "2dea859d6be440a8c1fb7990136a69c16416654fc92d72a76ef23e49fd6059d5"
+  },
+  "units-for-ict": {
+    "wide": "7d0cbbffc0be5c43377c692b70b2046c59d6d729a375bcca7765a049ea07183f",
+    "letter": "8292865d44767a402ffaec40e85e36ac1b52a08405a5f1cfc54bba5679545be4",
+    "a4": "9482f1cbcf385012878e1a86b3efd8ba8c32f8bb6842b592f407b5d575b6f552"
+  },
+  "units-for-ict/26awg": {
+    "letter": "96c7a27a370aadfeceb3ca90b88d908d8ecb637acd04fb9524e85385e1c6f5f7",
+    "a4": "80822af0c77e8b03e7442acaebe417f4afe6c2fbff523ff51b25cf0e4d36fe8d"
   },
   "ups-topologies": {
     "wide": "ae7e2312d6b88a166c2aac2cb423e1908cef8a33b290f84b69e04ba1f9f03f5a",

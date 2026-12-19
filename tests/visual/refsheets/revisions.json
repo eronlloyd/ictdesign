@@ -163,6 +163,10 @@
     "revision": 1,
     "digest": "84b0ae1b5fb6776c5422af2396cc0f8b087a124f3bc40dc9599c20e59c0bf66a"
   },
+  "split-plans": {
+    "revision": 1,
+    "digest": "82a9b58c6c44d97a50c2ac42a4ff227237c1eef9717781a77b409509b66cc5f0"
+  },
   "telco-console": {
     "revision": 1,
     "digest": "9e44c492f6d3db5a2874fa3eb18ce594ca47f7828df394c25f5eb5445fae8e0a"
@@ -182,6 +186,10 @@
   "tray-fill-and-spans": {
     "revision": 1,
     "digest": "49ee68198de90127aabcdba76b04283dfd1afb5fd05def07fd55f95f45c88635"
+  },
+  "units-for-ict": {
+    "revision": 1,
+    "digest": "7d0cbbffc0be5c43377c692b70b2046c59d6d729a375bcca7765a049ea07183f"
   },
   "ups-topologies": {
     "revision": 1,

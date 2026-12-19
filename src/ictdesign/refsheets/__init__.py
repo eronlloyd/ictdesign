@@ -10,7 +10,7 @@ is the 1200 × 630 px picture a page shows when it is shared, as each blog post'
 ``ReleaseCard`` is a release announcement's, its highlights in labeled drawings.
 
 >>> len(SHEETS), sorted(SHEETS)[:3]
-(50, ['25-pair-color-code', 'bend-radius', 'breakouts'])
+(52, ['25-pair-color-code', 'bend-radius', 'breakouts'])
 >>> sheet("rj45-pinouts").formats
 ('wide', 'letter', 'a4')
 """
@@ -64,6 +64,7 @@ from .poe import poe_at_a_glance
 from .poe_bundles import poe_bundle_limits
 from .polarity import mpo_polarity
 from .pon import pon_at_a_glance
+from .pon_splits import split_plans
 from .rf_basics import rf_basics
 from .rj45 import rj45_pinouts
 from .seating import seating_and_access
@@ -73,6 +74,7 @@ from .subnetting import ipv4_subnetting
 from .telco import pair_25_color_code, telco_console
 from .tray_sizes import cable_tray_sizes
 from .tray_spans import tray_fill_and_spans
+from .units_sheet import units_for_ict
 from .ups_sheet import ups_topologies
 from .wdm import dwdm_grids, wavelength_bands
 from .wifi import wifi_bands_and_walls
@@ -128,6 +130,8 @@ SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
     "conduit-pulling": conduit_pulling,
     "tray-fill-and-spans": tray_fill_and_spans,
     "working-clearances": working_clearances,
+    "split-plans": split_plans,
+    "units-for-ict": units_for_ict,
 }
 
 
@@ -192,4 +196,6 @@ __all__ = [
     "conduit_pulling",
     "tray_fill_and_spans",
     "working_clearances",
+    "split_plans",
+    "units_for_ict",
 ]  # fmt: skip

@@ -496,6 +496,19 @@ GPON and XGS-PON can share one fiber once GPON's upstream keeps to the narrow 12
 - **Data:** [JSON](../howto/data/pon-at-a-glance.json) · [Optical path loss classes CSV](../howto/data/pon-at-a-glance-classes.csv)
 - **To be verified:** ITU-T G.984.2 and G.9807.1 class tables (#374)
 
+#### PON split plans and loss: centralized and cascaded, to 32 and 64
+
+r1 · 1 page
+
+[![Table of PON split plans with the worst ONT's loss and its margin against GPON B+, GPON C+, XGS-PON N1 (up): 1:32, 32 ONTs, 24.4 dB, margins +3.6 dB, +7.6 dB, +3.7 dB; 1:64, 64 ONTs, 27.8 dB, margins +0.2 dB, +4.2 dB, +0.3 dB; 1:2 → 1:16, 32 ONTs, 26.1 dB, margins +1.9 dB, +5.9 dB, +2.0 dB; 1:4 → 1:8, 32 ONTs, 26.1 dB, margins +1.9 dB, +5.9 dB, +2.0 dB; 1:8 → 1:4, 32 ONTs, 26.1 dB, margins +1.9 dB, +5.9 dB, +2.0 dB; 1:8 → 1:8, 64 ONTs, 29.3 dB, margins -1.3 dB, +2.7 dB, -1.2 dB. Bar chart of the margins. Table of splitter loss: 1:2 3.9 dB; 1:4 7.4 dB; 1:8 10.6 dB; 1:16 14.1 dB; 1:32 17.5 dB; 1:64 20.9 dB.](sheets/split-plans.png){ loading=lazy }](sheets/split-plans-letter.pdf)
+
+A split plan divides one OLT port among 32 or 64 homes, in one splitter or in a cascade. The splits cost nearly the same either way; what decides the plan is the margin the farthest home has left in the optics' class.
+
+- **Print:** [PDF, US Letter](sheets/split-plans-letter.pdf) · [PDF, ISO A4](sheets/split-plans-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/split-plans.png) · [SVG](sheets/split-plans.svg)
+- **Data:** [JSON](../howto/data/split-plans.json) · [PON split plans and the worst ONT's margin CSV](../howto/data/split-plans-plans.csv)
+- **To be verified:** ITU-T G.984.2, G.9807.1 classes and G.671 splitter limits (#374)
+
 ### Power
 
 #### -48 V DC plants: the voltage window and feed reach
@@ -632,6 +645,19 @@ Each identifier is built from the one before it, space to rack to panel to port,
 - **Share:** [PNG, 1920 × 1080](sheets/tia-606-identifiers.png) · [SVG](sheets/tia-606-identifiers.svg)
 - **Data:** [JSON](../howto/data/tia-606-identifiers.json) · [Identifier forms CSV](../howto/data/tia-606-identifiers-forms.csv)
 - **To be verified:** ANSI/TIA-606, the edition the project names (606-C and 606-D keep the same delimiters) (#571)
+
+#### Units for ICT: AWG and mm², trade sizes, decibels and conversions
+
+r1 · 1 page
+
+[![Table of AWG sizes: 26 AWG, 0.129 mm², 0.405 mm, 134 Ω/km, —; 24 AWG, 0.205 mm², 0.511 mm, 84.2 Ω/km, —; 23 AWG, 0.258 mm², 0.573 mm, 66.8 Ω/km, —; 22 AWG, 0.326 mm², 0.644 mm, 53 Ω/km, —; 18 AWG, 0.823 mm², 1.02 mm, 20.9 Ω/km, 0.75 mm²; 16 AWG, 1.31 mm², 1.29 mm, 13.2 Ω/km, 1.5 mm²; 14 AWG, 2.08 mm², 1.63 mm, 8.29 Ω/km, 2.5 mm²; 12 AWG, 3.31 mm², 2.05 mm, 5.21 Ω/km, 4 mm²; 10 AWG, 5.26 mm², 2.59 mm, 3.28 Ω/km, 6 mm²; 8 AWG, 8.37 mm², 3.26 mm, 2.1 Ω/km, 10 mm²; 6 AWG, 13.3 mm², 4.12 mm, 1.32 Ω/km, 16 mm²; 4 AWG, 21.2 mm², 5.19 mm, 0.831 Ω/km, 25 mm²; 2 AWG, 33.6 mm², 6.54 mm, 0.523 Ω/km, 35 mm²; 1/0 AWG, 53.5 mm², 8.25 mm, 0.329 Ω/km, 50 mm². Conduit trade sizes and metric designators: 1/2 is 16; 3/4 is 21; 1 is 27; 1-1/4 is 35; 1-1/2 is 41; 2 is 53; 2-1/2 is 63; 3 is 78; 3-1/2 is 91; 4 is 103; 5 is 129; 6 is 155. Decibels: 1 dB × 1.26; 3 dB × 2.00; 6 dB × 3.98; 10 dB × 10; 20 dB × 100; 30 dB × 1,000. dBm: -30 dBm 1 µW; 0 dBm 1 mW; 10 dBm 10 mW; 20 dBm 100 mW; 30 dBm 1 W; 40 dBm 10 W. Conversions: 1 in = 25.4 mm; 1 ft = 0.3048 m; 1 lb/ft = 1.488 kg/m; 1 lbf = 4.45 N; 1 in² = 645.16 mm²; 1 lb = 0.454 kg; 1 US gal = 3.785 L; 1 W = 3.412 BTU/h.](sheets/units-for-ict.png){ loading=lazy }](sheets/units-for-ict-letter.pdf)
+
+The conversions a designer reaches for most: wire gauges in mm² and ohms, conduit trade sizes in metric designators, and decibels as power.
+
+- **Print:** [PDF, US Letter](sheets/units-for-ict-letter.pdf) · [PDF, ISO A4](sheets/units-for-ict-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/units-for-ict.png) · [SVG](sheets/units-for-ict.svg)
+- **Data:** [JSON](../howto/data/units-for-ict.json) · [AWG sizes CSV](../howto/data/units-for-ict-awg.csv)
+- **To be verified:** NEC 300.1(C) and NIST SP 811 conversions
 
 ### Physical security and A/V
 
