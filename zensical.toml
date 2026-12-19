@@ -285,6 +285,7 @@ nav = [
       { "network.pon.osp_views" = "reference/network/pon/osp_views.md" },
       { "network.pon.planner" = "reference/network/pon/planner.md" },
       { "network.pon.reach" = "reference/network/pon/reach.md" },
+      { "network.pon.records" = "reference/network/pon/records.md" },
       { "network.pon.text" = "reference/network/pon/text.md" },
       { "network.pon.tree" = "reference/network/pon/tree.md" },
       { "network.pon.wavelengths" = "reference/network/pon/wavelengths.md" },
