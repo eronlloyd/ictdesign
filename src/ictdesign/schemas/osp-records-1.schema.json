@@ -1,21 +1,18 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ictdesign.dev/schemas/ftth-records-1.schema.json",
-  "title": "ictdesign ftth-records, schema 1",
-  "description": "An FTTH design's records (see the module): the PON class, the site's ``crs`` and ``origin_m`` (``spaces.site.Site``), and its cables, FATs, FDHs, splice cases, splitters and ONTs.",
+  "$id": "https://ictdesign.dev/schemas/osp-records-1.schema.json",
+  "title": "ictdesign osp-records, schema 1",
+  "description": "A site's outside plant as records (see the module): the site's ``crs`` and ``origin_m`` (``spaces.site.Site``), its ``cables`` and ``enclosures``, and for a PON its class (``pon_class``, \"\" for none), ``splitters`` and ``onts``.",
   "type": "object",
   "properties": {
     "format": {
       "enum": [
-        "ictdesign.ftth-records",
-        "ictdesigntools.ftth-records"
+        "ictdesign.osp-records",
+        "ictdesigntools.osp-records"
       ]
     },
     "schema": {
       "const": 1
-    },
-    "pon_class": {
-      "type": "string"
     },
     "crs": {
       "type": "string"
@@ -39,23 +36,14 @@
         "$ref": "#/$defs/CableRecord"
       }
     },
-    "fats": {
+    "enclosures": {
       "type": "array",
       "items": {
-        "$ref": "#/$defs/FatRecord"
+        "$ref": "#/$defs/EnclosureRecord"
       }
     },
-    "fdhs": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/FdhRecord"
-      }
-    },
-    "splice_cases": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/SpliceCaseRecord"
-      }
+    "pon_class": {
+      "type": "string"
     },
     "splitters": {
       "type": "array",
@@ -72,15 +60,14 @@
   },
   "required": [
     "format",
-    "schema",
-    "pon_class"
+    "schema"
   ],
   "additionalProperties": false,
   "$defs": {
     "CableRecord": {
       "type": "object",
       "title": "CableRecord",
-      "description": "A cable: its ``id`` and ``name``; its ``level``; where it starts (``a``) and ends (``b``), by name; its fiber count (``fibers``) and ``working`` fibers; its ``length_m`` with slack; the cable it is spliced onto (``parent``, \"\" for none); the FATs it serves on its way (``fats``); and its route (``points``, mm, from ``a``).",
+      "description": "A cable: its ``id`` and ``name``; its ``level`` (one of ``LEVELS``); where it starts (``a``) and ends (``b``), by name; its fiber count (``fibers``) and ``working`` fibers (0: not counted); its ``length_m`` (with slack); its cable type (``cable_type``, a row of ``cabling.osp.osp_cables``, \"\" for none named); the cable it is spliced onto (``parent``, \"\" for none); the enclosures it serves on its way (``serves``); and its route (``points``, mm, from ``a``).",
       "properties": {
         "id": {
           "type": "string"
@@ -89,13 +76,7 @@
           "type": "string"
         },
         "level": {
-          "type": "string",
-          "enum": [
-            "F1",
-            "F2",
-            "distribution",
-            "drop"
-          ]
+          "type": "string"
         },
         "a": {
           "type": "string"
@@ -106,16 +87,19 @@
         "fibers": {
           "type": "integer"
         },
+        "length_m": {
+          "type": "number"
+        },
         "working": {
           "type": "integer"
         },
-        "length_m": {
-          "type": "number"
+        "cable_type": {
+          "type": "string"
         },
         "parent": {
           "type": "string"
         },
-        "fats": {
+        "serves": {
           "type": "array",
           "items": {
             "type": "string"
@@ -145,20 +129,22 @@
         "a",
         "b",
         "fibers",
-        "working",
         "length_m"
       ],
       "additionalProperties": false
     },
-    "FatRecord": {
+    "EnclosureRecord": {
       "type": "object",
-      "title": "FatRecord",
-      "description": "A fiber access terminal: its ``id`` and ``name``, its ``point`` (mm), the ``street`` it stands on, its ``fdh`` and the ``parcels`` it serves, port 1 on.",
+      "title": "EnclosureRecord",
+      "description": "An enclosure: its ``id`` and ``name``; its ``kind`` (one of ``ENCLOSURE_KINDS``); its ``point`` (mm); where it stands (``at``: a structure or pole, or a street); its type (``enclosure_type``, a row of ``data/enclosures.toml``, \"\" for none named); the enclosure that feeds it (``parent``: a FAT's FDH, an FDH's splice case); what it serves (``serves``: a FAT's parcels, port 1 on, an FDH's FATs, a splice case's FDHs); its ``splitters``; and the splices made in it (``splices``, 0: not counted).",
       "properties": {
         "id": {
           "type": "string"
         },
         "name": {
+          "type": "string"
+        },
+        "kind": {
           "type": "string"
         },
         "point": {
@@ -174,56 +160,16 @@
           "minItems": 2,
           "maxItems": 2
         },
-        "street": {
+        "at": {
           "type": "string"
         },
-        "fdh": {
+        "enclosure_type": {
           "type": "string"
         },
-        "parcels": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        }
-      },
-      "required": [
-        "id",
-        "name",
-        "point",
-        "street",
-        "fdh"
-      ],
-      "additionalProperties": false
-    },
-    "FdhRecord": {
-      "type": "object",
-      "title": "FdhRecord",
-      "description": "A fiber distribution hub: its ``id`` and ``name``, its ``point`` (mm), the ``splice_case`` its F2 comes from, its ``fats`` and its ``splitters``.",
-      "properties": {
-        "id": {
+        "parent": {
           "type": "string"
         },
-        "name": {
-          "type": "string"
-        },
-        "point": {
-          "type": "array",
-          "prefixItems": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "number"
-            }
-          ],
-          "minItems": 2,
-          "maxItems": 2
-        },
-        "splice_case": {
-          "type": "string"
-        },
-        "fats": {
+        "serves": {
           "type": "array",
           "items": {
             "type": "string"
@@ -234,20 +180,23 @@
           "items": {
             "type": "string"
           }
+        },
+        "splices": {
+          "type": "integer"
         }
       },
       "required": [
         "id",
         "name",
-        "point",
-        "splice_case"
+        "kind",
+        "point"
       ],
       "additionalProperties": false
     },
     "OntRecord": {
       "type": "object",
       "title": "OntRecord",
-      "description": "An ONT at a parcel: its ``id`` and ``name``; the ``parcel`` (by id), its ``address`` and its centroid (``point``, mm); its ``fat`` and ``fat_port``; its ``fdh``, ``splitter`` and ``output``; its ``olt_port``; its fiber ``length_m`` from the OLT; its downstream worst-case loss (``max_loss_db``) and margin over the receiver's sensitivity (``margin_db``); and its addresses (``ip``, ``ip6``, ``wan``, ``prefix``).",
+      "description": "A PON ONT at a parcel: its ``id`` and ``name``; the ``parcel`` (by id), its ``address`` and its centroid (``point``, mm); its ``fat`` and ``fat_port``; its ``fdh``, ``splitter`` and ``output``; its ``olt_port``; its fiber ``length_m`` from the OLT; its downstream worst-case loss (``max_loss_db``) and margin over the receiver's sensitivity (``margin_db``); and its addresses (``ip``, ``ip6``, ``wan``, ``prefix``).",
       "properties": {
         "id": {
           "type": "string"
@@ -344,48 +293,10 @@
       ],
       "additionalProperties": false
     },
-    "SpliceCaseRecord": {
-      "type": "object",
-      "title": "SpliceCaseRecord",
-      "description": "A splice case: its ``id`` and ``name``, its ``point`` (mm) and the ``fdhs`` it feeds.",
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "name": {
-          "type": "string"
-        },
-        "point": {
-          "type": "array",
-          "prefixItems": [
-            {
-              "type": "number"
-            },
-            {
-              "type": "number"
-            }
-          ],
-          "minItems": 2,
-          "maxItems": 2
-        },
-        "fdhs": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        }
-      },
-      "required": [
-        "id",
-        "name",
-        "point"
-      ],
-      "additionalProperties": false
-    },
     "SplitterRecord": {
       "type": "object",
       "title": "SplitterRecord",
-      "description": "A splitter in a hub: its ``id`` and ``name``, its ``fdh``, its ratio (``split``, the outputs of a 1:n splitter), the OLT port it hangs on (``olt_port``), the ONTs on its outputs (``onts``, output 1 on) and its port's fixed attenuator (``attenuator_db``).",
+      "description": "A PON splitter in a hub: its ``id`` and ``name``, its ``fdh``, its ratio (``split``, the outputs of a 1:n splitter), the OLT port it hangs on (``olt_port``), the ONTs on its outputs (``onts``, output 1 on) and its port's fixed attenuator (``attenuator_db``).",
       "properties": {
         "id": {
           "type": "string"
