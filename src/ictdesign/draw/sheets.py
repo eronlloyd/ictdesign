@@ -1332,9 +1332,10 @@ def notes_block(title: str, notes: list[str], x: float, y: float, width: float,
 
 
 def keynotes_block(notes: list[Keynote], x: float, y: float, width: float,
-                   size: float = 2.0) -> tuple[list, float]:  # fmt: skip
-    """A sheet's keynote list under a title: each key in a hexagon, its text wrapped beside it
-    and its spec section after it; with the height it takes."""
+                   size: float = 2.0, shape: str = "hexagon") -> tuple[list, float]:  # fmt: skip
+    """A sheet's keynote list under a title: each key in its tag ``shape`` (a hexagon unless
+    the set says otherwise), its text wrapped beside it and its spec section after it; with
+    the height it takes."""
     from .tags import Placed, Tag, _half
 
     out: list = [Text(x, y + size * 0.8, "KEYNOTES", size * 1.25, color=INK, anchor="start",
@@ -1342,7 +1343,7 @@ def keynotes_block(notes: list[Keynote], x: float, y: float, width: float,
     yy = y + size * 2.6
     hang = size * 6.0
     for n in notes:
-        tag = Tag((0, 0), n.key, "hexagon", "notes")
+        tag = Tag((0, 0), n.key, shape, "notes")
         hw, hh = _half(tag, size)
         out += printable(Placed(tag, (x + hw, yy), hw, hh, size, False).shapes())
         text = f"{n.text} (Section {n.spec})" if n.spec else n.text
@@ -1508,6 +1509,7 @@ class SheetSet:
     system: str = ""  # the scales views pick from; the paper's when empty
     order: str = ""  # disciplines first, in this order (``"TEM"``); then the UDS order
     keynotes: KeynoteRegister | None = None  # the set's keynotes (draw.keynotes)
+    keynote_shape: str = "hexagon"  # the frame of every keynote tag: a draw.tags.SHAPES name
     pens: PenTable | None = None  # the pens lines print in (draw.pens); widths as drawn if None
     general_number: str = ""  # the general notes, symbols and abbreviations sheet; none if ""
     general_notes: list[str] = field(default_factory=list)  # notes that hold on every sheet
@@ -1518,6 +1520,11 @@ class SheetSet:
     def __post_init__(self):
         self.paper = paper(self.paper)
         self.system = self.system or self.paper.system
+        from .tags import SHAPES
+
+        if self.keynote_shape not in SHAPES:
+            raise SheetError(f"keynote_shape must be one of {', '.join(SHAPES)}, not "
+                                 f"{self.keynote_shape!r}.")  # fmt: skip
 
     # geometry of a page
     @property
@@ -1690,7 +1697,7 @@ class SheetSet:
         if self.keynotes and any(v.keynote_refs() for v in views):
             from .tags import Placed, Tag, _half
 
-            tag = Tag((0, 0), "T1", "hexagon", "notes")
+            tag = Tag((0, 0), "T1", self.keynote_shape, "notes")
             hw, hh = _half(tag, 2.0)
             found["Keynote: see the keynotes on the sheet"] = printable(
                 Placed(tag, (hw, 0.0), hw, hh, 2.0, False).shapes())  # fmt: skip
@@ -1772,7 +1779,8 @@ class SheetSet:
             refs = v.keynote_refs()
             if refs:
                 vt, _, _ = v.transform(self.system)
-                d.add(*draw_tags(refs, vt.apply))
+                notes = {n.key: n.text for n in self.keynotes} if self.keynotes else None
+                d.add(*draw_tags(refs, vt.apply, notes=notes, shape=self.keynote_shape))
             if v.marks:
                 vt, _, _ = v.transform(self.system)
                 targets = self.targets()
@@ -1803,7 +1811,7 @@ class SheetSet:
             ny += h + 6
         used = keynote_list(self.keynotes, self.sheet_keynotes(sheet)) if self.keynotes else []
         if used:
-            shapes, h = keynotes_block(used, nx, ny, nw - 4)
+            shapes, h = keynotes_block(used, nx, ny, nw - 4, shape=self.keynote_shape)
             d.add(*shapes)
             ny += h + 6
         if sheet.legend:
