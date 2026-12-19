@@ -428,3 +428,71 @@ with the bill of materials. Each sheet has its title block, with the notice
 ![Sheet T-601: the pathway schematic on an ARCH D sheet with its view title, the sheet note that it is not to scale, and the title block with the notice © 2026 ictdesign.dev · CC BY 4.0](images/osp-sheet-t601.svg)
 
 `ss.pdf()` writes the set as one PDF, a page a sheet, with the notice in its metadata too.
+
+## Define a PON on the plant
+
+A [`SitePon`](../reference/network/pon/osp.md) puts a passive optical network on the same
+site: an OLT in HQ, a splitter at the hand hole HH-1 fed over F-1, a second splitter in the
+cabinet FDH-1 fed over F-2, and ONTs at the Shop and on pole P-2. Each part names the cables
+that carry its feed, so its fiber is measured along their length marks, with the slack coiled
+on the way. Each run is spliced at both ends, where it changes cables, and at every reel
+break it passes:
+
+```pycon
+>>> from ictdesign.network.pon.osp import Olt, Ont, SitePon, Splitter, budgets, check, runs
+>>> pon = SitePon(
+...     [Olt("OLT-1", "HQ", ports=16, pon_class="xgs-pon-n1")],
+...     [
+...         Splitter("SP-1", "HH-1", "OLT-1/1", ("F-1",), split="1:8"),
+...         Splitter("SP-2", "FDH-1", "OLT-1/2", ("F-2",), split="1:32"),
+...     ],
+...     [
+...         Ont("ONT-1", "Shop", "SP-1/1", ("F-1",), drop_m=20),
+...         Ont("ONT-2", "P-2", "SP-1/2", ("F-1",), drop_m=40),
+...     ],
+... )
+>>> check(site, pon)
+[]
+>>> [(r.name, r.a, r.b, r.length_m, r.splices) for r in runs(site, pon)]
+[('SP-1', 'HQ', 'HH-1', 170.0, 2), ('SP-2', 'HQ', 'FDH-1', 80.0, 2), ('ONT-1', 'HH-1', 'Shop', 210.0, 2), ('ONT-2', 'HH-1', 'P-2', 150.0, 2)]
+```
+
+`odns` turns each lit OLT port into an [ODN](../reference/network/pon/odn.md), so every
+analysis of [`network.pon`](../reference/network/pon.md) runs on it. `budgets` gives
+each ONT's power budget against its OLT's class:
+
+```pycon
+>>> {
+...     name: (b.length_m, round(b.max_loss_db, 2), round(b.min_loss_db, 2))
+...     for name, b in budgets(site, pon).items()
+... }
+{'ONT-1': (380.0, 17.18, 8.2), 'ONT-2': (320.0, 17.15, 8.2)}
+```
+
+## Draw the PON on its own layer
+
+The pathway schematic draws its content as layers: `pathways`, `cables`, `pon` and
+`checks`. Each is a layer of its own in SVG, PDF and DXF, so a viewer shows and hides them
+one by one, and `layers` picks the ones to draw. With the PON, each OLT, splitter and ONT is
+written under its place with what feeds it, and each lit OLT port's fibers are traced in a
+color of their own along the pathways they ride:
+
+```pycon
+>>> d = pathway_schematic(site, pon=pon)
+```
+
+<!-- output: d as osp-pon-schematic.svg -->
+![The pathway schematic with the PON layer on: OLT-1 under HQ, SP-1 1:8 at HH-1 fed from OLT-1/1, SP-2 1:32 at FDH-1 fed from OLT-1/2, ONT-1 at the Shop and ONT-2 at P-2, with OLT-1/1's fibers traced in blue along D-1 to D-4 and the spans, and OLT-1/2's in green along D-1 and D-5](images/osp-pon-schematic.svg)
+
+Draw only the `pon` layer (the pathways are always drawn) and the cable names, closures, slack
+and checks go, so the network reads alone:
+
+```pycon
+>>> d = pathway_schematic(site, pon=pon, layers=("pon",))
+```
+
+<!-- output: d as osp-pon-layer.svg -->
+![The same schematic with only the pathways and the PON layer: the places, the pathways with their ducts and lengths, the OLT, splitters and ONTs and the two ports' traces](images/osp-pon-layer.svg)
+
+`sheet_set(site, project, pon=pon)` draws the PON on the set's pathway schematic, where the
+PDF switches each layer on and off.

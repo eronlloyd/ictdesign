@@ -280,6 +280,7 @@ nav = [
       { "network.pon.ftth_views" = "reference/network/pon/ftth_views.md" },
       { "network.pon.odn" = "reference/network/pon/odn.md" },
       { "network.pon.orl" = "reference/network/pon/orl.md" },
+      { "network.pon.osp" = "reference/network/pon/osp.md" },
       { "network.pon.planner" = "reference/network/pon/planner.md" },
       { "network.pon.reach" = "reference/network/pon/reach.md" },
       { "network.pon.text" = "reference/network/pon/text.md" },
