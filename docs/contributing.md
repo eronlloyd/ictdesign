@@ -187,9 +187,9 @@ for docs, posts and data rows.
   names are unique) rather than `len(PRESETS) == 41`, which breaks when a row is added.
 - **Find, don't list.** A test that covers every data file or every tool discovers them, so a
   new one is covered without editing a shared list.
-- **Contracts change on purpose.** `tests/contracts/mcp.json` holds what an MCP client sees:
-  each tool's input and output schema, the resources and prompts, and the table, rule and
-  model names. A change fails `tests/test_contracts.py` until you rewrite it with
+- **Contracts change on purpose.** `tests/contracts/mcp/` holds what an MCP client sees:
+  each tool's input and output schema in `tools/<name>.json`, and the resources, prompts and
+  the table, rule and model names in `server.json`. A change fails `tests/test_contracts.py` until you rewrite it with
   `ICTDESIGN_UPDATE_CONTRACTS=1 uv run pytest tests/test_contracts.py` and add a changelog
   fragment that says what changed for users. The saved models' JSON schemas in
   `src/ictdesign/schemas/` are their own snapshot, checked by `tests/test_serialize.py`.

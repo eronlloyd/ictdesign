@@ -675,6 +675,64 @@ UPS isn't on any sheet, so it stays off the list. Keep the project's whole list 
 `abbreviations` and each set prints the part it needs. Give the set a `Sheet` with the general
 sheet's number to title it yourself or to add views to it.
 
+## Specification sections
+
+Notes, keynotes and schedules point to the project manual by section number, cited and never
+quoted: "label to Section 27 05 53". [`draw.specs`](../reference/draw/specs.md) reads a number
+however it was typed and writes it the CSI MasterFormat way, and finds the numbers a text cites.
+Give the set the project's `specs` (number and title, from its own specification; the library
+holds no titles) and the general sheet lists every section the set cites: in a general note, in
+any text on a page, or as a keynote's `spec`. `check` reports a keynote whose section is no
+MasterFormat number, and a section cited that the project's list doesn't hold.
+`spec_column` is the schedule column that cites each row's section:
+
+```pycon
+>>> from ictdesign.draw import Drawing, Rect, Text
+>>> from ictdesign.draw.keynotes import KeynoteRegister
+>>> from ictdesign.draw.sheets import Project, Sheet, SheetSet, Table, View
+>>> from ictdesign.draw.specs import find_specs, spec_column, spec_number
+>>> spec_number("271300"), find_specs("Fire stop every sleeve (07 84 00).")
+('27 13 00', ['07 84 00'])
+>>> plan = Drawing().add(
+...     Rect(0, 0, 19200, 13200, stroke="#000", width=50.0),
+...     Text(9600, 6600, "Label each cable to 27 05 53", 400),
+... )
+>>> notes = KeynoteRegister().add("T1", "Ladder rack, 300 mm wide", "27 05 28")
+>>> ss = SheetSet(
+...     Project("Example data center"),
+...     [],
+...     cover=False,
+...     index_number="",
+...     general_number="T-002",
+...     general_notes=["Fire stop every penetration (07 84 00)."],
+...     keynotes=notes,
+...     specs={
+...         "27 05 28": "Pathways for communications systems",
+...         "27 05 53": "Identification for communications systems",
+...         "27 13 00": "Communications backbone cabling",
+...     },
+... )
+>>> ss.sheets.append(
+...     Sheet("T-101", "Floor plan", [View(plan, ss.split(notes=True)[0], "1:100", "Floor plan", "1")])
+... )
+>>> ss.specs_used()
+{'07 84 00': '', '27 05 28': 'Pathways for communications systems', '27 05 53': 'Identification for communications systems'}
+>>> [p.message for p in ss.check() if p.kind == "specs"]
+["Section 07 84 00 is cited but is not in the project's specification sections."]
+>>> cables = Table.from_records("Cable schedule", [spec_column()], [{"spec": "27 13 00"}])
+>>> cables.rows
+[('27 13 00',)]
+>>> specs_page = ss.pages()[0]
+
+```
+
+<!-- output: specs_page as sheet-specs.svg -->
+![Sheet T-002 with the general note on fire stopping and, under it, the specification sections it and the plan cite: 07 84 00 with no title, 27 05 28 Pathways and 27 05 53 Identification](images/sheet-specs.svg)
+
+Section 07 84 00 is in Division 07, which isn't the project's telecommunications manual here,
+so the table leaves its title blank and `check` warns: add it to `specs` or cite it in words.
+The titles in this example are the user's to give; check them against the project manual.
+
 ## Checking the set
 
 `check` finds what would be wrong on paper: a sheet number that isn't a UDS number, repeated
