@@ -37,6 +37,9 @@ package covers.
 - [Route cables through a data hall's trays](tray-routing.md): each cable's route through the
   trays, the fill of every stretch, dense and overfilled trays found, the plan shaded by fill
   and a cable schedule.
+- [Work with a pathway system](pathway-systems.md): name a room's trays as systems, pick their
+  sections like a list, color the plan by system, keep routes inside one, write them to IFC as
+  distribution systems and edit them in place.
 - [Count what a room's trays are made of](pathway-assemblies.md): every straight section,
   fitting and support as an assembly of its parts, field-made or prefabricated turns, and one
   bill of materials drawn as a schedule.
@@ -123,6 +126,8 @@ package covers.
   display wall's elevation, and the room schedule.
 - [Place microphones and check for feedback](av-microphones.md): pickup zones over the seats,
   the seats no microphone reaches, and potential against needed acoustic gain.
+- [Check an A/V system's signal flow and label its cables](av-signal-flow.md): ports by
+  signal, links checked for direction, transport and length, and labels for both cable ends.
 - [Draw equipment for a live page](live-equipment.md): ports and lights that change state,
   ports as connection points with connections checked, cords that hang to their length,
   device screens, and one part redrawn for a page to swap.
