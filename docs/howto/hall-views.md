@@ -1,3 +1,8 @@
+---
+index: 80
+summary: "pathway tiers, lights and sprinklers, aisle containment, coordination zones that follow their spaces, height checks, row elevations and sections."
+---
+
 # Coordinate a data hall in height
 
 A floor plan shows where things stand. This recipe shows how high they are and whether they

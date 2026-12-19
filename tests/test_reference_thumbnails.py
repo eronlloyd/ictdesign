@@ -48,3 +48,10 @@ def test_a_thumbnail_fits_its_drawing_inside_the_padding():
     box = Drawing().add(*d.items[1:]).bounds()
     assert round(box[0], 9) == thumbs.PAD_MM and round(box[2], 9) == thumbs.WIDTH_MM - thumbs.PAD_MM
     assert round((box[1] + box[3]) / 2, 9) == thumbs.HEIGHT_MM / 2  # centered in height
+
+
+def test_the_area_cards_are_written_from_the_script():
+    script = _script(ROOT / "scripts" / "docs_reference.py")
+    assert list(script.CARDS) == script.AREAS
+    text = INDEX.read_text(encoding="utf-8")
+    assert script.index_page(text) == text, "Run: uv run python scripts/docs_reference.py"
