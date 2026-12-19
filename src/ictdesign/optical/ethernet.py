@@ -215,7 +215,8 @@ def decode(name: str) -> Name:
 def breakouts(name: str) -> list[tuple[int, Pmd]]:
     """The PMDs a parallel PMD splits into on a breakout cable, as (how many, PMD): those of
     the same code and wavelength whose lanes divide its lanes evenly, each on its share of the
-    fibers. A PMD that sends more than one wavelength on a fiber (``SR4.2``) doesn't break out.
+    fibers. A PMD that sends more than one wavelength on a fiber (``SR4.2``) doesn't break out,
+    and neither does an MSA PMD (``100G-PSM4``), whose name isn't in the IEEE 802.3 notation.
 
     Parameters
     ----------
@@ -235,11 +236,15 @@ def breakouts(name: str) -> list[tuple[int, Pmd]]:
     []
     """
     parent = pmd(name)
+    if "BASE-" not in parent.name:
+        return []
     a = decode(parent.name)
     if a.lanes == 1 or a.wavelengths > 1:
         return []
     out: list[tuple[int, Pmd]] = []
     for p in pmds(parent.mode):
+        if "BASE-" not in p.name:
+            continue
         b = decode(p.name)
         if p is parent or b.code != a.code or p.nm != parent.nm or b.wavelengths > 1:
             continue

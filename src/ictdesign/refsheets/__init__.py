@@ -10,13 +10,14 @@ is the 1200 × 630 px picture a page shows when it is shared, as each blog post'
 ``ReleaseCard`` is a release announcement's, its highlights in labeled drawings.
 
 >>> len(SHEETS), sorted(SHEETS)[:3]
-(66, ['25-pair-color-code', 'bend-radius', 'bonding-riser'])
+(69, ['25-pair-color-code', 'bend-radius', 'bonding-riser'])
 >>> sheet("rj45-pinouts").formats
 ('wide', 'letter', 'a4')
 """
 
 from collections.abc import Callable
 
+from .acoustics import room_acoustics
 from .bends import bend_radius
 from .bonding_riser import bonding_and_grounding_riser
 from .cards import Highlight, LinkCard, ReleaseCard
@@ -24,6 +25,7 @@ from .categories import cable_categories
 from .clearances_sheet import working_clearances
 from .conduit_pull import conduit_pulling
 from .connector_types import connector_types
+from .connector_variants import connector_variants
 from .connectors import connector_field_guide
 from .copper_cert import copper_certification
 from .copper_channel import copper_channel
@@ -80,6 +82,7 @@ from .rf_basics import rf_basics
 from .rj45 import rj45_pinouts
 from .seating import seating_and_access
 from .spe import spe_and_podl
+from .speaker_lines import speaker_lines
 from .splice_reading import reading_a_splice_diagram
 from .standards_map import which_standard
 from .subnetting import ipv4_subnetting
@@ -95,6 +98,7 @@ SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
     "rj45-pinouts": rj45_pinouts,
     "connector-field-guide": connector_field_guide,
     "connector-types": connector_types,
+    "connector-variants": connector_variants,
     "pluggable-form-factors": pluggable_form_factors,
     "poe-at-a-glance": poe_at_a_glance,
     "mpo-polarity": mpo_polarity,
@@ -133,6 +137,8 @@ SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
     "25-pair-color-code": pair_25_color_code,
     "display-size": display_size,
     "seating-and-access": seating_and_access,
+    "speaker-lines": speaker_lines,
+    "room-acoustics": room_acoustics,
     "spe-and-podl": spe_and_podl,
     "dc-plants": dc_plants,
     "ups-topologies": ups_topologies,
@@ -213,6 +219,8 @@ __all__ = [
     "telco_console",
     "pair_25_color_code",
     "display_size", "seating_and_access",
+    "speaker_lines",
+    "room_acoustics",
     "spe_and_podl",
     "dc_plants",
     "ups_topologies",

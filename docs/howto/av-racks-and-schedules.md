@@ -1,3 +1,8 @@
+---
+index: 398
+summary: "the rooms and the cables between them, the head-end rack elevation, and the cable and device schedules."
+---
+
 # Draw an A/V system's riser, rack and schedules
 
 Once an A/V system is an [`av.signal`](../reference/av/signal.md) graph, the same graph gives

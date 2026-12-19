@@ -1,3 +1,8 @@
+---
+index: 260
+summary: "which port goes to which, room to room, with a cable schedule and duplex circuits traced for polarity."
+---
+
 # Map a building's cross-connects
 
 A cross-connect map shows which port goes to which, room to room: the trunks between the

@@ -1,3 +1,8 @@
+---
+index: 85
+summary: "the OCP ML profile's aisles, 24 ft pitch, ceiling for two busways, row density in kW/ft and rack envelope, checked on a hall."
+---
+
 # Lay out an OCP ML hall and check it
 
 The OCP *Open Data Center: Next-Generation ML Infrastructure Design Principles* v1.0.0 sets how
