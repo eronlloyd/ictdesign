@@ -42,7 +42,9 @@ can set it for every label of a kind:
 ...     "grid": grid,
 ...     "halo": Style(halo="#ffffff", halo_width=0.9),
 ...     "box": Style(color="#ffffff", background=TextBackground("round", "#2b6cb0")),
-...     "shadow": Style(background=TextBackground("rect", "#ffffff", "#4a5568", 0.2), shadow=TextShadow()),
+...     "shadow": Style(
+...         background=TextBackground("rect", "#ffffff", "#4a5568", 0.2), shadow=TextShadow()
+...     ),
 ... }
 >>> d = Drawing(view=(0, 0, 140, 46), styles=styles)
 >>> d = d.add(Rect(0, 0, 140, 46, style="grid"))
@@ -67,7 +69,10 @@ it stands, lifted clear of it and kept upright:
 >>> from ictdesign.draw import Drawing, Polyline, Style
 >>> from ictdesign.draw.labels import text_along
 >>> from ictdesign.draw.symbols import SimpleLine
->>> bend = tuple((60 + 45 * math.cos(math.radians(a)), 60 - 45 * math.sin(math.radians(a))) for a in range(170, 9, -5))
+>>> bend = tuple(
+...     (60 + 45 * math.cos(math.radians(a)), 60 - 45 * math.sin(math.radians(a)))
+...     for a in range(170, 9, -5)
+... )
 >>> tray = Style(symbol=(SimpleLine("#6b5a17", 3.0), SimpleLine("#f3d36b", 2.3)))
 >>> d = Drawing(view=(0, 6, 120, 58), styles={"tray": tray})
 >>> d = d.add(

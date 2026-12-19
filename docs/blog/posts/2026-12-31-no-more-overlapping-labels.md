@@ -47,7 +47,10 @@ way, just up and to the right of its outlet:
 ...     )
 ...     return d.add(*(Circle(x, y, 0.9, fill="#c53030") for x, y in outlets))
 >>> before = plan().add(
-...     *(Text(x + 1.5, y - 1.8, f"WAO-{i + 1}", 2.0, anchor="start", style="tag") for i, (x, y) in enumerate(outlets))
+...     *(
+...         Text(x + 1.5, y - 1.8, f"WAO-{i + 1}", 2.0, anchor="start", style="tag")
+...         for i, (x, y) in enumerate(outlets)
+...     )
 ... )
 ```
 

@@ -37,7 +37,9 @@ carrier takes its material's color:
 >>> for i in range(6):
 ...     _ = lay.place(Rack(cab, name=f"A{i + 1}"), 1800 + i * 600, 1330)
 >>> lay.pathways += [
-...     Pathway("Row A", ((1200, 1865), (6000, 1865), (6000, 4000)), 609.6, product="generic:ladder-24x4"),
+...     Pathway(
+...         "Row A", ((1200, 1865), (6000, 1865), (6000, 4000)), 609.6, product="generic:ladder-24x4"
+...     ),
 ...     Pathway("Spine", ((6000, 4000), (8400, 4000)), 457.2, product="generic:basket-18x4"),
 ... ]
 >>> material = pathway_plan(lay, title="Hall 2: material look")

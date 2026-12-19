@@ -59,7 +59,7 @@ element (its style in the model, such as `telecom-carrier` or `cabinet`).
 
 ## The same file in the IFC file
 
-The IFC writer takes the same sheet. Each styled element gets an `IfcSurfaceStyle` with the
+The IFC writer takes the same sheet. Each styled kind gets an `IfcSurfaceStyle` with the
 material's color and transparency, so the architect's model viewer shows the room as the review
 does:
 
@@ -69,8 +69,8 @@ does:
 >>> styles = {s.Name: s.Styles[0] for s in model.by_type("IfcSurfaceStyle")}
 >>> styles["cabinet"].Transparency
 0.7
->>> round(styles["telecom-carrier"].SurfaceColour.Red, 2)
-0.96
+>>> sorted(styles)
+['cabinet', 'space', 'support', 'telecom-carrier']
 ```
 
 A part with no rule in the file keeps the library's own IFC colors, the built-in `ifc` style.

@@ -37,7 +37,9 @@ Here it is saved to a file, read back, and applied, with the legend
 >>> for i, fill in enumerate((22, 44, 61)):
 ...     y = 10 + 12 * i
 ...     d = d.add(
-...         Polyline(((5, y), (85, y)), style="tray", meta=Meta.of(f"T-{i + 1}", "tray", fill_pct=fill)),
+...         Polyline(
+...             ((5, y), (85, y)), style="tray", meta=Meta.of(f"T-{i + 1}", "tray", fill_pct=fill)
+...         ),
 ...         Text(5, y - 3, f"T-{i + 1}: {fill} % full", 2.5, anchor="start"),
 ...     )
 >>> path = save_style(builtin_style("tray-fill"), Path(tempfile.mkdtemp()) / "tray-fill.toml")

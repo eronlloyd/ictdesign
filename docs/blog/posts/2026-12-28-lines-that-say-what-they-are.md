@@ -27,7 +27,9 @@ Here is a ladder drawn the old way, as two rails and a rung every 3 mm along a s
 
 ```pycon
 >>> from ictdesign.draw import Drawing, Line, Text
->>> hand = Drawing(view=(0, 0, 90, 20)).add(Text(5, 4, "Ladder tray, drawn by a loop", 2.5, anchor="start"))
+>>> hand = Drawing(view=(0, 0, 90, 20)).add(
+...     Text(5, 4, "Ladder tray, drawn by a loop", 2.5, anchor="start")
+... )
 >>> look = {"stroke": "#4a5568", "width": 0.3}
 >>> hand = hand.add(Line(5, 8.5, 85, 8.5, **look), Line(5, 11.5, 85, 11.5, **look))
 >>> for x in range(6, 85, 3):
