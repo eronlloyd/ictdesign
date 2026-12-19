@@ -28,6 +28,8 @@ of parts with positions and ratings, checked against cited limits.
 * ``microphones``: microphone pickup zones over the seats, the seats no microphone reaches,
   gain before feedback (potential and needed acoustic gain), and a microphone plan, from
   ``data/av_microphones.toml``
+* ``conferencing``: which seats each conference camera frames, windows in the picture, camera
+  tilt and zoom close-ups, and a camera plan, from ``data/av_cameras.toml``
 * ``signal``: devices with ports by signal type, links checked for signal, direction,
   transport and length, what a source reaches, and cable labels for both ends, from
   ``data/av_transport.toml``
