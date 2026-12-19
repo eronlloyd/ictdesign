@@ -14,3 +14,29 @@ body:
     attributes:
       label: How it could work
       description: An API sketch, the standard or source it follows, or an example drawing.
+  - type: dropdown
+    id: base
+    attributes:
+      label: Base branch
+      description: Where the work would land, if you know. The milestone's umbrella issue says.
+      options:
+        - main
+        - release/0.6
+        - release/0.7
+        - not sure
+    validations:
+      required: false
+  - type: input
+    id: touches
+    attributes:
+      label: Touches
+      description: The folders or files the work would change, if you know (`src/ictdesign/pathways/`, `data/cables.toml`).
+    validations:
+      required: false
+  - type: checkboxes
+    id: claim
+    attributes:
+      label: Working on it
+      options:
+        - label: I'd like to work on this myself. A maintainer will assign it to me once the design is agreed.
+          required: false
