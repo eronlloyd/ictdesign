@@ -46,6 +46,10 @@ DOUBT_NOISE_DB = 0.1  # the noise around an event from which its loss is in doub
 LOW_CONFIDENCE, GAIN = "low confidence", "gain"
 RAMP_MIN_SAMPLES = 4.0  # the pulse length, in samples, from which a step is fitted as a ramp
 RAMP_LINE_PULSES = 6  # how many pulses of curve either side of a step its ramp is fitted between
+# A curve past a big step is still fiber when it falls within this range of attenuations (dB/km:
+# single-mode at 1625 nm to multimode at 850 nm, with room), by this many standard errors.
+BACKSCATTER_DB_PER_KM = (0.1, 5.0)
+SLOPE_SIGMAS = 6.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -91,6 +95,7 @@ def analyze(
     reflectance_threshold_db: float | None = None,
     end_threshold_db: float | None = None,
     layout: Layout | None = None,
+    splitters: bool = False,
 ) -> Analysis:
     """Find the events in ``trace``'s samples.
 
@@ -104,6 +109,12 @@ def analyze(
     layout
         The field table the trace was read with, to find its thresholds and backscatter
         coefficient; the library's by default.
+    splitters
+        True for a fiber through passive splitters, as an instrument's PON mode does: a fall
+        of the end-of-fiber threshold or more is the end only if the curve past it no longer
+        falls as fiber does (clearly, at 0.1 to 5 dB/km, for eight pulses, clear of the noise
+        floor). Otherwise it is an event with the splitter's loss and the search goes on. By
+        default any such fall ends the fiber, as the threshold says.
 
     Raises
     ------
@@ -194,6 +205,8 @@ def analyze(
         beyond = sorted(y[tail : min(stop, tail + found.width)])
         if before is not None and len(beyond) >= 3:
             drop = before.at(i)[0] - beyond[len(beyond) // 2]
+            if drop >= end_thr and splitters and _backscatter(y, tail, stop, dx, lost, p):
+                continue  # a splitter's loss: the fiber goes on beyond it
             if drop >= end_thr:
                 places, end_drop = places[: k + 1], drop
                 break
@@ -556,6 +569,28 @@ def _setting(trace: Trace, table: Layout, role: str) -> float | None:
             if isinstance(v, int | float) and not isinstance(v, bool):
                 return float(v)
     return None
+
+
+def _backscatter(y: array, a: int, b: int, dx: float, lost: int | None, pulse: int) -> bool:
+    """Whether samples ``a`` to ``b - 1``, past a fall of the end-of-fiber threshold or more,
+    are still fiber: clear of the noise floor, long enough to judge (eight pulses and 32
+    samples), and falling at a fiber's attenuation, clearly more than their noise allows (an
+    unweighted least-squares slope, by its standard error). A splitter's loss (10 dB for 1:8,
+    21 dB for 1:128) leaves the curve falling as it did; the fiber's end leaves it flat, in the
+    noise."""
+    b = min(b, len(y))
+    n = b - a
+    if n < max(32, 8 * pulse) or (lost is not None and lost < b):
+        return False
+    mx = (a + b - 1) / 2
+    my = math.fsum(y[a:b]) / n
+    sxx = math.fsum((i - mx) ** 2 for i in range(a, b))
+    slope = math.fsum((i - mx) * (y[i] - my) for i in range(a, b)) / sxx
+    ss = math.fsum((y[i] - my - slope * (i - mx)) ** 2 for i in range(a, b))
+    per_km = -slope / dx * 1000
+    if not BACKSCATTER_DB_PER_KM[0] <= per_km <= BACKSCATTER_DB_PER_KM[1]:
+        return False
+    return -slope >= SLOPE_SIGMAS * math.sqrt(ss / (n - 2) / sxx)
 
 
 def _ramp_start(y: array, before: _Line, after: _Line, lo: int, hi: int, pulse: float) -> int:
