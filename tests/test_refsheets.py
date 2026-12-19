@@ -324,7 +324,8 @@ def test_every_sheets_pdf_shows_its_body(slug, tmp_path):
     if not shutil.which("pdftoppm"):
         pytest.skip("needs pdftoppm (poppler) to rasterize the PDF")
     s = sheet(slug)
-    (tmp_path / "s.pdf").write_bytes(s.pdf("letter", version=VERSION, year=YEAR))
+    fmt = next(f for f in s.formats if f.startswith("letter"))  # a portrait card has no "letter"
+    (tmp_path / "s.pdf").write_bytes(s.pdf(fmt, version=VERSION, year=YEAR))
     subprocess.run(["pdftoppm", "-png", "-r", "40", "-singlefile", str(tmp_path / "s.pdf"),
                     str(tmp_path / "s")], check=True)  # fmt: skip
     img = Image.open(tmp_path / "s.png").convert("L")

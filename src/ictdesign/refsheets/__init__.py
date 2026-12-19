@@ -10,7 +10,7 @@ is the 1200 × 630 px picture a page shows when it is shared, as each blog post'
 ``ReleaseCard`` is a release announcement's, its highlights in labeled drawings.
 
 >>> len(SHEETS), sorted(SHEETS)[:3]
-(33, ['bend-radius', 'cable-tray-sizes', 'connector-field-guide'])
+(39, ['25-pair-color-code', 'bend-radius', 'breakouts'])
 >>> sheet("rj45-pinouts").formats
 ('wide', 'letter', 'a4')
 """
@@ -53,6 +53,7 @@ from .layout import (
 from .loss_budget import optical_loss_budget
 from .otdr import reading_an_otdr_trace
 from .pathways import horizontal_pathways
+from .pluggables import breakouts, plug_id_card, rf_connectors, transceiver_names
 from .poe import poe_at_a_glance
 from .polarity import mpo_polarity
 from .pon import pon_at_a_glance
@@ -60,6 +61,7 @@ from .rf_basics import rf_basics
 from .rj45 import rj45_pinouts
 from .splice_reading import reading_a_splice_diagram
 from .subnetting import ipv4_subnetting
+from .telco import pair_25_color_code, telco_console
 from .tray_sizes import cable_tray_sizes
 from .wdm import dwdm_grids, wavelength_bands
 from .wifi import wifi_bands_and_walls
@@ -98,6 +100,12 @@ SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
     "otdr-event-signatures": otdr_event_signatures,
     "tier1-testing": tier1_testing,
     "end-face-zones": end_face_zones,
+    "transceiver-names": transceiver_names,
+    "breakouts": breakouts,
+    "plug-id-card": plug_id_card,
+    "rf-connectors": rf_connectors,
+    "telco-console": telco_console,
+    "25-pair-color-code": pair_25_color_code,
 }
 
 
@@ -147,4 +155,9 @@ __all__ = [
     "otdr_event_signatures",
     "tier1_testing",
     "end_face_zones",
+    "transceiver_names",
+    "plug_id_card",
+    "rf_connectors",
+    "telco_console",
+    "pair_25_color_code",
 ]  # fmt: skip

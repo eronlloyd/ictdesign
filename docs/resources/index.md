@@ -217,6 +217,19 @@ A light source and power meter read a link's loss against the meter's zero. How 
 
 ### Connectors and pluggables
 
+#### Breakouts: one parallel port as several
+
+r1 · 1 page
+
+[![Table of breakouts: 40GBASE-SR4 splits into 4 × 10GBASE-SR from an MPO-12 trunk, 2 fibers each, LC duplex; 100GBASE-SR4 splits into 4 × 25GBASE-SR from an MPO-12 trunk, 2 fibers each, LC duplex; 400GBASE-DR4 splits into 4 × 100GBASE-DR from an MPO-12 trunk, 2 fibers each, LC duplex; 800GBASE-DR8 splits into 8 × 100GBASE-DR from an MPO-16 trunk, 2 fibers each, LC duplex; 800GBASE-DR8 splits into 2 × 400GBASE-DR4 from an MPO-16 trunk, 8 fibers each, MPO-12. Lane maps: an MPO-12 with transmit on positions 1 to 4 and receive on 9 to 12, split into four duplex pieces; an MPO-16 with transmit on 1 to 8 and receive on 9 to 16, split into eight duplex pieces and into two MPO-12 pieces.](sheets/breakouts.png){ loading=lazy }](sheets/breakouts-letter.pdf)
+
+A parallel module sends each lane on its own fiber pair, so a breakout cable can split one port into several: 400G into four 100G ports, 800G into eight 100G or two 400G.
+
+- **Print:** [PDF, US Letter](sheets/breakouts-letter.pdf) · [PDF, ISO A4](sheets/breakouts-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/breakouts.png) · [SVG](sheets/breakouts.svg)
+- **Data:** [JSON](../howto/data/breakouts.json) · [Ethernet breakouts CSV](../howto/data/breakouts-breakouts.csv)
+- **To be verified:** IEEE 802.3 MDI lane assignments (#82); ANSI/TIA-568.3-E polarity (#77)
+
 #### Connector field guide: LC, SC, MU, FC, ST, E2000, SN, CS, MDC, MPO, MMC, RJ45 and F
 
 r1 · 1 page
@@ -243,6 +256,19 @@ Faces ×2.6 and sides ×1.3, the same for every plug. Fiber faces are drawn in b
 - **Data:** [JSON](../howto/data/connector-types.json) · [Connector types CSV](../howto/data/connector-types-types.csv) · [End-face polishes CSV](../howto/data/connector-types-polishes.csv)
 - **To be verified:** IEC 61754 interface standards and TIA-604 FOCIS (#79); ANSI/TIA-568.3-E colors and return loss (#77)
 
+#### Plug ID card: what plug is that?
+
+r1 · 1 page
+
+[![A grid of cards, one for each plug, its face drawn: LC, Push-down latch, 1 fiber, 1.25 mm ferrule; SC, Push-pull grip, 1 fiber, 2.5 mm ferrule; MU, Push-pull grip, 1 fiber, 1.25 mm ferrule; FC, Threaded nut, 1 fiber, 2.5 mm ferrule; ST, Bayonet coupling, 1 fiber, 2.5 mm ferrule; E2000, Push-pull, shutter over the ferrule, 1 fiber, 2.5 mm ferrule; SN, Push-down latch, 2 fibers, 1.25 mm ferrule; CS, Push-pull tab, 2 fibers, 1.25 mm ferrule; MDC, Push-pull tab, 2 fibers, 1.25 mm ferrule; MPO, Key up, push-pull, 12 to 24 fibers in rows (MT ferrule); MMC, Key up, push-pull, 12 to 24 fibers in rows (MT ferrule); RJ45, Latch tab underneath, 8 contacts; F, Threaded nut, coax, center pin.](sheets/plug-id-card.png){ loading=lazy }](sheets/plug-id-card-letter-portrait.pdf)
+
+Every plug the library draws, face on, with how it latches and what it carries.
+
+- **Print:** [PDF, US Letter](sheets/plug-id-card-letter-portrait.pdf) · [PDF, ISO A4](sheets/plug-id-card-a4-portrait.pdf)
+- **Share:** [PNG, 1700 × 2200](sheets/plug-id-card.png) · [SVG](sheets/plug-id-card.svg)
+- **Data:** [JSON](../howto/data/plug-id-card.json) · [Plugs CSV](../howto/data/plug-id-card-plugs.csv)
+- **To be verified:** Each plug's interface standard (#340)
+
 #### Pluggable form factors: SFP, QSFP and OSFP families
 
 r2 · 1 page
@@ -256,7 +282,59 @@ Every module to one scale, front (the cable end) to the left. Sizes from the MSA
 - **Data:** [JSON](../howto/data/pluggable-form-factors.json) · [Form factors CSV](../howto/data/pluggable-form-factors-form-factors.csv)
 - **To be verified:** SFP224 against SFF-TA-1031 once Rev 1.0.1 is published (#369)
 
+#### RF and coax connectors: N, SMA, RP-SMA, TNC, QMA, 4.3-10, BNC, F
+
+r1 · 1 page
+
+[![Cards of RF coaxial plugs, each face on and from the side at one scale: QMA, Snap-on, 6.35 mm, IEC 61169-31; RP-SMA, Threaded nut, socket center, 6.35 mm, SMA thread, reverse polarity (makers' convention); SMA, Threaded nut, 6.35 mm, IEC 61169-15; F, Threaded nut, 9.5 mm, ANSI/SCTE 02; BNC, Bayonet, quarter turn, 9.7 mm, IEC 61169-8; TNC, Threaded nut, 11.1 mm, IEC 61169-17; N, Threaded nut, 15.9 mm, IEC 61169-16; 4.3-10, Threaded nut, 20 mm, IEC 61169-54.](sheets/rf-connectors.png){ loading=lazy }](sheets/rf-connectors-letter.pdf)
+
+Coax plugs differ by how they couple and how big they are: the larger the connector, the more power it carries.
+
+- **Print:** [PDF, US Letter](sheets/rf-connectors-letter.pdf) · [PDF, ISO A4](sheets/rf-connectors-a4.pdf)
+- **Share:** [PNG, 2200 × 1700](sheets/rf-connectors.png) · [SVG](sheets/rf-connectors.svg)
+- **Data:** [JSON](../howto/data/rf-connectors.json) · [RF coaxial plugs CSV](../howto/data/rf-connectors-plugs.csv)
+- **To be verified:** IEC 61169 parts 8, 15, 16, 17, 31, 54 and MIL-STD-348 (#417)
+
+#### Telco and console connectors: RJ11, RJ14, RJ25 and the rollover cable
+
+r1 · 1 page
+
+[![Three 6-position jacks from the front, each line's pins colored: RJ11 (6P2C), 1 lines on pins 3-4; RJ14 (6P4C), 2 lines on pins 3-4, 2-5; RJ25 (6P6C), 3 lines on pins 3-4, 2-5, 1-6. A table of the rollover console cable: pin 1 to 8, RTS on DE-9 pin 8; pin 2 to 7, DTR on DE-9 pin 6; pin 3 to 6, TxD on DE-9 pin 2; pin 4 to 5, GND on DE-9 pin 5; pin 5 to 4, GND on DE-9 pin 5; pin 6 to 3, RxD on DE-9 pin 3; pin 7 to 2, DSR on DE-9 pin 4; pin 8 to 1, CTS on DE-9 pin 7.](sheets/telco-console.png){ loading=lazy }](sheets/telco-console-letter.pdf)
+
+Telephone jacks use the center pins first: one line on 3 and 4, a second on 2 and 5. A console cable rolls the eight pins over end to end.
+
+- **Print:** [PDF, US Letter](sheets/telco-console-letter.pdf) · [PDF, ISO A4](sheets/telco-console-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/telco-console.png) · [SVG](sheets/telco-console.svg)
+- **Data:** [JSON](../howto/data/telco-console.json) · [Rollover console cable CSV](../howto/data/telco-console-console.csv)
+- **To be verified:** FCC 47 CFR Part 68 Subpart F (USOC); TIA-574 (DE-9) (#417)
+
+#### Transceiver names decoded: SR, DR, FR, LR, ER, ZR, T
+
+r1 · 1 page
+
+[![The name 400GBASE-DR4 split into rate 400G, BASE-, code DR (data center reach, single-mode) and lanes 4. Table of codes: T twisted pair, copper, nominal 100 m; CR copper, twinaxial cable, copper, nominal 5 m; KR backplane, copper, nominal 1 m; SR short reach, multimode, multimode fiber, nominal 100 m; DR data center reach, single-mode, single-mode fiber, nominal 500 m; FR far reach (2 km), single-mode, single-mode fiber, nominal 2 km; LR long reach (10 km), single-mode, single-mode fiber, nominal 10 km; ER extended reach (30 to 40 km), single-mode, single-mode fiber, nominal 40 km; ZR 80 km and beyond, single-mode, usually coherent DWDM, single-mode fiber, nominal 80 km. Table of every PMD decoded: 10GBASE-SR: 10G, SR, lanes 1, fibers 2, LC duplex; 25GBASE-SR: 25G, SR, lanes 1, fibers 2, LC duplex; 40GBASE-SR4: 40G, SR, lanes 4 × 10G, fibers 8, MPO-12; 100GBASE-SR4: 100G, SR, lanes 4 × 25G, fibers 8, MPO-12; 400GBASE-SR8: 400G, SR, lanes 8 × 50G, fibers 16, MPO-16; 400GBASE-SR4.2: 400G, SR, lanes 4 × 100G, 2 λ a fiber, fibers 8, MPO-12; 800GBASE-SR8: 800G, SR, lanes 8 × 100G, fibers 16, MPO-16; 10GBASE-LR: 10G, LR, lanes 1, fibers 2, LC duplex; 25GBASE-LR: 25G, LR, lanes 1, fibers 2, LC duplex; 100GBASE-DR: 100G, DR, lanes 1, fibers 2, LC duplex; 100GBASE-FR1: 100G, FR, lanes 1, fibers 2, LC duplex; 100GBASE-LR4: 100G, LR, lanes 4 × 25G, fibers 2, LC duplex; 400GBASE-DR4: 400G, DR, lanes 4 × 100G, fibers 8, MPO-12; 400GBASE-FR4: 400G, FR, lanes 4 × 100G, fibers 2, LC duplex; 400GBASE-LR4-6: 400G, LR, lanes 4 × 100G, fibers 2, LC duplex; 800GBASE-DR8: 800G, DR, lanes 8 × 100G, fibers 16, MPO-16.](sheets/transceiver-names.png){ loading=lazy }](sheets/transceiver-names-letter.pdf)
+
+An Ethernet module's name says what it does: the rate, then BASE-, then a code for the medium and reach, then the number of lanes. 400GBASE-DR4 is 400 Gb/s over four lanes of single-mode fiber, 500 m.
+
+- **Print:** [PDF, US Letter](sheets/transceiver-names-letter.pdf) · [PDF, ISO A4](sheets/transceiver-names-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/transceiver-names.png) · [SVG](sheets/transceiver-names.svg)
+- **Data:** [JSON](../howto/data/transceiver-names.json) · [Ethernet PMDs decoded CSV](../howto/data/transceiver-names-pmds.csv)
+- **To be verified:** IEEE 802.3 Clause 1.2.3 notation and each PMD clause (#82)
+
 ### Copper
+
+#### 25-pair color code and RJ21 pins
+
+r1 · 1 page
+
+[![A 5 by 5 grid of the 25 pairs, tip colors white, red, black, yellow, violet down and ring colors blue, orange, green, brown, slate across. A table of each pair: pair 1 white-blue, RJ21 tip pin 26, ring pin 1; pair 2 white-orange, RJ21 tip pin 27, ring pin 2; pair 3 white-green, RJ21 tip pin 28, ring pin 3; pair 4 white-brown, RJ21 tip pin 29, ring pin 4; pair 5 white-slate, RJ21 tip pin 30, ring pin 5; pair 6 red-blue, RJ21 tip pin 31, ring pin 6; pair 7 red-orange, RJ21 tip pin 32, ring pin 7; pair 8 red-green, RJ21 tip pin 33, ring pin 8; pair 9 red-brown, RJ21 tip pin 34, ring pin 9; pair 10 red-slate, RJ21 tip pin 35, ring pin 10; pair 11 black-blue, RJ21 tip pin 36, ring pin 11; pair 12 black-orange, RJ21 tip pin 37, ring pin 12; pair 13 black-green, RJ21 tip pin 38, ring pin 13; pair 14 black-brown, RJ21 tip pin 39, ring pin 14; pair 15 black-slate, RJ21 tip pin 40, ring pin 15; pair 16 yellow-blue, RJ21 tip pin 41, ring pin 16; pair 17 yellow-orange, RJ21 tip pin 42, ring pin 17; pair 18 yellow-green, RJ21 tip pin 43, ring pin 18; pair 19 yellow-brown, RJ21 tip pin 44, ring pin 19; pair 20 yellow-slate, RJ21 tip pin 45, ring pin 20; pair 21 violet-blue, RJ21 tip pin 46, ring pin 21; pair 22 violet-orange, RJ21 tip pin 47, ring pin 22; pair 23 violet-green, RJ21 tip pin 48, ring pin 23; pair 24 violet-brown, RJ21 tip pin 49, ring pin 24; pair 25 violet-slate, RJ21 tip pin 50, ring pin 25.](sheets/25-pair-color-code.png){ loading=lazy }](sheets/25-pair-color-code-letter.pdf)
+
+Five tip colors times five ring colors name 25 pairs: pair 1 is white-blue, pair 25 violet-slate.
+
+- **Print:** [PDF, US Letter](sheets/25-pair-color-code-letter.pdf) · [PDF, ISO A4](sheets/25-pair-color-code-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/25-pair-color-code.png) · [SVG](sheets/25-pair-color-code.svg)
+- **Data:** [JSON](../howto/data/25-pair-color-code.json) · [25-pair color code CSV](../howto/data/25-pair-color-code-pairs.csv)
+- **To be verified:** ANSI/ICEA S-80-576 color code; FCC 47 CFR Part 68 (RJ21X) (#417)
 
 #### Anatomy of a copper channel: from the switch to the device
 

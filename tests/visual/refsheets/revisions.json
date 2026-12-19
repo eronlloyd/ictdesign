@@ -1,7 +1,15 @@
 {
+  "25-pair-color-code": {
+    "revision": 1,
+    "digest": "fcd0d93f99d5d49217b0d5a137e536220ffafcc8b52b2823ff29f2da3dc6b7e9"
+  },
   "bend-radius": {
     "revision": 1,
     "digest": "c69ed76d51370ace952dcbed9128f7de6e06a6e1d981dd236c13bb8624d3d5b6"
+  },
+  "breakouts": {
+    "revision": 1,
+    "digest": "59ca53db23ae555710dc128b21b75620a5afff6cec9a9ac3cf46344d9c564488"
   },
   "cable-tray-sizes": {
     "revision": 2,
@@ -87,6 +95,10 @@
     "revision": 1,
     "digest": "12d9f6a8f742322883f587d73aeeb1ab6323068c8332a9a2bb913917333200d2"
   },
+  "plug-id-card": {
+    "revision": 1,
+    "digest": "13483846f4c49dda510d2c5b29b79460085c69198067c32d8f942959ccffb6e3"
+  },
   "pluggable-form-factors": {
     "revision": 2,
     "digest": "c4a3fa44825896978ccd3152820e689c80afedce34125595e8fde93c58f4d53d"
@@ -111,9 +123,17 @@
     "revision": 2,
     "digest": "94d854b9730bded868fd543e4d5ef11ed2317ec7eb0dab3d53f69dba27d6eb0e"
   },
+  "rf-connectors": {
+    "revision": 1,
+    "digest": "9d0705b2e450b9248fdfe533adce7790acc214a4b0e5c9dd3bfd9ba83c52c03a"
+  },
   "rj45-pinouts": {
     "revision": 1,
     "digest": "8ec8d81c29d475363757181baaa02050a487c35289cc371c3d7e1a618c152acb"
+  },
+  "telco-console": {
+    "revision": 1,
+    "digest": "9e44c492f6d3db5a2874fa3eb18ce594ca47f7828df394c25f5eb5445fae8e0a"
   },
   "tia-606-identifiers": {
     "revision": 1,
@@ -122,6 +142,10 @@
   "tier1-testing": {
     "revision": 1,
     "digest": "b0bb84b1d527038b45fbf8c03d743d44d02a983606047b690aa374dd2b4c0700"
+  },
+  "transceiver-names": {
+    "revision": 1,
+    "digest": "7da2acc2d6b83af9e748845ea3801faff5171e8b7f595a49297a64e4306cafd2"
   },
   "wavelength-bands": {
     "revision": 1,
