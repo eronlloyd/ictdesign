@@ -26,8 +26,9 @@ planner tries each ratio at the farthest home's distance:
 
 ```pycon
 >>> from ictdesign.network.pon import plan_area
->>> plan = plan_area("Maple Ridge", 120, distance_m=6000, take_rate_pct=60, growth_pct=10,
-...                  pon_class="xgs-pon-n1")
+>>> plan = plan_area(
+...     "Maple Ridge", 120, distance_m=6000, take_rate_pct=60, growth_pct=10, pon_class="xgs-pon-n1"
+... )
 >>> plan.subscribers, plan.outputs_needed, plan.chosen.split
 (80, 132, 32)
 >>> c = plan.chosen
@@ -167,8 +168,12 @@ bands and finds a coexistence element with a port for each. G-PON's regular upst
 overlaps XGS-PON's, which the check reports when told the services:
 
 ```pycon
->>> [p.kind for p in check(odn, pon_class="xgs-pon-n1", min_fiber_db_per_km=0.25,
-...                        services=["gpon", "xgs-pon"])]
+>>> [
+...     p.kind
+...     for p in check(
+...         odn, pon_class="xgs-pon-n1", min_fiber_db_per_km=0.25, services=["gpon", "xgs-pon"]
+...     )
+... ]
 ['wavelengths', 'wavelengths']
 
 ```
