@@ -1,3 +1,8 @@
+---
+index: 136
+summary: "panels, A and B feeds, PDUs and each server's power supplies as NetBox power cables, the two-feed check, what each feed carries with one lost, and the objects NetBox imports."
+---
+
 # Power a rack the way NetBox records it
 
 NetBox keeps a rack's power as a chain: power panels, the feeds on them, a power cable from

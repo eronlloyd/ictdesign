@@ -15,12 +15,19 @@ of parts with positions and ratings, checked against cited limits.
   go and their reach heights (2010 ADA Standards), from ``data/av_devices.toml``
 * ``drawings``: the room plan (seats, tables, displays, devices and the viewing area), the
   seating chart, the display wall's elevation and the room schedule
+* ``audio``: ceiling loudspeaker coverage at ear height, spacing on a square or hexagonal
+  grid, the direct level at each listener, coverage uniformity and a coverage plot, from
+  ``data/av_speakers.toml``
+* ``acoustics``: absorption from a room's finishes by octave band, reverberation time
+  (Sabine and Eyring), reverberation and background noise against the room type's targets, an
+  estimate of the speech transmission index, and an acoustic summary table, from
+  ``data/av_acoustics.toml``
 * ``signal``: devices with ports by signal type, links checked for signal, direction,
   transport and length, what a source reaches, and cable labels for both ends, from
   ``data/av_transport.toml``
 * ``problems``: what the A/V checks find, one ``Problem`` shape for them all
 
-Audio, acoustics, conferencing, signal flow and room scheduling follow (issue #411). Every value
+Conferencing, signal flow and room scheduling follow (issue #411). Every value
 from a standard or code is pending validation. Every quantity carries its unit in its name:
 ``_mm``, ``_m``, ``_m2``, ``_m3``.
 """
