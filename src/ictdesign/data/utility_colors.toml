@@ -1,0 +1,71 @@
+# The APWA uniform color code for marking buried utilities: the color that a locate mark, a
+# flag and often a conduit or warning tape carries for each kind of facility, after the ANSI
+# Z535.1 safety colors. Read by ictdesign.pathways.marking.
+#
+# [[color]]: slug, name (the color), facility (what it marks), hex (a screen color close to
+# the safety color, for drawings; not a color specification). Cited, not quoted;
+# needs_validation = true until checked against the published chart.
+
+[[color]]
+slug = "red"
+name = "Red"
+facility = "Electric power lines, cables, conduit and lighting cables"
+hex = "#c8102e"
+source = "APWA Uniform Color Code for marking underground utilities (ANSI Z535.1 colors)"
+needs_validation = true
+
+[[color]]
+slug = "orange"
+name = "Orange"
+facility = "Communication, alarm or signal lines, cables or conduit, and CATV"
+hex = "#ff8200"
+source = "APWA Uniform Color Code for marking underground utilities (ANSI Z535.1 colors)"
+needs_validation = true
+
+[[color]]
+slug = "yellow"
+name = "Yellow"
+facility = "Gas, oil, steam, petroleum or gaseous materials"
+hex = "#ffd100"
+source = "APWA Uniform Color Code for marking underground utilities (ANSI Z535.1 colors)"
+needs_validation = true
+
+[[color]]
+slug = "blue"
+name = "Blue"
+facility = "Potable water"
+hex = "#0072ce"
+source = "APWA Uniform Color Code for marking underground utilities (ANSI Z535.1 colors)"
+needs_validation = true
+
+[[color]]
+slug = "purple"
+name = "Purple"
+facility = "Reclaimed water, irrigation and slurry lines"
+hex = "#7d55c7"
+source = "APWA Uniform Color Code for marking underground utilities (ANSI Z535.1 colors)"
+needs_validation = true
+
+[[color]]
+slug = "green"
+name = "Green"
+facility = "Sewers and drain lines"
+hex = "#00843d"
+source = "APWA Uniform Color Code for marking underground utilities (ANSI Z535.1 colors)"
+needs_validation = true
+
+[[color]]
+slug = "pink"
+name = "Pink"
+facility = "Temporary survey markings"
+hex = "#f4a6c6"
+source = "APWA Uniform Color Code for marking underground utilities (ANSI Z535.1 colors)"
+needs_validation = true
+
+[[color]]
+slug = "white"
+name = "White"
+facility = "Proposed excavation"
+hex = "#ffffff"
+source = "APWA Uniform Color Code for marking underground utilities (ANSI Z535.1 colors)"
+needs_validation = true
