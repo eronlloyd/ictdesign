@@ -112,3 +112,17 @@ def test_cameras_get_a_symbol_and_a_tag_inside_the_room():
     wedges = [s for s in d.items if type(s).__name__ == "Polygon" and s.fill == INK
               and s.layer == "security/video"]  # fmt: skip
     assert len(wedges) == 2
+
+
+def test_coverage_plan_draws_keep_out_gray_and_names_it():
+    from ictdesign.security.coverage import KEEP_OUT
+
+    column = ((5000, 3000), (5600, 3000), (5600, 3600), (5000, 3600))
+    d = coverage_plan(walls(ROOM), [C1], task="recognize", outline=ROOM, keep_out=[column])
+    grays = [s for s in d.items if type(s).__name__ == "Polygon" and s.fill == KEEP_OUT]
+    assert [g.points for g in grays] == [tuple((float(x), float(y)) for x, y in column)]
+    notes = [t.text for t in d.items if type(t).__name__ == "Text" and t.layer == "notes"]
+    assert "Not floor (kept out)" in notes
+    assert "Not floor (kept out)" not in [
+        t.text for t in coverage_plan(walls(ROOM), [C1]).items if type(t).__name__ == "Text"
+    ]
