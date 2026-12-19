@@ -1,0 +1,194 @@
+{
+  "sheet": "units-for-ict",
+  "title": "Units for ICT: AWG and mm², trade sizes, decibels and conversions",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.3",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.3",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "AWG definition, ASTM B258 (diameter 0.005 in × 92^((36 − n)/39)), as NBS Handbook 100, Copper Wire Tables (1966), Table 2 tabulates it; stranded by default from 8 AWG up, as NEC 310.3(C) requires in raceways",
+    "NEC 300.1(C) metric designators",
+    "SI and US customary definitions (NIST SP 811)"
+  ],
+  "verify": [
+    "NEC 300.1(C) and NIST SP 811 conversions"
+  ],
+  "tables": [
+    {
+      "name": "awg",
+      "title": "AWG sizes",
+      "fields": [
+        {
+          "name": "gauge",
+          "label": "AWG",
+          "unit": ""
+        },
+        {
+          "name": "area_mm2",
+          "label": "Area",
+          "unit": "mm²"
+        },
+        {
+          "name": "diameter_mm",
+          "label": "Diameter, solid",
+          "unit": "mm"
+        },
+        {
+          "name": "ohm_per_km_20c",
+          "label": "Copper resistance at 20 °C",
+          "unit": "Ω/km"
+        },
+        {
+          "name": "nearest_metric",
+          "label": "Nearest metric size",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "26awg",
+          "path": "units-for-ict/26awg",
+          "gauge": "26",
+          "area_mm2": 0.1288,
+          "diameter_mm": 0.405,
+          "ohm_per_km_20c": 133.9,
+          "nearest_metric": "—",
+          "source": "AWG definition, ASTM B258 (diameter 0.005 in × 92^((36 − n)/39)), as NBS Handbook 100, Copper Wire Tables (1966), Table 2 tabulates it; stranded by default from 8 AWG up, as NEC 310.3(C) requires in raceways"
+        },
+        {
+          "id": "24awg",
+          "path": "units-for-ict/24awg",
+          "gauge": "24",
+          "area_mm2": 0.2047,
+          "diameter_mm": 0.511,
+          "ohm_per_km_20c": 84.213,
+          "nearest_metric": "—",
+          "source": "AWG definition, ASTM B258 (diameter 0.005 in × 92^((36 − n)/39)), as NBS Handbook 100, Copper Wire Tables (1966), Table 2 tabulates it; stranded by default from 8 AWG up, as NEC 310.3(C) requires in raceways"
+        },
+        {
+          "id": "23awg",
+          "path": "units-for-ict/23awg",
+          "gauge": "23",
+          "area_mm2": 0.2582,
+          "diameter_mm": 0.573,
+          "ohm_per_km_20c": 66.784,
+          "nearest_metric": "—",
+          "source": "AWG definition, ASTM B258 (diameter 0.005 in × 92^((36 − n)/39)), as NBS Handbook 100, Copper Wire Tables (1966), Table 2 tabulates it; stranded by default from 8 AWG up, as NEC 310.3(C) requires in raceways"
+        },
+        {
+          "id": "22awg",
+          "path": "units-for-ict/22awg",
+          "gauge": "22",
+          "area_mm2": 0.3255,
+          "diameter_mm": 0.644,
+          "ohm_per_km_20c": 52.963,
+          "nearest_metric": "—",
+          "source": "AWG definition, ASTM B258 (diameter 0.005 in × 92^((36 − n)/39)), as NBS Handbook 100, Copper Wire Tables (1966), Table 2 tabulates it; stranded by default from 8 AWG up, as NEC 310.3(C) requires in raceways"
+        },
+        {
+          "id": "18awg",
+          "path": "units-for-ict/18awg",
+          "gauge": "18",
+          "area_mm2": 0.823,
+          "diameter_mm": 1.024,
+          "ohm_per_km_20c": 20.948,
+          "nearest_metric": "0.75 mm²",
+          "source": "AWG definition, ASTM B258 (diameter 0.005 in × 92^((36 − n)/39)), as NBS Handbook 100, Copper Wire Tables (1966), Table 2 tabulates it; stranded by default from 8 AWG up, as NEC 310.3(C) requires in raceways"
+        },
+        {
+          "id": "16awg",
+          "path": "units-for-ict/16awg",
+          "gauge": "16",
+          "area_mm2": 1.3087,
+          "diameter_mm": 1.291,
+          "ohm_per_km_20c": 13.174,
+          "nearest_metric": "1.5 mm²",
+          "source": "AWG definition, ASTM B258 (diameter 0.005 in × 92^((36 − n)/39)), as NBS Handbook 100, Copper Wire Tables (1966), Table 2 tabulates it; stranded by default from 8 AWG up, as NEC 310.3(C) requires in raceways"
+        },
+        {
+          "id": "14awg",
+          "path": "units-for-ict/14awg",
+          "gauge": "14",
+          "area_mm2": 2.0809,
+          "diameter_mm": 1.628,
+          "ohm_per_km_20c": 8.285,
+          "nearest_metric": "2.5 mm²",
+          "source": "AWG definition, ASTM B258 (diameter 0.005 in × 92^((36 − n)/39)), as NBS Handbook 100, Copper Wire Tables (1966), Table 2 tabulates it; stranded by default from 8 AWG up, as NEC 310.3(C) requires in raceways"
+        },
+        {
+          "id": "12awg",
+          "path": "units-for-ict/12awg",
+          "gauge": "12",
+          "area_mm2": 3.3088,
+          "diameter_mm": 2.053,
+          "ohm_per_km_20c": 5.211,
+          "nearest_metric": "4 mm²",
+          "source": "AWG definition, ASTM B258 (diameter 0.005 in × 92^((36 − n)/39)), as NBS Handbook 100, Copper Wire Tables (1966), Table 2 tabulates it; stranded by default from 8 AWG up, as NEC 310.3(C) requires in raceways"
+        },
+        {
+          "id": "10awg",
+          "path": "units-for-ict/10awg",
+          "gauge": "10",
+          "area_mm2": 5.2612,
+          "diameter_mm": 2.588,
+          "ohm_per_km_20c": 3.277,
+          "nearest_metric": "6 mm²",
+          "source": "AWG definition, ASTM B258 (diameter 0.005 in × 92^((36 − n)/39)), as NBS Handbook 100, Copper Wire Tables (1966), Table 2 tabulates it; stranded by default from 8 AWG up, as NEC 310.3(C) requires in raceways"
+        },
+        {
+          "id": "8awg",
+          "path": "units-for-ict/8awg",
+          "gauge": "8",
+          "area_mm2": 8.3656,
+          "diameter_mm": 3.264,
+          "ohm_per_km_20c": 2.102,
+          "nearest_metric": "10 mm²",
+          "source": "AWG definition, ASTM B258 (diameter 0.005 in × 92^((36 − n)/39)), as NBS Handbook 100, Copper Wire Tables (1966), Table 2 tabulates it; stranded by default from 8 AWG up, as NEC 310.3(C) requires in raceways"
+        },
+        {
+          "id": "6awg",
+          "path": "units-for-ict/6awg",
+          "gauge": "6",
+          "area_mm2": 13.302,
+          "diameter_mm": 4.115,
+          "ohm_per_km_20c": 1.322,
+          "nearest_metric": "16 mm²",
+          "source": "AWG definition, ASTM B258 (diameter 0.005 in × 92^((36 − n)/39)), as NBS Handbook 100, Copper Wire Tables (1966), Table 2 tabulates it; stranded by default from 8 AWG up, as NEC 310.3(C) requires in raceways"
+        },
+        {
+          "id": "4awg",
+          "path": "units-for-ict/4awg",
+          "gauge": "4",
+          "area_mm2": 21.151,
+          "diameter_mm": 5.189,
+          "ohm_per_km_20c": 0.831,
+          "nearest_metric": "25 mm²",
+          "source": "AWG definition, ASTM B258 (diameter 0.005 in × 92^((36 − n)/39)), as NBS Handbook 100, Copper Wire Tables (1966), Table 2 tabulates it; stranded by default from 8 AWG up, as NEC 310.3(C) requires in raceways"
+        },
+        {
+          "id": "2awg",
+          "path": "units-for-ict/2awg",
+          "gauge": "2",
+          "area_mm2": 33.631,
+          "diameter_mm": 6.544,
+          "ohm_per_km_20c": 0.523,
+          "nearest_metric": "35 mm²",
+          "source": "AWG definition, ASTM B258 (diameter 0.005 in × 92^((36 − n)/39)), as NBS Handbook 100, Copper Wire Tables (1966), Table 2 tabulates it; stranded by default from 8 AWG up, as NEC 310.3(C) requires in raceways"
+        },
+        {
+          "id": "1-0awg",
+          "path": "units-for-ict/1-0awg",
+          "gauge": "1/0",
+          "area_mm2": 53.475,
+          "diameter_mm": 8.252,
+          "ohm_per_km_20c": 0.329,
+          "nearest_metric": "50 mm²",
+          "source": "AWG definition, ASTM B258 (diameter 0.005 in × 92^((36 − n)/39)), as NBS Handbook 100, Copper Wire Tables (1966), Table 2 tabulates it; stranded by default from 8 AWG up, as NEC 310.3(C) requires in raceways"
+        }
+      ]
+    }
+  ]
+}
