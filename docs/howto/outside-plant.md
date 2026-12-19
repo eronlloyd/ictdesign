@@ -553,3 +553,40 @@ runs out of fibers:
 ![The PON fiber assignments: F-1 fibers 1 to 3 in tube 1 Blue (Blue, Orange, Green) carry OLT-1/1 to SP-1, SP-1/1 to ONT-1 and SP-1/2 to ONT-2; F-2 fiber 1 Blue carries OLT-1/2 to SP-2, with each cable's used and spare count](images/osp-pon-fibers.svg)
 
 `assignment_table` gives the same as a table for a sheet's schedules.
+
+## Splice the PON in its closures
+
+`splice_plans` gives every closure's splice plan with the PON's fibers joined in it, starting
+from [`cabling.osp.splice_plan`](../reference/cabling/osp.md), which splices each reel break
+straight through. Where a splitter sits in a closure, its feed fiber goes to the splitter's
+input and each output to the fiber of the run it feeds. A cable the PON opens where it only
+passes through shows its two stretches, named for the way each one runs. In SC-1 at HH-1,
+F-1 is opened mid-span: fiber 1 from HQ feeds SP-1, and outputs 1 and 2 go out on fibers 2
+and 3 toward the Shop:
+
+```pycon
+>>> from ictdesign.cabling.splices import schedule, splice_diagram
+>>> from ictdesign.network.pon.osp import splice_plans
+>>> plan = splice_plans(site, pon)["SC-1"]
+>>> [(row[2], row[4], row[6], row[8]) for row in schedule(plan)]
+[('F-1 toward HQ', 1, 'SP-1', 'IN'), ('SP-1', 'OUT 1', 'F-1 toward Shop', 2), ('SP-1', 'OUT 2', 'F-1 toward Shop', 3)]
+>>> d = splice_diagram(plan)
+```
+
+<!-- output: d as osp-pon-splices.svg -->
+![The splice diagram of SC-1 at HH-1: F-1 toward HQ fiber 1 Blue spliced to SP-1's input, and SP-1's outputs 1 and 2 spliced to fibers 2 Orange and 3 Green of F-1 toward the Shop](images/osp-pon-splices.svg)
+
+## Count the fibers on each cable
+
+[`cable_schematic`](../reference/spaces/site_schematic.md) draws every placed fiber cable as
+a line of its own between its ends, the closures it passes, its reel breaks and the places the
+PON takes a fiber in or out. Each stretch shows its length along the cable's marks, and, with
+the PON, the fibers working on it and the fibers spare:
+
+```pycon
+>>> from ictdesign.spaces.site_schematic import cable_schematic
+>>> d = cable_schematic(site, pon=pon)
+```
+
+<!-- output: d as osp-cable-schematic.svg -->
+![The fiber cable schematic: F-1, 144 fibers, from HQ through SC-1 at HH-1 (15 m of slack) and P-2 to the Shop, with 1, 2 and 1 fibers working on its three stretches; F-2, 96 fibers, from HQ to FDH-1 with 1 working](images/osp-cable-schematic.svg)

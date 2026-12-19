@@ -71,7 +71,7 @@ if TYPE_CHECKING:
     from .site import Site
 
 __all__ = ["SchematicError", "PSCH_STYLES", "SchematicNode", "SchematicEdge", "PathwayLayout",
-           "layout", "pathway_schematic", "sheet_set"]  # fmt: skip
+           "layout", "pathway_schematic", "cable_schematic", "sheet_set"]  # fmt: skip
 
 Point = tuple[float, float]
 
@@ -864,3 +864,123 @@ def sheet_set(site: Site, project: Project | None = None, *, paper: str = "ARCH 
             ss.sheets.append(Sheet(f"T-6{seq:02d}", "Outside plant schedules", tables=cut))
             seq += 1
     return ss
+
+
+CABLE_ROW_MM = 26.0  # from one cable's line to the next
+STATION_MM = 46.0  # from one station of a cable to the next
+
+
+def _working(site: Site, pon) -> dict[str, list[tuple[int, int]]]:
+    """For each cable, the stretches (as indexes of its marks) the PON's fibers take."""
+    from ..cabling.osp import marks
+
+    out: dict[str, list[tuple[int, int]]] = {}
+    if pon is None:
+        return out
+    from ..network.pon.osp import assignments
+
+    for a in assignments(site, pon):
+        p = next(c for c in site.cables if c.name == a.cable)
+        at = [m.at for m in marks(site, p)]
+        i, j = at.index(a.a), at.index(a.b)
+        out.setdefault(a.cable, []).append((min(i, j), max(i, j)))
+    return out
+
+
+def cable_schematic(site: Site, *, pon=None, title: str = "", year: str | None = None) -> Drawing:
+    """Every placed fiber cable as a line of its own, not to scale, between the places that
+    matter on it: its ends, each closure it passes, each reel break and each place the PON
+    (``network.pon.osp.SitePon``) takes a fiber in or out. Each stretch is labeled with its
+    length along the cable's marks and, with ``pon``, the fibers working on it and spare;
+    a reel break is drawn as a closure with a cut through the line.
+
+    Parameters
+    ----------
+    site
+        A ``spaces.site.Site``.
+    pon
+        The PON on it, for the working fibers; None counts every fiber spare.
+    title
+        The drawing's title; one naming the site when empty.
+    year
+        The year of the notice; this release's when None.
+
+    Returns
+    -------
+    Drawing
+        The schematic, in mm on paper.
+    """
+    from ..cabling.osp import marks, reels
+    from ..refsheets.layout import YEAR, notice
+
+    work = _working(site, pon)
+    closures = {c.at: c.tag for c in site.closures}
+    d = Drawing(units="mm", font=FONT_MM, stroke=0.35, styles=dict(PSCH_STYLES),
+                layers=_layers() | {"pon": Layer(6, label="PON")},
+                title=title or f"{site.name}: fiber cable schematic")  # fmt: skip
+    fiber_cables = [p for p in site.cables if p.type.fibers]
+    d.add(Text(0.0, 0.0, f"Fiber cables of {site.name}: {len(fiber_cables)} cables, "
+               f"{sum(p.type.fibers for p in fiber_cables)} fibers", FONT_MM, anchor="start",
+               valign="top", style="psch-node"))  # fmt: skip
+    y = FONT_MM * 3.0 + 10.0
+    for p in fiber_cables:
+        ms = marks(site, p)
+        at = [m.at for m in ms]
+        rs = reels(site, p)
+        breaks = {r.b for r in rs[:-1]}
+        ends = {i for s in work.get(p.name, []) for i in s}
+        keep = [i for i in range(len(ms))
+                if i in (0, len(ms) - 1) or at[i] in closures or i in ends]  # fmt: skip
+        xs = [k * STATION_MM for k in range(len(keep))]
+        n = p.type.fibers
+        head = (
+            f"{p.name} · {p.cable} · {n} fibers · {len(rs)} reel"
+            f"{'s' if len(rs) != 1 else ''} · {ms[-1].leave_m - ms[0].arrive_m:.0f} m"
+        )
+        d.add(Text(0.0, y - 8.0, head, SMALL_MM, anchor="start",
+                   style="psch-node"),
+              Line(xs[0], y, xs[-1], y, stroke=INK, width=0.6, layer="cabling",
+                   title=head))  # fmt: skip
+        for k, (i0, i1) in enumerate(itertools.pairwise(keep)):
+            mid = (xs[k] + xs[k + 1]) / 2
+            used = sum(1 for lo, hi in work.get(p.name, []) if lo <= i0 and i1 <= hi)
+            length = ms[i1].arrive_m - ms[i0].leave_m
+            d.add(Text(mid, y - 1.4, f"{length:.0f} m", SMALL_MM, valign="bottom",
+                       style="psch-info"))  # fmt: skip
+            if pon is not None:
+                color = PON_COLOR if used else MUTED
+                d.add(Text(mid, y + 1.4, f"{used} working · {n - used} spare", SMALL_MM * 0.9,
+                           valign="top", color=color, layer="pon"))  # fmt: skip
+        for k, i in enumerate(keep):
+            x = xs[k]
+            place = at[i]
+            if place in closures:
+                d.add(Circle(x, y, 1.8, fill="#ffffff", stroke=INK, width=0.35,
+                             layer="cabling", title=closures[place]))  # fmt: skip
+                if place in breaks:
+                    d.add(Line(x - 1.2, y + 2.4, x + 1.2, y - 2.4, stroke=INK, width=0.35,
+                               layer="cabling"))  # fmt: skip
+                tag = closures[place] + (" · reel break" if place in breaks else "")
+                d.add(Text(x, y + 6.6, tag, SMALL_MM * 0.9, valign="top",
+                           style="psch-cable-info"))  # fmt: skip
+            else:
+                d.add(Line(x, y - 2.0, x, y + 2.0, stroke=INK, width=0.5, layer="cabling"))
+            d.add(Text(x, y + 4.0, place, SMALL_MM, valign="top", style="psch-node"))
+            slack = ms[i].leave_m - ms[i].arrive_m
+            if slack > EPS:
+                d.add(Text(x, y + 9.0, f"{slack:.0f} m slack", SMALL_MM * 0.9, valign="top",
+                           style="psch-cable-info"))  # fmt: skip
+        y += CABLE_ROW_MM
+    notes = [
+        "Not to scale. Lengths along each cable's sequential marks.",
+        "A circle is a splice closure, struck through where the cable breaks onto a new reel.",
+    ]
+    if pon is not None:
+        notes.append("Working: the fibers the PON takes on that stretch.")
+    notes.append(notice(year or YEAR))
+    y -= CABLE_ROW_MM * 0.3
+    for line in notes:
+        d.add(Text(0.0, y, line, SMALL_MM, anchor="start", style="psch-note"))
+        y += SMALL_MM * 1.8
+    d.desc = f"Fiber cable schematic of {site.name}. {notice(year or YEAR)}"
+    return d.fit(GAP_MM)

@@ -18,6 +18,7 @@ from ictdesign.network.pon.osp import (
     parse_feed,
     port_pathways,
     runs,
+    splice_plans,
 )
 from ictdesign.pathways.structures import Structure
 from ictdesign.pathways.underground import DuctRoute
@@ -246,3 +247,52 @@ def test_the_pon_diagrams_draw_on_their_layers():
     assert "F-2 · loose-tube-72 · 72 fibers · 2 used, 70 spare" in [
         t.text for t in diagram.items if hasattr(t, "text")
     ]
+
+
+def test_splice_plans_join_the_pon_fibers_and_cut_the_straight_through():
+    from ictdesign.cabling.splices import check as check_plan
+
+    site, pon = _site(), _pon()
+    plan = splice_plans(site, pon)["SC-1"]  # F-2 breaks onto its second reel at HH-2
+    assert [i.name for i in plan.a] == ["F-2 reel 1"]
+    assert [i.name for i in plan.b] == ["F-2 reel 2", "ONT-2 drop"]
+    joins = {(s.a_cable, s.a_fiber): (s.b_cable, s.b_fiber) for s in plan.splices}
+    assert joins["F-2 reel 1", 2] == ("ONT-2 drop", 1)  # ONT-2's fiber ends here
+    assert joins["F-2 reel 1", 1] == ("F-2 reel 2", 1)  # ONT-1's runs on through the break
+    assert len(plan.splices) == 72 and check_plan(plan) == []
+
+
+def test_a_splitter_in_a_closure_is_fed_from_one_side_and_feeds_the_other():
+    from ictdesign.cabling.splices import check as check_plan
+    from ictdesign.cabling.splices import splice_diagram
+
+    site, pon = _site(), _pon()
+    site.closures.append(Closure("SC-2", "HH-1"))
+    pon.splitters.append(Splitter("SP-2", "HH-1", "OLT-1/2", ("F-1",), split="1:4"))
+    pon.onts.append(Ont("ONT-3", "Lab", "SP-2/1", ("F-2",)))
+    plan = splice_plans(site, pon)["SC-2"]
+    # F-1 arrives from HQ and feeds the input; F-2 leaves toward Lab from an output, so the
+    # splitter is on both faces
+    assert [i.name for i in plan.a] == ["F-1 toward HQ", "SP-2"]
+    assert [i.name for i in plan.b] == ["SP-2", "F-2 reel 1 toward Lab"]
+    rows = [(s.a_cable, s.a_fiber, s.b_cable, s.b_fiber) for s in plan.splices]
+    assert rows == [("F-1 toward HQ", 2, "SP-2", 1), ("SP-2", 2, "F-2 reel 1 toward Lab", 3)]
+    assert check_plan(plan) == []
+    texts = [t.text for t in splice_diagram(plan).items if hasattr(t, "text")]
+    assert "SC-2 at HH-1 · 2 splices in 1 tray" in texts
+    assert texts.count("IN Blue") == 1 and texts.count("OUT 1 Blue") == 1  # one face each
+
+
+def test_the_cable_schematic_counts_working_and_spare_fibers_per_stretch():
+    from ictdesign.spaces.site_schematic import cable_schematic
+
+    site, pon = _site(), _pon()
+    d = cable_schematic(site, pon=pon)
+    texts = [t.text for t in d.items if hasattr(t, "text")]
+    assert "F-2 · loose-tube-72 · 72 fibers · 2 reels · 230 m" in texts
+    assert "SC-1 · reel break" in texts
+    # F-2: both ONT fibers from FDH-1 to HH-2, then ONT-1's alone to Lab
+    assert texts.count("2 working · 70 spare") == 1 and "1 working · 71 spare" in texts
+    assert "ictdesign.dev" in d.desc
+    bare = cable_schematic(site)
+    assert not any("working" in getattr(t, "text", "") for t in bare.items)

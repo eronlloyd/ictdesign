@@ -503,11 +503,17 @@ def splice_diagram(plan: SplicePlan, all_fibers: bool = False, *, id_prefix: str
     Drawing
         The splice diagram.
     """
-    used = {(s.a_cable, s.a_fiber) for s in plan.splices} | {
-        (s.b_cable, s.b_fiber) for s in plan.splices}  # fmt: skip
+    used_a = {(s.a_cable, s.a_fiber) for s in plan.splices}
+    used_b = {(s.b_cable, s.b_fiber) for s in plan.splices}
+    both = {c.name for c in plan.a} & {c.name for c in plan.b}
+    used = used_a | used_b
     top = PITCH * 2  # under the title block and one gap
-    a_rows, a_heads, a_end = _face(plan.a, used, all_fibers, top)
-    b_rows, b_heads, b_end = _face(plan.b, used, all_fibers, top)
+    # an item on both faces (a splitter fed from one side and feeding the other) lists on each
+    # face only what is spliced from it
+    a_used = {u for u in used if u[0] not in both} | used_a
+    b_used = {u for u in used if u[0] not in both} | used_b
+    a_rows, a_heads, a_end = _face(plan.a, a_used, all_fibers, top)
+    b_rows, b_heads, b_end = _face(plan.b, b_used, all_fibers, top)
     a_y = {(c.name, st.fiber): y for c, st, y in a_rows}
     b_y = {(c.name, st.fiber): y for c, st, y in b_rows}
 
