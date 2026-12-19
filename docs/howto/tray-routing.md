@@ -55,7 +55,7 @@ cabinet sends a bundle of 48 Category 6A cables to the MDA, with 3 m of slack at
 >>> plan = route_cables(lay, cables)
 >>> a1 = plan.cable("A1-MDA")
 >>> a1.segments, a1.fittings
-(('pathway:Row A:1', 'pathway:Spine:1'), ('fitting:Row A:v1+Spine:v0',))
+(('pathway:Row A:1', 'pathway:Spine:1'), ('fitting:Row A:v1+Spine:v0', 'fitting:Row A:v1+Spine:v0:reducer'))
 >>> a1.waterfalls, a1.length_m
 (('waterfall:A1:Row A', 'waterfall:MDA:Spine'), 17.8)
 ```
@@ -63,7 +63,9 @@ cabinet sends a bundle of 48 Category 6A cables to the MDA, with 3 m of slack at
 Each cable takes the shortest route through the trays, as
 [`spaces.routes`](../reference/spaces/routes.md) finds it, and lists the segments, fittings
 and waterfalls it passes by their keys. The same keys name those parts in the components
-list, the IFC model and NetBox.
+list, the IFC model and NetBox. Where the 12 in row meets the 18 in spine, the turn is a 12 in bend and
+a reducer on the spine (`...:reducer`), as NEMA VE 1 makes no reducing elbow, so each fitting's
+rails meet the runs on either side of it.
 
 ## The fill of every stretch
 
@@ -84,7 +86,7 @@ pathway:Spine:1 288 28.3% dense
 ...     print(p)
 warning (dense-fill): Row A (pathway:Row A:1) is 42.4% full from 3.9 to 8.8 m along it, over the 25% kept for the initial installation (TIA-569 / BICSI practice): route some of its 288 cables another way or use a wider tray.
 warning (dense-fill): Row B (pathway:Row B:1) is 42.4% full from 3.9 to 8.8 m along it, over the 25% kept for the initial installation (TIA-569 / BICSI practice): route some of its 288 cables another way or use a wider tray.
-warning (dense-fill): Spine (pathway:Spine:1) is 28.3% full from 0.0 to 1.5 m along it, over the 25% kept for the initial installation (TIA-569 / BICSI practice): route some of its 288 cables another way or use a wider tray.
+warning (dense-fill): Spine (pathway:Spine:1) is 28.3% full from 0.0 to 1.1 m along it, over the 25% kept for the initial installation (TIA-569 / BICSI practice): route some of its 288 cables another way or use a wider tray.
 ```
 
 A stretch over its fill limit is a `fill` error. One over the share kept for the initial
@@ -144,7 +146,7 @@ fiber, and every cabinet adds two outside plant fiber cables:
 >>> [(ln.name, round(ln.width_mm, 1), ln.count, f"{ln.fill_pct:.1f}%", ln.status) for ln in full.lanes]
 [('fiber', 150, 12, '6.8%', 'ok'), ('copper', 459.6, 288, '28.1%', 'dense')]
 >>> print(plan.problems[0])
-warning (dense-fill): Row A (pathway:Row A:1), lane copper, is 28.1% full from 3.9 to 8.7 m along it, over the 25% kept for the initial installation (TIA-569 / BICSI practice): route some of its 288 cables another way or use a wider lane.
+warning (dense-fill): Row A (pathway:Row A:1), lane copper, is 28.1% full from 3.9 to 8.2 m along it, over the 25% kept for the initial installation (TIA-569 / BICSI practice): route some of its 288 cables another way or use a wider lane.
 >>> d = fill_plan(wide, plan, title="Hall 1: fiber and copper lanes")
 ```
 
@@ -177,7 +179,7 @@ validation (pending). Supports go within 2 ft of each fitting and at most a span
 >>> from ictdesign.pathways.detail import counts, pathway_plan
 >>> d = pathway_plan(wide)
 >>> sorted(counts(d).items())
-[('bend', 2), ('rung', 71), ('splice', 4), ('support', 12), ('waterfall', 13)]
+[('bend', 2), ('reducer', 2), ('rung', 65), ('splice', 4), ('support', 10), ('waterfall', 13)]
 ```
 
 <!-- output: d as tray-pathways-detail.svg -->
@@ -301,7 +303,7 @@ too far from a support. The plans ring them in red. Here a light fixture sits wh
 ```pycon
 >>> from ictdesign.pathways.components import check_supports
 >>> from ictdesign.spaces.floor import Keepout
->>> wide.floor.keepouts.append(Keepout("Light 1", rect(6600, 1400, 600, 150), "lighting", 3000, 3100))
+>>> wide.floor.keepouts.append(Keepout("Light 1", rect(6400, 1400, 600, 150), "lighting", 3000, 3100))
 >>> for p in check_supports(wide):
 ...     print(p)
 warning (support-clash): A hanger rod of pathway:Row A:1:support:3 runs through Light 1 (lighting): move the support along the tray or hang it from a bridge across.

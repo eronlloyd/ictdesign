@@ -246,7 +246,7 @@ system:
 >>> cat6a = CableLine.of("cat6a", 1)
 >>> r = routing.shortest(g, "rack:A1", "rack:MDA", cable=cat6a, slack_mm=3000)
 >>> r.length_mm
-17905
+17938
 >>> [(b.name, b.key, b.risk) for b in routing.bends(r)]
 [('B1', 'rack:A1', 'ok'), ('B2', 'rack:A1', 'ok'), ('B3', 'fitting:Row A:v1+Spine:v0', 'ok'), ('B4', 'rack:MDA', 'ok'), ('B5', 'rack:MDA', 'ok')]
 >>> routing.verify(r, lay)
