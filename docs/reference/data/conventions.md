@@ -32,7 +32,7 @@ design it checks, matched against applies_to.
 
 ## `[[convention]]`
 
-13 rows.
+20 rows.
 
 | `slug` | `area` | `rule` | `basis` | `severity` | `kinds` | `applies_to` | `exceptions` | `enforced_by` | `data` | `captured` | Source |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -49,6 +49,13 @@ design it checks, matched against applies_to.
 | tray-dressing | routing | Cables lie in tray on the side they drop from, in lanes sized by their share,… | convention | warning | [] | [] |  | [ictdesign.routing.dressing.dress, tests/test_routing_dressing.py::test_w1_ea… | [routing_rules] | 2026-12-15 | [9] |
 | structure-placement | outside-plant | Where vaults and hand holes may stand (behind the curb, or in the roadway wit… | convention | warning | [] | [outside-plant] |  | [ictdesign.underlay.placement.placement, tests/test_underlay_placement.py::te… | [underlay] | 2026-12-18 | [10] |
 | erces-term | terms | Say ERCES (emergency responder communication enhancement system); ERRCS is th… | standard | warning | [] | [] |  | [tests/test_wireless_erces.py::test_the_errcs_module_is_a_deprecated_alias] | [erces] | 2026-12-14 | [11] |
+| hall-template | drawings | A hall study's room, rows, aisle, network row, rack size and trays are fields… | convention | warning | [] | [data-hall] |  | [ictdesign.planning.floor.HallTemplate, tests/test_planning_floor.py::test_a_… | [] | 2026-12-18 | [12] |
+| su-annotation | drawings | A hall plan leaves unused rack positions blank and outlines, numbers and dime… | convention | warning | [] | [data-hall] |  | [ictdesign.planning.floor.annotate, tests/test_planning_floor.py::test_unused… | [] | 2026-12-18 | [13] |
+| hall-fill | pathways | Tray in a hall study is filled to 25 % at first and never past 50 %; cords pa… | convention | warning | [hall-fill] | [data-hall] | A code or owner rule may set a lower limit. | [ictdesign.planning.floor.check, tests/test_planning_floor.py::test_fill_past… | [] | 2026-12-16 | [14] |
+| fitting-clearance | pathways | A cross aisle leaves about 900 mm past the racks on each side for the backbon… | convention | warning | [fitting-clearance] | [data-hall] | A smaller tray with a tighter sweep needs less. | [ictdesign.planning.floor.check, tests/test_planning_floor.py::test_a_narrow_… | [] | 2026-12-18 | [15] |
+| tray-levels | pathways | A row tray needs one level and a backbone one or two; past that add a path or… | convention | warning | [tray-levels] | [data-hall] | The last meters at a converged spine zone may take a third level for trunks. | [ictdesign.planning.floor.check, tests/test_planning_floor.py::test_too_many_… | [] | 2026-12-18 | [16] |
+| basket-tray | pathways | Fabric cords in a data hall run in wire basket tray. | convention | warning | [tray-carrier] | [data-hall] | An owner's standard may call for ladder or solid bottom. | [ictdesign.planning.floor.check, tests/test_planning_floor.py::test_a_ladder_… | [] | 2026-12-18 | [17] |
+| cluster-lane | pathways | Lane 1 of a hall tray carries the cluster (compute fabric) cords and lane 2 e… | convention | warning | [] | [data-hall] | lane1_fraction fixes a split instead (0.8 for 80/20). | [ictdesign.planning.floor.lane_share, tests/test_planning_floor.py::test_lane… | [] | 2026-12-18 | [18] |
 
 **Sources**
 
@@ -63,6 +70,13 @@ design it checks, matched against applies_to.
 9. ictdesign design convention (designer review, 2026-12-15): rows W1-W6 approved 2026-12-16
 10. ictdesign design convention (designer review, 2026-12-18): vaults are often in the road
 11. The current code term (NFPA 1225 and IFC section 510, editions to confirm); ictdesign design convention (designer review, 2026-12-14)
+12. ictdesign design convention (designer review, 2026-12-18): reconfigure hall layouts easily
+13. ictdesign design convention (designer review, 2026-12-18): fiber scaling hall study
+14. ictdesign design convention (designer review, 2026-12-16): tray capacity coefficients
+15. ictdesign design convention (designer review, 2026-12-18): 24 in basket crosses in the hall study
+16. ictdesign design convention (designer review, 2026-12-18): expert panel on tray levels
+17. ictdesign design convention (designer review, 2026-12-18): basket, not ladder
+18. ictdesign design convention (designer review, 2026-12-18): lanes by cord area, after the hall study found 80/20 overfills lane 2
 
 ## `[[profile]]`
 

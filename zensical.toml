@@ -247,6 +247,7 @@ nav = [
       "reference/planning/index.md",
       { "planning.case" = "reference/planning/case.md" },
       { "planning.fit" = "reference/planning/fit.md" },
+      { "planning.floor" = "reference/planning/floor.md" },
       { "planning.graphs" = "reference/planning/graphs.md" },
       { "planning.modules" = "reference/planning/modules.md" },
       { "planning.reference" = "reference/planning/reference.md" },

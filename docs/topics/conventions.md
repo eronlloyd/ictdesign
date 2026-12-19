@@ -30,6 +30,24 @@ Generated documents credit ictdesign.dev and carry the CC BY 4.0 notice with the
 - **Enforced by:** `tests/test_refsheets.py::test_the_pdf_names_ictdesign_dev_as_its_producer_and_author`, `tests/test_refsheets.py::test_the_default_year_is_the_release_year_and_a_sheet_can_set_its_own_notice`, `tests/test_ifc_write.py::test_header_credits_the_library_and_carries_a_notice`
 - **Source:** ictdesign design convention (designer review, 2026-12-13): credit rule for generated content
 
+### hall-template
+
+A hall study's room, rows, aisle, network row, rack size and trays are fields of one hall template (or its TOML file), never constants in a script, so the study rebuilds on another footprint.
+
+- **Basis:** convention, reported as warning by default
+- **Applies to:** data-hall
+- **Enforced by:** `ictdesign.planning.floor.HallTemplate`, `tests/test_planning_floor.py::test_a_template_round_trips_through_toml`, `tests/test_planning_floor.py::test_changing_a_field_changes_the_hall`
+- **Source:** ictdesign design convention (designer review, 2026-12-18): reconfigure hall layouts easily
+
+### su-annotation
+
+A hall plan leaves unused rack positions blank and outlines, numbers and dimensions every SU, with the pod's overall width and depth, so a designer can scale the study to another footprint.
+
+- **Basis:** convention, reported as warning by default
+- **Applies to:** data-hall
+- **Enforced by:** `ictdesign.planning.floor.annotate`, `tests/test_planning_floor.py::test_unused_positions_stay_blank`, `tests/test_planning_floor.py::test_every_su_is_numbered_and_dimensioned`
+- **Source:** ictdesign design convention (designer review, 2026-12-18): fiber scaling hall study
+
 ## Trays and pathways
 
 ### swept-fittings
@@ -82,6 +100,60 @@ Tray is supported at its ends, near every fitting and splice and within the span
 - **Enforced by:** `ictdesign.pathways.components.check_supports`, `tests/test_pathways_detail.py::test_supports_at_both_ends_and_near_every_splice`, `tests/test_pathways_detail.py::test_check_supports_finds_gaps_free_ends_and_splices`
 - **Data:** `data/support_rules.toml`
 - **Source:** ictdesign design convention (designer review, 2026-12-14); spans and distances as cited in support_rules.toml
+
+### hall-fill
+
+Tray in a hall study is filled to 25 % at first and never past 50 %; cords past the limit are left out and counted, not squeezed in.
+
+- **Basis:** convention, reported as warning by default
+- **Applies to:** data-hall
+- **Exceptions:** A code or owner rule may set a lower limit.
+- **Problem kinds:** `hall-fill`
+- **Enforced by:** `ictdesign.planning.floor.check`, `tests/test_planning_floor.py::test_fill_past_the_limit_warns`
+- **Source:** ictdesign design convention (designer review, 2026-12-16): tray capacity coefficients
+
+### fitting-clearance
+
+A cross aisle leaves about 900 mm past the racks on each side for the backbone's swept crosses.
+
+- **Basis:** convention, reported as warning by default
+- **Applies to:** data-hall
+- **Exceptions:** A smaller tray with a tighter sweep needs less.
+- **Problem kinds:** `fitting-clearance`
+- **Enforced by:** `ictdesign.planning.floor.check`, `tests/test_planning_floor.py::test_a_narrow_aisle_warns_about_fitting_clearance`
+- **Source:** ictdesign design convention (designer review, 2026-12-18): 24 in basket crosses in the hall study
+
+### tray-levels
+
+A row tray needs one level and a backbone one or two; past that add a path or a wider tray, and past three levels split the route.
+
+- **Basis:** convention, reported as warning by default
+- **Applies to:** data-hall
+- **Exceptions:** The last meters at a converged spine zone may take a third level for trunks.
+- **Problem kinds:** `tray-levels`
+- **Enforced by:** `ictdesign.planning.floor.check`, `tests/test_planning_floor.py::test_too_many_levels_warn`
+- **Source:** ictdesign design convention (designer review, 2026-12-18): expert panel on tray levels
+
+### basket-tray
+
+Fabric cords in a data hall run in wire basket tray.
+
+- **Basis:** convention, reported as warning by default
+- **Applies to:** data-hall
+- **Exceptions:** An owner's standard may call for ladder or solid bottom.
+- **Problem kinds:** `tray-carrier`
+- **Enforced by:** `ictdesign.planning.floor.check`, `tests/test_planning_floor.py::test_a_ladder_tray_warns`
+- **Source:** ictdesign design convention (designer review, 2026-12-18): basket, not ladder
+
+### cluster-lane
+
+Lane 1 of a hall tray carries the cluster (compute fabric) cords and lane 2 every other cable, each lane as wide as its cables' share of the cord area, so neither fills first.
+
+- **Basis:** convention, reported as warning by default
+- **Applies to:** data-hall
+- **Exceptions:** lane1_fraction fixes a split instead (0.8 for 80/20).
+- **Enforced by:** `ictdesign.planning.floor.lane_share`, `tests/test_planning_floor.py::test_lanes_are_sized_by_cord_area`
+- **Source:** ictdesign design convention (designer review, 2026-12-18): lanes by cord area, after the hall study found 80/20 overfills lane 2
 
 ## Routing
 

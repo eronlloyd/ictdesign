@@ -248,6 +248,127 @@ data = ["erces"]
 captured = "2026-12-14"
 source = "The current code term (NFPA 1225 and IFC section 510, editions to confirm); ictdesign design convention (designer review, 2026-12-14)"
 
+[[convention]]
+slug = "hall-template"
+area = "drawings"
+rule = "A hall study's room, rows, aisle, network row, rack size and trays are fields of one hall template (or its TOML file), never constants in a script, so the study rebuilds on another footprint."
+basis = "convention"
+severity = "warning"
+kinds = []
+applies_to = ["data-hall"]
+exceptions = ""
+enforced_by = [
+  "ictdesign.planning.floor.HallTemplate",
+  "tests/test_planning_floor.py::test_a_template_round_trips_through_toml",
+  "tests/test_planning_floor.py::test_changing_a_field_changes_the_hall",
+]
+data = []
+captured = "2026-12-18"
+source = "ictdesign design convention (designer review, 2026-12-18): reconfigure hall layouts easily"
+
+[[convention]]
+slug = "su-annotation"
+area = "drawings"
+rule = "A hall plan leaves unused rack positions blank and outlines, numbers and dimensions every SU, with the pod's overall width and depth, so a designer can scale the study to another footprint."
+basis = "convention"
+severity = "warning"
+kinds = []
+applies_to = ["data-hall"]
+exceptions = ""
+enforced_by = [
+  "ictdesign.planning.floor.annotate",
+  "tests/test_planning_floor.py::test_unused_positions_stay_blank",
+  "tests/test_planning_floor.py::test_every_su_is_numbered_and_dimensioned",
+]
+data = []
+captured = "2026-12-18"
+source = "ictdesign design convention (designer review, 2026-12-18): fiber scaling hall study"
+
+[[convention]]
+slug = "hall-fill"
+area = "pathways"
+rule = "Tray in a hall study is filled to 25 % at first and never past 50 %; cords past the limit are left out and counted, not squeezed in."
+basis = "convention"
+severity = "warning"
+kinds = ["hall-fill"]
+applies_to = ["data-hall"]
+exceptions = "A code or owner rule may set a lower limit."
+enforced_by = [
+  "ictdesign.planning.floor.check",
+  "tests/test_planning_floor.py::test_fill_past_the_limit_warns",
+]
+data = []
+captured = "2026-12-16"
+source = "ictdesign design convention (designer review, 2026-12-16): tray capacity coefficients"
+
+[[convention]]
+slug = "fitting-clearance"
+area = "pathways"
+rule = "A cross aisle leaves about 900 mm past the racks on each side for the backbone's swept crosses."
+basis = "convention"
+severity = "warning"
+kinds = ["fitting-clearance"]
+applies_to = ["data-hall"]
+exceptions = "A smaller tray with a tighter sweep needs less."
+enforced_by = [
+  "ictdesign.planning.floor.check",
+  "tests/test_planning_floor.py::test_a_narrow_aisle_warns_about_fitting_clearance",
+]
+data = []
+captured = "2026-12-18"
+source = "ictdesign design convention (designer review, 2026-12-18): 24 in basket crosses in the hall study"
+
+[[convention]]
+slug = "tray-levels"
+area = "pathways"
+rule = "A row tray needs one level and a backbone one or two; past that add a path or a wider tray, and past three levels split the route."
+basis = "convention"
+severity = "warning"
+kinds = ["tray-levels"]
+applies_to = ["data-hall"]
+exceptions = "The last meters at a converged spine zone may take a third level for trunks."
+enforced_by = [
+  "ictdesign.planning.floor.check",
+  "tests/test_planning_floor.py::test_too_many_levels_warn",
+]
+data = []
+captured = "2026-12-18"
+source = "ictdesign design convention (designer review, 2026-12-18): expert panel on tray levels"
+
+[[convention]]
+slug = "basket-tray"
+area = "pathways"
+rule = "Fabric cords in a data hall run in wire basket tray."
+basis = "convention"
+severity = "warning"
+kinds = ["tray-carrier"]
+applies_to = ["data-hall"]
+exceptions = "An owner's standard may call for ladder or solid bottom."
+enforced_by = [
+  "ictdesign.planning.floor.check",
+  "tests/test_planning_floor.py::test_a_ladder_tray_warns",
+]
+data = []
+captured = "2026-12-18"
+source = "ictdesign design convention (designer review, 2026-12-18): basket, not ladder"
+
+[[convention]]
+slug = "cluster-lane"
+area = "pathways"
+rule = "Lane 1 of a hall tray carries the cluster (compute fabric) cords and lane 2 every other cable, each lane as wide as its cables' share of the cord area, so neither fills first."
+basis = "convention"
+severity = "warning"
+kinds = []
+applies_to = ["data-hall"]
+exceptions = "lane1_fraction fixes a split instead (0.8 for 80/20)."
+enforced_by = [
+  "ictdesign.planning.floor.lane_share",
+  "tests/test_planning_floor.py::test_lanes_are_sized_by_cord_area",
+]
+data = []
+captured = "2026-12-18"
+source = "ictdesign design convention (designer review, 2026-12-18): lanes by cord area, after the hall study found 80/20 overfills lane 2"
+
 [[profile]]
 slug = "default"
 label = "As each check reports"
