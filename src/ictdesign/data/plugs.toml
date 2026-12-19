@@ -262,3 +262,8 @@ angle_deg = 8
 tone = "smf-apc"
 return_loss = "apc"
 source = "APC angle normally 8°, green body or boot: Wikipedia, Optical fiber connector, ferrule end-face"
+
+# [checks]: the numbers in this file that may be zero or negative, and why; every other
+# number must be positive (tests/test_data.py).
+[checks]
+zero = { angle_deg = "PC and UPC end faces are not angled" }

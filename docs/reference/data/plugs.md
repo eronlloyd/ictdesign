@@ -77,3 +77,9 @@ such as a maker's compatible version, each with how it differs.
 1. Physical contact polish, multimode ends flat or domed: Wikipedia, Optical fiber connector, ferrule end-face
 2. UPC, a finer physical contact polish with lower back reflection: Wikipedia, Optical fiber connector, ferrule end-face
 3. APC angle normally 8°, green body or boot: Wikipedia, Optical fiber connector, ferrule end-face
+
+## `[checks]`
+
+| Key | Value |
+|---|---|
+| `zero` | {angle_deg = PC and UPC end faces are not angled} |
