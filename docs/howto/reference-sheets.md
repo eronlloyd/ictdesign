@@ -24,7 +24,7 @@ sheet in the library is on the [Resources](../resources/index.md) page, to print
 ```pycon
 >>> from ictdesign.refsheets import SHEETS, sheet
 >>> sorted(SHEETS)
-['cable-tray-sizes', 'connector-field-guide', 'connector-types', 'copper-channel', 'das-passives', 'display-size', 'door-hardware-at-a-glance', 'dori-at-a-glance', 'erces-at-a-glance', 'fiber-cables', 'fiber-color-code', 'fiber-reach', 'horizontal-cabling', 'horizontal-pathways', 'ipv4-subnetting', 'mpo-polarity', 'optical-loss-budget', 'pluggable-form-factors', 'poe-at-a-glance', 'pon-at-a-glance', 'reading-an-otdr-trace', 'rf-basics', 'rj45-pinouts', 'seating-and-access', 'tia-606-identifiers', 'wifi-bands-and-walls']
+['cable-tray-sizes', 'connector-field-guide', 'connector-types', 'connector-variants', 'copper-channel', 'das-passives', 'display-size', 'door-hardware-at-a-glance', 'dori-at-a-glance', 'erces-at-a-glance', 'fiber-cables', 'fiber-color-code', 'fiber-reach', 'horizontal-cabling', 'horizontal-pathways', 'ipv4-subnetting', 'mpo-polarity', 'optical-loss-budget', 'pluggable-form-factors', 'poe-at-a-glance', 'pon-at-a-glance', 'reading-an-otdr-trace', 'rf-basics', 'rj45-pinouts', 'seating-and-access', 'tia-606-identifiers', 'wifi-bands-and-walls']
 >>> s = sheet("rj45-pinouts")
 >>> s.title
 'RJ45 pinouts: T568A, T568B and the pins each application uses'

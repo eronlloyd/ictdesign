@@ -10,7 +10,7 @@ is the 1200 × 630 px picture a page shows when it is shared, as each blog post'
 ``ReleaseCard`` is a release announcement's, its highlights in labeled drawings.
 
 >>> len(SHEETS), sorted(SHEETS)[:3]
-(26, ['cable-tray-sizes', 'connector-field-guide', 'connector-types'])
+(27, ['cable-tray-sizes', 'connector-field-guide', 'connector-types'])
 >>> sheet("rj45-pinouts").formats
 ('wide', 'letter', 'a4')
 """
@@ -19,6 +19,7 @@ from collections.abc import Callable
 
 from .cards import Highlight, LinkCard, ReleaseCard
 from .connector_types import connector_types
+from .connector_variants import connector_variants
 from .connectors import connector_field_guide
 from .copper_channel import copper_channel
 from .das_passives import das_passives
@@ -64,6 +65,7 @@ SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
     "rj45-pinouts": rj45_pinouts,
     "connector-field-guide": connector_field_guide,
     "connector-types": connector_types,
+    "connector-variants": connector_variants,
     "pluggable-form-factors": pluggable_form_factors,
     "poe-at-a-glance": poe_at_a_glance,
     "mpo-polarity": mpo_polarity,
