@@ -1,0 +1,4 @@
+id,method,end_connections,limit_1310_db,limit_1550_db,what,source
+one-cord,1 cord,2,2.604,2.604,Zero the meter through the launch cord alone. The reading holds the link and both end connections: the method ANSI/TIA-568.3 prefers.,"optical.testing.loss_limit, ANSI/TIA-568.3-D maxima"
+two-cord,2 cords,1,1.854,1.854,Zero through the launch and receive cords mated. One end connection is left out of the reading.,"optical.testing.loss_limit, ANSI/TIA-568.3-D maxima"
+three-cord,3 cords,0,1.104,1.104,"Zero through launch, a reference cord and receive cord. The reading holds neither end connection; use it when the ports don't match the cords.","optical.testing.loss_limit, ANSI/TIA-568.3-D maxima"
