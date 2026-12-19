@@ -17,10 +17,13 @@
   ``describe_odn``)
 * ``wavelengths``: wavelength plans for a shared fiber: each service's bands, clashes, the
   coexistence elements that fit and their loss (``wavelength_plan``)
+* ``osp``: a PON defined on a site's outside plant, its OLTs, splitters and ONTs at the site's
+  places and fed over its placed cables, with the ODNs and budgets that follow
+  (``SitePon``, ``odns``, ``budgets``); import it as ``network.pon.osp``
 * ``tree``: a split plan as a graph (``gpon``) and the link attenuation to every ONT against
   a class (``ont_losses``)
 
-The names of all nine are importable from here, as ``network.pon.gpon`` always was.
+The names of the other nine are importable from here, as ``network.pon.gpon`` always was.
 """
 
 from .budget import LinkBudget, OntBudget, ont_budgets

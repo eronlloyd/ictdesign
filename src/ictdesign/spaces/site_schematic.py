@@ -50,16 +50,20 @@ map) and every schedule with the bill of materials, each with its title block, t
 from __future__ import annotations
 
 import heapq
+import itertools
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
 from ..draw import INK, MUTED, Circle, Drawing, Line, Polygon, Polyline, Rect, Style, Text
+from ..draw.drawing import Layer
 from ..draw.layout import open_corner
 from ..draw.shapes import Meta
 from ..draw.text import text_width, wrap
 from ..errors import ICTDesignError
 from ..geometry.plan import inside
+from ..precision import EPS
 from .site_plan import SITE_STYLES, _layers
 
 if TYPE_CHECKING:
@@ -78,6 +82,21 @@ ROW_MM = 34.0  # from one row of the tree to the next, at the least
 LANE_MM = 9.0  # between the lanes of loops and diverse routes under the tree
 SYMBOL_MM = 3.6  # a structure's square, a pole's circle across
 CHECK_COLOR = "#c92a2a"
+PON_COLOR = "#6250d6"
+TRACE_MM = 0.9  # between the traces of PON ports along a pathway
+# each lit OLT port's trace: none of them the duct's orange or the strand's black
+TRACE_COLORS = (
+    "#2a78d6",
+    "#1baf7a",
+    "#d6338a",
+    "#0b7285",
+    "#8f5e15",
+    "#6250d6",
+    "#e8a33d",
+    "#5c940d",
+)
+OVERLAYS = ("pathways", "cables", "pon", "checks")  # the schematic's layers, bottom to top
+OVERLAY_LABELS = {"pathways": "Pathways", "cables": "Cables", "pon": "PON", "checks": "Checks"}
 
 PSCH_STYLES = {
     **SITE_STYLES,
@@ -88,6 +107,11 @@ PSCH_STYLES = {
     "psch-cables": Style(layer="cabling/labels", color=MUTED),
     "psch-node": Style(layer="pathways/labels", color=INK),
     "psch-info": Style(layer="pathways/labels", color="#3d3c39"),
+    "psch-cable-info": Style(layer="cabling/labels", color="#3d3c39"),
+    "psch-pon": Style(layer="pon/labels", color=PON_COLOR),
+    "pon-olt": Style(layer="pon", fill=PON_COLOR, stroke=PON_COLOR, width=0.3),
+    "pon-splitter": Style(layer="pon", fill="#ffffff", stroke=PON_COLOR, width=0.3),
+    "pon-ont": Style(layer="pon", fill="#ffffff", stroke=PON_COLOR, width=0.3),
     "psch-check": Style(layer="checks", color=CHECK_COLOR),
     "psch-note": Style(layer="notes", color=MUTED),
 }
@@ -127,6 +151,7 @@ class SchematicEdge:
     cables: str
     points: tuple[Point, ...] = ()
     lane: int | None = None
+    traces: tuple[str, ...] = ()  # the PON ports whose fibers ride it, drawn along it
 
 
 @dataclass
@@ -212,6 +237,11 @@ def _info_height(node: SchematicNode) -> float:
     return node.half_h + GAP_MM / 2 + len(node.info) * SMALL_MM * 1.35
 
 
+def _above(edge: SchematicEdge) -> float:
+    """How far over the line its name sits: clear of the PON traces drawn along it."""
+    return 1.2 + (TRACE_MM * len(edge.traces) + 0.8 if edge.traces else 0.0)
+
+
 def _label_width(edge: SchematicEdge) -> float:
     return max(text_width(edge.name, FONT_MM), text_width(edge.spec, SMALL_MM),
                text_width(edge.cables, SMALL_MM))  # fmt: skip
@@ -235,7 +265,9 @@ def _reach(n: SchematicNode, m: SchematicNode, e: SchematicEdge) -> float:
     return lw + 2 * clear
 
 
-def layout(site: Site, *, root: str | None = None) -> PathwayLayout:
+def layout(site: Site, *, root: str | None = None, layers: tuple[str, ...] = OVERLAYS,
+           extra: dict[str, list[tuple[str, str]]] | None = None,
+           traces: dict[str, tuple[str, ...]] | None = None) -> PathwayLayout:  # fmt: skip
     """Lay the site's pathway network out as a schematic, not to scale: a tree from the head
     end ``root``, its longest run straight across row 0 and each branch a row below the run
     it leaves, every pathway long enough for its labels; a pathway that closes a loop or runs
@@ -249,6 +281,14 @@ def layout(site: Site, *, root: str | None = None) -> PathwayLayout:
     root
         The head end: a building, site space, structure or pole a pathway ends at. The
         first building a pathway ends at when None, else the first end.
+    layers
+        The overlays drawn (``OVERLAYS``): without ``cables``, no cable, closure or slack is
+        written, so the pathways close up.
+    extra
+        More lines to write under places, by place name: ``(mark, text)``, as the ``pon``
+        overlay writes its OLTs, splitters and ONTs.
+    traces
+        The PON ports whose fibers ride each pathway, by pathway name.
 
     Returns
     -------
@@ -274,11 +314,15 @@ def layout(site: Site, *, root: str | None = None) -> PathwayLayout:
             name, kind = _place_of(site, tag, p)
             nodes.setdefault(name, SchematicNode(name, kind))
             ends.append(name)
-        cables = ", ".join(in_path.get(w.name, ()))
+        cables = ", ".join(in_path.get(w.name, ())) if "cables" in layers else ""
         edges.append(SchematicEdge(w.name, "aerial" if w.kind == "aerial" else "underground",
-                                   ends[0], ends[1], _spec(w), cables))  # fmt: skip
+                                   ends[0], ends[1], _spec(w), cables,
+                                   traces=(traces or {}).get(w.name, ())))  # fmt: skip
     for n in nodes.values():
         _node_info(site, n)
+        if "cables" not in layers:
+            n.info = [(m, t) for m, t in n.info if m not in ("closure", "slack")]
+        n.info += (extra or {}).get(n.name, [])
         _size(n)
     if root is not None and root not in nodes:
         raise SchematicError(f"{root!r} is at the end of none of {site.name}'s pathways; "
@@ -408,13 +452,30 @@ def _draw_node(d: Drawing, n: SchematicNode) -> None:
     y = n.y_mm + n.half_h + GAP_MM / 2 + SMALL_MM * 0.6
     x0 = n.x_mm + n.half_w + 1.0  # right of the branches that drop from under it
     for mark, text in n.info:
-        if mark == "closure":
-            d.add(_closure_mark(x0 + 1.4, y, 1.3))
-        elif mark == "slack":
-            d.add(Circle(x0 + 1.4, y, 1.2, style="slack", title=text))
+        _mark(d, mark, x0 + 1.4, y, text)
+        style = ("psch-pon" if mark in PON_MARKS else
+                 "psch-cable-info" if mark in ("closure", "slack") else "psch-info")  # fmt: skip
         d.add(Text(x0 + (4.0 if mark else 0.0), y, text, SMALL_MM, anchor="start",
-                   style="psch-info"))  # fmt: skip
+                   style=style))  # fmt: skip
         y += SMALL_MM * 1.35
+
+
+PON_MARKS = ("olt", "splitter", "ont")
+
+
+def _mark(d: Drawing, mark: str, x: float, y: float, title: str = "", layer: str = "0") -> None:
+    """The small symbol in front of a line under a place, or in the legend."""
+    if mark == "closure":
+        d.add(replace(_closure_mark(x, y, 1.3), title=title, layer=layer))
+    elif mark == "slack":
+        d.add(Circle(x, y, 1.2, style="slack", title=title, layer=layer))
+    elif mark == "olt":
+        d.add(Rect(x - 1.2, y - 1.2, 2.4, 2.4, style="pon-olt", title=title, layer=layer))
+    elif mark == "splitter":
+        d.add(Polygon(((x - 1.3, y), (x + 1.3, y - 1.3), (x + 1.3, y + 1.3)),
+                      style="pon-splitter", title=title, layer=layer))  # fmt: skip
+    elif mark == "ont":
+        d.add(Circle(x, y, 1.1, style="pon-ont", title=title, layer=layer))
 
 
 def _draw_edge(d: Drawing, e: SchematicEdge) -> None:
@@ -427,10 +488,40 @@ def _draw_edge(d: Drawing, e: SchematicEdge) -> None:
     else:
         (x0, y), (x1, _) = e.points[-2], e.points[-1]
         x = (x0 + x1) / 2
-    d.add(Text(x, y - 1.2 - FONT_MM / 2, e.name, FONT_MM, style="psch-pathway"))
+    d.add(Text(x, y - _above(e) - FONT_MM / 2, e.name, FONT_MM, style="psch-pathway"))
     d.add(Text(x, y + 1.2 + SMALL_MM / 2, e.spec, SMALL_MM, style="psch-spec"))
     if e.cables:
         d.add(Text(x, y + 1.2 + SMALL_MM * 1.85, e.cables, SMALL_MM, style="psch-cables"))
+
+
+def _offset_path(points: tuple[Point, ...], off: float) -> tuple[Point, ...]:
+    """An orthogonal polyline moved ``off`` aside: each level run up the page, each upright
+    run toward the level run it turns into (or out of), so the copy stays on one side."""
+    segs = list(itertools.pairwise(points))
+    shift: list[tuple[float, float]] = []
+    for k, (a, b) in enumerate(segs):
+        if abs(a[1] - b[1]) < EPS:  # level: up the page
+            shift.append((0.0, -off))
+            continue
+        nb = segs[k + 1] if k + 1 < len(segs) else segs[k - 1] if k else None
+        far = (nb[1] if k + 1 < len(segs) else nb[0]) if nb else (a[0] + 1, a[1])
+        shift.append((off if far[0] >= a[0] else -off, 0.0))
+    out = []
+    for i, p in enumerate(points):
+        dx = dy = 0.0
+        for k in (i - 1, i):
+            if 0 <= k < len(shift):
+                dx = dx or shift[k][0]
+                dy = dy or shift[k][1]
+        out.append((p[0] + dx, p[1] + dy))
+    return tuple(out)
+
+
+def _draw_traces(d: Drawing, e: SchematicEdge, colors: dict[str, str]) -> None:
+    for k, port in enumerate(e.traces):
+        d.add(Polyline(_offset_path(e.points, 1.1 + TRACE_MM * k), stroke=colors[port],
+                       width=0.55, layer="pon", title=f"{port} feed on {e.name}",
+                       meta=Meta.of(f"{port}@{e.name}", "pon-feed", port=port)))  # fmt: skip
 
 
 def _legend_rows(lay: PathwayLayout) -> list[tuple[str, str]]:
@@ -454,44 +545,95 @@ def _legend_rows(lay: PathwayLayout) -> list[tuple[str, str]]:
         rows.append(("closure", "Splice closure"))
     if "slack" in marks:
         rows.append(("slack", "Slack stored on a cable"))
-    rows.append(("cables", "Gray text: cables placed in the pathway"))
+    if any(e.cables for e in lay.edges):
+        rows.append(("cables", "Gray text: cables placed in the pathway"))
+    if "olt" in marks:
+        rows.append(("olt", "OLT · its ports · PON class"))
+    if "splitter" in marks:
+        rows.append(("splitter", "Splitter · split ← the port or output feeding it"))
+    if "ont" in marks:
+        rows.append(("ont", "ONTs ← the splitter feeding them"))
     return rows
 
 
 def _legend(d: Drawing, rows, x: float, y: float) -> None:
-    d.add(Text(x, y, "Legend", FONT_MM, anchor="start", style="psch-node"))
+    d.add(Text(x, y, "Legend", FONT_MM, anchor="start", style="psch-node", layer="labels"))
     for k, (kind, text) in enumerate(rows):
         cy = y + FONT_MM * 1.6 + k * SMALL_MM * 2.0
         mid = x + 6.0
+        lab = "labels"
         if kind == "duct":
-            d.add(Line(x, cy, x + 12.0, cy, style="psch-duct"))
+            d.add(Line(x, cy, x + 12.0, cy, style="psch-duct", layer=lab))
         elif kind == "span":
-            d.add(Line(x, cy, x + 12.0, cy, style="psch-span"))
+            d.add(Line(x, cy, x + 12.0, cy, style="psch-span", layer=lab))
         elif kind in ("building", "space"):
-            d.add(Rect(x + 1.0, cy - 1.8, 10.0, 3.6,
+            d.add(Rect(x + 1.0, cy - 1.8, 10.0, 3.6, layer=lab,
                        style="building" if kind == "building" else "site-space"))  # fmt: skip
         elif kind == "structure":
-            d.add(Rect(mid - 1.8, cy - 1.8, 3.6, 3.6, style="structure"))
+            d.add(Rect(mid - 1.8, cy - 1.8, 3.6, 3.6, style="structure", layer=lab))
         elif kind == "pole":
-            d.add(Circle(mid - 2.2, cy, 1.6, style="pole"))
-            d.add(Circle(mid + 2.2, cy, 1.6, style="joint-use"))
-        elif kind == "closure":
-            d.add(_closure_mark(mid, cy, 1.6))
-        elif kind == "slack":
-            d.add(Circle(mid, cy, 1.5, style="slack"))
+            d.add(Circle(mid - 2.2, cy, 1.6, style="pole", layer=lab))
+            d.add(Circle(mid + 2.2, cy, 1.6, style="joint-use", layer=lab))
+        elif kind in ("closure", "slack", *PON_MARKS):
+            _mark(d, kind, mid, cy, text, layer="labels")
+        elif kind.startswith("trace:"):
+            d.add(Line(x, cy, x + 12.0, cy, stroke=kind[6:], width=0.55, layer="labels"))
         else:
-            d.add(Text(mid, cy, "F-1", SMALL_MM, style="psch-cables"))
-        d.add(Text(x + 15.0, cy, text, SMALL_MM, anchor="start", style="psch-info"))
+            d.add(Text(mid, cy, "F-1", SMALL_MM, style="psch-cables", layer="labels"))
+        d.add(Text(x + 15.0, cy, text, SMALL_MM, anchor="start", style="psch-info",
+                   layer="labels"))  # fmt: skip
+
+
+def _pon_overlay(site: Site, pon) -> tuple[dict[str, list[tuple[str, str]]],
+                                           dict[str, tuple[str, ...]], dict[str, str]]:  # fmt: skip
+    """What the ``pon`` overlay writes under each place, the ports along each pathway and each
+    port's color."""
+    from ..network.pon.classes import path_class
+    from ..network.pon.osp import parse_feed, port_pathways
+
+    lines: dict[str, list[tuple[str, str]]] = {}
+    for o in pon.olts:
+        cls = path_class(o.pon_class)
+        lines.setdefault(o.at, []).append(
+            ("olt", f"{o.name} · {o.ports} ports · {cls.system.name} {cls.name}")
+        )
+    for sp in pon.splitters:
+        lines.setdefault(sp.at, []).append(("splitter", f"{sp.name} {sp.split} ← {sp.feed}"))
+    groups: dict[tuple[str, str], list[str]] = {}
+    for ont in pon.onts:
+        groups.setdefault((ont.at, parse_feed(ont.feed)[0]), []).append(ont.name)
+    for (at, src), names in groups.items():
+        text = f"{names[0]} ← {src}" if len(names) == 1 else f"{len(names)} ONTs ← {src}"
+        lines.setdefault(at, []).append(("ont", text))
+    ports = port_pathways(site, pon)
+    colors = {port: TRACE_COLORS[k % len(TRACE_COLORS)] for k, port in enumerate(ports)}
+    along: dict[str, list[str]] = {}
+    for port, ways in ports.items():
+        for w in ways:
+            along.setdefault(w, []).append(port)
+    return lines, {w: tuple(v) for w, v in along.items()}, colors
 
 
 def pathway_schematic(site: Site, *, root: str | None = None, title: str | None = None,
-                      problems: bool = True, legend: bool = True) -> Drawing:  # fmt: skip
-    """The site's outside plant pathway network as a schematic, not to scale, laid out by
-    ``layout``: each place on the routes with its name and what it is (a structure's type, a
-    pole's height and class), the splice closures and slack there; each duct route and span
-    with its name, its ducts and trade size or its strand, its length along the plan and the
-    cables placed in it; a note that it is not to scale, what ``Site.check`` finds in red
-    under it, and a legend of the symbols it uses in its bottom right corner.
+                      pon=None, layers: Sequence[str] | None = None, problems: bool = True,
+                      legend: bool = True) -> Drawing:  # fmt: skip
+    """The site's outside plant pathway network as a schematic, not to scale.
+
+    It is laid out by ``layout`` and drawn as overlays on layers of their own, which a PDF
+    viewer or Inkscape shows and hides one by one (``OVERLAYS``):
+
+    * ``pathways``: each place on the routes with its name and what it is (a structure's type,
+      a pole's height and class); each duct route and span with its name, its ducts and trade
+      size or its strand, and its length along the plan;
+    * ``cables``: the cables placed in each pathway, and the splice closures and slack at each
+      place;
+    * ``pon``: with a ``network.pon.osp.SitePon``, its OLTs, splitters and ONTs at their places,
+      each with what feeds it, and each lit OLT port's fibers traced in a color of its own
+      along the pathways they ride;
+    * ``checks``: what ``Site.check`` (and the PON's ``check``) finds, in red under the diagram.
+
+    A note says it is not to scale and which layers it has, and a legend of the symbols used
+    sits in its bottom right corner.
 
     Parameters
     ----------
@@ -501,8 +643,13 @@ def pathway_schematic(site: Site, *, root: str | None = None, title: str | None 
         The head end the tree is drawn from (see ``layout``).
     title
         The drawing's title; the site's name and "outside plant pathway schematic" when None.
+    pon
+        A ``network.pon.osp.SitePon`` on the site, for the ``pon`` overlay.
+    layers
+        The overlays to draw, of ``OVERLAYS``; all of them when None (``pon`` only with a
+        ``pon``). ``pathways`` is always drawn.
     problems
-        Whether to write what ``Site.check`` finds under the diagram.
+        Whether to write what the checks find (the ``checks`` overlay).
     legend
         Whether to draw a legend.
 
@@ -514,21 +661,41 @@ def pathway_schematic(site: Site, *, root: str | None = None, title: str | None 
     Raises
     ------
     SchematicError
-        The site has no pathways, or ``root`` is not at the end of one.
+        The site has no pathways, ``root`` is not at the end of one, or a layer is unknown.
     """
-    lay = layout(site, root=root)
+    chosen = tuple(OVERLAYS if layers is None else dict.fromkeys(("pathways", *layers)))
+    unknown = [k for k in chosen if k not in OVERLAYS]
+    if unknown:
+        raise SchematicError(f"No schematic layer {unknown[0]!r}; use {', '.join(OVERLAYS)}.")
+    if pon is None:
+        chosen = tuple(k for k in chosen if k != "pon")
+    if not problems:
+        chosen = tuple(k for k in chosen if k != "checks")
+    extra: dict[str, list[tuple[str, str]]] = {}
+    traces: dict[str, tuple[str, ...]] = {}
+    colors: dict[str, str] = {}
+    pon_problems: list = []
+    if "pon" in chosen:
+        from ..network.pon.osp import check as check_pon
+
+        pon_problems = check_pon(site, pon)
+        if not pon_problems:
+            extra, traces, colors = _pon_overlay(site, pon)
+    lay = layout(site, root=root, layers=chosen, extra=extra, traces=traces)
     styles = dict(PSCH_STYLES)
     for k in ("structure", "pole", "joint-use", "closure", "slack", "anchor", "building",
               "site-space"):  # fmt: skip
         styles[k] = replace(styles[k], width=0.3)
     total = sum(w.length_m for w in site.pathways)
-    d = Drawing(units="mm", font=FONT_MM, stroke=0.35, styles=styles, layers=_layers(),
+    d = Drawing(units="mm", font=FONT_MM, stroke=0.35, styles=styles,
+                layers=_layers() | {"pon": Layer(6, label="PON")},
                 title=title or f"{site.name}: outside plant pathway schematic",
                 desc=f"Schematic of {site.name}'s outside plant pathways, not to scale: "
                      f"{len(lay.nodes)} places, {len(lay.edges)} pathways, "
                      f"{total:.0f} m in all.")  # fmt: skip
     for e in lay.edges:
         _draw_edge(d, e)
+        _draw_traces(d, e, colors)
     for n in lay.nodes:
         _draw_node(d, n)
     xs = [x for e in lay.edges for x, _ in e.points] + [
@@ -538,11 +705,12 @@ def pathway_schematic(site: Site, *, root: str | None = None, title: str | None 
     right = max(xs)
     y = lay.bottom_mm + GAP_MM * 2 + SMALL_MM * 2
     width = max(right - left, 120.0)
+    shown = ", ".join(OVERLAY_LABELS[k] for k in chosen)
     note = (f"Not to scale. Lengths are along each pathway on the plan. {len(lay.edges)} "
-            f"pathways, {total:.1f} m in all.")  # fmt: skip
+            f"pathways, {total:.1f} m in all. Layers: {shown}.")  # fmt: skip
     d.add(Text(left + GAP_MM, y, note, SMALL_MM, anchor="start", style="psch-note"))
     y += SMALL_MM * 2.2
-    found = site.check() if problems else []
+    found = [*site.check(), *pon_problems] if "checks" in chosen else []
     if found:
         d.add(Text(left + GAP_MM, y, f"Checks: {len(found)} found", SMALL_MM, anchor="start",
                    style="psch-check"))  # fmt: skip
@@ -554,6 +722,8 @@ def pathway_schematic(site: Site, *, root: str | None = None, title: str | None 
                 y += SMALL_MM * 1.35
     if legend:
         rows = _legend_rows(lay)
+        rows += [(f"trace:{c}", f"{port} feed: the fibers of OLT port {port}")
+                 for port, c in colors.items()]  # fmt: skip
         lw = 15.0 + max(text_width(t, SMALL_MM) for _, t in rows)
         lh = FONT_MM * 1.6 + len(rows) * SMALL_MM * 2.0
         d.fit(GAP_MM)
@@ -582,7 +752,7 @@ def _chunks(items: list, n: int) -> list[list]:
 
 def sheet_set(site: Site, project: Project | None = None, *, paper: str = "ARCH D",
               year: str | None = None, root: str | None = None, details: bool = True,
-              schedules: bool = True) -> SheetSet:  # fmt: skip
+              schedules: bool = True, pon=None) -> SheetSet:  # fmt: skip
     """The site's outside plant as a sheet set, in one call.
 
     A cover and a sheet index come first, then:
@@ -611,6 +781,8 @@ def sheet_set(site: Site, project: Project | None = None, *, paper: str = "ARCH 
         The year of the notice; this release's when None.
     root
         The schematic's head end (see ``layout``).
+    pon
+        A ``network.pon.osp.SitePon`` on the site: the schematic draws its ``pon`` layer.
     details
         Whether to draw the detail sheets.
     schedules
@@ -632,7 +804,7 @@ def sheet_set(site: Site, project: Project | None = None, *, paper: str = "ARCH 
     from .site_bom import schedules as site_schedules
     from .site_plan import butterfly, duct_profile, pole_elevation, site_plan, straight_line
 
-    schematic = pathway_schematic(site, root=root)  # raises before any sheet is drawn
+    schematic = pathway_schematic(site, root=root, pon=pon)  # raises before any sheet is drawn
     text = notice(year or YEAR)
     if project is None:
         project = Project(f"{site.name} outside plant", notice=text)
