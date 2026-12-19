@@ -33,11 +33,11 @@ The same twelve colors number the fibers in a tube and the tubes in a cable, so 
 
 #### Fiber reach: how far each Ethernet application goes
 
-r1 · 1 page
+r2 · 1 page
 
-[![Two bar charts across the page. Multimode reach at 850 nm on OM3, OM4 and OM5: 10GBASE-SR OM3 300 m, OM4 400 m; 25GBASE-SR OM3 70 m, OM4 100 m; 40GBASE-SR4 OM3 100 m, OM4 150 m; 100GBASE-SR4 OM3 70 m, OM4 100 m; 400GBASE-SR8 OM3 70 m, OM4 100 m, OM5 100 m; 400GBASE-SR4.2 OM3 70 m, OM4 100 m, OM5 150 m; 800GBASE-SR8 OM3 60 m, OM4 100 m, OM5 100 m. Single-mode reach: 10GBASE-LR 10 km; 25GBASE-LR 10 km; 100GBASE-DR 500 m; 100GBASE-FR1 2 km; 100GBASE-LR4 10 km; 400GBASE-DR4 500 m; 400GBASE-FR4 2 km; 400GBASE-LR4-6 6 km; 800GBASE-DR8 500 m.](sheets/fiber-reach.png){ loading=lazy }](sheets/fiber-reach-letter.pdf)
+[![Two bar charts across the page. Multimode reach at 850 nm on OM3, OM4 and OM5: 10GBASE-SR OM3 300 m, OM4 400 m; 25GBASE-SR OM3 70 m, OM4 100 m; 40GBASE-SR4 OM3 100 m, OM4 150 m; 100GBASE-SR4 OM3 70 m, OM4 100 m; 400GBASE-SR8 OM3 70 m, OM4 100 m, OM5 100 m; 400GBASE-SR4.2 OM3 70 m, OM4 100 m, OM5 150 m; 800GBASE-SR8 OM3 60 m, OM4 100 m, OM5 100 m. Single-mode reach: 10GBASE-LR 10 km; 10GBASE-ER 40 km; 25GBASE-LR 10 km; 40GBASE-LR4 10 km; 100GBASE-DR 500 m; 100GBASE-FR1 2 km; 100GBASE-LR4 10 km; 100GBASE-ER4 40 km; 100G-CWDM4 2 km; 100G-PSM4 500 m; 200GBASE-DR4 500 m; 400GBASE-DR4 500 m; 400GBASE-FR4 2 km; 400GBASE-LR4-6 6 km; 800GBASE-DR8 500 m.](sheets/fiber-reach.png){ loading=lazy }](sheets/fiber-reach-letter.pdf)
 
-Multimode reach falls as speed rises: above 10 Gb/s, OM4 carries 100 to 150 m. Single-mode carries 500 m to 10 km at any speed, so pick the fiber for the fastest application the cabling must outlive.
+Multimode reach falls as speed rises: above 10 Gb/s, OM4 carries 100 to 150 m. Single-mode carries 500 m to 40 km at any speed, so pick the fiber for the fastest application the cabling must outlive.
 
 - **Print:** [PDF, US Letter](sheets/fiber-reach-letter.pdf) · [PDF, ISO A4](sheets/fiber-reach-a4.pdf)
 - **Share:** [PNG, 1920 × 1080](sheets/fiber-reach.png) · [SVG](sheets/fiber-reach.svg)
