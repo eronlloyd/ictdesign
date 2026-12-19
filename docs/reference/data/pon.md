@@ -26,6 +26,11 @@ check that every row is.
 between two ONUs on one OLT port, with the maximum downstream optical path penalty each
 allows (it replaces the class's own downstream_penalty_db for the ONUs past 20 km).
 
+[[fdh]]: a fiber distribution hub (FDH) cabinet: its feeder ports, splitter module slots,
+distribution ports and parking ports (where an unused splitter output waits), and its
+outside size. No standard sets these; the rows are typical of outside plant FDH data
+sheets, planning values that need validation against the cabinet a project names.
+
 Values are paraphrased from the tables cited in each row's source. GPON classes A, B and C
 (G.984.2 Table 2) are not here yet; B+ and C+ are the GPON budgets in use.
 ```
@@ -132,3 +137,17 @@ Values are paraphrased from the tables cited in each row's source. GPON classes 
 5. Recommendation ITU-T G.9805 (02/2022), Appendix I (informative), Table I.6
 6. Recommendation ITU-T G.9805 (02/2022), Appendix I (informative), Table I.7
 7. Recommendation ITU-T G.9805 (02/2022), Appendix I (informative), Table I.8
+
+## `[[fdh]]`
+
+3 rows.
+
+| `slug` | `name` | `feeder_ports` | `splitter_slots` | `distribution_ports` | `parking_ports` | `width_mm` | `height_mm` | Source |
+|---|---|---|---|---|---|---|---|---|
+| fdh-144 | FDH cabinet, 144 distribution ports | 12 | 5 | 144 | 32 | 610 | 915 | [1] |
+| fdh-288 | FDH cabinet, 288 distribution ports | 24 | 9 | 288 | 64 | 760 | 1220 | [1] |
+| fdh-432 | FDH cabinet, 432 distribution ports | 36 | 14 | 432 | 96 | 915 | 1525 | [1] |
+
+**Sources**
+
+1. typical pad-mounted FDH cabinet data sheet; a planning value, needs validation
