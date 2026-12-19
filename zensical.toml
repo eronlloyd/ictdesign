@@ -126,6 +126,7 @@ nav = [
       { "pathways.osp_bonding" = "reference/pathways/osp_bonding.md" },
       { "pathways.penetrations" = "reference/pathways/penetrations.md" },
       { "pathways.pole_hardware" = "reference/pathways/pole_hardware.md" },
+      { "pathways.pole_lines" = "reference/pathways/pole_lines.md" },
       { "pathways.pole_loading" = "reference/pathways/pole_loading.md" },
       { "pathways.pull" = "reference/pathways/pull.md" },
       { "pathways.routing" = "reference/pathways/routing.md" },

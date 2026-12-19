@@ -70,7 +70,7 @@ if TYPE_CHECKING:
     from .structures import Guy, Pole
 
 __all__ = ["DISCLAIMER", "PoleLoadingError", "Grade", "grade", "class_load_n",
-           "capacity_n_m", "PoleLoad", "loads", "GuyLoad", "guy_loads", "Problem", "check",
+           "capacity_n_m", "PoleLoad", "loads", "GuyLoad", "guy", "guy_loads", "Problem", "check",
            "SCHEDULE_HEADER", "schedule"]  # fmt: skip
 
 DISCLAIMER = "Planning check, not a structural design: the engineer of record decides."
@@ -317,6 +317,60 @@ def loads(site: Site, *, case: str = "heavy", grade_slug: str = "grade-b") -> li
         A load per pole.
     """
     return [load for load, _guys in _work(site, case, grade_slug)]
+
+
+def guy(
+    site: Site,
+    *,
+    case: str = "heavy",
+    grade_slug: str = "grade-b",
+    over_ratio: float = 0.5,
+    strand_slug: str = "6m",
+) -> Site:
+    """The site with a down guy on each unguyed pole whose groundline moment passes
+    ``over_ratio`` of its class's capacity: at the height of its highest span, its lead as long
+    as that height, pointing away from where its spans pull. A guyed pole is left as it is.
+    Planning only, like ``check``: the engineer of record sizes the guys and anchors.
+
+    Parameters
+    ----------
+    site
+        A ``spaces.site.Site`` with placed spans.
+    case
+        The loading case of ``data/aerial_loading.toml``.
+    grade_slug
+        The construction grade of ``data/pole_loading.toml``.
+    over_ratio
+        Guy a pole past this share of its capacity (0 guys every pole with any pull).
+    strand_slug
+        The guy's strand (``data/strand.toml``).
+
+    Returns
+    -------
+    Site
+        A copy of the site with the guys added.
+    """
+    import dataclasses
+
+    from .structures import Guy
+
+    pulls = _pulls(site, case)
+    worked = {load.pole: load for load, _ in _work(site, case, grade_slug)}
+    poles = []
+    for pole in site.poles:
+        load = worked.get(pole.tag)
+        items = pulls.get(pole.tag, [])
+        fx = sum(t * u[0] for _w, t, u, _h, _wind in items)
+        fy = sum(t * u[1] for _w, t, u, _h, _wind in items)
+        if (pole.guys or load is None or load.ratio is None or load.ratio <= over_ratio
+                or math.hypot(fx, fy) <= 0):  # fmt: skip
+            poles.append(pole)
+            continue
+        h = round(max(x[3] for x in items), 2)
+        bearing = round(math.degrees(math.atan2(fy, -fx)) % 360, 1)  # away from the pull
+        poles.append(dataclasses.replace(pole, guys=(Guy(h, h, bearing, strand=strand_slug,
+                                                         label="down guy"),)))  # fmt: skip
+    return dataclasses.replace(site, poles=poles)
 
 
 def guy_loads(site: Site, *, case: str = "heavy", grade_slug: str = "grade-b") -> list[GuyLoad]:

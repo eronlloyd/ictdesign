@@ -288,6 +288,23 @@ captured = "2026-12-18"
 source = "ictdesign design convention (designer review, 2026-12-18): vaults are often in the road"
 
 [[convention]]
+slug = "town-pattern"
+area = "outside-plant"
+rule = "A fictional base map grows the way real towns did (a core grid with alleys, an arterial, a rail line or stream to cross, suburban loops and cul-de-sacs), never a bent grid."
+basis = "convention"
+severity = "warning"
+kinds = ["pattern"]
+applies_to = ["outside-plant"]
+exceptions = "A real base map from GIS is taken as it is."
+enforced_by = [
+  "ictdesign.spaces.towns.check",
+  "tests/test_ftth.py::test_a_bent_grid_is_not_a_town",
+]
+data = ["towns"]
+captured = "2026-12-18"
+source = "ictdesign design convention (designer review, 2026-12-18): a curved grid route plan is a cheat; lay towns out as mid-Atlantic towns grew"
+
+[[convention]]
 slug = "erces-term"
 area = "terms"
 rule = "Say ERCES (emergency responder communication enhancement system); ERRCS is the former name, kept only as a deprecated alias."
