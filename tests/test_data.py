@@ -62,6 +62,7 @@ ZERO = {
     ("security_access", "inputs"): "a lock or operator reports on no input",
     ("security_access", "outputs"): "a switch or sensor drives no output",
     ("security_access", "holding_w"): "a dry contact or a push button draws no power",
+    ("security_access", "hours"): "UL 294 standby level I asks for no standby",
 }
 # Numbers that may be negative, and why.
 SIGNED = {

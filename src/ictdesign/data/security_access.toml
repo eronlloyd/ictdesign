@@ -138,3 +138,64 @@ holding_w = 0.0
 inrush_factor = 1.0
 source = "A push button in the lock's power loop: no power of its own"
 needs_validation = false
+
+# [[device_load]]: generic planning loads of access control devices that aren't door hardware,
+# powered from the controller or a lock power supply.
+
+[[device_load]]
+slug = "reader"
+holding_w = 1.8
+inrush_factor = 1.0
+source = "Planning value from public data sheets of proximity and smart card readers (about 150 mA at 12 V DC)"
+needs_validation = true
+
+# [[standby]]: the standby power performance levels of UL 294: how long the system must keep
+# working on its secondary supply when mains power fails. Cited by level; the text is not
+# reproduced. Your authority or owner may ask for more.
+
+[[standby]]
+slug = "I"
+hours = 0.0
+source = "UL 294, standby power performance levels, by reference: level I, no standby"
+needs_validation = true
+
+[[standby]]
+slug = "II"
+hours = 0.5
+source = "UL 294, standby power performance levels, by reference: level II, 30 minutes"
+needs_validation = true
+
+[[standby]]
+slug = "III"
+hours = 2.0
+source = "UL 294, standby power performance levels, by reference: level III, 2 hours"
+needs_validation = true
+
+[[standby]]
+slug = "IV"
+hours = 4.0
+source = "UL 294, standby power performance levels, by reference: level IV, 4 hours"
+needs_validation = true
+
+# [[power_rule]]: planning limits for lock power. continuous_pct: the share of a supply's or an
+# output's rating a continuous load may use. lock_min_pct: the least voltage at an electrified
+# lock, as a share of its nominal voltage, that common lock data sheets allow. battery_end_v_per_12v:
+# the end voltage of a 12 V sealed lead-acid battery at the end of the standby period.
+
+[[power_rule]]
+slug = "continuous_pct"
+value = 80.0
+source = "Common practice for continuous loads on power-limited supplies (NEC 725 class 2 supplies are listed for their rating; 80 % leaves headroom)"
+needs_validation = true
+
+[[power_rule]]
+slug = "lock_min_pct"
+value = 85.0
+source = "Planning value: electrified locks are commonly rated for their nominal voltage within ±15 %; take the maker's range"
+needs_validation = true
+
+[[power_rule]]
+slug = "battery_end_v_per_12v"
+value = 10.5
+source = "Planning value: a 12 V sealed lead-acid battery's common end voltage (1.75 V per cell)"
+needs_validation = true
