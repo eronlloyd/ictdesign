@@ -19,6 +19,9 @@ of parts with positions and ratings, checked against cited limits.
   (Sabine and Eyring), reverberation and background noise against the room type's targets, an
   estimate of the speech transmission index, and an acoustic summary table, from
   ``data/av_acoustics.toml``
+* ``signal``: devices with ports by signal type, links checked for signal, direction,
+  transport and length, what a source reaches, and cable labels for both ends, from
+  ``data/av_transport.toml``
 * ``problems``: what the A/V checks find, one ``Problem`` shape for them all
 
 Audio, conferencing, signal flow and room scheduling follow (issue #411). Every value
