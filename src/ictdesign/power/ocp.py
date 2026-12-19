@@ -35,6 +35,7 @@ from functools import cache
 
 from ..data import by_slug
 from ..errors import ICTDesignError
+from ..precision import fmt
 from .circuits import Load
 
 __all__ = ["OcpError", "BusWindow", "Shelf", "bus_window", "shelf", "Rack48", "RackResult",
@@ -200,15 +201,15 @@ def check(rack: Rack48, loads: list[Load]) -> RackResult:
     problems = []
     if load > rack.capacity_w:
         n = rack.shelves
-        problems.append(f"{rack.name} draws {load:g} W; its {n} shel{'ves' if n > 1 else 'f'} "
+        problems.append(f"{rack.name} draws {fmt(load, 'load_w')}; its {n} shel{'ves' if n > 1 else 'f'} "
                         f"give {rack.capacity_w:g} W with one rectifier each out.")  # fmt: skip
     limit = _rule("it-gear-connector-a")
     for name, a in node_a.items():
         if a > limit:
-            problems.append(f"{name} draws {a:g} A at {w.min_v:g} V; an ORv3 IT gear connector "
+            problems.append(f"{name} draws {fmt(a, 'draw_a')} at {w.min_v:g} V; an ORv3 IT gear connector "
                             f"carries {limit:g} A.")  # fmt: skip
     if rack.busbar_a is not None and bus_a > rack.busbar_a:
-        problems.append(f"{rack.name}'s busbar carries {bus_a:g} A at {w.min_v:g} V; it is "
+        problems.append(f"{rack.name}'s busbar carries {fmt(bus_a, 'bus_a')} at {w.min_v:g} V; it is "
                         f"rated {rack.busbar_a:g} A.")  # fmt: skip
     for ld in loads:
         if ld.min_v and ld.min_v > w.min_v:

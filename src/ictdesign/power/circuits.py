@@ -63,6 +63,7 @@ from functools import cache
 from .._compat import keywords
 from ..data import by_slug, rows
 from ..errors import ICTDesignError
+from ..precision import fmt
 from .ampacity import Ampacity, AmpacityError, ampacity
 from .conductors import Conductor, loop_ohm
 
@@ -316,7 +317,7 @@ class Circuit:
         need = current * (_rules()["continuous-load-factor"] if self.continuous else 1)
         if need > a.allowable_a + 1e-9:
             share = " (125 % of continuous)" if self.continuous else ""
-            out.append(f"{f.name} needs {need:.2f} A{share}; {c.text} carries "
+            out.append(f"{f.name} needs {fmt(need, 'need_a')}{share}; {c.text} carries "
                        f"{a.allowable_a:g} A (NEC 210.19(A)).")  # fmt: skip
         return a, out
 
@@ -337,21 +338,22 @@ class Circuit:
         if load > f.available_w:
             phase = " three-phase" if f.three_phase else ""
             problems.append(
-                f"{f.name} carries {load:g} W, over its {f.available_w} W available "
+                f"{f.name} carries {fmt(load, 'load_w')}, over its {f.available_w} W available "
                 f"({f.max_utilization_pct:g} % of {f.amperage_a:g} A at {abs(f.voltage_v):g} V"
                 f"{phase})."
             )
         drop_pct = 100 * drop / v
         if drop_pct > limit + 1e-9:
             advice = "NEC 210.19 advises" if self.max_drop_pct is None else "the design allows"
-            problems.append(f"{f.name} drops {drop_pct:.2f} % over {self.length_m:g} m of "
+            problems.append(f"{f.name} drops {fmt(drop_pct, 'drop_pct')} over {self.length_m:g} m "
+                            f"of "
                             f"{self.conductor.text}; {advice} at most {limit:g} %.")  # fmt: skip
         found, failing = self._ampacity(current)
         problems += failing
         end = v - drop
         for ld in self.loads:
             if ld.min_v is not None and end < abs(ld.min_v) - 1e-9:
-                problems.append(f"{ld.name} gets {end:.2f} V at the far end; it needs at least "
+                problems.append(f"{ld.name} gets {fmt(end, 'end_v')} at the far end; it needs at least "
                                 f"{abs(ld.min_v):g} V.")  # fmt: skip
         used_pct = round(100 * current / f.amperage_a, 1)
         return CircuitResult(self, load, round(current, 2), used_pct, round(drop, 2),
@@ -412,7 +414,7 @@ def rack_feeds(rack, feeds: list[Feed], *, redundant: bool | None = None) -> lis
         current = f.current_a(share)
         problems: tuple[str, ...] = ()
         if share > f.available_w:
-            problems = (f"{f.name} would carry {share:g} W of {rack.label}, over its "
+            problems = (f"{f.name} would carry {fmt(share, 'share_w')} of {rack.label}, over its "
                         f"{f.available_w} W available.",)  # fmt: skip
         out.append(FeedLoad(f, round(share, 2), round(current, 2),
                             round(100 * current / f.amperage_a, 1), problems))  # fmt: skip

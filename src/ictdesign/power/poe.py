@@ -74,6 +74,7 @@ from functools import cache
 from .._compat import keywords
 from ..copper.poe import PoEError, Port, PseType, Switch, power_class, pse_type
 from ..data import rows
+from ..precision import fmt
 from .conductors import ConductorError, conductor, resistance_ohm
 
 __all__ = ["conductor_resistance_ohm", "pse_power_w", "allocated_w", "PortResult", "port",
@@ -256,12 +257,12 @@ def port(p: Port, pse: str | int = "Type 4") -> PortResult:
     per_set = current / sets
     if not structural and per_set > t.max_current_a + 1e-9:
         problems.append(
-            f"{per_set:.3f} A per pair set is more than a {t.name} PSE's {t.max_current_a:g} A."
+            f"{fmt(per_set, 'per_set_a')} per pair set is more than a {t.name} PSE's {t.max_current_a:g} A."
         )
     if not structural and sent > allocated + 0.005:
         problems.append(
-            f"{p.name} needs {sent:.2f} W from the PSE over this cable; Class {c.number} "
-            f"reserves {allocated:.2f} W."
+            f"{p.name} needs {fmt(sent, 'sent_w')} from the PSE over this cable; Class {c.number} "
+            f"reserves {fmt(allocated, 'allocated_w')}."
         )
     return PortResult(
         p, t, pairs, round(r, 2), round(sent, 2), round(allocated, 2), round(per_set, 3),
@@ -288,7 +289,7 @@ class BudgetResult:
         out = [f"{r.port.name}: {f}" for r in self.ports for f in r.failures]
         if self.headroom_w < 0:
             out.append(
-                f"PoE demand is {self.demand_w:g} W against a {self.switch.budget_w:g} W "
+                f"PoE demand is {fmt(self.demand_w, 'demand_w')} against a {self.switch.budget_w:g} W "
                 f"budget; the switch would deny {', '.join(self.denied)}."
             )
         return tuple(out)

@@ -57,6 +57,7 @@ from functools import cache
 
 from .._compat import keywords
 from ..data import rows
+from ..precision import fmt
 from .circuits import Circuit, CircuitError, CircuitResult, Feed, Load
 from .conductors import Conductor
 
@@ -235,7 +236,7 @@ def plant_check(plant: Plant, feeds: list[CircuitResult]) -> PlantResult:
     problems = [p if p.startswith(f"{r.circuit.feed.name}: ") else f"{r.circuit.feed.name}: {p}"
                 for r in feeds for p in r.problems]  # fmt: skip
     if load > plant.capacity_a:
-        problems.append(f"{plant.name} carries {load:g} A; its rectifiers give "
+        problems.append(f"{plant.name} carries {fmt(load, 'load_a')}; its rectifiers give "
                         f"{plant.capacity_a:g} A with {plant.redundancy} spares out.")  # fmt: skip
     if plant.max_v > w.max_v:
         problems.append(f"{plant.name} floats at {plant.max_v:g} V, over the {w.name} window's "
