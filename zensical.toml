@@ -43,6 +43,7 @@ nav = [
     { "Design with an agent through MCP" = "howto/mcp-server.md" },
     { "Generate a cable assembly catalog" = "howto/catalog.md" },
     { "Specify DAC, AOC and breakout cables" = "howto/dac-aoc.md" },
+    { "Build a parts catalog from your own vendor data" = "howto/parts-catalog.md" },
     { "Write cabling and racks as text" = "howto/text.md" },
     { "See and check a cable's bend radius" = "howto/bend-radius.md" },
     { "Lay out a data hall" = "howto/floor-plan.md" },
