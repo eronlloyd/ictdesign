@@ -17,6 +17,9 @@ of parts with positions and ratings, checked against cited limits.
   seating chart, the display wall's elevation and the room schedule
 * ``conferencing``: which seats each conference camera frames, windows in the picture, camera
   tilt and zoom close-ups, and a camera plan, from ``data/av_cameras.toml``
+* ``signal``: devices with ports by signal type, links checked for signal, direction,
+  transport and length, what a source reaches, and cable labels for both ends, from
+  ``data/av_transport.toml``
 * ``problems``: what the A/V checks find, one ``Problem`` shape for them all
 
 Audio, acoustics, conferencing, signal flow and room scheduling follow (issue #411). Every value

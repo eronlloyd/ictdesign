@@ -26,6 +26,7 @@ devices, and the drawings they appear in.
 | Eye heights row by row, C-values over the heads in front, the risers a rake needs, rows whose view is blocked, and the rows in section | [`av.sightlines`](../reference/av/sightlines.md) |
 | Scheduling and control panels, backboxes and floor boxes, where they go and their reach heights | [`av.devices`](../reference/av/devices.md), from [`av_devices.toml`](../reference/data/av_devices.md) |
 | The seats each conference camera frames, windows in the picture, camera tilt and zoom close-ups | [`av.conferencing`](../reference/av/conferencing.md), from [`av_cameras.toml`](../reference/data/av_cameras.md) |
+| Devices with ports by signal type, links checked for signal, direction, transport and length, and cable labels for both ends | [`av.signal`](../reference/av/signal.md), from [`av_transport.toml`](../reference/data/av_transport.md) |
 | The room plan with its viewing areas, the seating chart, the display wall's elevation and the room schedule | [`av.drawings`](../reference/av/drawings.md) |
 
 Each check returns problems in the library's one `Problem` shape
@@ -63,6 +64,8 @@ editions are not modeled yet.
   the room's drawings, with its devices on the plan and the elevation.
 - [Frame a conference room's cameras](../howto/av-conference-cameras.md): the seats each
   camera frames, and the windows and mounting heights that spoil the picture.
+- [Check an A/V system's signal flow and label its cables](../howto/av-signal-flow.md): ports,
+  links, transport lengths and cable labels.
 - [Draw a section with lines of sight](../howto/section-views.md): eye heights and C-values
   over a raked floor, drawn in section.
 - Two reference sheets to print:

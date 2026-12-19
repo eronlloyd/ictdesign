@@ -1,0 +1,27 @@
+{
+  "idempotent": true,
+  "input": {
+    "properties": {
+      "limit": {
+        "default": 50,
+        "type": "integer"
+      },
+      "query": {
+        "default": "",
+        "type": "string"
+      },
+      "table": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "table"
+    ],
+    "type": "object"
+  },
+  "output": {
+    "additionalProperties": true,
+    "type": "object"
+  },
+  "read_only": true
+}

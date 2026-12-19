@@ -200,7 +200,7 @@ def test_sheet_set_pdf_jumps_from_the_index_to_each_sheet():
 
 
 def test_floor_plan_bubbles_link_to_their_sheet():
-    from ictdesign.spaces.floor import _bubble
+    from ictdesign.spaces.floor_plan import _bubble
 
     d = Drawing()
     _bubble(d, 0, 0, "A", "A-301", (1, 0))
