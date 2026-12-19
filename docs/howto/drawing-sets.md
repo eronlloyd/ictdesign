@@ -531,7 +531,7 @@ keynote is tagged too, so a tray that carries a keynote in the design is tagged 
 it. Each sheet lists only the keynotes tagged on it:
 
 ```python
-from ictdesign.draw import Drawing, Meta, Rect, Text
+from ictdesign.draw import Circle, Drawing, Meta, Rect, Text
 from ictdesign.draw.keynotes import KeynoteRef, KeynoteRegister
 from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
 
@@ -550,8 +550,12 @@ tray = Rect(
     width=30.0,
     meta=Meta(id="tray-1", data=(("keynote", "T1"),)),
 )
+sleeve = Circle(16400, 2300, 250, stroke="#000", width=30.0)  # where the tray leaves the hall
 plan = Drawing().add(
-    Rect(0, 0, 19200, 13200, stroke="#000", width=50.0), tray, Text(9600, 9000, "Data hall 1", 400)
+    Rect(0, 0, 19200, 13200, stroke="#000", width=50.0),
+    tray,
+    sleeve,
+    Text(9600, 9000, "Data hall 1", 400),
 )
 view = View(
     plan,
@@ -559,7 +563,7 @@ view = View(
     "1:50",
     "Floor plan",
     "1",
-    keynotes=(KeynoteRef("T2", (17500, 2300), tag_at=(18200, 4000)),),
+    keynotes=(KeynoteRef("T2", (16400, 2300), tag_at=(17600, 4600)),),
 )
 ss = SheetSet(
     Project("Example data center"),

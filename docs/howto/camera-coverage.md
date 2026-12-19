@@ -135,6 +135,41 @@ share of the room covered:
 <!-- output: d as camera-coverage.svg -->
 ![The lobby in plan: cameras C1 and C3 in opposite corners and C2 in the north-east corner, each with its field of view banded from identify nearest through recognize and observe to detect, cut short behind the reception desk's screen in the middle of the room, purple squares where no camera serves recognition, mostly along the walls, and a legend giving recognition over 93.5 % of the area](images/camera-coverage.svg)
 
+## Cover a corridor end to end
+
+A corridor needs fewer cameras than a lobby: one at each end, facing each other, so each
+covers the stretch under the other, where that one can't see. With a 45° lens on 2.7 m
+mounts, two cameras recognize a face anywhere along 16 m:
+
+```pycon
+>>> from ictdesign.security.coverage import Placement, coverage_plan, gaps
+>>> from ictdesign.security.video import Camera, Mount
+>>> from ictdesign.spaces.floor import rect
+>>> from ictdesign.spaces.walls import walls
+>>> corridor = rect(0, 0, 16000, 2400)
+>>> mount = Mount(height_m=2.7, tilt_deg=10)
+>>> ends = [
+...     Placement(Camera("C11", h_px=2560, v_px=1440, hfov_deg=45), mount, (300, 1200), facing_deg=0),
+...     Placement(
+...         Camera("C12", h_px=2560, v_px=1440, hfov_deg=45), mount, (15700, 1200), facing_deg=180
+...     ),
+... ]
+>>> for t in ("observe", "recognize", "identify"):
+...     print(t, gaps(ends, corridor, t).covered_pct)
+observe 100.0
+recognize 100.0
+identify 67.5
+>>> d = coverage_plan(
+...     walls(corridor), ends, task="recognize", outline=corridor, title="Corridor 1: two cameras"
+... )
+```
+
+<!-- output: d as camera-corridor.svg -->
+![A 16 m corridor in plan with camera C11 at the west end facing east and C12 at the east end facing west, their recognize bands overlapping down the middle, and a legend giving recognition over 100 % of the area](images/camera-corridor.svg)
+
+Identification still misses the third of the corridor farthest from both cameras, so a door
+that needs faces identified gets a camera of its own.
+
 ## Check the light
 
 A camera's `Sensitivity` comes from its data sheet: the least scene light, in lux, for a usable

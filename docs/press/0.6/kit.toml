@@ -21,7 +21,7 @@ trademarks = """IFC is a standard of buildingSMART International. Revit is a tra
 Autodesk, Inc., and NetBox of NetBox Labs. ictdesign is an independent open-source project, not \
 affiliated with or endorsed by them."""
 
-product_pictures = ["milestone-0-6-ifc.svg", "0-6-tray-fill.svg", "camera-coverage.svg"]
+product_pictures = ["milestone-0-6-ifc.svg", "0-6-tray-fill.svg", "door-swings.svg"]
 
 # The four ideas on the product sheet, in order.
 [[pillar]]
@@ -77,14 +77,25 @@ items = ["PON trees of any shape, as text too", "ONT budgets both ways against t
          "reach, ORL and coexistence plans", "-48 V DC plants, fault managed power, SPE power",
          "power feeds in NetBox and on the TRACE power plane"]
 
-# The catalog's feature pages, in order. `page` is a how-to or post, `image` a drawing that
-# page shows (its `<!-- output: d as <image> -->` marker); `text` is the page's one-line lede.
+# The catalog's feature pages, in order. `spread = true` gives a feature two pages, its code
+# and then its drawing; a feature whose code is too long for one page gets them anyway.
+# `crop` zooms the drawing in on four fractions of its view (x, y, width, height). `page` is a
+# how-to or post, `image` a drawing that page shows (its `<!-- output: d as <image> -->`
+# marker); `text` is the page's one-line lede.
 [[feature]]
 area = "IFC"
 title = "A data hall as an IFC model"
 text = "Cabinets, a ladder ring with swept bends and tees, waterfalls and trapeze supports, each with a GlobalId that stays the same on every issue."
 page = "docs/blog/posts/2026-12-19-0-6-ifc-pathways-security-av.md"
 image = "milestone-0-6-ifc.svg"
+spread = true  # two pages: the code, then the model
+
+[[feature]]
+area = "IFC"
+title = "A telecom room as IFC"
+text = "Three cabinets under a runway with a branch, trapeze supports, a conduit along the wall and cords between the panels."
+page = "docs/blog/posts/2026-12-13-ifc-telecom-rooms.md"
+image = "ifc-post-room.svg"
 
 [[feature]]
 area = "Pathways and routing"
@@ -99,6 +110,14 @@ title = "One route, every bend checked"
 text = "The routing engine finds a cable's route, names each bend with its radius and margin, and checks the route with code of its own."
 page = "docs/blog/posts/2026-12-19-0-6-ifc-pathways-security-av.md"
 image = "0-6-route-iso.svg"
+
+[[feature]]
+area = "Pathways and routing"
+title = "Every cable in the hall, routed"
+text = "The routing engine routes all twelve bundles in one pass within each tray's fill, swept round every bend, and a check with no code in common with the search finds nothing wrong."
+page = "docs/blog/posts/2026-12-20-routing-engine.md"
+image = "routing-engine-iso.svg"
+spread = true
 
 [[feature]]
 area = "Pathways and routing"
@@ -148,27 +167,28 @@ title = "Keynotes on a sheet"
 text = "Numbered keynotes placed on the drawing and listed beside it, from one list."
 page = "docs/howto/drawing-sets.md"
 image = "sheet-keynotes.svg"
+crop = "0.45 0.03 0.55 0.5"
 
 [[feature]]
 area = "Physical security"
-title = "Door hardware, checked against the code"
-text = "A 90-minute stair door with exit devices but no closer, caught by the fire door and egress rules."
-page = "docs/blog/posts/2026-12-19-0-6-ifc-pathways-security-av.md"
-image = "0-6-hardware-set.svg"
+title = "A door schedule, checked and drawn"
+text = "Openings and hardware sets written once, checked against the egress and fire door rules and against the plan, then drawn with every door on its swing and tagged."
+page = "docs/howto/door-hardware.md"
+image = "door-plan.svg"
 
 [[feature]]
 area = "Physical security"
 title = "Door swings and tags"
-text = "Doors drawn with their swings and handing, and tagged from the schedule."
+text = "Doors drawn on their walls with their swings and handing, and tagged clear of the swings: a building block for every room layout."
 page = "docs/howto/drawing-sets.md"
 image = "door-swings.svg"
 
 [[feature]]
 area = "Physical security"
-title = "Cameras that cover the lobby"
-text = "Fields of view banded by DORI task, cut short by the walls and screens they can't see past."
+title = "Two cameras cover a corridor"
+text = "One camera at each end, facing each other, so each covers the stretch under the other, checked for the share of the floor each DORI task is served on."
 page = "docs/howto/camera-coverage.md"
-image = "camera-coverage.svg"
+image = "camera-corridor.svg"
 
 [[feature]]
 area = "A/V rooms"

@@ -40,7 +40,7 @@ from dataclasses import dataclass, field, replace
 from ..errors import ICTDesignError
 from ..problems import Problem
 from .drawing import Drawing
-from .shapes import Line, Meta, Polygon
+from .shapes import Circle, Line, Meta, Polygon
 from .tags import Placed, Tag, _half, place
 
 Point = tuple[float, float]
@@ -289,8 +289,9 @@ def draw_tags(refs: Iterable[KeynoteRef], apply, size: float = TAG_MM,
 def printable(shapes: list, width_mm: float = LEADER_MM) -> list:
     """``shapes`` with frames and leaders no thinner than ``width_mm``, so a small tag still
     prints (``SheetSet.min_line_mm``)."""
+    thin = (Circle, Line, Polygon)
     return [replace(s, width=max(s.width or 0.0, width_mm))
-            if isinstance(s, (Line, Polygon)) and s.stroke else s for s in shapes]  # fmt: skip
+            if isinstance(s, thin) and s.stroke else s for s in shapes]  # fmt: skip
 
 
 def keynote_list(register: KeynoteRegister, keys: Iterable[str]) -> list[Keynote]:
