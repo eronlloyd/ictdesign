@@ -80,6 +80,7 @@ nav = [
     { "Draw a section with lines of sight" = "howto/section-views.md" },
     { "Size a room's display from its farthest seat" = "howto/av-display-size.md" },
     { "Draw an A/V room's plan, seating chart, elevation and schedule" = "howto/av-room-drawings.md" },
+    { "Frame a conference room's cameras" = "howto/av-conference-cameras.md" },
     { "Draw equipment for a live page" = "howto/live-equipment.md" },
   ] },
   { "Standards" = [
@@ -271,6 +272,7 @@ nav = [
     ] },
     { "Audiovisual" = [
       "reference/av/index.md",
+      { "av.conferencing" = "reference/av/conferencing.md" },
       { "av.devices" = "reference/av/devices.md" },
       { "av.display" = "reference/av/display.md" },
       { "av.drawings" = "reference/av/drawings.md" },
@@ -361,6 +363,7 @@ nav = [
       { "ampacity.toml" = "reference/data/ampacity.md" },
       { "antennas.toml" = "reference/data/antennas.md" },
       { "assemblies.toml" = "reference/data/assemblies.md" },
+      { "av_cameras.toml" = "reference/data/av_cameras.md" },
       { "av_devices.toml" = "reference/data/av_devices.md" },
       { "av_displays.toml" = "reference/data/av_displays.md" },
       { "av_rooms.toml" = "reference/data/av_rooms.md" },

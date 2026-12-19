@@ -25,6 +25,7 @@ devices, and the drawings they appear in.
 | The image size for the farthest viewer by the DISCAS methods, viewing angles, mounting height, projector throw and image contrast | [`av.display`](../reference/av/display.md), from [`av_displays.toml`](../reference/data/av_displays.md) |
 | Eye heights row by row, C-values over the heads in front, the risers a rake needs, rows whose view is blocked, and the rows in section | [`av.sightlines`](../reference/av/sightlines.md) |
 | Scheduling and control panels, backboxes and floor boxes, where they go and their reach heights | [`av.devices`](../reference/av/devices.md), from [`av_devices.toml`](../reference/data/av_devices.md) |
+| The seats each conference camera frames, windows in the picture, camera tilt and zoom close-ups | [`av.conferencing`](../reference/av/conferencing.md), from [`av_cameras.toml`](../reference/data/av_cameras.md) |
 | The room plan with its viewing areas, the seating chart, the display wall's elevation and the room schedule | [`av.drawings`](../reference/av/drawings.md) |
 
 Each check returns problems in the library's one `Problem` shape
@@ -60,6 +61,8 @@ editions are not modeled yet.
   room's flat panel and a lecture hall's projected image, the projector's throw and contrast.
 - [Draw an A/V room's plan, seating chart, elevation and schedule](../howto/av-room-drawings.md):
   the room's drawings, with its devices on the plan and the elevation.
+- [Frame a conference room's cameras](../howto/av-conference-cameras.md): the seats each
+  camera frames, and the windows and mounting heights that spoil the picture.
 - [Draw a section with lines of sight](../howto/section-views.md): eye heights and C-values
   over a raked floor, drawn in section.
 - The [API reference](../reference/av/index.md), module by module.
