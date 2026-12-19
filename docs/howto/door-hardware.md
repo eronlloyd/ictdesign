@@ -91,7 +91,8 @@ stair-reentry warning IBC 2021 1010.2.6
 ```
 
 An error names a rule the opening breaks. A warning names a code exception the designer may be
-claiming, for the designer to confirm.
+claiming, for the designer to confirm. [Lock an egress door within the code](egress-locks.md)
+works through each locking package the rules allow.
 
 ## Check each door against the plan
 

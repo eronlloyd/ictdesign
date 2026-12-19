@@ -170,6 +170,30 @@ can. The layer pens are this library's convention for now, to be checked against
 National CAD Standard's plotting guidelines; make your own table with `PenTable` for an office
 standard.
 
+## Discipline layers
+
+A plan that carries the A/V and security overlays puts each on a layer of its own, so a reader
+switches the displays or the cameras off in the PDF viewer, Inkscape or CAD.
+`standard_layers` takes a discipline's name (`av`, `security`) for its parent layer and
+sublayers, stacked above cabling and under the labels; `discipline_layers` gives them alone.
+They print with the equipment's pen:
+
+```pycon
+>>> from ictdesign.draw import discipline_layers, standard_layers
+>>> from ictdesign.draw.pens import PenTable
+>>> list(standard_layers("spaces", "cabling", "security", "labels"))
+['spaces', 'cabling', 'security', 'security/doors', 'security/access', 'security/video', 'security/intrusion', 'labels']
+>>> list(discipline_layers("av"))
+['av', 'av/displays', 'av/audio', 'av/video', 'av/control', 'av/infrastructure']
+>>> PenTable.standard().for_layer("av/displays")
+0.35
+
+```
+
+The A/V room plans draw displays and their viewing areas on `av/displays`, control panels and
+schedulers on `av/control` and backboxes and floor boxes on `av/infrastructure`; camera
+coverage plans draw their fields of view on `security/video`.
+
 ## Schedules as tables
 
 Every schedule on a sheet is a [`draw.sheets.Table`](../reference/draw/sheets.md): an equipment
@@ -531,7 +555,7 @@ keynote is tagged too, so a tray that carries a keynote in the design is tagged 
 it. Each sheet lists only the keynotes tagged on it:
 
 ```python
-from ictdesign.draw import Drawing, Meta, Rect, Text
+from ictdesign.draw import Circle, Drawing, Meta, Rect, Text
 from ictdesign.draw.keynotes import KeynoteRef, KeynoteRegister
 from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
 
@@ -550,8 +574,12 @@ tray = Rect(
     width=30.0,
     meta=Meta(id="tray-1", data=(("keynote", "T1"),)),
 )
+sleeve = Circle(16400, 2300, 250, stroke="#000", width=30.0)  # where the tray leaves the hall
 plan = Drawing().add(
-    Rect(0, 0, 19200, 13200, stroke="#000", width=50.0), tray, Text(9600, 9000, "Data hall 1", 400)
+    Rect(0, 0, 19200, 13200, stroke="#000", width=50.0),
+    tray,
+    sleeve,
+    Text(9600, 9000, "Data hall 1", 400),
 )
 view = View(
     plan,
@@ -559,7 +587,7 @@ view = View(
     "1:50",
     "Floor plan",
     "1",
-    keynotes=(KeynoteRef("T2", (17500, 2300), tag_at=(18200, 4000)),),
+    keynotes=(KeynoteRef("T2", (16400, 2300), tag_at=(13600, 4600), text=True),),
 )
 ss = SheetSet(
     Project("Example data center"),
@@ -574,7 +602,14 @@ print([(p.kind, p.message) for p in ss.check()])
 ```
 
 <!-- output: keynoted as sheet-keynotes.svg -->
-![Sheet T-101 with keynote T1 tagged on the tray, T2 tagged with a leader to the sleeve, and a keynote list of T1 and T2 in the notes column](images/sheet-keynotes.svg)
+![Sheet T-101 with keynote T1 tagged on the tray, T2 tagged with a leader to the sleeve and its text written beside the tag, and a keynote list of T1 and T2 in the notes column](images/sheet-keynotes.svg)
+
+A `KeynoteRef` with `text=True` writes the note's text beside its tag as well, as Revit's
+keynote tags can show the number and the text: use it for a note a reader shouldn't have to look
+up in the list, such as the fire-stop at the sleeve. The note stays in the list either way.
+Keynote tags are hexagons unless the set's `keynote_shape` names another frame from
+`draw.tags.SHAPES` (`"circle"`, `"box"`, `"diamond"` or `"none"`), and the list and the general
+sheet's symbol draw the same one.
 
 `keynote_usage` says which sheets tag each keynote, and `check` reports a tag whose key isn't in
 the register as an error and a keynote no sheet tags as a warning: T3 above can be tagged where

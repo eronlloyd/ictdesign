@@ -167,16 +167,16 @@ class Topology:
 
 
 def _tiers() -> dict[str, dict]:
-    from ..data import rows
+    from ..data import by_slug
 
-    return {row["slug"]: row for row in rows("network", "tier")}
+    return by_slug("network", "tier")
 
 
 @cache
 def _optics() -> dict[str, dict]:
-    from ..data import rows
+    from ..data import by_slug
 
-    return {row["slug"]: row for row in rows("optics", "optic")}
+    return by_slug("optics", "optic")
 
 
 def optic(slug: str) -> dict:
