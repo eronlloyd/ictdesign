@@ -17,6 +17,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`backbone.toml`](backbone.md) | limit | 4 |  |
 | [`bend_radius.toml`](bend_radius.md) | cable, fitting, rule | 14 |  |
 | [`bonding.toml`](bonding.md) | tbb_size, minimum, rule | 14 |  |
+| [`cable_listings.toml`](cable_listings.md) | listing | 25 |  |
 | [`cables.toml`](cables.md) | cable | 8 |  |
 | [`capacity.toml`](capacity.md) | fluid, rule | 3 |  |
 | [`ceiling_assumptions.toml`](ceiling_assumptions.md) | assumption | 11 |  |
@@ -39,7 +40,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`enclosures.toml`](enclosures.md) | enclosure, rule | 8 |  |
 | [`entrance.toml`](entrance.md) | rule, media | 5 |  |
 | [`erces.toml`](erces.md) | profile | 2 | provisional |
-| [`ethernet_pmds.toml`](ethernet_pmds.md) | pmd | 16 |  |
+| [`ethernet_pmds.toml`](ethernet_pmds.md) | pmd, code | 25 |  |
 | [`fiber_colors.toml`](fiber_colors.md) | color, stripe, jacket | 24 | provisional |
 | [`fiber_constructions.toml`](fiber_constructions.md) | cable | 20 |  |
 | [`fibers.toml`](fibers.md) | fiber, cabling | 28 | provisional |
@@ -50,6 +51,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`inspection.toml`](inspection.md) | criteria | 3 |  |
 | [`interfaces.toml`](interfaces.md) | interface | 6 | provisional |
 | [`ipv4_special.toml`](ipv4_special.md) | block | 14 |  |
+| [`ipv6_special.toml`](ipv6_special.md) | block | 13 |  |
 | [`joins.toml`](joins.md) | join | 21 | provisional |
 | [`linetypes.toml`](linetypes.md) | linetype | 10 |  |
 | [`micro_cables.toml`](micro_cables.md) | micro_cable | 11 |  |
@@ -62,10 +64,12 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`pathway_components.toml`](pathway_components.md) |  | 0 | provisional |
 | [`pens.toml`](pens.md) | pen, layer | 22 |  |
 | [`planning.toml`](planning.md) | availability_class, system, default | 29 |  |
-| [`plugs.toml`](plugs.md) | plug, polish | 16 | provisional |
+| [`plugs.toml`](plugs.md) | plug, polish, rf_plug | 23 | provisional |
 | [`podl.toml`](podl.md) | class | 16 | provisional |
 | [`poe.toml`](poe.md) | pse_type, power_class, nec_ampacity, bundle_capacity, installation | 45 | provisional |
 | [`pon.toml`](pon.md) | system, class, differential_distance, band, coexistence_element | 28 |  |
+| [`power_limited.toml`](power_limited.md) | class | 2 |  |
+| [`rack_rails.toml`](rack_rails.md) | dimension | 9 |  |
 | [`racks.toml`](racks.md) | role, rack_type, device_type | 43 |  |
 | [`rf_bands.toml`](rf_bands.md) | band | 22 | provisional |
 | [`rf_cables.toml`](rf_cables.md) | cable | 7 | provisional |
@@ -81,10 +85,13 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`security_video.toml`](security_video.md) | task, target | 7 |  |
 | [`sor.toml`](sor.md) | source, sample, check, format_version, block, field, group, event_kind, formula, quirk | 138 |  |
 | [`specifications.toml`](specifications.md) | specification | 35 |  |
+| [`standards.toml`](standards.md) | topic | 24 |  |
 | [`superpods.toml`](superpods.md) | superpod | 10 |  |
 | [`support_rules.toml`](support_rules.md) | rule | 5 |  |
+| [`telco.toml`](telco.md) | group, rj21, six, console | 7 |  |
 | [`tray_assemblies.toml`](tray_assemblies.md) | part, line | 40 |  |
 | [`tray_fittings.toml`](tray_fittings.md) | kind | 10 |  |
 | [`tray_sections.toml`](tray_sections.md) | section | 5 |  |
 | [`tray_sizes.toml`](tray_sizes.md) | family | 2 |  |
 | [`ups.toml`](ups.md) | mode, factor | 7 | provisional |
+| [`utility_colors.toml`](utility_colors.md) | color | 8 |  |
