@@ -300,6 +300,7 @@ nav = [
       { "draw.expressions" = "reference/draw/expressions.md" },
       { "draw.fans" = "reference/draw/fans.md" },
       { "draw.graph" = "reference/draw/graph.md" },
+      { "draw.heat" = "reference/draw/heat.md" },
       { "draw.keynotes" = "reference/draw/keynotes.md" },
       { "draw.labels" = "reference/draw/labels.md" },
       { "draw.layout" = "reference/draw/layout.md" },
