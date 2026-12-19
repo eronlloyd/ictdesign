@@ -58,3 +58,31 @@ validation, #82). The connector is the usual module interface, not part of the P
 14. IEEE Std 802.3-2022, Clause 151 (400GBASE-FR4 operating range); needs validation (#82)
 15. IEEE Std 802.3-2022, Clause 151 (400GBASE-LR4-6 operating range); needs validation (#82)
 16. IEEE Std 802.3df-2024, 800GBASE-DR8 (eight lanes of the 100 Gb/s per lane DR PMD); needs validation (#82)
+
+## `[[code]]`
+
+9 rows.
+
+| `code` | `meaning` | `medium` | `reach_m` | Source |
+|---|---|---|---|---|
+| T | twisted pair | copper | 100 | [1] |
+| CR | copper, twinaxial cable | copper | 5 | [2] |
+| KR | backplane | copper | 1 | [3] |
+| SR | short reach, multimode | multimode fiber | 100 | [4] |
+| DR | data center reach, single-mode | single-mode fiber | 500 | [5] |
+| FR | far reach (2 km), single-mode | single-mode fiber | 2000 | [6] |
+| LR | long reach (10 km), single-mode | single-mode fiber | 10000 | [7] |
+| ER | extended reach (30 to 40 km), single-mode | single-mode fiber | 40000 | [8] |
+| ZR | 80 km and beyond, single-mode, usually coherent DWDM | single-mode fiber | 80000 | [9] |
+
+**Sources**
+
+1. IEEE Std 802.3-2022, Clause 1.2.3 PHY notation (T: twisted-pair copper), by reference; reach from Clauses 40, 55 and 113 (needs validation, #82)
+2. IEEE Std 802.3-2022, Clause 1.2.3 PHY notation (C: copper twinax), by reference; nominal reach about 3 to 5 m (needs validation, #82)
+3. IEEE Std 802.3-2022, Clause 1.2.3 PHY notation (K: backplane), by reference; nominal reach about 1 m of backplane (needs validation, #82)
+4. IEEE Std 802.3-2022, Clause 1.2.3 PHY notation (S: short wavelength, multimode), by reference; nominal 70 to 400 m by rate and fiber (needs validation, #82)
+5. IEEE Std 802.3-2022, Clause 1.2.3 PHY notation (D: 500 m), by reference (needs validation, #82)
+6. IEEE Std 802.3-2022, Clause 1.2.3 PHY notation (F: 2 km), by reference (needs validation, #82)
+7. IEEE Std 802.3-2022, Clause 1.2.3 PHY notation (L: 10 km), by reference (needs validation, #82)
+8. IEEE Std 802.3-2022, Clause 1.2.3 PHY notation (E: 30 or 40 km), by reference (needs validation, #82)
+9. IEEE Std 802.3-2022 Clause 1.2.3 and IEEE 802.3cw (400GBASE-ZR, 80 km), by reference (needs validation, #82)
