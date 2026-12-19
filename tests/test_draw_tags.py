@@ -60,8 +60,9 @@ def test_every_shape_draws(shape):
 
 def test_leader_runs_from_frame_toward_point():
     a, b = place([Tag((0, 0), "1"), Tag((0, 0), "2")])
-    line = b.shapes()[-1]
+    *_, line, dot = b.shapes()
     assert type(line).__name__ == "Line"
-    # Starts at the frame's edge, ends just short of the point.
+    assert type(dot).__name__ == "Circle" and (dot.cx, dot.cy) == (0, 0)
+    # Starts at the frame's edge, ends on the point in a dot.
     assert abs(line.x2) + abs(line.y2) < 1
     assert not boxes_overlap((line.x1, line.y1, line.x1, line.y1), a.box)
