@@ -148,6 +148,8 @@ package covers.
 - [Draw equipment for a live page](live-equipment.md): ports and lights that change state, ports as
   connection points with connections checked, cords that hang to their length, device screens, and
   one part redrawn for a page to swap.
+- [Schedule a bookable A/V room](av-room-scheduling.md): bookings checked, free time, iCalendar, the
+  scheduling panel beside the door, the door card and the utilization report.
 <!-- how-to list: end -->
 
 More recipes are on the way:

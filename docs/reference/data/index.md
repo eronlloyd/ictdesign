@@ -18,6 +18,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`av_equipment.toml`](av_equipment.md) | equipment, poe | 17 | provisional |
 | [`av_microphones.toml`](av_microphones.md) | microphone, rule | 7 | provisional |
 | [`av_rooms.toml`](av_rooms.md) | occupancy, room_type | 15 | provisional |
+| [`av_scheduling.toml`](av_scheduling.md) | rule | 1 | provisional |
 | [`av_seating.toml`](av_seating.md) | layout, row_clearance, wheelchair_spaces, assistive_listening, sightline | 21 | provisional |
 | [`av_speakers.toml`](av_speakers.md) | speaker, overlap, target | 10 | provisional |
 | [`av_transport.toml`](av_transport.md) | transport, label | 13 | provisional |
