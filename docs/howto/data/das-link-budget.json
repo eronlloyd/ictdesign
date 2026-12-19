@@ -1,0 +1,126 @@
+{
+  "sheet": "das-link-budget",
+  "title": "DAS link budget, worked: from the BDA to a radio and back",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.3",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.3",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "47 CFR Part 90, subpart S",
+    "IFC 2021 sections 510.4.1 to 510.4.1.2, 510.4.2.3 to 510.4.2.5 and 510.5.4",
+    "ITU-R P.525 (free space); ITU-R P.1238 (indoor path loss exponents)"
+  ],
+  "verify": [
+    "IFC 2021 section 510 values (#373)",
+    "the P.1238 office exponent at 900 MHz",
+    "the AHJ's amendments"
+  ],
+  "tables": [
+    {
+      "name": "downlink",
+      "title": "Downlink steps",
+      "fields": [
+        {
+          "name": "step",
+          "label": "Step",
+          "unit": ""
+        },
+        {
+          "name": "gain",
+          "label": "Gain",
+          "unit": ""
+        },
+        {
+          "name": "level",
+          "label": "Level",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "down-1",
+          "path": "das-link-budget/down-1",
+          "step": "BDA composite output",
+          "gain": "",
+          "level": "27.0 dBm",
+          "source": "network.wireless.das, propagation and erces"
+        },
+        {
+          "id": "down-2",
+          "path": "das-link-budget/down-2",
+          "step": "Shared by 4 channels",
+          "gain": "−6.0 dB",
+          "level": "21.0 dBm",
+          "source": "network.wireless.das, propagation and erces"
+        },
+        {
+          "id": "down-3",
+          "path": "das-link-budget/down-3",
+          "step": "40 m of 7/8 in coax",
+          "gain": "−1.5 dB",
+          "level": "19.5 dBm",
+          "source": "network.wireless.das, propagation and erces"
+        },
+        {
+          "id": "down-4",
+          "path": "das-link-budget/down-4",
+          "step": "7 dB coupler, tap",
+          "gain": "−7.1 dB",
+          "level": "12.4 dBm",
+          "source": "network.wireless.das, propagation and erces"
+        },
+        {
+          "id": "down-5",
+          "path": "das-link-budget/down-5",
+          "step": "15 m of 1/2 in coax",
+          "gain": "−1.0 dB",
+          "level": "11.4 dBm",
+          "source": "network.wireless.das, propagation and erces"
+        },
+        {
+          "id": "down-6",
+          "path": "das-link-budget/down-6",
+          "step": "Antenna gain (Ceiling omni, DAS)",
+          "gain": "+3.0 dB",
+          "level": "14.4 dBm EIRP",
+          "source": "network.wireless.das, propagation and erces"
+        },
+        {
+          "id": "down-7",
+          "path": "das-link-budget/down-7",
+          "step": "Office path, 40 m (n = 3.3)",
+          "gain": "−84.1 dB",
+          "level": "−69.7 dBm",
+          "source": "network.wireless.das, propagation and erces"
+        },
+        {
+          "id": "down-8",
+          "path": "das-link-budget/down-8",
+          "step": "Body loss at the radio",
+          "gain": "−3.0 dB",
+          "level": "−72.7 dBm",
+          "source": "network.wireless.das, propagation and erces"
+        },
+        {
+          "id": "down-9",
+          "path": "das-link-budget/down-9",
+          "step": "IFC 2021 least downlink",
+          "gain": "",
+          "level": "−95.0 dBm",
+          "source": "network.wireless.das, propagation and erces"
+        },
+        {
+          "id": "down-10",
+          "path": "das-link-budget/down-10",
+          "step": "Margin over the IFC level",
+          "gain": "",
+          "level": "+22.3 dB",
+          "source": "network.wireless.das, propagation and erces"
+        }
+      ]
+    }
+  ]
+}
