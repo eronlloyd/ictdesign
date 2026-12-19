@@ -50,10 +50,11 @@ READING = (
     "The floor in plan, each wall unfolded out",
     "from its edge, seen from inside. A route's",
     "ducts sit on the wall it comes in through, at",
-    "their depth, each named by its position: row",
-    "A from the top, column 1 from the left (A1,",
-    "B2), an innerduct after a slash (A1/2). The",
-    "cables in each duct are listed beside it.",
+    "their depth below the ceiling, each named by",
+    "its wall's letter and its number on the wall",
+    "from the left (W1, W2), an innerduct after a",
+    "dot (W1.2). The cables in each duct are",
+    "listed beside it.",
 )
 
 
@@ -125,13 +126,13 @@ def outside_plant_symbols() -> ReferenceSheet:
         "A legend of the symbols on an outside plant plan, each drawn as the library draws "
         "it: " + "; ".join(rows) + ". Beside it, the butterfly of a maintenance hole: its floor "
         "with the four walls unfolded about it, D-1's four ducts on the west wall, D-2's two on "
-        "the east wall and D-3's one on the north wall, each named by position, with cables F-1 "
-        "and F-2 in them."
+        "the east wall and D-3's one on the north wall, each named by its wall letter and "
+        "number, with cables F-1 and F-2 in them."
     )
     return ReferenceSheet(
         slug="outside-plant-symbols",
         title="Outside plant symbols and the maintenance hole butterfly",
-        revision=2,  # r2: ducts stay inside their walls; cables listed beside them
+        revision=3,  # r3: ducts named by wall and number (W1)
         lede=(
             "Underground plant is drawn in orange, the communication locate color; aerial strand "
             "dashed between its poles; other utilities dashed in their uniform locate colors. A "

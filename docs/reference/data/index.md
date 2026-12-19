@@ -104,4 +104,4 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`underground.toml`](underground.md) | formation, rule | 5 | provisional |
 | [`underlay.toml`](underlay.md) | feature, placement | 18 |  |
 | [`ups.toml`](ups.md) | mode, factor | 7 | provisional |
-| [`vault_hardware.toml`](vault_hardware.md) | rack, arm, part, rule | 15 |  |
+| [`vault_hardware.toml`](vault_hardware.md) | rack, arm, part, rule, seal | 19 |  |

@@ -54,8 +54,8 @@ if TYPE_CHECKING:
 __all__ = ["KINDS", "ALIASES", "StructureError", "StructureType", "structure_types",
            "structure_type", "Rating", "ratings", "rating", "Setting", "settings", "setting",
            "PoleMaterial", "pole_material", "SettingDepth", "setting_depth",
-           "WALLS", "WINDOW_KINDS", "Window", "Structure", "ATTACHMENT_KINDS", "Attachment",
-           "Guy", "Pole", "Problem", "check",
+           "WALLS", "WINDOW_KINDS", "Window", "DuctSeal", "Structure", "ATTACHMENT_KINDS",
+           "Attachment", "Guy", "Pole", "Problem", "check",
            "SCHEDULE_HEADER", "schedule", "schedule_csv"]  # fmt: skip
 
 KINDS = {
@@ -451,14 +451,36 @@ class Window:
         return (self.u_mm - w, self.u_mm + w, self.z_mm - h, self.z_mm + h)
 
 
+@dataclass(frozen=True, slots=True)
+class DuctSeal:
+    """How one duct or innerduct end in a structure's wall is finished, where it differs from
+    what ``pathways.penetrations.duct_ends`` picks: the ``duct`` by its ID (``W3``, or
+    ``W3.2`` for an innerduct), its ``seal`` (a slug of the ``[[seal]]`` rows of
+    ``data/vault_hardware.toml``, ``none`` for an end left open, empty to keep the one picked)
+    and how far it stands out from the inside face of the wall (``projection_mm``).
+
+    >>> DuctSeal("W3.2", "none").seal
+    'none'
+    """
+
+    duct: str
+    seal: str = ""
+    projection_mm: float = 0.0
+
+    def __post_init__(self):
+        if self.projection_mm < 0:
+            raise StructureError(f"{self.duct}: a duct end stands out from the wall, not into it.")
+
+
 @dataclass
 class Structure:
     """A placed hand hole, maintenance hole, pull box or pedestal: its ``tag``, where it is on
     the site plan (its center), its ``type`` (a slug of ``structure_types``), the ``setting``
     it sits in, the finished grade at its cover above the site datum (``grade_mm``) and how far
     its length is turned from east (``rotation_deg``, counter-clockwise as seen on the page)
-    and the ``windows`` (knockouts) cast in its walls, which ``pathways.penetrations`` checks
-    the ducts, racks and cables against."""
+    the ``windows`` (knockouts) cast in its walls, which ``pathways.penetrations`` checks
+    the ducts, racks and cables against, and the ``seals`` of duct ends that differ from those
+    it picks."""
 
     tag: str
     x_mm: float
@@ -468,11 +490,13 @@ class Structure:
     grade_mm: float = 0.0
     rotation_deg: float = 0.0
     windows: tuple[Window, ...] = field(default=())
+    seals: tuple[DuctSeal, ...] = field(default=())
 
     def __post_init__(self):
         t = structure_type(self.type)
         setting(self.setting)
         self.windows = tuple(self.windows)
+        self.seals = tuple(self.seals)
         if self.windows and t.kind not in BELOW_GRADE:
             raise StructureError(f"{self.tag} is a {t.kind}: only a below-grade structure has "
                                  "walls with windows.")  # fmt: skip
