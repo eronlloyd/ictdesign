@@ -383,3 +383,8 @@ latch = "thread"
 standard = "IEC 61169-54"
 schematic = ["ferrule_mm", "housing_w_mm", "housing_h_mm", "body_mm", "boot_mm", "cable_mm"]
 source = "M20 × 1 screw coupling (20 mm), 4.3 mm inner and 10 mm outer conductor: IEC 61169-54 (4.3-10), by reference (needs validation, #417)"
+
+# [checks]: the numbers in this file that may be zero or negative, and why; every other
+# number must be positive (tests/test_data.py).
+[checks]
+zero = { angle_deg = "PC and UPC end faces are not angled" }
