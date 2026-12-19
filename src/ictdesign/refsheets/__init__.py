@@ -10,7 +10,7 @@ is the 1200 × 630 px picture a page shows when it is shared, as each blog post'
 ``ReleaseCard`` is a release announcement's, its highlights in labeled drawings.
 
 >>> len(SHEETS), sorted(SHEETS)[:3]
-(41, ['25-pair-color-code', 'bend-radius', 'breakouts'])
+(45, ['25-pair-color-code', 'bend-radius', 'breakouts'])
 >>> sheet("rj45-pinouts").formats
 ('wide', 'letter', 'a4')
 """
@@ -24,6 +24,7 @@ from .connectors import connector_field_guide
 from .copper_channel import copper_channel
 from .das_passives import das_passives
 from .data import DataSheetError, DataTable, Field
+from .dc_plant import dc_plants
 from .dispersion import dispersion_limits
 from .displays import display_size
 from .door_hardware import door_hardware_at_a_glance
@@ -33,6 +34,7 @@ from .fiber_cables import fiber_cables
 from .fiber_colors import fiber_color_code
 from .fiber_reach import fiber_reach
 from .fiber_testing import end_face_zones, otdr_event_signatures, tier1_testing
+from .fmp_sheet import fault_managed_power
 from .form_factors import pluggable_form_factors
 from .horizontal import horizontal_cabling
 from .joins_loss import connector_splice_loss
@@ -61,10 +63,12 @@ from .pon import pon_at_a_glance
 from .rf_basics import rf_basics
 from .rj45 import rj45_pinouts
 from .seating import seating_and_access
+from .spe import spe_and_podl
 from .splice_reading import reading_a_splice_diagram
 from .subnetting import ipv4_subnetting
 from .telco import pair_25_color_code, telco_console
 from .tray_sizes import cable_tray_sizes
+from .ups_sheet import ups_topologies
 from .wdm import dwdm_grids, wavelength_bands
 from .wifi import wifi_bands_and_walls
 
@@ -110,6 +114,10 @@ SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
     "25-pair-color-code": pair_25_color_code,
     "display-size": display_size,
     "seating-and-access": seating_and_access,
+    "spe-and-podl": spe_and_podl,
+    "dc-plants": dc_plants,
+    "ups-topologies": ups_topologies,
+    "fault-managed-power": fault_managed_power,
 }
 
 
@@ -165,4 +173,8 @@ __all__ = [
     "telco_console",
     "pair_25_color_code",
     "display_size", "seating_and_access",
+    "spe_and_podl",
+    "dc_plants",
+    "ups_topologies",
+    "fault_managed_power",
 ]  # fmt: skip

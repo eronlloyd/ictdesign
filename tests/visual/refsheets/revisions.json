@@ -35,6 +35,10 @@
     "revision": 2,
     "digest": "75d489ba717343eb2f3362be7bae4a17a925758b9e9728decf6e1bdc5655e3b5"
   },
+  "dc-plants": {
+    "revision": 1,
+    "digest": "ccbdba53bbee7046cce3b4271e1286ed7ee86a509ca9d1dba275dabfde62f78c"
+  },
   "dispersion-limits": {
     "revision": 1,
     "digest": "24605183c85c5c5e86aedf7e6eccac204d10c141b439178e9b4798fb1ca693cc"
@@ -62,6 +66,10 @@
   "erces-at-a-glance": {
     "revision": 1,
     "digest": "65d522ec07eb0105e2d09041aaf18d3a2b5b50810f0372f1899f041112a8bbcf"
+  },
+  "fault-managed-power": {
+    "revision": 1,
+    "digest": "4113f8483c5d56c06d6186cb2b2097d952f54aa78e0eef3cfc402a3f2f5fe441"
   },
   "fiber-cables": {
     "revision": 2,
@@ -139,6 +147,10 @@
     "revision": 1,
     "digest": "5448fa7c621bc97bc9c0e4d97592dbf93e851831b45f14760b07e8b2c74552f2"
   },
+  "spe-and-podl": {
+    "revision": 1,
+    "digest": "84b0ae1b5fb6776c5422af2396cc0f8b087a124f3bc40dc9599c20e59c0bf66a"
+  },
   "telco-console": {
     "revision": 1,
     "digest": "9e44c492f6d3db5a2874fa3eb18ce594ca47f7828df394c25f5eb5445fae8e0a"
@@ -154,6 +166,10 @@
   "transceiver-names": {
     "revision": 1,
     "digest": "7da2acc2d6b83af9e748845ea3801faff5171e8b7f595a49297a64e4306cafd2"
+  },
+  "ups-topologies": {
+    "revision": 1,
+    "digest": "ae7e2312d6b88a166c2aac2cb423e1908cef8a33b290f84b69e04ba1f9f03f5a"
   },
   "wavelength-bands": {
     "revision": 1,

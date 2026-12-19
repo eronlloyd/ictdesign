@@ -80,6 +80,15 @@
     "letter": "7d3619fcf78cf25608929aed322666f2c614ade7269ebc6836b8f1f7c5168b6a",
     "a4": "021c8e8404d1c7e079a9348cf066286df2331b804dfb3966441c13f6717d4d01"
   },
+  "dc-plants": {
+    "wide": "ccbdba53bbee7046cce3b4271e1286ed7ee86a509ca9d1dba275dabfde62f78c",
+    "letter": "a0c35bba8ae06f97d4aea9dc7e158a1e4006923a4e6299b7141f77b264ecea39",
+    "a4": "7f709beaa1d15b2600d1962fb6f524603cd9bfa60ebb4edafb4b6f7216620a06"
+  },
+  "dc-plants/8awg-cu-stranded": {
+    "letter": "5c23b39375b58aee4ecacd0261c5d308d837dd00fca2de93d2078514b2a57cbf",
+    "a4": "a539f71b84806fbbf7926a4a26140917622a0af3ebe085bebb07bef8775cd593"
+  },
   "dispersion-limits": {
     "wide": "24605183c85c5c5e86aedf7e6eccac204d10c141b439178e9b4798fb1ca693cc",
     "letter": "e1613fb523b4adb07c3bf2763b784ef19f0455caf13fab8365dc143f10347328",
@@ -142,6 +151,15 @@
   "erces-at-a-glance/vhf-high": {
     "letter": "4b4ec785028857b36e01e1e38f2fb19bef6634a59ff998ba8150d5be40f7345b",
     "a4": "71ab9e8f16d4aecc4f29ae0212ac65e2e6ffe0c25e04c978ae541feef9b966d1"
+  },
+  "fault-managed-power": {
+    "wide": "4113f8483c5d56c06d6186cb2b2097d952f54aa78e0eef3cfc402a3f2f5fe441",
+    "letter": "5b27e537b7ee8b006ec4bdf34c5d4238f18c21cb50df9386834345a1341ad8a4",
+    "a4": "d4e095930dab8450b3688921849a059ae759087cb3ebc76a67b0259124167e83"
+  },
+  "fault-managed-power/14awg-cu-solid": {
+    "letter": "c1ec5813921b87eaf495d0deda3b10f5a472633571cb64c111afd160416b37ed",
+    "a4": "cf7d2969aebccf0b65f5a2b357735d7c35e4086b064b1236639e4c7439c3e262"
   },
   "fiber-cables": {
     "wide": "1a850e8f55cb16be29af582769a8929f35af119edaa7fbd917f959f3af2a3d49",
@@ -309,6 +327,15 @@
     "letter": "a72bf050665d744dd19c82489e4da750754b81273378dc60cddc5ed09f9781cf",
     "a4": "28c48d92a66775dbc8830f60aa1e1c1885e9c5a0e45897a6e7b04efd3a510ebf"
   },
+  "spe-and-podl": {
+    "wide": "84b0ae1b5fb6776c5422af2396cc0f8b087a124f3bc40dc9599c20e59c0bf66a",
+    "letter": "395780d176fe75e07ea21a30461a7404368bc32a211bfab0dfeff4d857f6d487",
+    "a4": "27137d003864e8c4c674123471834a3d7c2d11ba795b7066ef83d7a6124824de"
+  },
+  "spe-and-podl/class-0": {
+    "letter": "a2b546fe74767f9af28e2f9176fbb90f2c0928225b87673803ce1b979efbaf2d",
+    "a4": "8c5d0440ce8c633de44160bfdea85173b8863b1cebf62ac3b8746610e422f713"
+  },
   "telco-console": {
     "wide": "9e44c492f6d3db5a2874fa3eb18ce594ca47f7828df394c25f5eb5445fae8e0a",
     "letter": "8b2422c62315bddf26c122a82b8f07c7b763c4b8ab3902537275c673f35a6af6",
@@ -344,6 +371,15 @@
   "transceiver-names/10gbase-sr": {
     "letter": "cbdfbc92f62cd59dbf5cdd16f8fd59ab6fa6646452ed8f2964bf705a3b17cd7f",
     "a4": "d774f1f8e12b67e60672215ea4a57029e31062548d338ec60230cbcf9d2e780a"
+  },
+  "ups-topologies": {
+    "wide": "ae7e2312d6b88a166c2aac2cb423e1908cef8a33b290f84b69e04ba1f9f03f5a",
+    "letter": "a5876c750e0aa756408ee912267443a7f01c3564b7e81bcca8c539f98ed3eca3",
+    "a4": "0569f09cb090266bede154b981e86411ad3e892124e0695b510048e42d998428"
+  },
+  "ups-topologies/standby": {
+    "letter": "ced595c663524037e2b84bad521ff96410d5206afdce26b71961872a1b0b2515",
+    "a4": "6ff25dc8af444393c99560bb9675a8cf344caff8378a55500552b63228c38e79"
   },
   "wavelength-bands": {
     "wide": "d9eb0deafc96a84db767ff84fa6713bf0238d75592b12aef900788df25f76bbf",

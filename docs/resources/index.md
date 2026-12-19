@@ -14,7 +14,7 @@ adapt them under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), cred
 
 ## Reference sheets
 
-[Fiber and optical](#fiber-and-optical) · [Testing and OTDR](#testing-and-otdr) · [Connectors and pluggables](#connectors-and-pluggables) · [Copper](#copper) · [Pathways and spaces](#pathways-and-spaces) · [PON and FTTx](#pon-and-fttx) · [Wireless and DAS](#wireless-and-das) · [Networking](#networking) · [Standards and units](#standards-and-units) · [Physical security and A/V](#physical-security-and-av)
+[Fiber and optical](#fiber-and-optical) · [Testing and OTDR](#testing-and-otdr) · [Connectors and pluggables](#connectors-and-pluggables) · [Copper](#copper) · [Pathways and spaces](#pathways-and-spaces) · [PON and FTTx](#pon-and-fttx) · [Power](#power) · [Wireless and DAS](#wireless-and-das) · [Networking](#networking) · [Standards and units](#standards-and-units) · [Physical security and A/V](#physical-security-and-av)
 
 ### Fiber and optical
 
@@ -430,6 +430,60 @@ GPON and XGS-PON can share one fiber once GPON's upstream keeps to the narrow 12
 - **Share:** [PNG, 1920 × 1080](sheets/pon-at-a-glance.png) · [SVG](sheets/pon-at-a-glance.svg)
 - **Data:** [JSON](../howto/data/pon-at-a-glance.json) · [Optical path loss classes CSV](../howto/data/pon-at-a-glance-classes.csv)
 - **To be verified:** ITU-T G.984.2 and G.9807.1 class tables (#374)
+
+### Power
+
+#### -48 V DC plants: the voltage window and feed reach
+
+r1 · 1 page
+
+[![Vertical scale of the -48 V DC window: 40.5 to 57 V, abnormal up to 60 V, nominal 48 V; a 24-cell string floats at 54 V and ends discharge at 42 V. Table of feed reach by conductor at 600 W, 1200 W, 2400 W: 8 AWG Cu 25 m, 12 m, 6 m; 6 AWG Cu 40 m, 20 m, 10 m; 4 AWG Cu 63 m, 32 m, 16 m; 2 AWG Cu 100 m, 50 m, 25 m; 1/0 AWG Cu 160 m, 80 m, 40 m. A 1200 W OLT on 25 m of 2 AWG draws 28.6 A at end of discharge, drops 0.75 V and gets 41.25 V: in the window. On 40 m of 6 AWG it gets 38.98 V: out.](sheets/dc-plants.png){ loading=lazy }](sheets/dc-plants-letter.pdf)
+
+Telecom equipment runs on -48 V DC from rectifiers and a battery string. Every feed must keep its far end inside the 40.5 to 57 V window, even with the battery nearly flat.
+
+- **Print:** [PDF, US Letter](sheets/dc-plants-letter.pdf) · [PDF, ISO A4](sheets/dc-plants-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/dc-plants.png) · [SVG](sheets/dc-plants.svg)
+- **Data:** [JSON](../howto/data/dc-plants.json) · [Feed reach from a -48 V plant at end of discharge CSV](../howto/data/dc-plants-reach.csv)
+- **To be verified:** ETSI EN 300 132-2 voltage window (#324)
+
+#### Fault managed power: NEC Class 4 rules and reach
+
+r1 · 1 page
+
+[![Table of NEC Class 4 rules: Highest voltage 450 V peak; Conductors 24 to 6 AWG; Current marking (FMP-XXA) 18 to 24 AWG; Same cable or raceway no other power circuits; Equipment transmitter and receiver listed together, one maker; Dwelling units, NEC 2023 not permitted; Dwelling units, NEC 2026 drafts permitted. Table of cable types: CL4P listed for plenum, may replace CL4R, CL4; CL4R listed for riser, may replace CL4; CL4 listed for general, may replace —. Bar chart and table of the most power one pair delivers by length: 14 AWG Cu 993 W, 963 W, 933 W, 486 W, 243 W; 16 AWG Cu 984 W, 937 W, 612 W, 306 W, 153 W; 18 AWG Cu 970 W, 641 W, 385 W, 192 W, 96 W; 22 AWG Cu 761 W, 254 W, 152 W, 76 W, 38 W. A 250 W radio on the roof, 500 m up a riser on 16 AWG CL4R: the pair's loop is 13.2 Ω, it carries 0.81 A and the receiver sees 325 V, so the run could deliver up to 612 W.](sheets/fault-managed-power.png){ loading=lazy }](sheets/fault-managed-power-letter.pdf)
+
+Fault managed power (NEC Class 4) runs hundreds of volts on light cable by checking the line hundreds of times a second and stopping on a fault. Its reach is set by the voltage left at the receiver.
+
+- **Print:** [PDF, US Letter](sheets/fault-managed-power-letter.pdf) · [PDF, ISO A4](sheets/fault-managed-power-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/fault-managed-power.png) · [SVG](sheets/fault-managed-power.svg)
+- **Data:** [JSON](../howto/data/fault-managed-power.json) · [Most power one Class 4 pair delivers CSV](../howto/data/fault-managed-power-power.csv)
+- **To be verified:** NFPA 70 Article 726 and UL 1400-1 and -2 (#324)
+
+#### Single-pair Ethernet and PoDL: power classes and reach
+
+r1 · 1 page
+
+[![Table of the 16 PoDL power classes: class 0 (802.3bu) 5.6–18 V, 0.101 A, PD 0.5 W, loop 6.4 Ω, reach 153 m on 18 AWG and 38 m on 24 AWG; class 1 (802.3bu) 5.77–18 V, 0.227 A, PD 1 W, loop 6.0 Ω, reach 143 m on 18 AWG and 36 m on 24 AWG; class 2 (802.3bu) 14.4–18 V, 0.249 A, PD 3 W, loop 9.4 Ω, reach 226 m on 18 AWG and 56 m on 24 AWG; class 3 (802.3bu) 14.4–18 V, 0.471 A, PD 5 W, loop 8.0 Ω, reach 192 m on 18 AWG and 48 m on 24 AWG; class 4 (802.3bu) 11.7–36 V, 0.097 A, PD 1 W, loop 14.3 Ω, reach 342 m on 18 AWG and 85 m on 24 AWG; class 5 (802.3bu) 11.7–36 V, 0.339 A, PD 3 W, loop 8.4 Ω, reach 201 m on 18 AWG and 50 m on 24 AWG; class 6 (802.3bu) 26–36 V, 0.215 A, PD 5 W, loop 12.8 Ω, reach 305 m on 18 AWG and 76 m on 24 AWG; class 7 (802.3bu) 26–36 V, 0.461 A, PD 10 W, loop 9.3 Ω, reach 223 m on 18 AWG and 55 m on 24 AWG; class 8 (802.3bu) 48–60 V, 0.735 A, PD 30 W, loop 9.8 Ω, reach 233 m on 18 AWG and 58 m on 24 AWG; class 9 (802.3bu) 48–60 V, 1.36 A, PD 50 W, loop 8.3 Ω, reach 197 m on 18 AWG and 49 m on 24 AWG; class 10 (802.3cg) 20–30 V, 0.092 A, PD 1.23 W, loop 72.1 Ω, reach 1720 m on 18 AWG and 428 m on 24 AWG; class 11 (802.3cg) 20–30 V, 0.24 A, PD 3.2 W, loop 27.8 Ω, reach 663 m on 18 AWG and 165 m on 24 AWG; class 12 (802.3cg) 20–30 V, 0.632 A, PD 8.4 W, loop 10.6 Ω, reach 253 m on 18 AWG and 63 m on 24 AWG; class 13 (802.3cg) 50–58 V, 0.231 A, PD 7.7 W, loop 72.2 Ω, reach 1722 m on 18 AWG and 428 m on 24 AWG; class 14 (802.3cg) 50–58 V, 0.6 A, PD 20 W, loop 27.8 Ω, reach 663 m on 18 AWG and 165 m on 24 AWG; class 15 (802.3cg) 50–58 V, 1.579 A, PD 52 W, loop 10.8 Ω, reach 258 m on 18 AWG and 64 m on 24 AWG. Bar chart of the 802.3cg classes' reach over 18 and 24 AWG copper. A 5 W sensor 1000 m out on 18 AWG: class 13. The loop is 41.9 Ω of the 72.2 Ω the class works to; the PD draws 0.11 A and sees 45.4 V.](sheets/spe-and-podl.png){ loading=lazy }](sheets/spe-and-podl-letter.pdf)
+
+Power over Data Lines puts DC power on the single pair that carries the data. Each class fixes the PSE's voltage and current, so each reaches only as far as its loop resistance allows.
+
+- **Print:** [PDF, US Letter](sheets/spe-and-podl-letter.pdf) · [PDF, ISO A4](sheets/spe-and-podl-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/spe-and-podl.png) · [SVG](sheets/spe-and-podl.svg)
+- **Data:** [JSON](../howto/data/spe-and-podl.json) · [PoDL power classes CSV](../howto/data/spe-and-podl-classes.csv)
+- **To be verified:** IEEE 802.3bu and 802.3cg PoDL class tables (#417)
+
+#### UPS topologies and runtime: modes, redundancy, battery
+
+r1 · 1 page
+
+[![Table of UPS modes: passive standby VFD, bypass no; line interactive VI, bypass yes; double conversion VFI, bypass yes; double conversion in bypass normal mode (eco) VFD, bypass yes. Table of 4 modules of 50 kW carrying 90 kW: N uses 4 of 4, 200 kW, load 45.0 % of it, one failed 60.0 %; N+1 uses 3 of 4, 150 kW, load 60.0 % of it, one failed 60.0 %; N+2 uses 2 of 4, 100 kW, load 90.0 % of it, one failed 60.0 %; 2N uses 2 of 4, 100 kW, load 90.0 % of it, one failed 60.0 %. Bar chart of runtime against load for an illustrative 10 kW UPS: 2.5 kW 167.2 min new, 128.5 min aged; 5 kW 75.5 min new, 57.6 min aged; 7.5 kW 46.3 min new, 35.1 min aged; 10 kW 32.4 min new, 23.7 min aged.](sheets/ups-topologies.png){ loading=lazy }](sheets/ups-topologies-letter.pdf)
+
+A UPS's mode decides how clean its output is, its redundancy how much of it you can use, and its battery how long it holds. Halving the load more than doubles the runtime.
+
+- **Print:** [PDF, US Letter](sheets/ups-topologies-letter.pdf) · [PDF, ISO A4](sheets/ups-topologies-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/ups-topologies.png) · [SVG](sheets/ups-topologies.svg)
+- **Data:** [JSON](../howto/data/ups-topologies.json) · [UPS modes CSV](../howto/data/ups-topologies-modes.csv)
+- **To be verified:** IEC 62040-3 input dependency classes (#324)
 
 ### Wireless and DAS
 
