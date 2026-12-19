@@ -282,6 +282,7 @@ nav = [
       { "security.locks" = "reference/security/locks.md" },
       { "security.products" = "reference/security/products.md" },
       { "security.recording" = "reference/security/recording.md" },
+      { "security.riser" = "reference/security/riser.md" },
       { "security.schedule" = "reference/security/schedule.md" },
       { "security.sheets" = "reference/security/sheets.md" },
       { "security.video" = "reference/security/video.md" },
