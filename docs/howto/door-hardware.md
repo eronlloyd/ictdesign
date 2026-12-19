@@ -137,6 +137,54 @@ hexagon, placed clear of the swings:
 <!-- output: doors as door-plan.svg -->
 ![Office 104 with a single door from the corridor and a pair to the stair, tagged](images/door-plan.svg)
 
+## Draw the door elevations
+
+A door elevation shows the opening from its outside with each item of its set where it mounts,
+so a reviewer sees the lock, the strike, the closer and the switches at their heights and
+checks the operable parts against the accessible hardware band.
+[`security.elevations.door_elevation`](../reference/security/elevations.md) draws one on the
+same elevation view as the A/V wall elevations ([`draw.elevations`](../reference/draw/elevations.md)):
+hinges on the side the hand says, each item lettered at its mounting height (an item's own
+`height_mm`, else its category's in
+[`security_mounting.toml`](../reference/data/security_mounting.md), design practice pending
+validation), a card reader on the wall by the latch, the heights of the operable parts
+dimensioned from the floor and the 864 to 1219 mm band of the 2010 ADA Standards 404.2.7
+shaded, with a key of the codes:
+
+```pycon
+>>> from ictdesign.security.elevations import door_elevation, mounting
+>>> access = HardwareSet(
+...     "03",
+...     (
+...         Hardware("hinge", quantity=3, grade=1, finish="652"),
+...         Hardware("power-transfer"),
+...         Hardware("electrified-lock", function="storeroom", grade=1, fail="secure", height_mm=1016),
+...         Hardware("closer", grade=1, finish="689"),
+...         Hardware("protective-plate", finish="630"),
+...         Hardware("door-position-switch"),
+...         Hardware("request-to-exit"),
+...     ),
+... )
+>>> lab = Opening(
+...     "110",
+...     width_mm=915,
+...     height_mm=2134,
+...     handing="RH",
+...     from_space="Corridor",
+...     to_space="Lab 110",
+...     hardware_set="03",
+... )
+>>> mounting("closer").on, mounting("request-to-exit").on
+('head-hinge', 'wall')
+>>> elevation_110 = door_elevation(lab, access, wall_devices=(("R", 1016, "Card reader"),))
+>>> [it.text for it in elevation_110.items if type(it).__name__ == "Dim"]
+['2700 mm', '1016 mm AFF', '2134 mm', '915 mm']
+
+```
+
+<!-- output: elevation_110 as door-elevation.svg -->
+![Door 110 from the corridor: the leaf in its frame with three hinges and a power transfer on the right, the electrified lock on the latch edge inside the shaded accessible hardware band, the closer and door position switch at the head, a kick plate at the bottom, a request-to-exit sensor above the door, a card reader on the wall by the latch with its 1016 mm height dimensioned, and a key of the codes to the right](images/door-elevation.svg)
+
 ## Issue the schedules
 
 The door schedule and the hardware sets are [`Table`](../reference/draw/sheets.md)s: they draw

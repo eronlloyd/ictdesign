@@ -54,6 +54,23 @@ their face gets a task's pixel density, taken at the slant distance from the len
 The top of the view is above level, so a person is seen however far away they stand; the first
 1.05 m under the camera is blind to their face.
 
+A section through a camera shows the same numbers on the drawing:
+[`security.elevations.camera_section`](../reference/security/elevations.md) draws the lens at
+its mount height, the top and bottom of its view at its tilt, a standing person's head and face,
+the blind zone under the camera and the stretch of floor where the face gets a task's pixel
+density, on the same section view as the A/V sightlines:
+
+```pycon
+>>> from ictdesign.security.elevations import camera_section
+>>> c1_section = camera_section(wide, high, "identify")
+>>> [it.text for it in c1_section.items if type(it).__name__ == "Dim"]
+['3000 mm lens height', 'blind 1.05 m', 'identify 1.05 to 4.06 m']
+
+```
+
+<!-- output: c1_section as camera-section.svg -->
+![Camera C1 in section, 3 m up and tilted 15 degrees down: the bottom ray of its view meets a standing person's head 1.05 m out, the floor under it shaded gray as the zone where the head is not seen, then a red band from 1.05 to 4.06 m where the face gets identify, with the head and face heights dashed across and both stretches dimensioned below the floor](images/camera-section.svg)
+
 ## Place them on the plan
 
 A `Placement` puts a camera on its mount at a point of the plan, in millimeters with y down the
