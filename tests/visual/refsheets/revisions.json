@@ -39,6 +39,10 @@
     "revision": 2,
     "digest": "aa0a4e5cef552b9bc38016f45ab6ae8857285ba7d96ba1bbf543ab54e527ab61"
   },
+  "das-link-budget": {
+    "revision": 1,
+    "digest": "9ec3a60758e7e2fe7e8d31559e23855617f5fdbb38433e298c95aa7609fa89da"
+  },
   "das-passives": {
     "revision": 2,
     "digest": "75d489ba717343eb2f3362be7bae4a17a925758b9e9728decf6e1bdc5655e3b5"
@@ -134,6 +138,10 @@
   "pon-at-a-glance": {
     "revision": 2,
     "digest": "86470bfa3b18c87e79bab9aa6b69d17a39aa83716471a268116f48d3baf00211"
+  },
+  "radio-bands": {
+    "revision": 1,
+    "digest": "0f9e36a8c332883c9a5fccd730401cad3615fa01171382980fadc12fc0d6035f"
   },
   "reading-a-splice-diagram": {
     "revision": 1,

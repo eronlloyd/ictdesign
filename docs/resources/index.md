@@ -565,6 +565,19 @@ A UPS's mode decides how clean its output is, its redundancy how much of it you 
 
 ### Wireless and DAS
 
+#### DAS link budget, worked: from the BDA to a radio and back
+
+r1 · 1 page
+
+[![Block diagram of a passive DAS: BDA 27dBm/4 > coax:7/8:40 > tap:7(coax:1/2:15 > ant:ceiling-omni:A1 | coax:7/8:30 > split:2(coax:1/2:20 > ant:ceiling-omni:A2 | coax:1/2:30 > ant:ceiling-omni:A3)). Downlink at 869 MHz to the weakest antenna and a radio at the edge of its area, step by step: BDA composite output 27.0 dBm; Shared by 4 channels −6.0 dB 21.0 dBm; 40 m of 7/8 in coax −1.5 dB 19.5 dBm; 7 dB coupler, tap −7.1 dB 12.4 dBm; 15 m of 1/2 in coax −1.0 dB 11.4 dBm; Antenna gain (Ceiling omni, DAS) +3.0 dB 14.4 dBm EIRP; Office path, 40 m (n = 3.3) −84.1 dB −69.7 dBm; Body loss at the radio −3.0 dB −72.7 dBm; IFC 2021 least downlink −95.0 dBm; Margin over the IFC level +22.3 dB. Uplink at 824 MHz: Portable radio output 30.0 dBm; Body loss −3.0 dB 27.0 dBm; Office path, 40 m (n = 3.3) −83.6 dB −56.6 dBm; Antenna gain, at its port +3.0 dB −53.6 dBm; Path to the BDA input −9.5 dB −63.1 dBm; Noise, 12.5 kHz, NF 14.5 dB −118.5 dBm; C/N at the antenna port +64.9 dB.](sheets/das-link-budget.png){ loading=lazy }](sheets/das-link-budget-letter.pdf)
+
+One passive public safety tree at 800 MHz, followed in dB from the BDA through its coax, coupler and antenna to a radio at the edge of the weakest antenna's area, graded against the fire code's least level, then back up as a portable's talk-back against the noise floor.
+
+- **Print:** [PDF, US Letter](sheets/das-link-budget-letter.pdf) · [PDF, ISO A4](sheets/das-link-budget-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/das-link-budget.png) · [SVG](sheets/das-link-budget.svg)
+- **Data:** [JSON](../howto/data/das-link-budget.json) · [Downlink steps CSV](../howto/data/das-link-budget-downlink.csv)
+- **To be verified:** IFC 2021 section 510 values (#373); the P.1238 office exponent at 900 MHz; the AHJ's amendments
+
 #### DAS passives: coax, splitters and couplers
 
 r2 · 1 page
@@ -603,6 +616,19 @@ Every 3 dB doubles or halves the power and every 10 dB multiplies it by ten, so 
 - **Share:** [PNG, 1920 × 1080](sheets/rf-basics.png) · [SVG](sheets/rf-basics.svg)
 - **Data:** [JSON](../howto/data/rf-basics.json) · [Power levels CSV](../howto/data/rf-basics-levels.csv) · [Free-space path loss CSV](../howto/data/rf-basics-free-space.csv)
 - **To be verified:** IFC 2021 section 510 signal levels, per AHJ (#373)
+
+#### Radio bands in buildings: public safety, cellular, CBRS and Wi-Fi
+
+r1 · 1 page
+
+[![Radio bands on one log frequency axis, by service: Public safety: VHF high band 150.8–173.4 MHz, UHF band 450–470 MHz, UHF T-band 470–512 MHz, LTE band 14 (FirstNet) down 758–768 · up 788–798 MHz, 700 MHz public safety narrowband down 769–775 · up 799–805 MHz, 800 MHz public safety and SMR down 851–869 · up 806–824 MHz; Cellular (LTE and NR): LTE band 71 (600 MHz) down 617–652 · up 663–698 MHz, LTE band 12 (lower 700 A, B, C) down 729–746 · up 699–716 MHz, LTE band 13 (upper 700 C) down 746–756 · up 777–787 MHz, LTE band 26 (extended 850) down 859–894 · up 814–849 MHz, LTE band 5 (850 cellular) down 869–894 · up 824–849 MHz, LTE band 4 (AWS-1) down 2110–2155 · up 1710–1755 MHz, LTE band 66 (AWS-1 and AWS-3) down 2110–2200 · up 1710–1780 MHz, LTE band 2 (PCS) down 1930–1990 · up 1850–1910 MHz, LTE band 25 (extended PCS) down 1930–1995 · up 1850–1915 MHz, LTE band 30 (WCS) down 2350–2360 · up 2305–2315 MHz, LTE band 41 (BRS/EBS 2.5 GHz) 2496–2690 MHz (TDD), NR band n77 (C-band) 3300–4200 MHz (TDD); CBRS: CBRS (NR band n48, LTE band 48) 3550–3700 MHz (TDD); Wi-Fi: Wi-Fi 2.4 GHz 2400–2483.5 MHz (TDD), Wi-Fi 5 GHz (U-NII-1 to U-NII-4) 5150–5895 MHz (TDD), Wi-Fi 6 GHz (U-NII-5 to U-NII-8) 5925–7125 MHz (TDD). Wavelength and free-space loss at 1, 10 and 30 m: VHF, 160 MHz, 1874 mm, 16.5 dB, 36.5 dB, 46.1 dB; UHF, 460 MHz, 652 mm, 25.7 dB, 45.7 dB, 55.2 dB; 700, 750 MHz, 400 mm, 29.9 dB, 50.0 dB, 59.5 dB; 850, 860 MHz, 349 mm, 31.1 dB, 51.1 dB, 60.7 dB; PCS, 1950 MHz, 154 mm, 38.2 dB, 58.2 dB, 67.8 dB; Wi-Fi 2.4, 2450 MHz, 122 mm, 40.2 dB, 60.2 dB, 69.8 dB; CBRS, 3600 MHz, 83 mm, 43.6 dB, 63.6 dB, 73.1 dB; Wi-Fi 5, 5500 MHz, 55 mm, 47.3 dB, 67.3 dB, 76.8 dB; Wi-Fi 6, 6500 MHz, 46 mm, 48.7 dB, 68.7 dB, 78.2 dB.](sheets/radio-bands.png){ loading=lazy }](sheets/radio-bands-letter.pdf)
+
+The bands an in-building system carries, from VHF land mobile radio at 150 MHz to Wi-Fi at 7 GHz, on one axis: what each band spans, which way each half runs, and how much harder the higher bands are to carry through a building.
+
+- **Print:** [PDF, US Letter](sheets/radio-bands-letter.pdf) · [PDF, ISO A4](sheets/radio-bands-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/radio-bands.png) · [SVG](sheets/radio-bands.svg)
+- **Data:** [JSON](../howto/data/radio-bands.json) · [Radio bands CSV](../howto/data/radio-bands-bands.csv)
+- **To be verified:** band edges marked needs validation in data/rf_bands.toml (#373)
 
 #### Wi-Fi bands and wall loss: 2.4, 5 and 6 GHz
 

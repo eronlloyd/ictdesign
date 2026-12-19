@@ -89,6 +89,15 @@
     "letter": "50a156146e1f523b07cbc126d6c6e3286667aaf59c6426ef8e15ab6aa0a69eb3",
     "a4": "7dfa39a9241f3ba59d644bf0dff2d2db86ab59b634d2147715f44de0993e0d52"
   },
+  "das-link-budget": {
+    "wide": "9ec3a60758e7e2fe7e8d31559e23855617f5fdbb38433e298c95aa7609fa89da",
+    "letter": "f9a09ec30494fd81b7a622ac7f7e07e816dbf74ece566d51892edf7f1f797cb3",
+    "a4": "d2debfdbabc0a7ad0a6627f4db10b03cbd812283586fbd39a8799a50e40dd6b7"
+  },
+  "das-link-budget/down-1": {
+    "letter": "a51cf129200393a184157dcccf69c12e8f88ec7029f00ae671e0de5fe42af8bc",
+    "a4": "7694ced84d2483d646cbec8bd9a38ea226aa59d068f93d81783e103089ff277f"
+  },
   "das-passives": {
     "wide": "75d489ba717343eb2f3362be7bae4a17a925758b9e9728decf6e1bdc5655e3b5",
     "letter": "a675f71fccf40537ea668592e31a6b5d62a48fb40745f68011234955301312d3",
@@ -301,6 +310,15 @@
   "pon-at-a-glance/gpon-b-plus": {
     "letter": "5a5e9409964789ee01d1adc336fd157268107ae115e01f0f8ba0e60de5659dec",
     "a4": "8b5065bd8cbf71533a73076383382dc2ffae6747bfcf03299b8bc6a1ed4fd329"
+  },
+  "radio-bands": {
+    "wide": "0f9e36a8c332883c9a5fccd730401cad3615fa01171382980fadc12fc0d6035f",
+    "letter": "a8c19d05dd3fb67d011e3bec9c847b28eb9a51892d138a60b19cdacdf39b3e05",
+    "a4": "435e67235c26aefcda5035dffa035aa0941f0468c5bfaea5ae5c7809aa2c0203"
+  },
+  "radio-bands/vhf-high": {
+    "letter": "ab8ff236f057535a6bca9199c0c0790273b23db2ef859fd1c8f1d951f53bb934",
+    "a4": "57f5557f26b59f1d07cea31545523cd8f3963dd86dbb2afb848d23582c8408f7"
   },
   "reading-a-splice-diagram": {
     "letter": "a92958c7f1f5839aa7467593e43168d2b2756736fcd722441402f0d348211414",

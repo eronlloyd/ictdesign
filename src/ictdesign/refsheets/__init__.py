@@ -10,7 +10,7 @@ is the 1200 × 630 px picture a page shows when it is shared, as each blog post'
 ``ReleaseCard`` is a release announcement's, its highlights in labeled drawings.
 
 >>> len(SHEETS), sorted(SHEETS)[:3]
-(52, ['25-pair-color-code', 'bend-radius', 'breakouts'])
+(54, ['25-pair-color-code', 'bend-radius', 'breakouts'])
 >>> sheet("rj45-pinouts").formats
 ('wide', 'letter', 'a4')
 """
@@ -25,6 +25,7 @@ from .conduit_pull import conduit_pulling
 from .connector_types import connector_types
 from .connectors import connector_field_guide
 from .copper_channel import copper_channel
+from .das_budget import das_link_budget
 from .das_passives import das_passives
 from .data import DataSheetError, DataTable, Field
 from .dc_plant import dc_plants
@@ -65,6 +66,7 @@ from .poe_bundles import poe_bundle_limits
 from .polarity import mpo_polarity
 from .pon import pon_at_a_glance
 from .pon_splits import split_plans
+from .rf_bands_sheet import radio_bands
 from .rf_basics import rf_basics
 from .rj45 import rj45_pinouts
 from .seating import seating_and_access
@@ -132,6 +134,8 @@ SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
     "working-clearances": working_clearances,
     "split-plans": split_plans,
     "units-for-ict": units_for_ict,
+    "radio-bands": radio_bands,
+    "das-link-budget": das_link_budget,
 }
 
 
@@ -198,4 +202,6 @@ __all__ = [
     "working_clearances",
     "split_plans",
     "units_for_ict",
+    "radio_bands",
+    "das_link_budget",
 ]  # fmt: skip
