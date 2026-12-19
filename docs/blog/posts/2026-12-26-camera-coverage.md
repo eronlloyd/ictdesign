@@ -118,7 +118,12 @@ end of it, looking down its length, closes the gap:
 >>> gaps(cams, store, "observe", occluders=shelving).covered_pct
 100.0
 >>> after = coverage_plan(
-...     walls(store), cams, occluders=shelving, task="observe", outline=store, title="With aisle cameras"
+...     walls(store),
+...     cams,
+...     occluders=shelving,
+...     task="observe",
+...     outline=store,
+...     title="With aisle cameras",
 ... )
 ```
 
