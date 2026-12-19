@@ -65,6 +65,11 @@ editions are not modeled yet.
   camera frames, and the windows and mounting heights that spoil the picture.
 - [Draw a section with lines of sight](../howto/section-views.md): eye heights and C-values
   over a raked floor, drawn in section.
+- Two reference sheets to print:
+  [*Display size from viewing distance*](../resources/index.md#display-size-from-viewing-distance-discas-at-a-glance),
+  the farthest viewer of each flat panel by DISCAS, and
+  [*Seating layouts and accessible seating*](../resources/index.md#seating-layouts-and-accessible-seating),
+  row clearances and the wheelchair spaces and receivers each capacity needs.
 - The [API reference](../reference/av/index.md), module by module.
 
 ## What's next

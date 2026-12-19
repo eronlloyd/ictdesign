@@ -94,3 +94,58 @@ slug = "light-fixture"
 name = "Clear of light fixtures"
 distance_in = 5
 source = "5 in. from fluorescent light fixtures, City of Houston 27 05 28 Interior Pathways for Communications Systems 1.3.C.3, https://houstontx.gov/sites/default/files/migrated/hits/dc-standards/270528-INTERIOR-PATHWAYS-FOR-COMMUNICATIONS-SYSTEMS.pdf"
+
+# [[aisle_profile]]: the aisles, pitch, ceiling and row density a data hall is laid out to,
+#   read by ictdesign.spaces.hall (AisleProfile, check_profile) when Layout.profile names one.
+#   cold_aisle and hot_aisle are the least widths face to face and rear to rear; transit_aisle
+#   the cross aisle at the rows' ends; aisle_pitch the repeat from one row's front to the next
+#   row facing the same way; ceiling the least clear height for ceiling_busways busways over
+#   a row; blended_kw_per_ft and peak_kw_per_ft the row densities the hall is built for; rack
+#   the [[rack_envelope]] its racks fit in; also the profiles whose stricter values still
+#   govern (the DHBP rule: where TIA, BICSI or code is stricter, it governs).
+
+[[aisle_profile]]
+slug = "generic"
+name = "Generic data center rows"
+cold_aisle_mm = 1200
+hot_aisle_mm = 900
+source = "Generic: a cold aisle two 600 mm floor tiles wide and 0.9 m behind the racks, as the generic-cold-aisle clearance above; check TIA-942 and the equipment's service clearances"
+
+[[aisle_profile]]
+slug = "ocp-ml"
+name = "OCP Open Data Center ML hall"
+cold_aisle_in = 82
+hot_aisle_in = 54
+transit_aisle_in = 144
+aisle_pitch_in = 288
+ceiling_in = 216
+ceiling_busways = 2
+blended_kw_per_ft = 25
+peak_kw_per_ft = 350
+rack = "ocp-ml-rack"
+also = ["generic"]
+source = "OCP Open Data Center: Next-Generation ML Infrastructure Design Principles v1.0.0 (2026-09-17, effective 2026-11-12), 4.2 and Table 1 (hot aisle 54 in, cold aisle 82 in face to face, 12 ft transit aisle, 24 ft aisle pitch, 18 ft ceiling for two busways) and section 5 (25 kW/ft blended, 350 kW/ft peak)"
+
+# [[rack_envelope]]: the largest rack a hall profile is laid out for: its footprint, height and
+#   the depth of row it takes (row_depth, Table 1 of the OCP spec) and the load it brings onto
+#   the floor (load_kg or load_lb on width by depth).
+
+[[rack_envelope]]
+slug = "ocp-ml-rack"
+name = "OCP ML rack"
+width_in = 28
+depth_in = 48
+height_in = 100
+row_depth_in = 71
+load_lb = 8000
+source = "OCP Open Data Center: Next-Generation ML Infrastructure Design Principles v1.0.0, 4.1 (an 8,000 lb rack on a 28 x 48 in footprint) and 4.2 Table 1 (racks 100 in high and 71 in deep)"
+
+[[rack_envelope]]
+slug = "ocp-ml-sidecar"
+name = "OCP ML rack with a power sidecar"
+width_in = 56
+depth_in = 48
+height_in = 100
+row_depth_in = 71
+load_lb = 15000
+source = "OCP Open Data Center: Next-Generation ML Infrastructure Design Principles v1.0.0, 4.1 (15,000 lb for a sidecar and a rack on 56 x 48 in) and 4.2 Table 1"
