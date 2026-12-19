@@ -89,3 +89,49 @@ still to be checked against its text or replaced by the maker's values.
 6. A dry contact: no power
 7. Planning value from public data sheets of passive infrared request-to-exit sensors (about 30 mA at 24 V DC)
 8. A push button in the lock's power loop: no power of its own
+
+## `[[device_load]]`
+
+1 row.
+
+| `slug` | `holding_w` | `inrush_factor` | `needs_validation` | Source |
+|---|---|---|---|---|
+| reader | 1.8 | 1 | true | [1] |
+
+**Sources**
+
+1. Planning value from public data sheets of proximity and smart card readers (about 150 mA at 12 V DC)
+
+## `[[standby]]`
+
+4 rows.
+
+| `slug` | `hours` | `needs_validation` | Source |
+|---|---|---|---|
+| I | 0 | true | [1] |
+| II | 0.5 | true | [2] |
+| III | 2 | true | [3] |
+| IV | 4 | true | [4] |
+
+**Sources**
+
+1. UL 294, standby power performance levels, by reference: level I, no standby
+2. UL 294, standby power performance levels, by reference: level II, 30 minutes
+3. UL 294, standby power performance levels, by reference: level III, 2 hours
+4. UL 294, standby power performance levels, by reference: level IV, 4 hours
+
+## `[[power_rule]]`
+
+3 rows.
+
+| `slug` | `value` | `needs_validation` | Source |
+|---|---|---|---|
+| continuous_pct | 80 | true | [1] |
+| lock_min_pct | 85 | true | [2] |
+| battery_end_v_per_12v | 10.5 | true | [3] |
+
+**Sources**
+
+1. Common practice for continuous loads on power-limited supplies (NEC 725 class 2 supplies are listed for their rating; 80 % leaves headroom)
+2. Planning value: electrified locks are commonly rated for their nominal voltage within ±15 %; take the maker's range
+3. Planning value: a 12 V sealed lead-acid battery's common end voltage (1.75 V per cell)

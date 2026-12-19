@@ -15,6 +15,8 @@ video, access control, intrusion and perimeter detection (#412).
   swings and tags
 * ``locks``: electrified locking devices and what each draws at its lock voltage, held and as
   it moves, from your products or generic planning loads
+* ``lock_power``: lock power supplies and their fused circuits: held load, inrush, voltage at
+  the farthest lock and battery standby for a UL 294 level
 * ``access``: access controlled doors, their readers and links (OSDP, Wiegand), the points
   each door takes and whether a controller's ports and licensed doors hold them
 * ``video``: camera field of view, pixel density at a distance, the farthest distance for each
