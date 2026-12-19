@@ -50,6 +50,9 @@ RAMP_LINE_PULSES = 6  # how many pulses of curve either side of a step its ramp 
 # single-mode at 1625 nm to multimode at 850 nm, with room), by this many standard errors.
 BACKSCATTER_DB_PER_KM = (0.1, 5.0)
 SLOPE_SIGMAS = 6.0
+MAX_HIDDEN = 8  # the most steps looked for in the sections after the search
+HIDDEN_SIGMAS = 8.0  # how clearly the lines either side of such a step must disagree
+HIDDEN_SIDE_GAPS = 4  # the least curve, in gaps, each side of such a step must have
 
 
 @dataclass(frozen=True, slots=True)
@@ -238,6 +241,15 @@ def analyze(
         if len(keep) == len(places):
             break
         places = keep
+        lines = found.lines(places)
+    # On a noisy trace a small step hides from the windows the search slides along the curve,
+    # but not from lines over the whole sections either side of it: look in each section for
+    # the one split that two such lines disagree at most clearly.
+    for _ in range(MAX_HIDDEN):
+        hidden = _hidden_step(found, places, loss_thr, lost, end_drop is not None)
+        if hidden is None:
+            break
+        places = sorted([*places, (hidden, -1)])
         lines = found.lines(places)
     if end_drop is not None and lines[-2] is not None and lines[-1] is not None:
         # A clean fit into the noise floor measures the end's fall better than a median.
@@ -591,6 +603,36 @@ def _backscatter(y: array, a: int, b: int, dx: float, lost: int | None, pulse: i
     if not BACKSCATTER_DB_PER_KM[0] <= per_km <= BACKSCATTER_DB_PER_KM[1]:
         return False
     return -slope >= SLOPE_SIGMAS * math.sqrt(ss / (n - 2) / sxx)
+
+
+def _hidden_step(found: _Pass, places: list[tuple[int, int]], loss_thr: float,
+                 lost: int | None, ends: bool) -> int | None:  # fmt: skip
+    """The sample of the clearest step in any section that the search missed: where lines
+    fitted over the rest of the section either side, a gap clear of it, differ by the loss
+    threshold or more and by ``HIDDEN_SIGMAS`` times their uncertainty. None if there is
+    none. The section past the end of the fiber, and any into the noise floor, are not
+    searched."""
+    gap, fit = found.gap, found.fit
+    bounds = [found.start] + [max(i, last) + gap for i, last in places]
+    stops = [i - gap for i, _ in places] + [found.n]
+    if ends:
+        bounds, stops = bounds[:-1], stops[:-1]
+    best: tuple[float, int] | None = None
+    side = HIDDEN_SIDE_GAPS * gap
+    for a, b in zip(bounds, stops, strict=True):
+        if lost is not None:
+            b = min(b, lost)
+        step = max(1, gap // 2)
+        for j in range(a + side + gap, b - side - gap, step):
+            left, right = fit.line(a, j - gap), fit.line(j + gap, b)
+            if left is None or right is None:
+                continue
+            (lv, lvar), (rv, rvar) = left.at(j), right.at(j)
+            loss = lv - rv
+            z = abs(loss) / math.sqrt(lvar + rvar) if lvar + rvar > 0 else 0.0
+            if abs(loss) >= loss_thr and z >= HIDDEN_SIGMAS and (best is None or z > best[0]):
+                best = (z, j)
+    return None if best is None else best[1]
 
 
 def _ramp_start(y: array, before: _Line, after: _Line, lo: int, hi: int, pulse: float) -> int:
