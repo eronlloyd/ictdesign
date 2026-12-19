@@ -1,0 +1,77 @@
+{
+  "sheet": "copper-certification",
+  "title": "Copper certification parameters: what a field tester measures, and its limits",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.3",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.3",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "ANSI/TIA-568-C.2 (2009) Category 5e channel, Tables 7 to 13, via the Anixter Standards Reference Guide",
+    "ANSI/TIA-568-C.2 (2009) Category 6 channel, Tables 7 to 13, via the Anixter Standards Reference Guide",
+    "ANSI/TIA-568-C.2 (2009) Category 6A channel, Tables 7 to 15, via the Anixter Standards Reference Guide (PSAACRF at 62.5 MHz corrected, see comment)",
+    "Fluke Networks knowledge base, ANSI/TIA-1152-A Requirements for Field Test Instruments for Twisted-Pair Cabling: Level IIIe is used for Category 6A"
+  ],
+  "verify": [
+    "ANSI/TIA-568.2 channel limits and ANSI/TIA-1152-A accuracy levels"
+  ],
+  "tables": [
+    {
+      "name": "limits",
+      "title": "Channel limits at 100 MHz",
+      "fields": [
+        {
+          "name": "category",
+          "label": "Category",
+          "unit": ""
+        },
+        {
+          "name": "il_db",
+          "label": "Insertion loss",
+          "unit": "dB"
+        },
+        {
+          "name": "next_db",
+          "label": "NEXT",
+          "unit": "dB"
+        },
+        {
+          "name": "return_loss_db",
+          "label": "Return loss",
+          "unit": "dB"
+        }
+      ],
+      "items": [
+        {
+          "id": "cat5e",
+          "path": "copper-certification/cat5e",
+          "category": "Category 5e",
+          "il_db": 24.0,
+          "next_db": 30.1,
+          "return_loss_db": 10.0,
+          "source": "ANSI/TIA-568-C.2 (2009) Category 5e channel, Tables 7 to 13, via the Anixter Standards Reference Guide"
+        },
+        {
+          "id": "cat6",
+          "path": "copper-certification/cat6",
+          "category": "Category 6",
+          "il_db": 21.3,
+          "next_db": 39.9,
+          "return_loss_db": 12.0,
+          "source": "ANSI/TIA-568-C.2 (2009) Category 6 channel, Tables 7 to 13, via the Anixter Standards Reference Guide"
+        },
+        {
+          "id": "cat6a",
+          "path": "copper-certification/cat6a",
+          "category": "Category 6A",
+          "il_db": 20.9,
+          "next_db": 39.9,
+          "return_loss_db": 12.0,
+          "source": "ANSI/TIA-568-C.2 (2009) Category 6A channel, Tables 7 to 15, via the Anixter Standards Reference Guide (PSAACRF at 62.5 MHz corrected, see comment)"
+        }
+      ]
+    }
+  ]
+}
