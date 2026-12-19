@@ -11,10 +11,11 @@
 
 from ..cabling.assemblies import End
 from ..cabling.channels import Bulk, Channel, Equipment, Part
-from ..draw import Circle, Drawing, Line, Rect, Text
+from ..draw import Drawing, Line, Rect, Text
 from ..draw.drawing import INK, MUTED
 from ..draw.sheets import Column, Table
 from ..optical import otdr, testing
+from ..optical.endface_views import endface_zones, short_name
 from ..optical.otdr import SyntheticEvent
 from ..optical.otdr.draw import trace_drawing
 from .blocks import GAP_MM, Block, caption, column, compose, drawing, paragraph, table
@@ -325,23 +326,11 @@ def tier1_testing() -> ReferenceSheet:
 
 # --- End faces -----------------------------------------------------------------------------
 
-ZONE_COLORS = {"A": "#fdd0a2", "B": "#d1e5f0", "C": "#e5f5e0", "D": "#f0f0f0"}
-
 
 def endface_drawing(c: testing.Criteria, scale: float = 0.45) -> Drawing:
-    """An end face's zones to scale (``scale`` mm on paper per µm), from the outside in."""
-    r_max = max(z.outer_um for z in c.zones) / 2 * scale
-    d = Drawing(view=(-r_max - 2, -r_max - 8, 2 * r_max + 4, 2 * r_max + 10), units="mm",
-                stroke=0.25, font=FONT_MM, title=c.name)  # fmt: skip
-    d.add(Text(0, -r_max - 6, _short(c), FONT_MM * 0.9, color=INK, layer="notes"))
-    for z in sorted(c.zones, key=lambda z: -z.outer_um):
-        d.add(Circle(0, 0, z.outer_um / 2 * scale, fill=ZONE_COLORS.get(z.zone, "#eeeeee"),
-                     stroke=INK, width=0.25, layer="data"))  # fmt: skip
-    for z in c.zones:
-        y = -(z.inner_um + z.outer_um) / 4 * scale if z.inner_um else 0.0
-        d.add(Text(0, y, f"{z.zone} {z.name}", FONT_MM * 0.75, color=INK, layer="labels",
-                   halo="#ffffff"))  # fmt: skip
-    return d
+    """An end face's zones to scale (``scale`` mm on paper per µm), from
+    ``optical.endface_views``."""
+    return endface_zones(c, scale, text_mm=FONT_MM)
 
 
 def _all_criteria() -> tuple[testing.Criteria, ...]:
@@ -350,9 +339,7 @@ def _all_criteria() -> tuple[testing.Criteria, ...]:
     return found if isinstance(found, tuple) else (found,)
 
 
-def _short(c: testing.Criteria) -> str:
-    """The criteria's name, short: ``Single-mode PC, 35 dB``."""
-    return c.name.split(" (")[0].replace("return loss ", "").replace(" or more", "")
+_short = short_name
 
 
 def zone_rows() -> list[tuple[str, ...]]:
