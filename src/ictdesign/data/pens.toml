@@ -102,6 +102,18 @@ pen = "thin"
 source = "ictdesign.dev convention: cables and cords; provisional (#490)"
 
 [[layer]]
+slug = "av"
+layer = "av"
+pen = "medium"
+source = "ictdesign.dev convention: A/V devices and displays, as equipment; provisional (#419)"
+
+[[layer]]
+slug = "security"
+layer = "security"
+pen = "medium"
+source = "ictdesign.dev convention: security devices and doors, as equipment; provisional (#419)"
+
+[[layer]]
 slug = "checks"
 layer = "checks"
 pen = "thin"

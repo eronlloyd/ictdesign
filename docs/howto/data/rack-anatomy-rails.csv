@@ -1,0 +1,10 @@
+id,dimension,length_mm,length_in,source
+unit,Rack unit (1U),44.45,1.75,"EIA/ECA-310-E, rack unit height"
+first-hole,Unit edge to its first hole,6.35,0.25,"EIA/ECA-310-E, universal hole spacing"
+long-pitch,"Hole to hole, within a unit",15.875,0.625,"EIA/ECA-310-E, universal hole spacing"
+short-pitch,"Hole to hole, across a unit edge",12.7,0.5,"EIA/ECA-310-E, universal hole spacing"
+panel-width,Panel width (19 in),482.6,19.0,"EIA/ECA-310-E, panel width"
+hole-spacing,"Mounting hole centers, across the rails",465.1,18.312,"EIA/ECA-310-E, horizontal hole spacing"
+opening,Opening between the rails,450.0,17.717,"EIA/ECA-310-E, minimum opening between rails"
+square-hole,Square hole (cage nut),9.5,0.375,"EIA/ECA-310-E, square mounting hole"
+panel-height,1U panel height (1/32 in under the unit),43.66,1.719,"EIA/ECA-310-E, panel height, a unit less 1/32 in clearance"

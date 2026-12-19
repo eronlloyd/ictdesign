@@ -481,6 +481,27 @@ class TestLayers:
             with pytest.raises(LayerError):
                 Drawing(items=[Line(0, 0, 1, 1, layer=bad)]).layer_tree()
 
+    def test_discipline_layers_stack_above_cabling(self):
+        from ictdesign.draw import DISCIPLINE_LAYERS, discipline_layers
+
+        names = list(standard_layers("labels", "security", "cabling", "av"))
+        assert names[0] == "cabling" and names[-1] == "labels"
+        assert names[1:-1] == [*DISCIPLINE_LAYERS["av"], *DISCIPLINE_LAYERS["security"]]
+        assert "av" not in standard_layers()  # all standard layers, no disciplines
+        assert list(discipline_layers()) == names[1:-1]
+        with pytest.raises(LayerError, match="No discipline"):
+            discipline_layers("hvac")
+        d = Drawing(layers=standard_layers("security"))
+        assert d.layer("security/video").label == "Video surveillance"
+        assert d.layer("security/video/labels").color == 1  # a sublayer takes its settings
+
+    def test_discipline_layers_have_pens(self):
+        from ictdesign.draw.pens import PenTable
+
+        pens = PenTable.standard()
+        assert pens.for_layer("av/displays") == pens.for_layer("equipment")
+        assert pens.for_layer("security/doors/labels") == pens.for_layer("labels")
+
     def test_svg_writes_inkscape_layers(self):
         from xml.etree import ElementTree
 
