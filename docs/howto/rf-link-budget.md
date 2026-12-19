@@ -1,3 +1,8 @@
+---
+index: 170
+summary: "power in dBm, EIRP through coax and an antenna, free-space and wall loss from common building elements, the received level against the noise floor, charted over distance and predicted over a floor."
+---
+
 # Work an indoor RF link budget
 
 This recipe follows a Wi-Fi signal at 2.4 GHz from an access point's radio to a laptop in the

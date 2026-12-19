@@ -1,3 +1,8 @@
+---
+index: 280
+summary: "port-patch maps of dense panels, breakouts with their lit and dark positions, splice-to-patch cassettes, and the loss so far on a path trace."
+---
+
 # Draw TRACE detail sheets
 
 A rack sheet shows where every connection goes, but not always which port meets which. When a
