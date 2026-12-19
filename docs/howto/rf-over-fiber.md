@@ -1,3 +1,8 @@
+---
+index: 176
+summary: "an active DAS remote on campus fiber, the link's gain and noise figure, amplifiers either side, OMI and clipping, the longest fiber and why, the link in the DAS tree and block diagram, and a level diagram."
+---
+
 # Plan an RF over fiber link
 
 This recipe plans the analog RF over fiber (RFoF) link that carries a DAS head-end's

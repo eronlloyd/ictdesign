@@ -1,3 +1,8 @@
+---
+index: 150
+summary: "a DAS tree balanced and drawn as a block diagram, antennas and walls on the plan, predicted coverage graded against the fire code's ERCES profile, and a coverage heat map."
+---
+
 # Design a public safety DAS on one floor
 
 This recipe designs an emergency responder communication enhancement system (ERCES, formerly

@@ -1,6 +1,7 @@
 import doctest
 from itertools import pairwise
 
+from ictdesign.av.acoustics import BANDS_HZ, materials, mid_rt60_s, sti, target
 from ictdesign.av.display import Image, farthest_viewer_mm, panels
 from ictdesign.av.seating import (
     assistive_listening_required,
@@ -8,7 +9,14 @@ from ictdesign.av.seating import (
     row_clearance_required_mm,
     wheelchair_spaces_required,
 )
-from ictdesign.refsheets import displays, seating, sheet
+from ictdesign.refsheets import acoustics, displays, seating, sheet
+from ictdesign.refsheets.acoustics import (
+    example_room,
+    example_rows,
+    material_rows,
+    sti_rows,
+    target_rows,
+)
 from ictdesign.refsheets.displays import category_rows, panel_rows, panel_table
 from ictdesign.refsheets.seating import access_rows, clearance_rows, layout_rows
 
@@ -16,6 +24,7 @@ from ictdesign.refsheets.seating import access_rows, clearance_rows, layout_rows
 def test_module_doctests():
     assert doctest.testmod(displays).failed == 0
     assert doctest.testmod(seating).failed == 0
+    assert doctest.testmod(acoustics).failed == 0
 
 
 def test_panel_rows_match_discas_by_hand():
@@ -49,7 +58,28 @@ def test_seating_rows_come_from_the_library():
 
 
 def test_the_sheets_fit_every_format():
-    for slug in ("display-size", "seating-and-access"):
+    for slug in ("display-size", "seating-and-access", "room-acoustics"):
         s = sheet(slug)
         assert s.category == "Physical security and A/V"
         assert all(not s.check(f) for f in s.formats)
+
+
+def test_acoustics_rows_come_from_the_library():
+    assert len(material_rows()) == len(materials()) + 1
+    assert target_rows()[1] == ("Conference room", "0.3 to 0.6", "NC 30")
+    # Sabine by hand: the bare 6 x 4.5 x 2.7 m room is 72.9 m3. At 500 Hz its absorption is
+    # 27 m2 carpet x 0.14 + 27 m2 gypsum ceiling x 0.05 + 56.7 m2 gypsum walls x 0.05 = 7.97 m2,
+    # so RT60 = 0.161 x 72.9 / 7.97 = 1.47 s.
+    room = example_room("gypsum-ceiling", "gypsum-board")
+    assert round(0.161 * 72.9 / (27 * 0.14 + 27 * 0.05 + 56.7 * 0.05), 2) == 1.47
+    assert example_rows()[0][1] == mid_rt60_s(room)
+    # Treating the room lowers it; panels on every wall take it under the target.
+    times = [t for _, t in example_rows()]
+    assert times == sorted(times, reverse=True)
+    assert times[-1] < target("conference").min_rt60_s
+    # More reverberation or more noise lowers the STI.
+    first = sti_rows()[0]
+    assert first[2].startswith(f"{sti([0.3] * len(BANDS_HZ), snr_db=15):.2f}")
+    values = [[float(c.split()[0]) for c in r[1:]] for r in sti_rows()]
+    assert all(a > b for r1, r2 in pairwise(values) for a, b in zip(r1, r2, strict=True))
+    assert all(a < b for r in values for a, b in pairwise(r))

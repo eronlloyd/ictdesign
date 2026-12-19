@@ -1,3 +1,8 @@
+---
+index: 70
+summary: "cabinets, panels, a cable runway with its supports and cords connected port to port, written as an IFC4X3 file that validates, and read back."
+---
+
 # Model a telecom room in IFC
 
 This recipe turns a telecom room into an IFC model that BIM tools open: the cabinets with their
