@@ -90,7 +90,8 @@ rows into it, and the purchasing fields go only where you gave them:
 
 ```pycon
 >>> from ictdesign.cabling import catalog
->>> cat = catalog.read('''
+>>> cat = catalog.read(
+...     """
 ... [catalog]
 ... title = "Optics for hall 1"
 ... [[transceiver]]
@@ -99,7 +100,9 @@ rows into it, and the purchasing fields go only where you gave them:
 ... vendor_part = "EX-100LR4"
 ... price = 199
 ... lead_time_days = 14
-... ''', catalog=catalog.standards_catalog())
+... """,
+...     catalog=catalog.standards_catalog(),
+... )
 >>> len(cat.transceivers), len(cat.assemblies), len(cat.passives), len(cat.vendors)
 (31, 5, 14, 1)
 >>> pages = catalog.sheets(cat)
