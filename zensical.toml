@@ -302,6 +302,7 @@ nav = [
       { "draw.section" = "reference/draw/section.md" },
       { "draw.shapes" = "reference/draw/shapes.md" },
       { "draw.sheets" = "reference/draw/sheets.md" },
+      { "draw.specs" = "reference/draw/specs.md" },
       { "draw.states" = "reference/draw/states.md" },
       { "draw.store" = "reference/draw/store.md" },
       { "draw.styles" = "reference/draw/styles.md" },
