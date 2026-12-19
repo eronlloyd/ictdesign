@@ -1,0 +1,102 @@
+{
+  "sheet": "otdr-event-signatures",
+  "title": "OTDR event signatures: reflective, non-reflective, gainer, ghost",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.3",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.3",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "Synthetic traces (optical.otdr.synthesize) with each kind of event planted; illustrative losses and reflectances, not measured or standard values"
+  ],
+  "verify": [
+    "IEC 61746 and Telcordia SR-4731 terms (#152, #153)"
+  ],
+  "tables": [
+    {
+      "name": "signatures",
+      "title": "OTDR event signatures",
+      "fields": [
+        {
+          "name": "signature",
+          "label": "Event",
+          "unit": ""
+        },
+        {
+          "name": "position_m",
+          "label": "Planted at",
+          "unit": "m"
+        },
+        {
+          "name": "loss_db",
+          "label": "Loss planted",
+          "unit": "dB"
+        },
+        {
+          "name": "reflectance_db",
+          "label": "Reflectance planted",
+          "unit": "dB"
+        },
+        {
+          "name": "read",
+          "label": "What to read",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "connection",
+          "path": "otdr-event-signatures/connection",
+          "signature": "Reflective: a connection",
+          "position_m": 800.0,
+          "loss_db": 0.3,
+          "reflectance_db": -40.0,
+          "read": "A spike (light reflected at the glass-air-glass gap) and a step down (its loss). The spike's height gives the reflectance; the dead zone after it hides the next few meters.",
+          "source": "Synthetic traces (optical.otdr.synthesize) with each kind of event planted; illustrative losses and reflectances, not measured or standard values"
+        },
+        {
+          "id": "splice",
+          "path": "otdr-event-signatures/splice",
+          "signature": "Non-reflective: a fusion splice",
+          "position_m": 1200.0,
+          "loss_db": 0.08,
+          "reflectance_db": null,
+          "read": "A step down with no spike. A bend looks the same but loses more at 1550 nm than at 1310 nm.",
+          "source": "Synthetic traces (optical.otdr.synthesize) with each kind of event planted; illustrative losses and reflectances, not measured or standard values"
+        },
+        {
+          "id": "gainer",
+          "path": "otdr-event-signatures/gainer",
+          "signature": "Gainer: a splice to a fiber with a smaller mode field",
+          "position_m": 2200.0,
+          "loss_db": -0.06,
+          "reflectance_db": null,
+          "read": "A step up: the fiber after the splice scatters more light back, so the trace rises. It is not gain; the splice still loses light, shown from the other end.",
+          "source": "Synthetic traces (optical.otdr.synthesize) with each kind of event planted; illustrative losses and reflectances, not measured or standard values"
+        },
+        {
+          "id": "ghost",
+          "path": "otdr-event-signatures/ghost",
+          "signature": "Ghost: an echo of the connection",
+          "position_m": 1600.0,
+          "loss_db": 0.0,
+          "reflectance_db": -62.0,
+          "read": "A small spike with no loss after it, at twice the distance of the strong reflection at 800 m. Nothing is there: check that the distance matches an echo before hunting for it.",
+          "source": "Synthetic traces (optical.otdr.synthesize) with each kind of event planted; illustrative losses and reflectances, not measured or standard values"
+        },
+        {
+          "id": "end",
+          "path": "otdr-event-signatures/end",
+          "signature": "End of the fiber",
+          "position_m": 3000.0,
+          "loss_db": null,
+          "reflectance_db": null,
+          "read": "A large reflection (an open, cleaved end) or none (a break at an angle), then noise. Distance to the event is the fiber's length.",
+          "source": "Synthetic traces (optical.otdr.synthesize) with each kind of event planted; illustrative losses and reflectances, not measured or standard values"
+        }
+      ]
+    }
+  ]
+}
