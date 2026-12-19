@@ -1,0 +1,14 @@
+id,block,use,source
+zero-128,::/128,Unspecified,"RFC 4291, Section 2.5.2"
+zero-1-128,::1/128,Loopback,"RFC 4291, Section 2.5.3"
+zero-ffff-0-0-96,::ffff:0:0/96,IPv4-mapped addresses,"RFC 4291, Section 2.5.5.2"
+64-ff9b-96,64:ff9b::/96,IPv4/IPv6 translation (NAT64 well-known prefix),"RFC 6052, Section 2.1"
+2000-3,2000::/3,Global unicast,"RFC 4291, Section 2.4; IANA IPv6 Address Space registry"
+2001-db8-32,2001:db8::/32,Documentation,RFC 3849
+2002-16,2002::/16,6to4,"RFC 3056, Section 2"
+fc00-7,fc00::/7,Unique local addresses (ULA; fd00::/8 in use),"RFC 4193, Section 3.1"
+fe80-10,fe80::/10,Link-local unicast,"RFC 4291, Section 2.5.6"
+ff00-8,ff00::/8,Multicast,"RFC 4291, Section 2.7"
+ff02-1-128,ff02::1/128,All nodes on the link,"RFC 4291, Section 2.7.1"
+ff02-2-128,ff02::2/128,All routers on the link,"RFC 4291, Section 2.7.1"
+ff02-1-ff00-0-104,ff02::1:ff00:0/104,Solicited-node multicast (neighbor discovery),"RFC 4291, Section 2.7.1"
