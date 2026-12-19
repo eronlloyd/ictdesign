@@ -13,6 +13,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`av_devices.toml`](av_devices.md) | device | 4 | provisional |
 | [`av_displays.toml`](av_displays.md) | aspect, panel, category, viewing | 18 | provisional |
 | [`av_rooms.toml`](av_rooms.md) | occupancy, room_type | 15 | provisional |
+| [`av_scheduling.toml`](av_scheduling.md) | rule | 1 | provisional |
 | [`av_seating.toml`](av_seating.md) | layout, row_clearance, wheelchair_spaces, assistive_listening, sightline | 21 | provisional |
 | [`av_transport.toml`](av_transport.md) | transport, label | 13 | provisional |
 | [`backbone.toml`](backbone.md) | limit | 4 |  |
