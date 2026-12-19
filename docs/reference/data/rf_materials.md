@@ -74,3 +74,9 @@ range: give a wall a measured loss_db there.
 7. Modular brick, 3-5/8 in (92 mm) actual for 4 in nominal (ASTM C216 sizes); typical, needs validation per project
 8. Typical 4 in (102 mm) concrete wall; typical, needs validation per project
 9. Typical 8 in (203 mm) concrete wall or core; typical, needs validation per project
+
+## `[checks]`
+
+| Key | Value |
+|---|---|
+| `signed` | {b = an ITU-R P.2040 frequency exponent, d = an ITU-R P.2040 frequency exponent} |

@@ -98,3 +98,9 @@ to be checked against the edition a project names (needs validation).
 **Sources**
 
 1. ANSI/TIA-568.1 horizontal cabling clauses (90 m permanent link; a CP at least 15 m from the telecommunications room; a CP or MUTOA serving at most 12 work areas), as specifications reproduce them; slack is typical specification practice (3 m service loop in the room, 0.3 m at the outlet); needs validation
+
+## `[checks]`
+
+| Key | Value |
+|---|---|
+| `zero` | {height_mm = a floor box sits at the finished floor} |
