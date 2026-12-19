@@ -125,6 +125,8 @@ package covers.
   signal, links checked for direction, transport and length, and labels for both cable ends.
 - [Draw an A/V system's riser, rack and schedules](av-racks-and-schedules.md): the rooms and
   the cables between them, the head-end rack elevation, and the cable and device schedules.
+- [Put an A/V system on the network](av-network.md): PoE from the A/V switch, addresses for
+  the IP planner and the system as NetBox objects.
 - [Draw equipment for a live page](live-equipment.md): ports and lights that change state,
   ports as connection points with connections checked, cords that hang to their length,
   device screens, and one part redrawn for a page to swap.

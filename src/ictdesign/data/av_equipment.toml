@@ -7,6 +7,10 @@
 # color for its role (color). These are ictdesign.dev planning values typical of each class of
 # product, not a standard; a design takes the maker's data.
 #
+# [[poe]]: the IEEE 802.3 power class (pd_class) a PoE-powered A/V device of each kind
+# typically asks for, which av.network uses for a switch's PoE budget. Typical of maker data
+# for each class of product, not a standard; a design takes the maker's class.
+#
 # Every value here is pending validation (#411).
 
 [[equipment]]
@@ -98,3 +102,38 @@ full_depth = false
 draw_w = 120
 color = "#0b0b0b"
 source = "ictdesign.dev generic planning class for a 1U PoE access switch carrying AV over IP and control; needs validation (#411)"
+
+[[poe]]
+kind = "microphone"
+pd_class = 3
+source = "ictdesign.dev planning class typical of maker data for PoE ceiling and table array microphones; needs validation (#411)"
+
+[[poe]]
+kind = "camera"
+pd_class = 4
+source = "ictdesign.dev planning class typical of maker data for PoE+ conference and PTZ cameras; needs validation (#411)"
+
+[[poe]]
+kind = "touch-panel"
+pd_class = 3
+source = "ictdesign.dev planning class typical of maker data for PoE touch panels; needs validation (#411)"
+
+[[poe]]
+kind = "scheduler"
+pd_class = 3
+source = "ictdesign.dev planning class typical of maker data for PoE room scheduling panels; needs validation (#411)"
+
+[[poe]]
+kind = "encoder"
+pd_class = 4
+source = "ictdesign.dev planning class typical of maker data for PoE+ AV over IP encoders; needs validation (#411)"
+
+[[poe]]
+kind = "decoder"
+pd_class = 4
+source = "ictdesign.dev planning class typical of maker data for PoE+ AV over IP decoders; needs validation (#411)"
+
+[[poe]]
+kind = "speaker"
+pd_class = 4
+source = "ictdesign.dev planning class typical of maker data for PoE+ network loudspeakers; needs validation (#411)"

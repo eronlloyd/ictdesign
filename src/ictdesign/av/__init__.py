@@ -21,6 +21,8 @@ of parts with positions and ratings, checked against cited limits.
 * ``equipment``: the head-end rack built from a signal graph (drawn by
   ``spaces.racks.elevation``) and the cable and device schedules, from
   ``data/av_equipment.toml``
+* ``network``: the PoE an A/V system draws from each network switch (``power.poe``), its
+  IP subnets for ``network.ipam`` and the system as NetBox objects
 * ``problems``: what the A/V checks find, one ``Problem`` shape for them all
 
 Audio, acoustics, conferencing, signal flow and room scheduling follow (issue #411). Every value

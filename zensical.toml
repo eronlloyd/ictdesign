@@ -83,6 +83,7 @@ nav = [
     { "Draw an A/V room's plan, seating chart, elevation and schedule" = "howto/av-room-drawings.md" },
     { "Check an A/V system's signal flow and label its cables" = "howto/av-signal-flow.md" },
     { "Draw an A/V system's riser, rack and schedules" = "howto/av-racks-and-schedules.md" },
+    { "Put an A/V system on the network" = "howto/av-network.md" },
     { "Draw equipment for a live page" = "howto/live-equipment.md" },
   ] },
   { "Standards" = [
@@ -278,6 +279,7 @@ nav = [
       { "av.display" = "reference/av/display.md" },
       { "av.drawings" = "reference/av/drawings.md" },
       { "av.equipment" = "reference/av/equipment.md" },
+      { "av.network" = "reference/av/network.md" },
       { "av.problems" = "reference/av/problems.md" },
       { "av.rooms" = "reference/av/rooms.md" },
       { "av.seating" = "reference/av/seating.md" },
