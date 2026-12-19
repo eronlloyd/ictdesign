@@ -175,3 +175,6 @@ height_mm = 115
 code = "PB"
 source = "Practice: a push-to-exit button beside the latch jamb within the reach range of 2010 ADA Standards 308"
 needs_validation = true
+
+[checks]
+signed = { from_top_mm = "an item above the head of the opening is negative" }

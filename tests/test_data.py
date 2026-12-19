@@ -25,6 +25,14 @@ def _tables(name):
 TABLES = [(name, table) for name in FILES for table in _tables(name)]
 
 
+def test_checks_name_keys_the_file_has():
+    for name in FILES:
+        keys = {k for _, table in TABLES if _ == name for row in rows(name, table) for k in row}
+        for kind in ("zero", "signed"):
+            for key, why in _checks(name, kind).items():
+                assert key in keys and why.strip(), (name, kind, key)
+
+
 def test_discovery_finds_the_data():
     assert {"cables", "fibers", "pens"} <= set(FILES)
     assert ("cables", "cable") in TABLES and ("pens", "layer") in TABLES
@@ -46,30 +54,10 @@ def test_every_row_cites_a_source_and_slugs_are_unique(name, table):
     assert len(keys) == len(set(keys))
 
 
-# Numbers that may be zero, and why: zero means the row has none of it.
-ZERO = {
-    ("av_devices", "height_mm"): "a floor box sits in the floor",
-    ("av_devices", "top_mm"): "a floor box sits in the floor",
-    ("outlets", "height_mm"): "a floor box sits at the finished floor",
-    ("av_seating", "table_depth_mm"): "a layout without tables",
-    ("av_seating", "table_width_mm"): "a layout without tables",
-    ("av_seating", "seats_per_table"): "a layout without tables",
-    ("av_seating", "row_pitch_mm"): "a layout without rows",
-    ("av_seating", "aisle_width_mm"): "a layout without aisles",
-    ("av_seating", "blocked_c_mm"): "staggered seats look between the heads in front",
-    ("plugs", "angle_deg"): "PC and UPC end faces are not angled",
-    ("sor", "offset"): "a byte offset from the start of a block",
-    ("rfof", "wavelength_nm"): "a CWDM class takes the link's channel",
-}
-# Numbers that may be negative, and why.
-SIGNED = {
-    ("sor", "scale"): "a SOR field's scale factor carries the sign of its encoding",
-    ("sor", "count_adjust"): "a SOR group's count correction",
-    ("rf_materials", "b"): "an ITU-R P.2040 frequency exponent",
-    ("rf_materials", "d"): "an ITU-R P.2040 frequency exponent",
-    ("security_mounting", "from_top_mm"): "an item above the head of the opening is negative",
-    ("rfof", "rin_db_per_hz"): "relative intensity noise is a level below the carrier",
-}
+def _checks(name: str, kind: str) -> dict[str, str]:
+    """The numbers a data file lets be zero or negative (its ``[checks]`` table), and why."""
+    doc = tomllib.loads(DATA.joinpath(f"{name}.toml").read_text(encoding="utf-8"))
+    return doc.get("checks", {}).get(kind, {})
 
 
 def test_numbers_are_positive():
@@ -78,9 +66,11 @@ def test_numbers_are_positive():
             for key, v in row.items():
                 if key.endswith(("_dbm", "_dbc", "_dbi")) or key.startswith("cd_min"):
                     continue  # powers, PIM, gains and dispersion limits may be negative
-                if not isinstance(v, int | float) or isinstance(v, bool) or (name, key) in SIGNED:
+                if not isinstance(v, int | float) or isinstance(v, bool):
                     continue
-                if (name, key) in ZERO:
+                if key in _checks(name, "signed"):
+                    continue
+                if key in _checks(name, "zero"):
                     assert v >= 0, (name, table, key)
                 else:
                     assert v > 0, (name, table, key)

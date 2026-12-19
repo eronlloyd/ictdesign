@@ -121,6 +121,12 @@ def _box(center, facing, w: float, depth: float, style: str) -> Polygon:
     return Polygon(tuple((round(x, 1) + 0.0, round(y, 1) + 0.0) for x, y in pts), style=style)
 
 
+def _bottom(d: Drawing) -> float:
+    """The lowest edge of what ``d`` holds so far, such as a door swinging out."""
+    b = d.bounds()
+    return b[3] if b else 0.0
+
+
 def _bbox(room: Room) -> tuple[float, float, float, float]:
     xs, ys = [x for x, _ in room.outline], [y for _, y in room.outline]
     return min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys)
@@ -216,7 +222,8 @@ def plan(
     for p in placed:
         d.add(*p.shapes())
     x0, y0, w, h = box
-    below = max([y0 + h, *(p.box[3] for p in placed)])
+    # Below everything drawn: the room, the tags and any door swinging out.
+    below = max([y0 + h, *(p.box[3] for p in placed), _bottom(d)])
     facts = [room.name, f"{room.area_m2:g} m²"]
     if seating is not None:
         facts.append(f"{seating.capacity} seats")
@@ -360,10 +367,11 @@ def seating_chart(room: Room, seating: SeatingPlan) -> Drawing:
         d.add(Text(*s.position, s.label, 110, valign="middle"))
     d.add(*plan_shapes(room.walls, room.openings))
     x0, y0, _, h = _bbox(room)
+    below = max(y0 + h, _bottom(d))
     counts = [f"{sum(s.kind == 'seat' for s in seating.seats)} seats"]
     if seating.wheelchair_spaces:
         counts.append(f"{seating.wheelchair_spaces} wheelchair spaces")
     if seating.companion_seats:
         counts.append(f"{seating.companion_seats} companion seats")
-    d.add(Text(x0, y0 + h + 600, f"{room.name} · " + " · ".join(counts), 260, anchor="start"))
+    d.add(Text(x0, below + 600, f"{room.name} · " + " · ".join(counts), 260, anchor="start"))
     return d.fit(400)

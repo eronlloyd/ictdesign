@@ -75,3 +75,9 @@ ADA Standards 404.2.7. Every row needs validation against the edition it cites.
 14. Practice: a door position switch in the head of the frame, latch side
 15. Practice: a request-to-exit motion sensor on the wall above the head, on the egress side
 16. Practice: a push-to-exit button beside the latch jamb within the reach range of 2010 ADA Standards 308
+
+## `[checks]`
+
+| Key | Value |
+|---|---|
+| `signed` | {from_top_mm = an item above the head of the opening is negative} |
