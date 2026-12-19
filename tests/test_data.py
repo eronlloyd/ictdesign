@@ -59,6 +59,9 @@ ZERO = {
     ("av_seating", "blocked_c_mm"): "staggered seats look between the heads in front",
     ("plugs", "angle_deg"): "PC and UPC end faces are not angled",
     ("sor", "offset"): "a byte offset from the start of a block",
+    ("security_access", "inputs"): "a lock or operator reports on no input",
+    ("security_access", "outputs"): "a switch or sensor drives no output",
+    ("security_access", "holding_w"): "a dry contact or a push button draws no power",
 }
 # Numbers that may be negative, and why.
 SIGNED = {
