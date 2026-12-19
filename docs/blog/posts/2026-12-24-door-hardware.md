@@ -185,7 +185,9 @@ Had the schedule called 104A right hand, it would say so:
 ... ]
 >>> fit.check(openings[0], office, plan=(plan[0], room[3], "Office 104"))
 []
->>> for p in fit.check(replace(openings[0], handing="RH"), office, plan=(plan[0], room[3], "Office 104")):
+>>> for p in fit.check(
+...     replace(openings[0], handing="RH"), office, plan=(plan[0], room[3], "Office 104")
+... ):
 ...     print(p.message)
 Opening 104A: the schedule says RH; the plan draws LH (seen from Corridor).
 ```
