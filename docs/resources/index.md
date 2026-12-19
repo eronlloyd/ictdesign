@@ -269,6 +269,19 @@ Faces ×2.6 and sides ×1.3, the same for every plug. Fiber faces are drawn in b
 - **Data:** [JSON](../howto/data/connector-types.json) · [Connector types CSV](../howto/data/connector-types-types.csv) · [End-face polishes CSV](../howto/data/connector-types-polishes.csv)
 - **To be verified:** IEC 61754 interface standards and TIA-604 FOCIS (#79); ANSI/TIA-568.3-E colors and return loss (#77)
 
+#### Connector variants: colors, polishes, pins and fiber counts
+
+r1 · 1 page
+
+[![Four bands of connector faces. Housing colors on SC faces: Singlemode, UPC polish; Singlemode, APC (angled) polish; Multimode OM1 and OM2; Multimode OM3 and OM4; Multimode OM5. End-face polishes in profile: PC, square; UPC, square; APC, 8° angled. MPO-12 faces pinned (male, 0.7 mm steel pins) and unpinned (female, guide holes). MT fiber counts: MPO-8, MPO-12, MPO-24, MMC-12, MMC-16, MMC-24, lit fibers as light points and unused places as faint rings.](sheets/connector-variants.png){ loading=lazy }](sheets/connector-variants-letter.pdf)
+
+What to check before two plugs meet: the housing color, the end-face polish, the guide pins and, on a multi-fiber plug, how many fibers it carries.
+
+- **Print:** [PDF, US Letter](sheets/connector-variants-letter.pdf) · [PDF, ISO A4](sheets/connector-variants-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/connector-variants.png) · [SVG](sheets/connector-variants.svg)
+- **Data:** [JSON](../howto/data/connector-variants.json) · [Connector variants CSV](../howto/data/connector-variants-variants.csv)
+- **To be verified:** ANSI/TIA-568.3-E colors and return loss (#77); IEC 61754 interface standards and TIA-604 FOCIS (#79)
+
 #### Plug ID card: what plug is that?
 
 r1 · 1 page
