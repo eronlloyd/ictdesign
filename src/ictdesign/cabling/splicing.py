@@ -297,7 +297,10 @@ def _splice(text: str, plan: SplicePlan, used: dict[tuple[str, int], int], n: in
 
 
 def _read(text: str) -> tuple[SplicePlan, list[LineError]]:
-    pieces = _pieces(text)
+    return _read_pieces(_pieces(text))
+
+
+def _read_pieces(pieces: list[tuple[int, str]]) -> tuple[SplicePlan, list[LineError]]:
     plan = SplicePlan([], [])
     errors: list[LineError] = []
     if pieces and pieces[0][1].lower().startswith("splice plan"):
@@ -384,6 +387,124 @@ def parse(text: str) -> SplicePlan:
     if found:
         raise found[0]
     return _read(text)[0]
+
+
+# --- networks of closures ---------------------------------------------------------------------
+
+
+def _plans(text: str) -> list[list[tuple[int, str]]]:
+    """The text's lines, split into one plan each where a ``splice plan`` line starts one."""
+    out: list[list[tuple[int, str]]] = []
+    for n, t in _pieces(text):
+        if not out or t.lower().startswith("splice plan"):
+            out.append([])
+        out[-1].append((n, t))
+    return out
+
+
+def diagnose_network(text: str) -> list[LineError]:
+    """Every problem with a network's text: several splice plans one after another, each from
+    its ``splice plan`` line, as a bedsheet lays out the closures of a network. Lines are
+    counted through the whole text; a problem ``splices.check`` finds names its plan.
+
+    Parameters
+    ----------
+    text
+        The network's text.
+
+    Returns
+    -------
+    list[LineError]
+        Every problem found.
+
+    Examples
+    --------
+    >>> print(diagnose_network('''
+    ... splice plan "SC-1"
+    ... a F1, 12 fibers
+    ... b F2, 12 fibers
+    ... F1 1-12 to F2 1-12
+    ... splice plan "SC-2"
+    ... a F2, 12 fibers
+    ... b F3, 12 fibers
+    ... F2 1-12 to F3 1-13
+    ... ''')[0])
+    Line 8: F3 has fibers 1–12. Splice fibers 1–12 of it.
+      F2 1-12 to F3 1-13
+                    ^^^^
+    """
+    out: list[LineError] = []
+    blocks = _plans(text)
+    if not blocks:
+        _, errors = _read_pieces([])
+        return errors
+    for k, block in enumerate(blocks, 1):
+        plan, errors = _read_pieces(block)
+        if errors:
+            out += errors
+            continue
+        who = plan.name or f"Plan {k}"
+        out += [LineError(f"{who}: {p.message}") for p in check(plan)]
+    return out
+
+
+def parse_network(text: str) -> list[SplicePlan]:
+    """The splice plans of a network's text (``diagnose_network``), in order, for
+    ``splices.bedsheet``. Raises ``LineError`` for the first problem. A text with one plan is
+    a network of one.
+
+    Parameters
+    ----------
+    text
+        The network's text.
+
+    Returns
+    -------
+    list[SplicePlan]
+        The plans.
+
+    Raises
+    ------
+    LineError
+        A line does not read, or a plan has a problem.
+
+    Examples
+    --------
+    >>> plans = parse_network('''
+    ... splice plan "SC-1" | a F1, 24 fibers | b F2, 24 fibers | F1 1-24 to F2 1-24
+    ... splice plan "SC-2" | a F2, 24 fibers | b D1, 12 fibers | F2 13-24 to D1 1-12
+    ... ''')
+    >>> [(p.name, len(p.splices)) for p in plans]
+    [('SC-1', 24), ('SC-2', 12)]
+    """
+    found = diagnose_network(text)
+    if found:
+        raise found[0]
+    return [_read_pieces(block)[0] for block in _plans(text)]
+
+
+def describe_network(plans: list[SplicePlan]) -> str:
+    """The canonical text for a network: each plan's (``describe``) in order, which
+    ``parse_network`` reads back. A plan after the first needs a ``splice plan`` line to start
+    it, so an unnamed one gets ``splice plan "Plan N"``.
+
+    Parameters
+    ----------
+    plans
+        The plans.
+
+    Returns
+    -------
+    str
+        The text.
+    """
+    out = []
+    for k, plan in enumerate(plans, 1):
+        text = describe(plan)
+        if k > 1 and not text.lower().startswith("splice plan"):
+            text = f'splice plan "Plan {k}"\n{text}'  # a header is written when trays differ
+        out.append(text)
+    return "\n".join(out)
 
 
 # --- writing ---------------------------------------------------------------------------------
@@ -504,4 +625,7 @@ def describe(plan: SplicePlan) -> str:
     return "\n".join(out)
 
 
-__all__ = ["describe", "describe_item", "diagnose", "parse"]
+__all__ = [
+    "describe", "describe_item", "describe_network", "diagnose", "diagnose_network", "parse",
+    "parse_network",
+]  # fmt: skip

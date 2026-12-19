@@ -299,7 +299,10 @@ class Trace:
             entry, placed = found
             dt = self.device_type(placed.device_type)
             if _is_panel(dt) and placed.position is not None:
-                rack = ids.Rack.parse(entry.id)
+                try:
+                    rack = ids.Rack.parse(entry.id)
+                except ids.IdentifierError:  # a rack not named by TIA-606 (ID-3 reports it)
+                    return f"{t.device} {t.port}"
                 rt = rack_types()[entry.rack_type]
                 panel = ids.panel_of(rack, Device(dt, placed.position, placed.face), rt)
                 return str(ids.Port(panel, _code(t.port)))
