@@ -478,8 +478,10 @@ def _pathway_elements(layout: Layout, schema: str) -> tuple[list[ElementType], l
 
     style = {"telecom": "telecom-carrier", "power": "power-carrier"}
     design = {w.name: _design(w) for w in layout.pathways}
+    member_of = _named_systems(layout)
     for c in parts:
         system = "system:electrical" if c.service == "power" else "system:communication"
+        named = sorted({k for w in (c.pathways or (c.pathway,)) for k in member_of.get(w, ())})
         look = "conduit" if c.carrier == "conduit" else style.get(c.service, "telecom-carrier")
         if c.kind == "segment":
             (x0, y0, z), (x1, y1, _) = c.points
@@ -506,7 +508,7 @@ def _pathway_elements(layout: Layout, schema: str) -> tuple[list[ElementType], l
                                psets=tuple(psets),
                                quantities=(("Qto_CableCarrierSegmentBaseQuantities",
                                             (("Length", "IfcQuantityLength", _r(length)),)),),
-                               ports=pports, systems=(system,)))  # fmt: skip
+                               ports=pports, systems=(system, *named)))  # fmt: skip
         elif c.kind in _FITTING:
             (x, y, z) = c.points[0]
             pre, obj = _FITTING[c.kind]
@@ -535,7 +537,7 @@ def _pathway_elements(layout: Layout, schema: str) -> tuple[list[ElementType], l
                                type_key=ctype(c, "IfcCableCarrierFitting", pre, obj),
                                geometry=_fitting_shape(c), style=look,
                                psets=(_pset("ICT_PathwayFitting", *props),),
-                               ports=tuple(fports), systems=(system,)))  # fmt: skip
+                               ports=tuple(fports), systems=(system, *named)))  # fmt: skip
         elif c.kind == "riser":
             (x, y, z0), (_, _, z1) = c.points
             pre, obj = _SEGMENT[c.carrier]
@@ -558,7 +560,7 @@ def _pathway_elements(layout: Layout, schema: str) -> tuple[list[ElementType], l
                                       design[c.pathway]),
                                quantities=(("Qto_CableCarrierSegmentBaseQuantities",
                                             (("Length", "IfcQuantityLength", _r(length)),)),),
-                               ports=rports, systems=(system,)))  # fmt: skip
+                               ports=rports, systems=(system, *named)))  # fmt: skip
         elif c.kind == "support":
             out += _support(c, schema)
         elif c.kind == "jhook":
@@ -578,7 +580,7 @@ def _pathway_elements(layout: Layout, schema: str) -> tuple[list[ElementType], l
                                             ("Pathway", _label(c.pathway)),
                                             ("Service", _label(c.service))),
                                       design[c.pathway]),
-                               systems=(system,)))  # fmt: skip
+                               systems=(system, *named)))  # fmt: skip
     connections = []
     for ks in ends.values():
         ks = sorted(ks)
@@ -1435,4 +1437,36 @@ def ifc_model(
     m.systems = [System(k, n, p) for k, n, p in (
         ("system:communication", "Telecommunications", "COMMUNICATION"),
         ("system:electrical", "Electrical", "ELECTRICAL")) if k in used]  # fmt: skip
+    m.systems += [
+        System(_system_key(rec.name), rec.name, _predefined(layout, rec))
+        for rec in getattr(layout, "systems", ())
+        if _system_key(rec.name) in used
+    ]
     return m
+
+
+# A pathway system's service (``pathways.systems``) as an ``IfcDistributionSystemEnum``.
+SYSTEM_PREDEFINED = {"telecom": "COMMUNICATION", "data": "DATA", "power": "ELECTRICAL",
+                     "security": "SECURITY", "av": "AUDIOVISUAL", "fire-alarm": "FIREALARM",
+                     "lightning": "LIGHTNINGPROTECTION"}  # fmt: skip
+
+
+def _system_key(name: str) -> str:
+    return f"system:pathways:{name}"
+
+
+def _named_systems(layout: Layout) -> dict[str, tuple[str, ...]]:
+    """Pathway name -> the keys of the named pathway systems (``layout.systems``) it is in."""
+    out: dict[str, tuple[str, ...]] = {}
+    for rec in getattr(layout, "systems", ()):
+        for w in rec.pathways:
+            out[w] = (*out.get(w, ()), _system_key(rec.name))
+    return out
+
+
+def _predefined(layout: Layout, rec) -> str:
+    """The ``PredefinedType`` of a named pathway system: from its service, else its members'
+    (COMMUNICATION when they carry none the enumeration knows)."""
+    service = rec.service or next((w.service for w in layout.pathways
+                                   if w.name in rec.pathways), "telecom")  # fmt: skip
+    return SYSTEM_PREDEFINED.get(service, "COMMUNICATION")

@@ -221,3 +221,8 @@ name = "8 in concrete wall"
 material = "concrete"
 thickness_mm = 203.0
 source = "Typical 8 in (203 mm) concrete wall or core; typical, needs validation per project"
+
+# [checks]: the numbers in this file that may be zero or negative, and why; every other
+# number must be positive (tests/test_data.py).
+[checks]
+signed = { b = "an ITU-R P.2040 frequency exponent", d = "an ITU-R P.2040 frequency exponent" }

@@ -11,6 +11,11 @@
 # needs_validation = true marks a row written from public summaries of the source it cites,
 # still to be checked against its text or replaced by the maker's values.
 
+# [checks]: the numbers in this file that may be zero or negative, and why; every other
+# number must be positive (tests/test_data.py).
+[checks]
+zero = { range_m = "a contact covers its opening only", fov_deg = "a contact covers its opening only", current_a = "a dry contact draws no power" }
+
 [[sensor]]
 slug = "door-contact"
 name = "Door or window contact"
