@@ -74,6 +74,8 @@ directly. The [data topic guide](data.md) explains how sources are recorded.
 
 - [Size a −48 V feed and its battery](../howto/dc-power.md): a worked DC plant, from feed to
   battery to failure analysis.
+- [Power a rack the way NetBox records it](../howto/rack-power-netbox.md): panels, feeds,
+  PDUs and power cables, checked and written for NetBox.
 - [Draw a single line diagram](../howto/schematics.md): DC, UPS and Class 4 one-lines, and
   the voltage drop schedule.
 - [One UPS, one DC plant or one Class 4 system](../howto/planning.md#one-ups-one-dc-plant-or-one-class-4-system):
