@@ -1,3 +1,8 @@
+---
+index: 392
+summary: "coverage circles at ear height, spacing patterns on square and hexagonal grids, the direct level at every listener, a coverage plot, and taps."
+---
+
 # Lay out ceiling speakers for even coverage
 
 [`av.audio`](../reference/av/audio.md) spaces ceiling loudspeakers over a room, works out the

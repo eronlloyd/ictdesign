@@ -32,7 +32,7 @@ list into the release pull request's description:
 2. **A minor version** (the end of a milestone): first merge `release/x.y` into `main` with a
    merge commit, then add the milestone's post to the docs blog and update the roadmap (see
    *Milestone posts* in `docs/contributing.md`). A post tagged with a package removes it from
-   *Still to write* in `docs/blog/tags.md`.
+   *Still to write* in `docs/blog/tags.md`: run `python scripts/docs_indexes.py`.
 3. **Changelog.** Add `changelog.d/release-0-0-1.summary.md` for the paragraph that opens the
    section, check it with `python scripts/changelog.py preview`, then run
    `python scripts/changelog.py build 0.0.1 --date YYYY-MM-DD`: it writes the version's

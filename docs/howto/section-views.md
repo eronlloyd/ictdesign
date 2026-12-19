@@ -1,3 +1,8 @@
+---
+index: 370
+summary: "a vertical cut drawn flat with stretched heights, lines of sight stopped at what is in their way, and heights dimensioned by their real value."
+---
+
 # Draw a section with lines of sight
 
 A section is a vertical cut through a room or a site, drawn flat: distance along the cut across

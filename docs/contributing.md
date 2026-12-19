@@ -265,6 +265,10 @@ uv run zensical serve
 
 - After adding or removing a module, run `uv run python scripts/docs_reference.py` to update
   the API reference pages and navigation. CI checks that they're up to date.
+- A new how-to guide lists itself: give it `index` (its place on the list; leave gaps) and
+  `summary` (what it covers, after its title) in its front matter, then run
+  `uv run python scripts/docs_indexes.py`, which writes the list on `docs/howto/index.md`.
+  CI checks that the list is up to date.
 - Every code example in the docs must run as a reader would run it, and be correct: in a
   folder of their own with the package installed, not in a clone of the repository. Import
   only from `ictdesign` and its dependencies, never from `examples/` or through
@@ -488,10 +492,12 @@ tags:
 
 Tag a package only when the post shows it in code or drawings, not when it's just mentioned.
 [Posts by package](blog/tags.md) lists the posts under each tag, and a table of the packages
-still without one: take a package off that table when its first post goes up, and update the
-proposed next post for it on the [roadmap](roadmap.md#blog-posts). `tests/test_docs.py` checks
-that every post has a tag, that each tag is a package, and that every package has a post or is
-on the table; the build rejects a tag missing from `tags_allowed` in `zensical.toml`.
+still without one. `uv run python scripts/docs_indexes.py` writes that table from the
+published posts' tags, so a package leaves it with its first post and the tags page needs no
+edit; the post proposed for a package with none is in the script's `PROPOSED`, and the next post
+for every package is on the [roadmap](roadmap.md#blog-posts). `tests/test_docs.py` checks that
+every post has a tag, that each tag is a package, and that the table is up to date; the build
+rejects a tag missing from `tags_allowed` in `zensical.toml`.
 
 ### Living posts
 
