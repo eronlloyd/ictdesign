@@ -27,6 +27,12 @@ needs_validation = true marks a row written from public summaries of the source 
 still to be checked against its text or replaced by the maker's values.
 ```
 
+## `[checks]`
+
+| Key | Value |
+|---|---|
+| `zero` | {max_m = P4 has no upper limit on penetration} |
+
 ## `[[vehicle]]`
 
 4 rows.
