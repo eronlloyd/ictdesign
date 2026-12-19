@@ -1,0 +1,35 @@
+{
+  "idempotent": true,
+  "input": {
+    "properties": {
+      "gateway": {
+        "default": "first",
+        "type": "string"
+      },
+      "growth_pct": {
+        "default": 25,
+        "type": "number"
+      },
+      "needs": {
+        "items": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "parent": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "parent",
+      "needs"
+    ],
+    "type": "object"
+  },
+  "output": {
+    "additionalProperties": true,
+    "type": "object"
+  },
+  "read_only": true
+}
