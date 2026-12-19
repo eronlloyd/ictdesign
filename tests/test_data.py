@@ -67,6 +67,7 @@ ZERO = {
     ("security_intrusion", "range_m"): "a contact covers its opening only",
     ("security_intrusion", "fov_deg"): "a contact covers its opening only",
     ("security_intrusion", "current_a"): "a dry contact draws no power",
+    ("security_perimeter", "max_m"): "P4 has no upper limit on penetration",
 }
 # Numbers that may be negative, and why.
 SIGNED = {

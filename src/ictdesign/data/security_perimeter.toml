@@ -1,0 +1,136 @@
+# Perimeter security design values. Read by ictdesign.security.perimeter.
+#
+# [[vehicle]]: the test vehicles of ASTM F2656 (crash testing of vehicle security barriers), by
+# the letter that opens a rating such as M50-P1, with the test mass in kg. Cited by reference.
+#
+# [[penetration]]: the penetration ratings of ASTM F2656, P1 to P4, with the largest distance
+# in m that the vehicle's front may travel past the barrier's attack face for each; P4 has no
+# upper limit (written as 0 here, meaning "any").
+#
+# [[legacy]]: the older K ratings of the US Department of State's SD-STD-02.01 and the ASTM
+# F2656 ratings they are read as (a 6,800 kg truck at 30, 40 or 50 mph, stopped within 1 m).
+#
+# [[detection]]: generic perimeter intrusion detection sensors, with the longest zone one
+# sensor or one processor channel is commonly laid out to cover (max_zone_m) and how it is
+# mounted. Planning values from public data sheets: take the maker's listing.
+#
+# [[clear_zone]]: planning widths of the clear zones kept free of cover on each side of a
+# security fence, inside (between fence and building) and outside. Set your own when the
+# owner's criteria give others.
+#
+# needs_validation = true marks a row written from public summaries of the source it cites,
+# still to be checked against its text or replaced by the maker's values.
+
+[[vehicle]]
+slug = "C"
+name = "Small passenger car"
+mass_kg = 1100.0
+source = "ASTM F2656-20, test vehicle designations"
+needs_validation = true
+
+[[vehicle]]
+slug = "P"
+name = "Pickup truck"
+mass_kg = 2300.0
+source = "ASTM F2656-20, test vehicle designations"
+needs_validation = true
+
+[[vehicle]]
+slug = "M"
+name = "Medium-duty truck"
+mass_kg = 6800.0
+source = "ASTM F2656-20, test vehicle designations"
+needs_validation = true
+
+[[vehicle]]
+slug = "H"
+name = "Heavy goods vehicle"
+mass_kg = 29500.0
+source = "ASTM F2656-20, test vehicle designations"
+needs_validation = true
+
+[[penetration]]
+slug = "P1"
+max_m = 1.0
+source = "ASTM F2656-20, penetration ratings"
+needs_validation = true
+
+[[penetration]]
+slug = "P2"
+max_m = 7.0
+source = "ASTM F2656-20, penetration ratings"
+needs_validation = true
+
+[[penetration]]
+slug = "P3"
+max_m = 30.0
+source = "ASTM F2656-20, penetration ratings"
+needs_validation = true
+
+[[penetration]]
+slug = "P4"
+max_m = 0.0
+source = "ASTM F2656-20, penetration ratings (P4: any distance past 30 m)"
+needs_validation = true
+
+[[legacy]]
+slug = "K4"
+rating = "M30-P1"
+source = "US Department of State SD-STD-02.01 (1985, revised 2003), superseded by ASTM F2656"
+needs_validation = true
+
+[[legacy]]
+slug = "K8"
+rating = "M40-P1"
+source = "US Department of State SD-STD-02.01 (1985, revised 2003), superseded by ASTM F2656"
+needs_validation = true
+
+[[legacy]]
+slug = "K12"
+rating = "M50-P1"
+source = "US Department of State SD-STD-02.01 (1985, revised 2003), superseded by ASTM F2656"
+needs_validation = true
+
+[[detection]]
+slug = "fence-vibration"
+name = "Fence-mounted vibration sensor cable"
+mount = "fence"
+max_zone_m = 100.0
+source = "Planning value from public data sheets of fence-mounted sensor cable processors (zones of about 100 m to locate an alarm)"
+needs_validation = true
+
+[[detection]]
+slug = "buried-cable"
+name = "Buried ported coaxial cable"
+mount = "ground"
+max_zone_m = 200.0
+source = "Planning value from public data sheets of buried volumetric cable sensors"
+needs_validation = true
+
+[[detection]]
+slug = "microwave"
+name = "Bistatic microwave link"
+mount = "ground"
+max_zone_m = 120.0
+source = "Planning value from public data sheets of outdoor bistatic microwave links"
+needs_validation = true
+
+[[detection]]
+slug = "ir-beam"
+name = "Active infrared beam tower"
+mount = "ground"
+max_zone_m = 100.0
+source = "Planning value from public data sheets of outdoor active infrared beam towers"
+needs_validation = true
+
+[[clear_zone]]
+slug = "inside"
+width_m = 9.0
+source = "Planning value from published US federal site security guidance (about 30 ft inside the fence); set the owner's"
+needs_validation = true
+
+[[clear_zone]]
+slug = "outside"
+width_m = 6.0
+source = "Planning value from published US federal site security guidance (about 20 ft outside the fence); set the owner's"
+needs_validation = true
