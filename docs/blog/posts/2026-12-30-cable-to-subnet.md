@@ -84,7 +84,9 @@ prefix, and carves the site's subnets from it with 25 % headroom:
 >>> needs = site_needs(t, by=lambda d: d.location, hosts={30: 16})
 >>> plan = allocate_sites("10.60.0.0/21", needs)
 >>> for s in plan.subnets:
-...     print(f"{s.site:6} {s.name:8} {s.vlan} {s.network:15} {s.gateway:12} {s.hosts:>2} of {s.capacity}")
+...     print(
+...         f"{s.site:6} {s.name:8} {s.vlan} {s.network:15} {s.gateway:12} {s.hosts:>2} of {s.capacity}"
+...     )
 Main   Staff    10 10.60.0.0/25    10.60.0.1    96 of 125
 Main   Voice    20 10.60.0.128/25  10.60.0.129  96 of 125
 Main   Cameras  30 10.60.1.0/27    10.60.1.1    16 of 29
