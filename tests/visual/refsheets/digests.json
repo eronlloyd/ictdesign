@@ -468,16 +468,6 @@
     "letter": "a72bf050665d744dd19c82489e4da750754b81273378dc60cddc5ed09f9781cf",
     "a4": "28c48d92a66775dbc8830f60aa1e1c1885e9c5a0e45897a6e7b04efd3a510ebf"
   },
-<<<<<<< HEAD
-  "speaker-lines": {
-    "wide": "c8e4babc7f887ae842f35041ab8b019c530c1b1ac01f9149e14469c283066e9c",
-    "letter": "918aa19f6e6a75a8d19ce265bc4dec79f0280769f55ca7e0280003cc176cb9a9",
-    "a4": "7e68d8da8799e7836b109a8160f42303ecbd60d010ba740ec7066b36f638f94a"
-  },
-  "speaker-lines/70v-18-awg": {
-    "letter": "811447cb6390fe9f63d1aac64419fea74311f5488733a0b528621ef8690f01bf",
-    "a4": "76f13d1728b9b03e695a45b92e7327876c9a4fe8b8ec95d9293ea994e144f41c"
-=======
   "spe-and-podl": {
     "wide": "84b0ae1b5fb6776c5422af2396cc0f8b087a124f3bc40dc9599c20e59c0bf66a",
     "letter": "395780d176fe75e07ea21a30461a7404368bc32a211bfab0dfeff4d857f6d487",
@@ -486,6 +476,15 @@
   "spe-and-podl/class-0": {
     "letter": "a2b546fe74767f9af28e2f9176fbb90f2c0928225b87673803ce1b979efbaf2d",
     "a4": "8c5d0440ce8c633de44160bfdea85173b8863b1cebf62ac3b8746610e422f713"
+  },
+  "speaker-lines": {
+    "wide": "c8e4babc7f887ae842f35041ab8b019c530c1b1ac01f9149e14469c283066e9c",
+    "letter": "918aa19f6e6a75a8d19ce265bc4dec79f0280769f55ca7e0280003cc176cb9a9",
+    "a4": "7e68d8da8799e7836b109a8160f42303ecbd60d010ba740ec7066b36f638f94a"
+  },
+  "speaker-lines/70v-18-awg": {
+    "letter": "811447cb6390fe9f63d1aac64419fea74311f5488733a0b528621ef8690f01bf",
+    "a4": "76f13d1728b9b03e695a45b92e7327876c9a4fe8b8ec95d9293ea994e144f41c"
   },
   "split-plans": {
     "wide": "82a9b58c6c44d97a50c2ac42a4ff227237c1eef9717781a77b409509b66cc5f0",
@@ -504,7 +503,6 @@
   "telco-console/pin-1": {
     "letter": "fbd116aa6fa779c2dbf8e609033dff4193c2b859fcfdca66a40a6ecca2f6120c",
     "a4": "8e201cff9bbd1f8faf1bd8ddbe10950139deccf39474b6964b703590db5bb197"
->>>>>>> origin/release/0.6
   },
   "tia-606-identifiers": {
     "wide": "2eb1459a45277db1fa94a624a40b99c36ae0d8143bd391b22d3394e020b82f82",
