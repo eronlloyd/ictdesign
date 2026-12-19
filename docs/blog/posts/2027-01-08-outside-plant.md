@@ -144,7 +144,7 @@ the next:
 ```
 
 <!-- output: d as osp-butterfly.svg -->
-![MH-1's butterfly: its walls unfolded about the floor, D-1's four ducts in two rows on the west wall and D-2's two on the east wall, F-1 in A1 of each](../images/osp-butterfly.svg)
+![MH-1's butterfly: its walls unfolded about the floor, D-1's four ducts in two rows on the west wall and D-2's two on the east wall, F-1 in W1 and E1](../images/osp-butterfly.svg)
 
 The duct profile, strand map, pole elevation, sag chart, schedules and the bill of materials
 come from the same site, and [`ifc.osp`](../../reference/ifc/osp.md) writes the whole plant as

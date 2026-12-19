@@ -233,3 +233,62 @@ def test_a_wall_is_drawn_to_scale_with_its_windows_and_ducts_dimensioned():
     assert len(ducts) == 4 and ducts[0].r == pytest.approx(OUTSIDE_DIAMETERS_MM[103] / 2)
     dims = {x.text for x in d.items if isinstance(x, Dim)}
     assert {f"{w.box_mm[0]:.0f}", f"{w.box_mm[2]:.0f}", "1219", "2134"} <= dims
+
+
+def test_ducts_are_numbered_by_wall_from_the_left_and_down_the_rows():
+    site = _site()
+    ids = pn.duct_ids(site, "MH-1")
+    assert [ids[("D-1", p)] for p in ("A1", "A2", "B1", "B2")] == ["W1", "W2", "W3", "W4"]
+    assert ids[("D-2", "A1")] == "E1" and ids[("D-3", "A2")] == "S2"
+    # two routes on one wall count on from the left one
+    site.pathways.append(DuctRoute("D-4", ((30000, 500), (130000, 500)), a="HQ", b="MH-1"))
+    ids = pn.duct_ids(site, "MH-1")
+    assert (ids[("D-1", "A1")], ids[("D-4", "A1")]) == ("W1", "W5")
+
+
+def test_each_duct_end_gets_the_seal_its_cables_need():
+    from ictdesign.pathways.structures import DuctSeal
+
+    site = _site(cables=(("F-1", "loose-tube-144", "Shop"), ("F-2", "loose-tube-144", "Shop"),
+                         ("C-1", "filled-copper-100-24awg", "POP")))  # fmt: skip
+    ends = {e.id: e for e in pn.duct_ends(site, "MH-1")}
+    assert ends["E2"].seal == "duct-plug" and not ends["E2"].cables
+    assert ends["S1"].seal == "cable-seal" and ends["S1"].cables == ("C-1",)
+    assert ends["E1"].seal == "multi-cable-seal" and len(ends["E1"].cables) == 2
+    assert pn.check(site, "MH-1") == [p for p in pn.check(site, "MH-1") if p.warning]
+    # innerducts: the duct is sealed round them, each innerduct on its own
+    site.pathways[1] = replace(site.pathways[1], innerducts=3, innerduct_mm=32)
+    ends = {e.id: e for e in pn.duct_ends(site, "MH-1")}
+    assert ends["E1"].seal == "innerduct-seal" and ends["E1"].innerducts == 3
+    assert {ends[f"E1.{k}"].seal for k in (1, 2, 3)} <= {"cable-seal", "duct-plug"}
+    assert ends["E1.1"].inside_mm == 32
+    # what a structure says otherwise, and what check finds wrong with it
+    site.structures[0] = replace(site.structures[0], seals=(
+        DuctSeal("S1", "duct-plug"), DuctSeal("S2", "none"), DuctSeal("E2", "cable-seal"),
+        DuctSeal("W1", "innerduct-seal"), DuctSeal("E1.1", projection_mm=80)))  # fmt: skip
+    got = {(p.kind, p.refs[-1]) for p in pn.check(site, "MH-1")}
+    assert {("seal", "S1"), ("unsealed", "S2"), ("seal", "E2"), ("seal", "W1"),
+            ("projection", "E1.1")} <= got  # fmt: skip
+    rows = {r[1]: r for r in pn.seal_schedule(site, "MH-1")}
+    assert rows["S2"][6] == "open" and rows["E1.1"][7] == "80"
+    with pytest.raises(StructureError, match="out from the wall"):
+        DuctSeal("W1", projection_mm=-1)
+    site.structures[0] = replace(site.structures[0], seals=(DuctSeal("X9", "none"),))
+    with pytest.raises(pn.PenetrationError, match="no duct X9"):
+        pn.duct_ends(site, "MH-1")
+    site.structures[0] = replace(site.structures[0], seals=(DuctSeal("W1", "duct-cork"),))
+    with pytest.raises(pn.PenetrationError, match="No seal"):
+        pn.duct_ends(site, "MH-1")
+
+
+def test_the_seals_are_counted_and_drawn():
+    from ictdesign.spaces import site_bom
+
+    site = _site()
+    counted = {row[3]: row[0] for row in site_bom.bom(site) if "seal" in row[3] or "plug" in row[3]}
+    ends = pn.duct_ends(site, "MH-1")
+    assert sum(counted.values()) == len(ends)
+    assert counted["duct plug"] == sum(e.seal == "duct-plug" for e in ends)
+    d = pn.seal_details()
+    titles = {getattr(x, "title", "") for x in d.items}
+    assert {s.label for s in vh.seals()} <= titles

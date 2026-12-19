@@ -32,7 +32,7 @@ design it checks, matched against applies_to.
 
 ## `[[convention]]`
 
-25 rows.
+27 rows.
 
 | `slug` | `area` | `rule` | `basis` | `severity` | `kinds` | `applies_to` | `exceptions` | `enforced_by` | `data` | `captured` | Source |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -61,6 +61,8 @@ design it checks, matched against applies_to.
 | basket-tray | pathways | Fabric cords in a data hall run in wire basket tray. | convention | warning | [tray-carrier] | [data-hall] | An owner's standard may call for ladder or solid bottom. | [ictdesign.planning.floor.check, tests/test_planning_floor.py::test_a_ladder_… | [] | 2026-12-18 | [21] |
 | cluster-lane | pathways | Lane 1 of a hall tray carries the cluster (compute fabric) cords and lane 2 e… | convention | warning | [] | [data-hall] | lane1_fraction fixes a split instead (0.8 for 80/20). | [ictdesign.planning.floor.lane_share, tests/test_planning_floor.py::test_lane… | [] | 2026-12-18 | [22] |
 | one-sense-terms | terms | Terms in data/glossary.toml keep one sense across names, docs and sheets: a s… | convention | warning | [] | [] | Uses that predate the rule are listed in tests/vocabulary_baseline.txt until … | [tests/test_conventions.py::test_no_new_misused_terms] | [glossary] | 2026-12-18 | [23] |
+| butterfly-ducts-in-walls | outside-plant | A butterfly draws every duct inside the wall it comes in through, at its dept… | convention | error | [] | [butterfly] | Ducts may be drawn larger than true size to hold their names, and a bank too … | [tests/test_site_plan.py::test_butterfly_keeps_every_duct_inside_its_wall_and… | [] | 2026-12-17 | [24] |
+| vault-windows-clear | outside-plant | A vault wall's windows (knockouts) sit their edge distance from corners, the … | convention | warning | [] | [vault] | A structure with no windows is cored in the field, and only its ducts' room t… | [ictdesign.pathways.penetrations.check, ictdesign.pathways.vault_hardware.check] | [vault_hardware] | 2026-12-17 | [25] |
 
 **Sources**
 
@@ -87,6 +89,8 @@ design it checks, matched against applies_to.
 21. ictdesign design convention (designer review, 2026-12-18): basket, not ladder
 22. ictdesign design convention (designer review, 2026-12-18): lanes by cord area, after the hall study found 80/20 overfills lane 2
 23. ictdesign design convention (designer review, 2026-12-18): tier only for switch tiers, level for stacked tray
+24. ictdesign design convention (designer review, 2026-12-17): ducts drawn outside a butterfly's walls
+25. ictdesign design convention (designer review, 2026-12-17): knockout placement coordinates penetrations, racks, cable routes and work-area risks
 
 ## `[[profile]]`
 

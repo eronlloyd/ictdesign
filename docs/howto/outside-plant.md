@@ -263,7 +263,9 @@ Through a run of structures a cable should keep its duct, so the duct a crew fin
 hand hole is the duct it leaves by. `assign_ducts` gives each placed cable a duct position in
 each route (`A1` is row A, duct 1), keeping the one it had where it can. The butterfly drawing
 unfolds a structure's walls about its floor, with each route's ducts where they come in and the
-cables in them:
+cables in them. There each duct is named by its wall's letter and its number on that wall
+([`pathways.penetrations`](../reference/pathways/penetrations.md), `W1` for the west wall's
+first):
 
 ```pycon
 >>> from ictdesign.routing.site import assign_ducts
@@ -275,7 +277,7 @@ cables in them:
 ```
 
 <!-- output: d as osp-butterfly.svg -->
-![MH-1's butterfly: its four walls unfolded about the floor, D-1's four ducts in two rows on the west wall and D-2's two ducts on the east wall, F-1 in A1 of each](images/osp-butterfly.svg)
+![MH-1's butterfly: its four walls unfolded about the floor, D-1's four ducts in two rows on the west wall and D-2's two ducts on the east wall, each named by its wall and number, F-1 in W1 and E1](images/osp-butterfly.svg)
 
 ## Locate and bond it
 

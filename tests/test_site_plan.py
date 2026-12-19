@@ -138,9 +138,10 @@ def _hole() -> Site:
 def test_butterfly_puts_each_route_on_the_wall_it_comes_through():
     b = butterfly(_hole(), "MH-2")
     ducts = {i.title: (i.cx, i.cy) for i in b.items if getattr(i, "style", "") == "duct"}
-    assert sorted(ducts) == ["D-1 A1: F-1", "D-1 A2", "D-1 B1", "D-1 B2", "D-2 A1: F-1"]
+    assert sorted(ducts) == ["D-1 A1 (W1): F-1", "D-1 A2 (W2)", "D-1 B1 (W3)", "D-1 B2 (W4)",
+                             "D-2 A1 (S1): F-1"]  # fmt: skip
     assert all(x < 0 for t, (x, _) in ducts.items() if t.startswith("D-1"))  # west wall
-    assert ducts["D-2 A1: F-1"][1] > 1219.2  # south wall, past the floor's width
+    assert ducts["D-2 A1 (S1): F-1"][1] > 1219.2  # south wall, past the floor's width
     with pytest.raises(SitePlanError, match="no structure 'MH-9'"):
         butterfly(_hole(), "MH-9")
 
@@ -194,4 +195,4 @@ def test_butterfly_keeps_every_duct_inside_its_wall_and_lists_the_cables_below()
         assert -t.inside_depth_mm <= c.cx - c.r and c.cx + c.r <= 0
         assert 0 <= c.cy - c.r and c.cy + c.r <= t.inside_width_mm
     listed = [i.text for i in b.items if getattr(i, "style", "") == "duct-cables"]
-    assert any(x.startswith("D-1 A1 (west wall): F-1") for x in listed)
+    assert any(x.startswith("W1 (D-1 A1): F-1") for x in listed)

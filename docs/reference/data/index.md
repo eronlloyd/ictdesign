@@ -28,7 +28,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`components.toml`](components.md) | attenuation_grade, return_loss_grade, splitter, pon_splitter, loss_allowance | 42 | provisional |
 | [`conductors.toml`](conductors.md) | material, size | 76 | provisional |
 | [`connectors.toml`](connectors.md) | connector | 8 |  |
-| [`conventions.toml`](conventions.md) | convention, profile | 29 |  |
+| [`conventions.toml`](conventions.md) | convention, profile | 31 |  |
 | [`copper_cables.toml`](copper_cables.md) | twisted_pair, temperature, cord, coax | 18 | provisional |
 | [`copper_components.toml`](copper_components.md) | connector, splitter | 13 | provisional |
 | [`copper_interfaces.toml`](copper_interfaces.md) | interface | 13 | provisional |
@@ -106,4 +106,4 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`underground.toml`](underground.md) | formation, rule | 5 | provisional |
 | [`underlay.toml`](underlay.md) | feature, placement | 18 |  |
 | [`ups.toml`](ups.md) | mode, factor | 7 | provisional |
-| [`vault_hardware.toml`](vault_hardware.md) | rack, arm, part, rule | 15 |  |
+| [`vault_hardware.toml`](vault_hardware.md) | rack, arm, part, rule, seal | 19 |  |

@@ -202,3 +202,60 @@ drawing shows it in the wall:
 
 <!-- output: d as vault-penetrations-racking.svg -->
 ![MH-1's north wall racked, in elevation: three 48 in racks 609 mm apart with two levels of 4 in arms carrying F-1 and F-2, then C-1, and the spare knockout KO-4, dashed, between the first two racks below the arms; beside it a section through a rack](images/vault-penetrations-racking.svg)
+
+## Number and seal the ducts
+
+Each duct is named by its wall's letter and its number on that wall, counted from the left, seen
+from inside, and down each route's rows. An innerduct adds its number after a dot (`W1.2`).
+The butterfly labels the ducts this way. `duct_ends` lists every duct and innerduct end with the
+cables through it and the seal that closes it against water and gas. An empty duct takes a
+plug, one cable a cable seal, and several cables a multi-cable transit seal. A duct with
+innerducts is sealed round them, and each innerduct on its own:
+
+```pycon
+>>> for e in pn.duct_ends(site, "MH-1"):
+...     print(e.id, e.route, e.position, e.cables, e.seal)
+E1 D-2 A1 ('F-1', 'F-2') multi-cable-seal
+E2 D-2 A2 () duct-plug
+E3 D-2 B1 () duct-plug
+E4 D-2 B2 () duct-plug
+S1 D-3 A1 ('C-1',) cable-seal
+S2 D-3 B1 () duct-plug
+W1 D-1 A1 ('F-1', 'F-2', 'C-1') multi-cable-seal
+W2 D-1 A2 () duct-plug
+W3 D-1 B1 () duct-plug
+W4 D-1 B2 () duct-plug
+```
+
+The seals come from the `[[seal]]` rows of
+[`vault_hardware.toml`](../reference/data/vault_hardware.md). Where a duct end is finished
+differently, give the structure a [`DuctSeal`](../reference/pathways/structures.md) for it: a
+different seal, `none` for an end left open, or how far the duct stands out from the wall.
+`check` finds an open end, a seal that does not suit its end, and an end standing out more than
+the rule's 2 in:
+
+```pycon
+>>> from ictdesign.pathways.structures import DuctSeal
+>>> site.structures[0] = replace(
+...     site.structures[0],
+...     seals=(DuctSeal("W1", "cable-seal"), DuctSeal("S2", "none"), DuctSeal("E2", projection_mm=75)),
+... )
+>>> for p in pn.check(site, "MH-1"):
+...     print(p.kind, p.message)
+projection E2 stands 75 mm out from MH-1's east wall; the rule allows 51 mm: cut it back.
+unsealed S2 (D-3 B1) in MH-1's south wall is left open: seal it against water and gas.
+seal W1 (D-1 A1) carries 3 cables; a cable seal takes 1.
+>>> pn.seal_schedule(site, "MH-1")[1]
+('MH-1', 'E2', 'D-2', 'A2', '102', '', 'duct plug', '75')
+```
+
+The site's [bill of materials](../reference/spaces/site_bom.md) counts the seals of every
+structure. `seal_details` draws the typical ends in section through the wall, each
+dimensioned:
+
+```pycon
+>>> d = pn.seal_details()
+```
+
+<!-- output: d as vault-penetrations-seals.svg -->
+![Four sections through a 152 mm wall at a 114 mm duct, outside to the left and inside to the right: an empty duct closed by a duct plug at the wall's inside face, a duct round one cable closed by a cable seal, a duct round three cables closed by a multi-cable transit seal, and a duct with three innerducts, sealed round them at the face, the innerducts standing out at most 51 mm, one sealed round its cable and two plugged](images/vault-penetrations-seals.svg)

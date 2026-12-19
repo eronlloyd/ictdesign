@@ -612,7 +612,8 @@ def butterfly(site: Site, structure: str, *, title: str | None = None,
     unfolded out from the floor's edge, seen from inside, the ceiling at the wall's outer edge,
     the windows (knockouts, dashed) cast in it, and on each wall the ducts of every route that
     comes in through it (``pathways.penetrations``), at their depth below the ceiling, each
-    named by its position (``A1``) and the cables ``routing.site.assign_ducts`` puts there.
+    named by its ID on the wall (``pathways.penetrations.duct_ids``: ``W1``, the west wall's
+    first duct) and the cables ``routing.site.assign_ducts`` puts there.
     Ducts too small to hold their names at the drawing's text size are drawn larger, with the
     window round them, and a bank too large for its wall at that size is squeezed to fit inside
     it: a schematic, not to scale. The cables in each duct are listed beside the south wall.
@@ -640,7 +641,7 @@ def butterfly(site: Site, structure: str, *, title: str | None = None,
         The site has no such structure.
     """
     from ..pathways.ductbank import position_name
-    from ..pathways.penetrations import penetrations
+    from ..pathways.penetrations import duct_ids, penetrations
     from ..pathways.underground import DuctRoute
     from ..routing.site import assign_ducts
 
@@ -681,6 +682,7 @@ def butterfly(site: Site, structure: str, *, title: str | None = None,
     occupied = assign_ducts(site)
     routes = [w for w in site.pathways if isinstance(w, DuctRoute) and s.tag in (w.a, w.b)]
     pens = {p.route: p for p in penetrations(site, s.tag)}
+    ids = duct_ids(site, s.tag)
     occupants: list[tuple[str, str, str, str]] = []
     drawn: dict[str, tuple[float, float, float, float]] = {}  # window tag: (u, z, w, h) drawn
     for w in routes:
@@ -722,12 +724,13 @@ def butterfly(site: Site, structure: str, *, title: str | None = None,
                     py,
                     dd / 2,
                     style="duct",
-                    title=f"{w.name} {pos}" + (f": {', '.join(inside)}" if inside else ""),
+                    title=f"{w.name} {pos} ({ids[(w.name, pos)]})"
+                    + (f": {', '.join(inside)}" if inside else ""),
                 )
             )
-            d.add(Text(px, py, pos, font * 0.6, style="pathway-label"))
+            d.add(Text(px, py, ids[(w.name, pos)], font * 0.6, style="pathway-label"))
             if inside:
-                occupants.append((w.name, wall, pos, ", ".join(inside)))
+                occupants.append((ids[(w.name, pos)], w.name, pos, ", ".join(inside)))
         # the route's name beside its ducts and window, on the floor's side of them (under
         # them on the page on an end wall)
         box = [(uc - bw / 2, zc - bh / 2), (uc + bw / 2, zc + bh / 2)]
@@ -756,9 +759,9 @@ def butterfly(site: Site, structure: str, *, title: str | None = None,
     x, y = length + font, width + font * 1.5
     if occupants:
         d.add(Text(x, y, "Cables in ducts", font * 0.8, anchor="start", style="note"))
-    for name, wall, pos, cables in occupants:
+    for did, name, pos, cables in occupants:
         y += font * 1.3
-        d.add(Text(x, y, f"{name} {pos} ({wall} wall): {cables}", font * 0.8, anchor="start",
+        d.add(Text(x, y, f"{did} ({name} {pos}): {cables}", font * 0.8, anchor="start",
                    style="duct-cables"))  # fmt: skip
     return d.fit(font * 3)
 

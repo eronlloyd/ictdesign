@@ -104,7 +104,8 @@ ones left:
 ## The butterfly
 
 The butterfly drawing is the record the splicer opens: the structure's walls unfolded about its
-floor, each route's ducts where they come in, named by position, with the cables in them. At
+floor, each route's ducts where they come in, named by the wall's letter and the duct's number
+on that wall (`W1`), with the cables in them and each duct's position in its route. At
 MH-3, F-4 ends, and the others go straight through:
 
 ```pycon
@@ -113,7 +114,7 @@ MH-3, F-4 ends, and the others go straight through:
 ```
 
 <!-- output: d as duct-assignment-butterfly.svg -->
-![MH-3's butterfly: D-2's four ducts on the west wall and D-3's two on the east wall, named by position, with F-1, F-2 and F-4 in A1 and F-3 in A2 coming in from the west, and F-1, F-2 in A1 and F-3 in A2 going out to the east](../images/duct-assignment-butterfly.svg)
+![MH-3's butterfly: D-2's four ducts on the west wall and D-3's two on the east wall, named by wall and number, with F-1, F-2 and F-4 in W1 and F-3 in W2 coming in from the west, and F-1, F-2 in E1 and F-3 in E2 going out to the east](../images/duct-assignment-butterfly.svg)
 
 ## Learn more
 

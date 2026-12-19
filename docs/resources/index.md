@@ -277,9 +277,9 @@ Armor costs size and weight: a 144-fiber loose tube cable grows from 13.5 to 16.
 
 #### Outside plant symbols and the maintenance hole butterfly
 
-r2 · 1 page
+r3 · 1 page
 
-[![A legend of the symbols on an outside plant plan, each drawn as the library draws it: Maintenance hole, hand hole or pedestal; Pole; Joint use pole (carries supply); Guy and anchor (strand map); Splice closure; Duct route; Aerial span: strand between poles; Electric power lines (red); Communication (orange); Natural gas (yellow); Potable water (blue); Reclaimed water (purple); Sewers and drain lines (green). Beside it, the butterfly of a maintenance hole: its floor with the four walls unfolded about it, D-1's four ducts on the west wall, D-2's two on the east wall and D-3's one on the north wall, each named by position, with cables F-1 and F-2 in them.](sheets/outside-plant-symbols.png){ loading=lazy }](sheets/outside-plant-symbols-letter.pdf)
+[![A legend of the symbols on an outside plant plan, each drawn as the library draws it: Maintenance hole, hand hole or pedestal; Pole; Joint use pole (carries supply); Guy and anchor (strand map); Splice closure; Duct route; Aerial span: strand between poles; Electric power lines (red); Communication (orange); Natural gas (yellow); Potable water (blue); Reclaimed water (purple); Sewers and drain lines (green). Beside it, the butterfly of a maintenance hole: its floor with the four walls unfolded about it, D-1's four ducts on the west wall, D-2's two on the east wall and D-3's one on the north wall, each named by its wall letter and number, with cables F-1 and F-2 in them.](sheets/outside-plant-symbols.png){ loading=lazy }](sheets/outside-plant-symbols-letter.pdf)
 
 Underground plant is drawn in orange, the communication locate color; aerial strand dashed between its poles; other utilities dashed in their uniform locate colors. A butterfly shows each wall of a maintenance hole as the splicer inside sees it.
 

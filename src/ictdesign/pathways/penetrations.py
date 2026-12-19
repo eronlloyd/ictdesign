@@ -63,6 +63,14 @@ __all__ = [
     "Penetration",
     "penetrations",
     "knockouts",
+    "WALL_LETTERS",
+    "duct_ids",
+    "DuctEnd",
+    "duct_ends",
+    "SEAL_HEADER",
+    "seal_schedule",
+    "seal_assembly",
+    "seal_details",
     "sweep_mm",
     "Problem",
     "check",
@@ -294,7 +302,7 @@ def _entry(t) -> tuple[float, float, float, float] | None:
 class Problem(BaseProblem):
     """Something wrong with a structure's windows or what comes in through them: its ``kind``
     (``edge``, ``overlap``, ``outside``, ``route``, ``unused``, ``bend``, ``entry``,
-    ``work``), a ``message`` and what it concerns."""
+    ``work``, ``unsealed``, ``seal``, ``projection``), a ``message`` and what it concerns."""
 
 
 def check(site, structure: str | None = None, *, rule_slug: str = "typical") -> list[Problem]:
@@ -315,6 +323,11 @@ def check(site, structure: str | None = None, *, rule_slug: str = "typical") -> 
       (a maintenance hole's), a warning.
     * ``work``: they sweep through the rule's working space in front of the racked wall
       (``vault_hardware.rack_wall``), a warning.
+    * ``unsealed``: a duct or innerduct end left open (``DuctSeal`` ``none``).
+    * ``seal``: a seal that does not suit its end: a plug where cables pass, a cable seal
+      round more cables than it takes, an innerduct seal on a duct without innerducts, or a
+      cable seal on a duct whose cables run in innerducts.
+    * ``projection``: an end standing out from the wall more than the rule allows.
 
     Parameters
     ----------
@@ -330,7 +343,7 @@ def check(site, structure: str | None = None, *, rule_slug: str = "typical") -> 
     list[Problem]
         What is wrong; empty when nothing is.
     """
-    from .vault_hardware import IN_MM, RACKED_KINDS, rack_wall, rule
+    from .vault_hardware import IN_MM, RACKED_KINDS, rack_wall, rule, seal
 
     lim = rule(rule_slug)
     edge, margin = lim.min_window_edge_in * IN_MM, lim.window_margin_in * IN_MM
@@ -410,6 +423,32 @@ def check(site, structure: str | None = None, *, rule_slug: str = "typical") -> 
                         "it.",
                         (tag, wn.tag), severity="warning",
                     ))  # fmt: skip
+        for e in duct_ends(site, tag):
+            if e.seal is None:
+                out.append(Problem("unsealed", f"{e.id} ({e.route} {e.position}) in {tag}'s "
+                                   f"{e.wall} wall is left open: seal it against water and gas.",
+                                   (tag, e.id), source=lim.source))  # fmt: skip
+                continue
+            sl = seal(e.seal)
+            why = ""
+            if sl.kind == "innerduct" and not e.innerducts:
+                why = "has no innerducts to seal round"
+            elif sl.kind != "innerduct" and e.innerducts:
+                why = "carries innerducts: seal it round them (innerduct-seal)"
+            elif sl.kind == "plug" and e.cables:
+                why = f"carries {', '.join(e.cables)}: a plug can't close round a cable"
+            elif sl.kind in ("cable", "multi-cable") and len(e.cables) > sl.max_cables:
+                why = f"carries {len(e.cables)} cables; a {sl.label} takes {sl.max_cables}"
+            if why:
+                out.append(Problem("seal", f"{e.id} ({e.route} {e.position}) {why}.",
+                                   (tag, e.id), source=sl.source))  # fmt: skip
+            if e.projection_mm > lim.max_projection_in * IN_MM + EPS:
+                out.append(Problem(
+                    "projection",
+                    f"{e.id} stands {e.projection_mm:.0f} mm out from {tag}'s {e.wall} wall; "
+                    f"the rule allows {lim.max_projection_in * IN_MM:.0f} mm: cut it back.",
+                    (tag, e.id), source=lim.source,
+                ))  # fmt: skip
         racked = None
         if t.kind in RACKED_KINDS and any(p.cables for p in pens):
             racked = rack_wall(site, tag, rule_slug=rule_slug)
@@ -580,3 +619,294 @@ def wall_drawing(site, structure: str, wall: str, *, title: str | None = None):
     top -= font * 1.2
     d.view = (-font * 4, top, span + font * (6 + 1.6 * rows), depth - top + font * 3)
     return d
+
+
+WALL_LETTERS = {"north": "N", "east": "E", "south": "S", "west": "W"}
+
+
+def duct_ids(site, structure: str) -> dict[tuple[str, str], str]:
+    """Each duct's ID in a structure's walls: the wall's letter (``WALL_LETTERS``) and the
+    duct's number on that wall, counted across the routes through it from the left, seen from
+    inside, and down each route's rows (``W1``, ``W2`` ...). An innerduct adds its number after
+    a dot (``W1.2``), as ``DuctEnd.id`` gives it.
+
+    Parameters
+    ----------
+    site
+        A ``spaces.site.Site``.
+    structure
+        The tag of one of its below-grade structures.
+
+    Returns
+    -------
+    dict[tuple[str, str], str]
+        (route, position) to ID.
+
+    >>> from ictdesign.pathways.structures import Structure
+    >>> from ictdesign.pathways.underground import DuctRoute
+    >>> from ictdesign.spaces.site import Site
+    >>> site = Site("Campus", structures=[Structure("MH-1", 0, 0, "mh-4x6x7-h20", "roadway")])
+    >>> site.pathways.append(DuctRoute("D-1", ((-40000, 0), (0, 0)), a="HQ", b="MH-1", ducts=4,
+    ...                                rows=2, elevation_mm=-1100))
+    >>> duct_ids(site, "MH-1")
+    {('D-1', 'A1'): 'W1', ('D-1', 'A2'): 'W2', ('D-1', 'B1'): 'W3', ('D-1', 'B2'): 'W4'}
+    """
+    out: dict[tuple[str, str], str] = {}
+    count: dict[str, int] = {}
+    order = list(WALL_LETTERS)
+    for p in sorted(penetrations(site, structure), key=lambda p: (order.index(p.wall), p.u_mm)):
+        for pos, _, _ in p.duct_centers():
+            count[p.wall] = count.get(p.wall, 0) + 1
+            out[(p.route, pos)] = f"{WALL_LETTERS[p.wall]}{count[p.wall]}"
+    return out
+
+
+@dataclass(frozen=True, slots=True)
+class DuctEnd:
+    """A duct or innerduct end in a structure's wall: its ``id`` (``W3``, ``W3.2``), the
+    ``structure``, ``route``, ``wall`` and ``position`` (``A1``), its ``innerduct`` (0 for the
+    duct itself), how many ``innerducts`` the duct holds, its inside diameter
+    (``inside_mm``), the ``cables`` through it, its ``seal`` (a ``vault_hardware.seal`` slug;
+    None: left open) and how far it stands out from the wall (``projection_mm``)."""
+
+    id: str
+    structure: str
+    route: str
+    wall: str
+    position: str
+    innerduct: int
+    innerducts: int
+    inside_mm: float
+    cables: tuple[str, ...]
+    seal: str | None
+    projection_mm: float = 0.0
+
+
+def _picked(innerducts: int, cables) -> str:
+    if innerducts:
+        return "innerduct-seal"
+    if not cables:
+        return "duct-plug"
+    return "cable-seal" if len(cables) == 1 else "multi-cable-seal"
+
+
+def duct_ends(site, structure: str) -> tuple[DuctEnd, ...]:
+    """Every duct and innerduct end in a structure's walls, with the cables through it and the
+    seal that closes it: a duct with innerducts is sealed round them and each innerduct on its
+    own; an empty end takes a plug, one cable a cable seal, more a multi-cable seal. A
+    ``DuctSeal`` of the structure's ``seals`` changes an end's seal or gives its projection.
+
+    Parameters
+    ----------
+    site
+        A ``spaces.site.Site``.
+    structure
+        The tag of one of its below-grade structures.
+
+    Returns
+    -------
+    tuple[DuctEnd, ...]
+        Each duct by its ID, then its innerducts.
+
+    Raises
+    ------
+    PenetrationError
+        A ``DuctSeal`` names a duct the structure doesn't have, or a seal that doesn't exist.
+    """
+    from ..routing.site import assign_ducts
+    from .vault_hardware import VaultHardwareError, seal
+
+    s = _structure(site, structure)
+    ids = duct_ids(site, structure)
+    routes = {w.name: w for w in site.pathways if getattr(w, "name", "") in {r for r, _ in ids}}
+    occupied = assign_ducts(site) if ids else None
+    given = {d.duct: d for d in s.seals}
+    out: list[DuctEnd] = []
+    walls = {p.route: p.wall for p in penetrations(site, structure)}
+    for (route, pos), did in ids.items():
+        w = routes[route]
+        names = occupied.occupants(route) if occupied else {}
+        inner = w.innerducts
+        keys = [(did, 0, pos)] + [(f"{did}.{k}", k, f"{pos}/{k}") for k in range(1, inner + 1)]
+        for eid, k, key in keys:
+            if k == 0 and inner:
+                cables = tuple(sorted({n for kk, v in names.items() if kk.split("/")[0] == pos
+                                       for n in v}))  # fmt: skip
+            else:
+                cables = tuple(names.get(key, ()))
+            inside = w.innerduct_mm if k else w.inside_mm
+            picked = _picked(inner if k == 0 else 0, cables)
+            d = given.get(eid)
+            sl: str | None = picked
+            if d is not None and d.seal:
+                sl = None if d.seal == "none" else d.seal
+            if sl is not None:
+                try:
+                    seal(sl)
+                except VaultHardwareError as e:
+                    raise PenetrationError(f"{s.tag} {eid}: {e}") from None
+            out.append(DuctEnd(eid, s.tag, route, walls[route], pos, k, inner if k == 0 else 0,
+                               inside, cables, sl, d.projection_mm if d else 0.0))  # fmt: skip
+    known = {e.id for e in out}
+    for d in s.seals:
+        if d.duct not in known:
+            raise PenetrationError(f"{s.tag} has no duct {d.duct}: its ducts are "
+                                   f"{', '.join(sorted(known)) or 'none'}.")  # fmt: skip
+    return tuple(out)
+
+
+SEAL_HEADER = ("Structure", "Duct", "Route", "Position", "Inside (mm)", "Cables", "Seal",
+               "Projection (mm)")  # fmt: skip
+
+
+def seal_schedule(site, structure: str | None = None) -> list[tuple]:
+    """The duct seal schedule: a row for each duct and innerduct end of a site's structures
+    (one, or every below-grade one), with the columns of ``SEAL_HEADER``.
+
+    Parameters
+    ----------
+    site
+        A ``spaces.site.Site``.
+    structure
+        A structure's tag (None: every below-grade structure).
+
+    Returns
+    -------
+    list[tuple]
+        The rows.
+    """
+    from .vault_hardware import seal
+
+    tags = [structure] if structure else [s.tag for s in site.structures if s.below_grade]
+    out = []
+    for tag in tags:
+        for e in duct_ends(site, tag):
+            out.append((tag, e.id, e.route, e.position, f"{e.inside_mm:.0f}",
+                        ", ".join(e.cables), seal(e.seal).label if e.seal else "open",
+                        f"{e.projection_mm:.0f}"))  # fmt: skip
+    return out
+
+
+def seal_details(*, wall_mm: float = 152.4, duct_mm: float = 114.3,
+                 title: str = "Duct end seals"):  # fmt: skip
+    """The typical duct end details, each a section through a wall at a duct, inside face to
+    the right, dimensioned: an empty duct closed by a plug, a duct round one cable closed by a
+    cable seal, a duct round several cables closed by a multi-cable transit seal, and a duct
+    with innerducts, cut back and folded so the duct is sealed round them, each innerduct
+    plugged or sealed round its cable and standing out no more than the rule allows.
+
+    Parameters
+    ----------
+    wall_mm
+        The wall's thickness as drawn.
+    duct_mm
+        The duct's outside diameter as drawn.
+    title
+        The drawing's title.
+
+    Returns
+    -------
+    Drawing
+        The details, in mm, side by side.
+
+    >>> [t.text for t in seal_details().items if getattr(t, "text", "").startswith("Detail")]
+    ['Detail 1: empty duct', 'Detail 2: one cable', 'Detail 3: several cables', \
+'Detail 4: innerducts']
+    """
+    from ..draw import INK, MUTED, Dim, Drawing, Line, Rect, Text
+    from .vault_hardware import IN_MM, rule, seal
+
+    font = duct_mm / 5
+    small = font * 0.8
+    stub = duct_mm * 2.2  # duct drawn this far into the soil, outside the wall
+    room = duct_mm * 2.0  # space drawn inside the structure
+    panel = stub + wall_mm + room + font * 4
+    proj = rule().max_projection_in * IN_MM
+    d = Drawing(view=(0, 0, 1, 1), units="mm", stroke=font / 25, font=font, title=title)
+    d.add(Text(0, -font * 3.2, title, font * 1.2, anchor="start", color=INK))
+    concrete, duct_fill, seal_fill, cable = "#ecebe6", "#ffffff", "#3b4450", "#1f6fb2"
+    cases = [
+        ("Detail 1: empty duct", "duct-plug", 0, 0),
+        ("Detail 2: one cable", "cable-seal", 1, 0),
+        ("Detail 3: several cables", "multi-cable-seal", 3, 0),
+        ("Detail 4: innerducts", "innerduct-seal", 0, 3),
+    ]
+    h = duct_mm * 2.4
+    for i, (name, slug, n, inner) in enumerate(cases):
+        x0 = i * panel
+        face = x0 + stub + wall_mm  # the wall's inside face
+        cy = h / 2
+        d.add(Rect(x0 + stub, 0, wall_mm, h, fill=concrete, stroke=INK, width=font / 10))
+        d.add(Text(x0 + stub + wall_mm / 2, -font * 0.5, "Wall", small, color=MUTED))
+        d.add(Text(x0 + stub / 2, -font * 0.5, "Outside", small, color=MUTED))
+        d.add(Text(face + room / 2, -font * 0.5, "Inside", small, color=MUTED))
+        top, bot = cy - duct_mm / 2, cy + duct_mm / 2
+        d.add(Rect(x0, top, stub + wall_mm, duct_mm, fill=duct_fill, stroke=INK,
+                   width=font / 12))  # fmt: skip
+        sl = seal(slug)
+        if inner:
+            # innerducts run through the duct and stand out past the face, cut back to ``proj``
+            gap = duct_mm / (inner + 1)
+            for k in range(inner):
+                y = top + gap * (k + 1)
+                r = gap * 0.35
+                d.add(Rect(x0, y - r, stub + wall_mm + proj, 2 * r, fill="#f7d9a8", stroke=INK,
+                           width=font / 16))  # fmt: skip
+                plug = k > 0
+                d.add(Rect(face + proj - font * 0.5, y - r, font * 0.5, 2 * r,
+                           fill=seal_fill if plug else "#6b7686", stroke="none"))  # fmt: skip
+                if not plug:
+                    d.add(Line(x0, y, face + room * 0.9, y, stroke=cable, width=font / 5))
+            d.add(Rect(face - font * 0.8, top, font * 0.8, duct_mm, fill=seal_fill, stroke="none",
+                       title=sl.label))  # fmt: skip
+            d.add(Dim(face, top, face + proj, top, f"{proj:.0f} max", offset=font * 1.4,
+                      size=small))  # fmt: skip
+            note = (
+                f"{sl.label} round the innerducts,\neach innerduct plugged\n"
+                "or sealed round its cable"
+            )
+        else:
+            for k in range(n):
+                y = top + duct_mm * (k + 1) / (n + 1)
+                d.add(Line(x0, y, face + room * 0.9, y, stroke=cable, width=font / 5))
+            d.add(Rect(face - font * 0.8, top, font * 0.8, duct_mm, fill=seal_fill,
+                       stroke="none", title=sl.label))  # fmt: skip
+            note = sl.label
+        d.add(Dim(x0 + stub, h, face, h, f"{wall_mm:.0f}", offset=-font * 1.2, size=small))
+        d.add(Dim(x0 + font, top, x0 + font, bot, f"{duct_mm:.0f}", offset=-font * 0.9,
+                  vertical=True, size=small))  # fmt: skip
+        d.add(Text(x0, h + font * 3.6, name, font, anchor="start", color=INK))
+        d.add(Text(x0, h + font * 4.4, note, small, anchor="start", valign="top", color=MUTED))
+    d.view = (-font * 3, -font * 5, panel * len(cases) + font * 2, h + font * 12)
+    return d
+
+
+def seal_assembly(site, structure: str):
+    """The seals of a structure's duct ends as a ``parts.assembly.AssemblyType``, for a bill
+    of materials: one line for each seal, counted over ``duct_ends``. None where it has no
+    sealed ends.
+
+    Parameters
+    ----------
+    site
+        A ``spaces.site.Site``.
+    structure
+        The tag of one of its below-grade structures.
+    """
+    from ..parts.assembly import AssemblyType, PartType
+    from ..parts.assembly import Line as PartLine
+    from .vault_hardware import seal
+
+    counts: dict[str, int] = {}
+    for e in duct_ends(site, structure):
+        if e.seal:
+            counts[e.seal] = counts.get(e.seal, 0) + 1
+    if not counts:
+        return None
+    lines = []
+    for slug, n in counts.items():
+        sl = seal(slug)
+        lines.append(PartLine(PartType(f"generic:{slug}", sl.label, "seal", "hardware",
+                                       source=sl.source), n))  # fmt: skip
+    return AssemblyType(f"generic:duct-seals-{structure.lower()}", f"{structure} duct seals",
+                        "duct-seals", tuple(lines), level="accessory")  # fmt: skip

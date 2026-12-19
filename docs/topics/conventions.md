@@ -247,6 +247,27 @@ A fictional base map grows the way real towns did (a core grid with alleys, an a
 - **Data:** `data/towns.toml`
 - **Source:** ictdesign design convention (designer review, 2026-12-18): a curved grid route plan is a cheat; lay towns out as mid-Atlantic towns grew
 
+### butterfly-ducts-in-walls
+
+A butterfly draws every duct inside the wall it comes in through, at its depth below the ceiling, with its window round it; labels too long for the wall are listed beside the drawing instead.
+
+- **Basis:** convention, reported as error by default
+- **Applies to:** butterfly
+- **Exceptions:** Ducts may be drawn larger than true size to hold their names, and a bank too large for its wall is squeezed to fit.
+- **Enforced by:** `tests/test_site_plan.py::test_butterfly_keeps_every_duct_inside_its_wall_and_lists_the_cables_below`, `tests/test_penetrations.py::test_the_butterfly_draws_each_window_round_its_ducts`
+- **Source:** ictdesign design convention (designer review, 2026-12-17): ducts drawn outside a butterfly's walls
+
+### vault-windows-clear
+
+A vault wall's windows (knockouts) sit their edge distance from corners, the ceiling, the floor and each other, hold their ducts with a margin, and are kept clear of racks and closure brackets; cables turning in through them stay out of the entry under the cover and the working space in front of the racks.
+
+- **Basis:** convention, reported as warning by default
+- **Applies to:** vault
+- **Exceptions:** A structure with no windows is cored in the field, and only its ducts' room to bend and their sweep are checked.
+- **Enforced by:** `ictdesign.pathways.penetrations.check`, `ictdesign.pathways.vault_hardware.check`
+- **Data:** `data/vault_hardware.toml`
+- **Source:** ictdesign design convention (designer review, 2026-12-17): knockout placement coordinates penetrations, racks, cable routes and work-area risks
+
 ## Cabling
 
 ### dimensioned-bends

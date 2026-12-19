@@ -6,6 +6,7 @@
 # [[rack]]: a cable rack by its length, with the pitch of its arm slots, how far apart its
 # anchors are, and its width as drawn. [[arm]]: a rack arm by its length (how far it reaches
 # off the wall) and the load it is rated to carry at its tip. [[part]]: one other piece.
+# [[seal]]: what closes a duct end (below).
 # [[rule]]: planning limits a racking, and the windows (knockouts) in a structure's walls, are
 # checked against.
 #
@@ -116,4 +117,36 @@ min_closure_clear_in = 6
 min_window_edge_in = 6
 window_margin_in = 3
 work_zone_in = 30
-source = "Typical utility and telecom practice for racking maintenance holes and vaults: racks no more than about 3 ft apart, arms at least 3 in apart, 6 in clear round a closure; precast makers keep knockouts about 6 in from corners, the roof and the floor, sized about 3 in round the duct bank; about 30 in of working space kept clear in front of racked cables and closures; needs validation"
+max_projection_in = 2
+source = "Typical utility and telecom practice for racking maintenance holes and vaults: racks no more than about 3 ft apart, arms at least 3 in apart, 6 in clear round a closure; precast makers keep knockouts about 6 in from corners, the roof and the floor, sized about 3 in round the duct bank; about 30 in of working space kept clear in front of racked cables and closures; rigid innerduct standing no more than about 2 in out from the wall; needs validation"
+
+# [[seal]]: what closes a duct end at the inside face of a structure's wall against water and
+# gas: a plug in an empty duct or innerduct, a seal round one cable, a multi-cable seal round
+# up to max_cables, or a seal round the innerducts in a duct (the innerducts cut and folded back
+# so the outer duct can be sealed). Generic, as makers' duct sealing catalogs list them.
+
+[[seal]]
+slug = "duct-plug"
+label = "duct plug"
+kind = "plug"
+source = "Generic: expanding plug that closes an empty duct or innerduct, as makers' duct sealing catalogs list it; needs validation"
+
+[[seal]]
+slug = "cable-seal"
+label = "cable seal"
+kind = "cable"
+max_cables = 1
+source = "Generic: split seal that closes a duct or innerduct round one cable, as makers' duct sealing catalogs list it; needs validation"
+
+[[seal]]
+slug = "multi-cable-seal"
+label = "multi-cable transit seal"
+kind = "multi-cable"
+max_cables = 4
+source = "Generic: multi-cable transit seal for a duct carrying up to four cables, as makers' duct sealing catalogs list it; needs validation"
+
+[[seal]]
+slug = "innerduct-seal"
+label = "innerduct seal"
+kind = "innerduct"
+source = "Generic: seal that closes a duct round the innerducts placed in it, with the innerducts cut and folded back, as makers' duct sealing catalogs list it; needs validation"

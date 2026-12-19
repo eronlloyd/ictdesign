@@ -75,6 +75,10 @@ __all__ = [
     "vault_parts",
     "vault_part",
     "rule",
+    "SEAL_KINDS",
+    "Seal",
+    "seals",
+    "seal",
     "Cable",
     "Level",
     "ClosureMount",
@@ -227,7 +231,8 @@ class Rule:
     ``min_closure_clear_in`` clear round a closure; and those ``pathways.penetrations`` checks
     a structure's windows against: each at least ``min_window_edge_in`` from a corner, the
     ceiling, the floor and the next window, ``window_margin_in`` round the ducts it lets in,
-    and the ``work_zone_in`` in front of a racked wall kept free of cables turning in."""
+    and the ``work_zone_in`` in front of a racked wall kept free of cables turning in; and a
+    duct or innerduct end standing at most ``max_projection_in`` out from the wall."""
 
     slug: str
     max_rack_spacing_in: float
@@ -237,6 +242,7 @@ class Rule:
     min_window_edge_in: float = 6.0
     window_margin_in: float = 3.0
     work_zone_in: float = 30.0
+    max_projection_in: float = 2.0
 
 
 @cache
@@ -290,6 +296,7 @@ def _rules() -> dict[str, Rule]:
             float(r["min_window_edge_in"]),
             float(r["window_margin_in"]),
             float(r["work_zone_in"]),
+            float(r["max_projection_in"]),
         )
         for r in data.rows("vault_hardware", "rule")
     }
@@ -388,6 +395,56 @@ def rule(slug: str = "typical") -> Rule:
         return _rules()[slug]
     except KeyError:
         raise VaultHardwareError(f"No racking rule {slug!r}.") from None
+
+
+SEAL_KINDS = ("plug", "cable", "multi-cable", "innerduct")
+
+
+@dataclass(frozen=True, slots=True)
+class Seal:
+    """A seal that closes a duct end at the inside face of a wall: its ``kind`` (one of
+    ``SEAL_KINDS``: a ``plug`` closes an empty duct or innerduct, a ``cable`` or
+    ``multi-cable`` seal closes one round up to ``max_cables``, an ``innerduct`` seal closes a
+    duct round its innerducts)."""
+
+    slug: str
+    label: str
+    kind: str
+    max_cables: int
+    source: str
+
+
+@cache
+def _seals() -> dict[str, Seal]:
+    return {
+        r["slug"]: Seal(
+            r["slug"], r["label"], r["kind"], int(r.get("max_cables", 0)), r["source"]
+        )  # fmt: skip
+        for r in data.rows("vault_hardware", "seal")
+    }
+
+
+def seals() -> tuple[Seal, ...]:
+    """Every seal of ``data/vault_hardware.toml``.
+
+    >>> [s.slug for s in seals()]
+    ['duct-plug', 'cable-seal', 'multi-cable-seal', 'innerduct-seal']
+    """
+    return tuple(_seals().values())
+
+
+def seal(slug: str) -> Seal:
+    """A seal by its slug.
+
+    >>> seal("multi-cable-seal").max_cables
+    4
+    """
+    try:
+        return _seals()[slug]
+    except KeyError:
+        raise VaultHardwareError(
+            f"No seal {slug!r}. {suggest(slug, list(_seals()))}".strip()
+        ) from None
 
 
 # The racking ---------------------------------------------------------------------------
