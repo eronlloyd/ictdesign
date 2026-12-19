@@ -186,3 +186,73 @@ fibers = 16
 connector = "MPO-16"
 reach_m = { smf = 500 }
 source = "IEEE Std 802.3df-2024, 800GBASE-DR8 (eight lanes of the 100 Gb/s per lane DR PMD); needs validation (#82)"
+
+# [[code]]: what the letters after BASE- in an Ethernet PHY's name stand for, by the naming
+# convention of IEEE 802.3 Clause 1.2.3 (physical layer and media notation), by reference. medium
+# is what carries it; reach_m the nominal reach the letter stands for (the PMD's own clause
+# gives the true operating range, so a code's reach is a guide, not a limit). A digit after the
+# letters is the number of lanes (4 = four lanes, on four fibers each way or four wavelengths),
+# as in 400GBASE-DR4.
+
+[[code]]
+code = "T"
+meaning = "twisted pair"
+medium = "copper"
+reach_m = 100
+source = "IEEE Std 802.3-2022, Clause 1.2.3 PHY notation (T: twisted-pair copper), by reference; reach from Clauses 40, 55 and 113 (needs validation, #82)"
+
+[[code]]
+code = "CR"
+meaning = "copper, twinaxial cable"
+medium = "copper"
+reach_m = 5
+source = "IEEE Std 802.3-2022, Clause 1.2.3 PHY notation (C: copper twinax), by reference; nominal reach about 3 to 5 m (needs validation, #82)"
+
+[[code]]
+code = "KR"
+meaning = "backplane"
+medium = "copper"
+reach_m = 1
+source = "IEEE Std 802.3-2022, Clause 1.2.3 PHY notation (K: backplane), by reference; nominal reach about 1 m of backplane (needs validation, #82)"
+
+[[code]]
+code = "SR"
+meaning = "short reach, multimode"
+medium = "multimode fiber"
+reach_m = 100
+source = "IEEE Std 802.3-2022, Clause 1.2.3 PHY notation (S: short wavelength, multimode), by reference; nominal 70 to 400 m by rate and fiber (needs validation, #82)"
+
+[[code]]
+code = "DR"
+meaning = "data center reach, single-mode"
+medium = "single-mode fiber"
+reach_m = 500
+source = "IEEE Std 802.3-2022, Clause 1.2.3 PHY notation (D: 500 m), by reference (needs validation, #82)"
+
+[[code]]
+code = "FR"
+meaning = "far reach (2 km), single-mode"
+medium = "single-mode fiber"
+reach_m = 2000
+source = "IEEE Std 802.3-2022, Clause 1.2.3 PHY notation (F: 2 km), by reference (needs validation, #82)"
+
+[[code]]
+code = "LR"
+meaning = "long reach (10 km), single-mode"
+medium = "single-mode fiber"
+reach_m = 10000
+source = "IEEE Std 802.3-2022, Clause 1.2.3 PHY notation (L: 10 km), by reference (needs validation, #82)"
+
+[[code]]
+code = "ER"
+meaning = "extended reach (30 to 40 km), single-mode"
+medium = "single-mode fiber"
+reach_m = 40000
+source = "IEEE Std 802.3-2022, Clause 1.2.3 PHY notation (E: 30 or 40 km), by reference (needs validation, #82)"
+
+[[code]]
+code = "ZR"
+meaning = "80 km and beyond, single-mode, usually coherent DWDM"
+medium = "single-mode fiber"
+reach_m = 80000
+source = "IEEE Std 802.3-2022 Clause 1.2.3 and IEEE 802.3cw (400GBASE-ZR, 80 km), by reference (needs validation, #82)"

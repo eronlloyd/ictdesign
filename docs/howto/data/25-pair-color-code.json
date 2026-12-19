@@ -1,0 +1,303 @@
+{
+  "sheet": "25-pair-color-code",
+  "title": "25-pair color code and RJ21 pins",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.3",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.3",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "Standard 25-pair telephone cable color code (tip colors), ANSI/ICEA S-80-576, as Wikipedia, 25-pair color code, summarizes it; by reference (needs validation, #417)",
+    "RJ21X (USOC) 50-position connector: pair n's ring on pin n and tip on pin 25 + n, FCC 47 CFR Part 68 Subpart F, as Wikipedia, Registered jack, summarizes it; by reference (needs validation, #417)"
+  ],
+  "verify": [
+    "ANSI/ICEA S-80-576 color code; FCC 47 CFR Part 68 (RJ21X) (#417)"
+  ],
+  "tables": [
+    {
+      "name": "pairs",
+      "title": "25-pair color code",
+      "fields": [
+        {
+          "name": "pair",
+          "label": "Pair",
+          "unit": ""
+        },
+        {
+          "name": "tip",
+          "label": "Tip",
+          "unit": ""
+        },
+        {
+          "name": "ring",
+          "label": "Ring",
+          "unit": ""
+        },
+        {
+          "name": "tip_pin",
+          "label": "RJ21 tip pin",
+          "unit": ""
+        },
+        {
+          "name": "ring_pin",
+          "label": "RJ21 ring pin",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "pair-1",
+          "path": "25-pair-color-code/pair-1",
+          "pair": 1,
+          "tip": "white",
+          "ring": "blue",
+          "tip_pin": 26,
+          "ring_pin": 1,
+          "source": "Standard 25-pair telephone cable color code (tip colors), ANSI/ICEA S-80-576, as Wikipedia, 25-pair color code, summarizes it; by reference (needs validation, #417); RJ21X (USOC) 50-position connector: pair n's ring on pin n and tip on pin 25 + n, FCC 47 CFR Part 68 Subpart F, as Wikipedia, Registered jack, summarizes it; by reference (needs validation, #417)"
+        },
+        {
+          "id": "pair-2",
+          "path": "25-pair-color-code/pair-2",
+          "pair": 2,
+          "tip": "white",
+          "ring": "orange",
+          "tip_pin": 27,
+          "ring_pin": 2,
+          "source": "Standard 25-pair telephone cable color code (tip colors), ANSI/ICEA S-80-576, as Wikipedia, 25-pair color code, summarizes it; by reference (needs validation, #417); RJ21X (USOC) 50-position connector: pair n's ring on pin n and tip on pin 25 + n, FCC 47 CFR Part 68 Subpart F, as Wikipedia, Registered jack, summarizes it; by reference (needs validation, #417)"
+        },
+        {
+          "id": "pair-3",
+          "path": "25-pair-color-code/pair-3",
+          "pair": 3,
+          "tip": "white",
+          "ring": "green",
+          "tip_pin": 28,
+          "ring_pin": 3,
+          "source": "Standard 25-pair telephone cable color code (tip colors), ANSI/ICEA S-80-576, as Wikipedia, 25-pair color code, summarizes it; by reference (needs validation, #417); RJ21X (USOC) 50-position connector: pair n's ring on pin n and tip on pin 25 + n, FCC 47 CFR Part 68 Subpart F, as Wikipedia, Registered jack, summarizes it; by reference (needs validation, #417)"
+        },
+        {
+          "id": "pair-4",
+          "path": "25-pair-color-code/pair-4",
+          "pair": 4,
+          "tip": "white",
+          "ring": "brown",
+          "tip_pin": 29,
+          "ring_pin": 4,
+          "source": "Standard 25-pair telephone cable color code (tip colors), ANSI/ICEA S-80-576, as Wikipedia, 25-pair color code, summarizes it; by reference (needs validation, #417); RJ21X (USOC) 50-position connector: pair n's ring on pin n and tip on pin 25 + n, FCC 47 CFR Part 68 Subpart F, as Wikipedia, Registered jack, summarizes it; by reference (needs validation, #417)"
+        },
+        {
+          "id": "pair-5",
+          "path": "25-pair-color-code/pair-5",
+          "pair": 5,
+          "tip": "white",
+          "ring": "slate",
+          "tip_pin": 30,
+          "ring_pin": 5,
+          "source": "Standard 25-pair telephone cable color code (tip colors), ANSI/ICEA S-80-576, as Wikipedia, 25-pair color code, summarizes it; by reference (needs validation, #417); RJ21X (USOC) 50-position connector: pair n's ring on pin n and tip on pin 25 + n, FCC 47 CFR Part 68 Subpart F, as Wikipedia, Registered jack, summarizes it; by reference (needs validation, #417)"
+        },
+        {
+          "id": "pair-6",
+          "path": "25-pair-color-code/pair-6",
+          "pair": 6,
+          "tip": "red",
+          "ring": "blue",
+          "tip_pin": 31,
+          "ring_pin": 6,
+          "source": "Standard 25-pair telephone cable color code (tip colors), ANSI/ICEA S-80-576, as Wikipedia, 25-pair color code, summarizes it; by reference (needs validation, #417); RJ21X (USOC) 50-position connector: pair n's ring on pin n and tip on pin 25 + n, FCC 47 CFR Part 68 Subpart F, as Wikipedia, Registered jack, summarizes it; by reference (needs validation, #417)"
+        },
+        {
+          "id": "pair-7",
+          "path": "25-pair-color-code/pair-7",
+          "pair": 7,
+          "tip": "red",
+          "ring": "orange",
+          "tip_pin": 32,
+          "ring_pin": 7,
+          "source": "Standard 25-pair telephone cable color code (tip colors), ANSI/ICEA S-80-576, as Wikipedia, 25-pair color code, summarizes it; by reference (needs validation, #417); RJ21X (USOC) 50-position connector: pair n's ring on pin n and tip on pin 25 + n, FCC 47 CFR Part 68 Subpart F, as Wikipedia, Registered jack, summarizes it; by reference (needs validation, #417)"
+        },
+        {
+          "id": "pair-8",
+          "path": "25-pair-color-code/pair-8",
+          "pair": 8,
+          "tip": "red",
+          "ring": "green",
+          "tip_pin": 33,
+          "ring_pin": 8,
+          "source": "Standard 25-pair telephone cable color code (tip colors), ANSI/ICEA S-80-576, as Wikipedia, 25-pair color code, summarizes it; by reference (needs validation, #417); RJ21X (USOC) 50-position connector: pair n's ring on pin n and tip on pin 25 + n, FCC 47 CFR Part 68 Subpart F, as Wikipedia, Registered jack, summarizes it; by reference (needs validation, #417)"
+        },
+        {
+          "id": "pair-9",
+          "path": "25-pair-color-code/pair-9",
+          "pair": 9,
+          "tip": "red",
+          "ring": "brown",
+          "tip_pin": 34,
+          "ring_pin": 9,
+          "source": "Standard 25-pair telephone cable color code (tip colors), ANSI/ICEA S-80-576, as Wikipedia, 25-pair color code, summarizes it; by reference (needs validation, #417); RJ21X (USOC) 50-position connector: pair n's ring on pin n and tip on pin 25 + n, FCC 47 CFR Part 68 Subpart F, as Wikipedia, Registered jack, summarizes it; by reference (needs validation, #417)"
+        },
+        {
+          "id": "pair-10",
+          "path": "25-pair-color-code/pair-10",
+          "pair": 10,
+          "tip": "red",
+          "ring": "slate",
+          "tip_pin": 35,
+          "ring_pin": 10,
+          "source": "Standard 25-pair telephone cable color code (tip colors), ANSI/ICEA S-80-576, as Wikipedia, 25-pair color code, summarizes it; by reference (needs validation, #417); RJ21X (USOC) 50-position connector: pair n's ring on pin n and tip on pin 25 + n, FCC 47 CFR Part 68 Subpart F, as Wikipedia, Registered jack, summarizes it; by reference (needs validation, #417)"
+        },
+        {
+          "id": "pair-11",
+          "path": "25-pair-color-code/pair-11",
+          "pair": 11,
+          "tip": "black",
+          "ring": "blue",
+          "tip_pin": 36,
+          "ring_pin": 11,
+          "source": "Standard 25-pair telephone cable color code (tip colors), ANSI/ICEA S-80-576, as Wikipedia, 25-pair color code, summarizes it; by reference (needs validation, #417); RJ21X (USOC) 50-position connector: pair n's ring on pin n and tip on pin 25 + n, FCC 47 CFR Part 68 Subpart F, as Wikipedia, Registered jack, summarizes it; by reference (needs validation, #417)"
+        },
+        {
+          "id": "pair-12",
+          "path": "25-pair-color-code/pair-12",
+          "pair": 12,
+          "tip": "black",
+          "ring": "orange",
+          "tip_pin": 37,
+          "ring_pin": 12,
+          "source": "Standard 25-pair telephone cable color code (tip colors), ANSI/ICEA S-80-576, as Wikipedia, 25-pair color code, summarizes it; by reference (needs validation, #417); RJ21X (USOC) 50-position connector: pair n's ring on pin n and tip on pin 25 + n, FCC 47 CFR Part 68 Subpart F, as Wikipedia, Registered jack, summarizes it; by reference (needs validation, #417)"
+        },
+        {
+          "id": "pair-13",
+          "path": "25-pair-color-code/pair-13",
+          "pair": 13,
+          "tip": "black",
+          "ring": "green",
+          "tip_pin": 38,
+          "ring_pin": 13,
+          "source": "Standard 25-pair telephone cable color code (tip colors), ANSI/ICEA S-80-576, as Wikipedia, 25-pair color code, summarizes it; by reference (needs validation, #417); RJ21X (USOC) 50-position connector: pair n's ring on pin n and tip on pin 25 + n, FCC 47 CFR Part 68 Subpart F, as Wikipedia, Registered jack, summarizes it; by reference (needs validation, #417)"
+        },
+        {
+          "id": "pair-14",
+          "path": "25-pair-color-code/pair-14",
+          "pair": 14,
+          "tip": "black",
+          "ring": "brown",
+          "tip_pin": 39,
+          "ring_pin": 14,
+          "source": "Standard 25-pair telephone cable color code (tip colors), ANSI/ICEA S-80-576, as Wikipedia, 25-pair color code, summarizes it; by reference (needs validation, #417); RJ21X (USOC) 50-position connector: pair n's ring on pin n and tip on pin 25 + n, FCC 47 CFR Part 68 Subpart F, as Wikipedia, Registered jack, summarizes it; by reference (needs validation, #417)"
+        },
+        {
+          "id": "pair-15",
+          "path": "25-pair-color-code/pair-15",
+          "pair": 15,
+          "tip": "black",
+          "ring": "slate",
+          "tip_pin": 40,
+          "ring_pin": 15,
+          "source": "Standard 25-pair telephone cable color code (tip colors), ANSI/ICEA S-80-576, as Wikipedia, 25-pair color code, summarizes it; by reference (needs validation, #417); RJ21X (USOC) 50-position connector: pair n's ring on pin n and tip on pin 25 + n, FCC 47 CFR Part 68 Subpart F, as Wikipedia, Registered jack, summarizes it; by reference (needs validation, #417)"
+        },
+        {
+          "id": "pair-16",
+          "path": "25-pair-color-code/pair-16",
+          "pair": 16,
+          "tip": "yellow",
+          "ring": "blue",
+          "tip_pin": 41,
+          "ring_pin": 16,
+          "source": "Standard 25-pair telephone cable color code (tip colors), ANSI/ICEA S-80-576, as Wikipedia, 25-pair color code, summarizes it; by reference (needs validation, #417); RJ21X (USOC) 50-position connector: pair n's ring on pin n and tip on pin 25 + n, FCC 47 CFR Part 68 Subpart F, as Wikipedia, Registered jack, summarizes it; by reference (needs validation, #417)"
+        },
+        {
+          "id": "pair-17",
+          "path": "25-pair-color-code/pair-17",
+          "pair": 17,
+          "tip": "yellow",
+          "ring": "orange",
+          "tip_pin": 42,
+          "ring_pin": 17,
+          "source": "Standard 25-pair telephone cable color code (tip colors), ANSI/ICEA S-80-576, as Wikipedia, 25-pair color code, summarizes it; by reference (needs validation, #417); RJ21X (USOC) 50-position connector: pair n's ring on pin n and tip on pin 25 + n, FCC 47 CFR Part 68 Subpart F, as Wikipedia, Registered jack, summarizes it; by reference (needs validation, #417)"
+        },
+        {
+          "id": "pair-18",
+          "path": "25-pair-color-code/pair-18",
+          "pair": 18,
+          "tip": "yellow",
+          "ring": "green",
+          "tip_pin": 43,
+          "ring_pin": 18,
+          "source": "Standard 25-pair telephone cable color code (tip colors), ANSI/ICEA S-80-576, as Wikipedia, 25-pair color code, summarizes it; by reference (needs validation, #417); RJ21X (USOC) 50-position connector: pair n's ring on pin n and tip on pin 25 + n, FCC 47 CFR Part 68 Subpart F, as Wikipedia, Registered jack, summarizes it; by reference (needs validation, #417)"
+        },
+        {
+          "id": "pair-19",
+          "path": "25-pair-color-code/pair-19",
+          "pair": 19,
+          "tip": "yellow",
+          "ring": "brown",
+          "tip_pin": 44,
+          "ring_pin": 19,
+          "source": "Standard 25-pair telephone cable color code (tip colors), ANSI/ICEA S-80-576, as Wikipedia, 25-pair color code, summarizes it; by reference (needs validation, #417); RJ21X (USOC) 50-position connector: pair n's ring on pin n and tip on pin 25 + n, FCC 47 CFR Part 68 Subpart F, as Wikipedia, Registered jack, summarizes it; by reference (needs validation, #417)"
+        },
+        {
+          "id": "pair-20",
+          "path": "25-pair-color-code/pair-20",
+          "pair": 20,
+          "tip": "yellow",
+          "ring": "slate",
+          "tip_pin": 45,
+          "ring_pin": 20,
+          "source": "Standard 25-pair telephone cable color code (tip colors), ANSI/ICEA S-80-576, as Wikipedia, 25-pair color code, summarizes it; by reference (needs validation, #417); RJ21X (USOC) 50-position connector: pair n's ring on pin n and tip on pin 25 + n, FCC 47 CFR Part 68 Subpart F, as Wikipedia, Registered jack, summarizes it; by reference (needs validation, #417)"
+        },
+        {
+          "id": "pair-21",
+          "path": "25-pair-color-code/pair-21",
+          "pair": 21,
+          "tip": "violet",
+          "ring": "blue",
+          "tip_pin": 46,
+          "ring_pin": 21,
+          "source": "Standard 25-pair telephone cable color code (tip colors), ANSI/ICEA S-80-576, as Wikipedia, 25-pair color code, summarizes it; by reference (needs validation, #417); RJ21X (USOC) 50-position connector: pair n's ring on pin n and tip on pin 25 + n, FCC 47 CFR Part 68 Subpart F, as Wikipedia, Registered jack, summarizes it; by reference (needs validation, #417)"
+        },
+        {
+          "id": "pair-22",
+          "path": "25-pair-color-code/pair-22",
+          "pair": 22,
+          "tip": "violet",
+          "ring": "orange",
+          "tip_pin": 47,
+          "ring_pin": 22,
+          "source": "Standard 25-pair telephone cable color code (tip colors), ANSI/ICEA S-80-576, as Wikipedia, 25-pair color code, summarizes it; by reference (needs validation, #417); RJ21X (USOC) 50-position connector: pair n's ring on pin n and tip on pin 25 + n, FCC 47 CFR Part 68 Subpart F, as Wikipedia, Registered jack, summarizes it; by reference (needs validation, #417)"
+        },
+        {
+          "id": "pair-23",
+          "path": "25-pair-color-code/pair-23",
+          "pair": 23,
+          "tip": "violet",
+          "ring": "green",
+          "tip_pin": 48,
+          "ring_pin": 23,
+          "source": "Standard 25-pair telephone cable color code (tip colors), ANSI/ICEA S-80-576, as Wikipedia, 25-pair color code, summarizes it; by reference (needs validation, #417); RJ21X (USOC) 50-position connector: pair n's ring on pin n and tip on pin 25 + n, FCC 47 CFR Part 68 Subpart F, as Wikipedia, Registered jack, summarizes it; by reference (needs validation, #417)"
+        },
+        {
+          "id": "pair-24",
+          "path": "25-pair-color-code/pair-24",
+          "pair": 24,
+          "tip": "violet",
+          "ring": "brown",
+          "tip_pin": 49,
+          "ring_pin": 24,
+          "source": "Standard 25-pair telephone cable color code (tip colors), ANSI/ICEA S-80-576, as Wikipedia, 25-pair color code, summarizes it; by reference (needs validation, #417); RJ21X (USOC) 50-position connector: pair n's ring on pin n and tip on pin 25 + n, FCC 47 CFR Part 68 Subpart F, as Wikipedia, Registered jack, summarizes it; by reference (needs validation, #417)"
+        },
+        {
+          "id": "pair-25",
+          "path": "25-pair-color-code/pair-25",
+          "pair": 25,
+          "tip": "violet",
+          "ring": "slate",
+          "tip_pin": 50,
+          "ring_pin": 25,
+          "source": "Standard 25-pair telephone cable color code (tip colors), ANSI/ICEA S-80-576, as Wikipedia, 25-pair color code, summarizes it; by reference (needs validation, #417); RJ21X (USOC) 50-position connector: pair n's ring on pin n and tip on pin 25 + n, FCC 47 CFR Part 68 Subpart F, as Wikipedia, Registered jack, summarizes it; by reference (needs validation, #417)"
+        }
+      ]
+    }
+  ]
+}
