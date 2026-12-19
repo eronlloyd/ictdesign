@@ -35,6 +35,7 @@ from typing import TYPE_CHECKING
 from .._compat import alias, keywords, renamed, renamed_args
 from ..errors import ICTDesignError
 from ..geometry.plan import Box, Point, bounding_box, box_inside, boxes_overlap, polygon_area, rect
+from ..precision import COINCIDENT_MM
 from ..problems import Problem as BaseProblem
 from .clearances import Clearance, zones
 from .rack_views import frame
@@ -144,8 +145,9 @@ class Grid:
         i1, j1 = self.cell(x1, y1)
         xs = [(i, self.origin_mm[0] + i * self.pitch_mm) for i in range(i0, i1 + 2)]
         ys = [(j, self.origin_mm[1] + j * self.py) for j in range(j0, j1 + 2)]
-        return ([(i, x) for i, x in xs if x0 - 1e-6 <= x <= x1 + 1e-6],
-                [(j, y) for j, y in ys if y0 - 1e-6 <= y <= y1 + 1e-6])  # fmt: skip
+        e = COINCIDENT_MM
+        return ([(i, x) for i, x in xs if x0 - e <= x <= x1 + e],
+                [(j, y) for j, y in ys if y0 - e <= y <= y1 + e])  # fmt: skip
 
 
 @dataclass(frozen=True, slots=True)

@@ -16,7 +16,11 @@ route (#534).
   within it of a limit is at the limit, so a fill that comes out at 40.000000000001 % of a
   40 % limit passes. Use ``within``, ``at_least`` and ``close``.
 * ``COINCIDENT_MM`` (1e-6 mm, a nanometer): two points this close are one point, in plans,
-  routes and solids.
+  routes, solids and drawings (``spaces``, ``pathways.routing``, ``draw``). Where geometry is
+  snapped, as wall openings, door swings, route crossings and section hits are, it is rounded to
+  ``GEOMETRY_DIGITS`` decimals of a millimeter (a micron), so that the same points compare equal.
+  Clash detection (#492) uses the same tolerance: two solids clash when they overlap by more than
+  ``COINCIDENT_MM``, so parts that only touch do not.
 * ``DIFF_TOLERANCE`` (0.01 drawing units, 10 µm in a drawing in mm): two drawn shapes this close
   are the same shape to ``draw.diff``.
 
@@ -58,6 +62,7 @@ PARALLEL = 1e-12  # a cross product this small means two directions are parallel
 SVG_DIGITS = 4  # decimals of a drawing unit in SVG coordinates
 STORE_DIGITS = 6  # decimals of a drawing unit in stored drawings (draw.store)
 IFC_DIGITS = 3  # decimals of a millimeter in IFC coordinates
+GEOMETRY_DIGITS = 3  # decimals of a millimeter plan and section geometry snaps to (a micron)
 IFC_CONTEXT_PRECISION = 1.0e-5  # IfcGeometricRepresentationContext.Precision
 
 # Decimals a quantity is reported to, by the unit suffix of its name (units in names).
@@ -111,6 +116,16 @@ def close(a: float, b: float, eps: float = EPS) -> bool:
 def coincident(p: tuple[float, ...], q: tuple[float, ...], tol_mm: float = COINCIDENT_MM) -> bool:
     """Whether two points (in mm) are one point."""
     return math.dist(p, q) <= tol_mm
+
+
+def snap(value_mm: float) -> float:
+    """``value_mm`` rounded to ``GEOMETRY_DIGITS`` decimals of a millimeter, as snapped geometry
+    is held.
+
+    >>> snap(1234.56789)
+    1234.568
+    """
+    return round(value_mm, GEOMETRY_DIGITS)
 
 
 def unit_of(name: str) -> str:

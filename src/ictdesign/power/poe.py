@@ -74,6 +74,7 @@ from functools import cache
 from .._compat import keywords
 from ..copper.poe import PoEError, Port, PseType, Switch, power_class, pse_type
 from ..data import rows
+from ..precision import within
 from .conductors import ConductorError, conductor, resistance_ohm
 
 __all__ = ["conductor_resistance_ohm", "pse_power_w", "allocated_w", "PortResult", "port",
@@ -254,7 +255,7 @@ def port(p: Port, pse: str | int = "Type 4") -> PortResult:
                           0.0, math.inf, (*problems, str(e)))  # fmt: skip
     current = sent / t.min_v
     per_set = current / sets
-    if not structural and per_set > t.max_current_a + 1e-9:
+    if not structural and not within(per_set, t.max_current_a):
         problems.append(
             f"{per_set:.3f} A per pair set is more than a {t.name} PSE's {t.max_current_a:g} A."
         )
@@ -591,7 +592,7 @@ def bundle(
     allowed = True
     if nec_applies(awg, per_conductor):
         limit = nec_ampacity_a(awg, cables, rating_c=rating_c, half_conductors=powered_pairs == 2)
-        allowed = per_conductor <= limit + 1e-9
+        allowed = within(per_conductor, limit)
     return BundleResult(cables, current_per_pair_a, powered_pairs, awg, inst, ambient_c,
                         rating_c, round(rise, 2), round(p, 4), limit, allowed)  # fmt: skip
 

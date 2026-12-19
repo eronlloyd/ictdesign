@@ -46,6 +46,7 @@ from typing import Literal
 
 from ..errors import ICTDesignError
 from ..geometry.plan import Point
+from ..precision import snap
 
 __all__ = [
     "OPENING_KINDS",
@@ -114,7 +115,7 @@ class Wall:
         t = distance_mm / length
         x = self.start[0] + t * (self.end[0] - self.start[0])
         y = self.start[1] + t * (self.end[1] - self.start[1])
-        return (round(x, 3), round(y, 3))
+        return (snap(x), snap(y))
 
 
 def walls(outline) -> tuple[Wall, ...]:
@@ -257,8 +258,8 @@ class WallOpening:
         for hinge, other in ends[: self.leaves]:
             closed = other if self.leaves == 1 else mid
             w = hypot(closed[0] - hinge[0], closed[1] - hinge[1])
-            open_ = (round(hinge[0] + nx * w, 3) + 0.0, round(hinge[1] + ny * w, 3) + 0.0)
-            out.append(Swing(hinge, (round(closed[0], 3), round(closed[1], 3)), open_))
+            open_ = (snap(hinge[0] + nx * w) + 0.0, snap(hinge[1] + ny * w) + 0.0)
+            out.append(Swing(hinge, (snap(closed[0]), snap(closed[1])), open_))
         return tuple(out)
 
 
@@ -276,7 +277,7 @@ def shared_run_mm(a: Wall, b: Wall, tol_mm: float = 1.0) -> float:
             return 0.0
         ts.append(ux * rx + uy * ry)
     lo, hi = max(0.0, min(ts)), min(length, max(ts))
-    return round(hi - lo, 3) if hi - lo > tol_mm else 0.0
+    return snap(hi - lo) if hi - lo > tol_mm else 0.0
 
 
 def plan_shapes(
