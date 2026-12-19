@@ -2,12 +2,17 @@
 
 import pytest
 
+from ictdesign.draw.anchors import anchors, check_connection, check_fit, slots
+from ictdesign.draw.svg import svg_file
 from ictdesign.network.topology import optic
 from ictdesign.optical.transceivers import (
     TransceiverError,
     bom,
+    cage_drawing,
     from_part_number,
     transceiver,
+    transceiver_assembly_drawing,
+    transceiver_drawing,
     transceivers,
 )
 from ictdesign.parts.formfactors import form_factor
@@ -117,3 +122,36 @@ def test_topology_optics_read_from_transceivers():
         o = optic(slug)
         assert tuple(o[k] for k in keys) == values, slug
         assert o["slug"] == slug and o["name"] and o["source"]
+
+
+# --- drawings (#364, step 3) ---
+
+
+def test_every_transceiver_draws():
+    for slug in transceivers():
+        assert b"<svg" in svg_file(transceiver_drawing(slug))
+        assert b"<svg" in svg_file(transceiver_assembly_drawing(slug))
+
+
+def test_drawing_carries_ports_and_kind():
+    d = transceiver_drawing("osfp-2x400gbase-dr4")
+    ports = anchors(d)
+    assert [a.anchor.connector for a in ports] == ["mpo-apc", "mpo-apc"]
+    assert all(a.anchor.gender == "female" for a in ports)
+    assert b'data-kind="osfp"' in svg_file(d)
+
+
+def test_qsfp28_does_not_fit_an_sfp28_cage():
+    [sfp] = slots(cage_drawing("sfp28"))
+    assert [p.kind for p in check_fit(sfp, "qsfp28")] == ["fit"]
+    assert check_fit(sfp, "sfp-plus") == []
+    cages = slots(cage_drawing("qsfp-dd", 4))
+    assert len(cages) == 4 and all(check_fit(c, "qsfp28") == [] for c in cages)
+
+
+def test_apc_cord_cannot_mate_a_upc_port():
+    [port] = anchors(transceiver_drawing("qsfp28-100gbase-sr4"))
+    [cord] = anchors(transceiver_assembly_drawing("qsfp112-400gbase-dr4"))
+    assert "polish" in [p.kind for p in check_connection(port, cord)]
+    [ok] = anchors(transceiver_assembly_drawing("qsfp28-100gbase-sr4"))
+    assert check_connection(port, ok) == []

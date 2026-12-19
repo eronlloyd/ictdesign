@@ -43,8 +43,9 @@ MEDIA = ("mmf", "smf")
 POLISHES = ("upc", "apc")
 CONNECTORS = ("lc", "sn", "cs", "mdc", "mpo", "mmc")
 
-__all__ = ["MEDIA", "POLISHES", "Transceiver", "TransceiverError", "bom", "from_part_number",
-           "transceiver", "transceivers"]  # fmt: skip
+__all__ = ["MEDIA", "POLISHES", "Transceiver", "TransceiverError", "bom", "cage_drawing",
+           "from_part_number", "port_connector", "transceiver", "transceiver_assembly_drawing",
+           "transceiver_drawing", "transceivers"]  # fmt: skip
 
 
 class TransceiverError(ICTDesignError, ValueError):
@@ -372,3 +373,189 @@ def bom(items: list[Transceiver]) -> list[tuple[int, str, str]]:
     for t in items:
         counts.setdefault(t.part_number, [0, t])[0] += 1
     return [(n, pn, t.describe()) for pn, (n, t) in counts.items()]
+
+
+# --- drawings (#364, step 3) -------------------------------------------------------------
+
+DIM_MM = 2.2  # dimension text
+LABEL_MM = 3.0
+
+
+def port_connector(t: Transceiver) -> str:
+    """The connector an anchor on the module's optical port names, with its polish
+    (``lc-upc``, ``mpo-apc``), as ``draw.anchors.check_connection`` reads it."""
+    return f"{t.connector}-{t.polish}"
+
+
+def _port_ys(t: Transceiver, width_mm: float) -> list[float]:
+    return [0.0] if t.ports == 1 else [-width_mm / 4, width_mm / 4]
+
+
+def _faces(t: Transceiver) -> list[tuple[float, float]]:
+    """Where each connector's face sits looking into the module, centered on (0, 0): duplex
+    LC, SN, CS and MDC receptacles side by side, MPOs one per port."""
+    from ..parts.plugs import plug
+
+    p = plug(t.connector)
+    n = t.connectors * t.ports
+    if t.connector == "lc" and t.fibers_per_connector == 2:
+        n *= 2  # a duplex LC port is two simplex LC receptacles
+    pitch = p.housing_w_mm + (1.75 if t.connector == "lc" else 1.0)
+    return [((k - (n - 1) / 2) * pitch, 0.0) for k in range(n)]
+
+
+def transceiver_drawing(t: Transceiver | str) -> object:
+    """A module to scale: its top view (front to the left) with an ``Anchor`` on each optical
+    port (connector and polish, gender female), its side view under it and its optical face
+    looking in, with the receptacles drawn by ``plug_face`` at the same scale (the lit fibers
+    of an MPO marked), the length, width and height dimensioned, and the module placed with
+    ``Meta.kind`` set to its form factor, so ``check_fit`` and ``check_connection`` work on it.
+
+    Parameters
+    ----------
+    t
+        The transceiver or its slug.
+
+    Returns
+    -------
+    Drawing
+        The drawing, in mm.
+
+    >>> d = transceiver_drawing("qsfp28-100gbase-sr4")
+    >>> from ictdesign.draw.anchors import anchors
+    >>> [(a.anchor.connector, a.anchor.gender) for a in anchors(d)]
+    [('mpo-upc', 'female')]
+    """
+    from ..draw import Anchor, Component, Dim, Drawing, Meta, Text, Use, translate
+    from ..parts.formfactors import MODULE_STYLES, form_factor, module_end, module_side, module_top
+    from ..parts.plugs import PART_STYLES, plug_face
+
+    t = transceiver(t) if isinstance(t, str) else t
+    f = form_factor(t.form_factor)
+    w, h, front, body = f.width_mm, f.height_mm, f.front_mm, f.in_cage_mm
+    nose = front * (0.45 if f.family == "sfp" else 0.4)
+    d = Drawing(units="mm", stroke=0.2, font=LABEL_MM, styles={**PART_STYLES, **MODULE_STYLES},
+                title=f"{t.name}: top, side and optical face")  # fmt: skip
+    ports = tuple(Anchor(f"port {k + 1}" if t.ports > 1 else "port", -nose, y, direction=180.0,
+                         connector=port_connector(t), gender="female",
+                         title=f"{t.name} optical port")
+                  for k, y in enumerate(_port_ys(t, w)))  # fmt: skip
+    top = Component(f"xcvr-top-{t.slug}", (Use(module_top(f.slug, port=False)), *ports),
+                    title=f"{t.name}, top view")  # fmt: skip
+    x0, y0 = front + 4, 16 + max(w, f.front_w_mm) / 2
+    meta = Meta(id=t.slug, kind=f.slug, data=(("part-number", t.part_number),
+                                               ("gbps", str(t.total_gbps))))  # fmt: skip
+    d.add(Text(0, 4, f"{t.name} · {t.part_number}", LABEL_MM + 0.6, anchor="start",
+               style="part-label"))  # fmt: skip
+    d.add(Use(top, translate(x0, y0), title=t.describe(), meta=meta))
+    d.add(Dim(x0 - front, y0 - w / 2 - 1, x0 + body, y0 - w / 2 - 1, f"{f.length_mm:g}", 2.5,
+              size=DIM_MM))  # fmt: skip
+    d.add(Dim(x0 + body + 6, y0 - w / 2, x0 + body + 6, y0 + w / 2, f"{w:g}", 2.5,
+              vertical=True, size=DIM_MM))  # fmt: skip
+    ys = y0 + max(w, f.front_w_mm) / 2 + 8 + h / 2
+    d.add(Use(module_side(f.slug), translate(x0, ys)))
+    d.add(Dim(x0 + body + 6, ys - h / 2, x0 + body + 6, ys + h / 2, f"{h:g}", 2.5,
+              vertical=True, size=DIM_MM))  # fmt: skip
+    xe = x0 + body + 22 + max(w, f.front_w_mm) / 2
+    d.add(Use(module_end(f.slug), translate(xe, y0)))
+    for x, y in _faces(t):
+        face = plug_face(t.connector, t.fibers_per_connector if t.connector == "mpo" else 0)
+        d.add(Use(face, translate(xe + x, y0 + y)))
+    d.add(Text(xe, y0 + max(w, f.front_w_mm) / 2 + 4, "Optical face", DIM_MM,
+               style="part-label"))  # fmt: skip
+    d.add(Text(x0 + body / 2, y0 + max(w, f.front_w_mm) / 2 + 4, "Top", DIM_MM,
+               style="part-label"))  # fmt: skip
+    d.add(Text(x0 + body / 2, ys + h / 2 + 5, "Side", DIM_MM, style="part-label"))
+    d.view = (-2, -2, xe + max(w, f.front_w_mm) / 2 + 20, ys + h / 2 + 10)
+    return d
+
+
+def cage_drawing(form_factor_slug: str, ports: int = 1, *, pitch_mm: float | None = None) -> object:
+    """A host's row of cages seen from the front: ``ports`` openings of a form factor side by
+    side, each a ``Slot`` accepting the form factor and every module that fits it (a QSFP28 in
+    a QSFP-DD cage), so ``check_fit`` refuses the rest.
+
+    Parameters
+    ----------
+    form_factor_slug
+        The cage's form factor.
+    ports
+        How many cages in the row.
+    pitch_mm
+        Center to center; the cage's width plus 2 mm by default.
+
+    Returns
+    -------
+    Drawing
+        The drawing, in mm.
+
+    >>> from ictdesign.draw.anchors import check_fit, slots
+    >>> [s] = slots(cage_drawing("qsfp-dd"))
+    >>> check_fit(s, "qsfp28"), [p.kind for p in check_fit(s, "osfp")]
+    ([], ['fit'])
+    """
+    from ..draw import Drawing, Rect, Slot, Text
+    from ..parts.formfactors import MODULE_STYLES, form_factor, form_factors
+
+    f = form_factor(form_factor_slug)
+    cw, ch = f.front_w_mm + 1.0, f.height_mm + 1.0
+    pitch = pitch_mm or cw + 2.0
+    takes = tuple(s for s in form_factors() if _fits(s, f.slug))
+    d = Drawing(units="mm", stroke=0.2, font=LABEL_MM, styles=MODULE_STYLES,
+                title=f"{ports} × {f.name} cage")  # fmt: skip
+    for k in range(ports):
+        x = k * pitch
+        d.add(Rect(x - 1.2, -1.2, cw + 2.4, ch + 2.4, rx=0.6, style="module-front"))
+        d.add(Rect(x, 0, cw, ch, rx=0.4, style="module-port"))
+        d.add(Slot(f"cage {k + 1}", x, 0, cw, ch, accepts=takes))
+        d.add(Text(x + cw / 2, ch + 4, str(k + 1), DIM_MM, style="part-label"))
+    d.view = (-3, -4, (ports - 1) * pitch + cw + 6, ch + 10)
+    return d
+
+
+def transceiver_assembly_drawing(t: Transceiver | str, cord_mm: float = 60.0) -> object:
+    """The module from above with its cord plugged in, the picture a catalog page shows: the
+    plug of the module's connector seated in each port and the cord leaving it, to scale, the
+    cord's end anchored (connector and polish, gender male) for ``check_connection``.
+
+    Parameters
+    ----------
+    t
+        The transceiver or its slug.
+    cord_mm
+        How much cord to draw.
+
+    Returns
+    -------
+    Drawing
+        The drawing, in mm.
+    """
+    from ..draw import Anchor, Drawing, Line, Style, Text, Transform, Use, translate
+    from ..parts.formfactors import MODULE_STYLES, form_factor, module_top
+    from ..parts.plugs import PART_STYLES, plug, plug_side, tone_for
+
+    t = transceiver(t) if isinstance(t, str) else t
+    f = form_factor(t.form_factor)
+    p = plug(t.connector)
+    nose = f.front_mm * (0.45 if f.family == "sfp" else 0.4)
+    reach = p.body_mm + p.boot_mm
+    x0 = reach + cord_mm + nose + 2
+    y0 = 8 + f.width_mm / 2
+    tone = tone_for("mmf-om4" if t.media == "mmf" else "smf-os2", t.polish)
+    cord = Style(stroke="#00b5ad" if t.media == "mmf" else "#e3b505", width=min(3.0, p.cable_mm))
+    d = Drawing(units="mm", stroke=0.2, font=LABEL_MM,
+                styles={**PART_STYLES, **MODULE_STYLES, "xcvr-cord": cord},
+                title=f"{t.name} with its cord")  # fmt: skip
+    d.add(Text(0, 4, f"{t.name} with {t.connector.upper()}/{t.polish.upper()} cord",
+               LABEL_MM, anchor="start", style="part-label"))  # fmt: skip
+    d.add(Use(module_top(f.slug, port=False), translate(x0, y0)))
+    for y in _port_ys(t, f.width_mm):
+        px = x0 - nose  # the plug's face meets the port
+        # plug_side points its face to -x; mirror it so the face points into the module (+x)
+        d.add(Use(plug_side(t.connector, tone), Transform(-1, 0, 0, 1, px, y0 + y)))
+        end = px - reach
+        d.add(Line(end - cord_mm, y0 + y, end, y0 + y, style="xcvr-cord"))
+        d.add(Anchor("cord end", end - cord_mm, y0 + y, direction=180.0,
+                     connector=port_connector(t), gender="male"))  # fmt: skip
+    d.view = (-2, -2, x0 + f.in_cage_mm + 8, y0 + f.width_mm / 2 + 6)
+    return d
