@@ -33,9 +33,10 @@ from ..errors import ICTDesignError
 from ..precision import EPS
 
 __all__ = [
-    "Box", "Point", "area_and_centroid", "bounding_box", "boxes_overlap", "clip_to_box",
-    "PlanError", "fan_polygon", "fillet", "grow_box", "inside", "line_length", "line_substring",
-    "offset_curve", "point_along", "signed_area", "visibility",
+    "Box", "Point", "area_and_centroid", "bounding_box", "box_inside", "boxes_overlap",
+    "clip_to_box", "PlanError", "fan_polygon", "fillet", "grow_box", "inside", "line_length",
+    "line_spans", "line_substring", "offset_curve", "point_along", "polygon_area", "rect",
+    "signed_area", "visibility",
 ]  # fmt: skip
 
 Point = tuple[float, float]
@@ -127,6 +128,119 @@ def inside(p: Point, polygon: Iterable[Point]) -> bool:
         if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
             hit = not hit
     return hit
+
+
+def rect(x: float, y: float, w: float, h: float) -> tuple[Point, ...]:
+    """A rectangle as an outline (clockwise on the page).
+
+    Parameters
+    ----------
+    x
+        The left edge.
+    y
+        The top edge.
+    w
+        The width.
+    h
+        The height.
+
+    Returns
+    -------
+    tuple[tuple[float, float], ...]
+        The outline's points.
+
+    Examples
+    --------
+    >>> rect(0, 0, 600, 1200)
+    ((0, 0), (600, 0), (600, 1200), (0, 1200))
+    """
+    return ((x, y), (x + w, y), (x + w, y + h), (x, y + h))
+
+
+def polygon_area(points: Sequence[Point]) -> float:
+    """Area of a simple polygon in the units squared (shoelace), whichever way it winds.
+
+    Parameters
+    ----------
+    points
+        The polygon's points.
+
+    Returns
+    -------
+    float
+        The area.
+
+    Examples
+    --------
+    >>> polygon_area(rect(0, 0, 3000, 2000))
+    6000000.0
+    """
+    return abs(signed_area(list(points)))
+
+
+def box_inside(b: Box, polygon: Sequence[Point]) -> bool:
+    """Whether box ``b`` lies wholly inside ``polygon``: its corners and middle inside (an edge
+    counts), and no polygon corner strictly inside the box. That is exact for the orthogonal
+    outlines of rooms.
+
+    Parameters
+    ----------
+    b
+        The box.
+    polygon
+        The outline.
+
+    Returns
+    -------
+    bool
+        Whether it fits.
+
+    Examples
+    --------
+    >>> room = [(0, 0), (4000, 0), (4000, 3000), (0, 3000)]
+    >>> box_inside((0, 0, 600, 1200), room), box_inside((3600, 0, 4200, 1200), room)
+    (True, False)
+    """
+    x0, y0, x1, y1 = b
+    pts = ((x0, y0), (x1, y0), (x1, y1), (x0, y1), ((x0 + x1) / 2, (y0 + y1) / 2))
+    if not all(inside(p, polygon) for p in pts):
+        return False
+    tol = 1e-6
+    return not any(x0 + tol < px < x1 - tol and y0 + tol < py < y1 - tol for px, py in polygon)
+
+
+def line_spans(polygon: Sequence[Point], v: float, vertical: bool) -> list[tuple[float, float]]:
+    """The stretches of the line x = ``v`` (``vertical``) or y = ``v`` that lie inside
+    ``polygon``, as (start, end) pairs along the line.
+
+    Parameters
+    ----------
+    polygon
+        The outline.
+    v
+        Where the line crosses its axis.
+    vertical
+        True for x = ``v``, False for y = ``v``.
+
+    Returns
+    -------
+    list[tuple[float, float]]
+        The spans, in order.
+
+    Examples
+    --------
+    >>> line_spans([(0, 0), (4000, 0), (4000, 3000), (0, 3000)], 1000, True)
+    [(0.0, 3000.0)]
+    """
+    hits = []
+    n = len(polygon)
+    for i in range(n):
+        (x1, y1), (x2, y2) = polygon[i], polygon[(i + 1) % n]
+        a1, b1, a2, b2 = (x1, y1, x2, y2) if vertical else (y1, x1, y2, x2)
+        if (a1 <= v < a2) or (a2 <= v < a1):
+            hits.append(b1 + (v - a1) * (b2 - b1) / (a2 - a1))
+    hits.sort()
+    return list(zip(hits[::2], hits[1::2], strict=False))
 
 
 def clip_to_box(poly: Sequence[Point], box: Box) -> list[Point]:
