@@ -37,3 +37,9 @@ Every value here is pending validation (#411).
 2. ictdesign.dev design-practice default (a 10 in touch panel, its top at 48 in, the high forward reach of 2010 ADA Standards 308.2.1); needs validation (#411)
 3. ictdesign.dev design-practice default (a 2-gang box centered at 18 in, above the low reach of 2010 ADA Standards 308.2.1); needs validation (#411)
 4. ictdesign.dev design-practice default (a multi-service floor box about 12 in square, flush with the floor); needs validation (#411)
+
+## `[checks]`
+
+| Key | Value |
+|---|---|
+| `zero` | {height_mm = a floor box sits in the floor, top_mm = a floor box sits in the … |
