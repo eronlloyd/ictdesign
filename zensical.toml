@@ -361,6 +361,7 @@ nav = [
     { "lines" = "reference/lines.md" },
     { "markups" = "reference/markups.md" },
     { "mcp" = "reference/mcp.md" },
+    { "netbox" = "reference/netbox.md" },
     { "precision" = "reference/precision.md" },
     { "problems" = "reference/problems.md" },
     { "refsheets" = "reference/refsheets.md" },
