@@ -48,6 +48,7 @@ from ...draw import (
     translate,
 )  # fmt: skip
 from ...errors import ICTDesignError
+from ...precision import at_least, within
 from .. import testing
 from ._analyze import noise_start_m
 from ._bidirectional import Bidirectional, Pair
@@ -581,7 +582,7 @@ def trace_drawing(trace: Trace, *, overlay: Trace | None = None, reverse_overlay
         return _LEFT + (m / 1000.0 - x0_km) / (x1_km - x0_km) * width_mm
 
     def shown(m: float) -> bool:
-        return x0_km - 1e-9 <= m / 1000.0 <= x1_km + 1e-9
+        return at_least(m / 1000.0, x0_km) and within(m / 1000.0, x1_km)
 
     # The dB scale, from the curves in the window, short of the noise floor: the noise is
     # drawn as a pale band, cut off at the frame, so it can't squeeze the curve.

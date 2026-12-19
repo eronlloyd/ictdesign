@@ -51,6 +51,7 @@ from typing import TYPE_CHECKING, Any
 from .._compat import keywords
 from ..cabling.cables import CableLine
 from ..errors import ICTDesignError
+from ..precision import COINCIDENT_MM, within
 from ..problems import Problem
 from .components import _TRAY_FILL, SNAP_MM, VERTICAL_KINDS, Component, along, components
 from .components import fill as component_fill
@@ -593,7 +594,11 @@ def _bend_problems(routed: list[RoutedCable], parts: list[Component], layout,
         if radius is None:
             continue
         need = [(rc, *bend_radius(rc.cable.line)) for rc in rcs]
-        tight = [(rc, r, src) for rc, r, src in need if r is not None and r > radius + 1e-6]
+        tight = [
+            (rc, r, src)
+            for rc, r, src in need
+            if r is not None and not within(r, radius, COINCIDENT_MM)
+        ]
         if not tight:
             continue
         worst = max(tight, key=lambda t: t[1])
@@ -689,7 +694,7 @@ def _dams(routed: list[RoutedCable], parts: list[Component], layout, spans,
         rk = rack_key(layout, layout.racks[rack]).removeprefix("rack:")
         for leaving, crossing, width in groups:
             depth = sum(rc.cable.line.area_total_mm2 for rc in crossing) / width
-            if depth <= c.depth_mm * dam_pct / 100 + 1e-9:
+            if within(depth, c.depth_mm * dam_pct / 100):
                 continue
             n_on = sum(rc.cable.line.count for rc in crossing)
             n_off = sum(rc.cable.line.count for rc in leaving)
@@ -745,7 +750,7 @@ def _stretches(
         dense = dense_pct if dense_pct is not None else getattr(result, "target_pct", None)
         pct = result.fill_pct
         status = ("over" if not result.passes else
-                  "dense" if dense is not None and pct > dense + 1e-9 else "ok")  # fmt: skip
+                  "dense" if dense is not None and not within(pct, dense) else "ok")  # fmt: skip
         out.append(Stretch(round(t0, 3), round(t1, 3), names, count, result, pct,
                            result.limit_pct, dense, status))  # fmt: skip
     return tuple(out)
@@ -773,7 +778,7 @@ def _laned(c: Component, here: list[Cable], lanes: Sequence[Lane], standard: str
         dense = dense_pct if dense_pct is not None else comp.target_pct
         pct = comp.fill_pct
         status = ("over" if not comp.passes else
-                  "dense" if dense is not None and pct > dense + 1e-9 else "ok")  # fmt: skip
+                  "dense" if dense is not None and not within(pct, dense) else "ok")  # fmt: skip
         fills.append(LaneFill(ln.name, w, tuple(t.name for t in ts),
                               sum(t.line.count for t in ts), pct, comp.limit_pct, dense,
                               status))  # fmt: skip

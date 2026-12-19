@@ -56,6 +56,7 @@ from ..draw import (
 )
 from ..errors import ICTDesignError
 from ..geometry.plan import bounding_box, boxes_overlap
+from ..precision import COINCIDENT_MM, within
 from .floor import Box, Keepout, Layout, Pathway, PlacedRack, Point, Space
 from .rack_views import STYLES as VIEW_STYLES
 from .rack_views import _face_items, _side_items, frame
@@ -372,7 +373,8 @@ def check_heights(layout: Layout, names: list[str] | None = None) -> list:
             out.append(Problem("height", f"{c.label} ({c.a}, {c.b}) closes a {kind} aisle."))
         roof = c.top_mm(layout)
         tall = [i for i, p in enumerate(layout.racks)
-                if p.group and p.group.slug in (c.a, c.b) and top_mm(p) > roof + 1e-6]  # fmt: skip
+                if p.group and p.group.slug in (c.a, c.b)
+                and not within(top_mm(p), roof, COINCIDENT_MM)]  # fmt: skip
         if tall:
             which = names[tall[0]] if len(tall) == 1 else f"{len(tall)} racks"
             rows_ = " and ".join(dict.fromkeys(layout.racks[i].group.name for i in tall))

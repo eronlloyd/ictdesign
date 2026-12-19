@@ -55,6 +55,7 @@ from .._compat import keywords
 from ..copper.poe import DEFAULT_POWER_FACTOR
 from ..data import rows
 from ..errors import ICTDesignError
+from ..precision import COINCIDENT_MM, at_least, within
 from ..spaces.capacity import REDUNDANCY
 from .batteries import Battery, runtime_min
 
@@ -281,10 +282,10 @@ def check(
     kw = f"{total / 1000:g} kW"
     problems = []
     spares = f"{u.usable_modules} of {u.modules} modules of {u.module_kw:g} kW"
-    if total > u.capacity_kw * 1000 + 1e-6:
+    if not within(total, u.capacity_kw * 1000, COINCIDENT_MM):
         problems.append(f"{u.name} carries {kw}; with {u.redundancy} its usable capacity is "
                         f"{u.capacity_kw:g} kW ({spares}).")  # fmt: skip
-    if va > u.capacity_kva * 1000 + 1e-6:
+    if not within(va, u.capacity_kva * 1000, COINCIDENT_MM):
         problems.append(
             f"{u.name} carries {va / 1000:.2f} kVA at power factor {power_factor:g}; its "
             f"usable capacity is {u.capacity_kva:g} kVA."
@@ -306,7 +307,7 @@ def check(
         rt_aged = runtime_min(
             u.battery, total, efficiency=e, temperature_c=temperature_c, aged=True
         )
-        if runtime_target_min is not None and rt_aged < runtime_target_min - 1e-9:
+        if runtime_target_min is not None and not at_least(rt_aged, runtime_target_min):
             problems.append(f"{u.battery.name} holds {rt_aged:.1f} min at end of life; the "
                             f"design needs {runtime_target_min:g} min.")  # fmt: skip
     elif runtime_target_min is not None:

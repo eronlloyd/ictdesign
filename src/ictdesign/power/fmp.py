@@ -60,6 +60,7 @@ from math import sqrt
 from .._compat import keywords
 from ..data import rows
 from ..errors import ICTDesignError
+from ..precision import within
 from .conductors import Conductor, loop_ohm
 
 __all__ = [
@@ -457,7 +458,7 @@ def link(name: str, transmitter: Transmitter, receiver: Receiver, cable: str | C
     need_w = load_w / efficiency / channels  # into the receiver, per channel
     disc = v * v - 4 * r * need_w
     current = (v - sqrt(disc)) / (2 * r) if disc >= 0 else peak_a
-    if current > limit_a + 1e-9:
+    if not within(current, limit_a):
         if limit_a == drop_a:
             why = f"more leaves the receiver below {receiver.min_v:g} V"
         elif limit_a == peak_a:
