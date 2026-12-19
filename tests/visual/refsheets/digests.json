@@ -1,12 +1,82 @@
 {
+  "25-pair-color-code": {
+    "wide": "fcd0d93f99d5d49217b0d5a137e536220ffafcc8b52b2823ff29f2da3dc6b7e9",
+    "letter": "53d38edc1a8e047bdb7157c640e439ec760dd6f19ec6233a18022200b82c3086",
+    "a4": "26d280e50a90509ce60f61203ec5f8d82a4341ff6fd70b09bb68387b869c1724"
+  },
+  "25-pair-color-code/pair-1": {
+    "letter": "9f40b244b7322725b6cf82ab23defd2a97ca1d046245f9ffe5b0a7605c48b43c",
+    "a4": "f43a008b59f7b62b1c64d7d8e9d54ad24fd6188a4375ef47984c1be91e69b5ee"
+  },
+  "bend-radius": {
+    "wide": "c69ed76d51370ace952dcbed9128f7de6e06a6e1d981dd236c13bb8624d3d5b6",
+    "letter": "b18f4d4046aff36efe70c46d7025abc2899eed6e10d8e378d5c66114adf9b272",
+    "a4": "1f281fad008e83d44c030cb23778c39ee1f62159bd31a6c58fd92a454c378273"
+  },
+  "bend-radius/utp-4pair": {
+    "letter": "3de29c92e908faa1532668af6ba8e498bd014d759e62ec17f75d57cabea41875",
+    "a4": "a131e86cbc353333705053b79c3dcc7d1ca9dcfea482c3eb1837b088dc4b946a"
+  },
+  "bonding-riser": {
+    "letter": "b29d7d196c28a57865462c96b3f6d9e40ac22a5806a2ca66e25d6290208db297",
+    "a4": "5696707f5007fd0ba5f474ea4eb410be06a927e88ffa4fa2d662882e7be73fa8"
+  },
+  "bonding-riser/pbb": {
+    "letter": "0679d3d92887474abc511abb03cf53bfc0e22f29bd63d5251060f39fd58abf09",
+    "a4": "8fde29f369ed099301b4a0c014ab7dca068b21bf28bef6d09b6661349ef1f583"
+  },
+  "breakouts": {
+    "wide": "59ca53db23ae555710dc128b21b75620a5afff6cec9a9ac3cf46344d9c564488",
+    "letter": "91576af4ea361efe42eb8fde821881d9e681532ec2d2ab20867d96f118a1f8ac",
+    "a4": "c5cf2545f767337929a11fc90c72026bfd2f8b0fbe30fa30bbd69cd37c218b58"
+  },
+  "breakouts/40gbase-sr4-to-4x-10gbase-sr": {
+    "letter": "01ef7c4c25adb5e34f934988baf196c16d52de05449963bfce749cb7b4dc2249",
+    "a4": "5aff7424ed54765aa71772eabccfcbc6aac5720196c3f8c1dbfe36a1d6fb2f2d"
+  },
+  "cable-categories": {
+    "wide": "683dc25908e9d33fdc254ef1f2b9e5ad13019ad7c6bdbd41de21dd463b096f6d",
+    "letter": "af218abd7e60c79b0dc67bf270c90d3635ece1fa5b06c5f10f4f2d31f729b640",
+    "a4": "2aa329f93641096a01ea17d63d91d392b8d41c3417b489e5e8d18e632309808c"
+  },
+  "cable-categories/cat5e": {
+    "letter": "f183f5cdacd764de04ed962f7defdfed5c8fbdcaf91e303ef0c6689639666b88",
+    "a4": "35abeaecba9e448ba436becda707e93d486f9e40bb87e20b88a718095b7d7fe1"
+  },
+  "cable-listings": {
+    "wide": "26d284d7665acca98f5a71561dfe97952153caaea9d4186f14044ebb592097e2",
+    "letter": "2b9477e07fcb0296e2ff5928f4cad99d6bc3ac7d4f6e9584652966b237827c6a",
+    "a4": "21282868644bf98095d191eb59da56c6b84a250193798ae5b446a3d84fb6e7f6"
+  },
+  "cable-listings/cmp": {
+    "letter": "cf02cbb798846eef05e4b431fc3c06c061994b0dd6358c42cde12cde16cedb91",
+    "a4": "729b506efd7dfbe4efdd7cd65fe9e11fa915da5c88624ef54f3389f223812769"
+  },
   "cable-tray-sizes": {
-    "wide": "314cc4303237d6463b646a05a2497aa45a249d73e19bfbb80d5e52be583cd0bf",
-    "letter": "f38ea71abacae9fdb45765c822b31365231f3cf9ef47cf5f960c00a09bf7146e",
-    "a4": "cfe8683bd08ba568b0178b3e4cfb3d3cf2d14e9b1df1490bb0adf48b5d456789"
+    "wide": "cc211f41751da8067ca21057148fb3244da9d9a9591d439312edd5edde63ea42",
+    "letter": "4bdffe31e77cefeafd9ddef65aa492b5b83ca1a513909c874ead7dbb0b9751c5",
+    "a4": "8c554f763da05ecbaa235d06795ab4dfaaced275f023a7fd92e3c8f2fcb84db9"
   },
   "cable-tray-sizes/tray-6x3-in": {
-    "letter": "3725cb86c7c89914a3e9a641f43e409552867a1e7b964e1602c45ee7042c023a",
-    "a4": "e9fd0163009b74dbfd5031b9a8e407e4bf28f4fc97486d767b5b777232d1d60d"
+    "letter": "35232a107cb92217d0c256108ff92576c74580063e24023b97b03fd56221e6d3",
+    "a4": "8ee6a6ca9e46749d271981ef31a0581d05b2387ceae212d243e011ca586a682b"
+  },
+  "common-equations": {
+    "letter-portrait": "fb51950c1d2c49f95da85af798cf6e8b1a3a14e6fbe3570f47cc2bb77c9dad49",
+    "a4-portrait": "abc2fefefb684f31a8c09e95e353421663948bac8d9b06bc9731de4a12a9bb14"
+  },
+  "common-equations/dbm": {
+    "letter": "3a931a29175f507851a8eac2047815a214c189da8f405707799b2744dcea0511",
+    "a4": "6dc1bbd943722758d650ec8a765a83cc5f9f63d3799b8f0353424a3869177fc6"
+  },
+  "conduit-pulling": {
+    "wide": "6c5934bb44fe0c91199afc1e82ccf02cdde51e114480ca72ed3505fc670e605b",
+    "letter": "ed6a568d0211ef940ccc648b823b9b6919b45f2edf6846165cab13ea4032b378",
+    "a4": "536b1cfd7ba07fd8ea1dd906298c74a21e2544948e65c25cd3061c83ac231874"
+  },
+  "conduit-pulling/sweep-300mm": {
+    "letter": "5bb0ac9089ab339a676be27fa60b62a6ec8f9057e760af7ec9e072ae18b9e2b1",
+    "a4": "373004c2b50a5c0d940af914fd3fa72add6223cdb7e7907fe2c8e64273aeaf70"
   },
   "connector-field-guide": {
     "wide": "05e2a99abb3dc7eb76ff90cf44bd5bcba31b645e26aebcec754abd6004200a2e",
@@ -16,6 +86,15 @@
   "connector-field-guide/lc": {
     "letter": "8b8527693578b576c6dcc61d40d7b5ebfbf2a78675e73e5bfd572e103a917829",
     "a4": "a65861000c603bc5dd4e9b1c7dc1792fa9dc81eaf0028f75e191a37b50ecfe1b"
+  },
+  "connector-splice-loss": {
+    "wide": "af2ffff15f595aef638af74b468d6f8f0cfe9ae2f8243e020245dda9fb98e836",
+    "letter": "8476d47aee0b4555625e254b790533626a13bbe542587deba20fbbb3066e05a6",
+    "a4": "49370b20d34cdd41f5b4b7da664bac5972f9cd0ce85b23225007a02625307488"
+  },
+  "connector-splice-loss/tia-568-3-max": {
+    "letter": "7e694e4a574245b8b3ed87e1708fb62adfc3019fdca3dded549c574b8ba08cfa",
+    "a4": "4dde44955de5a9558dea7316d6512ec9084a62197ffd6a092af5b402ce165f7b"
   },
   "connector-types": {
     "wide": "58ec3211be8cfed472f39dd98ee78bcafea5294c26341ae16a70823d7bfd5209",
@@ -35,23 +114,59 @@
     "letter": "e08301693779f727de078610efa4ec403db86d6229ba6c4f4982b680389417f5",
     "a4": "66610e8f8a9bbd0c67fb2c9ad3996788f051b8004fd042942ff2471583fca8f7"
   },
+  "copper-certification": {
+    "wide": "293138a50e0ea32b809ff35e7ed359813a42cdea9341a51311fd7843589f0075",
+    "letter": "f22875fa14577c4b6f284f34aad552394d4f279ad81b1a5e31401f483f468808",
+    "a4": "695fe532ccfd5d8f90df2017ae4498733f2a45ef3ea9e77e3209abd86ed406e5"
+  },
+  "copper-certification/cat5e": {
+    "letter": "550aaac8a44e92804c5ebe25dacf00d88f45ac020fc3c31360c09843f1e7078d",
+    "a4": "fae0dc4de9d7567f80ff5a20a408df243985e611b185cfe476d7ae6fd0aa5ba2"
+  },
   "copper-channel": {
-    "wide": "7366126059a163068516caa29a019cd7ed1795002d910cd65a7a5205f7110f38",
-    "letter": "612ba9817173180859e57c5902fc323d5108e7a176a6e3573b6588261906d65e",
-    "a4": "f2d97f6ecb8a81a4837993b3e664277f21e35bbf156e21b4334e295de49aed1b"
+    "wide": "aa0a4e5cef552b9bc38016f45ab6ae8857285ba7d96ba1bbf543ab54e527ab61",
+    "letter": "172ea5017875f40e733eec4f89e9494e00d44dfdf7fba419470a008952f3d044",
+    "a4": "9c11c04d0cb4dcc3258f886e3e0e4419e73d6196e374c211ced9a2e3e1a9722c"
   },
   "copper-channel/cat5e-channel": {
-    "letter": "d7b43c3f83fb00925b11d0d5cf9bb7e737504bf8d2e8a665f7dee0c06b8cc540",
-    "a4": "e36d56e0de94d40b872b5ff4a6d3935c655b933dab817ce1ba0b63d5506e9c07"
+    "letter": "50a156146e1f523b07cbc126d6c6e3286667aaf59c6426ef8e15ab6aa0a69eb3",
+    "a4": "7dfa39a9241f3ba59d644bf0dff2d2db86ab59b634d2147715f44de0993e0d52"
+  },
+  "das-link-budget": {
+    "wide": "9ec3a60758e7e2fe7e8d31559e23855617f5fdbb38433e298c95aa7609fa89da",
+    "letter": "f9a09ec30494fd81b7a622ac7f7e07e816dbf74ece566d51892edf7f1f797cb3",
+    "a4": "d2debfdbabc0a7ad0a6627f4db10b03cbd812283586fbd39a8799a50e40dd6b7"
+  },
+  "das-link-budget/down-1": {
+    "letter": "a51cf129200393a184157dcccf69c12e8f88ec7029f00ae671e0de5fe42af8bc",
+    "a4": "7694ced84d2483d646cbec8bd9a38ea226aa59d068f93d81783e103089ff277f"
   },
   "das-passives": {
-    "wide": "21d44f337635d1bb8a69d153e7e45bd70c36f6ae8f62f41a064a22ea01b86b8b",
-    "letter": "99a620bccc7674dd495d27886afe3ce9e786022f06afb3c5f8d9191d6ebf5961",
-    "a4": "cc6c2a252055d73f57b20fde867a4f1bc1af9f94cb4b8e9ecff37efc39093013"
+    "wide": "75d489ba717343eb2f3362be7bae4a17a925758b9e9728decf6e1bdc5655e3b5",
+    "letter": "a675f71fccf40537ea668592e31a6b5d62a48fb40745f68011234955301312d3",
+    "a4": "54f81c6ac5dade6fb370727cead61941628872d3e745ffd702f96eedd9a56fb7"
   },
   "das-passives/coax-3-8": {
-    "letter": "e3dbfbb7c810c14e576129abe0a2e038f4da84daa52fb71809901f2b09a79932",
-    "a4": "ea43a7dd7e5ac3345a663779549f7ef12566413be078828917710ed36290acd2"
+    "letter": "7d3619fcf78cf25608929aed322666f2c614ade7269ebc6836b8f1f7c5168b6a",
+    "a4": "021c8e8404d1c7e079a9348cf066286df2331b804dfb3966441c13f6717d4d01"
+  },
+  "dc-plants": {
+    "wide": "ccbdba53bbee7046cce3b4271e1286ed7ee86a509ca9d1dba275dabfde62f78c",
+    "letter": "a0c35bba8ae06f97d4aea9dc7e158a1e4006923a4e6299b7141f77b264ecea39",
+    "a4": "7f709beaa1d15b2600d1962fb6f524603cd9bfa60ebb4edafb4b6f7216620a06"
+  },
+  "dc-plants/8awg-cu-stranded": {
+    "letter": "5c23b39375b58aee4ecacd0261c5d308d837dd00fca2de93d2078514b2a57cbf",
+    "a4": "a539f71b84806fbbf7926a4a26140917622a0af3ebe085bebb07bef8775cd593"
+  },
+  "dispersion-limits": {
+    "wide": "24605183c85c5c5e86aedf7e6eccac204d10c141b439178e9b4798fb1ca693cc",
+    "letter": "e1613fb523b4adb07c3bf2763b784ef19f0455caf13fab8365dc143f10347328",
+    "a4": "2df504807d19bb307e14e8f5ecad2ad77f133149ab60c7e11696d057f859afe3"
+  },
+  "dispersion-limits/p1s1-2d1": {
+    "letter": "2850f7ad260e8a440f5a40163f9d135a051483e835e63c831f6d13d7e87817c6",
+    "a4": "54a8c3db080442c7ce170ce20a7306d4a1e4b420807a39e04a1a03777246c48a"
   },
   "display-size": {
     "wide": "27ee95520a9caf3c7159b273d956f5cef6eb53d6208cc66b49833995e41c33c4",
@@ -63,13 +178,13 @@
     "a4": "0fbe04004d3aa7b4eda40bc98376b1aac65d7a6aa2c588e1bee2d589c997425f"
   },
   "door-hardware-at-a-glance": {
-    "wide": "58c77aa8d693586692696a163dfd8c540fe57947a16dbe53c19ff72baa86798c",
-    "letter": "1d46ea1d712b7fb9822fc6bc709b449b7e71e96db89c17357a3498bf165e635c",
-    "a4": "1f00dceb75e79d6670dd5ef147b1b33ef877a66fa6ec88f7dfb8d9129105c8f3"
+    "wide": "58cf6050621a1156cef2997aa36ea898dfd4208422c80617a218a4f998ce5ff4",
+    "letter": "c1b9bcd87e39a07b4a66b363b73678253b3496fec8154f75f3e311547802dd75",
+    "a4": "479cb9c4da271bf6f96bd939292e1d2645f918bf3dce259183fe3b62dc7fa22a"
   },
   "door-hardware-at-a-glance/passage": {
-    "letter": "114ed4ece6743fa87ba160ffd30654703d33d7ad36b7979d450c7d33ce85dbf4",
-    "a4": "39eb6775d4fae8838b6b37d183d620cafb825d047e5b09027f5db83524d436b6"
+    "letter": "d936d52062a47e00eb13406b6fd0ebf82d7e8cac022d504280cadb3975f50212",
+    "a4": "25a8967dc14ff443eb203377e233db105f3d98b0b40814f8ba11cf9ab72c4597"
   },
   "dori-at-a-glance": {
     "wide": "b086d4a26d0bf1dffcf1f804982bf75140844a7015633b271712efe77d6b9079",
@@ -80,6 +195,33 @@
     "letter": "e5ba8083c4dcd25f8f7b6a7d179959248e6400dea39544c81e0f41eb02501c4d",
     "a4": "efcf43c6ba3f50afc53909c14cbbd8c70db0e1079664b5e1f92e9875c9269bc1"
   },
+  "duct-banks": {
+    "wide": "b62a8d6e24452b23446547495641cb16a9d7c518148631ecd8758eda25676302",
+    "letter": "db13a7acc22984557fa571c833edaf02fc26b9be14abf5648219f99e9af6fbb0",
+    "a4": "6414fbff5f78f4f349b7ca8a88d3b8f21d7c4914a7de8091b61a1b8e03bf4584"
+  },
+  "duct-banks/red": {
+    "letter": "3f5f8c41871f38354ee369c974a62bfab927291d9d8df7cbb1ab15f8839bbee6",
+    "a4": "1db023cbd1517d01d9782f74ace9c82a1d7cb1509aa1530a5770530a176e4d22"
+  },
+  "dwdm-grids": {
+    "wide": "c61b9381e127f912c24c80b56aeee5466487ebe80c32b256ac1e94f18df4372b",
+    "letter": "b2b5355d16e955cfab42d765f182424c1c96a0620fca1019bca18e932024d91e",
+    "a4": "4bdf85ab9a0d2d1b4e7dd0add69d882d7e1899a196e5e36265b0486515e2fdc9"
+  },
+  "dwdm-grids/grid-12-5-ghz": {
+    "letter": "166534ed88063b174d6058c731c7c44352e3ae8736e7ae9a0cd622f0a3942a33",
+    "a4": "b034c6a047b3a7f8696703c14d5037f4860f42c83fe32d0761bf6f2070e2157b"
+  },
+  "end-face-zones": {
+    "wide": "7ae4c8aab27f968681b94a3cd77963f72f353d65deb8f78941b1d20d34c7539d",
+    "letter": "101c25b545e7dc64b7866fda7e3e52af0d5841622e3a451ad2c3824ec78142f3",
+    "a4": "f74241c2e33a91a0ed2c105b0783ed5d7b1cb0b6faa4129582724e619fa995ea"
+  },
+  "end-face-zones/mm-pc-apc-a": {
+    "letter": "107286707eb13eaff1442a5c022b18bf77611d86eb7074d3b34b414e4f912075",
+    "a4": "28c49d1a229f3a4aed847bd20a1386b3c880f0d4d6ca699c33ee751f071f6225"
+  },
   "erces-at-a-glance": {
     "wide": "65d522ec07eb0105e2d09041aaf18d3a2b5b50810f0372f1899f041112a8bbcf",
     "letter": "41074ecd5894055ba1551c96d2688542a97bfddb6890a6940f937c26a4821d58",
@@ -89,14 +231,23 @@
     "letter": "4b4ec785028857b36e01e1e38f2fb19bef6634a59ff998ba8150d5be40f7345b",
     "a4": "71ab9e8f16d4aecc4f29ae0212ac65e2e6ffe0c25e04c978ae541feef9b966d1"
   },
+  "fault-managed-power": {
+    "wide": "4113f8483c5d56c06d6186cb2b2097d952f54aa78e0eef3cfc402a3f2f5fe441",
+    "letter": "5b27e537b7ee8b006ec4bdf34c5d4238f18c21cb50df9386834345a1341ad8a4",
+    "a4": "d4e095930dab8450b3688921849a059ae759087cb3ebc76a67b0259124167e83"
+  },
+  "fault-managed-power/14awg-cu-solid": {
+    "letter": "c1ec5813921b87eaf495d0deda3b10f5a472633571cb64c111afd160416b37ed",
+    "a4": "cf7d2969aebccf0b65f5a2b357735d7c35e4086b064b1236639e4c7439c3e262"
+  },
   "fiber-cables": {
-    "wide": "def1a7b75b150b8f9141e45627ec1135bd1f80a96df02ea4ab3ccb4e29658d86",
-    "letter": "34151648af357a691190342cb0cb03c0e10d3d9bbe6a3399e36df97e3a3dd1d0",
-    "a4": "8e4b6172ae2cefc64fdad230a631a0f44fda6c37cb4f86a320483c718dd553bb"
+    "wide": "1a850e8f55cb16be29af582769a8929f35af119edaa7fbd917f959f3af2a3d49",
+    "letter": "851cadcc698eaceb3d22d334bd729f42c38c03127280fbd37ed8666ecc414142",
+    "a4": "b38e1b6eaf7d3224d4ab948fe819c2089144ce6e620bf423a0683c05d8af44f9"
   },
   "fiber-cables/corning-altos-72": {
-    "letter": "7aad27ffdddbbddaf8768ed31fdf506f2b82cbfef993dea62c2f82e44b73d620",
-    "a4": "d88150f97793326de3707099b294143cb3951eac6b90cda399e12bc3344e6751"
+    "letter": "eec3a8c9acc389220e6b580374b89c93a16eae39604f4a10c9ce94a967549278",
+    "a4": "ef737d6d402de001d25f6059576ee407b56464e2e0328653966e3aabbe7453c5"
   },
   "fiber-color-code": {
     "wide": "9636d288ddef8e19257cee93ef28ef4461208216b6710d0d950321b6014dd688",
@@ -107,14 +258,23 @@
     "letter": "de9a99246eb9be7aaa5d40f655ebdc86d3aa9755da6a206053868be3dc51db1b",
     "a4": "b8e888686d4e1634dd19587cb5de55325aacb8457b452a6ab2bc4bd9565737b3"
   },
+  "fiber-per-gpu": {
+    "wide": "588ae0d1ee60e483f19594bbee7985a87e5c2cccde44da5523083cb39e31d627",
+    "letter": "d3e13b1b99e6355c470fac57544da1efa54653010c3b62c67645982515086fc7",
+    "a4": "460856d2e643c30bcd8116ca1988b1ede641e2cc4630dce1c90acec8b54118ea"
+  },
+  "fiber-per-gpu/dgx-b200": {
+    "letter": "6bc4060d4b734bb53dc4e1c6fdc0c6ce8d4d96cc3247371261d46bbeb9a44a8f",
+    "a4": "3c9da74eb88b65da91b8fd501778c11c4ac00b4c15e8c48cf4164a630793f9b1"
+  },
   "fiber-reach": {
-    "wide": "2989c2748e7ba8b052441b2524c75addeb9ac210631ad5a3aa6ca5e4969fd266",
-    "letter": "17d618abbe9333e07034725fc10f770f911aeaa36768349f488e5a1eb19c45a6",
-    "a4": "db30241252efd618cb1b6e509bdc7cac5767a982710b67752d8ccfe5dbff29aa"
+    "wide": "3bbe581eff45c882a2b9835cde8e39653b45ef1a476a5c8e372dc152aa60597f",
+    "letter": "d38732cce26215c36abc927130db7589b3ee2cc4a621231eeacc5e10f6f557c6",
+    "a4": "8bdeb5b6982f5b3aeec8a6b338db70afe311173a4c5c282955ef8a53e9d259dc"
   },
   "fiber-reach/10gbase-sr": {
-    "letter": "f9cb8552edd6c2ec70f02a3c3fb45bf7615c5752887afd8fdae2ac350120ed76",
-    "a4": "da90af1e63be3843aae0df83e64e9adfb6af6abb7561404ac3c75d8a9b1ed359"
+    "letter": "f86f2db6d5ad2cc3aacbf45d10873efbe5ba589e32c6f7c22b65a20578a67106",
+    "a4": "ceedc72a8ec95b2e7fad87d3f398bec53c91f4836ef83221a6de0d978c2ce428"
   },
   "horizontal-cabling": {
     "wide": "11105fa58010694f1cfd9ad0b5ed0487602e71d5ee5ff48a267e3b2c9facf273",
@@ -126,13 +286,13 @@
     "a4": "db28b0a6098fcc5651bef2b09a079b95c0791b00d1e10c3d6ead3b821d6a8985"
   },
   "horizontal-pathways": {
-    "wide": "723521d9caf60fc225dc2b54229a37722f63474a37a19963846273b271ae3c21",
-    "letter": "975d3af6a129f7f7c83a00a3f04c89ba268f083164f2ea2ef3341dd4cd73ffd2",
-    "a4": "9f500fe9d39922054ec688085e71b6d5a4d6c719fa7fe292e34fb7a06512422d"
+    "wide": "d9bdae639f29421b5fd2dc68d9ffd69d5ce40a6f27e90f34f4a8166d4ac9b0d0",
+    "letter": "5e4a863d125a834e8e3517559d0b5c35b41086076ef2d20d6c5a1d5a1507ed37",
+    "a4": "c321a5678b1ff8a7d824cda87add77e9783145d0a4d0c5fd2605be226a02caa9"
   },
   "horizontal-pathways/cat5e": {
-    "letter": "c4ed1ef9e19e6a7ade02ba873ffa72a13e3b5937e6721f83974138ef4214d452",
-    "a4": "3914884091dd70c93e940fb69cb93f18d9855b4ff075decb7e48109167793955"
+    "letter": "9071eaaefacc85ae42f131c2cbe6cb9e4220eb660a40a2c3e1e9aeac7e7a1018",
+    "a4": "1c805fdcb36916e6d938f7a360354aeb6742dac5615d50d8d4fbd9395e38b6fd"
   },
   "ipv4-subnetting": {
     "letter-portrait": "54627701a2bc48efdce60fd9b84c3be07f7b9116faa29f91a75e6ba0d08e4d82",
@@ -141,6 +301,23 @@
   "ipv4-subnetting/prefix-8": {
     "letter": "7fa1d649cc6b7a6c2cb51c5957dde2d9cea6d4b7554ea4d4e24e70c0170f7cbc",
     "a4": "0042518165747454b86f30607f91d06c072ebf82e2da6e1be5a27f683a266454"
+  },
+  "ipv6-addressing": {
+    "letter-portrait": "425076c59c5f9e02ae99fcfc6b60027701b1b7c7c52249119239b49bb30702cc",
+    "a4-portrait": "b595a56a2dbdd7a114ff96342e51e6fc5d8415d481164e4aec819477463c4bd4"
+  },
+  "ipv6-addressing/slash-32": {
+    "letter": "105b5bc5b8afbd40f39d2073101cacaa8be4b3828699a324ef99c95699dcb9ae",
+    "a4": "ace15535d0faf7a6450e6c4fac3f2d6b54eb7b706459a2c53c685a87acd34a7d"
+  },
+  "leaf-spine-fabrics": {
+    "wide": "f2f068cc0e13aea27667306dde0ccdb5a5a69735dffcd0ee42bcb210acc390d8",
+    "letter": "3718ffe5a4573471e585458ea7a8c3b0d4dd16ac5076c2166df89c9d434cccf5",
+    "a4": "13ab578a56ee688c0a1ee2da10f92513bee96345b724684bdf70779225f06ef2"
+  },
+  "leaf-spine-fabrics/split-1": {
+    "letter": "8b7064879a90585e79a810b04f2ebbeb17b4b374d6c6e845ae933ebe5697569b",
+    "a4": "cd038d43851a4fc28c3d68831adc0f0e1f72edd215dc2af35c7f1cf4e1c27a05"
   },
   "mpo-polarity": {
     "portrait": "550da24412f2574672293a3c9ff91e89fb9b938eb0138089d1a50343fb984ac4",
@@ -160,23 +337,48 @@
     "letter": "c1215cc780bb485c933eed161a589b44668c18dc9d3a1a9780cf2de5896aaa28",
     "a4": "81687c3ffc4d236f0dab6a9df6919105b258b02541b3c89be8db5a4bd7f29998"
   },
+  "otdr-event-signatures": {
+    "letter": "12d9f6a8f742322883f587d73aeeb1ab6323068c8332a9a2bb913917333200d2",
+    "a4": "08433f2bce230e4cac977beb47ecf6b2c737bef72da3d7865f3bc27a38909047"
+  },
+  "otdr-event-signatures/connection": {
+    "letter": "640e4b6260ab60ac0fb1411cf3bc0c4c6a1d288266e3b84439452cf78292253a",
+    "a4": "80af5ea3b54358edb76d0ef8375e284a8e9c6b385221ac8288701774a04d6efe"
+  },
+  "plug-id-card": {
+    "letter-portrait": "13483846f4c49dda510d2c5b29b79460085c69198067c32d8f942959ccffb6e3",
+    "a4-portrait": "332eca9b1e6b3c2a36630c802bf87df25b12381a3985a37ba10d69aabeaec843"
+  },
+  "plug-id-card/lc": {
+    "letter": "299fd1e651e83d22e6afbecf58a9c2a5a07f878a7f4cde5b58c36b941c034df9",
+    "a4": "8755b30ed091edb618117d0e63d27feba9088df8c7506bb1ad345435d2029698"
+  },
   "pluggable-form-factors": {
-    "wide": "1fb30f2289f54804839075a4c4b378e41a37c1dad4bc1ce62cbf3a4dd76ec754",
-    "letter": "5ab26f06b82054fc7f0b36210b8fbf2043be39a03289f2d751fe107d0c108153",
-    "a4": "42df73f82261a28df0f89d6eafd52455a8f71633d9691753da0bac023a2e3ed4"
+    "wide": "c4a3fa44825896978ccd3152820e689c80afedce34125595e8fde93c58f4d53d",
+    "letter": "362dd25fc52c830a57de6c283c731c577b936f375297d02d69637f5fbed0703c",
+    "a4": "d4dfb4b836f4a1231321f0526e6560d969addd2fb3425cd4cb3a1984701f5858"
   },
   "pluggable-form-factors/sfp": {
-    "letter": "05b2c64a00a04d1ddc8687cad7a3fdec88e660a5abe20a2792567c0a8ab4fbcf",
-    "a4": "ee4fc041f88adfd0cb29f735f40c694b671d0544574304eb71e5ae679f1d7ff6"
+    "letter": "86f9533729240a3dc9b264184bf8bce5d6f9e9b38f1858e5d2aeb532a6f75073",
+    "a4": "a57637cf05781445c4c0364e25e6347e7e8b9af2dff5ac3c0bb9d4cfa2e73fa1"
   },
   "poe-at-a-glance": {
-    "wide": "e6ec4da84a98dd84dd6333f9c605fb7abb8d90469171915ca0db5b861eb94a10",
-    "letter": "194275ac4b07522b352fc850a1fa6f90926c915650b74d236b69877f2e7512fd",
-    "a4": "ed7a90e03afc5a42c1db93a413c7f78c0da314949594c6388d3e2771f2acd9cb"
+    "wide": "504a3e0831249fe6ffe1aca3491b1a736c47cb9d1e34d4988d08cb7192e6d985",
+    "letter": "34fa3c008b611015302223755dad53092beaae5c759d231cd45ad681e6c78eb7",
+    "a4": "7f264ee26994a836f5193bb282bdbde8495427eb600fac0d2bae774da661fe72"
   },
   "poe-at-a-glance/class-1": {
-    "letter": "8c5e14a4b6f5342bc1f9f9d9c22e00d9be4f244ac4539f060391012827022741",
-    "a4": "76c95e268692f0ea754822cc035c6fe7b57d6a73469c84be184f7e3f67c2efeb"
+    "letter": "a05da3ba9aba0671ded9fabd3ff27e1c98fd94b1320908efdcf265fc5d62967b",
+    "a4": "890c178f2ff93e29fbc71bb2e3a16f5ed5a8bc53ceb881e427704fc82e532858"
+  },
+  "poe-bundle-limits": {
+    "wide": "dd1473e32a6ffecbcdd8e2595c8a1fcba86a00ec35da3071e125d4f600336574",
+    "letter": "5b9c2559d84a5d3c4a19a58f130ebaa0ee5aca21c07e0c131bd6709da43ff1a7",
+    "a4": "8cc4c9ac92627c0628fdf67142891582c31cf62d578f614b5b8049337a583d50"
+  },
+  "poe-bundle-limits/type1-air": {
+    "letter": "6a0c633969f28e57354df091a96b291ff32ced45422d0d49ffda09891c405eef",
+    "a4": "42990efe2802ea7ae66f6f18163b72be6b3cebd73d1f2970cc07bd6edb9d6ad2"
   },
   "pon-at-a-glance": {
     "wide": "86470bfa3b18c87e79bab9aa6b69d17a39aa83716471a268116f48d3baf00211",
@@ -187,23 +389,75 @@
     "letter": "5a5e9409964789ee01d1adc336fd157268107ae115e01f0f8ba0e60de5659dec",
     "a4": "8b5065bd8cbf71533a73076383382dc2ffae6747bfcf03299b8bc6a1ed4fd329"
   },
+  "power-side-by-side": {
+    "wide": "587c27d7082a2838ef69971401df9e0fbf905deecd218ed1911eb392fdb1aa1f",
+    "letter": "dc1e12a3a46c2f7997c1deb95184a86c6a1c67246704c1f234418a9a00334558",
+    "a4": "4683cc32b1b6d3d792b1982393f840d650dce08a627c4d3542b8b31cde858ae2"
+  },
+  "power-side-by-side/s1": {
+    "letter": "b91fc8677d906f7bcebb32e3323392707607d46016dc57b668bcc520b64eee09",
+    "a4": "e09fedfde10805867af07e4d14c23522edbd978f39823b2dba89d0b912052d37"
+  },
+  "rack-anatomy": {
+    "wide": "4735f34f4fb68e54c28d9619f7e2bb556b5afab3e2ed59ec817a3d8fe33cd0dd",
+    "letter": "54890d2fb2708424ea1804819c0770d42a9a831dbe893485233e7e59111377ae",
+    "a4": "8fe3a303744fc1b35b02fe6700a169f6daf51576ae74b00ecdf2d4c68440fe0a"
+  },
+  "rack-anatomy/unit": {
+    "letter": "907f56968be2fe9a1f13fe76a9b355f357aea947ef448c5607a6814aa7d86ae3",
+    "a4": "0774590cdf7f8ecc73225e5fd2d4fc568f84a1bf6484c49358164064dc43798f"
+  },
+  "radio-bands": {
+    "wide": "0f9e36a8c332883c9a5fccd730401cad3615fa01171382980fadc12fc0d6035f",
+    "letter": "a8c19d05dd3fb67d011e3bec9c847b28eb9a51892d138a60b19cdacdf39b3e05",
+    "a4": "435e67235c26aefcda5035dffa035aa0941f0468c5bfaea5ae5c7809aa2c0203"
+  },
+  "radio-bands/vhf-high": {
+    "letter": "ab8ff236f057535a6bca9199c0c0790273b23db2ef859fd1c8f1d951f53bb934",
+    "a4": "57f5557f26b59f1d07cea31545523cd8f3963dd86dbb2afb848d23582c8408f7"
+  },
+  "rail-optimized-fabrics": {
+    "wide": "b48ab1b2969d2dc9a526e46f32be2f50909be327aa0c20ac11d1d9c518c03b8b",
+    "letter": "ba1a9b6ae32e7a81d812a9fa46065a8037d5ce0be43cc8dd6a922629a013a160",
+    "a4": "1ab1643a75430ef1a841b9f431a1cc3f75d53c54fe4a1eb3facb6ed554473824"
+  },
+  "rail-optimized-fabrics/dgx-b200": {
+    "letter": "41d6cc76342eb6286672cee1fe3aefc50329edd937edc788e47f821c3c1a69fa",
+    "a4": "4d0ad681e6db1bf9355e5d7a67294c7714b9b8f89b4829e2b38804f36211ebcb"
+  },
+  "reading-a-splice-diagram": {
+    "letter": "a92958c7f1f5839aa7467593e43168d2b2756736fcd722441402f0d348211414",
+    "a4": "f403c30bae9151fba606c7f31337028c52538a8103a4413a7da56f02f3c72b23"
+  },
+  "reading-a-splice-diagram/tray-1-slot-1": {
+    "letter": "45b64639ef6cea9dc2a768b145c5e6331b52d5d5152c081f39b296f91796d5e0",
+    "a4": "9be9f0487a2627061d5ee4cd70c6e71b6c75042d05a67aabc2cd35b0f89ea5a1"
+  },
   "reading-an-otdr-trace": {
-    "wide": "243dfa45a0023ff92dfc2fed9f4ef9da1054829e10fcf49f61de11e729ac20d8",
-    "letter": "76e63473912c0e0059dd45ebc4479cc39c83fc81090a1b03f47f9fb38ed4051a",
-    "a4": "ee9ce700441f7d6d773aec6600f19ab8a61400e3e8c4f66b1f74357b53a047ee"
+    "wide": "452dc42911c61bb4a57e36338d3df1faf0594e892677ec5e200e198fc7ef5010",
+    "letter": "a90e1ef741fa15b8b88acffcb3841f8e6d744e8ea8a61e5b2227f534d7376800",
+    "a4": "53555a76765bed46aaecfdf2c2368ab8e977f5b7673ee7908e6162c6f2fd3866"
   },
   "reading-an-otdr-trace/1310-1": {
     "letter": "9b5232d42fb73e55980d86138b1ead5e47b30cb117c849b6db540cf306614a33",
     "a4": "890bbf5ca9ef0b7474d266ece71b4f7f7a4e60c7cc4dec717fa7bcf39a1c3557"
   },
   "rf-basics": {
-    "wide": "5811a6272cc959e83686df76c7410f53de07856511009726e2e7a8f7031ba952",
-    "letter": "6ea1061d4b1fac758c46ac92c74cf1ea659e45a8b7dfe2eff212ccc8f3ea2ccf",
-    "a4": "dc9db4c230765b7dc9d133554c1a1b495cb8f16e75e9aa0a8ae114f9f0f816a7"
+    "wide": "94d854b9730bded868fd543e4d5ef11ed2317ec7eb0dab3d53f69dba27d6eb0e",
+    "letter": "13beacd6cb1483d9d243d2d2ff4ae1ff32af2c1ac04233a40ce3f52f540e1155",
+    "a4": "35998ffa5ecd1071b37951bdec58f86433b6cd11e2f02b961eeac8d301c6e5b0"
   },
   "rf-basics/level-46": {
-    "letter": "42a04b6f0bd606a21465678c0d7379dc1c0d11a993be8d275b9dba92a57b6670",
-    "a4": "bf2dce1fb35dec0e6b611ecf3f3558f9ae780cda473c88d0797ab7ba0fd02366"
+    "letter": "a5064396ecf547e9b5b139a27ba037536d8babb9853d40ed4f23b2e1dcbe97c4",
+    "a4": "a6f4e78d33eaf197d68a48dfcf85e513ffd6a77c1ad3f0c8ba15be9acfbc1391"
+  },
+  "rf-connectors": {
+    "letter": "9d0705b2e450b9248fdfe533adce7790acc214a4b0e5c9dd3bfd9ba83c52c03a",
+    "a4": "408bdd5725c76d7ccec6176f8e9ce75412778fee26cef73dff1a342430f9ae15"
+  },
+  "rf-connectors/qma": {
+    "letter": "eaf11673e941187e7e1934619a7743977287a3af52d69729b538a05a3c301676",
+    "a4": "ca4c4f504253bce9007aaaf5e244370b6a4925a50f8e33e7ace3e59543de551b"
   },
   "rj45-pinouts": {
     "wide": "8ec8d81c29d475363757181baaa02050a487c35289cc371c3d7e1a618c152acb",
@@ -215,13 +469,40 @@
     "a4": "cf09f250431dafc3d08d9f2f8cd6822282a7cbdd5ee2feed8ac984c273d60598"
   },
   "seating-and-access": {
-    "wide": "659c5409b2c383583a50f4ed978c6452ec1f60689034b272f1a0e70caa8dba29",
-    "letter": "1352e5d4699151eefbded115ed77aad682783a5ad34bd96bd90043efb4ccb016",
-    "a4": "1fc3a0b193cd8b502dee4d33a3949f9b68039e13e2e2165e22005e5ce5bd2196"
+    "wide": "5448fa7c621bc97bc9c0e4d97592dbf93e851831b45f14760b07e8b2c74552f2",
+    "letter": "aa56b7de3faf4013a2ee9d89ee13cd5d4d9e6c60020dc7c8867c0804387dfe04",
+    "a4": "7f34e7066fa0aa8814b26832849ece976e8e046bd2d23f318572c9cc9c739502"
   },
   "seating-and-access/theater": {
     "letter": "a72bf050665d744dd19c82489e4da750754b81273378dc60cddc5ed09f9781cf",
     "a4": "28c48d92a66775dbc8830f60aa1e1c1885e9c5a0e45897a6e7b04efd3a510ebf"
+  },
+  "spe-and-podl": {
+    "wide": "84b0ae1b5fb6776c5422af2396cc0f8b087a124f3bc40dc9599c20e59c0bf66a",
+    "letter": "395780d176fe75e07ea21a30461a7404368bc32a211bfab0dfeff4d857f6d487",
+    "a4": "27137d003864e8c4c674123471834a3d7c2d11ba795b7066ef83d7a6124824de"
+  },
+  "spe-and-podl/class-0": {
+    "letter": "a2b546fe74767f9af28e2f9176fbb90f2c0928225b87673803ce1b979efbaf2d",
+    "a4": "8c5d0440ce8c633de44160bfdea85173b8863b1cebf62ac3b8746610e422f713"
+  },
+  "split-plans": {
+    "wide": "82a9b58c6c44d97a50c2ac42a4ff227237c1eef9717781a77b409509b66cc5f0",
+    "letter": "e833f477cc0bd11af6deb90f07a534103d228f7d737740994c46479774daccb3",
+    "a4": "0a3fc7fb7a364adf3f79cae46b6c36ab83d9ef3ce24c11c1df4087e4e6932d72"
+  },
+  "split-plans/32": {
+    "letter": "5f85a5c5124b126a17ca6656f8ee20737d78c332aa3dd9115030e143ce385c78",
+    "a4": "87a1e73670acc4bf64541c0f01d97b1b8961e8c0d5e8e392b28aa161b3e1393d"
+  },
+  "telco-console": {
+    "wide": "9e44c492f6d3db5a2874fa3eb18ce594ca47f7828df394c25f5eb5445fae8e0a",
+    "letter": "8b2422c62315bddf26c122a82b8f07c7b763c4b8ab3902537275c673f35a6af6",
+    "a4": "3a65fb2b038fcb7381459cc07f84e1c29ea12326e568b4ac2476e6f7ecdd3354"
+  },
+  "telco-console/pin-1": {
+    "letter": "fbd116aa6fa779c2dbf8e609033dff4193c2b859fcfdca66a40a6ecca2f6120c",
+    "a4": "8e201cff9bbd1f8faf1bd8ddbe10950139deccf39474b6964b703590db5bb197"
   },
   "tia-606-identifiers": {
     "wide": "2eb1459a45277db1fa94a624a40b99c36ae0d8143bd391b22d3394e020b82f82",
@@ -232,13 +513,84 @@
     "letter": "21a524908126ccc6a6887d3854273602481d9aac115965235711820e15d906d4",
     "a4": "2e2ef51128aaa710c31db18d31e446bb41ce0ba602b5d0a580139a87a6f8566b"
   },
+  "tier1-testing": {
+    "wide": "b0bb84b1d527038b45fbf8c03d743d44d02a983606047b690aa374dd2b4c0700",
+    "letter": "838990ef2b73064f692c5f59c376483434e051a106498fefbd6d0de92bbf07ed",
+    "a4": "596fe910438812da41ddf3e713fd570debca2ccda8798093df0b032d6d234a1a"
+  },
+  "tier1-testing/one-cord": {
+    "letter": "a5e5b16a1e7fe6b53182ea2d921a292918d2afa5e296528938ec6f501770a197",
+    "a4": "428ba8b030192b0bbe7c7d3cf5bbab88a1c3c5e0197895e3c276405c0a25219c"
+  },
+  "transceiver-names": {
+    "wide": "7da2acc2d6b83af9e748845ea3801faff5171e8b7f595a49297a64e4306cafd2",
+    "letter": "d09ddd7d54cefc92c34c8f09a52e4715905e1ff14484d6bff7097868630aba60",
+    "a4": "b1accce85667426d4253e8662690ad00ca7bdf9675297394e4d6af5dccd3a7a2"
+  },
+  "transceiver-names/10gbase-sr": {
+    "letter": "cbdfbc92f62cd59dbf5cdd16f8fd59ab6fa6646452ed8f2964bf705a3b17cd7f",
+    "a4": "d774f1f8e12b67e60672215ea4a57029e31062548d338ec60230cbcf9d2e780a"
+  },
+  "tray-fill-and-spans": {
+    "wide": "49ee68198de90127aabcdba76b04283dfd1afb5fd05def07fd55f95f45c88635",
+    "letter": "203669e53b5a481b5f0fd4ecd5400554adc6d1f2fe21a9f66a13ca2575e846cc",
+    "a4": "406093970cdb2e7022b2c939417e5a5c10ef666aa15947a688a774d3331dc44b"
+  },
+  "tray-fill-and-spans/12a": {
+    "letter": "8280aedb618ead01f6c77b02cb27e0c34841f8a632f3eae2ef584391864de3c2",
+    "a4": "2dea859d6be440a8c1fb7990136a69c16416654fc92d72a76ef23e49fd6059d5"
+  },
+  "units-for-ict": {
+    "wide": "7d0cbbffc0be5c43377c692b70b2046c59d6d729a375bcca7765a049ea07183f",
+    "letter": "8292865d44767a402ffaec40e85e36ac1b52a08405a5f1cfc54bba5679545be4",
+    "a4": "9482f1cbcf385012878e1a86b3efd8ba8c32f8bb6842b592f407b5d575b6f552"
+  },
+  "units-for-ict/26awg": {
+    "letter": "96c7a27a370aadfeceb3ca90b88d908d8ecb637acd04fb9524e85385e1c6f5f7",
+    "a4": "80822af0c77e8b03e7442acaebe417f4afe6c2fbff523ff51b25cf0e4d36fe8d"
+  },
+  "ups-topologies": {
+    "wide": "ae7e2312d6b88a166c2aac2cb423e1908cef8a33b290f84b69e04ba1f9f03f5a",
+    "letter": "a5876c750e0aa756408ee912267443a7f01c3564b7e81bcca8c539f98ed3eca3",
+    "a4": "0569f09cb090266bede154b981e86411ad3e892124e0695b510048e42d998428"
+  },
+  "ups-topologies/standby": {
+    "letter": "ced595c663524037e2b84bad521ff96410d5206afdce26b71961872a1b0b2515",
+    "a4": "6ff25dc8af444393c99560bb9675a8cf344caff8378a55500552b63228c38e79"
+  },
+  "wavelength-bands": {
+    "wide": "d9eb0deafc96a84db767ff84fa6713bf0238d75592b12aef900788df25f76bbf",
+    "letter": "5015c288c6f6373000a52ab29887a15757c10973df3e18ffb30d929d1785dde4",
+    "a4": "c414d140333887975f58df5b9391320e06835ab673a61689013901d7f50bfb97"
+  },
+  "wavelength-bands/band-o": {
+    "letter": "94ed5e710048cd080c127c1d3d823c2231917cf4b1e9fc67b957ec9c860ed49a",
+    "a4": "e0096507b5618de176ced7d786febca039c282ed537a2ccfcd79536c18accefa"
+  },
+  "which-standard": {
+    "letter-portrait": "bdd1dd143bf16b7df043b598ef14e13cf2c42d1e08822721d0bd0f9fb5e41250",
+    "a4-portrait": "3840d46a6334f01540148af1456469213c2cd1a9827d3b7048ef0fcd767605d7"
+  },
+  "which-standard/generic-cabling": {
+    "letter": "ca67847b1027d642c3b2f19030a2825518f514c41dfef616382d4131efc33f71",
+    "a4": "adb3159033f3ce9b2a4bdff30d7111c5cfd568815d0dcff009133209d15bb14b"
+  },
   "wifi-bands-and-walls": {
-    "wide": "8b53280aecd2dc11b29d08d45d51bdf0946b5f3f0d4fdcab6f965d619f564dc6",
-    "letter": "a138ef053f39224f8b23784953ef38a182ee30194f45cccec5b0fb9069b62b16",
-    "a4": "cac2c3c3a6b85f80c631fe0f68ea46dc31cf1b9c8455832f95aa5fe66238273e"
+    "wide": "520f133e5b2d8c99048524163b68bd803f6acc5011fc14083b8d802fd234a7cb",
+    "letter": "463d2a342a8e947873f8d41bd6896c014bc8b9f375c7c949e7a9fabe6a4a73a0",
+    "a4": "16709cf1a468a4fd85b1939700410513bf4f5b2c820475bc37d4a2dbfca0620e"
   },
   "wifi-bands-and-walls/wifi-2g4-wi-fi-2-4-ghz": {
-    "letter": "f78c28781cc938176f89c5a160deb21ab3e44a0e6f869cc23a0b054ef29d6ec3",
-    "a4": "db7d6a834d06a1cc35737faa5031bb3dde9684606f8a63508f64ac4ab3f6710b"
+    "letter": "0c2977cb24657e21b3b817dc4947f2442b1deaf5429b37810e84c4b7c67b98f9",
+    "a4": "fdaae8bed0809b2da306cd54564621e4349ade93dc6820bc34de1a12c87558da"
+  },
+  "working-clearances": {
+    "wide": "861f8d3afce8d99d515bffcf666424f41ec2a970e21829a426e719a6b32888ce",
+    "letter": "65e62c82d00952f62e98c9e69d4355bb71fa796d000f1789e1809fc84788315e",
+    "a4": "6048cdedba0f73318be3a88640bf7e0c17c538494db4169393cea3d4e99610f9"
+  },
+  "working-clearances/tia-569-equipment-room": {
+    "letter": "e7b596cde8eb7d397471d284e839648fe89501f31b2e5dc0f95f50f6d972dcf3",
+    "a4": "b3188a7a6acc09b743e140536e6aff99c40069510a046fc06f7ae72f843aea60"
   }
 }

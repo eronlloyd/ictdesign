@@ -14,9 +14,61 @@ adapt them under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), cred
 
 ## Reference sheets
 
-[Fiber and optical](#fiber-and-optical) · [Testing and OTDR](#testing-and-otdr) · [Connectors and pluggables](#connectors-and-pluggables) · [Copper](#copper) · [Pathways and spaces](#pathways-and-spaces) · [PON and FTTx](#pon-and-fttx) · [Wireless and DAS](#wireless-and-das) · [Networking](#networking) · [Standards and units](#standards-and-units) · [Physical security and A/V](#physical-security-and-av)
+[Fiber and optical](#fiber-and-optical) · [Testing and OTDR](#testing-and-otdr) · [Connectors and pluggables](#connectors-and-pluggables) · [Copper](#copper) · [Pathways and spaces](#pathways-and-spaces) · [PON and FTTx](#pon-and-fttx) · [Power](#power) · [Wireless and DAS](#wireless-and-das) · [Networking](#networking) · [Standards and units](#standards-and-units) · [Physical security and A/V](#physical-security-and-av)
 
 ### Fiber and optical
+
+#### Bend radius and G.657 fiber classes
+
+r1 · 1 page
+
+[![Table of least bend radius by cable family, installed and while pulling: 4-pair twisted pair (Cat 5e, 6, 6A), example 7.6 mm: installed 4 × OD (30.4 mm), pulling 8 × OD (60.8 mm); Multipair backbone copper (25 pair and up), example 13 mm: installed 10 × OD (130 mm), pulling maker's; Indoor fiber, 2 or 4 fibers, example 4.8 mm: installed 25 mm, pulling 50 mm; Indoor fiber, more than 4 fibers, example 6.2 mm: installed 10 × OD (62 mm), pulling 20 × OD (124 mm); Outside plant fiber (loose tube), example 10.5 mm: installed 10 × OD (105 mm), pulling 20 × OD (210 mm); Coax drop (RG-59, RG-6, RG-11), example 6.9 mm: installed 10 × OD (69 mm), pulling maker's; Power, MC cable with interlocked armor, example 12.7 mm: installed 7 × OD (88.9 mm), pulling maker's; Power, tray cable (TC) without metal shield, example 20 mm: installed 4 × OD (80 mm), pulling maker's; Power, shielded medium voltage (over 1000 V), example 35 mm: installed 12 × OD (420 mm), pulling maker's. A to-scale drawing of a 4.8 mm indoor fiber cable bent at 25 mm installed and 50 mm while pulling. Table of the tightest macrobend radius of each fiber class: G.652.D 30 mm, 100 turns, — at 1550 nm, 0.1 dB at 1625 nm; G.657.A1 10 mm, 1 turns, 0.75 dB at 1550 nm, 1.5 dB at 1625 nm; G.657.A2 7.5 mm, 1 turns, 0.5 dB at 1550 nm, 1 dB at 1625 nm; G.657.B3 5 mm, 1 turns, 0.15 dB at 1550 nm, 0.45 dB at 1625 nm.](sheets/bend-radius.png){ loading=lazy }](sheets/bend-radius-letter.pdf)
+
+A bend radius is measured to the inside of the bend. A cable is pulled at a larger radius than it rests at, because tension presses it into the bend: twice as large for fiber.
+
+- **Print:** [PDF, US Letter](sheets/bend-radius-letter.pdf) · [PDF, ISO A4](sheets/bend-radius-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/bend-radius.png) · [SVG](sheets/bend-radius.svg)
+- **Data:** [JSON](../howto/data/bend-radius.json) · [Least bend radius by cable CSV](../howto/data/bend-radius-rules.csv) · [Macrobend loss limits CSV](../howto/data/bend-radius-macrobend.csv)
+- **To be verified:** ANSI/TIA-568.2-D and 568.3-D bend radius (#77); NFPA 70 articles 300, 330 and 336; ITU-T G.657 (08/2024) (#78)
+
+#### Connector and splice loss: allowances and grades
+
+r1 · 1 page
+
+[![Bar chart of loss per mated pair: TIA-568.3 max 0.75 dB; Planning 0.5 dB; Grade B 0.25 dB; Grade C 0.5 dB; Grade D 1 dB; Grade Bm 0.6 dB; Grade Cm 1 dB. Tables: allowances ANSI/TIA-568.3 maximum 0.75 dB a mated pair, 0.3 dB a splice; Planning value 0.5 dB a mated pair, 0.1 dB a splice; attenuation grades Grade B Single-mode mean 0.12 dB, 97 % 0.25 dB; Grade C Single-mode mean 0.25 dB, 97 % 0.5 dB; Grade D Single-mode mean 0.5 dB, 97 % 1 dB; Grade Bm Multimode mean 0.3 dB, 97 % 0.6 dB; Grade Cm Multimode mean 0.5 dB, 97 % 1 dB; return loss grades Grade 1 (APC) 60 dB; Grade 2 45 dB; Grade 3 35 dB; Grade 4 26 dB.](sheets/connector-splice-loss.png){ loading=lazy }](sheets/connector-splice-loss-letter.pdf)
+
+Structured cabling budgets each mated pair at 0.75 dB and each splice at 0.3 dB, the ANSI/TIA-568.3 maxima. A connector bought to an IEC 61753-1 grade does better, so a design budget may use the grade's value instead.
+
+- **Print:** [PDF, US Letter](sheets/connector-splice-loss-letter.pdf) · [PDF, ISO A4](sheets/connector-splice-loss-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/connector-splice-loss.png) · [SVG](sheets/connector-splice-loss.svg)
+- **Data:** [JSON](../howto/data/connector-splice-loss.json) · [Loss allowances CSV](../howto/data/connector-splice-loss-allowances.csv) · [Connector attenuation grades CSV](../howto/data/connector-splice-loss-grades.csv)
+- **To be verified:** ANSI/TIA-568.3-E connecting hardware and splice performance (#77); IEC 61753-1:2018 grades
+
+#### DWDM grids and ROADM passbands
+
+r1 · 1 page
+
+[![Table of fixed DWDM grids: 12.5 GHz (0.10 nm), 349 channels in C, 565 in L; 25 GHz (0.20 nm), 175 channels in C, 281 in L; 50 GHz (0.40 nm), 87 channels in C, 140 in L; 100 GHz (0.80 nm), 42 channels in C, 70 in L. A spectrum chart of a flexible-grid plan of two 100G 50 GHz, two 400G 75 GHz and one 800G 112.5 GHz slots edge to edge. A passband chart of eight passes through a 75 GHz WSS, 53.0 GHz wide at 3 dB against a 60 GHz signal. Table of the passband after N passes: 1 passes 75.0 GHz; 2 passes 66.8 GHz; 4 passes 59.5 GHz; 6 passes 55.6 GHz; 8 passes 53.0 GHz; 12 passes 49.6 GHz; 16 passes 47.2 GHz.](sheets/dwdm-grids.png){ loading=lazy }](sheets/dwdm-grids-letter.pdf)
+
+Every DWDM grid is anchored at 193.1 THz. A fixed grid spaces channels 12.5 to 100 GHz apart; the flexible grid sizes each slot to its signal. Each ROADM a channel passes narrows its passband, so a long chain needs wider slots.
+
+- **Print:** [PDF, US Letter](sheets/dwdm-grids-letter.pdf) · [PDF, ISO A4](sheets/dwdm-grids-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/dwdm-grids.png) · [SVG](sheets/dwdm-grids.svg)
+- **Data:** [JSON](../howto/data/dwdm-grids.json) · [Fixed DWDM grids CSV](../howto/data/dwdm-grids-grids.csv) · [ROADM passband narrowing CSV](../howto/data/dwdm-grids-passband.csv)
+- **To be verified:** ITU-T G.694.1 (10/2020)
+
+#### Dispersion limits by rate: how far before the pulse spreads
+
+r1 · 1 page
+
+[![Bar chart of chromatic-dispersion-limited reach over worst-case G.652.D: P1S1-2D1 22 km; P1S1-2D2a 41 km; P1S1-2D2b 41 km; P1L1-2D1 43 km; P1L1-2D2 82 km; 400ZR 121 km. Table of each interface's wavelength and CD tolerance. Table of worst dispersion at 1310 and 1550 nm and PMDQ: G.652.D 1.3 and 18.6 ps/nm·km, PMDQ 0.2; G.653.B — and 2.3 ps/nm·km, PMDQ 0.2; G.654.E — and 23.0 ps/nm·km, PMDQ 0.2; G.655.D — and 6.2 ps/nm·km, PMDQ 0.2; G.656 — and 9.3 ps/nm·km, PMDQ 0.2; G.657.A2 1.3 and 18.0 ps/nm·km, PMDQ 0.2. PMD of G.652.D: 10 km 0.6 ps; 100 km 2.0 ps; 1000 km 6.3 ps; 3000 km 11.0 ps.](sheets/dispersion-limits.png){ loading=lazy }](sheets/dispersion-limits-letter.pdf)
+
+Near 1310 nm standard single-mode fiber barely disperses; at 1550 nm it spreads up to 18.6 ps/nm per km. A direct-detect 10G laser at 1550 nm runs out of dispersion tolerance in tens of km, long before it runs out of power.
+
+- **Print:** [PDF, US Letter](sheets/dispersion-limits-letter.pdf) · [PDF, ISO A4](sheets/dispersion-limits-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/dispersion-limits.png) · [SVG](sheets/dispersion-limits.svg)
+- **Data:** [JSON](../howto/data/dispersion-limits.json) · [Dispersion-limited reach over G.652.D CSV](../howto/data/dispersion-limits-interfaces.csv)
+- **To be verified:** ITU-T G.959.1 and OIF 400ZR tolerances; ITU-T G.652 to G.657 coefficients (#78)
 
 #### Fiber color code: 12 colors, tracer stripes and finding a fiber
 
@@ -33,7 +85,7 @@ The same twelve colors number the fibers in a tube and the tubes in a cable, so 
 
 #### Fiber reach: how far each Ethernet application goes
 
-r1 · 1 page
+r2 · 1 page
 
 [![Two bar charts across the page. Multimode reach at 850 nm on OM3, OM4 and OM5: 10GBASE-SR OM3 300 m, OM4 400 m; 25GBASE-SR OM3 70 m, OM4 100 m; 40GBASE-SR4 OM3 100 m, OM4 150 m; 100GBASE-SR4 OM3 70 m, OM4 100 m; 400GBASE-SR8 OM3 70 m, OM4 100 m, OM5 100 m; 400GBASE-SR4.2 OM3 70 m, OM4 100 m, OM5 150 m; 800GBASE-SR8 OM3 60 m, OM4 100 m, OM5 100 m. Single-mode reach: 10GBASE-LR 10 km; 25GBASE-LR 10 km; 100GBASE-DR 500 m; 100GBASE-FR1 2 km; 100GBASE-LR4 10 km; 400GBASE-DR4 500 m; 400GBASE-FR4 2 km; 400GBASE-LR4-6 6 km; 800GBASE-DR8 500 m.](sheets/fiber-reach.png){ loading=lazy }](sheets/fiber-reach-letter.pdf)
 
@@ -59,7 +111,7 @@ Each method gets every transmit fiber to a receive port, with Type-A transitions
 
 #### Optical cable sizes: loose tube, flat ribbon and rollable ribbon
 
-r1 · 1 page
+r2 · 1 page
 
 [![Bar chart of outside diameter for Corning ALTOS loose tube, 72F (loose tube): 10.5 mm, 0.8 fibers per square millimeter; Corning ALTOS loose tube, 96F (loose tube): 12.2 mm, 0.8 fibers per square millimeter; Corning ALTOS loose tube, 144F (loose tube): 15.8 mm, 0.7 fibers per square millimeter; Corning ALTOS loose tube, 216F (loose tube): 16 mm, 1.1 fibers per square millimeter; Corning ALTOS loose tube, 288F (loose tube): 18.2 mm, 1.1 fibers per square millimeter; Corning ALTOS loose tube, 432F (loose tube): 21.2 mm, 1.2 fibers per square millimeter; Corning SST-UltraRibbon, 288F (flat ribbon): 20.3 mm, 0.9 fibers per square millimeter; Corning SST-UltraRibbon, 432F (flat ribbon): 21.1 mm, 1.2 fibers per square millimeter; Corning SST-UltraRibbon, 576F (flat ribbon): 23.4 mm, 1.3 fibers per square millimeter; Corning SST-UltraRibbon, 864F (flat ribbon): 23.4 mm, 2.0 fibers per square millimeter; AFL Wrapping Tube Cable, 864F (rollable ribbon): 15 mm, 4.9 fibers per square millimeter; AFL Wrapping Tube Cable, 1728F (rollable ribbon): 19 mm, 6.1 fibers per square millimeter; AFL Wrapping Tube Cable, 3456F (rollable ribbon): 25.5 mm, 6.8 fibers per square millimeter; AFL Wrapping Tube Cable, 6912F (rollable ribbon): 29.8 mm, 9.9 fibers per square millimeter; Corning RocketRibbon XD, 1728F (rollable ribbon): 20.1 mm, 5.4 fibers per square millimeter; Corning RocketRibbon XD, 3456F (rollable ribbon): 26 mm, 6.5 fibers per square millimeter; Prysmian MassLink FlexRibbon, 864F (rollable ribbon): 17 mm, 3.8 fibers per square millimeter; Prysmian MassLink FlexRibbon, 1728F (rollable ribbon): 22.5 mm, 4.3 fibers per square millimeter; Prysmian MassLink FlexRibbon, 3456F (rollable ribbon): 30.9 mm, 4.6 fibers per square millimeter; Prysmian MassLink FlexRibbon, 6912F (rollable ribbon): 38.9 mm, 5.8 fibers per square millimeter. Beside it, four cables end on at one scale: Corning ALTOS loose tube, gel-free, 288F, 18.2 mm; Corning SST-UltraRibbon, single tube, 864F, 23.4 mm; Corning RocketRibbon XD, Flow Ribbon, 1728F, 20.1 mm; AFL Wrapping Tube Cable, SpiderWeb Ribbon, 6912F, 29.8 mm.](sheets/fiber-cables.png){ loading=lazy }](sheets/fiber-cables-letter.pdf)
 
@@ -83,7 +135,72 @@ Add up what the link loses, subtract it from what the transceivers allow, and ch
 - **Data:** [JSON](../howto/data/optical-loss-budget.json) · [Worked link CSV](../howto/data/optical-loss-budget-link.csv)
 - **To be verified:** IEEE 802.3 Clause 52, for the 10GBASE-LR figures (#82)
 
+#### Reading a splice diagram
+
+r1 · 1 page
+
+[![A splice diagram of closure SC-1: on the left the 24-fiber feeder F-101 and the 12-fiber cable D-202, on the right the 12-fiber cable D-201 and a 1 by 8 splitter SPL-1. Fibers 1 to 4 of F-101 splice to fibers 1 to 4 of D-201; fiber 5 feeds the splitter's input; its eight outputs splice to fibers 1 to 8 of D-202. A key explains A side, left: The feeder from the source, and here a distribution cable that the splitter's outputs feed. Each heading names the cable and its fiber count; under it, each buffer tube and each fiber in its color, with the tray and slot of its splice.; B side, right: The cables and equipment opposite, the same way. A splitter is drawn like a cable, its input pigtails first, then its outputs.; Lines between: One line per splice, joining an A fiber to a B fiber. Nothing else is drawn between the columns, so a line is always a splice.; Tray and slot: Each splice sits in a numbered tray and slot, filled in order; the schedule lists them that way for the splicer.; Spare fibers: Fibers with no line are spare, left uncut in the tube (express) or stored for later.. A schedule lists each splice by tray and slot.](sheets/reading-a-splice-diagram.png){ loading=lazy }](sheets/reading-a-splice-diagram-letter.pdf)
+
+A splice diagram shows every cable that enters a closure, in two columns, with one line for each splice between them, each fiber in its TIA-598 color. Follow a fiber along its line to find what it is spliced to.
+
+- **Print:** [PDF, US Letter](sheets/reading-a-splice-diagram-letter.pdf) · [PDF, ISO A4](sheets/reading-a-splice-diagram-a4.pdf)
+- **Share:** [PNG, 2200 × 1700](sheets/reading-a-splice-diagram.png) · [SVG](sheets/reading-a-splice-diagram.svg)
+- **Data:** [JSON](../howto/data/reading-a-splice-diagram.json) · [Splice schedule CSV](../howto/data/reading-a-splice-diagram-schedule.csv)
+- **To be verified:** TIA-598-D colors (#81)
+
+#### Wavelength bands and CWDM: O to U, 1271 to 1611 nm
+
+r1 · 1 page
+
+[![A to-scale spectrum from 1260 to 1675 nm, with the bands O (Original) 1260–1360 nm; E (Extended) 1360–1460 nm; S (Short) 1460–1530 nm; C (Conventional) 1530–1565 nm; L (Long) 1565–1625 nm; U (Ultra-long) 1625–1675 nm, and the 18 CWDM channels above them: 1271 nm, 1291 nm, 1311 nm, 1331 nm, 1351 nm, 1371 nm, 1391 nm, 1411 nm, 1431 nm, 1451 nm, 1471 nm, 1491 nm, 1511 nm, 1531 nm, 1551 nm, 1571 nm, 1591 nm, 1611 nm. Tables list the bands with their frequencies and each CWDM channel's band.](sheets/wavelength-bands.png){ loading=lazy }](sheets/wavelength-bands-letter.pdf)
+
+Single-mode fiber carries light from 1260 to 1675 nm, named in six bands. The CWDM grid puts 18 channels 20 nm apart across them; DWDM packs the C and L bands much tighter.
+
+- **Print:** [PDF, US Letter](sheets/wavelength-bands-letter.pdf) · [PDF, ISO A4](sheets/wavelength-bands-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/wavelength-bands.png) · [SVG](sheets/wavelength-bands.svg)
+- **Data:** [JSON](../howto/data/wavelength-bands.json) · [Spectral bands CSV](../howto/data/wavelength-bands-bands.csv) · [CWDM channels CSV](../howto/data/wavelength-bands-cwdm.csv)
+- **To be verified:** ITU-T G.694.2 and G-series Supplement 39
+
 ### Testing and OTDR
+
+#### Copper certification parameters: what a field tester measures, and its limits
+
+r1 · 1 page
+
+[![Three charts on log frequency axes of channel limits for Category 5e, 6 and 6A: insertion loss, NEXT and return loss. A table of the parameters a certification measures: Wire map: Each pin reaches its pin at the far end; no opens, shorts, crossed or reversed pairs, pass or fail; Length: The longest pair, from its delay and the cable's NVP, at most 100 m; Insertion loss: Signal lost along the pair, at most the limit; NEXT, PSNEXT: Crosstalk coupled onto other pairs at the near end, at least the limit; ACRF, PSACRF: Far-end crosstalk, relative to the signal that arrives, at least the limit; Return loss: Signal reflected back by impedance changes (information only where insertion loss is under 3 dB), at least the limit; Delay, skew: Travel time on the slowest pair, and the spread between pairs, at most the limit; PSANEXT, PSAACRF: Alien crosstalk from neighboring links (Category 6A), at least the limit. Tester levels: Category 5e IIe 100 MHz; Category 6 III 250 MHz; Category 6A IIIe 500 MHz. Worked report: TR1-A-014: Category 6A channel, PASS*; Insertion loss: 39.1 dB at 450 MHz; limit 46.57 dB; margin 7.47 dB (PASS); NEXT: 31.2 dB at 330 MHz; limit 30.71 dB; margin 0.49 dB (PASS*); Return loss: 19.5 dB at 2 MHz; limit 19 dB; information only, insertion loss under 3 dB; Wire map: pass; Length: 63.4 m; at most 100 m; Tester: Level IIIe; Category 6A needs Level IIIe.](sheets/copper-certification.png){ loading=lazy }](sheets/copper-certification-letter.pdf)
+
+A certification tester sweeps each pair across the category's frequencies and compares every reading with the channel's limit: insertion loss must stay under it, crosstalk and return loss above it, all on log frequency axes.
+
+- **Print:** [PDF, US Letter](sheets/copper-certification-letter.pdf) · [PDF, ISO A4](sheets/copper-certification-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/copper-certification.png) · [SVG](sheets/copper-certification.svg)
+- **Data:** [JSON](../howto/data/copper-certification.json) · [Channel limits at 100 MHz CSV](../howto/data/copper-certification-limits.csv)
+- **To be verified:** ANSI/TIA-568.2 channel limits and ANSI/TIA-1152-A accuracy levels
+
+#### End-face inspection zones: what may be on a connector
+
+r1 · 1 page
+
+[![Three end faces drawn to scale with their zones, core and cladding, for Multimode, PC and APC, Single-mode PC, return loss 26 dB or more (and fiber-stub transceivers), Single-mode PC, return loss 35 dB or more. A table of what each zone allows: Multimode, PC and APC, zone A core 0–65 µm: defects < 2 µm: any; 2 to 5 µm: 4; > 5 µm: 0; scratches < 3 µm: any; 3 to 4 µm: 4; > 4 µm: 0; Multimode, PC and APC, zone B cladding 65–110 µm: defects < 25 µm: any; > 25 µm: 0; scratches any size: any; Single-mode PC, 26 dB, zone A core 0–25 µm: defects < 2 µm: any; 2 to 3 µm: 1; > 3 µm: 0; scratches < 3 µm: any; 3 to 4 µm: 2; > 4 µm: 0; Single-mode PC, 26 dB, zone B cladding 25–110 µm: defects < 25 µm: any; > 25 µm: 0; scratches any size: any; Single-mode PC, 35 dB, zone A core 0–25 µm: defects < 2 µm: any; 2 to 3 µm: 1; > 3 µm: 0; scratches < 3 µm: any; 3 to 4 µm: 1; > 4 µm: 0; Single-mode PC, 35 dB, zone B cladding 25–110 µm: defects < 25 µm: any; > 25 µm: 0; scratches any size: any.](sheets/end-face-zones.png){ loading=lazy }](sheets/end-face-zones-letter.pdf)
+
+A connector's end face is read in zones from the core out. The core may hold almost nothing; the cladding tolerates small defects. A dirty end face is the most common cause of a failed link.
+
+- **Print:** [PDF, US Letter](sheets/end-face-zones-letter.pdf) · [PDF, ISO A4](sheets/end-face-zones-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/end-face-zones.png) · [SVG](sheets/end-face-zones.svg)
+- **Data:** [JSON](../howto/data/end-face-zones.json) · [End-face inspection zones CSV](../howto/data/end-face-zones-zones.csv)
+- **To be verified:** IEC 61300-3-35 inspection criteria
+
+#### OTDR event signatures: reflective, non-reflective, gainer, ghost
+
+r1 · 1 page
+
+[![Six panels, each zoomed in on one event of a synthetic trace: 1. Reflective: a connection: A spike (light reflected at the glass-air-glass gap) and a step down (its loss). The spike's height gives the reflectance; the dead zone after it hides the next few meters.; 2. Non-reflective: a fusion splice: A step down with no spike. A bend looks the same but loses more at 1550 nm than at 1310 nm.; 3. Gainer: a splice to a fiber with a smaller mode field: A step up: the fiber after the splice scatters more light back, so the trace rises. It is not gain; the splice still loses light, shown from the other end.; 4. Ghost: an echo of the connection: A small spike with no loss after it, at twice the distance of the strong reflection at 800 m. Nothing is there: check that the distance matches an echo before hunting for it.; 5. End of the fiber: A large reflection (an open, cleaved end) or none (a break at an angle), then noise. Distance to the event is the fiber's length.. 6. A table of a gainer read from both ends: A to B reading -0.06 dB; B to A reading +0.18 dB; Average: the splice loss 0.06 dB.](sheets/otdr-event-signatures.png){ loading=lazy }](sheets/otdr-event-signatures-letter.pdf)
+
+An OTDR reads the light a fiber scatters back. Each kind of event leaves its own shape on the trace: learn the five shapes and a trace reads like a map of the fiber.
+
+- **Print:** [PDF, US Letter](sheets/otdr-event-signatures-letter.pdf) · [PDF, ISO A4](sheets/otdr-event-signatures-a4.pdf)
+- **Share:** [PNG, 2200 × 1700](sheets/otdr-event-signatures.png) · [SVG](sheets/otdr-event-signatures.svg)
+- **Data:** [JSON](../howto/data/otdr-event-signatures.json) · [OTDR event signatures CSV](../howto/data/otdr-event-signatures-signatures.csv)
+- **To be verified:** IEC 61746 and Telcordia SR-4731 terms (#152, #153)
 
 #### Reading an OTDR trace: what each event looks like
 
@@ -98,7 +215,33 @@ An OTDR sends pulses into the fiber and plots the light scattered back against d
 - **Data:** [JSON](../howto/data/reading-an-otdr-trace.json) · [Trace events CSV](../howto/data/reading-an-otdr-trace-events.csv)
 - **To be verified:** Telcordia SR-4731 event terms and IEC 61746 (#152, #153); ANSI/TIA-568.3-E loss allowances (#77)
 
+#### Tier 1 loss testing: one-, two- and three-cord references
+
+r1 · 1 page
+
+[![Three diagrams of a light source and power meter zeroed through one, two or three cords: 1 cord: Zero the meter through the launch cord alone. The reading holds the link and both end connections: the method ANSI/TIA-568.3 prefers.; 2 cords: Zero through the launch and receive cords mated. One end connection is left out of the reading.; 3 cords: Zero through launch, a reference cord and receive cord. The reading holds neither end connection; use it when the ports don't match the cords.. A table of the limits for a 500 m OS2 link with two splices: 1 cord, 2 end connections, 2.60 dB at 1310 nm, 2.60 dB at 1550 nm; 2 cords, 1 end connections, 1.85 dB at 1310 nm, 1.85 dB at 1550 nm; 3 cords, 0 end connections, 1.10 dB at 1310 nm, 1.10 dB at 1550 nm.](sheets/tier1-testing.png){ loading=lazy }](sheets/tier1-testing-letter.pdf)
+
+A light source and power meter read a link's loss against the meter's zero. How the meter was zeroed decides how many end connections are in the reading, so the limit changes with the method.
+
+- **Print:** [PDF, US Letter](sheets/tier1-testing-letter.pdf) · [PDF, ISO A4](sheets/tier1-testing-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/tier1-testing.png) · [SVG](sheets/tier1-testing.svg)
+- **Data:** [JSON](../howto/data/tier1-testing.json) · [Tier 1 limits by reference method CSV](../howto/data/tier1-testing-limits.csv)
+- **To be verified:** ANSI/TIA-568.3-E Annex E and ANSI/TIA-526-7-A / -14-C reference methods (#77)
+
 ### Connectors and pluggables
+
+#### Breakouts: one parallel port as several
+
+r1 · 1 page
+
+[![Table of breakouts: 40GBASE-SR4 splits into 4 × 10GBASE-SR from an MPO-12 trunk, 2 fibers each, LC duplex; 100GBASE-SR4 splits into 4 × 25GBASE-SR from an MPO-12 trunk, 2 fibers each, LC duplex; 400GBASE-DR4 splits into 4 × 100GBASE-DR from an MPO-12 trunk, 2 fibers each, LC duplex; 800GBASE-DR8 splits into 8 × 100GBASE-DR from an MPO-16 trunk, 2 fibers each, LC duplex; 800GBASE-DR8 splits into 2 × 400GBASE-DR4 from an MPO-16 trunk, 8 fibers each, MPO-12. Lane maps: an MPO-12 with transmit on positions 1 to 4 and receive on 9 to 12, split into four duplex pieces; an MPO-16 with transmit on 1 to 8 and receive on 9 to 16, split into eight duplex pieces and into two MPO-12 pieces.](sheets/breakouts.png){ loading=lazy }](sheets/breakouts-letter.pdf)
+
+A parallel module sends each lane on its own fiber pair, so a breakout cable can split one port into several: 400G into four 100G ports, 800G into eight 100G or two 400G.
+
+- **Print:** [PDF, US Letter](sheets/breakouts-letter.pdf) · [PDF, ISO A4](sheets/breakouts-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/breakouts.png) · [SVG](sheets/breakouts.svg)
+- **Data:** [JSON](../howto/data/breakouts.json) · [Ethernet breakouts CSV](../howto/data/breakouts-breakouts.csv)
+- **To be verified:** IEEE 802.3 MDI lane assignments (#82); ANSI/TIA-568.3-E polarity (#77)
 
 #### Connector field guide: LC, SC, MU, FC, ST, E2000, SN, CS, MDC, MPO, MMC, RJ45 and F
 
@@ -139,9 +282,22 @@ What to check before two plugs meet: the housing color, the end-face polish, the
 - **Data:** [JSON](../howto/data/connector-variants.json) · [Connector variants CSV](../howto/data/connector-variants-variants.csv)
 - **To be verified:** ANSI/TIA-568.3-E colors and return loss (#77); IEC 61754 interface standards and TIA-604 FOCIS (#79)
 
-#### Pluggable form factors: SFP, QSFP and OSFP families
+#### Plug ID card: what plug is that?
 
 r1 · 1 page
+
+[![A grid of cards, one for each plug, its face drawn: LC, Push-down latch, 1 fiber, 1.25 mm ferrule; SC, Push-pull grip, 1 fiber, 2.5 mm ferrule; MU, Push-pull grip, 1 fiber, 1.25 mm ferrule; FC, Threaded nut, 1 fiber, 2.5 mm ferrule; ST, Bayonet coupling, 1 fiber, 2.5 mm ferrule; E2000, Push-pull, shutter over the ferrule, 1 fiber, 2.5 mm ferrule; SN, Push-down latch, 2 fibers, 1.25 mm ferrule; CS, Push-pull tab, 2 fibers, 1.25 mm ferrule; MDC, Push-pull tab, 2 fibers, 1.25 mm ferrule; MPO, Key up, push-pull, 12 to 24 fibers in rows (MT ferrule); MMC, Key up, push-pull, 12 to 24 fibers in rows (MT ferrule); RJ45, Latch tab underneath, 8 contacts; F, Threaded nut, coax, center pin.](sheets/plug-id-card.png){ loading=lazy }](sheets/plug-id-card-letter-portrait.pdf)
+
+Every plug the library draws, face on, with how it latches and what it carries.
+
+- **Print:** [PDF, US Letter](sheets/plug-id-card-letter-portrait.pdf) · [PDF, ISO A4](sheets/plug-id-card-a4-portrait.pdf)
+- **Share:** [PNG, 1700 × 2200](sheets/plug-id-card.png) · [SVG](sheets/plug-id-card.svg)
+- **Data:** [JSON](../howto/data/plug-id-card.json) · [Plugs CSV](../howto/data/plug-id-card-plugs.csv)
+- **To be verified:** Each plug's interface standard (#340)
+
+#### Pluggable form factors: SFP, QSFP and OSFP families
+
+r2 · 1 page
 
 [![Each pluggable module drawn from the top, the side and the front at one scale, a row per module size: SFP and SFP+ and SFP28 and SFP56 and SFP112 and SFP224: 13.55 mm wide, 8.55 mm tall, 57.5 mm long; SFP-DD and SFP-DD112: 13.55 mm wide, 8.55 mm tall, 64.15 mm long; QSFP+ and QSFP28 and QSFP56 and QSFP112: 18.35 mm wide, 8.5 mm tall, 72.4 mm long; QSFP-DD and QSFP-DD800 and QSFP-DD1600: 18.35 mm wide, 8.5 mm tall, 78.26 mm long; OSFP: 22.58 mm wide, 13 mm tall, 100.4 mm long; OSFP-RHS: 22.58 mm wide, 9.5 mm tall, 100.4 mm long; OSFP-XD: 22.58 mm wide, 15.5 mm tall, 108.8 mm long. Beside each, every form factor that uses that module, with its speeds, management interface and power.](sheets/pluggable-form-factors.png){ loading=lazy }](sheets/pluggable-form-factors-letter.pdf)
 
@@ -152,11 +308,63 @@ Every module to one scale, front (the cable end) to the left. Sizes from the MSA
 - **Data:** [JSON](../howto/data/pluggable-form-factors.json) · [Form factors CSV](../howto/data/pluggable-form-factors-form-factors.csv)
 - **To be verified:** SFP224 against SFF-TA-1031 once Rev 1.0.1 is published (#369)
 
+#### RF and coax connectors: N, SMA, RP-SMA, TNC, QMA, 4.3-10, BNC, F
+
+r1 · 1 page
+
+[![Cards of RF coaxial plugs, each face on and from the side at one scale: QMA, Snap-on, 6.35 mm, IEC 61169-31; RP-SMA, Threaded nut, socket center, 6.35 mm, SMA thread, reverse polarity (makers' convention); SMA, Threaded nut, 6.35 mm, IEC 61169-15; F, Threaded nut, 9.5 mm, ANSI/SCTE 02; BNC, Bayonet, quarter turn, 9.7 mm, IEC 61169-8; TNC, Threaded nut, 11.1 mm, IEC 61169-17; N, Threaded nut, 15.9 mm, IEC 61169-16; 4.3-10, Threaded nut, 20 mm, IEC 61169-54.](sheets/rf-connectors.png){ loading=lazy }](sheets/rf-connectors-letter.pdf)
+
+Coax plugs differ by how they couple and how big they are: the larger the connector, the more power it carries.
+
+- **Print:** [PDF, US Letter](sheets/rf-connectors-letter.pdf) · [PDF, ISO A4](sheets/rf-connectors-a4.pdf)
+- **Share:** [PNG, 2200 × 1700](sheets/rf-connectors.png) · [SVG](sheets/rf-connectors.svg)
+- **Data:** [JSON](../howto/data/rf-connectors.json) · [RF coaxial plugs CSV](../howto/data/rf-connectors-plugs.csv)
+- **To be verified:** IEC 61169 parts 8, 15, 16, 17, 31, 54 and MIL-STD-348 (#417)
+
+#### Telco and console connectors: RJ11, RJ14, RJ25 and the rollover cable
+
+r1 · 1 page
+
+[![Three 6-position jacks from the front, each line's pins colored: RJ11 (6P2C), 1 lines on pins 3-4; RJ14 (6P4C), 2 lines on pins 3-4, 2-5; RJ25 (6P6C), 3 lines on pins 3-4, 2-5, 1-6. A table of the rollover console cable: pin 1 to 8, RTS on DE-9 pin 8; pin 2 to 7, DTR on DE-9 pin 6; pin 3 to 6, TxD on DE-9 pin 2; pin 4 to 5, GND on DE-9 pin 5; pin 5 to 4, GND on DE-9 pin 5; pin 6 to 3, RxD on DE-9 pin 3; pin 7 to 2, DSR on DE-9 pin 4; pin 8 to 1, CTS on DE-9 pin 7.](sheets/telco-console.png){ loading=lazy }](sheets/telco-console-letter.pdf)
+
+Telephone jacks use the center pins first: one line on 3 and 4, a second on 2 and 5. A console cable rolls the eight pins over end to end.
+
+- **Print:** [PDF, US Letter](sheets/telco-console-letter.pdf) · [PDF, ISO A4](sheets/telco-console-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/telco-console.png) · [SVG](sheets/telco-console.svg)
+- **Data:** [JSON](../howto/data/telco-console.json) · [Rollover console cable CSV](../howto/data/telco-console-console.csv)
+- **To be verified:** FCC 47 CFR Part 68 Subpart F (USOC); TIA-574 (DE-9) (#417)
+
+#### Transceiver names decoded: SR, DR, FR, LR, ER, ZR, T
+
+r1 · 1 page
+
+[![The name 400GBASE-DR4 split into rate 400G, BASE-, code DR (data center reach, single-mode) and lanes 4. Table of codes: T twisted pair, copper, nominal 100 m; CR copper, twinaxial cable, copper, nominal 5 m; KR backplane, copper, nominal 1 m; SR short reach, multimode, multimode fiber, nominal 100 m; DR data center reach, single-mode, single-mode fiber, nominal 500 m; FR far reach (2 km), single-mode, single-mode fiber, nominal 2 km; LR long reach (10 km), single-mode, single-mode fiber, nominal 10 km; ER extended reach (30 to 40 km), single-mode, single-mode fiber, nominal 40 km; ZR 80 km and beyond, single-mode, usually coherent DWDM, single-mode fiber, nominal 80 km. Table of every PMD decoded: 10GBASE-SR: 10G, SR, lanes 1, fibers 2, LC duplex; 25GBASE-SR: 25G, SR, lanes 1, fibers 2, LC duplex; 40GBASE-SR4: 40G, SR, lanes 4 × 10G, fibers 8, MPO-12; 100GBASE-SR4: 100G, SR, lanes 4 × 25G, fibers 8, MPO-12; 400GBASE-SR8: 400G, SR, lanes 8 × 50G, fibers 16, MPO-16; 400GBASE-SR4.2: 400G, SR, lanes 4 × 100G, 2 λ a fiber, fibers 8, MPO-12; 800GBASE-SR8: 800G, SR, lanes 8 × 100G, fibers 16, MPO-16; 10GBASE-LR: 10G, LR, lanes 1, fibers 2, LC duplex; 25GBASE-LR: 25G, LR, lanes 1, fibers 2, LC duplex; 100GBASE-DR: 100G, DR, lanes 1, fibers 2, LC duplex; 100GBASE-FR1: 100G, FR, lanes 1, fibers 2, LC duplex; 100GBASE-LR4: 100G, LR, lanes 4 × 25G, fibers 2, LC duplex; 400GBASE-DR4: 400G, DR, lanes 4 × 100G, fibers 8, MPO-12; 400GBASE-FR4: 400G, FR, lanes 4 × 100G, fibers 2, LC duplex; 400GBASE-LR4-6: 400G, LR, lanes 4 × 100G, fibers 2, LC duplex; 800GBASE-DR8: 800G, DR, lanes 8 × 100G, fibers 16, MPO-16.](sheets/transceiver-names.png){ loading=lazy }](sheets/transceiver-names-letter.pdf)
+
+An Ethernet module's name says what it does: the rate, then BASE-, then a code for the medium and reach, then the number of lanes. 400GBASE-DR4 is 400 Gb/s over four lanes of single-mode fiber, 500 m.
+
+- **Print:** [PDF, US Letter](sheets/transceiver-names-letter.pdf) · [PDF, ISO A4](sheets/transceiver-names-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/transceiver-names.png) · [SVG](sheets/transceiver-names.svg)
+- **Data:** [JSON](../howto/data/transceiver-names.json) · [Ethernet PMDs decoded CSV](../howto/data/transceiver-names-pmds.csv)
+- **To be verified:** IEEE 802.3 Clause 1.2.3 notation and each PMD clause (#82)
+
 ### Copper
+
+#### 25-pair color code and RJ21 pins
+
+r1 · 1 page
+
+[![A 5 by 5 grid of the 25 pairs, tip colors white, red, black, yellow, violet down and ring colors blue, orange, green, brown, slate across. A table of each pair: pair 1 white-blue, RJ21 tip pin 26, ring pin 1; pair 2 white-orange, RJ21 tip pin 27, ring pin 2; pair 3 white-green, RJ21 tip pin 28, ring pin 3; pair 4 white-brown, RJ21 tip pin 29, ring pin 4; pair 5 white-slate, RJ21 tip pin 30, ring pin 5; pair 6 red-blue, RJ21 tip pin 31, ring pin 6; pair 7 red-orange, RJ21 tip pin 32, ring pin 7; pair 8 red-green, RJ21 tip pin 33, ring pin 8; pair 9 red-brown, RJ21 tip pin 34, ring pin 9; pair 10 red-slate, RJ21 tip pin 35, ring pin 10; pair 11 black-blue, RJ21 tip pin 36, ring pin 11; pair 12 black-orange, RJ21 tip pin 37, ring pin 12; pair 13 black-green, RJ21 tip pin 38, ring pin 13; pair 14 black-brown, RJ21 tip pin 39, ring pin 14; pair 15 black-slate, RJ21 tip pin 40, ring pin 15; pair 16 yellow-blue, RJ21 tip pin 41, ring pin 16; pair 17 yellow-orange, RJ21 tip pin 42, ring pin 17; pair 18 yellow-green, RJ21 tip pin 43, ring pin 18; pair 19 yellow-brown, RJ21 tip pin 44, ring pin 19; pair 20 yellow-slate, RJ21 tip pin 45, ring pin 20; pair 21 violet-blue, RJ21 tip pin 46, ring pin 21; pair 22 violet-orange, RJ21 tip pin 47, ring pin 22; pair 23 violet-green, RJ21 tip pin 48, ring pin 23; pair 24 violet-brown, RJ21 tip pin 49, ring pin 24; pair 25 violet-slate, RJ21 tip pin 50, ring pin 25.](sheets/25-pair-color-code.png){ loading=lazy }](sheets/25-pair-color-code-letter.pdf)
+
+Five tip colors times five ring colors name 25 pairs: pair 1 is white-blue, pair 25 violet-slate.
+
+- **Print:** [PDF, US Letter](sheets/25-pair-color-code-letter.pdf) · [PDF, ISO A4](sheets/25-pair-color-code-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/25-pair-color-code.png) · [SVG](sheets/25-pair-color-code.svg)
+- **Data:** [JSON](../howto/data/25-pair-color-code.json) · [25-pair color code CSV](../howto/data/25-pair-color-code-pairs.csv)
+- **To be verified:** ANSI/ICEA S-80-576 color code; FCC 47 CFR Part 68 (RJ21X) (#417)
 
 #### Anatomy of a copper channel: from the switch to the device
 
-r1 · 1 page
+r2 · 1 page
 
 [![A channel drawn left to right: Switch, Equipment cord, Patch panel, Patch cord, Patch panel, Horizontal cable, Consolidation point (optional), Cable, Outlet, Work area cord, Device, with its 4 connections numbered. The permanent link runs from the second patch panel to the outlet, at most 90 m with 3 connections; the channel runs from cord end to cord end, at most 100 m with 4. A chart of the channel insertion loss allowed across frequency: Cat 5e to 100 MHz, 24 dB at the top; Cat 6 to 250 MHz, 35.9 dB at the top; Cat 6A to 500 MHz, 49.3 dB at the top. Rules: Longest: channel 100 m, permanent link 90 m; Connections: channel 4, permanent link 3; Horizontal cable: channel 90 m, permanent link 90 m; Cords, all together: channel 10 m, permanent link none; Cords at 26 AWG, with 90 m horizontal: channel 8 m, permanent link none; Delay skew: channel 50 ns, permanent link 44 ns.](sheets/copper-channel.png){ loading=lazy }](sheets/copper-channel-letter.pdf)
 
@@ -167,9 +375,22 @@ The permanent link is the cabling built into the building, tested once it is ins
 - **Data:** [JSON](../howto/data/copper-channel.json) · [Channels and permanent links CSV](../howto/data/copper-channel-links.csv)
 - **To be verified:** ANSI/TIA-568.2-D, for the limits carried from 568-C.2 (#136)
 
-#### PoE at a glance: PSE types and power classes
+#### Cable categories and shielding: Cat 5e to Cat 8, U/UTP to S/FTP
 
 r1 · 1 page
+
+[![Cross-sections of five shielding codes: U/UTP, overall none, pairs none; F/UTP, overall foil, pairs none; U/FTP, overall none, pairs foil; S/FTP, overall braid, pairs foil; SF/UTP, overall braid and foil, pairs none. Table of categories: Cat 5e class D, 100 MHz, 22–24 AWG, channel 100 m, permanent link 90 m, insertion loss at 100 MHz 22.0 dB; Cat 6 class E, 250 MHz, 22–24 AWG, channel 100 m, permanent link 90 m, insertion loss at 100 MHz 19.8 dB; Cat 6A class EA, 500 MHz, 22–24 AWG, channel 100 m, permanent link 90 m, insertion loss at 100 MHz 19.1 dB; Cat 7 class F, 600 MHz, 22–23 AWG, channel 100 m, permanent link 90 m, insertion loss at 100 MHz —; Cat 7A class FA, 1000 MHz, 22–23 AWG, channel 100 m, permanent link 90 m, insertion loss at 100 MHz —; Cat 8 class I, 2000 MHz, 22–24 AWG, channel 30 m, permanent link 24 m, insertion loss at 100 MHz —; Cat 8.2 class II, 2000 MHz, 22–24 AWG, channel 30 m, permanent link 24 m, insertion loss at 100 MHz —. BASE-T reach: 100BASE-TX Cat 5e 100 m; 1000BASE-T Cat 5e 100 m; 2.5GBASE-T Cat 5e 100 m; 5GBASE-T Cat 6 100 m; 10GBASE-T Cat 6 55 m, Cat 6A 100 m; 25GBASE-T Cat 8 30 m; 40GBASE-T Cat 8 30 m.](sheets/cable-categories.png){ loading=lazy }](sheets/cable-categories-letter.pdf)
+
+A category says how high a frequency the cable carries, and so which Ethernet rate runs how far on it. The shielding code says what screens the cable as a whole and each pair inside it.
+
+- **Print:** [PDF, US Letter](sheets/cable-categories-letter.pdf) · [PDF, ISO A4](sheets/cable-categories-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/cable-categories.png) · [SVG](sheets/cable-categories.svg)
+- **Data:** [JSON](../howto/data/cable-categories.json) · [Twisted-pair categories CSV](../howto/data/cable-categories-categories.csv)
+- **To be verified:** ANSI/TIA-568.2-D and ISO/IEC 11801-1 category limits and shielding codes (#82)
+
+#### PoE at a glance: PSE types and power classes
+
+r2 · 1 page
 
 [![Bar chart of PoE power by class, allocated at the PSE and available at the device: Class 1 4 W and 3.84 W; Class 2 6.7 W and 6.49 W; Class 3 14 W and 13 W; Class 4 30 W and 25.5 W; Class 5 45 W and 40 W; Class 6 60 W and 51 W; Class 7 75 W and 62 W; Class 8 90 W and 71.3 W. Table of PSE types: Type 1 (IEEE 802.3af (Clause 33)), 44–57 V, 2 pairs, classes 1–3, up to 15.4 W a port; Type 2 (IEEE 802.3at (Clause 33)), 50–57 V, 2 pairs, classes 1–4, up to 30 W a port; Type 3 (IEEE 802.3bt (Clause 145)), 50–57 V, 4 pairs, classes 1–6, up to 60 W a port; Type 4 (IEEE 802.3bt (Clause 145)), 52–57 V, 4 pairs, classes 1–8, up to 90 W a port.](sheets/poe-at-a-glance.png){ loading=lazy }](sheets/poe-at-a-glance-letter.pdf)
 
@@ -179,6 +400,19 @@ The switch (PSE) allocates more than the device (PD) may draw: the difference is
 - **Share:** [PNG, 1920 × 1080](sheets/poe-at-a-glance.png) · [SVG](sheets/poe-at-a-glance.svg)
 - **Data:** [JSON](../howto/data/poe-at-a-glance.json) · [PoE power classes CSV](../howto/data/poe-at-a-glance-classes.csv) · [PSE types CSV](../howto/data/poe-at-a-glance-types.csv)
 - **To be verified:** IEEE 802.3 Clauses 33 and 145 (#82)
+
+#### PoE bundle limits: how many powered cables a bundle holds
+
+r1 · 1 page
+
+[![Table of the most cables a PoE bundle may hold with every cable at full current in 30 °C ambient, by PSE type and in air or conduit, at 22 AWG, 23 AWG, 24 AWG, 26 AWG: Type 1 in air 1000+, 1000+, 959, 91; Type 1 in conduit 927, 735, 583, 91; Type 2 in air 519, 411, 326, 91; Type 2 in conduit 315, 250, 198, 91; Type 3 in air 259, 205, 163, 91; Type 3 in conduit 157, 125, 99, 62; Type 4 in air 101, 80, 61, 37; Type 4 in conduit 61, 48, 38, 24. Bar chart of Type 3 and Type 4 limits by gauge. 96 cables of 23 AWG at Type 4 in 30 °C air: the center rises 18.1 °C to 48.1 °C, past the 15 °C TSB-184-A advises, and NEC allows 0.4 A per conductor against the 0.48 A it carries. At that temperature a horizontal link shortens to 79.7 m.](sheets/poe-bundle-limits.png){ loading=lazy }](sheets/poe-bundle-limits-letter.pdf)
+
+Every PoE cable warms the bundle it sits in. With every cable at Type 4's full current, a bundle of 23 AWG cable holds about 80 cables in open tray and about 50 in conduit before it runs too hot.
+
+- **Print:** [PDF, US Letter](sheets/poe-bundle-limits-letter.pdf) · [PDF, ISO A4](sheets/poe-bundle-limits-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/poe-bundle-limits.png) · [SVG](sheets/poe-bundle-limits.svg)
+- **Data:** [JSON](../howto/data/poe-bundle-limits.json) · [Most cables in a PoE bundle CSV](../howto/data/poe-bundle-limits-bundles.csv)
+- **To be verified:** TIA TSB-184-A bundle rises and NFPA 70 Table 725.144 (#82)
 
 #### RJ45 pinouts: T568A, T568B and the pins each application uses
 
@@ -195,9 +429,35 @@ The two schemes differ only on pins 1, 2, 3, 6: the orange and green pairs trade
 
 ### Pathways and spaces
 
+#### Bonding and grounding riser: TIA-607 from rack to earth
+
+r1 · 1 page
+
+[![A telecommunications bonding riser for a three-story building: the PBB in ER-1 bonded to the main switchboard by the TBC, two TBBs rising through TR-2A, TR-3A and TR-2B, TR-3B to their SBBs, a BBC joining the SBBs on floor 3, and each room's panelboard, steel, racks and grid bonded to its busbar. Conductors: TBB-A 11 m 1 AWG; TBB-B 24 m 3/0 AWG; BBC Floor 3 3/0 AWG; TBC PBB to service 3/0 AWG. Parts: PBB Primary bonding busbar; TBC Telecom bonding conductor; SBB Secondary bonding busbar; TBB Telecom bonding backbone; BBC Backbone bonding conductor; RBC Rack bonding conductor; SBG Supplementary bonding grid.](sheets/bonding-riser.png){ loading=lazy }](sheets/bonding-riser-letter.pdf)
+
+Every telecommunications space bonds to one busbar, the PBB, which bonds to the electrical service's ground; backbones rise from it through each room's busbar, sized by their length, and each room's busbar bonds what is around it.
+
+- **Print:** [PDF, US Letter](sheets/bonding-riser-letter.pdf) · [PDF, ISO A4](sheets/bonding-riser-a4.pdf)
+- **Share:** [PNG, 2200 × 1700](sheets/bonding-riser.png) · [SVG](sheets/bonding-riser.svg)
+- **Data:** [JSON](../howto/data/bonding-riser.json) · [Parts of a TIA-607 bonding system CSV](../howto/data/bonding-riser-parts.csv)
+- **To be verified:** TBB sizes and minimum bond sizes in data/bonding.toml (#178)
+
+#### Cable tray fill and spans: how many cables, how far between supports
+
+r1 · 1 page
+
+[![Table of the most cables a 4 in deep ladder tray holds at the NEC 50 % limit and the TIA 25 % target, at 6 in, 12 in, 18 in, 24 in wide: Cat 6 288 / 144, 577 / 288, 866 / 433, 1155 / 577; Cat 6A 169 / 84, 339 / 169, 509 / 254, 679 / 339; Cat 6A shielded 140 / 70, 280 / 140, 420 / 210, 561 / 280. Table of a full 12 in tray's weight against classes 12A, 12B, 12C: Cat 6 22.3 kg/m, 30 %, 20 %, 15 %; Cat 6A 20.2 kg/m, 27 %, 18 %, 14 %; Cat 6A shielded 18.8 kg/m, 25 %, 17 %, 13 %. Line chart of each class's working load from 1.5 to 6 m spans, flat to its 3.66 m span and falling with the square of the span beyond.](sheets/tray-fill-and-spans.png){ loading=lazy }](sheets/tray-fill-and-spans-letter.pdf)
+
+A tray fills by area long before most communications cable gets heavy, but the supports still set the limit: stretch a 12 ft load class to 15 ft and it carries only about two thirds of its rating.
+
+- **Print:** [PDF, US Letter](sheets/tray-fill-and-spans-letter.pdf) · [PDF, ISO A4](sheets/tray-fill-and-spans-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/tray-fill-and-spans.png) · [SVG](sheets/tray-fill-and-spans.svg)
+- **Data:** [JSON](../howto/data/tray-fill-and-spans.json) · [NEMA VE 1 working load by support span CSV](../howto/data/tray-fill-and-spans-spans.csv)
+- **To be verified:** NEC 392.22(A), TIA-569 fill practice and NEMA VE 1 classes
+
 #### Cable tray sizes: widths, depths, cross-section and volume
 
-r1 · 3 pages
+r2 · 3 pages
 
 [![A dimensioned section of a 12 by 4 inch ladder tray (300 by 100 mm metric) with its side rails, rung, loading area and 50 percent fill shaded, and sections of ladder, ventilated trough, solid-bottom and wire basket tray with their NEC fill limits (50, 50, 40 and 50 percent). Tables of cross-section and volume per length for each width and depth. Inch tray, in square inches and cubic inches per foot: 6 in: 3 in 18 · 216, 4 in 24 · 288, 5 in 30 · 360, 6 in 36 · 432, 8 in 48 · 576; 9 in: 3 in 27 · 324, 4 in 36 · 432, 5 in 45 · 540, 6 in 54 · 648, 8 in 72 · 864; 12 in: 3 in 36 · 432, 4 in 48 · 576, 5 in 60 · 720, 6 in 72 · 864, 8 in 96 · 1,152; 18 in: 3 in 54 · 648, 4 in 72 · 864, 5 in 90 · 1,080, 6 in 108 · 1,296, 8 in 144 · 1,728; 24 in: 3 in 72 · 864, 4 in 96 · 1,152, 5 in 120 · 1,440, 6 in 144 · 1,728, 8 in 192 · 2,304; 30 in: 3 in 90 · 1,080, 4 in 120 · 1,440, 5 in 150 · 1,800, 6 in 180 · 2,160, 8 in 240 · 2,880; 36 in: 3 in 108 · 1,296, 4 in 144 · 1,728, 5 in 180 · 2,160, 6 in 216 · 2,592, 8 in 288 · 3,456. Metric tray, in square centimeters and liters per meter: 150 mm: 75 mm 112.5 · 11.2, 100 mm 150 · 15, 125 mm 187.5 · 18.8, 150 mm 225 · 22.5, 200 mm 300 · 30; 225 mm: 75 mm 168.8 · 16.9, 100 mm 225 · 22.5, 125 mm 281.2 · 28.1, 150 mm 337.5 · 33.8, 200 mm 450 · 45; 300 mm: 75 mm 225 · 22.5, 100 mm 300 · 30, 125 mm 375 · 37.5, 150 mm 450 · 45, 200 mm 600 · 60; 450 mm: 75 mm 337.5 · 33.8, 100 mm 450 · 45, 125 mm 562.5 · 56.2, 150 mm 675 · 67.5, 200 mm 900 · 90; 600 mm: 75 mm 450 · 45, 100 mm 600 · 60, 125 mm 750 · 75, 150 mm 900 · 90, 200 mm 1,200 · 120; 750 mm: 75 mm 562.5 · 56.2, 100 mm 750 · 75, 125 mm 937.5 · 93.8, 150 mm 1,125 · 112.5, 200 mm 1,500 · 150; 900 mm: 75 mm 675 · 67.5, 100 mm 900 · 90, 125 mm 1,125 · 112.5, 150 mm 1,350 · 135, 200 mm 1,800 · 180. Further pages give wire basket sizes and the cable area each size allows at its fill limit.](sheets/cable-tray-sizes.png){ loading=lazy }](sheets/cable-tray-sizes-letter.pdf)
 
@@ -207,6 +467,19 @@ Tray is sold by inside width and loading depth: 6 to 36 in (150 to 900 mm) wide,
 - **Share:** [PNG, 1920 × 1080](sheets/cable-tray-sizes.png) · [SVG](sheets/cable-tray-sizes.svg)
 - **Data:** [JSON](../howto/data/cable-tray-sizes.json) · [Ladder, ventilated and solid-bottom tray CSV](../howto/data/cable-tray-sizes-trays.csv) · [Wire mesh (basket) tray CSV](../howto/data/cable-tray-sizes-basket.csv)
 - **To be verified:** NEMA VE 1 standard widths, loading depths and metric designations (#707); Wire basket sizes against makers' catalogs (#707); NEC 392.22(A) fill for basket tray, with the AHJ
+
+#### Duct banks and conduit colors: a section and the color code
+
+r1 · 1 page
+
+[![A concrete-encased duct bank in section, 648 by 457 mm, two rows of three 4 in PVC Schedule 40 conduits, five orange for communications and one spare, perimeter bars with ties, 762 mm (30 in) under finished grade. Per 100 m: Concrete 23.5 m³; Longitudinal bars 994 kg; Ties 165 (191 kg); Excavation 79.0 m³; Backfill 49.4 m³. Colors: Red, Electric power lines, cables, conduit and lighting cables; Orange, Communication, alarm or signal lines, cables or conduit, and CATV; Yellow, Gas, oil, steam, petroleum or gaseous materials; Blue, Potable water; Purple, Reclaimed water, irrigation and slurry lines; Green, Sewers and drain lines; Pink, Temporary survey markings; White, Proposed excavation.](sheets/duct-banks.png){ loading=lazy }](sheets/duct-banks-letter.pdf)
+
+A duct bank sets a grid of conduits in a concrete envelope, spaced and covered evenly and buried below grade; every buried utility is marked in the color of what it carries, orange for communications.
+
+- **Print:** [PDF, US Letter](sheets/duct-banks-letter.pdf) · [PDF, ISO A4](sheets/duct-banks-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/duct-banks.png) · [SVG](sheets/duct-banks.svg)
+- **Data:** [JSON](../howto/data/duct-banks.json) · [APWA uniform color code CSV](../howto/data/duct-banks-colors.csv)
+- **To be verified:** APWA colors in data/utility_colors.toml; NEC Table 300.5 depths in data/depth.toml for the edition adopted locally
 
 #### Horizontal cabling at a glance: outlets, CPs and MUTOAs
 
@@ -223,7 +496,7 @@ Fixed cabling from the room's patch panel to the outlet runs at most 90 m whiche
 
 #### Horizontal pathways: how many cables fit in a conduit
 
-r1 · 1 page
+r2 · 1 page
 
 [![A bar chart and a table of the most cables each EMT trade size holds within the NEC Chapter 9 fill limits: Cat 5e UTP (5.1 mm): 1/2 in 3, 3/4 in 6, 1 in 11, 1-1/4 in 19, 1-1/2 in 25, 2 in 42, 2-1/2 in 74; Cat 6 UTP (5.8 mm): 1/2 in 2, 3/4 in 5, 1 in 8, 1-1/4 in 14, 1-1/2 in 19, 2 in 32, 2-1/2 in 56; Cat 6A UTP (7.6 mm): 1/2 in 1, 3/4 in 3, 1 in 4, 1-1/4 in 8, 1-1/2 in 11, 2 in 18, 2-1/2 in 33; Cat 6A shielded (8.4 mm): 1/2 in 1, 3/4 in 1, 1 in 4, 1-1/4 in 6, 1-1/2 in 9, 2 in 15, 2-1/2 in 27; RG-6 coax (6.9 mm): 1/2 in 1, 3/4 in 3, 1 in 6, 1-1/4 in 10, 1-1/2 in 14, 2 in 23, 2-1/2 in 40. Open supports: 2 in J-hook every 1.22 m (4 ft); 4 in J-hook every 1.22 m (4 ft).](sheets/horizontal-pathways.png){ loading=lazy }](sheets/horizontal-pathways-letter.pdf)
 
@@ -233,6 +506,45 @@ A conduit takes 53% of its area for one cable, 31% for two and 40% for three or 
 - **Share:** [PNG, 1920 × 1080](sheets/horizontal-pathways.png) · [SVG](sheets/horizontal-pathways.svg)
 - **Data:** [JSON](../howto/data/horizontal-pathways.json) · [Cables per EMT size CSV](../howto/data/horizontal-pathways-counts.csv)
 - **To be verified:** NEC Chapter 9, the edition the AHJ has adopted; ANSI/TIA-569 pathway rules (#571)
+
+#### Pulling cable through conduit: tension, bends and which end to feed
+
+r1 · 1 page
+
+[![Table of the pulling equations: Straight, level: T_out = T_in + f · w · W · L; Straight, up: T_out = T_in + W · L; Straight, down: T_out = T_in − W · L (not below 0); Bend: T_out = T_in · e^(f · w · θ); Sidewall pressure: SWBP = T_out / R (one cable). A 240 m duct run, 120 m, a 90° sweep of 0.3 m, 80 m, another sweep and 40 m, with one outside plant fiber cable in a 27 mm duct. Line chart and table of the tension along it pulled from each end: 0 m (A) 0 N from A, 95 N from B; 120 m, A side of bend 30 N from A, 65 N from B; 120 m, B side of bend 52 N from A, 37 N from B; 200 m, A side of bend 72 N from A, 17 N from B; 200 m, B side of bend 125 N from A, 10 N from B; 240 m (B) 135 N from A, 0 N from B. Feeding at B ends at 95 N. Bend radius governs; 0.15 m sweeps use 105 % of the least radius and fail.](sheets/conduit-pulling.png){ loading=lazy }](sheets/conduit-pulling-letter.pdf)
+
+Pulling tension grows along every straight and multiplies at every bend, so the same run pulls easier from one end. Check the bends too: a tight sweep can fail a pull the tension would pass.
+
+- **Print:** [PDF, US Letter](sheets/conduit-pulling-letter.pdf) · [PDF, ISO A4](sheets/conduit-pulling-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/conduit-pulling.png) · [SVG](sheets/conduit-pulling.svg)
+- **Data:** [JSON](../howto/data/conduit-pulling.json) · [The pull checked at two sweep radii CSV](../howto/data/conduit-pulling-checks.csv)
+- **To be verified:** IEEE 1185 pulling equations and the cable maker's limits
+
+#### Rack anatomy: rack units, EIA-310 holes and depth zones
+
+r1 · 1 page
+
+[![Three units of a 19 in rack rail to scale with its square holes: Rack unit (1U) 44.45 mm (1.75 in); Unit edge to its first hole 6.35 mm (0.25 in); Hole to hole, within a unit 15.875 mm (0.625 in); Hole to hole, across a unit edge 12.7 mm (0.5 in); Panel width (19 in) 482.6 mm (19 in); Mounting hole centers, across the rails 465.1 mm (18.312 in); Opening between the rails 450 mm (17.717 in); Square hole (cage nut) 9.5 mm (0.375 in); 1U panel height (1/32 in under the unit) 43.66 mm (1.719 in). A cabinet in plan with its front, mounting and rear depth zones. Generic racks: 2-post frame, 45, 520 × 380, –, 2,100; 4-post frame, 42, 600 × 850, 750, 1,967; Cabinet, 42, 600 × 1,070, 750, 2,000; Cabinet, 45, 800 × 1,200, 900, 2,130; Wall cabinet, 12, 600 × 450, 350, 635.](sheets/rack-anatomy.png){ loading=lazy }](sheets/rack-anatomy-letter.pdf)
+
+A 19 in rack is measured in rack units of 1.75 in, each with three holes in a pattern that repeats up the rails; across the rails, panels, holes and the opening have fixed widths, and front to rear a cabinet splits into zones.
+
+- **Print:** [PDF, US Letter](sheets/rack-anatomy-letter.pdf) · [PDF, ISO A4](sheets/rack-anatomy-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/rack-anatomy.png) · [SVG](sheets/rack-anatomy.svg)
+- **Data:** [JSON](../howto/data/rack-anatomy.json) · [EIA/ECA-310 rail dimensions CSV](../howto/data/rack-anatomy-rails.csv)
+- **To be verified:** EIA/ECA-310-E dimensions in data/rack_rails.toml
+
+#### Working clearances: around racks and in front of electrical equipment
+
+r1 · 1 page
+
+[![Plans to one scale of a 600 by 1070 mm rack with TIA-569 rack access clearances, the same rack in a 1.2 m cold aisle, and a panel with NEC condition 2 working space at 277 V. Table of rack clearance presets: Equipment room or telecommunications room (TIA-569) front 900 mm, rear 600 mm, left 0 mm, right 0 mm; Rack open on both sides for cabling (TIA-569) front 900 mm, rear 600 mm, left 600 mm, right 600 mm; Data center row, 1.2 m cold aisle front 1200 mm, rear 900 mm, left 0 mm, right 0 mm. Table of NEC 110.26(A) working space depth by voltage to ground: 120 V: condition 1 900 mm, 2 900 mm, 3 900 mm, width 762 mm, height 2000 mm; 277 V: condition 1 900 mm, 2 1000 mm, 3 1200 mm, width 762 mm, height 2000 mm; 480 V: condition 1 900 mm, 2 1000 mm, 3 1200 mm, width 762 mm, height 2000 mm.](sheets/working-clearances.png){ loading=lazy }](sheets/working-clearances-letter.pdf)
+
+Leave 0.9 m in front of a rack and 0.6 m behind it at the least, and NEC working space in front of a panel, which deepens with the voltage and with what faces it.
+
+- **Print:** [PDF, US Letter](sheets/working-clearances-letter.pdf) · [PDF, ISO A4](sheets/working-clearances-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/working-clearances.png) · [SVG](sheets/working-clearances.svg)
+- **Data:** [JSON](../howto/data/working-clearances.json) · [Rack clearance presets CSV](../howto/data/working-clearances-clearances.csv)
+- **To be verified:** ANSI/TIA-569-E clearances and NFPA 70 110.26(A)
 
 ### PON and FTTx
 
@@ -249,11 +561,104 @@ GPON and XGS-PON can share one fiber once GPON's upstream keeps to the narrow 12
 - **Data:** [JSON](../howto/data/pon-at-a-glance.json) · [Optical path loss classes CSV](../howto/data/pon-at-a-glance-classes.csv)
 - **To be verified:** ITU-T G.984.2 and G.9807.1 class tables (#374)
 
+#### PON split plans and loss: centralized and cascaded, to 32 and 64
+
+r1 · 1 page
+
+[![Table of PON split plans with the worst ONT's loss and its margin against GPON B+, GPON C+, XGS-PON N1 (up): 1:32, 32 ONTs, 24.4 dB, margins +3.6 dB, +7.6 dB, +3.7 dB; 1:64, 64 ONTs, 27.8 dB, margins +0.2 dB, +4.2 dB, +0.3 dB; 1:2 → 1:16, 32 ONTs, 26.1 dB, margins +1.9 dB, +5.9 dB, +2.0 dB; 1:4 → 1:8, 32 ONTs, 26.1 dB, margins +1.9 dB, +5.9 dB, +2.0 dB; 1:8 → 1:4, 32 ONTs, 26.1 dB, margins +1.9 dB, +5.9 dB, +2.0 dB; 1:8 → 1:8, 64 ONTs, 29.3 dB, margins -1.3 dB, +2.7 dB, -1.2 dB. Bar chart of the margins. Table of splitter loss: 1:2 3.9 dB; 1:4 7.4 dB; 1:8 10.6 dB; 1:16 14.1 dB; 1:32 17.5 dB; 1:64 20.9 dB.](sheets/split-plans.png){ loading=lazy }](sheets/split-plans-letter.pdf)
+
+A split plan divides one OLT port among 32 or 64 homes, in one splitter or in a cascade. The splits cost nearly the same either way; what decides the plan is the margin the farthest home has left in the optics' class.
+
+- **Print:** [PDF, US Letter](sheets/split-plans-letter.pdf) · [PDF, ISO A4](sheets/split-plans-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/split-plans.png) · [SVG](sheets/split-plans.svg)
+- **Data:** [JSON](../howto/data/split-plans.json) · [PON split plans and the worst ONT's margin CSV](../howto/data/split-plans-plans.csv)
+- **To be verified:** ITU-T G.984.2, G.9807.1 classes and G.671 splitter limits (#374)
+
+### Power
+
+#### -48 V DC plants: the voltage window and feed reach
+
+r1 · 1 page
+
+[![Vertical scale of the -48 V DC window: 40.5 to 57 V, abnormal up to 60 V, nominal 48 V; a 24-cell string floats at 54 V and ends discharge at 42 V. Table of feed reach by conductor at 600 W, 1200 W, 2400 W: 8 AWG Cu 25 m, 12 m, 6 m; 6 AWG Cu 40 m, 20 m, 10 m; 4 AWG Cu 63 m, 32 m, 16 m; 2 AWG Cu 100 m, 50 m, 25 m; 1/0 AWG Cu 160 m, 80 m, 40 m. A 1200 W OLT on 25 m of 2 AWG draws 28.6 A at end of discharge, drops 0.75 V and gets 41.25 V: in the window. On 40 m of 6 AWG it gets 38.98 V: out.](sheets/dc-plants.png){ loading=lazy }](sheets/dc-plants-letter.pdf)
+
+Telecom equipment runs on -48 V DC from rectifiers and a battery string. Every feed must keep its far end inside the 40.5 to 57 V window, even with the battery nearly flat.
+
+- **Print:** [PDF, US Letter](sheets/dc-plants-letter.pdf) · [PDF, ISO A4](sheets/dc-plants-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/dc-plants.png) · [SVG](sheets/dc-plants.svg)
+- **Data:** [JSON](../howto/data/dc-plants.json) · [Feed reach from a -48 V plant at end of discharge CSV](../howto/data/dc-plants-reach.csv)
+- **To be verified:** ETSI EN 300 132-2 voltage window (#324)
+
+#### Fault managed power: NEC Class 4 rules and reach
+
+r1 · 1 page
+
+[![Table of NEC Class 4 rules: Highest voltage 450 V peak; Conductors 24 to 6 AWG; Current marking (FMP-XXA) 18 to 24 AWG; Same cable or raceway no other power circuits; Equipment transmitter and receiver listed together, one maker; Dwelling units, NEC 2023 not permitted; Dwelling units, NEC 2026 drafts permitted. Table of cable types: CL4P listed for plenum, may replace CL4R, CL4; CL4R listed for riser, may replace CL4; CL4 listed for general, may replace —. Bar chart and table of the most power one pair delivers by length: 14 AWG Cu 993 W, 963 W, 933 W, 486 W, 243 W; 16 AWG Cu 984 W, 937 W, 612 W, 306 W, 153 W; 18 AWG Cu 970 W, 641 W, 385 W, 192 W, 96 W; 22 AWG Cu 761 W, 254 W, 152 W, 76 W, 38 W. A 250 W radio on the roof, 500 m up a riser on 16 AWG CL4R: the pair's loop is 13.2 Ω, it carries 0.81 A and the receiver sees 325 V, so the run could deliver up to 612 W.](sheets/fault-managed-power.png){ loading=lazy }](sheets/fault-managed-power-letter.pdf)
+
+Fault managed power (NEC Class 4) runs hundreds of volts on light cable by checking the line hundreds of times a second and stopping on a fault. Its reach is set by the voltage left at the receiver.
+
+- **Print:** [PDF, US Letter](sheets/fault-managed-power-letter.pdf) · [PDF, ISO A4](sheets/fault-managed-power-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/fault-managed-power.png) · [SVG](sheets/fault-managed-power.svg)
+- **Data:** [JSON](../howto/data/fault-managed-power.json) · [Most power one Class 4 pair delivers CSV](../howto/data/fault-managed-power-power.csv)
+- **To be verified:** NFPA 70 Article 726 and UL 1400-1 and -2 (#324)
+
+#### Power for ICT side by side: PoE, Class 2 and 3, fault managed power and DC
+
+r1 · 1 page
+
+[![Table and chart of the power one circuit brings its load: PoE Type 4, Class 8, 44–57 V, 4-pair Cat 6A: 71 W at 100 m, — at 1000 m, limited by a 100 m channel; PoE Type 2, Class 4, 44–57 V, 2-pair Cat 5e+: 26 W at 100 m, — at 1000 m, limited by a 100 m channel; Class 2, 24 V, to 60 V, 18 AWG pair: 12 W at 100 m, 1 W at 1000 m, limited by 100 VA, then drop; Class 3, 100 V, to 150 V, 18 AWG pair: 96 W at 100 m, 22 W at 1000 m, limited by 100 VA, then drop; Fault managed power, to 450 V peak, 16 AWG pair: 300 W at 100 m, 300 W at 1000 m, limited by receiver, then the pair; −48 V DC, 40.5–57 V, 10 AWG pair: 167 W at 100 m, 17 W at 1000 m, limited by 20 A fuse, then drop.](sheets/power-side-by-side.png){ loading=lazy }](sheets/power-side-by-side-letter.pdf)
+
+Four ways to power a device at the edge, compared by what one circuit brings its load over distance: PoE to 100 m, Class 2 and 3 to 100 VA, fault managed power to a kilometer and more, and a −48 V DC feed.
+
+- **Print:** [PDF, US Letter](sheets/power-side-by-side-letter.pdf) · [PDF, ISO A4](sheets/power-side-by-side-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/power-side-by-side.png) · [SVG](sheets/power-side-by-side.svg)
+- **Data:** [JSON](../howto/data/power-side-by-side.json) · [Power at the load CSV](../howto/data/power-side-by-side-systems.csv)
+- **To be verified:** NEC Chapter 9 Table 11(B) Class 2 and 3 limits
+
+#### Single-pair Ethernet and PoDL: power classes and reach
+
+r1 · 1 page
+
+[![Table of the 16 PoDL power classes: class 0 (802.3bu) 5.6–18 V, 0.101 A, PD 0.5 W, loop 6.4 Ω, reach 153 m on 18 AWG and 38 m on 24 AWG; class 1 (802.3bu) 5.77–18 V, 0.227 A, PD 1 W, loop 6.0 Ω, reach 143 m on 18 AWG and 36 m on 24 AWG; class 2 (802.3bu) 14.4–18 V, 0.249 A, PD 3 W, loop 9.4 Ω, reach 226 m on 18 AWG and 56 m on 24 AWG; class 3 (802.3bu) 14.4–18 V, 0.471 A, PD 5 W, loop 8.0 Ω, reach 192 m on 18 AWG and 48 m on 24 AWG; class 4 (802.3bu) 11.7–36 V, 0.097 A, PD 1 W, loop 14.3 Ω, reach 342 m on 18 AWG and 85 m on 24 AWG; class 5 (802.3bu) 11.7–36 V, 0.339 A, PD 3 W, loop 8.4 Ω, reach 201 m on 18 AWG and 50 m on 24 AWG; class 6 (802.3bu) 26–36 V, 0.215 A, PD 5 W, loop 12.8 Ω, reach 305 m on 18 AWG and 76 m on 24 AWG; class 7 (802.3bu) 26–36 V, 0.461 A, PD 10 W, loop 9.3 Ω, reach 223 m on 18 AWG and 55 m on 24 AWG; class 8 (802.3bu) 48–60 V, 0.735 A, PD 30 W, loop 9.8 Ω, reach 233 m on 18 AWG and 58 m on 24 AWG; class 9 (802.3bu) 48–60 V, 1.36 A, PD 50 W, loop 8.3 Ω, reach 197 m on 18 AWG and 49 m on 24 AWG; class 10 (802.3cg) 20–30 V, 0.092 A, PD 1.23 W, loop 72.1 Ω, reach 1720 m on 18 AWG and 428 m on 24 AWG; class 11 (802.3cg) 20–30 V, 0.24 A, PD 3.2 W, loop 27.8 Ω, reach 663 m on 18 AWG and 165 m on 24 AWG; class 12 (802.3cg) 20–30 V, 0.632 A, PD 8.4 W, loop 10.6 Ω, reach 253 m on 18 AWG and 63 m on 24 AWG; class 13 (802.3cg) 50–58 V, 0.231 A, PD 7.7 W, loop 72.2 Ω, reach 1722 m on 18 AWG and 428 m on 24 AWG; class 14 (802.3cg) 50–58 V, 0.6 A, PD 20 W, loop 27.8 Ω, reach 663 m on 18 AWG and 165 m on 24 AWG; class 15 (802.3cg) 50–58 V, 1.579 A, PD 52 W, loop 10.8 Ω, reach 258 m on 18 AWG and 64 m on 24 AWG. Bar chart of the 802.3cg classes' reach over 18 and 24 AWG copper. A 5 W sensor 1000 m out on 18 AWG: class 13. The loop is 41.9 Ω of the 72.2 Ω the class works to; the PD draws 0.11 A and sees 45.4 V.](sheets/spe-and-podl.png){ loading=lazy }](sheets/spe-and-podl-letter.pdf)
+
+Power over Data Lines puts DC power on the single pair that carries the data. Each class fixes the PSE's voltage and current, so each reaches only as far as its loop resistance allows.
+
+- **Print:** [PDF, US Letter](sheets/spe-and-podl-letter.pdf) · [PDF, ISO A4](sheets/spe-and-podl-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/spe-and-podl.png) · [SVG](sheets/spe-and-podl.svg)
+- **Data:** [JSON](../howto/data/spe-and-podl.json) · [PoDL power classes CSV](../howto/data/spe-and-podl-classes.csv)
+- **To be verified:** IEEE 802.3bu and 802.3cg PoDL class tables (#417)
+
+#### UPS topologies and runtime: modes, redundancy, battery
+
+r1 · 1 page
+
+[![Table of UPS modes: passive standby VFD, bypass no; line interactive VI, bypass yes; double conversion VFI, bypass yes; double conversion in bypass normal mode (eco) VFD, bypass yes. Table of 4 modules of 50 kW carrying 90 kW: N uses 4 of 4, 200 kW, load 45.0 % of it, one failed 60.0 %; N+1 uses 3 of 4, 150 kW, load 60.0 % of it, one failed 60.0 %; N+2 uses 2 of 4, 100 kW, load 90.0 % of it, one failed 60.0 %; 2N uses 2 of 4, 100 kW, load 90.0 % of it, one failed 60.0 %. Bar chart of runtime against load for an illustrative 10 kW UPS: 2.5 kW 167.2 min new, 128.5 min aged; 5 kW 75.5 min new, 57.6 min aged; 7.5 kW 46.3 min new, 35.1 min aged; 10 kW 32.4 min new, 23.7 min aged.](sheets/ups-topologies.png){ loading=lazy }](sheets/ups-topologies-letter.pdf)
+
+A UPS's mode decides how clean its output is, its redundancy how much of it you can use, and its battery how long it holds. Halving the load more than doubles the runtime.
+
+- **Print:** [PDF, US Letter](sheets/ups-topologies-letter.pdf) · [PDF, ISO A4](sheets/ups-topologies-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/ups-topologies.png) · [SVG](sheets/ups-topologies.svg)
+- **Data:** [JSON](../howto/data/ups-topologies.json) · [UPS modes CSV](../howto/data/ups-topologies-modes.csv)
+- **To be verified:** IEC 62040-3 input dependency classes (#324)
+
 ### Wireless and DAS
+
+#### DAS link budget, worked: from the BDA to a radio and back
+
+r1 · 1 page
+
+[![Block diagram of a passive DAS: BDA 27dBm/4 > coax:7/8:40 > tap:7(coax:1/2:15 > ant:ceiling-omni:A1 | coax:7/8:30 > split:2(coax:1/2:20 > ant:ceiling-omni:A2 | coax:1/2:30 > ant:ceiling-omni:A3)). Downlink at 869 MHz to the weakest antenna and a radio at the edge of its area, step by step: BDA composite output 27.0 dBm; Shared by 4 channels −6.0 dB 21.0 dBm; 40 m of 7/8 in coax −1.5 dB 19.5 dBm; 7 dB coupler, tap −7.1 dB 12.4 dBm; 15 m of 1/2 in coax −1.0 dB 11.4 dBm; Antenna gain (Ceiling omni, DAS) +3.0 dB 14.4 dBm EIRP; Office path, 40 m (n = 3.3) −84.1 dB −69.7 dBm; Body loss at the radio −3.0 dB −72.7 dBm; IFC 2021 least downlink −95.0 dBm; Margin over the IFC level +22.3 dB. Uplink at 824 MHz: Portable radio output 30.0 dBm; Body loss −3.0 dB 27.0 dBm; Office path, 40 m (n = 3.3) −83.6 dB −56.6 dBm; Antenna gain, at its port +3.0 dB −53.6 dBm; Path to the BDA input −9.5 dB −63.1 dBm; Noise, 12.5 kHz, NF 14.5 dB −118.5 dBm; C/N at the antenna port +64.9 dB.](sheets/das-link-budget.png){ loading=lazy }](sheets/das-link-budget-letter.pdf)
+
+One passive public safety tree at 800 MHz, followed in dB from the BDA through its coax, coupler and antenna to a radio at the edge of the weakest antenna's area, graded against the fire code's least level, then back up as a portable's talk-back against the noise floor.
+
+- **Print:** [PDF, US Letter](sheets/das-link-budget-letter.pdf) · [PDF, ISO A4](sheets/das-link-budget-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/das-link-budget.png) · [SVG](sheets/das-link-budget.svg)
+- **Data:** [JSON](../howto/data/das-link-budget.json) · [Downlink steps CSV](../howto/data/das-link-budget-downlink.csv)
+- **To be verified:** IFC 2021 section 510 values (#373); the P.1238 office exponent at 900 MHz; the AHJ's amendments
 
 #### DAS passives: coax, splitters and couplers
 
-r1 · 1 page
+r2 · 1 page
 
 [![A line chart of coax loss per 100 m at the top of each band: 3/8 in foam coax, 50 Ω (generic): VHF 5.16 dB, UHF 8.58 dB, 700 PS 11.33 dB, 800 PS 11.79 dB, PCS 18.19 dB, AWS 19.18 dB, Wi-Fi 2.4 20.46 dB, CBRS 25.32 dB, C-band 27.11 dB, Wi-Fi 5 32.59 dB; 1/2 in foam coax, 50 Ω (generic): VHF 2.84 dB, UHF 4.76 dB, 700 PS 6.33 dB, 800 PS 6.6 dB, PCS 10.33 dB, AWS 10.92 dB, Wi-Fi 2.4 11.68 dB, CBRS 14.6 dB, C-band 15.69 dB, Wi-Fi 5 19.06 dB; 7/8 in foam coax, 50 Ω (generic): VHF 1.56 dB, UHF 2.66 dB, 700 PS 3.58 dB, 800 PS 3.73 dB, PCS 5.99 dB, AWS 6.36 dB, Wi-Fi 2.4 6.83 dB, CBRS 8.68 dB, C-band 9.38 dB, Wi-Fi 5 not used (above cutoff); 1-1/4 in foam coax, 50 Ω (generic): VHF 1.1 dB, UHF 1.9 dB, 700 PS 2.59 dB, 800 PS 2.7 dB, PCS 4.44 dB, AWS 4.72 dB, Wi-Fi 2.4 5.09 dB, CBRS not used (above cutoff), C-band not used (above cutoff), Wi-Fi 5 not used (above cutoff); 1-5/8 in foam coax, 50 Ω (generic): VHF 0.85 dB, UHF 1.5 dB, 700 PS 2.06 dB, 800 PS 2.16 dB, PCS 3.61 dB, AWS 3.85 dB, Wi-Fi 2.4 4.16 dB, CBRS not used (above cutoff), C-band not used (above cutoff), Wi-Fi 5 not used (above cutoff); 1/4 in superflexible coax, 50 Ω (generic): VHF 9 dB, UHF 14.91 dB, 700 PS 19.62 dB, 800 PS 20.4 dB, PCS 31.23 dB, AWS 32.9 dB, Wi-Fi 2.4 35.03 dB, CBRS 43.12 dB, C-band 46.08 dB, Wi-Fi 5 55.1 dB; 3/8 in superflexible coax, 50 Ω (generic): VHF 6.12 dB, UHF 10.17 dB, 700 PS 13.42 dB, 800 PS 13.96 dB, PCS 21.49 dB, AWS 22.66 dB, Wi-Fi 2.4 24.15 dB, CBRS 29.85 dB, C-band 31.94 dB, Wi-Fi 5 38.34 dB. Tables of splitters: 2-way 3.21 dB; 3-way 5.07 dB; 4-way 6.32 dB; 8-way 9.53 dB. Couplers, tap and through loss: 6 dB tap 6.1 ± 0.5 dB, through 1.36 dB; 7 dB tap 7.1 ± 0.5 dB, through 1.07 dB; 8 dB tap 8.1 ± 0.5 dB, through 0.85 dB; 10 dB tap 10.1 ± 0.5 dB, through 0.56 dB; 13 dB tap 13.1 ± 1 dB, through 0.32 dB; 15 dB tap 15.1 ± 1 dB, through 0.24 dB; 20 dB tap 20.1 ± 1 dB, through 0.14 dB; 30 dB tap 30.1 ± 1 dB, through 0.10 dB.](sheets/das-passives.png){ loading=lazy }](sheets/das-passives-letter.pdf)
 
@@ -279,7 +684,7 @@ An emergency responder communication enhancement system (ERCES, formerly ERRCS) 
 
 #### RF basics: decibels, EIRP, path loss and the noise floor
 
-r1 · 1 page
+r2 · 1 page
 
 [![A table of power levels: +46 dBm is 39.8 W, a high-power BDA's composite output; +43 dBm is 20 W; +40 dBm is 10 W; +33 dBm is 2 W; +30 dBm is 1 W, a portable radio; +20 dBm is 0.1 W, a Wi-Fi AP radio, typical; +10 dBm is 10 mW; 0 dBm is 1 mW, 1 mW, the reference; −10 dBm is 0.1 mW; −30 dBm is 1 µW; −60 dBm is 1 nW; −90 dBm is 1 pW; −95 dBm is 0.316 pW, IFC 2021 510 minimum inside the building (needs validation); −100 dBm is 0.1 pW. Three worked steps. EIRP: what the antenna radiates: EIRP equals P sub tx plus G sub ant minus L sub feed; equals 20 dBm plus 4 dBi minus 1 dB; equals 23 dBm. Free-space path loss: L sub fs equals 20 log sub 10 d plus 20 log sub 10 f minus 27.55; equals 20 log sub 10 10 m plus 20 log sub 10 2442 MHz minus 27.55; equals 60.2 dB. Noise floor of a receiver: N equals kT plus 10 log sub 10 B plus NF; equals −173.98 dBm/Hz plus 10 log sub 10 20 MHz plus 7 dB; equals −93.96 dBm. A line chart of free-space path loss from 1 to 50 m: VHF, 174 MHz 17.2 dB at 1 m and 51.2 dB at 50 m; 700 MHz public safety 30.6 dB at 1 m and 64.5 dB at 50 m; Wi-Fi 2.4 GHz 40.2 dB at 1 m and 74.2 dB at 50 m; Wi-Fi 5 GHz 47.3 dB at 1 m and 81.2 dB at 50 m; Wi-Fi 6 GHz 48.7 dB at 1 m and 82.7 dB at 50 m.](sheets/rf-basics.png){ loading=lazy }](sheets/rf-basics-letter.pdf)
 
@@ -290,9 +695,22 @@ Every 3 dB doubles or halves the power and every 10 dB multiplies it by ten, so 
 - **Data:** [JSON](../howto/data/rf-basics.json) · [Power levels CSV](../howto/data/rf-basics-levels.csv) · [Free-space path loss CSV](../howto/data/rf-basics-free-space.csv)
 - **To be verified:** IFC 2021 section 510 signal levels, per AHJ (#373)
 
-#### Wi-Fi bands and wall loss: 2.4, 5 and 6 GHz
+#### Radio bands in buildings: public safety, cellular, CBRS and Wi-Fi
 
 r1 · 1 page
+
+[![Radio bands on one log frequency axis, by service: Public safety: VHF high band 150.8–173.4 MHz, UHF band 450–470 MHz, UHF T-band 470–512 MHz, LTE band 14 (FirstNet) down 758–768 · up 788–798 MHz, 700 MHz public safety narrowband down 769–775 · up 799–805 MHz, 800 MHz public safety and SMR down 851–869 · up 806–824 MHz; Cellular (LTE and NR): LTE band 71 (600 MHz) down 617–652 · up 663–698 MHz, LTE band 12 (lower 700 A, B, C) down 729–746 · up 699–716 MHz, LTE band 13 (upper 700 C) down 746–756 · up 777–787 MHz, LTE band 26 (extended 850) down 859–894 · up 814–849 MHz, LTE band 5 (850 cellular) down 869–894 · up 824–849 MHz, LTE band 4 (AWS-1) down 2110–2155 · up 1710–1755 MHz, LTE band 66 (AWS-1 and AWS-3) down 2110–2200 · up 1710–1780 MHz, LTE band 2 (PCS) down 1930–1990 · up 1850–1910 MHz, LTE band 25 (extended PCS) down 1930–1995 · up 1850–1915 MHz, LTE band 30 (WCS) down 2350–2360 · up 2305–2315 MHz, LTE band 41 (BRS/EBS 2.5 GHz) 2496–2690 MHz (TDD), NR band n77 (C-band) 3300–4200 MHz (TDD); CBRS: CBRS (NR band n48, LTE band 48) 3550–3700 MHz (TDD); Wi-Fi: Wi-Fi 2.4 GHz 2400–2483.5 MHz (TDD), Wi-Fi 5 GHz (U-NII-1 to U-NII-4) 5150–5895 MHz (TDD), Wi-Fi 6 GHz (U-NII-5 to U-NII-8) 5925–7125 MHz (TDD). Wavelength and free-space loss at 1, 10 and 30 m: VHF, 160 MHz, 1874 mm, 16.5 dB, 36.5 dB, 46.1 dB; UHF, 460 MHz, 652 mm, 25.7 dB, 45.7 dB, 55.2 dB; 700, 750 MHz, 400 mm, 29.9 dB, 50.0 dB, 59.5 dB; 850, 860 MHz, 349 mm, 31.1 dB, 51.1 dB, 60.7 dB; PCS, 1950 MHz, 154 mm, 38.2 dB, 58.2 dB, 67.8 dB; Wi-Fi 2.4, 2450 MHz, 122 mm, 40.2 dB, 60.2 dB, 69.8 dB; CBRS, 3600 MHz, 83 mm, 43.6 dB, 63.6 dB, 73.1 dB; Wi-Fi 5, 5500 MHz, 55 mm, 47.3 dB, 67.3 dB, 76.8 dB; Wi-Fi 6, 6500 MHz, 46 mm, 48.7 dB, 68.7 dB, 78.2 dB.](sheets/radio-bands.png){ loading=lazy }](sheets/radio-bands-letter.pdf)
+
+The bands an in-building system carries, from VHF land mobile radio at 150 MHz to Wi-Fi at 7 GHz, on one axis: what each band spans, which way each half runs, and how much harder the higher bands are to carry through a building.
+
+- **Print:** [PDF, US Letter](sheets/radio-bands-letter.pdf) · [PDF, ISO A4](sheets/radio-bands-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/radio-bands.png) · [SVG](sheets/radio-bands.svg)
+- **Data:** [JSON](../howto/data/radio-bands.json) · [Radio bands CSV](../howto/data/radio-bands-bands.csv)
+- **To be verified:** band edges marked needs validation in data/rf_bands.toml (#373)
+
+#### Wi-Fi bands and wall loss: 2.4, 5 and 6 GHz
+
+r2 · 1 page
 
 [![Three strips, one for each Wi-Fi band. Wi-Fi 2.4 GHz: Wi-Fi 2.4 GHz 2400–2483.5 MHz. Wi-Fi 5 GHz (U-NII-1 to U-NII-4): U-NII-1 5150–5250 MHz; U-NII-2A 5250–5350 MHz (DFS); no channels 5350–5470 MHz; U-NII-2C 5470–5725 MHz (DFS); U-NII-3 5725–5850 MHz; U-NII-4 5850–5895 MHz. Wi-Fi 6 GHz (U-NII-5 to U-NII-8): U-NII-5 5925–6425 MHz (standard power with AFC); U-NII-6 6425–6525 MHz; U-NII-7 6525–6875 MHz (standard power with AFC); U-NII-8 6875–7125 MHz. A bar chart of the loss through common building elements at 2442 MHz, 5500 MHz, 6525 MHz: 5/8 in gypsum board (one layer) 1.3 dB, 0.74 dB, 1.09 dB; 5/8 in acoustic ceiling tile 0.18 dB, 0.24 dB, 0.21 dB; 1/4 in clear glass (uncoated) 1.95 dB, 3.28 dB, 2.83 dB; 1-3/4 in solid wood door 0.67 dB, 1.85 dB, 2.06 dB; 3/4 in plywood 6.48 dB, 6.68 dB, 6.84 dB; 3/4 in particleboard 1.71 dB, 1.88 dB, 2.5 dB; 4 in brick wythe (nominal) 2.49 dB, 3.61 dB, 2.95 dB; 4 in concrete wall 8.07 dB, 14.27 dB, 16.03 dB; 8 in concrete wall 14.95 dB, 26.85 dB, 30.49 dB.](sheets/wifi-bands-and-walls.png){ loading=lazy }](sheets/wifi-bands-and-walls-letter.pdf)
 
@@ -304,6 +722,19 @@ r1 · 1 page
 - **To be verified:** 47 CFR Part 15 band edges and the 6 GHz AFC rules (#373); Wall thicknesses against the project's construction
 
 ### Networking
+
+#### Fiber per GPU: what each GPU cluster generation lights
+
+r1 · 1 page
+
+[![Bar chart and table of the compute fabric's fiber at 4 SUs: B200, 1,016 GPUs, 2,044 cables, 24,528 strands, 24.1 strands per GPU; B300, XDR, 2,304 GPUs, 4,608 cables, 55,296 strands, 24.0 strands per GPU; GB200 NVL72, 2,304 GPUs, 6,912 cables, 82,944 strands, 36.0 strands per GPU; GB300 NVL72, 2,304 GPUs, 4,608 cables, 55,296 strands, 24.0 strands per GPU; Vera Rubin NVL72, 2,304 GPUs, 9,216 cables, 110,592 strands, 48.0 strands per GPU; Rubin NVL8, 2,304 GPUs, 4,608 cables, 55,296 strands, 24.0 strands per GPU; AMD Helios (provisional), 2,304 GPUs, 20,736 cables, 331,776 strands, 144.0 strands per GPU.](sheets/fiber-per-gpu.png){ loading=lazy }](sheets/fiber-per-gpu-letter.pdf)
+
+How many cables, transceivers and fiber strands a GPU cluster's compute fabric takes for each GPU, generation by generation, counted at 4 scalable units from the reference architectures.
+
+- **Print:** [PDF, US Letter](sheets/fiber-per-gpu-letter.pdf) · [PDF, ISO A4](sheets/fiber-per-gpu-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/fiber-per-gpu.png) · [SVG](sheets/fiber-per-gpu.svg)
+- **Data:** [JSON](../howto/data/fiber-per-gpu.json) · [Compute fabric fiber at 4 SUs CSV](../howto/data/fiber-per-gpu-fiber.csv)
+- **To be verified:** XDR optics' fiber use (#189) and provisional generations
 
 #### IPv4 subnetting: prefixes, masks and hosts
 
@@ -317,7 +748,70 @@ The prefix length counts the network bits; the rest number the hosts. Each bit f
 - **Share:** [PNG, 1700 × 2200](sheets/ipv4-subnetting.png) · [SVG](sheets/ipv4-subnetting.svg)
 - **Data:** [JSON](../howto/data/ipv4-subnetting.json) · [Prefix lengths CSV](../howto/data/ipv4-subnetting-prefixes.csv) · [Special-purpose blocks CSV](../howto/data/ipv4-subnetting-blocks.csv)
 
+#### IPv6 addressing: the parts of an address, short forms, prefixes and blocks
+
+r1 · 1 page
+
+[![Worked example 2001:db8:acad:10::42/64: groups 2001, 0db8, acad, 0010, 0000, 0000, 0000, 0042; Routing prefix 48 bits; Subnet ID 16 bits; Interface ID 64 bits. Short forms: 2001:0db8:0000:0000:0000:ff00:0042:8329 is 2001:db8::ff00:42:8329; 2001:0db8:0000:0001:0000:0000:0000:0001 is 2001:db8:0:1::1; fe80:0000:0000:0000:0000:0000:0000:0001 is fe80::1; 0000:0000:0000:0000:0000:0000:0000:0001 is ::1; fd12:3456:789a:0001:0000:0000:0000:0000 is fd12:3456:789a:1::. Prefix sizes: /32, An ISP's or a large enterprise's allocation, 4,294,967,296, 2^96; /48, A site or campus, 65,536, 2^80; /56, A building, or a small site, 256, 2^72; /60, A home or a small office, 16, 2^68; /64, One LAN or VLAN (SLAAC needs it), 1, 2^64; /127, A point-to-point link, —, 2; /128, One host or loopback, —, 1. Blocks: ::/128 Unspecified; ::1/128 Loopback; ::ffff:0:0/96 IPv4-mapped addresses; 64:ff9b::/96 IPv4/IPv6 translation (NAT64 well-known prefix); 2000::/3 Global unicast; 2001:db8::/32 Documentation; 2002::/16 6to4; fc00::/7 Unique local addresses (ULA; fd00::/8 in use); fe80::/10 Link-local unicast; ff00::/8 Multicast; ff02::1/128 All nodes on the link; ff02::2/128 All routers on the link; ff02::1:ff00:0/104 Solicited-node multicast (neighbor discovery).](sheets/ipv6-addressing.png){ loading=lazy }](sheets/ipv6-addressing-letter-portrait.pdf)
+
+A 128-bit address in eight groups: a routing prefix, a subnet ID and a 64-bit interface ID, how to write it short, how many LANs each prefix holds, and the blocks a plan must know.
+
+- **Print:** [PDF, US Letter](sheets/ipv6-addressing-letter-portrait.pdf) · [PDF, ISO A4](sheets/ipv6-addressing-a4-portrait.pdf)
+- **Share:** [PNG, 1700 × 2200](sheets/ipv6-addressing.png) · [SVG](sheets/ipv6-addressing.svg)
+- **Data:** [JSON](../howto/data/ipv6-addressing.json) · [IPv6 prefix sizes CSV](../howto/data/ipv6-addressing-prefixes.csv) · [IPv6 blocks and scopes CSV](../howto/data/ipv6-addressing-blocks.csv)
+
+#### Leaf-spine fabrics: two tiers, every leaf to every spine
+
+r1 · 1 page
+
+[![Drawing of a leaf-spine fabric, 4 spines and 6 leaves, every leaf linked to every spine at 400G. Leaf port splits: 4 × 16, 48 × 100G down and 4 × 400G up, 3:1, 4 paths; 8 × 32, 32 × 100G down and 8 × 400G up, 1:1, 8 paths; 2 × 32, 32 × 100G down and 4 × 400G up, 2:1, 4 paths; 4 × 32, 48 × 25G down and 16 × 100G up, 0.75:1, 16 paths; 16 × 64, 32 × 800G down and 32 × 800G up, 1:1, 32 paths.](sheets/leaf-spine-fabrics.png){ loading=lazy }](sheets/leaf-spine-fabrics-letter.pdf)
+
+A two-tier Clos fabric links every leaf to every spine, so servers on any two leaves are the same distance apart; how a leaf splits its ports between servers and spines sets its oversubscription.
+
+- **Print:** [PDF, US Letter](sheets/leaf-spine-fabrics-letter.pdf) · [PDF, ISO A4](sheets/leaf-spine-fabrics-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/leaf-spine-fabrics.png) · [SVG](sheets/leaf-spine-fabrics.svg)
+- **Data:** [JSON](../howto/data/leaf-spine-fabrics.json) · [Leaf port splits CSV](../howto/data/leaf-spine-fabrics-splits.csv)
+
+#### Rail-optimized fabrics: GPU clusters, rail by rail
+
+r1 · 1 page
+
+[![Drawing of a rail-optimized scalable unit: four nodes, each with eight GPU ports, every port on a rail to that rail's leaf, the leaves to four spines. Generations: B200, 32 nodes per SU, 8 × 400G, 2 tiers, switches 8 / 4 at 1 SU and 32 / 16 at 4; B300, XDR, 72 nodes per SU, 8 × 800G, 2 tiers, switches 8 / 4 at 1 SU and 32 / 18 at 4; GB200 NVL72, 144 nodes per SU, 4 × 400G, 3 tiers, switches 32 / 24 / 12 at 1 SU and 128 / 96 / 36 at 4; GB300 NVL72, 144 nodes per SU, 4 × 800G, 2 tiers, switches 8 / 4 at 1 SU and 32 / 18 at 4; Vera Rubin NVL72, 144 nodes per SU, 4 × 800G, 2 tiers, switches 16 / 8 at 1 SU and 64 / 36 at 4; Rubin NVL8, 72 nodes per SU, 8 × 800G, 2 tiers, switches 8 / 4 at 1 SU and 32 / 18 at 4; AMD Helios (provisional), 144 nodes per SU, 12 × 800G, 3 tiers, switches 36 / 36 / 18 at 1 SU and 144 / 144 / 72 at 4.](sheets/rail-optimized-fabrics.png){ loading=lazy }](sheets/rail-optimized-fabrics-letter.pdf)
+
+GPU cluster fabrics are built in scalable units: every node has a port per GPU, and each port goes to its rail's leaf, so like GPUs across the unit are one hop apart. How each generation's units and switches add up.
+
+- **Print:** [PDF, US Letter](sheets/rail-optimized-fabrics-letter.pdf) · [PDF, ISO A4](sheets/rail-optimized-fabrics-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/rail-optimized-fabrics.png) · [SVG](sheets/rail-optimized-fabrics.svg)
+- **Data:** [JSON](../howto/data/rail-optimized-fabrics.json) · [Rail-optimized generations CSV](../howto/data/rail-optimized-fabrics-generations.csv)
+- **To be verified:** provisional generations (AMD Helios) against published architectures
+
 ### Standards and units
+
+#### Cable listings and substitution: CMP, CMR, CM, OFNP, OFNR and the rest
+
+r1 · 1 page
+
+[![Grid of cable listings by family and space: CMP Communications, plenum; CMR Communications, riser; CMG Communications, general; CM Communications, general; CMX Communications, limited; CATVP Coaxial (CATV), plenum; CATVR Coaxial (CATV), riser; CATV Coaxial (CATV), general; CATVX Coaxial (CATV), limited; OFNP Optical fiber, nonconductive, plenum; OFNR Optical fiber, nonconductive, riser; OFNG Optical fiber, nonconductive, general; OFN Optical fiber, nonconductive, general; OFCP Optical fiber, conductive, plenum; OFCR Optical fiber, conductive, riser; OFCG Optical fiber, conductive, general; OFC Optical fiber, conductive, general; CL3P Class 3 power-limited, plenum; CL3R Class 3 power-limited, riser; CL3 Class 3 power-limited, general; CL3X Class 3 power-limited, limited; CL2P Class 2 power-limited, plenum; CL2R Class 2 power-limited, riser; CL2 Class 2 power-limited, general; CL2X Class 2 power-limited, limited. What may replace each: CMP: —; CMR: CMP; CMG: CMP, CMR, CM; CM: CMP, CMR, CMG; CMX: CMP, CMR, CMG, CM; CATVP: CMP; CATVR: CMP, CMR, CATVP; CATV: CMP, CMR, CMG, CM, CATVP, CATVR; CATVX: CMP, CMR, CMG, CM, CMX, CATVP, CATVR, CATV; OFNP: —; OFNR: OFNP; OFNG: OFNP, OFNR, OFN; OFN: OFNP, OFNR, OFNG; OFCP: OFNP; OFCR: OFNP, OFNR, OFCP; OFCG: OFNP, OFNR, OFNG, OFN, OFCP, OFCR, OFC; OFC: OFNP, OFNR, OFNG, OFN, OFCP, OFCR, OFCG; CL3P: CMP; CL3R: CMP, CMR, CL3P; CL3: CMP, CMR, CMG, CM, CL3P, CL3R; CL3X: CMP, CMR, CMG, CM, CMX, CL3P, CL3R, CL3; CL2P: CMP, CL3P; CL2R: CMP, CMR, CL3P, CL3R, CL2P; CL2: CMP, CMR, CMG, CM, CL3P, CL3R, CL3, CL2P, CL2R; CL2X: CMP, CMR, CMG, CM, CMX, CL3P, CL3R, CL3, CL3X, CL2P, CL2R, CL2.](sheets/cable-listings.png){ loading=lazy }](sheets/cable-listings-letter.pdf)
+
+The listing mark on a communications, coaxial, fiber or power-limited cable says which spaces it may run in, and which other listings it may stand in for: a plenum cable may go anywhere its family's riser or general cable is called for.
+
+- **Print:** [PDF, US Letter](sheets/cable-listings-letter.pdf) · [PDF, ISO A4](sheets/cable-listings-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/cable-listings.png) · [SVG](sheets/cable-listings.svg)
+- **Data:** [JSON](../howto/data/cable-listings.json) · [Cable listings CSV](../howto/data/cable-listings-listings.csv)
+- **To be verified:** NEC 2023 800.154, 770.154 and 722.135 substitution rules, row by row; the AHJ's adopted edition
+
+#### Common ICT equations, worked: dB, path loss, voltage drop, PoE, fill and pulls
+
+r1 · 1 page
+
+[![Worked equations: Power in dBm: P sub dBm equals 10 log sub 10 P sub mW over 1 mW; equals 10 log sub 10 200 mW over 1 mW; equals 23.01 dBm; Free-space path loss: L sub fs equals 20 log sub 10 d sub m plus 20 log sub 10 f sub MHz minus 27.55; equals 20 log sub 10 10 plus 20 log sub 10 2442 minus 27.55; equals 60.2 dB; DC voltage drop, out and back: V sub drop equals I times 2 ℓ r; equals 10 A times 0.197 Ω; equals 1.97 V; Ohm's law for PoE: P sub PSE equals V times open V minus the square root of open V squared minus 4 R P sub PD close close over open 2 R close; equals 50 times open 50 minus the square root of open 50 squared minus 4 times 12.5 times 25.5 close close over open 2 times 12.5 close; equals 30 W; Conduit fill: fill equals open n times open π d squared close over 4 close over A sub conduit; equals open 4 times open π times 7.62 squared close over 4 close over 557.4; equals 32.7 %; Pulling tension, a straight: T sub straight equals W times g times μ times L; equals 1 kg/m times 9.81 times 0.35 times 30 m; equals 103 N; Pulling tension, a bend: T sub out equals T sub in times e to the power μ θ; equals 103 N times e to the power 0.35 times 1.571; equals 178 N.](sheets/common-equations.png){ loading=lazy }](sheets/common-equations-letter-portrait.pdf)
+
+Seven equations a designer reaches for, each with its values put in and its result: power in dBm, free-space path loss, DC voltage drop, the power a PoE port sends, conduit fill and pulling tension.
+
+- **Print:** [PDF, US Letter](sheets/common-equations-letter-portrait.pdf) · [PDF, ISO A4](sheets/common-equations-a4-portrait.pdf)
+- **Share:** [PNG, 1700 × 2200](sheets/common-equations.png) · [SVG](sheets/common-equations.svg)
+- **Data:** [JSON](../howto/data/common-equations.json) · [Worked results CSV](../howto/data/common-equations-results.csv)
+- **To be verified:** NEC Chapter 9 fill limits and IEEE 1185 equations
 
 #### TIA-606 identifiers: spaces, racks, panels, ports and cables
 
@@ -331,6 +825,32 @@ Each identifier is built from the one before it, space to rack to panel to port,
 - **Share:** [PNG, 1920 × 1080](sheets/tia-606-identifiers.png) · [SVG](sheets/tia-606-identifiers.svg)
 - **Data:** [JSON](../howto/data/tia-606-identifiers.json) · [Identifier forms CSV](../howto/data/tia-606-identifiers-forms.csv)
 - **To be verified:** ANSI/TIA-606, the edition the project names (606-C and 606-D keep the same delimiters) (#571)
+
+#### Units for ICT: AWG and mm², trade sizes, decibels and conversions
+
+r1 · 1 page
+
+[![Table of AWG sizes: 26 AWG, 0.129 mm², 0.405 mm, 134 Ω/km, —; 24 AWG, 0.205 mm², 0.511 mm, 84.2 Ω/km, —; 23 AWG, 0.258 mm², 0.573 mm, 66.8 Ω/km, —; 22 AWG, 0.326 mm², 0.644 mm, 53 Ω/km, —; 18 AWG, 0.823 mm², 1.02 mm, 20.9 Ω/km, 0.75 mm²; 16 AWG, 1.31 mm², 1.29 mm, 13.2 Ω/km, 1.5 mm²; 14 AWG, 2.08 mm², 1.63 mm, 8.29 Ω/km, 2.5 mm²; 12 AWG, 3.31 mm², 2.05 mm, 5.21 Ω/km, 4 mm²; 10 AWG, 5.26 mm², 2.59 mm, 3.28 Ω/km, 6 mm²; 8 AWG, 8.37 mm², 3.26 mm, 2.1 Ω/km, 10 mm²; 6 AWG, 13.3 mm², 4.12 mm, 1.32 Ω/km, 16 mm²; 4 AWG, 21.2 mm², 5.19 mm, 0.831 Ω/km, 25 mm²; 2 AWG, 33.6 mm², 6.54 mm, 0.523 Ω/km, 35 mm²; 1/0 AWG, 53.5 mm², 8.25 mm, 0.329 Ω/km, 50 mm². Conduit trade sizes and metric designators: 1/2 is 16; 3/4 is 21; 1 is 27; 1-1/4 is 35; 1-1/2 is 41; 2 is 53; 2-1/2 is 63; 3 is 78; 3-1/2 is 91; 4 is 103; 5 is 129; 6 is 155. Decibels: 1 dB × 1.26; 3 dB × 2.00; 6 dB × 3.98; 10 dB × 10; 20 dB × 100; 30 dB × 1,000. dBm: -30 dBm 1 µW; 0 dBm 1 mW; 10 dBm 10 mW; 20 dBm 100 mW; 30 dBm 1 W; 40 dBm 10 W. Conversions: 1 in = 25.4 mm; 1 ft = 0.3048 m; 1 lb/ft = 1.488 kg/m; 1 lbf = 4.45 N; 1 in² = 645.16 mm²; 1 lb = 0.454 kg; 1 US gal = 3.785 L; 1 W = 3.412 BTU/h.](sheets/units-for-ict.png){ loading=lazy }](sheets/units-for-ict-letter.pdf)
+
+The conversions a designer reaches for most: wire gauges in mm² and ohms, conduit trade sizes in metric designators, and decibels as power.
+
+- **Print:** [PDF, US Letter](sheets/units-for-ict-letter.pdf) · [PDF, ISO A4](sheets/units-for-ict-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/units-for-ict.png) · [SVG](sheets/units-for-ict.svg)
+- **Data:** [JSON](../howto/data/units-for-ict.json) · [AWG sizes CSV](../howto/data/units-for-ict-awg.csv)
+- **To be verified:** NEC 300.1(C) and NIST SP 811 conversions
+
+#### Which standard covers what: cabling, pathways, testing, wireless and codes
+
+r1 · 1 page
+
+[![Table of standards by topic: Generic cabling: US ANSI/TIA-568.0; ANSI/TIA-568.1 (commercial buildings), international ISO/IEC 11801-1; ISO/IEC 11801-2 (offices); Balanced twisted-pair cabling and components: US ANSI/TIA-568.2, international ISO/IEC 11801-1; IEC 60603-7 (modular connectors); Optical fiber cabling and components: US ANSI/TIA-568.3, international ISO/IEC 11801-1; Coaxial cabling (broadband, CATV): US ANSI/TIA-568.4, international IEC 61196 series; Pathways and spaces: US ANSI/TIA-569, international ISO/IEC 14763-2; Administration and labeling: US ANSI/TIA-606, international ISO/IEC 14763-2; Bonding and grounding: US ANSI/TIA-607; NEC Article 250, 770.100, 800.100, international ISO/IEC 30129; Outside plant: US ANSI/TIA-758, international ITU-T L series; Data centers: US ANSI/TIA-942; ANSI/BICSI 002, international ISO/IEC 11801-5; ISO/IEC 22237 series; Distributed building services (Wi-Fi, cameras, controls): US ANSI/TIA-862 (intelligent building systems), international ISO/IEC 11801-6; Healthcare facilities: US ANSI/TIA-1179, international —; Field testing twisted pair: US ANSI/TIA-1152, international IEC 61935-1; Field testing optical fiber: US ANSI/TIA-526-14 (multimode); ANSI/TIA-526-7 (single-mode), international IEC 61280-4-1; IEC 61280-4-2; ISO/IEC 14763-3; Connector end-face inspection: US —, international IEC 61300-3-35; Optical connector interfaces: US TIA-604 series (FOCIS), international IEC 61754 series; Optical fiber types: US TIA-492 series, international ITU-T G.652; ITU-T G.657; IEC 60793-2-10 and -2-50; Ethernet and PoE: US IEEE 802.3 (PoE: clauses 33 and 145), international ISO/IEC/IEEE 8802-3; Wireless LAN: US IEEE 802.11, international ISO/IEC/IEEE 8802-11; Passive optical networks: US —, international ITU-T G.984 (GPON); ITU-T G.9807.1 (XGS-PON); ITU-T G.9804 (50G-PON); Cable listings and fire behavior: US NEC Articles 722, 770, 800, international IEC 60332 series; EN 50575 (EU CPR); In-building public safety radio (ERCES): US IFC section 510; NFPA 1225, international —; Fire alarm and signaling: US NFPA 72, international —; Physical security systems: US ANSI/TIA-5017, international IEC 62676 (video); IEC 60839 (alarm and access); Audiovisual systems: US ANSI/AVIXA V202.01 (display image size), international —.](sheets/which-standard.png){ loading=lazy }](sheets/which-standard-letter-portrait.pdf)
+
+The documents an ICT design cites, by topic: the US standards and codes in one column, the international ones in the other. Citations only; read the documents themselves for what they require.
+
+- **Print:** [PDF, US Letter](sheets/which-standard-letter-portrait.pdf) · [PDF, ISO A4](sheets/which-standard-a4-portrait.pdf)
+- **Share:** [PNG, 1700 × 2200](sheets/which-standard.png) · [SVG](sheets/which-standard.svg)
+- **Data:** [JSON](../howto/data/which-standard.json) · [Standards by topic CSV](../howto/data/which-standard-topics.csv)
+- **To be verified:** the publishers' current catalogs, citation by citation
 
 ### Physical security and A/V
 
@@ -362,7 +882,7 @@ Size an image from its farthest viewer. To read it (basic decision making) the v
 
 #### Door hardware at a glance: hands and lock functions
 
-r1 · 1 page
+r2 · 1 page
 
 [![Four plan views of a door in a wall, seen from outside: LH, hinges left, swings away from you; RH, hinges right, swings away from you; LHR, hinges left, swings toward you; RHR, hinges right, swings toward you. Table of lock functions: Passage, outside always free, inside always free; Privacy, outside locked by key, button or turn, inside always free; Office or entry, outside locked by key, button or turn, inside always free; Classroom, outside locked by key, button or turn, inside always free; Classroom security, outside locked by key, button or turn, inside always free; Storeroom, outside always locked, inside always free; Exit only (no outside trim), outside always locked, inside always free; Electrified (controller locks and unlocks the outside), outside locked and unlocked by the controller, inside always free; Deadbolt, key both sides, outside always locked, inside key.](sheets/door-hardware-at-a-glance.png){ loading=lazy }](sheets/door-hardware-at-a-glance-letter.pdf)
 
