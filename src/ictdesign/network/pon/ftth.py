@@ -25,6 +25,14 @@ the street centerlines (``routing.streets``), before any duct route or pole line
 5. **Splitters and ports.** Each hub's ONTs, in FAT order, share out among 1:``split``
    splitters, and the splitters, hub by hub, among OLT ports, ``olt_ports`` to an OLT.
 
+**On pole lines.** With ``guide="aerial"`` the same steps run on the site's pole lines
+(``pathways.pole_lines``) in place of the centerlines: each line, pole to pole, is a street of
+its own, each lot is served from the line nearest it (the alley behind a row of rowhouses), two
+lines meet only at the poles they share (a span crossing another passes over it), and every
+cable runs on the spans. ``lashed`` lashes each feeder and distribution cable to its spans, so
+``pathways.aerial`` checks the strand's tension and clearances and ``pathways.pole_loading``
+the poles and guys.
+
 **Spares.** Every stage keeps ``spare_pct`` of its capacity spare: a FAT serves at most
 ``fat_ports`` less that share (6 of 8 ports at 15 %), a splitter feeds at most that share of
 its outputs (27 of 32), an OLT lights that share of its ports (13 of 16), a hub fills that
@@ -82,6 +90,7 @@ fixed attenuator (``ATTENUATOR_DB``) that lifts it over, and its losses count it
 from __future__ import annotations
 
 import ipaddress
+import itertools
 import math
 from collections import defaultdict
 from dataclasses import dataclass, field, replace
@@ -104,7 +113,7 @@ __all__ = ["FIBER_COUNTS", "Fat", "Fdh", "SpliceCase", "Splitter", "Cable", "Ont
            "FtthDesign", "design", "usable", "ATTENUATOR_DB", "BOM_HEADER", "bom", "bom_table",
            "CABLE_HEADER", "cable_schedule", "ONT_HEADER", "ont_schedule", "SPLITTER_HEADER",
            "ADDRESS_HEADER", "address_schedule", "address_table",
-           "splitter_schedule"]  # fmt: skip
+           "splitter_schedule", "lashed"]  # fmt: skip
 
 Point = tuple[float, float]
 
@@ -297,6 +306,7 @@ class FtthDesign:
     fdh_ports: int = 288
     fdh_splitter_slots: int = 9
     ip6: Plan | None = None
+    guide: str = "streets"
 
     @cached_property
     def odns(self) -> dict[str, Odn]:
@@ -415,6 +425,106 @@ def _faces(site: Site, graph: StreetGraph) -> list[tuple[str, list]]:
             for street, f in sorted(faces, key=lambda k: (order[k[0]], k[1]))]  # fmt: skip
 
 
+def lashed(d: FtthDesign, *, cable_type: str = "fiber-osp") -> Site:
+    """The design's site with every feeder and distribution cable lashed to the spans it runs
+    on (``pathways.aerial.Span.cables``), for ``pathways.aerial`` and ``pathways.pole_loading``
+    to check: each a ``cabling.cables.CableLine`` of ``cable_type`` labeled with the cable's
+    name. Drops leave the strand at their FAT and are not lashed. Spans of a pole line that
+    carry the same cables in a row are strung as one tension section, named for the line and
+    numbered along it (``Main Alley pole line/2``), since a section's spans carry one bundle.
+
+    Parameters
+    ----------
+    d
+        A design routed on pole lines (``guide="aerial"``).
+    cable_type
+        The cable type of ``cabling.cables`` each cable is drawn and weighed as.
+
+    Returns
+    -------
+    Site
+        A copy of the site with its spans' cables and sections set.
+
+    Raises
+    ------
+    PonError
+        The design was not routed on pole lines.
+    """
+    import dataclasses
+
+    from ...cabling.cables import CableLine
+
+    if d.guide != "aerial":
+        raise PonError("Only a design routed on pole lines (guide='aerial') runs on spans.")
+    spans = [w for w in d.site.pathways if getattr(w, "kind", "") == "aerial"]
+    line_of = {n: s.name for s in d.site.systems for n in s.pathways}
+    by_line: dict[str, list] = defaultdict(list)
+    for w in spans:
+        by_line[line_of.get(w.name, "")].append(w)
+    on: dict[str, list[str]] = defaultdict(list)
+    for c in d.cables:
+        if c.level == "drop":
+            continue
+        for e in c.edges:
+            pts = [q[:2] for q in e.points]
+            for p, q in itertools.pairwise(pts):
+                mid = ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)
+                w = min(by_line.get(e.pathway, spans), key=lambda x: _seg_gap(mid, *x.points))
+                if _seg_gap(mid, *w.points) < 1 and c.name not in on[w.name]:
+                    on[w.name].append(c.name)
+    out = []
+    for line, members in by_line.items():
+        k, last = 0, None
+        for w in members:
+            names = tuple(on.get(w.name, ()))
+            if names != last:
+                k, last = k + 1, names
+            cables = tuple(CableLine.of(cable_type, 1, label=n) for n in names)
+            out.append(dataclasses.replace(w, cables=cables, section=f"{line}/{k}",
+                                           width_mm=0.0, depth_mm=0.0))  # fmt: skip
+    done = {w.name: w for w in out}
+    pathways = [done.get(getattr(w, "name", ""), w) for w in d.site.pathways]
+    return dataclasses.replace(d.site, pathways=pathways)
+
+
+def _aerial_guide(site: Site) -> Site:
+    """The site as the design routes it on its pole lines: each pole line a street, through
+    its poles in order, of the kind of the street it runs along, and each lot fronting the
+    pole line nearest it."""
+    import dataclasses
+
+    from ...spaces.streets import Street
+
+    spans = {w.name: w for w in site.pathways if getattr(w, "kind", "") == "aerial"}
+    kinds = {s.name: s.kind for s in site.streets}
+    lines = []
+    for sys_ in site.systems:
+        members = [spans[n] for n in sys_.pathways if n in spans]
+        if not sys_.name.endswith(" pole line") or not members:
+            continue
+        pts = [members[0].points[0]]
+        for w in members:
+            pts.append(w.points[1] if math.dist(w.points[0], pts[-1]) < 1 else w.points[0])
+        street = sys_.name.removesuffix(" pole line")
+        lines.append(Street(sys_.name, tuple(pts), kinds.get(street, "local")))
+    if not lines:
+        raise PonError(f"{site.name} has no pole lines; set them with pathways.pole_lines.")
+
+    def gap(p, line) -> float:
+        return min(_seg_gap(p.centroid, a, b) for a, b in itertools.pairwise(line.points))
+
+    parcels = [dataclasses.replace(p, street=min(lines, key=lambda ln: (gap(p, ln), ln.name)).name)
+               for p in site.parcels]  # fmt: skip
+    return dataclasses.replace(site, streets=lines, parcels=parcels)
+
+
+def _seg_gap(p: Point, a: Point, b: Point) -> float:
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    n = dx * dx + dy * dy
+    t = 0.0 if n == 0 else max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / n))
+    return math.dist(p, (a[0] + t * dx, a[1] + t * dy))
+
+
 def _median(graph: StreetGraph, sources: list[str], candidates: list[str]) -> str:
     """The candidate node with the least total distance to ``sources``, then the first."""
     fields = [graph.reach(s) for s in sources]
@@ -428,7 +538,8 @@ def design(site: Site, *, co: str = "CO", pon_class: str = "xgs-pon-n1", split: 
            block6: str = "2001:db8:6400::/40", vlan: int = 100, subscriber_vlan: int = 200,
            management_vlan: int = 10, delegated_prefixlen: int = 56,
            counts: tuple[int, ...] = FIBER_COUNTS,
-           attenuators: tuple[float, ...] = ATTENUATOR_DB) -> FtthDesign:  # fmt: skip
+           attenuators: tuple[float, ...] = ATTENUATOR_DB, guide: str = "streets"
+           ) -> FtthDesign:  # fmt: skip
     """A centralized-split FTTH design for every parcel of a site, routed along its streets
     (see the module).
 
@@ -473,6 +584,11 @@ def design(site: Site, *, co: str = "CO", pon_class: str = "xgs-pon-n1", split: 
         The fiber counts cables are made in.
     attenuators
         The fixed attenuators on hand, dB; empty to plan none.
+    guide
+        What the cables follow: ``streets``, the street centerlines, or ``aerial``, the site's
+        pole lines (``pathways.pole_lines``): every cable runs pole to pole on the spans, and
+        each lot is served from the pole line nearest it, the alley behind it where there is
+        one.
 
     Returns
     -------
@@ -489,6 +605,12 @@ def design(site: Site, *, co: str = "CO", pon_class: str = "xgs-pon-n1", split: 
     from ...spaces.streets import frontage
 
     path_class(pon_class)
+    if guide not in ("streets", "aerial"):
+        raise PonError(f"Route along streets or aerial pole lines, not {guide!r}.")
+    given = site
+    if guide == "aerial":
+        site = _aerial_guide(site)
+    meet = guide == "streets"  # pole lines meet only at the poles they share
     if not _served(site):
         raise PonError(f"{site.name} has no parcels to serve.")
     if not 0 <= spare_pct < 100:
@@ -506,10 +628,11 @@ def design(site: Site, *, co: str = "CO", pon_class: str = "xgs-pon-n1", split: 
     xs, ys = zip(*places[co], strict=True)
     co_point = (sum(xs) / len(xs), sum(ys) / len(ys))
     parcels = {p.id: p for p in _served(site)}
+    address = {p.id: p.address for p in given.parcels}
     own = [p.street for p in site.parcels if p.use == "central office"]  # the CO's own lot
     stops = [Stop(co, co_point, own[0] if len(own) == 1 else "")] + [
         Stop(p.id, p.centroid, p.street) for p in parcels.values()]  # fmt: skip
-    g0 = build(site, stops)
+    g0 = build(site, stops, crossings=meet)
 
     # 1. FATs along each block face
     groups: list[tuple[str, Point, list]] = []
@@ -543,7 +666,7 @@ def design(site: Site, *, co: str = "CO", pon_class: str = "xgs-pon-n1", split: 
         for fat_no, grp in enumerate(area, start=1):
             names[id(grp)] = f"FAT-{hub_no}.{fat_no:02d}"
             fat_stops.append(Stop(names[id(grp)], grp[1], grp[0]))
-    g1 = build(site, stops + fat_stops)
+    g1 = build(site, stops + fat_stops, crossings=meet)
     alleys = {s.name for s in site.streets if s.kind == "alley"}  # hubs stand on streets
     # a hub stands at a junction or bend, never on a FAT's or a parcel's own node, so every FAT
     # hangs on a distribution cable of its own
@@ -577,7 +700,7 @@ def design(site: Site, *, co: str = "CO", pon_class: str = "xgs-pon-n1", split: 
     at = g1.graph.nodes
     hub_stops = [Stop(name, at[node].at[:2]) for name, node, _ in hubs]
     case_stops = [Stop(f"SC-{i}", at[n].at[:2]) for i, n in enumerate(case_nodes, start=1)]
-    g = build(site, stops + fat_stops + hub_stops + case_stops)
+    g = build(site, stops + fat_stops + hub_stops + case_stops, crossings=meet)
     grow = 1 + slack_pct / 100
 
     def meters(edges) -> float:
@@ -701,10 +824,9 @@ def design(site: Site, *, co: str = "CO", pon_class: str = "xgs-pon-n1", split: 
             ont_names = []
             for out, (f, fport, pid) in enumerate(these, start=1):
                 route = g.route(f, pid)
-                parcel = parcels[pid]
                 oname = f"ONT-{pid}"
                 ont_names.append(oname)
-                onts.append(Ont(oname, pid, parcel.address, f, fport, name, sname, out,
+                onts.append(Ont(oname, pid, address[pid], f, fport, name, sname, out,
                                 olt_port, feeder_m[name], dist_m[f], meters(route.edges),
                                 splices_to[f], ""))  # fmt: skip
                 cables.append(Cable(f"DR-{pid}", "drop", f, pid, route.edges, 1, 1,
@@ -729,9 +851,9 @@ def design(site: Site, *, co: str = "CO", pon_class: str = "xgs-pon-n1", split: 
         if c.level != "drop" and c.working > usable(c.fibers, spare_pct):  # pragma: no cover
             problems.append(Problem("capacity", f"{c.name} works {c.working} of {c.fibers} "
                                     "fibers, past its spare share.", (c.name,)))  # fmt: skip
-    d = FtthDesign(site, g, fats, fdhs, cases, splitters, cables, onts, olts, pon_class,
+    d = FtthDesign(given, g, fats, fdhs, cases, splitters, cables, onts, olts, pon_class,
                    split, plan, problems, fat_ports, olt_ports, fdh_ports,
-                   fdh_splitter_slots, plan6)  # fmt: skip
+                   fdh_splitter_slots, plan6, guide)  # fmt: skip
     if attenuators:
         _attenuate(d, sorted(attenuators))
     return d

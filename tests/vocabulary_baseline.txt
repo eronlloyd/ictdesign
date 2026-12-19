@@ -1,0 +1,7 @@
+# Uses of wordings data/glossary.toml says to avoid that predate the rule (#763): path and
+# count. tests/test_conventions.py fails on a new one; lower or remove a line when a use goes.
+docs/howto/hall-views.md 4
+docs/howto/index.md 1
+src/ictdesign/routing/catalog.py 1
+src/ictdesign/spaces/hall.py 5
+tests/test_hall.py 10

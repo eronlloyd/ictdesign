@@ -41,7 +41,7 @@ This registry is provisional: it may change or go before 1.0.
 
 def page() -> str:
     sys.path.insert(0, str(ROOT / "src"))
-    from ictdesign.conventions import AREAS, conventions, profiles
+    from ictdesign.conventions import AREAS, conventions, glossary, profiles
 
     out = [INTRO]
     for area in AREAS:
@@ -63,6 +63,12 @@ def page() -> str:
                 facts.append("**Data:** " + ", ".join(f"`data/{d}.toml`" for d in c.data))
             facts.append(f"**Source:** {c.source}")
             out.append("\n" + "\n".join(f"- {f}" for f in facts) + "\n")
+    out.append(
+        "\n## Glossary\n\nTerms used in one sense only (`data/glossary.toml`).\n\n"
+        "| Term | Means | Not |\n| --- | --- | --- |\n"
+    )
+    for t in glossary():
+        out.append(f"| {t.term} | {t.means} | {t.not_} |\n")
     out.append("\n## Profiles\n\n| Profile | What it does | Conventions |\n| --- | --- | --- |\n")
     for p in profiles():
         out.append(f"| `{p.slug}` | {p.label} | {p.conventions or 'as each check reports'} |\n")

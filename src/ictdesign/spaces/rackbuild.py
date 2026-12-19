@@ -43,6 +43,26 @@ Line 3: Web-1 overlaps Server, 2U on the front. Move it to a free unit.
   U21 Web-1, server-1u
   ^^^
 
+An item the catalog lacks is a ``type`` line, anywhere after the rack line: its own slug,
+then its height (``2U``, ``1.5U`` or ``0U``) and any of ``full depth`` or ``half depth``, a
+weight (``18 kg``, ``40 lb``), its planned draw (``450 W``) and maximum (``max 750 W``), an
+airflow (``front-to-rear``), a role (``role server``) and a model name (``model "Web server"``).
+Device lines then name it by its slug, as they name a catalog type, and ``describe`` writes the
+type lines first:
+
+>>> custom = parse('''
+... rack A01, generic-cabinet-42u-600x1070
+... type web-2u, 2U, full depth, 18 kg, 450 W, front-to-rear, model "Web server"
+... U20 Web-1, web-2u
+... ''')
+>>> dt = custom.devices[0].device_type
+>>> dt.model, dt.u_height, dt.weight_kg, dt.allocated_draw, dt.airflow
+('Web server', 2, 18.0, 450.0, 'front-to-rear')
+>>> print(describe(custom))
+rack A01, generic-cabinet-42u-600x1070
+type web-2u, 2U, full depth, 18 kg, 450 W, front-to-rear, model "Web server"
+U20 Web-1, web-2u
+
 ``RackBuild`` mounts the same devices one by one, as ``Build`` builds an assembly:
 
 >>> with RackBuild("A01", "generic-cabinet-42u-600x1070") as r:
@@ -60,11 +80,27 @@ from ..lines import fields as _fields
 from ..lines import strip as _strip
 from ..lines import suggest as _close
 from ..lines import unquote as _unquote
-from .racks import FACES, Device, Rack, check, device_types, rack_types
+from .racks import (
+    AIRFLOWS,
+    FACES,
+    WEIGHT_KG,
+    Device,
+    DeviceType,
+    Rack,
+    check,
+    device_types,
+    rack_types,
+    roles,
+)
 
 _UNIT = re.compile(r"^(?:U(\d+(?:\.5)?)|(0U|unracked))$", re.IGNORECASE)
 _POWER = re.compile(r"^(\d+(?:\.\d+)?)\s*(W|kW)$", re.IGNORECASE)
 _BARE = re.compile(r"^[^,|\"#]*[^,|\"#\s]$")
+_HEIGHT = re.compile(r"^(\d+(?:\.5)?)\s*U$", re.IGNORECASE)
+_WEIGHT = re.compile(r"^(\d+(?:\.\d+)?)\s*(kg|lb)$", re.IGNORECASE)
+_DRAW = re.compile(r"^(max\s+)?(\d+(?:\.\d+)?)\s*W$", re.IGNORECASE)
+_SLUG = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+CUSTOM_SOURCE = "Custom: a type line in the rack's text"
 _HINTS = {
     "range": "Move it so it sits within the rack's units.",
     "overlap": "Move it to a free unit.",
@@ -134,7 +170,96 @@ def _rack_line(text: str) -> Rack:
     return Rack(rack_types()[kind.text], [], name, power)
 
 
-def _device(text: str) -> Device:
+def _type_line(text: str) -> DeviceType:
+    """A custom device type from its ``type`` line (see the module docs)."""
+    parts = _fields(text)
+    head = _strip(text, 4, parts[0].end)
+    if not _SLUG.match(head.text):
+        raise BuildError("A type line starts with the type's slug.", text,
+                         (head.start, max(head.end, head.start + 1)),
+                         "Write it as: type web-2u, 2U, 18 kg, 450 W")  # fmt: skip
+    if head.text in device_types():
+        raise BuildError(f"“{head.text}” is already a catalog device type.", text,
+                         (head.start, head.end), "Give yours a slug of its own, such as "
+                         f"{head.text}-custom.")  # fmt: skip
+    kw: dict = {"model": head.text, "slug": head.text, "source": CUSTOM_SOURCE}
+    height = None
+    for f in parts[1:]:
+        word, low = f.text, f.text.lower()
+        if m := _HEIGHT.match(word):
+            v = float(m.group(1))
+            height = int(v) if v.is_integer() else v
+        elif low in ("full depth", "half depth"):
+            kw["is_full_depth"] = low == "full depth"
+        elif m := _WEIGHT.match(word):
+            kw["weight_kg"] = round(float(m.group(1)) * WEIGHT_KG[m.group(2).lower()], 3)
+        elif m := _DRAW.match(word):
+            kw["maximum_draw" if m.group(1) else "allocated_draw"] = float(m.group(2))
+        elif low in AIRFLOWS:
+            kw["airflow"] = low
+        elif low.startswith("role "):
+            slug = low[5:].strip()
+            if slug not in roles():
+                raise BuildError(f"“{slug}” is not a device role.", text, (f.start, f.end),
+                                 _suggest(slug, list(roles())) or
+                                 f"Use one of {', '.join(roles())}.")  # fmt: skip
+            kw["role"] = roles()[slug]
+        elif low.startswith("model "):
+            kw["model"] = _unquote(word[6:].strip())
+        else:
+            raise BuildError(f"“{word}” is not something a type line takes.", text,
+                             (f.start, f.end), "Use a height (2U), full depth or half depth, "
+                             "a weight (18 kg), a draw (450 W, max 750 W), an airflow "
+                             "(front-to-rear), role SLUG or model \"NAME\".")  # fmt: skip
+    if height is None:
+        raise BuildError("A type line needs the type's height.", text, (0, len(text)),
+                         f"Add it after the slug: type {head.text}, 2U")  # fmt: skip
+    return DeviceType(u_height=height, **kw)
+
+
+def describe_type(dt: DeviceType) -> str:
+    """The ``type`` line for a custom device type, which ``parse`` reads back to an equal one.
+
+    Parameters
+    ----------
+    dt
+        The device type.
+
+    Returns
+    -------
+    str
+        The line.
+
+    Examples
+    --------
+    >>> describe_type(DeviceType("Shelf", 1, False, weight_kg=4.0, slug="shelf-1u-custom"))
+    'type shelf-1u-custom, 1U, half depth, 4 kg, model "Shelf"'
+    """
+    out = [f"type {dt.slug}", f"{dt.u_height:g}U", "full depth" if dt.is_full_depth else
+           "half depth"]  # fmt: skip
+    if dt.weight_kg is not None:
+        out.append(f"{dt.weight_kg:g} kg")
+    if dt.allocated_draw is not None:
+        out.append(f"{dt.allocated_draw:g} W")
+    if dt.maximum_draw is not None:
+        out.append(f"max {dt.maximum_draw:g} W")
+    if dt.airflow is not None:
+        out.append(dt.airflow)
+    if dt.role is not None:
+        out.append(f"role {dt.role.slug}")
+    if dt.model != dt.slug:
+        out.append(f'model "{dt.model}"')
+    return ", ".join(out)
+
+
+def _custom(dt: DeviceType) -> bool:
+    """Whether a device type is one a ``type`` line writes: not the catalog's, with a slug
+    such a line can carry, and nothing a line can't say."""
+    return (bool(dt.slug) and _SLUG.match(dt.slug) is not None and dt.slug not in device_types()
+            and dt.source == CUSTOM_SOURCE)  # fmt: skip
+
+
+def _device(text: str, own: dict[str, DeviceType] | None = None) -> Device:
     first = text.split(maxsplit=1)[0] if text.strip() else ""
     m = _UNIT.match(first)
     if not m:
@@ -158,15 +283,21 @@ def _device(text: str) -> Device:
                          "type.", text, (0, len(text)),
                          "Write it as: U40 SW-A01-1, switch-48-1u")  # fmt: skip
     kind = fields[-1]
-    if kind.text not in device_types():
+    known = {**device_types(), **(own or {})}
+    if kind.text not in known:
         raise BuildError(f"“{kind.text}” is not a device type.", text, (kind.start, kind.end),
-                         _suggest(kind.text, list(device_types())) or
-                         "Name a device type from racks.device_types().")  # fmt: skip
+                         _suggest(kind.text, list(known)) or
+                         "Name a device type from racks.device_types(), or write a type "
+                         "line for it.")  # fmt: skip
     name = _unquote(fields[0].text) if len(fields) == 2 else ""
-    return Device(device_types()[kind.text], position, face, name)  # type: ignore[arg-type]
+    return Device(known[kind.text], position, face, name)  # type: ignore[arg-type]
 
 
-def _read(text: str) -> tuple[Rack | None, list[str], list[BuildError]]:
+def _is_type(text: str) -> bool:
+    return text[:5].lower() == "type " or text.lower() == "type"
+
+
+def _read(text: str) -> tuple[Rack | None, list[str], list[BuildError], list[int]]:
     pieces = _pieces(text)
     if not pieces:
         return (
@@ -178,6 +309,7 @@ def _read(text: str) -> tuple[Rack | None, list[str], list[BuildError]]:
                     hint="Start with: rack A01, generic-cabinet-42u-600x1070",
                 )
             ],
+            [],
         )
     errors: list[BuildError] = []
     rack = None
@@ -188,9 +320,28 @@ def _read(text: str) -> tuple[Rack | None, list[str], list[BuildError]]:
     except ValueError as e:
         errors.append(_error(1, BuildError(str(e), pieces[0][1])))
     texts = [t for _, t in pieces]
+    own: dict[str, DeviceType] = {}
     for n, t in pieces[1:]:
+        if not _is_type(t):
+            continue
         try:
-            device = _device(t)
+            dt = _type_line(t)
+        except BuildError as e:
+            errors.append(_error(n, e))
+            continue
+        except ValueError as e:
+            errors.append(_error(n, BuildError(str(e), t)))
+            continue
+        if dt.slug in own:
+            errors.append(_error(n, BuildError(f"Type “{dt.slug}” is written twice.", t, None,
+                                               "Keep one type line for it.")))  # fmt: skip
+        own[dt.slug] = dt
+    lines = []  # each device's line, as an index into texts
+    for n, t in pieces[1:]:
+        if _is_type(t):
+            continue
+        try:
+            device = _device(t, own)
         except BuildError as e:
             errors.append(_error(n, e))
             continue
@@ -199,10 +350,11 @@ def _read(text: str) -> tuple[Rack | None, list[str], list[BuildError]]:
             continue
         if rack is not None:
             rack.devices.append(device)
-    return rack, texts, errors
+            lines.append(n - 1)
+    return rack, texts, errors, lines
 
 
-def _problems(rack: Rack, texts: list[str]) -> list[BuildError]:
+def _problems(rack: Rack, texts: list[str], lines: list[int] | None = None) -> list[BuildError]:
     out = []
     for p in check(rack).problems:
         hint = _HINTS.get(p.kind, "")
@@ -211,8 +363,8 @@ def _problems(rack: Rack, texts: list[str]) -> list[BuildError]:
             e.line, e.kind = 1, p.kind  # type: ignore[attr-defined]
             out.append(e)
             continue
-        n = p.refs[-1] + 2  # the rack line is line 1
-        text = texts[n - 1]
+        k = lines[p.refs[-1]] if lines is not None else p.refs[-1] + 1  # rack line is texts[0]
+        n, text = k + 1, texts[k]
         span = (0, len(text.split()[0]))
         e = _error(n, BuildError(p.message, text, span, hint))
         e.kind = p.kind  # type: ignore[attr-defined]
@@ -236,10 +388,10 @@ def diagnose(text: str) -> list[BuildError]:
     list[LineError]
         Every problem found.
     """
-    rack, texts, errors = _read(text)
+    rack, texts, errors, lines = _read(text)
     if errors or rack is None:
         return errors
-    return _problems(rack, texts)
+    return _problems(rack, texts, lines)
 
 
 def parse(text: str) -> Rack:
@@ -265,7 +417,7 @@ def parse(text: str) -> Rack:
     found = [e for e in diagnose(text) if getattr(e, "kind", "") != "airflow"]
     if found:
         raise found[0]
-    rack, _, _ = _read(text)
+    rack, _, _, _ = _read(text)
     assert rack is not None
     return rack
 
@@ -300,7 +452,9 @@ def describe_device(device: Device) -> str:
     where = "0U" if device.position is None else f"U{device.position:g}"
     face = " rear" if device.face == "rear" else ""
     name = f"{_quoted(device.name)}, " if device.name else ""
-    return f"{where}{face} {name}{_slug(device.device_type, device_types(), 'device type')}"
+    dt = device.device_type
+    slug = dt.slug if _custom(dt) else _slug(dt, device_types(), "device type")
+    return f"{where}{face} {name}{slug}"
 
 
 def describe(rack: Rack) -> str:
@@ -324,7 +478,9 @@ def describe(rack: Rack) -> str:
     if rack.power_budget_w is not None:
         w = rack.power_budget_w
         head.append(f", power {w / 1000:g} kW" if w >= 1000 else f", power {w:g} W")
-    return "\n".join(["".join(head), *(describe_device(d) for d in rack.devices)])
+    custom = dict.fromkeys(d.device_type for d in rack.devices if _custom(d.device_type))
+    types = [describe_type(dt) for dt in custom]
+    return "\n".join(["".join(head), *types, *(describe_device(d) for d in rack.devices)])
 
 
 # --- mounting device by device ----------------------------------------------------------------
@@ -418,4 +574,7 @@ class RackBuild:
         return self.text()
 
 
-__all__ = ["Mount", "RackBuild", "describe", "describe_device", "diagnose", "parse"]
+__all__ = [
+    "CUSTOM_SOURCE", "Mount", "RackBuild", "describe", "describe_device", "describe_type",
+    "diagnose", "parse",
+]  # fmt: skip

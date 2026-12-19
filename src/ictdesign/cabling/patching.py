@@ -52,6 +52,7 @@ Line 5: The cable has 2 plugs on end A but lands on 1 port. Land it on 2 ports, 
 
 import re
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 from ..draw import Drawing
 from ..errors import ICTDesignError
@@ -60,6 +61,9 @@ from ..spaces import rackbuild
 from ..spaces.racks import Rack
 from .assemblies import LENGTH_UNITS, NETBOX_CABLE_TYPES, Assembly
 from .connections import CABLE_STATUSES, SIDES, Cable, Plant, Termination
+
+if TYPE_CHECKING:
+    from .trace import Trace
 
 _RANGE = re.compile(r"^(\d+)\s*-\s*(\d+)$")
 _LENGTH = re.compile(r"^(\d+(?:\.\d+)?)\s*([A-Za-z]+)$")
@@ -83,6 +87,110 @@ class CrossConnect:
         from .crossconnect import cross_connect
 
         return cross_connect(self.plant, self.racks, face=face, title=self.name)
+
+    def trace(self) -> Trace:
+        """The cross-connect as a TRACE record (``cabling.trace``), for its schedule, path
+        traces and detail sheets. Equipment's interfaces become front ports of the same names,
+        one port an interface with a position for each lane, as TRACE rule E-7 has it: the
+        record carries such a device type of its own, under the library's slug.
+
+        Returns
+        -------
+        Trace
+            The record.
+
+        Examples
+        --------
+        >>> xc = parse('''
+        ... rack A, generic-4-post-42u
+        ... U40 PP-1, patch-panel-24-1u
+        ... U38 SW-1, switch-48-1u
+        ... PP-1 1 to SW-1 1, cat6a, 2 m
+        ... ''')
+        >>> doc = xc.trace()
+        >>> doc.connections[0].a, doc.connections[0].b
+        (('PP-1 front 1',), ('SW-1 front 1',))
+        >>> doc.schedule()[0]["length_m"]
+        2.0
+        """
+        from dataclasses import replace
+
+        from .chain import describe_item
+        from .connections import _templates
+        from .trace import Connection, Placement, RackEntry, Trace
+
+        own: dict = {}
+        for r in self.racks:
+            for d in r.devices:
+                dt = d.device_type
+                if dt.interfaces and not dt.front_ports:
+                    own[dt.slug] = replace(dt, front_ports=_templates(dt, "interface"),
+                                           interfaces=())  # fmt: skip
+        racks = [RackEntry(r.name, r.rack_type.slug,
+                           tuple(Placement(d.name, d.device_type.slug, d.position, d.face)
+                                 for d in r.devices))
+                 for r in self.racks]  # fmt: skip
+
+        def end(terms) -> tuple[str, ...]:
+            return tuple(f"{t.device} {'front' if t.side == 'interface' else t.side} {t.port}"
+                         for t in terms)  # fmt: skip
+
+        connections = []
+        for c in self.plant.cables:
+            meters = c.length if c.length is not None and c.length_unit == "m" else None
+            plain = c.assembly is None
+            connections.append(Connection(
+                end(c.a_terminations), end(c.b_terminations),
+                assembly="" if c.assembly is None else describe_item(c.assembly),
+                type=(c.type or "cat6a") if plain else "",
+                status=c.status, length_m=meters, label=c.label if plain else "",
+            ))  # fmt: skip
+        return Trace(title=self.name, device_types=own, racks=racks, connections=connections)
+
+    def details(self) -> list[tuple[str, Drawing]]:
+        """The detail sheets the cross-connect calls for (``cabling.details``), each with its
+        view title: a port-patch detail of each panel with a cable on it, ``details.ROWS``
+        ports a view and only the views with a cabled port; a cassette detail of each
+        splice-to-patch cassette; and a breakout detail of each breakout.
+
+        Returns
+        -------
+        list[tuple[str, Drawing]]
+            (view title, drawing) for each detail.
+
+        Examples
+        --------
+        >>> xc = parse('''
+        ... rack A, generic-4-post-42u
+        ... U40 FP-A1, fiber-enclosure-1u
+        ... U38 FP-A2, fiber-enclosure-1u
+        ... FP-A1 1-2 to FP-A2 1-2, lc-lc-duplex-om4-2m
+        ... ''')
+        >>> [(title, d.desc) for title, d in xc.details()]
+        [('Ports of FP-A1', '48 ports, 2 cabled.'), ('Ports of FP-A2', '48 ports, 2 cabled.')]
+        """
+        from . import details
+        from .trace import _is_panel
+
+        doc = self.trace()
+        boxes = set(details.cassettes(doc))
+        cabled = {t.device for c in self.plant.cables
+                  for t in (*c.a_terminations, *c.b_terminations)}  # fmt: skip
+        out: list[tuple[str, Drawing]] = []
+        for r in doc.racks:
+            for p in r.devices:
+                dt = doc.device_type(p.device_type)
+                if p.name in boxes or p.name not in cabled or not _is_panel(dt):
+                    continue
+                n = sum(t.count for t in dt.front_ports)
+                for start in range(1, n + 1, details.ROWS):
+                    d = details.port_patch(doc, p.name, start=start, count=details.ROWS)
+                    if not d.desc.endswith(" 0 cabled."):
+                        out.append((f"Ports of {p.name}", d))
+        out += [(f"Cassette {name}", details.cassette_detail(doc, name)) for name in sorted(boxes)]
+        out += [(f"Breakout {doc.label(i)}", details.breakout_detail(doc, i))
+                for i in details.breakouts(doc)]  # fmt: skip
+        return out
 
 
 def _pieces(text: str) -> list[tuple[int, str]]:

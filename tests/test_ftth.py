@@ -602,3 +602,140 @@ def test_a_splitter_sheet_lists_every_output(town):
     assert any(t.startswith("Splitter") for t in texts)
     with pytest.raises(PonError):
         splitter_sheet(town, "FDH-99/S1")
+
+
+# --- pathways.pole_lines and the design on them -------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def poled(mapped):
+    from ictdesign.pathways.pole_lines import pole_lines
+
+    return pole_lines(mapped)
+
+
+@pytest.fixture(scope="module")
+def aerial(poled):
+    return design(poled, guide="aerial")
+
+
+def test_pole_lines_run_in_the_right_of_way_and_never_in_a_lot(poled):
+    from ictdesign.pathways.pole_lines import SPAN_M
+
+    spans = [w for w in poled.pathways if w.kind == "aerial"]
+    assert spans and all(w.length_m <= SPAN_M for w in spans)
+    routed = [s for s in poled.streets if s.kind in ROUTED]
+    for p in poled.poles:
+        q = (p.x_mm, p.y_mm)
+        gap = min(along(s.points, q)[1] and math.dist(along(s.points, q)[1], q) for s in routed)
+        assert gap <= 10000  # within the widest half right of way, 10 m
+        assert not any(_inside(q, lot.outline) for lot in poled.parcels), p.tag
+    tags = {p.tag for p in poled.poles}
+    assert all(w.a in tags and w.b in tags for w in spans)
+
+
+def test_every_pole_line_joins_the_rest(poled):
+    from ictdesign.routing.site import build as site_graph
+
+    g = site_graph(poled)
+    adj: dict[str, set[str]] = {}
+    for e in g.edges:
+        adj.setdefault(e.a, set()).add(e.b)
+        adj.setdefault(e.b, set()).add(e.a)
+    seen, todo = set(), [next(iter(adj))]
+    while todo:
+        n = todo.pop()
+        if n not in seen:
+            seen.add(n)
+            todo += adj[n]
+    assert seen == set(adj) and len(seen) == len(poled.poles)
+
+
+def test_rowhouse_streets_keep_their_poles_in_the_alleys(mapped, poled):
+    from ictdesign.pathways.pole_lines import lines, pole_lines
+
+    names = {s.name for s in poled.systems}
+    assert "Main Alley pole line" in names and "Main St pole line" not in names
+    assert "1st St pole line" in names  # a cross street of the core joins the alleys
+    plain = [s.name for s in lines(mapped, alleys=False)]
+    assert "Main St" in plain and not any("Alley" in n for n in plain)
+    assert pole_lines(mapped, alleys=False, guy_angle_deg=-1).poles[0].guys == ()
+
+
+def test_spans_record_what_they_cross_and_clear_the_rails(poled):
+    from ictdesign.pathways.pole_lines import RAIL_HEIGHT_M, RAIL_POLE_LENGTH_M
+
+    over = [w for w in poled.pathways if any(c.surface == "railroad" for c in w.crossings)]
+    assert over and all(w.heights_m == (RAIL_HEIGHT_M, RAIL_HEIGHT_M) for w in over)
+    tall = {p.tag: p.length_m for p in poled.poles}
+    assert all(tall[w.a] == tall[w.b] == RAIL_POLE_LENGTH_M for w in over)
+    roads = [c for w in poled.pathways for c in w.crossings if c.surface == "road"]
+    assert roads and all(c.label for c in roads)
+
+
+def test_dead_ends_are_guyed_away_from_their_span(poled):
+    ends = Counter(t for w in poled.pathways for t in (w.a, w.b))
+    pole = {p.tag: p for p in poled.poles}
+    for tag, n in ends.items():
+        if n == 1:
+            p, w = pole[tag], next(x for x in poled.pathways if tag in (x.a, x.b))
+            other = w.points[1] if w.a == tag else w.points[0]
+            gx, gy = p.guys[0].direction
+            assert gx * (other[0] - p.x_mm) + gy * (other[1] - p.y_mm) < 0  # pulls back
+
+
+def test_lines_that_only_cross_never_meet_unless_asked():
+    site = Site("X", streets=[Street("A St", ((0, 0), (100000, 0))),
+                              Street("B St", ((50000, -50000), (50000, 50000)))])  # fmt: skip
+    joined = [n for n in build(site).graph.nodes if n.startswith("junction:")]
+    assert joined == ["junction:A St/B St"]
+    assert not [n for n in build(site, crossings=False).graph.nodes if n.startswith("junction:")]
+
+
+def test_the_aerial_design_runs_on_the_spans(aerial, poled):
+    assert aerial.guide == "aerial" and aerial.check() == []
+    assert len(aerial.onts) == 1000
+    address = {p.id: p.address for p in poled.parcels}
+    assert all(o.address == address[o.parcel] for o in aerial.onts)  # its own street address
+    lines = {s.name for s in poled.systems}
+    kept = [c for c in aerial.cables if c.level != "drop"]
+    assert all(e.pathway in lines for c in kept for e in c.edges if e.key.startswith("street:"))
+    fat_lines = {f.street for f in aerial.fats}
+    assert {"Main Alley pole line", "North Alley pole line"} <= fat_lines  # rowhouses from the rear
+
+
+def test_cables_are_lashed_and_the_strand_and_poles_hold(aerial):
+    from ictdesign.network.pon.ftth import lashed
+    from ictdesign.pathways import aerial as strand_checks
+    from ictdesign.pathways import pole_loading
+
+    site = lashed(aerial)
+    spans = [w for w in site.pathways if w.kind == "aerial"]
+    carried = {x.label for w in spans for x in w.cables}
+    assert carried == {c.name for c in aerial.cables if c.level != "drop"}
+    for group in strand_checks.sections(site).values():  # one bundle a section
+        assert len({tuple(x.label for x in w.cables) for w in group}) == 1
+    assert strand_checks.check(site) == []
+    over = {x.pole for x in pole_loading.loads(site) if not x.guyed and x.ratio and x.ratio > 0.5}
+    guyed = pole_loading.guy(site)
+    added = {p.tag for p, q in zip(site.poles, guyed.poles, strict=True) if p.guys != q.guys}
+    assert over and added == over  # only the unguyed poles past half their capacity
+    assert pole_loading.check(guyed) == []
+    with pytest.raises(PonError, match="pole lines"):
+        lashed(design(neighborhood(60, seed=2)))
+
+
+def test_the_aerial_route_plan_draws_the_pole_lines(aerial):
+    plan = route_plan(aerial, scale=7500)
+    layers = Counter(layer for _, _, layer in plan.walk())
+    assert layers["pathways/spans"] == sum(1 for w in aerial.site.pathways if w.kind == "aerial")
+    assert layers["pathways/poles"] == len(aerial.site.poles)
+    texts = [it.text for it, _, _ in plan.walk() if hasattr(it, "text")]
+    assert "Pole" in texts and any(t.startswith("Routes run pole to pole") for t in texts)
+
+
+def test_bad_aerial_designs_are_refused(mapped):
+    with pytest.raises(PonError, match="not 'buried'"):
+        design(mapped, guide="buried")
+    with pytest.raises(PonError, match="no pole lines"):
+        design(mapped, guide="aerial")

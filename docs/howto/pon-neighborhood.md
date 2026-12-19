@@ -308,12 +308,78 @@ levels on layers, and an outline lists the pages:
 <!-- output: page as pon-neighborhood-splitter.svg -->
 ![The sheet of splitter FDH-2/S1 on OLT-2/4: its 32 outputs, 27 with an ONT, the street address, lot use, FAT port, length, loss and margin of each, and the management, WAN and delegated addresses, the 5 spares holding theirs](images/pon-neighborhood-splitter.svg)
 
+## On pole lines
+
+The plant goes up on poles next. [`pole_lines`](../reference/pathways/pole_lines.md) sets a
+pole line along every street, the way an older town's plant stands: in the core, the poles run
+down the alleys behind the rowhouses and the streets in front keep none; elsewhere they stand
+just inside the right of way, no more than 45 m apart, with a pole on each corner that both
+lines take. Each span records the street, rail line or creek it crosses, a span over the rails
+hangs higher on taller poles, and every dead end and sharp angle gets a down guy:
+
+```pycon
+>>> from ictdesign.pathways.pole_lines import pole_lines
+>>> poled = pole_lines(site)
+>>> spans = [w for w in poled.pathways if w.kind == "aerial"]
+>>> len(poled.poles), len(spans), len(poled.systems)
+(522, 552, 50)
+>>> Counter(c.surface for w in spans for c in w.crossings)
+Counter({'road': 95, 'water': 2, 'railroad': 2})
+>>> sum(1 for p in poled.poles if p.guys)
+160
+```
+
+`design(..., guide="aerial")` routes the same network on the pole lines instead of the
+centerlines: each lot is served from the line nearest it, so the rowhouses' drops come in from
+the alley, two lines meet only at a pole they share, and every cable runs pole to pole on the
+spans:
+
+```pycon
+>>> air = design(poled, guide="aerial")
+>>> len(air.onts), len(air.fats), len(air.fdhs), len(air.splitters), air.check()
+(1000, 221, 8, 41, [])
+>>> air.onts[0].address, air.fats[0].street
+('101 North St', '2nd St pole line')
+>>> aerial_plan = route_plan(air, scale=7500)
+```
+
+<!-- output: aerial_plan as pon-neighborhood-aerial.svg -->
+![The town's pole lines at 1:7500: gray spans and poles down the core's alleys and along every other street, the feeders, distribution cables and drops of the aerial design on them](images/pon-neighborhood-aerial.svg)
+
+```pycon
+>>> aerial_zoom = route_plan(air, hub="FDH-2", scale=2000)
+```
+
+<!-- output: aerial_zoom as pon-neighborhood-aerial-fdh-2.svg -->
+![FDH-2's area on pole lines at 1:2000: distribution cables down the alleys between the rows of rowhouses, a FAT every few lots and the drops coming in to the back of each lot](images/pon-neighborhood-aerial-fdh-2.svg)
+
+[`lashed`](../reference/network/pon/ftth.md) lashes each feeder and distribution cable to the
+spans it runs on, each run of spans with the same cables a tension section of its own, so
+[`pathways.aerial.check`](../reference/pathways/aerial.md) works the strand's sag, tension and
+clearance over every crossing, and
+[`pathways.pole_loading.check`](../reference/pathways/pole_loading.md) each pole's groundline
+moment. Where sections of different cables meet on a pole the pulls no longer cancel:
+[`guy`](../reference/pathways/pole_loading.md) guys each unguyed pole past half its capacity,
+away from the pull:
+
+```pycon
+>>> from ictdesign.network.pon.ftth import lashed
+>>> from ictdesign.pathways import aerial, pole_loading
+>>> strung = lashed(air)
+>>> aerial.check(strung)
+[]
+>>> [p.refs for p in pole_loading.check(strung)]
+[('P-012', 'S-0011', 'S-0012', 'S-0136', 'S-0137')]
+>>> guyed = pole_loading.guy(strung)
+>>> pole_loading.check(guyed), sum(1 for p in guyed.poles if p.guys)
+([], 166)
+```
+
 ## What comes next
 
-The routes follow street centerlines only. Later iterations put the plant in pathways: pole lines
-with spans ([`pathways.aerial`](../reference/pathways/aerial.md)) and duct routes between hand
-holes ([`pathways.underground`](../reference/pathways/underground.md)), so the same design runs
-on the [site's routing graph](../reference/routing/site.md) with duct assignment and pole
-loading, as in [Plan a campus's outside plant](outside-plant.md). The town is a fictional base
+Later iterations put the plant underground, in duct routes between hand holes
+([`pathways.underground`](../reference/pathways/underground.md)) with duct assignment, as in
+[Plan a campus's outside plant](outside-plant.md), then mix aerial and underground with riser
+poles between them. The town is a fictional base
 map; a real one, street centerlines and parcels from a county's GIS, comes in the same `Site`
 shape.

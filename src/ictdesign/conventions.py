@@ -45,6 +45,7 @@ __all__ = [
     "Convention", "ConventionError", "convention", "conventions", "rules",
     "Profile", "profile", "profiles",
     "Override", "Waived", "Applied", "apply",
+    "Term", "glossary",
 ]  # fmt: skip
 
 AREAS = ("drawings", "pathways", "routing", "outside-plant", "cabling", "terms")
@@ -397,6 +398,41 @@ def apply(problems: Iterable[Problem], *, profile: str | Profile = "default",
     return Applied(tuple(kept), tuple(waived), tuple(off))
 
 
+@dataclass(frozen=True, slots=True)
+class Term:
+    """A word ictdesign uses in one sense only: its ``slug`` and ``term``, what it ``means``,
+    what it is ``not``, the wordings to ``avoid`` (regular expressions), what to say
+    ``instead``, its ``basis`` and ``source``."""
+
+    slug: str
+    term: str
+    means: str
+    not_: str
+    avoid: tuple[str, ...]
+    instead: str
+    basis: str
+    source: str
+
+
+@cache
+def glossary() -> tuple[Term, ...]:
+    """The terms of ``data/glossary.toml``, in file order.
+
+    Returns
+    -------
+    tuple[Term, ...]
+        The terms.
+
+    Examples
+    --------
+    >>> [t for t in glossary() if t.slug == "tier"][0].means
+    'A level of switches in a network fabric (leaf, spine, core), as in "cables per MW per tier".'
+    """
+    return tuple(Term(r["slug"], r["term"], r["means"], r.get("not", ""), tuple(r.get("avoid", ())),
+                      r.get("instead", ""), r["basis"], r["source"])
+                 for r in data.rows("glossary", "term"))  # fmt: skip
+
+
 def rules() -> dict:
     """Every convention and profile as plain JSON data, for an agent: the ``conventions`` rule
     topic of ``ictdesign.api.rules`` and the MCP server.
@@ -426,6 +462,8 @@ def rules() -> dict:
                  "them per project with a profile or an override that gives a reason "
                  "(ictdesign.conventions.apply).",
         "conventions": by_area,
+        "glossary": [{"term": t.term, "means": t.means, "not": t.not_, "instead": t.instead,
+                      "basis": t.basis} for t in glossary()],
         "profiles": [{"slug": p.slug, "label": p.label, "conventions": p.conventions,
                       "context": p.context} for p in profiles()],
     }  # fmt: skip

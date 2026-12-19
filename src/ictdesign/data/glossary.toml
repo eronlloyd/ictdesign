@@ -1,0 +1,82 @@
+# Terms ictdesign uses in one sense only, so names, docs, sheets and an agent's answers agree
+# (ictdesign.conventions.glossary, issue #763). Provisional.
+#
+# [[term]] rows:
+# - slug, term: the word or phrase.
+# - means: what ictdesign means by it, in one sentence.
+# - not: what it is not, where readers often mix them up.
+# - avoid: regular expressions (case-insensitive) for wordings that misuse it, matched by
+#   tests/test_conventions.py over the library and its docs; the uses that predate the rule are
+#   listed in tests/vocabulary_baseline.txt, which only shrinks.
+# - instead: the wording to use.
+# - basis: "standard" when a standard defines it this way, "convention" when the project chose it.
+
+[[term]]
+slug = "tier"
+term = "tier"
+means = "A level of switches in a network fabric (leaf, spine, core), as in \"cables per MW per tier\"."
+not = "A stacked level of cable tray; that is a level."
+avoid = ['\b(stacked|tray|pathway|overhead)\s+tiers?\b', '\btiers?\s+of\s+(cable\s+)?(tray|pathway)s?\b', '· tier \d', '\bbetween_tiers_mm\b', '\bhall import tiers\b', '\bhall\.tiers\b']
+instead = "level, for stacked tray"
+basis = "convention"
+source = "ictdesign design convention (designer review, 2026-12-18): tier is for switch tiers only"
+
+[[term]]
+slug = "level"
+term = "level (of tray)"
+means = "One of the trays stacked over the same route, counted from the lowest."
+not = "A switch tier, or a floor of a building."
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention (designer review, 2026-12-18)"
+
+[[term]]
+slug = "path"
+term = "path (of tray)"
+means = "One of the parallel tray routes that carry a pod's cables side by side; a design needs some number of paths, each of some number of levels."
+not = "A route through the routing graph."
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention (designer review, 2026-12-18)"
+
+[[term]]
+slug = "pod"
+term = "pod"
+means = "The scalable units that share one spine zone, so one fabric."
+not = "A module stamp or any group of racks."
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention (designer review, 2026-12-18)"
+
+[[term]]
+slug = "hybrid-cable"
+term = "hybrid cable"
+means = "Fiber plus pairs of DC power conductors under one jacket."
+not = "Fiber with twisted pair or coax; TIA-568 and NEC call fiber with current-carrying conductors composite."
+avoid = []
+instead = ""
+basis = "convention"
+source = "ictdesign design convention (designer review, 2026-12-13); terms differ across TIA-568, NEC 770 and makers"
+
+[[term]]
+slug = "mpo"
+term = "MPO"
+means = "The multi-fiber push-on connector, generic; an MTP plug is a brand of MPO and is modeled as mpo."
+not = "A brand: maker names go only on a user's own vendor rows or notes."
+avoid = []
+instead = ""
+basis = "standard"
+source = "IEC 61754-7 and TIA-604-5 define MPO; MTP is a US Conec trademark (designer review, 2026-12-13)"
+
+[[term]]
+slug = "erces"
+term = "ERCES"
+means = "Emergency responder communication enhancement system, the current term."
+not = "ERRCS, its former name, kept only as a deprecated alias."
+avoid = []
+instead = ""
+basis = "standard"
+source = "The current code term (NFPA 1225 and IFC section 510, editions to confirm); designer review, 2026-12-14"

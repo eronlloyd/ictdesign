@@ -63,18 +63,29 @@ observation task, and, given ``recording.Stream``\\s, its bit rate and storage:
 ['Identify (m)', 'Recognize (m)', 'Observe (m)', 'Detect (m)']
 >>> print(t.csv().splitlines()[1])
 C1,2560 x 1440,90,3,15,-45,1.2-4.9,4.9-10.1,10.1-20.4,20.4-51.2,6,1.94
+
+``camera_elevation`` draws one camera from the side, to scale: its mount, the top and bottom
+of its view, a standing person where their head comes into view, and along the floor the
+stretch where it serves each task (``coverage.bands``). It is drawn as far as the end of
+``to_task``'s band; a band that runs on past the edge says where it ends:
+
+>>> d = camera_elevation(cam, Mount(height_m=3.0, tilt_deg=15), to_task="observe")
+>>> [t.text for t in d.items if type(t).__name__ == "Text" and t.text[0].isdigit()]
+['1.2-4.9 m', '4.9-10.1 m', '10.1-20.4 m', '20.4-51.2 m, past the edge']
 """
 
-from ..draw import Drawing
-from ..draw.drawing import standard_layers
+from math import radians, tan
+
+from ..draw import Circle, Drawing, Line, Polygon, Rect, Text
+from ..draw.drawing import INK, MUTED, standard_layers
 from ..draw.sheets import Column, Heading, Table
 from ..draw.tags import Tag, place
 from ..spaces.walls import Wall, WallOpening, plan_shapes
 from .doors import category, finish, lock_function
 from .schedule import Schedule
-from .video import DORI
+from .video import DORI, Camera, Mount, Target, target, view
 
-__all__ = ["camera_schedule", "door_plan", "door_schedule", "hardware_schedule"]
+__all__ = ["camera_elevation", "camera_schedule", "door_plan", "door_schedule", "hardware_schedule"]
 
 DOOR_COLUMNS = (
     Column("Door", 14, key="tag"),
@@ -240,3 +251,117 @@ def camera_schedule(
             }
         )
     return Table.from_records(title, list(CAMERA_COLUMNS), records, size=size)
+
+
+def camera_elevation(
+    camera: Camera,
+    mount: Mount,
+    *,
+    target_slug: str | Target = "person",
+    to_task: str = "observe",
+    title: str = "",
+) -> Drawing:
+    """One camera from the side, to scale (mm, the floor at y = 0, up the page negative): its
+    mount and tilt, the top and bottom rays of its view, a standing person where their head
+    comes into view, the face height, and under the floor the stretch where it serves each DORI
+    task. The drawing runs to the end of ``to_task``'s band (or at least three mount heights);
+    a band that runs past the edge is labeled with where it ends."""
+    from .coverage import COLORS, Placement, bands
+
+    who = target(target_slug) if isinstance(target_slug, str) else target_slug
+    h = mount.height_m * 1000
+    served = bands(Placement(camera, mount, (0.0, 0.0)))
+    v = view(camera, mount, target=who)
+    ends = {t: b for t, _, b in served}
+    end = ends.get(to_task) or (served[-1][2] if served else 0.0)
+    if v.far_m < float("inf"):
+        end = max(end, v.far_m * 1000)
+    x_max = max(end * 1.06, 3 * h, v.near_m * 1000 * 1.5)
+    f = max(x_max / 60, h / 14)  # text height
+    d = Drawing(units="mm", title=title or f"{camera.name}: side view",
+                layers=standard_layers("spaces", "labels"))  # fmt: skip
+    y_top = -max(h * 1.5, who.head_m * 1000 + 4 * f)
+
+    def ray(down_deg: float) -> tuple[float, float]:
+        """Where a ray from the lens, ``down_deg`` below level, meets the floor or the frame."""
+        a = radians(down_deg)
+        if a > 0 and h / tan(a) <= x_max:
+            return (h / tan(a), 0.0)
+        y = -h + x_max * tan(a)
+        if y < y_top:  # leaves through the top of the frame
+            return ((y_top + h) / tan(a), y_top)
+        return (x_max, y)
+
+    top = ray(mount.tilt_deg - camera.vfov_deg / 2)
+    bottom = ray(min(mount.tilt_deg + camera.vfov_deg / 2, 89.9))
+    fan = [(0.0, -h), top]
+    if top[1] < 0:
+        fan += [(x_max, top[1] if top[0] >= x_max else y_top)] if top[0] < x_max else []
+        fan += [(x_max, 0.0)]
+    fan += [bottom]
+    d.add(Polygon(tuple(fan), fill="#eef2f7", layer="security/video"))
+    for end_pt in (top, bottom):
+        d.add(Line(0.0, -h, *end_pt, stroke=MUTED, width=f / 14, dash=True,
+                   layer="security/video"))  # fmt: skip
+    # The floor, the mount and the camera.
+    d.add(Line(-3 * f, 0.0, x_max, 0.0, stroke=INK, width=f / 7, layer="spaces/walls"))
+    d.add(Line(0.0, 0.0, 0.0, -h, stroke=MUTED, width=f / 6, layer="spaces/walls"))
+    d.add(Circle(0.0, -h, f * 0.45, fill=INK, layer="security/video"))
+    d.add(Text(0.0, y_top - f * 0.6,
+               f"{camera.name}: {camera.h_px} x {camera.v_px} px, {camera.hfov_deg:.0f}° x "
+               f"{camera.vfov_deg:.0f}° field, at {mount.height_m:g} m, tilted "
+               f"{mount.tilt_deg:g}° down", f, color=INK, anchor="start",
+               valign="bottom", layer="notes"))  # fmt: skip
+    # The face height, and a person where their head comes into view.
+    face_y = -who.face_m * 1000
+    d.add(Line(0.0, face_y, x_max, face_y, stroke=MUTED, width=f / 20, dash=True, layer="notes"))
+    d.add(Text(x_max, face_y - f * 0.4, f"Face height {who.face_m:g} m", f * 0.8, color=MUTED,
+               anchor="end", valign="bottom", layer="notes"))  # fmt: skip
+    near = v.near_m * 1000
+    if near < 2 * f:  # right under the camera: a figure there would hide the mount
+        d.add(Text(f * 0.6, -who.head_m * 1000 - f * 0.3, f"Head in view from {v.near_m:.1f} m",
+                   f * 0.8, color=INK, anchor="start", valign="bottom", layer="notes"))  # fmt: skip
+    elif near < x_max:
+        d.add(*_person(near, who.head_m * 1000))
+        d.add(Text(near + f * 0.6, -who.head_m * 1000 - f * 0.3,
+                   f"Head in view from {v.near_m:.1f} m", f * 0.8, color=INK, anchor="start",
+                   valign="bottom", layer="notes"))  # fmt: skip
+    # Under the floor: where it serves each task.
+    strip = f * 1.1
+    if v.near_m > 0:
+        w = min(v.near_m * 1000, x_max)
+        d.add(Rect(0.0, f * 0.3, w, strip, fill="#ffffff", stroke=MUTED, width=f / 20,
+                   layer="security/video"))  # fmt: skip
+    rows = 0
+    for k, (t, a, b) in enumerate(served):
+        if a >= x_max:
+            break
+        cut = b > x_max
+        b2 = min(b, x_max)
+        d.add(Rect(a, f * 0.3, b2 - a, strip, fill=COLORS.get(t, "#cccccc"), stroke=INK,
+                   width=f / 20, layer="security/video"))  # fmt: skip
+        mid = (a + b2) / 2
+        row = k % 2 if (b2 - a) < 8 * f else 0
+        rows = max(rows, row)
+        y = f * 0.3 + strip + f * (1.0 + 2.6 * row)
+        label = f"{a / 1000:.1f}-{b / 1000:.1f} m" + (", past the edge" if cut else "")
+        anchor = "end" if cut else "middle"
+        x = x_max if cut else mid
+        d.add(Text(x, y, t.capitalize(), f, color=INK, anchor=anchor, valign="top",
+                   layer="notes"))  # fmt: skip
+        d.add(Text(x, y + f * 1.2, label, f * 0.85, color=INK, anchor=anchor, valign="top",
+                   layer="notes"))  # fmt: skip
+    return d.fit(f)
+
+
+def _person(x: float, head_mm: float) -> list:
+    """A standing person, ``head_mm`` tall, at ``x`` on the floor."""
+    r = head_mm * 0.065
+    neck, hip = -head_mm + 2 * r, -head_mm * 0.47
+    shapes: list = [Circle(x, -head_mm + r, r, stroke=INK, width=r / 5, layer="notes")]
+    shapes += [Line(x, neck, x, hip, stroke=INK, width=r / 5, layer="notes")]
+    shapes += [Line(x, hip, x + s * r * 1.1, 0.0, stroke=INK, width=r / 5, layer="notes")
+               for s in (-1, 1)]  # fmt: skip
+    shapes += [Line(x, neck + r, x + s * r * 1.6, hip + r * 0.5, stroke=INK, width=r / 5,
+                    layer="notes") for s in (-1, 1)]  # fmt: skip
+    return shapes
