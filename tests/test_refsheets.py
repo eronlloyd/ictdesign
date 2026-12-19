@@ -297,6 +297,21 @@ def test_every_sheets_body_stacks_over_the_page_background(s):
 
 
 @pytest.mark.parametrize("slug", list(SHEETS))
+def test_labels_stack_over_the_shapes_they_label(slug):
+    # Layer "data" isn't standard: undeclared, it stacked over "labels" and hid them in PDF.
+    s = sheet(slug)
+    for f in s.formats:
+        order: list[str] = []
+        todo = list(s.page(f).layer_tree())
+        while todo:  # depth first, in stacking order
+            n = todo.pop(0)
+            order.append(n.name)
+            todo[:0] = n.sublayers
+        if "data" in order and "labels" in order:
+            assert order.index("data") < order.index("labels"), (slug, f, order)
+
+
+@pytest.mark.parametrize("slug", list(SHEETS))
 def test_every_sheets_pdf_shows_its_body(slug, tmp_path):
     # The PNG writer draws in drawing order, so only the layered outputs (SVG, PDF) hid it.
     pytest.importorskip("reportlab")
@@ -309,7 +324,8 @@ def test_every_sheets_pdf_shows_its_body(slug, tmp_path):
     if not shutil.which("pdftoppm"):
         pytest.skip("needs pdftoppm (poppler) to rasterize the PDF")
     s = sheet(slug)
-    (tmp_path / "s.pdf").write_bytes(s.pdf("letter", version=VERSION, year=YEAR))
+    fmt = next(f for f in s.formats if f.startswith("letter"))  # a portrait card has no "letter"
+    (tmp_path / "s.pdf").write_bytes(s.pdf(fmt, version=VERSION, year=YEAR))
     subprocess.run(["pdftoppm", "-png", "-r", "40", "-singlefile", str(tmp_path / "s.pdf"),
                     str(tmp_path / "s")], check=True)  # fmt: skip
     img = Image.open(tmp_path / "s.png").convert("L")
@@ -574,36 +590,64 @@ def test_every_sheet_has_a_category():
         assert s.item_sheet(s.items()[0]).category == s.category
 
 
-def test_the_resources_page_and_files_are_the_library_s():
-    """docs/resources/index.md lists every sheet, and its PDF and SVG files are the sheet's own
-    at the version the page names (``scripts/refsheet_data.py`` rewrites them)."""
-    from PIL import Image
-
+def test_the_resources_page_is_the_library_s():
+    """docs/resources/index.md lists every sheet at the version it names
+    (``scripts/refsheet_data.py`` rewrites it)."""
     rd = _refsheet_data()
     index = rd.RESOURCES / "index.md"
     version, year, date = rd.stamp(index.read_text())
     assert index.read_text() == rd.page(version, year, date), (
         "docs/resources/index.md is stale: run scripts/refsheet_data.py"
     )
-    want: set[str] = set()
     for slug in SHEETS:
         s = sheet(slug)
-        assert f"#### {s.title}\n" in index.read_text()
         assert f"#### {s.title}\n\nr{s.revision} · {s.pages} page" in index.read_text()
-        for f in rd.paper(s):
-            name = f"{slug}-{f}.pdf"
-            path = rd.FILES / name
-            assert path.read_bytes() == s.pdf(f, version=version, year=year), f"{name} is stale"
-            want.add(name)
-        path = rd.FILES / f"{slug}.svg"
-        assert path.read_bytes() == s.svg(s.formats[0], version=version, year=year), (
-            f"{path.name} is stale: run scripts/refsheet_data.py"
-        )
-        best = refsheets_package.FORMATS[s.formats[0]]
-        with Image.open(rd.FILES / f"{slug}.png") as img:
-            assert img.size == (best.width_px, best.height_px)
-        want |= {f"{slug}.svg", f"{slug}.png"}
-    assert {p.name for p in rd.FILES.iterdir()} == want
+
+
+def test_the_downloads_are_drawn_in_the_docs_build_not_committed():
+    """The PDF, PNG and SVG downloads are built by the docs workflow and ignored by git, so a
+    release doesn't rewrite them in the repository (#417)."""
+    import subprocess
+
+    root = Path(__file__).resolve().parent.parent
+    tracked = subprocess.run(["git", "ls-files", "docs/resources/sheets"], cwd=root,
+                             capture_output=True, text=True, check=False).stdout  # fmt: skip
+    assert tracked == ""
+    assert "docs/resources/sheets/" in (root / ".gitignore").read_text()
+    workflow = (root / ".github/workflows/docs.yml").read_text()
+    assert workflow.index("refsheet_data.py --downloads") < workflow.index("zensical build")
+    assert "refsheet_data.py --zip" in (root / ".github/workflows/github-release.yml").read_text()
+
+
+def test_each_sheet_s_downloads_are_named_on_the_page():
+    from PIL import Image
+
+    rd = _refsheet_data()
+    text = (rd.RESOURCES / "index.md").read_text()
+    s = sheet("poe-at-a-glance")
+    files = rd.sheet_files(s, VERSION, YEAR)
+    assert sorted(files) == ["poe-at-a-glance-a4.pdf", "poe-at-a-glance-letter.pdf",
+                             "poe-at-a-glance.png", "poe-at-a-glance.svg"]  # fmt: skip
+    for name in files:
+        assert f"](sheets/{name})" in text
+    best = refsheets_package.FORMATS[s.formats[0]]
+    with Image.open(io.BytesIO(files["poe-at-a-glance.png"])) as img:
+        assert img.size == (best.width_px, best.height_px)
+
+
+def test_the_release_zip_holds_every_sheet_s_pdfs(tmp_path, monkeypatch):
+    import zipfile
+
+    rd = _refsheet_data()
+    monkeypatch.setattr(rd, "SHEETS", {"poe-at-a-glance": SHEETS["poe-at-a-glance"]})
+    path = tmp_path / "sheets.zip"
+    names = rd.write_zip(path, "1.2.3", "2031")
+    assert names == ["ictdesign-1.2.3-sheets/poe-at-a-glance-letter.pdf",
+                     "ictdesign-1.2.3-sheets/poe-at-a-glance-a4.pdf"]  # fmt: skip
+    with zipfile.ZipFile(path) as z:
+        assert z.namelist() == names
+        assert z.read(names[0]) == sheet("poe-at-a-glance").pdf("letter", version="1.2.3",
+                                                                year="2031")  # fmt: skip
 
 
 def test_the_resources_page_carries_the_notice_for_its_year():

@@ -6,3 +6,5 @@ dist/
 site/
 tests/data/otdr/public/
 zensical.preview.toml
+# Reference sheet downloads: drawn by the docs build (scripts/refsheet_data.py --downloads)
+docs/resources/sheets/
