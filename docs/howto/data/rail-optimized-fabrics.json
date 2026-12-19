@@ -1,0 +1,140 @@
+{
+  "sheet": "rail-optimized-fabrics",
+  "title": "Rail-optimized fabrics: GPU clusters, rail by rail",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.3",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.3",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "NVIDIA DGX SuperPOD reference architecture, DGX B200",
+    "NVIDIA DGX SuperPOD reference architecture, DGX B300 XDR (RA-11339-001)",
+    "NVIDIA DGX SuperPOD reference architecture, DGX GB200",
+    "NVIDIA DGX SuperPOD reference architecture, DGX GB300",
+    "NVIDIA DGX SuperPOD reference architecture, DGX Vera Rubin NVL72",
+    "NVIDIA DGX SuperPOD reference architecture, DGX Rubin NVL8, network fabrics",
+    "Provisional"
+  ],
+  "verify": [
+    "provisional generations (AMD Helios) against published architectures"
+  ],
+  "tables": [
+    {
+      "name": "generations",
+      "title": "Rail-optimized generations",
+      "fields": [
+        {
+          "name": "generation",
+          "label": "Generation",
+          "unit": ""
+        },
+        {
+          "name": "nodes_per_su",
+          "label": "Nodes per SU",
+          "unit": ""
+        },
+        {
+          "name": "rails",
+          "label": "Rails",
+          "unit": ""
+        },
+        {
+          "name": "tiers",
+          "label": "Tiers",
+          "unit": ""
+        },
+        {
+          "name": "switches_1_su",
+          "label": "Switches, 1 SU",
+          "unit": ""
+        },
+        {
+          "name": "switches_4_sus",
+          "label": "Switches, 4 SUs",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "dgx-b200",
+          "path": "rail-optimized-fabrics/dgx-b200",
+          "generation": "B200",
+          "nodes_per_su": 32,
+          "rails": "8 × 400G",
+          "tiers": 2,
+          "switches_1_su": "8 / 4",
+          "switches_4_sus": "32 / 16",
+          "source": "NVIDIA DGX SuperPOD reference architecture, DGX B200: Network Fabrics, Table 4; Components, Tables 7 and 8"
+        },
+        {
+          "id": "dgx-b300-xdr",
+          "path": "rail-optimized-fabrics/dgx-b300-xdr",
+          "generation": "B300, XDR",
+          "nodes_per_su": 72,
+          "rails": "8 × 800G",
+          "tiers": 2,
+          "switches_1_su": "8 / 4",
+          "switches_4_sus": "32 / 18",
+          "source": "NVIDIA DGX SuperPOD reference architecture, DGX B300 XDR (RA-11339-001): Table 3.1; Quantum-X800 Q3400-RA; DGX SuperPOD Architecture: four DGX B300 to a rack, about 56 kW; NVIDIA Data Center Best Practices with DGX B300: OSFP transceivers on MPO-12/APC single-mode fiber (DR4, 500 m)"
+        },
+        {
+          "id": "dgx-gb200",
+          "path": "rail-optimized-fabrics/dgx-gb200",
+          "generation": "GB200 NVL72",
+          "nodes_per_su": 144,
+          "rails": "4 × 400G",
+          "tiers": 3,
+          "switches_1_su": "32 / 24 / 12",
+          "switches_4_sus": "128 / 96 / 36",
+          "source": "NVIDIA DGX SuperPOD reference architecture, DGX GB200: Network Fabrics, Table 3 (4 SLGs of 8 leaves and 6 spines per SU, 6 core groups); nodes are compute trays"
+        },
+        {
+          "id": "dgx-gb300",
+          "path": "rail-optimized-fabrics/dgx-gb300",
+          "generation": "GB300 NVL72",
+          "nodes_per_su": 144,
+          "rails": "4 × 800G",
+          "tiers": 2,
+          "switches_1_su": "8 / 4",
+          "switches_4_sus": "32 / 18",
+          "source": "NVIDIA DGX SuperPOD reference architecture, DGX GB300: Table 3 (8 leaves per SU, 2 per rail; 4 ConnectX-8 per compute tray); nodes are compute trays"
+        },
+        {
+          "id": "dgx-vera-rubin-nvl72",
+          "path": "rail-optimized-fabrics/dgx-vera-rubin-nvl72",
+          "generation": "Vera Rubin NVL72",
+          "nodes_per_su": 144,
+          "rails": "4 × 800G",
+          "tiers": 2,
+          "switches_1_su": "16 / 8",
+          "switches_4_sus": "64 / 36",
+          "source": "NVIDIA DGX SuperPOD reference architecture, DGX Vera Rubin NVL72: Table 3 (2 planes; 2 leaves per rail, 4 rails per plane); nodes are compute trays"
+        },
+        {
+          "id": "dgx-rubin-nvl8",
+          "path": "rail-optimized-fabrics/dgx-rubin-nvl8",
+          "generation": "Rubin NVL8",
+          "nodes_per_su": 72,
+          "rails": "8 × 800G",
+          "tiers": 2,
+          "switches_1_su": "8 / 4",
+          "switches_4_sus": "32 / 18",
+          "source": "NVIDIA DGX SuperPOD reference architecture, DGX Rubin NVL8, network fabrics: Table 4 (compute leaves and spines by SUs); 72 nodes per SU, eight ConnectX-9 XDR ports per node, one rail per port, Quantum-X800 Q3400 switches"
+        },
+        {
+          "id": "amd-helios",
+          "path": "rail-optimized-fabrics/amd-helios",
+          "generation": "AMD Helios (provisional)",
+          "nodes_per_su": 144,
+          "rails": "12 × 800G",
+          "tiers": 3,
+          "switches_1_su": "36 / 36 / 18",
+          "switches_4_sus": "144 / 144 / 72",
+          "source": "Provisional: AMD Helios (72 MI455X per rack in 18 compute trays of one EPYC and four GPUs; Supermicro AMD Helios datasheet: up to 3x800 Gb/s scale-out per GPU, 43 TB/s per rack). Assumed: Pensando Vulcano 800G NICs as rails, 128-port 800G Ethernet switches, SUs of 8 racks with 3 leaves per rail, three tiers (needs validation, #191)"
+        }
+      ]
+    }
+  ]
+}
