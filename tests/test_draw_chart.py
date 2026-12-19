@@ -190,3 +190,33 @@ def test_rounded_rectangles_keep_their_outline():
     # each corner's arc stays inside its corner square, so no spikes
     assert all(not (1 < x < 9 and (y < 0 or y > 4)) for x, y in pts)
     assert pts[0] == pytest.approx((10, 1)) and pts[4] == pytest.approx((9, 0))
+
+
+def test_a_log_axis_spaces_each_decade_alike():
+    import itertools
+
+    import pytest
+
+    from ictdesign.draw.chart import Axis, LineChart, Series
+
+    c = LineChart((1, 10, 100, 1000), (Series("Loss", (1, 10, 100, 1000)),),
+                  x_axis=Axis("f", log=True), y_axis=Axis("dB", log=True))  # fmt: skip
+    line = next(it for it in c.items() if getattr(it, "points", None))
+    xs = [p[0] for p in line.points]
+    ys = [p[1] for p in line.points]
+    gaps = [b - a for a, b in itertools.pairwise(xs)]
+    assert max(gaps) == pytest.approx(min(gaps))
+    assert ys == sorted(ys, reverse=True)
+
+
+def test_a_log_axis_refuses_zero_and_bar_charts():
+    import pytest
+
+    from ictdesign.draw.chart import Axis, BarChart, ChartError, LineChart, Series, log_ticks
+
+    with pytest.raises(ChartError):
+        LineChart((0, 1), (Series("a", (1, 2)),), x_axis=Axis(log=True)).items()
+    with pytest.raises(ChartError):
+        BarChart(("a",), (Series("a", (1,)),), value_axis=Axis(log=True)).items()
+    with pytest.raises(ChartError):
+        log_ticks(0, 10)
