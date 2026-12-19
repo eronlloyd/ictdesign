@@ -166,3 +166,22 @@ def test_long_trace_events_line_up():
     found = otdr.analyze(t)
     for position_m in (10192.0, 11426.0, 12532.0, 19679.0):
         assert len(_near(found.events, position_m, 5.0)) == 1, position_m
+
+
+def test_a_small_step_on_a_noisy_multimode_trace_is_found():
+    # #510: at 0.1 dB of noise a sample, a 0.3 dB splice between two connections hides from
+    # the search's sliding windows; lines over the whole sections either side find it.
+    plan = [otdr.SyntheticEvent(60.0, 0.5, -40.0), otdr.SyntheticEvent(150.0, 0.3),
+            otdr.SyntheticEvent(220.0, 0.5, -40.0)]  # fmt: skip
+    found = 0
+    for seed in range(1, 11):
+        t = otdr.synthesize(plan, 300.0, wavelength_nm=850, pulse_width_ns=5,
+                            attenuation_db_per_km=3.0, group_index=1.482, noise_db=0.1,
+                            seed=seed)  # fmt: skip
+        events = otdr.analyze(t).events
+        splice = [e for e in events if abs(e.position_m - 150.0) < 5.0]
+        if splice:
+            found += 1
+            assert splice[0].loss_db == pytest.approx(0.3, abs=0.1)
+        assert len(events) <= 5
+    assert found >= 9
