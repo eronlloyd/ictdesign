@@ -11,6 +11,9 @@
   floor (``odn_return_loss``)
 * ``planner``: the split ratio, splitters, OLT ports and fill of each serving area, from its
   units, take rate, growth, spares and distance (``plan_area``, ``plan_areas``)
+* ``pol``: a passive optical LAN on a floor plan, its ONTs at the work areas or in zones, its
+  splitters and attenuators in the room and PoE from the ONTs, and the switched LAN it
+  replaces, compared as a sweep (``pol.plan``, ``pol.switched``, ``pol.compare``)
 * ``reach``: each ONT's fiber distance and the limit that binds it first (fiber distance,
   logical reach or power budget), and the port's differential distance (``port_reach``)
 * ``text``: an ODN as lines of text and back (``parse_odn``, ``diagnose_odn``,
@@ -20,7 +23,8 @@
 * ``tree``: a split plan as a graph (``gpon``) and the link attenuation to every ONT against
   a class (``ont_losses``)
 
-The names of all nine are importable from here, as ``network.pon.gpon`` always was.
+The names of the others are importable from here, as ``network.pon.gpon`` always was;
+``pol``'s are used from ``network.pon.pol``.
 """
 
 from .budget import LinkBudget, OntBudget, ont_budgets
