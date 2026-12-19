@@ -3,6 +3,11 @@
 * ``classes``: PON systems (GPON, XGS-PON) and their optical path loss classes, with the
   launch power, sensitivity, overload and path penalty of each direction, from
   ``data/pon.toml``
+* ``checks``: one review of a whole ODN, every analysis here as the library's ``Problem``
+  type (``check``)
+* ``draw``: the split plan with the loss at every stage and the worst ONT marked
+  (``split_plan``), and charts of every ONT's loss and receive power against the class
+  (``budget_charts``, ``budget_drawing``)
 * ``budget``: the power budget of every ONT in both directions, the lowest and highest power
   each receiver sees against its sensitivity and overload (``ont_budgets``)
 * ``odn``: an ODN as built, with sites, balanced and unbalanced splitters, taps and spare legs
@@ -23,10 +28,12 @@
 * ``tree``: a split plan as a graph (``gpon``) and the link attenuation to every ONT against
   a class (``ont_losses``)
 
-The names of the other nine are importable from here, as ``network.pon.gpon`` always was.
+The names of the modules above but ``testing`` are importable from here, as
+``network.pon.gpon`` always was; ``testing``'s are used from ``network.pon.testing``.
 """
 
 from .budget import LinkBudget, OntBudget, ont_budgets
+from .checks import check
 from .classes import (
     DifferentialDistance,
     Direction,
@@ -40,6 +47,7 @@ from .classes import (
     system,
     systems,
 )
+from .draw import budget_charts, budget_drawing, split_plan, stage_losses
 from .odn import SITE_KINDS, Odn, cascaded, centralized, tapped
 from .orl import OdnReturnLoss, odn_return_loss
 from .planner import AreaPlan, PortPlan, SplitOption, plan_area, plan_areas
@@ -79,8 +87,11 @@ __all__ = [
     "SplitOption",
     "System",
     "WavelengthPlan",
+    "budget_charts",
+    "budget_drawing",
     "cascaded",
     "centralized",
+    "check",
     "coexistence_element",
     "coexistence_elements",
     "describe_odn",
@@ -96,6 +107,8 @@ __all__ = [
     "plan_area",
     "plan_areas",
     "port_reach",
+    "split_plan",
+    "stage_losses",
     "system",
     "systems",
     "tapped",

@@ -24,7 +24,7 @@ sheet in the library is on the [Resources](../resources/index.md) page, to print
 ```pycon
 >>> from ictdesign.refsheets import SHEETS, sheet
 >>> sorted(SHEETS)
-['cable-tray-sizes', 'connector-field-guide', 'connector-types', 'copper-channel', 'das-passives', 'door-hardware-at-a-glance', 'dori-at-a-glance', 'erces-at-a-glance', 'fiber-cables', 'fiber-color-code', 'fiber-reach', 'horizontal-cabling', 'horizontal-pathways', 'ipv4-subnetting', 'mpo-polarity', 'optical-loss-budget', 'pluggable-form-factors', 'poe-at-a-glance', 'pon-at-a-glance', 'reading-an-otdr-trace', 'rf-basics', 'rj45-pinouts', 'tia-606-identifiers', 'wifi-bands-and-walls']
+['cable-tray-sizes', 'connector-field-guide', 'connector-types', 'copper-channel', 'das-passives', 'display-size', 'door-hardware-at-a-glance', 'dori-at-a-glance', 'erces-at-a-glance', 'fiber-cables', 'fiber-color-code', 'fiber-reach', 'horizontal-cabling', 'horizontal-pathways', 'ipv4-subnetting', 'mpo-polarity', 'optical-loss-budget', 'pluggable-form-factors', 'poe-at-a-glance', 'pon-at-a-glance', 'reading-an-otdr-trace', 'rf-basics', 'rj45-pinouts', 'seating-and-access', 'tia-606-identifiers', 'wifi-bands-and-walls']
 >>> s = sheet("rj45-pinouts")
 >>> s.title
 'RJ45 pinouts: T568A, T568B and the pins each application uses'
@@ -366,8 +366,10 @@ has with its unit, its source and what is still to be verified, with its path in
 ![A Letter data sheet titled Type 3, with a table of its standard, IEEE 802.3bt, its voltages, pairs, highest class, the most it allocates at a port, 60 W, its current per pair set and loop resistance, over its source and the standards still to be verified](images/poe-at-a-glance-type-3-letter.svg)
 
 The data of every sheet in the library is here to download, written by
-`scripts/refsheet_data.py`, which also writes the sheets' PDF, PNG and SVG files and the
-[Resources](../resources/index.md) page that lists them:
+`scripts/refsheet_data.py`, which also writes the [Resources](../resources/index.md) page
+that lists them. The sheets' PDF, PNG and SVG files are drawn when the docs site is built
+(`scripts/refsheet_data.py --downloads`), and each GitHub release carries a zip of every
+sheet's PDFs:
 
 | Sheet | Data |
 | --- | --- |
