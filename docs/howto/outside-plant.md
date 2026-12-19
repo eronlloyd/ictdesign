@@ -498,3 +498,58 @@ and checks go, so the network reads alone:
 
 `sheet_set(site, project, pon=pon)` draws the PON on the set's pathway schematic, where the
 PDF switches each layer on and off.
+
+## Draw the PON's tree, loss ladders and fibers
+
+[`osp_views`](../reference/network/pon/osp_views.md) draws the PON's own diagrams from the
+same model. `pon_tree` lays each lit OLT port out as a tree, from the port through its
+splitters to the ONTs. Each leg is labeled with the output it leaves, its cables, its fiber
+length and its splices. Each ONT is colored by its downstream margin, and the outputs no one
+uses are counted:
+
+```pycon
+>>> from ictdesign.network.pon.osp_views import assignment_diagram, loss_ladder, pon_tree
+>>> d = pon_tree(site, pon)
+```
+
+<!-- output: d as osp-pon-tree.svg -->
+![The PON tree: OLT-1 port 1 at HQ feeds SP-1 1:8 at HH-1 over 170 m of F-1, whose outputs 1 and 2 feed ONT-1 at the Shop (210 m) and ONT-2 at P-2 (150 m), both green at 17.2 dB with 11.9 dB of margin, with 6 outputs spare; port 2 feeds SP-2 1:32 in the cabinet FDH-1 over 80 m of F-2, all 32 outputs spare](images/osp-pon-tree.svg)
+
+`ladder` lists every loss on an ONT's path in order: the connectors at the OLT and its ODF, the
+splices and fiber of each run, the splitters, the terminal's port, the drop, the ONT's
+connector and the cable margin. Its last total is the budget's most loss at the direction's
+wavelength (downstream here; `budgets` above gives the larger of the two directions):
+
+```pycon
+>>> from ictdesign.network.pon.osp import assignments, ladder
+>>> steps = ladder(site, pon, "ONT-1")
+>>> [(e.kind, e.place, round(e.loss_db, 2)) for e in steps if e.kind in ("splitter", "margin")]
+[('splitter', 'HH-1', 10.6), ('margin', 'Shop', 3.0)]
+>>> len(steps), round(steps[-1].total_db, 2)
+(15, 17.11)
+```
+
+`loss_ladder` draws it: the path laid out straight with each step's loss, the places it
+passes, and the running loss stepping down against the class's window:
+
+```pycon
+>>> d = loss_ladder(site, pon, "ONT-1")
+```
+
+<!-- output: d as osp-pon-ladder.svg -->
+![The loss ladder of ONT-1, downstream at 1577 nm: two connectors at HQ, a splice, 170 m of fiber, the splice, connectors and 10.6 dB splitter at HH-1, 190 m to the Shop, the terminal port, a 20 m drop, the ONT's connector and the 3 dB cable margin; the running loss steps down to 17.11 dB, inside the XGS-PON N1 window of 14 to 29 dB](images/osp-pon-ladder.svg)
+
+`assignments` gives each run a fiber in every cable it rides, port by port, so a splitter's
+feed and the outputs it serves sit side by side in the same tube. `check` reports a cable that
+runs out of fibers:
+
+```pycon
+>>> [(a.cable, a.fiber, a.tube_color, a.color, a.part) for a in assignments(site, pon)]
+[('F-1', 1, 'Blue', 'Blue', 'SP-1'), ('F-1', 2, 'Blue', 'Orange', 'ONT-1'), ('F-1', 3, 'Blue', 'Green', 'ONT-2'), ('F-2', 1, 'Blue', 'Blue', 'SP-2')]
+>>> d = assignment_diagram(site, pon)
+```
+
+<!-- output: d as osp-pon-fibers.svg -->
+![The PON fiber assignments: F-1 fibers 1 to 3 in tube 1 Blue (Blue, Orange, Green) carry OLT-1/1 to SP-1, SP-1/1 to ONT-1 and SP-1/2 to ONT-2; F-2 fiber 1 Blue carries OLT-1/2 to SP-2, with each cable's used and spare count](images/osp-pon-fibers.svg)
+
+`assignment_table` gives the same as a table for a sheet's schedules.

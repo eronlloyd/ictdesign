@@ -58,10 +58,12 @@ from .classes import PonError, path_class
 from .odn import Odn
 
 if TYPE_CHECKING:
+    from ...optical.budget import LossItem
     from ...spaces.site import Site
 
-__all__ = ["Olt", "Splitter", "Ont", "SitePon", "Run", "Problem", "places", "parse_feed",
-           "runs", "check", "odns", "budgets", "port_pathways"]  # fmt: skip
+__all__ = ["Olt", "Splitter", "Ont", "SitePon", "Run", "Problem", "Event", "Assignment", "places",
+           "parse_feed", "runs", "check", "odns", "budgets", "port_pathways", "ladder",
+           "assignments"]  # fmt: skip
 
 
 @dataclass(frozen=True, slots=True)
@@ -250,20 +252,55 @@ def _junction(site: Site, here: str, cable: str, after: str) -> str:
     raise PonError(f"Cables {cable} and {after} never meet.")
 
 
-def _run(site: Site, part: Splitter | Ont, a: str) -> Run:
+def _legs(site: Site, part: Splitter | Ont, a: str) -> list[tuple[str, str, str]]:
+    """The run to ``part`` from place ``a``, cable by cable: (cable, from, to)."""
     if not part.cables:
         raise PonError(f"{part.name} names no cable to its feed {part.feed}.")
-    here, length, splices = a, 0.0, 2
-    ways: tuple[str, ...] = ()
+    out, here = [], a
     for k, cable in enumerate(part.cables):
         last = k == len(part.cables) - 1
         there = part.at if last else _junction(site, here, cable, part.cables[k + 1])
-        m, w, breaks = _leg(site, cable, here, there)
-        length, ways, splices = length + m, ways + w, splices + breaks + (0 if last else 1)
+        out.append((cable, here, there))
         here = there
+    return out
+
+
+def _run(site: Site, part: Splitter | Ont, a: str) -> Run:
+    length, splices = 0.0, 2
+    ways: tuple[str, ...] = ()
+    legs = _legs(site, part, a)
+    for k, (cable, here, there) in enumerate(legs):
+        m, w, breaks = _leg(site, cable, here, there)
+        last = k == len(legs) - 1
+        length, ways, splices = length + m, ways + w, splices + breaks + (0 if last else 1)
     drop = part.drop_m if isinstance(part, Ont) else 0.0
     return Run(part.name, part.feed, a, part.at, part.cables, ways, round(length + drop, 3),
                splices)  # fmt: skip
+
+
+def _stops(site: Site, part: Splitter | Ont, a: str) -> list[tuple[float, str, str]]:
+    """The splices inside the run to ``part`` from ``a``, in order: (meters from ``a``, place,
+    why), where why is ``"reel break"`` or ``"cable change"``."""
+    from ...cabling.osp import marks, reels
+
+    out: list[tuple[float, str, str]] = []
+    done = 0.0
+    legs = _legs(site, part, a)
+    for k, (cable, here, there) in enumerate(legs):
+        p = _placement(site, cable)
+        ms = marks(site, p)
+        at = [m.at for m in ms]
+        i, j = at.index(here), at.index(there)
+        lo, hi = min(i, j), max(i, j)
+        breaks = {r.b for r in reels(site, p)[:-1]}
+        inner = [x for x in range(lo + 1, hi) if at[x] in breaks]
+        for x in inner if i <= j else inner[::-1]:
+            m = ms[x].arrive_m - ms[lo].leave_m if i <= j else ms[hi].arrive_m - ms[x].leave_m
+            out.append((round(done + m, 3), at[x], "reel break"))
+        done += ms[hi].arrive_m - ms[lo].leave_m
+        if k < len(legs) - 1:
+            out.append((round(done, 3), there, "cable change"))
+    return out
 
 
 def _feed_place(pon: SitePon, feed: str) -> str:
@@ -356,6 +393,11 @@ def check(site: Site, pon: SitePon) -> list[Problem]:
                 _run(site, p, feed.at)
             except PonError as e:
                 out.append(Problem("cable", f"{p.name}: {e}", (p.name, *p.cables)))
+    if not out:
+        try:
+            _assign(site, pon)
+        except PonError as e:
+            out.append(Problem("fibers", str(e), ()))
     return out
 
 
@@ -504,3 +546,216 @@ def port_pathways(site: Site, pon: SitePon) -> dict[str, tuple[str, ...]]:
 def _port_key(port: str) -> tuple[str, int]:
     name, n = parse_feed(port)
     return name, n
+
+
+@dataclass(frozen=True, slots=True)
+class Event:
+    """One step of an ONT's loss ladder: what it is (``kind``: ``connector``, ``splice``,
+    ``fiber``, ``splitter`` or ``margin``), the ``place`` it is at (where a fiber span starts),
+    its distance from the OLT (``at_m``), a span's ``length_m``, what it loses (``loss_db``),
+    the running loss once it is passed (``total_db``) and a ``label`` saying why it is there."""
+
+    kind: str
+    place: str
+    at_m: float
+    loss_db: float
+    total_db: float
+    label: str
+    length_m: float = 0.0
+
+
+def _halves(n: int) -> tuple[int, int]:
+    return n - n // 2, n // 2
+
+
+def ladder(site: Site, pon: SitePon, ont: str, *, direction: str = "downstream",
+           connectors_per_splitter: int = 2, end_connectors: int = 2,
+           margin_db: float | None = None, **options) -> list[Event]:  # fmt: skip
+    """Every loss on the path from the OLT to ``ont``, in order, with the running total: the
+    OLT's port and ODF connectors, then for each leg its splices, fiber spans and the next
+    splitter (its input connectors, its loss, its output connectors), then the terminal's
+    port, the drop, the ONT's connector and the cable margin. The losses are those of
+    ``budgets`` at the direction's wavelength, so the last total is its ``max_loss_db``.
+
+    Parameters
+    ----------
+    site
+        A ``spaces.site.Site``.
+    pon
+        The PON on it.
+    ont
+        The ONT's name.
+    direction
+        ``"downstream"`` or ``"upstream"``: whose wavelength (the order is always from the
+        OLT).
+    connectors_per_splitter, end_connectors, margin_db, **options
+        ``ont_budgets``' keywords, as ``budgets`` takes them.
+
+    Returns
+    -------
+    list[Event]
+        The steps, from the OLT.
+
+    Raises
+    ------
+    PonError
+        An ONT the PON doesn't have, or one no OLT port lights.
+    """
+    from .tree import _splitter_losses
+
+    if margin_db is not None:
+        options["margin_db"] = margin_db
+    found = budgets(site, pon, connectors_per_splitter=connectors_per_splitter,
+                    end_connectors=end_connectors, **options)  # fmt: skip
+    if ont not in found:
+        raise PonError(f"The PON has no lit ONT named {ont}.")
+    b = found[ont]
+    link = b.link(direction)  # type: ignore[arg-type]
+    loss = link.max_loss
+    per: dict[str, LossItem] = {i.key: i for i in loss.items}
+    count = {"connectors": loss.inp.connector_count, "splices": loss.inp.splice_count}
+    each = {k: (per[k].loss_db / count[k] if count[k] else 0.0) for k in count}
+    alpha = loss.attenuation_db_per_km
+    root = str(b.path[0])
+    graph = odns(site, pon)[root].graph
+    split = iter(_splitter_losses(graph, b.path, link.wavelength_nm))
+    named = pon.named()
+    olt = named[root.rpartition("/")[0]]
+    assert isinstance(olt, Olt)
+    out: list[Event] = []
+    total, at = 0.0, 0.0
+
+    def add(kind: str, place: str, loss_db: float, label: str, length_m: float = 0.0) -> None:
+        nonlocal total
+        total += loss_db
+        out.append(Event(kind, place, round(at, 3), loss_db, total, label, length_m))
+
+    first, last = _halves(end_connectors)
+    for _ in range(first):
+        add("connector", olt.at, each["connectors"], f"{olt.name} port {root.rpartition('/')[2]}")
+    for _ in range(olt.connectors):
+        add("connector", olt.at, each["connectors"], "ODF")
+    where = olt.at
+    for name in b.path[1:]:
+        part = named[str(name)]
+        assert isinstance(part, Splitter | Ont)
+        r = _run(site, part, where)
+        drop = part.drop_m if isinstance(part, Ont) else 0.0
+        cable_m = r.length_m - drop
+        add("splice", where, each["splices"], "splice at the start of the run")
+        start, here = at, where
+        for m, place, why in _stops(site, part, where):
+            span = m - (at - start)
+            add("fiber", here, alpha * span / 1000, f"{span:g} m of fiber", span)
+            at = start + m
+            add("splice", place, each["splices"], f"splice at a {why}")
+            here = place
+        span = cable_m - (at - start)
+        add("fiber", here, alpha * span / 1000, f"{round(span, 3):g} m of fiber", span)
+        at = start + cable_m
+        add("splice", part.at, each["splices"], "splice at the end of the run")
+        if isinstance(part, Splitter):
+            into, out_of = _halves(connectors_per_splitter)
+            for _ in range(part.connectors + into):
+                add("connector", part.at, each["connectors"], f"{part.name} input")
+            add("splitter", part.at, next(split), f"{part.name} {part.split}")
+            for _ in range(out_of):
+                add("connector", part.at, each["connectors"], f"{part.name} output")
+        else:
+            for _ in range(part.connectors):
+                add("connector", part.at, each["connectors"], "terminal port")
+            if drop:
+                add("fiber", part.at, alpha * drop / 1000, f"{drop:g} m drop", drop)
+                at += drop
+            for _ in range(last):
+                add("connector", part.at, each["connectors"], f"{part.name}")
+        where = part.at
+    if loss.margin_db:
+        add("margin", where, loss.margin_db, "cable margin")
+    return out
+
+
+@dataclass(frozen=True, slots=True)
+class Assignment:
+    """The fiber that carries one run on one cable: the ``cable``, its ``fiber`` and ``tube``
+    with their TIA-598 colors (``tube_color``, ``color``, ``stripe``), the part it feeds
+    (``part``), its ``feed`` and the places it runs between on that cable (``a``, ``b``)."""
+
+    cable: str
+    fiber: int
+    tube: int
+    tube_color: str
+    color: str
+    stripe: str
+    part: str
+    feed: str
+    a: str
+    b: str
+
+
+def _order(pon: SitePon) -> list[Splitter | Ont]:
+    """The fed parts from each OLT port in port order, each splitter followed by what its
+    outputs feed, in output order."""
+    children: dict[str, list[Splitter | Ont]] = {}
+    for p in pon.fed():
+        children.setdefault(parse_feed(p.feed)[0], []).append(p)
+    out: list[Splitter | Ont] = []
+
+    def walk(name: str) -> None:
+        for p in sorted(children.get(name, []), key=lambda q: parse_feed(q.feed)[1]):
+            out.append(p)
+            walk(p.name)
+
+    for olt in pon.olts:
+        walk(olt.name)
+    return out
+
+
+def assignments(site: Site, pon: SitePon) -> list[Assignment]:
+    """Which fiber of which cable carries each run: from each OLT port in order, each part
+    takes the next free fiber of every cable it rides, so a port's splitter feed and the
+    outputs it serves sit together. A fiber carries one run end to end; its far stretch is
+    not reused.
+
+    Parameters
+    ----------
+    site
+        A ``spaces.site.Site``.
+    pon
+        The PON on it.
+
+    Returns
+    -------
+    list[Assignment]
+        In the order assigned.
+
+    Raises
+    ------
+    PonError
+        The PON has a problem ``check`` finds (a cable with too few fibers among them).
+    """
+    problems = check(site, pon)
+    if problems:
+        raise PonError(problems[0].message)
+    return _assign(site, pon)
+
+
+def _assign(site: Site, pon: SitePon) -> list[Assignment]:
+    from ...cabling.splices import FiberCable, strand
+
+    named = pon.named()
+    taken: dict[str, int] = {}
+    out: list[Assignment] = []
+    for p in _order(pon):
+        feed = named[parse_feed(p.feed)[0]]
+        for cable, a, b in _legs(site, p, feed.at):
+            n = taken.get(cable, 0) + 1
+            fibers = _placement(site, cable).type.fibers
+            if n > fibers:
+                raise PonError(f"Cable {cable} has {fibers} fibers; {p.name} would need fiber "
+                               f"{n}.")  # fmt: skip
+            taken[cable] = n
+            s = strand(FiberCable(cable, fibers), n)
+            out.append(Assignment(cable, n, s.tube, s.tube_color, s.color, s.stripe, p.name,
+                                  p.feed, a, b))  # fmt: skip
+    return out
