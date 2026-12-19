@@ -1,0 +1,45 @@
+{
+  "idempotent": true,
+  "input": {
+    "properties": {
+      "loss_db": {
+        "type": "number"
+      },
+      "margin_db": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null
+      },
+      "penalty_db": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null
+      },
+      "preset": {
+        "type": "string"
+      }
+    },
+    "required": [
+      "preset",
+      "loss_db"
+    ],
+    "type": "object"
+  },
+  "output": {
+    "additionalProperties": true,
+    "type": "object"
+  },
+  "read_only": true
+}
