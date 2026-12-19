@@ -10,7 +10,7 @@ is the 1200 × 630 px picture a page shows when it is shared, as each blog post'
 ``ReleaseCard`` is a release announcement's, its highlights in labeled drawings.
 
 >>> len(SHEETS), sorted(SHEETS)[:3]
-(33, ['bend-radius', 'cable-tray-sizes', 'connector-field-guide'])
+(35, ['bend-radius', 'cable-tray-sizes', 'connector-field-guide'])
 >>> sheet("rj45-pinouts").formats
 ('wide', 'letter', 'a4')
 """
@@ -25,6 +25,7 @@ from .copper_channel import copper_channel
 from .das_passives import das_passives
 from .data import DataSheetError, DataTable, Field
 from .dispersion import dispersion_limits
+from .displays import display_size
 from .door_hardware import door_hardware_at_a_glance
 from .dori import dori_at_a_glance
 from .erces import erces_at_a_glance
@@ -58,6 +59,7 @@ from .polarity import mpo_polarity
 from .pon import pon_at_a_glance
 from .rf_basics import rf_basics
 from .rj45 import rj45_pinouts
+from .seating import seating_and_access
 from .splice_reading import reading_a_splice_diagram
 from .subnetting import ipv4_subnetting
 from .tray_sizes import cable_tray_sizes
@@ -98,6 +100,8 @@ SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
     "otdr-event-signatures": otdr_event_signatures,
     "tier1-testing": tier1_testing,
     "end-face-zones": end_face_zones,
+    "display-size": display_size,
+    "seating-and-access": seating_and_access,
 }
 
 
@@ -147,4 +151,5 @@ __all__ = [
     "otdr_event_signatures",
     "tier1_testing",
     "end_face_zones",
+    "display_size", "seating_and_access",
 ]  # fmt: skip

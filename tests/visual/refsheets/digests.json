@@ -71,6 +71,15 @@
     "letter": "2850f7ad260e8a440f5a40163f9d135a051483e835e63c831f6d13d7e87817c6",
     "a4": "54a8c3db080442c7ce170ce20a7306d4a1e4b420807a39e04a1a03777246c48a"
   },
+  "display-size": {
+    "wide": "27ee95520a9caf3c7159b273d956f5cef6eb53d6208cc66b49833995e41c33c4",
+    "letter": "7b696fa3de56a942f47a9a8e58de76bc2bd13006d989f7e1e9bef0a3694d244e",
+    "a4": "dc63c4554e3114cc2d942da9258e381eb0f3b059358794a26de0737b7ddd596d"
+  },
+  "display-size/43-in": {
+    "letter": "78a47ce9275f2040ba97bc34441b2bad6f101645e87dd1f093a358ae33a5101f",
+    "a4": "0fbe04004d3aa7b4eda40bc98376b1aac65d7a6aa2c588e1bee2d589c997425f"
+  },
   "door-hardware-at-a-glance": {
     "wide": "58cf6050621a1156cef2997aa36ea898dfd4208422c80617a218a4f998ce5ff4",
     "letter": "c1b9bcd87e39a07b4a66b363b73678253b3496fec8154f75f3e311547802dd75",
@@ -256,6 +265,15 @@
   "rj45-pinouts/pin-1": {
     "letter": "235bdbe65de85cd81482a06f3bb2c577b05250d125d6a4f859384ae25b7f782e",
     "a4": "cf09f250431dafc3d08d9f2f8cd6822282a7cbdd5ee2feed8ac984c273d60598"
+  },
+  "seating-and-access": {
+    "wide": "5448fa7c621bc97bc9c0e4d97592dbf93e851831b45f14760b07e8b2c74552f2",
+    "letter": "aa56b7de3faf4013a2ee9d89ee13cd5d4d9e6c60020dc7c8867c0804387dfe04",
+    "a4": "7f34e7066fa0aa8814b26832849ece976e8e046bd2d23f318572c9cc9c739502"
+  },
+  "seating-and-access/theater": {
+    "letter": "a72bf050665d744dd19c82489e4da750754b81273378dc60cddc5ed09f9781cf",
+    "a4": "28c48d92a66775dbc8830f60aa1e1c1885e9c5a0e45897a6e7b04efd3a510ebf"
   },
   "tia-606-identifiers": {
     "wide": "2eb1459a45277db1fa94a624a40b99c36ae0d8143bd391b22d3394e020b82f82",
