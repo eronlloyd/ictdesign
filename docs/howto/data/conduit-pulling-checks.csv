@@ -1,0 +1,3 @@
+id,sweep_radius_m,tension_pct,bend_radius_pct,governing,passes,source
+sweep-300mm,0.3,0,52.7,bend radius,true,"pathways.pull, with the cables.toml fiber-osp row"
+sweep-150mm,0.15,0,105.3,bend radius,false,"pathways.pull, with the cables.toml fiber-osp row"
