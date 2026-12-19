@@ -806,6 +806,21 @@ _NAMES = {"ok": "Within the target", "dense": "Dense: over the target", "over": 
 
 
 @keywords("routes", "title")
+def _swept_routes(layout, plan: CablePlan) -> list:
+    """The plan's cable routes with each corner swept as the cables turn in the fittings: round
+    the tightest centerline radius among the layout's swept trays (a fitting's inside radius,
+    ``components.sweep_radius``, plus half its width), so no route is drawn square."""
+    from dataclasses import replace
+
+    from ..routing.views import swept
+    from .components import sweep_radius
+
+    radii = [r + w.width_mm / 2 for w in layout.pathways if (r := sweep_radius(w)[0]) > 0]
+    if not radii:
+        return [c.route for c in plan.cables]
+    return [replace(c.route, points=swept(c.route.points, min(radii))) for c in plan.cables]
+
+
 def fill_plan(layout, plan: CablePlan, *, routes: bool = True, title: str | None = None):
     """The floor plan (``spaces.floor.floor_plan``) with every stretch of tray that carries
     cables shaded by its fill (within the target, dense, over the limit, or not sized), each
@@ -818,7 +833,7 @@ def fill_plan(layout, plan: CablePlan, *, routes: bool = True, title: str | None
     from ..draw.text import text_width
     from ..spaces.floor import floor_plan
 
-    d = floor_plan(layout, routes=[c.route for c in plan.cables] if routes else None,
+    d = floor_plan(layout, routes=_swept_routes(layout, plan) if routes else None,
                    title=title or f"{layout.name or layout.floor.name}: tray fill")  # fmt: skip
     for status, color in FILL_COLORS.items():
         d.styles[f"fill-{status}"] = Style(fill=color, stroke=color, width=12.0, opacity=0.35,
