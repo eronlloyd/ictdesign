@@ -97,10 +97,9 @@ def test_special_range_finds_the_block(address, use):
     assert found is not None and found.use == use
 
 
-def test_special_range_needs_ipv4_and_leaves_public_addresses():
+def test_special_range_leaves_public_addresses():
     from ictdesign.network.subnet import special_range
 
     assert special_range("172.32.0.1") is None
     assert special_range("10.0.0.0/7") is None  # wider than the block
-    with pytest.raises(SubnetError):
-        special_range("2001:db8::1")
+    assert special_range("2001:db8::/31") is None  # wider than the documentation block

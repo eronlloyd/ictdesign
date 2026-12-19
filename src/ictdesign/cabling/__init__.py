@@ -30,4 +30,6 @@
   placed on a floor, with their capacity checked
 * ``labels``: the ANSI/TIA-606 labels of a floor's outlets, jacks, cables, pathways, firestop,
   bonding, entrance and enclosures, checked and exported for a label printer
+* ``listings``: NEC cable listings (CMP, CMR, OFNP...), the space each is listed for and the
+  listings each may replace
 """

@@ -1,0 +1,6 @@
+id,fabric,down,up,oversubscription,paths,source
+split-1,4 × 16,48 × 100G,4 × 400G,3:1,4,network.clos.fabric_report
+split-2,8 × 32,32 × 100G,8 × 400G,1:1,8,network.clos.fabric_report
+split-3,2 × 32,32 × 100G,4 × 400G,2:1,4,network.clos.fabric_report
+split-4,4 × 32,48 × 25G,16 × 100G,0.75:1,16,network.clos.fabric_report
+split-5,16 × 64,32 × 800G,32 × 800G,1:1,32,network.clos.fabric_report

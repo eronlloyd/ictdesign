@@ -16,11 +16,11 @@ False
 >>> [p.leader for p in placed]
 [False, False, True]
 
-``shapes`` draws a placed tag (frame, text and leader) on the ``labels`` sublayer of the layer it
-annotates, so it shows and hides with it:
+``shapes`` draws a placed tag (frame, text, and a leader ending in a dot) on the ``labels``
+sublayer of the layer it annotates, so it shows and hides with it:
 
 >>> [type(s).__name__ for s in placed[2].shapes()]
-['Polygon', 'Text', 'Line']
+['Polygon', 'Text', 'Line', 'Circle']
 >>> placed[2].shapes()[1].layer
 'doors/labels'
 """
@@ -80,7 +80,8 @@ class Placed:
         return (x - self.half_w, y - self.half_h, x + self.half_w, y + self.half_h)
 
     def shapes(self) -> list:
-        """The frame, the text and, when moved, a leader from the frame to the tag's point."""
+        """The frame, the text and, when moved, a leader from the frame to the tag's point,
+        ending there in a dot."""
         t, (x, y) = self.tag, self.center
         layer = annotation(t.layer)
         out: list = []
@@ -108,11 +109,12 @@ class Placed:
             d = hypot(x - ax, y - ay)
             ux, uy = (ax - x) / d, (ay - y) / d
             # From the frame's edge along the line to the point (the box's edge, near enough
-            # for every frame), stopping a little short of it.
+            # for every frame), ending on the point in a dot, as a drafter's leader does.
             k = min(w / abs(ux) if ux else float("inf"), h / abs(uy) if uy else float("inf"))
-            out.append(Line(x + ux * k, y + uy * k, ax - ux * self.size * 0.2,
-                            ay - uy * self.size * 0.2, stroke=INK, width=self.size * 0.04,
+            out.append(Line(x + ux * k, y + uy * k, ax, ay, stroke=INK, width=self.size * 0.04,
                             layer=layer))  # fmt: skip
+            out.append(Circle(ax, ay, self.size * 0.14, fill=INK, stroke=INK,
+                              width=self.size * 0.04, layer=layer))  # fmt: skip
         return out
 
 
