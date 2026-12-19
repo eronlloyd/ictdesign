@@ -52,6 +52,7 @@ from .. import testing
 from ._analyze import noise_start_m
 from ._bidirectional import Bidirectional, Pair
 from ._model import Event, Trace
+from ._span import Span
 
 __all__ = [
     "trace_drawing", "plot", "Limits", "EventCheck", "check", "OtdrDrawError",
@@ -459,7 +460,7 @@ def trace_drawing(trace: Trace, *, overlay: Trace | None = None, reverse_overlay
                   window_m: tuple[float, float] | None = None, descending: bool | None = None,
                   width_mm: float = 240.0, table: bool = True, end_event: bool = True,
                   title: str = "", summary: bool = True,
-                  height_mm: float = _CHART_H,
+                  height_mm: float = _CHART_H, span: Span | None = None,
                   callouts: Mapping[int, str] | None = None) -> Drawing:  # fmt: skip
     """The trace as a chart of dB against distance, with its events marked and listed.
 
@@ -501,6 +502,9 @@ def trace_drawing(trace: Trace, *, overlay: Trace | None = None, reverse_overlay
         loss, ORL, index and instrument), for a small view such as a zoomed-in panel.
     height_mm
         The chart's height, 90 mm by default.
+    span
+        A span between two points (``otdr.span()``, or ``Comparison.span``), drawn as a
+        bracket along the foot of the chart and stated under it with its loss and attenuation.
     callouts
         Text to name events by, keyed by event index (``{2: "Splice"}``): each is written in
         the open part of the chart beside the event, on the side of the curve with more room,
@@ -559,6 +563,7 @@ def trace_drawing(trace: Trace, *, overlay: Trace | None = None, reverse_overlay
         "overlay-marker": Style(stroke=SECONDARY, width=0.15, dash=True),
         "fail-marker": Style(stroke=FAIL, width=0.25, dash=True),
         "expected": Style(fill="#ffffff", stroke=MUTED, width=0.25),
+        "span": Style(stroke=INK, width=0.3),
     }
     head = title or _heading(trace)
     summary_items = _summary(trace)
@@ -678,11 +683,29 @@ def trace_drawing(trace: Trace, *, overlay: Trace | None = None, reverse_overlay
             d.add(Text(x + 1.0, label_y, text, 2.0, anchor="start",
                        style="fail" if failed else "label"))  # fmt: skip
 
+    if span is not None and (shown(span.start_m) or shown(span.stop_m)):
+        lo_x = x_at(max(span.start_m, x0_km * 1000.0))
+        hi_x = x_at(min(span.stop_m, x1_km * 1000.0))
+        at_y = bottom - 6.0
+        text = f"{span.loss_db:.2f} dB · {span.db_per_km:.3f} dB/km"
+        meta = Meta.of("span", "otdr-span", start_m=span.start_m, stop_m=span.stop_m,
+                       loss_db=span.loss_db)  # fmt: skip
+        tip = f"Span {span.start_m:,.1f} m to {span.stop_m:,.1f} m: {text}"
+        d.add(Line(lo_x, at_y, hi_x, at_y, style="span", meta=meta, title=tip))
+        for x in (lo_x, hi_x):
+            d.add(Line(x, at_y - 1.5, x, at_y + 1.5, style="span"))
+        d.add(Text((lo_x + hi_x) / 2, at_y - 1.5, text, 2.0, style="label"))
+
     if callouts:
         _callouts(d, series[0], callouts, x_at, y_at, shown, (top, bottom, lo, hi),
                   (_LEFT, _LEFT + width_mm))  # fmt: skip
 
     y = bottom + 10.0
+    if span is not None:
+        d.add(Text(_LEFT, y, f"Span {span.start_m / 1000:.3f} to {span.stop_m / 1000:.3f} km: "
+                   f"{span.loss_db:.2f} dB, {span.db_per_km:.3f} dB/km", 2.6, anchor="start",
+                   style="label"))  # fmt: skip
+        y += 6.0
     if limits:
         line, ok = _verdict(trace, overlay, checks, limits, labels)
         d.add(Text(_LEFT, y, line, 2.6, anchor="start", style="pass" if ok else "fail"))
