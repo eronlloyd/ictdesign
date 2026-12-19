@@ -1,0 +1,1 @@
+Hall profiles in `spaces.hall`: the OCP ML profile (aisles, 24 ft pitch, ceiling for two busways, 25 and 350 kW/ft row densities) and its rack envelope in `data/clearances.toml`, `row_density` in kW/m and kW/ft, and `check_profile`, which `Layout.check` runs when `Layout.profile` names one; with the how-to *Lay out an OCP ML hall and check it* (#184).
