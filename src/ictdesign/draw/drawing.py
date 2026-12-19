@@ -126,6 +126,7 @@ DISCIPLINE_LAYERS: dict[str, dict[str, Layer]] = {
         "security/access": Layer(1, label="Access control"),
         "security/video": Layer(1, label="Video surveillance"),
         "security/intrusion": Layer(1, label="Intrusion detection"),
+        "security/perimeter": Layer(1, label="Perimeter"),
     },
 }
 _AFTER = "cabling"  # the standard layer the discipline layers stack above

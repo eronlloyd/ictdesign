@@ -1,3 +1,8 @@
+---
+index: 105
+summary: "name a room's trays as systems, pick their sections like a list, color the plan by system, keep routes inside one, write them to IFC as distribution systems and edit them in place."
+---
+
 # Work with a pathway system
 
 A designer thinks of a room's trays as systems: the overhead telecom ladder, the underfloor

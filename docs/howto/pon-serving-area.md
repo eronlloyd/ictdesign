@@ -1,3 +1,8 @@
+---
+index: 175
+summary: "the split ratio from homes, take rate and distance, an ODN of cabinet and terminal splitters, the budget both ways with the attenuator check, return loss, reach, the split plan and per-ONT charts, and a feeder shared with G-PON and video."
+---
+
 # Plan and check an XGS-PON serving area
 
 This recipe plans the PON for a subdivision of 120 homes about 6 km from the central office.

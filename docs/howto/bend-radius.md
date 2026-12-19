@@ -1,3 +1,8 @@
+---
+index: 50
+summary: "a cable's least radius installed and while pulling, drawn to scale beside a credit card, and a gauge printed at full size to check a bend in the field."
+---
+
 # See and check a cable's bend radius
 
 Most of us know the rule of thumb: a cable rests at no less than about ten times its diameter
