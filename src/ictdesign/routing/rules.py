@@ -48,7 +48,7 @@ def rule_rows() -> dict[str, dict]:
     >>> rule_rows()["power-separation"]["kind"]
     'soft'
     """
-    return {r["slug"]: r for r in data.rows("routing_rules", "rule")}
+    return data.by_slug("routing_rules", "rule")
 
 
 def _length(row: dict, quantity: str) -> float:

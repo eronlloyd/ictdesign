@@ -4,23 +4,30 @@ For each sheet of ``refsheets.SHEETS`` this writes:
 
 - ``docs/howto/data/<sheet>.json`` (every table, with fields, units, sources, the notice and
   what is still to be verified) and ``docs/howto/data/<sheet>-<table>.csv`` for each table;
-- ``docs/resources/sheets/<sheet>-<format>.pdf`` for each paper format the sheet is made for
-  (``Format.paper``),
-  and ``<sheet>.svg`` and ``<sheet>.png`` on its best format;
 - ``docs/resources/index.md``, the Resources page that lists every sheet by its ``category``,
   printable first, with its preview, its files and the version that drew them.
+
+Those are committed. The downloads are not: with ``--downloads`` it writes
+``docs/resources/sheets/<sheet>-<format>.pdf`` for each paper format the sheet is made for
+(``Format.paper``), and ``<sheet>.svg`` and ``<sheet>.png`` on its best format. The docs build
+runs it before building the site (``.github/workflows/docs.yml``), and git ignores the folder,
+since every file names the version and would be rewritten each release. ``--zip`` writes every
+sheet's PDFs into one zip, which the GitHub release workflow attaches to each release.
 
 A sheet added to ``SHEETS`` is listed with nothing else to write. Every file names the
 library's version; ``tests/test_refsheets.py`` checks that they match the library, at the
 version they name.
 
-    python scripts/refsheet_data.py           # write the files
-    python scripts/refsheet_data.py --check   # exit 1 if a file is stale or missing
+    python scripts/refsheet_data.py               # write the data files and the page
+    python scripts/refsheet_data.py --check       # exit 1 if one is stale or missing
+    python scripts/refsheet_data.py --downloads   # also draw the PDF, PNG and SVG downloads
+    python scripts/refsheet_data.py --zip sheets.zip  # every sheet's PDFs in one zip
 """
 
 import argparse
 import re
 import sys
+import zipfile
 from pathlib import Path
 
 from ictdesign import __release_date__, __version__
@@ -138,26 +145,61 @@ def stamp(text: str) -> tuple[str, str, str]:
 
 
 def files() -> dict[Path, bytes]:
-    """Each file to write and its bytes."""
+    """Each committed file to write and its bytes: the data files and the Resources page."""
     out: dict[Path, bytes] = {}
     for slug in SHEETS:
         s = sheet(slug)
         out[OUT / f"{slug}.json"] = s.data_json()
         for t in s.data:
             out[OUT / f"{slug}-{t.name}.csv"] = t.csv()
-        for name, b in sheet_files(s, __version__, YEAR).items():
-            out[FILES / name] = b
     out[RESOURCES / "index.md"] = page().encode()
     return out
+
+
+def downloads(version: str = __version__, year: str = YEAR) -> dict[Path, bytes]:
+    """Each download the Resources page links to and its bytes (not committed)."""
+    out: dict[Path, bytes] = {}
+    for slug in SHEETS:
+        for name, b in sheet_files(sheet(slug), version, year).items():
+            out[FILES / name] = b
+    return out
+
+
+def write_zip(path: Path, version: str = __version__, year: str = YEAR) -> list[str]:
+    """Every sheet's PDFs in one zip at ``path``, in a folder named for the version; the names
+    of the files in it."""
+    names: list[str] = []
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        for slug in SHEETS:
+            s = sheet(slug)
+            for f in paper(s):
+                name = f"ictdesign-{version}-sheets/{slug}-{f}.pdf"
+                info = zipfile.ZipInfo(name, date_time=(int(year), 1, 1, 0, 0, 0))
+                z.writestr(info, s.pdf(f, version=version, year=year), zipfile.ZIP_DEFLATED)
+                names.append(name)
+    return names
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--check", action="store_true", help="exit 1 if a file is stale")
+    ap.add_argument(
+        "--downloads",
+        action="store_true",
+        help="also write the PDF, PNG and SVG downloads (git ignores them)",
+    )
+    ap.add_argument("--zip", type=Path, help="write every sheet's PDFs into this zip and stop")
     args = ap.parse_args()
+    if args.zip:
+        print(f"{len(write_zip(args.zip))} PDF(s) in {args.zip}.")
+        return 0
     want = files()
+    dirs = [OUT]
+    if args.downloads:
+        want |= downloads()
+        dirs.append(FILES)
     stale = [p for p, b in want.items() if not p.exists() or p.read_bytes() != b]
-    extra = [p for d in (OUT, FILES) if d.exists() for p in d.iterdir() if p not in want]
+    extra = [p for d in dirs if d.exists() for p in d.iterdir() if p not in want]
     if args.check:
         for p in stale:
             print(f"stale: {p.relative_to(DOCS.parent)}")
