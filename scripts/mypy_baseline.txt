@@ -1,9 +1,8 @@
 # mypy errors per file, written by scripts/typecheck.py --update. Only shrinks.
-# Total: 599
+# Total: 580
 3 src/ictdesign/cabling/cables.py
 22 src/ictdesign/cabling/channels.py
 4 src/ictdesign/cabling/connections.py
-3 src/ictdesign/cabling/connectors.py
 58 src/ictdesign/cabling/racksheet.py
 1 src/ictdesign/cabling/splices.py
 5 src/ictdesign/cabling/trace.py
@@ -12,26 +11,20 @@
 2 src/ictdesign/copper/media.py
 13 src/ictdesign/draw/chart.py
 35 src/ictdesign/draw/diff.py
-2 src/ictdesign/draw/drawing.py
 2 src/ictdesign/draw/dxf.py
 24 src/ictdesign/draw/graph.py
-2 src/ictdesign/draw/layout.py
 4 src/ictdesign/draw/lower.py
-3 src/ictdesign/draw/route.py
 16 src/ictdesign/draw/sheets.py
 2 src/ictdesign/draw/store.py
 5 src/ictdesign/draw/svg.py
-1 src/ictdesign/draw/text.py
-2 src/ictdesign/network/netbox.py
+1 src/ictdesign/network/netbox.py
 2 src/ictdesign/network/pon/tree.py
-2 src/ictdesign/network/subnet.py
 3 src/ictdesign/optical/budget.py
-4 src/ictdesign/optical/media.py
+2 src/ictdesign/optical/media.py
 7 src/ictdesign/optical/otdr/_decode.py
 5 src/ictdesign/optical/otdr/_model.py
 13 src/ictdesign/optical/otdr/draw.py
 5 src/ictdesign/optical/testing.py
-1 src/ictdesign/pathways/pull.py
 11 src/ictdesign/planning/case.py
 51 src/ictdesign/planning/fit.py
 11 src/ictdesign/planning/graphs.py
@@ -42,7 +35,6 @@
 4 src/ictdesign/schematic/legend.py
 44 src/ictdesign/schematic/models.py
 9 src/ictdesign/schematic/schematic.py
-1 src/ictdesign/schematic/telecom.py
 3 src/ictdesign/serialize.py
 72 src/ictdesign/spaces/capacity.py
 6 src/ictdesign/spaces/clearances.py
