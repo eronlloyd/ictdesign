@@ -31,6 +31,7 @@ devices, and the drawings they appear in.
 | Microphone pickup zones over the seats, the seats no microphone reaches, and gain before feedback | [`av.microphones`](../reference/av/microphones.md), from [`av_microphones.toml`](../reference/data/av_microphones.md) |
 | The seats each conference camera frames, windows in the picture, camera tilt and zoom close-ups | [`av.conferencing`](../reference/av/conferencing.md), from [`av_cameras.toml`](../reference/data/av_cameras.md) |
 | Devices with ports by signal type, links checked for signal, direction, transport and length, and cable labels for both ends | [`av.signal`](../reference/av/signal.md), from [`av_transport.toml`](../reference/data/av_transport.md) |
+| The head-end rack built from a signal graph, and the cable and device schedules | [`av.equipment`](../reference/av/equipment.md), from [`av_equipment.toml`](../reference/data/av_equipment.md) |
 | The room plan with its viewing areas, the seating chart, the display wall's elevation and the room schedule | [`av.drawings`](../reference/av/drawings.md) |
 
 Each check returns problems in the library's one `Problem` shape
@@ -70,6 +71,8 @@ editions are not modeled yet.
   camera frames, and the windows and mounting heights that spoil the picture.
 - [Check an A/V system's signal flow and label its cables](../howto/av-signal-flow.md): ports,
   links, transport lengths and cable labels.
+- [Draw an A/V system's riser, rack and schedules](../howto/av-racks-and-schedules.md): the
+  riser, the head-end rack elevation and the cable and device schedules from one signal graph.
 - [Draw a section with lines of sight](../howto/section-views.md): eye heights and C-values
   over a raked floor, drawn in section.
 - Four reference sheets to print:

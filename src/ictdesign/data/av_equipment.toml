@@ -1,0 +1,100 @@
+# Rack-mounted A/V equipment: a generic rack device for each kind of A/V device, its height in
+# rack units, depth and typical power draw, and the color its kind takes on a rack elevation.
+# Read by ictdesign.av.equipment, which builds a spaces.racks rack from an av.signal graph.
+#
+# [[equipment]]: the generic rack device for one av.signal device kind (kind): its rack height
+# (u_height), whether it fills the rack's depth (full_depth), its typical draw (draw_w) and the
+# color for its role (color). These are ictdesign.dev planning values typical of each class of
+# product, not a standard; a design takes the maker's data.
+#
+# Every value here is pending validation (#411).
+
+[[equipment]]
+kind = "switcher"
+name = "A/V switcher"
+u_height = 1
+full_depth = false
+draw_w = 60
+color = "#1b64be"
+source = "ictdesign.dev generic planning class, typical of maker data for rack-mounted presentation switchers; needs validation (#411)"
+
+[[equipment]]
+kind = "dsp"
+name = "Audio DSP"
+u_height = 1
+full_depth = false
+draw_w = 45
+color = "#c0392b"
+source = "ictdesign.dev generic planning class, typical of maker data for rack-mounted audio DSPs; needs validation (#411)"
+
+[[equipment]]
+kind = "amplifier"
+name = "Power amplifier"
+u_height = 2
+full_depth = true
+draw_w = 400
+color = "#8e2b1f"
+source = "ictdesign.dev generic planning class, typical of maker data for 2U multichannel power amplifiers at one-eighth power; needs validation (#411)"
+
+[[equipment]]
+kind = "codec"
+name = "Conferencing codec"
+u_height = 1
+full_depth = false
+draw_w = 80
+color = "#0f8fa8"
+source = "ictdesign.dev generic planning class, typical of maker data for rack-mounted conferencing codecs and room PCs; needs validation (#411)"
+
+[[equipment]]
+kind = "control"
+name = "Control processor"
+u_height = 1
+full_depth = false
+draw_w = 20
+color = "#7a7a7a"
+source = "ictdesign.dev generic planning class, typical of maker data for rack-mounted control processors; needs validation (#411)"
+
+[[equipment]]
+kind = "receiver"
+name = "Extender receiver"
+u_height = 1
+full_depth = false
+draw_w = 15
+color = "#6a3fb5"
+source = "ictdesign.dev generic planning class for an extender receiver on a 1U rack shelf; needs validation (#411)"
+
+[[equipment]]
+kind = "transmitter"
+name = "Extender transmitter"
+u_height = 1
+full_depth = false
+draw_w = 15
+color = "#6a3fb5"
+source = "ictdesign.dev generic planning class for an extender transmitter on a 1U rack shelf; needs validation (#411)"
+
+[[equipment]]
+kind = "encoder"
+name = "AV over IP encoder"
+u_height = 1
+full_depth = false
+draw_w = 15
+color = "#2e8b57"
+source = "ictdesign.dev generic planning class for an AV over IP encoder on a 1U rack shelf; needs validation (#411)"
+
+[[equipment]]
+kind = "decoder"
+name = "AV over IP decoder"
+u_height = 1
+full_depth = false
+draw_w = 15
+color = "#2e8b57"
+source = "ictdesign.dev generic planning class for an AV over IP decoder on a 1U rack shelf; needs validation (#411)"
+
+[[equipment]]
+kind = "network-switch"
+name = "Network switch"
+u_height = 1
+full_depth = false
+draw_w = 120
+color = "#0b0b0b"
+source = "ictdesign.dev generic planning class for a 1U PoE access switch carrying AV over IP and control; needs validation (#411)"

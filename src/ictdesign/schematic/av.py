@@ -29,6 +29,8 @@ numbered in red where they are and listed below:
 ('(1)', '1. C-002 SW-1 OUT to DISP-1 HDMI 1: 12 m')
 """
 
+from collections.abc import Sequence
+
 from ..av.signal import SignalGraph, check
 from ..draw.shapes import Polyline, Rect, Text
 from .elements import Box, Context, Element, Element2Term, Point, _r
@@ -58,6 +60,7 @@ __all__ = [
     "Switcher",
     "TouchPanel",
     "Transmitter",
+    "av_riser",
     "from_av_signal",
     "symbol",
 ]
@@ -298,6 +301,73 @@ def from_av_signal(g: SignalGraph, *, title: str = "Signal flow", problems=None,
     bounds = d.bounds()
     if marks.numbered and bounds is not None:
         marks.list((bounds[0], bounds[3] + 8.0))
+    if legend and d.elements:
+        d.legend()
+    return d
+
+
+RISER_ROW_MM = 34.0  # from one room's box to the next on a riser
+RISER_W_MM = 80.0
+
+
+def av_riser(g: SignalGraph, rooms: Sequence[str] | None = None, *, title: str = "A/V riser",
+             legend: bool = True) -> Schematic:  # fmt: skip
+    """An A/V system's riser: each room (``av.signal.Device.room``) as a box listing its
+    devices, top to bottom in ``rooms`` order (by default, as the graph first names them), and
+    the cables between rooms bundled by signal, each bundle drawn by its signal and labeled
+    with its count (the cable schedule names each cable's transport).
+
+    Parameters
+    ----------
+    g
+        The signal graph.
+    rooms
+        The rooms, top to bottom; devices with no room go in "Unassigned".
+    title
+        The drawing's title.
+    legend
+        Whether to add the legend of signals.
+
+    Returns
+    -------
+    Schematic
+        The riser.
+    """
+    room_of = {d.name: d.room or "Unassigned" for d in g.devices}
+    order = list(dict.fromkeys(rooms or ())) + [r for r in dict.fromkeys(room_of.values())
+                                                if r not in (rooms or ())]  # fmt: skip
+    d = Schematic(title)
+    boxes = {}
+    for i, room in enumerate(order):
+        names = [n for n, r in room_of.items() if r == room]
+        lines = [", ".join(names[k : k + 4]) for k in range(0, len(names), 4)] or ["(no devices)"]
+        box = Box("\n".join([room, *lines]), w_mm=RISER_W_MM, id=f"av-room-{i}", room=room)
+        d += box.at((0.0, i * RISER_ROW_MM)).anchor("north")
+        boxes[room] = box
+    bundles: dict[tuple[str, str, str], list[str]] = {}
+    for link in g.links:
+        a, b = room_of.get(link.source), room_of.get(link.destination)
+        if a is None or b is None or a == b:
+            continue
+        top, bottom = sorted((a, b), key=order.index)
+        try:
+            sig = g.device(link.source).port(link.source_port).signal
+        except Exception:
+            sig = ""
+        bundles.setdefault((top, bottom, sig), []).append(link.transport)
+    per_gap: dict[tuple[str, str], list[tuple[str, list[str]]]] = {}
+    for (top, bottom, sig), kinds in bundles.items():
+        per_gap.setdefault((top, bottom), []).append((sig, kinds))
+    for (top, bottom), group in per_gap.items():
+        ta, tb = boxes[top], boxes[bottom]
+        for k, (sig, kinds) in enumerate(group, 1):
+            x = ta.sw[0] + k * RISER_W_MM / (len(group) + 1)
+            found = d.route((x, ta.south[1]), (x, tb.north[1]))
+            d.elements.remove(found)
+            name = SIGNALS.get(sig, ("", False, sig or "Cable"))[2]
+            route = SignalRoute(found.points, sig, id=f"av-bundle-{top}-{bottom}-{sig}",
+                                cables=len(kinds))  # fmt: skip
+            d += route.label(f"{len(kinds)} ×\n{name}", "right")
     if legend and d.elements:
         d.legend()
     return d
