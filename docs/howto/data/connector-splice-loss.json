@@ -1,0 +1,135 @@
+{
+  "sheet": "connector-splice-loss",
+  "title": "Connector and splice loss: allowances and grades",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.3",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.3",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "ANSI/TIA-568.3-D, optical fiber connecting hardware and splice performance: at most 0.75 dB per mated pair and 0.3 dB per fusion or mechanical splice",
+    "The library's own planning values, not from a standard: a typical mated pair and fusion splice in a link budget, below the ANSI/TIA-568.3-D maxima",
+    "IEC 61753-1:2018 grades (IEC 61755 optical interface grades), as tabulated by Telegärtner, Fiber optic connector grades",
+    "IEC 61753-1:2018 grades, as tabulated by Telegärtner, Fiber optic connector grades"
+  ],
+  "verify": [
+    "ANSI/TIA-568.3-E connecting hardware and splice performance (#77)",
+    "IEC 61753-1:2018 grades"
+  ],
+  "tables": [
+    {
+      "name": "allowances",
+      "title": "Loss allowances",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Allowance",
+          "unit": ""
+        },
+        {
+          "name": "connection_db",
+          "label": "Per mated pair",
+          "unit": "dB"
+        },
+        {
+          "name": "splice_db",
+          "label": "Per splice",
+          "unit": "dB"
+        }
+      ],
+      "items": [
+        {
+          "id": "tia-568-3-max",
+          "path": "connector-splice-loss/tia-568-3-max",
+          "name": "ANSI/TIA-568.3 maximum",
+          "connection_db": 0.75,
+          "splice_db": 0.3,
+          "source": "ANSI/TIA-568.3-D, optical fiber connecting hardware and splice performance: at most 0.75 dB per mated pair and 0.3 dB per fusion or mechanical splice"
+        },
+        {
+          "id": "planning",
+          "path": "connector-splice-loss/planning",
+          "name": "Planning value",
+          "connection_db": 0.5,
+          "splice_db": 0.1,
+          "source": "The library's own planning values, not from a standard: a typical mated pair and fusion splice in a link budget, below the ANSI/TIA-568.3-D maxima"
+        }
+      ]
+    },
+    {
+      "name": "grades",
+      "title": "Connector attenuation grades",
+      "fields": [
+        {
+          "name": "grade",
+          "label": "Grade",
+          "unit": ""
+        },
+        {
+          "name": "mode",
+          "label": "Mode",
+          "unit": ""
+        },
+        {
+          "name": "mean_db",
+          "label": "Mean, at most",
+          "unit": "dB"
+        },
+        {
+          "name": "max_db",
+          "label": "97 % of matings, at most",
+          "unit": "dB"
+        }
+      ],
+      "items": [
+        {
+          "id": "grade-b",
+          "path": "connector-splice-loss/grade-b",
+          "grade": "B",
+          "mode": "single",
+          "mean_db": 0.12,
+          "max_db": 0.25,
+          "source": "IEC 61753-1:2018 grades (IEC 61755 optical interface grades), as tabulated by Telegärtner, Fiber optic connector grades"
+        },
+        {
+          "id": "grade-c",
+          "path": "connector-splice-loss/grade-c",
+          "grade": "C",
+          "mode": "single",
+          "mean_db": 0.25,
+          "max_db": 0.5,
+          "source": "IEC 61753-1:2018 grades, as tabulated by Telegärtner, Fiber optic connector grades"
+        },
+        {
+          "id": "grade-d",
+          "path": "connector-splice-loss/grade-d",
+          "grade": "D",
+          "mode": "single",
+          "mean_db": 0.5,
+          "max_db": 1.0,
+          "source": "IEC 61753-1:2018 grades, as tabulated by Telegärtner, Fiber optic connector grades"
+        },
+        {
+          "id": "grade-bm",
+          "path": "connector-splice-loss/grade-bm",
+          "grade": "Bm",
+          "mode": "multi",
+          "mean_db": 0.3,
+          "max_db": 0.6,
+          "source": "IEC 61753-1:2018 grades, as tabulated by Telegärtner, Fiber optic connector grades"
+        },
+        {
+          "id": "grade-cm",
+          "path": "connector-splice-loss/grade-cm",
+          "grade": "Cm",
+          "mode": "multi",
+          "mean_db": 0.5,
+          "max_db": 1.0,
+          "source": "IEC 61753-1:2018 grades, as tabulated by Telegärtner, Fiber optic connector grades"
+        }
+      ]
+    }
+  ]
+}

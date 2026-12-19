@@ -1,0 +1,140 @@
+{
+  "sheet": "tray-fill-and-spans",
+  "title": "Cable tray fill and spans: how many cables, how far between supports",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.3",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.3",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "NEC 392.22(A), multiconductor control and/or signal cables only: 50% of the interior cross-section for ladder trays, 40% for solid-bottom trays, using at most 6 in of depth. Basket (wire mesh) trays are given the 50% open-tray limit; confirm this with the authority having jurisdiction.",
+    "TIA-569 / BICSI design practice: 50% maximum fill, a 25% target for the initial installation, and at most 6 in of cable depth.",
+    "NEMA VE 1 load/span classes, data/nema_ve1.toml"
+  ],
+  "verify": [
+    "NEC 392.22(A), TIA-569 fill practice and NEMA VE 1 classes"
+  ],
+  "tables": [
+    {
+      "name": "spans",
+      "title": "NEMA VE 1 working load by support span",
+      "fields": [
+        {
+          "name": "class",
+          "label": "Class",
+          "unit": ""
+        },
+        {
+          "name": "span_m",
+          "label": "Rated span",
+          "unit": "m"
+        },
+        {
+          "name": "load_at_1_5m_kg_per_m",
+          "label": "At 1.5 m",
+          "unit": "kg/m"
+        },
+        {
+          "name": "load_at_2m_kg_per_m",
+          "label": "At 2 m",
+          "unit": "kg/m"
+        },
+        {
+          "name": "load_at_2_5m_kg_per_m",
+          "label": "At 2.5 m",
+          "unit": "kg/m"
+        },
+        {
+          "name": "load_at_3m_kg_per_m",
+          "label": "At 3 m",
+          "unit": "kg/m"
+        },
+        {
+          "name": "load_at_3_66m_kg_per_m",
+          "label": "At 3.66 m",
+          "unit": "kg/m"
+        },
+        {
+          "name": "load_at_4m_kg_per_m",
+          "label": "At 4 m",
+          "unit": "kg/m"
+        },
+        {
+          "name": "load_at_4_5m_kg_per_m",
+          "label": "At 4.5 m",
+          "unit": "kg/m"
+        },
+        {
+          "name": "load_at_5m_kg_per_m",
+          "label": "At 5 m",
+          "unit": "kg/m"
+        },
+        {
+          "name": "load_at_5_5m_kg_per_m",
+          "label": "At 5.5 m",
+          "unit": "kg/m"
+        },
+        {
+          "name": "load_at_6m_kg_per_m",
+          "label": "At 6 m",
+          "unit": "kg/m"
+        }
+      ],
+      "items": [
+        {
+          "id": "12a",
+          "path": "tray-fill-and-spans/12a",
+          "class": "12A",
+          "span_m": 3.66,
+          "load_at_1_5m_kg_per_m": 74.4,
+          "load_at_2m_kg_per_m": 74.4,
+          "load_at_2_5m_kg_per_m": 74.4,
+          "load_at_3m_kg_per_m": 74.4,
+          "load_at_3_66m_kg_per_m": 74.3,
+          "load_at_4m_kg_per_m": 62.2,
+          "load_at_4_5m_kg_per_m": 49.2,
+          "load_at_5m_kg_per_m": 39.8,
+          "load_at_5_5m_kg_per_m": 32.9,
+          "load_at_6m_kg_per_m": 27.7,
+          "source": "NEMA VE 1 load/span classes, data/nema_ve1.toml"
+        },
+        {
+          "id": "12b",
+          "path": "tray-fill-and-spans/12b",
+          "class": "12B",
+          "span_m": 3.66,
+          "load_at_1_5m_kg_per_m": 111.6,
+          "load_at_2m_kg_per_m": 111.6,
+          "load_at_2_5m_kg_per_m": 111.6,
+          "load_at_3m_kg_per_m": 111.6,
+          "load_at_3_66m_kg_per_m": 111.5,
+          "load_at_4m_kg_per_m": 93.3,
+          "load_at_4_5m_kg_per_m": 73.7,
+          "load_at_5m_kg_per_m": 59.7,
+          "load_at_5_5m_kg_per_m": 49.4,
+          "load_at_6m_kg_per_m": 41.5,
+          "source": "NEMA VE 1 load/span classes, data/nema_ve1.toml"
+        },
+        {
+          "id": "12c",
+          "path": "tray-fill-and-spans/12c",
+          "class": "12C",
+          "span_m": 3.66,
+          "load_at_1_5m_kg_per_m": 148.8,
+          "load_at_2m_kg_per_m": 148.8,
+          "load_at_2_5m_kg_per_m": 148.8,
+          "load_at_3m_kg_per_m": 148.8,
+          "load_at_3_66m_kg_per_m": 148.6,
+          "load_at_4m_kg_per_m": 124.4,
+          "load_at_4_5m_kg_per_m": 98.3,
+          "load_at_5m_kg_per_m": 79.6,
+          "load_at_5_5m_kg_per_m": 65.8,
+          "load_at_6m_kg_per_m": 55.3,
+          "source": "NEMA VE 1 load/span classes, data/nema_ve1.toml"
+        }
+      ]
+    }
+  ]
+}
