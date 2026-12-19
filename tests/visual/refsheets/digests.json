@@ -268,13 +268,13 @@
     "a4": "3c9da74eb88b65da91b8fd501778c11c4ac00b4c15e8c48cf4164a630793f9b1"
   },
   "fiber-reach": {
-    "wide": "3bbe581eff45c882a2b9835cde8e39653b45ef1a476a5c8e372dc152aa60597f",
-    "letter": "d38732cce26215c36abc927130db7589b3ee2cc4a621231eeacc5e10f6f557c6",
-    "a4": "8bdeb5b6982f5b3aeec8a6b338db70afe311173a4c5c282955ef8a53e9d259dc"
+    "wide": "ddb2471ed75e81237e3eacd2beed80132e0f5c082fb6d32c520ebd2de7835108",
+    "letter": "93456a0bae6b64385432d18f088cc58d1e3a11f121338cb01aa36685dfb0940a",
+    "a4": "7d345fbe38eb686f1d76c0f4911878214856f2fbf77aafb2d8d43d79794770f9"
   },
   "fiber-reach/10gbase-sr": {
-    "letter": "f86f2db6d5ad2cc3aacbf45d10873efbe5ba589e32c6f7c22b65a20578a67106",
-    "a4": "ceedc72a8ec95b2e7fad87d3f398bec53c91f4836ef83221a6de0d978c2ce428"
+    "letter": "545d36f7bc827fd1924ae4323acebac80baa5bc29d41eccdd42c8245e73d74bf",
+    "a4": "c332ca82eeaee0c755d2b2bdf29090d1a6d3b38f59125cddcc62fd73c96f7f66"
   },
   "horizontal-cabling": {
     "wide": "11105fa58010694f1cfd9ad0b5ed0487602e71d5ee5ff48a267e3b2c9facf273",
@@ -541,13 +541,13 @@
     "a4": "428ba8b030192b0bbe7c7d3cf5bbab88a1c3c5e0197895e3c276405c0a25219c"
   },
   "transceiver-names": {
-    "wide": "7da2acc2d6b83af9e748845ea3801faff5171e8b7f595a49297a64e4306cafd2",
-    "letter": "d09ddd7d54cefc92c34c8f09a52e4715905e1ff14484d6bff7097868630aba60",
-    "a4": "b1accce85667426d4253e8662690ad00ca7bdf9675297394e4d6af5dccd3a7a2"
+    "wide": "558d45004b38ca47990db8219cf89574dd327e37f2a4bcc5c7374232dc64b3cc",
+    "letter": "fc3cfbbc728b6f68e03630c6458b6d7a4a730b178a1c511a10bb01616674e5a0",
+    "a4": "80adf3ac79ea32fa1a05855f71e536ca847b540dd36f861d045b1b88f5fb3e54"
   },
   "transceiver-names/10gbase-sr": {
-    "letter": "cbdfbc92f62cd59dbf5cdd16f8fd59ab6fa6646452ed8f2964bf705a3b17cd7f",
-    "a4": "d774f1f8e12b67e60672215ea4a57029e31062548d338ec60230cbcf9d2e780a"
+    "letter": "8c002cb9f1355662db5332d527cf18c3ed5755cab208ff2a07adf60ba69f5758",
+    "a4": "e0e2bdf1cdf7021a747945c0a631615e359260d2a5e77cfd2d4acc3a7e603757"
   },
   "tray-fill-and-spans": {
     "wide": "49ee68198de90127aabcdba76b04283dfd1afb5fd05def07fd55f95f45c88635",
