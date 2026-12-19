@@ -135,6 +135,8 @@ package covers.
   links checked for direction, transport and length, and labels for both cable ends.
 - [Place microphones and check for feedback](av-microphones.md): pickup zones over the seats, the
   seats no microphone reaches, and potential against needed acoustic gain.
+- [Frame a conference room's cameras](av-conference-cameras.md): the seats each camera frames,
+  windows in the picture, camera tilt and zoom close-ups.
 - [Draw equipment for a live page](live-equipment.md): ports and lights that change state, ports as
   connection points with connections checked, cords that hang to their length, device screens, and
   one part redrawn for a page to swap.

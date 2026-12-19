@@ -29,6 +29,7 @@ devices, and the drawings they appear in.
 | Absorption from the finishes and the people, reverberation time by Sabine and Eyring in each octave band, background noise against the room type's target, a speech transmission index estimate, and the acoustic summary | [`av.acoustics`](../reference/av/acoustics.md), from [`av_acoustics.toml`](../reference/data/av_acoustics.md) |
 | Loudspeaker zones on constant-voltage and low-impedance amplifier channels, headroom, line loss and the zone schedule | [`av.loads`](../reference/av/loads.md), from [`av_amplifiers.toml`](../reference/data/av_amplifiers.md) |
 | Microphone pickup zones over the seats, the seats no microphone reaches, and gain before feedback | [`av.microphones`](../reference/av/microphones.md), from [`av_microphones.toml`](../reference/data/av_microphones.md) |
+| The seats each conference camera frames, windows in the picture, camera tilt and zoom close-ups | [`av.conferencing`](../reference/av/conferencing.md), from [`av_cameras.toml`](../reference/data/av_cameras.md) |
 | Devices with ports by signal type, links checked for signal, direction, transport and length, and cable labels for both ends | [`av.signal`](../reference/av/signal.md), from [`av_transport.toml`](../reference/data/av_transport.md) |
 | The room plan with its viewing areas, the seating chart, the display wall's elevation and the room schedule | [`av.drawings`](../reference/av/drawings.md) |
 
@@ -65,6 +66,8 @@ editions are not modeled yet.
   room's flat panel and a lecture hall's projected image, the projector's throw and contrast.
 - [Draw an A/V room's plan, seating chart, elevation and schedule](../howto/av-room-drawings.md):
   the room's drawings, with its devices on the plan and the elevation.
+- [Frame a conference room's cameras](../howto/av-conference-cameras.md): the seats each
+  camera frames, and the windows and mounting heights that spoil the picture.
 - [Check an A/V system's signal flow and label its cables](../howto/av-signal-flow.md): ports,
   links, transport lengths and cable labels.
 - [Draw a section with lines of sight](../howto/section-views.md): eye heights and C-values
