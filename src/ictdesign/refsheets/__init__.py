@@ -10,7 +10,7 @@ is the 1200 × 630 px picture a page shows when it is shared, as each blog post'
 ``ReleaseCard`` is a release announcement's, its highlights in labeled drawings.
 
 >>> len(SHEETS), sorted(SHEETS)[:3]
-(63, ['25-pair-color-code', 'bend-radius', 'breakouts'])
+(64, ['25-pair-color-code', 'bend-radius', 'breakouts'])
 >>> sheet("rj45-pinouts").formats
 ('wide', 'letter', 'a4')
 """
@@ -72,6 +72,7 @@ from .polarity import mpo_polarity
 from .pon import pon_at_a_glance
 from .pon_splits import split_plans
 from .power_compare import power_side_by_side
+from .rack_anatomy_sheet import rack_anatomy
 from .rf_bands_sheet import radio_bands
 from .rf_basics import rf_basics
 from .rj45 import rj45_pinouts
@@ -152,6 +153,7 @@ SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
     "leaf-spine-fabrics": leaf_spine_fabrics,
     "rail-optimized-fabrics": rail_optimized_fabrics,
     "fiber-per-gpu": fiber_per_gpu,
+    "rack-anatomy": rack_anatomy,
 }
 
 
@@ -229,4 +231,5 @@ __all__ = [
     "leaf_spine_fabrics",
     "rail_optimized_fabrics",
     "fiber_per_gpu",
+    "rack_anatomy",
 ]  # fmt: skip

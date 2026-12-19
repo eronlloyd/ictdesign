@@ -481,6 +481,19 @@ Pulling tension grows along every straight and multiplies at every bend, so the 
 - **Data:** [JSON](../howto/data/conduit-pulling.json) · [The pull checked at two sweep radii CSV](../howto/data/conduit-pulling-checks.csv)
 - **To be verified:** IEEE 1185 pulling equations and the cable maker's limits
 
+#### Rack anatomy: rack units, EIA-310 holes and depth zones
+
+r1 · 1 page
+
+[![Three units of a 19 in rack rail to scale with its square holes: Rack unit (1U) 44.45 mm (1.75 in); Unit edge to its first hole 6.35 mm (0.25 in); Hole to hole, within a unit 15.875 mm (0.625 in); Hole to hole, across a unit edge 12.7 mm (0.5 in); Panel width (19 in) 482.6 mm (19 in); Mounting hole centers, across the rails 465.1 mm (18.312 in); Opening between the rails 450 mm (17.717 in); Square hole (cage nut) 9.5 mm (0.375 in); 1U panel height (1/32 in under the unit) 43.66 mm (1.719 in). A cabinet in plan with its front, mounting and rear depth zones. Generic racks: 2-post frame, 45, 520 × 380, –, 2,100; 4-post frame, 42, 600 × 850, 750, 1,967; Cabinet, 42, 600 × 1,070, 750, 2,000; Cabinet, 45, 800 × 1,200, 900, 2,130; Wall cabinet, 12, 600 × 450, 350, 635.](sheets/rack-anatomy.png){ loading=lazy }](sheets/rack-anatomy-letter.pdf)
+
+A 19 in rack is measured in rack units of 1.75 in, each with three holes in a pattern that repeats up the rails; across the rails, panels, holes and the opening have fixed widths, and front to rear a cabinet splits into zones.
+
+- **Print:** [PDF, US Letter](sheets/rack-anatomy-letter.pdf) · [PDF, ISO A4](sheets/rack-anatomy-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/rack-anatomy.png) · [SVG](sheets/rack-anatomy.svg)
+- **Data:** [JSON](../howto/data/rack-anatomy.json) · [EIA/ECA-310 rail dimensions CSV](../howto/data/rack-anatomy-rails.csv)
+- **To be verified:** EIA/ECA-310-E dimensions in data/rack_rails.toml
+
 #### Working clearances: around racks and in front of electrical equipment
 
 r1 · 1 page

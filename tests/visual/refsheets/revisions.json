@@ -167,6 +167,10 @@
     "revision": 1,
     "digest": "587c27d7082a2838ef69971401df9e0fbf905deecd218ed1911eb392fdb1aa1f"
   },
+  "rack-anatomy": {
+    "revision": 1,
+    "digest": "4735f34f4fb68e54c28d9619f7e2bb556b5afab3e2ed59ec817a3d8fe33cd0dd"
+  },
   "radio-bands": {
     "revision": 1,
     "digest": "0f9e36a8c332883c9a5fccd730401cad3615fa01171382980fadc12fc0d6035f"

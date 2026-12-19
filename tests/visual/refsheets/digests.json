@@ -372,6 +372,15 @@
     "letter": "b91fc8677d906f7bcebb32e3323392707607d46016dc57b668bcc520b64eee09",
     "a4": "e09fedfde10805867af07e4d14c23522edbd978f39823b2dba89d0b912052d37"
   },
+  "rack-anatomy": {
+    "wide": "4735f34f4fb68e54c28d9619f7e2bb556b5afab3e2ed59ec817a3d8fe33cd0dd",
+    "letter": "54890d2fb2708424ea1804819c0770d42a9a831dbe893485233e7e59111377ae",
+    "a4": "8fe3a303744fc1b35b02fe6700a169f6daf51576ae74b00ecdf2d4c68440fe0a"
+  },
+  "rack-anatomy/unit": {
+    "letter": "907f56968be2fe9a1f13fe76a9b355f357aea947ef448c5607a6814aa7d86ae3",
+    "a4": "0774590cdf7f8ecc73225e5fd2d4fc568f84a1bf6484c49358164064dc43798f"
+  },
   "radio-bands": {
     "wide": "0f9e36a8c332883c9a5fccd730401cad3615fa01171382980fadc12fc0d6035f",
     "letter": "a8c19d05dd3fb67d011e3bec9c847b28eb9a51892d138a60b19cdacdf39b3e05",
