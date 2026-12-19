@@ -163,6 +163,19 @@ Single-mode fiber carries light from 1260 to 1675 nm, named in six bands. The CW
 
 ### Testing and OTDR
 
+#### Copper certification parameters: what a field tester measures, and its limits
+
+r1 · 1 page
+
+[![Three charts on log frequency axes of channel limits for Category 5e, 6 and 6A: insertion loss, NEXT and return loss. A table of the parameters a certification measures: Wire map: Each pin reaches its pin at the far end; no opens, shorts, crossed or reversed pairs, pass or fail; Length: The longest pair, from its delay and the cable's NVP, at most 100 m; Insertion loss: Signal lost along the pair, at most the limit; NEXT, PSNEXT: Crosstalk coupled onto other pairs at the near end, at least the limit; ACRF, PSACRF: Far-end crosstalk, relative to the signal that arrives, at least the limit; Return loss: Signal reflected back by impedance changes (information only where insertion loss is under 3 dB), at least the limit; Delay, skew: Travel time on the slowest pair, and the spread between pairs, at most the limit; PSANEXT, PSAACRF: Alien crosstalk from neighboring links (Category 6A), at least the limit. Tester levels: Category 5e IIe 100 MHz; Category 6 III 250 MHz; Category 6A IIIe 500 MHz. Worked report: TR1-A-014: Category 6A channel, PASS*; Insertion loss: 39.1 dB at 450 MHz; limit 46.57 dB; margin 7.47 dB (PASS); NEXT: 31.2 dB at 330 MHz; limit 30.71 dB; margin 0.49 dB (PASS*); Return loss: 19.5 dB at 2 MHz; limit 19 dB; information only, insertion loss under 3 dB; Wire map: pass; Length: 63.4 m; at most 100 m; Tester: Level IIIe; Category 6A needs Level IIIe.](sheets/copper-certification.png){ loading=lazy }](sheets/copper-certification-letter.pdf)
+
+A certification tester sweeps each pair across the category's frequencies and compares every reading with the channel's limit: insertion loss must stay under it, crosstalk and return loss above it, all on log frequency axes.
+
+- **Print:** [PDF, US Letter](sheets/copper-certification-letter.pdf) · [PDF, ISO A4](sheets/copper-certification-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/copper-certification.png) · [SVG](sheets/copper-certification.svg)
+- **Data:** [JSON](../howto/data/copper-certification.json) · [Channel limits at 100 MHz CSV](../howto/data/copper-certification-limits.csv)
+- **To be verified:** ANSI/TIA-568.2 channel limits and ANSI/TIA-1152-A accuracy levels
+
 #### End-face inspection zones: what may be on a connector
 
 r1 · 1 page

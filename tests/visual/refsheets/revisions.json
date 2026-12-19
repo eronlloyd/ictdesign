@@ -43,6 +43,10 @@
     "revision": 1,
     "digest": "58ec3211be8cfed472f39dd98ee78bcafea5294c26341ae16a70823d7bfd5209"
   },
+  "copper-certification": {
+    "revision": 1,
+    "digest": "293138a50e0ea32b809ff35e7ed359813a42cdea9341a51311fd7843589f0075"
+  },
   "copper-channel": {
     "revision": 2,
     "digest": "aa0a4e5cef552b9bc38016f45ab6ae8857285ba7d96ba1bbf543ab54e527ab61"
@@ -153,7 +157,7 @@
   },
   "power-side-by-side": {
     "revision": 1,
-    "digest": "645b22e66106970a9dc8a600bd2569656d97aac0dd9f8de379775565dbe5e3cc"
+    "digest": "587c27d7082a2838ef69971401df9e0fbf905deecd218ed1911eb392fdb1aa1f"
   },
   "radio-bands": {
     "revision": 1,

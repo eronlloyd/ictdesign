@@ -87,7 +87,9 @@ def power_chart() -> LineChart:
     return LineChart(
         DISTANCES_M,
         tuple(Series(n, tuple(v), color=c) for (n, v), c in zip(systems(), COLORS, strict=True)),
-        x_axis=Axis("Run, one way (m)", lo=0, hi=1000), y_axis=Axis("Power at the load (W)", lo=0),
+        x_axis=Axis("Run, one way (m, log scale)", lo=10, hi=1000, log=True),
+        y_axis=Axis("Power at the load (W, log scale)", lo=0.5, hi=1000, log=True,
+                    ticks=(1, 2, 5, 10, 20, 50, 100, 200, 500, 1000)),
         title="Power at the load over distance", width_mm=200.0, height_mm=150.0,
         font_mm=FONT_MM, legend=True,
     )  # fmt: skip

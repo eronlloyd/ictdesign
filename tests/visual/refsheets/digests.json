@@ -97,6 +97,15 @@
     "letter": "a6fd2a3f1f2fd179e5b17f50caf1365500cecca7aa9d2634abdd381936cf4d40",
     "a4": "3f33828da75054b3554b5e4f626ff54b2b0fd5c3d3ffc4eecd10e7ce2541dc0a"
   },
+  "copper-certification": {
+    "wide": "293138a50e0ea32b809ff35e7ed359813a42cdea9341a51311fd7843589f0075",
+    "letter": "f22875fa14577c4b6f284f34aad552394d4f279ad81b1a5e31401f483f468808",
+    "a4": "695fe532ccfd5d8f90df2017ae4498733f2a45ef3ea9e77e3209abd86ed406e5"
+  },
+  "copper-certification/cat5e": {
+    "letter": "550aaac8a44e92804c5ebe25dacf00d88f45ac020fc3c31360c09843f1e7078d",
+    "a4": "fae0dc4de9d7567f80ff5a20a408df243985e611b185cfe476d7ae6fd0aa5ba2"
+  },
   "copper-channel": {
     "wide": "aa0a4e5cef552b9bc38016f45ab6ae8857285ba7d96ba1bbf543ab54e527ab61",
     "letter": "172ea5017875f40e733eec4f89e9494e00d44dfdf7fba419470a008952f3d044",
@@ -337,9 +346,9 @@
     "a4": "8b5065bd8cbf71533a73076383382dc2ffae6747bfcf03299b8bc6a1ed4fd329"
   },
   "power-side-by-side": {
-    "wide": "645b22e66106970a9dc8a600bd2569656d97aac0dd9f8de379775565dbe5e3cc",
-    "letter": "981f25dd677cd4d37295714a2f028ee2c6f137187eb1fbe28496992d9a1114b1",
-    "a4": "1207ab26f5825ef6f10cdce06687850f9a9942cfbd347ec9fb5eeee5308d8eea"
+    "wide": "587c27d7082a2838ef69971401df9e0fbf905deecd218ed1911eb392fdb1aa1f",
+    "letter": "dc1e12a3a46c2f7997c1deb95184a86c6a1c67246704c1f234418a9a00334558",
+    "a4": "4683cc32b1b6d3d792b1982393f840d650dce08a627c4d3542b8b31cde858ae2"
   },
   "power-side-by-side/s1": {
     "letter": "b91fc8677d906f7bcebb32e3323392707607d46016dc57b668bcc520b64eee09",
