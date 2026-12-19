@@ -81,6 +81,7 @@ nav = [
     { "Draw a section with lines of sight" = "howto/section-views.md" },
     { "Size a room's display from its farthest seat" = "howto/av-display-size.md" },
     { "Draw an A/V room's plan, seating chart, elevation and schedule" = "howto/av-room-drawings.md" },
+    { "Schedule a bookable A/V room" = "howto/av-room-scheduling.md" },
     { "Draw equipment for a live page" = "howto/live-equipment.md" },
   ] },
   { "Standards" = [
@@ -277,6 +278,7 @@ nav = [
       { "av.drawings" = "reference/av/drawings.md" },
       { "av.problems" = "reference/av/problems.md" },
       { "av.rooms" = "reference/av/rooms.md" },
+      { "av.scheduling" = "reference/av/scheduling.md" },
       { "av.seating" = "reference/av/seating.md" },
       { "av.sightlines" = "reference/av/sightlines.md" },
     ] },
@@ -365,6 +367,7 @@ nav = [
       { "av_devices.toml" = "reference/data/av_devices.md" },
       { "av_displays.toml" = "reference/data/av_displays.md" },
       { "av_rooms.toml" = "reference/data/av_rooms.md" },
+      { "av_scheduling.toml" = "reference/data/av_scheduling.md" },
       { "av_seating.toml" = "reference/data/av_seating.md" },
       { "backbone.toml" = "reference/data/backbone.md" },
       { "bend_radius.toml" = "reference/data/bend_radius.md" },

@@ -121,6 +121,8 @@ package covers.
 - [Draw an A/V room's plan, seating chart, elevation and schedule](av-room-drawings.md): the
   room plan with seats, tables, displays, devices and the viewing area, the seating chart, the
   display wall's elevation, and the room schedule.
+- [Schedule a bookable A/V room](av-room-scheduling.md): bookings checked, free time,
+  iCalendar, the scheduling panel beside the door, the door card and the utilization report.
 - [Draw equipment for a live page](live-equipment.md): ports and lights that change state,
   ports as connection points with connections checked, cords that hang to their length,
   device screens, and one part redrawn for a page to swap.
