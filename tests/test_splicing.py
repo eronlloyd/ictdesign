@@ -90,7 +90,7 @@ def test_errors_point_at_the_words(line, message, caret):
         ("a F1, 24 fibrs\nb F2, 12 fibers", "not a fiber count"),
         ("a F1\nb F2, 12 fibers", "Give F1 its fiber count"),
         ("a F1, 24 fibers, 6 tubes\nb F2, 12 fibers", "not an option of a cable"),
-        ("a F1, 24 fibers\nb SP, splitter 1×64", "2–48 outputs"),
+        ("a F1, 24 fibers\nb SP, splitter 1×128", "2–64 outputs"),
         ("a F1, 24 fibers\nb F1, 12 fibers", "Two cables are named “F1”"),
         ("a F1, 24 fibers", "cables on both sides"),
         ("splice plan, trays of none\na F1, 2 fibers\nb F2, 2 fibers", "not a tray size"),
