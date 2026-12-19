@@ -1,0 +1,107 @@
+{
+  "sheet": "fault-managed-power",
+  "title": "Fault managed power: NEC Class 4 rules and reach",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.3",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.3",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "VoltServer, PCX500E-AC Series Digital Electricity Transmitter, 12 kW, AC Input, technical data sheet Rev N (240306): 315 to 350 V DC output (336 V nominal), up to 3.0 A per channel, 24 line card slots of 600 W, 12 kW, 9 kW with N+1 power modules",
+    "VoltServer, RX54-300 Digital Electricity Receiver datasheet Rev A: 310 to 350 V DC input (336 V nominal) from a VoltServer transmitter, 1 channel, 55 V DC, 300 W (5.55 A)",
+    "UL 1400-2, as A. Tassone, Introduction to Class 4 fault managed power cables (ATIS PEG, June 2023) gives it: CL4P for ducts, plenums and other spaces for environmental air (NFPA 262); a plenum type may stand in for a riser or general one, as for other power-limited cables; needs validation (#324)",
+    "UL 1400-2, as A. Tassone, Introduction to Class 4 fault managed power cables (ATIS PEG, June 2023) gives it: CL4R for vertical runs in shafts (UL 1666); needs validation (#324)",
+    "UL 1400-2, as A. Tassone, Introduction to Class 4 fault managed power cables (ATIS PEG, June 2023) gives it: CL4 for general use (UL 2556 or UL 1685); needs validation (#324)",
+    "NFPA 70 (2023) Article 726, which introduced Class 4 and kept it out of dwelling units, as J. Sargent, Progress on New Class 4 Circuits (Electrical League newsletter) gives it; 726.136 kept Class 4 circuits from other power circuits; needs validation (#324)",
+    "NFPA 70 (2026): the First and Second Draft reports permit Class 4 in dwelling units, as J. Sargent, Progress on New Class 4 Circuits (Electrical League newsletter) gives it; 726.136 and 726.139 are deleted, with separation from power circuits now in 722.13 and 722.15, and Class 4 power sources moved to Article 721, as Electrical Contractor magazine, Beyond the general requirements: changes in chapters 5-8, gives it; needs validation (#324)"
+  ],
+  "verify": [
+    "NFPA 70 Article 726 and UL 1400-1 and -2 (#324)"
+  ],
+  "tables": [
+    {
+      "name": "power",
+      "title": "Most power one Class 4 pair delivers",
+      "fields": [
+        {
+          "name": "conductor",
+          "label": "Conductor",
+          "unit": ""
+        },
+        {
+          "name": "w_at_100m",
+          "label": "At 100 m",
+          "unit": "W"
+        },
+        {
+          "name": "w_at_300m",
+          "label": "At 300 m",
+          "unit": "W"
+        },
+        {
+          "name": "w_at_500m",
+          "label": "At 500 m",
+          "unit": "W"
+        },
+        {
+          "name": "w_at_1000m",
+          "label": "At 1000 m",
+          "unit": "W"
+        },
+        {
+          "name": "w_at_2000m",
+          "label": "At 2000 m",
+          "unit": "W"
+        }
+      ],
+      "items": [
+        {
+          "id": "14awg-cu-solid",
+          "path": "fault-managed-power/14awg-cu-solid",
+          "conductor": "14 AWG Cu",
+          "w_at_100m": 993,
+          "w_at_300m": 963,
+          "w_at_500m": 933,
+          "w_at_1000m": 486,
+          "w_at_2000m": 243,
+          "source": "VoltServer, PCX500E-AC Series Digital Electricity Transmitter, 12 kW, AC Input, technical data sheet Rev N (240306): 315 to 350 V DC output (336 V nominal), up to 3.0 A per channel, 24 line card slots of 600 W, 12 kW, 9 kW with N+1 power modules; VoltServer, RX54-300 Digital Electricity Receiver datasheet Rev A: 310 to 350 V DC input (336 V nominal) from a VoltServer transmitter, 1 channel, 55 V DC, 300 W (5.55 A); AWG definition, ASTM B258 (diameter 0.005 in × 92^((36 − n)/39)), as NBS Handbook 100, Copper Wire Tables (1966), Table 2 tabulates it; stranded by default from 8 AWG up, as NEC 310.3(C) requires in raceways. International Annealed Copper Standard (100 % IACS: 1/58 ohm mm²/m at 20 °C, density 8.89 g/cm³, 0.00393 per °C), NBS Handbook 100, Copper Wire Tables (1966)"
+        },
+        {
+          "id": "16awg-cu-solid",
+          "path": "fault-managed-power/16awg-cu-solid",
+          "conductor": "16 AWG Cu",
+          "w_at_100m": 984,
+          "w_at_300m": 937,
+          "w_at_500m": 612,
+          "w_at_1000m": 306,
+          "w_at_2000m": 153,
+          "source": "VoltServer, PCX500E-AC Series Digital Electricity Transmitter, 12 kW, AC Input, technical data sheet Rev N (240306): 315 to 350 V DC output (336 V nominal), up to 3.0 A per channel, 24 line card slots of 600 W, 12 kW, 9 kW with N+1 power modules; VoltServer, RX54-300 Digital Electricity Receiver datasheet Rev A: 310 to 350 V DC input (336 V nominal) from a VoltServer transmitter, 1 channel, 55 V DC, 300 W (5.55 A); AWG definition, ASTM B258 (diameter 0.005 in × 92^((36 − n)/39)), as NBS Handbook 100, Copper Wire Tables (1966), Table 2 tabulates it; stranded by default from 8 AWG up, as NEC 310.3(C) requires in raceways. International Annealed Copper Standard (100 % IACS: 1/58 ohm mm²/m at 20 °C, density 8.89 g/cm³, 0.00393 per °C), NBS Handbook 100, Copper Wire Tables (1966)"
+        },
+        {
+          "id": "18awg-cu-solid",
+          "path": "fault-managed-power/18awg-cu-solid",
+          "conductor": "18 AWG Cu",
+          "w_at_100m": 970,
+          "w_at_300m": 641,
+          "w_at_500m": 385,
+          "w_at_1000m": 192,
+          "w_at_2000m": 96,
+          "source": "VoltServer, PCX500E-AC Series Digital Electricity Transmitter, 12 kW, AC Input, technical data sheet Rev N (240306): 315 to 350 V DC output (336 V nominal), up to 3.0 A per channel, 24 line card slots of 600 W, 12 kW, 9 kW with N+1 power modules; VoltServer, RX54-300 Digital Electricity Receiver datasheet Rev A: 310 to 350 V DC input (336 V nominal) from a VoltServer transmitter, 1 channel, 55 V DC, 300 W (5.55 A); AWG definition, ASTM B258 (diameter 0.005 in × 92^((36 − n)/39)), as NBS Handbook 100, Copper Wire Tables (1966), Table 2 tabulates it; stranded by default from 8 AWG up, as NEC 310.3(C) requires in raceways. International Annealed Copper Standard (100 % IACS: 1/58 ohm mm²/m at 20 °C, density 8.89 g/cm³, 0.00393 per °C), NBS Handbook 100, Copper Wire Tables (1966)"
+        },
+        {
+          "id": "22awg-cu-solid",
+          "path": "fault-managed-power/22awg-cu-solid",
+          "conductor": "22 AWG Cu",
+          "w_at_100m": 761,
+          "w_at_300m": 254,
+          "w_at_500m": 152,
+          "w_at_1000m": 76,
+          "w_at_2000m": 38,
+          "source": "VoltServer, PCX500E-AC Series Digital Electricity Transmitter, 12 kW, AC Input, technical data sheet Rev N (240306): 315 to 350 V DC output (336 V nominal), up to 3.0 A per channel, 24 line card slots of 600 W, 12 kW, 9 kW with N+1 power modules; VoltServer, RX54-300 Digital Electricity Receiver datasheet Rev A: 310 to 350 V DC input (336 V nominal) from a VoltServer transmitter, 1 channel, 55 V DC, 300 W (5.55 A); AWG definition, ASTM B258 (diameter 0.005 in × 92^((36 − n)/39)), as NBS Handbook 100, Copper Wire Tables (1966), Table 2 tabulates it; stranded by default from 8 AWG up, as NEC 310.3(C) requires in raceways. International Annealed Copper Standard (100 % IACS: 1/58 ohm mm²/m at 20 °C, density 8.89 g/cm³, 0.00393 per °C), NBS Handbook 100, Copper Wire Tables (1966)"
+        }
+      ]
+    }
+  ]
+}

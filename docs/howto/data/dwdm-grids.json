@@ -1,0 +1,164 @@
+{
+  "sheet": "dwdm-grids",
+  "title": "DWDM grids and ROADM passbands",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.3",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.3",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "ITU-T G.694.1 (10/2020) DWDM grids, by reference (optical.grid)",
+    "ITU-T G-series Supplement 39 spectral bands, by reference (optical.grid.BANDS)",
+    "optical.filters super-Gaussian cascade of an illustrative 75 GHz WSS (order 3), not a measured shape"
+  ],
+  "verify": [
+    "ITU-T G.694.1 (10/2020)"
+  ],
+  "tables": [
+    {
+      "name": "grids",
+      "title": "Fixed DWDM grids",
+      "fields": [
+        {
+          "name": "spacing_ghz",
+          "label": "Spacing",
+          "unit": "GHz"
+        },
+        {
+          "name": "spacing_nm",
+          "label": "At 1550 nm",
+          "unit": "nm"
+        },
+        {
+          "name": "c_band_channels",
+          "label": "Channels in C",
+          "unit": ""
+        },
+        {
+          "name": "l_band_channels",
+          "label": "Channels in L",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "grid-12-5-ghz",
+          "path": "dwdm-grids/grid-12-5-ghz",
+          "spacing_ghz": 12.5,
+          "spacing_nm": 0.1,
+          "c_band_channels": 349,
+          "l_band_channels": 565,
+          "source": "ITU-T G.694.1 (10/2020) DWDM grids, by reference (optical.grid)"
+        },
+        {
+          "id": "grid-25-ghz",
+          "path": "dwdm-grids/grid-25-ghz",
+          "spacing_ghz": 25.0,
+          "spacing_nm": 0.2,
+          "c_band_channels": 175,
+          "l_band_channels": 281,
+          "source": "ITU-T G.694.1 (10/2020) DWDM grids, by reference (optical.grid)"
+        },
+        {
+          "id": "grid-50-ghz",
+          "path": "dwdm-grids/grid-50-ghz",
+          "spacing_ghz": 50.0,
+          "spacing_nm": 0.401,
+          "c_band_channels": 87,
+          "l_band_channels": 140,
+          "source": "ITU-T G.694.1 (10/2020) DWDM grids, by reference (optical.grid)"
+        },
+        {
+          "id": "grid-100-ghz",
+          "path": "dwdm-grids/grid-100-ghz",
+          "spacing_ghz": 100.0,
+          "spacing_nm": 0.801,
+          "c_band_channels": 42,
+          "l_band_channels": 70,
+          "source": "ITU-T G.694.1 (10/2020) DWDM grids, by reference (optical.grid)"
+        }
+      ]
+    },
+    {
+      "name": "passband",
+      "title": "ROADM passband narrowing",
+      "fields": [
+        {
+          "name": "passes",
+          "label": "WSS passes",
+          "unit": ""
+        },
+        {
+          "name": "passband_ghz",
+          "label": "3 dB passband",
+          "unit": "GHz"
+        },
+        {
+          "name": "fits",
+          "label": "A 60 GHz signal fits",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "passes-1",
+          "path": "dwdm-grids/passes-1",
+          "passes": 1,
+          "passband_ghz": 75.0,
+          "fits": true,
+          "source": "optical.filters super-Gaussian cascade of an illustrative 75 GHz WSS (order 3), not a measured shape"
+        },
+        {
+          "id": "passes-2",
+          "path": "dwdm-grids/passes-2",
+          "passes": 2,
+          "passband_ghz": 66.8,
+          "fits": true,
+          "source": "optical.filters super-Gaussian cascade of an illustrative 75 GHz WSS (order 3), not a measured shape"
+        },
+        {
+          "id": "passes-4",
+          "path": "dwdm-grids/passes-4",
+          "passes": 4,
+          "passband_ghz": 59.5,
+          "fits": false,
+          "source": "optical.filters super-Gaussian cascade of an illustrative 75 GHz WSS (order 3), not a measured shape"
+        },
+        {
+          "id": "passes-6",
+          "path": "dwdm-grids/passes-6",
+          "passes": 6,
+          "passband_ghz": 55.6,
+          "fits": false,
+          "source": "optical.filters super-Gaussian cascade of an illustrative 75 GHz WSS (order 3), not a measured shape"
+        },
+        {
+          "id": "passes-8",
+          "path": "dwdm-grids/passes-8",
+          "passes": 8,
+          "passband_ghz": 53.0,
+          "fits": false,
+          "source": "optical.filters super-Gaussian cascade of an illustrative 75 GHz WSS (order 3), not a measured shape"
+        },
+        {
+          "id": "passes-12",
+          "path": "dwdm-grids/passes-12",
+          "passes": 12,
+          "passband_ghz": 49.6,
+          "fits": false,
+          "source": "optical.filters super-Gaussian cascade of an illustrative 75 GHz WSS (order 3), not a measured shape"
+        },
+        {
+          "id": "passes-16",
+          "path": "dwdm-grids/passes-16",
+          "passes": 16,
+          "passband_ghz": 47.2,
+          "fits": false,
+          "source": "optical.filters super-Gaussian cascade of an illustrative 75 GHz WSS (order 3), not a measured shape"
+        }
+      ]
+    }
+  ]
+}

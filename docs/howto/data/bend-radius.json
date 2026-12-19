@@ -1,0 +1,359 @@
+{
+  "sheet": "bend-radius",
+  "title": "Bend radius and G.657 fiber classes",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.3",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.3",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "ANSI/TIA-568.2-D, 4-pair balanced twisted-pair cable installed with no load (4 × OD); ISO/IEC 14763-2 installation practice while pulling (8 × OD) (needs validation, pending)",
+    "ANSI/TIA-568.2-D, multipair balanced twisted-pair backbone cable (10 × OD); no value while pulling: the maker's (needs validation, pending)",
+    "ANSI/TIA-568.3-D, inside plant cable of 2 or 4 fibers: 25 mm with no load, 50 mm while pulled at up to 220 N (50 lbf) (needs validation, pending)",
+    "ANSI/TIA-568.3-D, inside plant and indoor-outdoor cable: 10 × OD with no load and 20 × OD under tensile load unless the maker gives other values (needs validation, pending)",
+    "ANSI/TIA-568.3-D, outside plant cable: 10 × OD with no load, 20 × OD under tensile load (needs validation, pending)",
+    "Typical of makers' data sheets for series 59, 6 and 11 drop cable (about 7 to 10 × OD; 10 × OD taken); no value while pulling: the maker's (needs validation, pending)",
+    "NFPA 70 (NEC) 330.24(B), Type MC cable with interlocked or corrugated sheath (7 × OD); while pulling, the maker's and the sidewall pressure limit (needs validation, pending)",
+    "NFPA 70 (NEC) 336.24, Type TC cable without metal shielding: 4 × OD up to 1 in, 5 × OD over 1 in up to 2 in, 6 × OD over 2 in; while pulling, the maker's (needs validation, pending)",
+    "NFPA 70 (NEC) 300.34, conductors over 1000 V: 12 × OD shielded or lead-covered (8 × OD nonshielded); while pulling, the maker's and the sidewall pressure limit (needs validation, pending)",
+    "Recommendation ITU-T G.652 (08/2024), Table 2",
+    "Recommendation ITU-T G.657 (08/2024), category A tables",
+    "Recommendation ITU-T G.657 (08/2024), category A tables (edition 5 merged B2 into A2)",
+    "Recommendation ITU-T G.657 (08/2024), category B table"
+  ],
+  "verify": [
+    "ANSI/TIA-568.2-D and 568.3-D bend radius (#77)",
+    "NFPA 70 articles 300, 330 and 336",
+    "ITU-T G.657 (08/2024) (#78)"
+  ],
+  "tables": [
+    {
+      "name": "rules",
+      "title": "Least bend radius by cable",
+      "fields": [
+        {
+          "name": "cable",
+          "label": "Cable",
+          "unit": ""
+        },
+        {
+          "name": "example_od_mm",
+          "label": "Example OD",
+          "unit": "mm"
+        },
+        {
+          "name": "installed_mm",
+          "label": "Installed",
+          "unit": "mm"
+        },
+        {
+          "name": "installed_basis",
+          "label": "Rule",
+          "unit": ""
+        },
+        {
+          "name": "pulling_mm",
+          "label": "While pulling",
+          "unit": "mm"
+        }
+      ],
+      "items": [
+        {
+          "id": "utp-4pair",
+          "path": "bend-radius/utp-4pair",
+          "cable": "4-pair twisted pair (Cat 5e, 6, 6A)",
+          "example_od_mm": 7.6,
+          "installed_mm": 30.4,
+          "installed_basis": "4 × OD",
+          "pulling_mm": 60.8,
+          "source": "ANSI/TIA-568.2-D, 4-pair balanced twisted-pair cable installed with no load (4 × OD); ISO/IEC 14763-2 installation practice while pulling (8 × OD) (needs validation, pending)"
+        },
+        {
+          "id": "multipair",
+          "path": "bend-radius/multipair",
+          "cable": "Multipair backbone copper (25 pair and up)",
+          "example_od_mm": 13.0,
+          "installed_mm": 130.0,
+          "installed_basis": "10 × OD",
+          "pulling_mm": null,
+          "source": "ANSI/TIA-568.2-D, multipair balanced twisted-pair backbone cable (10 × OD); no value while pulling: the maker's (needs validation, pending)"
+        },
+        {
+          "id": "fiber-indoor-2-4",
+          "path": "bend-radius/fiber-indoor-2-4",
+          "cable": "Indoor fiber, 2 or 4 fibers",
+          "example_od_mm": 4.8,
+          "installed_mm": 25.0,
+          "installed_basis": "25 mm",
+          "pulling_mm": 50.0,
+          "source": "ANSI/TIA-568.3-D, inside plant cable of 2 or 4 fibers: 25 mm with no load, 50 mm while pulled at up to 220 N (50 lbf) (needs validation, pending)"
+        },
+        {
+          "id": "fiber-indoor",
+          "path": "bend-radius/fiber-indoor",
+          "cable": "Indoor fiber, more than 4 fibers",
+          "example_od_mm": 6.2,
+          "installed_mm": 62.0,
+          "installed_basis": "10 × OD",
+          "pulling_mm": 124.0,
+          "source": "ANSI/TIA-568.3-D, inside plant and indoor-outdoor cable: 10 × OD with no load and 20 × OD under tensile load unless the maker gives other values (needs validation, pending)"
+        },
+        {
+          "id": "fiber-osp",
+          "path": "bend-radius/fiber-osp",
+          "cable": "Outside plant fiber (loose tube)",
+          "example_od_mm": 10.5,
+          "installed_mm": 105.0,
+          "installed_basis": "10 × OD",
+          "pulling_mm": 210.0,
+          "source": "ANSI/TIA-568.3-D, outside plant cable: 10 × OD with no load, 20 × OD under tensile load (needs validation, pending)"
+        },
+        {
+          "id": "coax-drop",
+          "path": "bend-radius/coax-drop",
+          "cable": "Coax drop (RG-59, RG-6, RG-11)",
+          "example_od_mm": 6.9,
+          "installed_mm": 69.0,
+          "installed_basis": "10 × OD",
+          "pulling_mm": null,
+          "source": "Typical of makers' data sheets for series 59, 6 and 11 drop cable (about 7 to 10 × OD; 10 × OD taken); no value while pulling: the maker's (needs validation, pending)"
+        },
+        {
+          "id": "power-mc",
+          "path": "bend-radius/power-mc",
+          "cable": "Power, MC cable with interlocked armor",
+          "example_od_mm": 12.7,
+          "installed_mm": 88.9,
+          "installed_basis": "7 × OD",
+          "pulling_mm": null,
+          "source": "NFPA 70 (NEC) 330.24(B), Type MC cable with interlocked or corrugated sheath (7 × OD); while pulling, the maker's and the sidewall pressure limit (needs validation, pending)"
+        },
+        {
+          "id": "power-tc",
+          "path": "bend-radius/power-tc",
+          "cable": "Power, tray cable (TC) without metal shield",
+          "example_od_mm": 20.0,
+          "installed_mm": 80.0,
+          "installed_basis": "4 × OD",
+          "pulling_mm": null,
+          "source": "NFPA 70 (NEC) 336.24, Type TC cable without metal shielding: 4 × OD up to 1 in, 5 × OD over 1 in up to 2 in, 6 × OD over 2 in; while pulling, the maker's (needs validation, pending)"
+        },
+        {
+          "id": "power-mv",
+          "path": "bend-radius/power-mv",
+          "cable": "Power, shielded medium voltage (over 1000 V)",
+          "example_od_mm": 35.0,
+          "installed_mm": 420.0,
+          "installed_basis": "12 × OD",
+          "pulling_mm": null,
+          "source": "NFPA 70 (NEC) 300.34, conductors over 1000 V: 12 × OD shielded or lead-covered (8 × OD nonshielded); while pulling, the maker's and the sidewall pressure limit (needs validation, pending)"
+        }
+      ]
+    },
+    {
+      "name": "macrobend",
+      "title": "Macrobend loss limits",
+      "fields": [
+        {
+          "name": "fiber",
+          "label": "Fiber",
+          "unit": ""
+        },
+        {
+          "name": "radius_mm",
+          "label": "Radius",
+          "unit": "mm"
+        },
+        {
+          "name": "turns",
+          "label": "Turns",
+          "unit": ""
+        },
+        {
+          "name": "wavelength_nm",
+          "label": "Wavelength",
+          "unit": "nm"
+        },
+        {
+          "name": "max_db",
+          "label": "Most loss",
+          "unit": "dB"
+        }
+      ],
+      "items": [
+        {
+          "id": "g652d-30mm-1625nm",
+          "path": "bend-radius/g652d-30mm-1625nm",
+          "fiber": "G.652.D",
+          "radius_mm": 30,
+          "turns": 100,
+          "wavelength_nm": 1625,
+          "max_db": 0.1,
+          "source": "Recommendation ITU-T G.652 (08/2024), Table 2"
+        },
+        {
+          "id": "g657a1-15mm-1550nm",
+          "path": "bend-radius/g657a1-15mm-1550nm",
+          "fiber": "G.657.A1",
+          "radius_mm": 15,
+          "turns": 10,
+          "wavelength_nm": 1550,
+          "max_db": 0.25,
+          "source": "Recommendation ITU-T G.657 (08/2024), category A tables"
+        },
+        {
+          "id": "g657a1-15mm-1625nm",
+          "path": "bend-radius/g657a1-15mm-1625nm",
+          "fiber": "G.657.A1",
+          "radius_mm": 15,
+          "turns": 10,
+          "wavelength_nm": 1625,
+          "max_db": 1.0,
+          "source": "Recommendation ITU-T G.657 (08/2024), category A tables"
+        },
+        {
+          "id": "g657a1-10mm-1550nm",
+          "path": "bend-radius/g657a1-10mm-1550nm",
+          "fiber": "G.657.A1",
+          "radius_mm": 10,
+          "turns": 1,
+          "wavelength_nm": 1550,
+          "max_db": 0.75,
+          "source": "Recommendation ITU-T G.657 (08/2024), category A tables"
+        },
+        {
+          "id": "g657a1-10mm-1625nm",
+          "path": "bend-radius/g657a1-10mm-1625nm",
+          "fiber": "G.657.A1",
+          "radius_mm": 10,
+          "turns": 1,
+          "wavelength_nm": 1625,
+          "max_db": 1.5,
+          "source": "Recommendation ITU-T G.657 (08/2024), category A tables"
+        },
+        {
+          "id": "g657a2-15mm-1550nm",
+          "path": "bend-radius/g657a2-15mm-1550nm",
+          "fiber": "G.657.A2",
+          "radius_mm": 15,
+          "turns": 10,
+          "wavelength_nm": 1550,
+          "max_db": 0.03,
+          "source": "Recommendation ITU-T G.657 (08/2024), category A tables (edition 5 merged B2 into A2)"
+        },
+        {
+          "id": "g657a2-15mm-1625nm",
+          "path": "bend-radius/g657a2-15mm-1625nm",
+          "fiber": "G.657.A2",
+          "radius_mm": 15,
+          "turns": 10,
+          "wavelength_nm": 1625,
+          "max_db": 0.1,
+          "source": "Recommendation ITU-T G.657 (08/2024), category A tables (edition 5 merged B2 into A2)"
+        },
+        {
+          "id": "g657a2-10mm-1550nm",
+          "path": "bend-radius/g657a2-10mm-1550nm",
+          "fiber": "G.657.A2",
+          "radius_mm": 10,
+          "turns": 1,
+          "wavelength_nm": 1550,
+          "max_db": 0.1,
+          "source": "Recommendation ITU-T G.657 (08/2024), category A tables (edition 5 merged B2 into A2)"
+        },
+        {
+          "id": "g657a2-10mm-1625nm",
+          "path": "bend-radius/g657a2-10mm-1625nm",
+          "fiber": "G.657.A2",
+          "radius_mm": 10,
+          "turns": 1,
+          "wavelength_nm": 1625,
+          "max_db": 0.2,
+          "source": "Recommendation ITU-T G.657 (08/2024), category A tables (edition 5 merged B2 into A2)"
+        },
+        {
+          "id": "g657a2-7-5mm-1550nm",
+          "path": "bend-radius/g657a2-7-5mm-1550nm",
+          "fiber": "G.657.A2",
+          "radius_mm": 7.5,
+          "turns": 1,
+          "wavelength_nm": 1550,
+          "max_db": 0.5,
+          "source": "Recommendation ITU-T G.657 (08/2024), category A tables (edition 5 merged B2 into A2)"
+        },
+        {
+          "id": "g657a2-7-5mm-1625nm",
+          "path": "bend-radius/g657a2-7-5mm-1625nm",
+          "fiber": "G.657.A2",
+          "radius_mm": 7.5,
+          "turns": 1,
+          "wavelength_nm": 1625,
+          "max_db": 1.0,
+          "source": "Recommendation ITU-T G.657 (08/2024), category A tables (edition 5 merged B2 into A2)"
+        },
+        {
+          "id": "g657b3-10mm-1550nm",
+          "path": "bend-radius/g657b3-10mm-1550nm",
+          "fiber": "G.657.B3",
+          "radius_mm": 10,
+          "turns": 1,
+          "wavelength_nm": 1550,
+          "max_db": 0.03,
+          "source": "Recommendation ITU-T G.657 (08/2024), category B table"
+        },
+        {
+          "id": "g657b3-10mm-1625nm",
+          "path": "bend-radius/g657b3-10mm-1625nm",
+          "fiber": "G.657.B3",
+          "radius_mm": 10,
+          "turns": 1,
+          "wavelength_nm": 1625,
+          "max_db": 0.1,
+          "source": "Recommendation ITU-T G.657 (08/2024), category B table"
+        },
+        {
+          "id": "g657b3-7-5mm-1550nm",
+          "path": "bend-radius/g657b3-7-5mm-1550nm",
+          "fiber": "G.657.B3",
+          "radius_mm": 7.5,
+          "turns": 1,
+          "wavelength_nm": 1550,
+          "max_db": 0.08,
+          "source": "Recommendation ITU-T G.657 (08/2024), category B table"
+        },
+        {
+          "id": "g657b3-7-5mm-1625nm",
+          "path": "bend-radius/g657b3-7-5mm-1625nm",
+          "fiber": "G.657.B3",
+          "radius_mm": 7.5,
+          "turns": 1,
+          "wavelength_nm": 1625,
+          "max_db": 0.25,
+          "source": "Recommendation ITU-T G.657 (08/2024), category B table"
+        },
+        {
+          "id": "g657b3-5mm-1550nm",
+          "path": "bend-radius/g657b3-5mm-1550nm",
+          "fiber": "G.657.B3",
+          "radius_mm": 5,
+          "turns": 1,
+          "wavelength_nm": 1550,
+          "max_db": 0.15,
+          "source": "Recommendation ITU-T G.657 (08/2024), category B table"
+        },
+        {
+          "id": "g657b3-5mm-1625nm",
+          "path": "bend-radius/g657b3-5mm-1625nm",
+          "fiber": "G.657.B3",
+          "radius_mm": 5,
+          "turns": 1,
+          "wavelength_nm": 1625,
+          "max_db": 0.45,
+          "source": "Recommendation ITU-T G.657 (08/2024), category B table"
+        }
+      ]
+    }
+  ]
+}
