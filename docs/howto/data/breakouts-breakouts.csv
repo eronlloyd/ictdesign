@@ -1,0 +1,6 @@
+id,parent,pieces,piece,parent_connector,piece_connector,source
+40gbase-sr4-to-4x-10gbase-sr,40GBASE-SR4,4,10GBASE-SR,MPO-12,LC duplex,"IEEE Std 802.3-2022 MDI optical lane assignments for 4- and 8-lane parallel PMDs (Clauses 86, 95, 124, 138, 167), by reference (needs validation, #82)"
+100gbase-sr4-to-4x-25gbase-sr,100GBASE-SR4,4,25GBASE-SR,MPO-12,LC duplex,"IEEE Std 802.3-2022 MDI optical lane assignments for 4- and 8-lane parallel PMDs (Clauses 86, 95, 124, 138, 167), by reference (needs validation, #82)"
+400gbase-dr4-to-4x-100gbase-dr,400GBASE-DR4,4,100GBASE-DR,MPO-12,LC duplex,"IEEE Std 802.3-2022 MDI optical lane assignments for 4- and 8-lane parallel PMDs (Clauses 86, 95, 124, 138, 167), by reference (needs validation, #82)"
+800gbase-dr8-to-8x-100gbase-dr,800GBASE-DR8,8,100GBASE-DR,MPO-16,LC duplex,"IEEE Std 802.3-2022 MDI optical lane assignments for 4- and 8-lane parallel PMDs (Clauses 86, 95, 124, 138, 167), by reference (needs validation, #82)"
+800gbase-dr8-to-2x-400gbase-dr4,800GBASE-DR8,2,400GBASE-DR4,MPO-16,MPO-12,"IEEE Std 802.3-2022 MDI optical lane assignments for 4- and 8-lane parallel PMDs (Clauses 86, 95, 124, 138, 167), by reference (needs validation, #82)"
