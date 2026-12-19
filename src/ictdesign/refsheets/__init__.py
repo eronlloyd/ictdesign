@@ -10,13 +10,14 @@ is the 1200 × 630 px picture a page shows when it is shared, as each blog post'
 ``ReleaseCard`` is a release announcement's, its highlights in labeled drawings.
 
 >>> len(SHEETS), sorted(SHEETS)[:3]
-(67, ['25-pair-color-code', 'bend-radius', 'bonding-riser'])
+(68, ['25-pair-color-code', 'bend-radius', 'bonding-riser'])
 >>> sheet("rj45-pinouts").formats
 ('wide', 'letter', 'a4')
 """
 
 from collections.abc import Callable
 
+from .acoustics import room_acoustics
 from .bends import bend_radius
 from .bonding_riser import bonding_and_grounding_riser
 from .cards import Highlight, LinkCard, ReleaseCard
@@ -135,6 +136,7 @@ SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
     "display-size": display_size,
     "seating-and-access": seating_and_access,
     "speaker-lines": speaker_lines,
+    "room-acoustics": room_acoustics,
     "spe-and-podl": spe_and_podl,
     "dc-plants": dc_plants,
     "ups-topologies": ups_topologies,
@@ -216,6 +218,7 @@ __all__ = [
     "pair_25_color_code",
     "display_size", "seating_and_access",
     "speaker_lines",
+    "room_acoustics",
     "spe_and_podl",
     "dc_plants",
     "ups_topologies",
