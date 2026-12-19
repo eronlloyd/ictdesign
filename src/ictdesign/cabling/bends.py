@@ -651,6 +651,28 @@ def bend_drawing(radii: BendRadii) -> Drawing:
     return d
 
 
+def bends_side_by_side(radii: BendRadii, *, font_mm: float = 3.6, gap_mm: float = 8.0,
+                       color: str = "#e08214") -> Drawing:  # fmt: skip
+    """The cable's least bends, installed then (where there is one) pulling, side by side in
+    mm, each with its radius, its loop's inside and outside diameters and the straightedge
+    check, without the title block of ``bend_drawing``: for a sheet of your own.
+
+    >>> d = bends_side_by_side(bend_radii("fiber-indoor-2-4", 4.8))
+    >>> round(d.view[2]) > 2 * (50 + 4.8)
+    True
+    """
+    d = Drawing(units="mm", stroke=0.25, font=font_mm, styles=_styles(color),
+                title="Bends to scale")  # fmt: skip
+    x, h = 0.0, 0.0
+    for bend in (b for b in (radii.installed, radii.pulling) if b is not None):
+        left, right, _ = _panel_room(bend, font_mm)
+        width = left + 2 * (bend.radius_mm + bend.od_mm) + right + 2 * font_mm
+        h = max(h, _panel(d, bend, x, 0.0, width, font_mm))
+        x += width + gap_mm
+    d.view = (0.0, 0.0, x - gap_mm, h)
+    return d
+
+
 def bend_gauge(bend: Bend, *, label: str = "", paper: str = "letter") -> Drawing:
     """A page that prints a gauge for one bend at full size: an arc of the bend's radius to
     cut out and hold inside a bend, with squares to check the print's scale, how to use it,

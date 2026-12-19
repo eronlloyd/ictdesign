@@ -1,0 +1,132 @@
+{
+  "sheet": "dispersion-limits",
+  "title": "Dispersion limits by rate: how far before the pulse spreads",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.3",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.3",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "Recommendation ITU-T G.959.1 (07/2018), Table 8-11",
+    "Recommendation ITU-T G.959.1 (07/2018), Table 8-13",
+    "OIF-400ZR-03.0 Tables 20 and 21 (191.3 to 196.1 THz, transmit power, CD, DGD) and section 10 (C-FEC threshold); receive power and OSNR from the Cisco 400G digital coherent optics data sheet (QDD-400G-ZR-S)",
+    "Recommendation ITU-T G.652 (08/2024), Table 2",
+    "Recommendation ITU-T G.653 (07/2010), Table 2",
+    "Recommendation ITU-T G.654 (08/2024), G.654.E table",
+    "Recommendation ITU-T G.655 (11/2009), Table 2",
+    "Recommendation ITU-T G.656 (07/2010), Table 1",
+    "Recommendation ITU-T G.657 (08/2024), category A tables (edition 5 merged B2 into A2)"
+  ],
+  "verify": [
+    "ITU-T G.959.1 and OIF 400ZR tolerances",
+    "ITU-T G.652 to G.657 coefficients (#78)"
+  ],
+  "tables": [
+    {
+      "name": "interfaces",
+      "title": "Dispersion-limited reach over G.652.D",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Interface",
+          "unit": ""
+        },
+        {
+          "name": "from_nm",
+          "label": "From",
+          "unit": "nm"
+        },
+        {
+          "name": "to_nm",
+          "label": "To",
+          "unit": "nm"
+        },
+        {
+          "name": "cd_max_ps_per_nm",
+          "label": "CD tolerance",
+          "unit": "ps/nm"
+        },
+        {
+          "name": "dgd_max_ps",
+          "label": "DGD tolerance",
+          "unit": "ps"
+        },
+        {
+          "name": "cd_reach_km",
+          "label": "CD-limited reach",
+          "unit": "km"
+        }
+      ],
+      "items": [
+        {
+          "id": "p1s1-2d1",
+          "path": "dispersion-limits/p1s1-2d1",
+          "name": "ITU-T G.959.1 P1S1-2D1 (10G NRZ, short haul, 1310 nm)",
+          "from_nm": 1290.0,
+          "to_nm": 1330.0,
+          "cd_max_ps_per_nm": 70.0,
+          "dgd_max_ps": 30,
+          "cd_reach_km": 21.5,
+          "source": "Recommendation ITU-T G.959.1 (07/2018), Table 8-11"
+        },
+        {
+          "id": "p1s1-2d2a",
+          "path": "dispersion-limits/p1s1-2d2a",
+          "name": "ITU-T G.959.1 P1S1-2D2a (10G NRZ, short haul, 1550 nm)",
+          "from_nm": 1530.0,
+          "to_nm": 1565.0,
+          "cd_max_ps_per_nm": 800.0,
+          "dgd_max_ps": 30,
+          "cd_reach_km": 40.8,
+          "source": "Recommendation ITU-T G.959.1 (07/2018), Table 8-11"
+        },
+        {
+          "id": "p1s1-2d2b",
+          "path": "dispersion-limits/p1s1-2d2b",
+          "name": "ITU-T G.959.1 P1S1-2D2b (10G NRZ, short haul, 1550 nm)",
+          "from_nm": 1530.0,
+          "to_nm": 1565.0,
+          "cd_max_ps_per_nm": 800.0,
+          "dgd_max_ps": 30,
+          "cd_reach_km": 40.8,
+          "source": "Recommendation ITU-T G.959.1 (07/2018), Table 8-11"
+        },
+        {
+          "id": "p1l1-2d1",
+          "path": "dispersion-limits/p1l1-2d1",
+          "name": "ITU-T G.959.1 P1L1-2D1 (10G NRZ, long haul, 1310 nm)",
+          "from_nm": 1290.0,
+          "to_nm": 1320.0,
+          "cd_max_ps_per_nm": 140.0,
+          "dgd_max_ps": 30,
+          "cd_reach_km": 43.0,
+          "source": "Recommendation ITU-T G.959.1 (07/2018), Table 8-13"
+        },
+        {
+          "id": "p1l1-2d2",
+          "path": "dispersion-limits/p1l1-2d2",
+          "name": "ITU-T G.959.1 P1L1-2D2 (10G NRZ, long haul, 1550 nm)",
+          "from_nm": 1530.0,
+          "to_nm": 1565.0,
+          "cd_max_ps_per_nm": 1600.0,
+          "dgd_max_ps": 30,
+          "cd_reach_km": 81.5,
+          "source": "Recommendation ITU-T G.959.1 (07/2018), Table 8-13"
+        },
+        {
+          "id": "400zr",
+          "path": "dispersion-limits/400zr",
+          "name": "OIF 400ZR, 100 GHz DWDM amplified (DP-16QAM, C-FEC)",
+          "from_nm": 1528.77,
+          "to_nm": 1567.13,
+          "cd_max_ps_per_nm": 2400.0,
+          "dgd_max_ps": 28,
+          "cd_reach_km": 121.4,
+          "source": "OIF-400ZR-03.0 Tables 20 and 21 (191.3 to 196.1 THz, transmit power, CD, DGD) and section 10 (C-FEC threshold); receive power and OSNR from the Cisco 400G digital coherent optics data sheet (QDD-400G-ZR-S)"
+        }
+      ]
+    }
+  ]
+}
