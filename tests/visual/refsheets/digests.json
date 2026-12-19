@@ -1,14 +1,4 @@
 {
-<<<<<<< HEAD
-  "av-transports": {
-    "wide": "e752807a053622873618e6ebdd949c0fda4544ae03177036bb47ea6912a1c0a4",
-    "letter": "f7ed2ef57b66525117b404d8a8fce9f6fd3606d5f0a1fc0adbcaab4d11fa90cd",
-    "a4": "3c2e1db093ce2ef9db2d52e7b59e65702591f6092f5bb3e7691db29df31327f3"
-  },
-  "av-transports/hdmi-passive": {
-    "letter": "e539694e9db79172d75352cabfc3cdd17f70df2f7e79c9a0a1e7e4ae6bd9376c",
-    "a4": "d54a39ac98d6998e0a0c5e37539b740a9cc35526b71f519817d2927c48e85bbf"
-=======
   "25-pair-color-code": {
     "wide": "fcd0d93f99d5d49217b0d5a137e536220ffafcc8b52b2823ff29f2da3dc6b7e9",
     "letter": "53d38edc1a8e047bdb7157c640e439ec760dd6f19ec6233a18022200b82c3086",
@@ -17,6 +7,15 @@
   "25-pair-color-code/pair-1": {
     "letter": "9f40b244b7322725b6cf82ab23defd2a97ca1d046245f9ffe5b0a7605c48b43c",
     "a4": "f43a008b59f7b62b1c64d7d8e9d54ad24fd6188a4375ef47984c1be91e69b5ee"
+  },
+  "av-transports": {
+    "wide": "e752807a053622873618e6ebdd949c0fda4544ae03177036bb47ea6912a1c0a4",
+    "letter": "f7ed2ef57b66525117b404d8a8fce9f6fd3606d5f0a1fc0adbcaab4d11fa90cd",
+    "a4": "3c2e1db093ce2ef9db2d52e7b59e65702591f6092f5bb3e7691db29df31327f3"
+  },
+  "av-transports/hdmi-passive": {
+    "letter": "e539694e9db79172d75352cabfc3cdd17f70df2f7e79c9a0a1e7e4ae6bd9376c",
+    "a4": "d54a39ac98d6998e0a0c5e37539b740a9cc35526b71f519817d2927c48e85bbf"
   },
   "bend-radius": {
     "wide": "c69ed76d51370ace952dcbed9128f7de6e06a6e1d981dd236c13bb8624d3d5b6",
@@ -61,7 +60,6 @@
   "cable-listings/cmp": {
     "letter": "cf02cbb798846eef05e4b431fc3c06c061994b0dd6358c42cde12cde16cedb91",
     "a4": "729b506efd7dfbe4efdd7cd65fe9e11fa915da5c88624ef54f3389f223812769"
->>>>>>> origin/release/0.6
   },
   "cable-tray-sizes": {
     "wide": "cc211f41751da8067ca21057148fb3244da9d9a9591d439312edd5edde63ea42",

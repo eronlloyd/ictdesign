@@ -1,15 +1,11 @@
 {
-<<<<<<< HEAD
+  "25-pair-color-code": {
+    "revision": 1,
+    "digest": "fcd0d93f99d5d49217b0d5a137e536220ffafcc8b52b2823ff29f2da3dc6b7e9"
+  },
   "av-transports": {
     "revision": 1,
     "digest": "e752807a053622873618e6ebdd949c0fda4544ae03177036bb47ea6912a1c0a4"
-  },
-  "cable-tray-sizes": {
-=======
-  "25-pair-color-code": {
->>>>>>> origin/release/0.6
-    "revision": 1,
-    "digest": "fcd0d93f99d5d49217b0d5a137e536220ffafcc8b52b2823ff29f2da3dc6b7e9"
   },
   "bend-radius": {
     "revision": 1,
