@@ -39,6 +39,15 @@ rating Front bollards is rated M40-P1 (K8); the site needs M50-P1.
 standoff Front bollards is 15 m from the building; the standoff is 25 m.
 clear-zone (60, 4) stands 4 m inside the fence, in the 9 m clear zone.
 
+``perimeter_plan`` draws it all as a site plan: the zones along the fence in turn, each
+numbered outside it, the gates and barriers with their ratings, the clear zones and the
+standoff line round the building:
+
+>>> d = perimeter_plan(fence, zones, gates=[gate], barriers=[bollards], building=office,
+...                    standoff_m=25)
+>>> sorted({s.layer for s in d.items})
+['labels', 'security/perimeter', 'spaces']
+
 Every rating, zone length and clear zone width is a planning value marked
 ``needs_validation``: take the barrier's test report, the maker's listing and the owner's
 criteria.
@@ -51,7 +60,17 @@ from dataclasses import KW_ONLY, dataclass
 from functools import cache
 
 from ..data import rows
-from ..geometry.plan import inside, line_length, offset_curve
+from ..draw import Drawing
+from ..draw.drawing import standard_layers
+from ..draw.shapes import Circle, Polygon, Polyline, Text
+from ..geometry.plan import (
+    inside,
+    line_length,
+    line_substring,
+    offset_curve,
+    point_along,
+    signed_area,
+)
 from ..precision import EPS
 from ..problems import Problem as BaseProblem
 from .doors import DoorError
@@ -70,6 +89,7 @@ __all__ = [
     "clear_zones",
     "distance_m",
     "check",
+    "perimeter_plan",
 ]
 
 type Point = tuple[float, float]
@@ -353,3 +373,101 @@ def check(
                 src = _table("clear_zone")[side]["source"]
                 found.append(Problem("clear-zone", msg, (where,), "warning", src))
     return found
+
+
+INK, PAPER, MUTED, CLEAR = "#1a1a1a", "#ffffff", "#6b7280", "#eef2f6"
+ZONE_COLORS = ("#2b6cb0", "#63b3ed")  # alternate along the fence, so each zone reads
+GATE, BARRIER, STANDOFF = "#c05621", "#1a1a1a", "#c53030"
+
+
+def _mm(points) -> tuple[tuple[float, float], ...]:
+    return tuple((x * 1000, y * 1000) for x, y in points)
+
+
+def perimeter_plan(
+    fence: Fence,
+    zones: list[DetectionZone] | tuple[DetectionZone, ...],
+    *,
+    gates: list[Gate] | tuple[Gate, ...] = (),
+    barriers: list[Barrier] | tuple[Barrier, ...] = (),
+    building: list[Point] | tuple[Point, ...] = (),
+    standoff_m: float = 0.0,
+    clear_inside_m: float | None = None,
+    clear_outside_m: float | None = None,
+    bollard_spacing_m: float = 1.5,
+    title: str = "",
+) -> Drawing:
+    """A site plan of the perimeter: the clear zones beside a closed fence (shaded), the
+    detection zones along it in alternating colors, each numbered outside the fence, the gates
+    and barriers (bollards every ``bollard_spacing_m``) labeled with their ratings, and the
+    building with its standoff line. Site coordinates are in m; the drawing is in mm."""
+    d = Drawing(units="mm", title=title or f"{fence.name}: perimeter plan",
+                layers=standard_layers("spaces", "security", "labels"))  # fmt: skip
+    xs = [x for x, _ in fence.points]
+    ys = [y for _, y in fence.points]
+    font = max(max(xs) - min(xs), max(ys) - min(ys)) * 1000 / 70
+    layer = "security/perimeter"
+    if fence.closed:
+        inner, outer = clear_zones(fence, inside_m=clear_inside_m, outside_m=clear_outside_m)
+        same = signed_area(outer) * signed_area(inner) > 0
+        inner_back = inner[::-1] if same else list(inner)  # wound the other way, it is a hole
+        band = [*outer, outer[0], *inner_back, inner_back[0]]
+        d.add(Polygon(_mm(band), fill=CLEAR, stroke="", layer=layer, title="Clear zone"))
+        for edge in (outer, inner):
+            d.add(Polygon(_mm(edge), fill="", stroke=MUTED, width=font / 12, dash=True,
+                          layer=layer))  # fmt: skip
+    if building:
+        d.add(Polygon(_mm(building), fill="#d1d5db", stroke=INK, width=font / 6, layer="spaces"))
+        bx = [x for x, _ in building]
+        by = [y for _, y in building]
+        d.add(Text(sum(bx) / len(bx) * 1000, sum(by) / len(by) * 1000, "Building", font,
+                   layer="labels"))  # fmt: skip
+        if standoff_m > 0:
+            ring = offset_curve(list(building), standoff_m, closed=True)
+            d.add(Polygon(_mm(ring), fill="", stroke=STANDOFF, width=font / 8, dash=True,
+                          layer=layer, title=f"Standoff {standoff_m:g} m"))  # fmt: skip
+            top = min(ring, key=lambda p: (p[1], p[0]))
+            d.add(Text(top[0] * 1000, top[1] * 1000 - font * 0.8,
+                       f"Standoff {standoff_m:g} m", font * 0.8, color=STANDOFF,
+                       anchor="start", halo=PAPER, layer="labels"))  # fmt: skip
+    line = fence.line
+    for i, z in enumerate(sorted(zones, key=lambda z: z.start_m)):
+        part = line_substring(line, z.start_m, z.end_m)
+        d.add(Polyline(_mm(part), stroke=ZONE_COLORS[i % 2], width=font / 3, layer=layer,
+                       title=f"Zone {z.number}: {detection_kind(z.kind).name}, "
+                       f"{z.length_m:g} m"))  # fmt: skip
+        (mx, my), angle = point_along(line, (z.start_m + z.end_m) / 2)
+        nx, ny = -math.sin(math.radians(angle)), math.cos(math.radians(angle))
+        off = font * 1.6 / 1000
+        if fence.closed and inside((mx + nx * off, my + ny * off), fence.points):
+            nx, ny = -nx, -ny
+        d.add(Text((mx + nx * off) * 1000, (my + ny * off) * 1000, f"Z{z.number}", font,
+                   color=ZONE_COLORS[0], halo=PAPER, layer="labels"))  # fmt: skip
+    for g in gates:
+        part = line_substring(line, g.at_m - g.width_m / 2, g.at_m + g.width_m / 2)
+        d.add(Polyline(_mm(part), stroke=PAPER, width=font / 2.5, layer=layer))
+        d.add(Polyline(_mm(part), stroke=GATE, width=font / 6, layer=layer, title=g.name))
+        for end in (part[0], part[-1]):
+            d.add(Circle(end[0] * 1000, end[1] * 1000, font / 4, fill=GATE, layer=layer))
+        (gx, gy), angle = point_along(line, g.at_m)
+        nx, ny = -math.sin(math.radians(angle)), math.cos(math.radians(angle))
+        off = font * 1.6 / 1000
+        if not (fence.closed and inside((gx + nx * off, gy + ny * off), fence.points)):
+            nx, ny = -nx, -ny  # the gate's label goes inside, clear of the zone numbers
+        label = g.name + (f"\n{g.rating}" if g.rating else "")
+        d.add(Text((gx + nx * off) * 1000, (gy + ny * off) * 1000, label, font * 0.8,
+                   color=GATE, halo=PAPER, layer="labels"))  # fmt: skip
+    for b in barriers:
+        pts = list(b.points)
+        d.add(Polyline(_mm(pts), stroke=BARRIER, width=font / 12, dash=True, layer=layer))
+        n = max(1, int(line_length(pts) // bollard_spacing_m))
+        for k in range(n + 1):
+            (x, y), _ = point_along(pts, line_length(pts) * k / n)
+            d.add(Circle(x * 1000, y * 1000, font / 4, fill=BARRIER, layer=layer,
+                         title=b.name))  # fmt: skip
+        r = rating(b.rating)
+        name = f"{b.name}, {r}" + (f" ({b.rating})" if b.rating != str(r) else "")
+        (sx, sy), _ = point_along(pts, line_length(pts) / 2)
+        d.add(Text(sx * 1000, sy * 1000 - font * 1.2, name, font * 0.8, halo=PAPER,
+                   layer="labels"))  # fmt: skip
+    return d.fit(font * 3)

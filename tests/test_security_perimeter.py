@@ -97,3 +97,41 @@ def test_clear_zone_edges():
     assert sorted({x for x, _ in outer}) == [-5.0, 105.0]
     with pytest.raises(DoorError):
         clear_zones(Fence("L", [(0, 0), (1, 0)], closed=False))
+
+
+def _texts(d):
+    return [s.text for s in d.items if hasattr(s, "text")]
+
+
+def test_plan_numbers_each_zone_outside_the_fence():
+    from ictdesign.draw.shapes import Text
+    from ictdesign.security.perimeter import perimeter_plan
+
+    zones = zones_along(SQUARE, "microwave")
+    d = perimeter_plan(SQUARE, zones)
+    labels = {s.text: s for s in d.items if isinstance(s, Text)}
+    assert sorted(labels) == ["Z1", "Z2", "Z3", "Z4"]
+    for t in labels.values():  # every number sits outside the 100 m square
+        x, y = t.x / 1000, t.y / 1000
+        assert not (0 < x < 100 and 0 < y < 100)
+
+
+def test_plan_labels_gates_and_barriers_with_ratings():
+    from ictdesign.security.perimeter import perimeter_plan
+
+    d = perimeter_plan(SQUARE, zones_along(SQUARE, "microwave"),
+                       gates=[Gate("G", at_m=50, width_m=6, rating="M30-P1")],
+                       barriers=[Barrier("B", [(10, 10), (40, 10)], "K4")],
+                       building=[(43, 14), (60, 14), (60, 30), (43, 30)], standoff_m=5)  # fmt: skip
+    texts = _texts(d)
+    assert "G\nM30-P1" in texts
+    assert "B, M30-P1 (K4)" in texts
+    assert "Standoff 5 m" in texts
+
+
+def test_plan_of_an_open_fence_has_no_clear_zone():
+    from ictdesign.security.perimeter import perimeter_plan
+
+    line = Fence("L", [(0, 0), (250, 0)], closed=False)
+    d = perimeter_plan(line, zones_along(line, "fence-vibration"))
+    assert not [s for s in d.items if getattr(s, "title", "") == "Clear zone"]
