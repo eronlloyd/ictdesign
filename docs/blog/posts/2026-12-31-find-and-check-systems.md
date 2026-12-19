@@ -30,13 +30,28 @@ The hall from [Color the plan by system](2026-12-30-color-the-plan-by-system.md)
 >>> for row, y in (("A", 1600), ("B", 4600), ("C", 7600)):
 ...     for i in range(8):
 ...         _ = lay.place(Rack(cab, name=f"{row}{i + 1}"), 2400 + i * 600, y)
->>> lay.pathways.append(Pathway("Spine", ((1200, 600), (14000, 600), (14000, 9400)), 457.2,
-...                             product="generic:ladder-18x4", elevation_mm=2700))
+>>> lay.pathways.append(
+...     Pathway(
+...         "Spine",
+...         ((1200, 600), (14000, 600), (14000, 9400)),
+...         457.2,
+...         product="generic:ladder-18x4",
+...         elevation_mm=2700,
+...     )
+... )
 >>> for row, y in (("A", 1600), ("B", 4600), ("C", 7600)):
-...     lay.pathways.append(Pathway(f"Row {row}", ((2000, y + 535), (14000, y + 535)), 304.8,
-...                                 product="generic:ladder-12x4", elevation_mm=2700))
->>> lay.pathways.append(Pathway("Power", ((2000, 3400), (14000, 3400)), 304.8, service="power",
-...                             elevation_mm=3000))
+...     lay.pathways.append(
+...         Pathway(
+...             f"Row {row}",
+...             ((2000, y + 535), (14000, y + 535)),
+...             304.8,
+...             product="generic:ladder-12x4",
+...             elevation_mm=2700,
+...         )
+...     )
+>>> lay.pathways.append(
+...     Pathway("Power", ((2000, 3400), (14000, 3400)), 304.8, service="power", elevation_mm=3000)
+... )
 >>> from ictdesign.pathways import systems as ps
 >>> t1 = ps.create(lay, "T-1", ["Spine", "Row A", "Row B"])
 >>> [(s.name, s.pathway_names) for s in ps.discover(lay, prefix="S")]

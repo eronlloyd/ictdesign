@@ -31,19 +31,39 @@ The hall from [Pick a tray system like a Python list](2026-12-28-pick-a-tray-sys
 >>> for row, y in (("A", 1600), ("B", 4600), ("C", 7600)):
 ...     for i in range(8):
 ...         _ = lay.place(Rack(cab, name=f"{row}{i + 1}"), 2400 + i * 600, y)
->>> lay.pathways.append(Pathway("Spine", ((1200, 600), (14000, 600), (14000, 9400)), 457.2,
-...                             product="generic:ladder-18x4", elevation_mm=2700))
+>>> lay.pathways.append(
+...     Pathway(
+...         "Spine",
+...         ((1200, 600), (14000, 600), (14000, 9400)),
+...         457.2,
+...         product="generic:ladder-18x4",
+...         elevation_mm=2700,
+...     )
+... )
 >>> for row, y in (("A", 1600), ("B", 4600), ("C", 7600)):
-...     lay.pathways.append(Pathway(f"Row {row}", ((2000, y + 535), (14000, y + 535)), 304.8,
-...                                 product="generic:ladder-12x4", elevation_mm=2700))
->>> lay.pathways.append(Pathway("Power", ((2000, 3400), (14000, 3400)), 304.8, service="power",
-...                             elevation_mm=3000))
+...     lay.pathways.append(
+...         Pathway(
+...             f"Row {row}",
+...             ((2000, y + 535), (14000, y + 535)),
+...             304.8,
+...             product="generic:ladder-12x4",
+...             elevation_mm=2700,
+...         )
+...     )
+>>> lay.pathways.append(
+...     Pathway("Power", ((2000, 3400), (14000, 3400)), 304.8, service="power", elevation_mm=3000)
+... )
 >>> from ictdesign.draw import Style
 >>> from ictdesign.pathways import systems as ps
->>> t1 = ps.create(lay, "T-1", ["Spine", "Row A", "Row B"],
-...                style=Style(fill="#a5d8ff", stroke="#1971c2", width=25, opacity=0.7))
->>> t2 = ps.create(lay, "T-2", ["Row C"],
-...                style=Style(fill="#b2f2bb", stroke="#2f9e44", width=25, opacity=0.7))
+>>> t1 = ps.create(
+...     lay,
+...     "T-1",
+...     ["Spine", "Row A", "Row B"],
+...     style=Style(fill="#a5d8ff", stroke="#1971c2", width=25, opacity=0.7),
+... )
+>>> t2 = ps.create(
+...     lay, "T-2", ["Row C"], style=Style(fill="#b2f2bb", stroke="#2f9e44", width=25, opacity=0.7)
+... )
 >>> [(s.name, s.service) for s in ps.systems(lay)]
 [('T-1', 'telecom'), ('T-2', 'telecom')]
 ```

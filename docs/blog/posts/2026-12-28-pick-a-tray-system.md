@@ -31,11 +31,25 @@ Three rows of cabinets, a 12 in ladder over each row and an 18 in spine that the
 >>> for row, y in (("A", 1600), ("B", 4600), ("C", 7600)):
 ...     for i in range(8):
 ...         _ = lay.place(Rack(cab, name=f"{row}{i + 1}"), 2400 + i * 600, y)
->>> lay.pathways.append(Pathway("Spine", ((1200, 600), (14000, 600), (14000, 9400)), 457.2,
-...                             product="generic:ladder-18x4", elevation_mm=2700))
+>>> lay.pathways.append(
+...     Pathway(
+...         "Spine",
+...         ((1200, 600), (14000, 600), (14000, 9400)),
+...         457.2,
+...         product="generic:ladder-18x4",
+...         elevation_mm=2700,
+...     )
+... )
 >>> for row, y in (("A", 1600), ("B", 4600), ("C", 7600)):
-...     lay.pathways.append(Pathway(f"Row {row}", ((2000, y + 535), (14000, y + 535)), 304.8,
-...                                 product="generic:ladder-12x4", elevation_mm=2700))
+...     lay.pathways.append(
+...         Pathway(
+...             f"Row {row}",
+...             ((2000, y + 535), (14000, y + 535)),
+...             304.8,
+...             product="generic:ladder-12x4",
+...             elevation_mm=2700,
+...         )
+...     )
 >>> from ictdesign.pathways import systems as ps
 >>> t1 = ps.create(lay, "T-1", connected_to="Spine")
 >>> t1.pathway_names, len(t1)
