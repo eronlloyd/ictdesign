@@ -449,6 +449,7 @@ def cable_tray_sizes() -> ReferenceSheet:
     )
     return ReferenceSheet(
         slug="cable-tray-sizes",
+        revision=2,  # labels stack over the shapes in the SVG and PDF
         title="Cable tray sizes: widths, depths, cross-section and volume",
         lede=(
             f"Tray is sold by inside width and loading depth: {tray.widths_in[0]:g} to "
