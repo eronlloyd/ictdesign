@@ -1,0 +1,217 @@
+{
+  "sheet": "seating-and-access",
+  "title": "Seating layouts and accessible seating",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.3",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.3",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "ictdesign.dev design-practice defaults (data/av_seating.toml)",
+    "IBC 2021 Chapter 10, assembly seating, by reference (data/av_seating.toml)",
+    "2010 ADA Standards for Accessible Design 219.3, 221.2.1.1 and 221.3; IBC 2021 Chapter 11; by reference (data/av_seating.toml)"
+  ],
+  "verify": [
+    "IBC 2021 Chapters 10 and 11, ICC A117.1-2017 and the 2010 ADA Standards 219 and 221 (#411)"
+  ],
+  "tables": [
+    {
+      "name": "layouts",
+      "title": "Seat layouts",
+      "fields": [
+        {
+          "name": "layout",
+          "label": "Layout",
+          "unit": ""
+        },
+        {
+          "name": "seat_width_mm",
+          "label": "Per person",
+          "unit": "mm"
+        },
+        {
+          "name": "row_pitch_mm",
+          "label": "Row pitch",
+          "unit": "mm"
+        },
+        {
+          "name": "aisle_width_mm",
+          "label": "Aisle",
+          "unit": "mm"
+        },
+        {
+          "name": "first_row_mm",
+          "label": "First row",
+          "unit": "mm"
+        }
+      ],
+      "items": [
+        {
+          "id": "theater",
+          "path": "seating-and-access/theater",
+          "layout": "Theater (rows of chairs)",
+          "seat_width_mm": 560.0,
+          "row_pitch_mm": 915.0,
+          "aisle_width_mm": 1220.0,
+          "first_row_mm": 3000.0,
+          "source": "ictdesign.dev planning default from design practice (22 in seats at 36 in back to back, 48 in aisles); no standard sets it; needs validation (#411)"
+        },
+        {
+          "id": "classroom",
+          "path": "seating-and-access/classroom",
+          "layout": "Classroom (rows of tables)",
+          "seat_width_mm": 915.0,
+          "row_pitch_mm": 1525.0,
+          "aisle_width_mm": 1220.0,
+          "first_row_mm": 3000.0,
+          "source": "ictdesign.dev planning default from design practice (6 ft by 18 in tables for two, 60 in front to front); no standard sets it; needs validation (#411)"
+        },
+        {
+          "id": "boardroom",
+          "path": "seating-and-access/boardroom",
+          "layout": "Boardroom (one table)",
+          "seat_width_mm": 760.0,
+          "row_pitch_mm": 0.0,
+          "aisle_width_mm": 0.0,
+          "first_row_mm": 2000.0,
+          "source": "ictdesign.dev planning default from design practice (30 in per person, 48 in table, 48 in from table edge to wall, so 24 in behind a 24 in chair); no standard sets it; needs validation (#411)"
+        },
+        {
+          "id": "u-shape",
+          "path": "seating-and-access/u-shape",
+          "layout": "U-shape (tables on three sides, open to the front)",
+          "seat_width_mm": 760.0,
+          "row_pitch_mm": 0.0,
+          "aisle_width_mm": 0.0,
+          "first_row_mm": 2500.0,
+          "source": "ictdesign.dev planning default from design practice (30 in per person, 18 in tables, 48 in from table edge to wall, so 24 in behind a 24 in chair); no standard sets it; needs validation (#411)"
+        },
+        {
+          "id": "cabaret",
+          "path": "seating-and-access/cabaret",
+          "layout": "Cabaret (round tables, front side open)",
+          "seat_width_mm": 610.0,
+          "row_pitch_mm": 3050.0,
+          "aisle_width_mm": 0.0,
+          "first_row_mm": 3000.0,
+          "source": "ictdesign.dev planning default from design practice (60 in rounds of six on a 10 ft grid, front quarter open); no standard sets it; needs validation (#411)"
+        }
+      ]
+    },
+    {
+      "name": "accessible",
+      "title": "Accessible seating by capacity",
+      "fields": [
+        {
+          "name": "capacity",
+          "label": "Seats",
+          "unit": ""
+        },
+        {
+          "name": "wheelchair_spaces",
+          "label": "Wheelchair spaces",
+          "unit": ""
+        },
+        {
+          "name": "companion_seats",
+          "label": "Companion seats",
+          "unit": ""
+        },
+        {
+          "name": "receivers",
+          "label": "Receivers",
+          "unit": ""
+        },
+        {
+          "name": "hearing_aid_receivers",
+          "label": "Hearing-aid compatible",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "25-seats",
+          "path": "seating-and-access/25-seats",
+          "capacity": 25,
+          "wheelchair_spaces": 1,
+          "companion_seats": 1,
+          "receivers": 2,
+          "hearing_aid_receivers": 2,
+          "source": "2010 ADA Standards for Accessible Design 219.3, 221.2.1.1 and 221.3; IBC 2021 Chapter 11; by reference (data/av_seating.toml)"
+        },
+        {
+          "id": "50-seats",
+          "path": "seating-and-access/50-seats",
+          "capacity": 50,
+          "wheelchair_spaces": 2,
+          "companion_seats": 2,
+          "receivers": 2,
+          "hearing_aid_receivers": 2,
+          "source": "2010 ADA Standards for Accessible Design 219.3, 221.2.1.1 and 221.3; IBC 2021 Chapter 11; by reference (data/av_seating.toml)"
+        },
+        {
+          "id": "100-seats",
+          "path": "seating-and-access/100-seats",
+          "capacity": 100,
+          "wheelchair_spaces": 4,
+          "companion_seats": 4,
+          "receivers": 4,
+          "hearing_aid_receivers": 1,
+          "source": "2010 ADA Standards for Accessible Design 219.3, 221.2.1.1 and 221.3; IBC 2021 Chapter 11; by reference (data/av_seating.toml)"
+        },
+        {
+          "id": "150-seats",
+          "path": "seating-and-access/150-seats",
+          "capacity": 150,
+          "wheelchair_spaces": 4,
+          "companion_seats": 4,
+          "receivers": 6,
+          "hearing_aid_receivers": 2,
+          "source": "2010 ADA Standards for Accessible Design 219.3, 221.2.1.1 and 221.3; IBC 2021 Chapter 11; by reference (data/av_seating.toml)"
+        },
+        {
+          "id": "300-seats",
+          "path": "seating-and-access/300-seats",
+          "capacity": 300,
+          "wheelchair_spaces": 5,
+          "companion_seats": 5,
+          "receivers": 12,
+          "hearing_aid_receivers": 3,
+          "source": "2010 ADA Standards for Accessible Design 219.3, 221.2.1.1 and 221.3; IBC 2021 Chapter 11; by reference (data/av_seating.toml)"
+        },
+        {
+          "id": "500-seats",
+          "path": "seating-and-access/500-seats",
+          "capacity": 500,
+          "wheelchair_spaces": 6,
+          "companion_seats": 6,
+          "receivers": 20,
+          "hearing_aid_receivers": 5,
+          "source": "2010 ADA Standards for Accessible Design 219.3, 221.2.1.1 and 221.3; IBC 2021 Chapter 11; by reference (data/av_seating.toml)"
+        },
+        {
+          "id": "1000-seats",
+          "path": "seating-and-access/1000-seats",
+          "capacity": 1000,
+          "wheelchair_spaces": 10,
+          "companion_seats": 10,
+          "receivers": 36,
+          "hearing_aid_receivers": 9,
+          "source": "2010 ADA Standards for Accessible Design 219.3, 221.2.1.1 and 221.3; IBC 2021 Chapter 11; by reference (data/av_seating.toml)"
+        },
+        {
+          "id": "2000-seats",
+          "path": "seating-and-access/2000-seats",
+          "capacity": 2000,
+          "wheelchair_spaces": 16,
+          "companion_seats": 16,
+          "receivers": 55,
+          "hearing_aid_receivers": 14,
+          "source": "2010 ADA Standards for Accessible Design 219.3, 221.2.1.1 and 221.3; IBC 2021 Chapter 11; by reference (data/av_seating.toml)"
+        }
+      ]
+    }
+  ]
+}
