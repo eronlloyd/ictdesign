@@ -207,6 +207,10 @@
     "revision": 1,
     "digest": "8ec8d81c29d475363757181baaa02050a487c35289cc371c3d7e1a618c152acb"
   },
+  "room-acoustics": {
+    "revision": 1,
+    "digest": "61d8201e6b33345138986ba69fae73b39ebfd3f73af68e7dcfdacf2f94e6a090"
+  },
   "seating-and-access": {
     "revision": 1,
     "digest": "5448fa7c621bc97bc9c0e4d97592dbf93e851831b45f14760b07e8b2c74552f2"

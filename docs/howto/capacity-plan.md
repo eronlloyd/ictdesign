@@ -1,3 +1,8 @@
+---
+index: 300
+summary: "IT load, power, cooling, floor loading and telecom rooms from one set of parameters, each with its owner and source, checked, viewed per discipline and compared between revisions."
+---
+
 # Keep a building's capacity plan in one file
 
 A building's capacity numbers (the IT load of each hall and row, rack density and weight,

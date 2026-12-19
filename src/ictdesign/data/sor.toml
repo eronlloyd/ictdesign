@@ -1647,3 +1647,11 @@ notes = "Wavetek files list LnkParams with size 0 and no bytes, not even the nam
 source = "bytes: wavetek-*"
 status = "provisional"
 evidence = ["wavetek-*: map-sum"]
+
+# [checks]: the numbers in this file that may be zero or negative, and why; every other
+# number must be positive (tests/test_data.py).
+[checks]
+zero = { offset = "a byte offset from the start of a block" }
+[checks.signed]
+scale = "a SOR field's scale factor carries the sign of its encoding"
+count_adjust = "a SOR group's count correction"
