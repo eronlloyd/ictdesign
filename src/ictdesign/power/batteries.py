@@ -48,7 +48,7 @@ from functools import cache
 from itertools import pairwise
 
 from .._compat import keywords
-from ..data import rows
+from ..data import by_slug
 from ..errors import ICTDesignError
 
 __all__ = ["BatteryError", "DischargeTable", "Battery", "temperature_factor", "aging_factor",
@@ -61,7 +61,7 @@ class BatteryError(ICTDesignError):
 
 @cache
 def _factors() -> dict[str, dict]:
-    return {r["slug"]: r for r in rows("ups", "factor")}
+    return by_slug("ups", "factor")
 
 
 def aging_factor() -> float:

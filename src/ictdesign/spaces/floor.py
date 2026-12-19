@@ -598,6 +598,7 @@ class Layout:
     entrance: list = field(default_factory=list)  # spaces.entrance conduits, cables, protectors
     enclosures: list = field(default_factory=list)  # cabling.enclosures: closures, TEs, ZDAs
     risers: list = field(default_factory=list)  # spaces.backbone.Riser
+    profile: str = ""  # a spaces.hall aisle profile, such as "ocp-ml"; "" checks none
 
     def ceiling(self, space: Space | None = None) -> float:
         """The clear height of ``space`` above the finished floor: its own ``ceiling_mm``, else
@@ -745,6 +746,10 @@ class Layout:
         from .hall import check_heights
 
         out += check_heights(self, names)
+        if self.profile:
+            from .hall import check_profile
+
+            out += check_profile(self, names=names)
         groups: dict[str, list[int]] = {}
         for i, p in enumerate(self.racks):
             if p.group:
