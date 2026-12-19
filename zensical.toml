@@ -333,6 +333,7 @@ nav = [
       { "schematic.rf" = "reference/schematic/rf.md" },
       { "schematic.schematic" = "reference/schematic/schematic.md" },
       { "schematic.telecom" = "reference/schematic/telecom.md" },
+      { "schematic.wiring" = "reference/schematic/wiring.md" },
     ] },
     { "Geometry" = [
       "reference/geometry/index.md",
@@ -384,6 +385,7 @@ nav = [
       { "circuits.toml" = "reference/data/circuits.md" },
       { "clearances.toml" = "reference/data/clearances.md" },
       { "components.toml" = "reference/data/components.md" },
+      { "conductor_colors.toml" = "reference/data/conductor_colors.md" },
       { "conductors.toml" = "reference/data/conductors.md" },
       { "connectors.toml" = "reference/data/connectors.md" },
       { "copper_cables.toml" = "reference/data/copper_cables.md" },
