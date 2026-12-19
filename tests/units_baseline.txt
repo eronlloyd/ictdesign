@@ -90,6 +90,7 @@ ictdesign.precision.at_least(minimum)
 ictdesign.precision.close(b)
 ictdesign.precision.close(eps)
 ictdesign.precision.within(eps)
+ictdesign.security.analysis.path_sheet(size)
 ictdesign.security.lighting.check(margin)
 ictdesign.security.lighting.mode(margin)
 ictdesign.security.recording.Recorder.disk_tb

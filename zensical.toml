@@ -261,6 +261,7 @@ nav = [
     { "Security" = [
       "reference/security/index.md",
       { "security.access" = "reference/security/access.md" },
+      { "security.analysis" = "reference/security/analysis.md" },
       { "security.coverage" = "reference/security/coverage.md" },
       { "security.doors" = "reference/security/doors.md" },
       { "security.egress" = "reference/security/egress.md" },
