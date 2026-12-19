@@ -260,6 +260,7 @@ nav = [
       { "security.egress" = "reference/security/egress.md" },
       { "security.fit" = "reference/security/fit.md" },
       { "security.lighting" = "reference/security/lighting.md" },
+      { "security.products" = "reference/security/products.md" },
       { "security.recording" = "reference/security/recording.md" },
       { "security.schedule" = "reference/security/schedule.md" },
       { "security.sheets" = "reference/security/sheets.md" },
