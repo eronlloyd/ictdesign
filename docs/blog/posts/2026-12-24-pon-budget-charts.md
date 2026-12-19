@@ -5,7 +5,7 @@ authors:
   - eronlloyd
 categories:
   - New features
-slug: pon-split-plans
+slug: pon-budget-charts
 description: "Check a PON port from the split plan to every ONT's power budget in one call, and draw the split plan and the budget charts that show it."
 tags:
   - network
