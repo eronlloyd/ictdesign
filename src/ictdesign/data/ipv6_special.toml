@@ -1,0 +1,72 @@
+# IPv6 address blocks a building or campus network meets: the special-purpose ones a plan
+# must not hand out as ordinary global addresses, and the scopes every host uses. Read by
+# ictdesign.network.subnet.ipv6_ranges.
+#
+# [[block]]: the block (prefix), what it is for (use) and the RFC that sets it aside. The IANA
+# IPv6 Special-Purpose Address Registry and the IPv6 Address Space registry list them; this
+# file keeps the ones a building or campus network meets, in address order. Cited, not quoted.
+
+[[block]]
+prefix = "::/128"
+use = "Unspecified"
+source = "RFC 4291, Section 2.5.2"
+
+[[block]]
+prefix = "::1/128"
+use = "Loopback"
+source = "RFC 4291, Section 2.5.3"
+
+[[block]]
+prefix = "::ffff:0:0/96"
+use = "IPv4-mapped addresses"
+source = "RFC 4291, Section 2.5.5.2"
+
+[[block]]
+prefix = "64:ff9b::/96"
+use = "IPv4/IPv6 translation (NAT64 well-known prefix)"
+source = "RFC 6052, Section 2.1"
+
+[[block]]
+prefix = "2000::/3"
+use = "Global unicast"
+source = "RFC 4291, Section 2.4; IANA IPv6 Address Space registry"
+
+[[block]]
+prefix = "2001:db8::/32"
+use = "Documentation"
+source = "RFC 3849"
+
+[[block]]
+prefix = "2002::/16"
+use = "6to4"
+source = "RFC 3056, Section 2"
+
+[[block]]
+prefix = "fc00::/7"
+use = "Unique local addresses (ULA; fd00::/8 in use)"
+source = "RFC 4193, Section 3.1"
+
+[[block]]
+prefix = "fe80::/10"
+use = "Link-local unicast"
+source = "RFC 4291, Section 2.5.6"
+
+[[block]]
+prefix = "ff00::/8"
+use = "Multicast"
+source = "RFC 4291, Section 2.7"
+
+[[block]]
+prefix = "ff02::1/128"
+use = "All nodes on the link"
+source = "RFC 4291, Section 2.7.1"
+
+[[block]]
+prefix = "ff02::2/128"
+use = "All routers on the link"
+source = "RFC 4291, Section 2.7.1"
+
+[[block]]
+prefix = "ff02::1:ff00:0/104"
+use = "Solicited-node multicast (neighbor discovery)"
+source = "RFC 4291, Section 2.7.1"

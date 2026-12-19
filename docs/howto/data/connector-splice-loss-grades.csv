@@ -1,0 +1,6 @@
+id,grade,mode,mean_db,max_db,source
+grade-b,B,single,0.12,0.25,"IEC 61753-1:2018 grades (IEC 61755 optical interface grades), as tabulated by Telegärtner, Fiber optic connector grades"
+grade-c,C,single,0.25,0.5,"IEC 61753-1:2018 grades, as tabulated by Telegärtner, Fiber optic connector grades"
+grade-d,D,single,0.5,1.0,"IEC 61753-1:2018 grades, as tabulated by Telegärtner, Fiber optic connector grades"
+grade-bm,Bm,multi,0.3,0.6,"IEC 61753-1:2018 grades, as tabulated by Telegärtner, Fiber optic connector grades"
+grade-cm,Cm,multi,0.5,1.0,"IEC 61753-1:2018 grades, as tabulated by Telegärtner, Fiber optic connector grades"
