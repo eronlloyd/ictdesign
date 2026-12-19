@@ -11,7 +11,8 @@ the Reference block of the navigation in ``zensical.toml``, between its markers.
 then run this again. It stages what it resolves and leaves the commit to you.
 
 Other generated files have their own scripts: ``scripts/docs_indexes.py`` (the how-to list
-on ``docs/howto/index.md``), ``scripts/docs_outputs.py`` and
+on ``docs/howto/index.md`` and the *Still to write* table on ``docs/blog/tags.md``),
+``scripts/docs_outputs.py`` and
 ``scripts/docs_images.py`` (docs drawings and data), ``scripts/refsheet_data.py`` (reference
 sheets), and ``ICTDESIGN_UPDATE_CONTRACTS=1 uv run pytest tests/test_contracts.py`` (contract
 snapshots); after taking either side of those, run the script named.

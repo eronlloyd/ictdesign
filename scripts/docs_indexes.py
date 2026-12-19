@@ -1,4 +1,5 @@
-"""Write the list of how-to guides on ``docs/howto/index.md`` from each guide's front matter.
+"""Write the list of how-to guides on ``docs/howto/index.md`` from each guide's front matter,
+and the *Still to write* table on ``docs/blog/tags.md`` from the posts' tags.
 
     uv run python scripts/docs_indexes.py          # write it
     uv run python scripts/docs_indexes.py --check  # exit 1 if it is out of date
@@ -15,6 +16,10 @@ guide edits only its own page:
 the guide's title, which is its first heading, or ``index_title`` when the list should name it
 otherwise. The list goes between the ``how-to list`` markers; the rest of the page is written
 by hand.
+
+The *Still to write* table lists every package that no published post is tagged with, and the
+post proposed for it from ``PROPOSED`` below; a package leaves the table with its first post,
+with no edit to the tags page.
 """
 
 import argparse
@@ -28,6 +33,18 @@ HOWTO = ROOT / "docs/howto"
 INDEX = HOWTO / "index.md"
 START = re.compile(r"<!-- how-to list: start[^>]*-->\n")
 END = "<!-- how-to list: end -->"
+
+
+TAGS = ROOT / "docs/blog/tags.md"
+POSTS = ROOT / "docs/blog/posts"
+PACKAGES_DIR = ROOT / "src/ictdesign"
+TAGS_START = "<!-- still to write: start (written by scripts/docs_indexes.py) -->\n"
+TAGS_END = "<!-- still to write: end -->"
+# The next post proposed for a package with none yet (the roadmap has the rest).
+PROPOSED = {
+    "geometry": "Cable cross-sections with `geometry.packing`",
+    "markups": "Comments that know what they point at: markups tied to sheets and parts (#445)",
+}
 
 
 class HowtoListError(Exception):
@@ -94,24 +111,62 @@ def page(text: str, found: list[tuple[int, str, str, str]]) -> str:
     return text[: m.end()] + block(found) + text[end:]
 
 
+def packages() -> list[str]:
+    """The library's packages, as posts tag them (the command line is ``cli``)."""
+    found = [p.name for p in PACKAGES_DIR.iterdir() if (p / "__init__.py").exists()]
+    return sorted(found + ["cli"])
+
+
+def tagged(folder: Path = POSTS) -> set[str]:
+    """The tags of every published post (one without ``draft: true``)."""
+    out: set[str] = set()
+    for post in folder.glob("*.md"):
+        head = post.read_text(encoding="utf-8").split("---")[1]
+        if re.search(r"^draft: true$", head, re.M) or "\ntags:\n" not in head:
+            continue
+        out |= set(re.findall(r"^  - (\S+)$", head.split("\ntags:\n")[1], re.M))
+    return out
+
+
+def still_to_write() -> str:
+    """The *Still to write* table: each package with no published post, and its proposal."""
+    rows = ["| Package | Post proposed |", "| --- | --- |"]
+    for name in sorted(set(packages()) - tagged()):
+        proposal = PROPOSED.get(name, "On the [roadmap](../roadmap.md#blog-posts)")
+        rows.append(f"| `{name}` | {proposal} |")
+    return "\n".join(rows) + "\n"
+
+
+def tags_page(text: str) -> str:
+    """The tags page with its *Still to write* table written again."""
+    start, end = text.find(TAGS_START), text.find(TAGS_END)
+    if start < 0 or end < 0:
+        raise HowtoListError(f"{TAGS.name} has no still-to-write markers.")
+    return text[: start + len(TAGS_START)] + "\n" + still_to_write() + "\n" + text[end:]
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true", help="report a stale list; write none")
     args = parser.parse_args(argv)
-    try:
-        text = INDEX.read_text(encoding="utf-8")
-        want = page(text, entries())
-    except HowtoListError as e:
-        print(e)
-        return 1
-    if want == text:
-        return 0
-    if args.check:
-        print(f"Out of date: {INDEX.relative_to(ROOT)}. Run: uv run python scripts/docs_indexes.py")
-        return 1
-    INDEX.write_text(want, encoding="utf-8")
-    print(f"Written: {INDEX.relative_to(ROOT)}")
-    return 0
+    stale = 0
+    for path, write in ((INDEX, lambda t: page(t, entries())), (TAGS, tags_page)):
+        try:
+            text = path.read_text(encoding="utf-8")
+            want = write(text)
+        except HowtoListError as e:
+            print(e)
+            return 1
+        if want == text:
+            continue
+        rel = path.relative_to(ROOT)
+        if args.check:
+            print(f"Out of date: {rel}. Run: uv run python scripts/docs_indexes.py")
+            stale = 1
+            continue
+        path.write_text(want, encoding="utf-8")
+        print(f"Written: {rel}")
+    return stale
 
 
 if __name__ == "__main__":
