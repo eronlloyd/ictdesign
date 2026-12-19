@@ -48,6 +48,7 @@ nav = [
     { "Model a telecom room in IFC" = "howto/ifc.md" },
     { "Coordinate a data hall in height" = "howto/hall-views.md" },
     { "Route cables through a data hall's trays" = "howto/tray-routing.md" },
+    { "Work with a pathway system" = "howto/pathway-systems.md" },
     { "Count what a room's trays are made of" = "howto/pathway-assemblies.md" },
     { "Check a wavelength across a ROADM network" = "howto/roadm-path.md" },
     { "Accept a fiber link from its OTDR traces" = "howto/otdr-acceptance.md" },

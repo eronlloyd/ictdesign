@@ -35,6 +35,9 @@ package covers.
 - [Route cables through a data hall's trays](tray-routing.md): each cable's route through the
   trays, the fill of every stretch, dense and overfilled trays found, the plan shaded by fill
   and a cable schedule.
+- [Work with a pathway system](pathway-systems.md): name a room's trays as systems, pick their
+  sections like a list, color the plan by system, keep routes inside one, write them to IFC as
+  distribution systems and edit them in place.
 - [Count what a room's trays are made of](pathway-assemblies.md): every straight section,
   fitting and support as an assembly of its parts, field-made or prefabricated turns, and one
   bill of materials drawn as a schedule.
