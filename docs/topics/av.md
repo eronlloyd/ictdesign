@@ -63,11 +63,13 @@ editions are not modeled yet.
   the room's drawings, with its devices on the plan and the elevation.
 - [Draw a section with lines of sight](../howto/section-views.md): eye heights and C-values
   over a raked floor, drawn in section.
-- Two reference sheets to print:
+- Three reference sheets to print:
   [*Display size from viewing distance*](../resources/index.md#display-size-from-viewing-distance-discas-at-a-glance),
-  the farthest viewer of each flat panel by DISCAS, and
+  the farthest viewer of each flat panel by DISCAS,
   [*Seating layouts and accessible seating*](../resources/index.md#seating-layouts-and-accessible-seating),
-  row clearances and the wheelchair spaces and receivers each capacity needs.
+  row clearances and the wheelchair spaces and receivers each capacity needs, and
+  [*Room acoustics at a glance*](../resources/index.md#room-acoustics-at-a-glance), the
+  reverberation each room type aims for, the absorption of common finishes and the STI they give.
 - The [API reference](../reference/av/index.md), module by module.
 
 ## What's next

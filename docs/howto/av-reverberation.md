@@ -122,5 +122,7 @@ speech level over the noise. With 15 dB of speech over the noise the room is goo
 
 The estimate follows the modulation transfer of a room's decay with noise, averaged over the
 bands. It leaves out the band weights and masking corrections of IEC 60268-16, so measure the
-room before relying on a value near a requirement. The [A/V topic guide](../topics/av.md)
-shows how acoustics fits with the rest of the room.
+room before relying on a value near a requirement. The reference sheet
+[*Room acoustics at a glance*](../resources/index.md#room-acoustics-at-a-glance) puts the room
+type targets, the finishes' coefficients and the STI estimate on one page, and the
+[A/V topic guide](../topics/av.md) shows how acoustics fits with the rest of the room.
