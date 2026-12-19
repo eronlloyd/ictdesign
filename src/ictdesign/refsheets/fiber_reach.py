@@ -134,6 +134,7 @@ def fiber_reach() -> ReferenceSheet:
     )  # fmt: skip
     return ReferenceSheet(
         slug="fiber-reach",
+        revision=2,  # labels stack over the shapes in the SVG and PDF
         title="Fiber reach: how far each Ethernet application goes",
         lede=(
             "Multimode reach falls as speed rises: above 10 Gb/s, OM4 carries "

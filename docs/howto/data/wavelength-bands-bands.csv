@@ -1,0 +1,7 @@
+id,band,name,lower_nm,upper_nm,cwdm_channels,source
+band-o,O,Original,1260.0,1360.0,5,"ITU-T G-series Supplement 39 spectral bands, by reference (optical.grid.BANDS)"
+band-e,E,Extended,1360.0,1460.0,5,"ITU-T G-series Supplement 39 spectral bands, by reference (optical.grid.BANDS)"
+band-s,S,Short,1460.0,1530.0,3,"ITU-T G-series Supplement 39 spectral bands, by reference (optical.grid.BANDS)"
+band-c,C,Conventional,1530.0,1565.0,2,"ITU-T G-series Supplement 39 spectral bands, by reference (optical.grid.BANDS)"
+band-l,L,Long,1565.0,1625.0,3,"ITU-T G-series Supplement 39 spectral bands, by reference (optical.grid.BANDS)"
+band-u,U,Ultra-long,1625.0,1675.0,0,"ITU-T G-series Supplement 39 spectral bands, by reference (optical.grid.BANDS)"
