@@ -72,6 +72,8 @@ directly. The [data topic guide](data.md) explains how sources are recorded.
 
 ## Learn more
 
+- [Size an IDF UPS from the closet's PoE budget](../howto/idf-ups.md): switches' PoE
+  budgets into a rack UPS, its runtime and the heat it leaves in the closet.
 - [Size a −48 V feed and its battery](../howto/dc-power.md): a worked DC plant, from feed to
   battery to failure analysis.
 - [Draw a single line diagram](../howto/schematics.md): DC, UPS and Class 4 one-lines, and

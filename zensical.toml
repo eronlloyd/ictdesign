@@ -53,6 +53,7 @@ nav = [
     { "Count what a room's trays are made of" = "howto/pathway-assemblies.md" },
     { "Check a wavelength across a ROADM network" = "howto/roadm-path.md" },
     { "Accept a fiber link from its OTDR traces" = "howto/otdr-acceptance.md" },
+    { "Size an IDF UPS from the closet's PoE budget" = "howto/idf-ups.md" },
     { "Size a −48 V feed and its battery" = "howto/dc-power.md" },
     { "Design a public safety DAS on one floor" = "howto/public-safety-das.md" },
     { "Size pathways for horizontal cables" = "howto/horizontal-pathways.md" },
