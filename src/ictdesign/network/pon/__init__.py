@@ -13,6 +13,9 @@
   units, take rate, growth, spares and distance (``plan_area``, ``plan_areas``)
 * ``reach``: each ONT's fiber distance and the limit that binds it first (fiber distance,
   logical reach or power budget), and the port's differential distance (``port_reach``)
+* ``testing``: the OTDR events to expect through the splitters from either end
+  (``otdr_events``), each ONT's power meter limits (``power_meter_limits``) and the
+  acceptance of the readings (``acceptance``); import it as ``network.pon.testing``
 * ``text``: an ODN as lines of text and back (``parse_odn``, ``diagnose_odn``,
   ``describe_odn``)
 * ``wavelengths``: wavelength plans for a shared fiber: each service's bands, clashes, the
@@ -20,7 +23,7 @@
 * ``tree``: a split plan as a graph (``gpon``) and the link attenuation to every ONT against
   a class (``ont_losses``)
 
-The names of all nine are importable from here, as ``network.pon.gpon`` always was.
+The names of the other nine are importable from here, as ``network.pon.gpon`` always was.
 """
 
 from .budget import LinkBudget, OntBudget, ont_budgets
