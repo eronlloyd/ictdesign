@@ -3,6 +3,8 @@
 * ``classes``: PON systems (GPON, XGS-PON) and their optical path loss classes, with the
   launch power, sensitivity, overload and path penalty of each direction, from
   ``data/pon.toml``
+* ``checks``: one review of a whole ODN, every analysis here as the library's ``Problem``
+  type (``check``)
 * ``budget``: the power budget of every ONT in both directions, the lowest and highest power
   each receiver sees against its sensitivity and overload (``ont_budgets``)
 * ``odn``: an ODN as built, with sites, balanced and unbalanced splitters, taps and spare legs
@@ -20,10 +22,11 @@
 * ``tree``: a split plan as a graph (``gpon``) and the link attenuation to every ONT against
   a class (``ont_losses``)
 
-The names of all nine are importable from here, as ``network.pon.gpon`` always was.
+The names of all ten are importable from here, as ``network.pon.gpon`` always was.
 """
 
 from .budget import LinkBudget, OntBudget, ont_budgets
+from .checks import check
 from .classes import (
     DifferentialDistance,
     Direction,
@@ -78,6 +81,7 @@ __all__ = [
     "WavelengthPlan",
     "cascaded",
     "centralized",
+    "check",
     "coexistence_element",
     "coexistence_elements",
     "describe_odn",
