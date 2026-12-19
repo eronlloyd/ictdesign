@@ -68,13 +68,15 @@ editions are not modeled yet.
   links, transport lengths and cable labels.
 - [Draw a section with lines of sight](../howto/section-views.md): eye heights and C-values
   over a raked floor, drawn in section.
-- Three reference sheets to print:
+- Four reference sheets to print:
   [*Display size from viewing distance*](../resources/index.md#display-size-from-viewing-distance-discas-at-a-glance),
   the farthest viewer of each flat panel by DISCAS,
   [*Seating layouts and accessible seating*](../resources/index.md#seating-layouts-and-accessible-seating),
-  row clearances and the wheelchair spaces and receivers each capacity needs, and
+  row clearances and the wheelchair spaces and receivers each capacity needs,
   [*Room acoustics at a glance*](../resources/index.md#room-acoustics-at-a-glance), the
-  reverberation each room type aims for, the absorption of common finishes and the STI they give.
+  reverberation each room type aims for, the absorption of common finishes and the STI they give,
+  and [*70 V and 100 V speaker lines*](../resources/index.md#70-v-and-100-v-speaker-lines), the
+  impedance of each tap, the longest run on each cable and how many taps a channel takes.
 - The [API reference](../reference/av/index.md), module by module.
 
 ## What's next

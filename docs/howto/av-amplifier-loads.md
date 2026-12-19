@@ -109,5 +109,7 @@ long runs go on a 70.7 or 100 V line.
 ![A loudspeaker zone schedule: Z1 Lobby on AMP-1 channel 1, a 70.7 V line, 16 loudspeakers, 64 W of a 120 W channel (53 %), 16 AWG Cu over 80 m losing 0.23 dB; Z2 Hall on channel 2, 14 loudspeakers, 56 W (47 %), 14 AWG over 120 m losing 0.19 dB; Z3 Stage on channel 3, low impedance, 2 loudspeakers at 4 ohm, 12 AWG over 20 m losing 0.44 dB](images/av-zone-schedule.svg)
 
 Cable sizes and the circuit class of a loudspeaker line follow NFPA 70 (NEC) Article 640 and
-the amplifier's listing. The [A/V topic guide](../topics/av.md) shows where loads fit with
-the rest of the room.
+the amplifier's listing. The reference sheet
+[*70 V and 100 V speaker lines*](../resources/index.md#70-v-and-100-v-speaker-lines) tabulates
+tap impedances, the longest run on each cable and channel loading, and the
+[A/V topic guide](../topics/av.md) shows where loads fit with the rest of the room.
