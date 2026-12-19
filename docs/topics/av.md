@@ -25,6 +25,7 @@ devices, and the drawings they appear in.
 | The image size for the farthest viewer by the DISCAS methods, viewing angles, mounting height, projector throw and image contrast | [`av.display`](../reference/av/display.md), from [`av_displays.toml`](../reference/data/av_displays.md) |
 | Eye heights row by row, C-values over the heads in front, the risers a rake needs, rows whose view is blocked, and the rows in section | [`av.sightlines`](../reference/av/sightlines.md) |
 | Scheduling and control panels, backboxes and floor boxes, where they go and their reach heights | [`av.devices`](../reference/av/devices.md), from [`av_devices.toml`](../reference/data/av_devices.md) |
+| Microphone pickup zones over the seats, the seats no microphone reaches, and gain before feedback | [`av.microphones`](../reference/av/microphones.md), from [`av_microphones.toml`](../reference/data/av_microphones.md) |
 | The room plan with its viewing areas, the seating chart, the display wall's elevation and the room schedule | [`av.drawings`](../reference/av/drawings.md) |
 
 Each check returns problems in the library's one `Problem` shape

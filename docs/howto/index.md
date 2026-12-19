@@ -116,6 +116,8 @@ package covers.
 - [Draw an A/V room's plan, seating chart, elevation and schedule](av-room-drawings.md): the
   room plan with seats, tables, displays, devices and the viewing area, the seating chart, the
   display wall's elevation, and the room schedule.
+- [Place microphones and check for feedback](av-microphones.md): pickup zones over the seats,
+  the seats no microphone reaches, and potential against needed acoustic gain.
 - [Draw equipment for a live page](live-equipment.md): ports and lights that change state,
   ports as connection points with connections checked, cords that hang to their length,
   device screens, and one part redrawn for a page to swap.
