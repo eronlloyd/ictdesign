@@ -10,8 +10,10 @@ from ictdesign.network.pon.osp import (
     Ont,
     SitePon,
     Splitter,
+    assignments,
     budgets,
     check,
+    ladder,
     odns,
     parse_feed,
     port_pathways,
@@ -168,3 +170,79 @@ def test_a_pon_problem_is_written_on_the_checks_layer():
     d = pathway_schematic(site, pon=pon)
     checks = [t.text for t in d.items if getattr(t, "style", "") == "psch-check"]
     assert any("both fed from SP-1/1" in c for c in checks)
+
+
+@pytest.mark.parametrize("direction", ["downstream", "upstream"])
+def test_the_ladder_adds_up_to_the_budget(direction):
+    site, pon = _site(), _pon()
+    b = budgets(site, pon)["ONT-1"]
+    steps = ladder(site, pon, "ONT-1", direction=direction)
+    assert steps[-1].total_db == pytest.approx(b.link(direction).max_loss_db)
+    assert sum(e.loss_db for e in steps) == pytest.approx(steps[-1].total_db)
+    kinds = [e.kind for e in steps]
+    # 3 splices on the run to Lab (one at the reel break at HH-2) and 2 on the feed
+    assert kinds.count("splice") == 5
+    assert kinds.count("splitter") == 1 and kinds[-1] == "margin"
+    assert kinds.count("connector") == 2 + 1 + 2 + 1  # OLT and ODF, splitter, terminal, ONT
+    breaks = [e for e in steps if e.label == "splice at a reel break"]
+    assert [(e.place, e.at_m) for e in breaks] == [("HH-2", 133.0 + 130.0)]
+    fiber = sum(e.length_m for e in steps if e.kind == "fiber")
+    assert fiber == pytest.approx(b.length_m)
+    assert steps[-1].at_m == pytest.approx(b.length_m)
+
+
+def test_the_ladder_names_an_unlit_ont():
+    site, pon = _site(), _pon()
+    with pytest.raises(PonError, match="no lit ONT"):
+        ladder(site, pon, "ONT-9")
+
+
+def test_assignments_take_fibers_in_port_order_with_tia_598_colors():
+    site, pon = _site(), _pon()
+    found = [(a.cable, a.fiber, a.color, a.part, a.a, a.b) for a in assignments(site, pon)]
+    assert found == [
+        ("F-1", 1, "Blue", "SP-1", "HQ", "FDH-1"),
+        ("F-2", 1, "Blue", "ONT-1", "FDH-1", "Lab"),
+        ("F-2", 2, "Orange", "ONT-2", "FDH-1", "HH-2"),
+    ]
+
+
+def test_check_finds_a_cable_with_too_few_fibers():
+    site, pon = _site(), _pon()
+    site.cables[1] = Placement("F-2", "drop-flat-12", ("D-4", "D-2", "D-3"))
+    pon.splitters[0] = Splitter("SP-1", "FDH-1", "OLT-1/1", ("F-1",), split="1:32")
+    pon.onts = [Ont(f"ONT-{k}", "HH-2", f"SP-1/{k}", ("F-2",)) for k in range(1, 14)]
+    found = check(site, pon)
+    assert [p.kind for p in found] == ["fibers"]
+    assert "F-2 has 12 fibers; ONT-13" in found[0].message
+    with pytest.raises(PonError, match="12 fibers"):
+        assignments(site, pon)
+
+
+def test_the_pon_diagrams_draw_on_their_layers():
+    from ictdesign.draw.sheets import Table
+    from ictdesign.network.pon.osp_views import (
+        assignment_diagram,
+        assignment_table,
+        loss_ladder,
+        pon_tree,
+    )
+
+    site, pon = _site(), _pon()
+    tree = pon_tree(site, pon)
+    texts = [t.text for t in tree.items if hasattr(t, "text")]
+    assert any(t.startswith("OLT-1/1 · XGS-PON N1 · 2 ONTs") for t in texts)
+    assert "30 outputs spare" in texts and "F-2 · 255 m" in texts
+    assert "ictdesign.dev" in tree.desc
+    assert {i.layer for i in tree.items} <= {"pon", "labels", "legend"}
+    with pytest.raises(PonError, match="lights no ODN"):
+        pon_tree(site, pon, port="OLT-1/9")
+    lad = loss_ladder(site, pon, "ONT-1")
+    total = budgets(site, pon)["ONT-1"].downstream.max_loss_db
+    assert f"{total:.2f} dB" in [t.text for t in lad.items if hasattr(t, "text")]
+    table = assignment_table(site, pon)
+    assert isinstance(table, Table) and len(table.rows) == 3
+    diagram = assignment_diagram(site, pon)
+    assert "F-2 · loose-tube-72 · 72 fibers · 2 used, 70 spare" in [
+        t.text for t in diagram.items if hasattr(t, "text")
+    ]

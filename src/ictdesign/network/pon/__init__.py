@@ -19,7 +19,11 @@
   coexistence elements that fit and their loss (``wavelength_plan``)
 * ``osp``: a PON defined on a site's outside plant, its OLTs, splitters and ONTs at the site's
   places and fed over its placed cables, with the ODNs and budgets that follow
-  (``SitePon``, ``odns``, ``budgets``); import it as ``network.pon.osp``
+  (``SitePon``, ``odns``, ``budgets``), each ONT's loss ladder (``ladder``) and the fiber each
+  run takes (``assignments``); import it as ``network.pon.osp``
+* ``osp_views``: diagrams of that PON: the tree of each OLT port (``pon_tree``), an ONT's loss
+  ladder (``loss_ladder``) and the fiber assignments (``assignment_diagram``); import it as
+  ``network.pon.osp_views``
 * ``tree``: a split plan as a graph (``gpon``) and the link attenuation to every ONT against
   a class (``ont_losses``)
 
