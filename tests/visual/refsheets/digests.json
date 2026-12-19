@@ -241,6 +241,14 @@
     "letter": "7fa1d649cc6b7a6c2cb51c5957dde2d9cea6d4b7554ea4d4e24e70c0170f7cbc",
     "a4": "0042518165747454b86f30607f91d06c072ebf82e2da6e1be5a27f683a266454"
   },
+  "ipv6-addressing": {
+    "letter-portrait": "425076c59c5f9e02ae99fcfc6b60027701b1b7c7c52249119239b49bb30702cc",
+    "a4-portrait": "b595a56a2dbdd7a114ff96342e51e6fc5d8415d481164e4aec819477463c4bd4"
+  },
+  "ipv6-addressing/slash-32": {
+    "letter": "105b5bc5b8afbd40f39d2073101cacaa8be4b3828699a324ef99c95699dcb9ae",
+    "a4": "ace15535d0faf7a6450e6c4fac3f2d6b54eb7b706459a2c53c685a87acd34a7d"
+  },
   "mpo-polarity": {
     "portrait": "550da24412f2574672293a3c9ff91e89fb9b938eb0138089d1a50343fb984ac4",
     "letter": "82bd2aa18a7fae739cbbbc94aebcf3f085fdb122d4f06a72fbc7f211175488b1",

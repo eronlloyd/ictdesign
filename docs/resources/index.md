@@ -657,6 +657,18 @@ The prefix length counts the network bits; the rest number the hosts. Each bit f
 - **Share:** [PNG, 1700 × 2200](sheets/ipv4-subnetting.png) · [SVG](sheets/ipv4-subnetting.svg)
 - **Data:** [JSON](../howto/data/ipv4-subnetting.json) · [Prefix lengths CSV](../howto/data/ipv4-subnetting-prefixes.csv) · [Special-purpose blocks CSV](../howto/data/ipv4-subnetting-blocks.csv)
 
+#### IPv6 addressing: the parts of an address, short forms, prefixes and blocks
+
+r1 · 1 page
+
+[![Worked example 2001:db8:acad:10::42/64: groups 2001, 0db8, acad, 0010, 0000, 0000, 0000, 0042; Routing prefix 48 bits; Subnet ID 16 bits; Interface ID 64 bits. Short forms: 2001:0db8:0000:0000:0000:ff00:0042:8329 is 2001:db8::ff00:42:8329; 2001:0db8:0000:0001:0000:0000:0000:0001 is 2001:db8:0:1::1; fe80:0000:0000:0000:0000:0000:0000:0001 is fe80::1; 0000:0000:0000:0000:0000:0000:0000:0001 is ::1; fd12:3456:789a:0001:0000:0000:0000:0000 is fd12:3456:789a:1::. Prefix sizes: /32, An ISP's or a large enterprise's allocation, 4,294,967,296, 2^96; /48, A site or campus, 65,536, 2^80; /56, A building, or a small site, 256, 2^72; /60, A home or a small office, 16, 2^68; /64, One LAN or VLAN (SLAAC needs it), 1, 2^64; /127, A point-to-point link, —, 2; /128, One host or loopback, —, 1. Blocks: ::/128 Unspecified; ::1/128 Loopback; ::ffff:0:0/96 IPv4-mapped addresses; 64:ff9b::/96 IPv4/IPv6 translation (NAT64 well-known prefix); 2000::/3 Global unicast; 2001:db8::/32 Documentation; 2002::/16 6to4; fc00::/7 Unique local addresses (ULA; fd00::/8 in use); fe80::/10 Link-local unicast; ff00::/8 Multicast; ff02::1/128 All nodes on the link; ff02::2/128 All routers on the link; ff02::1:ff00:0/104 Solicited-node multicast (neighbor discovery).](sheets/ipv6-addressing.png){ loading=lazy }](sheets/ipv6-addressing-letter-portrait.pdf)
+
+A 128-bit address in eight groups: a routing prefix, a subnet ID and a 64-bit interface ID, how to write it short, how many LANs each prefix holds, and the blocks a plan must know.
+
+- **Print:** [PDF, US Letter](sheets/ipv6-addressing-letter-portrait.pdf) · [PDF, ISO A4](sheets/ipv6-addressing-a4-portrait.pdf)
+- **Share:** [PNG, 1700 × 2200](sheets/ipv6-addressing.png) · [SVG](sheets/ipv6-addressing.svg)
+- **Data:** [JSON](../howto/data/ipv6-addressing.json) · [IPv6 prefix sizes CSV](../howto/data/ipv6-addressing-prefixes.csv) · [IPv6 blocks and scopes CSV](../howto/data/ipv6-addressing-blocks.csv)
+
 ### Standards and units
 
 #### TIA-606 identifiers: spaces, racks, panels, ports and cables
