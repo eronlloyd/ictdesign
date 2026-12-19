@@ -21,6 +21,11 @@ any other, and ``budgets`` gives every ONT's power budget against its OLT's clas
 finds what doesn't fit: a part at a place the site doesn't have, a feed that isn't there, a
 cable that doesn't pass both ends, an output or port used twice, a port past the OLT's count.
 
+``ladder`` lists every loss on an ONT's path in order, adding up to its budget;
+``assignments`` gives each run a fiber in every cable it rides, in TIA-598 colors; and
+``splice_plans`` joins those fibers in each closure: feed to splitter input, outputs to the
+runs they feed, one cable to the next. ``network.pon.osp_views`` draws them.
+
 >>> from ictdesign.cabling.osp import Closure, Placement
 >>> from ictdesign.pathways.structures import Structure
 >>> from ictdesign.pathways.underground import DuctRoute
@@ -58,12 +63,13 @@ from .classes import PonError, path_class
 from .odn import Odn
 
 if TYPE_CHECKING:
+    from ...cabling.splices import SplicePlan
     from ...optical.budget import LossItem
     from ...spaces.site import Site
 
 __all__ = ["Olt", "Splitter", "Ont", "SitePon", "Run", "Problem", "Event", "Assignment", "places",
            "parse_feed", "runs", "check", "odns", "budgets", "port_pathways", "ladder",
-           "assignments"]  # fmt: skip
+           "assignments", "splice_plans"]  # fmt: skip
 
 
 @dataclass(frozen=True, slots=True)
@@ -759,3 +765,146 @@ def _assign(site: Site, pon: SitePon) -> list[Assignment]:
             out.append(Assignment(cable, n, s.tube, s.tube_color, s.color, s.stripe, p.name,
                                   p.feed, a, b))  # fmt: skip
     return out
+
+
+def _piece(site: Site, cable: str, here: str, other: str) -> tuple[str, bool]:
+    """The name of the stretch of ``cable`` at ``here`` that runs toward ``other``, and whether
+    it arrives at ``here`` (in the cable's own order) rather than leaving it: a reel's name
+    where the cable breaks there or ends there, else the reel's name with the way it runs."""
+    from ...cabling.osp import marks, reels
+
+    p = _placement(site, cable)
+    at = [m.at for m in marks(site, p)]
+    rs = reels(site, p)
+    many = len(rs) > 1
+
+    def name(k: int) -> str:
+        return f"{cable} reel {rs[k].index}" if many else cable
+
+    i, j = at.index(here), at.index(other)
+    arrives = j < i
+    for k, r in enumerate(rs):
+        if arrives and r.b == here:
+            return name(k), True
+        if not arrives and r.a == here:
+            return name(k), False
+    k = next(k for k, r in enumerate(rs) if at.index(r.a) < i < at.index(r.b))
+    return f"{name(k)} toward {at[0] if arrives else at[-1]}", arrives
+
+
+def splice_plans(site: Site, pon: SitePon) -> dict[str, SplicePlan]:
+    """Every closure's splice plan with the PON's fibers joined in it: a feed fiber to its
+    splitter's input, each output to the fiber of the run it feeds, a run's fiber from one cable
+    to the next where it changes cables, and an ONT's fiber to its drop. Each cable whose reels
+    break there is spliced straight through as ``cabling.osp.splice_plan`` has it, but for the
+    fibers the PON cuts there; a cable the PON opens where it only passes through shows its
+    two stretches, named for the way each runs (``"F-1 toward Shop"``). The fibers are those of
+    ``assignments``.
+
+    Cables that arrive (in each cable's own order) are on the A side and those that leave on
+    the B side, with the splitters; a part spliced from both sides is listed on both, and
+    ``cabling.splices.splice_diagram`` draws on each face only what is spliced from it.
+
+    Parameters
+    ----------
+    site
+        A ``spaces.site.Site``.
+    pon
+        The PON on it.
+
+    Returns
+    -------
+    dict[str, SplicePlan]
+        By closure tag, in the site's order.
+
+    Raises
+    ------
+    PonError
+        The PON has a problem ``check`` finds.
+    """
+    found = assignments(site, pon)
+    fiber = {(a.part, a.cable, a.a): a.fiber for a in found}
+    first: dict[str, str] = {}
+    for c in site.closures:
+        first.setdefault(c.at, c.tag)
+    out: dict[str, SplicePlan] = {}
+    for closure in site.closures:
+        out[closure.tag] = _closure_plan(
+            site, pon, closure, fiber, first.get(closure.at) == closure.tag
+        )
+    return out
+
+
+def _closure_plan(site: Site, pon: SitePon, closure, fiber: dict, primary: bool) -> SplicePlan:
+    """One closure's plan for ``splice_plans``; the PON is joined only in the ``primary``
+    closure of its place."""
+    from ...cabling.osp import splice_plan as _plan
+    from ...cabling.splices import FiberCable, SplicePlan
+    from ...cabling.splices import Splitter as SpliceSplitter
+
+    named = pon.named()
+    x = closure.at
+    base = _plan(site, closure)
+    plan = SplicePlan([*base.a], [*base.b], tray_capacity=base.tray_capacity,
+                      name=base.name)  # fmt: skip
+    items = {i.name: i for i in (*base.a, *base.b)}
+    joins: list[tuple[str, int, str, int]] = []
+    cut: set[tuple[str, int]] = set()
+
+    def item(name: str, fibers: int, a_side: bool) -> str:
+        if name not in items:
+            items[name] = FiberCable(name, fibers)
+            (plan.a if a_side else plan.b).append(items[name])
+        return name
+
+    def end(cable: str, other: str, n: int) -> str:
+        name, arrives = _piece(site, cable, x, other)
+        cut.add((name, n))
+        return item(name, _placement(site, cable).type.fibers, arrives)
+
+    if primary:
+        for p in _order(pon):
+            feed = named[parse_feed(p.feed)[0]]
+            legs = _legs(site, p, feed.at)
+            ns = [fiber[p.name, c, a] for c, a, _ in legs]
+            for k, (cable, a, b) in enumerate(legs):
+                if b == x and k < len(legs) - 1:
+                    nxt, _, far = legs[k + 1]
+                    joins.append((end(cable, a, ns[k]), ns[k], end(nxt, far, ns[k + 1]),
+                                  ns[k + 1]))  # fmt: skip
+            if isinstance(feed, Splitter) and feed.at == x:
+                cable, _, far = legs[0]
+                sp = items.get(feed.name) or SpliceSplitter(feed.name, feed.outputs)
+                if feed.name not in items:
+                    items[feed.name] = sp
+                    plan.b.append(sp)
+                assert isinstance(sp, SpliceSplitter)
+                port = sp.output(parse_feed(p.feed)[1])
+                joins.append((feed.name, port, end(cable, far, ns[0]), ns[0]))
+            cable, near, _ = legs[-1]
+            if p.at == x and isinstance(p, Splitter):
+                sp = items.get(p.name) or SpliceSplitter(p.name, p.outputs)
+                if p.name not in items:
+                    items[p.name] = sp
+                    plan.b.append(sp)
+                assert isinstance(sp, SpliceSplitter)
+                joins.append((end(cable, near, ns[-1]), ns[-1], p.name, sp.input()))
+            elif p.at == x and isinstance(p, Ont):
+                drop = item(f"{p.name} drop", 1, False)
+                joins.append((end(cable, near, ns[-1]), ns[-1], drop, 1))
+    a_side = {i.name for i in plan.a}
+    b_side = {i.name for i in plan.b}
+    for u, nu, v, nv in joins:
+        if u in b_side and v in a_side and not (u in a_side and v in b_side):
+            u, nu, v, nv = v, nv, u, nu
+        if u not in a_side:
+            plan.a.append(items[u])
+            a_side.add(u)
+        if v not in b_side:
+            plan.b.append(items[v])
+            b_side.add(v)
+        plan.join(u, nu, v, nv)
+    for s in base.splices:
+        if (s.a_cable, s.a_fiber) not in cut and (s.b_cable, s.b_fiber) not in cut:
+            plan.join(s.a_cable, s.a_fiber, s.b_cable, s.b_fiber)
+    return plan
