@@ -148,6 +148,7 @@ def horizontal_pathways() -> ReferenceSheet:
     )  # fmt: skip
     return ReferenceSheet(
         slug="horizontal-pathways",
+        revision=2,  # labels stack over the shapes in the SVG and PDF
         title="Horizontal pathways: how many cables fit in a conduit",
         lede=(
             f"A conduit takes {fill_limit(1):.0%} of its area for one cable, {fill_limit(2):.0%} "
