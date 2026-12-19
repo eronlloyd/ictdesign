@@ -297,6 +297,21 @@ def test_every_sheets_body_stacks_over_the_page_background(s):
 
 
 @pytest.mark.parametrize("slug", list(SHEETS))
+def test_labels_stack_over_the_shapes_they_label(slug):
+    # Layer "data" isn't standard: undeclared, it stacked over "labels" and hid them in PDF.
+    s = sheet(slug)
+    for f in s.formats:
+        order: list[str] = []
+        todo = list(s.page(f).layer_tree())
+        while todo:  # depth first, in stacking order
+            n = todo.pop(0)
+            order.append(n.name)
+            todo[:0] = n.sublayers
+        if "data" in order and "labels" in order:
+            assert order.index("data") < order.index("labels"), (slug, f, order)
+
+
+@pytest.mark.parametrize("slug", list(SHEETS))
 def test_every_sheets_pdf_shows_its_body(slug, tmp_path):
     # The PNG writer draws in drawing order, so only the layered outputs (SVG, PDF) hid it.
     pytest.importorskip("reportlab")

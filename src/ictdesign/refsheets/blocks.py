@@ -19,6 +19,10 @@ from ..draw import Drawing, Group, Text, translate, wrap
 from ..draw.drawing import INK, MUTED, Layer
 from ..draw.transform import scale as scaled
 
+#: Declared first on every composed drawing: "data" isn't a standard layer, so undeclared it
+#: would stack after "labels" and hide the labels on it in the SVG and PDF.
+DATA_LAYERS: dict[str, Layer] = {"data": Layer(3, label="Data")}
+
 GAP_MM = 8.0
 FONT_MM = 3.6
 LINE = 1.35  # line pitch, in text sizes
@@ -111,10 +115,10 @@ def column(blocks: list[Block], gap: float = GAP_MM / 2) -> Block:
 def compose(rows: list[list[Block]], title: str, *, gap: float = GAP_MM,
             font: float = FONT_MM) -> Drawing:  # fmt: skip
     """The rows of blocks on one drawing: each row left to right, the rows top to bottom,
-    ``gap`` apart."""
+    ``gap`` apart. Layer "data" stacks under the standard annotation layers."""
     width = max(sum(b.width for b in r) + gap * (len(r) - 1) for r in rows)
     height = sum(max(b.height for b in r) for r in rows) + gap * (len(rows) - 1)
-    layers: dict[str, Layer] = {}
+    layers: dict[str, Layer] = dict(DATA_LAYERS)
     styles: dict = {}
     for r in rows:
         for b in r:
