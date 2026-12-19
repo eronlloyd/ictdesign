@@ -66,6 +66,7 @@ SIGNED = {
     ("sor", "count_adjust"): "a SOR group's count correction",
     ("rf_materials", "b"): "an ITU-R P.2040 frequency exponent",
     ("rf_materials", "d"): "an ITU-R P.2040 frequency exponent",
+    ("security_mounting", "from_top_mm"): "an item above the head of the opening is negative",
 }
 
 

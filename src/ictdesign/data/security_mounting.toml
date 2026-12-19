@@ -1,0 +1,177 @@
+# Where door hardware is drawn on a door elevation: the height of each category's item above
+# the finished floor and the part of the opening it goes on. Read by
+# ictdesign.security.elevations.
+#
+# [[mounting]]: one hardware category. on is where it goes: "hinge" (the leaf's hinge
+# edge), "latch" (the leaf's latch edge), "leaf" (across the leaf), "head" (the frame head,
+# latch side), "head-hinge" (the head, hinge side), "frame" (the latch jamb), or "wall"
+# (the wall beside the latch jamb, or above the head for an item with from_top_mm).
+# z_mm is the center of the item above the finished floor; from_top_mm, given instead,
+# measures down from the head of the opening (negative is above it). height_mm is how tall
+# it is drawn, and code the letters on its symbol.
+#
+# The heights are design practice, after DHI's recommended locations for architectural
+# hardware on standard steel doors and frames (cited by reference; the document's text is not
+# reproduced), within the 34 to 48 in (864 to 1219 mm) range for operable parts of the 2010
+# ADA Standards 404.2.7. Every row needs validation against the edition it cites.
+
+[[band]]
+slug = "operable"
+name = "Accessible hardware band"
+low_mm = 864
+high_mm = 1219
+source = "2010 ADA Standards 404.2.7 (operable parts 34 to 48 in above the finished floor); ICC A117.1-2017 404.2.7"
+needs_validation = true
+
+[[mounting]]
+category = "hinge"
+on = "hinge"
+from_top_mm = 178
+height_mm = 114
+code = "H"
+source = "DHI recommended locations (practice): top hinge 5 in from the head to its top, bottom hinge 10 in from the floor to its bottom, others equally spaced"
+needs_validation = true
+
+[[mounting]]
+category = "continuous-hinge"
+on = "hinge"
+z_mm = 1067
+height_mm = 2000
+code = "CH"
+source = "Practice: a continuous hinge runs the full height of the leaf"
+needs_validation = true
+
+[[mounting]]
+category = "power-transfer"
+on = "hinge"
+z_mm = 1500
+height_mm = 150
+code = "PT"
+source = "Practice: a power transfer between the hinges, near the lock height"
+needs_validation = true
+
+[[mounting]]
+category = "bored-lock"
+on = "latch"
+z_mm = 1016
+height_mm = 120
+code = "L"
+source = "DHI recommended locations (practice): lock and latch centerline 40 to 40-5/16 in above the floor; within 2010 ADA Standards 404.2.7"
+needs_validation = true
+
+[[mounting]]
+category = "mortise-lock"
+on = "latch"
+z_mm = 1016
+height_mm = 200
+code = "L"
+source = "DHI recommended locations (practice): lock centerline 40 to 40-5/16 in above the floor; within 2010 ADA Standards 404.2.7"
+needs_validation = true
+
+[[mounting]]
+category = "electrified-lock"
+on = "latch"
+z_mm = 1016
+height_mm = 200
+code = "EL"
+source = "DHI recommended locations (practice): lock centerline 40 to 40-5/16 in above the floor; within 2010 ADA Standards 404.2.7"
+needs_validation = true
+
+[[mounting]]
+category = "exit-device"
+on = "leaf"
+z_mm = 1016
+height_mm = 90
+code = "ED"
+source = "DHI recommended locations (practice): exit device touchpad centerline about 40 in above the floor; within 2010 ADA Standards 404.2.7"
+needs_validation = true
+
+[[mounting]]
+category = "electric-strike"
+on = "frame"
+z_mm = 1016
+height_mm = 200
+code = "ES"
+source = "Practice: the strike in the latch jamb at the lock's centerline"
+needs_validation = true
+
+[[mounting]]
+category = "electromagnetic-lock"
+on = "head"
+from_top_mm = -40
+height_mm = 70
+code = "ML"
+source = "Practice: an electromagnetic lock on the head of the frame, latch side"
+needs_validation = true
+
+[[mounting]]
+category = "push-pull"
+on = "latch"
+z_mm = 1067
+height_mm = 300
+code = "PP"
+source = "DHI recommended locations (practice): pull centerline about 42 in above the floor; within 2010 ADA Standards 404.2.7"
+needs_validation = true
+
+[[mounting]]
+category = "closer"
+on = "head-hinge"
+from_top_mm = 80
+height_mm = 70
+code = "CL"
+source = "Practice: a surface closer at the top of the leaf on its hinge side"
+needs_validation = true
+
+[[mounting]]
+category = "operator"
+on = "head-hinge"
+from_top_mm = -60
+height_mm = 110
+code = "OP"
+source = "Practice: a low energy operator on the head of the frame"
+needs_validation = true
+
+[[mounting]]
+category = "protective-plate"
+on = "leaf"
+z_mm = 127
+height_mm = 254
+code = "KP"
+source = "Practice: a 10 in kick plate at the bottom of the push side"
+needs_validation = true
+
+[[mounting]]
+category = "overhead-stop"
+on = "head"
+from_top_mm = 60
+height_mm = 40
+code = "OH"
+source = "Practice: an overhead stop or holder at the top of the leaf"
+needs_validation = true
+
+[[mounting]]
+category = "door-position-switch"
+on = "head"
+from_top_mm = 0
+height_mm = 60
+code = "DPS"
+source = "Practice: a door position switch in the head of the frame, latch side"
+needs_validation = true
+
+[[mounting]]
+category = "request-to-exit"
+on = "wall"
+from_top_mm = -250
+height_mm = 120
+code = "RX"
+source = "Practice: a request-to-exit motion sensor on the wall above the head, on the egress side"
+needs_validation = true
+
+[[mounting]]
+category = "manual-release"
+on = "wall"
+z_mm = 1016
+height_mm = 115
+code = "PB"
+source = "Practice: a push-to-exit button beside the latch jamb within the reach range of 2010 ADA Standards 308"
+needs_validation = true
