@@ -459,6 +459,15 @@
     "letter": "235bdbe65de85cd81482a06f3bb2c577b05250d125d6a4f859384ae25b7f782e",
     "a4": "cf09f250431dafc3d08d9f2f8cd6822282a7cbdd5ee2feed8ac984c273d60598"
   },
+  "room-acoustics": {
+    "wide": "61d8201e6b33345138986ba69fae73b39ebfd3f73af68e7dcfdacf2f94e6a090",
+    "letter": "70e1cc5c805e3c4a62a8bc56566c6c32a36c2509e0d759b01476238e028827a3",
+    "a4": "dbc35e6240917d5721c944d6180956201e6ede41cba748b53c45c84fee71e673"
+  },
+  "room-acoustics/huddle": {
+    "letter": "d5c04ddb69e731ff30b36ba6cb26bb369a2ab6899c2308b97a9b63d6d47848ee",
+    "a4": "07d039f36cbbf2fc4a2e149e87ed2d9aed3013196219f9951f10fc03dc02a563"
+  },
   "seating-and-access": {
     "wide": "5448fa7c621bc97bc9c0e4d97592dbf93e851831b45f14760b07e8b2c74552f2",
     "letter": "aa56b7de3faf4013a2ee9d89ee13cd5d4d9e6c60020dc7c8867c0804387dfe04",
@@ -476,6 +485,15 @@
   "spe-and-podl/class-0": {
     "letter": "a2b546fe74767f9af28e2f9176fbb90f2c0928225b87673803ce1b979efbaf2d",
     "a4": "8c5d0440ce8c633de44160bfdea85173b8863b1cebf62ac3b8746610e422f713"
+  },
+  "speaker-lines": {
+    "wide": "c8e4babc7f887ae842f35041ab8b019c530c1b1ac01f9149e14469c283066e9c",
+    "letter": "918aa19f6e6a75a8d19ce265bc4dec79f0280769f55ca7e0280003cc176cb9a9",
+    "a4": "7e68d8da8799e7836b109a8160f42303ecbd60d010ba740ec7066b36f638f94a"
+  },
+  "speaker-lines/70v-18-awg": {
+    "letter": "811447cb6390fe9f63d1aac64419fea74311f5488733a0b528621ef8690f01bf",
+    "a4": "76f13d1728b9b03e695a45b92e7327876c9a4fe8b8ec95d9293ea994e144f41c"
   },
   "split-plans": {
     "wide": "82a9b58c6c44d97a50c2ac42a4ff227237c1eef9717781a77b409509b66cc5f0",

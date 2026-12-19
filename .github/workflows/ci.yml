@@ -3,8 +3,17 @@ on:
   push:
     branches: [main, "release/**"]
   pull_request:
+  # Nightly on main, so the newest Python is tested at least daily (pull requests test 3.14).
+  schedule:
+    - cron: "41 5 * * *"
 permissions:
   contents: read
+# A new push to a pull request cancels its older runs, queued or running: only the newest commit
+# needs checking. Pushes to main and release/** are never canceled; one runs and the newest
+# waits (docs/contributing.md, "Merging a wave of pull requests").
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   lint:
     runs-on: ubuntu-latest
@@ -29,23 +38,52 @@ jobs:
       matrix:
         python: ["3.14", "3.15"]
     steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v7
+      # Pull requests test the oldest supported Python only; 3.15 runs on every push to main
+      # and release/** and nightly. "test (3.15)" is still a required check, so on a pull request
+      # the job reports success without testing until the ruleset drops it.
+      - if: github.event_name == 'pull_request' && matrix.python != '3.14'
+        run: echo "::notice::Python ${{ matrix.python }} is tested after merge, not on pull requests."
+      - if: github.event_name != 'pull_request' || matrix.python == '3.14'
+        uses: actions/checkout@v7
+      - if: github.event_name != 'pull_request' || matrix.python == '3.14'
+        uses: astral-sh/setup-uv@v7
         with:
           python-version: ${{ matrix.python }}
-      - run: uv sync --locked
+      - if: github.event_name != 'pull_request' || matrix.python == '3.14'
+        run: uv sync --locked
       # In parallel (pytest-xdist); the docs tests run in their own job below.
-      - run: uv run pytest -q -n auto --ignore-glob="tests/test_docs*.py" --ignore=tests/test_blog_titles.py --ignore=tests/test_markdown_lines.py
+      - if: github.event_name != 'pull_request' || matrix.python == '3.14'
+        run: uv run pytest -q -n auto --ignore-glob="tests/test_docs*.py" --ignore=tests/test_blog_titles.py --ignore=tests/test_markdown_lines.py
   docs-tests:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v7
+        with:
+          fetch-depth: 2  # on a pull request HEAD is the merge commit, HEAD^1 the base's tip
+      # A required check, so the job always runs and reports. A pull request that changes only
+      # changelog fragments or GitHub settings (other than this workflow) can't change what the
+      # docs tests see, and skips the steps below.
+      - id: scope
+        if: github.event_name == 'pull_request'
+        run: |
+          changed=$(git diff --name-only HEAD^1 HEAD)
+          printf '%s\n' "$changed"
+          if printf '%s\n' "$changed" | grep -vE '^(changelog\.d/|\.github/)' | grep -q . \
+             || printf '%s\n' "$changed" | grep -qx '.github/workflows/ci.yml'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Only changelog fragments or GitHub settings changed: docs tests skipped."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.scope.outputs.run != 'false'
+        uses: astral-sh/setup-uv@v7
         with:
           python-version: "3.14"
       # Every example in the docs runs, images are up to date, posts and links check out.
-      - run: uv sync --locked
-      - run: uv run pytest -q -n auto tests/test_docs.py tests/test_docs_preview.py tests/test_blog_titles.py tests/test_markdown_lines.py
+      - if: steps.scope.outputs.run != 'false'
+        run: uv sync --locked
+      - if: steps.scope.outputs.run != 'false'
+        run: uv run pytest -q -n auto tests/test_docs.py tests/test_docs_preview.py tests/test_blog_titles.py tests/test_markdown_lines.py
   build:
     runs-on: ubuntu-latest
     steps:

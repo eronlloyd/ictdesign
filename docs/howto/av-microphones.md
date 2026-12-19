@@ -1,3 +1,8 @@
+---
+index: 396
+summary: "pickup zones over the seats, the seats no microphone reaches, and potential against needed acoustic gain."
+---
+
 # Place microphones and check for feedback
 
 [`av.microphones`](../reference/av/microphones.md) works out which seats each microphone picks

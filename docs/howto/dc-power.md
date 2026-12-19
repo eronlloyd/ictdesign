@@ -1,3 +1,8 @@
+---
+index: 140
+summary: "rectifiers, a conductor and fuse for each feed checked against the voltage window, battery strings for a runtime, the plant's single line, and what a failure leaves."
+---
+
 # Size a −48 V feed and its battery
 
 A telecom room's optical line terminals, routers and DWDM shelves run on −48 V DC. The
