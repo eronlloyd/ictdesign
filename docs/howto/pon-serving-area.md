@@ -1,0 +1,200 @@
+# Plan and check an XGS-PON serving area
+
+This recipe plans the PON for a subdivision of 120 homes about 6 km from the central office.
+It chooses the split ratio from the homes, the take rate and the distance, builds one OLT
+port's optical distribution network (ODN) as a cabinet splitter and terminal splitters, and
+checks it in both directions: the power budget of every ONT, the return loss, the reach, and
+the wavelengths when the feeder fiber is shared with G-PON and an RF video overlay. Then it
+draws the split plan and charts every ONT against the class. Each step uses one module of
+[`network.pon`](../reference/network/pon.md).
+
+!!! warning "Planning values"
+
+    Class limits come from the ITU-T Recommendations cited in `data/pon.toml`, and splitter
+    losses from ITU-T G.671. The fiber backscatter in the return loss and the coexistence
+    element losses are typical planning values that need validation against the parts used.
+
+The [PON at a glance](../resources/index.md#pon-at-a-glance-wavelengths-loss-classes-and-a-split-worked) reference sheet puts the
+wavelengths and class windows used below on one page.
+
+## Choose the split
+
+[`network.pon.planner`](../reference/network/pon/planner.md) turns a serving area into a
+split ratio. Every home passed gets a splitter output, plus 10 % spare; the subscribers are
+the take rate of the homes plus growth. XGS-PON class N1 allows 14 to 29 dB, and the
+planner tries each ratio at the farthest home's distance:
+
+```pycon
+>>> from ictdesign.network.pon import plan_area
+>>> plan = plan_area("Maple Ridge", 120, distance_m=6000, take_rate_pct=60, growth_pct=10,
+...                  pon_class="xgs-pon-n1")
+>>> plan.subscribers, plan.outputs_needed, plan.chosen.split
+(80, 132, 32)
+>>> c = plan.chosen
+>>> c.splitters, c.olt_ports, round(c.fill_pct, 1)
+(5, (3, 5), 50.0)
+>>> plan.options[-1].why
+'Over the power budget: the path can lose 29.1 dB, over the class maximum of 29 dB.'
+
+```
+
+A 1:64 split would lose just over the class maximum at 6 km, so the area takes five 1:32
+splits: five OLT ports at most, three if the subscribers are packed onto the first splits.
+
+## Build one port's ODN
+
+[`network.pon.odn`](../reference/network/pon/odn.md) builds the plan as it is installed.
+Here each 1:32 is a 1:4 in a street cabinet 5.5 km out and four 1:8 terminals 400 m beyond,
+each 100 m of drop from its homes:
+
+```pycon
+>>> from ictdesign.network.pon import cascaded
+>>> odn = cascaded([4, 8], 5500, distribution_m=[400], drop_m=100)
+>>> odn.graph.nodes["s1-1"]["kind"], odn.graph.nodes["s2-1"]["kind"], odn.spare_legs()
+('cabinet', 'terminal', {})
+
+```
+
+## Check the budget both ways
+
+[`network.pon.budget`](../reference/network/pon/budget.md) gives each ONT's most and least
+loss, downstream at 1577 nm and upstream at 1270 nm, and the power each receiver sees:
+
+```pycon
+>>> from ictdesign.network.pon import ont_budgets
+>>> b = ont_budgets(odn.graph, pon_class="xgs-pon-n1")["ont-1"]
+>>> round(b.max_loss_db, 2), round(b.downstream.rx_min_dbm, 2)
+(27.42, -24.4)
+>>> round(b.downstream.sensitivity_margin_db, 2), round(b.upstream.sensitivity_margin_db, 2)
+(2.6, 1.58)
+>>> round(b.min_loss_db, 2), b.passes
+(13.6, False)
+
+```
+
+The worst case closes in both directions, with 1.6 dB to spare upstream. The least loss is the
+problem: with no fiber loss counted, the two splitters' G.671 minimum alone is under the
+class's 14 dB floor. [`network.pon.check`](../reference/network/pon/checks.md) runs every
+analysis at once and says what to change, as the library's
+[`Problem`](../reference/problems.md) type:
+
+```pycon
+>>> from collections import Counter
+>>> from ictdesign.network.pon import check
+>>> found = check(odn, pon_class="xgs-pon-n1")
+>>> Counter(p.kind for p in found)
+Counter({'overload': 64, 'attenuator': 32})
+>>> print(found[0].message)
+ont-1: the path can lose as little as 13.6 dB, under the class minimum of 14 dB: add an attenuator.
+
+```
+
+Counting the cable's lowest attenuation, 0.25 dB/km, the 6 km of fiber brings every path
+over the floor, and the port passes:
+
+```pycon
+>>> check(odn, pon_class="xgs-pon-n1", min_fiber_db_per_km=0.25)
+[]
+
+```
+
+Where the cable's figure is not known, plan the attenuator: a short feeder is where it bites.
+
+## Return loss and reach
+
+The check above includes them; each can be read on its own.
+[`network.pon.orl`](../reference/network/pon/orl.md) gives the return loss the OLT and each
+ONU see, against the class's 32 dB floor, and
+[`network.pon.reach`](../reference/network/pon/reach.md) names the limit that binds each ONT
+first:
+
+```pycon
+>>> from ictdesign.network.pon import odn_return_loss, port_reach
+>>> orl = odn_return_loss(odn.graph, pon_class="xgs-pon-n1")
+>>> round(orl.from_olt_db, 1), round(min(orl.from_onu_db.values()), 1), orl.min_orl_db
+(34.6, 47.6, 32.0)
+>>> reach = port_reach(odn.graph, pon_class="xgs-pon-n1")
+>>> ont = reach.onts["ont-1"]
+>>> ont.fiber_km, ont.limit, round(ont.spare_km, 2), reach.category.slug
+(6.0, 'power budget', 3.36, 'dd20')
+
+```
+
+The power budget, not the 20 km fiber distance, sets how much farther a home could be:
+3.4 km. Every home is the same distance out here, so the port fits DD20.
+
+## Draw the split plan
+
+[`network.pon.draw`](../reference/network/pon/draw.md) draws the port left to right, with each
+splitter's ratio, leg length and the most loss at its outputs, each ONT's length and most
+loss, and the worst ONT in red. The losses are downstream, at 1577 nm; give
+`direction="upstream"` for 1270 nm, where the fiber loses more (the 27.4 dB above):
+
+```pycon
+>>> from ictdesign.network.pon import split_plan
+>>> d = split_plan(odn, pon_class="xgs-pon-n1")
+>>> d.title
+'Split plan, XGS-PON class N1: worst ONT ont-1, 26.4 dB'
+
+```
+
+<!-- output: d as pon-split-plan.svg -->
+![The split plan of one XGS-PON port: the OLT, a 1:4 cabinet splitter 5500 m out at 10.8 dB, four 1:8 terminal splitters 400 m beyond at 22.7 dB, and 32 ONTs on 100 m drops at 26.4 dB, the first in red as the worst](images/pon-split-plan.svg)
+
+## Chart every ONT
+
+`budget_drawing` charts every ONT, in order of most loss, against the class window: the loss
+against 14 to 29 dB, then the power at the ONU downstream and at the OLT upstream against
+each receiver's sensitivity with the path penalty and its overload. With the cable's lowest
+attenuation counted, every line sits inside its window:
+
+```pycon
+>>> from ictdesign.network.pon import budget_drawing
+>>> chart = budget_drawing(odn, pon_class="xgs-pon-n1", min_fiber_db_per_km=0.25)
+>>> chart.title
+'Power budget per ONT, XGS-PON class N1'
+
+```
+
+<!-- output: chart as pon-budget-charts.svg -->
+![Three charts over 32 ONTs: the most loss near 27 dB and the least near 15 dB, between the class minimum of 14 dB and maximum of 29 dB; downstream receive power between the ONU's sensitivity and overload; upstream receive power between the OLT's sensitivity and overload](images/pon-budget-charts.svg)
+
+## Share a fiber with G-PON and video
+
+The feeder may also carry the existing G-PON and an RF video overlay.
+[`network.pon.wavelengths`](../reference/network/pon/wavelengths.md) collects each service's
+bands and finds a coexistence element with a port for each. G-PON's regular upstream band
+overlaps XGS-PON's, which the check reports when told the services:
+
+```pycon
+>>> [p.kind for p in check(odn, pon_class="xgs-pon-n1", min_fiber_db_per_km=0.25,
+...                        services=["gpon", "xgs-pon"])]
+['wavelengths', 'wavelengths']
+
+```
+
+So G-PON must use its reduced upstream band. Then the three services share the fiber through
+a WDM1r element, whose port losses go into each service's budget:
+
+```pycon
+>>> from ictdesign.network.pon import wavelength_plan
+>>> plan = wavelength_plan(["gpon", "xgs-pon", "video"], gpon_upstream="reduced")
+>>> plan.passes, [e.slug for e in plan.elements]
+(True, ['wdm1r-video-otdr'])
+>>> plan.loss_db("wdm1r-video-otdr")
+{'gpon': 1.0, 'xgs-pon': 1.5, 'video': 1.7}
+>>> print(plan.notes[0])
+G-PON ONUs need a wavelength blocking filter against the other services (G.984.5 clause 8).
+
+```
+
+The 1.5 dB the element takes from XGS-PON comes out of the 1.6 dB of upstream margin found
+above, so with it in the path the port is near its limit: give the element's data sheet loss
+to the budget as `other_loss_db`, or move the cabinet closer.
+
+## Learn more
+
+- [`network.pon`](../reference/network/pon.md): every module used here.
+- [PON at a glance](../resources/index.md#pon-at-a-glance-wavelengths-loss-classes-and-a-split-worked): the wavelengths and class
+  windows on one page.
+- [Network design](network.md): the other network recipes.
