@@ -103,3 +103,9 @@ overload_dbm = 3.0
 mhz = [50, 18000]
 source = "Responsivity from the quantum efficiency, η·q·λ/(h·c); efficiency and overload are typical planning values for InGaAs PIN receivers; needs the receiver's data sheet"
 needs_validation = true
+
+# [checks]: the numbers in this file that may be zero or negative, and why; every other
+# number must be positive (tests/test_data.py).
+[checks]
+zero = { wavelength_nm = "a CWDM class takes the link's channel" }
+signed = { rin_db_per_hz = "relative intensity noise is a level below the carrier" }
