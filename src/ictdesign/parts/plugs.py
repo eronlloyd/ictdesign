@@ -239,22 +239,40 @@ def _row_layout(positions: int) -> tuple[int, int]:
     return positions, 1
 
 
+def _angled(x: float, y: float, length: float, d: float, tilt: float) -> Polygon:
+    """A ferrule from the side, from ``x`` back ``length``, ``d`` across on ``y``, its end
+    face cut at ``tilt`` (the tangent of the polish angle): the top stands furthest out."""
+    run = d * tilt
+    return Polygon(((x, y - d / 2), (x + length, y - d / 2), (x + length, y + d / 2),
+                    (x + run, y + d / 2)), style="ferrule")  # fmt: skip
+
+
 @cache
 def plug_side(slug: str, tone: str = "") -> Component:
     """A plug from the side, mating face at x = 0 pointing left (-x), the boot to the right,
     ending at x = body_mm + boot_mm where the drawing's cable joins it; its center line on
-    y = 0. The cable is not part of the plug, so it can be drawn to any length or curve."""
+    y = 0. The cable is not part of the plug, so it can be drawn to any length or curve. With
+    the ``smf-apc`` tone the ferrule's end face is cut at the APC angle, to scale."""
     p = plug(slug)
     h, body, boot = p.housing_h_mm, p.body_mm, p.boot_mm
     items: list = []
-    # What stands out of the mating face.
+    # What stands out of the mating face. An APC end face is cut at its polish angle, to
+    # scale, falling away toward the bottom of the drawing.
+    tilt = math.tan(math.radians(polishes()["apc"].angle_deg)) if tone == "smf-apc" else 0.0
     if p.ferrule == "round":
         d = p.ferrule_mm
         # Seen from the side, ferrules side by side hide one another.
         for y in sorted({y for _, y in p.ferrule_offsets()}):
-            items.append(Rect(-2.2, y - d / 2, 3.2, d, rx=d * 0.2, style="ferrule"))
+            if tilt:
+                items.append(_angled(-2.2, y, 3.2, d, tilt))
+            else:
+                items.append(Rect(-2.2, y - d / 2, 3.2, d, rx=d * 0.2, style="ferrule"))
     elif p.ferrule == "mt":
-        items.append(Rect(-1.0, -p.ferrule_h_mm / 2, 2.0, p.ferrule_h_mm, style="ferrule"))
+        fh = p.ferrule_h_mm
+        if tilt:
+            items.append(_angled(-1.0, 0.0, 2.0, fh, tilt))
+        else:
+            items.append(Rect(-1.0, -fh / 2, 2.0, fh, style="ferrule"))
     elif p.ferrule == "pin":
         items.append(Rect(-3.0, -p.ferrule_mm / 2, 3.2, p.ferrule_mm, style="pin"))
     housing = f"housing-{tone or 'plain'}"

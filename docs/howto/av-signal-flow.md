@@ -1,3 +1,8 @@
+---
+index: 395
+summary: "ports by signal, links checked for direction, transport and length, and labels for both cable ends."
+---
+
 # Check an A/V system's signal flow and label its cables
 
 [`av.signal`](../reference/av/signal.md) holds an A/V system as devices with ports and the

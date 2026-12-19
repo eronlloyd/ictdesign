@@ -1,3 +1,8 @@
+---
+index: 90
+summary: "symbols of lines, fills, markers, generated geometry and effects, labels placed clear of each other, and style files that restyle any drawing by its data and color 3D model views and IFC files."
+---
+
 # Style drawings and models with style files
 
 A drawing says *what* each part is, and a style says *how* it looks. This guide covers both halves of the style engine. A `Style` can carry a symbol, a stack of layers drawn from the shape: lines, fills, markers, generated geometry and effects, much as a QGIS symbol draws a feature. A style file holds styles and renderers that pick each part's look from its data. You can save it, share it and apply it to any drawing, as a QGIS `.qml` file is applied to any layer. The same file also colors 3D model views and IFC files.

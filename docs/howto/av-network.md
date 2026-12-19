@@ -1,3 +1,8 @@
+---
+index: 399
+summary: "PoE from the A/V switch, addresses for the IP planner and the system as NetBox objects."
+---
+
 # Put an A/V system on the network
 
 An A/V system's microphones, cameras, panels and AV over IP endpoints are network devices.

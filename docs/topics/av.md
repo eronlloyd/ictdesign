@@ -25,6 +25,11 @@ devices, and the drawings they appear in.
 | The image size for the farthest viewer by the DISCAS methods, viewing angles, mounting height, projector throw and image contrast | [`av.display`](../reference/av/display.md), from [`av_displays.toml`](../reference/data/av_displays.md) |
 | Eye heights row by row, C-values over the heads in front, the risers a rake needs, rows whose view is blocked, and the rows in section | [`av.sightlines`](../reference/av/sightlines.md) |
 | Scheduling and control panels, backboxes and floor boxes, where they go and their reach heights | [`av.devices`](../reference/av/devices.md), from [`av_devices.toml`](../reference/data/av_devices.md) |
+| Ceiling loudspeakers spaced for coverage at ear height, the direct level each listener hears, how evenly a layout covers the room, and the coverage plot | [`av.audio`](../reference/av/audio.md), from [`av_speakers.toml`](../reference/data/av_speakers.md) |
+| Absorption from the finishes and the people, reverberation time by Sabine and Eyring in each octave band, background noise against the room type's target, a speech transmission index estimate, and the acoustic summary | [`av.acoustics`](../reference/av/acoustics.md), from [`av_acoustics.toml`](../reference/data/av_acoustics.md) |
+| Loudspeaker zones on constant-voltage and low-impedance amplifier channels, headroom, line loss and the zone schedule | [`av.loads`](../reference/av/loads.md), from [`av_amplifiers.toml`](../reference/data/av_amplifiers.md) |
+| Microphone pickup zones over the seats, the seats no microphone reaches, and gain before feedback | [`av.microphones`](../reference/av/microphones.md), from [`av_microphones.toml`](../reference/data/av_microphones.md) |
+| The seats each conference camera frames, windows in the picture, camera tilt and zoom close-ups | [`av.conferencing`](../reference/av/conferencing.md), from [`av_cameras.toml`](../reference/data/av_cameras.md) |
 | Devices with ports by signal type, links checked for signal, direction, transport and length, and cable labels for both ends | [`av.signal`](../reference/av/signal.md), from [`av_transport.toml`](../reference/data/av_transport.md) |
 | The head-end rack built from a signal graph, and the cable and device schedules | [`av.equipment`](../reference/av/equipment.md), from [`av_equipment.toml`](../reference/data/av_equipment.md) |
 | The PoE an A/V system draws from each network switch, its IP subnets and the system as NetBox objects | [`av.network`](../reference/av/network.md) |
@@ -63,6 +68,8 @@ editions are not modeled yet.
   room's flat panel and a lecture hall's projected image, the projector's throw and contrast.
 - [Draw an A/V room's plan, seating chart, elevation and schedule](../howto/av-room-drawings.md):
   the room's drawings, with its devices on the plan and the elevation.
+- [Frame a conference room's cameras](../howto/av-conference-cameras.md): the seats each
+  camera frames, and the windows and mounting heights that spoil the picture.
 - [Check an A/V system's signal flow and label its cables](../howto/av-signal-flow.md): ports,
   links, transport lengths and cable labels.
 - [Draw an A/V system's riser, rack and schedules](../howto/av-racks-and-schedules.md): the
@@ -71,11 +78,15 @@ editions are not modeled yet.
   addresses for the IP planner and NetBox objects.
 - [Draw a section with lines of sight](../howto/section-views.md): eye heights and C-values
   over a raked floor, drawn in section.
-- Two reference sheets to print:
+- Four reference sheets to print:
   [*Display size from viewing distance*](../resources/index.md#display-size-from-viewing-distance-discas-at-a-glance),
-  the farthest viewer of each flat panel by DISCAS, and
+  the farthest viewer of each flat panel by DISCAS,
   [*Seating layouts and accessible seating*](../resources/index.md#seating-layouts-and-accessible-seating),
-  row clearances and the wheelchair spaces and receivers each capacity needs.
+  row clearances and the wheelchair spaces and receivers each capacity needs,
+  [*Room acoustics at a glance*](../resources/index.md#room-acoustics-at-a-glance), the
+  reverberation each room type aims for, the absorption of common finishes and the STI they give,
+  and [*70 V and 100 V speaker lines*](../resources/index.md#70-v-and-100-v-speaker-lines), the
+  impedance of each tap, the longest run on each cable and how many taps a channel takes.
 - The [API reference](../reference/av/index.md), module by module.
 
 ## What's next
