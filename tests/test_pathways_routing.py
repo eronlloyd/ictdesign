@@ -358,3 +358,40 @@ def test_bend_and_drop_problems_carry_their_place(monkeypatch):
     a1 = next(p for p in lay.racks if p.rack.name == "A1").box_mm
     drop = next(p for p in plan.problems if p.kind == "drop")
     assert drop.at_mm == ((a1[0] + a1[2]) / 2, (a1[1] + a1[3]) / 2)
+
+
+def _trace(lay):
+    import json
+
+    from ictdesign.cabling.trace import loads
+
+    for i, p in enumerate(lay.racks):  # TRACE names racks by TIA-606 identifier
+        p.facility_id = f"AA{i + 1:02d}"
+    racks = [{"id": f"1DC.{p.facility_id}", "rack_type": CAB,
+              "devices": [{"name": f"PP-{p.rack.name}", "device_type": "patch-panel-24-1u",
+                           "position": 42},
+                          {"name": f"FE-{p.rack.name}", "device_type": "fiber-enclosure-1u",
+                           "position": 41}]}
+             for p in lay.racks]  # fmt: skip
+    conns = [{"a": [f"PP-{p.rack.name} rear 1"], "b": ["PP-MDA rear 1"],
+              "assembly": "cat6a-8p8c-3m"} for p in lay.racks[:2]]  # fmt: skip
+    conns.append({"a": ["FE-A1 rear MPO 1"], "b": ["FE-MDA rear MPO 1"],
+                  "assembly": "mpo12-trunk-om4-15m"})  # fmt: skip
+    conns.append({"a": ["PP-A1 front 1"], "b": ["FE-A1 front 1"], "assembly": "cat6a-8p8c-3m"})
+    return loads(json.dumps({"trace": "1.0", "racks": racks, "connections": conns}))
+
+
+def test_cables_from_a_trace_record():
+    from ictdesign.pathways.routing import cables_from_trace
+
+    lay = hall()
+    doc = _trace(lay)
+    with pytest.raises(RoutingError, match="multimode"):
+        cables_from_trace(doc, lay)
+    trunk = CableLine.custom(8.0, 1, label="OM4 trunk")
+    cables = cables_from_trace(doc, lay, lines={"multimode": trunk}, slack_m=3)
+    assert [c.name for c in cables] == [r["id"] for r in doc.schedule()[:3]]
+    assert [(c.a, c.b) for c in cables] == [(0, 12), (1, 12), (0, 12)]
+    assert cables[0].line.label == CableLine.of("cat6a", 1).label and cables[2].line is trunk
+    plan = route_cables(lay, cables)
+    assert plan.cable(cables[2].name).segments == plan.cable(cables[0].name).segments
