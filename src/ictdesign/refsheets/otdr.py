@@ -127,6 +127,23 @@ def picks(t: Trace) -> list[int]:
     return [0, 1, bend, len(events) - 1]
 
 
+def callouts(t: Trace) -> dict[int, str]:
+    """Each event of the 1310 nm trace named by what the design put there: the callouts on
+    the whole trace.
+
+    >>> callouts(traces()[1310])[2]
+    'Splice, 0.15 dB'
+    """
+    out = {}
+    for i, e in enumerate(t.events):
+        head = _what(t, i)[0].split(" at ")[0]
+        if i == len(t.events) - 1:
+            out[e.index] = f"{head}, {e.reflectance_db:g} dB reflection"
+        else:
+            out[e.index] = f"{head}, {e.loss_db:.2f} dB"
+    return out
+
+
 def otdr_drawing() -> Drawing:
     """The whole 1310 nm trace with the design above it and its event table, beside panels
     zoomed in on a connection, the splice, the bend at both wavelengths and the end, each with
@@ -134,8 +151,9 @@ def otdr_drawing() -> Drawing:
     ts = traces()
     t = ts[1310]
     whole = trace_drawing(t, expected=testing.otdr_events(link(), 1310), width_mm=WHOLE_W_MM,
-                          height_mm=WHOLE_H_MM, title="The whole trace at 1310 nm, and the "
-                          "instrument's event table")  # fmt: skip
+                          height_mm=WHOLE_H_MM, callouts=callouts(t),
+                          title="The whole trace at 1310 nm, and the instrument's event "
+                          "table")  # fmt: skip
     wx, wy, ww, _ = whole.view
     d = Drawing(units="mm", stroke=0.3, font=2.4, title="Reading an OTDR trace",
                 styles=dict(whole.styles))  # fmt: skip
