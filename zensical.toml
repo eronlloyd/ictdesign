@@ -64,6 +64,7 @@ nav = [
     { "Draw a logical network diagram" = "howto/network.md" },
     { "Plan a building's IP addresses" = "howto/ip-address-plan.md" },
     { "Schedule a building's door hardware" = "howto/door-hardware.md" },
+    { "Lock an egress door within the code" = "howto/egress-locks.md" },
     { "Cover a lobby with cameras" = "howto/camera-coverage.md" },
     { "Map a building's cross-connects" = "howto/cross-connect-map.md" },
     { "Draw a TRACE rack sheet" = "howto/rack-sheet.md" },

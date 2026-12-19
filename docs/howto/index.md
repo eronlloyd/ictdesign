@@ -74,6 +74,9 @@ package covers.
 - [Schedule a building's door hardware](door-hardware.md): openings and hardware sets that
   agree, egress and fire door checks, each door checked against the plan's swing, and the door
   plan, door schedule and hardware sets issued as sheets and CSV.
+- [Lock an egress door within the code](egress-locks.md): a magnetic lock released by a
+  sensor, delayed egress, panic hardware and a stair door that unlocks for re-entry, each
+  written as a hardware set and checked against the clause it rests on.
 - [Cover a lobby with cameras](camera-coverage.md): cameras chosen by their DORI distances,
   mounted and placed on the plan, coverage checked past a screen and drawn in bands, the light
   and the recorder's storage checked, and the camera schedule.
