@@ -492,10 +492,12 @@ tags:
 
 Tag a package only when the post shows it in code or drawings, not when it's just mentioned.
 [Posts by package](blog/tags.md) lists the posts under each tag, and a table of the packages
-still without one: take a package off that table when its first post goes up, and update the
-proposed next post for it on the [roadmap](roadmap.md#blog-posts). `tests/test_docs.py` checks
-that every post has a tag, that each tag is a package, and that every package has a post or is
-on the table; the build rejects a tag missing from `tags_allowed` in `zensical.toml`.
+still without one. `uv run python scripts/docs_indexes.py` writes that table from the
+published posts' tags, so a package leaves it with its first post and the tags page needs no
+edit; the post proposed for a package with none is in the script's `PROPOSED`, and the next post
+for every package is on the [roadmap](roadmap.md#blog-posts). `tests/test_docs.py` checks that
+every post has a tag, that each tag is a package, and that the table is up to date; the build
+rejects a tag missing from `tags_allowed` in `zensical.toml`.
 
 ### Living posts
 
