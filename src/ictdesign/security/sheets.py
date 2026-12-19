@@ -65,6 +65,8 @@ observation task, and, given ``recording.Stream``\\s, its bit rate and storage:
 C1,2560 x 1440,90,3,15,-45,1.2-4.9,4.9-10.1,10.1-20.4,20.4-51.2,6,1.94
 """
 
+from math import hypot
+
 from ..draw import Drawing
 from ..draw.drawing import standard_layers
 from ..draw.sheets import Column, Heading, Table
@@ -200,13 +202,30 @@ def door_plan(
     for o in openings:
         wall = by_number[o.wall]
         obstacles += [sw.box for sw in o.swings(wall)]
-        if not o.tag:
-            continue
-        at = o.tag_point(wall, inset_mm=-2 * tag_size)
-        tags.append(Tag(at, o.tag, layer="spaces/doors"))
-        if sets.get(o.tag):
-            tags.append(Tag(at, sets[o.tag], shape="hexagon", layer="spaces/doors"))
+        if o.tag:
+            at = o.tag_point(wall, inset_mm=-2 * tag_size)
+            tags.append(Tag(at, o.tag, layer="spaces/doors"))
     placed = place(tags, size=tag_size, obstacles=tuple(obstacles))
+    # Each set's hexagon goes beside its door's tag, on the far side from the door, so the door
+    # tag's leader never runs through it; the door tags and their leaders are obstacles.
+    taken = list(obstacles) + [p.box for p in placed]
+    for p in placed:
+        if p.leader:
+            (ax, ay), (cx, cy) = p.tag.at, p.center
+            taken.append((min(ax, cx), min(ay, cy), max(ax, cx), max(ay, cy)))
+    hexes: list[Tag] = []
+    for p in placed:
+        name = sets.get(p.tag.text)
+        if not name:
+            continue
+        (ax, ay), (cx, cy) = p.tag.at, p.center
+        dx, dy = cx - ax, cy - ay
+        n = hypot(dx, dy) or 1.0
+        ux, uy = (dx / n, dy / n) if p.leader else (0.0, 1.0)
+        step = p.half_w * 2 + tag_size * 0.4
+        hexes.append(Tag((cx + ux * step, cy + uy * step), name, shape="hexagon",
+                         layer="spaces/doors"))  # fmt: skip
+    placed += place(hexes, size=tag_size, obstacles=tuple(taken))
     d = Drawing(units="mm", title=title, layers=standard_layers("spaces", "labels"))
     d.add(*plan_shapes(room_walls, openings, wall_width=wall_width))
     d.add(*(s for p in placed for s in p.shapes()))

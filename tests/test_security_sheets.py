@@ -95,3 +95,23 @@ def test_camera_schedule_rows_bands_and_streams():
     assert rows[2][6] == ""
     assert rows[2][-2:] == ["", ""]
     assert rows[1][-1] == "1.94"
+
+
+def test_set_hexagon_sits_beyond_the_door_tag_clear_of_its_leader():
+    from ictdesign.draw.shapes import Line, Polygon
+
+    room = walls(rect(0, 0, 6000, 4500))
+    plan = [
+        WallOpening(4, 915, 2134, offset_mm=600, hinge="end", swing="in", tag="104A"),
+        WallOpening(1, 1830, 2134, leaves=2, hinge="end", swing="out", tag="104B"),
+    ]
+    d = door_plan(room, plan, _schedule())
+    hexes = [it for it in d.items if isinstance(it, Polygon)]
+    leaders = [it for it in d.items if isinstance(it, Line)]
+    assert hexes and leaders
+    for h in hexes:
+        xs, ys = [p[0] for p in h.points], [p[1] for p in h.points]
+        for ln in leaders:
+            for t in (i / 20 for i in range(21)):
+                x, y = ln.x1 + (ln.x2 - ln.x1) * t, ln.y1 + (ln.y2 - ln.y1) * t
+                assert not (min(xs) < x < max(xs) and min(ys) < y < max(ys))
