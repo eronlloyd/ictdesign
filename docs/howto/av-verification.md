@@ -1,3 +1,8 @@
+---
+index: 402
+summary: "the verification checklist in the D402.02 phases, design checks decided first, site results recorded."
+---
+
 # Verify an A/V room against its design
 
 [`av.verify`](../reference/av/verify.md) starts a room's verification checklist in the phases

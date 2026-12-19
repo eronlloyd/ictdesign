@@ -40,14 +40,20 @@ def code_rows() -> list[tuple[str, str, str, str]]:
     return out
 
 
+def ieee_pmds() -> list:
+    """The PMDs named in the IEEE 802.3 notation: MSA PMDs such as 100G-CWDM4 have names of
+    their own, which ``optical.ethernet.decode`` doesn't read."""
+    return [p for p in ethernet.pmds() if "BASE-" in p.name]
+
+
 def decoded_rows() -> list[tuple[str, ...]]:
-    """Each PMD in the library, decoded.
+    """Each IEEE 802.3 PMD in the library, decoded.
 
     >>> decoded_rows()[-1]
     ('800GBASE-DR8', '800G', 'DR', '8 × 100G', '16, MPO-16')
     """
     out: list[tuple[str, ...]] = []
-    for p in ethernet.pmds():
+    for p in ieee_pmds():
         n = ethernet.decode(p.name)
         lanes = f"{n.lanes} × {n.lane_gbps:g}G" if n.lanes > 1 else "1"
         if n.wavelengths > 1:
@@ -63,7 +69,7 @@ def decoded_table() -> DataTable:
     1
     """
     rows: list[Row] = []
-    for p in ethernet.pmds():
+    for p in ieee_pmds():
         n = ethernet.decode(p.name)
         rows.append({"id": p.slug, "name": p.name, "gbps": n.gbps, "code": n.code,
                      "meaning": n.meaning, "lanes": n.lanes, "wavelengths": n.wavelengths,
@@ -104,7 +110,7 @@ def names_drawing() -> Drawing:
     codes = Table("Reach codes after BASE-",
                   [Column("Code", 16), Column("Meaning", 70), Column("Medium", 36),
                    Column("Nominal", 20, "end")], code_rows(), size=FONT_MM)  # fmt: skip
-    decoded = Table("Every PMD in the library, decoded",
+    decoded = Table("Every IEEE 802.3 PMD in the library, decoded",
                     [Column("PMD", 38), Column("Rate", 16, "end"), Column("Code", 14),
                      Column("Lanes", 34), Column("Fibers, connector", 34)],
                     decoded_rows(), size=FONT_MM)  # fmt: skip
@@ -128,12 +134,13 @@ def transceiver_names() -> ReferenceSheet:
         f"The name {EXAMPLE} split into rate 400G, BASE-, code DR (data center reach, "
         "single-mode) and lanes 4. Table of codes: "
         + "; ".join(f"{a} {b}, {c}, nominal {d}" for a, b, c, d in code_rows())
-        + ". Table of every PMD decoded: "
+        + ". Table of every IEEE 802.3 PMD decoded: "
         + "; ".join(f"{r[0]}: {r[1]}, {r[2]}, lanes {r[3]}, fibers {r[4]}" for r in decoded_rows())
         + "."
     )
     return ReferenceSheet(
         slug="transceiver-names",
+        revision=2,  # r2: the PMDs added for transceivers; MSA names left out of the table
         title="Transceiver names decoded: SR, DR, FR, LR, ER, ZR, T",
         lede=(
             "An Ethernet module's name says what it does: the rate, then BASE-, then a code "

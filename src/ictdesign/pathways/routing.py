@@ -60,7 +60,8 @@ if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..spaces.routes import Route
 
 __all__ = ["Cable", "CablePlan", "Lane", "LaneFill", "Problem", "RoutedCable", "RoutingError",
-           "SegmentFill", "Stretch", "bend_radius", "fill_plan", "fit_bends",
+           "SegmentFill", "Stretch", "TRACE_LINES", "bend_radius", "cables_from_trace",
+           "fill_plan", "fit_bends",
            "route_cables"]  # fmt: skip
 
 DAM_PCT = 50.0  # a bundle deeper than this share of the tray's depth dams cables dropping out
@@ -417,6 +418,75 @@ def route_cables(layout, cables: Sequence[Cable], *, standard: str = "tia",
     problems += _bend_problems(routed, parts, layout, radius_kits or {})
     problems += _dams(routed, parts, layout, along_, lanes, dam_pct)
     return CablePlan(tuple(routed), tuple(fills), tuple(problems), standard, labels)
+
+
+# The cable each kind of TRACE connection is routed as, by its schedule media, unless the
+# designer gives another (``cables_from_trace(..., lines=)``): only copper has a premises cable
+# type in data/cables.toml, so fiber, twinax and active optical connections need one given.
+TRACE_LINES = {"copper": "cat6a"}
+
+
+def cables_from_trace(doc, layout, *, lines: Mapping[str, CableLine] | None = None,
+                      slack_m: float = 0.0) -> list[Cable]:  # fmt: skip
+    """The ``Cable``s to route for a TRACE record's connections between two racks of a layout.
+
+    Each data connection (``cabling.trace.Trace``; the power plane is left out) whose ends are
+    in two different racks becomes a ``Cable`` named by its TRACE identifier (its ``label``,
+    else ``AD02-42:MPO1 / AD03-42:MPO1``), from the rack of its first A-end port to the rack
+    of its first B-end port. A rack of the record is found in the layout by its identifier
+    (``1DC.AD02``, or ``AD02`` within the space) as a rack's name, grid location, TIA-606
+    identifier or facility ID. What the cable is comes from the connection's media in the
+    schedule (``copper``, ``single-mode``, ``multimode``, ``twinax``, ``active optical``):
+    ``lines`` maps a media to its ``CableLine`` (one cable), over ``TRACE_LINES``, which has
+    only Category 6A for copper; a fiber connection with no line given is an error, as the
+    library has no premises fiber cable type to assume. Cords within one rack are skipped.
+
+    Parameters
+    ----------
+    doc
+        The TRACE record (``cabling.trace.Trace``).
+    layout
+        The floor layout with the record's racks placed.
+    lines
+        The ``CableLine`` for each media, over the defaults.
+    slack_m
+        The slack at each end of every cable, in meters.
+
+    Returns
+    -------
+    list[Cable]
+        The cables, in the record's order.
+    """
+    from ..cabling.trace import is_power, port
+
+    given = {m: CableLine.of(t, 1) for m, t in TRACE_LINES.items()} | dict(lines or {})
+    rack_of = {p.name: r.id for r in doc.racks for p in r.devices}
+    rows = doc.schedule()
+    out = []
+    for i, c in enumerate(doc.connections):
+        if is_power(c) or not c.a or not c.b:
+            continue
+        a, b = rack_of.get(port(c.a[0]).device), rack_of.get(port(c.b[0]).device)
+        if a is None or b is None or a == b:
+            continue
+        media = rows[i]["media"]
+        if media not in given:
+            raise RoutingError(f"Connection {rows[i]['id']} is {media or 'of unknown media'}: "
+                               f"pass lines={{{media or 'media'!r}: CableLine...}} to say what "
+                               "cable it is.")  # fmt: skip
+        out.append(Cable(rows[i]["id"], _trace_rack(layout, a), _trace_rack(layout, b),
+                         given[media], slack_m=slack_m))  # fmt: skip
+    return out
+
+
+def _trace_rack(layout, rack_id: str) -> int:
+    """The layout's rack for a TRACE rack identifier, with or without its space."""
+    try:
+        return _rack(layout, rack_id)
+    except RoutingError:
+        if "." not in rack_id:
+            raise
+        return _rack(layout, rack_id.rpartition(".")[2])
 
 
 def _problems(c: Component, stretches: tuple[Stretch, ...], standard: str,

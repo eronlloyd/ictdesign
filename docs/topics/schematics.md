@@ -189,7 +189,10 @@ The network that runs over the cabling is drawn from
 switches tier by tier with their oversubscription and VLANs: see
 [draw a logical network diagram](../howto/network.md). The cables under it are mapped room to
 room from [`cabling.connections`](../reference/cabling/connections.md) with
-`models.from_plant`: see [map a building's cross-connects](../howto/cross-connect-map.md).
+`models.from_plant`: see [map a building's cross-connects](../howto/cross-connect-map.md). An A/V system's signal flow is drawn from
+[`av.signal`](../reference/av/signal.md) with `models.from_av_signal`, in the A/V symbols of
+[`schematic.av`](../reference/schematic/av.md): see
+[check an A/V system's signal flow](../howto/av-signal-flow.md#the-signal-flow-diagram).
 
 ## Line weights and CAD layers
 
