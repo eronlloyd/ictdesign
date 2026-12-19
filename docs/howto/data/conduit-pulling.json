@@ -1,0 +1,73 @@
+{
+  "sheet": "conduit-pulling",
+  "title": "Pulling cable through conduit: tension, bends and which end to feed",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.3",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.3",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "IEEE 1185 and cable makers' pulling guides, as pathways.pull applies them",
+    "data/cables.toml fiber-osp row"
+  ],
+  "verify": [
+    "IEEE 1185 pulling equations and the cable maker's limits"
+  ],
+  "tables": [
+    {
+      "name": "checks",
+      "title": "The pull checked at two sweep radii",
+      "fields": [
+        {
+          "name": "sweep_radius_m",
+          "label": "Sweep radius",
+          "unit": "m"
+        },
+        {
+          "name": "tension_pct",
+          "label": "Tension used",
+          "unit": "%"
+        },
+        {
+          "name": "bend_radius_pct",
+          "label": "Bend radius used",
+          "unit": "%"
+        },
+        {
+          "name": "governing",
+          "label": "Governs",
+          "unit": ""
+        },
+        {
+          "name": "passes",
+          "label": "Passes",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "sweep-300mm",
+          "path": "conduit-pulling/sweep-300mm",
+          "sweep_radius_m": 0.3,
+          "tension_pct": 0,
+          "bend_radius_pct": 52.7,
+          "governing": "bend radius",
+          "passes": true,
+          "source": "pathways.pull, with the cables.toml fiber-osp row"
+        },
+        {
+          "id": "sweep-150mm",
+          "path": "conduit-pulling/sweep-150mm",
+          "sweep_radius_m": 0.15,
+          "tension_pct": 0,
+          "bend_radius_pct": 105.3,
+          "governing": "bend radius",
+          "passes": false,
+          "source": "pathways.pull, with the cables.toml fiber-osp row"
+        }
+      ]
+    }
+  ]
+}
