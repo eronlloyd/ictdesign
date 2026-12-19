@@ -196,4 +196,4 @@ def test_a_node_attribute_named_like_a_meta_field_is_kept_as_data():
     d = topology(odn.graph, layout="tree", root="olt")
     metas = [g.items[0].meta for g in d.items if getattr(g, "items", None)]
     fdh = next(m for m in metas if m.id == "node-fdh-1")
-    assert fdh.kind == "node" and ("kind", "fdh") in fdh.data
+    assert fdh.kind == "node" and ("node_kind", "fdh") in fdh.data
