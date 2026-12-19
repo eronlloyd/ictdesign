@@ -64,6 +64,9 @@ ZERO = {
     ("security_access", "holding_w"): "a dry contact or a push button draws no power",
     ("security_access", "hours"): "UL 294 standby level I asks for no standby",
     ("rfof", "wavelength_nm"): "a CWDM class takes the link's channel",
+    ("security_intrusion", "range_m"): "a contact covers its opening only",
+    ("security_intrusion", "fov_deg"): "a contact covers its opening only",
+    ("security_intrusion", "current_a"): "a dry contact draws no power",
 }
 # Numbers that may be negative, and why.
 SIGNED = {
