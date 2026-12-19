@@ -418,6 +418,7 @@ nav = [
       { "podl.toml" = "reference/data/podl.md" },
       { "poe.toml" = "reference/data/poe.md" },
       { "pon.toml" = "reference/data/pon.md" },
+      { "power_systems.toml" = "reference/data/power_systems.md" },
       { "racks.toml" = "reference/data/racks.md" },
       { "rf_bands.toml" = "reference/data/rf_bands.md" },
       { "rf_cables.toml" = "reference/data/rf_cables.md" },

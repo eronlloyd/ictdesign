@@ -1,0 +1,79 @@
+# The ways an ICT design powers its equipment, side by side: what each is for, the cable it
+# runs on and the code or standard that governs it. Read by the "Power for ICT side by side"
+# reference sheet (refsheets.power_systems); the voltages and power of PoE, PoDL, Class 4 and
+# the DC plants come from their own modules (#324).
+#
+# [[system]]: one way to power equipment (slug), in the sheet's order: the cable it runs on,
+# what it typically powers, and what governs it.
+#
+# [[power_limited]]: an NEC power-limited class of DC source (Class 2 or 3): the highest
+# voltage (max_v, dry locations) and the most power (max_va) the source may give. NFPA 70 is
+# paid; the values are as the table is widely summarized (needs validation).
+
+[[system]]
+slug = "poe"
+name = "PoE (IEEE 802.3bt)"
+cable = "Category 5e or better, 4 pairs, bundles sized for heat"
+uses = "Access points, cameras, phones, lighting, small switches"
+governs = "IEEE 802.3 Clauses 33 and 145; NEC 725.144 bundles"
+source = "IEEE 802.3bt-2018 (Clause 145) and NFPA 70 (2023) 725.144, through copper.poe and power.poe; needs validation (#82)"
+
+[[system]]
+slug = "podl"
+name = "PoDL (single-pair Ethernet)"
+cable = "One pair, 18 AWG for the longest reach"
+uses = "Sensors, actuators and building controls on 10BASE-T1L"
+governs = "IEEE 802.3 Clause 104"
+source = "IEEE 802.3bu-2016 and 802.3cg-2019 (Clause 104), through power.podl; needs validation (#324)"
+
+[[system]]
+slug = "class-2"
+name = "NEC Class 2"
+cable = "CL2 power-limited cable"
+uses = "Low-voltage controls, access control, small DC loads"
+governs = "NEC Article 725, Chapter 9 Table 11(B)"
+source = "NFPA 70 (2023) Article 725 and Chapter 9 Table 11(B) (DC sources); needs validation (#324)"
+
+[[system]]
+slug = "class-3"
+name = "NEC Class 3"
+cable = "CL3 power-limited cable"
+uses = "Higher-voltage signaling and control, little used in ICT"
+governs = "NEC Article 725, Chapter 9 Table 11(B)"
+source = "NFPA 70 (2023) Article 725 and Chapter 9 Table 11(B) (DC sources); needs validation (#324)"
+
+[[system]]
+slug = "class-4"
+name = "NEC Class 4 (fault managed power)"
+cable = "CL4 cable, 24 to 6 AWG, often hybrid with fiber"
+uses = "Remote radios, small cells, DAS remotes, IDFs without local power"
+governs = "NEC Article 726; UL 1400-1 and -2"
+source = "NFPA 70 (2023) Article 726 and UL 1400-1 and -2, through power.fmp; needs validation (#324)"
+
+[[system]]
+slug = "dc-48v"
+name = "−48 V DC plant"
+cable = "Copper sized for a 1.5 V drop, fused at a BDFB"
+uses = "OLTs, routers, DWDM shelves in telecom rooms"
+governs = "ETSI EN 300 132-2; NEC Article 480 batteries"
+source = "ETSI EN 300 132-2 V2.6.1 (2019-04) and NFPA 70 (2023) Article 480, through power.dc; needs validation (#324)"
+
+[[system]]
+slug = "dc-380v"
+name = "380 V DC plant"
+cable = "Copper feeds to racks, fused or breakered"
+uses = "Data center racks and rows, fed without AC conversion"
+governs = "ETSI EN 300 132-3"
+source = "ETSI EN 300 132-3 V2.3.1 (2023-01), through power.dc; needs validation (#324)"
+
+[[power_limited]]
+slug = "class-2"
+max_v = 60
+max_va = 100
+source = "NFPA 70 (2023) Chapter 9 Table 11(B): a Class 2 DC source is at most 60 V in dry locations (30 V wet) and 100 VA; needs validation (#324)"
+
+[[power_limited]]
+slug = "class-3"
+max_v = 150
+max_va = 100
+source = "NFPA 70 (2023) Chapter 9 Table 11(B): a Class 3 DC source is over 60 V and at most 150 V, and 100 VA; needs validation (#324)"

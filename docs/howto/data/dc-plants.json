@@ -1,0 +1,395 @@
+{
+  "sheet": "dc-plants",
+  "title": "−48 V DC plants: windows, feeds and battery runtime",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.3",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.3",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "ETSI EN 300 132-2 V2.6.1 (2019-04), clauses 4.1 to 4.3, Tables 1 and 2: nominal -48 V at interface A, normal service range -40.5 to -57.0 V, abnormal steady state up to -60.0 V",
+    "ETSI EN 300 132-3 V2.3.1 (2023-01), Power supply interface at the input of ICT equipment, Part 3: up to 400 V DC, clauses 5.2 and 5.5, at interface A3: normal service range 260 to 400 V, over-voltage 400 to 410 V for 1 s (and up to 420 V for 10 ms); the standard fixes no single nominal (it gives 336 V for 168 lead-acid cells as an example), so 380 V is the name these systems go by",
+    "NEC 210.19(A) (continuous loads at 125 %)",
+    "NEC 110.14(C) and Table 310.16, through power.ampacity",
+    "NBS Handbook 100, Copper Wire Tables (1966), through power.conductors"
+  ],
+  "verify": [
+    "ETSI EN 300 132-2 and -3, and the battery maker's discharge data (#324)"
+  ],
+  "tables": [
+    {
+      "name": "windows",
+      "title": "Voltage windows and the plant",
+      "fields": [
+        {
+          "name": "name",
+          "label": "System",
+          "unit": ""
+        },
+        {
+          "name": "min_v",
+          "label": "Equipment lowest",
+          "unit": "V"
+        },
+        {
+          "name": "max_v",
+          "label": "Equipment highest",
+          "unit": "V"
+        },
+        {
+          "name": "abnormal_max_v",
+          "label": "Abnormal highest",
+          "unit": "V"
+        },
+        {
+          "name": "cells",
+          "label": "Cells",
+          "unit": ""
+        },
+        {
+          "name": "float_v",
+          "label": "Float",
+          "unit": "V"
+        },
+        {
+          "name": "eod_v",
+          "label": "End of discharge",
+          "unit": "V"
+        },
+        {
+          "name": "budget_v",
+          "label": "Feed may drop",
+          "unit": "V"
+        }
+      ],
+      "items": [
+        {
+          "id": "dc48v",
+          "path": "dc-plants/dc48v",
+          "name": "-48 V DC",
+          "min_v": 40.5,
+          "max_v": 57.0,
+          "abnormal_max_v": 60.0,
+          "cells": 24,
+          "float_v": 54.0,
+          "eod_v": 42.0,
+          "budget_v": 1.5,
+          "source": "ETSI EN 300 132-2 V2.6.1 (2019-04), clauses 4.1 to 4.3, Tables 1 and 2: nominal -48 V at interface A, normal service range -40.5 to -57.0 V, abnormal steady state up to -60.0 V"
+        },
+        {
+          "id": "dc380v",
+          "path": "dc-plants/dc380v",
+          "name": "380 V DC",
+          "min_v": 260.0,
+          "max_v": 400.0,
+          "abnormal_max_v": 410.0,
+          "cells": 168,
+          "float_v": 378.0,
+          "eod_v": 294.0,
+          "budget_v": 34.0,
+          "source": "ETSI EN 300 132-3 V2.3.1 (2023-01), Power supply interface at the input of ICT equipment, Part 3: up to 400 V DC, clauses 5.2 and 5.5, at interface A3: normal service range 260 to 400 V, over-voltage 400 to 410 V for 1 s (and up to 420 V for 10 ms); the standard fixes no single nominal (it gives 336 V for 168 lead-acid cells as an example), so 380 V is the name these systems go by"
+        }
+      ]
+    },
+    {
+      "name": "conductors",
+      "title": "Copper for a −48 V feed",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Feed",
+          "unit": ""
+        },
+        {
+          "name": "current_a",
+          "label": "Load",
+          "unit": "A"
+        },
+        {
+          "name": "length_m",
+          "label": "One-way length",
+          "unit": "m"
+        },
+        {
+          "name": "conductor",
+          "label": "Conductor",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "feed-10a-5m",
+          "path": "dc-plants/feed-10a-5m",
+          "name": "10 A over 5 m",
+          "current_a": 10,
+          "length_m": 5,
+          "conductor": "14 AWG",
+          "source": "power.ampacity.size_for (NEC 210.19(A), 110.14(C)) and power.conductors.voltage_drop_v at 20 °C"
+        },
+        {
+          "id": "feed-10a-10m",
+          "path": "dc-plants/feed-10a-10m",
+          "name": "10 A over 10 m",
+          "current_a": 10,
+          "length_m": 10,
+          "conductor": "12 AWG",
+          "source": "power.ampacity.size_for (NEC 210.19(A), 110.14(C)) and power.conductors.voltage_drop_v at 20 °C"
+        },
+        {
+          "id": "feed-10a-15m",
+          "path": "dc-plants/feed-10a-15m",
+          "name": "10 A over 15 m",
+          "current_a": 10,
+          "length_m": 15,
+          "conductor": "10 AWG",
+          "source": "power.ampacity.size_for (NEC 210.19(A), 110.14(C)) and power.conductors.voltage_drop_v at 20 °C"
+        },
+        {
+          "id": "feed-10a-25m",
+          "path": "dc-plants/feed-10a-25m",
+          "name": "10 A over 25 m",
+          "current_a": 10,
+          "length_m": 25,
+          "conductor": "8 AWG",
+          "source": "power.ampacity.size_for (NEC 210.19(A), 110.14(C)) and power.conductors.voltage_drop_v at 20 °C"
+        },
+        {
+          "id": "feed-10a-40m",
+          "path": "dc-plants/feed-10a-40m",
+          "name": "10 A over 40 m",
+          "current_a": 10,
+          "length_m": 40,
+          "conductor": "6 AWG",
+          "source": "power.ampacity.size_for (NEC 210.19(A), 110.14(C)) and power.conductors.voltage_drop_v at 20 °C"
+        },
+        {
+          "id": "feed-20a-5m",
+          "path": "dc-plants/feed-20a-5m",
+          "name": "20 A over 5 m",
+          "current_a": 20,
+          "length_m": 5,
+          "conductor": "10 AWG",
+          "source": "power.ampacity.size_for (NEC 210.19(A), 110.14(C)) and power.conductors.voltage_drop_v at 20 °C"
+        },
+        {
+          "id": "feed-20a-10m",
+          "path": "dc-plants/feed-20a-10m",
+          "name": "20 A over 10 m",
+          "current_a": 20,
+          "length_m": 10,
+          "conductor": "10 AWG",
+          "source": "power.ampacity.size_for (NEC 210.19(A), 110.14(C)) and power.conductors.voltage_drop_v at 20 °C"
+        },
+        {
+          "id": "feed-20a-15m",
+          "path": "dc-plants/feed-20a-15m",
+          "name": "20 A over 15 m",
+          "current_a": 20,
+          "length_m": 15,
+          "conductor": "8 AWG",
+          "source": "power.ampacity.size_for (NEC 210.19(A), 110.14(C)) and power.conductors.voltage_drop_v at 20 °C"
+        },
+        {
+          "id": "feed-20a-25m",
+          "path": "dc-plants/feed-20a-25m",
+          "name": "20 A over 25 m",
+          "current_a": 20,
+          "length_m": 25,
+          "conductor": "6 AWG",
+          "source": "power.ampacity.size_for (NEC 210.19(A), 110.14(C)) and power.conductors.voltage_drop_v at 20 °C"
+        },
+        {
+          "id": "feed-20a-40m",
+          "path": "dc-plants/feed-20a-40m",
+          "name": "20 A over 40 m",
+          "current_a": 20,
+          "length_m": 40,
+          "conductor": "4 AWG",
+          "source": "power.ampacity.size_for (NEC 210.19(A), 110.14(C)) and power.conductors.voltage_drop_v at 20 °C"
+        },
+        {
+          "id": "feed-30a-5m",
+          "path": "dc-plants/feed-30a-5m",
+          "name": "30 A over 5 m",
+          "current_a": 30,
+          "length_m": 5,
+          "conductor": "8 AWG",
+          "source": "power.ampacity.size_for (NEC 210.19(A), 110.14(C)) and power.conductors.voltage_drop_v at 20 °C"
+        },
+        {
+          "id": "feed-30a-10m",
+          "path": "dc-plants/feed-30a-10m",
+          "name": "30 A over 10 m",
+          "current_a": 30,
+          "length_m": 10,
+          "conductor": "8 AWG",
+          "source": "power.ampacity.size_for (NEC 210.19(A), 110.14(C)) and power.conductors.voltage_drop_v at 20 °C"
+        },
+        {
+          "id": "feed-30a-15m",
+          "path": "dc-plants/feed-30a-15m",
+          "name": "30 A over 15 m",
+          "current_a": 30,
+          "length_m": 15,
+          "conductor": "6 AWG",
+          "source": "power.ampacity.size_for (NEC 210.19(A), 110.14(C)) and power.conductors.voltage_drop_v at 20 °C"
+        },
+        {
+          "id": "feed-30a-25m",
+          "path": "dc-plants/feed-30a-25m",
+          "name": "30 A over 25 m",
+          "current_a": 30,
+          "length_m": 25,
+          "conductor": "4 AWG",
+          "source": "power.ampacity.size_for (NEC 210.19(A), 110.14(C)) and power.conductors.voltage_drop_v at 20 °C"
+        },
+        {
+          "id": "feed-30a-40m",
+          "path": "dc-plants/feed-30a-40m",
+          "name": "30 A over 40 m",
+          "current_a": 30,
+          "length_m": 40,
+          "conductor": "2 AWG",
+          "source": "power.ampacity.size_for (NEC 210.19(A), 110.14(C)) and power.conductors.voltage_drop_v at 20 °C"
+        },
+        {
+          "id": "feed-50a-5m",
+          "path": "dc-plants/feed-50a-5m",
+          "name": "50 A over 5 m",
+          "current_a": 50,
+          "length_m": 5,
+          "conductor": "4 AWG",
+          "source": "power.ampacity.size_for (NEC 210.19(A), 110.14(C)) and power.conductors.voltage_drop_v at 20 °C"
+        },
+        {
+          "id": "feed-50a-10m",
+          "path": "dc-plants/feed-50a-10m",
+          "name": "50 A over 10 m",
+          "current_a": 50,
+          "length_m": 10,
+          "conductor": "4 AWG",
+          "source": "power.ampacity.size_for (NEC 210.19(A), 110.14(C)) and power.conductors.voltage_drop_v at 20 °C"
+        },
+        {
+          "id": "feed-50a-15m",
+          "path": "dc-plants/feed-50a-15m",
+          "name": "50 A over 15 m",
+          "current_a": 50,
+          "length_m": 15,
+          "conductor": "4 AWG",
+          "source": "power.ampacity.size_for (NEC 210.19(A), 110.14(C)) and power.conductors.voltage_drop_v at 20 °C"
+        },
+        {
+          "id": "feed-50a-25m",
+          "path": "dc-plants/feed-50a-25m",
+          "name": "50 A over 25 m",
+          "current_a": 50,
+          "length_m": 25,
+          "conductor": "2 AWG",
+          "source": "power.ampacity.size_for (NEC 210.19(A), 110.14(C)) and power.conductors.voltage_drop_v at 20 °C"
+        },
+        {
+          "id": "feed-50a-40m",
+          "path": "dc-plants/feed-50a-40m",
+          "name": "50 A over 40 m",
+          "current_a": 50,
+          "length_m": 40,
+          "conductor": "1/0 AWG",
+          "source": "power.ampacity.size_for (NEC 210.19(A), 110.14(C)) and power.conductors.voltage_drop_v at 20 °C"
+        },
+        {
+          "id": "feed-80a-5m",
+          "path": "dc-plants/feed-80a-5m",
+          "name": "80 A over 5 m",
+          "current_a": 80,
+          "length_m": 5,
+          "conductor": "1 AWG",
+          "source": "power.ampacity.size_for (NEC 210.19(A), 110.14(C)) and power.conductors.voltage_drop_v at 20 °C"
+        },
+        {
+          "id": "feed-80a-10m",
+          "path": "dc-plants/feed-80a-10m",
+          "name": "80 A over 10 m",
+          "current_a": 80,
+          "length_m": 10,
+          "conductor": "1 AWG",
+          "source": "power.ampacity.size_for (NEC 210.19(A), 110.14(C)) and power.conductors.voltage_drop_v at 20 °C"
+        },
+        {
+          "id": "feed-80a-15m",
+          "path": "dc-plants/feed-80a-15m",
+          "name": "80 A over 15 m",
+          "current_a": 80,
+          "length_m": 15,
+          "conductor": "1 AWG",
+          "source": "power.ampacity.size_for (NEC 210.19(A), 110.14(C)) and power.conductors.voltage_drop_v at 20 °C"
+        },
+        {
+          "id": "feed-80a-25m",
+          "path": "dc-plants/feed-80a-25m",
+          "name": "80 A over 25 m",
+          "current_a": 80,
+          "length_m": 25,
+          "conductor": "1/0 AWG",
+          "source": "power.ampacity.size_for (NEC 210.19(A), 110.14(C)) and power.conductors.voltage_drop_v at 20 °C"
+        },
+        {
+          "id": "feed-80a-40m",
+          "path": "dc-plants/feed-80a-40m",
+          "name": "80 A over 40 m",
+          "current_a": 80,
+          "length_m": 40,
+          "conductor": "3/0 AWG",
+          "source": "power.ampacity.size_for (NEC 210.19(A), 110.14(C)) and power.conductors.voltage_drop_v at 20 °C"
+        },
+        {
+          "id": "feed-100a-5m",
+          "path": "dc-plants/feed-100a-5m",
+          "name": "100 A over 5 m",
+          "current_a": 100,
+          "length_m": 5,
+          "conductor": "1/0 AWG",
+          "source": "power.ampacity.size_for (NEC 210.19(A), 110.14(C)) and power.conductors.voltage_drop_v at 20 °C"
+        },
+        {
+          "id": "feed-100a-10m",
+          "path": "dc-plants/feed-100a-10m",
+          "name": "100 A over 10 m",
+          "current_a": 100,
+          "length_m": 10,
+          "conductor": "1/0 AWG",
+          "source": "power.ampacity.size_for (NEC 210.19(A), 110.14(C)) and power.conductors.voltage_drop_v at 20 °C"
+        },
+        {
+          "id": "feed-100a-15m",
+          "path": "dc-plants/feed-100a-15m",
+          "name": "100 A over 15 m",
+          "current_a": 100,
+          "length_m": 15,
+          "conductor": "1/0 AWG",
+          "source": "power.ampacity.size_for (NEC 210.19(A), 110.14(C)) and power.conductors.voltage_drop_v at 20 °C"
+        },
+        {
+          "id": "feed-100a-25m",
+          "path": "dc-plants/feed-100a-25m",
+          "name": "100 A over 25 m",
+          "current_a": 100,
+          "length_m": 25,
+          "conductor": "2/0 AWG",
+          "source": "power.ampacity.size_for (NEC 210.19(A), 110.14(C)) and power.conductors.voltage_drop_v at 20 °C"
+        },
+        {
+          "id": "feed-100a-40m",
+          "path": "dc-plants/feed-100a-40m",
+          "name": "100 A over 40 m",
+          "current_a": 100,
+          "length_m": 40,
+          "conductor": "4/0 AWG",
+          "source": "power.ampacity.size_for (NEC 210.19(A), 110.14(C)) and power.conductors.voltage_drop_v at 20 °C"
+        }
+      ]
+    }
+  ]
+}

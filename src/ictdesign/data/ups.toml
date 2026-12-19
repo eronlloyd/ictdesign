@@ -59,3 +59,24 @@ slug = "temperature"
 temperature_c = [10.0, 15.6, 18.3, 21.1, 25.0]
 value = [1.190, 1.110, 1.080, 1.040, 1.000]
 source = "DoD TWEWG Technical Paper 4, Battery sizing (WBDG), page 3, Table 1: vented lead-acid cells at 1.215 specific gravity, 50 to 77 °F; no credit is taken above 25 °C here (the table's 0.94 at 90 °F is not used), so a hot room never shrinks a battery; needs validation (#324)"
+
+# [[iec_class]]: what each IEC 62040-3 input dependency class means for the load, in our own
+# words (read by the UPS reference sheet).
+
+[[iec_class]]
+slug = "VFD"
+name = "Voltage and frequency dependent"
+meaning = "The load sees the input's voltage and frequency until the UPS transfers to battery"
+source = "IEC 62040-3:2021, 5.3.4 (input dependency classification), as Schneider Electric White Paper 1, rev. 10, explains it; needs validation (#324)"
+
+[[iec_class]]
+slug = "VI"
+name = "Voltage independent"
+meaning = "The UPS regulates the voltage within limits; the frequency follows the input"
+source = "IEC 62040-3:2021, 5.3.4 (input dependency classification), as Schneider Electric White Paper 1, rev. 10, explains it; needs validation (#324)"
+
+[[iec_class]]
+slug = "VFI"
+name = "Voltage and frequency independent"
+meaning = "The inverter makes the output all the time, whatever the input does"
+source = "IEC 62040-3:2021, 5.3.4 (input dependency classification), as Schneider Electric White Paper 1, rev. 10, explains it; needs validation (#324)"

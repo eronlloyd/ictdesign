@@ -1,0 +1,327 @@
+{
+  "sheet": "poe-bundle-limits",
+  "title": "PoE bundle limits: cables per bundle by type, gauge and pathway",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.3",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.3",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "TIA TSB-184-A, guidelines for supporting power delivery over balanced twisted-pair cabling (15 °C rise), through power.poe.bundle",
+    "NFPA 70 (2017) Table 725.144, as reproduced in IEEE 802.3bt public file yseboodt_01_0716_nfpa (July 2016)",
+    "TIA-568.2-D insertion loss temperature derating, through copper.media",
+    "Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Tables 3 and 15 and section 8.3; current per pair set from Wikipedia, Power over Ethernet, standard implementation table; needs validation (#82)",
+    "Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Tables 3 and 15, section 2.4; current per pair set from Wikipedia, Power over Ethernet, standard implementation table; needs validation (#82)",
+    "Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Tables 2, 3 and 15, sections 2.4 and 8.2; current per pair set from Wikipedia, Power over Ethernet, standard implementation table; needs validation (#82)",
+    "Ethernet Alliance, Overview of 802.3bt v2.1 (2019), Tables 2, 3 and 15, section 2.4; current per pair set from Wikipedia, Power over Ethernet, standard implementation table; needs validation (#82)"
+  ],
+  "verify": [
+    "TIA TSB-184-A and NFPA 70 Table 725.144 (#82, #324)"
+  ],
+  "tables": [
+    {
+      "name": "limits",
+      "title": "Most cables in a bundle",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Case",
+          "unit": ""
+        },
+        {
+          "name": "current_per_pair_a",
+          "label": "Current per pair",
+          "unit": "A"
+        },
+        {
+          "name": "powered_pairs",
+          "label": "Pairs powered",
+          "unit": ""
+        },
+        {
+          "name": "awg",
+          "label": "AWG",
+          "unit": ""
+        },
+        {
+          "name": "installed_in",
+          "label": "Installed in",
+          "unit": ""
+        },
+        {
+          "name": "max_cables",
+          "label": "Most cables",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "type-1-22awg-air",
+          "path": "poe-bundle-limits/type-1-22awg-air",
+          "name": "Type 1, 22 AWG in air",
+          "current_per_pair_a": 0.35,
+          "powered_pairs": 2,
+          "awg": 22,
+          "installed_in": "air",
+          "max_cables": 1000,
+          "source": "power.poe.max_bundle: TIA TSB-184-A 15 °C rise, NFPA 70 Table 725.144 at 60 °C"
+        },
+        {
+          "id": "type-1-22awg-conduit",
+          "path": "poe-bundle-limits/type-1-22awg-conduit",
+          "name": "Type 1, 22 AWG in conduit",
+          "current_per_pair_a": 0.35,
+          "powered_pairs": 2,
+          "awg": 22,
+          "installed_in": "conduit",
+          "max_cables": 927,
+          "source": "power.poe.max_bundle: TIA TSB-184-A 15 °C rise, NFPA 70 Table 725.144 at 60 °C"
+        },
+        {
+          "id": "type-1-24awg-air",
+          "path": "poe-bundle-limits/type-1-24awg-air",
+          "name": "Type 1, 24 AWG in air",
+          "current_per_pair_a": 0.35,
+          "powered_pairs": 2,
+          "awg": 24,
+          "installed_in": "air",
+          "max_cables": 959,
+          "source": "power.poe.max_bundle: TIA TSB-184-A 15 °C rise, NFPA 70 Table 725.144 at 60 °C"
+        },
+        {
+          "id": "type-1-24awg-conduit",
+          "path": "poe-bundle-limits/type-1-24awg-conduit",
+          "name": "Type 1, 24 AWG in conduit",
+          "current_per_pair_a": 0.35,
+          "powered_pairs": 2,
+          "awg": 24,
+          "installed_in": "conduit",
+          "max_cables": 583,
+          "source": "power.poe.max_bundle: TIA TSB-184-A 15 °C rise, NFPA 70 Table 725.144 at 60 °C"
+        },
+        {
+          "id": "type-1-26awg-air",
+          "path": "poe-bundle-limits/type-1-26awg-air",
+          "name": "Type 1, 26 AWG in air",
+          "current_per_pair_a": 0.35,
+          "powered_pairs": 2,
+          "awg": 26,
+          "installed_in": "air",
+          "max_cables": 91,
+          "source": "power.poe.max_bundle: TIA TSB-184-A 15 °C rise, NFPA 70 Table 725.144 at 60 °C"
+        },
+        {
+          "id": "type-1-26awg-conduit",
+          "path": "poe-bundle-limits/type-1-26awg-conduit",
+          "name": "Type 1, 26 AWG in conduit",
+          "current_per_pair_a": 0.35,
+          "powered_pairs": 2,
+          "awg": 26,
+          "installed_in": "conduit",
+          "max_cables": 91,
+          "source": "power.poe.max_bundle: TIA TSB-184-A 15 °C rise, NFPA 70 Table 725.144 at 60 °C"
+        },
+        {
+          "id": "type-2-22awg-air",
+          "path": "poe-bundle-limits/type-2-22awg-air",
+          "name": "Type 2, 22 AWG in air",
+          "current_per_pair_a": 0.6,
+          "powered_pairs": 2,
+          "awg": 22,
+          "installed_in": "air",
+          "max_cables": 519,
+          "source": "power.poe.max_bundle: TIA TSB-184-A 15 °C rise, NFPA 70 Table 725.144 at 60 °C"
+        },
+        {
+          "id": "type-2-22awg-conduit",
+          "path": "poe-bundle-limits/type-2-22awg-conduit",
+          "name": "Type 2, 22 AWG in conduit",
+          "current_per_pair_a": 0.6,
+          "powered_pairs": 2,
+          "awg": 22,
+          "installed_in": "conduit",
+          "max_cables": 315,
+          "source": "power.poe.max_bundle: TIA TSB-184-A 15 °C rise, NFPA 70 Table 725.144 at 60 °C"
+        },
+        {
+          "id": "type-2-24awg-air",
+          "path": "poe-bundle-limits/type-2-24awg-air",
+          "name": "Type 2, 24 AWG in air",
+          "current_per_pair_a": 0.6,
+          "powered_pairs": 2,
+          "awg": 24,
+          "installed_in": "air",
+          "max_cables": 326,
+          "source": "power.poe.max_bundle: TIA TSB-184-A 15 °C rise, NFPA 70 Table 725.144 at 60 °C"
+        },
+        {
+          "id": "type-2-24awg-conduit",
+          "path": "poe-bundle-limits/type-2-24awg-conduit",
+          "name": "Type 2, 24 AWG in conduit",
+          "current_per_pair_a": 0.6,
+          "powered_pairs": 2,
+          "awg": 24,
+          "installed_in": "conduit",
+          "max_cables": 198,
+          "source": "power.poe.max_bundle: TIA TSB-184-A 15 °C rise, NFPA 70 Table 725.144 at 60 °C"
+        },
+        {
+          "id": "type-2-26awg-air",
+          "path": "poe-bundle-limits/type-2-26awg-air",
+          "name": "Type 2, 26 AWG in air",
+          "current_per_pair_a": 0.6,
+          "powered_pairs": 2,
+          "awg": 26,
+          "installed_in": "air",
+          "max_cables": 91,
+          "source": "power.poe.max_bundle: TIA TSB-184-A 15 °C rise, NFPA 70 Table 725.144 at 60 °C"
+        },
+        {
+          "id": "type-2-26awg-conduit",
+          "path": "poe-bundle-limits/type-2-26awg-conduit",
+          "name": "Type 2, 26 AWG in conduit",
+          "current_per_pair_a": 0.6,
+          "powered_pairs": 2,
+          "awg": 26,
+          "installed_in": "conduit",
+          "max_cables": 91,
+          "source": "power.poe.max_bundle: TIA TSB-184-A 15 °C rise, NFPA 70 Table 725.144 at 60 °C"
+        },
+        {
+          "id": "type-3-22awg-air",
+          "path": "poe-bundle-limits/type-3-22awg-air",
+          "name": "Type 3, 22 AWG in air",
+          "current_per_pair_a": 0.6,
+          "powered_pairs": 4,
+          "awg": 22,
+          "installed_in": "air",
+          "max_cables": 259,
+          "source": "power.poe.max_bundle: TIA TSB-184-A 15 °C rise, NFPA 70 Table 725.144 at 60 °C"
+        },
+        {
+          "id": "type-3-22awg-conduit",
+          "path": "poe-bundle-limits/type-3-22awg-conduit",
+          "name": "Type 3, 22 AWG in conduit",
+          "current_per_pair_a": 0.6,
+          "powered_pairs": 4,
+          "awg": 22,
+          "installed_in": "conduit",
+          "max_cables": 157,
+          "source": "power.poe.max_bundle: TIA TSB-184-A 15 °C rise, NFPA 70 Table 725.144 at 60 °C"
+        },
+        {
+          "id": "type-3-24awg-air",
+          "path": "poe-bundle-limits/type-3-24awg-air",
+          "name": "Type 3, 24 AWG in air",
+          "current_per_pair_a": 0.6,
+          "powered_pairs": 4,
+          "awg": 24,
+          "installed_in": "air",
+          "max_cables": 163,
+          "source": "power.poe.max_bundle: TIA TSB-184-A 15 °C rise, NFPA 70 Table 725.144 at 60 °C"
+        },
+        {
+          "id": "type-3-24awg-conduit",
+          "path": "poe-bundle-limits/type-3-24awg-conduit",
+          "name": "Type 3, 24 AWG in conduit",
+          "current_per_pair_a": 0.6,
+          "powered_pairs": 4,
+          "awg": 24,
+          "installed_in": "conduit",
+          "max_cables": 99,
+          "source": "power.poe.max_bundle: TIA TSB-184-A 15 °C rise, NFPA 70 Table 725.144 at 60 °C"
+        },
+        {
+          "id": "type-3-26awg-air",
+          "path": "poe-bundle-limits/type-3-26awg-air",
+          "name": "Type 3, 26 AWG in air",
+          "current_per_pair_a": 0.6,
+          "powered_pairs": 4,
+          "awg": 26,
+          "installed_in": "air",
+          "max_cables": 91,
+          "source": "power.poe.max_bundle: TIA TSB-184-A 15 °C rise, NFPA 70 Table 725.144 at 60 °C"
+        },
+        {
+          "id": "type-3-26awg-conduit",
+          "path": "poe-bundle-limits/type-3-26awg-conduit",
+          "name": "Type 3, 26 AWG in conduit",
+          "current_per_pair_a": 0.6,
+          "powered_pairs": 4,
+          "awg": 26,
+          "installed_in": "conduit",
+          "max_cables": 62,
+          "source": "power.poe.max_bundle: TIA TSB-184-A 15 °C rise, NFPA 70 Table 725.144 at 60 °C"
+        },
+        {
+          "id": "type-4-22awg-air",
+          "path": "poe-bundle-limits/type-4-22awg-air",
+          "name": "Type 4, 22 AWG in air",
+          "current_per_pair_a": 0.96,
+          "powered_pairs": 4,
+          "awg": 22,
+          "installed_in": "air",
+          "max_cables": 101,
+          "source": "power.poe.max_bundle: TIA TSB-184-A 15 °C rise, NFPA 70 Table 725.144 at 60 °C"
+        },
+        {
+          "id": "type-4-22awg-conduit",
+          "path": "poe-bundle-limits/type-4-22awg-conduit",
+          "name": "Type 4, 22 AWG in conduit",
+          "current_per_pair_a": 0.96,
+          "powered_pairs": 4,
+          "awg": 22,
+          "installed_in": "conduit",
+          "max_cables": 61,
+          "source": "power.poe.max_bundle: TIA TSB-184-A 15 °C rise, NFPA 70 Table 725.144 at 60 °C"
+        },
+        {
+          "id": "type-4-24awg-air",
+          "path": "poe-bundle-limits/type-4-24awg-air",
+          "name": "Type 4, 24 AWG in air",
+          "current_per_pair_a": 0.96,
+          "powered_pairs": 4,
+          "awg": 24,
+          "installed_in": "air",
+          "max_cables": 61,
+          "source": "power.poe.max_bundle: TIA TSB-184-A 15 °C rise, NFPA 70 Table 725.144 at 60 °C"
+        },
+        {
+          "id": "type-4-24awg-conduit",
+          "path": "poe-bundle-limits/type-4-24awg-conduit",
+          "name": "Type 4, 24 AWG in conduit",
+          "current_per_pair_a": 0.96,
+          "powered_pairs": 4,
+          "awg": 24,
+          "installed_in": "conduit",
+          "max_cables": 38,
+          "source": "power.poe.max_bundle: TIA TSB-184-A 15 °C rise, NFPA 70 Table 725.144 at 60 °C"
+        },
+        {
+          "id": "type-4-26awg-air",
+          "path": "poe-bundle-limits/type-4-26awg-air",
+          "name": "Type 4, 26 AWG in air",
+          "current_per_pair_a": 0.96,
+          "powered_pairs": 4,
+          "awg": 26,
+          "installed_in": "air",
+          "max_cables": 37,
+          "source": "power.poe.max_bundle: TIA TSB-184-A 15 °C rise, NFPA 70 Table 725.144 at 60 °C"
+        },
+        {
+          "id": "type-4-26awg-conduit",
+          "path": "poe-bundle-limits/type-4-26awg-conduit",
+          "name": "Type 4, 26 AWG in conduit",
+          "current_per_pair_a": 0.96,
+          "powered_pairs": 4,
+          "awg": 26,
+          "installed_in": "conduit",
+          "max_cables": 24,
+          "source": "power.poe.max_bundle: TIA TSB-184-A 15 °C rise, NFPA 70 Table 725.144 at 60 °C"
+        }
+      ]
+    }
+  ]
+}

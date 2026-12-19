@@ -45,3 +45,21 @@ brief tabulates them, to be checked against Table 104-1 (needs validation).
 
 1. IEEE 802.3 Clause 104 (Table 104-1), as Texas Instruments, How to Implement an IEEE 802.3cg or 802.3bu-Compliant PoDL PSE (SNLA395, November 2021), Table 1-1, from IEEE 802.3bu, gives it; needs validation (#324)
 2. IEEE 802.3 Clause 104 (Table 104-1), as Texas Instruments, How to Implement an IEEE 802.3cg or 802.3bu-Compliant PoDL PSE (SNLA395, November 2021), Table 1-2, added by IEEE 802.3cg, gives it; needs validation (#324)
+
+## `[[phy]]`
+
+4 rows.
+
+| `slug` | `name` | `standard` | `rate` | `reach_m` | `cable` | Source |
+|---|---|---|---|---|---|---|
+| 10base-t1l | 10BASE-T1L | IEEE 802.3cg | 10 Mb/s | 1000 | One pair, 18 AWG for the full reach | [1] |
+| 10base-t1s | 10BASE-T1S | IEEE 802.3cg | 10 Mb/s | 15 | One pair; 25 m as a multidrop mixing segment | [2] |
+| 100base-t1 | 100BASE-T1 | IEEE 802.3bw | 100 Mb/s | 15 | One pair, unshielded | [3] |
+| 1000base-t1 | 1000BASE-T1 | IEEE 802.3bp | 1 Gb/s | 40 | One pair; 15 m type A, 40 m type B | [4] |
+
+**Sources**
+
+1. IEEE 802.3 Clause 146 (10BASE-T1L link segment, up to 1000 m), added by IEEE 802.3cg-2019; needs validation (#324)
+2. IEEE 802.3 Clause 147 (10BASE-T1S point-to-point link segment 15 m, mixing segment 25 m), added by IEEE 802.3cg-2019; needs validation (#324)
+3. IEEE 802.3 Clause 96 (100BASE-T1 link segment, 15 m), added by IEEE 802.3bw-2015; needs validation (#324)
+4. IEEE 802.3 Clause 97 (1000BASE-T1 link segments, type A 15 m and type B 40 m), added by IEEE 802.3bp-2016; needs validation (#324)

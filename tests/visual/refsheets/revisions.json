@@ -19,6 +19,10 @@
     "revision": 1,
     "digest": "21d44f337635d1bb8a69d153e7e45bd70c36f6ae8f62f41a064a22ea01b86b8b"
   },
+  "dc-plants": {
+    "revision": 1,
+    "digest": "2f9f1aced555715f4e130dbe7e8f8ca16d005ed90088e7d73a9abcf30dd709d8"
+  },
   "display-size": {
     "revision": 1,
     "digest": "27ee95520a9caf3c7159b273d956f5cef6eb53d6208cc66b49833995e41c33c4"
@@ -75,9 +79,17 @@
     "revision": 1,
     "digest": "e6ec4da84a98dd84dd6333f9c605fb7abb8d90469171915ca0db5b861eb94a10"
   },
+  "poe-bundle-limits": {
+    "revision": 1,
+    "digest": "7a7562bb54c61a90491efc23a862806d36b34e5e7ec4f968a9df4c10aa7e763d"
+  },
   "pon-at-a-glance": {
     "revision": 2,
     "digest": "86470bfa3b18c87e79bab9aa6b69d17a39aa83716471a268116f48d3baf00211"
+  },
+  "power-side-by-side": {
+    "revision": 1,
+    "digest": "1bc37466b9a442166f06f32855bf3df31e600a00796baf89a52895ee5d0b4fdc"
   },
   "reading-an-otdr-trace": {
     "revision": 2,
@@ -95,9 +107,17 @@
     "revision": 1,
     "digest": "659c5409b2c383583a50f4ed978c6452ec1f60689034b272f1a0e70caa8dba29"
   },
+  "single-pair-ethernet": {
+    "revision": 1,
+    "digest": "27924fb280c0c4270212604b9ab73b5dea7bc7abca3be246e71890b31b5b366c"
+  },
   "tia-606-identifiers": {
     "revision": 1,
     "digest": "2eb1459a45277db1fa94a624a40b99c36ae0d8143bd391b22d3394e020b82f82"
+  },
+  "ups-topologies": {
+    "revision": 1,
+    "digest": "1ce4f2b9b9fd17d86cd5dfff7db0aebca6082dbf2914fb0178f0d2e678ba0286"
   },
   "wifi-bands-and-walls": {
     "revision": 1,

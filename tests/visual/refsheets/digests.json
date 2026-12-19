@@ -44,6 +44,14 @@
     "letter": "e3dbfbb7c810c14e576129abe0a2e038f4da84daa52fb71809901f2b09a79932",
     "a4": "ea43a7dd7e5ac3345a663779549f7ef12566413be078828917710ed36290acd2"
   },
+  "dc-plants": {
+    "letter-portrait": "2f9f1aced555715f4e130dbe7e8f8ca16d005ed90088e7d73a9abcf30dd709d8",
+    "a4-portrait": "b1a262430782e6575169d4c289f0aa8ab4e28cc6e3ea7b320f8fbfdd46b917f4"
+  },
+  "dc-plants/dc48v": {
+    "letter": "5bb73f67e93f493c630cdc194fce58183616c8696ebd8d5085888ac86b8636ea",
+    "a4": "5462c79a5697194b51232cd809158f67d5a0a6d7eacbe333f105d25b734ddd4d"
+  },
   "display-size": {
     "wide": "27ee95520a9caf3c7159b273d956f5cef6eb53d6208cc66b49833995e41c33c4",
     "letter": "7b696fa3de56a942f47a9a8e58de76bc2bd13006d989f7e1e9bef0a3694d244e",
@@ -169,6 +177,14 @@
     "letter": "8c5e14a4b6f5342bc1f9f9d9c22e00d9be4f244ac4539f060391012827022741",
     "a4": "76c95e268692f0ea754822cc035c6fe7b57d6a73469c84be184f7e3f67c2efeb"
   },
+  "poe-bundle-limits": {
+    "letter-portrait": "7a7562bb54c61a90491efc23a862806d36b34e5e7ec4f968a9df4c10aa7e763d",
+    "a4-portrait": "2a47575d02f0605ee01e8b5082bc6fd56e46894b874420b481c2edc0c358f73c"
+  },
+  "poe-bundle-limits/type-1-22awg-air": {
+    "letter": "5e1289110ffbe1c20c9cc72bcf2022d1a2bdd14390cb8e66f350a04331efd8db",
+    "a4": "eb0ad55d514d3e23845d1f2c30350210dd190c1e68d8299bda8f1afa929c28be"
+  },
   "pon-at-a-glance": {
     "wide": "86470bfa3b18c87e79bab9aa6b69d17a39aa83716471a268116f48d3baf00211",
     "letter": "ffd85ed91767bec3ca34f0233b208357797bd0475dc79bcb16b1380710988b36",
@@ -177,6 +193,15 @@
   "pon-at-a-glance/gpon-b-plus": {
     "letter": "5a5e9409964789ee01d1adc336fd157268107ae115e01f0f8ba0e60de5659dec",
     "a4": "8b5065bd8cbf71533a73076383382dc2ffae6747bfcf03299b8bc6a1ed4fd329"
+  },
+  "power-side-by-side": {
+    "wide": "1bc37466b9a442166f06f32855bf3df31e600a00796baf89a52895ee5d0b4fdc",
+    "letter": "de71e9fd1739baacca5498e8da1de6938828a4a45c0712cbb62e4ab0036dc51b",
+    "a4": "799d59b56b61c1bff2a63adccba3d55a505a737eae0fe8b9c31986514b93bb1a"
+  },
+  "power-side-by-side/poe": {
+    "letter": "450517a09ba987a3e4fdc0745537160d5431b479900a595ff81bf1abac8fd35a",
+    "a4": "baa281db8a7ba2560690bbb37e1d1e9669ddc0bf86c91cd5e90cef805ad224bb"
   },
   "reading-an-otdr-trace": {
     "wide": "243dfa45a0023ff92dfc2fed9f4ef9da1054829e10fcf49f61de11e729ac20d8",
@@ -214,6 +239,14 @@
     "letter": "a72bf050665d744dd19c82489e4da750754b81273378dc60cddc5ed09f9781cf",
     "a4": "28c48d92a66775dbc8830f60aa1e1c1885e9c5a0e45897a6e7b04efd3a510ebf"
   },
+  "single-pair-ethernet": {
+    "letter-portrait": "27924fb280c0c4270212604b9ab73b5dea7bc7abca3be246e71890b31b5b366c",
+    "a4-portrait": "3b65e3cc0680624c1af7c4c1e9f727bf8bb2e37e6d80b03d0dee8b790fb8610d"
+  },
+  "single-pair-ethernet/class-0": {
+    "letter": "196760498cd7766078307d08b1f0d5a07e10c104aa17afe16ce786cbeaf9ba8c",
+    "a4": "be2a7625c861e04a8fb05a42ca8e4c8226c17cdf758ba5562307135cf3d2b025"
+  },
   "tia-606-identifiers": {
     "wide": "2eb1459a45277db1fa94a624a40b99c36ae0d8143bd391b22d3394e020b82f82",
     "letter": "5d49f7105a0506c0d72eb429d3a9d3707bf363453192a4e7357c08f38c1257b7",
@@ -222,6 +255,14 @@
   "tia-606-identifiers/form-1": {
     "letter": "21a524908126ccc6a6887d3854273602481d9aac115965235711820e15d906d4",
     "a4": "2e2ef51128aaa710c31db18d31e446bb41ce0ba602b5d0a580139a87a6f8566b"
+  },
+  "ups-topologies": {
+    "letter-portrait": "1ce4f2b9b9fd17d86cd5dfff7db0aebca6082dbf2914fb0178f0d2e678ba0286",
+    "a4-portrait": "decda267dfc27cecb2786bdd84194ead720a4be6d55f83393b2da5c1409d7e5f"
+  },
+  "ups-topologies/standby": {
+    "letter": "5c4033a5bfd42918511d11ee91a81db1291861f91d6abbe58232363aab502183",
+    "a4": "556c64ab3f96505b76933572a435cc60c14ab5abb139677f85afc83af1418c2c"
   },
   "wifi-bands-and-walls": {
     "wide": "8b53280aecd2dc11b29d08d45d51bdf0946b5f3f0d4fdcab6f965d619f564dc6",

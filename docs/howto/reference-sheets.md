@@ -24,7 +24,7 @@ sheet in the library is on the [Resources](../resources/index.md) page, to print
 ```pycon
 >>> from ictdesign.refsheets import SHEETS, sheet
 >>> sorted(SHEETS)
-['cable-tray-sizes', 'connector-field-guide', 'connector-types', 'copper-channel', 'das-passives', 'display-size', 'door-hardware-at-a-glance', 'dori-at-a-glance', 'erces-at-a-glance', 'fiber-cables', 'fiber-color-code', 'fiber-reach', 'horizontal-cabling', 'horizontal-pathways', 'ipv4-subnetting', 'mpo-polarity', 'optical-loss-budget', 'pluggable-form-factors', 'poe-at-a-glance', 'pon-at-a-glance', 'reading-an-otdr-trace', 'rf-basics', 'rj45-pinouts', 'seating-and-access', 'tia-606-identifiers', 'wifi-bands-and-walls']
+['cable-tray-sizes', 'connector-field-guide', 'connector-types', 'copper-channel', 'das-passives', 'dc-plants', 'display-size', 'door-hardware-at-a-glance', 'dori-at-a-glance', 'erces-at-a-glance', 'fiber-cables', 'fiber-color-code', 'fiber-reach', 'horizontal-cabling', 'horizontal-pathways', 'ipv4-subnetting', 'mpo-polarity', 'optical-loss-budget', 'pluggable-form-factors', 'poe-at-a-glance', 'poe-bundle-limits', 'pon-at-a-glance', 'power-side-by-side', 'reading-an-otdr-trace', 'rf-basics', 'rj45-pinouts', 'seating-and-access', 'single-pair-ethernet', 'tia-606-identifiers', 'ups-topologies', 'wifi-bands-and-walls']
 >>> s = sheet("rj45-pinouts")
 >>> s.title
 'RJ45 pinouts: T568A, T568B and the pins each application uses'
@@ -102,6 +102,40 @@ from [`power.poe`](../reference/power/poe.md):
 
 <!-- output: d as poe-at-a-glance-wide.svg -->
 ![PoE at a glance: a bar chart of the power allocated at the PSE and available at the device for classes 1 to 8, from 4 and 3.84 W for Class 1 to 90 and 71.3 W for Class 8, beside a table of PSE types 1 to 4 with their standard, voltage, pairs, classes, most power at a port and current per pair set](images/poe-at-a-glance-wide.svg)
+
+PoE bundle limits counts the most cables a bundle may hold at each PSE type's current, by
+gauge and pathway, with [`power.poe`](../reference/power/poe.md)'s `max_bundle`, and follows
+a Type 4 bundle as it grows to show what the heat does to the link:
+
+```pycon
+>>> from ictdesign.power.poe import max_bundle
+>>> max_bundle(0.96, 24, installed_in="conduit")
+38
+>>> d = sheet("poe-bundle-limits").page("letter-portrait")
+```
+
+<!-- output: d as poe-bundle-limits-letter-portrait.svg -->
+![PoE bundle limits: a table of the most cables in a bundle of 60 °C cable at 30 °C ambient for PSE Types 1 to 4, in 22, 24 and 26 AWG, in air and in conduit, from 1,000 or more for Type 1 on 22 AWG in air to 24 for Type 4 on 26 AWG in conduit; and a Type 4 bundle of 24 AWG at 24, 48, 61 and 96 cables in air and conduit with its rise, conductor temperature, the length a 90-meter link keeps and its verdict](images/poe-bundle-limits-letter-portrait.svg)
+
+The power package has four more. Single-pair Ethernet and PoDL charts the power of every
+class in [`power.podl`](../reference/power/podl.md) and how far each reaches on one pair of
+18 AWG. UPS topologies and runtime sets the modes of
+[`power.ups`](../reference/power/ups.md) beside the runtime of a battery from
+[`power.batteries`](../reference/power/batteries.md), new and at end of life. −48 V DC plants
+works out what a feed may drop from [`power.dc`](../reference/power/dc.md)'s window and the
+copper that keeps it there, as the [−48 V guide](dc-power.md) does for one feed. Power for ICT
+side by side puts PoE, PoDL, NEC Class 2 and 3, Class 4 fault managed power from
+[`power.fmp`](../reference/power/fmp.md) and the DC plants in one table:
+
+```pycon
+>>> from ictdesign.refsheets.dc_plants import feed_conductor
+>>> feed_conductor(57, 30).text
+'1 AWG Cu'
+>>> d = sheet("dc-plants").page("letter-portrait")
+```
+
+<!-- output: d as dc-plants-letter-portrait.svg -->
+![−48 V DC plants: a table of the −48 V and 380 V windows, 40.5 to 57 V and 260 to 400 V, their 24 and 168 cell strings, float and end-of-discharge voltages and the 1.5 V and 34 V a feed may drop; the copper a −48 V feed needs for 10 to 100 A over 5 to 40 m, from 14 AWG to 4/0 AWG; and the runtime of 24-cell strings on an example table at 1 to 6 kW on 1, 2 and 4 strings](images/dc-plants-letter-portrait.svg)
 
 MPO polarity traces every fiber of methods A, B and C through its parts, with
 `polarity_drawing` from [`cabling.polarity`](../reference/cabling/polarity.md), so each

@@ -1,0 +1,5 @@
+id,name,standard,rate,reach_m,cable,source
+10base-t1l,10BASE-T1L,IEEE 802.3cg,10 Mb/s,1000,"One pair, 18 AWG for the full reach","IEEE 802.3 Clause 146 (10BASE-T1L link segment, up to 1000 m), added by IEEE 802.3cg-2019; needs validation (#324)"
+10base-t1s,10BASE-T1S,IEEE 802.3cg,10 Mb/s,15,One pair; 25 m as a multidrop mixing segment,"IEEE 802.3 Clause 147 (10BASE-T1S point-to-point link segment 15 m, mixing segment 25 m), added by IEEE 802.3cg-2019; needs validation (#324)"
+100base-t1,100BASE-T1,IEEE 802.3bw,100 Mb/s,15,"One pair, unshielded","IEEE 802.3 Clause 96 (100BASE-T1 link segment, 15 m), added by IEEE 802.3bw-2015; needs validation (#324)"
+1000base-t1,1000BASE-T1,IEEE 802.3bp,1 Gb/s,40,"One pair; 15 m type A, 40 m type B","IEEE 802.3 Clause 97 (1000BASE-T1 link segments, type A 15 m and type B 40 m), added by IEEE 802.3bp-2016; needs validation (#324)"

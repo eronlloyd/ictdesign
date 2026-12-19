@@ -1,0 +1,185 @@
+{
+  "sheet": "ups-topologies",
+  "title": "UPS topologies and runtime",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.3",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.3",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "Schneider Electric White Paper 1, The Different Types of UPS Systems, rev. 10: standby is classed VFD; IEC 62040 names passive standby, line interactive and double conversion (Schneider Electric, Electrical Installation Guide, Types of static UPSs); needs validation against IEC 62040-3 (#324)",
+    "Schneider Electric White Paper 1, The Different Types of UPS Systems, rev. 10: line interactive is classed VI; it may have a bypass (Electrical Installation Guide, Types of static UPSs); needs validation against IEC 62040-3 (#324)",
+    "Schneider Electric White Paper 1, The Different Types of UPS Systems, rev. 10: double conversion on-line is classed VFI in on-line normal mode; it is generally fitted with a static bypass (Electrical Installation Guide, Types of static UPSs); needs validation against IEC 62040-3 (#324)",
+    "Schneider Electric White Paper 1, The Different Types of UPS Systems, rev. 10: a double conversion UPS in bypass normal mode is classed VFD; needs validation against IEC 62040-3 (#324)",
+    "IEC 62040-3:2021, 5.3.4 (input dependency classification), as Schneider Electric White Paper 1, rev. 10, explains it; needs validation (#324)",
+    "1/0.8 = 1.25, so the battery still carries its load at end of life (80 % of rated capacity): DoD Telecommunications and Electronic Equipment Working Group, Technical Paper 4, Battery sizing (WBDG), page 3; the IEEE 485 practice; needs validation (#324)",
+    "A design margin of 10 to 15 % is typical: DoD TWEWG Technical Paper 4, Battery sizing (WBDG), page 4; the lower end is used here; needs validation (#324)",
+    "DoD TWEWG Technical Paper 4, Battery sizing (WBDG), page 3, Table 1: vented lead-acid cells at 1.215 specific gravity, 50 to 77 °F; no credit is taken above 25 °C here (the table's 0.94 at 90 °F is not used), so a hot room never shrinks a battery; needs validation (#324)"
+  ],
+  "verify": [
+    "IEC 62040-3 and IEEE 485 battery sizing practice (#324)"
+  ],
+  "tables": [
+    {
+      "name": "modes",
+      "title": "UPS operating modes",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Mode",
+          "unit": ""
+        },
+        {
+          "name": "iec_class",
+          "label": "IEC 62040-3 class",
+          "unit": ""
+        },
+        {
+          "name": "static_bypass",
+          "label": "Static bypass",
+          "unit": ""
+        },
+        {
+          "name": "meaning",
+          "label": "What the load sees",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "standby",
+          "path": "ups-topologies/standby",
+          "name": "passive standby",
+          "iec_class": "VFD",
+          "static_bypass": false,
+          "meaning": "The load sees the input's voltage and frequency until the UPS transfers to battery",
+          "source": "Schneider Electric White Paper 1, The Different Types of UPS Systems, rev. 10: standby is classed VFD; IEC 62040 names passive standby, line interactive and double conversion (Schneider Electric, Electrical Installation Guide, Types of static UPSs); needs validation against IEC 62040-3 (#324)"
+        },
+        {
+          "id": "line-interactive",
+          "path": "ups-topologies/line-interactive",
+          "name": "line interactive",
+          "iec_class": "VI",
+          "static_bypass": true,
+          "meaning": "The UPS regulates the voltage within limits; the frequency follows the input",
+          "source": "Schneider Electric White Paper 1, The Different Types of UPS Systems, rev. 10: line interactive is classed VI; it may have a bypass (Electrical Installation Guide, Types of static UPSs); needs validation against IEC 62040-3 (#324)"
+        },
+        {
+          "id": "double-conversion",
+          "path": "ups-topologies/double-conversion",
+          "name": "double conversion",
+          "iec_class": "VFI",
+          "static_bypass": true,
+          "meaning": "The inverter makes the output all the time, whatever the input does",
+          "source": "Schneider Electric White Paper 1, The Different Types of UPS Systems, rev. 10: double conversion on-line is classed VFI in on-line normal mode; it is generally fitted with a static bypass (Electrical Installation Guide, Types of static UPSs); needs validation against IEC 62040-3 (#324)"
+        },
+        {
+          "id": "eco",
+          "path": "ups-topologies/eco",
+          "name": "double conversion in bypass normal mode (eco)",
+          "iec_class": "VFD",
+          "static_bypass": true,
+          "meaning": "The load sees the input's voltage and frequency until the UPS transfers to battery",
+          "source": "Schneider Electric White Paper 1, The Different Types of UPS Systems, rev. 10: a double conversion UPS in bypass normal mode is classed VFD; needs validation against IEC 62040-3 (#324)"
+        }
+      ]
+    },
+    {
+      "name": "runtime",
+      "title": "Runtime of the example battery",
+      "fields": [
+        {
+          "name": "load_kw",
+          "label": "Load",
+          "unit": "kW"
+        },
+        {
+          "name": "new_min",
+          "label": "Runtime new",
+          "unit": "min"
+        },
+        {
+          "name": "aged_min",
+          "label": "Runtime at end of life",
+          "unit": "min"
+        }
+      ],
+      "items": [
+        {
+          "id": "load-8kw",
+          "path": "ups-topologies/load-8kw",
+          "load_kw": 8,
+          "new_min": 42.7,
+          "aged_min": 32.4,
+          "source": "power.batteries.runtime_min on an example discharge table (40 cells × 2 strings, 0.95 inverter efficiency)"
+        },
+        {
+          "id": "load-10kw",
+          "path": "ups-topologies/load-10kw",
+          "load_kw": 10,
+          "new_min": 32.4,
+          "aged_min": 23.7,
+          "source": "power.batteries.runtime_min on an example discharge table (40 cells × 2 strings, 0.95 inverter efficiency)"
+        },
+        {
+          "id": "load-12kw",
+          "path": "ups-topologies/load-12kw",
+          "load_kw": 12,
+          "new_min": 25.2,
+          "aged_min": 18.2,
+          "source": "power.batteries.runtime_min on an example discharge table (40 cells × 2 strings, 0.95 inverter efficiency)"
+        },
+        {
+          "id": "load-14kw",
+          "path": "ups-topologies/load-14kw",
+          "load_kw": 14,
+          "new_min": 20.1,
+          "aged_min": 14.5,
+          "source": "power.batteries.runtime_min on an example discharge table (40 cells × 2 strings, 0.95 inverter efficiency)"
+        },
+        {
+          "id": "load-16kw",
+          "path": "ups-topologies/load-16kw",
+          "load_kw": 16,
+          "new_min": 16.5,
+          "aged_min": 11.7,
+          "source": "power.batteries.runtime_min on an example discharge table (40 cells × 2 strings, 0.95 inverter efficiency)"
+        },
+        {
+          "id": "load-18kw",
+          "path": "ups-topologies/load-18kw",
+          "load_kw": 18,
+          "new_min": 13.8,
+          "aged_min": 9.6,
+          "source": "power.batteries.runtime_min on an example discharge table (40 cells × 2 strings, 0.95 inverter efficiency)"
+        },
+        {
+          "id": "load-20kw",
+          "path": "ups-topologies/load-20kw",
+          "load_kw": 20,
+          "new_min": 11.7,
+          "aged_min": 7.9,
+          "source": "power.batteries.runtime_min on an example discharge table (40 cells × 2 strings, 0.95 inverter efficiency)"
+        },
+        {
+          "id": "load-22kw",
+          "path": "ups-topologies/load-22kw",
+          "load_kw": 22,
+          "new_min": 10.0,
+          "aged_min": 6.6,
+          "source": "power.batteries.runtime_min on an example discharge table (40 cells × 2 strings, 0.95 inverter efficiency)"
+        },
+        {
+          "id": "load-24kw",
+          "path": "ups-topologies/load-24kw",
+          "load_kw": 24,
+          "new_min": 8.5,
+          "aged_min": 5.6,
+          "source": "power.batteries.runtime_min on an example discharge table (40 cells × 2 strings, 0.95 inverter efficiency)"
+        }
+      ]
+    }
+  ]
+}

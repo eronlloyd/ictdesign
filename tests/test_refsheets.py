@@ -989,3 +989,86 @@ def test_pon_sheet_shows_every_class_and_the_worked_split():
     assert "13 to 28 dB" in texts and "20 to 35 dB" in texts
     for f in s.formats:
         assert s.check(f) == []
+
+
+def test_single_pair_ethernet_sheet_reaches_match_the_loop():
+    from ictdesign.power.conductors import conductor, loop_ohm
+    from ictdesign.power.podl import podl_class, port
+
+    s = sheet("single-pair-ethernet")
+    # hand check, class 13: (50 V × 0.231 A − 7.7 W) / 0.231² = 72.15 Ω of loop; 18 AWG is
+    # 2 × 20.948 mΩ/m out and back, so 72.15 / 0.041896 = 1,722 m, 1,720 m rounded down
+    assert s.item("class-13")[1]["reach_m"] == 1720
+    reach = s.item("class-12")[1]["reach_m"]
+    assert port(podl_class(12), conductor("18 AWG Cu"), reach).passes
+    assert not port(podl_class(12), conductor("18 AWG Cu"), reach + 20).passes
+    assert round(loop_ohm(conductor("18 AWG Cu"), 1), 4) == 0.0419
+    assert len(s.table("phys").rows) == 4
+    for f in s.formats:
+        assert s.check(f) == []
+    assert "SINGLE-PAIR ETHERNET PHYS" in _texts(s.page("letter-portrait"))
+
+
+def test_ups_sheet_runtime_falls_faster_than_the_load_rises():
+    from ictdesign.power.batteries import runtime_min
+    from ictdesign.refsheets.ups import battery
+
+    s = sheet("ups-topologies")
+    assert s.item("standby")[1]["iec_class"] == "VFD"
+    assert s.item("double-conversion")[1]["static_bypass"] is True
+    new8, new16 = s.item("load-8kw")[1]["new_min"], s.item("load-16kw")[1]["new_min"]
+    assert new16 < new8 / 2  # the lede's claim
+    # end of life: each cell must give 1.25 × the watts, so the battery lasts less
+    assert s.item("load-10kw")[1]["aged_min"] < s.item("load-10kw")[1]["new_min"]
+    assert s.item("load-10kw")[1]["new_min"] == round(
+        runtime_min(battery(), 10_000, efficiency=0.95), 1)  # fmt: skip
+    for f in s.formats:
+        assert s.check(f) == []
+
+
+def test_dc_plants_sheet_conductors_meet_drop_and_ampacity():
+    from ictdesign.power.ampacity import size_for
+    from ictdesign.power.conductors import conductor, voltage_drop_v
+
+    s = sheet("dc-plants")
+    # hand check: 24 cells × 1.75 V = 42 V at end of discharge, the window's floor is 40.5 V
+    assert s.item("dc48v")[1]["eod_v"] == 42.0 and s.item("dc48v")[1]["budget_v"] == 1.5
+    for row in s.table("conductors").rows:
+        if row["conductor"] is None:
+            continue
+        c = conductor(row["conductor"])
+        assert voltage_drop_v(c, row["current_a"], row["length_m"]) <= 1.5
+        least = size_for(row["current_a"], continuous=True, insulation_c=75)
+        assert c.size.area_mm2 >= least.size.area_mm2
+    assert s.item("feed-30a-25m")[1]["conductor"] == "4 AWG"
+    for f in s.formats:
+        assert s.check(f) == []
+
+
+def test_poe_bundle_limits_sheet_matches_max_bundle():
+    from ictdesign.power.poe import bundle
+
+    s = sheet("poe-bundle-limits")
+    n = s.item("type-4-24awg-conduit")[1]["max_cables"]
+    assert bundle(n, 0.96, awg=24, installed_in="conduit").passes
+    assert not bundle(n + 1, 0.96, awg=24, installed_in="conduit").passes
+    # conduit holds fewer cables than open air for every case
+    for t in ("type-1", "type-2", "type-3", "type-4"):
+        for awg in (22, 24):
+            air = s.item(f"{t}-{awg}awg-air")[1]["max_cables"]
+            assert s.item(f"{t}-{awg}awg-conduit")[1]["max_cables"] <= air
+    for f in s.formats:
+        assert s.check(f) == []
+
+
+def test_power_side_by_side_sheet_reads_the_modules():
+    from ictdesign.power.dc import window
+    from ictdesign.power.fmp import rule
+
+    s = sheet("power-side-by-side")
+    assert [r["id"] for r in s.table("systems").rows] == [
+        "poe", "podl", "class-2", "class-3", "class-4", "dc-48v", "dc-380v"]  # fmt: skip
+    assert f"{rule('max-voltage-peak-v'):g} V" in s.item("class-4")[1]["voltage"]
+    assert s.item("dc-380v")[1]["voltage"].startswith(f"{window('380v').min_v:g}")
+    for f in s.formats:
+        assert s.check(f) == []

@@ -63,9 +63,10 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`pens.toml`](pens.md) | pen, layer | 22 |  |
 | [`planning.toml`](planning.md) | availability_class, system, default | 29 |  |
 | [`plugs.toml`](plugs.md) | plug, polish | 16 | provisional |
-| [`podl.toml`](podl.md) | class | 16 | provisional |
+| [`podl.toml`](podl.md) | class, phy | 20 | provisional |
 | [`poe.toml`](poe.md) | pse_type, power_class, nec_ampacity, bundle_capacity, installation | 45 | provisional |
 | [`pon.toml`](pon.md) | system, class, differential_distance, band, coexistence_element | 28 |  |
+| [`power_systems.toml`](power_systems.md) | system, power_limited | 9 |  |
 | [`racks.toml`](racks.md) | role, rack_type, device_type | 43 |  |
 | [`rf_bands.toml`](rf_bands.md) | band | 22 | provisional |
 | [`rf_cables.toml`](rf_cables.md) | cable | 7 | provisional |
@@ -85,4 +86,4 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`tray_fittings.toml`](tray_fittings.md) | kind | 10 |  |
 | [`tray_sections.toml`](tray_sections.md) | section | 5 |  |
 | [`tray_sizes.toml`](tray_sizes.md) | family | 2 |  |
-| [`ups.toml`](ups.md) | mode, factor | 7 | provisional |
+| [`ups.toml`](ups.md) | mode, factor, iec_class | 10 | provisional |

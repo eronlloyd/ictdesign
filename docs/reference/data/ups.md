@@ -59,3 +59,17 @@ them and are to be checked against the standards (needs validation).
 1. 1/0.8 = 1.25, so the battery still carries its load at end of life (80 % of rated capacity): DoD Telecommunications and Electronic Equipment Working Group, Technical Paper 4, Battery sizing (WBDG), page 3; the IEEE 485 practice; needs validation (#324)
 2. A design margin of 10 to 15 % is typical: DoD TWEWG Technical Paper 4, Battery sizing (WBDG), page 4; the lower end is used here; needs validation (#324)
 3. DoD TWEWG Technical Paper 4, Battery sizing (WBDG), page 3, Table 1: vented lead-acid cells at 1.215 specific gravity, 50 to 77 °F; no credit is taken above 25 °C here (the table's 0.94 at 90 °F is not used), so a hot room never shrinks a battery; needs validation (#324)
+
+## `[[iec_class]]`
+
+3 rows.
+
+| `slug` | `name` | `meaning` | Source |
+|---|---|---|---|
+| VFD | Voltage and frequency dependent | The load sees the input's voltage and frequency until the UPS transfers to ba… | [1] |
+| VI | Voltage independent | The UPS regulates the voltage within limits; the frequency follows the input | [1] |
+| VFI | Voltage and frequency independent | The inverter makes the output all the time, whatever the input does | [1] |
+
+**Sources**
+
+1. IEC 62040-3:2021, 5.3.4 (input dependency classification), as Schneider Electric White Paper 1, rev. 10, explains it; needs validation (#324)

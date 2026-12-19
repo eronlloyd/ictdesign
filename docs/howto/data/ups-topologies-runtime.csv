@@ -1,0 +1,10 @@
+id,load_kw,new_min,aged_min,source
+load-8kw,8,42.7,32.4,"power.batteries.runtime_min on an example discharge table (40 cells × 2 strings, 0.95 inverter efficiency)"
+load-10kw,10,32.4,23.7,"power.batteries.runtime_min on an example discharge table (40 cells × 2 strings, 0.95 inverter efficiency)"
+load-12kw,12,25.2,18.2,"power.batteries.runtime_min on an example discharge table (40 cells × 2 strings, 0.95 inverter efficiency)"
+load-14kw,14,20.1,14.5,"power.batteries.runtime_min on an example discharge table (40 cells × 2 strings, 0.95 inverter efficiency)"
+load-16kw,16,16.5,11.7,"power.batteries.runtime_min on an example discharge table (40 cells × 2 strings, 0.95 inverter efficiency)"
+load-18kw,18,13.8,9.6,"power.batteries.runtime_min on an example discharge table (40 cells × 2 strings, 0.95 inverter efficiency)"
+load-20kw,20,11.7,7.9,"power.batteries.runtime_min on an example discharge table (40 cells × 2 strings, 0.95 inverter efficiency)"
+load-22kw,22,10.0,6.6,"power.batteries.runtime_min on an example discharge table (40 cells × 2 strings, 0.95 inverter efficiency)"
+load-24kw,24,8.5,5.6,"power.batteries.runtime_min on an example discharge table (40 cells × 2 strings, 0.95 inverter efficiency)"

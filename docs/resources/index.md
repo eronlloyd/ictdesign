@@ -14,7 +14,7 @@ adapt them under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), cred
 
 ## Reference sheets
 
-[Fiber and optical](#fiber-and-optical) · [Testing and OTDR](#testing-and-otdr) · [Connectors and pluggables](#connectors-and-pluggables) · [Copper](#copper) · [Pathways and spaces](#pathways-and-spaces) · [PON and FTTx](#pon-and-fttx) · [Wireless and DAS](#wireless-and-das) · [Networking](#networking) · [Standards and units](#standards-and-units) · [Physical security and A/V](#physical-security-and-av)
+[Fiber and optical](#fiber-and-optical) · [Testing and OTDR](#testing-and-otdr) · [Connectors and pluggables](#connectors-and-pluggables) · [Copper](#copper) · [Pathways and spaces](#pathways-and-spaces) · [PON and FTTx](#pon-and-fttx) · [Power](#power) · [Wireless and DAS](#wireless-and-das) · [Networking](#networking) · [Standards and units](#standards-and-units) · [Physical security and A/V](#physical-security-and-av)
 
 ### Fiber and optical
 
@@ -167,6 +167,19 @@ The switch (PSE) allocates more than the device (PD) may draw: the difference is
 - **Data:** [JSON](../howto/data/poe-at-a-glance.json) · [PoE power classes CSV](../howto/data/poe-at-a-glance-classes.csv) · [PSE types CSV](../howto/data/poe-at-a-glance-types.csv)
 - **To be verified:** IEEE 802.3 Clauses 33 and 145 (#82)
 
+#### PoE bundle limits: cables per bundle by type, gauge and pathway
+
+r1 · 1 page
+
+[![Table of the most cables in a bundle, 60 °C cable at 30 °C ambient, by PSE type, for 22 AWG in air, 22 AWG in conduit, 24 AWG in air, 24 AWG in conduit, 26 AWG in air, 26 AWG in conduit: Type 1 at 0.35 A × 2: 1,000+, 927, 959, 583, 91, 91; Type 2 at 0.6 A × 2: 519, 315, 326, 198, 91, 91; Type 3 at 0.6 A × 4: 259, 157, 163, 99, 91, 62; Type 4 at 0.96 A × 4: 101, 61, 61, 38, 37, 24. Table of a Type 4 bundle of 24 AWG as it grows: 24 cables in air, rise 5.5 °C, conductor 35.5 °C, a 90 m link derated to 84.7 m, passes; 24 cables in conduit, rise 9.1 °C, conductor 39.1 °C, a 90 m link derated to 83.6 m, passes; 48 cables in air, rise 11.1 °C, conductor 41.1 °C, a 90 m link derated to 82.8 m, passes; 48 cables in conduit, rise 18.8 °C, conductor 48.8 °C, a 90 m link derated to 79.4 m, over the rise; 61 cables in air, rise 14.3 °C, conductor 44.3 °C, a 90 m link derated to 81.4 m, passes; 61 cables in conduit, rise 24.4 °C, conductor 54.4 °C, a 90 m link derated to 77.2 m, over the rise; 96 cables in air, rise 23.2 °C, conductor 53.2 °C, a 90 m link derated to 77.6 m, over the rise; 96 cables in conduit, rise 40.5 °C, conductor 70.5 °C, a 90 m link derated to over 60 °C, over the rise.](sheets/poe-bundle-limits.png){ loading=lazy }](sheets/poe-bundle-limits-letter-portrait.pdf)
+
+At Type 4 current a bundle heats from its center: keep the rise within 15 °C, which conduit reaches with about a third fewer cables than open air, and expect a hot link to lose length.
+
+- **Print:** [PDF, US Letter](sheets/poe-bundle-limits-letter-portrait.pdf) · [PDF, ISO A4](sheets/poe-bundle-limits-a4-portrait.pdf)
+- **Share:** [PNG, 1700 × 2200](sheets/poe-bundle-limits.png) · [SVG](sheets/poe-bundle-limits.svg)
+- **Data:** [JSON](../howto/data/poe-bundle-limits.json) · [Most cables in a bundle CSV](../howto/data/poe-bundle-limits-limits.csv)
+- **To be verified:** TIA TSB-184-A and NFPA 70 Table 725.144 (#82, #324)
+
 #### RJ45 pinouts: T568A, T568B and the pins each application uses
 
 r1 · 1 page
@@ -235,6 +248,60 @@ GPON and XGS-PON can share one fiber once GPON's upstream keeps to the narrow 12
 - **Share:** [PNG, 1920 × 1080](sheets/pon-at-a-glance.png) · [SVG](sheets/pon-at-a-glance.svg)
 - **Data:** [JSON](../howto/data/pon-at-a-glance.json) · [Optical path loss classes CSV](../howto/data/pon-at-a-glance-classes.csv)
 - **To be verified:** ITU-T G.984.2 and G.9807.1 class tables (#374)
+
+### Power
+
+#### Power for ICT side by side: PoE, Class 2 and 3, Class 4 and DC
+
+r1 · 1 page
+
+[![Table of the ways to power ICT equipment: PoE (IEEE 802.3bt): 52–57 V DC, 90 W a port (71.3 W at the device), on category 5e or better, 4 pairs, bundles sized for heat, for access points, cameras, phones, lighting, small switches, governed by IEEE 802.3 Clauses 33 and 145; NEC 725.144 bundles; PoDL (single-pair Ethernet): 50–58 V DC, 52 W at the device (class 15), on one pair, 18 awg for the longest reach, for sensors, actuators and building controls on 10base-t1l, governed by IEEE 802.3 Clause 104; NEC Class 2: Up to 60 V DC, 100 VA a source, on cl2 power-limited cable, for low-voltage controls, access control, small dc loads, governed by NEC Article 725, Chapter 9 Table 11(B); NEC Class 3: 60–150 V DC, 100 VA a source, on cl3 power-limited cable, for higher-voltage signaling and control, little used in ict, governed by NEC Article 725, Chapter 9 Table 11(B); NEC Class 4 (fault managed power): Up to 450 V peak, Set by the listed system (VoltServer PCX500E-AC: 12 kW in 24 channels), on cl4 cable, 24 to 6 awg, often hybrid with fiber, for remote radios, small cells, das remotes, idfs without local power, governed by NEC Article 726; UL 1400-1 and -2; −48 V DC plant: 40.5–57 V at the equipment, Set by the feed's fuse, on copper sized for a 1.5 v drop, fused at a bdfb, for olts, routers, dwdm shelves in telecom rooms, governed by ETSI EN 300 132-2; NEC Article 480 batteries; 380 V DC plant: 260–400 V at the equipment, Set by the feed's fuse, on copper feeds to racks, fused or breakered, for data center racks and rows, fed without ac conversion, governed by ETSI EN 300 132-3.](sheets/power-side-by-side.png){ loading=lazy }](sheets/power-side-by-side-letter.pdf)
+
+Power-limited circuits stay safe by limiting the source; Class 4 fault managed power stays safe by watching the line and shutting off within milliseconds of a fault, which lets it carry kilowatts over long runs of light cable.
+
+- **Print:** [PDF, US Letter](sheets/power-side-by-side-letter.pdf) · [PDF, ISO A4](sheets/power-side-by-side-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/power-side-by-side.png) · [SVG](sheets/power-side-by-side.svg)
+- **Data:** [JSON](../howto/data/power-side-by-side.json) · [Ways to power ICT equipment CSV](../howto/data/power-side-by-side-systems.csv)
+- **To be verified:** NFPA 70 Articles 725 and 726 and Chapter 9 Table 11(B) (#324)
+
+#### Single-pair Ethernet and PoDL: power classes and reach
+
+r1 · 1 page
+
+[![Bar chart of the power a PoDL device may draw by class: class 0 0.5 W; class 1 1 W; class 2 3 W; class 3 5 W; class 4 1 W; class 5 3 W; class 6 5 W; class 7 10 W; class 8 30 W; class 9 50 W; class 10 1.23 W; class 11 3.2 W; class 12 8.4 W; class 13 7.7 W; class 14 20 W; class 15 52 W. Table of classes with PSE voltage, current, the most loop resistance and the reach on 18 AWG Cu: class 0 (802.3bu) 5.6–18 V, 0.101 A, 0.5 W, 6.43 Ω, 150 m; class 1 (802.3bu) 5.77–18 V, 0.227 A, 1 W, 6.01 Ω, 140 m; class 2 (802.3bu) 14.4–18 V, 0.249 A, 3 W, 9.45 Ω, 220 m; class 3 (802.3bu) 14.4–18 V, 0.471 A, 5 W, 8.03 Ω, 190 m; class 4 (802.3bu) 11.7–36 V, 0.097 A, 1 W, 14.34 Ω, 340 m; class 5 (802.3bu) 11.7–36 V, 0.339 A, 3 W, 8.41 Ω, 200 m; class 6 (802.3bu) 26–36 V, 0.215 A, 5 W, 12.76 Ω, 300 m; class 7 (802.3bu) 26–36 V, 0.461 A, 10 W, 9.34 Ω, 220 m; class 8 (802.3bu) 48–60 V, 0.735 A, 30 W, 9.77 Ω, 230 m; class 9 (802.3bu) 48–60 V, 1.36 A, 50 W, 8.26 Ω, 190 m; class 10 (802.3cg) 20–30 V, 0.092 A, 1.23 W, 72.07 Ω, 1,720 m; class 11 (802.3cg) 20–30 V, 0.24 A, 3.2 W, 27.78 Ω, 660 m; class 12 (802.3cg) 20–30 V, 0.632 A, 8.4 W, 10.62 Ω, 250 m; class 13 (802.3cg) 50–58 V, 0.231 A, 7.7 W, 72.15 Ω, 1,720 m; class 14 (802.3cg) 50–58 V, 0.6 A, 20 W, 27.78 Ω, 660 m; class 15 (802.3cg) 50–58 V, 1.579 A, 52 W, 10.81 Ω, 250 m. Table of PHYs: 10BASE-T1L (802.3cg) 10 Mb/s, 1,000 m, One pair, 18 AWG for the full reach; 10BASE-T1S (802.3cg) 10 Mb/s, 15 m, One pair; 25 m as a multidrop mixing segment; 100BASE-T1 (802.3bw) 100 Mb/s, 15 m, One pair, unshielded; 1000BASE-T1 (802.3bp) 1 Gb/s, 40 m, One pair; 15 m type A, 40 m type B.](sheets/single-pair-ethernet.png){ loading=lazy }](sheets/single-pair-ethernet-letter-portrait.pdf)
+
+PoDL sends power and data down one pair. The 802.3cg classes 10 to 15 power a 10BASE-T1L device over a kilometer of 18 AWG at low power; at higher power, or on the 802.3bu classes, the pair's resistance sets the reach, not the PHY.
+
+- **Print:** [PDF, US Letter](sheets/single-pair-ethernet-letter-portrait.pdf) · [PDF, ISO A4](sheets/single-pair-ethernet-a4-portrait.pdf)
+- **Share:** [PNG, 1700 × 2200](sheets/single-pair-ethernet.png) · [SVG](sheets/single-pair-ethernet.svg)
+- **Data:** [JSON](../howto/data/single-pair-ethernet.json) · [PoDL power classes CSV](../howto/data/single-pair-ethernet-classes.csv) · [Single-pair Ethernet PHYs CSV](../howto/data/single-pair-ethernet-phys.csv)
+- **To be verified:** IEEE 802.3 Table 104-1 and Clauses 96, 97, 146 and 147 (#324)
+
+#### UPS topologies and runtime
+
+r1 · 1 page
+
+[![Table of UPS modes: Passive standby, class VFD, static bypass no: The load sees the input's voltage and frequency until the UPS transfers to battery; Line interactive, class VI, static bypass yes: The UPS regulates the voltage within limits; the frequency follows the input; Double conversion, class VFI, static bypass yes: The inverter makes the output all the time, whatever the input does; Double conversion in bypass normal mode (eco), class VFD, static bypass yes: The load sees the input's voltage and frequency until the UPS transfers to battery. Line chart of the runtime of an example battery of 2 strings of 40 cells against load, new and at end of life: 8 kW 42.7 and 32.4 min; 10 kW 32.4 and 23.7 min; 12 kW 25.2 and 18.2 min; 14 kW 20.1 and 14.5 min; 16 kW 16.5 and 11.7 min; 18 kW 13.8 and 9.6 min; 20 kW 11.7 and 7.9 min; 22 kW 10 and 6.6 min; 24 kW 8.5 and 5.6 min. Table of battery sizing factors: Aging × 1.25; Design margin × 1.1; At 10 °C × 1.19; At 15.6 °C × 1.11; At 18.3 °C × 1.08; At 21.1 °C × 1.04.](sheets/ups-topologies.png){ loading=lazy }](sheets/ups-topologies-letter-portrait.pdf)
+
+A double-conversion UPS makes its output all the time; standby and line-interactive ones pass the input through until it fails. Runtime falls faster than the load rises: double the load and a battery holds for less than half as long.
+
+- **Print:** [PDF, US Letter](sheets/ups-topologies-letter-portrait.pdf) · [PDF, ISO A4](sheets/ups-topologies-a4-portrait.pdf)
+- **Share:** [PNG, 1700 × 2200](sheets/ups-topologies.png) · [SVG](sheets/ups-topologies.svg)
+- **Data:** [JSON](../howto/data/ups-topologies.json) · [UPS operating modes CSV](../howto/data/ups-topologies-modes.csv) · [Runtime of the example battery CSV](../howto/data/ups-topologies-runtime.csv)
+- **To be verified:** IEC 62040-3 and IEEE 485 battery sizing practice (#324)
+
+#### −48 V DC plants: windows, feeds and battery runtime
+
+r1 · 1 page
+
+[![Table of DC systems: -48 V DC equipment range 40.5–57 V, abnormal up to 60 V, 24 cells, float 54 V, end of discharge 42 V, a feed may drop 1.5 V; 380 V DC equipment range 260–400 V, abnormal up to 410 V, 168 cells, float 378 V, end of discharge 294 V, a feed may drop 34 V. Table of the copper conductor a −48 V feed needs by load and one-way length 5 m, 10 m, 15 m, 25 m, 40 m: 10 A 14 AWG, 12 AWG, 10 AWG, 8 AWG, 6 AWG; 20 A 10 AWG, 10 AWG, 8 AWG, 6 AWG, 4 AWG; 30 A 8 AWG, 8 AWG, 6 AWG, 4 AWG, 2 AWG; 50 A 4 AWG, 4 AWG, 4 AWG, 2 AWG, 1/0 AWG; 80 A 1 AWG, 1 AWG, 1 AWG, 1/0 AWG, 3/0 AWG; 100 A 1/0 AWG, 1/0 AWG, 1/0 AWG, 2/0 AWG, 4/0 AWG. Table of runtime of 24-cell strings on an example discharge table, 1, 2 and 4 strings: 1 kW over 60 min, over 60 min, over 60 min; 2 kW 57 min, over 60 min, over 60 min; 3 kW 35 min, over 60 min, over 60 min; 4 kW 23 min, 57 min, over 60 min; 6 kW 13 min, 35 min, over 60 min.](sheets/dc-plants.png){ loading=lazy }](sheets/dc-plants-letter-portrait.pdf)
+
+Size a −48 V feed from the battery's end of discharge, not the float voltage: at 42 V the run may drop only 1.5 V before the equipment leaves its window, so voltage drop, not ampacity, picks the conductor past a few meters.
+
+- **Print:** [PDF, US Letter](sheets/dc-plants-letter-portrait.pdf) · [PDF, ISO A4](sheets/dc-plants-a4-portrait.pdf)
+- **Share:** [PNG, 1700 × 2200](sheets/dc-plants.png) · [SVG](sheets/dc-plants.svg)
+- **Data:** [JSON](../howto/data/dc-plants.json) · [Voltage windows and the plant CSV](../howto/data/dc-plants-windows.csv) · [Copper for a −48 V feed CSV](../howto/data/dc-plants-conductors.csv)
+- **To be verified:** ETSI EN 300 132-2 and -3, and the battery maker's discharge data (#324)
 
 ### Wireless and DAS
 

@@ -1,0 +1,141 @@
+{
+  "sheet": "power-side-by-side",
+  "title": "Power for ICT side by side: PoE, Class 2 and 3, Class 4 and DC",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.3",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.3",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "IEEE 802.3bt-2018 (Clause 145) and NFPA 70 (2023) 725.144, through copper.poe and power.poe; needs validation (#82)",
+    "IEEE 802.3bu-2016 and 802.3cg-2019 (Clause 104), through power.podl; needs validation (#324)",
+    "NFPA 70 (2023) Article 725 and Chapter 9 Table 11(B) (DC sources); needs validation (#324)",
+    "NFPA 70 (2023) Article 726 and UL 1400-1 and -2, through power.fmp; needs validation (#324)",
+    "ETSI EN 300 132-2 V2.6.1 (2019-04) and NFPA 70 (2023) Article 480, through power.dc; needs validation (#324)",
+    "ETSI EN 300 132-3 V2.3.1 (2023-01), through power.dc; needs validation (#324)",
+    "NFPA 70 (2023) Chapter 9 Table 11(B): a Class 2 DC source is at most 60 V in dry locations (30 V wet) and 100 VA; needs validation (#324)",
+    "NFPA 70 (2023) Chapter 9 Table 11(B): a Class 3 DC source is over 60 V and at most 150 V, and 100 VA; needs validation (#324)"
+  ],
+  "verify": [
+    "NFPA 70 Articles 725 and 726 and Chapter 9 Table 11(B) (#324)"
+  ],
+  "tables": [
+    {
+      "name": "systems",
+      "title": "Ways to power ICT equipment",
+      "fields": [
+        {
+          "name": "name",
+          "label": "System",
+          "unit": ""
+        },
+        {
+          "name": "voltage",
+          "label": "Voltage",
+          "unit": ""
+        },
+        {
+          "name": "power",
+          "label": "Power",
+          "unit": ""
+        },
+        {
+          "name": "cable",
+          "label": "Cable",
+          "unit": ""
+        },
+        {
+          "name": "uses",
+          "label": "Typical uses",
+          "unit": ""
+        },
+        {
+          "name": "governs",
+          "label": "Governed by",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "poe",
+          "path": "power-side-by-side/poe",
+          "name": "PoE (IEEE 802.3bt)",
+          "voltage": "52–57 V DC",
+          "power": "90 W a port (71.3 W at the device)",
+          "cable": "Category 5e or better, 4 pairs, bundles sized for heat",
+          "uses": "Access points, cameras, phones, lighting, small switches",
+          "governs": "IEEE 802.3 Clauses 33 and 145; NEC 725.144 bundles",
+          "source": "IEEE 802.3bt-2018 (Clause 145) and NFPA 70 (2023) 725.144, through copper.poe and power.poe; needs validation (#82)"
+        },
+        {
+          "id": "podl",
+          "path": "power-side-by-side/podl",
+          "name": "PoDL (single-pair Ethernet)",
+          "voltage": "50–58 V DC",
+          "power": "52 W at the device (class 15)",
+          "cable": "One pair, 18 AWG for the longest reach",
+          "uses": "Sensors, actuators and building controls on 10BASE-T1L",
+          "governs": "IEEE 802.3 Clause 104",
+          "source": "IEEE 802.3bu-2016 and 802.3cg-2019 (Clause 104), through power.podl; needs validation (#324)"
+        },
+        {
+          "id": "class-2",
+          "path": "power-side-by-side/class-2",
+          "name": "NEC Class 2",
+          "voltage": "Up to 60 V DC",
+          "power": "100 VA a source",
+          "cable": "CL2 power-limited cable",
+          "uses": "Low-voltage controls, access control, small DC loads",
+          "governs": "NEC Article 725, Chapter 9 Table 11(B)",
+          "source": "NFPA 70 (2023) Article 725 and Chapter 9 Table 11(B) (DC sources); needs validation (#324)"
+        },
+        {
+          "id": "class-3",
+          "path": "power-side-by-side/class-3",
+          "name": "NEC Class 3",
+          "voltage": "60–150 V DC",
+          "power": "100 VA a source",
+          "cable": "CL3 power-limited cable",
+          "uses": "Higher-voltage signaling and control, little used in ICT",
+          "governs": "NEC Article 725, Chapter 9 Table 11(B)",
+          "source": "NFPA 70 (2023) Article 725 and Chapter 9 Table 11(B) (DC sources); needs validation (#324)"
+        },
+        {
+          "id": "class-4",
+          "path": "power-side-by-side/class-4",
+          "name": "NEC Class 4 (fault managed power)",
+          "voltage": "Up to 450 V peak",
+          "power": "Set by the listed system (VoltServer PCX500E-AC: 12 kW in 24 channels)",
+          "cable": "CL4 cable, 24 to 6 AWG, often hybrid with fiber",
+          "uses": "Remote radios, small cells, DAS remotes, IDFs without local power",
+          "governs": "NEC Article 726; UL 1400-1 and -2",
+          "source": "NFPA 70 (2023) Article 726 and UL 1400-1 and -2, through power.fmp; needs validation (#324)"
+        },
+        {
+          "id": "dc-48v",
+          "path": "power-side-by-side/dc-48v",
+          "name": "−48 V DC plant",
+          "voltage": "40.5–57 V at the equipment",
+          "power": "Set by the feed's fuse",
+          "cable": "Copper sized for a 1.5 V drop, fused at a BDFB",
+          "uses": "OLTs, routers, DWDM shelves in telecom rooms",
+          "governs": "ETSI EN 300 132-2; NEC Article 480 batteries",
+          "source": "ETSI EN 300 132-2 V2.6.1 (2019-04) and NFPA 70 (2023) Article 480, through power.dc; needs validation (#324)"
+        },
+        {
+          "id": "dc-380v",
+          "path": "power-side-by-side/dc-380v",
+          "name": "380 V DC plant",
+          "voltage": "260–400 V at the equipment",
+          "power": "Set by the feed's fuse",
+          "cable": "Copper feeds to racks, fused or breakered",
+          "uses": "Data center racks and rows, fed without AC conversion",
+          "governs": "ETSI EN 300 132-3",
+          "source": "ETSI EN 300 132-3 V2.3.1 (2023-01), through power.dc; needs validation (#324)"
+        }
+      ]
+    }
+  ]
+}
