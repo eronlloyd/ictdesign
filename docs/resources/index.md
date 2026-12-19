@@ -304,6 +304,18 @@ The prefix length counts the network bits; the rest number the hosts. Each bit f
 - **Share:** [PNG, 1700 × 2200](sheets/ipv4-subnetting.png) · [SVG](sheets/ipv4-subnetting.svg)
 - **Data:** [JSON](../howto/data/ipv4-subnetting.json) · [Prefix lengths CSV](../howto/data/ipv4-subnetting-prefixes.csv) · [Special-purpose blocks CSV](../howto/data/ipv4-subnetting-blocks.csv)
 
+#### IPv6 addressing plan at a glance
+
+r1 · 1 page
+
+[![Worked example 2001:db8:20:a::1 written in full as 2001:0db8:0020:000a:0000:0000:0000:0001: the 48-bit site prefix 2001:0db8:0020, the 16-bit subnet ID 000a and the 64-bit interface ID 0000:0000:0000:0001. A site's plan in 2001:db8:20::/48: Staff VLAN 10 2001:db8:20::/64 gateway 2001:db8:20::1; Voice VLAN 20 2001:db8:20:1::/64 gateway 2001:db8:20:1::1; Guest VLAN 30 2001:db8:20:2::/64 gateway 2001:db8:20:2::1; Core link 2001:db8:20:3::/127; Loopback 2001:db8:20:3::2/128. Prefix lengths: /48 One site or building, 65,536 /64 LANs; /52 A group of LANs on a nibble boundary, 4,096 /64 LANs; /56 A small site or a home, 256 /64 LANs; /60 A group of LANs on a nibble boundary, 16 /64 LANs; /64 One LAN or VLAN: SLAAC needs a 64-bit interface ID, 1 /64 LANs; /127 A point-to-point link between two routers; /128 One address: a router's loopback. Special-purpose blocks: ::/128 Unspecified address (RFC 4291, Section 2.5.2); ::1/128 Loopback (RFC 4291, Section 2.5.3); ::ffff:0:0/96 IPv4-mapped addresses (RFC 4291, Section 2.5.5.2); 64:ff9b::/96 IPv4/IPv6 translation (NAT64) (RFC 6052, Section 2.1); 100::/64 Discard-only (RFC 6666); 2000::/3 Global unicast (RFC 4291, Section 2.4); 2001::/32 Teredo (RFC 4380); 2001:db8::/32 Documentation (RFC 3849); 2002::/16 6to4 (RFC 3056); 3fff::/20 Documentation (RFC 9637); fc00::/7 Unique local (private use) (RFC 4193); fe80::/10 Link-local unicast (RFC 4291, Section 2.5.6); ff00::/8 Multicast (RFC 4291, Section 2.7).](sheets/ipv6-addressing-plan.png){ loading=lazy }](sheets/ipv6-addressing-plan-letter-portrait.pdf)
+
+A site's /48 holds 65,536 LANs of a /64 each. Give every VLAN a /64 however few hosts it has, a router link a /127 and a loopback a /128, and plan on nibble boundaries so the reverse DNS delegates cleanly.
+
+- **Print:** [PDF, US Letter](sheets/ipv6-addressing-plan-letter-portrait.pdf) · [PDF, ISO A4](sheets/ipv6-addressing-plan-a4-portrait.pdf)
+- **Share:** [PNG, 1700 × 2200](sheets/ipv6-addressing-plan.png) · [SVG](sheets/ipv6-addressing-plan.svg)
+- **Data:** [JSON](../howto/data/ipv6-addressing-plan.json) · [A site's plan CSV](../howto/data/ipv6-addressing-plan-plan.csv) · [Prefix lengths CSV](../howto/data/ipv6-addressing-plan-prefixes.csv) · [Special-purpose blocks CSV](../howto/data/ipv6-addressing-plan-blocks.csv)
+
 ### Standards and units
 
 #### TIA-606 identifiers: spaces, racks, panels, ports and cables

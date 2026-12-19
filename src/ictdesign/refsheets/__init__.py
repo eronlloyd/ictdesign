@@ -9,8 +9,8 @@ on a social image size or a paper size from ``FORMATS``. A ``LinkCard`` (``refsh
 is the 1200 × 630 px picture a page shows when it is shared, as each blog post's is; a
 ``ReleaseCard`` is a release announcement's, its highlights in labeled drawings.
 
->>> len(SHEETS), sorted(SHEETS)[:3]
-(24, ['cable-tray-sizes', 'connector-field-guide', 'connector-types'])
+>>> "ipv4-subnetting" in SHEETS, sorted(SHEETS)[:3]
+(True, ['cable-tray-sizes', 'connector-field-guide', 'connector-types'])
 >>> sheet("rj45-pinouts").formats
 ('wide', 'letter', 'a4')
 """
@@ -31,6 +31,7 @@ from .fiber_colors import fiber_color_code
 from .fiber_reach import fiber_reach
 from .form_factors import pluggable_form_factors
 from .horizontal import horizontal_cabling
+from .ipv6 import ipv6_addressing_plan
 from .labels import tia_606_identifiers
 from .layout import (
     CREDIT,
@@ -70,6 +71,7 @@ SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
     "reading-an-otdr-trace": reading_an_otdr_trace,
     "fiber-reach": fiber_reach,
     "ipv4-subnetting": ipv4_subnetting,
+    "ipv6-addressing-plan": ipv6_addressing_plan,
     "optical-loss-budget": optical_loss_budget,
     "copper-channel": copper_channel,
     "pon-at-a-glance": pon_at_a_glance,
@@ -118,7 +120,7 @@ __all__ = [
     "SHEETS", "sheet", "connector_field_guide", "connector_types", "poe_at_a_glance",
     "mpo_polarity", "fiber_cables", "fiber_color_code", "pluggable_form_factors",
     "rj45_pinouts", "reading_an_otdr_trace", "fiber_reach",
-    "ipv4_subnetting", "optical_loss_budget", "copper_channel",
+    "ipv4_subnetting", "ipv6_addressing_plan", "optical_loss_budget", "copper_channel",
     "pon_at_a_glance", "door_hardware_at_a_glance", "dori_at_a_glance",
     "horizontal_cabling", "horizontal_pathways", "cable_tray_sizes", "tia_606_identifiers",
     "rf_basics", "wifi_bands_and_walls", "das_passives",

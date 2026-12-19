@@ -1,0 +1,6 @@
+id,name,vlan,network,gateway,source
+subnet-staff,Staff,10,2001:db8:20::/64,2001:db8:20::1,"network.ipam.allocate; RFC 7421 (/64 LANs), RFC 6164 (/127 links)"
+subnet-voice,Voice,20,2001:db8:20:1::/64,2001:db8:20:1::1,"network.ipam.allocate; RFC 7421 (/64 LANs), RFC 6164 (/127 links)"
+subnet-guest,Guest,30,2001:db8:20:2::/64,2001:db8:20:2::1,"network.ipam.allocate; RFC 7421 (/64 LANs), RFC 6164 (/127 links)"
+subnet-core-link,Core link,,2001:db8:20:3::/127,,"network.ipam.allocate; RFC 7421 (/64 LANs), RFC 6164 (/127 links)"
+subnet-loopback,Loopback,,2001:db8:20:3::2/128,,"network.ipam.allocate; RFC 7421 (/64 LANs), RFC 6164 (/127 links)"

@@ -1,0 +1,8 @@
+id,prefix,lans,addresses,use,source
+prefix-48,/48,65536,1208925819614629174706176,One site or building,RFC 6177
+prefix-52,/52,4096,75557863725914323419136,A group of LANs on a nibble boundary,"RFC 3596, Section 2.5 (one reverse DNS label for each 4 bits)"
+prefix-56,/56,256,4722366482869645213696,A small site or a home,RFC 6177
+prefix-60,/60,16,295147905179352825856,A group of LANs on a nibble boundary,"RFC 3596, Section 2.5 (one reverse DNS label for each 4 bits)"
+prefix-64,/64,1,18446744073709551616,One LAN or VLAN: SLAAC needs a 64-bit interface ID,"RFC 7421; RFC 4291, Section 2.5.1"
+prefix-127,/127,,2,A point-to-point link between two routers,RFC 6164
+prefix-128,/128,,1,One address: a router's loopback,"RFC 4291, Section 2.3"

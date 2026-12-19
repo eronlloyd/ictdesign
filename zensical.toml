@@ -397,6 +397,7 @@ nav = [
       { "inspection.toml" = "reference/data/inspection.md" },
       { "interfaces.toml" = "reference/data/interfaces.md" },
       { "ipv4_special.toml" = "reference/data/ipv4_special.md" },
+      { "ipv6_special.toml" = "reference/data/ipv6_special.md" },
       { "joins.toml" = "reference/data/joins.md" },
       { "linetypes.toml" = "reference/data/linetypes.md" },
       { "micro_cables.toml" = "reference/data/micro_cables.md" },

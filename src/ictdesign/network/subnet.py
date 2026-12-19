@@ -155,28 +155,32 @@ def calculate(query: str | Interface) -> SubnetResult:
 
 @dataclass(frozen=True, slots=True)
 class SpecialRange:
-    """An IPv4 block set aside for a special purpose: its prefix, what it is for and the RFC
-    that sets it aside."""
+    """An IPv4 or IPv6 block set aside for a special purpose: its prefix, what it is for and
+    the RFC that sets it aside."""
 
     prefix: str
     use: str
     source: str
 
     @property
-    def network(self) -> ipaddress.IPv4Network:
-        return ipaddress.IPv4Network(self.prefix)
+    def network(self) -> ipaddress.IPv4Network | ipaddress.IPv6Network:
+        return ipaddress.ip_network(self.prefix)
 
 
 @cache
-def special_ranges() -> tuple[SpecialRange, ...]:
-    """The IPv4 special-purpose blocks a building or campus network meets, in address order,
-    from ``data/ipv4_special.toml``.
+def special_ranges(version: int = 4) -> tuple[SpecialRange, ...]:
+    """The special-purpose blocks of IP ``version`` (4 or 6) a building or campus network
+    meets, in address order, from ``data/ipv4_special.toml`` or ``data/ipv6_special.toml``.
 
     >>> [r.prefix for r in special_ranges() if r.use == "Private use"]
     ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16']
+    >>> [r.prefix for r in special_ranges(6) if r.use == "Documentation"]
+    ['2001:db8::/32', '3fff::/20']
     """
+    if version not in (4, 6):
+        raise SubnetError(f"version is 4 or 6, not {version!r}.")
     return tuple(SpecialRange(r["prefix"], r["use"], r["source"])
-                 for r in rows("ipv4_special", "block"))  # fmt: skip
+                 for r in rows(f"ipv{version}_special", "block"))  # fmt: skip
 
 
 def special_range(address: str) -> SpecialRange | None:
@@ -199,9 +203,10 @@ def special_range(address: str) -> SpecialRange | None:
     'Shared address space (carrier-grade NAT)'
     >>> special_range("8.8.8.8") is None
     True
+    >>> special_range("2001:db8:20::1").use, special_range("fe80::1").use
+    ('Documentation', 'Link-local unicast')
     """
     net = parse(address).network
-    if net.version != 4:
-        raise SubnetError(f"{address!r} is not an IPv4 address; special ranges are IPv4 only.")
-    found = [r for r in special_ranges() if net.subnet_of(r.network)]  # type: ignore[arg-type]
+    found = [r for r in special_ranges(net.version)
+             if net.subnet_of(r.network)]  # type: ignore[arg-type]  # fmt: skip
     return max(found, key=lambda r: r.network.prefixlen, default=None)

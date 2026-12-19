@@ -24,7 +24,7 @@ sheet in the library is on the [Resources](../resources/index.md) page, to print
 ```pycon
 >>> from ictdesign.refsheets import SHEETS, sheet
 >>> sorted(SHEETS)
-['cable-tray-sizes', 'connector-field-guide', 'connector-types', 'copper-channel', 'das-passives', 'door-hardware-at-a-glance', 'dori-at-a-glance', 'erces-at-a-glance', 'fiber-cables', 'fiber-color-code', 'fiber-reach', 'horizontal-cabling', 'horizontal-pathways', 'ipv4-subnetting', 'mpo-polarity', 'optical-loss-budget', 'pluggable-form-factors', 'poe-at-a-glance', 'pon-at-a-glance', 'reading-an-otdr-trace', 'rf-basics', 'rj45-pinouts', 'tia-606-identifiers', 'wifi-bands-and-walls']
+['cable-tray-sizes', 'connector-field-guide', 'connector-types', 'copper-channel', 'das-passives', 'door-hardware-at-a-glance', 'dori-at-a-glance', 'erces-at-a-glance', 'fiber-cables', 'fiber-color-code', 'fiber-reach', 'horizontal-cabling', 'horizontal-pathways', 'ipv4-subnetting', 'ipv6-addressing-plan', 'mpo-polarity', 'optical-loss-budget', 'pluggable-form-factors', 'poe-at-a-glance', 'pon-at-a-glance', 'reading-an-otdr-trace', 'rf-basics', 'rj45-pinouts', 'tia-606-identifiers', 'wifi-bands-and-walls']
 >>> s = sheet("rj45-pinouts")
 >>> s.title
 'RJ45 pinouts: T568A, T568B and the pins each application uses'
@@ -186,6 +186,21 @@ and the special-purpose blocks from
 
 <!-- output: d as ipv4-subnetting-letter-portrait.svg -->
 ![IPv4 subnetting: the worked example 192.168.10.77/26 in binary with 26 network bits and 6 host bits, its network 192.168.10.64, broadcast 192.168.10.127 and 62 usable hosts; tables of prefix lengths /8 to /32 with mask, wildcard, addresses and usable hosts; and the special-purpose blocks from 0.0.0.0/8 to 255.255.255.255/32 with the RFC that sets each aside](images/ipv4-subnetting-letter-portrait.svg)
+
+Its IPv6 companion plans a site rather than a subnet: a worked address split into its site
+prefix, subnet ID and interface ID, a site's /48 laid out by
+[`network.ipam`](../reference/network/ipam.md) with a /64 for each VLAN, a /127 link
+and a /128 loopback, the prefix lengths a plan hands out, and the IPv6 blocks from
+[`ipv6_special.toml`](../reference/data/ipv6_special.md):
+
+```pycon
+>>> special_range("fd12:3456:789a::1").use
+'Unique local (private use)'
+>>> d = sheet("ipv6-addressing-plan").page("letter-portrait")
+```
+
+<!-- output: d as ipv6-addressing-plan-letter-portrait.svg -->
+![IPv6 addressing plan: the worked address 2001:db8:20:a::1 written in full with its 48-bit site prefix, 16-bit subnet ID and 64-bit interface ID; a site's plan in 2001:db8:20::/48 with a /64 each for the Staff, Voice and Guest VLANs, a /127 core link and a /128 loopback; the prefix lengths /48 to /128 with the /64 LANs each holds; and the special-purpose blocks from ::/128 to ff00::/8 with the RFC that sets each aside](images/ipv6-addressing-plan-letter-portrait.svg)
 
 Optical loss budget, worked sets each step as an equation with
 [`draw.equations`](../reference/draw/equations.md): the link attenuation from

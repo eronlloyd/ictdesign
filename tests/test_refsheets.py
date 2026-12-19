@@ -961,3 +961,27 @@ def test_pon_sheet_shows_every_class_and_the_worked_split():
     assert "13 to 28 dB" in texts and "20 to 35 dB" in texts
     for f in s.formats:
         assert s.check(f) == []
+
+
+def test_ipv6_addressing_plan_sheet_matches_the_planner():
+    import ipaddress
+
+    from ictdesign.network.subnet import special_ranges
+    from ictdesign.refsheets.ipv6 import example_parts, site_plan
+
+    s = sheet("ipv6-addressing-plan")
+    # hand check: a /48 leaves 16 bits of subnet ID, 2**16 = 65,536 LANs of a /64
+    assert s.item("prefix-48")[1]["lans"] == 2**16
+    assert s.item("prefix-127")[1]["addresses"] == 2
+    plan = {x.name: x for x in site_plan().subnets}
+    assert plan["Staff"].network == "2001:db8:20::/64" and plan["Staff"].gateway == "2001:db8:20::1"
+    assert ipaddress.ip_network(plan["Core link"].network).prefixlen == 127
+    assert all(s.item("subnet-" + n.lower().replace(" ", "-"))[1]["network"] == x.network
+               for n, x in plan.items())  # fmt: skip
+    assert "".join(example_parts()).replace(":", "") == ipaddress.IPv6Address(
+        "2001:db8:20:a::1").exploded.replace(":", "")  # fmt: skip
+    assert len(s.table("blocks").rows) == len(special_ranges(6))
+    for f in s.formats:
+        assert s.check(f) == []
+    texts = _texts(s.page("letter-portrait"))
+    assert "16-bit subnet ID" in texts and "64-bit interface ID" in texts

@@ -67,16 +67,17 @@ def test_calculate_takes_an_interface():
     assert (r.network, r.query) == ("10.0.0.0/24", "10.0.0.1/24")
 
 
-def test_special_ranges_are_in_order_and_only_nest():
+@pytest.mark.parametrize("version", [4, 6])
+def test_special_ranges_are_in_order_and_only_nest(version):
     from itertools import pairwise
 
     from ictdesign.network.subnet import special_ranges
 
-    nets = [r.network for r in special_ranges()]
-    assert nets == sorted(nets)
+    nets = [r.network for r in special_ranges(version)]
+    assert nets == sorted(nets) and {n.version for n in nets} == {version}
     for a, b in pairwise(nets):
         assert not a.overlaps(b) or b.subnet_of(a)
-    assert all(r.source.startswith("RFC ") for r in special_ranges())
+    assert all(r.source.startswith("RFC ") for r in special_ranges(version))
 
 
 @pytest.mark.parametrize(
@@ -97,10 +98,34 @@ def test_special_range_finds_the_block(address, use):
     assert found is not None and found.use == use
 
 
-def test_special_range_needs_ipv4_and_leaves_public_addresses():
+def test_special_range_leaves_public_addresses():
     from ictdesign.network.subnet import special_range
 
     assert special_range("172.32.0.1") is None
     assert special_range("10.0.0.0/7") is None  # wider than the block
+    assert special_range("::/0") is None  # wider than any block
+
+
+@pytest.mark.parametrize(
+    ("address", "use"),
+    [
+        ("2001:db8:20::1", "Documentation"),  # inside 2000::/3: the narrowest block wins
+        ("2606:4700::1111", "Global unicast"),
+        ("fd12:3456:789a::1", "Unique local (private use)"),
+        ("fe80::1", "Link-local unicast"),
+        ("::1", "Loopback"),
+        ("ff02::1", "Multicast"),
+    ],
+)
+def test_special_range_finds_ipv6_blocks(address, use):
+    from ictdesign.network.subnet import special_range
+
+    found = special_range(address)
+    assert found is not None and found.use == use
+
+
+def test_special_ranges_take_version_4_or_6():
+    from ictdesign.network.subnet import special_ranges
+
     with pytest.raises(SubnetError):
-        special_range("2001:db8::1")
+        special_ranges(5)

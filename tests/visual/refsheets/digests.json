@@ -124,6 +124,14 @@
     "letter": "7fa1d649cc6b7a6c2cb51c5957dde2d9cea6d4b7554ea4d4e24e70c0170f7cbc",
     "a4": "0042518165747454b86f30607f91d06c072ebf82e2da6e1be5a27f683a266454"
   },
+  "ipv6-addressing-plan": {
+    "letter-portrait": "b96f32a46844fa8cf783b8d6319c97ad9d00b9b715801c48550cb4237aebbb66",
+    "a4-portrait": "71fb674f74a4901bf6c27f63881f2d1071c739cf28dbab7273b17ede56cee7a1"
+  },
+  "ipv6-addressing-plan/subnet-staff": {
+    "letter": "a3d6185d22c16f5daec717d9896bbed48ba9de5987a7b003888bd6279a6bc8a8",
+    "a4": "7b7905ff61c242962ee4e2b048f234598aea6a95bd3b937e22f89a672ff6b1d2"
+  },
   "mpo-polarity": {
     "portrait": "550da24412f2574672293a3c9ff91e89fb9b938eb0138089d1a50343fb984ac4",
     "letter": "82bd2aa18a7fae739cbbbc94aebcf3f085fdb122d4f06a72fbc7f211175488b1",
