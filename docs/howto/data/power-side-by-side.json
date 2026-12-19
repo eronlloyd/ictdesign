@@ -1,0 +1,192 @@
+{
+  "sheet": "power-side-by-side",
+  "title": "Power for ICT side by side: PoE, Class 2 and 3, fault managed power and DC",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.3",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.3",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "IEEE 802.3, clauses 33 and 145",
+    "NFPA 70 (NEC) 2023, Chapter 9, Table 11(B), Class 2 dc power sources, 30 to 60 V",
+    "NEC 2023 Article 726 (Class 4)",
+    "ETSI EN 300 132-2 V2.6.1 (2019-04), clauses 4.1 to 4.3, Tables 1 and 2: nominal -48 V at interface A, normal service range -40.5 to -57.0 V, abnormal steady state up to -60.0 V"
+  ],
+  "verify": [
+    "NEC Chapter 9 Table 11(B) Class 2 and 3 limits"
+  ],
+  "tables": [
+    {
+      "name": "systems",
+      "title": "Power at the load",
+      "fields": [
+        {
+          "name": "system",
+          "label": "System",
+          "unit": ""
+        },
+        {
+          "name": "at_10_m",
+          "label": "At 10 m",
+          "unit": "W"
+        },
+        {
+          "name": "at_25_m",
+          "label": "At 25 m",
+          "unit": "W"
+        },
+        {
+          "name": "at_50_m",
+          "label": "At 50 m",
+          "unit": "W"
+        },
+        {
+          "name": "at_75_m",
+          "label": "At 75 m",
+          "unit": "W"
+        },
+        {
+          "name": "at_100_m",
+          "label": "At 100 m",
+          "unit": "W"
+        },
+        {
+          "name": "at_150_m",
+          "label": "At 150 m",
+          "unit": "W"
+        },
+        {
+          "name": "at_200_m",
+          "label": "At 200 m",
+          "unit": "W"
+        },
+        {
+          "name": "at_300_m",
+          "label": "At 300 m",
+          "unit": "W"
+        },
+        {
+          "name": "at_500_m",
+          "label": "At 500 m",
+          "unit": "W"
+        },
+        {
+          "name": "at_750_m",
+          "label": "At 750 m",
+          "unit": "W"
+        },
+        {
+          "name": "at_1000_m",
+          "label": "At 1000 m",
+          "unit": "W"
+        }
+      ],
+      "items": [
+        {
+          "id": "s1",
+          "path": "power-side-by-side/s1",
+          "system": "PoE Type 4, Class 8",
+          "at_10_m": 71.3,
+          "at_25_m": 71.3,
+          "at_50_m": 71.3,
+          "at_75_m": 71.3,
+          "at_100_m": 71.3,
+          "at_150_m": null,
+          "at_200_m": null,
+          "at_300_m": null,
+          "at_500_m": null,
+          "at_750_m": null,
+          "at_1000_m": null,
+          "source": "power.poe, power.limited, power.fmp and power.dc, as the sheet works them"
+        },
+        {
+          "id": "s2",
+          "path": "power-side-by-side/s2",
+          "system": "PoE Type 2, Class 4",
+          "at_10_m": 25.5,
+          "at_25_m": 25.5,
+          "at_50_m": 25.5,
+          "at_75_m": 25.5,
+          "at_100_m": 25.5,
+          "at_150_m": null,
+          "at_200_m": null,
+          "at_300_m": null,
+          "at_500_m": null,
+          "at_750_m": null,
+          "at_1000_m": null,
+          "source": "power.poe, power.limited, power.fmp and power.dc, as the sheet works them"
+        },
+        {
+          "id": "s3",
+          "path": "power-side-by-side/s3",
+          "system": "Class 2, 24 V",
+          "at_10_m": 92.7,
+          "at_25_m": 49.5,
+          "at_50_m": 24.7,
+          "at_75_m": 16.5,
+          "at_100_m": 12.4,
+          "at_150_m": 8.2,
+          "at_200_m": 6.2,
+          "at_300_m": 4.1,
+          "at_500_m": 2.5,
+          "at_750_m": 1.6,
+          "at_1000_m": 1.2,
+          "source": "power.poe, power.limited, power.fmp and power.dc, as the sheet works them"
+        },
+        {
+          "id": "s4",
+          "path": "power-side-by-side/s4",
+          "system": "Class 3, 100 V",
+          "at_10_m": 99.6,
+          "at_25_m": 99.0,
+          "at_50_m": 97.9,
+          "at_75_m": 96.9,
+          "at_100_m": 95.8,
+          "at_150_m": 93.7,
+          "at_200_m": 91.6,
+          "at_300_m": 71.6,
+          "at_500_m": 43.0,
+          "at_750_m": 28.6,
+          "at_1000_m": 21.5,
+          "source": "power.poe, power.limited, power.fmp and power.dc, as the sheet works them"
+        },
+        {
+          "id": "s5",
+          "path": "power-side-by-side/s5",
+          "system": "Fault managed power",
+          "at_10_m": 300.0,
+          "at_25_m": 300.0,
+          "at_50_m": 300.0,
+          "at_75_m": 300.0,
+          "at_100_m": 300.0,
+          "at_150_m": 300.0,
+          "at_200_m": 300.0,
+          "at_300_m": 300.0,
+          "at_500_m": 300.0,
+          "at_750_m": 300.0,
+          "at_1000_m": 300.0,
+          "source": "power.poe, power.limited, power.fmp and power.dc, as the sheet works them"
+        },
+        {
+          "id": "s6",
+          "path": "power-side-by-side/s6",
+          "system": "−48 V DC",
+          "at_10_m": 933.78,
+          "at_25_m": 667.93,
+          "at_50_m": 333.96,
+          "at_75_m": 222.64,
+          "at_100_m": 166.98,
+          "at_150_m": 111.32,
+          "at_200_m": 83.49,
+          "at_300_m": 55.66,
+          "at_500_m": 33.4,
+          "at_750_m": 22.26,
+          "at_1000_m": 16.7,
+          "source": "power.poe, power.limited, power.fmp and power.dc, as the sheet works them"
+        }
+      ]
+    }
+  ]
+}

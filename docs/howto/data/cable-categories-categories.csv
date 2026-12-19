@@ -1,0 +1,8 @@
+id,category,iso_class,max_mhz,channel_m,permanent_link_m,source
+cat5e,Cat 5e,D,100,100,90,"ANSI/TIA-568.2-D (2018), Category 5e horizontal cable transmission requirements; public summary, needs validation (Cat 5e is 22.0 dB/100 m at 100 MHz)"
+cat6,Cat 6,E,250,100,90,"ANSI/TIA-568.2-D (2018), Category 6 horizontal cable transmission requirements; checked against the Std. column of the Proterial PCA Cat 6 DryBit data sheet (1 to 250 MHz), needs validation"
+cat6a,Cat 6A,EA,500,100,90,"ANSI/TIA-568.2-D (2018), Category 6A horizontal cable transmission requirements; ACRF, PSACRF and return loss as in TIA SP-3-4426-AD10 draft (IEEE 802.3an public file, 2004); insertion loss checked against Siemon Cat 6A F/UTP worst case (45.3 dB at 500 MHz), needs validation"
+cat7,Cat 7,F,600,100,90,"ISO/IEC 11801-1:2017, Class F channel to 600 MHz; IEC 61156-5 Category 7 cable; S/FTP construction. Not a TIA category. Transmission limits not yet sourced"
+cat7a,Cat 7A,FA,1000,100,90,"ISO/IEC 11801-1:2017, Class FA channel to 1000 MHz; IEC 61156-5 Category 7A cable. Not a TIA category. Transmission limits not yet sourced"
+cat8,Cat 8,I,2000,30,24,"ANSI/TIA-568.2-D (2018) Category 8 and ISO/IEC 11801-1 Class I (Category 8.1): 2000 MHz, a 30 m channel of at most 24 m of cable and two connections (Cabling Installation & Maintenance, 'Inside the specifications of the new Category 8 cabling standard'). Transmission limits not yet sourced"
+cat8-2,Cat 8.2,II,2000,30,24,"ISO/IEC 11801-1:2017, Class II channel (Category 8.2 components, IEC 61076-3-104 or IEC 61076-2-109 interfaces), 2000 MHz over 30 m. Transmission limits not yet sourced"

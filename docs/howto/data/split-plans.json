@@ -1,0 +1,123 @@
+{
+  "sheet": "split-plans",
+  "title": "PON split plans and loss: centralized and cascaded, to 32 and 64",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.3",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.3",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "Recommendation ITU-T G.671 (11/2025), clause 6.6 (optical branching components for PONs): insertion loss, polarization-dependent loss and uniformity tables"
+  ],
+  "verify": [
+    "ITU-T G.984.2, G.9807.1 classes and G.671 splitter limits (#374)"
+  ],
+  "tables": [
+    {
+      "name": "plans",
+      "title": "PON split plans and the worst ONT's margin",
+      "fields": [
+        {
+          "name": "plan",
+          "label": "Plan",
+          "unit": ""
+        },
+        {
+          "name": "onts",
+          "label": "ONTs",
+          "unit": ""
+        },
+        {
+          "name": "worst_loss_db",
+          "label": "Worst loss",
+          "unit": "dB"
+        },
+        {
+          "name": "margin_gpon_b_plus_db",
+          "label": "Margin, GPON B+",
+          "unit": "dB"
+        },
+        {
+          "name": "margin_gpon_c_plus_db",
+          "label": "Margin, GPON C+",
+          "unit": "dB"
+        },
+        {
+          "name": "margin_xgs_pon_n1_up_db",
+          "label": "Margin, XGS-PON N1 (up)",
+          "unit": "dB"
+        }
+      ],
+      "items": [
+        {
+          "id": "32",
+          "path": "split-plans/32",
+          "plan": "1:32",
+          "onts": 32,
+          "worst_loss_db": 24.45,
+          "margin_gpon_b_plus_db": 3.55,
+          "margin_gpon_c_plus_db": 7.55,
+          "margin_xgs_pon_n1_up_db": 3.68,
+          "source": "network.pon.tree with the optical.budget defaults"
+        },
+        {
+          "id": "64",
+          "path": "split-plans/64",
+          "plan": "1:64",
+          "onts": 64,
+          "worst_loss_db": 27.84,
+          "margin_gpon_b_plus_db": 0.16,
+          "margin_gpon_c_plus_db": 4.16,
+          "margin_xgs_pon_n1_up_db": 0.28,
+          "source": "network.pon.tree with the optical.budget defaults"
+        },
+        {
+          "id": "2x16",
+          "path": "split-plans/2x16",
+          "plan": "1:2 → 1:16",
+          "onts": 32,
+          "worst_loss_db": 26.14,
+          "margin_gpon_b_plus_db": 1.86,
+          "margin_gpon_c_plus_db": 5.86,
+          "margin_xgs_pon_n1_up_db": 1.98,
+          "source": "network.pon.tree with the optical.budget defaults"
+        },
+        {
+          "id": "4x8",
+          "path": "split-plans/4x8",
+          "plan": "1:4 → 1:8",
+          "onts": 32,
+          "worst_loss_db": 26.14,
+          "margin_gpon_b_plus_db": 1.86,
+          "margin_gpon_c_plus_db": 5.86,
+          "margin_xgs_pon_n1_up_db": 1.98,
+          "source": "network.pon.tree with the optical.budget defaults"
+        },
+        {
+          "id": "8x4",
+          "path": "split-plans/8x4",
+          "plan": "1:8 → 1:4",
+          "onts": 32,
+          "worst_loss_db": 26.14,
+          "margin_gpon_b_plus_db": 1.86,
+          "margin_gpon_c_plus_db": 5.86,
+          "margin_xgs_pon_n1_up_db": 1.98,
+          "source": "network.pon.tree with the optical.budget defaults"
+        },
+        {
+          "id": "8x8",
+          "path": "split-plans/8x8",
+          "plan": "1:8 → 1:8",
+          "onts": 64,
+          "worst_loss_db": 29.34,
+          "margin_gpon_b_plus_db": -1.34,
+          "margin_gpon_c_plus_db": 2.66,
+          "margin_xgs_pon_n1_up_db": -1.22,
+          "source": "network.pon.tree with the optical.budget defaults"
+        }
+      ]
+    }
+  ]
+}
