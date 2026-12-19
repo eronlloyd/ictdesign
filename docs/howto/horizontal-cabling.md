@@ -1,3 +1,8 @@
+---
+index: 165
+summary: "faceplates and outlets with TIA-606 IDs, links to their patch panel ports, access points on their outlets, drops, sleeves and firestop, the entrance and bonding, and the schedules for each."
+---
+
 # Place outlets and link them to the telecom room
 
 Horizontal cabling runs from a patch panel in the telecommunications room to an outlet in a

@@ -464,3 +464,11 @@ def test_pages_have_open_graph_tags():
         assert f'"{tag}"' in template
     assert '"blog/images/cards/" ~ meta.slug ~ ".png"' in template
     assert (ROOT / "docs/images/card.png").exists()
+
+
+def test_howto_list_is_up_to_date():
+    """The how-to list on ``docs/howto/index.md`` is written from each guide's front matter
+    (``python scripts/docs_indexes.py`` rewrites it)."""
+    result = subprocess.run([sys.executable, str(ROOT / "scripts/docs_indexes.py"), "--check"],
+                            capture_output=True, text=True)  # fmt: skip
+    assert result.returncode == 0, result.stdout
