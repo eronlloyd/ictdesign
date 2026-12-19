@@ -182,7 +182,7 @@ They print with the equipment's pen:
 >>> from ictdesign.draw import discipline_layers, standard_layers
 >>> from ictdesign.draw.pens import PenTable
 >>> list(standard_layers("spaces", "cabling", "security", "labels"))
-['spaces', 'cabling', 'security', 'security/doors', 'security/access', 'security/video', 'security/intrusion', 'labels']
+['spaces', 'cabling', 'security', 'security/doors', 'security/access', 'security/video', 'security/intrusion', 'security/perimeter', 'labels']
 >>> list(discipline_layers("av"))
 ['av', 'av/displays', 'av/audio', 'av/video', 'av/control', 'av/infrastructure']
 >>> PenTable.standard().for_layer("av/displays")
