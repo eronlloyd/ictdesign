@@ -133,6 +133,8 @@ package covers.
   low-impedance zones, headroom, line loss and the zone schedule.
 - [Check an A/V system's signal flow and label its cables](av-signal-flow.md): ports by signal,
   links checked for direction, transport and length, and labels for both cable ends.
+- [Place microphones and check for feedback](av-microphones.md): pickup zones over the seats, the
+  seats no microphone reaches, and potential against needed acoustic gain.
 - [Draw equipment for a live page](live-equipment.md): ports and lights that change state, ports as
   connection points with connections checked, cords that hang to their length, device screens, and
   one part redrawn for a page to swap.

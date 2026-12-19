@@ -28,6 +28,7 @@ devices, and the drawings they appear in.
 | Ceiling loudspeakers spaced for coverage at ear height, the direct level each listener hears, how evenly a layout covers the room, and the coverage plot | [`av.audio`](../reference/av/audio.md), from [`av_speakers.toml`](../reference/data/av_speakers.md) |
 | Absorption from the finishes and the people, reverberation time by Sabine and Eyring in each octave band, background noise against the room type's target, a speech transmission index estimate, and the acoustic summary | [`av.acoustics`](../reference/av/acoustics.md), from [`av_acoustics.toml`](../reference/data/av_acoustics.md) |
 | Loudspeaker zones on constant-voltage and low-impedance amplifier channels, headroom, line loss and the zone schedule | [`av.loads`](../reference/av/loads.md), from [`av_amplifiers.toml`](../reference/data/av_amplifiers.md) |
+| Microphone pickup zones over the seats, the seats no microphone reaches, and gain before feedback | [`av.microphones`](../reference/av/microphones.md), from [`av_microphones.toml`](../reference/data/av_microphones.md) |
 | Devices with ports by signal type, links checked for signal, direction, transport and length, and cable labels for both ends | [`av.signal`](../reference/av/signal.md), from [`av_transport.toml`](../reference/data/av_transport.md) |
 | The room plan with its viewing areas, the seating chart, the display wall's elevation and the room schedule | [`av.drawings`](../reference/av/drawings.md) |
 

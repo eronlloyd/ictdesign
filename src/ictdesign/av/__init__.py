@@ -25,6 +25,9 @@ of parts with positions and ratings, checked against cited limits.
 * ``loads``: constant-voltage (25, 70.7, 100 V) and low-impedance loudspeaker zones, the load
   and impedance each puts on its amplifier channel, the power its cable loses, the checks
   that catch an overloaded amplifier, and the zone schedule, from ``data/av_amplifiers.toml``
+* ``microphones``: microphone pickup zones over the seats, the seats no microphone reaches,
+  gain before feedback (potential and needed acoustic gain), and a microphone plan, from
+  ``data/av_microphones.toml``
 * ``signal``: devices with ports by signal type, links checked for signal, direction,
   transport and length, what a source reaches, and cable labels for both ends, from
   ``data/av_transport.toml``
