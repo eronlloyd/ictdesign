@@ -371,3 +371,37 @@ def test_floor_stands_on_racks_and_perforated_tiles():
     tiles = [p for p in check_supports(lay) if p.kind == "support-stand" and "perforated" in
              p.message]  # fmt: skip
     assert [p.refs[0] for p in tiles] == [clear.key]
+
+
+def test_fill_plan_marks_problems_at_their_place():
+    lay = hall()
+    plan = route_cables(lay, trunks(lay, 72))
+    dams = [p for p in plan.problems if p.kind == "cable-dam"]
+    a6 = next(p for p in lay.racks if p.rack.name == "A6").box_mm
+    assert dams[0].at_mm == ((a6[0] + a6[2]) / 2, 1865.0)
+    assert all(p.at_mm is None for p in plan.problems if p.kind in ("fill", "dense-fill"))
+    d = fill_plan(lay, plan)
+    circles = [it for it in d.items if getattr(it, "style", "") == "marker-warning"]
+    assert len(circles) == len(dams) and circles[0].title.startswith("1: 72 cables drop out")
+    notes = [it.text for it in d.items if getattr(it, "style", "") == "marker-label"]
+    assert "1 Cable dam: pathway:Row A:1" in notes
+    plain = fill_plan(lay, plan, markers=False)
+    assert not [it for it in plain.items if str(getattr(it, "style", "")).startswith("marker")]
+
+
+def test_bend_and_drop_problems_carry_their_place(monkeypatch):
+    from ictdesign.pathways import components as comp
+
+    lay = hall()
+    big = Cable("BIG", "A1", "MDA", CableLine.custom(40, 1, min_bend_radius_mm=600))
+    tight = [p for p in route_cables(lay, [big]).problems if p.kind == "bend-radius"]
+    fit = next(c for c in comp.components(lay) if c.key == tight[0].refs[0])
+    assert tight[0].at_mm == (round(fit.points[0][0], 1), round(fit.points[0][1], 1))
+    real = comp.components
+    monkeypatch.setattr(
+        routing, "components", lambda layout: [c for c in real(layout) if c.kind != "waterfall"]
+    )
+    plan = route_cables(lay, [Cable("x", "A1", "MDA", CableLine.of("cat6a", 1))])
+    a1 = next(p for p in lay.racks if p.rack.name == "A1").box_mm
+    drop = next(p for p in plan.problems if p.kind == "drop")
+    assert drop.at_mm == ((a1[0] + a1[2]) / 2, (a1[1] + a1[3]) / 2)

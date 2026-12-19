@@ -29,12 +29,17 @@ package covers.
 - [Coordinate a data hall in height](hall-views.md): pathway tiers, lights and sprinklers,
   aisle containment, coordination zones that follow their spaces, height checks, row
   elevations and sections.
+- [Lay out an OCP ML hall and check it](ocp-ml-hall.md): the OCP ML profile's aisles, 24 ft
+  pitch, ceiling for two busways, row density in kW/ft and rack envelope, checked on a hall.
 - [Style drawings and models with style files](style-files.md): symbols of lines, fills,
   markers, generated geometry and effects, labels placed clear of each other, and style files
   that restyle any drawing by its data and color 3D model views and IFC files.
 - [Route cables through a data hall's trays](tray-routing.md): each cable's route through the
   trays, the fill of every stretch, dense and overfilled trays found, the plan shaded by fill
   and a cable schedule.
+- [Work with a pathway system](pathway-systems.md): name a room's trays as systems, pick their
+  sections like a list, color the plan by system, keep routes inside one, write them to IFC as
+  distribution systems and edit them in place.
 - [Count what a room's trays are made of](pathway-assemblies.md): every straight section,
   fitting and support as an assembly of its parts, field-made or prefabricated turns, and one
   bill of materials drawn as a schedule.
@@ -74,6 +79,9 @@ package covers.
 - [Schedule a building's door hardware](door-hardware.md): openings and hardware sets that
   agree, egress and fire door checks, each door checked against the plan's swing, and the door
   plan, door schedule and hardware sets issued as sheets and CSV.
+- [Lock an egress door within the code](egress-locks.md): a magnetic lock released by a
+  sensor, delayed egress, panic hardware and a stair door that unlocks for re-entry, each
+  written as a hardware set and checked against the clause it rests on.
 - [Cover a lobby with cameras](camera-coverage.md): cameras chosen by their DORI distances,
   mounted and placed on the plan, coverage checked past a screen and drawn in bands, the light
   and the recorder's storage checked, and the camera schedule.
@@ -116,6 +124,8 @@ package covers.
 - [Draw an A/V room's plan, seating chart, elevation and schedule](av-room-drawings.md): the
   room plan with seats, tables, displays, devices and the viewing area, the seating chart, the
   display wall's elevation, and the room schedule.
+- [Check an A/V system's signal flow and label its cables](av-signal-flow.md): ports by
+  signal, links checked for direction, transport and length, and labels for both cable ends.
 - [Draw equipment for a live page](live-equipment.md): ports and lights that change state,
   ports as connection points with connections checked, cords that hang to their length,
   device screens, and one part redrawn for a page to swap.

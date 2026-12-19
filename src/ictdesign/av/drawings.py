@@ -58,9 +58,10 @@ Every value from practice or a standard is pending validation (#411).
 """
 
 from collections.abc import Sequence
+from dataclasses import replace
 from math import cos, radians, sin
 
-from ..draw import Circle, Dim, Drawing, Line, Polygon, Rect, Style, Text
+from ..draw import Circle, Dim, Drawing, Line, Polygon, Rect, Style, Text, standard_layers
 from ..draw.sheets import Column, Table, clip
 from ..draw.tags import Tag, place
 from ..spaces.walls import plan_shapes
@@ -80,9 +81,11 @@ STYLES = {
     "seat": Style(fill="#ffffff", stroke="#555555"),
     "wheelchair": Style(fill="#e8f0fb", stroke="#1f5fa8"),
     "table": Style(fill="#f2efe8", stroke="#555555"),
-    "display": Style(stroke="#1f5fa8", width=80),
-    "viewing": Style(fill="#2e7d32", stroke="#2e7d32", opacity=0.08, dash=True),
-    "image": Style(fill="#dce8f7", stroke="#1f5fa8", width=20),
+    "display": Style(stroke="#1f5fa8", width=80, layer="av/displays"),
+    "viewing": Style(
+        fill="#2e7d32", stroke="#2e7d32", opacity=0.08, dash=True, layer="av/displays"
+    ),
+    "image": Style(fill="#dce8f7", stroke="#1f5fa8", width=20, layer="av/displays"),
     "opening": Style(fill="#f7f7f5", stroke="#8a8a8a"),
     "eye": Style(stroke="#c62828", dash=True),
     "floor": Style(stroke="#444444", width=30),
@@ -91,8 +94,14 @@ STYLES = {
 }
 
 
+# The A/V layer each kind of device goes on (``draw.discipline_layers("av")``); the rest go on
+# av/infrastructure.
+DEVICE_LAYERS = {"scheduler": "av/control", "control": "av/control"}
+
+
 def _drawing(title: str) -> Drawing:
-    return Drawing(title=title, stroke=12, font=140, styles=dict(STYLES))
+    layers = standard_layers("spaces", "av", "labels", "dimensions")
+    return Drawing(title=title, stroke=12, font=140, styles=dict(STYLES), layers=layers)
 
 
 def _box(center, facing, w: float, depth: float, style: str) -> Polygon:
@@ -105,6 +114,12 @@ def _box(center, facing, w: float, depth: float, style: str) -> Polygon:
         for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))
     ]
     return Polygon(tuple((round(x, 1) + 0.0, round(y, 1) + 0.0) for x, y in pts), style=style)
+
+
+def _bottom(d: Drawing) -> float:
+    """The lowest edge of what ``d`` holds so far, such as a door swinging out."""
+    b = d.bounds()
+    return b[3] if b else 0.0
 
 
 def _bbox(room: Room) -> tuple[float, float, float, float]:
@@ -195,14 +210,15 @@ def plan(
         tags.append(Tag(f.plan((left + right) / 2, 600.0), disp.name, shape="hexagon"))
     for dev in devices:
         shape, at = _device_plan(room, dev)
-        d.add(shape)
+        d.add(replace(shape, layer=DEVICE_LAYERS.get(dev.kind, "av/infrastructure")))
         tags.append(Tag(at, dev.name, shape="box"))
     tags += [Tag(o.tag_point(room.wall(o.wall)), o.tag) for o in room.openings if o.tag]
     placed = place(tags, size=220, obstacles=tuple(obstacles))
     for p in placed:
         d.add(*p.shapes())
     x0, y0, w, h = box
-    below = max([y0 + h, *(p.box[3] for p in placed)])
+    # Below everything drawn: the room, the tags and any door swinging out.
+    below = max([y0 + h, *(p.box[3] for p in placed), _bottom(d)])
     facts = [room.name, f"{room.area_m2:g} m²"]
     if seating is not None:
         facts.append(f"{seating.capacity} seats")
@@ -264,7 +280,8 @@ def elevation(
             continue
         k = dev.kind_info
         x, y = page(dev.offset_mm - k.width_mm / 2, dev.top)
-        d.add(Rect(x, y, k.width_mm, k.height_mm, style="device"))
+        d.add(Rect(x, y, k.width_mm, k.height_mm, style="device",
+                   layer=DEVICE_LAYERS.get(dev.kind, "av/infrastructure")))  # fmt: skip
         d.add(Text(dev.offset_mm, y - 120, dev.name, 140, valign="bottom"))
         bx, by = page(dev.offset_mm + k.width_mm / 2, 0)
         d.add(Dim(bx, by, bx, y, f"{dev.top:g} mm", 250, vertical=True))
@@ -329,10 +346,11 @@ def seating_chart(room: Room, seating: SeatingPlan) -> Drawing:
         d.add(Text(*s.position, s.label, 110, valign="middle"))
     d.add(*plan_shapes(room.walls, room.openings))
     x0, y0, _, h = _bbox(room)
+    below = max(y0 + h, _bottom(d))
     counts = [f"{sum(s.kind == 'seat' for s in seating.seats)} seats"]
     if seating.wheelchair_spaces:
         counts.append(f"{seating.wheelchair_spaces} wheelchair spaces")
     if seating.companion_seats:
         counts.append(f"{seating.companion_seats} companion seats")
-    d.add(Text(x0, y0 + h + 600, f"{room.name} · " + " · ".join(counts), 260, anchor="start"))
+    d.add(Text(x0, below + 600, f"{room.name} · " + " · ".join(counts), 260, anchor="start"))
     return d.fit(400)

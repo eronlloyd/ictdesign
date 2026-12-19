@@ -1,0 +1,318 @@
+{
+  "sheet": "spe-and-podl",
+  "title": "Single-pair Ethernet and PoDL: power classes and reach",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.3",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.3",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "IEEE 802.3 Clause 104 (Table 104-1), as Texas Instruments, How to Implement an IEEE 802.3cg or 802.3bu-Compliant PoDL PSE (SNLA395, November 2021), Table 1-1, from IEEE 802.3bu, gives it; needs validation (#324)",
+    "IEEE 802.3 Clause 104 (Table 104-1), as Texas Instruments, How to Implement an IEEE 802.3cg or 802.3bu-Compliant PoDL PSE (SNLA395, November 2021), Table 1-2, added by IEEE 802.3cg, gives it; needs validation (#324)"
+  ],
+  "verify": [
+    "IEEE 802.3bu and 802.3cg PoDL class tables (#417)"
+  ],
+  "tables": [
+    {
+      "name": "classes",
+      "title": "PoDL power classes",
+      "fields": [
+        {
+          "name": "class",
+          "label": "Class",
+          "unit": ""
+        },
+        {
+          "name": "standard",
+          "label": "Standard",
+          "unit": ""
+        },
+        {
+          "name": "pse_min_v",
+          "label": "PSE minimum",
+          "unit": "V"
+        },
+        {
+          "name": "pse_max_v",
+          "label": "PSE maximum",
+          "unit": "V"
+        },
+        {
+          "name": "max_a",
+          "label": "Current",
+          "unit": "A"
+        },
+        {
+          "name": "pse_w",
+          "label": "PSE power",
+          "unit": "W"
+        },
+        {
+          "name": "pd_w",
+          "label": "PD power",
+          "unit": "W"
+        },
+        {
+          "name": "max_loop_ohm",
+          "label": "Loop limit",
+          "unit": "Ω"
+        },
+        {
+          "name": "reach_18awg_m",
+          "label": "Reach, 18 AWG",
+          "unit": "m"
+        },
+        {
+          "name": "reach_24awg_m",
+          "label": "Reach, 24 AWG",
+          "unit": "m"
+        }
+      ],
+      "items": [
+        {
+          "id": "class-0",
+          "path": "spe-and-podl/class-0",
+          "class": 0,
+          "standard": "IEEE 802.3bu",
+          "pse_min_v": 5.6,
+          "pse_max_v": 18,
+          "max_a": 0.101,
+          "pse_w": 0.566,
+          "pd_w": 0.5,
+          "max_loop_ohm": 6.43,
+          "reach_18awg_m": 153,
+          "reach_24awg_m": 38,
+          "source": "IEEE 802.3 Clause 104 (Table 104-1), as Texas Instruments, How to Implement an IEEE 802.3cg or 802.3bu-Compliant PoDL PSE (SNLA395, November 2021), Table 1-1, from IEEE 802.3bu, gives it; needs validation (#324)"
+        },
+        {
+          "id": "class-1",
+          "path": "spe-and-podl/class-1",
+          "class": 1,
+          "standard": "IEEE 802.3bu",
+          "pse_min_v": 5.77,
+          "pse_max_v": 18,
+          "max_a": 0.227,
+          "pse_w": 1.31,
+          "pd_w": 1,
+          "max_loop_ohm": 6.01,
+          "reach_18awg_m": 143,
+          "reach_24awg_m": 36,
+          "source": "IEEE 802.3 Clause 104 (Table 104-1), as Texas Instruments, How to Implement an IEEE 802.3cg or 802.3bu-Compliant PoDL PSE (SNLA395, November 2021), Table 1-1, from IEEE 802.3bu, gives it; needs validation (#324)"
+        },
+        {
+          "id": "class-2",
+          "path": "spe-and-podl/class-2",
+          "class": 2,
+          "standard": "IEEE 802.3bu",
+          "pse_min_v": 14.4,
+          "pse_max_v": 18,
+          "max_a": 0.249,
+          "pse_w": 3.59,
+          "pd_w": 3,
+          "max_loop_ohm": 9.45,
+          "reach_18awg_m": 226,
+          "reach_24awg_m": 56,
+          "source": "IEEE 802.3 Clause 104 (Table 104-1), as Texas Instruments, How to Implement an IEEE 802.3cg or 802.3bu-Compliant PoDL PSE (SNLA395, November 2021), Table 1-1, from IEEE 802.3bu, gives it; needs validation (#324)"
+        },
+        {
+          "id": "class-3",
+          "path": "spe-and-podl/class-3",
+          "class": 3,
+          "standard": "IEEE 802.3bu",
+          "pse_min_v": 14.4,
+          "pse_max_v": 18,
+          "max_a": 0.471,
+          "pse_w": 6.79,
+          "pd_w": 5,
+          "max_loop_ohm": 8.03,
+          "reach_18awg_m": 192,
+          "reach_24awg_m": 48,
+          "source": "IEEE 802.3 Clause 104 (Table 104-1), as Texas Instruments, How to Implement an IEEE 802.3cg or 802.3bu-Compliant PoDL PSE (SNLA395, November 2021), Table 1-1, from IEEE 802.3bu, gives it; needs validation (#324)"
+        },
+        {
+          "id": "class-4",
+          "path": "spe-and-podl/class-4",
+          "class": 4,
+          "standard": "IEEE 802.3bu",
+          "pse_min_v": 11.7,
+          "pse_max_v": 36,
+          "max_a": 0.097,
+          "pse_w": 1.14,
+          "pd_w": 1,
+          "max_loop_ohm": 14.34,
+          "reach_18awg_m": 342,
+          "reach_24awg_m": 85,
+          "source": "IEEE 802.3 Clause 104 (Table 104-1), as Texas Instruments, How to Implement an IEEE 802.3cg or 802.3bu-Compliant PoDL PSE (SNLA395, November 2021), Table 1-1, from IEEE 802.3bu, gives it; needs validation (#324)"
+        },
+        {
+          "id": "class-5",
+          "path": "spe-and-podl/class-5",
+          "class": 5,
+          "standard": "IEEE 802.3bu",
+          "pse_min_v": 11.7,
+          "pse_max_v": 36,
+          "max_a": 0.339,
+          "pse_w": 3.97,
+          "pd_w": 3,
+          "max_loop_ohm": 8.41,
+          "reach_18awg_m": 201,
+          "reach_24awg_m": 50,
+          "source": "IEEE 802.3 Clause 104 (Table 104-1), as Texas Instruments, How to Implement an IEEE 802.3cg or 802.3bu-Compliant PoDL PSE (SNLA395, November 2021), Table 1-1, from IEEE 802.3bu, gives it; needs validation (#324)"
+        },
+        {
+          "id": "class-6",
+          "path": "spe-and-podl/class-6",
+          "class": 6,
+          "standard": "IEEE 802.3bu",
+          "pse_min_v": 26,
+          "pse_max_v": 36,
+          "max_a": 0.215,
+          "pse_w": 5.59,
+          "pd_w": 5,
+          "max_loop_ohm": 12.76,
+          "reach_18awg_m": 305,
+          "reach_24awg_m": 76,
+          "source": "IEEE 802.3 Clause 104 (Table 104-1), as Texas Instruments, How to Implement an IEEE 802.3cg or 802.3bu-Compliant PoDL PSE (SNLA395, November 2021), Table 1-1, from IEEE 802.3bu, gives it; needs validation (#324)"
+        },
+        {
+          "id": "class-7",
+          "path": "spe-and-podl/class-7",
+          "class": 7,
+          "standard": "IEEE 802.3bu",
+          "pse_min_v": 26,
+          "pse_max_v": 36,
+          "max_a": 0.461,
+          "pse_w": 12,
+          "pd_w": 10,
+          "max_loop_ohm": 9.34,
+          "reach_18awg_m": 223,
+          "reach_24awg_m": 55,
+          "source": "IEEE 802.3 Clause 104 (Table 104-1), as Texas Instruments, How to Implement an IEEE 802.3cg or 802.3bu-Compliant PoDL PSE (SNLA395, November 2021), Table 1-1, from IEEE 802.3bu, gives it; needs validation (#324)"
+        },
+        {
+          "id": "class-8",
+          "path": "spe-and-podl/class-8",
+          "class": 8,
+          "standard": "IEEE 802.3bu",
+          "pse_min_v": 48,
+          "pse_max_v": 60,
+          "max_a": 0.735,
+          "pse_w": 35.3,
+          "pd_w": 30,
+          "max_loop_ohm": 9.77,
+          "reach_18awg_m": 233,
+          "reach_24awg_m": 58,
+          "source": "IEEE 802.3 Clause 104 (Table 104-1), as Texas Instruments, How to Implement an IEEE 802.3cg or 802.3bu-Compliant PoDL PSE (SNLA395, November 2021), Table 1-1, from IEEE 802.3bu, gives it; needs validation (#324)"
+        },
+        {
+          "id": "class-9",
+          "path": "spe-and-podl/class-9",
+          "class": 9,
+          "standard": "IEEE 802.3bu",
+          "pse_min_v": 48,
+          "pse_max_v": 60,
+          "max_a": 1.36,
+          "pse_w": 65.3,
+          "pd_w": 50,
+          "max_loop_ohm": 8.26,
+          "reach_18awg_m": 197,
+          "reach_24awg_m": 49,
+          "source": "IEEE 802.3 Clause 104 (Table 104-1), as Texas Instruments, How to Implement an IEEE 802.3cg or 802.3bu-Compliant PoDL PSE (SNLA395, November 2021), Table 1-1, from IEEE 802.3bu, gives it; needs validation (#324)"
+        },
+        {
+          "id": "class-10",
+          "path": "spe-and-podl/class-10",
+          "class": 10,
+          "standard": "IEEE 802.3cg",
+          "pse_min_v": 20,
+          "pse_max_v": 30,
+          "max_a": 0.092,
+          "pse_w": 1.85,
+          "pd_w": 1.23,
+          "max_loop_ohm": 72.07,
+          "reach_18awg_m": 1720,
+          "reach_24awg_m": 428,
+          "source": "IEEE 802.3 Clause 104 (Table 104-1), as Texas Instruments, How to Implement an IEEE 802.3cg or 802.3bu-Compliant PoDL PSE (SNLA395, November 2021), Table 1-2, added by IEEE 802.3cg, gives it; needs validation (#324)"
+        },
+        {
+          "id": "class-11",
+          "path": "spe-and-podl/class-11",
+          "class": 11,
+          "standard": "IEEE 802.3cg",
+          "pse_min_v": 20,
+          "pse_max_v": 30,
+          "max_a": 0.24,
+          "pse_w": 4.8,
+          "pd_w": 3.2,
+          "max_loop_ohm": 27.78,
+          "reach_18awg_m": 663,
+          "reach_24awg_m": 165,
+          "source": "IEEE 802.3 Clause 104 (Table 104-1), as Texas Instruments, How to Implement an IEEE 802.3cg or 802.3bu-Compliant PoDL PSE (SNLA395, November 2021), Table 1-2, added by IEEE 802.3cg, gives it; needs validation (#324)"
+        },
+        {
+          "id": "class-12",
+          "path": "spe-and-podl/class-12",
+          "class": 12,
+          "standard": "IEEE 802.3cg",
+          "pse_min_v": 20,
+          "pse_max_v": 30,
+          "max_a": 0.632,
+          "pse_w": 12.63,
+          "pd_w": 8.4,
+          "max_loop_ohm": 10.62,
+          "reach_18awg_m": 253,
+          "reach_24awg_m": 63,
+          "source": "IEEE 802.3 Clause 104 (Table 104-1), as Texas Instruments, How to Implement an IEEE 802.3cg or 802.3bu-Compliant PoDL PSE (SNLA395, November 2021), Table 1-2, added by IEEE 802.3cg, gives it; needs validation (#324)"
+        },
+        {
+          "id": "class-13",
+          "path": "spe-and-podl/class-13",
+          "class": 13,
+          "standard": "IEEE 802.3cg",
+          "pse_min_v": 50,
+          "pse_max_v": 58,
+          "max_a": 0.231,
+          "pse_w": 11.54,
+          "pd_w": 7.7,
+          "max_loop_ohm": 72.15,
+          "reach_18awg_m": 1722,
+          "reach_24awg_m": 428,
+          "source": "IEEE 802.3 Clause 104 (Table 104-1), as Texas Instruments, How to Implement an IEEE 802.3cg or 802.3bu-Compliant PoDL PSE (SNLA395, November 2021), Table 1-2, added by IEEE 802.3cg, gives it; needs validation (#324)"
+        },
+        {
+          "id": "class-14",
+          "path": "spe-and-podl/class-14",
+          "class": 14,
+          "standard": "IEEE 802.3cg",
+          "pse_min_v": 50,
+          "pse_max_v": 58,
+          "max_a": 0.6,
+          "pse_w": 30,
+          "pd_w": 20,
+          "max_loop_ohm": 27.78,
+          "reach_18awg_m": 663,
+          "reach_24awg_m": 165,
+          "source": "IEEE 802.3 Clause 104 (Table 104-1), as Texas Instruments, How to Implement an IEEE 802.3cg or 802.3bu-Compliant PoDL PSE (SNLA395, November 2021), Table 1-2, added by IEEE 802.3cg, gives it; needs validation (#324)"
+        },
+        {
+          "id": "class-15",
+          "path": "spe-and-podl/class-15",
+          "class": 15,
+          "standard": "IEEE 802.3cg",
+          "pse_min_v": 50,
+          "pse_max_v": 58,
+          "max_a": 1.579,
+          "pse_w": 79,
+          "pd_w": 52,
+          "max_loop_ohm": 10.81,
+          "reach_18awg_m": 258,
+          "reach_24awg_m": 64,
+          "source": "IEEE 802.3 Clause 104 (Table 104-1), as Texas Instruments, How to Implement an IEEE 802.3cg or 802.3bu-Compliant PoDL PSE (SNLA395, November 2021), Table 1-2, added by IEEE 802.3cg, gives it; needs validation (#324)"
+        }
+      ]
+    }
+  ]
+}

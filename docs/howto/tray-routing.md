@@ -282,6 +282,20 @@ its cables across the 360 from the five before it:
 warning (cable-dam): 72 cables drop out of Row A (pathway:Row A:1) to A6 across 360 cables running on past them, a bundle about 54 mm deep, over 50% of the 102 mm tray: the dropping cables pile up over it (a cable dam). Give them a lane on the drop's side, or route the cables running past in another tray.
 ```
 
+The fill plan marks each problem found at one place, such as a cable dam, a bend tighter than
+its cables or a drop with no waterfall, with a numbered circle (red for an error, amber for a
+warning, its message as the tooltip) and lists them under the legend; `markers=False` leaves
+them off:
+
+```pycon
+>>> [(p.kind, p.at_mm) for p in plan.problems if p.at_mm]
+[('cable-dam', (5100.0, 1865.0)), ('cable-dam', (5100.0, 5865.0))]
+>>> d = fill_plan(lay, plan, title="Hall 1: 72 cables a cabinet")
+```
+
+<!-- output: d as tray-fill-markers.svg -->
+![The hall's trays shaded by fill, over the limit in red along both rows, with an amber circle numbered 1 on Row A and 2 on Row B where the last cabinet's cables drop across the bundle, listed as cable dams under the legend](images/tray-fill-markers.svg)
+
 ## Supports
 
 [`pathways.components`](../reference/pathways/components.md) places supports under each
@@ -464,3 +478,5 @@ joined port to port.
   size's cross-section, volume and the cable area its fill limit allows.
 - [Coordinate a data hall in height](hall-views.md): the trays' heights, tiers and
   clearances.
+- [Work with a pathway system](pathway-systems.md): name the trays as systems, color them and
+  keep routes inside one.
