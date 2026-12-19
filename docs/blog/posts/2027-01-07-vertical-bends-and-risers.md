@@ -26,10 +26,20 @@ An upper ladder at 3.4 m ends where a lower one at 2.4 m starts, and the lower o
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
 >>> lay = Layout(Floor("TR 4", rect(0, 0, 8000, 5000), ceiling_mm=3600))
 >>> lay.pathways += [
-...     Pathway("Upper", ((500, 1000), (5000, 1000)), 304.8,
-...             product="generic:ladder-12x4", elevation_mm=3400),
-...     Pathway("Lower", ((5000, 1000), (7500, 1000), (7500, 4000)), 304.8,
-...             product="generic:ladder-12x4", elevation_mm=2400),
+...     Pathway(
+...         "Upper",
+...         ((500, 1000), (5000, 1000)),
+...         304.8,
+...         product="generic:ladder-12x4",
+...         elevation_mm=3400,
+...     ),
+...     Pathway(
+...         "Lower",
+...         ((5000, 1000), (7500, 1000), (7500, 4000)),
+...         304.8,
+...         product="generic:ladder-12x4",
+...         elevation_mm=2400,
+...     ),
 ... ]
 >>> from ictdesign.pathways.components import check_fittings, components
 >>> for c in components(lay):

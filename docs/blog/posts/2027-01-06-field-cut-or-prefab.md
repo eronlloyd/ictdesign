@@ -26,10 +26,15 @@ A 12 in wire basket along one wall turns down the next, with a branch off it:
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
 >>> lay = Layout(Floor("TR 3", rect(0, 0, 8000, 6000), ceiling_mm=3000))
 >>> lay.pathways += [
-...     Pathway("Basket", ((500, 500), (7500, 500), (7500, 5500)),
-...             product="generic:basket-12x4", elevation_mm=2400),
-...     Pathway("Branch", ((3000, 500), (3000, 4000)),
-...             product="generic:basket-12x4", elevation_mm=2400),
+...     Pathway(
+...         "Basket",
+...         ((500, 500), (7500, 500), (7500, 5500)),
+...         product="generic:basket-12x4",
+...         elevation_mm=2400,
+...     ),
+...     Pathway(
+...         "Branch", ((3000, 500), (3000, 4000)), product="generic:basket-12x4", elevation_mm=2400
+...     ),
 ... ]
 ```
 

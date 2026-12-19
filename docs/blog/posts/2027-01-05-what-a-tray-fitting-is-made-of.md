@@ -26,10 +26,20 @@ An 18 in ladder runs along a wall, turns, and has a branch off it:
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
 >>> lay = Layout(Floor("TR 2", rect(0, 0, 9000, 6000), ceiling_mm=3200))
 >>> lay.pathways += [
-...     Pathway("Main", ((600, 800), (8200, 800), (8200, 5400)), 457.2,
-...             product="generic:ladder-18x4", elevation_mm=2600),
-...     Pathway("Branch", ((4000, 800), (4000, 4800)), 457.2,
-...             product="generic:ladder-18x4", elevation_mm=2600),
+...     Pathway(
+...         "Main",
+...         ((600, 800), (8200, 800), (8200, 5400)),
+...         457.2,
+...         product="generic:ladder-18x4",
+...         elevation_mm=2600,
+...     ),
+...     Pathway(
+...         "Branch",
+...         ((4000, 800), (4000, 4800)),
+...         457.2,
+...         product="generic:ladder-18x4",
+...         elevation_mm=2600,
+...     ),
 ... ]
 >>> from ictdesign.pathways.detail import pathway_plan
 >>> d = pathway_plan(lay)

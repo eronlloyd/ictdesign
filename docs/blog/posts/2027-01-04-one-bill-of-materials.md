@@ -51,8 +51,14 @@ cord:A1-B1/cable:1 3
 >>> from ictdesign.pathways.assemblies import occurrences
 >>> from ictdesign.spaces.floor import Floor, Layout, Pathway, rect
 >>> lay = Layout(Floor("TR 1", rect(0, 0, 6000, 4000), ceiling_mm=3000))
->>> lay.pathways.append(Pathway("Ladder", ((500, 500), (5500, 500), (5500, 3500)),
-...                             product="generic:ladder-12x4", elevation_mm=2400))
+>>> lay.pathways.append(
+...     Pathway(
+...         "Ladder",
+...         ((500, 500), (5500, 500), (5500, 3500)),
+...         product="generic:ladder-12x4",
+...         elevation_mm=2400,
+...     )
+... )
 >>> trays = occurrences(lay)
 >>> sorted({o.type.kind for o in trays})
 ['bend', 'segment', 'support']
