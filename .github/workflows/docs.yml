@@ -23,6 +23,8 @@ jobs:
       - run: uv run pytest -q tests/test_blog_build.py tests/test_blog_config.py
       # Fails when a module was added or removed without regenerating the API reference.
       - run: uv run python scripts/docs_reference.py --check
+      # The reference sheets' PDF, PNG and SVG downloads, which git doesn't keep.
+      - run: uv run python scripts/refsheet_data.py --downloads
       # Strict: a broken link or reference fails the build.
       - run: uv run zensical build --clean --strict
       # Fails when a draft or a post dated in the future is in the live site, before it deploys.
