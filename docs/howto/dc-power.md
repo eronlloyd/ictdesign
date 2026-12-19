@@ -43,7 +43,7 @@ fuse:
 ...     print(problem)
 F-12: 6 AWG Cu carries 55 A here, under its 70 A protection (NEC 240.4).
 F-12 needs 71.43 A (125 % of continuous); 6 AWG Cu carries 55 A (NEC 210.19(A)).
-OLT-1 gets 37.47 V at the far end; it needs at least 40.5 V.
+OLT-1 gets 37.5 V at the far end; it needs at least 40.5 V.
 
 ```
 

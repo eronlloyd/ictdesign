@@ -27,7 +27,7 @@ the fuse must be a standard rating that carries the load as a continuous one:
 >>> far = feed(p, "F-14", 40, conductor("6 AWG Cu"), 40, [Load("OLT-2", 1200)])
 >>> for problem in far.failures:
 ...     print(problem)
-OLT-2 gets 38.98 V at the far end; it needs at least 40.5 V.
+OLT-2 gets 39 V at the far end; it needs at least 40.5 V.
 
 **The plant's load.** ``plant_check()`` adds the feeds up against the rectifiers left after
 the spares, at the plant's lowest voltage, and checks the float voltage against the window's
@@ -36,7 +36,7 @@ top. It lists the feeds' own problems too:
 >>> plant_check(p, [r]).load_a, plant_check(p, [r]).passes
 (28.57, True)
 >>> plant_check(p, [r, far]).failures
-('F-14: OLT-2 gets 38.98 V at the far end; it needs at least 40.5 V.',)
+('F-14: OLT-2 gets 39 V at the far end; it needs at least 40.5 V.',)
 
 **380 V DC.** The same plant at 380 V (``system="380v"``) takes a string of 168 cells, and
 its feeds must leave their equipment above ETSI EN 300 132-3's 260 V:
