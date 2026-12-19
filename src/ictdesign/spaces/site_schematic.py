@@ -763,6 +763,8 @@ def sheet_set(site: Site, project: Project | None = None, *, paper: str = "ARCH 
       profile, each pole's elevation and the strand map, four to a sheet;
     * T-601, the pathway schematic (``pathway_schematic``), not to scale;
     * T-602 on, the straight-line diagram of every placed cable, three to a sheet;
+    * T-701 on, with ``pon``: the PON's tree, its fiber cable schematic and assignments, each
+      ONT's loss ladder and every closure's splice diagram;
     * then the schedules (with ``schedules``): every schedule ``site_bom.schedules`` gives
       and the bill of materials, set down the sheets' columns by ``draw.sheets.flow``.
 
@@ -782,7 +784,9 @@ def sheet_set(site: Site, project: Project | None = None, *, paper: str = "ARCH 
     root
         The schematic's head end (see ``layout``).
     pon
-        A ``network.pon.osp.SitePon`` on the site: the schematic draws its ``pon`` layer.
+        A ``network.pon.osp.SitePon`` on the site: the schematic draws its ``pon`` layer,
+        T-701 on hold its tree, fiber cable schematic and assignments, loss ladders and
+        splice diagrams, and the schedules gain its fiber assignments.
     details
         Whether to draw the detail sheets.
     schedules
@@ -860,10 +864,69 @@ def sheet_set(site: Site, project: Project | None = None, *, paper: str = "ARCH 
         seq += 1
     if schedules:
         tables = [*site_schedules(site), bom_table(site)]
+        if pon is not None:
+            from ..network.pon.osp_views import assignment_table
+
+            tables.append(assignment_table(site, pon))
         for cut in flow(tables, ss.area):
             ss.sheets.append(Sheet(f"T-6{seq:02d}", "Outside plant schedules", tables=cut))
             seq += 1
+    if pon is not None:
+        _pon_sheets(ss, site, pon, area, year)
     return ss
+
+
+def _pon_sheets(ss, site: Site, pon, area, year: str | None) -> None:
+    """The PON's sheets, T-701 on: the tree of every lit OLT port, the fiber cable schematic
+    and the fiber assignments, each ONT's loss ladder (three to a sheet) and the splice diagram
+    of every closure with a splice in it (four to a sheet)."""
+    from ..cabling.splices import splice_diagram
+    from ..draw.sheets import Sheet, View
+    from ..network.pon.osp import splice_plans
+    from ..network.pon.osp_views import assignment_diagram, loss_ladder, pon_tree
+
+    seq = [1]
+
+    def add(title: str, views: list, notes: tuple[str, ...] = ()) -> None:
+        ss.sheets.append(Sheet(f"T-7{seq[0]:02d}", title, views, notes=list(notes)))
+        seq[0] += 1
+
+    def view(dr, box, label: str, n: int) -> View:
+        return View(dr, box, _as_drawn(dr, box), label, str(n), graphic_scale=False,
+                    min_text_mm=1.8)  # fmt: skip
+
+    tree = pon_tree(site, pon, year=year)
+    add(
+        "PON tree",
+        [view(tree, area, "PON tree", 1)],
+        ("Logical, not to scale: see T-601 for where each feed runs.",),
+    )
+    halves = ss.split(area, 2)
+    add(
+        "PON fiber cables and assignments",
+        [
+            view(cable_schematic(site, pon=pon, year=year), halves[0], "Fiber cable schematic", 1),
+            view(assignment_diagram(site, pon, year=year), halves[1], "Fiber assignments", 2),
+        ],
+    )
+    lit = [o.name for o in pon.onts if o.name in _lit(site, pon)]
+    for group in _chunks(lit, 3):
+        boxes = ss.split(area, rows=3)
+        add("PON loss ladders",
+            [view(loss_ladder(site, pon, o, year=year), box, f"{o} loss ladder", i + 1)
+             for i, (o, box) in enumerate(zip(group, boxes, strict=False))])  # fmt: skip
+    plans = [(t, p) for t, p in splice_plans(site, pon).items() if p.splices]
+    for group in _chunks(plans, 4):
+        boxes = ss.split(area, 2, rows=2)
+        add("PON splice diagrams",
+            [view(splice_diagram(p, id_prefix=f"{t}-"), box, f"{t} splices", i + 1)
+             for i, ((t, p), box) in enumerate(zip(group, boxes, strict=False))])  # fmt: skip
+
+
+def _lit(site: Site, pon) -> set[str]:
+    from ..network.pon.osp import budgets
+
+    return set(budgets(site, pon))
 
 
 CABLE_ROW_MM = 26.0  # from one cable's line to the next
