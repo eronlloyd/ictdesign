@@ -116,6 +116,9 @@ package covers.
 - [Draw an A/V room's plan, seating chart, elevation and schedule](av-room-drawings.md): the
   room plan with seats, tables, displays, devices and the viewing area, the seating chart, the
   display wall's elevation, and the room schedule.
+- [Estimate reverberation time from finishes](av-reverberation.md): absorption by octave band,
+  Sabine and Eyring, targets by room type, background noise, a speech transmission index
+  estimate and the acoustic summary table.
 - [Draw equipment for a live page](live-equipment.md): ports and lights that change state,
   ports as connection points with connections checked, cords that hang to their length,
   device screens, and one part redrawn for a page to swap.
