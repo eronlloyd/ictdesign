@@ -532,7 +532,10 @@ change.
   doctests and check the reference sheets, the docs tests in a job of their own, which run the
   examples and check the docs images, and the build), *Docs* (strict build, API
   reference), *Changelog* (fragments) and *Hygiene* (no private claude.ai links in commits or
-  the description) run on every pull request and on pushes to `main` and `release/**`.
+  the description) run on every pull request and on pushes to `main` and `release/**`. A new
+  push to a pull request cancels its older runs. A pull request that changes only changelog
+  fragments or GitHub settings skips the docs tests' steps (the job still reports), and one
+  that changes neither the docs nor the code doesn't build the site.
 - **No private links.** claude.ai session, project, chat and artifact links open only for
   their owner and leak IDs: never put them in files, commit messages, pull requests, issues or
   comments, and leave out session trailers. Describe a private document in words.
@@ -579,8 +582,8 @@ stay out of each other's files.
   an edit to a package's `__init__.py`, a fragment rather than `CHANGELOG.md`, a generated
   page rather than a hand-written list. As files stop being shared, take them off the list.
 - **Stacks.** Build at most three pull requests on each other. When the bottom one merges,
-  GitHub retargets the next to the base; merge the base into it straight away and check it is
-  green before asking for a merge.
+  GitHub retargets the next to the base; its owner merges the base into it once and checks it
+  is green before asking for a merge ("Merging a wave of pull requests", below).
 - **Outside pull requests first.** When a pull request from a contributor and one from a
   Claude thread touch the same files, the contributor's merges first and the thread's follows
   it.
@@ -588,6 +591,31 @@ stay out of each other's files.
   their fragments in `changelog.d/x.y/`; `release/0.7` merges into `main` once, and from then
   a `release/x.y` branch is cut only when a release's freeze starts, so branches don't drift
   apart and need syncing.
+
+## Merging a wave of pull requests
+
+Before a release, dozens of pull requests wait at once. Every push to one of them runs about
+ten check jobs, and the runners take only so many at a time, so a push that isn't needed
+delays every other pull request's checks. Merging the base into all open pull requests after
+each merge restarts every check and can stall the queue for hours. During a wave:
+
+- **Push only to fix something.** Push to an open pull request only for a real conflict with
+  its base or a real red check, never to bring it up to date. Checks are not strict: a pull
+  request that is green and has no conflict can merge as it is.
+- **Never merge the base just to stay current.** Merge it only when GitHub reports a conflict,
+  or when a check fails because of something that merged since.
+- **Stacks move once.** When the bottom of a stack merges, the thread or person that owns the
+  stack merges the base into the next one, once. Nobody else touches the stack.
+- **Generated files have one owner.** When docs images, visual digests, indexes or baselines
+  need regenerating after several merges, their owner regenerates them in one fix pull
+  request, says so where the merge order is posted, and nobody opens a second one.
+- **Merge in a posted order.** The merge order is posted before the wave starts; Eron merges
+  in that order, one stack at a time, and waits for the base's checks on the last merge
+  before starting the next stack. A conflict between two pull requests is fixed by one owning
+  thread, named next to the order.
+- **Leave the checks alone.** *docs-tests* is a required check like the others. Never re-run
+  a green check, and re-run a red one only when its failure is unrelated to the change (a
+  network timeout), once.
 
 ## Releases
 
