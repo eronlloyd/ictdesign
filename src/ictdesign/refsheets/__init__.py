@@ -10,7 +10,7 @@ is the 1200 × 630 px picture a page shows when it is shared, as each blog post'
 ``ReleaseCard`` is a release announcement's, its highlights in labeled drawings.
 
 >>> len(SHEETS), sorted(SHEETS)[:3]
-(58, ['25-pair-color-code', 'bend-radius', 'breakouts'])
+(59, ['25-pair-color-code', 'bend-radius', 'breakouts'])
 >>> sheet("rj45-pinouts").formats
 ('wide', 'letter', 'a4')
 """
@@ -69,6 +69,7 @@ from .poe_bundles import poe_bundle_limits
 from .polarity import mpo_polarity
 from .pon import pon_at_a_glance
 from .pon_splits import split_plans
+from .power_compare import power_side_by_side
 from .rf_bands_sheet import radio_bands
 from .rf_basics import rf_basics
 from .rj45 import rj45_pinouts
@@ -144,6 +145,7 @@ SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
     "common-equations": common_equations,
     "cable-listings": cable_listings,
     "which-standard": which_standard,
+    "power-side-by-side": power_side_by_side,
 }
 
 
@@ -216,4 +218,5 @@ __all__ = [
     "common_equations",
     "cable_listings",
     "which_standard",
+    "power_side_by_side",
 ]  # fmt: skip

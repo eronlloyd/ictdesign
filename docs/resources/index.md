@@ -537,6 +537,19 @@ Fault managed power (NEC Class 4) runs hundreds of volts on light cable by check
 - **Data:** [JSON](../howto/data/fault-managed-power.json) · [Most power one Class 4 pair delivers CSV](../howto/data/fault-managed-power-power.csv)
 - **To be verified:** NFPA 70 Article 726 and UL 1400-1 and -2 (#324)
 
+#### Power for ICT side by side: PoE, Class 2 and 3, fault managed power and DC
+
+r1 · 1 page
+
+[![Table and chart of the power one circuit brings its load: PoE Type 4, Class 8, 44–57 V, 4-pair Cat 6A: 71 W at 100 m, — at 1000 m, limited by a 100 m channel; PoE Type 2, Class 4, 44–57 V, 2-pair Cat 5e+: 26 W at 100 m, — at 1000 m, limited by a 100 m channel; Class 2, 24 V, to 60 V, 18 AWG pair: 12 W at 100 m, 1 W at 1000 m, limited by 100 VA, then drop; Class 3, 100 V, to 150 V, 18 AWG pair: 96 W at 100 m, 22 W at 1000 m, limited by 100 VA, then drop; Fault managed power, to 450 V peak, 16 AWG pair: 300 W at 100 m, 300 W at 1000 m, limited by receiver, then the pair; −48 V DC, 40.5–57 V, 10 AWG pair: 167 W at 100 m, 17 W at 1000 m, limited by 20 A fuse, then drop.](sheets/power-side-by-side.png){ loading=lazy }](sheets/power-side-by-side-letter.pdf)
+
+Four ways to power a device at the edge, compared by what one circuit brings its load over distance: PoE to 100 m, Class 2 and 3 to 100 VA, fault managed power to a kilometer and more, and a −48 V DC feed.
+
+- **Print:** [PDF, US Letter](sheets/power-side-by-side-letter.pdf) · [PDF, ISO A4](sheets/power-side-by-side-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/power-side-by-side.png) · [SVG](sheets/power-side-by-side.svg)
+- **Data:** [JSON](../howto/data/power-side-by-side.json) · [Power at the load CSV](../howto/data/power-side-by-side-systems.csv)
+- **To be verified:** NEC Chapter 9 Table 11(B) Class 2 and 3 limits
+
 #### Single-pair Ethernet and PoDL: power classes and reach
 
 r1 · 1 page

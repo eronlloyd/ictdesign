@@ -336,6 +336,15 @@
     "letter": "5a5e9409964789ee01d1adc336fd157268107ae115e01f0f8ba0e60de5659dec",
     "a4": "8b5065bd8cbf71533a73076383382dc2ffae6747bfcf03299b8bc6a1ed4fd329"
   },
+  "power-side-by-side": {
+    "wide": "645b22e66106970a9dc8a600bd2569656d97aac0dd9f8de379775565dbe5e3cc",
+    "letter": "981f25dd677cd4d37295714a2f028ee2c6f137187eb1fbe28496992d9a1114b1",
+    "a4": "1207ab26f5825ef6f10cdce06687850f9a9942cfbd347ec9fb5eeee5308d8eea"
+  },
+  "power-side-by-side/s1": {
+    "letter": "b91fc8677d906f7bcebb32e3323392707607d46016dc57b668bcc520b64eee09",
+    "a4": "e09fedfde10805867af07e4d14c23522edbd978f39823b2dba89d0b912052d37"
+  },
   "radio-bands": {
     "wide": "0f9e36a8c332883c9a5fccd730401cad3615fa01171382980fadc12fc0d6035f",
     "letter": "a8c19d05dd3fb67d011e3bec9c847b28eb9a51892d138a60b19cdacdf39b3e05",

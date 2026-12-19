@@ -151,6 +151,10 @@
     "revision": 2,
     "digest": "86470bfa3b18c87e79bab9aa6b69d17a39aa83716471a268116f48d3baf00211"
   },
+  "power-side-by-side": {
+    "revision": 1,
+    "digest": "645b22e66106970a9dc8a600bd2569656d97aac0dd9f8de379775565dbe5e3cc"
+  },
   "radio-bands": {
     "revision": 1,
     "digest": "0f9e36a8c332883c9a5fccd730401cad3615fa01171382980fadc12fc0d6035f"
