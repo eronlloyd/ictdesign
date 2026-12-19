@@ -53,3 +53,8 @@ height_mm = 0
 top_mm = 0
 symbol = "FB"
 source = "ictdesign.dev design-practice default (a multi-service floor box about 12 in square, flush with the floor); needs validation (#411)"
+
+# [checks]: the numbers in this file that may be zero or negative, and why; every other
+# number must be positive (tests/test_data.py).
+[checks]
+zero = { height_mm = "a floor box sits in the floor", top_mm = "a floor box sits in the floor" }

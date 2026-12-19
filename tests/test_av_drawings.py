@@ -113,3 +113,27 @@ def test_seating_chart_numbers_every_seat_and_counts_accessible_places():
     caption = max(labels, key=len)
     assert f"{seats.wheelchair_spaces} wheelchair spaces" in caption
     assert f"{seats.companion_seats} companion seats" in caption
+
+
+def test_the_counts_sit_below_doors_that_swing_out():
+    from ictdesign.av.drawings import plan, seating_chart
+    from ictdesign.av.rooms import Opening, Room
+    from ictdesign.av.seating import arrange
+    from ictdesign.draw import Text
+    from ictdesign.draw.drawing import shape_bounds
+    from ictdesign.spaces.floor import rect
+
+    door = Opening(3, 1830, 2135, offset_mm=1000, leaves=2, hinge="start", swing="out")
+    room = Room("Lecture", rect(0, 0, 14000, 16000), type="lecture-hall", seats=160,
+                openings=(door,))  # fmt: skip
+    seats = arrange(room)
+    for d in (seating_chart(room, seats), plan(room, seats)):
+        shapes = list(d.walk())
+        caption = next(it for it, _, _ in shapes
+                       if isinstance(it, Text) and it.text.startswith("Lecture ·"))  # fmt: skip
+        lowest = max(b[3] for it, t, _ in shapes
+                     if it is not caption and (b := shape_bounds(it, t, d.font)))  # fmt: skip
+        # The door leaves swing out past the room's south wall (y = 16000), and the counts go
+        # below them.
+        assert lowest > 16000
+        assert caption.y > lowest

@@ -21,6 +21,11 @@
 # needs_validation = true marks a row written from public summaries of the source it cites,
 # still to be checked against its text or replaced by the maker's values.
 
+# [checks]: the numbers in this file that may be zero or negative, and why; every other
+# number must be positive (tests/test_data.py).
+[checks]
+zero = { max_m = "P4 has no upper limit on penetration" }
+
 [[vehicle]]
 slug = "C"
 name = "Small passenger car"
