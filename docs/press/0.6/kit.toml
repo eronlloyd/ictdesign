@@ -231,6 +231,13 @@ spread = true
 
 [[feature]]
 area = "PON and power"
+title = "OLT to ONT, both ways"
+text = "Every ONT's loss against the class window, and the power each receiver sees against its sensitivity and overload, downstream and upstream, from one call."
+page = "docs/blog/posts/2026-12-19-0-6-ifc-pathways-security-av.md"
+image = "0-6-pon-charts.svg"
+
+[[feature]]
+area = "PON and power"
 title = "A -48 V DC plant"
 text = "Rectifiers, batteries and fused feeds sized for the load, with the voltage at each far end."
 page = "docs/howto/dc-power.md"

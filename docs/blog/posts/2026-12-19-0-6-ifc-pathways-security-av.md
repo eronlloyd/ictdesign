@@ -371,7 +371,7 @@ in the tree with its least loss, and the far terminals lose too little:
 
 ```pycon
 >>> from ictdesign.draw.graph import topology
->>> from ictdesign.network.pon import tapped
+>>> from ictdesign.network.pon import ont_budgets, tapped
 >>> chain = tapped([10, 15, 25, 50], 4, feeder_m=2000, spacing_m=500, excess_loss_db=0.5)
 >>> budgets = ont_budgets(chain.graph, pon_class="xgs-pon-n1")
 >>> for n, a in chain.graph.nodes.items():
@@ -394,6 +394,19 @@ in the tree with its least loss, and the far terminals lose too little:
 
 <!-- output: d as 0-6-pon-taps.svg -->
 ![A tapped XGS-PON tree: the OLT, 2000 m to tap 1, then taps 2 to 4 at 500 m spacing, each tap feeding a 1:4 terminal and a fifth terminal at the end; ONTs 1 to 12 in green with least losses of 15.9, 15.1 and 14.1 dB, and ONTs 13 to 20 in amber at 12.8 dB, under the 14 dB class floor](../images/0-6-pon-taps.svg)
+
+[`network.pon.draw`](../../reference/network/pon/draw.md) charts the same chain from the OLT
+to every ONT: each one's loss against the class window, then the power each receiver sees
+against its sensitivity and overload, downstream and upstream. The far terminals' ONTs lose
+too little at best, so at their highest power they would overload the receivers both ways:
+
+```pycon
+>>> from ictdesign.network.pon.draw import budget_drawing
+>>> d = budget_drawing(chain, pon_class="xgs-pon-n1")
+```
+
+<!-- output: d as 0-6-pon-charts.svg -->
+![Three charts for the tapped chain's 20 ONTs, from most loss to least: loss per ONT between the XGS-PON N1 minimum of 14 dB and maximum of 29 dB, with the least loss of ONTs 13 to 20 under 14 dB; downstream power at 1577 nm at the ONU between -27 dBm sensitivity and -9 dBm overload, the highest above overload for the far ONTs; and upstream at 1270 nm at the OLT between -25 and -5 dBm](../images/0-6-pon-charts.svg)
 
 ## Graphical results
 
