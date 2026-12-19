@@ -12,7 +12,7 @@ tags:
   - schematic
 ---
 
-# Fault managed power: NEC Class 4 in the ICT design
+# Fault managed power in the ICT design
 
 An access point on the roof, a small cell in the parking lot, a DAS remote unit above a
 ceiling, an IDF in a building with no power where it is needed: each wants power where an
