@@ -37,7 +37,7 @@ def test_door_schedule_has_a_row_per_opening_and_blank_unrated():
     assert [r[0] for r in t.rows] == ["104A", "104B"]
     a, b = t.rows
     assert a[1:3] == ("Corridor", "Office 104")
-    assert a[10] == "" and b[10] == "90"
+    assert a[11] == "" and b[11] == "90"
     assert b[3] == "2"
 
 
@@ -95,3 +95,17 @@ def test_camera_schedule_rows_bands_and_streams():
     assert rows[2][6] == ""
     assert rows[2][-2:] == ["", ""]
     assert rows[1][-1] == "1.94"
+
+
+def test_door_schedule_gives_nominal_feet_and_inches():
+    from ictdesign.security.sheets import _inches
+
+    assert [_inches(mm) for mm in (915, 2134, 44.5, 1067, 2438, 1830)] == [
+        "3'-0\"", "7'-0\"", '1-3/4"', "3'-6\"", "8'-0\"", "6'-0\"",
+    ]  # fmt: skip
+    assert _inches(3) == '1/8"' and _inches(0) == '0"'
+
+
+def test_door_schedule_can_leave_inches_out():
+    labels = [c.label for c in door_schedule(_schedule(), inches=False).columns]
+    assert "Size (ft-in)" not in labels and "Width (mm)" in labels

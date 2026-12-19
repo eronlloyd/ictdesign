@@ -83,6 +83,7 @@ nav = [
     { "Draw a section with lines of sight" = "howto/section-views.md" },
     { "Size a room's display from its farthest seat" = "howto/av-display-size.md" },
     { "Draw an A/V room's plan, seating chart, elevation and schedule" = "howto/av-room-drawings.md" },
+    { "Check an A/V system's signal flow and label its cables" = "howto/av-signal-flow.md" },
     { "Draw equipment for a live page" = "howto/live-equipment.md" },
   ] },
   { "Standards" = [
@@ -278,6 +279,7 @@ nav = [
       { "security.egress" = "reference/security/egress.md" },
       { "security.fit" = "reference/security/fit.md" },
       { "security.lighting" = "reference/security/lighting.md" },
+      { "security.products" = "reference/security/products.md" },
       { "security.recording" = "reference/security/recording.md" },
       { "security.schedule" = "reference/security/schedule.md" },
       { "security.sheets" = "reference/security/sheets.md" },
@@ -292,6 +294,7 @@ nav = [
       { "av.rooms" = "reference/av/rooms.md" },
       { "av.seating" = "reference/av/seating.md" },
       { "av.sightlines" = "reference/av/sightlines.md" },
+      { "av.signal" = "reference/av/signal.md" },
     ] },
     { "Drawings" = [
       "reference/draw/index.md",
@@ -382,6 +385,7 @@ nav = [
       { "av_displays.toml" = "reference/data/av_displays.md" },
       { "av_rooms.toml" = "reference/data/av_rooms.md" },
       { "av_seating.toml" = "reference/data/av_seating.md" },
+      { "av_transport.toml" = "reference/data/av_transport.md" },
       { "backbone.toml" = "reference/data/backbone.md" },
       { "bend_radius.toml" = "reference/data/bend_radius.md" },
       { "bonding.toml" = "reference/data/bonding.md" },
