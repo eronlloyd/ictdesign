@@ -85,11 +85,11 @@ The same twelve colors number the fibers in a tube and the tubes in a cable, so 
 
 #### Fiber reach: how far each Ethernet application goes
 
-r2 · 1 page
+r3 · 1 page
 
-[![Two bar charts across the page. Multimode reach at 850 nm on OM3, OM4 and OM5: 10GBASE-SR OM3 300 m, OM4 400 m; 25GBASE-SR OM3 70 m, OM4 100 m; 40GBASE-SR4 OM3 100 m, OM4 150 m; 100GBASE-SR4 OM3 70 m, OM4 100 m; 400GBASE-SR8 OM3 70 m, OM4 100 m, OM5 100 m; 400GBASE-SR4.2 OM3 70 m, OM4 100 m, OM5 150 m; 800GBASE-SR8 OM3 60 m, OM4 100 m, OM5 100 m. Single-mode reach: 10GBASE-LR 10 km; 25GBASE-LR 10 km; 100GBASE-DR 500 m; 100GBASE-FR1 2 km; 100GBASE-LR4 10 km; 400GBASE-DR4 500 m; 400GBASE-FR4 2 km; 400GBASE-LR4-6 6 km; 800GBASE-DR8 500 m.](sheets/fiber-reach.png){ loading=lazy }](sheets/fiber-reach-letter.pdf)
+[![Two bar charts across the page. Multimode reach at 850 nm on OM3, OM4 and OM5: 10GBASE-SR OM3 300 m, OM4 400 m; 25GBASE-SR OM3 70 m, OM4 100 m; 40GBASE-SR4 OM3 100 m, OM4 150 m; 100GBASE-SR4 OM3 70 m, OM4 100 m; 400GBASE-SR8 OM3 70 m, OM4 100 m, OM5 100 m; 400GBASE-SR4.2 OM3 70 m, OM4 100 m, OM5 150 m; 800GBASE-SR8 OM3 60 m, OM4 100 m, OM5 100 m. Single-mode reach: 10GBASE-LR 10 km; 10GBASE-ER 40 km; 25GBASE-LR 10 km; 40GBASE-LR4 10 km; 100GBASE-DR 500 m; 100GBASE-FR1 2 km; 100GBASE-LR4 10 km; 100GBASE-ER4 40 km; 100G-CWDM4 2 km; 100G-PSM4 500 m; 200GBASE-DR4 500 m; 400GBASE-DR4 500 m; 400GBASE-FR4 2 km; 400GBASE-LR4-6 6 km; 800GBASE-DR8 500 m.](sheets/fiber-reach.png){ loading=lazy }](sheets/fiber-reach-letter.pdf)
 
-Multimode reach falls as speed rises: above 10 Gb/s, OM4 carries 100 to 150 m. Single-mode carries 500 m to 10 km at any speed, so pick the fiber for the fastest application the cabling must outlive.
+Multimode reach falls as speed rises: above 10 Gb/s, OM4 carries 100 to 150 m. Single-mode carries 500 m to 40 km at any speed, so pick the fiber for the fastest application the cabling must outlive.
 
 - **Print:** [PDF, US Letter](sheets/fiber-reach-letter.pdf) · [PDF, ISO A4](sheets/fiber-reach-a4.pdf)
 - **Share:** [PNG, 1920 × 1080](sheets/fiber-reach.png) · [SVG](sheets/fiber-reach.svg)
@@ -269,6 +269,19 @@ Faces ×2.6 and sides ×1.3, the same for every plug. Fiber faces are drawn in b
 - **Data:** [JSON](../howto/data/connector-types.json) · [Connector types CSV](../howto/data/connector-types-types.csv) · [End-face polishes CSV](../howto/data/connector-types-polishes.csv)
 - **To be verified:** IEC 61754 interface standards and TIA-604 FOCIS (#79); ANSI/TIA-568.3-E colors and return loss (#77)
 
+#### Connector variants: colors, polishes, pins and fiber counts
+
+r1 · 1 page
+
+[![Four bands of connector faces. Housing colors on SC faces: Singlemode, UPC polish; Singlemode, APC (angled) polish; Multimode OM1 and OM2; Multimode OM3 and OM4; Multimode OM5. End-face polishes in profile: PC, square; UPC, square; APC, 8° angled. MPO-12 faces pinned (male, 0.7 mm steel pins) and unpinned (female, guide holes). MT fiber counts: MPO-8, MPO-12, MPO-24, MMC-12, MMC-16, MMC-24, lit fibers as light points and unused places as faint rings.](sheets/connector-variants.png){ loading=lazy }](sheets/connector-variants-letter.pdf)
+
+What to check before two plugs meet: the housing color, the end-face polish, the guide pins and, on a multi-fiber plug, how many fibers it carries.
+
+- **Print:** [PDF, US Letter](sheets/connector-variants-letter.pdf) · [PDF, ISO A4](sheets/connector-variants-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/connector-variants.png) · [SVG](sheets/connector-variants.svg)
+- **Data:** [JSON](../howto/data/connector-variants.json) · [Connector variants CSV](../howto/data/connector-variants-variants.csv)
+- **To be verified:** ANSI/TIA-568.3-E colors and return loss (#77); IEC 61754 interface standards and TIA-604 FOCIS (#79)
+
 #### Plug ID card: what plug is that?
 
 r1 · 1 page
@@ -323,9 +336,9 @@ Telephone jacks use the center pins first: one line on 3 and 4, a second on 2 an
 
 #### Transceiver names decoded: SR, DR, FR, LR, ER, ZR, T
 
-r1 · 1 page
+r2 · 1 page
 
-[![The name 400GBASE-DR4 split into rate 400G, BASE-, code DR (data center reach, single-mode) and lanes 4. Table of codes: T twisted pair, copper, nominal 100 m; CR copper, twinaxial cable, copper, nominal 5 m; KR backplane, copper, nominal 1 m; SR short reach, multimode, multimode fiber, nominal 100 m; DR data center reach, single-mode, single-mode fiber, nominal 500 m; FR far reach (2 km), single-mode, single-mode fiber, nominal 2 km; LR long reach (10 km), single-mode, single-mode fiber, nominal 10 km; ER extended reach (30 to 40 km), single-mode, single-mode fiber, nominal 40 km; ZR 80 km and beyond, single-mode, usually coherent DWDM, single-mode fiber, nominal 80 km. Table of every PMD decoded: 10GBASE-SR: 10G, SR, lanes 1, fibers 2, LC duplex; 25GBASE-SR: 25G, SR, lanes 1, fibers 2, LC duplex; 40GBASE-SR4: 40G, SR, lanes 4 × 10G, fibers 8, MPO-12; 100GBASE-SR4: 100G, SR, lanes 4 × 25G, fibers 8, MPO-12; 400GBASE-SR8: 400G, SR, lanes 8 × 50G, fibers 16, MPO-16; 400GBASE-SR4.2: 400G, SR, lanes 4 × 100G, 2 λ a fiber, fibers 8, MPO-12; 800GBASE-SR8: 800G, SR, lanes 8 × 100G, fibers 16, MPO-16; 10GBASE-LR: 10G, LR, lanes 1, fibers 2, LC duplex; 25GBASE-LR: 25G, LR, lanes 1, fibers 2, LC duplex; 100GBASE-DR: 100G, DR, lanes 1, fibers 2, LC duplex; 100GBASE-FR1: 100G, FR, lanes 1, fibers 2, LC duplex; 100GBASE-LR4: 100G, LR, lanes 4 × 25G, fibers 2, LC duplex; 400GBASE-DR4: 400G, DR, lanes 4 × 100G, fibers 8, MPO-12; 400GBASE-FR4: 400G, FR, lanes 4 × 100G, fibers 2, LC duplex; 400GBASE-LR4-6: 400G, LR, lanes 4 × 100G, fibers 2, LC duplex; 800GBASE-DR8: 800G, DR, lanes 8 × 100G, fibers 16, MPO-16.](sheets/transceiver-names.png){ loading=lazy }](sheets/transceiver-names-letter.pdf)
+[![The name 400GBASE-DR4 split into rate 400G, BASE-, code DR (data center reach, single-mode) and lanes 4. Table of codes: T twisted pair, copper, nominal 100 m; CR copper, twinaxial cable, copper, nominal 5 m; KR backplane, copper, nominal 1 m; SR short reach, multimode, multimode fiber, nominal 100 m; DR data center reach, single-mode, single-mode fiber, nominal 500 m; FR far reach (2 km), single-mode, single-mode fiber, nominal 2 km; LR long reach (10 km), single-mode, single-mode fiber, nominal 10 km; ER extended reach (30 to 40 km), single-mode, single-mode fiber, nominal 40 km; ZR 80 km and beyond, single-mode, usually coherent DWDM, single-mode fiber, nominal 80 km. Table of every IEEE 802.3 PMD decoded: 10GBASE-SR: 10G, SR, lanes 1, fibers 2, LC duplex; 25GBASE-SR: 25G, SR, lanes 1, fibers 2, LC duplex; 40GBASE-SR4: 40G, SR, lanes 4 × 10G, fibers 8, MPO-12; 100GBASE-SR4: 100G, SR, lanes 4 × 25G, fibers 8, MPO-12; 400GBASE-SR8: 400G, SR, lanes 8 × 50G, fibers 16, MPO-16; 400GBASE-SR4.2: 400G, SR, lanes 4 × 100G, 2 λ a fiber, fibers 8, MPO-12; 800GBASE-SR8: 800G, SR, lanes 8 × 100G, fibers 16, MPO-16; 10GBASE-LR: 10G, LR, lanes 1, fibers 2, LC duplex; 10GBASE-ER: 10G, ER, lanes 1, fibers 2, LC duplex; 25GBASE-LR: 25G, LR, lanes 1, fibers 2, LC duplex; 40GBASE-LR4: 40G, LR, lanes 4 × 10G, fibers 2, LC duplex; 100GBASE-DR: 100G, DR, lanes 1, fibers 2, LC duplex; 100GBASE-FR1: 100G, FR, lanes 1, fibers 2, LC duplex; 100GBASE-LR4: 100G, LR, lanes 4 × 25G, fibers 2, LC duplex; 100GBASE-ER4: 100G, ER, lanes 4 × 25G, fibers 2, LC duplex; 200GBASE-DR4: 200G, DR, lanes 4 × 50G, fibers 8, MPO-12; 400GBASE-DR4: 400G, DR, lanes 4 × 100G, fibers 8, MPO-12; 400GBASE-FR4: 400G, FR, lanes 4 × 100G, fibers 2, LC duplex; 400GBASE-LR4-6: 400G, LR, lanes 4 × 100G, fibers 2, LC duplex; 800GBASE-DR8: 800G, DR, lanes 8 × 100G, fibers 16, MPO-16.](sheets/transceiver-names.png){ loading=lazy }](sheets/transceiver-names-letter.pdf)
 
 An Ethernet module's name says what it does: the rate, then BASE-, then a code for the medium and reach, then the number of lanes. 400GBASE-DR4 is 400 Gb/s over four lanes of single-mode fiber, 500 m.
 

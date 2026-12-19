@@ -9,6 +9,9 @@
   receiver's tolerances
 * ``interfaces``: transceiver interfaces (ITU-T G.959.1 application codes, OIF 400ZR) and
   ``assess()``, whether one works over a planned link
+* ``transceivers``: pluggable optical modules defined by standards: a form factor carrying a
+  PMD, its reach by fiber category, connector, polish, fibers lit and breakout, generic part
+  numbers, and checks against the fiber, the cage and the cord
 * ``testing``: acceptance testing from the design: Tier 1 loss limits by reference method,
   expected OTDR events, IEC 61300-3-35 end-face inspection
 * ``otdr``: OTDR trace files (Telcordia SR-4731 ``.sor``, versions 1 and 2): read and write
