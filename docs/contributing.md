@@ -265,6 +265,10 @@ uv run zensical serve
 
 - After adding or removing a module, run `uv run python scripts/docs_reference.py` to update
   the API reference pages and navigation. CI checks that they're up to date.
+- A new how-to guide lists itself: give it `index` (its place on the list; leave gaps) and
+  `summary` (what it covers, after its title) in its front matter, then run
+  `uv run python scripts/docs_indexes.py`, which writes the list on `docs/howto/index.md`.
+  CI checks that the list is up to date.
 - Every code example in the docs must run as a reader would run it, and be correct: in a
   folder of their own with the package installed, not in a clone of the repository. Import
   only from `ictdesign` and its dependencies, never from `examples/` or through

@@ -1,3 +1,8 @@
+---
+index: 350
+summary: "paper sizes, standard scales, views, a title block with revisions, UDS sheet numbers, a cover sheet and index, and checks for what would print wrong."
+---
+
 # Put drawings on sheets as a construction set
 
 A plan, an elevation and a single line drawn by the library are drawings at full size. A
