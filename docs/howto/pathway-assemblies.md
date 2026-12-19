@@ -1,3 +1,8 @@
+---
+index: 110
+summary: "every straight section, fitting and support as an assembly of its parts, field-made or prefabricated turns, and one bill of materials drawn as a schedule."
+---
+
 # Count what a room's trays are made of
 
 A tray layout is more than its straight sections and fittings: every joint takes a splice kit

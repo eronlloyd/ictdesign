@@ -1,0 +1,198 @@
+{
+  "sheet": "connector-variants",
+  "title": "Connector variants: colors, polishes, pins and fiber counts",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.3",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.3",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "ANSI/TIA-568.3-E connector and adapter color identification (#77)",
+    "Physical contact polish, multimode ends flat or domed: Wikipedia, Optical fiber connector, ferrule end-face",
+    "UPC, a finer physical contact polish with lower back reflection: Wikipedia, Optical fiber connector, ferrule end-face",
+    "APC angle normally 8°, green body or boot: Wikipedia, Optical fiber connector, ferrule end-face",
+    "MT ferrule 6.4 × 2.5 mm, 0.25 mm fiber pitch, 0.5 mm row pitch for 24F, 4.6 mm guide hole pitch: Furukawa Review No. 23 (2003), High-density MT ferrules; 0.7 mm guide pins: Iupizeta (MGC), What are MT ferrules and MPO connectors?; MTP compliant with TIA-604-5 and IEC 61754-7, removable housing, ferrule float, elliptical guide pin tips: US Conec, Frequently asked questions, usconec.com",
+    "TMT ferrule 6.33 × 1.83 mm: Wikipedia, Optical fiber connector, connector table (MMC); 0.25 mm fiber pitch as MT: US Conec MMC brochure, usconec.com",
+    "Mated pairs: ANSI/TIA-568.3 Annex A minimum return loss, 20 dB multimode (TIA-568-C.3, as Corning AEN089 cites it), 40 dB single-mode UPC and 60 dB APC (TIA-568.3-D, as Corning's Optical return loss white paper tabulates it)"
+  ],
+  "verify": [
+    "ANSI/TIA-568.3-E colors and return loss (#77)",
+    "IEC 61754 interface standards and TIA-604 FOCIS (#79)"
+  ],
+  "tables": [
+    {
+      "name": "variants",
+      "title": "Connector variants",
+      "fields": [
+        {
+          "name": "name",
+          "label": "Variant",
+          "unit": ""
+        },
+        {
+          "name": "kind",
+          "label": "Kind",
+          "unit": ""
+        },
+        {
+          "name": "connector",
+          "label": "Connector",
+          "unit": ""
+        },
+        {
+          "name": "detail",
+          "label": "What tells it apart",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "color-smf-upc",
+          "path": "connector-variants/color-smf-upc",
+          "name": "Singlemode, UPC polish",
+          "kind": "Housing color",
+          "connector": "SC",
+          "detail": "Singlemode, UPC polish",
+          "source": "ANSI/TIA-568.3-E connector and adapter color identification (#77)"
+        },
+        {
+          "id": "color-smf-apc",
+          "path": "connector-variants/color-smf-apc",
+          "name": "Singlemode, APC (angled) polish",
+          "kind": "Housing color",
+          "connector": "SC",
+          "detail": "Singlemode, APC (angled) polish",
+          "source": "ANSI/TIA-568.3-E connector and adapter color identification (#77)"
+        },
+        {
+          "id": "color-mmf",
+          "path": "connector-variants/color-mmf",
+          "name": "Multimode OM1 and OM2",
+          "kind": "Housing color",
+          "connector": "SC",
+          "detail": "Multimode OM1 and OM2",
+          "source": "ANSI/TIA-568.3-E connector and adapter color identification (#77)"
+        },
+        {
+          "id": "color-mmf-om3",
+          "path": "connector-variants/color-mmf-om3",
+          "name": "Multimode OM3 and OM4",
+          "kind": "Housing color",
+          "connector": "SC",
+          "detail": "Multimode OM3 and OM4",
+          "source": "ANSI/TIA-568.3-E connector and adapter color identification (#77)"
+        },
+        {
+          "id": "color-mmf-om5",
+          "path": "connector-variants/color-mmf-om5",
+          "name": "Multimode OM5",
+          "kind": "Housing color",
+          "connector": "SC",
+          "detail": "Multimode OM5",
+          "source": "ANSI/TIA-568.3-E connector and adapter color identification (#77)"
+        },
+        {
+          "id": "polish-pc",
+          "path": "connector-variants/polish-pc",
+          "name": "PC",
+          "kind": "Polish",
+          "connector": "Any ferrule",
+          "detail": "Physical contact, Square face, domed",
+          "source": "Physical contact polish, multimode ends flat or domed: Wikipedia, Optical fiber connector, ferrule end-face"
+        },
+        {
+          "id": "polish-upc",
+          "path": "connector-variants/polish-upc",
+          "name": "UPC",
+          "kind": "Polish",
+          "connector": "Any ferrule",
+          "detail": "Ultra physical contact, Square face, domed",
+          "source": "UPC, a finer physical contact polish with lower back reflection: Wikipedia, Optical fiber connector, ferrule end-face"
+        },
+        {
+          "id": "polish-apc",
+          "path": "connector-variants/polish-apc",
+          "name": "APC",
+          "kind": "Polish",
+          "connector": "Any ferrule",
+          "detail": "Angled physical contact, 8° angled face",
+          "source": "APC angle normally 8°, green body or boot: Wikipedia, Optical fiber connector, ferrule end-face"
+        },
+        {
+          "id": "pins-pinned",
+          "path": "connector-variants/pins-pinned",
+          "name": "Pinned",
+          "kind": "Guide pins",
+          "connector": "MPO",
+          "detail": "Male, 0.7 mm pins",
+          "source": "MT ferrule 6.4 × 2.5 mm, 0.25 mm fiber pitch, 0.5 mm row pitch for 24F, 4.6 mm guide hole pitch: Furukawa Review No. 23 (2003), High-density MT ferrules; 0.7 mm guide pins: Iupizeta (MGC), What are MT ferrules and MPO connectors?; MTP compliant with TIA-604-5 and IEC 61754-7, removable housing, ferrule float, elliptical guide pin tips: US Conec, Frequently asked questions, usconec.com"
+        },
+        {
+          "id": "pins-unpinned",
+          "path": "connector-variants/pins-unpinned",
+          "name": "Unpinned",
+          "kind": "Guide pins",
+          "connector": "MPO",
+          "detail": "Female, guide holes",
+          "source": "MT ferrule 6.4 × 2.5 mm, 0.25 mm fiber pitch, 0.5 mm row pitch for 24F, 4.6 mm guide hole pitch: Furukawa Review No. 23 (2003), High-density MT ferrules; 0.7 mm guide pins: Iupizeta (MGC), What are MT ferrules and MPO connectors?; MTP compliant with TIA-604-5 and IEC 61754-7, removable housing, ferrule float, elliptical guide pin tips: US Conec, Frequently asked questions, usconec.com"
+        },
+        {
+          "id": "mpo-8",
+          "path": "connector-variants/mpo-8",
+          "name": "MPO-8",
+          "kind": "Fiber count",
+          "connector": "MPO",
+          "detail": "Outer 8 of a 12-fiber row",
+          "source": "MT ferrule 6.4 × 2.5 mm, 0.25 mm fiber pitch, 0.5 mm row pitch for 24F, 4.6 mm guide hole pitch: Furukawa Review No. 23 (2003), High-density MT ferrules; 0.7 mm guide pins: Iupizeta (MGC), What are MT ferrules and MPO connectors?; MTP compliant with TIA-604-5 and IEC 61754-7, removable housing, ferrule float, elliptical guide pin tips: US Conec, Frequently asked questions, usconec.com"
+        },
+        {
+          "id": "mpo-12",
+          "path": "connector-variants/mpo-12",
+          "name": "MPO-12",
+          "kind": "Fiber count",
+          "connector": "MPO",
+          "detail": "12 fibers, one row",
+          "source": "MT ferrule 6.4 × 2.5 mm, 0.25 mm fiber pitch, 0.5 mm row pitch for 24F, 4.6 mm guide hole pitch: Furukawa Review No. 23 (2003), High-density MT ferrules; 0.7 mm guide pins: Iupizeta (MGC), What are MT ferrules and MPO connectors?; MTP compliant with TIA-604-5 and IEC 61754-7, removable housing, ferrule float, elliptical guide pin tips: US Conec, Frequently asked questions, usconec.com"
+        },
+        {
+          "id": "mpo-24",
+          "path": "connector-variants/mpo-24",
+          "name": "MPO-24",
+          "kind": "Fiber count",
+          "connector": "MPO",
+          "detail": "24 fibers, two rows",
+          "source": "MT ferrule 6.4 × 2.5 mm, 0.25 mm fiber pitch, 0.5 mm row pitch for 24F, 4.6 mm guide hole pitch: Furukawa Review No. 23 (2003), High-density MT ferrules; 0.7 mm guide pins: Iupizeta (MGC), What are MT ferrules and MPO connectors?; MTP compliant with TIA-604-5 and IEC 61754-7, removable housing, ferrule float, elliptical guide pin tips: US Conec, Frequently asked questions, usconec.com"
+        },
+        {
+          "id": "mmc-12",
+          "path": "connector-variants/mmc-12",
+          "name": "MMC-12",
+          "kind": "Fiber count",
+          "connector": "MMC",
+          "detail": "12 fibers, one row",
+          "source": "TMT ferrule 6.33 × 1.83 mm: Wikipedia, Optical fiber connector, connector table (MMC); 0.25 mm fiber pitch as MT: US Conec MMC brochure, usconec.com"
+        },
+        {
+          "id": "mmc-16",
+          "path": "connector-variants/mmc-16",
+          "name": "MMC-16",
+          "kind": "Fiber count",
+          "connector": "MMC",
+          "detail": "16 fibers, one row",
+          "source": "TMT ferrule 6.33 × 1.83 mm: Wikipedia, Optical fiber connector, connector table (MMC); 0.25 mm fiber pitch as MT: US Conec MMC brochure, usconec.com"
+        },
+        {
+          "id": "mmc-24",
+          "path": "connector-variants/mmc-24",
+          "name": "MMC-24",
+          "kind": "Fiber count",
+          "connector": "MMC",
+          "detail": "24 fibers, two rows",
+          "source": "TMT ferrule 6.33 × 1.83 mm: Wikipedia, Optical fiber connector, connector table (MMC); 0.25 mm fiber pitch as MT: US Conec MMC brochure, usconec.com"
+        }
+      ]
+    }
+  ]
+}

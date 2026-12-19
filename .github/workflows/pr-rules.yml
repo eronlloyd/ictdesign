@@ -9,6 +9,10 @@ permissions:
   contents: read
   issues: read
   pull-requests: read
+# A newer event on the pull request (a push, an edit, a label) cancels its older runs.
+concurrency:
+  group: ${{ github.workflow }}-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 jobs:
   pr-rules:
     runs-on: ubuntu-latest

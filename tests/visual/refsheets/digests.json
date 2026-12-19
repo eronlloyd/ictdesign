@@ -105,6 +105,15 @@
     "letter": "a6fd2a3f1f2fd179e5b17f50caf1365500cecca7aa9d2634abdd381936cf4d40",
     "a4": "3f33828da75054b3554b5e4f626ff54b2b0fd5c3d3ffc4eecd10e7ce2541dc0a"
   },
+  "connector-variants": {
+    "wide": "75203b5b38e56039aaf69d7415fa70be1f1577786e591e05fc7185b93108f76b",
+    "letter": "7a1465037676ae028f9997f72a4986e576b7cdf4ee49a9e517521cb4fe177541",
+    "a4": "0768af169f13503627756cd954fffe138e5d7dacbd5879a2d1364c270a987fe7"
+  },
+  "connector-variants/color-smf-upc": {
+    "letter": "e08301693779f727de078610efa4ec403db86d6229ba6c4f4982b680389417f5",
+    "a4": "66610e8f8a9bbd0c67fb2c9ad3996788f051b8004fd042942ff2471583fca8f7"
+  },
   "copper-certification": {
     "wide": "293138a50e0ea32b809ff35e7ed359813a42cdea9341a51311fd7843589f0075",
     "letter": "f22875fa14577c4b6f284f34aad552394d4f279ad81b1a5e31401f483f468808",
@@ -459,6 +468,15 @@
     "letter": "235bdbe65de85cd81482a06f3bb2c577b05250d125d6a4f859384ae25b7f782e",
     "a4": "cf09f250431dafc3d08d9f2f8cd6822282a7cbdd5ee2feed8ac984c273d60598"
   },
+  "room-acoustics": {
+    "wide": "61d8201e6b33345138986ba69fae73b39ebfd3f73af68e7dcfdacf2f94e6a090",
+    "letter": "70e1cc5c805e3c4a62a8bc56566c6c32a36c2509e0d759b01476238e028827a3",
+    "a4": "dbc35e6240917d5721c944d6180956201e6ede41cba748b53c45c84fee71e673"
+  },
+  "room-acoustics/huddle": {
+    "letter": "d5c04ddb69e731ff30b36ba6cb26bb369a2ab6899c2308b97a9b63d6d47848ee",
+    "a4": "07d039f36cbbf2fc4a2e149e87ed2d9aed3013196219f9951f10fc03dc02a563"
+  },
   "seating-and-access": {
     "wide": "5448fa7c621bc97bc9c0e4d97592dbf93e851831b45f14760b07e8b2c74552f2",
     "letter": "aa56b7de3faf4013a2ee9d89ee13cd5d4d9e6c60020dc7c8867c0804387dfe04",
@@ -476,6 +494,15 @@
   "spe-and-podl/class-0": {
     "letter": "a2b546fe74767f9af28e2f9176fbb90f2c0928225b87673803ce1b979efbaf2d",
     "a4": "8c5d0440ce8c633de44160bfdea85173b8863b1cebf62ac3b8746610e422f713"
+  },
+  "speaker-lines": {
+    "wide": "c8e4babc7f887ae842f35041ab8b019c530c1b1ac01f9149e14469c283066e9c",
+    "letter": "918aa19f6e6a75a8d19ce265bc4dec79f0280769f55ca7e0280003cc176cb9a9",
+    "a4": "7e68d8da8799e7836b109a8160f42303ecbd60d010ba740ec7066b36f638f94a"
+  },
+  "speaker-lines/70v-18-awg": {
+    "letter": "811447cb6390fe9f63d1aac64419fea74311f5488733a0b528621ef8690f01bf",
+    "a4": "76f13d1728b9b03e695a45b92e7327876c9a4fe8b8ec95d9293ea994e144f41c"
   },
   "split-plans": {
     "wide": "82a9b58c6c44d97a50c2ac42a4ff227237c1eef9717781a77b409509b66cc5f0",

@@ -47,6 +47,10 @@
     "revision": 1,
     "digest": "58ec3211be8cfed472f39dd98ee78bcafea5294c26341ae16a70823d7bfd5209"
   },
+  "connector-variants": {
+    "revision": 1,
+    "digest": "75203b5b38e56039aaf69d7415fa70be1f1577786e591e05fc7185b93108f76b"
+  },
   "copper-certification": {
     "revision": 1,
     "digest": "293138a50e0ea32b809ff35e7ed359813a42cdea9341a51311fd7843589f0075"
@@ -207,6 +211,10 @@
     "revision": 1,
     "digest": "8ec8d81c29d475363757181baaa02050a487c35289cc371c3d7e1a618c152acb"
   },
+  "room-acoustics": {
+    "revision": 1,
+    "digest": "61d8201e6b33345138986ba69fae73b39ebfd3f73af68e7dcfdacf2f94e6a090"
+  },
   "seating-and-access": {
     "revision": 1,
     "digest": "5448fa7c621bc97bc9c0e4d97592dbf93e851831b45f14760b07e8b2c74552f2"
@@ -214,6 +222,10 @@
   "spe-and-podl": {
     "revision": 1,
     "digest": "84b0ae1b5fb6776c5422af2396cc0f8b087a124f3bc40dc9599c20e59c0bf66a"
+  },
+  "speaker-lines": {
+    "revision": 1,
+    "digest": "c8e4babc7f887ae842f35041ab8b019c530c1b1ac01f9149e14469c283066e9c"
   },
   "split-plans": {
     "revision": 1,

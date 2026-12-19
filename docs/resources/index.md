@@ -269,6 +269,19 @@ Faces ×2.6 and sides ×1.3, the same for every plug. Fiber faces are drawn in b
 - **Data:** [JSON](../howto/data/connector-types.json) · [Connector types CSV](../howto/data/connector-types-types.csv) · [End-face polishes CSV](../howto/data/connector-types-polishes.csv)
 - **To be verified:** IEC 61754 interface standards and TIA-604 FOCIS (#79); ANSI/TIA-568.3-E colors and return loss (#77)
 
+#### Connector variants: colors, polishes, pins and fiber counts
+
+r1 · 1 page
+
+[![Four bands of connector faces. Housing colors on SC faces: Singlemode, UPC polish; Singlemode, APC (angled) polish; Multimode OM1 and OM2; Multimode OM3 and OM4; Multimode OM5. End-face polishes in profile: PC, square; UPC, square; APC, 8° angled. MPO-12 faces pinned (male, 0.7 mm steel pins) and unpinned (female, guide holes). MT fiber counts: MPO-8, MPO-12, MPO-24, MMC-12, MMC-16, MMC-24, lit fibers as light points and unused places as faint rings.](sheets/connector-variants.png){ loading=lazy }](sheets/connector-variants-letter.pdf)
+
+What to check before two plugs meet: the housing color, the end-face polish, the guide pins and, on a multi-fiber plug, how many fibers it carries.
+
+- **Print:** [PDF, US Letter](sheets/connector-variants-letter.pdf) · [PDF, ISO A4](sheets/connector-variants-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/connector-variants.png) · [SVG](sheets/connector-variants.svg)
+- **Data:** [JSON](../howto/data/connector-variants.json) · [Connector variants CSV](../howto/data/connector-variants-variants.csv)
+- **To be verified:** ANSI/TIA-568.3-E colors and return loss (#77); IEC 61754 interface standards and TIA-604 FOCIS (#79)
+
 #### Plug ID card: what plug is that?
 
 r1 · 1 page
@@ -841,6 +854,19 @@ The documents an ICT design cites, by topic: the US standards and codes in one c
 
 ### Physical security and A/V
 
+#### 70 V and 100 V speaker lines
+
+r1 · 1 page
+
+[![Table of the impedance in ohms one loudspeaker on each tap puts on a 25, 70.7 and 100 V line: 0.5 W: 1,250, 9,997, 20,000; 1 W: 625, 4,998, 10,000; 2 W: 312, 2,499, 5,000; 4 W: 156, 1,250, 2,500; 8 W: 78, 625, 1,250; 16 W: 39, 312, 625; 32 W: 20, 156, 312. Tables of the longest run in meters at 0.5 dB loss for zone loads of 30 W, 60 W, 120 W, 240 W, on a 70.7 V line: 18 AWG Cu: 236, 118, 59, 29; 16 AWG Cu: 375, 187, 94, 47; 14 AWG Cu: 596, 298, 149, 74; 12 AWG Cu: 947, 474, 237, 118; on a 100 V line: 18 AWG Cu: 471, 236, 118, 59; 16 AWG Cu: 750, 375, 187, 94; 14 AWG Cu: 1,192, 596, 298, 149; 12 AWG Cu: 1,895, 948, 474, 237. Table of the taps a channel takes at 80% of its rating and the loudspeakers on 2, 4 and 8 W taps that is: 60 W: 48 W, 24, 12, 6; 120 W: 96 W, 48, 24, 12; 250 W: 200 W, 100, 50, 25; 500 W: 400 W, 200, 100, 50. A sketch of a 70.7 V zone with four loudspeakers on 4, 4, 2 and 8 W taps.](sheets/speaker-lines.png){ loading=lazy }](sheets/speaker-lines-letter.pdf)
+
+On a constant-voltage line every loudspeaker has a transformer tapped at the power it draws at the line's rated voltage. A zone's load is the sum of its taps, and the amplifier sees the line voltage squared over that load, so long runs of many loudspeakers stay on thin cable.
+
+- **Print:** [PDF, US Letter](sheets/speaker-lines-letter.pdf) · [PDF, ISO A4](sheets/speaker-lines-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/speaker-lines.png) · [SVG](sheets/speaker-lines.svg)
+- **Data:** [JSON](../howto/data/speaker-lines.json) · [Longest run for the line loss limit CSV](../howto/data/speaker-lines-runs.csv)
+- **To be verified:** the headroom and line loss rules in av_amplifiers (#411)
+
 #### Camera pixel density at a glance: DORI distances
 
 r1 · 1 page
@@ -879,6 +905,19 @@ Name a door's hand from its outside, the side it is locked against: the hinges a
 - **Share:** [PNG, 1920 × 1080](sheets/door-hardware-at-a-glance.png) · [SVG](sheets/door-hardware-at-a-glance.svg)
 - **Data:** [JSON](../howto/data/door-hardware-at-a-glance.json) · [Lock functions CSV](../howto/data/door-hardware-at-a-glance-functions.csv)
 - **To be verified:** ANSI/BHMA A156 series function descriptions and IBC 2021 1010.2 (#412)
+
+#### Room acoustics at a glance
+
+r1 · 1 page
+
+[![Table of A/V room types with the mid-frequency reverberation time each aims for, in seconds, and its most background noise: Huddle room: 0.3 to 0.5 s, NC 30; Conference room: 0.3 to 0.6 s, NC 30; Boardroom: 0.3 to 0.6 s, NC 25; Training room: 0.4 to 0.6 s, NC 30; Classroom: 0.4 to 0.6 s, NC 30; Lecture hall: 0.5 to 0.9 s, NC 25; Auditorium or town hall: 0.7 to 1.2 s, NC 25; Multipurpose room: 0.5 to 1.0 s, NC 35. Table of sound absorption coefficients at 125 Hz, 250 Hz, 500 Hz, 1000 Hz, 2000 Hz, 4000 Hz: Concrete block, painted: 0.10, 0.05, 0.06, 0.07, 0.09, 0.08; Gypsum board on studs: 0.29, 0.10, 0.05, 0.04, 0.07, 0.09; Glass, window: 0.35, 0.25, 0.18, 0.12, 0.07, 0.04; Wood door, solid core: 0.14, 0.10, 0.06, 0.08, 0.10, 0.10; Carpet on concrete: 0.02, 0.06, 0.14, 0.37, 0.60, 0.65; Vinyl tile on concrete: 0.02, 0.03, 0.03, 0.03, 0.03, 0.02; Wood floor on joists: 0.15, 0.11, 0.10, 0.07, 0.06, 0.07; Acoustic ceiling tile (NRC 0.70): 0.50, 0.55, 0.65, 0.75, 0.80, 0.75; Gypsum board ceiling: 0.29, 0.10, 0.05, 0.04, 0.07, 0.09; Fabric-wrapped panel, 50 mm: 0.25, 0.85, 0.99, 0.99, 0.99, 0.95; Seated person (m² each): 0.33, 0.40, 0.44, 0.45, 0.45, 0.45. Table of the estimated speech transmission index for a reverberation time the same in every band, at a speech-to-noise ratio of 3 dB, 15 dB, 30 dB: 0.3 s: 0.54 fair, 0.79 excellent, 0.83 excellent; 0.5 s: 0.50 fair, 0.70 good, 0.73 good; 0.8 s: 0.45 fair, 0.61 good, 0.64 good; 1.2 s: 0.40 poor, 0.53 fair, 0.55 fair; 2 s: 0.33 poor, 0.43 poor, 0.44 poor. STI bands: Bad under 0.30; Poor 0.30 and up; Fair 0.45 and up; Good 0.60 and up; Excellent 0.75 and up. Bars of the mid-frequency reverberation time of a 6 by 4.5 by 2.7 m conference room against its target: Gypsum ceiling, empty: 1.18 s; Acoustic tile ceiling, empty: 0.42 s; Acoustic tile, 12 people: 0.35 s; Tile, panels on every wall: 0.15 s.](sheets/room-acoustics.png){ loading=lazy }](sheets/room-acoustics-letter.pdf)
+
+Reverberation time is how long sound takes to fall 60 dB. Sabine's formula gives it from the room's volume and its absorption, each surface's area times its finish's coefficient: RT60 = 0.161 V / A, in seconds, cubic meters and square meters. Too much reverberation, or too much noise, and speech blurs.
+
+- **Print:** [PDF, US Letter](sheets/room-acoustics-letter.pdf) · [PDF, ISO A4](sheets/room-acoustics-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/room-acoustics.png) · [SVG](sheets/room-acoustics.svg)
+- **Data:** [JSON](../howto/data/room-acoustics.json) · [Reverberation and noise targets by room type CSV](../howto/data/room-acoustics-targets.csv) · [Sound absorption coefficient by octave band CSV](../howto/data/room-acoustics-materials.csv)
+- **To be verified:** the absorption coefficients, room targets and STI bands in av_acoustics (#411)
 
 #### Seating layouts and accessible seating
 
