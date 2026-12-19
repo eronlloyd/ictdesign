@@ -122,3 +122,9 @@ value here is pending validation (#411).
 
 1. ictdesign.dev design-practice default (a 120 mm C-value clears the head in front; 60 mm only between staggered heads), as theater planning guides use it; not a code value; needs validation (#411)
 2. ictdesign.dev design-practice default (with staggered seats a viewer looks between the two heads in front, so 60 mm serves); not a code value; needs validation (#411)
+
+## `[checks]`
+
+| Key | Value |
+|---|---|
+| `zero` | {table_depth_mm = a layout without tables, table_width_mm = a layout without … |
