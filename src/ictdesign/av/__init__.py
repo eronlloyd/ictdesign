@@ -15,6 +15,8 @@ of parts with positions and ratings, checked against cited limits.
   go and their reach heights (2010 ADA Standards), from ``data/av_devices.toml``
 * ``drawings``: the room plan (seats, tables, displays, devices and the viewing area), the
   seating chart, the display wall's elevation and the room schedule
+* ``verify``: a room's verification checklist in the phases of ANSI/AVIXA D402.02, design
+  checks decided and on-site items to record, from ``data/av_verify.toml``
 * ``signal``: devices with ports by signal type, links checked for signal, direction,
   transport and length, what a source reaches, and cable labels for both ends, from
   ``data/av_transport.toml``
