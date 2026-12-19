@@ -28,6 +28,10 @@ fiber, as a chain of parts with losses, checked against cited limits.
   antennas, critical areas and a legend, on its own or as a layer of ``spaces.floor``'s plan
 * ``wifi``: Wi-Fi access point types with their radios, placed on the plan as devices at
   outlets (``cabling.devices``), patched and powered from the model, and their schedule
+* ``rfof``: analog RF over fiber links (the optical leg of an active DAS, a remoted donor
+  antenna): optical and RF budgets, noise figure from thermal, shot and RIN noise, intercept
+  and SFDR, modulation depth and clipping, dispersion, fading and return loss, the longest
+  fiber and what sets it, and uplink noise rise at the head-end
 * ``problems``: the ``Problem`` every wireless check reports
 
 A tree's block diagram is ``schematic.rf.block_diagram``. Every quantity carries its unit in

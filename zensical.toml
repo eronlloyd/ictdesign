@@ -252,6 +252,7 @@ nav = [
       { "network.wireless.problems" = "reference/network/wireless/problems.md" },
       { "network.wireless.propagation" = "reference/network/wireless/propagation.md" },
       { "network.wireless.rf" = "reference/network/wireless/rf.md" },
+      { "network.wireless.rfof" = "reference/network/wireless/rfof.md" },
       { "network.wireless.wifi" = "reference/network/wireless/wifi.md" },
     ] },
     { "Security" = [
@@ -420,6 +421,7 @@ nav = [
       { "rf_materials.toml" = "reference/data/rf_materials.md" },
       { "rf_passives.toml" = "reference/data/rf_passives.md" },
       { "rf_propagation.toml" = "reference/data/rf_propagation.md" },
+      { "rfof.toml" = "reference/data/rfof.md" },
       { "room_sizing.toml" = "reference/data/room_sizing.md" },
       { "routing_rules.toml" = "reference/data/routing_rules.md" },
       { "security_hardware.toml" = "reference/data/security_hardware.md" },
