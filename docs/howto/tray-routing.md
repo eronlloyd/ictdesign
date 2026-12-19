@@ -327,6 +327,25 @@ warning (support-clash): A hanger rod of pathway:Row A:1:support:3 runs through 
 <!-- output: d as tray-supports.svg -->
 ![The hall's trays with a light fixture over Row A and the hanger rod through it ringed in red](images/tray-supports.svg)
 
+`support_loads` adds up what the routed cables weigh on each support: the tray from halfway
+to the support before it to halfway to the next, times the weight per meter of the cables in
+each stretch of it. It compares that with the tray's working load at its support span (NEMA
+VE 1, needs validation, pending) and warns of a support over it. The tray's own weight is not
+in the product data, so add it from the maker's. For the 72-cable plan above:
+
+```pycon
+>>> from ictdesign.pathways.components import support_loads
+>>> loads, over = support_loads(lay, plan)
+>>> worst = max(loads, key=lambda r: r.cable_kg)
+>>> worst.key, worst.tributary_m, worst.cable_kg, worst.rated_kg, round(worst.load_pct)
+('pathway:Row A:1:support:3', 2.133, 54.85, 272.2, 20)
+>>> over
+[]
+```
+
+Under a raised floor the supports are stands, and `check_supports` also warns of a stand
+that lands under a rack or on a perforated tile (`support-stand`), where it can't be set.
+
 ## Waterfalls at the cabinet front
 
 Cables are patched at the front of a cabinet, so a row's tray runs over its cabinets with a
@@ -448,6 +467,58 @@ joined port to port.
 >>> plan = route_cables(wide, cables)
 >>> plan.schedule()[0]
 {'cable': 'A1-MDA', 'from': 'A1', 'to': 'MDA', 'count': 48, 'pathways': 'Row A, Spine', 'length_m': 17.8, 'fullest_segment': 'pathway:Spine:1', 'fullest_pct': 28.3}
+```
+
+## Cables from a TRACE record
+
+A [TRACE record](../standards/trace-format.md) already lists every connection between the
+racks, so `cables_from_trace` turns its connections between two racks into cables to route,
+each named by its TRACE identifier. Racks are matched by their TIA-606 identifiers, here set
+as each cabinet's facility ID. What each cable is comes from its media: copper is Category 6A
+unless `lines` says otherwise, and fiber needs its cable given, as the library has no
+premises fiber type to assume:
+
+```pycon
+>>> import json
+>>> from ictdesign.cabling.trace import loads
+>>> from ictdesign.pathways.routing import cables_from_trace
+>>> for i, p in enumerate(wide.racks):
+...     p.facility_id = f"AA{i + 1:02d}"
+>>> doc = loads(
+...     json.dumps(
+...         {
+...             "trace": "1.0",
+...             "racks": [
+...                 {
+...                     "id": p.facility_id,
+...                     "rack_type": "generic-cabinet-42u-600x1070",
+...                     "devices": [
+...                         {
+...                             "name": f"FE-{p.rack.name}",
+...                             "device_type": "fiber-enclosure-1u",
+...                             "position": 42,
+...                         }
+...                     ],
+...                 }
+...                 for p in wide.racks
+...             ],
+...             "connections": [
+...                 {
+...                     "a": [f"FE-{p.rack.name} rear MPO 1"],
+...                     "b": [f"FE-MDA rear MPO {i + 1}"],
+...                     "assembly": "mpo12-trunk-om4-15m",
+...                 }
+...                 for i, p in enumerate(wide.racks[:3])
+...             ],
+...         }
+...     )
+... )
+>>> trunk = CableLine.custom(8.0, 1, label="OM4 trunk, 12F")
+>>> found = cables_from_trace(doc, wide, lines={"multimode": trunk}, slack_m=3)
+>>> [c.name for c in found]
+['AA01-42:MPO1 / AA13-42:MPO1', 'AA02-42:MPO1 / AA13-42:MPO2', 'AA03-42:MPO1 / AA13-42:MPO3']
+>>> route_cables(wide, found).cable(found[0].name).segments
+('pathway:Row A:1', 'pathway:Spine:1')
 ```
 
 ## Learn more

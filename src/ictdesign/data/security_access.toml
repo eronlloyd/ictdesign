@@ -1,0 +1,145 @@
+# Access control design values. Read by ictdesign.security.access and ictdesign.security.locks.
+#
+# [[link]]: how a reader talks to its controller. max_length_m is the longest cable run the
+# protocol is commonly specified for between reader and controller, and conductors the
+# conductors it takes (data and power); both are planning values: take the reader maker's.
+#
+# [[point]]: the controller points one hardware item of a category uses at a door: inputs it
+# reports on (a door position switch, a request to exit) and outputs that drive it (a lock
+# relay). Categories with no row use none. Readers use a reader port each.
+#
+# [[lock_load]]: generic planning loads for electrified items, for lock power before a product
+# is chosen: holding power in watts (current = power / voltage) and the inrush as a multiple of
+# the holding current, for solenoids and motors that draw more as they move. Your own products
+# (security.products) give the maker's voltage and current instead.
+#
+# needs_validation = true marks a row written from public summaries of the source it cites,
+# still to be checked against its text or replaced by the maker's values.
+
+# [checks]: the numbers in this file that may be zero or negative, and why; every other
+# number must be positive (tests/test_data.py).
+[checks]
+zero = { inputs = "a lock or operator reports on no input", outputs = "a switch or sensor drives no output", holding_w = "a dry contact or a push button draws no power" }
+
+[[link]]
+slug = "osdp"
+name = "OSDP over RS-485"
+max_length_m = 1200
+conductors = 4
+supervised = true
+source = "SIA OSDP v2.2 (IEC 60839-11-5) over TIA-485-A two-wire multidrop, by reference"
+needs_validation = true
+
+[[link]]
+slug = "wiegand"
+name = "Wiegand"
+max_length_m = 150
+conductors = 6
+supervised = false
+source = "SIA AC-01 Wiegand interface, by reference; 150 m is the common reader limit (about 500 ft)"
+needs_validation = true
+
+[[point]]
+category = "door-position-switch"
+inputs = 1
+outputs = 0
+source = "Common access control practice: one supervised input per door position switch"
+needs_validation = true
+
+[[point]]
+category = "request-to-exit"
+inputs = 1
+outputs = 0
+source = "Common access control practice: one input per request-to-exit device"
+needs_validation = true
+
+[[point]]
+category = "delayed-egress"
+inputs = 1
+outputs = 0
+source = "Common access control practice: delayed egress alarm reported on one input"
+needs_validation = true
+
+[[point]]
+category = "electrified-lock"
+inputs = 0
+outputs = 1
+source = "Common access control practice: one lock relay output per electrified locking device"
+needs_validation = true
+
+[[point]]
+category = "electric-strike"
+inputs = 0
+outputs = 1
+source = "Common access control practice: one lock relay output per electrified locking device"
+needs_validation = true
+
+[[point]]
+category = "electromagnetic-lock"
+inputs = 0
+outputs = 1
+source = "Common access control practice: one lock relay output per electrified locking device"
+needs_validation = true
+
+[[point]]
+category = "operator"
+inputs = 0
+outputs = 1
+source = "Common access control practice: one relay output to enable an automatic operator"
+needs_validation = true
+
+[[lock_load]]
+category = "electromagnetic-lock"
+holding_w = 6.0
+inrush_factor = 1.0
+source = "Planning value from public data sheets of 1,200 lb class electromagnetic locks (about 0.25 A at 24 V DC, no inrush)"
+needs_validation = true
+
+[[lock_load]]
+category = "electric-strike"
+holding_w = 6.0
+inrush_factor = 1.0
+source = "Planning value from public data sheets of electric strikes (about 0.25 A at 24 V DC, continuous duty)"
+needs_validation = true
+
+[[lock_load]]
+category = "electrified-lock"
+holding_w = 6.0
+inrush_factor = 4.0
+source = "Planning value from public data sheets of solenoid and motor electrified mortise locks (about 0.25 A held, up to 1 A as it moves, at 24 V DC)"
+needs_validation = true
+
+[[lock_load]]
+category = "delayed-egress"
+holding_w = 6.0
+inrush_factor = 1.0
+source = "Planning value from public data sheets of delayed egress magnetic locks (about 0.25 A at 24 V DC)"
+needs_validation = true
+
+[[lock_load]]
+category = "magnetic-holder"
+holding_w = 1.5
+inrush_factor = 1.0
+source = "Planning value from public data sheets of wall-mounted door holders (about 60 mA at 24 V DC)"
+needs_validation = true
+
+[[lock_load]]
+category = "door-position-switch"
+holding_w = 0.0
+inrush_factor = 1.0
+source = "A dry contact: no power"
+needs_validation = false
+
+[[lock_load]]
+category = "request-to-exit"
+holding_w = 0.72
+inrush_factor = 1.0
+source = "Planning value from public data sheets of passive infrared request-to-exit sensors (about 30 mA at 24 V DC)"
+needs_validation = true
+
+[[lock_load]]
+category = "manual-release"
+holding_w = 0.0
+inrush_factor = 1.0
+source = "A push button in the lock's power loop: no power of its own"
+needs_validation = false
