@@ -135,6 +135,46 @@ share of the room covered:
 <!-- output: d as camera-coverage.svg -->
 ![The lobby in plan: cameras C1 and C3 in opposite corners and C2 in the north-east corner, each with its field of view banded from identify nearest through recognize and observe to detect, cut short behind the reception desk's screen in the middle of the room, purple squares where no camera serves recognition, mostly along the walls, and a legend giving recognition over 93.5 % of the area](images/camera-coverage.svg)
 
+## Map the pixel density
+
+The bands say which task each camera serves along its own view; a heat grid of pixel density
+says what the face of a person standing anywhere in the lobby gets from the best camera that
+sees it. `pixel_density` gives the px/m at a point, seen past the desk's screen, and
+[`draw.heat.heat_grid`](../reference/draw/heat.md) samples it in 250 mm cells, steps it by the
+DORI tasks (`dori_scale`) and clips it to the lobby's outline. A cell no camera sees a face in
+is left out. The same grid draws sound levels
+over an A/V room or signal over a floor, clipped to any polygon:
+
+```pycon
+>>> from ictdesign.draw import Drawing, Layer, Line, Polygon, Text, standard_layers
+>>> from ictdesign.draw.heat import heat_grid, legend
+>>> from ictdesign.security.coverage import dori_scale, pixel_density
+>>> scale = dori_scale()
+>>> cells, looks = heat_grid(
+...     lobby,
+...     250,
+...     lambda x, y: pixel_density(cams, (x, y), occluders=desk),
+...     scale,
+...     layer="security/video",
+... )
+>>> layers = {"security/video": Layer(1, label="Pixel density"), **standard_layers("spaces", "labels")}
+>>> density = Drawing(title="Lobby: pixel density", styles=looks, layers=layers).add(*cells)
+>>> density = density.add(
+...     Polygon(tuple(lobby), stroke="#000000", width=40, layer="spaces"),
+...     Line(5000, 4000, 9000, 4000, stroke="#000000", width=80, layer="spaces"),
+...     Text(7000, 3750, "Reception screen", 220, halo="#ffffff", layer="labels"),
+... )
+>>> for p in cams:
+...     density = density.add(Text(p.at[0], p.at[1], p.name, 260, halo="#ffffff", layer="labels"))
+>>> density = density.add(*legend(scale, 14600, 0, 450, title="Face px/m, best camera")).fit(400)
+>>> sorted({c.title for c in cells})
+['Identify', 'Observe', 'Recognize']
+
+```
+
+<!-- output: density as camera-density.svg -->
+![The lobby in plan as a grid of 250 mm cells colored by the pixel density the best camera gives a face there: identify in dark red near each camera, recognize and observe farther out, white where no camera sees a face (each camera's blind zone and the shadow behind the reception screen), with a legend of the five steps to the east](images/camera-density.svg)
+
 ## Check the light
 
 A camera's `Sensitivity` comes from its data sheet: the least scene light, in lux, for a usable
