@@ -1,0 +1,210 @@
+# Cable listings for communications, coaxial, optical fiber and power-limited cables: the
+# listing marks a cable carries, the space each is listed for and the listings it may replace.
+# Read by ictdesign.cabling.listings.
+#
+# [[listing]]: code (the mark printed on the jacket), family, space (plenum, riser, general or
+# limited: limited use, as in dwellings and raceways), and replaces: the listings this cable
+# may be installed in place of. A cable may replace one listed for the same or a less demanding
+# space in its own family, and in the families its family's substitution rules name. The
+# articles are cited by section; nothing is quoted from them. needs_validation = true marks a
+# row still to be checked against the code's text (#417).
+
+[[listing]]
+code = "CMP"
+family = "communications"
+space = "plenum"
+replaces = ["CMR", "CMG", "CM", "CMX", "CATVP", "CATVR", "CATV", "CATVX", "CL3P", "CL3R", "CL3", "CL3X", "CL2P", "CL2R", "CL2", "CL2X"]
+source = "NEC 2023 800.179(A) to (D) (communications cable types); substitutions 800.154(c)"
+needs_validation = true
+
+[[listing]]
+code = "CMR"
+family = "communications"
+space = "riser"
+replaces = ["CMG", "CM", "CMX", "CATVR", "CATV", "CATVX", "CL3R", "CL3", "CL3X", "CL2R", "CL2", "CL2X"]
+source = "NEC 2023 800.179(A) to (D) (communications cable types); substitutions 800.154(c)"
+needs_validation = true
+
+[[listing]]
+code = "CMG"
+family = "communications"
+space = "general"
+replaces = ["CM", "CMX", "CATV", "CATVX", "CL3", "CL3X", "CL2", "CL2X"]
+source = "NEC 2023 800.179(A) to (D) (communications cable types); substitutions 800.154(c)"
+needs_validation = true
+
+[[listing]]
+code = "CM"
+family = "communications"
+space = "general"
+replaces = ["CMG", "CMX", "CATV", "CATVX", "CL3", "CL3X", "CL2", "CL2X"]
+source = "NEC 2023 800.179(A) to (D) (communications cable types); substitutions 800.154(c)"
+needs_validation = true
+
+[[listing]]
+code = "CMX"
+family = "communications"
+space = "limited"
+replaces = ["CATVX", "CL3X", "CL2X"]
+source = "NEC 2023 800.179(A) to (D) (communications cable types); substitutions 800.154(c)"
+needs_validation = true
+
+[[listing]]
+code = "CATVP"
+family = "coaxial"
+space = "plenum"
+replaces = ["CATVR", "CATV", "CATVX"]
+source = "NEC 2023 800.179 (CATV cable types); substitutions 800.154(c)"
+needs_validation = true
+
+[[listing]]
+code = "CATVR"
+family = "coaxial"
+space = "riser"
+replaces = ["CATV", "CATVX"]
+source = "NEC 2023 800.179 (CATV cable types); substitutions 800.154(c)"
+needs_validation = true
+
+[[listing]]
+code = "CATV"
+family = "coaxial"
+space = "general"
+replaces = ["CATVX"]
+source = "NEC 2023 800.179 (CATV cable types); substitutions 800.154(c)"
+needs_validation = true
+
+[[listing]]
+code = "CATVX"
+family = "coaxial"
+space = "limited"
+replaces = []
+source = "NEC 2023 800.179 (CATV cable types); substitutions 800.154(c)"
+needs_validation = true
+
+[[listing]]
+code = "OFNP"
+family = "optical-nonconductive"
+space = "plenum"
+replaces = ["OFNR", "OFNG", "OFN", "OFCP", "OFCR", "OFCG", "OFC"]
+source = "NEC 2023 770.179(A) to (D); substitutions 770.154(e)"
+needs_validation = true
+
+[[listing]]
+code = "OFNR"
+family = "optical-nonconductive"
+space = "riser"
+replaces = ["OFNG", "OFN", "OFCR", "OFCG", "OFC"]
+source = "NEC 2023 770.179(A) to (D); substitutions 770.154(e)"
+needs_validation = true
+
+[[listing]]
+code = "OFNG"
+family = "optical-nonconductive"
+space = "general"
+replaces = ["OFN", "OFCG", "OFC"]
+source = "NEC 2023 770.179(A) to (D); substitutions 770.154(e)"
+needs_validation = true
+
+[[listing]]
+code = "OFN"
+family = "optical-nonconductive"
+space = "general"
+replaces = ["OFNG", "OFCG", "OFC"]
+source = "NEC 2023 770.179(A) to (D); substitutions 770.154(e)"
+needs_validation = true
+
+[[listing]]
+code = "OFCP"
+family = "optical-conductive"
+space = "plenum"
+replaces = ["OFCR", "OFCG", "OFC"]
+source = "NEC 2023 770.179(A) to (D); substitutions 770.154(e)"
+needs_validation = true
+
+[[listing]]
+code = "OFCR"
+family = "optical-conductive"
+space = "riser"
+replaces = ["OFCG", "OFC"]
+source = "NEC 2023 770.179(A) to (D); substitutions 770.154(e)"
+needs_validation = true
+
+[[listing]]
+code = "OFCG"
+family = "optical-conductive"
+space = "general"
+replaces = ["OFC"]
+source = "NEC 2023 770.179(A) to (D); substitutions 770.154(e)"
+needs_validation = true
+
+[[listing]]
+code = "OFC"
+family = "optical-conductive"
+space = "general"
+replaces = ["OFCG"]
+source = "NEC 2023 770.179(A) to (D); substitutions 770.154(e)"
+needs_validation = true
+
+[[listing]]
+code = "CL3P"
+family = "class-3"
+space = "plenum"
+replaces = ["CL3R", "CL3", "CL3X", "CL2P", "CL2R", "CL2", "CL2X"]
+source = "NEC 2023 722.179(A); substitutions 722.135(E)"
+needs_validation = true
+
+[[listing]]
+code = "CL3R"
+family = "class-3"
+space = "riser"
+replaces = ["CL3", "CL3X", "CL2R", "CL2", "CL2X"]
+source = "NEC 2023 722.179(A); substitutions 722.135(E)"
+needs_validation = true
+
+[[listing]]
+code = "CL3"
+family = "class-3"
+space = "general"
+replaces = ["CL3X", "CL2", "CL2X"]
+source = "NEC 2023 722.179(A); substitutions 722.135(E)"
+needs_validation = true
+
+[[listing]]
+code = "CL3X"
+family = "class-3"
+space = "limited"
+replaces = ["CL2X"]
+source = "NEC 2023 722.179(A); substitutions 722.135(E)"
+needs_validation = true
+
+[[listing]]
+code = "CL2P"
+family = "class-2"
+space = "plenum"
+replaces = ["CL2R", "CL2", "CL2X"]
+source = "NEC 2023 722.179(A); substitutions 722.135(E)"
+needs_validation = true
+
+[[listing]]
+code = "CL2R"
+family = "class-2"
+space = "riser"
+replaces = ["CL2", "CL2X"]
+source = "NEC 2023 722.179(A); substitutions 722.135(E)"
+needs_validation = true
+
+[[listing]]
+code = "CL2"
+family = "class-2"
+space = "general"
+replaces = ["CL2X"]
+source = "NEC 2023 722.179(A); substitutions 722.135(E)"
+needs_validation = true
+
+[[listing]]
+code = "CL2X"
+family = "class-2"
+space = "limited"
+replaces = []
+source = "NEC 2023 722.179(A); substitutions 722.135(E)"
+needs_validation = true

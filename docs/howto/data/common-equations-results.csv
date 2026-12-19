@@ -1,0 +1,8 @@
+id,quantity,value,unit,source
+dbm,Power in dBm,23.01,dBm,the library call named in the sheet's notes
+fspl-db,Free-space path loss,60.2,dB,the library call named in the sheet's notes
+drop-v,DC voltage drop,1.97,V,the library call named in the sheet's notes
+pse-w,PoE power at the PSE,30.0,W,the library call named in the sheet's notes
+fill-pct,Conduit fill,32.72,%,the library call named in the sheet's notes
+straight-n,Tension after a straight,102.97,N,the library call named in the sheet's notes
+bend-n,Tension after a bend,178.43,N,the library call named in the sheet's notes
