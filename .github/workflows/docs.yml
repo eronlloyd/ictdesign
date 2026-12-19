@@ -50,10 +50,12 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v5
   # After each deploy, checks the live site: every post that isn't out answers 404 and the
-  # sitemap and search index don't name it. Retries while the CDN serves the old pages.
+  # sitemap and search index don't name it, and every schema $id serves its schema (the old
+  # docs domain's redirect is only warned about). Retries while the CDN serves the old pages.
   smoke:
     needs: deploy
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - run: python3 scripts/check_blog_site.py --live https://www.ictdesign.dev/ --attempts 6 --wait 120
+      - run: python3 scripts/check_schema_ids.py --attempts 6 --wait 120
