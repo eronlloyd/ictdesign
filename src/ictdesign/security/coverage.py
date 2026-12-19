@@ -225,7 +225,7 @@ def coverage_plan(
 
     walls_as_segments = [(w.start, w.end) for w in room_walls]
     block = [*walls_as_segments, *occluders]
-    d = Drawing(units="mm", title=title, layers=standard_layers("spaces", "labels"))
+    d = Drawing(units="mm", title=title, layers=standard_layers("spaces", "security", "labels"))
     for p in placements:
         bs = bands(p)
         if not bs:

@@ -1,0 +1,6 @@
+id,layout,seat_width_mm,row_pitch_mm,aisle_width_mm,first_row_mm,source
+theater,Theater (rows of chairs),560.0,915.0,1220.0,3000.0,"ictdesign.dev planning default from design practice (22 in seats at 36 in back to back, 48 in aisles); no standard sets it; needs validation (#411)"
+classroom,Classroom (rows of tables),915.0,1525.0,1220.0,3000.0,"ictdesign.dev planning default from design practice (6 ft by 18 in tables for two, 60 in front to front); no standard sets it; needs validation (#411)"
+boardroom,Boardroom (one table),760.0,0.0,0.0,2000.0,"ictdesign.dev planning default from design practice (30 in per person, 48 in table, 48 in from table edge to wall, so 24 in behind a 24 in chair); no standard sets it; needs validation (#411)"
+u-shape,"U-shape (tables on three sides, open to the front)",760.0,0.0,0.0,2500.0,"ictdesign.dev planning default from design practice (30 in per person, 18 in tables, 48 in from table edge to wall, so 24 in behind a 24 in chair); no standard sets it; needs validation (#411)"
+cabaret,"Cabaret (round tables, front side open)",610.0,3050.0,0.0,3000.0,"ictdesign.dev planning default from design practice (60 in rounds of six on a 10 ft grid, front quarter open); no standard sets it; needs validation (#411)"
