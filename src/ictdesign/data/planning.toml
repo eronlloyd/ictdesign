@@ -132,6 +132,22 @@ depth_mm = 1068
 source = "NVIDIA DGX SuperPOD with DGX B300 XDR reference architecture, DGX SuperPOD Architecture: four DGX B300 to a rack, rack-level power about 56 kW (14 kW a node); NVIDIA Data Center Best Practices with DGX B300: high density 58 kW average, 76 kW peak a rack, rack 600 mm wide and 1068 mm deep without the rear-door heat exchanger. Air cooled with RDHx"
 
 [[system]]
+slug = "dgx-b300-ndr"
+name = "DGX B300 (NDR fabric), four to a rack"
+node_kw = 14.0
+width_mm = 600
+depth_mm = 1068
+source = "NVIDIA DGX SuperPOD with DGX B300 reference architecture (NDR), DGX SuperPOD Architecture: four DGX B300 to a rack, rack-level power over 50 kW; the node power (14 kW) and footprint are the DGX B300 XDR reference architecture's for the same DGX B300 system (assumed the same)"
+
+[[system]]
+slug = "dgx-rubin-nvl8"
+name = "DGX Rubin NVL8, eight to a rack"
+rack_kw = 225
+width_mm = 600
+depth_mm = 1068
+source = "NVIDIA DGX SuperPOD with DGX Rubin NVL8 reference architecture, DGX SuperPOD Architecture: eight DGX Rubin NVL8 within a single rack, rack-level power about 225 kW; footprint assumed as DGX B300, and the liquid share is not stated, so none is assumed"
+
+[[system]]
 slug = "dgx-gb300"
 name = "DGX GB300 NVL72 rack"
 rack_kw = 150

@@ -1,0 +1,108 @@
+"""Hall templates: a hall as fields, dealt with a fabric's SUs, annotated and checked."""
+
+import pytest
+
+from ictdesign.draw import Dim, Drawing, Rect, Text
+from ictdesign.planning.floor import HallTemplate, annotate, check, deal, lane_share, pod_box
+
+
+@pytest.fixture(scope="module")
+def gb300():
+    return deal(HallTemplate(), "dgx-gb300", 16)
+
+
+def test_a_template_round_trips_through_toml(tmp_path):
+    t = HallTemplate(name="Hall B", rows=7, network_row=3, aisle_mm=2400, row_tray_in=(30, 6))
+    lines = []
+    for k, v in t.to_record().items():
+        lines.append(f"{k} = {v!r}".replace("'", '"').replace("(", "[").replace(")", "]"))
+    p = tmp_path / "hall.toml"
+    p.write_text("\n".join(lines) + "\n")
+    assert HallTemplate.from_toml(p) == t
+    with pytest.raises(ValueError, match="no field finish"):
+        HallTemplate.from_record({"finish": "red"})
+
+
+def test_changing_a_field_changes_the_hall():
+    base = HallTemplate()
+    wider = HallTemplate(aisle_mm=2400)
+    assert wider.width_mm - base.width_mm == pytest.approx(600)
+    assert HallTemplate(rows=7, network_row=3).compute_rows == [2, 4, 1, 5, 0, 6]
+    with pytest.raises(ValueError, match="network_row"):
+        HallTemplate(rows=3, network_row=3)
+
+
+def test_unused_positions_stay_blank(gb300):
+    t = gb300.template
+    placed = len(gb300.layout.racks)
+    assert placed == 128 + 16 + 8  # compute, SU network, spine racks
+    assert len(gb300.empty_positions) == t.compute_positions - 144
+    corners = {(p.box_mm[0], p.box_mm[1]) for p in gb300.layout.racks}
+    assert not corners & set(gb300.empty_positions)
+
+
+def test_sus_fill_nearest_the_network_row_first(gb300):
+    rows = [b.row for b in gb300.blocks]
+    assert rows[:4] == [1, 1, 1, 1] and rows[4:8] == [3, 3, 3, 3]
+    assert gb300.blocks[0].first == 0  # its network racks at the aisle
+
+
+def test_too_many_sus_are_refused():
+    with pytest.raises(ValueError, match="don't fit"):
+        deal(HallTemplate(positions=8), "dgx-gb300", 16)
+
+
+def test_every_su_is_numbered_and_dimensioned(gb300):
+    d = annotate(Drawing(), gb300, mw=19.2)
+    labels = [i.text for i in d.items if isinstance(i, Text)]
+    assert [f"SU {n}" for n in range(1, 17)] == [x for x in labels if x.startswith("SU ")]
+    dims = [i.text for i in d.items if isinstance(i, Dim)]
+    assert dims.count("9 × 600 = 5,400") == 16
+    assert any(x.startswith("Pod: 23,400") and "53 kW/m²" in x for x in dims)
+    assert sum(isinstance(i, Rect) for i in d.items) == 16
+    x0, y0, x1, y1 = pod_box(gb300)
+    assert (round(x1 - x0), round(y1 - y0)) == (23400, 15470)
+
+
+def test_lanes_are_sized_by_cord_area():
+    t = HallTemplate()
+    share = lane_share("dgx-gb300")
+    one, two = t.lanes_mm(24, share)
+    assert round(share, 2) == 0.73 and one + two == pytest.approx(609.6)
+    assert lane_share("dgx-gb300", oob=True) < share  # Cat6 in a compute row takes room
+    assert lane_share("dgx-h100") == 1.0  # no front-end factor tabulated
+    with pytest.raises(ValueError, match="cord area"):
+        t.lanes_mm(24)
+
+
+def test_a_fixed_split_still_works():
+    one, two = HallTemplate(lane1_fraction=0.8).lanes_mm(24, 0.5)
+    assert (round(one, 1), round(two, 1)) == (487.7, 121.9)
+
+
+def test_the_default_hall_follows_every_convention():
+    assert check(HallTemplate()) == []
+
+
+def test_fill_past_the_limit_warns():
+    [p] = check(HallTemplate(fill_limit_pct=60))
+    assert (p.kind, p.severity) == ("hall-fill", "warning")
+    assert "convention" in p.source
+
+
+def test_a_narrow_aisle_warns_about_fitting_clearance():
+    [p] = check(HallTemplate(aisle_mm=1200))
+    assert p.kind == "fitting-clearance" and "600" in p.message
+
+
+def test_too_many_levels_warn():
+    assert [p.kind for p in check(HallTemplate(backbone_levels=2))] == []
+    [p] = check(HallTemplate(row_levels=2))
+    assert p.kind == "tray-levels" and "add a path" in p.message
+    [p] = check(HallTemplate(backbone_levels=4))
+    assert "split the route" in p.message
+
+
+def test_a_ladder_tray_warns():
+    [p] = check(HallTemplate(carrier="ladder"))
+    assert p.kind == "tray-carrier"

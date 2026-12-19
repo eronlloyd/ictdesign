@@ -25,7 +25,7 @@ the hall will hold.
 
 ## A coefficient that holds
 
-A rail-optimized GPU fabric takes one scale-out cable per GPU per plane on each tier. NVIDIA
+A rail-optimized GPU fabric takes one scale-out cable per GPU per plane on each switch tier. NVIDIA
 has kept that from DGX H100 to Vera Rubin while each GPU's power climbed, and doubled the
 planes when the power doubled, so the cables follow the watts. Counted by
 [`network.rail`](../../reference/network/rail.md) against NVIDIA's published tables, at four
@@ -38,9 +38,9 @@ SUs:
 [781.0, 557.4, 571.4, 600.0, 480.0, 576.0]
 ```
 
-About 600 cables per MW per tier, 480 to 781, and the figure doesn't move as a fabric grows
+About 600 cables per MW per switch tier, 480 to 781, and the figure doesn't move as a fabric grows
 from one SU to eight. In NVIDIA's 3.0 mm MPO-12 cords that is about 4,200 mm² of cable per MW
-per tier, so one 12 × 4 in ladder at the TIA-569 initial fill of 25 % carries 1.5 to 2 MW of IT.
+per switch tier, so one 12 × 4 in ladder at the TIA-569 initial fill of 25 % carries 1.5 to 2 MW of IT.
 
 ## Per route, not per hall
 
