@@ -43,6 +43,10 @@
     "revision": 1,
     "digest": "c61b9381e127f912c24c80b56aeee5466487ebe80c32b256ac1e94f18df4372b"
   },
+  "end-face-zones": {
+    "revision": 1,
+    "digest": "d5575d437ea656c0d4314e7df543f3e57de1b9546073328f6673adc8af54c0b6"
+  },
   "erces-at-a-glance": {
     "revision": 1,
     "digest": "65d522ec07eb0105e2d09041aaf18d3a2b5b50810f0372f1899f041112a8bbcf"
@@ -79,6 +83,10 @@
     "revision": 1,
     "digest": "923afc817346744940b6e30bb344c4b04371e5e86cb535b3800f91c72f25f53f"
   },
+  "otdr-event-signatures": {
+    "revision": 1,
+    "digest": "12d9f6a8f742322883f587d73aeeb1ab6323068c8332a9a2bb913917333200d2"
+  },
   "pluggable-form-factors": {
     "revision": 1,
     "digest": "1fb30f2289f54804839075a4c4b378e41a37c1dad4bc1ce62cbf3a4dd76ec754"
@@ -110,6 +118,10 @@
   "tia-606-identifiers": {
     "revision": 1,
     "digest": "2eb1459a45277db1fa94a624a40b99c36ae0d8143bd391b22d3394e020b82f82"
+  },
+  "tier1-testing": {
+    "revision": 1,
+    "digest": "216aebf33b48bdef32c03a7c89c8e1013dd4931f29f5bed3af311d8eb902b588"
   },
   "wavelength-bands": {
     "revision": 1,

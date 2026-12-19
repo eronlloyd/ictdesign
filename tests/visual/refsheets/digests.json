@@ -98,6 +98,15 @@
     "letter": "166534ed88063b174d6058c731c7c44352e3ae8736e7ae9a0cd622f0a3942a33",
     "a4": "b034c6a047b3a7f8696703c14d5037f4860f42c83fe32d0761bf6f2070e2157b"
   },
+  "end-face-zones": {
+    "wide": "d5575d437ea656c0d4314e7df543f3e57de1b9546073328f6673adc8af54c0b6",
+    "letter": "20a6147bea323a5a67c3a5661fbd4c4e55b0667a5bff84f070c33903ead64137",
+    "a4": "4e0775a77d486fea4066c88b71a5e9cc96908c8978efb44de984730b80503567"
+  },
+  "end-face-zones/mm-pc-apc-a": {
+    "letter": "107286707eb13eaff1442a5c022b18bf77611d86eb7074d3b34b414e4f912075",
+    "a4": "28c49d1a229f3a4aed847bd20a1386b3c880f0d4d6ca699c33ee751f071f6225"
+  },
   "erces-at-a-glance": {
     "wide": "65d522ec07eb0105e2d09041aaf18d3a2b5b50810f0372f1899f041112a8bbcf",
     "letter": "41074ecd5894055ba1551c96d2688542a97bfddb6890a6940f937c26a4821d58",
@@ -178,6 +187,14 @@
     "letter": "c1215cc780bb485c933eed161a589b44668c18dc9d3a1a9780cf2de5896aaa28",
     "a4": "81687c3ffc4d236f0dab6a9df6919105b258b02541b3c89be8db5a4bd7f29998"
   },
+  "otdr-event-signatures": {
+    "letter": "12d9f6a8f742322883f587d73aeeb1ab6323068c8332a9a2bb913917333200d2",
+    "a4": "08433f2bce230e4cac977beb47ecf6b2c737bef72da3d7865f3bc27a38909047"
+  },
+  "otdr-event-signatures/connection": {
+    "letter": "640e4b6260ab60ac0fb1411cf3bc0c4c6a1d288266e3b84439452cf78292253a",
+    "a4": "80af5ea3b54358edb76d0ef8375e284a8e9c6b385221ac8288701774a04d6efe"
+  },
   "pluggable-form-factors": {
     "wide": "1fb30f2289f54804839075a4c4b378e41a37c1dad4bc1ce62cbf3a4dd76ec754",
     "letter": "5ab26f06b82054fc7f0b36210b8fbf2043be39a03289f2d751fe107d0c108153",
@@ -248,6 +265,15 @@
   "tia-606-identifiers/form-1": {
     "letter": "21a524908126ccc6a6887d3854273602481d9aac115965235711820e15d906d4",
     "a4": "2e2ef51128aaa710c31db18d31e446bb41ce0ba602b5d0a580139a87a6f8566b"
+  },
+  "tier1-testing": {
+    "wide": "216aebf33b48bdef32c03a7c89c8e1013dd4931f29f5bed3af311d8eb902b588",
+    "letter": "174516f7e55aaf7fff7472f56661abbd2592d700cc097e008a5aa8ef98aa9bcf",
+    "a4": "9bbed53abff43877327a3ab6d512d1ed9c21ce1fd72abdcf1dc2bfe7efe8de6b"
+  },
+  "tier1-testing/one-cord": {
+    "letter": "a5e5b16a1e7fe6b53182ea2d921a292918d2afa5e296528938ec6f501770a197",
+    "a4": "428ba8b030192b0bbe7c7d3cf5bbab88a1c3c5e0197895e3c276405c0a25219c"
   },
   "wavelength-bands": {
     "wide": "7b71147be484a72f520cc2af759bc94cb7a7b0d6a1162888146119e5d85c6d13",

@@ -163,6 +163,32 @@ Single-mode fiber carries light from 1260 to 1675 nm, named in six bands. The CW
 
 ### Testing and OTDR
 
+#### End-face inspection zones: what may be on a connector
+
+r1 · 1 page
+
+[![Three end faces drawn to scale with their zones, core and cladding, for Multimode, PC and APC, Single-mode PC, return loss 26 dB or more (and fiber-stub transceivers), Single-mode PC, return loss 35 dB or more. A table of what each zone allows: Multimode, PC and APC, zone A core 0–65 µm: defects < 2 µm: any; 2 to 5 µm: 4; > 5 µm: 0; scratches < 3 µm: any; 3 to 4 µm: 4; > 4 µm: 0; Multimode, PC and APC, zone B cladding 65–110 µm: defects < 25 µm: any; > 25 µm: 0; scratches any size: any; Single-mode PC, 26 dB, zone A core 0–25 µm: defects < 2 µm: any; 2 to 3 µm: 1; > 3 µm: 0; scratches < 3 µm: any; 3 to 4 µm: 2; > 4 µm: 0; Single-mode PC, 26 dB, zone B cladding 25–110 µm: defects < 25 µm: any; > 25 µm: 0; scratches any size: any; Single-mode PC, 35 dB, zone A core 0–25 µm: defects < 2 µm: any; 2 to 3 µm: 1; > 3 µm: 0; scratches < 3 µm: any; 3 to 4 µm: 1; > 4 µm: 0; Single-mode PC, 35 dB, zone B cladding 25–110 µm: defects < 25 µm: any; > 25 µm: 0; scratches any size: any.](sheets/end-face-zones.png){ loading=lazy }](sheets/end-face-zones-letter.pdf)
+
+A connector's end face is read in zones from the core out. The core may hold almost nothing; the cladding tolerates small defects. A dirty end face is the most common cause of a failed link.
+
+- **Print:** [PDF, US Letter](sheets/end-face-zones-letter.pdf) · [PDF, ISO A4](sheets/end-face-zones-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/end-face-zones.png) · [SVG](sheets/end-face-zones.svg)
+- **Data:** [JSON](../howto/data/end-face-zones.json) · [End-face inspection zones CSV](../howto/data/end-face-zones-zones.csv)
+- **To be verified:** IEC 61300-3-35 inspection criteria
+
+#### OTDR event signatures: reflective, non-reflective, gainer, ghost
+
+r1 · 1 page
+
+[![Six panels, each zoomed in on one event of a synthetic trace: 1. Reflective: a connection: A spike (light reflected at the glass-air-glass gap) and a step down (its loss). The spike's height gives the reflectance; the dead zone after it hides the next few meters.; 2. Non-reflective: a fusion splice: A step down with no spike. A bend looks the same but loses more at 1550 nm than at 1310 nm.; 3. Gainer: a splice to a fiber with a smaller mode field: A step up: the fiber after the splice scatters more light back, so the trace rises. It is not gain; the splice still loses light, shown from the other end.; 4. Ghost: an echo of the connection: A small spike with no loss after it, at twice the distance of the strong reflection at 800 m. Nothing is there: check that the distance matches an echo before hunting for it.; 5. End of the fiber: A large reflection (an open, cleaved end) or none (a break at an angle), then noise. Distance to the event is the fiber's length.. 6. A table of a gainer read from both ends: A to B reading -0.06 dB; B to A reading +0.18 dB; Average: the splice loss 0.06 dB.](sheets/otdr-event-signatures.png){ loading=lazy }](sheets/otdr-event-signatures-letter.pdf)
+
+An OTDR reads the light a fiber scatters back. Each kind of event leaves its own shape on the trace: learn the five shapes and a trace reads like a map of the fiber.
+
+- **Print:** [PDF, US Letter](sheets/otdr-event-signatures-letter.pdf) · [PDF, ISO A4](sheets/otdr-event-signatures-a4.pdf)
+- **Share:** [PNG, 2200 × 1700](sheets/otdr-event-signatures.png) · [SVG](sheets/otdr-event-signatures.svg)
+- **Data:** [JSON](../howto/data/otdr-event-signatures.json) · [OTDR event signatures CSV](../howto/data/otdr-event-signatures-signatures.csv)
+- **To be verified:** IEC 61746 and Telcordia SR-4731 terms (#152, #153)
+
 #### Reading an OTDR trace: what each event looks like
 
 r2 · 1 page
@@ -175,6 +201,19 @@ An OTDR sends pulses into the fiber and plots the light scattered back against d
 - **Share:** [PNG, 1920 × 1080](sheets/reading-an-otdr-trace.png) · [SVG](sheets/reading-an-otdr-trace.svg)
 - **Data:** [JSON](../howto/data/reading-an-otdr-trace.json) · [Trace events CSV](../howto/data/reading-an-otdr-trace-events.csv)
 - **To be verified:** Telcordia SR-4731 event terms and IEC 61746 (#152, #153); ANSI/TIA-568.3-E loss allowances (#77)
+
+#### Tier 1 loss testing: one-, two- and three-cord references
+
+r1 · 1 page
+
+[![Three diagrams of a light source and power meter zeroed through one, two or three cords: 1 cord: Zero the meter through the launch cord alone. The reading holds the link and both end connections: the method ANSI/TIA-568.3 prefers.; 2 cords: Zero through the launch and receive cords mated. One end connection is left out of the reading.; 3 cords: Zero through launch, a reference cord and receive cord. The reading holds neither end connection; use it when the ports don't match the cords.. A table of the limits for a 500 m OS2 link with two splices: 1 cord, 2 end connections, 2.60 dB at 1310 nm, 2.60 dB at 1550 nm; 2 cords, 1 end connections, 1.85 dB at 1310 nm, 1.85 dB at 1550 nm; 3 cords, 0 end connections, 1.10 dB at 1310 nm, 1.10 dB at 1550 nm.](sheets/tier1-testing.png){ loading=lazy }](sheets/tier1-testing-letter.pdf)
+
+A light source and power meter read a link's loss against the meter's zero. How the meter was zeroed decides how many end connections are in the reading, so the limit changes with the method.
+
+- **Print:** [PDF, US Letter](sheets/tier1-testing-letter.pdf) · [PDF, ISO A4](sheets/tier1-testing-a4.pdf)
+- **Share:** [PNG, 1920 × 1080](sheets/tier1-testing.png) · [SVG](sheets/tier1-testing.svg)
+- **Data:** [JSON](../howto/data/tier1-testing.json) · [Tier 1 limits by reference method CSV](../howto/data/tier1-testing-limits.csv)
+- **To be verified:** ANSI/TIA-568.3-E Annex E and ANSI/TIA-526-7-A / -14-C reference methods (#77)
 
 ### Connectors and pluggables
 

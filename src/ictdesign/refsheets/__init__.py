@@ -10,7 +10,7 @@ is the 1200 × 630 px picture a page shows when it is shared, as each blog post'
 ``ReleaseCard`` is a release announcement's, its highlights in labeled drawings.
 
 >>> len(SHEETS), sorted(SHEETS)[:3]
-(30, ['bend-radius', 'cable-tray-sizes', 'connector-field-guide'])
+(33, ['bend-radius', 'cable-tray-sizes', 'connector-field-guide'])
 >>> sheet("rj45-pinouts").formats
 ('wide', 'letter', 'a4')
 """
@@ -31,6 +31,7 @@ from .erces import erces_at_a_glance
 from .fiber_cables import fiber_cables
 from .fiber_colors import fiber_color_code
 from .fiber_reach import fiber_reach
+from .fiber_testing import end_face_zones, otdr_event_signatures, tier1_testing
 from .form_factors import pluggable_form_factors
 from .horizontal import horizontal_cabling
 from .joins_loss import connector_splice_loss
@@ -94,6 +95,9 @@ SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
     "dispersion-limits": dispersion_limits,
     "reading-a-splice-diagram": reading_a_splice_diagram,
     "bend-radius": bend_radius,
+    "otdr-event-signatures": otdr_event_signatures,
+    "tier1-testing": tier1_testing,
+    "end-face-zones": end_face_zones,
 }
 
 
@@ -140,4 +144,7 @@ __all__ = [
     "dispersion_limits",
     "reading_a_splice_diagram",
     "bend_radius",
+    "otdr_event_signatures",
+    "tier1_testing",
+    "end_face_zones",
 ]  # fmt: skip
