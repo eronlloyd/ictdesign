@@ -1,0 +1,122 @@
+{
+  "sheet": "telco-console",
+  "title": "Telco and console connectors: RJ11, RJ14, RJ25 and the rollover cable",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.3",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.3",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "RJ11: one line on the center pair, pins 3 and 4 of a 6-position jack, FCC 47 CFR Part 68 Subpart F (USOC), as Wikipedia, Registered jack, summarizes it; by reference (needs validation, #417)",
+    "RJ14: line 1 on pins 3 and 4, line 2 on pins 2 and 5 of a 6-position jack, FCC 47 CFR Part 68 Subpart F (USOC), as Wikipedia, Registered jack, summarizes it; by reference (needs validation, #417)",
+    "RJ25: three lines on pins 3-4, 2-5 and 1-6 of a 6-position jack, FCC 47 CFR Part 68 Subpart F (USOC), as Wikipedia, Registered jack, summarizes it; by reference (needs validation, #417)",
+    "Rollover console cable (pin 1 to 8, 2 to 7 ...) and RJ45-to-DE-9 terminal adapter, as Cisco, Cable and adapter pinouts (console port), documents them; DE-9 pins per TIA-574; by reference (needs validation, #417)"
+  ],
+  "verify": [
+    "FCC 47 CFR Part 68 Subpart F (USOC); TIA-574 (DE-9) (#417)"
+  ],
+  "tables": [
+    {
+      "name": "console",
+      "title": "Rollover console cable",
+      "fields": [
+        {
+          "name": "pin",
+          "label": "RJ45 pin",
+          "unit": ""
+        },
+        {
+          "name": "far_pin",
+          "label": "Far-end pin",
+          "unit": ""
+        },
+        {
+          "name": "signal",
+          "label": "Console port signal",
+          "unit": ""
+        },
+        {
+          "name": "de9_pin",
+          "label": "DE-9 pin",
+          "unit": ""
+        }
+      ],
+      "items": [
+        {
+          "id": "pin-1",
+          "path": "telco-console/pin-1",
+          "pin": 1,
+          "far_pin": 8,
+          "signal": "RTS",
+          "de9_pin": 8,
+          "source": "Rollover console cable (pin 1 to 8, 2 to 7 ...) and RJ45-to-DE-9 terminal adapter, as Cisco, Cable and adapter pinouts (console port), documents them; DE-9 pins per TIA-574; by reference (needs validation, #417)"
+        },
+        {
+          "id": "pin-2",
+          "path": "telco-console/pin-2",
+          "pin": 2,
+          "far_pin": 7,
+          "signal": "DTR",
+          "de9_pin": 6,
+          "source": "Rollover console cable (pin 1 to 8, 2 to 7 ...) and RJ45-to-DE-9 terminal adapter, as Cisco, Cable and adapter pinouts (console port), documents them; DE-9 pins per TIA-574; by reference (needs validation, #417)"
+        },
+        {
+          "id": "pin-3",
+          "path": "telco-console/pin-3",
+          "pin": 3,
+          "far_pin": 6,
+          "signal": "TxD",
+          "de9_pin": 2,
+          "source": "Rollover console cable (pin 1 to 8, 2 to 7 ...) and RJ45-to-DE-9 terminal adapter, as Cisco, Cable and adapter pinouts (console port), documents them; DE-9 pins per TIA-574; by reference (needs validation, #417)"
+        },
+        {
+          "id": "pin-4",
+          "path": "telco-console/pin-4",
+          "pin": 4,
+          "far_pin": 5,
+          "signal": "GND",
+          "de9_pin": 5,
+          "source": "Rollover console cable (pin 1 to 8, 2 to 7 ...) and RJ45-to-DE-9 terminal adapter, as Cisco, Cable and adapter pinouts (console port), documents them; DE-9 pins per TIA-574; by reference (needs validation, #417)"
+        },
+        {
+          "id": "pin-5",
+          "path": "telco-console/pin-5",
+          "pin": 5,
+          "far_pin": 4,
+          "signal": "GND",
+          "de9_pin": 5,
+          "source": "Rollover console cable (pin 1 to 8, 2 to 7 ...) and RJ45-to-DE-9 terminal adapter, as Cisco, Cable and adapter pinouts (console port), documents them; DE-9 pins per TIA-574; by reference (needs validation, #417)"
+        },
+        {
+          "id": "pin-6",
+          "path": "telco-console/pin-6",
+          "pin": 6,
+          "far_pin": 3,
+          "signal": "RxD",
+          "de9_pin": 3,
+          "source": "Rollover console cable (pin 1 to 8, 2 to 7 ...) and RJ45-to-DE-9 terminal adapter, as Cisco, Cable and adapter pinouts (console port), documents them; DE-9 pins per TIA-574; by reference (needs validation, #417)"
+        },
+        {
+          "id": "pin-7",
+          "path": "telco-console/pin-7",
+          "pin": 7,
+          "far_pin": 2,
+          "signal": "DSR",
+          "de9_pin": 4,
+          "source": "Rollover console cable (pin 1 to 8, 2 to 7 ...) and RJ45-to-DE-9 terminal adapter, as Cisco, Cable and adapter pinouts (console port), documents them; DE-9 pins per TIA-574; by reference (needs validation, #417)"
+        },
+        {
+          "id": "pin-8",
+          "path": "telco-console/pin-8",
+          "pin": 8,
+          "far_pin": 1,
+          "signal": "CTS",
+          "de9_pin": 7,
+          "source": "Rollover console cable (pin 1 to 8, 2 to 7 ...) and RJ45-to-DE-9 terminal adapter, as Cisco, Cable and adapter pinouts (console port), documents them; DE-9 pins per TIA-574; by reference (needs validation, #417)"
+        }
+      ]
+    }
+  ]
+}
