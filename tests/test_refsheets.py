@@ -297,6 +297,21 @@ def test_every_sheets_body_stacks_over_the_page_background(s):
 
 
 @pytest.mark.parametrize("slug", list(SHEETS))
+def test_labels_stack_over_the_shapes_they_label(slug):
+    # Layer "data" isn't standard: undeclared, it stacked over "labels" and hid them in PDF.
+    s = sheet(slug)
+    for f in s.formats:
+        order: list[str] = []
+        todo = list(s.page(f).layer_tree())
+        while todo:  # depth first, in stacking order
+            n = todo.pop(0)
+            order.append(n.name)
+            todo[:0] = n.sublayers
+        if "data" in order and "labels" in order:
+            assert order.index("data") < order.index("labels"), (slug, f, order)
+
+
+@pytest.mark.parametrize("slug", list(SHEETS))
 def test_every_sheets_pdf_shows_its_body(slug, tmp_path):
     # The PNG writer draws in drawing order, so only the layered outputs (SVG, PDF) hid it.
     pytest.importorskip("reportlab")
@@ -309,7 +324,8 @@ def test_every_sheets_pdf_shows_its_body(slug, tmp_path):
     if not shutil.which("pdftoppm"):
         pytest.skip("needs pdftoppm (poppler) to rasterize the PDF")
     s = sheet(slug)
-    (tmp_path / "s.pdf").write_bytes(s.pdf("letter", version=VERSION, year=YEAR))
+    fmt = next(f for f in s.formats if f.startswith("letter"))  # a portrait card has no "letter"
+    (tmp_path / "s.pdf").write_bytes(s.pdf(fmt, version=VERSION, year=YEAR))
     subprocess.run(["pdftoppm", "-png", "-r", "40", "-singlefile", str(tmp_path / "s.pdf"),
                     str(tmp_path / "s")], check=True)  # fmt: skip
     img = Image.open(tmp_path / "s.png").convert("L")
