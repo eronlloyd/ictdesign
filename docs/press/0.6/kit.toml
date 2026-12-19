@@ -172,17 +172,18 @@ crop = "0.42 0.2 0.2 0.2"
 [[feature]]
 area = "Drawing and documents"
 title = "Markups into a punch list"
-text = "Since 0.5.3: a reviewer's Bluebeam, Acrobat or browser markups read back from the PDF, with sheet, place, author, replies and status, and written out as a punch list report."
+text = "Since 0.5.3: markup processing automated. Every reviewer's Bluebeam, Acrobat or browser markups are read straight out of the PDF set, with sheet, place, author, replies and status, then written out as CSV for a tracker, JSON, or a PDF punch list report, from a script or `ictutils markups`, with no copying by hand."
 page = "docs/howto/markups.md"
 image = "markup-report.png"
 spread = true
 
 [[feature]]
 area = "Physical security"
-title = "A door schedule, checked and drawn"
-text = "Openings and hardware sets written once, checked against the egress and fire door rules and against the plan, then drawn with every door on its swing and tagged."
-page = "docs/howto/door-hardware.md"
-image = "door-plan.svg"
+title = "Door hardware, checked by clause"
+text = "A hardware set and its opening written once, checked against the fire door and egress rules with each finding citing its clause, then printed as a hardware schedule sheet in DHI order."
+page = "docs/blog/posts/2026-12-19-0-6-ifc-pathways-security-av.md"
+image = "0-6-hardware-set.svg"
+spread = true
 
 [[feature]]
 area = "Physical security"

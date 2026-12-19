@@ -583,6 +583,9 @@ print([(p.kind, p.message) for p in ss.check()])
 A `KeynoteRef` with `text=True` writes the note's text beside its tag as well, as Revit's
 keynote tags can show the number and the text: use it for a note a reader shouldn't have to look
 up in the list, such as the fire-stop at the sleeve. The note stays in the list either way.
+Keynote tags are hexagons unless the set's `keynote_shape` names another frame from
+`draw.tags.SHAPES` (`"circle"`, `"box"`, `"diamond"` or `"none"`), and the list and the general
+sheet's symbol draw the same one.
 
 `keynote_usage` says which sheets tag each keynote, and `check` reports a tag whose key isn't in
 the register as an error and a keynote no sheet tags as a warning: T3 above can be tagged where

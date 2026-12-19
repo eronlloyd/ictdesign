@@ -1,7 +1,8 @@
 """Keynotes: numbered notes kept once for a whole drawing set and tagged where they apply.
 
 A keynote is a short note with a key (``"T12"``, ``"27-05"``) that a drawing tags with a hexagon
-holding the key, instead of writing the note out beside every place it applies. The notes live in
+holding the key (or the set's ``keynote_shape``: a circle, box, diamond or no frame), instead
+of writing the note out beside every place it applies. The notes live in
 one ``KeynoteRegister`` for the set, kept with the design (as TOML or canonical JSON, in version
 control), and every sheet lists only the keynotes tagged on it, so a list never names a note its
 sheet doesn't show.
@@ -272,15 +273,17 @@ def refs_in(drawing: Drawing) -> list[KeynoteRef]:
 
 
 def draw_tags(refs: Iterable[KeynoteRef], apply, size: float = TAG_MM,
-              obstacles: tuple = (), notes: Mapping[str, str] | None = None) -> list:  # fmt: skip
-    """The hexagon tags of ``refs`` on paper, clear of each other; ``apply`` maps a point of
-    the view's drawing to the sheet. A ref with ``text`` has its note from ``notes`` (key to
-    text) written to the right of its tag, wrapped at ``TEXT_CHARS``."""
+              obstacles: tuple = (), notes: Mapping[str, str] | None = None,
+              shape: str = "hexagon") -> list:  # fmt: skip
+    """The tags of ``refs`` on paper, framed in ``shape`` (a ``draw.tags.SHAPES`` name), clear
+    of each other; ``apply`` maps a point of the view's drawing to the sheet. A ref with
+    ``text`` has its note from ``notes`` (key to text) written to the right of its tag,
+    wrapped at ``TEXT_CHARS``."""
     refs = list(refs)
     placed: list[Placed] = []
     free: list[Tag] = []
     for r in refs:
-        tag = Tag(apply(*r.at), r.key, "hexagon", LAYER,
+        tag = Tag(apply(*r.at), r.key, shape, LAYER,
                   Meta(kind="keynote", data=(("key", r.key),)))  # fmt: skip
         if r.tag_at is None:
             free.append(tag)

@@ -11,6 +11,7 @@ from ictdesign.draw.keynotes import (
     refs_in,
 )
 from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
+from ictdesign.errors import ICTDesignError
 
 
 def _reg():
@@ -168,3 +169,28 @@ def test_rename_moves_the_tags_with_the_key():
     assert ss.keynote_usage()["T5"] == ["T-101", "T-501"]
     ss.rename_keynote("T1", "T6")  # the plan's tray still names T1 in the design
     assert [p.refs for p in ss.check() if p.kind == "keynote"] == [("T-101",)]
+
+
+def test_a_set_frames_its_keynote_tags_and_list_in_one_shape():
+    from ictdesign.draw import Polygon
+
+    def frames(shape):
+        ss = _set(_reg(), refs=[KeynoteRef("T2", (6000, 4000))], model=False)
+        ss.keynote_shape = shape
+        items = ss.pages()[0].items
+        out = []
+
+        def walk(xs):
+            for it in xs:
+                if isinstance(it, Group):
+                    walk(it.items)
+                elif isinstance(it, Polygon) and it.layer.startswith("notes"):
+                    out.append(len(it.points))
+
+        walk(items)
+        return out
+
+    assert frames("hexagon") and set(frames("hexagon")) == {6}
+    assert frames("diamond") and set(frames("diamond")) == {4}
+    with pytest.raises(ICTDesignError):
+        SheetSet(Project("Demo"), [], keynote_shape="star")
