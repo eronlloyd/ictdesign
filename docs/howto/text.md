@@ -289,6 +289,27 @@ U39 SW-A02-1, switch-48-poe-1u
 U37 SW-A02-2, switch-48-poe-1u
 ```
 
+An item the catalog lacks is a `type` line: its own slug, its height, and any of its depth,
+weight, planned and maximum draw, airflow, role and model name. Device lines then name it by
+its slug, and `describe` writes the type lines first:
+
+```pycon
+>>> from ictdesign.spaces.rackbuild import describe, parse
+>>> rack = parse(
+...     """
+... rack A03, generic-cabinet-42u-600x1070, power 2 kW
+... U20 Web-1, web-2u
+... type web-2u, 2U, full depth, 18 kg, 450 W, front-to-rear, model "Web server"
+... """
+... )
+>>> rack.devices[0].label, rack.devices[0].device_type.model
+('Web-1', 'Web server')
+>>> print(describe(rack))
+rack A03, generic-cabinet-42u-600x1070, power 2 kW
+type web-2u, 2U, full depth, 18 kg, 450 W, front-to-rear, model "Web server"
+U20 Web-1, web-2u
+```
+
 ## A cross-connect
 
 A cross-connect is its racks, each written as above, then a line for each cable: the ports
@@ -430,6 +451,43 @@ Line 4: F1 fiber 12 is spliced twice (line 3). Splice each fiber once.
 ```
 
 `describe` writes either back as text, which `parse` reads to an equal plan or plant.
+
+### Detail sheets and the TRACE record
+
+`CrossConnect.trace()` gives the cross-connect as a [TRACE](../standards/trace.md) record, for
+its patching schedule and path traces, and `CrossConnect.details()` gives the detail sheets
+it calls for ([`cabling.details`](../reference/cabling/details.md)): a port-patch detail of
+each cabled panel, and a cassette or breakout detail where it has one:
+
+```pycon
+>>> from ictdesign.cabling.patching import parse
+>>> xc = parse(
+...     "rack A, generic-wall-cabinet-12u | U11 FP-A1, fiber-enclosure-1u"
+...     " | U9 FP-A2, fiber-enclosure-1u | FP-A1 1-2 to FP-A2 1-2, lc-lc-duplex-om4-2m"
+... )
+>>> xc.trace().schedule()[0]["a"]
+'FP-A1 1, FP-A1 2'
+>>> [(title, d.desc) for title, d in xc.details()]
+[('Ports of FP-A1', '48 ports, 2 cabled.'), ('Ports of FP-A2', '48 ports, 2 cabled.')]
+```
+
+### A network of closures
+
+Several plans one after another, each starting at its `splice plan` line, are a network:
+`parse_network` reads them in order, counting lines through the whole text, and
+[`splices.bedsheet`](../reference/cabling/splices.md) lays them out on one drawing:
+
+```pycon
+>>> from ictdesign.cabling.splicing import parse_network
+>>> plans = parse_network(
+...     """
+... splice plan "SC-1" | a F1, 24 fibers | b F2, 24 fibers | F1 1-24 to F2 1-24
+... splice plan "SC-2" | a F2, 24 fibers | b D1, 12 fibers | F2 13-24 to D1 1-12
+... """
+... )
+>>> [(p.name, len(p.splices)) for p in plans]
+[('SC-1', 24), ('SC-2', 12)]
+```
 
 ## Keep the text with the design
 

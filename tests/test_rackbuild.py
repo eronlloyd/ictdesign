@@ -124,3 +124,66 @@ def test_the_parsed_rack_draws():
     from ictdesign.draw.svg import to_svg
 
     assert "PP-A01-1" in to_svg(elevation(parse(A01)))
+
+
+# --- custom device types (type lines) ---------------------------------------------------------
+
+CUSTOM = """rack A01, generic-cabinet-42u-600x1070, power 2 kW
+type web-2u, 2U, full depth, 18 kg, 450 W, max 600 W, front-to-rear, role server, model "Web server"
+type shelf-1u-custom, 1U, half depth, 4 kg
+U20 Web-1, web-2u
+U10 shelf-1u-custom
+U22 Web-2, web-2u"""
+
+
+def test_type_lines_make_device_types():
+    rack = parse(CUSTOM)
+    dt = rack.devices[0].device_type
+    assert (dt.model, dt.slug, dt.u_height, dt.is_full_depth) == ("Web server", "web-2u", 2, True)
+    assert (dt.weight_kg, dt.allocated_draw, dt.maximum_draw) == (18.0, 450.0, 600.0)
+    assert (dt.airflow, dt.role.slug, dt.source) == ("front-to-rear", "server",
+                                                       rackbuild.CUSTOM_SOURCE)  # fmt: skip
+    assert rack.devices[2].device_type is dt
+    assert check(rack).allocated_w == 900.0  # 2 × 450 W; the shelf draws none
+
+
+def test_type_lines_round_trip_and_come_first():
+    rack = parse(CUSTOM)
+    text = describe(rack)
+    assert parse(text) == rack
+    lines = text.splitlines()
+    assert [ln.split(",")[0] for ln in lines[1:3]] == ["type web-2u", "type shelf-1u-custom"]
+    assert lines[3] == "U20 Web-1, web-2u"
+
+
+def test_type_line_in_pounds_is_kept_in_kilograms():
+    rack = parse("rack generic-cabinet-42u-600x1070 | type x, 1U, 10 lb | U3 x")
+    assert rack.devices[0].device_type.weight_kg == pytest.approx(4.536)
+
+
+def test_problems_point_at_device_lines_past_type_lines():
+    text = CUSTOM.replace("U22 Web-2", "U21 Web-2")
+    found = diagnose(text)
+    assert found[0].line == 6 and found[0].kind == "overlap"
+
+
+@pytest.mark.parametrize(("line", "words"), [
+    ("type server-2u, 2U", "already a catalog device type"),
+    ("type x, 18 kg", "needs the type's height"),
+    ("type x, 2U, blue", "not something a type line takes"),
+    ("type x, 2U, role chef", "not a device role"),
+    ("type X Y, 2U", "starts with the type's slug"),
+])  # fmt: skip
+def test_bad_type_lines(line, words):
+    found = diagnose(f"rack generic-cabinet-42u-600x1070\n{line}")
+    assert found and words in found[0].message and found[0].line == 2
+
+
+def test_type_written_twice():
+    found = diagnose("rack generic-cabinet-42u-600x1070 | type x, 1U | type x, 2U")
+    assert "written twice" in found[0].message and found[0].line == 3
+
+
+def test_unknown_device_type_hints_at_a_type_line():
+    found = diagnose("rack generic-cabinet-42u-600x1070 | U3 nothing-like-it")
+    assert "type line" in found[0].hint
