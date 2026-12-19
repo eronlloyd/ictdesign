@@ -67,8 +67,8 @@ and a cable manager, a cable runway and a power conduit.
 
 ## The spatial tree
 
-A layout is one story. Its `name` becomes the project, the floor's name the
-`IfcBuildingStorey`, and each `Space` an `IfcSpace` on that story, with its kind and code in
+A layout is one story. Its `name` becomes the project, the floor's name the building story,
+and each `Space` an `IfcSpace` on that story, with its kind and code in
 `ICT_Space` and its height and floor area as base quantities. The floor's code and ceiling go
 on the story as `ICT_Floor`.
 
