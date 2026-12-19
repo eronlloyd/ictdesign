@@ -13,6 +13,10 @@ video, access control, intrusion and perimeter detection (#412).
   the plan's ``spaces.walls`` openings (size, leaves and hand)
 * ``sheets``: the door schedule and hardware set tables (SVG, PDF, CSV) and a door plan with
   swings and tags
+* ``locks``: electrified locking devices and what each draws at its lock voltage, held and as
+  it moves, from your products or generic planning loads
+* ``access``: access controlled doors, their readers and links (OSDP, Wiegand), the points
+  each door takes and whether a controller's ports and licensed doors hold them
 * ``video``: camera field of view, pixel density at a distance, the farthest distance for each
   observation task (DORI), and what a mounted camera sees of a standing person along the floor
 * ``recording``: storage each camera's stream fills over its retention, a recorder's usable
