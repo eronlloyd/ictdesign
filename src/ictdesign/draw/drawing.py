@@ -108,6 +108,59 @@ STANDARD_LAYERS: dict[str, Layer] = {
 }
 
 
+# The layers of each discipline that draws over a plan: a parent layer and its sublayers, so a
+# plan carries every overlay and each one switches on and off in PDF, SVG and DXF. They stack
+# above the standard "cabling" layer and under "labels" (#419).
+DISCIPLINE_LAYERS: dict[str, dict[str, Layer]] = {
+    "av": {
+        "av": Layer(4, label="Audiovisual"),
+        "av/displays": Layer(4, label="Displays and screens"),
+        "av/audio": Layer(4, label="Audio"),
+        "av/video": Layer(4, label="Video"),
+        "av/control": Layer(4, label="Control"),
+        "av/infrastructure": Layer(4, label="A/V infrastructure"),
+    },
+    "security": {
+        "security": Layer(1, label="Physical security"),
+        "security/doors": Layer(1, label="Doors and hardware"),
+        "security/access": Layer(1, label="Access control"),
+        "security/video": Layer(1, label="Video surveillance"),
+        "security/intrusion": Layer(1, label="Intrusion detection"),
+    },
+}
+_AFTER = "cabling"  # the standard layer the discipline layers stack above
+
+
+def discipline_layers(*disciplines: str) -> dict[str, Layer]:
+    """``Drawing.layers`` for the named disciplines (``av``, ``security``; all of them when
+    none are named): each discipline's parent layer, then its sublayers.
+
+    Parameters
+    ----------
+    *disciplines
+        Disciplines to take, in any order.
+
+    Returns
+    -------
+    dict[str, Layer]
+        The layers by name, in the order of ``DISCIPLINE_LAYERS``.
+
+    Examples
+    --------
+    >>> list(discipline_layers("security"))
+    ['security', 'security/doors', 'security/access', 'security/video', 'security/intrusion']
+    """
+    unknown = [n for n in disciplines if n not in DISCIPLINE_LAYERS]
+    if unknown:
+        raise LayerError(f"No discipline {unknown[0]!r}; use one of "
+                         f"{', '.join(DISCIPLINE_LAYERS)}.")  # fmt: skip
+    out: dict[str, Layer] = {}
+    for name, layers in DISCIPLINE_LAYERS.items():
+        if not disciplines or name in disciplines:
+            out |= layers
+    return out
+
+
 # The kinds of annotation. Each goes on a sublayer of what it annotates ("cabling/labels",
 # "equipment/dimensions"), so it shows and hides with it; the top-level "labels", "dimensions"
 # and "notes" layers hold what annotates the sheet as a whole (a title, a legend, a scale).
@@ -143,10 +196,14 @@ def standard_layers(*names: str, **extra: Layer) -> dict[str, Layer]:
     """``Drawing.layers`` for the named standard layers (all of them when none are named), in
     the standard order, then the ``extra`` ones in the order given.
 
+    A discipline's name (``av``, ``security``) takes its layers from ``discipline_layers``,
+    stacked above ``cabling`` and under ``labels``; naming no layers takes none of them.
+
     Parameters
     ----------
     *names
-        Standard layers to take, in any order; all of them when none are named.
+        Standard layers and disciplines to take, in any order; all standard layers when none
+        are named.
     **extra
         More layers, by name.
 
@@ -159,12 +216,22 @@ def standard_layers(*names: str, **extra: Layer) -> dict[str, Layer]:
     --------
     >>> list(standard_layers("labels", "cabling"))
     ['cabling', 'labels']
+    >>> list(standard_layers("spaces", "av", "labels"))[:3]
+    ['spaces', 'av', 'av/displays']
     """
-    unknown = [n for n in names if n not in STANDARD_LAYERS]
+    unknown = [n for n in names if n not in STANDARD_LAYERS and n not in DISCIPLINE_LAYERS]
     if unknown:
         raise LayerError(f"No standard layer {unknown[0]!r}; use one of "
-                         f"{', '.join(STANDARD_LAYERS)} or pass it as a keyword.")  # fmt: skip
-    chosen = {n: lay for n, lay in STANDARD_LAYERS.items() if not names or n in names}
+                         f"{', '.join(STANDARD_LAYERS)}, a discipline "
+                         f"({', '.join(DISCIPLINE_LAYERS)}) or pass it as a keyword.")  # fmt: skip
+    wanted = [n for n in names if n in DISCIPLINE_LAYERS]
+    cut = list(STANDARD_LAYERS).index(_AFTER) + 1
+    chosen: dict[str, Layer] = {}
+    for i, (n, lay) in enumerate(STANDARD_LAYERS.items()):
+        if i == cut and wanted:
+            chosen |= discipline_layers(*wanted)
+        if not names or n in names:
+            chosen[n] = lay
     return chosen | extra
 
 
