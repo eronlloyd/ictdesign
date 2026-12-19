@@ -32,6 +32,7 @@ devices, and the drawings they appear in.
 | The seats each conference camera frames, windows in the picture, camera tilt and zoom close-ups | [`av.conferencing`](../reference/av/conferencing.md), from [`av_cameras.toml`](../reference/data/av_cameras.md) |
 | Devices with ports by signal type, links checked for signal, direction, transport and length, and cable labels for both ends | [`av.signal`](../reference/av/signal.md), from [`av_transport.toml`](../reference/data/av_transport.md) |
 | The head-end rack built from a signal graph, and the cable and device schedules | [`av.equipment`](../reference/av/equipment.md), from [`av_equipment.toml`](../reference/data/av_equipment.md) |
+| The PoE an A/V system draws from each network switch, its IP subnets and the system as NetBox objects | [`av.network`](../reference/av/network.md) |
 | The room plan with its viewing areas, the seating chart, the display wall's elevation and the room schedule | [`av.drawings`](../reference/av/drawings.md) |
 
 Each check returns problems in the library's one `Problem` shape
@@ -73,6 +74,8 @@ editions are not modeled yet.
   links, transport lengths and cable labels.
 - [Draw an A/V system's riser, rack and schedules](../howto/av-racks-and-schedules.md): the
   riser, the head-end rack elevation and the cable and device schedules from one signal graph.
+- [Put an A/V system on the network](../howto/av-network.md): PoE from the A/V switch,
+  addresses for the IP planner and NetBox objects.
 - [Draw a section with lines of sight](../howto/section-views.md): eye heights and C-values
   over a raked floor, drawn in section.
 - Four reference sheets to print:
