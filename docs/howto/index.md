@@ -48,6 +48,9 @@ package covers.
 - [Accept a fiber link from its OTDR traces](otdr-acceptance.md): installed traces checked against
   the design, event by event, with bends told from splices and both directions averaged, in Python
   or with `ictutils otdr`.
+- [Power a rack the way NetBox records it](rack-power-netbox.md): panels, A and B feeds, PDUs and
+  each server's power supplies as NetBox power cables, the two-feed check, what each feed carries
+  with one lost, and the objects NetBox imports.
 - [Size a −48 V feed and its battery](dc-power.md): rectifiers, a conductor and fuse for each feed
   checked against the voltage window, battery strings for a runtime, the plant's single line, and
   what a failure leaves.
