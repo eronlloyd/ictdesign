@@ -58,7 +58,7 @@ from functools import cache
 from math import sqrt
 
 from .._compat import keywords
-from ..data import rows
+from ..data import by_slug
 from ..errors import ICTDesignError
 from ..precision import within
 from .conductors import Conductor, loop_ohm
@@ -155,7 +155,7 @@ class Edition:
 
 @cache
 def _table(name: str) -> dict[str, dict]:
-    return {r["slug"]: r for r in rows("fmp", name)}
+    return by_slug("fmp", name)
 
 
 def transmitters() -> list[Transmitter]:

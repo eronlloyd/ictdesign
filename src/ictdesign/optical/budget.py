@@ -406,9 +406,9 @@ POWER_PRESETS = {
 def _pon_presets() -> dict[str, PowerPreset]:
     """A preset for each direction of every PON class in ``data/pon.toml``: ``<class>`` is the
     downstream (OLT to ONU), ``<class>-up`` the upstream (ONU to OLT)."""
-    from ..data import rows
+    from ..data import by_slug, rows
 
-    systems = {r["slug"]: r for r in rows("pon", "system")}
+    systems = by_slug("pon", "system")
     out = {}
     for r in rows("pon", "class"):
         s = systems[r["system"]]

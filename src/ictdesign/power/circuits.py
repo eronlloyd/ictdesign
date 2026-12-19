@@ -61,7 +61,7 @@ from dataclasses import dataclass, field
 from functools import cache
 
 from .._compat import keywords
-from ..data import rows
+from ..data import by_slug, rows
 from ..errors import ICTDesignError
 from ..precision import at_least, within
 from .ampacity import Ampacity, AmpacityError, ampacity
@@ -90,7 +90,7 @@ def _rules() -> dict[str, float]:
 
 @cache
 def _ratings() -> dict[str, dict]:
-    return {r["slug"]: r for r in rows("circuits", "rating_set")}
+    return by_slug("circuits", "rating_set")
 
 
 def standard_ratings(edition: str = "2023", fuse: bool = False) -> tuple[int, ...]:
