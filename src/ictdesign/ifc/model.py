@@ -176,6 +176,7 @@ class Element:
     systems: tuple[str, ...] = ()
     assigned_to: tuple[str, ...] = ()  # carrier segments a cable runs in (ICT_Cable.Carriers)
     supports: tuple[str, ...] = ()  # segments a support holds (ICT_Support.Holds)
+    attributes: tuple[tuple[str, Any], ...] = ()  # the class's own (IfcDoor.OverallWidth)
 
     @property
     def global_id(self) -> str:
