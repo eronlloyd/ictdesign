@@ -1,3 +1,8 @@
+---
+index: 155
+summary: "ONTs at the work areas or in zones, splitters and attenuators in the room, PoE from the ONTs, and the floor's switched LAN compared with it option by option."
+---
+
 # Plan a passive optical LAN on one floor
 
 This recipe takes one office floor and plans its LAN two ways. The first is a passive
