@@ -1,0 +1,37 @@
+{
+  "idempotent": true,
+  "input": {
+    "properties": {
+      "preset": {
+        "default": "",
+        "type": "string"
+      },
+      "text": {
+        "type": "string"
+      },
+      "wavelengths_nm": {
+        "anyOf": [
+          {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "default": null
+      }
+    },
+    "required": [
+      "text"
+    ],
+    "type": "object"
+  },
+  "output": {
+    "additionalProperties": true,
+    "type": "object"
+  },
+  "read_only": true
+}
