@@ -5,7 +5,8 @@ patch panels, the cable runway and its supports, a power conduit, and patch cord
 port to port. It writes the model as an IFC4X3 file and checks it. Then it reads the file back
 into the library, reads a file from another tool and plans on an architect's model. The writer
 and reader are in [`ifc`](../reference/ifc/index.md); the plan they follow is
-[issue #354](https://github.com/eronlloyd/ictdesign/issues/354).
+[issue #354](https://github.com/eronlloyd/ictdesign/issues/354). Why each part maps the way it does is in the topic guide
+[How the library maps to IFC](../topics/ifc.md).
 
 IFC needs the `ifc` extra, which installs [IfcOpenShell](https://ifcopenshell.org/):
 
