@@ -348,18 +348,23 @@ def test_every_milestone_has_a_post():
 
 
 LINK = re.compile(r"\]\(([^)\s]+)\)")
+SHEET_DOWNLOADS = (ROOT / "docs" / "resources" / "sheets").resolve()
 
 
 @pytest.mark.parametrize("page", PAGES, ids=lambda p: str(p.relative_to(ROOT)))
 def test_internal_links_resolve(page):
     """Every relative link in a hand-written page points at a file that exists (the strict docs
-    build also checks anchors)."""
+    build also checks anchors). The reference sheet downloads are drawn by the docs build
+    (``scripts/refsheet_data.py --downloads``), not kept in git, so links to them are left to
+    the build."""
     text = re.sub(r"```.*?```", "", page.read_text(), flags=re.S)
     broken = []
     for target in LINK.findall(text):
         if re.match(r"^[a-z]+:", target) or target.startswith("#"):
             continue
         path = target.split("#")[0]
+        if path and (page.parent / path).resolve().is_relative_to(SHEET_DOWNLOADS):
+            continue
         if path and not (page.parent / path).exists():
             broken.append(target)
     assert not broken, f"Broken links: {', '.join(broken)}"

@@ -175,6 +175,30 @@ can. The layer pens are this library's convention for now, to be checked against
 National CAD Standard's plotting guidelines; make your own table with `PenTable` for an office
 standard.
 
+## Discipline layers
+
+A plan that carries the A/V and security overlays puts each on a layer of its own, so a reader
+switches the displays or the cameras off in the PDF viewer, Inkscape or CAD.
+`standard_layers` takes a discipline's name (`av`, `security`) for its parent layer and
+sublayers, stacked above cabling and under the labels; `discipline_layers` gives them alone.
+They print with the equipment's pen:
+
+```pycon
+>>> from ictdesign.draw import discipline_layers, standard_layers
+>>> from ictdesign.draw.pens import PenTable
+>>> list(standard_layers("spaces", "cabling", "security", "labels"))
+['spaces', 'cabling', 'security', 'security/doors', 'security/access', 'security/video', 'security/intrusion', 'labels']
+>>> list(discipline_layers("av"))
+['av', 'av/displays', 'av/audio', 'av/video', 'av/control', 'av/infrastructure']
+>>> PenTable.standard().for_layer("av/displays")
+0.35
+
+```
+
+The A/V room plans draw displays and their viewing areas on `av/displays`, control panels and
+schedulers on `av/control` and backboxes and floor boxes on `av/infrastructure`; camera
+coverage plans draw their fields of view on `security/video`.
+
 ## Schedules as tables
 
 Every schedule on a sheet is a [`draw.sheets.Table`](../reference/draw/sheets.md): an equipment
