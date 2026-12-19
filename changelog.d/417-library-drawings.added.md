@@ -1,0 +1,1 @@
+New `optical.endface_views.endface_zones` draws a connector end face with its IEC 61300-3-35 inspection zones to scale, and new `identifier_views` draws a TIA-606 port identifier taken apart (`parts`, `anatomy`) and a printed cable label (`cable_label`). The *End-face inspection zones* and *TIA-606 identifiers* sheets now draw with them, unchanged.
