@@ -23,7 +23,11 @@ from mcp import Client
 
 from ictdesign import api, mcp, serialize
 
-SNAPSHOT = Path(__file__).parent / "contracts" / "mcp.json"
+# One file a tool, and one for the rest, so pull requests that add different tools don't
+# edit the same file.
+SNAPSHOTS = Path(__file__).parent / "contracts" / "mcp"
+SERVER = SNAPSHOTS / "server.json"
+TOOLS = SNAPSHOTS / "tools"
 UPDATE = os.environ.get("ICTDESIGN_UPDATE_CONTRACTS") == "1"
 
 
@@ -70,18 +74,37 @@ def surface() -> dict:
     return anyio.run(go)
 
 
+def _text(data) -> str:
+    return json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
+
+
+def snapshot_files(now: dict) -> dict[Path, str]:
+    """The snapshot as files: each tool in ``tools/<name>.json``, the rest in ``server.json``."""
+    files = {TOOLS / f"{name}.json": _text(tool) for name, tool in now["tools"].items()}
+    files[SERVER] = _text({k: v for k, v in now.items() if k != "tools"})
+    return files
+
+
 def test_the_mcp_surface_matches_its_snapshot():
-    text = json.dumps(surface(), indent=2, sort_keys=True, ensure_ascii=False) + "\n"
-    if UPDATE or not SNAPSHOT.exists():
-        SNAPSHOT.write_text(text, encoding="utf-8")
+    want = snapshot_files(surface())
+    have = {p: p.read_text(encoding="utf-8") for p in [SERVER, *TOOLS.glob("*.json")] if p.exists()}
+    if UPDATE or not have:
+        TOOLS.mkdir(parents=True, exist_ok=True)
+        for p in set(have) - set(want):
+            p.unlink()
+        for p, text in want.items():
+            p.write_text(text, encoding="utf-8")
         if not UPDATE:
-            pytest.fail(f"Wrote {SNAPSHOT.name}; review it and commit it.")
-    assert text == SNAPSHOT.read_text(encoding="utf-8"), (
-        "The MCP server's tools, resources or prompts changed. If that is meant, rewrite the "
-        "snapshot with ICTDESIGN_UPDATE_CONTRACTS=1 and add a changelog fragment."
+            pytest.fail(f"Wrote {SNAPSHOTS}; review it and commit it.")
+        return
+    changed = sorted(p.relative_to(SNAPSHOTS).as_posix() for p in set(want) | set(have)
+                     if want.get(p) != have.get(p))  # fmt: skip
+    assert not changed, (
+        f"The MCP server's surface changed in {', '.join(changed)}. If that is meant, rewrite "
+        "the snapshot with ICTDESIGN_UPDATE_CONTRACTS=1 and add a changelog fragment."
     )
 
 
 def test_the_snapshot_names_every_tool():
-    names = set(json.loads(SNAPSHOT.read_text(encoding="utf-8"))["tools"])
+    names = {p.stem for p in TOOLS.glob("*.json")}
     assert names == set(mcp.TOOLS)
