@@ -1,0 +1,4 @@
+id,category,il_db,next_db,return_loss_db,source
+cat5e,Category 5e,24.0,30.1,10.0,"ANSI/TIA-568-C.2 (2009) Category 5e channel, Tables 7 to 13, via the Anixter Standards Reference Guide"
+cat6,Category 6,21.3,39.9,12.0,"ANSI/TIA-568-C.2 (2009) Category 6 channel, Tables 7 to 13, via the Anixter Standards Reference Guide"
+cat6a,Category 6A,20.9,39.9,12.0,"ANSI/TIA-568-C.2 (2009) Category 6A channel, Tables 7 to 15, via the Anixter Standards Reference Guide (PSAACRF at 62.5 MHz corrected, see comment)"
