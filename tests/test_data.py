@@ -61,6 +61,7 @@ ZERO = {
     ("av_seating", "blocked_c_mm"): "staggered seats look between the heads in front",
     ("plugs", "angle_deg"): "PC and UPC end faces are not angled",
     ("sor", "offset"): "a byte offset from the start of a block",
+    ("rfof", "wavelength_nm"): "a CWDM class takes the link's channel",
 }
 # Numbers that may be negative, and why.
 SIGNED = {
@@ -68,6 +69,7 @@ SIGNED = {
     ("sor", "count_adjust"): "a SOR group's count correction",
     ("rf_materials", "b"): "an ITU-R P.2040 frequency exponent",
     ("rf_materials", "d"): "an ITU-R P.2040 frequency exponent",
+    ("rfof", "rin_db_per_hz"): "relative intensity noise is a level below the carrier",
 }
 
 
