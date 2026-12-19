@@ -1,0 +1,7 @@
+id,criteria,zone,inner_um,outer_um,defects,scratches,source
+mm-pc-apc-a,"Multimode, PC and APC",A core,0,65,< 2 µm: any; 2 to 5 µm: 4; > 5 µm: 0,< 3 µm: any; 3 to 4 µm: 4; > 4 µm: 0,"IEC 61300-3-35:2022, Table A.1 (published sample pages)"
+mm-pc-apc-b,"Multimode, PC and APC",B cladding,65,110,< 25 µm: any; > 25 µm: 0,any size: any,"IEC 61300-3-35:2022, Table A.1 (published sample pages)"
+sm-pc-26-a,"Single-mode PC, return loss 26 dB or more (and fiber-stub transceivers)",A core,0,25,< 2 µm: any; 2 to 3 µm: 1; > 3 µm: 0,< 3 µm: any; 3 to 4 µm: 2; > 4 µm: 0,"IEC 61300-3-35:2022, Table A.2 (published sample pages)"
+sm-pc-26-b,"Single-mode PC, return loss 26 dB or more (and fiber-stub transceivers)",B cladding,25,110,< 25 µm: any; > 25 µm: 0,any size: any,"IEC 61300-3-35:2022, Table A.2 (published sample pages)"
+sm-pc-35-a,"Single-mode PC, return loss 35 dB or more",A core,0,25,< 2 µm: any; 2 to 3 µm: 1; > 3 µm: 0,< 3 µm: any; 3 to 4 µm: 1; > 4 µm: 0,"IEC 61300-3-35:2022, Table A.3 (published sample pages)"
+sm-pc-35-b,"Single-mode PC, return loss 35 dB or more",B cladding,25,110,< 25 µm: any; > 25 µm: 0,any size: any,"IEC 61300-3-35:2022, Table A.3 (published sample pages)"
