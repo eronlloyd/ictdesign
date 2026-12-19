@@ -126,6 +126,9 @@ package covers.
 - [Lay out ceiling speakers for even coverage](av-ceiling-speakers.md): coverage circles at ear
   height, spacing patterns on square and hexagonal grids, the direct level at every listener, a
   coverage plot, and taps.
+- [Estimate reverberation time from finishes](av-reverberation.md): absorption by octave band,
+  Sabine and Eyring, targets by room type, background noise, a speech transmission index estimate
+  and the acoustic summary table.
 - [Check an A/V system's signal flow and label its cables](av-signal-flow.md): ports by signal,
   links checked for direction, transport and length, and labels for both cable ends.
 - [Draw equipment for a live page](live-equipment.md): ports and lights that change state, ports as
