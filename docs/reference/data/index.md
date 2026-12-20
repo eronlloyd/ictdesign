@@ -76,6 +76,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`plugs.toml`](plugs.md) | plug, polish, rf_plug | 23 | provisional |
 | [`podl.toml`](podl.md) | class | 16 | provisional |
 | [`poe.toml`](poe.md) | pse_type, power_class, nec_ampacity, bundle_capacity, installation | 45 | provisional |
+| [`pol.toml`](pol.md) | ont, olt, switch, draw | 11 |  |
 | [`pon.toml`](pon.md) | system, class, differential_distance, band, coexistence_element | 28 |  |
 | [`power_limited.toml`](power_limited.md) | class | 2 |  |
 | [`rack_rails.toml`](rack_rails.md) | dimension | 9 |  |
