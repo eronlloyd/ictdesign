@@ -26,6 +26,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, replace
 
 from .._compat import keywords
+from ..geometry.plan import line_length, point_along
 from .drawing import (
     MUTED,
     SOIL,
@@ -39,6 +40,8 @@ from .drawing import (
     hatch_look,
     hatch_outline,
     hatch_segments,
+    linetype_pattern,
+    linetype_text,
 )
 from .shapes import (
     Anchor,
@@ -685,13 +688,27 @@ class _Lowering:
 
     def polygon(self, it: Polygon, layer: str, out: list) -> None:
         self.closed(it, polyline(it.points, closed=True), layer, out)
+        if it.points:
+            s = self.d.style(it, self.theme, state=self.state)
+            self.gap_text(it, (*it.points, it.points[0]), s, layer, out)
 
     def polyline(self, it: Polyline, layer: str, out: list) -> None:
-        out.append(
-            self.path(
-                it, polyline(it.points), layer, self.d.style(it, self.theme, state=self.state)
-            )
-        )
+        s = self.d.style(it, self.theme, state=self.state)
+        out.append(self.path(it, polyline(it.points), layer, s))
+        self.gap_text(it, it.points, s, layer, out)
+
+    def gap_text(self, it, points, s: Style, layer: str, out: list) -> None:
+        """The text of a line type such as ``FENCE`` (``linetype_text``), in each gap along
+        the line, in its stroke; a DXF file has it in the line type instead."""
+        if not (s.linetype and s.stroke and not s.pattern):
+            return
+        found = linetype_text(s.linetype)
+        width = s.width if s.width is not None else self.sw
+        if found is None or width <= 0:
+            return
+        text, size = found
+        for x, y, turn in gap_stations(points, linetype_pattern(s.linetype), width):
+            out.append(self.text(x, y, text, size * width, s.stroke, "middle", turn, layer, it))
 
     def curve(self, it: Curve, layer: str, out: list) -> None:
         p = [(float(x), float(y)) for x, y in it.points]
@@ -708,6 +725,7 @@ class _Lowering:
         s = self.d.style(it, self.theme, state=self.state)
         segs = (("M", float(it.x1), float(it.y1)), ("L", float(it.x2), float(it.y2)))
         out.append(self.path(it, segs, layer, s, element=("line", it.x1, it.y1, it.x2, it.y2)))
+        self.gap_text(it, ((it.x1, it.y1), (it.x2, it.y2)), s, layer, out)
         if it.arrow:
             width = s.width if s.width is not None else self.sw
             for head in arrowheads(it, max(width * 6, self.d.font * 0.6)):
@@ -856,6 +874,54 @@ class _Lowering:
              line_spacing=LINE_SPACING) -> TextOp:  # fmt: skip
         rows = tuple(baselines(value, size, valign=valign, line_spacing=line_spacing))
         return TextOp(x, y, value, rows, size, color or "#000000", anchor, rotate, layer, source)
+
+
+def gap_stations(
+    points, pattern: tuple[float, ...], width: float
+) -> list[tuple[float, float, float]]:
+    """Where a line type's text goes along a line: the middle of the first gap of each repeat
+    of ``pattern`` (in multiples of ``width``) that the line holds whole, as x, y and the
+    text's turn (counter-clockwise, as ``Text.rotate``), kept upright.
+
+    Parameters
+    ----------
+    points
+        The line's points in order, two or more.
+    pattern
+        The line type's repeat, as ``linetype_pattern`` gives it.
+    width
+        The line's width.
+
+    Returns
+    -------
+    list[tuple[float, float, float]]
+        Each text's center and turn.
+
+    Examples
+    --------
+    >>> gap_stations([(0, 0), (100, 0)], (24.0, -8.0), 1.0)
+    [(28.0, 0.0, 0.0), (60.0, 0.0, 0.0), (92.0, 0.0, 0.0)]
+    """
+    gaps = [i for i, v in enumerate(pattern) if v < 0]
+    if not gaps or len(points) < 2:
+        return []
+    first = gaps[0]
+    repeat = sum(abs(v) for v in pattern) * width
+    half = abs(pattern[first]) * width / 2
+    middle = sum(abs(v) for v in pattern[:first]) * width + half
+    total = line_length(points)
+    out = []
+    n = 0
+    while middle + n * repeat + half <= total:
+        (x, y), heading = point_along(points, middle + n * repeat)
+        turn = -heading % 360  # page degrees run clockwise, a text's turn counter-clockwise
+        if 90 < turn <= 270:  # upright, never upside down
+            turn -= 180
+        elif turn > 270:
+            turn -= 360
+        out.append((round(x, 9) + 0.0, round(y, 9) + 0.0, turn + 0.0))  # no float dust
+        n += 1
+    return out
 
 
 def _hide(op):
