@@ -1,0 +1,27 @@
+{#-
+  The theme's page content (zensical_ui partials/content.html), with one addition: a release
+  post (a blog post with highlights in its front matter) shows its release card, the picture
+  it shares as, under its title. The card is drawn by scripts/docs_cards.py into
+  blog/images/cards/<slug>.png; the blog's lists show it too (partials/post.html).
+-#}
+{% include "partials/actions.html" %}
+{% if "<h1" not in page.content %}
+  <h1>{{ page.title | d(config.site_name, true)}}</h1>
+{% endif %}
+{% set meta = page.meta if page and page.meta else {} %}
+{% if meta.highlights and meta.slug and page.url and page.url[:5] == "blog/" %}
+  {% set card %}
+    <p class="md-post__card">
+      <img src="{{ ('blog/images/cards/' ~ meta.slug ~ '.png') | url }}" width="1200"
+           height="630" style="display: block; width: 100%; height: auto; border-radius: 0.3rem"
+           alt="Release card: {{ page.title | striptags | e }}. {{ meta.description | e }}">
+    </p>
+  {% endset %}
+  {{ page.content | replace("</h1>", "</h1>" ~ card) | safe }}
+{% else %}
+  {{ page.content }}
+{% endif %}
+{% include "partials/tags.html" %}
+{% include "partials/source-file.html" %}
+{% include "partials/feedback.html" %}
+{% include "partials/comments.html" %}
