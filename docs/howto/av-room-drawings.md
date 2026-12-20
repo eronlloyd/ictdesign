@@ -104,3 +104,80 @@ Room,Name,Type,Area (m²),Ceiling (mm),Seats,Occupant load (people),Displays
 ![A room schedule with one row for Training 2.110: type, area, ceiling, seats, occupant load and displays](images/av-room-schedule.svg)
 
 Every value from practice or a standard is pending validation (#411).
+
+## Seat blocks, speaker grids and posts as arrays
+
+A lecture hall's seats, a grid of ceiling speakers or the posts of a fence are one symbol placed
+many times. [`draw.arrays`](../reference/draw/arrays.md) places a `Component` as one array
+(a `Group` of `Use`s), so SVG writes the symbol once and DXF inserts its block once per item,
+and every item carries its own tag. `rows` lays out a seat block, straight or curved about the
+front, with aisles and theater row letters (no I or O); `grid` places a ceiling grid; `along`
+repeats a symbol along a path:
+
+```pycon
+>>> from ictdesign.draw import Circle, Component, Drawing, Line, Rect, Text
+>>> from ictdesign.draw.arrays import along, grid, rows
+>>> chair = Component(
+...     "chair",
+...     (
+...         Rect(-230, -200, 460, 400, fill="#ffffff", stroke="#555555", width=20),
+...         Rect(-230, 150, 460, 80, fill="#555555", stroke="#555555", width=20),
+...     ),
+... )
+>>> speaker = Component(
+...     "ceiling-speaker",
+...     (
+...         Circle(0, 0, 150, fill="#ffffff", stroke="#1f5fa8", width=25),
+...         Line(-100, -100, 100, 100, stroke="#1f5fa8", width=20),
+...         Line(-100, 100, 100, -100, stroke="#1f5fa8", width=20),
+...     ),
+... )
+>>> post = Component("post", (Circle(0, 0, 80, fill="#333333"),))
+>>> hall = rows(
+...     chair,
+...     (2930, 3000),
+...     [10, 10, 11, 11, 12, 12],
+...     seat_mm=560,
+...     row_mm=950,
+...     aisles={5: 1100},
+...     radius_mm=12000,
+...     layer="av/seating",
+... )
+>>> ceiling = grid(
+...     speaker, (1500, 1500), cols=4, rows=3, dx=3200, dy=3000, prefix="SPK-", layer="av/audio"
+... )
+>>> rail = along(post, [(0, 9500), (12000, 9500)], spacing_mm=1500, prefix="P")
+>>> len(hall.items), hall.items[0].meta.id, hall.items[-1].meta.id
+(66, 'A1', 'F12')
+>>> [u.meta.id for u in ceiling.items][-2:], len(rail.items)
+(['SPK-11', 'SPK-12'], 9)
+>>> d = (
+...     Drawing(title="Lecture hall arrays")
+...     .add(
+...         Rect(0, 0, 12000, 10000, stroke="#000000", width=40),
+...         hall,
+...         ceiling,
+...         rail,
+...         *(Text(u.transform.e, u.transform.f - 260, u.meta.id, 160) for u in ceiling.items),
+...         *(
+...             Text(u.transform.e - 500, u.transform.f, u.meta.id[0], 220, color="#555555")
+...             for u in hall.items
+...             if u.meta.id[1:] == "1"
+...         ),
+...         Text(
+...             6000,
+...             10600,
+...             "66 seats in six curved rows (A to F), 12 ceiling speakers, 9 rail posts",
+...             300,
+...         ),
+...     )
+...     .fit(400)
+... )
+
+```
+
+<!-- output: d as av-arrays.svg -->
+![A lecture hall with six curved rows of seats split by an aisle, a 4 by 3 grid of tagged ceiling speakers over them, and a row of rail posts along the back wall](images/av-arrays.svg)
+
+Each seat's tag is its `Meta` id, row letter and number from the left, so a seating chart, a
+schedule or a page can name it.

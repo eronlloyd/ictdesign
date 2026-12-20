@@ -332,6 +332,7 @@ nav = [
     { "Drawings" = [
       "reference/draw/index.md",
       { "draw.anchors" = "reference/draw/anchors.md" },
+      { "draw.arrays" = "reference/draw/arrays.md" },
       { "draw.assets" = "reference/draw/assets.md" },
       { "draw.chart" = "reference/draw/chart.md" },
       { "draw.cords" = "reference/draw/cords.md" },
