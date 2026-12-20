@@ -254,3 +254,44 @@ circuit's problems are numbered at the end of its row and listed below the table
 
 <!-- output: d as voltage-drop.svg -->
 ![A voltage drop schedule of three circuits, one with four problems listed in red](images/voltage-drop.svg)
+
+## Draw terminal strips and point-to-point wiring
+
+A wiring diagram shows where each conductor lands. [`schematic.wiring`](../reference/schematic/wiring.md)
+draws a `TerminalStrip` as numbered terminals under its name, each with what it is for, and a
+`Conductor` from one landing to another, in its insulation color round a dark core. Colors
+are IEC 60757 letter codes, from [`conductor_colors.toml`](../reference/data/conductor_colors.md):
+`RD`, `BK`, `WH/BU` for white with a blue stripe. Each end is labeled with the color and the
+AWG gauge, so a technician can land it without the rest of the sheet. `via_x` sets where a
+conductor turns, so runs stay apart, and `board` draws a panel or power supply round its
+strips:
+
+```pycon
+>>> from ictdesign.schematic import Schematic
+>>> from ictdesign.schematic.wiring import Conductor, TerminalStrip, board
+>>> d = Schematic("Door 101 wiring")
+>>> def strip(name, uses, at, **kw):
+...     return d.add(TerminalStrip(name, uses, **kw).anchor("nw").at(at))
+>>> ps = strip("TB-PS", ("+12V", "-12V", "+24V", "-24V"), (0, 0))
+>>> acp = strip("TB-ACP", ("RDR+", "RDR-", "D0", "D1", "DPS", "DPS"), (0, 50), first=11)
+>>> lock = strip("DR-101", ("LOCK+", "LOCK-", "DPS", "DPS"), (110, 0), side="west")
+>>> reader = strip("RDR-101", ("+12V", "GND", "D0", "D1"), (110, 50), side="west")
+>>> _ = board(d, "PS-1 lock power supply", [ps])
+>>> _ = board(d, "ACP-1 access control panel", [acp])
+>>> for i, (a, b, color, awg) in enumerate(
+...     [
+...         (ps.t1, lock.t1, "RD", 18),
+...         (ps.t2, lock.t2, "BK", 18),
+...         (acp.t15, lock.t3, "WH/BU", 22),
+...         (acp.t16, lock.t4, "BU", 22),
+...     ]
+... ):
+...     _ = d.add(Conductor(a, b, color, awg, via_x=60 + 4 * i))
+>>> for i, (n, color) in enumerate(zip((11, 12, 13, 14), ("RD", "BK", "GN", "WH"))):
+...     _ = d.add(Conductor(acp.terminal(n), reader.terminal(i + 1), color, 22, via_x=84 - 4 * i))
+>>> acp.t11, reader.t1
+((16.0, 56.75), (110.0, 56.75))
+```
+
+<!-- output: d as door-wiring.svg -->
+![A door wiring diagram: a lock power supply's +12V and -12V landing on the lock's terminals in red and black 18 AWG, an access control panel's door position terminals wired in white with a blue stripe and blue, and its reader terminals wired to the reader in red, black, green and white 22 AWG, every end labeled with its color and gauge](images/door-wiring.svg)

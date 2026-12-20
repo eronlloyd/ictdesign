@@ -54,6 +54,7 @@ from functools import cache
 from .._compat import keywords
 from ..data import rows
 from ..errors import ICTDesignError
+from ..precision import within
 
 __all__ = ["ConductorError", "COPPER_ALPHA_PER_C", "STRANDINGS", "Material", "Size",
            "Conductor", "materials", "material", "sizes", "size", "conductor", "parse",
@@ -489,7 +490,7 @@ def size_for_drop(current_a: float, length_m: float, max_drop_v: float,
             drop = current_a * loop_ohm(c, length_m, temperature_c=temperature_c)
         except ConductorError:
             continue  # no resistance for this size in this material and stranding
-        if drop <= max_drop_v + 1e-9:
+        if within(drop, max_drop_v):
             return c
     raise ConductorError(
         f"No {system} conductor holds {current_a:g} A over {length_m:g} m within "

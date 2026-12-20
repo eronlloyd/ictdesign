@@ -134,13 +134,10 @@ class Fiber:
             ends = [_slope_model(self.s0_max_ps_per_nm2_km, l0, nm) for l0 in self.lambda0_nm]
             lo = min([*ends, 0.0]) if lo is None else lo
             hi = max([*ends, 0.0]) if hi is None else hi
-        if lo is None and hi is None:
-            return None
-        if lo is None:  # a maximum only (G.654.A to D)
-            lo = min(0.0, hi)
-        if hi is None:
-            hi = lo
-        return (lo, hi)
+        if lo is None:
+            # a maximum only (G.654.A to D), or neither
+            return None if hi is None else (min(0.0, hi), hi)
+        return (lo, lo if hi is None else hi)
 
     def max_dispersion_ps_per_nm_km(self, nm: float) -> float | None:
         """The largest dispersion magnitude allowed at ``nm``: the worst case for a link."""

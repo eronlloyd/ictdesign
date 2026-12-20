@@ -739,6 +739,10 @@ ten check jobs, and the runners take only so many at a time, so a push that isn'
 delays every other pull request's checks. Merging the base into all open pull requests after
 each merge restarts every check and can stall the queue for hours. During a wave:
 
+- **Open new pull requests as drafts.** CI and the docs site build skip a draft, so it takes
+  no runner time. Leave it a draft until whoever posts the merge order asks for it; batches of
+  about five are marked ready for review as earlier ones merge, and marking one ready runs its
+  checks. Pull requests already open stay as they are.
 - **Push only to fix something.** Push to an open pull request only for a real conflict with
   its base or a real red check, never to bring it up to date. Checks are not strict: a pull
   request that is green and has no conflict can merge as it is.
