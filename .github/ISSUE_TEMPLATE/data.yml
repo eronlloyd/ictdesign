@@ -24,3 +24,10 @@ body:
         please don't paste a standard's text or tables.
     validations:
       required: true
+  - type: checkboxes
+    id: claim
+    attributes:
+      label: Working on it
+      options:
+        - label: I'd like to open the pull request for this myself.
+          required: false

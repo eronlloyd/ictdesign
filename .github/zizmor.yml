@@ -1,0 +1,6 @@
+rules:
+  cache-poisoning:
+    ignore:
+      # CI publishes nothing; the uv cache only speeds up its tests. Jobs that publish (Docs,
+      # Release) turn the cache off.
+      - ci.yml
