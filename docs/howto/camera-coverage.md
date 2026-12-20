@@ -1,3 +1,8 @@
+---
+index: 250
+summary: "cameras chosen by their DORI distances, mounted and placed on the plan, coverage checked past a screen and drawn in bands, the light and the recorder's storage checked, and the camera schedule."
+---
+
 # Cover a lobby with cameras
 
 [`security`](../reference/security/index.md) works out video surveillance the way the rest of

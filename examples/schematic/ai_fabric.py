@@ -14,7 +14,7 @@ Helios included), and PDFs of them when ``ictdesign[pdf]`` is installed.
 
 The switch and cable counts match NVIDIA's published tables, which ``tests/test_rail.py``
 checks. The rack placement and the XDR optics' fibers are assumptions (see
-``data/optics.toml``), and two generations are provisional (``data/superpods.toml``).
+``data/transceivers.toml``), and two generations are provisional (``data/superpods.toml``).
 """
 
 import sys
@@ -30,7 +30,7 @@ from ictdesign.schematic.models import from_fiber_runs, from_topology
 
 NOTES = [
     "After NVIDIA's DGX SuperPOD reference architecture: switch and cable counts as it "
-    "publishes them; rack placement and optics as data/optics.toml states.",
+    "publishes them; rack placement and optics as data/transceivers.toml states.",
     "Fibers lit: transmit and receive, 8 per 4-lane port; each port's MPO-12 holds 12.",
 ]
 

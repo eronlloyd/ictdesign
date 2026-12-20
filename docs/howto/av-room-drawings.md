@@ -1,3 +1,8 @@
+---
+index: 390
+summary: "the room plan with seats, tables, displays, devices and the viewing area, the seating chart, the display wall's elevation, and the room schedule."
+---
+
 # Draw an A/V room's plan, seating chart, elevation and schedule
 
 [`av.drawings`](../reference/av/drawings.md) draws the room sheets of an A/V design from the

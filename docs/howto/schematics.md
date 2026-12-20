@@ -1,3 +1,8 @@
+---
+index: 190
+summary: "a feeder from the utility to rack PDUs, with branches, a symbol of your own and a routed link."
+---
+
 # Draw a single line diagram
 
 This recipe draws a small power single line with

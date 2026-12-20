@@ -1,0 +1,155 @@
+{
+  "sheet": "av-transports",
+  "title": "A/V signal transports and their reach",
+  "revision": 1,
+  "pages": 1,
+  "version": "0.5.3",
+  "year": "2026",
+  "creator": "Drawn with ictdesign.dev 0.5.3",
+  "rights": "© 2026 ictdesign.dev · CC BY 4.0",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "sources": [
+    "ictdesign.dev planning values typical of each transport's specification and maker guidance (data/av_transport.toml); cable labels after ANSI/AVIXA F501.01, by reference"
+  ],
+  "verify": [
+    "the transport reaches in av_transport (#411)"
+  ],
+  "tables": [
+    {
+      "name": "transports",
+      "title": "A/V signal transports and their longest run",
+      "fields": [
+        {
+          "name": "transport",
+          "label": "Transport",
+          "unit": ""
+        },
+        {
+          "name": "signal",
+          "label": "Signal",
+          "unit": ""
+        },
+        {
+          "name": "medium",
+          "label": "Medium",
+          "unit": ""
+        },
+        {
+          "name": "max_length_m",
+          "label": "Longest run",
+          "unit": "m"
+        }
+      ],
+      "items": [
+        {
+          "id": "hdmi-passive",
+          "path": "av-transports/hdmi-passive",
+          "transport": "HDMI cable, passive",
+          "signal": "hdmi",
+          "medium": "copper",
+          "max_length_m": 5.0,
+          "source": "ictdesign.dev planning value for passive high speed HDMI cable at 4K (18 Gbit/s), typical of maker guidance; not from the HDMI specification text; needs validation (#411)"
+        },
+        {
+          "id": "hdmi-aoc",
+          "path": "av-transports/hdmi-aoc",
+          "transport": "HDMI active optical cable",
+          "signal": "hdmi",
+          "medium": "fiber",
+          "max_length_m": 50.0,
+          "source": "ictdesign.dev planning value typical of maker data for HDMI active optical cables; use the maker's length; needs validation (#411)"
+        },
+        {
+          "id": "displayport-passive",
+          "path": "av-transports/displayport-passive",
+          "transport": "DisplayPort cable, passive",
+          "signal": "displayport",
+          "medium": "copper",
+          "max_length_m": 3.0,
+          "source": "ictdesign.dev planning value for passive DisplayPort cable at HBR3 rates, typical of maker guidance; needs validation (#411)"
+        },
+        {
+          "id": "hdbaset",
+          "path": "av-transports/hdbaset",
+          "transport": "HDBaseT over category 6A",
+          "signal": "hdbaset",
+          "medium": "twisted pair",
+          "max_length_m": 100.0,
+          "source": "HDBaseT Alliance specification reach of 100 m over category cable, as the Alliance publishes it; extenders vary; needs validation (#411)"
+        },
+        {
+          "id": "hdbaset-class-b",
+          "path": "av-transports/hdbaset-class-b",
+          "transport": "HDBaseT, class B extender",
+          "signal": "hdbaset",
+          "medium": "twisted pair",
+          "max_length_m": 70.0,
+          "source": "ictdesign.dev planning value for reduced-reach (class B) HDBaseT extenders at 1080p, typical of maker data; needs validation (#411)"
+        },
+        {
+          "id": "sdi-3g",
+          "path": "av-transports/sdi-3g",
+          "transport": "3G-SDI over coax",
+          "signal": "sdi",
+          "medium": "coax",
+          "max_length_m": 100.0,
+          "source": "ictdesign.dev planning value for 3G-SDI over RG6-class coax, typical of maker cable data under SMPTE ST 424; needs validation (#411)"
+        },
+        {
+          "id": "usb-2",
+          "path": "av-transports/usb-2",
+          "transport": "USB 2.0 cable, passive",
+          "signal": "usb",
+          "medium": "copper",
+          "max_length_m": 5.0,
+          "source": "USB 2.0 passive cable length commonly given as 5 m; ictdesign.dev planning value; needs validation (#411)"
+        },
+        {
+          "id": "usb-3",
+          "path": "av-transports/usb-3",
+          "transport": "USB 3 cable, passive",
+          "signal": "usb",
+          "medium": "copper",
+          "max_length_m": 3.0,
+          "source": "ictdesign.dev planning value for passive USB 3 cable, typical of maker guidance; needs validation (#411)"
+        },
+        {
+          "id": "line-audio",
+          "path": "av-transports/line-audio",
+          "transport": "Balanced line-level audio cable",
+          "signal": "line-audio",
+          "medium": "copper",
+          "max_length_m": 300.0,
+          "source": "ictdesign.dev design-practice value for balanced line-level audio runs; needs validation (#411)"
+        },
+        {
+          "id": "mic-audio",
+          "path": "av-transports/mic-audio",
+          "transport": "Balanced microphone cable",
+          "signal": "mic-audio",
+          "medium": "copper",
+          "max_length_m": 100.0,
+          "source": "ictdesign.dev design-practice value for balanced microphone-level runs; needs validation (#411)"
+        },
+        {
+          "id": "ethernet-copper",
+          "path": "av-transports/ethernet-copper",
+          "transport": "Ethernet over category cable",
+          "signal": "ethernet",
+          "medium": "twisted pair",
+          "max_length_m": 100.0,
+          "source": "100 m channel for twisted-pair Ethernet (IEEE 802.3 BASE-T, as ANSI/TIA-568.2-D channels are built); carries Dante, AES67, AV over IP and control; needs validation (#411)"
+        },
+        {
+          "id": "rs232",
+          "path": "av-transports/rs232",
+          "transport": "RS-232 control cable",
+          "signal": "rs232",
+          "medium": "copper",
+          "max_length_m": 15.0,
+          "source": "ictdesign.dev planning value commonly given for RS-232 at 19.2 kbit/s; needs validation (#411)"
+        }
+      ]
+    }
+  ]
+}

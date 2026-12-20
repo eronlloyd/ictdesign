@@ -1,3 +1,8 @@
+---
+index: 360
+summary: "web, email and sheet-to-sheet links in SVG and PDF, a sheet index that jumps to its sheets, and bubbles that jump to their views."
+---
+
 # Put links in drawings and drawing sets
 
 A drawing read on a screen can do what paper can't: a section bubble on a plan can take you to
