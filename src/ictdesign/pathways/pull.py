@@ -465,10 +465,10 @@ def pull(label: str, lines: Sequence[CableLine], inner_mm: float | None,
         forward = tensions(run.sections, weight, run.friction, w)
         backward = tensions([s.reversed() for s in reversed(run.sections)], weight,
                             run.friction, w)  # fmt: skip
-    limits = [line.max_swbp_n_per_m for line in lines if line.max_swbp_n_per_m is not None]
-    radii = [line.min_bend_radius_mm for line in lines if line.min_bend_radius_mm is not None]
+    swbp = [n for line in lines if (n := line.max_swbp_n_per_m) is not None]
+    radii = [r for line in lines if (r := line.min_bend_radius_mm) is not None]
     return PullResult(label, count, weight, w, jam, forward, backward, allowable, derated,
-                      swbp_factor(lines, w), min(limits) if limits else None,
+                      swbp_factor(lines, w), min(swbp) if swbp else None,
                       max(radii) if radii else None)  # fmt: skip
 
 

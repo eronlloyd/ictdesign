@@ -85,7 +85,8 @@ def _address_type(addr: ipaddress.IPv4Address | ipaddress.IPv6Address) -> str:
     return "Special-purpose"
 
 
-def _binary(addr: ipaddress.IPv4Address) -> str:
+def _binary(addr: ipaddress.IPv4Address | ipaddress.IPv6Address) -> str:
+    # only IPv4 addresses are written in binary; the callers check
     bits = f"{int(addr):032b}"
     return ".".join(bits[i : i + 8] for i in range(0, 32, 8))
 

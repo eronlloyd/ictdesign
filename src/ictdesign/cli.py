@@ -26,6 +26,7 @@ import sys
 import tempfile
 import tomllib
 from pathlib import Path
+from typing import Any
 
 from . import __version__
 
@@ -222,8 +223,8 @@ def cmd_channel(args, out, err, stdin) -> int:
     problems = [p.message for p in ch.problems()]
     for p in problems:
         err.write(f"{args.file}: {p}\n")
-    data = {"name": ch.name, "length_m": round(ch.length_m, 3), "problems": problems,
-            "loss": []}  # fmt: skip
+    data: dict[str, Any] = {"name": ch.name, "length_m": round(ch.length_m, 3),
+                            "problems": problems, "loss": []}  # fmt: skip
     lines = [f"{ch.name or 'Channel'}: {ch.length_m:g} m"]
     for nm in waves:
         rows = ch.loss(int(nm))
@@ -323,7 +324,9 @@ def cmd_grid(args, out, err, stdin) -> int:
     from .optical import grid
 
     if args.kind == "cwdm":
-        chans = [{"n": i, "nm": nm} for i, nm in enumerate(grid.cwdm_channels(), 1)]
+        chans: list[dict[str, float]] = [
+            {"n": i, "nm": nm} for i, nm in enumerate(grid.cwdm_channels(), 1)
+        ]
         text = _table([(c["n"], c["nm"]) for c in chans], ("Channel", "nm"))
         _emit(out, {"grid": "cwdm", "channels": chans}, args.json, text)
         return PASS
