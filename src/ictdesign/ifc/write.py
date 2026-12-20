@@ -317,6 +317,7 @@ class _Writer:
         typed = types[el.type_key].predefined if el.type_key else ""
         if el.predefined and typed in ("", "NOTDEFINED"):  # else the type says it (OJT001)
             kw["PredefinedType"] = el.predefined
+        kw.update(dict(el.attributes))
         if el.ifc_class == "IfcSpatialZone":
             kw["LongName"] = el.description or None
             kw.pop("Description", None)

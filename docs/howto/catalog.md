@@ -1,3 +1,8 @@
+---
+index: 30
+summary: "part numbers, spec sheets, channel kits and a PDF catalog from a list of SKUs."
+---
+
 # Generate a cable assembly catalog
 
 This guide turns a list of SKUs into a catalog: a spec sheet per assembly, a sheet per
