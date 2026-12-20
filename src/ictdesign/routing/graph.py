@@ -62,7 +62,7 @@ from ..spaces.keys import rack_key
 from ..spaces.rack_views import frame
 from ..spaces.routes import drops
 
-ALGORITHM_VERSION = 2  # bumped whenever the same layout would give a different graph or route
+ALGORITHM_VERSION = 3  # bumped whenever the same layout would give a different graph or route
 
 Point3i = tuple[int, int, int]
 
