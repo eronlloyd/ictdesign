@@ -8,6 +8,7 @@ from operator import attrgetter
 
 from .._compat import keywords
 from ..errors import ICTDesignError
+from ..precision import COINCIDENT_MM
 from .shapes import (
     Arc,
     Circle,
@@ -795,7 +796,7 @@ def _clip(a: float, b: float, cuts: list[tuple[float, float]]) -> list[tuple[flo
             if hi < q:
                 nxt.append((hi, q))
         parts = nxt
-    return [(p, q) for p, q in parts if q - p > 1e-6]
+    return [(p, q) for p, q in parts if q - p > COINCIDENT_MM]
 
 
 def earth_strokes(e: Earth) -> list[tuple[float, float, float, float]]:
@@ -862,7 +863,7 @@ def earth_pieces(e: Earth) -> list[tuple[float, float, float, float]]:
             nxt += [(x, y, w, top - y), (x, bottom, w, y + h - bottom),
                     (x, top, max(hx, x) - x, bottom - top),
                     (right, top, x + w - right, bottom - top)]  # fmt: skip
-        pieces = [pc for pc in nxt if pc[2] > 1e-6 and pc[3] > 1e-6]
+        pieces = [pc for pc in nxt if pc[2] > COINCIDENT_MM and pc[3] > COINCIDENT_MM]
     return pieces
 
 

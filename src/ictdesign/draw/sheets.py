@@ -1129,7 +1129,10 @@ def clip(it, box: Box) -> list:
     x, y, w, h = box
 
     def inside(px, py):
-        return x - 1e-6 <= px <= x + w + 1e-6 and y - 1e-6 <= py <= y + h + 1e-6
+        return (
+            x - COINCIDENT_MM <= px <= x + w + COINCIDENT_MM
+            and y - COINCIDENT_MM <= py <= y + h + COINCIDENT_MM
+        )
 
     if isinstance(it, Line):
         seg = _segment((it.x1, it.y1), (it.x2, it.y2), box)
@@ -1145,7 +1148,7 @@ def clip(it, box: Box) -> list:
         out, run = [], []
         for p, q in itertools.pairwise(it.points):
             seg = _segment(p, q, box)
-            if seg and run and math.dist(run[-1], seg[0]) < 1e-6:
+            if seg and run and math.dist(run[-1], seg[0]) < COINCIDENT_MM:
                 run.append(seg[1])
             else:
                 if len(run) > 1:
@@ -2134,7 +2137,7 @@ class SheetSet:
                 k = t.scale_factor
                 if isinstance(it, Text) and it.text.strip():
                     size = it.size * k
-                    if size < self.min_text_mm - 1e-6:
+                    if size < self.min_text_mm - COINCIDENT_MM:
                         small += 1
                         smallest = min(smallest, size)
                 elif isinstance(it, (Line, Polyline, Rect, Polygon, Circle, Arc)):
@@ -2142,7 +2145,7 @@ class SheetSet:
                     if s.stroke is None:
                         continue
                     wdt = (s.width if s.width is not None else page.stroke) * k
-                    if 0 < wdt < self.min_line_mm - 1e-6:
+                    if 0 < wdt < self.min_line_mm - COINCIDENT_MM:
                         thin += 1
                         thinnest = min(thinnest, wdt)
                     if self.pens is not None and wdt > 0 and not self.pens.on_table(wdt):
