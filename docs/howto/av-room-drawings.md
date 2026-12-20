@@ -76,14 +76,17 @@ companion seats, and counts them under the room:
 `elevation` draws the front wall (or the wall named) from inside the room: its openings, each
 display on it with the height of its image's bottom and the image's size, and the seated and
 standing eye heights that [`av.display.check`](../reference/av/display.md) measures viewing
-angles from, and the devices on the room side of the wall with their tops dimensioned:
+angles from, and the devices on the room side of the wall with their tops dimensioned. The
+display's mount and backbox are drawn dashed behind it, and with a control panel on the wall the
+forward reach range is shaded, from [`draw.elevations`](../reference/draw/elevations.md), the
+same elevation view the security door elevations use:
 
 ```pycon
 >>> d = elevation(room, [screen], devices=devices)
 ```
 
 <!-- output: d as av-room-elevation.svg -->
-![The north wall from inside the room: the display's image as a blue rectangle with its width, height and the 1220 mm height of its bottom dimensioned, the 2700 mm ceiling, dashed red lines at the seated and standing eye heights, control panel CP-1 with its top at 1220 mm and backbox BB-1 with its top at 520 mm](images/av-room-elevation.svg)
+![The north wall from inside the room: the display's image as a blue rectangle with its width, height and the 1220 mm height of its bottom dimensioned, the 2700 mm ceiling, dashed red lines at the seated and standing eye heights, control panel CP-1 with its top at 1220 mm and backbox BB-1 with its top at 520 mm, the display's mount and backbox dashed behind its image, and the forward reach range from 380 to 1220 mm shaded green](images/av-room-elevation.svg)
 
 ## The room schedule
 
