@@ -73,6 +73,38 @@ per_adapter = 2
 source = "US Conec MMC brochure: 2-port MMC adapter for an MPO (SC) cutout; 12, 16 and 24 fiber variants (cutout as the SC footprint, Senko 13.0 × 9.5 mm)"
 
 [[connector]]
+slug = "cs"
+name = "CS (three to a quad LC footprint)"
+netbox_type = "cs"
+shape = "rect"
+width_mm = 9.5
+height_mm = 26.0
+positions = 2
+per_adapter = 3
+source = "CS adapter in the SC duplex / LC quad footprint: 3 channels, 6 fibers, panel cutout 26.0 × 9.5 mm (Senko CS SC/LC footprint adapter data sheet)"
+
+[[connector]]
+slug = "mdc"
+name = "MDC (three to an LC duplex footprint)"
+netbox_type = "mdc"
+shape = "rect"
+width_mm = 9.5
+height_mm = 13.0
+positions = 2
+per_adapter = 3
+source = "3-port MDC adapter in the duplex LC panel cutout (US Conec MDC brochure; Fujikura MDC adapters); LC duplex cutout 13.0 × 9.5 mm (Senko SN/SC/LC footprint adapter data sheet)"
+
+[[connector]]
+slug = "e2000"
+name = "E2000 simplex adapter, SC footprint"
+netbox_type = "lsh"
+shape = "rect"
+width_mm = 9.5
+height_mm = 13.0
+positions = 1
+source = "E2000 (LSH) simplex adapters share the SC simplex cutout (Telegärtner, cover for SC or E2000 adaptor cutout); SC simplex cutout 13.0 × 9.5 mm (Senko SN/SC/LC footprint adapter data sheet)"
+
+[[connector]]
 slug = "f"
 name = "F bulkhead"
 netbox_type = "f"

@@ -1,0 +1,87 @@
+# Verification items for A/V systems, after the phases and the practice of ANSI/AVIXA
+# D402.02 (Audiovisual Systems Performance Verification; formerly ANSI/INFOCOMM 10:2013). Read
+# by ictdesign.av.verify.
+#
+# [[phase]]: the phases a verification checklist runs in, in order (slug, name, and the
+# prefix its item numbers take).
+#
+# [[item]]: an on-site item every checklist for a room carries: its phase, category, the
+# design element it applies to (applies: room, display, device, seating), and its wording.
+# The wording is ictdesign.dev's own; the standard's reference verification items and their
+# text are not reproduced here. A project takes its item list from the standard and its own
+# requirements.
+#
+# Every value here is pending validation (#411).
+
+[[phase]]
+slug = "pre-integration"
+prefix = "PRE"
+name = "Pre-integration"
+source = "ANSI/AVIXA D402.02 verification phases; ictdesign.dev naming; needs validation (#411)"
+
+[[phase]]
+slug = "systems-integration"
+prefix = "SYS"
+name = "Systems integration"
+source = "ANSI/AVIXA D402.02 verification phases; ictdesign.dev naming; needs validation (#411)"
+
+[[phase]]
+slug = "post-integration"
+prefix = "POST"
+name = "Post-integration"
+source = "ANSI/AVIXA D402.02 verification phases; ictdesign.dev naming; needs validation (#411)"
+
+[[phase]]
+slug = "closeout"
+prefix = "CLOSE"
+name = "Closeout"
+source = "ANSI/AVIXA D402.02 verification phases; ictdesign.dev naming; needs validation (#411)"
+
+[[item]]
+phase = "pre-integration"
+category = "Room"
+applies = "room"
+text = "Room finishes, lighting and furniture are in place as drawn."
+source = "ictdesign.dev wording after D402.02 practice; needs validation (#411)"
+
+[[item]]
+phase = "pre-integration"
+category = "Infrastructure"
+applies = "device"
+text = "Backbox, floor box or mounting for {name} is in place at the drawn height and position."
+source = "ictdesign.dev wording after D402.02 practice; needs validation (#411)"
+
+[[item]]
+phase = "systems-integration"
+category = "Video"
+applies = "display"
+text = "{name}: image size, mounting height and position measured against the drawings."
+source = "ictdesign.dev wording after D402.02 practice; needs validation (#411)"
+
+[[item]]
+phase = "post-integration"
+category = "Video"
+applies = "display"
+text = "{name}: image read from the farthest and the most off-axis seat."
+source = "ictdesign.dev wording after D402.02 practice; needs validation (#411)"
+
+[[item]]
+phase = "post-integration"
+category = "Accessibility"
+applies = "device"
+text = "{name}: operable parts reached from a wheelchair, within the drawn reach range."
+source = "ictdesign.dev wording after D402.02 practice and 2010 ADA Standards 308; needs validation (#411)"
+
+[[item]]
+phase = "post-integration"
+category = "Accessibility"
+applies = "seating"
+text = "Wheelchair spaces, companion seats and assistive listening receivers counted against the drawings."
+source = "ictdesign.dev wording after D402.02 practice and 2010 ADA Standards 221 and 219; needs validation (#411)"
+
+[[item]]
+phase = "closeout"
+category = "Documentation"
+applies = "room"
+text = "As-built drawings, cable schedule and labels handed over and matched to the installation."
+source = "ictdesign.dev wording after D402.02 practice and ANSI/AVIXA F501.01; needs validation (#411)"

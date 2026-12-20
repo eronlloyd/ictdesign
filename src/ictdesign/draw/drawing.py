@@ -8,6 +8,7 @@ from operator import attrgetter
 
 from .._compat import keywords
 from ..errors import ICTDesignError
+from ..precision import COINCIDENT_MM
 from .shapes import (
     Arc,
     Circle,
@@ -126,6 +127,7 @@ DISCIPLINE_LAYERS: dict[str, dict[str, Layer]] = {
         "security/access": Layer(1, label="Access control"),
         "security/video": Layer(1, label="Video surveillance"),
         "security/intrusion": Layer(1, label="Intrusion detection"),
+        "security/perimeter": Layer(1, label="Perimeter"),
     },
 }
 _AFTER = "cabling"  # the standard layer the discipline layers stack above
@@ -327,6 +329,41 @@ def linetype_pattern(name: str) -> tuple[float, ...]:
         raise DrawingError(
             f"No line type {name!r}; use one of {', '.join(_linetypes())}."
         ) from None
+
+
+@functools.cache
+def _linetype_texts() -> dict[str, tuple[str, float]]:
+    from ..data import rows
+
+    return {r["name"]: (r["text"], float(r["text_size"]))
+            for r in rows("linetypes", "linetype") if r.get("text")}  # fmt: skip
+
+
+def linetype_text(name: str) -> tuple[str, float] | None:
+    """The text a line type draws in each of its gaps, and its height in multiples of the
+    line's width; None for a line type of dashes alone. A fence is an X in each gap, a
+    detection zone's boundary DZ: DXF writes them as complex line types, SVG and PDF as text
+    along the line (``draw.lower``).
+
+    Parameters
+    ----------
+    name
+        A line type from ``linetypes()``.
+
+    Returns
+    -------
+    tuple[str, float] | None
+        The text and its height, or None.
+
+    Examples
+    --------
+    >>> linetype_text("fence")
+    ('X', 4.0)
+    >>> linetype_text("center") is None
+    True
+    """
+    linetype_pattern(name)  # an unknown name is an error, not None
+    return _linetype_texts().get(name.upper())
 
 
 def dash_pattern(s: Style, width: float, stroke: float) -> tuple[float, ...]:
@@ -759,7 +796,7 @@ def _clip(a: float, b: float, cuts: list[tuple[float, float]]) -> list[tuple[flo
             if hi < q:
                 nxt.append((hi, q))
         parts = nxt
-    return [(p, q) for p, q in parts if q - p > 1e-6]
+    return [(p, q) for p, q in parts if q - p > COINCIDENT_MM]
 
 
 def earth_strokes(e: Earth) -> list[tuple[float, float, float, float]]:
@@ -826,7 +863,7 @@ def earth_pieces(e: Earth) -> list[tuple[float, float, float, float]]:
             nxt += [(x, y, w, top - y), (x, bottom, w, y + h - bottom),
                     (x, top, max(hx, x) - x, bottom - top),
                     (right, top, x + w - right, bottom - top)]  # fmt: skip
-        pieces = [pc for pc in nxt if pc[2] > 1e-6 and pc[3] > 1e-6]
+        pieces = [pc for pc in nxt if pc[2] > COINCIDENT_MM and pc[3] > COINCIDENT_MM]
     return pieces
 
 

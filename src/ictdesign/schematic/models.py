@@ -92,7 +92,7 @@ from .telecom import Link, PatchPanel, Room, Route, SpliceClosure, Switch, media
 
 __all__ = ["from_rack_power", "from_dc_plant", "from_fmp", "from_ups", "from_circuits",
            "from_poe", "from_channel", "from_bonding", "from_backbone", "from_topology",
-           "from_fiber_runs", "from_plant"]  # fmt: skip
+           "from_fiber_runs", "from_plant", "from_av_signal"]  # fmt: skip
 
 CHECKS = "checks"
 
@@ -1557,3 +1557,6 @@ class _Note:
 
     def __init__(self, message: str):
         self.message = message
+
+
+from .av import from_av_signal  # noqa: E402 (schematic.av imports this module's _Marks lazily)

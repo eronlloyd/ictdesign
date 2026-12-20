@@ -8,6 +8,15 @@
     "letter": "9f40b244b7322725b6cf82ab23defd2a97ca1d046245f9ffe5b0a7605c48b43c",
     "a4": "f43a008b59f7b62b1c64d7d8e9d54ad24fd6188a4375ef47984c1be91e69b5ee"
   },
+  "av-transports": {
+    "wide": "e752807a053622873618e6ebdd949c0fda4544ae03177036bb47ea6912a1c0a4",
+    "letter": "f7ed2ef57b66525117b404d8a8fce9f6fd3606d5f0a1fc0adbcaab4d11fa90cd",
+    "a4": "3c2e1db093ce2ef9db2d52e7b59e65702591f6092f5bb3e7691db29df31327f3"
+  },
+  "av-transports/hdmi-passive": {
+    "letter": "e539694e9db79172d75352cabfc3cdd17f70df2f7e79c9a0a1e7e4ae6bd9376c",
+    "a4": "d54a39ac98d6998e0a0c5e37539b740a9cc35526b71f519817d2927c48e85bbf"
+  },
   "bend-radius": {
     "wide": "c69ed76d51370ace952dcbed9128f7de6e06a6e1d981dd236c13bb8624d3d5b6",
     "letter": "b18f4d4046aff36efe70c46d7025abc2899eed6e10d8e378d5c66114adf9b272",
@@ -104,6 +113,15 @@
   "connector-types/lc": {
     "letter": "a6fd2a3f1f2fd179e5b17f50caf1365500cecca7aa9d2634abdd381936cf4d40",
     "a4": "3f33828da75054b3554b5e4f626ff54b2b0fd5c3d3ffc4eecd10e7ce2541dc0a"
+  },
+  "connector-variants": {
+    "wide": "75203b5b38e56039aaf69d7415fa70be1f1577786e591e05fc7185b93108f76b",
+    "letter": "7a1465037676ae028f9997f72a4986e576b7cdf4ee49a9e517521cb4fe177541",
+    "a4": "0768af169f13503627756cd954fffe138e5d7dacbd5879a2d1364c270a987fe7"
+  },
+  "connector-variants/color-smf-upc": {
+    "letter": "e08301693779f727de078610efa4ec403db86d6229ba6c4f4982b680389417f5",
+    "a4": "66610e8f8a9bbd0c67fb2c9ad3996788f051b8004fd042942ff2471583fca8f7"
   },
   "copper-certification": {
     "wide": "293138a50e0ea32b809ff35e7ed359813a42cdea9341a51311fd7843589f0075",
@@ -259,13 +277,13 @@
     "a4": "3c9da74eb88b65da91b8fd501778c11c4ac00b4c15e8c48cf4164a630793f9b1"
   },
   "fiber-reach": {
-    "wide": "3bbe581eff45c882a2b9835cde8e39653b45ef1a476a5c8e372dc152aa60597f",
-    "letter": "d38732cce26215c36abc927130db7589b3ee2cc4a621231eeacc5e10f6f557c6",
-    "a4": "8bdeb5b6982f5b3aeec8a6b338db70afe311173a4c5c282955ef8a53e9d259dc"
+    "wide": "ddb2471ed75e81237e3eacd2beed80132e0f5c082fb6d32c520ebd2de7835108",
+    "letter": "93456a0bae6b64385432d18f088cc58d1e3a11f121338cb01aa36685dfb0940a",
+    "a4": "7d345fbe38eb686f1d76c0f4911878214856f2fbf77aafb2d8d43d79794770f9"
   },
   "fiber-reach/10gbase-sr": {
-    "letter": "f86f2db6d5ad2cc3aacbf45d10873efbe5ba589e32c6f7c22b65a20578a67106",
-    "a4": "ceedc72a8ec95b2e7fad87d3f398bec53c91f4836ef83221a6de0d978c2ce428"
+    "letter": "545d36f7bc827fd1924ae4323acebac80baa5bc29d41eccdd42c8245e73d74bf",
+    "a4": "c332ca82eeaee0c755d2b2bdf29090d1a6d3b38f59125cddcc62fd73c96f7f66"
   },
   "horizontal-cabling": {
     "wide": "11105fa58010694f1cfd9ad0b5ed0487602e71d5ee5ff48a267e3b2c9facf273",
@@ -459,6 +477,15 @@
     "letter": "235bdbe65de85cd81482a06f3bb2c577b05250d125d6a4f859384ae25b7f782e",
     "a4": "cf09f250431dafc3d08d9f2f8cd6822282a7cbdd5ee2feed8ac984c273d60598"
   },
+  "room-acoustics": {
+    "wide": "61d8201e6b33345138986ba69fae73b39ebfd3f73af68e7dcfdacf2f94e6a090",
+    "letter": "70e1cc5c805e3c4a62a8bc56566c6c32a36c2509e0d759b01476238e028827a3",
+    "a4": "dbc35e6240917d5721c944d6180956201e6ede41cba748b53c45c84fee71e673"
+  },
+  "room-acoustics/huddle": {
+    "letter": "d5c04ddb69e731ff30b36ba6cb26bb369a2ab6899c2308b97a9b63d6d47848ee",
+    "a4": "07d039f36cbbf2fc4a2e149e87ed2d9aed3013196219f9951f10fc03dc02a563"
+  },
   "seating-and-access": {
     "wide": "5448fa7c621bc97bc9c0e4d97592dbf93e851831b45f14760b07e8b2c74552f2",
     "letter": "aa56b7de3faf4013a2ee9d89ee13cd5d4d9e6c60020dc7c8867c0804387dfe04",
@@ -476,6 +503,15 @@
   "spe-and-podl/class-0": {
     "letter": "a2b546fe74767f9af28e2f9176fbb90f2c0928225b87673803ce1b979efbaf2d",
     "a4": "8c5d0440ce8c633de44160bfdea85173b8863b1cebf62ac3b8746610e422f713"
+  },
+  "speaker-lines": {
+    "wide": "c8e4babc7f887ae842f35041ab8b019c530c1b1ac01f9149e14469c283066e9c",
+    "letter": "918aa19f6e6a75a8d19ce265bc4dec79f0280769f55ca7e0280003cc176cb9a9",
+    "a4": "7e68d8da8799e7836b109a8160f42303ecbd60d010ba740ec7066b36f638f94a"
+  },
+  "speaker-lines/70v-18-awg": {
+    "letter": "811447cb6390fe9f63d1aac64419fea74311f5488733a0b528621ef8690f01bf",
+    "a4": "76f13d1728b9b03e695a45b92e7327876c9a4fe8b8ec95d9293ea994e144f41c"
   },
   "split-plans": {
     "wide": "82a9b58c6c44d97a50c2ac42a4ff227237c1eef9717781a77b409509b66cc5f0",
@@ -514,13 +550,13 @@
     "a4": "428ba8b030192b0bbe7c7d3cf5bbab88a1c3c5e0197895e3c276405c0a25219c"
   },
   "transceiver-names": {
-    "wide": "7da2acc2d6b83af9e748845ea3801faff5171e8b7f595a49297a64e4306cafd2",
-    "letter": "d09ddd7d54cefc92c34c8f09a52e4715905e1ff14484d6bff7097868630aba60",
-    "a4": "b1accce85667426d4253e8662690ad00ca7bdf9675297394e4d6af5dccd3a7a2"
+    "wide": "558d45004b38ca47990db8219cf89574dd327e37f2a4bcc5c7374232dc64b3cc",
+    "letter": "fc3cfbbc728b6f68e03630c6458b6d7a4a730b178a1c511a10bb01616674e5a0",
+    "a4": "80adf3ac79ea32fa1a05855f71e536ca847b540dd36f861d045b1b88f5fb3e54"
   },
   "transceiver-names/10gbase-sr": {
-    "letter": "cbdfbc92f62cd59dbf5cdd16f8fd59ab6fa6646452ed8f2964bf705a3b17cd7f",
-    "a4": "d774f1f8e12b67e60672215ea4a57029e31062548d338ec60230cbcf9d2e780a"
+    "letter": "8c002cb9f1355662db5332d527cf18c3ed5755cab208ff2a07adf60ba69f5758",
+    "a4": "e0e2bdf1cdf7021a747945c0a631615e359260d2a5e77cfd2d4acc3a7e603757"
   },
   "tray-fill-and-spans": {
     "wide": "49ee68198de90127aabcdba76b04283dfd1afb5fd05def07fd55f95f45c88635",
