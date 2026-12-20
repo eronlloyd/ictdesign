@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 
 from .. import data
 from ..cabling.cables import CableLine, FillError
+from ..precision import at_least, within
 from ..units import in_to_mm, lb_per_ft_to_kg_per_m
 from .conduit import fill_limit
 from .sizes import TRADE_SIZES
@@ -116,7 +117,7 @@ TIE_SPACING_RANGE_MM = (in_to_mm(4), in_to_mm(120))
 
 
 def _check(value: float, what: str, low: float, high: float) -> None:
-    if not (math.isfinite(value) and low - 1e-9 <= value <= high + 1e-9):
+    if not (math.isfinite(value) and (at_least(value, low) and within(value, high))):
         raise FillError(f"The {what} must be between {low:g} and {high:g} mm.")
 
 
@@ -294,7 +295,7 @@ class DuctFill:
 
     @property
     def passes(self) -> bool:
-        return self.fill_pct <= self.limit_pct + 1e-7
+        return within(self.fill_pct, self.limit_pct)
 
     @property
     def contents(self) -> str:
@@ -387,7 +388,7 @@ class DuctBankResult:
 
     @property
     def spacing_ok(self) -> bool:
-        return self.widest_bar_gap_mm <= self.inp.rebar.max_spacing_mm + 1e-9
+        return within(self.widest_bar_gap_mm, self.inp.rebar.max_spacing_mm)
 
     @property
     def fill_passes(self) -> bool:
@@ -399,7 +400,7 @@ class DuctBankResult:
 
     @property
     def depth_passes(self) -> bool:
-        return self.inp.depth_mm is None or self.inp.depth_mm >= self.inp.required_depth_mm - 1e-9
+        return self.inp.depth_mm is None or at_least(self.inp.depth_mm, self.inp.required_depth_mm)
 
     @property
     def passes(self) -> bool:
@@ -447,7 +448,7 @@ def _pick(start: float, end: float, gaps: list[float], max_gap: float) -> list[f
         return [start]
     chosen, pos = [start], start
     candidates = sorted(g for g in gaps if start + 1e-9 < g < end - 1e-9) + [end]
-    while pos < end - 1e-9:
+    while not at_least(pos, end):
         reach = [c for c in candidates if pos < c <= pos + max_gap + 1e-9]
         pos = reach[-1] if reach else next(c for c in candidates if c > pos)
         chosen.append(pos)
@@ -525,7 +526,7 @@ def calculate(inp: DuctBankInput) -> DuctBankResult:
             for b in bars:
                 gap = (math.hypot(b.x_mm - d.cx_mm, b.y_mm - d.cy_mm) - d.outer_mm / 2
                        - bar.diameter_mm / 2)  # fmt: skip
-                if gap < MIN_BAR_CLEARANCE_MM - 1e-9:
+                if not at_least(gap, MIN_BAR_CLEARANCE_MM):
                     clashes.append(d.name)
                     break
     widest = 0.0

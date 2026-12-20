@@ -16,6 +16,7 @@ event's index in the design, or the measured event's index in its trace) and a `
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
+from ...precision import within
 from ...problems import Problem as BaseProblem
 from ...problems import Severity
 from .. import testing
@@ -243,7 +244,7 @@ def compare(
                 problems.append(_problem("missing", f"{where}: not in the trace", e.position_m,
                                         (i,), sev))  # fmt: skip
             continue
-        if loss > e.loss_db + 1e-9:
+        if not within(loss, e.loss_db):
             problems.append(_problem("loss", f"{where}: loses {loss:.2f} dB, over its "
                                     f"{e.loss_db:.2f} dB limit", e.position_m, (i,)))  # fmt: skip
         refl = max(
@@ -280,7 +281,7 @@ def compare(
         if ev.position_m is None:
             continue
         limit = _design_db_per_km(sections, ev.position_m)
-        if ev.slope_db_per_km and limit is not None and ev.slope_db_per_km > limit + 1e-9:
+        if ev.slope_db_per_km and limit is not None and not within(ev.slope_db_per_km, limit):
             problems.append(_problem("attenuation", f"the fiber before {ev.position_m:,.1f} m "
                                     f"loses {ev.slope_db_per_km:.3f} dB/km, over its "
                                     f"{limit:.3f} dB/km", ev.position_m, (ev.index,)))  # fmt: skip
