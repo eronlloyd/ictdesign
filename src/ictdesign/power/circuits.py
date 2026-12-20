@@ -63,6 +63,7 @@ from functools import cache
 from .._compat import keywords
 from ..data import by_slug, rows
 from ..errors import ICTDesignError
+from ..precision import at_least, within
 from .ampacity import Ampacity, AmpacityError, ampacity
 from .conductors import Conductor, loop_ohm
 
@@ -151,7 +152,7 @@ def protection_for(load_a: float, continuous: bool = True, *, edition: str = "20
         raise CircuitError("A current cannot be negative.")
     need = load_a * (_rules()["continuous-load-factor"] if continuous else 1)
     for a in standard_ratings(edition, fuse):
-        if a >= need - 1e-9:
+        if at_least(a, need):
             return a
     raise CircuitError(f"{need:g} A is over the largest standard rating.")
 
@@ -310,11 +311,11 @@ class Circuit:
         if a.protection_max_a is not None and f.amperage_a > a.protection_max_a:
             out.append(f"{f.name}: {c.text} may have at most {a.protection_max_a} A "
                        f"protection (NEC 240.4(D)), not {f.amperage_a:g} A.")  # fmt: skip
-        elif f.amperage_a > a.allowable_a + 1e-9:
+        elif not within(f.amperage_a, a.allowable_a):
             out.append(f"{f.name}: {c.text} carries {a.allowable_a:g} A here, under its "
                        f"{f.amperage_a:g} A protection (NEC 240.4).")  # fmt: skip
         need = current * (_rules()["continuous-load-factor"] if self.continuous else 1)
-        if need > a.allowable_a + 1e-9:
+        if not within(need, a.allowable_a):
             share = " (125 % of continuous)" if self.continuous else ""
             out.append(f"{f.name} needs {need:.2f} A{share}; {c.text} carries "
                        f"{a.allowable_a:g} A (NEC 210.19(A)).")  # fmt: skip
@@ -342,7 +343,7 @@ class Circuit:
                 f"{phase})."
             )
         drop_pct = 100 * drop / v
-        if drop_pct > limit + 1e-9:
+        if not within(drop_pct, limit):
             advice = "NEC 210.19 advises" if self.max_drop_pct is None else "the design allows"
             problems.append(f"{f.name} drops {drop_pct:.2f} % over {self.length_m:g} m of "
                             f"{self.conductor.text}; {advice} at most {limit:g} %.")  # fmt: skip
@@ -350,7 +351,7 @@ class Circuit:
         problems += failing
         end = v - drop
         for ld in self.loads:
-            if ld.min_v is not None and end < abs(ld.min_v) - 1e-9:
+            if ld.min_v is not None and not at_least(end, abs(ld.min_v)):
                 problems.append(f"{ld.name} gets {end:.2f} V at the far end; it needs at least "
                                 f"{abs(ld.min_v):g} V.")  # fmt: skip
         used_pct = round(100 * current / f.amperage_a, 1)

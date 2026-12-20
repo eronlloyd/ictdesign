@@ -1,0 +1,68 @@
+# Microphones for A/V rooms: generic microphone classes and how far each picks up a talker, and
+# the margin a sound reinforcement system keeps from feedback. Read by ictdesign.av.microphones.
+#
+# [[microphone]]: a generic microphone class: where it is mounted (mount: ceiling, table, body
+# or hand), its polar pattern, and how far it picks up a talker well: for a ceiling microphone
+# the included angle of its pickup cone (coverage_deg), for the others the farthest distance
+# from the capsule to the talker's mouth (reach_mm). These are planning values typical of maker
+# data sheets for each class, not a standard; a design takes the maker's coverage.
+#
+# [[rule]]: the feedback stability margin (fsm_db) the potential acoustic gain must keep over
+# the gain the room needs, and the talker's mouth height seated (talker_mm), for the gain
+# equations of sound system engineering practice (potential and needed acoustic gain).
+#
+# Every value here is pending validation (#411).
+
+[[microphone]]
+slug = "ceiling-array"
+name = "Ceiling array microphone"
+mount = "ceiling"
+pattern = "steered array"
+coverage_deg = 110
+source = "ictdesign.dev generic planning class, typical of maker coverage for steerable ceiling arrays; not a standard; use the maker's coverage; needs validation (#411)"
+
+[[microphone]]
+slug = "ceiling-pendant"
+name = "Hanging ceiling microphone"
+mount = "ceiling"
+pattern = "cardioid"
+coverage_deg = 90
+source = "ictdesign.dev generic planning class, typical of maker coverage for hanging cardioid microphones; not a standard; use the maker's coverage; needs validation (#411)"
+
+[[microphone]]
+slug = "boundary"
+name = "Table boundary microphone"
+mount = "table"
+pattern = "cardioid"
+reach_mm = 1200
+source = "ictdesign.dev generic planning class, typical of maker guidance for cardioid boundary microphones (about 1.2 m to a talker); not a standard; needs validation (#411)"
+
+[[microphone]]
+slug = "gooseneck"
+name = "Gooseneck microphone"
+mount = "table"
+pattern = "cardioid"
+reach_mm = 600
+source = "ictdesign.dev generic planning class, typical of maker guidance for lectern and delegate goosenecks; not a standard; needs validation (#411)"
+
+[[microphone]]
+slug = "lavalier"
+name = "Lavalier microphone"
+mount = "body"
+pattern = "omnidirectional"
+reach_mm = 250
+source = "ictdesign.dev generic planning class, typical of maker guidance for lavaliers worn on the chest; not a standard; needs validation (#411)"
+
+[[microphone]]
+slug = "handheld"
+name = "Handheld microphone"
+mount = "hand"
+pattern = "cardioid"
+reach_mm = 100
+source = "ictdesign.dev generic planning class, typical of maker guidance for handheld vocal microphones; not a standard; needs validation (#411)"
+
+[[rule]]
+slug = "default"
+fsm_db = 6
+talker_mm = 1200
+source = "Feedback stability margin of 6 dB and the potential and needed acoustic gain equations as sound system engineering practice uses them (Boner; Davis and Davis), cited by reference; seated mouth height an ictdesign.dev design default; needs validation (#411)"

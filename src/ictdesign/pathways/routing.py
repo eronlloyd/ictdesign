@@ -51,7 +51,8 @@ from typing import TYPE_CHECKING, Any
 from .._compat import keywords
 from ..cabling.cables import CableLine
 from ..errors import ICTDesignError
-from ..problems import Problem
+from ..precision import COINCIDENT_MM, snap, within
+from ..problems import Problem as BaseProblem
 from .components import _TRAY_FILL, SNAP_MM, VERTICAL_KINDS, Component, along, components
 from .components import fill as component_fill
 from .components import runs as joined_runs
@@ -59,8 +60,9 @@ from .components import runs as joined_runs
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
     from ..spaces.routes import Route
 
-__all__ = ["Cable", "CablePlan", "Lane", "LaneFill", "RoutedCable", "RoutingError",
-           "SegmentFill", "Stretch", "bend_radius", "fill_plan", "fit_bends",
+__all__ = ["Cable", "CablePlan", "Lane", "LaneFill", "Problem", "RoutedCable", "RoutingError",
+           "SegmentFill", "Stretch", "TRACE_LINES", "bend_radius", "cables_from_trace",
+           "fill_plan", "fit_bends",
            "route_cables"]  # fmt: skip
 
 DAM_PCT = 50.0  # a bundle deeper than this share of the tray's depth dams cables dropping out
@@ -69,6 +71,15 @@ STATUSES = ("ok", "dense", "over", "unsized")
 
 class RoutingError(ICTDesignError):
     """A cable that cannot be routed: an end that names no rack, or no route between them."""
+
+
+@dataclass(frozen=True, slots=True)
+class Problem(BaseProblem):
+    """A problem a cable plan found (``ictdesign.problems.Problem``), with the plan point it is
+    at (``at_mm``, x and y) when it is at one place, such as a fitting or a drop-out, so
+    ``fill_plan`` can mark it; None for a whole segment."""
+
+    at_mm: tuple[float, float] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -410,6 +421,75 @@ def route_cables(layout, cables: Sequence[Cable], *, standard: str = "tia",
     return CablePlan(tuple(routed), tuple(fills), tuple(problems), standard, labels)
 
 
+# The cable each kind of TRACE connection is routed as, by its schedule media, unless the
+# designer gives another (``cables_from_trace(..., lines=)``): only copper has a premises cable
+# type in data/cables.toml, so fiber, twinax and active optical connections need one given.
+TRACE_LINES = {"copper": "cat6a"}
+
+
+def cables_from_trace(doc, layout, *, lines: Mapping[str, CableLine] | None = None,
+                      slack_m: float = 0.0) -> list[Cable]:  # fmt: skip
+    """The ``Cable``s to route for a TRACE record's connections between two racks of a layout.
+
+    Each data connection (``cabling.trace.Trace``; the power plane is left out) whose ends are
+    in two different racks becomes a ``Cable`` named by its TRACE identifier (its ``label``,
+    else ``AD02-42:MPO1 / AD03-42:MPO1``), from the rack of its first A-end port to the rack
+    of its first B-end port. A rack of the record is found in the layout by its identifier
+    (``1DC.AD02``, or ``AD02`` within the space) as a rack's name, grid location, TIA-606
+    identifier or facility ID. What the cable is comes from the connection's media in the
+    schedule (``copper``, ``single-mode``, ``multimode``, ``twinax``, ``active optical``):
+    ``lines`` maps a media to its ``CableLine`` (one cable), over ``TRACE_LINES``, which has
+    only Category 6A for copper; a fiber connection with no line given is an error, as the
+    library has no premises fiber cable type to assume. Cords within one rack are skipped.
+
+    Parameters
+    ----------
+    doc
+        The TRACE record (``cabling.trace.Trace``).
+    layout
+        The floor layout with the record's racks placed.
+    lines
+        The ``CableLine`` for each media, over the defaults.
+    slack_m
+        The slack at each end of every cable, in meters.
+
+    Returns
+    -------
+    list[Cable]
+        The cables, in the record's order.
+    """
+    from ..cabling.trace import is_power, port
+
+    given = {m: CableLine.of(t, 1) for m, t in TRACE_LINES.items()} | dict(lines or {})
+    rack_of = {p.name: r.id for r in doc.racks for p in r.devices}
+    rows = doc.schedule()
+    out = []
+    for i, c in enumerate(doc.connections):
+        if is_power(c) or not c.a or not c.b:
+            continue
+        a, b = rack_of.get(port(c.a[0]).device), rack_of.get(port(c.b[0]).device)
+        if a is None or b is None or a == b:
+            continue
+        media = rows[i]["media"]
+        if media not in given:
+            raise RoutingError(f"Connection {rows[i]['id']} is {media or 'of unknown media'}: "
+                               f"pass lines={{{media or 'media'!r}: CableLine...}} to say what "
+                               "cable it is.")  # fmt: skip
+        out.append(Cable(rows[i]["id"], _trace_rack(layout, a), _trace_rack(layout, b),
+                         given[media], slack_m=slack_m))  # fmt: skip
+    return out
+
+
+def _trace_rack(layout, rack_id: str) -> int:
+    """The layout's rack for a TRACE rack identifier, with or without its space."""
+    try:
+        return _rack(layout, rack_id)
+    except RoutingError:
+        if "." not in rack_id:
+            raise
+        return _rack(layout, rack_id.rpartition(".")[2])
+
+
 def _problems(c: Component, stretches: tuple[Stretch, ...], standard: str,
               dense_pct: float | None) -> list[Problem]:  # fmt: skip
     """The fill problems of a segment: one for each lane (or the whole tray) at its fullest
@@ -586,7 +666,11 @@ def _bend_problems(routed: list[RoutedCable], parts: list[Component], layout,
         if radius is None:
             continue
         need = [(rc, *bend_radius(rc.cable.line)) for rc in rcs]
-        tight = [(rc, r, src) for rc, r, src in need if r is not None and r > radius + 1e-6]
+        tight = [
+            (rc, r, src)
+            for rc, r, src in need
+            if r is not None and not within(r, radius, COINCIDENT_MM)
+        ]
         if not tight:
             continue
         worst = max(tight, key=lambda t: t[1])
@@ -598,12 +682,14 @@ def _bend_problems(routed: list[RoutedCable], parts: list[Component], layout,
                            f"the {worst[1]:.0f} mm {worst[0].cable.name} needs: fit a bend "
                            "radius kit or a fitting of a larger radius.",
                            (key, *(rc.cable.name for rc, _, _ in tight)), "error",
-                           "; ".join(x for x in (worst[2], source) if x)))  # fmt: skip
+                           "; ".join(x for x in (worst[2], source) if x),
+                           _center(c)))  # fmt: skip
     ways = {w.name: w for w in layout.pathways}
     falls = {(c.mount, c.pathway) for c in parts if c.kind == "waterfall"}
     from ..spaces.keys import rack_key
 
     bare: dict[tuple[str, str], list[str]] = {}
+    where: dict[tuple[str, str], tuple[float, float]] = {}
     for rc in routed:
         for rack, pathway in ((rc.route.a, rc.drops[0]), (rc.route.b, rc.drops[1])):
             w = ways.get(pathway)
@@ -613,12 +699,26 @@ def _bend_problems(routed: list[RoutedCable], parts: list[Component], layout,
             rk = rack_key(layout, layout.racks[rack])
             if carrier in OPEN_TRAYS and (rk, pathway) not in falls:
                 bare.setdefault((rk, pathway), []).append(rc.cable.name)
+                x0, y0, x1, y1 = layout.racks[rack].box_mm
+                where[(rk, pathway)] = ((x0 + x1) / 2, (y0 + y1) / 2)
     for (rk, pathway), dropping in bare.items():
         out.append(Problem("drop", f"{', '.join(dropping)} drop out of {pathway} to "
                            f"{rk.removeprefix('rack:')} with no waterfall: fit one so the "
                            "cables do not bend over the tray's edge.", (pathway, *dropping),
-                           "warning"))  # fmt: skip
+                           "warning", "", where[(rk, pathway)]))  # fmt: skip
     return out
+
+
+def _center(c: Component) -> tuple[float, float]:
+    """A fitting's plan point: its center, where its arms meet."""
+    return (round(c.points[0][0], 1), round(c.points[0][1], 1))
+
+
+def _along(c: Component, t: float) -> tuple[float, float]:
+    """The plan point ``t`` mm along segment ``c`` from its first point."""
+    (x0, y0, _), (x1, y1, _) = c.points[:2]
+    ux, uy = _unit2((x0, y0), (x1, y1))
+    return (round(x0 + ux * t, 1), round(y0 + uy * t, 1))
 
 
 def _carrier_of(parts: list[Component], pathway: str) -> str:
@@ -682,7 +782,7 @@ def _dams(routed: list[RoutedCable], parts: list[Component], layout, spans,
         rk = rack_key(layout, layout.racks[rack]).removeprefix("rack:")
         for leaving, crossing, width in groups:
             depth = sum(rc.cable.line.area_total_mm2 for rc in crossing) / width
-            if depth <= c.depth_mm * dam_pct / 100 + 1e-9:
+            if within(depth, c.depth_mm * dam_pct / 100):
                 continue
             n_on = sum(rc.cable.line.count for rc in crossing)
             n_off = sum(rc.cable.line.count for rc in leaving)
@@ -694,7 +794,7 @@ def _dams(routed: list[RoutedCable], parts: list[Component], layout, spans,
                                "(a cable dam). Give them a lane on the drop's side, or route "
                                "the cables running past in another tray.",
                                (key, *sorted(rc.cable.name for rc in leaving)),
-                               "warning"))  # fmt: skip
+                               "warning", "", _along(c, t)))  # fmt: skip
     return out
 
 
@@ -721,25 +821,25 @@ def _stretches(
         here = [t for t in through if _covers(spans[(t.name, c.key)], mid)]
         names = tuple(t.name for t in here)
         if out and out[-1].cables == names:  # the same cables: one stretch
-            out[-1] = replace(out[-1], end_mm=round(t1, 3))
+            out[-1] = replace(out[-1], end_mm=snap(t1))
             continue
         if not here:
-            out.append(Stretch(round(t0, 3), round(t1, 3), (), 0, None, None, None, None, "ok"))
+            out.append(Stretch(snap(t0), snap(t1), (), 0, None, None, None, None, "ok"))
             continue
         count = sum(t.line.count for t in here)
         if lanes and c.carrier in _TRAY_FILL:
-            out.append(_laned(c, here, lanes, standard, dense_pct, round(t0, 3), round(t1, 3)))
+            out.append(_laned(c, here, lanes, standard, dense_pct, snap(t0), snap(t1)))
             continue
         result = component_fill(c, [t.line for t in here], standard=standard)
         if result is None:
-            out.append(Stretch(round(t0, 3), round(t1, 3), names, count, None, None, None,
+            out.append(Stretch(snap(t0), snap(t1), names, count, None, None, None,
                                None, "unsized"))  # fmt: skip
             continue
         dense = dense_pct if dense_pct is not None else getattr(result, "target_pct", None)
         pct = result.fill_pct
         status = ("over" if not result.passes else
-                  "dense" if dense is not None and pct > dense + 1e-9 else "ok")  # fmt: skip
-        out.append(Stretch(round(t0, 3), round(t1, 3), names, count, result, pct,
+                  "dense" if dense is not None and not within(pct, dense) else "ok")  # fmt: skip
+        out.append(Stretch(snap(t0), snap(t1), names, count, result, pct,
                            result.limit_pct, dense, status))  # fmt: skip
     return tuple(out)
 
@@ -766,7 +866,7 @@ def _laned(c: Component, here: list[Cable], lanes: Sequence[Lane], standard: str
         dense = dense_pct if dense_pct is not None else comp.target_pct
         pct = comp.fill_pct
         status = ("over" if not comp.passes else
-                  "dense" if dense is not None and pct > dense + 1e-9 else "ok")  # fmt: skip
+                  "dense" if dense is not None and not within(pct, dense) else "ok")  # fmt: skip
         fills.append(LaneFill(ln.name, w, tuple(t.name for t in ts),
                               sum(t.line.count for t in ts), pct, comp.limit_pct, dense,
                               status))  # fmt: skip
@@ -800,12 +900,12 @@ def _tag_at(a, b, w: float, h: float, taken: list) -> tuple[float, float]:
     return (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
 
 
+_KINDS = {"bend-radius": "Bend radius", "cable-dam": "Cable dam", "drop": "No waterfall"}
 FILL_COLORS = {"ok": "#2e7d32", "dense": "#e0a100", "over": "#c62828", "unsized": "#7a7a7a"}
 _NAMES = {"ok": "Within the target", "dense": "Dense: over the target", "over": "Over the limit",
           "unsized": "Not sized (wireway, J-hooks)"}  # fmt: skip
 
 
-@keywords("routes", "title")
 def _swept_routes(layout, plan: CablePlan) -> list:
     """The plan's cable routes with each corner swept as the cables turn in the fittings: round
     the tightest centerline radius among the layout's swept trays (a fitting's inside radius,
@@ -821,14 +921,21 @@ def _swept_routes(layout, plan: CablePlan) -> list:
     return [replace(c.route, points=swept(c.route.points, min(radii))) for c in plan.cables]
 
 
-def fill_plan(layout, plan: CablePlan, *, routes: bool = True, title: str | None = None):
+@keywords("routes", "title")
+def fill_plan(layout, plan: CablePlan, *, routes: bool = True, title: str | None = None,
+              markers: bool = True):  # fmt: skip
     """The floor plan (``spaces.floor.floor_plan``) with every stretch of tray that carries
     cables shaded by its fill (within the target, dense, over the limit, or not sized), each
     segment's fullest stretch tagged with its fill in percent, the routed cables drawn when
     ``routes`` is True, and a legend for the shading in an open corner. A tray with lanes is
     shaded lane by lane, with dashed dividers between its lanes, their names at its start,
-    and its tag naming its fullest lane."""
-    from ..draw import Line, Rect, Style, Text
+    and its tag naming its fullest lane.
+
+    With ``markers`` (the default), each problem found at one place (a bend tighter than its
+    cables, a cable dam, a drop with no waterfall: ``Problem.at_mm``) is marked there by a
+    numbered circle, red for an error and amber for a warning, its message as the circle's
+    tooltip, and listed by number under the legend. Fill problems are the shading itself."""
+    from ..draw import Circle, Line, Rect, Style, Text
     from ..draw.layout import open_corner
     from ..draw.text import text_width
     from ..spaces.floor import floor_plan
@@ -899,9 +1006,26 @@ def fill_plan(layout, plan: CablePlan, *, routes: bool = True, title: str | None
         d.add(Rect(cx - tw / 2, cy - th / 2, tw, th, rx=40, style=f"fill-{t.status}-tag",
                    title=title_))  # fmt: skip
         d.add(Text(cx, cy, text, 130, style="fill-label"))
+    marked = [p for p in plan.problems if markers and getattr(p, "at_mm", None) is not None]
+    notes = [f"{n} {_KINDS.get(p.kind, p.kind)}: {p.refs[0] if p.refs else ''}"
+             for n, p in enumerate(marked, 1)]  # fmt: skip
+    for status, color in (("error", FILL_COLORS["over"]), ("warning", FILL_COLORS["dense"])):
+        if not marked:
+            break
+        d.styles[f"marker-{status}"] = Style(fill="#ffffff", stroke=color, width=30.0,
+                                             layer="checks")  # fmt: skip
+    if marked:
+        d.styles["marker-label"] = Style(color="#1b1b1b", layer="checks")
+    for n, p in enumerate(marked, 1):
+        x, y = p.at_mm or (0.0, 0.0)  # always set: marked holds only problems with a place
+        d.add(Circle(x, y, 170, style=f"marker-{p.severity}", title=f"{n}: {p.message}"))
+        d.add(Text(x, y, str(n), 150, style="marker-label"))
     rows = [("Tray fill", None)] + [(_NAMES[k], k) for k in STATUSES]
-    lw = 600 + max(text_width(t, 150) for t, _ in rows)
-    lh = 300 + 420 * len(STATUSES)
+    lw = max(
+        600 + max(text_width(t, 150) for t, _ in rows),
+        max((text_width(t, 130) for t in notes), default=0.0),
+    )
+    lh = 300 + 420 * len(STATUSES) + (300 + 260 * len(notes) if notes else 0)
     d.fit(300)
     at = open_corner(d, lw, lh, gap=400)
     if at is None:  # no open corner: beside the plan, clear of it by its measured extent
@@ -914,4 +1038,10 @@ def fill_plan(layout, plan: CablePlan, *, routes: bool = True, title: str | None
         d.add(Rect(lx, ly, 440, 260, style=f"fill-{status}"))
         d.add(Text(lx + 600, ly + 130, _NAMES[status], 150, anchor="start", style="fill-label"))
         ly += 420
+    if notes:
+        d.add(Text(lx, ly + 80, "Problems", 160, anchor="start", style="fill-label"))
+        ly += 300
+        for text in notes:
+            d.add(Text(lx, ly + 100, text, 130, anchor="start", style="marker-label"))
+            ly += 260
     return d.fit(300)

@@ -238,3 +238,11 @@ def test_otdr_can_find_the_events_itself(shots):
     errors = [(p["kind"], round(p["position_m"])) for p in problems if p["severity"] == "error"]
     # The 3 m launch cord's connection is in the dead zone: analysis can't see it.
     assert errors == [("missing", 3), ("bend", 600)]
+
+
+def test_otdr_splitters_implies_analyze(shots):
+    argv = ("otdr", str(shots / "bent1310.sor"), str(shots / "bent1550.sor"),
+            "-c", str(shots / "link.toml"), "--json")  # fmt: skip
+    _, analyzed, _ = run(*argv, "--analyze")
+    _, split, _ = run(*argv, "--splitters")
+    assert json.loads(split) == json.loads(analyzed)  # no splitter here: the same events

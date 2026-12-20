@@ -44,6 +44,7 @@ from dataclasses import dataclass
 
 from .._compat import keywords
 from ..cabling.cables import CableLine, FillError
+from ..precision import within
 from ..units import STANDARD_GRAVITY, ft_to_m
 
 DEFAULT_FRICTION = 0.35  # with pulling lubricant
@@ -106,7 +107,11 @@ class Section:
         if self.kind in TURNS:
             if not (math.isfinite(self.angle_deg) and 0 < self.angle_deg <= MAX_BEND_DEG):
                 raise FillError(f"A bend must be more than 0 and at most {MAX_BEND_DEG:g} degrees.")
-        elif not (math.isfinite(self.length_m) and 0 < self.length_m <= MAX_LENGTH_M + 1e-9):
+        elif not (
+            math.isfinite(self.length_m)
+            and 0 < self.length_m
+            and within(self.length_m, MAX_LENGTH_M)
+        ):
             raise FillError(
                 f"A run section must be more than 0 and at most {MAX_LENGTH_M:g} m long."
             )
@@ -206,7 +211,7 @@ class BendCheck:
     @property
     def passes(self) -> bool | None:
         checks = [p for p in (self.swbp_pct, self.radius_pct) if p is not None]
-        return None if not checks else all(p <= 100 + 1e-7 for p in checks)
+        return None if not checks else all(within(p, 100) for p in checks)
 
 
 def swbp_factor(lines: Sequence[CableLine], w: float) -> float:
@@ -289,7 +294,7 @@ class PullResult:
 
     @property
     def best_is_forward(self) -> bool:
-        return self.forward_tension_n <= self.backward_tension_n + 1e-9
+        return within(self.forward_tension_n, self.backward_tension_n)
 
     @property
     def tension_n(self) -> float:
@@ -313,7 +318,7 @@ class PullResult:
     @property
     def passes(self) -> bool | None:
         pct = self.pct
-        return None if pct is None else pct <= 100 + 1e-7
+        return None if pct is None else within(pct, 100)
 
     @property
     def jam_risk(self) -> bool:
@@ -359,7 +364,7 @@ class PullResult:
     def passes_all(self) -> bool | None:
         """Tension, sidewall pressure and bend radius all within their limits."""
         u = self.utilization
-        return None if not u else all(p <= 100 + 1e-7 for p in u.values())
+        return None if not u else all(within(p, 100) for p in u.values())
 
 
 def correction_factor(lines: Sequence[CableLine], inner_mm: float) -> tuple[float, float | None]:
@@ -486,9 +491,9 @@ class PullSummary:
 
     @property
     def within_nec_bends(self) -> bool:
-        return self.run.bends_deg <= NEC_MAX_BENDS_DEG + 1e-9
+        return within(self.run.bends_deg, NEC_MAX_BENDS_DEG)
 
     @property
     def within_bicsi(self) -> bool:
-        return (self.run.bends_deg <= BICSI_MAX_BENDS_DEG + 1e-9
-                and self.run.length_m <= BICSI_MAX_LENGTH_M + 1e-9)  # fmt: skip
+        return (within(self.run.bends_deg, BICSI_MAX_BENDS_DEG)
+                and within(self.run.length_m, BICSI_MAX_LENGTH_M))  # fmt: skip

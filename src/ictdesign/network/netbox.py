@@ -66,7 +66,7 @@ MEDIA = {"mmf-om4": "mmf-om4", "mmf-om3": "mmf-om3", "smf": "smf", "cat6a": "cat
 class Cable:
     """One cable between two interfaces, ``(device, interface)`` at each end, with its NetBox
     cable type, the fabric it belongs to and, for fiber, its optic (a row of
-    ``data/optics.toml``)."""
+    ``data/transceivers.toml``)."""
 
     a: tuple[str, str]
     b: tuple[str, str]

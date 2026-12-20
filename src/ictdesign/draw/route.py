@@ -18,11 +18,12 @@ from bisect import bisect_left, bisect_right
 
 from .._compat import keywords
 from ..errors import ICTDesignError
+from ..precision import COINCIDENT_MM
 
 Point = tuple[float, float]
 Box = tuple[float, float, float, float]  # x, y, width, height
 _State = tuple[Point, tuple[int, int] | None]  # a point and the direction that reached it
-_EPS = 1e-6
+_EPS = COINCIDENT_MM
 
 
 def _inside(x: float, y: float, b: Box) -> bool:

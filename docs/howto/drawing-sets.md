@@ -1,3 +1,8 @@
+---
+index: 350
+summary: "paper sizes, standard scales, views, a title block with revisions, UDS sheet numbers, a cover sheet and index, and checks for what would print wrong."
+---
+
 # Put drawings on sheets as a construction set
 
 A plan, an elevation and a single line drawn by the library are drawings at full size. A
@@ -182,7 +187,7 @@ They print with the equipment's pen:
 >>> from ictdesign.draw import discipline_layers, standard_layers
 >>> from ictdesign.draw.pens import PenTable
 >>> list(standard_layers("spaces", "cabling", "security", "labels"))
-['spaces', 'cabling', 'security', 'security/doors', 'security/access', 'security/video', 'security/intrusion', 'labels']
+['spaces', 'cabling', 'security', 'security/doors', 'security/access', 'security/video', 'security/intrusion', 'security/perimeter', 'labels']
 >>> list(discipline_layers("av"))
 ['av', 'av/displays', 'av/audio', 'av/video', 'av/control', 'av/infrastructure']
 >>> PenTable.standard().for_layer("av/displays")
@@ -415,6 +420,53 @@ when it had to move. Each tag goes on the `labels` sublayer of the layer it anno
 
 <!-- output: doors as door-tags.svg -->
 ![Door and hardware set tags placed clear of a wall, with leaders](images/door-tags.svg)
+
+## Plan symbols and their legend
+
+A discipline draws its devices with a family of plan symbols from
+[`draw.families`](../reference/draw/families.md): `family("av")` for displays, projectors,
+screens, speakers, microphones, cameras, touch panels, schedulers, floor boxes, wall plates and
+backboxes, and `family("security")` for cameras, readers, keypads, locks, door position
+switches, request-to-exit devices, panels, power supplies and intrusion sensors. Each symbol
+is a component, written once and inserted for each device (an SVG `<use>`, a DXF block insert),
+on its discipline's layer, with a `Meta` that says what it is. `legend_entries` builds a legend
+of only the symbols the plan places, and a set's general sheet lists them too:
+
+```pycon
+>>> from ictdesign.draw import Drawing, Rect
+>>> from ictdesign.draw.families import family, legend_entries
+>>> from ictdesign.draw.sheets import Legend
+>>> sec = family("security")
+>>> lobby = Drawing(title="Lobby security devices").add(
+...     Rect(0, 0, 9000, 6000, stroke="#000", width=40),
+...     sec.place("camera-fixed", (400, 400), facing_deg=-35, tag="C1"),
+...     sec.place("camera-ptz", (4500, 3000), tag="C2"),
+...     sec.place("reader", (8600, 2200), tag="R1"),
+...     sec.place("rex", (8300, 3800), tag="RX1"),
+...     sec.place("door-position", (8800, 3000), tag="DC1"),
+...     sec.place("panel", (1000, 5500), tag="ACP-1"),
+...     sec.place("motion", (8500, 5600), facing_deg=135, tag="M1"),
+... )
+>>> sorted({u.layer for u in lobby.items[1:]})
+['security/access', 'security/doors', 'security/intrusion', 'security/video']
+>>> [text for _, text in legend_entries(lobby)]
+['Camera, fixed', 'Camera, pan-tilt-zoom', 'Card reader', 'Door position switch', 'Request-to-exit device', 'Access control panel', 'Motion sensor']
+>>> from ictdesign.draw.sheets import Project, Sheet, SheetSet, View
+>>> ss = SheetSet(Project("Example office"), [], paper="ARCH B", cover=False, index_number="")
+>>> view = View(lobby, ss.split(notes=True)[0], "1:50", "Lobby security plan", "1")
+>>> ss.sheets.append(
+...     Sheet("Y-101", "Security plan", [view], legend=Legend("Symbols", legend_entries(lobby)))
+... )
+>>> symbols_page = ss.pages()[0]
+
+```
+
+<!-- output: symbols_page as plan-symbols.svg -->
+![Sheet Y-101 with a lobby plan at 1:50: a fixed camera in a corner, a PTZ dome in the middle, a card reader, request-to-exit and door position switch at the door, an access control panel and a motion sensor, and a symbols legend in the notes column listing exactly those seven](images/plan-symbols.svg)
+
+The symbols are the library's own letter codes in outlines, not a standard's figures. An
+office with its own standard makes a `Family` of `FamilySymbol`s and passes it to
+`legend_entries(extra=...)`.
 
 ## Walls and door swings
 

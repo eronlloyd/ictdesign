@@ -1,3 +1,8 @@
+---
+index: 130
+summary: "installed traces checked against the design, event by event, with bends told from splices and both directions averaged, in Python or with `ictutils otdr`."
+---
+
 # Accept a fiber link from its OTDR traces
 
 An OTDR trace shows every connection, splice and bend along a fiber, where it is and what it
@@ -234,6 +239,22 @@ than three pulses can't be found at all, which is what a launch cord is for: thi
 ```pycon
 >>> [(p.kind, round(p.position_m)) for p in otdr.compare(found.apply(bent), link).problems]
 [('missing', 3), ('extra-event', 600)]
+```
+
+A fall of the end-of-fiber threshold (3 dB by default) ends the fiber, as an instrument's
+threshold says, so a trace through a passive optical network stops at its first splitter.
+Pass `splitters=True`, as an instrument's PON mode does, and such a fall ends the fiber only
+when the curve past it no longer falls as fiber does: a 1:8 splitter 2 km out, and the drop
+fiber on to 3.5 km.
+
+```pycon
+>>> pon = otdr.synthesize(
+...     [otdr.SyntheticEvent(2000.0, 10.5, name="1:8 splitter")], 3500.0, pulse_width_ns=100, seed=2
+... )
+>>> [round(e.position_m) for e in otdr.analyze(pon).events]
+[2000]
+>>> [(round(e.position_m), round(e.loss_db, 1)) for e in otdr.analyze(pon, splitters=True).events]
+[(2000, 10.5), (3500, 25.0)]
 ```
 
 A trace can also run out before the fiber does: far enough along, the backscatter sinks into

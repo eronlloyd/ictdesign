@@ -1,3 +1,8 @@
+---
+index: 120
+summary: "DWDM slots, filter narrowing, OSNR and latency (advanced)."
+---
+
 # Check a wavelength across a ROADM network
 
 This guide is for readers who know DWDM, and builds on the [tutorial](../intro/tutorial01.md).

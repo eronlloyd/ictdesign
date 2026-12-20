@@ -112,7 +112,7 @@ def ethernet_fabric(nodes: int, *, nodes_per_su: int, node_ports: int = 2, gbps:
     switch_ports
         The ports of each switch, counted at ``gbps``.
     optic
-        The optic on each link, a row of ``data/optics.toml``.
+        The optic on each link, a port of ``data/transceivers.toml``.
     media
         The fiber each link runs on.
     nodes_per_rack

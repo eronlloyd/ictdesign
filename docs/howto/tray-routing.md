@@ -1,3 +1,8 @@
+---
+index: 100
+summary: "each cable's route through the trays, the fill of every stretch, dense and overfilled trays found, the plan shaded by fill and a cable schedule."
+---
+
 # Route cables through a data hall's trays
 
 A tray sized for its average load can still be full in one place: where every trunk in a row
@@ -55,7 +60,7 @@ cabinet sends a bundle of 48 Category 6A cables to the MDA, with 3 m of slack at
 >>> plan = route_cables(lay, cables)
 >>> a1 = plan.cable("A1-MDA")
 >>> a1.segments, a1.fittings
-(('pathway:Row A:1', 'pathway:Spine:1'), ('fitting:Row A:v1+Spine:v0',))
+(('pathway:Row A:1', 'pathway:Spine:1'), ('fitting:Row A:v1+Spine:v0', 'fitting:Row A:v1+Spine:v0:reducer'))
 >>> a1.waterfalls, a1.length_m
 (('waterfall:A1:Row A', 'waterfall:MDA:Spine'), 17.8)
 ```
@@ -63,7 +68,9 @@ cabinet sends a bundle of 48 Category 6A cables to the MDA, with 3 m of slack at
 Each cable takes the shortest route through the trays, as
 [`spaces.routes`](../reference/spaces/routes.md) finds it, and lists the segments, fittings
 and waterfalls it passes by their keys. The same keys name those parts in the components
-list, the IFC model and NetBox.
+list, the IFC model and NetBox. Where the 12 in row meets the 18 in spine, the turn is a 12 in bend and
+a reducer on the spine (`...:reducer`), as NEMA VE 1 makes no reducing elbow, so each fitting's
+rails meet the runs on either side of it.
 
 ## The fill of every stretch
 
@@ -84,7 +91,7 @@ pathway:Spine:1 288 28.3% dense
 ...     print(p)
 warning (dense-fill): Row A (pathway:Row A:1) is 42.4% full from 3.9 to 8.8 m along it, over the 25% kept for the initial installation (TIA-569 / BICSI practice): route some of its 288 cables another way or use a wider tray.
 warning (dense-fill): Row B (pathway:Row B:1) is 42.4% full from 3.9 to 8.8 m along it, over the 25% kept for the initial installation (TIA-569 / BICSI practice): route some of its 288 cables another way or use a wider tray.
-warning (dense-fill): Spine (pathway:Spine:1) is 28.3% full from 0.0 to 1.5 m along it, over the 25% kept for the initial installation (TIA-569 / BICSI practice): route some of its 288 cables another way or use a wider tray.
+warning (dense-fill): Spine (pathway:Spine:1) is 28.3% full from 0.0 to 1.1 m along it, over the 25% kept for the initial installation (TIA-569 / BICSI practice): route some of its 288 cables another way or use a wider tray.
 ```
 
 A stretch over its fill limit is a `fill` error. One over the share kept for the initial
@@ -144,7 +151,7 @@ fiber, and every cabinet adds two outside plant fiber cables:
 >>> [(ln.name, round(ln.width_mm, 1), ln.count, f"{ln.fill_pct:.1f}%", ln.status) for ln in full.lanes]
 [('fiber', 150, 12, '6.8%', 'ok'), ('copper', 459.6, 288, '28.1%', 'dense')]
 >>> print(plan.problems[0])
-warning (dense-fill): Row A (pathway:Row A:1), lane copper, is 28.1% full from 3.9 to 8.7 m along it, over the 25% kept for the initial installation (TIA-569 / BICSI practice): route some of its 288 cables another way or use a wider lane.
+warning (dense-fill): Row A (pathway:Row A:1), lane copper, is 28.1% full from 3.9 to 8.2 m along it, over the 25% kept for the initial installation (TIA-569 / BICSI practice): route some of its 288 cables another way or use a wider lane.
 >>> d = fill_plan(wide, plan, title="Hall 1: fiber and copper lanes")
 ```
 
@@ -177,7 +184,7 @@ validation (pending). Supports go within 2 ft of each fitting and at most a span
 >>> from ictdesign.pathways.detail import counts, pathway_plan
 >>> d = pathway_plan(wide)
 >>> sorted(counts(d).items())
-[('bend', 2), ('rung', 71), ('splice', 4), ('support', 12), ('waterfall', 13)]
+[('bend', 2), ('reducer', 2), ('rung', 65), ('splice', 4), ('support', 10), ('waterfall', 13)]
 ```
 
 <!-- output: d as tray-pathways-detail.svg -->
@@ -282,6 +289,20 @@ its cables across the 360 from the five before it:
 warning (cable-dam): 72 cables drop out of Row A (pathway:Row A:1) to A6 across 360 cables running on past them, a bundle about 54 mm deep, over 50% of the 102 mm tray: the dropping cables pile up over it (a cable dam). Give them a lane on the drop's side, or route the cables running past in another tray.
 ```
 
+The fill plan marks each problem found at one place, such as a cable dam, a bend tighter than
+its cables or a drop with no waterfall, with a numbered circle (red for an error, amber for a
+warning, its message as the tooltip) and lists them under the legend; `markers=False` leaves
+them off:
+
+```pycon
+>>> [(p.kind, p.at_mm) for p in plan.problems if p.at_mm]
+[('cable-dam', (5100.0, 1865.0)), ('cable-dam', (5100.0, 5865.0))]
+>>> d = fill_plan(lay, plan, title="Hall 1: 72 cables a cabinet")
+```
+
+<!-- output: d as tray-fill-markers.svg -->
+![The hall's trays shaded by fill, over the limit in red along both rows, with an amber circle numbered 1 on Row A and 2 on Row B where the last cabinet's cables drop across the bundle, listed as cable dams under the legend](images/tray-fill-markers.svg)
+
 ## Supports
 
 [`pathways.components`](../reference/pathways/components.md) places supports under each
@@ -301,7 +322,7 @@ too far from a support. The plans ring them in red. Here a light fixture sits wh
 ```pycon
 >>> from ictdesign.pathways.components import check_supports
 >>> from ictdesign.spaces.floor import Keepout
->>> wide.floor.keepouts.append(Keepout("Light 1", rect(6600, 1400, 600, 150), "lighting", 3000, 3100))
+>>> wide.floor.keepouts.append(Keepout("Light 1", rect(6400, 1400, 600, 150), "lighting", 3000, 3100))
 >>> for p in check_supports(wide):
 ...     print(p)
 warning (support-clash): A hanger rod of pathway:Row A:1:support:3 runs through Light 1 (lighting): move the support along the tray or hang it from a bridge across.
@@ -310,6 +331,25 @@ warning (support-clash): A hanger rod of pathway:Row A:1:support:3 runs through 
 
 <!-- output: d as tray-supports.svg -->
 ![The hall's trays with a light fixture over Row A and the hanger rod through it ringed in red](images/tray-supports.svg)
+
+`support_loads` adds up what the routed cables weigh on each support: the tray from halfway
+to the support before it to halfway to the next, times the weight per meter of the cables in
+each stretch of it. It compares that with the tray's working load at its support span (NEMA
+VE 1, needs validation, pending) and warns of a support over it. The tray's own weight is not
+in the product data, so add it from the maker's. For the 72-cable plan above:
+
+```pycon
+>>> from ictdesign.pathways.components import support_loads
+>>> loads, over = support_loads(lay, plan)
+>>> worst = max(loads, key=lambda r: r.cable_kg)
+>>> worst.key, worst.tributary_m, worst.cable_kg, worst.rated_kg, round(worst.load_pct)
+('pathway:Row A:1:support:3', 2.133, 54.85, 272.2, 20)
+>>> over
+[]
+```
+
+Under a raised floor the supports are stands, and `check_supports` also warns of a stand
+that lands under a rack or on a perforated tile (`support-stand`), where it can't be set.
 
 ## Waterfalls at the cabinet front
 
@@ -432,6 +472,58 @@ joined port to port.
 >>> plan = route_cables(wide, cables)
 >>> plan.schedule()[0]
 {'cable': 'A1-MDA', 'from': 'A1', 'to': 'MDA', 'count': 48, 'pathways': 'Row A, Spine', 'length_m': 17.8, 'fullest_segment': 'pathway:Spine:1', 'fullest_pct': 28.3}
+```
+
+## Cables from a TRACE record
+
+A [TRACE record](../standards/trace-format.md) already lists every connection between the
+racks, so `cables_from_trace` turns its connections between two racks into cables to route,
+each named by its TRACE identifier. Racks are matched by their TIA-606 identifiers, here set
+as each cabinet's facility ID. What each cable is comes from its media: copper is Category 6A
+unless `lines` says otherwise, and fiber needs its cable given, as the library has no
+premises fiber type to assume:
+
+```pycon
+>>> import json
+>>> from ictdesign.cabling.trace import loads
+>>> from ictdesign.pathways.routing import cables_from_trace
+>>> for i, p in enumerate(wide.racks):
+...     p.facility_id = f"AA{i + 1:02d}"
+>>> doc = loads(
+...     json.dumps(
+...         {
+...             "trace": "1.0",
+...             "racks": [
+...                 {
+...                     "id": p.facility_id,
+...                     "rack_type": "generic-cabinet-42u-600x1070",
+...                     "devices": [
+...                         {
+...                             "name": f"FE-{p.rack.name}",
+...                             "device_type": "fiber-enclosure-1u",
+...                             "position": 42,
+...                         }
+...                     ],
+...                 }
+...                 for p in wide.racks
+...             ],
+...             "connections": [
+...                 {
+...                     "a": [f"FE-{p.rack.name} rear MPO 1"],
+...                     "b": [f"FE-MDA rear MPO {i + 1}"],
+...                     "assembly": "mpo12-trunk-om4-15m",
+...                 }
+...                 for i, p in enumerate(wide.racks[:3])
+...             ],
+...         }
+...     )
+... )
+>>> trunk = CableLine.custom(8.0, 1, label="OM4 trunk, 12F")
+>>> found = cables_from_trace(doc, wide, lines={"multimode": trunk}, slack_m=3)
+>>> [c.name for c in found]
+['AA01-42:MPO1 / AA13-42:MPO1', 'AA02-42:MPO1 / AA13-42:MPO2', 'AA03-42:MPO1 / AA13-42:MPO3']
+>>> route_cables(wide, found).cable(found[0].name).segments
+('pathway:Row A:1', 'pathway:Spine:1')
 ```
 
 ## Learn more
