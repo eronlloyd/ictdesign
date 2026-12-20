@@ -33,6 +33,8 @@ of parts with positions and ratings, checked against cited limits.
 * ``scheduling``: bookable rooms and frozen bookings checked for overlaps, capacity and
   hours, free time, iCalendar (RFC 5545) in and out, the scheduling panel beside the door,
   and the day's schedule, door card and utilization report, from ``data/av_scheduling.toml``
+* ``verify``: a room's verification checklist in the phases of ANSI/AVIXA D402.02, design
+  checks decided and on-site items to record, from ``data/av_verify.toml``
 * ``signal``: devices with ports by signal type, links checked for signal, direction,
   transport and length, what a source reaches, and cable labels for both ends, from
   ``data/av_transport.toml``

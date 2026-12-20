@@ -150,6 +150,8 @@ package covers.
   one part redrawn for a page to swap.
 - [Schedule a bookable A/V room](av-room-scheduling.md): bookings checked, free time, iCalendar, the
   scheduling panel beside the door, the door card and the utilization report.
+- [Verify an A/V room against its design](av-verification.md): the verification checklist in the
+  D402.02 phases, design checks decided first, site results recorded.
 <!-- how-to list: end -->
 
 More recipes are on the way:

@@ -31,6 +31,7 @@ devices, and the drawings they appear in.
 | Microphone pickup zones over the seats, the seats no microphone reaches, and gain before feedback | [`av.microphones`](../reference/av/microphones.md), from [`av_microphones.toml`](../reference/data/av_microphones.md) |
 | The seats each conference camera frames, windows in the picture, camera tilt and zoom close-ups | [`av.conferencing`](../reference/av/conferencing.md), from [`av_cameras.toml`](../reference/data/av_cameras.md) |
 | Bookable rooms and bookings, free time, iCalendar, the scheduling panel beside the door, the door card and the utilization report | [`av.scheduling`](../reference/av/scheduling.md), from [`av_scheduling.toml`](../reference/data/av_scheduling.md) |
+| A room's verification checklist in the D402.02 phases: design checks decided, on-site items to record | [`av.verify`](../reference/av/verify.md), from [`av_verify.toml`](../reference/data/av_verify.md) |
 | Devices with ports by signal type, links checked for signal, direction, transport and length, and cable labels for both ends | [`av.signal`](../reference/av/signal.md), from [`av_transport.toml`](../reference/data/av_transport.md) |
 | The head-end rack built from a signal graph, and the cable and device schedules | [`av.equipment`](../reference/av/equipment.md), from [`av_equipment.toml`](../reference/data/av_equipment.md) |
 | The PoE an A/V system draws from each network switch, its IP subnets and the system as NetBox objects | [`av.network`](../reference/av/network.md) |
@@ -73,6 +74,8 @@ editions are not modeled yet.
   camera frames, and the windows and mounting heights that spoil the picture.
 - [Schedule a bookable A/V room](../howto/av-room-scheduling.md): bookings checked,
   iCalendar, the panel beside the door and its door card.
+- [Verify an A/V room against its design](../howto/av-verification.md): the D402.02
+  checklist, design checks first.
 - [Check an A/V system's signal flow and label its cables](../howto/av-signal-flow.md): ports,
   links, transport lengths and cable labels.
 - [Draw an A/V system's riser, rack and schedules](../howto/av-racks-and-schedules.md): the

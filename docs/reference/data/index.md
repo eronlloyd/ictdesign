@@ -22,6 +22,7 @@ Every data file the library reads, generated from the TOML each time the documen
 | [`av_seating.toml`](av_seating.md) | layout, row_clearance, wheelchair_spaces, assistive_listening, sightline | 21 | provisional |
 | [`av_speakers.toml`](av_speakers.md) | speaker, overlap, target | 10 | provisional |
 | [`av_transport.toml`](av_transport.md) | transport, label | 13 | provisional |
+| [`av_verify.toml`](av_verify.md) | phase, item | 11 | provisional |
 | [`backbone.toml`](backbone.md) | limit | 4 |  |
 | [`bend_radius.toml`](bend_radius.md) | cable, fitting, rule | 14 |  |
 | [`bonding.toml`](bonding.md) | tbb_size, minimum, rule | 14 |  |
