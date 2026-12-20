@@ -81,7 +81,7 @@ to the decimals its unit calls for, read from the unit at the end of its name:
 ```pycon
 >>> from ictdesign.precision import fmt
 >>> fmt(3.14159, "loss_db"), fmt(-7.04, "rx_min_dbm"), fmt(1234.567, "length_m")
-('3.14 dB', '-7.0 dBm', '1234.57 m')
+('3.14 dB', '-7 dBm', '1234.57 m')
 ```
 
 These follow what the library's reports already show most often. They are provisional until

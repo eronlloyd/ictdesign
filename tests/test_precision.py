@@ -32,9 +32,10 @@ def test_reporting_precision_comes_from_the_unit_in_the_name():
     assert [P.decimals(n) for n in ("length_km", "length_m", "od_mm", "tension_n")] == [3, 2, 1, 0]
     assert P.decimals("ratio") == 2  # no unit: two decimals
     assert P.fmt(3.14159, "loss_db") == "3.14 dB"
-    assert P.fmt(-7.04, "rx_min_dbm") == "-7.0 dBm"
+    assert P.fmt(-7.04, "rx_min_dbm") == "-7 dBm"
     assert P.fmt(12.5, "angle_deg") == "12.5°"
-    assert P.fmt(2.0, "loss_db", unit=False) == "2.00"
+    assert P.fmt(2.0, "loss_db", unit=False) == "2"
+    assert P.fmt(-0.004, "loss_db") == "0 dB" and P.fmt(5200.0, "load_w") == "5200 W"
     assert (
         P.reported(-0.004, "loss_db") == 0.0
         and math.copysign(1, P.reported(-0.004, "loss_db")) == 1

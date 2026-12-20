@@ -42,7 +42,8 @@ DXF (ezdxf)               the full float             (none)
 **Reported.** A quantity shown to a person, in a problem message, a schedule or a reference
 sheet, is rounded to the decimals its unit calls for (``REPORT_DECIMALS``, read from the unit at
 the end of its name by ``decimals``): loss in dB to 0.01, power in dBm to 0.1, fill in percent to
-0.1, length in mm to 0.1, in m to 0.01, in km to 0.001. ``fmt`` writes it with its unit.
+0.1, length in mm to 0.1, in m to 0.01, in km to 0.001. ``fmt`` writes it with its unit,
+without trailing zeros.
 These follow what the library's reports already show most often; they are provisional until
 checked against what the cited standards report (#497).
 
@@ -147,8 +148,17 @@ def reported(value: float, name: str) -> float:
 
 def fmt(value: float, name: str, unit: bool = True) -> str:
     """``value`` written as a quantity named ``name`` is reported, with its unit after it
-    (``"3.14 dB"``) unless ``unit`` is false."""
+    (``"3.14 dB"``) unless ``unit`` is false. It is rounded to the decimals its unit calls for
+    and written without trailing zeros, so a computed value reads like the limit beside it.
+
+    >>> fmt(5200.0, "load_w"), fmt(160, "load_kw"), fmt(5.6364, "drop_pct"), fmt(0.4, "loss_db")
+    ('5200 W', '160 kW', '5.6 %', '0.4 dB')
+    """
     text = f"{reported(value, name):.{decimals(name)}f}"
+    if "." in text:
+        text = text.rstrip("0").rstrip(".")
+    if text == "-0":
+        text = "0"
     u = UNIT_TEXT.get(unit_of(name), "")
     if not unit or not u:
         return text
