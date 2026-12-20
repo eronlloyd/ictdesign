@@ -16,6 +16,32 @@ standard, clause and edition, or the data sheet, that the values came from.
 - **Test every row.** The test suite loads every file and checks every row's fields, so a
   typo fails a pull request.
 
+## Design resources: NVIDIA, AMD and OCP
+
+Standards set the rules; the platforms that AI data halls are built for set much of the rest.
+The library takes the published specifications and reference architectures (RAs) of NVIDIA,
+AMD and the Open Compute Project (OCP) into its core data as design resources, alongside
+TIA, BICSI, IEEE and ITU-T:
+
+- **NVIDIA:** the DGX SuperPOD and GB200 NVL72 reference architectures and transceiver
+  documents give the scalable units, rails, switch and cable counts, optics and rack power
+  that `network.rail`, `planning` and the fabric fiber counts build on (`data/superpods.toml`,
+  `data/racks.toml`, `data/transceivers.toml`).
+- **AMD:** the Helios rack-scale platform gives its compute trays, scale-out ports and
+  switches, provisional until AMD publishes its reference architecture in full.
+- **OCP:** where an OCP document applies, it is the primary reference for AI hall layout,
+  rack and power: the Open Data Center ML design principles (the `ocp-ml` hall profile in
+  `data/clearances.toml`, checked by `spaces.hall`) and Open Rack V3 (`data/ocp.toml`,
+  `power.ocp`). TIA, BICSI and NVIDIA fill the gaps, and where a standard or the adopted code
+  is stricter, it still governs.
+
+These follow the same rules as every other row: each value cites its document, revision and
+section, is written as published, and is marked provisional until it has been checked. Values
+are cited, never copied: the documents' text and tables are not reproduced, and no vendor
+product data (names, part numbers, prices) is scraped or shipped. Issue
+[#181](https://github.com/eronlloyd/ictdesign/issues/181) tracks each OCP document from
+review to adoption.
+
 ## Editions
 
 Standards are revised. A row's `source` names the edition it was taken from, and when a new

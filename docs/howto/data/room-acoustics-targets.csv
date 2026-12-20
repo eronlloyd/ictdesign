@@ -1,0 +1,9 @@
+id,room_type,min_rt60_s,max_rt60_s,nc_limit,source
+huddle,Huddle room,0.3,0.5,30.0,ictdesign.dev design target for small meeting rooms with conferencing; not a value from a standard; needs validation (#411)
+conference,Conference room,0.3,0.6,30.0,ictdesign.dev design target for conference rooms with conferencing; not a value from a standard; needs validation (#411)
+boardroom,Boardroom,0.3,0.6,25.0,ictdesign.dev design target for boardrooms with conferencing; not a value from a standard; needs validation (#411)
+training,Training room,0.4,0.6,30.0,ictdesign.dev design target for training rooms; ANSI/ASA S12.60-2010 Part 1 (classrooms) cited by reference; needs validation (#411)
+classroom,Classroom,0.4,0.6,30.0,ictdesign.dev design target for classrooms; ANSI/ASA S12.60-2010 Part 1 (classrooms) cited by reference; needs validation (#411)
+lecture-hall,Lecture hall,0.5,0.9,25.0,ictdesign.dev design target for lecture halls with speech reinforcement; not a value from a standard; needs validation (#411)
+auditorium,Auditorium or town hall,0.7,1.2,25.0,ictdesign.dev design target for auditoriums used for speech and amplified program; not a value from a standard; needs validation (#411)
+multipurpose,Multipurpose room,0.5,1.0,35.0,ictdesign.dev design target for multipurpose rooms; not a value from a standard; needs validation (#411)

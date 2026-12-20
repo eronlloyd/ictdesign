@@ -19,7 +19,7 @@ validation, #82). The connector is the usual module interface, not part of the P
 
 ## `[[pmd]]`
 
-16 rows.
+22 rows.
 
 | `slug` | `name` | `gbps` | `mode` | `nm` | `fibers` | `connector` | `reach_m` | Source |
 |---|---|---|---|---|---|---|---|---|
@@ -31,14 +31,20 @@ validation, #82). The connector is the usual module interface, not part of the P
 | 400gbase-sr4-2 | 400GBASE-SR4.2 | 400 | multi | 850 | 8 | MPO-12 | {om3 = 70, om4 = 100, om5 = 150} | [6] |
 | 800gbase-sr8 | 800GBASE-SR8 | 800 | multi | 850 | 16 | MPO-16 | {om3 = 60, om4 = 100, om5 = 100} | [7] |
 | 10gbase-lr | 10GBASE-LR | 10 | single | 1310 | 2 | LC duplex | {smf = 10000} | [8] |
-| 25gbase-lr | 25GBASE-LR | 25 | single | 1310 | 2 | LC duplex | {smf = 10000} | [9] |
-| 100gbase-dr | 100GBASE-DR | 100 | single | 1310 | 2 | LC duplex | {smf = 500} | [10] |
-| 100gbase-fr1 | 100GBASE-FR1 | 100 | single | 1310 | 2 | LC duplex | {smf = 2000} | [11] |
-| 100gbase-lr4 | 100GBASE-LR4 | 100 | single | 1310 | 2 | LC duplex | {smf = 10000} | [12] |
-| 400gbase-dr4 | 400GBASE-DR4 | 400 | single | 1310 | 8 | MPO-12 | {smf = 500} | [13] |
-| 400gbase-fr4 | 400GBASE-FR4 | 400 | single | 1310 | 2 | LC duplex | {smf = 2000} | [14] |
-| 400gbase-lr4-6 | 400GBASE-LR4-6 | 400 | single | 1310 | 2 | LC duplex | {smf = 6000} | [15] |
-| 800gbase-dr8 | 800GBASE-DR8 | 800 | single | 1310 | 16 | MPO-16 | {smf = 500} | [16] |
+| 10gbase-er | 10GBASE-ER | 10 | single | 1550 | 2 | LC duplex | {smf = 40000} | [9] |
+| 25gbase-lr | 25GBASE-LR | 25 | single | 1310 | 2 | LC duplex | {smf = 10000} | [10] |
+| 40gbase-lr4 | 40GBASE-LR4 | 40 | single | 1310 | 2 | LC duplex | {smf = 10000} | [11] |
+| 100gbase-dr | 100GBASE-DR | 100 | single | 1310 | 2 | LC duplex | {smf = 500} | [12] |
+| 100gbase-fr1 | 100GBASE-FR1 | 100 | single | 1310 | 2 | LC duplex | {smf = 2000} | [13] |
+| 100gbase-lr4 | 100GBASE-LR4 | 100 | single | 1310 | 2 | LC duplex | {smf = 10000} | [14] |
+| 100gbase-er4 | 100GBASE-ER4 | 100 | single | 1310 | 2 | LC duplex | {smf = 40000} | [15] |
+| 100g-cwdm4 | 100G-CWDM4 | 100 | single | 1310 | 2 | LC duplex | {smf = 2000} | [16] |
+| 100g-psm4 | 100G-PSM4 | 100 | single | 1310 | 8 | MPO-12 | {smf = 500} | [17] |
+| 200gbase-dr4 | 200GBASE-DR4 | 200 | single | 1310 | 8 | MPO-12 | {smf = 500} | [18] |
+| 400gbase-dr4 | 400GBASE-DR4 | 400 | single | 1310 | 8 | MPO-12 | {smf = 500} | [19] |
+| 400gbase-fr4 | 400GBASE-FR4 | 400 | single | 1310 | 2 | LC duplex | {smf = 2000} | [20] |
+| 400gbase-lr4-6 | 400GBASE-LR4-6 | 400 | single | 1310 | 2 | LC duplex | {smf = 6000} | [21] |
+| 800gbase-dr8 | 800GBASE-DR8 | 800 | single | 1310 | 16 | MPO-16 | {smf = 500} | [22] |
 
 **Sources**
 
@@ -50,14 +56,20 @@ validation, #82). The connector is the usual module interface, not part of the P
 6. IEEE Std 802.3cm-2020, Clause 150 (400GBASE-SR4.2 operating range, 850 and 910 nm); needs validation (#82)
 7. IEEE Std 802.3df-2024, 800GBASE-SR8 (the 100 Gb/s per lane multimode PMD of IEEE Std 802.3db-2022, Clause 167, on eight lanes); needs validation (#82)
 8. IEEE Std 802.3-2022, Clause 52 (10GBASE-LR operating range); needs validation (#82)
-9. IEEE Std 802.3-2022, Clause 114 (25GBASE-LR operating range); needs validation (#82)
-10. IEEE Std 802.3-2022, Clause 140 (100GBASE-DR operating range); needs validation (#82)
-11. IEEE Std 802.3-2022, Clause 140 (100GBASE-FR1 operating range); needs validation (#82)
-12. IEEE Std 802.3-2022, Clause 88 (100GBASE-LR4 operating range); needs validation (#82)
-13. IEEE Std 802.3-2022, Clause 124 (400GBASE-DR4 operating range); needs validation (#82)
-14. IEEE Std 802.3-2022, Clause 151 (400GBASE-FR4 operating range); needs validation (#82)
-15. IEEE Std 802.3-2022, Clause 151 (400GBASE-LR4-6 operating range); needs validation (#82)
-16. IEEE Std 802.3df-2024, 800GBASE-DR8 (eight lanes of the 100 Gb/s per lane DR PMD); needs validation (#82)
+9. IEEE Std 802.3-2022, Clause 52 (10GBASE-ER operating range); needs validation (#82)
+10. IEEE Std 802.3-2022, Clause 114 (25GBASE-LR operating range); needs validation (#82)
+11. IEEE Std 802.3-2022, Clause 87 (40GBASE-LR4 operating range, four CWDM lanes near 1310 nm); needs validation (#82)
+12. IEEE Std 802.3-2022, Clause 140 (100GBASE-DR operating range); needs validation (#82)
+13. IEEE Std 802.3-2022, Clause 140 (100GBASE-FR1 operating range); needs validation (#82)
+14. IEEE Std 802.3-2022, Clause 88 (100GBASE-LR4 operating range); needs validation (#82)
+15. IEEE Std 802.3-2022, Clause 88 (100GBASE-ER4 operating range, four LAN-WDM lanes near 1310 nm); needs validation (#82)
+16. 100G CWDM4 MSA, Technical Specification Rev 1.1 (four CWDM lanes, 1271 to 1331 nm, over duplex single-mode fiber, 2 km; an MSA, not an IEEE PMD); needs validation (#82)
+17. 100G PSM4 MSA, Specification Version 2.0 (four parallel lanes at 1310 nm over 8 single-mode fibers, 500 m; an MSA, not an IEEE PMD); needs validation (#82)
+18. IEEE Std 802.3-2022, Clause 121 (200GBASE-DR4 operating range); needs validation (#82)
+19. IEEE Std 802.3-2022, Clause 124 (400GBASE-DR4 operating range); needs validation (#82)
+20. IEEE Std 802.3-2022, Clause 151 (400GBASE-FR4 operating range); needs validation (#82)
+21. IEEE Std 802.3-2022, Clause 151 (400GBASE-LR4-6 operating range); needs validation (#82)
+22. IEEE Std 802.3df-2024, 800GBASE-DR8 (eight lanes of the 100 Gb/s per lane DR PMD); needs validation (#82)
 
 ## `[[code]]`
 
