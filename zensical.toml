@@ -261,6 +261,7 @@ nav = [
       { "network.pon.planner" = "reference/network/pon/planner.md" },
       { "network.pon.pol" = "reference/network/pon/pol.md" },
       { "network.pon.reach" = "reference/network/pon/reach.md" },
+      { "network.pon.schedules" = "reference/network/pon/schedules.md" },
       { "network.pon.testing" = "reference/network/pon/testing.md" },
       { "network.pon.text" = "reference/network/pon/text.md" },
       { "network.pon.tree" = "reference/network/pon/tree.md" },

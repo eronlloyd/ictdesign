@@ -21,6 +21,9 @@
   replaces, compared as a sweep (``pol.plan``, ``pol.switched``, ``pol.compare``)
 * ``reach``: each ONT's fiber distance and the limit that binds it first (fiber distance,
   logical reach or power budget), and the port's differential distance (``port_reach``)
+* ``schedules``: splitter, ONT and OLT port schedules, a bill of materials and a NetBox export
+  of the OLT, splitters and ONTs (``splitter_table``, ``ont_table``, ``port_table``, ``bom``,
+  ``to_netbox``); import it as ``network.pon.schedules``
 * ``testing``: the OTDR events to expect through the splitters from either end
   (``otdr_events``), each ONT's power meter limits (``power_meter_limits``) and the
   acceptance of the readings (``acceptance``); import it as ``network.pon.testing``
@@ -31,9 +34,9 @@
 * ``tree``: a split plan as a graph (``gpon``) and the link attenuation to every ONT against
   a class (``ont_losses``)
 
-The names of the modules above but ``pol`` and ``testing`` are importable from here, as
-``network.pon.gpon`` always was; theirs are used from ``network.pon.pol`` and
-``network.pon.testing``.
+The names of the modules above but ``pol``, ``schedules`` and ``testing`` are importable from
+here, as ``network.pon.gpon`` always was; theirs are used from ``network.pon.pol``,
+``network.pon.schedules`` and ``network.pon.testing``.
 """
 
 from .budget import LinkBudget, OntBudget, ont_budgets
