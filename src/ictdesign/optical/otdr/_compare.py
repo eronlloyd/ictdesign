@@ -22,6 +22,8 @@ from ...problems import Severity
 from .. import testing
 from ._decode import SPEED_OF_LIGHT_M_PER_S
 from ._model import Event, OtdrError, Trace
+from ._span import Span
+from ._span import span as measure_span
 
 END_KIND = "end of fiber"
 
@@ -30,7 +32,8 @@ END_KIND = "end of fiber"
 class Problem(BaseProblem):
     """Something an acceptance found: ``kind`` is one of ``loss``, ``reflectance``,
     ``extra-splice``, ``bend``, ``extra-event``, ``extra-reflection``, ``missing``,
-    ``attenuation``, ``short-fiber``, ``long-fiber``, ``no-end`` or ``wavelength``; ``refs``
+    ``attenuation``, ``span-loss``, ``short-fiber``, ``long-fiber``, ``no-end`` or
+    ``wavelength``; ``refs``
     are the designed events' indexes; ``position_m`` is where it is along the fiber. A
     warning does not fail the link. ``no-end`` is an error: a trace that shows no end of
     fiber has not measured all of the link, so the link can't be accepted from it."""
@@ -64,6 +67,8 @@ class Comparison:
     problems: tuple[Problem, ...]
     length_m: float | None
     design_length_m: float
+    span: Span | None = None  # the span asked for, as measured
+    span_limit_db: float | None = None  # the most the design lets that span lose
 
     @property
     def passes(self) -> bool:
@@ -82,6 +87,10 @@ class Comparison:
                 else "seen, loss not measured")  # fmt: skip
             out.append(f"  {e.kind} at {e.position_m:g} m ({e.name}): {got}, "
                        f"limit {e.loss_db:.2f} dB")  # fmt: skip
+        if self.span is not None and self.span_limit_db is not None:
+            s = self.span
+            out.append(f"  span {s.start_m:,.1f} m to {s.stop_m:,.1f} m: {s.loss_db:.2f} dB "
+                       f"({s.db_per_km:.3f} dB/km), limit {self.span_limit_db:.2f} dB")  # fmt: skip
         out += [f"  {p.severity}: {p.message}" for p in self.problems]
         return out
 
@@ -101,6 +110,10 @@ class Comparison:
                 for m in self.matches
             ],
             "extra": [e.index for e in self.extra],
+            "span": None if self.span is None else {
+                "start_m": self.span.start_m, "stop_m": self.span.stop_m,
+                "loss_db": self.span.loss_db, "db_per_km": self.span.db_per_km,
+                "limit_db": self.span_limit_db},
             "problems": [
                 {"kind": p.kind, "message": p.message, "position_m": p.position_m,
                  "refs": list(p.refs), "severity": p.severity}
@@ -121,6 +134,7 @@ def compare(
     length_tol_m: float | None = None,
     bend_margin_db: float = 0.1,
     fiber_length_factor: float = 1.0,
+    span: tuple[float | testing.Event, float | testing.Event] | None = None,
 ) -> Comparison:
     """Compare an A-to-B ``trace`` with the designed ``channel``.
 
@@ -152,6 +166,13 @@ def compare(
         designed length are multiplied by it, so ``Comparison.design_length_m`` and
         ``Match.expected.position_m`` are then in fiber meters. 1.0 (the default) takes the
         two as equal, which suits patch cords and tight-buffered cable.
+    span
+        Two points to measure the fiber between (``otdr.span()``), nearer the A end first:
+        each a position in the design's meters or one of the designed events
+        (``optical.testing.otdr_events()``, as ``Match.expected`` gives them), which is taken
+        where the trace shows it. The span's loss is checked against what the design
+        lets it lose: its fiber at the cabling maximum and the limits of the designed events
+        between (not those at its ends), as ``span-loss``; ``Comparison.span`` has it.
 
     Raises
     ------
@@ -173,6 +194,13 @@ def compare(
     ['long-fiber']
     >>> otdr.compare(trace, link, fiber_length_factor=1.02).passes
     True
+
+    The cable from 100 m to 900 m, which is 816 m of its fiber: at the outside plant maximum of
+    0.5 dB/km, the design lets it lose 0.41 dB.
+
+    >>> c = otdr.compare(trace, link, fiber_length_factor=1.02, span=(100.0, 900.0))
+    >>> round(c.span.loss_db, 2), round(c.span_limit_db, 2), c.passes
+    (0.27, 0.41, True)
     """
     from ..testing import bidirectional_loss_db, otdr_events
 
@@ -188,6 +216,7 @@ def compare(
                         "than its cable, so it must be 1 or more")  # fmt: skip
     k = fiber_length_factor
     expected = otdr_events(channel, round(nm), grade=grade, rl_grade=rl_grade)
+    designed = list(expected)  # as the design gives them, before fiber_length_factor
     if k != 1.0:
         expected = [replace(e, position_m=e.position_m * k) for e in expected]
     sections = [(length * k, per_km) for length, per_km in _design_sections(channel, nm)]
@@ -286,8 +315,22 @@ def compare(
                                     f"loses {ev.slope_db_per_km:.3f} dB/km, over its "
                                     f"{limit:.3f} dB/km", ev.position_m, (ev.index,)))  # fmt: skip
 
+    measured_span, span_limit = None, None
+    if span is not None:
+        ends = [_span_end(x, designed, matches, k) for x in span]
+        measured_span = measure_span(trace, ends[0], ends[1])
+        lo, hi = measured_span.start_m, measured_span.stop_m
+        span_limit = _fiber_db(sections, lo, hi) + sum(
+            e.loss_db for e in expected if lo + tol < e.position_m < hi - tol
+        )
+        if not within(measured_span.loss_db, span_limit):
+            problems.append(_problem("span-loss", f"the span from {lo:,.1f} m to {hi:,.1f} m "
+                                    f"loses {measured_span.loss_db:.2f} dB, over the "
+                                    f"{span_limit:.2f} dB its design allows", lo))  # fmt: skip
+
     problems.sort(key=lambda p: (p.position_m is None, p.position_m or 0.0))
-    return Comparison(nm, tuple(matches), tuple(extra), tuple(problems), end_m, design_m)
+    return Comparison(nm, tuple(matches), tuple(extra), tuple(problems), end_m, design_m,
+                      measured_span, span_limit)  # fmt: skip
 
 
 # --- pieces ------------------------------------------------------------------------------------
@@ -382,6 +425,32 @@ def _design_sections(channel, nm: float) -> list[tuple[float, float]]:
     if not out:
         raise OtdrError("the channel has no optical fiber to compare with")
     return out
+
+
+def _span_end(x: float | testing.Event, designed, matches: Sequence[Match], k: float) -> float:
+    """A span's end: a design position in meters (scaled to fiber), or a designed event where
+    the trace shows it (else where the design puts it)."""
+    if not isinstance(x, testing.Event):
+        return float(x) * k
+    for e, m in zip(designed, matches, strict=True):
+        if e == x or m.expected == x:
+            if m.measured is not None and m.measured.position_m is not None:
+                return m.measured.position_m
+            return m.expected.position_m
+    raise OtdrError(f"{x.kind} at {x.position_m:g} m ({x.name}) is not one of the design's "
+                    "events")  # fmt: skip
+
+
+def _fiber_db(sections: Sequence[tuple[float, float]], lo: float, hi: float) -> float:
+    """The most the design's fiber from ``lo`` to ``hi`` may lose."""
+    at, total = 0.0, 0.0
+    for length, per_km in sections:
+        start, stop = at, at + length
+        overlap = min(stop, hi) - max(start, lo)
+        if overlap > 0:
+            total += overlap * per_km / 1000
+        at = stop
+    return total
 
 
 def _design_db_per_km(sections: Sequence[tuple[float, float]], x: float) -> float | None:
