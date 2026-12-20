@@ -10,7 +10,7 @@ is the 1200 × 630 px picture a page shows when it is shared, as each blog post'
 ``ReleaseCard`` is a release announcement's, its highlights in labeled drawings.
 
 >>> len(SHEETS), sorted(SHEETS)[:3]
-(69, ['25-pair-color-code', 'bend-radius', 'bonding-riser'])
+(70, ['25-pair-color-code', 'av-transports', 'bend-radius'])
 >>> sheet("rj45-pinouts").formats
 ('wide', 'letter', 'a4')
 """
@@ -87,6 +87,7 @@ from .splice_reading import reading_a_splice_diagram
 from .standards_map import which_standard
 from .subnetting import ipv4_subnetting
 from .telco import pair_25_color_code, telco_console
+from .transports import av_transports
 from .tray_sizes import cable_tray_sizes
 from .tray_spans import tray_fill_and_spans
 from .units_sheet import units_for_ict
@@ -137,6 +138,7 @@ SHEETS: dict[str, Callable[[], ReferenceSheet]] = {
     "25-pair-color-code": pair_25_color_code,
     "display-size": display_size,
     "seating-and-access": seating_and_access,
+    "av-transports": av_transports,
     "speaker-lines": speaker_lines,
     "room-acoustics": room_acoustics,
     "spe-and-podl": spe_and_podl,
@@ -219,6 +221,7 @@ __all__ = [
     "telco_console",
     "pair_25_color_code",
     "display_size", "seating_and_access",
+    "av_transports",
     "speaker_lines",
     "room_acoustics",
     "spe_and_podl",
