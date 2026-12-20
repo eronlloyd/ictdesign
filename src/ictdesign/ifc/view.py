@@ -52,6 +52,17 @@ def _faces(g: Geometry) -> list[list[tuple[float, float, float]]]:
     return [[(pts[i][0], pts[i][1], pts[i][2]) for i in outer] for outer, _ in faces]
 
 
+def _normal(face) -> tuple[float, float, float]:
+    """A face's normal by Newell's method, which holds for a concave face too (a vertical
+    bend's side wall), where the first three corners may turn the other way."""
+    nx = ny = nz = 0.0
+    for (x0, y0, z0), (x1, y1, z1) in zip(face, face[1:] + face[:1], strict=True):
+        nx += (y0 - y1) * (z0 + z1)
+        ny += (z0 - z1) * (x0 + x1)
+        nz += (x0 - x1) * (y0 + y1)
+    return nx, ny, nz
+
+
 PIECE_MM = 250.0  # long faces are cut into pieces this long, so they sort by depth
 LONG = 3.0  # a face this many times longer than it is wide is a long one
 
@@ -194,10 +205,7 @@ def model_view(model: IfcModel, *, azimuth_deg: float = 30.0, elevation_deg: flo
                                          stroke=mat.edges if mat is not None and mat.edges
                                          else _hex(rgb, 0.7), width=6.0))  # fmt: skip
                     continue
-                (x0, y0, z0), (x1, y1, z1), (x2, y2, z2) = world[0], world[1], world[2]
-                n = ((y1 - y0) * (z2 - z0) - (z1 - z0) * (y2 - y0),
-                     (z1 - z0) * (x2 - x0) - (x1 - x0) * (z2 - z0),
-                     (x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0))  # fmt: skip
+                n = _normal(world)
                 length = math.sqrt(sum(c * c for c in n)) or 1.0
                 n = (n[0] / length, n[1] / length, n[2] / length)
                 if sum(n[i] * eye[i] for i in range(3)) <= 0:

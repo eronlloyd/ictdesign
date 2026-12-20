@@ -17,7 +17,7 @@ Sizes are panel cutouts, for drawing, not for machining.
 
 ## `[[connector]]`
 
-7 rows.
+10 rows.
 
 | `slug` | `name` | `netbox_type` | `shape` | `width_mm` | `height_mm` | `positions` | `per_adapter` | Source |
 |---|---|---|---|---|---|---|---|---|
@@ -27,7 +27,10 @@ Sizes are panel cutouts, for drawing, not for machining.
 | sn | SN (duplex, two to an adapter) | sn | rect | 9.5 | 13 | 2 | 2 | [3] |
 | mpo | MPO-12 adapter, SC footprint | mpo | rect | 9.5 | 13 | 12 |  | [4] |
 | mmc | MMC (two to an SC footprint) | other | rect | 9.5 | 13 | 16 | 2 | [5] |
-| f | F bulkhead | f | round | 9.53 | 9.53 | 1 |  | [6] |
+| cs | CS (three to a quad LC footprint) | cs | rect | 9.5 | 26 | 2 | 3 | [6] |
+| mdc | MDC (three to an LC duplex footprint) | mdc | rect | 9.5 | 13 | 2 | 3 | [7] |
+| e2000 | E2000 simplex adapter, SC footprint | lsh | rect | 9.5 | 13 | 1 |  | [8] |
+| f | F bulkhead | f | round | 9.53 | 9.53 | 1 |  | [9] |
 
 **Sources**
 
@@ -36,4 +39,7 @@ Sizes are panel cutouts, for drawing, not for machining.
 3. SN adapter in the SC simplex / LC duplex footprint: 2 channels, 4 fibers, cutout 13.0 × 9.5 mm (Senko SN/SC/LC footprint adapter data sheet)
 4. MPO adapters in the SC footprint share its cutout (US Conec MTP adapter, SC footprint drawing; Senko SC footprint 13.0 × 9.5 mm)
 5. US Conec MMC brochure: 2-port MMC adapter for an MPO (SC) cutout; 12, 16 and 24 fiber variants (cutout as the SC footprint, Senko 13.0 × 9.5 mm)
-6. F connector 3/8-32 UNEF bulkhead thread, 3/8 in (9.53 mm) hole (ANSI/SCTE 02)
+6. CS adapter in the SC duplex / LC quad footprint: 3 channels, 6 fibers, panel cutout 26.0 × 9.5 mm (Senko CS SC/LC footprint adapter data sheet)
+7. 3-port MDC adapter in the duplex LC panel cutout (US Conec MDC brochure; Fujikura MDC adapters); LC duplex cutout 13.0 × 9.5 mm (Senko SN/SC/LC footprint adapter data sheet)
+8. E2000 (LSH) simplex adapters share the SC simplex cutout (Telegärtner, cover for SC or E2000 adaptor cutout); SC simplex cutout 13.0 × 9.5 mm (Senko SN/SC/LC footprint adapter data sheet)
+9. F connector 3/8-32 UNEF bulkhead thread, 3/8 in (9.53 mm) hole (ANSI/SCTE 02)

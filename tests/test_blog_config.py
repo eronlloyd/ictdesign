@@ -44,7 +44,7 @@ def test_docs_workflow_checks_the_site_before_deploying():
     """Guards the order of the Docs build: the blog tests, the strict build, the check of the
     built site, then the preview into site/preview/ and the upload, so a site that shows an
     unpublished post never deploys."""
-    steps = _steps("build")
+    steps = _steps("site")
     order = [
         "tests/test_blog_build.py",
         "zensical build --clean --strict",

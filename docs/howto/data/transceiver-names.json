@@ -1,7 +1,7 @@
 {
   "sheet": "transceiver-names",
   "title": "Transceiver names decoded: SR, DR, FR, LR, ER, ZR, T",
-  "revision": 1,
+  "revision": 2,
   "pages": 1,
   "version": "0.5.3",
   "year": "2026",
@@ -26,10 +26,16 @@
     "IEEE Std 802.3cm-2020, Clause 150 (400GBASE-SR4.2 operating range, 850 and 910 nm); needs validation (#82)",
     "IEEE Std 802.3df-2024, 800GBASE-SR8 (the 100 Gb/s per lane multimode PMD of IEEE Std 802.3db-2022, Clause 167, on eight lanes); needs validation (#82)",
     "IEEE Std 802.3-2022, Clause 52 (10GBASE-LR operating range); needs validation (#82)",
+    "IEEE Std 802.3-2022, Clause 52 (10GBASE-ER operating range); needs validation (#82)",
     "IEEE Std 802.3-2022, Clause 114 (25GBASE-LR operating range); needs validation (#82)",
+    "IEEE Std 802.3-2022, Clause 87 (40GBASE-LR4 operating range, four CWDM lanes near 1310 nm); needs validation (#82)",
     "IEEE Std 802.3-2022, Clause 140 (100GBASE-DR operating range); needs validation (#82)",
     "IEEE Std 802.3-2022, Clause 140 (100GBASE-FR1 operating range); needs validation (#82)",
     "IEEE Std 802.3-2022, Clause 88 (100GBASE-LR4 operating range); needs validation (#82)",
+    "IEEE Std 802.3-2022, Clause 88 (100GBASE-ER4 operating range, four LAN-WDM lanes near 1310 nm); needs validation (#82)",
+    "100G CWDM4 MSA, Technical Specification Rev 1.1 (four CWDM lanes, 1271 to 1331 nm, over duplex single-mode fiber, 2 km; an MSA, not an IEEE PMD); needs validation (#82)",
+    "100G PSM4 MSA, Specification Version 2.0 (four parallel lanes at 1310 nm over 8 single-mode fibers, 500 m; an MSA, not an IEEE PMD); needs validation (#82)",
+    "IEEE Std 802.3-2022, Clause 121 (200GBASE-DR4 operating range); needs validation (#82)",
     "IEEE Std 802.3-2022, Clause 124 (400GBASE-DR4 operating range); needs validation (#82)",
     "IEEE Std 802.3-2022, Clause 151 (400GBASE-FR4 operating range); needs validation (#82)",
     "IEEE Std 802.3-2022, Clause 151 (400GBASE-LR4-6 operating range); needs validation (#82)",
@@ -190,6 +196,19 @@
           "source": "IEEE Std 802.3-2022, Clause 1.2.3 PHY notation (L: 10 km), by reference (needs validation, #82); IEEE Std 802.3-2022, Clause 52 (10GBASE-LR operating range); needs validation (#82)"
         },
         {
+          "id": "10gbase-er",
+          "path": "transceiver-names/10gbase-er",
+          "name": "10GBASE-ER",
+          "gbps": 10.0,
+          "code": "ER",
+          "meaning": "extended reach (30 to 40 km), single-mode",
+          "lanes": 1,
+          "wavelengths": 1,
+          "fibers": 2,
+          "connector": "LC duplex",
+          "source": "IEEE Std 802.3-2022, Clause 1.2.3 PHY notation (E: 30 or 40 km), by reference (needs validation, #82); IEEE Std 802.3-2022, Clause 52 (10GBASE-ER operating range); needs validation (#82)"
+        },
+        {
           "id": "25gbase-lr",
           "path": "transceiver-names/25gbase-lr",
           "name": "25GBASE-LR",
@@ -201,6 +220,19 @@
           "fibers": 2,
           "connector": "LC duplex",
           "source": "IEEE Std 802.3-2022, Clause 1.2.3 PHY notation (L: 10 km), by reference (needs validation, #82); IEEE Std 802.3-2022, Clause 114 (25GBASE-LR operating range); needs validation (#82)"
+        },
+        {
+          "id": "40gbase-lr4",
+          "path": "transceiver-names/40gbase-lr4",
+          "name": "40GBASE-LR4",
+          "gbps": 40.0,
+          "code": "LR",
+          "meaning": "long reach (10 km), single-mode",
+          "lanes": 4,
+          "wavelengths": 1,
+          "fibers": 2,
+          "connector": "LC duplex",
+          "source": "IEEE Std 802.3-2022, Clause 1.2.3 PHY notation (L: 10 km), by reference (needs validation, #82); IEEE Std 802.3-2022, Clause 87 (40GBASE-LR4 operating range, four CWDM lanes near 1310 nm); needs validation (#82)"
         },
         {
           "id": "100gbase-dr",
@@ -240,6 +272,32 @@
           "fibers": 2,
           "connector": "LC duplex",
           "source": "IEEE Std 802.3-2022, Clause 1.2.3 PHY notation (L: 10 km), by reference (needs validation, #82); IEEE Std 802.3-2022, Clause 88 (100GBASE-LR4 operating range); needs validation (#82)"
+        },
+        {
+          "id": "100gbase-er4",
+          "path": "transceiver-names/100gbase-er4",
+          "name": "100GBASE-ER4",
+          "gbps": 100.0,
+          "code": "ER",
+          "meaning": "extended reach (30 to 40 km), single-mode",
+          "lanes": 4,
+          "wavelengths": 1,
+          "fibers": 2,
+          "connector": "LC duplex",
+          "source": "IEEE Std 802.3-2022, Clause 1.2.3 PHY notation (E: 30 or 40 km), by reference (needs validation, #82); IEEE Std 802.3-2022, Clause 88 (100GBASE-ER4 operating range, four LAN-WDM lanes near 1310 nm); needs validation (#82)"
+        },
+        {
+          "id": "200gbase-dr4",
+          "path": "transceiver-names/200gbase-dr4",
+          "name": "200GBASE-DR4",
+          "gbps": 200.0,
+          "code": "DR",
+          "meaning": "data center reach, single-mode",
+          "lanes": 4,
+          "wavelengths": 1,
+          "fibers": 8,
+          "connector": "MPO-12",
+          "source": "IEEE Std 802.3-2022, Clause 1.2.3 PHY notation (D: 500 m), by reference (needs validation, #82); IEEE Std 802.3-2022, Clause 121 (200GBASE-DR4 operating range); needs validation (#82)"
         },
         {
           "id": "400gbase-dr4",
