@@ -4,7 +4,8 @@ The drawing is written at full size in its units (AutoCAD 2018 format). Layers c
 with their settings (see ``Layer``): a sublayer ``"cabling/fiber"`` becomes ``"cabling-fiber"``,
 as CAD names have no slash and no nesting; its label is the layer's description; hidden layers
 are off, unprintable ones don't plot and locked ones are locked. Components become blocks
-placed by INSERTs, closed shapes with a ``Hatch`` style are hatched, dimensions are native
+placed by INSERTs, closed shapes with a ``Hatch`` style are hatched, translucent fills (a
+``Style.opacity`` under 1) are solid hatches with that transparency, dimensions are native
 DIMENSIONs and soil is a native EARTH hatch, so it stays editable in CAD.
 DXF has y up, so the drawing is flipped on the way out. Circles must not be scaled unevenly.
 """
@@ -228,6 +229,17 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
                                         color=h.color if h.color is not None else 256)  # fmt: skip
             add_path(entity)
 
+        def translucent(it, s: Style, add_path):
+            """A fill drawn see-through (``Style.opacity`` under 1) as a solid hatch in its
+            color with the matching DXF transparency, so overlapping fans read in CAD too."""
+            if s.hatch is not None or not s.fill or s.opacity is None or s.opacity >= 1:
+                return
+            e = space.add_hatch(dxfattribs=attrs(it, None, s.fill))
+            e.set_solid_fill(color=256, rgb=tuple(int(hex6(s.fill)[i:i + 2], 16)
+                                                  for i in (1, 3, 5)))  # fmt: skip
+            e.transparency = 1.0 - max(0.0, s.opacity)
+            add_path(e)
+
         def draw_part(it, look: Style, pts, closed: bool):
             """One part of a symbol: a solid hatch for its fill, a polyline of its width and
             color for its stroke."""
@@ -322,6 +334,9 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
                 s = drawing.style(it, theme, state=state)
                 local = _rect_xyb(it) if isinstance(it, Rect) else [(x, y, 0) for x, y in it.points]
                 pts = xyb(local)
+                translucent(
+                    it, s, lambda e, pts=pts: e.paths.add_polyline_path(pts, is_closed=True)
+                )
                 if s.stroke or s.hatch is None or s.hatch.outline:
                     color = (s.stroke or s.fill) if s.cad_color else None
                     space.add_lwpolyline(pts, format="xyb", close=True,
@@ -337,6 +352,7 @@ def to_dxf(drawing: Drawing, theme: dict[str, Style] | None = None, *,
                 def arc_path(e, it=it):
                     e.paths.add_edge_path().add_arc(P(it.cx, it.cy), radius(it.r, it), 0, 360)
 
+                translucent(it, s, arc_path)
                 hatch(it, s, arc_path)
             elif isinstance(it, Ring):
                 color = it.stroke if it.cad_color else None

@@ -181,3 +181,56 @@ repeats a symbol along a path:
 
 Each seat's tag is its `Meta` id, row letter and number from the left, so a seating chart, a
 schedule or a page can name it.
+
+## Viewing cones and speaker coverage
+
+A display's viewing cone, a ceiling speaker's coverage circle or a loudspeaker's cone in
+section is a sector: [`draw.fans.sectors`](../reference/draw/fans.md) draws one in bands of
+distance, each an annular sector, translucent so overlaps read, with its angle labeled. SVG and
+PDF draw the fill see-through, and DXF writes it as a solid hatch with the same transparency, so
+the overlaps read in CAD too:
+
+```pycon
+>>> from ictdesign.draw import Drawing, Line, Rect, Text
+>>> from ictdesign.draw.fans import sectors
+>>> room = Drawing(title="Viewing and coverage").add(
+...     Rect(0, 0, 9000, 7000, stroke="#000000", width=40),
+...     Line(3000, 60, 6000, 60, stroke="#1f5fa8", width=80),
+... )
+>>> view, looks = sectors(
+...     (4500, 60),
+...     210,
+...     330,
+...     [
+...         (2400, "Too close", "#d73027"),
+...         (5200, "Viewing area", "#1a9850"),
+...     ],
+...     start_mm=900,
+...     prefix="view",
+...     text_mm=260,
+... )
+>>> room.styles.update(looks)
+>>> room = room.add(*view)
+>>> for i, (x, y) in enumerate([(2500, 4600), (6500, 4600)], 1):
+...     cover, looks = sectors((x, y), 0, 360, [(2200, "Coverage", "#1f5fa8")], prefix=f"spk{i}")
+...     room.styles.update(looks)
+...     room = room.add(*cover, Text(x, y, f"SPK-{i}", 220))
+>>> [s.title for s in view if hasattr(s, "points")], view[-1].text
+(['Too close', 'Viewing area'], '120°')
+>>> room = room.add(
+...     Text(4500, 1300, "Too close: 0.9 to 2.4 m", 200), Text(1700, 1900, "Viewing area to 5.2 m", 200)
+... )
+>>> room = room.add(
+...     Text(
+...         4500,
+...         7600,
+...         "Display D1 with its 120° viewing cone in bands; two "
+...         "ceiling speakers' 2.2 m coverage circles overlap at the middle",
+...         220,
+...     )
+... ).fit(400)
+
+```
+
+<!-- output: room as av-sectors.svg -->
+![A room with a display on the north wall, its 120 degree viewing cone banded red near the wall and green beyond, and two translucent blue speaker coverage circles overlapping in the middle of the room](images/av-sectors.svg)
