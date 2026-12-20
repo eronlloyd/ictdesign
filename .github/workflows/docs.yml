@@ -2,18 +2,34 @@ name: Docs
 on:
   push:
     branches: [main, "release/**"]
+  # The site job is not a required check (CI's "build" is), so a pull request that changes
+  # only changelog fragments, tests the site doesn't use or other workflows needn't run it.
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "**"
+      - "!changelog.d/**"
+      - "!tests/**"
+      - "tests/conftest.py"
+      - "tests/test_blog_build.py"
+      - "tests/test_blog_config.py"
+      - "!.github/**"
+      - ".github/workflows/docs.yml"
   workflow_dispatch:
   # Daily rebuild publishes posts whose date has come (times are UTC).
   schedule:
     - cron: "15 9 * * *"
 permissions:
   contents: read
+# A new push to a pull request cancels its older runs. A push to main or release/** waits for
+# the running build rather than canceling it, so a deploy is never cut off halfway.
 concurrency:
   group: docs-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  build:
+  site:
+    # Draft pull requests skip the checks; marking one ready runs them (docs/contributing.md).
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -40,7 +56,7 @@ jobs:
           path: site
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: build
+    needs: site
     runs-on: ubuntu-latest
     permissions:
       pages: write

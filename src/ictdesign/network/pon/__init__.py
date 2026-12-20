@@ -21,6 +21,9 @@
 * ``schedules``: splitter, ONT and OLT port schedules, a bill of materials and a NetBox export
   of the OLT, splitters and ONTs (``splitter_table``, ``ont_table``, ``port_table``, ``bom``,
   ``to_netbox``); import it as ``network.pon.schedules``
+* ``testing``: the OTDR events to expect through the splitters from either end
+  (``otdr_events``), each ONT's power meter limits (``power_meter_limits``) and the
+  acceptance of the readings (``acceptance``); import it as ``network.pon.testing``
 * ``text``: an ODN as lines of text and back (``parse_odn``, ``diagnose_odn``,
   ``describe_odn``)
 * ``wavelengths``: wavelength plans for a shared fiber: each service's bands, clashes, the
@@ -28,8 +31,9 @@
 * ``tree``: a split plan as a graph (``gpon``) and the link attenuation to every ONT against
   a class (``ont_losses``)
 
-The names of the modules above but ``schedules`` are importable from here, as
-``network.pon.gpon`` always was; ``schedules``'s are used from ``network.pon.schedules``.
+The names of the modules above but ``schedules`` and ``testing`` are importable from here, as
+``network.pon.gpon`` always was; theirs are used from ``network.pon.schedules`` and
+``network.pon.testing``.
 """
 
 from .budget import LinkBudget, OntBudget, ont_budgets

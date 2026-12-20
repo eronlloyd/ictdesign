@@ -1,0 +1,70 @@
+# Jacket colors by what a cable does, not what it is: OCP's data center cable infrastructure
+# color schema. Read by ictdesign.cabling.functions.
+#
+# A row is a cable function (slug, name) and the jacket color the schema gives it: the color's
+# name, its RGB value as hex (empty where the schema gives none), its Pantone and RAL
+# references. The schema keeps connectors in their TIA-568 colors (parts.plugs TONES); only
+# the jacket follows the function, on every cable in the rack and upstream of it.
+
+[[function]]
+slug = "a-side"
+name = "A-side diverse path"
+color = "Red"
+hex = "#771100"
+pantone = "710"
+ral = "3018"
+source = "OCP, Data Center Cable Infrastructure Color Schema (M. J. Bailey), Table 1.1"
+
+[[function]]
+slug = "b-side"
+name = "B-side diverse path"
+color = "Blue"
+hex = "#007cb0"
+pantone = "3015"
+ral = "5015"
+source = "OCP, Data Center Cable Infrastructure Color Schema (M. J. Bailey), Table 1.1"
+
+[[function]]
+slug = "management"
+name = "Management"
+color = "Black"
+hex = "#27292b"
+pantone = "6"
+ral = "9011"
+source = "OCP, Data Center Cable Infrastructure Color Schema (M. J. Bailey), Table 1.1"
+
+[[function]]
+slug = "telephone"
+name = "Telephone"
+color = "Gray"
+hex = "#7a7b7a"
+pantone = "424"
+ral = "7037"
+source = "OCP, Data Center Cable Infrastructure Color Schema (M. J. Bailey), Table 1.1"
+
+[[function]]
+slug = "non-redundant"
+name = "Non-redundant path"
+color = "Green"
+hex = "#00694c"
+pantone = "342"
+ral = "6016"
+source = "OCP, Data Center Cable Infrastructure Color Schema (M. J. Bailey), Table 1.1"
+
+[[function]]
+slug = "crossover"
+name = "Crossover"
+color = "Pink"
+hex = ""
+pantone = ""
+ral = "350-60-45"
+source = "OCP, Data Center Cable Infrastructure Color Schema (M. J. Bailey), Table 1.1 (no RGB or Pantone value given)"
+
+[[function]]
+slug = "station-desk"
+name = "Station desk"
+color = "Yellow"
+hex = "#faca30"
+pantone = "123"
+ral = "1018"
+source = "OCP, Data Center Cable Infrastructure Color Schema (M. J. Bailey), Table 1.1"
