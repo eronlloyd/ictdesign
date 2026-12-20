@@ -1,14 +1,18 @@
 import doctest
+import importlib
 from itertools import pairwise
 
 from ictdesign.av.acoustics import BANDS_HZ, materials, mid_rt60_s, sti, target
 from ictdesign.av.display import Image, farthest_viewer_mm, panels
+from ictdesign.av.loads import Load, Zone, line_loss_db
 from ictdesign.av.seating import (
     assistive_listening_required,
     layouts,
     row_clearance_required_mm,
     wheelchair_spaces_required,
 )
+from ictdesign.av.signal import transports
+from ictdesign.precision import EPS
 from ictdesign.refsheets import acoustics, displays, seating, sheet
 from ictdesign.refsheets.acoustics import (
     example_room,
@@ -19,12 +23,16 @@ from ictdesign.refsheets.acoustics import (
 )
 from ictdesign.refsheets.displays import category_rows, panel_rows, panel_table
 from ictdesign.refsheets.seating import access_rows, clearance_rows, layout_rows
+from ictdesign.refsheets.speaker_lines import loading_rows, longest_run_m, run_rows, tap_rows
+from ictdesign.refsheets.transports import example_label, transport_rows, transport_table
 
 
 def test_module_doctests():
     assert doctest.testmod(displays).failed == 0
     assert doctest.testmod(seating).failed == 0
     assert doctest.testmod(acoustics).failed == 0
+    assert doctest.testmod(importlib.import_module("ictdesign.refsheets.speaker_lines")).failed == 0
+    assert doctest.testmod(importlib.import_module("ictdesign.refsheets.transports")).failed == 0
 
 
 def test_panel_rows_match_discas_by_hand():
@@ -58,7 +66,13 @@ def test_seating_rows_come_from_the_library():
 
 
 def test_the_sheets_fit_every_format():
-    for slug in ("display-size", "seating-and-access", "room-acoustics"):
+    for slug in (
+        "display-size",
+        "seating-and-access",
+        "room-acoustics",
+        "speaker-lines",
+        "av-transports",
+    ):
         s = sheet(slug)
         assert s.category == "Physical security and A/V"
         assert all(not s.check(f) for f in s.formats)
@@ -83,3 +97,32 @@ def test_acoustics_rows_come_from_the_library():
     values = [[float(c.split()[0]) for c in r[1:]] for r in sti_rows()]
     assert all(a > b for r1, r2 in pairwise(values) for a, b in zip(r1, r2, strict=True))
     assert all(a < b for r in values for a, b in pairwise(r))
+
+
+def test_speaker_line_rows_come_from_the_library():
+    # A 4 W tap on 70.7 V: 70.7 squared over 4 is 1,250 ohms.
+    assert tap_rows()[3][2] == "1,250"
+    # At the longest run the zone loses exactly the 0.5 dB limit, by av.loads itself.
+    run = longest_run_m(60, "16 AWG Cu")
+    zone = Zone("Z", [Load(f"S{k}", tap_w=4) for k in range(15)], line="70v",
+                cable="16 AWG Cu", length_m=run)  # fmt: skip
+    assert abs(line_loss_db(zone) - 0.5) < EPS
+    # Twice the load halves the run; 100 V runs twice as far as 70.7 V (100 / 70.7 squared).
+    rows70, rows100 = run_rows("70v"), run_rows("100v")
+    assert rows70[1][1:3] == ("375", "187")
+    assert abs(longest_run_m(60, "16 AWG Cu", "100v") / run - (100 / 70.7) ** 2) < EPS
+    assert len(rows100) == len(rows70)
+    assert loading_rows()[1] == ("120", "96", "48", "24", "12")
+
+
+def test_transport_rows_come_from_the_library():
+    rows = transport_rows()
+    assert len(rows) == len(transports()) == len(transport_table().rows)
+    by_name = {r[1]: r for r in rows}
+    hdbaset = next(t for t in transports() if t.slug == "hdbaset")
+    assert by_name[hdbaset.name][3] == f"{hdbaset.max_length_m:g}"
+    # Within a signal the rows run from the shortest reach to the longest.
+    hdmi = [float(r[3]) for r in rows if r[0] == "HDMI"]
+    assert hdmi == sorted(hdmi)
+    c = example_label()
+    assert c.source_end.startswith(c.number) and c.destination_end.startswith(c.number)

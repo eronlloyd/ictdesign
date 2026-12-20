@@ -91,7 +91,7 @@
     "NetLink": {
       "type": "object",
       "title": "NetLink",
-      "description": "Links from switch ``a`` up to switch ``b`` (or between peers in one tier): ``count`` links of ``gbps`` each, bundled when there are several (``lag``, the bundle's name), and the ``vlans`` they allow; ``None`` allows all. ``media`` is a NetBox cable type, for the drawing, and ``optic`` a row of ``data/optics.toml``, for the fibers each link lights.",
+      "description": "Links from switch ``a`` up to switch ``b`` (or between peers in one tier): ``count`` links of ``gbps`` each, bundled when there are several (``lag``, the bundle's name), and the ``vlans`` they allow; ``None`` allows all. ``media`` is a NetBox cable type, for the drawing, and ``optic`` a port of ``data/transceivers.toml``, for the fibers each link lights.",
       "properties": {
         "a": {
           "type": "string"

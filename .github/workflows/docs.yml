@@ -5,6 +5,7 @@ on:
   # The site job is not a required check (CI's "build" is), so a pull request that changes
   # only changelog fragments, tests the site doesn't use or other workflows needn't run it.
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - "**"
       - "!changelog.d/**"
@@ -27,6 +28,8 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   site:
+    # Draft pull requests skip the checks; marking one ready runs them (docs/contributing.md).
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

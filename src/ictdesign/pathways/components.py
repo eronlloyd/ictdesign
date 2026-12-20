@@ -15,8 +15,10 @@ ladder rack, ``wireway``, ``conduit`` or ``jhook``) or a ``product`` from a cata
   (four), ``connector`` (two runs in line, ``reducer`` when their widths differ), at a turn of
   one pathway or where pathways at the same elevation meet or cross. Bends, tees and crosses
   sweep round at an inside radius (``sweep_radius``), as Revit draws them: the pathway's own,
-  else its product's or carrier's usual one; cable runway's junctions are square.
-  ``check_fittings`` finds runs too short for the sweeps at their ends;
+  else its product's or carrier's usual one; cable runway's junctions are square. A turn
+  between runs of different widths is a ``bend`` at the narrower width and a ``reducer`` on the
+  wider run (``fitting:...:reducer``), as NEMA VE 1 makes no reducing elbow, so each fitting's
+  rails meet its runs. ``check_fittings`` finds runs too short for the sweeps at their ends;
 * a change of level where a pathway ends over (or under) another of the same service and kind
   at another elevation: a ``vertical-outside-bend`` at the upper level turning down, a
   ``riser`` (a vertical straight section), and a ``vertical-inside-bend`` at the lower level,
@@ -76,7 +78,7 @@ from typing import TYPE_CHECKING
 from .. import data
 from .._compat import keywords
 from ..errors import ICTDesignError
-from ..precision import PARALLEL
+from ..precision import PARALLEL, coincident
 from ..units import ft_to_m, in_to_mm
 
 if TYPE_CHECKING:  # pragma: no cover - for the type checker only
@@ -491,10 +493,15 @@ class _Node:
     depths: list[float] = field(default_factory=list)
     pathways: list[str] = field(default_factory=list)
     carriers: list[tuple[str, Product]] = field(default_factory=list)
+    arm_pathways: list[str] = field(default_factory=list)  # the pathway of each arm, as arms
+
+    def pathways_of(self) -> list[str]:
+        return self.arm_pathways
 
     def add(self, name: str, arm, w: Pathway, cp: tuple[str, Product]) -> None:
         if name not in self.names:
             self.names.append(name)
+        self.arm_pathways.append(w.name)
         self.arms.append(arm)
         self.widths.append(cp[1].outer_mm)
         self.depths.append(cp[1].depth_mm)
@@ -505,6 +512,11 @@ class _Node:
     @property
     def half(self) -> float:
         return max(self.widths) / 2
+
+    def reduced(self) -> bool:
+        """A bend whose two runs differ in width: NEMA VE 1 makes no reducing elbow, so it is
+        a bend at the narrower width and a straight reducer on the wider run."""
+        return self.kind()[0] == "bend" and len({round(w, 1) for w in self.widths}) > 1
 
     def kind(self) -> tuple[str, float | None]:
         arms = _distinct(self.arms)
@@ -825,6 +837,12 @@ def _ceiling(layout: Layout, p) -> float:
     return layout.floor.ceiling_mm
 
 
+# A reducer's length along the run, in widths of the wider run, as the in-line reducers here are
+# drawn (half a width each side of the joint); design default, needs validation, pending.
+_REDUCER_LENGTH_WIDTHS = 1.0
+_WIDER_MM = 0.05  # a run this much wider than a bend's narrower width is the reducer's
+
+
 def _reach(kind: str, angle: float | None, radius: float, half: float) -> float:
     """How far a fitting reaches along each arm from its center: a bend to where its sweep
     meets the straight runs, a tee or cross past its swept inside corners."""
@@ -865,7 +883,19 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
     for n in nodes.values():
         kind, angle = n.kind()
         radius = max(sweep_radius(ways[name], *carriers[name])[0] for name in n.pathways)
-        fit[id(n)] = (radius, _reach(kind, angle, radius, n.half))
+        half = min(n.widths) / 2 if n.reduced() else n.half
+        fit[id(n)] = (radius, _reach(kind, angle, radius, half))
+
+    def cut(n: _Node | None, w: Pathway) -> float:
+        """How far node ``n``'s fittings take from pathway ``w``'s run: its reach, and on the
+        wider run at a reduced bend the reducer's length too."""
+        if n is None:
+            return 0.0
+        reach = fit[id(n)][1]
+        if n.reduced() and carriers[w.name][1].outer_mm > min(n.widths) + _WIDER_MM:
+            reach += carriers[w.name][1].outer_mm * _REDUCER_LENGTH_WIDTHS
+        return reach
+
     links = _links(layout, carriers)
     cut_nodes = list(nodes.values())
     link_fit: dict[str, tuple[float, float]] = {}
@@ -906,8 +936,8 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
                     merged.append((t, m))
             pieces = list(pairwise(merged))
             for k, ((t0, n0), (t1, n1)) in enumerate(pieces, 1):
-                s0 = t0 + (fit[id(n0)][1] if n0 else 0.0)
-                s1 = t1 - (fit[id(n1)][1] if n1 else 0.0)
+                s0 = t0 + cut(n0, w)
+                s1 = t1 - cut(n1, w)
                 key = run_key(w, r) if len(pieces) == 1 else f"{run_key(w, r)}:{k}"
                 if s1 - s0 <= _EPS:
                     if s1 - s0 < -_EPS:
@@ -936,7 +966,32 @@ def _build(layout: Layout) -> tuple[list[Component], list[tuple[str, str, float,
         widths = tuple(_r(max(wd for a, wd in zip(n.arms, n.widths, strict=True)
                               if abs(a[0] - u[0]) < 1e-6 and abs(a[1] - u[1]) < 1e-6))
                        for u in arms)  # fmt: skip
-        out.append(Component("fitting:" + "+".join(sorted(n.names)), kind, n.pathways[0],
+        key = "fitting:" + "+".join(sorted(n.names))
+        if n.reduced():  # a bend at the narrower width, and a reducer on the wider run
+            narrow = min(n.widths)
+            carrier, prod = min(n.carriers, key=lambda cp: cp[1].outer_mm)
+            out.append(Component(key, kind, n.pathways[0], carrier, prod,
+                                 (_pt(n.point[0], n.point[1], n.z),), narrow, max(n.depths),
+                                 n.service, tuple(arms), angle,
+                                 pathways=tuple(sorted(n.pathways)), radius_mm=_r(radius),
+                                 reach_mm=_r(reach),
+                                 arm_widths_mm=tuple(_r(narrow) for _ in arms)))  # fmt: skip
+            for u, wd in zip(arms, widths, strict=True):
+                if wd <= _r(narrow) + _WIDER_MM:
+                    continue
+                wide = next(name for name, a in zip(n.pathways_of(), n.arms, strict=True)
+                            if coincident(a, u))  # fmt: skip
+                wc, wp = carriers[wide]
+                length = wp.outer_mm * _REDUCER_LENGTH_WIDTHS
+                at = reach + length / 2
+                out.append(Component(f"{key}:reducer", "reducer", wide, wc, wp,
+                                     (_pt(n.point[0] + u[0] * at, n.point[1] + u[1] * at,
+                                          n.z),),
+                                     wd, max(n.depths), n.service, (u, (-u[0], -u[1])),
+                                     pathways=(wide,), reach_mm=_r(length / 2),
+                                     arm_widths_mm=(wd, _r(narrow))))  # fmt: skip
+            continue
+        out.append(Component(key, kind, n.pathways[0],
                              carrier, prod, (_pt(n.point[0], n.point[1], n.z),), max(n.widths),
                              max(n.depths), n.service, tuple(arms), angle,
                              pathways=tuple(sorted(n.pathways)),
@@ -1023,6 +1078,12 @@ ROD_CLEARANCE_MM = 25.0  # between a hanger rod and the waterfall beside it
 WATERFALL_LIP_MM = 100.0  # how far a waterfall's curved lip reaches past the tray edge (4 in)
 
 
+def _keeps_span(q: float, before: float | None, after: float | None, span: float) -> bool:
+    """A support at ``q`` leaves no gap over ``span`` to its neighbors at ``before``, ``after``."""
+    return ((before is None or q - before <= span + _EPS)
+            and (after is None or after - q <= span + _EPS))  # fmt: skip
+
+
 def _clear_waterfalls(parts: list[Component]) -> list[Component]:
     """Supports moved along their run, the least distance, so their hanger rods miss the
     waterfalls on the tray's edges; one with no room either side stays, for
@@ -1044,6 +1105,11 @@ def _clear_waterfalls(parts: list[Component]) -> list[Component]:
             t0, t1 = sorted(((x0 - a[0]) * ux + (y0 - a[1]) * uy,
                              (x1 - a[0]) * ux + (y1 - a[1]) * uy))  # fmt: skip
             spans[run] = (min(lo, t0), max(hi, t1), a)
+    placed: dict[str, list[Component]] = {}
+    extra: dict[str, int] = {}  # supports added to a run, numbered after its own
+    for c in parts:
+        if c.kind == "support":
+            placed.setdefault(c.key.rsplit(":support:", 1)[0], []).append(c)
     out = []
     for c in parts:
         if c.kind != "support" or c.mount != "trapeze" or c.pathway not in falls:
@@ -1074,9 +1140,36 @@ def _clear_waterfalls(parts: list[Component]) -> list[Component]:
         if not free:
             out.append(c)
             continue
-        q = min(free, key=lambda q: abs(q - t))
+        span = c.product.span_m * 1000
+        others = [(o.points[0][0] - a[0]) * ux + (o.points[0][1] - a[1]) * uy
+                  for o in placed.get(run, ()) if o is not c]  # fmt: skip
+        before = max((o for o in others if o < t), default=None)
+        after = min((o for o in others if o > t), default=None)
+
+        q = min(free, key=lambda q: (not _keeps_span(q, before, after, span), abs(q - t)))
         dx, dy = ux * (q - t), uy * (q - t)
         out.append(replace(c, points=tuple(_pt(x + dx, y + dy, z) for x, y, z in c.points)))
+        if _keeps_span(q, before, after, span):
+            continue
+        # no room either way within a span of its neighbors: one more support in the gap
+        lo_n, hi_n = (before, q) if before is not None and q - before > span + _EPS else (q, after)
+        if lo_n is None or hi_n is None:
+            continue
+        mid = (lo_n + hi_n) / 2
+        if any(b0 < mid < b1 for b0, b1 in blocked):
+            mid = min((v for b in blocked for v in b if lo_n < v < hi_n
+                       and not any(b0 < v < b1 for b0, b1 in blocked)),
+                      key=lambda v: abs(v - mid), default=mid)  # fmt: skip
+        n = len(placed[run]) + extra.get(run, 0) + 1
+        extra[run] = extra.get(run, 0) + 1
+        dx, dy = ux * (mid - t), uy * (mid - t)
+        out.append(
+            replace(
+                c,
+                key=f"{run}:support:{n}",
+                points=tuple(_pt(x + dx, y + dy, z) for x, y, z in c.points),
+            )
+        )
     return out
 
 
@@ -1338,6 +1431,8 @@ def check_supports(layout: Layout, parts: Sequence[Component] | None = None) -> 
                                        f"through {f.key}: move the support along the tray.",
                                        (c.key, f.key), "warning"))  # fmt: skip
     sup = [c for c in parts if c.kind == "support"]
+    reducers = {c.key.removesuffix(":reducer"): c for c in parts
+                if c.kind == "reducer" and c.key.endswith(":reducer")}  # fmt: skip
     for c in parts:
         if c.kind not in ("bend", "tee", "cross") or c.carrier in ("conduit", "jhook"):
             continue
@@ -1345,16 +1440,20 @@ def check_supports(layout: Layout, parts: Sequence[Component] | None = None) -> 
             continue
         p = c.points[0][:2]
         h = max(c.reach_mm, c.width_mm / 2)  # where the fitting ends along each arm
+        red = reducers.get(c.key)  # a reduced bend's reducer: its arm ends past it
         bare = []
         for ax, ay in c.arms:
             near = False
+            here = h
+            if red is not None and coincident(red.arms[0], (ax, ay)):
+                here = h + 2 * red.reach_mm
             for s in sup:
                 if s.pathway not in c.pathways:
                     continue
                 q = s.points[0][:2]
                 t = (q[0] - p[0]) * ax + (q[1] - p[1]) * ay
                 off = abs(-(q[0] - p[0]) * ay + (q[1] - p[1]) * ax)
-                if off <= _EPS + 1 and 0 < t <= h + FITTING_SUPPORT_MM + _EPS:
+                if off <= _EPS + 1 and 0 < t <= here + FITTING_SUPPORT_MM + _EPS:
                     near = True
                     break
             if not near:
