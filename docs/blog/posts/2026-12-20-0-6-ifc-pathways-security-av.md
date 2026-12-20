@@ -1,5 +1,5 @@
 ---
-date: 2026-12-19T09:00:00
+date: 2026-12-20T00:00:00
 authors:
   - eronlloyd
 categories:
@@ -462,6 +462,14 @@ surveys and multi-floor coverage, RF catalogs and NetBox, CBRS and private 5G. T
 finishes the routing engine in 3D and brings security and A/V into the 2D and 3D models and documents. See
 the [roadmap](../../roadmap.md).
 
+## Press kit
+
+For writers and anyone sharing the release, the 0.6 press kit has a one-page product sheet and
+a feature catalog, each feature with the code that draws it and the drawing it makes:
+
+- [Product sheet][press-product-sheet] (PDF): one page
+- [Feature catalog][press-feature-catalog] (PDF): each feature with its code and drawing
+
 ## Learn more
 
 - [*Model a telecom room in IFC*](../../howto/ifc.md)
@@ -476,3 +484,6 @@ the [roadmap](../../roadmap.md).
 - [*Size a −48 V feed and its battery*](../../howto/dc-power.md)
 
 *Text and drawings © 2026 ictdesign.dev · CC BY 4.0*
+
+[press-product-sheet]: ../../press/0.6/ictdesign-0.6-product-sheet.pdf
+[press-feature-catalog]: ../../press/0.6/ictdesign-0.6-feature-catalog.pdf

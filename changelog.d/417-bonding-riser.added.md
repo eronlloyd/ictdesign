@@ -1,1 +1,0 @@
-Reference sheet *Bonding and grounding riser*: a three-story building's TIA-607 bonding drawn by `schematic.models.from_bonding` and sized by `spaces.bonding.check`, with the parts of the system and their former names, the conductors the building needs, and what each room's busbar bonds.

@@ -249,7 +249,7 @@ swings on the data hall plan, and sliding and double-egress doors.
   [`egress`](../../reference/security/egress.md),
   [`fit`](../../reference/security/fit.md) and
   [`sheets`](../../reference/security/sheets.md)
-- [*0.6: IFC, pathways in 3D, security and A/V*](2026-12-19-0-6-ifc-pathways-security-av.md),
+- [*0.6: IFC, pathways in 3D, security and A/V*](2026-12-20-0-6-ifc-pathways-security-av.md),
   the release post
 
 *Text and drawings © 2026 ictdesign.dev · CC BY 4.0*

@@ -13361,7 +13361,7 @@
  },
  "format": "ictdesign.drawing",
  "hash": "sha256:de82eaf37741569215efb4c94205aeb3f23d907c9c94875bdab600c99aa78bfc",
- "library": "0.5.3",
+ "library": "0.6.0",
  "revision": {
   "by": "EL",
   "issued": "2026-12-01",
