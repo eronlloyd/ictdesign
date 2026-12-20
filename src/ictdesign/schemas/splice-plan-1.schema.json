@@ -136,6 +136,12 @@
         },
         "inputs": {
           "type": "integer"
+        },
+        "ratios": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
         }
       },
       "required": [

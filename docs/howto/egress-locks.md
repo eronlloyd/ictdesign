@@ -1,3 +1,8 @@
+---
+index: 245
+summary: "a magnetic lock released by a sensor, delayed egress, panic hardware and a stair door that unlocks for re-entry, each written as a hardware set and checked against the clause it rests on."
+---
+
 # Lock an egress door within the code
 
 A door on the way out of a building can still be locked, as long as the lock never stops

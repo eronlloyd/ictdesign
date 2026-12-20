@@ -1,0 +1,13 @@
+id,transport,signal,medium,max_length_m,source
+hdmi-passive,"HDMI cable, passive",hdmi,copper,5.0,"ictdesign.dev planning value for passive high speed HDMI cable at 4K (18 Gbit/s), typical of maker guidance; not from the HDMI specification text; needs validation (#411)"
+hdmi-aoc,HDMI active optical cable,hdmi,fiber,50.0,ictdesign.dev planning value typical of maker data for HDMI active optical cables; use the maker's length; needs validation (#411)
+displayport-passive,"DisplayPort cable, passive",displayport,copper,3.0,"ictdesign.dev planning value for passive DisplayPort cable at HBR3 rates, typical of maker guidance; needs validation (#411)"
+hdbaset,HDBaseT over category 6A,hdbaset,twisted pair,100.0,"HDBaseT Alliance specification reach of 100 m over category cable, as the Alliance publishes it; extenders vary; needs validation (#411)"
+hdbaset-class-b,"HDBaseT, class B extender",hdbaset,twisted pair,70.0,"ictdesign.dev planning value for reduced-reach (class B) HDBaseT extenders at 1080p, typical of maker data; needs validation (#411)"
+sdi-3g,3G-SDI over coax,sdi,coax,100.0,"ictdesign.dev planning value for 3G-SDI over RG6-class coax, typical of maker cable data under SMPTE ST 424; needs validation (#411)"
+usb-2,"USB 2.0 cable, passive",usb,copper,5.0,USB 2.0 passive cable length commonly given as 5 m; ictdesign.dev planning value; needs validation (#411)
+usb-3,"USB 3 cable, passive",usb,copper,3.0,"ictdesign.dev planning value for passive USB 3 cable, typical of maker guidance; needs validation (#411)"
+line-audio,Balanced line-level audio cable,line-audio,copper,300.0,ictdesign.dev design-practice value for balanced line-level audio runs; needs validation (#411)
+mic-audio,Balanced microphone cable,mic-audio,copper,100.0,ictdesign.dev design-practice value for balanced microphone-level runs; needs validation (#411)
+ethernet-copper,Ethernet over category cable,ethernet,twisted pair,100.0,"100 m channel for twisted-pair Ethernet (IEEE 802.3 BASE-T, as ANSI/TIA-568.2-D channels are built); carries Dante, AES67, AV over IP and control; needs validation (#411)"
+rs232,RS-232 control cable,rs232,copper,15.0,ictdesign.dev planning value commonly given for RS-232 at 19.2 kbit/s; needs validation (#411)
